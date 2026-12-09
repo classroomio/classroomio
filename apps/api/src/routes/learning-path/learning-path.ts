@@ -1031,13 +1031,23 @@ export const learningPathRouter = new Hono()
    */
   .get(
     '/:pathId/invite-link',
-    authMiddleware,
-    learningPathTeamMiddleware,
+    authOrAutomationKeyMiddleware,
+    learningPathTeamOrAutomationKeyMiddleware(['learning_path:read']),
     zValidator('param', ZPathParam),
     async (c) => {
       try {
+        const automationKey = c.get('automationKey');
         const path = c.get('learningPath') as TLearningPath;
+
+        if (automationKey?.type === 'mcp') {
+          await assertMcpAutomationUsageAllowed(automationKey, 'get_learning_path_invite_link');
+        }
+
         const result = await fetchInviteLinkForResource('LEARNING_PATH', path.id);
+
+        if (automationKey?.type === 'mcp') {
+          await recordMcpAutomationUsage(automationKey, 'get_learning_path_invite_link', { pathId: path.id });
+        }
 
         return c.json({ success: true, data: result }, 200);
       } catch (error) {
@@ -1052,14 +1062,24 @@ export const learningPathRouter = new Hono()
    */
   .post(
     '/:pathId/invite-link',
-    authMiddleware,
-    learningPathTeamMiddleware,
+    authOrAutomationKeyMiddleware,
+    learningPathTeamOrAutomationKeyMiddleware(['learning_path:write']),
     zValidator('param', ZPathParam),
     async (c) => {
       try {
-        const user = c.get('user')!;
+        const actorId = c.get('actorId')!;
+        const automationKey = c.get('automationKey');
         const path = c.get('learningPath') as TLearningPath;
-        const result = await getOrCreateInviteLinkForResource('LEARNING_PATH', path.id, user.id);
+
+        if (automationKey?.type === 'mcp') {
+          await assertMcpAutomationUsageAllowed(automationKey, 'create_learning_path_invite_link');
+        }
+
+        const result = await getOrCreateInviteLinkForResource('LEARNING_PATH', path.id, actorId);
+
+        if (automationKey?.type === 'mcp') {
+          await recordMcpAutomationUsage(automationKey, 'create_learning_path_invite_link', { pathId: path.id });
+        }
 
         return c.json({ success: true, data: result }, 200);
       } catch (error) {
@@ -1070,20 +1090,33 @@ export const learningPathRouter = new Hono()
 
   /**
    * PATCH /learning-path/:pathId/invite-link
-   * Disables or re-enables the path's shareable join link.
+   * Disables the path's shareable join link, or re-enables it under a new token.
    */
   .patch(
     '/:pathId/invite-link',
-    authMiddleware,
-    learningPathTeamMiddleware,
+    authOrAutomationKeyMiddleware,
+    learningPathTeamOrAutomationKeyMiddleware(['learning_path:write']),
     zValidator('param', ZPathParam),
     zValidator('json', ZToggleInviteLink),
     async (c) => {
       try {
-        const user = c.get('user')!;
+        const actorId = c.get('actorId')!;
+        const automationKey = c.get('automationKey');
         const { isRevoked } = c.req.valid('json');
         const path = c.get('learningPath') as TLearningPath;
-        const result = await toggleInviteLinkForResource('LEARNING_PATH', path.id, isRevoked, user.id);
+
+        if (automationKey?.type === 'mcp') {
+          await assertMcpAutomationUsageAllowed(automationKey, 'set_learning_path_invite_link_revoked');
+        }
+
+        const result = await toggleInviteLinkForResource('LEARNING_PATH', path.id, isRevoked, actorId);
+
+        if (automationKey?.type === 'mcp') {
+          await recordMcpAutomationUsage(automationKey, 'set_learning_path_invite_link_revoked', {
+            pathId: path.id,
+            isRevoked
+          });
+        }
 
         return c.json({ success: true, data: result }, 200);
       } catch (error) {

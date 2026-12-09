@@ -13,6 +13,7 @@ import {
   ZUpdateLearningPath,
   ZUpdateLearningPathCourse
 } from '@cio/utils/validation/learning-path';
+import { ZPublicApiSetLearningPathInviteLinkRevoked } from '@cio/utils/validation/public-api';
 
 import {
   LEARNING_PATH_DUE_KINDS,
@@ -116,13 +117,17 @@ export const ZRemoveLearningPathEnrollmentRuleToolInput = z.object({
   ruleId: z.string().uuid()
 });
 export const ZSetLearningPathTagsToolInput = ZSetLearningPathTags.extend({ pathId: ZLearningPathIdentifier });
+export const ZSetLearningPathInviteLinkRevokedToolInput = ZPublicApiSetLearningPathInviteLinkRevoked.extend({
+  pathId: ZLearningPathIdentifier
+});
 
 const READ_ONLY: ToolAnnotations = { readOnlyHint: true };
 const WRITE: ToolAnnotations = { readOnlyHint: false, destructiveHint: false };
 const WRITE_IDEMPOTENT: ToolAnnotations = { readOnlyHint: false, destructiveHint: false, idempotentHint: true };
 const DESTRUCTIVE: ToolAnnotations = { readOnlyHint: false, destructiveHint: true };
 
-const ACTS_AS_RULE = 'The API key creator must be an org admin or a tutor assigned to the path, otherwise 403.';
+const ACTS_AS_RULE =
+  'The API key creator must be an org admin; a key whose creator is no longer an admin is rejected with 401.';
 const ADMIN_ONLY_RULE = 'The API key creator must be an org admin, otherwise 403.';
 const LIST_SCOPE_RULE = 'Org admins see every path; tutors see only the paths assigned to them.';
 
@@ -359,6 +364,42 @@ export function registerLearningPathTools(server: McpServer, apiClient: Classroo
       const { pathId, ...payload } = ZSetLearningPathTagsToolInput.parse(args);
 
       return apiClient.setLearningPathTags(pathId, payload);
+    }
+  );
+
+  registerJsonTool(
+    'get_learning_path_invite_link',
+    `Get the learning path's shareable student join link, or null if none has been created. ${ACTS_AS_RULE}`,
+    asShape(ZGetLearningPathToolInput),
+    READ_ONLY,
+    async (args) => {
+      const { pathId } = ZGetLearningPathToolInput.parse(args);
+
+      return apiClient.getLearningPathInviteLink(pathId);
+    }
+  );
+
+  registerJsonTool(
+    'create_learning_path_invite_link',
+    `Get the learning path's shareable student join link, creating it on the first call. While it is enabled, anyone with the link can join the path as a student; a disabled link is returned disabled (isRevoked true) until set_learning_path_invite_link_revoked enables it. ${ACTS_AS_RULE}`,
+    asShape(ZGetLearningPathToolInput),
+    WRITE_IDEMPOTENT,
+    async (args) => {
+      const { pathId } = ZGetLearningPathToolInput.parse(args);
+
+      return apiClient.createLearningPathInviteLink(pathId);
+    }
+  );
+
+  registerJsonTool(
+    'set_learning_path_invite_link_revoked',
+    `Disable the learning path's student join link (isRevoked true), or enable it under a new URL (isRevoked false). Enabling a disabled link issues a new URL and the old one stops working; enabling a link that is already active returns it unchanged. ${ACTS_AS_RULE}`,
+    asShape(ZSetLearningPathInviteLinkRevokedToolInput),
+    DESTRUCTIVE,
+    async (args) => {
+      const { pathId, ...payload } = ZSetLearningPathInviteLinkRevokedToolInput.parse(args);
+
+      return apiClient.setLearningPathInviteLinkRevoked(pathId, payload);
     }
   );
 }

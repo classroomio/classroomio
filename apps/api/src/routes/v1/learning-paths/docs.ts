@@ -5,9 +5,11 @@ import {
   ZPublicApiLearningPathDetailResponse,
   ZPublicApiLearningPathEnrollmentRuleResponse,
   ZPublicApiLearningPathEnrollmentRulesResponse,
+  ZPublicApiLearningPathInviteLinkResponse,
   ZPublicApiLearningPathListResponse,
   ZPublicApiLearningPathResponse,
   ZPublicApiLearningPathTagsResponse,
+  ZPublicApiNullableLearningPathInviteLinkResponse,
   ZPublicApiPathAnalyticsResponse,
   ZPublicApiPathCourseLinkResponse,
   ZPublicApiPathCourseLinksResponse,
@@ -63,3 +65,11 @@ export const PathEnrollmentRuleResponseSchema: ResolverReturnType = resolver(
 
 /** Concrete contract: a path's tags. */
 export const PathTagsResponseSchema: ResolverReturnType = resolver(ZPublicApiLearningPathTagsResponse);
+
+/** Concrete contract: the path's student join link. */
+export const PathInviteLinkResponseSchema: ResolverReturnType = resolver(ZPublicApiLearningPathInviteLinkResponse);
+
+/** Concrete contract: the path's student join link, or null if none was created. */
+export const NullablePathInviteLinkResponseSchema: ResolverReturnType = resolver(
+  ZPublicApiNullableLearningPathInviteLinkResponse
+);

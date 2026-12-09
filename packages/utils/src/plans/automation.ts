@@ -49,6 +49,9 @@ export const MCP_TOOL_CREDIT_COST = {
   add_learning_path_enrollment_rule: 1,
   remove_learning_path_enrollment_rule: 1,
   set_learning_path_tags: 1,
+  get_learning_path_invite_link: 0,
+  create_learning_path_invite_link: 1,
+  set_learning_path_invite_link_revoked: 1,
   create_course_exercise_from_template: 1,
   delete_course_exercise: 1,
   add_exercise_question: 1,
@@ -377,7 +380,8 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'get_learning_path_member' ||
     toolName === 'get_learning_path_analytics' ||
     toolName === 'export_learning_path_report' ||
-    toolName === 'list_learning_path_enrollment_rules'
+    toolName === 'list_learning_path_enrollment_rules' ||
+    toolName === 'get_learning_path_invite_link'
   ) {
     return AUTOMATION_USAGE_CATEGORY.READ;
   }

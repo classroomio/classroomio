@@ -19,6 +19,7 @@ import type {
   TUpdateLearningPathCourse,
   TUpdateLearningPathSettings
 } from '@cio/utils/validation/learning-path';
+import type { TToggleInviteLink } from '@cio/utils/validation/invite-link';
 import type { McpServerConfig } from './config';
 import type {
   TPublicApiAttachLessonBlock,
@@ -1513,6 +1514,18 @@ export class ClassroomIoApiClient {
 
   async setLearningPathTags(pathId: TLearningPathIdParam['pathId'], payload: TSetLearningPathTags) {
     return this.request(`/learning-path/${encodeURIComponent(pathId)}/tags`, { method: 'PUT', body: payload });
+  }
+
+  async getLearningPathInviteLink(pathId: TLearningPathIdParam['pathId']) {
+    return this.request(`/learning-path/${encodeURIComponent(pathId)}/invite-link`, { method: 'GET' });
+  }
+
+  async createLearningPathInviteLink(pathId: TLearningPathIdParam['pathId']) {
+    return this.request(`/learning-path/${encodeURIComponent(pathId)}/invite-link`, { method: 'POST' });
+  }
+
+  async setLearningPathInviteLinkRevoked(pathId: TLearningPathIdParam['pathId'], payload: TToggleInviteLink) {
+    return this.request(`/learning-path/${encodeURIComponent(pathId)}/invite-link`, { method: 'PATCH', body: payload });
   }
 
   private async requestRaw<TResponse>(path: string, options: RequestOptions): Promise<ApiSuccess<TResponse>> {

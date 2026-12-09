@@ -1177,3 +1177,146 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
   "type": "object",
 }
 `;
+
+exports[`public API learning path contracts > snapshots the invite link contracts 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": {},
+  "properties": {
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+        "inviteLink": {
+          "description": "Full join URL to share with students",
+          "type": "string",
+        },
+        "isRevoked": {
+          "type": "boolean",
+        },
+        "joinCount": {
+          "type": "number",
+        },
+        "lastUsedAt": {
+          "anyOf": [
+            {
+              "type": "string",
+            },
+            {
+              "type": "null",
+            },
+          ],
+        },
+        "token": {
+          "type": "string",
+        },
+      },
+      "required": [
+        "id",
+        "token",
+        "inviteLink",
+        "isRevoked",
+        "joinCount",
+        "lastUsedAt",
+      ],
+      "type": "object",
+    },
+    "success": {
+      "const": true,
+      "type": "boolean",
+    },
+  },
+  "required": [
+    "success",
+    "data",
+  ],
+  "type": "object",
+}
+`;
+
+exports[`public API learning path contracts > snapshots the invite link contracts 2`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": {},
+  "properties": {
+    "data": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string",
+            },
+            "inviteLink": {
+              "description": "Full join URL to share with students",
+              "type": "string",
+            },
+            "isRevoked": {
+              "type": "boolean",
+            },
+            "joinCount": {
+              "type": "number",
+            },
+            "lastUsedAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                },
+                {
+                  "type": "null",
+                },
+              ],
+            },
+            "token": {
+              "type": "string",
+            },
+          },
+          "required": [
+            "id",
+            "token",
+            "inviteLink",
+            "isRevoked",
+            "joinCount",
+            "lastUsedAt",
+          ],
+          "type": "object",
+        },
+        {
+          "type": "null",
+        },
+      ],
+    },
+    "success": {
+      "const": true,
+      "type": "boolean",
+    },
+  },
+  "required": [
+    "success",
+    "data",
+  ],
+  "type": "object",
+}
+`;
+
+exports[`public API learning path contracts > snapshots the invite link contracts 3`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "isRevoked": {
+      "description": "true disables the link. false re-enables a disabled link under a new URL, and the old URL stops working; an active link is returned unchanged.",
+      "type": "boolean",
+    },
+  },
+  "required": [
+    "isRevoked",
+  ],
+  "type": "object",
+}
+`;

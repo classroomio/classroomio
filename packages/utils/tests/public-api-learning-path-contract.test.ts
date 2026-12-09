@@ -10,8 +10,11 @@ import {
   ZPublicApiPagination,
   ZPublicApiPathCourse,
   ZPublicApiPathMember,
-  ZPublicApiPathMembersResponse
+  ZPublicApiPathMembersResponse,
+  ZPublicApiLearningPathInviteLinkResponse,
+  ZPublicApiNullableLearningPathInviteLinkResponse
 } from '../src/validation/public-api/learning-path-responses';
+import { ZPublicApiSetLearningPathInviteLinkRevoked } from '../src/validation/public-api/learning-path';
 
 const PATH = {
   id: '22222222-2222-4222-8222-222222222222',
@@ -141,5 +144,16 @@ describe('public API learning path contracts', () => {
     expect(z.toJSONSchema(ZPublicApiLearningPathDetailResponse)).toMatchSnapshot();
     expect(z.toJSONSchema(ZPublicApiPathMembersResponse)).toMatchSnapshot();
     expect(z.toJSONSchema(ZPublicApiEnrolledListResponse)).toMatchSnapshot();
+  });
+
+  it('snapshots the invite link contracts', () => {
+    expect(z.toJSONSchema(ZPublicApiLearningPathInviteLinkResponse)).toMatchSnapshot();
+    expect(z.toJSONSchema(ZPublicApiNullableLearningPathInviteLinkResponse)).toMatchSnapshot();
+    expect(z.toJSONSchema(ZPublicApiSetLearningPathInviteLinkRevoked, { io: 'input' })).toMatchSnapshot();
+  });
+
+  it('requires isRevoked when toggling the invite link', () => {
+    expect(ZPublicApiSetLearningPathInviteLinkRevoked.safeParse({}).success).toBe(false);
+    expect(ZPublicApiSetLearningPathInviteLinkRevoked.parse({ isRevoked: false })).toEqual({ isRevoked: false });
   });
 });

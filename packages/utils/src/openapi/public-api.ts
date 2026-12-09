@@ -430,6 +430,9 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'POST /public-api/v1/learning-paths/{pathId}/enrollment-rules': 'Enrol a group in a learning path',
   'DELETE /public-api/v1/learning-paths/{pathId}/enrollment-rules/{ruleId}': 'Remove a group from a learning path',
   'PUT /public-api/v1/learning-paths/{pathId}/tags': 'Set learning path tags',
+  'GET /public-api/v1/learning-paths/{pathId}/invite-link': 'Get the learning path join link',
+  'POST /public-api/v1/learning-paths/{pathId}/invite-link': 'Create the learning path join link',
+  'PATCH /public-api/v1/learning-paths/{pathId}/invite-link': 'Disable or re-enable the learning path join link',
   'GET /public-api/v1/enrolled': "List the key creator's enrolled items"
 };
 

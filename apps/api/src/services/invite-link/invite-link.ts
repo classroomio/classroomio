@@ -173,6 +173,9 @@ export async function toggleInviteLinkForResource(
   }
 
   if (!isRevoked && handler.rotatesTokenOnEnable) {
+    const current = await fetchInviteLink({ resourceType, resourceId });
+    if (current && !current.isRevoked) return current;
+
     return rotateInviteLink({ resourceType, resourceId });
   }
 

@@ -1,5 +1,6 @@
 import * as z from 'zod';
 
+import { ZPublicApiInviteLinkResponse } from './invite-link-responses';
 import { LEARNING_PATH_DUE_KINDS, LEARNING_PATH_REQUIREMENT_KINDS } from '../../functions/learning-path-course-rules';
 
 /**
@@ -354,6 +355,8 @@ export const ZPublicApiLearningPathEnrollmentRuleResponse = successWith(
   ZPublicApiLearningPathEnrollmentRule.passthrough()
 );
 export const ZPublicApiPathMembersResponse = pagedList(ZPublicApiPathMember);
+export const ZPublicApiLearningPathInviteLinkResponse = successWith(ZPublicApiInviteLinkResponse);
+export const ZPublicApiNullableLearningPathInviteLinkResponse = successWith(ZPublicApiInviteLinkResponse.nullable());
 export const ZPublicApiPathCourseLinksResponse = successWith(z.array(ZPublicApiPathCourseLink));
 export const ZPublicApiPathCourseLinkResponse = successWith(ZPublicApiPathCourseLink);
 export const ZPublicApiReorderPathCoursesResponse = successWith(z.object({ reordered: z.boolean() }).passthrough());

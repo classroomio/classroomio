@@ -232,7 +232,7 @@ Independent taking (live non-path grant, `enrollOnlyInLearningPath` false) stays
 
 - Org admins manage all paths; tutors can view/list and manage assigned paths (or content), but cannot create, clone, or delete (mirror Programs roles: ADMIN/TUTOR/STUDENT via `roleId`).
 - Students: read path data they're members of (including unpublished paths they already joined). Public endpoints serve published paths only.
-- Unpublished paths: admin/tutor only on public/catalog surfaces. Self-enrollment and public invite-link enrollment are rejected, matching `enrollInCourse`'s `isPublished` gate. Teachers can still add members from the People page. Unpublishing does not revoke existing grants.
+- Unpublished paths: admin/tutor only on public/catalog surfaces. Self-enrollment is rejected, matching `enrollInCourse`'s `isPublished` gate; the share link still enrolls students while the path is unpublished. Teachers can still add members from the People page. Unpublishing does not revoke existing grants.
 
 #### Alignments
 

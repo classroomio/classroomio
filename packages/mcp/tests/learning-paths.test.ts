@@ -130,7 +130,10 @@ describe('learning path tools', () => {
       list_learning_path_enrollment_rules: { readOnlyHint: true },
       add_learning_path_enrollment_rule: { readOnlyHint: false, destructiveHint: false },
       remove_learning_path_enrollment_rule: { readOnlyHint: false, destructiveHint: true },
-      set_learning_path_tags: { readOnlyHint: false, destructiveHint: false, idempotentHint: true }
+      set_learning_path_tags: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+      get_learning_path_invite_link: { readOnlyHint: true },
+      create_learning_path_invite_link: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+      set_learning_path_invite_link_revoked: { readOnlyHint: false, destructiveHint: true }
     });
   });
 
@@ -272,12 +275,30 @@ describe('learning path tools', () => {
       'GET',
       `/learning-path/${PATH_ID}/members/${COURSE_ID}`
     ],
-    ['set_learning_path_tags', { pathId: PATH_ID, tagIds: [] }, 'PUT', `/learning-path/${PATH_ID}/tags`]
+    ['set_learning_path_tags', { pathId: PATH_ID, tagIds: [] }, 'PUT', `/learning-path/${PATH_ID}/tags`],
+    ['get_learning_path_invite_link', { pathId: PATH_ID }, 'GET', `/learning-path/${PATH_ID}/invite-link`],
+    ['create_learning_path_invite_link', { pathId: PATH_ID }, 'POST', `/learning-path/${PATH_ID}/invite-link`]
   ])('%s calls %s %s', async (name, args, method, pathname) => {
     const tools = registerTools(createClient());
 
     await tools.get(name)!.handler(args);
 
     expect(lastRequest()).toMatchObject({ method, pathname });
+  });
+
+  it('set_learning_path_invite_link_revoked sends only isRevoked and needs it', async () => {
+    const tools = registerTools(createClient());
+
+    await expect(tools.get('set_learning_path_invite_link_revoked')!.handler({ pathId: PATH_ID })).rejects.toThrow();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    await tools.get('set_learning_path_invite_link_revoked')!.handler({ pathId: PATH_ID, isRevoked: false });
+
+    expect(lastRequest()).toEqual({
+      method: 'PATCH',
+      pathname: `/learning-path/${PATH_ID}/invite-link`,
+      query: {},
+      body: { isRevoked: false }
+    });
   });
 });

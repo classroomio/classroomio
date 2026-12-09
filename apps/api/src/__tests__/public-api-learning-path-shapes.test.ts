@@ -2,19 +2,24 @@ import { describe, expect, it } from 'vitest';
 
 import type {
   addCoursesToPublicApiLearningPathService,
+  createPublicApiLearningPathInviteLinkService,
+  getPublicApiLearningPathInviteLinkService,
   getLearningPathService,
   listLearningPathsService,
   listPublicApiLearningPathMembersService,
   removeCourseFromPublicApiPathService,
   reorderPublicApiPathCoursesService,
+  setPublicApiLearningPathInviteLinkRevokedService,
   updatePublicApiLearningPathService
 } from '@api/services/v1/learning-paths';
 import type { listEnrolledService } from '@api/services/v1/enrolled';
 import {
   ZPublicApiEnrolledListResponse,
   ZPublicApiLearningPathDetailResponse,
+  ZPublicApiLearningPathInviteLinkResponse,
   ZPublicApiLearningPathListResponse,
   ZPublicApiLearningPathResponse,
+  ZPublicApiNullableLearningPathInviteLinkResponse,
   ZPublicApiPathCourseLinkResponse,
   ZPublicApiPathCourseLinksResponse,
   ZPublicApiPathMembersResponse,
@@ -180,5 +185,26 @@ describe('v1 learning-path responses match the routes', () => {
     } satisfies Partial<Result<typeof listEnrolledService>>;
 
     expect(ZPublicApiEnrolledListResponse.parse({ success: true, ...result })).toBeTruthy();
+  });
+
+  it('invite link routes return the join link, and get returns null before one exists', () => {
+    const link = {
+      id: '77777777-7777-4777-8777-777777777777',
+      token: 'tok',
+      inviteLink: 'https://app.test/invite/r/tok',
+      isRevoked: false,
+      joinCount: 2,
+      lastUsedAt: AT
+    };
+    const created = link satisfies Result<typeof createPublicApiLearningPathInviteLinkService>;
+    const toggled = { ...link, isRevoked: true } satisfies Result<
+      typeof setPublicApiLearningPathInviteLinkRevokedService
+    >;
+    const missing = null satisfies Result<typeof getPublicApiLearningPathInviteLinkService>;
+
+    expect(ZPublicApiLearningPathInviteLinkResponse.parse({ success: true, data: created })).toBeTruthy();
+    expect(ZPublicApiLearningPathInviteLinkResponse.parse({ success: true, data: toggled })).toBeTruthy();
+    expect(ZPublicApiNullableLearningPathInviteLinkResponse.parse({ success: true, data: link })).toBeTruthy();
+    expect(ZPublicApiNullableLearningPathInviteLinkResponse.parse({ success: true, data: missing })).toBeTruthy();
   });
 });

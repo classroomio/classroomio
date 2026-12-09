@@ -359,6 +359,9 @@ Learning path tools:
 - `add_learning_path_enrollment_rule`
 - `remove_learning_path_enrollment_rule`
 - `set_learning_path_tags`
+- `get_learning_path_invite_link`
+- `create_learning_path_invite_link`
+- `set_learning_path_invite_link_revoked`
 
 Path tools work with UUIDs or 8-character public IDs anywhere a path ID goes.
 
@@ -381,14 +384,17 @@ Path tools work with UUIDs or 8-character public IDs anywhere a path ID goes.
 | `add_learning_path_enrollment_rule` | write | enrolls a cohort, or all learners (org admins only); later joiners are added automatically; `sendWelcomeEmail` sends the path welcome email, on by default for a cohort and off for all learners |
 | `remove_learning_path_enrollment_rule` | destructive | people with no other way in leave the path; removing all learners needs an org admin |
 | `set_learning_path_tags` | write, idempotent | replaces the path's topics with org tag IDs |
+| `get_learning_path_invite_link` | read | the path's student join link, or `null` if none was created |
+| `create_learning_path_invite_link` | write, idempotent | returns the join link, creating it on the first call; while it is enabled, anyone with it can join as a student. A disabled link is returned disabled (`isRevoked: true`); use `set_learning_path_invite_link_revoked` to enable it |
+| `set_learning_path_invite_link_revoked` | destructive | `isRevoked: true` disables the link; `false` re-enables a disabled link under a new URL (the old URL stops working); an active link is returned unchanged |
 
 Scopes: `learning_path:read` for reads, `learning_path:write` for writes.
 
-Who the key acts as: the API key creator must be an org admin or a tutor assigned to the path, otherwise 403. Creating a path is org-admin only. Listing shows org admins every path and tutors only the paths assigned to them. Keys never escalate past their creator's org role.
+Who the key acts as: the API key creator, who must be an org admin; a key whose creator is no longer an org admin is rejected with 401. Keys never escalate past their creator's org role.
 
 A member a group enrolled cannot be removed one by one: removing them returns 409 `LEARNING_PATH_MEMBER_ENROLLED_BY_RULE` until the group is removed.
 
-Covered: listing, detail, create, course add/remove/reorder, per-course requirements, due dates and hiding, settings, landing page copy, members, enrolled groups, topics, analytics and the report. Not covered: adding or removing individual members, publishing, pricing and certificate design — use the dashboard for those.
+Covered: listing, detail, create, course add/remove/reorder, per-course requirements, due dates and hiding, settings, landing page copy, members, enrolled groups, topics, the share link, analytics and the report. Not covered: adding or removing individual members, publishing, pricing and certificate design — use the dashboard for those.
 
 ## Auth Model
 

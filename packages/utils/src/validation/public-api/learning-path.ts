@@ -131,3 +131,12 @@ export const ZPublicApiSetLearningPathTags = z.object({
   tagIds: z.array(z.uuid()).max(100).describe('The full list of org tag ids; an empty list clears the tags')
 });
 export type TPublicApiSetLearningPathTags = z.infer<typeof ZPublicApiSetLearningPathTags>;
+
+export const ZPublicApiSetLearningPathInviteLinkRevoked = z.object({
+  isRevoked: z
+    .boolean()
+    .describe(
+      'true disables the link. false re-enables a disabled link under a new URL, and the old URL stops working; an active link is returned unchanged.'
+    )
+});
+export type TPublicApiSetLearningPathInviteLinkRevoked = z.infer<typeof ZPublicApiSetLearningPathInviteLinkRevoked>;
