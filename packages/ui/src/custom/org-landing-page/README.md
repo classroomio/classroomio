@@ -98,7 +98,7 @@ The dashboard's `<CourseLandingPage>` (`apps/dashboard/src/lib/features/ui/cours
 
 1. Reads the org's chosen theme from `landingpage.theme`.
 2. Maps `course + org` → `CourseLandingPageProps` via `buildCourseLandingPageProps()`. Section visibility (`metadata.sectionDisplay`) is honoured here — hidden sections are stripped from `info` / `reviews` / `instructor` before rendering.
-3. Lazy-loads the theme bundle via `importThemeBundle(theme)` — one bundle per theme; the other nine never download. The bundle exposes `{ nav, hero, courseCard, org, course }`.
+3. Lazy-loads the theme bundle via `importThemeBundle(theme)` — one bundle per theme; the other ten never download. The bundle is the theme's `index.ts` module: `{ nav, hero, courseCard, org, course, learningPath, coursesGridClass }`.
 
 The composer wires nav/hero/footer (theme-specific files) around the shared body components, threading `variant={theme}` and the same `labels` prop into each.
 
