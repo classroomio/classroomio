@@ -7,7 +7,7 @@ author: Rotimi-Ibitoye Faith
 avatar: https://assets.cdn.clsrio.com/www/team/faith/faith-192x192.png
 role: Growth Marketer
 tags: ['Customer Education', 'Comparison', 'Automation']
-published: false
+published: true
 ---
 
 ![Ranked by how much they automate: the top automation score is 9.1 out of 10](/blog/best-customer-education-platforms-automation.png)
