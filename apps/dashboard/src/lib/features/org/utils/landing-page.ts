@@ -21,6 +21,7 @@ import {
 import { isAllowedHref } from '@cio/utils/validation/shared';
 import { t } from '$lib/utils/functions/translations';
 import { resolveCourseBannerImage } from '@cio/utils/functions';
+import { getDurationLabel } from '$features/learning-path/utils/learner-path-display';
 
 export const landingPageThemes = [
   'minimal',
@@ -847,11 +848,15 @@ export function mapPublicLearningPathsToLandingPagePaths(
     const coverImage = readRecordString(pathRecord, 'coverImage') ?? readRecordString(pathRecord, 'logo');
     const description = readRecordString(pathRecord, 'description') ?? '';
     const price = readRecordString(pathRecord, 'price');
+    const coverImageAlt = readRecordString(pathRecord, 'coverImageAlt') ?? null;
+    const durationMinutes = readRecordNumber(pathRecord, 'durationMinutes') ?? null;
 
     return {
       id: path.id,
       slug: readRecordString(pathRecord, 'slug'),
       logo: coverImage ?? null,
+      coverImageAlt,
+      durationMinutes,
       title: readRecordString(pathRecord, 'name') ?? readRecordString(pathRecord, 'title') ?? '',
       description,
       isPublished: typeof pathRecord.isPublished === 'boolean' ? pathRecord.isPublished : true,
@@ -898,6 +903,11 @@ export function buildOrgLandingPageLabels(): OrgLandingPageProps['labels'] {
     learningPathsEmptyDescription: t.get('public_courses.catalog_empty.description'),
     learningPathCertificateLabel: t.get('course.navItem.landing_page.certificate'),
     learningPathMoreCoursesLabel: t.get('learningPath.card.more_courses'),
+    learningPathDurationLabel: (minutes) => {
+      const label = getDurationLabel(minutes);
+
+      return label ? t.get(label.key, label.params) : '';
+    },
     courseOutlineHeading: t.get('course.navItem.landing_page.course_content'),
     courseOutlineDescription: t.get('public_courses.subtitle'),
     courseCountLabel: (count) => t.get('marketing.popularTypes.course_count', { count }),

@@ -3,6 +3,7 @@ import { normalizeLandingPageSettings, withLearningPathsNavItem } from '$feature
 import { t } from '$lib/utils/functions/translations';
 import { resolveCourseNavHref } from '../course-landing-page/utils';
 import { isPathPaid } from '@cio/utils/validation/learning-path';
+import { getDurationLabel } from '$features/learning-path/utils/learner-path-display';
 import type {
   LearningPathDetail,
   LearningPathLandingPageLabels,
@@ -19,6 +20,12 @@ function enrolledLabel(count: number): string {
 
 function ratingLabel(rating: number): string {
   return t.get('public_learning_paths.detail.rating_label', { rating });
+}
+
+function durationLabel(minutes: number): string {
+  const label = getDurationLabel(minutes);
+
+  return label ? t.get(label.key, label.params) : '';
 }
 
 function buildLabels(): LearningPathLandingPageLabels {
@@ -64,6 +71,9 @@ function buildLabels(): LearningPathLandingPageLabels {
     statEnrolledLabel: t.get('public_learning_paths.detail.stat_enrolled'),
     statCertificateLabel: t.get('public_learning_paths.detail.stat_certificate'),
     statOnCompletionLabel: t.get('public_learning_paths.detail.stat_on_completion'),
+    statDurationLabel: t.get('public_learning_paths.detail.stat_duration'),
+    durationLabel,
+    seriesAuthorsLabel: (names: string) => t.get('learningPath.learner.authors', { names }),
     statReviewsLabel: (count: number) => t.get('public_learning_paths.detail.stat_reviews', { count }),
     fullPathLabel: t.get('public_learning_paths.detail.full_path'),
     savePercentLabel: (percent: number) => t.get('public_learning_paths.detail.save_percent', { percent }),
@@ -148,6 +158,7 @@ export function buildLearningPathLandingPageProps(
       rating: detail.rating,
       reviewsCount: detail.reviewsCount,
       hasCertificate: detail.hasCertificate,
+      durationMinutes: detail.durationMinutes,
       features: detail.pricing?.features,
       instructors: detail.instructors
     },

@@ -67,7 +67,11 @@
 
   {#if course.bannerImage}
     <div class="ui:border-border mb-3 overflow-hidden rounded-md border">
-      <img src={course.bannerImage} alt={course.title ?? ''} class="block aspect-video w-full object-cover" />
+      <img
+        src={course.bannerImage}
+        alt={course.bannerImageAlt?.trim() || course.title || ''}
+        class="block aspect-video w-full object-cover"
+      />
     </div>
   {:else}
     <div

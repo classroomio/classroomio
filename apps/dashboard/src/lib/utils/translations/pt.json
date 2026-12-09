@@ -1260,7 +1260,17 @@
         "convert_confirm_title": "Converter este curso?",
         "convert_confirm_body": "O pacote permanece como o primeiro item e o Conteúdo retorna à navegação. Esta ação não pode ser desfeita.",
         "enroll_only_in_learning_path": "Matricular somente na trilha de aprendizagem",
-        "enroll_only_in_learning_path_desc": "Quando ativado, os alunos só podem se matricular neste curso por meio de uma trilha de aprendizagem. As matrículas existentes são preservadas."
+        "enroll_only_in_learning_path_desc": "Quando ativado, os alunos só podem se matricular neste curso por meio de uma trilha de aprendizagem. As matrículas existentes são preservadas.",
+        "cover_image_alt": {
+          "label": "Texto alternativo da imagem de capa",
+          "placeholder": "Descreva a imagem",
+          "helper": "Lido em voz alta por leitores de tela. Deixe vazio se a imagem for decorativa."
+        },
+        "estimated_minutes": {
+          "label": "Tempo para concluir (minutos)",
+          "placeholder": "Estimado a partir do conteúdo",
+          "helper": "Deixe vazio para estimar a partir do conteúdo."
+        }
       },
       "analytics": {
         "title": "Análises"
@@ -5385,8 +5395,8 @@
           "description": "Enviar e-mail aos alunos antes de sessões ao vivo e quando os detalhes mudarem."
         },
         "cohortReminder": {
-          "label": "Lembretes de metas da coorte",
-          "description": "Enviar e-mail aos alunos sobre metas de aprendizagem próximas ou atrasadas."
+          "label": "Lembretes de metas e prazos",
+          "description": "Envia e-mails aos estudantes sobre metas de turma e cursos de trilhas de aprendizagem próximos do prazo ou atrasados."
         },
         "quizAssigned": {
           "label": "Exercício atribuído",
@@ -5428,8 +5438,8 @@
           "description": "E-mails de boas-vindas enviados quando a equipe adiciona membros a cursos ou coortes."
         },
         "cohort": {
-          "heading": "Coorte",
-          "description": "Lembretes sobre metas de aprendizagem e prazos da coorte."
+          "heading": "Turma e trilha de aprendizagem",
+          "description": "Lembretes sobre as metas de aprendizagem da turma e os prazos das trilhas de aprendizagem."
         },
         "course": {
           "heading": "Curso",
@@ -5484,7 +5494,8 @@
         "sessionReminder": "Lembrete de sessão ao vivo",
         "sessionUpdated": "Sessão ao vivo atualizada",
         "submissionGraded": "Envio avaliado",
-        "newsfeedPost": "Postagem no feed de notícias do curso"
+        "newsfeedPost": "Postagem no feed de notícias do curso",
+        "learningPathCourseDue": "Lembrete de prazo da trilha de aprendizagem"
       },
       "descriptions": {
         "studentCourseInvite": "Enviado quando você convida alguém para um curso.",
@@ -5498,7 +5509,8 @@
         "sessionReminder": "Enviado antes de uma sessão ao vivo agendada.",
         "sessionUpdated": "Enviado quando os detalhes da sessão ao vivo mudam.",
         "newsfeedPost": "Enviado quando uma nova postagem do curso é publicada.",
-        "studentProvePayment": "Enviado quando um aluno precisa fornecer comprovante de pagamento."
+        "studentProvePayment": "Enviado quando um aluno precisa fornecer comprovante de pagamento.",
+        "learningPathCourseDue": "Enviado quando um curso de uma trilha de aprendizagem vence em breve ou está atrasado."
       },
       "groups": {
         "enrollment": "Inscrição",
@@ -5527,7 +5539,8 @@
         "status": "Estado",
         "score": "Pontuação",
         "lesson_title": "Título da lição",
-        "post_content": "Postar conteúdo"
+        "post_content": "Postar conteúdo",
+        "path_name": "Nome da trilha de aprendizagem"
       },
       "test_dialog": {
         "title": "Envie um e-mail de teste",
@@ -9159,7 +9172,12 @@
       "hide_outline": "Ocultar resumo das lições",
       "preview_badge": "Prévia",
       "unavailable": "Esta trilha de aprendizagem não está disponível para inscrição.",
-      "back_to_path": "Voltar para a trilha"
+      "back_to_path": "Voltar para a trilha",
+      "stat_duration": "para concluir"
+    },
+    "topics": {
+      "label": "Tópicos",
+      "all": "Todos os tópicos"
     }
   },
   "learningPath": {
@@ -9345,14 +9363,17 @@
         "all": "Todo o progresso",
         "not_started": "Não iniciado",
         "in_progress": "Em andamento",
-        "completed": "Concluído"
+        "completed": "Concluído",
+        "overdue_only": "Somente atrasados"
       },
       "table": {
         "learner": "Aluno",
         "progress": "Progresso do caminho",
         "current_course": "Curso atual",
         "enrolled": "Inscrito",
-        "actions": "Ações"
+        "actions": "Ações",
+        "next_due": "Próximo prazo",
+        "enrolled_via": "Matriculado por"
       },
       "badge": {
         "certificate_earned": "Certificado obtido",
@@ -9364,7 +9385,10 @@
         "confirm": "Tem certeza de que deseja remover {name} deste roteiro de aprendizagem? Eles manterão o acesso e o progresso do curso.",
         "confirm_non_student": "Tem certeza que deseja remover {name} desta trilha? Essa pessoa perderá o acesso para gerenciar esta trilha.",
         "cancel": "Cancelar",
-        "yes": "Remover"
+        "yes": "Remover",
+        "held_by_group": "Matriculado por meio de um grupo",
+        "enrolled_by_rule": "Esta pessoa está matriculada por meio de um grupo. Remova-a do grupo ou remova o grupo desta trilha.",
+        "failed": "Não foi possível remover esta pessoa. Tente novamente."
       },
       "change_role_to_tutor": "Faça tutor",
       "change_role_to_student": "Faça aluno",
@@ -9393,6 +9417,77 @@
         "bulk_enroll_failed": "Falha na inscrição em segundo plano",
         "bulk_enroll_lost": "Perdeu o controle da inscrição em segundo plano",
         "bulk_enroll_backgrounded": "A inscrição ainda está em execução em segundo plano. Atualize Pessoas para ver os resultados."
+      },
+      "tabs": {
+        "people": "Pessoas",
+        "groups": "Grupos"
+      },
+      "source_filter": {
+        "all": "Todas as origens",
+        "any_group": "Qualquer grupo"
+      },
+      "source": {
+        "direct": "Adicionado diretamente",
+        "invite_link": "Link de convite",
+        "self_enroll": "Autoinscrição",
+        "cohort": "Turma: {name}",
+        "cohort_unnamed": "Turma",
+        "all_learners": "Todos os alunos"
+      },
+      "due": {
+        "overdue": "Atrasado",
+        "due_soon": "Vence em breve"
+      },
+      "detail": {
+        "completed_hint": "Concluído significa que o requisito do curso nesta trilha foi cumprido.",
+        "due_on": "Prazo: {date}",
+        "overdue_courses": "Cursos atrasados"
+      },
+      "groups": {
+        "title": "Grupos",
+        "description": "Matricule uma turma ou todos os alunos da sua organização. Quem entrar no grupo depois é adicionado a esta trilha automaticamente.",
+        "add_button": "Adicionar grupo",
+        "empty_title": "Nenhum grupo ainda",
+        "empty_description": "Adicione uma turma para matricular todos os seus membros de uma só vez.",
+        "all_learners": "Todos os alunos da organização",
+        "kind": {
+          "cohort": "Turma",
+          "all_learners": "Organização"
+        },
+        "member_count": "{count} {count, plural, =1 {membro} other {membros}}",
+        "view_members": "Ver pessoas",
+        "sync_note": "A contagem de membros é atualizada em segundo plano depois que um grupo muda.",
+        "table": {
+          "group": "Grupo",
+          "members": "Matriculados",
+          "added": "Adicionado"
+        },
+        "add": {
+          "title": "Adicionar um grupo",
+          "description": "Todos os membros do grupo são matriculados nesta trilha. Quem entrar no grupo depois é adicionado automaticamente.",
+          "kind_cohort": "Uma turma",
+          "kind_all_learners": "Todos os alunos da organização",
+          "kind_all_learners_hint": "Todos os estudantes da sua organização, incluindo quem entrar depois.",
+          "cohort_label": "Turma",
+          "cohort_placeholder": "Escolha uma turma",
+          "cohort_loading": "Carregando turmas…",
+          "no_cohorts": "Nenhuma turma para adicionar. Todas as turmas já estão matriculadas ou ainda não existe nenhuma.",
+          "send_welcome_email": "Enviar e-mail de boas-vindas",
+          "sync_hint": "A matrícula é feita em segundo plano, então pessoas e contagens podem levar um momento para aparecer.",
+          "submit": "Adicionar grupo",
+          "exists": "Este grupo já está matriculado na trilha.",
+          "failed": "Não foi possível adicionar o grupo. Tente novamente."
+        },
+        "remove": {
+          "title": "Remover grupo",
+          "description": "Remover {name} desta trilha?",
+          "leaving": "{count} {count, plural, =1 {pessoa sairá} other {pessoas sairão}} da trilha porque este grupo é a única forma de acesso delas.",
+          "none_leaving": "Ninguém sairá da trilha. Todos os membros deste grupo têm outra forma de acesso.",
+          "staying": "{count} {count, plural, =1 {pessoa continua matriculada} other {pessoas continuam matriculadas}} por outro meio.",
+          "progress_kept": "Quem sai mantém o progresso. Isso é feito em segundo plano.",
+          "confirm": "Remover grupo",
+          "failed": "Não foi possível remover o grupo. Tente novamente."
+        }
       }
     },
     "analytics": {
@@ -9419,7 +9514,17 @@
         "in_progress": "em andamento",
         "drop": "{count} {count, plural, =1 {aluno} other {alunos}} abandonados após o curso {n}",
         "biggest_drop": "maior queda",
-        "certificates": "{count} {count, plural, =1 {certificado} other {certificados}} concedidos"
+        "certificates": "{count} {count, plural, =1 {certificado} other {certificados}} concedidos",
+        "overdue": "{count} atrasados",
+        "blocked": "{count} bloqueados",
+        "blocked_hint": "Usaram todas as tentativas do exercício obrigatório sem ser aprovados.",
+        "requirement": {
+          "course_completion": "Concluir o curso",
+          "progress": "Atingir o progresso",
+          "exercise": "Passar no exercício",
+          "progress_and_exercise": "Progresso e exercício",
+          "none": "Opcional"
+        }
       },
       "stuck": {
         "title": "Onde os alunos ficam presos",
@@ -9458,6 +9563,12 @@
       "empty_desc": "Inscreva alunos nesta trilha e o progresso deles aparecerá aqui.",
       "export": {
         "status": "Status"
+      },
+      "export_report": "Exportar relatório (CSV)",
+      "export_failed": "Não foi possível exportar o relatório. Tente novamente.",
+      "path_section": {
+        "title": "Progresso da trilha",
+        "subtitle": "Prazos, requisitos dos cursos e o relatório completo desta trilha."
       }
     },
     "landing_editor": {
@@ -9485,6 +9596,15 @@
       "email_message_placeholder": "ex.: Parabéns pela conclusão da trilha de aprendizagem!",
       "editor": {
         "title": "Design do certificado"
+      },
+      "award": {
+        "legend": "Quando um aluno concluir esta trilha, conceder",
+        "desc": "Salvo assim que você escolhe.",
+        "path_and_courses": "O certificado da trilha e o certificado próprio de cada curso",
+        "path_only": "Somente o certificado da trilha",
+        "path_only_note": "Os cursos concluídos por meio desta trilha não emitem o próprio certificado. Alunos que também chegam a um curso por outro meio, como matrícula direta, uma turma ou outra trilha que concede certificados de curso, ainda recebem o certificado desse curso.",
+        "saved": "Opção de certificado salva",
+        "save_failed": "Não foi possível salvar a opção de certificado"
       }
     },
     "settings": {
@@ -9510,7 +9630,10 @@
         "desc": "Se incluir uma, deve ter pelo menos 280 x 200.",
         "replace": "Substituir",
         "reset": "Redefinir",
-        "alt": "Cobertura do caminho"
+        "alt": "Cobertura do caminho",
+        "alt_label": "Descrição da imagem de capa",
+        "alt_placeholder": "Descreva o que a imagem mostra",
+        "alt_helper": "Lida por leitores de tela onde quer que a capa apareça. Deixe vazio se a imagem for decorativa."
       },
       "welcome_email": {
         "legend": "E-mail de boas-vindas",
@@ -9528,7 +9651,9 @@
         "access": "Quando desativado, os alunos só podem participar por link de convite ou ao serem adicionados em {people}.",
         "access_people": "Pessoas",
         "enabled": "Ativado",
-        "disabled": "Desativado"
+        "disabled": "Desativado",
+        "private_note": "Esta trilha é privada, então os alunos não podem se matricular pelo catálogo. Eles entram pelo link de compartilhamento ou quando você os adiciona.",
+        "private_courses_error": "A autoinscrição não pode ser ativada enquanto a trilha incluir cursos privados."
       },
       "publishing": {
         "legend": "Publicação",
@@ -9542,6 +9667,63 @@
         "delete_button": "Excluir trilha de aprendizagem",
         "delete_title": "Excluir caminho de aprendizagem",
         "delete_description": "Tem certeza de que deseja excluir \"{name}\"? Esta ação não pode ser desfeita."
+      },
+      "save_failed": "Não foi possível salvar as configurações da trilha. Tente novamente.",
+      "topics": {
+        "legend": "Tópicos",
+        "desc": "Adicione tags à trilha para que os visitantes possam filtrar seu catálogo público de trilhas por tema.",
+        "remove": "Remover {name}",
+        "save_failed": "As configurações foram salvas, mas não foi possível salvar os tópicos. Tente novamente."
+      },
+      "visibility": {
+        "legend": "Visibilidade",
+        "desc": "Escolha se esta trilha aparece no seu catálogo.",
+        "private_label": "Privada",
+        "private_help": "Oculta no catálogo, no Explorar e na busca. Os alunos entram pelo link de compartilhamento ou quando você os adiciona. Os membros atuais mantêm o acesso.",
+        "share_link": "Link de compartilhamento"
+      },
+      "access": {
+        "legend": "Acesso",
+        "desc": "Pause a trilha para fechá-la por um tempo sem remover ninguém.",
+        "pause_label": "Pausar acesso",
+        "paused_since": "Pausada desde {date}",
+        "pause_pending": "Os membros perdem o acesso por meio desta trilha quando você salvar.",
+        "resume_pending": "Os membros recuperam o acesso quando você salvar.",
+        "dialog": {
+          "title": "Pausar o acesso a esta trilha?",
+          "description": "Os membros continuam matriculados e você pode retomar a trilha a qualquer momento.",
+          "progress_kept": "Os membros mantêm o progresso, mas não podem abrir cursos por meio desta trilha até que você a retome.",
+          "other_access": "Os cursos que um membro pode acessar por outro meio, como matrícula direta ou uma turma, continuam abertos.",
+          "reminders": "Nenhum lembrete de prazo é enviado enquanto a trilha estiver pausada. Os prazos não mudam.",
+          "save_to_apply": "Salve as configurações para aplicar a pausa.",
+          "cancel": "Cancelar",
+          "confirm": "Pausar acesso"
+        }
+      },
+      "display": {
+        "legend": "O que os alunos veem",
+        "desc": "Escolha o que aparece na página da trilha, nos cartões de trilha e na página inicial.",
+        "show_authors": "Mostrar autores dos cursos",
+        "show_authors_help": "Mostra os tutores de cada curso, com nome e foto, nos cartões de curso desta trilha.",
+        "show_duration": "Mostrar duração",
+        "show_duration_help": "Mostra o tempo estimado para concluir a trilha.",
+        "override_label": "Duração em minutos",
+        "override_helper": "Deixe vazio para usar o total dos cursos visíveis: {duration}.",
+        "override_helper_none": "Deixe vazio para usar o total dos cursos visíveis. Nenhum curso tem tempo estimado ainda.",
+        "minutes": "{minutes} min",
+        "hours": "{hours} h",
+        "hours_minutes": "{hours} h {minutes} min"
+      },
+      "reminders": {
+        "legend": "Lembretes de prazo",
+        "desc": "E-mails enviados aos alunos sobre cursos desta trilha que têm prazo. Nenhum lembrete é enviado depois que o curso é concluído ou enquanto ainda está bloqueado.",
+        "days_before_label": "Lembrar antes do prazo (dias)",
+        "days_before_helper": "Separe os dias com vírgulas, por exemplo 7, 1. Deixe vazio para não enviar nenhum.",
+        "days_before_invalid": "Informe dias inteiros de 1 a 365, separados por vírgulas, com no máximo 10 valores.",
+        "overdue_every_label": "Lembrete de atraso a cada (dias)",
+        "overdue_every_helper": "O primeiro lembrete de atraso é enviado no dia seguinte ao prazo.",
+        "overdue_limit_label": "Lembretes de atraso por curso",
+        "overdue_limit_helper": "O máximo de lembretes de atraso que um aluno recebe por curso. Defina 0 para não enviar nenhum."
       }
     },
     "legacy": {
@@ -9733,7 +9915,10 @@
       "landing_save_failed": "Falha ao salvar a landing page",
       "link_generated": "Link de convite gerado e copiado para a área de transferência",
       "settings_saved": "Configurações do caminho de aprendizagem atualizadas",
-      "delete_failed": "Falha ao excluir o caminho de aprendizagem"
+      "delete_failed": "Falha ao excluir o caminho de aprendizagem",
+      "course_settings_saved": "Configurações do curso salvas",
+      "group_added": "Grupo adicionado. Os membros estão sendo matriculados em segundo plano.",
+      "group_removed": "Grupo removido"
     },
     "landing": {
       "page_builder": "Criador de páginas",
@@ -9862,6 +10047,119 @@
     },
     "preview": {
       "courses_heading": "Cursos nesta trilha"
+    },
+    "course_settings": {
+      "save": "Salvar",
+      "cancel": "Cancelar",
+      "menu": {
+        "label": "Opções do curso",
+        "requirement": "O que conta como concluído",
+        "due_date": "Prazo",
+        "hide": "Ocultar dos alunos",
+        "show": "Mostrar aos alunos"
+      },
+      "chip": {
+        "hidden": "Oculto",
+        "course_unpublished": "Curso não publicado",
+        "progress": "Concluído com {percent}% de progresso",
+        "exercise": "Passar em {exercise}",
+        "progress_and_exercise": "{percent}% de progresso e passar em {exercise}",
+        "none": "Opcional",
+        "due_on": "Prazo: {date}",
+        "due_after_enrolment": "Prazo de {days} dias após a entrada",
+        "due_after_unlock": "Prazo de {days} dias após a abertura",
+        "needs_attention": "Requer atenção",
+        "needs_attention_hint": "O exercício obrigatório não está mais neste curso, então vale concluir o curso. Escolha outro exercício."
+      },
+      "requirement": {
+        "title": "O que conta como concluído",
+        "description": "Escolha o que um aluno precisa fazer em {course} para que ele conte nesta trilha. Isso vale apenas dentro desta trilha.",
+        "kind": {
+          "course_completion": "Concluir o curso",
+          "progress": "Atingir um nível de progresso",
+          "exercise": "Passar em um exercício",
+          "progress_and_exercise": "Atingir um nível de progresso e passar em um exercício",
+          "none": "Nada obrigatório"
+        },
+        "kind_description": {
+          "course_completion": "Todas as aulas e exercícios obrigatórios estão concluídos.",
+          "progress": "Conta quando o aluno atinge a porcentagem definida.",
+          "exercise": "Conta quando o aluno passa no exercício escolhido.",
+          "progress_and_exercise": "Ambas as condições devem ser cumpridas.",
+          "none": "Opcional. Conta como concluído assim que o aluno o abre."
+        },
+        "min_progress": "Progresso necessário (%)",
+        "exercise": "Exercício a passar",
+        "exercise_placeholder": "Escolha um exercício",
+        "no_exercises": "Este curso ainda não tem exercícios.",
+        "pass_threshold": "Nota mínima para aprovação (%)",
+        "pass_threshold_helper": "Deixe vazio para usar a nota mínima do próprio exercício."
+      },
+      "due": {
+        "title": "Prazo",
+        "description": "Defina quando os alunos devem concluir {course} nesta trilha.",
+        "kind": {
+          "none": "Sem prazo",
+          "absolute": "Em uma data",
+          "relative_to_enrolment": "Dias após entrar na trilha",
+          "relative_to_unlock": "Dias após a abertura do curso"
+        },
+        "date": "Prazo",
+        "days": "Número de dias",
+        "reminder_hint": "Os alunos recebem e-mails de lembrete antes do prazo e enquanto o curso estiver atrasado. Defina o cronograma nas configurações da trilha."
+      },
+      "remove": {
+        "title": "Remover {course} desta trilha?",
+        "description": "Os alunos mantêm o acesso que já têm e o progresso é preservado. Se você só quer que deixem de vê-lo, oculte-o: ele mantém seu lugar e suas configurações.",
+        "hide_instead": "Ocultar em vez disso",
+        "confirm": "Remover"
+      }
+    },
+    "share": {
+      "button": "Compartilhar",
+      "title": "Compartilhar {name}",
+      "description": "Compartilhe o link ou o QR code para que as pessoas possam entrar nesta trilha.",
+      "private_description": "Esta trilha é privada. O link de compartilhamento é a forma como as pessoas de fora do catálogo entram nela.",
+      "link_title": "Link de compartilhamento",
+      "rotate_notice": "Desativar o link faz com que ele pare de funcionar. Ativá-lo de novo cria um novo link, então as cópias do antigo deixam de funcionar.",
+      "qr_title": "QR code",
+      "qr_description": "Ao escanear o código, o link de compartilhamento é aberto.",
+      "qr_alt": "QR code de {name}",
+      "qr_download": "Baixar PNG",
+      "qr_download_failed": "Não foi possível baixar o QR code",
+      "qr_failed": "Não foi possível criar o QR code"
+    },
+    "learner": {
+      "duration": {
+        "minutes": "{minutes} min",
+        "hours": "{hours} h",
+        "hours_minutes": "{hours} h {minutes} min"
+      },
+      "requirement": {
+        "none": "Opcional: abra para contar",
+        "progress": "Atingir {progress}% de progresso",
+        "exercise": "Passar em {title} ({passThreshold}%)",
+        "progress_and_exercise": "Atingir {progress}% de progresso e passar em {title} ({passThreshold}%)",
+        "attempts_exhausted": "Você usou todas as tentativas em {title}. Entre em contato com seu instrutor para continuar."
+      },
+      "due": {
+        "in_days": "{count, plural, one {Vence em # dia} other {Vence em # dias}}",
+        "in_hours": "{count, plural, one {Vence em # hora} other {Vence em # horas}}",
+        "overdue_days": "{count, plural, one {Atrasado há # dia} other {Atrasado há # dias}}",
+        "overdue_hours": "{count, plural, one {Atrasado há # hora} other {Atrasado há # horas}}"
+      },
+      "authors": "Por {names}",
+      "paused": {
+        "title": "Esta trilha está pausada",
+        "description": "Esta trilha foi pausada pela sua equipe. Seu progresso foi mantido.",
+        "badge": "Pausada",
+        "course_locked": "Pausado pela sua equipe"
+      },
+      "unavailable": "Indisponível",
+      "next_due": "Próximo prazo: {date}",
+      "overdue_since": "Atrasado desde {date}",
+      "unlock_hint": "Cada curso é desbloqueado quando você cumpre o que o curso anterior pede.",
+      "unlocks_after_requirement": "Desbloqueado quando este curso for concluído: {requirement}"
     }
   },
   "verify": {

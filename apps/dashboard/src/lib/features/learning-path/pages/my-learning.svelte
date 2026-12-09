@@ -25,6 +25,7 @@
   import CurrentlyLearningHero from '../components/currently-learning-hero.svelte';
   import LearningPathRow from '../components/learning-path-row.svelte';
   import CourseLibraryRow from '../components/course-library-row.svelte';
+  import PathStatusLine from '../components/path-status-line.svelte';
 
   type LibraryEntry = { kind: 'path'; path: EnrolledPath } | { kind: 'course'; item: CourseLibraryItem };
 
@@ -132,7 +133,7 @@
       ...filteredPaths.map((path) => ({ kind: 'path' as const, path })),
       ...filteredCourses.map((item) => ({ kind: 'course' as const, item }))
     ];
-    if (!sortKey) return entries;
+    if (!sortKey) return sortByNextDue(entries);
 
     const direction = selectedOrder === 'asc' ? 1 : -1;
     const entryName = (entry: LibraryEntry) => (entry.kind === 'path' ? entry.path.name : entry.item.title);
@@ -145,6 +146,19 @@
         : direction * (entryProgress(a) - entryProgress(b))
     );
   });
+
+  function entryDueTime(entry: LibraryEntry): number {
+    if (entry.kind !== 'path' || !entry.path.nextDueAt) return Number.POSITIVE_INFINITY;
+
+    return new Date(entry.path.nextDueAt).getTime();
+  }
+
+  function sortByNextDue(entries: LibraryEntry[]): LibraryEntry[] {
+    return entries
+      .map((entry, index) => ({ entry, index, dueTime: entryDueTime(entry) }))
+      .sort((left, right) => left.dueTime - right.dueTime || left.index - right.index)
+      .map(({ entry }) => entry);
+  }
 
   const hasAnyItem = $derived(learnerPathStore.unfinishedPaths.length > 0 || standaloneCourseItems.length > 0);
 
@@ -238,6 +252,9 @@
         pathId={activePath.id}
         name={activePath.name}
         coverImage={activePath.coverImage}
+        coverImageAlt={activePath.coverImageAlt}
+        isPaused={activePath.isPaused}
+        nextDueAt={activePath.nextDueAt}
         courseCount={pathCompletionProgress(activePath).courseCount}
         progressPercent={pathCompletionProgress(activePath).progressPercent}
         coursesCompleted={pathCompletionProgress(activePath).coursesCompleted}
@@ -306,13 +323,18 @@
                 name={entry.path.name}
                 description={entry.path.description ?? ''}
                 coverImage={entry.path.coverImage}
+                coverImageAlt={entry.path.coverImageAlt}
                 courseCount={pathCompletionProgress(entry.path).courseCount}
                 previewCourses={entry.path.previewCourses}
                 progressPercent={pathCompletionProgress(entry.path).progressPercent}
                 coursesCompleted={pathCompletionProgress(entry.path).coursesCompleted}
                 certificateEarned={learnerPathStore.hasPathCertificate(entry.path.id)}
                 labels={learningPathCardLabels}
-              />
+              >
+                {#snippet footer()}
+                  <PathStatusLine isPaused={entry.path.isPaused} nextDueAt={entry.path.nextDueAt} />
+                {/snippet}
+              </LearningPathCard>
             {:else}
               <CourseCard
                 isLMS
@@ -341,10 +363,13 @@
                 name={entry.path.name}
                 description={entry.path.description ?? ''}
                 coverImage={entry.path.coverImage}
+                coverImageAlt={entry.path.coverImageAlt}
                 courseCount={pathCompletionProgress(entry.path).courseCount}
                 progressPercent={pathCompletionProgress(entry.path).progressPercent}
                 coursesCompleted={pathCompletionProgress(entry.path).coursesCompleted}
                 certificateEarned={learnerPathStore.hasPathCertificate(entry.path.id)}
+                isPaused={entry.path.isPaused}
+                nextDueAt={entry.path.nextDueAt}
               />
             {:else}
               <CourseLibraryRow

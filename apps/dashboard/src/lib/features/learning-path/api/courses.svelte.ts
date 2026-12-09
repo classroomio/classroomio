@@ -1,10 +1,16 @@
 import { BaseApiWithErrors, classroomio } from '$lib/utils/services/api';
 import type {
   AddPathCoursesRequest,
+  CourseExerciseOption,
+  ListCourseExercisesRequest,
   LearningPathCourseItem,
   RemovePathCourseRequest,
-  ReorderPathCoursesRequest
+  ReorderPathCoursesRequest,
+  UpdatePathCourseInput,
+  UpdatePathCourseRequest
 } from '../utils/types';
+import { ZUpdateLearningPathCourse } from '@cio/utils/validation/learning-path';
+import { mapZodErrorsToTranslations } from '$lib/utils/validation';
 import { snackbar } from '$features/ui/snackbar/store';
 import { learningPathApi } from './learning-path.svelte';
 
@@ -82,6 +88,58 @@ class PathCoursesApi extends BaseApiWithErrors {
         snackbar.success('learningPath.snackbar.reordered');
       }
     });
+  }
+
+  /** The exercises of a course, for picking the one a path requires. */
+  async listCourseExercises(courseId: string): Promise<CourseExerciseOption[]> {
+    const res = await this.execute<ListCourseExercisesRequest>({
+      requestFn: () => classroomio.course[':courseId']['exercise'].$get({ param: { courseId }, query: {} }),
+      logContext: 'listing course exercises for a learning path requirement'
+    });
+
+    return (res?.data ?? []).map((exercise) => ({ id: exercise.id, title: exercise.title }));
+  }
+
+  /**
+   * Saves a course's requirement, due date or visibility in one path and merges the saved slot into
+   * the loaded path. Returns whether it saved.
+   */
+  async updateCourseSettings(pathId: string, courseId: string, input: UpdatePathCourseInput): Promise<boolean> {
+    this.errors = {};
+
+    const validation = ZUpdateLearningPathCourse.safeParse(input);
+    if (!validation.success) {
+      this.errors = mapZodErrorsToTranslations(validation.error);
+      return false;
+    }
+
+    const res = await this.execute<UpdatePathCourseRequest>({
+      requestFn: () =>
+        classroomio['learning-path'][':pathId']['courses'][':courseId'].$patch({
+          param: { pathId, courseId },
+          json: validation.data
+        }),
+      logContext: 'updating a course in a learning path',
+      onSuccess: async (result) => {
+        const currentPath = learningPathApi.currentPath;
+        if (currentPath && (currentPath.id === pathId || currentPath.publicId === pathId)) {
+          currentPath.courses = currentPath.courses.map((course) =>
+            course.courseId === courseId ? { ...course, ...result.data } : course
+          );
+        }
+        if (validation.data.isActive !== undefined) {
+          await learningPathApi.refreshPath(pathId);
+        }
+        snackbar.success('learningPath.snackbar.course_settings_saved');
+      },
+      onError: (error) => {
+        if (error.field) {
+          this.errors[error.field] = error.message;
+        }
+      }
+    });
+
+    return Boolean(res?.success);
   }
 }
 

@@ -18,7 +18,10 @@ import type {
   PublicLearningPathDetail,
   UpdateLearningPathData,
   UpdateLearningPathRequest,
-  PublicLearningPathItem
+  PublicLearningPathItem,
+  MarkPathCourseOpenedRequest,
+  SetPathTagsRequest,
+  UpdatePathSettingsRequest
 } from '../utils/types';
 import { enrolledApi } from '$features/lms/api/enrolled.svelte';
 import { getStudentCourseContinuePath } from '$features/course/utils/student-course-navigation';
@@ -352,6 +355,47 @@ export class LearningPathApi extends BaseApiWithErrors {
     return res?.data ?? null;
   }
 
+  async setTags(pathId: string, tagIds: string[]): Promise<boolean> {
+    const res = await this.execute<SetPathTagsRequest>({
+      requestFn: () =>
+        classroomio['learning-path'][':pathId']['tags'].$put({
+          param: { pathId },
+          json: { tagIds }
+        }),
+      logContext: 'setting learning path tags',
+      onSuccess: (result) => {
+        if (this.currentPath && (this.currentPath.id === pathId || this.currentPath.publicId === pathId)) {
+          this.currentPath = { ...this.currentPath, tagIds: result.data.map((tag) => tag.id) };
+        }
+      }
+    });
+
+    return Boolean(res?.success);
+  }
+
+  /**
+   * Saves the path certificate choice. The server merges it into the stored certificate settings,
+   * so unsaved certificate design edits in `currentPath` are neither sent nor overwritten.
+   */
+  async setReplacesCourseCertificates(pathId: string, replacesCourseCertificates: boolean): Promise<boolean> {
+    const res = await this.execute<UpdatePathSettingsRequest>({
+      requestFn: () =>
+        classroomio['learning-path'][':pathId']['settings'].$patch({
+          param: { pathId },
+          json: { replacesCourseCertificates }
+        }),
+      logContext: 'updating learning path certificate choice',
+      onSuccess: () => {
+        const path = this.currentPath;
+        if (!path || (path.id !== pathId && path.publicId !== pathId)) return;
+
+        path.certificate = { ...(path.certificate ?? {}), replacesCourseCertificates };
+      }
+    });
+
+    return Boolean(res?.success);
+  }
+
   async delete(pathId: string): Promise<void> {
     await this.execute<DeleteLearningPathRequest>({
       requestFn: () =>
@@ -671,7 +715,13 @@ class LearnerPathStore extends BaseApiWithErrors {
             remainingExercises: Math.max(0, nextCourse.exercisesTotal - nextCourse.exercisesCompleted)
           }
         : null,
-      isPathComplete: journey.isComplete
+      isPathComplete: journey.isComplete,
+      isPaused: journey.isPaused,
+      current: {
+        requirement: current.requirement,
+        dueAt: current.dueAt,
+        isComplete: current.isComplete
+      }
     };
   }
 
@@ -751,6 +801,30 @@ class LearnerPathStore extends BaseApiWithErrors {
     }
 
     return { enrolled, error: failureMessage };
+  }
+
+  /**
+   * Records that the learner opened a course through the path, which completes a course with no requirement.
+   * With `refresh`, drops cached journeys and reloads the in-course path widget so it shows the new state.
+   */
+  async markCourseOpened(pathId: string, courseId: string, options: { refresh?: boolean } = {}): Promise<void> {
+    let opened = false;
+    await this.execute<MarkPathCourseOpenedRequest>({
+      requestFn: () =>
+        classroomio['learning-path'][':pathId']['courses'][':courseId']['open'].$post({
+          param: { pathId, courseId }
+        }),
+      logContext: 'recording a course opened through a learning path',
+      onSuccess: () => {
+        opened = true;
+      }
+    });
+    if (!opened || !options.refresh) return;
+
+    this.invalidateJourneyCache();
+    if (this.pathContext?.courseId === courseId) {
+      await this.loadPathContext(courseId, pathId);
+    }
   }
 
   async downloadCertificate(pathId: string, name: string, format: 'pdf' | 'png'): Promise<void> {

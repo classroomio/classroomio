@@ -1,7 +1,7 @@
 ---
 title: Customize student emails
 description: Edit the subject and message of the emails ClassroomIO sends your students, and send them in your organization's language.
-last_reviewed: '2026-10-05'
+last_reviewed: '2026-12-09'
 ---
 
 Go to **Settings → Emails** to rewrite the emails your students receive, such as course invitations, welcome emails, quiz assignments, and live session reminders. Your version replaces ClassroomIO's default for every student in your organization, and it's sent in the language you enforce for students.
@@ -76,20 +76,21 @@ Some values only appear when they exist:
 
 Every email can use **Organization** (`{{org_name}}`). These emails also support:
 
-| Email                       | When it's sent                              | Placeholders                                                           |
-| --------------------------- | ------------------------------------------- | ---------------------------------------------------------------------- |
-| **Course invitation**       | You invite someone to a course              | Course name, Expiry date                                               |
-| **Organization invitation** | You invite someone to your organization     | Expiry date, Courses                                                   |
-| **Course welcome**          | A student gets access to a course           | Course name                                                            |
-| **Cohort welcome**          | A student gets access to a cohort           | Cohort name                                                            |
-| **Quiz assigned**           | A quiz is assigned to a student             | Course name, Exercise title                                            |
-| **Submission graded**       | A student's exercise submission is reviewed | Student name, Exercise title, Course name, Status, Score, Lesson title |
-| **Cohort goal reminder**    | A cohort goal is due or overdue             | Cohort name, Goal, Due status, Completed count, Required count         |
-| **Course completion**       | A student completes a course                | Course name, Student name, Instructor message                          |
-| **Live session reminder**   | Before a scheduled live session             | Course name, Session title, Session time, Start time                   |
-| **Live session updated**    | Live session details change                 | Course name, Session title, Session time                               |
-| **Course newsfeed post**    | A new course post is published              | Course name, Teacher name, Post content                                |
-| **Payment proof request**   | A student needs to send proof of payment    | Course name, Student name, Teacher email                               |
+| Email                               | When it's sent                                     | Placeholders                                                           |
+| ----------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------- |
+| **Course invitation**               | You invite someone to a course                     | Course name, Expiry date                                               |
+| **Organization invitation**         | You invite someone to your organization            | Expiry date, Courses                                                   |
+| **Course welcome**                  | A student gets access to a course                  | Course name                                                            |
+| **Cohort welcome**                  | A student gets access to a cohort                  | Cohort name                                                            |
+| **Quiz assigned**                   | A quiz is assigned to a student                    | Course name, Exercise title                                            |
+| **Submission graded**               | A student's exercise submission is reviewed        | Student name, Exercise title, Course name, Status, Score, Lesson title |
+| **Cohort goal reminder**            | A cohort goal is due or overdue                    | Cohort name, Goal, Due status, Completed count, Required count         |
+| **Learning path due date reminder** | A course in a learning path is due soon or overdue | Learning path name, Course name, Due status                            |
+| **Course completion**               | A student completes a course                       | Course name, Student name, Instructor message                          |
+| **Live session reminder**           | Before a scheduled live session                    | Course name, Session title, Session time, Start time                   |
+| **Live session updated**            | Live session details change                        | Course name, Session title, Session time                               |
+| **Course newsfeed post**            | A new course post is published                     | Course name, Teacher name, Post content                                |
+| **Payment proof request**           | A student needs to send proof of payment           | Course name, Student name, Teacher email                               |
 
 **Payment proof request** has no button or **+ Link**, because students reply by email.
 

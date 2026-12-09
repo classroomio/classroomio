@@ -353,6 +353,7 @@ Learning path tools:
 - `add_learning_path_courses`
 - `reorder_learning_path_courses`
 - `remove_learning_path_course`
+- `update_learning_path_course`
 - `list_learning_path_members`
 - `get_learning_path_member`
 - `add_learning_path_members`
@@ -363,6 +364,11 @@ Learning path tools:
 - `create_learning_path_invite_link`
 - `set_learning_path_invite_link_revoked`
 - `get_learning_path_analytics`
+- `export_learning_path_report`
+- `list_learning_path_enrollment_rules`
+- `add_learning_path_enrollment_rule`
+- `remove_learning_path_enrollment_rule`
+- `set_learning_path_tags`
 - `list_learning_path_certificates`
 - `download_learning_path_certificate`
 
@@ -373,23 +379,29 @@ They call `/public-api/v1/learning-paths`. Path tools work with UUIDs or 8-chara
 | `list_org_learning_paths` | read | paged (`page`, `limit`, `search`, `status`, `enrollment`, `completion`, `sort`, `order`); returns `{ data, pagination }` |
 | `get_learning_path` | read | settings, ordered course IDs, curriculum, student and certificate counts |
 | `create_learning_path` | write | always created **unpublished**; publish with `update_learning_path` |
-| `update_learning_path` | write, idempotent | name, description, slug, price and currency, unlock and enrollment settings, welcome email, certificate, cover image, `isPublished` |
+| `update_learning_path` | write, idempotent | name, description, slug, price and currency, unlock and enrollment settings, welcome email, certificate, cover image and its alt text, `isPublished`, private, pause, authors and duration display, due date reminder schedule, and `replacesCourseCertificates` (whether a finished path awards only the path certificate) |
 | `update_learning_path_landing_page` | write, idempotent | landing page copy only |
 | `delete_learning_path` | destructive | revokes the course access the path granted; progress and other enrollments stay |
 | `list_learning_path_available_courses` | read | active courses not yet in the path (PUBLIC-type ones are listed but can't be added; a tutor sees only courses they are a member of); paged |
 | `add_learning_path_courses` | write | `courseIds`, appended in order; existing students are granted them |
 | `reorder_learning_path_courses` | write, idempotent | full ordered course ID list |
 | `remove_learning_path_course` | destructive | unlinks the course; members keep their course access and progress, including access the path granted |
-| `list_learning_path_members` | read | paged (`search`, `roleId`, `status`); returns `{ data, pagination, enrolledTotal }` |
-| `get_learning_path_member` | read | one member with progress in each course; takes the member id, not the profile id |
+| `update_learning_path_course` | write, idempotent | per-course requirement, due date, or hide from learners; members re-sync in the background |
+| `list_learning_path_members` | read | paged (`search`, `roleId`, `status`, `overdue`, `source`, `ruleId`); each member's enrollment sources and next due date; returns `{ data, pagination, enrolledTotal }` |
+| `get_learning_path_member` | read | one member with enrollment sources and progress, completion, due and unlock dates in each course; takes the member id, not the profile id |
 | `add_learning_path_members` | write | by `profileId` or `email`, as student (3) or tutor (2); give tutors by `profileId`; more than 50 are normally queued and return `mode: "queued"` with a `jobId`; running out of student seats returns 403 `UPGRADE_REQUIRED`, or, if seats run out while a bulk add runs, the rest are reported in `failed` as `QUOTA_EXCEEDED` |
 | `get_learning_path_bulk_enrollment_status` | read | polls a queued add; wait `nextPollMs` between polls |
 | `update_learning_path_member_role` | write, idempotent | switches between student and tutor |
-| `remove_learning_path_member` | destructive | revokes the course access only the path granted; direct enrollments stay |
+| `remove_learning_path_member` | destructive | revokes the course access only the path granted; direct enrollments stay; a member a group enrolled returns 409 `LEARNING_PATH_MEMBER_ENROLLED_BY_RULE`; remove them from the cohort or remove the group from the path |
 | `get_learning_path_invite_link` | read | the student join link, or null |
-| `create_learning_path_invite_link` | write, idempotent | creates the join link once; repeat calls return it |
-| `set_learning_path_invite_link_revoked` | write, idempotent | disables or re-enables the join link; the URL stays the same |
-| `get_learning_path_analytics` | read | summary, per-course funnel, stuck lessons and exercises, students |
+| `create_learning_path_invite_link` | write, idempotent | creates the join link once; repeat calls return it. A disabled link is returned disabled (`isRevoked: true`) |
+| `set_learning_path_invite_link_revoked` | destructive | `isRevoked: true` disables the link; `false` re-enables a disabled link under a new URL (the old URL stops working); an active link is returned unchanged |
+| `get_learning_path_analytics` | read | summary with overdue students, per-course funnel with requirement, overdue and blocked counts, stuck lessons and exercises, students |
+| `export_learning_path_report` | read | one row per student and visible course: status, completion, due date, overdue, blocked, enrollment source |
+| `list_learning_path_enrollment_rules` | read | enrolled groups with member counts |
+| `add_learning_path_enrollment_rule` | write | enrolls the active members of a cohort, or all active learners (org admins only); later joiners are added automatically; `sendWelcomeEmail` sends the path welcome email, on by default for a cohort and off for all learners |
+| `remove_learning_path_enrollment_rule` | destructive | people with no other way in leave the path; removing all learners needs an org admin |
+| `set_learning_path_tags` | write, idempotent | replaces the path's topics with org tag IDs |
 | `list_learning_path_certificates` | read | issued certificates, newest first, with the member id for downloading |
 | `download_learning_path_certificate` | read | a member's valid certificate as PDF or PNG; needs a plan with certificates |
 

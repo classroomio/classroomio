@@ -29,6 +29,14 @@
   {/snippet}
 </Story>
 
+<Story name="With duration and cover alt text">
+  {#snippet template()}
+    <div class="w-96">
+      <LearningPathCard path={{ ...FREE_PATH, durationMinutes: 150, coverImageAlt: 'Students working together' }} />
+    </div>
+  {/snippet}
+</Story>
+
 <Story name="No cover image">
   {#snippet template()}
     <div class="w-96">

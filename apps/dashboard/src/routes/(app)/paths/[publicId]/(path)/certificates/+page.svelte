@@ -79,7 +79,8 @@
         isDownloadable: path.certificate?.isDownloadable ?? false,
         theme: path.certificate?.design?.templateId || path.certificate?.theme,
         design: path.certificate?.design,
-        emailMessage: path.certificate?.emailMessage ?? undefined
+        emailMessage: path.certificate?.emailMessage ?? undefined,
+        replacesCourseCertificates: path.certificate?.replacesCourseCertificates
       }
     };
 
@@ -97,7 +98,8 @@
     const snapshot = JSON.parse(savedSnapshot);
     if (!snapshot) return;
     learningPathApi.currentPath.description = snapshot.description;
-    learningPathApi.currentPath.certificate = snapshot.certificate;
+    const replacesCourseCertificates = learningPathApi.currentPath.certificate?.replacesCourseCertificates;
+    learningPathApi.currentPath.certificate = { ...snapshot.certificate, replacesCourseCertificates };
     hasUnsavedChanges = false;
     errors = {};
   }

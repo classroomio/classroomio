@@ -4,14 +4,20 @@
   import { Spinner } from '@cio/ui/base/spinner';
   import { Empty } from '@cio/ui/custom/empty';
   import { Button } from '@cio/ui/base/button';
+  import { Badge } from '@cio/ui/base/badge';
+  import * as Alert from '@cio/ui/base/alert';
+  import { cn } from '@cio/ui/tools';
+  import PauseIcon from '@lucide/svelte/icons/pause';
+  import CalendarClockIcon from '@lucide/svelte/icons/calendar-clock';
   import { PathIcon } from '@cio/ui/custom/moving-icons';
-  import { t } from '$lib/utils/functions/translations';
+  import { locale, t } from '$lib/utils/functions/translations';
   import { getStudentCourseContinuePath } from '$features/course/utils/student-course-navigation';
   import { currentOrg } from '$lib/utils/store/org';
   import { learnerPathStore } from '../api/learning-path.svelte';
   import type { PathJourneyCourse } from '$features/lms/utils/types';
   import LearningPathHead from '../components/learning-path-head.svelte';
   import PathStepper from '../components/path-stepper.svelte';
+  import { formatDueDate, getDueLabel, getDurationLabel } from '../utils/learner-path-display';
 
   const authPathId = $derived(page.params.id);
 
@@ -42,6 +48,11 @@
   );
 
   const courses = $derived<PathJourneyCourse[]>(journey?.courses ?? []);
+  const isPaused = $derived(journey?.isPaused ?? false);
+  const durationLabel = $derived(getDurationLabel(path?.durationMinutes));
+  const nextDueAt = $derived(journey?.nextDueAt ?? null);
+  const nextDueLabel = $derived(getDueLabel(nextDueAt, false));
+  const nextDueDate = $derived(nextDueAt ? formatDueDate(nextDueAt, $locale ?? 'en') : '');
   const coursesCompleted = $derived(journey?.completedCourses ?? 0);
   const courseCount = $derived(journey?.totalCourses ?? 0);
   const progressPercent = $derived(journey?.progress ?? 0);
@@ -125,8 +136,9 @@
     name={path.name}
     description={path.description ?? ''}
     coverImage={path.coverImage ?? undefined}
+    coverImageAlt={path.coverImageAlt}
     {courseCount}
-    totalHours={0}
+    durationLabel={durationLabel ? $t(durationLabel.key, durationLabel.params) : undefined}
     sequentialUnlock={path.sequentialUnlock}
     certificateEnabled={journey.certificateEnabled}
     certificateAvailable={journey.certificateAvailable}
@@ -134,7 +146,32 @@
     {coursesCompleted}
     nextCourseTitle={currentCourse?.title}
     enrollHref={headCtaHref}
+    ctaDisabled={isPaused}
   />
+
+  {#if isPaused}
+    <Alert.Root variant="warning" class="mt-4">
+      <PauseIcon />
+      <Alert.Title>{$t('learningPath.learner.paused.title')}</Alert.Title>
+      <Alert.Description>{$t('learningPath.learner.paused.description')}</Alert.Description>
+    </Alert.Root>
+  {/if}
+
+  {#if nextDueDate && nextDueLabel}
+    <div class="mt-4 flex flex-wrap items-center gap-2 text-sm">
+      <CalendarClockIcon class="ui:text-muted-foreground size-4" />
+      <span>{$t('learningPath.learner.next_due', { date: nextDueDate })}</span>
+      <Badge
+        variant="outline"
+        class={cn(
+          nextDueLabel.tone === 'overdue' && 'ui:border-destructive/30 ui:bg-destructive/10 ui:text-destructive',
+          nextDueLabel.tone === 'due_soon' && 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400'
+        )}
+      >
+        {$t(nextDueLabel.key, nextDueLabel.params)}
+      </Badge>
+    </div>
+  {/if}
 
   <div class="mt-8 mb-4 flex items-center justify-between">
     <h2 class="text-base font-semibold">{$t('learningPath.detail.course_heading')}</h2>
@@ -144,7 +181,7 @@
           <rect x="3" y="11" width="18" height="11" rx="2" />
           <path d="M7 11V7a5 5 0 0 1 10 0v4" />
         </svg>
-        {$t('learningPath.detail.unlock_hint')}
+        {$t('learningPath.learner.unlock_hint')}
       </span>
     {/if}
   </div>
@@ -156,5 +193,6 @@
     certificateEnabled={journey.certificateEnabled}
     certificateAvailable={journey.certificateAvailable}
     certificateTitle={path.name}
+    {isPaused}
   />
 {/if}

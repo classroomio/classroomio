@@ -1,6 +1,8 @@
 <script lang="ts">
   import { page } from '$app/state';
   import { untrack } from 'svelte';
+  import DownloadIcon from '@lucide/svelte/icons/download';
+  import { Button } from '@cio/ui/base/button';
   import { t } from '$lib/utils/functions/translations';
   import { StatsPanelCard } from '$features/ui';
   import { PathAnalyticsPage } from '$features/analytics';
@@ -10,6 +12,12 @@
   const activePath = $derived(learningPathApi.currentPath);
   const pathId = $derived(activePath?.id);
   const analytics = $derived(pathAnalyticsApi.analytics);
+
+  function handleExportReport() {
+    if (!pathId) return;
+
+    void pathAnalyticsApi.exportReport(pathId);
+  }
 
   async function handleRefresh() {
     if (!pathId) return;
@@ -31,6 +39,22 @@
 {#if pathId}
   <PathAnalyticsPage {pathId} pathName={activePath?.name ?? ''} onRefresh={handleRefresh}>
     {#if analytics}
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 class="ui:text-foreground text-base font-semibold">{$t('learningPath.analytics.path_section.title')}</h2>
+          <p class="ui:text-muted-foreground text-sm">{$t('learningPath.analytics.path_section.subtitle')}</p>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          loading={pathAnalyticsApi.isExportingReport}
+          onclick={handleExportReport}
+          testId="path-analytics-export-report"
+        >
+          <DownloadIcon />
+          {$t('learningPath.analytics.export_report')}
+        </Button>
+      </div>
       <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <StatsPanelCard
           class="lg:col-span-7"

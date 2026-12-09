@@ -1260,7 +1260,17 @@
         "convert_confirm_title": "¿Convertir este curso?",
         "convert_confirm_body": "El paquete permanece como primer elemento y el contenido vuelve a la navegación. Esta acción es irreversible.",
         "enroll_only_in_learning_path": "Inscribir solo en ruta de aprendizaje",
-        "enroll_only_in_learning_path_desc": "Si está activado, los estudiantes solo pueden inscribirse en este curso mediante una ruta de aprendizaje. Las inscripciones existentes se conservan."
+        "enroll_only_in_learning_path_desc": "Si está activado, los estudiantes solo pueden inscribirse en este curso mediante una ruta de aprendizaje. Las inscripciones existentes se conservan.",
+        "cover_image_alt": {
+          "label": "Texto alternativo de la imagen de portada",
+          "placeholder": "Describe la imagen",
+          "helper": "Los lectores de pantalla lo leen en voz alta. Déjalo vacío si la imagen es decorativa."
+        },
+        "estimated_minutes": {
+          "label": "Tiempo para completar (minutos)",
+          "placeholder": "Estimado a partir del contenido",
+          "helper": "Déjalo vacío para estimarlo a partir del contenido."
+        }
       },
       "analytics": {
         "title": "Analíticas"
@@ -5385,8 +5395,8 @@
           "description": "Enviar correo a estudiantes antes de sesiones en vivo y cuando cambian los detalles."
         },
         "cohortReminder": {
-          "label": "Recordatorios de objetivos de cohorte",
-          "description": "Enviar correo a estudiantes sobre objetivos de aprendizaje próximos o vencidos."
+          "label": "Recordatorios de objetivos y fechas límite",
+          "description": "Envía un correo a los estudiantes sobre objetivos de cohorte y cursos de rutas de aprendizaje próximos a vencer o vencidos."
         },
         "quizAssigned": {
           "label": "Ejercicio asignado",
@@ -5428,8 +5438,8 @@
           "description": "Correos de bienvenida enviados cuando el personal añade miembros a cursos o cohortes."
         },
         "cohort": {
-          "heading": "Cohorte",
-          "description": "Recordatorios sobre objetivos de aprendizaje y plazos de la cohorte."
+          "heading": "Cohorte y ruta de aprendizaje",
+          "description": "Recordatorios sobre los objetivos de aprendizaje de la cohorte y las fechas límite de las rutas de aprendizaje."
         },
         "course": {
           "heading": "Curso",
@@ -5484,7 +5494,8 @@
         "sessionReminder": "Recordatorio de sesión en vivo",
         "sessionUpdated": "Sesión en vivo actualizada",
         "submissionGraded": "Envío calificado",
-        "newsfeedPost": "Publicación de noticias del curso"
+        "newsfeedPost": "Publicación de noticias del curso",
+        "learningPathCourseDue": "Recordatorio de fecha límite de la ruta de aprendizaje"
       },
       "descriptions": {
         "studentCourseInvite": "Se envía cuando invitas a alguien a un curso.",
@@ -5498,7 +5509,8 @@
         "sessionReminder": "Enviado antes de una sesión en vivo programada.",
         "sessionUpdated": "Enviado cuando cambian los detalles de la sesión en vivo.",
         "newsfeedPost": "Enviado cuando se publica una nueva publicación del curso.",
-        "studentProvePayment": "Se envía cuando un estudiante necesita proporcionar un comprobante de pago."
+        "studentProvePayment": "Se envía cuando un estudiante necesita proporcionar un comprobante de pago.",
+        "learningPathCourseDue": "Se envía cuando un curso de una ruta de aprendizaje vence pronto o está vencido."
       },
       "groups": {
         "enrollment": "Inscripción",
@@ -5527,7 +5539,8 @@
         "status": "Estado",
         "score": "Puntuación",
         "lesson_title": "Título de la lección",
-        "post_content": "Publicar contenido"
+        "post_content": "Publicar contenido",
+        "path_name": "Nombre de la ruta de aprendizaje"
       },
       "test_dialog": {
         "title": "Enviar un correo electrónico de prueba",
@@ -9159,7 +9172,12 @@
       "hide_outline": "Ocultar esquema de lecciones",
       "preview_badge": "Vista previa",
       "unavailable": "Esta ruta de aprendizaje no está disponible para inscripción.",
-      "back_to_path": "Volver a la ruta"
+      "back_to_path": "Volver a la ruta",
+      "stat_duration": "para completar"
+    },
+    "topics": {
+      "label": "Temas",
+      "all": "Todos los temas"
     }
   },
   "learningPath": {
@@ -9345,14 +9363,17 @@
         "all": "Todo el progreso",
         "not_started": "No iniciado",
         "in_progress": "En progreso",
-        "completed": "Completado"
+        "completed": "Completado",
+        "overdue_only": "Solo vencidos"
       },
       "table": {
         "learner": "Alumno",
         "progress": "Progreso del camino",
         "current_course": "Curso actual",
         "enrolled": "Inscrito",
-        "actions": "Acciones"
+        "actions": "Acciones",
+        "next_due": "Próximo vencimiento",
+        "enrolled_via": "Inscrito mediante"
       },
       "badge": {
         "certificate_earned": "Certificado obtenido",
@@ -9364,7 +9385,10 @@
         "confirm": "¿Está seguro de que desea eliminar a {name} de esta ruta de aprendizaje? Mantendrán su acceso y progreso al curso.",
         "confirm_non_student": "¿Seguro que quieres eliminar a {name} de esta ruta? Perderá el acceso para gestionar esta ruta.",
         "cancel": "Cancelar",
-        "yes": "Quitar"
+        "yes": "Quitar",
+        "held_by_group": "Inscrito mediante un grupo",
+        "enrolled_by_rule": "Esta persona está inscrita mediante un grupo. Quítala del grupo o quita el grupo de esta ruta.",
+        "failed": "No se pudo quitar a esta persona. Inténtalo de nuevo."
       },
       "change_role_to_tutor": "hacer tutor",
       "change_role_to_student": "hacer estudiante",
@@ -9393,6 +9417,77 @@
         "bulk_enroll_failed": "Falló la inscripción en segundo plano",
         "bulk_enroll_lost": "Se perdió la pista de la inscripción en segundo plano.",
         "bulk_enroll_backgrounded": "La inscripción todavía se está ejecutando en segundo plano. Actualiza Personas para ver los resultados."
+      },
+      "tabs": {
+        "people": "Personas",
+        "groups": "Grupos"
+      },
+      "source_filter": {
+        "all": "Todas las fuentes",
+        "any_group": "Cualquier grupo"
+      },
+      "source": {
+        "direct": "Añadido directamente",
+        "invite_link": "Enlace de invitación",
+        "self_enroll": "Autoinscrito",
+        "cohort": "Cohorte: {name}",
+        "cohort_unnamed": "Cohorte",
+        "all_learners": "Todos los alumnos"
+      },
+      "due": {
+        "overdue": "Vencido",
+        "due_soon": "Vence pronto"
+      },
+      "detail": {
+        "completed_hint": "Completado significa que se cumple el requisito del curso en esta ruta.",
+        "due_on": "Vence el {date}",
+        "overdue_courses": "Cursos vencidos"
+      },
+      "groups": {
+        "title": "Grupos",
+        "description": "Inscribe una cohorte o a todos los alumnos de tu organización. Las personas que se unan al grupo más adelante se añaden a esta ruta automáticamente.",
+        "add_button": "Añadir grupo",
+        "empty_title": "Aún no hay grupos",
+        "empty_description": "Añade una cohorte para inscribir a todos sus miembros a la vez.",
+        "all_learners": "Todos los alumnos de la organización",
+        "kind": {
+          "cohort": "Cohorte",
+          "all_learners": "Organización"
+        },
+        "member_count": "{count} {count, plural, =1 {miembro} other {miembros}}",
+        "view_members": "Ver personas",
+        "sync_note": "El recuento de miembros se actualiza en segundo plano después de cambiar un grupo.",
+        "table": {
+          "group": "Grupo",
+          "members": "Inscritos",
+          "added": "Añadido"
+        },
+        "add": {
+          "title": "Añadir un grupo",
+          "description": "Todos los miembros del grupo se inscriben en esta ruta. Las personas que se unan al grupo más adelante se añaden automáticamente.",
+          "kind_cohort": "Una cohorte",
+          "kind_all_learners": "Todos los alumnos de la organización",
+          "kind_all_learners_hint": "Todos los estudiantes de tu organización, incluidas las personas que se unan más adelante.",
+          "cohort_label": "Cohorte",
+          "cohort_placeholder": "Elige una cohorte",
+          "cohort_loading": "Cargando cohortes…",
+          "no_cohorts": "No hay cohortes que añadir. Todas las cohortes ya están inscritas o aún no existe ninguna.",
+          "send_welcome_email": "Enviar correo de bienvenida",
+          "sync_hint": "La inscripción se ejecuta en segundo plano, así que las personas y los recuentos pueden tardar un momento en aparecer.",
+          "submit": "Añadir grupo",
+          "exists": "Este grupo ya está inscrito en la ruta.",
+          "failed": "No se pudo añadir el grupo. Inténtalo de nuevo."
+        },
+        "remove": {
+          "title": "Quitar grupo",
+          "description": "¿Quitar {name} de esta ruta?",
+          "leaving": "{count} {count, plural, =1 {persona saldrá} other {personas saldrán}} de la ruta porque este grupo es su única vía de acceso.",
+          "none_leaving": "Nadie saldrá de la ruta. Todos los miembros de este grupo tienen otra vía de acceso.",
+          "staying": "{count} {count, plural, =1 {persona sigue inscrita} other {personas siguen inscritas}} por otra vía.",
+          "progress_kept": "Las personas que salen conservan su progreso. Esto se ejecuta en segundo plano.",
+          "confirm": "Quitar grupo",
+          "failed": "No se pudo quitar el grupo. Inténtalo de nuevo."
+        }
       }
     },
     "analytics": {
@@ -9419,7 +9514,17 @@
         "in_progress": "en progreso",
         "drop": "{count} {count, plural, =1 {alumno} other {alumnos}} abandonaron después del curso {n}",
         "biggest_drop": "mayor caída",
-        "certificates": "{count} {count, plural, =1 {certificado} other {certificados}} otorgados"
+        "certificates": "{count} {count, plural, =1 {certificado} other {certificados}} otorgados",
+        "overdue": "{count} vencidos",
+        "blocked": "{count} bloqueados",
+        "blocked_hint": "Usaron todos los intentos del ejercicio obligatorio sin aprobarlo.",
+        "requirement": {
+          "course_completion": "Terminar el curso",
+          "progress": "Alcanzar el progreso",
+          "exercise": "Aprobar el ejercicio",
+          "progress_and_exercise": "Progreso y ejercicio",
+          "none": "Opcional"
+        }
       },
       "stuck": {
         "title": "Donde los estudiantes están estancados",
@@ -9458,6 +9563,12 @@
       "empty_desc": "Inscriba alumnos en esta ruta y su progreso aparecerá aquí.",
       "export": {
         "status": "Estado"
+      },
+      "export_report": "Exportar informe (CSV)",
+      "export_failed": "No se pudo exportar el informe. Inténtalo de nuevo.",
+      "path_section": {
+        "title": "Progreso de la ruta",
+        "subtitle": "Fechas límite, requisitos de los cursos e informe completo de esta ruta."
       }
     },
     "landing_editor": {
@@ -9485,6 +9596,15 @@
       "email_message_placeholder": "Ej. ¡Felicitaciones por completar la ruta de aprendizaje!",
       "editor": {
         "title": "Diseño del certificado"
+      },
+      "award": {
+        "legend": "Cuando un alumno termine esta ruta, otorgar",
+        "desc": "Se guarda en cuanto lo eliges.",
+        "path_and_courses": "El certificado de la ruta y el certificado propio de cada curso",
+        "path_only": "Solo el certificado de la ruta",
+        "path_only_note": "Los cursos completados mediante esta ruta no emiten su propio certificado. Los alumnos que también acceden a un curso por otra vía, como una inscripción directa, una cohorte u otra ruta que otorga certificados de curso, siguen recibiendo el certificado de ese curso.",
+        "saved": "Opción de certificado guardada",
+        "save_failed": "No se pudo guardar la opción de certificado"
       }
     },
     "settings": {
@@ -9510,7 +9630,10 @@
         "desc": "Si incluyes una, debe ser de al menos 280 x 200.",
         "replace": "Reemplazar",
         "reset": "Restablecer",
-        "alt": "Cobertura de camino"
+        "alt": "Cobertura de camino",
+        "alt_label": "Descripción de la imagen de portada",
+        "alt_placeholder": "Describe lo que muestra la imagen",
+        "alt_helper": "Los lectores de pantalla la leen dondequiera que aparezca la portada. Déjala vacía si la imagen es decorativa."
       },
       "welcome_email": {
         "legend": "Correo de bienvenida",
@@ -9528,7 +9651,9 @@
         "access": "Cuando está desactivado, los estudiantes solo pueden unirse mediante un enlace de invitación o si se les añade desde {people}.",
         "access_people": "Personas",
         "enabled": "Activado",
-        "disabled": "Desactivado"
+        "disabled": "Desactivado",
+        "private_note": "Esta ruta es privada, por lo que los alumnos no pueden inscribirse desde el catálogo. Se unen mediante el enlace para compartir o cuando tú los añades.",
+        "private_courses_error": "No se puede activar la autoinscripción mientras la ruta incluya cursos privados."
       },
       "publishing": {
         "legend": "Publicación",
@@ -9542,6 +9667,63 @@
         "delete_button": "Eliminar ruta de aprendizaje",
         "delete_title": "Eliminar ruta de aprendizaje",
         "delete_description": "¿Seguro que quieres eliminar \"{name}\"? Esta acción no se puede deshacer."
+      },
+      "save_failed": "No se pudo guardar la configuración de la ruta. Inténtalo de nuevo.",
+      "topics": {
+        "legend": "Temas",
+        "desc": "Etiqueta la ruta para que los visitantes puedan filtrar tu catálogo público de rutas de aprendizaje por tema.",
+        "remove": "Quitar {name}",
+        "save_failed": "La configuración se guardó, pero no se pudieron guardar los temas. Inténtalo de nuevo."
+      },
+      "visibility": {
+        "legend": "Visibilidad",
+        "desc": "Elige si esta ruta aparece en tu catálogo.",
+        "private_label": "Privada",
+        "private_help": "Oculta en el catálogo, Explorar y la búsqueda. Los alumnos se unen mediante el enlace para compartir o cuando tú los añades. Los miembros actuales conservan el acceso.",
+        "share_link": "Enlace para compartir"
+      },
+      "access": {
+        "legend": "Acceso",
+        "desc": "Pausa la ruta para cerrarla un tiempo sin quitar a nadie.",
+        "pause_label": "Pausar acceso",
+        "paused_since": "En pausa desde el {date}",
+        "pause_pending": "Los miembros pierden el acceso a través de esta ruta cuando guardes.",
+        "resume_pending": "Los miembros recuperan el acceso cuando guardes.",
+        "dialog": {
+          "title": "¿Pausar el acceso a esta ruta?",
+          "description": "Los miembros siguen inscritos y puedes reanudar la ruta en cualquier momento.",
+          "progress_kept": "Los miembros conservan su progreso, pero no pueden abrir cursos a través de esta ruta hasta que la reanudes.",
+          "other_access": "Los cursos a los que un miembro puede acceder por otra vía, como una inscripción directa o una cohorte, siguen abiertos.",
+          "reminders": "No se envían recordatorios de fecha límite mientras la ruta está en pausa. Las fechas límite no cambian.",
+          "save_to_apply": "Guarda la configuración para aplicar la pausa.",
+          "cancel": "Cancelar",
+          "confirm": "Pausar acceso"
+        }
+      },
+      "display": {
+        "legend": "Lo que ven los alumnos",
+        "desc": "Elige qué se muestra en la página de la ruta, las tarjetas de rutas y la página de inicio.",
+        "show_authors": "Mostrar autores de los cursos",
+        "show_authors_help": "Muestra los tutores de cada curso, con nombre y foto, en las tarjetas de curso de esta ruta.",
+        "show_duration": "Mostrar duración",
+        "show_duration_help": "Muestra el tiempo estimado para completar la ruta.",
+        "override_label": "Duración en minutos",
+        "override_helper": "Déjalo vacío para usar el total de los cursos visibles: {duration}.",
+        "override_helper_none": "Déjalo vacío para usar el total de los cursos visibles. Todavía ningún curso tiene un tiempo estimado.",
+        "minutes": "{minutes} min",
+        "hours": "{hours} h",
+        "hours_minutes": "{hours} h {minutes} min"
+      },
+      "reminders": {
+        "legend": "Recordatorios de fecha límite",
+        "desc": "Correos enviados a los alumnos sobre los cursos de esta ruta que tienen fecha límite. No se envía ningún recordatorio cuando un curso ya está terminado o mientras sigue bloqueado.",
+        "days_before_label": "Recordar antes de la fecha límite (días)",
+        "days_before_helper": "Separa los días con comas, por ejemplo 7, 1. Déjalo vacío para no enviar ninguno.",
+        "days_before_invalid": "Introduce días enteros de 1 a 365, separados por comas, con un máximo de 10 valores.",
+        "overdue_every_label": "Recordatorio de vencimiento cada (días)",
+        "overdue_every_helper": "El primer recordatorio de vencimiento se envía el día después de la fecha límite.",
+        "overdue_limit_label": "Recordatorios de vencimiento por curso",
+        "overdue_limit_helper": "El máximo de recordatorios de vencimiento que recibe un alumno por un curso. Indica 0 para no enviar ninguno."
       }
     },
     "legacy": {
@@ -9733,7 +9915,10 @@
       "landing_save_failed": "No se pudo guardar la página de aterrizaje",
       "link_generated": "Enlace de invitación generado y copiado al portapapeles",
       "settings_saved": "Configuración de la ruta de aprendizaje actualizada",
-      "delete_failed": "No se pudo eliminar la ruta de aprendizaje"
+      "delete_failed": "No se pudo eliminar la ruta de aprendizaje",
+      "course_settings_saved": "Configuración del curso guardada",
+      "group_added": "Grupo añadido. Sus miembros se están inscribiendo en segundo plano.",
+      "group_removed": "Grupo quitado"
     },
     "landing": {
       "page_builder": "Creador de páginas",
@@ -9862,6 +10047,119 @@
     },
     "preview": {
       "courses_heading": "Cursos en esta ruta"
+    },
+    "course_settings": {
+      "save": "Guardar",
+      "cancel": "Cancelar",
+      "menu": {
+        "label": "Opciones del curso",
+        "requirement": "Qué cuenta como completado",
+        "due_date": "Fecha límite",
+        "hide": "Ocultar a los alumnos",
+        "show": "Mostrar a los alumnos"
+      },
+      "chip": {
+        "hidden": "Oculto",
+        "course_unpublished": "Curso sin publicar",
+        "progress": "Completado al {percent} % de progreso",
+        "exercise": "Aprobar {exercise}",
+        "progress_and_exercise": "{percent} % de progreso y aprobar {exercise}",
+        "none": "Opcional",
+        "due_on": "Vence el {date}",
+        "due_after_enrolment": "Vence {days} días después de unirse",
+        "due_after_unlock": "Vence {days} días después de abrirse",
+        "needs_attention": "Requiere atención",
+        "needs_attention_hint": "El ejercicio obligatorio ya no está en este curso, así que cuenta terminar el curso. Elige otro ejercicio."
+      },
+      "requirement": {
+        "title": "Qué cuenta como completado",
+        "description": "Elige qué debe hacer un alumno en {course} para que cuente en esta ruta. Esto se aplica solo dentro de esta ruta.",
+        "kind": {
+          "course_completion": "Terminar el curso",
+          "progress": "Alcanzar un nivel de progreso",
+          "exercise": "Aprobar un ejercicio",
+          "progress_and_exercise": "Alcanzar un nivel de progreso y aprobar un ejercicio",
+          "none": "No se requiere nada"
+        },
+        "kind_description": {
+          "course_completion": "Todas las lecciones y ejercicios obligatorios están completados.",
+          "progress": "Cuenta cuando el alumno alcanza el porcentaje que definas.",
+          "exercise": "Cuenta cuando el alumno aprueba el ejercicio que elijas.",
+          "progress_and_exercise": "Deben cumplirse ambas condiciones.",
+          "none": "Opcional. Cuenta como completado cuando el alumno lo abre."
+        },
+        "min_progress": "Progreso necesario (%)",
+        "exercise": "Ejercicio que aprobar",
+        "exercise_placeholder": "Elige un ejercicio",
+        "no_exercises": "Este curso aún no tiene ejercicios.",
+        "pass_threshold": "Nota mínima para aprobar (%)",
+        "pass_threshold_helper": "Déjalo vacío para usar la nota mínima del propio ejercicio."
+      },
+      "due": {
+        "title": "Fecha límite",
+        "description": "Define cuándo deben terminar los alumnos {course} en esta ruta.",
+        "kind": {
+          "none": "Sin fecha límite",
+          "absolute": "En una fecha concreta",
+          "relative_to_enrolment": "Días después de unirse a la ruta",
+          "relative_to_unlock": "Días después de que se abra el curso"
+        },
+        "date": "Fecha límite",
+        "days": "Número de días",
+        "reminder_hint": "Los alumnos reciben correos de recordatorio antes de la fecha límite y mientras el curso está vencido. Define el calendario en la configuración de la ruta."
+      },
+      "remove": {
+        "title": "¿Quitar {course} de esta ruta?",
+        "description": "Los alumnos conservan el acceso que ya tienen y se mantiene su progreso. Si solo quieres que dejen de verlo, ocúltalo: conserva su lugar y su configuración.",
+        "hide_instead": "Ocultar en su lugar",
+        "confirm": "Quitar"
+      }
+    },
+    "share": {
+      "button": "Compartir",
+      "title": "Compartir {name}",
+      "description": "Comparte el enlace o el código QR para que las personas puedan unirse a esta ruta.",
+      "private_description": "Esta ruta es privada. El enlace para compartir es la forma en que se unen las personas ajenas al catálogo.",
+      "link_title": "Enlace para compartir",
+      "rotate_notice": "Si desactivas el enlace, deja de funcionar. Si lo activas de nuevo, se crea un enlace nuevo, así que las copias del anterior dejan de funcionar.",
+      "qr_title": "Código QR",
+      "qr_description": "Al escanear el código se abre el enlace para compartir.",
+      "qr_alt": "Código QR de {name}",
+      "qr_download": "Descargar PNG",
+      "qr_download_failed": "No se pudo descargar el código QR",
+      "qr_failed": "No se pudo crear el código QR"
+    },
+    "learner": {
+      "duration": {
+        "minutes": "{minutes} min",
+        "hours": "{hours} h",
+        "hours_minutes": "{hours} h {minutes} min"
+      },
+      "requirement": {
+        "none": "Opcional: ábrelo para que cuente",
+        "progress": "Alcanzar el {progress} % de progreso",
+        "exercise": "Aprobar {title} ({passThreshold} %)",
+        "progress_and_exercise": "Alcanzar el {progress} % de progreso y aprobar {title} ({passThreshold} %)",
+        "attempts_exhausted": "Has usado todos los intentos de {title}. Contacta con tu instructor para continuar."
+      },
+      "due": {
+        "in_days": "{count, plural, one {Vence en # día} other {Vence en # días}}",
+        "in_hours": "{count, plural, one {Vence en # hora} other {Vence en # horas}}",
+        "overdue_days": "{count, plural, one {Vencido hace # día} other {Vencido hace # días}}",
+        "overdue_hours": "{count, plural, one {Vencido hace # hora} other {Vencido hace # horas}}"
+      },
+      "authors": "Por {names}",
+      "paused": {
+        "title": "Esta ruta está en pausa",
+        "description": "Tu equipo ha pausado esta ruta. Tu progreso se conserva.",
+        "badge": "En pausa",
+        "course_locked": "Pausado por tu equipo"
+      },
+      "unavailable": "No disponible",
+      "next_due": "Próximo vencimiento: {date}",
+      "overdue_since": "Vencido desde el {date}",
+      "unlock_hint": "Cada curso se desbloquea cuando completas lo que pide el curso anterior.",
+      "unlocks_after_requirement": "Se desbloquea cuando se complete este curso: {requirement}"
     }
   },
   "verify": {

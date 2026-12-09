@@ -3,6 +3,8 @@ export const FIELDS = [
   'description',
   'courseCount',
   'totalHours',
+  'durationLabel',
+  'coverImageAlt',
   'progressPercent',
   'coursesCompleted',
   'certificateEarned',

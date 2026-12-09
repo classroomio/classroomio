@@ -1,6 +1,9 @@
 <script lang="ts">
   import ArrowDownIcon from '@lucide/svelte/icons/arrow-down';
   import AwardIcon from '@lucide/svelte/icons/award';
+  import ClockAlertIcon from '@lucide/svelte/icons/clock-alert';
+  import LockIcon from '@lucide/svelte/icons/lock';
+  import { Badge } from '@cio/ui/base/badge';
   import { t } from '$lib/utils/functions/translations';
   import type { PathAnalyticsFunnelRow } from '../../utils/types';
 
@@ -24,7 +27,12 @@
       </span>
       <div class="min-w-0">
         <div class="mb-[6px] flex items-baseline justify-between gap-[10px]">
-          <span class="ui:text-foreground min-w-0 truncate text-[13.5px] font-medium">{course.title}</span>
+          <span class="flex min-w-0 items-center gap-2">
+            <span class="ui:text-foreground min-w-0 truncate text-[13.5px] font-medium">{course.title}</span>
+            <Badge variant="outline" class="shrink-0 font-normal">
+              {$t(`learningPath.analytics.funnel.requirement.${course.requirementKind}`)}
+            </Badge>
+          </span>
           <span class="ui:text-muted-foreground shrink-0 text-[12.5px] tabular-nums">
             <b class="ui:text-foreground font-semibold">{course.completedCount}</b>
             {$t('learningPath.analytics.funnel.completed')}
@@ -46,6 +54,26 @@
             </span>
           {/if}
         </div>
+
+        {#if course.overdueCount > 0 || course.blockedCount > 0}
+          <div class="mt-[5px] flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-light">
+            {#if course.overdueCount > 0}
+              <span class="flex items-center gap-[5px] text-amber-600 dark:text-amber-400">
+                <ClockAlertIcon size={12} class="custom" />
+                {$t('learningPath.analytics.funnel.overdue', { count: course.overdueCount })}
+              </span>
+            {/if}
+            {#if course.blockedCount > 0}
+              <span
+                class="ui:text-destructive flex items-center gap-[5px]"
+                title={$t('learningPath.analytics.funnel.blocked_hint')}
+              >
+                <LockIcon size={12} class="custom" />
+                {$t('learningPath.analytics.funnel.blocked', { count: course.blockedCount })}
+              </span>
+            {/if}
+          </div>
+        {/if}
 
         {#if course.droppedAfterPrevious > 0}
           <p

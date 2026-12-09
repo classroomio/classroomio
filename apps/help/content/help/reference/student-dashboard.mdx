@@ -42,7 +42,7 @@ Both show what the student is enrolled in. My Learning adds searching and filter
 
 ## Explore
 
-**Explore** lists **published, active courses** and **learning paths** in your organization that the student has **not** joined yet, in separate **Courses** and **Learning Paths** sections. Selecting a card opens a preview so they can read details and enroll (if enrollment is open). A **Content type** filter narrows the page to learning paths or courses.
+**Explore** lists **published, active courses** and **learning paths** that are not private in your organization that the student has **not** joined yet, in separate **Courses** and **Learning Paths** sections. Selecting a card opens a preview so they can read details and enroll (if enrollment is open). A **Content type** filter narrows the page to learning paths or courses.
 
 :::info[Explore is a catalog, not an enrollment gate]
 A course can appear in Explore even when public self-enrollment is turned off. The **Students can enroll themselves** setting controls whether someone can join from the landing page, not whether the course is visible in Explore. To restrict who can join, see [How Course Enrollment Works](/manage-students/course-enrollment).
@@ -52,7 +52,7 @@ Explore is useful when you want students to discover optional or elective course
 
 ## Learning paths
 
-A **learning path** is an ordered set of courses that a student joins as one unit. Students see the paths they have joined on **Home** and **My Learning**, find paths they have not joined in **Explore**, and open each one from its own page under `/lms/paths/<id>`. That page lists the path's courses in order with progress and the next step. When the path unlocks courses in sequence, later courses stay locked until the earlier ones are finished. Earned path certificates appear on **Certificates** next to course certificates.
+A **learning path** is an ordered set of courses that a student joins as one unit. Students see the paths they have joined on **Home** and **My Learning**, find paths they have not joined in **Explore**, and open each one from its own page under `/lms/paths/<id>`. That page lists the path's courses in order with progress and the next step. When the path unlocks courses in sequence, later courses stay locked until the requirement of each earlier course is met. If the team pauses the path, its courses can't be opened until it resumes. Earned path certificates appear on **Certificates** next to course certificates.
 
 A course that an admin marked **Enroll only in Learning Path** can be taken only through a path, so students never see it as a standalone course or in **Explore**.
 

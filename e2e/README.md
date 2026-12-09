@@ -56,6 +56,22 @@ Naming: kebab-case, feature-scoped — `{area}-{element}` or `{area}-{element}-{
 | `lessons-requirement-marker` | Red `*` after a required item's title on the Content page; hover shows **Required** |
 | `lessons-requirement-summary` | One-line required/optional counts (teacher) or required progress (student) above the Content list |
 | `sidebar-optional-marker` | Muted dot beside an optional item in the course sidebar; hover shows **Optional** |
+| `course-settings-banner-alt` | **Cover image alt text** field on course Settings |
+| `course-settings-estimated-minutes` | **Time to complete (minutes)** field on course Settings |
+| `path-header-share` | **Share** button in the learning path header (opens the share link and QR code) |
+| `path-header-paused` | **Paused** badge in the learning path header |
+| `path-header-private` | **Private** badge in the learning path header |
+| `path-share-qr-download` | **Download PNG** button under the path share QR code |
+| `path-groups-add` | **Add group** button on the path People → **Groups** tab |
+| `path-groups-add-submit` | **Add group** button in the add-group dialog |
+| `path-groups-remove-confirm` | Confirm button in the remove-group dialog |
+| `path-settings-cover-alt` | **Cover image description** field on path Settings |
+| `path-settings-private` | **Private** switch on path Settings |
+| `path-settings-pause` | **Pause access** switch on path Settings |
+| `path-settings-pause-confirm` | **Pause access** button in the pause confirmation dialog |
+| `path-settings-duration-override` | **Duration in minutes** field on path Settings |
+| `path-settings-reminder-days` | **Remind before the due date (days)** field on path Settings |
+| `path-analytics-export-report` | **Export report (CSV)** button on path Analytics |
 | `team-members-role-filter` | **All roles** filter above the Settings → Teams members table |
 | `team-members-tab-{all\|active\|pending}` | Status tabs (with counts) above the Settings → Teams members table |
 | `team-member-row-{memberId}` | A row in the Settings → Teams members table |
@@ -78,7 +94,7 @@ Naming: kebab-case, feature-scoped — `{area}-{element}` or `{area}-{element}-{
 
 ## Helpers
 
-- `e2e/helpers/login.ts` — `loginAsAdmin`, `openOrgCatalog`
+- `e2e/helpers/login.ts` — `loginAsAdmin`, `loginAsStudent`, `signIn` (any seeded account), `openOrgCatalog`
 - `e2e/helpers/nav.ts` — `clickOrgNav`, `goToOrgCourses`
 
 ## Running locally

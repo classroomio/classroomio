@@ -1260,7 +1260,17 @@
         "convert_confirm_title": "Diesen Kurs umwandeln?",
         "convert_confirm_body": "Das Paket bleibt das erste Element, und der Inhalt kehrt zur Navigation zurück. Dies kann nicht rückgängig gemacht werden.",
         "enroll_only_in_learning_path": "Nur im Lernpfad einschreiben",
-        "enroll_only_in_learning_path_desc": "Wenn aktiviert, können sich Lernende nur über einen Lernpfad in diesen Kurs einschreiben. Bestehende Einschreibungen bleiben erhalten."
+        "enroll_only_in_learning_path_desc": "Wenn aktiviert, können sich Lernende nur über einen Lernpfad in diesen Kurs einschreiben. Bestehende Einschreibungen bleiben erhalten.",
+        "cover_image_alt": {
+          "label": "Alternativtext für das Titelbild",
+          "placeholder": "Beschreiben Sie das Bild",
+          "helper": "Wird von Screenreadern vorgelesen. Leer lassen, wenn das Bild rein dekorativ ist."
+        },
+        "estimated_minutes": {
+          "label": "Dauer bis zum Abschluss (Minuten)",
+          "placeholder": "Aus dem Inhalt geschätzt",
+          "helper": "Leer lassen, um die Dauer aus dem Inhalt zu schätzen."
+        }
       },
       "analytics": {
         "title": "Analysen"
@@ -5385,8 +5395,8 @@
           "description": "E-Mail an Studenten vor Live-Sitzungen und bei Änderungen der Sitzungsdetails senden."
         },
         "cohortReminder": {
-          "label": "Erinnerungen an Kohortenlernziele",
-          "description": "E-Mail an Studenten über bevorstehende oder überfällige Kohortenlernziele senden."
+          "label": "Erinnerungen an Ziele und Fälligkeitsdaten",
+          "description": "Benachrichtigt Lernende per E-Mail über bevorstehende oder überfällige Kohortenziele und Kurse im Lernpfad."
         },
         "quizAssigned": {
           "label": "Übung zugewiesen",
@@ -5428,8 +5438,8 @@
           "description": "Willkommens-E-Mails, die gesendet werden, wenn Mitarbeitende Mitglieder zu Kursen oder Kohorten hinzufügen."
         },
         "cohort": {
-          "heading": "Kohorte",
-          "description": "Erinnerungen an Lernziele und Fristen der Kohorte."
+          "heading": "Kohorte und Lernpfad",
+          "description": "Erinnerungen an Lernziele der Kohorte und Fälligkeitsdaten im Lernpfad."
         },
         "course": {
           "heading": "Kurs",
@@ -5484,7 +5494,8 @@
         "sessionReminder": "Live-Sitzungserinnerung",
         "sessionUpdated": "Live-Sitzung aktualisiert",
         "submissionGraded": "Einreichung benotet",
-        "newsfeedPost": "Kurs-Newsfeed-Beitrag"
+        "newsfeedPost": "Kurs-Newsfeed-Beitrag",
+        "learningPathCourseDue": "Erinnerung an das Fälligkeitsdatum im Lernpfad"
       },
       "descriptions": {
         "studentCourseInvite": "Wird gesendet, wenn Sie jemanden zu einem Kurs einladen.",
@@ -5498,7 +5509,8 @@
         "sessionReminder": "Wird vor einer geplanten Live-Sitzung gesendet.",
         "sessionUpdated": "Wird gesendet, wenn sich die Details der Live-Sitzung ändern.",
         "newsfeedPost": "Wird gesendet, wenn ein neuer Kursbeitrag veröffentlicht wird.",
-        "studentProvePayment": "Wird gesendet, wenn ein Student einen Zahlungsnachweis vorlegen muss."
+        "studentProvePayment": "Wird gesendet, wenn ein Student einen Zahlungsnachweis vorlegen muss.",
+        "learningPathCourseDue": "Wird gesendet, wenn ein Kurs in einem Lernpfad bald fällig oder überfällig ist."
       },
       "groups": {
         "enrollment": "Einschreibung",
@@ -5527,7 +5539,8 @@
         "status": "Status",
         "score": "Punktzahl",
         "lesson_title": "Titel der Lektion",
-        "post_content": "Inhalte posten"
+        "post_content": "Inhalte posten",
+        "path_name": "Name des Lernpfads"
       },
       "test_dialog": {
         "title": "Senden Sie eine Test-E-Mail",
@@ -9159,7 +9172,12 @@
       "hide_outline": "Lektionsübersicht ausblenden",
       "preview_badge": "Vorschau",
       "unavailable": "Dieser Lernpfad ist derzeit nicht für die Einschreibung verfügbar.",
-      "back_to_path": "Zurück zum Lernpfad"
+      "back_to_path": "Zurück zum Lernpfad",
+      "stat_duration": "bis zum Abschluss"
+    },
+    "topics": {
+      "label": "Themen",
+      "all": "Alle Themen"
     }
   },
   "learningPath": {
@@ -9345,14 +9363,17 @@
         "all": "Alle Fortschritte",
         "not_started": "Nicht gestartet",
         "in_progress": "In Bearbeitung",
-        "completed": "Abgeschlossen"
+        "completed": "Abgeschlossen",
+        "overdue_only": "Nur überfällige"
       },
       "table": {
         "learner": "Schüler",
         "progress": "Pfadfortschritt",
         "current_course": "Aktueller Kurs",
         "enrolled": "Eingeschrieben",
-        "actions": "Aktionen"
+        "actions": "Aktionen",
+        "next_due": "Nächste Fälligkeit",
+        "enrolled_via": "Eingeschrieben über"
       },
       "badge": {
         "certificate_earned": "Zertifikat erworben",
@@ -9364,7 +9385,10 @@
         "confirm": "Sind Sie sicher, dass Sie {name} aus diesem Lernpfad entfernen möchten? Sie behalten ihren Kurszugang und ihre Fortschritte.",
         "confirm_non_student": "Möchten Sie {name} wirklich aus diesem Pfad entfernen? Die Person verliert den Zugriff auf die Verwaltung dieses Pfads.",
         "cancel": "Abbrechen",
-        "yes": "Entfernen"
+        "yes": "Entfernen",
+        "held_by_group": "Über eine Gruppe eingeschrieben",
+        "enrolled_by_rule": "Diese Person ist über eine Gruppe eingeschrieben. Entfernen Sie sie aus der Gruppe oder entfernen Sie die Gruppe aus diesem Lernpfad.",
+        "failed": "Diese Person konnte nicht entfernt werden. Versuchen Sie es erneut."
       },
       "change_role_to_tutor": "Machen Sie einen Nachhilfelehrer",
       "change_role_to_student": "Schüler machen",
@@ -9393,6 +9417,77 @@
         "bulk_enroll_failed": "Die Hintergrundregistrierung ist fehlgeschlagen",
         "bulk_enroll_lost": "Den Überblick über die Hintergrundregistrierung verloren",
         "bulk_enroll_backgrounded": "Die Anmeldung läuft noch im Hintergrund. Aktualisieren Sie Personen, um die Ergebnisse zu sehen."
+      },
+      "tabs": {
+        "people": "Personen",
+        "groups": "Gruppen"
+      },
+      "source_filter": {
+        "all": "Alle Quellen",
+        "any_group": "Beliebige Gruppe"
+      },
+      "source": {
+        "direct": "Direkt hinzugefügt",
+        "invite_link": "Einladungslink",
+        "self_enroll": "Selbst eingeschrieben",
+        "cohort": "Kohorte: {name}",
+        "cohort_unnamed": "Kohorte",
+        "all_learners": "Alle Lernenden"
+      },
+      "due": {
+        "overdue": "Überfällig",
+        "due_soon": "Bald fällig"
+      },
+      "detail": {
+        "completed_hint": "Abgeschlossen bedeutet, dass die Anforderung des Kurses in diesem Lernpfad erfüllt ist.",
+        "due_on": "Fällig am {date}",
+        "overdue_courses": "Überfällige Kurse"
+      },
+      "groups": {
+        "title": "Gruppen",
+        "description": "Schreiben Sie eine Kohorte oder alle Lernenden Ihrer Organisation ein. Personen, die der Gruppe später beitreten, werden automatisch zu diesem Lernpfad hinzugefügt.",
+        "add_button": "Gruppe hinzufügen",
+        "empty_title": "Noch keine Gruppen",
+        "empty_description": "Fügen Sie eine Kohorte hinzu, um alle ihre Mitglieder auf einmal einzuschreiben.",
+        "all_learners": "Alle Lernenden der Organisation",
+        "kind": {
+          "cohort": "Kohorte",
+          "all_learners": "Organisation"
+        },
+        "member_count": "{count} {count, plural, =1 {Mitglied} other {Mitglieder}}",
+        "view_members": "Personen anzeigen",
+        "sync_note": "Die Mitgliederzahlen werden nach einer Änderung der Gruppe im Hintergrund aktualisiert.",
+        "table": {
+          "group": "Gruppe",
+          "members": "Eingeschrieben",
+          "added": "Hinzugefügt"
+        },
+        "add": {
+          "title": "Gruppe hinzufügen",
+          "description": "Alle Mitglieder der Gruppe werden in diesen Lernpfad eingeschrieben. Personen, die der Gruppe später beitreten, werden automatisch hinzugefügt.",
+          "kind_cohort": "Eine Kohorte",
+          "kind_all_learners": "Alle Lernenden der Organisation",
+          "kind_all_learners_hint": "Alle Lernenden Ihrer Organisation, auch Personen, die später beitreten.",
+          "cohort_label": "Kohorte",
+          "cohort_placeholder": "Kohorte auswählen",
+          "cohort_loading": "Kohorten werden geladen…",
+          "no_cohorts": "Keine Kohorten zum Hinzufügen. Alle Kohorten sind bereits eingeschrieben oder es gibt noch keine.",
+          "send_welcome_email": "Willkommens-E-Mail senden",
+          "sync_hint": "Die Einschreibung läuft im Hintergrund, daher kann es einen Moment dauern, bis Personen und Zahlen erscheinen.",
+          "submit": "Gruppe hinzufügen",
+          "exists": "Diese Gruppe ist bereits in den Lernpfad eingeschrieben.",
+          "failed": "Die Gruppe konnte nicht hinzugefügt werden. Versuchen Sie es erneut."
+        },
+        "remove": {
+          "title": "Gruppe entfernen",
+          "description": "{name} aus diesem Lernpfad entfernen?",
+          "leaving": "{count} {count, plural, =1 {Person verlässt} other {Personen verlassen}} den Lernpfad, weil diese Gruppe ihr einziger Zugang ist.",
+          "none_leaving": "Niemand verlässt den Lernpfad. Alle Mitglieder dieser Gruppe haben einen anderen Zugang.",
+          "staying": "{count} {count, plural, =1 {Person bleibt} other {Personen bleiben}} auf anderem Weg eingeschrieben.",
+          "progress_kept": "Personen, die den Lernpfad verlassen, behalten ihren Fortschritt. Dies läuft im Hintergrund.",
+          "confirm": "Gruppe entfernen",
+          "failed": "Die Gruppe konnte nicht entfernt werden. Versuchen Sie es erneut."
+        }
       }
     },
     "analytics": {
@@ -9419,7 +9514,17 @@
         "in_progress": "in Bearbeitung",
         "drop": "{count} {count, plural, =1 {Schüler} other {Studenten}} nach Kurs {n} abgebrochen",
         "biggest_drop": "größter Rückgang",
-        "certificates": "{count} {count, plural, =1 {Zertifikat} other {Zertifikate}} verliehen"
+        "certificates": "{count} {count, plural, =1 {Zertifikat} other {Zertifikate}} verliehen",
+        "overdue": "{count} überfällig",
+        "blocked": "{count} blockiert",
+        "blocked_hint": "Alle Versuche bei der erforderlichen Übung aufgebraucht, ohne zu bestehen.",
+        "requirement": {
+          "course_completion": "Kurs abschließen",
+          "progress": "Fortschritt erreichen",
+          "exercise": "Übung bestehen",
+          "progress_and_exercise": "Fortschritt und Übung",
+          "none": "Optional"
+        }
       },
       "stuck": {
         "title": "Wo Studenten stecken bleiben",
@@ -9458,6 +9563,12 @@
       "empty_desc": "Melden Sie Studierende für diesen Pfad an und ihre Fortschritte werden hier angezeigt.",
       "export": {
         "status": "Status"
+      },
+      "export_report": "Bericht exportieren (CSV)",
+      "export_failed": "Der Bericht konnte nicht exportiert werden. Versuchen Sie es erneut.",
+      "path_section": {
+        "title": "Fortschritt im Lernpfad",
+        "subtitle": "Fälligkeitsdaten, Kursanforderungen und der vollständige Bericht für diesen Lernpfad."
       }
     },
     "landing_editor": {
@@ -9485,6 +9596,15 @@
       "email_message_placeholder": "z.B. Herzlichen Glückwunsch zum Abschluss des Lernpfads!",
       "editor": {
         "title": "Zertifikatsdesign"
+      },
+      "award": {
+        "legend": "Wenn ein Lernender diesen Lernpfad abschließt, vergeben",
+        "desc": "Wird sofort nach der Auswahl gespeichert.",
+        "path_and_courses": "Das Zertifikat des Lernpfads und das eigene Zertifikat jedes Kurses",
+        "path_only": "Nur das Zertifikat des Lernpfads",
+        "path_only_note": "Für Kurse, die über diesen Lernpfad abgeschlossen werden, wird kein eigenes Zertifikat ausgestellt. Lernende, die einen Kurs auch auf anderem Weg erreichen, etwa durch eine direkte Einschreibung, eine Kohorte oder einen anderen Lernpfad, der Kurszertifikate vergibt, erhalten das Zertifikat dieses Kurses weiterhin.",
+        "saved": "Zertifikatsauswahl gespeichert",
+        "save_failed": "Die Zertifikatsauswahl konnte nicht gespeichert werden"
       }
     },
     "settings": {
@@ -9510,7 +9630,10 @@
         "desc": "Wenn Sie eines hinzufügen, sollte es mindestens 280 x 200 groß sein.",
         "replace": "Ersetzen",
         "reset": "Zurücksetzen",
-        "alt": "Pfad-Titelbild"
+        "alt": "Pfad-Titelbild",
+        "alt_label": "Beschreibung des Titelbilds",
+        "alt_placeholder": "Beschreiben Sie, was das Bild zeigt",
+        "alt_helper": "Wird von Screenreadern überall dort vorgelesen, wo das Titelbild erscheint. Leer lassen, wenn das Bild rein dekorativ ist."
       },
       "welcome_email": {
         "legend": "Willkommens-E-Mail",
@@ -9528,7 +9651,9 @@
         "access": "Wenn diese Option deaktiviert ist, können Schüler nur über einen Einladungslink beitreten oder indem sie von {people} hinzugefügt werden.",
         "access_people": "Personen",
         "enabled": "Aktiviert",
-        "disabled": "Deaktiviert"
+        "disabled": "Deaktiviert",
+        "private_note": "Dieser Lernpfad ist privat, daher können sich Lernende nicht über den Katalog einschreiben. Sie treten über den Freigabelink bei oder wenn Sie sie hinzufügen.",
+        "private_courses_error": "Die Selbsteinschreibung kann nicht aktiviert werden, solange der Lernpfad private Kurse enthält."
       },
       "publishing": {
         "legend": "Pfad veröffentlichen",
@@ -9542,6 +9667,63 @@
         "delete_button": "Pfad löschen",
         "delete_title": "Lernpfad löschen",
         "delete_description": "Sind Sie sicher, dass Sie „{name}“ löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden."
+      },
+      "save_failed": "Die Einstellungen des Lernpfads konnten nicht gespeichert werden. Versuchen Sie es erneut.",
+      "topics": {
+        "legend": "Themen",
+        "desc": "Verschlagworten Sie den Lernpfad, damit Besucher Ihren öffentlichen Lernpfad-Katalog nach Thema filtern können.",
+        "remove": "{name} entfernen",
+        "save_failed": "Die Einstellungen wurden gespeichert, die Themen jedoch nicht. Versuchen Sie es erneut."
+      },
+      "visibility": {
+        "legend": "Sichtbarkeit",
+        "desc": "Legen Sie fest, ob dieser Lernpfad in Ihrem Katalog angezeigt wird.",
+        "private_label": "Privat",
+        "private_help": "Im Katalog, in Entdecken und in der Suche ausgeblendet. Lernende treten über den Freigabelink bei oder wenn Sie sie hinzufügen. Aktuelle Mitglieder behalten den Zugriff.",
+        "share_link": "Freigabelink"
+      },
+      "access": {
+        "legend": "Zugriff",
+        "desc": "Pausieren Sie den Lernpfad, um ihn vorübergehend zu schließen, ohne jemanden zu entfernen.",
+        "pause_label": "Zugriff pausieren",
+        "paused_since": "Pausiert seit {date}",
+        "pause_pending": "Mitglieder verlieren den Zugriff über diesen Lernpfad, sobald Sie speichern.",
+        "resume_pending": "Mitglieder erhalten den Zugriff zurück, sobald Sie speichern.",
+        "dialog": {
+          "title": "Zugriff auf diesen Lernpfad pausieren?",
+          "description": "Mitglieder bleiben eingeschrieben, und Sie können den Lernpfad jederzeit fortsetzen.",
+          "progress_kept": "Mitglieder behalten ihren Fortschritt, können aber über diesen Lernpfad keine Kurse öffnen, bis Sie ihn fortsetzen.",
+          "other_access": "Kurse, die ein Mitglied auf anderem Weg erreicht, etwa über eine direkte Einschreibung oder eine Kohorte, bleiben geöffnet.",
+          "reminders": "Solange der Lernpfad pausiert ist, werden keine Erinnerungen an Fälligkeitsdaten gesendet. Die Fälligkeitsdaten ändern sich nicht.",
+          "save_to_apply": "Speichern Sie Ihre Einstellungen, um die Pause anzuwenden.",
+          "cancel": "Abbrechen",
+          "confirm": "Zugriff pausieren"
+        }
+      },
+      "display": {
+        "legend": "Was Lernende sehen",
+        "desc": "Legen Sie fest, was auf der Lernpfadseite, den Lernpfadkarten und der Landingpage angezeigt wird.",
+        "show_authors": "Kursautoren anzeigen",
+        "show_authors_help": "Zeigt die Tutoren jedes Kurses mit Name und Foto auf den Kurskarten in diesem Lernpfad an.",
+        "show_duration": "Dauer anzeigen",
+        "show_duration_help": "Zeigt die geschätzte Dauer bis zum Abschluss des Lernpfads an.",
+        "override_label": "Dauer in Minuten",
+        "override_helper": "Leer lassen, um die Summe der sichtbaren Kurse zu verwenden: {duration}.",
+        "override_helper_none": "Leer lassen, um die Summe der sichtbaren Kurse zu verwenden. Für keinen Kurs ist bisher eine geschätzte Dauer hinterlegt.",
+        "minutes": "{minutes} Min.",
+        "hours": "{hours} Std.",
+        "hours_minutes": "{hours} Std. {minutes} Min."
+      },
+      "reminders": {
+        "legend": "Erinnerungen an Fälligkeitsdaten",
+        "desc": "E-Mails an Lernende zu Kursen in diesem Lernpfad mit Fälligkeitsdatum. Es wird keine Erinnerung gesendet, sobald ein Kurs abgeschlossen ist oder solange er noch gesperrt ist.",
+        "days_before_label": "Erinnerung vor dem Fälligkeitsdatum (Tage)",
+        "days_before_helper": "Tage durch Kommas trennen, zum Beispiel 7, 1. Leer lassen, um keine zu senden.",
+        "days_before_invalid": "Geben Sie ganze Tage von 1 bis 365 ein, durch Kommas getrennt, höchstens 10 Werte.",
+        "overdue_every_label": "Erinnerung bei Überfälligkeit alle (Tage)",
+        "overdue_every_helper": "Die erste Erinnerung bei Überfälligkeit wird am Tag nach dem Fälligkeitsdatum gesendet.",
+        "overdue_limit_label": "Erinnerungen bei Überfälligkeit pro Kurs",
+        "overdue_limit_helper": "Die maximale Anzahl an Erinnerungen bei Überfälligkeit, die ein Lernender für einen Kurs erhält. Mit 0 werden keine gesendet."
       }
     },
     "legacy": {
@@ -9733,7 +9915,10 @@
       "landing_save_failed": "Landingpage konnte nicht gespeichert werden",
       "link_generated": "Einladungslink generiert und in die Zwischenablage kopiert",
       "settings_saved": "Lernpfadeinstellungen aktualisiert",
-      "delete_failed": "Der Lernpfad konnte nicht gelöscht werden"
+      "delete_failed": "Der Lernpfad konnte nicht gelöscht werden",
+      "course_settings_saved": "Kurseinstellungen gespeichert",
+      "group_added": "Gruppe hinzugefügt. Ihre Mitglieder werden im Hintergrund eingeschrieben.",
+      "group_removed": "Gruppe entfernt"
     },
     "landing": {
       "page_builder": "Page-Builder",
@@ -9862,6 +10047,119 @@
     },
     "preview": {
       "courses_heading": "Kurse in diesem Pfad"
+    },
+    "course_settings": {
+      "save": "Speichern",
+      "cancel": "Abbrechen",
+      "menu": {
+        "label": "Kursoptionen",
+        "requirement": "Was als abgeschlossen gilt",
+        "due_date": "Fälligkeitsdatum",
+        "hide": "Für Lernende ausblenden",
+        "show": "Für Lernende anzeigen"
+      },
+      "chip": {
+        "hidden": "Ausgeblendet",
+        "course_unpublished": "Kurs nicht veröffentlicht",
+        "progress": "Abgeschlossen bei {percent} % Fortschritt",
+        "exercise": "{exercise} bestehen",
+        "progress_and_exercise": "{percent} % Fortschritt und {exercise} bestehen",
+        "none": "Optional",
+        "due_on": "Fällig am {date}",
+        "due_after_enrolment": "Fällig {days} Tage nach dem Beitritt",
+        "due_after_unlock": "Fällig {days} Tage nach der Freischaltung",
+        "needs_attention": "Erfordert Aufmerksamkeit",
+        "needs_attention_hint": "Die erforderliche Übung gehört nicht mehr zu diesem Kurs, daher zählt stattdessen der Abschluss des Kurses. Wählen Sie eine andere Übung."
+      },
+      "requirement": {
+        "title": "Was als abgeschlossen gilt",
+        "description": "Legen Sie fest, was Lernende in {course} tun müssen, damit der Kurs in diesem Lernpfad zählt. Dies gilt nur innerhalb dieses Lernpfads.",
+        "kind": {
+          "course_completion": "Den Kurs abschließen",
+          "progress": "Einen Fortschritt erreichen",
+          "exercise": "Eine Übung bestehen",
+          "progress_and_exercise": "Einen Fortschritt erreichen und eine Übung bestehen",
+          "none": "Nichts erforderlich"
+        },
+        "kind_description": {
+          "course_completion": "Alle erforderlichen Lektionen und Übungen sind abgeschlossen.",
+          "progress": "Zählt, sobald der Lernende den festgelegten Prozentsatz erreicht.",
+          "exercise": "Zählt, sobald der Lernende die gewählte Übung besteht.",
+          "progress_and_exercise": "Beides muss erfüllt sein.",
+          "none": "Optional. Gilt als abgeschlossen, sobald der Lernende den Kurs öffnet."
+        },
+        "min_progress": "Erforderlicher Fortschritt (%)",
+        "exercise": "Zu bestehende Übung",
+        "exercise_placeholder": "Übung auswählen",
+        "no_exercises": "Dieser Kurs enthält noch keine Übungen.",
+        "pass_threshold": "Bestehensgrenze (%)",
+        "pass_threshold_helper": "Leer lassen, um die eigene Bestehensgrenze der Übung zu verwenden."
+      },
+      "due": {
+        "title": "Fälligkeitsdatum",
+        "description": "Legen Sie fest, bis wann Lernende {course} in diesem Lernpfad abschließen sollen.",
+        "kind": {
+          "none": "Kein Fälligkeitsdatum",
+          "absolute": "An einem Datum",
+          "relative_to_enrolment": "Tage nach dem Beitritt zum Lernpfad",
+          "relative_to_unlock": "Tage nach der Freischaltung des Kurses"
+        },
+        "date": "Fälligkeitsdatum",
+        "days": "Anzahl der Tage",
+        "reminder_hint": "Lernende erhalten Erinnerungs-E-Mails vor dem Fälligkeitsdatum und solange der Kurs überfällig ist. Den Zeitplan legen Sie in den Lernpfad-Einstellungen fest."
+      },
+      "remove": {
+        "title": "{course} aus diesem Lernpfad entfernen?",
+        "description": "Lernende behalten den Zugriff, den sie bereits haben, und ihr Fortschritt bleibt erhalten. Wenn Lernende den Kurs nur nicht mehr sehen sollen, blenden Sie ihn stattdessen aus: Er behält seinen Platz und seine Einstellungen.",
+        "hide_instead": "Stattdessen ausblenden",
+        "confirm": "Entfernen"
+      }
+    },
+    "share": {
+      "button": "Teilen",
+      "title": "{name} teilen",
+      "description": "Teilen Sie den Link oder den QR-Code, damit Personen diesem Lernpfad beitreten können.",
+      "private_description": "Dieser Lernpfad ist privat. Über den Freigabelink treten Personen außerhalb des Katalogs bei.",
+      "link_title": "Freigabelink",
+      "rotate_notice": "Wenn Sie den Link deaktivieren, funktioniert er nicht mehr. Wenn Sie ihn wieder aktivieren, wird ein neuer Link erstellt, sodass Kopien des alten Links nicht mehr funktionieren.",
+      "qr_title": "QR-Code",
+      "qr_description": "Beim Scannen des Codes wird der Freigabelink geöffnet.",
+      "qr_alt": "QR-Code für {name}",
+      "qr_download": "PNG herunterladen",
+      "qr_download_failed": "Der QR-Code konnte nicht heruntergeladen werden",
+      "qr_failed": "Der QR-Code konnte nicht erstellt werden"
+    },
+    "learner": {
+      "duration": {
+        "minutes": "{minutes} Min.",
+        "hours": "{hours} Std.",
+        "hours_minutes": "{hours} Std. {minutes} Min."
+      },
+      "requirement": {
+        "none": "Optional – öffnen, damit es zählt",
+        "progress": "{progress} % Fortschritt erreichen",
+        "exercise": "{title} bestehen ({passThreshold} %)",
+        "progress_and_exercise": "{progress} % Fortschritt erreichen und {title} bestehen ({passThreshold} %)",
+        "attempts_exhausted": "Sie haben alle Versuche bei {title} verbraucht. Wenden Sie sich an Ihre Lehrkraft, um fortzufahren."
+      },
+      "due": {
+        "in_days": "{count, plural, one {Fällig in # Tag} other {Fällig in # Tagen}}",
+        "in_hours": "{count, plural, one {Fällig in # Stunde} other {Fällig in # Stunden}}",
+        "overdue_days": "{count, plural, one {# Tag überfällig} other {# Tage überfällig}}",
+        "overdue_hours": "{count, plural, one {# Stunde überfällig} other {# Stunden überfällig}}"
+      },
+      "authors": "Von {names}",
+      "paused": {
+        "title": "Dieser Lernpfad ist pausiert",
+        "description": "Dieser Lernpfad wurde von Ihrem Team pausiert. Ihr Fortschritt bleibt erhalten.",
+        "badge": "Pausiert",
+        "course_locked": "Von Ihrem Team pausiert"
+      },
+      "unavailable": "Nicht verfügbar",
+      "next_due": "Nächste Fälligkeit: {date}",
+      "overdue_since": "Überfällig seit {date}",
+      "unlock_hint": "Jeder Kurs wird freigeschaltet, sobald Sie erfüllt haben, was der vorherige Kurs verlangt.",
+      "unlocks_after_requirement": "Wird freigeschaltet, sobald dieser Kurs abgeschlossen ist: {requirement}"
     }
   },
   "verify": {

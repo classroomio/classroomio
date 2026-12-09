@@ -88,12 +88,16 @@ export type LearningPathItem = {
   id: string;
   slug?: string;
   logo?: string | null;
+  /** Alt text for `logo`; empty or missing marks the cover as decorative. */
+  coverImageAlt?: string | null;
   title: string;
   description: string;
   isPublished?: boolean;
   cost?: number;
   currency?: string;
   courseCount?: number;
+  /** Time to complete in minutes; null hides it. */
+  durationMinutes?: number | null;
   previewCourses?: Array<{ title: string; coverImage?: string | null }>;
   totalStudents?: number;
   hasCertificate?: boolean;
@@ -256,6 +260,8 @@ export interface OrgLandingPageLabels {
   /** Certificate label for a learning path card. Default: "Certificate". */
   learningPathCertificateLabel?: string;
   learningPathMoreCoursesLabel?: string;
+  /** Time to complete on a learning path card. Default: `2 h 30 min`. */
+  learningPathDurationLabel?: (minutes: number) => string;
   courseOutlineHeading?: string;
   courseOutlineDescription?: string;
   courseCountLabel?: (count: number) => string;
@@ -502,6 +508,8 @@ export type LearningPathHero = {
   hasCertificate?: boolean;
   features?: string[];
   instructors?: LearningPathInstructorItem[];
+  /** Time to complete in minutes; null hides it. */
+  durationMinutes?: number | null;
 };
 
 export interface LearningPathLandingPageLabels {
@@ -573,6 +581,12 @@ export interface LearningPathLandingPageLabels {
   statCertificateLabel?: string;
   /** Hero stat caption. Default: "on completion". */
   statOnCompletionLabel?: string;
+  /** Caption under the time-to-complete stat. Default: "to complete". */
+  statDurationLabel?: string;
+  /** Time to complete. Default: `2 h 30 min`. */
+  durationLabel?: (minutes: number) => string;
+  /** Course authors line. Default: `By ${names}`. */
+  seriesAuthorsLabel?: (names: string) => string;
   /** Hero stat caption. Default: "{count} reviews". */
   statReviewsLabel?: (count: number) => string;
   /** Enroll box eyebrow. Default: "Full path". */

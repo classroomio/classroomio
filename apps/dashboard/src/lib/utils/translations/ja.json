@@ -770,7 +770,8 @@
         "status": "ステータス",
         "score": "スコア",
         "lesson_title": "レッスンタイトル",
-        "post_content": "投稿内容"
+        "post_content": "投稿内容",
+        "path_name": "学習パス名"
       },
       "edit": "編集",
       "preview": "プレビュー",
@@ -802,7 +803,8 @@
         "sessionReminder": "スケジュールされたライブ セッションの前に送信されます。",
         "sessionUpdated": "ライブ セッションの詳細が変更されたときに送信されます。",
         "newsfeedPost": "新しいコースの投稿が公開されると送信されます。",
-        "studentProvePayment": "学生が支払い証明を提供する必要がある場合に送信されます。"
+        "studentProvePayment": "学生が支払い証明を提供する必要がある場合に送信されます。",
+        "learningPathCourseDue": "学習パス内のコースの期限が近づいたとき、または過ぎたときに送信されます。"
       },
       "template": "電子メール",
       "language": "言語",
@@ -829,7 +831,8 @@
         "sessionReminder": "ライブセッションのリマインダー",
         "sessionUpdated": "ライブセッションが更新されました",
         "submissionGraded": "提出物が採点されました",
-        "newsfeedPost": "コースのニュースフィード投稿"
+        "newsfeedPost": "コースのニュースフィード投稿",
+        "learningPathCourseDue": "学習パスの期限リマインダー"
       }
     },
     "profile": {
@@ -883,8 +886,8 @@
           "description": "コースの登録、提出、レッスン、発表、完了。"
         },
         "cohort": {
-          "heading": "コホート",
-          "description": "コホート学習の目標と期限についてのリマインダー。"
+          "heading": "コホートと学習パス",
+          "description": "コホートの学習目標と学習パスの期限に関するリマインダーです。"
         },
         "enrollment": {
           "heading": "登録",
@@ -913,8 +916,8 @@
           "description": "演習が割り当てられたり、指示されたりしたときに生徒にメールを送信します。"
         },
         "cohortReminder": {
-          "label": "コホートの目標リマインダー",
-          "description": "今後のコホート学習目標または期限切れのコホート学習目標について生徒にメールで送信します。"
+          "label": "目標と期限のリマインダー",
+          "description": "近づいている、または期限を過ぎたコホートの目標や学習パスのコースについて、受講生にメールを送信します。"
         },
         "session": {
           "label": "ライブセッションのリマインダーと最新情報",
@@ -1947,7 +1950,12 @@
       "hide_outline": "レッスンの概要を隠す",
       "preview_badge": "プレビュー",
       "unavailable": "This learning path is currently unavailable for enrollment.",
-      "back_to_path": "学習パスに戻る"
+      "back_to_path": "学習パスに戻る",
+      "stat_duration": "で修了"
+    },
+    "topics": {
+      "label": "トピック",
+      "all": "すべてのトピック"
     }
   },
   "org_navigation": {
@@ -5630,7 +5638,17 @@
         "convert_card_description": "パッケージと並べて、レッスン、演習、セクションを追加できます。パッケージが最初の項目になります。この操作は元に戻せません。",
         "convert_card_cta": "標準コースに変換",
         "convert_confirm_title": "このコースを変換しますか？",
-        "convert_confirm_body": "パッケージは最初の項目のままになり、ナビゲーションにコンテンツが戻ります。この操作は元に戻せません。"
+        "convert_confirm_body": "パッケージは最初の項目のままになり、ナビゲーションにコンテンツが戻ります。この操作は元に戻せません。",
+        "cover_image_alt": {
+          "label": "カバー画像の代替テキスト",
+          "placeholder": "画像の内容を説明してください",
+          "helper": "スクリーンリーダーが読み上げます。装飾用の画像の場合は空欄のままにしてください。"
+        },
+        "estimated_minutes": {
+          "label": "修了までの時間（分）",
+          "placeholder": "コンテンツから推定",
+          "helper": "空欄の場合はコンテンツから推定します。"
+        }
       }
     },
     "not_permitted": {
@@ -8355,14 +8373,17 @@
         "all": "すべての進捗状況",
         "not_started": "開始されていません",
         "in_progress": "進行中",
-        "completed": "完了"
+        "completed": "完了",
+        "overdue_only": "期限超過のみ"
       },
       "table": {
         "learner": "学生",
         "progress": "パスの進行状況",
         "current_course": "現在のコース",
         "enrolled": "登録済み",
-        "actions": "アクション"
+        "actions": "アクション",
+        "next_due": "次の期限",
+        "enrolled_via": "登録経路"
       },
       "badge": {
         "certificate_earned": "取得した証明書",
@@ -8374,7 +8395,10 @@
         "confirm": "このラーニング パスから {name} を削除してもよろしいですか?彼らはコースへのアクセスと進捗状況を維持します。",
         "confirm_non_student": "このラーニング パスから {name} を削除してもよろしいですか?このパスを管理するためのアクセス権を失います。",
         "cancel": "キャンセル",
-        "yes": "削除"
+        "yes": "削除",
+        "held_by_group": "グループ経由で登録",
+        "enrolled_by_rule": "このユーザーはグループ経由で登録されています。グループから外すか、このパスからグループを削除してください。",
+        "failed": "このユーザーを削除できませんでした。もう一度お試しください。"
       },
       "change_role_to_tutor": "家庭教師を作る",
       "change_role_to_student": "生徒にする",
@@ -8403,6 +8427,77 @@
         "bulk_enroll_failed": "バックグラウンド登録に失敗しました",
         "bulk_enroll_lost": "バックグラウンド登録を追跡できなくなった",
         "bulk_enroll_backgrounded": "登録はまだバックグラウンドで実行中です。結果を確認するには、People を更新します。"
+      },
+      "tabs": {
+        "people": "ユーザー",
+        "groups": "グループ"
+      },
+      "source_filter": {
+        "all": "すべての経路",
+        "any_group": "すべてのグループ"
+      },
+      "source": {
+        "direct": "直接追加",
+        "invite_link": "招待リンク",
+        "self_enroll": "自己登録",
+        "cohort": "コホート: {name}",
+        "cohort_unnamed": "コホート",
+        "all_learners": "すべての学習者"
+      },
+      "due": {
+        "overdue": "期限超過",
+        "due_soon": "まもなく期限"
+      },
+      "detail": {
+        "completed_hint": "修了とは、このパスにおけるコースの要件を満たしたことを意味します。",
+        "due_on": "期限 {date}",
+        "overdue_courses": "期限超過のコース"
+      },
+      "groups": {
+        "title": "グループ",
+        "description": "コホートまたは組織内のすべての学習者を登録します。後からグループに参加した人は、自動的にこのパスに追加されます。",
+        "add_button": "グループを追加",
+        "empty_title": "グループはまだありません",
+        "empty_description": "コホートを追加すると、そのメンバー全員を一度に登録できます。",
+        "all_learners": "組織内のすべての学習者",
+        "kind": {
+          "cohort": "コホート",
+          "all_learners": "組織"
+        },
+        "member_count": "{count} {count, plural, =1 {人のメンバー} other {人のメンバー}}",
+        "view_members": "ユーザーを表示",
+        "sync_note": "グループが変更されると、メンバー数はバックグラウンドで更新されます。",
+        "table": {
+          "group": "グループ",
+          "members": "登録済み",
+          "added": "追加日"
+        },
+        "add": {
+          "title": "グループを追加",
+          "description": "グループ全員がこのパスに登録されます。後からグループに参加した人は自動的に追加されます。",
+          "kind_cohort": "コホート",
+          "kind_all_learners": "組織内のすべての学習者",
+          "kind_all_learners_hint": "後から参加する人を含め、組織内のすべての受講生が対象です。",
+          "cohort_label": "コホート",
+          "cohort_placeholder": "コホートを選択",
+          "cohort_loading": "コホートを読み込み中…",
+          "no_cohorts": "追加できるコホートがありません。すべてのコホートが登録済みか、まだ存在しません。",
+          "send_welcome_email": "ウェルカムメールを送信",
+          "sync_hint": "登録はバックグラウンドで実行されるため、ユーザーや人数が表示されるまで少し時間がかかる場合があります。",
+          "submit": "グループを追加",
+          "exists": "このグループはすでにパスに登録されています。",
+          "failed": "グループを追加できませんでした。もう一度お試しください。"
+        },
+        "remove": {
+          "title": "グループを削除",
+          "description": "このパスから {name} を削除しますか？",
+          "leaving": "このグループが唯一の参加経路のため、{count} {count, plural, =1 {人} other {人}}がパスから外れます。",
+          "none_leaving": "パスから外れる人はいません。このグループの全員に別の参加経路があります。",
+          "staying": "{count} {count, plural, =1 {人} other {人}}は別の経路で登録されたままになります。",
+          "progress_kept": "パスから外れた人の進捗は保持されます。この処理はバックグラウンドで実行されます。",
+          "confirm": "グループを削除",
+          "failed": "グループを削除できませんでした。もう一度お試しください。"
+        }
       }
     },
     "analytics": {
@@ -8429,7 +8524,17 @@
         "in_progress": "進行中",
         "drop": "{count} {count、複数形、=1 {student} other {students}} がコース {n} の後にドロップしました",
         "biggest_drop": "最大の落ち込み",
-        "certificates": "{count} {count、複数形、=1 {certificate} other {certificates}} が授与されました"
+        "certificates": "{count} {count、複数形、=1 {certificate} other {certificates}} が授与されました",
+        "overdue": "期限超過 {count}",
+        "blocked": "停滞 {count}",
+        "blocked_hint": "必須の演習で、合格せずにすべての受験回数を使い切りました。",
+        "requirement": {
+          "course_completion": "コースを修了",
+          "progress": "進捗を達成",
+          "exercise": "演習に合格",
+          "progress_and_exercise": "進捗と演習",
+          "none": "任意"
+        }
       },
       "stuck": {
         "title": "学生が行き詰まっている場所",
@@ -8468,6 +8573,12 @@
       "empty_desc": "このパスに学生を登録すると、学生の進捗状況がここに表示されます。",
       "export": {
         "status": "ステータス"
+      },
+      "export_report": "レポートをエクスポート (CSV)",
+      "export_failed": "レポートをエクスポートできませんでした。もう一度お試しください。",
+      "path_section": {
+        "title": "パスの進捗",
+        "subtitle": "このパスの期限、コースの要件、完全なレポートです。"
       }
     },
     "landing_editor": {
@@ -8495,6 +8606,15 @@
       "email_message_placeholder": "例:学習パスの完了おめでとうございます!",
       "editor": {
         "title": "証明書のデザイン"
+      },
+      "award": {
+        "legend": "学習者がこのパスを修了したときに発行するもの",
+        "desc": "選択するとすぐに保存されます。",
+        "path_and_courses": "パスの修了証と各コースの修了証",
+        "path_only": "パスの修了証のみ",
+        "path_only_note": "このパス経由で修了したコースでは、コース単体の修了証は発行されません。直接登録、コホート、コースの修了証を発行する別のパスなど、ほかの経路でもそのコースを修了した学習者には、引き続きそのコースの修了証が発行されます。",
+        "saved": "修了証の設定を保存しました",
+        "save_failed": "修了証の設定を保存できませんでした"
       }
     },
     "settings": {
@@ -8520,7 +8640,10 @@
         "desc": "含める場合は 280 x 200 以上にする必要があります。",
         "replace": "交換する",
         "reset": "リセット",
-        "alt": "パスカバー"
+        "alt": "パスカバー",
+        "alt_label": "カバー画像の説明",
+        "alt_placeholder": "画像の内容を説明してください",
+        "alt_helper": "カバーが表示されるすべての場所で、スクリーンリーダーが読み上げます。装飾用の画像の場合は空欄のままにしてください。"
       },
       "welcome_email": {
         "legend": "ウェルカムメール",
@@ -8538,7 +8661,9 @@
         "access": "オフの場合、学生は招待リンクを介するか、{people} から追加されることによってのみ参加できます。",
         "access_people": "人々",
         "enabled": "有効",
-        "disabled": "障害者"
+        "disabled": "障害者",
+        "private_note": "このパスは非公開のため、学習者はカタログから登録できません。共有リンクから、またはあなたが追加したときに参加します。",
+        "private_courses_error": "パスに非公開コースが含まれている間は、自己登録を有効にできません。"
       },
       "publishing": {
         "legend": "パブリッシュパス",
@@ -8552,6 +8677,63 @@
         "delete_button": "パスの削除",
         "delete_title": "ラーニング パスの削除",
         "delete_description": "「{name}」を削除してもよろしいですか?この操作は元に戻すことができません。"
+      },
+      "save_failed": "パスの設定を保存できませんでした。もう一度お試しください。",
+      "topics": {
+        "legend": "トピック",
+        "desc": "タグを付けると、訪問者が公開の学習パスカタログをトピックで絞り込めるようになります。",
+        "remove": "{name} を削除",
+        "save_failed": "設定は保存されましたが、トピックを保存できませんでした。もう一度お試しください。"
+      },
+      "visibility": {
+        "legend": "公開設定",
+        "desc": "このパスをカタログに表示するかどうかを選択します。",
+        "private_label": "非公開",
+        "private_help": "カタログ、「探す」、検索に表示されません。学習者は共有リンクから、またはあなたが追加したときに参加します。現在のメンバーはアクセスを維持します。",
+        "share_link": "共有リンク"
+      },
+      "access": {
+        "legend": "アクセス",
+        "desc": "誰も削除せずに、しばらくパスを閉じるには一時停止します。",
+        "pause_label": "アクセスを一時停止",
+        "paused_since": "{date} から一時停止中",
+        "pause_pending": "保存すると、メンバーはこのパス経由のアクセスを失います。",
+        "resume_pending": "保存すると、メンバーのアクセスが復活します。",
+        "dialog": {
+          "title": "このパスへのアクセスを一時停止しますか？",
+          "description": "メンバーは登録されたままで、いつでもパスを再開できます。",
+          "progress_kept": "メンバーの進捗は保持されますが、再開するまでこのパス経由でコースを開けません。",
+          "other_access": "直接登録やコホートなど、ほかの経路でメンバーが利用できるコースは引き続き開けます。",
+          "reminders": "パスの一時停止中は期限リマインダーは送信されません。期限は変わりません。",
+          "save_to_apply": "一時停止を適用するには設定を保存してください。",
+          "cancel": "キャンセル",
+          "confirm": "アクセスを一時停止"
+        }
+      },
+      "display": {
+        "legend": "学習者に表示する内容",
+        "desc": "パスのページ、パスのカード、ランディングページに表示する内容を選択します。",
+        "show_authors": "コースの作成者を表示",
+        "show_authors_help": "このパス内のコースカードに、各コースの講師を名前と写真付きで表示します。",
+        "show_duration": "所要時間を表示",
+        "show_duration_help": "パスの修了までの推定時間を表示します。",
+        "override_label": "所要時間（分）",
+        "override_helper": "空欄の場合は、表示中のコースの合計 ({duration}) を使用します。",
+        "override_helper_none": "空欄の場合は、表示中のコースの合計を使用します。推定時間が設定されたコースはまだありません。",
+        "minutes": "{minutes} 分",
+        "hours": "{hours} 時間",
+        "hours_minutes": "{hours} 時間 {minutes} 分"
+      },
+      "reminders": {
+        "legend": "期限リマインダー",
+        "desc": "このパス内で期限が設定されたコースについて、学習者に送信されるメールです。コースが完了している場合や、まだロックされている間は送信されません。",
+        "days_before_label": "期限の何日前に通知するか（日）",
+        "days_before_helper": "日数をカンマで区切って入力します（例: 7, 1）。送信しない場合は空欄にしてください。",
+        "days_before_invalid": "1〜365の整数の日数をカンマ区切りで入力してください（最大10個）。",
+        "overdue_every_label": "期限超過の通知間隔（日）",
+        "overdue_every_helper": "最初の期限超過リマインダーは、期限の翌日に送信されます。",
+        "overdue_limit_label": "コースごとの期限超過リマインダー数",
+        "overdue_limit_helper": "1つのコースについて学習者に送信される期限超過リマインダーの上限です。送信しない場合は0を設定してください。"
       }
     },
     "legacy": {
@@ -8743,7 +8925,10 @@
       "landing_save_failed": "ランディング ページを保存できませんでした",
       "link_generated": "招待リンクが生成され、クリップボードにコピーされました",
       "settings_saved": "学習パスの設定が更新されました",
-      "delete_failed": "ラーニング パスの削除に失敗しました"
+      "delete_failed": "ラーニング パスの削除に失敗しました",
+      "course_settings_saved": "コース設定を保存しました",
+      "group_added": "グループを追加しました。メンバーはバックグラウンドで登録されます。",
+      "group_removed": "グループを削除しました"
     },
     "landing": {
       "page_builder": "ページビルダー",
@@ -8872,6 +9057,119 @@
     },
     "preview": {
       "courses_heading": "この道のコース"
+    },
+    "course_settings": {
+      "save": "保存",
+      "cancel": "キャンセル",
+      "menu": {
+        "label": "コースのオプション",
+        "requirement": "修了の条件",
+        "due_date": "期限",
+        "hide": "学習者に非表示",
+        "show": "学習者に表示"
+      },
+      "chip": {
+        "hidden": "非表示",
+        "course_unpublished": "コース未公開",
+        "progress": "進捗 {percent}% で完了",
+        "exercise": "{exercise} に合格",
+        "progress_and_exercise": "進捗 {percent}% かつ {exercise} に合格",
+        "none": "任意",
+        "due_on": "期限 {date}",
+        "due_after_enrolment": "参加から {days} 日後が期限",
+        "due_after_unlock": "公開から {days} 日後が期限",
+        "needs_attention": "要確認",
+        "needs_attention_hint": "必須の演習がこのコースにはなくなったため、代わりにコースの修了が条件になります。別の演習を選択してください。"
+      },
+      "requirement": {
+        "title": "修了の条件",
+        "description": "{course} がこのパスで修了とみなされるために、学習者が行うべきことを選択します。この設定はこのパス内でのみ有効です。",
+        "kind": {
+          "course_completion": "コースを修了",
+          "progress": "指定の進捗に到達",
+          "exercise": "演習に合格",
+          "progress_and_exercise": "指定の進捗に到達し、演習に合格",
+          "none": "条件なし"
+        },
+        "kind_description": {
+          "course_completion": "必須のレッスンと演習がすべて完了していること。",
+          "progress": "学習者が設定したパーセンテージに到達すると完了とみなされます。",
+          "exercise": "学習者が選択した演習に合格すると完了とみなされます。",
+          "progress_and_exercise": "両方を満たす必要があります。",
+          "none": "任意。学習者が開くと完了とみなされます。"
+        },
+        "min_progress": "必要な進捗 (%)",
+        "exercise": "合格が必要な演習",
+        "exercise_placeholder": "演習を選択",
+        "no_exercises": "このコースにはまだ演習がありません。",
+        "pass_threshold": "合格点 (%)",
+        "pass_threshold_helper": "空欄の場合は、演習自体の合格点を使用します。"
+      },
+      "due": {
+        "title": "期限",
+        "description": "このパスで学習者が {course} を修了する期限を設定します。",
+        "kind": {
+          "none": "期限なし",
+          "absolute": "日付を指定",
+          "relative_to_enrolment": "パス参加からの日数",
+          "relative_to_unlock": "コース公開からの日数"
+        },
+        "date": "期限",
+        "days": "日数",
+        "reminder_hint": "学習者には、期限前とコースの期限超過中にリマインダーメールが届きます。スケジュールはパスの設定で指定します。"
+      },
+      "remove": {
+        "title": "このパスから {course} を削除しますか？",
+        "description": "学習者は現在のアクセスと進捗を維持します。学習者に見えなくするだけなら、代わりに非表示にしてください。位置と設定はそのまま残ります。",
+        "hide_instead": "代わりに非表示にする",
+        "confirm": "削除"
+      }
+    },
+    "share": {
+      "button": "共有",
+      "title": "{name} を共有",
+      "description": "リンクまたはQRコードを共有して、このパスに参加してもらいます。",
+      "private_description": "このパスは非公開です。カタログ外の人は、共有リンクから参加します。",
+      "link_title": "共有リンク",
+      "rotate_notice": "リンクをオフにすると無効になります。再度オンにすると新しいリンクが作成されるため、古いリンクのコピーは使えなくなります。",
+      "qr_title": "QRコード",
+      "qr_description": "コードをスキャンすると共有リンクが開きます。",
+      "qr_alt": "{name} のQRコード",
+      "qr_download": "PNGをダウンロード",
+      "qr_download_failed": "QRコードをダウンロードできませんでした",
+      "qr_failed": "QRコードを作成できませんでした"
+    },
+    "learner": {
+      "duration": {
+        "minutes": "{minutes} 分",
+        "hours": "{hours} 時間",
+        "hours_minutes": "{hours} 時間 {minutes} 分"
+      },
+      "requirement": {
+        "none": "任意 — 開くと完了扱いになります",
+        "progress": "進捗 {progress}% に到達",
+        "exercise": "{title} に合格 ({passThreshold}%)",
+        "progress_and_exercise": "進捗 {progress}% に到達し、{title} に合格 ({passThreshold}%)",
+        "attempts_exhausted": "{title} の受験回数をすべて使い切りました。続けるには講師にお問い合わせください。"
+      },
+      "due": {
+        "in_days": "{count, plural, one {期限まで # 日} other {期限まで # 日}}",
+        "in_hours": "{count, plural, one {期限まで # 時間} other {期限まで # 時間}}",
+        "overdue_days": "{count, plural, one {# 日超過} other {# 日超過}}",
+        "overdue_hours": "{count, plural, one {# 時間超過} other {# 時間超過}}"
+      },
+      "authors": "作成者: {names}",
+      "paused": {
+        "title": "このパスは一時停止中です",
+        "description": "このパスはチームによって一時停止されています。進捗は保持されます。",
+        "badge": "一時停止中",
+        "course_locked": "チームにより一時停止中"
+      },
+      "unavailable": "利用できません",
+      "next_due": "次の期限 {date}",
+      "overdue_since": "{date} から期限超過",
+      "unlock_hint": "各コースは、1つ前のコースで求められている内容を完了すると開きます。",
+      "unlocks_after_requirement": "このコースの完了後に開きます: {requirement}"
     }
   },
   "course_templates": {

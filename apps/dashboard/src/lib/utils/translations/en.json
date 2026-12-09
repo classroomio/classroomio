@@ -770,7 +770,8 @@
         "status": "Status",
         "score": "Score",
         "lesson_title": "Lesson title",
-        "post_content": "Post content"
+        "post_content": "Post content",
+        "path_name": "Learning path name"
       },
       "edit": "Edit",
       "preview": "Preview",
@@ -802,7 +803,8 @@
         "sessionReminder": "Sent before a scheduled live session.",
         "sessionUpdated": "Sent when live session details change.",
         "newsfeedPost": "Sent when a new course post is published.",
-        "studentProvePayment": "Sent when a student needs to provide payment proof."
+        "studentProvePayment": "Sent when a student needs to provide payment proof.",
+        "learningPathCourseDue": "Sent when a course in a learning path is due soon or overdue."
       },
       "template": "Email",
       "language": "Language",
@@ -829,7 +831,8 @@
         "sessionReminder": "Live session reminder",
         "sessionUpdated": "Live session updated",
         "submissionGraded": "Submission graded",
-        "newsfeedPost": "Course newsfeed post"
+        "newsfeedPost": "Course newsfeed post",
+        "learningPathCourseDue": "Learning path due date reminder"
       }
     },
     "profile": {
@@ -883,8 +886,8 @@
           "description": "Enrollments, submissions, lessons, announcements, and completions in your courses."
         },
         "cohort": {
-          "heading": "Cohort",
-          "description": "Reminders about cohort learning goals and deadlines."
+          "heading": "Cohort and learning path",
+          "description": "Reminders about cohort learning goals and learning path due dates."
         },
         "enrollment": {
           "heading": "Enrollment",
@@ -913,8 +916,8 @@
           "description": "Email students when an exercise is assigned or nudged."
         },
         "cohortReminder": {
-          "label": "Cohort goal reminders",
-          "description": "Email students about upcoming or overdue cohort learning goals."
+          "label": "Goal and due date reminders",
+          "description": "Email students about upcoming or overdue cohort goals and learning path courses."
         },
         "session": {
           "label": "Live session reminders and updates",
@@ -1947,7 +1950,12 @@
       "hide_outline": "Hide lesson outline",
       "preview_badge": "Preview",
       "unavailable": "This learning path is currently unavailable for enrollment.",
-      "back_to_path": "Back to learning path"
+      "back_to_path": "Back to learning path",
+      "stat_duration": "to complete"
+    },
+    "topics": {
+      "label": "Topics",
+      "all": "All topics"
     }
   },
   "org_navigation": {
@@ -5627,7 +5635,17 @@
         "convert_card_description": "Add lessons, exercises and sections alongside the package. The package becomes the first item. This can't be undone.",
         "convert_card_cta": "Convert to standard",
         "convert_confirm_title": "Convert this course?",
-        "convert_confirm_body": "The package stays as the first item and Content returns to the navigation. This can't be undone."
+        "convert_confirm_body": "The package stays as the first item and Content returns to the navigation. This can't be undone.",
+        "cover_image_alt": {
+          "label": "Cover image alt text",
+          "placeholder": "Describe the image",
+          "helper": "Read aloud by screen readers. Leave empty if the image is decorative."
+        },
+        "estimated_minutes": {
+          "label": "Time to complete (minutes)",
+          "placeholder": "Estimated from the content",
+          "helper": "Leave empty to estimate it from the content."
+        }
       }
     },
     "not_permitted": {
@@ -8349,14 +8367,17 @@
         "all": "All progress",
         "not_started": "Not started",
         "in_progress": "In progress",
-        "completed": "Completed"
+        "completed": "Completed",
+        "overdue_only": "Overdue only"
       },
       "table": {
         "learner": "Student",
         "progress": "Path progress",
         "current_course": "Current course",
         "enrolled": "Enrolled",
-        "actions": "Actions"
+        "actions": "Actions",
+        "next_due": "Next due",
+        "enrolled_via": "Enrolled via"
       },
       "badge": {
         "certificate_earned": "Certificate earned",
@@ -8368,7 +8389,10 @@
         "confirm": "Are you sure you want to remove {name} from this learning path? They will keep their course access and progress.",
         "confirm_non_student": "Are you sure you want to remove {name} from this learning path? They will lose access to manage this path.",
         "cancel": "Cancel",
-        "yes": "Remove"
+        "yes": "Remove",
+        "held_by_group": "Enrolled through a group",
+        "enrolled_by_rule": "This person is enrolled through a group. Remove them from the group, or remove the group from this path.",
+        "failed": "Couldn't remove this person. Try again."
       },
       "change_role_to_tutor": "Make tutor",
       "change_role_to_student": "Make student",
@@ -8397,6 +8421,77 @@
         "bulk_enroll_failed": "Background enrollment failed",
         "bulk_enroll_lost": "Lost track of the background enrollment",
         "bulk_enroll_backgrounded": "Enrollment is still running in the background. Refresh People to see the results."
+      },
+      "tabs": {
+        "people": "People",
+        "groups": "Groups"
+      },
+      "source_filter": {
+        "all": "All sources",
+        "any_group": "Any group"
+      },
+      "source": {
+        "direct": "Added directly",
+        "invite_link": "Invite link",
+        "self_enroll": "Self-enrolled",
+        "cohort": "Cohort: {name}",
+        "cohort_unnamed": "Cohort",
+        "all_learners": "All learners"
+      },
+      "due": {
+        "overdue": "Overdue",
+        "due_soon": "Due soon"
+      },
+      "detail": {
+        "completed_hint": "Completed means the course's requirement in this path is met.",
+        "due_on": "Due {date}",
+        "overdue_courses": "Overdue courses"
+      },
+      "groups": {
+        "title": "Groups",
+        "description": "Enroll a cohort or every learner in your organization. People who join the group later are added to this path automatically.",
+        "add_button": "Add group",
+        "empty_title": "No groups yet",
+        "empty_description": "Add a cohort to enroll everyone in it at once.",
+        "all_learners": "All learners in the organization",
+        "kind": {
+          "cohort": "Cohort",
+          "all_learners": "Organization"
+        },
+        "member_count": "{count} {count, plural, =1 {member} other {members}}",
+        "view_members": "View people",
+        "sync_note": "Member counts update in the background after a group changes.",
+        "table": {
+          "group": "Group",
+          "members": "Enrolled",
+          "added": "Added"
+        },
+        "add": {
+          "title": "Add a group",
+          "description": "Everyone in the group is enrolled in this path. People who join the group later are added automatically.",
+          "kind_cohort": "A cohort",
+          "kind_all_learners": "All learners in the organization",
+          "kind_all_learners_hint": "Every student in your organization, including people who join later.",
+          "cohort_label": "Cohort",
+          "cohort_placeholder": "Choose a cohort",
+          "cohort_loading": "Loading cohorts…",
+          "no_cohorts": "No cohorts to add. Every cohort is already enrolled, or none exist yet.",
+          "send_welcome_email": "Send welcome email",
+          "sync_hint": "Enrollment runs in the background, so people and counts can take a moment to appear.",
+          "submit": "Add group",
+          "exists": "This group is already enrolled in the path.",
+          "failed": "Couldn't add the group. Try again."
+        },
+        "remove": {
+          "title": "Remove group",
+          "description": "Remove {name} from this path?",
+          "leaving": "{count} {count, plural, =1 {person} other {people}} will leave the path because this group is their only way in.",
+          "none_leaving": "No one will leave the path. Everyone in this group has another way in.",
+          "staying": "{count} {count, plural, =1 {person stays} other {people stay}} enrolled another way.",
+          "progress_kept": "People who leave keep their progress. This runs in the background.",
+          "confirm": "Remove group",
+          "failed": "Couldn't remove the group. Try again."
+        }
       }
     },
     "analytics": {
@@ -8423,7 +8518,17 @@
         "in_progress": "in progress",
         "drop": "{count} {count, plural, =1 {student} other {students}} dropped after Course {n}",
         "biggest_drop": "biggest drop-off",
-        "certificates": "{count} {count, plural, =1 {certificate} other {certificates}} awarded"
+        "certificates": "{count} {count, plural, =1 {certificate} other {certificates}} awarded",
+        "overdue": "{count} overdue",
+        "blocked": "{count} blocked",
+        "blocked_hint": "Used every attempt on the required exercise without passing.",
+        "requirement": {
+          "course_completion": "Finish course",
+          "progress": "Reach progress",
+          "exercise": "Pass exercise",
+          "progress_and_exercise": "Progress and exercise",
+          "none": "Optional"
+        }
       },
       "stuck": {
         "title": "Where students are stuck",
@@ -8462,6 +8567,12 @@
       "empty_desc": "Enroll students in this path and their progress will show up here.",
       "export": {
         "status": "Status"
+      },
+      "export_report": "Export report (CSV)",
+      "export_failed": "Could not export the report. Try again.",
+      "path_section": {
+        "title": "Path progress",
+        "subtitle": "Due dates, course requirements and the full report for this path."
       }
     },
     "landing_editor": {
@@ -8489,6 +8600,15 @@
       "email_message_placeholder": "e.g. Congratulations on completing the learning path!",
       "editor": {
         "title": "Certificate design"
+      },
+      "award": {
+        "legend": "When a learner finishes this path, award",
+        "desc": "Saved as soon as you choose.",
+        "path_and_courses": "The path certificate and each course's own certificate",
+        "path_only": "Only the path certificate",
+        "path_only_note": "Courses completed through this path do not issue their own certificate. Learners who also reach a course another way, such as a direct enrollment, a cohort or another path that awards course certificates, still get that course's certificate.",
+        "saved": "Certificate choice saved",
+        "save_failed": "Could not save the certificate choice"
       }
     },
     "settings": {
@@ -8514,7 +8634,10 @@
         "desc": "If you include one, it should be at least 280 x 200.",
         "replace": "Replace",
         "reset": "Reset",
-        "alt": "Path cover"
+        "alt": "Path cover",
+        "alt_label": "Cover image description",
+        "alt_placeholder": "Describe what the image shows",
+        "alt_helper": "Read by screen readers wherever the cover shows. Leave empty if the image is decorative."
       },
       "welcome_email": {
         "legend": "Welcome email",
@@ -8532,7 +8655,9 @@
         "access": "When off, students can only join through an invite link or by being added from {people}.",
         "access_people": "People",
         "enabled": "Enabled",
-        "disabled": "Disabled"
+        "disabled": "Disabled",
+        "private_note": "This path is private, so learners cannot enroll from the catalog. They join through the share link or when you add them.",
+        "private_courses_error": "Self-enrollment cannot be turned on while the path includes private courses."
       },
       "publishing": {
         "legend": "Publish Path",
@@ -8546,6 +8671,63 @@
         "delete_button": "Delete Path",
         "delete_title": "Delete Learning Path",
         "delete_description": "Are you sure you want to delete \"{name}\"? This action cannot be undone."
+      },
+      "save_failed": "Could not save the path settings. Try again.",
+      "topics": {
+        "legend": "Topics",
+        "desc": "Tag the path so visitors can filter your public learning paths catalog by topic.",
+        "remove": "Remove {name}",
+        "save_failed": "Settings saved, but the topics could not be saved. Try again."
+      },
+      "visibility": {
+        "legend": "Visibility",
+        "desc": "Choose whether this path shows in your catalog.",
+        "private_label": "Private",
+        "private_help": "Hidden from the catalog, Explore and search. Learners join through the share link or when you add them. Current members keep access.",
+        "share_link": "Share link"
+      },
+      "access": {
+        "legend": "Access",
+        "desc": "Pause the path to close it for a while without removing anyone.",
+        "pause_label": "Pause access",
+        "paused_since": "Paused since {date}",
+        "pause_pending": "Members lose access through this path when you save.",
+        "resume_pending": "Members get access back when you save.",
+        "dialog": {
+          "title": "Pause access to this path?",
+          "description": "Members stay enrolled, and you can resume the path at any time.",
+          "progress_kept": "Members keep their progress, but cannot open courses through this path until you resume it.",
+          "other_access": "Courses a member can reach another way, such as a direct enrollment or a cohort, stay open.",
+          "reminders": "No due-date reminders are sent while the path is paused. Due dates do not change.",
+          "save_to_apply": "Save your settings to apply the pause.",
+          "cancel": "Cancel",
+          "confirm": "Pause access"
+        }
+      },
+      "display": {
+        "legend": "What learners see",
+        "desc": "Choose what shows on the path page, path cards and the landing page.",
+        "show_authors": "Show course authors",
+        "show_authors_help": "Show each course's tutors, with name and photo, on the course cards in this path.",
+        "show_duration": "Show duration",
+        "show_duration_help": "Show the estimated time to complete the path.",
+        "override_label": "Duration in minutes",
+        "override_helper": "Leave empty to use the total of the visible courses: {duration}.",
+        "override_helper_none": "Leave empty to use the total of the visible courses. No course has an estimated time yet.",
+        "minutes": "{minutes} min",
+        "hours": "{hours} h",
+        "hours_minutes": "{hours} h {minutes} min"
+      },
+      "reminders": {
+        "legend": "Due date reminders",
+        "desc": "Emails sent to learners for courses in this path that have a due date. No reminder is sent once a course is done or while it is still locked.",
+        "days_before_label": "Remind before the due date (days)",
+        "days_before_helper": "Separate days with commas, for example 7, 1. Leave empty to send none.",
+        "days_before_invalid": "Enter whole days from 1 to 365, separated by commas, up to 10 values.",
+        "overdue_every_label": "Overdue reminder every (days)",
+        "overdue_every_helper": "The first overdue reminder goes out the day after the due date.",
+        "overdue_limit_label": "Overdue reminders per course",
+        "overdue_limit_helper": "The most overdue reminders a learner gets for one course. Set 0 to send none."
       }
     },
     "legacy": {
@@ -8737,7 +8919,10 @@
       "landing_save_failed": "Failed to save landing page",
       "link_generated": "Invite link generated and copied to clipboard",
       "settings_saved": "Learning path settings updated",
-      "delete_failed": "Failed to delete learning path"
+      "delete_failed": "Failed to delete learning path",
+      "course_settings_saved": "Course settings saved",
+      "group_added": "Group added. Its members are being enrolled in the background.",
+      "group_removed": "Group removed"
     },
     "landing": {
       "page_builder": "Page Builder",
@@ -8866,6 +9051,119 @@
     },
     "preview": {
       "courses_heading": "Courses in this path"
+    },
+    "course_settings": {
+      "save": "Save",
+      "cancel": "Cancel",
+      "menu": {
+        "label": "Course options",
+        "requirement": "What counts as done",
+        "due_date": "Due date",
+        "hide": "Hide from learners",
+        "show": "Show to learners"
+      },
+      "chip": {
+        "hidden": "Hidden",
+        "course_unpublished": "Course not published",
+        "progress": "Done at {percent}% progress",
+        "exercise": "Pass {exercise}",
+        "progress_and_exercise": "{percent}% progress and pass {exercise}",
+        "none": "Optional",
+        "due_on": "Due {date}",
+        "due_after_enrolment": "Due {days} days after joining",
+        "due_after_unlock": "Due {days} days after it opens",
+        "needs_attention": "Needs attention",
+        "needs_attention_hint": "The required exercise is no longer in this course, so finishing the course counts instead. Pick another exercise."
+      },
+      "requirement": {
+        "title": "What counts as done",
+        "description": "Choose what a learner must do in {course} for it to count in this path. This applies only inside this path.",
+        "kind": {
+          "course_completion": "Finish the course",
+          "progress": "Reach a progress level",
+          "exercise": "Pass an exercise",
+          "progress_and_exercise": "Reach a progress level and pass an exercise",
+          "none": "Nothing required"
+        },
+        "kind_description": {
+          "course_completion": "Every required lesson and exercise is complete.",
+          "progress": "Counts once the learner reaches the percentage you set.",
+          "exercise": "Counts once the learner passes the exercise you pick.",
+          "progress_and_exercise": "Both must be true.",
+          "none": "Optional. Counts as done once the learner opens it."
+        },
+        "min_progress": "Progress needed (%)",
+        "exercise": "Exercise to pass",
+        "exercise_placeholder": "Choose an exercise",
+        "no_exercises": "This course has no exercises yet.",
+        "pass_threshold": "Pass mark (%)",
+        "pass_threshold_helper": "Leave empty to use the exercise's own pass mark."
+      },
+      "due": {
+        "title": "Due date",
+        "description": "Set when learners should finish {course} in this path.",
+        "kind": {
+          "none": "No due date",
+          "absolute": "On a date",
+          "relative_to_enrolment": "Days after joining the path",
+          "relative_to_unlock": "Days after the course opens"
+        },
+        "date": "Due date",
+        "days": "Number of days",
+        "reminder_hint": "Learners get reminder emails before the due date and while the course is overdue. Set the schedule in the path settings."
+      },
+      "remove": {
+        "title": "Remove {course} from this path?",
+        "description": "Learners keep the access they already have, and their progress is kept. If you only want learners to stop seeing it, hide it instead: it keeps its place and settings.",
+        "hide_instead": "Hide instead",
+        "confirm": "Remove"
+      }
+    },
+    "share": {
+      "button": "Share",
+      "title": "Share {name}",
+      "description": "Share the link or QR code so people can join this path.",
+      "private_description": "This path is private. The share link is how people outside the catalog join it.",
+      "link_title": "Share link",
+      "rotate_notice": "Turning the link off stops it from working. Turning it on again creates a new link, so copies of the old one stop working.",
+      "qr_title": "QR code",
+      "qr_description": "Scanning the code opens the share link.",
+      "qr_alt": "QR code for {name}",
+      "qr_download": "Download PNG",
+      "qr_download_failed": "Could not download the QR code",
+      "qr_failed": "Could not create the QR code"
+    },
+    "learner": {
+      "duration": {
+        "minutes": "{minutes} min",
+        "hours": "{hours} h",
+        "hours_minutes": "{hours} h {minutes} min"
+      },
+      "requirement": {
+        "none": "Optional — open it to count it",
+        "progress": "Reach {progress}% progress",
+        "exercise": "Pass {title} ({passThreshold}%)",
+        "progress_and_exercise": "Reach {progress}% progress and pass {title} ({passThreshold}%)",
+        "attempts_exhausted": "You used all attempts on {title}. Contact your instructor to continue."
+      },
+      "due": {
+        "in_days": "{count, plural, one {Due in # day} other {Due in # days}}",
+        "in_hours": "{count, plural, one {Due in # hour} other {Due in # hours}}",
+        "overdue_days": "{count, plural, one {Overdue by # day} other {Overdue by # days}}",
+        "overdue_hours": "{count, plural, one {Overdue by # hour} other {Overdue by # hours}}"
+      },
+      "authors": "By {names}",
+      "paused": {
+        "title": "This path is paused",
+        "description": "This path is paused by your team. Your progress is kept.",
+        "badge": "Paused",
+        "course_locked": "Paused by your team"
+      },
+      "unavailable": "Unavailable",
+      "next_due": "Next due {date}",
+      "overdue_since": "Overdue since {date}",
+      "unlock_hint": "Each course unlocks when you finish what the course before it asks for.",
+      "unlocks_after_requirement": "Unlocks once this course is done: {requirement}"
     }
   },
   "course_templates": {

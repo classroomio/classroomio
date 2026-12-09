@@ -710,8 +710,8 @@
           "description": "Kurslarınızdaki kayıtlar, gönderimler, dersler, duyurular ve tamamlamalar."
         },
         "cohort": {
-          "heading": "Cohort",
-          "description": "Grup öğrenme hedefleri ve son tarihleri hakkında hatırlatmalar."
+          "heading": "Kohort ve öğrenme yolu",
+          "description": "Kohort öğrenme hedefleri ve öğrenme yolu son tarihleri için hatırlatmalar."
         },
         "enrollment": {
           "heading": "Kayıt",
@@ -740,8 +740,8 @@
           "description": "Bir egzersiz atandığında veya uyarıldığında öğrencilere e-posta gönderin."
         },
         "cohortReminder": {
-          "label": "Grup hedefi hatırlatıcıları",
-          "description": "Öğrencilere yaklaşan veya gecikmiş grup öğrenme hedefleri hakkında e-posta gönderin."
+          "label": "Hedef ve son tarih hatırlatmaları",
+          "description": "Öğrencilere yaklaşan veya geciken kohort hedefleri ve öğrenme yolu kursları hakkında e-posta gönderin."
         },
         "session": {
           "label": "Lcanlı oturum hatırlatıcıları ve güncellemeler",
@@ -1431,7 +1431,8 @@
         "sessionReminder": "Canlı oturum hatırlatıcısı",
         "sessionUpdated": "Canlı oturum güncellendi",
         "submissionGraded": "Gönderime not verildi",
-        "newsfeedPost": "Kurs haber akışı gönderisi"
+        "newsfeedPost": "Kurs haber akışı gönderisi",
+        "learningPathCourseDue": "Öğrenme yolu son tarih hatırlatması"
       },
       "descriptions": {
         "studentCourseInvite": "Birini kursa davet ettiğinizde gönderilir.",
@@ -1445,7 +1446,8 @@
         "sessionReminder": "Planlanmış bir canlı oturumdan önce gönderildi.",
         "sessionUpdated": "Canlı oturum ayrıntıları değiştiğinde gönderilir.",
         "newsfeedPost": "Yeni bir kurs gönderisi yayınlandığında gönderilir.",
-        "studentProvePayment": "Bir öğrencinin ödeme kanıtı sunması gerektiğinde gönderilir."
+        "studentProvePayment": "Bir öğrencinin ödeme kanıtı sunması gerektiğinde gönderilir.",
+        "learningPathCourseDue": "Bir öğrenme yolundaki kursun son tarihi yaklaştığında veya geçtiğinde gönderilir."
       },
       "groups": {
         "enrollment": "Kayıt",
@@ -1474,7 +1476,8 @@
         "status": "Durum",
         "score": "Puan",
         "lesson_title": "Ders başlığı",
-        "post_content": "İçerik yayınlayın"
+        "post_content": "İçerik yayınlayın",
+        "path_name": "Öğrenme yolu adı"
       },
       "test_dialog": {
         "title": "Test e-postası gönder",
@@ -5484,7 +5487,17 @@
         "convert_confirm_title": "Bu kursu dönüştürelim mi?",
         "convert_confirm_body": "Paket ilk öğe olarak kalır ve İçerik navigasyona geri döner. Bu işlem geri alınamaz.",
         "enroll_only_in_learning_path": "Yalnızca Öğrenme Yolunda kayıt",
-        "enroll_only_in_learning_path_desc": "Açıkken öğrenciler bu kursa yalnızca bir öğrenme yolu üzerinden kaydolabilir. Mevcut kayıtlar korunur."
+        "enroll_only_in_learning_path_desc": "Açıkken öğrenciler bu kursa yalnızca bir öğrenme yolu üzerinden kaydolabilir. Mevcut kayıtlar korunur.",
+        "cover_image_alt": {
+          "label": "Kapak görseli alternatif metni",
+          "placeholder": "Görseli açıklayın",
+          "helper": "Ekran okuyucular tarafından sesli okunur. Görsel dekoratifse boş bırakın."
+        },
+        "estimated_minutes": {
+          "label": "Tamamlama süresi (dakika)",
+          "placeholder": "İçeriğe göre tahmin edilir",
+          "helper": "İçeriğe göre tahmin edilmesi için boş bırakın."
+        }
       }
     },
     "not_permitted": {
@@ -9159,7 +9172,12 @@
       "hide_outline": "Ders taslağını gizle",
       "preview_badge": "Önizleme",
       "unavailable": "Bu öğrenme yoluna şu anda kayıt yapılamıyor.",
-      "back_to_path": "Öğrenme yoluna dön"
+      "back_to_path": "Öğrenme yoluna dön",
+      "stat_duration": "tamamlama süresi"
+    },
+    "topics": {
+      "label": "Konular",
+      "all": "Tüm konular"
     }
   },
   "learningPath": {
@@ -9345,14 +9363,17 @@
         "all": "Tüm ilerleme",
         "not_started": "Başlanmadı",
         "in_progress": "Devam ediyor",
-        "completed": "Tamamlandı"
+        "completed": "Tamamlandı",
+        "overdue_only": "Yalnızca gecikenler"
       },
       "table": {
         "learner": "Öğrenci",
         "progress": "Yol ilerlemesi",
         "current_course": "Mevcut kurs",
         "enrolled": "Kayıt",
-        "actions": "İşlemler"
+        "actions": "İşlemler",
+        "next_due": "Sonraki son tarih",
+        "enrolled_via": "Kayıt yöntemi"
       },
       "badge": {
         "certificate_earned": "Sertifika kazanıldı",
@@ -9364,7 +9385,10 @@
         "confirm": "{name} adlı kişiyi bu öğrenme yolundan kaldırmak istediğinizden emin misiniz? Kurs erişimini ve ilerlemesini koruyacaktır.",
         "confirm_non_student": "{name} adlı kişiyi bu öğrenme yolundan kaldırmak istediğinizden emin misiniz? Bu yolu yönetme erişimini kaybedecektir.",
         "cancel": "İptal",
-        "yes": "Kaldır"
+        "yes": "Kaldır",
+        "held_by_group": "Bir grup aracılığıyla kayıtlı",
+        "enrolled_by_rule": "Bu kişi bir grup aracılığıyla kayıtlı. Onu gruptan çıkarın veya grubu bu yoldan kaldırın.",
+        "failed": "Bu kişi kaldırılamadı. Tekrar deneyin."
       },
       "change_role_to_tutor": "Eğitmen yap",
       "change_role_to_student": "Öğrenci yap",
@@ -9393,6 +9417,77 @@
         "bulk_enroll_failed": "Arka plan kaydı başarısız oldu",
         "bulk_enroll_lost": "Arka plan kaydının takibi kaybedildi",
         "bulk_enroll_backgrounded": "Kayıt hâlâ arka planda çalışıyor. Sonuçları görmek için Kişiler'i yenileyin."
+      },
+      "tabs": {
+        "people": "Kişiler",
+        "groups": "Gruplar"
+      },
+      "source_filter": {
+        "all": "Tüm kaynaklar",
+        "any_group": "Herhangi bir grup"
+      },
+      "source": {
+        "direct": "Doğrudan eklendi",
+        "invite_link": "Davet bağlantısı",
+        "self_enroll": "Kendi kendine kayıt oldu",
+        "cohort": "Kohort: {name}",
+        "cohort_unnamed": "Kohort",
+        "all_learners": "Tüm öğrenciler"
+      },
+      "due": {
+        "overdue": "Gecikmiş",
+        "due_soon": "Süresi yaklaşıyor"
+      },
+      "detail": {
+        "completed_hint": "Tamamlandı, kursun bu yoldaki koşulunun karşılandığı anlamına gelir.",
+        "due_on": "Son tarih: {date}",
+        "overdue_courses": "Geciken kurslar"
+      },
+      "groups": {
+        "title": "Gruplar",
+        "description": "Bir kohortu veya kuruluşunuzdaki tüm öğrencileri kaydedin. Gruba sonradan katılanlar bu yola otomatik olarak eklenir.",
+        "add_button": "Grup ekle",
+        "empty_title": "Henüz grup yok",
+        "empty_description": "Üyelerinin hepsini tek seferde kaydetmek için bir kohort ekleyin.",
+        "all_learners": "Kuruluştaki tüm öğrenciler",
+        "kind": {
+          "cohort": "Kohort",
+          "all_learners": "Kuruluş"
+        },
+        "member_count": "{count} {count, plural, =1 {üye} other {üye}}",
+        "view_members": "Kişileri görüntüle",
+        "sync_note": "Üye sayıları, bir grup değiştikten sonra arka planda güncellenir.",
+        "table": {
+          "group": "Grup",
+          "members": "Kayıtlı",
+          "added": "Eklendi"
+        },
+        "add": {
+          "title": "Grup ekle",
+          "description": "Gruptaki herkes bu yola kaydedilir. Gruba sonradan katılanlar otomatik olarak eklenir.",
+          "kind_cohort": "Bir kohort",
+          "kind_all_learners": "Kuruluştaki tüm öğrenciler",
+          "kind_all_learners_hint": "Sonradan katılanlar dahil, kuruluşunuzdaki her öğrenci.",
+          "cohort_label": "Kohort",
+          "cohort_placeholder": "Bir kohort seçin",
+          "cohort_loading": "Kohortlar yükleniyor…",
+          "no_cohorts": "Eklenecek kohort yok. Tüm kohortlar zaten kayıtlı veya henüz hiç kohort yok.",
+          "send_welcome_email": "Karşılama e-postası gönder",
+          "sync_hint": "Kayıt işlemi arka planda çalışır, bu yüzden kişilerin ve sayıların görünmesi biraz zaman alabilir.",
+          "submit": "Grup ekle",
+          "exists": "Bu grup zaten yola kayıtlı.",
+          "failed": "Grup eklenemedi. Tekrar deneyin."
+        },
+        "remove": {
+          "title": "Grubu kaldır",
+          "description": "{name} bu yoldan kaldırılsın mı?",
+          "leaving": "Bu grup tek erişim yolları olduğu için {count} {count, plural, =1 {kişi} other {kişi}} yoldan ayrılacak.",
+          "none_leaving": "Hiç kimse yoldan ayrılmayacak. Bu gruptaki herkesin başka bir erişim yolu var.",
+          "staying": "{count} {count, plural, =1 {kişi} other {kişi}} başka bir yolla kayıtlı kalıyor.",
+          "progress_kept": "Ayrılanlar ilerlemelerini korur. Bu işlem arka planda çalışır.",
+          "confirm": "Grubu kaldır",
+          "failed": "Grup kaldırılamadı. Tekrar deneyin."
+        }
       }
     },
     "analytics": {
@@ -9419,7 +9514,17 @@
         "in_progress": "devam ediyor",
         "drop": "{count} {count, plural, =1 {öğrenci} other {öğrenci}} Kurs {n} sonrasında bıraktı",
         "biggest_drop": "en büyük bırakma",
-        "certificates": "{count} {count, plural, =1 {sertifika} other {sertifika}} verildi"
+        "certificates": "{count} {count, plural, =1 {sertifika} other {sertifika}} verildi",
+        "overdue": "{count} gecikmiş",
+        "blocked": "{count} engelli",
+        "blocked_hint": "Gerekli alıştırmadaki tüm haklarını geçemeden kullandı.",
+        "requirement": {
+          "course_completion": "Kursu bitir",
+          "progress": "İlerlemeye ulaş",
+          "exercise": "Alıştırmayı geç",
+          "progress_and_exercise": "İlerleme ve alıştırma",
+          "none": "İsteğe bağlı"
+        }
       },
       "stuck": {
         "title": "Öğrencilerin takıldığı yerler",
@@ -9458,6 +9563,12 @@
       "empty_desc": "Bu yola öğrenci kaydedin, ilerlemeleri burada görünecek.",
       "export": {
         "status": "Durum"
+      },
+      "export_report": "Raporu dışa aktar (CSV)",
+      "export_failed": "Rapor dışa aktarılamadı. Tekrar deneyin.",
+      "path_section": {
+        "title": "Yol ilerlemesi",
+        "subtitle": "Bu yolun son tarihleri, kurs koşulları ve tam raporu."
       }
     },
     "landing_editor": {
@@ -9485,6 +9596,15 @@
       "email_message_placeholder": "örn. Öğrenme yolunu tamamladığınız için tebrikler!",
       "editor": {
         "title": "Sertifika tasarımı"
+      },
+      "award": {
+        "legend": "Bir öğrenci bu yolu bitirdiğinde şunu ver",
+        "desc": "Seçtiğiniz anda kaydedilir.",
+        "path_and_courses": "Yol sertifikası ve her kursun kendi sertifikası",
+        "path_only": "Yalnızca yol sertifikası",
+        "path_only_note": "Bu yol üzerinden tamamlanan kurslar kendi sertifikalarını vermez. Bir kursa doğrudan kayıt, kohort veya kurs sertifikası veren başka bir yol gibi farklı bir şekilde de ulaşan öğrenciler yine de o kursun sertifikasını alır.",
+        "saved": "Sertifika tercihi kaydedildi",
+        "save_failed": "Sertifika tercihi kaydedilemedi"
       }
     },
     "settings": {
@@ -9510,7 +9630,10 @@
         "desc": "Eklerseniz en az 280 x 200 olmalıdır.",
         "replace": "Değiştir",
         "reset": "Sıfırla",
-        "alt": "Yol kapağı"
+        "alt": "Yol kapağı",
+        "alt_label": "Kapak görseli açıklaması",
+        "alt_placeholder": "Görselde ne olduğunu açıklayın",
+        "alt_helper": "Kapağın göründüğü her yerde ekran okuyucular tarafından okunur. Görsel dekoratifse boş bırakın."
       },
       "welcome_email": {
         "legend": "Karşılama e-postası",
@@ -9528,7 +9651,9 @@
         "access": "Kapalıyken öğrenciler yalnızca davet bağlantısıyla veya {people} bölümünden eklenerek katılabilir.",
         "access_people": "Kişiler",
         "enabled": "Etkin",
-        "disabled": "Devre dışı"
+        "disabled": "Devre dışı",
+        "private_note": "Bu yol özel olduğu için öğrenciler katalogdan kayıt olamaz. Paylaşım bağlantısıyla veya siz eklediğinizde katılırlar.",
+        "private_courses_error": "Yol özel kurslar içerirken kendi kendine kayıt açılamaz."
       },
       "publishing": {
         "legend": "Yolu Yayınla",
@@ -9542,6 +9667,63 @@
         "delete_button": "Yolu Sil",
         "delete_title": "Öğrenme Yolunu Sil",
         "delete_description": "\"{name}\" yolunu silmek istediğinizden emin misiniz? Bu işlem geri alınamaz."
+      },
+      "save_failed": "Yol ayarları kaydedilemedi. Tekrar deneyin.",
+      "topics": {
+        "legend": "Konular",
+        "desc": "Ziyaretçilerin herkese açık öğrenme yolu kataloğunuzu konuya göre filtreleyebilmesi için yolu etiketleyin.",
+        "remove": "{name} öğesini kaldır",
+        "save_failed": "Ayarlar kaydedildi ancak konular kaydedilemedi. Tekrar deneyin."
+      },
+      "visibility": {
+        "legend": "Görünürlük",
+        "desc": "Bu yolun kataloğunuzda görünüp görünmeyeceğini seçin.",
+        "private_label": "Özel",
+        "private_help": "Katalogdan, Keşfet'ten ve aramadan gizlenir. Öğrenciler paylaşım bağlantısıyla veya siz eklediğinizde katılır. Mevcut üyeler erişimini korur.",
+        "share_link": "Paylaşım bağlantısı"
+      },
+      "access": {
+        "legend": "Erişim",
+        "desc": "Kimseyi kaldırmadan yolu bir süreliğine kapatmak için duraklatın.",
+        "pause_label": "Erişimi duraklat",
+        "paused_since": "{date} tarihinden beri duraklatıldı",
+        "pause_pending": "Kaydettiğinizde üyeler bu yol üzerinden erişimi kaybeder.",
+        "resume_pending": "Kaydettiğinizde üyeler erişimi geri kazanır.",
+        "dialog": {
+          "title": "Bu yola erişim duraklatılsın mı?",
+          "description": "Üyeler kayıtlı kalır ve yolu istediğiniz zaman sürdürebilirsiniz.",
+          "progress_kept": "Üyeler ilerlemelerini korur ancak yolu sürdürene kadar bu yol üzerinden kurs açamaz.",
+          "other_access": "Bir üyenin doğrudan kayıt veya kohort gibi başka bir yolla eriştiği kurslar açık kalır.",
+          "reminders": "Yol duraklatıldığında son tarih hatırlatmaları gönderilmez. Son tarihler değişmez.",
+          "save_to_apply": "Duraklatmayı uygulamak için ayarlarınızı kaydedin.",
+          "cancel": "İptal",
+          "confirm": "Erişimi duraklat"
+        }
+      },
+      "display": {
+        "legend": "Öğrencilerin gördükleri",
+        "desc": "Yol sayfasında, yol kartlarında ve açılış sayfasında nelerin gösterileceğini seçin.",
+        "show_authors": "Kurs yazarlarını göster",
+        "show_authors_help": "Bu yoldaki kurs kartlarında her kursun eğitmenlerini adları ve fotoğraflarıyla göster.",
+        "show_duration": "Süreyi göster",
+        "show_duration_help": "Yolu tamamlamak için tahmini süreyi göster.",
+        "override_label": "Dakika cinsinden süre",
+        "override_helper": "Görünen kursların toplamını kullanmak için boş bırakın: {duration}.",
+        "override_helper_none": "Görünen kursların toplamını kullanmak için boş bırakın. Henüz hiçbir kursun tahmini süresi yok.",
+        "minutes": "{minutes} dk",
+        "hours": "{hours} sa",
+        "hours_minutes": "{hours} sa {minutes} dk"
+      },
+      "reminders": {
+        "legend": "Son tarih hatırlatmaları",
+        "desc": "Bu yoldaki son tarihli kurslar için öğrencilere gönderilen e-postalar. Kurs tamamlandığında veya hâlâ kilitliyken hatırlatma gönderilmez.",
+        "days_before_label": "Son tarihten önce hatırlat (gün)",
+        "days_before_helper": "Günleri virgülle ayırın, örneğin 7, 1. Hiç göndermemek için boş bırakın.",
+        "days_before_invalid": "1 ile 365 arasında tam sayılarla gün girin, virgülle ayırın, en fazla 10 değer.",
+        "overdue_every_label": "Gecikme hatırlatması sıklığı (gün)",
+        "overdue_every_helper": "İlk gecikme hatırlatması son tarihten sonraki gün gönderilir.",
+        "overdue_limit_label": "Kurs başına gecikme hatırlatması",
+        "overdue_limit_helper": "Bir öğrencinin tek bir kurs için alacağı en fazla gecikme hatırlatması sayısı. Hiç göndermemek için 0 girin."
       }
     },
     "legacy": {
@@ -9733,7 +9915,10 @@
       "landing_save_failed": "Açılış sayfası kaydedilemedi",
       "link_generated": "Davet bağlantısı oluşturuldu ve panoya kopyalandı",
       "settings_saved": "Öğrenme yolu ayarları güncellendi",
-      "delete_failed": "Öğrenme yolu silinemedi"
+      "delete_failed": "Öğrenme yolu silinemedi",
+      "course_settings_saved": "Kurs ayarları kaydedildi",
+      "group_added": "Grup eklendi. Üyeleri arka planda kaydediliyor.",
+      "group_removed": "Grup kaldırıldı"
     },
     "landing": {
       "page_builder": "Sayfa Oluşturucu",
@@ -9862,6 +10047,119 @@
     },
     "preview": {
       "courses_heading": "Bu yoldaki kurslar"
+    },
+    "course_settings": {
+      "save": "Kaydet",
+      "cancel": "İptal",
+      "menu": {
+        "label": "Kurs seçenekleri",
+        "requirement": "Neyin tamamlandı sayıldığı",
+        "due_date": "Son tarih",
+        "hide": "Öğrencilerden gizle",
+        "show": "Öğrencilere göster"
+      },
+      "chip": {
+        "hidden": "Gizli",
+        "course_unpublished": "Kurs yayımlanmadı",
+        "progress": "%{percent} ilerlemede tamamlanır",
+        "exercise": "Geç: {exercise}",
+        "progress_and_exercise": "%{percent} ilerleme ve geç: {exercise}",
+        "none": "İsteğe bağlı",
+        "due_on": "Son tarih: {date}",
+        "due_after_enrolment": "Son tarih: katıldıktan {days} gün sonra",
+        "due_after_unlock": "Son tarih: açıldıktan {days} gün sonra",
+        "needs_attention": "Dikkat gerekiyor",
+        "needs_attention_hint": "Gerekli alıştırma artık bu kursta yok, bu yüzden kursun tamamlanması geçerli olur. Başka bir alıştırma seçin."
+      },
+      "requirement": {
+        "title": "Neyin tamamlandı sayıldığı",
+        "description": "Bu yolda sayılması için bir öğrencinin {course} kursunda ne yapması gerektiğini seçin. Bu yalnızca bu yolda geçerlidir.",
+        "kind": {
+          "course_completion": "Kursu bitir",
+          "progress": "Bir ilerleme düzeyine ulaş",
+          "exercise": "Bir alıştırmayı geç",
+          "progress_and_exercise": "Bir ilerleme düzeyine ulaş ve bir alıştırmayı geç",
+          "none": "Hiçbir şey gerekmez"
+        },
+        "kind_description": {
+          "course_completion": "Gerekli tüm dersler ve alıştırmalar tamamlanmıştır.",
+          "progress": "Öğrenci belirlediğiniz yüzdeye ulaştığında sayılır.",
+          "exercise": "Öğrenci seçtiğiniz alıştırmayı geçtiğinde sayılır.",
+          "progress_and_exercise": "İkisi de sağlanmalıdır.",
+          "none": "İsteğe bağlı. Öğrenci açtığında tamamlanmış sayılır."
+        },
+        "min_progress": "Gereken ilerleme (%)",
+        "exercise": "Geçilecek alıştırma",
+        "exercise_placeholder": "Bir alıştırma seçin",
+        "no_exercises": "Bu kursta henüz alıştırma yok.",
+        "pass_threshold": "Geçme notu (%)",
+        "pass_threshold_helper": "Alıştırmanın kendi geçme notunu kullanmak için boş bırakın."
+      },
+      "due": {
+        "title": "Son tarih",
+        "description": "Öğrencilerin bu yolda {course} kursunu ne zamana kadar bitirmesi gerektiğini belirleyin.",
+        "kind": {
+          "none": "Son tarih yok",
+          "absolute": "Belirli bir tarihte",
+          "relative_to_enrolment": "Yola katıldıktan sonraki gün sayısı",
+          "relative_to_unlock": "Kurs açıldıktan sonraki gün sayısı"
+        },
+        "date": "Son tarih",
+        "days": "Gün sayısı",
+        "reminder_hint": "Öğrenciler son tarihten önce ve kurs gecikmişken hatırlatma e-postaları alır. Takvimi yol ayarlarından belirleyin."
+      },
+      "remove": {
+        "title": "{course} bu yoldan kaldırılsın mı?",
+        "description": "Öğrenciler mevcut erişimlerini korur ve ilerlemeleri saklanır. Yalnızca öğrencilerin görmemesini istiyorsanız bunun yerine gizleyin: yerini ve ayarlarını korur.",
+        "hide_instead": "Bunun yerine gizle",
+        "confirm": "Kaldır"
+      }
+    },
+    "share": {
+      "button": "Paylaş",
+      "title": "{name} yolunu paylaş",
+      "description": "İnsanların bu yola katılabilmesi için bağlantıyı veya QR kodunu paylaşın.",
+      "private_description": "Bu yol özel. Paylaşım bağlantısı, katalog dışındaki kişilerin yola katılma yoludur.",
+      "link_title": "Paylaşım bağlantısı",
+      "rotate_notice": "Bağlantıyı kapatmak onu çalışmaz hale getirir. Yeniden açmak yeni bir bağlantı oluşturur, bu yüzden eski bağlantının kopyaları çalışmaz.",
+      "qr_title": "QR kodu",
+      "qr_description": "Kodu taramak paylaşım bağlantısını açar.",
+      "qr_alt": "{name} için QR kodu",
+      "qr_download": "PNG indir",
+      "qr_download_failed": "QR kodu indirilemedi",
+      "qr_failed": "QR kodu oluşturulamadı"
+    },
+    "learner": {
+      "duration": {
+        "minutes": "{minutes} dk",
+        "hours": "{hours} sa",
+        "hours_minutes": "{hours} sa {minutes} dk"
+      },
+      "requirement": {
+        "none": "İsteğe bağlı — saymak için açın",
+        "progress": "%{progress} ilerlemeye ulaşın",
+        "exercise": "{title} alıştırmasını geçin (%{passThreshold})",
+        "progress_and_exercise": "%{progress} ilerlemeye ulaşın ve {title} alıştırmasını geçin (%{passThreshold})",
+        "attempts_exhausted": "{title} için tüm haklarınızı kullandınız. Devam etmek için eğitmeninizle iletişime geçin."
+      },
+      "due": {
+        "in_days": "{count, plural, one {Son tarihe # gün var} other {Son tarihe # gün var}}",
+        "in_hours": "{count, plural, one {Son tarihe # saat var} other {Son tarihe # saat var}}",
+        "overdue_days": "{count, plural, one {# gün gecikmiş} other {# gün gecikmiş}}",
+        "overdue_hours": "{count, plural, one {# saat gecikmiş} other {# saat gecikmiş}}"
+      },
+      "authors": "Yazar: {names}",
+      "paused": {
+        "title": "Bu yol duraklatıldı",
+        "description": "Bu yol ekibiniz tarafından duraklatıldı. İlerlemeniz korunuyor.",
+        "badge": "Duraklatıldı",
+        "course_locked": "Ekibiniz tarafından duraklatıldı"
+      },
+      "unavailable": "Kullanılamıyor",
+      "next_due": "Sonraki son tarih: {date}",
+      "overdue_since": "{date} tarihinden beri gecikmiş",
+      "unlock_hint": "Her kurs, bir önceki kursun istediğini tamamladığınızda açılır.",
+      "unlocks_after_requirement": "Bu kurs tamamlanınca açılır: {requirement}"
     }
   },
   "verify": {

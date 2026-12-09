@@ -10,6 +10,7 @@
   import { learnerPathStore } from '../api/learning-path.svelte';
   import BookIcon from '@lucide/svelte/icons/book-open';
   import { Check } from '@lucide/svelte';
+  import PathStatusLine from './path-status-line.svelte';
 
   interface Props {
     pathId: string;
@@ -18,10 +19,13 @@
     description: string;
     coverGradient?: string;
     coverImage?: string | null;
+    coverImageAlt?: string | null;
     courseCount: number;
     progressPercent: number;
     coursesCompleted: number;
     certificateEarned?: boolean;
+    isPaused?: boolean;
+    nextDueAt?: string | null;
   }
 
   let {
@@ -31,10 +35,13 @@
     description,
     coverGradient = 'linear-gradient(135deg, oklch(0.488 0.243 264.376), oklch(0.623 0.214 259.815))',
     coverImage,
+    coverImageAlt = null,
     courseCount,
     progressPercent,
     coursesCompleted,
-    certificateEarned = false
+    certificateEarned = false,
+    isPaused = false,
+    nextDueAt = null
   }: Props = $props();
 
   const done = $derived(certificateEarned || (coursesCompleted === courseCount && courseCount > 0));
@@ -57,11 +64,16 @@
     aria-label={name}
   >
     {#if coverImage}
-      <img src={coverImage} alt={name} loading="lazy" class="absolute inset-0 h-full w-full object-cover" />
+      <img
+        src={coverImage}
+        alt={coverImageAlt ?? ''}
+        loading="lazy"
+        class="absolute inset-0 h-full w-full object-cover"
+      />
     {:else}
       <img
         src={DEFAULT_LEARNING_PATH_BANNER_IMAGE}
-        alt={name}
+        alt=""
         loading="lazy"
         class="absolute inset-0 h-full w-full object-cover"
       />
@@ -108,6 +120,7 @@
         </Badge>
       {/if}
     </div>
+    <PathStatusLine {isPaused} {nextDueAt} class="mt-2" />
   </div>
 
   <div class="flex w-40 shrink-0 flex-col items-end gap-2">
