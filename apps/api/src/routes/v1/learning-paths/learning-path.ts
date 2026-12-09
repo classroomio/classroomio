@@ -10,20 +10,32 @@ import {
   getLearningPathService,
   listLearningPathsService,
   updatePublicApiLearningPathService
-} from '../../../services/v1/learning-paths';
+} from '@api/services/v1/learning-paths';
 
 import { Hono } from '@api/utils/hono';
 import { handlePublicApiError } from '@api/utils/errors';
 import { describeRoute, validator } from 'hono-openapi';
+import { errorResponses } from '@api/utils/openapi/responses';
 
-import { LearningPathDetailResponseSchema, LearningPathResponseSchema, LearningPathsListResponseSchema } from './docs';
+import {
+  LEARNING_PATHS_TAG,
+  LearningPathDetailResponseSchema,
+  LearningPathResponseSchema,
+  LearningPathsListResponseSchema,
+  PATH_ADMIN_RULE,
+  PATH_LIST_RULE,
+  PATH_MEMBER_RULE,
+  PATH_TEAM_RULE,
+  learningPathForbiddenResponses,
+  learningPathNotFoundResponse
+} from './docs';
 
 export const v1LearningPathRouter = new Hono()
   .get(
     '/',
     describeRoute({
-      description: 'List learning paths for the authenticated organization',
-      tags: ['Learning Paths'],
+      description: `List the organization's learning paths, paged and filterable; ${PATH_LIST_RULE}.`,
+      tags: [LEARNING_PATHS_TAG],
       responses: {
         200: {
           description: 'Learning paths returned successfully',
@@ -33,8 +45,9 @@ export const v1LearningPathRouter = new Hono()
             }
           }
         },
-        401: { description: 'Unauthorized' },
-        403: { description: 'Forbidden' }
+        400: errorResponses.badRequest,
+        401: errorResponses.unauthorized,
+        403: learningPathForbiddenResponses.list
       }
     }),
     validator('query', ZPublicApiLearningPathsQuery),
@@ -61,8 +74,8 @@ export const v1LearningPathRouter = new Hono()
   .post(
     '/',
     describeRoute({
-      description: 'Create a learning path for the authenticated organization',
-      tags: ['Learning Paths'],
+      description: `Create an unpublished learning path, with the key creator as its first tutor; ${PATH_ADMIN_RULE}.`,
+      tags: [LEARNING_PATHS_TAG],
       responses: {
         201: {
           description: 'Learning path created successfully',
@@ -72,9 +85,9 @@ export const v1LearningPathRouter = new Hono()
             }
           }
         },
-        400: { description: 'Invalid request body' },
-        401: { description: 'Unauthorized' },
-        403: { description: 'Forbidden' }
+        400: errorResponses.badRequest,
+        401: errorResponses.unauthorized,
+        403: learningPathForbiddenResponses.create
       }
     }),
     validator('json', ZPublicApiCreateLearningPath),
@@ -100,8 +113,8 @@ export const v1LearningPathRouter = new Hono()
   .get(
     '/:pathId',
     describeRoute({
-      description: 'Get a single learning path by id, with ordered course ids',
-      tags: ['Learning Paths'],
+      description: `Get a learning path with its courses in order and its student and certificate counts; ${PATH_MEMBER_RULE}.`,
+      tags: [LEARNING_PATHS_TAG],
       responses: {
         200: {
           description: 'Learning path returned successfully',
@@ -111,9 +124,10 @@ export const v1LearningPathRouter = new Hono()
             }
           }
         },
-        401: { description: 'Unauthorized' },
-        403: { description: 'Forbidden' },
-        404: { description: 'Learning path not found' }
+        400: errorResponses.badRequest,
+        401: errorResponses.unauthorized,
+        403: learningPathForbiddenResponses.read,
+        404: learningPathNotFoundResponse
       }
     }),
     validator('param', ZPublicApiLearningPathParam),
@@ -139,8 +153,8 @@ export const v1LearningPathRouter = new Hono()
   .patch(
     '/:pathId',
     describeRoute({
-      description: 'Update a learning path by id',
-      tags: ['Learning Paths'],
+      description: `Update a learning path's details, settings, certificate, landing page or publish state, keeping omitted fields; ${PATH_TEAM_RULE}.`,
+      tags: [LEARNING_PATHS_TAG],
       responses: {
         200: {
           description: 'Learning path updated successfully',
@@ -150,10 +164,13 @@ export const v1LearningPathRouter = new Hono()
             }
           }
         },
-        400: { description: 'Invalid request body' },
-        401: { description: 'Unauthorized' },
-        403: { description: 'Forbidden' },
-        404: { description: 'Learning path not found' }
+        400: {
+          description: 'Invalid body, a disallowed landing page link, or self-enrollment on a path with private courses'
+        },
+        401: errorResponses.unauthorized,
+        403: learningPathForbiddenResponses.update,
+        404: learningPathNotFoundResponse,
+        409: { description: 'Another learning path already uses this slug (LEARNING_PATH_SLUG_TAKEN)' }
       }
     }),
     validator('param', ZPublicApiLearningPathParam),
@@ -181,8 +198,8 @@ export const v1LearningPathRouter = new Hono()
   .delete(
     '/:pathId',
     describeRoute({
-      description: 'Delete a learning path by id',
-      tags: ['Learning Paths'],
+      description: `Delete a learning path and revoke the course access it granted, keeping progress and other enrollments; ${PATH_ADMIN_RULE}.`,
+      tags: [LEARNING_PATHS_TAG],
       responses: {
         200: {
           description: 'Learning path deleted successfully',
@@ -192,9 +209,10 @@ export const v1LearningPathRouter = new Hono()
             }
           }
         },
-        401: { description: 'Unauthorized' },
-        403: { description: 'Forbidden' },
-        404: { description: 'Learning path not found' }
+        400: errorResponses.badRequest,
+        401: errorResponses.unauthorized,
+        403: learningPathForbiddenResponses.adminWrite,
+        404: learningPathNotFoundResponse
       }
     }),
     validator('param', ZPublicApiLearningPathParam),

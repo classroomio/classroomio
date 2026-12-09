@@ -1,10 +1,11 @@
 import { randomBytes } from 'node:crypto';
-import { and, count, eq } from 'drizzle-orm';
+import { and, count, desc, eq, ilike, or } from 'drizzle-orm';
 
 import { db, type DbOrTxClient } from '@db/drizzle';
 import { getPostgresError } from '@cio/utils/errors';
 
 import * as schema from '../../schema';
+import { toContainsPattern } from '@db/utils/like-pattern';
 import type { TLearningPathCertificateIssue, TNewLearningPathCertificateIssue } from '../../types';
 import {
   CERTIFICATE_ISSUED_SEQ_LENGTH,
@@ -236,6 +237,70 @@ export async function countIssuedCertificates(learningPathId: string, dbClient: 
     console.error('countIssuedCertificates error:', error);
     throw new Error(
       `Failed to count issued certificates for learning path "${learningPathId}": ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+export interface TLearningPathCertificateListItem {
+  memberId: string;
+  profileId: string;
+  fullname: string | null;
+  email: string | null;
+  certificateId: string;
+  issuedAt: string;
+  status: TLearningPathCertificateIssue['status'];
+}
+
+/**
+ * Pages the certificates issued for a path, newest first, with the recipient's name and email.
+ * `search` matches name or email.
+ */
+export async function listLearningPathCertificateIssues(
+  learningPathId: string,
+  options: { page: number; limit: number; search?: string },
+  dbClient: DbOrTxClient = db
+): Promise<{ items: TLearningPathCertificateListItem[]; total: number }> {
+  try {
+    const searchPattern = options.search ? toContainsPattern(options.search) : '';
+    const whereClause = and(
+      eq(schema.learningPathCertificateIssue.learningPathId, learningPathId),
+      options.search
+        ? or(ilike(schema.profile.fullname, searchPattern), ilike(schema.profile.email, searchPattern))
+        : undefined
+    );
+
+    const [totalRows, rows] = await Promise.all([
+      dbClient
+        .select({ total: count() })
+        .from(schema.learningPathCertificateIssue)
+        .leftJoin(schema.profile, eq(schema.learningPathCertificateIssue.profileId, schema.profile.id))
+        .where(whereClause),
+      dbClient
+        .select({
+          memberId: schema.learningPathCertificateIssue.learningPathMemberId,
+          profileId: schema.learningPathCertificateIssue.profileId,
+          fullname: schema.profile.fullname,
+          email: schema.profile.email,
+          certificateId: schema.learningPathCertificateIssue.certificateId,
+          issuedAt: schema.learningPathCertificateIssue.issuedAt,
+          status: schema.learningPathCertificateIssue.status
+        })
+        .from(schema.learningPathCertificateIssue)
+        .leftJoin(schema.profile, eq(schema.learningPathCertificateIssue.profileId, schema.profile.id))
+        .where(whereClause)
+        .orderBy(desc(schema.learningPathCertificateIssue.issuedAt), desc(schema.learningPathCertificateIssue.id))
+        .limit(options.limit)
+        .offset((options.page - 1) * options.limit)
+    ]);
+
+    return {
+      items: rows.map((row) => ({ ...row, fullname: row.fullname ?? null, email: row.email ?? null })),
+      total: Number(totalRows[0]?.total ?? 0)
+    };
+  } catch (error) {
+    console.error('listLearningPathCertificateIssues error:', error);
+    throw new Error(
+      `Failed to list certificates for learning path "${learningPathId}": ${error instanceof Error ? error.message : 'Unknown error'}`
     );
   }
 }

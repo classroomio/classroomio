@@ -3,6 +3,7 @@ import { getPostgresError } from '@cio/utils/errors';
 import { generatePathSlug } from '@cio/utils/functions';
 import { ROLE } from '@cio/utils/constants';
 import { containsDisallowedHrefs } from '@cio/utils/validation/shared';
+import { sanitizeHtml } from '@cio/core/utils/sanitize-html';
 import { db } from '@cio/db/drizzle';
 import type {
   TCreateLearningPathInput,
@@ -290,8 +291,20 @@ export async function getBulkPathEnrollmentStatus(
   return envelope;
 }
 
+/** Strips unsafe markup from the HTML email fields before they are stored. */
+function sanitizeLearningPathEmailHtml(data: TUpdateLearningPath): TUpdateLearningPath {
+  const welcomeEmailMessage = data.welcomeEmailMessage
+    ? sanitizeHtml(data.welcomeEmailMessage)
+    : data.welcomeEmailMessage;
+  const certificate = data.certificate?.emailMessage
+    ? { ...data.certificate, emailMessage: sanitizeHtml(data.certificate.emailMessage) }
+    : data.certificate;
+
+  return { ...data, welcomeEmailMessage, certificate };
+}
+
 /**
- * Updates learning path properties.
+ * Updates learning path properties. The welcome and certificate email HTML is sanitized before it is stored.
  */
 export async function updateLearningPathService(
   pathId: string,
@@ -323,7 +336,8 @@ export async function updateLearningPathService(
 
       const needsPublicSlug = data.isPublished === true && !data.slug && !path.slug;
       const slug = needsPublicSlug ? generatePathSlug(data.name ?? path.name) : data.slug;
-      const updated = await updateLearningPath(path.id, { ...data, slug }, tx);
+      const sanitized = sanitizeLearningPathEmailHtml(data);
+      const updated = await updateLearningPath(path.id, { ...sanitized, slug }, tx);
 
       if (!updated) {
         throw new AppError('Learning path not found', ErrorCodes.LEARNING_PATH_NOT_FOUND, 404);

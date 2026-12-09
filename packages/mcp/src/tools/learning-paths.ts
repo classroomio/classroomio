@@ -1,78 +1,113 @@
 import { z } from 'zod';
 
+import { LEARNING_PATH_BULK_SYNC_MAX, ZLandingPage } from '@cio/utils/validation/learning-path';
 import {
-  ZAddLearningPathCourse,
-  ZCreateLearningPath,
-  ZLandingPage,
-  ZLearningPathCourseParam,
-  ZLearningPathIdentifier,
-  ZReorderLearningPathCourses
-} from '@cio/utils/validation/learning-path';
+  ZPublicApiAddLearningPathCourses,
+  ZPublicApiAddLearningPathMembers,
+  ZPublicApiAvailablePathCoursesQuery,
+  ZPublicApiCreateLearningPath,
+  ZPublicApiDownloadLearningPathCertificateQuery,
+  ZPublicApiLearningPathBulkEnrollmentParam,
+  ZPublicApiLearningPathBulkEnrollmentQuery,
+  ZPublicApiLearningPathCourseParam,
+  ZPublicApiLearningPathId,
+  ZPublicApiLearningPathMemberParam,
+  ZPublicApiLearningPathParam,
+  ZPublicApiLearningPathsQuery,
+  ZPublicApiListLearningPathCertificatesQuery,
+  ZPublicApiPathMembersQuery,
+  ZPublicApiReorderPathCourses,
+  ZPublicApiSetLearningPathInviteLinkRevoked,
+  ZPublicApiUpdateLearningPath,
+  ZPublicApiUpdateLearningPathMemberRole
+} from '@cio/utils/validation/public-api';
 
 import type { ClassroomIoApiClient } from '../api-client';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 import type { ZodRawShapeCompat } from '@modelcontextprotocol/sdk/server/zod-compat.js';
 
-export const ZGetLearningPathToolInput = z.object({
-  pathId: ZLearningPathIdentifier
+import { DESTRUCTIVE, READ_ONLY, WRITE, WRITE_IDEMPOTENT, jsonContent, withNotes } from './tool-text';
+
+const PATH_TEAM_RULE = 'The API key creator must be a tutor on the path or an org admin, otherwise 403.';
+const PATH_MEMBER_RULE = 'The API key creator must be a member of the path or an org admin, otherwise 403.';
+const ADMIN_ONLY_RULE = 'The API key creator must be an org admin, otherwise 403.';
+const LIST_SCOPE_RULE = 'Org admins see every path; tutors see only the paths they are a tutor on.';
+const PATH_TEAM_TUTOR_RULE =
+  'The API key creator must be a tutor on the path or an org admin, and any change to a tutor needs an org admin; otherwise 403.';
+
+export const ZListOrgLearningPathsToolInput = ZPublicApiLearningPathsQuery;
+export const ZGetLearningPathToolInput = ZPublicApiLearningPathParam;
+export const ZCreateLearningPathToolInput = ZPublicApiCreateLearningPath;
+export const ZUpdateLearningPathToolInput = ZPublicApiUpdateLearningPath.safeExtend({
+  pathId: ZPublicApiLearningPathId
 });
-export const ZCreateLearningPathToolInput = ZCreateLearningPath.pick({
-  name: true,
-  description: true
-});
+export const ZDeleteLearningPathToolInput = ZPublicApiLearningPathParam;
 export const ZUpdateLearningPathLandingPageToolInput = z.object({
   landingPage: ZLandingPage,
-  pathId: ZLearningPathIdentifier
+  pathId: ZPublicApiLearningPathId
 });
-export const ZReorderLearningPathCoursesToolInput = ZReorderLearningPathCourses.safeExtend({
-  pathId: ZLearningPathIdentifier
+export const ZListLearningPathAvailableCoursesToolInput = ZPublicApiAvailablePathCoursesQuery.extend({
+  pathId: ZPublicApiLearningPathId
 });
-export const ZAddLearningPathCoursesToolInput = ZAddLearningPathCourse.safeExtend({
-  pathId: ZLearningPathIdentifier
+export const ZAddLearningPathCoursesToolInput = ZPublicApiAddLearningPathCourses.extend({
+  pathId: ZPublicApiLearningPathId
 });
-export const ZRemoveLearningPathCourseToolInput = ZLearningPathCourseParam.extend({
-  pathId: ZLearningPathIdentifier
+export const ZReorderLearningPathCoursesToolInput = ZPublicApiReorderPathCourses.extend({
+  pathId: ZPublicApiLearningPathId
 });
-export const ZListOrgLearningPathsToolInput = z.object({
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
-  search: z.string().trim().optional()
+export const ZRemoveLearningPathCourseToolInput = ZPublicApiLearningPathCourseParam;
+export const ZListLearningPathMembersToolInput = ZPublicApiPathMembersQuery.extend({
+  pathId: ZPublicApiLearningPathId
 });
+export const ZGetLearningPathMemberToolInput = ZPublicApiLearningPathMemberParam;
+export const ZAddLearningPathMembersToolInput = ZPublicApiAddLearningPathMembers.extend({
+  pathId: ZPublicApiLearningPathId,
+  members: withNotes(ZPublicApiAddLearningPathMembers.shape.members, [
+    `Adding more than ${LEARNING_PATH_BULK_SYNC_MAX} people returns mode "queued" with a jobId; poll get_learning_path_bulk_enrollment_status with it.`,
+    'Give tutors by profileId, not email; adding a tutor needs an org admin.'
+  ])
+});
+export const ZGetLearningPathBulkEnrollmentStatusToolInput = ZPublicApiLearningPathBulkEnrollmentParam.extend(
+  ZPublicApiLearningPathBulkEnrollmentQuery.shape
+);
+export const ZUpdateLearningPathMemberRoleToolInput = ZPublicApiLearningPathMemberParam.extend(
+  ZPublicApiUpdateLearningPathMemberRole.shape
+);
+export const ZRemoveLearningPathMemberToolInput = ZPublicApiLearningPathMemberParam.extend({
+  memberId: withNotes(ZPublicApiLearningPathMemberParam.shape.memberId, [
+    'Removing revokes the course access only this path granted; direct enrollments, progress and issued certificates stay.'
+  ])
+});
+export const ZLearningPathInviteLinkToolInput = ZPublicApiLearningPathParam;
+export const ZSetLearningPathInviteLinkRevokedToolInput = ZPublicApiSetLearningPathInviteLinkRevoked.extend({
+  pathId: ZPublicApiLearningPathId
+});
+export const ZGetLearningPathAnalyticsToolInput = ZPublicApiLearningPathParam;
+export const ZListLearningPathCertificatesToolInput = ZPublicApiListLearningPathCertificatesQuery.extend({
+  pathId: ZPublicApiLearningPathId
+});
+export const ZDownloadLearningPathCertificateToolInput = ZPublicApiLearningPathMemberParam.extend(
+  ZPublicApiDownloadLearningPathCertificateQuery.shape
+);
 
-const READ_ONLY: ToolAnnotations = { readOnlyHint: true };
-const WRITE: ToolAnnotations = { readOnlyHint: false, destructiveHint: false };
-const WRITE_IDEMPOTENT: ToolAnnotations = { readOnlyHint: false, destructiveHint: false, idempotentHint: true };
-const DESTRUCTIVE: ToolAnnotations = { readOnlyHint: false, destructiveHint: true };
-
-const ACTS_AS_RULE = 'The API key creator must be an org admin or a tutor assigned to the path, otherwise 403.';
-const ADMIN_ONLY_RULE = 'The API key creator must be an org admin, otherwise 403.';
-const LIST_SCOPE_RULE = 'Org admins see every path; tutors see only the paths assigned to them.';
-
-const listOrgLearningPathsShape = ZListOrgLearningPathsToolInput.shape as unknown as ZodRawShapeCompat;
-const getLearningPathShape = ZGetLearningPathToolInput.shape as unknown as ZodRawShapeCompat;
-const createLearningPathShape = ZCreateLearningPathToolInput.shape as unknown as ZodRawShapeCompat;
-const updateLearningPathLandingPageShape =
-  ZUpdateLearningPathLandingPageToolInput.shape as unknown as ZodRawShapeCompat;
-const reorderLearningPathCoursesShape = ZReorderLearningPathCoursesToolInput.shape as unknown as ZodRawShapeCompat;
-const addLearningPathCoursesShape = ZAddLearningPathCoursesToolInput.shape as unknown as ZodRawShapeCompat;
-const removeLearningPathCourseShape = ZRemoveLearningPathCourseToolInput.shape as unknown as ZodRawShapeCompat;
+function toolShape(schema: z.ZodObject): ZodRawShapeCompat {
+  return schema.shape as unknown as ZodRawShapeCompat;
+}
 
 /**
- * Registers the learning path tools: list/get (read-only), create and course
- * adds (write), reorder and landing-page updates (write, idempotent), and
- * course removal (destructive). Every description states who the API key
- * creator must be.
+ * Registers the learning path tools. Every tool calls `/public-api/v1/learning-paths`, and every description states
+ * who the API key creator must be.
  */
 export function registerLearningPathTools(server: McpServer, apiClient: ClassroomIoApiClient) {
   const registerJsonTool = (
     name: string,
     description: string,
-    shape: ZodRawShapeCompat,
+    schema: z.ZodObject,
     annotations: ToolAnnotations,
     handler: (args: Record<string, unknown>) => Promise<unknown>
   ) => {
-    server.tool(name, description, shape, annotations, async (args) => {
+    server.tool(name, description, toolShape(schema), annotations, async (args) => {
       const result = await handler(args);
 
       return jsonContent(result);
@@ -81,20 +116,16 @@ export function registerLearningPathTools(server: McpServer, apiClient: Classroo
 
   registerJsonTool(
     'list_org_learning_paths',
-    `List learning paths for the authenticated organization, paged. Use this when the user refers to a path by name and you need to discover the available path IDs first. ${LIST_SCOPE_RULE}`,
-    listOrgLearningPathsShape,
+    `List the organization's learning paths, paged, with filters for status, enrollment and completion. ${LIST_SCOPE_RULE}`,
+    ZListOrgLearningPathsToolInput,
     READ_ONLY,
-    async (args) => {
-      const { page, limit, search } = ZListOrgLearningPathsToolInput.parse(args);
-
-      return apiClient.listOrgLearningPaths({ page, limit, search });
-    }
+    async (args) => apiClient.listOrgLearningPaths(ZListOrgLearningPathsToolInput.parse(args))
   );
 
   registerJsonTool(
     'get_learning_path',
-    `Inspect a learning path: its metadata, ordered course IDs, and curriculum. Use this to understand unlock prerequisites before modifying the path. ${ACTS_AS_RULE}`,
-    getLearningPathShape,
+    `Inspect a learning path: its settings, ordered course IDs and curriculum, and student and certificate counts. ${PATH_MEMBER_RULE}`,
+    ZGetLearningPathToolInput,
     READ_ONLY,
     async (args) => {
       const { pathId } = ZGetLearningPathToolInput.parse(args);
@@ -105,32 +136,28 @@ export function registerLearningPathTools(server: McpServer, apiClient: Classroo
 
   registerJsonTool(
     'create_learning_path',
-    `Scaffold a new unpublished learning path with a name and description for curriculum generation workflows. Add courses afterwards with add_learning_path_courses, then publish it from the dashboard. ${ADMIN_ONLY_RULE}`,
-    createLearningPathShape,
+    `Create an unpublished learning path with a name, description and optional cost; add courses with add_learning_path_courses and publish with update_learning_path. ${ADMIN_ONLY_RULE}`,
+    ZCreateLearningPathToolInput,
     WRITE,
-    async (args) => {
-      const payload = ZCreateLearningPathToolInput.parse(args);
-
-      return apiClient.createLearningPath(payload);
-    }
+    async (args) => apiClient.createLearningPath(ZCreateLearningPathToolInput.parse(args))
   );
 
   registerJsonTool(
-    'add_learning_path_courses',
-    `Sequentially link courses to an existing learning path by course ID. STUDENT members of the path are granted the added courses. ${ACTS_AS_RULE}`,
-    addLearningPathCoursesShape,
-    WRITE,
+    'update_learning_path',
+    `Update a learning path's name, description, slug, price, unlock and enrollment settings, welcome email, certificate, cover image or publish state. ${PATH_TEAM_RULE}`,
+    ZUpdateLearningPathToolInput,
+    WRITE_IDEMPOTENT,
     async (args) => {
-      const { pathId, ...payload } = ZAddLearningPathCoursesToolInput.parse(args);
+      const { pathId, ...payload } = ZUpdateLearningPathToolInput.parse(args);
 
-      return apiClient.addLearningPathCourses(pathId, payload);
+      return apiClient.updateLearningPath(pathId, payload);
     }
   );
 
   registerJsonTool(
     'update_learning_path_landing_page',
-    `Update the public landing page of a learning path: headline copy, overview, requirements, goals, skills, instructors, reviews, FAQs, pricing, and rating display. ${ACTS_AS_RULE}`,
-    updateLearningPathLandingPageShape,
+    `Update the public landing page of a learning path: headline copy, overview, requirements, goals, skills, instructors, reviews, FAQs, pricing, and rating display. ${PATH_TEAM_RULE}`,
+    ZUpdateLearningPathLandingPageToolInput,
     WRITE_IDEMPOTENT,
     async (args) => {
       const { pathId, ...payload } = ZUpdateLearningPathLandingPageToolInput.parse(args);
@@ -140,9 +167,45 @@ export function registerLearningPathTools(server: McpServer, apiClient: Classroo
   );
 
   registerJsonTool(
+    'delete_learning_path',
+    `Delete a learning path and revoke the course access it granted; progress and other enrollments stay. ${ADMIN_ONLY_RULE}`,
+    ZDeleteLearningPathToolInput,
+    DESTRUCTIVE,
+    async (args) => {
+      const { pathId } = ZDeleteLearningPathToolInput.parse(args);
+
+      return apiClient.deleteLearningPath(pathId);
+    }
+  );
+
+  registerJsonTool(
+    'list_learning_path_available_courses',
+    `List the organization's active courses a learning path can still add, to pick course IDs for add_learning_path_courses. Skip PUBLIC-type courses: the path add rejects them. ${PATH_TEAM_RULE}`,
+    ZListLearningPathAvailableCoursesToolInput,
+    READ_ONLY,
+    async (args) => {
+      const { pathId, ...query } = ZListLearningPathAvailableCoursesToolInput.parse(args);
+
+      return apiClient.listLearningPathAvailableCourses(pathId, query);
+    }
+  );
+
+  registerJsonTool(
+    'add_learning_path_courses',
+    `Add courses to the end of a learning path by course ID; STUDENT members of the path are granted the added courses. ${PATH_TEAM_RULE}`,
+    ZAddLearningPathCoursesToolInput,
+    WRITE,
+    async (args) => {
+      const { pathId, ...payload } = ZAddLearningPathCoursesToolInput.parse(args);
+
+      return apiClient.addLearningPathCourses(pathId, payload);
+    }
+  );
+
+  registerJsonTool(
     'reorder_learning_path_courses',
-    `Reorder the courses in a learning path by passing the full ordered list of course IDs. Use get_learning_path first to see the current order. ${ACTS_AS_RULE}`,
-    reorderLearningPathCoursesShape,
+    `Reorder the courses in a learning path by passing the full ordered list of course IDs. Use get_learning_path first to see the current order. ${PATH_TEAM_RULE}`,
+    ZReorderLearningPathCoursesToolInput,
     WRITE_IDEMPOTENT,
     async (args) => {
       const { pathId, ...payload } = ZReorderLearningPathCoursesToolInput.parse(args);
@@ -153,8 +216,8 @@ export function registerLearningPathTools(server: McpServer, apiClient: Classroo
 
   registerJsonTool(
     'remove_learning_path_course',
-    `Remove a course from a learning path by course ID. Enrolled members keep their direct course access; only the path link is removed. ${ACTS_AS_RULE}`,
-    removeLearningPathCourseShape,
+    `Remove a course from a learning path by course ID; members keep their course access and progress, only the path link is removed. ${PATH_TEAM_RULE}`,
+    ZRemoveLearningPathCourseToolInput,
     DESTRUCTIVE,
     async (args) => {
       const { pathId, courseId } = ZRemoveLearningPathCourseToolInput.parse(args);
@@ -162,16 +225,164 @@ export function registerLearningPathTools(server: McpServer, apiClient: Classroo
       return apiClient.removeLearningPathCourse(pathId, courseId);
     }
   );
-}
 
-/** Wraps a handler result as an MCP text content block. */
-export function jsonContent(data: unknown) {
-  return {
-    content: [
-      {
-        type: 'text' as const,
-        text: JSON.stringify(data)
+  registerJsonTool(
+    'list_learning_path_members',
+    `List the active students and tutors of a learning path with their progress, paged. ${PATH_TEAM_RULE}`,
+    ZListLearningPathMembersToolInput,
+    READ_ONLY,
+    async (args) => {
+      const { pathId, ...query } = ZListLearningPathMembersToolInput.parse(args);
+
+      return apiClient.listLearningPathMembers(pathId, query);
+    }
+  );
+
+  registerJsonTool(
+    'get_learning_path_member',
+    `Get one learning path member with their progress in each course of the path; memberId comes from list_learning_path_members. ${PATH_TEAM_RULE}`,
+    ZGetLearningPathMemberToolInput,
+    READ_ONLY,
+    async (args) => {
+      const { pathId, memberId } = ZGetLearningPathMemberToolInput.parse(args);
+
+      return apiClient.getLearningPathMember(pathId, memberId);
+    }
+  );
+
+  registerJsonTool(
+    'add_learning_path_members',
+    `Enroll students or tutors in a learning path by profile ID or email; emails without an account get an invite, and students get the path's courses. ${PATH_TEAM_RULE}`,
+    ZAddLearningPathMembersToolInput,
+    WRITE,
+    async (args) => {
+      const { pathId, ...payload } = ZAddLearningPathMembersToolInput.parse(args);
+
+      return apiClient.addLearningPathMembers(pathId, payload);
+    }
+  );
+
+  registerJsonTool(
+    'get_learning_path_bulk_enrollment_status',
+    `Check a queued learning path member add by the jobId add_learning_path_members returned; wait nextPollMs between polls. ${PATH_TEAM_RULE}`,
+    ZGetLearningPathBulkEnrollmentStatusToolInput,
+    READ_ONLY,
+    async (args) => {
+      const { pathId, jobId, pollCount } = ZGetLearningPathBulkEnrollmentStatusToolInput.parse(args);
+
+      return apiClient.getLearningPathBulkEnrollmentStatus(pathId, jobId, pollCount);
+    }
+  );
+
+  registerJsonTool(
+    'update_learning_path_member_role',
+    `Switch a learning path member between student (3) and tutor (2). ${PATH_TEAM_TUTOR_RULE}`,
+    ZUpdateLearningPathMemberRoleToolInput,
+    WRITE_IDEMPOTENT,
+    async (args) => {
+      const { pathId, memberId, roleId } = ZUpdateLearningPathMemberRoleToolInput.parse(args);
+
+      return apiClient.updateLearningPathMemberRole(pathId, memberId, { roleId });
+    }
+  );
+
+  registerJsonTool(
+    'remove_learning_path_member',
+    `Remove a member from a learning path by memberId, revoking the course access only the path granted. ${PATH_TEAM_TUTOR_RULE}`,
+    ZRemoveLearningPathMemberToolInput,
+    DESTRUCTIVE,
+    async (args) => {
+      const { pathId, memberId } = ZRemoveLearningPathMemberToolInput.parse(args);
+
+      return apiClient.removeLearningPathMember(pathId, memberId);
+    }
+  );
+
+  registerJsonTool(
+    'get_learning_path_invite_link',
+    `Get a learning path's shareable student join link, or null if none was created yet. ${PATH_TEAM_RULE}`,
+    ZLearningPathInviteLinkToolInput,
+    READ_ONLY,
+    async (args) => {
+      const { pathId } = ZLearningPathInviteLinkToolInput.parse(args);
+
+      return apiClient.getLearningPathInviteLink(pathId);
+    }
+  );
+
+  registerJsonTool(
+    'create_learning_path_invite_link',
+    `Get a learning path's shareable student join link, creating it on the first call; repeat calls return the same link. ${PATH_TEAM_RULE}`,
+    ZLearningPathInviteLinkToolInput,
+    WRITE_IDEMPOTENT,
+    async (args) => {
+      const { pathId } = ZLearningPathInviteLinkToolInput.parse(args);
+
+      return apiClient.createLearningPathInviteLink(pathId);
+    }
+  );
+
+  registerJsonTool(
+    'set_learning_path_invite_link_revoked',
+    `Disable (isRevoked true) or re-enable (false) a learning path's student join link; the URL stays the same. ${PATH_TEAM_RULE}`,
+    ZSetLearningPathInviteLinkRevokedToolInput,
+    WRITE_IDEMPOTENT,
+    async (args) => {
+      const { pathId, ...payload } = ZSetLearningPathInviteLinkRevokedToolInput.parse(args);
+
+      return apiClient.setLearningPathInviteLinkRevoked(pathId, payload);
+    }
+  );
+
+  registerJsonTool(
+    'get_learning_path_analytics',
+    `Get a learning path's analytics: summary, per-course funnel with drop-off, stuck lessons and exercises, and students; needs the analytics:read scope. ${PATH_TEAM_RULE}`,
+    ZGetLearningPathAnalyticsToolInput,
+    READ_ONLY,
+    async (args) => {
+      const { pathId } = ZGetLearningPathAnalyticsToolInput.parse(args);
+
+      return apiClient.getLearningPathAnalytics(pathId);
+    }
+  );
+
+  registerJsonTool(
+    'list_learning_path_certificates',
+    `List the certificates a learning path issued, newest first, with each recipient and memberId. ${PATH_TEAM_RULE}`,
+    ZListLearningPathCertificatesToolInput,
+    READ_ONLY,
+    async (args) => {
+      const { pathId, ...query } = ZListLearningPathCertificatesToolInput.parse(args);
+
+      return apiClient.listLearningPathCertificates(pathId, query);
+    }
+  );
+
+  server.tool(
+    'download_learning_path_certificate',
+    `Download the certificate a path member earned as a PDF or PNG; get memberId from list_learning_path_certificates. ${PATH_TEAM_RULE}`,
+    toolShape(ZDownloadLearningPathCertificateToolInput),
+    READ_ONLY,
+    async (args) => {
+      const { pathId, memberId, format } = ZDownloadLearningPathCertificateToolInput.parse(args);
+      const file = await apiClient.downloadLearningPathCertificate(pathId, memberId, format);
+
+      if (format === 'png') {
+        return { content: [{ type: 'image' as const, data: file.base64, mimeType: file.mimeType }] };
       }
-    ]
-  };
+
+      return {
+        content: [
+          {
+            type: 'resource' as const,
+            resource: {
+              uri: `classroomio://learning-paths/${encodeURIComponent(pathId)}/certificates/${memberId}.pdf`,
+              mimeType: file.mimeType,
+              blob: file.base64
+            }
+          }
+        ]
+      };
+    }
+  );
 }

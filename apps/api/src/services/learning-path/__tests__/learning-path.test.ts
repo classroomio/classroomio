@@ -418,6 +418,27 @@ describe('learning-path services', () => {
       expect(mocks.updateLearningPath).not.toHaveBeenCalled();
     });
 
+    it('strips unsafe markup from the welcome and certificate email HTML before storing it', async () => {
+      mocks.getLearningPathById.mockResolvedValue({ id: mockUuid, organizationId: 'org-1', name: 'AI', slug: 'ai' });
+      mocks.updateLearningPath.mockImplementation(async (id: string, data: object) => ({ id, ...data }));
+
+      await updateLearningPathService(
+        mockUuid,
+        'user-admin',
+        {
+          welcomeEmailMessage: '<p>Hi</p><script>alert(1)</script>',
+          certificate: { emailMessage: '<p>Done</p><img src=x onerror="alert(1)">' }
+        },
+        adminRoles
+      );
+
+      const [, data] = mocks.updateLearningPath.mock.calls[0];
+      expect(data.welcomeEmailMessage).toContain('<p>Hi</p>');
+      expect(data.welcomeEmailMessage).not.toContain('<script');
+      expect(data.certificate.emailMessage).toContain('<p>Done</p>');
+      expect(data.certificate.emailMessage).not.toContain('onerror');
+    });
+
     it('keeps the existing slug when publishing', async () => {
       mocks.getLearningPathById.mockResolvedValue({ id: mockUuid, organizationId: 'org-1', name: 'AI', slug: 'ai' });
       mocks.updateLearningPath.mockImplementation(async (id: string, data: object) => ({ id, ...data }));

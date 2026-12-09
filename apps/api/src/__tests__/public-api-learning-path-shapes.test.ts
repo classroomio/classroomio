@@ -2,15 +2,33 @@ import { describe, expect, it } from 'vitest';
 
 import type {
   addCoursesToPublicApiLearningPathService,
+  addPublicApiLearningPathMembersService,
+  createPublicApiLearningPathInviteLinkService,
   getLearningPathService,
+  getPublicApiLearningPathAnalyticsService,
+  getPublicApiLearningPathBulkEnrollmentService,
+  getPublicApiLearningPathMemberService,
   listLearningPathsService,
+  listPublicApiAvailablePathCoursesService,
+  listPublicApiLearningPathCertificatesService,
   listPublicApiLearningPathMembersService,
   removeCourseFromPublicApiPathService,
+  removePublicApiLearningPathMemberService,
   reorderPublicApiPathCoursesService,
+  updatePublicApiLearningPathMemberRoleService,
   updatePublicApiLearningPathService
 } from '@api/services/v1/learning-paths';
 import type { listEnrolledService } from '@api/services/v1/enrolled';
 import {
+  ZPublicApiAddPathMembersResponse,
+  ZPublicApiAvailablePathCoursesResponse,
+  ZPublicApiNullablePathInviteLinkResponse,
+  ZPublicApiPathAnalyticsResponse,
+  ZPublicApiPathBulkEnrollmentStatusResponse,
+  ZPublicApiPathCertificatesResponse,
+  ZPublicApiPathInviteLinkResponse,
+  ZPublicApiPathMemberDetailResponse,
+  ZPublicApiPathMemberResponse,
   ZPublicApiEnrolledListResponse,
   ZPublicApiLearningPathDetailResponse,
   ZPublicApiLearningPathListResponse,
@@ -20,7 +38,7 @@ import {
   ZPublicApiPathMembersResponse,
   ZPublicApiReorderPathCoursesResponse
 } from '@cio/utils/validation/public-api';
-import type { TLearningPath } from '@cio/db/types';
+import type { TLearningPath, TLearningPathMember } from '@cio/db/types';
 
 /**
  * Every v1 learning-path / enrolled response schema must accept what the
@@ -70,6 +88,32 @@ const COURSE_LINK = {
 
 const PAGINATION = { page: 1, limit: 20, total: 1, totalPages: 1 };
 
+const MEMBER_ROW = {
+  id: '55555555-5555-4555-8555-555555555555',
+  learningPathId: PATH_ID,
+  profileId: '66666666-6666-4666-8666-666666666666',
+  email: 'ada@test.dev',
+  roleId: 3,
+  enrolledAt: AT,
+  startedAt: AT,
+  completedAt: null,
+  removedAt: null,
+  status: 'IN_PROGRESS',
+  progressPercent: 40,
+  completedCourseCount: 1,
+  currentCourseId: COURSE_ID,
+  lastActivityAt: AT
+} satisfies TLearningPathMember;
+
+const MEMBER_WITH_PROFILE = {
+  ...MEMBER_ROW,
+  fullName: 'Ada Lovelace',
+  avatarUrl: null,
+  profileEmail: 'ada@test.dev',
+  currentCourseTitle: 'First',
+  currentCourseOrder: 1
+};
+
 describe('v1 learning-path responses match the routes', () => {
   it('create, update and delete return a plain path row', () => {
     const data = PATH_ROW satisfies Result<typeof updatePublicApiLearningPathService>;
@@ -104,7 +148,9 @@ describe('v1 learning-path responses match the routes', () => {
     const data = {
       ...PATH_ROW,
       courseIds: [COURSE_ID],
-      courses: [course]
+      courses: [course],
+      certificatesIssued: 3,
+      totalStudents: 12
     } satisfies Partial<Result<typeof getLearningPathService>>;
 
     expect(ZPublicApiLearningPathDetailResponse.parse({ success: true, data })).toBeTruthy();
@@ -128,17 +174,166 @@ describe('v1 learning-path responses match the routes', () => {
     expect(ZPublicApiReorderPathCoursesResponse.parse({ success: true, data })).toBeTruthy();
   });
 
-  it('members returns member rows with pagination', () => {
-    const member = {
-      id: '55555555-5555-4555-8555-555555555555',
-      profileId: '66666666-6666-4666-8666-666666666666',
-      email: 'ada@test.dev',
-      roleId: 3,
-      status: 'IN_PROGRESS',
-      enrolledAt: AT
-    } satisfies Partial<Result<typeof listPublicApiLearningPathMembersService>['data'][number]>;
+  it('members returns member rows with pagination and the unfiltered student total', () => {
+    const result = {
+      data: [MEMBER_WITH_PROFILE],
+      pagination: PAGINATION,
+      enrolledTotal: 1
+    } satisfies Result<typeof listPublicApiLearningPathMembersService>;
 
-    expect(ZPublicApiPathMembersResponse.parse({ success: true, data: [member], pagination: PAGINATION })).toBeTruthy();
+    expect(ZPublicApiPathMembersResponse.parse({ success: true, ...result })).toBeTruthy();
+  });
+
+  it('member detail returns the member with per-course progress', () => {
+    const data = {
+      member: MEMBER_WITH_PROFILE,
+      courses: [
+        {
+          learningPathCourseId: COURSE_LINK.id,
+          courseId: COURSE_ID,
+          title: 'First',
+          order: 1,
+          status: 'IN_PROGRESS' as const,
+          progressPercent: 40,
+          lessonsCompleted: 2,
+          lessonsTotal: 5,
+          exercisesCompleted: 0,
+          exercisesTotal: 1,
+          startedAt: AT,
+          completedAt: null,
+          updatedAt: AT
+        }
+      ]
+    } satisfies Result<typeof getPublicApiLearningPathMemberService>;
+
+    expect(ZPublicApiPathMemberDetailResponse.parse({ success: true, data })).toBeTruthy();
+  });
+
+  it('role change and removal return the member row', () => {
+    const updated = MEMBER_ROW satisfies Result<typeof updatePublicApiLearningPathMemberRoleService>;
+    const removed = { ...MEMBER_ROW, removedAt: AT } satisfies Result<typeof removePublicApiLearningPathMemberService>;
+
+    expect(ZPublicApiPathMemberResponse.parse({ success: true, data: updated })).toBeTruthy();
+    expect(ZPublicApiPathMemberResponse.parse({ success: true, data: removed })).toBeTruthy();
+  });
+
+  it('member add returns a completed result (201) or a queued job (202)', () => {
+    const completed = {
+      mode: 'completed' as const,
+      members: [MEMBER_ROW],
+      jobId: null,
+      requested: 2,
+      enrolled: 1,
+      invited: 1,
+      failed: [],
+      skippedStaffInviteEmails: []
+    } satisfies Result<typeof addPublicApiLearningPathMembersService>;
+    const queued = {
+      mode: 'queued' as const,
+      members: [],
+      jobId: 'job-1',
+      requested: 60,
+      enrolled: null,
+      invited: null,
+      failed: null,
+      skippedStaffInviteEmails: null
+    } satisfies Result<typeof addPublicApiLearningPathMembersService>;
+
+    expect(ZPublicApiAddPathMembersResponse.parse({ success: true, data: completed })).toBeTruthy();
+    expect(ZPublicApiAddPathMembersResponse.parse({ success: true, data: queued })).toBeTruthy();
+  });
+
+  it('bulk enrollment status returns the job with its summary', () => {
+    const data = {
+      job: {
+        id: 'job-1',
+        status: 'completed' as const,
+        progressPercent: 100,
+        createdAt: AT,
+        updatedAt: AT,
+        result: { requested: 60, enrolled: 58, invited: 1, failed: [{ key: 'x@test.dev', reason: 'STAFF_INVITE' }] },
+        error: null
+      },
+      nextPollMs: 2000
+    } satisfies Result<typeof getPublicApiLearningPathBulkEnrollmentService>;
+
+    expect(ZPublicApiPathBulkEnrollmentStatusResponse.parse({ success: true, data })).toBeTruthy();
+  });
+
+  it('invite link endpoints return the link, or null before one exists', () => {
+    const link = {
+      id: '77777777-7777-4777-8777-777777777777',
+      token: 'tok',
+      inviteLink: 'https://app.test/invite/tok',
+      isRevoked: false,
+      joinCount: 0,
+      lastUsedAt: null
+    } satisfies Result<typeof createPublicApiLearningPathInviteLinkService>;
+
+    expect(ZPublicApiPathInviteLinkResponse.parse({ success: true, data: link })).toBeTruthy();
+    expect(ZPublicApiNullablePathInviteLinkResponse.parse({ success: true, data: null })).toBeTruthy();
+  });
+
+  it('analytics returns summary, funnel, stuck items and students', () => {
+    const data = {
+      summary: {
+        enrolled: 10,
+        pendingInvites: 1,
+        newThisMonth: 2,
+        tutorsCount: 1,
+        activeLearners: 4,
+        completionRate: 30,
+        completedCount: 3,
+        avgTimeToFinishDays: null
+      },
+      funnel: [
+        {
+          learningPathCourseId: COURSE_LINK.id,
+          courseId: COURSE_ID,
+          title: 'First',
+          order: 1,
+          completedCount: 3,
+          inProgressCount: 4,
+          droppedAfterPrevious: 0,
+          completionRate: 30,
+          certificatesAwarded: 3
+        }
+      ],
+      stuckItems: [
+        { itemType: 'lesson' as const, itemId: 'l-1', itemTitle: 'Intro', courseTitle: 'First', stuckCount: 2 }
+      ],
+      students: [MEMBER_WITH_PROFILE]
+    } satisfies Result<typeof getPublicApiLearningPathAnalyticsService>;
+
+    expect(ZPublicApiPathAnalyticsResponse.parse({ success: true, data })).toBeTruthy();
+  });
+
+  it('available courses and issued certificates are paged', () => {
+    const courses = {
+      items: [{ id: COURSE_ID, title: 'First', description: 'Course one', type: 'SELF_PACED' as const }],
+      pagination: PAGINATION
+    } satisfies Result<typeof listPublicApiAvailablePathCoursesService>;
+    const certificates = {
+      items: [
+        {
+          memberId: MEMBER_ROW.id,
+          profileId: MEMBER_ROW.profileId,
+          fullname: 'Ada Lovelace',
+          email: 'ada@test.dev',
+          certificateId: 'N-0001',
+          issuedAt: AT,
+          status: 'valid' as const
+        }
+      ],
+      pagination: PAGINATION
+    } satisfies Result<typeof listPublicApiLearningPathCertificatesService>;
+
+    expect(
+      ZPublicApiAvailablePathCoursesResponse.parse({ success: true, data: courses.items, pagination: PAGINATION })
+    ).toBeTruthy();
+    expect(
+      ZPublicApiPathCertificatesResponse.parse({ success: true, data: certificates.items, pagination: PAGINATION })
+    ).toBeTruthy();
   });
 
   it('enrolled returns kind-tagged items with pagination and counts', () => {
