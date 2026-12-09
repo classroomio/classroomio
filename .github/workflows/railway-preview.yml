@@ -571,8 +571,12 @@ jobs:
             local origin="https://$1"
             railway variables --service cio-dashboard --skip-deploys --set "CSP_MEDIA_SRC_DOMAINS=https://$(ref cio-storage.RAILWAY_PUBLIC_DOMAIN)"
             railway variables --service cio-dashboard --skip-deploys --set "CSP_CONNECT_SRC_DOMAINS=https://$(ref cio-storage.RAILWAY_PUBLIC_DOMAIN)"
-            local allowed
-            allowed=$(railway variables --service cio-dashboard --kv | grep '^ALLOWED_EXTERNAL_DOMAINS=' | cut -d= -f2- || true)
+            local vars allowed
+            if ! vars=$(railway variables --service cio-dashboard --kv); then
+              echo "::error::Could not read cio-dashboard variables to check ALLOWED_EXTERNAL_DOMAINS."
+              return 1
+            fi
+            allowed=$(echo "$vars" | grep '^ALLOWED_EXTERNAL_DOMAINS=' | cut -d= -f2- || true)
             if [ -n "$allowed" ] && [[ ",$allowed," != *",$origin,"* ]]; then
               railway variables --service cio-dashboard --skip-deploys --set "ALLOWED_EXTERNAL_DOMAINS=${allowed},${origin}"
             fi

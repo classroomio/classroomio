@@ -123,11 +123,11 @@ Tear down with `action = destroy`, `mode = frontend_backend`, and the same branc
 ## Storage (SeaweedFS)
 
 - `cio-storage` runs SeaweedFS (image `chrislusf/seaweedfs:4.48`). Its start command creates
-  the `videos`, `documents` and `media` buckets on every boot, so a fresh preview volume needs
+  the `videos`, `documents`, `media` and `scorm` buckets on every boot, so a fresh preview volume needs
   no extra step. Settings:
   - **Start command** (one line):
     ```
-    /bin/sh -c 'mkdir -p /etc/seaweedfs; printf "{\"identities\":[{\"name\":\"admin\",\"credentials\":[{\"accessKey\":\"%s\",\"secretKey\":\"%s\"}],\"actions\":[\"Admin\",\"Read\",\"Write\",\"List\",\"Tagging\"]},{\"name\":\"anonymous\",\"actions\":[\"Read:media\"]}]}" "$OBJECT_STORAGE_ACCESS_KEY_ID" "$OBJECT_STORAGE_SECRET_ACCESS_KEY" > /etc/seaweedfs/s3.json; (until wget -q -O /dev/null http://127.0.0.1:9000/healthz; do sleep 2; done; for b in videos documents media; do echo "s3.bucket.create -name $b" | weed shell -master=127.0.0.1:9333; done) & exec /entrypoint.sh server -s3 -s3.port=9000 -s3.config=/etc/seaweedfs/s3.json "-s3.allowedOrigins=*"'
+    /bin/sh -c 'mkdir -p /etc/seaweedfs; printf "{\"identities\":[{\"name\":\"admin\",\"credentials\":[{\"accessKey\":\"%s\",\"secretKey\":\"%s\"}],\"actions\":[\"Admin\",\"Read\",\"Write\",\"List\",\"Tagging\"]},{\"name\":\"anonymous\",\"actions\":[\"Read:media\"]}]}" "$OBJECT_STORAGE_ACCESS_KEY_ID" "$OBJECT_STORAGE_SECRET_ACCESS_KEY" > /etc/seaweedfs/s3.json; (until wget -q -O /dev/null http://127.0.0.1:9000/healthz; do sleep 2; done; for b in videos documents media scorm; do echo "s3.bucket.create -name $b" | weed shell -master=127.0.0.1:9333; done) & exec /entrypoint.sh server -s3 -s3.port=9000 -s3.config=/etc/seaweedfs/s3.json "-s3.allowedOrigins=*"'
     ```
   - **Healthcheck path:** `/healthz`
   - **Variables:** `PORT=9000`, `OBJECT_STORAGE_ACCESS_KEY_ID` (`openssl rand -hex 10`) and
