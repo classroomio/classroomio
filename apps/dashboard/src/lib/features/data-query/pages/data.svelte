@@ -61,7 +61,7 @@
 </script>
 
 <div class="space-y-3">
-  <UpgradeBanner visible={!$hasPublicApiAccess}>{$t(upgradeMessageKey)}</UpgradeBanner>
+  <UpgradeBanner visible={$isOrgAdmin !== null && !$hasPublicApiAccess}>{$t(upgradeMessageKey)}</UpgradeBanner>
 
   {#if $isOrgAdmin === false}
     <Alert.Callout

@@ -17,7 +17,7 @@
     { value: 'webhooks', href: '/automation/webhooks', label: 'automation.tabs.webhooks' }
   ] as const;
 
-  const visibleTabs = $derived(tabs.filter((tab) => !('adminOnly' in tab) || $isOrgAdmin));
+  const visibleTabs = $derived(tabs.filter((tab) => !('adminOnly' in tab) || $isOrgAdmin !== false));
 
   function getCurrentTab(pathname: string) {
     if (pathname.includes('/automation/mcp')) return 'mcp';
