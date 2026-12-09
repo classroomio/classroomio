@@ -157,20 +157,23 @@
     if (isRemoving || pendingRemoval.length === 0) return;
 
     isRemoving = true;
-    let removedCount = 0;
+    const removedIds: number[] = [];
 
     for (const member of pendingRemoval) {
       const removed = await orgApi.removeTeamMember(member.id, { refresh: false });
 
-      if (removed) removedCount += 1;
+      if (removed) removedIds.push(member.id);
     }
 
-    await orgApi.getOrgTeam();
+    const reloaded = await orgApi.getOrgTeam();
+    if (!reloaded) {
+      orgApi.teamMembers = orgApi.teamMembers.filter((member) => !removedIds.includes(member.id));
+    }
 
     isRemoving = false;
     pendingRemoval = [];
 
-    if (removedCount > 0) {
+    if (removedIds.length > 0) {
       snackbar.success('snackbar.team_members.remove_success');
     }
   }
