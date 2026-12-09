@@ -123,10 +123,10 @@ jobs:
       - name: Trim Railway API token
         shell: bash
         run: |
-          TOKEN="$(printf '%s' "$RAILWAY_API_TOKEN" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+          TOKEN="$(printf '%s' "$RAILWAY_API_TOKEN" | tr -d '[:space:]')"
 
           if [ -z "$TOKEN" ]; then
-            echo "::error::RAILWAY_API_TOKEN is empty after trimming whitespace."
+            echo "::error::RAILWAY_API_TOKEN is empty after removing whitespace."
             exit 1
           fi
 
@@ -338,7 +338,7 @@ jobs:
         if: ${{ inputs.action == 'deploy' && (inputs.mode == 'frontend' || inputs.mode == 'frontend_backend') }}
         # Must happen BEFORE the variables step below sets ORIGIN/PRIVATE_APP_HOST from
         # RAILWAY_PUBLIC_DOMAIN — same ordering requirement documented for DASHBOARD_ORIGIN
-        # in RAILWAY_SETUP_GUIDE.md (an empty reference at boot crashes SvelteKit/better-auth
+        # in PREVIEW_ENV.md (an empty reference at boot crashes SvelteKit/better-auth
         # origin checks).
         env:
           SERVICE_NAME: ${{ steps.env.outputs.dashboard_service_name }}
@@ -552,7 +552,7 @@ jobs:
         if: ${{ inputs.action == 'deploy' && inputs.mode == 'full_deploy' }}
         # `railway up` uploads local source but does NOT carry the dashboard's "Dockerfile
         # Path" build setting, so without this Railway falls back to Railpack and builds
-        # the whole monorepo as a generic Node app. (Same gotcha documented in the setup guide.)
+        # the whole monorepo as a generic Node app. (See "Rebuild staging" in PREVIEW_ENV.md.)
         run: |
           railway variables --service cio-api       --set "RAILWAY_DOCKERFILE_PATH=docker/Dockerfile.api"
           railway variables --service cio-dashboard  --set "RAILWAY_DOCKERFILE_PATH=docker/Dockerfile.dashboard"
@@ -561,15 +561,30 @@ jobs:
       - name: Give cio-storage a public domain
         if: ${{ inputs.action == 'deploy' && inputs.mode == 'full_deploy' }}
         # Duplication doesn't copy public domains. The browser needs one for uploads and media.
-        # SeaweedFS creates its buckets on boot (start command), and the app services already
-        # reference cio-storage's domain, so nothing else to set.
+        # SeaweedFS creates its buckets on boot (start command). The dashboard's CSP must allow
+        # the new domain; ALLOWED_EXTERNAL_DOMAINS, when set, replaces the CSP_* lists.
         run: |
+          D='$'
+          ref() { printf '%s{{%s}}' "$D" "$1"; }
+
+          allow_storage_in_csp() {
+            local origin="https://$1"
+            railway variables --service cio-dashboard --skip-deploys --set "CSP_MEDIA_SRC_DOMAINS=https://$(ref cio-storage.RAILWAY_PUBLIC_DOMAIN)"
+            railway variables --service cio-dashboard --skip-deploys --set "CSP_CONNECT_SRC_DOMAINS=https://$(ref cio-storage.RAILWAY_PUBLIC_DOMAIN)"
+            local allowed
+            allowed=$(railway variables --service cio-dashboard --kv | grep '^ALLOWED_EXTERNAL_DOMAINS=' | cut -d= -f2- || true)
+            if [ -n "$allowed" ] && [[ ",$allowed," != *",$origin,"* ]]; then
+              railway variables --service cio-dashboard --skip-deploys --set "ALLOWED_EXTERNAL_DOMAINS=${allowed},${origin}"
+            fi
+          }
+
           for attempt in $(seq 1 10); do
             if output=$(railway domain --service cio-storage --port 9000 2>&1) || echo "$output" | grep -qi "already exists"; then
               echo "$output"
               STORAGE_HOST=$(railway variables --service cio-storage --kv | grep '^RAILWAY_PUBLIC_DOMAIN=' | cut -d= -f2-)
               if [ -n "$STORAGE_HOST" ]; then
                 echo "cio-storage: https://${STORAGE_HOST}"
+                allow_storage_in_csp "$STORAGE_HOST"
                 exit 0
               fi
             else
@@ -639,10 +654,17 @@ jobs:
             fi
           }
 
-          PUBLIC_DB_URL=$(railway variables --service Postgres --kv | grep '^DATABASE_PUBLIC_URL=' | cut -d= -f2-)
+          PG_VARS=$(railway variables --service Postgres --kv)
+          PUBLIC_DB_URL=$(echo "$PG_VARS" | grep '^DATABASE_PUBLIC_URL=' | cut -d= -f2-)
+          PROXY_HOST=$(echo "$PG_VARS" | grep '^RAILWAY_TCP_PROXY_DOMAIN=' | cut -d= -f2-)
+          PROXY_PORT=$(echo "$PG_VARS" | grep '^RAILWAY_TCP_PROXY_PORT=' | cut -d= -f2-)
           if [ -z "$PUBLIC_DB_URL" ]; then
             echo "::warning::Postgres has no DATABASE_PUBLIC_URL in this environment — skipping $SEED_ORGANIZATION seed; only essential seed ran on api boot."
             echo "status=skipped" >> "$GITHUB_OUTPUT"
+          elif [ -z "$PROXY_PORT" ] || [[ "$PUBLIC_DB_URL" != *"@${PROXY_HOST}:${PROXY_PORT}/"* ]]; then
+            # A literal URL copied from staging would seed staging's database instead.
+            echo "::error::DATABASE_PUBLIC_URL does not point at this environment's own Postgres proxy — skipping $SEED_ORGANIZATION seed. Set it on staging as a reference to RAILWAY_TCP_PROXY_DOMAIN/PORT (see PREVIEW_ENV.md)."
+            echo "status=failed" >> "$GITHUB_OUTPUT"
           else
             if run_seed; then
               echo "status=seeded" >> "$GITHUB_OUTPUT"

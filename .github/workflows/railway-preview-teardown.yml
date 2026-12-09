@@ -39,10 +39,10 @@ jobs:
       - name: Trim Railway API token
         shell: bash
         run: |
-          TOKEN="$(printf '%s' "$RAILWAY_API_TOKEN" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+          TOKEN="$(printf '%s' "$RAILWAY_API_TOKEN" | tr -d '[:space:]')"
 
           if [ -z "$TOKEN" ]; then
-            echo "::error::RAILWAY_API_TOKEN is empty after trimming whitespace."
+            echo "::error::RAILWAY_API_TOKEN is empty after removing whitespace."
             exit 1
           fi
 

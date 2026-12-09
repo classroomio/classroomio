@@ -122,9 +122,17 @@ Tear down with `action = destroy`, `mode = frontend_backend`, and the same branc
 
 ## Storage (SeaweedFS)
 
-- `cio-storage` runs SeaweedFS, set up as in `RAILWAY_SETUP_GUIDE.md`. Its start command
-  creates the `videos`, `documents` and `media` buckets on every boot, so a fresh preview
-  volume needs no extra step.
+- `cio-storage` runs SeaweedFS (image `chrislusf/seaweedfs:4.48`). Its start command creates
+  the `videos`, `documents` and `media` buckets on every boot, so a fresh preview volume needs
+  no extra step. Settings:
+  - **Start command** (one line):
+    ```
+    /bin/sh -c 'mkdir -p /etc/seaweedfs; printf "{\"identities\":[{\"name\":\"admin\",\"credentials\":[{\"accessKey\":\"%s\",\"secretKey\":\"%s\"}],\"actions\":[\"Admin\",\"Read\",\"Write\",\"List\",\"Tagging\"]},{\"name\":\"anonymous\",\"actions\":[\"Read:media\"]}]}" "$OBJECT_STORAGE_ACCESS_KEY_ID" "$OBJECT_STORAGE_SECRET_ACCESS_KEY" > /etc/seaweedfs/s3.json; (until wget -q -O /dev/null http://127.0.0.1:9000/healthz; do sleep 2; done; for b in videos documents media; do echo "s3.bucket.create -name $b" | weed shell -master=127.0.0.1:9333; done) & exec /entrypoint.sh server -s3 -s3.port=9000 -s3.config=/etc/seaweedfs/s3.json "-s3.allowedOrigins=*"'
+    ```
+  - **Healthcheck path:** `/healthz`
+  - **Variables:** `PORT=9000`, `OBJECT_STORAGE_ACCESS_KEY_ID` (`openssl rand -hex 10`) and
+    `OBJECT_STORAGE_SECRET_ACCESS_KEY` (`openssl rand -hex 32`). Keep the keys hex: the start
+    command writes them into a JSON file.
 - Its one public domain points at **port 9000** (the S3 API). `full_deploy` previews get a new
   domain, since duplication doesn't copy domains.
 - The app services reach it through Railway references (`${{cio-storage.…}}`), so a
@@ -142,7 +150,9 @@ Tear down with `action = destroy`, `mode = frontend_backend`, and the same branc
 - **Migration dates matter.** Drizzle only runs a migration whose journal `when` is later than
   the newest one already applied. Staging runs `main`, so if your branch's migration is dated
   before `main`'s newest one, the preview skips it without an error. Renumber it after `main`'s
-  and give it a later `when` before you test.
+  and give it a later `when` before you test. Only re-date a migration that never ran: if it
+  already ran in the preview, a later `when` runs it again and the api fails to boot. Destroy
+  and redeploy the preview instead.
 - **`frontend`/`frontend_backend` previews share `staging`'s own Postgres** — no isolation,
   and (for `frontend_backend`) the new api runs with `SKIP_DB_SETUP=true` so it never
   migrates that shared schema itself. See each mode's section above for the trade-offs.
@@ -166,12 +176,31 @@ names (the workflow looks them up by name):
 
 | Service | Source | Notes |
 |---|---|---|
-| `Postgres` | Railway PostgreSQL plugin | Add a **TCP proxy** on port 5432 and a `DATABASE_PUBLIC_URL` variable, or demo seeding is skipped |
+| `Postgres` | Railway PostgreSQL plugin | Add a **TCP proxy** on port 5432 and the `DATABASE_PUBLIC_URL` below, or demo seeding is skipped |
 | `Redis` | Railway Redis plugin | |
-| `cio-storage` | Image `chrislusf/seaweedfs:4.48` | Start command, keys and healthcheck from `RAILWAY_SETUP_GUIDE.md` step 3; Volume at `/data`; public domain on port 9000 |
-| `cio-api` | Repo `classroomio/classroomio`, branch `main` | `RAILWAY_DOCKERFILE_PATH=docker/Dockerfile.api`, `PORT=3081`; other variables from the setup guide step 4 |
-| `cio-dashboard` | Repo `classroomio/classroomio`, branch `main` | `RAILWAY_DOCKERFILE_PATH=docker/Dockerfile.dashboard`; variables from step 5 |
-| `cio-jobs` | Repo `classroomio/classroomio`, branch `main` | `RAILWAY_DOCKERFILE_PATH=docker/Dockerfile.jobs`; variables from step 6 |
+| `cio-storage` | Image `chrislusf/seaweedfs:4.48` | Settings in [Storage](#storage-seaweedfs); Volume at `/data`; public domain on port 9000 |
+| `cio-api` | Repo `classroomio/classroomio`, branch `main` | `RAILWAY_DOCKERFILE_PATH=docker/Dockerfile.api`, `PORT=3081`, storage references below; other variables as in the [Railway self-host guide](apps/docs/content/docs/self-hosted/railway.mdx) |
+| `cio-dashboard` | Repo `classroomio/classroomio`, branch `main` | `RAILWAY_DOCKERFILE_PATH=docker/Dockerfile.dashboard`, CSP references below; other variables as in the self-host guide |
+| `cio-jobs` | Repo `classroomio/classroomio`, branch `main` | `RAILWAY_DOCKERFILE_PATH=docker/Dockerfile.jobs`, storage references below; other variables as in the self-host guide |
+
+Use Railway references, never copied values, so each preview points at its own copies:
+
+```
+# Postgres: a literal URL would make previews seed staging's database (the workflow refuses to)
+DATABASE_PUBLIC_URL=postgresql://${{PGUSER}}:${{POSTGRES_PASSWORD}}@${{RAILWAY_TCP_PROXY_DOMAIN}}:${{RAILWAY_TCP_PROXY_PORT}}/${{PGDATABASE}}
+
+# cio-api and cio-jobs
+OBJECT_STORAGE_ENDPOINT=http://${{cio-storage.RAILWAY_PRIVATE_DOMAIN}}:9000
+OBJECT_STORAGE_PUBLIC_ENDPOINT=https://${{cio-storage.RAILWAY_PUBLIC_DOMAIN}}
+OBJECT_STORAGE_ACCESS_KEY_ID=${{cio-storage.OBJECT_STORAGE_ACCESS_KEY_ID}}
+OBJECT_STORAGE_SECRET_ACCESS_KEY=${{cio-storage.OBJECT_STORAGE_SECRET_ACCESS_KEY}}
+OBJECT_STORAGE_FORCE_PATH_STYLE=true
+OBJECT_STORAGE_MEDIA_PUBLIC_BASE_URL=https://${{cio-storage.RAILWAY_PUBLIC_DOMAIN}}/media
+
+# cio-dashboard
+CSP_MEDIA_SRC_DOMAINS=https://${{cio-storage.RAILWAY_PUBLIC_DOMAIN}}
+CSP_CONNECT_SRC_DOMAINS=https://${{cio-storage.RAILWAY_PUBLIC_DOMAIN}}
+```
 
 Order matters: generate `cio-dashboard`'s public domain **before** `cio-api` first boots, or
 the api crashes on an empty `DASHBOARD_ORIGIN`. Then run a `full_deploy` preview to check.
