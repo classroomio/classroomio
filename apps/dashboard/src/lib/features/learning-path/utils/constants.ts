@@ -31,7 +31,8 @@ export const PATH_SORT_OPTIONS = [
 export const STATUS_FILTER_OPTIONS: { id: StatusFilter; labelKey: string }[] = [
   { id: 'all', labelKey: 'learningPath.listing.filters.all' },
   { id: 'published', labelKey: 'learningPath.listing.filters.published' },
-  { id: 'unpublished', labelKey: 'learningPath.listing.filters.unpublished' }
+  { id: 'unpublished', labelKey: 'learningPath.listing.filters.unpublished' },
+  { id: 'private', labelKey: 'learningPath.listing.filters.private' }
 ];
 
 export const ENROLLMENT_FILTER_OPTIONS: { id: EnrollmentFilter; labelKey: string }[] = [

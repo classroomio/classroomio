@@ -162,15 +162,21 @@ export async function insertPath(
   tx: DbOrTxClient,
   orgId: string,
   name: string,
-  options: { status?: string; sequentialUnlock?: boolean; certificateDownloadable?: boolean } = {}
+  options: {
+    status?: string;
+    sequentialUnlock?: boolean;
+    certificateDownloadable?: boolean;
+    isPublished?: boolean;
+    isPrivate?: boolean;
+  } = {}
 ) {
   const pathId = randomUUID();
   const publicId = randomUUID().replace(/-/g, '').slice(0, 8);
   const certificate = JSON.stringify({ isDownloadable: options.certificateDownloadable ?? false });
   await tx.execute(sql`
-    INSERT INTO learning_path (id, public_id, organization_id, name, slug, description, status, sequential_unlock, certificate)
+    INSERT INTO learning_path (id, public_id, organization_id, name, slug, description, status, sequential_unlock, certificate, is_published, is_private)
     VALUES (${pathId}, ${publicId}, ${orgId}, ${name}, ${pathId}, 'x', ${options.status ?? 'ACTIVE'},
-      ${options.sequentialUnlock ?? true}, ${certificate}::jsonb)`);
+      ${options.sequentialUnlock ?? true}, ${certificate}::jsonb, ${options.isPublished ?? false}, ${options.isPrivate ?? false})`);
 
   return { pathId, publicId };
 }

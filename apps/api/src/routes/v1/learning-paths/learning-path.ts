@@ -153,7 +153,7 @@ export const v1LearningPathRouter = new Hono()
   .patch(
     '/:pathId',
     describeRoute({
-      description: `Update a learning path's details, settings, certificate, landing page or publish state, keeping omitted fields; ${PATH_TEAM_RULE}.`,
+      description: `Update a learning path's details, settings, certificate, landing page, publish state or privacy, keeping omitted fields; ${PATH_TEAM_RULE}.`,
       tags: [LEARNING_PATHS_TAG],
       responses: {
         200: {
@@ -165,7 +165,8 @@ export const v1LearningPathRouter = new Hono()
           }
         },
         400: {
-          description: 'Invalid body, a disallowed landing page link, or self-enrollment on a path with private courses'
+          description:
+            'Invalid body, a disallowed landing page link, or self-enrollment on a path that is private or includes private courses'
         },
         401: errorResponses.unauthorized,
         403: learningPathForbiddenResponses.update,

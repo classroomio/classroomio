@@ -9212,7 +9212,8 @@
       "actions_menu_aria": "Pfadaktionen",
       "updated_at": "Aktualisiert am {date}",
       "published": "Veröffentlicht",
-      "unpublished": "Unveröffentlicht"
+      "unpublished": "Unveröffentlicht",
+      "private": "Privat"
     },
     "course": {
       "part_of": "Teil von",
@@ -9528,11 +9529,16 @@
         "access": "Wenn diese Option deaktiviert ist, können Schüler nur über einen Einladungslink beitreten oder indem sie von {people} hinzugefügt werden.",
         "access_people": "Personen",
         "enabled": "Aktiviert",
-        "disabled": "Deaktiviert"
+        "disabled": "Deaktiviert",
+        "private_blocked": "Studierende können sich nicht selbst in einen privaten Pfad einschreiben. Mache den Pfad öffentlich, um dies zu aktivieren."
+      },
+      "private": {
+        "label": "Privater Pfad",
+        "description": "Auf deiner Landingpage, im Katalog und unter Entdecken ausgeblendet. Studierende können sich nicht selbst einschreiben; sie treten nur über einen Einladungslink bei oder wenn du sie einschreibst."
       },
       "publishing": {
         "legend": "Pfad veröffentlichen",
-        "desc": "Dies bestimmt, ob Ihr Pfad auf Ihrer Landingpage angezeigt wird.",
+        "desc": "Dies bestimmt, ob Ihr Pfad auf Ihrer Landingpage angezeigt wird. Private Pfade erscheinen dort nie.",
         "published": "Veröffentlicht",
         "unpublished": "Unveröffentlicht"
       },
@@ -9568,6 +9574,7 @@
         "all": "Alle",
         "published": "Veröffentlicht",
         "unpublished": "Unveröffentlicht",
+        "private": "Privat",
         "no_learners": "Noch keine Studenten",
         "enrollment_1_49": "1–49",
         "enrollment_50_plus": "50+",
@@ -9680,7 +9687,8 @@
       "coming_soon": {
         "title": "{tab} – Demnächst verfügbar",
         "description": "Dieser Arbeitsbereich-Tab wird in Phase 3 verfügbar sein. Kursverwaltung und -einrichtung sind in dieser Version voll funktionsfähig."
-      }
+      },
+      "private_no_site": "Private Pfade haben keine öffentliche Seite."
     },
     "context_menu": {
       "open": "Öffnen",
