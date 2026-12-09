@@ -7,7 +7,7 @@ export const ZQuestionTimeSpentSeconds = z
   .int()
   .min(0)
   .describe(
-    `Whole seconds the student spent on this question while it was on screen and the tab was visible, added up across revisits. Values above ${QUESTION_TIME_MAX_SECONDS} are stored as ${QUESTION_TIME_MAX_SECONDS} and 0 as no time. Analytics only: it never affects grading, completion or certificates.`
+    `Seconds spent on this question while on screen, summed across revisits. Above ${QUESTION_TIME_MAX_SECONDS} is stored as ${QUESTION_TIME_MAX_SECONDS}; 0 means no time. Never affects grading.`
   );
 
 export const ZSubmissionGradingState = z.enum(['queued', 'processing', 'awaiting_manual', 'completed', 'failed']);
