@@ -3827,7 +3827,16 @@
         "previous": "Anterior",
         "next": "Próximo"
       },
-      "back_to_path": "Voltar ao percurso"
+      "back_to_path": "Voltar ao percurso",
+      "identity": {
+        "label": "Curso",
+        "lessons": "{count, plural, one {# aula} other {# aulas}}",
+        "exercises": "{count, plural, one {# exercício} other {# exercícios}}",
+        "activities": "{count, plural, one {# atividade} other {# atividades}}",
+        "back_to_list": "Todos os cursos",
+        "switch": "Trocar de curso",
+        "search": "Encontrar um curso"
+      }
     },
     "navItems": {
       "nav_news_feed": "Feed de notícias",
@@ -4450,8 +4459,6 @@
     "analytics": "Análises",
     "compliance": "Conformidade",
     "cohorts": "Coortes",
-    "exit_course": "Sair deste curso",
-    "exit_cohort": "Sair desta coorte",
     "upgrade_now": "Atualize agora",
     "upgrade_label": "Atualizar",
     "upgrade_count": "{studentCount}/{studentLimit}",
@@ -7733,7 +7740,15 @@
       "courses": "Cursos",
       "people": "Pessoas",
       "settings": "Configurações",
-      "analytics": "Análises"
+      "analytics": "Análises",
+      "identity": {
+        "label": "Coorte",
+        "students": "{count, plural, one {# aluno} other {# alunos}}",
+        "courses": "{count, plural, one {# curso} other {# cursos}}",
+        "back_to_list": "Todas as coortes",
+        "switch": "Trocar de coorte",
+        "search": "Encontrar uma coorte"
+      }
     },
     "status": {
       "active": "Ativo",
@@ -9883,6 +9898,14 @@
     },
     "preview": {
       "courses_heading": "Cursos nesta trilha"
+    },
+    "sidebar": {
+      "label": "Trilha de aprendizagem",
+      "courses": "{count, plural, one {# curso} other {# cursos}}",
+      "unlock_in_order": "desbloqueio em ordem",
+      "back_to_list": "Todas as trilhas de aprendizagem",
+      "switch": "Trocar de trilha de aprendizagem",
+      "search": "Encontrar uma trilha de aprendizagem"
     }
   },
   "verify": {
@@ -9915,5 +9938,12 @@
     "title_valid": "certificado de {status}",
     "title_not_found": "Certificado não encontrado",
     "title_verify": "Verifique um certificado"
+  },
+  "sidebar_switcher": {
+    "no_matches": "Nenhum resultado",
+    "load_failed": "Não foi possível carregar esta lista.",
+    "retry": "Tentar novamente",
+    "navigation_failed": "Não foi possível abrir essa página. Tente novamente.",
+    "current": "Atual"
   }
 }

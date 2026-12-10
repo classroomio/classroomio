@@ -3827,7 +3827,16 @@
         "previous": "पिछला",
         "next": "अगला"
       },
-      "back_to_path": "पथ पर वापस जाएं"
+      "back_to_path": "पथ पर वापस जाएं",
+      "identity": {
+        "label": "पाठ्यक्रम",
+        "lessons": "{count, plural, other {# पाठ}}",
+        "exercises": "{count, plural, other {# अभ्यास}}",
+        "activities": "{count, plural, one {# गतिविधि} other {# गतिविधियाँ}}",
+        "back_to_list": "सभी पाठ्यक्रम",
+        "switch": "पाठ्यक्रम बदलें",
+        "search": "पाठ्यक्रम खोजें"
+      }
     },
     "navItems": {
       "nav_news_feed": "समाचार फ़ीड",
@@ -4450,8 +4459,6 @@
     "analytics": "विश्लेषिकी",
     "compliance": "अनुपालन",
     "cohorts": "कोहोर्ट",
-    "exit_course": "इस पाठ्यक्रम से बाहर निकलें",
-    "exit_cohort": "इस कोहोर्ट से बाहर निकलें",
     "upgrade_now": "अभी अपग्रेड करें",
     "upgrade_label": "अपग्रेड",
     "upgrade_count": "{studentCount}/{studentLimit}",
@@ -7733,7 +7740,15 @@
       "courses": "पाठ्यक्रम",
       "people": "लोग",
       "settings": "सेटिंग्स",
-      "analytics": "विश्लेषिकी"
+      "analytics": "विश्लेषिकी",
+      "identity": {
+        "label": "कोहोर्ट",
+        "students": "{count, plural, other {# छात्र}}",
+        "courses": "{count, plural, other {# पाठ्यक्रम}}",
+        "back_to_list": "सभी कोहोर्ट",
+        "switch": "कोहोर्ट बदलें",
+        "search": "कोहोर्ट खोजें"
+      }
     },
     "status": {
       "active": "सक्रिय",
@@ -9883,6 +9898,14 @@
     },
     "preview": {
       "courses_heading": "इस पाथ के पाठ्यक्रम"
+    },
+    "sidebar": {
+      "label": "लर्निंग पाथ",
+      "courses": "{count, plural, other {# पाठ्यक्रम}}",
+      "unlock_in_order": "क्रम से अनलॉक",
+      "back_to_list": "सभी लर्निंग पाथ",
+      "switch": "लर्निंग पाथ बदलें",
+      "search": "लर्निंग पाथ खोजें"
     }
   },
   "verify": {
@@ -9915,5 +9938,12 @@
     "title_valid": "{status} प्रमाणपत्र",
     "title_not_found": "प्रमाणपत्र नहीं मिला",
     "title_verify": "प्रमाणपत्र सत्यापित करें"
+  },
+  "sidebar_switcher": {
+    "no_matches": "कोई मेल नहीं मिला",
+    "load_failed": "यह सूची लोड नहीं हो सकी।",
+    "retry": "फिर से कोशिश करें",
+    "navigation_failed": "वह पेज नहीं खुल सका। फिर से कोशिश करें।",
+    "current": "वर्तमान"
   }
 }

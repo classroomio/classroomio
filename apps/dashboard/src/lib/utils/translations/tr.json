@@ -1836,8 +1836,6 @@
     "upgrade_students": "{studentCount} {studentLimit} öğrenciden",
     "upgrade_left": "{count} kaldı",
     "cohorts": "Cohorts",
-    "exit_course": "Bu kurstan çık",
-    "exit_cohort": "Bu gruptan çık",
     "marketing": "Pazarlama",
     "org_analytics": "Akademi",
     "learning_paths": "Öğrenme Yolları"
@@ -2667,7 +2665,16 @@
         "previous": "Önceki",
         "next": "Sonraki"
       },
-      "back_to_path": "Yola geri dön"
+      "back_to_path": "Yola geri dön",
+      "identity": {
+        "label": "Kurs",
+        "lessons": "{count, plural, other {# ders}}",
+        "exercises": "{count, plural, other {# alıştırma}}",
+        "activities": "{count, plural, other {# etkinlik}}",
+        "back_to_list": "Tüm kurslar",
+        "switch": "Kurs değiştir",
+        "search": "Kurs bul"
+      }
     },
     "search": {
       "placeholder": "Ders veya alıştırmalarda ara",
@@ -7685,7 +7692,15 @@
       "courses": "Kurslar",
       "people": "Kişiler",
       "settings": "Ayarlar",
-      "analytics": "Analitikler"
+      "analytics": "Analitikler",
+      "identity": {
+        "label": "Kohort",
+        "students": "{count, plural, other {# öğrenci}}",
+        "courses": "{count, plural, other {# kurs}}",
+        "back_to_list": "Tüm kohortlar",
+        "switch": "Kohort değiştir",
+        "search": "Kohort bul"
+      }
     },
     "create_modal": {
       "title": "Grup Oluştur",
@@ -9883,6 +9898,14 @@
     },
     "preview": {
       "courses_heading": "Bu yoldaki kurslar"
+    },
+    "sidebar": {
+      "label": "Öğrenme yolu",
+      "courses": "{count, plural, other {# kurs}}",
+      "unlock_in_order": "sırayla açılır",
+      "back_to_list": "Tüm öğrenme yolları",
+      "switch": "Öğrenme yolunu değiştir",
+      "search": "Öğrenme yolu bul"
     }
   },
   "verify": {
@@ -9915,5 +9938,12 @@
     "title_valid": "{status} sertifikası",
     "title_not_found": "Sertifika bulunamadı",
     "title_verify": "Sertifikayı doğrulama"
+  },
+  "sidebar_switcher": {
+    "no_matches": "Eşleşme yok",
+    "load_failed": "Bu liste yüklenemedi.",
+    "retry": "Tekrar dene",
+    "navigation_failed": "Bu sayfa açılamadı. Tekrar deneyin.",
+    "current": "Geçerli"
   }
 }

@@ -7,7 +7,6 @@
   import { orgs } from '$lib/utils/store/org';
   import SidebarSkeleton from '$features/ui/sidebar/sidebar-skeleton.svelte';
   import PoweredBy from '$features/ui/powered-by.svelte';
-  import PathSidebarLogo from './path-sidebar-logo.svelte';
   import PathSidebarNavigation from './path-sidebar-navigation.svelte';
   import { startResizablePanelDrag } from '$lib/utils/functions/resizable-panel';
   import { PATH_SIDEBAR_DEFAULT_WIDTH, PATH_SIDEBAR_MAX_WIDTH, PATH_SIDEBAR_MIN_WIDTH } from './constants';
@@ -103,10 +102,6 @@
   <SidebarSkeleton />
 {:else}
   <Sidebar.Root collapsible="icon" class="ui:z-app-bar-elevated" mobileOverlayClass="ui:z-app-bar-elevated">
-    <Sidebar.Header>
-      <PathSidebarLogo {path} />
-    </Sidebar.Header>
-
     <Sidebar.Content>
       {#if isPathReady && path}
         <PathSidebarNavigation {path} />

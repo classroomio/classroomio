@@ -1983,8 +1983,6 @@
     "upgrade_left": "{count} left",
     "cohorts": "Cohorts",
     "learning_paths": "Learning Paths",
-    "exit_course": "Exit this course",
-    "exit_cohort": "Exit this cohort",
     "org_analytics": "Academy"
   },
   "pricing": {
@@ -2812,6 +2810,15 @@
         "label": "Course content navigation",
         "previous": "Previous",
         "next": "Next"
+      },
+      "identity": {
+        "label": "Course",
+        "lessons": "{count} {count, plural, =1 {lesson} other {lessons}}",
+        "exercises": "{count} {count, plural, =1 {exercise} other {exercises}}",
+        "activities": "{count} {count, plural, =1 {activity} other {activities}}",
+        "back_to_list": "All courses",
+        "switch": "Switch course",
+        "search": "Find a course"
       }
     },
     "search": {
@@ -7893,7 +7900,15 @@
       "courses": "Courses",
       "people": "People",
       "settings": "Settings",
-      "analytics": "Analytics"
+      "analytics": "Analytics",
+      "identity": {
+        "label": "Cohort",
+        "students": "{count} {count, plural, =1 {student} other {students}}",
+        "courses": "{count} {count, plural, =1 {course} other {courses}}",
+        "back_to_list": "All cohorts",
+        "switch": "Switch cohort",
+        "search": "Find a cohort"
+      }
     },
     "create_modal": {
       "title": "Create Cohort",
@@ -8887,6 +8902,14 @@
     },
     "preview": {
       "courses_heading": "Courses in this path"
+    },
+    "sidebar": {
+      "label": "Learning path",
+      "courses": "{count} {count, plural, =1 {course} other {courses}}",
+      "unlock_in_order": "unlock in order",
+      "back_to_list": "All learning paths",
+      "switch": "Switch learning path",
+      "search": "Find a learning path"
     }
   },
   "course_templates": {
@@ -9913,5 +9936,12 @@
     "title_valid": "{status} certificate",
     "title_not_found": "Certificate not found",
     "title_verify": "Verify a certificate"
+  },
+  "sidebar_switcher": {
+    "no_matches": "No matches",
+    "load_failed": "Couldn't load this list.",
+    "retry": "Try again",
+    "navigation_failed": "Couldn't open that page. Try again.",
+    "current": "Current"
   }
 }

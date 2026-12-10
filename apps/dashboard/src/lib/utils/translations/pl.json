@@ -3827,7 +3827,16 @@
         "previous": "Poprzedni",
         "next": "Następny"
       },
-      "back_to_path": "Wróć do ścieżki"
+      "back_to_path": "Wróć do ścieżki",
+      "identity": {
+        "label": "Kurs",
+        "lessons": "{count, plural, one {# lekcja} few {# lekcje} many {# lekcji} other {# lekcji}}",
+        "exercises": "{count, plural, one {# ćwiczenie} few {# ćwiczenia} many {# ćwiczeń} other {# ćwiczenia}}",
+        "activities": "{count, plural, one {# aktywność} few {# aktywności} many {# aktywności} other {# aktywności}}",
+        "back_to_list": "Wszystkie kursy",
+        "switch": "Zmień kurs",
+        "search": "Znajdź kurs"
+      }
     },
     "navItems": {
       "nav_news_feed": "Kanał wiadomości",
@@ -4450,8 +4459,6 @@
     "analytics": "Analityka",
     "compliance": "Zgodność",
     "cohorts": "Kohorty",
-    "exit_course": "Wyjdź z tego kursu",
-    "exit_cohort": "Wyjdź z tej kohorty",
     "upgrade_now": "Uaktualnij teraz",
     "upgrade_label": "Ulepsz",
     "upgrade_count": "{studentCount}/{studentLimit}",
@@ -7733,7 +7740,15 @@
       "courses": "Kursy",
       "people": "Ludzie",
       "settings": "Ustawienia",
-      "analytics": "Analityka"
+      "analytics": "Analityka",
+      "identity": {
+        "label": "Kohorta",
+        "students": "{count, plural, one {# student} few {# studentów} many {# studentów} other {# studentów}}",
+        "courses": "{count, plural, one {# kurs} few {# kursy} many {# kursów} other {# kursów}}",
+        "back_to_list": "Wszystkie kohorty",
+        "switch": "Zmień kohortę",
+        "search": "Znajdź kohortę"
+      }
     },
     "status": {
       "active": "Aktywny",
@@ -9883,6 +9898,14 @@
     },
     "preview": {
       "courses_heading": "Kursy w tej ścieżce"
+    },
+    "sidebar": {
+      "label": "Ścieżka nauki",
+      "courses": "{count, plural, one {# kurs} few {# kursy} many {# kursów} other {# kursów}}",
+      "unlock_in_order": "odblokowywanie po kolei",
+      "back_to_list": "Wszystkie ścieżki nauki",
+      "switch": "Zmień ścieżkę nauki",
+      "search": "Znajdź ścieżkę nauki"
     }
   },
   "verify": {
@@ -9915,5 +9938,12 @@
     "title_valid": "certyfikat {status}",
     "title_not_found": "Nie znaleziono certyfikatu",
     "title_verify": "Zweryfikuj certyfikat"
+  },
+  "sidebar_switcher": {
+    "no_matches": "Brak wyników",
+    "load_failed": "Nie udało się wczytać listy.",
+    "retry": "Spróbuj ponownie",
+    "navigation_failed": "Nie udało się otworzyć strony. Spróbuj ponownie.",
+    "current": "Bieżący"
   }
 }
