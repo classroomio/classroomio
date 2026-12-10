@@ -220,13 +220,13 @@
           </li>
         {/each}
       </ol>
-      <div class="ui:grid ui:@max-[560px]:hidden" aria-hidden="true">
+      <div class="ui:grid ui:grid-cols-[minmax(0,1fr)] ui:@max-[560px]:hidden" aria-hidden="true">
         {#each steps as step, index (step.id)}
           {@const position = labelPosition(index, steps.length)}
           <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
           <span
             class={cn(
-              'ui:col-start-1 ui:row-start-1 ui:cursor-pointer ui:text-[12.5px] ui:leading-[1.3] ui:break-words ui:text-balance ui:transition-colors',
+              'ui:col-start-1 ui:row-start-1 ui:cursor-pointer ui:text-[12.5px] ui:leading-[1.3] ui:wrap-anywhere ui:text-balance ui:transition-colors',
               index === currentIndex
                 ? 'ui:text-foreground ui:font-[650]'
                 : 'ui:text-muted-foreground ui:line-clamp-2 ui:font-medium'

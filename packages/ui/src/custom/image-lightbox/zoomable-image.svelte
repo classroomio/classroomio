@@ -22,7 +22,7 @@
     'ui:group ui:relative ui:block ui:w-full ui:cursor-zoom-in ui:overflow-hidden ui:rounded-md ui:border ui:bg-muted ui:focus-visible:outline-none ui:focus-visible:ring-2 ui:focus-visible:ring-ring',
     className
   )}
-  aria-label={enlargeLabel}
+  aria-label={alt ? `${alt}. ${enlargeLabel}` : enlargeLabel}
   {onclick}
 >
   <img {src} {alt} class={cn('ui:block ui:h-full ui:w-full ui:object-contain', imageClass)} {onload} {onerror} />

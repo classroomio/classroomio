@@ -11,7 +11,7 @@ export const ZImageBlockData = z.object({
     .enum(IMAGE_BLOCK_FITS)
     .optional()
     .describe(
-      'cover crops the image to fill a 16:9 frame; contain shows the whole image inside that frame; natural shows the whole image at its own shape, no wider than the column or the file. Omitted means cover.'
+      "cover fills a 16:9 frame (cropping), contain fits the whole image in it, natural keeps the image's own shape up to the column width. Default cover."
     )
 });
 export type TImageBlockData = z.infer<typeof ZImageBlockData>;

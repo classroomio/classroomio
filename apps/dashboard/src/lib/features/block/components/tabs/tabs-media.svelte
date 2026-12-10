@@ -3,6 +3,7 @@
   import type { TTabMedia, TVideoBlockData } from '@cio/utils/validation/block';
   import { findBlockViewHost } from '../../utils/block-host';
   import type { BlockViewModel } from '../../utils/types';
+  import { t } from '$lib/utils/functions/translations';
   import { getImageViewLabels } from '../image/image-labels';
 
   interface Props {
@@ -15,7 +16,7 @@
   let { media, blockId, tabId, index }: Props = $props();
 
   const host = findBlockViewHost();
-  const imageLabels = getImageViewLabels();
+  const imageLabels = $derived(getImageViewLabels($t));
 
   function videoModel(data: TVideoBlockData): BlockViewModel<'video'> {
     return { id: `${blockId}-${tabId}`, type: 'video', data, content: '' };

@@ -216,7 +216,7 @@
                 class={cn(triggerClass, 'ui:px-3.5 ui:max-[560px]:px-3')}
                 data-testid={testId ? `${testId}-tab-${tab.id}` : undefined}
               >
-                <span>{tab.name || labels.untitledTab}</span>
+                <span class="ui:min-w-0 ui:wrap-anywhere">{tab.name || labels.untitledTab}</span>
               </Tabs.Trigger>
             {/if}
           {/each}

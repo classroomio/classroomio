@@ -1,11 +1,12 @@
 <script lang="ts">
   import * as Block from '@cio/ui/custom/block';
   import type { BlockViewProps } from '../../utils/types';
+  import { t } from '$lib/utils/functions/translations';
   import { getImageViewLabels } from './image-labels';
 
   let { block }: BlockViewProps<'image'> = $props();
 
-  const labels = getImageViewLabels();
+  const labels = $derived(getImageViewLabels($t));
 </script>
 
 <Block.Image

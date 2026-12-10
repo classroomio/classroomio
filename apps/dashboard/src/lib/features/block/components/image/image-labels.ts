@@ -8,15 +8,18 @@ export interface ImageViewLabels {
   lightboxLabels: ImageLightboxLabels;
 }
 
-export function getImageViewLabels(): ImageViewLabels {
+/**
+ * Reads the labels through `translate`; pass `$t` from a component so they follow the active locale.
+ */
+export function getImageViewLabels(translate: typeof t.get = t.get): ImageViewLabels {
   return {
-    enlargeLabel: t.get(`${KEY}.enlarge`),
+    enlargeLabel: translate(`${KEY}.enlarge`),
     lightboxLabels: {
-      close: t.get(`${KEY}.lightbox.close`),
-      zoomIn: t.get(`${KEY}.lightbox.zoom_in`),
-      zoomOut: t.get(`${KEY}.lightbox.zoom_out`),
-      previous: t.get(`${KEY}.lightbox.previous`),
-      next: t.get(`${KEY}.lightbox.next`)
+      close: translate(`${KEY}.lightbox.close`),
+      zoomIn: translate(`${KEY}.lightbox.zoom_in`),
+      zoomOut: translate(`${KEY}.lightbox.zoom_out`),
+      previous: translate(`${KEY}.lightbox.previous`),
+      next: translate(`${KEY}.lightbox.next`)
     }
   };
 }
