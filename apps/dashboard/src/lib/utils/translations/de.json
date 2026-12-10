@@ -7980,6 +7980,12 @@
       "gallery_options": "Optionen der Vorlagengalerie",
       "hide_gallery": "Galerie ausblenden",
       "show_gallery": "Galerie anzeigen",
+      "hide_coach": {
+        "title": "🎉 Neu! Du kannst die Vorlagengalerie jetzt ausblenden.",
+        "description": "Brauchst du gerade keine Vorlagen? Blende die Galerieliste unten über dieses Menü aus. Du kannst sie jederzeit wieder einblenden.",
+        "close": "Schließen",
+        "hide": "Ausblenden"
+      },
       "yours": "Ihre Kurse",
       "blank": "Leerer Kurs",
       "blank_subtitle": "Fangen Sie bei Null an"

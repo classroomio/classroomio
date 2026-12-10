@@ -7980,6 +7980,12 @@
       "gallery_options": "Şablon galerisi seçenekleri",
       "hide_gallery": "Galeriyi gizle",
       "show_gallery": "Galeriyi göster",
+      "hide_coach": {
+        "title": "🎉 Yeni! Artık şablon galerisini gizleyebilirsiniz.",
+        "description": "Şu anda şablonlara ihtiyacınız yok mu? Aşağıdaki galeri listesini bu menüden gizleyin. İstediğiniz zaman yeniden gösterebilirsiniz.",
+        "close": "Kapat",
+        "hide": "Gizle"
+      },
       "yours": "Kurslarınız",
       "blank": "Boş kurs",
       "blank_subtitle": "Sıfırdan başla"

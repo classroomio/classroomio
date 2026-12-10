@@ -7980,6 +7980,12 @@
       "gallery_options": "Options de la galerie de modèles",
       "hide_gallery": "Masquer la galerie",
       "show_gallery": "Afficher la galerie",
+      "hide_coach": {
+        "title": "🎉 Nouveau ! Vous pouvez maintenant masquer la galerie de modèles.",
+        "description": "Pas besoin de modèles pour l'instant ? Masquez la liste de la galerie ci-dessous depuis ce menu. Vous pouvez la réafficher à tout moment.",
+        "close": "Fermer",
+        "hide": "Masquer"
+      },
       "yours": "Vos cours",
       "blank": "Cours vierge",
       "blank_subtitle": "Repartir de zéro"

@@ -7980,6 +7980,12 @@
       "gallery_options": "Opzioni della galleria dei modelli",
       "hide_gallery": "Nascondi galleria",
       "show_gallery": "Mostra galleria",
+      "hide_coach": {
+        "title": "🎉 Novità! Ora puoi nascondere la galleria dei modelli.",
+        "description": "Non ti servono modelli adesso? Nascondi l'elenco della galleria qui sotto da questo menu. Puoi mostrarlo di nuovo in qualsiasi momento.",
+        "close": "Chiudi",
+        "hide": "Nascondi"
+      },
       "yours": "I tuoi corsi",
       "blank": "Corso vuoto",
       "blank_subtitle": "Inizia da zero"

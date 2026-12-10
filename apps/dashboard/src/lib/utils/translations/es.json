@@ -7980,6 +7980,12 @@
       "gallery_options": "Opciones de la galería de plantillas",
       "hide_gallery": "Ocultar galería",
       "show_gallery": "Mostrar galería",
+      "hide_coach": {
+        "title": "🎉 ¡Novedad! Ahora puedes ocultar la galería de plantillas.",
+        "description": "¿No necesitas plantillas ahora mismo? Oculta la lista de la galería desde este menú. Puedes volver a mostrarla cuando quieras.",
+        "close": "Cerrar",
+        "hide": "Ocultar"
+      },
       "yours": "Tus cursos",
       "blank": "curso en blanco",
       "blank_subtitle": "Empezar desde cero"

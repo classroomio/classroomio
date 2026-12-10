@@ -7980,6 +7980,12 @@
       "gallery_options": "Tùy chọn thư viện mẫu",
       "hide_gallery": "Ẩn thư viện",
       "show_gallery": "Hiện thư viện",
+      "hide_coach": {
+        "title": "🎉 Mới! Giờ bạn có thể ẩn thư viện mẫu.",
+        "description": "Chưa cần mẫu lúc này? Ẩn danh sách thư viện bên dưới từ menu này. Bạn có thể hiện lại bất cứ lúc nào.",
+        "close": "Đóng",
+        "hide": "Ẩn"
+      },
       "yours": "Các khóa học của bạn",
       "blank": "Khóa học trống",
       "blank_subtitle": "Bắt đầu lại từ đầu"

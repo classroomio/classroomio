@@ -7980,6 +7980,12 @@
       "gallery_options": "Opcje galerii szablonów",
       "hide_gallery": "Ukryj galerię",
       "show_gallery": "Pokaż galerię",
+      "hide_coach": {
+        "title": "🎉 Nowość! Możesz teraz ukryć galerię szablonów.",
+        "description": "Nie potrzebujesz teraz szablonów? Ukryj listę galerii poniżej za pomocą tego menu. Możesz ją ponownie wyświetlić w dowolnym momencie.",
+        "close": "Zamknij",
+        "hide": "Ukryj"
+      },
       "yours": "Twoje kursy",
       "blank": "Pusty kurs",
       "blank_subtitle": "Zacznij od zera"
