@@ -7,6 +7,7 @@ Playwright specs and helpers for PR demos and future end-to-end tests.
 1. `getByRole` / `getByLabel` when the control is accessible
 2. Existing `#id` attributes (e.g. legacy login fields)
 3. `getByTestId` for stable, locale-independent hooks
+4. State attributes that `@cio/ui` components and their libraries set, such as `[data-slot="sidebar"][data-state]` or `[data-sonner-toast]`, when no test id exposes that state
 
 Do not select by CSS class, Tailwind utility, or translated copy in CI.
 
@@ -21,7 +22,7 @@ These ship in the app shell or shared UI and do not require call-site props.
 | `auth-login-submit` | Login submit button |
 | `org-nav-{path}` | Org sidebar links (derived from route path, e.g. `org-nav-courses`) |
 | `org-switcher-trigger` | Org / workspace switcher |
-| `app-sidebar-trigger` | Collapse sidebar |
+| `app-sidebar-trigger` | Toggle sidebar: collapse or expand it on desktop, open or close the sheet below 768px (Cmd/Ctrl+B does the same outside text fields) |
 | `app-notifications-trigger` | Header notifications |
 | `app-user-menu-trigger` | Footer profile menu |
 | `page-settings-actions` | Sticky settings save bar container |
