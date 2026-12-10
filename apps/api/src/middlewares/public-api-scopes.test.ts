@@ -66,10 +66,65 @@ function buildApp(scopes: string[], oauthConsentId: string | null = null) {
     .get('/tags', (c) => c.json({ success: true }))
     .post('/tags', (c) => c.json({ success: true }, 201))
     .put('/tags/groups/:groupId', (c) => c.json({ success: true }))
-    .put('/courses/:courseId/members/:memberId', (c) => c.json({ success: true }));
+    .put('/courses/:courseId/members/:memberId', (c) => c.json({ success: true }))
+    .get('/data/schema', (c) => c.json({ success: true }))
+    .post('/data/query', (c) => c.json({ success: true }))
+    .post('/data/export', (c) => c.json({ success: true }));
 
   return new Hono().route('/public-api/v1', v1Router);
 }
+
+const DATA_ROUTES = [
+  ['GET', '/public-api/v1/data/schema'],
+  ['POST', '/public-api/v1/data/query'],
+  ['POST', '/public-api/v1/data/export']
+] as const;
+
+describe('data query scopes', () => {
+  it('refuses public_api:* alone on every data route, naming data:read', async () => {
+    const app = buildApp(['public_api:*']);
+
+    for (const [method, path] of DATA_ROUTES) {
+      const response = await app.request(path, { method });
+      expect(response.status).toBe(403);
+      expect(await response.json()).toMatchObject({ success: false, requiredScope: 'data:read' });
+    }
+  });
+
+  it('lets data:read reach every data route and nothing else', async () => {
+    const app = buildApp(['data:read']);
+
+    for (const [method, path] of DATA_ROUTES) {
+      expect((await app.request(path, { method })).status).toBe(200);
+    }
+    expect((await app.request('/public-api/v1/courses')).status).toBe(403);
+    expect((await app.request('/public-api/v1/audience')).status).toBe(403);
+  });
+
+  it('lets public_api:* with data:read reach the data routes', async () => {
+    const app = buildApp(['public_api:*', 'data:read']);
+
+    for (const [method, path] of DATA_ROUTES) {
+      expect((await app.request(path, { method })).status).toBe(200);
+    }
+  });
+
+  it('does not open the data routes to data:read:pii without data:read, and says data:read is also needed', async () => {
+    const app = buildApp(['data:read:pii']);
+    const response = await app.request('/public-api/v1/data/query', { method: 'POST' });
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({
+      requiredScope: 'data:read',
+      error: expect.stringContaining('also need the data:read scope')
+    });
+  });
+
+  it('maps no scope to a data write method', () => {
+    expect(getPublicApiRouteScope('DELETE', '/public-api/v1/data/query')).toBeNull();
+    expect(getPublicApiRouteScope('PUT', '/public-api/v1/data/schema')).toBeNull();
+  });
+});
 
 describe('publicApiScopesMiddleware', () => {
   it('lets a key with the MCP default cohort scopes reach cohort reads and writes', async () => {

@@ -1,5 +1,6 @@
 import type {
   AutomationKey,
+  AutomationKeyScope,
   AutomationKeyType,
   CreatableAutomationKeyType,
   AutomationUsage,
@@ -51,13 +52,14 @@ class AutomationApi extends BaseApiWithErrors {
     });
   }
 
-  async createKey(type: CreatableAutomationKeyType, label?: string) {
+  async createKey(type: CreatableAutomationKeyType, label?: string, scopes?: AutomationKeyScope[]) {
     return this.execute<CreateAutomationKeyRequest>({
       requestFn: () =>
         classroomio.organization.automation.keys.$post({
           json: {
             type,
-            label: label?.trim() || getDefaultAutomationKeyLabel(type)
+            label: label?.trim() || getDefaultAutomationKeyLabel(type),
+            scopes
           }
         }),
       logContext: 'creating automation key',

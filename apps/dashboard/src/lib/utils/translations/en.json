@@ -6051,7 +6051,8 @@
       "zapier": "Zapier",
       "api": "API",
       "webhooks": "Webhooks",
-      "new_badge": "New"
+      "new_badge": "New",
+      "data": "Data"
     },
     "webhooks": {
       "page_subtitle": "Send real-time ClassroomIO events to Slack, your CRM, or your own backend.",
@@ -6244,13 +6245,28 @@
         "empty_description": "Create the first org-scoped API key to use the ClassroomIO public API.",
         "modal": {
           "title": "Create API key",
-          "description": "Choose a name for this API key before it is generated.",
+          "description": "Name this key and choose what it can reach. Access cannot be changed later: create a new key instead.",
           "name_label": "Key name",
           "name_placeholder": "My API integration",
           "cancel": "Cancel",
-          "save": "Create key"
+          "save": "Create key",
+          "access_legend": "Access",
+          "full_access_label": "Full API access",
+          "full_access_description": "Every public API endpoint except data query.",
+          "data_legend": "Data query",
+          "data_read_description": "Run read-only queries on courses, enrollments, progress, submissions, certificates, cohorts and learning paths. Names and emails are not included.",
+          "data_pii_description": "Also read names and emails of every member of this organization. Grant this only to systems that need to identify people.",
+          "data_pii_warning_title": "Personal data",
+          "data_pii_warning": "This key will be able to export personal data for all members. Store it like a password.",
+          "data_not_in_full_access": "Full API access does not include data query. Tick the data query scopes to add it.",
+          "no_scope_error": "Choose at least one kind of access."
         },
-        "secret_once": "This secret is shown once. Copy it and store it securely."
+        "secret_once": "This secret is shown once. Copy it and store it securely.",
+        "badges": {
+          "full_access": "Full access",
+          "data": "Data query",
+          "data_pii": "Data query + personal data"
+        }
       },
       "setup": {
         "title": "Quick start",
@@ -6887,6 +6903,98 @@
         "connected": "{organization} is connected to Zapier · {access}.",
         "manage": "Manage",
         "related_apps": "Related apps"
+      }
+    },
+    "data": {
+      "subtitle": "Query your academy's data with CIOQL, the same language the public API and MCP accept. Read-only and limited to this organization.",
+      "create_key": "Create an API key",
+      "export_failed": "The export failed. Try again.",
+      "schema": {
+        "search_placeholder": "Search datasets and columns",
+        "load_failed": "Could not load the datasets. Refresh the page to try again.",
+        "no_match": "No dataset or column matches.",
+        "insert": "Insert {name}",
+        "pii": "PII",
+        "pii_note": "PII columns hold names and emails. API keys and MCP clients need the data:read:pii scope to read them. As an admin, you can read them here."
+      },
+      "editor": {
+        "placeholder": "SELECT title FROM courses",
+        "label": "Query",
+        "examples": "Examples",
+        "limits": "Read-only · {rows} row limit · {seconds} s timeout",
+        "run": "Run",
+        "kinds": {
+          "dataset": "dataset",
+          "column": "column",
+          "function": "function",
+          "keyword": "keyword"
+        }
+      },
+      "results": {
+        "running": "Running…",
+        "cancel": "Cancel",
+        "cancelled": "Query cancelled",
+        "stopped": "Query stopped after {seconds} s",
+        "failed": "Query failed",
+        "done": "Done",
+        "summary": "{count} rows · {duration}",
+        "export": "Export CSV",
+        "no_query": "No query yet",
+        "row_cap_title": "Showing the first {count} rows",
+        "row_cap": "Add a filter or GROUP BY to see the rest, or use Export CSV for up to {count} rows.",
+        "no_rows": "No rows match this query.",
+        "empty_title": "Start with an example, or write your own query",
+        "empty_description": "Pick a dataset on the left to see its columns."
+      },
+      "examples": {
+        "completion_by_course": {
+          "title": "Completion rate by course",
+          "description": "Students and completion rate per course"
+        },
+        "overdue_exercises": {
+          "title": "Overdue exercises",
+          "description": "Exercises past their due date, with submission counts"
+        },
+        "certificates_expiring": {
+          "title": "Certificates expiring soon",
+          "description": "Certificates that expire in the next 30 days"
+        },
+        "inactive_learners": {
+          "title": "Inactive students",
+          "description": "Active students not seen in 14 days"
+        },
+        "cohort_sizes": {
+          "title": "Cohort sizes",
+          "description": "Students per active cohort"
+        },
+        "path_completion": {
+          "title": "Path completion",
+          "description": "Average progress per learning path"
+        }
+      },
+      "errors": {
+        "QUERY_PARSE_ERROR": "The query could not be read",
+        "QUERY_INVALID": "The query is not valid",
+        "QUERY_UNKNOWN_DATASET": "Unknown dataset",
+        "QUERY_UNKNOWN_COLUMN": "Unknown column",
+        "QUERY_INVALID_JOIN": "These datasets cannot be joined this way",
+        "QUERY_COLUMN_FORBIDDEN": "A column needs another scope",
+        "QUERY_LIMIT_EXCEEDED": "The query is over a limit",
+        "QUERY_TIMEOUT": "The query took too long",
+        "QUERY_BUSY": "Query slots are busy",
+        "QUERY_UNAVAILABLE": "Data query is unavailable right now",
+        "generic": "Something went wrong"
+      },
+      "error": {
+        "position": "line {line}, column {column}",
+        "busy": "This organization can run two queries at a time, and API keys and MCP clients share those slots with this page.",
+        "retry_in": "Try again in {seconds} s",
+        "retry_ready": "You can try again now.",
+        "retry": "Try again",
+        "go_to": "Go to this position in the query",
+        "expected": "Expected: {list}",
+        "did_you_mean": "Did you mean",
+        "timeout_hint": "Narrow it with a date filter, for example enrolled_at >= now() - INTERVAL '90 days', or aggregate with GROUP BY."
       }
     }
   },
@@ -9850,6 +9958,14 @@
       "webhooks": {
         "read": "See recent events in your workspace",
         "write": "Receive events as they happen in your workspace"
+      },
+      "data": {
+        "read": "Run read-only queries on your workspace data, such as progress and scores",
+        "write": "Run read-only queries on your workspace data, such as progress and scores"
+      },
+      "data_pii": {
+        "read": "Read the names and emails of everyone in your workspace through data queries",
+        "write": "Read the names and emails of everyone in your workspace through data queries"
       }
     },
     "connect": {

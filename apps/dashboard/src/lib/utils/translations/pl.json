@@ -6009,14 +6009,29 @@
         "empty_description": "Utwórz pierwszy klucz API o zasięgu organizacji, aby korzystać z publicznego API ClassroomIO.",
         "modal": {
           "title": "Utwórz klucz API",
-          "description": "Wybierz nazwę tego klucza API przed jego wygenerowaniem.",
+          "description": "Nazwij ten klucz i wybierz, do czego ma dostęp. Dostępu nie można później zmienić: zamiast tego utwórz nowy klucz.",
           "name_label": "Nazwa klucza",
           "name_placeholder": "Moja integracja API",
           "cancel": "Anuluj",
-          "save": "Utwórz klucz"
+          "save": "Utwórz klucz",
+          "access_legend": "Dostęp",
+          "full_access_label": "Pełny dostęp do API",
+          "full_access_description": "Wszystkie endpointy publicznego API oprócz zapytań o dane.",
+          "data_legend": "Zapytania o dane",
+          "data_read_description": "Uruchamiaj zapytania tylko do odczytu dotyczące kursów, zapisów, postępów, zgłoszeń, certyfikatów, kohort i ścieżek nauki. Imiona, nazwiska i adresy e-mail nie są uwzględniane.",
+          "data_pii_description": "Odczytuj także imiona, nazwiska i adresy e-mail wszystkich członków tej organizacji. Przyznawaj to tylko systemom, które muszą identyfikować osoby.",
+          "data_pii_warning_title": "Dane osobowe",
+          "data_pii_warning": "Ten klucz będzie mógł eksportować dane osobowe wszystkich członków. Przechowuj go jak hasło.",
+          "data_not_in_full_access": "Pełny dostęp do API nie obejmuje zapytań o dane. Zaznacz zakresy zapytań o dane, aby je dodać.",
+          "no_scope_error": "Wybierz co najmniej jeden rodzaj dostępu."
         },
         "reveal_title": "Twój nowy klucz API",
-        "secret_once": "Ten sekret jest wyświetlany tylko raz. Skopiuj go i przechowuj bezpiecznie."
+        "secret_once": "Ten sekret jest wyświetlany tylko raz. Skopiuj go i przechowuj bezpiecznie.",
+        "badges": {
+          "full_access": "Pełny dostęp",
+          "data": "Zapytania o dane",
+          "data_pii": "Zapytania o dane + dane osobowe"
+        }
       },
       "setup": {
         "title": "Szybki start",
@@ -6061,7 +6076,8 @@
       "zapier": "Zapier",
       "api": "API",
       "webhooks": "Webhooki",
-      "new_badge": "Nowy"
+      "new_badge": "Nowy",
+      "data": "Dane"
     },
     "permissions": {
       "disabled_title": "Dostęp tylko do odczytu",
@@ -6833,6 +6849,98 @@
           "response_body": "Odpowiedź",
           "no_response": "Nie otrzymano odpowiedzi."
         }
+      }
+    },
+    "data": {
+      "subtitle": "Wysyłaj zapytania o dane swojej akademii w CIOQL, tym samym języku, który przyjmują publiczne API i MCP. Tylko do odczytu i ograniczone do tej organizacji.",
+      "create_key": "Utwórz klucz API",
+      "export_failed": "Eksport się nie powiódł. Spróbuj ponownie.",
+      "schema": {
+        "search_placeholder": "Szukaj zbiorów danych i kolumn",
+        "load_failed": "Nie udało się wczytać zbiorów danych. Odśwież stronę, aby spróbować ponownie.",
+        "no_match": "Żaden zbiór danych ani kolumna nie pasuje.",
+        "insert": "Wstaw {name}",
+        "pii": "PII",
+        "pii_note": "Kolumny PII zawierają imiona, nazwiska i adresy e-mail. Klucze API i klienci MCP potrzebują zakresu data:read:pii, aby je odczytać. Jako administrator możesz je tu odczytać."
+      },
+      "editor": {
+        "placeholder": "SELECT title FROM courses",
+        "label": "Zapytanie",
+        "examples": "Przykłady",
+        "limits": "Tylko do odczytu · limit {rows} wierszy · limit czasu {seconds} s",
+        "run": "Uruchom",
+        "kinds": {
+          "dataset": "zbiór danych",
+          "column": "kolumna",
+          "function": "funkcja",
+          "keyword": "słowo kluczowe"
+        }
+      },
+      "results": {
+        "running": "Wykonywanie…",
+        "cancel": "Anuluj",
+        "cancelled": "Zapytanie anulowane",
+        "stopped": "Zapytanie zatrzymane po {seconds} s",
+        "failed": "Zapytanie nie powiodło się",
+        "done": "Gotowe",
+        "summary": "Wiersze: {count} · {duration}",
+        "export": "Eksportuj CSV",
+        "no_query": "Brak zapytania",
+        "row_cap_title": "Wyświetlono pierwsze wiersze: {count}",
+        "row_cap": "Dodaj filtr lub GROUP BY, aby zobaczyć resztę, albo użyj Eksportuj CSV, aby pobrać do {count} wierszy.",
+        "no_rows": "Żaden wiersz nie pasuje do tego zapytania.",
+        "empty_title": "Zacznij od przykładu albo napisz własne zapytanie",
+        "empty_description": "Wybierz zbiór danych po lewej, aby zobaczyć jego kolumny."
+      },
+      "examples": {
+        "completion_by_course": {
+          "title": "Wskaźnik ukończenia według kursu",
+          "description": "Kursanci i wskaźnik ukończenia dla każdego kursu"
+        },
+        "overdue_exercises": {
+          "title": "Zaległe ćwiczenia",
+          "description": "Ćwiczenia po terminie, z liczbą zgłoszeń"
+        },
+        "certificates_expiring": {
+          "title": "Wkrótce wygasające certyfikaty",
+          "description": "Certyfikaty wygasające w ciągu 30 dni"
+        },
+        "inactive_learners": {
+          "title": "Nieaktywni kursanci",
+          "description": "Aktywni kursanci niewidziani od 14 dni"
+        },
+        "cohort_sizes": {
+          "title": "Wielkość kohort",
+          "description": "Kursanci w każdej aktywnej kohorcie"
+        },
+        "path_completion": {
+          "title": "Ukończenie ścieżek",
+          "description": "Średni postęp na ścieżce nauki"
+        }
+      },
+      "errors": {
+        "QUERY_PARSE_ERROR": "Nie udało się odczytać zapytania",
+        "QUERY_INVALID": "Zapytanie jest nieprawidłowe",
+        "QUERY_UNKNOWN_DATASET": "Nieznany zbiór danych",
+        "QUERY_UNKNOWN_COLUMN": "Nieznana kolumna",
+        "QUERY_INVALID_JOIN": "Tych zbiorów danych nie można złączyć w ten sposób",
+        "QUERY_COLUMN_FORBIDDEN": "Kolumna wymaga innego zakresu",
+        "QUERY_LIMIT_EXCEEDED": "Zapytanie przekracza limit",
+        "QUERY_TIMEOUT": "Zapytanie trwało zbyt długo",
+        "QUERY_BUSY": "Miejsca na zapytania są zajęte",
+        "QUERY_UNAVAILABLE": "Zapytania o dane są teraz niedostępne",
+        "generic": "Coś poszło nie tak"
+      },
+      "error": {
+        "position": "wiersz {line}, kolumna {column}",
+        "busy": "Ta organizacja może wykonywać dwa zapytania naraz, a klucze API i klienci MCP dzielą te miejsca z tą stroną.",
+        "retry_in": "Spróbuj ponownie za {seconds} s",
+        "retry_ready": "Możesz spróbować ponownie.",
+        "retry": "Spróbuj ponownie",
+        "go_to": "Przejdź do tego miejsca w zapytaniu",
+        "expected": "Oczekiwano: {list}",
+        "did_you_mean": "Czy chodziło o",
+        "timeout_hint": "Zawęź je filtrem daty, na przykład enrolled_at >= now() - INTERVAL '90 days', albo agreguj za pomocą GROUP BY."
       }
     }
   },
@@ -8981,6 +9089,14 @@
       "webhooks": {
         "read": "Wyświetlaj ostatnie zdarzenia w Twoim obszarze roboczym",
         "write": "Odbieraj zdarzenia w Twoim obszarze roboczym w czasie rzeczywistym"
+      },
+      "data": {
+        "read": "Uruchamiać zapytania tylko do odczytu na danych obszaru roboczego, np. postępach i wynikach",
+        "write": "Uruchamiać zapytania tylko do odczytu na danych obszaru roboczego, np. postępach i wynikach"
+      },
+      "data_pii": {
+        "read": "Odczytywać imiona, nazwiska i adresy e-mail wszystkich osób w obszarze roboczym za pomocą zapytań o dane",
+        "write": "Odczytywać imiona, nazwiska i adresy e-mail wszystkich osób w obszarze roboczym za pomocą zapytań o dane"
       }
     },
     "connect": {

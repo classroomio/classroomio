@@ -41,7 +41,9 @@ const OAUTH_API_SCOPE_DESCRIPTIONS: Record<Exclude<TOrganizationApiKeyScope, 'pu
   'organization:write': 'Update organization settings',
   'organization:domain:write': 'Manage the organization custom domain',
   'webhook:subscription:read': 'Read webhook subscriptions and sample events',
-  'webhook:subscription:write': 'Create and delete webhook subscriptions'
+  'webhook:subscription:write': 'Create and delete webhook subscriptions',
+  'data:read': 'Run read-only data queries over ids, titles, progress and scores',
+  'data:read:pii': 'Read the names, emails and avatars of every member through data queries'
 };
 
 const HTTP_METHODS = ['get', 'post', 'put', 'patch', 'delete', 'options', 'head'] as const;
@@ -433,7 +435,11 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'GET /public-api/v1/learning-paths/{pathId}/analytics': "Get a learning path's analytics",
   'GET /public-api/v1/learning-paths/{pathId}/certificates': 'List issued learning path certificates',
   'GET /public-api/v1/learning-paths/{pathId}/certificates/{memberId}/download': "Download a member's path certificate",
-  'GET /public-api/v1/enrolled': "List the key creator's enrolled items"
+  'GET /public-api/v1/enrolled': "List the key creator's enrolled items",
+  'GET /public-api/v1/data/schema': 'Get the data query schema',
+  'POST /public-api/v1/data/query': 'Run a data query',
+  'POST /public-api/v1/data/export': 'Export a data query as CSV',
+  'POST /public-api/v1/data/export/link': 'Create a download link for a data query export'
 };
 
 const OPERATION_TAGS = [
@@ -529,6 +535,11 @@ const OPERATION_TAGS = [
       "The numbers on the organization's Marketing page: traffic, countries, funnel, course types and top courses."
   },
   { name: 'Compliance', description: "The numbers on the organization's Compliance page." },
+  {
+    name: 'Data Query',
+    description:
+      'Query your learning data with CIOQL, a read-only SQL subset over the datasets in the schema. Needs the data:read scope, which public_api:* does not include.'
+  },
   {
     name: 'Learning Paths',
     description:

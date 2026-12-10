@@ -1,4 +1,4 @@
-import type { AutomationKeyType } from './types';
+import type { ApiKeyAccessBadge, ApiKeyScopeSelection, AutomationKeyScope, AutomationKeyType } from './types';
 import { PUBLIC_API_BASE_URL } from '@cio/utils/openapi/public-api';
 
 const PUBLIC_API_SETUP_SECRET_PLACEHOLDER = '<paste-your-api-key>';
@@ -118,4 +118,41 @@ export function getAutomationKeyTypeLabel(type: AutomationKeyType) {
 
 export function getMaskedAutomationSecret(prefix: string) {
   return `${prefix}...`;
+}
+
+export const DEFAULT_API_KEY_SCOPE_SELECTION: ApiKeyScopeSelection = {
+  fullAccess: true,
+  dataRead: false,
+  dataPii: false
+};
+
+/** Unticking data:read also unticks personal data, which needs it. */
+export function setDataReadScope(selection: ApiKeyScopeSelection, checked: boolean): ApiKeyScopeSelection {
+  return { ...selection, dataRead: checked, dataPii: checked && selection.dataPii };
+}
+
+/** Ticking personal data also ticks data:read, which it needs. */
+export function setDataPiiScope(selection: ApiKeyScopeSelection, checked: boolean): ApiKeyScopeSelection {
+  return { ...selection, dataPii: checked, dataRead: checked || selection.dataRead };
+}
+
+/** The scopes a new API key gets; empty when nothing is selected. */
+export function getApiKeyScopes(selection: ApiKeyScopeSelection): AutomationKeyScope[] {
+  const scopes: AutomationKeyScope[] = [];
+  if (selection.fullAccess) scopes.push('public_api:*');
+  if (selection.dataRead) scopes.push('data:read');
+  if (selection.dataPii) scopes.push('data:read:pii');
+
+  return scopes;
+}
+
+/** What a key can reach, for the badges in the key list. */
+export function getApiKeyAccessBadges(scopes: readonly string[] | null | undefined): ApiKeyAccessBadge[] {
+  const held = scopes ?? [];
+  const badges: ApiKeyAccessBadge[] = [];
+  if (held.includes('public_api:*')) badges.push('full_access');
+  if (held.includes('data:read:pii')) badges.push('data_pii');
+  else if (held.includes('data:read')) badges.push('data');
+
+  return badges;
 }

@@ -6054,7 +6054,8 @@
       "zapier": "Zapier",
       "api": "API",
       "webhooks": "Webhook",
-      "new_badge": "新しい"
+      "new_badge": "新しい",
+      "data": "データ"
     },
     "webhooks": {
       "page_subtitle": "リアルタイムの ClassroomIO イベントを Slack、CRM、または独自のバックエンドに送信します。",
@@ -6247,13 +6248,28 @@
         "empty_description": "ClassroomIO パブリック API を使用するための最初の組織スコープの API キーを作成します。",
         "modal": {
           "title": "APIキーの作成",
-          "description": "この API キーを生成する前に、この API キーの名前を選択してください。",
+          "description": "このキーに名前を付け、アクセスできる範囲を選んでください。アクセス範囲は後から変更できません。変更する場合は新しいキーを作成してください。",
           "name_label": "キー名",
           "name_placeholder": "私のAPI統合",
           "cancel": "キャンセル",
-          "save": "キーの作成"
+          "save": "キーの作成",
+          "access_legend": "アクセス",
+          "full_access_label": "API へのフルアクセス",
+          "full_access_description": "データクエリを除く、すべての公開 API エンドポイント。",
+          "data_legend": "データクエリ",
+          "data_read_description": "コース、登録、進捗、提出物、修了証、コホート、学習パスに対して読み取り専用のクエリを実行します。氏名とメールアドレスは含まれません。",
+          "data_pii_description": "この組織のすべてのメンバーの氏名とメールアドレスも読み取ります。人を特定する必要があるシステムにのみ付与してください。",
+          "data_pii_warning_title": "個人データ",
+          "data_pii_warning": "このキーはすべてのメンバーの個人データをエクスポートできます。パスワードと同様に保管してください。",
+          "data_not_in_full_access": "API へのフルアクセスにはデータクエリは含まれません。追加するにはデータクエリのスコープを選択してください。",
+          "no_scope_error": "少なくとも 1 種類のアクセスを選択してください。"
         },
-        "secret_once": "このシークレットは一度だけ表示されます。コピーして安全に保管してください。"
+        "secret_once": "このシークレットは一度だけ表示されます。コピーして安全に保管してください。",
+        "badges": {
+          "full_access": "フルアクセス",
+          "data": "データクエリ",
+          "data_pii": "データクエリ + 個人データ"
+        }
       },
       "setup": {
         "title": "クイックスタート",
@@ -6890,6 +6906,98 @@
         "connected": "{organization} は Zapier · {access} に接続されています。",
         "manage": "管理する",
         "related_apps": "関連アプリ"
+      }
+    },
+    "data": {
+      "subtitle": "公開 API と MCP と同じ言語である CIOQL で、アカデミーのデータをクエリします。読み取り専用で、この組織に限定されます。",
+      "create_key": "API キーを作成",
+      "export_failed": "エクスポートに失敗しました。もう一度お試しください。",
+      "schema": {
+        "search_placeholder": "データセットと列を検索",
+        "load_failed": "データセットを読み込めませんでした。ページを再読み込みしてもう一度お試しください。",
+        "no_match": "一致するデータセットや列はありません。",
+        "insert": "{name} を挿入",
+        "pii": "PII",
+        "pii_note": "PII 列には氏名とメールアドレスが含まれます。API キーと MCP クライアントがこれらを読み取るには data:read:pii スコープが必要です。管理者はここで読み取れます。"
+      },
+      "editor": {
+        "placeholder": "SELECT title FROM courses",
+        "label": "クエリ",
+        "examples": "例",
+        "limits": "読み取り専用 · 最大 {rows} 行 · タイムアウト {seconds} 秒",
+        "run": "実行",
+        "kinds": {
+          "dataset": "データセット",
+          "column": "列",
+          "function": "関数",
+          "keyword": "キーワード"
+        }
+      },
+      "results": {
+        "running": "実行中…",
+        "cancel": "キャンセル",
+        "cancelled": "クエリをキャンセルしました",
+        "stopped": "クエリは {seconds} 秒後に停止しました",
+        "failed": "クエリに失敗しました",
+        "done": "完了",
+        "summary": "{count} 行 · {duration}",
+        "export": "CSV をエクスポート",
+        "no_query": "まだクエリがありません",
+        "row_cap_title": "最初の {count} 行を表示しています",
+        "row_cap": "残りを表示するにはフィルターか GROUP BY を追加するか、CSV をエクスポートで最大 {count} 行を取得してください。",
+        "no_rows": "このクエリに一致する行はありません。",
+        "empty_title": "例から始めるか、独自のクエリを書いてください",
+        "empty_description": "左のデータセットを選ぶと、その列が表示されます。"
+      },
+      "examples": {
+        "completion_by_course": {
+          "title": "コース別の修了率",
+          "description": "コースごとの受講者数と修了率"
+        },
+        "overdue_exercises": {
+          "title": "期限切れの課題",
+          "description": "期限を過ぎた課題と提出数"
+        },
+        "certificates_expiring": {
+          "title": "まもなく期限切れの修了証",
+          "description": "今後 30 日以内に期限が切れる修了証"
+        },
+        "inactive_learners": {
+          "title": "非アクティブな受講者",
+          "description": "14 日間アクセスのないアクティブな受講者"
+        },
+        "cohort_sizes": {
+          "title": "コホートの規模",
+          "description": "アクティブなコホートごとの受講者数"
+        },
+        "path_completion": {
+          "title": "学習パスの進捗",
+          "description": "学習パスごとの平均進捗"
+        }
+      },
+      "errors": {
+        "QUERY_PARSE_ERROR": "クエリを読み取れませんでした",
+        "QUERY_INVALID": "クエリが無効です",
+        "QUERY_UNKNOWN_DATASET": "不明なデータセット",
+        "QUERY_UNKNOWN_COLUMN": "不明な列",
+        "QUERY_INVALID_JOIN": "これらのデータセットはこの方法では結合できません",
+        "QUERY_COLUMN_FORBIDDEN": "列に別のスコープが必要です",
+        "QUERY_LIMIT_EXCEEDED": "クエリが上限を超えています",
+        "QUERY_TIMEOUT": "クエリに時間がかかりすぎました",
+        "QUERY_BUSY": "クエリの実行枠が埋まっています",
+        "QUERY_UNAVAILABLE": "現在データクエリを利用できません",
+        "generic": "問題が発生しました"
+      },
+      "error": {
+        "position": "{line} 行目、{column} 列目",
+        "busy": "この組織では同時に 2 つのクエリを実行でき、API キーと MCP クライアントはその実行枠をこのページと共有しています。",
+        "retry_in": "{seconds} 秒後に再試行してください",
+        "retry_ready": "今すぐ再試行できます。",
+        "retry": "再試行",
+        "go_to": "クエリのこの位置に移動",
+        "expected": "想定: {list}",
+        "did_you_mean": "もしかして",
+        "timeout_hint": "日付フィルター（例: enrolled_at >= now() - INTERVAL '90 days'）で絞り込むか、GROUP BY で集計してください。"
       }
     }
   },
@@ -9856,6 +9964,14 @@
       "webhooks": {
         "read": "ワークスペースで最近のイベントを確認する",
         "write": "ワークスペースで発生したイベントを受信します"
+      },
+      "data": {
+        "read": "進捗やスコアなど、ワークスペースのデータに読み取り専用のクエリを実行する",
+        "write": "進捗やスコアなど、ワークスペースのデータに読み取り専用のクエリを実行する"
+      },
+      "data_pii": {
+        "read": "データクエリでワークスペースの全員の名前とメールアドレスを読み取る",
+        "write": "データクエリでワークスペースの全員の名前とメールアドレスを読み取る"
       }
     },
     "connect": {

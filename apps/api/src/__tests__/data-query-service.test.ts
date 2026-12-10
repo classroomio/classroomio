@@ -1,0 +1,156 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import { DataQueryError } from '@cio/db/queries/data-query';
+import { DATA_QUERY_LIMITS } from '@cio/utils/constants/data-query';
+import { parseQuery } from '@cio/utils/query-language';
+
+import { acquireDataQuerySlot, type DataQuerySlotStore } from '@api/services/data-query/slots';
+import { toDataQueryErrorReply } from '@api/services/data-query/errors';
+import { getKeyDataQueryPrincipal } from '@api/services/data-query/principal';
+import { AppError } from '@api/utils/errors';
+
+/** A sorted set per key, with the same commands and order the slot code sends. */
+function slotStore() {
+  const sets = new Map<string, Map<string, number>>();
+  const store = {
+    isReady: true,
+    multi() {
+      const ops: Array<() => unknown> = [];
+      const chain = {
+        zRemRangeByScore(key: string, _min: string, max: number) {
+          ops.push(() => {
+            const set = sets.get(key) ?? new Map();
+            for (const [member, score] of set) if (score <= max) set.delete(member);
+            return 0;
+          });
+          return chain;
+        },
+        zAdd(key: string, entry: { score: number; value: string }) {
+          ops.push(() => {
+            const set = sets.get(key) ?? new Map();
+            set.set(entry.value, entry.score);
+            sets.set(key, set);
+            return 1;
+          });
+          return chain;
+        },
+        zCard(key: string) {
+          ops.push(() => sets.get(key)?.size ?? 0);
+          return chain;
+        },
+        pExpire() {
+          ops.push(() => 1);
+          return chain;
+        },
+        async exec() {
+          return ops.map((op) => op());
+        }
+      };
+      return chain;
+    },
+    async zRem(key: string, member: string) {
+      return sets.get(key)?.delete(member) ? 1 : 0;
+    }
+  };
+  return { store: store as unknown as DataQuerySlotStore, sets };
+}
+
+const key = (overrides: Record<string, unknown>) =>
+  ({ id: 'k', organizationId: 'org', createdByProfileId: 'p', type: 'api', scopes: [], ...overrides }) as never;
+
+describe('data query slots', () => {
+  it('admits two queries per organization, refuses the third with QUERY_BUSY, and frees a slot on release', async () => {
+    const { store } = slotStore();
+    const first = await acquireDataQuerySlot('org', 5_000, store);
+    await acquireDataQuerySlot('org', 5_000, store);
+
+    const refused = await acquireDataQuerySlot('org', 5_000, store).catch((error) => error);
+    expect(refused).toBeInstanceOf(DataQueryError);
+    expect(refused.code).toBe('QUERY_BUSY');
+
+    await acquireDataQuerySlot('other-org', 5_000, store);
+    await first();
+    await expect(acquireDataQuerySlot('org', 5_000, store)).resolves.toBeTypeOf('function');
+  });
+
+  it('does not keep a refused request in the set', async () => {
+    const { store, sets } = slotStore();
+    await acquireDataQuerySlot('org', 5_000, store);
+    await acquireDataQuerySlot('org', 5_000, store);
+    await acquireDataQuerySlot('org', 5_000, store).catch(() => undefined);
+
+    expect(sets.get('data_query:running:org')?.size).toBe(DATA_QUERY_LIMITS.maxConcurrentQueriesPerOrg);
+  });
+
+  it('frees the slot of a request that never released it once its timeout has passed', async () => {
+    const { store } = slotStore();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      await acquireDataQuerySlot('org', 5_000, store);
+      await acquireDataQuerySlot('org', 5_000, store);
+      vi.setSystemTime(Date.now() + 11_000);
+
+      await expect(acquireDataQuerySlot('org', 5_000, store)).resolves.toBeTypeOf('function');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('lets the query run without Redis outside production', async () => {
+    const release = await acquireDataQuerySlot('org', 5_000, { isReady: false } as DataQuerySlotStore);
+    await expect(release()).resolves.toBeUndefined();
+  });
+});
+
+describe('data query principal', () => {
+  it('refuses Zapier keys, and keys without data:read', () => {
+    expect(() => getKeyDataQueryPrincipal(key({ type: 'zapier', scopes: ['data:read'] }))).toThrow(AppError);
+    expect(() => getKeyDataQueryPrincipal(key({ scopes: ['public_api:*'] }))).toThrow(AppError);
+    expect(() => getKeyDataQueryPrincipal(key({ scopes: ['data:read:pii'] }))).toThrow(AppError);
+  });
+
+  it('keeps only the data scopes the key holds', () => {
+    expect(getKeyDataQueryPrincipal(key({ scopes: ['public_api:*', 'data:read'] }))).toEqual({
+      orgId: 'org',
+      actorId: 'p',
+      scopes: ['data:read']
+    });
+    expect(getKeyDataQueryPrincipal(key({ type: 'mcp', scopes: ['data:read:pii', 'data:read'] })).scopes).toEqual([
+      'data:read',
+      'data:read:pii'
+    ]);
+  });
+});
+
+describe('data query error replies', () => {
+  it('answers a language error with its status and the public API error shape, without empty fields', () => {
+    const error = (() => {
+      try {
+        parseQuery('SELECT FROM courses');
+      } catch (caught) {
+        return caught;
+      }
+    })();
+    const reply = toDataQueryErrorReply(error)!;
+
+    expect(reply.status).toBe(400);
+    expect(reply.body).toMatchObject({ success: false, code: 'QUERY_PARSE_ERROR', line: 1 });
+    expect(Object.values(reply.body)).not.toContain(undefined);
+  });
+
+  it.each([
+    ['QUERY_TIMEOUT', 422],
+    ['QUERY_BUSY', 429],
+    ['QUERY_UNAVAILABLE', 503]
+  ] as const)('answers %s with %i', (code, status) => {
+    const reply = toDataQueryErrorReply(new DataQueryError(code, 'message'))!;
+
+    expect(reply.status).toBe(status);
+    expect(reply.body).toMatchObject({ success: false, code, error: 'message' });
+    expect('retryAfterSeconds' in reply.body).toBe(code === 'QUERY_BUSY');
+  });
+
+  it('leaves any other error to the generic handler', () => {
+    expect(toDataQueryErrorReply(new Error('relation "course" does not exist'))).toBeNull();
+  });
+});

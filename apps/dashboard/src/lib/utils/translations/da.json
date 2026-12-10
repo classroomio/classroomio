@@ -6009,14 +6009,29 @@
         "empty_description": "Opret den første organisationsnøgle til API for at bruge ClassroomIOs offentlige API.",
         "modal": {
           "title": "Opret API-nøgle",
-          "description": "Vælg et navn til denne API-nøgle, før den genereres.",
+          "description": "Navngiv nøglen, og vælg hvad den kan få adgang til. Adgangen kan ikke ændres senere: opret i stedet en ny nøgle.",
           "name_label": "Nøglenavn",
           "name_placeholder": "Min API-integration",
           "cancel": "Annuller",
-          "save": "Opret nøgle"
+          "save": "Opret nøgle",
+          "access_legend": "Adgang",
+          "full_access_label": "Fuld API-adgang",
+          "full_access_description": "Alle offentlige API-endpoints undtagen dataforespørgsler.",
+          "data_legend": "Dataforespørgsler",
+          "data_read_description": "Kør skrivebeskyttede forespørgsler på kurser, tilmeldinger, fremskridt, afleveringer, certifikater, kohorter og læringsforløb. Navne og e-mails er ikke inkluderet.",
+          "data_pii_description": "Læs også navne og e-mails på alle medlemmer af denne organisation. Giv kun dette til systemer, der skal kunne identificere personer.",
+          "data_pii_warning_title": "Persondata",
+          "data_pii_warning": "Denne nøgle vil kunne eksportere persondata for alle medlemmer. Opbevar den som en adgangskode.",
+          "data_not_in_full_access": "Fuld API-adgang omfatter ikke dataforespørgsler. Markér dataforespørgsel-scopes for at tilføje det.",
+          "no_scope_error": "Vælg mindst én type adgang."
         },
         "reveal_title": "Din nye API-nøgle",
-        "secret_once": "Denne hemmelighed vises kun én gang. Kopiér den og opbevar den sikkert."
+        "secret_once": "Denne hemmelighed vises kun én gang. Kopiér den og opbevar den sikkert.",
+        "badges": {
+          "full_access": "Fuld adgang",
+          "data": "Dataforespørgsler",
+          "data_pii": "Dataforespørgsler + persondata"
+        }
       },
       "setup": {
         "title": "Hurtig start",
@@ -6061,7 +6076,8 @@
       "zapier": "Zapier",
       "api": "API",
       "webhooks": "Webhooks",
-      "new_badge": "Ny"
+      "new_badge": "Ny",
+      "data": "Data"
     },
     "permissions": {
       "disabled_title": "Skrivebeskyttet adgang",
@@ -6833,6 +6849,98 @@
           "response_body": "Svar",
           "no_response": "Der blev ikke modtaget noget svar."
         }
+      }
+    },
+    "data": {
+      "subtitle": "Forespørg dit akademis data med CIOQL, det samme sprog som den offentlige API og MCP accepterer. Skrivebeskyttet og begrænset til denne organisation.",
+      "create_key": "Opret en API-nøgle",
+      "export_failed": "Eksporten mislykkedes. Prøv igen.",
+      "schema": {
+        "search_placeholder": "Søg i datasæt og kolonner",
+        "load_failed": "Datasættene kunne ikke indlæses. Genindlæs siden for at prøve igen.",
+        "no_match": "Ingen datasæt eller kolonner matcher.",
+        "insert": "Indsæt {name}",
+        "pii": "PII",
+        "pii_note": "PII-kolonner indeholder navne og e-mails. API-nøgler og MCP-klienter skal have scopet data:read:pii for at læse dem. Som administrator kan du læse dem her."
+      },
+      "editor": {
+        "placeholder": "SELECT title FROM courses",
+        "label": "Forespørgsel",
+        "examples": "Eksempler",
+        "limits": "Skrivebeskyttet · grænse på {rows} rækker · timeout på {seconds} s",
+        "run": "Kør",
+        "kinds": {
+          "dataset": "datasæt",
+          "column": "kolonne",
+          "function": "funktion",
+          "keyword": "nøgleord"
+        }
+      },
+      "results": {
+        "running": "Kører…",
+        "cancel": "Annuller",
+        "cancelled": "Forespørgsel annulleret",
+        "stopped": "Forespørgslen blev stoppet efter {seconds} s",
+        "failed": "Forespørgslen mislykkedes",
+        "done": "Færdig",
+        "summary": "{count} rækker · {duration}",
+        "export": "Eksportér CSV",
+        "no_query": "Ingen forespørgsel endnu",
+        "row_cap_title": "Viser de første {count} rækker",
+        "row_cap": "Tilføj et filter eller GROUP BY for at se resten, eller brug Eksportér CSV for op til {count} rækker.",
+        "no_rows": "Ingen rækker matcher denne forespørgsel.",
+        "empty_title": "Start med et eksempel, eller skriv din egen forespørgsel",
+        "empty_description": "Vælg et datasæt til venstre for at se dets kolonner."
+      },
+      "examples": {
+        "completion_by_course": {
+          "title": "Gennemførelsesrate pr. kursus",
+          "description": "Studerende og gennemførelsesrate pr. kursus"
+        },
+        "overdue_exercises": {
+          "title": "Forsinkede opgaver",
+          "description": "Opgaver efter deres frist, med antal afleveringer"
+        },
+        "certificates_expiring": {
+          "title": "Certifikater, der snart udløber",
+          "description": "Certifikater, der udløber inden for 30 dage"
+        },
+        "inactive_learners": {
+          "title": "Inaktive studerende",
+          "description": "Aktive studerende, der ikke er set i 14 dage"
+        },
+        "cohort_sizes": {
+          "title": "Kohortestørrelser",
+          "description": "Studerende pr. aktiv kohorte"
+        },
+        "path_completion": {
+          "title": "Gennemførelse af forløb",
+          "description": "Gennemsnitligt fremskridt pr. læringsforløb"
+        }
+      },
+      "errors": {
+        "QUERY_PARSE_ERROR": "Forespørgslen kunne ikke læses",
+        "QUERY_INVALID": "Forespørgslen er ugyldig",
+        "QUERY_UNKNOWN_DATASET": "Ukendt datasæt",
+        "QUERY_UNKNOWN_COLUMN": "Ukendt kolonne",
+        "QUERY_INVALID_JOIN": "Disse datasæt kan ikke joines på denne måde",
+        "QUERY_COLUMN_FORBIDDEN": "En kolonne kræver et andet scope",
+        "QUERY_LIMIT_EXCEEDED": "Forespørgslen overskrider en grænse",
+        "QUERY_TIMEOUT": "Forespørgslen tog for lang tid",
+        "QUERY_BUSY": "Forespørgselspladserne er optaget",
+        "QUERY_UNAVAILABLE": "Dataforespørgsler er ikke tilgængelige lige nu",
+        "generic": "Noget gik galt"
+      },
+      "error": {
+        "position": "linje {line}, kolonne {column}",
+        "busy": "Denne organisation kan køre to forespørgsler ad gangen, og API-nøgler og MCP-klienter deler de pladser med denne side.",
+        "retry_in": "Prøv igen om {seconds} s",
+        "retry_ready": "Du kan prøve igen nu.",
+        "retry": "Prøv igen",
+        "go_to": "Gå til denne position i forespørgslen",
+        "expected": "Forventet: {list}",
+        "did_you_mean": "Mente du",
+        "timeout_hint": "Indsnævr den med et datofilter, for eksempel enrolled_at >= now() - INTERVAL '90 days', eller aggregér med GROUP BY."
       }
     }
   },
@@ -8981,6 +9089,14 @@
       "webhooks": {
         "read": "Se seneste hændelser i dit arbejdsområde",
         "write": "Modtag hændelser i realtid i dit arbejdsområde"
+      },
+      "data": {
+        "read": "Kør skrivebeskyttede forespørgsler på dit arbejdsområdes data, f.eks. fremskridt og resultater",
+        "write": "Kør skrivebeskyttede forespørgsler på dit arbejdsområdes data, f.eks. fremskridt og resultater"
+      },
+      "data_pii": {
+        "read": "Læs navne og e-mails på alle i dit arbejdsområde via dataforespørgsler",
+        "write": "Læs navne og e-mails på alle i dit arbejdsområde via dataforespørgsler"
       }
     },
     "connect": {

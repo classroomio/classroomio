@@ -165,6 +165,9 @@ export const MCP_TOOL_CREDIT_COST = {
   [ORG_ANALYTICS_TOOLS.students]: 0,
   [ORG_ANALYTICS_TOOLS.catalog]: 0,
   [ORG_ANALYTICS_TOOLS.query]: 0,
+  get_data_schema: 0,
+  query_data: 0,
+  export_data: 0,
   get_course_analytics: 0,
   list_course_analytics_students: 0,
   get_cohort_analytics: 0,
@@ -385,7 +388,10 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'get_learning_path_invite_link' ||
     toolName === 'get_learning_path_analytics' ||
     toolName === 'list_learning_path_certificates' ||
-    toolName === 'download_learning_path_certificate'
+    toolName === 'download_learning_path_certificate' ||
+    toolName === 'get_data_schema' ||
+    toolName === 'query_data' ||
+    toolName === 'export_data'
   ) {
     return AUTOMATION_USAGE_CATEGORY.READ;
   }

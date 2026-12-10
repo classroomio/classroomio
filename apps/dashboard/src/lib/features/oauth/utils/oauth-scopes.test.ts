@@ -45,6 +45,13 @@ describe('summarizeOAuthScopes', () => {
     ]);
   });
 
+  it('lists data queries, and personal data as its own line', () => {
+    expect(summarizeOAuthScopes(['data:read', 'data:read:pii'])).toEqual([
+      { group: 'data', access: 'read' },
+      { group: 'data_pii', access: 'read' }
+    ]);
+  });
+
   it('ignores scopes that are not an area, such as offline_access', () => {
     expect(summarizeOAuthScopes(['offline_access', 'openid'])).toEqual([]);
   });

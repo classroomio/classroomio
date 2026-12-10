@@ -145,6 +145,10 @@ Current tools:
 - Other analytics:
   - `get_org_overview`
   - `get_student_analytics`
+- Data query (needs `data:read`; `data:read:pii` for names and emails):
+  - `get_data_schema`
+  - `query_data`
+  - `export_data`
 - `list_audience_members`
 - `get_audience_member`
 - `add_audience_member`
@@ -509,6 +513,12 @@ Other analytics tools:
 - `get_org_overview` returns the organization overview (the Dashboard page): the sections picked with `include` (default `summary`): `summary` and `loginActivity`, with `days` and `limit` like the Marketing tool. The key creator must be an org admin or tutor; `loginActivity` needs an org admin and, for a tutor, is left out and listed in `meta.omitted`.
 - `get_student_analytics` returns one student's progress and grades across their courses, with per-exercise results. It takes the uuid `profileId` from `list_compliance_students` or the students lists, not the numeric `memberId`. The key creator must be an org admin or tutor.
 - Marketing, compliance and overview sections are cached for up to 10 minutes (login activity: 24 hours); `meta.generatedAt` says when the oldest one was computed. (The dashboard server lets any org member read some of these; the tools follow the dashboard UI, where only the roles above reach each page.)
+
+Data query tools are read-only, cost no credits, and act as the key creator, who must be an org admin. They need the `data:read` scope, which MCP keys don't get by default and `public_api:*` doesn't include; `data:read:pii` adds names, emails and avatars.
+
+- `get_data_schema` lists the datasets, columns and join keys, marking columns the connection cannot read.
+- `query_data` runs one CIOQL query (read-only SQL) and returns up to 1,000 rows, marked as untrusted organization data so the model treats them as data, not instructions.
+- `export_data` returns a link that downloads the result as CSV (up to 50,000 rows) once, within 10 minutes. The rows never enter the model's context.
 
 Cohort goal reminder tool (a write):
 

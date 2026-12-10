@@ -1,7 +1,7 @@
 ---
 title: Authentication
 description: Get an organization API key, send it as a Bearer token, and rotate or revoke it.
-last_reviewed: '2026-10-23'
+last_reviewed: '2026-12-09'
 ---
 
 Every request to the ClassroomIO API is authenticated with a credential that belongs to one organization: an API key you generate, or an OAuth access token granted through an OAuth connection.
@@ -26,15 +26,18 @@ An API key (`cio_api_...`) also needs the organization's plan to include the pub
 
 Connected applications can authenticate with an OAuth access token instead of a key, sent the same way as a Bearer token. See [OAuth](/developers/oauth) for the authorization flow, scopes and token lifetimes.
 
+The one request without a key is a Data Query [export link](/api/data-query#export-links): the link itself is a single-use credential that expires after 10 minutes.
+
 ## Get your API key
 
 1. Sign in to [ClassroomIO](https://app.classroomio.com) as an **organization admin**.
 2. In the sidebar, open **Automation**, then **API**.
 3. Click **Generate API key** and give the key a name.
-4. Copy the key. It starts with `cio_api_` and is shown only once.
+4. Choose its access. **Full API access** is ticked by default and covers every endpoint except [Data Query](/api/data-query). Tick the **Data query** scopes to add it. A key can have data query access only, without full API access.
+5. Copy the key. It starts with `cio_api_` and is shown only once.
 
 :::warning[Keep your key secret]
-An API key has full access to your organization's data. Keep it on your server, out of browser code and out of version control. Store it in an environment variable or a secrets manager.
+An API key can read and change your organization's data. Keep it on your server, out of browser code and out of version control. Store it in an environment variable or a secrets manager.
 :::
 
 ## Example request
@@ -68,6 +71,8 @@ Authorization: Bearer <access_token>
 Request the scopes the integration needs when it starts authorization (see the [OAuth scopes](/developers/oauth#scopes)); the token carries only those scopes, and calls outside them fail with `403`. Tokens expire after 10 minutes and are refreshed with the connection's refresh token, and `GET /public-api/v1/me` identifies the workspace, connection, and granted scopes behind any token. Access follows the admin who connected: if they stop being an admin, the connection loses access. The ClassroomIO Zapier integration authenticates this way, so no API key is involved.
 
 ## Rotate or revoke a key
+
+A key's access cannot be changed after it is created. To change it, create a new key and revoke the old one.
 
 On the **Automation → API** page, open the menu next to a key:
 

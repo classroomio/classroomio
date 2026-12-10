@@ -1,7 +1,7 @@
 ---
 title: Rate limits
 description: How many requests an API key or OAuth connection can make, the rate limit headers, and how to handle a 429.
-last_reviewed: '2026-10-23'
+last_reviewed: '2026-12-09'
 ---
 
 The API limits how many requests each API key or OAuth connection can make, so one integration can't slow down the others.
@@ -10,7 +10,7 @@ The API limits how many requests each API key or OAuth connection can make, so o
 
 Each API key or OAuth connection can make **100 requests per minute**. Every key and connection has its own budget, so traffic on one doesn't use up another's.
 
-Analytics snapshot, Academy query, and reminder endpoints have stricter per-minute budgets on top of that baseline: **60 Academy analytics queries per minute**, **20 analytics snapshots per minute**, and **20 overdue-goal reminders per minute**. Going over an analytics or reminder budget returns a `429` until capacity frees up again, at most a minute later. Sending a test email is capped separately at **5 per organization per 15 minutes**.
+Analytics snapshot, Academy query, and reminder endpoints have stricter per-minute budgets on top of that baseline: **60 Academy analytics queries per minute**, **20 analytics snapshots per minute**, **20 overdue-goal reminders per minute**, **60 data queries per minute** and **6 data exports per minute**. Each download of a Data Query export link counts as an export, and link downloads are also capped at **30 per minute per IP address**. Going over one of these budgets returns a `429` until capacity frees up again, at most a minute later. Sending a test email is capped separately at **5 per organization per 15 minutes**.
 
 ## Rate limit headers
 
@@ -22,7 +22,7 @@ Every response tells you where you stand:
 | `X-RateLimit-Remaining` | Requests left in the current minute                        |
 | `X-RateLimit-Reset`     | Sixty seconds after this request, as an ISO 8601 timestamp |
 
-On the Academy query, analytics snapshot and overdue-goal reminder endpoints, the headers report that endpoint's stricter per-key budget, not the 100-request baseline.
+On the Academy query, analytics snapshot, overdue-goal reminder and Data Query endpoints, the headers report that endpoint's stricter per-key budget, not the 100-request baseline.
 
 ```http
 X-RateLimit-Limit: 100
@@ -57,6 +57,10 @@ MCP usage also has per-minute limits for each connected app or MCP key (`cio_mcp
 ```
 
 Wait up to a minute, because the limit counts the last 60 seconds, then retry.
+
+### Data Query
+
+Over the data query or export budget, the `/data` endpoints answer with the per-key body shown above. Separately, an organization can run 2 data queries at once: a third gets `429` with `code` `QUERY_BUSY` in the [standard error format](/api/errors#error-format), with `retryAfterSeconds` and a `Retry-After` header. See [Data Query errors](/api/data-query#errors).
 
 ### Zapier connections
 
@@ -93,12 +97,12 @@ To stay under the limit:
 - Cache responses that don't change often.
 
 :::note[Self-hosted instances]
-Rate limits apply only when the API runs with `NODE_ENV=production` and can reach Redis. If Redis is unavailable, most requests go through without a limit. The fail-closed limiters below (analytics queries and snapshots, overdue-goal reminders, email-template test emails, and course invites) refuse the request with a `503` and code `RATE_LIMIT_UNAVAILABLE` instead.
+Rate limits apply only when the API runs with `NODE_ENV=production` and can reach Redis. If Redis is unavailable, most requests go through without a limit. The fail-closed limiters below (analytics queries and snapshots, overdue-goal reminders, email-template test emails, course invites, and Data Query) refuse the request with a `503` and code `RATE_LIMIT_UNAVAILABLE` instead.
 :::
 
 ### Fail-closed limits
 
-The Academy analytics query, analytics snapshot, overdue-goal reminder, email-template test-email, and course-invite limiters use `failClosed: true`. When Redis cannot be reached to check the budget, the request fails with `503` and code `RATE_LIMIT_UNAVAILABLE` instead of going through:
+The Academy analytics query, analytics snapshot, overdue-goal reminder, email-template test-email, course-invite, and Data Query (queries, exports, export link downloads) limiters use `failClosed: true`. When Redis cannot be reached to check the budget, the request fails with `503` and code `RATE_LIMIT_UNAVAILABLE` instead of going through:
 
 ```json
 {

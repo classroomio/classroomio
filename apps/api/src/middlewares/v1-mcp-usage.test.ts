@@ -150,21 +150,24 @@ describe('v1McpUsageMiddleware', () => {
     }
   });
 
-  it('bills a read only through GET, except the analytics query', () => {
+  it('bills a read only through GET, except the analytics and data queries, which send their query as a POST body', () => {
     const readTools = Object.entries(MCP_V1_ROUTE_TOOL_MAP).flatMap(([routePath, methods]) =>
       Object.entries(methods)
         .filter(([, toolName]) => getMcpAutomationCategory(toolName!) === 'read')
         .map(([method, toolName]) => `${method} ${routePath} ${toolName}`)
     );
+    const postReads = [
+      `POST /public-api/v1/analytics/${ORG_ANALYTICS_PAGE.slug}/query ${ORG_ANALYTICS_TOOLS.query}`,
+      'POST /public-api/v1/data/query query_data',
+      'POST /public-api/v1/data/export export_data',
+      'POST /public-api/v1/data/export/link export_data'
+    ];
 
-    expect(readTools).toContain(
-      `POST /public-api/v1/analytics/${ORG_ANALYTICS_PAGE.slug}/query ${ORG_ANALYTICS_TOOLS.query}`
-    );
-
+    for (const entry of postReads) expect(readTools).toContain(entry);
     for (const entry of readTools) {
-      if (entry.endsWith(ORG_ANALYTICS_TOOLS.query)) continue;
+      if (postReads.includes(entry)) continue;
 
-      expect(entry.startsWith('GET')).toBe(true);
+      expect(entry, entry).toMatch(/^GET /);
     }
   });
 

@@ -39,9 +39,20 @@ const MEDIA_PATH = /^(?:\/public-api\/v1)?\/assets(?:\/|$)/;
 const TAG_PATH = /^(?:\/public-api\/v1)?\/tags(?:\/|$)/;
 const COURSE_ITEM_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/?$/;
 const COURSE_LIST_PATH = /^(?:\/public-api\/v1)?\/courses\/?$/;
+const DATA_QUERY_PATH = /^(?:\/public-api\/v1)?\/data(?:\/|$)/;
+
+/** Data queries read every member's records, so public_api:* never opens them: they need data:read itself. */
+export function isDataQueryPath(path: string): boolean {
+  return DATA_QUERY_PATH.test(path);
+}
 
 export function getPublicApiRouteScope(method: string, path: string): TOrganizationApiKeyScope | null {
   const isRead = method === 'GET' || method === 'HEAD';
+
+  // Queries and exports are POST bodies but only read.
+  if (isDataQueryPath(path)) {
+    return isRead || method === 'POST' ? 'data:read' : null;
+  }
 
   // The analytics query is a POST body, but it stays a read; it must be mapped before the analytics rule,
   // which only covers GET analytics, so any other analytics POST still falls through to null.
@@ -153,7 +164,7 @@ export function getPublicApiRouteScope(method: string, path: string): TOrganizat
   return null;
 }
 
-// public_api:* opens every route; a route-level scope opens only the routes mapped above.
+// public_api:* opens every route but the data query routes; a route-level scope opens only the routes mapped above.
 export const publicApiScopesMiddleware = async (c: Context, next: Next): Promise<void | ApiErrorResponse> => {
   const automationKey = c.get('automationKey');
 
@@ -166,14 +177,17 @@ export const publicApiScopesMiddleware = async (c: Context, next: Next): Promise
   const keyScopes = automationKey.scopes ?? [];
   const routeScope = getPublicApiRouteScope(c.req.method, c.req.path);
   const allowed =
-    organizationApiKeyHasScopes(keyScopes, ['public_api:*']) ||
+    (!isDataQueryPath(c.req.path) && organizationApiKeyHasScopes(keyScopes, ['public_api:*'])) ||
     (routeScope !== null && organizationApiKeyHasScopes(keyScopes, [routeScope]));
 
   if (!allowed) {
     const isOAuthConnection = Boolean(automationKey.oauthConsentId);
-    const error = isOAuthConnection
-      ? `This connection was not granted the ${routeScope ?? 'required'} permission`
-      : 'Automation key is missing required scopes';
+    const piiWithoutRead = routeScope === 'data:read' && keyScopes.includes('data:read:pii');
+    const error = piiWithoutRead
+      ? 'data:read:pii only adds personal columns: data queries also need the data:read scope'
+      : isOAuthConnection
+        ? `This connection was not granted the ${routeScope ?? 'required'} permission`
+        : 'Automation key is missing required scopes';
     const code = isOAuthConnection ? ErrorCodes.INSUFFICIENT_SCOPE : ErrorCodes.FORBIDDEN;
 
     return c.json({ success: false, error, code, requiredScope: routeScope }, 403);

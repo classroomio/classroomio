@@ -17,6 +17,7 @@ import { registerCourseExerciseTools } from './tools/course-exercises';
 import { registerCourseSubmissionTools } from './tools/course-submissions';
 import { registerCourseTools } from './tools/courses';
 import { registerCourseTemplateTools } from './tools/course-templates';
+import { registerDataQueryTools } from './tools/data-query';
 import { registerDomainTools } from './tools/domain';
 import { registerEmailTemplateTools } from './tools/email-templates';
 import { registerComplianceTools } from './tools/compliance';
@@ -33,6 +34,7 @@ import { COURSE_ACCESS_INSTRUCTIONS } from './instructions';
 import { MCP_VERSION } from './version';
 
 export { ClassroomIoApiClient } from './api-client';
+export { DATA_QUERY_EXAMPLES } from './tools/data-query';
 
 export type CreateMcpServerOptions = {
   /** Registers tools that read files from the machine running the server; only safe for a local stdio process. */
@@ -80,6 +82,7 @@ export function createMcpServer(apiClient: ClassroomIoApiClient, options: Create
   registerAnalyticsTools(server, apiClient);
   registerMarketingTools(server, apiClient);
   registerComplianceTools(server, apiClient);
+  registerDataQueryTools(server, apiClient);
   registerAudienceTools(server, apiClient);
   registerTeamTools(server, apiClient);
   registerOrganizationTools(server, apiClient);
@@ -118,7 +121,13 @@ function returnApiErrorsAsToolResults(server: McpServer) {
       } catch (error) {
         if (!(error instanceof ClassroomIoApiError)) throw error;
 
-        const payload = { error: error.message, code: error.code ?? null, status: error.status, field: error.field };
+        const payload = {
+          error: error.message,
+          code: error.code ?? null,
+          status: error.status,
+          field: error.field,
+          ...error.details
+        };
         return { content: [{ type: 'text' as const, text: JSON.stringify(payload) }], isError: true };
       }
     };
