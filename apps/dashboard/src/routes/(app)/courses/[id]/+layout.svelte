@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { goto } from '$app/navigation';
+  import { afterNavigate, goto } from '$app/navigation';
   import * as Sidebar from '@cio/ui/base/sidebar';
   import * as Block from '@cio/ui/custom/block';
   import { Empty } from '@cio/ui/custom/empty';
@@ -11,6 +11,7 @@
   import { Button } from '@cio/ui/base/button';
   import { Confetti, NotPermittedModal } from '$features/ui';
   import { courseApi } from '$features/course/api';
+  import { courseOriginStore } from '$features/course/store/course-origin.svelte';
   import { switchToOwnerOrg } from '$features/org/utils/owner-org';
   import ContentCreateModal from '$features/course/components/content/content-create-modal.svelte';
   import CourseCompletionModal from '$features/course/components/ceritficate/course-completion-modal.svelte';
@@ -89,6 +90,10 @@
   });
 
   const isCourseReady = $derived(loadedCourseId === courseId && !!courseApi.group.id);
+
+  afterNavigate(({ from }) => {
+    courseOriginStore.record(courseId, from?.url ?? null);
+  });
 
   onMount(() => {
     if ($profile.id && $currentOrg.id) {

@@ -2,13 +2,14 @@
   import * as DropdownMenu from '@cio/ui/base/dropdown-menu';
   import { Button } from '@cio/ui/base/button';
   import EllipsisVerticalIcon from '@lucide/svelte/icons/ellipsis-vertical';
-  import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
+  import BookOpenIcon from '@lucide/svelte/icons/book-open';
   import GlobeIcon from '@lucide/svelte/icons/globe';
   import EyeOffIcon from '@lucide/svelte/icons/eye-off';
   import LayoutTemplateIcon from '@lucide/svelte/icons/layout-template';
   import SettingsIcon from '@lucide/svelte/icons/settings';
   import UsersIcon from '@lucide/svelte/icons/users';
   import Trash2Icon from '@lucide/svelte/icons/trash-2';
+  import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { currentOrgDomain } from '$lib/utils/store/org';
   import { t } from '$lib/utils/functions/translations';
@@ -24,8 +25,8 @@
 
   let { course, isUpdating = false, onSetPublished, onRemove }: Props = $props();
 
-  function openInNewTab(path: string) {
-    window.open(resolve(path, {}), '_blank', 'noopener,noreferrer');
+  function openCoursePage(path: string) {
+    goto(resolve(path, {}));
   }
 
   function handleViewCourseSite() {
@@ -74,19 +75,19 @@
 
     <DropdownMenu.Separator />
 
-    <DropdownMenu.Item onclick={() => openInNewTab(`/courses/${course.courseId}`)}>
-      <ExternalLinkIcon class="size-4" />
+    <DropdownMenu.Item onclick={() => openCoursePage(`/courses/${course.courseId}`)}>
+      <BookOpenIcon class="size-4" />
       {$t('learningPath.builder.open_course')}
     </DropdownMenu.Item>
-    <DropdownMenu.Item onclick={() => openInNewTab(`/courses/${course.courseId}/landingpage`)}>
+    <DropdownMenu.Item onclick={() => openCoursePage(`/courses/${course.courseId}/landingpage`)}>
       <LayoutTemplateIcon class="size-4" />
       {$t('learningPath.builder.edit_landing_page')}
     </DropdownMenu.Item>
-    <DropdownMenu.Item onclick={() => openInNewTab(`/courses/${course.courseId}/people`)}>
+    <DropdownMenu.Item onclick={() => openCoursePage(`/courses/${course.courseId}/people`)}>
       <UsersIcon class="size-4" />
       {$t('learningPath.builder.course_people')}
     </DropdownMenu.Item>
-    <DropdownMenu.Item onclick={() => openInNewTab(`/courses/${course.courseId}/settings`)}>
+    <DropdownMenu.Item onclick={() => openCoursePage(`/courses/${course.courseId}/settings`)}>
       <SettingsIcon class="size-4" />
       {$t('learningPath.builder.course_settings')}
     </DropdownMenu.Item>

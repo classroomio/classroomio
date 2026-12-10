@@ -3827,6 +3827,7 @@
         "next": "अगला"
       },
       "back_to_path": "पथ पर वापस जाएं",
+      "back_to_cohort": "कोहोर्ट पर वापस जाएँ",
       "identity": {
         "label": "पाठ्यक्रम",
         "lessons": "{count, plural, other {# पाठ}}",
