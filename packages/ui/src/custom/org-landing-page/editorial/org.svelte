@@ -103,36 +103,38 @@
     </EditorialHero>
 
     {#if learningPaths && learningPaths.length > 0}
-      <section id="learning-paths" class="ui:py-10 ui:px-6 ui:md:px-8 ui:bg-[var(--landing-bg)]">
-        <div class="ui:max-w-[1320px] ui:mx-auto">
-          <div class="ui:flex ui:flex-col ui:md:flex-row ui:md:items-end ui:justify-between ui:gap-6 ui:mb-8">
-            <div>
-              <h2
-                class="ui:text-3xl ui:md:text-[40px] ui:font-medium ui:tracking-tight ui:m-0 ui:leading-[1.1] ui:text-[var(--landing-fg)]"
-                style="letter-spacing: -0.025em;"
-              >
-                {labels?.learningPathsHeading ?? 'Learning Paths'}
-              </h2>
+      <EditableLandingSection sectionKey="learningPaths">
+        <section id="learning-paths" class="ui:py-10 ui:px-6 ui:md:px-8 ui:bg-[var(--landing-bg)]">
+          <div class="ui:max-w-[1320px] ui:mx-auto">
+            <div class="ui:flex ui:flex-col ui:md:flex-row ui:md:items-end ui:justify-between ui:gap-6 ui:mb-8">
+              <div>
+                <h2
+                  class="ui:text-3xl ui:md:text-[40px] ui:font-medium ui:tracking-tight ui:m-0 ui:leading-[1.1] ui:text-[var(--landing-fg)]"
+                  style="letter-spacing: -0.025em;"
+                >
+                  {labels?.learningPathsHeading ?? 'Learning Paths'}
+                </h2>
+              </div>
+              {#if hasMoreLearningPaths}
+                <Button
+                  href={disableCourseLinks ? undefined : '/learning-paths'}
+                  variant="outline"
+                  class="ui:rounded-full ui:px-5 ui:font-medium ui:bg-transparent ui:border-[var(--landing-border)] ui:text-[var(--landing-fg)] ui:hover:bg-[var(--landing-bg-section)]"
+                  disabled={disableCourseLinks}
+                >
+                  {labels?.browseLearningPathsLabel ?? 'Browse all learning paths →'}
+                </Button>
+              {/if}
             </div>
-            {#if hasMoreLearningPaths}
-              <Button
-                href={disableCourseLinks ? undefined : '/learning-paths'}
-                variant="outline"
-                class="ui:rounded-full ui:px-5 ui:font-medium ui:bg-transparent ui:border-[var(--landing-border)] ui:text-[var(--landing-fg)] ui:hover:bg-[var(--landing-bg-section)]"
-                disabled={disableCourseLinks}
-              >
-                {labels?.browseLearningPathsLabel ?? 'Browse all learning paths →'}
-              </Button>
-            {/if}
-          </div>
 
-          <LandingCardGrid count={learningPaths.length} gapClass="ui:gap-4">
-            {#each learningPaths as path (path.id)}
-              <LearningPathCard {path} {disableCourseLinks} {labels} />
-            {/each}
-          </LandingCardGrid>
-        </div>
-      </section>
+            <LandingCardGrid count={learningPaths.length} gapClass="ui:gap-4">
+              {#each learningPaths as path (path.id)}
+                <LearningPathCard {path} {disableCourseLinks} {labels} />
+              {/each}
+            </LandingCardGrid>
+          </div>
+        </section>
+      </EditableLandingSection>
     {/if}
 
     <EditableLandingSection sectionKey="courses">

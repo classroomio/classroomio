@@ -45,37 +45,39 @@
       </SaasHero>
 
       {#if learningPaths && learningPaths.length > 0}
-        <div class="plus-row"></div>
+        <EditableLandingSection sectionKey="learningPaths">
+          <div class="plus-row"></div>
 
-        <section class="ui:py-12 ui:md:py-20 ui:px-4 ui:md:px-6">
-          <div class="ui:max-w-[1320px] ui:mx-auto">
-            <div
-              class="ui:flex ui:flex-col ui:md:flex-row ui:md:items-end ui:md:justify-between ui:gap-4 ui:mb-8 ui:md:mb-12"
-            >
-              <div>
-                <h2 class="ui:text-3xl ui:md:text-4xl ui:font-bold ui:tracking-tight">
-                  {labels?.learningPathsHeading ?? 'Learning Paths'}
-                </h2>
+          <section class="ui:py-12 ui:md:py-20 ui:px-4 ui:md:px-6">
+            <div class="ui:max-w-[1320px] ui:mx-auto">
+              <div
+                class="ui:flex ui:flex-col ui:md:flex-row ui:md:items-end ui:md:justify-between ui:gap-4 ui:mb-8 ui:md:mb-12"
+              >
+                <div>
+                  <h2 class="ui:text-3xl ui:md:text-4xl ui:font-bold ui:tracking-tight">
+                    {labels?.learningPathsHeading ?? 'Learning Paths'}
+                  </h2>
+                </div>
+                {#if hasMoreLearningPaths}
+                  <Button
+                    href={disableCourseLinks ? undefined : '/learning-paths'}
+                    variant="outline"
+                    class="ui:rounded-full ui:self-start ui:md:self-auto"
+                    disabled={disableCourseLinks}
+                  >
+                    {labels?.browseLearningPathsLabel ?? 'View more learning paths'}
+                  </Button>
+                {/if}
               </div>
-              {#if hasMoreLearningPaths}
-                <Button
-                  href={disableCourseLinks ? undefined : '/learning-paths'}
-                  variant="outline"
-                  class="ui:rounded-full ui:self-start ui:md:self-auto"
-                  disabled={disableCourseLinks}
-                >
-                  {labels?.browseLearningPathsLabel ?? 'View more learning paths'}
-                </Button>
-              {/if}
-            </div>
 
-            <LandingCardGrid count={learningPaths.length} gapClass="ui:gap-5">
-              {#each learningPaths as path (path.id)}
-                <LearningPathCard {path} {disableCourseLinks} {labels} />
-              {/each}
-            </LandingCardGrid>
-          </div>
-        </section>
+              <LandingCardGrid count={learningPaths.length} gapClass="ui:gap-5">
+                {#each learningPaths as path (path.id)}
+                  <LearningPathCard {path} {disableCourseLinks} {labels} />
+                {/each}
+              </LandingCardGrid>
+            </div>
+          </section>
+        </EditableLandingSection>
       {/if}
 
       <div class="plus-row"></div>

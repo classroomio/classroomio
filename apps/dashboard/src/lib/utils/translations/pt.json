@@ -350,7 +350,8 @@
         "label": "Carregar imagem",
         "fetch_error": "Erro ao buscar imagens do Unsplash",
         "upload_failed": "Falha ao carregar a imagem. Por favor, tente novamente.",
-        "courses_reorder_failed": "Falha ao atualizar a ordem dos cursos. Tente novamente."
+        "courses_reorder_failed": "Falha ao atualizar a ordem dos cursos. Tente novamente.",
+        "learning_paths_reorder_failed": "Não foi possível atualizar a ordem das trilhas. Tente novamente."
       }
     },
     "team_members": {
@@ -4957,7 +4958,9 @@
           "links": "Links",
           "links_desc": "Bloco opcional de links externos (central de ajuda, comunidade, webinars) exibidos após os cursos.",
           "courses": "Cursos",
-          "courses_desc": "Arraste para definir a ordem dos cursos publicados na página inicial."
+          "courses_desc": "Arraste para definir a ordem dos cursos publicados na página inicial.",
+          "learning_paths": "Trilhas de aprendizagem",
+          "learning_paths_desc": "Escolha até quatro trilhas publicadas para mostrar primeiro na página inicial e arraste para definir a ordem. As demais aparecem em seguida, das mais recentes para as mais antigas."
         },
         "links": {
           "toggle": "Mostrar seção de links",
@@ -5007,6 +5010,17 @@
           "search_placeholder": "Buscar cursos...",
           "featured_toggle": "Mostrar curso em destaque",
           "featured_toggle_desc": "Destaca seu primeiro curso em um bloco grande. Desative para listá-lo junto com seus outros cursos."
+        },
+        "learning_paths": {
+          "drag_hint": "Arraste para reordenar as trilhas exibidas na sua página inicial.",
+          "empty": "Nenhuma trilha selecionada. Suas trilhas publicadas mais recentes são exibidas.",
+          "load_failed": "Não foi possível carregar as trilhas.",
+          "add_button": "Adicionar",
+          "popover_title": "Selecionar trilhas",
+          "popover_empty": "Nenhuma trilha publicada disponível.",
+          "search_no_results": "Nenhuma trilha corresponde à sua pesquisa.",
+          "search_placeholder": "Pesquisar trilhas...",
+          "remove": "Remover {name}"
         }
       },
       "content": {

@@ -1,4 +1,18 @@
-import { and, asc, count, desc, eq, getTableName, ilike, inArray, isNull, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  getTableName,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  notInArray,
+  or,
+  sql
+} from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { randomBytes } from 'node:crypto';
 
@@ -404,6 +418,7 @@ export interface TPublicLearningPathListItem {
   currency: string;
   selfEnrollment: boolean;
   landingPage: TLearningPath['landingPage'];
+  displayOrder: number | null;
   courseCount: number;
   previewCourses: TPathPreviewCourse[];
 }
@@ -463,11 +478,16 @@ export async function listPublicLearningPaths(
             currency: schema.learningPath.currency,
             selfEnrollment: schema.learningPath.selfEnrollment,
             landingPage: schema.learningPath.landingPage,
+            displayOrder: schema.learningPath.displayOrder,
             courseCount: courseCountSql
           })
           .from(schema.learningPath)
           .where(and(...whereConditions))
-          .orderBy(desc(schema.learningPath.createdAt), asc(schema.learningPath.id));
+          .orderBy(
+            asc(schema.learningPath.displayOrder),
+            desc(schema.learningPath.createdAt),
+            asc(schema.learningPath.id)
+          );
 
         if (limit !== undefined) {
           return baseQuery.limit(limit).offset((page - 1) * limit);
@@ -918,5 +938,91 @@ export async function deleteLearningPath(id: string, dbClient: DbOrTxClient = db
     throw new Error(
       `Failed to delete learning path "${id}": ${error instanceof Error ? error.message : 'Unknown error'}`
     );
+  }
+}
+
+export interface TLearningPathOrderCandidate {
+  id: string;
+  isPublished: boolean;
+  isPrivate: boolean;
+  status: string;
+}
+
+/**
+ * Serializes display-order writes for one organization until the transaction ends.
+ * @param organizationId Organization whose learning path order is being written
+ * @param tx Transaction client the lock is held by
+ */
+export async function lockOrgLearningPathOrder(organizationId: string, tx: DbOrTxClient) {
+  try {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`org_learning_path_order:${organizationId}`}))`);
+  } catch (error) {
+    console.error('lockOrgLearningPathOrder error:', error);
+    throw new Error('Failed to lock learning path order');
+  }
+}
+
+/**
+ * Lists the organization's learning paths among the given ids, with the fields that decide whether each can be featured.
+ * Ids from another organization are not returned.
+ */
+export async function getOrgLearningPathOrderCandidates(
+  organizationId: string,
+  pathIds: string[],
+  dbClient: DbOrTxClient = db
+): Promise<TLearningPathOrderCandidate[]> {
+  if (pathIds.length === 0) return [];
+
+  try {
+    return await dbClient
+      .select({
+        id: schema.learningPath.id,
+        isPublished: schema.learningPath.isPublished,
+        isPrivate: schema.learningPath.isPrivate,
+        status: schema.learningPath.status
+      })
+      .from(schema.learningPath)
+      .where(and(eq(schema.learningPath.organizationId, organizationId), inArray(schema.learningPath.id, pathIds)));
+  } catch (error) {
+    console.error('getOrgLearningPathOrderCandidates error:', error);
+    throw new Error('Failed to fetch learning paths for ordering');
+  }
+}
+
+/**
+ * Sets the display position of the given learning paths and clears it on every other path of the organization.
+ * @param organizationId Organization the paths belong to
+ * @param orders Path ids with their new positions; an empty list clears every position
+ */
+export async function setOrgLearningPathDisplayOrder(
+  organizationId: string,
+  orders: { id: string; order: number }[],
+  dbClient: DbOrTxClient = db
+) {
+  try {
+    const orderedIds = orders.map(({ id }) => id);
+
+    for (const { id, order } of orders) {
+      await dbClient
+        .update(schema.learningPath)
+        .set({ displayOrder: order })
+        .where(and(eq(schema.learningPath.id, id), eq(schema.learningPath.organizationId, organizationId)));
+    }
+
+    const unorderedConditions = [
+      eq(schema.learningPath.organizationId, organizationId),
+      isNotNull(schema.learningPath.displayOrder)
+    ];
+    if (orderedIds.length > 0) {
+      unorderedConditions.push(notInArray(schema.learningPath.id, orderedIds));
+    }
+
+    await dbClient
+      .update(schema.learningPath)
+      .set({ displayOrder: null })
+      .where(and(...unorderedConditions));
+  } catch (error) {
+    console.error('setOrgLearningPathDisplayOrder error:', error);
+    throw new Error('Failed to set learning path display order');
   }
 }

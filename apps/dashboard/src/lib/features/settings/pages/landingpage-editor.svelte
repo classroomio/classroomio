@@ -18,6 +18,7 @@
     ExternalLinkIcon,
     GoalIcon,
     HeaderIcon,
+    PathIcon,
     SettingsIcon
   } from '@cio/ui/custom/moving-icons';
 
@@ -28,6 +29,7 @@
   import EmbedSection from './landingpage-editor/embed-section.svelte';
   import FooterSection from './landingpage-editor/footer-section.svelte';
   import CoursesSection from './landingpage-editor/courses-section.svelte';
+  import LearningPathsSection from './landingpage-editor/learning-paths-section.svelte';
   import { StudentHomeNotice } from '$features/settings/components';
 
   interface Props {
@@ -73,6 +75,12 @@
       title: t.get('settings.landing_page.editor.sections.courses'),
       icon: CourseIcon,
       component: CoursesSection
+    },
+    {
+      key: 'learningPaths',
+      title: t.get('settings.landing_page.editor.sections.learning_paths'),
+      icon: PathIcon,
+      component: LearningPathsSection
     },
     {
       key: 'links',

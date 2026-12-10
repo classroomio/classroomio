@@ -26,6 +26,7 @@ import type {
   ResendAudienceInviteRequest,
   ResetStudentEmailTemplateRequest,
   ReorderOrgCoursesRequest,
+  ReorderOrgLearningPathsRequest,
   RevokeAudienceInviteRequest,
   SaveStudentEmailTemplateRequest,
   SendStudentEmailTemplateTestRequest,
@@ -54,6 +55,7 @@ import type {
   TUpdateOrganization,
   TUpdateTeamMemberRole
 } from '@cio/utils/validation/organization';
+import type { TLearningPathReorder } from '@cio/utils/validation/learning-path';
 import { ZBulkAudienceAction, ZCreateOrganization, ZUpdateOrganization } from '@cio/utils/validation/organization';
 import { currentOrg, mergeAccountOrgFromServer, orgs } from '$lib/utils/store/org';
 
@@ -467,6 +469,49 @@ class OrgApi extends BaseApiWithErrors {
         }
       },
       onError: () => snackbar.error('snackbar.landing_page_settings.error.courses_reorder_failed')
+    });
+  }
+
+  /**
+   * Lists published learning paths for the manual ordering editor (up to 100)
+   * Keeps the landing-page preview state (`publicLearningPaths`) untouched.
+   * @param siteName Organization site name
+   * @returns Published learning paths in their current display order
+   */
+  async listPublishedLearningPathsForOrdering(siteName: string): Promise<OrgPublicLearningPaths> {
+    if (!siteName) {
+      return [];
+    }
+
+    const response = await this.execute<GetOrgPublicLearningPathsRequest>({
+      requestFn: () =>
+        classroomio.organization['learning-paths'].public.$get({
+          query: { siteName, limit: String(PUBLISHED_COURSES_ORDERING_LIMIT) }
+        }),
+      logContext: 'fetching published learning paths for ordering'
+    });
+
+    if (!response) {
+      throw new Error('Failed to fetch published learning paths for ordering');
+    }
+
+    return response.data.learningPaths;
+  }
+
+  /**
+   * Persists which published learning paths the landing page shows first, in order
+   * @param orders Learning path IDs with their new positions; an empty list clears the selection
+   */
+  async reorderPublishedLearningPaths(orders: TLearningPathReorder['learningPaths']) {
+    return this.execute<ReorderOrgLearningPathsRequest>({
+      requestFn: () =>
+        classroomio.organization['learning-paths'].reorder.$post({
+          json: {
+            learningPaths: orders
+          }
+        }),
+      logContext: 'reordering published learning paths',
+      onError: () => snackbar.error('snackbar.landing_page_settings.error.learning_paths_reorder_failed')
     });
   }
 

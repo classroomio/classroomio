@@ -77,6 +77,7 @@ import type {
   TPublicApiRelatedCoursesQuery,
   TPublicApiRemindOverdueCohortGoals,
   TPublicApiSetFeaturedCourses,
+  TPublicApiSetFeaturedLearningPaths,
   TPublicApiUpdateDomain,
   TPublicApiConnectCustomDomain,
   TPublicApiSetCourseLessonTranslation,
@@ -885,6 +886,13 @@ export class ClassroomIoApiClient {
 
   async setFeaturedCourses(payload: TPublicApiSetFeaturedCourses) {
     return this.request('/public-api/v1/organization/landing-page/featured-courses', { method: 'PUT', body: payload });
+  }
+
+  async setFeaturedLearningPaths(payload: TPublicApiSetFeaturedLearningPaths) {
+    return this.request('/public-api/v1/organization/landing-page/featured-learning-paths', {
+      method: 'PUT',
+      body: payload
+    });
   }
 
   async getDomain() {

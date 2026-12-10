@@ -350,7 +350,8 @@
         "label": "Télécharger une image",
         "fetch_error": "Erreur lors de la récupération des images depuis Unsplash",
         "upload_failed": "Échec du téléchargement de l'image. Veuillez réessayer.",
-        "courses_reorder_failed": "Échec de la mise à jour de l'ordre des cours. Veuillez réessayer."
+        "courses_reorder_failed": "Échec de la mise à jour de l'ordre des cours. Veuillez réessayer.",
+        "learning_paths_reorder_failed": "Impossible de mettre à jour l'ordre des parcours. Veuillez réessayer."
       }
     },
     "team_members": {
@@ -4957,7 +4958,9 @@
           "links": "Liens",
           "links_desc": "Bloc optionnel de liens externes (centre d'aide, communauté, webinaires) affichés après les cours.",
           "courses": "Cours",
-          "courses_desc": "Faites glisser pour définir l'ordre des cours publiés sur la page d'accueil."
+          "courses_desc": "Faites glisser pour définir l'ordre des cours publiés sur la page d'accueil.",
+          "learning_paths": "Parcours d'apprentissage",
+          "learning_paths_desc": "Choisissez jusqu'à quatre parcours publiés à afficher en premier sur la page d'accueil, puis faites-les glisser pour définir leur ordre. Les autres suivent, du plus récent au plus ancien."
         },
         "links": {
           "toggle": "Afficher la section des liens",
@@ -5007,6 +5010,17 @@
           "search_placeholder": "Rechercher des cours...",
           "featured_toggle": "Afficher le cours en vedette",
           "featured_toggle_desc": "Met votre premier cours en avant dans un grand bloc. Désactivez cette option pour l'afficher avec vos autres cours."
+        },
+        "learning_paths": {
+          "drag_hint": "Faites glisser pour réorganiser les parcours affichés sur votre page d'accueil.",
+          "empty": "Aucun parcours sélectionné. Vos parcours publiés les plus récents sont affichés.",
+          "load_failed": "Impossible de charger les parcours.",
+          "add_button": "Ajouter",
+          "popover_title": "Sélectionner des parcours",
+          "popover_empty": "Aucun parcours publié disponible.",
+          "search_no_results": "Aucun parcours ne correspond à votre recherche.",
+          "search_placeholder": "Rechercher des parcours...",
+          "remove": "Retirer {name}"
         }
       },
       "content": {

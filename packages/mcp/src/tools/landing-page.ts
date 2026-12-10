@@ -1,4 +1,4 @@
-import { ZPublicApiSetFeaturedCourses } from '@cio/utils/validation/public-api';
+import { ZPublicApiSetFeaturedCourses, ZPublicApiSetFeaturedLearningPaths } from '@cio/utils/validation/public-api';
 
 import type { ClassroomIoApiClient } from '../api-client';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -19,6 +19,19 @@ export function registerLandingPageTools(server: McpServer, apiClient: Classroom
       const payload = ZPublicApiSetFeaturedCourses.parse(args);
       return {
         content: [{ type: 'text' as const, text: JSON.stringify(await apiClient.setFeaturedCourses(payload)) }]
+      };
+    }
+  );
+
+  server.tool(
+    'set_featured_learning_paths',
+    `Set the published, non-private learning paths shown first, in order, on the organization landing page and public learning path list; ${ORG_ADMIN_RULE}. The list replaces the current one, so include every learning path to keep; an empty list clears it.`,
+    ZPublicApiSetFeaturedLearningPaths.shape as unknown as ZodRawShapeCompat,
+    UPDATE,
+    async (args) => {
+      const payload = ZPublicApiSetFeaturedLearningPaths.parse(args);
+      return {
+        content: [{ type: 'text' as const, text: JSON.stringify(await apiClient.setFeaturedLearningPaths(payload)) }]
       };
     }
   );

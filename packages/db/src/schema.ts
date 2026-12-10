@@ -4356,6 +4356,8 @@ export const learningPath = pgTable(
     coverImage: text('cover_image'),
     isPublished: boolean('is_published').default(false).notNull(),
     isPrivate: boolean('is_private').default(false).notNull(),
+    /** Manual display position on public surfaces; NULL = not curated (sorts by createdAt DESC). */
+    displayOrder: integer('display_order'),
     cost: bigint({ mode: 'number' })
       .default(sql`'0'`)
       .notNull(),

@@ -1,7 +1,11 @@
-import type { TPublicApiSetFeaturedCourses } from '@cio/utils/validation/public-api';
+import type {
+  TPublicApiSetFeaturedCourses,
+  TPublicApiSetFeaturedLearningPaths
+} from '@cio/utils/validation/public-api';
 
 import { getCourseById } from '@cio/db/queries/course';
 import { reorderOrgCourses } from '@api/services/organization';
+import { reorderOrgLearningPaths } from '@api/services/learning-path';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { assertCourseBelongsToOrganization, assertOrgAdmin } from '@api/services/v1/shared';
 
@@ -35,4 +39,20 @@ export async function setPublicApiFeaturedCoursesService(
   );
 
   return { courseIds: payload.courseIds };
+}
+
+/**
+ * Mirrors `POST /organization/learning-paths/reorder` (`orgAdminMiddleware`, `ZLearningPathReorder`): the actor must be an org admin.
+ * Only published, active, non-private paths of the organization can be featured.
+ */
+export async function setPublicApiFeaturedLearningPathsService(
+  orgId: string,
+  actorId: string | null,
+  payload: TPublicApiSetFeaturedLearningPaths
+) {
+  await assertOrgAdmin(orgId, actorId);
+
+  const orders = payload.learningPathIds.map((id, order) => ({ id, order }));
+
+  return reorderOrgLearningPaths(orgId, orders);
 }

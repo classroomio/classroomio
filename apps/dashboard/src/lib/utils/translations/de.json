@@ -350,7 +350,8 @@
         "label": "Bild hochladen",
         "fetch_error": "Fehler beim Abrufen von Bildern von Unsplash",
         "upload_failed": "Bild konnte nicht hochgeladen werden. Bitte versuchen Sie es erneut.",
-        "courses_reorder_failed": "Fehler beim Aktualisieren der Kursreihenfolge. Bitte versuchen Sie es erneut."
+        "courses_reorder_failed": "Fehler beim Aktualisieren der Kursreihenfolge. Bitte versuchen Sie es erneut.",
+        "learning_paths_reorder_failed": "Fehler beim Aktualisieren der Reihenfolge der Lernpfade. Bitte versuchen Sie es erneut."
       }
     },
     "team_members": {
@@ -4957,7 +4958,9 @@
           "links": "Links",
           "links_desc": "Optionaler Block externer Links (Hilfecenter, Community, Webinare), die nach den Kursen angezeigt werden.",
           "courses": "Kurse",
-          "courses_desc": "Ziehen Sie die Reihenfolge der veröffentlichten Kurse auf der Startseite per Drag & Drop."
+          "courses_desc": "Ziehen Sie die Reihenfolge der veröffentlichten Kurse auf der Startseite per Drag & Drop.",
+          "learning_paths": "Lernpfade",
+          "learning_paths_desc": "Wählen Sie bis zu vier veröffentlichte Lernpfade, die zuerst auf der Startseite erscheinen, und legen Sie ihre Reihenfolge per Drag & Drop fest. Die übrigen folgen, die neuesten zuerst."
         },
         "links": {
           "toggle": "Linkbereich anzeigen",
@@ -5007,6 +5010,17 @@
           "search_placeholder": "Kurse suchen...",
           "featured_toggle": "Hervorgehobenen Kurs anzeigen",
           "featured_toggle_desc": "Hebt Ihren ersten Kurs in einem großen Block hervor. Deaktivieren Sie dies, um ihn stattdessen zusammen mit Ihren anderen Kursen aufzulisten."
+        },
+        "learning_paths": {
+          "drag_hint": "Ziehen Sie, um die Lernpfade auf Ihrer Startseite neu anzuordnen.",
+          "empty": "Keine Lernpfade ausgewählt. Ihre neuesten veröffentlichten Lernpfade werden angezeigt.",
+          "load_failed": "Lernpfade konnten nicht geladen werden.",
+          "add_button": "Hinzufügen",
+          "popover_title": "Lernpfade auswählen",
+          "popover_empty": "Keine veröffentlichten Lernpfade verfügbar.",
+          "search_no_results": "Keine Lernpfade entsprechen Ihrer Suche.",
+          "search_placeholder": "Lernpfade suchen...",
+          "remove": "{name} entfernen"
         }
       },
       "content": {

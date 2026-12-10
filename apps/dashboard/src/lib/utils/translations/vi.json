@@ -350,7 +350,8 @@
         "label": "Tải hình ảnh lên",
         "fetch_error": "Lỗi tìm nạp hình ảnh từ Unsplash",
         "upload_failed": "Không thể tải lên hình ảnh. Vui lòng thử lại.",
-        "courses_reorder_failed": "Không thể cập nhật thứ tự khóa học. Vui lòng thử lại."
+        "courses_reorder_failed": "Không thể cập nhật thứ tự khóa học. Vui lòng thử lại.",
+        "learning_paths_reorder_failed": "Không thể cập nhật thứ tự lộ trình học. Vui lòng thử lại."
       }
     },
     "team_members": {
@@ -4957,7 +4958,9 @@
           "links": "Liên kết",
           "links_desc": "Khối liên kết bên ngoài tùy chọn (trung tâm trợ giúp, cộng đồng, hội thảo trên web) được hiển thị sau các khóa học.",
           "courses": "Các khóa học",
-          "courses_desc": "Kéo để thiết lập thứ tự các khóa học đã xuất bản trên trang chủ."
+          "courses_desc": "Kéo để thiết lập thứ tự các khóa học đã xuất bản trên trang chủ.",
+          "learning_paths": "Lộ trình học",
+          "learning_paths_desc": "Chọn tối đa bốn lộ trình học đã xuất bản để hiển thị đầu tiên trên trang chủ và kéo để sắp xếp thứ tự. Các lộ trình còn lại hiển thị sau, mới nhất trước."
         },
         "links": {
           "toggle": "Hiển thị phần liên kết",
@@ -5007,6 +5010,17 @@
           "search_placeholder": "Tìm khóa học...",
           "featured_toggle": "Hiển thị khóa học nổi bật",
           "featured_toggle_desc": "Làm nổi bật khóa học đầu tiên của bạn trong một khối lớn. Tắt để hiển thị khóa học này cùng với các khóa học khác."
+        },
+        "learning_paths": {
+          "drag_hint": "Kéo để sắp xếp lại các lộ trình học hiển thị trên trang chủ của bạn.",
+          "empty": "Chưa chọn lộ trình học nào. Các lộ trình đã xuất bản mới nhất của bạn sẽ được hiển thị.",
+          "load_failed": "Không thể tải lộ trình học.",
+          "add_button": "Thêm",
+          "popover_title": "Chọn lộ trình học",
+          "popover_empty": "Không có lộ trình học đã xuất bản.",
+          "search_no_results": "Không có lộ trình học nào khớp với tìm kiếm.",
+          "search_placeholder": "Tìm lộ trình học...",
+          "remove": "Xóa {name}"
         }
       },
       "content": {

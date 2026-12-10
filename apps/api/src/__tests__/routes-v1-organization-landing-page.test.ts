@@ -21,7 +21,8 @@ vi.mock('@api/services/organization/automation-key', () => ({
 }));
 
 vi.mock('@api/services/v1/organization/landing-page', () => ({
-  setPublicApiFeaturedCoursesService: vi.fn()
+  setPublicApiFeaturedCoursesService: vi.fn(),
+  setPublicApiFeaturedLearningPathsService: vi.fn()
 }));
 
 vi.mock('@api/services/organization/automation-usage', () => ({
@@ -30,7 +31,10 @@ vi.mock('@api/services/organization/automation-usage', () => ({
   releaseMcpAutomationUsage: vi.fn()
 }));
 
-import { setPublicApiFeaturedCoursesService } from '@api/services/v1/organization/landing-page';
+import {
+  setPublicApiFeaturedCoursesService,
+  setPublicApiFeaturedLearningPathsService
+} from '@api/services/v1/organization/landing-page';
 import {
   completeMcpAutomationUsage,
   releaseMcpAutomationUsage,
@@ -39,12 +43,15 @@ import {
 import { v1Router } from '@api/routes/v1';
 
 const PATH = '/organization/landing-page/featured-courses';
+const LEARNING_PATHS_PATH = '/organization/landing-page/featured-learning-paths';
 const COURSE_ID = '11111111-1111-4111-8111-111111111111';
 const OTHER_COURSE_ID = '22222222-2222-4222-8222-222222222222';
+const LEARNING_PATH_ID = '33333333-3333-4333-8333-333333333333';
+const OTHER_LEARNING_PATH_ID = '44444444-4444-4444-8444-444444444444';
 
 const app = new Hono().route('/public-api/v1', v1Router);
 
-const requestAs = (type: 'mcp' | 'api', scopes: string[], payload: unknown) => {
+const requestAs = (type: 'mcp' | 'api', scopes: string[], payload: unknown, path = PATH) => {
   mocks.authenticate.mockResolvedValue({
     id: `${type}-key`,
     organizationId: 'org-1',
@@ -53,7 +60,7 @@ const requestAs = (type: 'mcp' | 'api', scopes: string[], payload: unknown) => {
     scopes
   });
 
-  return app.request(`/public-api/v1${PATH}`, {
+  return app.request(`/public-api/v1${path}`, {
     method: 'PUT',
     body: JSON.stringify(payload),
     headers: { Authorization: 'Bearer cio_key', 'content-type': 'application/json' }
@@ -66,6 +73,7 @@ beforeEach(() => {
   vi.mocked(completeMcpAutomationUsage).mockResolvedValue(undefined);
   vi.mocked(releaseMcpAutomationUsage).mockResolvedValue(undefined);
   vi.mocked(setPublicApiFeaturedCoursesService).mockImplementation(async (_orgId, _actorId, payload) => payload);
+  vi.mocked(setPublicApiFeaturedLearningPathsService).mockImplementation(async (_orgId, _actorId, payload) => payload);
 });
 
 describe('PUT /public-api/v1/organization/landing-page/featured-courses', () => {
@@ -116,5 +124,59 @@ describe('MCP keys on the featured courses route', () => {
 
     expect(response.status).toBe(403);
     expect(setPublicApiFeaturedCoursesService).not.toHaveBeenCalled();
+  });
+});
+
+describe('PUT /public-api/v1/organization/landing-page/featured-learning-paths', () => {
+  it('sets featured learning paths in order as the key creator', async () => {
+    const payload = { learningPathIds: [OTHER_LEARNING_PATH_ID, LEARNING_PATH_ID] };
+    const response = await requestAs('api', ['public_api:*'], payload, LEARNING_PATHS_PATH);
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ success: true, data: payload });
+    expect(setPublicApiFeaturedLearningPathsService).toHaveBeenCalledWith('org-1', 'actor-1', payload);
+  });
+
+  it('accepts an empty list to clear the featured learning paths', async () => {
+    const response = await requestAs('api', ['public_api:*'], { learningPathIds: [] }, LEARNING_PATHS_PATH);
+
+    expect(response.status).toBe(200);
+  });
+
+  it.each([
+    [
+      'more than four ids',
+      { learningPathIds: Array.from({ length: 5 }, (_, i) => `0000000${i}-0000-4000-8000-000000000000`) }
+    ],
+    ['duplicate ids', { learningPathIds: [LEARNING_PATH_ID, LEARNING_PATH_ID] }],
+    ['a non-uuid id', { learningPathIds: ['nope'] }],
+    ['a missing list', {}]
+  ])('returns 400 for %s', async (_label, payload) => {
+    const response = await requestAs('api', ['public_api:*'], payload, LEARNING_PATHS_PATH);
+
+    expect(response.status).toBe(400);
+    expect(setPublicApiFeaturedLearningPathsService).not.toHaveBeenCalled();
+  });
+
+  it('meters set_featured_learning_paths at 1 credit for an MCP key with organization:write', async () => {
+    const response = await requestAs(
+      'mcp',
+      ['organization:read', 'organization:write'],
+      { learningPathIds: [LEARNING_PATH_ID] },
+      LEARNING_PATHS_PATH
+    );
+
+    expect(response.status).toBe(200);
+    expect(completeMcpAutomationUsage).toHaveBeenCalledWith('usage-1', 'set_featured_learning_paths', 1);
+  });
+
+  it.each([
+    ['organization:read', ['organization:read']],
+    ['learning_path:write', ['learning_path:read', 'learning_path:write']]
+  ])('refuses a key with only %s before the handler runs', async (_label, scopes) => {
+    const response = await requestAs('mcp', scopes, { learningPathIds: [LEARNING_PATH_ID] }, LEARNING_PATHS_PATH);
+
+    expect(response.status).toBe(403);
+    expect(setPublicApiFeaturedLearningPathsService).not.toHaveBeenCalled();
   });
 });

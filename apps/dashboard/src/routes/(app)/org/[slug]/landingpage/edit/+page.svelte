@@ -26,6 +26,7 @@
     ExternalLinkIcon,
     GoalIcon,
     HeaderIcon,
+    PathIcon,
     SettingsIcon
   } from '@cio/ui/custom/moving-icons';
   import { t } from '$lib/utils/functions/translations';
@@ -37,11 +38,14 @@
     navigation: ContentIcon,
     hero: HeaderIcon,
     courses: CourseIcon,
+    learningPaths: PathIcon,
     links: ExploreIcon,
     embed: ExternalLinkIcon,
     callout: GoalIcon,
     footer: SettingsIcon
   };
+
+  const sectionLabelKeys: Partial<Record<LandingSectionKey, string>> = { learningPaths: 'learning_paths' };
 
   // Reset selection on every mount so the editor opens to the section list.
   landingPageEditorSelection.set(null);
@@ -54,7 +58,7 @@
   setLandingPageEditContext({
     selectedKey: () => selectedSectionKey,
     selectKey: (key) => landingPageEditorSelection.set(key),
-    labelFor: (key) => t.get(`settings.landing_page.editor.sections.${key}`),
+    labelFor: (key) => t.get(`settings.landing_page.editor.sections.${sectionLabelKeys[key] ?? key}`),
     iconFor: (key) => sectionIcons[key]
   });
 

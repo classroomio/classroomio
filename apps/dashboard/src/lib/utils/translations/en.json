@@ -1245,7 +1245,9 @@
           "footer": "Footer",
           "footer_desc": "Brand line, socials, multi-column links, and bottom legal row.",
           "courses": "Courses",
-          "courses_desc": "Drag to set the order of published courses on the landing page."
+          "courses_desc": "Drag to set the order of published courses on the landing page.",
+          "learning_paths": "Learning paths",
+          "learning_paths_desc": "Choose up to four published learning paths to show first on the landing page, and drag to set their order. The rest follow, newest first."
         },
         "hero": {
           "eyebrow": "Eyebrow",
@@ -1405,6 +1407,17 @@
           "search_placeholder": "Search courses...",
           "featured_toggle": "Show featured course",
           "featured_toggle_desc": "Highlights your first course in a large block. Turn this off to list it with your other courses instead."
+        },
+        "learning_paths": {
+          "drag_hint": "Drag to reorder the learning paths shown on your landing page.",
+          "empty": "No learning paths selected. Your newest published learning paths are shown.",
+          "load_failed": "Failed to load learning paths.",
+          "add_button": "Add",
+          "popover_title": "Select learning paths",
+          "popover_empty": "No published learning paths available.",
+          "search_no_results": "No learning paths match your search.",
+          "search_placeholder": "Search learning paths...",
+          "remove": "Remove {name}"
         }
       },
       "title": "Title",
@@ -6657,7 +6670,8 @@
         "label": "Upload Image",
         "fetch_error": "Error fetching images from Unsplash",
         "upload_failed": "Failed to upload image. Please try again.",
-        "courses_reorder_failed": "Failed to update course order. Please try again."
+        "courses_reorder_failed": "Failed to update course order. Please try again.",
+        "learning_paths_reorder_failed": "Failed to update learning path order. Please try again."
       },
       "success": {
         "complete": "Complete :)",
