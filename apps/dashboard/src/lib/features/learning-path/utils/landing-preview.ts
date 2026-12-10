@@ -61,6 +61,7 @@ export function buildDraftLearningPathDetail(
     outcomes,
     skills,
     series,
+    sequentialUnlock: path.sequentialUnlock,
     instructors,
     certificate,
     reviews,

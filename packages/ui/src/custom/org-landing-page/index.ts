@@ -112,6 +112,7 @@ export { default as CourseLandingPricing } from './course-pricing.svelte';
 export { default as LearningPathHero } from './learning-path-hero.svelte';
 export { default as LearningPathAbout } from './learning-path-about.svelte';
 export { default as LearningPathSeries } from './learning-path-series.svelte';
+export * from './series-rail';
 export { default as LearningPathCertificate } from './learning-path-certificate.svelte';
 export { default as LearningPathInstructors } from './learning-path-instructors.svelte';
 export { default as LearningPathReviews } from './learning-path-reviews.svelte';

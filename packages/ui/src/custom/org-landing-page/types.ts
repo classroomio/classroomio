@@ -585,8 +585,12 @@ export interface LearningPathLandingPageLabels {
   enrollWithCostLabel?: (cost: string) => string;
   /** Series heading with count. Default: "{count} courses in this path". */
   seriesHeadingCount?: (count: number) => string;
-  /** Per-course kicker. Default: "Course {index}". */
-  seriesCourseLabel?: (index: number) => string;
+  /** Per-course kicker. Default: "Course {index} of {total}". */
+  seriesCourseOfLabel?: (index: number, total: number) => string;
+  /** Pill on the first course. Default: "Start here". */
+  seriesStartHereLabel?: string;
+  /** Lock line on later courses of a sequential path. Default: "Unlocks after Course {index}". */
+  seriesUnlocksAfterLabel?: (index: number) => string;
   /** Per-course lesson count. Default: "{count} lessons". */
   seriesLessonsCount?: (count: number) => string;
   /** Per-course outcomes heading. Default: "What you'll learn". */
@@ -612,6 +616,8 @@ export interface LearningPathLandingPageProps {
     skills?: string[];
   };
   series: LearningPathSeriesCourse[];
+  /** True when each course unlocks after the one before it. */
+  sequentialUnlock?: boolean;
   certificate?: LearningPathCertificateInfo | null;
   hasCertificate: boolean;
   instructors: LearningPathInstructorItem[];

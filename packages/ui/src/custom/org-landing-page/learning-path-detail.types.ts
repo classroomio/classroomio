@@ -82,6 +82,8 @@ export type LearningPathDetail = {
   outcomes?: string[];
   skills?: string[];
   series: LearningPathSeriesCourse[];
+  /** True when each course unlocks after the one before it. */
+  sequentialUnlock?: boolean;
   instructors: LearningPathInstructorItem[];
   certificate?: LearningPathCertificateInfo | null;
   reviews: LearningPathReviewItem[];
