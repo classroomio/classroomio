@@ -11,6 +11,7 @@
   import LearningPathCard from '../learning-path-card.svelte';
   import { Button } from '../../../base/button';
   import LandingThemeScope from '../landing-theme-scope.svelte';
+  import LandingCardGrid from '../landing-card-grid.svelte';
   import EditableLandingSection from '../editable-section.svelte';
 
   let {
@@ -63,13 +64,11 @@
             {/if}
           </div>
 
-          <div
-            class="ui:grid ui:grid-cols-1 ui:md:grid-cols-2 ui:lg:grid-cols-3 ui:border-t ui:border-l ui:border-[var(--landing-border)]"
-          >
+          <LandingCardGrid count={learningPaths.length}>
             {#each learningPaths as path (path.id)}
               <LearningPathCard {path} {disableCourseLinks} {labels} />
             {/each}
-          </div>
+          </LandingCardGrid>
         </div>
       </section>
     {/if}
@@ -103,13 +102,11 @@
           {#if coursesLoaded && courses.length === 0}
             <OrgLandingPageCoursesEmpty {labels} />
           {:else}
-            <div
-              class="ui:grid ui:grid-cols-1 ui:md:grid-cols-2 ui:lg:grid-cols-3 ui:border-t ui:border-l ui:border-[var(--landing-border)]"
-            >
+            <LandingCardGrid count={courses.length}>
               {#each courses as course, index (course.id)}
                 <TechCourseCard {course} {disableCourseLinks} {labels} />
               {/each}
-            </div>
+            </LandingCardGrid>
           {/if}
         </div>
       </section>

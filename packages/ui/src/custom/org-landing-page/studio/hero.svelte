@@ -47,7 +47,7 @@
       aria-hidden="true"
     ></div>
 
-    <div class="ui:relative ui:max-w-[1080px] ui:mx-auto">
+    <div class="ui:relative ui:max-w-[1320px] ui:mx-auto">
       <span
         class="ui:inline-flex ui:items-center ui:gap-2 ui:mb-7 ui:px-3 ui:py-1.5 ui:rounded-full ui:border ui:border-[var(--landing-border)] ui:bg-[var(--landing-card)]/70 ui:backdrop-blur-sm ui:text-[12px] ui:font-medium ui:text-[var(--landing-fg)]"
       >

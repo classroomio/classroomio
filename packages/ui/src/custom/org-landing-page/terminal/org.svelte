@@ -13,6 +13,7 @@
   import { Button } from '../../../base/button';
   import LandingButton from '../landing-button.svelte';
   import LandingThemeScope from '../landing-theme-scope.svelte';
+  import LandingCardGrid from '../landing-card-grid.svelte';
   import { getCourseTypeLandingMeta } from '../landing-page-utils';
 
   let {
@@ -92,7 +93,7 @@
         class="ui:py-24 ui:px-6 ui:bg-[var(--landing-bg)]"
         style="border-top: 1px solid var(--landing-border-soft);"
       >
-        <div class="ui:max-w-[1120px] ui:mx-auto">
+        <div class="ui:max-w-[1320px] ui:mx-auto">
           <p
             class="ui:font-mono ui:text-[11px] ui:tracking-[0.12em] ui:uppercase ui:mb-3 ui:inline-flex ui:items-center ui:gap-2"
             style="color: var(--landing-accent);"
@@ -101,7 +102,7 @@
               class="ui:size-1.5 ui:rounded-full"
               style="background: var(--landing-accent); box-shadow: 0 0 12px var(--landing-accent);"
             ></span>
-            {labels?.catalogEyebrow ?? 'Catalog'}
+            {labels?.learningPathLabel ?? 'Learning Path'}
           </p>
 
           <h2
@@ -110,11 +111,11 @@
             {labels?.learningPathsHeading ?? 'Learning Paths'}
           </h2>
 
-          <div class="ui:grid ui:grid-cols-1 ui:md:grid-cols-2 ui:lg:grid-cols-3 ui:gap-[14px]">
+          <LandingCardGrid count={learningPaths.length} gapClass="ui:gap-[14px]">
             {#each learningPaths as path (path.id)}
               <LearningPathCard {path} {disableCourseLinks} {labels} />
             {/each}
-          </div>
+          </LandingCardGrid>
 
           {#if hasMoreLearningPaths}
             <div class="ui:mt-7 ui:flex ui:justify-center">
@@ -137,7 +138,7 @@
         class="ui:py-24 ui:px-6 ui:bg-[var(--landing-bg)]"
         style="border-top: 1px solid var(--landing-border-soft);"
       >
-        <div class="ui:max-w-[1120px] ui:mx-auto">
+        <div class="ui:max-w-[1320px] ui:mx-auto">
           <p
             class="ui:font-mono ui:text-[11px] ui:tracking-[0.12em] ui:uppercase ui:mb-3 ui:inline-flex ui:items-center ui:gap-2"
             style="color: var(--landing-accent);"
@@ -187,11 +188,11 @@
               </div>
             {/if}
 
-            <div class="ui:grid ui:grid-cols-1 ui:md:grid-cols-2 ui:lg:grid-cols-3 ui:gap-[14px]">
+            <LandingCardGrid count={visibleCourses.length} gapClass="ui:gap-[14px]">
               {#each visibleCourses as course, index (course.id)}
                 <TerminalCourseCard {course} {disableCourseLinks} {labels} />
               {/each}
-            </div>
+            </LandingCardGrid>
 
             {#if hasMoreCourses}
               <div class="ui:mt-7 ui:flex ui:justify-center">

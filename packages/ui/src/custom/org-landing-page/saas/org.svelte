@@ -9,6 +9,7 @@
   import SaasCourseCard from './course-card.svelte';
   import OrgLandingPageCoursesEmpty from '../courses-empty.svelte';
   import LearningPathCard from '../learning-path-card.svelte';
+  import LandingCardGrid from '../landing-card-grid.svelte';
   import { Button } from '../../../base/button';
   import LandingThemeScope from '../landing-theme-scope.svelte';
   import EditableLandingSection from '../editable-section.svelte';
@@ -47,7 +48,7 @@
         <div class="plus-row"></div>
 
         <section class="ui:py-12 ui:md:py-20 ui:px-4 ui:md:px-6">
-          <div class="ui:max-w-[1180px] ui:mx-auto">
+          <div class="ui:max-w-[1320px] ui:mx-auto">
             <div
               class="ui:flex ui:flex-col ui:md:flex-row ui:md:items-end ui:md:justify-between ui:gap-4 ui:mb-8 ui:md:mb-12"
             >
@@ -68,11 +69,11 @@
               {/if}
             </div>
 
-            <div class="course-grid ui:relative">
+            <LandingCardGrid count={learningPaths.length} gapClass="ui:gap-5">
               {#each learningPaths as path (path.id)}
                 <LearningPathCard {path} {disableCourseLinks} {labels} />
               {/each}
-            </div>
+            </LandingCardGrid>
           </div>
         </section>
       {/if}
@@ -81,7 +82,7 @@
 
       <EditableLandingSection sectionKey="courses">
         <section class="ui:py-12 ui:md:py-20 ui:px-4 ui:md:px-6">
-          <div class="ui:max-w-[1180px] ui:mx-auto">
+          <div class="ui:max-w-[1320px] ui:mx-auto">
             <div
               class="ui:flex ui:flex-col ui:md:flex-row ui:md:items-end ui:md:justify-between ui:gap-4 ui:mb-8 ui:md:mb-12"
             >
@@ -110,11 +111,11 @@
             {#if coursesLoaded && courses.length === 0}
               <OrgLandingPageCoursesEmpty {labels} />
             {:else}
-              <div class="course-grid ui:relative">
+              <LandingCardGrid count={courses.length} gapClass="ui:gap-5">
                 {#each courses as course, index (course.id)}
                   <SaasCourseCard {course} {disableCourseLinks} {labels} />
                 {/each}
-              </div>
+              </LandingCardGrid>
             {/if}
           </div>
         </section>
@@ -142,7 +143,7 @@
   /* ============ FRAME (vertical lines + dotted bg) ============ */
   .saas-root :global(.frame) {
     position: relative;
-    max-width: 1180px;
+    max-width: 1320px;
     margin: 0 auto;
     width: 100%;
     background-image: radial-gradient(
@@ -169,7 +170,7 @@
   .saas-root :global(.frame::after) {
     right: 0;
   }
-  .saas-root :global(.frame > *) {
+  .saas-root :global(.frame > :not([data-saas-sticky-nav])) {
     position: relative;
     z-index: 1;
   }
@@ -200,61 +201,5 @@
   }
   .saas-root :global(.plus-row::after) {
     right: -8px;
-  }
-
-  /* ============ LINE-SEPARATED COURSE GRID (mobile-first) ============ */
-  .saas-root :global(.course-grid) {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 1px;
-    border: 1px solid var(--landing-border);
-  }
-  @media (min-width: 640px) {
-    .saas-root :global(.course-grid) {
-      grid-template-columns: repeat(2, 1fr);
-    }
-  }
-  @media (min-width: 1024px) {
-    .saas-root :global(.course-grid) {
-      grid-template-columns: repeat(3, 1fr);
-    }
-  }
-  .saas-root :global(.course-grid > .course-card-wrap) {
-    grid-column: span 2;
-  }
-  /* 1 course → centered card (drops line frame) */
-  .saas-root :global(.course-grid:has(> .course-card-wrap:only-child)) {
-    display: flex;
-    justify-content: center;
-    background: transparent;
-    border: none;
-    gap: 0;
-  }
-  .saas-root :global(.course-grid:has(> .course-card-wrap:only-child) > .course-card-wrap) {
-    width: 100%;
-    max-width: 520px;
-  }
-  .saas-root :global(.course-grid:has(> .course-card-wrap:only-child) .course-card) {
-    border: 1px solid var(--landing-border);
-    border-radius: 0.5rem;
-    overflow: hidden;
-  }
-  /* 2 courses → halves */
-  .saas-root :global(.course-grid:has(> .course-card-wrap:nth-child(2):last-child) > .course-card-wrap) {
-    grid-column: span 3;
-  }
-  /* 4 courses → 2 × 2 halves */
-  .saas-root :global(.course-grid:has(> .course-card-wrap:nth-child(4):last-child) > .course-card-wrap) {
-    grid-column: span 3;
-  }
-  /* 6+ courses → all thirds */
-  .saas-root :global(.course-grid:has(> .course-card-wrap:nth-child(6)) > .course-card-wrap) {
-    grid-column: span 2;
-  }
-  .saas-root :global(.course-card-wrap) {
-    display: flex;
-  }
-  .saas-root :global(.course-card-wrap > a) {
-    width: 100%;
   }
 </style>

@@ -38,7 +38,7 @@
     style={`background: ${heroGradientBackground};`}
   >
     <DotPattern class="ui:opacity-[0.08]" />
-    <div class="ui:relative ui:max-w-[1200px] ui:mx-auto">
+    <div class="ui:relative ui:max-w-[1320px] ui:mx-auto">
       {@render navigation()}
     </div>
 

@@ -11,6 +11,7 @@
   import LearningPathCard from '../learning-path-card.svelte';
   import { Button } from '../../../base/button';
   import LandingThemeScope from '../landing-theme-scope.svelte';
+  import LandingCardGrid from '../landing-card-grid.svelte';
   import EditableLandingSection from '../editable-section.svelte';
 
   let {
@@ -44,13 +45,13 @@
 
     {#if learningPaths && learningPaths.length > 0}
       <section class="ui:py-20 ui:px-4">
-        <div class="ui:max-w-[1200px] ui:mx-auto">
+        <div class="ui:max-w-[1320px] ui:mx-auto">
           <h2 class="ui:text-2xl ui:font-semibold ui:mb-8">{labels?.learningPathsHeading ?? 'Learning Paths'}</h2>
-          <div class="ui:grid ui:grid-cols-1 ui:md:grid-cols-2 ui:gap-6">
+          <LandingCardGrid count={learningPaths.length} gapClass="ui:gap-6">
             {#each learningPaths as path (path.id)}
               <LearningPathCard {path} {disableCourseLinks} {labels} />
             {/each}
-          </div>
+          </LandingCardGrid>
           {#if hasMoreLearningPaths}
             <div class="ui:mt-10 ui:flex ui:justify-center">
               <Button
@@ -69,16 +70,16 @@
 
     <EditableLandingSection sectionKey="courses">
       <section class="ui:py-20 ui:px-4">
-        <div class="ui:max-w-[1200px] ui:mx-auto">
+        <div class="ui:max-w-[1320px] ui:mx-auto">
           <h2 class="ui:text-2xl ui:font-semibold ui:mb-8">{labels?.catalogHeading ?? 'Our Courses'}</h2>
           {#if coursesLoaded && courses.length === 0}
             <OrgLandingPageCoursesEmpty {labels} />
           {:else}
-            <div class="ui:grid ui:grid-cols-1 ui:md:grid-cols-2 ui:gap-6">
+            <LandingCardGrid count={courses.length} gapClass="ui:gap-6">
               {#each courses as course, index (course.id)}
                 <MinimalCourseCard {course} {disableCourseLinks} {labels} />
               {/each}
-            </div>
+            </LandingCardGrid>
 
             {#if hasMoreCourses}
               <div class="ui:mt-10 ui:flex ui:justify-center">

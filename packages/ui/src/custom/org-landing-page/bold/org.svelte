@@ -12,6 +12,7 @@
   import { Button } from '../../../base/button';
   import { DotPattern } from '../../animation/dot-pattern';
   import LandingThemeScope from '../landing-theme-scope.svelte';
+  import LandingCardGrid from '../landing-card-grid.svelte';
   import EditableLandingSection from '../editable-section.svelte';
 
   let {
@@ -50,11 +51,11 @@
               {labels?.learningPathsHeading ?? 'Learning Paths'}
             </h2>
           </div>
-          <div class="ui:grid ui:grid-cols-1 ui:md:grid-cols-2 ui:gap-8">
+          <LandingCardGrid count={learningPaths.length} gapClass="ui:gap-8">
             {#each learningPaths as path (path.id)}
               <LearningPathCard {path} {disableCourseLinks} {labels} />
             {/each}
-          </div>
+          </LandingCardGrid>
           {#if hasMoreLearningPaths}
             <div class="ui:mt-12 ui:flex ui:justify-center">
               <Button
@@ -81,11 +82,11 @@
           {#if coursesLoaded && courses.length === 0}
             <OrgLandingPageCoursesEmpty {labels} />
           {:else}
-            <div class="ui:grid ui:grid-cols-1 ui:md:grid-cols-2 ui:gap-8">
+            <LandingCardGrid count={courses.length} gapClass="ui:gap-8" maxColumns={2}>
               {#each courses as course, index (course.id)}
                 <BoldCourseCard {course} {disableCourseLinks} {labels} />
               {/each}
-            </div>
+            </LandingCardGrid>
 
             {#if hasMoreCourses}
               <div class="ui:mt-12 ui:flex ui:justify-center">

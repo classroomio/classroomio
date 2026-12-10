@@ -13,6 +13,7 @@
   import QuartzHero from './hero.svelte';
   import QuartzCourseRow from './course-row.svelte';
   import LearningPathCard from '../learning-path-card.svelte';
+  import LandingCardGrid from '../landing-card-grid.svelte';
 
   let {
     orgName,
@@ -38,7 +39,7 @@
 <LandingThemeScope theme="quartz" class="ui:font-sans">
   <QuartzNav {orgName} {logoUrl} {navItems} {authAction} {learnerAccount} />
 
-  <main class="ui:@container ui:max-w-[1200px] ui:mx-auto ui:border-x ui:border-[var(--landing-border)]">
+  <main class="ui:@container ui:max-w-[1320px] ui:mx-auto ui:border-x ui:border-[var(--landing-border)]">
     <QuartzHero {hero} />
 
     {#if learningPaths && learningPaths.length > 0}
@@ -49,12 +50,12 @@
           {labels?.learningPathsHeading ?? 'Learning Paths'}
         </p>
 
-        <div class="ui:grid ui:grid-cols-1 ui:md:grid-cols-2 ui:gap-px ui:bg-[var(--landing-border)]">
-          {#each learningPaths as path (path.id)}
-            <div class="ui:bg-[var(--landing-bg)]">
+        <div class="ui:px-5 ui:md:px-8 ui:py-8">
+          <LandingCardGrid count={learningPaths.length} gapClass="ui:gap-5">
+            {#each learningPaths as path (path.id)}
               <LearningPathCard {path} {disableCourseLinks} {labels} />
-            </div>
-          {/each}
+            {/each}
+          </LandingCardGrid>
         </div>
 
         {#if hasMoreLearningPaths}

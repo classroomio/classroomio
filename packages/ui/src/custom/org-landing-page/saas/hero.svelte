@@ -16,14 +16,16 @@
   let { hero, navigation, showActions = true, compact = false, children }: Props = $props();
 </script>
 
-<EditableLandingSection sectionKey="hero">
-  <section class="ui:relative ui:px-6 ui:pt-4 {compact ? 'ui:pb-10 ui:md:pb-12' : 'ui:pb-20 ui:md:pb-24'}">
-    <div class="ui:relative ui:max-w-[1180px] ui:mx-auto ui:sticky ui:top-4 ui:z-50">
-      {@render navigation()}
-    </div>
+<div data-saas-sticky-nav class="ui:sticky ui:top-4 ui:z-50 ui:mt-4 ui:px-6">
+  <div class="ui:max-w-[1320px] ui:mx-auto">
+    {@render navigation()}
+  </div>
+</div>
 
+<EditableLandingSection sectionKey="hero">
+  <section class="ui:relative ui:px-6 {compact ? 'ui:pb-10 ui:md:pb-12' : 'ui:pb-20 ui:md:pb-24'}">
     <div
-      class="ui:relative ui:max-w-[1180px] ui:mx-auto {compact
+      class="ui:relative ui:max-w-[1320px] ui:mx-auto {compact
         ? 'ui:pt-8 ui:md:pt-10'
         : 'ui:pt-16 ui:md:pt-20'} ui:text-center"
     >

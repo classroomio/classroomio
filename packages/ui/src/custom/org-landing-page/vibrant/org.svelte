@@ -11,6 +11,7 @@
   import LearningPathCard from '../learning-path-card.svelte';
   import EditableLandingSection from '../editable-section.svelte';
   import LandingThemeScope from '../landing-theme-scope.svelte';
+  import LandingCardGrid from '../landing-card-grid.svelte';
   import { Button } from '../../../base/button';
   import {
     getCourseTypeLandingMeta,
@@ -95,11 +96,11 @@
             {/if}
           </div>
 
-          <div class="ui:grid ui:grid-cols-1 ui:md:grid-cols-2 ui:lg:grid-cols-3 ui:gap-5">
+          <LandingCardGrid count={learningPaths.length} gapClass="ui:gap-5">
             {#each learningPaths as path (path.id)}
               <LearningPathCard {path} {disableCourseLinks} {labels} />
             {/each}
-          </div>
+          </LandingCardGrid>
         </div>
       </section>
     {/if}
@@ -271,11 +272,11 @@
                 {/if}
               </div>
 
-              <div class="ui:grid ui:grid-cols-1 ui:md:grid-cols-2 ui:lg:grid-cols-3 ui:gap-5">
+              <LandingCardGrid count={catalogCourses.length} gapClass="ui:gap-5">
                 {#each catalogCourses as course, index (course.id)}
                   <VibrantCourseCard {course} {disableCourseLinks} {labels} />
                 {/each}
-              </div>
+              </LandingCardGrid>
             </div>
           </section>
         {/if}

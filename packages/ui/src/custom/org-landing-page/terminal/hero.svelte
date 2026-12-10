@@ -87,7 +87,7 @@
       aria-hidden="true"
     ></div>
 
-    <div class="ui:relative ui:max-w-[1120px] ui:mx-auto ui:text-center">
+    <div class="ui:relative ui:max-w-[1320px] ui:mx-auto ui:text-center">
       <h1
         class="ui:font-semibold ui:leading-[0.95] ui:mb-10 ui:max-w-[20ch] ui:mx-auto ui:text-balance"
         style="

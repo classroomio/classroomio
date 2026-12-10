@@ -39,7 +39,7 @@
 
 <EditableLandingSection sectionKey="hero">
   <header class="ui:bg-[var(--landing-bg)]">
-    <div class="ui:max-w-[1200px] ui:mx-auto ui:px-5 ui:md:px-8 {compact ? 'ui:pt-10 ui:pb-8' : 'ui:pt-16 ui:pb-12'}">
+    <div class="ui:max-w-[1320px] ui:mx-auto ui:px-5 ui:md:px-8 {compact ? 'ui:pt-10 ui:pb-8' : 'ui:pt-16 ui:pb-12'}">
       {#if sideBySide}
         <!-- Copy and image share the row; the image falls under the copy below lg. -->
         <div

@@ -55,7 +55,7 @@
       ? 'ui:pt-8 ui:md:pt-10 ui:pb-6'
       : 'ui:pt-16 ui:md:pt-20 ui:pb-12'} ui:bg-[var(--landing-bg)]"
   >
-    <div class="ui:max-w-[1240px] ui:mx-auto">
+    <div class="ui:max-w-[1320px] ui:mx-auto">
       <div
         class="ui:grid ui:grid-cols-1 ui:gap-12 ui:lg:gap-14 ui:items-start {featured
           ? 'ui:lg:grid-cols-[1fr_1.05fr]'

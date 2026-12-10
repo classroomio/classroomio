@@ -12,6 +12,7 @@
   import EditableLandingSection from '../editable-section.svelte';
   import { Button } from '../../../base/button';
   import LandingThemeScope from '../landing-theme-scope.svelte';
+  import LandingCardGrid from '../landing-card-grid.svelte';
 
   let {
     orgName,
@@ -49,11 +50,11 @@
           <div class="ui:mt-6 ui:h-px ui:w-24 ui:bg-[var(--landing-border)] ui:mx-auto"></div>
         </div>
 
-        <div class="ui:grid ui:grid-cols-1 ui:sm:grid-cols-2 ui:lg:grid-cols-3 ui:gap-8 ui:justify-items-center">
+        <LandingCardGrid count={learningPaths.length} gapClass="ui:gap-8">
           {#each learningPaths as path (path.id)}
             <LearningPathCard {path} {disableCourseLinks} {labels} />
           {/each}
-        </div>
+        </LandingCardGrid>
 
         {#if hasMoreLearningPaths}
           <div class="ui:mt-12 ui:flex ui:justify-center">
@@ -83,11 +84,11 @@
         {#if coursesLoaded && courses.length === 0}
           <OrgLandingPageCoursesEmpty {labels} />
         {:else}
-          <div class="ui:grid ui:grid-cols-1 ui:sm:grid-cols-2 ui:lg:grid-cols-3 ui:gap-8 ui:justify-items-center">
+          <LandingCardGrid count={courses.length} gapClass="ui:gap-8">
             {#each courses as course, index (course.id)}
               <ClassicCourseCard {course} {disableCourseLinks} {labels} />
             {/each}
-          </div>
+          </LandingCardGrid>
 
           {#if hasMoreCourses}
             <div class="ui:mt-12 ui:flex ui:justify-center">

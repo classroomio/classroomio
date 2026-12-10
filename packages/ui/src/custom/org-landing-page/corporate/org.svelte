@@ -12,6 +12,7 @@
   import EditableLandingSection from '../editable-section.svelte';
   import { Button } from '../../../base/button';
   import LandingThemeScope from '../landing-theme-scope.svelte';
+  import LandingCardGrid from '../landing-card-grid.svelte';
 
   let {
     orgName,
@@ -44,7 +45,7 @@
 
     {#if learningPaths && learningPaths.length > 0}
       <section class="ui:py-24 ui:px-6 ui:border-t ui:border-[var(--landing-border)]">
-        <div class="ui:max-w-[1120px] ui:mx-auto">
+        <div class="ui:max-w-[1320px] ui:mx-auto">
           <div class="ui:flex ui:items-end ui:justify-between ui:flex-wrap ui:gap-4 ui:mb-10">
             <div>
               <h2 class="ui:text-3xl ui:lg:text-4xl ui:font-semibold ui:tracking-tight ui:m-0 ui:max-w-xl">
@@ -63,20 +64,18 @@
             {/if}
           </div>
 
-          <div
-            class="ui:grid ui:grid-cols-1 ui:md:grid-cols-2 ui:lg:grid-cols-3 ui:border-t ui:border-l ui:border-[var(--landing-border)]"
-          >
+          <LandingCardGrid count={learningPaths.length}>
             {#each learningPaths as path (path.id)}
               <LearningPathCard {path} {disableCourseLinks} {labels} />
             {/each}
-          </div>
+          </LandingCardGrid>
         </div>
       </section>
     {/if}
 
     <EditableLandingSection sectionKey="courses">
       <section class="ui:py-24 ui:px-6 ui:border-t ui:border-[var(--landing-border)]">
-        <div class="ui:max-w-[1120px] ui:mx-auto">
+        <div class="ui:max-w-[1320px] ui:mx-auto">
           <div class="ui:flex ui:items-end ui:justify-between ui:flex-wrap ui:gap-4 ui:mb-10">
             <div>
               <p
@@ -103,13 +102,11 @@
           {#if coursesLoaded && courses.length === 0}
             <OrgLandingPageCoursesEmpty {labels} />
           {:else}
-            <div
-              class="ui:grid ui:grid-cols-1 ui:md:grid-cols-2 ui:lg:grid-cols-3 ui:border-t ui:border-l ui:border-[var(--landing-border)]"
-            >
+            <LandingCardGrid count={courses.length}>
               {#each courses as course, index (course.id)}
                 <CorporateCourseCard {course} {disableCourseLinks} {labels} />
               {/each}
-            </div>
+            </LandingCardGrid>
           {/if}
         </div>
       </section>
