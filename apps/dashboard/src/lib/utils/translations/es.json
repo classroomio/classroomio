@@ -2377,7 +2377,7 @@
                   "enlarge_image": "Haga clic para ampliar",
                   "close": "Cerrar",
                   "zoom_in": "Acercar",
-                  "zoom_out": "alejar",
+                  "zoom_out": "Alejar",
                   "previous_image": "Imagen anterior",
                   "next_image": "Siguiente imagen"
                 }
@@ -2845,7 +2845,16 @@
               "alt_placeholder": "Describa la imagen para los estudiantes que utilizan tecnología de asistencia.",
               "fit": "Adaptar",
               "fit_cover": "Llenar",
-              "fit_contain": "Adaptar"
+              "fit_contain": "Adaptar",
+              "fit_natural": "Tamaño original",
+              "enlarge": "Haga clic para ampliar",
+              "lightbox": {
+                "close": "Cerrar",
+                "zoom_in": "Acercar",
+                "zoom_out": "Alejar",
+                "previous": "Imagen anterior",
+                "next": "Siguiente imagen"
+              }
             },
             "html": {
               "dialog_title": "Añadir HTML",
@@ -3084,7 +3093,8 @@
                 "body_2": "Describe qué ocurre en este paso del proceso.",
                 "heading_3": "Ponerlo en práctica",
                 "body_3": "Muestra cómo los alumnos aplican lo que acaban de ver."
-              }
+              },
+              "step_count": "Paso {current} de {total}"
             },
             "all_blocks": "Todos los bloques",
             "search_blocks": "Buscar bloques",

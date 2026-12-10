@@ -82,7 +82,7 @@ A downloadable document file. `link` is a signed download URL that stops working
 
 ## Image
 
-A single image. `fit` decides whether it fills its frame or keeps its aspect ratio inside it.
+A single image. `fit` is `cover` (the default when omitted; the image is cropped to fill a 16:9 frame), `contain` (the whole image is shown inside that 16:9 frame) or `natural` (the whole image at its own shape, no wider than the lesson column or the file's own width). Any other value is rejected.
 
 ```json
 {
@@ -132,7 +132,7 @@ Flip cards with a question on the front and the answer on the back, for study. N
 
 ## Tabs
 
-Up to 10 tabs, each with a name, a short note and an optional image or video. A tab's one image or video sits in `media`, and `kind` says which of the two it is.
+Up to 10 tabs, each with a name, a short note and an optional image or video. A tab's one image or video sits in `media`, and `kind` says which of the two it is. A tab's image `data` takes the same fields as an Image block, including `fit`.
 
 ```json
 {

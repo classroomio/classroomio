@@ -2845,7 +2845,16 @@
               "alt_placeholder": "Beskriv billedet for elever, der bruger hjælpemidler",
               "fit": "Passe",
               "fit_cover": "Fylde",
-              "fit_contain": "Passe"
+              "fit_contain": "Passe",
+              "fit_natural": "Original størrelse",
+              "enlarge": "Klik for at forstørre",
+              "lightbox": {
+                "close": "Luk",
+                "zoom_in": "Zoom ind",
+                "zoom_out": "Zoom ud",
+                "previous": "Forrige billede",
+                "next": "Næste billede"
+              }
             },
             "html": {
               "dialog_title": "Tilføj HTML",
@@ -3084,7 +3093,8 @@
                 "body_2": "Beskriv, hvad der sker i dette trin af processen.",
                 "heading_3": "Brug det i praksis",
                 "body_3": "Vis, hvordan deltagerne anvender det, de lige har set."
-              }
+              },
+              "step_count": "Trin {current} af {total}"
             },
             "all_blocks": "Alle blokke",
             "search_blocks": "Søg i blokke",

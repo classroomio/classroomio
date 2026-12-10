@@ -3289,7 +3289,16 @@
               "alt_placeholder": "Yardımcı teknoloji kullanan öğrenciler için görseli açıklayın.",
               "fit": "Yerleştirmek",
               "fit_cover": "Doldurmak",
-              "fit_contain": "Yerleştirmek"
+              "fit_contain": "Yerleştirmek",
+              "fit_natural": "Orijinal boyut",
+              "enlarge": "Büyütmek için tıklayın",
+              "lightbox": {
+                "close": "Kapat",
+                "zoom_in": "Yakınlaştır",
+                "zoom_out": "Uzaklaştır",
+                "previous": "Önceki resim",
+                "next": "Sonraki resim"
+              }
             },
             "html": {
               "dialog_title": "HTML ekle",
@@ -3528,7 +3537,8 @@
                 "body_2": "Sürecin bu adımında neler olduğunu açıklayın.",
                 "heading_3": "Uygulamaya geçirmek",
                 "body_3": "Öğrencilerin az önce gördüklerini nasıl uyguladığını gösterin."
-              }
+              },
+              "step_count": "Adım {current}/{total}"
             },
             "all_blocks": "Tüm bloklar",
             "search_blocks": "Blok ara",

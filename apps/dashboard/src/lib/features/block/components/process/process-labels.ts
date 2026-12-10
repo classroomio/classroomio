@@ -19,7 +19,8 @@ export function getProcessLabels(): ProcessBlockLabels {
     back: t.get(`${KEY}.back`),
     next: t.get(`${KEY}.next`),
     startOver: t.get(`${KEY}.start_over`),
-    progress: t.get(`${KEY}.progress`)
+    progress: t.get(`${KEY}.progress`),
+    stepCount: (current, total) => t.get(`${KEY}.step_count`, { current, total })
   };
 }
 

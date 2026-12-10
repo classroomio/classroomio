@@ -86,6 +86,16 @@ describe('block registry', () => {
     expect(getBlockAssetId('html', page)).toBe(ASSET_ID);
   });
 
+  it('accepts the cover, contain and natural image fits only', () => {
+    const image = (fit: string) => ({ type: 'image', data: { url: 'https://example.com/a.png', fit } });
+
+    for (const fit of ['cover', 'contain', 'natural']) {
+      expect(ZBlockCreate.safeParse(image(fit)).success).toBe(true);
+    }
+    expect(ZBlockCreate.safeParse(image('stretch')).success).toBe(false);
+    expect(ZBlockCreate.safeParse({ type: 'image', data: { url: 'https://example.com/a.png' } }).success).toBe(true);
+  });
+
   it('requires at least one flashcard with a unique id', () => {
     const card = { id: 'a', question: 'Q', answer: 'A' };
 

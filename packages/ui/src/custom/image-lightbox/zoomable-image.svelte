@@ -9,9 +9,11 @@
     onclick: () => void;
     class?: string;
     imageClass?: string;
+    onload?: () => void;
+    onerror?: () => void;
   }
 
-  let { src, alt, enlargeLabel, onclick, class: className = '', imageClass = '' }: Props = $props();
+  let { src, alt, enlargeLabel, onclick, class: className = '', imageClass = '', onload, onerror }: Props = $props();
 </script>
 
 <button
@@ -23,7 +25,7 @@
   aria-label={enlargeLabel}
   {onclick}
 >
-  <img {src} {alt} class={cn('ui:block ui:h-full ui:w-full ui:object-contain', imageClass)} />
+  <img {src} {alt} class={cn('ui:block ui:h-full ui:w-full ui:object-contain', imageClass)} {onload} {onerror} />
   <span
     class="ui:pointer-events-none ui:absolute ui:bottom-2 ui:right-2 ui:inline-flex ui:translate-y-0.5 ui:items-center ui:gap-1.5 ui:rounded-md ui:bg-black/70 ui:px-2 ui:py-1 ui:text-xs ui:text-white ui:opacity-0 ui:transition ui:duration-150 ui:group-hover:translate-y-0 ui:group-hover:opacity-100 ui:group-focus-visible:translate-y-0 ui:group-focus-visible:opacity-100"
   >

@@ -2845,7 +2845,16 @@
               "alt_placeholder": "Descreva a imagem para alunos que utilizam tecnologia assistiva.",
               "fit": "Ajustar",
               "fit_cover": "Preencher",
-              "fit_contain": "Ajustar"
+              "fit_contain": "Ajustar",
+              "fit_natural": "Tamanho original",
+              "enlarge": "Clique para ampliar",
+              "lightbox": {
+                "close": "Fechar",
+                "zoom_in": "Ampliar",
+                "zoom_out": "Diminuir zoom",
+                "previous": "Imagem anterior",
+                "next": "Próxima imagem"
+              }
             },
             "html": {
               "dialog_title": "Adicionar HTML",
@@ -3084,7 +3093,8 @@
                 "body_2": "Descreva o que acontece nesta etapa do processo.",
                 "heading_3": "Colocando em prática",
                 "body_3": "Mostre como os alunos aplicam o que acabaram de ver."
-              }
+              },
+              "step_count": "Etapa {current} de {total}"
             },
             "all_blocks": "Todos os blocos",
             "search_blocks": "Pesquisar blocos",

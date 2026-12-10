@@ -99,7 +99,7 @@
   }
 
   const triggerClass =
-    'ui:text-muted-foreground ui:hover:text-foreground ui:data-[state=active]:bg-primary ui:data-[state=active]:text-primary-foreground ui:dark:data-[state=active]:bg-primary ui:dark:data-[state=active]:text-primary-foreground ui:dark:data-[state=active]:border-transparent ui:h-auto ui:max-w-[260px] ui:flex-none ui:rounded-full ui:border-0 ui:py-1.5 ui:text-[13px] ui:font-semibold ui:data-[state=active]:shadow-none ui:max-[560px]:py-1 ui:max-[560px]:text-[12.5px]';
+    'ui:text-muted-foreground ui:hover:text-foreground ui:data-[state=active]:bg-primary ui:data-[state=active]:text-primary-foreground ui:dark:data-[state=active]:bg-primary ui:dark:data-[state=active]:text-primary-foreground ui:dark:data-[state=active]:border-transparent ui:h-auto ui:max-w-full ui:flex-none ui:rounded-full ui:whitespace-normal ui:text-balance ui:border-0 ui:py-1.5 ui:text-[13px] ui:font-semibold ui:data-[state=active]:shadow-none ui:max-[560px]:py-1 ui:max-[560px]:text-[12.5px]';
 </script>
 
 <div
@@ -146,7 +146,7 @@
     <Tabs.Root value={activeTab.id} onValueChange={(value) => (requestedTabId = value)} class="ui:gap-0">
       <div
         class={cn(
-          'ui:border-border ui:bg-card ui:flex ui:max-w-full ui:items-center ui:overflow-x-auto ui:rounded-full ui:border ui:p-0.5 ui:shadow-xs ui:[scrollbar-width:none] ui:max-[560px]:self-stretch',
+          'ui:border-border ui:bg-card ui:flex ui:max-w-full ui:flex-wrap ui:items-center ui:rounded-[1.25rem] ui:border ui:p-0.5 ui:shadow-xs ui:max-[560px]:self-stretch',
           align === 'left' && 'ui:self-start',
           align === 'center' && 'ui:self-center',
           align === 'right' && 'ui:self-end'
@@ -154,7 +154,12 @@
       >
         <Tabs.List
           aria-label={labels.tabList}
-          class="ui:h-auto ui:w-auto ui:shrink-0 ui:justify-start ui:gap-0 ui:rounded-none ui:bg-transparent ui:p-0"
+          class={cn(
+            'ui:h-auto ui:w-auto ui:min-w-0 ui:flex-wrap ui:gap-0 ui:rounded-none ui:bg-transparent ui:p-0',
+            align === 'left' && 'ui:justify-start',
+            align === 'center' && 'ui:justify-center',
+            align === 'right' && 'ui:justify-end'
+          )}
         >
           {#each tabs as tab (tab.id)}
             {@const isActive = tab.id === activeTab.id}
@@ -211,7 +216,7 @@
                 class={cn(triggerClass, 'ui:px-3.5 ui:max-[560px]:px-3')}
                 data-testid={testId ? `${testId}-tab-${tab.id}` : undefined}
               >
-                <span class="ui:truncate">{tab.name || labels.untitledTab}</span>
+                <span>{tab.name || labels.untitledTab}</span>
               </Tabs.Trigger>
             {/if}
           {/each}

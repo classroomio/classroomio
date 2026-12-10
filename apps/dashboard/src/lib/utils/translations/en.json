@@ -3473,7 +3473,16 @@
               "alt_placeholder": "Describe the image for learners using assistive technology",
               "fit": "Fit",
               "fit_cover": "Fill",
-              "fit_contain": "Fit"
+              "fit_contain": "Fit",
+              "fit_natural": "Original size",
+              "enlarge": "Click to enlarge",
+              "lightbox": {
+                "close": "Close",
+                "zoom_in": "Zoom in",
+                "zoom_out": "Zoom out",
+                "previous": "Previous image",
+                "next": "Next image"
+              }
             },
             "html": {
               "dialog_title": "Add HTML",
@@ -3672,6 +3681,7 @@
               "next": "Next",
               "start_over": "Start over",
               "progress": "Process progress",
+              "step_count": "Step {current} of {total}",
               "new_step_heading": "New step",
               "new_step_body": "Describe this step.",
               "example": {

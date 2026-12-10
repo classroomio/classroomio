@@ -2845,7 +2845,16 @@
               "alt_placeholder": "Mô tả hình ảnh cho người học sử dụng công nghệ hỗ trợ.",
               "fit": "Phù hợp",
               "fit_cover": "Đổ đầy",
-              "fit_contain": "Phù hợp"
+              "fit_contain": "Phù hợp",
+              "fit_natural": "Kích thước ban đầu",
+              "enlarge": "Bấm vào để phóng to",
+              "lightbox": {
+                "close": "Đóng",
+                "zoom_in": "Phóng to",
+                "zoom_out": "Thu nhỏ",
+                "previous": "Hình ảnh trước đó",
+                "next": "Hình ảnh tiếp theo"
+              }
             },
             "html": {
               "dialog_title": "Thêm HTML",
@@ -3084,7 +3093,8 @@
                 "body_2": "Mô tả điều gì diễn ra ở bước này của quy trình.",
                 "heading_3": "Áp dụng vào thực tế",
                 "body_3": "Cho thấy người học áp dụng những gì họ vừa xem như thế nào."
-              }
+              },
+              "step_count": "Bước {current} / {total}"
             },
             "all_blocks": "Tất cả khối",
             "search_blocks": "Tìm khối",
