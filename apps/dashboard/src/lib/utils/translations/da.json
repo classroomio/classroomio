@@ -656,14 +656,7 @@
   },
   "my_learning": {
     "heading": "Min Læring",
-    "progress": "I gang",
-    "complete": "Komplet",
     "search": "Søg efter kurser",
-    "not_in_progress": "Intet kursus i gang",
-    "any_progress": "Ethvert kursus, du starter, vil blive vist her",
-    "not_completed": "Intet kursus gennemført",
-    "any_course": "Ethvert kursus, du gennemfører, vil blive vist her",
-    "find_courses": "Find kurser",
     "pending_invites": {
       "description": "Accepter dem for at begynde at lære.",
       "review": "Gennemse invitationer",

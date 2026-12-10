@@ -656,14 +656,7 @@
   },
   "my_learning": {
     "heading": "Meu aprendizado",
-    "progress": "Em andamento",
-    "complete": "Completo",
     "search": "Pesquisar cursos",
-    "not_in_progress": "Nenhum curso em andamento",
-    "any_progress": "Qualquer curso que você iniciar será exibido aqui",
-    "not_completed": "Nenhum curso concluído",
-    "any_course": "Qualquer curso que você concluir será exibido aqui",
-    "find_courses": "Encontre cursos",
     "pending_invites": {
       "description": "Aceite-os para começar a aprender.",
       "review": "Ver convites",

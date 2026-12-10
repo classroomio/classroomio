@@ -6172,14 +6172,7 @@
   },
   "my_learning": {
     "heading": "Il mio apprendimento",
-    "progress": "In corso",
-    "complete": "Completare",
     "search": "Cerca corsi",
-    "not_in_progress": "Nessun corso in corso",
-    "any_progress": "Qualsiasi corso avviato verrà visualizzato qui",
-    "not_completed": "Nessun corso completato",
-    "any_course": "Tutti i corsi completati verranno visualizzati qui",
-    "find_courses": "Trova corsi",
     "pending_invites": {
       "description": "Accettali per iniziare a imparare.",
       "review": "Rivedi gli inviti",

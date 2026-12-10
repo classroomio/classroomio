@@ -656,14 +656,7 @@
   },
   "my_learning": {
     "heading": "Moja nauka",
-    "progress": "W toku",
-    "complete": "Kompletny",
     "search": "Wyszukaj kursy",
-    "not_in_progress": "Brak kursu w toku",
-    "any_progress": "Tutaj wyświetli się każdy rozpoczęty kurs",
-    "not_completed": "Żaden kurs nie został ukończony",
-    "any_course": "Tutaj wyświetli się każdy ukończony kurs",
-    "find_courses": "Znajdź kursy",
     "pending_invites": {
       "description": "Zaakceptuj je, aby zacząć naukę.",
       "review": "Zobacz zaproszenia",

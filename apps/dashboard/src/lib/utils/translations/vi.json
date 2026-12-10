@@ -656,14 +656,7 @@
   },
   "my_learning": {
     "heading": "Học tập của tôi",
-    "progress": "Đang tiến hành",
-    "complete": "Hoàn thành",
     "search": "Tìm kiếm khóa học",
-    "not_in_progress": "Không có khóa học nào đang diễn ra",
-    "any_progress": "Bất kỳ khóa học nào bạn bắt đầu sẽ được hiển thị ở đây",
-    "not_completed": "Không có khóa học nào hoàn thành",
-    "any_course": "Bất kỳ khóa học nào bạn hoàn thành sẽ được hiển thị ở đây",
-    "find_courses": "Tìm khóa học",
     "pending_invites": {
       "description": "Hãy chấp nhận để bắt đầu học.",
       "review": "Xem lời mời",

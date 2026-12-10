@@ -6382,14 +6382,7 @@
   },
   "my_learning": {
     "heading": "My Learning",
-    "progress": "In progress",
-    "complete": "Complete",
     "search": "Search courses",
-    "not_in_progress": "No Course In progress",
-    "any_progress": "Any course that you start will be displayed here",
-    "not_completed": "No Course Completed",
-    "any_course": "Any course that you complete will be displayed here",
-    "find_courses": "Find courses",
     "pending_invites": {
       "title": "You have pending invitations",
       "description": "Accept them to start learning.",

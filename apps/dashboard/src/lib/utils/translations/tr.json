@@ -6172,14 +6172,7 @@
   },
   "my_learning": {
     "heading": "Öğrenimlerim",
-    "progress": "Devam ediyor",
-    "complete": "Tamamlandı",
     "search": "Kurslarda ara",
-    "not_in_progress": "Devam Eden Kurs Yok",
-    "any_progress": "Başladığınız herhangi bir kurs burada görüntülenecektir",
-    "not_completed": "Tamamlanan Kurs Yok",
-    "any_course": "Tamamladığınız herhangi bir kurs burada görüntülenecektir",
-    "find_courses": "Bul kurslar",
     "pending_invites": {
       "description": "Öğrenmeye başlamak için onları kabul et.",
       "review": "Davetleri incele",

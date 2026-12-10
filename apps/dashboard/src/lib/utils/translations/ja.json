@@ -6385,14 +6385,7 @@
   },
   "my_learning": {
     "heading": "私の学び",
-    "progress": "進行中",
-    "complete": "完了",
     "search": "コースを探す",
-    "not_in_progress": "進行中のコースはありません",
-    "any_progress": "開始したコースがここに表示されます",
-    "not_completed": "完了したコースはありません",
-    "any_course": "完了したコースはここに表示されます",
-    "find_courses": "コースを探す",
     "pending_invites": {
       "title": "保留中のコースへの招待があります",
       "description": "彼らを受け入れて学習を始めてください。",

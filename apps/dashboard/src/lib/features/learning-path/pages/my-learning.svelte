@@ -10,6 +10,7 @@
   import { Search } from '@cio/ui/custom/search';
   import { SortPopover, ViewToggle } from '$features/ui';
   import { PathIcon } from '@cio/ui/custom/moving-icons';
+  import PendingInvitationsBanner from '$features/invite/components/pending-invitations-banner.svelte';
   import { CourseCard, LearningPathCard, type CourseCardLabels, type LearningPathCardLabels } from '@cio/ui';
   import { ENROLLED_DEFAULT_ORDER, ENROLLED_SORT_BY, type TEnrolledSortBy } from '@cio/utils/validation/organization';
   import { t } from '$lib/utils/functions/translations';
@@ -202,6 +203,8 @@
     moreCourses: $t('learningPath.card.more_courses')
   });
 </script>
+
+<PendingInvitationsBanner />
 
 {#if heroPath || heroCourse}
   <section class="mb-5">
