@@ -87,6 +87,8 @@
   const TICK_BASE_PX = 10;
   const TICK_ACTIVE_PX = 16;
   const TICK_MAGNIFIED_PX = [28, 20, 14];
+  const TICK_ROW_PX = 10;
+  const RAIL_PADDING_Y_PX = 4;
   const HIGHLIGHT_MS = 1600;
   const DRAG_END_GRACE_MS = 250;
   const flipDurationMs = 180;
@@ -101,16 +103,22 @@
   let dragHintDismissed = $state(true);
   let activeMenuGapIndex = $state<number | null>(null);
   let railTooltipDismissed = $state(false);
-  let hoveredTickIndex = $state<number | null>(null);
-  let tooltipIndex = $state(0);
-  let tooltipTopPx = $state(0);
+  let hoveredItemId = $state<string | null>(null);
+  let tooltipItemId = $state('');
   let slideTooltip = $state(false);
   let suppressAutoActiveUntil = 0;
   let scrollFrame: number | undefined;
 
   const showRail = $derived(railEnabled && orderedItems.length > 0);
+  const hoveredTickIndex = $derived.by(() => {
+    const index = orderedItems.findIndex((item) => item.id === hoveredItemId);
+
+    return index === -1 ? null : index;
+  });
   const tooltipVisible = $derived(hoveredTickIndex !== null && !railTooltipDismissed);
-  const tooltipItem = $derived(orderedItems[tooltipIndex]);
+  const tooltipIndex = $derived(orderedItems.findIndex((item) => item.id === tooltipItemId));
+  const tooltipTopPx = $derived(RAIL_PADDING_Y_PX + Math.max(0, tooltipIndex) * TICK_ROW_PX + TICK_ROW_PX / 2);
+  const tooltipItem = $derived(tooltipIndex === -1 ? undefined : orderedItems[tooltipIndex]);
   const tooltipTitle = $derived(
     tooltipItem ? (itemTitle?.(tooltipItem, tooltipIndex) ?? goToBlockLabel(tooltipIndex + 1)) : ''
   );
@@ -309,21 +317,20 @@
     };
   }
 
-  function showTickTooltip(index: number, tick: HTMLElement) {
+  function showTickTooltip(itemId: string) {
     slideTooltip = tooltipVisible;
-    tooltipIndex = index;
-    tooltipTopPx = tick.offsetTop + tick.offsetHeight / 2;
+    tooltipItemId = itemId;
     railTooltipDismissed = false;
-    hoveredTickIndex = index;
+    hoveredItemId = itemId;
   }
 
-  function hideTickTooltipOnBlur(index: number, event: FocusEvent & { currentTarget: HTMLElement }) {
+  function hideTickTooltipOnBlur(itemId: string, event: FocusEvent & { currentTarget: HTMLElement }) {
     const nextFocus = event.relatedTarget;
     const focusStaysOnRail =
       nextFocus instanceof Node && Boolean(event.currentTarget.parentElement?.contains(nextFocus));
     if (focusStaysOnRail) return;
 
-    if (hoveredTickIndex === index) hoveredTickIndex = null;
+    if (hoveredItemId === itemId) hoveredItemId = null;
   }
 
   function scrollToItem(itemId: string) {
@@ -399,9 +406,10 @@
         <aside
           onpointerleave={() => {
             railTooltipDismissed = false;
-            hoveredTickIndex = null;
+            hoveredItemId = null;
           }}
-          class="ui:fixed ui:top-1/2 ui:z-20 ui:hidden ui:shrink-0 ui:-translate-y-1/2 ui:flex-col ui:items-start ui:py-1 ui:lg:-ml-10 ui:lg:flex"
+          style:padding-block="{RAIL_PADDING_Y_PX}px"
+          class="ui:fixed ui:top-1/2 ui:z-20 ui:hidden ui:shrink-0 ui:-translate-y-1/2 ui:flex-col ui:items-start ui:lg:-ml-10 ui:lg:flex"
           aria-label={scrollRailLabel}
         >
           {#each orderedItems as item, index (item.id)}
@@ -414,11 +422,12 @@
               aria-label={description
                 ? `${goToBlockLabel(index + 1)}: ${title} — ${description}`
                 : `${goToBlockLabel(index + 1)}: ${title}`}
-              onpointerenter={(event) => showTickTooltip(index, event.currentTarget)}
-              onfocus={(event) => showTickTooltip(index, event.currentTarget)}
-              onblur={(event) => hideTickTooltipOnBlur(index, event)}
+              onpointerenter={() => showTickTooltip(item.id)}
+              onfocus={() => showTickTooltip(item.id)}
+              onblur={(event) => hideTickTooltipOnBlur(item.id, event)}
               aria-current={active ? 'true' : undefined}
-              class="ui:group/tick ui:relative ui:flex ui:h-2.5 ui:w-8 ui:cursor-pointer ui:items-center ui:pl-1"
+              style:height="{TICK_ROW_PX}px"
+              class="ui:group/tick ui:relative ui:flex ui:w-8 ui:cursor-pointer ui:items-center ui:pl-1"
             >
               <span
                 style:width="{getTickWidthPx(index, active)}px"
@@ -434,15 +443,15 @@
             aria-hidden="true"
             style:transform="translateY(calc({tooltipTopPx}px - 50%))"
             class={cn(
-              'ui:pointer-events-none ui:absolute ui:top-0 ui:left-full ui:pl-2 ui:duration-200 ui:ease-out ui:motion-reduce:transition-none',
+              'ui:absolute ui:top-0 ui:left-full ui:pl-2 ui:duration-200 ui:ease-out ui:motion-reduce:transition-none',
               slideTooltip ? 'ui:transition-[opacity,transform]' : 'ui:transition-opacity',
-              tooltipVisible ? 'ui:opacity-100' : 'ui:opacity-0'
+              tooltipVisible ? 'ui:opacity-100' : 'ui:pointer-events-none ui:opacity-0'
             )}
           >
             <div
               class="ui:bg-popover ui:text-popover-foreground ui:w-64 ui:rounded-lg ui:border ui:px-3 ui:py-2 ui:text-left ui:shadow-md"
             >
-              {#key tooltipIndex}
+              {#key tooltipItemId}
                 <div in:tooltipTextIn>
                   <span class="ui:block ui:truncate ui:text-sm ui:font-medium">{tooltipTitle}</span>
                   {#if tooltipDescription}
