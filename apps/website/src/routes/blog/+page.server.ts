@@ -1,4 +1,5 @@
 import { dev } from '$app/environment';
+import { getPublishedBlogPosts } from '$lib/server/blog';
 import { getChangelog } from '$lib/server/changelog';
 import type { BlogPost } from '$lib/utils/types';
 
@@ -6,8 +7,8 @@ export const prerender = false;
 
 /**
  * Renders on every request so the changelog posts come from the KV-cached feed, not from whatever the feed returned
- * at build time. Reads `getChangelog` directly instead of fetching `/api/changelog`, and the result is part of the
- * page data, so hydration renders the same list as the server.
+ * at build time. Returns the blog posts and changelog posts as page data, so hydration renders the same list as the
+ * server.
  */
 export async function load({ platform }) {
   const kv = dev ? null : platform?.env?.CACHE;
@@ -29,5 +30,7 @@ export async function load({ platform }) {
     externalUrl: entry.url
   }));
 
-  return { changelogPosts };
+  const posts = getPublishedBlogPosts();
+
+  return { posts, changelogPosts };
 }
