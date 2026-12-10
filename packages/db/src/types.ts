@@ -323,6 +323,8 @@ export type TLearningPathMemberCourse = typeof schema.learningPathMemberCourse.$
 export type TNewLearningPathMemberCourse = typeof schema.learningPathMemberCourse.$inferInsert;
 
 export type TLearningPathCertificateIssue = typeof schema.learningPathCertificateIssue.$inferSelect;
+export type TLearningPathCertificateIssueEvent = typeof schema.learningPathCertificateIssueEvent.$inferSelect;
+export type TNewLearningPathCertificateIssueEvent = typeof schema.learningPathCertificateIssueEvent.$inferInsert;
 export type TNewLearningPathCertificateIssue = typeof schema.learningPathCertificateIssue.$inferInsert;
 
 export type TCourseEnrollmentGrant = typeof schema.courseEnrollmentGrant.$inferSelect;

@@ -1,6 +1,7 @@
 import * as z from 'zod';
 
 import { COURSE_TYPE_VALUES } from '../../constants/course-type';
+import { CERTIFICATE_EVENT_ACTIONS } from '../../certificate/certificate-events';
 import { LEARNING_PATH_COURSE_STATUS, LEARNING_PATH_MEMBER_STATUS } from '../learning-path/learning-path';
 
 /**
@@ -23,6 +24,12 @@ export type TPublicApiPagination = z.infer<typeof ZPublicApiPagination>;
 const ZPublicApiLearningPathCertificate = z
   .object({
     isDownloadable: z.boolean().optional(),
+    expiresAfterMonths: z
+      .number()
+      .int()
+      .nullable()
+      .optional()
+      .describe('Months after issuance before the certificate expires; null or absent means it never expires.'),
     theme: z.string().optional(),
     design: z.record(z.string(), z.unknown()).optional().describe('Template, accent color, signatories and id format.'),
     emailMessage: z.string().nullable().optional()
@@ -265,13 +272,48 @@ export const ZPublicApiPathAnalytics = z.object({
 });
 
 export const ZPublicApiPathCertificateListItem = z.object({
+  id: z
+    .string()
+    .uuid()
+    .describe('The certificate id; pass it to the details, revoke, reinstate and metadata endpoints.'),
   memberId: z.string().uuid().describe('Pass it to the certificate download endpoint.'),
   profileId: z.string().uuid(),
   fullname: z.string().nullable(),
   email: z.string().nullable(),
-  certificateId: z.string().describe('The id printed on the certificate and used by its public verify page.'),
+  certificateId: z.string().describe('The id printed on the certificate.'),
+  verifyCode: z.string().nullable().describe('The code printed next to the QR, formatted XXXX-XXXX.'),
+  verifyUrl: z.string().nullable().describe('The public verification page for the code.'),
   issuedAt: z.string(),
-  status: z.enum(['valid', 'revoked'])
+  expiresAt: z.string().nullable().describe('When the certificate expires, null if it does not expire.'),
+  revokedAt: z.string().nullable(),
+  status: z.enum(['valid', 'expired', 'revoked']).describe('Derived at read time from revokedAt and expiresAt.')
+});
+
+export const ZPublicApiPathCertificateDetailResponse = z.object({
+  id: z.string().uuid(),
+  certificateId: z.string().describe('The id printed on the certificate.'),
+  learningPathId: z.string().uuid(),
+  profileId: z.string().uuid(),
+  fullname: z.string().nullable(),
+  email: z.string().nullable(),
+  verifyCode: z.string().nullable(),
+  verifyUrl: z.string().nullable(),
+  status: z.enum(['valid', 'expired', 'revoked']),
+  issuedAt: z.string(),
+  expiresAt: z.string().nullable(),
+  revokedAt: z.string().nullable(),
+  metadata: z.record(z.string(), z.string()).nullable(),
+  events: z
+    .array(
+      z.object({
+        action: z.enum(CERTIFICATE_EVENT_ACTIONS),
+        actorId: z.string().nullable().describe('Who revoked or reinstated it, null if that profile was deleted.'),
+        actorName: z.string().nullable(),
+        reason: z.string().nullable().describe('The revocation reason; null for reinstatements.'),
+        createdAt: z.string()
+      })
+    )
+    .describe('Revoke and reinstate history, newest first.')
 });
 
 const ZPublicApiEnrolledCourseItem = z
@@ -356,6 +398,15 @@ export const ZPublicApiNullablePathInviteLinkResponse = successWith(ZPublicApiPa
 export const ZPublicApiPathAnalyticsResponse = successWith(ZPublicApiPathAnalytics);
 export const ZPublicApiAvailablePathCoursesResponse = pagedList(ZPublicApiAvailablePathCourse);
 export const ZPublicApiPathCertificatesResponse = pagedList(ZPublicApiPathCertificateListItem);
+export const ZPublicApiPathCertificateDetailEnvelope = successWith(ZPublicApiPathCertificateDetailResponse);
+export const ZPublicApiPathCertificateActionEnvelope = successWith(
+  z.object({
+    certificateId: z.string(),
+    status: z.enum(['valid', 'expired', 'revoked']),
+    revokedAt: z.string().nullable(),
+    metadata: z.record(z.string(), z.string()).nullable()
+  })
+);
 export const ZPublicApiPathCourseLinksResponse = successWith(z.array(ZPublicApiPathCourseLink));
 export const ZPublicApiPathCourseLinkResponse = successWith(ZPublicApiPathCourseLink);
 export const ZPublicApiReorderPathCoursesResponse = successWith(z.object({ reordered: z.boolean() }).passthrough());

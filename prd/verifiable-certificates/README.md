@@ -42,7 +42,7 @@ The alphabet used here is `23456789ABCDEFGHJKMNPQRSTUVWXYZ`: digits 2 to 9 (8) p
 1. **Paid plans only.** The public verification page, QR code and verify code are available to paid plans (the same `!isFreePlan` gate as certificate customization today; marketing name Growth and above). Free-plan certificates are unchanged: no code, no QR, no public page. The "Powered by ClassroomIO" footer on a Starter verification page is **removed from the spec**; pricing is the source of truth. Opening verification to Starter with our footer is a pricing decision and is not made here.
 2. **Fallback host when there is no custom domain.** The page always resolves on a ClassroomIO-hosted tenant URL, `https://<siteName>.<platform host>/verify/<code>`. Once the org has a verified custom domain, that URL permanently 301-redirects to `https://<customDomain>/verify/<code>`. The QR encodes the canonical URL at render time; old PDFs keep working because the fallback host never stops redirecting.
 3. **Custom fields get an authoring interface** (teacher-defined fields on the course certificate, values per learner). See [Custom fields](#custom-fields).
-4. **Multi-course certification tracks are out of scope.** They depend on Learning Paths ([`prd/learning-paths`](../learning-paths/README.md)), which owns path certificates. This PRD only requires that the verify page, code and revocation work for any certificate record, so a path certificate can plug in without rework. No path columns are added here.
+4. **Learning path certificates are verifiable too.** A path certificate has its own record with a verify code, expiry, revocation and metadata, and shares the one code namespace with course certificates, so the same `/verify` page and `GET /public-api/v1/certificates/verify/:code` resolve either. Path team actions (revoke, reinstate, validity) and their public API and MCP equivalents follow the course ones.
 5. **Status is derived at read time.** `revoked` if `revokedAt` is set, else `expired` if `expiresAt` is in the past, else `valid`. Expiry therefore flips the status the moment it passes, with no cron lag. The stored `status` column stays only because the compliance job writes it; it is never read for verification.
 6. **A certificate record exists for every issued certificate on a paid plan**, not just compliance courses. It is created on first eligibility or first download, idempotently.
 7. **The verify code is random, not derived.** 8 characters from the 31-character alphabet, shown as `XXXX-XXXX`, unique in the database, case-insensitive on lookup. The alphabet excludes `0`, `1`, `I`, `L` and `O`, so look-alike characters cannot be mistyped for each other.
@@ -64,7 +64,7 @@ The alphabet used here is `23456789ABCDEFGHJKMNPQRSTUVWXYZ`: digits 2 to 9 (8) p
 | Custom domain | `organization.customDomain`, Cloudflare flow (`custom-domain-cloudflare`) | Source for the redirect target |
 | Tenant routing | `apps/tenant-router` and `?org=<siteName>` locally | Resolves the fallback host |
 | Webhooks | `course.certificate.issued` carries `displayId` | Add `verifyCode` and `verifyUrl`; `id` becomes non-null for paid orgs. Update the zod schema and `apps/docs/content/docs/developers/webhooks.mdx` |
-| Path certificates | Not built; specified in `prd/learning-paths` | Dependency, not this PRD |
+| Path certificates | `learning_path_certificate_issue`, with its own code, expiry, revocation and metadata; shares the code namespace | Resolved by the same `/verify` page and keyed verify endpoint |
 
 ## Product Goals
 
@@ -76,7 +76,7 @@ The alphabet used here is `23456789ABCDEFGHJKMNPQRSTUVWXYZ`: digits 2 to 9 (8) p
 
 ## Non-Goals (v1)
 
-- Multi-course tracks and path certificates (Learning Paths owns them).
+- Custom fields on learning path certificates (metadata is supported; the authoring interface is course-only).
 - Opening verification to the free plan (issuing verifiable certificates is paid-plan gated; the keyed `GET /public-api/v1/certificates/verify/:code` is the third-party API).
 - Verifying certificates already issued before this ships. They carry no code; only newly rendered certificates do.
 - Digital signatures, blockchain anchoring, Open Badges export, LinkedIn "Add to profile". Signed credentials (Open Badges 3.0, which builds on W3C Verifiable Credentials) are a possible later phase so wallets and other platforms can check a credential without calling us. The 1EdTech certification covers issuing software, not individual badges, and is not needed for v1.
@@ -217,7 +217,7 @@ Implement it by reusing `getDashboardBaseUrl(org)` in `@cio/core/config/dashboar
 
 | Method | Path | Auth | Purpose |
 | --- | --- | --- | --- |
-| GET | `/verify/:code` | Public, rate limited | Resolve a code to the public view model (status, recipient name, course, org brand, dates, custom fields) |
+| GET | `/verify/:code` | Public, rate limited | Resolve a code to the public view model (type, status, recipient name, course or path title, org brand, dates, custom fields) |
 | GET | `/public-api/v1/certificates/verify/:code` | API key `course:certificate:read` | Verify a certificate by code for third parties (same 404/null for unknown/foreign/malformed; no plan check) |
 | GET | `/course/:courseId/certificates/:memberId` | Course team | Certificate details and revoke/reinstate history for the People drawer |
 | GET | `/public-api/v1/courses/:courseId/certificates/:certificateId` | API key `course:certificate:read` + course team | Full certificate details (profile, verify code, status `valid`/`expired`/`revoked`, metadata, expiry, and `events`: the revoke/reinstate history, newest first, with actor, time and revocation reason) |

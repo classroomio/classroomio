@@ -8,6 +8,7 @@ const PATH_ID = '11111111-1111-4111-8111-111111111111';
 const COURSE_ID = '22222222-2222-4222-8222-222222222222';
 const MEMBER_ID = '33333333-3333-4333-8333-333333333333';
 const PROFILE_ID = '44444444-4444-4444-8444-444444444444';
+const CERTIFICATE_ID = '55555555-5555-4555-8555-555555555555';
 const SHORT_PATH_ID = 'AbCd1234';
 const PATH_ROOT = `/public-api/v1/learning-paths/${PATH_ID}`;
 
@@ -358,6 +359,38 @@ const TOOL_CASES: ToolCase[] = [
     args: { pathId: PATH_ID, search: 'ada' },
     annotations: READ_ONLY,
     request: { method: 'GET', pathname: `${PATH_ROOT}/certificates`, query: { page: '1', limit: '20', search: 'ada' } }
+  },
+  {
+    tool: 'get_learning_path_certificate_details',
+    args: { pathId: PATH_ID, certificateId: CERTIFICATE_ID },
+    annotations: READ_ONLY,
+    request: { method: 'GET', pathname: `${PATH_ROOT}/certificates/${CERTIFICATE_ID}` }
+  },
+  {
+    tool: 'revoke_learning_path_certificate',
+    args: { pathId: PATH_ID, certificateId: CERTIFICATE_ID, reason: 'Issued by mistake', note: 'duplicate' },
+    annotations: DESTRUCTIVE,
+    request: {
+      method: 'POST',
+      pathname: `${PATH_ROOT}/certificates/${CERTIFICATE_ID}/revoke`,
+      body: { reason: 'Issued by mistake', note: 'duplicate' }
+    }
+  },
+  {
+    tool: 'reinstate_learning_path_certificate',
+    args: { pathId: PATH_ID, certificateId: CERTIFICATE_ID },
+    annotations: WRITE_IDEMPOTENT,
+    request: { method: 'POST', pathname: `${PATH_ROOT}/certificates/${CERTIFICATE_ID}/reinstate` }
+  },
+  {
+    tool: 'update_learning_path_certificate_metadata',
+    args: { pathId: PATH_ID, certificateId: CERTIFICATE_ID, metadata: { cohort: '2026' } },
+    annotations: WRITE_IDEMPOTENT,
+    request: {
+      method: 'PUT',
+      pathname: `${PATH_ROOT}/certificates/${CERTIFICATE_ID}/metadata`,
+      body: { metadata: { cohort: '2026' } }
+    }
   }
 ];
 
@@ -406,6 +439,21 @@ describe('learning path tools', () => {
     expect(recorded.pathname).toBe(request.pathname);
     expect(recorded.query).toEqual(request.query ?? {});
     expect(recorded.body).toEqual(request.body);
+  });
+
+  it('rejects a revoke without a reason and metadata beyond five keys before any request', async () => {
+    const tools = registerTools(createClient());
+    const metadata = Object.fromEntries(['a', 'b', 'c', 'd', 'e', 'f'].map((key) => [key, 'v']));
+
+    await expect(
+      tools.get('revoke_learning_path_certificate')!.handler({ pathId: PATH_ID, certificateId: CERTIFICATE_ID })
+    ).rejects.toThrow();
+    await expect(
+      tools
+        .get('update_learning_path_certificate_metadata')!
+        .handler({ pathId: PATH_ID, certificateId: CERTIFICATE_ID, metadata })
+    ).rejects.toThrow();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it.each(['../organization/courses', 'abc?x=1', 'abc#frag', 'short'])(

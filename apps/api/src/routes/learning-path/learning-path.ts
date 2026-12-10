@@ -5,6 +5,8 @@ import {
   ZEnrollInLearningPath,
   ZGetLearningPathsQuery,
   ZLearningPathCertificateDownloadRequest,
+  ZLearningPathCertificateIdParam,
+  ZLearningPathCertificatePersonParam,
   ZLearningPathCourseParam,
   ZLearningPathIdentifier,
   ZLearningPathIdParam,
@@ -14,10 +16,10 @@ import {
   ZPublicLearningPathsQuery,
   ZReorderLearningPathCourses,
   ZUpdateLearningPath,
-  ZUpdateLearningPathMemberRole,
-  ZVerifyLearningPathCertificateParam
+  ZUpdateLearningPathMemberRole
 } from '@cio/utils/validation/learning-path';
 import { ZToggleInviteLink } from '@cio/utils/validation/invite-link';
+import { ZCertificateRevoke } from '@cio/utils/validation/certificate/manage';
 import { ZAddableCoursesQuery } from '@cio/utils/validation/course';
 
 import type { TLearningPathCertificateDownloadRequest } from '@cio/utils/validation/learning-path';
@@ -48,7 +50,9 @@ import {
   reorderPathCoursesService,
   updateLearningPathService,
   updatePathMemberRoleService,
-  verifyLearningPathCertificateService
+  getPathMemberCertificateDetails,
+  reinstatePathCertificate,
+  revokePathCertificate
 } from '@api/services/learning-path';
 import { generateCertificatePdf, generateCertificatePng, sendCertificateFile } from '@api/utils/certificate';
 import {
@@ -138,20 +142,6 @@ export const learningPathRouter = new Hono()
     }
   })
 
-  /**
-   * GET /learning-path/certificates/:certificateId/verify
-   * Public certificate verification endpoint (unauthenticated)
-   */
-  .get('/certificates/:certificateId/verify', zValidator('param', ZVerifyLearningPathCertificateParam), async (c) => {
-    try {
-      const { certificateId } = c.req.valid('param');
-      const certificate = await verifyLearningPathCertificateService(certificateId);
-
-      return c.json({ success: true, data: certificate }, 200);
-    } catch (error) {
-      return handleError(c, error, 'Failed to verify learning path certificate');
-    }
-  })
   /**
    * GET /learning-path?organizationId=...
    * Lists learning paths for an organization (paginated)
@@ -475,6 +465,77 @@ export const learningPathRouter = new Hono()
         return c.json({ success: true, data: detail }, 200);
       } catch (error) {
         return handleError(c, error, 'Failed to get learning path member detail');
+      }
+    }
+  )
+
+  /**
+   * GET /learning-path/:pathId/certificates/:personId
+   * Returns a learner's certificate with the learner and its revoke/reinstate activity log
+   */
+  .get(
+    '/:pathId/certificates/:personId',
+    authMiddleware,
+    learningPathTeamMiddleware,
+    zValidator('param', ZLearningPathCertificatePersonParam),
+    async (c) => {
+      try {
+        const user = c.get('user')!;
+        const orgRoles = getOrgRoles(c);
+        const { pathId, personId } = c.req.valid('param');
+        const details = await getPathMemberCertificateDetails(pathId, personId, user.id, orgRoles);
+
+        return c.json({ success: true, data: details }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to get learning path certificate');
+      }
+    }
+  )
+
+  /**
+   * POST /learning-path/:pathId/certificates/:certificateId/revoke
+   * Revokes a learner's certificate; the reason is required
+   */
+  .post(
+    '/:pathId/certificates/:certificateId/revoke',
+    authMiddleware,
+    learningPathTeamMiddleware,
+    zValidator('param', ZLearningPathCertificateIdParam),
+    zValidator('json', ZCertificateRevoke),
+    async (c) => {
+      try {
+        const user = c.get('user')!;
+        const orgRoles = getOrgRoles(c);
+        const { pathId, certificateId } = c.req.valid('param');
+        const payload = c.req.valid('json');
+        const updated = await revokePathCertificate(pathId, certificateId, user.id, orgRoles, payload);
+
+        return c.json({ success: true, data: updated }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to revoke learning path certificate');
+      }
+    }
+  )
+
+  /**
+   * POST /learning-path/:pathId/certificates/:certificateId/reinstate
+   * Clears the revocation of a learner's certificate
+   */
+  .post(
+    '/:pathId/certificates/:certificateId/reinstate',
+    authMiddleware,
+    learningPathTeamMiddleware,
+    zValidator('param', ZLearningPathCertificateIdParam),
+    async (c) => {
+      try {
+        const user = c.get('user')!;
+        const orgRoles = getOrgRoles(c);
+        const { pathId, certificateId } = c.req.valid('param');
+        const updated = await reinstatePathCertificate(pathId, certificateId, user.id, orgRoles);
+
+        return c.json({ success: true, data: updated }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to reinstate learning path certificate');
       }
     }
   )

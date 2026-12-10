@@ -220,9 +220,6 @@ export async function evaluatePathCompletion(
       if (existingCert) {
         certificateId = existingCert.certificateId;
       } else {
-        const organization = await getOrganizationById(path.organizationId, dbClient);
-        const certificateTitle = path.name;
-        const certificateIssuer = organization?.name ?? '';
         const idFormat = path.certificate?.design?.idFormat;
 
         const cert = await issueLearningPathCertificate(
@@ -230,9 +227,8 @@ export async function evaluatePathCompletion(
             learningPathId: path.id,
             learningPathMemberId: member.id,
             profileId,
-            title: certificateTitle,
-            issuer: certificateIssuer,
-            idFormat
+            idFormat,
+            expiresAfterMonths: path.certificate?.expiresAfterMonths
           },
           dbClient
         );

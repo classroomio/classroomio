@@ -39,9 +39,13 @@ export const ZPublicApiIssuedCertificateListItemResponse = z.object({
 });
 
 export const ZPublicApiVerifyResultResponse = z.object({
+  type: z
+    .enum(['course', 'learning_path'])
+    .describe('Whether the certificate was issued for a course or a learning path.'),
   status: z.enum(['valid', 'expired', 'revoked']),
   recipientName: z.string(),
-  courseTitle: z.string(),
+  title: z.string().describe('The course or learning path title.'),
+  courseTitle: z.string().describe('Deprecated alias of title, kept for existing clients.'),
   orgName: z.string(),
   orgLogoUrl: z.string().optional(),
   accentColor: z.string(),

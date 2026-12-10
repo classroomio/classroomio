@@ -16,6 +16,7 @@
   import { ComingSoon } from '$features/ui';
   import { TruncatedWithTooltip } from '$features/ui';
   import { ROLE } from '@cio/utils/constants';
+  import { resolveCertificateStatus } from '@cio/utils/certificate/certificate-status';
   import type { LearningPathMemberItem } from '../../utils/types';
   import {
     formatPathShortDate,
@@ -37,6 +38,7 @@
     onView?: (member: LearningPathMemberItem) => void;
     onRemove?: (member: LearningPathMemberItem) => void;
     onChangeRole?: (member: LearningPathMemberItem) => void;
+    onOpenCertificate?: (member: LearningPathMemberItem) => void;
     onRowClick?: (member: LearningPathMemberItem, event: MouseEvent) => void;
     onRowKeydown?: (member: LearningPathMemberItem, event: KeyboardEvent) => void;
   }
@@ -52,6 +54,7 @@
     onView,
     onRemove,
     onChangeRole,
+    onOpenCertificate,
     onRowClick,
     onRowKeydown
   }: Props = $props();
@@ -65,6 +68,14 @@
   const progressPercent = $derived(getPathMemberProgressPercent(member) ?? 0);
   const isCompleted = $derived(member.status === 'COMPLETED');
   const isNotStarted = $derived(member.status === 'NOT_STARTED');
+  const certificateStatus = $derived(
+    member.certificate
+      ? resolveCertificateStatus({
+          revokedAt: member.certificate.revokedAt,
+          expiresAt: member.certificate.expiresAt
+        })
+      : null
+  );
 
   async function copyToClipboard(text: string) {
     try {
@@ -194,6 +205,35 @@
       {:else}
         <span class="ui:text-muted-foreground text-sm">—</span>
       {/if}
+    {:else}
+      <span class="ui:text-muted-foreground text-sm">—</span>
+    {/if}
+  </Table.Cell>
+
+  <Table.Cell class="min-w-[110px]">
+    {#if isStudent && member.certificate && certificateStatus}
+      <button
+        type="button"
+        class="ui:focus-visible:ring-ring rounded-md focus-visible:ring-2 focus-visible:outline-none"
+        data-testid="path-people-certificate-badge"
+        aria-label={$t('course.navItem.people.certificate')}
+        onclick={(event) => {
+          event.stopPropagation();
+          onOpenCertificate?.(member);
+        }}
+      >
+        {#if certificateStatus === 'valid'}
+          <Badge variant="outline" class="border-emerald-200 bg-emerald-50 text-emerald-700"
+            >{$t('course.navItem.people.certificate_drawer.status_valid')}</Badge
+          >
+        {:else if certificateStatus === 'expired'}
+          <Badge variant="outline" class="border-amber-200 bg-amber-50 text-amber-700"
+            >{$t('course.navItem.people.certificate_drawer.status_expired')}</Badge
+          >
+        {:else}
+          <Badge variant="destructive">{$t('course.navItem.people.certificate_drawer.status_revoked')}</Badge>
+        {/if}
+      </button>
     {:else}
       <span class="ui:text-muted-foreground text-sm">—</span>
     {/if}

@@ -31,7 +31,8 @@ const mocks = vi.hoisted(() => ({
   listLearningPathCertificatesService: vi.fn(),
   assembleLearningPathMemberCertificateRender: vi.fn(),
   generateCertificatePdf: vi.fn(),
-  generateCertificatePng: vi.fn()
+  generateCertificatePng: vi.fn(),
+  getOrganizationById: vi.fn()
 }));
 
 vi.mock('@api/services/learning-path/learning-path', async (importOriginal) => {
@@ -74,6 +75,19 @@ vi.mock('@api/services/learning-path/certificate', () => ({
   listLearningPathCertificatesService: mocks.listLearningPathCertificatesService,
   assembleLearningPathMemberCertificateRender: mocks.assembleLearningPathMemberCertificateRender
 }));
+
+vi.mock('@api/services/learning-path/certificate-manage', () => ({
+  getPathCertificateDetails: vi.fn(),
+  revokePathCertificate: vi.fn(),
+  reinstatePathCertificate: vi.fn(),
+  updatePathCertificateMetadata: vi.fn()
+}));
+
+vi.mock('@cio/db/queries', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@cio/db/queries')>();
+
+  return { ...actual, getOrganizationById: mocks.getOrganizationById };
+});
 
 vi.mock('@api/utils/certificate', () => ({
   generateCertificatePdf: mocks.generateCertificatePdf,

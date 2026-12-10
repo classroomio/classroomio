@@ -10,7 +10,9 @@ import type {
   getPublicApiLearningPathMemberService,
   listLearningPathsService,
   listPublicApiAvailablePathCoursesService,
+  getPublicApiLearningPathCertificateDetailsService,
   listPublicApiLearningPathCertificatesService,
+  reinstatePublicApiLearningPathCertificateService,
   listPublicApiLearningPathMembersService,
   removeCourseFromPublicApiPathService,
   removePublicApiLearningPathMemberService,
@@ -25,6 +27,8 @@ import {
   ZPublicApiNullablePathInviteLinkResponse,
   ZPublicApiPathAnalyticsResponse,
   ZPublicApiPathBulkEnrollmentStatusResponse,
+  ZPublicApiPathCertificateActionEnvelope,
+  ZPublicApiPathCertificateDetailEnvelope,
   ZPublicApiPathCertificatesResponse,
   ZPublicApiPathInviteLinkResponse,
   ZPublicApiPathMemberDetailResponse,
@@ -53,6 +57,7 @@ const PATH_ID = '22222222-2222-4222-8222-222222222222';
 const ORG_ID = '11111111-1111-4111-8111-111111111111';
 const COURSE_ID = '44444444-4444-4444-8444-444444444444';
 const AT = '2026-01-01T00:00:00.000Z';
+const CERTIFICATE_ID = '66666666-6666-4666-8666-666666666666';
 
 const PATH_ROW = {
   id: PATH_ID,
@@ -319,12 +324,17 @@ describe('v1 learning-path responses match the routes', () => {
     const certificates = {
       items: [
         {
+          id: CERTIFICATE_ID,
           memberId: MEMBER_ROW.id,
           profileId: MEMBER_ROW.profileId,
           fullname: 'Ada Lovelace',
           email: 'ada@test.dev',
           certificateId: 'N-0001',
+          verifyCode: 'ABCD-2345',
+          verifyUrl: 'https://acme.test/verify?code=ABCD-2345',
           issuedAt: AT,
+          expiresAt: null,
+          revokedAt: null,
           status: 'valid' as const
         }
       ],
@@ -337,6 +347,42 @@ describe('v1 learning-path responses match the routes', () => {
     expect(
       ZPublicApiPathCertificatesResponse.parse({ success: true, data: certificates.items, pagination: PAGINATION })
     ).toBeTruthy();
+  });
+
+  it('certificate details and actions match their response contracts', () => {
+    const details = {
+      id: CERTIFICATE_ID,
+      certificateId: 'N-0001',
+      learningPathId: PATH_ID,
+      profileId: MEMBER_ROW.profileId,
+      fullname: 'Ada Lovelace',
+      email: 'ada@test.dev',
+      verifyCode: 'ABCD-2345',
+      verifyUrl: 'https://acme.test/verify?code=ABCD-2345',
+      status: 'revoked' as const,
+      issuedAt: AT,
+      expiresAt: null,
+      revokedAt: AT,
+      metadata: { cohort: '2026' },
+      events: [
+        {
+          action: 'revoked' as const,
+          actorId: MEMBER_ROW.profileId,
+          actorName: 'Ada Lovelace',
+          reason: 'Issued by mistake',
+          createdAt: AT
+        }
+      ]
+    } satisfies Result<typeof getPublicApiLearningPathCertificateDetailsService>;
+    const action = {
+      certificateId: CERTIFICATE_ID,
+      status: 'valid' as const,
+      revokedAt: null,
+      metadata: null
+    } satisfies Result<typeof reinstatePublicApiLearningPathCertificateService>;
+
+    expect(ZPublicApiPathCertificateDetailEnvelope.parse({ success: true, data: details })).toBeTruthy();
+    expect(ZPublicApiPathCertificateActionEnvelope.parse({ success: true, data: action })).toBeTruthy();
   });
 
   it('enrolled returns kind-tagged items with pagination and counts', () => {

@@ -71,6 +71,15 @@ attempt that reaches that score. The student's best attempt counts. Set the rule
 
 Enter a date and time in **Course Completion Deadline**. Students must complete every required lesson and exercise at or before this datetime, in local time. A student who finishes exactly on the deadline still qualifies. Leave it empty for no deadline.
 
+## Learning path certificates
+
+A learning path certificate works like a course certificate and is verifiable in the same way. Open the path, go to **Certificate** and use **Settings**.
+
+- **Public verification:** on paid plans the downloaded certificate carries a verification code (`XXXX-XXXX`) and a QR code. Both open the same `https://<your domain>/verify?code=XXXX-XXXX` page that course certificates use, and the page names the learning path instead of a course. In **Customize design**, **QR Code position** picks the corner for the QR block.
+- **Validity:** under **Validity**, turn on **Certificates expire** and set how many months after issue they expire (1–120). Certificates issued from then on use the new rule; existing ones are not changed.
+- **Status and revoking:** the path **People** page has a **Certificate** column showing **Valid**, **Expired** or **Revoked** for each learner who finished. Select the badge to open the certificate drawer, where you can copy the code, read the activity history, and **Revoke** or **Reinstate** the certificate. A revocation needs a reason. A revoked certificate shows **Revoked** on the verify page and can't be downloaded.
+- **Automation:** the public API and MCP can read a path certificate's details, revoke or reinstate it, and set its metadata. See the API reference for Learning Path Certificates.
+
 ## Customize the design and add signatures
 
 Set up how the certificate looks before students download it. On the **Certificates** tab, open the **Design** sub-tab and click **Customize design** to open the certificate editor.

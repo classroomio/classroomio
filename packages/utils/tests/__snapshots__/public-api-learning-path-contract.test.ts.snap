@@ -32,6 +32,19 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
                       },
                     ],
                   },
+                  "expiresAfterMonths": {
+                    "anyOf": [
+                      {
+                        "maximum": 9007199254740991,
+                        "minimum": -9007199254740991,
+                        "type": "integer",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                    "description": "Months after issuance before the certificate expires; null or absent means it never expires.",
+                  },
                   "isDownloadable": {
                     "type": "boolean",
                   },
@@ -281,6 +294,19 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
                       "type": "null",
                     },
                   ],
+                },
+                "expiresAfterMonths": {
+                  "anyOf": [
+                    {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer",
+                    },
+                    {
+                      "type": "null",
+                    },
+                  ],
+                  "description": "Months after issuance before the certificate expires; null or absent means it never expires.",
                 },
                 "isDownloadable": {
                   "type": "boolean",

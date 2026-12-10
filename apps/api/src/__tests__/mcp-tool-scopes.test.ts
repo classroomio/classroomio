@@ -79,7 +79,8 @@ describe('MCP tool scopes', () => {
       'get_learning_path_bulk_enrollment_status',
       'get_learning_path_invite_link',
       'list_learning_path_certificates',
-      'download_learning_path_certificate'
+      'download_learning_path_certificate',
+      'get_learning_path_certificate_details'
     ];
     const writeTools = [
       'create_learning_path',
@@ -93,7 +94,10 @@ describe('MCP tool scopes', () => {
       'update_learning_path_member_role',
       'remove_learning_path_member',
       'create_learning_path_invite_link',
-      'set_learning_path_invite_link_revoked'
+      'set_learning_path_invite_link_revoked',
+      'revoke_learning_path_certificate',
+      'reinstate_learning_path_certificate',
+      'update_learning_path_certificate_metadata'
     ];
 
     for (const tool of readTools) expect(scopesOf(tool), tool).toEqual(['learning_path:read']);

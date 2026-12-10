@@ -22,6 +22,13 @@ export interface TLearningPathMemberWithProfile extends TLearningPathMember {
   profileEmail?: string | null;
   currentCourseTitle?: string | null;
   currentCourseOrder?: number | null;
+  certificate?: {
+    id: string;
+    verifyCode: string | null;
+    issuedAt: string;
+    expiresAt: string | null;
+    revokedAt: string | null;
+  } | null;
 }
 
 export interface TListMembersResult {
@@ -413,10 +420,19 @@ export async function listLearningPathMembers(
           avatarUrl: schema.profile.avatarUrl,
           profileEmail: schema.profile.email,
           currentCourseTitle: schema.course.title,
-          currentCourseOrder: pathCoursePositionSql()
+          currentCourseOrder: pathCoursePositionSql(),
+          certificateId: schema.learningPathCertificateIssue.id,
+          certificateVerifyCode: schema.learningPathCertificateIssue.verifyCode,
+          certificateIssuedAt: schema.learningPathCertificateIssue.issuedAt,
+          certificateExpiresAt: schema.learningPathCertificateIssue.expiresAt,
+          certificateRevokedAt: schema.learningPathCertificateIssue.revokedAt
         })
         .from(schema.learningPathMember)
         .leftJoin(schema.profile, eq(schema.learningPathMember.profileId, schema.profile.id))
+        .leftJoin(
+          schema.learningPathCertificateIssue,
+          eq(schema.learningPathCertificateIssue.learningPathMemberId, schema.learningPathMember.id)
+        )
         .leftJoin(
           schema.learningPathCourse,
           and(
@@ -447,7 +463,16 @@ export async function listLearningPathMembers(
         avatarUrl: row.avatarUrl,
         profileEmail: row.profileEmail ?? null,
         currentCourseTitle: row.currentCourseTitle,
-        currentCourseOrder: row.currentCourseOrder
+        currentCourseOrder: row.currentCourseOrder,
+        certificate: row.certificateId
+          ? {
+              id: row.certificateId,
+              verifyCode: row.certificateVerifyCode,
+              issuedAt: row.certificateIssuedAt as string,
+              expiresAt: row.certificateExpiresAt,
+              revokedAt: row.certificateRevokedAt
+            }
+          : null
       })),
       pagination: {
         page,

@@ -54,6 +54,10 @@ export const MCP_TOOL_CREDIT_COST = {
   get_learning_path_analytics: 0,
   list_learning_path_certificates: 0,
   download_learning_path_certificate: 0,
+  get_learning_path_certificate_details: 0,
+  revoke_learning_path_certificate: 1,
+  reinstate_learning_path_certificate: 1,
+  update_learning_path_certificate_metadata: 1,
   create_course_exercise_from_template: 1,
   delete_course_exercise: 1,
   add_exercise_question: 1,
@@ -385,7 +389,8 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'get_learning_path_invite_link' ||
     toolName === 'get_learning_path_analytics' ||
     toolName === 'list_learning_path_certificates' ||
-    toolName === 'download_learning_path_certificate'
+    toolName === 'download_learning_path_certificate' ||
+    toolName === 'get_learning_path_certificate_details'
   ) {
     return AUTOMATION_USAGE_CATEGORY.READ;
   }

@@ -199,7 +199,7 @@ A signatory's `signatureUrl` must be an http or https URL; other schemes are rej
 
 `list_course_certificates` lists the students who earned the course certificate, with when they earned it and when the certificate email was sent. It takes `page` and `limit` (default 20, max 100) and an optional `search` on name or email. `download_course_certificate` takes a `memberId` from that list and a `format` of `pdf` (default) or `png`.
 
-`verify_certificate` verifies a certificate by its printed code (`XXXX-XXXX`, case-insensitive, hyphens and spaces ignored). It needs `course:certificate:read` and returns the public view (status, recipient, course, organization, dates, custom fields) of a certificate in the key's organization. A malformed or unknown code, or one from another organization, fails with 404. It has no plan check, so certificates stay verifiable after a downgrade.
+`verify_certificate` verifies a certificate by its printed code (`XXXX-XXXX`, case-insensitive, hyphens and spaces ignored). It needs `course:certificate:read` and returns the public view (type, status, recipient, course or learning path title, organization, dates, custom fields) of a course or learning path certificate in the key's organization. A malformed or unknown code, or one from another organization, fails with 404. It has no plan check, so certificates stay verifiable after a downgrade.
 
 `get_course_certificate_details` returns full details for one issued certificate (`certificateId` from the list or details view) including profile, verify code, status (`valid`/`expired`/`revoked`), metadata, expiry and `events`, the revoke/reinstate history newest first with who acted, when and the revocation reason. `revoke_course_certificate` revokes with a required `reason` (max 500 chars) and an optional `note` (max 2000 chars), `reinstate_course_certificate` clears the revocation and records who reinstated it in `events`, and `update_certificate_metadata` replaces metadata (max 5 keys, ~40-char key, 500-char value). All four need `course:certificate:read` (details) or `course:certificate:write` (writes) plus the course team role.
 
@@ -365,6 +365,10 @@ Learning path tools:
 - `get_learning_path_analytics`
 - `list_learning_path_certificates`
 - `download_learning_path_certificate`
+- `get_learning_path_certificate_details`
+- `revoke_learning_path_certificate`
+- `reinstate_learning_path_certificate`
+- `update_learning_path_certificate_metadata`
 
 They call `/public-api/v1/learning-paths`. Path tools work with UUIDs or 8-character public IDs anywhere a path ID goes.
 
@@ -390,8 +394,12 @@ They call `/public-api/v1/learning-paths`. Path tools work with UUIDs or 8-chara
 | `create_learning_path_invite_link` | write, idempotent | creates the join link once; repeat calls return it |
 | `set_learning_path_invite_link_revoked` | write, idempotent | disables or re-enables the join link; the URL stays the same |
 | `get_learning_path_analytics` | read | summary, per-course funnel, stuck lessons and exercises, students |
-| `list_learning_path_certificates` | read | issued certificates, newest first, with the member id for downloading |
+| `list_learning_path_certificates` | read | issued certificates, newest first, with the member id for downloading, certificate id, verify code, status and expiry |
 | `download_learning_path_certificate` | read | a member's valid certificate as PDF or PNG; needs a plan with certificates |
+| `get_learning_path_certificate_details` | read | one certificate with its verify code and URL, status, dates, metadata and revoke/reinstate history |
+| `revoke_learning_path_certificate` | destructive | revokes a certificate with a required reason; the verify page then shows it as revoked |
+| `reinstate_learning_path_certificate` | write, idempotent | clears a revocation; the earlier revocation stays in the history |
+| `update_learning_path_certificate_metadata` | write, idempotent | replaces up to 5 custom key-value pairs; revoked certificates cannot be edited; needs a plan with certificates |
 
 Scopes: `learning_path:read` for reads, `learning_path:write` for writes, which includes adding and removing members. `get_learning_path_analytics` needs `analytics:read`. `update_learning_path_landing_page` sends `PATCH /public-api/v1/learning-paths/:pathId`, so it is metered as `update_learning_path` (1 credit).
 

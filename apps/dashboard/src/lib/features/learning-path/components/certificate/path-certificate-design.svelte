@@ -15,7 +15,9 @@
     orgName: $currentOrg.name || 'Organization',
     orgLogoUrl: $currentOrg.avatarUrl || undefined,
     date: new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: '2-digit' }),
-    certificateId: formatCertificateId(design.idFormat || undefined, CERTIFICATE_PREVIEW_SEQ, new Date())
+    certificateId: formatCertificateId(design.idFormat || undefined, CERTIFICATE_PREVIEW_SEQ, new Date()),
+    verifyCode: 'ABCD-EF01',
+    verifyUrl: 'https://learn.acme.com/verify?code=ABCD-EF01'
   });
 
   const publicId = $derived(path?.publicId ?? '');

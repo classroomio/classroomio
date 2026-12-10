@@ -23,7 +23,11 @@ const mocks = vi.hoisted(() => ({
   setPublicApiLearningPathInviteLinkRevokedService: vi.fn(),
   getPublicApiLearningPathAnalyticsService: vi.fn(),
   listPublicApiLearningPathCertificatesService: vi.fn(),
-  downloadPublicApiLearningPathCertificateService: vi.fn()
+  downloadPublicApiLearningPathCertificateService: vi.fn(),
+  getPublicApiLearningPathCertificateDetailsService: vi.fn(),
+  revokePublicApiLearningPathCertificateService: vi.fn(),
+  reinstatePublicApiLearningPathCertificateService: vi.fn(),
+  updatePublicApiLearningPathCertificateMetadataService: vi.fn()
 }));
 
 vi.mock('@api/services/v1/learning-paths', () => ({
@@ -47,7 +51,11 @@ vi.mock('@api/services/v1/learning-paths', () => ({
   setPublicApiLearningPathInviteLinkRevokedService: mocks.setPublicApiLearningPathInviteLinkRevokedService,
   getPublicApiLearningPathAnalyticsService: mocks.getPublicApiLearningPathAnalyticsService,
   listPublicApiLearningPathCertificatesService: mocks.listPublicApiLearningPathCertificatesService,
-  downloadPublicApiLearningPathCertificateService: mocks.downloadPublicApiLearningPathCertificateService
+  downloadPublicApiLearningPathCertificateService: mocks.downloadPublicApiLearningPathCertificateService,
+  getPublicApiLearningPathCertificateDetailsService: mocks.getPublicApiLearningPathCertificateDetailsService,
+  revokePublicApiLearningPathCertificateService: mocks.revokePublicApiLearningPathCertificateService,
+  reinstatePublicApiLearningPathCertificateService: mocks.reinstatePublicApiLearningPathCertificateService,
+  updatePublicApiLearningPathCertificateMetadataService: mocks.updatePublicApiLearningPathCertificateMetadataService
 }));
 
 import { v1LearningPathsRouter } from './index';
@@ -56,6 +64,7 @@ const PATH_ID = '22222222-2222-4222-8222-222222222222';
 const SHORT_ID = 'AbC123Xy';
 const MEMBER_ID = '33333333-3333-4333-8333-333333333333';
 const PROFILE_ID = '44444444-4444-4444-8444-444444444444';
+const CERTIFICATE_ID = '55555555-5555-4555-8555-555555555555';
 
 function addResult(overrides: { mode: 'completed' | 'queued'; requested: number; jobId?: string }) {
   return {
@@ -480,6 +489,77 @@ describe('v1 learning-paths routes', () => {
     });
   });
 
+  describe('certificate management', () => {
+    const certificateBase = `/${PATH_ID}/certificates/${CERTIFICATE_ID}`;
+    const params = { pathId: PATH_ID, certificateId: CERTIFICATE_ID };
+    const action = { certificateId: CERTIFICATE_ID, status: 'valid', revokedAt: null, metadata: null };
+
+    it('returns the details of a certificate', async () => {
+      mocks.getPublicApiLearningPathCertificateDetailsService.mockResolvedValue({ id: CERTIFICATE_ID });
+
+      const response = await createTestApp().request(certificateBase);
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ success: true, data: { id: CERTIFICATE_ID } });
+      expect(mocks.getPublicApiLearningPathCertificateDetailsService).toHaveBeenCalledWith('org-1', 'actor-1', params);
+    });
+
+    it('revokes with a reason and the key creator as actor', async () => {
+      mocks.revokePublicApiLearningPathCertificateService.mockResolvedValue({ ...action, status: 'revoked' });
+
+      const response = await createTestApp().request(
+        `${certificateBase}/revoke`,
+        json('POST', { reason: 'Issued by mistake', note: 'duplicate' })
+      );
+
+      expect(response.status).toBe(200);
+      expect(mocks.revokePublicApiLearningPathCertificateService).toHaveBeenCalledWith('org-1', 'actor-1', params, {
+        reason: 'Issued by mistake',
+        note: 'duplicate'
+      });
+    });
+
+    it('rejects a revoke without a reason before any service call', async () => {
+      const response = await createTestApp().request(`${certificateBase}/revoke`, json('POST', {}));
+
+      expect(response.status).toBe(400);
+      expect(mocks.revokePublicApiLearningPathCertificateService).not.toHaveBeenCalled();
+    });
+
+    it('rejects a certificate id that is not a uuid', async () => {
+      const response = await createTestApp().request(`/${PATH_ID}/certificates/not-a-uuid/reinstate`, {
+        method: 'POST'
+      });
+
+      expect(response.status).toBe(400);
+      expect(mocks.reinstatePublicApiLearningPathCertificateService).not.toHaveBeenCalled();
+    });
+
+    it('reinstates a certificate', async () => {
+      mocks.reinstatePublicApiLearningPathCertificateService.mockResolvedValue(action);
+
+      const response = await createTestApp().request(`${certificateBase}/reinstate`, { method: 'POST' });
+
+      expect(response.status).toBe(200);
+      expect(mocks.reinstatePublicApiLearningPathCertificateService).toHaveBeenCalledWith('org-1', 'actor-1', params);
+    });
+
+    it('saves metadata, and rejects more than five keys', async () => {
+      mocks.updatePublicApiLearningPathCertificateMetadataService.mockResolvedValue(action);
+      const tooMany = Object.fromEntries(['a', 'b', 'c', 'd', 'e', 'f'].map((key) => [key, 'v']));
+
+      const saved = await createTestApp().request(
+        `${certificateBase}/metadata`,
+        json('PUT', { metadata: { cohort: '2026' } })
+      );
+      const rejected = await createTestApp().request(`${certificateBase}/metadata`, json('PUT', { metadata: tooMany }));
+
+      expect(saved.status).toBe(200);
+      expect(rejected.status).toBe(400);
+      expect(mocks.updatePublicApiLearningPathCertificateMetadataService).toHaveBeenCalledOnce();
+    });
+  });
+
   describe('OpenAPI tags', () => {
     it('places every operation under its learning path tag, with path analytics under Academy', async () => {
       const spec = await generateSpecs(new Hono().route('/public-api/v1/learning-paths', v1LearningPathsRouter));
@@ -512,7 +592,11 @@ describe('v1 learning-paths routes', () => {
         [`PATCH ${base}/{pathId}/invite-link`]: ['Learning Path Invites'],
         [`GET ${base}/{pathId}/analytics`]: ['Academy'],
         [`GET ${base}/{pathId}/certificates`]: ['Learning Path Certificates'],
-        [`GET ${base}/{pathId}/certificates/{memberId}/download`]: ['Learning Path Certificates']
+        [`GET ${base}/{pathId}/certificates/{memberId}/download`]: ['Learning Path Certificates'],
+        [`GET ${base}/{pathId}/certificates/{certificateId}`]: ['Learning Path Certificates'],
+        [`POST ${base}/{pathId}/certificates/{certificateId}/revoke`]: ['Learning Path Certificates'],
+        [`POST ${base}/{pathId}/certificates/{certificateId}/reinstate`]: ['Learning Path Certificates'],
+        [`PUT ${base}/{pathId}/certificates/{certificateId}/metadata`]: ['Learning Path Certificates']
       });
     });
 

@@ -146,11 +146,6 @@ export const ZPublicLearningPathsQuery = z.object({
 });
 export type TPublicLearningPathsQuery = z.infer<typeof ZPublicLearningPathsQuery>;
 
-export const ZVerifyLearningPathCertificateParam = z.object({
-  certificateId: z.string().min(1)
-});
-export type TVerifyLearningPathCertificateParam = z.infer<typeof ZVerifyLearningPathCertificateParam>;
-
 /**
  * A learning path reference: UUID primary key or 8-character public ID.
  * Rejects strings with URL-significant characters (`/`, `?`, `#`, …) so an
@@ -158,6 +153,16 @@ export type TVerifyLearningPathCertificateParam = z.infer<typeof ZVerifyLearning
  */
 export const ZLearningPathIdentifier = z.union([z.string().uuid(), z.string().regex(/^[0-9A-Za-z]{8}$/)]);
 export type TLearningPathIdentifier = z.infer<typeof ZLearningPathIdentifier>;
+
+export const ZLearningPathCertificatePersonParam = z.object({
+  pathId: ZLearningPathIdentifier,
+  personId: z.string().uuid()
+});
+
+export const ZLearningPathCertificateIdParam = z.object({
+  pathId: ZLearningPathIdentifier,
+  certificateId: z.string().uuid()
+});
 
 export const ZLearningPathIdParam = z.object({
   pathId: ZLearningPathIdentifier
