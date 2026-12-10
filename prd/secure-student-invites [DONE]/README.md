@@ -39,9 +39,9 @@ Document the current secure student invite architecture, what is implemented rig
 - invite is active (not expired/revoked/used up)
 - course is active and published
 - optional email/domain restrictions pass
-- accepting by invite id from inside the app requires a verified account email. Accepting by link has no verification check, and a successful link acceptance marks the account verified. When acceptance links an email-only org member row (step 5), an invite addressed to the email counts as proof of the email
+- accepting by invite id from inside the app requires a verified account email. Accepting by link does not check verification by itself, and a successful link acceptance marks the account verified. The exception is linking an email-only org member row (step 5): the account email must be verified, or the invite must be addressed to that email alone. A link that is open, domain-only or shared with other addresses returns `EMAIL_NOT_VERIFIED` (403) to an unverified learner who has such a row
 4. Backend idempotently handles already-joined students.
-5. Backend links an existing email-only org member row (for example from an Audience import) to the account, or creates the org membership after the seat check, then adds the group membership. Linking re-checks the seat only when that row's invite lapsed, and is refused when the email is unverified (403), the row belongs to another account, is a pending team member, or is not ACTIVE (409).
+5. Backend links an existing email-only org member row (for example from an Audience import) to the account, or creates the org membership after the seat check, then adds the group membership. Linking re-checks the seat only when that row's invite lapsed, and is refused when the email is unproven (403), the row belongs to another account, is a pending team member, is not ACTIVE, or changed before the link was written (409).
 6. Backend atomically increments invite usage with race-safe condition.
 7. Backend sends welcome email to student and notification emails to teachers.
 
@@ -77,7 +77,7 @@ Document the current secure student invite architecture, what is implemented rig
 - Expiry, max-use, and revocation enforcement.
 - Public free-course enroll flow issues one-time, short-lived secure links instead of payload-derived links.
 - Optional allowlist restrictions (emails/domains).
-- Verified-email enforcement for in-app (accept-by-id) acceptance; an invite addressed to the email counts as proof on link acceptance.
+- Verified-email enforcement for in-app (accept-by-id) acceptance. On link acceptance, linking an existing email-only org member row needs a verified email or an invite addressed to that email alone; other link acceptances do not check verification.
 - Transactional acceptance with optimistic concurrency guard on `usedCount`.
 - Idempotent join behavior to avoid duplicate consumption.
 

@@ -5987,7 +5987,7 @@
         "joined": "Dołączono do kursu.",
         "join_failed": "Nie udało się zaakceptować zaproszenia. Spróbuj ponownie.",
         "email_linked_elsewhere": "Ten adres e-mail jest już powiązany z innym kontem w tej organizacji. Skontaktuj się z administratorem organizacji.",
-        "team_invite_pending": "Twój adres e-mail jest zapisany jako członek zespołu tej organizacji. Najpierw zaakceptuj zaproszenie do zespołu albo poproś administratora organizacji o nowe.",
+        "team_invite_pending": "Twój adres e-mail jest zapisany jako członek zespołu tej organizacji. Najpierw zaakceptuj zaproszenie do zespołu albo skontaktuj się z administratorem organizacji.",
         "membership_inactive": "Twój dostęp do tej organizacji jest wstrzymany. Skontaktuj się z administratorem organizacji.",
         "restricted": "To zaproszenie jest przeznaczone dla innego adresu e-mail lub innej domeny e-mail.",
         "not_accepting": "Ta organizacja nie może teraz przyjmować nowych uczniów. Skontaktuj się z administratorem organizacji."

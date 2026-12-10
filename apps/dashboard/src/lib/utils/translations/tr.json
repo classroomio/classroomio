@@ -6662,7 +6662,7 @@
         "joined": "Kursa katıldın.",
         "join_failed": "Davet kabul edilemedi. Lütfen tekrar dene.",
         "email_linked_elsewhere": "Bu e-posta, bu kuruluşta zaten başka bir hesaba bağlı. Kuruluşun yöneticisiyle iletişime geç.",
-        "team_invite_pending": "E-postan bu kuruluşta ekip üyesi olarak kayıtlı. Önce ekip davetini kabul et ya da kuruluşun yöneticisinden yeni bir davet iste.",
+        "team_invite_pending": "E-postan bu kuruluşta ekip üyesi olarak kayıtlı. Önce ekip davetini kabul et ya da kuruluşun yöneticisiyle iletişime geç.",
         "membership_inactive": "Bu kuruluşa erişimin duraklatıldı. Kuruluşun yöneticisiyle iletişime geç.",
         "restricted": "Bu davet farklı bir e-posta adresi veya e-posta alan adı için.",
         "not_accepting": "Bu kuruluş şu anda yeni öğrenci kabul edemiyor. Kuruluşun yöneticisiyle iletişime geç."

@@ -54,7 +54,7 @@ vi.mock('@cio/db/queries/organization', () => ({
 
 vi.mock('@cio/db/queries/organization/invite', () => ({
   selectOrganizationMemberByOrgAndNormalizedEmail: vi.fn(async () => null),
-  updateOrganizationMemberById: vi.fn()
+  linkEmailOnlyOrganizationMember: vi.fn()
 }));
 
 vi.mock('@cio/db/queries/group', () => ({

@@ -6,8 +6,8 @@ import {
   hasLapsedStudentInvite
 } from '@cio/db/queries/organization';
 import {
-  selectOrganizationMemberByOrgAndNormalizedEmail,
-  updateOrganizationMemberById
+  linkEmailOnlyOrganizationMember,
+  selectOrganizationMemberByOrgAndNormalizedEmail
 } from '@cio/db/queries/organization/invite';
 import type { TOrganizationmember } from '@cio/db/types';
 import { ROLE } from '@cio/utils/constants';
@@ -29,8 +29,8 @@ interface StudentOrgMembershipParams {
  * Makes the profile a student of the organization inside `tx`: keeps an existing membership, links
  * an email-only student row to the profile, or creates one after the seat check. The milestone
  * email is returned for the caller to send after commit. Linking needs a proven email (403
- * otherwise); a row owned by another profile, a pending team member or a member who is not
- * ACTIVE is a 409.
+ * otherwise); a row owned by another profile, a pending team member, a member who is not ACTIVE
+ * or a row that changed before the link is a 409.
  */
 export async function ensureStudentOrgMembership(
   tx: DbOrTxClient,
@@ -45,7 +45,7 @@ export async function ensureStudentOrgMembership(
 
   const memberByEmail = await selectOrganizationMemberByOrgAndNormalizedEmail(tx, organizationId, normalizedEmail);
   if (memberByEmail) {
-    return linkEmailOnlyStudent(tx, memberByEmail, profileId, isEmailVerified);
+    return linkEmailOnlyStudent(tx, memberByEmail, params);
   }
 
   const studentMilestoneNotification = await assertStudentCapacityOrThrow(organizationId, 1, tx, {
@@ -62,9 +62,10 @@ export async function ensureStudentOrgMembership(
 async function linkEmailOnlyStudent(
   tx: DbOrTxClient,
   member: TOrganizationmember,
-  profileId: string,
-  isEmailVerified: boolean
+  params: StudentOrgMembershipParams
 ): Promise<StudentOrgMembershipResult> {
+  const { profileId, normalizedEmail, isEmailVerified } = params;
+
   if (!isEmailVerified) {
     throw new AppError('Verify your email address to join this organization', ErrorCodes.EMAIL_NOT_VERIFIED, 403);
   }
@@ -98,7 +99,16 @@ async function linkEmailOnlyStudent(
     ? await assertStudentCapacityOrThrow(member.organizationId, 1, tx, { deferNotification: true })
     : null;
 
-  await updateOrganizationMemberById(tx, member.id, { profileId, verified: true });
+  const linkedMember = await linkEmailOnlyOrganizationMember(tx, {
+    memberId: member.id,
+    organizationId: member.organizationId,
+    email: normalizedEmail,
+    roleId: ROLE.STUDENT,
+    profileId
+  });
+  if (!linkedMember) {
+    throw new AppError('Your organization membership changed. Try again', ErrorCodes.CONFLICT, 409);
+  }
 
   return { createdOrgMember: null, studentMilestoneNotification };
 }

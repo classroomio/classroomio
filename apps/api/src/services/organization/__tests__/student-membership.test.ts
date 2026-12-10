@@ -7,8 +7,8 @@ vi.mock('@cio/db/queries/organization', () => ({
 }));
 
 vi.mock('@cio/db/queries/organization/invite', () => ({
-  selectOrganizationMemberByOrgAndNormalizedEmail: vi.fn(),
-  updateOrganizationMemberById: vi.fn()
+  linkEmailOnlyOrganizationMember: vi.fn(),
+  selectOrganizationMemberByOrgAndNormalizedEmail: vi.fn()
 }));
 
 vi.mock('@api/services/organization/student-limit', () => ({
@@ -21,8 +21,8 @@ import {
   hasLapsedStudentInvite
 } from '@cio/db/queries/organization';
 import {
-  selectOrganizationMemberByOrgAndNormalizedEmail,
-  updateOrganizationMemberById
+  linkEmailOnlyOrganizationMember,
+  selectOrganizationMemberByOrgAndNormalizedEmail
 } from '@cio/db/queries/organization/invite';
 import { assertStudentCapacityOrThrow } from '@api/services/organization/student-limit';
 import { ensureStudentOrgMembership } from '@api/services/organization/student-membership';
@@ -54,6 +54,7 @@ describe('ensureStudentOrgMembership', () => {
     vi.mocked(getOrganizationMemberIdByOrgAndProfile).mockResolvedValue(null);
     vi.mocked(selectOrganizationMemberByOrgAndNormalizedEmail).mockResolvedValue(null as never);
     vi.mocked(hasLapsedStudentInvite).mockResolvedValue(false);
+    vi.mocked(linkEmailOnlyOrganizationMember).mockResolvedValue({ id: 42 } as never);
   });
 
   it('keeps an existing membership without writing', async () => {
@@ -63,7 +64,7 @@ describe('ensureStudentOrgMembership', () => {
 
     expect(result).toEqual({ createdOrgMember: null, studentMilestoneNotification: null });
     expect(createOrganizationMember).not.toHaveBeenCalled();
-    expect(updateOrganizationMemberById).not.toHaveBeenCalled();
+    expect(linkEmailOnlyOrganizationMember).not.toHaveBeenCalled();
   });
 
   it('links an email-only student row to the profile instead of inserting a duplicate', async () => {
@@ -71,7 +72,13 @@ describe('ensureStudentOrgMembership', () => {
 
     const result = await ensureStudentOrgMembership(TX, PARAMS);
 
-    expect(updateOrganizationMemberById).toHaveBeenCalledWith(TX, 42, { profileId: 'profile-1', verified: true });
+    expect(linkEmailOnlyOrganizationMember).toHaveBeenCalledWith(TX, {
+      memberId: 42,
+      organizationId: 'org-1',
+      email: 'learner@x.com',
+      roleId: 3,
+      profileId: 'profile-1'
+    });
     expect(createOrganizationMember).not.toHaveBeenCalled();
     expect(assertStudentCapacityOrThrow).not.toHaveBeenCalled();
     expect(result.createdOrgMember).toBeNull();
@@ -84,7 +91,7 @@ describe('ensureStudentOrgMembership', () => {
     await ensureStudentOrgMembership(TX, PARAMS);
 
     expect(assertStudentCapacityOrThrow).toHaveBeenCalledWith('org-1', 1, TX, { deferNotification: true });
-    expect(updateOrganizationMemberById).toHaveBeenCalledTimes(1);
+    expect(linkEmailOnlyOrganizationMember).toHaveBeenCalledTimes(1);
   });
 
   it('refuses to link the row for an unverified email', async () => {
@@ -94,7 +101,7 @@ describe('ensureStudentOrgMembership', () => {
       statusCode: 403,
       code: 'EMAIL_NOT_VERIFIED'
     });
-    expect(updateOrganizationMemberById).not.toHaveBeenCalled();
+    expect(linkEmailOnlyOrganizationMember).not.toHaveBeenCalled();
   });
 
   it('refuses a row already linked to another profile', async () => {
@@ -106,7 +113,7 @@ describe('ensureStudentOrgMembership', () => {
       statusCode: 409,
       code: 'ORG_EMAIL_LINKED_TO_OTHER_ACCOUNT'
     });
-    expect(updateOrganizationMemberById).not.toHaveBeenCalled();
+    expect(linkEmailOnlyOrganizationMember).not.toHaveBeenCalled();
   });
 
   it('refuses to turn a pending team member into a student', async () => {
@@ -116,7 +123,7 @@ describe('ensureStudentOrgMembership', () => {
       statusCode: 409,
       code: 'ORG_TEAM_INVITE_PENDING'
     });
-    expect(updateOrganizationMemberById).not.toHaveBeenCalled();
+    expect(linkEmailOnlyOrganizationMember).not.toHaveBeenCalled();
   });
 
   it.each(['ARCHIVED', 'DEACTIVATED'])('refuses to link a %s member back in', async (status) => {
@@ -126,7 +133,18 @@ describe('ensureStudentOrgMembership', () => {
       statusCode: 409,
       code: 'ORG_MEMBER_ARCHIVED'
     });
-    expect(updateOrganizationMemberById).not.toHaveBeenCalled();
+    expect(linkEmailOnlyOrganizationMember).not.toHaveBeenCalled();
+  });
+
+  it('fails instead of continuing when the row changed before the link', async () => {
+    vi.mocked(selectOrganizationMemberByOrgAndNormalizedEmail).mockResolvedValue(emailOnlyRow());
+    vi.mocked(linkEmailOnlyOrganizationMember).mockResolvedValue(null);
+
+    await expect(ensureStudentOrgMembership(TX, PARAMS)).rejects.toMatchObject({
+      statusCode: 409,
+      code: 'CONFLICT'
+    });
+    expect(createOrganizationMember).not.toHaveBeenCalled();
   });
 
   it('creates a student member after the seat check when no row exists', async () => {

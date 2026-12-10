@@ -3,7 +3,8 @@ import type {
   TNewOrganizationInviteAudit,
   TOrganizationInvite,
   TOrganizationInviteAudit,
-  TNewOrganizationmember
+  TNewOrganizationmember,
+  TOrganizationmember
 } from '@db/types';
 import * as schema from '@db/schema';
 
@@ -727,6 +728,40 @@ export async function updateOrganizationMemberById(
     throw new Error(
       `Failed to update organization member: ${error instanceof Error ? error.message : 'Unknown error'}`
     );
+  }
+}
+
+/**
+ * Links an email-only member row to a profile and marks it verified, but only while the row still
+ * belongs to the organization, has the given email and role, is ACTIVE and has no profile.
+ * Returns the linked row, or null when the row no longer matches.
+ */
+export async function linkEmailOnlyOrganizationMember(
+  dbClient: DbOrTxClient,
+  params: { memberId: number; organizationId: string; email: string; roleId: number; profileId: string }
+): Promise<TOrganizationmember | null> {
+  const { memberId, organizationId, email, roleId, profileId } = params;
+
+  try {
+    const [linkedMember] = await dbClient
+      .update(schema.organizationmember)
+      .set({ profileId, verified: true })
+      .where(
+        and(
+          eq(schema.organizationmember.id, memberId),
+          eq(schema.organizationmember.organizationId, organizationId),
+          eq(schema.organizationmember.email, email),
+          eq(schema.organizationmember.roleId, roleId),
+          eq(schema.organizationmember.status, 'ACTIVE'),
+          isNull(schema.organizationmember.profileId)
+        )
+      )
+      .returning();
+
+    return linkedMember ?? null;
+  } catch (error) {
+    console.error('linkEmailOnlyOrganizationMember error:', error);
+    throw new Error(`Failed to link organization member: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 

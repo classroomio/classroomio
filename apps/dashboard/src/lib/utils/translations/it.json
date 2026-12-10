@@ -6662,7 +6662,7 @@
         "joined": "Ti sei iscritto al corso.",
         "join_failed": "Non è stato possibile accettare l'invito. Riprova.",
         "email_linked_elsewhere": "Questa email è già collegata a un altro account in questa organizzazione. Contatta l'amministratore dell'organizzazione.",
-        "team_invite_pending": "La tua email è registrata come membro del team di questa organizzazione. Accetta prima l'invito al team, oppure chiedi all'amministratore dell'organizzazione di inviarne uno nuovo.",
+        "team_invite_pending": "La tua email è registrata come membro del team di questa organizzazione. Accetta prima l'invito al team, oppure contatta l'amministratore dell'organizzazione.",
         "membership_inactive": "Il tuo accesso a questa organizzazione è sospeso. Contatta l'amministratore dell'organizzazione.",
         "restricted": "Questo invito è destinato a un indirizzo email o a un dominio email diverso.",
         "not_accepting": "Al momento questa organizzazione non può accettare nuovi studenti. Contatta l'amministratore dell'organizzazione."
