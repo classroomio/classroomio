@@ -1,7 +1,7 @@
 import * as schema from '@db/schema';
 
 import { TGroupmember, TNewGroup, TNewGroupmember } from '@db/types';
-import { and, asc, eq, inArray, isNotNull, isNull, ne, notInArray, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, ne, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { ROLE } from '@cio/utils/constants';
@@ -9,7 +9,32 @@ import { membershipKey } from '@cio/utils';
 import { chunk } from '@cio/utils/functions/array';
 import { db, type DbOrTxClient } from '@db/drizzle';
 
+import {
+  activeOrgTutorOfCourseCohortCondition,
+  courseTeamAccessCondition,
+  courseTeamMemberOrOrgAdminCondition,
+  type CourseTeamAccessRefs
+} from './course-team-access';
+
 const GROUP_MEMBER_INSERT_CHUNK_SIZE = 500;
+
+const COURSE_TEAM_REFS: CourseTeamAccessRefs = {
+  courseId: schema.course.id,
+  groupId: schema.group.id,
+  organizationId: schema.group.organizationId
+};
+
+/** Whether the course exists and `condition`, written against `COURSE_TEAM_REFS`, holds for it. */
+async function courseMatches(courseId: string, condition: SQL): Promise<boolean> {
+  const result = await db
+    .select({ courseId: schema.course.id })
+    .from(schema.course)
+    .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
+    .where(and(eq(schema.course.id, courseId), condition))
+    .limit(1);
+
+  return result.length > 0;
+}
 
 export async function createGroup(values: TNewGroup, dbClient: DbOrTxClient = db) {
   try {
@@ -266,12 +291,13 @@ export const getCourseMemberAccess = async (
   dbClient: DbOrTxClient = db
 ): Promise<CourseAccessContext> => {
   const orgMembership = alias(schema.organizationmember, 'org_membership');
+  const teamCondition = courseTeamMemberOrOrgAdminCondition(COURSE_TEAM_REFS, profileId);
+  const isTeamMemberOrAdmin = sql<boolean>`${teamCondition}`.as('isTeamMemberOrAdmin');
 
   const result = await dbClient
     .select({
       groupMemberId: schema.groupmember.id,
-      roleId: schema.groupmember.roleId,
-      orgAdminId: schema.organizationmember.id,
+      isTeamMemberOrAdmin,
       hasLiveGrant: sql<boolean>`EXISTS (
         SELECT 1 FROM ${schema.courseEnrollmentGrant} ceg
         WHERE ceg.course_id = ${courseId}
@@ -322,12 +348,10 @@ export const getCourseMemberAccess = async (
   }
 
   const row = result[0];
-  const isOrgAdmin = Boolean(row.orgAdminId);
-  const isTeam = row.roleId === ROLE.ADMIN || row.roleId === ROLE.TUTOR;
 
   return {
     isMember: true,
-    isTeamMemberOrAdmin: isOrgAdmin || isTeam,
+    isTeamMemberOrAdmin: row.isTeamMemberOrAdmin ?? false,
     hasLiveGrant: row.hasLiveGrant ?? false
   };
 };
@@ -378,36 +402,7 @@ export const isCourseTeamMemberOrOrgAdmin = async (
  * Cohort role must be ADMIN or TUTOR. Org-only tutors are not included.
  */
 export const isActiveOrgTutorOfCourseCohort = async (courseId: string, profileId: string): Promise<boolean> => {
-  const result = await db
-    .select({ cohortMemberId: schema.cohortMember.id })
-    .from(schema.course)
-    .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
-    .innerJoin(
-      schema.organizationmember,
-      and(
-        eq(schema.organizationmember.organizationId, schema.group.organizationId),
-        eq(schema.organizationmember.profileId, profileId),
-        eq(schema.organizationmember.roleId, ROLE.TUTOR),
-        eq(schema.organizationmember.status, 'ACTIVE')
-      )
-    )
-    .innerJoin(schema.cohort, eq(schema.cohort.organizationId, schema.group.organizationId))
-    .innerJoin(
-      schema.cohortCourse,
-      and(eq(schema.cohortCourse.cohortId, schema.cohort.id), eq(schema.cohortCourse.courseId, schema.course.id))
-    )
-    .innerJoin(
-      schema.cohortMember,
-      and(
-        eq(schema.cohortMember.cohortId, schema.cohort.id),
-        eq(schema.cohortMember.profileId, profileId),
-        or(eq(schema.cohortMember.roleId, ROLE.ADMIN), eq(schema.cohortMember.roleId, ROLE.TUTOR))
-      )
-    )
-    .where(eq(schema.course.id, courseId))
-    .limit(1);
-
-  return result.length > 0;
+  return courseMatches(courseId, activeOrgTutorOfCourseCohortCondition(COURSE_TEAM_REFS, profileId));
 };
 
 /**
@@ -415,13 +410,7 @@ export const isActiveOrgTutorOfCourseCohort = async (courseId: string, profileId
  * that includes the course. Students and org-only tutors return false.
  */
 export const canAccessCourseSubmissions = async (courseId: string, profileId: string): Promise<boolean> => {
-  const isTeamOrOrgAdmin = await isCourseTeamMemberOrOrgAdmin(courseId, profileId);
-
-  if (isTeamOrOrgAdmin) {
-    return true;
-  }
-
-  return isActiveOrgTutorOfCourseCohort(courseId, profileId);
+  return courseMatches(courseId, courseTeamAccessCondition(COURSE_TEAM_REFS, profileId));
 };
 
 /**
