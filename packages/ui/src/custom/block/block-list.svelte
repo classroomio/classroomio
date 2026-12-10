@@ -328,9 +328,19 @@
     hoveredItemId = itemId;
   }
 
+  function releaseKeyboardTrigger() {
+    focusedItemId = null;
+    if (hoveredItemId) moveTooltipTo(hoveredItemId);
+  }
+
+  function handleTickPointerDown(itemId: string) {
+    hoveredItemId = itemId;
+    releaseKeyboardTrigger();
+  }
+
   function handleTickFocus(itemId: string, event: FocusEvent & { currentTarget: HTMLElement }) {
     if (!event.currentTarget.matches(':focus-visible')) {
-      focusedItemId = null;
+      releaseKeyboardTrigger();
       return;
     }
 
@@ -345,8 +355,7 @@
       nextFocus instanceof Node && Boolean(event.currentTarget.parentElement?.contains(nextFocus));
     if (focusStaysOnRail || focusedItemId !== itemId) return;
 
-    focusedItemId = null;
-    if (hoveredItemId) moveTooltipTo(hoveredItemId);
+    releaseKeyboardTrigger();
   }
 
   function handleRailPointerLeave() {
@@ -441,6 +450,7 @@
                 ? `${goToBlockLabel(index + 1)}: ${title} — ${description}`
                 : `${goToBlockLabel(index + 1)}: ${title}`}
               onpointerenter={() => handleTickPointerEnter(item.id)}
+              onpointerdown={() => handleTickPointerDown(item.id)}
               onfocus={(event) => handleTickFocus(item.id, event)}
               onblur={(event) => handleTickBlur(item.id, event)}
               aria-current={active ? 'true' : undefined}
