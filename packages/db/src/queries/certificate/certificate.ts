@@ -219,14 +219,24 @@ export async function updateCertificateMetadata(
   }
 }
 
+/** Verify codes share one namespace across course and learning path certificates. */
 export async function verifyCodeExists(verifyCode: string, dbClient: DbOrTxClient = db): Promise<boolean> {
   try {
-    const result = await dbClient
-      .select({ count: sql<number>`count(*)::int` })
-      .from(schema.courseCertificateIssue)
-      .where(eq(schema.courseCertificateIssue.verifyCode, verifyCode));
+    const [courseRows, pathRows] = await Promise.all([
+      dbClient
+        .select({ count: sql<number>`count(*)::int` })
+        .from(schema.courseCertificateIssue)
+        .where(eq(schema.courseCertificateIssue.verifyCode, verifyCode)),
+      dbClient
+        .select({ count: sql<number>`count(*)::int` })
+        .from(schema.learningPathCertificateIssue)
+        .where(eq(schema.learningPathCertificateIssue.verifyCode, verifyCode))
+    ]);
 
-    return (result[0]?.count ?? 0) > 0;
+    const courseCount = courseRows[0]?.count ?? 0;
+    const pathCount = pathRows[0]?.count ?? 0;
+
+    return courseCount + pathCount > 0;
   } catch (error) {
     console.error('verifyCodeExists error:', error);
     throw new Error(`Failed to check verify code exists: ${error instanceof Error ? error.message : 'Unknown error'}`);

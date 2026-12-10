@@ -2,6 +2,9 @@ import { z } from 'zod';
 
 import { LEARNING_PATH_BULK_SYNC_MAX, ZLandingPage } from '@cio/utils/validation/learning-path';
 import {
+  ZPublicApiCertificateMetadata,
+  ZPublicApiLearningPathCertificateIdParam,
+  ZPublicApiRevokeCertificate,
   ZPublicApiAddLearningPathCourses,
   ZPublicApiAddLearningPathMembers,
   ZPublicApiAvailablePathCoursesQuery,
@@ -87,6 +90,14 @@ export const ZGetLearningPathAnalyticsToolInput = ZPublicApiLearningPathParam;
 export const ZListLearningPathCertificatesToolInput = ZPublicApiListLearningPathCertificatesQuery.extend({
   pathId: ZPublicApiLearningPathId
 });
+export const ZGetLearningPathCertificateDetailsToolInput = ZPublicApiLearningPathCertificateIdParam;
+export const ZRevokeLearningPathCertificateToolInput = ZPublicApiLearningPathCertificateIdParam.extend(
+  ZPublicApiRevokeCertificate.shape
+);
+export const ZReinstateLearningPathCertificateToolInput = ZPublicApiLearningPathCertificateIdParam;
+export const ZUpdateLearningPathCertificateMetadataToolInput = ZPublicApiLearningPathCertificateIdParam.extend(
+  ZPublicApiCertificateMetadata.shape
+);
 export const ZDownloadLearningPathCertificateToolInput = ZPublicApiLearningPathMemberParam.extend(
   ZPublicApiDownloadLearningPathCertificateQuery.shape
 );
@@ -348,13 +359,61 @@ export function registerLearningPathTools(server: McpServer, apiClient: Classroo
 
   registerJsonTool(
     'list_learning_path_certificates',
-    `List the certificates a learning path issued, newest first, with each recipient and memberId. ${PATH_TEAM_RULE}`,
+    `List the certificates a learning path issued, newest first, with each recipient, memberId, certificate id, verify code, status and expiry. ${PATH_TEAM_RULE}`,
     ZListLearningPathCertificatesToolInput,
     READ_ONLY,
     async (args) => {
       const { pathId, ...query } = ZListLearningPathCertificatesToolInput.parse(args);
 
       return apiClient.listLearningPathCertificates(pathId, query);
+    }
+  );
+
+  registerJsonTool(
+    'get_learning_path_certificate_details',
+    `Get full details of an issued path certificate: recipient, verify code and URL, status, dates, metadata and its revoke and reinstate history, newest first. Get the certificate id from list_learning_path_certificates. ${PATH_TEAM_RULE}`,
+    ZGetLearningPathCertificateDetailsToolInput,
+    READ_ONLY,
+    async (args) => {
+      const { pathId, certificateId } = ZGetLearningPathCertificateDetailsToolInput.parse(args);
+
+      return apiClient.getLearningPathCertificateDetails(pathId, certificateId);
+    }
+  );
+
+  registerJsonTool(
+    'revoke_learning_path_certificate',
+    `Revoke an issued path certificate with a required reason and an optional internal note. The public verify page then shows it as revoked. The API key creator is recorded as who revoked it. ${PATH_TEAM_RULE}`,
+    ZRevokeLearningPathCertificateToolInput,
+    DESTRUCTIVE,
+    async (args) => {
+      const { pathId, certificateId, ...payload } = ZRevokeLearningPathCertificateToolInput.parse(args);
+
+      return apiClient.revokeLearningPathCertificate(pathId, certificateId, payload);
+    }
+  );
+
+  registerJsonTool(
+    'reinstate_learning_path_certificate',
+    `Reinstate a revoked path certificate. The API key creator is recorded in its history, which keeps the earlier revocation. ${PATH_TEAM_RULE}`,
+    ZReinstateLearningPathCertificateToolInput,
+    WRITE_IDEMPOTENT,
+    async (args) => {
+      const { pathId, certificateId } = ZReinstateLearningPathCertificateToolInput.parse(args);
+
+      return apiClient.reinstateLearningPathCertificate(pathId, certificateId);
+    }
+  );
+
+  registerJsonTool(
+    'update_learning_path_certificate_metadata',
+    `Replace the metadata of an issued path certificate (max 5 keys, 40-character keys, 500-character values). Revoked certificates cannot be edited, and the org needs a plan with certificates. ${PATH_TEAM_RULE}`,
+    ZUpdateLearningPathCertificateMetadataToolInput,
+    WRITE_IDEMPOTENT,
+    async (args) => {
+      const { pathId, certificateId, ...payload } = ZUpdateLearningPathCertificateMetadataToolInput.parse(args);
+
+      return apiClient.updateLearningPathCertificateMetadata(pathId, certificateId, payload);
     }
   );
 

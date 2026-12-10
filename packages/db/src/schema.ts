@@ -4373,7 +4373,12 @@ export const learningPath = pgTable(
         signatories?: { name: string; role: string; enabled?: boolean; signatureUrl?: string }[];
         /** `{seq}` / `{year}` / `{month}`; defaults to `N° {seq}`. */
         idFormat?: string;
+        verifyPosition?: TCertificateVerifyAnchor;
+        verifyPlacements?: Partial<
+          Record<'classique' | 'brutalist' | 'noir' | 'poster' | 'minimal', { anchor: TCertificateVerifyAnchor }>
+        >;
       };
+      expiresAfterMonths?: number | null;
       emailMessage?: string | null;
     }>(),
     welcomeEmailMessage: text('welcome_email_message'),
@@ -4588,11 +4593,14 @@ export const learningPathCertificateIssue = pgTable(
     learningPathMemberId: uuid('learning_path_member_id').notNull(),
     profileId: uuid('profile_id').notNull(),
     certificateId: varchar('certificate_id').notNull(),
-    title: text().notNull(),
-    issuer: text(),
+    verifyCode: varchar('verify_code', { length: 8 }),
     issuedAt: timestamp('issued_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'string' }),
     status: learningPathCertificateStatus().default('valid').notNull(),
     revokedAt: timestamp('revoked_at', { withTimezone: true, mode: 'string' }),
+    revokedBy: uuid('revoked_by'),
+    revokeReason: text('revoke_reason'),
+    metadata: jsonb('metadata').default({}).notNull(),
     fileUrl: text('file_url')
   },
   (table) => [
@@ -4611,10 +4619,44 @@ export const learningPathCertificateIssue = pgTable(
       foreignColumns: [profile.id],
       name: 'learning_path_certificate_issue_profile_id_fkey'
     }),
+    foreignKey({
+      columns: [table.revokedBy],
+      foreignColumns: [profile.id],
+      name: 'learning_path_certificate_issue_revoked_by_fkey'
+    }).onDelete('set null'),
     unique('learning_path_certificate_issue_certificate_id_key').on(table.certificateId),
+    unique('learning_path_certificate_issue_verify_code_key').on(table.verifyCode),
     unique('learning_path_certificate_issue_member_id_key').on(table.learningPathMemberId),
     index('idx_learning_path_certificate_issue_profile_id').on(table.profileId),
     index('idx_learning_path_certificate_issue_learning_path_id').on(table.learningPathId)
+  ]
+);
+
+export const learningPathCertificateIssueEvent = pgTable(
+  'learning_path_certificate_issue_event',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    certificateIssueId: uuid('certificate_issue_id').notNull(),
+    action: varchar({ length: 20 }).notNull(),
+    actorId: uuid('actor_id'),
+    reason: text(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.certificateIssueId],
+      foreignColumns: [learningPathCertificateIssue.id],
+      name: 'learning_path_certificate_issue_event_issue_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.actorId],
+      foreignColumns: [profile.id],
+      name: 'learning_path_certificate_issue_event_actor_id_fkey'
+    }).onDelete('set null'),
+    index('idx_learning_path_certificate_issue_event_issue_id').on(table.certificateIssueId)
   ]
 );
 

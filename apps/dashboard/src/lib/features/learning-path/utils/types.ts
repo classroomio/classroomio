@@ -110,6 +110,12 @@ export type UpdatePathMemberRoleRequest =
 export type GetPathAnalyticsRequest = (typeof classroomio)['learning-path'][':pathId']['analytics']['$get'];
 export type GetPathMemberDetailRequest =
   (typeof classroomio)['learning-path'][':pathId']['members'][':personId']['$get'];
+export type GetPathCertificateRequest =
+  (typeof classroomio)['learning-path'][':pathId']['certificates'][':personId']['$get'];
+export type RevokePathCertificateRequest =
+  (typeof classroomio)['learning-path'][':pathId']['certificates'][':certificateId']['revoke']['$post'];
+export type ReinstatePathCertificateRequest =
+  (typeof classroomio)['learning-path'][':pathId']['certificates'][':certificateId']['reinstate']['$post'];
 export type ListPathMembersRequestQuery = NonNullable<InferRequestType<ListPathMembersRequest>['query']>;
 export type GetPathInviteLinkRequest = (typeof classroomio)['learning-path'][':pathId']['invite-link']['$get'];
 export type CreatePathInviteLinkRequest = (typeof classroomio)['learning-path'][':pathId']['invite-link']['$post'];
@@ -149,6 +155,9 @@ export type AddMembersSummary =
   | { kind: 'partial'; added: number; invited: number; notAdded: number };
 export type RemovePathMemberSuccess = Extract<InferResponseType<RemovePathMemberRequest>, { success: true }>;
 export type GetPathAnalyticsSuccess = Extract<InferResponseType<GetPathAnalyticsRequest>, { success: true }>;
+export type GetPathCertificateSuccess = Extract<InferResponseType<GetPathCertificateRequest>, { success: true }>;
+export type PathCertificateDetails = GetPathCertificateSuccess['data'];
+export type PathCertificateEvent = PathCertificateDetails['events'][number];
 export type GetPathMemberDetailSuccess = Extract<InferResponseType<GetPathMemberDetailRequest>, { success: true }>;
 export type GetPathInviteLinkSuccess = Extract<InferResponseType<GetPathInviteLinkRequest>, { success: true }>;
 export type CreatePathInviteLinkSuccess = Extract<InferResponseType<CreatePathInviteLinkRequest>, { success: true }>;
@@ -167,6 +176,7 @@ export type PathMembersPagination = ListPathMembersSuccess['pagination'];
 export type PathMembersData = ListPathMembersSuccess['data'];
 export type PathMembersEnrolledTotal = ListPathMembersSuccess['enrolledTotal'];
 export type LearningPathMemberItem = PathMembersData[number];
+export type PathMemberCertificate = NonNullable<LearningPathMemberItem['certificate']>;
 export type LearningPathAnalytics = GetPathAnalyticsSuccess['data'];
 export type PathAnalyticsSummary = LearningPathAnalytics['summary'];
 export type PathAnalyticsFunnelRow = LearningPathAnalytics['funnel'][number];

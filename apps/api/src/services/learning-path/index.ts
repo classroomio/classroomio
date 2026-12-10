@@ -1,5 +1,6 @@
 export * from './learning-path';
 export * from './certificate';
+export * from './certificate-manage';
 export * from './course-management';
 export * from './publish-courses';
 export * from './unlock';

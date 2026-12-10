@@ -266,6 +266,16 @@ export const MCP_V1_ROUTE_TOOL_MAP: Record<string, Partial<Record<TRouteMethod, 
   '/public-api/v1/learning-paths/:pathId/certificates': { GET: 'list_learning_path_certificates' },
   '/public-api/v1/learning-paths/:pathId/certificates/:memberId/download': {
     GET: 'download_learning_path_certificate'
+  },
+  '/public-api/v1/learning-paths/:pathId/certificates/:certificateId': { GET: 'get_learning_path_certificate_details' },
+  '/public-api/v1/learning-paths/:pathId/certificates/:certificateId/revoke': {
+    POST: 'revoke_learning_path_certificate'
+  },
+  '/public-api/v1/learning-paths/:pathId/certificates/:certificateId/reinstate': {
+    POST: 'reinstate_learning_path_certificate'
+  },
+  '/public-api/v1/learning-paths/:pathId/certificates/:certificateId/metadata': {
+    PUT: 'update_learning_path_certificate_metadata'
   }
 };
 

@@ -220,3 +220,8 @@ export const ZPublicApiDownloadLearningPathCertificateQuery = z.object({
 export type TPublicApiDownloadLearningPathCertificateQuery = z.infer<
   typeof ZPublicApiDownloadLearningPathCertificateQuery
 >;
+
+export const ZPublicApiLearningPathCertificateIdParam = ZPublicApiLearningPathParam.extend({
+  certificateId: z.string().uuid().describe('The id returned by the path certificates list.')
+});
+export type TPublicApiLearningPathCertificateIdParam = z.infer<typeof ZPublicApiLearningPathCertificateIdParam>;

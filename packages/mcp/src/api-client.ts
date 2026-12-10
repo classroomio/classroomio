@@ -1526,6 +1526,36 @@ export class ClassroomIoApiClient {
     });
   }
 
+  async getLearningPathCertificateDetails(pathId: string, certificateId: string) {
+    return this.request(`${learningPathPath(pathId)}/certificates/${encodeURIComponent(certificateId)}`, {
+      method: 'GET'
+    });
+  }
+
+  async revokeLearningPathCertificate(pathId: string, certificateId: string, payload: TPublicApiRevokeCertificate) {
+    return this.request(`${learningPathPath(pathId)}/certificates/${encodeURIComponent(certificateId)}/revoke`, {
+      method: 'POST',
+      body: payload
+    });
+  }
+
+  async reinstateLearningPathCertificate(pathId: string, certificateId: string) {
+    return this.request(`${learningPathPath(pathId)}/certificates/${encodeURIComponent(certificateId)}/reinstate`, {
+      method: 'POST'
+    });
+  }
+
+  async updateLearningPathCertificateMetadata(
+    pathId: string,
+    certificateId: string,
+    payload: TPublicApiCertificateMetadata
+  ) {
+    return this.request(`${learningPathPath(pathId)}/certificates/${encodeURIComponent(certificateId)}/metadata`, {
+      method: 'PUT',
+      body: payload
+    });
+  }
+
   async downloadLearningPathCertificate(pathId: string, memberId: string, format: TPublicApiCertificateFileFormat) {
     const response = await this.send(
       `${learningPathPath(pathId)}/certificates/${encodeURIComponent(memberId)}/download?format=${format}`,
