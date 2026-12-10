@@ -42,7 +42,12 @@ Two things follow from being mounted at `/docs`:
 
 `scripts/package-assets.mjs` moves `dist/` under `build/docs/` to match the served path and writes the
 `_redirects` file (`/docs` → `/docs/developers`, plus legacy docs and guide URLs → their new pages). Exact-path rules
-are written before wildcard rules, as Cloudflare requires, and the build fails on a duplicate source.
+are written before wildcard rules, as Cloudflare requires, and the build fails on a duplicate source. It also adds the
+product OpenAPI spec (`PUBLIC_API_OPENAPI_URL`) as the `service-desc` of the API reference entry in
+`/.well-known/api-catalog`, because Blume only links a spec there when the openapi source is a remote URL.
+
+Search ranking is also changed by `patches/blume@1.6.3.patch`, which drops English stop words from queries. See
+`apps/help/README.md` § Search.
 
 ## API reference
 

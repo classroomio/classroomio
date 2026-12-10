@@ -1,0 +1,47 @@
+diff --git a/src/search/orama-index.ts b/src/search/orama-index.ts
+index 4b303ecd0bfa3697b8c905e849ad34d31a0bfdf7..4e4f61fd959bc34595b87e086bff23218bee7140 100644
+--- a/src/search/orama-index.ts
++++ b/src/search/orama-index.ts
+@@ -325,6 +325,24 @@ export const buildOramaIndex = async (
+   return db;
+ };
+ 
++/**
++ * English function words dropped from a Latin-script query. Orama prefix-matches
++ * every query token, so a lone "a" matches every word starting with "a" and
++ * outranks the words the reader actually typed.
++ */
++const QUERY_STOP_WORDS = new Set([
++  "a", "an", "and", "are", "as", "at", "be", "by", "for", "from", "how",
++  "i", "in", "is", "it", "of", "on", "or", "the", "to", "with",
++]);
++
++/** The query without stop words, or the query unchanged when nothing else is left. */
++const withoutStopWords = (term: string): string => {
++  const kept = term
++    .split(/\s+/u)
++    .filter((word) => word && !QUERY_STOP_WORDS.has(word.toLowerCase()));
++  return kept.length > 0 ? kept.join(" ") : term;
++};
++
+ /** Orama keeps only documents matching every token at a threshold of 0. */
+ const ALL_TOKENS = 0;
+ 
+@@ -391,15 +409,15 @@ export const queryOramaIndex = async (
+   if (facetTerms.length > 0) {
+     where.facetTerms = { containsAll: facetTerms };
+   }
++  const bigrammed = isBigramLanguage(db.tokenizer?.language ?? "");
+   const unfiltered = {
+     boost: BOOST,
+     limit,
+     properties: ["title", "description", "content"],
+-    term,
++    term: bigrammed ? term : withoutStopWords(term),
+   };
+   const params =
+     Object.keys(where).length > 0 ? { ...unfiltered, where } : unfiltered;
+-  const bigrammed = isBigramLanguage(db.tokenizer?.language ?? "");
+   // The result-document generic is OramaDoc because `buildOramaIndex` is the
+   // only writer to this database and inserts OramaDoc records (plus the
+   // derived `facetTerms`).

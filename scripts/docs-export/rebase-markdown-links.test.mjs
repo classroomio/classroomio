@@ -72,6 +72,22 @@ test('keeps links into a sibling site on that site', () => {
   );
 });
 
+test('keeps query strings on site-root links for the current and sibling site', () => {
+  const docs = { origin: 'https://classroomio.com', basePath: '/docs', siblingBasePaths: ['/help'] };
+
+  assert.equal(
+    rebaseMarkdownLinks('[Search help](/help?search=path) and [Search docs](/docs?search=path)', docs),
+    '[Search help](https://classroomio.com/help?search=path) and [Search docs](https://classroomio.com/docs?search=path)'
+  );
+  assert.equal(
+    rebaseMarkdownLinks('[Search help](/help?search=path) and [Search docs](/docs?search=path)', {
+      ...help,
+      siblingBasePaths: ['/docs']
+    }),
+    '[Search help](https://classroomio.com/help?search=path) and [Search docs](https://classroomio.com/docs?search=path)'
+  );
+});
+
 test('is idempotent', () => {
   const once = rebaseMarkdownLinks('[A](/a) [B](/help/b)', help);
 

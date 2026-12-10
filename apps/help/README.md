@@ -41,7 +41,7 @@ position in that array; a page's `sidebar: { order: N }` frontmatter has no effe
 
 ## Editing docs without a repo clone
 
-Non-technical writers can edit existing pages through a browser-based CMS (Sveltia) at
+Non-technical writers can edit pages in the folders listed in `public/admin/config.yml` through a browser-based CMS (Sveltia) at
 `classroomio.com/help/admin` instead of cloning the repo — see `CMS_GUIDE.md` for how to log in,
 edit, and submit changes for review. Editing existing pages needs no config change. The PR workflow
 (`register` job in `.github/workflows/help-cms.yml`, via `scripts/register-sidebar-pages.mjs`)
@@ -65,3 +65,10 @@ Two things follow from being mounted at `/help`:
 
 `scripts/package-assets.mjs` moves `dist/` under `build/help/` to match the served path. There are no
 redirects from the old `/docs/guides/*` URLs — this is a clean-break move, by design.
+
+## Search
+
+Help and Docs search use Blume's built-in Orama index. Orama prefix-matches every query word, so a short word such as "a" in
+"create a learning path" matched every word starting with "a" and pushed the right guide down the results.
+`patches/blume@1.6.3.patch` drops common English stop words from the query before searching. Remove the patch when
+Blume is upgraded past 1.6.3, and recheck ranking for multi-word queries.

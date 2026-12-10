@@ -7,7 +7,7 @@ const REFERENCE_DEFINITION = /^( {0,3}\[[^\]]+\]:[ \t]*<?)(\/(?!\/)[^\s>]*)/;
 const HREF_ATTRIBUTE = /(\bhref=["'])(\/(?!\/)[^"'\s]*)/g;
 
 function isUnder(target, prefix) {
-  return target === prefix || target.startsWith(`${prefix}/`) || target.startsWith(`${prefix}#`);
+  return target === prefix || ['/', '#', '?'].some((boundary) => target.startsWith(`${prefix}${boundary}`));
 }
 
 /**
