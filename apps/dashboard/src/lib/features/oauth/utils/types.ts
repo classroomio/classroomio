@@ -51,3 +51,5 @@ export type OAuthScopeSummary = {
   group: OAuthScopeGroupKey;
   access: OAuthScopeAccess;
 };
+
+export type OAuthConsentGrantedMessage = { type: 'granted'; organizationId: string };

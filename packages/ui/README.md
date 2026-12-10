@@ -696,7 +696,7 @@ The logos are path data in `ai-client-icons.ts` (simple-icons, CC0, plus the Ope
 
 ### Checklist item (`src/custom/checklist-item/`)
 
-One row of a checklist: media, title, optional description and an action. A completed item strikes through its text, swaps its media for a green check and its action for a disabled `doneLabel` button, shows a not-allowed cursor, and ignores clicks. Used by the setup checklist and the Zapier invite steps. The host passes translated text.
+One row of a checklist: media, title, optional description and an action. A completed item strikes through its text, swaps its media for a green check and its action for a disabled `doneLabel` button, shows a not-allowed cursor, and ignores clicks. Used by the setup checklist. The host passes translated text.
 
 | Prop          | Type         | Default     | Description                                          |
 | ------------- | ------------ | ----------- | ---------------------------------------------------- |

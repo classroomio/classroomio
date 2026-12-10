@@ -190,7 +190,7 @@ export const UI_FEATURE_AREAS: UiFeatureArea[] = [
     ]
   },
   {
-    area: 'Automation: API, MCP and webhooks',
+    area: 'Automation: API, MCP, webhooks and Zapier',
     description: 'API keys, MCP keys and clients, webhooks, and other integrations.',
     articles: [
       'integrations-and-automation/understand-classroomio-integrations',
@@ -200,7 +200,10 @@ export const UI_FEATURE_AREAS: UiFeatureArea[] = [
       'integrations-and-automation/create-rotate-and-revoke-mcp-keys',
       'integrations-and-automation/connect-claude-code-codex-cursor-or-opencode',
       'integrations-and-automation/understand-mcp-limits-and-permissions',
-      'integrations-and-automation/create-and-manage-webhooks'
+      'integrations-and-automation/create-and-manage-webhooks',
+      'integrations-and-automation/connect-classroomio-to-zapier',
+      'integrations-and-automation/zapier-triggers-and-actions',
+      'integrations-and-automation/manage-zapier-connections'
     ]
   },
   {
