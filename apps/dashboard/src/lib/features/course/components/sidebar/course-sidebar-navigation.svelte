@@ -308,7 +308,9 @@
 
   const switcherApi = new SidebarSwitcherApi();
   const studentPathNodes = $derived(isStudent ? (learnerPathStore.pathContext?.nodes ?? null) : null);
-  const isWaitingForStudentPath = $derived(isStudent && !!mirrorPublicId && !studentPathNodes);
+  const isStudentPathMissing = $derived(isStudent && !!mirrorPublicId && !studentPathNodes);
+  const isWaitingForStudentPath = $derived(isStudentPathMissing && !learnerPathStore.pathContextSettled);
+  const hasStudentPathFailed = $derived(isStudentPathMissing && learnerPathStore.pathContextSettled);
   const currentCoursePage = $derived(currentPath.match(/\/courses\/[^/]+\/([^/?#]+)/)?.[1] ?? '');
 
   function getKeptCoursePage(targetCourseType: string | null | undefined) {
@@ -336,12 +338,17 @@
       }));
     }
 
-    if (isWaitingForStudentPath) return null;
+    if (isStudentPathMissing) return null;
 
     return switcherApi.entries?.map((entry) => ({ ...entry, href: getSwitchCourseHref(entry) })) ?? null;
   });
 
   function loadSwitcherOptions() {
+    if (hasStudentPathFailed) {
+      void learnerPathStore.loadPathContext(id, mirrorPublicId ?? undefined);
+      return;
+    }
+
     if (studentPathNodes || isWaitingForStudentPath) return;
 
     if (isStudent) {
@@ -359,7 +366,7 @@
     footerHref: coursesListPath,
     currentId: id,
     options: switcherOptions,
-    failed: !studentPathNodes && !isWaitingForStudentPath && switcherApi.failed,
+    failed: hasStudentPathFailed || (!isStudentPathMissing && !studentPathNodes && switcherApi.failed),
     onOpen: loadSwitcherOptions,
     onSearch: isStudent ? undefined : (search) => void switcherApi.searchOrgCourses(search)
   });

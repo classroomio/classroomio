@@ -457,6 +457,7 @@ class LearnerPathStore extends BaseApiWithErrors {
 
   // Path widget context for the open course (null when the course is in no enrolled path)
   pathContext = $state<CourseInPathContext | null>(null);
+  pathContextSettled = $state(false);
 
   // Derived learner helpers
   activePath = $derived.by(() => {
@@ -619,6 +620,16 @@ class LearnerPathStore extends BaseApiWithErrors {
   async loadPathContext(courseId: string, preferredPublicId?: string): Promise<void> {
     const requestSeq = ++this.pathContextRequestSeq;
     this.pathContext = null;
+    this.pathContextSettled = false;
+
+    try {
+      await this.resolvePathContext(courseId, requestSeq, preferredPublicId);
+    } finally {
+      if (requestSeq === this.pathContextRequestSeq) this.pathContextSettled = true;
+    }
+  }
+
+  private async resolvePathContext(courseId: string, requestSeq: number, preferredPublicId?: string): Promise<void> {
     if (!courseId) return;
 
     if (preferredPublicId) {
