@@ -8812,7 +8812,7 @@
       "remove": {
         "title": "Usuń ucznia",
         "title_non_student": "Usuń członka",
-        "confirm": "Czy na pewno chcesz usunąć {name} z tej ścieżki szkoleniowej? Zachowają dostęp do kursu i postępy.",
+        "confirm": "Czy na pewno chcesz usunąć {name} z tej ścieżki edukacyjnej? Ta osoba straci dostęp do kursów przyznany przez tę ścieżkę, ale zachowa swoje postępy.",
         "confirm_non_student": "Czy na pewno chcesz usunąć {name} z tej ścieżki? Ta osoba straci dostęp do zarządzania tą ścieżką.",
         "cancel": "Anuluj",
         "yes": "Usuń"
@@ -9007,6 +9007,7 @@
     "listing": {
       "title": "Ścieżki edukacyjne",
       "subtitle": "Twórz i zarządzaj ustrukturyzowanymi doświadczeniami edukacyjnymi, które prowadzą uczniów przez wiele kursów.",
+      "learn_more": "Dowiedz się, jak działają ścieżki edukacyjne",
       "create_path": "Utwórz ścieżkę edukacyjną",
       "load_error_title": "Nie udało się wczytać ścieżek edukacyjnych",
       "load_more": "Załaduj więcej",
@@ -9088,6 +9089,7 @@
       "title": "Skonfiguruj swoją ścieżkę",
       "subtitle": "Wykonaj te kroki, aby udostępnić {name} swoim uczniom.",
       "summary": "Ścieżka zostanie uruchomiona po ustaleniu kolejności kursów, wycenie i ustawieniu jej jako Aktywnej.",
+      "learn_more": "Przeczytaj przewodnik po ścieżkach edukacyjnych",
       "progress": "Ukończono {completed} z {total}",
       "done": "Gotowe",
       "launch_title": "Pozostało {count} {count, plural, one {krok} few {kroki} many {kroków} other {kroków}} do uruchomienia",

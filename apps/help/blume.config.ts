@@ -362,6 +362,69 @@ export default defineConfig({
         ]
       },
       {
+        label: 'Learning paths',
+        display: 'flat',
+        items: [
+          {
+            label: 'Understand learning paths',
+            root: '/learning-paths/understand-learning-paths'
+          },
+          {
+            label: 'Build your path',
+            display: 'group',
+            collapsed: true,
+            items: [
+              {
+                label: 'Create your first learning path',
+                root: '/learning-paths/create-your-first-learning-path'
+              },
+              {
+                label: 'Add and reorder courses',
+                root: '/learning-paths/add-and-reorder-courses-in-a-learning-path'
+              }
+            ]
+          },
+          {
+            label: 'Publish and enroll',
+            display: 'group',
+            collapsed: true,
+            items: [
+              {
+                label: 'Set up your path landing page and pricing',
+                root: '/learning-paths/set-up-a-learning-path-landing-page-and-pricing'
+              },
+              {
+                label: 'Publish a learning path',
+                root: '/learning-paths/publish-a-learning-path'
+              },
+              {
+                label: 'Set learning path visibility and enrollment',
+                root: '/learning-paths/set-learning-path-visibility-and-enrollment'
+              },
+              {
+                label: 'Invite, add, and remove learners',
+                root: '/learning-paths/invite-add-and-remove-learning-path-students'
+              }
+            ]
+          },
+          {
+            label: 'Track completion',
+            display: 'group',
+            collapsed: true,
+            items: [
+              {
+                label: 'Set up a learning path certificate',
+                root: '/learning-paths/set-up-a-learning-path-certificate'
+              },
+              {
+                label: 'Track a learning path with analytics',
+                root: '/analytics-and-reporting/track-a-learning-path-with-analytics'
+              }
+            ]
+          }
+        ]
+      },
+      {
         label: 'Manage learners',
         display: 'flat',
         items: [
@@ -870,6 +933,10 @@ export default defineConfig({
             root: '/analytics-and-reporting/track-a-cohort-with-analytics'
           },
           {
+            label: 'Track a learning path with analytics',
+            root: '/analytics-and-reporting/track-a-learning-path-with-analytics'
+          },
+          {
             label: "View a student's analytics",
             root: '/analytics-and-reporting/view-a-students-analytics'
           },
@@ -880,8 +947,7 @@ export default defineConfig({
           {
             label: 'Report on compliance status',
             root: '/analytics-and-reporting/report-on-compliance-status'
-          },
-          '/analytics-and-reporting/track-a-learning-path-with-analytics'
+          }
         ]
       },
       {
@@ -1132,6 +1198,10 @@ export default defineConfig({
             display: 'group',
             collapsed: true,
             items: [
+              {
+                label: 'Join and complete a learning path',
+                root: '/learner-guides/join-and-complete-a-learning-path'
+              },
               {
                 label: 'Navigate lessons and exercises',
                 root: '/learner-guides/navigate-lessons-and-exercises'

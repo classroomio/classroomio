@@ -15,6 +15,11 @@ overrides:
   vite-plugin-mkcert>undici: ^7.24.8
   strnum: 2.1.2
 
+patchedDependencies:
+  blume@1.6.3:
+    hash: 7ae66c79df9b5414880b54cfb139bb715f3a21b807f897d3d581abe1d4b38f96
+    path: patches/blume@1.6.3.patch
+
 importers:
 
   .:
@@ -686,7 +691,7 @@ importers:
         version: 7.0.9(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.3)(@types/node@24.10.4)(@vercel/functions@3.7.5(@aws-sdk/credential-provider-web-identity@3.958.0)(ws@8.18.3(bufferutil@4.1.0)(utf-8-validate@6.0.6)))(ioredis@5.10.1)(jiti@2.7.0)(rollup@4.54.0)(sass@1.97.1)(tsx@4.21.0)(yaml@2.9.0)
       blume:
         specifier: 1.6.3
-        version: 1.6.3(a12b353f19541c2a4fd68e6d430aec23)
+        version: 1.6.3(patch_hash=7ae66c79df9b5414880b54cfb139bb715f3a21b807f897d3d581abe1d4b38f96)(a12b353f19541c2a4fd68e6d430aec23)
       mermaid:
         specifier: ^11.16.0
         version: 11.16.0
@@ -790,7 +795,7 @@ importers:
         version: 7.0.9(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.3)(@types/node@24.10.4)(@vercel/functions@3.7.5(@aws-sdk/credential-provider-web-identity@3.958.0)(ws@8.18.3(bufferutil@4.1.0)(utf-8-validate@6.0.6)))(ioredis@5.10.1)(jiti@2.7.0)(rollup@4.54.0)(sass@1.97.1)(tsx@4.21.0)(yaml@2.9.0)
       blume:
         specifier: 1.6.3
-        version: 1.6.3(a12b353f19541c2a4fd68e6d430aec23)
+        version: 1.6.3(patch_hash=7ae66c79df9b5414880b54cfb139bb715f3a21b807f897d3d581abe1d4b38f96)(a12b353f19541c2a4fd68e6d430aec23)
       mermaid:
         specifier: ^11.16.0
         version: 11.16.0
@@ -28860,7 +28865,7 @@ snapshots:
 
   bluebird@3.4.7: {}
 
-  blume@1.6.3(a12b353f19541c2a4fd68e6d430aec23):
+  blume@1.6.3(patch_hash=7ae66c79df9b5414880b54cfb139bb715f3a21b807f897d3d581abe1d4b38f96)(a12b353f19541c2a4fd68e6d430aec23):
     dependencies:
       '@astrojs/check': 0.9.10(prettier@3.8.2)(typescript@6.0.3)
       '@astrojs/markdown-satteri': 0.4.1

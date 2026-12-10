@@ -13,6 +13,7 @@
 import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { rebaseMarkdownExports } from '../../../scripts/docs-export/rebase-markdown-links.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = resolve(root, 'dist');
@@ -41,4 +42,11 @@ await mkdir(out, { recursive: true });
 await cp(dist, resolve(out, 'help'), { recursive: true });
 await writeFile(resolve(out, '_redirects'), REDIRECTS);
 
-console.log('[help] Packaged dist/ -> build/help/ with _redirects');
+// Blume adds `deployment.base` to links in the HTML only, so its Markdown exports still point at the domain root.
+const rebasedFiles = await rebaseMarkdownExports(resolve(out, 'help'), {
+  origin: 'https://classroomio.com',
+  basePath: '/help',
+  siblingBasePaths: ['/docs']
+});
+
+console.log(`[help] Packaged dist/ -> build/help/ with _redirects; rebased links in ${rebasedFiles} Markdown exports`);
