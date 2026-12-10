@@ -64,6 +64,7 @@ const PATH_ROW = {
   description: 'Learn things',
   coverImage: null,
   isPublished: true,
+  isPrivate: false,
   cost: 0,
   currency: 'USD',
   sequentialUnlock: true,
@@ -138,7 +139,9 @@ describe('v1 learning-path responses match the routes', () => {
     const course = {
       ...COURSE_LINK,
       title: 'First',
+      slug: 'first',
       description: 'Course one',
+      isPublished: true,
       cost: 0,
       currency: 'USD',
       coverImage: null,

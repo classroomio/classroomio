@@ -8,6 +8,10 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@utility grid-cols-cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+}
+
 /* Geist variable font — self-hosted */
 @font-face {
   font-family: 'Geist';

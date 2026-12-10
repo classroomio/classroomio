@@ -8231,7 +8231,8 @@
       "actions_menu_aria": "Path actions",
       "updated_at": "Updated {date}",
       "published": "Published",
-      "unpublished": "Unpublished"
+      "unpublished": "Unpublished",
+      "private": "Private"
     },
     "course": {
       "part_of": "Part of",
@@ -8547,11 +8548,16 @@
         "access": "When off, students can only join through an invite link or by being added from {people}.",
         "access_people": "People",
         "enabled": "Enabled",
-        "disabled": "Disabled"
+        "disabled": "Disabled",
+        "private_blocked": "Students cannot enroll themselves in a private path. Make the path public to turn this on."
+      },
+      "private": {
+        "label": "Private path",
+        "description": "Hidden from your landing page, catalog and explore. Students cannot enroll themselves; they join only through an invite link or when you enroll them."
       },
       "publishing": {
         "legend": "Publish Path",
-        "desc": "This determines if your path displays on your landing page",
+        "desc": "This determines if your path displays on your landing page. Private paths never appear there. Publishing the path also publishes the unpublished courses in it that you teach or administer. Templates, compliance courses without a deadline and paid courses without a payment link stay unpublished.",
         "published": "Published",
         "unpublished": "Unpublished"
       },
@@ -8587,6 +8593,7 @@
         "all": "All",
         "published": "Published",
         "unpublished": "Unpublished",
+        "private": "Private",
         "no_learners": "No students yet",
         "enrollment_1_49": "1–49",
         "enrollment_50_plus": "50+",
@@ -8634,7 +8641,17 @@
       "remove_course": "Remove from path",
       "add_course_button": "Add Courses",
       "start_reorder": "Reorder",
-      "end_reorder": "End Reorder"
+      "end_reorder": "End Reorder",
+      "course_actions": "Course actions",
+      "unpublish_course": "Unpublish course",
+      "edit_landing_page": "Edit landing page",
+      "course_people": "Manage people",
+      "course_settings": "Course settings",
+      "unpublished_alert": {
+        "title": "Some courses are not published",
+        "description": "You have one or more unpublished courses. Students won't be able to take a course until you publish it.",
+        "publish_all": "Publish all courses"
+      }
     },
     "setup": {
       "title": "Set up your path",
@@ -8662,7 +8679,7 @@
       "step_landing_desc": "Goals, skills, instructors, reviews, and FAQs on the public path page.",
       "step_landing_action": "Customize",
       "step_publish_title": "Publish the Path",
-      "step_publish_desc": "Publish the Path so it appears on your landing page and LMS.",
+      "step_publish_desc": "Publish the Path, and the courses in it that you manage, so it appears on your landing page and LMS.",
       "step_publish_action": "Publish"
     },
     "view_path_site": {
@@ -8699,7 +8716,8 @@
       "coming_soon": {
         "title": "{tab} — Coming Soon",
         "description": "This workspace tab will be available in Phase 3. Course management and setup are fully functional in this release."
-      }
+      },
+      "private_no_site": "Private paths have no public page."
     },
     "context_menu": {
       "open": "Open",
@@ -8752,7 +8770,10 @@
       "landing_save_failed": "Failed to save landing page",
       "link_generated": "Invite link generated and copied to clipboard",
       "settings_saved": "Learning path settings updated",
-      "delete_failed": "Failed to delete learning path"
+      "delete_failed": "Failed to delete learning path",
+      "course_published": "Course published",
+      "courses_published": "Courses published",
+      "course_unpublished": "Course unpublished"
     },
     "landing": {
       "page_builder": "Page Builder",

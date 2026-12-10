@@ -54,7 +54,8 @@ vi.mock('@cio/tracking', () => ({
 }));
 vi.mock('@cio/db/queries/group', () => ({
   enrollUsersInCourseGroups: vi.fn().mockResolvedValue([]),
-  getGroupMemberByGroupAndProfile: vi.fn()
+  getGroupMemberByGroupAndProfile: vi.fn(),
+  linkPendingStudentGroupMembers: vi.fn().mockResolvedValue([])
 }));
 vi.mock('@cio/db/queries/cohort', () => ({
   addCohortMember: vi.fn(async (data: Record<string, unknown>) => ({ id: 'cm-new', ...data })),

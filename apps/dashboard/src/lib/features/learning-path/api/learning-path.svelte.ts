@@ -14,6 +14,7 @@ import type {
   ListPublicLearningPathsRequest,
   LearningPathsPagination,
   ListLearningPathsRequest,
+  PathDetailRequest,
   PathListFilters,
   PublicLearningPathDetail,
   UpdateLearningPathData,
@@ -47,8 +48,10 @@ export class LearningPathApi extends BaseApiWithErrors {
 
   private loadedPathId = $state<string | null>(null);
   private isPathDirty = $state(false);
-  private inFlightPathRequests = new Map<string, Promise<LearningPathDetail | null>>();
+  private inFlightPathRequests = new Map<string, PathDetailRequest>();
   private pathRequestSeq = 0;
+  private courseChangeSeq = 0;
+  private latestRequestedPathId: string | null = null;
   private listedOrgId: string | null = null;
   private listPathsRequestSeq = 0;
   isNotFound = $state(false);
@@ -74,6 +77,8 @@ export class LearningPathApi extends BaseApiWithErrors {
   async ensurePath(pathId: string): Promise<LearningPathDetail | null> {
     if (!pathId) return null;
 
+    this.latestRequestedPathId = pathId;
+
     if (
       !this.isPathDirty &&
       (this.loadedPathId === pathId || this.currentPath?.publicId === pathId || this.currentPath?.id === pathId) &&
@@ -87,19 +92,24 @@ export class LearningPathApi extends BaseApiWithErrors {
     this.isForbidden = false;
     this.loadError = null;
 
-    let fetchPromise = !this.isPathDirty ? this.inFlightPathRequests.get(pathId) : undefined;
-    if (!fetchPromise) {
-      fetchPromise = this.get(pathId);
-      this.inFlightPathRequests.set(pathId, fetchPromise);
+    let pathRequest = !this.isPathDirty ? this.inFlightPathRequests.get(pathId) : undefined;
+    if (!pathRequest) {
+      pathRequest = { promise: this.get(pathId), courseChangeSeq: this.courseChangeSeq };
+      this.inFlightPathRequests.set(pathId, pathRequest);
     }
 
     try {
-      const detail = await fetchPromise;
+      const detail = await pathRequest.promise;
 
       // Only the latest navigation may write shared state; earlier
       // requests resolve for their caller but leave currentPath alone.
       if (this.pathRequestSeq !== navSeq) {
         return detail;
+      }
+
+      if (detail && this.courseChangeSeq !== pathRequest.courseChangeSeq) {
+        this.isPathDirty = true;
+        return this.ensurePath(pathId);
       }
 
       if (detail) {
@@ -135,7 +145,7 @@ export class LearningPathApi extends BaseApiWithErrors {
 
       return null;
     } finally {
-      if (this.inFlightPathRequests.get(pathId) === fetchPromise) {
+      if (this.inFlightPathRequests.get(pathId) === pathRequest) {
         this.inFlightPathRequests.delete(pathId);
       }
     }
@@ -150,6 +160,11 @@ export class LearningPathApi extends BaseApiWithErrors {
     ) {
       this.isPathDirty = true;
     }
+  }
+
+  /** Records a course change made from a path page, so a path detail requested before it is fetched again. */
+  markCourseChanged() {
+    this.courseChangeSeq += 1;
   }
 
   async refreshPath(pathId: string) {
@@ -331,9 +346,25 @@ export class LearningPathApi extends BaseApiWithErrors {
           json: validationResult.data
         }),
       logContext: 'updating learning path',
-      onSuccess: (result) => {
-        if (this.currentPath && (this.currentPath.id === pathId || this.currentPath.publicId === pathId)) {
+      onSuccess: async (result) => {
+        const isCurrentPath =
+          this.currentPath && (this.currentPath.id === pathId || this.currentPath.publicId === pathId);
+        const mayHavePublishedCourses = data.isPublished === true && Boolean(result.data.isPublished);
+        const openPathOwnsNavigation =
+          this.latestRequestedPathId === this.currentPath?.id ||
+          this.latestRequestedPathId === this.currentPath?.publicId;
+        const openPathId = openPathOwnsNavigation ? this.latestRequestedPathId : null;
+
+        if (this.currentPath && isCurrentPath) {
           this.currentPath = { ...this.currentPath, ...result.data };
+        }
+
+        if (mayHavePublishedCourses) {
+          this.markCourseChanged();
+        }
+
+        if (mayHavePublishedCourses && openPathId) {
+          await this.refreshPath(openPathId);
         }
         this.paths = this.paths.map((p) => (p.id === pathId || p.publicId === pathId ? { ...p, ...result.data } : p));
         if (showSuccessToast) {
