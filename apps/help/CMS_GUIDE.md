@@ -97,7 +97,9 @@ both while editing and on the live page.
   and Troubleshooting and reference have no CMS collection, so they must be edited in the repo.
 - **Reordering sections, or adding a page to a section with no sidebar group yet, needs a
   developer follow-up.** Adding a new page to an *existing* section is automatic — submitting it
-  through the CMS opens a pull request, and a workflow registers it in the site's sidebar for you.
+  through the CMS opens a pull request, and a workflow adds it to the end of the sidebar section
+  that already lists the most pages from that folder, which may not be the one you expect. Check
+  the preview and ask a developer to move it if needed.
   Mention it when you submit a page in an unfamiliar section, in case it's the one case that still
   needs a developer.
 - **Pages with call-out boxes** may not render fully inside the CMS's editor. Always check the

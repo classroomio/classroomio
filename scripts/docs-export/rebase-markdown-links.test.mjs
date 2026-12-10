@@ -88,6 +88,21 @@ test('keeps query strings on site-root links for the current and sibling site', 
   );
 });
 
+test('does not close a fence on a fence line with an info string', () => {
+  const markdown = ['~~~md', '~~~example', '[Example](/example)', '~~~', '[Real](/reference/glossary)'].join('\n');
+
+  assert.equal(
+    rebaseMarkdownLinks(markdown, help),
+    [
+      '~~~md',
+      '~~~example',
+      '[Example](/example)',
+      '~~~',
+      '[Real](https://classroomio.com/help/reference/glossary)'
+    ].join('\n')
+  );
+});
+
 test('is idempotent', () => {
   const once = rebaseMarkdownLinks('[A](/a) [B](/help/b)', help);
 

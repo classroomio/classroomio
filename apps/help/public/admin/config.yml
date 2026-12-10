@@ -2,7 +2,7 @@
 # Docs: https://github.com/sveltia/sveltia-cms#configuration
 #
 # Adding a collection here does not add a sidebar section (navigation.sidebar in apps/help/blume.config.ts).
-# New pages are appended to their existing section by scripts/register-sidebar-pages.mjs. See apps/help/CMS_GUIDE.md.
+# scripts/register-sidebar-pages.mjs appends a new page to the section listing the most pages from its folder. See apps/help/CMS_GUIDE.md.
 
 backend:
   name: github

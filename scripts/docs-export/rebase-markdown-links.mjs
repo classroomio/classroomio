@@ -1,7 +1,7 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 
-const FENCE = /^ {0,3}(`{3,}|~{3,})/;
+const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
 const INLINE_LINK = /\]\((\/(?!\/)[^)\s]*)/g;
 const REFERENCE_DEFINITION = /^( {0,3}\[[^\]]+\]:[ \t]*<?)(\/(?!\/)[^\s>]*)/;
 const HREF_ATTRIBUTE = /(\bhref=["'])(\/(?!\/)[^"'\s]*)/g;
@@ -21,6 +21,10 @@ export function rebaseTarget(target, { origin, basePath, siblingBasePaths = [] }
   return `${origin}${rebasedPath}`;
 }
 
+function isClosingFence(marker, rest, openFence) {
+  return marker[0] === openFence[0] && marker.length >= openFence.length && rest.trim() === '';
+}
+
 /**
  * Rewrites root-relative Markdown links, reference definitions and `href`
  * attributes to absolute URLs under `basePath`, leaving fenced code untouched.
@@ -31,18 +35,17 @@ export function rebaseMarkdownLinks(markdown, options) {
 
   const rebasedLines = lines.map((line) => {
     const fenceMatch = line.match(FENCE);
-    if (fenceMatch) {
-      const marker = fenceMatch[1];
-      if (!openFence) {
-        openFence = marker;
-      } else if (marker[0] === openFence[0] && marker.length >= openFence.length) {
-        openFence = null;
-      }
+    if (fenceMatch && !openFence) {
+      openFence = fenceMatch[1];
 
       return line;
     }
 
-    if (openFence) return line;
+    if (openFence) {
+      if (fenceMatch && isClosingFence(fenceMatch[1], fenceMatch[2], openFence)) openFence = null;
+
+      return line;
+    }
 
     return line
       .replace(REFERENCE_DEFINITION, (_match, prefix, target) => `${prefix}${rebaseTarget(target, options)}`)

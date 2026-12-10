@@ -45,8 +45,9 @@ Non-technical writers can edit pages in the folders listed in `public/admin/conf
 `classroomio.com/help/admin` instead of cloning the repo — see `CMS_GUIDE.md` for how to log in,
 edit, and submit changes for review. Editing existing pages needs no config change. The PR workflow
 (`register` job in `.github/workflows/help-cms.yml`, via `scripts/register-sidebar-pages.mjs`)
-automatically registers a new page into its matching `navigation.sidebar` group. A developer is
-only needed to reorder pages/groups, or if a new page's section has no matching sidebar group yet.
+automatically appends a new page to the end of the top-level `navigation.sidebar` section that already lists the most
+pages from its folder (ties go to the earlier section). A developer is only needed to move it into a subgroup, reorder
+pages or groups, or register a page from a folder that no section lists yet.
 
 ## How it's served
 
