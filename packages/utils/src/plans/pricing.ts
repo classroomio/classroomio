@@ -120,7 +120,6 @@ export const CLOUD_PRICING_PLANS: CloudPricingPlan[] = [
       { text: `${formatTokens(SCALE.aiTokens)} AI tokens a month` },
       { text: 'Advanced certification programmes' },
       { text: 'Higher API rate limits and a webhook delivery log' },
-      { text: 'Native CRM integration' },
       { text: 'Sandbox environment' },
       { text: 'Named contact' }
     ]
@@ -140,7 +139,6 @@ export const CLOUD_PRICING_PLANS: CloudPricingPlan[] = [
       { text: 'SSO (OIDC) and SCIM' },
       { text: 'Audit logs and an SLA' },
       { text: 'Custom data residency' },
-      { text: 'SCORM and xAPI' },
       { text: 'Security review support, DPA and custom contract' },
       { text: 'Free migration from any LMS and onboarding' }
     ]
@@ -246,6 +244,7 @@ export const PRICING_COMPARE_TABLE: PricingCompareSection[] = [
       },
       { feature: 'Multi-language', values: [true, true, true, true, true] },
       { feature: 'MCP server', values: [true, true, true, true, true] },
+      { feature: 'SCORM 1.2 and 2004 import', values: [false, true, true, true, true] },
       {
         feature: 'Branded certificates',
         values: [hasPlanFeature(PLAN.BASIC, PLAN_FEATURE.CERTIFICATES), true, true, true, true]
@@ -282,10 +281,6 @@ export const PRICING_COMPARE_TABLE: PricingCompareSection[] = [
       {
         feature: 'REST API, webhooks and Zapier',
         values: [hasPlanFeature(PLAN.BASIC, PLAN_FEATURE.PUBLIC_API), false, true, true, true]
-      },
-      {
-        feature: 'Native CRM integration',
-        values: [hasPlanFeature(PLAN.BASIC, PLAN_FEATURE.CRM_INTEGRATION), false, false, true, true]
       }
     ]
   },

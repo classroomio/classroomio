@@ -1,22 +1,25 @@
 <script lang="ts">
   import GripVerticalIcon from '@lucide/svelte/icons/grip-vertical';
-  import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
-  import Trash2Icon from '@lucide/svelte/icons/trash-2';
-  import { Button } from '@cio/ui/base/button';
+  import EllipsisVerticalIcon from '@lucide/svelte/icons/ellipsis-vertical';
+  import CoursePublishBadge from '$features/course/components/course-publish-badge.svelte';
+  import { DEFAULT_COURSE_BANNER_IMAGE } from '@cio/ui';
   import { t } from '$lib/utils/functions/translations';
   import type { LearningPathCourseItem } from '../utils/types';
   import CourseContentIcon from '$lib/features/course/components/course-content-icon.svelte';
   import { ContentType } from '@cio/utils';
   import { MoneyIcon } from '@cio/ui/custom/moving-icons';
+  import PathCourseMenu from './path-course-menu.svelte';
 
   interface Props {
     course: LearningPathCourseItem;
     order?: number;
     reorder?: boolean;
+    isUpdating?: boolean;
+    onSetPublished: (course: LearningPathCourseItem, isPublished: boolean) => void;
     onRemove: (course: LearningPathCourseItem) => void;
   }
 
-  let { course, order = course.order, reorder = false, onRemove }: Props = $props();
+  let { course, order = course.order, reorder = false, isUpdating = false, onSetPublished, onRemove }: Props = $props();
 
   const formattedPrice = $derived(
     course.cost > 0
@@ -37,7 +40,6 @@
     : 'ui:border-border hover:ui:border-ring/50'}"
   style={reorder ? 'border: 2px #1d4ed8 solid; border-style: dashed; cursor: grab;' : ''}
 >
-  <!-- Drag Grip Handle (only visible in reorder mode) -->
   {#if reorder}
     <span
       class="ui:text-muted-foreground hover:ui:text-foreground cursor-grab transition active:cursor-grabbing"
@@ -47,30 +49,40 @@
     </span>
   {/if}
 
-  <!-- Order Number Badge -->
   <span
     class="ui:bg-primary/10 ui:text-primary flex size-6 shrink-0 items-center justify-center rounded text-xs font-semibold tabular-nums"
   >
     {order}
   </span>
 
-  <!-- Course Info -->
+  <img
+    src={course.coverImage || DEFAULT_COURSE_BANNER_IMAGE}
+    alt=""
+    loading="lazy"
+    class="ui:bg-muted hidden aspect-video w-24 shrink-0 rounded-md object-cover sm:block"
+    data-testid="path-course-banner"
+  />
+
   <div class="min-w-0 flex-1 overflow-hidden">
-    {#if reorder}
-      <span class="ui:text-foreground block min-w-0 truncate text-sm font-medium" title={course.title}>
-        {course.title}
-      </span>
-    {:else}
-      <a
-        href={`/courses/${course.courseId}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        class="ui:text-foreground block min-w-0 truncate text-sm font-medium hover:underline"
-        title={course.title}
-      >
-        {course.title}
-      </a>
-    {/if}
+    <div class="flex min-w-0 items-center gap-2">
+      {#if reorder}
+        <span class="ui:text-foreground block min-w-0 truncate text-sm font-medium" title={course.title}>
+          {course.title}
+        </span>
+      {:else}
+        <a
+          href={`/courses/${course.courseId}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="ui:text-foreground block min-w-0 truncate text-sm font-medium hover:underline"
+          title={course.title}
+        >
+          {course.title}
+        </a>
+      {/if}
+
+      <CoursePublishBadge isPublished={course.isPublished} />
+    </div>
 
     <div class="mt-1 flex flex-wrap items-center gap-2">
       <span class={metaChipClass}>
@@ -90,42 +102,16 @@
     </div>
   </div>
 
-  <!-- Actions -->
   {#if reorder}
-    <div class="pointer-events-none flex shrink-0 items-center gap-1 opacity-40" aria-hidden="true">
-      <span class="ui:text-muted-foreground flex size-8 items-center justify-center">
-        <ExternalLinkIcon class="size-4" />
-      </span>
-      <span class="ui:text-muted-foreground flex size-8 items-center justify-center">
-        <Trash2Icon class="size-4" />
-      </span>
-    </div>
+    <span
+      class="ui:text-muted-foreground flex size-8 shrink-0 items-center justify-center opacity-40"
+      aria-hidden="true"
+    >
+      <EllipsisVerticalIcon class="size-4" />
+    </span>
   {:else}
-    <div class="flex shrink-0 items-center gap-1">
-      <Button
-        href={`/courses/${course.courseId}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        variant="ghost"
-        size="icon"
-        class="ui:text-muted-foreground ui:hover:text-foreground size-8"
-        title={$t('learningPath.builder.open_course')}
-        aria-label={$t('learningPath.builder.open_course')}
-      >
-        <ExternalLinkIcon class="size-4" />
-      </Button>
-
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        class="ui:text-muted-foreground ui:hover:bg-destructive/10 ui:hover:text-destructive size-8"
-        title={$t('learningPath.builder.remove_course')}
-        aria-label={$t('learningPath.builder.remove_course')}
-        onclick={() => onRemove(course)}
-      >
-        <Trash2Icon class="size-4" />
-      </Button>
+    <div class="shrink-0">
+      <PathCourseMenu {course} {isUpdating} {onSetPublished} {onRemove} />
     </div>
   {/if}
 </div>

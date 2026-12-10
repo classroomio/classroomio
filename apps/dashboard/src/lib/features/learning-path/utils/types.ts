@@ -75,6 +75,7 @@ import type {
 export type ListLearningPathsRequest = (typeof classroomio)['learning-path']['$get'];
 export type CreateLearningPathRequest = (typeof classroomio)['learning-path']['$post'];
 export type GetLearningPathDetailRequest = (typeof classroomio)['learning-path'][':pathId']['$get'];
+export type UpdatePathCourseRequest = (typeof classroomio)['course'][':courseId']['$put'];
 export type UpdateLearningPathRequest = (typeof classroomio)['learning-path'][':pathId']['$put'];
 export type DeleteLearningPathRequest = (typeof classroomio)['learning-path'][':pathId']['$delete'];
 export type EnrollInLearningPathRequest = (typeof classroomio)['learning-path'][':pathId']['enroll']['$post'];
@@ -160,6 +161,7 @@ export type LearningPathSummary = ListLearningPathsSuccess['data'][number];
 export type LearningPathsPagination = ListLearningPathsSuccess['pagination'];
 export type LearningPathDetail = GetLearningPathDetailSuccess['data'];
 export type LearningPathCourseItem = LearningPathDetail['courses'][number];
+export type PathDetailRequest = { promise: Promise<LearningPathDetail | null>; courseChangeSeq: number };
 // Members endpoint returns a paginated shape: { data, pagination, enrolledTotal }
 export type PathMembersPagination = ListPathMembersSuccess['pagination'];
 export type PathMembersData = ListPathMembersSuccess['data'];

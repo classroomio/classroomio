@@ -1,4 +1,5 @@
 <script lang="ts">
+  import * as Sentry from '@sentry/sveltekit';
   import { onMount, tick } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import ChatHeader from '$features/ai-assistant/chat-header.svelte';
@@ -364,7 +365,10 @@
       (item) => item.targetType === 'exercise' && item.targetId === currentExerciseId
     );
     if (courseId && currentExerciseId && currentExerciseChanged) {
-      void refreshExercisePageData(courseId, currentExerciseId);
+      refreshExercisePageData(courseId, currentExerciseId).catch((error) => {
+        console.error('refreshExercisePageData error:', error);
+        Sentry.captureException(error);
+      });
     }
 
     if (courseId) {

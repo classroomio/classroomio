@@ -13,7 +13,9 @@ export interface TLearningPathCourseDetail {
   order: number;
   addedAt: string;
   title: string;
+  slug: string | null;
   description: string;
+  isPublished: boolean;
   cost: number;
   currency: string;
   coverImage: string | null;
@@ -149,7 +151,9 @@ export async function listLearningPathCourses(
         order: sql<number>`${pathCoursePositionSql()}`,
         addedAt: schema.learningPathCourse.addedAt,
         title: schema.course.title,
+        slug: schema.course.slug,
         description: schema.course.description,
+        isPublished: sql<boolean>`COALESCE(${schema.course.isPublished}, false)`,
         cost: schema.course.cost,
         currency: schema.course.currency,
         coverImage: schema.course.bannerImage,

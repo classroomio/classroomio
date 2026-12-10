@@ -139,7 +139,9 @@ describe('v1 learning-path responses match the routes', () => {
     const course = {
       ...COURSE_LINK,
       title: 'First',
+      slug: 'first',
       description: 'Course one',
+      isPublished: true,
       cost: 0,
       currency: 'USD',
       coverImage: null,

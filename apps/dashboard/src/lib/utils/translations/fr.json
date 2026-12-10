@@ -9575,7 +9575,7 @@
       },
       "publishing": {
         "legend": "Publication",
-        "desc": "Rendre ce parcours d'apprentissage visible pour les étudiants. Les parcours privés n'apparaissent jamais sur votre page d'accueil.",
+        "desc": "Rendre ce parcours d'apprentissage visible pour les étudiants. Les parcours privés n'apparaissent jamais sur votre page d'accueil. Publier le parcours publie aussi les cours non publiés qu'il contient et que vous enseignez ou administrez. Les modèles, les cours de conformité sans échéance et les cours payants sans lien de paiement restent non publiés.",
         "published": "Publié",
         "unpublished": "Non publié"
       },
@@ -9659,7 +9659,17 @@
       "remove_course": "Retirer du parcours",
       "add_course_button": "Ajouter le cours au parcours",
       "start_reorder": "Réorganiser",
-      "end_reorder": "Terminer la réorganisation"
+      "end_reorder": "Terminer la réorganisation",
+      "course_actions": "Actions du cours",
+      "unpublish_course": "Dépublier le cours",
+      "edit_landing_page": "Modifier la page d'accueil",
+      "course_people": "Gérer les personnes",
+      "course_settings": "Paramètres du cours",
+      "unpublished_alert": {
+        "title": "Certains cours ne sont pas publiés",
+        "description": "Vous avez un ou plusieurs cours non publiés. Les étudiants ne pourront pas suivre un cours tant que vous ne l'aurez pas publié.",
+        "publish_all": "Publier tous les cours"
+      }
     },
     "setup": {
       "title": "Configurer votre parcours",
@@ -9687,7 +9697,7 @@
       "step_landing_desc": "Objectifs, compétences, formateurs, avis et FAQ sur la page publique du parcours.",
       "step_landing_action": "Personnaliser",
       "step_publish_title": "Publier le chemin",
-      "step_publish_desc": "Publiez le chemin pour qu'il apparaisse sur votre page de destination et votre LMS.",
+      "step_publish_desc": "Publiez le parcours et les cours que vous gérez dans celui-ci pour qu'il apparaisse sur votre page d'accueil et dans le LMS.",
       "step_publish_action": "Publier"
     },
     "view_path_site": {
@@ -9778,7 +9788,10 @@
       "landing_save_failed": "Échec de l’enregistrement de la page d’accueil",
       "link_generated": "Lien d'invitation généré et copié dans le presse-papiers",
       "settings_saved": "Paramètres du parcours mis à jour",
-      "delete_failed": "Échec de la suppression du parcours d'apprentissage"
+      "delete_failed": "Échec de la suppression du parcours d'apprentissage",
+      "course_published": "Cours publié",
+      "courses_published": "Cours publiés",
+      "course_unpublished": "Cours dépublié"
     },
     "landing": {
       "page_builder": "Générateur de page",

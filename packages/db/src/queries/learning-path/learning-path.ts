@@ -864,16 +864,16 @@ export async function lockLearningPathStatusForAccept(
 }
 
 /**
- * Locks a learning path row for update and returns its privacy flag, so
- * settings guards read the state committed by any concurrent update.
+ * Locks a learning path row for update and returns its privacy and publish flags, so
+ * settings guards and the publish transition read the state committed by any concurrent update.
  */
-export async function lockLearningPathPrivacyForUpdate(
+export async function lockLearningPathStateForUpdate(
   learningPathId: string,
   dbClient: DbOrTxClient = db
-): Promise<{ isPrivate: boolean } | null> {
+): Promise<{ isPrivate: boolean; isPublished: boolean } | null> {
   try {
     const [row] = await dbClient
-      .select({ isPrivate: schema.learningPath.isPrivate })
+      .select({ isPrivate: schema.learningPath.isPrivate, isPublished: schema.learningPath.isPublished })
       .from(schema.learningPath)
       .where(eq(schema.learningPath.id, learningPathId))
       .for('update')
@@ -881,7 +881,7 @@ export async function lockLearningPathPrivacyForUpdate(
 
     return row ?? null;
   } catch (error) {
-    console.error('lockLearningPathPrivacyForUpdate error:', error);
+    console.error('lockLearningPathStateForUpdate error:', error);
     throw new Error(
       `Failed to lock learning path for update: ${error instanceof Error ? error.message : 'Unknown error'}`
     );

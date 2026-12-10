@@ -53,12 +53,12 @@ export const FAQ_ITEMS = [
   {
     question: 'Can ClassroomIO connect to the tools I already use?',
     answer:
-      'Yes. SCORM, Zapier, webhooks and the public API let you move courses and learner data between ClassroomIO and your other tools. There are no native Salesforce or Gainsight connectors.'
+      'Yes. Zapier, webhooks and the public API let you move learner data between ClassroomIO and your other tools, including HubSpot and Salesforce through Zapier. There are no native Salesforce or Gainsight connectors.'
   },
   {
     question: 'Can I move my courses from another platform?',
     answer:
-      'Yes. ClassroomIO supports SCORM, so you can migrate your courses from previous LMS platforms and import them into ClassroomIO.'
+      'Yes. Every paid plan imports SCORM 1.2 and 2004 packages, so you can bring courses from your previous LMS and keep tracking progress and scores. xAPI and cmi5 are not supported yet.'
   },
   {
     question: 'Can I run ClassroomIO on my own servers?',

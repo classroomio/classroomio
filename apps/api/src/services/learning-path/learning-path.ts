@@ -29,7 +29,7 @@ import {
   listLearningPathCourses,
   listLearningPaths,
   listPublicLearningPaths,
-  lockLearningPathPrivacyForUpdate,
+  lockLearningPathStateForUpdate,
   pathHasPrivateCourse,
   revokeLearningPathGrantsForPath,
   updateLearningPath,
@@ -41,6 +41,7 @@ import type { DbOrTxClient } from '@cio/db/drizzle';
 import { JOB_NAMES, QUEUE_NAMES, getQueue, getQueueJobEnvelope, type JobEnvelope } from '@cio/jobs';
 
 import { scheduleLearningPathProgressSync } from './progress-sync-jobs';
+import { publishPathCourses, type TPathCoursePublishOptions } from './publish-courses';
 import { orgHasCertificatesEnabled } from '@api/utils/plan-features';
 import { assertLearningPathsEnabled } from './plan';
 
@@ -300,15 +301,18 @@ function sanitizeLearningPathEmailHtml(data: TUpdateLearningPath): TUpdateLearni
 
 /**
  * Updates learning path properties. The welcome and certificate email HTML is sanitized before it is stored.
+ * Publishing an unpublished path also publishes its courses (see `publishPathCourses`) unless
+ * `publishOptions.publishCourses` is false, as it is for an API key that may not publish courses.
  */
 export async function updateLearningPathService(
   pathId: string,
   userId: string,
   data: TUpdateLearningPath,
-  orgRoles?: Record<string, number>
+  orgRoles?: Record<string, number>,
+  publishOptions: TPathCoursePublishOptions = { eventSource: 'dashboard', publishCourses: true }
 ): Promise<TLearningPath> {
   try {
-    const { updated, sequentialUnlockChanged, certificateEnabled } = await db.transaction(async (tx) => {
+    const { updated, sequentialUnlockChanged, certificateEnabled, publishedNow } = await db.transaction(async (tx) => {
       const path = await resolveLearningPath(pathId, tx);
       await assertCanManageLearningPath(path, userId, orgRoles, tx);
       await assertLearningPathsEnabled(path.organizationId);
@@ -321,8 +325,9 @@ export async function updateLearningPathService(
         throw new AppError('Landing page contains disallowed links', ErrorCodes.VALIDATION_ERROR, 400);
       }
 
-      const lockedPrivacy = await lockLearningPathPrivacyForUpdate(path.id, tx);
-      const currentIsPrivate = lockedPrivacy?.isPrivate ?? path.isPrivate;
+      const lockedState = await lockLearningPathStateForUpdate(path.id, tx);
+      const currentIsPrivate = lockedState?.isPrivate ?? path.isPrivate;
+      const wasPublished = lockedState?.isPublished ?? path.isPublished;
       const nextIsPrivate = data.isPrivate ?? currentIsPrivate;
 
       if (data.selfEnrollment === true && nextIsPrivate) {
@@ -357,9 +362,14 @@ export async function updateLearningPathService(
         data.sequentialUnlock !== undefined && data.sequentialUnlock !== path.sequentialUnlock;
 
       const certificateEnabled = !path.certificate?.isDownloadable && !!updated.certificate?.isDownloadable;
+      const publishedNow = !wasPublished && updated.isPublished;
 
-      return { updated, sequentialUnlockChanged, certificateEnabled };
+      return { updated, sequentialUnlockChanged, certificateEnabled, publishedNow };
     });
+
+    if (publishedNow && publishOptions.publishCourses) {
+      await publishPathCourses(updated.id, userId, publishOptions.eventSource);
+    }
 
     // Toggling sequential unlock changes which courses are locked for every member.
     if (sequentialUnlockChanged) {

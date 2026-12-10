@@ -9575,7 +9575,7 @@
       },
       "publishing": {
         "legend": "Yolu Yayınla",
-        "desc": "Yolunuzun açılış sayfanızda görünüp görünmeyeceğini belirler. Özel yollar orada hiçbir zaman görünmez.",
+        "desc": "Yolunuzun açılış sayfanızda görünüp görünmeyeceğini belirler. Özel yollar orada hiçbir zaman görünmez. Yolu yayınlamak, içindeki öğrettiğiniz veya yönettiğiniz yayınlanmamış kursları da yayınlar. Şablonlar, son tarihi olmayan uyumluluk kursları ve ödeme bağlantısı olmayan ücretli kurslar yayımlanmamış olarak kalır.",
         "published": "Yayında",
         "unpublished": "Yayında değil"
       },
@@ -9659,7 +9659,17 @@
       "remove_course": "Yoldan kaldır",
       "add_course_button": "Kurs Ekle",
       "start_reorder": "Yeniden sırala",
-      "end_reorder": "Sıralamayı Bitir"
+      "end_reorder": "Sıralamayı Bitir",
+      "course_actions": "Kurs işlemleri",
+      "unpublish_course": "Kursu yayından kaldır",
+      "edit_landing_page": "Açılış sayfasını düzenle",
+      "course_people": "Kişileri yönet",
+      "course_settings": "Kurs ayarları",
+      "unpublished_alert": {
+        "title": "Bazı kurslar yayınlanmadı",
+        "description": "Yayınlanmamış bir veya daha fazla kursunuz var. Bir kursu yayınlayana kadar öğrenciler o kursu alamaz.",
+        "publish_all": "Tüm kursları yayınla"
+      }
     },
     "setup": {
       "title": "Yolunuzu kurun",
@@ -9687,7 +9697,7 @@
       "step_landing_desc": "Herkese açık yol sayfasında hedefler, beceriler, eğitmenler, yorumlar ve SSS.",
       "step_landing_action": "Özelleştir",
       "step_publish_title": "Yolu Yayınlayın",
-      "step_publish_desc": "Yolun açılış sayfanızda ve LMS'de görünmesi için yayınlayın.",
+      "step_publish_desc": "Yolu ve içindeki yönettiğiniz kursları yayınlayın; böylece açılış sayfanızda ve LMS'de görünür.",
       "step_publish_action": "Yayınla"
     },
     "view_path_site": {
@@ -9778,7 +9788,10 @@
       "landing_save_failed": "Açılış sayfası kaydedilemedi",
       "link_generated": "Davet bağlantısı oluşturuldu ve panoya kopyalandı",
       "settings_saved": "Öğrenme yolu ayarları güncellendi",
-      "delete_failed": "Öğrenme yolu silinemedi"
+      "delete_failed": "Öğrenme yolu silinemedi",
+      "course_published": "Kurs yayınlandı",
+      "courses_published": "Kurslar yayınlandı",
+      "course_unpublished": "Kurs yayından kaldırıldı"
     },
     "landing": {
       "page_builder": "Sayfa Oluşturucu",

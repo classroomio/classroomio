@@ -8585,7 +8585,7 @@
       },
       "publishing": {
         "legend": "パブリッシュパス",
-        "desc": "これにより、パスがランディング ページに表示されるかどうかが決まります。プライベートパスはそこに表示されません。",
+        "desc": "これにより、パスがランディング ページに表示されるかどうかが決まります。プライベートパスはそこに表示されません。パスを公開すると、あなたが担当または管理している未公開のコースも公開されます。テンプレート、期限のないコンプライアンスコース、支払いリンクのない有料コースは未公開のままです。",
         "published": "発行済み",
         "unpublished": "未公開"
       },
@@ -8669,7 +8669,17 @@
       "remove_course": "パスから削除",
       "add_course_button": "コースを追加する",
       "start_reorder": "再注文",
-      "end_reorder": "再注文の終了"
+      "end_reorder": "再注文の終了",
+      "course_actions": "コースの操作",
+      "unpublish_course": "コースを非公開にする",
+      "edit_landing_page": "ランディングページを編集",
+      "course_people": "メンバーを管理",
+      "course_settings": "コース設定",
+      "unpublished_alert": {
+        "title": "一部のコースが公開されていません",
+        "description": "未公開のコースが1つ以上あります。コースを公開するまで、受講者はそのコースを受講できません。",
+        "publish_all": "すべてのコースを公開"
+      }
     },
     "setup": {
       "title": "パスを設定する",
@@ -8697,7 +8707,7 @@
       "step_landing_desc": "パブリック パス ページの目標、スキル、インストラクター、レビュー、よくある質問。",
       "step_landing_action": "カスタマイズ",
       "step_publish_title": "パスを公開する",
-      "step_publish_desc": "パスを公開して、ランディング ページと LMS に表示されるようにします。",
+      "step_publish_desc": "パスと、あなたが管理するそのコースを公開すると、ランディングページとLMSに表示されます。",
       "step_publish_action": "発行する"
     },
     "view_path_site": {
@@ -8788,7 +8798,10 @@
       "landing_save_failed": "ランディング ページを保存できませんでした",
       "link_generated": "招待リンクが生成され、クリップボードにコピーされました",
       "settings_saved": "学習パスの設定が更新されました",
-      "delete_failed": "ラーニング パスの削除に失敗しました"
+      "delete_failed": "ラーニング パスの削除に失敗しました",
+      "course_published": "コースを公開しました",
+      "courses_published": "コースを公開しました",
+      "course_unpublished": "コースを非公開にしました"
     },
     "landing": {
       "page_builder": "ページビルダー",

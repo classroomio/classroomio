@@ -9575,7 +9575,7 @@
       },
       "publishing": {
         "legend": "Pubblica percorso",
-        "desc": "Determina se il tuo percorso viene mostrato nella tua pagina di destinazione. I percorsi privati non vi compaiono mai.",
+        "desc": "Determina se il tuo percorso viene mostrato nella tua pagina di destinazione. I percorsi privati non vi compaiono mai. Pubblicando il percorso vengono pubblicati anche i suoi corsi non pubblicati che insegni o amministri. I modelli, i corsi di conformità senza scadenza e i corsi a pagamento senza link di pagamento restano non pubblicati.",
         "published": "Pubblicato",
         "unpublished": "Non pubblicato"
       },
@@ -9659,7 +9659,17 @@
       "remove_course": "Rimuovi dal percorso",
       "add_course_button": "Aggiungi corsi",
       "start_reorder": "Riordina",
-      "end_reorder": "Termina riordino"
+      "end_reorder": "Termina riordino",
+      "course_actions": "Azioni del corso",
+      "unpublish_course": "Annulla pubblicazione del corso",
+      "edit_landing_page": "Modifica pagina di destinazione",
+      "course_people": "Gestisci persone",
+      "course_settings": "Impostazioni del corso",
+      "unpublished_alert": {
+        "title": "Alcuni corsi non sono pubblicati",
+        "description": "Hai uno o più corsi non pubblicati. Gli studenti non potranno seguire un corso finché non lo pubblichi.",
+        "publish_all": "Pubblica tutti i corsi"
+      }
     },
     "setup": {
       "title": "Configura il tuo percorso",
@@ -9687,7 +9697,7 @@
       "step_landing_desc": "Obiettivi, competenze, istruttori, recensioni e FAQ nella pagina pubblica del percorso.",
       "step_landing_action": "Personalizza",
       "step_publish_title": "Pubblica il percorso",
-      "step_publish_desc": "Pubblica il percorso perché appaia nella tua pagina di destinazione e nell'LMS.",
+      "step_publish_desc": "Pubblica il percorso e i corsi che gestisci al suo interno perché compaia nella tua pagina di destinazione e nell'LMS.",
       "step_publish_action": "Pubblica"
     },
     "view_path_site": {
@@ -9778,7 +9788,10 @@
       "landing_save_failed": "Impossibile salvare la pagina di destinazione",
       "link_generated": "Link di invito generato e copiato negli appunti",
       "settings_saved": "Impostazioni del learning path aggiornate",
-      "delete_failed": "Impossibile eliminare il learning path"
+      "delete_failed": "Impossibile eliminare il learning path",
+      "course_published": "Corso pubblicato",
+      "courses_published": "Corsi pubblicati",
+      "course_unpublished": "Pubblicazione del corso annullata"
     },
     "landing": {
       "page_builder": "Generatore di pagine",
