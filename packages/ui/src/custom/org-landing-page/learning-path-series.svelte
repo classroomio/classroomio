@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { LearningPathSeriesCourse, LearningPathLandingPageLabels, OrgLandingPageTheme } from './types';
   import { courseLandingTokens } from './course-landing-page.tokens';
+  import { DEFAULT_COURSE_BANNER_IMAGE } from '../course-card/constants';
   import CheckIcon from '@lucide/svelte/icons/check';
   import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
   import ChevronUpIcon from '@lucide/svelte/icons/chevron-up';
@@ -44,14 +45,23 @@
           <article
             class="ui:bg-[var(--landing-card)] ui:border ui:border-[var(--landing-border)] ui:[border-radius:var(--landing-radius-card)] ui:[box-shadow:var(--landing-shadow-card)] ui:p-6 ui:sm:p-8"
           >
-            <!-- Course Header with Number Badge -->
-            <div class="ui:flex ui:items-start ui:gap-4 ui:mb-6">
+            <div
+              class="ui:flex ui:flex-col ui:sm:flex-row ui:items-start ui:gap-4 ui:sm:gap-6 {course.outcomes?.length ||
+              course.lessonOutlines?.length
+                ? 'ui:mb-6'
+                : ''}"
+            >
               <div
-                class="ui:size-10 ui:sm:size-12 ui:rounded-xl ui:bg-[var(--landing-accent)]/15 ui:text-[var(--landing-accent)] ui:flex ui:items-center ui:justify-center ui:text-lg ui:sm:text-xl ui:font-bold ui:shrink-0 ui:font-mono"
+                class="ui:aspect-video ui:w-full ui:sm:w-48 ui:shrink-0 ui:overflow-hidden ui:border ui:border-[var(--landing-border)] ui:bg-[var(--landing-accent)]/10 ui:[border-radius:var(--landing-radius-card)]"
               >
-                {index + 1}
+                <img
+                  src={course.logo || DEFAULT_COURSE_BANNER_IMAGE}
+                  alt={course.title}
+                  loading="lazy"
+                  class="ui:h-full ui:w-full ui:object-cover"
+                />
               </div>
-              <div class="ui:flex-1">
+              <div class="ui:flex-1 ui:min-w-0">
                 <h3
                   class="ui:text-xl ui:sm:text-2xl ui:text-[var(--landing-fg)] ui:[font-weight:var(--landing-heading-weight)] ui:leading-tight"
                 >

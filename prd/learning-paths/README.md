@@ -177,7 +177,7 @@ The prototype HTML remains useful for **path-specific** surfaces (path hub, in-c
 2. Stats row: courses, total hours, level, rating.
 3. Sticky anchor nav: About / Courses / Certificate / Instructors / Testimonials / FAQ.
 4. What you'll learn (outcome bullets) + Skills tags.
-5. Course series: one card per course in order — number, title, lesson count + duration, per-course outcome bullets, expandable lesson outline (lessons marked preview are openable when the teacher allows).
+5. Course series: one card per course in order — cover image (falls back to the default course image), title, "Course N · X lessons" line, per-course outcome bullets, expandable lesson outline (lessons marked preview are openable when the teacher allows).
 6. Certificate block (when enabled).
 7. Instructors (auto-derived from course tutors, hideable).
 8. Testimonials (teacher-managed, hideable).
