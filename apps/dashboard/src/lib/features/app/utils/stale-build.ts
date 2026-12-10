@@ -63,19 +63,16 @@ export function reloadUnlessJustReloaded(
 }
 
 /**
- * Checks for a newer build whenever Vite fails to load a lazy chunk. Never prevents the event, so the failed
- * `import()` still rejects with its real error. A failure before the app has started on a superseded build means the
- * page's HTML names deleted chunks and nothing on it works yet, so the page reloads once. Returns a function that
- * stops listening.
+ * Checks for a newer build whenever Vite fails to load a lazy chunk, without preventing the event. Reloads the page when
+ * a newer build is deployed and the app has not started. Returns a function that stops listening.
  */
 export function watchChunkLoadFailures(
   target: EventTarget = window,
   reload: () => void = reloadUnlessJustReloaded
 ): () => void {
   async function reloadIfStartedOnSupersededBuild() {
-    const failedBeforeAppStarted = !hasAppStarted;
     const isNewerBuildDeployed = await checkForNewerBuild();
-    if (!failedBeforeAppStarted || !isNewerBuildDeployed) return;
+    if (hasAppStarted || !isNewerBuildDeployed) return;
 
     reload();
   }

@@ -173,6 +173,27 @@ describe('watchChunkLoadFailures', () => {
     expect(reload).not.toHaveBeenCalled();
   });
 
+  it('does not reload when the app starts while the version check is in flight', async () => {
+    const { freshUpdated, markAppStarted, watchChunkLoadFailures: watchFresh } = await importFreshStaleBuild();
+    let answerVersionCheck: (isNewer: boolean) => void = () => {};
+    vi.spyOn(freshUpdated, 'check').mockReturnValue(
+      new Promise((resolve) => {
+        answerVersionCheck = resolve;
+      })
+    );
+    const reload = vi.fn();
+    const target = new EventTarget();
+    const stopWatching = watchFresh(target, reload);
+
+    target.dispatchEvent(new Event('vite:preloadError', { cancelable: true }));
+    markAppStarted();
+    answerVersionCheck(true);
+    await waitForPendingWork();
+    stopWatching();
+
+    expect(reload).not.toHaveBeenCalled();
+  });
+
   it('is the only vite:preloadError listener in the dashboard and UI package', () => {
     const listenerFiles = [DASHBOARD_SRC, UI_SRC].flatMap((root) =>
       findSourceFilesMentioning(root, 'vite:preloadError')
