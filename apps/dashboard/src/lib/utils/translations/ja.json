@@ -2790,6 +2790,7 @@
     "sidebar": {
       "back_to_course": "コースに戻る",
       "back_to_path": "パスに戻る",
+      "back_to_cohort": "コホートに戻る",
       "compliance": {
         "title": "コンプライアンス",
         "due_date": "期限",

@@ -2789,6 +2789,7 @@
     "sidebar": {
       "back_to_course": "Back to course",
       "back_to_path": "Back to path",
+      "back_to_cohort": "Back to cohort",
       "compliance": {
         "title": "Compliance",
         "due_date": "Due",

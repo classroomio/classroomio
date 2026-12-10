@@ -2666,6 +2666,7 @@
         "next": "Sonraki"
       },
       "back_to_path": "Yola geri dön",
+      "back_to_cohort": "Kohorta geri dön",
       "identity": {
         "label": "Kurs",
         "lessons": "{count, plural, other {# ders}}",

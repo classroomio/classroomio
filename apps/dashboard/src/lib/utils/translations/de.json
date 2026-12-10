@@ -3827,6 +3827,7 @@
         "next": "Weiter"
       },
       "back_to_path": "Zurück zum Pfad",
+      "back_to_cohort": "Zurück zur Kohorte",
       "identity": {
         "label": "Kurs",
         "lessons": "{count, plural, one {# Lektion} other {# Lektionen}}",

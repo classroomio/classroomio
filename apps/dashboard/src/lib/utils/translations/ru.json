@@ -3827,6 +3827,7 @@
         "next": "Далее"
       },
       "back_to_path": "Назад к пути",
+      "back_to_cohort": "Назад к когорте",
       "identity": {
         "label": "Курс",
         "lessons": "{count, plural, one {# урок} few {# урока} many {# уроков} other {# уроков}}",

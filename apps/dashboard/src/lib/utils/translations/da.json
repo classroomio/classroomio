@@ -3827,6 +3827,7 @@
         "next": "Næste"
       },
       "back_to_path": "Tilbage til stien",
+      "back_to_cohort": "Tilbage til kohorte",
       "identity": {
         "label": "Kursus",
         "lessons": "{count, plural, one {# lektion} other {# lektioner}}",

@@ -3827,6 +3827,7 @@
         "next": "Tiếp"
       },
       "back_to_path": "Quay lại lộ trình",
+      "back_to_cohort": "Quay lại nhóm học tập",
       "identity": {
         "label": "Khóa học",
         "lessons": "{count, plural, other {# bài học}}",
