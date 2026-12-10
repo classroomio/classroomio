@@ -9538,7 +9538,7 @@
       },
       "publishing": {
         "legend": "Xuất bản",
-        "desc": "Hiển thị lộ trình học tập này cho học viên. Lộ trình riêng tư không bao giờ xuất hiện trên trang đích của bạn.",
+        "desc": "Hiển thị lộ trình học tập này cho học viên. Lộ trình riêng tư không bao giờ xuất hiện trên trang đích của bạn. Xuất bản lộ trình cũng sẽ xuất bản các khóa học chưa xuất bản trong đó mà bạn giảng dạy hoặc quản trị. Mẫu khóa học, khóa học tuân thủ không có hạn chót và khóa học trả phí không có liên kết thanh toán vẫn chưa được xuất bản.",
         "published": "Đã xuất bản",
         "unpublished": "Chưa được xuất bản"
       },
@@ -9622,7 +9622,17 @@
       "remove_course": "Xóa khỏi lộ trình",
       "add_course_button": "Thêm khóa học vào lộ trình",
       "start_reorder": "Sắp xếp lại",
-      "end_reorder": "Kết thúc sắp xếp lại"
+      "end_reorder": "Kết thúc sắp xếp lại",
+      "course_actions": "Thao tác khóa học",
+      "unpublish_course": "Hủy xuất bản khóa học",
+      "edit_landing_page": "Chỉnh sửa trang đích",
+      "course_people": "Quản lý thành viên",
+      "course_settings": "Cài đặt khóa học",
+      "unpublished_alert": {
+        "title": "Một số khóa học chưa được xuất bản",
+        "description": "Bạn có một hoặc nhiều khóa học chưa xuất bản. Học viên sẽ không thể học một khóa học cho đến khi bạn xuất bản nó.",
+        "publish_all": "Xuất bản tất cả khóa học"
+      }
     },
     "setup": {
       "title": "Thiết lập lộ trình của bạn",
@@ -9650,7 +9660,7 @@
       "step_landing_desc": "Mục tiêu, kỹ năng, giảng viên, đánh giá và Câu hỏi thường gặp trên trang khóa học công khai.",
       "step_landing_action": "Tùy chỉnh",
       "step_publish_title": "Xuất bản đường dẫn",
-      "step_publish_desc": "Xuất bản Đường dẫn để nó xuất hiện trên trang đích và LMS của bạn.",
+      "step_publish_desc": "Xuất bản lộ trình cùng các khóa học bạn quản lý trong đó để lộ trình xuất hiện trên trang đích và LMS của bạn.",
       "step_publish_action": "Xuất bản"
     },
     "view_path_site": {
@@ -9741,7 +9751,10 @@
       "landing_save_failed": "Không thể lưu trang đích",
       "link_generated": "Đã tạo liên kết mời và sao chép vào bảng nhớ tạm",
       "settings_saved": "Đã cập nhật cài đặt lộ trình học tập",
-      "delete_failed": "Không xóa được lộ trình học tập"
+      "delete_failed": "Không xóa được lộ trình học tập",
+      "course_published": "Đã xuất bản khóa học",
+      "courses_published": "Đã xuất bản các khóa học",
+      "course_unpublished": "Đã hủy xuất bản khóa học"
     },
     "landing": {
       "page_builder": "Trình tạo trang",

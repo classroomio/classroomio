@@ -85,7 +85,9 @@ export const ZPublicApiUpdateLearningPath = z
     isPublished: z
       .boolean()
       .optional()
-      .describe('Publishing a path with no slug gives it one generated from its name.'),
+      .describe(
+        'Adds a missing slug. If newly published, course:write also publishes courses you manage, except templates, compliance with no deadline, paid with no link.'
+      ),
     isPrivate: z
       .boolean()
       .optional()

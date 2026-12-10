@@ -9538,7 +9538,7 @@
       },
       "publishing": {
         "legend": "Pfad veröffentlichen",
-        "desc": "Dies bestimmt, ob Ihr Pfad auf Ihrer Landingpage angezeigt wird. Private Pfade erscheinen dort nie.",
+        "desc": "Dies bestimmt, ob Ihr Pfad auf Ihrer Landingpage angezeigt wird. Private Pfade erscheinen dort nie. Beim Veröffentlichen des Pfads werden auch die unveröffentlichten Kurse darin veröffentlicht, die Sie unterrichten oder verwalten. Vorlagen, Compliance-Kurse ohne Frist und kostenpflichtige Kurse ohne Zahlungslink bleiben unveröffentlicht.",
         "published": "Veröffentlicht",
         "unpublished": "Unveröffentlicht"
       },
@@ -9622,7 +9622,17 @@
       "remove_course": "Aus Pfad entfernen",
       "add_course_button": "Kurse hinzufügen",
       "start_reorder": "Neu anordnen",
-      "end_reorder": "Neu anordnen beenden"
+      "end_reorder": "Neu anordnen beenden",
+      "course_actions": "Kursaktionen",
+      "unpublish_course": "Veröffentlichung aufheben",
+      "edit_landing_page": "Landingpage bearbeiten",
+      "course_people": "Personen verwalten",
+      "course_settings": "Kurseinstellungen",
+      "unpublished_alert": {
+        "title": "Einige Kurse sind nicht veröffentlicht",
+        "description": "Du hast einen oder mehrere unveröffentlichte Kurse. Lernende können einen Kurs erst belegen, wenn du ihn veröffentlichst.",
+        "publish_all": "Alle Kurse veröffentlichen"
+      }
     },
     "setup": {
       "title": "Lernpfad einrichten",
@@ -9650,7 +9660,7 @@
       "step_landing_desc": "Ziele, Fähigkeiten, Ausbilder, Bewertungen und FAQs auf der öffentlichen Pfadseite.",
       "step_landing_action": "Anpassen",
       "step_publish_title": "Veröffentlichen Sie den Pfad",
-      "step_publish_desc": "Veröffentlichen Sie den Pfad, damit er auf Ihrer Landingpage und Ihrem LMS erscheint.",
+      "step_publish_desc": "Veröffentliche den Pfad und die Kurse darin, die du verwaltest, damit er auf deiner Landingpage und im LMS erscheint.",
       "step_publish_action": "Veröffentlichen"
     },
     "view_path_site": {
@@ -9741,7 +9751,10 @@
       "landing_save_failed": "Landingpage konnte nicht gespeichert werden",
       "link_generated": "Einladungslink generiert und in die Zwischenablage kopiert",
       "settings_saved": "Lernpfadeinstellungen aktualisiert",
-      "delete_failed": "Der Lernpfad konnte nicht gelöscht werden"
+      "delete_failed": "Der Lernpfad konnte nicht gelöscht werden",
+      "course_published": "Kurs veröffentlicht",
+      "courses_published": "Kurse veröffentlicht",
+      "course_unpublished": "Veröffentlichung des Kurses aufgehoben"
     },
     "landing": {
       "page_builder": "Page-Builder",

@@ -213,7 +213,8 @@ describe('v1 learning path services', () => {
       { name: 'X' },
       {
         [ORG_ID]: ROLE.ADMIN
-      }
+      },
+      { eventSource: 'public_api', publishCourses: true }
     );
   });
 
@@ -290,14 +291,16 @@ describe('v1 learning path services', () => {
       ORG_ID,
       'actor-1',
       { pathId: PATH_ID },
-      { name: 'Renamed' }
+      { name: 'Renamed' },
+      { eventSource: 'mcp', publishCourses: false }
     );
 
     expect(mocks.updateLearningPathService).toHaveBeenCalledWith(
       PATH_ID,
       'actor-1',
       { name: 'Renamed' },
-      { [ORG_ID]: ROLE.ADMIN }
+      { [ORG_ID]: ROLE.ADMIN },
+      { eventSource: 'mcp', publishCourses: false }
     );
     expect(result).toMatchObject({ name: 'Renamed' });
   });

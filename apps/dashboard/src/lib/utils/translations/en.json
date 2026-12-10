@@ -8542,7 +8542,7 @@
       },
       "publishing": {
         "legend": "Publish Path",
-        "desc": "This determines if your path displays on your landing page. Private paths never appear there.",
+        "desc": "This determines if your path displays on your landing page. Private paths never appear there. Publishing the path also publishes the unpublished courses in it that you teach or administer. Templates, compliance courses without a deadline and paid courses without a payment link stay unpublished.",
         "published": "Published",
         "unpublished": "Unpublished"
       },
@@ -8626,7 +8626,17 @@
       "remove_course": "Remove from path",
       "add_course_button": "Add Courses",
       "start_reorder": "Reorder",
-      "end_reorder": "End Reorder"
+      "end_reorder": "End Reorder",
+      "course_actions": "Course actions",
+      "unpublish_course": "Unpublish course",
+      "edit_landing_page": "Edit landing page",
+      "course_people": "Manage people",
+      "course_settings": "Course settings",
+      "unpublished_alert": {
+        "title": "Some courses are not published",
+        "description": "You have one or more unpublished courses. Students won't be able to take a course until you publish it.",
+        "publish_all": "Publish all courses"
+      }
     },
     "setup": {
       "title": "Set up your path",
@@ -8654,7 +8664,7 @@
       "step_landing_desc": "Goals, skills, instructors, reviews, and FAQs on the public path page.",
       "step_landing_action": "Customize",
       "step_publish_title": "Publish the Path",
-      "step_publish_desc": "Publish the Path so it appears on your landing page and LMS.",
+      "step_publish_desc": "Publish the Path, and the courses in it that you manage, so it appears on your landing page and LMS.",
       "step_publish_action": "Publish"
     },
     "view_path_site": {
@@ -8745,7 +8755,10 @@
       "landing_save_failed": "Failed to save landing page",
       "link_generated": "Invite link generated and copied to clipboard",
       "settings_saved": "Learning path settings updated",
-      "delete_failed": "Failed to delete learning path"
+      "delete_failed": "Failed to delete learning path",
+      "course_published": "Course published",
+      "courses_published": "Courses published",
+      "course_unpublished": "Course unpublished"
     },
     "landing": {
       "page_builder": "Page Builder",

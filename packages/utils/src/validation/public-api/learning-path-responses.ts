@@ -74,6 +74,11 @@ export const ZPublicApiPathCourse = z
     courseId: z.string().uuid(),
     order: z.number().int(),
     title: z.string(),
+    slug: z.string().nullable().optional(),
+    isPublished: z
+      .boolean()
+      .optional()
+      .describe('Whether the course is published; students cannot take it until it is.'),
     lessonsCount: z.number().int().optional(),
     exercisesCount: z.number().int().optional()
   })
