@@ -163,7 +163,6 @@
   "course/course.ts GET /:courseId": "courseMemberOrGraderMiddleware",
   "course/course.ts GET /:courseId/certification-evaluation": "authMiddleware,courseMemberMiddleware",
   "course/course.ts GET /:courseId/progress": "authMiddleware,courseMemberMiddleware",
-  "course/course.ts GET /:courseId/redirect": "authMiddleware",
   "course/course.ts GET /:courseId/tags": "authMiddleware,orgMemberMiddleware",
   "course/course.ts GET /slug/:slug": "(none)",
   "course/course.ts MOUNT / certificateManageRouter": "(mount)",

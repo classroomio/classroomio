@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { canProfileOpenCourse } from '@api/services/course/access';
 import { db } from '@cio/db/drizzle';
 import { getCourseMemberAccess, isUserCourseMemberOrOrgAdmin } from '@cio/db/queries/group';
 import * as schema from '@cio/db/schema';
@@ -13,6 +14,7 @@ describe.skipIf(!shouldRun)('course access with the enrollment grant ledger (dat
   const orgId = randomUUID();
   const siteName = `grant-access-${orgId.slice(0, 8)}`;
   const profileIds: string[] = [];
+  const pathIds: string[] = [];
   let groupId = '';
   let courseId = '';
 
@@ -46,6 +48,12 @@ describe.skipIf(!shouldRun)('course access with the enrollment grant ledger (dat
   });
 
   afterAll(async () => {
+    await db.delete(schema.courseEnrollmentGrant).where(eq(schema.courseEnrollmentGrant.courseId, courseId));
+    if (pathIds.length > 0) {
+      await db.delete(schema.learningPathMember).where(inArray(schema.learningPathMember.learningPathId, pathIds));
+      await db.delete(schema.learningPathCourse).where(inArray(schema.learningPathCourse.learningPathId, pathIds));
+      await db.delete(schema.learningPath).where(inArray(schema.learningPath.id, pathIds));
+    }
     await db.delete(schema.course).where(eq(schema.course.id, courseId));
     await db.delete(schema.groupmember).where(eq(schema.groupmember.groupId, groupId));
     await db.delete(schema.group).where(eq(schema.group.id, groupId));
@@ -98,5 +106,34 @@ describe.skipIf(!shouldRun)('course access with the enrollment grant ledger (dat
       .values({ groupmemberId: student.groupmemberId, courseId, profileId: student.profileId, source: 'IMPORT' });
 
     expect(await isUserCourseMemberOrOrgAdmin(courseId, student.profileId)).toBe(true);
+  });
+
+  it('opens the course at its own URL for a student who holds it only through a learning path', async () => {
+    const student = await enrollStudent('path-only');
+    const [path] = await db
+      .insert(schema.learningPath)
+      .values({
+        publicId: randomUUID().replace(/-/g, '').slice(0, 8),
+        organizationId: orgId,
+        name: 'Path access',
+        description: '',
+        sequentialUnlock: false
+      })
+      .returning();
+    pathIds.push(path.id);
+    await db.insert(schema.learningPathCourse).values({ learningPathId: path.id, courseId, order: 0 });
+    await db
+      .insert(schema.learningPathMember)
+      .values({ learningPathId: path.id, profileId: student.profileId, roleId: ROLE.STUDENT });
+    await db.insert(schema.courseEnrollmentGrant).values({
+      groupmemberId: student.groupmemberId,
+      courseId,
+      profileId: student.profileId,
+      source: 'LEARNING_PATH',
+      learningPathId: path.id
+    });
+
+    expect((await getCourseMemberAccess(courseId, student.profileId)).hasLiveGrant).toBe(true);
+    expect(await canProfileOpenCourse(courseId, student.profileId)).toBe(true);
   });
 });

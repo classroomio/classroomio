@@ -1706,32 +1706,6 @@ export async function getOrgIdByCourseId(courseId: string, dbClient: DbOrTxClien
 }
 
 /**
- * Resolves a course's organization (via its group) together with the course
- * status, regardless of status. Callers decide what a non-ACTIVE course means;
- * `getOrgIdByCourseId` stays status-agnostic for stats invalidation.
- */
-export async function getCourseOrgAndStatus(
-  courseId: string,
-  dbClient: DbOrTxClient = db
-): Promise<{ organizationId: string | null; status: string } | null> {
-  try {
-    const [row] = await dbClient
-      .select({ organizationId: schema.group.organizationId, status: schema.course.status })
-      .from(schema.course)
-      .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
-      .where(eq(schema.course.id, courseId))
-      .limit(1);
-
-    return row ?? null;
-  } catch (error) {
-    console.error('getCourseOrgAndStatus error:', error);
-    throw new Error(
-      `Failed to get course organization and status: ${error instanceof Error ? error.message : 'Unknown error'}`
-    );
-  }
-}
-
-/**
  * Gets course with organization data (title, org name, org siteName, groupId)
  * @param courseId Course ID
  * @returns Course and organization data or null if not found

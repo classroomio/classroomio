@@ -300,45 +300,6 @@ export async function hasLiveNonPathGrant(
   }
 }
 
-/**
- * Active `LEARNING_PATH` grants for a profile in a course, with the owning
- * path's public id for learner-facing redirects. Only paths that are still
- * active are returned.
- */
-export async function getActivePathGrantsForCourseAndProfile(
-  courseId: string,
-  profileId: string,
-  dbClient: DbOrTxClient = db
-): Promise<Array<{ learningPathId: string; publicId: string | null }>> {
-  try {
-    const rows = await dbClient
-      .select({
-        learningPathId: schema.courseEnrollmentGrant.learningPathId,
-        publicId: schema.learningPath.publicId
-      })
-      .from(schema.courseEnrollmentGrant)
-      .innerJoin(schema.learningPath, eq(schema.learningPath.id, schema.courseEnrollmentGrant.learningPathId))
-      .where(
-        and(
-          eq(schema.courseEnrollmentGrant.courseId, courseId),
-          eq(schema.courseEnrollmentGrant.profileId, profileId),
-          eq(schema.courseEnrollmentGrant.source, 'LEARNING_PATH'),
-          isNull(schema.courseEnrollmentGrant.revokedAt),
-          eq(schema.learningPath.status, 'ACTIVE')
-        )
-      );
-
-    return rows
-      .filter((row): row is (typeof rows)[number] & { learningPathId: string } => row.learningPathId !== null)
-      .map((row) => ({ learningPathId: row.learningPathId, publicId: row.publicId }));
-  } catch (error) {
-    console.error('getActivePathGrantsForCourseAndProfile error:', error);
-    throw new Error(
-      `Failed to get path grants for course "${courseId}": ${error instanceof Error ? error.message : 'Unknown error'}`
-    );
-  }
-}
-
 /** Normalizes a driver result to rows: postgres-js returns an array, node-postgres `{ rows }`. */
 function toRowArray(completed: unknown): unknown[] {
   if (Array.isArray(completed)) {

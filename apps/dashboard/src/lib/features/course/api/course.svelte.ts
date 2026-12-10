@@ -2,14 +2,12 @@ import { BaseApiWithErrors, classroomio, hasErrorCode, matchesError } from '$lib
 
 import type {
   Course,
-  CourseRedirectTarget,
   CreateCourseRequest,
   CreatePaymentRequestRequest,
   DeleteCourseRequest,
   EnrollCourseRequest,
   GetCertificationEvaluationRequest,
   GetCourseProgressRequest,
-  GetCourseRedirectRequest,
   GetCourseRequest,
   UpdateCourseData,
   UpdateCourseRequest
@@ -746,26 +744,6 @@ export class CourseApi extends BaseApiWithErrors {
 
     // Set the course data
     this.course = data;
-  }
-
-  /**
-   * Resolves where a learner should open a course (course vs path vs hub).
-   * Data-only; the LMS caller owns navigation. No UI calls this yet.
-   * @param courseId Course id to resolve.
-   * @returns Redirect target, or null when the lookup fails.
-   */
-  async resolveLearnerRedirect(courseId: string): Promise<CourseRedirectTarget | null> {
-    let target: CourseRedirectTarget | null = null;
-
-    await this.execute<GetCourseRedirectRequest>({
-      requestFn: () => classroomio.course[':courseId']['redirect'].$get({ param: { courseId } }),
-      logContext: 'resolving course redirect',
-      onSuccess: (response) => {
-        target = response.data;
-      }
-    });
-
-    return target;
   }
 
   /**
