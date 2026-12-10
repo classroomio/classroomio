@@ -8233,8 +8233,8 @@
         "write": "Medya yükle"
       },
       "site": {
-        "read": "Sitenin sayfalarını ve temasını görüntüleme",
-        "write": "Sitenin sayfalarını ve temasını yayınlanmamış değişiklikler olarak düzenleme"
+        "read": "Sitenin sayfalarını, temasını, üst ve alt bilgisini ve yayın öncesi kontrolleri görüntüleme",
+        "write": "Sitenin sayfalarını, sayfa ayarlarını, temasını, üst ve alt bilgisini yayınlanmamış değişiklikler olarak düzenleme"
       },
       "webhooks": {
         "read": "Çalışma alanınızdaki son etkinlikleri görüntüleyin",
@@ -11771,6 +11771,89 @@
         "must_be_future": "Gelecekte bir zaman seçin.",
         "confirm_now": "Yayınla",
         "confirm_schedule": "Zamanla"
+      }
+    },
+    "assistant": {
+      "open": "Yapay zeka asistanı",
+      "title": "Site asistanı",
+      "close": "Asistanı kapat",
+      "new_chat": "Yeni sohbet",
+      "intro": "Sitenizde ne istediğinizi söyleyin. Sayfalar oluşturabilir, bölümler yazabilir, gezinmeyi ve alt bilgiyi ayarlayabilir ve temayı değiştirebilirim. Değiştirdiğim her şey siz yayınlayana kadar taslak olarak kalır.",
+      "suggestions": {
+        "heading": "Şunu sormayı deneyin",
+        "about": "Hikayemizi anlatan bir Hakkımızda sayfası oluştur",
+        "hero": "Bu sayfanın üst kısmını daha net olacak şekilde yeniden yaz",
+        "faq": "Bu sayfaya bir SSS bölümü ekle"
+      },
+      "working": "Asistan sitenizi düzenliyor",
+      "step_limit": "Çok sayıda adımdan sonra durdum. Devam edeyim mi?",
+      "continue": "Devam et",
+      "continue_prompt": "Devam et",
+      "errors": {
+        "not_configured": "Yapay zeka asistanı bu sunucuda kurulu değil.",
+        "upgrade": "Bu yapay zeka modeli ücretli bir plan gerektirir."
+      },
+      "tools": {
+        "list_site_pages": {
+          "pending": "Sayfalarınız okunuyor",
+          "done": "Sayfalarınız okundu",
+          "failed": "Sayfalarınız okunamadı"
+        },
+        "get_site_page": {
+          "pending": "Sayfa okunuyor",
+          "done": "Sayfa okundu",
+          "failed": "Sayfa okunamadı"
+        },
+        "create_site_page": {
+          "pending": "Sayfa oluşturuluyor",
+          "done": "Sayfa oluşturuldu",
+          "failed": "Sayfa oluşturulamadı"
+        },
+        "insert_site_blocks": {
+          "pending": "Bölümler ekleniyor",
+          "done": "Bölümler eklendi",
+          "failed": "Bölümler eklenemedi"
+        },
+        "update_site_block": {
+          "pending": "Blok güncelleniyor",
+          "done": "Blok güncellendi",
+          "failed": "Blok güncellenemedi"
+        },
+        "remove_site_block": {
+          "pending": "Blok kaldırılıyor",
+          "done": "Blok kaldırıldı",
+          "failed": "Blok kaldırılamadı"
+        },
+        "set_site_theme": {
+          "pending": "Tema değiştiriliyor",
+          "done": "Tema değiştirildi",
+          "failed": "Tema değiştirilemedi"
+        },
+        "update_site_page": {
+          "pending": "Sayfa ayarları güncelleniyor",
+          "done": "Sayfa ayarları güncellendi",
+          "failed": "Sayfa ayarları güncellenemedi"
+        },
+        "get_site_chrome": {
+          "pending": "Üst ve alt bilgi okunuyor",
+          "done": "Üst ve alt bilgi okundu",
+          "failed": "Üst ve alt bilgi okunamadı"
+        },
+        "set_site_chrome": {
+          "pending": "Üst ve alt bilgi güncelleniyor",
+          "done": "Üst ve alt bilgi güncellendi",
+          "failed": "Üst ve alt bilgi güncellenemedi"
+        },
+        "get_site_checks": {
+          "pending": "Site kontrol ediliyor",
+          "done": "Site kontrol edildi",
+          "failed": "Site kontrol edilemedi"
+        },
+        "unknown": {
+          "pending": "Çalışıyor",
+          "done": "Bitti",
+          "failed": "Bir adım başarısız oldu"
+        }
       }
     }
   }

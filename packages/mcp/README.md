@@ -82,10 +82,14 @@ Current tools:
 - `list_site_pages`
 - `get_site_page`
 - `create_site_page`
+- `update_site_page`
 - `insert_site_blocks`
 - `update_site_block`
 - `remove_site_block`
 - `set_site_theme`
+- `get_site_chrome`
+- `set_site_chrome`
+- `get_site_checks`
 - `list_course_members`
 - `add_course_member`
 - `enroll_course_student`
@@ -279,13 +283,16 @@ MCP keys have both scopes by default.
 
 Site tools:
 
-- The tools build the pages of the organization's Site Builder site. They call `/public-api/v1/site/...` and need the key's `site:read` (`list_site_pages`, `get_site_page`) and `site:write` (everything else) scopes. New MCP keys have both by default, and existing MCP keys that still have the full default scope set were given them too; a key with a narrower scope list is left unchanged. A site scope opens only the site routes. The key creator must be an org admin, and an admin must have opened Site Builder in the dashboard once, otherwise the API answers `404` with `SITE_NOT_FOUND`.
-- Every write goes through the same validation, sanitising, plan checks and optimistic-version handling as the dashboard editor, and lands in the page's working copy. Nothing goes live until a person publishes in the dashboard: there is no publish tool.
+- The tools build the pages of the organization's Site Builder site. They call `/public-api/v1/site/...` and need the key's `site:read` (`list_site_pages`, `get_site_page`, `get_site_chrome`, `get_site_checks`) and `site:write` (everything else) scopes. New MCP keys have both by default, and existing MCP keys that still have the full default scope set were given them too; a key with a narrower scope list is left unchanged. A site scope opens only the site routes. The key creator must be an org admin, and an admin must have opened Site Builder in the dashboard once, otherwise the API answers `404` with `SITE_NOT_FOUND`.
+- Every write goes through the same validation, sanitising, plan checks and optimistic-version handling as the dashboard editor, and lands in the working copy. Nothing goes live until a person publishes in the dashboard: there is no publish tool.
 - `list_site_pages` returns the pages (id, kind, slug, title, status, version) and the working theme. `get_site_page` returns one page's working copy with the ids of its sections, columns and blocks.
 - `create_site_page` makes a blank public custom page from a title and slug (paid plan on ClassroomIO Cloud; reserved or taken slugs are refused).
+- `update_site_page` changes a page's `title`, `slug`, `seo`, `showInNav` or `access` and returns the page as `get_site_page` does. Only custom pages can change their slug; `createRedirect: true` redirects the old path to the new one. `seo` replaces the page's whole SEO settings. `showInNav` adds or removes the page's link in the header. `access: 'learners'` needs a paid plan and is refused on the home page.
 - `insert_site_blocks` takes up to 20 blocks and a `position`: `{ kind: 'section', index? }` wraps each block in its own new section (`background`, `paddingY`, `width`, `animation` and `decoration` style them), and `{ kind: 'column', columnId, index? }` inserts into an existing column. Its description lists every block type, variant and prop, generated from the block registry so it matches what the API validates. Item ids (buttons, FAQ entries) are generated when left out. A `course-grid` block can take `courseIds` for a picked query; every course must belong to the organization.
 - `update_site_block` merges `props` into a block: each key replaces that prop whole and `null` removes it. `remove_site_block` removes a block and its section when it was the last block there.
 - `set_site_theme` sets a preset, or `custom` with a base preset and overrides. Non-free presets and overrides need a paid plan.
+- `get_site_chrome` returns the working chrome: header, announcement bar, footer, cookie banner, floating contact, profile and posts settings. `set_site_chrome` replaces all of it, so an agent reads it first and sends it back with its changes; parts left out are reset to their defaults. Links are checked like block links, and images must belong to the organization.
+- `get_site_checks` runs the dashboard's pre-publish checks. `errors` (broken page, course or post links, plan-gated pages, blocks or theme, forms without fields or with incomplete fields) block publishing; `warnings` (missing alt text or SEO description, broken anchors, unavailable picked courses or posts, forms without a recipient, a missing posts page) do not. Each entry has a `code`, and the `pageId`, `blockId` and `detail` it applies to.
 - A failed validation returns `SITE_DOCUMENT_INVALID` with the failing field and writes nothing; a save that keeps losing a race against another editor returns `SITE_DRAFT_CONFLICT`, and the tool call can be repeated.
 
 Course exercise tools:

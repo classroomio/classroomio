@@ -1,8 +1,13 @@
-import { ZPublicApiCreateSitePage, ZPublicApiSitePageParam } from '@cio/utils/validation/public-api';
+import {
+  ZPublicApiCreateSitePage,
+  ZPublicApiSitePageParam,
+  ZPublicApiUpdateSitePage
+} from '@cio/utils/validation/public-api';
 import {
   createPublicApiSitePageService,
   getPublicApiSitePageService,
-  listPublicApiSitePagesService
+  listPublicApiSitePagesService,
+  updatePublicApiSitePageService
 } from '@api/services/v1/site/pages';
 
 import { Hono } from '@api/utils/hono';
@@ -17,7 +22,10 @@ import {
   SitePageResponse,
   SitePagesResponse,
   siteForbiddenResponse,
-  siteNotFoundResponse
+  siteNotFoundResponse,
+  sitePageSettingsForbiddenResponse,
+  sitePageSettingsInvalidResponse,
+  siteSlugTakenResponse
 } from './docs';
 
 export const v1SitePagesRouter = new Hono()
@@ -105,6 +113,38 @@ export const v1SitePagesRouter = new Hono()
         return c.json({ success: true, data: page }, 200);
       } catch (error) {
         return handlePublicApiError(c, error, 'Failed to get site page');
+      }
+    }
+  )
+  .patch(
+    '/:pageId',
+    describeRoute({
+      description: `Change a page's title, slug, SEO, navigation link or access; ${ORG_ADMIN_RULE}. Learners-only pages need a paid plan.`,
+      tags: [SITE_TAG],
+      responses: {
+        200: jsonResponse('The page with its new settings and its working copy', SitePageResponse),
+        400: errorResponses.badRequest,
+        401: errorResponses.unauthorized,
+        403: sitePageSettingsForbiddenResponse,
+        404: siteNotFoundResponse('the page does not exist'),
+        409: siteSlugTakenResponse,
+        422: sitePageSettingsInvalidResponse,
+        429: mcpRateLimitResponse
+      }
+    }),
+    validator('param', ZPublicApiSitePageParam),
+    validator('json', ZPublicApiUpdateSitePage),
+    async (c) => {
+      try {
+        const orgId = c.get('orgId')!;
+        const actorId = c.get('actorId');
+        const { pageId } = c.req.valid('param');
+        const payload = c.req.valid('json');
+        const page = await updatePublicApiSitePageService(orgId, actorId, pageId, payload);
+
+        return c.json({ success: true, data: page }, 200);
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to update site page');
       }
     }
   );

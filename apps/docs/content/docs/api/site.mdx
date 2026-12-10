@@ -1,13 +1,13 @@
 ---
 title: Site pages
-description: Edit the pages of your Site Builder site from your own code. Writes change the working copy only; publishing stays in the dashboard.
-last_reviewed: '2026-12-09'
+description: Edit the pages, header and footer of your Site Builder site from your own code. Writes change the working copy only; publishing stays in the dashboard.
+last_reviewed: '2026-12-10'
 ---
 
 The site endpoints let a script or an AI client read and edit the pages of your organization's [Site Builder](/api/reference#site) site. They mirror what an admin does in the Site Builder editor, with two limits:
 
-- **Nothing goes live.** Every write changes the working copy of a page or the working theme. A person publishes from the dashboard, and there is no publish endpoint.
-- **Content only.** You can list pages, read a page, create a page, insert, change and remove blocks, and set the theme. Page settings, navigation, redirects, forms, history, templates and publishing are dashboard-only.
+- **Nothing goes live.** Every write changes the working copy of a page, the working theme or the working header and footer. A person publishes from the dashboard, and there is no publish endpoint.
+- **Building, not running, the site.** You can list pages, read a page, create a page, change its settings, insert, change and remove blocks, set the theme, read and replace the header and footer, and run the pre-publish checks. Deleting pages, the redirect list, form submissions, posts, history, templates and publishing are dashboard-only.
 
 ## Before you start
 
@@ -31,6 +31,30 @@ Each block has a `type`, an optional `variant`, and `props`. Every prop is optio
 Every write goes through the same validation as the dashboard editor. A block that fails the schema returns `422` with `SITE_DOCUMENT_INVALID` and the `field` that failed, and nothing is saved. Rich text keeps only `p`, `strong`, `em`, `a`, `ul`, `ol`, `li` and `br`, URL links must be `http` or `https`, and an image's `assetId` and every picked course must belong to your organization.
 
 A form field can be saved with an empty `label` (`""`), and a `select` field without `options`, so a draft stays valid while it is being written. Publishing is blocked with the `FORM_FIELD_INCOMPLETE` check until every field has a label and every `select` field has at least one option.
+
+## Page settings
+
+`PATCH /site/pages/{pageId}` changes a page's `title`, `slug`, `seo`, `showInNav` and `access`, with the same rules as the page settings in the editor, and returns the page as `GET` does. Send at least one of them.
+
+- Only custom pages can change their `slug`; a system page returns `403` with `SITE_SYSTEM_PAGE_LOCKED`. Add `"createRedirect": true` to redirect the old path to the new one.
+- `seo` replaces the page's whole SEO settings (`title`, `description`, `ogImage`, `noindex`, `canonicalUrl`), so send every field you want to keep. An `ogImage` with an `assetId` must be an asset of your organization.
+- `showInNav: true` adds a link to the page in the header, and `false` removes it.
+- `access: "learners"` shows the page only to signed-in learners. It needs a paid plan, and the home page must stay public.
+
+## Header, footer and other site-wide parts
+
+`GET /site/chrome` returns the working chrome: the `header` (logo, navigation items, secondary link and call-to-action button), the `announcement` bar, the `footer` (tagline, socials, link columns), the `cookieBanner`, the `floatingContact` button, the organization `profile` used for search engines, and the `posts` settings.
+
+`PUT /site/chrome` replaces all of it. Read the chrome first, change what you need, and send the whole object back: a part you leave out is reset to its defaults. Links use the same `{ kind, value }` shape as blocks, text is sanitised the same way, and images must belong to your organization. A chrome that fails the schema returns `400`; a disallowed link scheme returns `422` with `SITE_DOCUMENT_INVALID`, and an image from another organization `422` with `SITE_ASSET_NOT_FOUND`. Nothing is saved.
+
+## Pre-publish checks
+
+`GET /site/checks` runs the checks the editor runs before it publishes, over every page's working copy and the chrome. It returns `errors`, which block publishing, and `warnings`, which do not. Each entry has a `code`, and the `pageId`, `blockId` and `detail` it applies to (`null` when they don't apply):
+
+- Errors: `BROKEN_PAGE_LINK`, `BROKEN_COURSE_LINK` and `BROKEN_POST_LINK` (the broken value is in `detail`), `PLAN_GATED_PAGES`, `PLAN_GATED_THEME` and `PLAN_GATED_BLOCK` on the Basic plan, `FORM_WITHOUT_FIELDS` and `FORM_FIELD_INCOMPLETE`.
+- Warnings: `BROKEN_ANCHOR_LINK`, `MISSING_ALT_TEXT`, `EMPTY_SEO_DESCRIPTION`, `FORM_WITHOUT_RECIPIENT`, `PICKED_COURSE_UNAVAILABLE`, `PICKED_POST_UNAVAILABLE` and `POSTS_HOME_MISSING`.
+
+## Concurrent edits
 
 If someone saves the same page while your request runs, the request retries on the newer copy up to three times, and then returns `409` with `SITE_DRAFT_CONFLICT`. Retry it.
 

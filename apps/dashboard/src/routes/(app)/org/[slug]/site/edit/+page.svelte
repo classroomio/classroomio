@@ -5,8 +5,10 @@
   import { page } from '$app/state';
   import { Button } from '@cio/ui/base/button';
   import { Skeleton } from '@cio/ui/base/skeleton';
+  import LoaderIcon from '@lucide/svelte/icons/loader';
   import { currentOrg, currentOrgPath } from '$lib/utils/store/org';
   import { t } from '$lib/utils/functions/translations';
+  import SiteAssistantPanel from '$features/site/components/assistant/site-assistant-panel.svelte';
   import Canvas from '$features/site/components/canvas/canvas.svelte';
   import EditorBanners from '$features/site/components/editor/editor-banners.svelte';
   import TopBar from '$features/site/components/editor/top-bar.svelte';
@@ -50,14 +52,17 @@
   });
 
   function handleKeydown(event: KeyboardEvent) {
-    if (!session.store) return;
+    if (!session.store || session.isAssistantWorking) return;
 
     if (handleEditorShortcut(event, session.store)) event.preventDefault();
   }
 
   function handleBeforeUnload(event: BeforeUnloadEvent) {
     const hasPendingChanges =
-      session.store?.hasUnsavedChanges || session.themeStatus === 'saving' || session.chromeStatus === 'saving';
+      session.store?.hasUnsavedChanges ||
+      session.themeStatus === 'saving' ||
+      session.chromeStatus === 'saving' ||
+      session.isAssistantWorking;
 
     if (hasPendingChanges) event.preventDefault();
   }
@@ -100,11 +105,31 @@
     <TopBar />
     <EditorBanners />
     <div class="flex min-h-0 flex-1">
-      <LeftRail />
-      <main class="min-w-0 flex-1">
-        <Canvas />
-      </main>
-      <Inspector />
+      <div
+        class="relative flex min-w-0 flex-1"
+        inert={session.isAssistantWorking}
+        aria-busy={session.isAssistantWorking}
+        data-testid="site-editor-workspace"
+      >
+        <LeftRail />
+        <main class="min-w-0 flex-1">
+          <Canvas />
+        </main>
+        {#if !session.isAssistantOpen}
+          <Inspector />
+        {/if}
+        {#if session.isAssistantWorking}
+          <div class="ui:bg-background/40 pointer-events-none absolute inset-0 flex items-start justify-center pt-6">
+            <p class="ui:bg-background flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs shadow-sm">
+              <LoaderIcon size={14} class="animate-spin" />
+              {$t('site.assistant.working')}
+            </p>
+          </div>
+        {/if}
+      </div>
+      <div class={session.isAssistantOpen ? 'contents' : 'hidden'}>
+        <SiteAssistantPanel />
+      </div>
     </div>
   {/if}
 </div>

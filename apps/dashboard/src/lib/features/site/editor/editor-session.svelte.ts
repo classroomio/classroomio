@@ -54,6 +54,8 @@ export class SiteEditorSession {
   previewApiData = $state.raw<SitePreviewPayload['data'] | null>(null);
   isLoading = $state(true);
   loadError = $state<string | null>(null);
+  isAssistantOpen = $state(false);
+  isAssistantWorking = $state(false);
 
   pages = $derived<SitePageSummary[]>(siteApi.overview?.pages ?? []);
   isPaid = $derived(siteApi.overview?.plan.isPaid ?? false);
@@ -318,6 +320,29 @@ export class SiteEditorSession {
     }
 
     return true;
+  }
+
+  /**
+   * Saves every pending edit so the assistant reads and changes the latest working copy.
+   */
+  async prepareForAssistant() {
+    await this.store?.flush();
+    await this.flushSiteSettings();
+  }
+
+  /**
+   * Takes the server's working copy of the theme, chrome, page list and open page after the assistant changed them.
+   */
+  async syncFromServer() {
+    const overview = await siteApi.load();
+
+    if (overview) {
+      this.theme = overview.data.site.theme as TSiteTheme;
+      this.savedTheme = this.theme;
+      this.chrome = overview.data.site.draftChrome as TSiteChrome;
+    }
+
+    await this.reloadAfterConflict();
   }
 
   async reloadAfterConflict() {

@@ -8981,8 +8981,8 @@
         "write": "Téléverser des médias"
       },
       "site": {
-        "read": "Voir les pages et le thème du site",
-        "write": "Modifier les pages et le thème du site sans les publier"
+        "read": "Voir les pages, le thème, l'en-tête et le pied de page du site, ainsi que les vérifications avant publication",
+        "write": "Modifier les pages, les paramètres de page, le thème, l'en-tête et le pied de page du site sans les publier"
       },
       "webhooks": {
         "read": "Consulter les événements récents dans votre espace de travail",
@@ -11771,6 +11771,89 @@
         "effect": "Effet de texte",
         "effect_option_none": "Aucun",
         "effect_option_gradient": "Dégradé"
+      }
+    },
+    "assistant": {
+      "open": "Assistant IA",
+      "title": "Assistant du site",
+      "close": "Fermer l'assistant",
+      "new_chat": "Nouvelle discussion",
+      "intro": "Dites-moi ce que vous voulez sur votre site. Je peux créer des pages, rédiger des sections, configurer la navigation et le pied de page, et changer le thème. Tout ce que je modifie reste un brouillon jusqu'à ce que vous publiiez.",
+      "suggestions": {
+        "heading": "Essayez de demander",
+        "about": "Crée une page À propos qui raconte notre histoire",
+        "hero": "Réécris le haut de cette page pour qu'il soit plus clair",
+        "faq": "Ajoute une section FAQ à cette page"
+      },
+      "working": "L'assistant modifie votre site",
+      "step_limit": "Je me suis arrêté après de nombreuses étapes. Dois-je continuer ?",
+      "continue": "Continuer",
+      "continue_prompt": "Continue",
+      "errors": {
+        "not_configured": "L'assistant IA n'est pas configuré sur ce serveur.",
+        "upgrade": "Ce modèle d'IA nécessite un forfait payant."
+      },
+      "tools": {
+        "list_site_pages": {
+          "pending": "Lecture de vos pages",
+          "done": "Pages lues",
+          "failed": "Impossible de lire vos pages"
+        },
+        "get_site_page": {
+          "pending": "Lecture de la page",
+          "done": "Page lue",
+          "failed": "Impossible de lire la page"
+        },
+        "create_site_page": {
+          "pending": "Création d'une page",
+          "done": "Page créée",
+          "failed": "Impossible de créer la page"
+        },
+        "insert_site_blocks": {
+          "pending": "Ajout de sections",
+          "done": "Sections ajoutées",
+          "failed": "Impossible d'ajouter les sections"
+        },
+        "update_site_block": {
+          "pending": "Mise à jour d'un bloc",
+          "done": "Bloc mis à jour",
+          "failed": "Impossible de mettre à jour le bloc"
+        },
+        "remove_site_block": {
+          "pending": "Suppression d'un bloc",
+          "done": "Bloc supprimé",
+          "failed": "Impossible de supprimer le bloc"
+        },
+        "set_site_theme": {
+          "pending": "Changement du thème",
+          "done": "Thème changé",
+          "failed": "Impossible de changer le thème"
+        },
+        "update_site_page": {
+          "pending": "Mise à jour des paramètres de la page",
+          "done": "Paramètres de la page mis à jour",
+          "failed": "Impossible de mettre à jour les paramètres de la page"
+        },
+        "get_site_chrome": {
+          "pending": "Lecture de l'en-tête et du pied de page",
+          "done": "En-tête et pied de page lus",
+          "failed": "Impossible de lire l'en-tête et le pied de page"
+        },
+        "set_site_chrome": {
+          "pending": "Mise à jour de l'en-tête et du pied de page",
+          "done": "En-tête et pied de page mis à jour",
+          "failed": "Impossible de mettre à jour l'en-tête et le pied de page"
+        },
+        "get_site_checks": {
+          "pending": "Vérification du site",
+          "done": "Site vérifié",
+          "failed": "Impossible de vérifier le site"
+        },
+        "unknown": {
+          "pending": "En cours",
+          "done": "Terminé",
+          "failed": "Une étape a échoué"
+        }
       }
     }
   }

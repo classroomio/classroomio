@@ -8981,8 +8981,8 @@
         "write": "Medien hochladen"
       },
       "site": {
-        "read": "Seiten und Design der Website ansehen",
-        "write": "Seiten und Design der Website als unveröffentlichte Änderungen bearbeiten"
+        "read": "Seiten, Design, Kopf- und Fußzeile der Website sowie Prüfungen vor der Veröffentlichung ansehen",
+        "write": "Seiten, Seiteneinstellungen, Design, Kopf- und Fußzeile der Website als unveröffentlichte Änderungen bearbeiten"
       },
       "webhooks": {
         "read": "Aktuelle Ereignisse in Ihrem Workspace einsehen",
@@ -11771,6 +11771,89 @@
         "effect": "Texteffekt",
         "effect_option_none": "Keine",
         "effect_option_gradient": "Farbverlauf"
+      }
+    },
+    "assistant": {
+      "open": "KI-Assistent",
+      "title": "Website-Assistent",
+      "close": "Assistent schließen",
+      "new_chat": "Neuer Chat",
+      "intro": "Sagen Sie mir, was Sie auf Ihrer Website haben möchten. Ich kann Seiten erstellen, Abschnitte schreiben, Navigation und Fußzeile einrichten und das Design ändern. Alles, was ich ändere, bleibt ein Entwurf, bis Sie veröffentlichen.",
+      "suggestions": {
+        "heading": "Probieren Sie es aus",
+        "about": "Erstelle eine Über-uns-Seite, die unsere Geschichte erzählt",
+        "hero": "Schreibe den oberen Teil dieser Seite klarer um",
+        "faq": "Füge dieser Seite einen FAQ-Abschnitt hinzu"
+      },
+      "working": "Der Assistent bearbeitet Ihre Website",
+      "step_limit": "Ich habe nach vielen Schritten angehalten. Soll ich weitermachen?",
+      "continue": "Fortfahren",
+      "continue_prompt": "Bitte fahre fort",
+      "errors": {
+        "not_configured": "Der KI-Assistent ist auf diesem Server nicht eingerichtet.",
+        "upgrade": "Dieses KI-Modell erfordert einen kostenpflichtigen Tarif."
+      },
+      "tools": {
+        "list_site_pages": {
+          "pending": "Liest Ihre Seiten",
+          "done": "Ihre Seiten gelesen",
+          "failed": "Ihre Seiten konnten nicht gelesen werden"
+        },
+        "get_site_page": {
+          "pending": "Liest die Seite",
+          "done": "Seite gelesen",
+          "failed": "Die Seite konnte nicht gelesen werden"
+        },
+        "create_site_page": {
+          "pending": "Erstellt eine Seite",
+          "done": "Seite erstellt",
+          "failed": "Die Seite konnte nicht erstellt werden"
+        },
+        "insert_site_blocks": {
+          "pending": "Fügt Abschnitte hinzu",
+          "done": "Abschnitte hinzugefügt",
+          "failed": "Die Abschnitte konnten nicht hinzugefügt werden"
+        },
+        "update_site_block": {
+          "pending": "Aktualisiert einen Block",
+          "done": "Block aktualisiert",
+          "failed": "Der Block konnte nicht aktualisiert werden"
+        },
+        "remove_site_block": {
+          "pending": "Entfernt einen Block",
+          "done": "Block entfernt",
+          "failed": "Der Block konnte nicht entfernt werden"
+        },
+        "set_site_theme": {
+          "pending": "Ändert das Design",
+          "done": "Design geändert",
+          "failed": "Das Design konnte nicht geändert werden"
+        },
+        "update_site_page": {
+          "pending": "Aktualisiert die Seiteneinstellungen",
+          "done": "Seiteneinstellungen aktualisiert",
+          "failed": "Die Seiteneinstellungen konnten nicht aktualisiert werden"
+        },
+        "get_site_chrome": {
+          "pending": "Liest Kopf- und Fußzeile",
+          "done": "Kopf- und Fußzeile gelesen",
+          "failed": "Kopf- und Fußzeile konnten nicht gelesen werden"
+        },
+        "set_site_chrome": {
+          "pending": "Aktualisiert Kopf- und Fußzeile",
+          "done": "Kopf- und Fußzeile aktualisiert",
+          "failed": "Kopf- und Fußzeile konnten nicht aktualisiert werden"
+        },
+        "get_site_checks": {
+          "pending": "Prüft die Website",
+          "done": "Website geprüft",
+          "failed": "Die Website konnte nicht geprüft werden"
+        },
+        "unknown": {
+          "pending": "Arbeitet",
+          "done": "Fertig",
+          "failed": "Ein Schritt ist fehlgeschlagen"
+        }
       }
     }
   }

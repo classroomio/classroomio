@@ -8981,8 +8981,8 @@
         "write": "Tải lên phương tiện"
       },
       "site": {
-        "read": "Xem các trang và giao diện của trang web",
-        "write": "Chỉnh sửa các trang và giao diện của trang web dưới dạng thay đổi chưa xuất bản"
+        "read": "Xem các trang, giao diện, đầu trang và chân trang của trang web, cùng các bước kiểm tra trước khi xuất bản",
+        "write": "Chỉnh sửa các trang, cài đặt trang, giao diện, đầu trang và chân trang của trang web dưới dạng thay đổi chưa xuất bản"
       },
       "webhooks": {
         "read": "Xem các sự kiện gần đây trong không gian làm việc của bạn",
@@ -11771,6 +11771,89 @@
         "BROKEN_POST_LINK": "Một liên kết trỏ đến bài viết chưa được xuất bản",
         "POSTS_HOME_MISSING": "Trang liệt kê bài viết của bạn không tồn tại",
         "PICKED_POST_UNAVAILABLE": "Một bài viết chọn thủ công không khả dụng"
+      }
+    },
+    "assistant": {
+      "open": "Trợ lý AI",
+      "title": "Trợ lý trang web",
+      "close": "Đóng trợ lý",
+      "new_chat": "Cuộc trò chuyện mới",
+      "intro": "Hãy cho tôi biết bạn muốn gì trên trang web của mình. Tôi có thể tạo trang, viết các phần, thiết lập điều hướng và chân trang, và đổi giao diện. Mọi thay đổi của tôi vẫn là bản nháp cho đến khi bạn xuất bản.",
+      "suggestions": {
+        "heading": "Thử hỏi",
+        "about": "Tạo trang Giới thiệu kể câu chuyện của chúng tôi",
+        "hero": "Viết lại phần đầu trang này cho rõ ràng hơn",
+        "faq": "Thêm phần Câu hỏi thường gặp vào trang này"
+      },
+      "working": "Trợ lý đang chỉnh sửa trang web của bạn",
+      "step_limit": "Tôi đã dừng sau nhiều bước. Tôi có nên tiếp tục không?",
+      "continue": "Tiếp tục",
+      "continue_prompt": "Hãy tiếp tục",
+      "errors": {
+        "not_configured": "Trợ lý AI chưa được thiết lập trên máy chủ này.",
+        "upgrade": "Mô hình AI này cần gói trả phí."
+      },
+      "tools": {
+        "list_site_pages": {
+          "pending": "Đang đọc các trang của bạn",
+          "done": "Đã đọc các trang của bạn",
+          "failed": "Không thể đọc các trang của bạn"
+        },
+        "get_site_page": {
+          "pending": "Đang đọc trang",
+          "done": "Đã đọc trang",
+          "failed": "Không thể đọc trang"
+        },
+        "create_site_page": {
+          "pending": "Đang tạo trang",
+          "done": "Đã tạo trang",
+          "failed": "Không thể tạo trang"
+        },
+        "insert_site_blocks": {
+          "pending": "Đang thêm các phần",
+          "done": "Đã thêm các phần",
+          "failed": "Không thể thêm các phần"
+        },
+        "update_site_block": {
+          "pending": "Đang cập nhật một khối",
+          "done": "Đã cập nhật một khối",
+          "failed": "Không thể cập nhật khối"
+        },
+        "remove_site_block": {
+          "pending": "Đang xóa một khối",
+          "done": "Đã xóa một khối",
+          "failed": "Không thể xóa khối"
+        },
+        "set_site_theme": {
+          "pending": "Đang đổi giao diện",
+          "done": "Đã đổi giao diện",
+          "failed": "Không thể đổi giao diện"
+        },
+        "update_site_page": {
+          "pending": "Đang cập nhật cài đặt trang",
+          "done": "Đã cập nhật cài đặt trang",
+          "failed": "Không thể cập nhật cài đặt trang"
+        },
+        "get_site_chrome": {
+          "pending": "Đang đọc đầu trang và chân trang",
+          "done": "Đã đọc đầu trang và chân trang",
+          "failed": "Không thể đọc đầu trang và chân trang"
+        },
+        "set_site_chrome": {
+          "pending": "Đang cập nhật đầu trang và chân trang",
+          "done": "Đã cập nhật đầu trang và chân trang",
+          "failed": "Không thể cập nhật đầu trang và chân trang"
+        },
+        "get_site_checks": {
+          "pending": "Đang kiểm tra trang web",
+          "done": "Đã kiểm tra trang web",
+          "failed": "Không thể kiểm tra trang web"
+        },
+        "unknown": {
+          "pending": "Đang xử lý",
+          "done": "Xong",
+          "failed": "Một bước đã thất bại"
+        }
       }
     }
   }

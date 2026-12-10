@@ -9,8 +9,11 @@ const mocks = vi.hoisted(() => ({
   pages: {
     listPublicApiSitePagesService: vi.fn(),
     getPublicApiSitePageService: vi.fn(),
-    createPublicApiSitePageService: vi.fn()
+    createPublicApiSitePageService: vi.fn(),
+    updatePublicApiSitePageService: vi.fn()
   },
+  chrome: { getPublicApiSiteChromeService: vi.fn(), setPublicApiSiteChromeService: vi.fn() },
+  checks: { getPublicApiSiteChecksService: vi.fn() },
   blocks: {
     insertPublicApiSiteBlocksService: vi.fn(),
     updatePublicApiSiteBlockService: vi.fn(),
@@ -44,6 +47,8 @@ vi.mock('@api/services/organization/automation-usage', () => ({
 vi.mock('@api/services/v1/site/pages', () => mocks.pages);
 vi.mock('@api/services/v1/site/blocks', () => mocks.blocks);
 vi.mock('@api/services/v1/site/theme', () => mocks.theme);
+vi.mock('@api/services/v1/site/chrome', () => mocks.chrome);
+vi.mock('@api/services/v1/site/checks', () => mocks.checks);
 
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { v1Router } from '@api/routes/v1';
@@ -81,7 +86,11 @@ const ROUTES = [
   ['POST', `/site/pages/${PAGE_ID}/blocks`, { blocks: [headingBlock] }, 'insert_site_blocks', 1, 'write'],
   ['PATCH', `/site/pages/${PAGE_ID}/blocks/${BLOCK_ID}`, { props: { title: 'New' } }, 'update_site_block', 1, 'write'],
   ['DELETE', `/site/pages/${PAGE_ID}/blocks/${BLOCK_ID}`, undefined, 'remove_site_block', 1, 'write'],
-  ['PUT', '/site/theme', { preset: 'minimal' }, 'set_site_theme', 1, 'write']
+  ['PUT', '/site/theme', { preset: 'minimal' }, 'set_site_theme', 1, 'write'],
+  ['PATCH', `/site/pages/${PAGE_ID}`, { title: 'About us' }, 'update_site_page', 1, 'write'],
+  ['GET', '/site/chrome', undefined, 'get_site_chrome', 0, 'read'],
+  ['PUT', '/site/chrome', { header: { sticky: false } }, 'set_site_chrome', 1, 'write'],
+  ['GET', '/site/checks', undefined, 'get_site_checks', 0, 'read']
 ] as const;
 
 beforeEach(() => {
@@ -98,6 +107,10 @@ beforeEach(() => {
   mocks.blocks.updatePublicApiSiteBlockService.mockResolvedValue(saved);
   mocks.blocks.removePublicApiSiteBlockService.mockResolvedValue(saved);
   mocks.theme.setPublicApiSiteThemeService.mockResolvedValue({ theme: { preset: 'minimal', overrides: {} } });
+  mocks.pages.updatePublicApiSitePageService.mockResolvedValue({ id: PAGE_ID });
+  mocks.chrome.getPublicApiSiteChromeService.mockResolvedValue({ chrome: {} });
+  mocks.chrome.setPublicApiSiteChromeService.mockResolvedValue({ chrome: {} });
+  mocks.checks.getPublicApiSiteChecksService.mockResolvedValue({ errors: [], warnings: [] });
   useKey('mcp', SITE_SCOPES);
 });
 
@@ -135,10 +148,24 @@ describe('public API site routes', () => {
     });
   });
 
-  it('returns pages with the working copy uncached', async () => {
-    const response = await request('GET', `/site/pages/${PAGE_ID}`);
+  it('returns pages, the chrome and the checks uncached', async () => {
+    for (const path of [`/site/pages/${PAGE_ID}`, '/site/chrome', '/site/checks']) {
+      expect((await request('GET', path)).headers.get('Cache-Control'), path).toBe('private, no-store');
+    }
+  });
 
-    expect(response.headers.get('Cache-Control')).toBe('private, no-store');
+  it('passes the page settings and the parsed chrome to the services', async () => {
+    await request('PATCH', `/site/pages/${PAGE_ID}`, { slug: 'about-us', createRedirect: true, kind: 'HOME' });
+    await request('PUT', '/site/chrome', { header: { sticky: false } });
+
+    expect(mocks.pages.updatePublicApiSitePageService).toHaveBeenCalledWith('org-id', 'actor-id', PAGE_ID, {
+      slug: 'about-us',
+      createRedirect: true
+    });
+    expect(mocks.chrome.setPublicApiSiteChromeService.mock.calls[0]![2]).toMatchObject({
+      header: { sticky: false, items: [] },
+      footer: { columns: [] }
+    });
   });
 
   it('exposes no publish route', async () => {
@@ -229,6 +256,25 @@ describe('public API site validation and errors', () => {
       expect(mocks.pages.createPublicApiSitePageService).not.toHaveBeenCalled();
     }
   );
+
+  it.each([
+    ['no setting', {}],
+    ['only createRedirect', { createRedirect: true }],
+    ['an invalid slug', { slug: 'About Us' }],
+    ['an unknown access', { access: 'members' }],
+    ['a canonical URL that is not https', { seo: { canonicalUrl: 'http://example.com' } }]
+  ])('refuses a page update with %s', async (_label, body) => {
+    expect((await request('PATCH', `/site/pages/${PAGE_ID}`, body)).status).toBe(400);
+    expect(mocks.pages.updatePublicApiSitePageService).not.toHaveBeenCalled();
+  });
+
+  it('refuses chrome that fails the schema', async () => {
+    expect((await request('PUT', '/site/chrome', { header: { items: 'nav' } })).status).toBe(400);
+    expect(
+      (await request('PUT', '/site/chrome', { floatingContact: { enabled: true, channel: 'phone' } })).status
+    ).toBe(400);
+    expect(mocks.chrome.setPublicApiSiteChromeService).not.toHaveBeenCalled();
+  });
 
   it('refuses a theme with an unknown preset or override', async () => {
     expect((await request('PUT', '/site/theme', { preset: 'neon' })).status).toBe(400);

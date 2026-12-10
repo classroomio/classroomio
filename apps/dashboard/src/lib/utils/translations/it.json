@@ -8981,8 +8981,8 @@
         "write": "Caricare contenuti multimediali"
       },
       "site": {
-        "read": "Visualizzare le pagine e il tema del sito",
-        "write": "Modificare le pagine e il tema del sito come modifiche non pubblicate"
+        "read": "Visualizzare le pagine, il tema, l'intestazione e il piè di pagina del sito e i controlli prima della pubblicazione",
+        "write": "Modificare le pagine, le impostazioni della pagina, il tema, l'intestazione e il piè di pagina del sito come modifiche non pubblicate"
       },
       "webhooks": {
         "read": "Visualizzare gli eventi recenti nel tuo spazio di lavoro",
@@ -11771,6 +11771,89 @@
         "must_be_future": "Scegli un orario futuro.",
         "confirm_now": "Pubblica",
         "confirm_schedule": "Programma"
+      }
+    },
+    "assistant": {
+      "open": "Assistente IA",
+      "title": "Assistente del sito",
+      "close": "Chiudi assistente",
+      "new_chat": "Nuova chat",
+      "intro": "Dimmi cosa vuoi sul tuo sito. Posso creare pagine, scrivere sezioni, impostare navigazione e piè di pagina e cambiare il tema. Tutto ciò che modifico resta una bozza finché non pubblichi.",
+      "suggestions": {
+        "heading": "Prova a chiedere",
+        "about": "Crea una pagina Chi siamo che racconti la nostra storia",
+        "hero": "Riscrivi la parte superiore di questa pagina in modo più chiaro",
+        "faq": "Aggiungi una sezione FAQ a questa pagina"
+      },
+      "working": "L'assistente sta modificando il tuo sito",
+      "step_limit": "Mi sono fermato dopo molti passaggi. Devo continuare?",
+      "continue": "Continua",
+      "continue_prompt": "Continua",
+      "errors": {
+        "not_configured": "L'assistente IA non è configurato su questo server.",
+        "upgrade": "Questo modello di IA richiede un piano a pagamento."
+      },
+      "tools": {
+        "list_site_pages": {
+          "pending": "Lettura delle tue pagine",
+          "done": "Pagine lette",
+          "failed": "Impossibile leggere le tue pagine"
+        },
+        "get_site_page": {
+          "pending": "Lettura della pagina",
+          "done": "Pagina letta",
+          "failed": "Impossibile leggere la pagina"
+        },
+        "create_site_page": {
+          "pending": "Creazione di una pagina",
+          "done": "Pagina creata",
+          "failed": "Impossibile creare la pagina"
+        },
+        "insert_site_blocks": {
+          "pending": "Aggiunta di sezioni",
+          "done": "Sezioni aggiunte",
+          "failed": "Impossibile aggiungere le sezioni"
+        },
+        "update_site_block": {
+          "pending": "Aggiornamento di un blocco",
+          "done": "Blocco aggiornato",
+          "failed": "Impossibile aggiornare il blocco"
+        },
+        "remove_site_block": {
+          "pending": "Rimozione di un blocco",
+          "done": "Blocco rimosso",
+          "failed": "Impossibile rimuovere il blocco"
+        },
+        "set_site_theme": {
+          "pending": "Modifica del tema",
+          "done": "Tema modificato",
+          "failed": "Impossibile modificare il tema"
+        },
+        "update_site_page": {
+          "pending": "Aggiornamento delle impostazioni della pagina",
+          "done": "Impostazioni della pagina aggiornate",
+          "failed": "Impossibile aggiornare le impostazioni della pagina"
+        },
+        "get_site_chrome": {
+          "pending": "Lettura di intestazione e piè di pagina",
+          "done": "Intestazione e piè di pagina letti",
+          "failed": "Impossibile leggere intestazione e piè di pagina"
+        },
+        "set_site_chrome": {
+          "pending": "Aggiornamento di intestazione e piè di pagina",
+          "done": "Intestazione e piè di pagina aggiornati",
+          "failed": "Impossibile aggiornare intestazione e piè di pagina"
+        },
+        "get_site_checks": {
+          "pending": "Controllo del sito",
+          "done": "Sito controllato",
+          "failed": "Impossibile controllare il sito"
+        },
+        "unknown": {
+          "pending": "In corso",
+          "done": "Fatto",
+          "failed": "Un passaggio non è riuscito"
+        }
       }
     }
   }

@@ -8981,8 +8981,8 @@
         "write": "Subir archivos multimedia"
       },
       "site": {
-        "read": "Ver las páginas y el tema del sitio",
-        "write": "Editar las páginas y el tema del sitio como cambios sin publicar"
+        "read": "Ver las páginas, el tema, el encabezado y el pie de página del sitio, y las comprobaciones previas a la publicación",
+        "write": "Editar las páginas, la configuración de página, el tema, el encabezado y el pie de página del sitio como cambios sin publicar"
       },
       "webhooks": {
         "read": "Ver eventos recientes en tu espacio de trabajo",
@@ -11771,6 +11771,89 @@
         "effect": "Efecto de texto",
         "effect_option_none": "Ninguno",
         "effect_option_gradient": "gradiente"
+      }
+    },
+    "assistant": {
+      "open": "Asistente de IA",
+      "title": "Asistente del sitio",
+      "close": "Cerrar asistente",
+      "new_chat": "Nuevo chat",
+      "intro": "Dime qué quieres en tu sitio. Puedo crear páginas, redactar secciones, configurar la navegación y el pie de página, y cambiar el tema. Todo lo que cambie sigue siendo un borrador hasta que lo publiques.",
+      "suggestions": {
+        "heading": "Prueba a preguntar",
+        "about": "Crea una página Acerca de que cuente nuestra historia",
+        "hero": "Reescribe la parte superior de esta página para que sea más clara",
+        "faq": "Añade una sección de preguntas frecuentes a esta página"
+      },
+      "working": "El asistente está editando tu sitio",
+      "step_limit": "Me detuve tras muchos pasos. ¿Sigo?",
+      "continue": "Continuar",
+      "continue_prompt": "Continúa",
+      "errors": {
+        "not_configured": "El asistente de IA no está configurado en este servidor.",
+        "upgrade": "Este modelo de IA requiere un plan de pago."
+      },
+      "tools": {
+        "list_site_pages": {
+          "pending": "Leyendo tus páginas",
+          "done": "Páginas leídas",
+          "failed": "No se pudieron leer tus páginas"
+        },
+        "get_site_page": {
+          "pending": "Leyendo la página",
+          "done": "Página leída",
+          "failed": "No se pudo leer la página"
+        },
+        "create_site_page": {
+          "pending": "Creando una página",
+          "done": "Página creada",
+          "failed": "No se pudo crear la página"
+        },
+        "insert_site_blocks": {
+          "pending": "Añadiendo secciones",
+          "done": "Secciones añadidas",
+          "failed": "No se pudieron añadir las secciones"
+        },
+        "update_site_block": {
+          "pending": "Actualizando un bloque",
+          "done": "Bloque actualizado",
+          "failed": "No se pudo actualizar el bloque"
+        },
+        "remove_site_block": {
+          "pending": "Quitando un bloque",
+          "done": "Bloque quitado",
+          "failed": "No se pudo quitar el bloque"
+        },
+        "set_site_theme": {
+          "pending": "Cambiando el tema",
+          "done": "Tema cambiado",
+          "failed": "No se pudo cambiar el tema"
+        },
+        "update_site_page": {
+          "pending": "Actualizando la configuración de la página",
+          "done": "Configuración de la página actualizada",
+          "failed": "No se pudo actualizar la configuración de la página"
+        },
+        "get_site_chrome": {
+          "pending": "Leyendo el encabezado y el pie de página",
+          "done": "Encabezado y pie de página leídos",
+          "failed": "No se pudieron leer el encabezado y el pie de página"
+        },
+        "set_site_chrome": {
+          "pending": "Actualizando el encabezado y el pie de página",
+          "done": "Encabezado y pie de página actualizados",
+          "failed": "No se pudieron actualizar el encabezado y el pie de página"
+        },
+        "get_site_checks": {
+          "pending": "Revisando el sitio",
+          "done": "Sitio revisado",
+          "failed": "No se pudo revisar el sitio"
+        },
+        "unknown": {
+          "pending": "Trabajando",
+          "done": "Listo",
+          "failed": "Un paso falló"
+        }
       }
     }
   }

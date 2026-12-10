@@ -9842,8 +9842,8 @@
         "write": "Upload media"
       },
       "site": {
-        "read": "View site pages and the site theme",
-        "write": "Edit site pages and the theme as unpublished changes"
+        "read": "View site pages, the theme, the header and footer, and pre-publish checks",
+        "write": "Edit site pages, page settings, the theme, the header and footer as unpublished changes"
       },
       "webhooks": {
         "read": "See recent events in your workspace",
@@ -11738,6 +11738,89 @@
         "must_be_future": "Pick a time in the future.",
         "confirm_now": "Publish",
         "confirm_schedule": "Schedule"
+      }
+    },
+    "assistant": {
+      "open": "AI assistant",
+      "title": "Site assistant",
+      "close": "Close assistant",
+      "new_chat": "New chat",
+      "intro": "Tell me what you want on your site. I can build pages, write sections, set up the navigation and footer, and change the theme. Everything I change stays a draft until you publish.",
+      "suggestions": {
+        "heading": "Try asking",
+        "about": "Build an About page that tells our story",
+        "hero": "Rewrite the top of this page so it's clearer",
+        "faq": "Add an FAQ section to this page"
+      },
+      "working": "The assistant is editing your site",
+      "step_limit": "I stopped after many steps. Should I keep going?",
+      "continue": "Continue",
+      "continue_prompt": "Continue",
+      "errors": {
+        "not_configured": "The AI assistant isn't set up on this server.",
+        "upgrade": "This AI model needs a paid plan."
+      },
+      "tools": {
+        "list_site_pages": {
+          "pending": "Reading your pages",
+          "done": "Read your pages",
+          "failed": "Couldn't read your pages"
+        },
+        "get_site_page": {
+          "pending": "Reading the page",
+          "done": "Read the page",
+          "failed": "Couldn't read the page"
+        },
+        "create_site_page": {
+          "pending": "Creating a page",
+          "done": "Created a page",
+          "failed": "Couldn't create the page"
+        },
+        "insert_site_blocks": {
+          "pending": "Adding sections",
+          "done": "Added sections",
+          "failed": "Couldn't add the sections"
+        },
+        "update_site_block": {
+          "pending": "Updating a block",
+          "done": "Updated a block",
+          "failed": "Couldn't update the block"
+        },
+        "remove_site_block": {
+          "pending": "Removing a block",
+          "done": "Removed a block",
+          "failed": "Couldn't remove the block"
+        },
+        "set_site_theme": {
+          "pending": "Changing the theme",
+          "done": "Changed the theme",
+          "failed": "Couldn't change the theme"
+        },
+        "update_site_page": {
+          "pending": "Updating page settings",
+          "done": "Updated page settings",
+          "failed": "Couldn't update the page settings"
+        },
+        "get_site_chrome": {
+          "pending": "Reading the header and footer",
+          "done": "Read the header and footer",
+          "failed": "Couldn't read the header and footer"
+        },
+        "set_site_chrome": {
+          "pending": "Updating the header and footer",
+          "done": "Updated the header and footer",
+          "failed": "Couldn't update the header and footer"
+        },
+        "get_site_checks": {
+          "pending": "Checking the site",
+          "done": "Checked the site",
+          "failed": "Couldn't check the site"
+        },
+        "unknown": {
+          "pending": "Working",
+          "done": "Done",
+          "failed": "A step failed"
+        }
       }
     }
   },

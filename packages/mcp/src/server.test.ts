@@ -3,6 +3,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { describe, expect, it } from 'vitest';
 
 import { ORG_ANALYTICS_TOOLS } from '@cio/utils/constants/analytics-pages';
+import { SITE_BUILDER_AGENT_GUIDE } from '@cio/utils/site-builder';
 import { SITE_BLOCK_TYPES } from '@cio/utils/validation/site';
 import { ClassroomIoApiClient } from './api-client';
 import { createMcpServer } from './server';
@@ -116,6 +117,25 @@ describe('createMcpServer', () => {
     expect(instructions).toContain('update_course_settings');
     expect(instructions).toContain('set_course_content_released');
     expect(instructions).toContain('sequential');
+  });
+
+  it('sends the Site Builder guide when a client connects', async () => {
+    const client = await connect({ includeLocalFileTools: false });
+    const instructions = client.getInstructions() ?? '';
+
+    expect(instructions).toContain('Building an organization');
+    expect(instructions).toContain('working copy');
+    expect(instructions).toContain('insert_site_blocks');
+  });
+
+  it('names only Site Builder tools that the server registers', async () => {
+    const { tools } = await (await connect({ includeLocalFileTools: false })).listTools();
+    const names = new Set(tools.map((tool) => tool.name));
+    const guideTools =
+      SITE_BUILDER_AGENT_GUIDE.match(/\b(?:list|get|create|insert|update|remove|set)_site_[a-z_]+/g) ?? [];
+
+    expect(guideTools.length).toBeGreaterThan(0);
+    expect(guideTools.filter((name) => !names.has(name))).toEqual([]);
   });
 
   it('registers the release tool under its new name only', async () => {
@@ -369,7 +389,11 @@ describe('site tools', () => {
     'insert_site_blocks',
     'update_site_block',
     'remove_site_block',
-    'set_site_theme'
+    'set_site_theme',
+    'update_site_page',
+    'get_site_chrome',
+    'set_site_chrome',
+    'get_site_checks'
   ];
 
   async function connectRecording(data: unknown = {}) {
@@ -392,7 +416,7 @@ describe('site tools', () => {
   const callText = async (client: Awaited<ReturnType<typeof connect>>, name: string, args: Record<string, unknown>) =>
     (await client.callTool({ name, arguments: args })) as { isError?: boolean; content: { text: string }[] };
 
-  it('registers the seven tools with read, create, update and destructive annotations', async () => {
+  it('registers the site tools with read, create, update and destructive annotations', async () => {
     const { tools } = await (await connect({ includeLocalFileTools: false })).listTools();
     const annotations = Object.fromEntries(
       SITE_TOOLS.map((name) => [name, tools.find((tool) => tool.name === name)?.annotations])
@@ -406,6 +430,18 @@ describe('site tools', () => {
     expect(annotations.update_site_block).toMatchObject({ readOnlyHint: false, idempotentHint: true });
     expect(annotations.remove_site_block).toMatchObject({ readOnlyHint: false, destructiveHint: true });
     expect(annotations.set_site_theme).toMatchObject({ readOnlyHint: false, destructiveHint: false });
+    expect(annotations.update_site_page).toMatchObject({ readOnlyHint: false, idempotentHint: true });
+    expect(annotations.get_site_chrome).toMatchObject({ readOnlyHint: true });
+    expect(annotations.set_site_chrome).toMatchObject({ readOnlyHint: false, idempotentHint: true });
+    expect(annotations.get_site_checks).toMatchObject({ readOnlyHint: true });
+  });
+
+  it('tells the agent to read the chrome before replacing it', async () => {
+    const { tools } = await (await connect({ includeLocalFileTools: false })).listTools();
+
+    expect(tools.find((tool) => tool.name === 'set_site_chrome')?.description).toContain(
+      'read it with get_site_chrome first'
+    );
   });
 
   it('teaches every block type and its props from the registry in insert_site_blocks', async () => {
@@ -422,7 +458,14 @@ describe('site tools', () => {
   it('says changes stay unpublished and offers no publish tool', async () => {
     const { tools } = await (await connect({ includeLocalFileTools: false })).listTools();
 
-    for (const name of ['insert_site_blocks', 'update_site_block', 'remove_site_block', 'set_site_theme']) {
+    for (const name of [
+      'insert_site_blocks',
+      'update_site_block',
+      'remove_site_block',
+      'set_site_theme',
+      'update_site_page',
+      'set_site_chrome'
+    ]) {
       expect(tools.find((tool) => tool.name === name)?.description).toContain('go live only when a person publishes');
     }
 
@@ -478,7 +521,26 @@ describe('site tools', () => {
       `/public-api/v1/site/pages/${PAGE_ID}/blocks/b1`,
       undefined
     ],
-    ['set_site_theme', { preset: 'minimal' }, 'PUT', '/public-api/v1/site/theme', { preset: 'minimal', overrides: {} }]
+    ['set_site_theme', { preset: 'minimal' }, 'PUT', '/public-api/v1/site/theme', { preset: 'minimal', overrides: {} }],
+    [
+      'update_site_page',
+      { pageId: PAGE_ID, title: 'About us', showInNav: true },
+      'PATCH',
+      `/public-api/v1/site/pages/${PAGE_ID}`,
+      { title: 'About us', showInNav: true }
+    ],
+    ['get_site_chrome', {}, 'GET', '/public-api/v1/site/chrome', undefined],
+    [
+      'set_site_chrome',
+      { announcement: { enabled: true, text: 'New cohort' } },
+      'PUT',
+      '/public-api/v1/site/chrome',
+      expect.objectContaining({
+        announcement: expect.objectContaining({ enabled: true, text: 'New cohort' }),
+        header: expect.objectContaining({ items: [] })
+      })
+    ],
+    ['get_site_checks', {}, 'GET', '/public-api/v1/site/checks', undefined]
   ])('%s calls the site API', async (name, args, method, path, body) => {
     const { client, requests } = await connectRecording({ ok: true });
     const result = await callText(client, name, args);
@@ -504,7 +566,10 @@ describe('site tools', () => {
     ['no blocks', 'insert_site_blocks', { pageId: PAGE_ID, blocks: [] }],
     ['a non-uuid page id', 'get_site_page', { pageId: 'home' }],
     ['an empty block update', 'update_site_block', { pageId: PAGE_ID, blockId: 'b1' }],
-    ['an unknown theme preset', 'set_site_theme', { preset: 'neon' }]
+    ['an unknown theme preset', 'set_site_theme', { preset: 'neon' }],
+    ['a page update with no setting', 'update_site_page', { pageId: PAGE_ID, createRedirect: true }],
+    ['a reserved-format slug', 'update_site_page', { pageId: PAGE_ID, slug: 'About Us' }],
+    ['a header that is not an object', 'set_site_chrome', { header: 'Acme' }]
   ])('rejects %s before calling the API', async (_label, name, args) => {
     const { client, requests } = await connectRecording();
     const outcome = await callText(client, name, args).catch((error: unknown) => ({ isError: true, error }));

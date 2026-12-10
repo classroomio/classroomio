@@ -1,8 +1,9 @@
 import { getSiteByOrgId, listSitePages } from '@cio/db/queries/site';
 import type { TSitePage } from '@cio/db/types';
-import type { TPublicApiCreateSitePage } from '@cio/utils/validation/public-api';
+import type { TPublicApiCreateSitePage, TPublicApiUpdateSitePage } from '@cio/utils/validation/public-api';
 import { AppError, ErrorCodes } from '@api/utils/errors';
-import { createSitePageService, getSitePageDetail } from '@api/services/site/pages';
+import { assertAssetsBelongToOrg } from '@api/services/site/context';
+import { createSitePageService, getSitePageDetail, updateSitePageSettingsService } from '@api/services/site/pages';
 import { assertAutomationActor, assertOrgAdmin } from '@api/services/v1/shared';
 
 type TSitePageDetail = Awaited<ReturnType<typeof getSitePageDetail>>;
@@ -92,6 +93,29 @@ export async function createPublicApiSitePageService(
     showInNav: payload.showInNav ?? false,
     access: 'public',
     source: { kind: 'blank' }
+  });
+
+  return toPublicApiSitePage(detail);
+}
+
+/**
+ * Changes a page's settings through the dashboard's `updateSitePageSettingsService`, so slug, redirect, header and
+ * learners-only plan rules are the same. An SEO image must be an asset of the org. Returns the page as get does.
+ */
+export async function updatePublicApiSitePageService(
+  orgId: string,
+  actorId: string | null,
+  pageId: string,
+  payload: TPublicApiUpdateSitePage
+) {
+  assertAutomationActor(actorId);
+  await assertOrgAdmin(orgId, actorId);
+  await requirePublicApiSite(orgId);
+  await assertAssetsBelongToOrg(orgId, payload.seo);
+
+  const detail = await updateSitePageSettingsService(orgId, pageId, actorId, {
+    ...payload,
+    createRedirect: payload.createRedirect ?? false
   });
 
   return toPublicApiSitePage(detail);

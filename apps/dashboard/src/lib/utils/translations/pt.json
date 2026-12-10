@@ -8981,8 +8981,8 @@
         "write": "Enviar mídia"
       },
       "site": {
-        "read": "Ver as páginas e o tema do site",
-        "write": "Editar as páginas e o tema do site como alterações não publicadas"
+        "read": "Ver as páginas, o tema, o cabeçalho e o rodapé do site e as verificações antes da publicação",
+        "write": "Editar as páginas, as configurações de página, o tema, o cabeçalho e o rodapé do site como alterações não publicadas"
       },
       "webhooks": {
         "read": "Ver eventos recentes no seu espaço de trabalho",
@@ -11771,6 +11771,89 @@
         "effect": "Efeito de texto",
         "effect_option_none": "Nenhum",
         "effect_option_gradient": "Gradiente"
+      }
+    },
+    "assistant": {
+      "open": "Assistente de IA",
+      "title": "Assistente do site",
+      "close": "Fechar assistente",
+      "new_chat": "Novo chat",
+      "intro": "Diga-me o que você quer no seu site. Posso criar páginas, escrever seções, configurar a navegação e o rodapé e mudar o tema. Tudo o que eu alterar continua como rascunho até você publicar.",
+      "suggestions": {
+        "heading": "Experimente perguntar",
+        "about": "Crie uma página Sobre que conte nossa história",
+        "hero": "Reescreva o topo desta página para ficar mais claro",
+        "faq": "Adicione uma seção de perguntas frequentes a esta página"
+      },
+      "working": "O assistente está editando o seu site",
+      "step_limit": "Parei após muitas etapas. Devo continuar?",
+      "continue": "Continuar",
+      "continue_prompt": "Continue",
+      "errors": {
+        "not_configured": "O assistente de IA não está configurado neste servidor.",
+        "upgrade": "Este modelo de IA requer um plano pago."
+      },
+      "tools": {
+        "list_site_pages": {
+          "pending": "Lendo suas páginas",
+          "done": "Páginas lidas",
+          "failed": "Não foi possível ler suas páginas"
+        },
+        "get_site_page": {
+          "pending": "Lendo a página",
+          "done": "Página lida",
+          "failed": "Não foi possível ler a página"
+        },
+        "create_site_page": {
+          "pending": "Criando uma página",
+          "done": "Página criada",
+          "failed": "Não foi possível criar a página"
+        },
+        "insert_site_blocks": {
+          "pending": "Adicionando seções",
+          "done": "Seções adicionadas",
+          "failed": "Não foi possível adicionar as seções"
+        },
+        "update_site_block": {
+          "pending": "Atualizando um bloco",
+          "done": "Bloco atualizado",
+          "failed": "Não foi possível atualizar o bloco"
+        },
+        "remove_site_block": {
+          "pending": "Removendo um bloco",
+          "done": "Bloco removido",
+          "failed": "Não foi possível remover o bloco"
+        },
+        "set_site_theme": {
+          "pending": "Mudando o tema",
+          "done": "Tema alterado",
+          "failed": "Não foi possível mudar o tema"
+        },
+        "update_site_page": {
+          "pending": "Atualizando as configurações da página",
+          "done": "Configurações da página atualizadas",
+          "failed": "Não foi possível atualizar as configurações da página"
+        },
+        "get_site_chrome": {
+          "pending": "Lendo o cabeçalho e o rodapé",
+          "done": "Cabeçalho e rodapé lidos",
+          "failed": "Não foi possível ler o cabeçalho e o rodapé"
+        },
+        "set_site_chrome": {
+          "pending": "Atualizando o cabeçalho e o rodapé",
+          "done": "Cabeçalho e rodapé atualizados",
+          "failed": "Não foi possível atualizar o cabeçalho e o rodapé"
+        },
+        "get_site_checks": {
+          "pending": "Verificando o site",
+          "done": "Site verificado",
+          "failed": "Não foi possível verificar o site"
+        },
+        "unknown": {
+          "pending": "Trabalhando",
+          "done": "Concluído",
+          "failed": "Uma etapa falhou"
+        }
       }
     }
   }

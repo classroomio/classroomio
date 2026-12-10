@@ -2,10 +2,12 @@ import { describeSiteBlockCatalog } from '@cio/utils/site-builder';
 import {
   ZPublicApiCreateSitePage,
   ZPublicApiInsertSiteBlocks,
+  ZPublicApiSetSiteChrome,
   ZPublicApiSetSiteTheme,
   ZPublicApiSiteBlockParam,
   ZPublicApiSitePageParam,
-  ZPublicApiUpdateSiteBlock
+  ZPublicApiUpdateSiteBlock,
+  ZPublicApiUpdateSitePage
 } from '@cio/utils/validation/public-api';
 
 import type { ClassroomIoApiClient } from '../api-client';
@@ -15,7 +17,7 @@ import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 
 const ORG_ADMIN_RULE = 'the API key creator must be an org admin';
 const WORKING_COPY_RULE =
-  "Changes are saved to the page's working copy and go live only when a person publishes the site in the dashboard; there is no publish tool.";
+  'Changes are saved to the working copy and go live only when a person publishes the site in the dashboard; there is no publish tool.';
 
 const READ_ONLY: ToolAnnotations = { readOnlyHint: true, destructiveHint: false };
 const CREATE: ToolAnnotations = { readOnlyHint: false, destructiveHint: false, idempotentHint: false };
@@ -26,6 +28,7 @@ const NO_INPUT = {} as ZodRawShapeCompat;
 
 export const ZInsertSiteBlocksToolInput = ZPublicApiSitePageParam.extend(ZPublicApiInsertSiteBlocks.shape);
 export const ZUpdateSiteBlockToolInput = ZPublicApiSiteBlockParam.extend(ZPublicApiUpdateSiteBlock.shape);
+export const ZUpdateSitePageToolInput = ZPublicApiSitePageParam.extend(ZPublicApiUpdateSitePage.shape);
 
 const asText = (data: unknown) => ({ content: [{ type: 'text' as const, text: JSON.stringify(data) }] });
 
@@ -54,6 +57,18 @@ export function registerSiteTools(server: McpServer, apiClient: ClassroomIoApiCl
     toShape(ZPublicApiCreateSitePage),
     CREATE,
     async (args) => asText(await apiClient.createSitePage(ZPublicApiCreateSitePage.parse(args)))
+  );
+
+  server.tool(
+    'update_site_page',
+    `Change a page's title, slug, SEO settings, header link (showInNav) or access; ${ORG_ADMIN_RULE}. seo replaces the page's whole SEO settings, system pages keep their slug and learners-only access needs a paid plan. ${WORKING_COPY_RULE}`,
+    toShape(ZUpdateSitePageToolInput),
+    UPDATE,
+    async (args) => {
+      const { pageId, ...payload } = ZUpdateSitePageToolInput.parse(args);
+
+      return asText(await apiClient.updateSitePage(pageId, ZPublicApiUpdateSitePage.parse(payload)));
+    }
   );
 
   server.tool(
@@ -103,5 +118,29 @@ export function registerSiteTools(server: McpServer, apiClient: ClassroomIoApiCl
     toShape(ZPublicApiSetSiteTheme),
     UPDATE,
     async (args) => asText(await apiClient.setSiteTheme(ZPublicApiSetSiteTheme.parse(args)))
+  );
+
+  server.tool(
+    'get_site_chrome',
+    `Get the site's working chrome: header (logo, navigation, call to action), announcement bar, footer, cookie banner, floating contact, profile and posts settings; ${ORG_ADMIN_RULE}. Call it before set_site_chrome.`,
+    NO_INPUT,
+    READ_ONLY,
+    async () => asText(await apiClient.getSiteChrome())
+  );
+
+  server.tool(
+    'set_site_chrome',
+    `Replace the site's whole chrome (header, announcement bar, footer, cookie banner, floating contact, profile and posts settings); ${ORG_ADMIN_RULE}. It replaces everything, so read it with get_site_chrome first and send it all back with only your changes. ${WORKING_COPY_RULE}`,
+    toShape(ZPublicApiSetSiteChrome),
+    UPDATE,
+    async (args) => asText(await apiClient.setSiteChrome(ZPublicApiSetSiteChrome.parse(args)))
+  );
+
+  server.tool(
+    'get_site_checks',
+    `Run the pre-publish checks over every page's working copy and the chrome; ${ORG_ADMIN_RULE}. errors (such as broken links, plan-gated content or incomplete forms) block publishing and warnings do not, so fix the errors before asking a person to publish.`,
+    NO_INPUT,
+    READ_ONLY,
+    async () => asText(await apiClient.getSiteChecks())
   );
 }

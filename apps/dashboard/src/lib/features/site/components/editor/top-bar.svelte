@@ -11,6 +11,7 @@
   import RedoIcon from '@lucide/svelte/icons/redo-2';
   import RocketIcon from '@lucide/svelte/icons/rocket';
   import SmartphoneIcon from '@lucide/svelte/icons/smartphone';
+  import SparklesIcon from '@lucide/svelte/icons/sparkles';
   import TabletIcon from '@lucide/svelte/icons/tablet';
   import UndoIcon from '@lucide/svelte/icons/undo-2';
   import { currentOrg, currentOrgPath } from '$lib/utils/store/org';
@@ -172,6 +173,17 @@
   </div>
 
   <ChecksPopover />
+
+  <Button
+    variant={session.isAssistantOpen ? 'secondary' : 'outline'}
+    size="sm"
+    aria-pressed={session.isAssistantOpen}
+    onclick={() => (session.isAssistantOpen = !session.isAssistantOpen)}
+    data-testid="site-editor-assistant"
+  >
+    <SparklesIcon />
+    {$t('site.assistant.open')}
+  </Button>
 
   <Button
     variant="outline"

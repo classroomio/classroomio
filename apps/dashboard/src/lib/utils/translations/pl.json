@@ -8981,8 +8981,8 @@
         "write": "Przesyłać multimedia"
       },
       "site": {
-        "read": "Wyświetlanie stron i motywu witryny",
-        "write": "Edytowanie stron i motywu witryny jako niepublikowanych zmian"
+        "read": "Wyświetlanie stron, motywu, nagłówka i stopki witryny oraz kontroli przed publikacją",
+        "write": "Edytowanie stron, ustawień strony, motywu, nagłówka i stopki witryny jako niepublikowanych zmian"
       },
       "webhooks": {
         "read": "Wyświetlaj ostatnie zdarzenia w Twoim obszarze roboczym",
@@ -11771,6 +11771,89 @@
         "effect": "Efekt tekstowy",
         "effect_option_none": "Żadne",
         "effect_option_gradient": "Gradientowe"
+      }
+    },
+    "assistant": {
+      "open": "Asystent AI",
+      "title": "Asystent witryny",
+      "close": "Zamknij asystenta",
+      "new_chat": "Nowy czat",
+      "intro": "Powiedz mi, co chcesz mieć na swojej witrynie. Mogę budować strony, pisać sekcje, konfigurować nawigację i stopkę oraz zmieniać motyw. Wszystko, co zmienię, pozostaje wersją roboczą do czasu opublikowania.",
+      "suggestions": {
+        "heading": "Spróbuj zapytać",
+        "about": "Zbuduj stronę „O nas”, która opowiada naszą historię",
+        "hero": "Przepisz górną część tej strony, aby była jaśniejsza",
+        "faq": "Dodaj do tej strony sekcję FAQ"
+      },
+      "working": "Asystent edytuje Twoją witrynę",
+      "step_limit": "Zatrzymałem się po wielu krokach. Czy mam kontynuować?",
+      "continue": "Kontynuuj",
+      "continue_prompt": "Kontynuuj",
+      "errors": {
+        "not_configured": "Asystent AI nie jest skonfigurowany na tym serwerze.",
+        "upgrade": "Ten model AI wymaga płatnego planu."
+      },
+      "tools": {
+        "list_site_pages": {
+          "pending": "Odczytuję Twoje strony",
+          "done": "Odczytano Twoje strony",
+          "failed": "Nie udało się odczytać Twoich stron"
+        },
+        "get_site_page": {
+          "pending": "Odczytuję stronę",
+          "done": "Odczytano stronę",
+          "failed": "Nie udało się odczytać strony"
+        },
+        "create_site_page": {
+          "pending": "Tworzę stronę",
+          "done": "Utworzono stronę",
+          "failed": "Nie udało się utworzyć strony"
+        },
+        "insert_site_blocks": {
+          "pending": "Dodaję sekcje",
+          "done": "Dodano sekcje",
+          "failed": "Nie udało się dodać sekcji"
+        },
+        "update_site_block": {
+          "pending": "Aktualizuję blok",
+          "done": "Zaktualizowano blok",
+          "failed": "Nie udało się zaktualizować bloku"
+        },
+        "remove_site_block": {
+          "pending": "Usuwam blok",
+          "done": "Usunięto blok",
+          "failed": "Nie udało się usunąć bloku"
+        },
+        "set_site_theme": {
+          "pending": "Zmieniam motyw",
+          "done": "Zmieniono motyw",
+          "failed": "Nie udało się zmienić motywu"
+        },
+        "update_site_page": {
+          "pending": "Aktualizuję ustawienia strony",
+          "done": "Zaktualizowano ustawienia strony",
+          "failed": "Nie udało się zaktualizować ustawień strony"
+        },
+        "get_site_chrome": {
+          "pending": "Odczytuję nagłówek i stopkę",
+          "done": "Odczytano nagłówek i stopkę",
+          "failed": "Nie udało się odczytać nagłówka i stopki"
+        },
+        "set_site_chrome": {
+          "pending": "Aktualizuję nagłówek i stopkę",
+          "done": "Zaktualizowano nagłówek i stopkę",
+          "failed": "Nie udało się zaktualizować nagłówka i stopki"
+        },
+        "get_site_checks": {
+          "pending": "Sprawdzam witrynę",
+          "done": "Sprawdzono witrynę",
+          "failed": "Nie udało się sprawdzić witryny"
+        },
+        "unknown": {
+          "pending": "Pracuję",
+          "done": "Gotowe",
+          "failed": "Krok się nie powiódł"
+        }
       }
     }
   }

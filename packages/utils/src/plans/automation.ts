@@ -233,10 +233,14 @@ export const MCP_TOOL_CREDIT_COST = {
   list_site_pages: 0,
   get_site_page: 0,
   create_site_page: 1,
+  update_site_page: 1,
   insert_site_blocks: 1,
   update_site_block: 1,
   remove_site_block: 1,
-  set_site_theme: 1
+  set_site_theme: 1,
+  get_site_chrome: 0,
+  set_site_chrome: 1,
+  get_site_checks: 0
 } as const;
 
 export type TMcpToolName = keyof typeof MCP_TOOL_CREDIT_COST;
@@ -387,6 +391,8 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'get_learning_path' ||
     toolName === 'list_site_pages' ||
     toolName === 'get_site_page' ||
+    toolName === 'get_site_chrome' ||
+    toolName === 'get_site_checks' ||
     toolName === 'list_learning_path_available_courses' ||
     toolName === 'list_learning_path_members' ||
     toolName === 'get_learning_path_member' ||

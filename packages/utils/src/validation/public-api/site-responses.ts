@@ -1,6 +1,7 @@
 import * as z from 'zod';
 
 import { SITE_PAGE_ACCESS_VALUES, SITE_PAGE_KIND_VALUES, SITE_PAGE_STATUS_VALUES } from '../../constants/site';
+import { SITE_PUBLISH_CHECK_CODES, ZSiteChrome } from '../site';
 
 const ZPublicApiSiteBlockResponse = z.object({
   id: z.string(),
@@ -70,4 +71,25 @@ export const ZPublicApiSiteBlocksInsertedResponse = ZPublicApiSiteDraftSavedResp
 
 export const ZPublicApiSiteThemeResponse = z.object({
   theme: ZPublicApiSitePagesResponse.shape.theme
+});
+
+export const ZPublicApiSiteChromeResponse = z.object({
+  chrome: ZSiteChrome.describe(
+    'The working header, announcement, footer, cookie banner, floating contact, profile and posts'
+  )
+});
+
+const ZPublicApiSiteCheckResponse = z.object({
+  code: z.enum(SITE_PUBLISH_CHECK_CODES),
+  pageId: z.string().uuid().nullable().describe('The page the problem is on; null for the chrome or the whole site'),
+  blockId: z.string().nullable().describe('The block the problem is in, when there is one'),
+  detail: z
+    .string()
+    .nullable()
+    .describe('The broken link value, block type, theme preset or item title, when there is one')
+});
+
+export const ZPublicApiSiteChecksResponse = z.object({
+  errors: z.array(ZPublicApiSiteCheckResponse).describe('Problems that block publishing'),
+  warnings: z.array(ZPublicApiSiteCheckResponse).describe('Problems worth fixing that do not block publishing')
 });

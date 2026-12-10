@@ -42,8 +42,8 @@ const OAUTH_API_SCOPE_DESCRIPTIONS: Record<Exclude<TOrganizationApiKeyScope, 'pu
   'organization:domain:write': 'Manage the organization custom domain',
   'webhook:subscription:read': 'Read webhook subscriptions and sample events',
   'webhook:subscription:write': 'Create and delete webhook subscriptions',
-  'site:read': 'Read site pages, blocks and the theme',
-  'site:write': 'Edit site pages, blocks and the theme as unpublished changes'
+  'site:read': 'Read site pages, blocks, the theme, header and footer, and the pre-publish checks',
+  'site:write': 'Edit site pages, blocks, the theme, header and footer as unpublished changes'
 };
 
 const HTTP_METHODS = ['get', 'post', 'put', 'patch', 'delete', 'options', 'head'] as const;
@@ -439,10 +439,14 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'GET /public-api/v1/site/pages': 'List site pages and the theme',
   'POST /public-api/v1/site/pages': 'Create a site page',
   'GET /public-api/v1/site/pages/{pageId}': 'Get a site page working copy',
+  'PATCH /public-api/v1/site/pages/{pageId}': "Update a site page's settings",
   'POST /public-api/v1/site/pages/{pageId}/blocks': 'Insert blocks into a site page',
   'PATCH /public-api/v1/site/pages/{pageId}/blocks/{blockId}': 'Update a site block',
   'DELETE /public-api/v1/site/pages/{pageId}/blocks/{blockId}': 'Remove a site block',
-  'PUT /public-api/v1/site/theme': 'Set the site theme'
+  'PUT /public-api/v1/site/theme': 'Set the site theme',
+  'GET /public-api/v1/site/chrome': 'Get the site header and footer',
+  'PUT /public-api/v1/site/chrome': 'Replace the site header and footer',
+  'GET /public-api/v1/site/checks': 'Run the site pre-publish checks'
 };
 
 const OPERATION_TAGS = [

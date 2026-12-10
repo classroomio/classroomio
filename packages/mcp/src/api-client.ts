@@ -114,8 +114,10 @@ import type {
   TPublicApiCreateTag,
   TPublicApiCreateTagGroup,
   TPublicApiInsertSiteBlocks,
+  TPublicApiSetSiteChrome,
   TPublicApiSetSiteTheme,
   TPublicApiUpdateSiteBlock,
+  TPublicApiUpdateSitePage,
   TPublicApiTagsQuery,
   TPublicApiUpdateTag,
   TPublicApiUpdateTagGroup,
@@ -903,6 +905,10 @@ export class ClassroomIoApiClient {
     return this.request('/public-api/v1/site/pages', { method: 'POST', body: payload });
   }
 
+  async updateSitePage(pageId: string, payload: TPublicApiUpdateSitePage) {
+    return this.request(`/public-api/v1/site/pages/${encodeURIComponent(pageId)}`, { method: 'PATCH', body: payload });
+  }
+
   async insertSiteBlocks(pageId: string, payload: TPublicApiInsertSiteBlocks) {
     return this.request(`/public-api/v1/site/pages/${encodeURIComponent(pageId)}/blocks`, {
       method: 'POST',
@@ -926,6 +932,18 @@ export class ClassroomIoApiClient {
 
   async setSiteTheme(payload: TPublicApiSetSiteTheme) {
     return this.request('/public-api/v1/site/theme', { method: 'PUT', body: payload });
+  }
+
+  async getSiteChrome() {
+    return this.request('/public-api/v1/site/chrome', { method: 'GET' });
+  }
+
+  async setSiteChrome(payload: TPublicApiSetSiteChrome) {
+    return this.request('/public-api/v1/site/chrome', { method: 'PUT', body: payload });
+  }
+
+  async getSiteChecks() {
+    return this.request('/public-api/v1/site/checks', { method: 'GET' });
   }
 
   async getDomain() {

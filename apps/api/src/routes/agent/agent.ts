@@ -83,6 +83,7 @@ import { assertEnrolledStudentContentAccess } from '@api/services/course/access'
 import { ContentType } from '@cio/utils/constants';
 import { agentHistoryRouter } from './history';
 import { agentRunsRouter } from './runs';
+import { agentSiteChatRouter } from './site-chat';
 
 const agentCoreRouter = new Hono()
   .get('/status', authMiddleware, orgMemberMiddleware, zValidator('query', ZAgentStatusQuery), async (c) => {
@@ -736,5 +737,6 @@ export const agentRouter = new Hono()
   .use('*', b64EnvelopeRewrite)
   .route('/', agentCoreRouter)
   .route('/', agentCreditsPurchaseRouter)
+  .route('/', agentSiteChatRouter)
   .route('/history', agentHistoryRouter)
   .route('/runs', agentRunsRouter);

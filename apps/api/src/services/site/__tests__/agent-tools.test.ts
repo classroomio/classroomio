@@ -4,6 +4,10 @@ const mocks = vi.hoisted(() => ({
   listPages: vi.fn(),
   getPage: vi.fn(),
   createPage: vi.fn(),
+  updatePage: vi.fn(),
+  getChrome: vi.fn(),
+  setChrome: vi.fn(),
+  getChecks: vi.fn(),
   insertBlocks: vi.fn(),
   updateBlock: vi.fn(),
   removeBlock: vi.fn(),
@@ -13,8 +17,14 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@api/services/v1/site/pages', () => ({
   listPublicApiSitePagesService: mocks.listPages,
   getPublicApiSitePageService: mocks.getPage,
-  createPublicApiSitePageService: mocks.createPage
+  createPublicApiSitePageService: mocks.createPage,
+  updatePublicApiSitePageService: mocks.updatePage
 }));
+vi.mock('@api/services/v1/site/chrome', () => ({
+  getPublicApiSiteChromeService: mocks.getChrome,
+  setPublicApiSiteChromeService: mocks.setChrome
+}));
+vi.mock('@api/services/v1/site/checks', () => ({ getPublicApiSiteChecksService: mocks.getChecks }));
 vi.mock('@api/services/v1/site/blocks', () => ({
   insertPublicApiSiteBlocksService: mocks.insertBlocks,
   updatePublicApiSiteBlockService: mocks.updateBlock,
@@ -43,12 +53,16 @@ describe('buildSiteAgentTools', () => {
   it('exposes the draft tools and no publish tool', () => {
     expect(Object.keys(siteTools).sort()).toEqual([
       'create_site_page',
+      'get_site_checks',
+      'get_site_chrome',
       'get_site_page',
       'insert_site_blocks',
       'list_site_pages',
       'remove_site_block',
+      'set_site_chrome',
       'set_site_theme',
-      'update_site_block'
+      'update_site_block',
+      'update_site_page'
     ]);
   });
 
@@ -68,6 +82,10 @@ describe('buildSiteAgentTools', () => {
     await siteTools.update_site_block.execute!({ pageId: PAGE_ID, blockId: 'h1', props: { title: 'Hi' } }, OPTIONS);
     await siteTools.remove_site_block.execute!({ pageId: PAGE_ID, blockId: 'h1' }, OPTIONS);
     await siteTools.set_site_theme.execute!({ preset: 'quartz' } as never, OPTIONS);
+    await siteTools.update_site_page.execute!({ pageId: PAGE_ID, title: 'About us' }, OPTIONS);
+    await siteTools.get_site_chrome.execute!({}, OPTIONS);
+    await siteTools.set_site_chrome.execute!({ header: { sticky: false } } as never, OPTIONS);
+    await siteTools.get_site_checks.execute!({}, OPTIONS);
 
     expect(mocks.listPages).toHaveBeenCalledWith(ORG_ID, USER_ID);
     expect(mocks.getPage).toHaveBeenCalledWith(ORG_ID, USER_ID, PAGE_ID);
@@ -79,6 +97,10 @@ describe('buildSiteAgentTools', () => {
     expect(mocks.updateBlock).toHaveBeenCalledWith(ORG_ID, USER_ID, PAGE_ID, 'h1', { props: { title: 'Hi' } });
     expect(mocks.removeBlock).toHaveBeenCalledWith(ORG_ID, USER_ID, PAGE_ID, 'h1');
     expect(mocks.setTheme).toHaveBeenCalledWith(ORG_ID, USER_ID, expect.objectContaining({ preset: 'quartz' }));
+    expect(mocks.updatePage).toHaveBeenCalledWith(ORG_ID, USER_ID, PAGE_ID, { title: 'About us' });
+    expect(mocks.getChrome).toHaveBeenCalledWith(ORG_ID, USER_ID);
+    expect(mocks.setChrome).toHaveBeenCalledWith(ORG_ID, USER_ID, { header: { sticky: false } });
+    expect(mocks.getChecks).toHaveBeenCalledWith(ORG_ID, USER_ID);
   });
 
   it('does not accept an organization or user id from the model', async () => {
@@ -98,5 +120,18 @@ describe('buildSiteAgentTools', () => {
       schemaOf(siteTools.insert_site_blocks).safeParse({ pageId: PAGE_ID, blocks: [{ type: 'script', props: {} }] })
         .success
     ).toBe(false);
+  });
+
+  it('rejects a page update with no setting to change', async () => {
+    await expect(
+      siteTools.update_site_page.execute!({ pageId: PAGE_ID, createRedirect: true }, OPTIONS)
+    ).rejects.toThrow();
+    expect(mocks.updatePage).not.toHaveBeenCalled();
+  });
+
+  it('validates the chrome it replaces and says it replaces everything', () => {
+    expect(schemaOf(siteTools.set_site_chrome).safeParse({ header: { items: 'nav' } }).success).toBe(false);
+    expect(siteTools.set_site_chrome.description).toContain('get_site_chrome first');
+    expect(siteTools.set_site_chrome.description).toContain('no publish tool');
   });
 });

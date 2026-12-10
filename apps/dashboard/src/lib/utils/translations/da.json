@@ -8981,8 +8981,8 @@
         "write": "Uploade medier"
       },
       "site": {
-        "read": "Se webstedets sider og tema",
-        "write": "Rediger webstedets sider og tema som ikke-publicerede ændringer"
+        "read": "Se webstedets sider, tema, sidehoved og sidefod samt tjek før udgivelse",
+        "write": "Rediger webstedets sider, sideindstillinger, tema, sidehoved og sidefod som ikke-publicerede ændringer"
       },
       "webhooks": {
         "read": "Se seneste hændelser i dit arbejdsområde",
@@ -11771,6 +11771,89 @@
         "must_be_future": "Vælg et tidspunkt i fremtiden.",
         "confirm_now": "Udgiv",
         "confirm_schedule": "Planlæg"
+      }
+    },
+    "assistant": {
+      "open": "AI-assistent",
+      "title": "Site-assistent",
+      "close": "Luk assistent",
+      "new_chat": "Ny chat",
+      "intro": "Fortæl mig, hvad du vil have på dit websted. Jeg kan bygge sider, skrive sektioner, sætte navigation og sidefod op og skifte tema. Alt, jeg ændrer, forbliver en kladde, indtil du udgiver.",
+      "suggestions": {
+        "heading": "Prøv at spørge",
+        "about": "Byg en Om os-side, der fortæller vores historie",
+        "hero": "Omskriv toppen af denne side, så den bliver tydeligere",
+        "faq": "Tilføj en FAQ-sektion til denne side"
+      },
+      "working": "Assistenten redigerer dit websted",
+      "step_limit": "Jeg stoppede efter mange trin. Skal jeg fortsætte?",
+      "continue": "Fortsæt",
+      "continue_prompt": "Fortsæt",
+      "errors": {
+        "not_configured": "AI-assistenten er ikke sat op på denne server.",
+        "upgrade": "Denne AI-model kræver en betalt plan."
+      },
+      "tools": {
+        "list_site_pages": {
+          "pending": "Læser dine sider",
+          "done": "Læste dine sider",
+          "failed": "Kunne ikke læse dine sider"
+        },
+        "get_site_page": {
+          "pending": "Læser siden",
+          "done": "Læste siden",
+          "failed": "Kunne ikke læse siden"
+        },
+        "create_site_page": {
+          "pending": "Opretter en side",
+          "done": "Oprettede en side",
+          "failed": "Kunne ikke oprette siden"
+        },
+        "insert_site_blocks": {
+          "pending": "Tilføjer sektioner",
+          "done": "Tilføjede sektioner",
+          "failed": "Kunne ikke tilføje sektionerne"
+        },
+        "update_site_block": {
+          "pending": "Opdaterer en blok",
+          "done": "Opdaterede en blok",
+          "failed": "Kunne ikke opdatere blokken"
+        },
+        "remove_site_block": {
+          "pending": "Fjerner en blok",
+          "done": "Fjernede en blok",
+          "failed": "Kunne ikke fjerne blokken"
+        },
+        "set_site_theme": {
+          "pending": "Skifter temaet",
+          "done": "Skiftede temaet",
+          "failed": "Kunne ikke skifte temaet"
+        },
+        "update_site_page": {
+          "pending": "Opdaterer sideindstillinger",
+          "done": "Opdaterede sideindstillinger",
+          "failed": "Kunne ikke opdatere sideindstillingerne"
+        },
+        "get_site_chrome": {
+          "pending": "Læser sidehoved og sidefod",
+          "done": "Læste sidehoved og sidefod",
+          "failed": "Kunne ikke læse sidehoved og sidefod"
+        },
+        "set_site_chrome": {
+          "pending": "Opdaterer sidehoved og sidefod",
+          "done": "Opdaterede sidehoved og sidefod",
+          "failed": "Kunne ikke opdatere sidehoved og sidefod"
+        },
+        "get_site_checks": {
+          "pending": "Tjekker webstedet",
+          "done": "Tjekkede webstedet",
+          "failed": "Kunne ikke tjekke webstedet"
+        },
+        "unknown": {
+          "pending": "Arbejder",
+          "done": "Færdig",
+          "failed": "Et trin mislykkedes"
+        }
       }
     }
   }
