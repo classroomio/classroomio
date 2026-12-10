@@ -55,7 +55,7 @@ An org admin looking at a member today cannot tell how that person gets into the
 | Login recording | `trackLoginHook`, `packages/db/src/auth/hooks/track-login.ts:13` → `analytics_login_events` | `unique(user_id, organization_id, logged_in_date)` + `onConflictDoNothing`: at most one row per user, per organization (or none), per day, and no provider column |
 | Session hooks | `databaseHooks.session.create.after` / `.update.after`, `packages/db/src/auth.ts:97-126` | Both call `trackLoginHook`; `update` fires on session refresh (`updateAge` = 1 day), which is not a sign-in |
 | Magic link (`login-link` plugin) | `packages/db/src/auth/plugins/login-link.ts:81` raw-inserts a session with `impersonatedBy: 'login-link'` | Creates no `account` row, and bypasses `databaseHooks` entirely. App callers mint tokens through `createSelfLoginLinkToken` (View as student, org switcher, org chooser); the `generate-login-link` script mints directly |
-| Token auth (`token-exchange` plugin) | `packages/db/src/auth/plugins/token-exchange.ts:86` raw-inserts a session. `packages/db/src/auth/token-exchange.ts:73-86` branches: existing users are reused as-is, new users go through `signUpEmail` with a random password | New users get a `credential` row they can never use; existing users get no identity row at all. Neither branch records token auth |
+| Token auth (`token-exchange` plugin) | `packages/db/src/auth/plugins/token-exchange.ts:86` raw-inserts a session. `packages/db/src/auth/token-exchange.ts` branches: a `sub` already bound to a user returns that user, an unbound `sub` whose email has an account is refused with `TOKEN_EXCHANGE_EMAIL_CONFLICT`, and new users go through `signUpEmail` with a random password | New users get a `credential` row they can never use. Token auth is not recorded |
 | Member profile page | `/org/[slug]/audience/[profileId]` → `user-analytics.svelte`, header is `hero-profile-card.svelte` | Header shows avatar, name, email, last seen. No badges |
 | Audience list | `audience.svelte:44` header array + `audience-member-row.svelte` | Columns are positional; header and cell order kept in sync manually |
 | Team list | `settings/pages/teams.svelte:164-202` | `Field.Set` list, not a table. Role badge + "invite sent" badge already present |
@@ -169,10 +169,10 @@ lastSignInAt: timestamp('last_sign_in_at', { withTimezone: true, mode: 'string' 
 
 #### 2. Give token-exchange a real identity, and stop it minting fake password ones
 
-`packages/db/src/auth/token-exchange.ts` has two branches, and both are wrong for this feature in different ways:
+`packages/db/src/auth/token-exchange.ts` has two paths that sign someone in, and both are wrong for this feature in different ways:
 
-- **New user** (`:75-86`) — calls `signUpEmail` with a random password, producing an `account` row with `provider_id = 'credential'` for someone who has no password and can never use one. Left alone, these users are badged `Password`, the exact opposite of the truth.
-- **Existing user** (`:73-74`) — reuses the row and calls nothing. No account row is written at all, so a user who authenticates by token exchange but also has, say, a password would be badged `Password` with no sign that partner token access exists.
+- **New user** — calls `signUpEmail` with a random password, producing an `account` row with `provider_id = 'credential'` for someone who has no password and can never use one. Left alone, these users are badged `Password`, the exact opposite of the truth.
+- **Bound user** — a returning `sub` reuses its bound row and calls nothing. No account row is written, so a token-created user who later sets a password would be badged `Password` with no sign that partner token access exists. An unbound `sub` whose email already has an account is refused (`TOKEN_EXCHANGE_EMAIL_CONFLICT`), so a new `sub` never reaches a pre-existing account.
 
 One helper fixes both, called once after `ensureOrgMembership` so it covers every successful exchange rather than only first-time signups:
 
@@ -319,7 +319,7 @@ pnpm format:check
 
 4. Add `recordSignInMethod` to the new query file.
 5. Add `trackSignInMethodHook`; wire it into `databaseHooks.session.create.after` only.
-6. Add `ensureTokenAuthIdentity(userId, orgId)` and call it after `ensureOrgMembership` in `packages/db/src/auth/token-exchange.ts`, so both the new-user and existing-user branches are covered. Delete the synthetic `credential` row in the new-user branch. Call the recorder from the plugin's session write site.
+6. Add `ensureTokenAuthIdentity(userId, orgId)` and call it after `ensureOrgMembership` in `packages/db/src/auth/token-exchange.ts`, so both the bound-user and new-user paths are covered. Delete the synthetic `credential` row in the new-user branch. Call the recorder from the plugin's session write site.
 7. Confirm `login-link` still records nothing.
 
 ### Phase 3: Query layer
@@ -360,7 +360,7 @@ pnpm format:check
 9. A session refresh 24 hours after sign-in does not change `last_sign_in_at`.
 10. Using "view as student" does not change the target learner's last-used record.
 11. A user created through token exchange is badged `Token auth`, never `Password`.
-12. An **existing** user who authenticates through token exchange for the first time gains a `Token auth` badge, and reaching the product a second time through the same org creates no duplicate identity.
+12. A token-created user who reaches the product a second time through the same org keeps one `Token auth` identity, with no duplicate. A first exchange for an email that already has an account is refused and creates no identity.
 13. A member who has not signed in since deploy renders their methods with no last-used line, and no placeholder text.
 14. Loading the audience list for 50 members issues one sign-in-method query, not 50.
 15. The course filter badges on the member profile visibly change state when clicked.

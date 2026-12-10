@@ -21,7 +21,7 @@ Token Auth requires an **Enterprise** plan.
 2. Your backend authenticates the user in your own app.
 3. Your backend signs a short-lived `HS256` JWT with the ClassroomIO signing secret.
 4. Your app redirects the browser to `/api/auth/token-exchange?token=...&redirect=...`.
-5. ClassroomIO verifies the token, finds or creates the user, adds them to the organization, creates a session, and redirects them to the requested path.
+5. ClassroomIO verifies the token, finds the user bound to this `sub` or creates a new one, adds them to the organization, creates a session, and redirects them to the requested path.
 
 ## Set Up Token Auth
 
@@ -114,14 +114,13 @@ Redirect the browser to the returned URL after the user clicks "Open ClassroomIO
 
 ## User Provisioning
 
-ClassroomIO identifies the user by the `(organization, sub)` pair, not by email. The first time a given `sub` signs in, ClassroomIO resolves the account once and binds it to that `sub`; later tokens with the same `sub` always return the same user, even if its email later changes.
+ClassroomIO identifies the user by the `(organization, sub)` pair, not by email. The first time a given `sub` signs in, ClassroomIO creates the account and binds it to that `sub`; later tokens with the same `sub` always return the same user, even if its email later changes.
 
 When the token is valid:
 
 - **First sign-in for a `sub`:**
   - If no ClassroomIO user has that email, ClassroomIO creates one with a random password and `avatar` if present, and binds it to the `sub`.
-  - If the email already belongs to a member of your organization, or has a pending invite or pre-created audience row in it, that account is bound to the `sub` and signed in.
-  - If the email already belongs to a ClassroomIO account **outside** your organization, the exchange is refused (`TOKEN_EXCHANGE_EMAIL_CONFLICT`). Invite the person to your organization first, then retry. This stops one organization's secret from signing in another organization's users.
+  - If the email already belongs to any ClassroomIO account, the exchange is refused (`TOKEN_EXCHANGE_EMAIL_CONFLICT`), even when that person is a member of your organization or has a pending invite or audience row in it. Token Auth never binds a new `sub` to an account it did not create, so an organization's secret cannot open an account its owner made elsewhere. People who already have an account sign in with their own credentials, or reset their password if Token Auth created the account.
 - **Later sign-ins:** the bound account is signed in directly. The token's email, name and avatar are not used to re-select or overwrite the account.
 - ClassroomIO adds the user to the organization tied to the signing secret, linking a pending invite or audience row when one exists; otherwise they join with the organization's default role.
 
@@ -150,9 +149,9 @@ Check that:
 
 Verify that the JWT includes `sub`, `email`, `iat`, and `exp`, and that `email` is a valid email address.
 
-### "This email is already registered to another ClassroomIO account"
+### "This email is already registered to a ClassroomIO account"
 
-(`TOKEN_EXCHANGE_EMAIL_CONFLICT`.) The email in the token belongs to a ClassroomIO account that is not part of your organization, and this `sub` has not signed in before. Invite the person to your organization (or add them to your audience) with that email, then retry. Also make sure each person keeps a stable `sub`: reusing another user's `sub`, or changing someone's `sub`, breaks the binding.
+(`TOKEN_EXCHANGE_EMAIL_CONFLICT`.) The email in the token already belongs to a ClassroomIO account, and this `sub` has not signed in before. Inviting the person or adding them to your audience does not change this. They should sign in with their existing ClassroomIO credentials instead, or reset their password if Token Auth created the account. Also make sure each person keeps a stable `sub`: reusing another user's `sub`, or changing someone's `sub`, breaks the binding.
 
 ### Redirect sends users to `/`
 
