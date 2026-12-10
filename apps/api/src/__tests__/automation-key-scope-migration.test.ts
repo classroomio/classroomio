@@ -17,7 +17,7 @@ import {
  * matches nothing and existing keys are silently left without the scope — which
  * only surfaces later, as a 403 on whichever route starts requiring it.
  *
- * `db/learning-path-scope-access.db.test.ts` runs the 0064 SQL against a real database.
+ * `db/learning-path-scope-access.db.test.ts` runs the 0065 SQL against a real database.
  */
 const RETIRED_SCOPES = [
   'course_import:draft:create',

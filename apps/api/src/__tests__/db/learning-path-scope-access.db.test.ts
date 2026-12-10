@@ -42,7 +42,7 @@ async function runMigration(): Promise<number> {
   return changedRows;
 }
 
-describe.skipIf(!shouldRun)('0064 learning path scope access (database)', () => {
+describe.skipIf(!shouldRun)('0065 learning path scope access (database)', () => {
   const runId = randomUUID().slice(0, 8);
   const organizationId = randomUUID();
   const userIds: string[] = [];

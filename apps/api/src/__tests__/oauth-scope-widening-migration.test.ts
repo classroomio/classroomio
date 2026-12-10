@@ -10,7 +10,7 @@ import { findStatement, findStatements, readMigrationStatements, textArrayScopes
  * connection unless a migration widens it. These checks recompute every scope list in that SQL from the
  * TypeScript sources, and fail when a new OAuth scope ships with neither a widening nor a recorded exemption.
  *
- * `db/learning-path-scope-access.db.test.ts` runs the 0064 SQL against a real database.
+ * `db/learning-path-scope-access.db.test.ts` runs the 0065 SQL against a real database.
  */
 const OAUTH_LAUNCH_SCOPES = Object.freeze([
   'course_import:draft:create',
