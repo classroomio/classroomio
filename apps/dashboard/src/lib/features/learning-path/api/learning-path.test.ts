@@ -121,4 +121,26 @@ describe('LearningPathApi.update', () => {
     expect(get.mock.calls.map(([pathId]) => pathId)).toEqual(['PathB001', 'PathC001', 'PathC001']);
     expect(api.currentPath?.publicId).toBe('PathC001');
   });
+
+  it('leaves a pending navigation alone when the path still on screen is published', async () => {
+    const api = new LearningPathApi();
+    const nextPath = deferred<LearningPathDetail | null>();
+    const pathC = { ...pathDetail(true), id: 'path-c', publicId: 'PathC001' };
+    const unpublishedPathB = { ...pathDetail(false), isPublished: false };
+    const get = vi
+      .spyOn(api, 'get')
+      .mockResolvedValueOnce(unpublishedPathB)
+      .mockReturnValueOnce(nextPath.promise)
+      .mockResolvedValueOnce(pathC);
+    await api.ensurePath('PathB001');
+    const navigation = api.ensurePath('PathC001');
+    stubExecute(api, { id: 'path-b', publicId: 'PathB001', isPublished: true });
+
+    await api.update('PathB001', { isPublished: true }, { showSuccessToast: false });
+    nextPath.resolve(pathC);
+    await navigation;
+
+    expect(get.mock.calls.map(([pathId]) => pathId)).toEqual(['PathB001', 'PathC001', 'PathC001']);
+    expect(api.currentPath?.publicId).toBe('PathC001');
+  });
 });
