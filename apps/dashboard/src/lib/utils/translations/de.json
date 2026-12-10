@@ -1395,10 +1395,8 @@
           "header_form": {
             "title": "Titel",
             "description": "Beschreibung",
-            "short_video": "Kurzes Video",
             "replace_cover": "Titelbild ersetzen",
             "replace": "Ersetzen",
-            "helper": "Geben Sie einen Link zu einem YouTube-Video ein",
             "remove": "Entfernen",
             "no_cover": "Kein Titelbild festgelegt"
           },
@@ -9408,5 +9406,15 @@
     "retry": "Erneut versuchen",
     "navigation_failed": "Diese Seite konnte nicht geöffnet werden. Versuche es erneut.",
     "current": "Aktuell"
+  },
+  "landing_hero_video": {
+    "label": "Hero-Video",
+    "description": "Wird oben auf der Landingpage abgespielt. Laden Sie ein Video hoch, wählen Sie eines aus Ihrer Bibliothek oder fügen Sie einen YouTube-, Vimeo- oder Embed-Link hinzu.",
+    "empty": "Kein Video hinzugefügt",
+    "add": "Video hinzufügen",
+    "replace": "Video ersetzen",
+    "remove": "Entfernen",
+    "play": "Video abspielen",
+    "untitled": "Video ohne Titel"
   }
 }

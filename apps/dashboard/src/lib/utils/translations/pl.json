@@ -1395,10 +1395,8 @@
           "header_form": {
             "title": "Tytuł",
             "description": "Opis",
-            "short_video": "Krótki film",
             "replace_cover": "Zamień zdjęcie na okładce",
             "replace": "Wymień",
-            "helper": "Wprowadź link do filmu na YouTube",
             "remove": "Usuń",
             "no_cover": "Nie ustawiono obrazu na okładce"
           },
@@ -9408,5 +9406,15 @@
     "retry": "Spróbuj ponownie",
     "navigation_failed": "Nie udało się otworzyć strony. Spróbuj ponownie.",
     "current": "Bieżący"
+  },
+  "landing_hero_video": {
+    "label": "Wideo w nagłówku",
+    "description": "Odtwarzane na górze strony docelowej. Prześlij wideo, wybierz je z biblioteki lub dodaj link YouTube, Vimeo albo osadzony.",
+    "empty": "Nie dodano wideo",
+    "add": "Dodaj wideo",
+    "replace": "Zastąp wideo",
+    "remove": "Usuń",
+    "play": "Odtwórz wideo",
+    "untitled": "Wideo bez tytułu"
   }
 }

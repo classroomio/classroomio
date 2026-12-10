@@ -1,4 +1,5 @@
 import type { Component } from 'svelte';
+import type { HlsCookieGrant } from '../media-player/types';
 import type {
   LearningPathCertificateInfo,
   LearningPathFaqItem,
@@ -321,12 +322,28 @@ export type LandingPrimaryAction = {
 /** Fallback kicker for the Tech template when `hero.eyebrow` is unset. */
 export const DEFAULT_TECH_HERO_EYEBROW = '// engineering academy';
 
+/** A hero video, already resolved to something the visitor's browser can play. */
+export type LandingHeroVideo = {
+  type: 'youtube' | 'vimeo' | 'generic' | 'upload' | 'google_drive';
+  url: string;
+  /** `url` is an HLS master playlist. */
+  hls?: boolean;
+  thumbnailUrl?: string | null;
+  title?: string | null;
+  /** Accessible name of the play button. Default: "Play video". */
+  playLabel?: string;
+  /** Prepares HLS playback (for example by minting a playback cookie) before the player loads. */
+  onBeforeHlsLoad?: () => Promise<HlsCookieGrant | void>;
+};
+
 export type LandingPageHero = {
   heading: string;
   subheading: string;
   primaryAction: LandingPrimaryAction;
   secondaryAction?: { label: string; href: string };
   image?: string;
+  /** Shown in place of `image` when set. */
+  video?: LandingHeroVideo;
   stats?: Array<{ label: string; value: string }>;
   /** Small kicker above the heading. Used by templates that render one (e.g. Tech). */
   eyebrow?: string;
@@ -502,6 +519,7 @@ export type LearningPathHero = {
   hasCertificate?: boolean;
   features?: string[];
   instructors?: LearningPathInstructorItem[];
+  video?: LandingHeroVideo;
 };
 
 export interface LearningPathLandingPageLabels {

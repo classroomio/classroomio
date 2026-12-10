@@ -7,6 +7,7 @@ import type {
 } from '@cio/ui/custom/org-landing-page';
 import type { TLandingPage } from '@cio/utils/validation/learning-path';
 import type { LearningPathDetail } from './types';
+import { previewLandingHeroVideo } from '$features/ui/hero-video/utils';
 
 type AdminPathCourse = LearningPathDetail['courses'][number];
 
@@ -62,6 +63,7 @@ export function buildDraftLearningPathDetail(
     skills,
     series,
     sequentialUnlock: path.sequentialUnlock,
+    heroVideo: previewLandingHeroVideo(draft.heroVideo),
     instructors,
     certificate,
     reviews,

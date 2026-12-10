@@ -152,7 +152,8 @@ export function buildLearningPathLandingPageProps(
       reviewsCount: detail.reviewsCount,
       hasCertificate: detail.hasCertificate,
       features: detail.pricing?.features,
-      instructors: detail.instructors
+      instructors: detail.instructors,
+      video: detail.heroVideo ? { ...detail.heroVideo, playLabel: t.get('landing_hero_video.play') } : undefined
     },
     about: {
       outcomes: detail.outcomes,

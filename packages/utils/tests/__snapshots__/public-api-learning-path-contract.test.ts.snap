@@ -98,6 +98,19 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
           "description": {
             "type": "string",
           },
+          "displayOrder": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer",
+              },
+              {
+                "type": "null",
+              },
+            ],
+            "description": "Position among the featured learning paths on the landing page and public catalog, from 0; null when not featured.",
+          },
           "id": {
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -425,6 +438,19 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
         },
         "description": {
           "type": "string",
+        },
+        "displayOrder": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": -9007199254740991,
+              "type": "integer",
+            },
+            {
+              "type": "null",
+            },
+          ],
+          "description": "Position among the featured learning paths on the landing page and public catalog, from 0; null when not featured.",
         },
         "id": {
           "format": "uuid",

@@ -22,7 +22,8 @@ vi.mock('@api/services/organization/automation-key', () => ({
 
 vi.mock('@api/services/v1/organization/landing-page', () => ({
   setPublicApiFeaturedCoursesService: vi.fn(),
-  setPublicApiFeaturedLearningPathsService: vi.fn()
+  setPublicApiFeaturedLearningPathsService: vi.fn(),
+  setPublicApiLandingHeroVideoService: vi.fn()
 }));
 
 vi.mock('@api/services/organization/automation-usage', () => ({
@@ -33,7 +34,8 @@ vi.mock('@api/services/organization/automation-usage', () => ({
 
 import {
   setPublicApiFeaturedCoursesService,
-  setPublicApiFeaturedLearningPathsService
+  setPublicApiFeaturedLearningPathsService,
+  setPublicApiLandingHeroVideoService
 } from '@api/services/v1/organization/landing-page';
 import {
   completeMcpAutomationUsage,
@@ -44,6 +46,8 @@ import { v1Router } from '@api/routes/v1';
 
 const PATH = '/organization/landing-page/featured-courses';
 const LEARNING_PATHS_PATH = '/organization/landing-page/featured-learning-paths';
+const HERO_VIDEO_PATH = '/organization/landing-page/hero-video';
+const ASSET_ID = '55555555-5555-4555-8555-555555555555';
 const COURSE_ID = '11111111-1111-4111-8111-111111111111';
 const OTHER_COURSE_ID = '22222222-2222-4222-8222-222222222222';
 const LEARNING_PATH_ID = '33333333-3333-4333-8333-333333333333';
@@ -74,6 +78,7 @@ beforeEach(() => {
   vi.mocked(releaseMcpAutomationUsage).mockResolvedValue(undefined);
   vi.mocked(setPublicApiFeaturedCoursesService).mockImplementation(async (_orgId, _actorId, payload) => payload);
   vi.mocked(setPublicApiFeaturedLearningPathsService).mockImplementation(async (_orgId, _actorId, payload) => payload);
+  vi.mocked(setPublicApiLandingHeroVideoService).mockResolvedValue({ video: null });
 });
 
 describe('PUT /public-api/v1/organization/landing-page/featured-courses', () => {
@@ -178,5 +183,53 @@ describe('PUT /public-api/v1/organization/landing-page/featured-learning-paths',
 
     expect(response.status).toBe(403);
     expect(setPublicApiFeaturedLearningPathsService).not.toHaveBeenCalled();
+  });
+});
+
+describe('PUT /public-api/v1/organization/landing-page/hero-video', () => {
+  it.each([
+    ['a video link', { video: { url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' } }],
+    ['a library video', { video: { assetId: ASSET_ID } }],
+    ['null to remove it', { video: null }]
+  ])('passes %s to the service as the key creator', async (_label, payload) => {
+    const response = await requestAs('api', ['public_api:*'], payload, HERO_VIDEO_PATH);
+
+    expect(response.status).toBe(200);
+    expect(setPublicApiLandingHeroVideoService).toHaveBeenCalledWith('org-1', 'actor-1', payload);
+  });
+
+  it.each([
+    ['a javascript: link', { video: { url: 'javascript:alert(1)' } }],
+    ['a non-uuid asset id', { video: { assetId: 'nope' } }],
+    ['both a link and an asset id', { video: { url: 'https://example.com/a.mp4', assetId: ASSET_ID } }],
+    ['a stored video shape', { video: { type: 'upload', link: '/hls/x/master.m3u8', assetId: ASSET_ID } }],
+    ['a missing video', {}]
+  ])('returns 400 for %s', async (_label, payload) => {
+    const response = await requestAs('api', ['public_api:*'], payload, HERO_VIDEO_PATH);
+
+    expect(response.status).toBe(400);
+    expect(setPublicApiLandingHeroVideoService).not.toHaveBeenCalled();
+  });
+
+  it('meters set_landing_page_hero_video at 1 credit for an MCP key with organization:write', async () => {
+    const response = await requestAs(
+      'mcp',
+      ['organization:read', 'organization:write'],
+      { video: { assetId: ASSET_ID } },
+      HERO_VIDEO_PATH
+    );
+
+    expect(response.status).toBe(200);
+    expect(completeMcpAutomationUsage).toHaveBeenCalledWith('usage-1', 'set_landing_page_hero_video', 1);
+  });
+
+  it.each([
+    ['organization:read', ['organization:read']],
+    ['course:write', ['course:read', 'course:write']]
+  ])('refuses a key with only %s before the handler runs', async (_label, scopes) => {
+    const response = await requestAs('mcp', scopes, { video: null }, HERO_VIDEO_PATH);
+
+    expect(response.status).toBe(403);
+    expect(setPublicApiLandingHeroVideoService).not.toHaveBeenCalled();
   });
 });

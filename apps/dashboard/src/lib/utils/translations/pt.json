@@ -1395,10 +1395,8 @@
           "header_form": {
             "title": "Título",
             "description": "Descrição",
-            "short_video": "Vídeo curto",
             "replace_cover": "Substituir imagem da capa",
             "replace": "Substituir",
-            "helper": "Insira um link para um vídeo do YouTube",
             "remove": "Remover",
             "no_cover": "Nenhuma imagem de capa definida"
           },
@@ -9408,5 +9406,15 @@
     "retry": "Tentar novamente",
     "navigation_failed": "Não foi possível abrir essa página. Tente novamente.",
     "current": "Atual"
+  },
+  "landing_hero_video": {
+    "label": "Vídeo de destaque",
+    "description": "Reproduz no topo da página inicial. Envie um vídeo, escolha um da sua biblioteca ou adicione um link do YouTube, Vimeo ou incorporado.",
+    "empty": "Nenhum vídeo adicionado",
+    "add": "Adicionar vídeo",
+    "replace": "Substituir vídeo",
+    "remove": "Remover",
+    "play": "Reproduzir vídeo",
+    "untitled": "Vídeo sem título"
   }
 }

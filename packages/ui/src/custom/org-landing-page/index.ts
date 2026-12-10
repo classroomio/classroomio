@@ -138,3 +138,4 @@ export { safeHref } from './safe-href';
 export * from './learning-path-detail.types';
 export { mockLearningPathDetails } from './learning-path-detail.fixtures';
 export { toLearningPathDetail, buildLearningPathSectionNavItems } from './learning-path-detail.helpers';
+export { default as LandingHeroVideoPlayer } from './landing-hero-video.svelte';

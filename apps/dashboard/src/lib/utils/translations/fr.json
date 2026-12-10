@@ -1395,10 +1395,8 @@
           "header_form": {
             "title": "Titre",
             "description": "Descriptif",
-            "short_video": "Courte vidéo",
             "replace_cover": "Remplacer l'image de couverture",
             "replace": "Remplacer",
-            "helper": "Entrez un lien vers une vidéo YouTube",
             "remove": "Supprimer",
             "no_cover": "Aucune image de couverture définie"
           },
@@ -9408,5 +9406,15 @@
     "retry": "Réessayer",
     "navigation_failed": "Impossible d'ouvrir cette page. Réessayez.",
     "current": "Actuel"
+  },
+  "landing_hero_video": {
+    "label": "Vidéo d'en-tête",
+    "description": "Lue en haut de la page d'accueil. Importez une vidéo, choisissez-en une dans votre bibliothèque ou ajoutez un lien YouTube, Vimeo ou intégré.",
+    "empty": "Aucune vidéo ajoutée",
+    "add": "Ajouter une vidéo",
+    "replace": "Remplacer la vidéo",
+    "remove": "Retirer",
+    "play": "Lire la vidéo",
+    "untitled": "Vidéo sans titre"
   }
 }

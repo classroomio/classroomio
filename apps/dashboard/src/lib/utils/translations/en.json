@@ -5301,12 +5301,10 @@
           "header_form": {
             "title": "Title",
             "description": "Description",
-            "short_video": "Short Video",
             "replace_cover": "Cover image",
             "replace": "Replace",
             "remove": "Remove",
-            "no_cover": "No cover image set",
-            "helper": "Enter a link to a youtube video"
+            "no_cover": "No cover image set"
           },
           "reviews_form": {
             "add_reviews": "Add Reviews",
@@ -9406,5 +9404,15 @@
     "retry": "Try again",
     "navigation_failed": "Couldn't open that page. Try again.",
     "current": "Current"
+  },
+  "landing_hero_video": {
+    "label": "Hero video",
+    "description": "Plays at the top of the landing page. Upload a video, pick one from your library, or add a YouTube, Vimeo or embed link.",
+    "empty": "No video added",
+    "add": "Add video",
+    "replace": "Replace video",
+    "remove": "Remove",
+    "play": "Play video",
+    "untitled": "Untitled video"
   }
 }

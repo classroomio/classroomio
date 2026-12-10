@@ -248,6 +248,7 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'POST /public-api/v1/organization/email-templates/{emailId}/{locale}/test': 'Send a test student email',
   'PUT /public-api/v1/organization/landing-page/featured-courses': 'Set featured courses',
   'PUT /public-api/v1/organization/landing-page/featured-learning-paths': 'Set featured learning paths',
+  'PUT /public-api/v1/organization/landing-page/hero-video': 'Set landing page hero video',
   'GET /public-api/v1/organization/domain': 'Get domain settings',
   'PATCH /public-api/v1/organization/domain': 'Update subdomain or favicon',
   'PUT /public-api/v1/organization/domain/custom': 'Connect a custom domain',

@@ -5,6 +5,7 @@
   import SecondaryActionButton from '../secondary-action-button.svelte';
   import CoursePrimaryAction from '../course-primary-action.svelte';
   import EditableLandingSection from '../editable-section.svelte';
+  import LandingHeroVideo from '../landing-hero-video.svelte';
 
   interface Props {
     hero: OrgLandingPageProps['hero'];
@@ -30,7 +31,8 @@
 
   const centered = $derived(align === 'center');
   /** The org hero sets its image beside the copy; the centred course hero renders media separately. */
-  const sideBySide = $derived(Boolean(hero.image) && !centered);
+  const hasMedia = $derived(Boolean(hero.video || hero.image));
+  const sideBySide = $derived(hasMedia && !centered);
 </script>
 
 {#if navigation}
@@ -50,7 +52,7 @@
         </div>
       {:else}
         {@render copy()}
-        {#if hero.image}
+        {#if hasMedia}
           <div class="ui:mt-12 ui:flex ui:justify-center">{@render image()}</div>
         {/if}
       {/if}
@@ -59,7 +61,11 @@
 </EditableLandingSection>
 
 {#snippet image()}
-  {#if hero.image}
+  {#if hero.video}
+    <div class="ui:w-full {sideBySide ? '' : 'ui:max-w-[720px]'}">
+      <LandingHeroVideo video={hero.video} class="ui:rounded-none ui:shadow-none" size="md" />
+    </div>
+  {:else if hero.image}
     <figure
       class="ui:m-0 {imageFit === 'natural' ? 'ui:w-fit ui:mx-auto' : 'ui:w-full'} {sideBySide
         ? ''

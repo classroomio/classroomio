@@ -1395,10 +1395,8 @@
           "header_form": {
             "title": "Titel",
             "description": "Beskrivelse",
-            "short_video": "Kort video",
             "replace_cover": "Udskift forsidebillede",
             "replace": "Udskift",
-            "helper": "Indtast et link til en youtube-video",
             "remove": "Fjern",
             "no_cover": "Intet forsidebillede indstillet"
           },
@@ -9408,5 +9406,15 @@
     "retry": "Prøv igen",
     "navigation_failed": "Siden kunne ikke åbnes. Prøv igen.",
     "current": "Nuværende"
+  },
+  "landing_hero_video": {
+    "label": "Herovideo",
+    "description": "Afspilles øverst på landingssiden. Upload en video, vælg en fra dit bibliotek, eller tilføj et YouTube-, Vimeo- eller embed-link.",
+    "empty": "Ingen video tilføjet",
+    "add": "Tilføj video",
+    "replace": "Erstat video",
+    "remove": "Fjern",
+    "play": "Afspil video",
+    "untitled": "Video uden titel"
   }
 }

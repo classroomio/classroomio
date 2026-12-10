@@ -1,12 +1,15 @@
 import {
   ZPublicApiFeaturedCoursesResponse,
   ZPublicApiFeaturedLearningPathsResponse,
+  ZPublicApiLandingHeroVideoResponse,
   ZPublicApiSetFeaturedCourses,
-  ZPublicApiSetFeaturedLearningPaths
+  ZPublicApiSetFeaturedLearningPaths,
+  ZPublicApiSetLandingHeroVideo
 } from '@cio/utils/validation/public-api';
 import {
   setPublicApiFeaturedCoursesService,
-  setPublicApiFeaturedLearningPathsService
+  setPublicApiFeaturedLearningPathsService,
+  setPublicApiLandingHeroVideoService
 } from '@api/services/v1/organization/landing-page';
 
 import { Hono } from '@api/utils/hono';
@@ -70,6 +73,33 @@ export const v1LandingPageRouter = new Hono()
         return c.json({ success: true, data: result }, 200);
       } catch (error) {
         return handlePublicApiError(c, error, 'Failed to set featured learning paths');
+      }
+    }
+  )
+  .put(
+    '/hero-video',
+    describeRoute({
+      description: `Set or remove the video in the hero of the organization landing page, from a video link or a video in the media library; ${ORG_ADMIN_RULE}.`,
+      tags: [LANDING_PAGE_TAG],
+      responses: {
+        200: jsonResponse('Hero video set successfully', itemResponse(ZPublicApiLandingHeroVideoResponse)),
+        400: { description: 'Invalid request body, or the asset is not a video in the media library' },
+        401: errorResponses.unauthorized,
+        403: organizationForbiddenResponse('organization:write'),
+        404: { description: 'Organization not found' }
+      }
+    }),
+    validator('json', ZPublicApiSetLandingHeroVideo),
+    async (c) => {
+      try {
+        const orgId = c.get('orgId')!;
+        const actorId = c.get('actorId');
+        const payload = c.req.valid('json');
+        const result = await setPublicApiLandingHeroVideoService(orgId, actorId, payload);
+
+        return c.json({ success: true, data: result }, 200);
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to set the landing page hero video');
       }
     }
   );

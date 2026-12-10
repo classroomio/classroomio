@@ -5156,12 +5156,10 @@
           "header_form": {
             "title": "Başlık",
             "description": "Açıklama",
-            "short_video": "Kısa Video",
             "replace_cover": "Kapak resmi",
             "replace": "Değiştir",
             "remove": "Kaldır",
-            "no_cover": "Kapak resmi seti yok",
-            "helper": "Bir youtube videosunun bağlantısını girin"
+            "no_cover": "Kapak resmi seti yok"
           },
           "reviews_form": {
             "add_reviews": "Yorum Ekle",
@@ -9408,5 +9406,15 @@
     "retry": "Tekrar dene",
     "navigation_failed": "Bu sayfa açılamadı. Tekrar deneyin.",
     "current": "Geçerli"
+  },
+  "landing_hero_video": {
+    "label": "Kahraman videosu",
+    "description": "Açılış sayfasının üstünde oynatılır. Bir video yükleyin, kitaplığınızdan seçin veya YouTube, Vimeo ya da yerleştirme bağlantısı ekleyin.",
+    "empty": "Video eklenmedi",
+    "add": "Video ekle",
+    "replace": "Videoyu değiştir",
+    "remove": "Kaldır",
+    "play": "Videoyu oynat",
+    "untitled": "Başlıksız video"
   }
 }

@@ -558,6 +558,18 @@ See `Molecules/LearningPathCard` in Storybook.
 
 See `Molecules/Landing/LandingCardGrid` in Storybook.
 
+### Landing hero video (`src/custom/org-landing-page/landing-hero-video.svelte`)
+
+`LandingHeroVideoPlayer` (`landing-hero-video.svelte` inside the themes) plays a landing page hero video. Every theme's hero renders it from `hero.video`, and `LearningPathHero` renders it at the top of the enroll card. Until a visitor clicks, it shows the video's thumbnail (or an accent gradient when there is none) with a play button, so no player loads with the page. On click a YouTube or Vimeo link plays in an autoplaying embed, and any other video plays in `MediaPlayer`, which is imported only then. Pass `hls: true` with a signed manifest URL for an HLS upload, and `onBeforeHlsLoad` when playback needs a cookie first (the dashboard preview). The frame uses the theme's `--landing-radius-card`, border and shadow tokens, and `class` adds to them. `size` sets the play button (`lg` default, `md` for the enroll card). Pass a translated `playLabel`; the title falls back to it.
+
+```svelte
+<LandingHeroVideoPlayer
+  video={{ type: 'youtube', url: 'https://www.youtube.com/watch?v=...', thumbnailUrl, title, playLabel }}
+/>
+```
+
+See `Molecules/Landing/LandingHeroVideo` in Storybook.
+
 ### Machines (`src/custom/animation/machines/`)
 
 Isometric line illustrations that show a mechanism instead of describing it: grey hairlines everywhere and one moving part in the accent colour. Seven machines, one per marketing section: `MachineTrainingLine` (hero), `MachineRepeater` (problem), `MachineSpectrum` (education), `MachineCertificatePress`, `MachineBrandStand`, `MachineEventWire` and `MachineGlassBox` (pillars 2 to 5). Three more illustrate product states: `MachineBrokenTrack` (a block tips over a gap it cannot cross, and a playable runner game) for error pages, `MachineBlankLesson` (a blank lesson page whose title starts being written) for an empty lesson, and `MachineZapierNoZaps` (a switchboard where a cable plugs Zapier into Slack, HubSpot and email in turn while events travel out and replies travel back) for a Zapier page with no Zaps. The animation is SVG SMIL, so the drawings run without JavaScript. `MachineBrokenTrack` adds an optional game that does need JavaScript; without it the animation still plays. Under `prefers-reduced-motion` each machine freezes on the frame at `stillAt` seconds. Without a `label` the SVG is hidden from assistive tech; with one it is an `img`.

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { previewLandingHeroVideo } from '$features/ui/hero-video/utils';
   import { fly } from 'svelte/transition';
   import type { Component } from 'svelte';
   import { untrack } from 'svelte';
@@ -96,7 +97,8 @@
       hasMoreLearningPaths: orgApi.hasMorePublicLearningPaths,
       coursesLoaded,
       authAction,
-      learnerAccount
+      learnerAccount,
+      heroVideo: previewLandingHeroVideo(previewLandingPageSettings.hero.video)
     })
   );
 

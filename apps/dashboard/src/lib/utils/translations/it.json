@@ -5156,12 +5156,10 @@
           "header_form": {
             "title": "Titolo",
             "description": "Descrizione",
-            "short_video": "Breve video",
             "replace_cover": "Immagine di copertina",
             "replace": "Sostituire",
             "remove": "Rimuovere",
-            "no_cover": "Nessuna immagine di copertina impostata",
-            "helper": "Inserisci un collegamento a un video di YouTube"
+            "no_cover": "Nessuna immagine di copertina impostata"
           },
           "reviews_form": {
             "add_reviews": "Aggiungi recensioni",
@@ -9408,5 +9406,15 @@
     "retry": "Riprova",
     "navigation_failed": "Impossibile aprire la pagina. Riprova.",
     "current": "Attuale"
+  },
+  "landing_hero_video": {
+    "label": "Video principale",
+    "description": "Viene riprodotto in cima alla landing page. Carica un video, scegline uno dalla libreria o aggiungi un link YouTube, Vimeo o incorporato.",
+    "empty": "Nessun video aggiunto",
+    "add": "Aggiungi video",
+    "replace": "Sostituisci video",
+    "remove": "Rimuovi",
+    "play": "Riproduci video",
+    "untitled": "Video senza titolo"
   }
 }

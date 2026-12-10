@@ -1395,10 +1395,8 @@
           "header_form": {
             "title": "Título",
             "description": "Descripción",
-            "short_video": "Vídeo corto",
             "replace_cover": "Reemplazar imagen de portada",
             "replace": "Reemplazar",
-            "helper": "Introduce un enlace a un vídeo de youtube.",
             "remove": "Quitar",
             "no_cover": "No hay imagen de portada establecida"
           },
@@ -9408,5 +9406,15 @@
     "retry": "Reintentar",
     "navigation_failed": "No se pudo abrir esa página. Inténtalo de nuevo.",
     "current": "Actual"
+  },
+  "landing_hero_video": {
+    "label": "Video principal",
+    "description": "Se reproduce en la parte superior de la página de inicio. Sube un video, elige uno de tu biblioteca o añade un enlace de YouTube, Vimeo o insertado.",
+    "empty": "No se ha añadido ningún video",
+    "add": "Añadir video",
+    "replace": "Reemplazar video",
+    "remove": "Quitar",
+    "play": "Reproducir video",
+    "untitled": "Video sin título"
   }
 }

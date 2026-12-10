@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte';
   import type { LearningPathHero, LearningPathLandingPageLabels, OrgLandingPageTheme } from './types';
   import LandingButton from './landing-button.svelte';
+  import LandingHeroVideo from './landing-hero-video.svelte';
   import SafeHtmlContent from '../safe-html-content/safe-html-content.svelte';
   import { courseLandingTokens } from './course-landing-page.tokens';
   import CheckIcon from '@lucide/svelte/icons/check';
@@ -232,6 +233,9 @@
         <div
           class="ui:sticky ui:top-20 ui:p-6 ui:sm:p-8 ui:bg-[var(--landing-card)] ui:border ui:border-[var(--landing-border)] ui:[border-radius:var(--landing-radius-card)] ui:[box-shadow:var(--landing-shadow-card)] ui:flex ui:flex-col ui:gap-6"
         >
+          {#if hero.video}
+            <LandingHeroVideo video={hero.video} size="md" class="ui:shadow-none" />
+          {/if}
           <div>
             <span class={t.pricingEyebrow}>
               {labels?.fullPathLabel ?? 'Full path'}

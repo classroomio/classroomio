@@ -4,6 +4,7 @@
   import SecondaryActionButton from '../secondary-action-button.svelte';
   import CoursePrimaryAction from '../course-primary-action.svelte';
   import EditableLandingSection from '../editable-section.svelte';
+  import LandingHeroVideo from '../landing-hero-video.svelte';
 
   interface Props {
     hero: OrgLandingPageProps['hero'];
@@ -53,7 +54,14 @@
         </div>
       {/if}
 
-      {#if hero.image}
+      {#if hero.video}
+        <div class="ui:mt-16 ui:max-w-4xl ui:mx-auto">
+          <LandingHeroVideo
+            video={hero.video}
+            class="ui:rounded-2xl ui:shadow-[0_20px_60px_-30px_rgba(14,14,16,0.25)]"
+          />
+        </div>
+      {:else if hero.image}
         <div class="ui:mt-16 ui:max-w-4xl ui:mx-auto">
           <img
             src={hero.image}

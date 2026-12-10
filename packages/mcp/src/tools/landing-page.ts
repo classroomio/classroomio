@@ -1,4 +1,8 @@
-import { ZPublicApiSetFeaturedCourses, ZPublicApiSetFeaturedLearningPaths } from '@cio/utils/validation/public-api';
+import {
+  ZPublicApiSetFeaturedCourses,
+  ZPublicApiSetFeaturedLearningPaths,
+  ZPublicApiSetLandingHeroVideo
+} from '@cio/utils/validation/public-api';
 
 import type { ClassroomIoApiClient } from '../api-client';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -32,6 +36,19 @@ export function registerLandingPageTools(server: McpServer, apiClient: Classroom
       const payload = ZPublicApiSetFeaturedLearningPaths.parse(args);
       return {
         content: [{ type: 'text' as const, text: JSON.stringify(await apiClient.setFeaturedLearningPaths(payload)) }]
+      };
+    }
+  );
+
+  server.tool(
+    'set_landing_page_hero_video',
+    `Set or remove the video in the hero of the organization landing page; ${ORG_ADMIN_RULE}. Pass { "url": "..." } for a YouTube, Vimeo or other video link, { "assetId": "..." } for a video already in the media library, or null to remove it. Every landing page theme shows it.`,
+    ZPublicApiSetLandingHeroVideo.shape as unknown as ZodRawShapeCompat,
+    UPDATE,
+    async (args) => {
+      const payload = ZPublicApiSetLandingHeroVideo.parse(args);
+      return {
+        content: [{ type: 'text' as const, text: JSON.stringify(await apiClient.setLandingHeroVideo(payload)) }]
       };
     }
   );

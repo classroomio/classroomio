@@ -1395,10 +1395,8 @@
           "header_form": {
             "title": "Tiêu đề",
             "description": "Mô tả",
-            "short_video": "Video ngắn",
             "replace_cover": "Thay thế ảnh bìa",
             "replace": "Thay thế",
-            "helper": "Nhập liên kết tới video youtube",
             "remove": "Xóa",
             "no_cover": "Chưa đặt ảnh bìa"
           },
@@ -9408,5 +9406,15 @@
     "retry": "Thử lại",
     "navigation_failed": "Không thể mở trang đó. Vui lòng thử lại.",
     "current": "Hiện tại"
+  },
+  "landing_hero_video": {
+    "label": "Video đầu trang",
+    "description": "Phát ở đầu trang giới thiệu. Tải video lên, chọn từ thư viện hoặc thêm liên kết YouTube, Vimeo hay mã nhúng.",
+    "empty": "Chưa thêm video",
+    "add": "Thêm video",
+    "replace": "Thay video",
+    "remove": "Xóa",
+    "play": "Phát video",
+    "untitled": "Video chưa có tiêu đề"
   }
 }

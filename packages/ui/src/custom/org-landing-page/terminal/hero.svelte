@@ -5,6 +5,7 @@
   import { Button } from '../../../base/button';
   import CoursePrimaryAction from '../course-primary-action.svelte';
   import EditableLandingSection from '../editable-section.svelte';
+  import LandingHeroVideo from '../landing-hero-video.svelte';
 
   interface Props {
     orgName?: OrgLandingPageProps['orgName'];
@@ -154,7 +155,7 @@
         </span>
       {/if}
 
-      {#if hero.image}
+      {#if hero.video || hero.image}
         <div
           class="ui:mt-14 ui:max-w-[880px] ui:mx-auto ui:rounded-xl ui:overflow-hidden ui:text-left ui:bg-[var(--landing-card)]"
           style="
@@ -179,7 +180,11 @@
               {orgSlug}/preview
             </span>
           </div>
-          <img src={hero.image} alt={orgName} class="ui:block ui:w-full ui:h-auto" />
+          {#if hero.video}
+            <LandingHeroVideo video={hero.video} class="ui:rounded-none ui:border-0 ui:shadow-none" />
+          {:else}
+            <img src={hero.image} alt={orgName} class="ui:block ui:w-full ui:h-auto" />
+          {/if}
         </div>
       {:else if terminalRows.length > 0}
         <div

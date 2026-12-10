@@ -5304,12 +5304,10 @@
           "header_form": {
             "title": "タイトル",
             "description": "説明",
-            "short_video": "ショートビデオ",
             "replace_cover": "表紙画像",
             "replace": "置換",
             "remove": "削除",
-            "no_cover": "表紙画像が設定されていません",
-            "helper": "YouTube ビデオへのリンクを入力してください"
+            "no_cover": "表紙画像が設定されていません"
           },
           "reviews_form": {
             "add_reviews": "レビューを追加する",
@@ -9412,5 +9410,15 @@
     "retry": "再試行",
     "navigation_failed": "ページを開けませんでした。もう一度お試しください。",
     "current": "現在"
+  },
+  "landing_hero_video": {
+    "label": "ヒーロー動画",
+    "description": "ランディングページの上部で再生されます。動画をアップロードするか、ライブラリから選ぶか、YouTube・Vimeo・埋め込みリンクを追加してください。",
+    "empty": "動画が追加されていません",
+    "add": "動画を追加",
+    "replace": "動画を置き換え",
+    "remove": "削除",
+    "play": "動画を再生",
+    "untitled": "無題の動画"
   }
 }

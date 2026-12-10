@@ -6,6 +6,7 @@
   import { DotPattern } from '../../animation/dot-pattern';
   import { ShinnyText } from '../../animation/shinny-text';
   import EditableLandingSection from '../editable-section.svelte';
+  import LandingHeroVideo from '../landing-hero-video.svelte';
 
   interface Props {
     hero: OrgLandingPageProps['hero'];
@@ -65,7 +66,11 @@
           {/if}
         </div>
       {/if}
-      {#if hero.image}
+      {#if hero.video}
+        <div class="ui:mt-12 ui:max-w-3xl ui:mx-auto">
+          <LandingHeroVideo video={hero.video} class="ui:rounded-xl" />
+        </div>
+      {:else if hero.image}
         <div class="ui:mt-12 ui:max-w-3xl ui:mx-auto">
           <img
             src={hero.image}

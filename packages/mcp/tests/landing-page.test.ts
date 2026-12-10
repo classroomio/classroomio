@@ -56,12 +56,13 @@ describe('landing page tools', () => {
     vi.unstubAllGlobals();
   });
 
-  it('registers the featured course and learning path tools as idempotent writes', () => {
+  it('registers the landing page tools as idempotent writes', () => {
     const tools = registerTools();
 
     expect(Object.fromEntries([...tools].map(([name, tool]) => [name, tool.annotations]))).toEqual({
       set_featured_courses: WRITE_IDEMPOTENT,
-      set_featured_learning_paths: WRITE_IDEMPOTENT
+      set_featured_learning_paths: WRITE_IDEMPOTENT,
+      set_landing_page_hero_video: WRITE_IDEMPOTENT
     });
     for (const [name, tool] of tools) {
       expect(tool.description, name).toMatch(/API key creator must be an org admin/);
@@ -70,8 +71,11 @@ describe('landing page tools', () => {
 
   it.each([
     ['set_featured_courses', { courseIds: [COURSE_ID] }, 'featured-courses'],
-    ['set_featured_learning_paths', { learningPathIds: [OTHER_PATH_ID, PATH_ID] }, 'featured-learning-paths']
-  ])('%s sends PUT /organization/landing-page/%s with the ids in order', async (tool, args, segment) => {
+    ['set_featured_learning_paths', { learningPathIds: [OTHER_PATH_ID, PATH_ID] }, 'featured-learning-paths'],
+    ['set_landing_page_hero_video', { video: { url: 'https://vimeo.com/76979871' } }, 'hero-video'],
+    ['set_landing_page_hero_video', { video: { assetId: PATH_ID } }, 'hero-video'],
+    ['set_landing_page_hero_video', { video: null }, 'hero-video']
+  ])('%s sends PUT /organization/landing-page/%s with its arguments', async (tool, args, segment) => {
     const tools = registerTools();
 
     await tools.get(tool)!.handler(args);
@@ -94,6 +98,17 @@ describe('landing page tools', () => {
     const tools = registerTools();
 
     await expect(tools.get('set_featured_learning_paths')!.handler(args)).rejects.toThrow();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a javascript: link', { video: { url: 'javascript:alert(1)' } }],
+    ['a non-uuid asset id', { video: { assetId: 'nope' } }],
+    ['a missing video', {}]
+  ])('set_landing_page_hero_video rejects %s before any request', async (_label, args) => {
+    const tools = registerTools();
+
+    await expect(tools.get('set_landing_page_hero_video')!.handler(args)).rejects.toThrow();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
