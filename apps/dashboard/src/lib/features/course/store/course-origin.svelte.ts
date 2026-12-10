@@ -30,18 +30,32 @@ function writeStoredOrigin(origin: CourseOrigin | null) {
   }
 }
 
+function isDocumentReloadOrHistoryLoad() {
+  const [navigationEntry] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+
+  return navigationEntry?.type === 'reload' || navigationEntry?.type === 'back_forward';
+}
+
+function restoreStoredOrigin() {
+  if (isDocumentReloadOrHistoryLoad()) return readStoredOrigin();
+
+  writeStoredOrigin(null);
+
+  return null;
+}
+
 class CourseOriginStore {
   origin = $state<CourseOrigin | null>(null);
   private hasRestored = false;
 
   /**
-   * Updates the remembered origin after a navigation into or within `courseId`. `from` is null on a full page load,
-   * which restores the origin this tab remembered before the reload.
+   * Updates the remembered origin after a navigation into or within `courseId`. `from` is null on a full page load:
+   * a reload or a back/forward load restores the origin this tab remembered, any other load starts without one.
    */
   record(courseId: string, from: URL | null) {
     if (!this.hasRestored) {
       this.hasRestored = true;
-      this.origin = readStoredOrigin();
+      this.origin = restoreStoredOrigin();
     }
 
     const nextOrigin = getNextCourseOrigin(courseId, from, this.origin);
