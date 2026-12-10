@@ -3827,7 +3827,16 @@
         "previous": "Zurück",
         "next": "Weiter"
       },
-      "back_to_path": "Zurück zum Pfad"
+      "back_to_path": "Zurück zum Pfad",
+      "identity": {
+        "label": "Kurs",
+        "lessons": "{count, plural, one {# Lektion} other {# Lektionen}}",
+        "exercises": "{count, plural, one {# Übung} other {# Übungen}}",
+        "activities": "{count, plural, one {# Aktivität} other {# Aktivitäten}}",
+        "back_to_list": "Alle Kurse",
+        "switch": "Kurs wechseln",
+        "search": "Kurs suchen"
+      }
     },
     "navItems": {
       "nav_news_feed": "Newsfeed",
@@ -4450,8 +4459,6 @@
     "analytics": "Analysen",
     "compliance": "Compliance",
     "cohorts": "Kohorten",
-    "exit_course": "Diesen Kurs verlassen",
-    "exit_cohort": "Diese Kohorte verlassen",
     "upgrade_now": "Jetzt upgraden",
     "upgrade_label": "Upgrade",
     "upgrade_count": "{studentCount}/{studentLimit}",
@@ -7733,7 +7740,15 @@
       "courses": "Kurse",
       "people": "Menschen",
       "settings": "Einstellungen",
-      "analytics": "Analysen"
+      "analytics": "Analysen",
+      "identity": {
+        "label": "Kohorte",
+        "students": "{count, plural, one {# Student} other {# Studenten}}",
+        "courses": "{count, plural, one {# Kurs} other {# Kurse}}",
+        "back_to_list": "Alle Kohorten",
+        "switch": "Kohorte wechseln",
+        "search": "Kohorte suchen"
+      }
     },
     "status": {
       "active": "Aktiv",
@@ -9862,6 +9877,14 @@
     },
     "preview": {
       "courses_heading": "Kurse in diesem Pfad"
+    },
+    "sidebar": {
+      "label": "Lernpfad",
+      "courses": "{count, plural, one {# Kurs} other {# Kurse}}",
+      "unlock_in_order": "Freischaltung der Reihe nach",
+      "back_to_list": "Alle Lernpfade",
+      "switch": "Lernpfad wechseln",
+      "search": "Lernpfad suchen"
     }
   },
   "verify": {
@@ -9894,5 +9917,8 @@
     "title_valid": "{status}-Zertifikat",
     "title_not_found": "Zertifikat nicht gefunden",
     "title_verify": "Überprüfen Sie ein Zertifikat"
+  },
+  "sidebar_switcher": {
+    "no_matches": "Keine Treffer"
   }
 }

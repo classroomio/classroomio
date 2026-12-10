@@ -3827,7 +3827,16 @@
         "previous": "Назад",
         "next": "Далее"
       },
-      "back_to_path": "Назад к пути"
+      "back_to_path": "Назад к пути",
+      "identity": {
+        "label": "Курс",
+        "lessons": "{count, plural, one {# урок} few {# урока} many {# уроков} other {# уроков}}",
+        "exercises": "{count, plural, one {# упражнение} few {# упражнения} many {# упражнений} other {# упражнений}}",
+        "activities": "{count, plural, one {# активность} few {# активности} many {# активностей} other {# активностей}}",
+        "back_to_list": "Все курсы",
+        "switch": "Сменить курс",
+        "search": "Найти курс"
+      }
     },
     "navItems": {
       "nav_news_feed": "Лента новостей",
@@ -4450,8 +4459,6 @@
     "analytics": "Аналитика",
     "compliance": "Соответствие требованиям",
     "cohorts": "Когорты",
-    "exit_course": "Выйти из этого курса",
-    "exit_cohort": "Выйти из этой когорты",
     "upgrade_now": "Обновите сейчас",
     "upgrade_label": "Обновить",
     "upgrade_count": "{studentCount}/{studentLimit}",
@@ -7733,7 +7740,15 @@
       "courses": "Курсы",
       "people": "Люди",
       "settings": "Настройки",
-      "analytics": "Аналитика"
+      "analytics": "Аналитика",
+      "identity": {
+        "label": "Когорта",
+        "students": "{count, plural, one {# студент} few {# студента} many {# студентов} other {# студентов}}",
+        "courses": "{count, plural, one {# курс} few {# курса} many {# курсов} other {# курсов}}",
+        "back_to_list": "Все когорты",
+        "switch": "Сменить когорту",
+        "search": "Найти когорту"
+      }
     },
     "status": {
       "active": "Активный",
@@ -9862,6 +9877,14 @@
     },
     "preview": {
       "courses_heading": "Курсы этой траектории"
+    },
+    "sidebar": {
+      "label": "Учебный трек",
+      "courses": "{count, plural, one {# курс} few {# курса} many {# курсов} other {# курсов}}",
+      "unlock_in_order": "открываются по порядку",
+      "back_to_list": "Все учебные треки",
+      "switch": "Сменить учебный трек",
+      "search": "Найти учебный трек"
     }
   },
   "verify": {
@@ -9894,5 +9917,8 @@
     "title_valid": "{status} сертификат",
     "title_not_found": "Сертификат не найден",
     "title_verify": "Проверка сертификата"
+  },
+  "sidebar_switcher": {
+    "no_matches": "Совпадений нет"
   }
 }

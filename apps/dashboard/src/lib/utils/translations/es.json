@@ -3827,7 +3827,16 @@
         "previous": "Anterior",
         "next": "Siguiente"
       },
-      "back_to_path": "Volver a la ruta"
+      "back_to_path": "Volver a la ruta",
+      "identity": {
+        "label": "Curso",
+        "lessons": "{count, plural, one {# lección} other {# lecciones}}",
+        "exercises": "{count, plural, one {# ejercicio} other {# ejercicios}}",
+        "activities": "{count, plural, one {# actividad} other {# actividades}}",
+        "back_to_list": "Todos los cursos",
+        "switch": "Cambiar de curso",
+        "search": "Buscar un curso"
+      }
     },
     "navItems": {
       "nav_news_feed": "Noticias",
@@ -4450,8 +4459,6 @@
     "analytics": "Analíticas",
     "compliance": "Cumplimiento",
     "cohorts": "Cohortes",
-    "exit_course": "Salir de este curso",
-    "exit_cohort": "Salir de esta cohorte",
     "upgrade_now": "Actualiza ahora",
     "upgrade_label": "Actualizar",
     "upgrade_count": "{studentCount}/{studentLimit}",
@@ -7733,7 +7740,15 @@
       "courses": "Cursos",
       "people": "gente",
       "settings": "Configuración",
-      "analytics": "Analíticas"
+      "analytics": "Analíticas",
+      "identity": {
+        "label": "Cohorte",
+        "students": "{count, plural, one {# estudiante} other {# estudiantes}}",
+        "courses": "{count, plural, one {# curso} other {# cursos}}",
+        "back_to_list": "Todas las cohortes",
+        "switch": "Cambiar de cohorte",
+        "search": "Buscar una cohorte"
+      }
     },
     "status": {
       "active": "Activo",
@@ -9862,6 +9877,14 @@
     },
     "preview": {
       "courses_heading": "Cursos en esta ruta"
+    },
+    "sidebar": {
+      "label": "Ruta de aprendizaje",
+      "courses": "{count, plural, one {# curso} other {# cursos}}",
+      "unlock_in_order": "se desbloquean en orden",
+      "back_to_list": "Todas las rutas de aprendizaje",
+      "switch": "Cambiar de ruta de aprendizaje",
+      "search": "Buscar una ruta de aprendizaje"
     }
   },
   "verify": {
@@ -9894,5 +9917,8 @@
     "title_valid": "certificado {status}",
     "title_not_found": "Certificado no encontrado",
     "title_verify": "Verificar un certificado"
+  },
+  "sidebar_switcher": {
+    "no_matches": "Sin coincidencias"
   }
 }

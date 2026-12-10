@@ -1983,8 +1983,6 @@
     "upgrade_left": "残り {count} 個",
     "cohorts": "コホート",
     "learning_paths": "学習パス",
-    "exit_course": "このコースを終了します",
-    "exit_cohort": "このコホートを終了する",
     "org_analytics": "アカデミー"
   },
   "pricing": {
@@ -2813,6 +2811,15 @@
         "label": "コースコンテンツのナビゲーション",
         "previous": "前へ",
         "next": "次へ"
+      },
+      "identity": {
+        "label": "コース",
+        "lessons": "{count, plural, other {# レッスン}}",
+        "exercises": "{count, plural, other {# 個の演習}}",
+        "activities": "{count, plural, other {# 件のアクティビティ}}",
+        "back_to_list": "すべてのコース",
+        "switch": "コースを切り替える",
+        "search": "コースを検索"
       }
     },
     "search": {
@@ -7899,7 +7906,15 @@
       "courses": "コース",
       "people": "人々",
       "settings": "設定",
-      "analytics": "分析"
+      "analytics": "分析",
+      "identity": {
+        "label": "コホート",
+        "students": "{count, plural, other {# 人の学生}}",
+        "courses": "{count, plural, other {# コース}}",
+        "back_to_list": "すべてのコホート",
+        "switch": "コホートを切り替える",
+        "search": "コホートを検索"
+      }
     },
     "create_modal": {
       "title": "コホートの作成",
@@ -8872,6 +8887,14 @@
     },
     "preview": {
       "courses_heading": "この道のコース"
+    },
+    "sidebar": {
+      "label": "学習パス",
+      "courses": "{count, plural, other {# コース}}",
+      "unlock_in_order": "順番にロック解除",
+      "back_to_list": "すべての学習パス",
+      "switch": "学習パスを切り替える",
+      "search": "学習パスを検索"
     }
   },
   "course_templates": {
@@ -9898,5 +9921,8 @@
     "title_valid": "{status} 証明書",
     "title_not_found": "証明書が見つかりません",
     "title_verify": "証明書を検証する"
+  },
+  "sidebar_switcher": {
+    "no_matches": "一致する項目はありません"
   }
 }

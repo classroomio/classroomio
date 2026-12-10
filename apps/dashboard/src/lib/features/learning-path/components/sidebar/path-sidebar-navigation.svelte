@@ -10,10 +10,15 @@
     LandingPageIcon,
     CertificateIcon,
     SettingsIcon,
-    CourseIcon
+    CourseIcon,
+    PathIcon
   } from '@cio/ui/custom/moving-icons';
   import { t } from '$lib/utils/functions/translations';
-  import { currentOrgPath } from '$lib/utils/store/org';
+  import { currentOrg, currentOrgPath } from '$lib/utils/store/org';
+  import SidebarIdentity from '$features/ui/sidebar/sidebar-identity.svelte';
+  import IdentityStepChain from '$features/ui/sidebar/identity/identity-step-chain.svelte';
+  import { SidebarSwitcherApi } from '$features/ui/sidebar/api/sidebar-switcher.svelte';
+  import type { SidebarSwitcherConfig, SidebarSwitcherOption } from '$features/ui/sidebar/utils/types';
   import type { LearningPathDetail } from '../../utils/types';
 
   interface Props {
@@ -71,10 +76,66 @@
       icon: SettingsIcon
     }
   ]);
+
+  const courseCount = $derived(path.courses?.length ?? 0);
+  const identityMeta = $derived(
+    [
+      $t('learningPath.sidebar.courses', { count: courseCount }),
+      path.sequentialUnlock ? $t('learningPath.sidebar.unlock_in_order') : ''
+    ]
+      .filter(Boolean)
+      .join(' · ')
+  );
+
+  const PATH_SWITCH_KEEPS_PAGE = ['setup', 'certificates', 'analytics', 'landingpage', 'people', 'settings'];
+
+  const switcherApi = new SidebarSwitcherApi();
+  const currentPathPage = $derived(currentPath.match(/^\/paths\/[^/]+\/([^/?#]+)/)?.[1] ?? '');
+
+  function getSwitchPathHref(publicId: string) {
+    const keptPage = PATH_SWITCH_KEEPS_PAGE.includes(currentPathPage) ? currentPathPage : '';
+
+    return keptPage ? `/paths/${publicId}/${keptPage}` : `/paths/${publicId}`;
+  }
+
+  const switcherOptions = $derived<SidebarSwitcherOption[] | null>(
+    switcherApi.entries?.map((entry) => ({ ...entry, href: getSwitchPathHref(entry.id) })) ?? null
+  );
+
+  function searchPaths(search: string) {
+    void switcherApi.searchLearningPaths($currentOrg.id, search);
+  }
+
+  const pathSwitcher = $derived<SidebarSwitcherConfig>({
+    switchLabel: $t('learningPath.sidebar.switch'),
+    searchPlaceholder: $t('learningPath.sidebar.search'),
+    footerLabel: $t('learningPath.sidebar.back_to_list'),
+    footerHref: pathsListPath,
+    currentId: path.publicId,
+    options: switcherOptions,
+    onOpen: () => searchPaths(''),
+    onSearch: searchPaths
+  });
 </script>
 
 <Sidebar.Group class="pt-0!">
-  <BackButton href={resolve(pathsListPath, {})} label={$t('org_navigation.learning_paths')} class="px-2! py-2!" />
+  <BackButton
+    href={resolve(pathsListPath, {})}
+    label={$t('learningPath.sidebar.back_to_list')}
+    class="mt-2 px-2! py-2!"
+  />
+
+  <SidebarIdentity
+    icon={PathIcon}
+    label={$t('learningPath.sidebar.label')}
+    title={path.name}
+    meta={identityMeta}
+    switcher={pathSwitcher}
+  >
+    {#snippet particles()}
+      <IdentityStepChain steps={courseCount} x={16} y={-28} delay={0.2} />
+    {/snippet}
+  </SidebarIdentity>
 
   <Sidebar.Menu>
     {#each tabs as tab (tab.id)}

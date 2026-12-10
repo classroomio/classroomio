@@ -10,14 +10,20 @@
     PeopleIcon,
     AnalyticsIcon,
     PremiumIcon,
-    SettingsIcon
+    SettingsIcon,
+    GoalIcon
   } from '@cio/ui/custom/moving-icons';
   import { t } from '$lib/utils/functions/translations';
-  import { currentOrgPath, isOrgAdmin, isStudentLimitReached } from '$lib/utils/store/org';
+  import { currentOrg, currentOrgPath, isOrgAdmin, isStudentLimitReached } from '$lib/utils/store/org';
   import { isStudentExperience } from '$lib/utils/store/app';
   import { profile } from '$lib/utils/store/user';
   import { cohortApi } from '$features/cohort/api';
   import { ROLE } from '@cio/utils/constants';
+  import SidebarIdentity from '$features/ui/sidebar/sidebar-identity.svelte';
+  import IdentityChip from '$features/ui/sidebar/identity/identity-chip.svelte';
+  import LearningEntityIcon from '$features/ui/learning-entity-icon.svelte';
+  import { SidebarSwitcherApi } from '$features/ui/sidebar/api/sidebar-switcher.svelte';
+  import type { SidebarSwitcherConfig, SidebarSwitcherOption } from '$features/ui/sidebar/utils/types';
 
   interface Props {
     path: string;
@@ -84,10 +90,72 @@
       }
     ].filter((item) => item.show())
   );
+
+  const studentCount = $derived(cohortApi.members.filter((member) => member.roleId === ROLE.STUDENT).length);
+  const courseCount = $derived(cohortApi.courses.length);
+  const identityMeta = $derived(
+    [
+      $t('cohorts.sidebar.identity.students', { count: studentCount }),
+      $t('cohorts.sidebar.identity.courses', { count: courseCount })
+    ].join(' · ')
+  );
+
+  const COHORT_SWITCH_KEEPS_PAGE = ['newsfeed', 'courses'];
+  const COHORT_ADMIN_SWITCH_KEEPS_PAGE = ['people', 'analytics', 'settings'];
+
+  const switcherApi = new SidebarSwitcherApi();
+  const currentCohortPage = $derived(currentPath.match(/^\/cohorts\/[^/]+\/([^/?#]+)/)?.[1] ?? '');
+  const switchSearchSuffix = $derived(page.url.searchParams.get('source') === 'lms' ? '?source=lms' : '');
+
+  function getSwitchCohortHref(cohortId: string) {
+    const keepsPage =
+      COHORT_SWITCH_KEEPS_PAGE.includes(currentCohortPage) ||
+      ($isOrgAdmin === true && COHORT_ADMIN_SWITCH_KEEPS_PAGE.includes(currentCohortPage));
+    const targetPage = keepsPage ? currentCohortPage : 'newsfeed';
+
+    return `/cohorts/${cohortId}/${targetPage}${switchSearchSuffix}`;
+  }
+
+  const switcherOptions = $derived<SidebarSwitcherOption[] | null>(
+    switcherApi.entries?.map((entry) => ({ ...entry, href: getSwitchCohortHref(entry.id) })) ?? null
+  );
+
+  const cohortSwitcher = $derived<SidebarSwitcherConfig>({
+    switchLabel: $t('cohorts.sidebar.identity.switch'),
+    searchPlaceholder: $t('cohorts.sidebar.identity.search'),
+    footerLabel: $t('cohorts.sidebar.identity.back_to_list'),
+    footerHref: cohortsListPath,
+    currentId: id,
+    options: switcherOptions,
+    onOpen: () => void switcherApi.listCohorts($currentOrg.id)
+  });
 </script>
 
 <Sidebar.Group class="pt-0!">
-  <BackButton href={resolve(cohortsListPath, {})} label={$t('org_navigation.exit_cohort')} class="px-2! py-2!" />
+  <BackButton
+    href={resolve(cohortsListPath, {})}
+    label={$t('cohorts.sidebar.identity.back_to_list')}
+    class="mt-2 px-2! py-2!"
+  />
+
+  <SidebarIdentity
+    icon={GoalIcon}
+    label={$t('cohorts.sidebar.identity.label')}
+    title={cohortApi.cohort?.name}
+    meta={identityMeta}
+    switcher={cohortSwitcher}
+  >
+    {#snippet particles()}
+      <IdentityChip x={-10} y={-27} rotate={-6}>
+        <img src="/images/avatar.svg" alt="" class="size-3 rounded-full" />
+        {studentCount}
+      </IdentityChip>
+      <IdentityChip x={30} y={-28} rotate={6} delay={0.1}>
+        <LearningEntityIcon type="course" size={12} />
+        {courseCount}
+      </IdentityChip>
+    {/snippet}
+  </SidebarIdentity>
 
   <Sidebar.Menu>
     {#each navItems as item (item.id)}
