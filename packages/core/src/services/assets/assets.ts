@@ -1271,12 +1271,6 @@ export async function abortHlsAssetService(orgId: string, assetId: string) {
     const asset = await getAssetById(assetId, orgId);
 
     if (!asset) {
-      try {
-        await deleteHlsAssetObjects(config.bucketVideos, `${assetId}/`);
-      } catch (error) {
-        console.error('abortHlsAssetService: orphan sweep failed for missing asset row', error);
-      }
-
       throw new AppError('Asset not found', ErrorCodes.ASSET_NOT_FOUND, 404);
     }
 

@@ -29,6 +29,7 @@ const COURSE_EXERCISE_PATH = /^(?:\/public-api\/v1)?\/(?:courses\/[^/]+\/exercis
 const COURSE_SUBMISSION_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/(?:submissions|marks)(?:\/|$)/;
 const COURSE_TEMPLATE_PATH = /^(?:\/public-api\/v1)?(?:\/course-templates|\/courses\/[^/]+\/template)(?:\/|$)/;
 const AUDIENCE_PATH = /^(?:\/public-api\/v1)?\/audience(?:\/|$)/;
+const TEAM_INVITE_LINK_PATH = /^(?:\/public-api\/v1)?\/team\/invite-link\/?$/;
 const TEAM_PATH = /^(?:\/public-api\/v1)?\/team(?:\/|$)/;
 const ORGANIZATION_DOMAIN_PATH = /^(?:\/public-api\/v1)?\/organization\/domain(?:\/|$)/;
 const ORGANIZATION_PATH = /^(?:\/public-api\/v1)?\/organization(?:\/|$)/;
@@ -65,6 +66,10 @@ export function getPublicApiRouteScope(method: string, path: string): TOrganizat
 
   if (AUDIENCE_PATH.test(path)) {
     return isRead ? 'audience:read' : 'audience:write';
+  }
+
+  if (TEAM_INVITE_LINK_PATH.test(path)) {
+    return 'team:write';
   }
 
   if (TEAM_PATH.test(path)) {

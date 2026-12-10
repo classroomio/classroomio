@@ -128,7 +128,7 @@ export const v1TeamRouter = new Hono()
         ),
         400: errorResponses.badRequest,
         401: errorResponses.unauthorized,
-        403: teamForbiddenResponse('team:read'),
+        403: teamForbiddenResponse('team:write'),
         429: mcpRateLimitResponse
       }
     }),

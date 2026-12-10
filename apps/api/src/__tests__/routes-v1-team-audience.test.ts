@@ -195,7 +195,7 @@ describe('team and audience routes through the v1 router', () => {
     expect(
       (await request('POST', '/audience/bulk-status', { action: 'archive', memberIds: [7], confirm: true })).status
     ).toBe(403);
-    expect((await request('GET', '/team/invite-link?roleId=1')).status).toBe(200);
+    expect((await request('GET', '/team/invite-link?roleId=1')).status).toBe(403);
     expect((await request('DELETE', '/team/7')).status).toBe(403);
     expect((await request('POST', '/team/invites', { emails: ['a@example.com'], roleId: 2 })).status).toBe(403);
     expect((await request('POST', '/team/invite-link', { roleId: 2 })).status).toBe(403);

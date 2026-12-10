@@ -48,9 +48,12 @@ import {
 
 import { Hono } from '@api/utils/hono';
 import { authMiddleware } from '@api/middlewares/auth';
+import { canProfileStreamAsset } from '@api/services/course/access';
+import { AppError, ErrorCodes } from '@api/utils/errors';
 import { handleError } from '@api/utils/errors';
 import { orgAdminMiddleware } from '@api/middlewares/org-admin';
 import { orgMemberMiddleware } from '@api/middlewares/org-member';
+import { orgTeamMemberMiddleware } from '@api/middlewares/org-team-member';
 import { zValidator } from '@hono/zod-validator';
 import { setCookie } from 'hono/cookie';
 
@@ -138,7 +141,7 @@ export const assetsRouter = new Hono()
    * Reserve an assetId for an HLS upload. Returns the asset id and the
    * key prefix the browser encoder should write segments under.
    */
-  .post('/hls/init', authMiddleware, orgMemberMiddleware, zValidator('json', ZInitHlsAsset), async (c) => {
+  .post('/hls/init', authMiddleware, orgTeamMemberMiddleware, zValidator('json', ZInitHlsAsset), async (c) => {
     try {
       const orgId = c.req.header('cio-org-id')!;
       const user = c.get('user')!;
@@ -157,7 +160,7 @@ export const assetsRouter = new Hono()
   .post(
     '/:assetId/hls/presign',
     authMiddleware,
-    orgMemberMiddleware,
+    orgTeamMemberMiddleware,
     zValidator('param', ZAssetGetParam),
     zValidator('json', ZBatchPresignHls),
     async (c) => {
@@ -181,7 +184,7 @@ export const assetsRouter = new Hono()
   .post(
     '/:assetId/hls/finalize',
     authMiddleware,
-    orgMemberMiddleware,
+    orgTeamMemberMiddleware,
     zValidator('param', ZAssetGetParam),
     zValidator('json', ZFinalizeHlsAsset),
     async (c) => {
@@ -205,7 +208,7 @@ export const assetsRouter = new Hono()
   .post(
     '/:assetId/hls/1080/presign',
     authMiddleware,
-    orgMemberMiddleware,
+    orgTeamMemberMiddleware,
     zValidator('param', ZAssetGetParam),
     zValidator('json', ZBatchPresignHls1080),
     async (c) => {
@@ -228,7 +231,7 @@ export const assetsRouter = new Hono()
   .post(
     '/:assetId/hls/1080/finalize',
     authMiddleware,
-    orgMemberMiddleware,
+    orgTeamMemberMiddleware,
     zValidator('param', ZAssetGetParam),
     zValidator('json', ZFinalizeHls1080),
     async (c) => {
@@ -251,7 +254,7 @@ export const assetsRouter = new Hono()
    * when it errors or is aborted mid-upload, so we don't leak stale
    * `processing` rows + partial segment trees.
    */
-  .delete('/:assetId/hls', authMiddleware, orgMemberMiddleware, zValidator('param', ZAssetGetParam), async (c) => {
+  .delete('/:assetId/hls', authMiddleware, orgTeamMemberMiddleware, zValidator('param', ZAssetGetParam), async (c) => {
     try {
       const orgId = c.req.header('cio-org-id')!;
       const { assetId } = c.req.valid('param');
@@ -267,17 +270,23 @@ export const assetsRouter = new Hono()
    * Drop a failed manual p1080 rendition: delete partial segments, restore
    * the master manifest, and reset rendition metadata.
    */
-  .delete('/:assetId/hls/1080', authMiddleware, orgMemberMiddleware, zValidator('param', ZAssetGetParam), async (c) => {
-    try {
-      const orgId = c.req.header('cio-org-id')!;
-      const { assetId } = c.req.valid('param');
-      const updated = await abortHls1080RenditionService(orgId, assetId);
+  .delete(
+    '/:assetId/hls/1080',
+    authMiddleware,
+    orgTeamMemberMiddleware,
+    zValidator('param', ZAssetGetParam),
+    async (c) => {
+      try {
+        const orgId = c.req.header('cio-org-id')!;
+        const { assetId } = c.req.valid('param');
+        const updated = await abortHls1080RenditionService(orgId, assetId);
 
-      return c.json({ success: true, data: updated }, 200);
-    } catch (error) {
-      return handleError(c, error, 'Failed to abort 1080p HLS rendition');
+        return c.json({ success: true, data: updated }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to abort 1080p HLS rendition');
+      }
     }
-  })
+  )
   /**
    * POST /organization/assets/:assetId/hls/cookie
    * After entitlement check, set a 15-minute HMAC-signed cookie scoped to
@@ -287,7 +296,14 @@ export const assetsRouter = new Hono()
   .post('/:assetId/hls/cookie', authMiddleware, orgMemberMiddleware, zValidator('param', ZAssetGetParam), async (c) => {
     try {
       const orgId = c.req.header('cio-org-id')!;
+      const user = c.get('user')!;
+      const roleId = c.get('userRole')!;
       const { assetId } = c.req.valid('param');
+      const canStream = await canProfileStreamAsset(orgId, assetId, user.id, roleId);
+      if (!canStream) {
+        throw new AppError('Asset not found', ErrorCodes.ASSET_NOT_FOUND, 404);
+      }
+
       const { token, expiresAt, cookieName, maxAgeSeconds } = await issueHlsCookieService(orgId, assetId);
 
       setCookie(c, cookieName, token, {
@@ -506,7 +522,7 @@ export const assetsRouter = new Hono()
   .put(
     '/:assetId/thumbnail',
     authMiddleware,
-    orgMemberMiddleware,
+    orgTeamMemberMiddleware,
     zValidator('param', ZAssetGetParam),
     zValidator('json', ZAssetThumbnailSelect),
     async (c) => {

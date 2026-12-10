@@ -341,4 +341,9 @@ describe('certificate verification scope', () => {
   it('maps no scope for a write to the verify path, so only public_api:* reaches it', () => {
     expect(getPublicApiRouteScope('POST', '/public-api/v1/certificates/verify/7KQM-4XH2')).toBeNull();
   });
+
+  it('requires team:write to read the team invite link, which carries the join token', () => {
+    expect(getPublicApiRouteScope('GET', '/public-api/v1/team/invite-link')).toBe('team:write');
+    expect(getPublicApiRouteScope('GET', '/public-api/v1/team')).toBe('team:read');
+  });
 });

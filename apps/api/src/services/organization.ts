@@ -762,10 +762,14 @@ export async function getCoursesByOrgId(orgId: string) {
  * @param siteName - The organization site name
  * @returns Setup data including courses, lessons, exercises, and organization info
  */
-export async function getOrgSetupData(siteName: string) {
+export async function getOrgSetupData(siteName: string, orgId: string) {
   try {
-    const [organization, courses, lessons, exercises] = await Promise.all([
-      getOrganizationBySiteName(siteName),
+    const organization = await getOrganizationBySiteName(siteName);
+    if (!organization || organization.id !== orgId) {
+      throw new AppError('Organization not found', ErrorCodes.ORGANIZATION_NOT_FOUND, 404);
+    }
+
+    const [courses, lessons, exercises] = await Promise.all([
       getCoursesBySiteNameForSetup(siteName),
       getLessonsBySiteName(siteName),
       getExercisesBySiteName(siteName)
@@ -775,7 +779,7 @@ export async function getOrgSetupData(siteName: string) {
     const publishedCourse = courses.find((course) => course.isPublished === true);
 
     // Get organization avatar URL directly from organization
-    const orgHasAvatarUrl = !!organization?.avatarUrl;
+    const orgHasAvatarUrl = !!organization.avatarUrl;
 
     return {
       isCoursePublished: !!publishedCourse,
@@ -787,6 +791,8 @@ export async function getOrgSetupData(siteName: string) {
       isExerciseCreated: exercises.length > 0
     };
   } catch (error) {
+    if (error instanceof AppError) throw error;
+
     throw new AppError(
       error instanceof Error ? error.message : 'Failed to fetch setup data',
       ErrorCodes.INTERNAL_ERROR,
@@ -1270,6 +1276,11 @@ function calcPercentageWithRounding(a: number, b: number): number {
  */
 export async function getUserAnalytics(userId: string, orgId: string) {
   try {
+    const membershipId = await getActiveOrganizationMemberIdByOrgAndProfile(orgId, userId);
+    if (!membershipId) {
+      throw new AppError('User profile not found', ErrorCodes.PROFILE_NOT_FOUND, 404);
+    }
+
     // Get user profile
     const profile = await getProfileById(userId);
     if (!profile) {

@@ -2,6 +2,7 @@ import { ContentType, ROLE } from '@cio/utils/constants';
 import { assertStudentCanAccessContent } from '@cio/core/services/course/progression';
 import { ensureProgramCourseAccess } from '@cio/core/services/course/course';
 import { getCourseById, getCourseProgress } from '@cio/db/queries/course/course';
+import { listCourseIdsUsingAssetInLessons } from '@cio/db/queries/assets';
 import { getCourseMemberAccess, getCourseProgramAccess } from '@cio/db/queries/group';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { getCachedCourseContentItemsForStudentAccessCheck } from '@api/utils/redis/course-content-cache';
@@ -104,4 +105,33 @@ export async function assertEnrolledStudentContentAccess(params: {
     contentRows: contentItems,
     isContentGroupingEnabled
   });
+}
+
+/**
+ * Whether a profile may stream an HLS asset: org team members always, a
+ * learner only when the asset is placed in a published lesson of a course
+ * they can reach.
+ */
+export async function canProfileStreamAsset(
+  orgId: string,
+  assetId: string,
+  profileId: string,
+  roleId: number
+): Promise<boolean> {
+  if (roleId === ROLE.ADMIN || roleId === ROLE.TUTOR) {
+    return true;
+  }
+
+  const courseIds = await listCourseIdsUsingAssetInLessons(assetId, orgId);
+
+  for (const courseId of courseIds) {
+    const [course] = await getCourseById(courseId);
+    if (!course?.isPublished) continue;
+
+    if (await canProfileReachCourse(courseId, profileId)) {
+      return true;
+    }
+  }
+
+  return false;
 }

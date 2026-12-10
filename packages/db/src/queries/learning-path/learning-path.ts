@@ -16,7 +16,12 @@ import type {
 import * as schema from '../../schema';
 import type { TLearningPath, TNewLearningPath } from '../../types';
 import { toContainsPattern } from '@db/utils/like-pattern';
-import { getPathPreviewCourses, pathCourseIsActiveSql, type TPathPreviewCourse } from './learning-path-course';
+import {
+  getPathPreviewCourses,
+  pathCourseIsActiveSql,
+  pathCourseIsPublicSql,
+  type TPathPreviewCourse
+} from './learning-path-course';
 
 export interface TLearningPathWithCounts extends TLearningPath {
   courseCount: number;
@@ -117,13 +122,15 @@ export interface TPaginatedLearningPaths {
  * Course count for the outer `learning_path` row: the courses
  * `pathCourseIsActiveSql` keeps, the same ones `getCourseIdsInPath` returns.
  */
-export function pathCourseCountSql() {
+export function pathCourseCountSql(options: { publicOnly?: boolean } = {}) {
+  const courseFilter = options.publicOnly ? pathCourseIsPublicSql() : pathCourseIsActiveSql();
+
   return sql<number>`(
     SELECT COUNT(*)::int
     FROM ${schema.learningPathCourse}
     JOIN ${schema.course} ON ${qualified(schema.course.id)} = ${qualified(schema.learningPathCourse.courseId)}
     WHERE ${qualified(schema.learningPathCourse.learningPathId)} = ${qualified(schema.learningPath.id)}
-      AND ${pathCourseIsActiveSql()}
+      AND ${courseFilter}
   )`;
 }
 
@@ -417,7 +424,7 @@ export async function listPublicLearningPaths(
   dbClient: DbOrTxClient = db
 ): Promise<{ data: TPublicLearningPathListItem[]; pagination: TPaginatedLearningPaths['pagination'] }> {
   try {
-    const courseCountSql = pathCourseCountSql().as('courseCount');
+    const courseCountSql = pathCourseCountSql({ publicOnly: true }).as('courseCount');
 
     const whereConditions = [
       eq(schema.learningPath.organizationId, organizationId),
@@ -471,7 +478,8 @@ export async function listPublicLearningPaths(
     const total = Number(totalRows[0]?.total ?? 0);
     const previewCoursesByPath = await getPathPreviewCourses(
       rows.map((row) => row.id),
-      dbClient
+      dbClient,
+      { publicOnly: true }
     );
     const data = rows.map((row) => ({
       ...row,

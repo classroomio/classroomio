@@ -40,6 +40,16 @@ export function pathCourseIsActiveSql(
 }
 
 /**
+ * `pathCourseIsActiveSql` narrowed to what an anonymous visitor may see:
+ * the course is published and not private.
+ */
+export function pathCourseIsPublicSql(
+  aliases: { link: SQL; course: SQL } = { link: sql`${schema.learningPathCourse}`, course: sql`${schema.course}` }
+): SQL<boolean> {
+  return sql<boolean>`(${pathCourseIsActiveSql(aliases)} AND ${aliases.course}.is_published = true AND ${aliases.course}.is_private = false)`;
+}
+
+/**
  * 1-based position of a path course among the path's active courses, in path
  * order (`order`, then `added_at`, then `course_id`, as the journey orders
  * them); null when the link itself is not active. Stored `order` is only a
@@ -74,7 +84,8 @@ export interface TPathPreviewCourse {
  */
 export async function getPathPreviewCourses(
   pathIds: string[],
-  dbClient: DbOrTxClient = db
+  dbClient: DbOrTxClient = db,
+  options: { publicOnly?: boolean } = {}
 ): Promise<Map<string, TPathPreviewCourse[]>> {
   const previewsByPath = new Map<string, TPathPreviewCourse[]>(pathIds.map((pathId) => [pathId, []]));
 
@@ -93,7 +104,12 @@ export async function getPathPreviewCourses(
       })
       .from(schema.learningPathCourse)
       .innerJoin(schema.course, eq(schema.learningPathCourse.courseId, schema.course.id))
-      .where(and(inArray(schema.learningPathCourse.learningPathId, pathIds), pathCourseIsActiveSql()))
+      .where(
+        and(
+          inArray(schema.learningPathCourse.learningPathId, pathIds),
+          options.publicOnly ? pathCourseIsPublicSql() : pathCourseIsActiveSql()
+        )
+      )
       .as('ranked');
 
     const rows = await dbClient
@@ -120,7 +136,8 @@ export async function getPathPreviewCourses(
  */
 export async function listLearningPathCourses(
   learningPathId: string,
-  dbClient: DbOrTxClient = db
+  dbClient: DbOrTxClient = db,
+  options: { publicOnly?: boolean } = {}
 ): Promise<TLearningPathCourseDetail[]> {
   try {
     const lessonsCountSql = sql<number>`
@@ -160,7 +177,12 @@ export async function listLearningPathCourses(
       })
       .from(schema.learningPathCourse)
       .innerJoin(schema.course, eq(schema.learningPathCourse.courseId, schema.course.id))
-      .where(and(eq(schema.learningPathCourse.learningPathId, learningPathId), pathCourseIsActiveSql()))
+      .where(
+        and(
+          eq(schema.learningPathCourse.learningPathId, learningPathId),
+          options.publicOnly ? pathCourseIsPublicSql() : pathCourseIsActiveSql()
+        )
+      )
       .orderBy(
         asc(schema.learningPathCourse.order),
         asc(schema.learningPathCourse.addedAt),

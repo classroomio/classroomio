@@ -1025,6 +1025,27 @@ export async function listAssetUsagesByAsset(assetId: string, orgId: string): Pr
   }
 }
 
+export async function listCourseIdsUsingAssetInLessons(assetId: string, orgId: string): Promise<string[]> {
+  try {
+    const rows = await db
+      .selectDistinct({ courseId: schema.lesson.courseId })
+      .from(schema.assetUsage)
+      .innerJoin(schema.lesson, sql`${schema.lesson.id}::text = ${schema.assetUsage.targetId}`)
+      .where(
+        and(
+          eq(schema.assetUsage.assetId, assetId),
+          eq(schema.assetUsage.organizationId, orgId),
+          eq(schema.assetUsage.targetType, 'lesson')
+        )
+      );
+
+    return rows.map((row) => row.courseId);
+  } catch (error) {
+    console.error('listCourseIdsUsingAssetInLessons error:', error);
+    throw new Error(`Failed to list courses using asset: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
 export async function assetUsageExistsForTarget(
   assetId: string,
   orgId: string,

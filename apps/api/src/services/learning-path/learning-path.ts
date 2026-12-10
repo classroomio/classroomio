@@ -427,7 +427,7 @@ export async function getPublicLearningPathBySlug(
         throw new AppError('Learning path not found', ErrorCodes.LEARNING_PATH_NOT_FOUND, 404);
       }
 
-      const courses = await listLearningPathCourses(path.id, tx);
+      const courses = await listLearningPathCourses(path.id, tx, { publicOnly: true });
       const certificatesIssued = await countIssuedCertificates(path.id, tx);
       const totalStudents = await countActivePathStudents(path.id, tx);
 

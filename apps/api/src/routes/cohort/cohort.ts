@@ -702,7 +702,7 @@ export const cohortRouter = new Hono()
    */
   .get('/goals/overview', authMiddleware, orgTeamMemberMiddleware, zValidator('query', ZOrgQuery), async (c) => {
     try {
-      const { organizationId } = c.req.valid('query');
+      const organizationId = c.req.header('cio-org-id')!;
       const overview = await getOrgGoalsOverview(organizationId);
       return c.json({ success: true, data: overview }, 200);
     } catch (error) {

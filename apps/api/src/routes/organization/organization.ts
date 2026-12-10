@@ -837,10 +837,11 @@ export const organizationRouter = new Hono()
    * Gets setup data for an organization (courses, lessons, exercises, org info)
    * Query params: siteName (string)
    */
-  .get('/setup', zValidator('query', ZGetOrgSetup), async (c) => {
+  .get('/setup', authMiddleware, orgTeamMemberMiddleware, zValidator('query', ZGetOrgSetup), async (c) => {
     try {
       const { siteName } = c.req.valid('query');
-      const setupData = await getOrgSetupData(siteName);
+      const orgId = c.req.header('cio-org-id')!;
+      const setupData = await getOrgSetupData(siteName, orgId);
 
       return c.json(
         {

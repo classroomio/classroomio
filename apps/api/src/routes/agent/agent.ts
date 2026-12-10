@@ -79,7 +79,7 @@ import { getActivityCourseBinding } from '@cio/db/queries/agent/chat-resource';
 import { buildAgentTools, filterToolsForChatMode } from '@cio/core/services/agent/chat-tools';
 import { buildModelContextMessages } from '@cio/core/services/agent/model-context';
 import { summarizeConversation } from '@cio/core/services/agent/summarize';
-import { assertEnrolledStudentContentAccess } from '@api/services/course/access';
+import { assertEnrolledStudentContentAccess, canProfileReachCourse } from '@api/services/course/access';
 import { ContentType } from '@cio/utils/constants';
 import { agentHistoryRouter } from './history';
 import { agentRunsRouter } from './runs';
@@ -393,6 +393,7 @@ const agentCoreRouter = new Hono()
           title: schema.course.title,
           description: schema.course.description,
           metadata: schema.course.metadata,
+          isPublished: schema.course.isPublished,
           organizationId: schema.group.organizationId
         })
         .from(schema.course)
@@ -406,6 +407,13 @@ const agentCoreRouter = new Hono()
 
       if (courseRow.organizationId !== orgId) {
         throw new AppError('Course does not belong to this organization', 'COURSE_ORG_MISMATCH', 403);
+      }
+
+      if (role === AgentRole.STUDENT) {
+        const canReachCourse = await canProfileReachCourse(courseId, user.id);
+        if (!canReachCourse || !courseRow.isPublished) {
+          throw new AppError('Course not found', 'COURSE_NOT_FOUND', 404);
+        }
       }
 
       if (conversationId) {
@@ -444,6 +452,14 @@ const agentCoreRouter = new Hono()
       if (context?.lessonId) {
         try {
           await verifyLessonBelongsToCourse(context.lessonId, courseId);
+          if (role === AgentRole.STUDENT) {
+            await assertEnrolledStudentContentAccess({
+              courseId,
+              profileId: user.id,
+              contentId: context.lessonId,
+              type: ContentType.Lesson
+            });
+          }
           const lesson = await getLesson(context.lessonId);
           lessonTitle = lesson.title;
           const lessonContext =
@@ -460,6 +476,14 @@ const agentCoreRouter = new Hono()
       if (context?.exerciseId) {
         try {
           await verifyExerciseBelongsToCourse(context.exerciseId, courseId);
+          if (role === AgentRole.STUDENT) {
+            await assertEnrolledStudentContentAccess({
+              courseId,
+              profileId: user.id,
+              contentId: context.exerciseId,
+              type: ContentType.Exercise
+            });
+          }
           const exercise = await getExercise(context.exerciseId);
           exerciseTitle = exercise.title;
         } catch {

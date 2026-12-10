@@ -168,6 +168,12 @@ export function buildStudentAgentTools(orgId: string, userId: string, courseId: 
       execute: async (args) => {
         return executeStudentTool('read_lesson', { orgId, userId, courseId, args }, async () => {
           await verifyLessonBelongsToCourse(args.lessonId, courseId);
+          await assertEnrolledStudentContentAccess({
+            courseId,
+            profileId: userId,
+            contentId: args.lessonId,
+            type: ContentType.Lesson
+          });
           const lesson = await getLesson(args.lessonId);
           const content = await getLessonNoteHtml(args.lessonId, 'en');
 
@@ -188,6 +194,12 @@ export function buildStudentAgentTools(orgId: string, userId: string, courseId: 
       execute: async (args) => {
         return executeStudentTool('read_lesson_transcript', { orgId, userId, courseId, args }, async () => {
           await verifyLessonBelongsToCourse(args.lessonId, courseId);
+          await assertEnrolledStudentContentAccess({
+            courseId,
+            profileId: userId,
+            contentId: args.lessonId,
+            type: ContentType.Lesson
+          });
 
           return getLessonVideoTranscript(args.lessonId, orgId, { userId, courseId });
         });
@@ -201,6 +213,12 @@ export function buildStudentAgentTools(orgId: string, userId: string, courseId: 
       execute: async (args) => {
         return executeStudentTool('read_exercise', { orgId, userId, courseId, args }, async () => {
           await verifyExerciseBelongsToCourse(args.exerciseId, courseId);
+          await assertEnrolledStudentContentAccess({
+            courseId,
+            profileId: userId,
+            contentId: args.exerciseId,
+            type: ContentType.Exercise
+          });
           const exercise = await getExercise(args.exerciseId);
 
           const questions = (exercise.questions ?? []).map((q) =>
@@ -316,14 +334,44 @@ export function buildStudentAgentTools(orgId: string, userId: string, courseId: 
             }
           }
 
-          const lessonsResult = lessonMatches.map((lm) => ({
+          const accessibleLessonMatches: typeof lessonMatches = [];
+          for (const lessonMatch of lessonMatches) {
+            try {
+              await assertEnrolledStudentContentAccess({
+                courseId,
+                profileId: userId,
+                contentId: lessonMatch.id,
+                type: ContentType.Lesson
+              });
+              accessibleLessonMatches.push(lessonMatch);
+            } catch {
+              continue;
+            }
+          }
+
+          const accessibleExerciseMatches: typeof exerciseMatches = [];
+          for (const exerciseMatch of exerciseMatches) {
+            try {
+              await assertEnrolledStudentContentAccess({
+                courseId,
+                profileId: userId,
+                contentId: exerciseMatch.id,
+                type: ContentType.Exercise
+              });
+              accessibleExerciseMatches.push(exerciseMatch);
+            } catch {
+              continue;
+            }
+          }
+
+          const lessonsResult = accessibleLessonMatches.map((lm) => ({
             type: 'lesson' as const,
             id: lm.id,
             title: lm.title,
             snippet: makeSnippet(lm.content ?? lm.title ?? '', args.query)
           }));
 
-          const exercisesResult = exerciseMatches.map((em) => ({
+          const exercisesResult = accessibleExerciseMatches.map((em) => ({
             type: 'exercise' as const,
             id: em.id,
             title: em.title,

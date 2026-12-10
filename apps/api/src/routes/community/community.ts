@@ -34,7 +34,7 @@ import { zValidator } from '@hono/zod-validator';
 export const communityRouter = new Hono()
   .get('/', authMiddleware, orgMemberMiddleware, zValidator('query', ZCommunityQuestions), async (c) => {
     try {
-      const { orgId } = c.req.valid('query');
+      const orgId = c.get('orgId')!;
       const user = c.get('user')!;
       const userRole = c.get('userRole');
 
