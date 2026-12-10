@@ -8725,7 +8725,8 @@
       "courses_title": "Meus cursos",
       "course_paths_title": "Percursos do curso",
       "course_paths_description": "Os cursos que fazem parte de um percurso de aprendizagem indicam a qual percurso pertencem.",
-      "currently_learning": "Atualmente aprendendo"
+      "currently_learning": "Atualmente aprendendo",
+      "view_completed_courses": "Ver cursos concluídos"
     },
     "detail": {
       "course_heading": "Cursos do caminho",

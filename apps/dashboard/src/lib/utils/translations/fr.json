@@ -8725,7 +8725,8 @@
       "courses_title": "Mes cours",
       "course_paths_title": "Parcours de cours",
       "course_paths_description": "Les cours qui font partie d'un parcours d'apprentissage indiquent à quel parcours ils appartiennent.",
-      "currently_learning": "Apprentissage en cours"
+      "currently_learning": "Apprentissage en cours",
+      "view_completed_courses": "Voir les cours terminés"
     },
     "detail": {
       "course_heading": "Parcours",

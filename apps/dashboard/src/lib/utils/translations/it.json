@@ -8725,7 +8725,8 @@
       "courses_title": "Corsi",
       "course_paths_title": "Percorsi dei corsi",
       "course_paths_description": "I corsi che fanno parte di un learning path mostrano a quale percorso appartengono.",
-      "currently_learning": "In corso di apprendimento"
+      "currently_learning": "In corso di apprendimento",
+      "view_completed_courses": "Visualizza corsi completati"
     },
     "detail": {
       "course_heading": "Corsi del percorso",

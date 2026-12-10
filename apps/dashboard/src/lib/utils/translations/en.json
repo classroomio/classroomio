@@ -7723,7 +7723,8 @@
       "courses_title": "Courses",
       "course_paths_title": "Course paths",
       "course_paths_description": "Courses that are part of a learning path show which path they belong to.",
-      "currently_learning": "Currently Learning"
+      "currently_learning": "Currently Learning",
+      "view_completed_courses": "View Completed Courses"
     },
     "detail": {
       "course_heading": "Path courses",

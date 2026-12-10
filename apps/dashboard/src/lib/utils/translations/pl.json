@@ -8725,7 +8725,8 @@
       "courses_title": "Moje kursy",
       "course_paths_title": "Ścieżki kursów",
       "course_paths_description": "Kursy, które są częścią ścieżki edukacyjnej, pokazują, do której ścieżki należą.",
-      "currently_learning": "Aktualnie się uczysz"
+      "currently_learning": "Aktualnie się uczysz",
+      "view_completed_courses": "Zobacz ukończone kursy"
     },
     "detail": {
       "course_heading": "Kursy ścieżki",

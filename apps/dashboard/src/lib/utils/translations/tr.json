@@ -8725,7 +8725,8 @@
       "courses_title": "Kurslar",
       "course_paths_title": "Kurs yolları",
       "course_paths_description": "Bir öğrenme yolunun parçası olan kurslar hangi yola ait olduklarını gösterir.",
-      "currently_learning": "Şu An Öğreniyorsunuz"
+      "currently_learning": "Şu An Öğreniyorsunuz",
+      "view_completed_courses": "Tamamlanan Kursları Görüntüle"
     },
     "detail": {
       "course_heading": "Yol kursları",

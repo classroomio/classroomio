@@ -5,19 +5,20 @@ description: Learn how students navigate the LMS, including Home, My Learning, C
 
 The student dashboard (LMS) is where students open courses, track progress, and discover new content. If you are an admin, this page helps you explain what students see after they join your organization.
 
-Students reach the LMS after they sign in on your academy. The left sidebar lists the main areas below. **Exercise** and **Community** only appear when your organization has those features enabled.
+Students reach the LMS after they sign in on your academy. The left sidebar lists the main areas below. **Exercise** and **Community** only appear when your organization has those features enabled. **Certificates** is hidden on the Free plan on ClassroomIO Cloud; self-hosted organizations always see it.
 
 ## LMS navigation at a glance
 
-| Area            | Path              | What it shows                                                                                                                    |
-| --------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Home**        | `/lms`            | Enrolled courses and learning paths with progress                                                                                |
-| **My Learning** | `/lms/mylearning` | Learning paths and standalone courses in one searchable library                                                                  |
-| **Cohorts**     | `/lms/cohorts`    | Cohorts the student belongs to                                                                                                   |
-| **Explore**     | `/lms/explore`    | Published, non-private courses open to self-enrollment, and published, non-private learning paths, that they have not joined yet |
-| **Exercise**    | `/lms/exercises`  | Exercises (if enabled for your org)                                                                                              |
-| **Community**   | `/lms/community`  | Community (if enabled for your org)                                                                                              |
-| **Settings**    | `/lms/settings`   | Profile and integrations                                                                                                         |
+| Area             | Path                | What it shows                                                                                                                    |
+| ---------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| **Home**         | `/lms`              | Enrolled courses and learning paths with progress                                                                                |
+| **My Learning**  | `/lms/mylearning`   | Learning paths and standalone courses in one searchable library                                                                  |
+| **Certificates** | `/lms/certificates` | Certificates the student has earned for courses and learning paths (hidden on the Free plan)                                     |
+| **Cohorts**      | `/lms/cohorts`      | Cohorts the student belongs to                                                                                                   |
+| **Explore**      | `/lms/explore`      | Published, non-private courses open to self-enrollment, and published, non-private learning paths, that they have not joined yet |
+| **Exercise**     | `/lms/exercises`    | Exercises (if enabled for your org)                                                                                              |
+| **Community**    | `/lms/community`    | Community (if enabled for your org)                                                                                              |
+| **Settings**     | `/lms/settings`     | Profile and integrations                                                                                                         |
 
 A learning path the student joined also has its own page at `/lms/paths/<id>`, reached from a card on Home, My Learning, or Explore.
 
@@ -29,7 +30,7 @@ Use Home when you want a quick overview of everything the student is actively ta
 
 ## My Learning
 
-**My Learning** is a combined library of the learning paths a student has joined and the courses they take on their own. A **Currently Learning** section at the top picks up where they left off. A search box, a **Filter** panel (sort by name or progress, and filter by **Not started**, **In progress**, or **Completed**), and a grid or list toggle help students manage a longer list. A course that a student reaches only through a learning path appears inside that path rather than as a separate card. For the student's walkthrough, see [Find courses in My Learning](/learner-guides/find-courses-in-my-learning).
+**My Learning** is a combined library of the learning paths a student has joined and the courses they take on their own. A **Currently Learning** section at the top picks up where they left off. A search box, a **Filter** panel (sort by name or progress, and filter by **Not started**, **In progress**, or **Completed**), and a grid or list toggle help students manage a longer list. A **View Completed Courses** button in the page header opens **Certificates** (`/lms/certificates`), and is hidden when the organization's plan does not include the Certificates page. A course that a student reaches only through a learning path appears inside that path rather than as a separate card. For the student's walkthrough, see [Find courses in My Learning](/learner-guides/find-courses-in-my-learning).
 
 The bell icon in the top bar lists pending organization and course invitations addressed to the student's verified email and shows how many are waiting.
 
