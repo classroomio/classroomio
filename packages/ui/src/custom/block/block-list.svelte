@@ -111,14 +111,12 @@
   let scrollFrame: number | undefined;
 
   const showRail = $derived(railEnabled && orderedItems.length > 0);
-  const targetTickIndex = $derived.by(() => {
-    const targetItemId = hoveredItemId ?? focusedItemId;
-    const index = orderedItems.findIndex((item) => item.id === targetItemId);
-
-    return index === -1 ? null : index;
-  });
-  const tooltipVisible = $derived(targetTickIndex !== null && !railTooltipDismissed);
+  const hasTooltipTrigger = $derived(
+    orderedItems.some((item) => item.id === hoveredItemId || item.id === focusedItemId)
+  );
   const tooltipIndex = $derived(orderedItems.findIndex((item) => item.id === tooltipItemId));
+  const targetTickIndex = $derived(hasTooltipTrigger && tooltipIndex !== -1 ? tooltipIndex : null);
+  const tooltipVisible = $derived(targetTickIndex !== null && !railTooltipDismissed);
   const tooltipTopPx = $derived(RAIL_PADDING_Y_PX + Math.max(0, tooltipIndex) * TICK_ROW_PX + TICK_ROW_PX / 2);
   const tooltipItem = $derived(tooltipIndex === -1 ? undefined : orderedItems[tooltipIndex]);
   const tooltipTitle = $derived(
@@ -345,9 +343,10 @@
     const nextFocus = event.relatedTarget;
     const focusStaysOnRail =
       nextFocus instanceof Node && Boolean(event.currentTarget.parentElement?.contains(nextFocus));
-    if (focusStaysOnRail) return;
+    if (focusStaysOnRail || focusedItemId !== itemId) return;
 
-    if (focusedItemId === itemId) focusedItemId = null;
+    focusedItemId = null;
+    if (hoveredItemId) moveTooltipTo(hoveredItemId);
   }
 
   function handleRailPointerLeave() {
