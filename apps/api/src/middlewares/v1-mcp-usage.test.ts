@@ -140,6 +140,11 @@ describe('v1McpUsageMiddleware', () => {
     }
   });
 
+  it("meters the key creator's enrolled feed as list_my_enrollments, a free read", () => {
+    expect(resolveMcpToolNameForRequest('GET', '/public-api/v1/enrolled')).toBe('list_my_enrollments');
+    expect(getMcpAutomationCategory('list_my_enrollments')).toBe('read');
+  });
+
   it('bills every GET route as a read', () => {
     for (const [routePath, methods] of Object.entries(MCP_V1_ROUTE_TOOL_MAP)) {
       for (const [method, toolName] of Object.entries(methods)) {
