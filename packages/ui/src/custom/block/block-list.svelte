@@ -104,18 +104,20 @@
   let activeMenuGapIndex = $state<number | null>(null);
   let railTooltipDismissed = $state(false);
   let hoveredItemId = $state<string | null>(null);
+  let focusedItemId = $state<string | null>(null);
   let tooltipItemId = $state('');
   let slideTooltip = $state(false);
   let suppressAutoActiveUntil = 0;
   let scrollFrame: number | undefined;
 
   const showRail = $derived(railEnabled && orderedItems.length > 0);
-  const hoveredTickIndex = $derived.by(() => {
-    const index = orderedItems.findIndex((item) => item.id === hoveredItemId);
+  const targetTickIndex = $derived.by(() => {
+    const targetItemId = hoveredItemId ?? focusedItemId;
+    const index = orderedItems.findIndex((item) => item.id === targetItemId);
 
     return index === -1 ? null : index;
   });
-  const tooltipVisible = $derived(hoveredTickIndex !== null && !railTooltipDismissed);
+  const tooltipVisible = $derived(targetTickIndex !== null && !railTooltipDismissed);
   const tooltipIndex = $derived(orderedItems.findIndex((item) => item.id === tooltipItemId));
   const tooltipTopPx = $derived(RAIL_PADDING_Y_PX + Math.max(0, tooltipIndex) * TICK_ROW_PX + TICK_ROW_PX / 2);
   const tooltipItem = $derived(tooltipIndex === -1 ? undefined : orderedItems[tooltipIndex]);
@@ -301,9 +303,9 @@
 
   function getTickWidthPx(index: number, active: boolean) {
     const baseWidth = active ? TICK_ACTIVE_PX : TICK_BASE_PX;
-    if (hoveredTickIndex === null) return baseWidth;
+    if (targetTickIndex === null) return baseWidth;
 
-    const magnifiedWidth = TICK_MAGNIFIED_PX[Math.abs(index - hoveredTickIndex)] ?? 0;
+    const magnifiedWidth = TICK_MAGNIFIED_PX[Math.abs(index - targetTickIndex)] ?? 0;
 
     return Math.max(baseWidth, magnifiedWidth);
   }
@@ -317,20 +319,40 @@
     };
   }
 
-  function showTickTooltip(itemId: string) {
+  function moveTooltipTo(itemId: string) {
     slideTooltip = tooltipVisible;
     tooltipItemId = itemId;
+  }
+
+  function handleTickPointerEnter(itemId: string) {
+    moveTooltipTo(itemId);
     railTooltipDismissed = false;
     hoveredItemId = itemId;
   }
 
-  function hideTickTooltipOnBlur(itemId: string, event: FocusEvent & { currentTarget: HTMLElement }) {
+  function handleTickFocus(itemId: string, event: FocusEvent & { currentTarget: HTMLElement }) {
+    if (!event.currentTarget.matches(':focus-visible')) {
+      focusedItemId = null;
+      return;
+    }
+
+    moveTooltipTo(itemId);
+    railTooltipDismissed = false;
+    focusedItemId = itemId;
+  }
+
+  function handleTickBlur(itemId: string, event: FocusEvent & { currentTarget: HTMLElement }) {
     const nextFocus = event.relatedTarget;
     const focusStaysOnRail =
       nextFocus instanceof Node && Boolean(event.currentTarget.parentElement?.contains(nextFocus));
     if (focusStaysOnRail) return;
 
-    if (hoveredItemId === itemId) hoveredItemId = null;
+    if (focusedItemId === itemId) focusedItemId = null;
+  }
+
+  function handleRailPointerLeave() {
+    hoveredItemId = null;
+    if (focusedItemId) moveTooltipTo(focusedItemId);
   }
 
   function scrollToItem(itemId: string) {
@@ -404,10 +426,7 @@
     <div class="ui:relative ui:flex ui:items-start ui:gap-2">
       {#if showRail}
         <aside
-          onpointerleave={() => {
-            railTooltipDismissed = false;
-            hoveredItemId = null;
-          }}
+          onpointerleave={handleRailPointerLeave}
           style:padding-block="{RAIL_PADDING_Y_PX}px"
           class="ui:fixed ui:top-1/2 ui:z-20 ui:hidden ui:shrink-0 ui:-translate-y-1/2 ui:flex-col ui:items-start ui:lg:-ml-10 ui:lg:flex"
           aria-label={scrollRailLabel}
@@ -422,16 +441,16 @@
               aria-label={description
                 ? `${goToBlockLabel(index + 1)}: ${title} — ${description}`
                 : `${goToBlockLabel(index + 1)}: ${title}`}
-              onpointerenter={() => showTickTooltip(item.id)}
-              onfocus={() => showTickTooltip(item.id)}
-              onblur={(event) => hideTickTooltipOnBlur(item.id, event)}
+              onpointerenter={() => handleTickPointerEnter(item.id)}
+              onfocus={(event) => handleTickFocus(item.id, event)}
+              onblur={(event) => handleTickBlur(item.id, event)}
               aria-current={active ? 'true' : undefined}
               style:height="{TICK_ROW_PX}px"
               class="ui:group/tick ui:relative ui:flex ui:w-8 ui:cursor-pointer ui:items-center ui:pl-1"
             >
               <span
                 style:width="{getTickWidthPx(index, active)}px"
-                style:height="{active || hoveredTickIndex === index ? 2 : 1}px"
+                style:height="{active || targetTickIndex === index ? 2 : 1}px"
                 class="ui:block ui:rounded-full ui:transition-all {active
                   ? 'ui:bg-primary'
                   : 'ui:bg-muted-foreground/40 ui:group-hover/tick:bg-muted-foreground ui:group-focus-visible/tick:bg-muted-foreground'}"
