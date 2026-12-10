@@ -18,10 +18,12 @@ describe.skipIf(!shouldRun)('enrolled course lists only hold courses the learner
   const profileIds: string[] = [];
   const groupIds: string[] = [];
   const courseIds: string[] = [];
+  const programIds: string[] = [];
   let studentId = '';
   let tutorId = '';
   let publishedCourseId = '';
   let unpublishedCourseId = '';
+  let unpublishedGroupId = '';
   let revokedCourseId = '';
   let preLedgerCourseId = '';
 
@@ -109,19 +111,26 @@ describe.skipIf(!shouldRun)('enrolled course lists only hold courses the learner
     const preLedgerCourse = await createCourse('Pre-ledger course', true);
     publishedCourseId = publishedCourse.id;
     unpublishedCourseId = unpublishedCourse.id;
+    unpublishedGroupId = unpublishedCourse.groupId!;
     revokedCourseId = revokedCourse.id;
     preLedgerCourseId = preLedgerCourse.id;
 
     await enroll(publishedCourse, studentId, ROLE.STUDENT);
     await enroll(unpublishedCourse, studentId, ROLE.STUDENT);
     await enroll(unpublishedCourse, tutorId, ROLE.TUTOR);
-    await enroll(revokedCourse, studentId, ROLE.STUDENT, { revokedAt: new Date().toISOString() });
+    const revokedAt = new Date().toISOString();
+    await enroll(revokedCourse, studentId, ROLE.STUDENT, { revokedAt });
     await db
       .insert(schema.groupmember)
       .values({ groupId: preLedgerCourse.groupId!, profileId: studentId, roleId: ROLE.STUDENT });
   });
 
   afterAll(async () => {
+    if (programIds.length > 0) {
+      await db.delete(schema.programMember).where(inArray(schema.programMember.programId, programIds));
+      await db.delete(schema.programCourse).where(inArray(schema.programCourse.programId, programIds));
+      await db.delete(schema.program).where(inArray(schema.program.id, programIds));
+    }
     await db.delete(schema.course).where(inArray(schema.course.id, courseIds));
     await db.delete(schema.groupmember).where(inArray(schema.groupmember.groupId, groupIds));
     await db.delete(schema.group).where(inArray(schema.group.id, groupIds));
@@ -160,6 +169,35 @@ describe.skipIf(!shouldRun)('enrolled course lists only hold courses the learner
     expect(listed.legacy).toContain(unpublishedCourseId);
     expect(listed.nonPathOnly).toContain(unpublishedCourseId);
     await expectCourseOpens(unpublishedCourseId, tutorId);
+  });
+
+  it('keeps an unpublished course listed for a program tutor who is not on the course, not for a program or course student', async () => {
+    const programTutorId = await createProfile('program-tutor', ROLE.TUTOR);
+    const programStudentId = await createProfile('program-student', ROLE.STUDENT);
+    const enrolledProgramTutorId = await createProfile('enrolled-program-tutor', ROLE.TUTOR);
+    const [program] = await db
+      .insert(schema.program)
+      .values({ organizationId: orgId, name: `Program ${siteName}` })
+      .returning();
+    programIds.push(program.id);
+    await db.insert(schema.programCourse).values({ programId: program.id, courseId: unpublishedCourseId });
+    await db.insert(schema.programMember).values([
+      { programId: program.id, profileId: programTutorId, roleId: ROLE.TUTOR },
+      { programId: program.id, profileId: programStudentId, roleId: ROLE.STUDENT },
+      { programId: program.id, profileId: enrolledProgramTutorId, roleId: ROLE.TUTOR }
+    ]);
+    await enroll({ id: unpublishedCourseId, groupId: unpublishedGroupId }, enrolledProgramTutorId, ROLE.STUDENT);
+
+    const tutorCourses = await getEnrolledCourses({ orgId, profileId: programTutorId });
+    const studentCourses = await getEnrolledCourses({ orgId, profileId: programStudentId });
+    const enrolledTutorCourses = await getEnrolledCourses({ orgId, profileId: enrolledProgramTutorId });
+
+    expect(tutorCourses.map((course) => course.id)).toContain(unpublishedCourseId);
+    expect(studentCourses.map((course) => course.id)).not.toContain(unpublishedCourseId);
+    expect(enrolledTutorCourses.map((course) => course.id)).not.toContain(unpublishedCourseId);
+    await expect(getCourse(unpublishedCourseId, undefined, enrolledProgramTutorId)).rejects.toMatchObject({
+      statusCode: 404
+    });
   });
 
   it('still returns every enrollment when staff read the student record', async () => {

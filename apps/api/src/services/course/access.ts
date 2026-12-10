@@ -49,6 +49,27 @@ export async function canProfileReachCourse(courseId: string, profileId: string)
 }
 
 /**
+ * `canProfileReachCourse` for what a learner sees of a course outside it, such as its community threads: course
+ * team members, org admins, and program admins or tutors who are not a student of the course reach it whether or
+ * not it is published, and anyone else only once it is published.
+ */
+export async function canProfileReachPublishedCourse(courseId: string, profileId: string): Promise<boolean> {
+  const { hasLiveGrant, isMember, isTeamMemberOrAdmin } = await getCourseMemberAccess(courseId, profileId);
+  if (isTeamMemberOrAdmin) return true;
+
+  const programAccess = await getCourseProgramAccess(courseId, profileId);
+  const reachesThroughProgram = Boolean(programAccess?.organizationId);
+  const isProgramStaffOffCourse = !isMember && reachesThroughProgram && programAccess?.roleId !== ROLE.STUDENT;
+  if (isProgramStaffOffCourse) return true;
+
+  if (!hasLiveGrant && !reachesThroughProgram) return false;
+
+  const [course] = await getCourseById(courseId);
+
+  return course?.isPublished === true;
+}
+
+/**
  * Blocks a STUDENT-role member from reading an unpublished course at all
  * (individual content, listings, everything). Non-student roles (tutor/admin
  * authoring the course) and courses that don't resolve are left untouched.

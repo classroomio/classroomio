@@ -120,7 +120,6 @@ export function getPublicApiRouteScope(method: string, path: string): TOrganizat
     return isRead ? 'course:read' : method === 'POST' ? 'course:write' : null;
   }
 
-  // The key creator's own unfinished courses and learning paths.
   if (ENROLLED_PATH.test(path)) {
     return isRead ? 'course:read' : null;
   }

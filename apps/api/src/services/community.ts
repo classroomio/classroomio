@@ -1,5 +1,5 @@
 import { AppError, ErrorCodes } from '@api/utils/errors';
-import { canProfileReachCourse } from '@api/services/course/access';
+import { canProfileReachPublishedCourse } from '@api/services/course/access';
 import type { TNewCommunityQuestion } from '@db/types';
 import {
   createCommunityQuestion,
@@ -37,7 +37,7 @@ async function canViewerOpenCourse(viewer: TCommunityViewer, courseId: string | 
     return false;
   }
 
-  return canProfileReachCourse(courseId, viewer.profileId);
+  return canProfileReachPublishedCourse(courseId, viewer.profileId);
 }
 
 /**
@@ -57,6 +57,15 @@ async function requireVisibleQuestion<TQuestion extends TQuestionScope>(
   }
 
   return question;
+}
+
+/** The ids of the given courses whose threads the profile can open: every published one, and an unpublished one only when they reach it as staff. */
+async function courseIdsProfileCanOpen(courses: { id: string; isPublished: boolean | null }[], profileId: string) {
+  const opens = await Promise.all(
+    courses.map((course) => course.isPublished || canProfileReachPublishedCourse(course.id, profileId))
+  );
+
+  return courses.filter((_, index) => opens[index]).map((course) => course.id);
 }
 
 async function assertCourseOpenToViewer(courseId: string, viewer: TCommunityViewer) {
@@ -94,7 +103,7 @@ export async function fetchCommunityQuestions(
       case ROLE.TUTOR:
         // Tutors can see questions in courses they have access to
         const tutorCourses = await getOrgCourses({ orgId, profileId: userId });
-        const tutorCourseIds = tutorCourses.items.map((course) => course.id);
+        const tutorCourseIds = await courseIdsProfileCanOpen(tutorCourses.items, userId);
         discussions = await getCommunityQuestions({ courseIds: tutorCourseIds });
         break;
       case ROLE.STUDENT:

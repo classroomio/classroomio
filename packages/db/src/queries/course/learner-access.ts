@@ -32,8 +32,7 @@ export function courseGrantIsLiveSql(params: {
 /**
  * Whether the course page opens for the profile as far as publishing goes: the
  * course is published, or the profile is on its team (group ADMIN or TUTOR).
- * Students of an unpublished course get a 404 from `getCourse`, so student-facing
- * lists filter with this. Pass the alias a raw query uses; defaults to the table name.
+ * Pass the alias a raw query uses; defaults to the table name.
  */
 export function courseOpensForMemberSql(profileId: string, course: SQL = sql`${schema.course}`): SQL<boolean> {
   return sql<boolean>`(${course}.is_published OR EXISTS (

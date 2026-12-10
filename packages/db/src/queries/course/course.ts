@@ -1387,8 +1387,9 @@ interface GetEnrolledCoursesOptions {
  * Gets enrolled courses for a student in an organization
  * Returns courses where the student is enrolled with lesson_count and progress_rate,
  * leaving out any the student could not open unless `includeUnopenable` is set:
- * unpublished courses they are not on the team of, and courses whose enrollment
- * grants were all revoked
+ * unpublished courses they are not on the team of (the course's, or a program's
+ * as admin or tutor while not a student of the course), and courses whose
+ * enrollment grants were all revoked
  * @param options.orgId Organization ID
  * @param options.profileId Student's profile ID
  * @returns Array of courses with student-level data including progress
@@ -1422,19 +1423,14 @@ export const getEnrolledCourses = async ({
           isNotNull(schema.groupmember.id),
           or(inArray(schema.groupmember.roleId, [ROLE.ADMIN, ROLE.TUTOR]), liveGrant)
         );
-    const opensForMember = includeUnopenable ? undefined : courseOpensForMemberSql(profileId);
+    const isProgramStaffOffCourse = and(
+      isNull(schema.groupmember.id),
+      inArray(schema.programMember.roleId, [ROLE.ADMIN, ROLE.TUTOR])
+    );
+    const opensForMember = includeUnopenable
+      ? undefined
+      : or(courseOpensForMemberSql(profileId), isProgramStaffOffCourse);
 
-    // Single query covering both access paths:
-    //   1. Direct enrollment: student has a groupmember row for the course's group
-    //      and either a team role or a live enrollment grant
-    //   2. Program membership: student is a program_member of a program that contains the course
-    //
-    // Profile filters are pushed into each LEFT JOIN's ON clause so the database
-    // can filter early. The WHERE then requires at least one path to have matched,
-    // the same checks `courseMemberOrGraderMiddleware` and `getCourse` apply when the course opens.
-    // GROUP BY course.id deduplicates courses accessible via both paths simultaneously.
-    // exercisesCompleted uses a profileId-based subquery so it doesn't depend on
-    // the outer groupmember join (which may be NULL for program-only access).
     const result = await db
       .select({
         course: schema.course,
