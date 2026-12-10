@@ -66,7 +66,7 @@ const SCOPE_BACKFILLS = [
     added: ['learning_path:read', 'learning_path:write']
   },
   {
-    tag: '0064_site_builder',
+    tag: '0065_site_builder',
     added: ['site:read', 'site:write']
   }
 ];

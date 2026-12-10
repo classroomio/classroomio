@@ -31,7 +31,10 @@ import { agentRouter } from '@api/routes/agent';
 import { auth, setInviteEnrollmentHandler } from '@cio/db/auth';
 import { enrollOrganizationInviteUserCore } from '@cio/core/services/organization/invite-enrollment';
 import { assertStudentCapacityOrThrow } from '@api/services/organization/student-limit';
-import { ensureComplianceEnrollmentRecordsForProfiles } from '@api/services/course/compliance';
+import {
+  emitComplianceEnrollmentEvents,
+  ensureComplianceEnrollmentRecordsForProfiles
+} from '@api/services/course/compliance';
 
 setInviteEnrollmentHandler({
   enroll: (tx, params) =>
@@ -40,7 +43,8 @@ setInviteEnrollmentHandler({
       assertCapacity: assertStudentCapacityOrThrow,
       ensureCompliance: ensureComplianceEnrollmentRecordsForProfiles
     }),
-  assertStudentCapacity: assertStudentCapacityOrThrow
+  assertStudentCapacity: assertStudentCapacityOrThrow,
+  announceComplianceRecords: emitComplianceEnrollmentEvents
 });
 import { communityRouter } from '@api/routes/community';
 import { courseRouter } from '@api/routes/course';
@@ -76,7 +80,13 @@ import { prettyJSON } from 'hono/pretty-json';
 import { cohortRouter } from '@api/routes/cohort';
 import { learningPathRouter } from '@api/routes/learning-path';
 import { analyticsRouter } from '@api/routes/analytics';
-import { publicCourseRouter, orgSiteOgRouter, publicSiteFormRouter, publicSiteRouter, verifyRouter } from '@api/routes/org-site';
+import {
+  publicCourseRouter,
+  orgSiteOgRouter,
+  publicSiteFormRouter,
+  publicSiteRouter,
+  verifyRouter
+} from '@api/routes/org-site';
 import { siteRouter } from '@api/routes/site';
 import { publicWidgetsRouter } from '@api/routes/widgets';
 import { reportRouter } from '@api/routes/report';

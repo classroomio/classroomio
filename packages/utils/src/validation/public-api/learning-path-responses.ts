@@ -39,6 +39,11 @@ export const ZPublicApiLearningPath = z
     description: z.string(),
     coverImage: z.string().nullable(),
     isPublished: z.boolean(),
+    isPrivate: z
+      .boolean()
+      .describe(
+        'Hidden from the landing page, catalog and Explore, with no public page, even when published. Self-enrollment is off. Still listed for the path team.'
+      ),
     cost: z.number(),
     currency: z.string(),
     sequentialUnlock: z.boolean(),
@@ -69,6 +74,11 @@ export const ZPublicApiPathCourse = z
     courseId: z.string().uuid(),
     order: z.number().int(),
     title: z.string(),
+    slug: z.string().nullable().optional(),
+    isPublished: z
+      .boolean()
+      .optional()
+      .describe('Whether the course is published; students cannot take it until it is.'),
     lessonsCount: z.number().int().optional(),
     exercisesCount: z.number().int().optional()
   })

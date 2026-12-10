@@ -16,6 +16,7 @@
     name: string;
     description?: string;
     isPublished?: boolean;
+    isPrivate?: boolean;
     openUrl?: string;
     includeOpen?: boolean;
     includeViewAsStudent?: boolean;
@@ -29,6 +30,7 @@
     slug = null,
     name,
     isPublished = false,
+    isPrivate = false,
     openUrl,
     includeOpen = false,
     includeViewAsStudent = false,
@@ -91,7 +93,7 @@
   <DropdownMenu.Separator />
 {/if}
 
-{#if isPublished}
+{#if isPublished && !isPrivate}
   <DropdownMenu.Item onclick={handleViewPathSite}>
     {$t('learningPath.workspace.view_path_site')}
   </DropdownMenu.Item>
@@ -101,7 +103,7 @@
     </DropdownMenu.Item>
   {/if}
   <DropdownMenu.Separator />
-{:else}
+{:else if !isPublished}
   <DropdownMenu.Item onclick={handlePublishPath}>
     {$t('learningPath.workspace.publish_path')}
   </DropdownMenu.Item>

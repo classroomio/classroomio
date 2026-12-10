@@ -1,10 +1,12 @@
 ---
 title: Publish a course and allow self-enrollment
 description: Publish your course, choose whether students can join themselves, and verify the access path.
-last_reviewed: '2026-12-04'
+last_reviewed: '2026-12-09'
 ---
 
 Turn on **Publish Course** in course **Settings → Access** to make the course available. It appears on your landing page unless **Private course** is on. **Students can enroll themselves** is a separate control that decides whether students can join without an invitation.
+
+You can also publish a course from a learning path's **Courses** page: open the course's **⋮** menu and choose **Publish course**, or choose **Publish all courses** in the warning that appears when the path is published but some of its courses are not. Publishing a learning path publishes the unpublished courses in it that you teach or administer. A template, a compliance course without a deadline, or a paid course without a payment link stays unpublished.
 
 ## Before publishing
 
@@ -28,13 +30,15 @@ In **Settings → Access**, turn on **Private course**. The course stays publish
 
 If a learning path includes a private course, students cannot join that path on their own: self-enrollment is rejected and they are asked to contact an admin. Adding a private course to a path also turns that path's self-enrollment off, and it stays off until you turn it back on, even after the private course leaves the path.
 
+A learning path can be private too. In the path's **Settings**, turn on **Private path** and select **Save changes**. The path is then hidden from your landing page, catalog and **Explore**, has no public page, and self-enrollment is switched off and locked. Students join only through an invite link or when you enroll them from **People**, an audience import or the API. In the paths list and the path header, a private path shows a **Private** badge, and **Filter → Status → Private** lists every private path, published or not. Making the path public again does not turn self-enrollment back on.
+
 Organization access and paid enrollment can add other requirements. See [Control enrollment access](/manage-students/enrollment-access-control) before sharing a self-enrollment link.
 
 Public courses use anonymous access rather than the normal enroll-and-LMS flow. For those courses, review [Create a public course](/build-courses/create-a-public-course) and test without signing in.
 
 ### 3. Publish the course
 
-Turn on **Publish Course** and select **Save changes**. Check the course's **Published** badge.
+Turn on **Publish Course** and select **Save changes**. Check the **Published** badge in the course header. In a narrow window the header hides it, so check the course's card in **Courses** instead.
 
 Publishing does not enroll anyone or release every lesson and exercise. If the settings show items that aren't released yet, review them and use **Release all** only if all of that content should be available now. You can instead select the lock button (**Release**) on individual items in **Content**.
 

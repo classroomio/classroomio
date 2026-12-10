@@ -17,12 +17,12 @@ export const FAQ_ITEMS = [
   {
     question: 'Can ClassroomIO connect to the tools I already use?',
     answer:
-      'Yes. SCORM, Zapier, webhooks and the public API let you move courses and learner data between ClassroomIO and your other tools. There are no native Salesforce or Gainsight connectors.'
+      'Yes. Zapier, webhooks and the public API let you move learner data between ClassroomIO and your other tools, including HubSpot and Salesforce through Zapier. There are no native Salesforce or Gainsight connectors.'
   },
   {
     question: 'Can I move my courses from another platform?',
     answer:
-      'Yes. ClassroomIO supports SCORM, so you can migrate your courses from previous LMS platforms and import them into ClassroomIO.'
+      'Yes. Every paid plan imports SCORM 1.2 and 2004 packages, so you can bring courses from your previous LMS and keep tracking progress and scores. xAPI and cmi5 are not supported yet.'
   },
   {
     question: 'Can I run ClassroomIO on my own servers?',
@@ -285,7 +285,6 @@ export const CLOUD_PLANS: PricingPlan[] = [
       { text: '10M AI tokens a month' },
       { text: 'Advanced certification programmes' },
       { text: 'Higher API rate limits and a webhook delivery log' },
-      { text: 'Native CRM integration' },
       { text: 'Sandbox environment' },
       { text: 'Named contact' }
     ]
@@ -305,7 +304,6 @@ export const CLOUD_PLANS: PricingPlan[] = [
       { text: 'SSO (OIDC) and SCIM' },
       { text: 'Audit logs and an SLA' },
       { text: 'Custom data residency' },
-      { text: 'SCORM and xAPI' },
       { text: 'Security review support, DPA and custom contract' },
       { text: 'Free migration from any LMS and onboarding' }
     ]
@@ -403,6 +401,7 @@ export const COMPARE_TABLE: CompareSection[] = [
       { feature: 'Video transcription and AI assistant', values: [true, true, true, true] },
       { feature: 'Multi-language', values: [true, true, true, true] },
       { feature: 'MCP server', values: [true, true, true, true] },
+      { feature: 'SCORM 1.2 and 2004 import', values: [true, true, true, true] },
       { feature: 'Branded certificates', values: [true, true, true, true] },
       { feature: 'Verifiable certificates', values: [false, true, true, true] },
       { feature: 'Learning paths with prerequisites', values: [false, true, true, true] },
@@ -415,8 +414,7 @@ export const COMPARE_TABLE: CompareSection[] = [
       { feature: 'Custom branding', values: [true, true, true, true] },
       { feature: 'Custom domain with SSL', values: [false, true, true, true] },
       { feature: 'Remove ClassroomIO branding', values: [false, true, true, true] },
-      { feature: 'REST API, webhooks and Zapier', values: [false, true, true, true] },
-      { feature: 'Native CRM integration', values: [false, false, true, true] }
+      { feature: 'REST API, webhooks and Zapier', values: [false, true, true, true] }
     ]
   },
   {

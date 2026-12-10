@@ -14,6 +14,7 @@ import type {
   ListPublicLearningPathsRequest,
   LearningPathsPagination,
   ListLearningPathsRequest,
+  PathDetailRequest,
   PathListFilters,
   PublicLearningPathDetail,
   UpdateLearningPathData,
@@ -37,18 +38,22 @@ import { get } from 'svelte/store';
 import { snackbar } from '$features/ui/snackbar/store';
 import { t } from '$lib/utils/functions/translations';
 import { slugifyForFilename } from '@cio/utils/functions';
-import { toPathListApiQuery } from '../utils/path-list-filters';
+import { pathListScopeQuery, toPathListApiQuery } from '../utils/path-list-filters';
+import type { ListScope } from '$lib/utils/functions/list-scope';
 
 /** Staff workspace API: every request hits team-only endpoints (org admin or assigned tutor). Learner data lives in pathJourneyApi. */
 export class LearningPathApi extends BaseApiWithErrors {
   paths = $state<LearningPathSummary[]>([]);
   pathsPagination = $state<LearningPathsPagination | null>(null);
+  pathsScope = $state<ListScope | null>(null);
   currentPath = $state<LearningPathDetail | null>(null);
 
   private loadedPathId = $state<string | null>(null);
   private isPathDirty = $state(false);
-  private inFlightPathRequests = new Map<string, Promise<LearningPathDetail | null>>();
+  private inFlightPathRequests = new Map<string, PathDetailRequest>();
   private pathRequestSeq = 0;
+  private courseChangeSeq = 0;
+  private latestRequestedPathId: string | null = null;
   private listedOrgId: string | null = null;
   private listPathsRequestSeq = 0;
   isNotFound = $state(false);
@@ -74,6 +79,8 @@ export class LearningPathApi extends BaseApiWithErrors {
   async ensurePath(pathId: string): Promise<LearningPathDetail | null> {
     if (!pathId) return null;
 
+    this.latestRequestedPathId = pathId;
+
     if (
       !this.isPathDirty &&
       (this.loadedPathId === pathId || this.currentPath?.publicId === pathId || this.currentPath?.id === pathId) &&
@@ -87,19 +94,24 @@ export class LearningPathApi extends BaseApiWithErrors {
     this.isForbidden = false;
     this.loadError = null;
 
-    let fetchPromise = !this.isPathDirty ? this.inFlightPathRequests.get(pathId) : undefined;
-    if (!fetchPromise) {
-      fetchPromise = this.get(pathId);
-      this.inFlightPathRequests.set(pathId, fetchPromise);
+    let pathRequest = !this.isPathDirty ? this.inFlightPathRequests.get(pathId) : undefined;
+    if (!pathRequest) {
+      pathRequest = { promise: this.get(pathId), courseChangeSeq: this.courseChangeSeq };
+      this.inFlightPathRequests.set(pathId, pathRequest);
     }
 
     try {
-      const detail = await fetchPromise;
+      const detail = await pathRequest.promise;
 
       // Only the latest navigation may write shared state; earlier
       // requests resolve for their caller but leave currentPath alone.
       if (this.pathRequestSeq !== navSeq) {
         return detail;
+      }
+
+      if (detail && this.courseChangeSeq !== pathRequest.courseChangeSeq) {
+        this.isPathDirty = true;
+        return this.ensurePath(pathId);
       }
 
       if (detail) {
@@ -135,7 +147,7 @@ export class LearningPathApi extends BaseApiWithErrors {
 
       return null;
     } finally {
-      if (this.inFlightPathRequests.get(pathId) === fetchPromise) {
+      if (this.inFlightPathRequests.get(pathId) === pathRequest) {
         this.inFlightPathRequests.delete(pathId);
       }
     }
@@ -152,6 +164,11 @@ export class LearningPathApi extends BaseApiWithErrors {
     }
   }
 
+  /** Records a course change made from a path page, so a path detail requested before it is fetched again. */
+  markCourseChanged() {
+    this.courseChangeSeq += 1;
+  }
+
   async refreshPath(pathId: string) {
     this.invalidatePath(pathId);
     return this.ensurePath(pathId);
@@ -161,10 +178,11 @@ export class LearningPathApi extends BaseApiWithErrors {
    * Seeds the listing store from server `load` data. Replaces the list, so each
    * navigation or invalidation starts from the server's page 1.
    */
-  setPathList(paths: LearningPathSummary[], pagination: LearningPathsPagination | null) {
+  setPathList(paths: LearningPathSummary[], pagination: LearningPathsPagination | null, scope: ListScope) {
     this.listPathsRequestSeq += 1;
     this.paths = Array.isArray(paths) ? [...paths] : [];
     this.pathsPagination = pagination;
+    this.pathsScope = scope;
   }
 
   /**
@@ -196,6 +214,7 @@ export class LearningPathApi extends BaseApiWithErrors {
           this.paths = [...this.paths, ...incoming.filter((p) => !seen.has(p.id))];
         }
         this.pathsPagination = result.pagination ?? null;
+        this.pathsScope = { orgId, query: pathListScopeQuery(filters) };
       }
     });
   }
@@ -331,9 +350,25 @@ export class LearningPathApi extends BaseApiWithErrors {
           json: validationResult.data
         }),
       logContext: 'updating learning path',
-      onSuccess: (result) => {
-        if (this.currentPath && (this.currentPath.id === pathId || this.currentPath.publicId === pathId)) {
+      onSuccess: async (result) => {
+        const isCurrentPath =
+          this.currentPath && (this.currentPath.id === pathId || this.currentPath.publicId === pathId);
+        const mayHavePublishedCourses = data.isPublished === true && Boolean(result.data.isPublished);
+        const openPathOwnsNavigation =
+          this.latestRequestedPathId === this.currentPath?.id ||
+          this.latestRequestedPathId === this.currentPath?.publicId;
+        const openPathId = openPathOwnsNavigation ? this.latestRequestedPathId : null;
+
+        if (this.currentPath && isCurrentPath) {
           this.currentPath = { ...this.currentPath, ...result.data };
+        }
+
+        if (mayHavePublishedCourses) {
+          this.markCourseChanged();
+        }
+
+        if (mayHavePublishedCourses && openPathId) {
+          await this.refreshPath(openPathId);
         }
         this.paths = this.paths.map((p) => (p.id === pathId || p.publicId === pathId ? { ...p, ...result.data } : p));
         if (showSuccessToast) {
@@ -426,6 +461,7 @@ class LearnerPathStore extends BaseApiWithErrors {
 
   // Path widget context for the open course (null when the course is in no enrolled path)
   pathContext = $state<CourseInPathContext | null>(null);
+  pathContextSettled = $state(false);
 
   // Derived learner helpers
   activePath = $derived.by(() => {
@@ -588,6 +624,16 @@ class LearnerPathStore extends BaseApiWithErrors {
   async loadPathContext(courseId: string, preferredPublicId?: string): Promise<void> {
     const requestSeq = ++this.pathContextRequestSeq;
     this.pathContext = null;
+    this.pathContextSettled = false;
+
+    try {
+      await this.resolvePathContext(courseId, requestSeq, preferredPublicId);
+    } finally {
+      if (requestSeq === this.pathContextRequestSeq) this.pathContextSettled = true;
+    }
+  }
+
+  private async resolvePathContext(courseId: string, requestSeq: number, preferredPublicId?: string): Promise<void> {
     if (!courseId) return;
 
     if (preferredPublicId) {

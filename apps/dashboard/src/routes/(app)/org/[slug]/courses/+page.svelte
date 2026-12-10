@@ -16,6 +16,7 @@
   import {
     DEFAULT_COURSE_LIST_FILTERS,
     DEFAULT_COURSE_LIST_NEXT,
+    courseListScopeQuery,
     mergeCourseListSearchParams,
     parseCourseListFilters,
     type CourseFormatFilter,
@@ -72,9 +73,10 @@
   const hasMoreCourses = $derived(data.pagination?.hasMore ?? false);
 
   $effect(() => {
-    if (data.courses) {
-      coursesApi.orgCourses = data.courses;
-    }
+    if (!data.courses) return;
+
+    const query = courseListScopeQuery(filtersFromUrl);
+    coursesApi.setOrgCourses(data.courses, { orgId: data.orgId ?? '', query });
   });
 
   function applyFiltersToState(filters: CourseListFilters) {

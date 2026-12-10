@@ -144,7 +144,7 @@ export function registerLearningPathTools(server: McpServer, apiClient: Classroo
 
   registerJsonTool(
     'update_learning_path',
-    `Update a learning path's name, description, slug, price, unlock and enrollment settings, welcome email, certificate, cover image or publish state. ${PATH_TEAM_RULE}`,
+    `Update a learning path's name, description, slug, price, unlock and enrollment settings, welcome email, certificate, cover image, publish state or privacy. A private path (isPrivate true) is hidden from the landing page, catalog and Explore and has no public page, whether or not it is published, and students cannot enroll themselves: they join only through an invite link or when staff add them (for example with add_learning_path_members). Publishing an unpublished path also publishes the courses in it that you teach or administer, when this connection also has course:write; get_learning_path shows each course's isPublished. A course stays unpublished when the connection lacks course:write, when you do not teach or administer it, or when it cannot go live (a template, a compliance course without a deadline, a paid course without a payment link); fix that, then publish it with publish_course. Path publishing skips the go-live readiness check that publish_course runs (for example the landing page, banner and lesson content), so run publish_course on each course first when you want that check. Setting isPublished true on a path that is already published leaves its courses as they are. ${PATH_TEAM_RULE}`,
     ZUpdateLearningPathToolInput,
     WRITE_IDEMPOTENT,
     async (args) => {

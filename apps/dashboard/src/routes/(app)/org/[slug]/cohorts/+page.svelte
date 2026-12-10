@@ -28,7 +28,7 @@
 
   $effect(() => {
     if (data.cohorts) {
-      cohortApi.cohorts = data.cohorts;
+      cohortApi.setCohorts(data.cohorts, data.orgId ?? '');
     }
   });
 

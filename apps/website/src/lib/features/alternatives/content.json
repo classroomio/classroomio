@@ -282,7 +282,7 @@
       ],
       [
         "How does ClassroomIO pricing work?",
-        "There are four plans. Billed yearly, Starter is $39 a month for 200 monthly active learners, Growth is $79 for 1,000 with your own domain, the API and webhooks, and Scale is $190 for 5,000. Month to month they are $78, $158 and $380, so yearly billing is half price. Enterprise is priced by quote and includes SSO."
+        "There are four plans. Billed yearly, Starter is $39 a month for 200 monthly active learners, Growth is $79 for 1,000 with your own domain, the API, webhooks and Zapier, and Scale is $190 for 5,000. Month to month they are $78, $158 and $380, so yearly billing is half price. Enterprise is priced by quote and includes SSO."
       ],
       [
         "Can I use my own domain and branding?",
@@ -294,7 +294,7 @@
       ],
       [
         "Can ClassroomIO connect to the tools I already use?",
-        "Yes. SCORM, Zapier, webhooks and the public API let you move courses and learner data between ClassroomIO and your other tools. There are no native Salesforce or Gainsight connectors."
+        "Yes. Zapier, webhooks and the public API let you move learner data between ClassroomIO and your other tools, including HubSpot and Salesforce through Zapier. There are no native Salesforce or Gainsight connectors."
       ],
       [
         "Can I run ClassroomIO on my own servers?",
@@ -302,7 +302,7 @@
       ],
       [
         "Can I move my courses from another platform?",
-        "Yes. ClassroomIO supports SCORM, so you can migrate your courses from previous LMS platforms and import them into ClassroomIO."
+        "Yes. Every paid plan imports SCORM 1.2 and 2004 packages, so you can bring courses from your previous LMS and keep tracking progress and scores. xAPI and cmi5 are not supported yet."
       ],
       [
         "Is ClassroomIO a full replacement for my current platform?",

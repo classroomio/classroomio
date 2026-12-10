@@ -14,6 +14,11 @@ class ZapierApi extends BaseApiWithErrors {
   private loadRequestSeq = 0;
   private loadInFlight: Promise<unknown> | null = null;
 
+  /**
+   * Fetches the overview; the newest request wins. A failed reload keeps the overview already on screen, so a network
+   * blip does not swap the page, and the Zapier embed in it, for the error state. Only a failed first load leaves it
+   * empty.
+   */
   async load() {
     const requestSeq = ++this.loadRequestSeq;
 
@@ -24,11 +29,6 @@ class ZapierApi extends BaseApiWithErrors {
         if (requestSeq !== this.loadRequestSeq) return;
 
         this.overview = response.data;
-      },
-      onError: () => {
-        if (requestSeq !== this.loadRequestSeq) return;
-
-        this.overview = null;
       }
     });
   }
