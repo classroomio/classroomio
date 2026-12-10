@@ -120,7 +120,7 @@ When the token is valid:
 
 - **First sign-in for a `sub`:**
   - If no ClassroomIO user has that email, ClassroomIO creates one with a random password and `avatar` if present, and binds it to the `sub`.
-  - If the email already belongs to any ClassroomIO account, the exchange is refused (`TOKEN_EXCHANGE_EMAIL_CONFLICT`), even when that person is a member of your organization or has a pending invite or audience row in it. Token Auth never binds a new `sub` to an account it did not create, so an organization's secret cannot open an account its owner made elsewhere. People who already have an account sign in with their own credentials, or reset their password if Token Auth created the account.
+  - If the email already belongs to any ClassroomIO account, the exchange is refused (`TOKEN_EXCHANGE_EMAIL_CONFLICT`), even when that person is a member of your organization or has a pending invite or audience row in it. Token Auth never binds a new `sub` to an account it did not create. A `sub` that was bound to an existing account before this rule was introduced is not unbound and still signs in to that account. People who already have an account sign in with their own credentials, or reset their password if Token Auth created the account.
 - **Later sign-ins:** the bound account is signed in directly. The token's email, name and avatar are not used to re-select or overwrite the account.
 - ClassroomIO adds the user to the organization tied to the signing secret, linking a pending invite or audience row when one exists; otherwise they join with the organization's default role.
 
