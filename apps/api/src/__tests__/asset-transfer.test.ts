@@ -106,6 +106,7 @@ describe.skipIf(!hasDatabase)('cross-org asset transfer', () => {
           .where(eq(schema.asset.id, document.id));
         storage.objects.add(`documents:${sourceKey}`);
         storage.objects.add(`media:thumbnails/${document.id}/poster.jpg`);
+        storage.objects.add(`videos:transcripts/${document.id}/job.vtt`);
 
         const [group] = await tx
           .insert(schema.group)
@@ -150,6 +151,8 @@ describe.skipIf(!hasDatabase)('cross-org asset transfer', () => {
         expect(copiedAsset.thumbnailUrl).toBe(`https://cdn.example/thumbnails/${copiedAsset.id}/poster.jpg`);
         expect(storage.objects.has(`documents:${copiedAsset.storageKey}`)).toBe(true);
         expect(storage.objects.has(`media:thumbnails/${copiedAsset.id}/poster.jpg`)).toBe(true);
+        expect(storage.objects.has(`videos:transcripts/${copiedAsset.id}/job.vtt`)).toBe(true);
+        expect(storage.objects.has(`media:transcripts/${copiedAsset.id}/job.vtt`)).toBe(false);
 
         const [copiedBlock] = await tx
           .select({ data: schema.block.data })

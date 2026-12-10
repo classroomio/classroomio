@@ -7,7 +7,6 @@ import { ZExtractAudioPayload, type TExtractAudioPayload } from '@cio/jobs/paylo
 
 import {
   downloadObjectToTempFile,
-  mediaBucket,
   objectExists,
   safeUnlink,
   uploadFileToBucket,
@@ -193,10 +192,10 @@ export async function processExtractAudio(rawData: unknown): Promise<ExtractAudi
     await transcodeToMp3(inputPath, outputPath);
 
     const audioKey = `audio/${assetId}/${mediaJobId}.mp3`;
-    await uploadFileToBucket(mediaBucket(), audioKey, outputPath, 'audio/mpeg', 'private, max-age=0');
+    await uploadFileToBucket(videosBucket(), audioKey, outputPath, 'audio/mpeg', 'private, max-age=0');
 
     const fileStat = await stat(outputPath);
-    const result: ExtractAudioResult = { bucket: mediaBucket(), key: audioKey, fileSizeBytes: fileStat.size };
+    const result: ExtractAudioResult = { bucket: videosBucket(), key: audioKey, fileSizeBytes: fileStat.size };
 
     await upsertJobStep({
       domain: DOMAIN,

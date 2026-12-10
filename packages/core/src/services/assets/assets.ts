@@ -687,6 +687,9 @@ async function buildAssetStorageCleanupPayload(asset: TAsset): Promise<TAssetSto
       : [
           { bucket: config.bucketVideos, prefix: `${asset.id}/` },
           { bucket: config.bucketMedia, prefix: `thumbnails/${asset.id}/` },
+          { bucket: config.bucketVideos, prefix: `audio/${asset.id}/` },
+          { bucket: config.bucketVideos, prefix: `transcripts/${asset.id}/` },
+          // Files written before audio and transcripts moved out of the public media bucket.
           { bucket: config.bucketMedia, prefix: `audio/${asset.id}/` },
           { bucket: config.bucketMedia, prefix: `transcripts/${asset.id}/` }
         ];
