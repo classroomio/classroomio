@@ -113,6 +113,7 @@
     footerHref: pathsListPath,
     currentId: path.publicId,
     options: switcherOptions,
+    failed: switcherApi.failed,
     onOpen: () => searchPaths(''),
     onSearch: searchPaths
   });

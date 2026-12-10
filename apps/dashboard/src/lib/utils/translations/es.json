@@ -9940,6 +9940,10 @@
     "title_verify": "Verificar un certificado"
   },
   "sidebar_switcher": {
-    "no_matches": "Sin coincidencias"
+    "no_matches": "Sin coincidencias",
+    "load_failed": "No se pudo cargar esta lista.",
+    "retry": "Reintentar",
+    "navigation_failed": "No se pudo abrir esa página. Inténtalo de nuevo.",
+    "current": "Actual"
   }
 }

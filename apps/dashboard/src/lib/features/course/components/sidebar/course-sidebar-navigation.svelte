@@ -55,7 +55,11 @@
   import IdentityChip from '$features/ui/sidebar/identity/identity-chip.svelte';
   import LearningEntityIcon from '$features/ui/learning-entity-icon.svelte';
   import { SidebarSwitcherApi } from '$features/ui/sidebar/api/sidebar-switcher.svelte';
-  import type { SidebarSwitcherConfig, SidebarSwitcherOption } from '$features/ui/sidebar/utils/types';
+  import type {
+    SidebarSwitcherConfig,
+    SidebarSwitcherEntry,
+    SidebarSwitcherOption
+  } from '$features/ui/sidebar/utils/types';
   import { getStudentCourseContinuePath } from '$features/course/utils/student-course-navigation';
 
   interface Props {
@@ -297,16 +301,29 @@
     'ai-tutor'
   ];
 
+  const COURSE_TYPE_SWITCH_KEEPS_PAGE: Record<string, string> = {
+    attendance: 'LIVE_CLASS',
+    compliance: 'COMPLIANCE'
+  };
+
   const switcherApi = new SidebarSwitcherApi();
   const studentPathNodes = $derived(isStudent ? (learnerPathStore.pathContext?.nodes ?? null) : null);
+  const isWaitingForStudentPath = $derived(isStudent && !!mirrorPublicId && !studentPathNodes);
   const currentCoursePage = $derived(currentPath.match(/\/courses\/[^/]+\/([^/?#]+)/)?.[1] ?? '');
 
-  function getSwitchCourseHref(courseId: string) {
-    if (isStudent) return getStudentCourseContinuePath(courseId);
+  function getKeptCoursePage(targetCourseType: string | null | undefined) {
+    if (COURSE_SWITCH_KEEPS_PAGE.includes(currentCoursePage)) return currentCoursePage;
 
-    const keptPage = COURSE_SWITCH_KEEPS_PAGE.includes(currentCoursePage) ? currentCoursePage : undefined;
+    const requiredCourseType = COURSE_TYPE_SWITCH_KEEPS_PAGE[currentCoursePage];
+    if (requiredCourseType && requiredCourseType === targetCourseType) return currentCoursePage;
 
-    return getNavItemRoute(courseId, keptPage, '/courses');
+    return undefined;
+  }
+
+  function getSwitchCourseHref(entry: SidebarSwitcherEntry) {
+    if (isStudent) return getStudentCourseContinuePath(entry.id);
+
+    return getNavItemRoute(entry.id, getKeptCoursePage(entry.courseType), '/courses');
   }
 
   const switcherOptions = $derived.by((): SidebarSwitcherOption[] | null => {
@@ -319,11 +336,13 @@
       }));
     }
 
-    return switcherApi.entries?.map((entry) => ({ ...entry, href: getSwitchCourseHref(entry.id) })) ?? null;
+    if (isWaitingForStudentPath) return null;
+
+    return switcherApi.entries?.map((entry) => ({ ...entry, href: getSwitchCourseHref(entry) })) ?? null;
   });
 
   function loadSwitcherOptions() {
-    if (studentPathNodes) return;
+    if (studentPathNodes || isWaitingForStudentPath) return;
 
     if (isStudent) {
       void switcherApi.listEnrolledCourses();
@@ -340,6 +359,7 @@
     footerHref: coursesListPath,
     currentId: id,
     options: switcherOptions,
+    failed: !studentPathNodes && !isWaitingForStudentPath && switcherApi.failed,
     onOpen: loadSwitcherOptions,
     onSearch: isStudent ? undefined : (search) => void switcherApi.searchOrgCourses(search)
   });

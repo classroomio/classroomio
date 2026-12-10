@@ -47,7 +47,7 @@
 
   const siteName = $derived($currentOrg.siteName);
   const showCoursePublishBadge = $derived(!$isStudentExperience);
-  const compactHeader = new MediaQuery('max-width: 1023px');
+  const compactHeader = new MediaQuery('(max-width: 1023px)');
   const isPublicCourse = $derived(courseApi.course?.type === 'PUBLIC');
   const singleActivityKind = $derived.by(() => {
     const course = courseApi.course;

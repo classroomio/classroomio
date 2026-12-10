@@ -3,11 +3,13 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import * as Command from '@cio/ui/base/command';
+  import { Button } from '@cio/ui/base/button';
   import { Skeleton } from '@cio/ui/base/skeleton';
   import CheckIcon from '@lucide/svelte/icons/check';
   import LockIcon from '@lucide/svelte/icons/lock';
   import { t } from '$lib/utils/functions/translations';
   import { DebouncedSearch } from '$lib/utils/functions/debounced-search.svelte';
+  import { snackbar } from '$features/ui/snackbar/store';
   import type { SidebarSwitcherConfig, SidebarSwitcherOption } from './utils/types';
 
   interface Props {
@@ -28,18 +30,33 @@
     return config.options.filter((option) => option.title.toLowerCase().includes(needle));
   });
 
+  async function navigateTo(href: string) {
+    try {
+      await goto(resolve(href, {}));
+      onNavigate();
+    } catch {
+      snackbar.error('sidebar_switcher.navigation_failed');
+    }
+  }
+
   function openOption(option: SidebarSwitcherOption) {
     if (option.isLocked) return;
 
-    onNavigate();
-    if (option.id === config.currentId) return;
+    if (option.id === config.currentId) {
+      onNavigate();
+      return;
+    }
 
-    void goto(resolve(option.href, {}));
+    void navigateTo(option.href);
   }
 
-  function openFooter() {
-    onNavigate();
-    void goto(resolve(config.footerHref, {}));
+  function retryLoad() {
+    if (config.onSearch) {
+      config.onSearch(search.draft);
+      return;
+    }
+
+    config.onOpen();
   }
 
   onDestroy(() => search.destroy());
@@ -59,7 +76,12 @@
     </div>
 
     <Command.List class="max-h-64">
-      {#if visibleOptions === null}
+      {#if config.failed}
+        <div class="flex items-center justify-between gap-2 px-3 py-2">
+          <p class="ui:text-muted-foreground text-sm">{$t('sidebar_switcher.load_failed')}</p>
+          <Button size="sm" variant="outline" onclick={retryLoad}>{$t('sidebar_switcher.retry')}</Button>
+        </div>
+      {:else if visibleOptions === null}
         <div class="flex flex-col gap-2 px-3 py-2">
           <Skeleton class="h-4 w-40" />
           <Skeleton class="h-4 w-32" />
@@ -74,6 +96,7 @@
             value={option.id}
             disabled={option.isLocked}
             onSelect={() => openOption(option)}
+            aria-current={isCurrent ? 'page' : undefined}
             class={['h-9 cursor-pointer gap-2 rounded-lg px-3', isCurrent && 'switcher-current font-medium']}
           >
             <span class="flex size-4 flex-none">
@@ -82,6 +105,9 @@
               {/if}
             </span>
             <span class="truncate">{option.title}</span>
+            {#if isCurrent}
+              <span class="sr-only">{$t('sidebar_switcher.current')}</span>
+            {/if}
             {#if option.isLocked}
               <LockIcon class="ml-auto size-3.5" aria-label={$t('generic.locked')} />
             {/if}
@@ -94,7 +120,7 @@
 
     <Command.Item
       value="sidebar-switcher-footer"
-      onSelect={openFooter}
+      onSelect={() => void navigateTo(config.footerHref)}
       class="switcher-footer h-9 cursor-pointer rounded-lg px-3 font-medium"
     >
       {config.footerLabel}

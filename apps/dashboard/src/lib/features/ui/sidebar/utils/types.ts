@@ -6,6 +6,7 @@ export interface SidebarSwitcherEntry {
   id: string;
   title: string;
   isLocked?: boolean;
+  courseType?: string | null;
 }
 
 export interface SidebarSwitcherOption extends SidebarSwitcherEntry {
@@ -19,6 +20,7 @@ export interface SidebarSwitcherConfig {
   footerHref: string;
   currentId: string;
   options: SidebarSwitcherOption[] | null;
+  failed: boolean;
   onOpen: () => void;
   onSearch?: (search: string) => void;
 }

@@ -9940,6 +9940,10 @@
     "title_verify": "Verificare un certificato"
   },
   "sidebar_switcher": {
-    "no_matches": "Nessuna corrispondenza"
+    "no_matches": "Nessuna corrispondenza",
+    "load_failed": "Impossibile caricare questo elenco.",
+    "retry": "Riprova",
+    "navigation_failed": "Impossibile aprire la pagina. Riprova.",
+    "current": "Attuale"
   }
 }

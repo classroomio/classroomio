@@ -9940,6 +9940,10 @@
     "title_verify": "Bekræft et certifikat"
   },
   "sidebar_switcher": {
-    "no_matches": "Ingen resultater"
+    "no_matches": "Ingen resultater",
+    "load_failed": "Listen kunne ikke indlæses.",
+    "retry": "Prøv igen",
+    "navigation_failed": "Siden kunne ikke åbnes. Prøv igen.",
+    "current": "Nuværende"
   }
 }

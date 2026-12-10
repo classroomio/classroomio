@@ -127,6 +127,7 @@
     footerHref: cohortsListPath,
     currentId: id,
     options: switcherOptions,
+    failed: switcherApi.failed,
     onOpen: () => void switcherApi.listCohorts($currentOrg.id)
   });
 </script>

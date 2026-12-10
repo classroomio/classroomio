@@ -9940,6 +9940,10 @@
     "title_verify": "Sertifikayı doğrulama"
   },
   "sidebar_switcher": {
-    "no_matches": "Eşleşme yok"
+    "no_matches": "Eşleşme yok",
+    "load_failed": "Bu liste yüklenemedi.",
+    "retry": "Tekrar dene",
+    "navigation_failed": "Bu sayfa açılamadı. Tekrar deneyin.",
+    "current": "Geçerli"
   }
 }

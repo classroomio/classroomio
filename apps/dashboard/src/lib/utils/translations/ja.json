@@ -9944,6 +9944,10 @@
     "title_verify": "証明書を検証する"
   },
   "sidebar_switcher": {
-    "no_matches": "一致する項目はありません"
+    "no_matches": "一致する項目はありません",
+    "load_failed": "このリストを読み込めませんでした。",
+    "retry": "再試行",
+    "navigation_failed": "ページを開けませんでした。もう一度お試しください。",
+    "current": "現在"
   }
 }

@@ -18,6 +18,7 @@
 
   let { icon: Icon, label, title = null, meta = '', switcher, particles }: Props = $props();
 
+  const descriptionId = $props.id();
   const sidebar = useSidebar();
   const isCollapsed = $derived(!sidebar.open && !sidebar.isMobile);
 
@@ -42,6 +43,7 @@
             type="button"
             title={isCollapsed ? (title ?? label) : undefined}
             aria-label={switcher.switchLabel}
+            aria-describedby={title ? descriptionId : undefined}
             aria-haspopup="listbox"
             data-testid="sidebar-identity"
             data-hovered={isHovered}
@@ -76,8 +78,12 @@
               {/if}
             </span>
 
+            {#if title}
+              <span id={descriptionId} class="sr-only">{meta ? `${title}, ${meta}` : title}</span>
+            {/if}
+
             {#if !isCollapsed}
-              <span class="flex w-full flex-col gap-1.5">
+              <span class="flex w-full flex-col gap-1.5" aria-hidden="true">
                 {#if title}
                   <span class="ui:text-foreground line-clamp-2 text-[13px] leading-[1.35] font-semibold">{title}</span>
                   {#if meta}

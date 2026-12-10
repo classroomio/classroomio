@@ -9940,6 +9940,10 @@
     "title_verify": "Xác minh chứng chỉ"
   },
   "sidebar_switcher": {
-    "no_matches": "Không có kết quả phù hợp"
+    "no_matches": "Không có kết quả phù hợp",
+    "load_failed": "Không thể tải danh sách này.",
+    "retry": "Thử lại",
+    "navigation_failed": "Không thể mở trang đó. Vui lòng thử lại.",
+    "current": "Hiện tại"
   }
 }

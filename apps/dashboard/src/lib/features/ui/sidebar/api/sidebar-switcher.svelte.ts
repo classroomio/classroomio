@@ -5,12 +5,9 @@ import type { ListSwitcherCohortsRequest, SidebarSwitcherEntry } from '../utils/
 
 const SWITCHER_PAGE_SIZE = '20';
 
-/**
- * Loads the items the sidebar identity card can switch to. Each sidebar owns an
- * instance, so searching here never touches the state of the list pages.
- */
 export class SidebarSwitcherApi extends BaseApi {
   entries = $state<SidebarSwitcherEntry[] | null>(null);
+  failed = $state(false);
 
   #requestSeq = 0;
   #loadedKey = '';
@@ -28,8 +25,14 @@ export class SidebarSwitcherApi extends BaseApi {
       onSuccess: (response) => {
         if (requestSeq !== this.#requestSeq) return;
 
-        this.entries = (response.data ?? []).map((course) => ({ id: course.id, title: course.title }));
-      }
+        this.failed = false;
+        this.entries = (response.data ?? []).map((course) => ({
+          id: course.id,
+          title: course.title,
+          courseType: course.type
+        }));
+      },
+      onError: () => this.#markFailed(requestSeq)
     });
   }
 
@@ -39,15 +42,17 @@ export class SidebarSwitcherApi extends BaseApi {
     const requestSeq = ++this.#requestSeq;
 
     await this.execute<GetUserEnrolledCoursesRequest>({
-      requestFn: () => classroomio.organization.courses.enrolled.$get({ query: {} }),
+      requestFn: () => classroomio.organization.courses.enrolled.$get({ query: { nonPathOnly: true } }),
       logContext: 'listing enrolled courses for the sidebar switcher',
       onSuccess: (response) => {
         if (requestSeq !== this.#requestSeq) return;
 
+        this.failed = false;
         this.entries = (response.data ?? []).map((course) => ({ id: course.id, title: course.title }));
       },
       onError: () => {
         this.#loadedKey = '';
+        this.#markFailed(requestSeq);
       }
     });
   }
@@ -73,8 +78,10 @@ export class SidebarSwitcherApi extends BaseApi {
         if (requestSeq !== this.#requestSeq) return;
 
         const paths = Array.isArray(response.data) ? response.data : [];
+        this.failed = false;
         this.entries = paths.map((path) => ({ id: path.publicId ?? path.id, title: path.name }));
-      }
+      },
+      onError: () => this.#markFailed(requestSeq)
     });
   }
 
@@ -89,12 +96,21 @@ export class SidebarSwitcherApi extends BaseApi {
       onSuccess: (response) => {
         if (requestSeq !== this.#requestSeq) return;
 
+        this.failed = false;
         this.entries = (response.data ?? []).map((cohort) => ({ id: cohort.id, title: cohort.name }));
       },
       onError: () => {
         this.#loadedKey = '';
+        this.#markFailed(requestSeq);
       }
     });
+  }
+
+  #markFailed(requestSeq: number) {
+    if (requestSeq !== this.#requestSeq) return;
+
+    this.entries = null;
+    this.failed = true;
   }
 
   #claimLoad(key: string): boolean {

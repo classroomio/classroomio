@@ -9938,6 +9938,10 @@
     "title_verify": "Verify a certificate"
   },
   "sidebar_switcher": {
-    "no_matches": "No matches"
+    "no_matches": "No matches",
+    "load_failed": "Couldn't load this list.",
+    "retry": "Try again",
+    "navigation_failed": "Couldn't open that page. Try again.",
+    "current": "Current"
   }
 }
