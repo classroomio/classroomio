@@ -1,6 +1,7 @@
 @import 'tailwindcss' prefix(ui);
 @import 'tw-animate-css';
 @import './custom/animation/marketing-layers.css';
+@import './custom/animation/machines/machines.css';
 
 @source './**/*.{html,js,ts,svelte}';
 @source '../node_modules/layerchart/dist';
