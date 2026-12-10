@@ -3831,6 +3831,7 @@
         "next": "Próximo"
       },
       "back_to_path": "Voltar ao percurso",
+      "back_to_cohort": "Voltar para a coorte",
       "identity": {
         "label": "Curso",
         "lessons": "{count, plural, one {# aula} other {# aulas}}",
@@ -8763,7 +8764,8 @@
       "courses_title": "Meus cursos",
       "course_paths_title": "Percursos do curso",
       "course_paths_description": "Os cursos que fazem parte de um percurso de aprendizagem indicam a qual percurso pertencem.",
-      "currently_learning": "Atualmente aprendendo"
+      "currently_learning": "Atualmente aprendendo",
+      "view_completed_courses": "Ver cursos concluídos"
     },
     "detail": {
       "course_heading": "Cursos do caminho",
@@ -8844,7 +8846,7 @@
       "remove": {
         "title": "Remover aluno",
         "title_non_student": "Remover membro",
-        "confirm": "Tem certeza de que deseja remover {name} deste roteiro de aprendizagem? Eles manterão o acesso e o progresso do curso.",
+        "confirm": "Tem certeza de que deseja remover {name} deste caminho de aprendizagem? A pessoa perderá o acesso aos cursos concedido por este caminho, mas manterá o progresso.",
         "confirm_non_student": "Tem certeza que deseja remover {name} desta trilha? Essa pessoa perderá o acesso para gerenciar esta trilha.",
         "cancel": "Cancelar",
         "yes": "Remover"
@@ -9039,6 +9041,7 @@
     "listing": {
       "title": "Caminhos de Aprendizagem",
       "subtitle": "Crie e gerencie experiências de aprendizagem estruturadas que guiam os alunos por vários cursos.",
+      "learn_more": "Saiba como funcionam os caminhos de aprendizagem",
       "create_path": "Criar Trilha de Aprendizagem",
       "load_error_title": "Falha ao carregar caminhos de aprendizagem",
       "load_more": "Carregar mais",
@@ -9120,6 +9123,7 @@
       "title": "Configure seu caminho",
       "subtitle": "Conclua estas etapas para lançar {name} para seus alunos.",
       "summary": "Um caminho é ativado assim que seus cursos são encomendados, precificados e definidos como Ativos.",
+      "learn_more": "Leia o guia de caminhos de aprendizagem",
       "progress": "{completed} de {total} concluídos",
       "done": "Concluído",
       "launch_title": "{count} {count, plural, =1 {etapa} other {etapas}} restantes para lançar",

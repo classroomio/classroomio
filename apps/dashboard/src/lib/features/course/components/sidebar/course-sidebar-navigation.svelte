@@ -35,6 +35,7 @@
 
   import { NAV_IDS } from './constants';
   import { complianceApi, courseApi } from '$features/course/api';
+  import { courseOriginStore } from '$features/course/store/course-origin.svelte';
   import { learnerPathStore } from '$features/learning-path/api/learning-path.svelte';
   import { t } from '$lib/utils/functions/translations';
   import { IS_AI_ENABLED } from '$lib/utils/constants/ai';
@@ -269,11 +270,25 @@
     ].filter((item) => !item.show || item.show())
   );
 
-  const backLinkLabel = $derived(
-    mirrorPublicId || learnerPathStore.pathContext
-      ? $t('course.sidebar.back_to_path')
-      : $t('course.sidebar.identity.back_to_list')
-  );
+  const courseOrigin = $derived(courseOriginStore.getFor(id));
+
+  const backLink = $derived.by(() => {
+    if (mirrorPublicId) {
+      return { href: `/lms/paths/${mirrorPublicId}`, label: $t('course.sidebar.back_to_path') };
+    }
+
+    if (courseOrigin) {
+      const labelKey = courseOrigin.kind === 'cohort' ? 'course.sidebar.back_to_cohort' : 'course.sidebar.back_to_path';
+
+      return { href: courseOrigin.href, label: $t(labelKey) };
+    }
+
+    if (learnerPathStore.pathContext) {
+      return { href: learnerPathStore.pathContext.pathHref, label: $t('course.sidebar.back_to_path') };
+    }
+
+    return { href: coursesListPath, label: $t('course.sidebar.identity.back_to_list') };
+  });
 
   const identityMeta = $derived.by(() => {
     if (isStudent) {
@@ -505,14 +520,7 @@
 </script>
 
 <Sidebar.Group class="pt-0!">
-  <BackButton
-    href={resolve(
-      mirrorPublicId ? `/lms/paths/${mirrorPublicId}` : (learnerPathStore.pathContext?.pathHref ?? coursesListPath),
-      {}
-    )}
-    label={backLinkLabel}
-    class="mt-2 px-2! py-2!"
-  />
+  <BackButton href={resolve(backLink.href, {})} label={backLink.label} class="mt-2 px-2! py-2!" />
 
   <SidebarIdentity
     icon={CourseIcon}

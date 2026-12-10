@@ -740,3 +740,13 @@ Media notes:
 5. Capture media only after written procedures and exact UI labels are verified.
 
 For future revisions, verify current behavior against the product, update `last_reviewed`, check links and media, and validate/build the Help Center.
+
+## Follow-up priorities after Learning Paths discoverability
+
+Recorded from [issue #1782](https://github.com/classroomio/classroomio/issues/1782) for sequencing after the Learning Paths section and agent-discovery work. Each entry is a starting brief, not verified product documentation.
+
+1. **Course visibility and enrollment decision guide.** Turn `troubleshooting-and-reference/enrollment-and-visibility-reference` into a decision guide comparing unpublished content, private courses, private paths, path-only courses, self-enrollment, and anonymous **Public** courses. Show what appears in Explore or on the public site and how access is granted. Link to it from course and path publishing.
+2. **Verify a course certificate.** A direct task for anyone holding a QR or verification code. Explain **Valid**, **Expired**, and **Revoked**, and distinguish the public course-certificate verification flow from learning path certificate IDs. Link the admin steps for revocation and reinstatement.
+3. **Choose a lesson block.** Under **Build lessons**, with linkable sections for Flashcards, Tabs, Chart, Process, Multiple Choice, and HTML. Explain what is practice, what is graded, and what is saved. Search for **flashcards** currently returns only the general editor guide.
+4. **SCORM entry page.** A short entry page for the existing SCORM group, plus a named SCORM area in `apps/website/src/lib/data/ui-feature-map.ts`. Help readers choose between a standalone SCORM course and a package inside a course, then route them to results, tracking diagnostics, the API, or self-hosting.
+5. **Analytics drill-down.** A searchable entry for finding and exporting the students behind a chart, linking the organization, course, and cohort instructions. Search for **analytics drill down** currently returns download articles first.

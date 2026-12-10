@@ -1,0 +1,103 @@
+---
+title: Invite, add, and remove students in a learning path
+description: Enroll students in every course of a learning path at once, by direct add, email, join link or CSV import, and remove them when access should end.
+last_reviewed: '2026-12-10'
+---
+
+Open the learning path's **People** page and select **Add** to enroll students directly, invite them by email, or share a join link. Each student you enroll gets every course in the path, and removing a student ends the course access the path gave them.
+
+![Learning path People page with the student list and the About path enrollment note](./images/invite-add-and-remove-learning-path-students/overview.webp)
+
+## Before you start
+
+- Organization administrators can use every option below. Tutors of the path can create, share and turn off the invite link. Only administrators can add existing organization students, invite by email, import students, add tutors, or change someone's role.
+- Every student you enroll becomes a member of your organization and counts toward your plan's student limit. When the limit is reached, **People** shows "You have reached your student limit. Upgrade to add more students."
+- These methods work whether or not the path is published, private, paid or open to self-enrollment. Students can take a course once it is published.
+
+## What a student gets
+
+When a student joins, ClassroomIO enrolls them in every course in the path, including unpublished ones. Work they already did in those courses counts toward the path, so a student can finish it straight away. Students who join with the invite link or enroll themselves get the path's welcome email the first time they join. So do students already in your organization whom you add from **People** or include in an audience import while the email option is on. People new to your organization get the invitation email instead. Edit it in the path's **Settings** under **Welcome email**.
+
+## Open the add dialog
+
+Open the learning path and select **People** in its sidebar, then select **Add**. You can also select **Invite** in the path's **⋮** menu. The **Add students to path** dialog opens.
+
+## Add existing students directly
+
+Use this for people already in your organization's audience. Administrators only.
+
+### 1. Choose the students
+
+On **Add Students**, under **Add existing org students**, search and select each student.
+
+### 2. Choose whether to email them
+
+Leave **Send course access email** on to let them know, or turn it off to enroll them quietly.
+
+### 3. Grant access
+
+Select **Grant Access**. When you add more than 50 students at once, ClassroomIO enrolls them in the background and shows its progress.
+
+## Invite by email
+
+Use this for people who may not have an account yet. Administrators only.
+
+### 1. Enter the addresses
+
+On **Add Students**, under **Invite by email**, enter the **Email Addresses**, separated by commas or new lines.
+
+### 2. Choose whether to send the invitation
+
+Leave **Send invitation email to imported users** on so new people receive an invitation to your organization.
+
+### 3. Add them
+
+Select **Add students**. People who already have a ClassroomIO account are enrolled straight away. Everyone else is enrolled in the path when they accept the invitation.
+
+## Share an invite link
+
+Anyone who opens the link and signs in can join the path and every course in it, so share it only with people who should have access.
+
+### 1. Create the link
+
+Open the **Invite link** tab and select **Create invite link**.
+
+### 2. Share it
+
+Select **Copy invite link** and send it. People who open it see **Join learning path** and, after joining, land on the path in the LMS. The tab counts how many people have joined with the link.
+
+### 3. Turn it off when you're done
+
+Turn off **Link is active** to stop new people joining. People who already joined keep their access. Turn it back on to reuse the same link.
+
+## Assign paths when importing students
+
+To enroll many people at once from a spreadsheet, open **Audience → Import Users**. In the **Learning Path Access** section, choose **All learning paths** or **Select specific learning paths**. See [Import learners from a CSV file](/manage-learners/import-learners-from-a-csv-file).
+
+The **Assign to Courses** bulk action in **Audience** assigns individual courses, not learning paths.
+
+## Find a student and their progress
+
+The **People** table lists each person's **Path progress**, **Current course**, **Last login at** and **Enrolled** date. Search by name or email, or filter by role or progress: **Not started**, **In progress** or **Completed**. Select **View** in a row's menu to see that student's progress in each course of the path.
+
+## Remove a student
+
+:::warning[Removing a student ends their path access]
+The student loses access to the path's courses unless they also have access from elsewhere, such as a direct enrollment or a cohort. Their progress is kept.
+:::
+
+1. Open the student's row menu on **People** and select **Remove**.
+2. Confirm with **Remove**. ClassroomIO shows "Student removed from path".
+
+To end access to one course only, remove the student from that course's **People** page instead.
+
+## Add or change tutors
+
+Administrators can add organization tutors on the **Invite Tutors** tab, and use **Make tutor** or **Make student** in a person's row menu. A path tutor can manage the path but gets no student enrollment in its courses. Making a student a tutor ends the course access the path gave them as a student. Removing a tutor takes away their access to manage the path.
+
+## Related guides
+
+- [Understand learning paths](/learning-paths/understand-learning-paths) — how path access works
+- [Set learning path visibility and enrollment](/learning-paths/set-learning-path-visibility-and-enrollment) — let students join on their own instead
+- [Track a learning path with analytics](/analytics-and-reporting/track-a-learning-path-with-analytics) — follow the students you enrolled
+- [Join and complete a learning path](/learner-guides/join-and-complete-a-learning-path) — what students see after they join

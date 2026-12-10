@@ -897,3 +897,11 @@ export type CourseMemberCertificateEvents = Extract<
   InferResponseType<GetCourseMemberCertificateRequest>,
   { success: true }
 >['data']['events'];
+
+export type CourseOriginKind = 'learning-path' | 'cohort';
+
+export type CourseOrigin = {
+  courseId: string;
+  kind: CourseOriginKind;
+  href: string;
+};
