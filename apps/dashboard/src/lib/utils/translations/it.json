@@ -4299,6 +4299,9 @@
           "teacher_summary": "{required} obbligatori · {optional} facoltativi"
         },
         "content_progression_locked_description_activity": "Questo pacchetto si sblocca dopo aver completato l'elemento richiesto precedente del corso.",
+        "content_path_locked_title": "Completa prima il corso precedente",
+        "content_path_locked_description": "Questo corso si sblocca dopo che hai completato i corsi precedenti in “{path}”.",
+        "content_path_locked_description_named": "Completa prima “{title}” in “{path}”. Questo corso si sblocca dopo che hai completato tutti i corsi precedenti.",
         "activities": {
           "not_available_title": "Pacchetto non ancora disponibile",
           "not_available_description": "Questo pacchetto SCORM è ancora in fase di configurazione. Riprova più tardi.",

@@ -4299,6 +4299,9 @@
           "teacher_summary": "{required} zorunlu · {optional} isteğe bağlı"
         },
         "content_progression_locked_description_activity": "Bu paket, kurstaki önceki gerekli öğeyi tamamladıktan sonra açılır.",
+        "content_path_locked_title": "Önce önceki kursu tamamlayın",
+        "content_path_locked_description": "Bu kursun kilidi, “{path}” içinde ondan önceki kursları tamamladığınızda açılır.",
+        "content_path_locked_description_named": "Önce “{path}” içindeki “{title}” kursunu tamamlayın. Bu kursun kilidi, ondan önceki tüm kursları tamamladığınızda açılır.",
         "activities": {
           "not_available_title": "Paket henüz mevcut değil",
           "not_available_description": "Bu SCORM paketi henüz kurulma aşamasındadır. Lütfen kısa süre sonra tekrar kontrol edin.",

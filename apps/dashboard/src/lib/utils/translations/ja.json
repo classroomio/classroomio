@@ -4449,6 +4449,9 @@
           "teacher_summary": "{required} 必須 · {optional} オプション"
         },
         "content_progression_locked_description_activity": "このパッケージは、コース内で直前の必須項目を完了すると利用できるようになります。",
+        "content_path_locked_title": "最初に前のコースを完了してください",
+        "content_path_locked_description": "「{path}」でこのコースより前のコースをすべて完了すると、このコースのロックが解除されます。",
+        "content_path_locked_description_named": "まず「{path}」の「{title}」を完了してください。このコースより前のコースをすべて完了すると、ロックが解除されます。",
         "add_content_created_activity": "SCORMパッケージを作成しました！",
         "add_content_create_another_activity": "別のパッケージを作成",
         "view": "表示",

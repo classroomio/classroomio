@@ -34,6 +34,7 @@ const mocks = vi.hoisted(() => ({
   countIssuedCertificates: vi.fn(),
   countActivePathStudents: vi.fn(),
   getCourseGroupIds: vi.fn(),
+  getCourseById: vi.fn(async () => [{ title: 'Course 0' }]),
   getGroupMemberIdByGroupAndProfile: vi.fn(),
   insertGroupMembersOnConflictDoNothing: vi.fn(),
   getMemberCourseProgress: vi.fn(),
@@ -112,7 +113,8 @@ vi.mock('@cio/db/queries/group', () => ({
 }));
 
 vi.mock('@cio/db/queries/course/course', () => ({
-  getCourseGroupIds: mocks.getCourseGroupIds
+  getCourseGroupIds: mocks.getCourseGroupIds,
+  getCourseById: mocks.getCourseById
 }));
 
 vi.mock('@cio/db/queries/organization', () => ({

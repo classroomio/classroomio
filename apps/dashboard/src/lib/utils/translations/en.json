@@ -4446,6 +4446,9 @@
           "teacher_summary": "{required} required · {optional} optional"
         },
         "content_progression_locked_description_activity": "This package unlocks after you finish the previous required item in the course.",
+        "content_path_locked_title": "Complete the previous course first",
+        "content_path_locked_description": "This course unlocks once you finish the courses before it in “{path}”.",
+        "content_path_locked_description_named": "Finish “{title}” in “{path}” first. This course unlocks once you finish every course before it.",
         "add_content_created_activity": "SCORM package has been created successfully!",
         "add_content_create_another_activity": "Create another package",
         "view": "View",

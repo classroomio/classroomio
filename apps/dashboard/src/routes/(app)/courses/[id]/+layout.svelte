@@ -16,6 +16,7 @@
   import ContentCreateModal from '$features/course/components/content/content-create-modal.svelte';
   import CourseCompletionModal from '$features/course/components/ceritficate/course-completion-modal.svelte';
   import CopyCourseModal from '$features/course/components/copy-course-modal.svelte';
+  import StudentContentLockedNotice from '$features/course/components/student-content-locked-notice.svelte';
   import { aiAssistantPanelDefinition, ContentAskAiBar, AI_ASSISTANT_PANEL_ID } from '$features/ai-assistant';
   import {
     getContentAskAiBarWidthClass,
@@ -150,6 +151,9 @@
   );
 
   const isEditingLesson = $derived(currentPath.includes('/lessons/') && isEditMode);
+  const isCoursePagePathLocked = $derived(
+    $isCourseLearnerView && !isContentPage && Boolean(courseApi.course?.pathLock)
+  );
 
   const showContentAskAiBar = $derived(
     isCourseReady &&
@@ -300,6 +304,10 @@
           title={$t('common.loading_states.opening_course.title')}
           caption={$t('common.loading_states.opening_course.caption')}
         />
+      </div>
+    {:else if isCoursePagePathLocked}
+      <div class="mx-auto w-full max-w-3xl px-4 py-10">
+        <StudentContentLockedNotice reason="path_locked" />
       </div>
     {:else}
       {#if isExercisePage}

@@ -3355,6 +3355,9 @@
           "teacher_summary": "обязательных: {required} · необязательных: {optional}"
         },
         "content_progression_locked_description_activity": "Этот пакет становится доступным после завершения предыдущего обязательного элемента курса.",
+        "content_path_locked_title": "Сначала завершите предыдущий курс",
+        "content_path_locked_description": "Этот курс откроется после завершения предыдущих курсов в «{path}».",
+        "content_path_locked_description_named": "Сначала завершите «{title}» в «{path}». Этот курс откроется после завершения всех предыдущих курсов.",
         "activities": {
           "not_available_title": "Пакет пока недоступен",
           "not_available_description": "Этот SCORM-пакет всё ещё настраивается. Пожалуйста, зайдите позже.",

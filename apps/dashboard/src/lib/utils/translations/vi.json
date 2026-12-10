@@ -3355,6 +3355,9 @@
           "teacher_summary": "{required} bắt buộc · {optional} tùy chọn"
         },
         "content_progression_locked_description_activity": "Gói này sẽ được mở khóa sau khi bạn hoàn thành mục yêu cầu trước đó trong khóa học.",
+        "content_path_locked_title": "Hoàn thành khóa học trước đó trước",
+        "content_path_locked_description": "Khóa học này sẽ mở khóa sau khi bạn hoàn thành các khóa học trước nó trong “{path}”.",
+        "content_path_locked_description_named": "Hãy hoàn thành “{title}” trong “{path}” trước. Khóa học này sẽ mở khóa sau khi bạn hoàn thành tất cả các khóa học trước nó.",
         "activities": {
           "not_available_title": "Gói chưa khả dụng",
           "not_available_description": "Gói SCORM này vẫn đang được thiết lập. Vui lòng quay lại sau.",

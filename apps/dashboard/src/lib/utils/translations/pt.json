@@ -3355,6 +3355,9 @@
           "teacher_summary": "{required} obrigatórios · {optional} opcionais"
         },
         "content_progression_locked_description_activity": "Este pacote será desbloqueado após a conclusão do item obrigatório anterior no curso.",
+        "content_path_locked_title": "Conclua o curso anterior primeiro",
+        "content_path_locked_description": "Este curso é desbloqueado depois que você concluir os cursos anteriores de “{path}”.",
+        "content_path_locked_description_named": "Conclua primeiro “{title}” em “{path}”. Este curso é desbloqueado depois que você concluir todos os cursos anteriores.",
         "activities": {
           "not_available_title": "Pacote ainda não disponível",
           "not_available_description": "Este pacote SCORM ainda está sendo configurado. Volte em breve.",

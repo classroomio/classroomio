@@ -3355,6 +3355,9 @@
           "teacher_summary": "{required} påkrævede · {optional} valgfrie"
         },
         "content_progression_locked_description_activity": "Denne pakke låses op, når du er færdig med det forrige obligatoriske element i kurset.",
+        "content_path_locked_title": "Fuldfør det forrige kursus først",
+        "content_path_locked_description": "Dette kursus låses op, når du har gjort kurserne før det i “{path}” færdige.",
+        "content_path_locked_description_named": "Gør “{title}” i “{path}” færdigt først. Dette kursus låses op, når du har gjort alle kurser før det færdige.",
         "activities": {
           "not_available_title": "Pakken er endnu ikke tilgængelig",
           "not_available_description": "Denne SCORM-pakke er stadig under opsætning. Tjek venligst igen snart.",

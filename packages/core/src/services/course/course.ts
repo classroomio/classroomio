@@ -67,6 +67,7 @@ import { invalidateAnalyticsCourseStructure } from '../../utils/redis/analytics-
 import { invalidateOrgStats } from '../../utils/redis/org-stats-cache';
 import { captureCourseEvent, captureServerEvent, type TEventSource } from '../posthog';
 import { annotateCourseContentWithProgression } from './progression';
+import { getCoursePathLockForStudent } from '../learning-path/course-lock';
 import { buildCourseContent, calcPercentageWithRounding, DEFAULT_CONTENT_GROUPING, type CourseContent } from './utils';
 import { assertNoActivitiesForPublicConversion, getPublicConversionOffenders } from './public-course-guard';
 
@@ -315,6 +316,9 @@ export async function getCourse(courseId?: string, slug?: string, profileId?: st
       throw new AppError('Course not found', ErrorCodes.COURSE_NOT_FOUND, 404);
     }
 
+    const pathLock =
+      profileId && roleId === ROLE.STUDENT ? await getCoursePathLockForStudent(course.id, profileId) : null;
+
     const content = profileId
       ? await annotateCourseContentWithProgression({
           courseId: course.id,
@@ -322,7 +326,8 @@ export async function getCourse(courseId?: string, slug?: string, profileId?: st
           roleId,
           progressionMode,
           contentRows: course.contentItems,
-          isContentGroupingEnabled
+          isContentGroupingEnabled,
+          isPathLocked: pathLock !== null
         })
       : buildCourseContent(course.contentItems, isContentGroupingEnabled);
 
@@ -335,6 +340,7 @@ export async function getCourse(courseId?: string, slug?: string, profileId?: st
     const base = {
       ...rest,
       content,
+      pathLock,
       studentLimitReached,
       metadata: {
         ...course.metadata,

@@ -3355,6 +3355,9 @@
           "teacher_summary": "{required} obligatoires · {optional} facultatifs"
         },
         "content_progression_locked_description_activity": "Ce module se débloque une fois que vous aurez terminé l'élément requis précédent du cours.",
+        "content_path_locked_title": "Terminez d'abord le cours précédent",
+        "content_path_locked_description": "Ce cours se déverrouille une fois les cours précédents de « {path} » terminés.",
+        "content_path_locked_description_named": "Terminez d’abord « {title} » dans « {path} ». Ce cours se déverrouille une fois tous les cours précédents terminés.",
         "activities": {
           "not_available_title": "Module non disponible pour le moment.",
           "not_available_description": "Ce module SCORM est en cours de configuration. Veuillez réessayer ultérieurement.",

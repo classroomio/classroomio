@@ -3355,6 +3355,9 @@
           "teacher_summary": "{required} अनिवार्य · {optional} वैकल्पिक"
         },
         "content_progression_locked_description_activity": "यह पैकेज कोर्स में पिछली आवश्यक वस्तु पूरी करने के बाद अनलॉक होगा।",
+        "content_path_locked_title": "पहले पिछला कोर्स पूरा करें",
+        "content_path_locked_description": "“{path}” में इससे पहले के कोर्स पूरे करने के बाद यह कोर्स अनलॉक होगा।",
+        "content_path_locked_description_named": "पहले “{path}” में “{title}” पूरा करें। इससे पहले के सभी कोर्स पूरे करने के बाद यह कोर्स अनलॉक होगा।",
         "activities": {
           "not_available_title": "पैकेज अभी उपलब्ध नहीं है",
           "not_available_description": "यह SCORM पैकेज अभी सेटअप किया जा रहा है। कृपया कुछ देर बाद दोबारा देखें।",

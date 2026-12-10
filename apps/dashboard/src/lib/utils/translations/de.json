@@ -3355,6 +3355,9 @@
           "teacher_summary": "{required} erforderlich · {optional} optional"
         },
         "content_progression_locked_description_activity": "Dieses Paket wird freigeschaltet, sobald Sie die vorherige Pflichtaufgabe im Kurs abgeschlossen haben.",
+        "content_path_locked_title": "Schließen Sie zuerst den vorherigen Kurs ab",
+        "content_path_locked_description": "Dieser Kurs wird freigeschaltet, sobald Sie die Kurse davor in „{path}“ abgeschlossen haben.",
+        "content_path_locked_description_named": "Schließen Sie zuerst „{title}“ in „{path}“ ab. Dieser Kurs wird freigeschaltet, sobald Sie alle Kurse davor abgeschlossen haben.",
         "activities": {
           "not_available_title": "Paket noch nicht verfügbar",
           "not_available_description": "Dieses SCORM-Paket wird gerade eingerichtet. Bitte versuchen Sie es später erneut.",

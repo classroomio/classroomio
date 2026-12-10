@@ -426,6 +426,8 @@
       return;
     }
 
+    if (courseApi.course.pathLock) return;
+
     void complianceApi.ensureLearnerHistory(courseApi.course.id, $profile.id);
   });
 

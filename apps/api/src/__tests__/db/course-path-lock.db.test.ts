@@ -1,0 +1,188 @@
+import { randomUUID } from 'node:crypto';
+import { and, eq, inArray } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { db } from '@cio/db/drizzle';
+import * as schema from '@cio/db/schema';
+import { getCourse } from '@cio/core/services/course/course';
+import { getCoursePathLockForStudent } from '@cio/core/services/learning-path/course-lock';
+import { ROLE } from '@cio/utils/constants';
+
+const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
+
+type CourseFixture = { id: string; groupId: string; title: string; lessonId: string };
+
+describe.skipIf(!shouldRun)('a learning path locks its later courses at the plain course URL (database)', () => {
+  const orgId = randomUUID();
+  const siteName = `path-lock-${orgId.slice(0, 8)}`;
+  const profileIds: string[] = [];
+  const groupIds: string[] = [];
+  const courseIds: string[] = [];
+  let pathId = '';
+  let pathName = '';
+  let firstCourse: CourseFixture;
+  let secondCourse: CourseFixture;
+
+  const createCourse = async (title: string): Promise<CourseFixture> => {
+    const [group] = await db.insert(schema.group).values({ name: title, organizationId: orgId }).returning();
+    groupIds.push(group.id);
+    const slug = `${siteName}-${title.toLowerCase().replace(/\s+/g, '-')}`;
+    const [course] = await db
+      .insert(schema.course)
+      .values({ title, description: '', groupId: group.id, slug, isPublished: true, status: 'ACTIVE' })
+      .returning();
+    courseIds.push(course.id);
+    const [lesson] = await db
+      .insert(schema.lesson)
+      .values({ courseId: course.id, title: `${title} lesson`, slug: `${slug}-lesson`, order: 1 })
+      .returning();
+
+    return { id: course.id, groupId: group.id, title, lessonId: lesson.id };
+  };
+
+  const createStudent = async (label: string) => {
+    const email = `${label}-${siteName}@path-lock.test`;
+    const [userRow] = await db.insert(schema.user).values({ name: label, email, emailVerified: true }).returning();
+    await db
+      .insert(schema.profile)
+      .values({ id: userRow.id, fullname: label, username: `${label}-${siteName}`, email });
+    await db
+      .insert(schema.organizationmember)
+      .values({ organizationId: orgId, profileId: userRow.id, roleId: ROLE.STUDENT, verified: true, status: 'ACTIVE' });
+    profileIds.push(userRow.id);
+
+    return userRow.id;
+  };
+
+  const grantCourse = async (course: CourseFixture, profileId: string, source: 'LEARNING_PATH' | 'IMPORT') => {
+    await db
+      .insert(schema.groupmember)
+      .values({ groupId: course.groupId, profileId, roleId: ROLE.STUDENT })
+      .onConflictDoNothing();
+    const [member] = await db
+      .select({ id: schema.groupmember.id })
+      .from(schema.groupmember)
+      .where(and(eq(schema.groupmember.groupId, course.groupId), eq(schema.groupmember.profileId, profileId)));
+    await db.insert(schema.courseEnrollmentGrant).values({
+      groupmemberId: member.id,
+      courseId: course.id,
+      profileId,
+      source,
+      learningPathId: source === 'LEARNING_PATH' ? pathId : null
+    });
+  };
+
+  const joinPath = async (profileId: string) => {
+    await db.insert(schema.learningPathMember).values({ learningPathId: pathId, profileId, roleId: ROLE.STUDENT });
+    await grantCourse(firstCourse, profileId, 'LEARNING_PATH');
+    await grantCourse(secondCourse, profileId, 'LEARNING_PATH');
+  };
+
+  const contentLocks = async (courseId: string, profileId: string) => {
+    const course = await getCourse(courseId, undefined, profileId);
+    const items = [...course.content.items, ...course.content.sections.flatMap((section) => section.items)];
+
+    return {
+      pathLock: course.pathLock,
+      items: items.map((item) => ({ accessible: item.accessible, lockReason: item.lockReason ?? null }))
+    };
+  };
+
+  beforeAll(async () => {
+    await db
+      .insert(schema.role)
+      .values([
+        { id: ROLE.ADMIN, type: 'admin' },
+        { id: ROLE.TUTOR, type: 'tutor' },
+        { id: ROLE.STUDENT, type: 'student' }
+      ])
+      .onConflictDoNothing();
+    await db.insert(schema.organization).values({ id: orgId, name: `Path lock ${siteName}`, siteName });
+
+    firstCourse = await createCourse('First course');
+    secondCourse = await createCourse('Second course');
+
+    pathName = `Path lock ${siteName}`;
+    const [path] = await db
+      .insert(schema.learningPath)
+      .values({
+        publicId: randomUUID().replace(/-/g, '').slice(0, 8),
+        organizationId: orgId,
+        name: pathName,
+        description: '',
+        sequentialUnlock: true
+      })
+      .returning();
+    pathId = path.id;
+    await db.insert(schema.learningPathCourse).values([
+      { learningPathId: pathId, courseId: firstCourse.id, order: 0 },
+      { learningPathId: pathId, courseId: secondCourse.id, order: 1 }
+    ]);
+  });
+
+  afterAll(async () => {
+    await db.delete(schema.lessonCompletion).where(inArray(schema.lessonCompletion.profileId, profileIds));
+    await db.delete(schema.courseEnrollmentGrant).where(inArray(schema.courseEnrollmentGrant.courseId, courseIds));
+    if (pathId) {
+      await db.delete(schema.learningPathMember).where(eq(schema.learningPathMember.learningPathId, pathId));
+      await db.delete(schema.learningPathCourse).where(eq(schema.learningPathCourse.learningPathId, pathId));
+      await db.delete(schema.learningPath).where(eq(schema.learningPath.id, pathId));
+    }
+    await db.delete(schema.lesson).where(inArray(schema.lesson.courseId, courseIds));
+    await db.delete(schema.course).where(inArray(schema.course.id, courseIds));
+    await db.delete(schema.groupmember).where(inArray(schema.groupmember.groupId, groupIds));
+    await db.delete(schema.group).where(inArray(schema.group.id, groupIds));
+    await db.delete(schema.organizationmember).where(eq(schema.organizationmember.organizationId, orgId));
+    await db.delete(schema.organization).where(eq(schema.organization.id, orgId));
+    await db.delete(schema.profile).where(inArray(schema.profile.id, profileIds));
+    await db.delete(schema.user).where(inArray(schema.user.id, profileIds));
+  });
+
+  it('returns the path and the earlier course to finish, and locks every item of the later course', async () => {
+    const studentId = await createStudent('locked');
+    await joinPath(studentId);
+
+    const lock = await getCoursePathLockForStudent(secondCourse.id, studentId);
+    const second = await contentLocks(secondCourse.id, studentId);
+    const first = await contentLocks(firstCourse.id, studentId);
+
+    expect(lock).toEqual({
+      pathId,
+      pathPublicId: expect.any(String),
+      pathName,
+      blockingCourseId: firstCourse.id,
+      blockingCourseTitle: firstCourse.title
+    });
+    expect(second.pathLock).toEqual(lock);
+    expect(second.items).toEqual([{ accessible: false, lockReason: 'path_locked' }]);
+    expect(first.pathLock).toBeNull();
+    expect(first.items).toEqual([{ accessible: true, lockReason: null }]);
+  });
+
+  it('opens the later course once the learner finishes the earlier one', async () => {
+    const studentId = await createStudent('finished');
+    await joinPath(studentId);
+    await db
+      .insert(schema.lessonCompletion)
+      .values({ lessonId: firstCourse.lessonId, profileId: studentId, isComplete: true });
+    await db
+      .update(schema.groupmember)
+      .set({ completedAt: new Date().toISOString() })
+      .where(and(eq(schema.groupmember.groupId, firstCourse.groupId), eq(schema.groupmember.profileId, studentId)));
+
+    const second = await contentLocks(secondCourse.id, studentId);
+
+    expect(await getCoursePathLockForStudent(secondCourse.id, studentId)).toBeNull();
+    expect(second.pathLock).toBeNull();
+    expect(second.items).toEqual([{ accessible: true, lockReason: null }]);
+  });
+
+  it('does not lock a course the learner also holds outside the path', async () => {
+    const studentId = await createStudent('standalone');
+    await joinPath(studentId);
+    await grantCourse(secondCourse, studentId, 'IMPORT');
+
+    expect(await getCoursePathLockForStudent(secondCourse.id, studentId)).toBeNull();
+    expect((await contentLocks(secondCourse.id, studentId)).pathLock).toBeNull();
+  });
+});
