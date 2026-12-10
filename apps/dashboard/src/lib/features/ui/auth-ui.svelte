@@ -2,7 +2,7 @@
   import type { Snippet } from 'svelte';
   import { page } from '$app/state';
   import { resolve } from '$app/paths';
-  import * as Avatar from '@cio/ui/base/avatar';
+  import BrandLogo from './brand-logo.svelte';
   import { t } from '$lib/utils/functions/translations';
   import { currentOrg } from '$lib/utils/store/org';
   import { GoogleIconColored } from '$features/ui/icons';
@@ -107,13 +107,7 @@
       {#if !showOnlyContent || showLogo}
         <Card.Header class="flex flex-col items-center gap-4">
           <a href={resolve(ROUTE.HOME, {})} class="inline-flex" aria-label={brandName ? brandName : 'ClassroomIO'}>
-            <Avatar.Root>
-              <Avatar.Image
-                src={brandAvatarUrl ? brandAvatarUrl : '/logo-192.png'}
-                alt={brandName ? brandName : 'ClassroomIO'}
-              />
-              <Avatar.Fallback>{brandName ? brandName : 'ClassroomIO'}</Avatar.Fallback>
-            </Avatar.Root>
+            <BrandLogo src={brandAvatarUrl} alt={brandName ? brandName : 'ClassroomIO'} />
           </a>
 
           {#if !showOnlyContent}

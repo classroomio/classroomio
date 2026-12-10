@@ -1,0 +1,91 @@
+/* Global, not scoped in machine-frame.svelte: SvelteKit lazy-loads CSS of chunks it reaches through a dynamic import, so SSR paints machines unstyled (black) until hydration. */
+
+.machine {
+  --hl-ink: var(--machine-ink, var(--primary));
+  --hl-face: var(--machine-face, var(--muted));
+  --hl-line: color-mix(in srgb, var(--foreground) 38%, var(--hl-face));
+  --hl-line2: color-mix(in srgb, var(--foreground) 14%, var(--hl-face));
+  --hl-text: color-mix(in srgb, var(--foreground) 50%, var(--hl-face));
+}
+
+.machine * {
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.machine .ln {
+  fill: var(--hl-face);
+  stroke: var(--hl-line);
+  stroke-width: 1.1;
+}
+
+.machine .lo {
+  fill: none;
+  stroke: var(--hl-line);
+  stroke-width: 1.1;
+}
+
+.machine .lt {
+  fill: none;
+  stroke: var(--hl-line2);
+  stroke-width: 1;
+}
+
+.machine .dash {
+  stroke-dasharray: 3 4;
+  stroke: var(--hl-line);
+}
+
+.machine .fl {
+  fill: var(--hl-face);
+  stroke: none;
+}
+
+.machine .ink {
+  fill: var(--hl-face);
+  stroke: var(--hl-ink);
+  stroke-width: 1.5;
+}
+
+.machine .ko {
+  fill: none;
+  stroke: var(--hl-ink);
+  stroke-width: 1.5;
+}
+
+.machine .kf {
+  fill: var(--hl-ink);
+  stroke: none;
+}
+
+.machine .tr {
+  fill: none;
+  stroke: var(--hl-ink);
+  stroke-width: 2.2;
+}
+
+.machine .dot {
+  fill: var(--hl-line);
+  stroke: none;
+}
+
+.machine .bar {
+  stroke: var(--hl-line);
+  stroke-width: 2.4;
+}
+
+.machine text {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 8.5px;
+  letter-spacing: 0.03em;
+  stroke: none;
+}
+
+.machine .tx {
+  fill: var(--hl-text);
+}
+
+.machine .tk {
+  fill: var(--hl-ink);
+}
