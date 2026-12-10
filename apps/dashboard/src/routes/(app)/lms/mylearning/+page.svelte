@@ -10,7 +10,8 @@
 
   const certificatesDestination = getLmsDestinationByKey('certificates');
   const canViewCertificates = $derived(
-    !!certificatesDestination &&
+    !!$currentOrg.id &&
+      !!certificatesDestination &&
       isLmsDestinationAvailable(certificatesDestination, toLmsAvailabilityContext($currentOrg))
   );
 </script>
