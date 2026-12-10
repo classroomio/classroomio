@@ -378,7 +378,7 @@
           </Empty>
         {/if}
       {:else}
-        <div class="grid grid-cols-1 gap-4 px-2 md:grid-cols-3">
+        <div class="grid-cols-cards grid gap-4 px-2">
           {#each visiblePaths as path}
             <LearningPathCard
               href={path.href}

@@ -297,7 +297,7 @@
           description={$t('learningPath.empty.library_no_results_description')}
         />
       {:else if view === 'grid'}
-        <div class="grid grid-cols-1 gap-4 ps-2 sm:grid-cols-2 xl:grid-cols-3">
+        <div class="grid-cols-cards grid gap-4 ps-2">
           {#each combinedItems as entry (entry.kind === 'path' ? entry.path.id : entry.item.id)}
             {#if entry.kind === 'path'}
               <LearningPathCard

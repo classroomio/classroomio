@@ -397,7 +397,7 @@
         <Spinner class="size-6" />
       </div>
     {:else if currentLearningCards.paths.length > 0 || currentLearningCards.courses.length > 0}
-      <div class="grid grid-cols-1 gap-4 ps-2 sm:grid-cols-2 lg:grid-cols-3">
+      <div class="grid-cols-cards grid gap-4 ps-2">
         {#each currentLearningCards.paths as path}
           <LearningPathCard
             href={`/lms/paths/${path.publicId ?? path.id}`}
