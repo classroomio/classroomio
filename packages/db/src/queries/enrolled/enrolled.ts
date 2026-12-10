@@ -3,6 +3,13 @@ import * as schema from '@db/schema';
 import { and, asc, desc, eq, gt, ilike, lte, not, sql, type SQL } from 'drizzle-orm';
 
 import { ROLE } from '@cio/utils/constants';
+import {
+  ENROLLED_DEFAULT_ORDER,
+  type TEnrolledKindFilter,
+  type TEnrolledSortBy,
+  type TEnrolledSortOrder,
+  type TEnrolledStatusFilter
+} from '@cio/utils/validation/organization';
 import { db, type DbOrTxClient } from '@db/drizzle';
 import { scormModuleCountExpression, type TStudentCourse } from '../course/course';
 import {
@@ -22,10 +29,6 @@ import {
 import { toContainsPattern } from '@db/utils/like-pattern';
 
 export type TEnrolledKind = 'course' | 'learning_path';
-
-export type TEnrolledKindFilter = 'all' | TEnrolledKind;
-
-export type TEnrolledStatus = 'all' | 'not_started' | 'in_progress';
 
 /**
  * Progress shared by both row kinds. Items are a course's lessons, exercises
@@ -80,10 +83,13 @@ interface GetEnrolledOptions {
   profileId: string;
   limit: number;
   page: number;
-  status?: TEnrolledStatus;
+  status?: TEnrolledStatusFilter;
   kind?: TEnrolledKindFilter;
   /** Case-insensitive match on course titles, and on path names or the titles of their courses. */
   search?: string;
+  sort?: TEnrolledSortBy;
+  /** Defaults to the sort's own direction (`ENROLLED_DEFAULT_ORDER`). */
+  order?: TEnrolledSortOrder;
 }
 
 /**
@@ -158,6 +164,7 @@ function enrolledFeedSql(orgId: string, profileId: string): SQL {
     feed_rows AS (
       SELECT 'learning_path' AS kind,
         mp.learning_path_id AS item_id,
+        mp.name AS title,
         -- A path matches a search on its own name or on any course folded into it.
         CONCAT_WS(' ', mp.name, STRING_AGG(pc.title, ' ')) AS search_text,
         NULL AS course_type,
@@ -197,6 +204,7 @@ function enrolledFeedSql(orgId: string, profileId: string): SQL {
       SELECT 'course',
         gc.course_id,
         c.title,
+        c.title,
         c.type::text,
         gc.enrolled_at,
         gm.completed_at,
@@ -234,6 +242,7 @@ function enrolledFeedSql(orgId: string, profileId: string): SQL {
     -- unqualified, so they must not collide with columns of the joined tables.
     SELECT kind AS feed_kind,
       item_id AS feed_item_id,
+      title AS feed_title,
       search_text AS feed_search_text,
       enrolled_at AS feed_enrolled_at,
       completed_at AS feed_completed_at,
@@ -256,24 +265,38 @@ function enrolledFeedSql(orgId: string, profileId: string): SQL {
   `;
 }
 
-type TFeedOrderColumns = Record<'lastProgressAt' | 'enrolledAt' | 'kind' | 'itemId', SQL.Aliased>;
+type TFeedOrderColumns = Record<
+  'title' | 'progress' | 'lastProgressAt' | 'enrolledAt' | 'kind' | 'itemId',
+  SQL.Aliased
+>;
 
 /**
- * Most recent activity first, rows without activity last by newest enrollment.
- * Kind and id make the order total so pages never overlap.
+ * The feed order for a sort and direction. `recent` keeps rows without
+ * activity last in both directions. Every order ends on the newest enrollment,
+ * kind and id, so it is total and pages never overlap.
  */
-function feedOrderBy(columns: TFeedOrderColumns): SQL[] {
-  return [
-    sql`${columns.lastProgressAt} DESC NULLS LAST`,
-    desc(columns.enrolledAt),
-    asc(columns.kind),
-    asc(columns.itemId)
-  ];
+function buildFeedOrderBy(columns: TFeedOrderColumns, sort: TEnrolledSortBy, order: TEnrolledSortOrder): SQL[] {
+  const direction = order === 'asc' ? sql`ASC` : sql`DESC`;
+  const tiebreakers = [desc(columns.enrolledAt), asc(columns.kind), asc(columns.itemId)];
+
+  if (sort === 'name') {
+    return [sql`LOWER(${columns.title}) ${direction}`, ...tiebreakers];
+  }
+
+  if (sort === 'progress') {
+    return [sql`${columns.progress} ${direction}`, sql`${columns.lastProgressAt} DESC NULLS LAST`, ...tiebreakers];
+  }
+
+  if (sort === 'enrolled') {
+    return [sql`${columns.enrolledAt} ${direction}`, asc(columns.kind), asc(columns.itemId)];
+  }
+
+  return [sql`${columns.lastProgressAt} ${direction} NULLS LAST`, ...tiebreakers];
 }
 
 /**
  * One page of the student's courses and learning paths in an organization,
- * most recently active first.
+ * most recently active first unless `sort` and `order` say otherwise.
  *
  * Runs as a single statement: the feed CTE computes progress for every row,
  * then only the requested page is joined to its course or path details.
@@ -281,7 +304,7 @@ function feedOrderBy(columns: TFeedOrderColumns): SQL[] {
  * past the end still reports them.
  */
 export async function getEnrolled(
-  { orgId, profileId, limit, page, status = 'all', kind = 'all', search }: GetEnrolledOptions,
+  { orgId, profileId, limit, page, status = 'all', kind = 'all', search, sort = 'recent', order }: GetEnrolledOptions,
   dbClient: DbOrTxClient = db
 ): Promise<TEnrolledPage> {
   try {
@@ -289,6 +312,7 @@ export async function getEnrolled(
       .$with('enrolled_feed', {
         kind: sql<TEnrolledKind>`feed_kind`.as('feed_kind'),
         itemId: sql<string>`feed_item_id`.as('feed_item_id'),
+        title: sql<string>`feed_title`.as('feed_title'),
         searchText: sql<string>`feed_search_text`.as('feed_search_text'),
         enrolledAt: sql<string>`feed_enrolled_at`.as('feed_enrolled_at'),
         completedAt: sql<string | null>`feed_completed_at`.as('feed_completed_at'),
@@ -310,6 +334,7 @@ export async function getEnrolled(
       })
       .as(enrolledFeedSql(orgId, profileId));
 
+    const sortOrder = order ?? ENROLLED_DEFAULT_ORDER[sort];
     const trimmedSearch = search?.trim();
     const matchesSearch = trimmedSearch ? ilike(feed.searchText, toContainsPattern(trimmedSearch)) : undefined;
     const excludeCompleted = not(feed.isComplete);
@@ -352,7 +377,7 @@ export async function getEnrolled(
         .select()
         .from(feed)
         .where(and(matchesSearch, matchesStatus, matchesKind))
-        .orderBy(...feedOrderBy(feed))
+        .orderBy(...buildFeedOrderBy(feed, sort, sortOrder))
         .limit(limit)
         .offset((page - 1) * limit)
     );
@@ -433,7 +458,7 @@ export async function getEnrolled(
         and(eq(feedPage.kind, 'learning_path'), eq(schema.learningPath.id, feedPage.itemId))
       )
       // The join above does not keep the page CTE's order, so apply it again.
-      .orderBy(...feedOrderBy(feedPage));
+      .orderBy(...buildFeedOrderBy(feedPage, sort, sortOrder));
 
     const [totals] = rows;
     const items: TEnrolledItem[] = [];

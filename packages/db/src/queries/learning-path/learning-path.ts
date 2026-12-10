@@ -11,7 +11,8 @@ import {
   isNull,
   notInArray,
   or,
-  sql
+  sql,
+  type SQL
 } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { randomBytes } from 'node:crypto';
@@ -423,10 +424,39 @@ export interface TPublicLearningPathListItem {
   previewCourses: TPathPreviewCourse[];
 }
 
+/** Paths anyone may discover in an organization: published, ACTIVE and not private. */
+function publicLearningPathConditions(organizationId: string): SQL[] {
+  return [
+    eq(schema.learningPath.organizationId, organizationId),
+    eq(schema.learningPath.status, 'ACTIVE'),
+    eq(schema.learningPath.isPublished, true),
+    eq(schema.learningPath.isPrivate, false)
+  ];
+}
+
+/** Counts the organization's published, ACTIVE, non-private learning paths. */
+export async function countPublicLearningPaths(organizationId: string, dbClient: DbOrTxClient = db): Promise<number> {
+  try {
+    const [countRow] = await dbClient
+      .select({ total: count() })
+      .from(schema.learningPath)
+      .where(and(...publicLearningPathConditions(organizationId)));
+
+    return Number(countRow?.total ?? 0);
+  } catch (error) {
+    console.error('countPublicLearningPaths error:', error);
+    throw new Error(
+      `Failed to count public learning paths for org "${organizationId}": ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
 export interface TPublicLearningPathsOptions {
   page?: number;
   limit?: number;
   search?: string;
+  /** Leaves out every path this profile is a member of, finished or not. Removed memberships do not count. */
+  excludeMemberProfileId?: string;
 }
 
 /**
@@ -442,12 +472,7 @@ export async function listPublicLearningPaths(
   try {
     const courseCountSql = pathCourseCountSql().as('courseCount');
 
-    const whereConditions = [
-      eq(schema.learningPath.organizationId, organizationId),
-      eq(schema.learningPath.status, 'ACTIVE'),
-      eq(schema.learningPath.isPublished, true),
-      eq(schema.learningPath.isPrivate, false)
-    ];
+    const whereConditions = publicLearningPathConditions(organizationId);
 
     const search = options?.search?.trim();
     if (search) {
@@ -455,6 +480,15 @@ export async function listPublicLearningPaths(
       whereConditions.push(
         or(ilike(schema.learningPath.name, pattern), ilike(schema.learningPath.description, pattern))!
       );
+    }
+
+    if (options?.excludeMemberProfileId) {
+      whereConditions.push(sql`NOT EXISTS (
+        SELECT 1 FROM ${schema.learningPathMember} lpm
+        WHERE lpm.learning_path_id = ${schema.learningPath.id}
+          AND lpm.profile_id = ${options.excludeMemberProfileId}
+          AND lpm.removed_at IS NULL
+      )`);
     }
 
     const page = options?.page && options.page > 0 ? Math.floor(options.page) : 1;

@@ -234,6 +234,8 @@ async function readFeed(
     status?: 'all' | 'not_started' | 'in_progress';
     kind?: 'all' | 'course' | 'learning_path';
     search?: string;
+    sort?: 'recent' | 'name' | 'progress' | 'enrolled';
+    order?: 'asc' | 'desc';
   } = {}
 ) {
   const { getEnrolled } = await import('@cio/db/queries/enrolled');
@@ -456,6 +458,82 @@ describe.skipIf(!hasDatabase)('getEnrolled (database)', () => {
         5,
         { byStatus: { notStarted: 2, inProgress: 3 }, byKind: { course: 4, learningPath: 1 } }
       ]);
+    });
+  }, 30000);
+
+  it('sorts on the server by each key and direction, with untouched work last by recent activity', async () => {
+    await withScenario(async (tx, scenario) => {
+      const names = async (sort: 'recent' | 'name' | 'progress' | 'enrolled', order?: 'asc' | 'desc') =>
+        toRows(await readFeed(tx, scenario, { sort, order })).map((row) => row[1]);
+
+      // Figma 40% (29 Sep), Excel 80% (18 Sep), Live 33% (6 Sep); Empty path (joined 20 Sep) and Removed
+      // (granted 1 Apr) are untouched.
+      expect(await names('recent')).toEqual(['Figma', 'Excel', 'Live', 'Empty path', 'Removed']);
+      expect(await names('recent', 'asc')).toEqual(['Live', 'Excel', 'Figma', 'Empty path', 'Removed']);
+      expect(await names('name')).toEqual(['Empty path', 'Excel', 'Figma', 'Live', 'Removed']);
+      expect(await names('name', 'desc')).toEqual(['Removed', 'Live', 'Figma', 'Excel', 'Empty path']);
+      expect(await names('progress')).toEqual(['Excel', 'Figma', 'Live', 'Empty path', 'Removed']);
+      expect(await names('progress', 'asc')).toEqual(['Empty path', 'Removed', 'Live', 'Figma', 'Excel']);
+      expect(await names('enrolled')).toEqual(['Empty path', 'Removed', 'Live', 'Figma', 'Excel']);
+      expect(await names('enrolled', 'asc')).toEqual(['Excel', 'Figma', 'Live', 'Removed', 'Empty path']);
+    });
+  }, 30000);
+
+  it('sorts names without regard to case and finds a folded course through its path title', async () => {
+    await withScenario(async (tx, scenario) => {
+      await tx.execute(sql`UPDATE course SET title = 'apple' WHERE id = ${scenario.courses.figma.courseId}`);
+      await joinDataScience(tx, scenario);
+
+      const page = await readFeed(tx, scenario, { sort: 'name' });
+
+      expect(toRows(page).map((row) => row[1])).toEqual(['apple', 'Data Science', 'Empty path', 'Live', 'Removed']);
+    });
+  }, 30000);
+
+  it('never lists finished work and keeps totals and counts, whatever the sort', async () => {
+    await withScenario(async (tx, scenario) => {
+      const unsorted = await readFeed(tx, scenario);
+
+      for (const sort of ['recent', 'name', 'progress', 'enrolled'] as const) {
+        for (const order of ['asc', 'desc'] as const) {
+          const page = await readFeed(tx, scenario, { sort, order });
+          const listed = toRows(page).map((row) => row[1]);
+
+          expect(listed).not.toContain('Done');
+          expect(listed).not.toContain('Basics');
+          expect(listed).not.toContain('Safety');
+          expect([page.total, page.counts]).toEqual([unsorted.total, unsorted.counts]);
+        }
+      }
+    });
+  }, 60000);
+
+  it('pages every sort without gaps or repeats, ties included', async () => {
+    await withScenario(async (tx, scenario) => {
+      for (const sort of ['recent', 'name', 'progress', 'enrolled'] as const) {
+        for (const order of ['asc', 'desc'] as const) {
+          const whole = toRows(await readFeed(tx, scenario, { sort, order }));
+          const paged: Row[] = [];
+          for (const pageNumber of [1, 2, 3]) {
+            paged.push(...toRows(await readFeed(tx, scenario, { sort, order, page: pageNumber, limit: 2 })));
+          }
+
+          expect([sort, order, paged]).toEqual([sort, order, whole]);
+        }
+      }
+    });
+  }, 60000);
+
+  it('combines sort with status, kind and search', async () => {
+    await withScenario(async (tx, scenario) => {
+      const inProgressByName = await readFeed(tx, scenario, { status: 'in_progress', sort: 'name' });
+      expect(toRows(inProgressByName).map((row) => row[1])).toEqual(['Excel', 'Figma', 'Live']);
+
+      const coursesByProgress = await readFeed(tx, scenario, { kind: 'course', sort: 'progress', order: 'asc' });
+      expect(toRows(coursesByProgress).map((row) => row[1])).toEqual(['Removed', 'Live', 'Figma', 'Excel']);
+
+      const searchedByEnrollment = await readFeed(tx, scenario, { search: 'e', sort: 'enrolled', order: 'asc' });
+      expect(toRows(searchedByEnrollment).map((row) => row[1])).toEqual(['Excel', 'Live', 'Removed', 'Empty path']);
     });
   }, 30000);
 });

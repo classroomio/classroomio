@@ -9,6 +9,7 @@ import type {
   TGetEarnedCertificates,
   TGetEnrolled,
   TGetOrganizationCoursesQuery,
+  TGetRecommendedLearningPaths,
   TOrganizationCourseSort,
   TStudentHomeDestination
 } from '@cio/utils/validation/organization';
@@ -61,7 +62,11 @@ import {
 import { countCohortsByOrgForProfile } from '@cio/db/queries/cohort';
 import { countAssetsByOrg } from '@cio/db/queries/assets';
 import { countTagsByOrg, getCourseIdsByTagSlugs, getCourseTagsByCourseIdsForOrganization } from '@cio/db/queries/tag';
-import { countLearningPathsByOrg, listPublicLearningPaths } from '@cio/db/queries/learning-path';
+import {
+  countLearningPathsByOrg,
+  countPublicLearningPaths,
+  listPublicLearningPaths
+} from '@cio/db/queries/learning-path';
 import { getEnrolled } from '@cio/db/queries/enrolled';
 import { getEarnedCertificates } from '@cio/db/queries/certificates';
 import { getAccountPrimary } from '@cio/db/queries/account';
@@ -409,6 +414,35 @@ export async function getPublicCourses(
 }
 
 /**
+ * Gets one page of the organization's published learning paths that the
+ * user has not joined, newest first (used in lms Explore and Home). Paths the
+ * user finished are left out too; a path they were removed from comes back.
+ * @param orgId - The organization ID
+ * @param userId - The learner's profile ID
+ * @param query - Page, limit and name or description search
+ * @returns The page of paths, its pagination and `catalogTotal`, every published
+ * path including the joined ones, so Explore can tell "nothing published" from
+ * "joined them all"
+ */
+export async function getRecommendedLearningPaths(orgId: string, userId: string, query: TGetRecommendedLearningPaths) {
+  try {
+    const [page, catalogTotal] = await Promise.all([
+      listPublicLearningPaths(orgId, { ...query, excludeMemberProfileId: userId }),
+      countPublicLearningPaths(orgId)
+    ]);
+
+    return { ...page, catalogTotal };
+  } catch (error) {
+    if (error instanceof AppError) throw error;
+    throw new AppError(
+      error instanceof Error ? error.message : 'Failed to fetch recommended learning paths',
+      ErrorCodes.COURSES_FETCH_FAILED,
+      500
+    );
+  }
+}
+
+/**
  * Gets public learning paths for an organization (landing page)
  * @param siteName - The organization siteName
  * @param search - Optional text search on name/description
@@ -673,13 +707,14 @@ export async function getUserEnrolledCourses(orgId: string, userId: string, opti
 }
 
 /**
- * Gets one page of the user's courses and learning paths in an organization,
- * most recently active first. Courses inside a path the user is in are
- * summed into that path's row instead of listed on their own.
+ * Gets one page of the user's unfinished courses and learning paths in an
+ * organization, most recently active first unless the query sorts otherwise.
+ * Courses inside a path the user is in are summed into that path's row
+ * instead of listed on their own.
  *
  * @param orgId - The organization ID
  * @param userId - Student's profile ID
- * @param query - Page, limit, status, kind and title search
+ * @param query - Page, limit, status, kind, title search, sort and order
  * @returns Page of `{ kind, data }` rows, the filtered total and counts
  */
 export async function getUserEnrolled(orgId: string, userId: string, query: TGetEnrolled) {
