@@ -2684,7 +2684,8 @@
                 "vimeo_privacy_error_unlisted_hint": "O link do vídeo não listado pode estar sem a chave de privacidade (hash)",
                 "vimeo_privacy_error_domain_prefix": "Restrições de domínio no Vimeo (verifique se",
                 "vimeo_privacy_error_domain_suffix": "está permitido nas configurações do vídeo)",
-                "vimeo_privacy_error_other_hint": "Outras configurações de privacidade do Vimeo"
+                "vimeo_privacy_error_other_hint": "Outras configurações de privacidade do Vimeo",
+                "unplayable_link": "Não é possível reproduzir {links}. Use um link direto para um arquivo de vídeo, como um URL .mp4 ou .webm, ou adicione o vídeo da guia YouTube, Vimeo ou Google Drive."
               },
               "google_drive": "Google Drive",
               "generate_transcript": "Gerar transcrição",

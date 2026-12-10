@@ -22,6 +22,8 @@ export function getExerciseQuestionLabels(): ExerciseQuestionLabels {
       'course.navItem.lessons.exercises.all_exercises.shared_question.common.incorrect_badge'
     ),
     'common.not_set': t.get('course.navItem.lessons.exercises.all_exercises.shared_question.common.not_set'),
+    'common.video_playback_error': t.get('course.navItem.lessons.materials.tabs.video.playback_error'),
+    'common.video_playback_reload': t.get('course.navItem.lessons.materials.tabs.video.playback_reload'),
     'navigation.previous': t.get('course.navItem.lessons.exercises.all_exercises.shared_question.navigation.previous'),
     'navigation.next': t.get('course.navItem.lessons.exercises.all_exercises.shared_question.navigation.next'),
     'navigation.finish': t.get('course.navItem.lessons.exercises.all_exercises.shared_question.navigation.finish'),

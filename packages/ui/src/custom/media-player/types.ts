@@ -20,6 +20,24 @@ export interface HlsCookieGrant {
   expiresInSeconds?: number;
 }
 
+/**
+ * Why a video failed to play, safe to send to error tracking: it never carries the source URL,
+ * tokens or ids.
+ */
+export type VideoPlaybackError = {
+  sourceType: VideoType;
+  hls: boolean;
+  mediaErrorCode?: number;
+  mediaErrorName: string;
+  mediaErrorMessage?: string;
+  hlsErrorType?: string;
+  hlsErrorDetails?: string;
+  httpStatus?: number;
+  fileExtension: string | null;
+  networkState?: number;
+  readyState?: number;
+};
+
 export interface VideoSource {
   type: VideoType;
   url: string;
@@ -55,12 +73,15 @@ export interface MediaPlayerOptions {
   /** After Plyr is constructed (seek via `player.currentTime = n`). */
   onPlayerReady?: (player: Plyr) => void;
   /** Shown when the media element fails to load or decode. */
-  playbackErrorLabel?: string;
+  playbackErrorLabel: string;
   /** Accessible label for the loading/buffering spinner overlay. */
   loadingLabel?: string;
-  /** Label for the manual reload control shown after a playback failure. */
-  playbackReloadLabel?: string;
-  /** Fetch a fresh playback URL (or otherwise prepare a retry). Return true to retry loading. */
+  /** Label for the reload control shown after a playback failure. */
+  playbackReloadLabel: string;
+  /**
+   * Prepares a retry, such as fetching a fresh signed URL. Return true to reload. Without it the
+   * reload control reloads the current source.
+   */
   onPlaybackReload?: () => boolean | Promise<boolean>;
   playbackAuthErrorLabel?: string;
   playbackAuthActionLabel?: string;

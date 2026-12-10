@@ -12,11 +12,11 @@
 
   interface Props {
     source: VideoSource;
-    options?: MediaPlayerOptions;
+    options: MediaPlayerOptions;
     class?: string;
   }
 
-  let { source, options = {}, class: className = '' }: Props = $props();
+  let { source, options, class: className = '' }: Props = $props();
 
   let plyrRef: ReturnType<typeof PlyrPlayer> | null = $state(null);
 
@@ -90,6 +90,14 @@
       <VimeoPlayer url={vimeoEmbedUrl} title={iframeTitle} {options} />
     </div>
   {:else}
-    <PlyrPlayer bind:this={plyrRef} src={source.url} {poster} hls={source.hls === true} {options} {tracks} />
+    <PlyrPlayer
+      bind:this={plyrRef}
+      src={source.url}
+      sourceType={source.type}
+      {poster}
+      hls={source.hls === true}
+      {options}
+      {tracks}
+    />
   {/if}
 </div>

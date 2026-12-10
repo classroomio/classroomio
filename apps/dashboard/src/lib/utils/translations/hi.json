@@ -2684,7 +2684,8 @@
                 "vimeo_privacy_error_unlisted_hint": "अनलिस्टेड वीडियो लिंक में उसकी प्राइवेसी की (हैश) मौजूद नहीं हो सकती है।",
                 "vimeo_privacy_error_domain_prefix": "Vimeo पर डोमेन प्रतिबंध (सुनिश्चित करें कि",
                 "vimeo_privacy_error_domain_suffix": "को वीडियो सेटिंग्स में अनुमति दी गई है)",
-                "vimeo_privacy_error_other_hint": "अन्य Vimeo गोपनीयता सेटिंग्स"
+                "vimeo_privacy_error_other_hint": "अन्य Vimeo गोपनीयता सेटिंग्स",
+                "unplayable_link": "{links} नहीं चला सकते. किसी वीडियो फ़ाइल के लिए सीधे लिंक का उपयोग करें, जैसे कि .mp4 या .webm URL, या YouTube, Vimeo या Google Drive टैब से वीडियो जोड़ें।"
               },
               "google_drive": "गूगल ड्राइव",
               "generate_transcript": "ट्रांसक्रिप्शन बनाएं",

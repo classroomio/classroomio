@@ -3307,6 +3307,7 @@
                 "vimeo_learner_error_title": "Video unavailable",
                 "vimeo_learner_error_description": "This video is temporarily unavailable. Please let your instructor know.",
                 "invalid_link": "Invalid link(s)",
+                "unplayable_link": "Can't play {links}. Use a direct link to a video file, such as an .mp4 or .webm URL, or add the video from the YouTube, Vimeo or Google Drive tab.",
                 "search_library": "Search library",
                 "search_library_action": "Search",
                 "loading_library": "Loading media library...",
