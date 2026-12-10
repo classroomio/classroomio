@@ -97,6 +97,11 @@ export function buildPathListSearchParams(filters: PathListFilters): URLSearchPa
   return params;
 }
 
+/** Identifies which rows a path list holds: `''` when no filter narrows it, so sorting alone keeps it reusable. */
+export function pathListScopeQuery(filters: PathListFilters): string {
+  return buildPathListSearchParams({ ...filters, sort: DEFAULT_PATH_SORT, order: DEFAULT_SORT_ORDER }).toString();
+}
+
 /**
  * Merges new filters into the current URL params, preserving unrelated keys
  * (e.g. `create`, pagination helpers) and dropping cleared filter keys.

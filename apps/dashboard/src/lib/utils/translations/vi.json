@@ -3827,7 +3827,16 @@
         "previous": "Trước",
         "next": "Tiếp"
       },
-      "back_to_path": "Quay lại lộ trình"
+      "back_to_path": "Quay lại lộ trình",
+      "identity": {
+        "label": "Khóa học",
+        "lessons": "{count, plural, other {# bài học}}",
+        "exercises": "{count, plural, other {# bài tập}}",
+        "activities": "{count, plural, other {# hoạt động}}",
+        "back_to_list": "Tất cả khóa học",
+        "switch": "Chuyển khóa học",
+        "search": "Tìm khóa học"
+      }
     },
     "navItems": {
       "nav_news_feed": "Nguồn cấp tin tức",
@@ -4450,8 +4459,6 @@
     "analytics": "Phân tích",
     "compliance": "Tuân thủ",
     "cohorts": "Nhóm học tập",
-    "exit_course": "Thoát khóa học này",
-    "exit_cohort": "Thoát nhóm học tập này",
     "upgrade_now": "Nâng cấp ngay bây giờ",
     "upgrade_label": "Nâng cấp",
     "upgrade_count": "{studentCount}/{studentLimit}",
@@ -7733,7 +7740,15 @@
       "courses": "Khóa học",
       "people": "mọi người",
       "settings": "Cài đặt",
-      "analytics": "Phân tích"
+      "analytics": "Phân tích",
+      "identity": {
+        "label": "Nhóm học tập",
+        "students": "{count, plural, other {# sinh viên}}",
+        "courses": "{count, plural, other {# khóa học}}",
+        "back_to_list": "Tất cả nhóm học tập",
+        "switch": "Chuyển nhóm học tập",
+        "search": "Tìm nhóm học tập"
+      }
     },
     "status": {
       "active": "Đang hoạt động",
@@ -9889,6 +9904,14 @@
     },
     "preview": {
       "courses_heading": "Các khóa học trong lộ trình này"
+    },
+    "sidebar": {
+      "label": "Lộ trình học tập",
+      "courses": "{count, plural, other {# khóa học}}",
+      "unlock_in_order": "mở khóa theo thứ tự",
+      "back_to_list": "Tất cả lộ trình học tập",
+      "switch": "Chuyển lộ trình học tập",
+      "search": "Tìm lộ trình học tập"
     }
   },
   "verify": {
@@ -9921,5 +9944,12 @@
     "title_valid": "chứng chỉ {status}",
     "title_not_found": "Không tìm thấy chứng chỉ",
     "title_verify": "Xác minh chứng chỉ"
+  },
+  "sidebar_switcher": {
+    "no_matches": "Không có kết quả phù hợp",
+    "load_failed": "Không thể tải danh sách này.",
+    "retry": "Thử lại",
+    "navigation_failed": "Không thể mở trang đó. Vui lòng thử lại.",
+    "current": "Hiện tại"
   }
 }

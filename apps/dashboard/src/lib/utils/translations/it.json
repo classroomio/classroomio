@@ -1836,8 +1836,6 @@
     "upgrade_students": "{studentCount} Di {studentLimit} studenti",
     "upgrade_left": "{count} Sinistra",
     "cohorts": "Coorti",
-    "exit_course": "Esci da questo corso",
-    "exit_cohort": "Esci da questa coorte",
     "marketing": "Marketing",
     "org_analytics": "Accademia",
     "learning_paths": "Learning Path"
@@ -2667,7 +2665,16 @@
         "previous": "Precedente",
         "next": "Prossimo"
       },
-      "back_to_path": "Torna al percorso"
+      "back_to_path": "Torna al percorso",
+      "identity": {
+        "label": "Corso",
+        "lessons": "{count, plural, one {# lezione} other {# lezioni}}",
+        "exercises": "{count, plural, one {# esercizio} other {# esercizi}}",
+        "activities": "{count, plural, one {# attività} other {# attività}}",
+        "back_to_list": "Tutti i corsi",
+        "switch": "Cambia corso",
+        "search": "Trova un corso"
+      }
     },
     "search": {
       "placeholder": "Cerca lezioni o esercizi",
@@ -7685,7 +7692,15 @@
       "courses": "Corsi",
       "people": "Persone",
       "settings": "Impostazioni",
-      "analytics": "Analitica"
+      "analytics": "Analitica",
+      "identity": {
+        "label": "Coorte",
+        "students": "{count, plural, one {# studente} other {# studenti}}",
+        "courses": "{count, plural, one {# corso} other {# corsi}}",
+        "back_to_list": "Tutte le coorti",
+        "switch": "Cambia coorte",
+        "search": "Trova una coorte"
+      }
     },
     "create_modal": {
       "title": "Crea coorte",
@@ -9889,6 +9904,14 @@
     },
     "preview": {
       "courses_heading": "Corsi in questo percorso"
+    },
+    "sidebar": {
+      "label": "Percorso di apprendimento",
+      "courses": "{count, plural, one {# corso} other {# corsi}}",
+      "unlock_in_order": "sblocco in ordine",
+      "back_to_list": "Tutti i percorsi di apprendimento",
+      "switch": "Cambia percorso di apprendimento",
+      "search": "Trova un percorso di apprendimento"
     }
   },
   "verify": {
@@ -9921,5 +9944,12 @@
     "title_valid": "certificato {status}",
     "title_not_found": "Certificato non trovato",
     "title_verify": "Verificare un certificato"
+  },
+  "sidebar_switcher": {
+    "no_matches": "Nessuna corrispondenza",
+    "load_failed": "Impossibile caricare questo elenco.",
+    "retry": "Riprova",
+    "navigation_failed": "Impossibile aprire la pagina. Riprova.",
+    "current": "Attuale"
   }
 }

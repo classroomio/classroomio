@@ -3827,7 +3827,16 @@
         "previous": "Forrige",
         "next": "Næste"
       },
-      "back_to_path": "Tilbage til stien"
+      "back_to_path": "Tilbage til stien",
+      "identity": {
+        "label": "Kursus",
+        "lessons": "{count, plural, one {# lektion} other {# lektioner}}",
+        "exercises": "{count, plural, one {# øvelse} other {# øvelser}}",
+        "activities": "{count, plural, one {# aktivitet} other {# aktiviteter}}",
+        "back_to_list": "Alle kurser",
+        "switch": "Skift kursus",
+        "search": "Find et kursus"
+      }
     },
     "navItems": {
       "nav_news_feed": "Nyhedsfeed",
@@ -4450,8 +4459,6 @@
     "analytics": "Analyse",
     "compliance": "Overholdelse",
     "cohorts": "Kohorter",
-    "exit_course": "Forlad dette kursus",
-    "exit_cohort": "Forlad denne kohorte",
     "upgrade_now": "Opgrader nu",
     "upgrade_label": "Opgrader",
     "upgrade_count": "{studentCount}/{studentLimit}",
@@ -7733,7 +7740,15 @@
       "courses": "Kurser",
       "people": "Mennesker",
       "settings": "Indstillinger",
-      "analytics": "Analyse"
+      "analytics": "Analyse",
+      "identity": {
+        "label": "Kohorte",
+        "students": "{count, plural, one {# studerende} other {# studerende}}",
+        "courses": "{count, plural, one {# kursus} other {# kurser}}",
+        "back_to_list": "Alle kohorter",
+        "switch": "Skift kohorte",
+        "search": "Find en kohorte"
+      }
     },
     "status": {
       "active": "Aktiv",
@@ -9889,6 +9904,14 @@
     },
     "preview": {
       "courses_heading": "Kurser i denne sti"
+    },
+    "sidebar": {
+      "label": "Læringsforløb",
+      "courses": "{count, plural, one {# kursus} other {# kurser}}",
+      "unlock_in_order": "låses op i rækkefølge",
+      "back_to_list": "Alle læringsforløb",
+      "switch": "Skift læringsforløb",
+      "search": "Find et læringsforløb"
     }
   },
   "verify": {
@@ -9921,5 +9944,12 @@
     "title_valid": "{status} certifikat",
     "title_not_found": "Certifikatet ikke fundet",
     "title_verify": "Bekræft et certifikat"
+  },
+  "sidebar_switcher": {
+    "no_matches": "Ingen resultater",
+    "load_failed": "Listen kunne ikke indlæses.",
+    "retry": "Prøv igen",
+    "navigation_failed": "Siden kunne ikke åbnes. Prøv igen.",
+    "current": "Nuværende"
   }
 }

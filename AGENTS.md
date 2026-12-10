@@ -355,6 +355,17 @@ For response shapes that need a small normalization (e.g. API returns `JSONValue
 ### API Class Pattern
 API classes handle all logic; components should be thin.
 
+### Reuse data the app already loads
+
+Before adding an endpoint, query, API method or store, find where the app already loads that data: a feature store in `api/*.svelte.ts`, a page `load`, or an existing route. When a page already loads the rows a new surface needs (a picker, switcher, dialog or widget), read that store. Do not fetch the same rows again into a second store.
+
+- **Fetch only when the store has nothing to reuse,** and fetch through the store's own loader so every reader benefits. Show a skeleton only for that first fetch; after that, render the store.
+- **A list store records what it holds.** A list that can hold filtered rows or another org's rows keeps a `ListScope` (`$lib/utils/functions/list-scope.ts`): the `orgId` and a query key, `''` for the unfiltered list. Set it everywhere the list is written: page `load` seeding and every loader. Readers check `canReuseList` or `isListFor`. Never treat a filtered or other-org list as complete.
+- **Search in a secondary surface stays local.** Searching inside a picker must not overwrite the store a page renders. Call the same endpoint with the same query shape, and keep the results in the surface.
+- **Extend, don't duplicate.** If an existing endpoint returns the right rows but lacks a field, add the field to that endpoint (with API and MCP parity) instead of adding a new endpoint.
+
+Example: the sidebar switchers read `coursesApi.orgCourses`, `coursesApi.enrolledCourses`, `learningPathApi.paths` and `cohortApi.cohorts`. They fetch only when the matching store is empty, or holds another org's list or a differently filtered list.
+
 ### Dashboard API error handling
 - `BaseApi.execute()` normalizes every failure (except aborted requests,
   which return silently) to `NormalizedApiError`
@@ -854,6 +865,7 @@ Certificate templates in `packages/certificates/src/templates/` render fixed-dim
 - Reset modal/form state in close/submit handlers or `onOpenChange`, not in `$effect` tied to a steady “closed” condition
 - Mutate bound `$state` object fields in place when clearing forms (don't reassign the whole object)
 - Load org-scoped page data in an `$effect` that waits for `$currentOrg.id` (see **Loading org-scoped page data**)
+- Read data another page already loads from its store, and fetch only when the store has nothing reusable (see **Reuse data the app already loads**)
 - Show skeleton cards until the first card payload arrives (see **Skeleton cards**)
 - Use `ScrollToTop` (`@cio/ui/custom/scroll-to-top`) on any page whose main column can overflow the viewport (see **Scroll to top**)
 - Add `testId` on `@cio/ui` wrappers or shell surfaces when Playwright needs a stable hook (see **E2E test hooks**)
@@ -875,6 +887,7 @@ Certificate templates in `packages/certificates/src/templates/` render fixed-dim
 - Use `new Set()`/`new Map()` for mutable reactive state — use `SvelteSet`/`SvelteMap` instead
 - Wrap `SvelteSet`/`SvelteMap` in `$state()` — they are already reactive
 - **Use `$effect` to reset form/modal state whenever a boolean is false** — use `onOpenChange` or explicit handlers on close instead
+- **Add an endpoint, API method or store for data the app already loads**: read the existing store, and keep search results in secondary surfaces local (see **Reuse data the app already loads**)
 - **Fetch org-scoped page data in `onMount`** — the org id is often still empty, so a full reload no-ops and the next client navigation is what finally loads (see **Loading org-scoped page data**)
 - **Leave a card row blank on first load** — show skeleton cards until cards exist, including the gap before the request starts (see **Skeleton cards**)
 - **Reassign whole bound state objects to clear forms** (e.g. `fields = {}`) — mutate properties in place

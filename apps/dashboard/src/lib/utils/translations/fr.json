@@ -3827,7 +3827,16 @@
         "previous": "Précédent",
         "next": "Suivant"
       },
-      "back_to_path": "Retour au parcours"
+      "back_to_path": "Retour au parcours",
+      "identity": {
+        "label": "Cours",
+        "lessons": "{count, plural, one {# leçon} other {# leçons}}",
+        "exercises": "{count, plural, one {# exercice} other {# exercices}}",
+        "activities": "{count, plural, one {# activité} other {# activités}}",
+        "back_to_list": "Tous les cours",
+        "switch": "Changer de cours",
+        "search": "Rechercher un cours"
+      }
     },
     "navItems": {
       "nav_news_feed": "Fil d'actualité",
@@ -4450,8 +4459,6 @@
     "analytics": "Analytique",
     "compliance": "Conformité",
     "cohorts": "Cohortes",
-    "exit_course": "Quitter ce cours",
-    "exit_cohort": "Quitter cette cohorte",
     "upgrade_now": "Mettre à niveau maintenant",
     "upgrade_label": "Mettre à niveau",
     "upgrade_count": "{studentCount}/{studentLimit}",
@@ -7733,7 +7740,15 @@
       "courses": "Cours",
       "people": "Les gens",
       "settings": "Paramètres",
-      "analytics": "Analytique"
+      "analytics": "Analytique",
+      "identity": {
+        "label": "Cohorte",
+        "students": "{count, plural, one {# étudiant} other {# étudiants}}",
+        "courses": "{count, plural, one {# cours} other {# cours}}",
+        "back_to_list": "Toutes les cohortes",
+        "switch": "Changer de cohorte",
+        "search": "Rechercher une cohorte"
+      }
     },
     "status": {
       "active": "Actif",
@@ -9889,6 +9904,14 @@
     },
     "preview": {
       "courses_heading": "Cours de ce parcours"
+    },
+    "sidebar": {
+      "label": "Parcours d’apprentissage",
+      "courses": "{count, plural, one {# cours} other {# cours}}",
+      "unlock_in_order": "déverrouillage dans l’ordre",
+      "back_to_list": "Tous les parcours d’apprentissage",
+      "switch": "Changer de parcours d’apprentissage",
+      "search": "Rechercher un parcours d’apprentissage"
     }
   },
   "verify": {
@@ -9921,5 +9944,12 @@
     "title_valid": "certificat {status}",
     "title_not_found": "Certificat introuvable",
     "title_verify": "Vérifier un certificat"
+  },
+  "sidebar_switcher": {
+    "no_matches": "Aucun résultat",
+    "load_failed": "Impossible de charger cette liste.",
+    "retry": "Réessayer",
+    "navigation_failed": "Impossible d'ouvrir cette page. Réessayez.",
+    "current": "Actuel"
   }
 }
