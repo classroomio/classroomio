@@ -15,11 +15,10 @@
     getCourseVisibilityBadgeMeta,
     toCourseCardBadge
   } from '$features/course/utils/course-card-badges';
-  import { coursesApi } from '$features/course/api';
   import { profile } from '$lib/utils/store/user';
   import { currentOrg } from '$lib/utils/store/org';
-  import { getStudentCourseProgressPercent, isStudentCourseComplete } from '$features/course/utils/compliance-utils';
   import { learnerPathStore } from '../api/learning-path.svelte';
+  import { toCourseLibraryItem } from '../utils/course-library';
   import type { EnrolledPath } from '$features/lms/utils/types';
   import type { CourseLibraryItem, CourseStatus, LearningPathView } from '../components/types';
   import CurrentlyLearningHero from '../components/currently-learning-hero.svelte';
@@ -33,8 +32,7 @@
   const STATUS_OPTIONS: { value: CourseStatus | 'ALL'; label: string }[] = [
     { value: 'ALL', label: 'learningPath.toolbar.all' },
     { value: 'NOT_STARTED', label: 'learningPath.enrollment.not_started' },
-    { value: 'IN_PROGRESS', label: 'learningPath.enrollment.in_progress' },
-    { value: 'COMPLETED', label: 'learningPath.enrollment.completed' }
+    { value: 'IN_PROGRESS', label: 'learningPath.enrollment.in_progress' }
   ];
 
   let status = $state<CourseStatus | 'ALL'>('ALL');
@@ -69,11 +67,10 @@
   $effect(() => {
     if (!$profile.id || !$currentOrg.id) return;
 
-    learnerPathStore.ensureLoadedFor($currentOrg.id, $profile.id);
-    coursesApi.getEnrolledCourses({ nonPathOnly: true });
+    learnerPathStore.refreshFor($currentOrg.id, $profile.id);
   });
 
-  const isLoading = $derived(learnerPathStore.isLoading && learnerPathStore.enrolledPaths.length === 0);
+  const isLoading = $derived(!learnerPathStore.hasLoaded && !learnerPathStore.enrolledLoadFailed);
 
   const pathCompletionProgress = $derived((path: EnrolledPath) => {
     return {
@@ -93,31 +90,7 @@
     })
   );
 
-  const standaloneCourseItems = $derived.by<CourseLibraryItem[]>(() =>
-    coursesApi.enrolledCourses.map((course) => {
-      const progressPercent = isStudentCourseComplete(course) ? 100 : getStudentCourseProgressPercent(course);
-      const state: CourseStatus = isStudentCourseComplete(course)
-        ? 'COMPLETED'
-        : progressPercent > 0
-          ? 'IN_PROGRESS'
-          : 'NOT_STARTED';
-
-      return {
-        id: course.id,
-        title: course.title,
-        description: course.description ?? '',
-        coverImage: course.logo || undefined,
-        status: state,
-        progressPercent,
-        progressRate: course.progressRate ?? 0,
-        partOfPath: null,
-        href: `/courses/${course.id}/lessons?next=true`,
-        lessonCount: course.lessonCount ?? undefined,
-        exerciseCount: course.exerciseCount ?? undefined,
-        courseType: course.type ?? undefined
-      };
-    })
-  );
+  const standaloneCourseItems = $derived(learnerPathStore.enrolledCourses.map(toCourseLibraryItem));
 
   const filteredCourses = $derived(
     standaloneCourseItems.filter((item) => {

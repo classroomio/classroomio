@@ -7,7 +7,6 @@
   import { IconButton } from '@cio/ui/custom/icon-button';
   import { CourseCard, LearningPathCard, type CourseCardLabels, type LearningPathCardLabels } from '@cio/ui';
   import { learnerPathStore } from '$features/learning-path/api/learning-path.svelte';
-  import { enrolledApi } from '$features/lms/api/enrolled.svelte';
   import { lmsExercisesApi } from '$features/lms/api/exercises.svelte';
   import { locale, t } from '$lib/utils/functions/translations';
   import { currentOrg, currentOrgDomain } from '$lib/utils/store/org';
@@ -105,21 +104,15 @@
   });
 
   const standaloneCourses = $derived(
-    enrolledApi.items.flatMap((item) =>
-      item.kind === 'course'
-        ? [
-            {
-              href: getStudentCourseContinuePath(item.data.id),
-              title: item.data.title,
-              description: item.data.description ?? '',
-              coverImage: item.data.logo || undefined,
-              lessonCount: item.data.lessonCount ?? 0,
-              exerciseCount: item.data.exerciseCount ?? 0,
-              progressPercent: item.data.progress ?? 0
-            }
-          ]
-        : []
-    )
+    learnerPathStore.enrolledCourses.map((course) => ({
+      href: getStudentCourseContinuePath(course.id),
+      title: course.title,
+      description: course.description ?? '',
+      coverImage: course.logo || undefined,
+      lessonCount: course.lessonCount ?? 0,
+      exerciseCount: course.exerciseCount ?? 0,
+      progressPercent: course.progress ?? 0
+    }))
   );
 
   const currentLearningCards = $derived.by(() => {
@@ -177,8 +170,7 @@
     coursesApi.getEnrolledCourses();
     coursesApi.getRecommendedCourses({ limit: 3 });
     lmsExercisesApi.fetchLMSExercises($currentOrg.id);
-    enrolledApi.fetchEnrolled({ status: 'all', limit: 50 });
-    learnerPathStore.ensureLoadedFor($currentOrg.id, $profile.id).finally(() => {
+    learnerPathStore.refreshFor($currentOrg.id, $profile.id).finally(() => {
       learnerPathStore.loadExplorePaths();
     });
   });

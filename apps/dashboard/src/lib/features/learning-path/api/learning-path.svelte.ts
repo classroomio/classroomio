@@ -23,7 +23,7 @@ import type {
 } from '../utils/types';
 import { enrolledApi } from '$features/lms/api/enrolled.svelte';
 import { getStudentCourseContinuePath } from '$features/course/utils/student-course-navigation';
-import type { EnrolledPath, GetPathJourneyRequest, PathJourney } from '$features/lms/utils/types';
+import type { EnrolledCourse, EnrolledPath, GetPathJourneyRequest, PathJourney } from '$features/lms/utils/types';
 import type { EarnedPathCertificate, GetEarnedCertificatesRequest } from '$features/lms/utils/types';
 import type { CourseInPathContext, CourseInPathNode } from '../components/types';
 import {
@@ -34,6 +34,7 @@ import {
 import { mapZodErrorsToTranslations } from '$lib/utils/validation';
 import { orgNavCountsApi } from '$features/ui/sidebar/org-sidebar/org-nav-counts.svelte';
 import { currentOrg } from '$lib/utils/store/org';
+import { untrack } from 'svelte';
 import { get } from 'svelte/store';
 import { snackbar } from '$features/ui/snackbar/store';
 import { t } from '$lib/utils/functions/translations';
@@ -423,7 +424,9 @@ function isNotPathMemberError(result: unknown): boolean {
 class LearnerPathStore extends BaseApiWithErrors {
   // Learner-facing state
   enrolledPaths = $state<EnrolledPath[]>([]);
+  enrolledCourses = $state<EnrolledCourse[]>([]);
   hasLoaded = $state(false);
+  enrolledLoadFailed = $state(false);
   // Which org+profile the learner state was loaded for. Cleared on reset.
   private loadedScope: { orgId: string; profileId: string } | null = null;
 
@@ -487,22 +490,34 @@ class LearnerPathStore extends BaseApiWithErrors {
 
   inProgressPaths = $derived(this.enrolledPaths.filter((path) => !path.isComplete && path.progress > 0));
 
+  /**
+   * Reads every page of the enrolled feed into `enrolledPaths` and `enrolledCourses`, in feed order.
+   * Keeps the previous lists, leaves `hasLoaded` unchanged and sets `enrolledLoadFailed` when a page fails.
+   */
   async listEnrolled(): Promise<void> {
     this.isLoading = true;
+    this.enrolledLoadFailed = false;
     try {
-      // The enrolled feed mixes courses and paths: follow every page and keep
-      // the paths, so older paths are not lost behind recent course activity.
-      const collected: EnrolledPath[] = [];
+      const paths: EnrolledPath[] = [];
+      const courses: EnrolledCourse[] = [];
       let page = 1;
       let totalPages = 1;
       do {
-        await enrolledApi.fetchEnrolled({ status: 'all', limit: 50, page });
-        const items = enrolledApi.items;
-        collected.push(...items.flatMap((item) => (item.kind === 'learning_path' ? [item.data] : [])));
-        totalPages = enrolledApi.pagination?.totalPages ?? 1;
+        const response = await enrolledApi.fetchEnrolled({ status: 'all', limit: 50, page });
+        if (!response) {
+          this.enrolledLoadFailed = true;
+          return;
+        }
+
+        for (const item of response.data) {
+          if (item.kind === 'learning_path') paths.push(item.data);
+          else courses.push(item.data);
+        }
+        totalPages = response.pagination.totalPages;
         page += 1;
       } while (page <= totalPages);
-      this.enrolledPaths = collected;
+      this.enrolledPaths = paths;
+      this.enrolledCourses = courses;
       this.hasLoaded = true;
     } finally {
       this.isLoading = false;
@@ -524,10 +539,22 @@ class LearnerPathStore extends BaseApiWithErrors {
     await this.listCertificates();
   }
 
+  /** Like `ensureLoadedFor`, but refetches the enrolled feed when it is already loaded for this org and profile. */
+  async refreshFor(orgId: string, profileId: string): Promise<void> {
+    return untrack(() => {
+      const scope = this.loadedScope;
+      const isLoadedForScope = scope?.orgId === orgId && scope.profileId === profileId && this.hasLoaded;
+
+      return isLoadedForScope ? this.listEnrolled() : this.ensureLoadedFor(orgId, profileId);
+    });
+  }
+
   /** Drops all learner state (org switch, logout). Callers reload on demand. */
   resetLearnerState(): void {
     this.enrolledPaths = [];
+    this.enrolledCourses = [];
     this.hasLoaded = false;
+    this.enrolledLoadFailed = false;
     this.loadedScope = null;
     this.selectedJourney = null;
     this.selectedJourneyLoaded = false;
