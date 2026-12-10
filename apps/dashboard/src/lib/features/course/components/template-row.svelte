@@ -5,6 +5,7 @@
   import EyeIcon from '@lucide/svelte/icons/eye';
   import EyeOffIcon from '@lucide/svelte/icons/eye-off';
   import * as DropdownMenu from '@cio/ui/base/dropdown-menu';
+  import { CoachMark } from '@cio/ui/custom/coach-mark';
   import CreateCourseButton from '$features/course/components/create-course-button.svelte';
   import { courseTemplateApi } from '$features/course/api';
   import { templateCardSubtitle, templateTypeBadge } from '$features/course/utils/template-display';
@@ -13,6 +14,7 @@
   import { onMount } from 'svelte';
 
   const GALLERY_HIDDEN_STORAGE_KEY = 'classroomio_hide_template_gallery';
+  const HIDE_GALLERY_COACH_MARK_KEY = 'classroomio:template-gallery-hide-coach-mark-seen';
 
   const templates = $derived.by(() => {
     const cards = courseTemplateApi.cards;
@@ -29,6 +31,7 @@
   }
 
   let galleryHidden = $state(false);
+  let galleryOptionsOpen = $state(false);
   let listedOrgId = '';
 
   function setGalleryHidden(hidden: boolean) {
@@ -66,14 +69,14 @@
         {#if galleryHidden && $isOrgAdmin}
           <CreateCourseButton variant="default" isResponsive />
         {/if}
-        <div class="flex items-center">
+        <div class="relative flex items-center">
           <a
             class="ui:bg-secondary ui:text-secondary-foreground ui:hover:bg-secondary/80 inline-flex h-9 items-center rounded-l-md px-3 text-sm font-medium"
             href={galleryHref()}
           >
             {$t('course_templates.row.gallery')}
           </a>
-          <DropdownMenu.Root>
+          <DropdownMenu.Root bind:open={galleryOptionsOpen}>
             <DropdownMenu.Trigger
               class="ui:bg-secondary ui:text-secondary-foreground ui:hover:bg-secondary/80 ui:border-border inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-r-md border-l"
               aria-label={$t('course_templates.row.gallery_options')}
@@ -94,6 +97,22 @@
               {/if}
             </DropdownMenu.Content>
           </DropdownMenu.Root>
+          {#if !galleryHidden}
+            <CoachMark
+              title={$t('course_templates.row.hide_coach.title')}
+              description={$t('course_templates.row.hide_coach.description')}
+              dismissLabel={$t('course_templates.row.hide_coach.close')}
+              actionLabel={$t('course_templates.row.hide_coach.hide')}
+              storageKey={HIDE_GALLERY_COACH_MARK_KEY}
+              arrowClass="right-3"
+              testId="template-gallery-hide-coach-mark"
+              onAction={() => (galleryOptionsOpen = true)}
+            >
+              {#snippet actionIcon()}
+                <EyeOffIcon class="size-4" />
+              {/snippet}
+            </CoachMark>
+          {/if}
         </div>
       </div>
     </div>

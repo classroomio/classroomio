@@ -8896,6 +8896,12 @@
       "gallery_options": "Template gallery options",
       "hide_gallery": "Hide gallery",
       "show_gallery": "Show gallery",
+      "hide_coach": {
+        "title": "🎉 New! You can now hide the template gallery.",
+        "description": "Don't need templates right now? Hide the gallery list below from this menu. You can show it again anytime.",
+        "close": "Close",
+        "hide": "Hide"
+      },
       "yours": "Your courses",
       "blank": "Blank course",
       "blank_subtitle": "Start from scratch"

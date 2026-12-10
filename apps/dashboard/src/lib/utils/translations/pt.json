@@ -7965,6 +7965,12 @@
       "gallery_options": "Opções da galeria de modelos",
       "hide_gallery": "Ocultar galeria",
       "show_gallery": "Mostrar galeria",
+      "hide_coach": {
+        "title": "🎉 Novidade! Agora você pode ocultar a galeria de modelos.",
+        "description": "Não precisa de modelos agora? Oculte a lista da galeria abaixo por este menu. Você pode mostrá-la novamente a qualquer momento.",
+        "close": "Fechar",
+        "hide": "Ocultar"
+      },
       "yours": "Seus cursos",
       "blank": "Curso em branco",
       "blank_subtitle": "Comece do zero"

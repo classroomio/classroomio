@@ -7965,6 +7965,12 @@
       "gallery_options": "Indstillinger for skabelongalleri",
       "hide_gallery": "Skjul galleri",
       "show_gallery": "Vis galleri",
+      "hide_coach": {
+        "title": "🎉 Nyt! Du kan nu skjule skabelongalleriet.",
+        "description": "Har du ikke brug for skabeloner lige nu? Skjul gallerilisten nedenfor fra denne menu. Du kan vise den igen når som helst.",
+        "close": "Luk",
+        "hide": "Skjul"
+      },
       "yours": "Dine kurser",
       "blank": "Blank bane",
       "blank_subtitle": "Start fra bunden"
