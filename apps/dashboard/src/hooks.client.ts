@@ -25,7 +25,7 @@ export const init: ClientInit = () => {
   watchChunkLoadFailures();
 };
 
-const sentryHandleError = handleErrorWithSentry();
+const sentryHandleError = handleErrorWithSentry<HandleClientError>();
 
 export const handleError: HandleClientError = (input) => {
   const status = getLoadErrorStatus(input.error, input.status);
