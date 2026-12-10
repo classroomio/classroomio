@@ -808,7 +808,8 @@ export default defineConfig({
                 root: '/publish-and-brand/archive-or-restore-a-widget'
               }
             ]
-          }
+          },
+          '/publish-and-brand/build-your-site-with-the-ai-assistant'
         ]
       },
       {
