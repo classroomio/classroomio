@@ -8,8 +8,8 @@ export const CERTIFICATE_FALLBACK_DEFAULT = '0001';
 
 export const DEFAULT_CERTIFICATE_ID_FORMAT = `N° ${CERTIFICATE_SEQ_PLACEHOLDER}`;
 
-/** Sample sequence used for editor/thumbnail previews (renders as `N° 0247` by default). */
-export const CERTIFICATE_PREVIEW_SEQ = '0247';
+/** Sample sequence for editor/thumbnail previews; pass the issued tail length to preview how that certificate type renders. */
+export const CERTIFICATE_PREVIEW_SEQ = '3F9A1C0B7D2E4F6A81B3';
 
 export function ensureCertificateIdFormat(format?: string): string {
   return format?.trim() ? format : DEFAULT_CERTIFICATE_ID_FORMAT;

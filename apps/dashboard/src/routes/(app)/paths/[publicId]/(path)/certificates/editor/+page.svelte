@@ -16,7 +16,7 @@
     printCertificateFile,
     showCertificatePreviewError
   } from '$features/ui/certificate';
-  import { slugifyForFilename } from '@cio/utils/functions';
+  import { CERTIFICATE_ISSUED_SEQ_LENGTH, slugifyForFilename } from '@cio/utils/functions';
   import { classroomio } from '$lib/utils/services/api';
   import { resolveCertificateDesign, type CertificateDesign } from '@cio/certificates';
 
@@ -142,6 +142,7 @@
       {initialDesign}
       onSave={handleSave}
       isFreePlan={$isFreePlan}
+      idSeqLength={CERTIFICATE_ISSUED_SEQ_LENGTH}
       onDownloadPdf={handleDownloadPdf}
       onDownloadPng={handleDownloadPng}
       onPrint={handlePrint}
