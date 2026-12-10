@@ -13,6 +13,7 @@
   import { resolve } from '$app/paths';
   import { currentOrgDomain } from '$lib/utils/store/org';
   import { t } from '$lib/utils/functions/translations';
+  import { snackbar } from '$features/ui/snackbar/store';
   import { openCoursePreview } from '$features/course/utils/course-preview';
   import type { LearningPathCourseItem } from '../utils/types';
 
@@ -26,7 +27,10 @@
   let { course, isUpdating = false, onSetPublished, onRemove }: Props = $props();
 
   function openCoursePage(path: string) {
-    goto(resolve(path, {}));
+    goto(resolve(path, {})).catch((error) => {
+      console.error('Failed to open course page:', error);
+      snackbar.error('snackbar.something');
+    });
   }
 
   function handleViewCourseSite() {

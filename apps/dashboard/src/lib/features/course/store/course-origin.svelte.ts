@@ -51,6 +51,12 @@ class CourseOriginStore {
     writeStoredOrigin(nextOrigin);
   }
 
+  /** Forgets the origin once the user leaves the course, so a later full load of it does not restore a stale link. */
+  clear() {
+    this.origin = null;
+    writeStoredOrigin(null);
+  }
+
   getFor(courseId: string) {
     return this.origin?.courseId === courseId ? this.origin : null;
   }

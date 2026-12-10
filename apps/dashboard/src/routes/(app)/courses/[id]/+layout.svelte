@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
+  import { browser } from '$app/environment';
   import { afterNavigate, goto } from '$app/navigation';
   import * as Sidebar from '@cio/ui/base/sidebar';
   import * as Block from '@cio/ui/custom/block';
@@ -93,6 +94,10 @@
 
   afterNavigate(({ from }) => {
     courseOriginStore.record(courseId, from?.url ?? null);
+  });
+
+  onDestroy(() => {
+    if (browser) courseOriginStore.clear();
   });
 
   onMount(() => {
