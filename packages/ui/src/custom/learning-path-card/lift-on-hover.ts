@@ -13,8 +13,9 @@ interface LiftedBox {
  * While the pointer or keyboard focus is inside the stack, pins its first
  * `[data-lift-layer]` child to the viewport at the same spot, so the hover fan
  * renders above sidebars and clipping ancestors. The stack keeps the layer's
- * height as a placeholder. The layer carries `data-lifted` while pinned; its
- * position and stacking come from classes keyed on that attribute.
+ * height as a placeholder, and the layer follows the stack every frame while
+ * pinned. The layer carries `data-lifted` while pinned; its position and
+ * stacking come from classes keyed on that attribute.
  */
 export function liftOnHover(): Attachment<HTMLElement> {
   return (stack) => {
@@ -31,6 +32,8 @@ function pinWhileActive(stack: HTMLElement, layer: HTMLElement) {
   let hasFocus = false;
   let isLifted = false;
   let settleTimer: ReturnType<typeof setTimeout> | undefined;
+  let trackingFrame = 0;
+  let pinnedBox: LiftedBox | undefined;
 
   function placeLayer(box: LiftedBox) {
     layer.style.top = `${box.top}px`;
@@ -47,6 +50,7 @@ function pinWhileActive(stack: HTMLElement, layer: HTMLElement) {
 
   function alignToStack() {
     const target = readStackBox();
+    pinnedBox = target;
     placeLayer(target);
 
     const placed = layer.getBoundingClientRect();
@@ -60,18 +64,54 @@ function pinWhileActive(stack: HTMLElement, layer: HTMLElement) {
     return true;
   }
 
+  function releaseLayer() {
+    delete layer.dataset.lifted;
+    layer.style.removeProperty('top');
+    layer.style.removeProperty('left');
+    layer.style.removeProperty('width');
+    layer.style.removeProperty('height');
+    stack.style.removeProperty('height');
+  }
+
+  function pinToStack() {
+    releaseLayer();
+    const box = readStackBox();
+    stack.style.height = `${box.height}px`;
+    layer.dataset.lifted = '';
+
+    return alignToStack();
+  }
+
+  function realignToStack(pinned: LiftedBox) {
+    const box = readStackBox();
+    if (Math.abs(box.width - pinned.width) > 0.5) return pinToStack();
+
+    const slotMoved = Math.abs(box.top - pinned.top) > 0.5 || Math.abs(box.left - pinned.left) > 0.5;
+    if (!slotMoved) return true;
+
+    return alignToStack();
+  }
+
+  function followStack() {
+    if (!pinnedBox || !realignToStack(pinnedBox)) {
+      drop();
+      return;
+    }
+
+    trackingFrame = requestAnimationFrame(followStack);
+  }
+
   function lift() {
     clearTimeout(settleTimer);
     if (isLifted) return;
 
-    const box = readStackBox();
-    stack.style.height = `${box.height}px`;
-    layer.dataset.lifted = '';
     isLifted = true;
-    window.addEventListener('scroll', handleViewportChange, { capture: true, passive: true });
-    window.addEventListener('resize', handleViewportChange, { passive: true });
+    if (!pinToStack()) {
+      drop();
+      return;
+    }
 
-    if (!alignToStack()) drop();
+    trackingFrame = requestAnimationFrame(followStack);
   }
 
   function drop() {
@@ -79,14 +119,9 @@ function pinWhileActive(stack: HTMLElement, layer: HTMLElement) {
     if (!isLifted) return;
 
     isLifted = false;
-    delete layer.dataset.lifted;
-    layer.style.removeProperty('top');
-    layer.style.removeProperty('left');
-    layer.style.removeProperty('width');
-    layer.style.removeProperty('height');
-    stack.style.removeProperty('height');
-    window.removeEventListener('scroll', handleViewportChange, { capture: true });
-    window.removeEventListener('resize', handleViewportChange);
+    cancelAnimationFrame(trackingFrame);
+    pinnedBox = undefined;
+    releaseLayer();
   }
 
   function settle() {
@@ -99,10 +134,6 @@ function pinWhileActive(stack: HTMLElement, layer: HTMLElement) {
     }
 
     settleTimer = setTimeout(drop, FAN_SETTLE_MS);
-  }
-
-  function handleViewportChange() {
-    if (isLifted && !alignToStack()) drop();
   }
 
   function handlePointerEnter() {
