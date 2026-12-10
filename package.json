@@ -34,6 +34,7 @@
     "help:build": "pnpm --filter @cio/help build",
     "help:validate": "pnpm --filter @cio/help validate",
     "help:check-stale": "pnpm --filter @cio/help check-stale",
+    "docs-export:test": "node --test scripts/docs-export/rebase-markdown-links.test.mjs",
     "website:dev": "pnpm --filter=@cio/website run dev",
     "website:dev:https": "cross-env HTTPS=true pnpm run website:dev",
     "embeds:dev": "pnpm --filter=@cio/embeds --filter=@cio/ui run dev",

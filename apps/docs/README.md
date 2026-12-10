@@ -33,7 +33,10 @@ assets — there is no server-side rendering.
 
 Two things follow from being mounted at `/docs`:
 
-- **Links** are authored root-relative (`/course-enrollment`). Blume prepends the base at build time.
+- **Links** are authored root-relative (`/course-enrollment`). Blume prepends the base in the HTML at build time.
+  It leaves the Markdown copies for agents (`.md`, `.mdx`, `llms-full.txt` and the page JSON) unchanged, so
+  `scripts/package-assets.mjs` rewrites their root-relative links to absolute `https://classroomio.com/docs/...` URLs.
+  Links to `/help/...` keep pointing at the Help Center.
 - **Images** must be written with the base (`/docs/certificates-rules.webp`). Blume deliberately does
   not rebase images, so an unprefixed path would 404.
 

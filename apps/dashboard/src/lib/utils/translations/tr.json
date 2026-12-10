@@ -8807,7 +8807,7 @@
       "remove": {
         "title": "Öğrenciyi kaldır",
         "title_non_student": "Üyeyi kaldır",
-        "confirm": "{name} adlı kişiyi bu öğrenme yolundan kaldırmak istediğinizden emin misiniz? Kurs erişimini ve ilerlemesini koruyacaktır.",
+        "confirm": "{name} adlı kişiyi bu öğrenme yolundan kaldırmak istediğinizden emin misiniz? Bu yolun verdiği kurs erişimini kaybeder ancak ilerlemesini korur.",
         "confirm_non_student": "{name} adlı kişiyi bu öğrenme yolundan kaldırmak istediğinizden emin misiniz? Bu yolu yönetme erişimini kaybedecektir.",
         "cancel": "İptal",
         "yes": "Kaldır"
@@ -9002,6 +9002,7 @@
     "listing": {
       "title": "Öğrenme Yolları",
       "subtitle": "Öğrencilere birden çok kurs boyunca rehberlik eden yapılandırılmış öğrenme deneyimleri oluşturun ve yönetin.",
+      "learn_more": "Öğrenme yollarının nasıl çalıştığını öğrenin",
       "create_path": "Öğrenme Yolu Oluştur",
       "load_error_title": "Öğrenme yolları yüklenemedi",
       "load_more": "Daha fazla yükle",
@@ -9083,6 +9084,7 @@
       "title": "Yolunuzu kurun",
       "subtitle": "{name} yolunu öğrencilerinize sunmak için şu adımları tamamlayın.",
       "summary": "Bir yol, kursları sıralanıp fiyatlandırıldıktan ve yayınlandıktan sonra yayına girer.",
+      "learn_more": "Öğrenme yolu kılavuzunu okuyun",
       "progress": "{total} adımdan {completed} tanesi tamamlandı",
       "done": "Tamamlandı",
       "launch_title": "Yayına girmeye {count} {count, plural, =1 {adım} other {adım}} kaldı",

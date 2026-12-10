@@ -57,7 +57,9 @@ assets — there is no server-side rendering.
 Two things follow from being mounted at `/help`:
 
 - **Links** are authored root-relative to the content root (e.g. `/create-and-deliver/course-types`).
-  Blume prepends the base at build time.
+  Blume prepends the base in the HTML at build time. It leaves the Markdown copies for agents (`.md`, `.mdx`,
+  `llms-full.txt` and the page JSON) unchanged, so `scripts/package-assets.mjs` rewrites their root-relative links to
+  absolute `https://classroomio.com/help/...` URLs. Links to `/docs/...` keep pointing at the developer docs.
 - **Images in `public/`** must be written with the base (for example, `/help/course-page.webp`). Blume deliberately
   does not rebase those images, so an unprefixed path would 404. Article images stored beside content use relative paths.
 

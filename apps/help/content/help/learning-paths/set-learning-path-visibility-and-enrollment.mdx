@@ -1,0 +1,69 @@
+---
+title: Set learning path visibility and enrollment
+description: Choose whether a learning path is listed on your academy, whether students can join it themselves, and how private courses and paths change that.
+last_reviewed: '2026-12-10'
+---
+
+Two switches in a learning path's **Settings** decide who can find and join it: **Private path** hides the path from your academy, and **Students can enroll themselves** decides whether students can join without you. A private path, a paid path, or a path that contains a private course can only be joined when you enroll students.
+
+![Learning path Settings with the Students can enroll themselves and Private path switches](./images/set-learning-path-visibility-and-enrollment/overview.webp)
+
+## How students can join
+
+Students can always join when you [add them, invite them by email, or share the path's invite link](/learning-paths/invite-add-and-remove-learning-path-students), whatever these settings are. Self-enrollment from **Explore** or the public page works only when every condition below is met:
+
+| Condition                                              | Where to check                                                                         |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| The path is published                                  | **Settings → Publish Path**                                                            |
+| The path is not private                                | **Settings → Private path**                                                            |
+| **Students can enroll themselves** is on               | **Settings**                                                                           |
+| None of the path's courses is a private course         | Each course's **Settings → Access**                                                    |
+| The path is free                                       | **Landing Page → Pricing**                                                             |
+| The student meets your organization's enrollment rules | [Restrict enrollment to your organization](/manage-students/enrollment-access-control) |
+
+## Where a path appears
+
+A published path that isn't private is listed in **Explore** in the LMS, on your academy's `/learning-paths` catalog and landing page, and on its own public page. **Explore** hides paths a student has already joined.
+
+A private path, or an unpublished one, appears in none of those places and has no public page. Students already in it still see it under **My Learning**.
+
+## Make a learning path private
+
+### 1. Open the path's settings
+
+Open the learning path and select **Settings** in its sidebar.
+
+### 2. Turn on Private path
+
+Turn on **Private path**. ClassroomIO also turns off **Students can enroll themselves** and locks it, with the note "Students cannot enroll themselves in a private path. Make the path public to turn this on."
+
+### 3. Save
+
+Select **Save changes**. In the paths list and the path header, the path now shows a **Private** badge. **View as student**, **View Path site** and **Copy Path URL** are hidden from the path's **⋮** menu.
+
+To make the path public again, turn off **Private path** and save. Self-enrollment stays off until you turn it back on.
+
+## Turn self-enrollment on or off
+
+In the path's **Settings**, find **Students can enroll themselves** and set it to **Enabled** or **Disabled**, then select **Save changes**. It is on for a new path.
+
+When it is off, the path can still be listed on your academy, but **Explore** shows "This course is currently not accepting new students." and the button is disabled. Students join only when you add or invite them, or through the path's invite link.
+
+## Private courses inside a path
+
+A [private course](/build-courses/publish-a-course-and-allow-self-enrollment#make-a-course-private) is one you enroll students in yourself. Adding one to a path turns that path's self-enrollment off, and you can't turn it back on while the private course is in the path. Students who try to join on their own see "This course is currently not accepting new students."
+
+To allow self-enrollment again, remove the private course from the path or turn off **Private course** in that course's **Settings → Access**, then turn **Students can enroll themselves** back on and save.
+
+Enrolling a student in the path still gives them the private course. That is how students reach a private course through a path.
+
+## Path-only courses
+
+A course with **Enroll only in Learning Path** turned on can't be given to students directly, through a cohort, or from an audience import. Students reach it only by joining a path that contains it. The setting belongs to the course, not the path. See [Limit a course to learning paths](/build-courses/publish-a-course-and-allow-self-enrollment#limit-a-course-to-learning-paths).
+
+## Related guides
+
+- [Publish a learning path](/learning-paths/publish-a-learning-path) — make the path available
+- [Invite, add, and remove students in a learning path](/learning-paths/invite-add-and-remove-learning-path-students) — enroll students when self-enrollment is off
+- [Set up a learning path landing page and pricing](/learning-paths/set-up-a-learning-path-landing-page-and-pricing) — free and paid paths
+- [Enrollment and visibility reference](/troubleshooting-and-reference/enrollment-and-visibility-reference) — how courses and paths are listed and joined

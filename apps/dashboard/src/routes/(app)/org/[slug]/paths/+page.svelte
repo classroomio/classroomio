@@ -22,7 +22,18 @@
   <Page.Header>
     <Page.HeaderContent>
       <Page.Title>{$t('learningPath.listing.title')}</Page.Title>
-      <Page.Subtitle>{$t('learningPath.listing.subtitle')}</Page.Subtitle>
+      <Page.Subtitle>
+        {$t('learningPath.listing.subtitle')}
+        <a
+          href="https://classroomio.com/help/learning-paths/understand-learning-paths"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="ui:text-primary underline"
+          data-testid="learning-paths-help-link"
+        >
+          {$t('learningPath.listing.learn_more')}
+        </a>
+      </Page.Subtitle>
     </Page.HeaderContent>
     <Page.Action>
       <CreatePathButton isResponsive />
