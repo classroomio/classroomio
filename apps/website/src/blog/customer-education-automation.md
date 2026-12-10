@@ -70,7 +70,7 @@ ClassroomIO has an [MCP server](https://classroomio.com/help/integrations-and-au
 
 Your team stays in control of what gets published. The assistant just does the clicking.
 
-Before you connect an assistant, read [MCP limits and permissions](https://classroomio.com/help/integrations-and-automation/understand-mcp-limits-and-permissions) and [how to create, rotate and revoke MCP keys](https://classroomio.com/help/integrations-and-automation/create-rotate-and-revoke-mcp-keys). If your team works in a coding tool, there is also a guide to [connecting Claude Code, Codex, Cursor or OpenCode](https://classroomio.com/help/integrations-and-automation/connect-claude-code-codex-cursor-or-opencode).
+Before you connect an assistant, read [MCP limits and permissions](https://classroomio.com/help/integrations-and-automation/understand-mcp-limits-and-permissions). You connect by signing in from your assistant, and the guide to [connecting Claude Code, Codex, Cursor or OpenCode](https://classroomio.com/help/integrations-and-automation/connect-claude-code-codex-cursor-or-opencode) walks through it. If your organization already has MCP keys, you can [rotate or revoke them](https://classroomio.com/help/integrations-and-automation/create-rotate-and-revoke-mcp-keys).
 
 ## One onboarding, start to finish
 
@@ -82,7 +82,7 @@ Here is how the three fit together for a single new customer:
 2. **Welcome emails go out** the same day, sent through ClassroomIO with your organization's name in the message. You can [customize student emails](https://classroomio.com/help/publish-and-brand/customize-student-emails), and run your academy on a [custom domain](https://classroomio.com/help/publish-and-brand/custom-domain).
 3. **Users work through the basics.** As each one finishes a course, a webhook updates their record in your CRM.
 4. **A learner earns a certificate.** Another webhook shows a "certified" badge on their support profile.
-5. **The CSM checks in.** They ask their AI assistant which users at the account have not started, and send them a reminder. ([Send reminders and calendar invitations](https://classroomio.com/help/deliver-and-engage/send-reminders-and-calendar-invitations) covers the manual version.)
+5. **The CSM checks in.** They ask their AI assistant which users at the account have not started, and send them a reminder.
 
 Nobody copied a list, exported a spreadsheet or updated a record. Your team spent its time on the live kickoff and the questions only a person can answer.
 
