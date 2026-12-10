@@ -520,7 +520,7 @@ export default defineConfig({
             items: [
               {
                 label: 'Understand cohorts and goals',
-                root: '/reference/cohorts'
+                root: '/manage-learners/understand-cohorts'
               },
               {
                 label: 'Create a cohort',
@@ -1330,7 +1330,7 @@ export default defineConfig({
               },
               {
                 label: 'Cohort',
-                root: '/troubleshooting-and-reference/cohort'
+                root: '/manage-learners/understand-cohorts'
               },
               {
                 label: 'Community',

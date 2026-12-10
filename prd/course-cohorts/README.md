@@ -99,7 +99,7 @@ Production shape (2026-11-16): 59 cohorts in 44 orgs, 43 cohort-course links, 9 
 
 - Linking a course to a cohort (`POST /cohort/:cohortId/courses`) creates a `group` for that link and stores it in `cohort_course.group_id`. Cohort staff keep their cohort role (ADMIN or TUTOR), cohort students are added as STUDENT, matching `enrollCohortStaffInCourseGroups` today.
 - Adding a member to a cohort enrolls them into the group of each of the cohort's course links.
-- Removing a member removes them from those groups. Their records stay (same as removing a course member today). This is new: today removing a cohort member deletes only the `cohort_member` row and leaves their course enrollment, as the help center says (`manage-learners/assign-learners-to-a-cohort.mdx`, `troubleshooting-and-reference/cohort.mdx`). Update those articles when this ships.
+- Removing a member removes them from those groups. Their records stay (same as removing a course member today). This is new: today removing a cohort member deletes only the `cohort_member` row and leaves their course enrollment, as the help center says (`manage-learners/assign-learners-to-a-cohort.mdx`, `manage-learners/understand-cohorts.mdx`). Update those articles when this ships.
 - A course can still have direct enrollments in `course.group_id` (invites, free enroll, payments). Those learners form the **Direct** bucket in the cohort filter.
 - A student can belong to two cohorts on the same course. Each enrollment is its own `groupmember` with its own progress.
 
