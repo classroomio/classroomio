@@ -6868,7 +6868,12 @@
       },
       "messages": {
         "joined": "You've joined the course.",
-        "join_failed": "We couldn't accept this invitation. Please try again."
+        "join_failed": "We couldn't accept this invitation. Please try again.",
+        "email_linked_elsewhere": "This email is already linked to another account in this organization. Contact the organization's admin.",
+        "team_invite_pending": "Your email is set up as a team member of this organization. Accept your team invitation first, or ask the organization's admin to send a new one.",
+        "membership_inactive": "Your access to this organization is paused. Contact the organization's admin.",
+        "restricted": "This invitation is for a different email address or email domain.",
+        "not_accepting": "This organization can't accept new learners right now. Contact the organization's admin."
       }
     }
   },

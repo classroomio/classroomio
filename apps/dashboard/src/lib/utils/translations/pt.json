@@ -5985,7 +5985,12 @@
       },
       "messages": {
         "joined": "Você entrou no curso.",
-        "join_failed": "Não foi possível aceitar o convite. Tente novamente."
+        "join_failed": "Não foi possível aceitar o convite. Tente novamente.",
+        "email_linked_elsewhere": "Este e-mail já está vinculado a outra conta nesta organização. Entre em contato com o administrador da organização.",
+        "team_invite_pending": "Seu e-mail está cadastrado como membro da equipe desta organização. Aceite primeiro o convite para a equipe ou peça ao administrador da organização que envie um novo.",
+        "membership_inactive": "Seu acesso a esta organização está pausado. Entre em contato com o administrador da organização.",
+        "restricted": "Este convite é para outro endereço de e-mail ou outro domínio de e-mail.",
+        "not_accepting": "Esta organização não pode aceitar novos alunos no momento. Entre em contato com o administrador da organização."
       }
     }
   },

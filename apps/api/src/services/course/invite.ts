@@ -1,4 +1,3 @@
-import type { TOrganizationmember } from '@cio/db/types';
 import {
   countInviteDistinctPreviewIps,
   createCourseInvite,
@@ -19,7 +18,7 @@ import {
   selectCourseInviteAcceptBundleByTokenHash
 } from '@cio/db/queries/course/invite';
 import type { TCourseInviteAcceptBundle, TCourseInviteListItem } from '@cio/db/queries/course/invite';
-import { createOrganizationMember, getOrganizationMemberIdByOrgAndProfile } from '@cio/db/queries/organization';
+import { getOrganizationMemberIdByOrgAndProfile } from '@cio/db/queries/organization';
 import { addGroupMember, getGroupMemberByGroupAndProfile } from '@cio/db/queries/group';
 import {
   getCourseById,
@@ -53,8 +52,8 @@ import { generateSlug } from '@cio/utils/functions';
 import { ensureComplianceEnrollmentRecordsForProfiles } from './compliance';
 import { recordDirectCourseGrant } from './enrollment-grants';
 import { assertCourseNotPathOnly } from './path-gate';
-import { assertStudentCapacityOrThrow, notifyStudentMilestone } from '../organization/student-limit';
-import type { StudentMilestoneNotification } from '../organization/student-limit';
+import { notifyStudentMilestone } from '../organization/student-limit';
+import { ensureStudentOrgMembership } from '../organization/student-membership';
 import { getWelcomeSessionIcs } from './session-invite';
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import { trackServerEvent, SERVER_EVENTS } from '@cio/tracking';
@@ -1078,8 +1077,6 @@ export async function enrollInCourse(
   const normalizedEmail = user.email.toLowerCase().trim();
 
   const { alreadyJoined, milestone, createdOrgMember, selfEnrolledMember } = await db.transaction(async (tx) => {
-    let milestone: StudentMilestoneNotification | null = null;
-    let createdOrgMember: TOrganizationmember | null = null;
     const existingMember = await getGroupMemberByGroupAndProfile(groupId, user.id, tx);
 
     if (existingMember) {
@@ -1091,24 +1088,17 @@ export async function enrollInCourse(
         );
       }
 
-      return { alreadyJoined: true, milestone, createdOrgMember, selfEnrolledMember: null };
+      return { alreadyJoined: true, milestone: null, createdOrgMember: null, selfEnrolledMember: null };
     }
 
-    if (!orgMemberId) {
-      // Deferred so a rollback below cannot email admins about a seat never taken.
-      milestone = await assertStudentCapacityOrThrow(org.id, 1, tx, { deferNotification: true });
-
-      createdOrgMember = await createOrganizationMember(
-        {
-          organizationId: org.id,
-          roleId: ROLE.STUDENT,
-          profileId: user.id,
-          email: normalizedEmail,
-          verified: true
-        },
-        tx
-      );
-    }
+    const membership = await ensureStudentOrgMembership(tx, {
+      organizationId: org.id,
+      profileId: user.id,
+      normalizedEmail,
+      isEmailVerified: Boolean(user.emailVerified)
+    });
+    const milestone = membership.studentMilestoneNotification;
+    const createdOrgMember = membership.createdOrgMember;
 
     const [selfEnrolledMember] = await addGroupMember(
       {
@@ -1554,26 +1544,13 @@ async function acceptStudentInviteWith(options: InviteAcceptOptions, user: TAuth
       throw new AppError('This invite has reached its usage limit', ErrorCodes.VALIDATION_ERROR, 400);
     }
 
-    const orgMemberId = await getOrganizationMemberIdByOrgAndProfile(organization.id, user.id, tx);
-    let studentMilestoneNotification: StudentMilestoneNotification | null = null;
-    let createdOrgMember: TOrganizationmember | null = null;
-
-    if (!orgMemberId) {
-      studentMilestoneNotification = await assertStudentCapacityOrThrow(organization.id, 1, tx, {
-        deferNotification: true
-      });
-
-      createdOrgMember = await createOrganizationMember(
-        {
-          organizationId: organization.id,
-          roleId: ROLE.STUDENT,
-          profileId: user.id,
-          email: normalizedEmail,
-          verified: true
-        },
-        tx
-      );
-    }
+    const isEmailAddressedByInvite = allowedEmails.length > 0;
+    const { createdOrgMember, studentMilestoneNotification } = await ensureStudentOrgMembership(tx, {
+      organizationId: organization.id,
+      profileId: user.id,
+      normalizedEmail,
+      isEmailVerified: Boolean(user.emailVerified) || isEmailAddressedByInvite
+    });
 
     const [enrolledMember] = await addGroupMember(
       {

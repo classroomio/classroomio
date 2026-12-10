@@ -48,7 +48,13 @@ vi.mock('@cio/db/queries/course', () => ({
 
 vi.mock('@cio/db/queries/organization', () => ({
   getOrganizationMemberIdByOrgAndProfile: mocks.getOrganizationMemberIdByOrgAndProfile,
-  createOrganizationMember: mocks.createOrganizationMember
+  createOrganizationMember: mocks.createOrganizationMember,
+  hasLapsedStudentInvite: vi.fn(async () => false)
+}));
+
+vi.mock('@cio/db/queries/organization/invite', () => ({
+  selectOrganizationMemberByOrgAndNormalizedEmail: vi.fn(async () => null),
+  updateOrganizationMemberById: vi.fn()
 }));
 
 vi.mock('@cio/db/queries/group', () => ({

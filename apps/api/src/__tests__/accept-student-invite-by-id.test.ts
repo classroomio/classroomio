@@ -25,7 +25,13 @@ vi.mock('@api/services/course/enrollment-grants', () => ({
 
 vi.mock('@cio/db/queries/organization', () => ({
   createOrganizationMember: vi.fn(),
-  getOrganizationMemberIdByOrgAndProfile: vi.fn()
+  getOrganizationMemberIdByOrgAndProfile: vi.fn(),
+  hasLapsedStudentInvite: vi.fn(async () => false)
+}));
+
+vi.mock('@cio/db/queries/organization/invite', () => ({
+  selectOrganizationMemberByOrgAndNormalizedEmail: vi.fn(),
+  updateOrganizationMemberById: vi.fn()
 }));
 
 vi.mock('@cio/db/queries/auth', () => ({
@@ -59,7 +65,11 @@ import {
 } from '@cio/db/queries/course/invite';
 import { addGroupMember, getGroupMemberByGroupAndProfile } from '@cio/db/queries/group';
 import { recordDirectCourseGrant } from '@api/services/course/enrollment-grants';
-import { getOrganizationMemberIdByOrgAndProfile } from '@cio/db/queries/organization';
+import { createOrganizationMember, getOrganizationMemberIdByOrgAndProfile } from '@cio/db/queries/organization';
+import {
+  selectOrganizationMemberByOrgAndNormalizedEmail,
+  updateOrganizationMemberById
+} from '@cio/db/queries/organization/invite';
 import { listPendingCourseInvitesForAccount } from '@api/services/account/invites';
 import { acceptStudentInviteById } from '@api/services/course/invite';
 
@@ -142,6 +152,30 @@ describe('acceptStudentInviteById', () => {
       alreadyJoined: false,
       redirectTo: '/courses/course-1/lessons?next=true'
     });
+  });
+
+  it('links the email-only roster row an audience import left behind instead of failing on a duplicate', async () => {
+    vi.mocked(selectCourseInviteAcceptBundleByInviteId).mockResolvedValue(bundleWith(['a@x.com']));
+    vi.mocked(getOrganizationMemberIdByOrgAndProfile).mockResolvedValue(null);
+    vi.mocked(selectOrganizationMemberByOrgAndNormalizedEmail).mockResolvedValue({
+      id: 42,
+      organizationId: 'org-1',
+      roleId: 3,
+      profileId: null,
+      email: 'a@x.com',
+      status: 'ACTIVE'
+    } as never);
+    vi.mocked(addGroupMember).mockResolvedValue([{ id: 'member-1' }] as never);
+    vi.mocked(optimisticIncrementCourseInviteUsedCount).mockResolvedValue({ id: INVITE_ID });
+
+    const result = await acceptStudentInviteById(INVITE_ID, { id: 'u1', email: 'a@x.com', emailVerified: true });
+
+    expect(updateOrganizationMemberById).toHaveBeenCalledWith(expect.anything(), 42, {
+      profileId: 'u1',
+      verified: true
+    });
+    expect(createOrganizationMember).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ success: true, alreadyJoined: false });
   });
 
   it('returns alreadyJoined without consuming the invite for an enrolled recipient', async () => {

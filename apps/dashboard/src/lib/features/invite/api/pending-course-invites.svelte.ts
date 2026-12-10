@@ -4,6 +4,7 @@ import { profile } from '$lib/utils/store/user';
 import { BaseApiWithErrors, classroomio } from '$lib/utils/services/api';
 
 import { snackbar } from '$features/ui/snackbar/store';
+import { getCourseInviteErrorKey } from '../utils/course-invite-errors';
 import type {
   AcceptCourseInviteRequest,
   GetPendingCourseInvitesRequest,
@@ -73,8 +74,8 @@ class PendingCourseInvitesApi extends BaseApiWithErrors {
         redirectTo = response.data?.redirectTo ?? null;
         snackbar.success('invite.course.messages.joined');
       },
-      onError: () => {
-        snackbar.error('invite.course.messages.join_failed');
+      onError: (error) => {
+        snackbar.error(getCourseInviteErrorKey(error));
       }
     });
 

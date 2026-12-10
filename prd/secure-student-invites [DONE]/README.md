@@ -26,23 +26,22 @@ Document the current secure student invite architecture, what is implemented rig
 
 ### 2. Student opens invite link
 1. Student hits invite page with token in URL.
-2. Frontend calls `GET /invite/student/:token/preview`.
+2. The dashboard server calls `GET /invite/student/:token` (server-only, API key).
 3. Backend hashes token and looks up invite by `token_hash`.
 4. Backend returns invite + course + organization preview data and computed status.
 
 ### 3. Student accepts invite
 1. Student clicks Join.
-2. Frontend calls `POST /invite/student/:token/accept` (authenticated route).
+2. Frontend calls `POST /course/:courseId/enroll` with `{ inviteToken }`, or `POST /invite/student/:inviteId/accept-by-id` when accepting from inside the app (both authenticated).
 3. Backend performs checks in a transaction:
 - invite exists
 - invite role is student
 - invite is active (not expired/revoked/used up)
 - course is active and published
-- course allows new students
 - optional email/domain restrictions pass
-- if restricted invite, verified email is required
+- accepting by invite id from inside the app requires a verified account email. Accepting by link has no verification check, and a successful link acceptance marks the account verified. When acceptance links an email-only org member row (step 5), an invite addressed to the email counts as proof of the email
 4. Backend idempotently handles already-joined students.
-5. Backend inserts missing org membership + group membership.
+5. Backend links an existing email-only org member row (for example from an Audience import) to the account, or creates the org membership after the seat check, then adds the group membership. Linking re-checks the seat only when that row's invite lapsed, and is refused when the email is unverified (403), the row belongs to another account, is a pending team member, or is not ACTIVE (409).
 6. Backend atomically increments invite usage with race-safe condition.
 7. Backend sends welcome email to student and notification emails to teachers.
 
@@ -66,9 +65,9 @@ Document the current secure student invite architecture, what is implemented rig
 - `POST /course/:courseId/invites`
 - `POST /course/:courseId/invites/:inviteId/revoke`
 - Public/auth invite routes:
-- `POST /invite/student/public-link`
-- `GET /invite/student/:token/preview`
-- `POST /invite/student/:token/accept`
+- `GET /invite/student/:token` (server-only preview, API key)
+- `POST /course/:courseId/enroll` with `{ inviteToken }`
+- `POST /invite/student/:inviteId/accept-by-id`
 - Invite validation schemas added for params and payloads.
 - Legacy invite fallback removed; only secure tokenized invites are supported (including landing-page enroll flow).
 
@@ -78,7 +77,7 @@ Document the current secure student invite architecture, what is implemented rig
 - Expiry, max-use, and revocation enforcement.
 - Public free-course enroll flow issues one-time, short-lived secure links instead of payload-derived links.
 - Optional allowlist restrictions (emails/domains).
-- Verified-email enforcement for restricted invites.
+- Verified-email enforcement for in-app (accept-by-id) acceptance; an invite addressed to the email counts as proof on link acceptance.
 - Transactional acceptance with optimistic concurrency guard on `usedCount`.
 - Idempotent join behavior to avoid duplicate consumption.
 

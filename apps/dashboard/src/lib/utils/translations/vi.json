@@ -5985,7 +5985,12 @@
       },
       "messages": {
         "joined": "Bạn đã tham gia khóa học.",
-        "join_failed": "Không thể chấp nhận lời mời. Vui lòng thử lại."
+        "join_failed": "Không thể chấp nhận lời mời. Vui lòng thử lại.",
+        "email_linked_elsewhere": "Email này đã được liên kết với một tài khoản khác trong tổ chức này. Hãy liên hệ quản trị viên của tổ chức.",
+        "team_invite_pending": "Email của bạn đã được đăng ký là thành viên nhóm của tổ chức này. Hãy chấp nhận lời mời tham gia nhóm trước, hoặc nhờ quản trị viên của tổ chức gửi lời mời mới.",
+        "membership_inactive": "Quyền truy cập của bạn vào tổ chức này đang bị tạm dừng. Hãy liên hệ quản trị viên của tổ chức.",
+        "restricted": "Lời mời này dành cho một địa chỉ email hoặc tên miền email khác.",
+        "not_accepting": "Tổ chức này hiện không thể nhận thêm học viên mới. Hãy liên hệ quản trị viên của tổ chức."
       }
     }
   },

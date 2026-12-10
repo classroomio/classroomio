@@ -5985,7 +5985,12 @@
       },
       "messages": {
         "joined": "Vous avez rejoint le cours.",
-        "join_failed": "Impossible d'accepter l'invitation. Veuillez réessayer."
+        "join_failed": "Impossible d'accepter l'invitation. Veuillez réessayer.",
+        "email_linked_elsewhere": "Cette adresse e-mail est déjà associée à un autre compte dans cette organisation. Contactez l'administrateur de l'organisation.",
+        "team_invite_pending": "Votre adresse e-mail est enregistrée comme membre de l'équipe de cette organisation. Acceptez d'abord votre invitation à l'équipe, ou demandez à l'administrateur de l'organisation de vous en envoyer une nouvelle.",
+        "membership_inactive": "Votre accès à cette organisation est suspendu. Contactez l'administrateur de l'organisation.",
+        "restricted": "Cette invitation est destinée à une autre adresse e-mail ou à un autre domaine de messagerie.",
+        "not_accepting": "Cette organisation ne peut pas accepter de nouveaux apprenants pour le moment. Contactez l'administrateur de l'organisation."
       }
     }
   },

@@ -5985,7 +5985,12 @@
       },
       "messages": {
         "joined": "Du er tilmeldt kurset.",
-        "join_failed": "Invitationen kunne ikke accepteres. Prøv igen."
+        "join_failed": "Invitationen kunne ikke accepteres. Prøv igen.",
+        "email_linked_elsewhere": "Denne e-mail er allerede knyttet til en anden konto i denne organisation. Kontakt organisationens administrator.",
+        "team_invite_pending": "Din e-mail er registreret som teammedlem i denne organisation. Accepter først din teaminvitation, eller bed organisationens administrator om at sende en ny.",
+        "membership_inactive": "Din adgang til denne organisation er sat på pause. Kontakt organisationens administrator.",
+        "restricted": "Denne invitation gælder en anden e-mailadresse eller e-maildomæne.",
+        "not_accepting": "Denne organisation kan ikke tage imod nye kursister lige nu. Kontakt organisationens administrator."
       }
     }
   },

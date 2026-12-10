@@ -5985,7 +5985,12 @@
       },
       "messages": {
         "joined": "Du bist dem Kurs beigetreten.",
-        "join_failed": "Die Einladung konnte nicht angenommen werden. Bitte versuche es erneut."
+        "join_failed": "Die Einladung konnte nicht angenommen werden. Bitte versuche es erneut.",
+        "email_linked_elsewhere": "Diese E-Mail-Adresse ist in dieser Organisation bereits mit einem anderen Konto verknüpft. Wende dich an den Administrator der Organisation.",
+        "team_invite_pending": "Deine E-Mail-Adresse ist in dieser Organisation als Teammitglied eingetragen. Nimm zuerst deine Team-Einladung an oder bitte den Administrator der Organisation um eine neue.",
+        "membership_inactive": "Dein Zugang zu dieser Organisation ist pausiert. Wende dich an den Administrator der Organisation.",
+        "restricted": "Diese Einladung gilt für eine andere E-Mail-Adresse oder E-Mail-Domain.",
+        "not_accepting": "Diese Organisation kann derzeit keine neuen Lernenden aufnehmen. Wende dich an den Administrator der Organisation."
       }
     }
   },
