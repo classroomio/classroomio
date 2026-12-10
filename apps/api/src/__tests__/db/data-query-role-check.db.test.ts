@@ -97,6 +97,17 @@ describe('data query role check (database)', () => {
     expect(problems).toEqual(['owns table public.data_query_role_probe']);
   });
 
+  it('finds a database user that cannot switch to the role, such as a new login after a password rotation', async () => {
+    const problems = await problemsAfter(async (tx) => {
+      await tx.execute(sql`CREATE ROLE data_query_new_login NOLOGIN`);
+      await tx.execute(sql`SET LOCAL ROLE data_query_new_login`);
+    });
+
+    expect(problems).toEqual([
+      'cannot be used by the database user data_query_new_login (run GRANT cio_query TO data_query_new_login)'
+    ]);
+  });
+
   it('runs data queries while the role is safe', async () => {
     const client = createDataQueryDb(process.env.TEST_DATABASE_URL!, { max: 1 });
 
@@ -125,7 +136,7 @@ describe('data query role check (database)', () => {
       });
       expect(log).toHaveBeenCalledOnce();
       expect(String(log.mock.calls[0]?.[0])).toContain(
-        'DATA QUERY DISABLED: the database role cio_query is not safe to run customer queries as: has privileges on table public.oauth_access_token.'
+        'DATA QUERY DISABLED: the database role cio_query has privileges on table public.oauth_access_token.'
       );
 
       const [row] = Array.from(await db.execute(sql`SELECT count(*)::int AS organizations FROM public.organization`));
