@@ -67,6 +67,7 @@ import {
 import { addGroupMember, getGroupMemberByGroupAndProfile } from '@cio/db/queries/group';
 import { recordDirectCourseGrant } from '@api/services/course/enrollment-grants';
 import { createOrganizationMember, getOrganizationMemberIdByOrgAndProfile } from '@cio/db/queries/organization';
+import { markUserAndProfileEmailVerified } from '@cio/db/queries/auth';
 import {
   linkEmailOnlyOrganizationMember,
   selectOrganizationMemberByOrgAndNormalizedEmail
@@ -199,7 +200,7 @@ describe('acceptStudentInviteById', () => {
   });
 });
 
-describe('acceptStudentInvite linking an email-only roster row', () => {
+describe('acceptStudentInvite email proof', () => {
   const UNVERIFIED_LEARNER = { id: 'u1', email: 'a@x.com', emailVerified: false };
 
   beforeEach(() => {
@@ -220,6 +221,34 @@ describe('acceptStudentInvite linking an email-only roster row', () => {
 
     expect(linkEmailOnlyOrganizationMember).toHaveBeenCalledTimes(1);
     expect(result).toMatchObject({ success: true, alreadyJoined: false });
+  });
+
+  it('marks the account verified only when the link was sent to that email alone', async () => {
+    vi.mocked(selectCourseInviteAcceptBundleByTokenHash).mockResolvedValue(bundleWith(['a@x.com']));
+
+    await acceptStudentInvite('token', UNVERIFIED_LEARNER);
+
+    expect(markUserAndProfileEmailVerified).toHaveBeenCalledWith('u1', expect.anything());
+  });
+
+  it('does not mark an unverified account verified from an open link', async () => {
+    vi.mocked(selectCourseInviteAcceptBundleByTokenHash).mockResolvedValue(bundleWith(null));
+    vi.mocked(selectOrganizationMemberByOrgAndNormalizedEmail).mockResolvedValue(null as never);
+
+    const result = await acceptStudentInvite('token', UNVERIFIED_LEARNER);
+
+    expect(result).toMatchObject({ success: true, alreadyJoined: false });
+    expect(markUserAndProfileEmailVerified).not.toHaveBeenCalled();
+  });
+
+  it('does not mark an unverified account verified when it rejoins through an open link', async () => {
+    vi.mocked(selectCourseInviteAcceptBundleByTokenHash).mockResolvedValue(bundleWith(null));
+    vi.mocked(getGroupMemberByGroupAndProfile).mockResolvedValue({ id: 'member-1', roleId: 3 } as never);
+
+    const result = await acceptStudentInvite('token', UNVERIFIED_LEARNER);
+
+    expect(result).toMatchObject({ success: true, alreadyJoined: true });
+    expect(markUserAndProfileEmailVerified).not.toHaveBeenCalled();
   });
 
   it('does not link the row from a link shared with other addresses', async () => {

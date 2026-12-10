@@ -1495,6 +1495,9 @@ async function acceptStudentInviteWith(options: InviteAcceptOptions, user: TAuth
       throw new AppError('This invite is restricted to specific email domains', ErrorCodes.INVITE_RESTRICTED, 403);
     }
 
+    const isInviteForThisEmailOnly = allowedEmails.length === 1 && allowedEmails[0] === normalizedEmail;
+    const isEmailProven = Boolean(user.emailVerified) || isInviteForThisEmailOnly;
+
     // Idempotent behavior: if user is already enrolled, don't consume invite again.
     // Runs only after the invite checks above, so a revoked, expired or
     // restricted token can never restore access. A used-up link still answers
@@ -1511,7 +1514,9 @@ async function acceptStudentInviteWith(options: InviteAcceptOptions, user: TAuth
         );
       }
 
-      await markUserAndProfileEmailVerified(user.id, tx);
+      if (isEmailProven) {
+        await markUserAndProfileEmailVerified(user.id, tx);
+      }
 
       await recordInviteAudit(invite.id, invite.courseId, 'ACCEPTED', {
         actorProfileId: user.id,
@@ -1544,12 +1549,11 @@ async function acceptStudentInviteWith(options: InviteAcceptOptions, user: TAuth
       throw new AppError('This invite has reached its usage limit', ErrorCodes.VALIDATION_ERROR, 400);
     }
 
-    const isInviteForThisEmailOnly = allowedEmails.length === 1 && allowedEmails[0] === normalizedEmail;
     const { createdOrgMember, studentMilestoneNotification } = await ensureStudentOrgMembership(tx, {
       organizationId: organization.id,
       profileId: user.id,
       normalizedEmail,
-      isEmailVerified: Boolean(user.emailVerified) || isInviteForThisEmailOnly
+      isEmailVerified: isEmailProven
     });
 
     const [enrolledMember] = await addGroupMember(
@@ -1570,7 +1574,9 @@ async function acceptStudentInviteWith(options: InviteAcceptOptions, user: TAuth
       );
     }
 
-    await markUserAndProfileEmailVerified(user.id, tx);
+    if (isEmailProven) {
+      await markUserAndProfileEmailVerified(user.id, tx);
+    }
 
     const consumeInvite = await optimisticIncrementCourseInviteUsedCount(tx, invite.id, invite.usedCount);
 
