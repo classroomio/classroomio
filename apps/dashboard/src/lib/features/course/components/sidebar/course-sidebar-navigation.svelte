@@ -11,6 +11,7 @@
   import {
     AnalyticsIcon,
     AttendanceIcon,
+    CourseIcon,
     BotIcon,
     CertificateIcon,
     ContentIcon,
@@ -18,6 +19,7 @@
     LandingPageIcon,
     MarksIcon,
     NewsFeedIcon,
+    PackageCheckIcon,
     PeopleIcon,
     PremiumIcon,
     SettingsIcon,
@@ -27,21 +29,42 @@
   import { ContentType } from '@cio/utils/constants/content';
   import { contentCreateStoreUtils, contentEditingStore } from '$features/course/components/content/store';
   import { openAddContentModal } from '$features/course/components/content/open-content-create';
-  import { getCourseContent } from '$features/course/utils/content';
+  import { getCourseContent, getContentRoute, getCourseProgress } from '$features/course/utils/content';
   import CourseContentTree from './course-content-tree.svelte';
   import ContentCountBadges from '../content-count-badges.svelte';
 
   import { NAV_IDS } from './constants';
   import { complianceApi, courseApi } from '$features/course/api';
+  import { courseOriginStore } from '$features/course/store/course-origin.svelte';
+  import { learnerPathStore } from '$features/learning-path/api/learning-path.svelte';
   import { t } from '$lib/utils/functions/translations';
   import { IS_AI_ENABLED } from '$lib/utils/constants/ai';
   import { currentOrg, isFreePlan, isStudentLimitReached, currentOrgPath } from '$lib/utils/store/org';
   import { isStudentExperience } from '$lib/utils/store/app';
-  import { getNavItemRoute, getLessonsRoute } from '$features/course/utils/functions';
+  import {
+    getNavItemRoute,
+    getLessonsRoute,
+    getPathPublicIdFromPath,
+    getSingleActivityNavLabelKey
+  } from '$features/course/utils/functions';
+  import { isSingleActivityCourse } from '$features/course/utils/course-format';
   import { useSidebar } from '@cio/ui/base/sidebar';
   import { IconButton } from '@cio/ui/custom/icon-button';
   import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
   import { profile } from '$lib/utils/store/user';
+  import SidebarIdentity from '$features/ui/sidebar/sidebar-identity.svelte';
+  import IdentityChip from '$features/ui/sidebar/identity/identity-chip.svelte';
+  import LearningEntityIcon from '$features/ui/learning-entity-icon.svelte';
+  import { SidebarSwitcherApi } from '$features/ui/sidebar/api/sidebar-switcher.svelte';
+  import { coursesApi, ENROLLED_STANDALONE_SCOPE_QUERY } from '$features/course/api/courses.svelte';
+  import { ORG_COURSES_PAGE_SIZE } from '$features/course/utils/course-list-filters';
+  import { canReuseList, isListFor, type ListScope } from '$lib/utils/functions/list-scope';
+  import type {
+    SidebarSwitcherConfig,
+    SidebarSwitcherEntry,
+    SidebarSwitcherOption
+  } from '$features/ui/sidebar/utils/types';
+  import { getStudentCourseContinuePath } from '$features/course/utils/student-course-navigation';
 
   interface Props {
     path: string;
@@ -52,12 +75,35 @@
   let { path, id, isStudent = false }: Props = $props();
 
   const coursesListPath = $derived($isStudentExperience ? '/lms/mylearning' : `${$currentOrgPath}/courses`);
+  const mirrorPublicId = $derived(getPathPublicIdFromPath(path));
 
   const currentPath = $derived(path || page.url.pathname);
   const lessonsRoute = $derived(getLessonsRoute(id));
   const isOnContentRoute = $derived(
-    currentPath.includes('/lessons') || currentPath.includes('/exercises') || currentPath === lessonsRoute
+    currentPath.includes('/lessons') ||
+      currentPath.includes('/exercises') ||
+      currentPath.includes('/activities') ||
+      currentPath === lessonsRoute
   );
+
+  const isSingleActivity = $derived(isSingleActivityCourse(courseApi.course));
+  const singleActivityItem = $derived.by(() => {
+    if (!isSingleActivity) return null;
+
+    const items = contentData.grouped ? contentData.sections.flatMap((section) => section.items) : contentData.items;
+
+    return items.find((item) => item.type === ContentType.Activity) ?? null;
+  });
+  const singleActivityKind = $derived.by(() => {
+    const kind = (singleActivityItem as { activityKind?: unknown } | null)?.activityKind;
+
+    return typeof kind === 'string' ? kind : null;
+  });
+  const scormPackageRoute = $derived.by(() => {
+    if (!singleActivityItem) return lessonsRoute;
+
+    return getContentRoute(id, singleActivityItem);
+  });
 
   let contentTreeCollapsed = $state(false);
   let trackedContentKey = $state('');
@@ -70,11 +116,13 @@
       : contentData.items;
     const lessons = contentItems.filter((item) => item.type === ContentType.Lesson).length;
     const exercises = contentItems.filter((item) => item.type === ContentType.Exercise).length;
+    const activities = contentItems.filter((item) => item.type === ContentType.Activity).length;
 
     return {
       lessons,
       exercises,
-      total: lessons + exercises
+      activities,
+      total: lessons + exercises + activities
     };
   });
   const showContentCount = $derived(sidebar.open && !sidebar.isMobile && contentCount.total > 0);
@@ -98,10 +146,13 @@
       },
       {
         id: NAV_IDS.LESSONS,
-        title: $t('course.navItems.nav_content'),
-        url: lessonsRoute,
-        isActive: isOnContentRoute,
+        title: isSingleActivity
+          ? $t(getSingleActivityNavLabelKey(singleActivityKind))
+          : $t('course.navItems.nav_content'),
+        url: isSingleActivity ? scormPackageRoute : lessonsRoute,
+        isActive: isSingleActivity ? currentPath.includes('/activities') : isOnContentRoute,
         isLesson: true,
+        isPackage: isSingleActivity,
         icon: getNavIcon(NAV_IDS.LESSONS)
       },
       {
@@ -120,8 +171,8 @@
       {
         id: NAV_IDS.ANALYTICS,
         title: $t('course.navItems.nav_analytics'),
-        url: getNavItemRoute(id, 'analytics'),
-        isActive: currentPath === getNavItemRoute(id, 'analytics'),
+        url: getNavItemRoute(id, 'analytics', '/courses'),
+        isActive: currentPath === getNavItemRoute(id, 'analytics', '/courses'),
         show() {
           if (courseApi.course?.isTemplate) return false;
           return !isStudent;
@@ -142,11 +193,12 @@
       {
         id: NAV_IDS.SUBMISSIONS,
         title: $t('course.navItems.nav_submissions'),
-        url: getNavItemRoute(id, 'submissions'),
-        isActive: currentPath === getNavItemRoute(id, 'submissions'),
+        url: getNavItemRoute(id, 'submissions', '/courses'),
+        isActive: currentPath === getNavItemRoute(id, 'submissions', '/courses'),
         show() {
           if (courseApi.course?.isTemplate) return false;
           if (isStudent) return false;
+          if (isSingleActivity) return false;
 
           return courseApi.course?.canGrade === true;
         },
@@ -159,6 +211,7 @@
         isActive: currentPath === getNavItemRoute(id, 'marks'),
         show() {
           if (courseApi.course?.isTemplate) return false;
+          if (isSingleActivity) return false;
           return isStudent ? ($currentOrg.customization?.['course']?.['grading'] ?? false) : true;
         },
         icon: getNavIcon(NAV_IDS.MARKS)
@@ -176,8 +229,8 @@
       {
         id: NAV_IDS.LANDING_PAGE,
         title: $t('course.navItems.nav_landing_page'),
-        url: getNavItemRoute(id, 'landingpage'),
-        isActive: currentPath === getNavItemRoute(id, 'landingpage'),
+        url: getNavItemRoute(id, 'landingpage', '/courses'),
+        isActive: currentPath === getNavItemRoute(id, 'landingpage', '/courses'),
         show() {
           return !isStudent;
         },
@@ -186,8 +239,8 @@
       {
         id: NAV_IDS.PEOPLE,
         title: $t('course.navItems.nav_people'),
-        url: getNavItemRoute(id, 'people'),
-        isActive: currentPath === getNavItemRoute(id, 'people'),
+        url: getNavItemRoute(id, 'people', '/courses'),
+        isActive: currentPath === getNavItemRoute(id, 'people', '/courses'),
         show() {
           if (courseApi.course?.isTemplate) return false;
           return !isStudent;
@@ -197,8 +250,8 @@
       {
         id: NAV_IDS.AI_ASSISTANT,
         title: $t('course.navItems.nav_ai_tutor'),
-        url: getNavItemRoute(id, 'ai-tutor'),
-        isActive: currentPath === getNavItemRoute(id, 'ai-tutor'),
+        url: getNavItemRoute(id, 'ai-tutor', '/courses'),
+        isActive: currentPath === getNavItemRoute(id, 'ai-tutor', '/courses'),
         show() {
           return !isStudent && IS_AI_ENABLED;
         },
@@ -207,8 +260,8 @@
       {
         id: NAV_IDS.SETTINGS,
         title: $t('course.navItems.nav_settings'),
-        url: getNavItemRoute(id, 'settings'),
-        isActive: currentPath === getNavItemRoute(id, 'settings'),
+        url: getNavItemRoute(id, 'settings', '/courses'),
+        isActive: currentPath === getNavItemRoute(id, 'settings', '/courses'),
         show() {
           return !isStudent;
         },
@@ -216,6 +269,150 @@
       }
     ].filter((item) => !item.show || item.show())
   );
+
+  const courseOrigin = $derived(courseOriginStore.getFor(id));
+
+  const backLink = $derived.by(() => {
+    if (mirrorPublicId) {
+      return { href: `/lms/paths/${mirrorPublicId}`, label: $t('course.sidebar.back_to_path') };
+    }
+
+    if (courseOrigin) {
+      const labelKey = courseOrigin.kind === 'cohort' ? 'course.sidebar.back_to_cohort' : 'course.sidebar.back_to_path';
+
+      return { href: courseOrigin.href, label: $t(labelKey) };
+    }
+
+    if (learnerPathStore.pathContext) {
+      return { href: learnerPathStore.pathContext.pathHref, label: $t('course.sidebar.back_to_path') };
+    }
+
+    return { href: coursesListPath, label: $t('course.sidebar.identity.back_to_list') };
+  });
+
+  const identityMeta = $derived.by(() => {
+    if (isStudent) {
+      const progress = getCourseProgress(courseApi.course);
+
+      return progress.total > 0
+        ? $t('course.sidebar.progress.completed', { completed: progress.completed, total: progress.total })
+        : '';
+    }
+
+    const parts = [
+      contentCount.lessons > 0 ? $t('course.sidebar.identity.lessons', { count: contentCount.lessons }) : '',
+      contentCount.exercises > 0 ? $t('course.sidebar.identity.exercises', { count: contentCount.exercises }) : '',
+      contentCount.activities > 0 ? $t('course.sidebar.identity.activities', { count: contentCount.activities }) : ''
+    ];
+
+    return parts.filter(Boolean).join(' · ');
+  });
+
+  const COURSE_SWITCH_KEEPS_PAGE = [
+    'settings',
+    'people',
+    'marks',
+    'analytics',
+    'certificates',
+    'submissions',
+    'landingpage',
+    'ai-tutor'
+  ];
+
+  const COURSE_TYPE_SWITCH_KEEPS_PAGE: Record<string, string> = {
+    attendance: 'LIVE_CLASS',
+    compliance: 'COMPLIANCE'
+  };
+
+  const switcherApi = new SidebarSwitcherApi();
+  const studentPathNodes = $derived(isStudent ? (learnerPathStore.pathContext?.nodes ?? null) : null);
+  const isStudentPathMissing = $derived(isStudent && !!mirrorPublicId && !studentPathNodes);
+  const isWaitingForStudentPath = $derived(isStudentPathMissing && !learnerPathStore.pathContextSettled);
+  const hasStudentPathFailed = $derived(isStudentPathMissing && learnerPathStore.pathContextSettled);
+  const currentCoursePage = $derived(currentPath.match(/\/courses\/[^/]+\/([^/?#]+)/)?.[1] ?? '');
+
+  function getKeptCoursePage(targetCourseType: string | null | undefined) {
+    if (COURSE_SWITCH_KEEPS_PAGE.includes(currentCoursePage)) return currentCoursePage;
+
+    const requiredCourseType = COURSE_TYPE_SWITCH_KEEPS_PAGE[currentCoursePage];
+    if (requiredCourseType && requiredCourseType === targetCourseType) return currentCoursePage;
+
+    return undefined;
+  }
+
+  function getSwitchCourseHref(entry: SidebarSwitcherEntry) {
+    if (isStudent) return getStudentCourseContinuePath(entry.id);
+
+    return getNavItemRoute(entry.id, getKeptCoursePage(entry.courseType), '/courses');
+  }
+
+  const orgCourseScope = $derived<ListScope>({ orgId: $currentOrg.id, query: '' });
+  const studentCourseScope = $derived<ListScope>({ orgId: $currentOrg.id, query: ENROLLED_STANDALONE_SCOPE_QUERY });
+
+  const storedCourseEntries = $derived.by((): SidebarSwitcherEntry[] | null => {
+    if (isStudent) {
+      if (!isListFor(coursesApi.enrolledCoursesScope, studentCourseScope)) return null;
+
+      return coursesApi.enrolledCourses.map((course) => ({ id: course.id, title: course.title }));
+    }
+
+    if (!isListFor(coursesApi.orgCoursesScope, orgCourseScope)) return null;
+
+    return coursesApi.orgCourses.map((course) => ({ id: course.id, title: course.title, courseType: course.type }));
+  });
+
+  const courseEntries = $derived(switcherApi.searchTerm ? switcherApi.searchEntries : storedCourseEntries);
+
+  const switcherOptions = $derived.by((): SidebarSwitcherOption[] | null => {
+    if (studentPathNodes) {
+      return studentPathNodes.map((node) => ({
+        id: node.courseId,
+        title: node.title,
+        href: node.href,
+        isLocked: node.state === 'LOCKED'
+      }));
+    }
+
+    if (isStudentPathMissing) return null;
+
+    return courseEntries?.map((entry) => ({ ...entry, href: getSwitchCourseHref(entry) })) ?? null;
+  });
+
+  function loadSwitcherOptions() {
+    switcherApi.clearSearch();
+
+    if (hasStudentPathFailed) {
+      void learnerPathStore.loadPathContext(id, mirrorPublicId ?? undefined);
+      return;
+    }
+
+    if (studentPathNodes || isWaitingForStudentPath) return;
+
+    if (isStudent) {
+      void switcherApi.ensureList(
+        () => canReuseList(coursesApi.enrolledCoursesScope, studentCourseScope, coursesApi.enrolledCourses.length),
+        async () => !!(await coursesApi.getEnrolledCourses({ nonPathOnly: true }))
+      );
+      return;
+    }
+
+    void switcherApi.ensureList(
+      () => canReuseList(coursesApi.orgCoursesScope, orgCourseScope, coursesApi.orgCourses.length),
+      async () => !!(await coursesApi.getOrgCoursesPage({ page: 1, limit: ORG_COURSES_PAGE_SIZE }))
+    );
+  }
+
+  const courseSwitcher = $derived<SidebarSwitcherConfig>({
+    switchLabel: $t('course.sidebar.identity.switch'),
+    searchPlaceholder: $t('course.sidebar.identity.search'),
+    footerLabel: $t('course.sidebar.identity.back_to_list'),
+    footerHref: coursesListPath,
+    currentId: id,
+    options: switcherOptions,
+    failed: hasStudentPathFailed || (!isStudentPathMissing && !studentPathNodes && switcherApi.failed),
+    onOpen: loadSwitcherOptions,
+    onSearch: isStudent ? undefined : (search) => void switcherApi.searchOrgCourses(search)
+  });
 
   $effect(() => {
     const contentKey = `${id}${currentPath}`;
@@ -260,7 +457,7 @@
     } else if (id === NAV_IDS.NEWS_FEED) {
       return NewsFeedIcon;
     } else if (id === NAV_IDS.LESSONS) {
-      return ContentIcon;
+      return isSingleActivity ? PackageCheckIcon : ContentIcon;
     } else if (id === NAV_IDS.ATTENDANCE) {
       return AttendanceIcon;
     } else if (id === NAV_IDS.SUBMISSIONS) {
@@ -323,7 +520,36 @@
 </script>
 
 <Sidebar.Group class="pt-0!">
-  <BackButton href={resolve(coursesListPath, {})} label={$t('org_navigation.exit_course')} class="px-2! py-2!" />
+  <BackButton href={resolve(backLink.href, {})} label={backLink.label} class="mt-2 px-2! py-2!" />
+
+  <SidebarIdentity
+    icon={CourseIcon}
+    label={$t('course.sidebar.identity.label')}
+    title={courseApi.course?.title}
+    meta={identityMeta}
+    switcher={courseSwitcher}
+  >
+    {#snippet particles()}
+      {#if contentCount.lessons > 0}
+        <IdentityChip x={-10} y={-27} rotate={-6}>
+          <LearningEntityIcon type="lesson" size={12} />
+          {contentCount.lessons}
+        </IdentityChip>
+      {/if}
+      {#if contentCount.exercises > 0}
+        <IdentityChip x={30} y={-28} rotate={6} delay={0.1}>
+          <LearningEntityIcon type="exercise" size={12} />
+          {contentCount.exercises}
+        </IdentityChip>
+      {/if}
+      {#if contentCount.activities > 0}
+        <IdentityChip x={70} y={-27} rotate={-4} delay={0.2}>
+          <LearningEntityIcon type="activity" size={12} />
+          {contentCount.activities}
+        </IdentityChip>
+      {/if}
+    {/snippet}
+  </SidebarIdentity>
 
   {#if showComplianceBanner}
     <div
@@ -358,7 +584,25 @@
 
   <Sidebar.Menu>
     {#each navItems as item (item.id)}
-      {#if item.isLesson}
+      {#if item.isPackage}
+        <Sidebar.MenuItem>
+          <Sidebar.MenuButton tooltipContent={item.title} isActive={item.isActive}>
+            {#snippet child({ props })}
+              <HoverableItem>
+                {#snippet children(isHovered)}
+                  {@const Icon = item.icon}
+                  <a href={resolve(item.url, {})} data-testid="course-nav-package" {...props}>
+                    {#if Icon}
+                      <Icon {isHovered} size={16} />
+                    {/if}
+                    <span>{item.title}</span>
+                  </a>
+                {/snippet}
+              </HoverableItem>
+            {/snippet}
+          </Sidebar.MenuButton>
+        </Sidebar.MenuItem>
+      {:else if item.isLesson}
         <Sidebar.MenuItem>
           <Sidebar.MenuButton tooltipContent={item.title} isActive={item.isActive}>
             {#snippet child({ props })}
@@ -398,8 +642,12 @@
                           <Plus class="size-3.5" />
                         </IconButton>
                       {/if}
-                      {#if showContentCount}
-                        <ContentCountBadges lessons={contentCount.lessons} exercises={contentCount.exercises} />
+                      {#if showContentCount && !item.isPackage}
+                        <ContentCountBadges
+                          lessons={contentCount.lessons}
+                          exercises={contentCount.exercises}
+                          activities={contentCount.activities}
+                        />
                       {/if}
 
                       <IconButton

@@ -3,6 +3,7 @@ import { getInvitedPersonStatus, type TInvitedPersonStatus } from '@cio/utils/fu
 import type { TOrganizationmember } from '@cio/db/types';
 import type { TCohortMember } from '@cio/db/queries/cohort';
 import { AppError, ErrorCodes } from '@api/utils/errors';
+import { isUniqueConstraintViolation } from '@cio/utils/errors';
 import { pageJoinedThenInvited } from '@api/utils/joined-then-invited-page';
 import {
   type TCreateCohort,
@@ -30,6 +31,7 @@ import {
   deleteCohortNewsfeedComment as deleteCohortNewsfeedCommentQuery,
   getEnrolledCohortsByProfile,
   getCohortById,
+  getCohortCoursePairsByCohortIds,
   getCohortMemberByEmail,
   getCohortMemberById,
   getCohortMemberByProfileId,
@@ -61,8 +63,10 @@ import {
   type TCohortListFilters,
   type TCohortListPage
 } from '@cio/db/queries/cohort';
-import { getCourseGroupIds } from '@cio/db/queries/course';
-import { insertGroupMembersOnConflictDoNothing } from '@cio/db/queries/group';
+import { getAddableOrgCourses, getCourseGroupIds, getCourseOrgInfo } from '@cio/db/queries/course';
+import { getGroupMemberByGroupAndProfile, insertGroupMembersOnConflictDoNothing } from '@cio/db/queries/group';
+import { grantCourseAccess, revokeCohortGrants } from '@cio/db/queries/learning-path';
+import { recordDirectCourseGrantsBulk } from '@api/services/course/enrollment-grants';
 import { getProfileById } from '@cio/db/queries/auth';
 import {
   getOrgMembersByProfileIds,
@@ -77,6 +81,8 @@ import {
 import type { AudienceImportRowResult } from '@cio/utils/validation/organization';
 import { importAudienceMembers } from '../organization/audience';
 import { ROLE } from '@cio/utils/constants';
+import type { TAddableCoursesQuery } from '@cio/utils/validation/course';
+import { assertCourseAllowsDirectStudentAdd, filterOutPathOnlyCourseIds } from '@api/services/course/path-gate';
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import { assertStudentCapacityOrThrow, notifyStudentMilestone } from '../organization/student-limit';
 import type { StudentMilestoneNotification } from '../organization/student-limit';
@@ -107,23 +113,70 @@ async function listCohortCourseGroups(cohortId: string): Promise<CohortCourseGro
   return groups.flatMap((row) => (row.groupId ? [{ courseId: row.courseId, groupId: row.groupId }] : []));
 }
 
+type CohortStudentEnrollment = {
+  enrolled: number;
+  milestone: StudentMilestoneNotification | null;
+  enrolledMembers: TGroupmember[];
+  createdOrganizationMembers: TOrganizationmember[];
+};
+
+const NO_COHORT_STUDENT_ENROLLMENT: CohortStudentEnrollment = {
+  enrolled: 0,
+  milestone: null,
+  enrolledMembers: [],
+  createdOrganizationMembers: []
+};
+
+async function announceCohortStudentEnrollment(
+  organizationId: string,
+  source: TEventSource,
+  enrollment: CohortStudentEnrollment
+) {
+  captureLearnersEnrolled(enrollment.enrolledMembers, 'cohort', source);
+
+  for (const createdMember of enrollment.createdOrganizationMembers) {
+    await emitOrganizationMemberWebhookEvent('organization.member.added', organizationId, createdMember);
+  }
+
+  if (enrollment.milestone) {
+    notifyStudentMilestone(enrollment.milestone).catch((error) => {
+      console.error('notifyStudentMilestone error:', error);
+    });
+  }
+}
+
+/**
+ * Enrolls cohort STUDENT members into the groups of the given (non-path-only)
+ * courses with COHORT grants. Inside a caller's transaction it returns the
+ * enrollment for the caller to announce after commit; standalone, it
+ * announces it here after commit.
+ */
 async function enrollCohortStudentsInGroups(
   organizationId: string,
   groupIds: string[],
   members: CohortMemberEnrollment[],
-  source: TEventSource
-) {
+  courseIds: string[],
+  cohortId: string,
+  source: TEventSource,
+  dbClient?: DbOrTxClient
+): Promise<CohortStudentEnrollment> {
+  const { allowedCourseIds } = await filterOutPathOnlyCourseIds(courseIds, dbClient ?? db);
+
+  if (allowedCourseIds.length === 0) {
+    return NO_COHORT_STUDENT_ENROLLMENT;
+  }
+
   const studentMembers = members.filter((member) => member.profileId && member.roleId === ROLE.STUDENT);
   const uniqueGroupIds = [...new Set(groupIds)];
 
   if (studentMembers.length === 0 || uniqueGroupIds.length === 0) {
-    return 0;
+    return NO_COHORT_STUDENT_ENROLLMENT;
   }
 
   const studentProfileIds = studentMembers
     .map((member) => member.profileId)
     .filter((profileId): profileId is string => Boolean(profileId));
-  const existingMembers = await getOrgMembersByProfileIds(organizationId, studentProfileIds);
+  const existingMembers = await getOrgMembersByProfileIds(organizationId, studentProfileIds, dbClient ?? db);
   const existingMemberProfileIds = new Set(existingMembers.map((member) => member.profileId));
   const newStudentProfileIds = new Set(
     studentProfileIds.filter((profileId) => !existingMemberProfileIds.has(profileId))
@@ -149,28 +202,46 @@ async function enrollCohortStudentsInGroups(
   let studentMilestoneNotification: StudentMilestoneNotification | null = null;
   let createdOrganizationMembers: TOrganizationmember[] = [];
 
-  const enrolledMembers = await db.transaction(async (tx) => {
+  let enrolledMembers: TGroupmember[] = [];
+
+  const run = async (tx: DbOrTxClient) => {
     studentMilestoneNotification = await assertStudentCapacityOrThrow(organizationId, newStudentProfileIds.size, tx, {
       deferNotification: true
     });
     createdOrganizationMembers = await insertOrganizationMembersOnConflictDoNothing(organizationMemberRows, tx);
+    enrolledMembers = await insertGroupMembersOnConflictDoNothing(groupMemberRows, tx);
+    await recordDirectCourseGrantsBulk(
+      {
+        groupIds: uniqueGroupIds,
+        profileIds: studentProfileIds,
+        courseIds: allowedCourseIds,
+        source: 'COHORT',
+        cohortId
+      },
+      tx
+    );
+  };
 
-    return insertGroupMembersOnConflictDoNothing(groupMemberRows, tx);
-  });
-
-  captureLearnersEnrolled(enrolledMembers, 'cohort', source);
-
-  for (const createdMember of createdOrganizationMembers) {
-    await emitOrganizationMemberWebhookEvent('organization.member.added', organizationId, createdMember);
+  if (dbClient && dbClient !== db) {
+    await run(dbClient);
+  } else {
+    await db.transaction(run);
   }
 
-  if (studentMilestoneNotification) {
-    notifyStudentMilestone(studentMilestoneNotification).catch((error) => {
-      console.error('notifyStudentMilestone error:', error);
-    });
+  const enrollment: CohortStudentEnrollment = {
+    enrolled: groupMemberRows.length,
+    milestone: studentMilestoneNotification,
+    enrolledMembers,
+    createdOrganizationMembers
+  };
+
+  if (dbClient && dbClient !== db) {
+    return enrollment;
   }
 
-  return groupMemberRows.length;
+  await announceCohortStudentEnrollment(organizationId, source, enrollment);
+
+  return { ...enrollment, milestone: null };
 }
 
 type TCohortStudentOrgMembership = {
@@ -461,6 +532,62 @@ async function getCohortPeoplePage(cohortId: string, query: PaginatedCohortPeopl
 }
 
 /**
+ * Records COHORT provenance grants for a STUDENT profile across a cohort's courses. Tutors and admins are skipped: staff access is role-based.
+ * The caller enrolls the groupmember rows; this records why, both so People
+ * views can show the cohort source and permission checks can tell cohort
+ * access apart from standalone access. Idempotent via the grant upsert.
+ */
+export async function ensureCohortCourseGrants(
+  cohortId: string,
+  profileId: string,
+  grantedByProfileId: string | undefined,
+  dbClient: DbOrTxClient,
+  courseIds: string[]
+): Promise<void> {
+  if (courseIds.length === 0) {
+    return;
+  }
+
+  const cohortMember = await getCohortMemberByProfileId(cohortId, profileId, dbClient);
+
+  if (!cohortMember || cohortMember.roleId !== ROLE.STUDENT) {
+    return;
+  }
+
+  const { allowedCourseIds } = await filterOutPathOnlyCourseIds(courseIds, dbClient);
+
+  if (allowedCourseIds.length === 0) {
+    return;
+  }
+
+  const courseGroups = await getCourseGroupIds(allowedCourseIds, dbClient);
+
+  for (const entry of courseGroups) {
+    if (!entry.groupId) {
+      continue;
+    }
+
+    const groupMember = await getGroupMemberByGroupAndProfile(entry.groupId, profileId, dbClient);
+
+    // Grants are a STUDENT ledger: a TUTOR/ADMIN row in the course group
+    // already has access through its role and must not carry a COHORT grant.
+    if (groupMember?.roleId === ROLE.STUDENT) {
+      await grantCourseAccess(
+        {
+          groupmemberId: groupMember.id,
+          courseId: entry.courseId,
+          profileId,
+          source: 'COHORT',
+          cohortId,
+          grantedByProfileId
+        },
+        dbClient
+      );
+    }
+  }
+}
+
+/**
  * One page of cohort people. `membership: 'invited'` lists pending organization members whose invite carries the
  * cohort plus legacy email-only rows, each with the invitation the row actions resend or revoke. With no membership
  * filter, invited people follow the joined members unless `lastLoginBefore` is set. Scope the query with
@@ -494,7 +621,12 @@ export async function addCohortMembers(
   data: TAddCohortMembers,
   actorProfileId: string | null = null
 ) {
-  const results = await addCohortMembersSettled(cohortId, data, 'dashboard', actorProfileId);
+  const { results, skippedPathOnlyCourseIds } = await addCohortMembersWithCourseGate(
+    cohortId,
+    data,
+    'dashboard',
+    actorProfileId
+  );
   const outcomes = results.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []));
   const added = outcomes.flatMap((outcome) => (outcome.kind === 'added' ? [outcome.member] : []));
   const invited = outcomes.flatMap((outcome) =>
@@ -504,10 +636,18 @@ export async function addCohortMembers(
     result.status === 'rejected' ? [result.reason?.message || 'Unknown error'] : []
   );
 
-  return { added, invited, errors };
+  return { added, invited, errors, skippedPathOnlyCourseIds };
 }
 
 type TCohortMemberInput = TAddCohortMembers['members'][number];
+
+type TCohortCourseGate = {
+  /** Every cohort course group, for staff. */
+  courseGroupIds: string[];
+  /** Course groups students join directly; path-only courses are left out. */
+  studentCourseGroupIds: string[];
+  allowedCourseIds: string[];
+};
 
 type TCohortMemberPlan =
   | { kind: 'direct'; profileId: string | null; email: string | null; roleId: number }
@@ -604,7 +744,7 @@ async function planCohortMember(
 async function addPlannedCohortMember(
   cohortId: string,
   organizationId: string,
-  courseGroupIds: string[],
+  courses: TCohortCourseGate,
   plan: Extract<TCohortMemberPlan, { kind: 'direct' | 'repair' }>,
   source: TEventSource,
   actorProfileId: string | null
@@ -628,10 +768,9 @@ async function addPlannedCohortMember(
         tx
       );
 
-      const validCourseGroupIds = courseGroupIds.filter((groupId): groupId is string => Boolean(groupId));
-      if (validCourseGroupIds.length > 0) {
+      if (courses.studentCourseGroupIds.length > 0) {
         enrolledMembers = await insertGroupMembersOnConflictDoNothing(
-          validCourseGroupIds.map((groupId) => ({
+          courses.studentCourseGroupIds.map((groupId) => ({
             groupId,
             roleId: ROLE.STUDENT,
             profileId: member.profileId,
@@ -639,13 +778,21 @@ async function addPlannedCohortMember(
           })),
           tx
         );
+
+        await ensureCohortCourseGrants(
+          cohortId,
+          member.profileId,
+          actorProfileId ?? undefined,
+          tx,
+          courses.allowedCourseIds
+        );
       }
     }
 
     if (member?.profileId && (member.roleId === ROLE.ADMIN || member.roleId === ROLE.TUTOR)) {
       await enrollCohortStaffInCourseGroups(
         organizationId,
-        courseGroupIds.filter((groupId): groupId is string => Boolean(groupId)),
+        courses.courseGroupIds,
         [{ profileId: member.profileId, email: plan.email, roleId: member.roleId }],
         tx
       );
@@ -710,6 +857,21 @@ export async function addCohortMembersSettled(
   source: TEventSource = 'dashboard',
   actorProfileId: string | null = null
 ): Promise<PromiseSettledResult<TCohortMemberAddOutcome>[]> {
+  const { results } = await addCohortMembersWithCourseGate(cohortId, data, source, actorProfileId);
+
+  return results;
+}
+
+/**
+ * Adds cohort members, enrolling students only in the cohort courses that are not path-only, and reports the
+ * path-only courses it skipped. Staff are enrolled in every cohort course.
+ */
+async function addCohortMembersWithCourseGate(
+  cohortId: string,
+  data: TAddCohortMembers,
+  source: TEventSource,
+  actorProfileId: string | null
+): Promise<{ results: PromiseSettledResult<TCohortMemberAddOutcome>[]; skippedPathOnlyCourseIds: string[] }> {
   try {
     const cohort = await getCohortById(cohortId);
     if (!cohort) {
@@ -717,9 +879,18 @@ export async function addCohortMembersSettled(
     }
 
     const courseGroups = await listCohortCourseGroups(cohortId);
+    const { allowedCourseIds, skippedPathOnlyCourseIds } = await filterOutPathOnlyCourseIds(
+      courseGroups.map((courseGroup) => courseGroup.courseId)
+    );
+    const allowedCourseIdSet = new Set(allowedCourseIds);
     const courseGroupIds = courseGroups
       .map((courseGroup) => courseGroup.groupId)
       .filter((groupId): groupId is string => Boolean(groupId));
+    const studentCourseGroupIds = courseGroups
+      .filter((courseGroup) => allowedCourseIdSet.has(courseGroup.courseId))
+      .map((courseGroup) => courseGroup.groupId)
+      .filter((groupId): groupId is string => Boolean(groupId));
+    const courses: TCohortCourseGate = { courseGroupIds, studentCourseGroupIds, allowedCourseIds };
 
     const plans = await Promise.allSettled(
       data.members.map((member) => planCohortMember(cohortId, cohort.organizationId, member))
@@ -741,6 +912,7 @@ export async function addCohortMembersSettled(
             cohortIds: [cohortId],
             allCourses: false,
             allCohorts: false,
+            allPaths: false,
             sendEmail: true
           },
           actorProfileId,
@@ -753,7 +925,7 @@ export async function addCohortMembersSettled(
       }
     }
 
-    return await Promise.allSettled(
+    const results = await Promise.allSettled(
       plans.map(async (plan): Promise<TCohortMemberAddOutcome> => {
         if (plan.status === 'rejected') throw plan.reason;
 
@@ -769,7 +941,7 @@ export async function addCohortMembersSettled(
         const member = await addPlannedCohortMember(
           cohortId,
           cohort.organizationId,
-          courseGroupIds,
+          courses,
           plan.value,
           source,
           actorProfileId
@@ -778,6 +950,8 @@ export async function addCohortMembersSettled(
         return { kind: 'added', member };
       })
     );
+
+    return { results, skippedPathOnlyCourseIds };
   } catch (error) {
     if (error instanceof AppError) throw error;
     throw new AppError(
@@ -794,10 +968,19 @@ export async function removeCohortMemberService(
   actorProfileId: string | null = null
 ) {
   try {
-    const deleted = await removeCohortMember(cohortId, memberId);
-    if (!deleted) {
-      throw new AppError('Cohort member not found', ErrorCodes.COHORT_MEMBER_NOT_FOUND, 404);
-    }
+    const deleted = await db.transaction(async (tx) => {
+      const removed = await removeCohortMember(cohortId, memberId, tx);
+
+      if (!removed) {
+        throw new AppError('Cohort member not found', ErrorCodes.COHORT_MEMBER_NOT_FOUND, 404);
+      }
+
+      if (removed.profileId) {
+        await revokeCohortGrants(removed.cohortId, removed.profileId, tx);
+      }
+
+      return removed;
+    });
 
     const cohort = await getCohortById(cohortId);
     if (cohort) {
@@ -821,72 +1004,116 @@ export async function removeCohortMemberService(
   }
 }
 
+/**
+ * Changes a member's role, scoped to the cohort so another cohort's member
+ * 404s. Course access moves with the role in the same transaction: a member
+ * promoted to cohort staff joins the cohort's course groups as staff, a
+ * demoted student loses their COHORT grants, and a tutor made a student is
+ * enrolled in the cohort's courses like a newly added student.
+ */
 export async function updateCohortMemberService(cohortId: string, memberId: string, data: TUpdateCohortMember) {
   try {
-    const existing = await getCohortMemberById(cohortId, memberId);
-    if (!existing) {
-      throw new AppError('Cohort member not found', ErrorCodes.COHORT_MEMBER_NOT_FOUND, 404);
-    }
+    const cohort = await getCohortById(cohortId);
 
-    const wasStaff = isCohortStaffRole(existing.roleId);
-    const willBeStaff = isCohortStaffRole(data.roleId);
-    const promotingToStaff = Boolean(existing.profileId) && !wasStaff && willBeStaff;
-    const demotingToStudent = Boolean(existing.profileId) && wasStaff && data.roleId === ROLE.STUDENT;
-    const cohort = promotingToStaff || demotingToStudent ? await getCohortById(cohortId) : null;
-    if ((promotingToStaff || demotingToStudent) && !cohort) {
+    if (!cohort) {
       throw new AppError('Cohort not found', ErrorCodes.COHORT_NOT_FOUND, 404);
     }
 
-    const courseGroups = promotingToStaff ? await listCohortCourseGroups(cohortId) : [];
-    let studentMilestoneNotification: StudentMilestoneNotification | null = null;
-    let createdOrgMembers: TOrganizationmember[] = [];
+    const staffCourseGroupIds = isCohortStaffRole(data.roleId)
+      ? (await listCohortCourseGroups(cohortId)).map((courseGroup) => courseGroup.groupId)
+      : [];
 
-    const updated = await db.transaction(async (tx) => {
-      const member = await updateCohortMemberQuery(cohortId, memberId, { roleId: data.roleId }, tx);
+    const result = await db.transaction(async (tx) => {
+      const member = await getCohortMemberById(cohortId, memberId, tx);
+
       if (!member) {
         throw new AppError('Cohort member not found', ErrorCodes.COHORT_MEMBER_NOT_FOUND, 404);
       }
 
-      // A cohort student needs an org membership for access; a staff member may not have one.
-      if (cohort && demotingToStudent && existing.profileId) {
-        const orgMembership = await ensureCohortStudentOrgMembership(
-          cohort.organizationId,
-          { profileId: existing.profileId, email: existing.email },
-          tx
-        );
-        studentMilestoneNotification = orgMembership.studentMilestoneNotification;
-        createdOrgMembers = orgMembership.createdOrgMember ? [orgMembership.createdOrgMember] : [];
+      if (member.roleId === data.roleId) {
+        return { updated: member, enrollment: null, orgMembership: null };
       }
 
-      if (cohort && existing.profileId && !wasStaff && willBeStaff) {
+      const updated = await updateCohortMemberQuery(cohortId, memberId, { roleId: data.roleId }, tx, member.roleId);
+
+      if (!updated) {
+        throw new AppError(
+          "This member's role changed while you were editing. Refresh and try again.",
+          ErrorCodes.CONFLICT,
+          409
+        );
+      }
+
+      if (!updated.profileId) {
+        return { updated, enrollment: null, orgMembership: null };
+      }
+
+      if (!isCohortStaffRole(member.roleId) && isCohortStaffRole(updated.roleId)) {
         await enrollCohortStaffInCourseGroups(
           cohort.organizationId,
-          courseGroups.map((group) => group.groupId),
-          [
-            {
-              profileId: existing.profileId,
-              email: existing.email,
-              roleId: member.roleId
-            }
-          ],
+          staffCourseGroupIds,
+          [{ profileId: updated.profileId, email: updated.email, roleId: updated.roleId }],
           tx
         );
       }
 
-      return member;
+      if (member.roleId === ROLE.STUDENT) {
+        await revokeCohortGrants(cohortId, updated.profileId, tx);
+
+        return { updated, enrollment: null, orgMembership: null };
+      }
+
+      if (data.roleId !== ROLE.STUDENT) {
+        return { updated, enrollment: null, orgMembership: null };
+      }
+
+      const orgMembership = await ensureCohortStudentOrgMembership(
+        cohort.organizationId,
+        { profileId: updated.profileId, email: updated.email ?? null },
+        tx
+      );
+
+      const coursePairs = await getCohortCoursePairsByCohortIds([cohortId], tx);
+      const courseIds = coursePairs.map((pair) => pair.courseId);
+      const { allowedCourseIds } = await filterOutPathOnlyCourseIds(courseIds, tx);
+      const courseGroups = await getCourseGroupIds(allowedCourseIds, tx);
+      const groupIds = courseGroups
+        .map((courseGroup) => courseGroup.groupId)
+        .filter((groupId): groupId is string => Boolean(groupId));
+      const student = { profileId: updated.profileId, email: updated.email ?? null, roleId: ROLE.STUDENT };
+
+      const enrollment = await enrollCohortStudentsInGroups(
+        cohort.organizationId,
+        groupIds,
+        [student],
+        allowedCourseIds,
+        cohortId,
+        'dashboard',
+        tx
+      );
+
+      return { updated, enrollment, orgMembership };
     });
 
-    if (studentMilestoneNotification) {
-      notifyStudentMilestone(studentMilestoneNotification).catch((error) => {
+    if (result.orgMembership?.studentMilestoneNotification) {
+      notifyStudentMilestone(result.orgMembership.studentMilestoneNotification).catch((error) => {
         console.error('notifyStudentMilestone error:', error);
       });
     }
 
-    for (const createdOrgMember of cohort ? createdOrgMembers : []) {
-      await emitOrganizationMemberWebhookEvent('organization.member.added', cohort!.organizationId, createdOrgMember);
+    if (result.orgMembership?.createdOrgMember) {
+      await emitOrganizationMemberWebhookEvent(
+        'organization.member.added',
+        cohort.organizationId,
+        result.orgMembership.createdOrgMember
+      );
     }
 
-    return updated;
+    if (result.enrollment) {
+      await announceCohortStudentEnrollment(cohort.organizationId, 'dashboard', result.enrollment);
+    }
+
+    return result.updated;
   } catch (error) {
     if (error instanceof AppError) throw error;
     throw new AppError(
@@ -943,6 +1170,34 @@ export async function listCohortCourses(cohortId: string, profileId: string) {
   }
 }
 
+/**
+ * Pages the courses this cohort can still add, for the add-courses picker:
+ * ACTIVE courses in the cohort's org that are not already in the cohort and
+ * not path-only (the add rejects those). Org admins see every course; other
+ * cohort team members see the courses they belong to.
+ */
+export async function listAddableCohortCoursesService(cohortId: string, actorId: string, query: TAddableCoursesQuery) {
+  const cohort = await getCohortById(cohortId);
+
+  if (!cohort) {
+    throw new AppError('Cohort not found', ErrorCodes.COHORT_NOT_FOUND, 404);
+  }
+
+  const isOrgAdmin = await isOrgAdminByCohortId(cohortId, actorId);
+  const { items, total } = await getAddableOrgCourses({
+    orgId: cohort.organizationId,
+    memberProfileId: isOrgAdmin ? undefined : actorId,
+    excludePathOnly: true,
+    excludeCohortId: cohortId,
+    search: query.search,
+    page: query.page,
+    limit: query.limit
+  });
+  const totalPages = Math.ceil(total / query.limit);
+
+  return { items, pagination: { page: query.page, limit: query.limit, total, totalPages } };
+}
+
 export async function addCourseToCohortService(
   cohortId: string,
   data: TAddCourseToCohort,
@@ -954,57 +1209,67 @@ export async function addCourseToCohortService(
       throw new AppError('Cohort not found', ErrorCodes.COHORT_NOT_FOUND, 404);
     }
 
-    const alreadyAdded = await isCohortCourse(cohortId, data.courseId);
-    if (alreadyAdded) {
+    // Checked before the path-only gate so another org's course reads as
+    // missing instead of revealing how it is configured.
+    const courseOrg = await getCourseOrgInfo(data.courseId);
+
+    if (!courseOrg || courseOrg.organizationId !== cohort.organizationId) {
+      throw new AppError('Course not found in this organization', ErrorCodes.COURSE_NOT_FOUND, 404);
+    }
+
+    await assertCourseAllowsDirectStudentAdd(data.courseId);
+
+    const { added, enrollment } = await db.transaction(async (tx) => {
+      const alreadyAdded = await isCohortCourse(cohortId, data.courseId, tx);
+
+      if (alreadyAdded) {
+        throw new AppError('Course is already in this cohort', ErrorCodes.COURSE_ALREADY_IN_COHORT, 409);
+      }
+
+      const added = await addCourseToCohort(cohortId, data.courseId, tx);
+      const members = await listCohortEnrollmentMembers(cohortId, tx);
+      const enrollmentRows = members.flatMap((member) =>
+        member.profileId ? [{ profileId: member.profileId, email: member.email, roleId: member.roleId }] : []
+      );
+      const staffRows = enrollmentRows.filter((member) => isCohortStaffRole(member.roleId));
+      const studentRows = enrollmentRows.filter((member) => member.roleId === ROLE.STUDENT);
+      const groups = (await getCourseGroupIds([data.courseId], tx))
+        .map((courseGroup) => courseGroup.groupId)
+        .filter((groupId): groupId is string => Boolean(groupId));
+
+      await enrollCohortStaffInCourseGroups(cohort.organizationId, groups, staffRows, tx);
+
+      if (studentRows.length > 0 && groups.length > 0) {
+        const enrollment = await enrollCohortStudentsInGroups(
+          cohort.organizationId,
+          groups,
+          studentRows,
+          [data.courseId],
+          cohortId,
+          source,
+          tx
+        );
+
+        return { added, enrollment };
+      }
+
+      return { added, enrollment: null };
+    });
+
+    // Announced only after commit, so a rolled-back add never emails admins.
+    if (enrollment) {
+      await announceCohortStudentEnrollment(cohort.organizationId, source, enrollment);
+    }
+
+    return added;
+  } catch (error) {
+    if (error instanceof AppError) throw error;
+
+    // Two concurrent adds of the same course: the loser hits the unique link.
+    if (isUniqueConstraintViolation(error)) {
       throw new AppError('Course is already in this cohort', ErrorCodes.COURSE_ALREADY_IN_COHORT, 409);
     }
 
-    const courseGroupIds = (await getCourseGroupIds([data.courseId]))
-      .map((courseGroup) => courseGroup.groupId)
-      .filter((groupId): groupId is string => Boolean(groupId));
-
-    const { result, students } = await db.transaction(async (tx) => {
-      const linked = await addCourseToCohort(cohortId, data.courseId, tx);
-      const members = await listCohortEnrollmentMembers(cohortId, tx);
-      const staff = members.flatMap((member) => {
-        if (!member.profileId || (member.roleId !== ROLE.ADMIN && member.roleId !== ROLE.TUTOR)) {
-          return [];
-        }
-
-        return [
-          {
-            profileId: member.profileId,
-            email: member.email,
-            roleId: member.roleId
-          }
-        ];
-      });
-      const enrolledStudents = members.flatMap((member) => {
-        if (!member.profileId || member.roleId !== ROLE.STUDENT) {
-          return [];
-        }
-
-        return [
-          {
-            profileId: member.profileId,
-            email: member.email,
-            roleId: member.roleId
-          }
-        ];
-      });
-
-      await enrollCohortStaffInCourseGroups(cohort.organizationId, courseGroupIds, staff, tx);
-
-      return { result: linked, students: enrolledStudents };
-    });
-
-    if (students.length > 0 && courseGroupIds.length > 0) {
-      await enrollCohortStudentsInGroups(cohort.organizationId, courseGroupIds, students, source);
-    }
-
-    return result;
-  } catch (error) {
-    if (error instanceof AppError) throw error;
     throw new AppError(
       error instanceof Error ? error.message : 'Failed to add course to cohort',
       ErrorCodes.INTERNAL_ERROR,
@@ -1013,6 +1278,11 @@ export async function addCourseToCohortService(
   }
 }
 
+/**
+ * Removes a course from a cohort. Existing grants and progress are kept on
+ * purpose; revocation happens when a member is removed, not when a course
+ * leaves the cohort.
+ */
 export async function removeCourseFromCohortService(cohortId: string, courseId: string) {
   try {
     const deleted = await removeCourseFromCohort(cohortId, courseId);

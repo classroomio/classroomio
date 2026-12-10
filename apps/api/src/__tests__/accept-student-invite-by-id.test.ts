@@ -42,7 +42,12 @@ vi.mock('@api/services/organization/student-limit', () => ({
 
 vi.mock('@cio/db/queries/group', () => ({
   addGroupMember: vi.fn(),
+  getGroupMemberByGroupAndProfile: vi.fn(),
   getGroupMemberIdByGroupAndProfile: vi.fn()
+}));
+
+vi.mock('@api/services/course/enrollment-grants', () => ({
+  recordDirectCourseGrant: vi.fn()
 }));
 
 vi.mock('@cio/db/queries/organization', () => ({
@@ -62,11 +67,6 @@ vi.mock('@api/services/course/compliance', () => ({
   emitComplianceEnrollmentEvents: vi.fn(),
   ensureComplianceEnrollmentRecordsForProfiles: vi.fn(async () => ({ createdRecords: [] }))
 }));
-vi.mock('@api/services/organization/student-limit', () => ({
-  assertStudentCapacityOrThrow: vi.fn(async () => null),
-  buildStudentMilestoneNotification: vi.fn(() => null),
-  notifyStudentMilestone: vi.fn()
-}));
 vi.mock('@api/services/product-events', () => ({ captureLearnerInvited: vi.fn(), captureLearnersEnrolled: vi.fn() }));
 vi.mock('@cio/tracking', () => ({ trackServerEvent: vi.fn(), SERVER_EVENTS: { ENROLLMENT_COMPLETED: 'x' } }));
 vi.mock('@api/services/course/session-invite', () => ({ getWelcomeSessionIcs: vi.fn(async () => null) }));
@@ -84,7 +84,8 @@ import {
   optimisticIncrementCourseInviteUsedCount,
   selectCourseInviteAcceptBundleByInviteId
 } from '@cio/db/queries/course/invite';
-import { getGroupMemberIdByGroupAndProfile } from '@cio/db/queries/group';
+import { getGroupMemberByGroupAndProfile } from '@cio/db/queries/group';
+import { recordDirectCourseGrant } from '@api/services/course/enrollment-grants';
 import { markUserAndProfileEmailVerified } from '@cio/db/queries/auth';
 import { enrollOrganizationInviteUserCore } from '@cio/core/services/organization/invite-enrollment';
 import {
@@ -97,14 +98,28 @@ import { acceptStudentInviteById } from '@api/services/course/invite';
 
 const INVITE_ID = '22222222-2222-4222-8222-222222222222';
 
-const emptyEnrollment = { enrolledMembers: [], complianceRecords: [], cohortMembers: [] };
+const emptyEnrollment = {
+  enrolledMembers: [],
+  complianceRecords: [],
+  cohortMembers: [],
+  enrolledCount: 0,
+  skippedPathOnlyCourseIds: [],
+  enrolledPathIds: []
+};
 const bindResult = {
   member: { id: 9, roleId: 3 },
   createdMember: true,
   linkedPendingMember: false,
   claimed: { groups: 0, cohorts: 0, programs: 0, removedDuplicates: 0, courseIds: [], cohortIds: [] },
   claimEnrollment: emptyEnrollment,
-  fulfilled: { orgInvites: [], courseInvites: [], courseIds: [], cohortIds: [], skippedCourseInviteIds: [] },
+  fulfilled: {
+    orgInvites: [],
+    courseInvites: [],
+    courseIds: [],
+    cohortIds: [],
+    pathIds: [],
+    skippedCourseInviteIds: []
+  },
   enrollment: emptyEnrollment,
   seatCheck: null
 };
@@ -128,6 +143,7 @@ function bundleWith(allowedEmails: string[] | null) {
       status: 'ACTIVE',
       isPublished: true,
       metadata: null,
+      enrollOnlyInLearningPath: false,
       groupId: 'group-1'
     },
     organization: { id: 'org-1', name: 'Org', siteName: 'org' }
@@ -138,12 +154,15 @@ describe('acceptStudentInviteById', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(countInviteDistinctPreviewIps).mockResolvedValue(0);
-    vi.mocked(getGroupMemberIdByGroupAndProfile).mockResolvedValue(null);
+    vi.mocked(getGroupMemberByGroupAndProfile).mockResolvedValue(null as never);
     vi.mocked(bindProfileInOrg).mockResolvedValue(bindResult as never);
     vi.mocked(enrollOrganizationInviteUserCore).mockResolvedValue({
       enrolledMembers: [{ id: 'member-1' }],
       complianceRecords: [],
-      cohortMembers: []
+      cohortMembers: [],
+      enrolledCount: 0,
+      skippedPathOnlyCourseIds: [],
+      enrolledPathIds: []
     } as never);
   });
 
@@ -210,13 +229,18 @@ describe('acceptStudentInviteById', () => {
 
   it('returns alreadyJoined without consuming the invite for an enrolled recipient', async () => {
     vi.mocked(selectCourseInviteAcceptBundleByInviteId).mockResolvedValue(bundleWith(['a@x.com']));
-    vi.mocked(getGroupMemberIdByGroupAndProfile).mockResolvedValue('member-1');
+    vi.mocked(getGroupMemberByGroupAndProfile).mockResolvedValue({ id: 'member-1', roleId: 3 } as never);
 
     const result = await acceptStudentInviteById(INVITE_ID, { id: 'u1', email: 'a@x.com', emailVerified: true });
 
     expect(result).toMatchObject({ success: true, alreadyJoined: true, fulfilled: { courses: [], cohorts: [] } });
     expect(enrollOrganizationInviteUserCore).not.toHaveBeenCalled();
     expect(optimisticIncrementCourseInviteUsedCount).not.toHaveBeenCalled();
+    expect(recordDirectCourseGrant).toHaveBeenCalledWith(
+      expect.objectContaining({ groupmemberId: 'member-1', courseId: 'course-1', profileId: 'u1' }),
+      expect.objectContaining({ source: 'INVITE' }),
+      expect.anything()
+    );
   });
 
   it('explains that a replaced invite was superseded, without consuming anything', async () => {

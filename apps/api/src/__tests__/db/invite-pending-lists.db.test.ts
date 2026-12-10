@@ -214,7 +214,7 @@ describe.skipIf(!shouldRun)('email-only claims and invited lists (database)', ()
           tx,
           { orgId, email: learner.email.toUpperCase(), profileId: learner.profileId },
           {
-            ensureComplianceEnrollmentRecords: async (calledCourseIds, profileIds) => {
+            ensureCompliance: async (calledCourseIds, profileIds) => {
               complianceCalls.push({ courseIds: calledCourseIds, profileIds });
 
               return { createdRecords: [] };
@@ -276,7 +276,7 @@ describe.skipIf(!shouldRun)('email-only claims and invited lists (database)', ()
           tx,
           { orgId, email: tutor.email, profileId: tutor.profileId },
           {
-            ensureComplianceEnrollmentRecords: async (calledCourseIds) => {
+            ensureCompliance: async (calledCourseIds) => {
               complianceCalls.push(calledCourseIds);
 
               return { createdRecords: [] };
@@ -286,7 +286,14 @@ describe.skipIf(!shouldRun)('email-only claims and invited lists (database)', ()
       );
 
       expect(result.claimed).toMatchObject({ groups: 1, cohorts: 1, courseIds: [], cohortIds: [] });
-      expect(result.enrollment).toEqual({ enrolledMembers: [], complianceRecords: [], cohortMembers: [] });
+      expect(result.enrollment).toEqual({
+        enrolledCount: 0,
+        skippedPathOnlyCourseIds: [],
+        enrolledPathIds: [],
+        enrolledMembers: [],
+        complianceRecords: [],
+        cohortMembers: []
+      });
       expect(complianceCalls).toEqual([]);
       expect(await groupRows(cohortGroupId)).toEqual([]);
       expect(await groupRows(staffGroupId)).toEqual([{ profileId: tutor.profileId, roleId: ROLE.TUTOR }]);

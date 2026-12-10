@@ -111,6 +111,7 @@ describe('createStudentInvite with recipients (organization invites)', () => {
         courseIds: [COURSE_ID],
         allCourses: false,
         allCohorts: false,
+        allPaths: false,
         sendEmail: false
       },
       ACTOR_ID,

@@ -21,14 +21,17 @@ import { AppError, ErrorCodes } from '@cio/utils/errors';
 import { ROLE } from '@cio/utils/constants';
 import {
   parseCohortIdsFromInviteMetadata,
-  parseCourseIdsFromInviteMetadata
+  parseCourseIdsFromInviteMetadata,
+  parsePathIdsFromInviteMetadata
 } from '@cio/utils/functions/invite-metadata';
 
 import {
   enrollOrganizationInviteUserCore,
-  type TInviteEnrollment,
-  type TInviteEnrollmentDeps
+  type TInviteEnrollmentDeps,
+  type TInviteEnrollmentResult
 } from './invite-enrollment';
+
+type TInviteEnrollment = TInviteEnrollmentResult;
 import { checkStudentCapacity, StudentCapacityError, type StudentCapacityCheck } from './student-capacity';
 
 export type TBindTrigger =
@@ -39,6 +42,7 @@ export type TBindTrigger =
   | 'join-academy'
   | 'sso'
   | 'token-auth'
+  | 'admin-activation'
   | 'self-hosted';
 
 export type TBindProfileToOrgEmailParams = {
@@ -59,6 +63,7 @@ export type TFulfilledOrgInvite = {
   inviteId: string;
   courseIds: string[];
   cohortIds: string[];
+  pathIds: string[];
   enrollment: TInviteEnrollment;
 };
 
@@ -69,6 +74,7 @@ export type TBindFulfilled = {
   courseInvites: TFulfilledCourseInvite[];
   courseIds: string[];
   cohortIds: string[];
+  pathIds: string[];
   skippedCourseInviteIds: string[];
 };
 
@@ -102,10 +108,28 @@ const EMPTY_CLAIM: TBindClaimed = {
   cohortIds: []
 };
 
+function emptyEnrollment(): TInviteEnrollment {
+  return {
+    enrolledCount: 0,
+    skippedPathOnlyCourseIds: [],
+    enrolledPathIds: [],
+    enrolledMembers: [],
+    complianceRecords: [],
+    cohortMembers: []
+  };
+}
+
 function emptyFulfilment(): { fulfilled: TBindFulfilled; enrollment: TInviteEnrollment } {
   return {
-    fulfilled: { orgInvites: [], courseInvites: [], courseIds: [], cohortIds: [], skippedCourseInviteIds: [] },
-    enrollment: { enrolledMembers: [], complianceRecords: [], cohortMembers: [] }
+    fulfilled: {
+      orgInvites: [],
+      courseInvites: [],
+      courseIds: [],
+      cohortIds: [],
+      pathIds: [],
+      skippedCourseInviteIds: []
+    },
+    enrollment: emptyEnrollment()
   };
 }
 
@@ -263,19 +287,18 @@ export async function claimEmailOnlyMemberships(
 
   const hasClaims = claimed.courseIds.length > 0 || claimed.cohortIds.length > 0;
   const enrollment = hasClaims
-    ? await enrollOrganizationInviteUserCore(
-        tx,
-        {
-          courseIds: claimed.courseIds,
-          cohortIds: claimed.cohortIds,
-          profileId: params.profileId,
-          email,
-          roleId: ROLE.STUDENT,
-          identityProven: true
-        },
-        deps
-      )
-    : { enrolledMembers: [], complianceRecords: [], cohortMembers: [] };
+    ? await enrollOrganizationInviteUserCore(tx, {
+        ...deps,
+        courseIds: claimed.courseIds,
+        cohortIds: claimed.cohortIds,
+        pathIds: [],
+        organizationId: params.orgId,
+        profileId: params.profileId,
+        email,
+        roleId: ROLE.STUDENT,
+        identityProven: true
+      })
+    : emptyEnrollment();
 
   return { claimed, enrollment };
 }
@@ -287,6 +310,9 @@ function addUnique(target: string[], values: string[]) {
 }
 
 function mergeEnrollment(target: TInviteEnrollment, source: TInviteEnrollment) {
+  target.enrolledCount += source.enrolledCount;
+  addUnique(target.skippedPathOnlyCourseIds, source.skippedPathOnlyCourseIds);
+  addUnique(target.enrolledPathIds, source.enrolledPathIds);
   target.enrolledMembers.push(...source.enrolledMembers);
   target.complianceRecords.push(...source.complianceRecords);
   target.cohortMembers.push(...source.cohortMembers);
@@ -311,15 +337,24 @@ async function fulfilSameOrgStudentInvites(
 
     const courseIds = parseCourseIdsFromInviteMetadata(invite.metadata);
     const cohortIds = parseCohortIdsFromInviteMetadata(invite.metadata);
-    const inviteEnrollment = await enrollOrganizationInviteUserCore(
-      tx,
-      { courseIds, cohortIds, profileId, email, roleId: ROLE.STUDENT, identityProven: true },
-      deps
-    );
+    const pathIds = parsePathIdsFromInviteMetadata(invite.metadata);
+    const inviteEnrollment = await enrollOrganizationInviteUserCore(tx, {
+      ...deps,
+      courseIds,
+      cohortIds,
+      pathIds,
+      organizationId: orgId,
+      profileId,
+      email,
+      roleId: ROLE.STUDENT,
+      grantedByProfileId: invite.createdByProfileId ?? undefined,
+      identityProven: true
+    });
 
-    fulfilled.orgInvites.push({ inviteId: invite.id, courseIds, cohortIds, enrollment: inviteEnrollment });
+    fulfilled.orgInvites.push({ inviteId: invite.id, courseIds, cohortIds, pathIds, enrollment: inviteEnrollment });
     addUnique(fulfilled.courseIds, courseIds);
     addUnique(fulfilled.cohortIds, cohortIds);
+    addUnique(fulfilled.pathIds, pathIds);
     mergeEnrollment(enrollment, inviteEnrollment);
   }
 
@@ -333,11 +368,17 @@ async function fulfilSameOrgStudentInvites(
       continue;
     }
 
-    const inviteEnrollment = await enrollOrganizationInviteUserCore(
-      tx,
-      { courseIds: [invite.courseId], cohortIds: [], profileId, email, roleId: ROLE.STUDENT, identityProven: true },
-      deps
-    );
+    const inviteEnrollment = await enrollOrganizationInviteUserCore(tx, {
+      ...deps,
+      courseIds: [invite.courseId],
+      cohortIds: [],
+      pathIds: [],
+      organizationId: orgId,
+      profileId,
+      email,
+      roleId: ROLE.STUDENT,
+      identityProven: true
+    });
 
     fulfilled.courseInvites.push({ inviteId: invite.id, courseId: invite.courseId, enrollment: inviteEnrollment });
     addUnique(fulfilled.courseIds, [invite.courseId]);
@@ -385,7 +426,7 @@ export async function bindProfileToOrgEmail(
     createdMember: resolved.createdMember,
     linkedPendingMember: resolved.linkedPendingMember,
     claimed: claim?.claimed ?? EMPTY_CLAIM,
-    claimEnrollment: claim?.enrollment ?? { enrolledMembers: [], complianceRecords: [], cohortMembers: [] },
+    claimEnrollment: claim?.enrollment ?? emptyEnrollment(),
     fulfilled,
     enrollment,
     seatCheck: resolved.seatCheck

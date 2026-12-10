@@ -14,6 +14,7 @@ export const QUEUE_NAMES = {
   agentCourseGeneration: 'agent-course-generation',
   onboardingBootstrap: 'onboarding-bootstrap',
   audience: 'audience',
+  activityPackage: 'activity-package',
   maintenance: 'maintenance'
 } as const;
 
@@ -54,7 +55,11 @@ export const JOB_NAMES = {
     run: 'run'
   },
   audience: {
-    bulkAction: 'bulk-action'
+    bulkAction: 'bulk-action',
+    pathBulkEnroll: 'path-bulk-enroll'
+  },
+  activityPackage: {
+    processPackage: 'process-package'
   },
   maintenance: {
     retentionCompact: 'retention-compact',
@@ -65,9 +70,12 @@ export const JOB_NAMES = {
     assetStorageCleanup: 'asset-storage-cleanup',
     courseRoleReconcile: 'course-role-reconcile',
     memberActivityReconcile: 'member-activity-reconcile',
+    learningPathProgressSync: 'learning-path-progress-sync',
+    learningPathProgressReconcile: 'learning-path-progress-reconcile',
     earlyAdopterClaimReminder: 'early-adopter-claim-reminder',
     instanceTelemetry: 'instance-telemetry',
     webhookRetention: 'webhook-retention',
-    webhookSweep: 'webhook-sweep'
+    webhookSweep: 'webhook-sweep',
+    scormRetention: 'scorm-retention'
   }
 } as const;

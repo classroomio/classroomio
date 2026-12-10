@@ -1,10 +1,12 @@
 ---
 title: Publish a course and allow self-enrollment
 description: Publish your course, choose whether students can join themselves, and verify the access path.
-last_reviewed: '2026-10-21'
+last_reviewed: '2026-12-09'
 ---
 
 Turn on **Publish Course** in course **Settings → Access** to make the course available. It appears on your landing page unless **Private course** is on. **Students can enroll themselves** is a separate control that decides whether students can join without an invitation.
+
+You can also publish a course from a learning path's **Courses** page: open the course's **⋮** menu and choose **Publish course**, or choose **Publish all courses** in the warning that appears when the path is published but some of its courses are not. Publishing a learning path publishes the unpublished courses in it that you teach or administer. A template, a compliance course without a deadline, or a paid course without a payment link stays unpublished. See [Publish a learning path](/learning-paths/publish-a-learning-path), and [Understand learning paths](/learning-paths/understand-learning-paths) for how paths bundle courses.
 
 ## Before publishing
 
@@ -24,7 +26,11 @@ Turn **Students can enroll themselves** on if students should join through the n
 
 ## Make a course private
 
-In **Settings → Access**, turn on **Private course**. The course stays published but is hidden from your landing page, **Explore**, search, widgets and its public course page. Self-enrollment is switched off and locked. Students can join only when you enroll them: by invitation, by adding them from **People**, or through a cohort or audience assignment. Public-type courses cannot be private.
+In **Settings → Access**, turn on **Private course**. The course stays published but is hidden from your landing page, **Explore**, search, widgets and its public course page. Self-enrollment is switched off and locked. Students can join only when you enroll them: by invitation, by adding them from **People**, or through a cohort or audience assignment. Public-type courses cannot be private. On **Courses**, a private course's card shows a **Private** badge next to its **Published** or **Unpublished** badge, and **Filter → Private** lists every private course.
+
+If a learning path includes a private course, students cannot join that path on their own: self-enrollment is rejected and they are asked to contact an admin. Adding a private course to a path also turns that path's self-enrollment off, and it stays off until you turn it back on, even after the private course leaves the path.
+
+A learning path can be private too. In the path's **Settings**, turn on **Private path** and select **Save changes**. The path is then hidden from your landing page, catalog and **Explore**, has no public page, and self-enrollment is switched off and locked. Students join only through an invite link or when you enroll them from **People**, an audience import or the API. In the paths list and the path header, a private path shows a **Private** badge, and **Filter → Status → Private** lists every private path, published or not. Making the path public again does not turn self-enrollment back on.
 
 Organization access and paid enrollment can add other requirements. See [Control enrollment access](/manage-students/enrollment-access-control) before sharing a self-enrollment link.
 
@@ -32,13 +38,23 @@ Public courses use anonymous access rather than the normal enroll-and-LMS flow. 
 
 ### 3. Publish the course
 
-Turn on **Publish Course** and select **Save changes**. Check the course's **Published** badge.
+Turn on **Publish Course** and select **Save changes**. Check the **Published** badge in the course header. In a narrow window the header hides it, so check the course's card in **Courses** instead.
 
 Publishing does not enroll anyone or release every lesson and exercise. If the settings show items that aren't released yet, review them and use **Release all** only if all of that content should be available now. You can instead select the lock button (**Release**) on individual items in **Content**.
 
 ### 4. Test the actual access path
 
 If **Course Link** in **Settings → General** asks you to set up a landing page, select **Set up landing page** and [finish the course landing page](/publish-and-brand/course-landingpage) first. Then open **View Course Site** and inspect it. Use a separately enrolled demo student, or a new demo account for self-enrollment, to check the full join flow and content access. An administrator's view does not prove a student's permissions.
+
+## Limit a course to learning paths
+
+In **Settings → Access**, turn on **Enroll only in Learning Path** when students should reach the course only through a learning path. Existing enrollments are preserved. While it is on, the course cannot be given to students directly:
+
+- Adding students from **People** and sending course invitations or course invite links are refused.
+- Cohort, audience and CSV import assignments skip the course. The import result reports it under **Skipped … path-only courses**, and course lists mark it **Path-only**.
+- The course is left out of **Explore** and your landing page's course list, and students do not see it as a standalone course in **My Learning**.
+
+To give students access, add the course to a learning path and enroll them in the path, or turn the switch off again. You can still add tutors to the course from **People**. The switch is not shown for course templates.
 
 ## Stop listing the course
 

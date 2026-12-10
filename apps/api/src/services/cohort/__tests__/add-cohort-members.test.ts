@@ -8,7 +8,10 @@ vi.mock('@cio/db/queries/cohort', () => ({
   findCohortMemberRowByProfileId: vi.fn(),
   getCoursesByCohort: vi.fn()
 }));
-vi.mock('@cio/db/queries/course', () => ({ getCourseGroupIds: vi.fn() }));
+vi.mock('@cio/db/queries/course', () => ({
+  getCourseGroupIds: vi.fn(),
+  getEnrollOnlyInLearningPathCourses: vi.fn().mockResolvedValue([])
+}));
 vi.mock('@cio/db/queries/group', () => ({
   insertGroupMembersOnConflictDoNothing: vi.fn()
 }));
@@ -131,6 +134,7 @@ describe('addCohortMembersSettled', () => {
         cohortIds: [COHORT_ID],
         allCourses: false,
         allCohorts: false,
+        allPaths: false,
         sendEmail: true
       },
       ACTOR_ID,

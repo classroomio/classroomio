@@ -9,7 +9,7 @@ import {
   type TBindResult,
   type TBindTrigger
 } from '@cio/core/services/organization/identity-binding';
-import type { TInviteEnrollment } from '@cio/core/services/organization/invite-enrollment';
+import type { TInviteEnrollmentResult as TInviteEnrollment } from '@cio/core/services/organization/invite-enrollment';
 import {
   buildMemberSource,
   emitCohortMemberWebhookEvent,
@@ -36,7 +36,7 @@ export type TInviteFulfilment = {
  */
 export function bindProfileInOrg(tx: DbOrTxClient, params: TBindProfileToOrgEmailParams): Promise<TBindResult> {
   return bindProfileToOrgEmail(tx, params, {
-    ensureComplianceEnrollmentRecords: (courseIds, profileIds, dbClient) =>
+    ensureCompliance: (courseIds, profileIds, dbClient) =>
       ensureComplianceEnrollmentRecordsForProfiles(courseIds, profileIds, dbClient ?? tx)
   });
 }

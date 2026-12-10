@@ -250,6 +250,135 @@ export type DeleteExerciseRequest = (typeof classroomio.course)[':courseId']['ex
 export type SubmitExerciseRequest =
   (typeof classroomio.course)[':courseId']['exercise'][':exerciseId']['submission']['$post'];
 
+// Activity types
+export type GetActivityRequest = (typeof classroomio.course)[':courseId']['activity'][':activityId']['$get'];
+export type GetActivityResponse = InferResponseType<GetActivityRequest> | null;
+export type GetActivitySuccess = Extract<InferResponseType<GetActivityRequest>, { success: true }>;
+export type GetActivityData = GetActivitySuccess['data'];
+export type Activity = GetActivityData['activity'];
+export type ActivityEditor = GetActivityData['editor'];
+
+export type CreateActivityRequest = (typeof classroomio.course)[':courseId']['activity']['$post'];
+export type CreateActivityResponse = InferResponseType<CreateActivityRequest>;
+export type CreateActivitySuccess = Extract<CreateActivityResponse, { success: true }>;
+export type CreateActivityData = CreateActivitySuccess['data'];
+
+export type UpdateActivityRequest = (typeof classroomio.course)[':courseId']['activity'][':activityId']['$put'];
+export type UpdateActivityResponse = InferResponseType<UpdateActivityRequest>;
+export type UpdateActivitySuccess = Extract<UpdateActivityResponse, { success: true }>;
+export type UpdateActivityData = UpdateActivitySuccess['data'];
+
+export type DeleteActivityRequest = (typeof classroomio.course)[':courseId']['activity'][':activityId']['$delete'];
+export type DeleteActivityResponse = InferResponseType<DeleteActivityRequest>;
+export type DeleteActivitySuccess = Extract<DeleteActivityResponse, { success: true }>;
+export type DeleteActivityData = DeleteActivitySuccess['data'];
+
+export type LaunchActivityRequest =
+  (typeof classroomio.course)[':courseId']['activity'][':activityId']['launch']['$post'];
+export type LaunchActivityResponse = InferResponseType<LaunchActivityRequest>;
+export type LaunchActivitySuccess = Extract<LaunchActivityResponse, { success: true }>;
+export type LaunchActivityData = LaunchActivitySuccess['data'];
+export type LaunchActivityResult = LaunchActivityData;
+export type LaunchActivityModule = Extract<LaunchActivityData, { available: true }>['units'][number];
+
+export type GetActivityProgressRequest =
+  (typeof classroomio.course)[':courseId']['activity'][':activityId']['progress']['$get'];
+
+export type UpdateActivitySettingsRequest =
+  (typeof classroomio.course)[':courseId']['activity'][':activityId']['settings']['$put'];
+export type UpdateActivitySettingsResponse = InferResponseType<UpdateActivitySettingsRequest>;
+export type UpdateActivitySettingsSuccess = Extract<UpdateActivitySettingsResponse, { success: true }>;
+export type UpdateActivitySettingsData = UpdateActivitySettingsSuccess['data'];
+
+export type AttachActivityPackageRequest =
+  (typeof classroomio.course)[':courseId']['activity'][':activityId']['package']['$put'];
+export type AttachActivityPackageResponse = InferResponseType<AttachActivityPackageRequest>;
+export type AttachActivityPackageSuccess = Extract<AttachActivityPackageResponse, { success: true }>;
+export type AttachActivityPackageData = AttachActivityPackageSuccess['data'];
+
+export type DetachActivityPackageRequest =
+  (typeof classroomio.course)[':courseId']['activity'][':activityId']['package']['$delete'];
+export type DetachActivityPackageResponse = InferResponseType<DetachActivityPackageRequest>;
+export type DetachActivityPackageSuccess = Extract<DetachActivityPackageResponse, { success: true }>;
+export type DetachActivityPackageData = DetachActivityPackageSuccess['data'];
+
+export type GetActivityResultsRequest =
+  (typeof classroomio.course)[':courseId']['activity'][':activityId']['results']['$get'];
+export type GetActivityResultsResponse = InferResponseType<GetActivityResultsRequest>;
+export type GetActivityResultsSuccess = Extract<GetActivityResultsResponse, { success: true }>;
+export type ActivityResultsLearners = GetActivityResultsSuccess['data'];
+export type ActivityResultsLearner = ActivityResultsLearners[number];
+export type ActivityResultsSummary = GetActivityResultsSuccess['summary'];
+export type ActivityResultsPagination = GetActivityResultsSuccess['pagination'];
+
+export type GetActivityLearnerResultRequest =
+  (typeof classroomio.course)[':courseId']['activity'][':activityId']['results'][':profileId']['$get'];
+export type GetActivityLearnerResultResponse = InferResponseType<GetActivityLearnerResultRequest>;
+export type GetActivityLearnerResultSuccess = Extract<GetActivityLearnerResultResponse, { success: true }>;
+export type ActivityLearnerAttempts = GetActivityLearnerResultSuccess['data'];
+
+export type ResetActivityLearnerRequest =
+  (typeof classroomio.course)[':courseId']['activity'][':activityId']['results'][':profileId']['reset']['$post'];
+export type ResetActivityLearnerResponse = InferResponseType<ResetActivityLearnerRequest>;
+export type ResetActivityLearnerSuccess = Extract<ResetActivityLearnerResponse, { success: true }>;
+export type ResetActivityLearnerData = ResetActivityLearnerSuccess['data'];
+
+export type CreatePackageRequest = (typeof classroomio.activity.packages)['$post'];
+export type CreatePackageResponse = InferResponseType<CreatePackageRequest>;
+export type CreatePackageSuccess = Extract<CreatePackageResponse, { success: true }>;
+export type CreatePackageData = CreatePackageSuccess['data'];
+
+export type CreatePackageVersionRequest = (typeof classroomio.activity.packages)[':assetId']['versions']['$post'];
+export type CreatePackageVersionResponse = InferResponseType<CreatePackageVersionRequest>;
+export type CreatePackageVersionSuccess = Extract<CreatePackageVersionResponse, { success: true }>;
+export type CreatePackageVersionData = CreatePackageVersionSuccess['data'];
+
+export type ProcessPackageVersionRequest =
+  (typeof classroomio.activity.packages)[':assetId']['versions'][':versionId']['process']['$post'];
+export type ProcessPackageVersionResponse = InferResponseType<ProcessPackageVersionRequest>;
+export type ProcessPackageVersionSuccess = Extract<ProcessPackageVersionResponse, { success: true }>;
+export type ProcessPackageVersionData = ProcessPackageVersionSuccess['data'];
+
+export type MakePackageVersionCurrentRequest =
+  (typeof classroomio.activity.packages)[':assetId']['versions'][':versionId']['current']['$post'];
+export type MakePackageVersionCurrentResponse = InferResponseType<MakePackageVersionCurrentRequest>;
+export type MakePackageVersionCurrentSuccess = Extract<MakePackageVersionCurrentResponse, { success: true }>;
+export type MakePackageVersionCurrentData = MakePackageVersionCurrentSuccess['data'];
+
+export type GetPackageRequest = (typeof classroomio.activity.packages)[':assetId']['$get'];
+export type GetPackageResponse = InferResponseType<GetPackageRequest> | null;
+export type GetPackageSuccess = Extract<InferResponseType<GetPackageRequest>, { success: true }>;
+export type PackageDetails = GetPackageSuccess['data'];
+export type AttachedPackageDetails = Omit<PackageDetails, 'usedBy'>;
+
+export type GetPackageDownloadRequest = (typeof classroomio.activity.packages)[':assetId']['download']['$get'];
+export type GetPackageDownloadResponse = InferResponseType<GetPackageDownloadRequest>;
+export type GetPackageDownloadSuccess = Extract<GetPackageDownloadResponse, { success: true }>;
+export type ActivityTab = 'package' | 'settings' | 'results';
+
+export type PackageDownloadData = GetPackageDownloadSuccess['data'];
+
+export interface PackageFingerprint {
+  contentSha256: string | null;
+  zipBytes: number | null;
+  manifestIdentifier: string | null;
+  title: string | null;
+  itemIds: string[];
+}
+
+export interface PackageJobResult {
+  unchanged?: boolean;
+  versionId?: string;
+}
+
+export type CreateCoursesFromPackagesRequest = (typeof classroomio.activity.courses)['$post'];
+export type CreateCoursesFromPackagesResponse = InferResponseType<CreateCoursesFromPackagesRequest>;
+export type CreateCoursesFromPackagesSuccess = Extract<
+  InferResponseType<CreateCoursesFromPackagesRequest>,
+  { success: true }
+>;
+export type CreatedPackageCourses = CreateCoursesFromPackagesSuccess['data'];
+
 // Newsfeed types
 export type ListNewsfeedRequest = (typeof classroomio.course)[':courseId']['newsfeed']['$get'];
 export type ListNewsfeedResponse = InferResponseType<ListNewsfeedRequest> | null;
@@ -458,6 +587,7 @@ export type ListPeopleQuery = {
   enrolledWithin?: TCoursePeopleEnrolledWindow;
   lastLoginBefore?: TCoursePeopleActivityWindow;
   certificateEarned?: boolean;
+  source?: PeopleSourceFilter;
 };
 
 export type CoursePeopleView =
@@ -530,6 +660,9 @@ export type DeletePeopleRequest = (typeof classroomio.course)[':courseId']['memb
 export type DeletePeopleResponse = InferResponseType<DeletePeopleRequest>;
 export type DeletePeopleSuccess = Extract<DeletePeopleResponse, { success: true }>;
 export type DeletePeopleData = DeletePeopleSuccess['data'];
+
+/** The course People roster's source filter ("how did this member reach the course"). */
+export type PeopleSourceFilter = NonNullable<ListPeopleRequestQuery['source']>;
 
 export type GetUserCourseAnalyticsRequest =
   (typeof classroomio.course)[':courseId']['members'][':userId']['analytics']['$get'];
@@ -620,6 +753,21 @@ export type VideoRecordingUploadCompleteRequest =
   (typeof classroomio.course)[':courseId']['exercise'][':exerciseId']['question'][':questionId']['video-recording']['upload']['complete']['$post'];
 export type VideoRecordingPlaybackRequest =
   (typeof classroomio.course)[':courseId']['exercise'][':exerciseId']['submission'][':submissionId']['question'][':questionId']['video-recording']['playback']['$get'];
+
+/** Learner redirect decision for a course (course vs path vs hub). No UI calls this yet. */
+export type GetCourseRedirectRequest = (typeof classroomio.course)[':courseId']['redirect']['$get'];
+export type GetCourseRedirectSuccess = Extract<InferResponseType<GetCourseRedirectRequest>, { success: true }>;
+export type CourseRedirectTarget = GetCourseRedirectSuccess['data'];
+
+// Add-courses picker types (cohort and learning path share one response shape)
+export type GetCohortAddableCoursesRequest = (typeof classroomio.cohort)[':cohortId']['available-courses']['$get'];
+export type GetPathAddableCoursesRequest =
+  (typeof classroomio)['learning-path'][':pathId']['available-courses']['$get'];
+export type AddableCoursesSuccess = Extract<InferResponseType<GetCohortAddableCoursesRequest>, { success: true }>;
+export type AddableCourses = AddableCoursesSuccess['data'];
+export type AddableCoursesQuery = { page: number; limit: number; search?: string };
+/** Which resource the picker adds courses to; decides the endpoint and its exclusions. */
+export type CoursePickerSource = { kind: 'cohort'; cohortId: string } | { kind: 'learning-path'; pathId: string };
 
 // Public course conversion flow types
 export interface ExerciseConversionGroup {
@@ -747,3 +895,18 @@ export type RemoveLessonPlacementRequest = LessonBlocksRoute['placements'][':pla
 export type UpdateLessonBlockRequest = LessonBlocksRoute[':blockId']['$patch'];
 export type UpdateLessonBlockLocaleRequest = LessonBlocksRoute[':blockId']['locale'][':locale']['$put'];
 export type DuplicateLessonBlockRequest = LessonBlocksRoute[':blockId']['duplicate']['$post'];
+
+export type GetCourseMemberCertificateRequest =
+  (typeof classroomio.course)[':courseId']['certificates'][':memberId']['$get'];
+export type CourseMemberCertificateEvents = Extract<
+  InferResponseType<GetCourseMemberCertificateRequest>,
+  { success: true }
+>['data']['events'];
+
+export type CourseOriginKind = 'learning-path' | 'cohort';
+
+export type CourseOrigin = {
+  courseId: string;
+  kind: CourseOriginKind;
+  href: string;
+};

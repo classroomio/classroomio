@@ -16,23 +16,23 @@ import { COURSE_TEAM_RULE, inviteRateLimitUnavailableResponse } from './docs';
 export const v1CourseEnrollmentsRouter = new Hono().post(
   '/',
   describeRoute({
-    description: `Enroll a student by email, or add the course to their organization invite if not joined; a repeat only sends an invite email not yet sent; ${COURSE_TEAM_RULE}.`,
+    description: `Enroll a student by email, or add the course to their organization invite if not joined. activate: true enrolls them at once; ${COURSE_TEAM_RULE}.`,
     tags: ['Course Members'],
     responses: {
       200: jsonResponse(
-        'status says whether the student was enrolled, invited, or already was; inviteId is the organization invite that carries the course',
+        'status says whether the student was enrolled, activated, invited, or already was; inviteId is the organization invite that carries the course',
         itemResponse(ZPublicApiEnrollCourseStudentResponse)
       ),
       400: errorResponses.badRequest,
       401: errorResponses.unauthorized,
       403: {
         description:
-          'The token lacks the course:member:write scope, the actor cannot manage this course, or the student limit is reached (UPGRADE_REQUIRED)'
+          'Missing the course:member:write scope, the actor cannot manage this course, activate was set by a non-admin, or the student limit is reached (UPGRADE_REQUIRED)'
       },
       404: { description: 'Course not found' },
       409: {
         description:
-          'The email belongs to an admin or tutor (code STAFF_CANNOT_ENROLL) or an archived member (code ORG_MEMBER_ARCHIVED)'
+          'The email belongs to an admin or tutor, or has a pending staff invite (STAFF_CANNOT_ENROLL), or an archived member (ORG_MEMBER_ARCHIVED)'
       },
       429: {
         description:

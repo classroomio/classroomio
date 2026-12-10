@@ -98,7 +98,7 @@ Every event uses the envelope shown above. This section lists the `data` object 
 
 #### `organization.invite.created`
 
-A team or student invite is created. It doesn't confirm that an email was sent. Student invites come from Audience import, `POST /public-api/v1/audience`, cohort invites and `POST /public-api/v1/cohorts/{id}/members`, course email invites (the dashboard, `POST /public-api/v1/courses/{id}/invites` and `/enrollments`, MCP and Zapier), and assigning courses to pending members, with `roleId` 3. Removing a course or cohort from a student invite issues a replacement invite and fires this event, and so does **Resend invite** on a course or cohort **People** page. Renewing a student's invite replaces the old one without an `organization.invite.revoked` event.
+A team or student invite is created. It doesn't confirm that an email was sent. Student invites come from Audience import, `POST /public-api/v1/audience`, cohort invites and `POST /public-api/v1/cohorts/{id}/members`, course email invites (the dashboard, `POST /public-api/v1/courses/{id}/invites` and `/enrollments`, MCP and Zapier), `POST /public-api/v1/courses/{courseId}/enrollments` with `activate: true`, and assigning courses to pending members, with `roleId` 3. Removing a course or cohort from a student invite issues a replacement invite and fires this event, and so does **Resend invite** on a course or cohort **People** page. Renewing a student's invite replaces the old one without an `organization.invite.revoked` event.
 
 ```json
 {
@@ -128,7 +128,7 @@ A team or student invite is created. It doesn't confirm that an email was sent. 
 
 #### `organization.invite.accepted`
 
-A team or student invite is accepted.
+A team or student invite is accepted. Also sent when SSO or token-auth sign-in, `activate: true` on `POST /public-api/v1/courses/{courseId}/enrollments`, joining the academy, self-enrolling or a reusable invite link fulfils a pending student invite automatically. Those paths fulfil invites only when they prove the person owns the email: a verified address, a sign-in through the organization's own SSO provider, a signed token, or an admin activating the student.
 
 ```json
 {
@@ -527,13 +527,15 @@ A certificate is earned. Sent right after `course.completed`, and only when cert
   },
   "compliance": null,
   "certificate": {
-    "id": null,
+    "id": "9f3a2b1c-0000-4000-8000-0000000000c1",
     "displayId": "N° 0042",
     "issuedAt": "2026-10-13T12:15:30.000Z",
     "expiresAt": null,
     "cycleNumber": null,
     "status": "valid",
-    "downloadUrl": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1/certificates"
+    "downloadUrl": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1/certificates",
+    "verifyCode": "7X9A-2B4Q",
+    "verifyUrl": "https://acme.myclassroomio.com/verify?code=7X9A-2B4Q"
   },
   "links": {
     "dashboard": "https://app.classroomio.com/courses/000000c1-0000-4000-8000-0000000000c1/people",
@@ -543,7 +545,7 @@ A certificate is earned. Sent right after `course.completed`, and only when cert
 }
 ```
 
-`certificate.displayId` is the id printed on the certificate. `certificate.id` is the stored certificate for compliance courses and `null` for other courses, which do not store one. `expiresAt` and `cycleNumber` are set for compliance courses. `downloadUrl` opens the student's certificate page and needs them to be signed in.
+`certificate.displayId` is the id printed on the certificate. `certificate.id` is the stored certificate id. It is `null` when no certificate record was created for this award, for example a compliance course with downloads turned off. `certificate.verifyCode` is the 8-character code printed as `XXXX-XXXX` and `certificate.verifyUrl` is its public verification URL (`https://<org host>/verify?code=XXXX-XXXX`); both are `null` when `id` is `null`. `expiresAt` is set for compliance courses and for standard courses with `expiresAfterMonths`. `cycleNumber` is the compliance cycle, or `1` for standard courses, and is `null` when `id` is `null`. `downloadUrl` opens the student's certificate page and needs them to be signed in.
 
 ### Submissions
 
@@ -889,7 +891,7 @@ A compliance requirement is waived for a student.
 
 #### `organization.member.added`
 
-A person joins the organization, by accepting an invite, signing up to an open academy, being imported, being added to a cohort directly, or being changed from cohort tutor or admin to student when they aren't yet in the organization.
+A person joins the organization, by accepting an invite, signing up to an open academy, being imported, being activated with `activate: true` on `POST /public-api/v1/courses/{courseId}/enrollments`, being added to a cohort directly, or being changed from cohort tutor or admin to student when they aren't yet in the organization.
 
 ```json
 {
@@ -1306,7 +1308,7 @@ Organization admins can also manage webhooks over the dashboard API under `/orga
 
 ## Managed subscriptions (REST hooks)
 
-The ClassroomIO Zapier app creates and manages webhook subscriptions programmatically via the public API (`/public-api/v1/webhooks/subscriptions`) using the `webhook:subscription:write` scope. Other OAuth apps can't create subscriptions yet: their target URLs are refused.
+[The ClassroomIO Zapier app](https://zapier.com/apps/classroomio/integrations) creates and manages webhook subscriptions programmatically via the public API (`/public-api/v1/webhooks/subscriptions`) using the `webhook:subscription:write` scope. Other OAuth apps can't create subscriptions yet: their target URLs are refused.
 
 These managed subscriptions:
 

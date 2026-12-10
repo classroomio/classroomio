@@ -18,6 +18,7 @@ import {
 
 import { ROLE } from '@cio/utils/constants';
 import { AppError, ErrorCodes } from '@cio/utils/errors';
+import { membershipKey } from '@cio/utils';
 import {
   COHORT_PEOPLE_WINDOW_DAYS,
   type TCohortPeopleActivityWindow,
@@ -190,10 +191,11 @@ export async function getCohortsByOrg(
   organizationId: string,
   cohortIds?: string[],
   page?: TCohortListPage,
-  filters: TCohortListFilters = {}
+  filters: TCohortListFilters = {},
+  dbClient: DbOrTxClient = db
 ): Promise<Array<TCohort & { courseCount: number; studentCount: number }>> {
   try {
-    const query = db
+    const query = dbClient
       .select({
         cohort: schema.cohort,
         courseCount: cohortCourseCountSql().as('courseCount'),
@@ -400,7 +402,7 @@ export async function getExistingCohortMembers(
     return new Set(
       rows
         .filter((row): row is { cohortId: string; profileId: string } => Boolean(row.cohortId && row.profileId))
-        .map((row) => `${row.cohortId}:${row.profileId}`)
+        .map((row) => membershipKey(row.cohortId, row.profileId))
     );
   } catch (error) {
     console.error('getExistingCohortMembers error:', error);
@@ -651,9 +653,13 @@ export async function getCohortMemberById(
 }
 
 /** Access lookup: null for anyone archived in the cohort's organization, or a student without an ACTIVE membership there. */
-export async function getCohortMemberByProfileId(cohortId: string, profileId: string): Promise<TCohortMember | null> {
+export async function getCohortMemberByProfileId(
+  cohortId: string,
+  profileId: string,
+  dbClient: DbOrTxClient = db
+): Promise<TCohortMember | null> {
   try {
-    const [row] = await db
+    const [row] = await dbClient
       .select({ member: schema.cohortMember })
       .from(schema.cohortMember)
       .innerJoin(schema.cohort, eq(schema.cohort.id, schema.cohortMember.cohortId))
@@ -675,10 +681,11 @@ export async function getCohortMemberByProfileId(cohortId: string, profileId: st
 /** Any cohort row for this profile, archived or not. Use for duplicate checks, never for access. */
 export async function findCohortMemberRowByProfileId(
   cohortId: string,
-  profileId: string
+  profileId: string,
+  dbClient: DbOrTxClient = db
 ): Promise<TCohortMember | null> {
   try {
-    const [member] = await db
+    const [member] = await dbClient
       .select()
       .from(schema.cohortMember)
       .where(and(eq(schema.cohortMember.cohortId, cohortId), eq(schema.cohortMember.profileId, profileId)))
@@ -760,6 +767,9 @@ export async function addCohortMember(
   dbClient: DbOrTxClient = db,
   options: { claimEmailOnlyRows?: boolean } = {}
 ): Promise<TCohortMember> {
+  if (!data.profileId && !data.email) {
+    throw new Error('Cannot add cohort member without a profileId or email');
+  }
   try {
     if (data.profileId) {
       if (options.claimEmailOnlyRows === false && hasCohortEmail(data.email)) {
@@ -843,6 +853,10 @@ export async function insertCohortMemberIfAbsent(
   dbClient: DbOrTxClient = db,
   options: { claimEmailOnlyRows?: boolean } = {}
 ): Promise<TCohortMember | null> {
+  if (!data.profileId && !data.email) {
+    throw new Error('Cannot add cohort member without a profileId or email');
+  }
+
   try {
     if (options.claimEmailOnlyRows === false && data.profileId && hasCohortEmail(data.email)) {
       await assertNoUnclaimedCohortEmailOnlyRow(data.cohortId, data.email, dbClient);
@@ -912,6 +926,7 @@ export async function lockCohortStatusForAccept(
   }
 }
 
+/** Deletes a cohort member row, scoped to the cohort. Returns the deleted row or null. */
 export async function removeCohortMember(
   cohortId: string,
   memberId: string,
@@ -931,17 +946,29 @@ export async function removeCohortMember(
   }
 }
 
+/**
+ * Updates one member, scoped to the cohort. With `expectedRoleId` it only
+ * applies while the member still holds that role, so a concurrent change
+ * returns null instead of being overwritten.
+ */
 export async function updateCohortMember(
   cohortId: string,
   memberId: string,
   data: Partial<TNewCohortMember>,
-  dbClient: DbOrTxClient = db
+  dbClient: DbOrTxClient = db,
+  expectedRoleId?: number
 ): Promise<TCohortMember | null> {
   try {
+    const conditions = [eq(schema.cohortMember.id, memberId), eq(schema.cohortMember.cohortId, cohortId)];
+
+    if (expectedRoleId !== undefined) {
+      conditions.push(eq(schema.cohortMember.roleId, expectedRoleId));
+    }
+
     const [updated] = await dbClient
       .update(schema.cohortMember)
       .set(data)
-      .where(and(eq(schema.cohortMember.id, memberId), eq(schema.cohortMember.cohortId, cohortId)))
+      .where(and(...conditions))
       .returning();
     return updated || null;
   } catch (error) {
@@ -952,9 +979,11 @@ export async function updateCohortMember(
   }
 }
 
+/** Lists a cohort's members with their profile summary. */
 export async function getCohortMembers(
   cohortId: string,
-  page?: TCohortListPage
+  page?: TCohortListPage,
+  dbClient: DbOrTxClient = db
 ): Promise<
   Array<
     TCohortMember & {
@@ -969,7 +998,7 @@ export async function getCohortMembers(
   >
 > {
   try {
-    const query = db
+    const query = dbClient
       .select({
         member: schema.cohortMember,
         profile: {
@@ -1036,11 +1065,13 @@ const cohortPersonProfileSelection = {
   email: schema.profile.email
 };
 
-/** Login events only; `session.updated_at` is pruned on expiry and so cannot answer "never". */
+/** Login events in the cohort's organization; `session.updated_at` is global and pruned on expiry. */
 const cohortLastLoginAtSql = sql<string | null>`(
   SELECT MAX(le.logged_in_at)
   FROM analytics_login_events le
+  JOIN ${schema.cohort} login_cohort ON login_cohort.id = ${schema.cohortMember.cohortId}
   WHERE le.user_id = ${schema.cohortMember.profileId}
+    AND le.organization_id = login_cohort.organization_id
 )`;
 
 function cohortStalenessCondition(window: TCohortPeopleActivityWindow): SQL | undefined {
@@ -1329,6 +1360,7 @@ export async function getEnrolledCohortsByProfile(
 
 // ─── Program Courses ─────────────────────────────────────────────────────────
 
+/** Links a course to a cohort. A duplicate link raises a unique violation. */
 export async function addCourseToCohort(
   cohortId: string,
   courseId: string,
@@ -1363,6 +1395,10 @@ export async function listCohortEnrollmentMembers(cohortId: string, dbClient: Db
   }
 }
 
+/**
+ * Removes a course from a cohort. Existing grants and progress are kept on
+ * purpose; revocation happens when a member is removed.
+ */
 export async function removeCourseFromCohort(
   cohortId: string,
   courseId: string,
@@ -1467,9 +1503,37 @@ export async function getCourseIdsByCohortIds(cohortIds: string[], dbClient: DbO
   }
 }
 
-export async function isCohortCourse(cohortId: string, courseId: string): Promise<boolean> {
+/**
+ * Returns every (cohortId, courseId) link for the given cohorts in one query,
+ * so callers that grant per-cohort provenance avoid a query per cohort.
+ */
+export async function getCohortCoursePairsByCohortIds(
+  cohortIds: string[],
+  dbClient: DbOrTxClient = db
+): Promise<Array<{ cohortId: string; courseId: string }>> {
   try {
-    const [row] = await db
+    if (cohortIds.length === 0) return [];
+
+    const rows = await dbClient
+      .selectDistinct({ cohortId: schema.cohortCourse.cohortId, courseId: schema.cohortCourse.courseId })
+      .from(schema.cohortCourse)
+      .where(inArray(schema.cohortCourse.cohortId, cohortIds));
+
+    return rows.filter((row): row is { cohortId: string; courseId: string } => !!row.cohortId && !!row.courseId);
+  } catch (error) {
+    console.error('getCohortCoursePairsByCohortIds error:', error);
+    throw new Error(`Failed to get cohort course pairs: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/** True when the course is already linked to the cohort. */
+export async function isCohortCourse(
+  cohortId: string,
+  courseId: string,
+  dbClient: DbOrTxClient = db
+): Promise<boolean> {
+  try {
+    const [row] = await dbClient
       .select({ id: schema.cohortCourse.id })
       .from(schema.cohortCourse)
       .where(and(eq(schema.cohortCourse.cohortId, cohortId), eq(schema.cohortCourse.courseId, courseId)))

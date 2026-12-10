@@ -1,4 +1,5 @@
 <script lang="ts">
+  import * as Sentry from '@sentry/sveltekit';
   import { onMount, tick } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import ChatHeader from '$features/ai-assistant/chat-header.svelte';
@@ -106,9 +107,9 @@
   /** Statuses where the worker stops driving the run, so course data is worth refetching. */
   const RUN_SETTLED_STATUSES = new Set(['completed', 'failed', 'canceled', 'paused']);
 
-  // Read course id from the route. The chat panel is only mounted inside the
-  // course content layout, so `page.params.id` is always the active course.
-  const courseId = $derived(page.params?.id as string);
+  // Read course id from the route. Plain course pages carry it as `id`;
+  // path-mirror pages nest it under `courseId` next to the path `publicId`.
+  const courseId = $derived((page.params?.courseId ?? page.params?.id) as string);
 
   // Extract current lessonId/exerciseId from route params
   const currentLessonId = $derived(page.params?.lessonId as string | undefined);
@@ -364,7 +365,10 @@
       (item) => item.targetType === 'exercise' && item.targetId === currentExerciseId
     );
     if (courseId && currentExerciseId && currentExerciseChanged) {
-      void refreshExercisePageData(courseId, currentExerciseId);
+      refreshExercisePageData(courseId, currentExerciseId).catch((error) => {
+        console.error('refreshExercisePageData error:', error);
+        Sentry.captureException(error);
+      });
     }
 
     if (courseId) {

@@ -185,7 +185,9 @@ describe('v1CohortsRouter invite, learner, and goal-evaluation routes', () => {
       alreadyEnrolled: 0,
       invited: 0,
       emailsSent: 0,
-      details: []
+      details: [],
+      skippedPathOnlyCourses: [],
+      skippedPathOnlyCourseNames: []
     });
 
     const response = await app.request(

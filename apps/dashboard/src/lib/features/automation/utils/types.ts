@@ -1,4 +1,3 @@
-import type { TZapierAppCategory, TZapierRecipeStep } from '@cio/utils/constants/zapier';
 import { classroomio, type InferRequestType, type InferResponseType } from '$lib/utils/services/api';
 
 export type ListAutomationKeysRequest = (typeof classroomio.organization)['automation']['keys']['$get'];
@@ -78,19 +77,6 @@ export type RedeliverZapierTriggersResult = RedeliverZapierTriggersSuccess['data
 export type ZapierConnection = ZapierOverview['connections'][number];
 export type ZapierTrigger = ZapierConnection['triggers'][number];
 
-export type ZapierAppCategory = TZapierAppCategory;
-export type ZapierDirectoryCategory = ZapierAppCategory | 'all';
-
-export type ZapierDirectoryState = {
-  query: string;
-  category: ZapierDirectoryCategory;
-};
-
-export type ZapierDirectoryCounts = {
-  all: number;
-  categories: Record<ZapierAppCategory, number>;
-};
-
-export type ZapierZapStep = TZapierRecipeStep;
-
 export type ZapierAccess = 'read_write' | 'read_only';
+
+export type ZapierSignUp = { email: string; firstName: string; lastName: string };

@@ -49,6 +49,16 @@ export const ZUploadVideoToolInput = z.object({
 
 const uploadVideoShape = ZUploadVideoToolInput.shape as unknown as ZodRawShapeCompat;
 
+export const ZUploadScormPackageToolInput = z.object({
+  filePath: z.string().min(1).describe('Absolute local path to the SCORM package .zip file to upload.'),
+  title: z.string().min(1).max(256).optional().describe('Library title. Default: the file name without .zip.'),
+  assetId: z
+    .string()
+    .uuid()
+    .optional()
+    .describe('Add the ZIP as a new version of this existing package instead of creating a new package.')
+});
+
 export const ZUploadDocumentToolInput = z.object({
   filePath: z.string().min(1).describe('Absolute local path to the document to upload.')
 });
@@ -79,6 +89,31 @@ export function registerMediaUploadTools(server: McpServer, apiClient: Classroom
       await apiClient.putToPresignedUrl(uploadUrl, createReadStream(filePath), mimeType, byteSize);
 
       return jsonContent({ assetId, fileName, mimeType, byteSize });
+    }
+  );
+
+  server.tool(
+    'upload_scorm_package',
+    'Upload a local SCORM .zip to the ClassroomIO library and start processing it; returns assetId, versionId and jobId. Poll get_scorm_package until the version is ready, then attach it with attach_course_activity_package or create courses with create_courses_from_scorm_packages. Pass assetId to upload a new version of an existing package, then make it current with set_scorm_package_current_version.',
+    ZUploadScormPackageToolInput.shape as unknown as ZodRawShapeCompat,
+    async (args) => {
+      const { filePath, title, assetId } = ZUploadScormPackageToolInput.parse(args);
+      const fileName = fileNameFromPath(filePath);
+      const fileSize = (await stat(filePath)).size;
+      const reserved = assetId
+        ? await apiClient.createScormPackageVersion(assetId, { fileSize })
+        : await apiClient.createScormPackageUpload({ fileName, fileSize, ...(title ? { title } : {}) });
+      const packageId = 'asset' in reserved ? reserved.asset.id : assetId!;
+
+      if (!reserved.uploadUrl)
+        return jsonContent({ assetId: packageId, versionId: reserved.version.id, unchanged: true });
+
+      await apiClient.putToPresignedUrl(reserved.uploadUrl, createReadStream(filePath), 'application/zip', fileSize);
+      const processed = (await apiClient.processScormPackageVersion(packageId, reserved.version.id)) as {
+        jobId: string;
+      };
+
+      return jsonContent({ assetId: packageId, versionId: reserved.version.id, jobId: processed.jobId, fileSize });
     }
   );
 

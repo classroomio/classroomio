@@ -6,7 +6,7 @@ import { proxyRequestToPosthog, shouldForwardToPosthog } from '$lib/utils/proxy-
 import { type Handle, type HandleServerError, isRedirect, redirect } from '@sveltejs/kit';
 import { isPublicApiRoute, isPublicRoute } from '$lib/utils/functions/routes/isPublicRoute';
 import { ROUTE } from '$lib/utils/constants/routes';
-import { isCustomDomainHost } from '$lib/utils/functions/custom-domain';
+import { createHeadPreloadOptions } from '$lib/utils/head-preloads';
 
 export const handleError: HandleServerError = ({ error, event, status, message }) => {
   const err = error as Error;
@@ -161,14 +161,10 @@ export const handle: Handle = async (args) => {
   if (contentType.includes('text/html')) {
     response.headers.set('Cache-Control', 'private, no-cache, must-revalidate');
 
-    // SvelteKit emits `Link: rel=preload` headers for every HTML page. On BYOD
-    // domains Approximated caches those per URL and replays them as `103 Early
-    // Hints`, which is what breaks a later redirect on the same URL. Dropping
-    // the header stops new URLs from being poisoned; the `<head>` link tags are
-    // untouched, so app-owned hosts keep header preloads.
-    if (isCustomDomainHost(event.url)) {
-      response.headers.delete('link');
-    }
+    // The `Link` header lists every preloaded module (11 KB on large pages). Node-based link-preview
+    // crawlers reject responses whose headers pass 16 KB, and on BYOD domains Approximated replays it
+    // as `103 Early Hints`, breaking later redirects. The same preloads are written into `<head>`.
+    response.headers.delete('link');
   }
 
   return applyCspExtensions(response);
@@ -179,7 +175,7 @@ const handlePagesRoutes: Handle = async ({ event, resolve }) => {
   const hasCioCookie = getHasCioCookies(event.cookies);
 
   if (isPublicRoute(pathname)) {
-    return resolve(event);
+    return resolve(event, createHeadPreloadOptions());
   }
 
   if (!event?.locals?.user && !hasCioCookie) {
@@ -193,7 +189,7 @@ const handlePagesRoutes: Handle = async ({ event, resolve }) => {
     return redirect(303, redirectPath);
   }
 
-  return resolve(event);
+  return resolve(event, createHeadPreloadOptions());
 };
 
 const handleAPIRoutes: Handle = async ({ event, resolve }) => {

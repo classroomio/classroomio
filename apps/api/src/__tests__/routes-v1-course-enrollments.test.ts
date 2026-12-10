@@ -67,6 +67,47 @@ describe('v1CourseEnrollmentsRouter', () => {
     });
   });
 
+  it('passes activate through, defaulting it to false, and returns an activated enrollment', async () => {
+    vi.mocked(enrollCourseStudentService).mockResolvedValue({
+      status: 'activated',
+      memberId: MEMBER_ID,
+      inviteId: null,
+      inviteKind: null,
+      inviteLink: null,
+      email: 'student@example.com'
+    });
+
+    const activated = await app.request(
+      `/${COURSE_ID}/enrollments`,
+      postJson(`/${COURSE_ID}/enrollments`, { email: 'student@example.com', sendEmail: false, activate: true })
+    );
+    await app.request(
+      `/${COURSE_ID}/enrollments`,
+      postJson(`/${COURSE_ID}/enrollments`, { email: 'student@example.com' })
+    );
+
+    expect(activated.status).toBe(200);
+    expect(await activated.json()).toMatchObject({ success: true, data: { status: 'activated', memberId: MEMBER_ID } });
+    expect(vi.mocked(enrollCourseStudentService).mock.calls.map((call) => call[3])).toEqual([
+      { email: 'student@example.com', sendEmail: false, activate: true },
+      { email: 'student@example.com', sendEmail: true, activate: false }
+    ]);
+  });
+
+  it('returns 403 when a non-admin key creator asks to activate', async () => {
+    vi.mocked(enrollCourseStudentService).mockRejectedValue(
+      new AppError('Automation actor must be an organization admin', ErrorCodes.ORG_TEAM_NOT_AUTHORIZED, 403)
+    );
+
+    const response = await app.request(
+      `/${COURSE_ID}/enrollments`,
+      postJson(`/${COURSE_ID}/enrollments`, { email: 'student@example.com', activate: true })
+    );
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ success: false, code: ErrorCodes.ORG_TEAM_NOT_AUTHORIZED });
+  });
+
   it('returns 400 when the email parameter is invalid', async () => {
     const response = await app.request(
       `/${COURSE_ID}/enrollments`,

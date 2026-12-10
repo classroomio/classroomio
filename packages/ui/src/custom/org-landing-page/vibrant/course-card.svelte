@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { CourseItem, OrgLandingPageLabels } from '../types';
-  import { getCourseTypeLandingMeta } from '../landing-page-utils';
+  import { safeHref } from '../safe-href';
+  import { getCourseTypeLandingMeta, getOptionalCourseCoverImage } from '../landing-page-utils';
 
   interface Props {
     course: CourseItem;
@@ -11,11 +12,11 @@
   let { course, disableCourseLinks = false, labels }: Props = $props();
 
   const courseTypeMeta = $derived(getCourseTypeLandingMeta(course));
+  const cover = $derived(getOptionalCourseCoverImage(course));
 
-  const href = $derived.by(() => {
-    if (disableCourseLinks) return undefined;
-    return course.link || (course.slug ? `/course/${course.slug}` : undefined);
-  });
+  const rawHref = $derived(course.link || (course.slug ? `/course/${course.slug}` : undefined));
+
+  const href = $derived(disableCourseLinks ? undefined : rawHref ? safeHref(rawHref) : undefined);
 
   function formatCost(cost?: number, currency = 'USD'): string {
     if (!cost) return labels?.freeLabel ?? 'Free';
@@ -31,10 +32,10 @@
   aria-disabled={disableCourseLinks}
   tabindex={disableCourseLinks ? -1 : undefined}
 >
-  {#if course.bannerImage}
+  {#if cover}
     <div
       class="ui:h-[180px] ui:bg-cover ui:bg-center"
-      style="background-image: url('{course.bannerImage}');"
+      style="background-image: url('{cover}');"
       aria-hidden="true"
     ></div>
   {:else}

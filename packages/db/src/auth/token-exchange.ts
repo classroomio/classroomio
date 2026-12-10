@@ -6,7 +6,6 @@ import { jwtVerify } from 'jose';
 import {
   getAllActiveTokenAuth,
   getTokenAuthIdentityUserId,
-  isEmailKnownToOrg,
   linkTokenAuthIdentity
 } from '@db/queries/organization/token-auth';
 import { ensureOrgMembership } from './hooks/sso-provisioning';
@@ -28,8 +27,9 @@ export class TokenExchangeError extends Error {
 }
 
 /**
- * Exchange a JWT token for a user and org. Verifies signature with org's signing secret,
- * finds or creates user, ensures org membership. Caller is responsible for creating session and setting cookie.
+ * Exchange a JWT token for a user and org. Verifies signature with org's signing secret, returns the user bound
+ * to the token's (org, sub) or creates and binds a new one, and ensures org membership. Throws
+ * TOKEN_EXCHANGE_EMAIL_CONFLICT for an unbound sub whose email already has an account. Caller creates the session.
  */
 export async function exchangeToken(
   token: string,
@@ -75,8 +75,6 @@ export async function exchangeToken(
   let user: User;
   let createdNewUser = false;
 
-  // Identity is the (org, sub) pair, never the email alone. A previously bound user is the only
-  // account this token can resolve to, so an org can't reach another org's user by reusing their email.
   const linkedUserId = await getTokenAuthIdentityUserId(orgId, sub);
 
   if (linkedUserId) {
@@ -89,31 +87,25 @@ export async function exchangeToken(
     const [existingUser] = await db.select().from(schema.user).where(eq(schema.user.email, emailLower)).limit(1);
 
     if (existingUser) {
-      // The email already has a ClassroomIO account. Only sign it in if this org already knows the
-      // person (member or pending invite); otherwise the org is reaching for an account it never provisioned.
-      const known = await isEmailKnownToOrg(orgId, emailLower, existingUser.id);
-      if (!known) {
-        throw new TokenExchangeError(
-          'This email is already registered to another ClassroomIO account. Invite them to your organization first.',
-          'TOKEN_EXCHANGE_EMAIL_CONFLICT',
-          409
-        );
-      }
-      user = existingUser as User;
-    } else {
-      const randomPassword = crypto.randomUUID() + crypto.randomUUID();
-      const signUpBody: { name: string; email: string; password: string; image?: string } = {
-        name: name ?? emailLower.split('@')[0],
-        email: emailLower,
-        password: randomPassword
-      };
-      if (avatar) signUpBody.image = avatar;
-      const result = await authApi.signUpEmail({
-        body: signUpBody
-      });
-      user = result.user;
-      createdNewUser = true;
+      throw new TokenExchangeError(
+        'This email is already registered to a ClassroomIO account. That person must sign in with their own credentials.',
+        'TOKEN_EXCHANGE_EMAIL_CONFLICT',
+        409
+      );
     }
+
+    const randomPassword = crypto.randomUUID() + crypto.randomUUID();
+    const signUpBody: { name: string; email: string; password: string; image?: string } = {
+      name: name ?? emailLower.split('@')[0],
+      email: emailLower,
+      password: randomPassword
+    };
+    if (avatar) signUpBody.image = avatar;
+    const result = await authApi.signUpEmail({
+      body: signUpBody
+    });
+    user = result.user;
+    createdNewUser = true;
 
     await linkTokenAuthIdentity(orgId, sub, user.id);
   }

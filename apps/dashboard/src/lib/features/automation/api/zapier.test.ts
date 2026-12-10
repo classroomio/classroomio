@@ -260,6 +260,15 @@ describe('zapierApi', () => {
     expect(zapierApi.overview).toBeNull();
   });
 
+  it('keeps the overview on screen when a reload fails', async () => {
+    zapierApi.overview = { connections: [] };
+    mocks.zapierGet.mockRejectedValue(new Error('Network error'));
+
+    await zapierApi.load();
+
+    expect(zapierApi.overview).toEqual({ connections: [] });
+  });
+
   it('ignores stale load responses when a new request is initiated', async () => {
     let resolveFirst!: (value: unknown) => void;
     const firstPromise = new Promise((resolve) => {

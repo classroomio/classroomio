@@ -633,6 +633,7 @@ async function main(): Promise<void> {
     for (const daysAgo of loginDates) {
       loginRows.push({
         userId: student.userId,
+        organizationId: orgId,
         loggedInAt: isoDaysAgo(daysAgo, idSeed(student.userId, 7) + daysAgo),
         loggedInDate: dateDaysAgo(daysAgo)
       });

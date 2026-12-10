@@ -30,7 +30,7 @@ The same document is also served at `/.well-known/openid-configuration` and unde
 
 Clients register themselves with [Dynamic Client Registration](https://datatracker.ietf.org/doc/html/rfc7591) at `registration_endpoint`. Registration is rate limited, and every registered client is untrusted: it cannot call the public API until an administrator grants it access.
 
-Trusted clients, such as ClassroomIO's native Zapier integration, are pre-registered confidential clients configured by ClassroomIO.
+Trusted clients, such as [ClassroomIO's native Zapier integration](https://zapier.com/apps/classroomio/integrations), are pre-registered confidential clients configured by ClassroomIO.
 
 ### Trusted clients
 
@@ -109,13 +109,14 @@ Tokens carry the same scopes as automation keys. `public_api:*` is never granted
 | Certificates          | `course:certificate:read`, `course:certificate:write`                  |
 | Submissions and marks | `course:submission:read`, `course:submission:write`                    |
 | Cohorts               | `cohort:read`, `cohort:write`                                          |
+| Learning paths        | `learning_path:read`, `learning_path:write`                            |
 | Audience              | `audience:read`, `audience:write`                                      |
 | Team                  | `team:read`, `team:write`                                              |
 | Workspace             | `organization:read`, `organization:write`, `organization:domain:write` |
 | Analytics and media   | `analytics:read`, `media:write`                                        |
 | Webhook subscriptions | `webhook:subscription:read`, `webhook:subscription:write`              |
 
-`analytics:read` covers everything under Analytics in the dashboard (Academy, Marketing, Compliance), the organization overview, and student analytics. Which of those a caller can read still depends on their role in the workspace.
+`analytics:read` covers everything under Analytics in the dashboard (Academy, Marketing, Compliance), the organization overview, and course, cohort, learning path and student analytics. Which of those a caller can read still depends on their role in the workspace.
 
 ## Receive events (REST hooks)
 

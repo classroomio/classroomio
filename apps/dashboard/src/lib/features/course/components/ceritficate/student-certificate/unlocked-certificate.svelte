@@ -4,13 +4,14 @@
   import ImageIcon from '@lucide/svelte/icons/image';
 
   import { profile } from '$lib/utils/store/user';
-  import { isFreePlan } from '$lib/utils/store/org';
+  import { currentOrg, isFreePlan } from '$lib/utils/store/org';
   import { Button } from '@cio/ui/base/button';
   import { Empty } from '@cio/ui/custom/empty';
   import { REQUIRED_COURSE_COMPLETION_PERCENT } from '@cio/utils/functions/course-progression';
   import { t } from '$lib/utils/functions/translations';
   import { courseApi } from '$features/course/api';
   import { snackbar } from '$features/ui/snackbar/store';
+  import { slugifyForFilename } from '@cio/utils/functions';
   import { classroomio } from '$lib/utils/services/api';
   import type { CertificationEvaluationData } from '$features/course/utils/types';
   import { normalizeCertificateIssuedAt, formatBlockerMessage } from '$features/course/utils/certificate-utils';
@@ -19,10 +20,12 @@
   let isLoading = $state(false);
   let isPngLoading = $state(false);
   let isCourseComplete = $state(false);
+  let canDownloadCertificate = $state(false);
   let evaluation = $state<CertificationEvaluationData | null>(null);
 
   let courseId = $derived(courseApi.course?.id ?? '');
-  let canDownload = $derived(isCourseComplete && !$isFreePlan);
+  let certificateStatus = $derived(evaluation?.certificateStatus ?? null);
+  let canDownload = $derived(canDownloadCertificate && !$isFreePlan && certificateStatus !== 'revoked');
 
   function buildBody() {
     return {
@@ -55,7 +58,7 @@
       const blobResponse = await response.blob();
       await triggerSave(
         new Blob([blobResponse], { type: 'application/pdf' }),
-        `certificate-${courseApi.course?.title ?? 'course'}.pdf`
+        `certificate-${slugifyForFilename(courseApi.course?.title ?? 'course')}.pdf`
       );
     } catch (error) {
       console.error('Error downloading', error);
@@ -77,7 +80,7 @@
       const blobResponse = await response.blob();
       await triggerSave(
         new Blob([blobResponse], { type: 'image/png' }),
-        `certificate-${courseApi.course?.title ?? 'course'}.png`
+        `certificate-${slugifyForFilename(courseApi.course?.title ?? 'course')}.png`
       );
     } catch (error) {
       console.error('Error downloading image', error);
@@ -93,8 +96,8 @@
     const res = await courseApi.getCertificationEvaluation(courseId);
     if (res?.data) {
       evaluation = res.data;
-      const hasEarned = res.data.certificateEarnedAt != null;
-      isCourseComplete = hasEarned || !!res.data.eligibleForCertificate;
+      isCourseComplete = res.data.completedAt != null;
+      canDownloadCertificate = res.data.certificateEarnedAt != null;
 
       if (res.data.isNewCompletion && courseId) {
         updateCourseCompletionModal(courseId, 'eligible', res.data);
@@ -110,6 +113,7 @@
   let title = $derived.by(() => {
     if (!isCourseComplete) return 'course.navItem.certificates.complete_to_download_title';
     if ($isFreePlan) return 'course.completion.modal.title';
+    if (certificateStatus === 'revoked') return 'course.navItem.certificates.revoked_title';
 
     return 'course.navItem.certificates.unlocked_certificate';
   });
@@ -139,7 +143,13 @@
 <div class="flex-1">
   <Empty title={$t(title)} icon={DownloadIcon} variant="page">
     <div class="ui:text-muted-foreground mx-auto mb-4 max-w-md space-y-2 text-center text-sm">
-      {#if isCourseComplete && $isFreePlan}
+      {#if certificateStatus === 'revoked'}
+        <p class="text-destructive font-medium">
+          {$t('course.navItem.certificates.revoked_message', { org: $currentOrg.name })}
+        </p>
+      {:else if certificateStatus === 'expired'}
+        <p class="text-amber-600">{$t('course.navItem.certificates.expired_message')}</p>
+      {:else if isCourseComplete && $isFreePlan}
         <p>{$t('course.completion.modal.subtitle_no_certificate')}</p>
       {:else if isCourseComplete}
         <p>{$t('course.navItem.certificates.unlocked_certificate_subtitle')}</p>

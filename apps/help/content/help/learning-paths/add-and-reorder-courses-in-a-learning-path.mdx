@@ -1,0 +1,88 @@
+---
+title: Add and reorder courses in a learning path
+description: Choose which courses a learning path contains, set their order, decide whether they unlock in sequence, and see how changes affect enrolled students.
+last_reviewed: '2026-12-10'
+---
+
+Open the learning path's **Courses** page to add courses, drag them into the order students should take them, and turn **Unlock courses in order** on or off. Students already in the path get every course you add.
+
+![Learning path Courses page with an ordered list of courses and the Unlock courses in order switch](./images/add-and-reorder-courses-in-a-learning-path/overview.webp)
+
+## Which courses you can add
+
+The course picker lists your organization's courses that aren't in the path yet, including unpublished and private courses. Administrators see every course. Tutors see only the courses they are a team member of.
+
+- **Public courses can't be added.** A course with the **Public** type is shown but disabled, with the note "Public courses can't be added to a learning path".
+- **Adding a private course turns the path's self-enrollment off**, and you can't turn it back on while the private course is in the path. Students then join only when you enroll them. See [Set learning path visibility and enrollment](/learning-paths/set-learning-path-visibility-and-enrollment).
+- **Path-only courses** — courses with **Enroll only in Learning Path** turned on — can be added. A path is the only way students reach them. See [Limit a course to learning paths](/build-courses/publish-a-course-and-allow-self-enrollment#limit-a-course-to-learning-paths).
+- **Unpublished courses** can be added while you prepare them. Students are enrolled but can't take the course until you publish it.
+
+## Add courses
+
+### 1. Open the path's courses
+
+Open the learning path and select **Courses** in its sidebar.
+
+### 2. Open the course picker
+
+Select **Add Courses** in the page header.
+
+### 3. Select courses
+
+In **Add Courses to Path**, search for courses and select each one you want. Select the **Add** button, which shows how many courses you picked, for example **Add 3 Courses**. New courses go to the end of the path.
+
+ClassroomIO shows "Course added" or "Courses added", and each course appears as a numbered row with its **Published** or **Unpublished** badge and its lesson and exercise counts.
+
+## Reorder courses
+
+### 1. Turn on reorder mode
+
+Select **Reorder** in the page header. It needs at least two courses.
+
+### 2. Drag the courses
+
+Drag the course rows into the order students should take the courses.
+
+### 3. Save the order
+
+Select **End Reorder**. ClassroomIO saves the new order and shows "Course order updated". Leaving reorder mode is what saves it.
+
+## Unlock courses in order
+
+**Unlock courses in order** sits on the **Courses** page once the path has a course, and changes take effect as soon as you switch it. It is on by default. The same setting is **Student progression** in the path's **Settings**.
+
+- **On (Sequential):** each course stays locked until the student completes the course before it. A course counts as complete when the student finishes every lesson, exercise and SCORM activity that the course's own [completion rules](/deliver-and-engage/set-lesson-completion-rules) require. Optional items don't count, and a course with nothing required counts as complete.
+- **Off (Free):** students can open the path's courses in any order.
+
+Some people are never locked out of a course, even in a sequential path:
+
+- the course's team members and organization administrators;
+- students who also have access to the course from somewhere else, such as a direct enrollment, an invitation or a cohort.
+
+Changing the order or this switch recalculates which courses are unlocked for every student in the path.
+
+## How changes affect students already in the path
+
+:::warning[Adding a course reopens finished paths]
+Students who already finished the path go back to in progress until they complete the new course. They can't download the path certificate again until then.
+:::
+
+- **When you add a course**, every student in the path is enrolled in it straight away. Work they already did in that course counts.
+- **When you remove a course**, it stops counting toward the path's progress and certificate, and it is no longer locked by the path's order. Students keep their access to it and their progress. Removing the last unfinished course can complete the path for some students. If you add the course back, their earlier progress returns.
+
+## Remove a course
+
+Open the course's **⋮** menu on the **Courses** page, select **Remove from path**, and confirm. The course itself, its content and its other enrollments are not changed. To also stop a student from taking the course, remove them from the course's **People** page.
+
+## Other course actions
+
+The **⋮** menu on each course row also lets you **Publish course** or **Unpublish course**, open the course, edit its landing page, manage its people, open its settings, and **View course site** for a published course.
+
+If the path is published but some of its courses aren't, the page shows **Some courses are not published**. Select **Publish all courses** to publish them, or publish them one at a time from each course's menu.
+
+## Related guides
+
+- [Create your first learning path](/learning-paths/create-your-first-learning-path) — use the Setup checklist
+- [Publish a learning path](/learning-paths/publish-a-learning-path) — what happens to unpublished courses when the path goes live
+- [Choose free or sequential progression](/deliver-and-engage/choose-free-or-sequential-progression) — the order of lessons and exercises inside one course
+- [Invite, add, and remove students in a learning path](/learning-paths/invite-add-and-remove-learning-path-students) — enroll students in every course at once

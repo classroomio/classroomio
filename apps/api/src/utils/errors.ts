@@ -1,14 +1,27 @@
-import type { Context } from 'hono';
+import type { Context, TypedResponse } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { ZodError } from 'zod';
 
-import { AppError, ErrorCodes, type ErrorCode, getPostgresError, isUniqueConstraintViolation } from '@cio/utils/errors';
+import {
+  AppError,
+  ErrorCodes,
+  type ErrorCode,
+  getPostgresError,
+  isUniqueConstraintViolation,
+  toLogSafeError
+} from '@cio/utils/errors';
 
 // AppError moved to `@cio/utils/errors` so it can be thrown from
 // non-api workspace packages (notably `@cio/core`). Re-exported
 // here to keep the long-standing `@api/utils/errors` import path working
 // for the rest of the api codebase.
 export { AppError, ErrorCodes, type ErrorCode };
+
+export function throwAsInternal(error: unknown, fallback: string): never {
+  if (error instanceof AppError) throw error;
+
+  throw new AppError(error instanceof Error ? error.message : fallback, ErrorCodes.INTERNAL_ERROR, 500);
+}
 
 /**
  * Standard error response format
@@ -19,6 +32,13 @@ export interface ErrorResponse {
   code: string;
   field?: string;
 }
+
+export type ApiErrorPayload =
+  | ErrorResponse
+  | { success: false; message: string }
+  | { success: false; error: string; message: string };
+
+export type ApiErrorResponse = Response & TypedResponse<ApiErrorPayload, ContentfulStatusCode, 'json'>;
 
 function getZodErrorField(error: ZodError): string | undefined {
   const firstIssue = error.issues[0];
@@ -88,8 +108,8 @@ export const handleError = (
   error: unknown,
   fallbackMessage: string = 'An unexpected error occurred',
   fallbackCode?: string
-) => {
-  console.error('Error in route:', error);
+): ApiErrorResponse => {
+  console.error('Error in route:', toLogSafeError(error));
 
   if (error instanceof AppError) {
     const isServerError = error.statusCode >= 500;
@@ -137,9 +157,9 @@ export const handlePublicApiError = (
   error: unknown,
   fallbackMessage: string = 'An unexpected error occurred',
   fallbackCode?: string
-) => {
+): ApiErrorResponse => {
   if (error instanceof ZodError) {
-    console.error('Error in route:', error);
+    console.error('Error in route:', toLogSafeError(error));
 
     return c.json<ErrorResponse>(
       {

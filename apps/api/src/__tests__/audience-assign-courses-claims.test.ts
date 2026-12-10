@@ -75,6 +75,7 @@ vi.mock('@cio/db/queries/organization', () => ({
 
 vi.mock('@cio/db/queries/course', () => ({
   getCourseGroupIds: vi.fn(),
+  getEnrollOnlyInLearningPathCourses: vi.fn(async () => []),
   getOrgCourseGroups: vi.fn(),
   getOrgCourses: vi.fn()
 }));
@@ -87,7 +88,11 @@ vi.mock('@api/services/organization/student-limit', () => ({
   getRemainingStudentSeats: vi.fn(),
   notifyStudentMilestone: vi.fn()
 }));
-vi.mock('@api/services/course/compliance', () => ({ ensureComplianceEnrollmentRecordsForProfiles: vi.fn() }));
+vi.mock('@api/services/course/compliance', () => ({
+  emitComplianceEnrollmentEvents: vi.fn(),
+  ensureComplianceEnrollmentRecordsForProfiles: vi.fn(async () => [])
+}));
+vi.mock('@api/services/course/enrollment-grants', () => ({ recordDirectCourseGrantsBulk: vi.fn() }));
 vi.mock('@api/services/course/session-invite', () => ({ getWelcomeSessionIcs: vi.fn() }));
 vi.mock('@api/services/jobs', () => ({ enqueueTransactionalEmail: vi.fn() }));
 vi.mock('@api/services/product-events', () => ({ captureLearnerInvited: vi.fn(), captureLearnersEnrolled: vi.fn() }));
@@ -150,7 +155,8 @@ describe('assignAudienceToCourses with an email-only course membership', () => {
 
     expect(claimEmailOnlyGroupMembersForGroups).toHaveBeenCalledWith(
       [GROUP_ID],
-      [{ profileId: PROFILE_ID, email: EMAIL }]
+      [{ profileId: PROFILE_ID, email: EMAIL }],
+      expect.anything()
     );
     expect(addGroupMembers).not.toHaveBeenCalled();
     expect(result).toEqual({
@@ -158,7 +164,9 @@ describe('assignAudienceToCourses with an email-only course membership', () => {
       alreadyEnrolled: 1,
       invited: 0,
       emailsSent: 0,
-      details: [{ profileId: PROFILE_ID, status: 'already_enrolled' }]
+      details: [{ profileId: PROFILE_ID, status: 'already_enrolled' }],
+      skippedPathOnlyCourses: [],
+      skippedPathOnlyCourseNames: []
     });
   });
 
@@ -175,15 +183,18 @@ describe('assignAudienceToCourses with an email-only course membership', () => {
       null
     );
 
-    expect(addGroupMembers).toHaveBeenCalledWith([
-      { groupId: GROUP_ID, roleId: ROLE.STUDENT, profileId: PROFILE_ID, email: EMAIL }
-    ]);
+    expect(addGroupMembers).toHaveBeenCalledWith(
+      [{ groupId: GROUP_ID, roleId: ROLE.STUDENT, profileId: PROFILE_ID, email: EMAIL }],
+      expect.anything()
+    );
     expect(result).toEqual({
       assigned: 1,
       alreadyEnrolled: 0,
       invited: 0,
       emailsSent: 0,
-      details: [{ profileId: PROFILE_ID, status: 'enrolled' }]
+      details: [{ profileId: PROFILE_ID, status: 'enrolled' }],
+      skippedPathOnlyCourses: [],
+      skippedPathOnlyCourseNames: []
     });
   });
 

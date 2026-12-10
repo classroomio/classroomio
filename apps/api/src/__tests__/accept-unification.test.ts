@@ -28,7 +28,12 @@ vi.mock('@cio/db/queries/course/people', () => ({
 
 vi.mock('@cio/db/queries/group', () => ({
   addGroupMember: vi.fn(),
+  getGroupMemberByGroupAndProfile: vi.fn(),
   getGroupMemberIdByGroupAndProfile: vi.fn()
+}));
+
+vi.mock('@api/services/course/enrollment-grants', () => ({
+  recordDirectCourseGrant: vi.fn()
 }));
 
 vi.mock('@cio/db/queries/course/course', () => ({
@@ -81,6 +86,7 @@ vi.mock('@cio/core/services/organization/invite-enrollment', () => ({
 }));
 
 vi.mock('@api/services/organization/student-limit', () => ({
+  assertStudentCapacityOrThrow: vi.fn(async () => null),
   buildStudentMilestoneNotification: vi.fn(() => null),
   notifyStudentMilestone: vi.fn()
 }));
@@ -175,20 +181,34 @@ import {
 import { getOrgLinkInviteWithOrg } from '@cio/db/queries/organization';
 import { selectCourseInviteAcceptBundleByTokenHash } from '@cio/db/queries/course/invite';
 import { getCourseWithRelations } from '@cio/db/queries/course';
-import { addGroupMember, getGroupMemberIdByGroupAndProfile } from '@cio/db/queries/group';
+import { addGroupMember, getGroupMemberByGroupAndProfile } from '@cio/db/queries/group';
 import { getInviteLinkByTokenHash, lockInviteLinkForAccept } from '@cio/db/queries/invite-link';
 
 const ORG_ID = 'org-1';
 const USER = { id: 'user-1', email: 'Learner@Example.com' };
 
-const emptyEnrollment = { enrolledMembers: [], complianceRecords: [], cohortMembers: [] };
+const emptyEnrollment = {
+  enrolledMembers: [],
+  complianceRecords: [],
+  cohortMembers: [],
+  enrolledCount: 0,
+  skippedPathOnlyCourseIds: [],
+  enrolledPathIds: []
+};
 const bindResult = {
   member: { id: 5, roleId: ROLE.STUDENT, organizationId: ORG_ID, email: 'learner@example.com', profileId: 'user-1' },
   createdMember: true,
   linkedPendingMember: false,
   claimed: { groups: 0, cohorts: 0, programs: 0, removedDuplicates: 0, courseIds: [], cohortIds: [] },
   claimEnrollment: emptyEnrollment,
-  fulfilled: { orgInvites: [], courseInvites: [], courseIds: [], cohortIds: [], skippedCourseInviteIds: [] },
+  fulfilled: {
+    orgInvites: [],
+    courseInvites: [],
+    courseIds: [],
+    cohortIds: [],
+    pathIds: [],
+    skippedCourseInviteIds: []
+  },
   enrollment: emptyEnrollment,
   seatCheck: null
 };
@@ -218,7 +238,10 @@ describe('org invite acceptance through the shared binding', () => {
     vi.mocked(enrollOrganizationInviteUserCore).mockResolvedValue({
       enrolledMembers: [],
       complianceRecords: [],
-      cohortMembers: []
+      cohortMembers: [],
+      enrolledCount: 0,
+      skippedPathOnlyCourseIds: [],
+      enrolledPathIds: []
     } as never);
   });
 
@@ -449,10 +472,13 @@ describe('course invite acceptance through the shared binding', () => {
     vi.mocked(enrollOrganizationInviteUserCore).mockResolvedValue({
       enrolledMembers: [{ id: 'member-1' }],
       complianceRecords: [],
-      cohortMembers: []
+      cohortMembers: [],
+      enrolledCount: 0,
+      skippedPathOnlyCourseIds: [],
+      enrolledPathIds: []
     } as never);
     vi.mocked(selectCourseInviteAcceptBundleByTokenHash).mockResolvedValue(bundle);
-    vi.mocked(getGroupMemberIdByGroupAndProfile).mockResolvedValue(null);
+    vi.mocked(getGroupMemberByGroupAndProfile).mockResolvedValue(null as never);
   });
 
   it('binds an email-bound token with proven identity', async () => {
@@ -514,7 +540,7 @@ describe('free self-enrollment through the shared binding', () => {
         settings: {}
       }
     } as never);
-    vi.mocked(getGroupMemberIdByGroupAndProfile).mockResolvedValue(null);
+    vi.mocked(getGroupMemberByGroupAndProfile).mockResolvedValue(null as never);
     vi.mocked(addGroupMember).mockResolvedValue([{ id: 'member-1' }] as never);
     vi.mocked(buildFulfilledSummary).mockResolvedValue({
       courses: [{ id: 'course-9', title: 'Other' }],

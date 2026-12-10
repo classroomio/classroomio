@@ -7,6 +7,7 @@ Playwright specs and helpers for PR demos and future end-to-end tests.
 1. `getByRole` / `getByLabel` when the control is accessible
 2. Existing `#id` attributes (e.g. legacy login fields)
 3. `getByTestId` for stable, locale-independent hooks
+4. State attributes that `@cio/ui` components and their libraries set, such as `[data-slot="sidebar"][data-state]` or `[data-sonner-toast]`, when no test id exposes that state
 
 Do not select by CSS class, Tailwind utility, or translated copy in CI.
 
@@ -21,7 +22,7 @@ These ship in the app shell or shared UI and do not require call-site props.
 | `auth-login-submit` | Login submit button |
 | `org-nav-{path}` | Org sidebar links (derived from route path, e.g. `org-nav-courses`) |
 | `org-switcher-trigger` | Org / workspace switcher |
-| `app-sidebar-trigger` | Collapse sidebar |
+| `app-sidebar-trigger` | Toggle sidebar: collapse or expand it on desktop, open or close the sheet below 768px (Cmd/Ctrl+B does the same outside text fields) |
 | `app-notifications-trigger` | Header notifications |
 | `app-user-menu-trigger` | Footer profile menu |
 | `page-settings-actions` | Sticky settings save bar container |
@@ -56,6 +57,13 @@ Naming: kebab-case, feature-scoped — `{area}-{element}` or `{area}-{element}-{
 | `lessons-requirement-marker` | Red `*` after a required item's title on the Content page; hover shows **Required** |
 | `lessons-requirement-summary` | One-line required/optional counts (teacher) or required progress (student) above the Content list |
 | `sidebar-optional-marker` | Muted dot beside an optional item in the course sidebar; hover shows **Optional** |
+| `team-members-role-filter` | **All roles** filter above the Settings → Teams members table |
+| `team-members-tab-{all\|active\|pending}` | Status tabs (with counts) above the Settings → Teams members table |
+| `team-member-row-{memberId}` | A row in the Settings → Teams members table |
+| `team-member-actions-{memberId}` | Row `⋮` menu trigger (**Remove** / **Revoke invite**) in the Teams members table |
+| `team-members-bulk-remove` | **Remove selected** button in the Teams members selection bar |
+| `team-members-remove-confirm` | **Remove** button in the Teams remove-members confirmation dialog |
+| `team-member-pending-{memberId}` | **Pending** badge beside the email in a Teams members row |
 | `lesson-video-edit` | **Edit** item in a lesson video block's options menu |
 | `media-upload` | Media page **Upload files** button |
 | `media-upload-menu` | Media page upload-options menu (**Add a video link**) |

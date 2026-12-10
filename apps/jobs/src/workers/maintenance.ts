@@ -6,6 +6,10 @@ import { runTrackingRollupDaily, runTrackingRollupRecent } from '@cio/tracking';
 import { purgeAssetStorage } from '@cio/core/services/assets/assets';
 import { sendInstanceTelemetry } from '@cio/core/services/instance-telemetry';
 import { reconcileCourseRolesToOrgRole } from '@cio/core/services/organization/course-roles';
+import {
+  reconcileLearningPathProgress,
+  syncLearningPathMembersProgress
+} from '@cio/core/services/learning-path/progress-sync';
 import { pruneDeadLetterJobsOlderThan, reapStuckHlsEncodes, reapStuckMediaJobs } from '@cio/db/queries';
 import { deleteExpiredWebhookEvents, listWebhookIdsWithDueDeliveries } from '@cio/db/queries/webhook';
 import {
@@ -16,6 +20,7 @@ import {
 import { buildEarlyAdopterClaimUrl, deriveEarlyAdopterClaimToken } from '@cio/core/services/early-adopter/claim-token';
 import { capAutoBlockVersionsPerLocale, pruneAutoBlockVersions } from '@cio/db/queries/block/version';
 import { purgeExpiredDeletedBlocks, pruneLessonRevisions } from '@cio/db/queries/block';
+import { runScormRetention } from '@cio/core/services/activity/retention';
 import {
   JOB_NAMES,
   QUEUE_NAMES,
@@ -24,11 +29,14 @@ import {
   ZCourseRoleReconcilePayload,
   ZDeadLetterCleanupPayload,
   ZEarlyAdopterClaimReminderPayload,
+  ZLearningPathProgressReconcilePayload,
+  ZLearningPathProgressSyncPayload,
   ZLessonVersionRetentionPayload,
   ZMediaJobReapPayload,
   ZMemberActivityReconcilePayload,
   ZRetentionCompactPayload,
   ZWebhookRetentionPayload,
+  ZScormRetentionPayload,
   createRedisConnection,
   enqueueEmailSend,
   enqueueWebhookDelivery
@@ -36,6 +44,7 @@ import {
 
 import { errorMessage } from '../utils/cancel';
 import { log } from '../utils/logger';
+import { registerWorkerShutdown } from '../utils/shutdown';
 
 const connection = createRedisConnection();
 
@@ -148,6 +157,27 @@ const worker = new Worker(
       return { updated };
     }
 
+    if (job.name === JOB_NAMES.maintenance.learningPathProgressSync) {
+      const data = ZLearningPathProgressSyncPayload.parse(job.data ?? {});
+      const result = await syncLearningPathMembersProgress(data);
+      log.info('learning-path-progress-sync-done', { pathId: data.pathId, ...result });
+      return result;
+    }
+
+    if (job.name === JOB_NAMES.maintenance.learningPathProgressReconcile) {
+      const data = ZLearningPathProgressReconcilePayload.parse(job.data ?? {});
+      const result = await reconcileLearningPathProgress(data);
+      log.info('learning-path-progress-reconcile-done', { ...data, ...result });
+      return result;
+    }
+
+    if (job.name === JOB_NAMES.maintenance.scormRetention) {
+      const data = ZScormRetentionPayload.parse(job.data ?? {});
+      const result = await runScormRetention(data.eventOlderThanDays, data.unpinnedVersionDays);
+      log.info('scorm-retention-done', { ...result });
+      return result;
+    }
+
     if (job.name === JOB_NAMES.maintenance.analyticsDailyRollup) {
       const data = ZAnalyticsDailyRollupPayload.parse(job.data ?? {});
       const results =
@@ -249,6 +279,16 @@ async function registerSchedulers(): Promise<void> {
     });
 
     await maintenanceQueue.upsertJobScheduler(
+      'learning-path-progress-reconcile-scheduler',
+      { every: 86_400_000 },
+      { name: JOB_NAMES.maintenance.learningPathProgressReconcile, data: {} }
+    );
+    log.info('learning-path-progress-reconcile-scheduler-registered', {
+      name: JOB_NAMES.maintenance.learningPathProgressReconcile,
+      everyMs: 86_400_000
+    });
+
+    await maintenanceQueue.upsertJobScheduler(
       'member-activity-reconcile-scheduler',
       { every: 86_400_000 },
       { name: JOB_NAMES.maintenance.memberActivityReconcile, data: {} }
@@ -314,6 +354,16 @@ async function registerSchedulers(): Promise<void> {
       name: JOB_NAMES.maintenance.webhookSweep,
       everyMs: MEDIA_JOB_REAP_INTERVAL_MS
     });
+
+    await maintenanceQueue.upsertJobScheduler(
+      'scorm-retention-scheduler',
+      { every: 86_400_000 },
+      { name: JOB_NAMES.maintenance.scormRetention, data: {} }
+    );
+    log.info('scorm-retention-scheduler-registered', {
+      name: JOB_NAMES.maintenance.scormRetention,
+      everyMs: 86_400_000
+    });
   } catch (err) {
     log.error('maintenance-scheduler-register-failed', { error: errorMessage(err) });
   }
@@ -327,14 +377,10 @@ worker.on('failed', (job, err) =>
 );
 worker.on('error', (err) => log.error('maintenance-worker-error', { error: errorMessage(err) }));
 
-const shutdown = async (signal: string) => {
-  log.info('maintenance-worker-shutdown', { signal });
+registerWorkerShutdown('maintenance', async () => {
+  log.info('maintenance-worker-shutdown');
   await worker.close();
   await maintenanceQueue.close();
   await schedulerConnection.quit();
   await connection.quit();
-  process.exit(0);
-};
-
-process.on('SIGTERM', () => void shutdown('SIGTERM'));
-process.on('SIGINT', () => void shutdown('SIGINT'));
+});

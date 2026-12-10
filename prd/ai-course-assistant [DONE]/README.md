@@ -64,7 +64,7 @@ The LLM sees a set of **tools** (mapped to existing service functions) and decid
 - `@ai-sdk/openai` + `@ai-sdk/anthropic` + `@ai-sdk/google` — provider packages
 - `streamText()` returns `toUIMessageStreamResponse()` which works directly as a Hono response
 - Tool calling is built-in with Zod schemas; SDK handles function-calling protocol, multi-step execution, streaming tool results
-- Provider abstraction lets us swap between OpenAI, Google, and Anthropic per request via the dashboard model picker
+- Provider abstraction lets us swap between OpenAI, Google, Anthropic, and Moonshot per request via the dashboard model picker
 
 ---
 
@@ -506,7 +506,7 @@ Document upload is gated by plan, not by token balance. Even if an EARLY_ADOPTER
 
 - One-time purchases, do NOT expire, do NOT reset monthly
 - Deduction order: monthly allowance first, then credits
-- Purchase flow: org settings -> payment -> credits added to `ai_credit_balance`
+- Purchase flow: org settings -> `/api/polar/buy-tokens` checkout -> Polar -> `/api/polar/webhook` (signature verified) -> `POST /agent/credits/purchase` (`PRIVATE_SERVER_KEY`) -> `ai_credit_purchase` row + `ai_credit_balance` update
 
 ### Database Tables
 
@@ -606,7 +606,7 @@ When not configured (self-hosted, or dev environments), events are silently skip
 ## Self-Hosted vs Cloud
 
 - **Cloud**: AI assistant enabled by default. ClassroomIO provides the LLM API key server-side. Usage metered per plan tier.
-- **Self-hosted**: AI assistant **disabled by default**. To enable, admin sets at least one of `OPENAI_API_KEY`, `GOOGLE_API_KEY`, or `ANTHROPIC_API_KEY`. The dashboard model picker exposes Gemini 2.5 Flash (Google) and GPT-4o (OpenAI); each option requires its own provider key. Anthropic is supported in code but not exposed in the picker. The assistant button is hidden when no provider key is set. No token metering for self-hosted (user's own API key, their cost).
+- **Self-hosted**: AI assistant **disabled by default**. To enable, admin sets at least one of `OPENAI_API_KEY`, `GOOGLE_API_KEY`, or `ANTHROPIC_API_KEY`. The dashboard model picker exposes Gemini 3.1 Flash Lite (Google, the default), GPT-5.4 Mini (OpenAI), Claude Sonnet 4.6 (Anthropic), and Kimi K2.6 (Moonshot); each option requires its own provider key. `MOONSHOT_API_KEY` alone does not enable the assistant. Without a Google, OpenAI, or Anthropic key, the assistant button still shows, but a notice that the AI tutor isn't enabled replaces the message input. Student chat requests always use the default model, so without `GOOGLE_API_KEY` they fail with 503 `AI_NOT_CONFIGURED` even when the input is enabled. No token metering for self-hosted (user's own API key, their cost).
 
 ---
 
@@ -614,7 +614,7 @@ When not configured (self-hosted, or dev environments), events are silently skip
 
 ### Trigger
 
-Split button in the course header. The primary action toggles the assistant panel, and a secondary pop-out control opens the assistant as a floating window (desktop only). In v1, only visible to teachers/admins and hidden when self-hosted and no AI key is configured. When floating, the header shows a close control and a dismissible tip, and the pop-out control becomes a close control.
+Split button in the course header. The primary action toggles the assistant panel, and a secondary pop-out control opens the assistant as a floating window (desktop only). Visible to teachers, admins, and students unless `PUBLIC_IS_AI_ENABLED=false`. It still shows when no AI key is configured; the panel then shows a notice in place of the message input. When floating, the header shows a close control and a dismissible tip, and the pop-out control becomes a close control.
 
 ### Panel
 
@@ -748,7 +748,8 @@ New route domain: `/agent`
 | `POST` | `/agent/chat` | Main chat endpoint (SSE stream) | auth + orgMember + courseMember |
 | `POST` | `/agent/upload` | Upload PDF/DOCX/PPTX for parsing (EARLY_ADOPTER+ only) | auth + orgMember + courseTeamMember |
 | `GET` | `/agent/usage` | Detailed usage stats | auth + orgMember |
-| `POST` | `/agent/credits` | Purchase credits | auth + orgAdmin |
+| `POST` | `/agent/credits` | Manually add credits to the org | auth + orgAdmin |
+| `POST` | `/agent/credits/purchase` | Record a Polar token-pack purchase (server-to-server) | server key (`apiKeyMiddleware`) |
 
 ### POST /agent/chat
 
@@ -798,13 +799,14 @@ Registered in `apps/api/src/app.ts` as `.route('/agent', agentRouter)`.
 
 Per-provider API keys configure which models are available:
 
-- `OPENAI_API_KEY` — enables GPT-4o (and `gpt-4o-mini` for title generation)
-- `GOOGLE_API_KEY` — enables Gemini 2.5 Flash
-- `ANTHROPIC_API_KEY` — enables Claude (Sonnet 4.5 / Haiku for titles); supported in code, not in the picker UI
+- `OPENAI_API_KEY` — enables GPT-5.4 Mini (and `gpt-4o-mini` for title generation)
+- `GOOGLE_API_KEY` — enables Gemini 3.1 Flash Lite (the default model, also used for titles)
+- `ANTHROPIC_API_KEY` — enables Claude Sonnet 4.6 (Haiku 4.5 for titles)
+- `MOONSHOT_API_KEY` — enables Kimi K2.6
 - `TINYBIRD_TOKEN` — Tinybird API token for event ingestion (optional; events silently skipped when not set)
 - `TINYBIRD_BASE_URL` — Tinybird API base URL (default: `https://api.tinybird.co`)
 
-The dashboard model picker (above the chat input) is persisted per browser in `localStorage` under `classroomio-ai-chat-model`. Each chat request sends a `model` field; `apps/api/src/routes/agent/chat.ts` looks it up in `AGENT_MODELS` (`packages/utils/src/agent-models`) to resolve provider + backend model id, then 503s with `AI_NOT_CONFIGURED` if that provider's key is missing. Anthropic stays in `AGENT_MODELS` so backend code keeps working; it's gated out of the UI by the `UI_PICKER_MODEL_IDS` subset.
+The dashboard model picker (above the chat input) is persisted per browser in `localStorage` under `classroomio-ai-chat-model`. Each chat request sends a `model` field; `apps/api/src/routes/agent/agent.ts` looks it up in `AGENT_MODELS` (`packages/utils/src/agent-models`) to resolve provider + backend model id, then 503s with `AI_NOT_CONFIGURED` if that provider's key is missing. The field is ignored for students, who always get the default model. The picker lists the models in `UI_PICKER_MODEL_IDS`.
 
 Provider factory in `packages/ai-assistant` normalizes into a single `LanguageModel` instance for `streamText()`.
 
@@ -914,7 +916,7 @@ Plan Mode works without a document too — the teacher can describe what they wa
 - Quick-action chips and context-aware suggestions
 - Self-host env var detection and `GET /agent/status` logic
 - Conversation context windowing (trim long histories, especially after document upload)
-- `POST /agent/credits` for purchasing credit packs
+- `POST /agent/credits/purchase` (server-key, called by the Polar webhook) for credit packs
 - Credit purchase UI in org settings + exhausted-state UI in chat
 - `GET /agent/usage` for detailed usage dashboard
 - Stop button during plan execution (graceful — keeps already-created content)

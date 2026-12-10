@@ -1,15 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { isVerifiedCustomDomainHostname } = vi.hoisted(() => ({
+const { getVerifiedCustomDomainHostnames, isVerifiedCustomDomainHostname } = vi.hoisted(() => ({
+  getVerifiedCustomDomainHostnames: vi.fn<[], Promise<string[]>>(),
   isVerifiedCustomDomainHostname: vi.fn<[string], Promise<boolean>>()
 }));
 
 vi.mock('@cio/db/queries/organization/organization', () => ({
-  getVerifiedCustomDomainHostnames: vi.fn(async () => []),
+  getVerifiedCustomDomainHostnames,
   isVerifiedCustomDomainHostname
 }));
 
 import {
+  preloadVerifiedCustomDomainOrigins,
+  resolveTrustedBrowserOrigin,
   resolveTrustedCallbackOrigin,
   trustCustomDomainHostname,
   untrustCustomDomainHostname
@@ -23,6 +26,24 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+});
+
+describe('preloadVerifiedCustomDomainOrigins', () => {
+  it('keeps a concurrent revocation when the preload result is stale', async () => {
+    const hostname = 'revoked-during-preload.example';
+    const origin = `https://${hostname}`;
+    getVerifiedCustomDomainHostnames.mockResolvedValueOnce([hostname]).mockResolvedValueOnce([]);
+
+    trustCustomDomainHostname(hostname);
+    const preload = preloadVerifiedCustomDomainOrigins();
+    untrustCustomDomainHostname(hostname);
+
+    await expect(preload).rejects.toThrow('Verified custom domain origins changed during preload');
+    expect(resolveTrustedBrowserOrigin(origin, STATIC_ENTRIES)).toBeUndefined();
+
+    await preloadVerifiedCustomDomainOrigins();
+    expect(resolveTrustedBrowserOrigin(origin, STATIC_ENTRIES)).toBeUndefined();
+  });
 });
 
 describe('resolveTrustedCallbackOrigin', () => {

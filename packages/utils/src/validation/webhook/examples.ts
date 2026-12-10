@@ -336,13 +336,15 @@ export const WEBHOOK_EVENT_DATA_EXAMPLES: { [TEvent in TWebhookEventType]: TWebh
     },
     compliance: null,
     certificate: {
-      id: null,
+      id: '9f3a2b1c-0000-4000-8000-0000000000c1',
       displayId: 'N\u00b0 0042',
       issuedAt: '2026-10-13T12:15:30.000Z',
       expiresAt: null,
       cycleNumber: null,
       status: 'valid',
-      downloadUrl: 'https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1/certificates'
+      verifyCode: '7X9A-2B4Q',
+      downloadUrl: 'https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1/certificates',
+      verifyUrl: 'https://acme.myclassroomio.com/verify?code=7X9A-2B4Q'
     },
     links: {
       dashboard: 'https://app.classroomio.com/courses/000000c1-0000-4000-8000-0000000000c1/people',

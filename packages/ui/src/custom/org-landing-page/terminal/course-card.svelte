@@ -1,5 +1,7 @@
 <script lang="ts">
   import type { CourseItem, OrgLandingPageLabels } from '../types';
+  import { safeHref } from '../safe-href';
+  import { getCourseCoverImage } from '../landing-page-utils';
 
   interface Props {
     course: CourseItem;
@@ -9,10 +11,11 @@
 
   let { course, disableCourseLinks = false, labels }: Props = $props();
 
-  const href = $derived.by(() => {
-    if (disableCourseLinks) return undefined;
-    return course.link || (course.slug ? `/course/${course.slug}` : undefined);
-  });
+  const rawHref = $derived(course.link || (course.slug ? `/course/${course.slug}` : undefined));
+
+  const href = $derived(disableCourseLinks ? undefined : rawHref ? safeHref(rawHref) : undefined);
+
+  const cover = $derived(getCourseCoverImage(course));
 
   function slugify(c: CourseItem): string {
     if (c.slug) return c.slug;
@@ -38,7 +41,7 @@
   {href}
   aria-disabled={disableCourseLinks}
   tabindex={disableCourseLinks ? -1 : undefined}
-  class="ui:relative ui:flex ui:flex-col ui:gap-2.5 ui:p-6 ui:rounded-xl ui:no-underline ui:transition-colors ui:h-full ui:text-[var(--landing-fg)] {disableCourseLinks
+  class="ui:relative ui:flex ui:flex-col ui:rounded-xl ui:overflow-hidden ui:no-underline ui:transition-colors ui:h-full ui:text-[var(--landing-fg)] {disableCourseLinks
     ? ''
     : 'ui:cursor-pointer'}"
   style="
@@ -50,23 +53,31 @@
   onmouseenter={(e) => !disableCourseLinks && (e.currentTarget.style.borderColor = 'var(--landing-border)')}
   onmouseleave={(e) => (e.currentTarget.style.borderColor = 'var(--landing-border-soft)')}
 >
-  <span class="ui:font-mono ui:text-[11px] ui:tracking-[0.04em]" style="color: var(--landing-accent);">
-    $ {slugify(course)}
-  </span>
-  <h3
-    class="ui:text-[17px] ui:font-semibold ui:leading-snug ui:m-0 ui:text-[var(--landing-fg)]"
-    style="letter-spacing: -0.01em;"
-  >
-    {course.title}
-  </h3>
-  <p class="ui:text-[13.5px] ui:leading-[1.5] ui:m-0 ui:flex-1 ui:line-clamp-3 ui:text-[var(--landing-fg-muted)]">
-    {course.description}
-  </p>
   <div
-    class="ui:flex ui:items-center ui:justify-between ui:pt-3.5 ui:font-mono ui:text-[12px]"
-    style="border-top: 1px dashed var(--landing-border-soft);"
+    class="ui:aspect-video ui:w-full ui:shrink-0 ui:overflow-hidden"
+    style="border-bottom: 1px solid var(--landing-border-soft);"
   >
-    <span class="ui:text-[var(--landing-fg)]">{priceLabel(course)}</span>
-    <span aria-hidden="true" class="ui:text-[var(--landing-fg-muted)]">→</span>
+    <img src={cover} alt="" loading="lazy" class="ui:h-full ui:w-full ui:object-cover" />
+  </div>
+  <div class="ui:flex ui:flex-col ui:gap-2.5 ui:p-6 ui:flex-1">
+    <span class="ui:font-mono ui:text-[11px] ui:tracking-[0.04em]" style="color: var(--landing-accent);">
+      $ {slugify(course)}
+    </span>
+    <h3
+      class="ui:text-[17px] ui:font-semibold ui:leading-snug ui:m-0 ui:text-[var(--landing-fg)]"
+      style="letter-spacing: -0.01em;"
+    >
+      {course.title}
+    </h3>
+    <p class="ui:text-[13.5px] ui:leading-[1.5] ui:m-0 ui:flex-1 ui:line-clamp-3 ui:text-[var(--landing-fg-muted)]">
+      {course.description}
+    </p>
+    <div
+      class="ui:flex ui:items-center ui:justify-between ui:pt-3.5 ui:font-mono ui:text-[12px]"
+      style="border-top: 1px dashed var(--landing-border-soft);"
+    >
+      <span class="ui:text-[var(--landing-fg)]">{priceLabel(course)}</span>
+      <span aria-hidden="true" class="ui:text-[var(--landing-fg-muted)]">→</span>
+    </div>
   </div>
 </a>

@@ -44,7 +44,7 @@ vi.mock('@cio/db/drizzle', async (importOriginal) => {
   };
 });
 
-import { getOrgIdByCourseId } from '@cio/db/queries/course';
+import { getCourseById, getOrgIdByCourseId } from '@cio/db/queries/course';
 import {
   listLiveStudentOrgInvitesForEmail,
   selectOrganizationInviteWithOrgByInviteId
@@ -91,6 +91,7 @@ function orgInviteRow(overrides: Record<string, unknown> = {}, orgId = ORG_ID) {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(getOrgIdByCourseId).mockResolvedValue(ORG_ID);
+  vi.mocked(getCourseById).mockResolvedValue([{ id: COURSE_ID, enrollOnlyInLearningPath: false }] as never);
   vi.mocked(listLiveStudentOrgInvitesForEmail).mockResolvedValue([]);
   vi.mocked(revokeLiveEmailBoundCourseInvitesForCourse).mockResolvedValue([]);
   vi.mocked(createCourseInviteAudit).mockResolvedValue(undefined as never);

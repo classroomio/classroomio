@@ -4,10 +4,7 @@
   import { Search } from '@cio/ui/custom/search';
   import LibraryBigIcon from '@lucide/svelte/icons/library-big';
   import * as Page from '@cio/ui/base/page';
-  import { SortSelect } from '$features/ui';
-  import GridIcon from '@lucide/svelte/icons/grid-2x2';
-  import ListIcon from '@lucide/svelte/icons/list';
-  import { IconButton } from '@cio/ui/custom/icon-button';
+  import { SortSelect, ViewToggle } from '$features/ui';
 
   import {
     CourseCardList,
@@ -135,15 +132,7 @@
     {@render filterControls?.()}
 
     {#if !isLMS}
-      {#if $courseMetaDeta.view === 'list'}
-        <IconButton onclick={() => setViewPreference('grid')}>
-          <GridIcon size={16} />
-        </IconButton>
-      {:else}
-        <IconButton onclick={() => setViewPreference('list')}>
-          <ListIcon size={16} />
-        </IconButton>
-      {/if}
+      <ViewToggle view={$courseMetaDeta.view} onChange={setViewPreference} />
     {/if}
   </Page.BodyHeader>
 </div>
@@ -186,6 +175,9 @@
           isPrivate={courseData.isPrivate ?? false}
           lessonCount={courseData.lessonCount}
           exerciseCount={'exerciseCount' in courseData ? (courseData.exerciseCount ?? 0) : 0}
+          activityCount={'activityCount' in courseData ? (courseData.activityCount ?? 0) : 0}
+          format={'format' in courseData ? ((courseData.format as string | null) ?? null) : null}
+          moduleCount={'moduleCount' in courseData ? ((courseData.moduleCount as number | null) ?? null) : null}
           totalStudents={'totalStudents' in courseData ? courseData.totalStudents : 0}
           updatedAt={'updatedAt' in courseData ? (courseData.updatedAt ?? null) : null}
           tags={('tags' in courseData && Array.isArray(courseData.tags) ? courseData.tags : []) as Array<{

@@ -57,9 +57,30 @@ const bindResult = {
   createdMember: true,
   linkedPendingMember: false,
   claimed: { groups: 0, cohorts: 0, programs: 0, removedDuplicates: 0, courseIds: [], cohortIds: [] },
-  claimEnrollment: { enrolledMembers: [], complianceRecords: [], cohortMembers: [] },
-  fulfilled: { orgInvites: [], courseInvites: [], courseIds: [], cohortIds: [], skippedCourseInviteIds: [] },
-  enrollment: { enrolledMembers: [], complianceRecords: [], cohortMembers: [] },
+  claimEnrollment: {
+    enrolledMembers: [],
+    complianceRecords: [],
+    cohortMembers: [],
+    enrolledCount: 0,
+    skippedPathOnlyCourseIds: [],
+    enrolledPathIds: []
+  },
+  fulfilled: {
+    orgInvites: [],
+    courseInvites: [],
+    courseIds: [],
+    cohortIds: [],
+    pathIds: [],
+    skippedCourseInviteIds: []
+  },
+  enrollment: {
+    enrolledMembers: [],
+    complianceRecords: [],
+    cohortMembers: [],
+    enrolledCount: 0,
+    skippedPathOnlyCourseIds: [],
+    enrolledPathIds: []
+  },
   seatCheck: null
 };
 

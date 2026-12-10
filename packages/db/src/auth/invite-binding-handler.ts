@@ -23,6 +23,7 @@ export type TInviteBindingParams = {
     | 'join-academy'
     | 'sso'
     | 'token-auth'
+    | 'admin-activation'
     | 'self-hosted';
   identityProven: boolean;
   roleForNewMember?: number;

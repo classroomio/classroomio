@@ -25,11 +25,19 @@ import { syncUserWithProfile } from './auth/hooks/sync-user';
 import { tokenExchange } from './auth/plugins/token-exchange';
 import { buildOAuthPlugins } from './auth/oauth/oauth-plugins';
 import { trackLoginHook } from './auth/hooks/track-login';
-import { syncProfileEmailVerificationFromAuthUser } from './queries/auth/profile';
+import { ensureProfileForAuthUser, syncProfileEmailVerificationFromAuthUser } from './queries/auth/profile';
 
 export { mintLoginLinkToken } from './auth/login-link';
 export { getInviteBindingHandler, setInviteBindingHandler } from './auth/invite-binding-handler';
 export type { TInviteBindingHandler, TInviteBindingParams, TInviteBindingResult } from './auth/invite-binding-handler';
+export { ensureOrgMembership } from './auth/hooks/sso-provisioning';
+export {
+  setInviteEnrollmentHandler,
+  getInviteEnrollmentHandler,
+  type InviteEnrollmentHandler,
+  type TInviteEnrollmentParams,
+  type TInviteEnrollmentResult
+} from './auth/invite-handler';
 
 /**
  * Cloud (multi-tenant) only. Routes OAuth/SSO callbacks to the canonical
@@ -171,6 +179,44 @@ const authInstance = betterAuth({
   ]
 });
 export const auth = authInstance as unknown as ReturnType<typeof betterAuth>;
+
+/**
+ * Returns the account for `email`, creating a passwordless account with an unverified email when none exists.
+ * Creating one starts no session and sends no email; the person claims it with a password reset. A missing
+ * profile is created for either account.
+ */
+export async function findOrCreateUserByEmail(email: string): Promise<{ userId: string; created: boolean }> {
+  const normalizedEmail = email.trim().toLowerCase();
+  const context = await authInstance.$context;
+  const existing = await context.internalAdapter.findUserByEmail(normalizedEmail);
+
+  if (existing) {
+    await ensureProfileForAuthUser(existing.user);
+
+    return { userId: existing.user.id, created: false };
+  }
+
+  try {
+    const name = normalizedEmail.split('@')[0] || normalizedEmail;
+    const created = await context.internalAdapter.createUser(
+      { email: normalizedEmail, name, emailVerified: false },
+      { method: 'admin' }
+    );
+    await ensureProfileForAuthUser(created);
+
+    return { userId: created.id, created: true };
+  } catch (error) {
+    const concurrent = await context.internalAdapter.findUserByEmail(normalizedEmail);
+    if (concurrent) {
+      await ensureProfileForAuthUser(concurrent.user);
+
+      return { userId: concurrent.user.id, created: false };
+    }
+
+    console.error('findOrCreateUserByEmail error:', error);
+    throw new Error('Failed to create the account');
+  }
+}
 
 export {
   InvalidOAuthTokenError,

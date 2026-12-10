@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Context, Next } from 'hono';
 import { Hono } from '@api/utils/hono';
 
-import { publicApiScopesMiddleware } from './public-api-scopes';
+import { getPublicApiRouteScope, publicApiScopesMiddleware } from './public-api-scopes';
 
 const COHORT_SCOPES = ['cohort:read', 'cohort:write'];
 const MEDIA_SCOPES = ['media:write'];
@@ -22,6 +22,12 @@ function buildApp(scopes: string[], oauthConsentId: string | null = null) {
     .use('*', publicApiScopesMiddleware)
     .get('/cohorts', (c) => c.json({ success: true }))
     .post('/cohorts/:cohortId/invite', (c) => c.json({ success: true }, 201))
+    .get('/learning-paths', (c) => c.json({ success: true }))
+    .post('/learning-paths', (c) => c.json({ success: true }, 201))
+    .patch('/learning-paths/:pathId', (c) => c.json({ success: true }))
+    .get('/learning-paths/:pathId/members', (c) => c.json({ success: true }))
+    .post('/learning-paths/:pathId/members', (c) => c.json({ success: true }, 201))
+    .get('/learning-paths/:pathId/analytics', (c) => c.json({ success: true }))
     .get('/courses', (c) => c.json({ success: true }))
     .post('/courses', (c) => c.json({ success: true }, 201))
     .put('/courses/:courseId', (c) => c.json({ success: true }))
@@ -88,6 +94,28 @@ describe('publicApiScopesMiddleware', () => {
     expect((await app.request('/public-api/v1/cohorts/c1/invite', { method: 'POST' })).status).toBe(403);
   });
 
+  it('lets learning_path:read reach learning path reads and learning_path:write the writes', async () => {
+    const readApp = buildApp(['learning_path:read']);
+    const writeApp = buildApp(['learning_path:write']);
+
+    expect((await readApp.request('/public-api/v1/learning-paths')).status).toBe(200);
+    expect((await readApp.request('/public-api/v1/learning-paths/p1/members')).status).toBe(200);
+    expect((await readApp.request('/public-api/v1/learning-paths', { method: 'POST' })).status).toBe(403);
+    expect((await writeApp.request('/public-api/v1/learning-paths/p1', { method: 'PATCH' })).status).toBe(200);
+    expect((await writeApp.request('/public-api/v1/learning-paths/p1/members', { method: 'POST' })).status).toBe(201);
+    expect((await readApp.request('/public-api/v1/learning-paths/p1/members', { method: 'POST' })).status).toBe(403);
+    expect((await writeApp.request('/public-api/v1/courses')).status).toBe(403);
+  });
+
+  it('puts learning path analytics behind analytics:read, not learning_path:read', async () => {
+    const pathReadApp = buildApp(['learning_path:read']);
+    const analyticsApp = buildApp(['analytics:read']);
+
+    expect((await pathReadApp.request('/public-api/v1/learning-paths/p1/analytics')).status).toBe(403);
+    expect((await analyticsApp.request('/public-api/v1/learning-paths/p1/analytics')).status).toBe(200);
+    expect((await analyticsApp.request('/public-api/v1/learning-paths/p1/members')).status).toBe(403);
+  });
+
   it('lets analytics:read reach only analytics GETs', async () => {
     const app = buildApp(['analytics:read']);
     const reads = [
@@ -102,6 +130,7 @@ describe('publicApiScopesMiddleware', () => {
       '/public-api/v1/courses/c1/analytics/students',
       '/public-api/v1/cohorts/c1/analytics',
       '/public-api/v1/cohorts/c1/analytics/students',
+      '/public-api/v1/learning-paths/p1/analytics',
       '/public-api/v1/organization/overview',
       '/public-api/v1/audience/p1/analytics'
     ];
@@ -313,5 +342,17 @@ describe('publicApiScopesMiddleware', () => {
     const response = await buildApp(['cohort:read']).request('/public-api/v1/cohorts/c1/invite', { method: 'POST' });
 
     await expect(response.json()).resolves.toMatchObject({ code: 'FORBIDDEN', requiredScope: 'cohort:write' });
+  });
+});
+
+describe('certificate verification scope', () => {
+  it('opens verify-by-code to the certificate read scope', () => {
+    expect(getPublicApiRouteScope('GET', '/public-api/v1/certificates/verify/7KQM-4XH2')).toBe(
+      'course:certificate:read'
+    );
+  });
+
+  it('maps no scope for a write to the verify path, so only public_api:* reaches it', () => {
+    expect(getPublicApiRouteScope('POST', '/public-api/v1/certificates/verify/7KQM-4XH2')).toBeNull();
   });
 });

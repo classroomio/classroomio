@@ -174,6 +174,10 @@ export const createOrganization = async (data: TNewOrganization, dbClient: DbOrT
 };
 
 export const createOrganizationMember = async (data: TNewOrganizationmember, dbClient: DbOrTxClient = db) => {
+  if (!data.profileId && !data.email) {
+    throw new Error('Cannot create organization member without a profileId or email');
+  }
+
   const [member] = await dbClient.insert(schema.organizationmember).values(data).returning();
 
   return member;
@@ -231,31 +235,6 @@ export async function getOrganizationMemberIdByOrgAndProfile(
   }
 }
 
-export async function getOrganizationMemberRoleId(
-  organizationId: string,
-  profileId: string,
-  dbClient: DbOrTxClient = db
-): Promise<number | null> {
-  try {
-    const [row] = await dbClient
-      .select({ roleId: schema.organizationmember.roleId })
-      .from(schema.organizationmember)
-      .where(
-        and(
-          eq(schema.organizationmember.organizationId, organizationId),
-          eq(schema.organizationmember.profileId, profileId),
-          eq(schema.organizationmember.status, 'ACTIVE')
-        )
-      )
-      .limit(1);
-
-    return row?.roleId ?? null;
-  } catch (error) {
-    console.error('getOrganizationMemberRoleId error:', error);
-    throw new Error(`Failed to resolve organization role: ${error instanceof Error ? error.message : 'Unknown error'}`);
-  }
-}
-
 export async function listActiveOrganizationRoles(
   organizationId: string,
   profileIds: string[],
@@ -288,11 +267,52 @@ export async function listActiveOrganizationRoles(
 }
 
 /**
+ * Like `getOrganizationMemberIdByOrgAndProfile`, but only matches an ACTIVE
+ * membership. For access checks (e.g. the course redirect) where deactivated
+ * or archived learners must be treated as outsiders. Enrollment flows keep
+ * using the status-agnostic lookup so they never insert a duplicate org row.
+ */
+export async function getActiveOrganizationMemberIdByOrgAndProfile(
+  organizationId: string,
+  profileId: string,
+  dbClient: DbOrTxClient = db
+): Promise<number | null> {
+  try {
+    const [row] = await dbClient
+      .select({ id: schema.organizationmember.id })
+      .from(schema.organizationmember)
+      .where(
+        and(
+          eq(schema.organizationmember.organizationId, organizationId),
+          eq(schema.organizationmember.profileId, profileId),
+          eq(schema.organizationmember.status, 'ACTIVE')
+        )
+      )
+      .limit(1);
+
+    return row?.id ?? null;
+  } catch (error) {
+    console.error('getActiveOrganizationMemberIdByOrgAndProfile error:', error);
+    throw new Error(
+      `Failed to resolve organization membership: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/**
  * Creates multiple organization members in a single query
  * @param data Array of organization member creation data
+ * @param dbClient Optional transaction client so callers can compose the insert atomically
  * @returns Array of created members
  */
 export const createOrganizationMembers = async (data: TNewOrganizationmember[], dbClient: DbOrTxClient = db) => {
+  if (data.length === 0) return [];
+  for (const member of data) {
+    if (!member.profileId && !member.email) {
+      throw new Error('Cannot create organization member without a profileId or email');
+    }
+  }
+
   const members = await dbClient.insert(schema.organizationmember).values(data).onConflictDoNothing().returning();
 
   return members;
@@ -307,6 +327,11 @@ export async function insertOrganizationMembersOnConflictDoNothing(
 ): Promise<TOrganizationmember[]> {
   if (data.length === 0) {
     return [];
+  }
+  for (const member of data) {
+    if (!member.profileId && !member.email) {
+      throw new Error('Cannot create organization member without a profileId or email');
+    }
   }
 
   try {
@@ -562,7 +587,11 @@ export const deleteOrganizationMember = async (orgId: string, memberId: number, 
 /**
  * Deletes a student membership and their enrolments in this org, in one
  * transaction. `groupmember` rows outlive the membership, so leaving them
- * would silently resurrect old enrolments if the person were re-added.
+ * would silently resurrect old enrolments if the person were re-added. The
+ * same goes for cohort, program and path memberships: the grant cascade
+ * removes course access, but the rows would keep them listed, counted and
+ * enrolled. Grants need no extra revoke step — they go with the groupmember
+ * rows in the same transaction.
  */
 export const deleteOrganizationAudienceMember = async (orgId: string, memberId: number) => {
   try {
@@ -585,6 +614,8 @@ export const deleteOrganizationAudienceMember = async (orgId: string, memberId: 
       if (deleted.profileId) {
         await deleteGroupMembershipsForOrgProfiles(orgId, [deleted.profileId], tx);
         await deleteCohortMembershipsForOrgProfiles(orgId, [deleted.profileId], tx);
+        await deleteProgramMembershipsForOrgProfiles(orgId, [deleted.profileId], tx);
+        await softRemoveLearningPathMembershipsForOrgProfiles(orgId, [deleted.profileId], tx);
       }
 
       return deleted;
@@ -653,6 +684,82 @@ export const deleteCohortMembershipsForOrgProfiles = async (
   }
 };
 
+/**
+ * Hard-deletes program memberships for profiles in the org's programs.
+ * Scoped through `program.organization_id`, so other orgs are left alone.
+ */
+export const deleteProgramMembershipsForOrgProfiles = async (
+  orgId: string,
+  profileIds: string[],
+  dbClient: DbOrTxClient = db
+): Promise<number> => {
+  if (profileIds.length === 0) {
+    return 0;
+  }
+
+  try {
+    const orgProgramIds = dbClient
+      .select({ id: schema.program.id })
+      .from(schema.program)
+      .where(eq(schema.program.organizationId, orgId));
+
+    const removed = await dbClient
+      .delete(schema.programMember)
+      .where(
+        and(inArray(schema.programMember.profileId, profileIds), inArray(schema.programMember.programId, orgProgramIds))
+      )
+      .returning({ id: schema.programMember.id });
+
+    return removed.length;
+  } catch (error) {
+    console.error('deleteProgramMembershipsForOrgProfiles error:', error);
+    throw new Error('Failed to delete program memberships for organization profiles');
+  }
+};
+
+/**
+ * Soft-removes path memberships for profiles in the org's paths (sets
+ * `removedAt`), keeping their progress and certificates. Scoped through
+ * `learning_path.organization_id`, so other orgs are left alone.
+ */
+export const softRemoveLearningPathMembershipsForOrgProfiles = async (
+  orgId: string,
+  profileIds: string[],
+  dbClient: DbOrTxClient = db
+): Promise<number> => {
+  if (profileIds.length === 0) {
+    return 0;
+  }
+
+  try {
+    const orgPathIds = dbClient
+      .select({ id: schema.learningPath.id })
+      .from(schema.learningPath)
+      .where(eq(schema.learningPath.organizationId, orgId));
+
+    const removed = await dbClient
+      .update(schema.learningPathMember)
+      .set({ removedAt: new Date().toISOString() })
+      .where(
+        and(
+          inArray(schema.learningPathMember.profileId, profileIds),
+          inArray(schema.learningPathMember.learningPathId, orgPathIds),
+          isNull(schema.learningPathMember.removedAt)
+        )
+      )
+      .returning({ id: schema.learningPathMember.id });
+
+    return removed.length;
+  } catch (error) {
+    console.error('softRemoveLearningPathMembershipsForOrgProfiles error:', error);
+    throw new Error('Failed to remove learning path memberships for organization profiles');
+  }
+};
+
+/**
+ * Updates a STUDENT audience member's email/verified flag, scoped to the org.
+ * Accepts a transaction client so callers can pair it with invite changes.
+ */
 export const updateOrganizationAudienceMember = async (
   orgId: string,
   memberId: number,
@@ -731,9 +838,43 @@ export const getUserOrgRole = async (orgId: string, profileId: string): Promise<
  * Cached on the session, so a status change lands on the next cache refresh —
  * immediate revocation must also invalidate the session.
  */
-export const getUserOrgRolesMap = async (profileId: string): Promise<Record<string, number>> => {
+/**
+ * One org's role for a profile, for API-key actor resolution. Null when the
+ * profile holds no membership there, so key callers act with their creator's
+ * real role (a demoted creator loses admin rights immediately).
+ */
+export const getOrganizationMemberRoleId = async (
+  organizationId: string,
+  profileId: string,
+  dbClient: DbOrTxClient = db
+): Promise<number | null> => {
   try {
-    const rows = await db
+    const [row] = await dbClient
+      .select({ roleId: schema.organizationmember.roleId })
+      .from(schema.organizationmember)
+      .where(
+        and(
+          eq(schema.organizationmember.organizationId, organizationId),
+          eq(schema.organizationmember.profileId, profileId),
+          eq(schema.organizationmember.status, 'ACTIVE')
+        )
+      )
+      .limit(1);
+
+    return row ? Number(row.roleId) : null;
+  } catch (error) {
+    console.error('getOrganizationMemberRoleId error:', error);
+    throw new Error('Failed to fetch organization member role');
+  }
+};
+
+/** Maps organizationId to roleId for a profile's ACTIVE memberships. Accepts a transaction client. */
+export const getUserOrgRolesMap = async (
+  profileId: string,
+  dbClient: DbOrTxClient = db
+): Promise<Record<string, number>> => {
+  try {
+    const rows = await dbClient
       .select({
         organizationId: schema.organizationmember.organizationId,
         roleId: schema.organizationmember.roleId
@@ -787,6 +928,8 @@ export const getOrganizationTeam = async (orgId: string) => {
       email: schema.organizationmember.email,
       verified: schema.organizationmember.verified,
       roleId: schema.organizationmember.roleId,
+      lastActiveAt: schema.organizationmember.lastActiveAt,
+      invitedAt: schema.organizationmember.createdAt,
       profile: {
         id: schema.profile.id,
         fullname: schema.profile.fullname,
@@ -815,7 +958,9 @@ export const getOrganizationTeam = async (orgId: string) => {
     fullname: member.profile?.fullname || '',
     username: member.profile?.username ?? null,
     avatarUrl: member.profile?.avatarUrl || '',
-    locale: member.profile?.locale ?? null
+    locale: member.profile?.locale ?? null,
+    lastActiveAt: member.lastActiveAt ?? null,
+    invitedAt: member.invitedAt
   }));
 };
 
@@ -1390,16 +1535,24 @@ export const updateOrganizationPlan = async (
   return plan ?? null;
 };
 
-function getEventModifiedAt(payload: TOrganizationPlan['payload']): string | null {
-  const modifiedAt = (payload as { modifiedAt?: unknown } | null)?.modifiedAt;
+const EVENT_MODIFIED_AT_KEYS = ['modifiedAt', 'modified_at'] as const;
 
-  if (typeof modifiedAt !== 'string') {
-    return null;
+/**
+ * Reads the subscription's modified timestamp from a Polar payload, whether it is camelCase (SDK-parsed) or
+ * snake_case (raw). Returns the original string so sub-millisecond precision survives, or null when absent or invalid.
+ */
+function getEventModifiedAt(payload: TOrganizationPlan['payload']): string | null {
+  const record = payload as Record<string, unknown> | null;
+
+  for (const key of EVENT_MODIFIED_AT_KEYS) {
+    const value = record?.[key];
+
+    if (typeof value === 'string' && !Number.isNaN(new Date(value).getTime())) {
+      return value;
+    }
   }
 
-  const parsed = new Date(modifiedAt);
-
-  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+  return null;
 }
 
 function isNotNewerThanEvent(payload: TOrganizationPlan['payload']) {
@@ -1409,7 +1562,9 @@ function isNotNewerThanEvent(payload: TOrganizationPlan['payload']) {
     return sql`true`;
   }
 
-  return sql`(${schema.organizationPlan.payload}->>'modifiedAt' is null or (${schema.organizationPlan.payload}->>'modifiedAt')::timestamptz <= ${eventModifiedAt}::timestamptz)`;
+  const storedModifiedAt = sql`coalesce(${schema.organizationPlan.payload}->>'modifiedAt', ${schema.organizationPlan.payload}->>'modified_at')`;
+
+  return sql`(${storedModifiedAt} is null or (${storedModifiedAt})::timestamptz <= ${eventModifiedAt}::timestamptz)`;
 }
 
 /**

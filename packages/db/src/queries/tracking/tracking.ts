@@ -92,6 +92,48 @@ async function bumpMemberLastActiveFromEvents(events: PageEventInsert[]): Promis
   }
 }
 
+export type OrgMemberLoginResult = 'recorded' | 'already_recorded' | 'not_member';
+
+/**
+ * Records today's login for an active member of the organization and moves their `last_active_at` forward.
+ * Writes nothing for non-members. Says whether a row was written, already existed today, or the user is not an
+ * active member.
+ */
+export async function recordOrgMemberLogin(organizationId: string, profileId: string): Promise<OrgMemberLoginResult> {
+  const rows = await db.execute<{ members: number; recorded: number }>(sql`
+    WITH member AS (
+      SELECT ${schema.organizationmember.profileId} AS profile_id,
+             ${schema.organizationmember.organizationId} AS organization_id
+      FROM ${schema.organizationmember}
+      WHERE ${schema.organizationmember.organizationId} = ${organizationId}
+        AND ${schema.organizationmember.profileId} = ${profileId}
+        AND ${schema.organizationmember.status} = 'ACTIVE'
+      LIMIT 1
+    ),
+    login AS (
+      INSERT INTO ${schema.analyticsLoginEvents} (user_id, organization_id)
+      SELECT profile_id, organization_id FROM member
+      ON CONFLICT (user_id, organization_id, logged_in_date) DO NOTHING
+      RETURNING id
+    ),
+    bumped AS (
+      UPDATE ${schema.organizationmember}
+      SET last_active_at = now()
+      WHERE organization_id = ${organizationId}
+        AND profile_id = ${profileId}
+        AND EXISTS (SELECT 1 FROM login)
+        AND (last_active_at IS NULL OR last_active_at < now())
+      RETURNING id
+    )
+    SELECT (SELECT COUNT(*) FROM member)::int AS members, (SELECT COUNT(*) FROM login)::int AS recorded
+  `);
+
+  const [counts] = rows;
+  if (!counts || Number(counts.members) === 0) return 'not_member';
+
+  return Number(counts.recorded) > 0 ? 'recorded' : 'already_recorded';
+}
+
 export async function upsertOrgDailyRows(rows: OrgDailyInsert[]) {
   if (rows.length === 0) {
     return 0;

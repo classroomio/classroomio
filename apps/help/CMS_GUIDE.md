@@ -14,8 +14,9 @@ requests by pushing a branch directly into the repo.
 
 1. Go to [classroomio.com/help/admin](https://classroomio.com/help/admin).
 2. Click **Login with GitHub** and approve the popup.
-3. You'll land on the content list, grouped by section (Get Started, Build a Course, Live
-   Classes, etc.) — the same sections you see in the Help Center's sidebar.
+3. You'll land on the content list, grouped by content folder (Get Started, Learning Paths,
+   Learner Guides, etc.). These groups don't map one-to-one to the Help Center sidebar, and some
+   sidebar sections aren't in the CMS yet (see below).
 
 ## Editing an existing page
 
@@ -89,11 +90,16 @@ This isn't a style preference — a step component is invisible to the CMS edito
 unformatted tags while writing), while a numbered heading is plain text that always looks right,
 both while editing and on the live page.
 
-## Two things the CMS can't do yet
+## Three things the CMS can't do yet
 
+- **Some sections aren't in the CMS yet.** Pages under Build courses, Manage learners, Deliver
+  and engage, Analytics and reporting, Account, team, and security, Integrations and automation,
+  and Troubleshooting and reference have no CMS collection, so they must be edited in the repo.
 - **Reordering sections, or adding a page to a section with no sidebar group yet, needs a
   developer follow-up.** Adding a new page to an *existing* section is automatic — submitting it
-  through the CMS opens a pull request, and a workflow registers it in the site's sidebar for you.
+  through the CMS opens a pull request, and a workflow adds it to the end of the sidebar section
+  that already lists the most pages from that folder, which may not be the one you expect. Check
+  the preview and ask a developer to move it if needed.
   Mention it when you submit a page in an unfamiliar section, in case it's the one case that still
   needs a developer.
 - **Pages with call-out boxes** may not render fully inside the CMS's editor. Always check the

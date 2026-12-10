@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import { type DbOrTxClient } from '@cio/db/drizzle';
 import type { TOrganizationInvite } from '@cio/db/types';
 import {
+  createOrganizationInviteAudits,
   createOrganizationInvites,
   getLatestOrganizationInviteRowsByEmails,
   getStaffEmailsInOrganization,
@@ -20,7 +21,7 @@ import {
   parsePathIdsFromInviteMetadata
 } from '@cio/utils/functions/invite-metadata';
 
-const ORG_INVITE_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;
+import { ORG_INVITE_EXPIRY_MS } from '../learning-path/path-invite-utils';
 
 type TInviteResources = { courseIds: string[]; cohortIds: string[]; pathIds: string[] };
 
@@ -258,4 +259,73 @@ export async function supersedeStudentOrgInvites(
       `Failed to supersede student org invites: ${error instanceof Error ? error.message : 'Unknown error'}`
     );
   }
+}
+
+export type TIssuedStudentOrgInvite = {
+  email: string;
+  inviteId: string;
+  token: string;
+  expiresAt: string;
+};
+
+/** The invites a supersede issued a fresh token for, which are the ones to email. */
+export function listIssuedStudentOrgInvites(result: TSupersedeStudentOrgInvitesResult): TIssuedStudentOrgInvite[] {
+  return result.created.flatMap((invite) => {
+    const email = (invite.email ?? '').toLowerCase();
+    const token = result.tokenByEmail.get(email);
+
+    return token ? [{ email, inviteId: invite.id, token, expiresAt: invite.expiresAt }] : [];
+  });
+}
+
+/**
+ * Writes REVOKED audits (with `mergedInto`) for the invites a supersede replaced and CREATED audits for the ones it
+ * issued, on the caller's transaction. For callers that do not emit invite webhooks after commit.
+ */
+export async function recordSupersedeAudits(
+  dbClient: DbOrTxClient,
+  input: { orgId: string; actorProfileId: string },
+  result: TSupersedeStudentOrgInvitesResult
+): Promise<void> {
+  const revokedAudits = result.revoked.map((invite) => {
+    const email = (invite.email ?? '').toLowerCase();
+    const successor = result.created.find((created) => (created.email ?? '').toLowerCase() === email);
+
+    return {
+      inviteId: invite.id,
+      organizationId: input.orgId,
+      eventType: 'REVOKED' as const,
+      actorProfileId: input.actorProfileId,
+      targetEmail: email,
+      ipAddress: null,
+      userAgent: null,
+      metadata: { mergedInto: successor?.id ?? null }
+    };
+  });
+  const createdAudits = result.created.map((invite) => {
+    const resources = readResources(invite.metadata);
+
+    return {
+      inviteId: invite.id,
+      organizationId: input.orgId,
+      eventType: 'CREATED' as const,
+      actorProfileId: input.actorProfileId,
+      targetEmail: (invite.email ?? '').toLowerCase(),
+      ipAddress: null,
+      userAgent: null,
+      metadata: {
+        roleId: ROLE.STUDENT,
+        roleName: 'Student',
+        expiresAt: invite.expiresAt,
+        ...(resources.courseIds.length > 0 ? { courseIds: resources.courseIds } : {}),
+        ...(resources.cohortIds.length > 0 ? { cohortIds: resources.cohortIds } : {}),
+        ...(resources.pathIds.length > 0 ? { pathIds: resources.pathIds } : {})
+      }
+    };
+  });
+  const audits = [...revokedAudits, ...createdAudits];
+
+  if (audits.length === 0) return;
+
+  await createOrganizationInviteAudits(audits, dbClient);
 }

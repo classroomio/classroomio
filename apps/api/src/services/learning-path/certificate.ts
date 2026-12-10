@@ -1,0 +1,190 @@
+import { AppError, ErrorCodes } from '@api/utils/errors';
+import type { TLearningPathCertificateDownloadRequest } from '@cio/utils/validation/learning-path';
+import {
+  getLearningPathCertificate,
+  getMemberById,
+  getMemberByPathAndProfile,
+  listLearningPathCertificateIssues
+} from '@cio/db/queries/learning-path';
+import { getOrganizationById } from '@cio/db/queries';
+import { getActiveOrganizationMemberIdByOrgAndProfile } from '@cio/db/queries/organization';
+import {
+  buildCertificateRenderInput,
+  resolveCertificateDesign,
+  resolveCertificateRecipientName,
+  type CertificateRenderInput
+} from '@api/utils/certificate';
+
+import { assertCanManageLearningPath, resolveLearningPath } from './learning-path';
+import { orgHasCertificatesEnabled } from '@api/utils/plan-features';
+import { assertCertificatesEnabled } from '@api/services/course/certificate-plan';
+
+export type TIssuedLearningPathCertificate = {
+  certificateId: string;
+  issuedAt: string;
+};
+
+/** Loads the path, org and certificate design a download needs, in one place. */
+async function resolvePathCertificateContext(pathId: string, userId: string) {
+  const path = await resolveLearningPath(pathId);
+
+  const organization = await getOrganizationById(path.organizationId);
+
+  const design = resolveCertificateDesign(path.certificate);
+
+  const studentName = await resolveCertificateRecipientName(userId);
+
+  const orgName = organization?.name ?? '';
+  const orgLogoUrl = organization?.avatarUrl ?? undefined;
+
+  return { path, design, studentName, orgName, orgLogoUrl };
+}
+
+/**
+ * Throws unless the caller can preview the path certificate design.
+ */
+export async function assertLearningPathCertificatePreviewAllowed(
+  pathId: string,
+  userId: string,
+  orgRoles?: Record<string, number>
+): Promise<void> {
+  const path = await resolveLearningPath(pathId);
+
+  await assertCanManageLearningPath(path, userId, orgRoles);
+}
+
+/**
+ * Throws unless the caller completed the path, is still an active member of its organization, and a
+ * certificate was issued.
+ * Returns the issued record so the render uses the stored id/date instead of client input.
+ */
+export async function assertLearningPathCertificateDownloadAllowed(
+  pathId: string,
+  userId: string
+): Promise<TIssuedLearningPathCertificate> {
+  const path = await resolveLearningPath(pathId);
+  const member = await getMemberByPathAndProfile(path.id, userId);
+
+  if (!member || member.removedAt || member.status !== 'COMPLETED' || !path.certificate?.isDownloadable) {
+    throw new AppError('Certificate not available', ErrorCodes.UNAUTHORIZED, 403);
+  }
+
+  const activeOrgMemberId = await getActiveOrganizationMemberIdByOrgAndProfile(path.organizationId, userId);
+
+  if (!activeOrgMemberId) {
+    throw new AppError('Certificate not available', ErrorCodes.UNAUTHORIZED, 403);
+  }
+
+  const certificatesEnabled = await orgHasCertificatesEnabled(path.organizationId);
+
+  if (!certificatesEnabled) {
+    throw new AppError('Certificates are not available on your plan', ErrorCodes.UNAUTHORIZED, 403);
+  }
+
+  const issued = await getLearningPathCertificate(member.id);
+
+  if (!issued) {
+    throw new AppError('Certificate not found', ErrorCodes.LEARNING_PATH_CERTIFICATE_NOT_FOUND, 404);
+  }
+
+  const certificateId = issued.certificateId;
+  const issuedAt = issued.issuedAt;
+
+  return { certificateId, issuedAt };
+}
+
+/**
+ * Preview render for path team members. A caller-supplied sample name is
+ * allowed here only (permission-gated); student download ignores it.
+ */
+export async function assembleLearningPathOwnerPreviewRender(
+  pathId: string,
+  userId: string,
+  body: TLearningPathCertificateDownloadRequest
+): Promise<CertificateRenderInput> {
+  const context = await resolvePathCertificateContext(pathId, userId);
+  const previewName = body.studentName?.trim() || context.studentName;
+
+  return buildCertificateRenderInput(context.design, {
+    recipientName: previewName,
+    courseName: context.path.name,
+    courseDescription: context.path.description ?? '',
+    orgName: context.orgName,
+    orgLogoUrl: context.orgLogoUrl,
+    studentId: body.studentId,
+    issuedAt: body.issuedAt
+  });
+}
+
+/**
+ * Student download render. The certificate id/date always come from the
+ * issued record — never from the request body.
+ */
+export async function assembleLearningPathCertificateRender(
+  pathId: string,
+  userId: string,
+  body: TLearningPathCertificateDownloadRequest,
+  issued: TIssuedLearningPathCertificate
+): Promise<CertificateRenderInput> {
+  // Student download must resolve recipient name from profile, ignoring client input
+  const context = await resolvePathCertificateContext(pathId, userId);
+
+  return buildCertificateRenderInput(context.design, {
+    recipientName: context.studentName,
+    courseName: context.path.name,
+    courseDescription: context.path.description ?? '',
+    orgName: context.orgName,
+    orgLogoUrl: context.orgLogoUrl,
+    certificateId: issued.certificateId,
+    issuedAt: issued.issuedAt
+  });
+}
+
+/**
+ * Pages the certificates issued for a path, valid and revoked; path tutors and org admins only.
+ */
+export async function listLearningPathCertificatesService(
+  pathId: string,
+  userId: string,
+  orgRoles: Record<string, number> | undefined,
+  query: { page: number; limit: number; search?: string }
+) {
+  const path = await resolveLearningPath(pathId);
+  await assertCanManageLearningPath(path, userId, orgRoles);
+
+  const { items, total } = await listLearningPathCertificateIssues(path.id, query);
+  const totalPages = Math.ceil(total / query.limit);
+
+  return { items, pagination: { page: query.page, limit: query.limit, total, totalPages } };
+}
+
+/**
+ * Render input for the valid certificate a path member earned, as the member would download it; path tutors and
+ * org admins only. Throws 403 UPGRADE_REQUIRED without a certificates plan and 404 when no valid certificate exists.
+ */
+export async function assembleLearningPathMemberCertificateRender(
+  pathId: string,
+  memberId: string,
+  userId: string,
+  orgRoles?: Record<string, number>
+): Promise<CertificateRenderInput> {
+  const path = await resolveLearningPath(pathId);
+  await assertCanManageLearningPath(path, userId, orgRoles);
+  await assertCertificatesEnabled(path.organizationId);
+
+  const member = await getMemberById(memberId);
+
+  if (!member || member.learningPathId !== path.id) {
+    throw new AppError('Certificate not found', ErrorCodes.LEARNING_PATH_CERTIFICATE_NOT_FOUND, 404);
+  }
+
+  const issued = await getLearningPathCertificate(member.id);
+
+  if (!issued || issued.status !== 'valid') {
+    throw new AppError('Certificate not found', ErrorCodes.LEARNING_PATH_CERTIFICATE_NOT_FOUND, 404);
+  }
+
+  const issuedRecord = { certificateId: issued.certificateId, issuedAt: issued.issuedAt };
+
+  return assembleLearningPathCertificateRender(path.id, member.profileId, {}, issuedRecord);
+}

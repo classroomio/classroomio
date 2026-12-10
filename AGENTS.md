@@ -10,6 +10,22 @@ This document collects implementation rules and workflow conventions for code ch
 
 **Load [`skills/security-audit/SKILL.md`](skills/security-audit/SKILL.md) when reviewing or writing a change that touches a trust boundary:** auth, sessions, API keys, roles and permissions, org/tenant isolation, file uploads and downloads, webhooks, payments, user-controlled HTML or URLs, or LLM/MCP tool input. Use its guidance mode for these reviews. Run its full six-phase audit only when someone explicitly asks for a security audit, pen test, or comprehensive security review. For public API routes and MCP tools, apply it alongside [`skills/public-api-review/SKILL.md`](skills/public-api-review/SKILL.md).
 
+### Value-bearing endpoints (mandatory on every PR)
+
+A value-bearing endpoint changes or reads **credits, plans, billing, licenses, limits, roles, API keys or enrollment state**. Every PR that adds or edits one must satisfy all of these, and reviewers block the merge if any is missing:
+
+1. **Who may call it is named in the PR.** Server-to-server and provider-callback routes (Polar, webhooks, jobs, `/internal`) use `apiKeyMiddleware` only. Never `authOrApiKeyMiddleware`, `authMiddleware`, or `orgAdminMiddleware` on them: a session, even an admin's, is a customer, not the provider. An org admin is a customer of ClassroomIO and must never be able to grant themselves paid value.
+2. **The route can only record what the provider already did.** A payment-recording route verifies the provider event (signature or order lookup) before crediting, takes amounts from that event rather than from the body, and is idempotent on the provider's order id.
+3. **No body- or header-supplied identity is trusted.** `orgId`, `userId` and `triggeredBy` come from the session, the key, or the verified provider event. Where an id arrives in the request, prove it belongs to the caller's org in the same query.
+4. **Find every writer.** When you touch a table that holds value (`ai_credit_balance`, `ai_credit_purchase`, `organization_plan`, limits), grep for every function and route that writes it and list them in the PR. A fix to one route is not done until the others are confirmed safe or removed. Delete routes nothing calls.
+5. **Balances change atomically.** Use `balance = balance + $n` in one statement or a transaction, never read-then-write.
+6. **A regression test per boundary.** Test that a session caller (member, admin, and a user of another org) is rejected, and that the server key is accepted.
+7. **Listings are scoped.** A route returning organization rows needs a filter and the public org shape. Never return every tenant, plan ids or billing ids to a session.
+8. **Revocation follows the principal.** Demoting or removing a user revokes their keys or makes key use re-check their current role. Plan gates apply per request, not only at key creation.
+9. **The route-guard manifest is updated deliberately.** `apps/api/src/__tests__/route-guards.manifest.json` records the guard of every API route and `route-guards.test.ts` fails when a route or its guard changes. After confirming who may call the route, run `pnpm --filter @cio/api route-guards:update` and commit the manifest in the same PR. A reviewer reads the manifest diff first: a new `(none)` or session-only entry, or any guard that got weaker, blocks the merge.
+
+If the change is in this area, load [`skills/security-audit/SKILL.md`](skills/security-audit/SKILL.md) and read its "ClassroomIO project rules" section before writing code.
+
 ## Research Requirements
 
 When a task requires factual information (API specifications, context window sizes, library versions, pricing, rate limits, etc.), **look it up** using web search. Do not rely on educated guesses or assumptions from training data. If you're unsure whether something is a guess, look it up anyway.
@@ -338,6 +354,17 @@ For response shapes that need a small normalization (e.g. API returns `JSONValue
 
 ### API Class Pattern
 API classes handle all logic; components should be thin.
+
+### Reuse data the app already loads
+
+Before adding an endpoint, query, API method or store, find where the app already loads that data: a feature store in `api/*.svelte.ts`, a page `load`, or an existing route. When a page already loads the rows a new surface needs (a picker, switcher, dialog or widget), read that store. Do not fetch the same rows again into a second store.
+
+- **Fetch only when the store has nothing to reuse,** and fetch through the store's own loader so every reader benefits. Show a skeleton only for that first fetch; after that, render the store.
+- **A list store records what it holds.** A list that can hold filtered rows or another org's rows keeps a `ListScope` (`$lib/utils/functions/list-scope.ts`): the `orgId` and a query key, `''` for the unfiltered list. Set it everywhere the list is written: page `load` seeding and every loader. Readers check `canReuseList` or `isListFor`. Never treat a filtered or other-org list as complete.
+- **Search in a secondary surface stays local.** Searching inside a picker must not overwrite the store a page renders. Call the same endpoint with the same query shape, and keep the results in the surface.
+- **Extend, don't duplicate.** If an existing endpoint returns the right rows but lacks a field, add the field to that endpoint (with API and MCP parity) instead of adding a new endpoint.
+
+Example: the sidebar switchers read `coursesApi.orgCourses`, `coursesApi.enrolledCourses`, `learningPathApi.paths` and `cohortApi.cohorts`. They fetch only when the matching store is empty, or holds another org's list or a differently filtered list.
 
 ### Dashboard API error handling
 - `BaseApi.execute()` normalizes every failure (except aborted requests,
@@ -838,6 +865,7 @@ Certificate templates in `packages/certificates/src/templates/` render fixed-dim
 - Reset modal/form state in close/submit handlers or `onOpenChange`, not in `$effect` tied to a steady “closed” condition
 - Mutate bound `$state` object fields in place when clearing forms (don't reassign the whole object)
 - Load org-scoped page data in an `$effect` that waits for `$currentOrg.id` (see **Loading org-scoped page data**)
+- Read data another page already loads from its store, and fetch only when the store has nothing reusable (see **Reuse data the app already loads**)
 - Show skeleton cards until the first card payload arrives (see **Skeleton cards**)
 - Use `ScrollToTop` (`@cio/ui/custom/scroll-to-top`) on any page whose main column can overflow the viewport (see **Scroll to top**)
 - Add `testId` on `@cio/ui` wrappers or shell surfaces when Playwright needs a stable hook (see **E2E test hooks**)
@@ -859,6 +887,7 @@ Certificate templates in `packages/certificates/src/templates/` render fixed-dim
 - Use `new Set()`/`new Map()` for mutable reactive state — use `SvelteSet`/`SvelteMap` instead
 - Wrap `SvelteSet`/`SvelteMap` in `$state()` — they are already reactive
 - **Use `$effect` to reset form/modal state whenever a boolean is false** — use `onOpenChange` or explicit handlers on close instead
+- **Add an endpoint, API method or store for data the app already loads**: read the existing store, and keep search results in secondary surfaces local (see **Reuse data the app already loads**)
 - **Fetch org-scoped page data in `onMount`** — the org id is often still empty, so a full reload no-ops and the next client navigation is what finally loads (see **Loading org-scoped page data**)
 - **Leave a card row blank on first load** — show skeleton cards until cards exist, including the gap before the request starts (see **Skeleton cards**)
 - **Reassign whole bound state objects to clear forms** (e.g. `fields = {}`) — mutate properties in place
@@ -890,6 +919,8 @@ For public API design, security, contracts, MCP/API-key behavior, and dashboard 
 
 - [ ] **Parity**: A dashboard capability ships with its `/public-api/v1` endpoint and MCP tool (see [Dashboard, public API and MCP parity](#dashboard-public-api-and-mcp-parity))
 
+- [ ] **Value-bearing check**: If the route touches credits, plans, billing, licenses, roles or keys, every item in [Value-bearing endpoints](#value-bearing-endpoints-mandatory-on-every-pr) is satisfied and stated in the PR description
+- [ ] **Guard declared**: The route's auth middleware matches who actually calls it (server key, org admin, org member, course team). A route guarded only by `authMiddleware` takes no org or user id from the request
 - [ ] **Validation**: Schema in `packages/utils/src/validation/{entity}/`
 - [ ] **Query**: Pure functions in `packages/db/src/queries/{domain}/`
 - [ ] **Service**: Business logic in `apps/api/src/services/`
@@ -955,7 +986,7 @@ When moving from `apps/dashboard/src/lib/components/` to `apps/dashboard/src/lib
 
 ## Cursor Cloud specific instructions
 
-The full setup/run flow lives in `README.md` and `DEV_SETUP_NOTES.md`. The notes below cover only the non-obvious, cloud-VM-specific caveats. The update script already runs `pnpm install` on startup.
+The full setup/run flow lives in `apps/docs/content/docs/contributing/devs.mdx` (the Developers Guide). The notes below cover only the non-obvious, cloud-VM-specific caveats. The update script already runs `pnpm install` on startup.
 
 ### Node version (important)
 The sandbox injects `/exec-daemon/node` (Node 22) at the front of `PATH`, so a bare `node`/`pnpm` runs under Node 22 even though the repo requires Node `^24.22.1` (`.nvmrc`). Node 24.22.1 is installed via nvm and set as the nvm default. Before running any `pnpm`/dev command, prepend the repo Node to `PATH`:

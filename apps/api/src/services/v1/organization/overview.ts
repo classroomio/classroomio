@@ -42,7 +42,7 @@ async function readSection(
       };
     }
     case 'loginActivity': {
-      const key = publicApiAnalyticsKey(section, orgId, days);
+      const key = publicApiAnalyticsKey(section, 'v2', orgId, days);
 
       return cachedRead(key, PUBLIC_API_LOGIN_ACTIVITY_TTL_SECONDS, () => getStudentLoginActivity(orgId, days, true));
     }

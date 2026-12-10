@@ -100,7 +100,7 @@ export function registerCourseMemberTools(server: McpServer, apiClient: Classroo
 
   server.tool(
     'enroll_course_student',
-    `Enroll a student by email — the idempotent grant for anyone, joined or pending; a repeat changes nothing except sending an invite email that was never sent; ${COURSE_TEAM_RULE}. Anyone who has not joined gets the course on their single organization invite (a new email becomes a pending member and uses a student seat) and joins the course when they accept. Fails with 409 for an admin, tutor or archived member email; new invites count toward the create_course_invite hourly limit.`,
+    `Enroll a student by email — the idempotent grant for anyone, joined or pending; a repeat changes nothing except sending an invite email that was never sent; ${COURSE_TEAM_RULE}. Anyone who has not joined gets the course on their single organization invite (a new email becomes a pending member and uses a student seat) and joins the course when they accept. Fails with 409 for an admin, tutor or archived member email; new invites count toward the create_course_invite hourly limit. activate: true (org admins only) skips the invite and makes the student active at once, creating their account if needed, and name fills in the name on their certificates when this call activates them, their name is blank or their email prefix, and their account is in no other organization; sendEmail still controls the welcome email.`,
     enrollCourseStudentShape,
     WRITE,
     async (args) => {

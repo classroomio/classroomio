@@ -101,7 +101,9 @@ describe('v1 cohort invite service', () => {
       alreadyEnrolled: 0,
       invited: 0,
       emailsSent: 1,
-      details: []
+      details: [],
+      skippedPathOnlyCourses: [],
+      skippedPathOnlyCourseNames: []
     });
     const payload = { profileIds: ['11111111-1111-4111-8111-111111111111'], sendEmail: true };
 

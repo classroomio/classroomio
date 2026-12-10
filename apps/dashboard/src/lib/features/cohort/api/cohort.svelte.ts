@@ -29,11 +29,15 @@ import { get } from 'svelte/store';
 import { untrack } from 'svelte';
 import { isStudentExperience } from '$lib/utils/store/app';
 import { snackbar } from '$features/ui/snackbar/store';
+import type { ListScope } from '$lib/utils/functions/list-scope';
+
+export const ENROLLED_COHORTS_SCOPE_QUERY = 'enrolled';
 import { t } from '$lib/utils/functions/translations';
 import { ErrorCodes } from '@cio/utils/constants';
 
 class CohortApi extends BaseApiWithErrors {
   cohorts = $state<Cohort[]>([]);
+  cohortsScope = $state<ListScope | null>(null);
   cohort = $state<CohortDetail | null>(null);
   members = $state<CohortMember[]>([]);
   courses = $state<CohortCourse[]>([]);
@@ -56,6 +60,12 @@ class CohortApi extends BaseApiWithErrors {
     this.cohorts = this.cohorts.map((item) => (item.id === cohortId ? { ...item, courseCount } : item));
   }
 
+  /** Seeds the cohort list from a page `load`, recording which org it belongs to. */
+  setCohorts(cohorts: Cohort[], orgId: string) {
+    this.cohorts = cohorts;
+    this.cohortsScope = { orgId, query: '' };
+  }
+
   async listCohorts() {
     const org = get(currentOrg);
     if (!org.id) return;
@@ -63,7 +73,7 @@ class CohortApi extends BaseApiWithErrors {
     await this.execute<typeof classroomio.cohort.$get>({
       requestFn: () => classroomio.cohort.$get({ query: { organizationId: org.id } }),
       onSuccess: (data) => {
-        this.cohorts = data.data;
+        this.setCohorts(data.data, org.id);
       },
       logContext: 'listCohorts'
     });
@@ -498,10 +508,13 @@ class CohortApi extends BaseApiWithErrors {
   // LMS — enrolled cohorts
 
   async listEnrolledCohorts() {
+    const orgId = get(currentOrg).id;
+
     await this.execute<typeof classroomio.cohort.enrolled.$get>({
       requestFn: () => classroomio.cohort.enrolled.$get({}),
       onSuccess: (data) => {
         this.cohorts = data.data;
+        this.cohortsScope = { orgId, query: ENROLLED_COHORTS_SCOPE_QUERY };
       },
       logContext: 'listEnrolledCohorts'
     });

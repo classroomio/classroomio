@@ -1,10 +1,10 @@
 ---
 title: 'Zapier triggers and actions'
 description: 'Reference guide for all 14 instant triggers and 11 actions available in the ClassroomIO Zapier app.'
-last_reviewed: '2026-11-12'
+last_reviewed: '2026-12-04'
 ---
 
-The ClassroomIO Zapier app provides instant triggers and actions to connect your academy to thousands of tools like CRMs, spreadsheets, messaging apps, and email platforms without writing code.
+The [ClassroomIO Zapier app](https://zapier.com/apps/classroomio/integrations) provides instant triggers and actions to connect your academy to thousands of tools like CRMs, spreadsheets, messaging apps, and email platforms without writing code.
 
 :::info[Plan requirement]
 Zapier triggers and actions require an Early Adopter or Enterprise plan on ClassroomIO cloud.
@@ -20,7 +20,7 @@ If your Zap's hook endpoint is unreachable, ClassroomIO retries the event for ab
 
 :::
 
-![ClassroomIO + HubSpot page with the connected status, popular Zaps and related apps](./images/zapier-triggers-and-actions/overview.webp)
+ClassroomIO's [page on Zapier](https://zapier.com/apps/classroomio/integrations) lists the same triggers and actions, and has a page for each app you can pair it with, for example [ClassroomIO + HubSpot](https://zapier.com/apps/classroomio/integrations/hubspot).
 
 Every trigger returns the event fields listed below plus the shared envelope fields `id`, `event_type`, `occurred_at`, and `organization`. Course events also include a `links` object with three labelled URLs: **Admin Course URL** (the course in your dashboard), **Student Course URL** (the learner's course view), and **Course Landing Page URL** (the public course page, filled only when the course is published and has a slug). Organization and cohort events label the first two **Admin URL** and **Student URL**, and their landing URL is empty.
 
@@ -221,7 +221,8 @@ All create actions that take a student accept the student's email address, not a
 ### 10. Add Student to Cohort
 
 - **Key**: `add_cohort_member`
-- **Description**: Adds a student to a cohort. A student who has not joined your organization is emailed an organization invite carrying the cohort, which takes a student seat.
+- **Description**: Adds a student to a cohort.
+- **Not joined yet**: A student who has not joined your organization is emailed an organization invite carrying the cohort, which takes a student seat.
 - **Inputs**: `Cohort` (required), `Student Email` (required), `Name` (optional).
 - **Outputs**: `added[]` (`id`, `cohortId`, `profileId`, `roleId`, `email`, `createdAt`), `invited[]` (`index`, `email`, `status` = `invited`, `already_invited`, `enrolled` or `already_enrolled`, `inviteId`), `errors[]`. An admin or tutor email fails the step.
 - **Repeat behavior**: Re-running for an existing member fails with "already a member". Repeating an invite reports `already_invited`.

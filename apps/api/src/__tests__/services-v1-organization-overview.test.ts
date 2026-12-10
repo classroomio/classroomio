@@ -111,7 +111,11 @@ describe('public API organization overview service', () => {
 
     expect(cachedRead).toHaveBeenCalledTimes(2);
     expect(cachedRead).toHaveBeenCalledWith('public-api:analytics:summary:org-1', 600, expect.any(Function));
-    expect(cachedRead).toHaveBeenCalledWith('public-api:analytics:loginActivity:org-1:7', 86_400, expect.any(Function));
+    expect(cachedRead).toHaveBeenCalledWith(
+      'public-api:analytics:loginActivity:v2:org-1:7',
+      86_400,
+      expect.any(Function)
+    );
     expect(getOrganizationOverview).toHaveBeenCalledWith(ORG_ID, undefined, true);
     expect(getStudentLoginActivity).toHaveBeenCalledWith(ORG_ID, 7, true);
   });

@@ -19,8 +19,8 @@ tsx scripts/upload-openapi-spec.ts
 ## Examples
 
 ```bash
-# Generate spec locally only
-pnpm upload:openapi
+# Write the spec into apps/docs without uploading
+pnpm upload:openapi --docs
 ```
 
 ## Environment Variables

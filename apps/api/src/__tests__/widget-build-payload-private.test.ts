@@ -19,6 +19,7 @@ function course(id: string, overrides: Partial<BuildWidgetPayloadCourse> = {}): 
     price: 'Free',
     lessonCount: 1,
     exerciseCount: 0,
+    activityCount: 0,
     createdAt: '2026-01-01T00:00:00.000Z',
     tags: [],
     ...overrides

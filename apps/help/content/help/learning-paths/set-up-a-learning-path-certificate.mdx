@@ -1,0 +1,70 @@
+---
+title: Set up a learning path certificate
+description: Issue one certificate when a student finishes every course in a learning path, design it, set its certificate ID format, and control downloads.
+last_reviewed: '2026-12-10'
+---
+
+A learning path certificate is issued when a student completes every course in the path. Turn on **Allow students download certificate** in the path's **Certificates → Settings** to start issuing it, and use **Design** to choose how it looks.
+
+![Learning path Certificates page with the Design tab and the active certificate design](./images/set-up-a-learning-path-certificate/overview.webp)
+
+:::info[Paid plan required]
+On ClassroomIO Cloud, path certificates need a paid plan. On the Free plan, the certificate controls are disabled and **Certificates** offers an upgrade.
+:::
+
+## How students earn it
+
+- A student qualifies when they complete every course in the path. Each course counts as complete under its own [completion rules](/deliver-and-engage/set-certificate-eligibility-rules): every required lesson, exercise and SCORM activity, with optional items left out.
+- ClassroomIO issues the certificate automatically at that moment, but only while **Allow students download certificate** is on. Turning it on later issues certificates to students who had already finished.
+- A path with no courses can't be completed.
+- When a student finishes the path, they also receive a completion email that says whether a certificate is ready.
+
+The path certificate is separate from each course's own certificate. It uses the path's name and description, and you design it once for the path. Students can still earn each course's certificate when that course issues one.
+
+## Design the certificate
+
+### 1. Open Certificates
+
+Open the learning path and select **Certificates** in its sidebar. The page shows how many certificates have been awarded.
+
+### 2. Open the editor
+
+On the **Design** tab, check **Active design** for the current template, accent color and signatories, then select **Customize design**.
+
+### 3. Choose the design
+
+In the full-screen editor, pick a template, edit the subtitle and description, add up to two signatories with a name, role and signature image, and choose the accent color. Use the export options to download a PDF or PNG preview.
+
+### 4. Set the certificate ID format
+
+Under **Certificate ID format**, type the pattern for each certificate's ID. Use `{seq}` for a unique random reference, `{year}` for the issue year and `{month}` for the month. `{seq}` is required. The default is `N° {seq}`, which prints on an issued certificate as, for example, `N° 3F9A1C0B7D2E4F6A81B3`.
+
+Each issued certificate keeps the ID and date it was issued with, even if you change the format later.
+
+## Turn on issuing and downloads
+
+1. On the **Settings** tab, under **Rules**, turn on **Allow students download certificate**.
+2. Select **Save changes**. ClassroomIO shows "Certificate settings saved".
+
+Students download the certificate from the learning path's page in the LMS, as a PDF or PNG.
+
+:::warning[Turning the switch off stops downloads]
+While **Allow students download certificate** is off, students can't download a certificate they already earned, and no new certificates are issued.
+:::
+
+A student can download their certificate only while all of these are true:
+
+- they have completed the path;
+- they are still a member of the path and of your organization;
+- **Allow students download certificate** is on and your plan includes certificates.
+
+If you add a course to the path, students who had finished go back to in progress and can download the certificate again once they complete the new course.
+
+The path's public landing page shows a certificate section only while downloads are on and the landing page's **Certificate** section is set to display.
+
+## Related guides
+
+- [Set up a learning path landing page and pricing](/learning-paths/set-up-a-learning-path-landing-page-and-pricing) — show the certificate on the public page
+- [Add and reorder courses in a learning path](/learning-paths/add-and-reorder-courses-in-a-learning-path) — what counts as completing each course
+- [Design a course certificate](/deliver-and-engage/design-a-course-certificate) — certificates for a single course
+- [View and download your certificates](/learner-guides/view-and-download-your-certificates) — what students see

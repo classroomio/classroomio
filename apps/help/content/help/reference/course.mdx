@@ -3,14 +3,14 @@ title: Course
 description: Overview of courses in ClassroomIO — lifecycle, settings, admin areas, and links to detailed guides.
 ---
 
-A **course** in ClassroomIO is a container for lessons, exercises, people, and settings. Students enroll into a course to access its content in the LMS. This page summarizes how courses work for admins. For step-by-step setup, start with [Create Your First Course](/get-started/create-first-course).
+A **course** in ClassroomIO is a container for lessons, exercises, SCORM activities, people, and settings. Students enroll into a course to access its content in the LMS. This page summarizes how courses work for admins. For step-by-step setup, start with [Create Your First Course](/get-started/create-first-course).
 
 ## Course lifecycle
 
 | State                   | Meaning                                                                                                                                                                                                                                                                                 |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Draft / unpublished** | Not visible in Explore or on the public landing page; open self-enrollment is blocked. Email invitations from **Invite Students** enroll students even before publication, and the reusable invite link can still be accepted, but students can't open the course until it is published |
-| **Published**           | Live on your academy; visible in Explore and on the public landing page                                                                                                                                                                                                                 |
+| **Published**           | Live on your academy; visible on the public landing page, and in Explore while self-enrollment is on                                                                                                                                                                                    |
 | **Private**             | Published but hidden from your landing page, Explore, search and widgets; students join only when you enroll them                                                                                                                                                                       |
 | **Deleted**             | Soft-deleted; no longer appears anywhere in the app                                                                                                                                                                                                                                     |
 
@@ -38,7 +38,7 @@ When you open a course from the **Courses** list, the sidebar gives you:
 | Area             | Purpose                                                                               |
 | ---------------- | ------------------------------------------------------------------------------------- |
 | **News Feed**    | Course news feed; students see it when your organization enables the course news feed |
-| **Content**      | Lessons, sections, exercises, media                                                   |
+| **Content**      | Lessons, sections, exercises, SCORM activities, media                                 |
 | **Certificates** | Certificate design and issued certificates; hidden from students on the Free plan     |
 | **Analytics**    | Summary cards, score charts, Students table                                           |
 | **Attendance**   | Appears for **Live class** courses; session attendance                                |
@@ -50,9 +50,11 @@ When you open a course from the **Courses** list, the sidebar gives you:
 | **AI Tutor**     | Appears unless your deployment turns the AI assistant off; course-scoped tutor        |
 | **Settings**     | Publish, self-enrollment, course type, links                                          |
 
+A **SCORM course** replaces **Content** with **Package**, where its single package and package settings live.
+
 ## People and enrollment
 
-The **People** tab lists everyone in the course group. Members appear when they enroll or when you add them from **Add people**. People you invited by email who have not joined yet appear after the joined members (or alone under **Filter → Status → Invited**), marked **Pending** or **Expired**. The row menu offers **Resend invite**, and **Revoke access to this course** on pending rows.
+The **People** tab lists everyone in the course group. Members appear when they enroll or when you add them from **Add people**. People you invited by email who have not joined yet appear after the joined members (or alone under **Filter → Status → Invited**), marked **Pending** or **Expired**, until they join or an admin activates them through the API. The row menu offers **Resend invite**, and **Revoke access to this course** on pending rows.
 
 Enrollment paths (public, invite link, admin assignment, paid) are documented in [How Course Enrollment Works](/manage-students/course-enrollment). For sending invites, see [Invite Students](/manage-students/invite-students).
 
@@ -65,6 +67,8 @@ After enrolling, students open the course from **Home** or **My Learning** in th
 - [How the Admin Dashboard Works](/organization-and-team/admin-dashboard)
 - [Create Your First Course](/get-started/create-first-course)
 - [Course Types](/create-and-deliver/course-types)
+- [Create a SCORM course](/build-courses/create-a-scorm-course)
+- [Add a SCORM package to a course](/build-courses/add-a-scorm-package)
 - [How Course Enrollment Works](/manage-students/course-enrollment)
 - [Invite Students](/manage-students/invite-students)
 - [Create a Course Landing Page](/publish-and-brand/course-landingpage)

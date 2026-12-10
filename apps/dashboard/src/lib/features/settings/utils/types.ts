@@ -32,3 +32,6 @@ export type BillingPortalAccess =
   | { status: 'allowed'; customerId: string }
   | { status: 'forbidden' }
   | { status: 'no-customer' };
+
+export type TeamMemberStatusTab = 'all' | 'active' | 'pending';
+export type TeamMemberRoleFilter = 'all' | 'admin' | 'tutor';

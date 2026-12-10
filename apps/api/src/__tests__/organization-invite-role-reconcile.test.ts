@@ -49,14 +49,27 @@ vi.mock('@cio/db/queries/organization', () => ({
 }));
 
 vi.mock('@cio/db/queries/course', () => ({ getCourseGroupIds: vi.fn() }));
-vi.mock('@cio/db/queries/group', () => ({ enrollUsersInCourseGroups: vi.fn() }));
+vi.mock('@cio/db/queries/group', () => ({
+  enrollUsersInCourseGroups: vi.fn(),
+  linkPendingStudentGroupMembers: vi.fn().mockResolvedValue([])
+}));
 vi.mock('@cio/core/utils/redis/org-stats-cache', () => ({ invalidateOrgStats: vi.fn() }));
 vi.mock('@cio/db/queries/cohort', () => ({
   addCohortMember: vi.fn(),
   getCourseIdsByCohortIds: vi.fn(),
   getExistingCohortMembers: vi.fn()
 }));
-vi.mock('@cio/core/config/dashboard-url', () => ({ getAppBaseUrl: vi.fn(() => 'https://app.test') }));
+vi.mock('@cio/db/queries/learning-path', () => ({
+  getOrgLearningPathsByIds: vi.fn()
+}));
+vi.mock('@api/services/learning-path/member-management', () => ({
+  enrollProfileInLearningPath: vi.fn()
+}));
+vi.mock('@cio/core/config/dashboard-url', () => ({
+  getAppBaseUrl: vi.fn(() => 'https://app.test'),
+  buildTeamInviteLink: vi.fn((token: string) => `https://app.test/invite/${encodeURIComponent(token)}`),
+  buildOrgInviteLink: vi.fn((token: string) => `https://app.test/invite/${encodeURIComponent(token)}`)
+}));
 vi.mock('@api/services/organization/student-limit', () => ({
   assertStudentCapacityOrThrow: vi.fn(),
   buildStudentMilestoneNotification: vi.fn(() => null),
@@ -68,15 +81,37 @@ vi.mock('@cio/core/services/organization/identity-binding', () => ({
     createdMember: false,
     linkedPendingMember: false,
     claimed: { groups: 0, cohorts: 0, programs: 0, removedDuplicates: 0, courseIds: [], cohortIds: [] },
-    claimEnrollment: { enrolledMembers: [], complianceRecords: [], cohortMembers: [] },
-    fulfilled: { orgInvites: [], courseInvites: [], courseIds: [], cohortIds: [], skippedCourseInviteIds: [] },
-    enrollment: { enrolledMembers: [], complianceRecords: [], cohortMembers: [] },
+    claimEnrollment: {
+      enrolledMembers: [],
+      complianceRecords: [],
+      cohortMembers: [],
+      enrolledCount: 0,
+      skippedPathOnlyCourseIds: [],
+      enrolledPathIds: []
+    },
+    fulfilled: {
+      orgInvites: [],
+      courseInvites: [],
+      courseIds: [],
+      cohortIds: [],
+      pathIds: [],
+      skippedCourseInviteIds: []
+    },
+    enrollment: {
+      enrolledMembers: [],
+      complianceRecords: [],
+      cohortMembers: [],
+      enrolledCount: 0,
+      skippedPathOnlyCourseIds: [],
+      enrolledPathIds: []
+    },
     seatCheck: null
   }))
 }));
 vi.mock('@api/utils/org', () => ({
   parseCourseIdsFromInviteMetadata: vi.fn(() => []),
   parseCohortIdsFromInviteMetadata: vi.fn(() => []),
+  parsePathIdsFromInviteMetadata: vi.fn(() => []),
   parseFullnameFromInviteMetadata: vi.fn((metadata: { fullname?: string } | undefined) => metadata?.fullname)
 }));
 // Mocked to sidestep Vite's nested-subpath resolution quirk on `@cio/*` exports.

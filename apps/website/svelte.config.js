@@ -31,6 +31,14 @@ const mdsvexOptions = {
 
 const config = {
   kit: {
+    prerender: {
+      handleHttpError: ({ status, message }) => {
+        if (status >= 500) throw new Error(message);
+
+        console.warn(message);
+      },
+      handleMissingId: 'warn'
+    },
     adapter: adapter({
       config: 'wrangler.jsonc',
       platformProxy: {

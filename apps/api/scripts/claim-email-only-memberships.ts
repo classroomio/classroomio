@@ -55,7 +55,7 @@ async function claimForCandidate(candidate: TEmailOnlyClaimCandidate) {
       tx,
       { orgId: candidate.organizationId, email: candidate.email, profileId: candidate.profileId },
       {
-        ensureComplianceEnrollmentRecords: (courseIds, profileIds, dbClient) =>
+        ensureCompliance: (courseIds, profileIds, dbClient) =>
           ensureComplianceEnrollmentRecordsForProfiles(courseIds, profileIds, dbClient ?? tx)
       }
     );

@@ -522,6 +522,21 @@ exports[`public API team and audience update contract > ZPublicApiTeamMemberResp
     "id": {
       "type": "number",
     },
+    "invitedAt": {
+      "description": "When their organization membership was created: the invite date for new invitees, or the original join date for people promoted from student",
+      "type": "string",
+    },
+    "lastActiveAt": {
+      "anyOf": [
+        {
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "When they last signed in or used this organization; null if they never have",
+    },
     "locale": {
       "anyOf": [
         {
@@ -580,6 +595,8 @@ exports[`public API team and audience update contract > ZPublicApiTeamMemberResp
     "locale",
     "roleId",
     "verified",
+    "lastActiveAt",
+    "invitedAt",
   ],
   "type": "object",
 }

@@ -39,7 +39,8 @@ export async function inviteStudentsToCohort(
       cohortIds: [cohortId],
       sendEmail: data.sendEmail,
       allCourses: false,
-      allCohorts: false
+      allCohorts: false,
+      allPaths: false
     },
     invitedByProfileId,
     source
@@ -145,7 +146,8 @@ export async function resendCohortInvite(cohortId: string, email: string, invite
       cohortIds: [cohortId],
       sendEmail: true,
       allCourses: false,
-      allCohorts: false
+      allCohorts: false,
+      allPaths: false
     },
     invitedByProfileId,
     'dashboard',

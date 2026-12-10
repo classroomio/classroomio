@@ -289,7 +289,7 @@ The lesson block canvas is split into a reusable **container** and **block bodie
 
 **Container**
 
-- `Block.List` hosts ordering (drag and drop via `svelte-dnd-action`), the gap `+` rows, the scroll rail and active-block tracking, the insert highlight, and the drag hint. It is generic over `T extends { id: string }` and takes `items`, `editable`, `spacingClass`, `addChoices`, `onAdd(type, index)`, optional `addAiLabel` / `addAiShortcut` / `onAddAi()` for the gap menu's Ask AI button, `addNewLabel` for the New badge on `isNew` choices, `addMoreChoices` (with `addMoreLabel`, `addSearchLabel`, `addNoResultsLabel`, `addComingSoonLabel`) for an All blocks tile in the gap menu, `gapTestId` for the gap `+`, `onReorder(items)`, and a `renderItem({ item, index, total, highlighted })` snippet. While a gap menu is open the other blocks dim. With no items it shows an `Empty` card illustrated with `MachineBlankLesson`; pass `emptyMachineHeading` with the translated label drawn on the machine (defaults to `LESSON`), or `emptyIcon` to show an icon instead. `emptyTitle` and `emptyDescription` show in both modes. Pass `emptyAction` to render an action inside the empty card in either mode, and `showRail={false}` when the list is embedded in a narrow panel.
+- `Block.List` hosts ordering (drag and drop via `svelte-dnd-action`), the gap `+` rows, the scroll rail and active-block tracking, the insert highlight, and the drag hint. It is generic over `T extends { id: string }` and takes `items`, `editable`, `spacingClass`, `addChoices`, `onAdd(type, index)`, optional `addAiLabel` / `addAiShortcut` / `onAddAi()` for the gap menu's Ask AI button, `addNewLabel` for the New badge on `isNew` choices, `addMoreChoices` (with `addMoreLabel`, `addSearchLabel`, `addNoResultsLabel`, `addComingSoonLabel`) for an All blocks tile in the gap menu, `gapTestId` for the gap `+`, `onReorder(items)`, and a `renderItem({ item, index, total, highlighted })` snippet. The scroll rail is a column of short horizontal dashes, one per block, with the active block drawn longer and in the primary colour. The dash under the pointer or focus grows the most and its neighbours grow in two decreasing steps. Hovering or focusing a dash opens a tooltip for that block with its title and optional description (Escape hides it until the pointer enters a dash, a dash receives focus, or the pointer leaves the rail), and clicking a dash scrolls to that block. Each dash's accessible name is `goToBlockLabel(index)` followed by the title and description. Pass `scrollRailLabel` (the rail's accessible name) and `goToBlockLabel(index)` (the start of each dash's accessible name), both required; `itemTitle(item, index)` sets the tooltip's main line (it falls back to `goToBlockLabel`) and `itemDescription(item, index)` adds a muted second line, omitted when empty. While a gap menu is open the other blocks dim. With no items it shows an `Empty` card illustrated with `MachineBlankLesson`; pass `emptyMachineHeading` with the translated label drawn on the machine (defaults to `LESSON`), or `emptyIcon` to show an icon instead. `emptyTitle` and `emptyDescription` show in both modes. Pass `emptyAction` to render an action inside the empty card in either mode, and `showRail={false}` when the list is embedded in a narrow panel.
 - `Block.Shell` renders a single block's frame: optional drag handle, type label, example badge, actions dropdown (`menuItems`), and the `highlighted` ring.
 - `AddBlock.Menu` is the between-block `+` row that opens a popover with a small `AddBlock.Grid` of `choices` and, when `aiLabel` and `onAi` are passed, an "Ask AI instead" `AddBlock.AiButton`. Pass `moreChoices` (with `moreLabel`, `searchLabel`, `noResultsLabel`, `comingSoonLabel`) to add an All blocks tile; it closes the popover and opens the All blocks drawer, and a block picked there is added at that gap. The popover opens above the `+` when it fits, below when only that side fits, and otherwise on the roomier side with a height cap so it scrolls instead of leaving the viewport. The `+` is always visible; the guide lines beside it appear when the row is hovered or focused.
 - `AddBlock.Grid` is a grid of choice tiles with neutral icons (`choices`, `label`, `size`, `newLabel`, `testId`, `onSelect`). A choice with `isNew` shows a `newLabel` pill on the tile's top edge; `AddBlock.Item` and `AddBlock.Menu` take the same `newLabel`. Pass `moreChoices` (with `moreLabel`, `searchLabel`, `noResultsLabel`, `comingSoonLabel`) to append an All blocks tile, which switches the grid to six columns and opens the same All blocks drawer as `AddBlock.Row`; pass `onMore` to open a drawer the host owns instead. `size="lg"` is the large empty-state grid: five columns (six with All blocks), two (three) when the grid is narrower than 480px. `size="sm"` is the gap menu: five columns, three below 380px.
@@ -421,7 +421,7 @@ Unified video player component supporting HTML5 video (direct MP4 and HLS via `h
 
 - **Native Vimeo SDK Integration**: Seamless playback with strict-origin referrer policy and unlisted privacy hash support (`?h=...`).
 - **Domain Privacy Error Recovery**: Automatically detects Vimeo `PrivacyError` events on domain-restricted videos, providing instructors with the exact host to whitelist and a live Retry button, while displaying a learner-friendly notice in learner mode.
-- **HLS Adaptive Streaming**: Plays master manifests through hls.js with automatic rendition selection. Segments are authorized by a short-lived signed cookie that the player renews before it expires, or by the viewer's session.
+- **HLS Adaptive Streaming**: Plays master manifests through hls.js with automatic rendition selection. Segments are authorized by a short-lived signed cookie that the player renews before it expires, or by the viewer's session. Players that cannot send cookies use a signed token in the manifest URL path (`/hls/<assetId>/t/<token>/<manifest path>`, valid for 4 hours).
 - **YouTube Embeds**: Lightweight iframe embed with responsive aspect-ratio wrappers.
 
 | Option                    | Purpose                                                                                                                                                                                                                                                                                                                                                                         |
@@ -475,11 +475,81 @@ Each item owns its own handler, so the component carries no behaviour: the consu
 
 See `Molecules/ComboButton` in Storybook.
 
+### Course card (`src/custom/course-card/`)
+
+Presentational course card used across the dashboard (LMS, explore, admin, certificate, and org landing surfaces). Import as `import { CourseCard, DEFAULT_COURSE_BANNER_IMAGE, type CourseCardLabels } from '@cio/ui'` (or from `@cio/ui/custom/course-card`).
+
+The card is **labels-driven and presentational**: all copy is passed in via `labels: CourseCardLabels` from the host, so dashboard wrappers supply translated strings. The surface is derived from the boolean flags in priority order: `isCertificateView` → `isAdmin` → `isExplore` → `isOnLandingPage` → `isLMS` → admin default. Each surface selects which data rows render (progress bar, completed badge, earned-on date, publish + student count, compliance status) and the default CTA label (`manage`, `viewCertificate`, `learnMore`, `reviewCourse`/`continueCourse`, `learnMore`). `ctaLabel` overrides the derived label.
+
+| Prop                                                                        | Description                                                                                |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `href`                                                                      | Course link; omitted when the card is explore-clickable                                    |
+| `title`                                                                     | Course title                                                                               |
+| `description`                                                               | Truncated course description                                                               |
+| `coverImage`                                                                | Banner image; falls back to `coverGradient` background                                     |
+| `coverGradient`                                                             | CSS gradient behind the banner (default green brand gradient)                              |
+| `typeBadge`                                                                 | `{ label, icon, iconClass }` pill rendered next to the course badge                        |
+| `visibilityBadge`                                                           | Extra pill (e.g. "Public") rendered next to the course badge                               |
+| `lessonCount`                                                               | Renders the lesson count row when provided                                                 |
+| `exerciseCount`                                                             | Renders the exercise count row when provided                                               |
+| `progressPercent`                                                           | Progress value 0–100; only shown on LMS surfaces                                           |
+| `status`                                                                    | Enrollment state; `COMPLETED` flips the CTA to "Review course" and shows a done badge      |
+| `totalStudents`                                                             | Enrolled-student count; only shown on admin surfaces                                       |
+| `isPublished`                                                               | Publish/unpublished badge; only shown on admin surfaces (`labels.published`/`unpublished`) |
+| `isPrivate`                                                                 | Adds a `labels.private` badge beside the publish badge on admin surfaces (default `false`) |
+| `certificateEarnedAt`                                                       | ISO date shown as "Earned on" on certificate surfaces                                      |
+| `certificateAvailable`                                                      | Certificate surface: shows the "View certificate" CTA only when `true` (default `false`)   |
+| `compliance`                                                                | `CourseCardCompliance` (`statusLabel`, `statusVariant`, `dateLabel`, `dateValue`)          |
+| `partOfPath`                                                                | `{ name, href }` link rendered as "Part of: {name}"                                        |
+| `isLMS` / `isExplore` / `isAdmin` / `isCertificateView` / `isOnLandingPage` | Surface flags                                                                              |
+| `ctaLabel`                                                                  | Overrides the surface-derived CTA label                                                    |
+| `onExploreClick`                                                            | When set on the explore surface, the whole card (and CTA) becomes a button that fires it   |
+| `overlay`                                                                   | Optional snippet rendered inside the cover (e.g. an admin dropdown)                        |
+| `tags`                                                                      | Optional snippet rendered below the description (e.g. tag overflow)                        |
+| `labels`                                                                    | `CourseCardLabels` object with all UI copy                                                 |
+
+The old snippet/pill-driven card is preserved as `CourseCardLegacy` (used by the classic org-landing theme); new code should use `CourseCard`.
+
+See `Molecules/CourseCard` in Storybook.
+
+### Learning path card (`src/custom/learning-path-card/`)
+
+Presentational card, badge, and progress bar for learning paths. Import as `import { LearningPathCard, LearningPathBadge, LearningPathProgress, type LearningPathCardLabels } from '@cio/ui'` (or from `@cio/ui/custom/learning-path-card`).
+
+`LearningPathCard` is labels-driven like the course card. The surface is derived from the same flag priority (`isCertificateView` → `isAdmin` → `isExplore` → `isOnLandingPage` → `isLMS` → admin default). The LMS surface shows progress, and is `done` when `certificateEarned` or `coursesCompleted === courseCount` with `courseCount > 0`. On the certificate surface, and on a `done` LMS card, the certificate badge and "View certificate" CTA show only when `certificateEarned`; without it there is no CTA; admin surfaces show a status badge (`status: 'DRAFT' | 'ACTIVE' | 'ARCHIVED'`) and a "Continue setup"/"Manage" CTA. `ctaLabel` overrides the derived label.
+
+| Prop                                                                        | Description                                                 |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `href`                                                                      | Path link                                                   |
+| `name`                                                                      | Path name                                                   |
+| `description`                                                               | Truncated path description                                  |
+| `coverGradient` / `coverImage`                                              | Banner background / image                                   |
+| `courseCount`                                                               | Number of courses in the path                               |
+| `totalHours`                                                                | Estimated duration                                          |
+| `progressPercent`                                                           | Overall progress 0–100                                      |
+| `coursesCompleted`                                                          | Courses completed so far                                    |
+| `certificateEarned`                                                         | A certificate exists: badge and "View certificate" CTA      |
+| `certificateEarnedAt`                                                       | ISO date shown as "Earned on" on certificate surfaces       |
+| `status`                                                                    | Admin status (`DRAFT` \| `ACTIVE` \| `ARCHIVED`)            |
+| `isLMS` / `isExplore` / `isAdmin` / `isCertificateView` / `isOnLandingPage` | Surface flags                                               |
+| `onExploreClick`                                                            | Fires when the whole card is clicked on the explore surface |
+| `ctaLabel`                                                                  | Overrides the surface-derived CTA label                     |
+| `overlay`                                                                   | Optional admin menu snippet rendered over the cover         |
+| `footer`                                                                    | Optional extra row below the action row                     |
+| `labels`                                                                    | `LearningPathCardLabels` object with all UI copy            |
+
+On hover or keyboard focus, the card fans its course covers. While the card is hovered or focused, `liftOnHover` (`lift-on-hover.ts`) pins it to the viewport at the `z-app-bar-elevated` layer and keeps it over the card's slot every frame, so it follows scrolling, resizing and layout shifts such as a collapsing sidebar. The fan renders above sidebars, sticky headers, neighbouring cards and ancestors that clip overflow (such as `Page.Body`), and the card goes back into the page once the fan has closed. The landing-page `LearningPathCard` uses the same attachment. Hosts don't need extra padding around the grid for the fan. In the dashboard, lay path cards out with the `grid-cols-cards` utility, which adds columns as space allows and keeps each card at least 17rem wide, or the full width of the grid when the grid is narrower than that.
+
+`LearningPathBadge` renders the small "Learning Path"/"Course" pill used on covers and rows (the `label` comes from the host; `onCover` switches to the translucent on-banner style). `LearningPathProgress` is a thin progress bar you can reuse in rows and heroes.
+
+See `Molecules/LearningPathCard` in Storybook.
 ### Machines (`src/custom/animation/machines/`)
 
 Isometric line illustrations that show a mechanism instead of describing it: grey hairlines everywhere and one moving part in the accent colour. Seven machines, one per marketing section: `MachineTrainingLine` (hero), `MachineRepeater` (problem), `MachineSpectrum` (education), `MachineCertificatePress`, `MachineBrandStand`, `MachineEventWire` and `MachineGlassBox` (pillars 2 to 5). Three more illustrate product states: `MachineBrokenTrack` (a block tips over a gap it cannot cross, and a playable runner game) for error pages, `MachineBlankLesson` (a blank lesson page whose title starts being written) for an empty lesson, and `MachineZapierNoZaps` (a switchboard where a cable plugs Zapier into Slack, HubSpot and email in turn while events travel out and replies travel back) for a Zapier page with no Zaps. The animation is SVG SMIL, so the drawings run without JavaScript. `MachineBrokenTrack` adds an optional game that does need JavaScript; without it the animation still plays. Under `prefers-reduced-motion` each machine freezes on the frame at `stillAt` seconds. Without a `label` the SVG is hidden from assistive tech; with one it is an `img`.
 
 The accent comes from `--primary` and the surface from `--muted`. Place a machine on a `--muted` card, or set `--machine-face` to the card colour so hidden lines stay hidden, and set `--machine-ink` to change the accent. Size it with the height or width you give it. Text inside the marketing drawings is placeholder copy (brand and domain names are placeholders). `MachineBrokenTrack` draws real UI strings, so pass translated labels. Use the marketing machines for ClassroomIO-branded surfaces only, not org sites. `MachineBrokenTrack` and `MachineBlankLesson` carry no brand text and take the accent from `--primary`, so they are safe on org sites too. `MachineZapierNoZaps` draws fixed, untranslated labels (CLASSROOMIO, ZAPIER, SLACK, HUBSPOT, EMAIL), so keep it on admin screens. `MachineBlankLesson` draws a `LESSON` caption; pass `heading` with translated text.
+
+Machine styles live in the global `machines.css`, which `src/index.css` imports, not in a scoped `<style>` block. SvelteKit loads the CSS of chunks it reaches through a dynamic import lazily, so scoped styles painted server-rendered machines solid black until hydration. The host app must load `@cio/ui/output.css` (the dashboard, website, course-app, embeds and Storybook already do); without it, machines render unstyled.
 
 | Prop                   | Type                                 | Default                  | Description                                                                                                                                                                          |
 | ---------------------- | ------------------------------------ | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -628,7 +698,7 @@ The logos are path data in `ai-client-icons.ts` (simple-icons, CC0, plus the Ope
 
 ### Checklist item (`src/custom/checklist-item/`)
 
-One row of a checklist: media, title, optional description and an action. A completed item strikes through its text, swaps its media for a green check and its action for a disabled `doneLabel` button, shows a not-allowed cursor, and ignores clicks. Used by the setup checklist and the Zapier invite steps. The host passes translated text.
+One row of a checklist: media, title, optional description and an action. A completed item strikes through its text, swaps its media for a green check and its action for a disabled `doneLabel` button, shows a not-allowed cursor, and ignores clicks. Used by the setup checklist. The host passes translated text.
 
 | Prop          | Type         | Default     | Description                                          |
 | ------------- | ------------ | ----------- | ---------------------------------------------------- |
@@ -824,6 +894,18 @@ Registry and naming rules: `e2e/README.md` and AGENTS.md § E2E test hooks.
 </script>
 
 <ChevronsUpDownIcon size={16} ariaHidden />
+```
+
+## Package check
+
+`PackageCheckIcon` is the moving package check. Hovering it draws the check mark over 500ms, then it settles. Pass `isHovered` to play that motion from a parent.
+
+```svelte
+<script lang="ts">
+  import { PackageCheckIcon } from '@cio/ui/custom/moving-icons';
+</script>
+
+<PackageCheckIcon size={16} />
 ```
 
 ## Template card

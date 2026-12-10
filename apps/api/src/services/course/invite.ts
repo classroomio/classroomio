@@ -26,7 +26,7 @@ import {
   parseCohortIdsFromInviteMetadata,
   parseCourseIdsFromInviteMetadata
 } from '@cio/utils/functions/invite-metadata';
-import { addGroupMember, getGroupMemberIdByGroupAndProfile } from '@cio/db/queries/group';
+import { addGroupMember, getGroupMemberByGroupAndProfile } from '@cio/db/queries/group';
 import {
   getCourseById,
   getCourseWithOrgData,
@@ -66,6 +66,8 @@ import { enqueueTransactionalEmail, enqueueTransactionalEmails } from '@api/serv
 import { getProfileByEmail, markUserAndProfileEmailVerified } from '@cio/db/queries/auth';
 import { generateSlug } from '@cio/utils/functions';
 import { ensureComplianceEnrollmentRecordsForProfiles } from './compliance';
+import { recordDirectCourseGrant } from './enrollment-grants';
+import { assertCourseAllowsDirectStudentAdd, assertCourseNotPathOnly } from './path-gate';
 import { getWelcomeSessionIcs } from './session-invite';
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import { trackServerEvent, SERVER_EVENTS } from '@cio/tracking';
@@ -572,6 +574,10 @@ export async function resolveCourseInviteContext(courseId: string): Promise<TCou
     throw new AppError('Course not found', ErrorCodes.COURSE_NOT_FOUND, 404);
   }
 
+  // Acceptance already rejects path-only courses; refuse the invite up front
+  // so no learner receives a link that can never work.
+  assertCourseNotPathOnly(course[0]);
+
   const courseOrgData = await getCourseWithOrgData(courseId);
   if (!courseOrgData) {
     throw new AppError('Course not found', ErrorCodes.COURSE_NOT_FOUND, 404);
@@ -658,7 +664,7 @@ function toCourseEmailInviteStatus(row: AudienceImportRowResult): TCourseEmailIn
 /**
  * Invites students to a course by email. Every recipient who has not joined gets the course added to their single
  * organization invite (new emails become pending members and take a seat); students who already joined are enrolled
- * directly. No course invite rows are created.
+ * directly. No course invite rows are created. A path-only course refuses every invite.
  */
 export async function inviteStudentsToCourseByEmail(
   courseId: string,
@@ -671,6 +677,8 @@ export async function inviteStudentsToCourseByEmail(
     throw new AppError('Course not found', ErrorCodes.COURSE_NOT_FOUND, 404);
   }
 
+  await assertCourseAllowsDirectStudentAdd(courseId);
+
   const result = await importAudienceMembers(
     orgId,
     {
@@ -678,6 +686,7 @@ export async function inviteStudentsToCourseByEmail(
       courseIds: [courseId],
       allCourses: false,
       allCohorts: false,
+      allPaths: false,
       sendEmail: options.sendEmail
     },
     actorProfileId,
@@ -835,6 +844,7 @@ export async function resendCourseInvitation(
               courseIds: [],
               allCourses: false,
               allCohorts: false,
+              allPaths: false,
               sendEmail
             },
             createdByProfileId,
@@ -932,6 +942,8 @@ export async function enrollInCourse(
     throw new AppError('This course is not available for enrollment', ErrorCodes.VALIDATION_ERROR, 400);
   }
 
+  assertCourseNotPathOnly(courseWithRelations);
+
   const courseMetadata =
     (courseWithRelations.metadata as {
       allowSelfEnrollment?: boolean;
@@ -957,20 +969,21 @@ export async function enrollInCourse(
   const normalizedEmail = user.email.toLowerCase().trim();
   const identityProven = user.emailVerified === true;
 
-  const existingMemberId = await getGroupMemberIdByGroupAndProfile(groupId, user.id);
-
-  if (existingMemberId) {
-    await ensureComplianceEnrollmentRecordsForProfiles([courseId], [user.id]);
-
-    return {
-      success: true,
-      alreadyJoined: true,
-      redirectTo: `/courses/${courseId}/lessons?next=true`,
-      fulfilled: { courses: [], cohorts: [] }
-    };
-  }
-
   const { bindResult, selfEnrolledMember } = await db.transaction(async (tx) => {
+    const existingMember = await getGroupMemberByGroupAndProfile(groupId, user.id, tx);
+
+    if (existingMember) {
+      if (existingMember.roleId === ROLE.STUDENT) {
+        await recordDirectCourseGrant(
+          { groupmemberId: existingMember.id, courseId, profileId: user.id },
+          { source: 'SELF_ENROLL' },
+          tx
+        );
+      }
+
+      return { bindResult: null, selfEnrolledMember: null };
+    }
+
     const bindResult = await bindProfileInOrg(tx, {
       orgId: org.id,
       profileId: user.id,
@@ -980,8 +993,8 @@ export async function enrollInCourse(
       roleForNewMember: ROLE.STUDENT
     });
 
-    const memberIdAfterBinding = await getGroupMemberIdByGroupAndProfile(groupId, user.id, tx);
-    if (memberIdAfterBinding) {
+    const memberAfterBinding = await getGroupMemberByGroupAndProfile(groupId, user.id, tx);
+    if (memberAfterBinding) {
       return { bindResult, selfEnrolledMember: null };
     }
 
@@ -996,8 +1009,27 @@ export async function enrollInCourse(
       { claimEmailOnlyRows: identityProven }
     );
 
+    if (member) {
+      await recordDirectCourseGrant(
+        { groupmemberId: member.id, courseId, profileId: user.id },
+        { source: 'SELF_ENROLL' },
+        tx
+      );
+    }
+
     return { bindResult, selfEnrolledMember: member ?? null };
   });
+
+  if (!bindResult) {
+    await ensureComplianceEnrollmentRecordsForProfiles([courseId], [user.id]);
+
+    return {
+      success: true,
+      alreadyJoined: true,
+      redirectTo: `/courses/${courseId}/lessons?next=true`,
+      fulfilled: { courses: [], cohorts: [] }
+    };
+  }
 
   await runBindingSideEffects(bindResult, {
     orgId: org.id,
@@ -1364,6 +1396,8 @@ async function acceptStudentInviteWith(options: InviteAcceptOptions, user: TAuth
 
     const { invite, course, organization } = inviteRow;
 
+    assertCourseNotPathOnly(course);
+
     const sinceIso = new Date(Date.now() - ANOMALY_WINDOW_MINUTES * 60 * 1000).toISOString();
     const ipDiversity = await countInviteDistinctPreviewIps(invite.id, sinceIso);
     if (ipDiversity >= MAX_PREVIEW_IP_DIVERSITY) {
@@ -1378,6 +1412,22 @@ async function acceptStudentInviteWith(options: InviteAcceptOptions, user: TAuth
         }
       });
       throw new AppError('Suspicious invite activity detected', ErrorCodes.VALIDATION_ERROR, 429);
+    }
+
+    if (invite.roleId !== ROLE.STUDENT) {
+      throw new AppError('This invite is not valid for student enrollment', ErrorCodes.UNAUTHORIZED, 403);
+    }
+
+    if (course.status !== 'ACTIVE' || !course.isPublished) {
+      throw new AppError('This course is not available for enrollment', ErrorCodes.VALIDATION_ERROR, 400);
+    }
+
+    const status = getInviteStatus(invite);
+    if (status === 'REVOKED') {
+      throw new AppError('This invite has been revoked', ErrorCodes.UNAUTHORIZED, 403);
+    }
+    if (status === 'EXPIRED') {
+      throw new AppError('This invite link has expired', ErrorCodes.VALIDATION_ERROR, 400);
     }
 
     const allowedEmails = invite.allowedEmails?.map((email) => email.toLowerCase()) || [];
@@ -1403,28 +1453,19 @@ async function acceptStudentInviteWith(options: InviteAcceptOptions, user: TAuth
       skipInviteIds: [invite.id]
     };
 
-    const existingMemberId = await getGroupMemberIdByGroupAndProfile(course.groupId, user.id, tx);
+    // A used-up link still answers "already joined" to its members, but without re-granting: grant upserts
+    // reactivate revoked grants.
+    const existingMember = await getGroupMemberByGroupAndProfile(course.groupId, user.id, tx);
 
-    if (invite.roleId !== ROLE.STUDENT) {
-      throw new AppError('This invite is not valid for student enrollment', ErrorCodes.UNAUTHORIZED, 403);
-    }
+    if (existingMember) {
+      if (existingMember.roleId === ROLE.STUDENT && status !== 'USED_UP') {
+        await recordDirectCourseGrant(
+          { groupmemberId: existingMember.id, courseId: course.id, profileId: user.id },
+          { source: 'INVITE', grantedByProfileId: invite.createdByProfileId ?? undefined },
+          tx
+        );
+      }
 
-    if (course.status !== 'ACTIVE' || !course.isPublished) {
-      throw new AppError('This course is not available for enrollment', ErrorCodes.VALIDATION_ERROR, 400);
-    }
-
-    const status = getInviteStatus(invite);
-    if (status === 'REVOKED') {
-      throw new AppError('This invite has been revoked', ErrorCodes.UNAUTHORIZED, 403);
-    }
-    if (status === 'EXPIRED') {
-      throw new AppError('This invite link has expired', ErrorCodes.VALIDATION_ERROR, 400);
-    }
-    if (status === 'USED_UP') {
-      throw new AppError('This invite has reached its usage limit', ErrorCodes.VALIDATION_ERROR, 400);
-    }
-
-    if (existingMemberId) {
       const bindResult = await bindProfileInOrg(tx, bindParams);
 
       if (isEmailBound) {
@@ -1458,6 +1499,10 @@ async function acceptStudentInviteWith(options: InviteAcceptOptions, user: TAuth
       };
     }
 
+    if (status === 'USED_UP') {
+      throw new AppError('This invite has reached its usage limit', ErrorCodes.VALIDATION_ERROR, 400);
+    }
+
     const bindResult = await bindProfileInOrg(tx, bindParams);
 
     const consumeInvite = await optimisticIncrementCourseInviteUsedCount(tx, invite.id, invite.usedCount);
@@ -1469,9 +1514,12 @@ async function acceptStudentInviteWith(options: InviteAcceptOptions, user: TAuth
     const enrollment = await enrollOrganizationInviteUserCore(tx, {
       courseIds: [course.id],
       cohortIds: [],
+      pathIds: [],
+      organizationId: organization.id,
       profileId: user.id,
       email: normalizedEmail,
       roleId: ROLE.STUDENT,
+      grantedByProfileId: invite.createdByProfileId ?? undefined,
       identityProven
     });
     const [enrolledMember] = enrollment.enrolledMembers;

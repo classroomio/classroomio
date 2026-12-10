@@ -23,18 +23,19 @@ import { invalidateOrgStats } from '@cio/core/utils/redis/org-stats-cache';
 import { emitOrganizationMemberWebhookEvent } from '@cio/core/services/webhook/emit';
 import {
   enrollOrganizationInviteUserCore,
-  type TInviteEnrollment
+  type TInviteEnrollmentResult
 } from '@cio/core/services/organization/invite-enrollment';
 
 import { ROLE } from '@cio/utils/constants';
 import { STUDENT_HOME_ENTRY_PATH } from '@cio/utils/lms';
 import crypto from 'node:crypto';
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
-import { getAppBaseUrl } from '@cio/core/config/dashboard-url';
+import { buildTeamInviteLink } from '@cio/core/config/dashboard-url';
 import {
   parseCourseIdsFromInviteMetadata,
   parseCohortIdsFromInviteMetadata,
-  parseFullnameFromInviteMetadata
+  parseFullnameFromInviteMetadata,
+  parsePathIdsFromInviteMetadata
 } from '@api/utils/org';
 import {
   getProfileById,
@@ -44,6 +45,9 @@ import {
 import { enqueueTransactionalEmail } from '@api/services/jobs';
 import { buildEmailBranding, buildEmailFromName, sanitizeEmailSubject } from '@cio/email';
 import { ensureComplianceEnrollmentRecordsForProfiles } from '../course/compliance';
+import { assertStudentCapacityOrThrow } from './student-limit';
+import { scheduleLearningPathProgressSync } from '@api/services/learning-path/progress-sync-jobs';
+import { trackServerEvent, SERVER_EVENTS } from '@cio/tracking';
 import { captureLearnersEnrolled } from '@api/services/product-events';
 import { recordOrganizationInviteAudit, recordOrganizationInviteAudits } from './invite-audit';
 import {
@@ -93,10 +97,6 @@ function generateToken(): string {
 
 function normalizeEmails(emails: string[]): string[] {
   return [...new Set(emails.map((email) => email.toLowerCase().trim()).filter(Boolean))];
-}
-
-function buildTeamInviteLink(token: string): string {
-  return `${getAppBaseUrl()}/invite/${encodeURIComponent(token)}`;
 }
 
 export function getRoleLabel(roleId: number): string {
@@ -189,19 +189,33 @@ async function followSupersededInvite(
   return current;
 }
 
+const EMPTY_INVITE_ENROLLMENT: TInviteEnrollmentResult = {
+  enrolledCount: 0,
+  skippedPathOnlyCourseIds: [],
+  enrolledPathIds: [],
+  enrolledMembers: [],
+  complianceRecords: [],
+  cohortMembers: []
+};
+
 async function enrollOrganizationInviteUser(
   tx: DbOrTxClient,
   params: {
     courseIds: string[];
     cohortIds: string[];
+    pathIds: string[];
+    organizationId: string;
     profileId: string;
     email: string;
     roleId: number;
+    grantedByProfileId?: string;
     identityProven: boolean;
   }
-): Promise<TInviteEnrollment> {
-  return enrollOrganizationInviteUserCore(tx, params, {
-    ensureComplianceEnrollmentRecords: (courseIds, profileIds, dbClient) =>
+): Promise<TInviteEnrollmentResult> {
+  return enrollOrganizationInviteUserCore(tx, {
+    ...params,
+    assertCapacity: assertStudentCapacityOrThrow,
+    ensureCompliance: (courseIds, profileIds, dbClient) =>
       ensureComplianceEnrollmentRecordsForProfiles(courseIds, profileIds, dbClient ?? tx)
   });
 }
@@ -281,14 +295,22 @@ async function acceptOrganizationInviteWith(
 
     const courseIds = parseCourseIdsFromInviteMetadata(row.invite.metadata);
     const cohortIds = parseCohortIdsFromInviteMetadata(row.invite.metadata);
-    const enrollment = await enrollOrganizationInviteUser(tx, {
-      courseIds,
-      cohortIds,
-      profileId: user.id,
-      email: normalizedEmail,
-      roleId: row.invite.roleId,
-      identityProven
-    });
+    const pathIds = parsePathIdsFromInviteMetadata(row.invite.metadata);
+    // Replays are idempotent: an already-accepted invite enrolls nothing new.
+    // (Path share links stay reusable by design; org invites do not re-enroll.)
+    const enrollment = alreadyAccepted
+      ? EMPTY_INVITE_ENROLLMENT
+      : await enrollOrganizationInviteUser(tx, {
+          courseIds,
+          cohortIds,
+          pathIds,
+          organizationId: row.invite.organizationId,
+          profileId: user.id,
+          email: normalizedEmail,
+          roleId: row.invite.roleId,
+          grantedByProfileId: row.invite.createdByProfileId ?? undefined,
+          identityProven
+        });
 
     return {
       organization: row.organization,
@@ -297,7 +319,8 @@ async function acceptOrganizationInviteWith(
       binding,
       enrollment,
       courseIds,
-      cohortIds
+      cohortIds,
+      pathIds
     };
   });
 
@@ -323,7 +346,10 @@ async function acceptOrganizationInviteWith(
       targetEmail: normalizedEmail,
       ipAddress: context.ipAddress,
       userAgent: context.userAgent,
-      metadata: { alreadyAccepted: false }
+      metadata: {
+        alreadyAccepted: false,
+        skippedPathOnlyCourseIds: result.enrollment.skippedPathOnlyCourseIds
+      }
     });
 
     for (const courseId of result.courseIds) {
@@ -343,12 +369,26 @@ async function acceptOrganizationInviteWith(
     captureLearnersEnrolled(result.enrollment.enrolledMembers, 'org_invite');
   }
 
+  if (result.invite.roleId === ROLE.STUDENT) {
+    for (const pathId of result.enrollment.enrolledPathIds) {
+      trackServerEvent({
+        eventType: SERVER_EVENTS.ENROLLMENT_COMPLETED,
+        orgId: organizationId,
+        userId: user.id,
+        props: { path: 'learning-path', learningPathId: pathId, source: 'org-invite' }
+      });
+      scheduleLearningPathProgressSync({ pathId, profileIds: [user.id] });
+    }
+  }
+
   const fulfilledCourseIds = [...new Set([...result.courseIds, ...result.binding.fulfilled.courseIds])];
   const fulfilledCohortIds = [...new Set([...result.cohortIds, ...result.binding.fulfilled.cohortIds])];
+  const fulfilledPathIds = [...new Set([...result.pathIds, ...result.binding.fulfilled.pathIds])];
   const fulfilledByThisInvite = {
     ...result.binding.fulfilled,
     courseIds: fulfilledCourseIds,
-    cohortIds: fulfilledCohortIds
+    cohortIds: fulfilledCohortIds,
+    pathIds: fulfilledPathIds
   };
   const fulfilled = await buildFulfilledSummary(organizationId, {
     ...result.binding,

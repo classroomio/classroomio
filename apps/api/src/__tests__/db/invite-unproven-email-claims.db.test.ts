@@ -343,6 +343,8 @@ describe.skipIf(!shouldRun)('email-only claims without proven ownership (databas
       enrollOrganizationInviteUserCore(db, {
         courseIds: [courseId],
         cohortIds: [],
+        pathIds: [],
+        organizationId,
         profileId: learnerId,
         email,
         roleId: ROLE.STUDENT,
@@ -367,6 +369,8 @@ describe.skipIf(!shouldRun)('email-only claims without proven ownership (databas
     await enrollOrganizationInviteUserCore(db, {
       courseIds: [courseId],
       cohortIds: [],
+      pathIds: [],
+      organizationId,
       profileId: learnerId,
       email,
       roleId: ROLE.STUDENT,

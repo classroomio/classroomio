@@ -1,6 +1,6 @@
 import { Context, Next } from 'hono';
 
-import { ErrorCodes } from '@api/utils/errors';
+import { type ApiErrorResponse, ErrorCodes } from '@api/utils/errors';
 import { invalidIdResponse } from '@api/utils/id-validation';
 import { isValidUuid } from '@cio/utils/validation';
 import { getCommentAuthorAndCourse } from '@cio/db/queries/community';
@@ -11,7 +11,7 @@ import { isCourseTeamMemberOrOrgAdmin } from '@cio/db/queries/group';
  * Requires authMiddleware to be applied first
  * Expects comment ID in route params as 'id'
  */
-export const commentAuthorOrTeamMiddleware = async (c: Context, next: Next) => {
+export const commentAuthorOrTeamMiddleware = async (c: Context, next: Next): Promise<void | ApiErrorResponse> => {
   try {
     const user = c.get('user');
     if (!user) {

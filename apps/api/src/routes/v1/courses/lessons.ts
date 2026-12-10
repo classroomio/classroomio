@@ -72,7 +72,7 @@ export const v1CourseLessonsRouter = new Hono()
       tags: [TAG],
       responses: {
         200: jsonResponse(
-          'Lesson returned; uploaded videos and documents come back as short-lived signed links',
+          'Lesson returned; uploaded documents come back as short-lived signed links, and encoded uploaded videos carry a `playbackUrl` valid for 4 hours',
           itemResponse(ZPublicApiCourseLessonDetailResponse)
         ),
         400: errorResponses.badRequest,

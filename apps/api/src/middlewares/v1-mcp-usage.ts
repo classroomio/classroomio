@@ -6,7 +6,7 @@ import {
   releaseMcpAutomationUsage,
   reserveMcpAutomationUsage
 } from '@api/services/organization/automation-usage';
-import { AppError, ErrorCodes } from '@api/utils/errors';
+import { type ApiErrorResponse, AppError, ErrorCodes } from '@api/utils/errors';
 import { ORG_ANALYTICS_PAGE, ORG_ANALYTICS_TOOLS } from '@cio/utils/constants/analytics-pages';
 import {
   MCP_TOOL_CREDIT_COST,
@@ -83,6 +83,38 @@ export const MCP_V1_ROUTE_TOOL_MAP: Record<string, Partial<Record<TRouteMethod, 
   '/public-api/v1/courses/:courseId/certificate': { GET: 'get_course_certificate', PATCH: 'update_course_certificate' },
   '/public-api/v1/courses/:courseId/certificates': { GET: 'list_course_certificates' },
   '/public-api/v1/courses/:courseId/certificates/:memberId/download': { GET: 'download_course_certificate' },
+  '/public-api/v1/courses/:courseId/certificates/:certificateId': { GET: 'get_course_certificate_details' },
+  '/public-api/v1/courses/:courseId/certificates/:certificateId/revoke': { POST: 'revoke_course_certificate' },
+  '/public-api/v1/courses/:courseId/certificates/:certificateId/reinstate': { POST: 'reinstate_course_certificate' },
+  '/public-api/v1/courses/:courseId/certificates/:certificateId/metadata': { PUT: 'update_certificate_metadata' },
+  '/public-api/v1/certificates/verify/:code': { GET: 'verify_certificate' },
+  '/public-api/v1/courses/:courseId/convert-to-standard': { POST: 'convert_course_to_standard' },
+  '/public-api/v1/courses/:courseId/activities': { POST: 'create_course_activity' },
+  '/public-api/v1/courses/:courseId/activities/:activityId': {
+    GET: 'get_course_activity',
+    PUT: 'update_course_activity',
+    DELETE: 'delete_course_activity'
+  },
+  '/public-api/v1/courses/:courseId/activities/:activityId/settings': { PUT: 'update_course_activity_settings' },
+  '/public-api/v1/courses/:courseId/activities/:activityId/package': {
+    PUT: 'attach_course_activity_package',
+    DELETE: 'detach_course_activity_package'
+  },
+  '/public-api/v1/courses/:courseId/activities/:activityId/results': { GET: 'list_course_activity_results' },
+  '/public-api/v1/courses/:courseId/activities/:activityId/results/export': { GET: 'export_course_activity_results' },
+  '/public-api/v1/courses/:courseId/activities/:activityId/results/:profileId': {
+    GET: 'get_course_activity_student_results'
+  },
+  '/public-api/v1/courses/:courseId/activities/:activityId/results/:profileId/reset': {
+    POST: 'reset_course_activity_student'
+  },
+  '/public-api/v1/scorm-packages': { GET: 'list_scorm_packages', POST: 'create_scorm_package_upload' },
+  '/public-api/v1/scorm-packages/courses': { POST: 'create_courses_from_scorm_packages' },
+  '/public-api/v1/scorm-packages/:assetId': { GET: 'get_scorm_package' },
+  '/public-api/v1/scorm-packages/:assetId/download': { GET: 'get_scorm_package_download_url' },
+  '/public-api/v1/scorm-packages/:assetId/versions': { POST: 'create_scorm_package_version' },
+  '/public-api/v1/scorm-packages/:assetId/versions/:versionId/process': { POST: 'process_scorm_package_version' },
+  '/public-api/v1/scorm-packages/:assetId/versions/:versionId/current': { POST: 'set_scorm_package_current_version' },
   '/public-api/v1/courses/:courseId/sections': { GET: 'list_course_sections', POST: 'create_course_section' },
   '/public-api/v1/courses/:courseId/sections/:sectionId': {
     PUT: 'update_course_section',
@@ -205,7 +237,37 @@ export const MCP_V1_ROUTE_TOOL_MAP: Record<string, Partial<Record<TRouteMethod, 
   '/public-api/v1/analytics/compliance/students': { GET: 'list_compliance_students' },
   '/public-api/v1/organization/overview': { GET: 'get_org_overview' },
   '/public-api/v1/audience/:profileId/analytics': { GET: 'get_student_analytics' },
-  '/public-api/v1/cohorts/:cohortId/goals/remind-overdue': { POST: 'remind_overdue_cohort_goals' }
+  '/public-api/v1/cohorts/:cohortId/goals/remind-overdue': { POST: 'remind_overdue_cohort_goals' },
+  '/public-api/v1/learning-paths': { GET: 'list_org_learning_paths', POST: 'create_learning_path' },
+  '/public-api/v1/learning-paths/:pathId': {
+    GET: 'get_learning_path',
+    PATCH: 'update_learning_path',
+    DELETE: 'delete_learning_path'
+  },
+  '/public-api/v1/learning-paths/:pathId/available-courses': { GET: 'list_learning_path_available_courses' },
+  '/public-api/v1/learning-paths/:pathId/courses': { POST: 'add_learning_path_courses' },
+  '/public-api/v1/learning-paths/:pathId/courses/order': { PUT: 'reorder_learning_path_courses' },
+  '/public-api/v1/learning-paths/:pathId/courses/:courseId': { DELETE: 'remove_learning_path_course' },
+  '/public-api/v1/learning-paths/:pathId/members': {
+    GET: 'list_learning_path_members',
+    POST: 'add_learning_path_members'
+  },
+  '/public-api/v1/learning-paths/:pathId/members/:memberId': {
+    GET: 'get_learning_path_member',
+    PATCH: 'update_learning_path_member_role',
+    DELETE: 'remove_learning_path_member'
+  },
+  '/public-api/v1/learning-paths/:pathId/bulk-enrollment/:jobId': { GET: 'get_learning_path_bulk_enrollment_status' },
+  '/public-api/v1/learning-paths/:pathId/invite-link': {
+    GET: 'get_learning_path_invite_link',
+    POST: 'create_learning_path_invite_link',
+    PATCH: 'set_learning_path_invite_link_revoked'
+  },
+  '/public-api/v1/learning-paths/:pathId/analytics': { GET: 'get_learning_path_analytics' },
+  '/public-api/v1/learning-paths/:pathId/certificates': { GET: 'list_learning_path_certificates' },
+  '/public-api/v1/learning-paths/:pathId/certificates/:memberId/download': {
+    GET: 'download_learning_path_certificate'
+  }
 };
 
 function resolveMcpToolName(method: string, routePath: string): TMcpToolName | undefined {
@@ -253,7 +315,7 @@ function resolveMcpAutomationCategory(method: string, path: string): TAutomation
   return method === 'GET' || method === 'HEAD' ? 'read' : 'write';
 }
 
-export const v1McpUsageMiddleware = async (c: Context, next: Next) => {
+export const v1McpUsageMiddleware = async (c: Context, next: Next): Promise<void | ApiErrorResponse> => {
   const automationKey = c.get('automationKey');
 
   if (automationKey?.type !== 'mcp') {
