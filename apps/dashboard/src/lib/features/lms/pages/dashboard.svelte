@@ -447,9 +447,9 @@
       </div>
 
       {#if upcomingExercises.length > 0}
-        <div class="ui:bg-card divide-y overflow-hidden rounded border p-5">
+        <div class="ui:bg-card divide-y overflow-hidden rounded border">
           {#each upcomingExercises as exercise (exercise.id)}
-            <div class="flex items-center gap-3 py-[11px]">
+            <div class="flex items-center gap-3 p-3">
               <div
                 class="ui:flex ui:size-8 ui:shrink-0 ui:items-center ui:justify-center ui:rounded-md {exercise.isOverdue
                   ? 'ui:bg-destructive ui:text-white'
@@ -462,8 +462,8 @@
                 {/if}
               </div>
               <div class="min-w-0 flex-1">
-                <p class="truncate text-[13.5px] font-medium">{exercise.title}</p>
-                <p class="ui:text-muted-foreground mt-px truncate text-xs">
+                <p class="truncate text-sm font-medium">{exercise.title}</p>
+                <p class="ui:text-muted-foreground truncate text-xs">
                   {exercise.course} · {$t(exercise.statusKey)}
                 </p>
               </div>

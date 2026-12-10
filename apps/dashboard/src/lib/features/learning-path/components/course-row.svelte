@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resolve } from '$app/paths';
   import GripVerticalIcon from '@lucide/svelte/icons/grip-vertical';
   import EllipsisVerticalIcon from '@lucide/svelte/icons/ellipsis-vertical';
   import CoursePublishBadge from '$features/course/components/course-publish-badge.svelte';
@@ -71,9 +72,7 @@
         </span>
       {:else}
         <a
-          href={`/courses/${course.courseId}`}
-          target="_blank"
-          rel="noopener noreferrer"
+          href={resolve(`/courses/${course.courseId}`, {})}
           class="ui:text-foreground block min-w-0 truncate text-sm font-medium hover:underline"
           title={course.title}
         >

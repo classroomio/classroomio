@@ -3827,6 +3827,7 @@
         "next": "Weiter"
       },
       "back_to_path": "Zurück zum Pfad",
+      "back_to_cohort": "Zurück zur Kohorte",
       "identity": {
         "label": "Kurs",
         "lessons": "{count, plural, one {# Lektion} other {# Lektionen}}",
@@ -8725,7 +8726,8 @@
       "courses_title": "Meine Kurse",
       "course_paths_title": "Kurspfade",
       "course_paths_description": "Kurse, die Teil eines Lernpfads sind, zeigen an, zu welchem ​​Pfad sie gehören.",
-      "currently_learning": "Aktuell im Lernprozess"
+      "currently_learning": "Aktuell im Lernprozess",
+      "view_completed_courses": "Abgeschlossene Kurse anzeigen"
     },
     "detail": {
       "course_heading": "Lernpfadkurse",
@@ -8806,7 +8808,7 @@
       "remove": {
         "title": "Schüler entfernen",
         "title_non_student": "Mitglied entfernen",
-        "confirm": "Sind Sie sicher, dass Sie {name} aus diesem Lernpfad entfernen möchten? Sie behalten ihren Kurszugang und ihre Fortschritte.",
+        "confirm": "Möchten Sie {name} wirklich aus diesem Lernpfad entfernen? Die Person verliert den Kurszugang, den dieser Pfad gewährt hat, behält aber ihren Fortschritt.",
         "confirm_non_student": "Möchten Sie {name} wirklich aus diesem Pfad entfernen? Die Person verliert den Zugriff auf die Verwaltung dieses Pfads.",
         "cancel": "Abbrechen",
         "yes": "Entfernen"
@@ -9001,6 +9003,7 @@
     "listing": {
       "title": "Lernpfade",
       "subtitle": "Erstellen und verwalten Sie strukturierte Lernerlebnisse, die Studierende durch mehrere Kurse führen.",
+      "learn_more": "Erfahren Sie, wie Lernpfade funktionieren",
       "create_path": "Lernpfad erstellen",
       "load_error_title": "Die Lernpfade konnten nicht geladen werden",
       "load_more": "Mehr laden",
@@ -9082,6 +9085,7 @@
       "title": "Lernpfad einrichten",
       "subtitle": "Führen Sie diese Schritte aus, um Ihren Schülern {name} vorzustellen.",
       "summary": "Ein Lernpfad wird live geschaltet, sobald seine Kurse geordnet, bepreist und veröffentlicht sind.",
+      "learn_more": "Lesen Sie den Leitfaden zu Lernpfaden",
       "progress": "{completed} von {total} abgeschlossen",
       "done": "Fertig",
       "launch_title": "{count} {count, plural, =1 {Schritt} other {Schritte}} bis zur Veröffentlichung",

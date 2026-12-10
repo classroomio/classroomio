@@ -135,6 +135,23 @@ export const UI_FEATURE_AREAS: UiFeatureArea[] = [
     ]
   },
   {
+    area: 'Learning paths',
+    description:
+      'Sequence several courses into one training program: build the path, set its landing page and price, publish it, enroll students, and track completion and certificates.',
+    articles: [
+      'learning-paths/understand-learning-paths',
+      'learning-paths/create-your-first-learning-path',
+      'learning-paths/add-and-reorder-courses-in-a-learning-path',
+      'learning-paths/set-up-a-learning-path-landing-page-and-pricing',
+      'learning-paths/publish-a-learning-path',
+      'learning-paths/set-learning-path-visibility-and-enrollment',
+      'learning-paths/invite-add-and-remove-learning-path-students',
+      'learning-paths/set-up-a-learning-path-certificate',
+      'analytics-and-reporting/track-a-learning-path-with-analytics',
+      'learner-guides/join-and-complete-a-learning-path'
+    ]
+  },
+  {
     area: 'Community',
     description: 'The community forum, questions and answers, and moderation.',
     articles: [

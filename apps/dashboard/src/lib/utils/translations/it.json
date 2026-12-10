@@ -2666,6 +2666,7 @@
         "next": "Prossimo"
       },
       "back_to_path": "Torna al percorso",
+      "back_to_cohort": "Torna alla coorte",
       "identity": {
         "label": "Corso",
         "lessons": "{count, plural, one {# lezione} other {# lezioni}}",
@@ -8725,7 +8726,8 @@
       "courses_title": "Corsi",
       "course_paths_title": "Percorsi dei corsi",
       "course_paths_description": "I corsi che fanno parte di un learning path mostrano a quale percorso appartengono.",
-      "currently_learning": "In corso di apprendimento"
+      "currently_learning": "In corso di apprendimento",
+      "view_completed_courses": "Visualizza corsi completati"
     },
     "detail": {
       "course_heading": "Corsi del percorso",
@@ -8806,7 +8808,7 @@
       "remove": {
         "title": "Rimuovi studente",
         "title_non_student": "Rimuovi membro",
-        "confirm": "Vuoi davvero rimuovere {name} da questo learning path? Manterrà l'accesso ai corsi e i suoi progressi.",
+        "confirm": "Vuoi davvero rimuovere {name} da questo Learning Path? Perderà l'accesso ai corsi concesso da questo percorso, ma manterrà i suoi progressi.",
         "confirm_non_student": "Vuoi davvero rimuovere {name} da questo learning path? Perderà l'accesso alla gestione di questo percorso.",
         "cancel": "Annulla",
         "yes": "Rimuovi"
@@ -9001,6 +9003,7 @@
     "listing": {
       "title": "Learning Path",
       "subtitle": "Crea e gestisci esperienze di apprendimento strutturate che guidano gli studenti attraverso più corsi.",
+      "learn_more": "Scopri come funzionano i Learning Path",
       "create_path": "Crea Learning Path",
       "load_error_title": "Impossibile caricare i learning path",
       "load_more": "Carica altro",
@@ -9082,6 +9085,7 @@
       "title": "Configura il tuo percorso",
       "subtitle": "Completa questi passaggi per lanciare {name} ai tuoi studenti.",
       "summary": "Un percorso va online quando i suoi corsi sono ordinati, con un prezzo e pubblicati.",
+      "learn_more": "Leggi la guida ai Learning Path",
       "progress": "{completed} di {total} completati",
       "done": "Fatto",
       "launch_title": "{count} {count, plural, =1 {passaggio} other {passaggi}} per il lancio",

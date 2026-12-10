@@ -3827,6 +3827,7 @@
         "next": "Tiếp"
       },
       "back_to_path": "Quay lại lộ trình",
+      "back_to_cohort": "Quay lại nhóm học tập",
       "identity": {
         "label": "Khóa học",
         "lessons": "{count, plural, other {# bài học}}",
@@ -8725,7 +8726,8 @@
       "courses_title": "Các khóa học của tôi",
       "course_paths_title": "Các lộ trình khóa học",
       "course_paths_description": "Các khóa học thuộc một lộ trình học tập sẽ hiển thị lộ trình mà chúng thuộc về.",
-      "currently_learning": "Đang học"
+      "currently_learning": "Đang học",
+      "view_completed_courses": "Xem các khóa học đã hoàn thành"
     },
     "detail": {
       "course_heading": "Các khóa học theo lộ trình",
@@ -8806,7 +8808,7 @@
       "remove": {
         "title": "Xóa sinh viên",
         "title_non_student": "Xóa thành viên",
-        "confirm": "Bạn có chắc chắn muốn xóa {name} khỏi lộ trình học tập này không? Họ sẽ giữ quyền truy cập và tiến bộ khóa học của họ.",
+        "confirm": "Bạn có chắc muốn xóa {name} khỏi lộ trình học tập này không? Họ sẽ mất quyền truy cập khóa học mà lộ trình này cấp, nhưng vẫn giữ tiến độ của mình.",
         "confirm_non_student": "Bạn có chắc muốn xóa {name} khỏi lộ trình này? Người này sẽ mất quyền quản lý lộ trình.",
         "cancel": "Hủy bỏ",
         "yes": "Xóa"
@@ -9001,6 +9003,7 @@
     "listing": {
       "title": "Lộ trình học tập",
       "subtitle": "Tạo và quản lý trải nghiệm học tập có cấu trúc nhằm hướng dẫn sinh viên qua nhiều khóa học.",
+      "learn_more": "Tìm hiểu cách lộ trình học tập hoạt động",
       "create_path": "Tạo Lộ Trình Học Tập",
       "load_error_title": "Không tải được lộ trình học tập",
       "load_more": "Tải thêm",
@@ -9082,6 +9085,7 @@
       "title": "Thiết lập lộ trình của bạn",
       "subtitle": "Hãy hoàn tất các bước này để triển khai {name} cho học viên của bạn.",
       "summary": "Một lộ trình sẽ được kích hoạt khi các khóa học được đặt hàng, định giá và được đặt ở trạng thái Hoạt động.",
+      "learn_more": "Đọc hướng dẫn về lộ trình học tập",
       "progress": "{completed} trong số {total} khóa học đã hoàn thành",
       "done": "Xong",
       "launch_title": "{count} {count, plural, =1 {bước} other {bước}} còn lại để ra mắt",

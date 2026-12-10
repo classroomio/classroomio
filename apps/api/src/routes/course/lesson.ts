@@ -63,7 +63,8 @@ export const lessonRouter = new Hono()
   .get('/', authMiddleware, courseMemberMiddleware, zValidator('query', ZLessonListQuery), async (c) => {
     try {
       const user = c.get('user')!;
-      const { courseId, sectionId } = c.req.valid('query');
+      const courseId = c.req.param('courseId')!;
+      const { sectionId } = c.req.valid('query');
 
       await assertEnrolledStudentCourseAccess({ courseId, profileId: user.id });
 

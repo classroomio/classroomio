@@ -2789,6 +2789,7 @@
     "sidebar": {
       "back_to_course": "Back to course",
       "back_to_path": "Back to path",
+      "back_to_cohort": "Back to cohort",
       "compliance": {
         "title": "Compliance",
         "due_date": "Due",
@@ -7723,7 +7724,8 @@
       "courses_title": "Courses",
       "course_paths_title": "Course paths",
       "course_paths_description": "Courses that are part of a learning path show which path they belong to.",
-      "currently_learning": "Currently Learning"
+      "currently_learning": "Currently Learning",
+      "view_completed_courses": "View Completed Courses"
     },
     "detail": {
       "course_heading": "Path courses",
@@ -7804,7 +7806,7 @@
       "remove": {
         "title": "Remove student",
         "title_non_student": "Remove member",
-        "confirm": "Are you sure you want to remove {name} from this learning path? They will keep their course access and progress.",
+        "confirm": "Are you sure you want to remove {name} from this learning path? They will lose the course access this path gave them, but keep their progress.",
         "confirm_non_student": "Are you sure you want to remove {name} from this learning path? They will lose access to manage this path.",
         "cancel": "Cancel",
         "yes": "Remove"
@@ -7999,6 +8001,7 @@
     "listing": {
       "title": "Learning Paths",
       "subtitle": "Create and manage structured learning experiences that guide students through multiple courses.",
+      "learn_more": "Learn how learning paths work",
       "create_path": "Create Learning Path",
       "load_error_title": "Failed to load learning paths",
       "load_more": "Load more",
@@ -8080,6 +8083,7 @@
       "title": "Set up your path",
       "subtitle": "Finish these steps to launch {name} to your students.",
       "summary": "A path goes live once its courses are ordered, priced, and published.",
+      "learn_more": "Read the learning path guide",
       "progress": "{completed} of {total} completed",
       "done": "Done",
       "launch_title": "{count} {count, plural, =1 {step} other {steps}} left to launch",

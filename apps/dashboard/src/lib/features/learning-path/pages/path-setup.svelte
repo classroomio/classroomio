@@ -63,6 +63,15 @@
       <div class="ui:border-border ui:bg-card mb-4 rounded-lg border p-4">
         <p class="ui:text-muted-foreground text-[13px]">
           {$t('learningPath.setup.summary')}
+          <a
+            href="https://classroomio.com/help/learning-paths/create-your-first-learning-path"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="ui:text-primary underline"
+            data-testid="learning-path-setup-help-link"
+          >
+            {$t('learningPath.setup.learn_more')}
+          </a>
         </p>
         <div class="mt-2.5 flex items-center gap-3">
           <span class="ui:text-foreground text-xs tabular-nums">

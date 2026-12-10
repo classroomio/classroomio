@@ -3827,6 +3827,7 @@
         "next": "Siguiente"
       },
       "back_to_path": "Volver a la ruta",
+      "back_to_cohort": "Volver a la cohorte",
       "identity": {
         "label": "Curso",
         "lessons": "{count, plural, one {# lección} other {# lecciones}}",
@@ -8725,7 +8726,8 @@
       "courses_title": "Mis cursos",
       "course_paths_title": "Rutas de aprendizaje",
       "course_paths_description": "Los cursos que forman parte de una ruta de aprendizaje muestran a qué ruta pertenecen.",
-      "currently_learning": "Actualmente aprendiendo"
+      "currently_learning": "Actualmente aprendiendo",
+      "view_completed_courses": "Ver cursos completados"
     },
     "detail": {
       "course_heading": "Cursos de ruta",
@@ -8806,7 +8808,7 @@
       "remove": {
         "title": "Eliminar alumno",
         "title_non_student": "Eliminar miembro",
-        "confirm": "¿Está seguro de que desea eliminar a {name} de esta ruta de aprendizaje? Mantendrán su acceso y progreso al curso.",
+        "confirm": "¿Seguro que quieres quitar a {name} de esta ruta de aprendizaje? Perderá el acceso a los cursos que le dio esta ruta, pero conservará su progreso.",
         "confirm_non_student": "¿Seguro que quieres eliminar a {name} de esta ruta? Perderá el acceso para gestionar esta ruta.",
         "cancel": "Cancelar",
         "yes": "Quitar"
@@ -9001,6 +9003,7 @@
     "listing": {
       "title": "Rutas de aprendizaje",
       "subtitle": "Crea y gestiona experiencias de aprendizaje estructuradas que guían a los estudiantes a través de múltiples cursos.",
+      "learn_more": "Descubre cómo funcionan las rutas de aprendizaje",
       "create_path": "Crear ruta de aprendizaje",
       "load_error_title": "No se pudieron cargar las rutas de aprendizaje",
       "load_more": "Cargar más",
@@ -9082,6 +9085,7 @@
       "title": "Configura tu ruta",
       "subtitle": "Sigue estos pasos para lanzar {name} a tus alumnos.",
       "summary": "Una ruta se activa una vez que sus cursos se han pedido, se les ha asignado un precio y se han marcado como Activos.",
+      "learn_more": "Lee la guía de rutas de aprendizaje",
       "progress": "{completed} de {total} completados",
       "done": "Listo",
       "launch_title": "{count} {count, plural, =1 {paso} other {pasos}} restantes para el lanzamiento",

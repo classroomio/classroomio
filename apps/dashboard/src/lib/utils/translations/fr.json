@@ -3827,6 +3827,7 @@
         "next": "Suivant"
       },
       "back_to_path": "Retour au parcours",
+      "back_to_cohort": "Retour à la cohorte",
       "identity": {
         "label": "Cours",
         "lessons": "{count, plural, one {# leçon} other {# leçons}}",
@@ -8725,7 +8726,8 @@
       "courses_title": "Mes cours",
       "course_paths_title": "Parcours de cours",
       "course_paths_description": "Les cours qui font partie d'un parcours d'apprentissage indiquent à quel parcours ils appartiennent.",
-      "currently_learning": "Apprentissage en cours"
+      "currently_learning": "Apprentissage en cours",
+      "view_completed_courses": "Voir les cours terminés"
     },
     "detail": {
       "course_heading": "Parcours",
@@ -8806,7 +8808,7 @@
       "remove": {
         "title": "Supprimer un élève",
         "title_non_student": "Retirer le membre",
-        "confirm": "Êtes-vous sûr de vouloir supprimer {name} de ce parcours de formation ? Ils conserveront leur accès aux cours et leur progression.",
+        "confirm": "Voulez-vous vraiment retirer {name} de ce parcours d'apprentissage ? Cette personne perdra l'accès aux cours que ce parcours lui a donné, mais conservera sa progression.",
         "confirm_non_student": "Voulez-vous vraiment retirer {name} de ce parcours ? Cette personne perdra l'accès à la gestion de ce parcours.",
         "cancel": "Annuler",
         "yes": "Supprimer"
@@ -9001,6 +9003,7 @@
     "listing": {
       "title": "Parcours d'apprentissage",
       "subtitle": "Créez et gérez des expériences d'apprentissage structurées qui guident les étudiants à travers plusieurs cours.",
+      "learn_more": "Découvrez le fonctionnement des parcours d'apprentissage",
       "create_path": "Créer un parcours d'apprentissage",
       "load_error_title": "Échec du chargement des parcours d'apprentissage",
       "load_more": "Charger plus",
@@ -9082,6 +9085,7 @@
       "title": "Configurer votre parcours",
       "subtitle": "Terminez ces étapes pour lancer {name} auprès de vos élèves.",
       "summary": "Un parcours est mis en ligne une fois que ses cours sont commandés, tarifés et activés.",
+      "learn_more": "Lire le guide des parcours d'apprentissage",
       "progress": "{completed} sur {total} terminés",
       "done": "Terminé",
       "launch_title": "{count} {count, plural, =1 {étape} other {étapes}} restantes avant le lancement",

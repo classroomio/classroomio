@@ -1,3 +1,4 @@
+import { PUBLIC_API_OPENAPI_URL } from '@cio/utils/openapi/public-api';
 import { PLANS } from '@cio/utils/plans';
 import { STATIC_SITE_PAGES, type SitePage } from '$lib/data/site-pages';
 import { UI_FEATURE_AREAS } from '$lib/data/ui-feature-map';
@@ -60,6 +61,17 @@ const LLMS_SECTIONS: ResourceSection[] = [
         title: 'Create an exercise',
         path: '/help/create-and-deliver/create-exercise.md',
         description: 'Add questions, sections and completion rules.'
+      },
+      {
+        title: 'Understand learning paths',
+        path: '/help/learning-paths/understand-learning-paths.md',
+        description:
+          'Sequence several courses into one program, and choose between a course, a learning path and a cohort.'
+      },
+      {
+        title: 'Create your first learning path',
+        path: '/help/learning-paths/create-your-first-learning-path.md',
+        description: 'Create a learning path and finish its Setup checklist.'
       },
       {
         title: 'Invite students',
@@ -134,9 +146,20 @@ const LLMS_SECTIONS: ResourceSection[] = [
         description: 'Endpoint reference for the public API at `https://api.classroomio.com/public-api/v1`.'
       },
       {
-        title: 'OpenAPI description',
-        path: '/docs/openapi.json',
-        description: 'Machine-readable OpenAPI description of the public API.'
+        title: 'Public API OpenAPI spec',
+        path: PUBLIC_API_OPENAPI_URL,
+        description:
+          'Machine-readable OpenAPI description of the product REST API at `https://api.classroomio.com/public-api/v1`, including courses, cohorts, learning paths and analytics.'
+      },
+      {
+        title: 'Learning paths API reference',
+        path: '/docs/api/reference#learning-paths',
+        description: 'Endpoints for learning paths, their courses, members, invite link and certificates.'
+      },
+      {
+        title: 'Build a learning path with MCP',
+        path: '/docs/developers/mcp/course-editing#build-a-learning-path',
+        description: 'Prompts and steps for creating a learning path and enrolling learners from an MCP client.'
       },
       {
         title: 'MCP overview',
@@ -173,6 +196,12 @@ const LLMS_SECTIONS: ResourceSection[] = [
         title: 'API catalog',
         path: '/docs/.well-known/api-catalog',
         description: 'RFC 9727 linkset of the APIs documented here.'
+      },
+      {
+        title: 'Docs retrieval API description',
+        path: '/docs/openapi.json',
+        description:
+          "OpenAPI description of the docs site's own page-retrieval endpoints (page JSON, navigation and Markdown copies). It does not describe the product API."
       }
     ]
   },
@@ -233,6 +262,8 @@ const LLMS_SECTIONS: ResourceSection[] = [
 ];
 
 function absolute(path: string): string {
+  if (path.startsWith('https://')) return path;
+
   return `${SITE_ORIGIN}${path}`;
 }
 
@@ -373,7 +404,7 @@ Use this index to find machine-readable documentation and product resources. It 
 
 - To answer how-to questions, read the help center. Fetch its index below, then open the matching article as Markdown.
 - To find what is new, read the latest releases below. The changelog and its feed are the source of truth for what shipped and when.
-- For API calls, read the API guide and OpenAPI description before choosing an operation. Ask for approval before changing a user's data.
+- For API calls, read the API guide and the public API OpenAPI spec before choosing an operation. \`/docs/openapi.json\` describes only the docs retrieval API. Ask for approval before changing a user's data.
 - For MCP, use an OAuth-capable client and let the user authorize access to their organization.
 - Help pages live at \`${SITE_ORIGIN}/help\` and developer pages at \`${SITE_ORIGIN}/docs\`. Append \`.md\` to either to read a page as Markdown.`;
 
