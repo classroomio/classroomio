@@ -99,7 +99,8 @@ const LLMS_SECTIONS: ResourceSection[] = [
   },
   {
     heading: 'Developer docs and API',
-    intro: 'The REST API, MCP server, OAuth, webhooks and token auth. Every docs page is also available as Markdown.',
+    intro:
+      'The REST API, MCP server, OAuth, webhooks, Zapier and token auth. Every docs page is also available as Markdown. Zapier: 14 instant triggers and 11 actions; the listing is at https://zapier.com/apps/classroomio/integrations (agent-readable: https://zapier.com/apps/classroomio/integrations.md).',
     links: [
       {
         title: 'Developer docs index',
@@ -362,7 +363,8 @@ Use this index to find machine-readable documentation and product resources. It 
 
 - Build and sell online courses, cohorts and live classes under your own brand and domain.
 - Train customers, partners and employees with tracked progress, exercises and certificates.
-- Automate courses, learners and organization data through the REST API, webhooks, OAuth or the MCP server.
+- Automate courses, learners and organization data through the REST API, webhooks, OAuth, Zapier or the MCP server.
+- Connect ClassroomIO to thousands of apps with Zapier: 14 instant triggers and 11 actions, listed at https://zapier.com/apps/classroomio/integrations.
 - Self-host the full stack on your own infrastructure with Docker.
 
 ## How agents should use ClassroomIO

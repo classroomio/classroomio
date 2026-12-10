@@ -341,7 +341,7 @@ most time on MCP — it's how you create content through an AI agent.
 
 ### Zapier
 
-- [ ] Navigate to **Zapier** (`/org/[slug]/zapier`) — review the available triggers and actions.
+- [ ] Navigate to **Automation → Zapier** (`/org/[slug]/automation/zapier`) and open the [Zapier listing](https://zapier.com/apps/classroomio/integrations) to review the triggers and actions.
 
 ### MCP — Create content with your agent of choice
 

@@ -1,18 +1,8 @@
 import { IsMobile } from '../../hooks/is-mobile.svelte';
 import { getContext, setContext } from 'svelte';
-import { SIDEBAR_KEYBOARD_SHORTCUT } from './constants';
+import { isSidebarShortcut } from './shortcut';
 
 type Getter<T> = () => T;
-
-function isEditableTarget(target: EventTarget | null): boolean {
-  if (target instanceof HTMLElement) {
-    if (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) {
-      return true;
-    }
-  }
-
-  return target instanceof Element && Boolean(target.closest('[contenteditable]:not([contenteditable="false"])'));
-}
 
 export type SidebarStateProps = {
   /**
@@ -51,17 +41,10 @@ class SidebarState {
   }
 
   // Event handler to apply to the `<svelte:window>`
-  handleShortcutKeydown = (e: KeyboardEvent) => {
-    if (
-      e.defaultPrevented ||
-      e.key.toLowerCase() !== SIDEBAR_KEYBOARD_SHORTCUT ||
-      !(e.metaKey || e.ctrlKey) ||
-      isEditableTarget(e.target)
-    ) {
-      return;
-    }
+  handleShortcutKeydown = (event: Event) => {
+    if (!isSidebarShortcut(event)) return;
 
-    e.preventDefault();
+    event.preventDefault();
     this.toggle();
   };
 

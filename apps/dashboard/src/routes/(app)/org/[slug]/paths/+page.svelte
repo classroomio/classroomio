@@ -1,6 +1,7 @@
 <script lang="ts">
   import { PathsListing, CreatePathButton } from '$features/learning-path';
   import { learningPathApi } from '$features/learning-path/api';
+  import { pathListScopeQuery } from '$features/learning-path/utils/path-list-filters';
   import * as Page from '@cio/ui/base/page';
   import * as Alert from '@cio/ui/base/alert';
   import { t } from '$lib/utils/functions/translations';
@@ -9,7 +10,10 @@
 
   let { data } = $props();
 
-  $effect(() => learningPathApi.setPathList(data.paths ?? [], data.pagination));
+  $effect(() => {
+    const query = pathListScopeQuery(data.filters);
+    learningPathApi.setPathList(data.paths ?? [], data.pagination, { orgId: data.orgId ?? '', query });
+  });
 </script>
 
 <svelte:head>
