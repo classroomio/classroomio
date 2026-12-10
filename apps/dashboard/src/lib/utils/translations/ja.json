@@ -7729,7 +7729,8 @@
       "courses_title": "コース",
       "course_paths_title": "コースパス",
       "course_paths_description": "学習パスの一部であるコースには、そのコースがどのパスに属しているかが示されます。",
-      "currently_learning": "現在学習中"
+      "currently_learning": "現在学習中",
+      "view_completed_courses": "修了したコースを見る"
     },
     "detail": {
       "course_heading": "パスコース",

@@ -8725,7 +8725,8 @@
       "courses_title": "Meine Kurse",
       "course_paths_title": "Kurspfade",
       "course_paths_description": "Kurse, die Teil eines Lernpfads sind, zeigen an, zu welchem ​​Pfad sie gehören.",
-      "currently_learning": "Aktuell im Lernprozess"
+      "currently_learning": "Aktuell im Lernprozess",
+      "view_completed_courses": "Abgeschlossene Kurse anzeigen"
     },
     "detail": {
       "course_heading": "Lernpfadkurse",

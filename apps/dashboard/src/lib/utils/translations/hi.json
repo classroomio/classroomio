@@ -8725,7 +8725,8 @@
       "courses_title": "मेरे पाठ्यक्रम",
       "course_paths_title": "पाठ्यक्रम पथ",
       "course_paths_description": "किसी शिक्षण मार्ग का हिस्सा बनने वाले पाठ्यक्रम यह दर्शाते हैं कि वे किस मार्ग से संबंधित हैं।",
-      "currently_learning": "वर्तमान में सीख रहा हूँ"
+      "currently_learning": "वर्तमान में सीख रहा हूँ",
+      "view_completed_courses": "पूर्ण किए गए कोर्स देखें"
     },
     "detail": {
       "course_heading": "पथ पाठ्यक्रम",
