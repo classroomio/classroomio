@@ -622,7 +622,7 @@
     "paths_browse_empty_title": "Noch keine Lernpfade",
     "paths_browse_empty_description": "Lernpfade, die in dieser Organisation erstellt werden, erscheinen hier.",
     "paths_all_enrolled_title": "Du bist in allen Pfaden eingeschrieben",
-    "paths_all_enrolled_description": "Du bist allen veröffentlichten Lernpfaden beigetreten. Lerne unter Mein Lernen weiter.",
+    "paths_all_enrolled_description": "Du bist allen veröffentlichten Lernpfaden beigetreten. Du findest sie unter Mein Lernen oder nach Abschluss unter Zertifikate.",
     "paths_all_enrolled_action": "Zu Mein Lernen"
   },
   "exercises": {
@@ -8788,7 +8788,12 @@
       "course_paths_title": "Kurspfade",
       "course_paths_description": "Kurse, die Teil eines Lernpfads sind, zeigen an, zu welchem ​​Pfad sie gehören.",
       "currently_learning": "Aktuell im Lernprozess",
-      "view_completed_courses": "Abgeschlossene Kurse anzeigen"
+      "view_completed_courses": "Abgeschlossene Kurse anzeigen",
+      "sort_recent": "Letzte Aktivität",
+      "sort_enrolled": "Einschreibedatum",
+      "load_error_title": "Dein Lernbereich konnte nicht geladen werden",
+      "load_error_description": "Beim Laden deiner Kurse und Lernpfade ist etwas schiefgegangen.",
+      "retry": "Erneut versuchen"
     },
     "detail": {
       "course_heading": "Lernpfadkurse",

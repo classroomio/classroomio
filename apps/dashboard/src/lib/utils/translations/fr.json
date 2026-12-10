@@ -622,7 +622,7 @@
     "paths_browse_empty_title": "Aucun parcours pour le moment",
     "paths_browse_empty_description": "Les parcours créés dans cette organisation apparaîtront ici.",
     "paths_all_enrolled_title": "Vous êtes inscrit à tous les parcours",
-    "paths_all_enrolled_description": "Vous avez rejoint tous les parcours publiés. Continuez depuis Mon apprentissage.",
+    "paths_all_enrolled_description": "Vous avez rejoint tous les parcours publiés. Retrouvez-les dans Mon apprentissage, ou dans Certificats une fois terminés.",
     "paths_all_enrolled_action": "Aller à Mon apprentissage"
   },
   "exercises": {
@@ -8788,7 +8788,12 @@
       "course_paths_title": "Parcours de cours",
       "course_paths_description": "Les cours qui font partie d'un parcours d'apprentissage indiquent à quel parcours ils appartiennent.",
       "currently_learning": "Apprentissage en cours",
-      "view_completed_courses": "Voir les cours terminés"
+      "view_completed_courses": "Voir les cours terminés",
+      "sort_recent": "Activité récente",
+      "sort_enrolled": "Date d'inscription",
+      "load_error_title": "Impossible de charger votre apprentissage",
+      "load_error_description": "Une erreur s'est produite lors du chargement de vos cours et parcours d'apprentissage.",
+      "retry": "Réessayer"
     },
     "detail": {
       "course_heading": "Parcours",

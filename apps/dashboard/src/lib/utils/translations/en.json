@@ -6455,7 +6455,7 @@
     "paths_browse_empty_title": "No learning paths yet",
     "paths_browse_empty_description": "Learning paths created in this org will show up here.",
     "paths_all_enrolled_title": "You are enrolled in all paths",
-    "paths_all_enrolled_description": "You joined every published learning path. Continue learning from My Learning.",
+    "paths_all_enrolled_description": "You joined every published learning path. Find them in My Learning, or under Certificates once finished.",
     "paths_all_enrolled_action": "Go to My Learning"
   },
   "snackbar": {
@@ -7782,7 +7782,12 @@
       "course_paths_title": "Course paths",
       "course_paths_description": "Courses that are part of a learning path show which path they belong to.",
       "currently_learning": "Currently Learning",
-      "view_completed_courses": "View Completed Courses"
+      "view_completed_courses": "View Completed Courses",
+      "sort_recent": "Recent activity",
+      "sort_enrolled": "Date enrolled",
+      "load_error_title": "Couldn't load your learning",
+      "load_error_description": "Something went wrong while loading your courses and learning paths.",
+      "retry": "Try again"
     },
     "detail": {
       "course_heading": "Path courses",

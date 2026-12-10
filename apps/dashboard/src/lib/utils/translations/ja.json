@@ -6459,7 +6459,7 @@
     "paths_browse_empty_title": "No learning paths yet",
     "paths_browse_empty_description": "この組織で作成された学習パスがここに表示されます。",
     "paths_all_enrolled_title": "すべてのパスに登録されています",
-    "paths_all_enrolled_description": "公開されているすべての学習パスに参加しました。 「私の学習」から学び続けてください。",
+    "paths_all_enrolled_description": "公開されているすべての学習パスに参加しました。「私の学習」で確認できます。完了したものは「証明書」にあります。",
     "paths_all_enrolled_action": "「私の学習」に移動",
     "empty_heading": "利用可能なコースはありません",
     "empty_description": "現在、公開されているコースはありません"
@@ -7800,7 +7800,12 @@
       "course_paths_title": "コースパス",
       "course_paths_description": "学習パスの一部であるコースには、そのコースがどのパスに属しているかが示されます。",
       "currently_learning": "現在学習中",
-      "view_completed_courses": "修了したコースを見る"
+      "view_completed_courses": "修了したコースを見る",
+      "sort_recent": "最近のアクティビティ",
+      "sort_enrolled": "登録日",
+      "load_error_title": "学習内容を読み込めませんでした",
+      "load_error_description": "コースと学習パスの読み込み中に問題が発生しました。",
+      "retry": "もう一度試してください"
     },
     "detail": {
       "course_heading": "パスコース",

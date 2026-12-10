@@ -622,7 +622,7 @@
     "paths_browse_empty_title": "Brak ścieżek nauki",
     "paths_browse_empty_description": "Ścieżki nauki utworzone w tej organizacji pojawią się tutaj.",
     "paths_all_enrolled_title": "Zapisano Cię na wszystkie ścieżki",
-    "paths_all_enrolled_description": "Dołączono do wszystkich opublikowanych ścieżek nauki. Kontynuuj naukę w Moja nauka.",
+    "paths_all_enrolled_description": "Dołączono do wszystkich opublikowanych ścieżek nauki. Znajdziesz je w Moja nauka, a po ukończeniu w Certyfikaty.",
     "paths_all_enrolled_action": "Przejdź do Moja nauka"
   },
   "exercises": {
@@ -8788,7 +8788,12 @@
       "course_paths_title": "Ścieżki kursów",
       "course_paths_description": "Kursy, które są częścią ścieżki edukacyjnej, pokazują, do której ścieżki należą.",
       "currently_learning": "Aktualnie się uczysz",
-      "view_completed_courses": "Zobacz ukończone kursy"
+      "view_completed_courses": "Zobacz ukończone kursy",
+      "sort_recent": "Ostatnia aktywność",
+      "sort_enrolled": "Data zapisu",
+      "load_error_title": "Nie udało się wczytać Twojej nauki",
+      "load_error_description": "Coś poszło nie tak podczas wczytywania Twoich kursów i ścieżek nauki.",
+      "retry": "Spróbuj ponownie"
     },
     "detail": {
       "course_heading": "Kursy ścieżki",

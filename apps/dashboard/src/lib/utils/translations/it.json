@@ -6245,7 +6245,7 @@
     "paths_browse_empty_title": "Ancora nessun learning path",
     "paths_browse_empty_description": "I learning path creati in questa organizzazione appariranno qui.",
     "paths_all_enrolled_title": "Sei iscritto a tutti i percorsi",
-    "paths_all_enrolled_description": "Ti sei iscritto a ogni learning path pubblicato. Continua a imparare da Il mio apprendimento.",
+    "paths_all_enrolled_description": "Ti sei iscritto a ogni learning path pubblicato. Li trovi in Il mio apprendimento o, una volta completati, in Certificati.",
     "paths_all_enrolled_action": "Vai a Il mio apprendimento"
   },
   "snackbar": {
@@ -8788,7 +8788,12 @@
       "course_paths_title": "Percorsi dei corsi",
       "course_paths_description": "I corsi che fanno parte di un learning path mostrano a quale percorso appartengono.",
       "currently_learning": "In corso di apprendimento",
-      "view_completed_courses": "Visualizza corsi completati"
+      "view_completed_courses": "Visualizza corsi completati",
+      "sort_recent": "Attività recente",
+      "sort_enrolled": "Data di iscrizione",
+      "load_error_title": "Impossibile caricare il tuo apprendimento",
+      "load_error_description": "Si è verificato un errore durante il caricamento dei tuoi corsi e percorsi di apprendimento.",
+      "retry": "Riprova"
     },
     "detail": {
       "course_heading": "Corsi del percorso",

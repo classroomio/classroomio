@@ -1,157 +1,164 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onDestroy, onMount, untrack } from 'svelte';
   import { browser } from '$app/environment';
+  import { goto } from '$app/navigation';
+  import { page } from '$app/state';
   import * as Page from '@cio/ui/base/page';
   import { Button } from '@cio/ui/base/button';
-  import { Spinner } from '@cio/ui/base/spinner';
+  import { Skeleton } from '@cio/ui/base/skeleton';
   import { Empty } from '@cio/ui/custom/empty';
   import { Search } from '@cio/ui/custom/search';
   import { SortPopover, ViewToggle } from '$features/ui';
   import { PathIcon } from '@cio/ui/custom/moving-icons';
   import { CourseCard, LearningPathCard, type CourseCardLabels, type LearningPathCardLabels } from '@cio/ui';
+  import { ENROLLED_DEFAULT_ORDER, ENROLLED_SORT_BY, type TEnrolledSortBy } from '@cio/utils/validation/organization';
   import { t } from '$lib/utils/functions/translations';
+  import { DebouncedSearch } from '$lib/utils/functions/debounced-search.svelte';
+  import { CourseCardLoader } from '$features/course/components';
   import {
     getCourseTypeBadgeMeta,
     getCourseVisibilityBadgeMeta,
     toCourseCardBadge
   } from '$features/course/utils/course-card-badges';
-  import { profile } from '$lib/utils/store/user';
   import { currentOrg } from '$lib/utils/store/org';
-  import { learnerPathStore } from '../api/learning-path.svelte';
+  import { currentlyLearningFeed, myLearningFeed } from '$features/lms/api/enrolled.svelte';
+  import type { EnrolledItem, EnrolledPath } from '$features/lms/utils/types';
   import { toCourseLibraryItem } from '../utils/course-library';
-  import type { EnrolledPath } from '$features/lms/utils/types';
-  import type { CourseLibraryItem, CourseStatus, LearningPathView } from '../components/types';
+  import {
+    DEFAULT_MY_LEARNING_FILTERS,
+    buildMyLearningSearchParams,
+    hasActiveMyLearningFilters,
+    isUnfilteredMyLearning,
+    mergeMyLearningSearchParams,
+    parseMyLearningFilters,
+    toEnrolledQuery
+  } from '../utils/my-learning-filters';
+  import type { MyLearningFilters } from '../utils/types';
+  import type { LearningPathView } from '../components/types';
   import CurrentlyLearningHero from '../components/currently-learning-hero.svelte';
   import LearningPathRow from '../components/learning-path-row.svelte';
   import CourseLibraryRow from '../components/course-library-row.svelte';
 
-  type LibraryEntry = { kind: 'path'; path: EnrolledPath } | { kind: 'course'; item: CourseLibraryItem };
+  const SKELETON_COUNT = [0, 1, 2];
 
-  type SortKey = 'name' | 'progress' | '';
-
-  const STATUS_OPTIONS: { value: CourseStatus | 'ALL'; label: string }[] = [
-    { value: 'ALL', label: 'learningPath.toolbar.all' },
-    { value: 'NOT_STARTED', label: 'learningPath.enrollment.not_started' },
-    { value: 'IN_PROGRESS', label: 'learningPath.enrollment.in_progress' }
+  const STATUS_OPTIONS: { value: MyLearningFilters['status']; label: string }[] = [
+    { value: 'all', label: 'learningPath.toolbar.all' },
+    { value: 'not_started', label: 'learningPath.enrollment.not_started' },
+    { value: 'in_progress', label: 'learningPath.enrollment.in_progress' }
   ];
 
-  let status = $state<CourseStatus | 'ALL'>('ALL');
+  const SORT_LABEL_KEYS: Record<TEnrolledSortBy, string> = {
+    recent: 'learningPath.my_learning.sort_recent',
+    name: 'courses.course_filter.name',
+    progress: 'learningPath.progress.label',
+    enrolled: 'learningPath.my_learning.sort_enrolled'
+  };
+
   let view = $state<LearningPathView>('grid');
-  let searchValue = $state('');
-  let sortKey = $state<SortKey>('');
-  let selectedOrder = $state<'asc' | 'desc'>('asc');
+  let loadedListKey = '';
+  let loadedHeroOrgId = '';
 
-  const sortOptions = $derived([
-    { value: 'name', label: $t('courses.course_filter.name') },
-    { value: 'progress', label: $t('learningPath.progress.label') }
-  ]);
+  const filters = $derived(parseMyLearningFilters(page.url.searchParams));
 
-  const hasActiveFilters = $derived(status !== 'ALL' || sortKey !== '');
+  const search = new DebouncedSearch({
+    initial: untrack(() => filters.search),
+    onApply: (nextSearch) => navigateWithFilters({ ...filters, search: nextSearch })
+  });
+
+  const sortOptions = $derived(ENROLLED_SORT_BY.map((sort) => ({ value: sort, label: $t(SORT_LABEL_KEYS[sort]) })));
+
+  const items = $derived(myLearningFeed.items);
+  const isUnfiltered = $derived(isUnfilteredMyLearning(filters));
+  const isLibraryEmpty = $derived(items?.length === 0 && isUnfiltered && !myLearningFeed.loadFailed);
+
+  const heroItem = $derived(currentlyLearningFeed.items?.[0] ?? null);
+  const heroCourse = $derived(heroItem?.kind === 'course' ? toCourseLibraryItem(heroItem.data) : null);
+  const heroPath = $derived(heroItem?.kind === 'learning_path' ? heroItem.data : null);
+
+  const heroLessonsLabel = $derived.by(() => {
+    if (!heroCourse?.lessonCount) return '';
+
+    return `${heroCourse.progressRate ?? 0} ${$t('learningPath.card.of')} ${heroCourse.lessonCount} ${$t('learningPath.enrollment.lessons_label')}`;
+  });
 
   onMount(() => {
     const storedView = localStorage.getItem('courseView');
     if (storedView === 'grid' || storedView === 'list') view = storedView;
   });
 
+  onDestroy(() => {
+    search.destroy();
+  });
+
+  $effect(() => {
+    const urlSearch = filters.search;
+    untrack(() => search.sync(urlSearch));
+  });
+
+  $effect(() => {
+    const organizationId = $currentOrg.id;
+    if (!organizationId) return;
+
+    const listKey = `${organizationId}?${buildMyLearningSearchParams(filters).toString()}`;
+    if (listKey === loadedListKey) return;
+
+    loadedListKey = listKey;
+    void myLearningFeed.load(organizationId, toEnrolledQuery(filters));
+  });
+
+  $effect(() => {
+    const organizationId = $currentOrg.id;
+    if (!organizationId || organizationId === loadedHeroOrgId) return;
+
+    loadedHeroOrgId = organizationId;
+    void currentlyLearningFeed.load(organizationId, { status: 'in_progress', limit: 1 });
+  });
+
+  function navigateWithFilters(next: MyLearningFilters) {
+    if (!browser) return;
+
+    const query = mergeMyLearningSearchParams(page.url.searchParams, next).toString();
+    goto(`${page.url.pathname}${query ? `?${query}` : ''}`, { replaceState: true, keepFocus: true, noScroll: true });
+  }
+
+  function handleSortChange(sort: string) {
+    const nextSort = ENROLLED_SORT_BY.find((value) => value === sort);
+    if (!nextSort) return;
+
+    navigateWithFilters({ ...filters, sort: nextSort, order: ENROLLED_DEFAULT_ORDER[nextSort] });
+  }
+
+  function handleOrderChange(order: 'asc' | 'desc') {
+    navigateWithFilters({ ...filters, order });
+  }
+
+  function handleStatusChange(status: MyLearningFilters['status']) {
+    navigateWithFilters({ ...filters, status });
+  }
+
+  function clearFilters() {
+    navigateWithFilters({ ...DEFAULT_MY_LEARNING_FILTERS, search: filters.search });
+  }
+
+  function retryLoad() {
+    const organizationId = $currentOrg.id;
+    if (!organizationId) return;
+
+    void myLearningFeed.load(organizationId, toEnrolledQuery(filters));
+  }
+
   function setViewPreference(preference: LearningPathView) {
     view = preference;
     if (browser) localStorage.setItem('courseView', preference);
   }
 
-  function clearFilters() {
-    status = 'ALL';
-    sortKey = '';
-    selectedOrder = 'asc';
+  function itemKey(item: EnrolledItem) {
+    return `${item.kind}:${item.data.id}`;
   }
 
-  $effect(() => {
-    if (!$profile.id || !$currentOrg.id) return;
-
-    learnerPathStore.refreshFor($currentOrg.id, $profile.id);
-  });
-
-  const isLoading = $derived(!learnerPathStore.hasLoaded && !learnerPathStore.enrolledLoadFailed);
-
-  const pathCompletionProgress = $derived((path: EnrolledPath) => {
-    return {
-      progressPercent: path.progress,
-      coursesCompleted: path.completedItems,
-      courseCount: path.totalItems
-    };
-  });
-
-  const matchesSearch = (text: string) => !searchValue || text.toLowerCase().includes(searchValue.toLowerCase());
-
-  const filteredPaths = $derived(
-    learnerPathStore.unfinishedPaths.filter((path) => {
-      if (status !== 'ALL' && learnerPathStore.getPathStatus(path) !== status) return false;
-
-      return matchesSearch(path.name);
-    })
-  );
-
-  const standaloneCourseItems = $derived(learnerPathStore.enrolledCourses.map(toCourseLibraryItem));
-
-  const filteredCourses = $derived(
-    standaloneCourseItems.filter((item) => {
-      if (status !== 'ALL' && item.status !== status) return false;
-
-      return matchesSearch(item.title);
-    })
-  );
-
-  const combinedItems = $derived.by<LibraryEntry[]>(() => {
-    const entries: LibraryEntry[] = [
-      ...filteredPaths.map((path) => ({ kind: 'path' as const, path })),
-      ...filteredCourses.map((item) => ({ kind: 'course' as const, item }))
-    ];
-    if (!sortKey) return entries;
-
-    const direction = selectedOrder === 'asc' ? 1 : -1;
-    const entryName = (entry: LibraryEntry) => (entry.kind === 'path' ? entry.path.name : entry.item.title);
-    const entryProgress = (entry: LibraryEntry) =>
-      entry.kind === 'path' ? (entry.path.progress ?? 0) : entry.item.progressPercent;
-
-    return entries.sort((a, b) =>
-      sortKey === 'name'
-        ? direction * entryName(a).localeCompare(entryName(b))
-        : direction * (entryProgress(a) - entryProgress(b))
-    );
-  });
-
-  const hasAnyItem = $derived(learnerPathStore.unfinishedPaths.length > 0 || standaloneCourseItems.length > 0);
-
-  const activePath = $derived(learnerPathStore.activePath);
-
-  const activeCourse = $derived(
-    standaloneCourseItems
-      .filter((item) => item.status === 'IN_PROGRESS')
-      .sort((a, b) => b.progressPercent - a.progressPercent)[0] ?? null
-  );
-
-  const heroType = $derived.by<'path' | 'course' | null>(() => {
-    const activePathCompleted = activePath ? learnerPathStore.getPathStatus(activePath) === 'COMPLETED' : false;
-
-    if (activePath && activeCourse) {
-      if (activePathCompleted) return 'course';
-
-      const pathProgress = activePath.progress ?? 0;
-      return pathProgress >= activeCourse.progressPercent ? 'path' : 'course';
-    }
-    if (activePath) return 'path';
-    if (activeCourse) return 'course';
-    return null;
-  });
-
-  const courseLessonsLabel = $derived.by(() => {
-    if (!activeCourse) return '';
-
-    const done = activeCourse.progressRate ?? 0;
-    const total = activeCourse.lessonCount ?? 0;
-    if (!total) return '';
-
-    return `${done} ${$t('learningPath.card.of')} ${total} ${$t('learningPath.enrollment.lessons_label')}`;
-  });
+  function pathHref(path: EnrolledPath) {
+    return `/lms/paths/${path.publicId ?? path.id}`;
+  }
 
   const courseCardLabels = $derived<CourseCardLabels>({
     courseBadge: $t('learningPath.badge.course'),
@@ -162,8 +169,6 @@
     completedLabel: $t('learningPath.course.completed_label'),
     progressLabel: $t('learningPath.progress.label'),
     earnedOn: $t('certificates.earned_on'),
-    addFirstCourse: $t('learningPath.card.add_first_course'),
-    moreCourses: $t('learningPath.card.more_courses'),
     partOf: $t('learningPath.course.part_of'),
     learnMore: $t('courses.course_card.learn_more'),
     continueCourse: $t('learningPath.course.continue_course'),
@@ -192,113 +197,152 @@
     progressLabel: $t('learningPath.progress.label'),
     of: $t('learningPath.card.of'),
     coursesCompleted: $t('learningPath.hero.courses_completed'),
-    earnedOn: $t('certificates.earned_on')
+    earnedOn: $t('certificates.earned_on'),
+    addFirstCourse: $t('learningPath.card.add_first_course'),
+    moreCourses: $t('learningPath.card.more_courses')
   });
 </script>
 
-{#if isLoading}
-  <div class="flex min-h-64 items-center justify-center">
-    <Spinner />
-  </div>
-{:else}
-  {#if heroType === 'path' && activePath}
-    <section class="mb-5">
-      <div class="mb-2 flex items-center justify-between">
-        <h2 class="text-base font-semibold">{$t('learningPath.my_learning.currently_learning')}</h2>
-      </div>
+{#if heroPath || heroCourse}
+  <section class="mb-5">
+    <div class="mb-2 flex items-center justify-between">
+      <h2 class="text-base font-semibold">{$t('learningPath.my_learning.currently_learning')}</h2>
+    </div>
+    {#if heroPath}
       <CurrentlyLearningHero
         variant="path"
-        pathId={activePath.id}
-        name={activePath.name}
-        coverImage={activePath.coverImage}
-        courseCount={pathCompletionProgress(activePath).courseCount}
-        progressPercent={pathCompletionProgress(activePath).progressPercent}
-        coursesCompleted={pathCompletionProgress(activePath).coursesCompleted}
-        href={`/lms/paths/${activePath.publicId ?? activePath.id}`}
+        pathId={heroPath.id}
+        name={heroPath.name}
+        coverImage={heroPath.coverImage}
+        courseCount={heroPath.totalItems}
+        progressPercent={heroPath.progress}
+        coursesCompleted={heroPath.completedItems}
+        href={pathHref(heroPath)}
       />
-    </section>
-  {:else if heroType === 'course' && activeCourse}
-    <section class="mb-5">
-      <div class="mb-2 flex items-center justify-between">
-        <h2 class="text-base font-semibold">{$t('learningPath.my_learning.currently_learning')}</h2>
-      </div>
+    {:else if heroCourse}
       <CurrentlyLearningHero
         variant="course"
-        title={activeCourse.title}
-        href={activeCourse.href}
-        coverImage={activeCourse.coverImage}
-        progressPercent={activeCourse.progressPercent}
-        lessonsLabel={courseLessonsLabel}
+        title={heroCourse.title}
+        href={heroCourse.href}
+        coverImage={heroCourse.coverImage}
+        progressPercent={heroCourse.progressPercent}
+        lessonsLabel={heroLessonsLabel}
       />
-    </section>
-  {/if}
+    {/if}
+  </section>
+{/if}
 
-  {#if hasAnyItem}
-    <section>
-      <Page.BodyHeader align="right" class="mb-4 p-0!">
-        <Search
-          class="max-w-sm flex-1 border md:w-2/3"
-          placeholder={$t('explore.search_placeholder')}
-          bind:value={searchValue}
-        />
-        <SortPopover {sortOptions} bind:sortKey bind:selectedOrder {hasActiveFilters} onClearFilters={clearFilters}>
-          {#snippet additionalContent()}
-            <div class="space-y-2">
-              <p class="ui:text-muted-foreground text-xs font-semibold uppercase">
-                {$t('learningPath.toolbar.status')}
-              </p>
-              <div class="flex flex-wrap gap-2">
-                {#each STATUS_OPTIONS as option (option.value)}
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={status === option.value ? 'secondary' : 'outline'}
-                    onclick={() => (status = option.value)}>{$t(option.label)}</Button
-                  >
-                {/each}
+{#if isLibraryEmpty}
+  <Empty
+    icon={PathIcon}
+    title={$t('learningPath.empty.library_empty_title')}
+    description={$t('learningPath.empty.library_empty_description')}
+  />
+{:else}
+  <section>
+    <Page.BodyHeader align="right" class="mb-4 p-0!">
+      <Search
+        class="max-w-sm flex-1 border md:w-2/3"
+        placeholder={$t('explore.search_placeholder')}
+        value={search.draft}
+        onValueChange={(nextValue) => search.input(nextValue)}
+      />
+      <SortPopover
+        {sortOptions}
+        sortKey={filters.sort}
+        selectedOrder={filters.order}
+        isFiltering={myLearningFeed.isLoading && !myLearningFeed.isLoadingMore}
+        hasActiveFilters={hasActiveMyLearningFilters(filters)}
+        onSortKeyChange={handleSortChange}
+        onOrderChange={handleOrderChange}
+        onClearFilters={clearFilters}
+      >
+        {#snippet additionalContent()}
+          <div class="space-y-2">
+            <p class="ui:text-muted-foreground text-xs font-semibold uppercase">
+              {$t('learningPath.toolbar.status')}
+            </p>
+            <div class="flex flex-wrap gap-2">
+              {#each STATUS_OPTIONS as option (option.value)}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={filters.status === option.value ? 'secondary' : 'outline'}
+                  onclick={() => handleStatusChange(option.value)}>{$t(option.label)}</Button
+                >
+              {/each}
+            </div>
+          </div>
+        {/snippet}
+      </SortPopover>
+      <ViewToggle {view} onChange={setViewPreference} />
+    </Page.BodyHeader>
+
+    {#if myLearningFeed.loadFailed}
+      <Empty
+        icon={PathIcon}
+        title={$t('learningPath.my_learning.load_error_title')}
+        description={$t('learningPath.my_learning.load_error_description')}
+      >
+        <Button onclick={retryLoad} disabled={myLearningFeed.isLoading}>{$t('learningPath.my_learning.retry')}</Button>
+      </Empty>
+    {:else if !items}
+      {#if view === 'grid'}
+        <div class="grid-cols-cards grid gap-4 ps-2">
+          {#each SKELETON_COUNT as index (index)}
+            <CourseCardLoader />
+          {/each}
+        </div>
+      {:else}
+        <div class="flex flex-col divide-y rounded-md border">
+          {#each SKELETON_COUNT as index (index)}
+            <div class="flex items-center gap-4 p-4">
+              <Skeleton class="h-16 w-24 rounded-md" />
+              <div class="flex flex-1 flex-col gap-2">
+                <Skeleton class="h-4 w-1/3" />
+                <Skeleton class="h-4 w-2/3" />
               </div>
             </div>
-          {/snippet}
-        </SortPopover>
-        <ViewToggle {view} onChange={setViewPreference} />
-      </Page.BodyHeader>
-
-      {#if combinedItems.length === 0}
-        <Empty
-          icon={PathIcon}
-          title={$t('learningPath.empty.library_no_results_title')}
-          description={$t('learningPath.empty.library_no_results_description')}
-        />
-      {:else if view === 'grid'}
+          {/each}
+        </div>
+      {/if}
+    {:else if items.length === 0}
+      <Empty
+        icon={PathIcon}
+        title={$t('learningPath.empty.library_no_results_title')}
+        description={$t('learningPath.empty.library_no_results_description')}
+      />
+    {:else}
+      {#if view === 'grid'}
         <div class="grid-cols-cards grid gap-4 ps-2">
-          {#each combinedItems as entry (entry.kind === 'path' ? entry.path.id : entry.item.id)}
-            {#if entry.kind === 'path'}
+          {#each items as item (itemKey(item))}
+            {#if item.kind === 'learning_path'}
               <LearningPathCard
                 isLMS
-                href={`/lms/paths/${entry.path.publicId ?? entry.path.id}`}
-                name={entry.path.name}
-                description={entry.path.description ?? ''}
-                coverImage={entry.path.coverImage}
-                courseCount={pathCompletionProgress(entry.path).courseCount}
-                previewCourses={entry.path.previewCourses}
-                progressPercent={pathCompletionProgress(entry.path).progressPercent}
-                coursesCompleted={pathCompletionProgress(entry.path).coursesCompleted}
-                certificateEarned={learnerPathStore.hasPathCertificate(entry.path.id)}
+                href={pathHref(item.data)}
+                name={item.data.name}
+                description={item.data.description ?? ''}
+                coverImage={item.data.coverImage}
+                courseCount={item.data.totalItems}
+                previewCourses={item.data.previewCourses}
+                progressPercent={item.data.progress}
+                coursesCompleted={item.data.completedItems}
                 labels={learningPathCardLabels}
               />
             {:else}
+              {@const course = toCourseLibraryItem(item.data)}
               <CourseCard
                 isLMS
-                href={entry.item.href}
-                title={entry.item.title}
-                description={entry.item.description}
-                coverImage={entry.item.coverImage}
-                typeBadge={toCourseCardBadge(getCourseTypeBadgeMeta(entry.item.courseType), $t)}
-                visibilityBadge={toCourseCardBadge(getCourseVisibilityBadgeMeta(entry.item.courseType), $t)}
-                status={entry.item.status}
-                progressPercent={entry.item.progressPercent}
-                lessonCount={entry.item.lessonCount}
-                exerciseCount={entry.item.exerciseCount}
+                href={course.href}
+                title={course.title}
+                description={course.description}
+                coverImage={course.coverImage}
+                typeBadge={toCourseCardBadge(getCourseTypeBadgeMeta(course.courseType), $t)}
+                visibilityBadge={toCourseCardBadge(getCourseVisibilityBadgeMeta(course.courseType), $t)}
+                status={course.status}
+                progressPercent={course.progressPercent}
+                lessonCount={course.lessonCount}
+                exerciseCount={course.exerciseCount}
                 labels={courseCardLabels}
               />
             {/if}
@@ -306,43 +350,48 @@
         </div>
       {:else}
         <div class="flex flex-col divide-y rounded-md border">
-          {#each combinedItems as entry (entry.kind === 'path' ? entry.path.id : entry.item.id)}
-            {#if entry.kind === 'path'}
+          {#each items as item (itemKey(item))}
+            {#if item.kind === 'learning_path'}
               <LearningPathRow
-                pathId={entry.path.id}
-                href={`/lms/paths/${entry.path.publicId ?? entry.path.id}`}
-                name={entry.path.name}
-                description={entry.path.description ?? ''}
-                coverImage={entry.path.coverImage}
-                courseCount={pathCompletionProgress(entry.path).courseCount}
-                progressPercent={pathCompletionProgress(entry.path).progressPercent}
-                coursesCompleted={pathCompletionProgress(entry.path).coursesCompleted}
-                certificateEarned={learnerPathStore.hasPathCertificate(entry.path.id)}
+                pathId={item.data.id}
+                href={pathHref(item.data)}
+                name={item.data.name}
+                description={item.data.description ?? ''}
+                coverImage={item.data.coverImage}
+                courseCount={item.data.totalItems}
+                progressPercent={item.data.progress}
+                coursesCompleted={item.data.completedItems}
               />
             {:else}
+              {@const course = toCourseLibraryItem(item.data)}
               <CourseLibraryRow
-                href={entry.item.href}
-                title={entry.item.title}
-                description={entry.item.description}
-                coverImage={entry.item.coverImage}
-                status={entry.item.status}
-                progressPercent={entry.item.progressPercent}
-                lessonCount={entry.item.lessonCount}
-                exerciseCount={entry.item.exerciseCount}
-                courseType={entry.item.courseType}
+                href={course.href}
+                title={course.title}
+                description={course.description}
+                coverImage={course.coverImage}
+                status={course.status}
+                progressPercent={course.progressPercent}
+                lessonCount={course.lessonCount}
+                exerciseCount={course.exerciseCount}
+                courseType={course.courseType}
               />
             {/if}
           {/each}
         </div>
       {/if}
-    </section>
-  {/if}
 
-  {#if !hasAnyItem}
-    <Empty
-      icon={PathIcon}
-      title={$t('learningPath.empty.library_empty_title')}
-      description={$t('learningPath.empty.library_empty_description')}
-    />
-  {/if}
+      {#if myLearningFeed.hasMore}
+        <div class="mt-6 flex justify-center">
+          <Button
+            variant="outline"
+            testId="my-learning-load-more"
+            loading={myLearningFeed.isLoadingMore}
+            onclick={() => myLearningFeed.loadMore()}
+          >
+            {$t('learningPath.listing.load_more')}
+          </Button>
+        </div>
+      {/if}
+    {/if}
+  </section>
 {/if}

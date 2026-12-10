@@ -50,7 +50,7 @@ describe('toCourseLibraryItem', () => {
     });
   });
 
-  it('marks a course the feed reports complete as completed', () => {
-    expect(toCourseLibraryItem(feedCourse({ progress: 100, isComplete: true })).status).toBe('COMPLETED');
+  it('keeps a fully progressed course in progress, since the feed only lists unfinished courses', () => {
+    expect(toCourseLibraryItem(feedCourse({ progress: 100 })).status).toBe('IN_PROGRESS');
   });
 });

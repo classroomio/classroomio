@@ -82,11 +82,19 @@
     sortKey = parseCourseSortValue(localStorage.getItem('classroomio_filter_course_key'));
   });
 
+  let loadedPathsOrgId = '';
+
+  $effect(() => {
+    const organizationId = $currentOrg.id;
+    if (!organizationId || organizationId === loadedPathsOrgId) return;
+
+    loadedPathsOrgId = organizationId;
+    void learnerPathStore.loadRecommendedPaths();
+  });
+
   $effect(() => {
     if (!$profile.id || !$currentOrg.id) return;
 
-    learnerPathStore.ensureLoadedFor($currentOrg.id, $profile.id);
-    learnerPathStore.loadCatalogPaths();
     coursesApi.getRecommendedCourses({
       limit: EXPLORE_LIMIT,
       page: currentPage,
@@ -95,14 +103,8 @@
     });
   });
 
-  const enrolledIds = $derived(new Set(learnerPathStore.enrolledPaths.flatMap((path) => [path.id, path.publicId])));
-
-  const catalogPaths = $derived(
-    learnerPathStore.catalogPaths.filter((path) => !enrolledIds.has(path.id) && !enrolledIds.has(path.publicId))
-  );
-
   const pathItems = $derived(
-    catalogPaths.map((path) => ({
+    (learnerPathStore.recommendedPaths ?? []).map((path) => ({
       id: path.id,
       href: `/lms/paths/${path.publicId ?? path.id}`,
       slug: path.slug ?? null,
@@ -279,7 +281,7 @@
   </Pagination.Root>
 {/snippet}
 
-{#if learnerPathStore.isLoading}
+{#if learnerPathStore.recommendedPaths === null && learnerPathStore.isLoading}
   <div class="flex min-h-64 items-center justify-center">
     <Spinner />
   </div>
@@ -360,7 +362,7 @@
             title={$t('explore.paths_empty_title')}
             description={$t('explore.paths_empty_description')}
           />
-        {:else if learnerPathStore.catalogPaths.length === 0}
+        {:else if learnerPathStore.publishedPathCount === 0}
           <Empty
             icon={PathIcon}
             title={$t('explore.paths_browse_empty_title')}

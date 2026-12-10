@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { fetchEnrolled, certificatesGet } = vi.hoisted(() => ({
-  fetchEnrolled: vi.fn(),
-  certificatesGet: vi.fn()
+const { journeyGet, recommendedGet } = vi.hoisted(() => ({
+  journeyGet: vi.fn(),
+  recommendedGet: vi.fn()
 }));
 
 vi.mock('$lib/utils/services/api', () => {
@@ -23,11 +23,13 @@ vi.mock('$lib/utils/services/api', () => {
   return {
     ApiError: class extends Error {},
     BaseApiWithErrors,
-    classroomio: { organization: { certificates: { $get: certificatesGet } } }
+    classroomio: {
+      'learning-path': { ':pathId': { journey: { $get: journeyGet } } },
+      organization: { 'learning-paths': { recommended: { $get: recommendedGet } } }
+    }
   };
 });
 
-vi.mock('$features/lms/api/enrolled.svelte', () => ({ enrolledApi: { fetchEnrolled } }));
 vi.mock('$features/ui/sidebar/org-sidebar/org-nav-counts.svelte', () => ({ orgNavCountsApi: {} }));
 vi.mock('$features/ui/snackbar/store', () => ({ snackbar: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('$lib/utils/functions/translations', () => ({ t: { get: (key: string) => key } }));
@@ -44,99 +46,138 @@ vi.mock('$lib/utils/store/org', () => ({
 
 import { learnerPathStore } from './learning-path.svelte';
 
-type FeedItem = { kind: 'course' | 'learning_path'; data: { id: string } };
-
-function feedPage(items: FeedItem[], totalPages: number) {
-  return { success: true, data: items, pagination: { page: 1, limit: 50, total: items.length, totalPages } };
+function journeyCourse(position: number, overrides: Record<string, unknown> = {}) {
+  return {
+    courseId: `course-${position}`,
+    title: `Course ${position}`,
+    position,
+    status: 'NOT_STARTED',
+    isComplete: false,
+    isUnlocked: true,
+    lessonsTotal: 4,
+    lessonsCompleted: 0,
+    exercisesTotal: 1,
+    exercisesCompleted: 0,
+    ...overrides
+  };
 }
 
-const pathA: FeedItem = { kind: 'learning_path', data: { id: 'path-a' } };
-const courseA: FeedItem = { kind: 'course', data: { id: 'course-a' } };
-const courseB: FeedItem = { kind: 'course', data: { id: 'course-b' } };
-const pathB: FeedItem = { kind: 'learning_path', data: { id: 'path-b' } };
-
-function serveFeed(pages: FeedItem[][]) {
-  fetchEnrolled.mockImplementation(async ({ page }: { page: number }) => feedPage(pages[page - 1], pages.length));
+function serveJourney(pathId: string, courseCount: number) {
+  const courses = Array.from({ length: courseCount }, (_, index) => journeyCourse(index + 1));
+  journeyGet.mockResolvedValue({
+    json: async () => ({
+      success: true,
+      data: { path: { id: pathId, publicId: 'PathA001', name: 'Onboarding' }, courses, isComplete: false }
+    })
+  });
 }
 
-function ids(items: Array<{ id: string }>) {
-  return items.map((item) => item.id);
+function recommendedPath(id: string) {
+  return {
+    id,
+    publicId: `${id}-public`,
+    name: `Path ${id}`,
+    description: null,
+    coverImage: null,
+    courseCount: 2,
+    previewCourses: []
+  };
+}
+
+function serveRecommended(paths: unknown[], catalogTotal: number) {
+  recommendedGet.mockResolvedValue({
+    json: async () => ({ success: true, data: paths, pagination: { page: 1 }, catalogTotal })
+  });
 }
 
 beforeEach(() => {
-  fetchEnrolled.mockReset();
-  certificatesGet.mockReset();
-  certificatesGet.mockResolvedValue({
-    json: async () => ({ success: true, data: [], pagination: { totalPages: 1 } })
-  });
-  learnerPathStore.resetLearnerState();
+  journeyGet.mockReset();
+  recommendedGet.mockReset();
+  learnerPathStore.invalidateJourneyCache();
 });
 
-describe('learnerPathStore.listEnrolled', () => {
-  it('reads every page of the feed into paths and courses, in feed order', async () => {
-    serveFeed([
-      [courseA, pathA],
-      [pathB, courseB]
+describe('learnerPathStore.loadPathContext', () => {
+  it('shows no path ribbon when the URL names no path, without reading any journey', async () => {
+    await learnerPathStore.loadPathContext('course-2');
+
+    expect(journeyGet).not.toHaveBeenCalled();
+    expect(learnerPathStore.pathContext).toBeNull();
+    expect(learnerPathStore.pathContextSettled).toBe(true);
+  });
+
+  it('builds the ribbon from the journey of the path in the URL', async () => {
+    serveJourney('path-a', 3);
+
+    await learnerPathStore.loadPathContext('course-2', 'PathA001');
+
+    expect(journeyGet).toHaveBeenCalledWith({ param: { pathId: 'PathA001' } });
+    expect(learnerPathStore.pathContext).toMatchObject({
+      courseId: 'course-2',
+      pathName: 'Onboarding',
+      pathHref: '/lms/paths/PathA001',
+      currentPosition: 2,
+      next: { courseId: 'course-3', position: 3, remainingLessons: 4, remainingExercises: 1 }
+    });
+    expect(learnerPathStore.pathContext?.nodes).toHaveLength(3);
+    expect(learnerPathStore.pathContextSettled).toBe(true);
+  });
+
+  it('shows no ribbon when the path in the URL does not hold the course', async () => {
+    serveJourney('path-a', 2);
+
+    await learnerPathStore.loadPathContext('course-9', 'PathA001');
+
+    expect(learnerPathStore.pathContext).toBeNull();
+    expect(learnerPathStore.pathContextSettled).toBe(true);
+  });
+
+  it('clears a previous ribbon when the next course is opened without a path', async () => {
+    serveJourney('path-a', 2);
+    await learnerPathStore.loadPathContext('course-1', 'PathA001');
+    expect(learnerPathStore.pathContext).not.toBeNull();
+
+    await learnerPathStore.loadPathContext('course-1');
+
+    expect(learnerPathStore.pathContext).toBeNull();
+  });
+});
+
+describe('learnerPathStore recommended paths', () => {
+  it('loads the Explore list and the published total from the server', async () => {
+    serveRecommended([recommendedPath('a'), recommendedPath('b')], 5);
+
+    await learnerPathStore.loadRecommendedPaths();
+
+    expect(recommendedGet).toHaveBeenCalledWith({ query: { limit: '100' } });
+    expect(learnerPathStore.recommendedPaths?.map((path) => path.id)).toEqual(['a', 'b']);
+    expect(learnerPathStore.publishedPathCount).toBe(5);
+  });
+
+  it('keeps the previous Explore list when a reload fails', async () => {
+    serveRecommended([recommendedPath('a')], 1);
+    await learnerPathStore.loadRecommendedPaths();
+
+    recommendedGet.mockResolvedValue({ json: async () => ({ success: false }) });
+    await learnerPathStore.loadRecommendedPaths();
+
+    expect(learnerPathStore.recommendedPaths?.map((path) => path.id)).toEqual(['a']);
+  });
+
+  it("maps Home's explore strip from the same server list", async () => {
+    serveRecommended([recommendedPath('a')], 3);
+
+    await learnerPathStore.loadExplorePaths();
+
+    expect(recommendedGet).toHaveBeenCalledWith({ query: { limit: '3' } });
+    expect(learnerPathStore.explorePaths).toEqual([
+      {
+        id: 'a-public',
+        name: 'Path a',
+        description: '',
+        coverImage: undefined,
+        courseCount: 2,
+        href: '/lms/paths/a-public'
+      }
     ]);
-
-    await learnerPathStore.listEnrolled();
-
-    expect(fetchEnrolled).toHaveBeenCalledTimes(2);
-    expect(fetchEnrolled).toHaveBeenNthCalledWith(2, { status: 'all', limit: 50, page: 2 });
-    expect(ids(learnerPathStore.enrolledPaths)).toEqual(['path-a', 'path-b']);
-    expect(ids(learnerPathStore.enrolledCourses)).toEqual(['course-a', 'course-b']);
-    expect(learnerPathStore.hasLoaded).toBe(true);
-  });
-
-  it('keeps the previous lists and flags the failure when a page fails', async () => {
-    serveFeed([[courseA, pathA]]);
-    await learnerPathStore.listEnrolled();
-    expect(learnerPathStore.enrolledLoadFailed).toBe(false);
-
-    fetchEnrolled.mockImplementation(async ({ page }: { page: number }) =>
-      page === 1 ? feedPage([courseB], 2) : undefined
-    );
-    await learnerPathStore.listEnrolled();
-
-    expect(ids(learnerPathStore.enrolledCourses)).toEqual(['course-a']);
-    expect(ids(learnerPathStore.enrolledPaths)).toEqual(['path-a']);
-    expect(learnerPathStore.enrolledLoadFailed).toBe(true);
-  });
-
-  it('stays unloaded when the first load fails', async () => {
-    fetchEnrolled.mockResolvedValue(undefined);
-
-    await learnerPathStore.listEnrolled();
-
-    expect(learnerPathStore.hasLoaded).toBe(false);
-    expect(learnerPathStore.enrolledLoadFailed).toBe(true);
-  });
-});
-
-describe('learnerPathStore.refreshFor', () => {
-  it('refetches the feed when it is already loaded for the same org and profile', async () => {
-    serveFeed([[courseA]]);
-    await learnerPathStore.refreshFor('org-1', 'profile-1');
-    expect(certificatesGet).toHaveBeenCalledTimes(1);
-
-    serveFeed([[courseB, pathA]]);
-    await learnerPathStore.refreshFor('org-1', 'profile-1');
-
-    expect(fetchEnrolled).toHaveBeenCalledTimes(2);
-    expect(certificatesGet).toHaveBeenCalledTimes(1);
-    expect(ids(learnerPathStore.enrolledCourses)).toEqual(['course-b']);
-    expect(ids(learnerPathStore.enrolledPaths)).toEqual(['path-a']);
-  });
-
-  it('reloads everything for a different org', async () => {
-    serveFeed([[courseA]]);
-    await learnerPathStore.refreshFor('org-1', 'profile-1');
-
-    serveFeed([[pathB]]);
-    await learnerPathStore.refreshFor('org-2', 'profile-1');
-
-    expect(certificatesGet).toHaveBeenCalledTimes(2);
-    expect(ids(learnerPathStore.enrolledCourses)).toEqual([]);
-    expect(ids(learnerPathStore.enrolledPaths)).toEqual(['path-b']);
   });
 });

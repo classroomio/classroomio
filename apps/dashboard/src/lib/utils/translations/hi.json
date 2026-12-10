@@ -622,7 +622,7 @@
     "paths_browse_empty_title": "अभी कोई लर्निंग पाथ नहीं",
     "paths_browse_empty_description": "इस संगठन में बनाए गए लर्निंग पाथ यहाँ दिखेंगे।",
     "paths_all_enrolled_title": "आप सभी पाथ में नामांकित हैं",
-    "paths_all_enrolled_description": "आप सभी प्रकाशित लर्निंग पाथ से जुड़ गए हैं। माई लर्निंग से सीखना जारी रखें।",
+    "paths_all_enrolled_description": "आप सभी प्रकाशित लर्निंग पाथ से जुड़ गए हैं। उन्हें माई लर्निंग में देखें, या पूरा होने के बाद प्रमाणपत्र में।",
     "paths_all_enrolled_action": "माई लर्निंग पर जाएं"
   },
   "exercises": {
@@ -8788,7 +8788,12 @@
       "course_paths_title": "पाठ्यक्रम पथ",
       "course_paths_description": "किसी शिक्षण मार्ग का हिस्सा बनने वाले पाठ्यक्रम यह दर्शाते हैं कि वे किस मार्ग से संबंधित हैं।",
       "currently_learning": "वर्तमान में सीख रहा हूँ",
-      "view_completed_courses": "पूर्ण किए गए कोर्स देखें"
+      "view_completed_courses": "पूर्ण किए गए कोर्स देखें",
+      "sort_recent": "हाल की गतिविधि",
+      "sort_enrolled": "नामांकन की तारीख",
+      "load_error_title": "आपकी सीखने की सामग्री लोड नहीं हो सकी",
+      "load_error_description": "आपके कोर्स और लर्निंग पाथ लोड करते समय कुछ गड़बड़ हो गई।",
+      "retry": "पुनः प्रयास करें"
     },
     "detail": {
       "course_heading": "पथ पाठ्यक्रम",

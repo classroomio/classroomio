@@ -1,4 +1,6 @@
+import { untrack } from 'svelte';
 import { BaseApiWithErrors, classroomio } from '$lib/utils/services/api';
+import type { ListScope } from '$lib/utils/functions/list-scope';
 import type {
   GetEnrolledRequest,
   EnrolledCounts,
@@ -7,40 +9,114 @@ import type {
   EnrolledQuery
 } from '../utils/types';
 
+function toRequestQuery(query: EnrolledQuery): Record<string, string> {
+  const requestQuery: Record<string, string> = {};
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== '') requestQuery[key] = String(value);
+  }
+
+  return requestQuery;
+}
+
 /**
- * API class for the student's learning feed: courses and learning paths in one list
+ * One server-ordered list over the student's learning feed: their unfinished
+ * courses and learning paths. Each surface that shows the feed owns an
+ * instance, so My Learning, its hero and Home never overwrite each other.
  */
-class EnrolledApi extends BaseApiWithErrors {
-  items = $state<EnrolledItems>([]);
+export class EnrolledFeed extends BaseApiWithErrors {
+  /** Null until the first page for the current organization arrives. */
+  items = $state<EnrolledItems | null>(null);
   pagination = $state<EnrolledPagination | null>(null);
-  counts = $state<EnrolledCounts>({
-    byStatus: { notStarted: 0, inProgress: 0 },
-    byKind: { course: 0, learningPath: 0 }
-  });
+  counts = $state<EnrolledCounts | null>(null);
+  loadFailed = $state(false);
+  isLoadingMore = $state(false);
+  /** The organization and query the stored items were loaded with. */
+  scope = $state<ListScope | null>(null);
+
+  private query: EnrolledQuery = {};
+  private requestSeq = 0;
+
+  get hasMore(): boolean {
+    return !!this.pagination && this.pagination.page < this.pagination.totalPages;
+  }
 
   /**
-   * Fetches one page of the student's courses and learning paths, most recently progressed first.
-   * Courses inside a path the student is in are summed into that path's item.
-   * Org ID is automatically added from currentOrg store
+   * Loads the first page for a query and replaces the list. Only the newest
+   * request writes state. Items from another organization are dropped at once;
+   * items for the same organization stay on screen until the new page arrives.
+   * A failure keeps them and sets `loadFailed`. Reads none of the feed's state
+   * tracked, so an `$effect` that calls it does not run again when it settles.
    */
-  async fetchEnrolled(options?: EnrolledQuery) {
-    const query: Record<string, string> = {};
-    if (options?.page) query.page = String(options.page);
-    if (options?.limit) query.limit = String(options.limit);
-    if (options?.status) query.status = options.status;
-    if (options?.kind) query.kind = options.kind;
-    if (options?.search) query.search = options.search;
+  async load(orgId: string, query: EnrolledQuery = {}): Promise<void> {
+    const seq = ++this.requestSeq;
+    const firstPageQuery = { ...query, page: 1 };
+    const requestScope: ListScope = { orgId, query: new URLSearchParams(toRequestQuery(query)).toString() };
+
+    const loadedOrgId = untrack(() => this.scope?.orgId);
+    if (loadedOrgId !== orgId) {
+      this.items = null;
+      this.pagination = null;
+      this.counts = null;
+    }
+
+    this.query = firstPageQuery;
+    this.isLoadingMore = false;
+
+    const response = await this.fetchPage(firstPageQuery);
+    if (seq !== this.requestSeq) return;
+
+    if (!response) {
+      this.loadFailed = true;
+      return;
+    }
+
+    this.items = response.data;
+    this.pagination = response.pagination;
+    this.counts = response.counts;
+    this.scope = requestScope;
+    this.loadFailed = false;
+  }
+
+  /**
+   * Appends the next page of the current query. An item already listed is
+   * skipped, since progress made meanwhile can move it to a later page.
+   */
+  async loadMore(): Promise<void> {
+    if (!this.hasMore || this.isLoadingMore || !this.pagination || !this.items) return;
+
+    const seq = this.requestSeq;
+    const nextPageQuery = { ...this.query, page: this.pagination.page + 1 };
+    this.isLoadingMore = true;
+
+    try {
+      const response = await this.fetchPage(nextPageQuery);
+      if (seq !== this.requestSeq || !response) return;
+
+      const listedKeys = new Set(this.items.map((item) => `${item.kind}:${item.data.id}`));
+      const newItems = response.data.filter((item) => !listedKeys.has(`${item.kind}:${item.data.id}`));
+      this.items = [...this.items, ...newItems];
+      this.pagination = response.pagination;
+      this.counts = response.counts;
+    } finally {
+      if (seq === this.requestSeq) this.isLoadingMore = false;
+    }
+  }
+
+  private async fetchPage(query: EnrolledQuery) {
+    const requestQuery = toRequestQuery(query);
 
     return this.execute<GetEnrolledRequest>({
-      requestFn: () => classroomio.organization['enrolled'].$get({ query }),
-      logContext: 'fetching enrolled',
-      onSuccess: (response) => {
-        this.items = response.data;
-        this.pagination = response.pagination;
-        this.counts = response.counts;
-      }
+      requestFn: () => classroomio.organization.enrolled.$get({ query: requestQuery }),
+      logContext: 'fetching enrolled'
     });
   }
 }
 
-export const enrolledApi = new EnrolledApi();
+/** My Learning's list. */
+export const myLearningFeed = new EnrolledFeed();
+
+/** My Learning's "Currently learning" hero: the latest unfinished item in progress. */
+export const currentlyLearningFeed = new EnrolledFeed();
+
+/** Home's "Currently learning" cards. */
+export const homeFeed = new EnrolledFeed();

@@ -622,7 +622,7 @@
     "paths_browse_empty_title": "Aún no hay rutas de aprendizaje",
     "paths_browse_empty_description": "Las rutas de aprendizaje creadas en esta organización aparecerán aquí.",
     "paths_all_enrolled_title": "Estás inscrito en todas las rutas",
-    "paths_all_enrolled_description": "Te uniste a todas las rutas de aprendizaje publicadas. Sigue aprendiendo desde Mi aprendizaje.",
+    "paths_all_enrolled_description": "Te uniste a todas las rutas de aprendizaje publicadas. Encuéntralas en Mi aprendizaje o, cuando las termines, en Certificados.",
     "paths_all_enrolled_action": "Ir a Mi aprendizaje"
   },
   "exercises": {
@@ -8788,7 +8788,12 @@
       "course_paths_title": "Rutas de aprendizaje",
       "course_paths_description": "Los cursos que forman parte de una ruta de aprendizaje muestran a qué ruta pertenecen.",
       "currently_learning": "Actualmente aprendiendo",
-      "view_completed_courses": "Ver cursos completados"
+      "view_completed_courses": "Ver cursos completados",
+      "sort_recent": "Actividad reciente",
+      "sort_enrolled": "Fecha de inscripción",
+      "load_error_title": "No se pudo cargar tu aprendizaje",
+      "load_error_description": "Algo salió mal al cargar tus cursos y rutas de aprendizaje.",
+      "retry": "Intentar de nuevo"
     },
     "detail": {
       "course_heading": "Cursos de ruta",

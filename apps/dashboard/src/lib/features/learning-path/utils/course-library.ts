@@ -1,15 +1,13 @@
 import type { EnrolledCourse } from '$features/lms/utils/types';
 import type { CourseLibraryItem, CourseStatus } from '../components/types';
 
-function getCourseLibraryStatus(course: EnrolledCourse): CourseStatus {
-  if (course.isComplete) return 'COMPLETED';
-
-  return course.progress > 0 ? 'IN_PROGRESS' : 'NOT_STARTED';
-}
-
-/** Maps a course row of the enrolled feed to its My Learning card, using the feed's own progress. */
+/**
+ * Maps a course row of the enrolled feed to its My Learning card, using the
+ * feed's own progress. The feed lists unfinished courses only, so a card is
+ * either not started or in progress.
+ */
 export function toCourseLibraryItem(course: EnrolledCourse): CourseLibraryItem {
-  const status = getCourseLibraryStatus(course);
+  const status: CourseStatus = course.progress > 0 ? 'IN_PROGRESS' : 'NOT_STARTED';
 
   return {
     id: course.id,

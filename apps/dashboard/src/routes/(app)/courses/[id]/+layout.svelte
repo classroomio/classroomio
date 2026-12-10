@@ -7,7 +7,6 @@
   import { Empty } from '@cio/ui/custom/empty';
   import { CourseSidebar } from '$features/course/components/sidebar';
   import { CourseHeader } from '$features/course/components';
-  import { learnerPathStore } from '$features/learning-path/api/learning-path.svelte';
   import type { Course } from '$features/course/types';
   import { Button } from '@cio/ui/base/button';
   import { Confetti, NotPermittedModal } from '$features/ui';
@@ -98,12 +97,6 @@
 
   onDestroy(() => {
     if (browser) courseOriginStore.clear();
-  });
-
-  onMount(() => {
-    if ($profile.id && $currentOrg.id) {
-      learnerPathStore.ensureLoadedFor($currentOrg.id, $profile.id);
-    }
   });
 
   const user: CourseMember | undefined = $derived(

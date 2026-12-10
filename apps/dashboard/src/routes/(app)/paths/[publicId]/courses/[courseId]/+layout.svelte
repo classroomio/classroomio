@@ -80,12 +80,6 @@
     return courseApi.course?.id === data.courseId && !!courseApi.group.id;
   });
 
-  onMount(() => {
-    if ($profile.id && $currentOrg.id) {
-      learnerPathStore.ensureLoadedFor($currentOrg.id, $profile.id);
-    }
-  });
-
   // Path-visit access: warm the journey for the URL path and course, then
   // enforce the locked rules (no access -> My Learning, locked course -> path
   // hub). Keying on the course too refreshes selectedJourney when moving

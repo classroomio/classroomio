@@ -622,7 +622,7 @@
     "paths_browse_empty_title": "Ainda não há trilhas de aprendizagem",
     "paths_browse_empty_description": "As trilhas criadas nesta organização aparecerão aqui.",
     "paths_all_enrolled_title": "Você está inscrito em todas as trilhas",
-    "paths_all_enrolled_description": "Você entrou em todas as trilhas publicadas. Continue aprendendo em Meu aprendizado.",
+    "paths_all_enrolled_description": "Você entrou em todas as trilhas publicadas. Encontre-as em Meu aprendizado ou, depois de concluídas, em Certificados.",
     "paths_all_enrolled_action": "Ir para Meu aprendizado"
   },
   "exercises": {
@@ -8788,7 +8788,12 @@
       "course_paths_title": "Percursos do curso",
       "course_paths_description": "Os cursos que fazem parte de um percurso de aprendizagem indicam a qual percurso pertencem.",
       "currently_learning": "Atualmente aprendendo",
-      "view_completed_courses": "Ver cursos concluídos"
+      "view_completed_courses": "Ver cursos concluídos",
+      "sort_recent": "Atividade recente",
+      "sort_enrolled": "Data de inscrição",
+      "load_error_title": "Não foi possível carregar seu aprendizado",
+      "load_error_description": "Algo deu errado ao carregar seus cursos e trilhas de aprendizagem.",
+      "retry": "Tentar novamente"
     },
     "detail": {
       "course_heading": "Cursos do caminho",

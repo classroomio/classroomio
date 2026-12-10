@@ -622,7 +622,7 @@
     "paths_browse_empty_title": "Ingen læringsstier endnu",
     "paths_browse_empty_description": "Læringsstier, der oprettes i denne organisation, vises her.",
     "paths_all_enrolled_title": "Du er tilmeldt alle stier",
-    "paths_all_enrolled_description": "Du har tilmeldt dig alle offentliggjorte læringsstier. Fortsæt med at lære fra Min læring.",
+    "paths_all_enrolled_description": "Du har tilmeldt dig alle offentliggjorte læringsstier. Find dem i Min læring, eller under Certifikater når de er fuldført.",
     "paths_all_enrolled_action": "Gå til Min læring"
   },
   "exercises": {
@@ -8788,7 +8788,12 @@
       "course_paths_title": "Kursusstier",
       "course_paths_description": "Kurser, der er en del af et læringssti, viser, hvilket sti de tilhører.",
       "currently_learning": "Lærer i øjeblikket",
-      "view_completed_courses": "Se gennemførte kurser"
+      "view_completed_courses": "Se gennemførte kurser",
+      "sort_recent": "Seneste aktivitet",
+      "sort_enrolled": "Tilmeldingsdato",
+      "load_error_title": "Din læring kunne ikke indlæses",
+      "load_error_description": "Noget gik galt under indlæsning af dine kurser og læringsforløb.",
+      "retry": "Prøv igen"
     },
     "detail": {
       "course_heading": "Stikurser",
