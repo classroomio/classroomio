@@ -1,0 +1,656 @@
+import { and, asc, desc, eq, ilike, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
+import { db } from '../../drizzle';
+import * as schema from '../../schema';
+import type { KbPageVideoAnchor } from '../../schema';
+import type { TNewKbPage, TNewKbPageVersion, TKbPage } from '../../types';
+import type { TKbPageListScope } from '@cio/utils/validation/kb';
+
+export type KbPageListRow = TKbPage & {
+  courseTitle: string | null;
+  lessonTitle: string | null;
+  ownerFullname: string | null;
+};
+
+export const kbPageListSelect = {
+  id: schema.kbPage.id,
+  organizationId: schema.kbPage.organizationId,
+  ownerId: schema.kbPage.ownerId,
+  title: schema.kbPage.title,
+  content: schema.kbPage.content,
+  plainText: schema.kbPage.plainText,
+  origin: schema.kbPage.origin,
+  visibility: schema.kbPage.visibility,
+  slug: schema.kbPage.slug,
+  isPinned: schema.kbPage.isPinned,
+  isTemplate: schema.kbPage.isTemplate,
+  courseId: schema.kbPage.courseId,
+  lessonId: schema.kbPage.lessonId,
+  videoAnchors: schema.kbPage.videoAnchors,
+  convertedCourseId: schema.kbPage.convertedCourseId,
+  parentId: schema.kbPage.parentId,
+  sortOrder: schema.kbPage.sortOrder,
+  coverImageUrl: schema.kbPage.coverImageUrl,
+  icon: schema.kbPage.icon,
+  createdAt: schema.kbPage.createdAt,
+  updatedAt: schema.kbPage.updatedAt,
+  deletedAt: schema.kbPage.deletedAt,
+  courseTitle: schema.course.title,
+  lessonTitle: schema.lesson.title,
+  ownerFullname: schema.profile.fullname
+};
+
+export type SidebarKbPageRow = KbPageListRow & {
+  isFavorited: boolean;
+};
+
+export async function countOrganizationKbPagesByOwner(organizationId: string, ownerId: string): Promise<number> {
+  try {
+    const [row] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(schema.kbPage)
+      .where(
+        and(
+          eq(schema.kbPage.organizationId, organizationId),
+          eq(schema.kbPage.ownerId, ownerId),
+          eq(schema.kbPage.origin, 'organization'),
+          eq(schema.kbPage.isTemplate, false),
+          isNull(schema.kbPage.deletedAt)
+        )
+      );
+
+    return row?.count ?? 0;
+  } catch (error) {
+    console.error('countOrganizationKbPagesByOwner error:', error);
+    throw new Error('Failed to count workspace pages');
+  }
+}
+
+export async function listKbPagesByOwner(params: {
+  organizationId: string;
+  ownerId: string;
+  origin?: 'organization' | 'lesson_capture';
+  courseId?: string;
+  lessonId?: string;
+  search?: string;
+  tagId?: string;
+}): Promise<KbPageListRow[]> {
+  return listAccessibleKbPages({
+    organizationId: params.organizationId,
+    userId: params.ownerId,
+    isTeamMember: false,
+    scope: 'mine',
+    origin: params.origin,
+    courseId: params.courseId,
+    lessonId: params.lessonId,
+    search: params.search,
+    tagId: params.tagId
+  });
+}
+
+export async function listAccessibleKbPages(params: {
+  organizationId: string;
+  userId: string;
+  isTeamMember: boolean;
+  scope?: TKbPageListScope;
+  origin?: 'organization' | 'lesson_capture';
+  courseId?: string;
+  lessonId?: string;
+  search?: string;
+  tagId?: string;
+  isTemplate?: boolean;
+}): Promise<KbPageListRow[]> {
+  try {
+    const scope = params.isTeamMember ? (params.scope ?? 'mine') : 'mine';
+    const conditions = [eq(schema.kbPage.organizationId, params.organizationId), isNull(schema.kbPage.deletedAt)];
+
+    if (scope === 'mine') {
+      conditions.push(eq(schema.kbPage.ownerId, params.userId));
+    } else if (scope === 'team') {
+      conditions.push(eq(schema.kbPage.visibility, 'team'));
+      conditions.push(eq(schema.kbPage.origin, 'organization'));
+      conditions.push(ne(schema.kbPage.ownerId, params.userId));
+    } else {
+      conditions.push(
+        or(
+          eq(schema.kbPage.ownerId, params.userId),
+          and(eq(schema.kbPage.visibility, 'team'), eq(schema.kbPage.origin, 'organization'))
+        )!
+      );
+    }
+
+    if (params.isTemplate === true) {
+      conditions.push(eq(schema.kbPage.isTemplate, true));
+      conditions.push(eq(schema.kbPage.origin, 'organization'));
+    } else if (params.isTemplate === false) {
+      conditions.push(eq(schema.kbPage.isTemplate, false));
+    } else if (scope !== 'team') {
+      conditions.push(eq(schema.kbPage.isTemplate, false));
+    }
+
+    if (params.origin) {
+      conditions.push(eq(schema.kbPage.origin, params.origin));
+    }
+
+    if (params.courseId) {
+      conditions.push(eq(schema.kbPage.courseId, params.courseId));
+    }
+
+    if (params.lessonId) {
+      conditions.push(eq(schema.kbPage.lessonId, params.lessonId));
+    }
+
+    if (params.search?.trim()) {
+      const term = `%${params.search.trim()}%`;
+      conditions.push(or(ilike(schema.kbPage.title, term), ilike(schema.kbPage.plainText, term))!);
+    }
+
+    if (params.tagId) {
+      conditions.push(eq(schema.kbPageTagAssignment.tagId, params.tagId));
+    }
+
+    const query = db
+      .select(kbPageListSelect)
+      .from(schema.kbPage)
+      .innerJoin(schema.profile, eq(schema.kbPage.ownerId, schema.profile.id))
+      .leftJoin(schema.course, eq(schema.kbPage.courseId, schema.course.id))
+      .leftJoin(schema.lesson, eq(schema.kbPage.lessonId, schema.lesson.id));
+
+    if (params.tagId) {
+      return query
+        .innerJoin(schema.kbPageTagAssignment, eq(schema.kbPageTagAssignment.kbPageId, schema.kbPage.id))
+        .where(and(...conditions))
+        .orderBy(desc(schema.kbPage.updatedAt));
+    }
+
+    return query.where(and(...conditions)).orderBy(desc(schema.kbPage.updatedAt));
+  } catch (error) {
+    console.error('listAccessibleKbPages error:', error);
+    throw new Error('Failed to list pages');
+  }
+}
+
+export async function listKbPagesForSidebar(params: {
+  organizationId: string;
+  userId: string;
+}): Promise<SidebarKbPageRow[]> {
+  try {
+    const readableCondition = or(
+      eq(schema.kbPage.ownerId, params.userId),
+      eq(schema.kbPage.visibility, 'team'),
+      eq(schema.kbPage.visibility, 'public'),
+      sql`EXISTS (
+        SELECT 1 FROM ${schema.kbPageShare}
+        WHERE ${schema.kbPageShare.kbPageId} = ${schema.kbPage.id}
+          AND ${schema.kbPageShare.profileId} = ${params.userId}
+      )`
+    )!;
+
+    const rows = await db
+      .select({
+        ...kbPageListSelect,
+        isFavorited: sql<boolean>`CASE WHEN ${schema.kbPageFavorite.id} IS NULL THEN false ELSE true END`
+      })
+      .from(schema.kbPage)
+      .innerJoin(schema.profile, eq(schema.kbPage.ownerId, schema.profile.id))
+      .leftJoin(schema.course, eq(schema.kbPage.courseId, schema.course.id))
+      .leftJoin(schema.lesson, eq(schema.kbPage.lessonId, schema.lesson.id))
+      .leftJoin(
+        schema.kbPageFavorite,
+        and(eq(schema.kbPageFavorite.kbPageId, schema.kbPage.id), eq(schema.kbPageFavorite.profileId, params.userId))
+      )
+      .where(
+        and(
+          eq(schema.kbPage.organizationId, params.organizationId),
+          eq(schema.kbPage.origin, 'organization'),
+          eq(schema.kbPage.isTemplate, false),
+          isNull(schema.kbPage.deletedAt),
+          readableCondition
+        )
+      )
+      .orderBy(asc(schema.kbPage.parentId), asc(schema.kbPage.sortOrder), desc(schema.kbPage.updatedAt));
+
+    return rows;
+  } catch (error) {
+    console.error('listKbPagesForSidebar error:', error);
+    throw new Error('Failed to list pages for sidebar');
+  }
+}
+
+export async function listKbPageChildren(kbPageId: string): Promise<KbPageListRow[]> {
+  try {
+    return db
+      .select(kbPageListSelect)
+      .from(schema.kbPage)
+      .innerJoin(schema.profile, eq(schema.kbPage.ownerId, schema.profile.id))
+      .leftJoin(schema.course, eq(schema.kbPage.courseId, schema.course.id))
+      .leftJoin(schema.lesson, eq(schema.kbPage.lessonId, schema.lesson.id))
+      .where(and(eq(schema.kbPage.parentId, kbPageId), isNull(schema.kbPage.deletedAt)))
+      .orderBy(asc(schema.kbPage.sortOrder), desc(schema.kbPage.updatedAt));
+  } catch (error) {
+    console.error('listKbPageChildren error:', error);
+    throw new Error('Failed to list page children');
+  }
+}
+
+export async function listTrashedKbPages(ownerId: string, organizationId: string): Promise<KbPageListRow[]> {
+  try {
+    return db
+      .select(kbPageListSelect)
+      .from(schema.kbPage)
+      .innerJoin(schema.profile, eq(schema.kbPage.ownerId, schema.profile.id))
+      .leftJoin(schema.course, eq(schema.kbPage.courseId, schema.course.id))
+      .leftJoin(schema.lesson, eq(schema.kbPage.lessonId, schema.lesson.id))
+      .where(
+        and(
+          eq(schema.kbPage.organizationId, organizationId),
+          eq(schema.kbPage.ownerId, ownerId),
+          eq(schema.kbPage.origin, 'organization'),
+          isNotNull(schema.kbPage.deletedAt)
+        )
+      )
+      .orderBy(desc(schema.kbPage.deletedAt));
+  } catch (error) {
+    console.error('listTrashedKbPages error:', error);
+    throw new Error('Failed to list trashed pages');
+  }
+}
+
+export async function restoreKbPage(kbPageId: string): Promise<TKbPage | null> {
+  try {
+    const [row] = await db
+      .update(schema.kbPage)
+      .set({ deletedAt: null, updatedAt: new Date().toISOString() })
+      .where(eq(schema.kbPage.id, kbPageId))
+      .returning();
+
+    return row ?? null;
+  } catch (error) {
+    console.error('restoreKbPage error:', error);
+    throw new Error('Failed to restore page');
+  }
+}
+
+export async function hardDeleteKbPage(kbPageId: string): Promise<void> {
+  try {
+    await db.delete(schema.kbPage).where(eq(schema.kbPage.id, kbPageId));
+  } catch (error) {
+    console.error('hardDeleteKbPage error:', error);
+    throw new Error('Failed to permanently delete page');
+  }
+}
+
+export async function cascadeKbPageVisibility(kbPageId: string, visibility: TKbPage['visibility']): Promise<void> {
+  try {
+    const queue = [kbPageId];
+
+    while (queue.length > 0) {
+      const currentId = queue.shift()!;
+
+      const children = await db
+        .select({ id: schema.kbPage.id })
+        .from(schema.kbPage)
+        .where(and(eq(schema.kbPage.parentId, currentId), isNull(schema.kbPage.deletedAt)));
+
+      const childIds = children.map((child) => child.id);
+
+      if (childIds.length === 0) {
+        continue;
+      }
+
+      await db
+        .update(schema.kbPage)
+        .set({ visibility, updatedAt: new Date().toISOString() })
+        .where(inArray(schema.kbPage.id, childIds));
+
+      queue.push(...childIds);
+    }
+  } catch (error) {
+    console.error('cascadeKbPageVisibility error:', error);
+    throw new Error('Failed to cascade page visibility');
+  }
+}
+
+export async function wouldCreateCycle(kbPageId: string, newParentId: string | null): Promise<boolean> {
+  if (!newParentId) {
+    return false;
+  }
+
+  if (kbPageId === newParentId) {
+    return true;
+  }
+
+  try {
+    let current: string | null = newParentId;
+    const visited = new Set<string>();
+
+    while (current) {
+      if (current === kbPageId) {
+        return true;
+      }
+
+      if (visited.has(current)) {
+        return false;
+      }
+
+      visited.add(current);
+
+      const [row] = await db
+        .select({ parentId: schema.kbPage.parentId })
+        .from(schema.kbPage)
+        .where(eq(schema.kbPage.id, current))
+        .limit(1);
+
+      current = row?.parentId ?? null;
+    }
+
+    return false;
+  } catch (error) {
+    console.error('wouldCreateCycle error:', error);
+    throw new Error('Failed to check page parent cycle');
+  }
+}
+
+export async function getMaxChildSortOrder(parentId: string): Promise<number> {
+  try {
+    const [row] = await db
+      .select({ max: sql<number>`coalesce(max(${schema.kbPage.sortOrder}), -1)` })
+      .from(schema.kbPage)
+      .where(and(eq(schema.kbPage.parentId, parentId), isNull(schema.kbPage.deletedAt)));
+
+    return row?.max ?? -1;
+  } catch (error) {
+    console.error('getMaxChildSortOrder error:', error);
+    throw new Error('Failed to get max child sort order');
+  }
+}
+
+export async function getKbPageById(kbPageId: string): Promise<KbPageListRow | null> {
+  try {
+    const [row] = await db
+      .select(kbPageListSelect)
+      .from(schema.kbPage)
+      .innerJoin(schema.profile, eq(schema.kbPage.ownerId, schema.profile.id))
+      .leftJoin(schema.course, eq(schema.kbPage.courseId, schema.course.id))
+      .leftJoin(schema.lesson, eq(schema.kbPage.lessonId, schema.lesson.id))
+      .where(and(eq(schema.kbPage.id, kbPageId), isNull(schema.kbPage.deletedAt)))
+      .limit(1);
+
+    return row ?? null;
+  } catch (error) {
+    console.error('getKbPageById error:', error);
+    throw new Error('Failed to get page');
+  }
+}
+
+export async function getKbPageByIdIncludingDeleted(kbPageId: string): Promise<KbPageListRow | null> {
+  try {
+    const [row] = await db
+      .select(kbPageListSelect)
+      .from(schema.kbPage)
+      .innerJoin(schema.profile, eq(schema.kbPage.ownerId, schema.profile.id))
+      .leftJoin(schema.course, eq(schema.kbPage.courseId, schema.course.id))
+      .leftJoin(schema.lesson, eq(schema.kbPage.lessonId, schema.lesson.id))
+      .where(eq(schema.kbPage.id, kbPageId))
+      .limit(1);
+
+    return row ?? null;
+  } catch (error) {
+    console.error('getKbPageByIdIncludingDeleted error:', error);
+    throw new Error('Failed to get page');
+  }
+}
+
+export async function getLessonCaptureKbPage(params: {
+  organizationId: string;
+  ownerId: string;
+  lessonId: string;
+}): Promise<TKbPage | null> {
+  try {
+    const [row] = await db
+      .select()
+      .from(schema.kbPage)
+      .where(
+        and(
+          eq(schema.kbPage.organizationId, params.organizationId),
+          eq(schema.kbPage.ownerId, params.ownerId),
+          eq(schema.kbPage.lessonId, params.lessonId),
+          eq(schema.kbPage.origin, 'lesson_capture'),
+          isNull(schema.kbPage.deletedAt)
+        )
+      )
+      .limit(1);
+
+    return row ?? null;
+  } catch (error) {
+    console.error('getLessonCaptureKbPage error:', error);
+    throw new Error('Failed to get lesson capture page');
+  }
+}
+
+export async function createKbPage(values: TNewKbPage): Promise<TKbPage> {
+  try {
+    const [row] = await db.insert(schema.kbPage).values(values).returning();
+
+    if (!row) {
+      throw new Error('Insert returned no row');
+    }
+
+    return row;
+  } catch (error) {
+    console.error('createKbPage error:', error);
+    throw new Error('Failed to create page');
+  }
+}
+
+export async function listKbPageTemplates(organizationId: string): Promise<KbPageListRow[]> {
+  try {
+    return db
+      .select(kbPageListSelect)
+      .from(schema.kbPage)
+      .innerJoin(schema.profile, eq(schema.kbPage.ownerId, schema.profile.id))
+      .leftJoin(schema.course, eq(schema.kbPage.courseId, schema.course.id))
+      .leftJoin(schema.lesson, eq(schema.kbPage.lessonId, schema.lesson.id))
+      .where(
+        and(
+          eq(schema.kbPage.organizationId, organizationId),
+          eq(schema.kbPage.origin, 'organization'),
+          eq(schema.kbPage.isTemplate, true),
+          isNull(schema.kbPage.deletedAt)
+        )
+      )
+      .orderBy(desc(schema.kbPage.updatedAt));
+  } catch (error) {
+    console.error('listKbPageTemplates error:', error);
+    throw new Error('Failed to list page templates');
+  }
+}
+
+export async function updateKbPage(
+  kbPageId: string,
+  values: Partial<
+    Pick<
+      TKbPage,
+      | 'title'
+      | 'content'
+      | 'plainText'
+      | 'videoAnchors'
+      | 'visibility'
+      | 'slug'
+      | 'isPinned'
+      | 'isTemplate'
+      | 'convertedCourseId'
+      | 'parentId'
+      | 'sortOrder'
+      | 'coverImageUrl'
+      | 'icon'
+      | 'ownerId'
+      | 'updatedAt'
+    >
+  >
+): Promise<TKbPage | null> {
+  try {
+    const [row] = await db.update(schema.kbPage).set(values).where(eq(schema.kbPage.id, kbPageId)).returning();
+    return row ?? null;
+  } catch (error) {
+    console.error('updateKbPage error:', error);
+    throw new Error('Failed to update page');
+  }
+}
+
+export async function softDeleteKbPage(kbPageId: string): Promise<TKbPage | null> {
+  try {
+    const [row] = await db
+      .update(schema.kbPage)
+      .set({ deletedAt: sql`timezone('utc'::text, now())` })
+      .where(eq(schema.kbPage.id, kbPageId))
+      .returning();
+
+    return row ?? null;
+  } catch (error) {
+    console.error('softDeleteKbPage error:', error);
+    throw new Error('Failed to delete page');
+  }
+}
+
+export async function insertKbPageVersion(values: TNewKbPageVersion) {
+  try {
+    const [row] = await db.insert(schema.kbPageVersion).values(values).returning();
+    return row;
+  } catch (error) {
+    console.error('insertKbPageVersion error:', error);
+    throw new Error('Failed to insert page version');
+  }
+}
+
+export async function getKbPageVersionHistory(kbPageId: string, endRange: number) {
+  try {
+    return db
+      .select()
+      .from(schema.kbPageVersion)
+      .where(eq(schema.kbPageVersion.kbPageId, kbPageId))
+      .orderBy(desc(schema.kbPageVersion.timestamp))
+      .limit(endRange + 1);
+  } catch (error) {
+    console.error('getKbPageVersionHistory error:', error);
+    throw new Error('Failed to get page version history');
+  }
+}
+
+export async function getKbPageVersionById(kbPageId: string, versionId: number) {
+  try {
+    const [row] = await db
+      .select()
+      .from(schema.kbPageVersion)
+      .where(and(eq(schema.kbPageVersion.kbPageId, kbPageId), eq(schema.kbPageVersion.id, versionId)))
+      .limit(1);
+
+    return row ?? null;
+  } catch (error) {
+    console.error('getKbPageVersionById error:', error);
+    throw new Error('Failed to get page version');
+  }
+}
+
+export async function listPublicKbPageSlugsForOrganization(
+  organizationId: string,
+  excludeKbPageId?: string
+): Promise<string[]> {
+  try {
+    const conditions = [
+      eq(schema.kbPage.organizationId, organizationId),
+      isNull(schema.kbPage.deletedAt),
+      sql`${schema.kbPage.slug} IS NOT NULL`
+    ];
+
+    if (excludeKbPageId) {
+      conditions.push(ne(schema.kbPage.id, excludeKbPageId));
+    }
+
+    const rows = await db
+      .select({ slug: schema.kbPage.slug })
+      .from(schema.kbPage)
+      .where(and(...conditions));
+
+    return rows.map((row) => row.slug).filter((slug): slug is string => Boolean(slug));
+  } catch (error) {
+    console.error('listPublicKbPageSlugsForOrganization error:', error);
+    throw new Error('Failed to list public page slugs');
+  }
+}
+
+export interface PublicKbPageView {
+  id: string;
+  slug: string;
+  title: string;
+  content: string;
+  plainText: string;
+  updatedAt: string;
+  ownerFullname: string | null;
+  org: {
+    id: string;
+    name: string;
+    siteName: string | null;
+    avatarUrl: string | null;
+  };
+}
+
+export async function getPublicKbPageByOrgSiteAndSlug(
+  siteName: string,
+  kbPageSlug: string
+): Promise<PublicKbPageView | null> {
+  try {
+    const [row] = await db
+      .select({
+        id: schema.kbPage.id,
+        slug: schema.kbPage.slug,
+        title: schema.kbPage.title,
+        content: schema.kbPage.content,
+        plainText: schema.kbPage.plainText,
+        updatedAt: schema.kbPage.updatedAt,
+        ownerFullname: schema.profile.fullname,
+        orgId: schema.organization.id,
+        orgName: schema.organization.name,
+        orgSiteName: schema.organization.siteName,
+        orgAvatarUrl: schema.organization.avatarUrl
+      })
+      .from(schema.kbPage)
+      .innerJoin(schema.organization, eq(schema.kbPage.organizationId, schema.organization.id))
+      .innerJoin(schema.profile, eq(schema.kbPage.ownerId, schema.profile.id))
+      .where(
+        and(
+          eq(schema.organization.siteName, siteName),
+          eq(schema.kbPage.slug, kbPageSlug),
+          eq(schema.kbPage.visibility, 'public'),
+          eq(schema.kbPage.origin, 'organization'),
+          eq(schema.kbPage.isTemplate, false),
+          isNull(schema.kbPage.deletedAt)
+        )
+      )
+      .limit(1);
+
+    if (!row?.slug) {
+      return null;
+    }
+
+    return {
+      id: row.id,
+      slug: row.slug,
+      title: row.title,
+      content: row.content,
+      plainText: row.plainText,
+      updatedAt: row.updatedAt,
+      ownerFullname: row.ownerFullname,
+      org: {
+        id: row.orgId,
+        name: row.orgName,
+        siteName: row.orgSiteName,
+        avatarUrl: row.orgAvatarUrl
+      }
+    };
+  } catch (error) {
+    console.error('getPublicKbPageByOrgSiteAndSlug error:', error);
+    throw new Error('Failed to get public page');
+  }
+}
+
+export type { KbPageVideoAnchor };

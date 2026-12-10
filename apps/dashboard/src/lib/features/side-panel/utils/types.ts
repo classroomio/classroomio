@@ -1,6 +1,6 @@
 import type { Component } from 'svelte';
 
-export type SidePanelScope = 'course' | 'lesson';
+export type SidePanelScope = 'course' | 'lesson' | 'kb';
 
 export type SidePanelMode = 'docked' | 'floating';
 

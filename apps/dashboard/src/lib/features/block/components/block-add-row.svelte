@@ -12,9 +12,10 @@
     onSelect: (type: TBlockType) => void;
     /** Replaces opening the inline Ask AI panel, for a row that hands Ask AI off elsewhere. */
     onAi?: () => void;
+    showAi?: boolean;
   }
 
-  let { onSelect, onAi }: Props = $props();
+  let { onSelect, onAi, showAi = true }: Props = $props();
 
   const isMac = $derived(browser && /Mac|iPhone|iPad|iPod/.test(navigator.platform));
 
@@ -52,6 +53,7 @@
   noResultsLabel={$t('course.navItem.lessons.materials.blocks.no_blocks_found')}
   newLabel={$t('course.navItem.lessons.materials.blocks.new_badge')}
   comingSoonLabel={$t('course.navItem.lessons.materials.blocks.coming_soon')}
+  {showAi}
   aiLabel={$t('ai_assistant.ask_ai')}
   aiPanelLabel={$t('course.navItem.lessons.materials.blocks.ai.title')}
   aiShortcut={getAiShortcut(isMac)}

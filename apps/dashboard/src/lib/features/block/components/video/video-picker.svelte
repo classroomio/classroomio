@@ -28,4 +28,4 @@
   }
 </script>
 
-<AddVideoModal lessonId={host.lessonId} {single} onClose={handleClose} />
+<AddVideoModal lessonId={'lessonId' in host ? host.lessonId : ''} {single} onClose={handleClose} />

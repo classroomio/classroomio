@@ -88,9 +88,12 @@ export async function getDerivedLessonContentMap(
 
     const placedByLesson = new Map<string, PlacedBlock[]>();
     for (const row of placedRows) {
-      const list = placedByLesson.get(row.placement.lessonId) ?? [];
+      const lessonId = row.placement.lessonId;
+      if (!lessonId) continue;
+
+      const list = placedByLesson.get(lessonId) ?? [];
       list.push(row);
-      placedByLesson.set(row.placement.lessonId, list);
+      placedByLesson.set(lessonId, list);
     }
 
     for (const lessonId of lessonIds) {

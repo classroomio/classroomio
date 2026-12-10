@@ -5,6 +5,7 @@ import {
   listBlockLocales,
   listBlockRowsForLessons,
   listLessonBlockRows,
+  listOwnerBlockRows,
   type LessonBlockRow
 } from '@cio/db/queries/block';
 import { getAssetsByIds } from '@cio/db/queries/assets';
@@ -14,7 +15,8 @@ import { enrichLessonMedia, type LessonDocument, type LessonVideo } from '../../
 export interface LessonBlock {
   id: string;
   placementId: string;
-  lessonId: string;
+  lessonId: string | null;
+  kbPageId: string | null;
   type: TBlockType;
   position: string;
   required: boolean;
@@ -38,6 +40,7 @@ export function toLessonBlock(
     id: block.id,
     placementId: placement.id,
     lessonId: placement.lessonId,
+    kbPageId: placement.kbPageId,
     type: block.type as TBlockType,
     position: placement.position,
     required: placement.required,
@@ -79,6 +82,13 @@ export async function loadLessonBlocks(lessonId: string): Promise<LessonBlock[]>
 }
 
 /**
+ * Loads a kb page's blocks in display order, without media enrichment.
+ */
+export async function loadKbPageBlocks(kbPageId: string): Promise<LessonBlock[]> {
+  return hydrateRows(await listOwnerBlockRows({ kbPageId }));
+}
+
+/**
  * Loads blocks for many lessons at once, keyed by lesson id. Lessons without blocks map to an empty list.
  */
 export async function loadBlocksForLessons(lessonIds: string[]): Promise<Map<string, LessonBlock[]>> {
@@ -86,7 +96,7 @@ export async function loadBlocksForLessons(lessonIds: string[]): Promise<Map<str
   const blocks = await hydrateRows(rows);
   const byLesson = new Map<string, LessonBlock[]>(lessonIds.map((lessonId) => [lessonId, []]));
   for (const block of blocks) {
-    byLesson.get(block.lessonId)?.push(block);
+    if (block.lessonId) byLesson.get(block.lessonId)?.push(block);
   }
 
   return byLesson;

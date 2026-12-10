@@ -67,6 +67,7 @@ import { mailRouter } from '@api/routes/mail';
 import { mediaRouter } from '@api/routes/media';
 import { transcriptsRouter } from '@api/routes/transcripts';
 import { mountQueueDashboard } from '@api/routes/admin/queues';
+import { kbRouter } from '@api/routes/kb';
 import { onboardingRouter } from '@api/routes/onboarding';
 import { mcpRouter } from '@api/routes/mcp';
 import {
@@ -82,7 +83,7 @@ import { prettyJSON } from 'hono/pretty-json';
 import { cohortRouter } from '@api/routes/cohort';
 import { learningPathRouter } from '@api/routes/learning-path';
 import { analyticsRouter } from '@api/routes/analytics';
-import { publicCourseRouter, orgSiteOgRouter, verifyRouter } from '@api/routes/org-site';
+import { publicCourseRouter, orgSiteOgRouter, verifyRouter, publicKbPageRouter } from '@api/routes/org-site';
 import { publicWidgetsRouter } from '@api/routes/widgets';
 import { reportRouter } from '@api/routes/report';
 import rateLimiter, { signOutRateLimiter } from '@api/middlewares/rate-limiter';
@@ -337,6 +338,7 @@ export const app = new Hono()
       user
     });
   })
+  .route('/kb', kbRouter)
   .route('/onboarding', onboardingRouter)
   .route('/account', accountRouter)
   .route('/activity', activityRouter)
@@ -361,6 +363,7 @@ export const app = new Hono()
   .route('/org-site/course', publicCourseRouter)
   .route('/org-site/og', orgSiteOgRouter)
   .route('/org-site/verify', verifyRouter)
+  .route('/org-site/kb', publicKbPageRouter)
   .route('/cohort', cohortRouter)
   .route('/learning-path', learningPathRouter)
   .route('/analytics', analyticsRouter)

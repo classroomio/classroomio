@@ -1,0 +1,1131 @@
+<script lang="ts">
+  import BookOpenIcon from '@lucide/svelte/icons/book-open';
+  import HistoryIcon from '@lucide/svelte/icons/history';
+  import MessageSquareIcon from '@lucide/svelte/icons/message-square';
+  import ShareIcon from '@lucide/svelte/icons/share-2';
+  import TrashIcon from '@lucide/svelte/icons/trash-2';
+  import EllipsisVerticalIcon from '@lucide/svelte/icons/ellipsis-vertical';
+  import LayoutTemplateIcon from '@lucide/svelte/icons/layout-template';
+  import StarIcon from '@lucide/svelte/icons/star';
+  import LoaderIcon from '@lucide/svelte/icons/loader';
+  import XIcon from '@lucide/svelte/icons/x';
+  import { onDestroy } from 'svelte';
+  import { goto } from '$app/navigation';
+  import { page } from '$app/stores';
+  import { resolve } from '$app/paths';
+  import { Button } from '@cio/ui/base/button';
+  import { IconButton } from '@cio/ui/custom/icon-button';
+  import type { Content, TiptapEditor } from '@cio/ui/custom/editor';
+  import { KbPageCommentMark, TABLE_OF_CONTENTS_INITIAL_CONTENT } from '@cio/ui/custom/editor';
+  import { Badge } from '@cio/ui/base/badge';
+  import * as Dialog from '@cio/ui/base/dialog';
+  import * as DropdownMenu from '@cio/ui/base/dropdown-menu';
+  import { TextEditor } from '$features/ui';
+  import { SvelteMap } from 'svelte/reactivity';
+  import BlockEditor from '$features/block/components/block-editor.svelte';
+  import BlockReader from '$features/block/components/block-reader.svelte';
+  import { BlockListApi } from '$features/block/api/block-list.svelte';
+  import { setNoteEditorExtras } from '$features/block/utils/block-host';
+  import { toBlockViewModel } from '$features/block/utils/block-list-utils';
+  import type { BlockEditHost, BlockVideoPlayerProps, BlockViewHost } from '$features/block/utils/types';
+  import PublicBlockVideoPlayer from '$features/course/components/public/public-block-video-player.svelte';
+  import {
+    DEFAULT_READING_DENSITY,
+    getReadingDensitySpacingClass
+  } from '$features/course/utils/lesson-reading-density';
+  import { createKbPageBlockOwner, KB_PAGE_BLOCK_LOCALE } from '../utils/kb-page-block-owner';
+  import { kbPageBlockApi } from '../api/kb-page-block.svelte';
+  import { sidePanel } from '$features/side-panel';
+  import { tagApi } from '$features/tag/api';
+  import { currentOrgPath, currentOrg } from '$lib/utils/store/org';
+  import { profile } from '$lib/utils/store/user';
+  import { t } from '$lib/utils/functions/translations';
+  import { snackbar } from '$features/ui/snackbar/store';
+  import { kbApi, kbPageCommentsApi } from '../api';
+  import { orgApi } from '$features/org/api/org.svelte';
+  import type { MentionItem } from '@cio/ui/custom/mention-popover';
+  import KbPageShareDialog from '../components/kb-page-share-dialog.svelte';
+  import KbPageTagPicker from '../components/kb-page-tag-picker.svelte';
+  import KbPageVersionHistory from '../components/kb-page-version-history.svelte';
+  import KbPageCommentSelection from '../components/kb-page-comment-selection.svelte';
+  import KbPageEmptyPagePicker, { type KbPageEmptyPageOption } from '../components/kb-page-empty-page-picker.svelte';
+  import KbPageConvertCourseDialog from '../components/kb-page-convert-course-dialog.svelte';
+  import KbPageSubpages from '../components/kb-page-subpages.svelte';
+  import KbPagePageChrome from '../components/kb-page-page-chrome.svelte';
+  import { KB_PAGE_COMMENTS_PANEL_ID, toggleKbPageCommentsPanel } from '../panel';
+  import { kbPageCommentsBridge } from '../utils/kb-page-comments-bridge.svelte';
+  import {
+    buildCommentAnchor,
+    createThreadId,
+    reapplyCommentMarkInEditor,
+    scrollToCommentAnchor,
+    stripCommentMarkFromHtml,
+    syncActiveCommentMark
+  } from '../utils/comment-utils';
+  import { connectKbPageCommentStream } from '../utils/comment-stream';
+  import { isKbPageContentEmpty } from '../utils/kb-page-content-utils';
+  import type { TKbPageCommentAnchor } from '@cio/utils/validation/kb';
+  import type { KbPageCommentThread, KbPageShareVisibility } from '../utils/types';
+
+  interface Props {
+    kbPageId: string;
+  }
+
+  let { kbPageId }: Props = $props();
+
+  let title = $state('');
+  let content = $state('');
+  let coverImageUrl = $state<string | null>(null);
+  let pageIcon = $state<string | null>(null);
+  let isSavingCover = $state(false);
+  let kbPageOrigin = $state<'organization' | 'lesson_capture' | null>(null);
+  let kbPageVisibility = $state<KbPageShareVisibility>('private');
+  let kbPageSlug = $state<string | null>(null);
+  let convertedCourseId = $state<string | null>(null);
+  let isFavorited = $state(false);
+  let childKbPages = $state<Array<{ id: string; title: string; sortOrder?: number; updatedAt?: string }>>([]);
+  let kbPageOwnerId = $state('');
+  let isTemplateKbPage = $state(false);
+  let ownerFullname = $state<string | null>(null);
+  let updatedAt = $state<string | null>(null);
+  let publicPageViews = $state(0);
+  let canWrite = $state(true);
+  let selectedTagIds = $state<string[]>([]);
+  let isTagPopoverOpen = $state(false);
+  let showShareDialog = $state(false);
+  let isLoading = $state(true);
+  let isSaving = $state(false);
+  let isSavingTags = $state(false);
+  let loadError = $state<string | null>(null);
+  let showVersionHistory = $state(false);
+  let showDeleteDialog = $state(false);
+  let showConvertCourseDialog = $state(false);
+  let isDeleting = $state(false);
+  let saveTimer: ReturnType<typeof setTimeout> | null = null;
+  let titleSaveTimer: ReturnType<typeof setTimeout> | null = null;
+  let editor = $state<TiptapEditor | undefined>();
+  let editorRoot = $state<HTMLElement | undefined>();
+  let activeThreadId = $state<string | null>(null);
+  let pendingComposer = $state<{
+    threadId: string;
+    anchor: TKbPageCommentAnchor;
+    draft: string;
+  } | null>(null);
+  let disconnectCommentStream: (() => void) | null = null;
+  let emptyPagePickerDismissed = $state(false);
+  let importInputRef = $state<HTMLInputElement | null>(null);
+  let isImporting = $state(false);
+  let blocksRoot = $state<HTMLElement | undefined>();
+  let blockEditorKey = $state(0);
+
+  const kbPageBlockList = new BlockListApi();
+  const noteEditors = new SvelteMap<string, TiptapEditor>();
+  const blockSpacingClass = getReadingDensitySpacingClass(DEFAULT_READING_DENSITY);
+  const isBlockPage = $derived(kbPageOrigin === 'organization');
+  const commentRoot = $derived(isBlockPage ? blocksRoot : editorRoot);
+  const pageIsEmpty = $derived(isBlockPage ? kbPageBlockList.blocks.length === 0 : isKbPageContentEmpty(content));
+  const blockEditHost = $derived<BlockEditHost>({ kbPageId });
+  const blockViewHost: BlockViewHost = { videoPlayer: kbPageVideoPlayer };
+  const viewBlocks = $derived(kbPageBlockList.blocks.map((block) => toBlockViewModel(block, KB_PAGE_BLOCK_LOCALE)));
+  const convertBlocks = $derived(
+    kbPageBlockList.blocks.map((block) => ({
+      id: block.id,
+      type: block.type,
+      content: block.contents[KB_PAGE_BLOCK_LOCALE] ?? ''
+    }))
+  );
+
+  const showEmptyPagePicker = $derived(
+    canWrite && isBlockPage && !isLoading && !loadError && pageIsEmpty && !emptyPagePickerDismissed
+  );
+
+  const mentionItems = $derived.by((): MentionItem[] =>
+    orgApi.teamMembers
+      .filter((member) => member.profileId)
+      .map((member) => ({
+        id: member.profileId!,
+        label: member.fullname || member.email,
+        type: 'user'
+      }))
+  );
+
+  const canComment = $derived(!isLoading && !loadError && (canWrite || kbPageVisibility === 'team'));
+  const commentsPanelOpen = $derived(sidePanel.activePanelId === KB_PAGE_COMMENTS_PANEL_ID);
+  const commentExtensions = [KbPageCommentMark];
+
+  setNoteEditorExtras({
+    extensions: commentExtensions,
+    bare: true,
+    onReady: (blockId, noteEditor) => noteEditors.set(blockId, noteEditor),
+    onDestroy: (blockId) => noteEditors.delete(blockId)
+  });
+
+  /**
+   * The editor holding the current text selection: the page editor of a lesson note, or the Note block being edited.
+   */
+  function selectionEditor(): TiptapEditor | undefined {
+    if (!isBlockPage) return editor;
+
+    const anchorNode = window.getSelection()?.anchorNode ?? null;
+
+    return [...noteEditors.values()].find((noteEditor) => anchorNode && noteEditor.view.dom.contains(anchorNode));
+  }
+
+  async function loadBlocks() {
+    await kbPageBlockList.load(createKbPageBlockOwner(kbPageId));
+    blockEditorKey += 1;
+  }
+  const defaultKbPageTitle = $derived(t.get('kb.org.new_page_title'));
+  const kbPageTitle = $derived(resolvePersistedTitle(title));
+
+  function resolvePersistedTitle(displayTitle: string) {
+    const trimmedTitle = displayTitle.trim();
+
+    return trimmedTitle || defaultKbPageTitle;
+  }
+
+  function normalizeTitleForDisplay(storedTitle: string) {
+    if (storedTitle.trim() === defaultKbPageTitle) {
+      return '';
+    }
+
+    return storedTitle;
+  }
+
+  async function loadKbPage() {
+    isLoading = true;
+    loadError = null;
+
+    const kbPage = await kbApi.getKbPage(kbPageId);
+
+    if (!kbPage) {
+      loadError = t.get('kb.editor.load_error');
+      isLoading = false;
+      return;
+    }
+
+    title = normalizeTitleForDisplay(kbPage.title);
+    content = kbPage.content;
+    coverImageUrl = kbPage.coverImageUrl ?? null;
+    pageIcon = kbPage.icon ?? null;
+    kbPageOrigin = kbPage.origin;
+    kbPageVisibility = kbPage.visibility === 'public' ? 'public' : kbPage.visibility === 'team' ? 'team' : 'private';
+    kbPageSlug = kbPage.slug ?? null;
+    convertedCourseId = kbPage.convertedCourseId ?? null;
+    isFavorited = kbPage.isFavorited ?? false;
+    childKbPages = kbPage.children ?? [];
+    kbPageOwnerId = kbPage.ownerId;
+    isTemplateKbPage = kbPage.isTemplate ?? false;
+    ownerFullname = kbPage.ownerFullname;
+    updatedAt = kbPage.updatedAt ?? null;
+    publicPageViews = kbPage.publicPageViews ?? 0;
+    canWrite = kbPage.canWrite ?? kbPage.ownerId === $profile.id;
+
+    if (kbPage.origin === 'organization') {
+      await loadBlocks();
+    }
+
+    if (kbPage.origin === 'organization' && canWrite) {
+      await tagApi.getTagGroups();
+      selectedTagIds = (await kbApi.getKbPageTags(kbPageId)).map((tag) => tag.id);
+    }
+
+    isLoading = false;
+    void orgApi.getOrgTeam();
+    await kbPageCommentsApi.listThreads(kbPageId);
+    focusThreadFromQuery();
+  }
+
+  function focusThreadFromQuery() {
+    const threadId = $page.url.searchParams.get('thread');
+
+    if (!threadId) {
+      return;
+    }
+
+    const thread = kbPageCommentsApi.threads.find((item) => item.id === threadId);
+
+    if (!thread) {
+      return;
+    }
+
+    activeThreadId = thread.id;
+
+    if (thread.status === 'resolved') {
+      handleScrollToThread(thread);
+    }
+  }
+
+  function handleDocumentVisibilityChange() {
+    if (document.visibilityState === 'visible' && kbPageId) {
+      void kbPageCommentsApi.listThreads(kbPageId);
+    }
+  }
+
+  function openCommentsPanel() {
+    toggleKbPageCommentsPanel();
+  }
+
+  function toggleCommentsPanel() {
+    if (commentsPanelOpen) {
+      sidePanel.close();
+      return;
+    }
+
+    toggleKbPageCommentsPanel();
+  }
+
+  function syncCommentsBridge() {
+    kbPageCommentsBridge.bindEditorContext({
+      kbPageId,
+      canComment,
+      currentUserId: $profile.id,
+      mentionItems,
+      handlers: {
+        onSelectThread: (threadId) => {
+          activeThreadId = threadId;
+        },
+        onRequestScroll: handleScrollToThread,
+        onSubmitPending: handleSubmitPendingComment,
+        onCancelPending: handleCancelPendingComment,
+        onResolveThread: handleResolveThread,
+        onReopenThread: handleReopenThread
+      }
+    });
+    kbPageCommentsBridge.activeThreadId = activeThreadId;
+
+    if (kbPageCommentsBridge.pendingComposer !== pendingComposer) {
+      kbPageCommentsBridge.pendingComposer = pendingComposer;
+    }
+  }
+
+  $effect(() => {
+    activeThreadId;
+    pendingComposer;
+    canComment;
+    mentionItems;
+    syncCommentsBridge();
+  });
+
+  onDestroy(() => {
+    kbPageCommentsBridge.reset();
+    kbPageCommentsApi.reset();
+    disconnectCommentStream?.();
+    disconnectCommentStream = null;
+
+    if (saveTimer) {
+      clearTimeout(saveTimer);
+    }
+
+    if (titleSaveTimer) {
+      clearTimeout(titleSaveTimer);
+    }
+  });
+
+  async function persistTags(nextTagIds: string[]) {
+    isSavingTags = true;
+    const tags = await kbApi.updateKbPageTags(kbPageId, nextTagIds);
+    isSavingTags = false;
+
+    if (!tags) {
+      snackbar.error('kb.tags.save_error');
+      return;
+    }
+
+    selectedTagIds = tags.map((tag) => tag.id);
+  }
+
+  function toggleTagSelection(tagId: string) {
+    const nextTagIds = selectedTagIds.includes(tagId)
+      ? selectedTagIds.filter((id) => id !== tagId)
+      : [...selectedTagIds, tagId];
+
+    selectedTagIds = nextTagIds;
+    void persistTags(nextTagIds);
+  }
+
+  function removeSelectedTag(tagId: string) {
+    selectedTagIds = selectedTagIds.filter((id) => id !== tagId);
+    void persistTags(selectedTagIds);
+  }
+
+  const selectedTagChips = $derived.by(() => {
+    const allTags = tagApi.tagGroups.flatMap((group) => group.tags);
+    const tagById = new Map(allTags.map((tag) => [tag.id, tag]));
+
+    return selectedTagIds
+      .map((tagId) => tagById.get(tagId))
+      .filter((tag): tag is NonNullable<typeof tag> => Boolean(tag));
+  });
+
+  async function persistContent(nextContent: string) {
+    isSaving = true;
+    await kbApi.updateKbPage(kbPageId, { content: nextContent });
+    isSaving = false;
+  }
+
+  async function persistTitle(nextTitle: string) {
+    isSaving = true;
+    await kbApi.updateKbPage(kbPageId, { title: nextTitle });
+    isSaving = false;
+  }
+
+  function scheduleContentSave(nextContent: Content) {
+    if (!canWrite) return;
+
+    const html = `${nextContent}`;
+    content = html;
+
+    if (saveTimer) {
+      clearTimeout(saveTimer);
+    }
+
+    saveTimer = setTimeout(() => {
+      void persistContent(html);
+    }, 800);
+  }
+
+  function scheduleTitleSave(event: Event) {
+    if (!canWrite) return;
+
+    const input = event.currentTarget;
+    if (!(input instanceof HTMLTextAreaElement)) return;
+
+    const nextTitle = input.value;
+    title = nextTitle;
+    const persistedTitle = resolvePersistedTitle(nextTitle);
+
+    if (titleSaveTimer) {
+      clearTimeout(titleSaveTimer);
+    }
+
+    titleSaveTimer = setTimeout(() => {
+      void persistTitle(persistedTitle);
+    }, 500);
+  }
+
+  async function handleDeleteKbPage() {
+    isDeleting = true;
+    const deleted = await kbApi.deleteKbPage(kbPageId);
+    isDeleting = false;
+
+    if (!deleted) {
+      snackbar.error('kb.editor.delete_error');
+      return;
+    }
+
+    snackbar.success('kb.editor.delete_success');
+    showDeleteDialog = false;
+    void goto(resolve(`${$currentOrgPath}/kb`, {}));
+  }
+
+  function handleVersionRestore(restoredContent: string) {
+    content = restoredContent;
+    showVersionHistory = false;
+  }
+
+  function handleEditorReady(nextEditor: TiptapEditor) {
+    editor = nextEditor;
+    editorRoot = nextEditor.view.dom as HTMLElement;
+  }
+
+  function dismissEmptyPagePicker() {
+    emptyPagePickerDismissed = true;
+    editor?.commands.focus('end');
+  }
+
+  async function handleEmptyPageOption(option: KbPageEmptyPageOption) {
+    if (option === 'empty') {
+      dismissEmptyPagePicker();
+      return;
+    }
+
+    if (option === 'table_of_contents') {
+      emptyPagePickerDismissed = true;
+      await kbPageBlockApi.create({ kbPageId }, { type: 'note', data: {}, content: TABLE_OF_CONTENTS_INITIAL_CONTENT });
+      await loadBlocks();
+      return;
+    }
+
+    if (option === 'templates') {
+      await goto(resolve(`${$currentOrgPath}/kb/templates`, {}));
+      return;
+    }
+
+    importInputRef?.click();
+  }
+
+  async function handleImportFile(file: File) {
+    isImporting = true;
+    const importedKbPage = await kbApi.importKbPage(file);
+    isImporting = false;
+
+    if (!importedKbPage) {
+      snackbar.error('kb.org.import_error');
+      return;
+    }
+
+    if (pageIsEmpty) {
+      await kbApi.deleteKbPage(kbPageId);
+    }
+
+    snackbar.success('kb.org.import_success');
+    emptyPagePickerDismissed = true;
+    await goto(resolve(`${$currentOrgPath}/kb/${importedKbPage.id}`, {}));
+  }
+
+  function handleImportInputChange(event: Event) {
+    const input = event.currentTarget;
+    if (!(input instanceof HTMLInputElement)) return;
+
+    const file = input.files?.[0];
+    input.value = '';
+
+    if (!file) return;
+
+    void handleImportFile(file);
+  }
+
+  async function handleConvertToTemplate() {
+    const converted = await kbApi.convertToTemplate(kbPageId);
+
+    if (!converted) {
+      snackbar.error('kb.templates.convert_error');
+      return;
+    }
+
+    snackbar.success('kb.templates.convert_copy_success');
+    await kbApi.refreshList();
+    await kbApi.listTemplates();
+  }
+
+  async function handleToggleFavorite() {
+    if (isFavorited) {
+      await kbApi.unfavoriteKbPage(kbPageId);
+      isFavorited = false;
+      snackbar.success('kb.favorite.remove');
+    } else {
+      await kbApi.favoriteKbPage(kbPageId);
+      isFavorited = true;
+      snackbar.success('kb.favorite.add');
+    }
+
+    await kbApi.listSidebar();
+  }
+
+  async function handleIconChange(nextIcon: string | null) {
+    const updated = await kbApi.updateKbPage(kbPageId, { icon: nextIcon });
+
+    if (!updated) {
+      snackbar.error('kb.page.icon_picker.error');
+      return;
+    }
+
+    pageIcon = updated.icon ?? null;
+  }
+
+  async function handleCoverSelected(url: string) {
+    isSavingCover = true;
+    const updated = await kbApi.updateKbPage(kbPageId, { coverImageUrl: url });
+    isSavingCover = false;
+
+    if (!updated) {
+      snackbar.error('kb.page.cover_upload_error');
+      return;
+    }
+
+    coverImageUrl = updated.coverImageUrl ?? url;
+    snackbar.success('kb.page.cover_upload_success');
+  }
+
+  async function handleCoverRemoved() {
+    isSavingCover = true;
+    const updated = await kbApi.updateKbPage(kbPageId, { coverImageUrl: null });
+    isSavingCover = false;
+
+    if (!updated) {
+      snackbar.error('kb.page.cover_remove_error');
+      return;
+    }
+
+    coverImageUrl = null;
+    snackbar.success('kb.page.cover_remove_success');
+  }
+
+  async function handleCreateSubpage() {
+    const created = await kbApi.createOrganizationKbPage(t.get('kb.subpages.new'), kbPageId);
+
+    if (!created) {
+      return;
+    }
+
+    childKbPages = [...childKbPages, created];
+    await kbApi.listSidebar();
+    await goto(resolve(`${$currentOrgPath}/kb/${created.id}`, {}));
+  }
+
+  function kbPageHref(targetKbPageId: string) {
+    return resolve(`${$currentOrgPath}/kb/${targetKbPageId}`, {});
+  }
+
+  async function handleUnsetTemplate() {
+    const updated = await kbApi.unsetTemplate(kbPageId);
+
+    if (!updated) {
+      snackbar.error('kb.templates.remove_error');
+      return;
+    }
+
+    isTemplateKbPage = false;
+    snackbar.success('kb.templates.remove_success');
+    await kbApi.refreshList();
+    await kbApi.listTemplates();
+  }
+
+  function handleTitleKeydown(event: KeyboardEvent) {
+    if (event.key !== 'Enter' || !showEmptyPagePicker) {
+      return;
+    }
+
+    event.preventDefault();
+    dismissEmptyPagePicker();
+  }
+
+  function handleStartComment() {
+    const target = selectionEditor();
+    if (!target || !canComment || pendingComposer) {
+      return;
+    }
+
+    const threadId = createThreadId();
+    const applied = target.chain().focus().setKbPageComment({ threadId }).run();
+
+    if (!applied) {
+      return;
+    }
+
+    const anchor = buildCommentAnchor(target, threadId);
+    if (!isBlockPage) content = target.getHTML();
+    pendingComposer = { threadId, anchor, draft: '' };
+    activeThreadId = threadId;
+    openCommentsPanel();
+  }
+
+  async function handleSubmitPendingComment() {
+    const payload = kbPageCommentsBridge.pendingComposer ?? pendingComposer;
+
+    if (!payload) {
+      return;
+    }
+
+    await kbPageBlockList.flush();
+    const nextContent = isBlockPage ? undefined : editor?.getHTML();
+
+    const created = await kbPageCommentsApi.createThread(kbPageId, {
+      threadId: payload.threadId,
+      body: payload.draft.trim(),
+      anchor: payload.anchor,
+      content: nextContent
+    });
+
+    if (!created) {
+      return;
+    }
+
+    if (nextContent !== undefined) content = nextContent;
+    pendingComposer = null;
+    activeThreadId = created.id;
+  }
+
+  function handleCancelPendingComment() {
+    const payload = kbPageCommentsBridge.pendingComposer ?? pendingComposer;
+
+    const editors = isBlockPage ? [...noteEditors.values()] : editor ? [editor] : [];
+
+    if (editors.length === 0 || !payload) {
+      pendingComposer = null;
+      kbPageCommentsBridge.pendingComposer = null;
+
+      return;
+    }
+
+    for (const target of editors) {
+      target.commands.unsetKbPageComment({ threadId: payload.threadId });
+    }
+
+    if (!isBlockPage && editor) content = editor.getHTML();
+    pendingComposer = null;
+    kbPageCommentsBridge.pendingComposer = null;
+    activeThreadId = null;
+  }
+
+  async function handleResolveThread(thread: KbPageCommentThread) {
+    if (isBlockPage) {
+      for (const noteEditor of noteEditors.values()) {
+        noteEditor.commands.unsetKbPageComment({ threadId: thread.id });
+      }
+
+      await kbPageBlockList.flush();
+      await kbPageCommentsApi.updateThreadStatus(kbPageId, thread.id, { status: 'resolved' });
+      return;
+    }
+
+    const nextContent = stripCommentMarkFromHtml(content, thread.id);
+    content = nextContent;
+    editor?.commands.setContent(nextContent, { emitUpdate: false });
+
+    await kbPageCommentsApi.updateThreadStatus(kbPageId, thread.id, {
+      status: 'resolved',
+      content: nextContent
+    });
+  }
+
+  async function handleReopenThread(thread: KbPageCommentThread) {
+    let reappliedContent: string | undefined;
+
+    if (isBlockPage) {
+      [...noteEditors.values()].some((noteEditor) => reapplyCommentMarkInEditor(noteEditor, thread.id, thread.anchor));
+      await kbPageBlockList.flush();
+      await kbPageCommentsApi.updateThreadStatus(kbPageId, thread.id, { status: 'open' });
+      return;
+    }
+
+    if (editor) {
+      const reapplied = reapplyCommentMarkInEditor(editor, thread.id, thread.anchor);
+
+      if (reapplied) {
+        reappliedContent = editor.getHTML();
+        content = reappliedContent;
+      }
+    }
+
+    await kbPageCommentsApi.updateThreadStatus(kbPageId, thread.id, {
+      status: 'open',
+      ...(reappliedContent ? { content: reappliedContent } : {})
+    });
+  }
+
+  function handleScrollToThread(thread: KbPageCommentThread) {
+    activeThreadId = thread.id;
+
+    if (commentRoot) {
+      scrollToCommentAnchor(commentRoot, thread.anchor, thread.id);
+    }
+  }
+
+  $effect(() => {
+    syncActiveCommentMark(commentRoot, activeThreadId);
+  });
+
+  $effect(() => {
+    const root = commentRoot;
+    if (!root) {
+      return;
+    }
+
+    const handleEditorClick = (event: MouseEvent) => {
+      const target = event.target;
+
+      if (!(target instanceof Element)) {
+        return;
+      }
+
+      const mark = target.closest('[data-kb-page-comment]');
+
+      if (!(mark instanceof HTMLElement) || !root.contains(mark)) {
+        return;
+      }
+
+      const threadId = mark.getAttribute('data-kb-page-comment');
+
+      if (!threadId) {
+        return;
+      }
+
+      activeThreadId = threadId;
+    };
+
+    root.addEventListener('click', handleEditorClick);
+
+    return () => {
+      root.removeEventListener('click', handleEditorClick);
+    };
+  });
+
+  $effect(() => {
+    if (!isLoading && !pageIsEmpty) {
+      emptyPagePickerDismissed = true;
+    }
+  });
+
+  $effect(() => {
+    if (!kbPageId || !$currentOrg.id) {
+      return;
+    }
+
+    emptyPagePickerDismissed = false;
+    void loadKbPage();
+  });
+
+  $effect(() => {
+    if (isLoading || loadError || !kbPageId) {
+      return;
+    }
+
+    disconnectCommentStream?.();
+    disconnectCommentStream = connectKbPageCommentStream(kbPageId, () => {
+      void kbPageCommentsApi.listThreads(kbPageId);
+    });
+
+    return () => {
+      disconnectCommentStream?.();
+      disconnectCommentStream = null;
+    };
+  });
+</script>
+
+<svelte:document onvisibilitychange={handleDocumentVisibilityChange} />
+
+{#snippet kbPageVideoPlayer(props: BlockVideoPlayerProps)}
+  <PublicBlockVideoPlayer
+    block={props.block}
+    fallbackTitle={kbPageTitle}
+    resolveHlsUrl={(link) => link}
+    onBeforeHlsLoad={async () => {}}
+  />
+{/snippet}
+
+<div class="flex min-h-0 w-full flex-1 overflow-hidden">
+  <div class="min-h-0 min-w-0 flex-1 overflow-y-auto">
+    {#if isLoading}
+      <div class="ui:text-muted-foreground flex h-40 items-center justify-center text-sm">
+        <LoaderIcon size={18} class="mr-2 animate-spin" />
+        {$t('kb.editor.loading')}
+      </div>
+    {:else if loadError}
+      <p class="ui:text-destructive px-8 py-6 text-sm">{loadError}</p>
+    {:else}
+      <KbPagePageChrome
+        {title}
+        {kbPageId}
+        visibility={kbPageVisibility}
+        {updatedAt}
+        {coverImageUrl}
+        icon={pageIcon}
+        {canWrite}
+        {isSavingCover}
+        onTitleInput={scheduleTitleSave}
+        onTitleKeydown={handleTitleKeydown}
+        onCoverSelected={handleCoverSelected}
+        onIconChange={handleIconChange}
+        onCoverRemoved={handleCoverRemoved}
+      >
+        {#snippet actions()}
+          {#if isSaving}
+            <LoaderIcon size={16} class="ui:text-muted-foreground animate-spin" />
+          {/if}
+
+          {#if canWrite && kbPageOrigin === 'organization'}
+            <IconButton
+              variant="ghost"
+              size="icon"
+              aria-label={$t('kb.share.open')}
+              onclick={() => (showShareDialog = true)}
+            >
+              <ShareIcon size={16} />
+            </IconButton>
+          {/if}
+
+          {#if canComment}
+            <IconButton
+              variant={commentsPanelOpen ? 'secondary' : 'ghost'}
+              size="icon"
+              aria-label={$t('kb.comments.heading')}
+              onclick={toggleCommentsPanel}
+            >
+              <MessageSquareIcon size={16} />
+            </IconButton>
+          {/if}
+
+          {#if canWrite}
+            <DropdownMenu.Root>
+              <DropdownMenu.Trigger>
+                {#snippet child({ props })}
+                  <IconButton {...props} variant="ghost" size="icon" aria-label={$t('kb.editor.more_actions')}>
+                    <EllipsisVerticalIcon size={16} />
+                  </IconButton>
+                {/snippet}
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Content align="end">
+                {#if canWrite && kbPageOrigin === 'organization'}
+                  <DropdownMenu.Item onclick={() => (showConvertCourseDialog = true)}>
+                    <BookOpenIcon size={16} />
+                    {$t('kb.convert_course.button')}
+                  </DropdownMenu.Item>
+                {/if}
+                {#if !isBlockPage}
+                  <DropdownMenu.Item onclick={() => (showVersionHistory = true)}>
+                    <HistoryIcon size={16} />
+                    {$t('kb.editor.version_history.open')}
+                  </DropdownMenu.Item>
+                {/if}
+                {#if kbPageOrigin === 'organization' && !isTemplateKbPage}
+                  <DropdownMenu.Item onclick={handleConvertToTemplate}>
+                    <LayoutTemplateIcon size={16} />
+                    {$t('kb.editor.convert_to_template')}
+                  </DropdownMenu.Item>
+                {/if}
+                {#if kbPageOrigin === 'organization' && isTemplateKbPage}
+                  <DropdownMenu.Item onclick={handleUnsetTemplate}>
+                    <LayoutTemplateIcon size={16} />
+                    {$t('kb.templates.remove_template')}
+                  </DropdownMenu.Item>
+                {/if}
+                {#if kbPageOrigin === 'organization' && canWrite && !isTemplateKbPage}
+                  <DropdownMenu.Item onclick={handleToggleFavorite}>
+                    <StarIcon size={16} class={isFavorited ? 'text-amber-500' : ''} />
+                    {isFavorited ? $t('kb.favorite.remove') : $t('kb.favorite.add')}
+                  </DropdownMenu.Item>
+                {/if}
+                {#if kbPageOrigin === 'organization'}
+                  <DropdownMenu.Separator />
+                  <DropdownMenu.Item class="text-red-600" onclick={() => (showDeleteDialog = true)}>
+                    <TrashIcon size={16} />
+                    {$t('kb.editor.delete')}
+                  </DropdownMenu.Item>
+                {/if}
+              </DropdownMenu.Content>
+            </DropdownMenu.Root>
+          {/if}
+        {/snippet}
+
+        {#snippet meta()}
+          {#if kbPageOrigin === 'organization' && kbPageVisibility === 'public' && publicPageViews > 0}
+            <p class="ui:text-muted-foreground text-sm">
+              {$t('kb.page.public_views', { count: publicPageViews })}
+            </p>
+          {/if}
+
+          {#if !canWrite && ownerFullname}
+            <Badge variant="secondary" class="w-fit">{$t('kb.share.by_author', { name: ownerFullname })}</Badge>
+          {/if}
+
+          {#if !canWrite}
+            <p class="ui:text-muted-foreground text-sm">
+              {$t('kb.share.read_only_banner')}
+            </p>
+          {/if}
+
+          {#if kbPageOrigin === 'organization' && canWrite}
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="ui:text-muted-foreground text-sm font-medium">{$t('kb.tags.heading')}</span>
+
+              {#each selectedTagChips as tag (tag.id)}
+                <Badge variant="secondary" class="gap-1">
+                  <span
+                    class="inline-block h-2 w-2 rounded-full border"
+                    style={`background-color: ${tag.color}`}
+                    aria-hidden="true"
+                  ></span>
+                  <span>{tag.name}</span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    class="h-5 w-5"
+                    onclick={() => removeSelectedTag(tag.id)}
+                  >
+                    <XIcon />
+                  </Button>
+                </Badge>
+              {/each}
+
+              <KbPageTagPicker
+                tagGroups={tagApi.tagGroups}
+                {selectedTagIds}
+                bind:open={isTagPopoverOpen}
+                onTagToggle={toggleTagSelection}
+              />
+
+              {#if isSavingTags}
+                <LoaderIcon size={14} class="ui:text-muted-foreground animate-spin" />
+              {/if}
+            </div>
+          {/if}
+        {/snippet}
+
+        {#snippet children()}
+          <div class="relative min-h-0 min-w-0 flex-1">
+            <input
+              bind:this={importInputRef}
+              type="file"
+              accept=".md,.txt,.docx,text/markdown,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              class="hidden"
+              onchange={handleImportInputChange}
+            />
+
+            {#if showEmptyPagePicker}
+              <KbPageEmptyPagePicker onSelect={handleEmptyPageOption} class="min-h-[40vh]" />
+            {/if}
+
+            {#if isBlockPage}
+              <div bind:this={blocksRoot} class={showEmptyPagePicker ? 'sr-only' : 'kb-pages-block-surface'}>
+                {#key blockEditorKey}
+                  {#if canWrite}
+                    <BlockEditor
+                      api={kbPageBlockList}
+                      locale={KB_PAGE_BLOCK_LOCALE}
+                      host={blockEditHost}
+                      spacingClass={blockSpacingClass}
+                      askAi={false}
+                    />
+                  {:else}
+                    <BlockReader
+                      blocks={viewBlocks}
+                      host={blockViewHost}
+                      spacingClass={blockSpacingClass}
+                      showRail={false}
+                      emptyTitle={$t('kb.editor.empty_title')}
+                      emptyDescription={$t('kb.editor.empty_description')}
+                    />
+                  {/if}
+                {/key}
+              </div>
+            {:else}
+              <div class="kb-pages-editor-surface">
+                <TextEditor
+                  {content}
+                  showToolBar={false}
+                  editable={canWrite}
+                  frameless
+                  extraExtensions={commentExtensions}
+                  editorClass="min-h-[50vh] px-0 py-0"
+                  onChange={scheduleContentSave}
+                  onReady={handleEditorReady}
+                  placeholder={$t('kb.editor.placeholder')}
+                />
+              </div>
+            {/if}
+
+            {#if !showEmptyPagePicker}
+              <KbPageCommentSelection root={commentRoot} enabled={canComment} onComment={handleStartComment} />
+            {/if}
+
+            {#if kbPageOrigin === 'organization' && !showEmptyPagePicker}
+              <KbPageSubpages
+                {kbPageId}
+                children={childKbPages}
+                {canWrite}
+                {kbPageHref}
+                onCreateChild={handleCreateSubpage}
+              />
+            {/if}
+
+            {#if isImporting}
+              <div class="ui:text-muted-foreground mt-2 flex items-center gap-2 text-sm">
+                <LoaderIcon size={16} class="animate-spin" />
+                {$t('kb.org.import')}
+              </div>
+            {/if}
+          </div>
+        {/snippet}
+      </KbPagePageChrome>
+    {/if}
+  </div>
+</div>
+
+<KbPageConvertCourseDialog
+  bind:open={showConvertCourseDialog}
+  {kbPageId}
+  {kbPageTitle}
+  blocks={convertBlocks}
+  {convertedCourseId}
+  onConverted={(courseId) => {
+    convertedCourseId = courseId;
+  }}
+/>
+
+<KbPageShareDialog
+  {kbPageId}
+  {kbPageTitle}
+  ownerId={kbPageOwnerId}
+  visibility={kbPageVisibility}
+  {kbPageSlug}
+  bind:open={showShareDialog}
+  onVisibilityChange={(visibility, slug) => {
+    kbPageVisibility = visibility;
+    kbPageSlug = slug ?? null;
+  }}
+/>
+
+<KbPageVersionHistory
+  {kbPageId}
+  open={showVersionHistory}
+  onClose={() => (showVersionHistory = false)}
+  onRestore={handleVersionRestore}
+/>
+
+<Dialog.Root bind:open={showDeleteDialog}>
+  <Dialog.Content class="max-w-md">
+    <Dialog.Header>
+      <Dialog.Title>{$t('kb.editor.delete_title')}</Dialog.Title>
+      <Dialog.Description>{$t('kb.editor.delete_description')}</Dialog.Description>
+    </Dialog.Header>
+    <Dialog.Footer>
+      <Button variant="secondary" onclick={() => (showDeleteDialog = false)}>{$t('kb.share.cancel')}</Button>
+      <Button variant="destructive" loading={isDeleting} onclick={handleDeleteKbPage}>
+        {$t('kb.editor.delete_confirm')}
+      </Button>
+    </Dialog.Footer>
+  </Dialog.Content>
+</Dialog.Root>
+
+<style>
+  :global(.kb-pages-block-surface [data-block-item]) {
+    background: transparent;
+    border-radius: 0;
+  }
+
+  :global(.kb-pages-block-surface) {
+    margin-inline: -1.5rem;
+  }
+
+  @media (min-width: 640px) {
+    :global(.kb-pages-block-surface) {
+      margin-inline: -2rem;
+    }
+  }
+
+  :global(.kb-pages-block-surface [data-block-item] > div:first-child:has([data-block-id], svg)) {
+    position: absolute;
+    top: 0.125rem;
+    left: -3.5rem;
+    width: 3.25rem;
+    justify-content: flex-end;
+    gap: 0;
+    padding: 0;
+    opacity: 0;
+    transition: opacity 120ms;
+  }
+
+  :global(.kb-pages-block-surface [data-block-item]:hover > div:first-child),
+  :global(.kb-pages-block-surface [data-block-item]:focus-within > div:first-child) {
+    opacity: 1;
+  }
+
+  :global(.kb-pages-block-surface [data-block-item] > div:first-child span) {
+    display: none;
+  }
+
+  :global(.kb-pages-block-surface [data-block-item] > div:first-child > div:last-child) {
+    margin-left: 0;
+  }
+
+  :global(.kb-pages-block-surface [class*='ui:mb-4'][class*='ui:rounded-lg'][class*='ui:border']) {
+    display: none;
+  }
+
+  :global(.kb-pages-block-surface [data-block-item] [class*='min-h-[250px]']) {
+    min-height: 0;
+  }
+</style>

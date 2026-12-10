@@ -380,8 +380,8 @@
       "subtitle": "Scegli quello più vicino a come funziona in questo momento.",
       "self_serve": "Lo capiscono da soli",
       "live_onboarding": "Sessioni o chiamate di onboarding dal vivo",
-      "help_docs": "Documenti di aiuto e supporto",
-      "no_training": "Non abbiamo ancora la formazione"
+      "no_training": "Non abbiamo ancora la formazione",
+      "help_pages": "Documenti di aiuto e supporto"
     },
     "company_sizes": {
       "label": "Quanto è grande la tua azienda?",
@@ -932,6 +932,9 @@
           "body": "Aggiungi compagni di squadra alla tua organizzazione in modo da poter collaborare entrambi ai progetti.",
           "button": "Gestisci squadra"
         }
+      },
+      "kb": {
+        "heading": "Documenti"
       }
     },
     "token_auth": {
@@ -2002,7 +2005,8 @@
     "org_analytics": "Accademia",
     "learning_paths": "Learning Path",
     "unlimited_students": "{studentCount} studenti · Illimitato",
-    "plan_usage": "Utilizzo del piano"
+    "plan_usage": "Utilizzo del piano",
+    "kb": "Documenti"
   },
   "pricing": {
     "plan_names": {
@@ -6203,7 +6207,6 @@
   "automation": {
     "title": "Automazione",
     "coming_soon": "Prossimamente",
-    "read_docs": "Leggi la documentazione",
     "permissions": {
       "disabled_title": "Accesso in sola lettura",
       "disabled_description": "Solo gli amministratori dell'organizzazione possono gestire l'automazione, incluse le app connesse e le chiavi."
@@ -6349,7 +6352,6 @@
       "empty_description": "Crea un webhook per inviare inviti, iscrizioni, completamenti e consegne ai tuoi altri strumenti.",
       "reveal_title": "Il tuo nuovo segreto di firma",
       "reveal_description": "Copia questo segreto di firma ora. Non verrà mostrato di nuovo e ti servirà per verificare le richieste.",
-      "reveal_docs": "Come verificare le richieste",
       "delete_confirm": "Eliminare il webhook \"{name}\"? Verrà rimossa anche la sua cronologia delle consegne.",
       "regenerate_confirm": "Rigenerare il segreto di firma? Il segreto attuale smetterà di funzionare immediatamente.",
       "events_all": "Tutti gli eventi",
@@ -6474,8 +6476,10 @@
           "response_body": "Risposta",
           "no_response": "Non è stata ricevuta alcuna risposta."
         }
-      }
-    }
+      },
+      "reveal_pages": "Come verificare le richieste"
+    },
+    "read_pages": "Leggi la documentazione"
   },
   "lms_navigation": {
     "home": "Pannello di controllo",
@@ -7442,7 +7446,8 @@
     "resize_panel_aria_label": "Ridimensiona il pannello",
     "titles": {
       "ai_assistant": "Assistente AI",
-      "transcript": "Trascrizione"
+      "transcript": "Trascrizione",
+      "page_comments": "Commenti"
     },
     "floating": {
       "resize_aria": "Ridimensiona la finestra dell'assistente",
@@ -9854,5 +9859,85 @@
     },
     "extra_storage_cta": "Aggiungi {amount} di spazio",
     "extra_storage_price": "Puoi anche aggiungere spazio: ogni {amount} in più costa ${price} al mese, con fatturazione mensile."
+  },
+  "kb": {
+    "ai_panel": {
+      "open": "Chiedi all'AI"
+    },
+    "comments": {
+      "add": "Aggiungi commento",
+      "add_inline": "Commento",
+      "delete": "Eliminare",
+      "edit": "Modificare",
+      "heading": "Commenti",
+      "open_heading": "Aprire",
+      "post": "Inviare",
+      "reply": "Rispondere",
+      "reply_label": "Rispondere",
+      "save": "Salva"
+    },
+    "convert_course": {
+      "course_title": "Titolo del corso"
+    },
+    "editor": {
+      "convert_to_template": "Converti in modello",
+      "delete": "Eliminare",
+      "title_placeholder": "Senza titolo",
+      "version_history": {
+        "current": "Versione attuale",
+        "load_more": "Carica di più",
+        "open": "Cronologia delle versioni",
+        "preview": "Anteprima",
+        "title": "Cronologia delle versioni"
+      }
+    },
+    "empty_page": {
+      "templates": "Modelli"
+    },
+    "list": {
+      "badge_public": "Pubblico",
+      "shared_with_team": "Organizzazione",
+      "tabs": {
+        "all": "Tutto"
+      }
+    },
+    "org": {
+      "new_page_title": "Senza titolo"
+    },
+    "share": {
+      "cancel": "Annulla",
+      "copy_success": "Collegamento copiato",
+      "open": "Condividere",
+      "save": "Salva",
+      "team_label": "Organizzazione"
+    },
+    "sidebar": {
+      "footer": {
+        "templates": "Modelli"
+      },
+      "search_placeholder": "Ricerca",
+      "sections": {
+        "organization": "Organizzazione",
+        "workspace": "Organizzazione"
+      }
+    },
+    "tags": {
+      "add": "Aggiungi etichetta",
+      "heading": "Tag"
+    },
+    "templates": {
+      "browse": "Sfoglia i modelli",
+      "heading": "Modelli",
+      "use_template": "Usa il modello"
+    },
+    "trash": {
+      "restore": "Ripristinare"
+    },
+    "workspace": {
+      "sections": {
+        "pinned": "Appuntato"
+      }
+    },
+    "workspace_page_title": "Documenti"
   }
 }

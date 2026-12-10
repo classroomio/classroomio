@@ -6,6 +6,8 @@ export const EMAIL_IDS = [
   'teamRoleChanged',
   'newsfeedComment',
   'newsfeedPost',
+  'kbPageCommentMention',
+  'kbPageCommentReply',
   'onPasswordReset',
   'cohortGoalReminder',
   'quizAssigned',

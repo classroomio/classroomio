@@ -457,6 +457,7 @@ export const analyticsPageEvent = pgTable(
     userId: uuid('user_id'),
     eventType: text('event_type').notNull(),
     courseId: uuid('course_id'),
+    kbPageId: uuid('kb_page_id'),
     path: text('path'),
     referrerHost: text('referrer_host'),
     utmSource: text('utm_source'),
@@ -470,6 +471,12 @@ export const analyticsPageEvent = pgTable(
   (table) => [
     index('idx_ape_org_occurred').on(table.orgId, table.occurredAt),
     index('idx_ape_course_occurred').on(table.courseId, table.occurredAt),
+    index('idx_ape_kb_page_occurred').on(table.kbPageId, table.occurredAt),
+    foreignKey({
+      columns: [table.kbPageId],
+      foreignColumns: [kbPage.id],
+      name: 'analytics_page_event_kb_page_id_fkey'
+    }).onDelete('set null'),
     index('idx_ape_session').on(table.sessionId),
     index('idx_ape_event_type').on(table.eventType),
     index('idx_ape_user').on(table.userId)
@@ -485,6 +492,7 @@ export const analyticsOrgDaily = pgTable(
     landingViews: integer('landing_views').default(0).notNull(),
     uniqueVisitors: integer('unique_visitors').default(0).notNull(),
     coursePageViews: integer('course_page_views').default(0).notNull(),
+    kbPageViews: integer('kb_page_views').default(0).notNull(),
     enrollments: integer('enrollments').default(0).notNull(),
     completions: integer('completions').default(0).notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
@@ -513,6 +521,34 @@ export const analyticsCourseDaily = pgTable(
     unique('analytics_course_daily_course_date_unique').on(table.courseId, table.date),
     index('idx_acd_org_date').on(table.orgId, table.date),
     index('idx_acd_course_date').on(table.courseId, table.date)
+  ]
+);
+
+export const analyticsKbPageDaily = pgTable(
+  'analytics_kb_page_daily',
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    kbPageId: uuid('kb_page_id').notNull(),
+    orgId: uuid('org_id').notNull(),
+    date: date('date').notNull(),
+    views: integer('views').default(0).notNull(),
+    uniqueVisitors: integer('unique_visitors').default(0).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.kbPageId],
+      foreignColumns: [kbPage.id],
+      name: 'analytics_kb_page_daily_kb_page_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.orgId],
+      foreignColumns: [organization.id],
+      name: 'analytics_kb_page_daily_org_id_fkey'
+    }).onDelete('cascade'),
+    unique('analytics_kb_page_daily_kb_page_date_unique').on(table.kbPageId, table.date),
+    index('idx_and_org_date').on(table.orgId, table.date),
+    index('idx_and_kb_page_date').on(table.kbPageId, table.date)
   ]
 );
 
@@ -978,7 +1014,7 @@ export const course = pgTable(
         thingsToSay?: string;
         thingsNotToSay?: string;
         forbiddenTopics?: string[];
-        groundingScope?: 'lesson' | 'course' | 'workspace';
+        groundingScope?: 'lesson' | 'course' | 'organization';
         requireCitations?: boolean;
         assessmentMode?: 'direct_answer' | 'hint_only' | 'block_during_exercise';
         revealSolutionsAfterAttempts?: number;
@@ -2674,7 +2710,8 @@ export const blockPlacement = pgTable(
       .default(sql`gen_random_uuid()`)
       .primaryKey()
       .notNull(),
-    lessonId: uuid('lesson_id').notNull(),
+    lessonId: uuid('lesson_id'),
+    kbPageId: uuid('kb_page_id'),
     blockId: uuid('block_id').notNull(),
     position: text().notNull(),
     required: boolean().default(false).notNull(),
@@ -2696,9 +2733,19 @@ export const blockPlacement = pgTable(
     })
       .onUpdate('cascade')
       .onDelete('cascade'),
+    foreignKey({
+      columns: [table.kbPageId],
+      foreignColumns: [kbPage.id],
+      name: 'block_placement_kb_page_id_fkey'
+    })
+      .onUpdate('cascade')
+      .onDelete('cascade'),
     unique('block_placement_lesson_position_unique').on(table.lessonId, table.position),
     unique('block_placement_lesson_block_unique').on(table.lessonId, table.blockId),
-    index('block_placement_block_id_idx').on(table.blockId)
+    unique('block_placement_kb_page_position_unique').on(table.kbPageId, table.position),
+    unique('block_placement_kb_page_block_unique').on(table.kbPageId, table.blockId),
+    index('block_placement_block_id_idx').on(table.blockId),
+    check('block_placement_one_owner_check', sql`num_nonnulls(${table.lessonId}, ${table.kbPageId}) = 1`)
   ]
 );
 
@@ -3110,6 +3157,9 @@ export const organization = pgTable(
         enrollmentWelcome?: boolean;
         courseCompletion?: boolean;
       };
+      kb?: {
+        defaultVisibility?: 'private' | 'team';
+      };
       analytics?: {
         studentTarget?: number | null;
       };
@@ -3296,7 +3346,7 @@ export const organization = pgTable(
         thingsToSay: string;
         thingsNotToSay: string;
         forbiddenTopics: string[];
-        groundingScope: 'lesson' | 'course' | 'workspace';
+        groundingScope: 'lesson' | 'course' | 'organization';
         requireCitations: boolean;
         assessmentMode: 'direct_answer' | 'hint_only' | 'block_during_exercise';
         revealSolutionsAfterAttempts: number;
@@ -5482,6 +5532,340 @@ export const youtubeCaption = pgTable(
  * or a domain explicitly dead-letters a run. Drives the admin retry/replay UI
  * and Tinybird/Slack alerting.
  */
+export type KbPageVideoAnchor = {
+  assetId: string;
+  startSeconds: number;
+  endSeconds?: number;
+  label?: string;
+};
+
+export type KbPageCommentAnchor = {
+  version: 1;
+  threadId: string;
+  quotedText: string;
+  prefix?: string;
+  suffix?: string;
+};
+
+export const kbPageCommentThreadStatus = pgEnum('kb_page_comment_thread_status', ['open', 'resolved']);
+
+export const kbPageCommentAuthorType = pgEnum('kb_page_comment_author_type', ['user', 'ai']);
+
+export const kbPageOrigin = pgEnum('kb_page_origin', ['organization', 'lesson_capture']);
+
+export const kbPageVisibility = pgEnum('kb_page_visibility', ['private', 'team', 'public']);
+
+export const kbPageSharePermission = pgEnum('kb_page_share_permission', ['read', 'write']);
+
+export const kbPage = pgTable(
+  'kb_page',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    organizationId: uuid('organization_id').notNull(),
+    ownerId: uuid('owner_id').notNull(),
+    title: varchar().notNull(),
+    content: text().notNull().default(''),
+    plainText: text('plain_text').notNull().default(''),
+    origin: kbPageOrigin().notNull().default('organization'),
+    visibility: kbPageVisibility().notNull().default('private'),
+    slug: varchar(),
+    isPinned: boolean('is_pinned').notNull().default(false),
+    isTemplate: boolean('is_template').notNull().default(false),
+    courseId: uuid('course_id'),
+    lessonId: uuid('lesson_id'),
+    videoAnchors: jsonb('video_anchors').$type<KbPageVideoAnchor[]>().default([]).notNull(),
+    convertedCourseId: uuid('converted_course_id'),
+    parentId: uuid('parent_id'),
+    sortOrder: integer('sort_order').notNull().default(0),
+    coverImageUrl: varchar('cover_image_url'),
+    icon: varchar('icon'),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .default(sql`timezone('utc'::text, now())`)
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .default(sql`timezone('utc'::text, now())`)
+      .notNull(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true, mode: 'string' })
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.organizationId],
+      foreignColumns: [organization.id],
+      name: 'kb_page_organization_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.ownerId],
+      foreignColumns: [profile.id],
+      name: 'kb_page_owner_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.courseId],
+      foreignColumns: [course.id],
+      name: 'kb_page_course_id_fkey'
+    }).onDelete('set null'),
+    foreignKey({
+      columns: [table.lessonId],
+      foreignColumns: [lesson.id],
+      name: 'kb_page_lesson_id_fkey'
+    }).onDelete('set null'),
+    foreignKey({
+      columns: [table.convertedCourseId],
+      foreignColumns: [course.id],
+      name: 'kb_page_converted_course_id_fkey'
+    }).onDelete('set null'),
+    foreignKey({
+      columns: [table.parentId],
+      foreignColumns: [table.id],
+      name: 'kb_page_parent_id_fkey'
+    }).onDelete('cascade'),
+    index('idx_kb_page_organization_owner_updated').on(table.organizationId, table.ownerId, table.updatedAt),
+    index('idx_kb_page_parent_sort').on(table.parentId, table.sortOrder),
+    index('idx_kb_page_org_parent').on(table.organizationId, table.parentId),
+    index('idx_kb_page_lesson_id').on(table.lessonId),
+    index('idx_kb_page_origin').on(table.origin),
+    index('idx_kb_page_visibility').on(table.organizationId, table.visibility),
+    index('idx_kb_page_is_template').on(table.organizationId, table.isTemplate),
+    uniqueIndex('kb_page_owner_lesson_capture_key')
+      .on(table.ownerId, table.lessonId)
+      .where(sql`${table.origin} = 'lesson_capture' AND ${table.deletedAt} IS NULL`),
+    uniqueIndex('kb_page_org_slug_key')
+      .on(table.organizationId, table.slug)
+      .where(sql`${table.deletedAt} IS NULL AND ${table.slug} IS NOT NULL`)
+  ]
+);
+
+export const kbPageVersion = pgTable(
+  'kb_page_version',
+  {
+    id: serial().primaryKey().notNull(),
+    kbPageId: uuid('kb_page_id').notNull(),
+    oldContent: text('old_content'),
+    newContent: text('new_content').notNull(),
+    changedBy: uuid('changed_by').notNull(),
+    changeSource: varchar('change_source').notNull().default('manual'),
+    timestamp: timestamp({ withTimezone: true, mode: 'string' })
+      .default(sql`timezone('utc'::text, now())`)
+      .notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.kbPageId],
+      foreignColumns: [kbPage.id],
+      name: 'kb_page_version_kb_page_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.changedBy],
+      foreignColumns: [profile.id],
+      name: 'kb_page_version_changed_by_fkey'
+    }).onDelete('cascade'),
+    index('idx_kb_page_version_kb_page_id_timestamp').on(table.kbPageId, table.timestamp)
+  ]
+);
+
+export const kbPageCommentThread = pgTable(
+  'kb_page_comment_thread',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    kbPageId: uuid('kb_page_id').notNull(),
+    status: kbPageCommentThreadStatus().notNull().default('open'),
+    anchor: jsonb('anchor').$type<KbPageCommentAnchor>().notNull(),
+    createdBy: uuid('created_by'),
+    authorType: kbPageCommentAuthorType('author_type').notNull().default('user'),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true, mode: 'string' }),
+    resolvedBy: uuid('resolved_by'),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .default(sql`timezone('utc'::text, now())`)
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .default(sql`timezone('utc'::text, now())`)
+      .notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.kbPageId],
+      foreignColumns: [kbPage.id],
+      name: 'kb_page_comment_thread_kb_page_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.createdBy],
+      foreignColumns: [profile.id],
+      name: 'kb_page_comment_thread_created_by_fkey'
+    }).onDelete('set null'),
+    foreignKey({
+      columns: [table.resolvedBy],
+      foreignColumns: [profile.id],
+      name: 'kb_page_comment_thread_resolved_by_fkey'
+    }).onDelete('set null'),
+    index('idx_kb_page_comment_thread_kb_page_id_status').on(table.kbPageId, table.status),
+    index('idx_kb_page_comment_thread_kb_page_id_created').on(table.kbPageId, table.createdAt)
+  ]
+);
+
+export const kbPageComment = pgTable(
+  'kb_page_comment',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    threadId: uuid('thread_id').notNull(),
+    authorId: uuid('author_id'),
+    authorType: kbPageCommentAuthorType('author_type').notNull().default('user'),
+    body: text().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .default(sql`timezone('utc'::text, now())`)
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .default(sql`timezone('utc'::text, now())`)
+      .notNull(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true, mode: 'string' })
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.threadId],
+      foreignColumns: [kbPageCommentThread.id],
+      name: 'kb_page_comment_thread_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.authorId],
+      foreignColumns: [profile.id],
+      name: 'kb_page_comment_author_id_fkey'
+    }).onDelete('set null'),
+    index('idx_kb_page_comment_thread_id_created').on(table.threadId, table.createdAt)
+  ]
+);
+
+export const kbPageCommentMention = pgTable(
+  'kb_page_comment_mention',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    commentId: uuid('comment_id').notNull(),
+    profileId: uuid('profile_id').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .default(sql`timezone('utc'::text, now())`)
+      .notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.commentId],
+      foreignColumns: [kbPageComment.id],
+      name: 'kb_page_comment_mention_comment_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.profileId],
+      foreignColumns: [profile.id],
+      name: 'kb_page_comment_mention_profile_id_fkey'
+    }).onDelete('cascade'),
+    index('idx_kb_page_comment_mention_comment_id').on(table.commentId),
+    uniqueIndex('idx_kb_page_comment_mention_unique').on(table.commentId, table.profileId)
+  ]
+);
+
+export const kbPageFavorite = pgTable(
+  'kb_page_favorite',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    profileId: uuid('profile_id').notNull(),
+    kbPageId: uuid('kb_page_id').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .default(sql`timezone('utc'::text, now())`)
+      .notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.profileId],
+      foreignColumns: [profile.id],
+      name: 'kb_page_favorite_profile_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.kbPageId],
+      foreignColumns: [kbPage.id],
+      name: 'kb_page_favorite_kb_page_id_fkey'
+    }).onDelete('cascade'),
+    index('idx_kb_page_favorite_profile').on(table.profileId),
+    unique('kb_page_favorite_profile_kb_page_key').on(table.profileId, table.kbPageId)
+  ]
+);
+
+export const kbPageShare = pgTable(
+  'kb_page_share',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    kbPageId: uuid('kb_page_id').notNull(),
+    profileId: uuid('profile_id').notNull(),
+    sharedBy: uuid('shared_by').notNull(),
+    permission: kbPageSharePermission().notNull().default('read'),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .default(sql`timezone('utc'::text, now())`)
+      .notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.kbPageId],
+      foreignColumns: [kbPage.id],
+      name: 'kb_page_share_kb_page_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.profileId],
+      foreignColumns: [profile.id],
+      name: 'kb_page_share_profile_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.sharedBy],
+      foreignColumns: [profile.id],
+      name: 'kb_page_share_shared_by_fkey'
+    }).onDelete('cascade'),
+    index('idx_kb_page_share_profile').on(table.profileId),
+    index('idx_kb_page_share_kb_page').on(table.kbPageId),
+    unique('kb_page_share_kb_page_profile_key').on(table.kbPageId, table.profileId)
+  ]
+);
+
+export const kbPageTagAssignment = pgTable(
+  'kb_page_tag_assignment',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    tagId: uuid('tag_id').notNull(),
+    kbPageId: uuid('kb_page_id').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .default(sql`timezone('utc'::text, now())`)
+      .notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.tagId],
+      foreignColumns: [tag.id],
+      name: 'kb_page_tag_assignment_tag_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.kbPageId],
+      foreignColumns: [kbPage.id],
+      name: 'kb_page_tag_assignment_kb_page_id_fkey'
+    }).onDelete('cascade'),
+    index('idx_kb_page_tag_assignment_tag_id').on(table.tagId),
+    index('idx_kb_page_tag_assignment_kb_page_id').on(table.kbPageId),
+    unique('kb_page_tag_assignment_tag_kb_page_key').on(table.tagId, table.kbPageId)
+  ]
+);
+
 export const deadLetterJob = pgTable(
   'dead_letter_job',
   {

@@ -2,6 +2,7 @@ import 'dotenv/config';
 
 import { seedAccount } from '@db/utils/seed/account';
 import { seedCompliance } from '@db/utils/seed/compliance';
+import { seedKbPages } from '@db/utils/seed/kb';
 import { MVC_SECTION_ID, PANDAS_SECTION_ID, REACT_SECTION_ID, seedCourseSections } from '@db/utils/seed/courseSection';
 import { seedCourseraDummyCourses } from '@db/utils/seed/courseraDummyCourses';
 import { EARLY_ADOPTER_COURSE_ID, seedCourses } from '@db/utils/seed/course';
@@ -20,7 +21,8 @@ import {
   seedEnterpriseOrganizationPlan,
   seedGrowthOrganizationPlan,
   seedScaleOrganizationPlan,
-  seedStarterOrganizationPlan
+  seedStarterOrganizationPlan,
+  seedTestOrganizationPlan
 } from '@db/utils/seed/organizationPlan';
 import { seedProfile } from '@db/utils/seed/profile';
 import { seedQuestionTypes } from '@db/utils/seed/questionType';
@@ -83,7 +85,8 @@ const orderedSeeds = [
   'learning-paths',
   'newsfeed-threads',
   'launch-templates',
-  'scorm-activities'
+  'scorm-activities',
+  'kbPages'
 ] as const;
 
 type SeedName = (typeof orderedSeeds)[number];
@@ -123,7 +126,8 @@ const DEMO_ORGANIZATION_SEEDS: Record<DemoOrganizationSlug, DemoOrganizationSeed
       'questions',
       'react-people-progress',
       'learner-lifecycle',
-      'learning-paths'
+      'learning-paths',
+      'kbPages'
     ]
   },
   'coursera-test': {
@@ -245,6 +249,7 @@ Flags:
   --learner-lifecycle        Seed the learner lifecycle roster (udemy-test)
   --learning-paths           Seed learning paths, members, progress caches and grants (all course orgs)
   --scorm-activities         Seed demo SCORM packages (coursera-test, also runs with SEED_SCORM=true)
+  --kb-pages                     Seed kbPages demo data (udemy-test org)
   --help, -h                  Show this help message
 
 Examples:
@@ -319,6 +324,10 @@ const seedFunctions = {
     });
   },
   'organization-plan': async () => {
+    if (!selectedOrganization || selectedOrganization === 'udemy-test') {
+      await seedTestOrganizationPlan({ testOrgId: TEST_ORG_ID });
+    }
+
     if (!selectedOrganization || selectedOrganization === 'coursera-test') {
       console.log('📝 Seeding enterprise organization plan...');
       await seedEnterpriseOrganizationPlan({ enterpriseOrgId: ENTERPRISE_ORG_ID });
@@ -426,6 +435,15 @@ const seedFunctions = {
   compliance: async () => {
     console.log('📝 Seeding compliance demo data (coursera-test)...');
     await seedCompliance({ enterpriseOrgId: ENTERPRISE_ORG_ID });
+  },
+  kbPages: async () => {
+    await seedKbPages({
+      testOrgId: TEST_ORG_ID,
+      adminUserId: ADMIN_USER_ID,
+      studentUserId: STUDENT_USER_ID,
+      mvcCourseId: MVC_COURSE_ID,
+      reactCourseId: REACT_COURSE_ID
+    });
   },
   'learner-lifecycle': async () => {
     console.log('📝 Seeding learner lifecycle roster (udemy-test)...');

@@ -713,7 +713,8 @@
     "settings": "Paramètres",
     "cohorts": "Cohortes",
     "learning_paths": "Parcours d'apprentissage",
-    "my_courses": "Mes cours"
+    "my_courses": "Mes cours",
+    "my_notes": "My Notes"
   },
   "upgrade": {
     "certificate": "Mettez à niveau votre plan pour générer des certificats",
@@ -4690,7 +4691,8 @@
     "org_analytics": "Académie",
     "learning_paths": "Parcours d'apprentissage",
     "unlimited_students": "{studentCount} apprenants · Illimité",
-    "plan_usage": "Utilisation du forfait"
+    "plan_usage": "Utilisation du forfait",
+    "kb": "Documents"
   },
   "media_manager": {
     "page_title": "Gestionnaire de médias - ClassroomIO",
@@ -5396,7 +5398,19 @@
           "add_theme": "Ajouter un thème"
         }
       },
-      "page_subtitle": "Définissez le nom, le logo et le thème que les étudiants voient pour cette organisation."
+      "page_subtitle": "Définissez le nom, le logo et le thème que les étudiants voient pour cette organisation.",
+      "kb": {
+        "heading": "Documents"
+      },
+      "notes": {
+        "heading": "Notes",
+        "description": "Control how new workspace notes are shared with your team.",
+        "share_by_default": {
+          "label": "Share new notes with the team",
+          "description": "When enabled, new workspace notes are visible to all admins and tutors. You can still make individual notes private."
+        },
+        "save": "Save notes settings"
+      }
     },
     "profile": {
       "heading": "Profil",
@@ -6025,9 +6039,9 @@
       "label": "Comment vos clients découvrent-ils votre produit aujourd’hui ?",
       "self_serve": "Ils le découvrent tout seuls",
       "live_onboarding": "Sessions ou appels d'intégration en direct",
-      "help_docs": "Documents d'aide et assistance",
       "no_training": "Nous n'avons pas encore de formation",
-      "subtitle": "Choisissez celui qui se rapproche le plus de son fonctionnement actuel."
+      "subtitle": "Choisissez celui qui se rapproche le plus de son fonctionnement actuel.",
+      "help_pages": "Documents d'aide et assistance"
     },
     "use_cases": {
       "label": "Pourquoi souhaitez-vous utiliser ClassroomIO ?",
@@ -6358,7 +6372,6 @@
   "automation": {
     "title": "Automatisation",
     "coming_soon": "Bientôt disponible",
-    "read_docs": "Lire la documentation",
     "mcp": {
       "keys": {
         "title": "Clés MCP",
@@ -6504,7 +6517,6 @@
       "empty_description": "Créez un webhook pour transmettre les invitations, inscriptions, achèvements et soumissions à vos autres outils.",
       "reveal_title": "Votre nouveau secret de signature",
       "reveal_description": "Copiez ce secret de signature maintenant. Il ne sera plus affiché et vous en aurez besoin pour vérifier les requêtes.",
-      "reveal_docs": "Comment vérifier les requêtes",
       "delete_confirm": "Supprimer le webhook \"{name}\" ? Son historique d'envois sera également supprimé.",
       "regenerate_confirm": "Régénérer le secret de signature ? Le secret actuel cessera de fonctionner immédiatement.",
       "events_all": "Tous les événements",
@@ -6629,8 +6641,10 @@
           "response_body": "Réponse",
           "no_response": "Aucune réponse n'a été reçue."
         }
-      }
-    }
+      },
+      "reveal_pages": "Comment vérifier les requêtes"
+    },
+    "read_pages": "Lire la documentation"
   },
   "ai_assistant": {
     "empty_state": "Demandez-moi de vous aider avec le contenu de votre cours : rédigez des leçons, générez des questions ou planifiez un cours à partir d'un document.",
@@ -7135,7 +7149,8 @@
     "resize_panel_aria_label": "Redimensionner le panneau",
     "titles": {
       "ai_assistant": "Assistant IA",
-      "transcript": "Transcription"
+      "transcript": "Transcription",
+      "page_comments": "Comments"
     },
     "floating": {
       "resize_aria": "Redimensionner la fenêtre de l'assistant",
@@ -9854,5 +9869,188 @@
     },
     "extra_storage_cta": "Ajouter {amount} de stockage",
     "extra_storage_price": "Vous pouvez aussi ajouter du stockage : chaque {amount} supplémentaire coûte ${price} par mois, facturé mensuellement."
+  },
+  "notes": {
+    "page_title": "My Notes",
+    "heading": "My Notes",
+    "description": "Notes you take while learning appear here.",
+    "list": {
+      "search": "Search notes",
+      "tabs": {
+        "all": "All",
+        "from_lessons": "From lessons",
+        "mine": "Mine",
+        "shared_with_me": "Shared"
+      },
+      "empty_title": "No notes yet",
+      "empty_description": "Take notes while watching a lesson and they will show up here.",
+      "no_content": "No content yet",
+      "badge_private": "Private",
+      "badge_shared_by_me": "Shared",
+      "badge_public": "Public",
+      "by_author": "By {name}"
+    },
+    "workspace": {
+      "empty_title": "No note selected",
+      "empty_description": "Create a new note or pick one from the list.",
+      "create_note": "Create note",
+      "no_notes": "No notes",
+      "note_count": "{count, plural, =1 {1 note} other {# notes}}",
+      "sections": {
+        "pinned": "Pinned",
+        "previous_7_days": "Previous 7 Days",
+        "previous_30_days": "Previous 30 Days"
+      },
+      "empty_mine": "You have no notes yet",
+      "empty_shared": "No notes have been shared with you",
+      "empty_shared_title": "Nothing shared yet",
+      "empty_shared_description": "When a teammate shares a note with the team, it will show up here.",
+      "empty_filtered": "No notes match your filters"
+    },
+    "convert_course": {
+      "button": "Convert to course",
+      "title": "Convert note to course",
+      "description": "Review the course structure before creating. No AI is used for this conversion.",
+      "course_title": "Course title",
+      "use_sections": "Use sections",
+      "use_sections_hint": "Group lessons under H1 headings from your note.",
+      "use_toc": "Use table of contents for lesson titles",
+      "use_toc_hint": "When a table of contents block is present, use its entries as lesson titles.",
+      "summary": "{sections} sections, {lessons} lessons",
+      "create": "Create course",
+      "success": "Course created from note",
+      "error": "Could not create course from note.",
+      "copy_success": "Course created. Your note is unchanged.",
+      "empty_error": "Add at least one lesson before creating a course.",
+      "already_converted_description": "This note is already linked to a course.",
+      "already_converted_body": "Open the existing course, or keep editing this note. Creating another course from the same note is blocked.",
+      "open_course": "Open course"
+    },
+    "templates": {
+      "heading": "Templates",
+      "empty": "Save a note as a template to reuse it here.",
+      "convert_success": "Note saved as template",
+      "convert_error": "Could not save note as template.",
+      "create_success": "Note created from template",
+      "create_error": "Could not create note from template.",
+      "use_template": "Use template",
+      "convert_copy_success": "Template saved. Your note is unchanged.",
+      "edit_template": "Edit template",
+      "remove_template": "Remove as template",
+      "remove_success": "Template removed",
+      "remove_error": "Could not remove template"
+    },
+    "share": {
+      "public_label": "Anyone with the link",
+      "public_description": "Anyone with the link can view this note. It will appear on your public academy site.",
+      "public_slug_label": "Public link slug",
+      "public_slug_hint": "Used in the public URL for this note.",
+      "copy_success": "Link copied"
+    },
+    "editor": {
+      "pin": "Pin note",
+      "unpin": "Unpin note",
+      "pin_success": "Note pinned",
+      "unpin_success": "Note unpinned",
+      "pin_error": "Could not update pin"
+    },
+    "comments": {
+      "ai_author": "ClassroomIO Assistant",
+      "ai_badge": "AI"
+    },
+    "ai_panel": {
+      "empty_title": "Get AI feedback on this note",
+      "empty_description": "Review the note to add anchored AI comments you can resolve like teammate feedback.",
+      "review_note": "Review note",
+      "review_selection": "Review selection",
+      "review_hint": "AI comments appear in the comments sidebar with yellow highlights in the note.",
+      "review_success": "AI comments added to your note",
+      "review_empty": "No new AI comments were added",
+      "review_error": "Could not generate AI comments",
+      "empty_note_error": "Add some content before asking AI to review",
+      "selection_required": "Select text in the note first",
+      "last_result": "{count, plural, =0 {No comments added} =1 {1 comment added} other {# comments added}}"
+    }
+  },
+  "kb": {
+    "ai_panel": {
+      "open": "Demandez à l'IA"
+    },
+    "comments": {
+      "add": "Ajouter un commentaire",
+      "add_inline": "Commentaire",
+      "ai_badge": "IA",
+      "delete": "Supprimer",
+      "edit": "Modifier",
+      "heading": "Commentaires",
+      "open_heading": "Ouvert",
+      "post": "Publier",
+      "reply": "Répondre",
+      "reply_label": "Répondre",
+      "save": "Enregistrer"
+    },
+    "convert_course": {
+      "course_title": "Titre du cours"
+    },
+    "editor": {
+      "convert_to_template": "Convertir en modèle",
+      "delete": "Supprimer",
+      "title_placeholder": "Sans titre",
+      "version_history": {
+        "current": "Version actuelle",
+        "load_more": "Charger plus",
+        "open": "Historique des versions",
+        "preview": "Aperçu",
+        "title": "Historique des versions"
+      }
+    },
+    "empty_page": {
+      "templates": "Modèles"
+    },
+    "list": {
+      "badge_public": "Publique",
+      "shared_with_team": "Organisation",
+      "tabs": {
+        "all": "Tout"
+      }
+    },
+    "org": {
+      "new_page_title": "Sans titre"
+    },
+    "share": {
+      "cancel": "Annuler",
+      "copy_success": "Lien copié",
+      "open": "Partager",
+      "save": "Enregistrer",
+      "team_label": "Organisation"
+    },
+    "sidebar": {
+      "footer": {
+        "templates": "Modèles"
+      },
+      "search_placeholder": "Rechercher",
+      "sections": {
+        "organization": "Organisation",
+        "workspace": "Organisation"
+      }
+    },
+    "tags": {
+      "add": "Ajouter une balise",
+      "heading": "Étiquettes"
+    },
+    "templates": {
+      "browse": "Parcourir les modèles",
+      "heading": "Modèles",
+      "use_template": "Utiliser un modèle"
+    },
+    "trash": {
+      "restore": "Restaurer"
+    },
+    "workspace": {
+      "sections": {
+        "pinned": "Épinglé"
+      }
+    },
+    "workspace_page_title": "Documents"
   }
 }

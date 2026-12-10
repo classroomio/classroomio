@@ -1,27 +1,49 @@
 import * as schema from '@db/schema';
 
 import type { TBlockPlacement, TNewBlockPlacement } from '@db/types';
-import { and, db, eq, inArray, sql } from '@db/drizzle';
+import { and, db, eq, inArray, isNull, sql } from '@db/drizzle';
 import type { DbOrTxClient } from '@db/drizzle';
 
 import type { LessonBlockRow } from './block';
 
 const positionOrder = () => sql`${schema.blockPlacement.position} COLLATE "C"`;
 
-export async function listLessonBlockRows(lessonId: string, dbClient: DbOrTxClient = db): Promise<LessonBlockRow[]> {
+/**
+ * The list a placement belongs to: a lesson or a kb page. A placement row sets exactly one of them.
+ */
+export type TBlockOwnerRef = { lessonId: string } | { kbPageId: string };
+
+function ownerCondition(owner: TBlockOwnerRef) {
+  return 'lessonId' in owner
+    ? eq(schema.blockPlacement.lessonId, owner.lessonId)
+    : eq(schema.blockPlacement.kbPageId, owner.kbPageId);
+}
+
+function ownerLabel(owner: TBlockOwnerRef) {
+  return 'lessonId' in owner ? `lesson "${owner.lessonId}"` : `kb page "${owner.kbPageId}"`;
+}
+
+export async function listOwnerBlockRows(
+  owner: TBlockOwnerRef,
+  dbClient: DbOrTxClient = db
+): Promise<LessonBlockRow[]> {
   try {
     return await dbClient
       .select({ placement: schema.blockPlacement, block: schema.block })
       .from(schema.blockPlacement)
       .innerJoin(schema.block, eq(schema.block.id, schema.blockPlacement.blockId))
-      .where(eq(schema.blockPlacement.lessonId, lessonId))
+      .where(ownerCondition(owner))
       .orderBy(positionOrder());
   } catch (error) {
-    console.error('listLessonBlockRows error:', error);
+    console.error('listOwnerBlockRows error:', error);
     throw new Error(
-      `Failed to list blocks for lesson "${lessonId}": ${error instanceof Error ? error.message : 'Unknown error'}`
+      `Failed to list blocks for ${ownerLabel(owner)}: ${error instanceof Error ? error.message : 'Unknown error'}`
     );
   }
+}
+
+export async function listLessonBlockRows(lessonId: string, dbClient: DbOrTxClient = db): Promise<LessonBlockRow[]> {
+  return listOwnerBlockRows({ lessonId }, dbClient);
 }
 
 export async function listBlockRowsForLessons(
@@ -38,7 +60,7 @@ export async function listBlockRowsForLessons(
       .where(inArray(schema.blockPlacement.lessonId, lessonIds))
       .orderBy(schema.blockPlacement.lessonId, positionOrder());
 
-    return rows.map((row) => ({ ...row, lessonId: row.placement.lessonId }));
+    return rows.map((row) => ({ ...row, lessonId: row.placement.lessonId ?? '' }));
   } catch (error) {
     console.error('listBlockRowsForLessons error:', error);
     throw new Error(`Failed to list blocks for lessons: ${error instanceof Error ? error.message : 'Unknown error'}`);
@@ -66,8 +88,8 @@ export async function getPlacementWithBlock(
   }
 }
 
-export async function getLessonBlockRow(
-  lessonId: string,
+export async function getOwnerBlockRow(
+  owner: TBlockOwnerRef,
   blockId: string,
   dbClient: DbOrTxClient = db
 ): Promise<LessonBlockRow | null> {
@@ -76,26 +98,57 @@ export async function getLessonBlockRow(
       .select({ placement: schema.blockPlacement, block: schema.block })
       .from(schema.blockPlacement)
       .innerJoin(schema.block, eq(schema.block.id, schema.blockPlacement.blockId))
-      .where(and(eq(schema.blockPlacement.lessonId, lessonId), eq(schema.blockPlacement.blockId, blockId)))
+      .where(and(ownerCondition(owner), eq(schema.blockPlacement.blockId, blockId)))
       .limit(1);
 
     return row ?? null;
   } catch (error) {
-    console.error('getLessonBlockRow error:', error);
-    throw new Error(`Failed to get lesson block: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    console.error('getOwnerBlockRow error:', error);
+    throw new Error(`Failed to get block: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 
+export async function getLessonBlockRow(
+  lessonId: string,
+  blockId: string,
+  dbClient: DbOrTxClient = db
+): Promise<LessonBlockRow | null> {
+  return getOwnerBlockRow({ lessonId }, blockId, dbClient);
+}
+
 /**
- * Serializes position bookkeeping for one lesson inside the surrounding transaction, so two
+ * Serializes position bookkeeping for one block list inside the surrounding transaction, so two
  * concurrent inserts or moves cannot pick the same neighbouring keys.
  */
-export async function lockLessonBlockPositions(lessonId: string, dbClient: DbOrTxClient = db) {
+export async function lockOwnerBlockPositions(owner: TBlockOwnerRef, dbClient: DbOrTxClient = db) {
+  const lockKey =
+    'lessonId' in owner ? `lesson_block_positions:${owner.lessonId}` : `kb_page_block_positions:${owner.kbPageId}`;
+
   try {
-    await dbClient.execute(sql`select pg_advisory_xact_lock(hashtext(${`lesson_block_positions:${lessonId}`}))`);
+    await dbClient.execute(sql`select pg_advisory_xact_lock(hashtext(${lockKey}))`);
   } catch (error) {
-    console.error('lockLessonBlockPositions error:', error);
+    console.error('lockOwnerBlockPositions error:', error);
     throw new Error(`Failed to lock block positions: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+export async function lockLessonBlockPositions(lessonId: string, dbClient: DbOrTxClient = db) {
+  await lockOwnerBlockPositions({ lessonId }, dbClient);
+}
+
+export async function getOwnerPlacementPositions(
+  owner: TBlockOwnerRef,
+  dbClient: DbOrTxClient = db
+): Promise<{ id: string; position: string }[]> {
+  try {
+    return await dbClient
+      .select({ id: schema.blockPlacement.id, position: schema.blockPlacement.position })
+      .from(schema.blockPlacement)
+      .where(ownerCondition(owner))
+      .orderBy(positionOrder());
+  } catch (error) {
+    console.error('getOwnerPlacementPositions error:', error);
+    throw new Error(`Failed to get block positions: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 
@@ -103,16 +156,7 @@ export async function getPlacementPositions(
   lessonId: string,
   dbClient: DbOrTxClient = db
 ): Promise<{ id: string; position: string }[]> {
-  try {
-    return await dbClient
-      .select({ id: schema.blockPlacement.id, position: schema.blockPlacement.position })
-      .from(schema.blockPlacement)
-      .where(eq(schema.blockPlacement.lessonId, lessonId))
-      .orderBy(positionOrder());
-  } catch (error) {
-    console.error('getPlacementPositions error:', error);
-    throw new Error(`Failed to get block positions: ${error instanceof Error ? error.message : 'Unknown error'}`);
-  }
+  return getOwnerPlacementPositions({ lessonId }, dbClient);
 }
 
 export async function createPlacement(
@@ -227,5 +271,44 @@ export async function touchLessonsUpdatedAt(lessonIds: string[], dbClient: DbOrT
   } catch (error) {
     console.error('touchLessonsUpdatedAt error:', error);
     throw new Error(`Failed to update lessons: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+export async function getKbPageBlockScope(
+  kbPageId: string,
+  dbClient: DbOrTxClient = db
+): Promise<{ organizationId: string } | null> {
+  try {
+    const [row] = await dbClient
+      .select({ organizationId: schema.kbPage.organizationId })
+      .from(schema.kbPage)
+      .where(and(eq(schema.kbPage.id, kbPageId), isNull(schema.kbPage.deletedAt)))
+      .limit(1);
+
+    return row ?? null;
+  } catch (error) {
+    console.error('getKbPageBlockScope error:', error);
+    throw new Error(
+      `Failed to resolve scope for kb page "${kbPageId}": ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/**
+ * Stores the search text of a kb page, derived from its blocks, and stamps `updated_at`.
+ */
+export async function updateKbPageBlockText(
+  kbPageId: string,
+  text: { content: string; plainText: string },
+  dbClient: DbOrTxClient = db
+) {
+  try {
+    await dbClient
+      .update(schema.kbPage)
+      .set({ content: text.content, plainText: text.plainText, updatedAt: new Date().toISOString() })
+      .where(eq(schema.kbPage.id, kbPageId));
+  } catch (error) {
+    console.error('updateKbPageBlockText error:', error);
+    throw new Error(`Failed to update kb page text: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }

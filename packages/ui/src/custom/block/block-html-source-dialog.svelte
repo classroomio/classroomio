@@ -19,7 +19,8 @@
     generating?: boolean;
     library?: Snippet;
     onFile: (file: File) => void;
-    onGenerate: (prompt: string) => void;
+    /** Omit on a surface that cannot generate pages with AI; the AI section is then hidden. */
+    onGenerate?: (prompt: string) => void;
     onCode: (html: string) => void;
   }
 
@@ -143,7 +144,7 @@
 
   function submitPrompt() {
     const trimmed = prompt.trim();
-    if (!trimmed || generating) return;
+    if (!trimmed || generating || !onGenerate) return;
 
     onGenerate(trimmed);
   }
@@ -214,162 +215,164 @@
               }}
             />
 
-            <div class="ui:flex ui:flex-col ui:gap-2">
-              <p class="ui:text-muted-foreground ui:m-0 ui:text-xs ui:font-medium">{labels.createWithAi}</p>
+            {#if onGenerate}
+              <div class="ui:flex ui:flex-col ui:gap-2">
+                <p class="ui:text-muted-foreground ui:m-0 ui:text-xs ui:font-medium">{labels.createWithAi}</p>
 
-              {#if !promptExpanded}
-                <div class="ui:grid ui:grid-cols-2 ui:gap-2 ui:sm:grid-cols-3">
-                  {#each templates as template (template.id)}
-                    {@const TemplateIcon = template.icon}
-                    <button
-                      type="button"
-                      class="ui:border-border ui:hover:bg-muted ui:flex ui:cursor-pointer ui:items-center ui:gap-3 ui:rounded-lg ui:border ui:p-2 ui:text-left ui:text-sm ui:transition-colors"
-                      data-testid="html-source-template-{template.id}"
-                      onclick={() => void selectTemplate(template)}
-                    >
-                      <span
-                        class={cn(
-                          'ui:flex ui:size-8 ui:shrink-0 ui:items-center ui:justify-center ui:rounded-md',
-                          TONE_CLASSES[template.tone]
-                        )}
-                      >
-                        <TemplateIcon size={16} />
-                      </span>
-                      {template.label}
-                    </button>
-                  {/each}
-                </div>
-              {/if}
-
-              {#if generating}
-                <div
-                  class="ui:border-input ui:flex ui:min-h-48 ui:overflow-hidden ui:rounded-lg ui:border"
-                  aria-busy="true"
-                  data-testid="html-source-generating"
-                >
-                  <div
-                    class="ui:bg-muted/40 ui:border-border ui:hidden ui:w-44 ui:shrink-0 ui:flex-col ui:gap-2 ui:border-r ui:p-4 ui:sm:flex"
-                    aria-hidden="true"
-                  >
-                    {#key sketchRun}
-                      {#each SKETCH_BLOCKS as block, index (index)}
-                        <div
-                          class="ui:bg-muted-foreground/15 ui:animate-pulse ui:rounded-md"
-                          style:height="{block.height}px"
-                          style:width={block.width}
-                          in:fly={{ y: 4, delay: index * SKETCH_STEP_MS, duration: 400 }}
-                        ></div>
-                      {/each}
-                    {/key}
-                  </div>
-                  <div class="ui:flex ui:min-w-0 ui:flex-1 ui:flex-col ui:justify-center ui:gap-2 ui:p-5">
-                    <p class="ui:sr-only" aria-live="polite">{labels.generating}</p>
-                    {#if labels.tips.length > 0}
-                      <p class="ui:text-muted-foreground ui:m-0 ui:text-xs">{labels.tipLabel}</p>
-                      <p class="ui:m-0 ui:min-h-18 ui:text-base ui:leading-relaxed" data-testid="html-source-tip">
-                        {typedTip}<span
-                          class="ui:ml-0.5 ui:inline-block ui:h-[1.1em] ui:w-0.5 ui:animate-pulse ui:bg-current ui:align-[-2px]"
-                        ></span>
-                      </p>
-                      <div class="ui:flex ui:items-center ui:justify-between ui:gap-3">
-                        <div class="ui:flex ui:flex-wrap ui:items-center">
-                          {#each labels.tips as _tip, index (index)}
-                            <button
-                              type="button"
-                              class="ui:group ui:flex ui:h-5 ui:cursor-pointer ui:items-center ui:px-0.5"
-                              aria-label={labels.tipPosition(index + 1, labels.tips.length)}
-                              aria-current={index === tipIndex ? 'step' : undefined}
-                              data-testid="html-source-tip-dot-{index}"
-                              onclick={() => showTip(index)}
-                            >
-                              <span
-                                class={cn(
-                                  'ui:h-1.5 ui:rounded-full ui:transition-all',
-                                  index === tipIndex
-                                    ? 'ui:bg-primary ui:w-4'
-                                    : 'ui:bg-muted-foreground/25 ui:group-hover:bg-muted-foreground/60 ui:w-1.5'
-                                )}
-                              ></span>
-                            </button>
-                          {/each}
-                        </div>
-                        <p class="ui:text-muted-foreground ui:m-0 ui:shrink-0 ui:text-xs">{tipPosition}</p>
-                      </div>
-                    {:else}
-                      <p class="ui:text-muted-foreground ui:m-0 ui:text-sm">{labels.generating}</p>
-                    {/if}
-                  </div>
-                </div>
-              {:else}
-                <form
-                  class={cn(
-                    'ui:border-input ui:focus-within:border-primary ui:focus-within:ring-primary/20 ui:flex ui:flex-col ui:gap-2 ui:border ui:transition ui:focus-within:ring-2',
-                    promptExpanded ? 'ui:rounded-lg ui:p-3' : 'ui:rounded-full ui:px-3 ui:py-1'
-                  )}
-                  onsubmit={(event) => {
-                    event.preventDefault();
-                    submitPrompt();
-                  }}
-                >
-                  {#if selectedTemplate}
-                    {@const SelectedIcon = selectedTemplate.icon}
-                    <span
-                      class="ui:border-border ui:flex ui:w-fit ui:items-center ui:gap-1.5 ui:rounded-full ui:border ui:py-0.5 ui:pr-1 ui:pl-2 ui:text-xs ui:font-medium"
-                    >
-                      <SelectedIcon size={12} />
-                      {selectedTemplate.label}
+                {#if !promptExpanded}
+                  <div class="ui:grid ui:grid-cols-2 ui:gap-2 ui:sm:grid-cols-3">
+                    {#each templates as template (template.id)}
+                      {@const TemplateIcon = template.icon}
                       <button
                         type="button"
-                        class="ui:text-muted-foreground ui:hover:text-foreground ui:flex ui:cursor-pointer ui:rounded-full ui:p-0.5"
-                        aria-label={labels.removeTemplate}
-                        onclick={clearTemplate}
+                        class="ui:border-border ui:hover:bg-muted ui:flex ui:cursor-pointer ui:items-center ui:gap-3 ui:rounded-lg ui:border ui:p-2 ui:text-left ui:text-sm ui:transition-colors"
+                        data-testid="html-source-template-{template.id}"
+                        onclick={() => void selectTemplate(template)}
                       >
-                        <XIcon size={12} />
+                        <span
+                          class={cn(
+                            'ui:flex ui:size-8 ui:shrink-0 ui:items-center ui:justify-center ui:rounded-md',
+                            TONE_CLASSES[template.tone]
+                          )}
+                        >
+                          <TemplateIcon size={16} />
+                        </span>
+                        {template.label}
                       </button>
-                    </span>
-                  {/if}
+                    {/each}
+                  </div>
+                {/if}
 
-                  <div class="ui:flex ui:items-end ui:gap-2">
-                    {#if !promptExpanded}
-                      <SparklesIcon size={14} class="ui:text-muted-foreground ui:mb-2.5 ui:shrink-0" />
-                    {/if}
-                    <Textarea
-                      bind:ref={promptInput}
-                      bind:value={prompt}
-                      rows={promptExpanded ? 4 : 1}
-                      disabled={generating}
-                      placeholder={labels.describePlaceholder}
-                      aria-label={labels.createWithAi}
-                      data-testid="html-source-prompt"
-                      class={cn(
-                        'ui:min-h-0 ui:flex-1 ui:resize-none ui:border-0 ui:bg-transparent ui:px-0 ui:text-sm ui:shadow-none ui:focus-visible:ring-0',
-                        promptExpanded ? 'ui:min-h-24' : 'ui:h-9 ui:py-2'
-                      )}
-                      onkeydown={handlePromptKeydown}
-                    />
-                    {#if promptExpanded}
-                      <Button
-                        type="submit"
-                        size="icon-sm"
-                        class="ui:shrink-0 ui:rounded-full"
-                        disabled={!prompt.trim()}
-                        aria-label={labels.generate}
-                        title={labels.generate}
-                        testId="html-source-generate"
-                      >
-                        <ArrowUpIcon size={14} />
-                      </Button>
-                    {:else}
+                {#if generating}
+                  <div
+                    class="ui:border-input ui:flex ui:min-h-48 ui:overflow-hidden ui:rounded-lg ui:border"
+                    aria-busy="true"
+                    data-testid="html-source-generating"
+                  >
+                    <div
+                      class="ui:bg-muted/40 ui:border-border ui:hidden ui:w-44 ui:shrink-0 ui:flex-col ui:gap-2 ui:border-r ui:p-4 ui:sm:flex"
+                      aria-hidden="true"
+                    >
+                      {#key sketchRun}
+                        {#each SKETCH_BLOCKS as block, index (index)}
+                          <div
+                            class="ui:bg-muted-foreground/15 ui:animate-pulse ui:rounded-md"
+                            style:height="{block.height}px"
+                            style:width={block.width}
+                            in:fly={{ y: 4, delay: index * SKETCH_STEP_MS, duration: 400 }}
+                          ></div>
+                        {/each}
+                      {/key}
+                    </div>
+                    <div class="ui:flex ui:min-w-0 ui:flex-1 ui:flex-col ui:justify-center ui:gap-2 ui:p-5">
+                      <p class="ui:sr-only" aria-live="polite">{labels.generating}</p>
+                      {#if labels.tips.length > 0}
+                        <p class="ui:text-muted-foreground ui:m-0 ui:text-xs">{labels.tipLabel}</p>
+                        <p class="ui:m-0 ui:min-h-18 ui:text-base ui:leading-relaxed" data-testid="html-source-tip">
+                          {typedTip}<span
+                            class="ui:ml-0.5 ui:inline-block ui:h-[1.1em] ui:w-0.5 ui:animate-pulse ui:bg-current ui:align-[-2px]"
+                          ></span>
+                        </p>
+                        <div class="ui:flex ui:items-center ui:justify-between ui:gap-3">
+                          <div class="ui:flex ui:flex-wrap ui:items-center">
+                            {#each labels.tips as _tip, index (index)}
+                              <button
+                                type="button"
+                                class="ui:group ui:flex ui:h-5 ui:cursor-pointer ui:items-center ui:px-0.5"
+                                aria-label={labels.tipPosition(index + 1, labels.tips.length)}
+                                aria-current={index === tipIndex ? 'step' : undefined}
+                                data-testid="html-source-tip-dot-{index}"
+                                onclick={() => showTip(index)}
+                              >
+                                <span
+                                  class={cn(
+                                    'ui:h-1.5 ui:rounded-full ui:transition-all',
+                                    index === tipIndex
+                                      ? 'ui:bg-primary ui:w-4'
+                                      : 'ui:bg-muted-foreground/25 ui:group-hover:bg-muted-foreground/60 ui:w-1.5'
+                                  )}
+                                ></span>
+                              </button>
+                            {/each}
+                          </div>
+                          <p class="ui:text-muted-foreground ui:m-0 ui:shrink-0 ui:text-xs">{tipPosition}</p>
+                        </div>
+                      {:else}
+                        <p class="ui:text-muted-foreground ui:m-0 ui:text-sm">{labels.generating}</p>
+                      {/if}
+                    </div>
+                  </div>
+                {:else}
+                  <form
+                    class={cn(
+                      'ui:border-input ui:focus-within:border-primary ui:focus-within:ring-primary/20 ui:flex ui:flex-col ui:gap-2 ui:border ui:transition ui:focus-within:ring-2',
+                      promptExpanded ? 'ui:rounded-lg ui:p-3' : 'ui:rounded-full ui:px-3 ui:py-1'
+                    )}
+                    onsubmit={(event) => {
+                      event.preventDefault();
+                      submitPrompt();
+                    }}
+                  >
+                    {#if selectedTemplate}
+                      {@const SelectedIcon = selectedTemplate.icon}
                       <span
-                        class="ui:bg-muted ui:text-muted-foreground ui:mb-2 ui:shrink-0 ui:rounded ui:px-1.5 ui:py-0.5 ui:text-[10px] ui:font-medium"
+                        class="ui:border-border ui:flex ui:w-fit ui:items-center ui:gap-1.5 ui:rounded-full ui:border ui:py-0.5 ui:pr-1 ui:pl-2 ui:text-xs ui:font-medium"
                       >
-                        {labels.beta}
+                        <SelectedIcon size={12} />
+                        {selectedTemplate.label}
+                        <button
+                          type="button"
+                          class="ui:text-muted-foreground ui:hover:text-foreground ui:flex ui:cursor-pointer ui:rounded-full ui:p-0.5"
+                          aria-label={labels.removeTemplate}
+                          onclick={clearTemplate}
+                        >
+                          <XIcon size={12} />
+                        </button>
                       </span>
                     {/if}
-                  </div>
-                </form>
-              {/if}
-            </div>
+
+                    <div class="ui:flex ui:items-end ui:gap-2">
+                      {#if !promptExpanded}
+                        <SparklesIcon size={14} class="ui:text-muted-foreground ui:mb-2.5 ui:shrink-0" />
+                      {/if}
+                      <Textarea
+                        bind:ref={promptInput}
+                        bind:value={prompt}
+                        rows={promptExpanded ? 4 : 1}
+                        disabled={generating}
+                        placeholder={labels.describePlaceholder}
+                        aria-label={labels.createWithAi}
+                        data-testid="html-source-prompt"
+                        class={cn(
+                          'ui:min-h-0 ui:flex-1 ui:resize-none ui:border-0 ui:bg-transparent ui:px-0 ui:text-sm ui:shadow-none ui:focus-visible:ring-0',
+                          promptExpanded ? 'ui:min-h-24' : 'ui:h-9 ui:py-2'
+                        )}
+                        onkeydown={handlePromptKeydown}
+                      />
+                      {#if promptExpanded}
+                        <Button
+                          type="submit"
+                          size="icon-sm"
+                          class="ui:shrink-0 ui:rounded-full"
+                          disabled={!prompt.trim()}
+                          aria-label={labels.generate}
+                          title={labels.generate}
+                          testId="html-source-generate"
+                        >
+                          <ArrowUpIcon size={14} />
+                        </Button>
+                      {:else}
+                        <span
+                          class="ui:bg-muted ui:text-muted-foreground ui:mb-2 ui:shrink-0 ui:rounded ui:px-1.5 ui:py-0.5 ui:text-[10px] ui:font-medium"
+                        >
+                          {labels.beta}
+                        </span>
+                      {/if}
+                    </div>
+                  </form>
+                {/if}
+              </div>
+            {/if}
           </div>
         </UnderlineTabs.Content>
 

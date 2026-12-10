@@ -197,6 +197,7 @@ export interface TOrgUpdateForm {
     signup?: { inviteOnly?: boolean };
     language?: { locale?: TLocale; enforced?: boolean };
     emailNotifications?: Record<string, boolean>;
+    kb?: { defaultVisibility?: 'private' | 'team' };
   };
 }
 

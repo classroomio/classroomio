@@ -1,0 +1,112 @@
+import type { TLocale } from '@cio/db/types';
+import {
+  createKbPageBlock,
+  duplicateKbPageBlock,
+  getKbPageBlocks,
+  moveKbPagePlacement,
+  removeKbPagePlacement,
+  updateKbPageBlock,
+  updateKbPageBlockLocale
+} from '@cio/core/services/block/kb-page-block';
+import { createHtmlPage } from '@cio/core/services/block/html-page';
+import { signHtmlContentUrl } from '@cio/core/utils/html-content';
+import type {
+  TBlockCreate,
+  TBlockDuplicate,
+  TBlockLocaleUpdate,
+  TBlockUpdate,
+  THtmlPageCreate,
+  TPlacementMove
+} from '@cio/utils/validation/block';
+import { AppError, ErrorCodes } from '@api/utils/errors';
+import { assertKbPageWriteAccess } from './access';
+import { getReadableKbPage } from './kb';
+
+interface KbPageBlockActor {
+  organizationId: string;
+  userId: string;
+  roleId: number;
+  kbPageId: string;
+}
+
+/**
+ * Loads a page the user may read. Blocks belong to organization pages; a lesson note keeps its single text body.
+ */
+async function requireBlockPage(actor: KbPageBlockActor) {
+  const readable = await getReadableKbPage(actor.organizationId, actor.userId, actor.roleId, actor.kbPageId);
+  if (readable.kbPage.origin !== 'organization') {
+    throw new AppError('Lesson notes have no blocks', ErrorCodes.VALIDATION_ERROR, 400);
+  }
+
+  return readable;
+}
+
+async function requireWritableBlockPage(actor: KbPageBlockActor) {
+  const { kbPage, sharePermission } = await requireBlockPage(actor);
+  assertKbPageWriteAccess({ ...actor, kbPage, sharePermission });
+}
+
+export async function listKbPageBlocksService(actor: KbPageBlockActor) {
+  await requireBlockPage(actor);
+
+  return getKbPageBlocks(actor.kbPageId);
+}
+
+export async function createKbPageBlockService(actor: KbPageBlockActor, input: TBlockCreate) {
+  await requireWritableBlockPage(actor);
+
+  return createKbPageBlock(actor.kbPageId, input, { actorProfileId: actor.userId });
+}
+
+export async function updateKbPageBlockService(actor: KbPageBlockActor, blockId: string, input: TBlockUpdate) {
+  await requireWritableBlockPage(actor);
+
+  return updateKbPageBlock(actor.kbPageId, blockId, input, { actorProfileId: actor.userId });
+}
+
+export async function updateKbPageBlockLocaleService(
+  actor: KbPageBlockActor,
+  blockId: string,
+  locale: TLocale,
+  input: TBlockLocaleUpdate
+) {
+  await requireWritableBlockPage(actor);
+
+  return updateKbPageBlockLocale(actor.kbPageId, blockId, locale, input, { actorProfileId: actor.userId });
+}
+
+export async function moveKbPagePlacementService(actor: KbPageBlockActor, placementId: string, anchor: TPlacementMove) {
+  await requireWritableBlockPage(actor);
+
+  return moveKbPagePlacement(actor.kbPageId, placementId, anchor);
+}
+
+export async function removeKbPagePlacementService(actor: KbPageBlockActor, placementId: string) {
+  await requireWritableBlockPage(actor);
+
+  return removeKbPagePlacement(actor.kbPageId, placementId, { actorProfileId: actor.userId });
+}
+
+export async function duplicateKbPageBlockService(actor: KbPageBlockActor, blockId: string, input: TBlockDuplicate) {
+  await requireWritableBlockPage(actor);
+
+  return duplicateKbPageBlock(actor.kbPageId, blockId, input, { actorProfileId: actor.userId });
+}
+
+/**
+ * Stores an uploaded or pasted HTML page for the page's organization.
+ * @returns the page reference with a signed URL to show it.
+ */
+export async function createKbPageHtmlPageService(actor: KbPageBlockActor, input: THtmlPageCreate) {
+  await requireWritableBlockPage(actor);
+
+  const page = await createHtmlPage({
+    organizationId: actor.organizationId,
+    profileId: actor.userId,
+    name: input.name,
+    html: input.html
+  });
+  const url = signHtmlContentUrl(page.assetId);
+
+  return { ...page, url };
+}

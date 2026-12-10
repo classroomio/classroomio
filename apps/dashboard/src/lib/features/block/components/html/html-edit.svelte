@@ -39,6 +39,8 @@
   }
 
   async function handleEditWithAi(prompt: string): Promise<boolean> {
+    if (!('lessonId' in host)) return false;
+
     const page = await htmlPageApi.generate(host, { prompt, assetId: block.data.assetId });
     if (!page) return false;
 
@@ -66,5 +68,5 @@
   onChange={onRequestSource}
   onRename={handleRename}
   onImmediateInteractionChange={handleImmediateInteractionChange}
-  onEditWithAi={handleEditWithAi}
+  onEditWithAi={'lessonId' in host ? handleEditWithAi : undefined}
 />

@@ -1,0 +1,165 @@
+CREATE TYPE "public"."kb_page_origin" AS ENUM('organization', 'lesson_capture');--> statement-breakpoint
+CREATE TYPE "public"."kb_page_share_permission" AS ENUM('read', 'write');--> statement-breakpoint
+CREATE TYPE "public"."kb_page_visibility" AS ENUM('private', 'team', 'public');--> statement-breakpoint
+CREATE TYPE "public"."kb_page_comment_author_type" AS ENUM('user', 'ai');--> statement-breakpoint
+CREATE TYPE "public"."kb_page_comment_thread_status" AS ENUM('open', 'resolved');--> statement-breakpoint
+CREATE TABLE "analytics_kb_page_daily" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"kb_page_id" uuid NOT NULL,
+	"org_id" uuid NOT NULL,
+	"date" date NOT NULL,
+	"views" integer DEFAULT 0 NOT NULL,
+	"unique_visitors" integer DEFAULT 0 NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "analytics_kb_page_daily_kb_page_date_unique" UNIQUE("kb_page_id","date")
+);
+--> statement-breakpoint
+CREATE TABLE "kb_page_tag_assignment" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"tag_id" uuid NOT NULL,
+	"kb_page_id" uuid NOT NULL,
+	"created_at" timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL,
+	CONSTRAINT "kb_page_tag_assignment_tag_kb_page_key" UNIQUE("tag_id","kb_page_id")
+);
+--> statement-breakpoint
+CREATE TABLE "kb_page" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"organization_id" uuid NOT NULL,
+	"owner_id" uuid NOT NULL,
+	"title" varchar NOT NULL,
+	"content" text DEFAULT '' NOT NULL,
+	"plain_text" text DEFAULT '' NOT NULL,
+	"origin" "kb_page_origin" DEFAULT 'organization' NOT NULL,
+	"visibility" "kb_page_visibility" DEFAULT 'private' NOT NULL,
+	"slug" varchar,
+	"is_pinned" boolean DEFAULT false NOT NULL,
+	"is_template" boolean DEFAULT false NOT NULL,
+	"course_id" uuid,
+	"lesson_id" uuid,
+	"video_anchors" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"converted_course_id" uuid,
+	"parent_id" uuid,
+	"sort_order" integer DEFAULT 0 NOT NULL,
+	"cover_image_url" varchar,
+	"icon" varchar,
+	"created_at" timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL,
+	"deleted_at" timestamp with time zone
+);
+--> statement-breakpoint
+CREATE TABLE "kb_page_comment" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"thread_id" uuid NOT NULL,
+	"author_id" uuid,
+	"author_type" "kb_page_comment_author_type" DEFAULT 'user' NOT NULL,
+	"body" text NOT NULL,
+	"created_at" timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL,
+	"deleted_at" timestamp with time zone
+);
+--> statement-breakpoint
+CREATE TABLE "kb_page_comment_mention" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"comment_id" uuid NOT NULL,
+	"profile_id" uuid NOT NULL,
+	"created_at" timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "kb_page_comment_thread" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"kb_page_id" uuid NOT NULL,
+	"status" "kb_page_comment_thread_status" DEFAULT 'open' NOT NULL,
+	"anchor" jsonb NOT NULL,
+	"created_by" uuid,
+	"author_type" "kb_page_comment_author_type" DEFAULT 'user' NOT NULL,
+	"resolved_at" timestamp with time zone,
+	"resolved_by" uuid,
+	"created_at" timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "kb_page_favorite" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"profile_id" uuid NOT NULL,
+	"kb_page_id" uuid NOT NULL,
+	"created_at" timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL,
+	CONSTRAINT "kb_page_favorite_profile_kb_page_key" UNIQUE("profile_id","kb_page_id")
+);
+--> statement-breakpoint
+CREATE TABLE "kb_page_share" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"kb_page_id" uuid NOT NULL,
+	"profile_id" uuid NOT NULL,
+	"shared_by" uuid NOT NULL,
+	"permission" "kb_page_share_permission" DEFAULT 'read' NOT NULL,
+	"created_at" timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL,
+	CONSTRAINT "kb_page_share_kb_page_profile_key" UNIQUE("kb_page_id","profile_id")
+);
+--> statement-breakpoint
+CREATE TABLE "kb_page_version" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"kb_page_id" uuid NOT NULL,
+	"old_content" text,
+	"new_content" text NOT NULL,
+	"changed_by" uuid NOT NULL,
+	"change_source" varchar DEFAULT 'manual' NOT NULL,
+	"timestamp" timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+--> statement-breakpoint
+ALTER TABLE "analytics_org_daily" ADD COLUMN "kb_page_views" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "analytics_page_event" ADD COLUMN "kb_page_id" uuid;--> statement-breakpoint
+ALTER TABLE "analytics_kb_page_daily" ADD CONSTRAINT "analytics_kb_page_daily_kb_page_id_fkey" FOREIGN KEY ("kb_page_id") REFERENCES "public"."kb_page"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "analytics_kb_page_daily" ADD CONSTRAINT "analytics_kb_page_daily_org_id_fkey" FOREIGN KEY ("org_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_page_tag_assignment" ADD CONSTRAINT "kb_page_tag_assignment_tag_id_fkey" FOREIGN KEY ("tag_id") REFERENCES "public"."tag"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_page_tag_assignment" ADD CONSTRAINT "kb_page_tag_assignment_kb_page_id_fkey" FOREIGN KEY ("kb_page_id") REFERENCES "public"."kb_page"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_page" ADD CONSTRAINT "kb_page_organization_id_fkey" FOREIGN KEY ("organization_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_page" ADD CONSTRAINT "kb_page_owner_id_fkey" FOREIGN KEY ("owner_id") REFERENCES "public"."profile"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_page" ADD CONSTRAINT "kb_page_course_id_fkey" FOREIGN KEY ("course_id") REFERENCES "public"."course"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_page" ADD CONSTRAINT "kb_page_lesson_id_fkey" FOREIGN KEY ("lesson_id") REFERENCES "public"."lesson"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_page" ADD CONSTRAINT "kb_page_converted_course_id_fkey" FOREIGN KEY ("converted_course_id") REFERENCES "public"."course"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_page" ADD CONSTRAINT "kb_page_parent_id_fkey" FOREIGN KEY ("parent_id") REFERENCES "public"."kb_page"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_page_comment" ADD CONSTRAINT "kb_page_comment_thread_id_fkey" FOREIGN KEY ("thread_id") REFERENCES "public"."kb_page_comment_thread"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_page_comment" ADD CONSTRAINT "kb_page_comment_author_id_fkey" FOREIGN KEY ("author_id") REFERENCES "public"."profile"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_page_comment_mention" ADD CONSTRAINT "kb_page_comment_mention_comment_id_fkey" FOREIGN KEY ("comment_id") REFERENCES "public"."kb_page_comment"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_page_comment_mention" ADD CONSTRAINT "kb_page_comment_mention_profile_id_fkey" FOREIGN KEY ("profile_id") REFERENCES "public"."profile"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_page_comment_thread" ADD CONSTRAINT "kb_page_comment_thread_kb_page_id_fkey" FOREIGN KEY ("kb_page_id") REFERENCES "public"."kb_page"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_page_comment_thread" ADD CONSTRAINT "kb_page_comment_thread_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."profile"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_page_comment_thread" ADD CONSTRAINT "kb_page_comment_thread_resolved_by_fkey" FOREIGN KEY ("resolved_by") REFERENCES "public"."profile"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_page_favorite" ADD CONSTRAINT "kb_page_favorite_profile_id_fkey" FOREIGN KEY ("profile_id") REFERENCES "public"."profile"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_page_favorite" ADD CONSTRAINT "kb_page_favorite_kb_page_id_fkey" FOREIGN KEY ("kb_page_id") REFERENCES "public"."kb_page"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_page_share" ADD CONSTRAINT "kb_page_share_kb_page_id_fkey" FOREIGN KEY ("kb_page_id") REFERENCES "public"."kb_page"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_page_share" ADD CONSTRAINT "kb_page_share_profile_id_fkey" FOREIGN KEY ("profile_id") REFERENCES "public"."profile"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_page_share" ADD CONSTRAINT "kb_page_share_shared_by_fkey" FOREIGN KEY ("shared_by") REFERENCES "public"."profile"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_page_version" ADD CONSTRAINT "kb_page_version_kb_page_id_fkey" FOREIGN KEY ("kb_page_id") REFERENCES "public"."kb_page"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_page_version" ADD CONSTRAINT "kb_page_version_changed_by_fkey" FOREIGN KEY ("changed_by") REFERENCES "public"."profile"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "idx_and_org_date" ON "analytics_kb_page_daily" USING btree ("org_id","date");--> statement-breakpoint
+CREATE INDEX "idx_and_kb_page_date" ON "analytics_kb_page_daily" USING btree ("kb_page_id","date");--> statement-breakpoint
+CREATE INDEX "idx_kb_page_tag_assignment_tag_id" ON "kb_page_tag_assignment" USING btree ("tag_id");--> statement-breakpoint
+CREATE INDEX "idx_kb_page_tag_assignment_kb_page_id" ON "kb_page_tag_assignment" USING btree ("kb_page_id");--> statement-breakpoint
+CREATE INDEX "idx_kb_page_organization_owner_updated" ON "kb_page" USING btree ("organization_id","owner_id","updated_at");--> statement-breakpoint
+CREATE INDEX "idx_kb_page_parent_sort" ON "kb_page" USING btree ("parent_id","sort_order");--> statement-breakpoint
+CREATE INDEX "idx_kb_page_org_parent" ON "kb_page" USING btree ("organization_id","parent_id");--> statement-breakpoint
+CREATE INDEX "idx_kb_page_lesson_id" ON "kb_page" USING btree ("lesson_id");--> statement-breakpoint
+CREATE INDEX "idx_kb_page_origin" ON "kb_page" USING btree ("origin");--> statement-breakpoint
+CREATE INDEX "idx_kb_page_visibility" ON "kb_page" USING btree ("organization_id","visibility");--> statement-breakpoint
+CREATE INDEX "idx_kb_page_is_template" ON "kb_page" USING btree ("organization_id","is_template");--> statement-breakpoint
+CREATE UNIQUE INDEX "kb_page_owner_lesson_capture_key" ON "kb_page" USING btree ("owner_id","lesson_id") WHERE "kb_page"."origin" = 'lesson_capture' AND "kb_page"."deleted_at" IS NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX "kb_page_org_slug_key" ON "kb_page" USING btree ("organization_id","slug") WHERE "kb_page"."deleted_at" IS NULL AND "kb_page"."slug" IS NOT NULL;--> statement-breakpoint
+CREATE INDEX "idx_kb_page_comment_thread_id_created" ON "kb_page_comment" USING btree ("thread_id","created_at");--> statement-breakpoint
+CREATE INDEX "idx_kb_page_comment_mention_comment_id" ON "kb_page_comment_mention" USING btree ("comment_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "idx_kb_page_comment_mention_unique" ON "kb_page_comment_mention" USING btree ("comment_id","profile_id");--> statement-breakpoint
+CREATE INDEX "idx_kb_page_comment_thread_kb_page_id_status" ON "kb_page_comment_thread" USING btree ("kb_page_id","status");--> statement-breakpoint
+CREATE INDEX "idx_kb_page_comment_thread_kb_page_id_created" ON "kb_page_comment_thread" USING btree ("kb_page_id","created_at");--> statement-breakpoint
+CREATE INDEX "idx_kb_page_favorite_profile" ON "kb_page_favorite" USING btree ("profile_id");--> statement-breakpoint
+CREATE INDEX "idx_kb_page_share_profile" ON "kb_page_share" USING btree ("profile_id");--> statement-breakpoint
+CREATE INDEX "idx_kb_page_share_kb_page" ON "kb_page_share" USING btree ("kb_page_id");--> statement-breakpoint
+CREATE INDEX "idx_kb_page_version_kb_page_id_timestamp" ON "kb_page_version" USING btree ("kb_page_id","timestamp");--> statement-breakpoint
+ALTER TABLE "analytics_page_event" ADD CONSTRAINT "analytics_page_event_kb_page_id_fkey" FOREIGN KEY ("kb_page_id") REFERENCES "public"."kb_page"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "idx_ape_kb_page_occurred" ON "analytics_page_event" USING btree ("kb_page_id","occurred_at");
+--> statement-breakpoint
+ALTER TABLE "block_placement" ALTER COLUMN "lesson_id" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "block_placement" ADD COLUMN "kb_page_id" uuid;--> statement-breakpoint
+ALTER TABLE "block_placement" ADD CONSTRAINT "block_placement_kb_page_id_fkey" FOREIGN KEY ("kb_page_id") REFERENCES "public"."kb_page"("id") ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
+ALTER TABLE "block_placement" ADD CONSTRAINT "block_placement_kb_page_position_unique" UNIQUE("kb_page_id","position");--> statement-breakpoint
+ALTER TABLE "block_placement" ADD CONSTRAINT "block_placement_kb_page_block_unique" UNIQUE("kb_page_id","block_id");--> statement-breakpoint
+ALTER TABLE "block_placement" ADD CONSTRAINT "block_placement_one_owner_check" CHECK (num_nonnulls("block_placement"."lesson_id", "block_placement"."kb_page_id") = 1);

@@ -1,9 +1,11 @@
 import {
   selectCountryDailyAggregates,
   selectCourseDailyAggregates,
+  selectKbPageDailyAggregates,
   selectOrgDailyAggregates,
   upsertCountryDailyRows,
   upsertCourseDailyRows,
+  upsertKbPageDailyRows,
   upsertOrgDailyRows
 } from '@cio/db/queries/tracking';
 
@@ -12,6 +14,7 @@ type RollupResult = {
   windowEnd: string;
   orgRows: number;
   courseRows: number;
+  kbPageRows: number;
   countryRows: number;
 };
 
@@ -35,9 +38,10 @@ export async function runTrackingRollupDaily(opts: { daysAgo?: number; now?: Dat
   const daysAgo = opts.daysAgo ?? 1;
   const { startIso, endIso } = getDayBoundsUtc(daysAgo, opts.now ?? new Date());
 
-  const [orgAgg, courseAgg, countryAgg] = await Promise.all([
+  const [orgAgg, courseAgg, kbPageAgg, countryAgg] = await Promise.all([
     selectOrgDailyAggregates(startIso, endIso),
     selectCourseDailyAggregates(startIso, endIso),
+    selectKbPageDailyAggregates(startIso, endIso),
     selectCountryDailyAggregates(startIso, endIso)
   ]);
 
@@ -49,6 +53,7 @@ export async function runTrackingRollupDaily(opts: { daysAgo?: number; now?: Dat
       landingViews: row.landingViews,
       uniqueVisitors: row.uniqueVisitors,
       coursePageViews: row.coursePageViews,
+      kbPageViews: row.kbPageViews,
       enrollments: row.enrollments,
       completions: row.completions
     }));
@@ -65,6 +70,16 @@ export async function runTrackingRollupDaily(opts: { daysAgo?: number; now?: Dat
       completions: row.completions
     }));
 
+  const kbPageRows = kbPageAgg
+    .filter((row) => row.kbPageId && row.orgId)
+    .map((row) => ({
+      kbPageId: row.kbPageId as string,
+      orgId: row.orgId as string,
+      date: row.date,
+      views: row.views,
+      uniqueVisitors: row.uniqueVisitors
+    }));
+
   const countryRows = countryAgg
     .filter((row) => row.orgId && row.country)
     .map((row) => ({
@@ -75,9 +90,10 @@ export async function runTrackingRollupDaily(opts: { daysAgo?: number; now?: Dat
       enrollments: row.enrollments
     }));
 
-  const [orgWritten, courseWritten, countryWritten] = await Promise.all([
+  const [orgWritten, courseWritten, kbPageWritten, countryWritten] = await Promise.all([
     upsertOrgDailyRows(orgRows),
     upsertCourseDailyRows(courseRows),
+    upsertKbPageDailyRows(kbPageRows),
     upsertCountryDailyRows(countryRows)
   ]);
 
@@ -86,6 +102,7 @@ export async function runTrackingRollupDaily(opts: { daysAgo?: number; now?: Dat
     windowEnd: endIso,
     orgRows: orgWritten,
     courseRows: courseWritten,
+    kbPageRows: kbPageWritten,
     countryRows: countryWritten
   };
 }

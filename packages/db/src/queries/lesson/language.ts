@@ -231,7 +231,7 @@ export async function listLessonLanguagesForLessons(
 
   const primaryBlockByLesson = new Map<string, string>();
   for (const row of rows) {
-    if (!primaryBlockByLesson.has(row.lessonId)) primaryBlockByLesson.set(row.lessonId, row.blockId);
+    if (row.lessonId && !primaryBlockByLesson.has(row.lessonId)) primaryBlockByLesson.set(row.lessonId, row.blockId);
   }
   if (primaryBlockByLesson.size === 0) return [];
 

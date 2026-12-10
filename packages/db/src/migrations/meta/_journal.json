@@ -519,6 +519,13 @@
       "when": 1797537301309,
       "tag": "0073_plan_model_starter_growth_scale",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1797884149789,
+      "tag": "0074_kb",
+      "breakpoints": true
     }
   ]
 }

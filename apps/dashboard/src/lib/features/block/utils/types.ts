@@ -1,5 +1,6 @@
 import type { Component, Snippet } from 'svelte';
 import type { TLocale } from '@cio/db/types';
+import type { Extensions, TiptapEditor } from '@cio/ui/custom/editor';
 import type {
   TBlockCreate,
   TBlockDataByType,
@@ -16,6 +17,7 @@ export type CreateHtmlPageRequest = BlocksRoute['html-pages']['$post'];
 export type GenerateHtmlPageRequest = BlocksRoute['html-pages']['generate']['$post'];
 export type GetHtmlPageRequest = BlocksRoute['html-pages'][':assetId']['$get'];
 export type RenameHtmlPageRequest = BlocksRoute['html-pages'][':assetId']['$put'];
+export type CreateKbPageHtmlPageRequest = (typeof classroomio.kb)[':kbPageId']['blocks']['html-pages']['$post'];
 export type HtmlPage = Extract<InferResponseType<CreateHtmlPageRequest>, { success: true }>['data'];
 
 export type BlockRecord = Extract<InferResponseType<BlocksRoute['$get']>, { success: true }>['data'][number];
@@ -86,11 +88,16 @@ export interface BlockViewHost {
   videoPlayer: Snippet<[BlockVideoPlayerProps]>;
 }
 
-/** What the editor's pickers need from the surface they run on. */
-export interface BlockEditHost {
-  courseId: string;
-  lessonId: string;
+/** What a surface adds to every Note editor below it, such as the kb page comment mark. */
+export interface NoteEditorExtras {
+  extensions: Extensions;
+  bare?: boolean;
+  onReady: (blockId: string, editor: TiptapEditor) => void;
+  onDestroy: (blockId: string) => void;
 }
+
+/** The block list the editor writes to: a lesson, or a kb page. Pickers read it to store media on that owner. */
+export type BlockEditHost = { courseId: string; lessonId: string } | { kbPageId: string };
 
 /** The outcome of a data save. A conflict means another save landed first, so the caller can reload and retry. */
 export type BlockDataSaveResult =

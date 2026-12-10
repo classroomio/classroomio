@@ -34,9 +34,11 @@
     locale: TLocale;
     host: BlockEditHost;
     spacingClass?: string;
+    /** Off on surfaces without the course AI assistant, which hides every Ask AI entry point. */
+    askAi?: boolean;
   }
 
-  let { api, locale, host, spacingClass }: Props = $props();
+  let { api, locale, host, spacingClass, askAi = true }: Props = $props();
 
   setBlockEditHost(() => host);
 
@@ -45,7 +47,7 @@
   const isMac = $derived(browser && /Mac|iPhone|iPad|iPod/.test(navigator.platform));
 
   function handleWindowKeydown(event: KeyboardEvent) {
-    if (!isAiPromptShortcut(event)) return;
+    if (!askAi || !isAiPromptShortcut(event)) return;
 
     event.preventDefault();
     requestAiPrompt();
@@ -204,11 +206,11 @@
   storageKey={DRAG_HINT_KEY}
   highlightId={api.lastInsertedId}
   onAdd={handleAdd}
-  onAddAi={requestAiPrompt}
+  onAddAi={askAi ? requestAiPrompt : undefined}
   onReorder={(blocks) => void api.reorder(blocks)}
 >
   {#snippet emptyAction()}
-    <BlockEmptyAdd onSelect={(type) => add(type, 0)} />
+    <BlockEmptyAdd onSelect={(type) => add(type, 0)} showAi={askAi} />
   {/snippet}
 
   {#snippet renderItem({ item: block, index, total, highlighted })}
@@ -246,7 +248,7 @@
     out:fade={{ duration: 100 }}
   >
     <div class="pointer-events-auto rounded-xl">
-      <BlockAddRow onSelect={(type) => add(type, api.blocks.length)} />
+      <BlockAddRow onSelect={(type) => add(type, api.blocks.length)} showAi={askAi} />
     </div>
   </div>
 {/if}

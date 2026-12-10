@@ -1,7 +1,7 @@
 import * as schema from '@db/schema';
 
 import type { TBlock, TNewBlock } from '@db/types';
-import { and, count, db, desc, eq, ilike, inArray, isNull, or, sql } from '@db/drizzle';
+import { and, count, db, desc, eq, ilike, inArray, isNotNull, isNull, or, sql } from '@db/drizzle';
 import type { DbOrTxClient } from '@db/drizzle';
 
 export interface LessonBlockRow {
@@ -234,6 +234,7 @@ export async function listOrganizationBlocks(
     const where = and(
       eq(schema.block.organizationId, organizationId),
       isNull(schema.block.deletedAt),
+      sql`NOT EXISTS (SELECT 1 FROM ${schema.blockPlacement} WHERE ${schema.blockPlacement.blockId} = ${schema.block.id} AND ${schema.blockPlacement.kbPageId} IS NOT NULL)`,
       options.type ? eq(schema.block.type, options.type) : undefined,
       searchPattern
         ? or(
@@ -332,9 +333,9 @@ export async function listLessonIdsForBlock(blockId: string, dbClient: DbOrTxCli
     const rows = await dbClient
       .selectDistinct({ lessonId: schema.blockPlacement.lessonId })
       .from(schema.blockPlacement)
-      .where(eq(schema.blockPlacement.blockId, blockId));
+      .where(and(eq(schema.blockPlacement.blockId, blockId), isNotNull(schema.blockPlacement.lessonId)));
 
-    return rows.map((row) => row.lessonId);
+    return rows.flatMap((row) => (row.lessonId ? [row.lessonId] : []));
   } catch (error) {
     console.error('listLessonIdsForBlock error:', error);
     throw new Error(`Failed to list lessons for block: ${error instanceof Error ? error.message : 'Unknown error'}`);
@@ -355,7 +356,7 @@ export async function listLessonIdsWithBlockType(
       .innerJoin(schema.block, eq(schema.block.id, schema.blockPlacement.blockId))
       .where(and(inArray(schema.blockPlacement.lessonId, lessonIds), eq(schema.block.type, type)));
 
-    return new Set(rows.map((row) => row.lessonId));
+    return new Set(rows.flatMap((row) => (row.lessonId ? [row.lessonId] : [])));
   } catch (error) {
     console.error('listLessonIdsWithBlockType error:', error);
     throw new Error(

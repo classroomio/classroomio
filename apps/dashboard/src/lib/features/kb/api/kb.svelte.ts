@@ -1,0 +1,611 @@
+import {
+  classroomio,
+  BaseApiWithErrors,
+  apiClient,
+  getRequestBaseUrl,
+  type InferResponseType
+} from '$lib/utils/services/api';
+import type { TConvertKbPageToCourse, TCreateKbPageFromCourseTemplate } from '@cio/utils/validation/kb';
+import { currentOrg } from '$lib/utils/store/org';
+import { get } from 'svelte/store';
+import type {
+  KbPageListItem,
+  SidebarKbPageItem,
+  TrashedKbPageItem,
+  KbPageDetail,
+  KbPageUsage,
+  KbPageTags,
+  KbPageVersionHistory,
+  ConvertKbPageToCourseRequest,
+  ConvertKbPageToTemplateRequest,
+  CreateKbPageFromTemplateRequest,
+  CreateKbPageRequest,
+  DeleteKbPageRequest,
+  GetKbPageRequest,
+  GetKbPageVersionHistoryRequest,
+  GetKbPageTagsRequest,
+  ListKbPageTemplatesRequest,
+  ListKbPagesRequest,
+  ListKbPagesSidebarRequest,
+  ListTrashedKbPagesRequest,
+  KbPageTemplates,
+  KbPageUsageRequest,
+  RestoreKbPageVersionRequest,
+  UnsetKbPageTemplateRequest,
+  UpdateKbPageRequest,
+  UpdateKbPageTagsRequest,
+  UpdateKbPageVisibilityRequest,
+  FavoriteKbPageRequest,
+  UnfavoriteKbPageRequest,
+  RestoreKbPageRequest,
+  PermanentDeleteKbPageRequest,
+  GetKbPageSharesRequest,
+  ReplaceKbPageSharesRequest,
+  CreateKbPageFromCourseTemplateRequest,
+  KbPageResponseData
+} from '../utils/types';
+
+class KbApi extends BaseApiWithErrors {
+  kbPages = $state<KbPageListItem[]>([]);
+  sidebarKbPages = $state<SidebarKbPageItem[]>([]);
+  trashedKbPages = $state<TrashedKbPageItem[]>([]);
+  templates = $state<KbPageTemplates>([]);
+  usage = $state<KbPageUsage | null>(null);
+  lastListParams = $state<{
+    origin?: 'organization' | 'lesson_capture';
+    courseId?: string;
+    lessonId?: string;
+    search?: string;
+    tagId?: string;
+    scope?: 'mine' | 'team' | 'all';
+  } | null>(null);
+
+  async listKbPages(params?: {
+    origin?: 'organization' | 'lesson_capture';
+    courseId?: string;
+    lessonId?: string;
+    search?: string;
+    tagId?: string;
+    scope?: 'mine' | 'team' | 'all';
+  }) {
+    const org = get(currentOrg);
+    if (!org.id) return;
+
+    this.lastListParams = params ?? null;
+
+    await this.execute<ListKbPagesRequest>({
+      requestFn: () =>
+        classroomio.kb.$get({
+          query: {
+            organizationId: org.id,
+            origin: params?.origin,
+            courseId: params?.courseId,
+            lessonId: params?.lessonId,
+            search: params?.search,
+            tagId: params?.tagId,
+            scope: params?.scope
+          }
+        }),
+      onSuccess: (result) => {
+        this.kbPages = result.data;
+      },
+      logContext: 'listKbPages',
+      onError: () => {
+        this.kbPages = [];
+      }
+    });
+  }
+
+  async refreshList() {
+    await this.listSidebar();
+  }
+
+  async listSidebar() {
+    const org = get(currentOrg);
+    if (!org.id) return;
+
+    await this.execute<ListKbPagesSidebarRequest>({
+      requestFn: () => classroomio.kb.sidebar.$get(),
+      onSuccess: (result) => {
+        this.sidebarKbPages = result.data;
+      },
+      logContext: 'listSidebarKbPages',
+      onError: () => {
+        this.sidebarKbPages = [];
+      }
+    });
+  }
+
+  async listTrash() {
+    const org = get(currentOrg);
+    if (!org.id) return;
+
+    await this.execute<ListTrashedKbPagesRequest>({
+      requestFn: () => classroomio.kb.trash.$get(),
+      onSuccess: (result) => {
+        this.trashedKbPages = result.data;
+      },
+      logContext: 'listTrashedKbPages',
+      onError: () => {
+        this.trashedKbPages = [];
+      }
+    });
+  }
+
+  async favoriteKbPage(kbPageId: string) {
+    await this.execute<FavoriteKbPageRequest>({
+      requestFn: () =>
+        classroomio.kb[':kbPageId'].favorite.$post({
+          param: { kbPageId }
+        }),
+      logContext: 'favoriteKbPage'
+    });
+  }
+
+  async unfavoriteKbPage(kbPageId: string) {
+    await this.execute<UnfavoriteKbPageRequest>({
+      requestFn: () =>
+        classroomio.kb[':kbPageId'].favorite.$delete({
+          param: { kbPageId }
+        }),
+      logContext: 'unfavoriteKbPage'
+    });
+  }
+
+  async restoreKbPage(kbPageId: string) {
+    let restored = null as KbPageResponseData<RestoreKbPageRequest> | null;
+
+    await this.execute<RestoreKbPageRequest>({
+      requestFn: () =>
+        classroomio.kb[':kbPageId'].restore.$post({
+          param: { kbPageId }
+        }),
+      onSuccess: (result) => {
+        restored = result.data ?? null;
+      },
+      logContext: 'restoreKbPage'
+    });
+
+    return restored;
+  }
+
+  async permanentDeleteKbPage(kbPageId: string) {
+    let deleted = false;
+
+    await this.execute<PermanentDeleteKbPageRequest>({
+      requestFn: () =>
+        classroomio.kb[':kbPageId'].permanent.$delete({
+          param: { kbPageId }
+        }),
+      onSuccess: () => {
+        deleted = true;
+      },
+      logContext: 'permanentDeleteKbPage'
+    });
+
+    return deleted;
+  }
+
+  async fetchUsage() {
+    const org = get(currentOrg);
+    if (!org.id) return;
+
+    await this.execute<KbPageUsageRequest>({
+      requestFn: () => classroomio.kb.usage.$get(),
+      onSuccess: (result) => {
+        this.usage = result.data;
+      },
+      logContext: 'fetchKbPageUsage'
+    });
+  }
+
+  async getKbPage(kbPageId: string) {
+    let kbPage = null as KbPageResponseData<GetKbPageRequest> | null;
+
+    await this.execute<GetKbPageRequest>({
+      requestFn: () =>
+        classroomio.kb[':kbPageId'].$get({
+          param: { kbPageId }
+        }),
+      onSuccess: (result) => {
+        kbPage = result.data ?? null;
+      },
+      logContext: 'getKbPage'
+    });
+
+    return kbPage;
+  }
+
+  async createOrganizationKbPage(title: string, parentId?: string | null) {
+    const org = get(currentOrg);
+    if (!org.id) return null;
+
+    let created = null as KbPageResponseData<CreateKbPageRequest> | null;
+
+    await this.execute<CreateKbPageRequest>({
+      requestFn: () =>
+        classroomio.kb.$post({
+          json: {
+            organizationId: org.id,
+            title,
+            content: '',
+            origin: 'organization',
+            ...(parentId ? { parentId } : {})
+          }
+        }),
+      onSuccess: (result) => {
+        created = result.data ?? null;
+      },
+      logContext: 'createOrganizationKbPage'
+    });
+
+    if (created) {
+      await this.listSidebar();
+    }
+
+    return created;
+  }
+
+  async importKbPage(file: File) {
+    const org = get(currentOrg);
+    if (!org.id) return null;
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const response = await apiClient.request(`${getRequestBaseUrl()}/kb/import`, {
+        method: 'POST',
+        body: formData,
+        credentials: 'include'
+      });
+      const result = (await response.json()) as { success: boolean; data?: KbPageDetail };
+
+      if (result.success && result.data) {
+        return result.data;
+      }
+    } catch (error) {
+      console.error('Error importing page:', error);
+    }
+
+    return null;
+  }
+
+  async ensureLessonCaptureKbPage(params: { courseId: string; lessonId: string; title: string }) {
+    const org = get(currentOrg);
+    if (!org.id) return null;
+
+    let existing = null as KbPageListItem | null;
+
+    await this.execute<ListKbPagesRequest>({
+      requestFn: () =>
+        classroomio.kb.$get({
+          query: {
+            organizationId: org.id,
+            origin: 'lesson_capture',
+            courseId: params.courseId,
+            lessonId: params.lessonId
+          }
+        }),
+      onSuccess: (result) => {
+        existing = result.data[0] ?? null;
+      },
+      logContext: 'getLessonCaptureKbPage'
+    });
+
+    if (existing) {
+      return existing;
+    }
+
+    let created = null as KbPageResponseData<CreateKbPageRequest> | null;
+
+    await this.execute<CreateKbPageRequest>({
+      requestFn: () =>
+        classroomio.kb.$post({
+          json: {
+            organizationId: org.id,
+            title: params.title,
+            content: '',
+            origin: 'lesson_capture',
+            courseId: params.courseId,
+            lessonId: params.lessonId
+          }
+        }),
+      onSuccess: (result) => {
+        created = result.data ?? null;
+      },
+      logContext: 'createLessonCaptureKbPage'
+    });
+
+    return created;
+  }
+
+  async updateKbPage(
+    kbPageId: string,
+    fields: {
+      title?: string;
+      content?: string;
+      isPinned?: boolean;
+      parentId?: string | null;
+      sortOrder?: number;
+      coverImageUrl?: string | null;
+    }
+  ) {
+    let updated = null as KbPageResponseData<UpdateKbPageRequest> | null;
+
+    await this.execute<UpdateKbPageRequest>({
+      requestFn: () =>
+        classroomio.kb[':kbPageId'].$put({
+          param: { kbPageId },
+          json: fields
+        }),
+      onSuccess: (result) => {
+        updated = result.data ?? null;
+      },
+      logContext: 'updateKbPage'
+    });
+
+    return updated;
+  }
+
+  async getKbPageTags(kbPageId: string) {
+    let tags: KbPageTags = [];
+
+    await this.execute<GetKbPageTagsRequest>({
+      requestFn: () =>
+        classroomio.kb[':kbPageId'].tags.$get({
+          param: { kbPageId }
+        }),
+      onSuccess: (result) => {
+        tags = result.data;
+      },
+      logContext: 'getKbPageTags'
+    });
+
+    return tags;
+  }
+
+  async updateKbPageTags(kbPageId: string, tagIds: string[]) {
+    let tags = null as KbPageTags | null;
+
+    await this.execute<UpdateKbPageTagsRequest>({
+      requestFn: () =>
+        classroomio.kb[':kbPageId'].tags.$put({
+          param: { kbPageId },
+          json: { tagIds }
+        }),
+      onSuccess: (result) => {
+        tags = result.data;
+      },
+      logContext: 'updateKbPageTags'
+    });
+
+    return tags;
+  }
+
+  async updateKbPageVisibility(kbPageId: string, visibility: 'private' | 'team' | 'public', slug?: string) {
+    let updated = null as KbPageResponseData<UpdateKbPageVisibilityRequest> | null;
+
+    await this.execute<UpdateKbPageVisibilityRequest>({
+      requestFn: () =>
+        classroomio.kb[':kbPageId'].visibility.$put({
+          param: { kbPageId },
+          json: { visibility, ...(slug ? { slug } : {}) }
+        }),
+      onSuccess: (result) => {
+        updated = result.data ?? null;
+      },
+      logContext: 'updateKbPageVisibility'
+    });
+
+    return updated;
+  }
+
+  async deleteKbPage(kbPageId: string) {
+    let deleted = false;
+
+    await this.execute<DeleteKbPageRequest>({
+      requestFn: () =>
+        classroomio.kb[':kbPageId'].$delete({
+          param: { kbPageId }
+        }),
+      onSuccess: () => {
+        deleted = true;
+      },
+      logContext: 'deleteKbPage'
+    });
+
+    return deleted;
+  }
+
+  async getVersionHistory(kbPageId: string, endRange = 9) {
+    let versions: KbPageVersionHistory = [];
+
+    await this.execute<GetKbPageVersionHistoryRequest>({
+      requestFn: () =>
+        classroomio.kb[':kbPageId'].versions.$get({
+          param: { kbPageId },
+          query: { endRange: String(endRange) }
+        }),
+      onSuccess: (result) => {
+        versions = result.data;
+      },
+      logContext: 'getKbPageVersionHistory'
+    });
+
+    return versions;
+  }
+
+  async listTemplates() {
+    const org = get(currentOrg);
+    if (!org.id) return;
+
+    await this.execute<ListKbPageTemplatesRequest>({
+      requestFn: () => classroomio.kb.templates.$get(),
+      onSuccess: (result) => {
+        this.templates = result.data;
+      },
+      logContext: 'listKbPageTemplates',
+      onError: () => {
+        this.templates = [];
+      }
+    });
+  }
+
+  async convertToTemplate(kbPageId: string) {
+    let converted = null as KbPageResponseData<ConvertKbPageToTemplateRequest> | null;
+
+    await this.execute<ConvertKbPageToTemplateRequest>({
+      requestFn: () =>
+        classroomio.kb[':kbPageId']['convert-to-template'].$post({
+          param: { kbPageId }
+        }),
+      onSuccess: (result) => {
+        converted = result.data ?? null;
+      },
+      logContext: 'convertKbPageToTemplate'
+    });
+
+    return converted;
+  }
+
+  async unsetTemplate(kbPageId: string) {
+    let updated = null as KbPageResponseData<UnsetKbPageTemplateRequest> | null;
+
+    await this.execute<UnsetKbPageTemplateRequest>({
+      requestFn: () =>
+        classroomio.kb[':kbPageId']['unset-template'].$post({
+          param: { kbPageId }
+        }),
+      onSuccess: (result) => {
+        updated = result.data ?? null;
+      },
+      logContext: 'unsetKbPageTemplate'
+    });
+
+    return updated;
+  }
+
+  async convertToCourse(kbPageId: string, payload: TConvertKbPageToCourse) {
+    let result = null as {
+      courseId: string;
+      courseSlug: string | null;
+      lessonCount: number;
+      sectionCount: number;
+    } | null;
+
+    await this.execute<ConvertKbPageToCourseRequest>({
+      requestFn: () =>
+        classroomio.kb[':kbPageId']['convert-to-course'].$post({
+          param: { kbPageId },
+          json: payload
+        }),
+      onSuccess: (response) => {
+        result = response.data ?? null;
+      },
+      logContext: 'convertKbPageToCourse'
+    });
+
+    return result;
+  }
+
+  async createKbPageFromTemplate(templateKbPageId: string) {
+    const org = get(currentOrg);
+    if (!org.id) return null;
+
+    let created = null as KbPageResponseData<CreateKbPageFromTemplateRequest> | null;
+
+    await this.execute<CreateKbPageFromTemplateRequest>({
+      requestFn: () =>
+        classroomio.kb['from-template'].$post({
+          json: {
+            organizationId: org.id,
+            templateKbPageId
+          }
+        }),
+      onSuccess: (result) => {
+        created = result.data ?? null;
+      },
+      logContext: 'createKbPageFromTemplate'
+    });
+
+    return created;
+  }
+
+  async createFromCourseTemplate(templateId: TCreateKbPageFromCourseTemplate['templateId']) {
+    const org = get(currentOrg);
+    if (!org.id) return null;
+
+    let result = null as KbPageResponseData<CreateKbPageFromCourseTemplateRequest> | null;
+
+    await this.execute<CreateKbPageFromCourseTemplateRequest>({
+      requestFn: () =>
+        classroomio.kb['from-course-template'].$post({
+          json: {
+            organizationId: org.id,
+            templateId
+          }
+        }),
+      onSuccess: (response) => {
+        result = response.data ?? null;
+      },
+      logContext: 'createFromCourseTemplate'
+    });
+
+    return result;
+  }
+
+  async getKbPageShares(kbPageId: string) {
+    let shares: Extract<InferResponseType<GetKbPageSharesRequest>, { success: true }>['data'] = [];
+
+    await this.execute<GetKbPageSharesRequest>({
+      requestFn: () =>
+        classroomio.kb[':kbPageId'].shares.$get({
+          param: { kbPageId }
+        }),
+      onSuccess: (response) => {
+        shares = response.data;
+      },
+      logContext: 'getKbPageShares'
+    });
+
+    return shares;
+  }
+
+  async replaceKbPageShares(kbPageId: string, grants: Array<{ profileId: string; permission: 'read' | 'write' }>) {
+    let shares = null as Extract<InferResponseType<ReplaceKbPageSharesRequest>, { success: true }>['data'] | null;
+
+    await this.execute<ReplaceKbPageSharesRequest>({
+      requestFn: () =>
+        classroomio.kb[':kbPageId'].shares.$put({
+          param: { kbPageId },
+          json: { grants }
+        }),
+      onSuccess: (response) => {
+        shares = response.data;
+      },
+      logContext: 'replaceKbPageShares'
+    });
+
+    return shares;
+  }
+
+  async restoreVersion(kbPageId: string, versionId: number) {
+    let restored = null as KbPageResponseData<RestoreKbPageVersionRequest> | null;
+
+    await this.execute<RestoreKbPageVersionRequest>({
+      requestFn: () =>
+        classroomio.kb[':kbPageId'].versions[':versionId'].restore.$post({
+          param: { kbPageId, versionId: String(versionId) }
+        }),
+      onSuccess: (result) => {
+        restored = result.data ?? null;
+      },
+      logContext: 'restoreKbPageVersion'
+    });
+
+    return restored;
+  }
+}
+
+export const kbApi = new KbApi();

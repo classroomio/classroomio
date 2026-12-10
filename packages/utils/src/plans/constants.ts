@@ -17,3 +17,6 @@ export const PLAN_NAMES = {
   [PLAN.SCALE]: 'Scale',
   [PLAN.ENTERPRISE]: 'Enterprise'
 };
+
+/** Maximum workspace-origin pages per user per org on the free plan. Lesson captures are excluded. */
+export const BASIC_ORGANIZATION_KB_PAGE_LIMIT = 2;

@@ -1,0 +1,92 @@
+import { classroomio, type InferResponseType } from '$lib/utils/services/api';
+
+export type ListKbPagesRequest = typeof classroomio.kb.$get;
+export type ListKbPagesSidebarRequest = typeof classroomio.kb.sidebar.$get;
+export type ListTrashedKbPagesRequest = typeof classroomio.kb.trash.$get;
+export type KbPageUsageRequest = typeof classroomio.kb.usage.$get;
+export type GetKbPageRequest = (typeof classroomio.kb)[':kbPageId']['$get'];
+export type CreateKbPageRequest = typeof classroomio.kb.$post;
+export type UpdateKbPageRequest = (typeof classroomio.kb)[':kbPageId']['$put'];
+export type DeleteKbPageRequest = (typeof classroomio.kb)[':kbPageId']['$delete'];
+export type GetKbPageTagsRequest = (typeof classroomio.kb)[':kbPageId']['tags']['$get'];
+export type UpdateKbPageTagsRequest = (typeof classroomio.kb)[':kbPageId']['tags']['$put'];
+export type UpdateKbPageVisibilityRequest = (typeof classroomio.kb)[':kbPageId']['visibility']['$put'];
+export type FavoriteKbPageRequest = (typeof classroomio.kb)[':kbPageId']['favorite']['$post'];
+export type UnfavoriteKbPageRequest = (typeof classroomio.kb)[':kbPageId']['favorite']['$delete'];
+export type GetKbPageSharesRequest = (typeof classroomio.kb)[':kbPageId']['shares']['$get'];
+export type ReplaceKbPageSharesRequest = (typeof classroomio.kb)[':kbPageId']['shares']['$put'];
+export type RestoreKbPageRequest = (typeof classroomio.kb)[':kbPageId']['restore']['$post'];
+export type PermanentDeleteKbPageRequest = (typeof classroomio.kb)[':kbPageId']['permanent']['$delete'];
+export type GetKbPageVersionHistoryRequest = (typeof classroomio.kb)[':kbPageId']['versions']['$get'];
+export type RestoreKbPageVersionRequest =
+  (typeof classroomio.kb)[':kbPageId']['versions'][':versionId']['restore']['$post'];
+
+export type ListKbPageTemplatesRequest = (typeof classroomio.kb)['templates']['$get'];
+export type CreateKbPageFromTemplateRequest = (typeof classroomio.kb)['from-template']['$post'];
+export type CreateKbPageFromCourseTemplateRequest = (typeof classroomio.kb)['from-course-template']['$post'];
+export type ConvertKbPageToTemplateRequest = (typeof classroomio.kb)[':kbPageId']['convert-to-template']['$post'];
+export type UnsetKbPageTemplateRequest = (typeof classroomio.kb)[':kbPageId']['unset-template']['$post'];
+export type ConvertKbPageToCourseRequest = (typeof classroomio.kb)[':kbPageId']['convert-to-course']['$post'];
+
+type KbPageBlocksRoute = (typeof classroomio.kb)[':kbPageId']['blocks'];
+export type ListKbPageBlocksRequest = KbPageBlocksRoute['$get'];
+export type CreateKbPageBlockRequest = KbPageBlocksRoute['$post'];
+export type UpdateKbPageBlockRequest = KbPageBlocksRoute[':blockId']['$patch'];
+export type UpdateKbPageBlockLocaleRequest = KbPageBlocksRoute[':blockId']['locale'][':locale']['$put'];
+export type MoveKbPagePlacementRequest = KbPageBlocksRoute['placements'][':placementId']['move']['$put'];
+export type RemoveKbPagePlacementRequest = KbPageBlocksRoute['placements'][':placementId']['$delete'];
+
+export type KbPageTemplates = Extract<InferResponseType<ListKbPageTemplatesRequest>, { success: true }>['data'];
+
+export type KbPageShareVisibility = 'private' | 'team' | 'public';
+export type KbPageListScope = 'mine' | 'team' | 'all';
+
+export type KbPageVersionHistoryItem = Extract<
+  InferResponseType<GetKbPageVersionHistoryRequest>,
+  { success: true }
+>['data'][number];
+
+export type ListKbPageCommentThreadsRequest = (typeof classroomio.kb)[':kbPageId']['comment-threads']['$get'];
+export type CreateKbPageCommentThreadRequest = (typeof classroomio.kb)[':kbPageId']['comment-threads']['$post'];
+export type AiKbPageCommentReviewRequest =
+  (typeof classroomio.kb)[':kbPageId']['comment-threads']['ai-review']['$post'];
+export type CreateKbPageCommentReplyRequest =
+  (typeof classroomio.kb)[':kbPageId']['comment-threads'][':threadId']['replies']['$post'];
+export type UpdateKbPageCommentThreadRequest =
+  (typeof classroomio.kb)[':kbPageId']['comment-threads'][':threadId']['$patch'];
+export type UpdateKbPageCommentRequest = (typeof classroomio.kb)[':kbPageId']['comments'][':commentId']['$patch'];
+export type DeleteKbPageCommentRequest = (typeof classroomio.kb)[':kbPageId']['comments'][':commentId']['$delete'];
+
+export type KbPageCommentThreads = Extract<
+  InferResponseType<ListKbPageCommentThreadsRequest>,
+  { success: true }
+>['data'];
+export type KbPageCommentThread = KbPageCommentThreads[number];
+export type KbPageComment = KbPageCommentThread['comments'][number];
+export type AiKbPageCommentReviewResult = Extract<
+  InferResponseType<AiKbPageCommentReviewRequest>,
+  { success: true }
+>['data'];
+
+export type KbPageListItem = Extract<InferResponseType<ListKbPagesRequest>, { success: true }>['data'][number];
+export type SidebarKbPageItem = Extract<
+  InferResponseType<ListKbPagesSidebarRequest>,
+  { success: true }
+>['data'][number];
+export type TrashedKbPageItem = Extract<
+  InferResponseType<ListTrashedKbPagesRequest>,
+  { success: true }
+>['data'][number];
+
+export type KbPageResponseData<TRequest> = Extract<InferResponseType<TRequest>, { success: true }>['data'];
+
+export type KbPageDetail = Extract<InferResponseType<GetKbPageRequest>, { success: true }>['data'];
+
+export type KbPageUsage = Extract<InferResponseType<KbPageUsageRequest>, { success: true }>['data'];
+
+export type KbPageTags = Extract<InferResponseType<GetKbPageTagsRequest>, { success: true }>['data'];
+
+export type KbPageVersionHistory = Extract<
+  InferResponseType<GetKbPageVersionHistoryRequest>,
+  { success: true }
+>['data'];

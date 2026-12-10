@@ -388,8 +388,8 @@
       "subtitle": "Şu anda nasıl çalıştığına en yakın olanı seçin.",
       "self_serve": "Bunu kendi başlarına çözüyorlar",
       "live_onboarding": "Canlı katılım oturumları veya çağrılar",
-      "help_docs": "Yardım belgeleri ve destek",
-      "no_training": "Henüz eğitimimiz yok"
+      "no_training": "Henüz eğitimimiz yok",
+      "help_pages": "Yardım belgeleri ve destek"
     },
     "use_cases": {
       "label": "ClassroomIO'yu ne için kullanmak istiyorsunuz?",
@@ -6203,7 +6203,6 @@
   "automation": {
     "title": "Automation",
     "coming_soon": "Çok yakında",
-    "read_docs": "Dokümanları okuyun",
     "permissions": {
       "disabled_title": "Salt okuma erişimi",
       "disabled_description": "Otomasyonu yalnızca kuruluş yöneticileri yönetebilir; buna bağlı uygulamalar ve anahtarlar da dahildir."
@@ -6349,7 +6348,6 @@
       "empty_description": "Davetleri, kayıtları, tamamlamaları ve gönderimleri diğer araçlarınıza iletmek için bir webhook oluşturun.",
       "reveal_title": "Yeni imza sırrınız",
       "reveal_description": "Bu imza sırrını şimdi kopyalayın. Bir daha gösterilmeyecek ve istekleri doğrulamak için buna ihtiyacınız olacak.",
-      "reveal_docs": "İstekler nasıl doğrulanır",
       "delete_confirm": "\"{name}\" webhook'u silinsin mi? Teslimat geçmişi de kaldırılacak.",
       "regenerate_confirm": "İmza sırrı yeniden oluşturulsun mu? Mevcut sır hemen çalışmayı durdurur.",
       "events_all": "Tüm olaylar",
@@ -6474,8 +6472,10 @@
           "response_body": "Yanıt",
           "no_response": "Yanıt alınamadı."
         }
-      }
-    }
+      },
+      "reveal_pages": "İstekler nasıl doğrulanır"
+    },
+    "read_pages": "Dokümanları okuyun"
   },
   "lms_navigation": {
     "home": "Dashboard",
@@ -7442,7 +7442,8 @@
     "resize_panel_aria_label": "Paneli yeniden boyutlandır",
     "titles": {
       "ai_assistant": "AI Assistant",
-      "transcript": "Transkript"
+      "transcript": "Transkript",
+      "page_comments": "Yorumlar"
     },
     "floating": {
       "resize_aria": "Asistan penceresini yeniden boyutlandır",
@@ -9854,5 +9855,74 @@
     },
     "extra_storage_cta": "{amount} depolama ekle",
     "extra_storage_price": "Depolama da ekleyebilirsiniz: her ek {amount} aylık ${price}, aylık faturalandırılır."
+  },
+  "kb": {
+    "comments": {
+      "add": "Yorum ekle",
+      "add_inline": "Yorum",
+      "delete": "Sil",
+      "edit": "Düzenle",
+      "heading": "Yorumlar",
+      "post": "Gönderi",
+      "reply": "Yanıtla",
+      "reply_label": "Yanıtla",
+      "save": "Kaydet"
+    },
+    "convert_course": {
+      "course_title": "Kurs başlığı"
+    },
+    "editor": {
+      "convert_to_template": "Şablona dönüştürün",
+      "delete": "Sil",
+      "title_placeholder": "Başlıksız",
+      "version_history": {
+        "current": "Geçerli sürüm",
+        "load_more": "LDaha fazlasını yükle",
+        "open": "Sürüm geçmişi",
+        "preview": "Önizleme",
+        "title": "Sürüm geçmişi"
+      }
+    },
+    "empty_page": {
+      "templates": "Şablonlar"
+    },
+    "list": {
+      "badge_public": "Genel",
+      "shared_with_team": "Kuruluş",
+      "tabs": {
+        "all": "Tüm"
+      }
+    },
+    "org": {
+      "new_page_title": "Başlıksız"
+    },
+    "share": {
+      "cancel": "İptal",
+      "copy_success": "Bağlantı kopyalandı",
+      "save": "Kaydet",
+      "team_label": "Kuruluş"
+    },
+    "sidebar": {
+      "footer": {
+        "templates": "Şablonlar"
+      },
+      "search_placeholder": "Arama",
+      "sections": {
+        "organization": "Kuruluş",
+        "workspace": "Kuruluş"
+      }
+    },
+    "tags": {
+      "add": "Etiket ekle",
+      "heading": "Etiketler"
+    },
+    "templates": {
+      "browse": "Göz at şablonlar",
+      "heading": "Şablonlar",
+      "use_template": "Şablonu kullan"
+    },
+    "trash": {
+      "restore": "Geri Yükle"
+    }
   }
 }

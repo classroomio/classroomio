@@ -47,6 +47,8 @@
   }
 
   async function handleGenerate(prompt: string) {
+    if (!('lessonId' in host)) return;
+
     pick(await htmlPageApi.generate(host, { prompt }));
   }
 
@@ -69,6 +71,6 @@
   generating={htmlPageApi.isLoading}
   {library}
   onFile={(file) => void handleFile(file)}
-  onGenerate={(prompt) => void handleGenerate(prompt)}
+  onGenerate={'lessonId' in host ? (prompt) => void handleGenerate(prompt) : undefined}
   onCode={(html) => void store('page.html', html)}
 />

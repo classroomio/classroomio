@@ -1,8 +1,9 @@
 import { getContext, setContext } from 'svelte';
-import type { BlockEditHost, BlockViewHost } from './types';
+import type { BlockEditHost, BlockViewHost, NoteEditorExtras } from './types';
 
 const VIEW_HOST_KEY = Symbol('block-view-host');
 const EDIT_HOST_KEY = Symbol('block-edit-host');
+const NOTE_EDITOR_EXTRAS_KEY = Symbol('note-editor-extras');
 
 /**
  * Makes the surface's view host available to block views below. Pass a getter so a host prop stays reactive.
@@ -31,4 +32,18 @@ export function setBlockEditHost(getHost: () => BlockEditHost): void {
 
 export function getBlockEditHost(): BlockEditHost {
   return getContext<() => BlockEditHost>(EDIT_HOST_KEY)();
+}
+
+/**
+ * Adds extensions and lifecycle hooks to every Note editor below. Set it above the block editor.
+ */
+export function setNoteEditorExtras(extras: NoteEditorExtras): void {
+  setContext(NOTE_EDITOR_EXTRAS_KEY, extras);
+}
+
+/**
+ * The surface's Note editor extras; null on surfaces that add none.
+ */
+export function findNoteEditorExtras(): NoteEditorExtras | null {
+  return getContext<NoteEditorExtras | undefined>(NOTE_EDITOR_EXTRAS_KEY) ?? null;
 }

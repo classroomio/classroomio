@@ -171,6 +171,12 @@
   {/snippet}
 </Story>
 
+<Story name="Source dialog without AI">
+  {#snippet template()}
+    <HtmlBlockSourceDialog open templates={TEMPLATES} labels={DIALOG_LABELS} onFile={() => {}} onCode={() => {}} />
+  {/snippet}
+</Story>
+
 <Story name="Source dialog generating">
   {#snippet template()}
     <HtmlBlockSourceDialog

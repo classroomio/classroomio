@@ -289,6 +289,11 @@ export const ZUpdateOrganization = z.object({
           enrollmentWelcome: z.boolean().optional(),
           courseCompletion: z.boolean().optional()
         })
+        .optional(),
+      kb: z
+        .object({
+          defaultVisibility: z.enum(['private', 'team']).optional()
+        })
         .optional()
     })
     .optional()
