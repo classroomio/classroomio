@@ -14,6 +14,8 @@ import {
 
 import { Hono } from '@api/utils/hono';
 import { handlePublicApiError } from '@api/utils/errors';
+import { getEventSource } from '@api/utils/event-source';
+import { organizationApiKeyHasScopes } from '@api/services/organization/automation-key';
 import { describeRoute, validator } from 'hono-openapi';
 import { errorResponses } from '@api/utils/openapi/responses';
 
@@ -29,6 +31,13 @@ import {
   learningPathForbiddenResponses,
   learningPathNotFoundResponse
 } from './docs';
+
+/** Publishing a path also publishes its courses only for a key that could publish them through `/courses/:courseId/publish`. */
+function canPublishCourses(keyScopes: string[]): boolean {
+  return (
+    organizationApiKeyHasScopes(keyScopes, ['public_api:*']) || organizationApiKeyHasScopes(keyScopes, ['course:write'])
+  );
+}
 
 export const v1LearningPathRouter = new Hono()
   .get(
@@ -153,7 +162,7 @@ export const v1LearningPathRouter = new Hono()
   .patch(
     '/:pathId',
     describeRoute({
-      description: `Update a learning path's details, settings, certificate, landing page or publish state, keeping omitted fields; ${PATH_TEAM_RULE}.`,
+      description: `Update a learning path's details, settings, certificate, landing page, publish state or privacy, keeping omitted fields; ${PATH_TEAM_RULE}.`,
       tags: [LEARNING_PATHS_TAG],
       responses: {
         200: {
@@ -165,7 +174,8 @@ export const v1LearningPathRouter = new Hono()
           }
         },
         400: {
-          description: 'Invalid body, a disallowed landing page link, or self-enrollment on a path with private courses'
+          description:
+            'Invalid body, a disallowed landing page link, or self-enrollment on a path that is private or includes private courses'
         },
         401: errorResponses.unauthorized,
         403: learningPathForbiddenResponses.update,
@@ -181,7 +191,13 @@ export const v1LearningPathRouter = new Hono()
         const actorId = c.get('actorId');
         const params = c.req.valid('param');
         const payload = c.req.valid('json');
-        const path = await updatePublicApiLearningPathService(orgId, actorId, params, payload);
+        const keyScopes = c.get('automationKey')?.scopes ?? [];
+        const eventSource = getEventSource(c);
+        const publishCourses = canPublishCourses(keyScopes);
+        const path = await updatePublicApiLearningPathService(orgId, actorId, params, payload, {
+          eventSource,
+          publishCourses
+        });
 
         return c.json(
           {

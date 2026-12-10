@@ -1,14 +1,101 @@
 import { BaseApiWithErrors, classroomio } from '$lib/utils/services/api';
+import { generateSlug } from '@cio/utils/functions';
 import type {
   AddPathCoursesRequest,
   LearningPathCourseItem,
   RemovePathCourseRequest,
-  ReorderPathCoursesRequest
+  ReorderPathCoursesRequest,
+  UpdatePathCourseRequest
 } from '../utils/types';
 import { snackbar } from '$features/ui/snackbar/store';
 import { learningPathApi } from './learning-path.svelte';
+import { SvelteSet } from 'svelte/reactivity';
 
 class PathCoursesApi extends BaseApiWithErrors {
+  publishingCourseIds = new SvelteSet<string>();
+
+  /** Course fields are shared by every path, so the open path is updated whichever path started the request. */
+  private updateCourseInCurrentPath(courseId: string, fields: Partial<LearningPathCourseItem>) {
+    const currentPath = learningPathApi.currentPath;
+    if (!currentPath) return;
+
+    currentPath.courses = currentPath.courses.map((course) =>
+      course.courseId === courseId ? { ...course, ...fields } : course
+    );
+  }
+
+  private async requestCoursePublished(course: LearningPathCourseItem, isPublished: boolean): Promise<boolean> {
+    const slug = course.slug?.trim() || generateSlug(course.title, { appendTimestamp: true });
+    const json = isPublished ? { isPublished, slug } : { isPublished };
+
+    this.publishingCourseIds.add(course.courseId);
+
+    const res = await this.execute<UpdatePathCourseRequest>({
+      requestFn: () =>
+        classroomio.course[':courseId'].$put({
+          param: { courseId: course.courseId },
+          json
+        }),
+      logContext: isPublished ? 'publishing course in learning path' : 'unpublishing course in learning path',
+      onSuccess: (result) => {
+        learningPathApi.markCourseChanged();
+        this.updateCourseInCurrentPath(course.courseId, {
+          isPublished: Boolean(result.data.isPublished),
+          slug: result.data.slug ?? null
+        });
+      },
+      onError: (error) => {
+        snackbar.error(error.message);
+      }
+    });
+
+    this.publishingCourseIds.delete(course.courseId);
+
+    return Boolean(res?.success);
+  }
+
+  /**
+   * Publishes or unpublishes one course of a path through the course update route,
+   * minting a slug when a course is published without one.
+   */
+  async setCoursePublished(course: LearningPathCourseItem, isPublished: boolean): Promise<boolean> {
+    const updated = await this.requestCoursePublished(course, isPublished);
+
+    if (updated) {
+      snackbar.success(
+        isPublished ? 'learningPath.snackbar.course_published' : 'learningPath.snackbar.course_unpublished'
+      );
+    }
+
+    return updated;
+  }
+
+  /**
+   * Publishes each unpublished course of a path; a course that fails keeps its toast and stays unpublished.
+   * Every queued course is marked as updating up front, so its own actions stay disabled until its turn ends.
+   */
+  async publishCourses(courses: LearningPathCourseItem[]): Promise<void> {
+    const queuedCourses = courses.filter(
+      (course) => !course.isPublished && !this.publishingCourseIds.has(course.courseId)
+    );
+    let publishedCount = 0;
+
+    for (const course of queuedCourses) {
+      this.publishingCourseIds.add(course.courseId);
+    }
+
+    for (const course of queuedCourses) {
+      const published = await this.requestCoursePublished(course, true);
+      if (published) publishedCount += 1;
+    }
+
+    if (publishedCount > 0) {
+      snackbar.success(
+        publishedCount === 1 ? 'learningPath.snackbar.course_published' : 'learningPath.snackbar.courses_published'
+      );
+    }
+  }
+
   async addCourses(pathId: string, courseIds: string[]): Promise<boolean> {
     if (courseIds.length === 0) {
       return false;

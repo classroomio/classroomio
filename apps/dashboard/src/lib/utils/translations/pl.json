@@ -9212,7 +9212,8 @@
       "actions_menu_aria": "Działania na ścieżce",
       "updated_at": "Zaktualizowano {date}",
       "published": "Opublikowano",
-      "unpublished": "Niepublikowane"
+      "unpublished": "Niepublikowane",
+      "private": "Prywatny"
     },
     "course": {
       "part_of": "Część",
@@ -9528,11 +9529,16 @@
         "access": "Gdy wyłączone, uczniowie mogą dołączyć tylko przez link z zaproszeniem lub po dodaniu z {people}.",
         "access_people": "Osoby",
         "enabled": "Włączone",
-        "disabled": "Wyłączone"
+        "disabled": "Wyłączone",
+        "private_blocked": "Uczniowie nie mogą samodzielnie zapisać się na prywatną ścieżkę. Ustaw ścieżkę jako publiczną, aby to włączyć."
+      },
+      "private": {
+        "label": "Prywatna ścieżka",
+        "description": "Ukryta na stronie głównej, w katalogu i w sekcji odkrywania. Uczniowie nie mogą zapisać się samodzielnie; dołączają tylko przez link z zaproszeniem lub gdy ich zapiszesz."
       },
       "publishing": {
         "legend": "Publikacja",
-        "desc": "Spraw, aby ta ścieżka była widoczna dla uczniów.",
+        "desc": "Spraw, aby ta ścieżka była widoczna dla uczniów. Prywatne ścieżki nigdy nie pojawiają się na stronie głównej. Opublikowanie ścieżki publikuje również jej nieopublikowane kursy, które prowadzisz lub którymi zarządzasz. Szablony, kursy zgodności bez terminu i płatne kursy bez linku do płatności pozostają nieopublikowane.",
         "published": "Opublikowana",
         "unpublished": "Nieopublikowana"
       },
@@ -9568,6 +9574,7 @@
         "all": "Wszystkie",
         "published": "Opublikowano",
         "unpublished": "Niepublikowane",
+        "private": "Prywatne",
         "no_learners": "Nie ma jeszcze uczniów",
         "enrollment_1_49": "1–49",
         "enrollment_50_plus": "50+",
@@ -9615,7 +9622,17 @@
       "remove_course": "Usuń ze ścieżki",
       "add_course_button": "Dodaj kurs do ścieżki",
       "start_reorder": "Zmień kolejność",
-      "end_reorder": "Zakończ zmianę kolejności"
+      "end_reorder": "Zakończ zmianę kolejności",
+      "course_actions": "Akcje kursu",
+      "unpublish_course": "Cofnij publikację kursu",
+      "edit_landing_page": "Edytuj stronę docelową",
+      "course_people": "Zarządzaj osobami",
+      "course_settings": "Ustawienia kursu",
+      "unpublished_alert": {
+        "title": "Niektóre kursy nie są opublikowane",
+        "description": "Masz co najmniej jeden nieopublikowany kurs. Uczniowie nie będą mogli przejść kursu, dopóki go nie opublikujesz.",
+        "publish_all": "Opublikuj wszystkie kursy"
+      }
     },
     "setup": {
       "title": "Skonfiguruj swoją ścieżkę",
@@ -9643,7 +9660,7 @@
       "step_landing_desc": "Cele, umiejętności, instruktorzy, opinie i często zadawane pytania na publicznej stronie ścieżki.",
       "step_landing_action": "Dostosuj",
       "step_publish_title": "Opublikuj ścieżkę",
-      "step_publish_desc": "Opublikuj ścieżkę, aby pojawiła się na Twojej stronie docelowej i LMS-ie.",
+      "step_publish_desc": "Opublikuj ścieżkę wraz z kursami, którymi zarządzasz, aby pojawiła się na Twojej stronie docelowej i w LMS.",
       "step_publish_action": "Publikuj"
     },
     "view_path_site": {
@@ -9680,7 +9697,8 @@
       "coming_soon": {
         "title": "{tab} — Wkrótce",
         "description": "Ta karta obszaru roboczego będzie dostępna w Fazie 3. Zarządzanie kursami i ich konfiguracja są w pełni funkcjonalne w tej wersji."
-      }
+      },
+      "private_no_site": "Prywatne ścieżki nie mają strony publicznej."
     },
     "context_menu": {
       "open": "Otwórz",
@@ -9733,7 +9751,10 @@
       "landing_save_failed": "Nie udało się zapisać strony docelowej",
       "link_generated": "Link z zaproszeniem wygenerowany i skopiowany do schowka",
       "settings_saved": "Ustawienia ścieżki nauki zaktualizowane",
-      "delete_failed": "Nie udało się usunąć ścieżki szkoleniowej"
+      "delete_failed": "Nie udało się usunąć ścieżki szkoleniowej",
+      "course_published": "Kurs opublikowany",
+      "courses_published": "Kursy opublikowane",
+      "course_unpublished": "Cofnięto publikację kursu"
     },
     "landing": {
       "page_builder": "Kreator stron",

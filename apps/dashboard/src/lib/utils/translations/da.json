@@ -9212,7 +9212,8 @@
       "actions_menu_aria": "Stihandlinger",
       "updated_at": "Opdateret {date}",
       "published": "Udgivet",
-      "unpublished": "Upubliceret"
+      "unpublished": "Upubliceret",
+      "private": "Privat"
     },
     "course": {
       "part_of": "Del af",
@@ -9528,11 +9529,16 @@
         "access": "Når det er slået fra, kan elever kun deltage via et invitationslink eller ved at blive tilføjet under {people}.",
         "access_people": "Personer",
         "enabled": "Aktiveret",
-        "disabled": "Deaktiveret"
+        "disabled": "Deaktiveret",
+        "private_blocked": "Elever kan ikke tilmelde sig en privat sti selv. Gør stien offentlig for at slå dette til."
+      },
+      "private": {
+        "label": "Privat sti",
+        "description": "Skjult fra din landingsside, katalog og udforsk. Elever kan ikke tilmelde sig selv; de deltager kun via et invitationslink, eller når du tilmelder dem."
       },
       "publishing": {
         "legend": "Udgiv sti",
-        "desc": "Dette afgør, om din sti vises på din landingsside",
+        "desc": "Dette afgør, om din sti vises på din landingsside. Private stier vises aldrig der. Når du udgiver stien, udgives de ikke-udgivne kurser i den, som du underviser i eller administrerer, også. Skabeloner, compliance-kurser uden en deadline og betalte kurser uden et betalingslink forbliver upublicerede.",
         "published": "Udgivet",
         "unpublished": "Upubliceret"
       },
@@ -9568,6 +9574,7 @@
         "all": "Alle",
         "published": "Udgivet",
         "unpublished": "Upubliceret",
+        "private": "Privat",
         "no_learners": "Ingen elever endnu",
         "enrollment_1_49": "1–49",
         "enrollment_50_plus": "50+",
@@ -9615,7 +9622,17 @@
       "remove_course": "Fjern fra sti",
       "add_course_button": "Tilføj kursus til sti",
       "start_reorder": "Genbestil",
-      "end_reorder": "Afslut genbestilling"
+      "end_reorder": "Afslut genbestilling",
+      "course_actions": "Kursushandlinger",
+      "unpublish_course": "Fjern udgivelse af kursus",
+      "edit_landing_page": "Rediger landingsside",
+      "course_people": "Administrer personer",
+      "course_settings": "Kursusindstillinger",
+      "unpublished_alert": {
+        "title": "Nogle kurser er ikke udgivet",
+        "description": "Du har et eller flere kurser, der ikke er udgivet. Studerende kan ikke tage et kursus, før du udgiver det.",
+        "publish_all": "Udgiv alle kurser"
+      }
     },
     "setup": {
       "title": "Opsæt din sti",
@@ -9643,7 +9660,7 @@
       "step_landing_desc": "Mål, færdigheder, instruktører, anmeldelser og ofte stillede spørgsmål på den offentlige stiside.",
       "step_landing_action": "Tilpas",
       "step_publish_title": "Udgiv stien",
-      "step_publish_desc": "Udgiv stien, så den vises på din landingsside og dit LMS.",
+      "step_publish_desc": "Udgiv stien og de kurser i den, som du administrerer, så den vises på din landingsside og i LMS'et.",
       "step_publish_action": "Udgiv"
     },
     "view_path_site": {
@@ -9680,7 +9697,8 @@
       "coming_soon": {
         "title": "{tab} — Kommer snart",
         "description": "Denne arbejdsområdefane vil være tilgængelig i fase 3. Kursusadministration og opsætning er fuldt funktionel i denne udgivelse."
-      }
+      },
+      "private_no_site": "Private stier har ingen offentlig side."
     },
     "context_menu": {
       "open": "Åbn",
@@ -9733,7 +9751,10 @@
       "landing_save_failed": "Kunne ikke gemme landingssiden",
       "link_generated": "Invitationslink genereret og kopieret til udklipsholder",
       "settings_saved": "Læringsstiens indstillinger er opdateret",
-      "delete_failed": "Kunne ikke slette læringsstien"
+      "delete_failed": "Kunne ikke slette læringsstien",
+      "course_published": "Kursus udgivet",
+      "courses_published": "Kurser udgivet",
+      "course_unpublished": "Udgivelse af kursus fjernet"
     },
     "landing": {
       "page_builder": "Sidebygger",

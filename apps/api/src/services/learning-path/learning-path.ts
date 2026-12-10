@@ -29,6 +29,7 @@ import {
   listLearningPathCourses,
   listLearningPaths,
   listPublicLearningPaths,
+  lockLearningPathStateForUpdate,
   pathHasPrivateCourse,
   revokeLearningPathGrantsForPath,
   updateLearningPath,
@@ -40,6 +41,7 @@ import type { DbOrTxClient } from '@cio/db/drizzle';
 import { JOB_NAMES, QUEUE_NAMES, getQueue, getQueueJobEnvelope, type JobEnvelope } from '@cio/jobs';
 
 import { scheduleLearningPathProgressSync } from './progress-sync-jobs';
+import { publishPathCourses, type TPathCoursePublishOptions } from './publish-courses';
 import { orgHasCertificatesEnabled } from '@api/utils/plan-features';
 
 export interface TLearningPathDetail extends TLearningPath {
@@ -220,18 +222,9 @@ export async function getLearningPathDetail(
     return await db.transaction(async (tx) => {
       const path = await resolveLearningPath(pathId, tx);
       const roleId = orgRoles?.[path.organizationId];
+      const isOpenToOrg = path.isPublished && !path.isPrivate;
 
-      if (roleId === ROLE.ADMIN) {
-        // Org admins can always view
-      } else if (roleId === ROLE.TUTOR) {
-        if (!path.isPublished) {
-          const canView = await isTutorAssigned(path, userId, tx);
-
-          if (!canView) {
-            throw new AppError('Learning path not found', ErrorCodes.LEARNING_PATH_NOT_FOUND, 404);
-          }
-        }
-      } else if (!path.isPublished) {
+      if (roleId !== ROLE.ADMIN && !isOpenToOrg) {
         const member = await getMemberByPathAndProfile(path.id, userId, tx);
 
         if (!member || member.removedAt) {
@@ -305,15 +298,18 @@ function sanitizeLearningPathEmailHtml(data: TUpdateLearningPath): TUpdateLearni
 
 /**
  * Updates learning path properties. The welcome and certificate email HTML is sanitized before it is stored.
+ * Publishing an unpublished path also publishes its courses (see `publishPathCourses`) unless
+ * `publishOptions.publishCourses` is false, as it is for an API key that may not publish courses.
  */
 export async function updateLearningPathService(
   pathId: string,
   userId: string,
   data: TUpdateLearningPath,
-  orgRoles?: Record<string, number>
+  orgRoles?: Record<string, number>,
+  publishOptions: TPathCoursePublishOptions = { eventSource: 'dashboard', publishCourses: true }
 ): Promise<TLearningPath> {
   try {
-    const { updated, sequentialUnlockChanged, certificateEnabled } = await db.transaction(async (tx) => {
+    const { updated, sequentialUnlockChanged, certificateEnabled, publishedNow } = await db.transaction(async (tx) => {
       const path = await resolveLearningPath(pathId, tx);
       await assertCanManageLearningPath(path, userId, orgRoles, tx);
 
@@ -323,6 +319,20 @@ export async function updateLearningPathService(
 
       if (data.landingPage && containsDisallowedHrefs(data.landingPage)) {
         throw new AppError('Landing page contains disallowed links', ErrorCodes.VALIDATION_ERROR, 400);
+      }
+
+      const lockedState = await lockLearningPathStateForUpdate(path.id, tx);
+      const currentIsPrivate = lockedState?.isPrivate ?? path.isPrivate;
+      const wasPublished = lockedState?.isPublished ?? path.isPublished;
+      const nextIsPrivate = data.isPrivate ?? currentIsPrivate;
+
+      if (data.selfEnrollment === true && nextIsPrivate) {
+        throw new AppError(
+          'Self-enrollment cannot be enabled while the path is private',
+          ErrorCodes.VALIDATION_ERROR,
+          400,
+          'selfEnrollment'
+        );
       }
 
       if (data.selfEnrollment === true && (await pathHasPrivateCourse(path.id, tx))) {
@@ -337,7 +347,8 @@ export async function updateLearningPathService(
       const needsPublicSlug = data.isPublished === true && !data.slug && !path.slug;
       const slug = needsPublicSlug ? generatePathSlug(data.name ?? path.name) : data.slug;
       const sanitized = sanitizeLearningPathEmailHtml(data);
-      const updated = await updateLearningPath(path.id, { ...sanitized, slug }, tx);
+      const selfEnrollment = nextIsPrivate ? false : sanitized.selfEnrollment;
+      const updated = await updateLearningPath(path.id, { ...sanitized, slug, selfEnrollment }, tx);
 
       if (!updated) {
         throw new AppError('Learning path not found', ErrorCodes.LEARNING_PATH_NOT_FOUND, 404);
@@ -347,9 +358,14 @@ export async function updateLearningPathService(
         data.sequentialUnlock !== undefined && data.sequentialUnlock !== path.sequentialUnlock;
 
       const certificateEnabled = !path.certificate?.isDownloadable && !!updated.certificate?.isDownloadable;
+      const publishedNow = !wasPublished && updated.isPublished;
 
-      return { updated, sequentialUnlockChanged, certificateEnabled };
+      return { updated, sequentialUnlockChanged, certificateEnabled, publishedNow };
     });
+
+    if (publishedNow && publishOptions.publishCourses) {
+      await publishPathCourses(updated.id, userId, publishOptions.eventSource);
+    }
 
     // Toggling sequential unlock changes which courses are locked for every member.
     if (sequentialUnlockChanged) {
@@ -427,7 +443,7 @@ export async function listPublicLearningPathsService(organizationId: string, que
 
 /**
  * Loads a public learning path by organizationId and slug for org-site visitors.
- * Only published paths are visible publicly.
+ * Throws a 404 `AppError` when the path is missing, unpublished or private.
  */
 export async function getPublicLearningPathBySlug(
   organizationId: string,
@@ -437,7 +453,7 @@ export async function getPublicLearningPathBySlug(
     return await db.transaction(async (tx) => {
       const path = await getLearningPathBySlug(organizationId, slug, tx);
 
-      if (!path || !path.isPublished) {
+      if (!path || !path.isPublished || path.isPrivate) {
         throw new AppError('Learning path not found', ErrorCodes.LEARNING_PATH_NOT_FOUND, 404);
       }
 

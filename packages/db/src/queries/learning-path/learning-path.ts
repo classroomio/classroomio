@@ -230,8 +230,16 @@ export function buildLearningPathListConditions(orgId: string, opts: TLearningPa
     );
   }
 
-  if (opts.status) {
-    whereConditions.push(eq(schema.learningPath.isPublished, opts.status === 'published'));
+  if (opts.status === 'published') {
+    whereConditions.push(eq(schema.learningPath.isPublished, true));
+  }
+
+  if (opts.status === 'unpublished') {
+    whereConditions.push(eq(schema.learningPath.isPublished, false));
+  }
+
+  if (opts.status === 'private') {
+    whereConditions.push(eq(schema.learningPath.isPrivate, true));
   }
 
   if (opts.enrollment) {
@@ -408,7 +416,7 @@ export interface TPublicLearningPathsOptions {
 
 /**
  * Lists published learning paths for an organization's public catalog.
- * Unauthenticated-safe: published + ACTIVE only, with a public projection.
+ * Unauthenticated-safe: published, ACTIVE and not private, with a public projection.
  * Paginates with limit/offset when a limit is provided.
  */
 export async function listPublicLearningPaths(
@@ -422,7 +430,8 @@ export async function listPublicLearningPaths(
     const whereConditions = [
       eq(schema.learningPath.organizationId, organizationId),
       eq(schema.learningPath.status, 'ACTIVE'),
-      eq(schema.learningPath.isPublished, true)
+      eq(schema.learningPath.isPublished, true),
+      eq(schema.learningPath.isPrivate, false)
     ];
 
     const search = options?.search?.trim();
@@ -850,6 +859,31 @@ export async function lockLearningPathStatusForAccept(
     console.error('lockLearningPathStatusForAccept error:', error);
     throw new Error(
       `Failed to lock learning path for accept: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/**
+ * Locks a learning path row for update and returns its privacy and publish flags, so
+ * settings guards and the publish transition read the state committed by any concurrent update.
+ */
+export async function lockLearningPathStateForUpdate(
+  learningPathId: string,
+  dbClient: DbOrTxClient = db
+): Promise<{ isPrivate: boolean; isPublished: boolean } | null> {
+  try {
+    const [row] = await dbClient
+      .select({ isPrivate: schema.learningPath.isPrivate, isPublished: schema.learningPath.isPublished })
+      .from(schema.learningPath)
+      .where(eq(schema.learningPath.id, learningPathId))
+      .for('update')
+      .limit(1);
+
+    return row ?? null;
+  } catch (error) {
+    console.error('lockLearningPathStateForUpdate error:', error);
+    throw new Error(
+      `Failed to lock learning path for update: ${error instanceof Error ? error.message : 'Unknown error'}`
     );
   }
 }
