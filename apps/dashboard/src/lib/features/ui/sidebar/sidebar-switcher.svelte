@@ -51,7 +51,7 @@
   }
 
   function retryLoad() {
-    if (config.onSearch) {
+    if (config.onSearch && search.draft.trim()) {
       config.onSearch(search.draft);
       return;
     }

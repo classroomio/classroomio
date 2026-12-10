@@ -18,7 +18,14 @@
   import SidebarIdentity from '$features/ui/sidebar/sidebar-identity.svelte';
   import IdentityStepChain from '$features/ui/sidebar/identity/identity-step-chain.svelte';
   import { SidebarSwitcherApi } from '$features/ui/sidebar/api/sidebar-switcher.svelte';
-  import type { SidebarSwitcherConfig, SidebarSwitcherOption } from '$features/ui/sidebar/utils/types';
+  import type {
+    SidebarSwitcherConfig,
+    SidebarSwitcherEntry,
+    SidebarSwitcherOption
+  } from '$features/ui/sidebar/utils/types';
+  import { learningPathApi } from '../../api/learning-path.svelte';
+  import { parsePathListFilters } from '../../utils/path-list-filters';
+  import { canReuseList, isListFor, type ListScope } from '$lib/utils/functions/list-scope';
   import type { LearningPathDetail } from '../../utils/types';
 
   interface Props {
@@ -98,9 +105,37 @@
     return keptPage ? `/paths/${publicId}/${keptPage}` : `/paths/${publicId}`;
   }
 
+  const orgPathScope = $derived<ListScope>({ orgId: $currentOrg.id, query: '' });
+
+  const storedPathEntries = $derived.by((): SidebarSwitcherEntry[] | null => {
+    if (!isListFor(learningPathApi.pathsScope, orgPathScope)) return null;
+
+    return learningPathApi.paths.map((listedPath) => ({
+      id: listedPath.publicId ?? listedPath.id,
+      title: listedPath.name
+    }));
+  });
+
+  const pathEntries = $derived(switcherApi.searchTerm ? switcherApi.searchEntries : storedPathEntries);
+
   const switcherOptions = $derived<SidebarSwitcherOption[] | null>(
-    switcherApi.entries?.map((entry) => ({ ...entry, href: getSwitchPathHref(entry.id) })) ?? null
+    pathEntries?.map((entry) => ({ ...entry, href: getSwitchPathHref(entry.id) })) ?? null
   );
+
+  function loadPaths() {
+    const organizationId = $currentOrg.id;
+    switcherApi.clearSearch();
+
+    void switcherApi.ensureList(
+      () => canReuseList(learningPathApi.pathsScope, orgPathScope, learningPathApi.paths.length),
+      async () => {
+        const defaultFilters = parsePathListFilters(new URLSearchParams());
+        await learningPathApi.listPaths(organizationId, defaultFilters, 1);
+
+        return learningPathApi.lastError === null;
+      }
+    );
+  }
 
   function searchPaths(search: string) {
     void switcherApi.searchLearningPaths($currentOrg.id, search);
@@ -114,7 +149,7 @@
     currentId: path.publicId,
     options: switcherOptions,
     failed: switcherApi.failed,
-    onOpen: () => searchPaths(''),
+    onOpen: loadPaths,
     onSearch: searchPaths
   });
 </script>

@@ -1,123 +1,106 @@
 import { BaseApi, classroomio } from '$lib/utils/services/api';
-import type { GetOrgCoursesRequest, GetUserEnrolledCoursesRequest } from '$features/course/types';
+import type { GetOrgCoursesRequest } from '$features/course/types';
 import type { ListLearningPathsRequest } from '$features/learning-path/utils/types';
-import type { ListSwitcherCohortsRequest, SidebarSwitcherEntry } from '../utils/types';
-
-const SWITCHER_PAGE_SIZE = '20';
+import { ORG_COURSES_PAGE_SIZE } from '$features/course/utils/course-list-filters';
+import { parsePathListFilters, toPathListApiQuery } from '$features/learning-path/utils/path-list-filters';
+import type { SidebarSwitcherEntry } from '../utils/types';
 
 export class SidebarSwitcherApi extends BaseApi {
-  entries = $state<SidebarSwitcherEntry[] | null>(null);
+  searchTerm = $state('');
+  searchEntries = $state<SidebarSwitcherEntry[] | null>(null);
+  isLoadingList = $state(false);
   failed = $state(false);
 
   #requestSeq = 0;
-  #loadedKey = '';
+
+  /**
+   * Fills a shared list store through its own loader, only when the store has
+   * nothing reusable. `load` resolves to whether the request succeeded.
+   */
+  async ensureList(isReusable: () => boolean, load: () => Promise<boolean>) {
+    if (isReusable() || this.isLoadingList) return;
+
+    this.isLoadingList = true;
+    this.failed = false;
+
+    try {
+      const succeeded = await load();
+      this.failed = !succeeded;
+    } finally {
+      this.isLoadingList = false;
+    }
+  }
+
+  clearSearch() {
+    this.#requestSeq += 1;
+    this.searchTerm = '';
+    this.searchEntries = null;
+    this.failed = false;
+  }
 
   async searchOrgCourses(search: string) {
-    const requestSeq = ++this.#requestSeq;
     const trimmedSearch = search.trim();
+    if (!trimmedSearch) {
+      this.clearSearch();
+      return;
+    }
+
+    const requestSeq = this.#startSearch(trimmedSearch);
 
     await this.execute<GetOrgCoursesRequest>({
       requestFn: () =>
         classroomio.organization.courses.$get({
-          query: { page: '1', limit: SWITCHER_PAGE_SIZE, search: trimmedSearch || undefined }
+          query: { page: '1', limit: String(ORG_COURSES_PAGE_SIZE), search: trimmedSearch }
         }),
       logContext: 'searching courses for the sidebar switcher',
       onSuccess: (response) => {
         if (requestSeq !== this.#requestSeq) return;
 
-        this.failed = false;
-        this.entries = (response.data ?? []).map((course) => ({
+        this.searchEntries = (response.data ?? []).map((course) => ({
           id: course.id,
           title: course.title,
           courseType: course.type
         }));
       },
-      onError: () => this.#markFailed(requestSeq)
-    });
-  }
-
-  async listEnrolledCourses() {
-    if (!this.#claimLoad('enrolled-courses')) return;
-
-    const requestSeq = ++this.#requestSeq;
-
-    await this.execute<GetUserEnrolledCoursesRequest>({
-      requestFn: () => classroomio.organization.courses.enrolled.$get({ query: { nonPathOnly: true } }),
-      logContext: 'listing enrolled courses for the sidebar switcher',
-      onSuccess: (response) => {
-        if (requestSeq !== this.#requestSeq) return;
-
-        this.failed = false;
-        this.entries = (response.data ?? []).map((course) => ({ id: course.id, title: course.title }));
-      },
-      onError: () => {
-        this.#loadedKey = '';
-        this.#markFailed(requestSeq);
-      }
+      onError: () => this.#markSearchFailed(requestSeq)
     });
   }
 
   async searchLearningPaths(organizationId: string, search: string) {
-    if (!organizationId) return;
-
-    const requestSeq = ++this.#requestSeq;
     const trimmedSearch = search.trim();
+    if (!organizationId || !trimmedSearch) {
+      this.clearSearch();
+      return;
+    }
+
+    const requestSeq = this.#startSearch(trimmedSearch);
+    const defaultFilters = parsePathListFilters(new URLSearchParams());
+    const query = toPathListApiQuery(organizationId, { ...defaultFilters, search: trimmedSearch }, 1);
 
     await this.execute<ListLearningPathsRequest>({
-      requestFn: () =>
-        classroomio['learning-path'].$get({
-          query: {
-            organizationId,
-            page: '1',
-            limit: SWITCHER_PAGE_SIZE,
-            ...(trimmedSearch ? { search: trimmedSearch } : {})
-          }
-        }),
+      requestFn: () => classroomio['learning-path'].$get({ query }),
       logContext: 'searching learning paths for the sidebar switcher',
       onSuccess: (response) => {
         if (requestSeq !== this.#requestSeq) return;
 
         const paths = Array.isArray(response.data) ? response.data : [];
-        this.failed = false;
-        this.entries = paths.map((path) => ({ id: path.publicId ?? path.id, title: path.name }));
+        this.searchEntries = paths.map((path) => ({ id: path.publicId ?? path.id, title: path.name }));
       },
-      onError: () => this.#markFailed(requestSeq)
+      onError: () => this.#markSearchFailed(requestSeq)
     });
   }
 
-  async listCohorts(organizationId: string) {
-    if (!organizationId || !this.#claimLoad(`cohorts:${organizationId}`)) return;
+  #startSearch(search: string): number {
+    this.searchTerm = search;
+    this.searchEntries = null;
+    this.failed = false;
 
-    const requestSeq = ++this.#requestSeq;
-
-    await this.execute<ListSwitcherCohortsRequest>({
-      requestFn: () => classroomio.cohort.$get({ query: { organizationId } }),
-      logContext: 'listing cohorts for the sidebar switcher',
-      onSuccess: (response) => {
-        if (requestSeq !== this.#requestSeq) return;
-
-        this.failed = false;
-        this.entries = (response.data ?? []).map((cohort) => ({ id: cohort.id, title: cohort.name }));
-      },
-      onError: () => {
-        this.#loadedKey = '';
-        this.#markFailed(requestSeq);
-      }
-    });
+    return ++this.#requestSeq;
   }
 
-  #markFailed(requestSeq: number) {
+  #markSearchFailed(requestSeq: number) {
     if (requestSeq !== this.#requestSeq) return;
 
-    this.entries = null;
     this.failed = true;
-  }
-
-  #claimLoad(key: string): boolean {
-    if (this.#loadedKey === key) return false;
-
-    this.#loadedKey = key;
-
-    return true;
   }
 }

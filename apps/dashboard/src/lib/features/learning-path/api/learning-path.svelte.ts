@@ -38,12 +38,14 @@ import { get } from 'svelte/store';
 import { snackbar } from '$features/ui/snackbar/store';
 import { t } from '$lib/utils/functions/translations';
 import { slugifyForFilename } from '@cio/utils/functions';
-import { toPathListApiQuery } from '../utils/path-list-filters';
+import { pathListScopeQuery, toPathListApiQuery } from '../utils/path-list-filters';
+import type { ListScope } from '$lib/utils/functions/list-scope';
 
 /** Staff workspace API: every request hits team-only endpoints (org admin or assigned tutor). Learner data lives in pathJourneyApi. */
 export class LearningPathApi extends BaseApiWithErrors {
   paths = $state<LearningPathSummary[]>([]);
   pathsPagination = $state<LearningPathsPagination | null>(null);
+  pathsScope = $state<ListScope | null>(null);
   currentPath = $state<LearningPathDetail | null>(null);
 
   private loadedPathId = $state<string | null>(null);
@@ -176,10 +178,11 @@ export class LearningPathApi extends BaseApiWithErrors {
    * Seeds the listing store from server `load` data. Replaces the list, so each
    * navigation or invalidation starts from the server's page 1.
    */
-  setPathList(paths: LearningPathSummary[], pagination: LearningPathsPagination | null) {
+  setPathList(paths: LearningPathSummary[], pagination: LearningPathsPagination | null, scope: ListScope) {
     this.listPathsRequestSeq += 1;
     this.paths = Array.isArray(paths) ? [...paths] : [];
     this.pathsPagination = pagination;
+    this.pathsScope = scope;
   }
 
   /**
@@ -211,6 +214,7 @@ export class LearningPathApi extends BaseApiWithErrors {
           this.paths = [...this.paths, ...incoming.filter((p) => !seen.has(p.id))];
         }
         this.pathsPagination = result.pagination ?? null;
+        this.pathsScope = { orgId, query: pathListScopeQuery(filters) };
       }
     });
   }

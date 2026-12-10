@@ -1,7 +1,3 @@
-import { classroomio } from '$lib/utils/services/api';
-
-export type ListSwitcherCohortsRequest = typeof classroomio.cohort.$get;
-
 export interface SidebarSwitcherEntry {
   id: string;
   title: string;

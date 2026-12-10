@@ -18,6 +18,8 @@
   import { isStudentExperience } from '$lib/utils/store/app';
   import { profile } from '$lib/utils/store/user';
   import { cohortApi } from '$features/cohort/api';
+  import { ENROLLED_COHORTS_SCOPE_QUERY } from '$features/cohort/api/cohort.svelte';
+  import { canReuseList, isListFor, type ListScope } from '$lib/utils/functions/list-scope';
   import { ROLE } from '@cio/utils/constants';
   import SidebarIdentity from '$features/ui/sidebar/sidebar-identity.svelte';
   import IdentityChip from '$features/ui/sidebar/identity/identity-chip.svelte';
@@ -116,9 +118,35 @@
     return `/cohorts/${cohortId}/${targetPage}${switchSearchSuffix}`;
   }
 
-  const switcherOptions = $derived<SidebarSwitcherOption[] | null>(
-    switcherApi.entries?.map((entry) => ({ ...entry, href: getSwitchCohortHref(entry.id) })) ?? null
-  );
+  const cohortListScope = $derived<ListScope>({
+    orgId: $currentOrg.id,
+    query: isLmsCohortContext ? ENROLLED_COHORTS_SCOPE_QUERY : ''
+  });
+
+  const switcherOptions = $derived.by((): SidebarSwitcherOption[] | null => {
+    if (!isListFor(cohortApi.cohortsScope, cohortListScope)) return null;
+
+    return cohortApi.cohorts.map((cohort) => ({
+      id: cohort.id,
+      title: cohort.name,
+      href: getSwitchCohortHref(cohort.id)
+    }));
+  });
+
+  function loadCohorts() {
+    void switcherApi.ensureList(
+      () => canReuseList(cohortApi.cohortsScope, cohortListScope, cohortApi.cohorts.length),
+      async () => {
+        if (isLmsCohortContext) {
+          await cohortApi.listEnrolledCohorts();
+        } else {
+          await cohortApi.listCohorts();
+        }
+
+        return cohortApi.lastError === null;
+      }
+    );
+  }
 
   const cohortSwitcher = $derived<SidebarSwitcherConfig>({
     switchLabel: $t('cohorts.sidebar.identity.switch'),
@@ -128,7 +156,7 @@
     currentId: id,
     options: switcherOptions,
     failed: switcherApi.failed,
-    onOpen: () => void switcherApi.listCohorts($currentOrg.id)
+    onOpen: loadCohorts
   });
 </script>
 

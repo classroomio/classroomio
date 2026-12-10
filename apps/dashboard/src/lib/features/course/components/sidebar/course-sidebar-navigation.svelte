@@ -55,6 +55,9 @@
   import IdentityChip from '$features/ui/sidebar/identity/identity-chip.svelte';
   import LearningEntityIcon from '$features/ui/learning-entity-icon.svelte';
   import { SidebarSwitcherApi } from '$features/ui/sidebar/api/sidebar-switcher.svelte';
+  import { coursesApi, ENROLLED_STANDALONE_SCOPE_QUERY } from '$features/course/api/courses.svelte';
+  import { ORG_COURSES_PAGE_SIZE } from '$features/course/utils/course-list-filters';
+  import { canReuseList, isListFor, type ListScope } from '$lib/utils/functions/list-scope';
   import type {
     SidebarSwitcherConfig,
     SidebarSwitcherEntry,
@@ -328,6 +331,23 @@
     return getNavItemRoute(entry.id, getKeptCoursePage(entry.courseType), '/courses');
   }
 
+  const orgCourseScope = $derived<ListScope>({ orgId: $currentOrg.id, query: '' });
+  const studentCourseScope = $derived<ListScope>({ orgId: $currentOrg.id, query: ENROLLED_STANDALONE_SCOPE_QUERY });
+
+  const storedCourseEntries = $derived.by((): SidebarSwitcherEntry[] | null => {
+    if (isStudent) {
+      if (!isListFor(coursesApi.enrolledCoursesScope, studentCourseScope)) return null;
+
+      return coursesApi.enrolledCourses.map((course) => ({ id: course.id, title: course.title }));
+    }
+
+    if (!isListFor(coursesApi.orgCoursesScope, orgCourseScope)) return null;
+
+    return coursesApi.orgCourses.map((course) => ({ id: course.id, title: course.title, courseType: course.type }));
+  });
+
+  const courseEntries = $derived(switcherApi.searchTerm ? switcherApi.searchEntries : storedCourseEntries);
+
   const switcherOptions = $derived.by((): SidebarSwitcherOption[] | null => {
     if (studentPathNodes) {
       return studentPathNodes.map((node) => ({
@@ -340,10 +360,12 @@
 
     if (isStudentPathMissing) return null;
 
-    return switcherApi.entries?.map((entry) => ({ ...entry, href: getSwitchCourseHref(entry) })) ?? null;
+    return courseEntries?.map((entry) => ({ ...entry, href: getSwitchCourseHref(entry) })) ?? null;
   });
 
   function loadSwitcherOptions() {
+    switcherApi.clearSearch();
+
     if (hasStudentPathFailed) {
       void learnerPathStore.loadPathContext(id, mirrorPublicId ?? undefined);
       return;
@@ -352,11 +374,17 @@
     if (studentPathNodes || isWaitingForStudentPath) return;
 
     if (isStudent) {
-      void switcherApi.listEnrolledCourses();
+      void switcherApi.ensureList(
+        () => canReuseList(coursesApi.enrolledCoursesScope, studentCourseScope, coursesApi.enrolledCourses.length),
+        async () => !!(await coursesApi.getEnrolledCourses({ nonPathOnly: true }))
+      );
       return;
     }
 
-    void switcherApi.searchOrgCourses('');
+    void switcherApi.ensureList(
+      () => canReuseList(coursesApi.orgCoursesScope, orgCourseScope, coursesApi.orgCourses.length),
+      async () => !!(await coursesApi.getOrgCoursesPage({ page: 1, limit: ORG_COURSES_PAGE_SIZE }))
+    );
   }
 
   const courseSwitcher = $derived<SidebarSwitcherConfig>({
