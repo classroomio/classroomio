@@ -1,3 +1,27 @@
+<script module lang="ts">
+  import type { ImageBlockFit } from './types';
+
+  const IMAGE_FIT_CLASSES: Record<ImageBlockFit, string> = {
+    cover: 'ui:h-full ui:w-full ui:object-cover',
+    contain: 'ui:bg-muted ui:h-full ui:w-full ui:object-contain',
+    natural: 'ui:mx-auto ui:h-auto ui:w-auto ui:max-w-full ui:rounded-lg'
+  };
+
+  const ZOOM_TRIGGER_CLASSES: Record<ImageBlockFit, string> = {
+    cover: 'ui:h-full ui:rounded-none ui:border-0 ui:bg-transparent',
+    contain: 'ui:h-full ui:rounded-none ui:border-0 ui:bg-transparent',
+    natural: 'ui:mx-auto ui:w-fit ui:max-w-full ui:rounded-lg ui:border-0 ui:bg-transparent'
+  };
+
+  const DEFAULT_LIGHTBOX_LABELS = {
+    close: 'Close',
+    zoomIn: 'Zoom in',
+    zoomOut: 'Zoom out',
+    previous: 'Previous image',
+    next: 'Next image'
+  };
+</script>
+
 <script lang="ts">
   import ImageIcon from '@lucide/svelte/icons/image';
   import Settings2Icon from '@lucide/svelte/icons/settings-2';
@@ -5,9 +29,10 @@
   import { Button } from '../../base/button';
   import { IconButton } from '../icon-button';
   import { cn } from '../../tools';
+  import { ImageLightbox, ZoomableImage, type ImageLightboxLabels } from '../image-lightbox';
   import ChangeButton from './block-change-button.svelte';
   import ImageSettingsDialog from './block-image-settings-dialog.svelte';
-  import type { ImageBlockFit, ImageBlockSettings } from './types';
+  import type { ImageBlockSettings } from './types';
 
   interface Props {
     url?: string;
@@ -24,8 +49,11 @@
     fitLabel?: string;
     fitCoverLabel?: string;
     fitContainLabel?: string;
+    fitNaturalLabel?: string;
     cancelLabel?: string;
     saveLabel?: string;
+    enlargeLabel?: string;
+    lightboxLabels?: ImageLightboxLabels;
     onChange?: () => void;
     onSaveSettings?: (settings: ImageBlockSettings) => void;
   }
@@ -45,20 +73,24 @@
     fitLabel = 'Fit',
     fitCoverLabel = 'Cover',
     fitContainLabel = 'Contain',
+    fitNaturalLabel = 'Original size',
     cancelLabel = 'Cancel',
     saveLabel = 'Save changes',
+    enlargeLabel = 'Click to enlarge',
+    lightboxLabels = DEFAULT_LIGHTBOX_LABELS,
     onChange,
     onSaveSettings
   }: Props = $props();
 
   let settingsOpen = $state(false);
+  let lightboxOpen = $state(false);
   let loadedUrl = $state('');
   let failedUrl = $state('');
 
-  const imageClass = $derived(
-    fit === 'cover' ? 'h-full w-full object-cover' : 'ui:bg-muted h-full w-full object-contain'
-  );
   const loading = $derived(!!url && loadedUrl !== url && failedUrl !== url);
+  const failed = $derived(!!url && failedUrl === url);
+  const showsNaturalShape = $derived(fit === 'natural' && !loading && !failed);
+  const imageClass = $derived(IMAGE_FIT_CLASSES[fit]);
 
   function saveSettings(settings: ImageBlockSettings) {
     onSaveSettings?.(settings);
@@ -67,17 +99,30 @@
 
 <div class="ui:group/image ui:relative ui:w-full ui:overflow-hidden ui:rounded-lg">
   {#if url}
-    <div class="ui:relative ui:w-full ui:overflow-hidden ui:aspect-video">
-      <img
-        src={url}
-        {alt}
-        class={cn(imageClass, loading && 'ui:opacity-0')}
-        onload={() => (loadedUrl = url)}
-        onerror={() => (failedUrl = url)}
-      />
+    <div class={cn('ui:relative ui:w-full ui:overflow-hidden', !showsNaturalShape && 'ui:aspect-video')}>
+      {#if editable}
+        <img
+          src={url}
+          {alt}
+          class={cn('ui:block', imageClass, loading && 'ui:opacity-0')}
+          onload={() => (loadedUrl = url)}
+          onerror={() => (failedUrl = url)}
+        />
+      {:else}
+        <ZoomableImage
+          src={url}
+          {alt}
+          {enlargeLabel}
+          class={cn(ZOOM_TRIGGER_CLASSES[fit], loading && 'ui:opacity-0')}
+          {imageClass}
+          onclick={() => (lightboxOpen = true)}
+          onload={() => (loadedUrl = url)}
+          onerror={() => (failedUrl = url)}
+        />
+      {/if}
       {#if loading}
         <Skeleton class="ui:absolute ui:inset-0 ui:h-full ui:w-full" />
-      {:else if failedUrl === url}
+      {:else if failed}
         <div class="ui:bg-muted ui:absolute ui:inset-0 ui:flex ui:items-center ui:justify-center">
           <p class="ui:text-muted-foreground ui:text-sm">{failedLabel}</p>
         </div>
@@ -116,7 +161,12 @@
   {fitLabel}
   {fitCoverLabel}
   {fitContainLabel}
+  {fitNaturalLabel}
   {cancelLabel}
   {saveLabel}
   onSave={saveSettings}
 />
+
+{#if url && !editable}
+  <ImageLightbox images={[{ src: url, alt }]} labels={lightboxLabels} bind:open={lightboxOpen} />
+{/if}

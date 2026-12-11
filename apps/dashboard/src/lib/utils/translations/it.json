@@ -3291,7 +3291,16 @@
               "alt_placeholder": "Descrivi l'immagine per gli studenti che utilizzano tecnologie assistive",
               "fit": "Adatto",
               "fit_cover": "Riempire",
-              "fit_contain": "Adatto"
+              "fit_contain": "Adatto",
+              "fit_natural": "Dimensione originale",
+              "enlarge": "Clicca per ingrandire",
+              "lightbox": {
+                "close": "Chiudi",
+                "zoom_in": "Ingrandisci",
+                "zoom_out": "Rimpicciolisci",
+                "previous": "Immagine precedente",
+                "next": "Immagine successiva"
+              }
             },
             "html": {
               "dialog_title": "Aggiungi HTML",
@@ -3530,7 +3539,8 @@
                 "body_2": "Descrivi cosa succede in questo passaggio del processo.",
                 "heading_3": "Metterlo in pratica",
                 "body_3": "Mostra come i partecipanti applicano ciò che hanno appena visto."
-              }
+              },
+              "step_count": "Passaggio {current} di {total}"
             },
             "all_blocks": "Tutti i blocchi",
             "search_blocks": "Cerca blocchi",

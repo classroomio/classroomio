@@ -2845,7 +2845,16 @@
               "alt_placeholder": "Décrivez l'image pour les apprenants utilisant des technologies d'assistance.",
               "fit": "Ajuster",
               "fit_cover": "Remplir",
-              "fit_contain": "Ajuster"
+              "fit_contain": "Ajuster",
+              "fit_natural": "Taille originale",
+              "enlarge": "Cliquez pour agrandir",
+              "lightbox": {
+                "close": "Fermer",
+                "zoom_in": "Zoomer",
+                "zoom_out": "Zoom arrière",
+                "previous": "Image précédente",
+                "next": "Image suivante"
+              }
             },
             "html": {
               "dialog_title": "Ajouter du HTML",
@@ -3084,7 +3093,8 @@
                 "body_2": "Décrivez ce qui se passe à cette étape du processus.",
                 "heading_3": "Mise en pratique",
                 "body_3": "Montrez comment les apprenants appliquent ce qu’ils viennent de voir."
-              }
+              },
+              "step_count": "Étape {current} sur {total}"
             },
             "all_blocks": "Tous les blocs",
             "search_blocks": "Rechercher des blocs",

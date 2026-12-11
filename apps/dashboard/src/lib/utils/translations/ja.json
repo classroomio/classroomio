@@ -3474,7 +3474,16 @@
               "alt_placeholder": "支援技術を使用する学習者向けのイメージを説明する",
               "fit": "フィット",
               "fit_cover": "埋める",
-              "fit_contain": "フィット"
+              "fit_contain": "フィット",
+              "fit_natural": "元のサイズ",
+              "enlarge": "クリックして拡大",
+              "lightbox": {
+                "close": "閉じる",
+                "zoom_in": "ズームイン",
+                "zoom_out": "ズームアウト",
+                "previous": "前の画像",
+                "next": "次の画像"
+              }
             },
             "html": {
               "dialog_title": "HTMLの追加",
@@ -3682,7 +3691,8 @@
                 "body_2": "プロセスのこのステップで何が起こるかを説明します。",
                 "heading_3": "活用する",
                 "body_3": "学習者が今見たものをどのように応用するかを示します。"
-              }
+              },
+              "step_count": "ステップ {current}/{total}"
             },
             "all_blocks": "すべてのブロック",
             "search_blocks": "検索ブロック",

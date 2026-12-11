@@ -2845,7 +2845,16 @@
               "alt_placeholder": "Beschreiben Sie das Bild für Lernende, die assistive Technologien verwenden.",
               "fit": "Fit",
               "fit_cover": "Füllen",
-              "fit_contain": "Fit"
+              "fit_contain": "Fit",
+              "fit_natural": "Originalgröße",
+              "enlarge": "Zum Vergrößern anklicken",
+              "lightbox": {
+                "close": "Schließen",
+                "zoom_in": "Vergrößern",
+                "zoom_out": "Herauszoomen",
+                "previous": "Vorheriges Bild",
+                "next": "Nächstes Bild"
+              }
             },
             "html": {
               "dialog_title": "HTML hinzufügen",
@@ -3084,7 +3093,8 @@
                 "body_2": "Beschreibe, was in diesem Schritt des Ablaufs passiert.",
                 "heading_3": "Anwenden",
                 "body_3": "Zeige, wie Lernende das gerade Gesehene anwenden."
-              }
+              },
+              "step_count": "Schritt {current} von {total}"
             },
             "all_blocks": "Alle Blöcke",
             "search_blocks": "Blöcke suchen",

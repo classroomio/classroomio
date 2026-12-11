@@ -2845,7 +2845,16 @@
               "alt_placeholder": "Opisz obraz dla uczniów korzystających z technologii wspomagających",
               "fit": "Pasować",
               "fit_cover": "Wypełnić",
-              "fit_contain": "Pasować"
+              "fit_contain": "Pasować",
+              "fit_natural": "Rozmiar oryginalny",
+              "enlarge": "Kliknij, aby powiększyć",
+              "lightbox": {
+                "close": "Zamknij",
+                "zoom_in": "Powiększ",
+                "zoom_out": "Pomniejsz",
+                "previous": "Poprzedni obraz",
+                "next": "Następny obraz"
+              }
             },
             "html": {
               "dialog_title": "Dodaj HTML",
@@ -3084,7 +3093,8 @@
                 "body_2": "Opisz, co dzieje się w tym kroku procesu.",
                 "heading_3": "Zastosowanie w praktyce",
                 "body_3": "Pokaż, jak uczestnicy stosują to, co właśnie zobaczyli."
-              }
+              },
+              "step_count": "Krok {current} z {total}"
             },
             "all_blocks": "Wszystkie bloki",
             "search_blocks": "Szukaj bloków",

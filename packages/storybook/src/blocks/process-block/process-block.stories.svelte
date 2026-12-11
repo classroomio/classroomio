@@ -18,7 +18,8 @@
     back: 'Back',
     next: 'Next',
     startOver: 'Start over',
-    progress: 'Process progress'
+    progress: 'Process progress',
+    stepCount: (current, total) => `Step ${current} of ${total}`
   };
 
   const IMAGE_URL = 'https://images.unsplash.com/photo-1552832230-c0197dd311b5?w=1200';
@@ -36,6 +37,16 @@
   const STEPS_WITH_IMAGE: ProcessBlockStep[] = STEPS.map((step, index) =>
     index === 0 ? { ...step, imageUrl: IMAGE_URL } : step
   );
+
+  const LONG_TITLE_STEPS: ProcessBlockStep[] = [
+    'Installation',
+    'Summary',
+    'Access the marketplace',
+    'Create or select a connection',
+    'Configure core settings',
+    'Advanced options',
+    'Save and deploy'
+  ].map((heading, index) => ({ id: `long-${index + 1}`, heading, body: 'Follow this step to continue.' }));
 
   const MANY_STEPS: ProcessBlockStep[] = Array.from({ length: 12 }, (_, index) => ({
     id: `step-${index + 1}`,
@@ -96,6 +107,14 @@
   {#snippet template(args)}
     <div class="mx-auto w-full max-w-3xl">
       <Block.Process {...args} steps={STEPS_WITH_IMAGE} />
+    </div>
+  {/snippet}
+</Story>
+
+<Story name="LearnerLongStepTitles">
+  {#snippet template(args)}
+    <div class="mx-auto w-full max-w-3xl">
+      <Block.Process {...args} steps={LONG_TITLE_STEPS} />
     </div>
   {/snippet}
 </Story>
