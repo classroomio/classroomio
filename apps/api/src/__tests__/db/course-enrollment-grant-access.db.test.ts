@@ -117,7 +117,8 @@ describe.skipIf(!shouldRun)('course access with the enrollment grant ledger (dat
         organizationId: orgId,
         name: 'Path access',
         description: '',
-        sequentialUnlock: false
+        sequentialUnlock: false,
+        isPublished: true
       })
       .returning();
     pathIds.push(path.id);

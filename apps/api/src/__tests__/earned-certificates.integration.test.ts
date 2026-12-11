@@ -47,6 +47,7 @@ type PathOptions = {
   org?: string;
   profileId?: string;
   pathStatus?: string;
+  isPublished?: boolean;
   downloadable?: boolean;
   memberStatus?: string;
   memberRemovedAt?: string;
@@ -90,6 +91,7 @@ async function seedOrg(tx: DbOrTxClient) {
     const profileId = options.profileId ?? ada;
     const path = await insertPath(tx, options.org ?? orgId, name, {
       status: options.pathStatus,
+      isPublished: options.isPublished,
       certificateDownloadable: options.downloadable ?? true
     });
     await addPathCourses(tx, path.pathId, options.courseIds ?? []);
@@ -323,6 +325,18 @@ describe.skipIf(!hasDatabase)('getEarnedCertificates (database)', () => {
         [true, true],
         [false, false]
       ]);
+    });
+  }, 30000);
+
+  it('keeps the certificate of a path that was unpublished after the student finished it', async () => {
+    await withRollback(async (tx) => {
+      const { ada, orgId, completePath } = await seedOrg(tx);
+
+      await completePath('Retired path', { isPublished: false, completedAt: '2026-09-03T00:00:00Z' });
+      const page = await readCertificates(tx, { orgId, profileId: ada });
+
+      expect(toTitles(page)).toEqual(['path:Retired path']);
+      expect(toAvailability(page)).toEqual([true]);
     });
   }, 30000);
 

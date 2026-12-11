@@ -3,6 +3,7 @@ import { assertStudentCanAccessContent } from '@cio/core/services/course/progres
 import { ensureProgramCourseAccess } from '@cio/core/services/course/course';
 import { getCourseById, getCourseProgress } from '@cio/db/queries/course/course';
 import { getCourseMemberAccess, getCourseProgramAccess } from '@cio/db/queries/group';
+import { isCourseGrantedOnlyByUnpublishedPaths } from '@cio/db/queries/learning-path';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { getCachedCourseContentItemsForStudentAccessCheck } from '@api/utils/redis/course-content-cache';
 import { assertCourseNotLockedForStudent } from '@api/services/learning-path';
@@ -51,7 +52,8 @@ export async function canProfileReachCourse(courseId: string, profileId: string)
 /**
  * `canProfileReachCourse` for what a learner sees of a course outside it, such as its community threads: course
  * team members, org admins, and program admins or tutors who are not a student of the course reach it whether or
- * not it is published, and anyone else only once it is published.
+ * not it is published, and anyone else only once it is published and, when they reach it only through learning
+ * paths, one of those paths is published too.
  */
 export async function canProfileReachPublishedCourse(courseId: string, profileId: string): Promise<boolean> {
   const { hasLiveGrant, isMember, isTeamMemberOrAdmin } = await getCourseMemberAccess(courseId, profileId);
@@ -65,14 +67,39 @@ export async function canProfileReachPublishedCourse(courseId: string, profileId
   if (!hasLiveGrant && !reachesThroughProgram) return false;
 
   const [course] = await getCourseById(courseId);
+  if (course?.isPublished !== true) return false;
 
-  return course?.isPublished === true;
+  const isHiddenByUnpublishedPaths = await isCourseGrantedOnlyByUnpublishedPaths(courseId, profileId);
+
+  return !isHiddenByUnpublishedPaths || reachesThroughProgram;
+}
+
+/**
+ * Throws 404 for a STUDENT-role member when the course is unpublished, or when they reach it only
+ * through unpublished learning paths. Other roles are left untouched.
+ */
+async function assertStudentSeesCourse(
+  course: { id: string; isPublished: boolean | null },
+  roleId: number | null | undefined,
+  profileId: string
+): Promise<void> {
+  if (roleId !== ROLE.STUDENT) return;
+
+  if (!course.isPublished) {
+    throw new AppError('Course not found', ErrorCodes.COURSE_NOT_FOUND, 404);
+  }
+
+  const isHiddenByUnpublishedPaths = await isCourseGrantedOnlyByUnpublishedPaths(course.id, profileId);
+  if (isHiddenByUnpublishedPaths) {
+    throw new AppError('Course not found', ErrorCodes.COURSE_NOT_FOUND, 404);
+  }
 }
 
 /**
  * Blocks a STUDENT-role member from reading an unpublished course at all
- * (individual content, listings, everything). Non-student roles (tutor/admin
- * authoring the course) and courses that don't resolve are left untouched.
+ * (individual content, listings, everything), or a course they reach only
+ * through unpublished learning paths. Non-student roles (tutor/admin authoring
+ * the course) and courses that don't resolve are left untouched.
  */
 export async function assertEnrolledStudentCourseAccess(params: {
   courseId: string;
@@ -86,9 +113,7 @@ export async function assertEnrolledStudentCourseAccess(params: {
   const course = courseRow[0];
   if (!course) return;
 
-  if (progress.roleId === ROLE.STUDENT && !course.isPublished) {
-    throw new AppError('Course not found', ErrorCodes.COURSE_NOT_FOUND, 404);
-  }
+  await assertStudentSeesCourse(course, progress.roleId, params.profileId);
 }
 
 export async function assertEnrolledStudentContentAccess(params: {
@@ -108,9 +133,7 @@ export async function assertEnrolledStudentContentAccess(params: {
   const course = courseRow[0];
   if (!course) return;
 
-  if (progress.roleId === ROLE.STUDENT && !course.isPublished) {
-    throw new AppError('Course not found', ErrorCodes.COURSE_NOT_FOUND, 404);
-  }
+  await assertStudentSeesCourse(course, progress.roleId, params.profileId);
 
   const isContentGroupingEnabled = course.metadata?.isContentGroupingEnabled ?? DEFAULT_CONTENT_GROUPING;
   const progressionMode = course.metadata?.progressionMode ?? 'free';

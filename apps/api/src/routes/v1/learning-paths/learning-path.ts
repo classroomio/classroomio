@@ -27,6 +27,7 @@ import {
   PATH_ADMIN_RULE,
   PATH_LIST_RULE,
   PATH_MEMBER_RULE,
+  learningPathReadNotFoundResponse,
   PATH_TEAM_RULE,
   learningPathForbiddenResponses,
   learningPathNotFoundResponse
@@ -136,7 +137,7 @@ export const v1LearningPathRouter = new Hono()
         400: errorResponses.badRequest,
         401: errorResponses.unauthorized,
         403: learningPathForbiddenResponses.read,
-        404: learningPathNotFoundResponse
+        404: learningPathReadNotFoundResponse
       }
     }),
     validator('param', ZPublicApiLearningPathParam),

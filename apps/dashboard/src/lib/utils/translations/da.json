@@ -9054,7 +9054,7 @@
       },
       "publishing": {
         "legend": "Udgiv sti",
-        "desc": "Dette afgør, om din sti vises på din landingsside. Private stier vises aldrig der. Når du udgiver stien, udgives de ikke-udgivne kurser i den, som du underviser i eller administrerer, også. Skabeloner, compliance-kurser uden en deadline og betalte kurser uden et betalingslink forbliver upublicerede.",
+        "desc": "Dette afgør, om din sti vises på din landingsside. Private stier vises aldrig der. Mens den ikke er udgivet, kan de studerende i den heller ikke se den. Når du udgiver stien, udgives de ikke-udgivne kurser i den, som du underviser i eller administrerer, også. Skabeloner, compliance-kurser uden en deadline og betalte kurser uden et betalingslink forbliver upublicerede.",
         "published": "Udgivet",
         "unpublished": "Upubliceret"
       },

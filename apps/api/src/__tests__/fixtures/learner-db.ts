@@ -178,7 +178,7 @@ export async function insertPath(
   await tx.execute(sql`
     INSERT INTO learning_path (id, public_id, organization_id, name, slug, description, status, sequential_unlock, certificate, is_published, is_private)
     VALUES (${pathId}, ${publicId}, ${orgId}, ${name}, ${pathId}, 'x', ${options.status ?? 'ACTIVE'},
-      ${options.sequentialUnlock ?? true}, ${certificate}::jsonb, ${options.isPublished ?? false}, ${options.isPrivate ?? false})`);
+      ${options.sequentialUnlock ?? true}, ${certificate}::jsonb, ${options.isPublished ?? true}, ${options.isPrivate ?? false})`);
 
   return { pathId, publicId };
 }

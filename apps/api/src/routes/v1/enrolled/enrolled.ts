@@ -11,7 +11,7 @@ export const v1EnrolledRouter = new Hono().get(
   '/',
   describeRoute({
     description:
-      "List the API key creator's own unfinished courses and learning paths, most recently active first unless `sort` says otherwise. Requires the `course:read` scope.",
+      "List the key creator's own unfinished courses and published learning paths, most recently active first unless `sort` says otherwise. Requires the `course:read` scope.",
     tags: ['Enrolled'],
     responses: {
       200: {

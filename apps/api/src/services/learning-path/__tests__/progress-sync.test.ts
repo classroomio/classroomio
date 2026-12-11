@@ -76,7 +76,7 @@ const PATH_ID = '11111111-1111-1111-1111-111111111111';
 describe('learning-path progress fan-out', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.getLearningPathById.mockResolvedValue({ id: PATH_ID, organizationId: 'org-1' });
+    mocks.getLearningPathById.mockResolvedValue({ id: PATH_ID, organizationId: 'org-1', isPublished: true });
     // No member row means syncPathProgressForMember stops before writing, which is all these tests need.
     mocks.getMemberByPathAndProfile.mockResolvedValue(null);
   });
@@ -197,7 +197,13 @@ function courseStats(input: { total: number; completed: number; isRecordedComple
 }
 
 describe('syncPathProgressForMember', () => {
-  const sequentialPath = { id: PATH_ID, organizationId: 'org-1', sequentialUnlock: true, certificate: {} };
+  const sequentialPath = {
+    id: PATH_ID,
+    organizationId: 'org-1',
+    sequentialUnlock: true,
+    certificate: {},
+    isPublished: true
+  };
   const pathCourses = [
     { id: 'pc-a', courseId: 'course-a', order: 1 },
     { id: 'pc-empty', courseId: 'course-empty', order: 2 }
@@ -329,6 +335,20 @@ describe('syncPathProgressForMember', () => {
       { completedCourseCount: 0, currentCourseId: 'course-a', progressPercent: 100 },
       tx
     );
+  });
+
+  it('leaves an unpublished path as it is, writing no course or member progress', async () => {
+    mocks.getLearningPathById.mockResolvedValue({ ...sequentialPath, isPublished: false });
+    mocks.getMemberByPathAndProfile.mockResolvedValue({ id: 'm-1', status: 'IN_PROGRESS', completedAt: null });
+    mocks.getCourseCompletionStatsForProfile.mockResolvedValue(
+      courseStats({ total: 3, completed: 3, isRecordedComplete: true })
+    );
+
+    await syncPathProgressForMember(PATH_ID, 'student-1');
+
+    expect(mocks.getMemberByPathAndProfile).not.toHaveBeenCalled();
+    expect(mocks.upsertMemberCourseProgress).not.toHaveBeenCalled();
+    expect(mocks.updateMemberProgress).not.toHaveBeenCalled();
   });
 
   it('keeps a completed path complete when a newly published course locks an empty course again', async () => {

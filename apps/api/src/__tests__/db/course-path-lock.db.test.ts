@@ -6,7 +6,7 @@ import { db } from '@cio/db/drizzle';
 import * as schema from '@cio/db/schema';
 import { getCourse } from '@cio/core/services/course/course';
 import { getCoursePathLockForStudent } from '@cio/core/services/learning-path/course-lock';
-import { getPathJourney } from '@cio/db/queries/learning-path';
+import { getPathJourney, getPathsContainingCourseForMember } from '@cio/db/queries/learning-path';
 import { syncCourseProgressInLearningPaths } from '@cio/core/services/learning-path/progress-sync';
 import { ROLE } from '@cio/utils/constants';
 
@@ -20,6 +20,7 @@ describe.skipIf(!shouldRun)('a learning path locks its later courses at the plai
   const profileIds: string[] = [];
   const groupIds: string[] = [];
   const courseIds: string[] = [];
+  const pathIds: string[] = [];
   let pathId = '';
   let pathName = '';
   let firstCourse: CourseFixture;
@@ -56,7 +57,12 @@ describe.skipIf(!shouldRun)('a learning path locks its later courses at the plai
     return userRow.id;
   };
 
-  const grantCourse = async (course: CourseFixture, profileId: string, source: 'LEARNING_PATH' | 'IMPORT') => {
+  const grantCourse = async (
+    course: CourseFixture,
+    profileId: string,
+    source: 'LEARNING_PATH' | 'IMPORT',
+    grantPathId = pathId
+  ) => {
     await db
       .insert(schema.groupmember)
       .values({ groupId: course.groupId, profileId, roleId: ROLE.STUDENT })
@@ -70,14 +76,37 @@ describe.skipIf(!shouldRun)('a learning path locks its later courses at the plai
       courseId: course.id,
       profileId,
       source,
-      learningPathId: source === 'LEARNING_PATH' ? pathId : null
+      learningPathId: source === 'LEARNING_PATH' ? grantPathId : null
     });
   };
 
-  const joinPath = async (profileId: string) => {
-    await db.insert(schema.learningPathMember).values({ learningPathId: pathId, profileId, roleId: ROLE.STUDENT });
-    await grantCourse(firstCourse, profileId, 'LEARNING_PATH');
-    await grantCourse(secondCourse, profileId, 'LEARNING_PATH');
+  const createPath = async (name: string, isPublished: boolean) => {
+    const [path] = await db
+      .insert(schema.learningPath)
+      .values({
+        publicId: randomUUID().replace(/-/g, '').slice(0, 8),
+        organizationId: orgId,
+        name,
+        description: '',
+        sequentialUnlock: true,
+        isPublished
+      })
+      .returning();
+    pathIds.push(path.id);
+    await db.insert(schema.learningPathCourse).values([
+      { learningPathId: path.id, courseId: firstCourse.id, order: 0 },
+      { learningPathId: path.id, courseId: secondCourse.id, order: 1 }
+    ]);
+
+    return path.id;
+  };
+
+  const joinPath = async (profileId: string, memberPathId = pathId) => {
+    await db
+      .insert(schema.learningPathMember)
+      .values({ learningPathId: memberPathId, profileId, roleId: ROLE.STUDENT });
+    await grantCourse(firstCourse, profileId, 'LEARNING_PATH', memberPathId);
+    await grantCourse(secondCourse, profileId, 'LEARNING_PATH', memberPathId);
   };
 
   const contentLocks = async (courseId: string, profileId: string) => {
@@ -105,37 +134,23 @@ describe.skipIf(!shouldRun)('a learning path locks its later courses at the plai
     secondCourse = await createCourse('Second course');
 
     pathName = `Path lock ${siteName}`;
-    const [path] = await db
-      .insert(schema.learningPath)
-      .values({
-        publicId: randomUUID().replace(/-/g, '').slice(0, 8),
-        organizationId: orgId,
-        name: pathName,
-        description: '',
-        sequentialUnlock: true
-      })
-      .returning();
-    pathId = path.id;
-    await db.insert(schema.learningPathCourse).values([
-      { learningPathId: pathId, courseId: firstCourse.id, order: 0 },
-      { learningPathId: pathId, courseId: secondCourse.id, order: 1 }
-    ]);
+    pathId = await createPath(pathName, true);
   });
 
   afterAll(async () => {
     await db.delete(schema.lessonCompletion).where(inArray(schema.lessonCompletion.profileId, profileIds));
     await db.delete(schema.courseEnrollmentGrant).where(inArray(schema.courseEnrollmentGrant.courseId, courseIds));
-    if (pathId) {
+    if (pathIds.length > 0) {
       const pathMembers = db
         .select({ id: schema.learningPathMember.id })
         .from(schema.learningPathMember)
-        .where(eq(schema.learningPathMember.learningPathId, pathId));
+        .where(inArray(schema.learningPathMember.learningPathId, pathIds));
       await db
         .delete(schema.learningPathMemberCourse)
         .where(inArray(schema.learningPathMemberCourse.learningPathMemberId, pathMembers));
-      await db.delete(schema.learningPathMember).where(eq(schema.learningPathMember.learningPathId, pathId));
-      await db.delete(schema.learningPathCourse).where(eq(schema.learningPathCourse.learningPathId, pathId));
-      await db.delete(schema.learningPath).where(eq(schema.learningPath.id, pathId));
+      await db.delete(schema.learningPathMember).where(inArray(schema.learningPathMember.learningPathId, pathIds));
+      await db.delete(schema.learningPathCourse).where(inArray(schema.learningPathCourse.learningPathId, pathIds));
+      await db.delete(schema.learningPath).where(inArray(schema.learningPath.id, pathIds));
     }
     await db.delete(schema.lesson).where(inArray(schema.lesson.courseId, courseIds));
     await db.delete(schema.course).where(inArray(schema.course.id, courseIds));
@@ -265,5 +280,24 @@ describe.skipIf(!shouldRun)('a learning path locks its later courses at the plai
 
     expect(rows).toHaveLength(2);
     expect(statusByCourse).toEqual({ [firstCourse.id]: 'NOT_STARTED', [secondCourse.id]: 'LOCKED' });
+  });
+
+  it('never locks a course through an unpublished path, and locks it once that path is published', async () => {
+    const draftPathId = await createPath(`Draft ${siteName}`, false);
+    const studentId = await createStudent('draft-path');
+    await joinPath(studentId, draftPathId);
+
+    expect(await getPathsContainingCourseForMember(secondCourse.id, studentId)).toEqual([]);
+    expect(await getCoursePathLockForStudent(secondCourse.id, studentId)).toBeNull();
+    await expect(getCourse(secondCourse.id, undefined, studentId)).rejects.toMatchObject({ statusCode: 404 });
+
+    await db.update(schema.learningPath).set({ isPublished: true }).where(eq(schema.learningPath.id, draftPathId));
+
+    const paths = await getPathsContainingCourseForMember(secondCourse.id, studentId);
+    expect(paths.map((path) => path.id)).toEqual([draftPathId]);
+    expect(await getCoursePathLockForStudent(secondCourse.id, studentId)).toMatchObject({
+      pathId: draftPathId,
+      blockingCourseId: firstCourse.id
+    });
   });
 });

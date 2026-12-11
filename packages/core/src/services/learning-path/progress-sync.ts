@@ -325,7 +325,7 @@ export async function evaluatePathCompletion(
 }
 
 /**
- * Re-syncs a student's progress in every active learning path that shows the course to learners,
+ * Re-syncs a student's progress in every active, published learning path that shows the course to learners,
  * after a course-level event (a lesson completed, a submission graded, a progress reset). Finishing
  * a course can open the next one under sequential unlock and complete the path, issuing its
  * certificate. Records the learner's activity unless `recordActivity` is false.
@@ -427,7 +427,8 @@ async function syncLockedMemberProgress(
  * only rows whose values changed, then evaluates path completion once. Overlapping syncs of one
  * member run one after the other, in one transaction unless the caller passes its own. Course rows
  * follow the learner's current state; a completed member stays completed (see
- * `evaluatePathCompletion`). A first completion is announced after the write.
+ * `evaluatePathCompletion`). A first completion is announced after the write. An unpublished path is
+ * hidden from its learners and is left as it is until it is published again, which re-syncs every student.
  */
 export async function syncPathProgressForMember(
   pathId: string,
@@ -436,7 +437,7 @@ export async function syncPathProgressForMember(
   { recordActivity = false }: TProgressSyncOptions = {}
 ): Promise<void> {
   const path = await getLearningPathById(pathId, dbClient);
-  const member = path ? await getMemberByPathAndProfile(path.id, profileId, dbClient) : null;
+  const member = path?.isPublished ? await getMemberByPathAndProfile(path.id, profileId, dbClient) : null;
 
   if (!path || !member) {
     return;

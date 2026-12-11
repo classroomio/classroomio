@@ -389,6 +389,17 @@ describe('certificate plan gate', () => {
     expect(issued).toEqual({ certificateId: 'cert-1', issuedAt: '2026-01-01' });
   });
 
+  it('lets a student who finished an unpublished path download its certificate, as for an unpublished course', async () => {
+    mocks.getLearningPathById.mockResolvedValue({ ...mockPath, isPublished: false });
+    mocks.getMemberByPathAndProfile.mockResolvedValue(COMPLETED_MEMBER);
+    mocks.getLearningPathCertificate.mockResolvedValue({ certificateId: 'cert-1', issuedAt: '2026-01-01' });
+    mocks.orgHasCertificatesEnabled.mockResolvedValue(true);
+
+    const issued = await assertLearningPathCertificateDownloadAllowed(PATH_ID, 'student-1');
+
+    expect(issued).toEqual({ certificateId: 'cert-1', issuedAt: '2026-01-01' });
+  });
+
   it('blocks certificate download once the org membership is no longer active', async () => {
     mocks.getMemberByPathAndProfile.mockResolvedValue({ ...mockMember, status: 'COMPLETED' });
     mocks.getLearningPathCertificate.mockResolvedValue({ certificateId: 'cert-1', issuedAt: '2026-01-01' });

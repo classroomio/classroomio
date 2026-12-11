@@ -9054,7 +9054,7 @@
       },
       "publishing": {
         "legend": "Pubblica percorso",
-        "desc": "Determina se il tuo percorso viene mostrato nella tua pagina di destinazione. I percorsi privati non vi compaiono mai. Pubblicando il percorso vengono pubblicati anche i suoi corsi non pubblicati che insegni o amministri. I modelli, i corsi di conformità senza scadenza e i corsi a pagamento senza link di pagamento restano non pubblicati.",
+        "desc": "Determina se il tuo percorso viene mostrato nella tua pagina di destinazione. I percorsi privati non vi compaiono mai. Finché non è pubblicato, nemmeno gli studenti che ne fanno parte possono vederlo. Pubblicando il percorso vengono pubblicati anche i suoi corsi non pubblicati che insegni o amministri. I modelli, i corsi di conformità senza scadenza e i corsi a pagamento senza link di pagamento restano non pubblicati.",
         "published": "Pubblicato",
         "unpublished": "Non pubblicato"
       },

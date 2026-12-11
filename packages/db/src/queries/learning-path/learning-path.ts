@@ -833,7 +833,7 @@ export async function searchOrgLearningPaths(
 }
 
 /**
- * Searches the learning paths a learner is enrolled in.
+ * Searches the published learning paths a learner is enrolled in.
  * Powers the LMS palette; never surfaces paths the learner has not joined.
  */
 export async function searchLmsLearningPaths(
@@ -864,6 +864,7 @@ export async function searchLmsLearningPaths(
           eq(schema.learningPathMember.roleId, ROLE.STUDENT),
           eq(schema.learningPath.organizationId, orgId),
           eq(schema.learningPath.status, 'ACTIVE'),
+          eq(schema.learningPath.isPublished, true),
           or(ilike(schema.learningPath.name, searchValue), ilike(schema.learningPath.description, searchValue))
         )
       )

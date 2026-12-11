@@ -19,7 +19,7 @@ import {
   getGroupMemberIdByGroupAndProfile,
   insertGroupMembersOnConflictDoNothing
 } from '@cio/db/queries/group';
-import { grantCourseAccess } from '@cio/db/queries/learning-path';
+import { grantCourseAccess, isCourseGrantedOnlyByUnpublishedPaths } from '@cio/db/queries/learning-path';
 import {
   getLastLogin,
   getLastSeenForUserIds,
@@ -318,6 +318,12 @@ export async function getCourse(courseId?: string, slug?: string, profileId?: st
       : null;
 
     if (roleId === ROLE.STUDENT && !course.isPublished) {
+      throw new AppError('Course not found', ErrorCodes.COURSE_NOT_FOUND, 404);
+    }
+
+    const isHiddenByUnpublishedPaths =
+      profileId && roleId === ROLE.STUDENT ? await isCourseGrantedOnlyByUnpublishedPaths(course.id, profileId) : false;
+    if (isHiddenByUnpublishedPaths) {
       throw new AppError('Course not found', ErrorCodes.COURSE_NOT_FOUND, 404);
     }
 

@@ -6,6 +6,7 @@ import * as schema from '../../schema';
 import type { TCourseEnrollmentGrant, TNewCourseEnrollmentGrant } from '../../types';
 import { ROLE } from '@cio/utils/constants';
 import { normalizeBackfillOrgId } from '../backfill';
+import { grantOpensCourseSql } from '../course/learner-access';
 
 /**
  * Course enrollment provenance ledger.
@@ -262,6 +263,41 @@ export async function hasLiveCourseGrant(
     console.error('hasLiveCourseGrant error:', error);
     throw new Error(
       `Failed to check live grants for course "${courseId}": ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/**
+ * Whether the learner holds live grants for the course only from unpublished
+ * learning paths, so the course stays closed to them the way an unpublished
+ * course does (see `grantOpensCourseSql`). False when they hold no live grant.
+ */
+export async function isCourseGrantedOnlyByUnpublishedPaths(
+  courseId: string,
+  profileId: string,
+  dbClient: DbOrTxClient = db
+): Promise<boolean> {
+  try {
+    const opensCourse = grantOpensCourseSql(sql`${schema.courseEnrollmentGrant}`);
+    const [row] = await dbClient
+      .select({
+        liveGrants: count(),
+        openingGrants: sql<number>`COUNT(*) FILTER (WHERE ${opensCourse})`.mapWith(Number)
+      })
+      .from(schema.courseEnrollmentGrant)
+      .where(
+        and(
+          eq(schema.courseEnrollmentGrant.courseId, courseId),
+          eq(schema.courseEnrollmentGrant.profileId, profileId),
+          isNull(schema.courseEnrollmentGrant.revokedAt)
+        )
+      );
+
+    return Boolean(row && row.liveGrants > 0 && row.openingGrants === 0);
+  } catch (error) {
+    console.error('isCourseGrantedOnlyByUnpublishedPaths error:', error);
+    throw new Error(
+      `Failed to check unpublished path grants for course "${courseId}": ${error instanceof Error ? error.message : 'Unknown error'}`
     );
   }
 }

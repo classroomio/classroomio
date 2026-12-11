@@ -24,7 +24,7 @@ import {
   pathCourseIsUnlockedSql,
   previousPathCoursesClearSql
 } from '../course/learner-progress';
-import { courseOpensForMemberSql } from '../course/learner-access';
+import { courseOpensForMemberSql, grantOpensCourseSql } from '../course/learner-access';
 import { isUpcomingSessionLessonSql } from '../course/session';
 import {
   getPathPreviewCourses,
@@ -121,10 +121,11 @@ function feedRowIsCompleteSql(): SQL {
 }
 
 /**
- * Rows of the student's learning feed: one per path membership, and one per
- * course they take on their own (a live grant, outside every path they are
- * in, not `enrollOnlyInLearningPath`, and published unless they are on its
- * team). Progress is read at query time from
+ * Rows of the student's learning feed: one per membership of a published
+ * path, and one per course they take on their own (a live grant, outside every
+ * path listed, not `enrollOnlyInLearningPath`, and published unless they are
+ * on its team). A grant from an unpublished path does not count, so its
+ * courses leave the feed with it. Progress is read at query time from
  * `lesson_completion` and `submission`, so joining or leaving a path moves the
  * same completed work between the path row and the course row. A path's
  * completed-courses count covers the courses learners see and uses the
@@ -142,6 +143,7 @@ function enrolledFeedSql(orgId: string, profileId: string): SQL {
         AND lpm.role_id = ${ROLE.STUDENT}
         AND lp.organization_id = ${orgId}
         AND lp.status = 'ACTIVE'
+        AND lp.is_published
     ),
     path_courses AS (
       SELECT mp.learning_path_id, mp.sequential_unlock, lpc.course_id, lpc."order", lpc.added_at, c.title
@@ -157,6 +159,7 @@ function enrolledFeedSql(orgId: string, profileId: string): SQL {
       JOIN ${schema.group} g ON g.id = c.group_id AND g.organization_id = ${orgId}
       WHERE ceg.profile_id = ${profileId}
         AND ceg.revoked_at IS NULL
+        AND ${grantOpensCourseSql(sql`ceg`)}
         AND ${courseOpensForMemberSql(profileId, sql`c`)}
         AND NOT EXISTS (SELECT 1 FROM path_courses pc WHERE pc.course_id = ceg.course_id)
       GROUP BY ceg.course_id

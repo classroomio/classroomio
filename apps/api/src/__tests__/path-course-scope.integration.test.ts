@@ -12,6 +12,8 @@ import { sql } from 'drizzle-orm';
 import {
   getCourseIdsInPath,
   getLinkedCourseIdsInPath,
+  getPathsContainingCourseForMember,
+  isCourseGrantedOnlyByUnpublishedPaths,
   listCourseIdsWithLiveNonPathGrant,
   listLearningPathCourses,
   listLearningPaths,
@@ -29,6 +31,7 @@ import {
   insertOrganization,
   insertPath,
   insertProfile,
+  joinPath,
   withRollback
 } from './fixtures/learner-db';
 
@@ -135,6 +138,114 @@ describeDb('path course scopes', () => {
 
       expect([...granted]).toEqual([courses.published.courseId]);
       expect(await listCourseIdsWithLiveNonPathGrant([], learnerId, tx)).toEqual(new Set());
+    });
+  });
+});
+
+/** One course held by an unpublished path and a published path, and a learner in its group with no grant yet. */
+async function seedSharedCourse(tx: DbOrTxClient) {
+  const orgId = await insertOrganization(tx, 'unpublished-path-org');
+  const course = await insertCourse(tx, orgId, 'Shared', { lessons: 1 });
+  const learnerId = await insertProfile(tx, 'unpublished-path-learner');
+  const groupMemberId = await insertMember(tx, course.groupId, learnerId);
+  const draftPath = await insertPath(tx, orgId, 'Draft path', { isPublished: false });
+  const livePath = await insertPath(tx, orgId, 'Live path');
+  await addPathCourses(tx, draftPath.pathId, [course.courseId]);
+  await addPathCourses(tx, livePath.pathId, [course.courseId]);
+
+  const grant = (source: string, options: { learningPathId?: string; revokedAt?: string } = {}) =>
+    insertGrant(tx, { groupMemberId, courseId: course.courseId, profileId: learnerId, source, grantedAt: AT }, options);
+  const isHidden = () => isCourseGrantedOnlyByUnpublishedPaths(course.courseId, learnerId, tx);
+
+  return {
+    courseId: course.courseId,
+    learnerId,
+    draftPathId: draftPath.pathId,
+    livePathId: livePath.pathId,
+    grant,
+    isHidden
+  };
+}
+
+describeDb('courses granted through unpublished learning paths', () => {
+  it('hides a course the learner holds only through an unpublished path', async () => {
+    await withRollback(async (tx) => {
+      const { draftPathId, grant, isHidden } = await seedSharedCourse(tx);
+      await grant('LEARNING_PATH', { learningPathId: draftPathId });
+
+      expect(await isHidden()).toBe(true);
+    });
+  });
+
+  it('opens the course when the learner also holds it directly', async () => {
+    await withRollback(async (tx) => {
+      const { draftPathId, grant, isHidden } = await seedSharedCourse(tx);
+      await grant('LEARNING_PATH', { learningPathId: draftPathId });
+      await grant('INVITE');
+
+      expect(await isHidden()).toBe(false);
+    });
+  });
+
+  it('opens the course when a published path grants it too', async () => {
+    await withRollback(async (tx) => {
+      const { draftPathId, livePathId, grant, isHidden } = await seedSharedCourse(tx);
+      await grant('LEARNING_PATH', { learningPathId: draftPathId });
+      await grant('LEARNING_PATH', { learningPathId: livePathId });
+
+      expect(await isHidden()).toBe(false);
+    });
+  });
+
+  it('is false for a learner with no live grant at all', async () => {
+    await withRollback(async (tx) => {
+      const { draftPathId, grant, isHidden } = await seedSharedCourse(tx);
+
+      expect(await isHidden()).toBe(false);
+
+      await grant('LEARNING_PATH', { learningPathId: draftPathId, revokedAt: AT });
+
+      expect(await isHidden()).toBe(false);
+    });
+  });
+
+  it('reads only live grants: a revoked direct grant leaves the path grants to decide', async () => {
+    await withRollback(async (tx) => {
+      const { draftPathId, livePathId, grant, isHidden } = await seedSharedCourse(tx);
+      await grant('INVITE', { revokedAt: AT });
+      await grant('LEARNING_PATH', { learningPathId: draftPathId });
+
+      expect(await isHidden()).toBe(true);
+
+      await grant('LEARNING_PATH', { learningPathId: livePathId });
+
+      expect(await isHidden()).toBe(false);
+    });
+  });
+
+  it('opens the course once its path is published', async () => {
+    await withRollback(async (tx) => {
+      const { draftPathId, grant, isHidden } = await seedSharedCourse(tx);
+      await grant('LEARNING_PATH', { learningPathId: draftPathId });
+
+      await tx.execute(sql`UPDATE learning_path SET is_published = true WHERE id = ${draftPathId}`);
+
+      expect(await isHidden()).toBe(false);
+    });
+  });
+
+  it('leaves an unpublished path out of the paths that hold the course for a member', async () => {
+    await withRollback(async (tx) => {
+      const { courseId, learnerId, draftPathId, livePathId } = await seedSharedCourse(tx);
+      await joinPath(tx, draftPathId, learnerId, AT);
+      await joinPath(tx, livePathId, learnerId, AT);
+
+      const paths = await getPathsContainingCourseForMember(courseId, learnerId, tx);
+      expect(paths.map((path) => path.id)).toEqual([livePathId]);
+
+      await tx.execute(sql`UPDATE learning_path SET is_published = false WHERE id = ${livePathId}`);
+
+      expect(await getPathsContainingCourseForMember(courseId, learnerId, tx)).toEqual([]);
     });
   });
 });

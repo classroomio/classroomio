@@ -1,6 +1,6 @@
 /**
  * getLearnerPathSummaries leaves out tutor memberships, removed memberships,
- * other-org memberships, and inactive or unpublished courses.
+ * other-org memberships, unpublished paths, and inactive or unpublished courses.
  *
  * Skipped when no database URL is available.
  */
@@ -33,7 +33,7 @@ const describeDb = hasDatabase ? describe : describe.skip;
 const AT = '2026-01-01T00:00:00.000Z';
 
 describeDb('getLearnerPathSummaries', () => {
-  it('excludes tutor, removed and other-org memberships plus inactive and unpublished courses', async () => {
+  it('excludes tutor, removed, other-org and unpublished-path memberships plus inactive and unpublished courses', async () => {
     await withRollback(async (tx) => {
       const orgId = await insertOrganization(tx, 'summaries-org');
       const otherOrgId = await insertOrganization(tx, 'summaries-other-org');
@@ -58,6 +58,10 @@ describeDb('getLearnerPathSummaries', () => {
       const { pathId: otherOrgPathId } = await insertPath(tx, otherOrgId, 'Other org path');
       await addPathCourses(tx, otherOrgPathId, [otherOrgCourse.courseId]);
       await joinPath(tx, otherOrgPathId, studentId, AT);
+
+      const { pathId: draftPathId } = await insertPath(tx, orgId, 'Unpublished path', { isPublished: false });
+      await addPathCourses(tx, draftPathId, [active.courseId]);
+      await joinPath(tx, draftPathId, studentId, AT);
 
       const summaries = await getLearnerPathSummaries({ orgId, profileId: studentId, limit: 10 }, tx);
 

@@ -504,7 +504,11 @@ const learningPathHandler: InviteLinkHandler = {
     const learningPath = requireLearningPath(context);
     const pathKey = learningPath.publicId ?? learningPath.id;
 
-    return context.invite.roleId === ROLE.STUDENT ? `/lms/paths/${pathKey}` : `/paths/${pathKey}`;
+    if (context.invite.roleId !== ROLE.STUDENT) {
+      return `/paths/${pathKey}`;
+    }
+
+    return learningPath.isPublished ? `/lms/paths/${pathKey}` : '/lms';
   }
 };
 

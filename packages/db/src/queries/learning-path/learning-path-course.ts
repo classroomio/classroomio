@@ -635,9 +635,10 @@ export async function isCourseInPath(
 }
 
 /**
- * Active learning paths the member is enrolled in that show the given course
- * to learners. A path where the course is unpublished is not returned: the
- * course is not part of it for learners.
+ * Active, published learning paths the member is enrolled in that show the
+ * given course to learners. A path where the course is unpublished is not
+ * returned: the course is not part of it for learners. An unpublished path is
+ * hidden from its learners, so it neither locks the course nor tracks progress.
  */
 export async function getPathsContainingCourseForMember(
   courseId: string,
@@ -659,7 +660,8 @@ export async function getPathsContainingCourseForMember(
           pathCourseIsActiveSql(),
           eq(schema.learningPathMember.profileId, profileId),
           isNull(schema.learningPathMember.removedAt),
-          eq(schema.learningPath.status, 'ACTIVE')
+          eq(schema.learningPath.status, 'ACTIVE'),
+          eq(schema.learningPath.isPublished, true)
         )
       );
 

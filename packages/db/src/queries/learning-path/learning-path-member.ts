@@ -932,7 +932,7 @@ export interface TProgressReconcileMember {
 }
 
 /**
- * Unfinished students whose learning-path progress cache may have drifted
+ * Unfinished students of published paths whose learning-path progress cache may have drifted
  * without an event: those active or enrolled since `activeSinceIso`, and every
  * unfinished student of a path whose courses changed since
  * `contentChangedSinceIso`: a course edited or deleted (deleting one can
@@ -948,7 +948,7 @@ export async function listMembersForProgressReconcile(
     const rows = await dbClient.execute<{ learning_path_id: string; profile_id: string }>(sql`
       SELECT lpm.learning_path_id, lpm.profile_id
       FROM ${schema.learningPathMember} lpm
-      JOIN ${schema.learningPath} lp ON lp.id = lpm.learning_path_id AND lp.status = 'ACTIVE'
+      JOIN ${schema.learningPath} lp ON lp.id = lpm.learning_path_id AND lp.status = 'ACTIVE' AND lp.is_published
       WHERE lpm.removed_at IS NULL
         AND lpm.role_id = ${ROLE.STUDENT}
         AND lpm.status <> 'COMPLETED'

@@ -1,7 +1,7 @@
 ---
 title: 'Send signed-in students straight to your learning portal'
 description: 'Choose where signed-in students land when they open your academy homepage, who still sees the landing page, and what happens when a destination becomes unavailable.'
-last_reviewed: '2026-11-13'
+last_reviewed: '2026-12-11'
 ---
 
 If your academy works as a private learning portal, your signed-in students should not have to click through marketing copy first. **Student home** picks where they land when they open your academy homepage: your Dashboard, My Learning, Certificates, or a specific course.
@@ -41,18 +41,20 @@ Students also land on the student home when they:
 - Click **Continue Learning** on your course catalog or a course page.
 - Sign in at `app.classroomio.com` and select your academy on the **Pick an academy to continue** page, or under **Learning** in the organization switcher.
 
-Students who open an explicit link — a course, a lesson, an invite link, or a page under `/lms` — go where the link points. The one exception is an invite link to a course that is not published yet: a student who joins lands on their **Dashboard** instead, while staff invite links still open the draft course.
+Students who open an explicit link — a course, a lesson, an invite link, or a page under `/lms` — go where the link points. The exception is an invite link to a course or learning path that is not published yet: a student who joins lands on their **Dashboard** instead, while staff invite links still open the draft course or the path's admin pages.
 
 ## What students see for a course destination
 
 When you pick a course, each student lands as close to it as they are allowed:
 
-| Student                                                    | Destination                                                                  |
-| ---------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Already enrolled in the course                             | Their first unfinished lesson or exercise                                    |
-| Not enrolled, and the course type is **Public**            | Straight into its first lesson — public courses open without a join step     |
-| Not enrolled, free course that is open for self-enrollment | A focused **Join course** screen — one click, then straight into the lessons |
-| Not enrolled, paid, invite-only, or closed course          | The Dashboard                                                                |
+| Student                                                                               | Destination                                                                  |
+| ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Already enrolled in the course (other than only through an unpublished learning path) | Their first unfinished lesson or exercise                                    |
+| Not enrolled, and the course type is **Public**                                       | Straight into its first lesson — public courses open without a join step     |
+| Not enrolled, free course that is open for self-enrollment                            | A focused **Join course** screen — one click, then straight into the lessons |
+| Not enrolled, paid, invite-only, or closed course                                     | The Dashboard                                                                |
+
+A student who holds the course only through a learning path you have unpublished is treated as not enrolled until you publish the path.
 
 The course type decides before the price does: a **Public** course always opens straight away, even when it is free to join. Every other course type offers the **Join course** screen when it is free and open for self-enrollment. New students confirm there, so nobody is enrolled without asking.
 

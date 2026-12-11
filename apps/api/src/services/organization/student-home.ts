@@ -1,5 +1,5 @@
 import { AppError, ErrorCodes } from '@api/utils/errors';
-import { canProfileReachCourse } from '@api/services/course/access';
+import { canProfileReachPublishedCourse } from '@api/services/course/access';
 import { env } from '@cio/core/config/env';
 import {
   countStudentHomeCourseOptions,
@@ -137,7 +137,7 @@ export async function resolveStudentHomePath(orgId: string, profileId: string): 
     return LMS_FALLBACK_PATH;
   }
 
-  if (await canProfileReachCourse(course.id, profileId)) {
+  if (await canProfileReachPublishedCourse(course.id, profileId)) {
     return `/courses/${course.id}/lessons?next=true`;
   }
 

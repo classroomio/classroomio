@@ -395,6 +395,24 @@ describe('learning path tools', () => {
     }
   });
 
+  it('tells the agent that a student member gets a 404 while the path is unpublished', () => {
+    const tools = registerTools(createClient());
+
+    expect(tools.get('get_learning_path')!.description).toMatch(/404 while the path itself is unpublished/);
+  });
+
+  it('get_learning_path surfaces the 404 a student member gets for an unpublished path', async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse({ success: false, error: 'Learning path not found', code: 'LEARNING_PATH_NOT_FOUND' }, 404)
+    );
+    const tools = registerTools(createClient());
+
+    await expect(tools.get('get_learning_path')!.handler({ pathId: PATH_ID })).rejects.toMatchObject({
+      status: 404,
+      code: 'LEARNING_PATH_NOT_FOUND'
+    });
+  });
+
   it.each(TOOL_CASES)('$tool calls $request.method $request.pathname', async ({ tool, args, request }) => {
     const tools = registerTools(createClient());
 

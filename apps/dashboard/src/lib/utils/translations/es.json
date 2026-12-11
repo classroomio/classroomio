@@ -9054,7 +9054,7 @@
       },
       "publishing": {
         "legend": "Publicación",
-        "desc": "Haz visible esta ruta de aprendizaje para los estudiantes. Las rutas privadas nunca aparecen en tu página de inicio. Publicar la ruta también publica los cursos no publicados que impartes o administras en ella. Las plantillas, los cursos de cumplimiento sin fecha límite y los cursos de pago sin enlace de pago siguen sin publicar.",
+        "desc": "Haz visible esta ruta de aprendizaje para los estudiantes. Las rutas privadas nunca aparecen en tu página de inicio. Mientras no esté publicada, los estudiantes que ya están en ella tampoco pueden verla. Publicar la ruta también publica los cursos no publicados que impartes o administras en ella. Las plantillas, los cursos de cumplimiento sin fecha límite y los cursos de pago sin enlace de pago siguen sin publicar.",
         "published": "Publicado",
         "unpublished": "No publicado"
       },

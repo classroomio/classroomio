@@ -30,6 +30,47 @@ export function courseGrantIsLiveSql(params: {
 }
 
 /**
+ * Whether an enrollment grant opens its course to the learner as far as
+ * publishing goes. A grant from a learning path opens the course only while
+ * that path is published, the way an unpublished course does not open for its
+ * students; every other source always does. Pass the grant's table alias.
+ */
+export function grantOpensCourseSql(grant: SQL): SQL<boolean> {
+  return sql<boolean>`(${grant}.source <> 'LEARNING_PATH' OR ${grant}.learning_path_id IS NULL OR EXISTS (
+    SELECT 1 FROM ${schema.learningPath} grant_path
+    WHERE grant_path.id = ${grant}.learning_path_id
+      AND grant_path.is_published
+  ))`;
+}
+
+/**
+ * `courseGrantIsLiveSql` limited to grants that open the course
+ * (`grantOpensCourseSql`): a course the learner reaches only through
+ * unpublished learning paths does not count.
+ */
+export function courseGrantOpensSql(params: {
+  courseId: SQLWrapper | string;
+  profileId: string;
+  groupmemberId: SQLWrapper;
+}): SQL<boolean> {
+  const { courseId, profileId, groupmemberId } = params;
+
+  return sql<boolean>`(EXISTS (
+    SELECT 1 FROM ${schema.courseEnrollmentGrant} live_grant
+    WHERE live_grant.course_id = ${courseId}
+      AND live_grant.profile_id = ${profileId}
+      AND live_grant.revoked_at IS NULL
+      AND ${grantOpensCourseSql(sql`live_grant`)}
+  ) OR (
+    ${groupmemberId} IS NOT NULL AND NOT EXISTS (
+      SELECT 1 FROM ${schema.courseEnrollmentGrant} any_grant
+      WHERE any_grant.course_id = ${courseId}
+        AND any_grant.profile_id = ${profileId}
+    )
+  ))`;
+}
+
+/**
  * Whether the course page opens for the profile as far as publishing goes: the
  * course is published, or the profile is on its team (group ADMIN or TUTOR).
  * Pass the alias a raw query uses; defaults to the table name.

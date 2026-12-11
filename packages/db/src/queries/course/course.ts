@@ -36,7 +36,7 @@ import { toContainsPattern } from '@db/utils/like-pattern';
 import { contentWriteBumpsTimestamp } from './content-timestamp';
 import { getCourseContentItems, type CourseContentItemRow } from './content';
 import { isActivityCompletedSql, isExerciseCompletedSql } from './progression';
-import { courseGrantIsLiveSql, courseOpensForMemberSql } from './learner-access';
+import { courseGrantOpensSql, courseOpensForMemberSql } from './learner-access';
 import { getUpcomingSessionsForCourseIds, type CourseUpcomingSession } from './session';
 import { resolveCourseBannerImage } from '@cio/utils/functions';
 
@@ -1307,6 +1307,10 @@ export async function searchOrgCourses(orgId: string, search: string, limit: num
   }
 }
 
+/**
+ * Searches the published courses a learner can open in the org: on the course team, through a grant that opens
+ * the course (`courseGrantOpensSql`), or through a cohort that includes it. Powers the LMS palette.
+ */
 export async function searchLmsCourses(
   orgId: string,
   profileId: string,
@@ -1315,6 +1319,15 @@ export async function searchLmsCourses(
 ): Promise<TSearchOrgCourse[]> {
   try {
     const searchValue = `%${search.trim()}%`;
+    const opensThroughGrant = courseGrantOpensSql({
+      courseId: schema.course.id,
+      profileId,
+      groupmemberId: schema.groupmember.id
+    });
+    const opensForGroupMember = and(
+      isNotNull(schema.groupmember.id),
+      or(inArray(schema.groupmember.roleId, [ROLE.ADMIN, ROLE.TUTOR]), opensThroughGrant)
+    );
 
     const result = await db
       .select({
@@ -1348,7 +1361,7 @@ export async function searchLmsCourses(
           eq(schema.group.organizationId, orgId),
           eq(schema.course.status, 'ACTIVE'),
           eq(schema.course.isPublished, true),
-          or(isNotNull(schema.groupmember.id), isNotNull(schema.programMember.id)),
+          or(opensForGroupMember, isNotNull(schema.programMember.id)),
           or(ilike(schema.course.title, searchValue), ilike(schema.course.description, searchValue))
         )
       )
@@ -1412,7 +1425,7 @@ export const getEnrolledCourses = async ({
       .groupBy(schema.courseCompletionRecord.courseId, schema.courseCompletionRecord.profileId)
       .as('latest_enrolled_course_compliance_cycles');
 
-    const liveGrant = courseGrantIsLiveSql({
+    const opensThroughGrant = courseGrantOpensSql({
       courseId: schema.course.id,
       profileId,
       groupmemberId: schema.groupmember.id
@@ -1421,7 +1434,7 @@ export const getEnrolledCourses = async ({
       ? isNotNull(schema.groupmember.id)
       : and(
           isNotNull(schema.groupmember.id),
-          or(inArray(schema.groupmember.roleId, [ROLE.ADMIN, ROLE.TUTOR]), liveGrant)
+          or(inArray(schema.groupmember.roleId, [ROLE.ADMIN, ROLE.TUTOR]), opensThroughGrant)
         );
     const isProgramStaffOffCourse = and(
       isNull(schema.groupmember.id),

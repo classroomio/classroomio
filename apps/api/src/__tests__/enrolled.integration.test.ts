@@ -284,6 +284,10 @@ async function joinDataScience(tx: DbOrTxClient, scenario: Scenario) {
   }
 }
 
+async function setPathPublished(tx: DbOrTxClient, pathId: string, isPublished: boolean) {
+  await tx.execute(sql`UPDATE learning_path SET is_published = ${isPublished} WHERE id = ${pathId}`);
+}
+
 describe.skipIf(!hasDatabase)('getEnrolled (database)', () => {
   it('lists paths and standalone courses, most recently active first', async () => {
     await withScenario(async (tx, scenario) => {
@@ -332,6 +336,60 @@ describe.skipIf(!hasDatabase)('getEnrolled (database)', () => {
           AND course_id IN (${scenario.courses.excel.courseId}, ${scenario.courses.python.courseId})`);
 
       expect(toRows(await readFeed(tx, scenario))).toEqual(outsideDataScience);
+    });
+  }, 30000);
+
+  it('drops an unpublished path and the courses only it grants, keeping a course also held directly', async () => {
+    await withScenario(async (tx, scenario) => {
+      await joinDataScience(tx, scenario);
+      await setPathPublished(tx, scenario.dataScience.pathId, false);
+
+      const page = await readFeed(tx, scenario);
+
+      expect(toRows(page)).toEqual(outsideDataScience.filter((row) => row[1] !== 'Removed'));
+      expect(page.counts.byKind).toEqual({ course: 3, learningPath: 1 });
+    });
+  }, 30000);
+
+  it('brings an unpublished path and its courses back once it is published again', async () => {
+    await withScenario(async (tx, scenario) => {
+      await joinDataScience(tx, scenario);
+      const joined = toRows(await readFeed(tx, scenario));
+      await setPathPublished(tx, scenario.dataScience.pathId, false);
+      await setPathPublished(tx, scenario.dataScience.pathId, true);
+
+      const republished = toRows(await readFeed(tx, scenario));
+
+      expect(republished).toEqual(joined);
+      expect(republished.map((row) => row[1])).toContain('Data Science');
+    });
+  }, 30000);
+
+  it('shows a course shared with an unpublished path inside the published path that also holds it', async () => {
+    await withScenario(async (tx, scenario) => {
+      await joinDataScience(tx, scenario);
+      const pythonTrack = await insertPath(tx, scenario.orgId, 'Python track');
+      await addPathCourses(tx, pythonTrack.pathId, [scenario.courses.python.courseId]);
+      await joinPath(tx, pythonTrack.pathId, scenario.ada, '2026-09-29T00:00:00Z');
+      await insertGrant(
+        tx,
+        {
+          groupMemberId: scenario.members.python,
+          courseId: scenario.courses.python.courseId,
+          profileId: scenario.ada,
+          source: 'LEARNING_PATH',
+          grantedAt: '2026-09-29T00:00:00Z'
+        },
+        { learningPathId: pythonTrack.pathId }
+      );
+      await setPathPublished(tx, scenario.dataScience.pathId, false);
+
+      const rows = toRows(await readFeed(tx, scenario));
+      const names = rows.map((row) => row[1]);
+
+      expect(rows.find((row) => row[1] === 'Python track')).toEqual(['learning_path', 'Python track', 0, 1, 0, false]);
+      expect(names).not.toContain('Data Science');
+      expect(names).not.toContain('Python');
     });
   }, 30000);
 

@@ -290,7 +290,7 @@ type TLearnerPathSummaryRow = {
 
 /**
  * One learner's path summaries in a single statement: every STUDENT,
- * non-removed membership in an ACTIVE org path with the courses learners see,
+ * non-removed membership in an ACTIVE, published org path with the courses learners see,
  * in path order, and whether each counts as done (the same rules as the
  * enrolled feed and the journey). Tutors, removed memberships, and
  * unpublished or deleted courses are excluded.
@@ -311,6 +311,7 @@ export async function getLearnerPathSummaries(
           AND lpm.role_id = ${ROLE.STUDENT}
           AND lp.organization_id = ${input.orgId}
           AND lp.status = 'ACTIVE'
+          AND lp.is_published
         ORDER BY lpm.enrolled_at DESC, lp.id ASC
         LIMIT ${input.limit}
       ),

@@ -385,7 +385,7 @@ They call `/public-api/v1/learning-paths`. Path tools work with UUIDs or 8-chara
 | `list_learning_path_available_courses` | read | active courses not yet in the path (PUBLIC-type ones are listed but can't be added; a tutor sees only courses they are a member of); paged |
 | `add_learning_path_courses` | write | `courseIds`, appended in order; existing students are granted them |
 | `reorder_learning_path_courses` | write, idempotent | full ordered course ID list |
-| `remove_learning_path_course` | destructive | unlinks the course; members keep their course access and progress, including access the path granted |
+| `remove_learning_path_course` | destructive | unlinks the course; members keep their course access and progress, including access the path granted (which opens the course while the path is published) |
 | `list_learning_path_members` | read | paged (`search`, `roleId`, `status`); returns `{ data, pagination, enrolledTotal }` |
 | `get_learning_path_member` | read | one member with progress in each published course; takes the member id, not the profile id |
 | `add_learning_path_members` | write | by `profileId` or `email`, as student (3) or tutor (2); give tutors by `profileId`; more than 50 are normally queued and return `mode: "queued"` with a `jobId`; running out of student seats returns 403 `UPGRADE_REQUIRED`, or, if seats run out while a bulk add runs, the rest are reported in `failed` as `QUOTA_EXCEEDED` |
@@ -408,7 +408,7 @@ Some MCP clients keep the tool list from when you first connected. If a new tool
 Who the key acts as:
 
 - Most path tools need the API key creator to be an org admin or a tutor on the path, otherwise 403.
-- `get_learning_path` also works for any active member of the path, including an org tutor who is only a student on it; for anyone who is not a tutor on the path or an org admin, `certificatesIssued` is 0 and the courses list only the published ones.
+- `get_learning_path` also works for any active member of the path, including an org tutor who is only a student on it; for anyone who is not a tutor on the path or an org admin, `certificatesIssued` is 0 and the courses list only the published ones. While the path is unpublished it returns 404 `LEARNING_PATH_NOT_FOUND` to a student member, as an unpublished course does.
 - Creating and deleting a path is org-admin only.
 - Adding, promoting, demoting or removing a tutor needs an org admin.
 - Listing shows org admins every path and tutors only the paths they are a tutor on.
@@ -448,7 +448,7 @@ Cohort tools act as the person who created the API key and follow the same rules
 - `get_org_goals_overview` needs the key creator to be an org admin or tutor.
 - `list_my_enrolled_cohorts` and `list_my_cohort_goals` return the key creator's own data in the key's organization.
 
-`list_my_enrollments` returns the key creator's own unfinished courses and learning paths in the key's organization, the same list as their My Learning page. A course inside a learning path they joined as a student is counted in that path's row, and finished items are not listed. It takes `page` and `limit` (default 20, max 100), `status` (`all`, `not_started` or `in_progress`), `kind` (`all`, `course` or `learning_path`), `search`, `sort` (`recent`, `name`, `progress` or `enrolled`; default `recent`) and `order` (default `desc`, or `asc` for `name`), and returns `{ data, pagination, counts }`. It needs the `course:read` scope.
+`list_my_enrollments` returns the key creator's own unfinished courses and learning paths in the key's organization, the same list as their My Learning page. A course inside a published learning path they joined as a student is counted in that path's row (one they also hold on their own that sits in an unpublished path is its own row), and finished items are not listed. Unpublished learning paths are not listed, and neither are courses the creator reaches only through them. It takes `page` and `limit` (default 20, max 100), `status` (`all`, `not_started` or `in_progress`), `kind` (`all`, `course` or `learning_path`), `search`, `sort` (`recent`, `name`, `progress` or `enrolled`; default `recent`) and `order` (default `desc`, or `asc` for `name`), and returns `{ data, pagination, counts }`. It needs the `course:read` scope.
 
 `add_cohort_members` adds tutors and joined students directly; any other student is emailed an organization invite carrying the cohort (a new email takes a seat) and is reported in `invited[]`. A student entry whose email or profile belongs to an admin or tutor fails with `STAFF_CANNOT_ENROLL`, and a `profileId` sent with someone else's `email` fails with `VALIDATION_ERROR`; both are reported in `errors[]`. `invite_students_to_cohort` is the dashboard invite flow (organization invites plus emails); `revoke_cohort_invite` is the dashboard's **Remove from invitation** action, removing only that cohort from a pending student's organization invite and revoking the invite only when nothing else is left on it.
 

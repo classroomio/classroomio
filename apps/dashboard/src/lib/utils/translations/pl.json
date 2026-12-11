@@ -9054,7 +9054,7 @@
       },
       "publishing": {
         "legend": "Publikacja",
-        "desc": "Spraw, aby ta ścieżka była widoczna dla uczniów. Prywatne ścieżki nigdy nie pojawiają się na stronie głównej. Opublikowanie ścieżki publikuje również jej nieopublikowane kursy, które prowadzisz lub którymi zarządzasz. Szablony, kursy zgodności bez terminu i płatne kursy bez linku do płatności pozostają nieopublikowane.",
+        "desc": "Spraw, aby ta ścieżka była widoczna dla uczniów. Prywatne ścieżki nigdy nie pojawiają się na stronie głównej. Dopóki jest nieopublikowana, uczniowie, którzy do niej należą, również jej nie widzą. Opublikowanie ścieżki publikuje również jej nieopublikowane kursy, które prowadzisz lub którymi zarządzasz. Szablony, kursy zgodności bez terminu i płatne kursy bez linku do płatności pozostają nieopublikowane.",
         "published": "Opublikowana",
         "unpublished": "Nieopublikowana"
       },

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ROLE } from '@cio/utils/constants';
 import { ErrorCodes } from '@api/utils/errors';
 import type { TLearningPath, TLearningPathMember } from '@cio/db/types';
 import type { TPathJourneyCourse } from '@cio/db/queries/learning-path';
@@ -31,11 +32,15 @@ const path = {
   description: 'Learn data',
   coverImage: null,
   sequentialUnlock: true,
-  certificate: { isDownloadable: true }
+  certificate: { isDownloadable: true },
+  isPublished: true
 } as unknown as TLearningPath;
+
+const unpublishedPath = { ...path, isPublished: false } as TLearningPath;
 
 const member = {
   id: 'member-1',
+  roleId: ROLE.STUDENT,
   status: 'COMPLETED',
   enrolledAt: '2026-09-01 00:00:00+00',
   completedAt: '2026-09-20 00:00:00+00'
@@ -234,6 +239,33 @@ describe('getPathJourneyService', () => {
       statusCode: 404
     });
     expect(mocks.getPathJourney).not.toHaveBeenCalled();
+  });
+
+  it('returns 404 to a student member of an unpublished path, as for an unpublished course', async () => {
+    await expect(getPathJourneyService(unpublishedPath, member, 'ada')).rejects.toMatchObject({
+      code: ErrorCodes.LEARNING_PATH_NOT_FOUND,
+      statusCode: 404
+    });
+    expect(mocks.getPathJourney).not.toHaveBeenCalled();
+  });
+
+  it('shows an unpublished path to its tutor', async () => {
+    const tutor = { ...member, roleId: ROLE.TUTOR, status: 'NOT_STARTED', completedAt: null } as TLearningPathMember;
+    mocks.getPathJourney.mockResolvedValue(journeyRows([course('a', false)]));
+
+    const journey = await getPathJourneyService(unpublishedPath, tutor, 'tutor-1');
+
+    expect(journey.path.id).toBe('path-1');
+    expect(mocks.getPathJourney).toHaveBeenCalledWith(expect.objectContaining({ profileId: 'tutor-1' }));
+  });
+
+  it('shows an unpublished path to an org admin who is enrolled in it', async () => {
+    mocks.getMemberByPathAndProfile.mockResolvedValue(member);
+    mocks.getPathJourney.mockResolvedValue(journeyRows([course('a', true)]));
+
+    const journey = await getPathJourneyService(unpublishedPath, null, 'admin-1');
+
+    expect(journey.path.id).toBe('path-1');
   });
 });
 

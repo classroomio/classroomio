@@ -2,6 +2,7 @@ import { AppError, ErrorCodes, throwAsInternal } from '@api/utils/errors';
 import { orgHasCertificatesEnabled } from '@api/utils/plan-features';
 import { getLearningPathCertificate, getMemberByPathAndProfile, getPathJourney } from '@cio/db/queries/learning-path';
 import type { TLearningPath, TLearningPathMember } from '@cio/db/types';
+import { ROLE } from '@cio/utils/constants';
 
 type TPathJourneyStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED';
 
@@ -66,7 +67,9 @@ export function summarizeJourney(
  *
  * `member` is the membership the route middleware resolved. Org admins pass
  * through that middleware without one, so an admin who is also enrolled is
- * looked up here.
+ * looked up here. A student member of an unpublished path gets a 404, the way
+ * a student of an unpublished course does; org admins and path tutors still
+ * see it.
  */
 export async function getPathJourneyService(
   path: TLearningPath,
@@ -78,6 +81,10 @@ export async function getPathJourneyService(
 
     if (!activeMember) {
       throw new AppError('You are not enrolled in this learning path', ErrorCodes.LEARNING_PATH_MEMBER_NOT_FOUND, 404);
+    }
+
+    if (activeMember.roleId === ROLE.STUDENT && !path.isPublished) {
+      throw new AppError('Learning path not found', ErrorCodes.LEARNING_PATH_NOT_FOUND, 404);
     }
 
     const certificatesEnabled = await orgHasCertificatesEnabled(path.organizationId);
