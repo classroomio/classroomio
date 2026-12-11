@@ -15,7 +15,8 @@ vi.mock('../../../../../../packages/jobs/dist/queues/factories.js', () => ({
 vi.mock('@cio/jobs', () => ({
   isRedisConfigured: mocks.isRedisConfigured,
   enqueueLearningPathProgressSync: mocks.enqueueLearningPathProgressSync,
-  LEARNING_PATH_SYNC_DEBOUNCE_MS: 5_000
+  LEARNING_PATH_SYNC_DEBOUNCE_MS: 5_000,
+  LEARNING_PATH_SYNC_RETRY_DELAY_MS: 60_000
 }));
 
 vi.mock('@cio/core/services/learning-path/progress-sync', () => ({
@@ -35,7 +36,7 @@ describe('scheduleLearningPathProgressSync', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.enqueueLearningPathProgressSync.mockResolvedValue('job-1');
-    mocks.syncLearningPathMembersProgress.mockResolvedValue({ synced: 1, failed: 0 });
+    mocks.syncLearningPathMembersProgress.mockResolvedValue({ synced: 1, failed: 0, failedProfileIds: [] });
   });
 
   it('hands the sync to the worker when Redis is configured', async () => {
@@ -114,6 +115,29 @@ describe('scheduleLearningPathProgressSync', () => {
       await vi.advanceTimersByTimeAsync(5_000);
 
       expect(mocks.syncLearningPathMembersProgress).toHaveBeenCalledTimes(2);
+    });
+
+    it('syncs the members that failed again after the retry delay, three runs in all', async () => {
+      mocks.syncLearningPathMembersProgress.mockResolvedValue({
+        synced: 1,
+        failed: 1,
+        failedProfileIds: ['profile-2']
+      });
+      const retryPayload = { pathId: 'path-a', profileIds: ['profile-2'] };
+
+      scheduleLearningPathProgressSync({ pathId: 'path-a' });
+      await vi.advanceTimersByTimeAsync(5_000);
+
+      expect(mocks.syncLearningPathMembersProgress).toHaveBeenCalledTimes(1);
+
+      await vi.advanceTimersByTimeAsync(60_000);
+
+      expect(mocks.syncLearningPathMembersProgress).toHaveBeenCalledTimes(2);
+      expect(mocks.syncLearningPathMembersProgress).toHaveBeenLastCalledWith(retryPayload);
+
+      await vi.advanceTimersByTimeAsync(120_000);
+
+      expect(mocks.syncLearningPathMembersProgress).toHaveBeenCalledTimes(3);
     });
 
     it('syncs named members at once', async () => {

@@ -65,9 +65,10 @@ describe('EnrolledFeed.load', () => {
 
     await feed.load('org-1', { limit: 12, status: 'in_progress', sort: 'name', order: 'asc', search: '' });
 
-    expect(enrolledGet).toHaveBeenCalledWith({
-      query: { limit: '12', status: 'in_progress', sort: 'name', order: 'asc', page: '1' }
-    });
+    expect(enrolledGet).toHaveBeenCalledWith(
+      { query: { limit: '12', status: 'in_progress', sort: 'name', order: 'asc', page: '1' } },
+      { headers: { 'cio-org-id': 'org-1' } }
+    );
     expect(keys(feed)).toEqual(['learning_path:p1', 'course:c1']);
     expect(feed.hasMore).toBe(true);
     expect(feed.scope).toEqual({ orgId: 'org-1', query: 'limit=12&status=in_progress&sort=name&order=asc' });
@@ -138,7 +139,10 @@ describe('EnrolledFeed.loadMore', () => {
     await feed.load('org-1', { sort: 'progress' });
     await feed.loadMore();
 
-    expect(enrolledGet).toHaveBeenLastCalledWith({ query: { sort: 'progress', page: '2' } });
+    expect(enrolledGet).toHaveBeenLastCalledWith(
+      { query: { sort: 'progress', page: '2' } },
+      { headers: { 'cio-org-id': 'org-1' } }
+    );
     expect(keys(feed)).toEqual(['course:c1', 'learning_path:p1', 'course:c2']);
     expect(feed.hasMore).toBe(false);
   });
@@ -152,6 +156,17 @@ describe('EnrolledFeed.loadMore', () => {
     await feed.loadMore();
 
     expect(keys(feed)).toEqual(['course:c1', 'course:c2', 'course:c3']);
+  });
+
+  it("requests the next page from the loaded list's organization, not the one the app switched to", async () => {
+    enrolledGet
+      .mockResolvedValueOnce(feedResponse([course('c1')], 1, 2))
+      .mockResolvedValueOnce(feedResponse([course('c2')], 2, 2));
+
+    await feed.load('org-1');
+    await feed.loadMore();
+
+    expect(enrolledGet).toHaveBeenLastCalledWith({ query: { page: '2' } }, { headers: { 'cio-org-id': 'org-1' } });
   });
 
   it('does nothing on the last page', async () => {
@@ -210,7 +225,7 @@ describe('EnrolledFeed.loadMore', () => {
 
     await feed.loadMore();
 
-    expect(enrolledGet).toHaveBeenLastCalledWith({ query: { page: '2' } });
+    expect(enrolledGet).toHaveBeenLastCalledWith({ query: { page: '2' } }, { headers: { 'cio-org-id': 'org-1' } });
     expect(keys(feed)).toEqual(['course:c1', 'course:c2']);
     expect(feed.loadMoreFailed).toBe(false);
   });

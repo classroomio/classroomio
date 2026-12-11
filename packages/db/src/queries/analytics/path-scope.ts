@@ -42,6 +42,13 @@ function complianceCycleWasCompleteSql(cycle: SQL, at: SQL): SQL {
 }
 
 /**
+ * When a compliance cycle was done: its completion date, or for a waived cycle the waiver date when it has none.
+ */
+function complianceCycleDoneAtSql(cycle: SQL): SQL {
+  return sql`(CASE WHEN ${cycle}.status = 'waived' THEN COALESCE(${cycle}.completed_at, ${cycle}.waived_at) ELSE ${cycle}.completed_at END)`;
+}
+
+/**
  * When a learner reached a path course: on enrollment when courses open in any order; once every course before it was
  * completed in a sequential path; or, for a course the learner holds outside the path, when that grant was given if
  * that came first. Never before the course joined the path. Reads `path_member_course_order` columns, with
@@ -191,10 +198,13 @@ export function pathMemberCtes(scope: AnalyticsScopeRef, periodStart: SQL): SQL 
         pc.path_added_at,
         pc.sequential_unlock,
         ${recordedCompleteSql} AS recorded_complete,
-        CASE WHEN co.type::text = 'COMPLIANCE' THEN latest_cycle.completed_at ELSE gm.completed_at END
+        CASE WHEN co.type::text = 'COMPLIANCE' THEN ${complianceCycleDoneAtSql(sql`latest_cycle`)} ELSE gm.completed_at END
           AS recorded_completed_at,
         ${recordedCompleteAtPeriodStartSql} AS recorded_complete_at_period_start,
-        CASE WHEN co.type::text = 'COMPLIANCE' THEN period_start_cycle.completed_at ELSE ${memberCompletedBeforePeriodStart} END
+        CASE
+          WHEN co.type::text = 'COMPLIANCE' THEN ${complianceCycleDoneAtSql(sql`period_start_cycle`)}
+          ELSE ${memberCompletedBeforePeriodStart}
+        END
           AS recorded_completed_at_period_start,
         lpmc.completed_at AS cached_completed_at,
         lpmc.unlocked_at AS cached_unlocked_at,
@@ -210,14 +220,14 @@ export function pathMemberCtes(scope: AnalyticsScopeRef, periodStart: SQL): SQL 
       LEFT JOIN learning_path_member_course lpmc
         ON lpmc.learning_path_member_id = pm.member_id AND lpmc.learning_path_course_id = pc.path_course_id
       LEFT JOIN LATERAL (
-        SELECT ccr.status, ccr.completed_at, ccr.valid_until
+        SELECT ccr.status, ccr.completed_at, ccr.valid_until, ccr.waived_at
         FROM course_completion_record ccr
         WHERE ccr.course_id = pc.course_id AND ccr.profile_id = pm.profile_id
         ORDER BY ccr.cycle_number DESC
         LIMIT 1
       ) latest_cycle ON true
       LEFT JOIN LATERAL (
-        SELECT ccr.status, ccr.completed_at, ccr.valid_until
+        SELECT ccr.status, ccr.completed_at, ccr.valid_until, ccr.waived_at
         FROM course_completion_record ccr
         WHERE ccr.course_id = pc.course_id
           AND ccr.profile_id = pm.profile_id

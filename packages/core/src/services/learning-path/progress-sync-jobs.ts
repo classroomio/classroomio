@@ -2,6 +2,7 @@ import {
   enqueueLearningPathProgressSync,
   isRedisConfigured,
   LEARNING_PATH_SYNC_DEBOUNCE_MS,
+  LEARNING_PATH_SYNC_RETRY_DELAY_MS,
   type TLearningPathProgressSyncPayload
 } from '@cio/jobs';
 import { listPathIdsContainingCourse } from '@cio/db/queries/learning-path';
@@ -10,12 +11,32 @@ import { syncLearningPathMembersProgress } from './progress-sync';
 
 const PATH_LOOKUP_ATTEMPTS = 3;
 const PATH_LOOKUP_RETRY_DELAY_MS = 500;
+const IN_PROCESS_SYNC_ATTEMPTS = 3;
 
 const pendingInProcessPathSyncs = new Map<string, ReturnType<typeof setTimeout>>();
 
-async function syncInProcess(payload: TLearningPathProgressSyncPayload): Promise<void> {
+/**
+ * Syncs in this process. Members whose sync failed are synced again after
+ * `LEARNING_PATH_SYNC_RETRY_DELAY_MS`, up to `IN_PROCESS_SYNC_ATTEMPTS` runs in all, as the worker
+ * retries them.
+ */
+async function syncInProcess(payload: TLearningPathProgressSyncPayload, attempt = 1): Promise<void> {
   try {
-    await syncLearningPathMembersProgress(payload);
+    const { failedProfileIds } = await syncLearningPathMembersProgress(payload);
+
+    if (failedProfileIds.length === 0) {
+      return;
+    }
+
+    if (attempt >= IN_PROCESS_SYNC_ATTEMPTS) {
+      console.error('syncLearningPathMembersProgress gave up on members', { ...payload, failedProfileIds });
+
+      return;
+    }
+
+    const retryPayload = { pathId: payload.pathId, profileIds: failedProfileIds };
+    const retryFailedMembers = () => void syncInProcess(retryPayload, attempt + 1);
+    setTimeout(retryFailedMembers, LEARNING_PATH_SYNC_RETRY_DELAY_MS);
   } catch (error) {
     console.error('syncLearningPathMembersProgress failed', payload, error);
   }

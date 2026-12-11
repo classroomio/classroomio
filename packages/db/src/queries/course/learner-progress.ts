@@ -128,23 +128,43 @@ export function courseIsCompleteSql(columns: {
 }
 
 /**
- * Whether a learner can download a course's certificate now: the plan includes
- * certificates, the course allows downloads, the learner's completion was
- * recorded, and their latest issued certificate for the course is not revoked
- * (reinstating restores it). `groupmember.completed_at` is never cleared, so a
- * certificate once earned stays available after staff change the course's
- * items. Same rule as the course certificate download guard.
+ * Whether a learner meets a course's certificate requirements now: the course has items that count
+ * and every one is done, before the certificate deadline when it sets one. Reads `course_progress`
+ * columns (`learnerCourseProgressCtes`). Same check as the download guard's current eligibility.
+ */
+export function courseMeetsCertificateRequirementsSql(columns: { courseCertificate: SQL; progress: SQL }): SQL {
+  const { courseCertificate, progress } = columns;
+  const total = sql`(${progress}.lessons_total + ${progress}.exercises_total + ${progress}.activities_total)`;
+  const completed = sql`(${progress}.lessons_completed + ${progress}.exercises_completed + ${progress}.activities_completed)`;
+  const deadline = sql`${courseCertificate}->>'deadline'`;
+
+  return sql`(${total} > 0
+    AND ${completed} >= ${total}
+    AND (${deadline} IS NULL
+      OR ${deadline} !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}'
+      OR now() <= (${deadline})::timestamptz))`;
+}
+
+/**
+ * Whether a learner can download a course's certificate now, by the rule of the course certificate
+ * download guard: the plan includes certificates, the course allows downloads, the learner earned the
+ * certificate before (`groupmember.certificate_earned_at`) or completed the course and meets its
+ * requirements now, and their latest issued certificate for the course is not revoked (reinstating
+ * restores it).
  */
 export function courseCertificateAvailableSql(columns: {
   certificatesEnabled: boolean;
   courseCertificate: SQL;
   memberCompletedAt: SQL;
+  memberCertificateEarnedAt: SQL;
+  meetsRequirementsNow: SQL;
   courseId: SQL;
   profileId: string;
 }): SQL {
   return sql`(${columns.certificatesEnabled}
     AND ${columns.courseCertificate}->>'isDownloadable' = 'true'
-    AND ${columns.memberCompletedAt} IS NOT NULL
+    AND (${columns.memberCertificateEarnedAt} IS NOT NULL
+      OR (${columns.memberCompletedAt} IS NOT NULL AND ${columns.meetsRequirementsNow}))
     AND NOT COALESCE((
       SELECT cci.revoked_at IS NOT NULL
       FROM ${schema.courseCertificateIssue} cci

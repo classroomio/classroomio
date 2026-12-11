@@ -305,7 +305,9 @@ function sanitizeLearningPathEmailHtml(data: TUpdateLearningPath): TUpdateLearni
 /**
  * Updates learning path properties. The welcome and certificate email HTML is sanitized before it is stored.
  * Publishing an unpublished path also publishes its courses (see `publishPathCourses`) unless
- * `publishOptions.publishCourses` is false, as it is for an API key that may not publish courses.
+ * `publishOptions.publishCourses` is false, as it is for an API key that may not publish courses. The
+ * courses go live first, while the path is still unpublished and its progress left alone, so no
+ * student is evaluated against part of the batch.
  * Re-syncs every student's progress when the change alters what it should be: sequential unlock
  * toggled (which courses are locked), the certificate switched on (students who already finished
  * receive theirs), or the path published (its progress is left as it is while unpublished).
@@ -318,6 +320,14 @@ export async function updateLearningPathService(
   publishOptions: TPathCoursePublishOptions = { eventSource: 'dashboard', publishCourses: true }
 ): Promise<TLearningPath> {
   try {
+    const publishesCoursesFirst = data.isPublished === true && publishOptions.publishCourses;
+    const pathBeforeUpdate = publishesCoursesFirst ? await resolveLearningPath(pathId) : null;
+
+    if (pathBeforeUpdate && !pathBeforeUpdate.isPublished) {
+      await assertCanManageLearningPath(pathBeforeUpdate, userId, orgRoles);
+      await publishPathCourses(pathBeforeUpdate.id, userId, publishOptions.eventSource);
+    }
+
     const { updated, sequentialUnlockChanged, certificateEnabled, publishedNow } = await db.transaction(async (tx) => {
       const path = await resolveLearningPath(pathId, tx);
       await assertCanManageLearningPath(path, userId, orgRoles, tx);
@@ -373,10 +383,6 @@ export async function updateLearningPathService(
 
       return { updated, sequentialUnlockChanged, certificateEnabled, publishedNow };
     });
-
-    if (publishedNow && publishOptions.publishCourses) {
-      await publishPathCourses(updated.id, userId, publishOptions.eventSource);
-    }
 
     const needsProgressSync = sequentialUnlockChanged || certificateEnabled || publishedNow;
     if (needsProgressSync) {

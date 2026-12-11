@@ -42,6 +42,8 @@ type CourseOptions = {
   courseStatus?: string;
   downloadable?: boolean;
   completedAt?: string | null;
+  /** Whether the learner still has every lesson done; defaults to true once the course is completed. */
+  lessonsDone?: boolean;
   grantRevokedAt?: string;
 };
 
@@ -84,6 +86,10 @@ async function seedOrg(tx: DbOrTxClient) {
 
     if (completedAt) {
       await recordCourseCompletion(tx, groupMemberId, completedAt);
+    }
+
+    if (completedAt && options.lessonsDone !== false) {
+      await completeLessons(tx, course.lessonIds, profileId, completedAt);
     }
 
     return { ...course, groupMemberId };
@@ -263,6 +269,20 @@ describe.skipIf(!hasDatabase)('getEarnedCertificates (database)', () => {
       expect(toAvailability(revoked)).toEqual([false]);
 
       await setCourseCertificateRevokedAt(tx, issueId, null);
+      expect(toAvailability(await readCertificates(tx, { orgId, profileId: ada }))).toEqual([true]);
+    });
+  }, 30000);
+
+  it('offers a completed course certificate only when it was earned or the learner meets the course now', async () => {
+    await withRollback(async (tx) => {
+      const { ada, orgId, takeCourse } = await seedOrg(tx);
+
+      const course = await takeCourse('Excel', { completedAt: '2026-09-05T00:00:00Z', lessonsDone: false });
+      const unmet = await readCertificates(tx, { orgId, profileId: ada });
+      expect(toTitles(unmet)).toEqual(['course:Excel']);
+      expect(toAvailability(unmet)).toEqual([false]);
+
+      await earnCourseCertificate(tx, course.groupMemberId, '2026-09-05T00:00:00Z');
       expect(toAvailability(await readCertificates(tx, { orgId, profileId: ada }))).toEqual([true]);
     });
   }, 30000);

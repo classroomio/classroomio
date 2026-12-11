@@ -18,10 +18,12 @@ import { grantOpensCourseSql } from '../course/learner-access';
  * role-based and intentionally grant-less — grants model learner access only.
  */
 
+const grantIsRevokedSql = sql`${schema.courseEnrollmentGrant.revokedAt} IS NOT NULL`;
+
 /**
  * Grants access to a course and records its provenance.
- * Idempotent via unique constraint on (groupmemberId, courseId, source, cohortId, learningPathId);
- * an existing revoked grant is reactivated so re-adding a member restores their course access.
+ * Idempotent via unique constraint on (groupmemberId, courseId, source, cohortId, learningPathId):
+ * an active grant keeps when and by whom it was given, and a revoked one is reactivated as granted now.
  */
 export async function grantCourseAccess(
   data: TNewCourseEnrollmentGrant,
@@ -41,8 +43,8 @@ export async function grantCourseAccess(
         ],
         set: {
           revokedAt: null,
-          grantedAt: sql`now()`,
-          grantedByProfileId: sql`EXCLUDED.granted_by_profile_id`
+          grantedAt: sql`CASE WHEN ${grantIsRevokedSql} THEN now() ELSE ${schema.courseEnrollmentGrant.grantedAt} END`,
+          grantedByProfileId: sql`CASE WHEN ${grantIsRevokedSql} THEN EXCLUDED.granted_by_profile_id ELSE ${schema.courseEnrollmentGrant.grantedByProfileId} END`
         }
       })
       .returning();

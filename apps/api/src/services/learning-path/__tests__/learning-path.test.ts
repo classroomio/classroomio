@@ -594,6 +594,23 @@ describe('learning-path services', () => {
       expect(mocks.publishPathCourses).toHaveBeenCalledWith(mockUuid, 'user-admin', 'public_api');
     });
 
+    it('publishes the courses before the path goes live, so no student is evaluated against part of them', async () => {
+      mocks.getLearningPathById.mockResolvedValue({
+        id: mockUuid,
+        organizationId: 'org-1',
+        name: 'AI',
+        slug: 'ai',
+        isPublished: false
+      });
+      mocks.updateLearningPath.mockImplementation(async (id: string, data: object) => ({ id, ...data }));
+
+      await updateLearningPathService(mockUuid, 'user-admin', { isPublished: true }, adminRoles);
+
+      const publishedCoursesAt = mocks.publishPathCourses.mock.invocationCallOrder[0];
+      const publishedPathAt = mocks.updateLearningPath.mock.invocationCallOrder[0];
+      expect(publishedCoursesAt).toBeLessThan(publishedPathAt);
+    });
+
     it('publishes only the path when the caller may not publish courses', async () => {
       mocks.getLearningPathById.mockResolvedValue({
         id: mockUuid,

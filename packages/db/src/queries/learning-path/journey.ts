@@ -7,6 +7,7 @@ import { ROLE } from '@cio/utils/constants';
 import {
   complianceCycleIsCompleteSql,
   courseCertificateAvailableSql,
+  courseMeetsCertificateRequirementsSql,
   courseHasNoRequiredItemsSql,
   courseIsCompleteSql,
   hasLiveNonPathGrantSql,
@@ -122,10 +123,16 @@ export async function getPathJourney(
   { pathId, profileId, sequentialUnlock, certificatesEnabled }: GetPathJourneyOptions,
   dbClient: DbOrTxClient = db
 ): Promise<TPathJourneyRows> {
+  const meetsRequirementsNow = courseMeetsCertificateRequirementsSql({
+    courseCertificate: sql`c.certificate`,
+    progress: sql`cp`
+  });
   const certificateAvailable = courseCertificateAvailableSql({
     certificatesEnabled,
     courseCertificate: sql`c.certificate`,
     memberCompletedAt: sql`gm.completed_at`,
+    memberCertificateEarnedAt: sql`gm.certificate_earned_at`,
+    meetsRequirementsNow,
     courseId: sql`c.id`,
     profileId
   });

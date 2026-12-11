@@ -476,6 +476,15 @@ export async function getStuckItems(
               AND ca.course_id = c.id
               AND ac.updated_at >= ${threshold}
           )
+          AND NOT EXISTS (
+            SELECT 1
+            FROM scorm_sco_attempt ssa
+            JOIN scorm_attempt sa ON sa.id = ssa.attempt_id
+            JOIN course_activity ca ON ca.id = sa.activity_id
+            WHERE sa.profile_id = lpm.profile_id
+              AND ca.course_id = c.id
+              AND ssa.last_commit_at >= ${threshold}
+          )
       ),
       course_items AS (
         SELECT

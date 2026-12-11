@@ -15,7 +15,7 @@ The course picker lists your organization's courses that aren't in the path yet,
 - **Public courses can't be added.** A course with the **Public** type is shown but disabled, with the note "Public courses can't be added to a learning path".
 - **Adding a private course turns the path's self-enrollment off**, and you can't turn it back on while the private course is in the path. Students then join only when you enroll them. See [Set learning path visibility and enrollment](/learning-paths/set-learning-path-visibility-and-enrollment).
 - **Path-only courses** — courses with **Enroll only in Learning Path** turned on — can be added. A path is the only way students reach them. See [Limit a course to learning paths](/build-courses/publish-a-course-and-allow-self-enrollment#limit-a-course-to-learning-paths).
-- **Unpublished courses** can be added while you prepare them. Students are enrolled, but the course stays hidden from them until you publish it: their path page doesn't list, number or count it, it doesn't keep later courses locked, and they can finish the path without it. Your **Courses** page still lists it with an **Unpublished** badge.
+- **Unpublished courses** can be added while you prepare them. Students are enrolled, but the course stays hidden from them until you publish it: their path page doesn't list, number or count it, it doesn't keep later courses locked, and they can finish the path without it as long as the path has at least one published course. A path with no published courses can't be completed. Your **Courses** page still lists it with an **Unpublished** badge.
 
 ## Add courses
 
@@ -59,9 +59,9 @@ Some people are never locked out of a course, even in a sequential path:
 - the course's team members and organization administrators;
 - students who also have access to the course from somewhere else, such as a direct enrollment, an invitation or a cohort;
 - students in another learning path that has already unlocked the course, or that doesn't unlock its courses in order;
-- students who have already completed the course.
+- students who have already completed the course, unless it is a compliance course whose completion has expired.
 
-On this path's own page, only students who also hold the course another way, such as a direct enrollment, or who have already completed it see it unlocked. The others in this list open it from a link to the course, including a link to it inside this path; this path's page can still show it as **Locked** for them and doesn't open it.
+On this path's own page, only students who also hold the course another way, such as a direct enrollment, or who have already completed it (and whose compliance completion hasn't expired) see it unlocked. The others in this list open it from a link to the course, including a link to it inside this path; this path's page can still show it as **Locked** for them and doesn't open it.
 
 Changing the order or this switch recalculates which courses are unlocked for every student in the path.
 

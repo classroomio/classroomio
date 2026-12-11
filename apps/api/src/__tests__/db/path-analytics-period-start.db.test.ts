@@ -20,7 +20,8 @@ type StudentKey =
   | 'grantedEarly'
   | 'grantRevoked'
   | 'waivedEarly'
-  | 'waivedRecently';
+  | 'waivedRecently'
+  | 'waivedBeforeEmpty';
 type PathKey = 'freeOrder' | 'sequential' | 'compliance' | 'recentlyAdded' | 'sequentialCompliance' | 'sequentialGrant';
 type Row = Record<string, unknown>;
 
@@ -223,6 +224,7 @@ describe.skipIf(!shouldRun)('learning path analytics at the period start (databa
     await createStudent('grantRevoked', ['sequentialGrant']);
     await createStudent('waivedEarly', ['compliance']);
     await createStudent('waivedRecently', ['compliance']);
+    await createStudent('waivedBeforeEmpty', ['sequentialCompliance']);
 
     await completeCourse('early', 'first', daysAgo(20));
     await completeCourse('late', 'first', daysAgo(2));
@@ -234,6 +236,7 @@ describe.skipIf(!shouldRun)('learning path analytics at the period start (databa
     await grantCourse('grantRevoked', 'empty', { grantedAt: daysAgo(20), revokedAt: daysAgo(2), source: 'COHORT' });
     await waiveComplianceCycle('waivedEarly', { waivedAt: daysAgo(30), updatedAt: daysAgo(1) });
     await waiveComplianceCycle('waivedRecently', { waivedAt: daysAgo(1), updatedAt: daysAgo(1) });
+    await waiveComplianceCycle('waivedBeforeEmpty', { waivedAt: daysAgo(3), updatedAt: daysAgo(3) });
   });
 
   afterAll(async () => {
@@ -315,5 +318,19 @@ describe.skipIf(!shouldRun)('learning path analytics at the period start (databa
   it('counts a waived compliance course as done at the period start from when it was waived, not last edited', async () => {
     expect(await studentProgress('compliance', 'waivedEarly')).toEqual([50, 50]);
     expect(await studentProgress('compliance', 'waivedRecently')).toEqual([50, 0]);
+  });
+
+  it('dates an empty course after a waived compliance course from the waiver, not the path enrollment', async () => {
+    const [emptyCourse] = await runPathQuery('sequentialCompliance', {
+      source: 'student_course',
+      dimensions: ['course'],
+      measures: [{ metric: 'completed_in_period', agg: 'count_if' }],
+      filters: [
+        { field: 'course', op: 'eq', value: courses.empty.id },
+        { field: 'student', op: 'eq', value: students.waivedBeforeEmpty }
+      ]
+    });
+
+    expect(emptyCourse?.completed_in_period__count_if).toBe(1);
   });
 });

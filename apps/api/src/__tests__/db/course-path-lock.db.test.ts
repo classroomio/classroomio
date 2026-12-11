@@ -324,9 +324,10 @@ describe.skipIf(!shouldRun)('a learning path locks its later courses at the plai
         await tx
           .insert(schema.lessonCompletion)
           .values({ lessonId: firstCourse.lessonId, profileId: studentId, isComplete: true });
+        const completedAt = new Date().toISOString();
         await tx
           .update(schema.groupmember)
-          .set({ completedAt: new Date().toISOString() })
+          .set({ completedAt })
           .where(and(eq(schema.groupmember.groupId, firstCourse.groupId), eq(schema.groupmember.profileId, studentId)));
 
         waitingSync = syncCourseProgressInLearningPaths(firstCourse.id, studentId).finally(() => {
@@ -353,9 +354,10 @@ describe.skipIf(!shouldRun)('a learning path locks its later courses at the plai
     await db
       .insert(schema.lessonCompletion)
       .values({ lessonId: firstCourse.lessonId, profileId: studentId, isComplete: true });
+    const completedAt = new Date().toISOString();
     await db
       .update(schema.groupmember)
-      .set({ completedAt: new Date().toISOString() })
+      .set({ completedAt })
       .where(and(eq(schema.groupmember.groupId, firstCourse.groupId), eq(schema.groupmember.profileId, studentId)));
 
     const memberStatus = async () => {

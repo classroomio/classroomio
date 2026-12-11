@@ -9,7 +9,7 @@ import { ROLE } from '@cio/utils/constants';
 
 const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
 
-type CourseKey = 'rootLessonFirst' | 'scormSectionFirst' | 'ungrouped';
+type CourseKey = 'rootLessonFirst' | 'scormSectionFirst' | 'ungrouped' | 'scormInProgress';
 
 const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
 
@@ -19,6 +19,8 @@ describe.skipIf(!shouldRun)('learning path stuck items follow the course outline
   const courses = {} as Record<CourseKey, { id: string; groupId: string; pathCourseId: string }>;
   const lessons = {} as Record<CourseKey, string>;
   const profileIds: string[] = [];
+  const packageVersionIds: string[] = [];
+  const assetIds: string[] = [];
   let pathId = '';
 
   const createCourse = async (key: CourseKey, isContentGroupingEnabled: boolean) => {
@@ -63,14 +65,62 @@ describe.skipIf(!shouldRun)('learning path stuck items follow the course outline
   };
 
   const addScorm = async (course: CourseKey, order: number, sectionId: string) => {
-    await db.insert(schema.courseActivity).values({
-      courseId: courses[course].id,
-      sectionId,
-      kind: 'scorm',
-      title: `${course} package`,
-      slug: `${siteName}-${course}-scorm`,
-      order
+    const [activity] = await db
+      .insert(schema.courseActivity)
+      .values({
+        courseId: courses[course].id,
+        sectionId,
+        kind: 'scorm',
+        title: `${course} package`,
+        slug: `${siteName}-${course}-scorm`,
+        order
+      })
+      .returning();
+
+    return activity.id;
+  };
+
+  const commitUnfinishedScorm = async (activityId: string, profileId: string, committedAt: string) => {
+    const [asset] = await db
+      .insert(schema.asset)
+      .values({ organizationId: orgId, kind: 'scorm', title: 'Package zip' })
+      .returning();
+    const [version] = await db
+      .insert(schema.contentPackageVersion)
+      .values({
+        assetId: asset.id,
+        versionNumber: 1,
+        isCurrent: true,
+        status: 'ready',
+        format: 'scorm12',
+        uploadKey: `zip/${siteName}.zip`,
+        contentPrefix: `scorm/${siteName}/v1`
+      })
+      .returning();
+    const [unit] = await db
+      .insert(schema.contentPackageUnit)
+      .values({
+        packageVersionId: version.id,
+        identifier: 'sco',
+        title: 'Module',
+        position: 0,
+        unitType: 'sco',
+        href: 'index.html'
+      })
+      .returning();
+    const [attempt] = await db
+      .insert(schema.scormAttempt)
+      .values({ activityId, profileId, packageVersionId: version.id, attemptNumber: 1 })
+      .returning();
+    await db.insert(schema.scormScoAttempt).values({
+      attemptId: attempt.id,
+      unitId: unit.id,
+      cmi: { core: { lesson_status: 'incomplete' } },
+      commitSeq: 1,
+      lastCommitAt: committedAt
     });
+    packageVersionIds.push(version.id);
+    assetIds.push(asset.id);
   };
 
   const createStalledStudent = async (course: CourseKey) => {
@@ -100,6 +150,8 @@ describe.skipIf(!shouldRun)('learning path stuck items follow the course outline
       startedAt: daysAgo(30)
     });
     profileIds.push(user.id);
+
+    return user.id;
   };
 
   beforeAll(async () => {
@@ -130,6 +182,11 @@ describe.skipIf(!shouldRun)('learning path stuck items follow the course outline
     await addScorm('ungrouped', 2, ungroupedFirstSection);
     await addLesson('ungrouped', 1, ungroupedSecondSection);
 
+    await createCourse('scormInProgress', false);
+    const scormInProgressSection = await addSection('scormInProgress', 1);
+    await addLesson('scormInProgress', 1, scormInProgressSection);
+    const scormInProgressActivity = await addScorm('scormInProgress', 2, scormInProgressSection);
+
     const [path] = await db
       .insert(schema.learningPath)
       .values({
@@ -143,7 +200,7 @@ describe.skipIf(!shouldRun)('learning path stuck items follow the course outline
       .returning();
     pathId = path.id;
 
-    const courseKeys: CourseKey[] = ['rootLessonFirst', 'scormSectionFirst', 'ungrouped'];
+    const courseKeys: CourseKey[] = ['rootLessonFirst', 'scormSectionFirst', 'ungrouped', 'scormInProgress'];
     for (const [index, key] of courseKeys.entries()) {
       const [link] = await db
         .insert(schema.learningPathCourse)
@@ -153,7 +210,10 @@ describe.skipIf(!shouldRun)('learning path stuck items follow the course outline
     }
 
     for (const key of courseKeys) {
-      await createStalledStudent(key);
+      const profileId = await createStalledStudent(key);
+      if (key === 'scormInProgress') {
+        await commitUnfinishedScorm(scormInProgressActivity, profileId, daysAgo(1));
+      }
     }
   });
 
@@ -175,6 +235,12 @@ describe.skipIf(!shouldRun)('learning path stuck items follow the course outline
     }
     if (courseIds.length > 0) {
       await db.delete(schema.courseActivity).where(inArray(schema.courseActivity.courseId, courseIds));
+      if (packageVersionIds.length > 0) {
+        await db
+          .delete(schema.contentPackageVersion)
+          .where(inArray(schema.contentPackageVersion.id, packageVersionIds));
+        await db.delete(schema.asset).where(inArray(schema.asset.id, assetIds));
+      }
       await db.delete(schema.lesson).where(inArray(schema.lesson.courseId, courseIds));
       await db.delete(schema.courseSection).where(inArray(schema.courseSection.courseId, courseIds));
       await db.delete(schema.groupmember).where(inArray(schema.groupmember.groupId, groupIds));
@@ -201,5 +267,11 @@ describe.skipIf(!shouldRun)('learning path stuck items follow the course outline
     const stuck = await getStuckItems(pathId);
 
     expect(stuck.map((item) => item.itemId)).not.toContain(lessons.scormSectionFirst);
+  });
+
+  it('leaves out a learner who committed unfinished SCORM progress in the course recently', async () => {
+    const stuck = await getStuckItems(pathId);
+
+    expect(stuck.map((item) => item.itemId)).not.toContain(lessons.scormInProgress);
   });
 });

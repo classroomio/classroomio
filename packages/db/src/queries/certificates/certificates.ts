@@ -8,8 +8,10 @@ import { toContainsPattern } from '@db/utils/like-pattern';
 import {
   complianceCycleIsCompleteSql,
   courseCertificateAvailableSql,
+  courseMeetsCertificateRequirementsSql,
   courseIsCompleteSql,
-  latestComplianceCte
+  latestComplianceCte,
+  learnerCourseProgressCtes
 } from '../course/learner-progress';
 import { pathCourseCountSql } from '../learning-path/learning-path';
 
@@ -107,10 +109,16 @@ function completedWorkCtes({ orgId, profileId, certificatesEnabled }: GetEarnedC
     memberCompletedAt: sql`gm.completed_at`,
     complianceCycleComplete: complianceCycleIsCompleteSql(sql`lc`)
   });
+  const meetsRequirementsNow = courseMeetsCertificateRequirementsSql({
+    courseCertificate: sql`c.certificate`,
+    progress: sql`cp`
+  });
   const courseCertificateAvailable = courseCertificateAvailableSql({
     certificatesEnabled,
     courseCertificate: sql`c.certificate`,
     memberCompletedAt: sql`gm.completed_at`,
+    memberCertificateEarnedAt: sql`gm.certificate_earned_at`,
+    meetsRequirementsNow,
     courseId: sql`c.id`,
     profileId
   });
@@ -122,6 +130,10 @@ function completedWorkCtes({ orgId, profileId, certificatesEnabled }: GetEarnedC
       FROM ${schema.courseEnrollmentGrant} ceg
       WHERE ceg.profile_id = ${profileId} AND ceg.revoked_at IS NULL
     ),
+    tracked_courses AS (
+      SELECT course_id FROM live_grant_courses
+    ),
+    ${learnerCourseProgressCtes(profileId)},
     completed_work AS (
       SELECT 'course' AS kind,
         c.id AS item_id,
@@ -141,6 +153,7 @@ function completedWorkCtes({ orgId, profileId, certificatesEnabled }: GetEarnedC
       JOIN ${schema.course} c ON c.id = lgc.course_id AND c.status = 'ACTIVE'
       JOIN ${schema.group} g ON g.id = c.group_id AND g.organization_id = ${orgId}
       JOIN ${schema.groupmember} gm ON gm.group_id = c.group_id AND gm.profile_id = ${profileId}
+      JOIN course_progress cp ON cp.course_id = c.id
       LEFT JOIN latest_compliance lc ON lc.course_id = c.id
       LEFT JOIN LATERAL (
         SELECT ccr.completed_at, ccr.valid_until

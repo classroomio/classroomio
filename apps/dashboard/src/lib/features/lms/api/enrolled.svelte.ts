@@ -55,8 +55,10 @@ export class EnrolledFeed extends BaseApiWithErrors {
    * Loads the first page for a query and replaces the list. Only the newest
    * request writes state. Items from another organization are dropped at once;
    * items for the same organization stay on screen until the new page arrives.
-   * A failure keeps them and sets `loadFailed`. Reads none of the feed's state
-   * tracked, so an `$effect` that calls it does not run again when it settles.
+   * A failure keeps them and sets `loadFailed`. Every page request names
+   * `orgId`, whichever organization the app switches to meanwhile. Reads none
+   * of the feed's state tracked, so an `$effect` that calls it does not run
+   * again when it settles.
    */
   async load(orgId: string, query: EnrolledQuery = {}): Promise<void> {
     const seq = ++this.requestSeq;
@@ -76,7 +78,7 @@ export class EnrolledFeed extends BaseApiWithErrors {
     this.loadMoreFailed = false;
     this.isLoadingFirstPage = true;
 
-    const response = await this.fetchPage(firstPageQuery);
+    const response = await this.fetchPage(orgId, firstPageQuery);
     if (seq !== this.requestSeq) return;
 
     this.isLoadingFirstPage = false;
@@ -100,7 +102,9 @@ export class EnrolledFeed extends BaseApiWithErrors {
    * items and sets `loadMoreFailed`; calling again retries the same page.
    */
   async loadMore(): Promise<void> {
-    if (this.isLoadingFirstPage || !this.hasMore || this.isLoadingMore || !this.pagination || !this.items) return;
+    const loadedScope = this.scope;
+    if (!loadedScope || !this.pagination || !this.items) return;
+    if (this.isLoadingFirstPage || !this.hasMore || this.isLoadingMore) return;
 
     const seq = this.requestSeq;
     const nextPageQuery = { ...this.query, page: this.pagination.page + 1 };
@@ -108,7 +112,7 @@ export class EnrolledFeed extends BaseApiWithErrors {
     this.loadMoreFailed = false;
 
     try {
-      const response = await this.fetchPage(nextPageQuery);
+      const response = await this.fetchPage(loadedScope.orgId, nextPageQuery);
       if (seq !== this.requestSeq) return;
 
       if (!response) {
@@ -126,11 +130,12 @@ export class EnrolledFeed extends BaseApiWithErrors {
     }
   }
 
-  private async fetchPage(query: EnrolledQuery) {
+  private async fetchPage(orgId: string, query: EnrolledQuery) {
     const requestQuery = toRequestQuery(query);
+    const headers = { 'cio-org-id': orgId };
 
     return this.execute<GetEnrolledRequest>({
-      requestFn: () => classroomio.organization.enrolled.$get({ query: requestQuery }),
+      requestFn: () => classroomio.organization.enrolled.$get({ query: requestQuery }, { headers }),
       logContext: 'fetching enrolled'
     });
   }

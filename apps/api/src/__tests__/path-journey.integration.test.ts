@@ -183,17 +183,31 @@ describe.skipIf(!hasDatabase)('getPathJourney (database)', () => {
     });
   }, 30000);
 
-  it('offers the certificate of a course whose completion was recorded, even after staff made every item optional', async () => {
+  it('keeps offering an earned course certificate after staff made every item optional, but not an unearned one', async () => {
     await withScenario(async (tx, scenario) => {
       const { excel, python, sql: sqlCourse, blank } = scenario.courses;
       await allowCertificateDownloads(tx, [excel.courseId, python.courseId, sqlCourse.courseId, blank.courseId]);
       await tx.execute(sql`UPDATE lesson SET completion_policy = 'none' WHERE course_id = ${excel.courseId}`);
       await tx.execute(sql`UPDATE exercise SET completion_policy = 'none' WHERE course_id = ${excel.courseId}`);
 
-      const journey = await readScenarioJourney(tx, scenario, false);
+      const unearned = await readScenarioJourney(tx, scenario, false);
 
-      expect(journey.courses.find((course) => course.title === 'Excel')?.hasRequiredItems).toBe(false);
-      expect(certificateAvailability(journey)).toEqual([
+      expect(unearned.courses.find((course) => course.title === 'Excel')?.hasRequiredItems).toBe(false);
+      expect(certificateAvailability(unearned)).toEqual([
+        ['Excel', false],
+        ['Python', false],
+        ['SQL', false],
+        ['Blank', false]
+      ]);
+
+      await tx.execute(sql`
+        UPDATE groupmember SET certificate_earned_at = completed_at
+        WHERE profile_id = ${scenario.ada}
+          AND group_id = (SELECT group_id FROM course WHERE id = ${excel.courseId})
+      `);
+      const earned = await readScenarioJourney(tx, scenario, false);
+
+      expect(certificateAvailability(earned)).toEqual([
         ['Excel', true],
         ['Python', false],
         ['SQL', false],
