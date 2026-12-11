@@ -891,7 +891,7 @@ A compliance requirement is waived for a student.
 
 #### `organization.member.added`
 
-A person joins the organization, by accepting an invite, signing up to an open academy, being imported, being activated with `activate: true` on `POST /public-api/v1/courses/{courseId}/enrollments`, being added to a cohort directly, or being changed from cohort tutor or admin to student when they aren't yet in the organization.
+A person joins the organization, by accepting an invite, signing up to an open academy, being imported, being activated with `activate: true` on `POST /public-api/v1/courses/{courseId}/enrollments`, being added to a cohort directly, self-enrolling in a course or learning path when they aren't yet in the organization, or being changed from cohort tutor or admin to student when they aren't yet in the organization. When the person already had a pending membership from an invitation, that membership is linked to their account and this event is not sent. `organization.invite.accepted` is sent for each live student invitation that is fulfilled; an expired invitation or a team invitation sends neither event.
 
 ```json
 {
