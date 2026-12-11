@@ -35,10 +35,10 @@ The reference experiences are the video libraries that sit beside a real academy
 ## Problem Statement
 
 - **No standalone publishing.** `/org/[slug]/media` lists assets but has no upload entry point at all; every asset in the table got there through a lesson editor.
-- **No way to surface a video publicly.** A video reaches a visitor only inside a published course lesson. There is no shareable, indexable URL for a single video.
+- **No way to surface a video publicly.** Outside a published course lesson, a video reaches a visitor only as the single hero video of the academy, a course or a learning path landing page. There is no shareable, indexable URL for a single video.
 - **Assets are untaggable.** `tag_assignment.course_id` is `NOT NULL`, so the shipped taxonomy covers courses only. Media has kind/status filters and free-text search, nothing topical.
 - **Short-form content has nowhere to live.** A 2-minute release-notes video is a bad course and a worse lesson, so it never gets made.
-- **The landing page can't show video.** `landingpage` supports hero, courses, links, embed, callout, faq, footer — nothing for a curated set of videos.
+- **The landing page shows only one video.** `landingpage` supports a single hero video (`hero.video`), plus courses, links, embed, callout, faq, footer — nothing for a curated set of videos.
 - **No customer-facing video analytics.** `lesson_video_progress` only exists for enrolled learners on lessons; a marketing video has no view or watch-through signal.
 - **Widgets are course-only.** `widget_course` is the only join table, so the shipped embed pipeline can't carry a video shelf.
 

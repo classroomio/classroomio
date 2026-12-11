@@ -14,6 +14,9 @@
   import UploadWidget from '$features/ui/upload-widget/upload-widget.svelte';
   import PaymentModal from './components/payment-modal.svelte';
   import { buildCourseLandingPageProps } from './utils';
+  import { previewLandingHeroVideo } from '$features/ui/hero-video/utils';
+  import { getCourseHeroVideo } from '@cio/utils/validation/media';
+  import type { LandingHeroVideo } from '@cio/ui/custom/org-landing-page';
   import { handleOpenWidget } from './store';
   import { calcCourseCost, isCourseFree } from '$lib/utils/functions/course';
   import { capturePosthogEvent } from '$lib/utils/services/posthog';
@@ -33,9 +36,21 @@
     org?: AccountOrg | PublicOrg | null;
     /** Pre-resolved theme component from the route's load function (eliminates the flash on SSR pages). */
     themeComponent?: Component | null;
+    /** The hero video the API signed for visitors. Edit mode previews the stored video instead. */
+    heroVideo?: LandingHeroVideo;
   }
 
-  let { editMode = false, courseData = $bindable(), org = null, themeComponent = null }: Props = $props();
+  let {
+    editMode = false,
+    courseData = $bindable(),
+    org = null,
+    themeComponent = null,
+    heroVideo = undefined
+  }: Props = $props();
+
+  const landingHeroVideo = $derived(
+    editMode ? previewLandingHeroVideo(getCourseHeroVideo(courseData?.metadata)) : heroVideo
+  );
 
   let openPaymentModal = $state(false);
 
@@ -103,7 +118,8 @@
       enrollDisabled,
       authAction,
       learnerAccount,
-      onPaidEnrollClick: handlePaidEnrollClick
+      onPaidEnrollClick: handlePaidEnrollClick,
+      heroVideo: landingHeroVideo
     })
   );
 

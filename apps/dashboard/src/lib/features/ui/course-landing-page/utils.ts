@@ -7,7 +7,7 @@ import type { Review } from '$features/course/utils/types';
 import get from 'lodash/get';
 import type { AccountOrg, PublicOrg } from '$features/app/types';
 import { normalizeLandingPageSettings, withLearningPathsNavItem } from '$features/org/utils/landing-page';
-import type { CourseLandingPageProps, OrgLandingPageTheme } from '@cio/ui/custom/org-landing-page';
+import type { CourseLandingPageProps, LandingHeroVideo, OrgLandingPageTheme } from '@cio/ui/custom/org-landing-page';
 import { calcCourseCost, isCourseFree } from '$lib/utils/functions/course';
 import { toFiniteNumber } from '@cio/utils/functions';
 import { t } from '$lib/utils/functions/translations';
@@ -340,6 +340,7 @@ export function buildCourseLandingPageProps(
     authAction?: { label: string; href: string };
     learnerAccount?: CourseLandingPageProps['learnerAccount'];
     onPaidEnrollClick?: (event: MouseEvent) => void;
+    heroVideo?: LandingHeroVideo;
   }
 ): CourseLandingPageProps {
   const landing = normalizeLandingPageSettings(org.landingpage);
@@ -423,6 +424,7 @@ export function buildCourseLandingPageProps(
       },
       secondaryAction: { label: t.get('course.navItem.landing_page.course_content'), href: '#curriculum' },
       image: course.bannerImage || undefined,
+      video: options.heroVideo,
       stats,
       eyebrow: landing.hero.eyebrow
     },

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { LEARNING_PATH_BULK_SYNC_MAX, ZLandingPage } from '@cio/utils/validation/learning-path';
+import { ZHeroVideoInput } from '@cio/utils/validation/media';
 import {
   ZPublicApiAddLearningPathCourses,
   ZPublicApiAddLearningPathMembers,
@@ -44,7 +45,8 @@ export const ZUpdateLearningPathToolInput = ZPublicApiUpdateLearningPath.safeExt
 });
 export const ZDeleteLearningPathToolInput = ZPublicApiLearningPathParam;
 export const ZUpdateLearningPathLandingPageToolInput = z.object({
-  landingPage: ZLandingPage,
+  landingPage: ZLandingPage.optional(),
+  heroVideo: ZHeroVideoInput.optional(),
   pathId: ZPublicApiLearningPathId
 });
 export const ZListLearningPathAvailableCoursesToolInput = ZPublicApiAvailablePathCoursesQuery.extend({
@@ -156,7 +158,7 @@ export function registerLearningPathTools(server: McpServer, apiClient: Classroo
 
   registerJsonTool(
     'update_learning_path_landing_page',
-    `Update the public landing page of a learning path: headline copy, overview, requirements, goals, skills, instructors, reviews, FAQs, pricing, and rating display. ${PATH_TEAM_RULE}`,
+    `Update the public landing page of a learning path: headline copy, overview, requirements, goals, skills, instructors, reviews, FAQs, pricing, and rating display. landingPage replaces the stored page whole, keeping the current hero video when it leaves heroVideo out. To set the hero video pass heroVideo: { url } for a YouTube, Vimeo or other video link, { assetId } for a video in the media library, or null to remove it. Send at least one of landingPage and heroVideo. ${PATH_TEAM_RULE}`,
     ZUpdateLearningPathLandingPageToolInput,
     WRITE_IDEMPOTENT,
     async (args) => {

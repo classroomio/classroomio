@@ -30,8 +30,12 @@ import {
   ZToggleLinkInvite,
   ZUndoBulkAudienceAction,
   ZUpdateOrgPlan,
-  ZUpdateOrganization
+  ZUpdateOrganization,
+  ZGetLandingHeroVideoBySiteName,
+  getLandingHeroVideo
 } from '@cio/utils/validation/organization';
+import type { THeroVideo } from '@cio/utils/validation/media';
+import { assertHeroVideoInOrg } from '@api/services/assets/hero-video';
 import { assertMcpAutomationUsageAllowed, recordMcpAutomationUsage } from '@api/services/organization/automation-usage';
 import {
   assignAudienceToCourses,
@@ -60,6 +64,7 @@ import {
   getOrganizationsWithFilters,
   getPublicCourses,
   getPublicLearningPaths,
+  getPublicLandingHeroVideo,
   getRecommendedCourses,
   getUserAnalytics,
   getUserEarnedCertificates,
@@ -108,6 +113,8 @@ import { searchRouter } from '@api/routes/organization/search';
 import { tagsRouter } from '@api/routes/organization/tags';
 import { widgetsRouter } from '@api/routes/organization/widgets';
 import { zValidator } from '@hono/zod-validator';
+import { ZLearningPathReorder } from '@cio/utils/validation/learning-path';
+import { reorderOrgLearningPaths } from '@api/services/learning-path';
 import { ZGetRecommendedCourses } from '@cio/utils/validation/course';
 import { studentEmailTemplatesRouter } from '@api/routes/organization/email-templates';
 
@@ -599,6 +606,42 @@ export const organizationRouter = new Hono()
     }
   })
   /**
+   * GET /organization/landing-page/hero-video/public
+   * The org landing page's hero video, signed for anonymous visitors (public route, no authentication)
+   */
+  .get('/landing-page/hero-video/public', zValidator('query', ZGetLandingHeroVideoBySiteName), async (c) => {
+    try {
+      const { siteName } = c.req.valid('query');
+      const heroVideo = await getPublicLandingHeroVideo(siteName);
+
+      return c.json({ success: true, data: { heroVideo } }, 200);
+    } catch (error) {
+      return handleError(c, error, 'Failed to fetch the landing page hero video');
+    }
+  })
+  /**
+   * POST /organization/learning-paths/reorder
+   * Sets which published learning paths the landing page and public catalog show first, in order
+   * Requires authentication and organization administrator privileges. Automation keys use PUT /public-api/v1/organization/landing-page/featured-learning-paths
+   */
+  .post(
+    '/learning-paths/reorder',
+    authMiddleware,
+    orgAdminMiddleware,
+    zValidator('json', ZLearningPathReorder),
+    async (c) => {
+      try {
+        const { learningPaths } = c.req.valid('json');
+        const orgId = c.req.header('cio-org-id')!;
+        const result = await reorderOrgLearningPaths(orgId, learningPaths);
+
+        return c.json({ success: true, data: result }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to reorder learning paths');
+      }
+    }
+  )
+  /**
    * POST /organization/courses/reorder
    * Persists the manual display order of organization courses (landing page + public catalog)
    * Requires authentication and organization administrator privileges. Automation keys use PUT /public-api/v1/organization/landing-page/featured-courses
@@ -1031,6 +1074,8 @@ export const organizationRouter = new Hono()
       const orgId = c.req.header('cio-org-id')!;
 
       const data = c.req.valid('json') as Partial<TOrganization>;
+      const heroVideo = getLandingHeroVideo(data.landingpage) as THeroVideo | null | undefined;
+      await assertHeroVideoInOrg(heroVideo, orgId);
 
       const organization = await updateOrg(orgId, data);
 

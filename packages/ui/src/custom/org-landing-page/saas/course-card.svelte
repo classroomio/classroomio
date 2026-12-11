@@ -30,7 +30,7 @@
 
 <a
   {href}
-  class="course-card ui:flex ui:flex-col ui:h-full ui:no-underline ui:bg-[var(--landing-bg)] ui:transition-colors {disableCourseLinks
+  class="ui:flex ui:flex-col ui:h-full ui:no-underline ui:overflow-hidden ui:rounded-xl ui:border ui:border-[var(--landing-border)] ui:bg-[var(--landing-bg)] ui:transition-colors {disableCourseLinks
     ? 'ui:cursor-default'
     : 'ui:cursor-pointer ui:hover:bg-[var(--landing-card-soft)]/40'}"
   aria-disabled={disableCourseLinks}

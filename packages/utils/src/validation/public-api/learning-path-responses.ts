@@ -51,6 +51,14 @@ export const ZPublicApiLearningPath = z
     status: z.string(),
     certificate: ZPublicApiLearningPathCertificate.nullable().optional(),
     welcomeEmailMessage: z.string().nullable().optional(),
+    displayOrder: z
+      .number()
+      .int()
+      .nullable()
+      .optional()
+      .describe(
+        'Position among the featured learning paths on the landing page and public catalog, from 0; null when not featured.'
+      ),
     landingPage: z
       .record(z.string(), z.unknown())
       .nullable()

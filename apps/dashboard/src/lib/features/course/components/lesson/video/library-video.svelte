@@ -5,7 +5,7 @@
   import { InputField } from '@cio/ui/custom/input-field';
   import VideoIcon from '@lucide/svelte/icons/video';
   import { lessonApi } from '$features/course/api';
-  import { addLessonVideos } from '../media-picks';
+  import { addLessonVideos, isCapturingVideoPicks } from '../media-picks';
   import { mediaApi } from '$features/media/api';
   import { isUnfinishedVideoUpload, type OrganizationAsset } from '$features/media/utils';
   import { onDestroy, onMount } from 'svelte';
@@ -79,11 +79,11 @@
   }
 
   async function addFromLibrary(asset: OrganizationAsset) {
-    if (!lessonApi.lesson) return;
+    if (!lessonApi.lesson && !isCapturingVideoPicks()) return;
 
     addingAssetId = asset.id;
     try {
-      const position = Array.isArray(lessonApi.lesson.videos) ? lessonApi.lesson.videos.length : 0;
+      const position = Array.isArray(lessonApi.lesson?.videos) ? lessonApi.lesson.videos.length : 0;
       const lessonVideo = await mediaApi.buildLessonVideoFromAsset(asset, {
         lessonId: lessonId || undefined,
         position,
@@ -95,7 +95,7 @@
       }
 
       addLessonVideos([lessonVideo]);
-      snackbar.success('snackbar.media_manager.added_to_lesson');
+      if (lessonId) snackbar.success('snackbar.media_manager.added_to_lesson');
     } finally {
       addingAssetId = null;
     }

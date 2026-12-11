@@ -1245,7 +1245,9 @@
           "footer": "フッター",
           "footer_desc": "ブランドライン、ソーシャル、複数列リンク、および最下位の法的行。",
           "courses": "コース",
-          "courses_desc": "ドラッグして、ランディング ページ上の公開コースの順序を設定します。"
+          "courses_desc": "ドラッグして、ランディング ページ上の公開コースの順序を設定します。",
+          "learning_paths": "ラーニングパス",
+          "learning_paths_desc": "ランディングページで最初に表示する公開済みラーニングパスを最大4件選び、ドラッグして順番を決めます。残りは新しい順に表示されます。"
         },
         "hero": {
           "eyebrow": "アイブロウ",
@@ -1405,6 +1407,17 @@
           "search_placeholder": "コースを検索...",
           "featured_toggle": "注目のコースを表示",
           "featured_toggle_desc": "大きなブロック内の最初のコースを強調表示します。代わりに他のコースと一緒にリストするには、これをオフにします。"
+        },
+        "learning_paths": {
+          "drag_hint": "ドラッグしてランディングページに表示するラーニングパスを並べ替えます。",
+          "empty": "ラーニングパスが選択されていません。最新の公開済みラーニングパスが表示されます。",
+          "load_failed": "ラーニングパスを読み込めませんでした。",
+          "add_button": "追加",
+          "popover_title": "ラーニングパスを選択",
+          "popover_empty": "公開済みのラーニングパスがありません。",
+          "search_no_results": "検索に一致するラーニングパスはありません。",
+          "search_placeholder": "ラーニングパスを検索...",
+          "remove": "{name} を削除"
         }
       },
       "title": "タイトル",
@@ -1940,7 +1953,9 @@
       "social_proof": "{students} already enrolled · {rating} ★ from {reviews} reviews",
       "enroll_with_cost": "登録 · {cost}",
       "series_heading_count": "このパス内の {count} コース",
-      "series_course": "コース {index}",
+      "series_course_of": "コース {index} / {total}",
+      "series_start_here": "ここから始める",
+      "series_unlocks_after": "コース {index} の修了後に解放",
       "series_lessons": "{count} レッスン",
       "series_outcomes_heading": "学べること",
       "show_outline": "レッスン概要を表示",
@@ -5289,12 +5304,10 @@
           "header_form": {
             "title": "タイトル",
             "description": "説明",
-            "short_video": "ショートビデオ",
             "replace_cover": "表紙画像",
             "replace": "置換",
             "remove": "削除",
-            "no_cover": "表紙画像が設定されていません",
-            "helper": "YouTube ビデオへのリンクを入力してください"
+            "no_cover": "表紙画像が設定されていません"
           },
           "reviews_form": {
             "add_reviews": "レビューを追加する",
@@ -6663,7 +6676,8 @@
         "label": "画像をアップロードする",
         "fetch_error": "Unsplash から画像を取得中にエラーが発生しました",
         "upload_failed": "画像のアップロードに失敗しました。もう一度試してください。",
-        "courses_reorder_failed": "コース注文の更新に失敗しました。もう一度試してください。"
+        "courses_reorder_failed": "コース注文の更新に失敗しました。もう一度試してください。",
+        "learning_paths_reorder_failed": "ラーニングパスの順番を更新できませんでした。もう一度お試しください。"
       },
       "success": {
         "complete": "完了:)",
@@ -9396,5 +9410,15 @@
     "retry": "再試行",
     "navigation_failed": "ページを開けませんでした。もう一度お試しください。",
     "current": "現在"
+  },
+  "landing_hero_video": {
+    "label": "ヒーロー動画",
+    "description": "ランディングページの上部で再生されます。動画をアップロードするか、ライブラリから選ぶか、YouTube・Vimeo・埋め込みリンクを追加してください。",
+    "empty": "動画が追加されていません",
+    "add": "動画を追加",
+    "replace": "動画を置き換え",
+    "remove": "削除",
+    "play": "動画を再生",
+    "untitled": "無題の動画"
   }
 }

@@ -1167,7 +1167,9 @@
           "footer": "Piè di pagina",
           "footer_desc": "Linea del marchio, social, collegamenti a più colonne e riga legale inferiore.",
           "courses": "Corsi",
-          "courses_desc": "Trascina per impostare l'ordine dei corsi pubblicati nella pagina di destinazione."
+          "courses_desc": "Trascina per impostare l'ordine dei corsi pubblicati nella pagina di destinazione.",
+          "learning_paths": "Percorsi di apprendimento",
+          "learning_paths_desc": "Scegli fino a quattro percorsi pubblicati da mostrare per primi nella landing page e trascinali per stabilirne l'ordine. Gli altri seguono, dal più recente."
         },
         "hero": {
           "eyebrow": "Sopracciglio",
@@ -1327,6 +1329,17 @@
           "search_placeholder": "Cerca corsi...",
           "featured_toggle": "Mostra il corso in evidenza",
           "featured_toggle_desc": "Mette in evidenza il tuo primo corso in un grande blocco. Disattiva per elencarlo insieme agli altri corsi."
+        },
+        "learning_paths": {
+          "drag_hint": "Trascina per riordinare i percorsi mostrati nella tua landing page.",
+          "empty": "Nessun percorso selezionato. Vengono mostrati i tuoi percorsi pubblicati più recenti.",
+          "load_failed": "Impossibile caricare i percorsi.",
+          "add_button": "Aggiungi",
+          "popover_title": "Seleziona percorsi",
+          "popover_empty": "Nessun percorso pubblicato disponibile.",
+          "search_no_results": "Nessun percorso corrisponde alla ricerca.",
+          "search_placeholder": "Cerca percorsi...",
+          "remove": "Rimuovi {name}"
         }
       },
       "title": "Titolo",
@@ -5143,12 +5156,10 @@
           "header_form": {
             "title": "Titolo",
             "description": "Descrizione",
-            "short_video": "Breve video",
             "replace_cover": "Immagine di copertina",
             "replace": "Sostituire",
             "remove": "Rimuovere",
-            "no_cover": "Nessuna immagine di copertina impostata",
-            "helper": "Inserisci un collegamento a un video di YouTube"
+            "no_cover": "Nessuna immagine di copertina impostata"
           },
           "reviews_form": {
             "add_reviews": "Aggiungi recensioni",
@@ -6438,7 +6449,8 @@
         "label": "Carica immagine",
         "fetch_error": "Errore durante il recupero delle immagini da Unsplash",
         "upload_failed": "Impossibile caricare l'immagine. Per favore riprova.",
-        "courses_reorder_failed": "Impossibile aggiornare l'ordine del corso. Per favore riprova."
+        "courses_reorder_failed": "Impossibile aggiornare l'ordine del corso. Per favore riprova.",
+        "learning_paths_reorder_failed": "Impossibile aggiornare l'ordine dei percorsi. Riprova."
       },
       "success": {
         "complete": "Completa :)",
@@ -8611,7 +8623,9 @@
       "social_proof": "{students} già iscritti · {rating} ★ da {reviews} recensioni",
       "enroll_with_cost": "Iscriviti · {cost}",
       "series_heading_count": "{count} corsi in questo percorso",
-      "series_course": "Corso {index}",
+      "series_course_of": "Corso {index} di {total}",
+      "series_start_here": "Inizia da qui",
+      "series_unlocks_after": "Si sblocca dopo il corso {index}",
       "series_lessons": "{count} lezioni",
       "series_outcomes_heading": "Cosa imparerai",
       "show_outline": "Mostra struttura delle lezioni",
@@ -9392,5 +9406,15 @@
     "retry": "Riprova",
     "navigation_failed": "Impossibile aprire la pagina. Riprova.",
     "current": "Attuale"
+  },
+  "landing_hero_video": {
+    "label": "Video principale",
+    "description": "Viene riprodotto in cima alla landing page. Carica un video, scegline uno dalla libreria o aggiungi un link YouTube, Vimeo o incorporato.",
+    "empty": "Nessun video aggiunto",
+    "add": "Aggiungi video",
+    "replace": "Sostituisci video",
+    "remove": "Rimuovi",
+    "play": "Riproduci video",
+    "untitled": "Video senza titolo"
   }
 }

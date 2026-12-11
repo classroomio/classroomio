@@ -1867,3 +1867,33 @@ export async function getOrganizationMembersByNormalizedEmails(
     );
   }
 }
+
+/**
+ * Sets `landingpage.hero.video` in one statement, keeping every other landing page field. `null` removes it.
+ * @returns the stored video, or undefined when the organization does not exist.
+ */
+export async function setOrganizationLandingHeroVideo(
+  orgId: string,
+  video: Record<string, unknown> | null,
+  dbClient: DbOrTxClient = db
+) {
+  try {
+    const landingpage = sql`coalesce(${schema.organization.landingpage}, '{}'::jsonb)`;
+    const hero = sql`coalesce(${landingpage}->'hero', '{}'::jsonb)`;
+    const nextHero =
+      video === null
+        ? sql`${hero} - 'video'`
+        : sql`${hero} || jsonb_build_object('video', ${JSON.stringify(video)}::jsonb)`;
+
+    const [updated] = await dbClient
+      .update(schema.organization)
+      .set({ landingpage: sql`jsonb_set(${landingpage}, '{hero}', ${nextHero})` })
+      .where(eq(schema.organization.id, orgId))
+      .returning({ landingpage: schema.organization.landingpage });
+
+    return updated;
+  } catch (error) {
+    console.error('setOrganizationLandingHeroVideo error:', error);
+    throw new Error('Failed to set the landing page hero video');
+  }
+}
