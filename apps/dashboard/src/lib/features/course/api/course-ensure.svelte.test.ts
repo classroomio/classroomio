@@ -258,4 +258,28 @@ describe('CourseApi.ensureCourse', () => {
     expect(refreshed?.id).toBe('course-b');
     expect(getCourse).toHaveBeenLastCalledWith(expect.objectContaining({ param: { courseId: 'course-b' } }));
   });
+
+  it('counts each overlapping request for the same course by its own error', async () => {
+    const pendingCourseALoads: Array<(response: Response) => void> = [];
+    getCourse.mockImplementation(({ param }) => {
+      if (param.courseId === 'course-b') return Promise.resolve(okResponse(param.courseId));
+
+      return new Promise((resolve) => pendingCourseALoads.push(resolve));
+    });
+    const api = new CourseApi();
+
+    const firstCourseA = api.ensureCourse('course-a', 'profile-1');
+    await api.ensureCourse('course-b', 'profile-1');
+    const secondCourseA = api.ensureCourse('course-a', 'profile-1');
+    await Promise.resolve();
+    pendingCourseALoads[0]?.(errorResponse(429));
+    pendingCourseALoads[1]?.(errorResponse(500));
+    await Promise.all([firstCourseA, secondCourseA]);
+
+    const courseACalls = () => getCourse.mock.calls.filter(([request]) => request.param.courseId === 'course-a');
+    const callsBefore = courseACalls().length;
+    await api.ensureCourse('course-a', 'profile-1');
+
+    expect(courseACalls()).toHaveLength(callsBefore);
+  });
 });

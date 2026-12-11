@@ -916,6 +916,12 @@ export interface CourseLoadFailure {
   message: string;
 }
 
+export interface CourseFetchError {
+  status?: number;
+  message: string;
+}
+
 export interface GetCourseOptions {
   selectsCourse?: boolean;
+  onFetchError?: (fetchError: CourseFetchError) => void;
 }

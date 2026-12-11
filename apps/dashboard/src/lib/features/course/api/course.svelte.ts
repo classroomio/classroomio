@@ -2,6 +2,7 @@ import { BaseApiWithErrors, classroomio, hasErrorCode, matchesError } from '$lib
 
 import type {
   Course,
+  CourseFetchError,
   CourseLoadFailure,
   CourseRedirectTarget,
   CreateCourseRequest,
@@ -90,12 +91,10 @@ export class CourseApi extends BaseApiWithErrors {
   private courseFetchSeq = 0;
   private latestFetchSeqByCourseId = new Map<string, number>();
   private courseLoadFailures = new Map<string, CourseLoadFailure>();
-  private lastFetchErrorByCourseId = new Map<string, { status?: number; message: string }>();
   private selectedCourseId: string | null = null;
 
   /** A rate-limited load is not retried automatically: the user retries once the limit lifts. */
-  private recordCourseLoadFailure(courseId: string) {
-    const fetchError = this.lastFetchErrorByCourseId.get(courseId);
+  private recordCourseLoadFailure(courseId: string, fetchError: CourseFetchError | null) {
     const previousAttempts = this.courseLoadFailures.get(courseId)?.attempts ?? 0;
     const attempts = fetchError?.status === 429 ? MAX_COURSE_LOAD_ATTEMPTS : previousAttempts + 1;
     const message = fetchError?.message ?? t.get('snackbar.course_fetch_failed');
@@ -290,7 +289,6 @@ export class CourseApi extends BaseApiWithErrors {
     this.isNotFound = false;
     this.isForbidden = false;
     this.loadError = null;
-    this.lastFetchErrorByCourseId.delete(courseId);
 
     await this.execute<GetCourseRequest>({
       requestFn: () =>
@@ -319,7 +317,7 @@ export class CourseApi extends BaseApiWithErrors {
         this.loadError = null;
       },
       onError: (error) => {
-        this.lastFetchErrorByCourseId.set(courseId, {
+        options.onFetchError?.({
           status: error.status,
           message: error.message || t.get('snackbar.course_fetch_failed')
         });
@@ -381,11 +379,16 @@ export class CourseApi extends BaseApiWithErrors {
     }
 
     const request = (async () => {
-      const course = await this.get(courseId, { selectsCourse: true });
+      let fetchError = null as CourseFetchError | null;
+      const course = await this.get(courseId, {
+        selectsCourse: true,
+        onFetchError: (requestError) => {
+          fetchError = requestError;
+        }
+      });
       if (course?.id !== courseId) {
-        const abandonedWithoutError =
-          this.selectedCourseId !== courseId && !this.lastFetchErrorByCourseId.has(courseId);
-        if (!abandonedWithoutError) this.recordCourseLoadFailure(courseId);
+        const abandonedWithoutError = this.selectedCourseId !== courseId && fetchError === null;
+        if (!abandonedWithoutError) this.recordCourseLoadFailure(courseId, fetchError);
 
         return null;
       }
