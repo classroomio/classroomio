@@ -100,9 +100,7 @@
       isLmsDestinationAvailable(certificatesDestination, toLmsAvailabilityContext($currentOrg))
   );
 
-  const hasPathsLoadFailed = $derived(
-    learnerPathStore.recommendedPaths === null && learnerPathStore.recommendedLoadFailed
-  );
+  const hasPathsLoadFailed = $derived(learnerPathStore.recommendedLoadFailed);
 
   function retryLoadPaths() {
     const organizationId = $currentOrg.id;
@@ -367,11 +365,13 @@
     <section class="mt-4">
       <div class="mb-3 flex items-center gap-2">
         <h2 class="text-base font-semibold">{$t('explore.section_paths')}</h2>
-        <span
-          class="ui:text-muted-foreground ui:bg-muted inline-flex min-w-[22px] items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-semibold"
-        >
-          {filteredPaths.length}
-        </span>
+        {#if !hasPathsLoadFailed}
+          <span
+            class="ui:text-muted-foreground ui:bg-muted inline-flex min-w-[22px] items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-semibold"
+          >
+            {filteredPaths.length}
+          </span>
+        {/if}
       </div>
 
       {#if hasPathsLoadFailed}
