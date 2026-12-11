@@ -1,9 +1,8 @@
 import { ContentType, ROLE } from '@cio/utils/constants';
 import { assertStudentCanAccessContent } from '@cio/core/services/course/progression';
-import { ensureProgramCourseAccess } from '@cio/core/services/course/course';
+import { ensureProgramCourseAccess, isCourseClosedByUnpublishedPaths } from '@cio/core/services/course/course';
 import { getCourseById, getCourseProgress } from '@cio/db/queries/course/course';
 import { getCourseMemberAccess, getCourseProgramAccess } from '@cio/db/queries/group';
-import { isCourseGrantedOnlyByUnpublishedPaths } from '@cio/db/queries/learning-path';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { getCachedCourseContentItemsForStudentAccessCheck } from '@api/utils/redis/course-content-cache';
 import { assertCourseNotLockedForStudent } from '@api/services/learning-path';
@@ -69,14 +68,15 @@ export async function canProfileReachPublishedCourse(courseId: string, profileId
   const [course] = await getCourseById(courseId);
   if (course?.isPublished !== true) return false;
 
-  const isHiddenByUnpublishedPaths = await isCourseGrantedOnlyByUnpublishedPaths(courseId, profileId);
+  const isClosedByUnpublishedPaths = await isCourseClosedByUnpublishedPaths(courseId, profileId);
 
-  return !isHiddenByUnpublishedPaths || reachesThroughProgram;
+  return !isClosedByUnpublishedPaths;
 }
 
 /**
  * Throws 404 for a STUDENT-role member when the course is unpublished, or when they reach it only
- * through unpublished learning paths. Other roles are left untouched.
+ * through unpublished learning paths and are neither an org admin nor a program member. Other roles
+ * are left untouched.
  */
 async function assertStudentSeesCourse(
   course: { id: string; isPublished: boolean | null },
@@ -89,8 +89,8 @@ async function assertStudentSeesCourse(
     throw new AppError('Course not found', ErrorCodes.COURSE_NOT_FOUND, 404);
   }
 
-  const isHiddenByUnpublishedPaths = await isCourseGrantedOnlyByUnpublishedPaths(course.id, profileId);
-  if (isHiddenByUnpublishedPaths) {
+  const isClosedByUnpublishedPaths = await isCourseClosedByUnpublishedPaths(course.id, profileId);
+  if (isClosedByUnpublishedPaths) {
     throw new AppError('Course not found', ErrorCodes.COURSE_NOT_FOUND, 404);
   }
 }

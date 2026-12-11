@@ -8805,7 +8805,7 @@
       "all_courses_complete": "Tüm kurslar tamamlandı",
       "completed_with_unfinished_courses": "Bu yolu tamamladınız. Bitirilmemiş kurslar bunu değiştirmez.",
       "sequential": "Sonrakinin kilidini açmak için her kursu sırayla tamamlayın.",
-      "unlock_hint": "Her kurs, bir öncekindeki tüm ders ve alıştırmaları bitirdikten sonra açılır.",
+      "unlock_hint": "Her kurs, kendisinden önceki tüm kursları tamamladığında açılır. Tamamlanacak içeriği olmayan kurslar, onlara ulaştığında tamamlanmış sayılır.",
       "unlocks_after": "Şundan sonra açılır:",
       "lessons": "ders",
       "exercises": "alıştırma",

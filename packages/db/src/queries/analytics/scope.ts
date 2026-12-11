@@ -4,6 +4,7 @@ import { ROLE } from '@cio/utils/constants';
 import { ANALYTICS_DEFAULT_PERIOD_DAYS } from '@cio/utils/constants/analytics';
 
 import { pathCourseSql, pathMemberCtes } from './path-scope';
+import { periodStartSql } from './period';
 import type { AnalyticsCompileContext, AnalyticsOrderedItem, AnalyticsScopeRef } from './types';
 
 /**
@@ -206,6 +207,8 @@ export function scopeCtes(context: AnalyticsCompileContext): SQL {
   const courseItem = orderedItemsSql(context.orderedItems);
 
   if (context.scope.type === 'path') {
+    const periodStart = periodStartSql(context);
+
     return sql`
       path_course AS (${pathCourseSql(context.scope)}),
       scope_course AS (${scopeCourseSql(context)}),
@@ -216,7 +219,7 @@ export function scopeCtes(context: AnalyticsCompileContext): SQL {
         FROM scope_enrollment
       ),
       course_item AS (${courseItem}),
-      ${pathMemberCtes(context.scope)}`;
+      ${pathMemberCtes(context.scope, periodStart)}`;
   }
 
   if (context.scope.type === 'cohort') {

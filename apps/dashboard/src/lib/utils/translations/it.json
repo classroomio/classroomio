@@ -8805,7 +8805,7 @@
       "all_courses_complete": "Tutti i corsi completati",
       "completed_with_unfinished_courses": "Hai completato questo percorso. I corsi non finiti non cambiano questo risultato.",
       "sequential": "Completa ogni corso in ordine per sbloccare il successivo.",
-      "unlock_hint": "Ogni corso si sblocca dopo aver completato tutte le lezioni e gli esercizi del precedente.",
+      "unlock_hint": "Ogni corso si sblocca quando completi tutti i corsi che lo precedono. I corsi senza nulla da completare contano appena li raggiungi.",
       "unlocks_after": "Si sblocca dopo",
       "lessons": "lezioni",
       "exercises": "esercizi",

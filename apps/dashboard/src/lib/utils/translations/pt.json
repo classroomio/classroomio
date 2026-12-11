@@ -8805,7 +8805,7 @@
       "all_courses_complete": "Todos os cursos concluídos",
       "completed_with_unfinished_courses": "Você concluiu este caminho. Cursos não concluídos não mudam isso.",
       "sequential": "Conclua cada curso para desbloquear o próximo.",
-      "unlock_hint": "Cada curso é desbloqueado após você concluir todas as lições e exercícios do curso anterior.",
+      "unlock_hint": "Cada curso é desbloqueado quando você conclui todos os cursos anteriores. Cursos sem nada a concluir contam assim que você chega a eles.",
       "unlocks_after": "Desbloqueia após",
       "lessons": "aulas",
       "exercises": "exercícios",

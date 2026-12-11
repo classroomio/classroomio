@@ -8,7 +8,11 @@ import { getEnrolled } from '@cio/db/queries/enrolled';
 import * as schema from '@cio/db/schema';
 import { getCourse } from '@cio/core/services/course/course';
 import { ContentType, ROLE } from '@cio/utils/constants';
-import { assertEnrolledStudentContentAccess, canProfileReachPublishedCourse } from '@api/services/course/access';
+import {
+  assertEnrolledStudentContentAccess,
+  assertEnrolledStudentCourseAccess,
+  canProfileReachPublishedCourse
+} from '@api/services/course/access';
 
 const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
 
@@ -24,6 +28,8 @@ describe.skipIf(!shouldRun)('a course reached only through an unpublished learni
   let directStudentId = '';
   let tutorId = '';
   let revokedStudentId = '';
+  let programStudentId = '';
+  let orgAdminStudentId = '';
 
   const createProfile = async (label: string, roleId: number) => {
     const email = `${label}-${siteName}@draft-path.test`;
@@ -80,6 +86,8 @@ describe.skipIf(!shouldRun)('a course reached only through an unpublished learni
 
   const openContent = (profileId: string) =>
     assertEnrolledStudentContentAccess({ courseId, profileId, contentId: lessonId, type: ContentType.Lesson });
+
+  const openCourse = (profileId: string) => assertEnrolledStudentCourseAccess({ courseId, profileId });
 
   beforeAll(async () => {
     await db
@@ -141,6 +149,20 @@ describe.skipIf(!shouldRun)('a course reached only through an unpublished learni
       source: 'IMPORT',
       revokedAt
     });
+
+    programStudentId = await createProfile('program', ROLE.STUDENT);
+    await joinDraftPath(programStudentId);
+    const [program] = await db
+      .insert(schema.program)
+      .values({ organizationId: orgId, name: `Program ${siteName}` })
+      .returning();
+    await db.insert(schema.programCourse).values({ programId: program.id, courseId });
+    await db
+      .insert(schema.programMember)
+      .values({ programId: program.id, profileId: programStudentId, roleId: ROLE.STUDENT });
+
+    orgAdminStudentId = await createProfile('admin-student', ROLE.ADMIN);
+    await joinDraftPath(orgAdminStudentId);
   });
 
   afterAll(async () => {
@@ -161,6 +183,7 @@ describe.skipIf(!shouldRun)('a course reached only through an unpublished learni
     await db.delete(schema.course).where(eq(schema.course.id, courseId));
     await db.delete(schema.groupmember).where(eq(schema.groupmember.groupId, groupId));
     await db.delete(schema.group).where(eq(schema.group.id, groupId));
+    await db.delete(schema.program).where(eq(schema.program.organizationId, orgId));
     await db.delete(schema.organizationmember).where(eq(schema.organizationmember.organizationId, orgId));
     await db.delete(schema.organization).where(eq(schema.organization.id, orgId));
     await db.delete(schema.profile).where(inArray(schema.profile.id, profileIds));
@@ -182,7 +205,22 @@ describe.skipIf(!shouldRun)('a course reached only through an unpublished learni
   it('refuses a path-only student the course page, its content and its community', async () => {
     await expect(getCourse(courseId, undefined, pathOnlyStudentId)).rejects.toMatchObject({ statusCode: 404 });
     await expect(openContent(pathOnlyStudentId)).rejects.toMatchObject({ statusCode: 404 });
+    await expect(openCourse(pathOnlyStudentId)).rejects.toMatchObject({ statusCode: 404 });
     expect(await canProfileReachPublishedCourse(courseId, pathOnlyStudentId)).toBe(false);
+  });
+
+  it('opens the course to a path student who also reaches it through a program', async () => {
+    await expect(getCourse(courseId, undefined, programStudentId)).resolves.toMatchObject({ id: courseId });
+    await expect(openContent(programStudentId)).resolves.toBeUndefined();
+    await expect(openCourse(programStudentId)).resolves.toBeUndefined();
+    expect(await canProfileReachPublishedCourse(courseId, programStudentId)).toBe(true);
+  });
+
+  it('opens the course to an org admin enrolled as a student of the path', async () => {
+    await expect(getCourse(courseId, undefined, orgAdminStudentId)).resolves.toMatchObject({ id: courseId });
+    await expect(openContent(orgAdminStudentId)).resolves.toBeUndefined();
+    await expect(openCourse(orgAdminStudentId)).resolves.toBeUndefined();
+    expect(await canProfileReachPublishedCourse(courseId, orgAdminStudentId)).toBe(true);
   });
 
   it("leaves the course out of a path-only student's search", async () => {

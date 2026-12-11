@@ -50,6 +50,7 @@ export type AnalyticsCourseRowRules = {
   totals: SQL;
   completion: SQL;
   isCompleted: SQL;
+  isCompletedAtPeriodStart: SQL;
   progressPct: SQL;
   progressPctAtPeriodStart: SQL;
 };

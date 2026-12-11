@@ -8805,7 +8805,7 @@
       "all_courses_complete": "Alle kurser fuldførte",
       "completed_with_unfinished_courses": "Du har fuldført denne sti. Kurser, du ikke har afsluttet, ændrer ikke på det.",
       "sequential": "Fuldfør hvert kursus for at låse det næste op.",
-      "unlock_hint": "Hvert kursus låses op, når du har afsluttet hver lektion og øvelse i det foregående.",
+      "unlock_hint": "Hvert kursus låses op, når du har gennemført alle kurser før det. Kurser uden noget at gennemføre tæller, når du når dem.",
       "unlocks_after": "Låser op efter",
       "lessons": "lektioner",
       "exercises": "øvelser",

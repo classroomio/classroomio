@@ -186,6 +186,22 @@ export async function ensureProgramCourseAccess(courseId: string, profileId: str
 }
 
 /**
+ * Whether the course stays closed to the profile because they hold it only through unpublished learning paths.
+ * False for an active admin of the course's org and for a member of an active program that includes the course.
+ */
+export async function isCourseClosedByUnpublishedPaths(courseId: string, profileId: string): Promise<boolean> {
+  const isGrantedOnlyByUnpublishedPaths = await isCourseGrantedOnlyByUnpublishedPaths(courseId, profileId);
+  if (!isGrantedOnlyByUnpublishedPaths) return false;
+
+  const orgAdminAccess = await getCourseOrgAdminAccess(courseId, profileId);
+  if (orgAdminAccess) return false;
+
+  const programAccess = await getCourseProgramAccess(courseId, profileId);
+
+  return !programAccess?.organizationId;
+}
+
+/**
  * Resolves the `groupmember` row a user authors course content as, backfilling it for org
  * admins who were never added to the course group. Email is left null so it cannot collide
  * with `unique_group_email` on a pending invite.
@@ -322,7 +338,7 @@ export async function getCourse(courseId?: string, slug?: string, profileId?: st
     }
 
     const isHiddenByUnpublishedPaths =
-      profileId && roleId === ROLE.STUDENT ? await isCourseGrantedOnlyByUnpublishedPaths(course.id, profileId) : false;
+      profileId && roleId === ROLE.STUDENT ? await isCourseClosedByUnpublishedPaths(course.id, profileId) : false;
     if (isHiddenByUnpublishedPaths) {
       throw new AppError('Course not found', ErrorCodes.COURSE_NOT_FOUND, 404);
     }

@@ -8805,7 +8805,7 @@
       "all_courses_complete": "Alle Kurse abgeschlossen",
       "completed_with_unfinished_courses": "Sie haben diesen Pfad abgeschlossen. Nicht abgeschlossene Kurse ändern daran nichts.",
       "sequential": "Schließe jeden Kurs ab, um den nächsten freizuschalten.",
-      "unlock_hint": "Jeder Kurs wird freigeschaltet, nachdem du alle Lektionen und Übungen des vorherigen Kurses abgeschlossen hast.",
+      "unlock_hint": "Jeder Kurs wird freigeschaltet, sobald du alle Kurse davor abgeschlossen hast. Kurse ohne Pflichtinhalte zählen, sobald du sie erreichst.",
       "unlocks_after": "Freischaltung nach",
       "lessons": "Lektionen",
       "exercises": "Übungen",

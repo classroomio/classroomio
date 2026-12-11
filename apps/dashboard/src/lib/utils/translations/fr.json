@@ -8805,7 +8805,7 @@
       "all_courses_complete": "Tous les cours terminés",
       "completed_with_unfinished_courses": "Vous avez terminé ce chemin. Les cours non terminés n'y changent rien.",
       "sequential": "Terminez chaque cours pour débloquer le suivant.",
-      "unlock_hint": "Chaque cours se débloque une fois que vous avez terminé toutes les leçons et tous les exercices du cours précédent.",
+      "unlock_hint": "Chaque cours se déverrouille dès que vous avez terminé tous les cours qui le précèdent. Les cours sans rien à terminer comptent dès que vous les atteignez.",
       "unlocks_after": "Débloqué après",
       "lessons": "leçons",
       "exercises": "exercices",

@@ -8805,7 +8805,7 @@
       "all_courses_complete": "Wszystkie kursy ukończone",
       "completed_with_unfinished_courses": "Ta ścieżka jest ukończona. Nieukończone kursy tego nie zmieniają.",
       "sequential": "Ukończ każdy kurs, aby odblokować kolejny.",
-      "unlock_hint": "Każdy kurs odblokowuje się po ukończeniu wszystkich lekcji i ćwiczeń z poprzedniego kursu.",
+      "unlock_hint": "Każdy kurs odblokowuje się, gdy ukończysz wszystkie wcześniejsze kursy. Kursy bez elementów do ukończenia liczą się, gdy do nich dotrzesz.",
       "unlocks_after": "Odblokowuje się po",
       "lessons": "lekcjach",
       "exercises": "ćwiczeniach",

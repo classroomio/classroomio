@@ -83,7 +83,7 @@ export async function getPathJourneyService(
       throw new AppError('You are not enrolled in this learning path', ErrorCodes.LEARNING_PATH_MEMBER_NOT_FOUND, 404);
     }
 
-    if (activeMember.roleId === ROLE.STUDENT && !path.isPublished) {
+    if (member?.roleId === ROLE.STUDENT && !path.isPublished) {
       throw new AppError('Learning path not found', ErrorCodes.LEARNING_PATH_NOT_FOUND, 404);
     }
 

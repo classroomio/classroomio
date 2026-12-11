@@ -7798,7 +7798,7 @@
       "all_courses_complete": "All courses complete",
       "completed_with_unfinished_courses": "You completed this path. Unfinished courses don't change that.",
       "sequential": "Complete each course in order to unlock the next one.",
-      "unlock_hint": "Each course unlocks after you finish every lesson and exercise in the one before it.",
+      "unlock_hint": "Each course unlocks once you complete every course before it. Courses with nothing to complete count once you reach them.",
       "unlocks_after": "Unlocks after",
       "lessons": "lessons",
       "exercises": "exercises",

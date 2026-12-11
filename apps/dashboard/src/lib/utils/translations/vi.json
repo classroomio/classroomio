@@ -8805,7 +8805,7 @@
       "all_courses_complete": "Tất cả các khóa học đã hoàn thành",
       "completed_with_unfinished_courses": "Bạn đã hoàn thành đường dẫn này. Các khóa học chưa hoàn thành không thay đổi điều đó.",
       "sequential": "Hoàn thành mỗi khóa học để mở khóa khóa học tiếp theo.",
-      "unlock_hint": "Mỗi khóa học sẽ được mở khóa sau khi bạn hoàn thành tất cả bài học và bài tập trong khóa học trước đó.",
+      "unlock_hint": "Mỗi khóa học sẽ được mở khi bạn hoàn thành tất cả các khóa học trước đó. Khóa học không có nội dung cần hoàn thành được tính là xong khi bạn đến lượt khóa học đó.",
       "unlocks_after": "Mở khóa sau",
       "lessons": "bài học",
       "exercises": "bài tập",

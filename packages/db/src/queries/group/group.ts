@@ -944,6 +944,40 @@ export async function insertGroupMembersOnConflictDoNothing(
   }
 }
 
+/**
+ * Raises the STUDENT rows of the given profiles in the given groups to `roleId`. Rows that already
+ * hold another role are left as they are.
+ *
+ * @returns the number of rows that were promoted
+ */
+export async function promoteStudentGroupMembers(
+  groupIds: string[],
+  profileIds: string[],
+  roleId: number,
+  dbClient: DbOrTxClient = db
+): Promise<number> {
+  if (groupIds.length === 0 || profileIds.length === 0) return 0;
+
+  try {
+    const promoted = await dbClient
+      .update(schema.groupmember)
+      .set({ roleId })
+      .where(
+        and(
+          inArray(schema.groupmember.groupId, groupIds),
+          inArray(schema.groupmember.profileId, profileIds),
+          eq(schema.groupmember.roleId, ROLE.STUDENT)
+        )
+      )
+      .returning({ id: schema.groupmember.id });
+
+    return promoted.length;
+  } catch (error) {
+    console.error('promoteStudentGroupMembers error:', error);
+    throw new Error(`Failed to promote group members: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
 export async function getOrgIdsByGroupIds(groupIds: string[]): Promise<string[]> {
   if (groupIds.length === 0) {
     return [];

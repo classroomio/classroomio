@@ -417,7 +417,8 @@ export async function getPathAnalyticsStudents(
  * A learner is stalled in a published path course when they are a student of the path who has not finished it,
  * still active in the organization, and the course has been in progress for `stuckThresholdDays` or more with no
  * lesson completion, submission or SCORM activity progress in that window. Their blocker is the first item they
- * still have to complete, in path and course order: lessons and exercises whose completion rule is not none, and
+ * still have to complete, in path order and then in the order the course outline shows (root items sit among the
+ * sections by their own order when content is grouped): lessons and exercises whose completion rule is not none, and
  * SCORM activities. Learners held up by a SCORM activity are not listed.
  */
 export async function getStuckItems(
@@ -482,12 +483,11 @@ export async function getStuckItems(
           l.id AS item_id,
           l.title AS item_title,
           l.course_id,
-          COALESCE(cs.order, 999999) AS section_order,
-          COALESCE(l.order, 0) AS item_order,
+          l.section_id,
+          l."order" AS item_order,
           l.created_at AS item_created_at,
           0 AS type_order
         FROM lesson l
-        LEFT JOIN course_section cs ON cs.id = l.section_id
         WHERE l.course_id IN (SELECT course_id FROM stalled_learners)
           AND l.completion_policy <> 'none'
 
@@ -498,12 +498,11 @@ export async function getStuckItems(
           ex.id,
           ex.title,
           ex.course_id,
-          COALESCE(cs.order, 999999),
-          COALESCE(ex.order, 0),
+          ex.section_id,
+          ex."order",
           ex.created_at,
           1
         FROM exercise ex
-        LEFT JOIN course_section cs ON cs.id = ex.section_id
         WHERE ex.course_id IN (SELECT course_id FROM stalled_learners)
           AND ex.completion_policy <> 'none'
 
@@ -514,13 +513,25 @@ export async function getStuckItems(
           ca.id,
           ca.title,
           ca.course_id,
-          COALESCE(cs.order, 999999),
-          COALESCE(ca.order, 0),
+          ca.section_id,
+          ca."order",
           ca.created_at,
           2
         FROM course_activity ca
-        LEFT JOIN course_section cs ON cs.id = ca.section_id
         WHERE ca.course_id IN (SELECT course_id FROM stalled_learners)
+      ),
+      outline_items AS (
+        SELECT
+          ci.*,
+          CASE WHEN placement.in_section THEN cs."order" ELSE COALESCE(ci.item_order, 0) END AS root_order,
+          CASE WHEN placement.in_section THEN 0 ELSE 1 END AS root_kind_order,
+          CASE WHEN placement.in_section THEN COALESCE(ci.item_order, 0) ELSE 0 END AS section_item_order
+        FROM course_items ci
+        JOIN course c ON c.id = ci.course_id
+        LEFT JOIN course_section cs ON cs.id = ci.section_id
+        CROSS JOIN LATERAL (
+          SELECT COALESCE((c.metadata ->> 'isContentGroupingEnabled')::boolean, true) AND cs.id IS NOT NULL AS in_section
+        ) placement
       ),
       uncompleted_items AS (
         SELECT
@@ -535,14 +546,15 @@ export async function getStuckItems(
               sl.course_order ASC,
               sl.course_added_at ASC,
               sl.course_id ASC,
-              ci.section_order ASC NULLS LAST,
-              ci.item_order ASC NULLS LAST,
+              ci.root_order ASC NULLS LAST,
+              ci.root_kind_order ASC,
+              ci.section_item_order ASC,
               ci.item_created_at ASC NULLS LAST,
               ci.type_order ASC,
               ci.item_id ASC
           ) AS item_rank
         FROM stalled_learners sl
-        JOIN course_items ci ON ci.course_id = sl.course_id
+        JOIN outline_items ci ON ci.course_id = sl.course_id
         WHERE (
           ci.item_type = 'lesson' AND NOT EXISTS (
             SELECT 1

@@ -64,7 +64,11 @@ import {
   type TCohortListPage
 } from '@cio/db/queries/cohort';
 import { getAddableOrgCourses, getCourseGroupIds, getCourseOrgInfo } from '@cio/db/queries/course';
-import { getGroupMemberByGroupAndProfile, insertGroupMembersOnConflictDoNothing } from '@cio/db/queries/group';
+import {
+  getGroupMemberByGroupAndProfile,
+  insertGroupMembersOnConflictDoNothing,
+  promoteStudentGroupMembers
+} from '@cio/db/queries/group';
 import { grantCourseAccess, revokeCohortGrants } from '@cio/db/queries/learning-path';
 import { recordDirectCourseGrantsBulk } from '@api/services/course/enrollment-grants';
 import { getProfileById } from '@cio/db/queries/auth';
@@ -331,6 +335,12 @@ async function enrollCohortStaffInCourseGroups(
   );
 
   await insertGroupMembersOnConflictDoNothing(membershipRows, dbClient);
+
+  for (const staffRoleId of [ROLE.ADMIN, ROLE.TUTOR]) {
+    const staffProfileIds = staff.filter((member) => member.roleId === staffRoleId).map((member) => member.profileId);
+
+    await promoteStudentGroupMembers(uniqueGroupIds, staffProfileIds, staffRoleId, dbClient);
+  }
 }
 
 // ─── Cohort CRUD ─────────────────────────────────────────────────────────────

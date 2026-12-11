@@ -53,7 +53,7 @@
   "dependencies": {
     "@cio/tsconfig": "workspace:*",
     "@cio/utils": "workspace:*",
-    "bullmq": "^5.34.0",
+    "bullmq": "^5.76.5",
     "ioredis": "^5.4.1"
   },
   "peerDependencies": {

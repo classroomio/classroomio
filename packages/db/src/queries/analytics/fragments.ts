@@ -6,29 +6,18 @@ import { ANALYTICS_THRESHOLDS } from '@cio/utils/constants/analytics';
 
 import { submissionMeetsCompletionPolicySql } from '../course/progression';
 import { pathCourseRowRules, pathStudentRules } from './path-scope';
+import { daysAgoStart, periodStartSql } from './period';
 import { inactiveOrgMemberFilter, uuidList } from './scope';
 import type { AnalyticsCompileContext, AnalyticsCourseRowRules, AnalyticsStudentRules } from './types';
 
 const GROWTH_WEEKS_ALL_TIME = 6;
 const DAILY_GROWTH_MAX_DAYS = 31;
 
-/** Start of a window covering today and the `days - 1` days before it. */
-function daysAgoStart(days: number): SQL {
-  return sql`(CURRENT_DATE - ${days - 1}::int)::timestamptz`;
-}
-
 /**
  * Start of the selected range: today and the days before it. Null under All time.
  */
 function windowStartSql(context: AnalyticsCompileContext): SQL | null {
   return context.rangeDays === null ? null : daysAgoStart(context.rangeDays);
-}
-
-/**
- * Start of the period KPI changes compare against: the selected range, or the last 7 days under All time.
- */
-function periodStartSql(context: AnalyticsCompileContext): SQL {
-  return daysAgoStart(context.periodDays);
 }
 
 /** Keeps rows at or after the range start; everything passes on All time. */
@@ -327,6 +316,7 @@ function courseRowRules(context: AnalyticsCompileContext, periodStart: SQL): Ana
           END
         ) AS completed_at`,
     isCompleted: sql`completion.completed_at IS NOT NULL`,
+    isCompletedAtPeriodStart: sql`COALESCE(completion.completed_at < ${periodStart}, false)`,
     progressPct: sql`CASE WHEN totals.items_total > 0
           THEN ROUND(totals.items_completed * 100.0 / totals.items_total) ELSE 0 END`,
     progressPctAtPeriodStart: sql`CASE WHEN totals.items_total > 0
@@ -440,7 +430,7 @@ function courseCtes(context: AnalyticsCompileContext): SQL {
         COALESCE(sm.enrolled_at >= ${periodStart}, false) AS enrolled_in_period,
         COALESCE(sm.enrolled_at < ${periodStart}, false) AS enrolled_at_period_start,
         COALESCE(completion.completed_at >= ${periodStart}, false) AS completed_in_period,
-        COALESCE(completion.completed_at < ${periodStart}, false) AS completed_at_period_start,
+        ${rules.isCompletedAtPeriodStart} AS completed_at_period_start,
         COALESCE(met.graded_points, 0) AS graded_points,
         COALESCE(met.graded_max_points, 0) AS graded_max_points,
         CASE WHEN met.graded_max_points > 0
