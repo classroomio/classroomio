@@ -103,6 +103,11 @@ export class CourseApi extends BaseApiWithErrors {
     this.courseLoadFailures.set(courseId, { attempts, message });
   }
 
+  /** A load that selects a course the user has since navigated away from must not touch the store. */
+  private isAbandonedSelection(courseId: string, options: GetCourseOptions) {
+    return !!options.selectsCourse && this.selectedCourseId !== null && this.selectedCourseId !== courseId;
+  }
+
   private isStaleFetch(courseId: string, fetchSeq: number) {
     return this.latestFetchSeqByCourseId.get(courseId) !== fetchSeq;
   }
@@ -298,7 +303,7 @@ export class CourseApi extends BaseApiWithErrors {
         if (!response.data) return;
 
         fetchedCourse = response.data;
-        if (this.courseFetchSeq !== fetchSeq) return;
+        if (this.courseFetchSeq !== fetchSeq || this.isAbandonedSelection(courseId, options)) return;
 
         const supersededFetch = this.isStaleFetch(courseId, fetchSeq);
         const editedDuringFetch = this.wasEditedSinceFetch(courseId, courseAtRequest, snapshotAtRequest);
@@ -318,7 +323,7 @@ export class CourseApi extends BaseApiWithErrors {
           status: error.status,
           message: error.message || t.get('snackbar.course_fetch_failed')
         });
-        if (this.courseFetchSeq !== fetchSeq) return;
+        if (this.courseFetchSeq !== fetchSeq || this.isAbandonedSelection(courseId, options)) return;
 
         this.course = null;
 
@@ -428,9 +433,16 @@ export class CourseApi extends BaseApiWithErrors {
   }
 
   /**
-   * Forces a refetch of the course into the store (used after mutations).
+   * Forces a refetch of the course into the store (used after mutations and by retry).
+   * A refresh for a course the user has left only clears its failure record, so it cannot replace the open course.
    */
   async refreshCourse(courseId: string, profileId: string) {
+    if (this.selectedCourseId !== null && this.selectedCourseId !== courseId) {
+      this.courseLoadFailures.delete(courseId);
+
+      return null;
+    }
+
     this.invalidateCourse(courseId);
     return this.ensureCourse(courseId, profileId);
   }

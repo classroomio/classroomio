@@ -184,4 +184,37 @@ describe('CourseApi.ensureCourse', () => {
 
     expect(getCourse.mock.calls.filter(([request]) => request.param.courseId === 'course-a')).toHaveLength(1);
   });
+
+  it('keeps a cached course when a pending load of the course the user left finishes', async () => {
+    let finishCourseB: (() => void) | undefined;
+    getCourse.mockImplementation(({ param }) => {
+      if (param.courseId === 'course-a') return Promise.resolve(okResponse(param.courseId));
+
+      return new Promise((resolve) => {
+        finishCourseB = () => resolve(okResponse(param.courseId));
+      });
+    });
+    const api = new CourseApi();
+
+    await api.ensureCourse('course-a', 'profile-1');
+    const pendingCourseB = api.ensureCourse('course-b', 'profile-1');
+    await api.ensureCourse('course-a', 'profile-1');
+    finishCourseB?.();
+    await pendingCourseB;
+
+    expect(api.course?.id).toBe('course-a');
+  });
+
+  it('does not let a refresh after editing another course replace the open one', async () => {
+    getCourse.mockImplementation(async ({ param }) => okResponse(param.courseId));
+    const api = new CourseApi();
+
+    await api.ensureCourse('course-a', 'profile-1');
+    await api.ensureCourse('course-b', 'profile-1');
+    const refreshed = await api.refreshCourse('course-a', 'profile-1');
+
+    expect(refreshed).toBeNull();
+    expect(api.course?.id).toBe('course-b');
+    expect(getCourse).toHaveBeenCalledTimes(2);
+  });
 });
