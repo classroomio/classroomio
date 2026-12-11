@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@cio/db/queries/group', () => ({
   getCourseProgramAccess: vi.fn(),
-  getCourseMemberAccess: vi.fn()
+  getCourseMemberAccess: vi.fn(),
+  getUserCourseRole: vi.fn()
 }));
 
 vi.mock('@api/utils/redis/course-content-cache', () => ({
@@ -23,8 +24,7 @@ vi.mock('@cio/core/services/course/progression', () => ({
 }));
 
 vi.mock('@cio/db/queries/course/course', () => ({
-  getCourseById: vi.fn(),
-  getCourseProgress: vi.fn()
+  getCourseById: vi.fn()
 }));
 
 vi.mock('@cio/db/queries/course/content', () => ({
@@ -39,8 +39,8 @@ import {
 } from '@api/services/course/access';
 import { ensureProgramCourseAccess, isCourseClosedByUnpublishedPaths } from '@cio/core/services/course/course';
 import { assertStudentCanAccessContent } from '@cio/core/services/course/progression';
-import { getCourseById, getCourseProgress } from '@cio/db/queries/course/course';
-import { getCourseMemberAccess, getCourseProgramAccess } from '@cio/db/queries/group';
+import { getCourseById } from '@cio/db/queries/course/course';
+import { getCourseMemberAccess, getCourseProgramAccess, getUserCourseRole } from '@cio/db/queries/group';
 import { getCachedCourseContentItemsForStudentAccessCheck } from '@api/utils/redis/course-content-cache';
 import { ContentType, ROLE } from '@cio/utils/constants';
 
@@ -218,10 +218,6 @@ describe('canProfileReachPublishedCourse', () => {
   });
 });
 
-function progressRow(roleId: number) {
-  return { roleId } as Awaited<ReturnType<typeof getCourseProgress>>;
-}
-
 describe('assertEnrolledStudentCourseAccess', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -230,7 +226,7 @@ describe('assertEnrolledStudentCourseAccess', () => {
   });
 
   it('returns 404 to a student who reaches the course only through unpublished learning paths', async () => {
-    vi.mocked(getCourseProgress).mockResolvedValue(progressRow(ROLE.STUDENT));
+    vi.mocked(getUserCourseRole).mockResolvedValue(ROLE.STUDENT);
     vi.mocked(isCourseClosedByUnpublishedPaths).mockResolvedValue(true);
     vi.mocked(getCourseMemberAccess).mockResolvedValue(memberAccess(false));
 
@@ -240,7 +236,7 @@ describe('assertEnrolledStudentCourseAccess', () => {
   });
 
   it('lets an org admin holding a student row through a course hidden from students', async () => {
-    vi.mocked(getCourseProgress).mockResolvedValue(progressRow(ROLE.STUDENT));
+    vi.mocked(getUserCourseRole).mockResolvedValue(ROLE.STUDENT);
     vi.mocked(isCourseClosedByUnpublishedPaths).mockResolvedValue(true);
     vi.mocked(getCourseMemberAccess).mockResolvedValue(memberAccess(true));
 
@@ -250,7 +246,7 @@ describe('assertEnrolledStudentCourseAccess', () => {
   });
 
   it('lets a student through once a published path or a direct grant opens the course', async () => {
-    vi.mocked(getCourseProgress).mockResolvedValue(progressRow(ROLE.STUDENT));
+    vi.mocked(getUserCourseRole).mockResolvedValue(ROLE.STUDENT);
 
     await expect(
       assertEnrolledStudentCourseAccess({ courseId: COURSE_ID, profileId: PROFILE_ID })
@@ -259,7 +255,7 @@ describe('assertEnrolledStudentCourseAccess', () => {
   });
 
   it('lets the course team through without checking learning paths', async () => {
-    vi.mocked(getCourseProgress).mockResolvedValue(progressRow(ROLE.TUTOR));
+    vi.mocked(getUserCourseRole).mockResolvedValue(ROLE.TUTOR);
     vi.mocked(isCourseClosedByUnpublishedPaths).mockResolvedValue(true);
 
     await expect(
@@ -285,7 +281,7 @@ describe('assertEnrolledStudentContentAccess', () => {
   });
 
   it('returns 404 to a student who reaches the course only through unpublished learning paths', async () => {
-    vi.mocked(getCourseProgress).mockResolvedValue(progressRow(ROLE.STUDENT));
+    vi.mocked(getUserCourseRole).mockResolvedValue(ROLE.STUDENT);
     vi.mocked(isCourseClosedByUnpublishedPaths).mockResolvedValue(true);
     vi.mocked(getCourseMemberAccess).mockResolvedValue(memberAccess(false));
 
@@ -294,7 +290,7 @@ describe('assertEnrolledStudentContentAccess', () => {
   });
 
   it('goes on to the content checks for a student the course opens to', async () => {
-    vi.mocked(getCourseProgress).mockResolvedValue(progressRow(ROLE.STUDENT));
+    vi.mocked(getUserCourseRole).mockResolvedValue(ROLE.STUDENT);
 
     await assertEnrolledStudentContentAccess(contentParams);
 
@@ -302,7 +298,7 @@ describe('assertEnrolledStudentContentAccess', () => {
   });
 
   it('lets a tutor read content of a course students reach only through unpublished paths', async () => {
-    vi.mocked(getCourseProgress).mockResolvedValue(progressRow(ROLE.TUTOR));
+    vi.mocked(getUserCourseRole).mockResolvedValue(ROLE.TUTOR);
     vi.mocked(isCourseClosedByUnpublishedPaths).mockResolvedValue(true);
 
     await expect(assertEnrolledStudentContentAccess(contentParams)).resolves.toBeUndefined();

@@ -1,8 +1,8 @@
 import { ContentType, ROLE } from '@cio/utils/constants';
 import { assertStudentCanAccessContent } from '@cio/core/services/course/progression';
 import { ensureProgramCourseAccess, isCourseClosedByUnpublishedPaths } from '@cio/core/services/course/course';
-import { getCourseById, getCourseProgress } from '@cio/db/queries/course/course';
-import { getCourseMemberAccess, getCourseProgramAccess } from '@cio/db/queries/group';
+import { getCourseById } from '@cio/db/queries/course/course';
+import { getCourseMemberAccess, getCourseProgramAccess, getUserCourseRole } from '@cio/db/queries/group';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { getCachedCourseContentItemsForStudentAccessCheck } from '@api/utils/redis/course-content-cache';
 import { assertCourseNotLockedForStudent } from '@api/services/learning-path';
@@ -105,15 +105,15 @@ export async function assertEnrolledStudentCourseAccess(params: {
   courseId: string;
   profileId: string;
 }): Promise<void> {
-  const [courseRow, progress] = await Promise.all([
+  const [courseRow, roleId] = await Promise.all([
     getCourseById(params.courseId),
-    getCourseProgress(params.courseId, params.profileId)
+    getUserCourseRole(params.courseId, params.profileId)
   ]);
 
   const course = courseRow[0];
   if (!course) return;
 
-  await assertStudentSeesCourse(course, progress.roleId, params.profileId);
+  await assertStudentSeesCourse(course, roleId, params.profileId);
 }
 
 export async function assertEnrolledStudentContentAccess(params: {
@@ -124,16 +124,16 @@ export async function assertEnrolledStudentContentAccess(params: {
 }): Promise<void> {
   await assertCourseNotLockedForStudent(params.courseId, params.profileId);
 
-  const [courseRow, progress, contentItems] = await Promise.all([
+  const [courseRow, roleId, contentItems] = await Promise.all([
     getCourseById(params.courseId),
-    getCourseProgress(params.courseId, params.profileId),
+    getUserCourseRole(params.courseId, params.profileId),
     getCachedCourseContentItemsForStudentAccessCheck(params.courseId, params.profileId)
   ]);
 
   const course = courseRow[0];
   if (!course) return;
 
-  await assertStudentSeesCourse(course, progress.roleId, params.profileId);
+  await assertStudentSeesCourse(course, roleId, params.profileId);
 
   const isContentGroupingEnabled = course.metadata?.isContentGroupingEnabled ?? DEFAULT_CONTENT_GROUPING;
   const progressionMode = course.metadata?.progressionMode ?? 'free';
@@ -141,7 +141,7 @@ export async function assertEnrolledStudentContentAccess(params: {
   await assertStudentCanAccessContent({
     courseId: params.courseId,
     profileId: params.profileId,
-    roleId: progress.roleId,
+    roleId,
     contentId: params.contentId,
     type: params.type,
     progressionMode,
