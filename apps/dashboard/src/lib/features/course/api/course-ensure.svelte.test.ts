@@ -308,4 +308,35 @@ describe('CourseApi.ensureCourse', () => {
     expect(reopened?.id).toBe('course-a');
     expect(api.loadError).toBeNull();
   });
+
+  it('keeps the newest success when an older success for the course finishes later', async () => {
+    const pendingCourseALoads: Array<(response: Response) => void> = [];
+    getCourse.mockImplementation(({ param }) => {
+      if (param.courseId !== 'course-a') return Promise.resolve(okResponse(param.courseId));
+
+      return new Promise((resolve) => pendingCourseALoads.push(resolve));
+    });
+    const api = new CourseApi();
+
+    const firstCourseA = api.ensureCourse('course-a', 'profile-1');
+    await api.ensureCourse('course-b', 'profile-1');
+    const secondCourseA = api.ensureCourse('course-a', 'profile-1');
+    await Promise.resolve();
+    await api.ensureCourse('course-c', 'profile-1');
+    const thirdCourseA = api.ensureCourse('course-a', 'profile-1');
+    await Promise.resolve();
+    pendingCourseALoads[2]?.(okResponse('course-a'));
+    await thirdCourseA;
+    pendingCourseALoads[0]?.(okResponse('course-a'));
+    await firstCourseA;
+    pendingCourseALoads[1]?.(errorResponse(429));
+    await secondCourseA;
+
+    await api.ensureCourse('course-b', 'profile-1');
+    getCourse.mockImplementation(({ param }) => Promise.resolve(okResponse(param.courseId)));
+    const reopened = await api.ensureCourse('course-a', 'profile-1');
+
+    expect(reopened?.id).toBe('course-a');
+    expect(api.loadError).toBeNull();
+  });
 });

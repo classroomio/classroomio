@@ -397,7 +397,8 @@ export class CourseApi extends BaseApiWithErrors {
         return null;
       }
 
-      this.latestLoadedGenerationByCourseId.set(courseId, requestGeneration);
+      const latestLoadedGeneration = this.latestLoadedGenerationByCourseId.get(courseId) ?? 0;
+      this.latestLoadedGenerationByCourseId.set(courseId, Math.max(latestLoadedGeneration, requestGeneration));
       this.courseLoadFailures.delete(courseId);
       if (this.selectedCourseId !== courseId) return null;
 
