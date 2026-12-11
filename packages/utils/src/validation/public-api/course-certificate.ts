@@ -108,7 +108,7 @@ export const ZPublicApiCertificateIdParam = ZPublicApiCourseParam.extend({
 export type TPublicApiCertificateIdParam = z.infer<typeof ZPublicApiCertificateIdParam>;
 
 export const ZPublicApiRevokeCertificate = z.object({
-  reason: z.string().min(1).max(500).describe('Why the certificate is being revoked.'),
+  reason: z.string().trim().min(1).max(500).describe('Why the certificate is being revoked.'),
   note: z.string().max(2000).optional().describe('Optional internal note.')
 });
 export type TPublicApiRevokeCertificate = z.infer<typeof ZPublicApiRevokeCertificate>;

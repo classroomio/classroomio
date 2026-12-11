@@ -71,7 +71,7 @@
     {#if certificatesExpire}
       <Field.Field>
         <div class="flex items-center gap-2">
-          <span class="text-muted-foreground text-sm">{$t('course.certification.validity_expires')}</span>
+          <span class="ui:text-muted-foreground text-sm">{$t('course.certification.validity_expires')}</span>
           <NumberField
             value={expiresAfterMonths}
             min={1}
@@ -82,14 +82,14 @@
             className="w-20"
             testId="path-cert-expire-months"
           />
-          <span class="text-muted-foreground text-sm">{$t('course.certification.validity_months_suffix')}</span>
+          <span class="ui:text-muted-foreground text-sm">{$t('course.certification.validity_months_suffix')}</span>
         </div>
-        <p class="text-muted-foreground mt-2 text-xs">
+        <p class="ui:text-muted-foreground mt-2 text-xs">
           {$t('course.certification.validity_hint_expires', { months: String(expiresAfterMonths ?? 12) })}
         </p>
       </Field.Field>
     {:else}
-      <p class="text-muted-foreground text-sm">{$t('course.certification.validity_never')}</p>
+      <p class="ui:text-muted-foreground text-sm">{$t('course.certification.validity_never')}</p>
     {/if}
   </Field.Set>
 
@@ -97,7 +97,7 @@
 
   <Field.Set>
     <Field.Legend>{$t('course.certification.public_verification_heading')}</Field.Legend>
-    <p class="text-muted-foreground text-sm">{$t('course.certification.public_verification_description')}</p>
+    <p class="ui:text-muted-foreground text-sm">{$t('course.certification.public_verification_description')}</p>
     <Field.Field>
       <Input
         readonly

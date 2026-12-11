@@ -39,7 +39,7 @@ class PathCertificateApi extends BaseApiWithErrors {
     }
   }
 
-  /** Returns true when the certificate was revoked. */
+  /** Returns the revoked certificate, or null when the request failed. */
   async revoke(pathId: string, certificateId: string, reason: string) {
     this.isMutating = true;
 
@@ -60,10 +60,10 @@ class PathCertificateApi extends BaseApiWithErrors {
 
     this.isMutating = false;
 
-    return Boolean(result);
+    return result ?? null;
   }
 
-  /** Returns true when the certificate was reinstated. */
+  /** Returns the reinstated certificate, or null when the request failed. */
   async reinstate(pathId: string, certificateId: string) {
     this.isMutating = true;
 
@@ -83,7 +83,7 @@ class PathCertificateApi extends BaseApiWithErrors {
 
     this.isMutating = false;
 
-    return Boolean(result);
+    return result ?? null;
   }
 }
 

@@ -130,6 +130,10 @@ export async function assertLearningPathCertificateDownloadAllowed(
       expiresAfterMonths: path.certificate?.expiresAfterMonths
     }));
 
+  if (issued.revokedAt) {
+    throw new AppError('Certificate has been revoked', ErrorCodes.UNAUTHORIZED, 403);
+  }
+
   return {
     certificateId: issued.certificateId,
     issuedAt: issued.issuedAt,

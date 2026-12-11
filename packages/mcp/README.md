@@ -398,7 +398,7 @@ They call `/public-api/v1/learning-paths`. Path tools work with UUIDs or 8-chara
 | `download_learning_path_certificate` | read | a member's valid certificate as PDF or PNG; needs a plan with certificates |
 | `get_learning_path_certificate_details` | read | one certificate with its verify code and URL, status, dates, metadata and revoke/reinstate history |
 | `revoke_learning_path_certificate` | destructive | revokes a certificate with a required reason; the verify page then shows it as revoked |
-| `reinstate_learning_path_certificate` | write, idempotent | clears a revocation; the earlier revocation stays in the history |
+| `reinstate_learning_path_certificate` | write, idempotent | clears a revocation; the earlier revocation stays in the history; repeating it changes nothing and returns 400 because the certificate is no longer revoked |
 | `update_learning_path_certificate_metadata` | write, idempotent | replaces up to 5 custom key-value pairs; revoked certificates cannot be edited; needs a plan with certificates |
 
 Scopes: `learning_path:read` for reads, `learning_path:write` for writes, which includes adding and removing members. `get_learning_path_analytics` needs `analytics:read`. `update_learning_path_landing_page` sends `PATCH /public-api/v1/learning-paths/:pathId`, so it is metered as `update_learning_path` (1 credit).

@@ -359,7 +359,7 @@ export function registerLearningPathTools(server: McpServer, apiClient: Classroo
 
   registerJsonTool(
     'list_learning_path_certificates',
-    `List the certificates a learning path issued, newest first, with each recipient, memberId, certificate id, verify code, status and expiry. ${PATH_TEAM_RULE}`,
+    `List the certificates a learning path issued, newest first, with each recipient, memberId, id, printed certificateId, verify code, status and expiry. Pass a row's id (not its certificateId) as certificateId to the details, revoke, reinstate and metadata tools. ${PATH_TEAM_RULE}`,
     ZListLearningPathCertificatesToolInput,
     READ_ONLY,
     async (args) => {
@@ -371,7 +371,7 @@ export function registerLearningPathTools(server: McpServer, apiClient: Classroo
 
   registerJsonTool(
     'get_learning_path_certificate_details',
-    `Get full details of an issued path certificate: recipient, verify code and URL, status, dates, metadata and its revoke and reinstate history, newest first. Get the certificate id from list_learning_path_certificates. ${PATH_TEAM_RULE}`,
+    `Get full details of an issued path certificate: recipient, verify code and URL, status, dates, metadata and its revoke and reinstate history, newest first. Get the id from list_learning_path_certificates. ${PATH_TEAM_RULE}`,
     ZGetLearningPathCertificateDetailsToolInput,
     READ_ONLY,
     async (args) => {
@@ -395,7 +395,7 @@ export function registerLearningPathTools(server: McpServer, apiClient: Classroo
 
   registerJsonTool(
     'reinstate_learning_path_certificate',
-    `Reinstate a revoked path certificate. The API key creator is recorded in its history, which keeps the earlier revocation. ${PATH_TEAM_RULE}`,
+    `Reinstate a revoked path certificate. The API key creator is recorded in its history, which keeps the earlier revocation. A certificate that is not revoked returns 400 and stays unchanged. ${PATH_TEAM_RULE}`,
     ZReinstateLearningPathCertificateToolInput,
     WRITE_IDEMPOTENT,
     async (args) => {

@@ -126,7 +126,7 @@ export function registerCourseCertificateTools(server: McpServer, apiClient: Cla
 
   server.tool(
     'verify_certificate',
-    "Verify a certificate in the API key's organization by its printed code (XXXX-XXXX, case and hyphens ignored) and return its public view: type (course or learning_path), status, recipient, title, organization, dates and custom fields. A malformed, unknown or other-organization code fails with 404.",
+    "Verify a certificate in the API key's organization by its printed code (XXXX-XXXX, case and hyphens ignored) and return its public view: type (course or learning_path), status, recipient, title, organization, dates and custom fields. A code outside 1 to 20 characters is rejected before the request; any other malformed, unknown or other-organization code fails with 404.",
     verifyCertificateShape,
     READ_ONLY,
     async (args) => {

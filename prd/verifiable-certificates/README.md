@@ -217,7 +217,7 @@ Implement it by reusing `getDashboardBaseUrl(org)` in `@cio/core/config/dashboar
 
 | Method | Path | Auth | Purpose |
 | --- | --- | --- | --- |
-| GET | `/verify/:code` | Public, rate limited | Resolve a code to the public view model (type, status, recipient name, course or path title, org brand, dates, custom fields) |
+| GET | `/org-site/verify/:code` | Public, rate limited | Resolve a code to the public view model (type, status, recipient name, course or path title, org brand, dates, custom fields) |
 | GET | `/public-api/v1/certificates/verify/:code` | API key `course:certificate:read` | Verify a certificate by code for third parties (same 404/null for unknown/foreign/malformed; no plan check) |
 | GET | `/course/:courseId/certificates/:memberId` | Course team | Certificate details and revoke/reinstate history for the People drawer |
 | GET | `/public-api/v1/courses/:courseId/certificates/:certificateId` | API key `course:certificate:read` + course team | Full certificate details (profile, verify code, status `valid`/`expired`/`revoked`, metadata, expiry, and `events`: the revoke/reinstate history, newest first, with actor, time and revocation reason) |

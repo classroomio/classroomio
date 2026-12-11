@@ -6,6 +6,7 @@ ALTER TABLE "learning_path_certificate_issue" ADD COLUMN "revoked_by" uuid;--> s
 ALTER TABLE "learning_path_certificate_issue" ADD COLUMN "revoke_reason" text;--> statement-breakpoint
 ALTER TABLE "learning_path_certificate_issue" ADD COLUMN "metadata" jsonb DEFAULT '{}'::jsonb NOT NULL;--> statement-breakpoint
 ALTER TABLE "learning_path_certificate_issue" ADD CONSTRAINT "learning_path_certificate_issue_revoked_by_fkey" FOREIGN KEY ("revoked_by") REFERENCES "public"."profile"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "learning_path_certificate_issue_verify_code_key" ON "learning_path_certificate_issue" USING btree ("verify_code");--> statement-breakpoint
 DO $$
 DECLARE
   r RECORD;
@@ -44,7 +45,6 @@ BEGIN
     END LOOP;
   END LOOP;
 END $$;--> statement-breakpoint
-CREATE UNIQUE INDEX "learning_path_certificate_issue_verify_code_key" ON "learning_path_certificate_issue" USING btree ("verify_code");--> statement-breakpoint
 CREATE TABLE "learning_path_certificate_issue_event" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"certificate_issue_id" uuid NOT NULL,

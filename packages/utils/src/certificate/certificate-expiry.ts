@@ -9,8 +9,10 @@ export function computeCertificateExpiresAt(issuedAtIso: string, months: number 
 
   if (Number.isNaN(issuedAt.getTime())) return null;
 
+  const targetMonthIndex = issuedAt.getUTCMonth() + months;
+  const lastDayOfTargetMonth = new Date(Date.UTC(issuedAt.getUTCFullYear(), targetMonthIndex + 1, 0)).getUTCDate();
   const expiresAt = new Date(issuedAt);
-  expiresAt.setMonth(expiresAt.getMonth() + months);
+  expiresAt.setUTCMonth(targetMonthIndex, Math.min(issuedAt.getUTCDate(), lastDayOfTargetMonth));
 
   return expiresAt.toISOString();
 }

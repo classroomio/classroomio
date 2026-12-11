@@ -220,7 +220,7 @@ export const v1LearningPathCertificatesRouter = new Hono()
         },
         400: { description: 'Certificate is revoked or invalid body' },
         401: errorResponses.unauthorized,
-        403: learningPathForbiddenResponses.certificateDownload,
+        403: learningPathForbiddenResponses.certificateMetadata,
         404: { description: 'Learning path or certificate not found' }
       }
     }),

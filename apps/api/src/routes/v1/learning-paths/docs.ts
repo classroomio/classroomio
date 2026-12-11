@@ -57,6 +57,10 @@ export const learningPathForbiddenResponses = {
   certificateDownload: forbidden(
     'learning_path:read',
     `${TEAM_FORBIDDEN}, or certificates need a paid plan (UPGRADE_REQUIRED)`
+  ),
+  certificateMetadata: forbidden(
+    'learning_path:write',
+    `${TEAM_FORBIDDEN}, or certificates need a paid plan (UPGRADE_REQUIRED)`
   )
 };
 

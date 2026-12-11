@@ -31,6 +31,8 @@
 
   let { open = $bindable(false), member, onChanged }: Props = $props();
 
+  const REVOKE_REASON_MAX_LENGTH = 500;
+
   const REVOKE_REASONS = [
     { value: 'Issued by mistake', labelKey: 'course.navItem.people.certificate_drawer.reason_issued_by_mistake' },
     {
@@ -78,42 +80,48 @@
     }
   }
 
-  async function refreshAfterChange() {
-    if (!path || !member?.profileId) return;
+  async function syncAfterChange(pathId: string, profileId: string, certificate: PathMemberCertificate) {
+    const rowCertificate: PathMemberCertificate = {
+      id: certificate.id,
+      verifyCode: certificate.verifyCode,
+      issuedAt: certificate.issuedAt,
+      expiresAt: certificate.expiresAt,
+      revokedAt: certificate.revokedAt
+    };
 
-    await pathCertificateApi.loadDetails(path.id, member.profileId);
+    onChanged(profileId, rowCertificate);
 
-    const certificate = pathCertificateApi.details?.certificate;
+    if (member?.profileId !== profileId) return;
 
-    if (certificate) {
-      onChanged(member.profileId, {
-        id: certificate.id,
-        verifyCode: certificate.verifyCode,
-        issuedAt: certificate.issuedAt,
-        expiresAt: certificate.expiresAt,
-        revokedAt: certificate.revokedAt
-      });
-    }
+    await pathCertificateApi.loadDetails(pathId, profileId);
   }
 
   async function handleRevoke() {
-    if (!path || !details || !canConfirmRevoke) return;
+    const profileId = member?.profileId;
 
+    if (!path || !details || !profileId || !canConfirmRevoke) return;
+
+    const pathId = path.id;
     const reason = selectedRevokeReason === 'Other' ? revokeNote.trim() : selectedRevokeReason;
-    const revoked = await pathCertificateApi.revoke(path.id, details.certificate.id, reason);
+    const revoked = await pathCertificateApi.revoke(pathId, details.certificate.id, reason);
 
     if (!revoked) return;
 
     handleRevokeDialogOpenChange(false);
-    await refreshAfterChange();
+    await syncAfterChange(pathId, profileId, revoked);
   }
 
   async function handleReinstate() {
-    if (!path || !details) return;
+    const profileId = member?.profileId;
 
-    const reinstated = await pathCertificateApi.reinstate(path.id, details.certificate.id);
+    if (!path || !details || !profileId) return;
 
-    if (reinstated) await refreshAfterChange();
+    const pathId = path.id;
+    const reinstated = await pathCertificateApi.reinstate(pathId, details.certificate.id);
+
+    if (!reinstated) return;
+
+    await syncAfterChange(pathId, profileId, reinstated);
   }
 </script>
 
@@ -132,7 +140,7 @@
       <HoverableItem>
         {#snippet children(isHovered)}
           <button
-            class="ui:ring-offset-background ui:focus-visible:ring-ring ui:rounded-xs ui:focus-visible:outline-hidden ui:opacity-70 ui:transition-opacity ui:hover:opacity-100 ui:focus-visible:ring-2 ui:focus-visible:ring-offset-2 flex size-7 shrink-0 items-center justify-center"
+            class="ui:ring-offset-background ui:focus-visible:ring-ring flex size-7 shrink-0 items-center justify-center rounded-xs opacity-70 transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden"
             aria-label={$t('course.navItem.people.certificate_drawer.close')}
             onclick={() => (open = false)}
           >
@@ -150,6 +158,7 @@
       {:else}
         {@const cert = details.certificate}
         {@const status = resolveCertificateStatus({ revokedAt: cert.revokedAt, expiresAt: cert.expiresAt })}
+        {@const issuedDate = new Date(cert.issuedAt).toLocaleDateString()}
         {@const verifyCode = cert.verifyCode ? formatVerifyCode(cert.verifyCode) : null}
         {@const verifyUrl = verifyCode
           ? `${($currentOrgDomain || (typeof window !== 'undefined' ? window.location.origin : '')).replace(/\/$/, '')}/verify?code=${encodeURIComponent(verifyCode)}`
@@ -170,7 +179,7 @@
                   courseDescription: design.descriptionOverride || path?.description || '',
                   orgName: $currentOrg.name || '',
                   orgLogoUrl: $currentOrg.avatarUrl || undefined,
-                  date: new Date(cert.issuedAt).toLocaleDateString(),
+                  date: issuedDate,
                   certificateId: cert.certificateId,
                   verifyCode,
                   verifyUrl
@@ -180,7 +189,7 @@
             {#if status === 'revoked'}
               <div class="pointer-events-none absolute inset-0 grid place-items-center">
                 <span
-                  class="border-destructive text-destructive ui:bg-background/80 rotate-[-12deg] rounded-md border-4 px-4 py-1 text-2xl font-extrabold tracking-widest uppercase opacity-80 backdrop-blur-sm"
+                  class="ui:border-destructive ui:text-destructive ui:bg-background/80 rotate-[-12deg] rounded-md border-4 px-4 py-1 text-2xl font-extrabold tracking-widest uppercase opacity-80 backdrop-blur-sm"
                   >{$t('course.navItem.people.certificate_drawer.status_revoked')}</span
                 >
               </div>
@@ -253,7 +262,7 @@
               {/if}
             </dd>
             <dt class="ui:text-muted-foreground">{$t('course.navItem.people.certificate_drawer.issued')}</dt>
-            <dd>{new Date(cert.issuedAt).toLocaleDateString()}</dd>
+            <dd>{issuedDate}</dd>
             <dt class="ui:text-muted-foreground">{$t('course.navItem.people.certificate_drawer.expires')}</dt>
             <dd>
               {cert.expiresAt
@@ -289,7 +298,8 @@
             {#each details.events as event (event.id)}
               <li class="flex gap-3">
                 {#if event.action === 'revoked'}
-                  <span class="bg-destructive/10 text-destructive flex size-6 items-center justify-center rounded-full"
+                  <span
+                    class="ui:bg-destructive/10 ui:text-destructive flex size-6 items-center justify-center rounded-full"
                     >✕</span
                   >
                 {:else}
@@ -316,9 +326,7 @@
               <div>
                 <p class="text-sm font-medium">{$t('course.navItem.people.certificate_drawer.activity_issued')}</p>
                 <p class="ui:text-muted-foreground text-xs">
-                  {$t('course.navItem.people.certificate_drawer.activity_issued_desc', {
-                    date: new Date(cert.issuedAt).toLocaleDateString()
-                  })}
+                  {$t('course.navItem.people.certificate_drawer.activity_issued_desc', { date: issuedDate })}
                 </p>
               </div>
             </li>
@@ -388,9 +396,13 @@
             id="path-revoke-note"
             bind:value={revokeNote}
             rows={3}
+            maxlength={REVOKE_REASON_MAX_LENGTH}
             placeholder={$t('course.navItem.people.certificate_drawer.note_placeholder')}
             class="mt-2 max-h-60 min-h-20"
           />
+          <p class="ui:text-muted-foreground mt-1 text-right text-xs">
+            {revokeNote.length}/{REVOKE_REASON_MAX_LENGTH}
+          </p>
         </div>
       {/if}
       <ul class="ui:border-border ui:text-muted-foreground space-y-2.5 border-t pt-4 text-[13px]">
