@@ -93,7 +93,7 @@ async function getLearningPathCertificateView(
   if (!issue) return null;
 
   const path = await getLearningPathById(issue.learningPathId);
-  if (!path || path.status !== 'ACTIVE') return null;
+  if (!path) return null;
 
   if (organizationId && path.organizationId !== organizationId) return null;
 

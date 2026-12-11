@@ -120,14 +120,25 @@ describe('getVerifyCertificatePublicView', () => {
     await expect(getVerifyCertificatePublicView('7KQM4XH2', ORG_ID)).resolves.toBeNull();
   });
 
-  it('returns null for an archived path and for an unknown code', async () => {
+  it('still verifies a certificate after its path was deleted', async () => {
     mocks.getLearningPathCertificateByVerifyCode.mockResolvedValue(pathIssue);
     mocks.getLearningPathById.mockResolvedValue({
-      name: 'P',
-      status: 'ARCHIVED',
+      name: 'Retired Path',
+      status: 'DELETED',
       organizationId: ORG_ID,
       certificate: {}
     });
+
+    await expect(getVerifyCertificatePublicView('7KQM4XH2', ORG_ID)).resolves.toMatchObject({
+      type: 'learning_path',
+      status: 'valid',
+      title: 'Retired Path'
+    });
+  });
+
+  it('returns null when the path row is gone and for an unknown code', async () => {
+    mocks.getLearningPathCertificateByVerifyCode.mockResolvedValue(pathIssue);
+    mocks.getLearningPathById.mockResolvedValue(null);
     await expect(getVerifyCertificatePublicView('7KQM4XH2', ORG_ID)).resolves.toBeNull();
 
     mocks.getLearningPathCertificateByVerifyCode.mockResolvedValue(null);
