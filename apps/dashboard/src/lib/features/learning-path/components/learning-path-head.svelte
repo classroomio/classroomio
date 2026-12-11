@@ -53,29 +53,22 @@
   }: Props = $props();
 </script>
 
-<div class="grid gap-5 rounded-2xl border p-5 md:grid-cols-[12rem_1fr] md:p-6">
+<div class="flex flex-col overflow-hidden rounded-md border sm:flex-row">
   <div
-    class="relative flex aspect-[25/10] w-full items-center justify-center overflow-hidden rounded-xl md:aspect-auto md:h-auto"
+    class="relative flex aspect-[10/8] w-full shrink-0 items-center justify-center overflow-hidden sm:aspect-auto sm:w-56 md:w-64"
     style="background: {coverGradient}"
   >
-    {#if coverImage}
-      <img src={coverImage} alt={name} loading="lazy" class="absolute inset-0 h-full w-full object-cover" />
-    {:else}
-      <img
-        src={DEFAULT_LEARNING_PATH_BANNER_IMAGE}
-        alt={name}
-        loading="lazy"
-        class="absolute inset-0 h-full w-full object-cover"
-      />
-    {/if}
+    <img
+      src={coverImage || DEFAULT_LEARNING_PATH_BANNER_IMAGE}
+      alt={name}
+      loading="lazy"
+      class="absolute inset-0 h-full w-full object-cover"
+    />
+    <LearningPathBadge label={$t('learningPath.badge.learning_path')} onCover class="absolute top-3 left-3" />
   </div>
 
-  <div class="flex min-w-0 flex-col">
-    <div class="mb-2">
-      <LearningPathBadge label={$t('learningPath.badge.learning_path')} />
-    </div>
-
-    <h1 class="text-xl font-semibold tracking-tight">{name}</h1>
+  <div class="flex min-w-0 flex-1 flex-col p-5">
+    <h1 class="text-lg font-semibold tracking-tight">{name}</h1>
     <p class="ui:text-muted-foreground mt-1 text-sm leading-relaxed">
       {description}
     </p>
