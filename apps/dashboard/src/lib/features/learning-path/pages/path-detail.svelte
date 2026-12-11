@@ -4,6 +4,8 @@
   import { Spinner } from '@cio/ui/base/spinner';
   import { Empty } from '@cio/ui/custom/empty';
   import { Button } from '@cio/ui/base/button';
+  import * as Alert from '@cio/ui/base/alert';
+  import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
   import { PathIcon } from '@cio/ui/custom/moving-icons';
   import { t } from '$lib/utils/functions/translations';
   import { getStudentCourseContinuePath } from '$features/course/utils/student-course-navigation';
@@ -127,6 +129,26 @@
     {/snippet}
   </Empty>
 {:else}
+  {#if learnerPathStore.selectedJourneyLoadFailed}
+    <Alert.Root variant="warning" class="mb-5" data-testid="path-detail-refresh-failed">
+      <TriangleAlertIcon />
+      <Alert.Title>{$t('learningPath.workspace.refresh_failed_title')}</Alert.Title>
+      <Alert.Description>
+        <p>{$t('learningPath.workspace.refresh_failed_description')}</p>
+        <Button
+          variant="outline"
+          size="sm"
+          class="mt-2"
+          onclick={retryJourney}
+          disabled={learnerPathStore.isLoading}
+          testId="path-detail-refresh-retry"
+        >
+          {$t('certificates.retry')}
+        </Button>
+      </Alert.Description>
+    </Alert.Root>
+  {/if}
+
   <LearningPathHead
     pathId={path.id}
     name={path.name}

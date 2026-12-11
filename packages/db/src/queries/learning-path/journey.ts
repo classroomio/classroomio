@@ -4,10 +4,12 @@ import { sql } from 'drizzle-orm';
 
 import { db, type DbOrTxClient } from '@db/drizzle';
 import { ROLE } from '@cio/utils/constants';
+import { isWithinCertificateDeadline } from '@cio/utils/functions/compliance-deadline';
 import {
   complianceCycleIsCompleteSql,
   courseCertificateAvailableSql,
   courseMeetsCertificateRequirementsSql,
+  certificatePendingDeadlineSql,
   courseHasNoRequiredItemsSql,
   courseIsCompleteSql,
   hasLiveNonPathGrantSql,
@@ -94,6 +96,7 @@ type TPathJourneyRow = {
   is_complete: boolean | null;
   is_unlocked: boolean | null;
   certificate_available: boolean | null;
+  certificate_pending_deadline: string | null;
   path_last_progress_at: string | null;
 };
 
@@ -123,9 +126,10 @@ export async function getPathJourney(
   { pathId, profileId, sequentialUnlock, certificatesEnabled }: GetPathJourneyOptions,
   dbClient: DbOrTxClient = db
 ): Promise<TPathJourneyRows> {
-  const meetsRequirementsNow = courseMeetsCertificateRequirementsSql({
+  const meetsRequirementsNow = courseMeetsCertificateRequirementsSql({ progress: sql`cp` });
+  const certificatePendingDeadline = certificatePendingDeadlineSql({
     courseCertificate: sql`c.certificate`,
-    progress: sql`cp`
+    memberCertificateEarnedAt: sql`gm.certificate_earned_at`
   });
   const certificateAvailable = courseCertificateAvailableSql({
     certificatesEnabled,
@@ -168,7 +172,8 @@ export async function getPathJourney(
             activitiesTotal: sql`cp.activities_total`
           })} AS has_no_required_items,
           ${hasLiveNonPathGrantSql(sql`tc.course_id`, profileId)} AS has_non_path_grant,
-          ${certificateAvailable} AS certificate_available
+          ${certificateAvailable} AS certificate_available,
+          ${certificatePendingDeadline} AS certificate_pending_deadline
         FROM tracked_courses tc
         JOIN ${schema.course} c ON c.id = tc.course_id
         JOIN course_progress cp ON cp.course_id = tc.course_id
@@ -209,6 +214,7 @@ export async function getPathJourney(
         })} AS is_complete,
         uc.is_unlocked,
         uc.certificate_available,
+        uc.certificate_pending_deadline,
         MAX(uc.last_progress_at) OVER () AS path_last_progress_at
       FROM (SELECT 1) AS single_row
       LEFT JOIN unlocked_courses uc ON true
@@ -232,6 +238,8 @@ export async function getPathJourney(
       const isComplete = Boolean(row.is_complete);
       const isUnlocked = Boolean(row.is_unlocked);
       const progress = toCourseProgress(completedItems, totalItems, isComplete);
+      const certificateAvailable =
+        Boolean(row.certificate_available) && isWithinCertificateDeadline(row.certificate_pending_deadline);
 
       return [
         {
@@ -247,7 +255,7 @@ export async function getPathJourney(
           isUnlocked,
           isComplete,
           hasRequiredItems: !row.has_no_required_items,
-          certificateAvailable: Boolean(row.certificate_available),
+          certificateAvailable,
           progress,
           lessonsCompleted,
           lessonsTotal,

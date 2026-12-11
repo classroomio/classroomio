@@ -9216,7 +9216,9 @@
         "title": "{tab} — Sắp ra mắt",
         "description": "Tab không gian làm việc này sẽ có sẵn trong Giai đoạn 3. Quản lý và thiết lập khóa học hoạt động đầy đủ trong bản phát hành này."
       },
-      "private_no_site": "Lộ trình riêng tư không có trang công khai."
+      "private_no_site": "Lộ trình riêng tư không có trang công khai.",
+      "refresh_failed_title": "Không thể làm mới lộ trình học tập này",
+      "refresh_failed_description": "Nội dung bạn thấy có thể chưa được cập nhật. Hãy kiểm tra kết nối và thử lại."
     },
     "context_menu": {
       "open": "Mở",

@@ -594,7 +594,7 @@ describe('learning-path services', () => {
       expect(mocks.publishPathCourses).toHaveBeenCalledWith(mockUuid, 'user-admin', 'public_api');
     });
 
-    it('publishes the courses before the path goes live, so no student is evaluated against part of them', async () => {
+    it('saves the rest of the update, then publishes the courses, then the path', async () => {
       mocks.getLearningPathById.mockResolvedValue({
         id: mockUuid,
         organizationId: 'org-1',
@@ -604,11 +604,40 @@ describe('learning-path services', () => {
       });
       mocks.updateLearningPath.mockImplementation(async (id: string, data: object) => ({ id, ...data }));
 
-      await updateLearningPathService(mockUuid, 'user-admin', { isPublished: true }, adminRoles);
+      const updated = await updateLearningPathService(
+        mockUuid,
+        'user-admin',
+        { isPublished: true, name: 'AI 2' },
+        adminRoles
+      );
 
+      const [firstUpdate, pathPublish] = mocks.updateLearningPath.mock.calls;
+      const [savedAt, publishedPathAt] = mocks.updateLearningPath.mock.invocationCallOrder;
       const publishedCoursesAt = mocks.publishPathCourses.mock.invocationCallOrder[0];
-      const publishedPathAt = mocks.updateLearningPath.mock.invocationCallOrder[0];
+
+      expect(firstUpdate[1]).toMatchObject({ name: 'AI 2', isPublished: undefined });
+      expect(pathPublish[1]).toEqual({ isPublished: true });
+      expect(savedAt).toBeLessThan(publishedCoursesAt);
       expect(publishedCoursesAt).toBeLessThan(publishedPathAt);
+      expect(updated.isPublished).toBe(true);
+    });
+
+    it('publishes no course when the rest of the update is refused', async () => {
+      mocks.getLearningPathById.mockResolvedValue({
+        id: mockUuid,
+        organizationId: 'org-1',
+        name: 'AI',
+        slug: 'ai',
+        isPublished: false,
+        isPrivate: true
+      });
+      mocks.lockLearningPathStateForUpdate.mockResolvedValue({ isPrivate: true, isPublished: false });
+
+      await expect(
+        updateLearningPathService(mockUuid, 'user-admin', { isPublished: true, selfEnrollment: true }, adminRoles)
+      ).rejects.toMatchObject({ statusCode: 400 });
+
+      expect(mocks.publishPathCourses).not.toHaveBeenCalled();
     });
 
     it('publishes only the path when the caller may not publish courses', async () => {

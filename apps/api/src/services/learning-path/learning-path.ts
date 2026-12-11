@@ -302,12 +302,30 @@ function sanitizeLearningPathEmailHtml(data: TUpdateLearningPath): TUpdateLearni
   return { ...data, welcomeEmailMessage, certificate };
 }
 
+/** Publishes a path whose courses were just published, unless another request published it first. */
+async function publishLearningPathAfterCourses(
+  pathId: string
+): Promise<{ updated: TLearningPath; publishedNow: boolean }> {
+  return db.transaction(async (tx) => {
+    const lockedState = await lockLearningPathStateForUpdate(pathId, tx);
+    const wasPublished = lockedState?.isPublished ?? false;
+    const updated = await updateLearningPath(pathId, { isPublished: true }, tx);
+
+    if (!updated) {
+      throw new AppError('Learning path not found', ErrorCodes.LEARNING_PATH_NOT_FOUND, 404);
+    }
+
+    return { updated, publishedNow: !wasPublished };
+  });
+}
+
 /**
  * Updates learning path properties. The welcome and certificate email HTML is sanitized before it is stored.
  * Publishing an unpublished path also publishes its courses (see `publishPathCourses`) unless
- * `publishOptions.publishCourses` is false, as it is for an API key that may not publish courses. The
- * courses go live first, while the path is still unpublished and its progress left alone, so no
- * student is evaluated against part of the batch.
+ * `publishOptions.publishCourses` is false, as it is for an API key that may not publish courses. Then
+ * the rest of the update is validated and saved with the path still unpublished, the courses go live,
+ * and only then the path, so a refused save publishes nothing and no student is evaluated against part
+ * of the batch (an unpublished path's progress is left alone).
  * Re-syncs every student's progress when the change alters what it should be: sequential unlock
  * toggled (which courses are locked), the certificate switched on (students who already finished
  * receive theirs), or the path published (its progress is left as it is while unpublished).
@@ -320,15 +338,12 @@ export async function updateLearningPathService(
   publishOptions: TPathCoursePublishOptions = { eventSource: 'dashboard', publishCourses: true }
 ): Promise<TLearningPath> {
   try {
-    const publishesCoursesFirst = data.isPublished === true && publishOptions.publishCourses;
-    const pathBeforeUpdate = publishesCoursesFirst ? await resolveLearningPath(pathId) : null;
+    const publishesCourses = data.isPublished === true && publishOptions.publishCourses;
+    const pathBeforeUpdate = publishesCourses ? await resolveLearningPath(pathId) : null;
+    const publishesPathAfterCourses = Boolean(pathBeforeUpdate && !pathBeforeUpdate.isPublished);
+    const firstStepData: TUpdateLearningPath = publishesPathAfterCourses ? { ...data, isPublished: undefined } : data;
 
-    if (pathBeforeUpdate && !pathBeforeUpdate.isPublished) {
-      await assertCanManageLearningPath(pathBeforeUpdate, userId, orgRoles);
-      await publishPathCourses(pathBeforeUpdate.id, userId, publishOptions.eventSource);
-    }
-
-    const { updated, sequentialUnlockChanged, certificateEnabled, publishedNow } = await db.transaction(async (tx) => {
+    const savedUpdate = await db.transaction(async (tx) => {
       const path = await resolveLearningPath(pathId, tx);
       await assertCanManageLearningPath(path, userId, orgRoles, tx);
 
@@ -367,7 +382,7 @@ export async function updateLearningPathService(
 
       const needsPublicSlug = data.isPublished === true && !data.slug && !path.slug;
       const slug = needsPublicSlug ? generatePathSlug(data.name ?? path.name) : data.slug;
-      const sanitized = sanitizeLearningPathEmailHtml(data);
+      const sanitized = sanitizeLearningPathEmailHtml(firstStepData);
       const selfEnrollment = nextIsPrivate ? false : sanitized.selfEnrollment;
       const updated = await updateLearningPath(path.id, { ...sanitized, slug, selfEnrollment }, tx);
 
@@ -383,6 +398,16 @@ export async function updateLearningPathService(
 
       return { updated, sequentialUnlockChanged, certificateEnabled, publishedNow };
     });
+
+    const { sequentialUnlockChanged, certificateEnabled } = savedUpdate;
+    let { updated, publishedNow } = savedUpdate;
+
+    if (publishesPathAfterCourses) {
+      await publishPathCourses(updated.id, userId, publishOptions.eventSource);
+      const publication = await publishLearningPathAfterCourses(updated.id);
+      updated = publication.updated;
+      publishedNow = publication.publishedNow;
+    }
 
     const needsProgressSync = sequentialUnlockChanged || certificateEnabled || publishedNow;
     if (needsProgressSync) {

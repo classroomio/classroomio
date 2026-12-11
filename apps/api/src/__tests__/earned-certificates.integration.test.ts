@@ -7,6 +7,7 @@
  *   DATABASE_URL="$(grep ^DATABASE_URL= apps/api/.env | cut -d= -f2- | tr -d '"')" \
  *     pnpm --filter @cio/api vitest run src/__tests__/earned-certificates.integration.test.ts
  */
+import { sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
 import type { DbOrTxClient } from '@cio/db/drizzle';
@@ -283,6 +284,27 @@ describe.skipIf(!hasDatabase)('getEarnedCertificates (database)', () => {
       expect(toAvailability(unmet)).toEqual([false]);
 
       await earnCourseCertificate(tx, course.groupMemberId, '2026-09-05T00:00:00Z');
+      expect(toAvailability(await readCertificates(tx, { orgId, profileId: ada }))).toEqual([true]);
+    });
+  }, 30000);
+
+  it('applies a course certificate deadline only until the certificate is earned, and ignores one that is not a date', async () => {
+    await withRollback(async (tx) => {
+      const { ada, orgId, takeCourse } = await seedOrg(tx);
+
+      const course = await takeCourse('Excel', { completedAt: '2026-09-05T00:00:00Z' });
+      const setDeadline = async (deadline: string) => {
+        const certificate = JSON.stringify({ isDownloadable: true, deadline });
+        await tx.execute(sql`UPDATE course SET certificate = ${certificate}::jsonb WHERE id = ${course.courseId}`);
+      };
+
+      await setDeadline('2026-13-01');
+      expect(toAvailability(await readCertificates(tx, { orgId, profileId: ada }))).toEqual([true]);
+
+      await setDeadline('2020-01-01');
+      expect(toAvailability(await readCertificates(tx, { orgId, profileId: ada }))).toEqual([false]);
+
+      await earnCourseCertificate(tx, course.groupMemberId, '2019-12-01T00:00:00Z');
       expect(toAvailability(await readCertificates(tx, { orgId, profileId: ada }))).toEqual([true]);
     });
   }, 30000);

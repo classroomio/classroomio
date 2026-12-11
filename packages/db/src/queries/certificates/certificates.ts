@@ -3,12 +3,14 @@ import * as schema from '@db/schema';
 import { sql, type SQL } from 'drizzle-orm';
 
 import { ROLE } from '@cio/utils/constants';
+import { isWithinCertificateDeadline } from '@cio/utils/functions/compliance-deadline';
 import { db, type DbOrTxClient } from '@db/drizzle';
 import { toContainsPattern } from '@db/utils/like-pattern';
 import {
   complianceCycleIsCompleteSql,
   courseCertificateAvailableSql,
   courseMeetsCertificateRequirementsSql,
+  certificatePendingDeadlineSql,
   courseIsCompleteSql,
   latestComplianceCte,
   learnerCourseProgressCtes
@@ -70,6 +72,7 @@ type TCompletedWorkBaseRow = {
   slug: string | null;
   earned_at: string | null;
   certificate_available: boolean;
+  certificate_pending_deadline: string | null;
 };
 
 type TCompletedWorkRow =
@@ -109,9 +112,10 @@ function completedWorkCtes({ orgId, profileId, certificatesEnabled }: GetEarnedC
     memberCompletedAt: sql`gm.completed_at`,
     complianceCycleComplete: complianceCycleIsCompleteSql(sql`lc`)
   });
-  const meetsRequirementsNow = courseMeetsCertificateRequirementsSql({
+  const meetsRequirementsNow = courseMeetsCertificateRequirementsSql({ progress: sql`cp` });
+  const certificatePendingDeadline = certificatePendingDeadlineSql({
     courseCertificate: sql`c.certificate`,
-    progress: sql`cp`
+    memberCertificateEarnedAt: sql`gm.certificate_earned_at`
   });
   const courseCertificateAvailable = courseCertificateAvailableSql({
     certificatesEnabled,
@@ -147,6 +151,7 @@ function completedWorkCtes({ orgId, profileId, certificatesEnabled }: GetEarnedC
         NULL AS certificate_id,
         CASE WHEN c.type = 'COMPLIANCE' THEN last_completed.completed_at ELSE gm.completed_at END AS earned_at,
         ${courseCertificateAvailable} AS certificate_available,
+        ${certificatePendingDeadline} AS certificate_pending_deadline,
         last_completed.valid_until,
         COALESCE(last_completed.valid_until <= now(), false) AS is_expired
       FROM live_grant_courses lgc
@@ -183,6 +188,7 @@ function completedWorkCtes({ orgId, profileId, certificatesEnabled }: GetEarnedC
         (${certificatesEnabled}
           AND learning_path.certificate->>'isDownloadable' = 'true'
           AND ci.certificate_id IS NOT NULL) AS certificate_available,
+        NULL::text AS certificate_pending_deadline,
         NULL::timestamptz AS valid_until,
         false AS is_expired
       FROM ${schema.learningPathMember} lpm
@@ -219,6 +225,9 @@ function toEarnedCertificate(row: TCompletedWorkRow): TEarnedCertificate {
     };
   }
 
+  const certificateAvailable =
+    row.certificate_available && isWithinCertificateDeadline(row.certificate_pending_deadline);
+
   return {
     kind: 'course',
     data: {
@@ -229,7 +238,7 @@ function toEarnedCertificate(row: TCompletedWorkRow): TEarnedCertificate {
       logo: row.cover_image,
       type: row.course_type,
       earnedAt: row.earned_at,
-      certificateAvailable: row.certificate_available,
+      certificateAvailable,
       validUntil: row.valid_until,
       isExpired: row.is_expired
     }

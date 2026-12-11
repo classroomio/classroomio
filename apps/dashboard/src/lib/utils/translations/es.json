@@ -9216,7 +9216,9 @@
         "title": "{tab} — Próximamente",
         "description": "Esta pestaña del espacio de trabajo estará disponible en la Fase 3. La gestión y configuración del curso son totalmente funcionales en esta versión."
       },
-      "private_no_site": "Las rutas privadas no tienen página pública."
+      "private_no_site": "Las rutas privadas no tienen página pública.",
+      "refresh_failed_title": "No se pudo actualizar esta ruta de aprendizaje",
+      "refresh_failed_description": "Es posible que lo que ves no esté actualizado. Revisa tu conexión e inténtalo de nuevo."
     },
     "context_menu": {
       "open": "Abierto",

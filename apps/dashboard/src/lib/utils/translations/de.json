@@ -9216,7 +9216,9 @@
         "title": "{tab} – Demnächst verfügbar",
         "description": "Dieser Arbeitsbereich-Tab wird in Phase 3 verfügbar sein. Kursverwaltung und -einrichtung sind in dieser Version voll funktionsfähig."
       },
-      "private_no_site": "Private Pfade haben keine öffentliche Seite."
+      "private_no_site": "Private Pfade haben keine öffentliche Seite.",
+      "refresh_failed_title": "Dieser Lernpfad konnte nicht aktualisiert werden",
+      "refresh_failed_description": "Möglicherweise ist die Anzeige nicht aktuell. Prüfe deine Verbindung und versuche es erneut."
     },
     "context_menu": {
       "open": "Öffnen",

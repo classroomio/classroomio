@@ -9216,7 +9216,9 @@
         "title": "{tab} — Prochainement",
         "description": "Cet onglet d'espace de travail sera disponible dans la phase 3. La gestion et la configuration des cours sont entièrement fonctionnelles dans cette version."
       },
-      "private_no_site": "Les parcours privés n'ont pas de page publique."
+      "private_no_site": "Les parcours privés n'ont pas de page publique.",
+      "refresh_failed_title": "Impossible d'actualiser ce parcours d'apprentissage",
+      "refresh_failed_description": "Ce que vous voyez n'est peut-être pas à jour. Vérifiez votre connexion et réessayez."
     },
     "context_menu": {
       "open": "Ouvert",

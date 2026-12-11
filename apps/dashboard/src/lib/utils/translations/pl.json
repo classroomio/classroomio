@@ -9216,7 +9216,9 @@
         "title": "{tab} — Wkrótce",
         "description": "Ta karta obszaru roboczego będzie dostępna w Fazie 3. Zarządzanie kursami i ich konfiguracja są w pełni funkcjonalne w tej wersji."
       },
-      "private_no_site": "Prywatne ścieżki nie mają strony publicznej."
+      "private_no_site": "Prywatne ścieżki nie mają strony publicznej.",
+      "refresh_failed_title": "Nie udało się odświeżyć tej ścieżki nauki",
+      "refresh_failed_description": "To, co widzisz, może być nieaktualne. Sprawdź połączenie i spróbuj ponownie."
     },
     "context_menu": {
       "open": "Otwórz",

@@ -8209,7 +8209,9 @@
         "title": "{tab} — Coming Soon",
         "description": "This workspace tab will be available in Phase 3. Course management and setup are fully functional in this release."
       },
-      "private_no_site": "Private paths have no public page."
+      "private_no_site": "Private paths have no public page.",
+      "refresh_failed_title": "Couldn't refresh this learning path",
+      "refresh_failed_description": "What you see may be out of date. Check your connection and try again."
     },
     "context_menu": {
       "open": "Open",

@@ -9216,7 +9216,9 @@
         "title": "{tab} — Kommer snart",
         "description": "Denne arbejdsområdefane vil være tilgængelig i fase 3. Kursusadministration og opsætning er fuldt funktionel i denne udgivelse."
       },
-      "private_no_site": "Private stier har ingen offentlig side."
+      "private_no_site": "Private stier har ingen offentlig side.",
+      "refresh_failed_title": "Læringsforløbet kunne ikke opdateres",
+      "refresh_failed_description": "Det, du ser, er muligvis ikke opdateret. Tjek din forbindelse, og prøv igen."
     },
     "context_menu": {
       "open": "Åbn",

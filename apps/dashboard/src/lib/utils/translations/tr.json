@@ -9216,7 +9216,9 @@
         "title": "{tab} — Yakında",
         "description": "Bu çalışma alanı sekmesi Aşama 3'te kullanıma sunulacak. Kurs yönetimi ve kurulum bu sürümde tamamen işlevseldir."
       },
-      "private_no_site": "Özel yolların herkese açık sayfası yoktur."
+      "private_no_site": "Özel yolların herkese açık sayfası yoktur.",
+      "refresh_failed_title": "Bu öğrenme yolu yenilenemedi",
+      "refresh_failed_description": "Gördükleriniz güncel olmayabilir. Bağlantınızı kontrol edip tekrar deneyin."
     },
     "context_menu": {
       "open": "Aç",

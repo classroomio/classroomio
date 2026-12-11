@@ -9216,7 +9216,9 @@
         "title": "{tab} — Em breve",
         "description": "Esta aba do espaço de trabalho estará disponível na Fase 3. O gerenciamento e a configuração do curso estão totalmente funcionais nesta versão."
       },
-      "private_no_site": "Caminhos privados não têm página pública."
+      "private_no_site": "Caminhos privados não têm página pública.",
+      "refresh_failed_title": "Não foi possível atualizar esta trilha de aprendizagem",
+      "refresh_failed_description": "O que você vê pode estar desatualizado. Verifique sua conexão e tente novamente."
     },
     "context_menu": {
       "open": "Abrir",

@@ -128,29 +128,37 @@ export function courseIsCompleteSql(columns: {
 }
 
 /**
- * Whether a learner meets a course's certificate requirements now: the course has items that count
- * and every one is done, before the certificate deadline when it sets one. Reads `course_progress`
- * columns (`learnerCourseProgressCtes`). Same check as the download guard's current eligibility.
+ * Whether a learner has every counted item of a course done now, the content half of the download
+ * guard's current eligibility. Reads `course_progress` columns (`learnerCourseProgressCtes`). The
+ * certificate deadline is applied in code (`certificatePendingDeadlineSql`, `isWithinCertificateDeadline`),
+ * since a stored deadline need not parse as a date.
  */
-export function courseMeetsCertificateRequirementsSql(columns: { courseCertificate: SQL; progress: SQL }): SQL {
-  const { courseCertificate, progress } = columns;
+export function courseMeetsCertificateRequirementsSql(columns: { progress: SQL }): SQL {
+  const { progress } = columns;
   const total = sql`(${progress}.lessons_total + ${progress}.exercises_total + ${progress}.activities_total)`;
   const completed = sql`(${progress}.lessons_completed + ${progress}.exercises_completed + ${progress}.activities_completed)`;
-  const deadline = sql`${courseCertificate}->>'deadline'`;
 
-  return sql`(${total} > 0
-    AND ${completed} >= ${total}
-    AND (${deadline} IS NULL
-      OR ${deadline} !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}'
-      OR now() <= (${deadline})::timestamptz))`;
+  return sql`(${total} > 0 AND ${completed} >= ${total})`;
+}
+
+/**
+ * The course certificate deadline that still decides whether the learner can download it: the stored
+ * deadline while the certificate has not been earned, else NULL (an earned certificate ignores it).
+ */
+export function certificatePendingDeadlineSql(columns: {
+  courseCertificate: SQL;
+  memberCertificateEarnedAt: SQL;
+}): SQL {
+  return sql`(CASE WHEN ${columns.memberCertificateEarnedAt} IS NULL
+    THEN ${columns.courseCertificate}->>'deadline' END)`;
 }
 
 /**
  * Whether a learner can download a course's certificate now, by the rule of the course certificate
  * download guard: the plan includes certificates, the course allows downloads, the learner earned the
- * certificate before (`groupmember.certificate_earned_at`) or completed the course and meets its
- * requirements now, and their latest issued certificate for the course is not revoked (reinstating
- * restores it).
+ * certificate before (`groupmember.certificate_earned_at`) or completed the course and has every
+ * counted item done now, and their latest issued certificate for the course is not revoked (reinstating
+ * restores it). Callers also apply `certificatePendingDeadlineSql`.
  */
 export function courseCertificateAvailableSql(columns: {
   certificatesEnabled: boolean;

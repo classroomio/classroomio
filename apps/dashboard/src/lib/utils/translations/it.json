@@ -9216,7 +9216,9 @@
         "title": "{tab} — Prossimamente",
         "description": "Questa scheda dell'area di lavoro sarà disponibile nella Fase 3. La gestione dei corsi e la configurazione sono pienamente funzionanti in questa versione."
       },
-      "private_no_site": "I percorsi privati non hanno una pagina pubblica."
+      "private_no_site": "I percorsi privati non hanno una pagina pubblica.",
+      "refresh_failed_title": "Impossibile aggiornare questo percorso di apprendimento",
+      "refresh_failed_description": "Ciò che vedi potrebbe non essere aggiornato. Controlla la connessione e riprova."
     },
     "context_menu": {
       "open": "Apri",
