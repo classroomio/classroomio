@@ -1,7 +1,11 @@
 import type { AccountOrg, PublicOrg } from '$features/app/types';
 import type { OrgLandingPageNavItem, OrgLandingPageTheme } from '$lib/utils/types/org';
 import type { OrgPublicCourses, OrgPublicLearningPaths } from './types';
-import type { OrgLandingPageProps, LandingPageThemeBundle } from '@cio/ui/custom/org-landing-page/types';
+import type {
+  LandingHeroVideo,
+  OrgLandingPageProps,
+  LandingPageThemeBundle
+} from '@cio/ui/custom/org-landing-page/types';
 import { landingPageThemes, normalizeLandingPageSettings } from '@cio/utils/validation/org-landing-page';
 import { t } from '$lib/utils/functions/translations';
 import { resolveCourseBannerImage } from '@cio/utils/functions';
@@ -233,6 +237,8 @@ export interface BuildOrgLandingPagePropsInput {
   coursesLoaded?: boolean;
   authAction?: OrgLandingPageProps['authAction'];
   learnerAccount?: OrgLandingPageProps['learnerAccount'];
+  /** The hero video ready to play: signed by the API for visitors, or a preview for the editor. */
+  heroVideo?: LandingHeroVideo;
 }
 
 export function buildOrgLandingPageProps(
@@ -247,7 +253,8 @@ export function buildOrgLandingPageProps(
     hasMoreLearningPaths = false,
     coursesLoaded = true,
     authAction,
-    learnerAccount
+    learnerAccount,
+    heroVideo
   } = input;
   const normalizedLandingPage = normalizeLandingPageSettings(landingpage);
   const configuredPrimaryAction = normalizedLandingPage.hero.primaryAction;
@@ -265,6 +272,7 @@ export function buildOrgLandingPageProps(
     navItems: withLearningPathsNavItem(normalizedLandingPage.navItems),
     hero: {
       ...normalizedLandingPage.hero,
+      video: heroVideo,
       primaryAction
     },
     courses: mapPublicCoursesToLandingPageCourses(courses),

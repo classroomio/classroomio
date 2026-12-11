@@ -11,7 +11,7 @@ import { findStatement, findStatements, readMigrationStatements, textArrayScopes
  * TypeScript sources, and fail when a new OAuth scope ships with neither a widening nor a recorded exemption.
  *
  * `db/learning-path-scope-access.db.test.ts` and `db/site-scope-access.db.test.ts` run the 0065 and
- * 0066 SQL against a real database.
+ * 0067 SQL against a real database.
  */
 const OAUTH_LAUNCH_SCOPES = Object.freeze([
   'course_import:draft:create',
@@ -62,7 +62,7 @@ const OAUTH_SCOPE_WIDENINGS = [
     added: ['learning_path:read', 'learning_path:write']
   },
   {
-    tag: '0066_site_builder',
+    tag: '0067_site_builder',
     added: ['site:read', 'site:write']
   }
 ];
@@ -179,16 +179,16 @@ describe('0065_learning_path_scope_access', () => {
   });
 });
 
-describe('0066_site_builder', () => {
+describe('0067_site_builder', () => {
   it('gives read-only grants site:read and full grants both site scopes', () => {
-    const widening = OAUTH_SCOPE_WIDENINGS.find((entry) => entry.tag === '0066_site_builder');
+    const widening = OAUTH_SCOPE_WIDENINGS.find((entry) => entry.tag === '0067_site_builder');
 
     expect(widening?.added).toEqual(['site:read', 'site:write']);
     expect(getReadOnlyOAuthScopes(widening?.added ?? [])).toEqual(['site:read']);
   });
 
   it('skips full-access consents and refresh tokens already holding either site scope', () => {
-    const statements = readMigrationStatements('0066_site_builder');
+    const statements = readMigrationStatements('0067_site_builder');
     const [fullConsent] = findStatements(statements, 'UPDATE "oauth_consent"');
     const [fullToken] = findStatements(statements, 'UPDATE "oauth_refresh_token"');
 

@@ -15,7 +15,11 @@ vi.mock('@cio/db/queries/organization', () => ({ getOrganizationById: mocks.getO
 vi.mock('../site', () => ({ getOrCreateSite: mocks.getOrCreateSite }));
 
 import { ErrorCodes } from '@api/utils/errors';
-import { assertLegacyLandingPageWritable, enableSiteBuilderService } from '../enablement';
+import {
+  assertLegacyLandingPageUnlocked,
+  assertLegacyLandingPageWritable,
+  enableSiteBuilderService
+} from '../enablement';
 
 const storedLandingPage = { theme: 'minimal', hero: { heading: 'Hello' } };
 
@@ -44,6 +48,23 @@ describe('legacy landing page lock', () => {
     mocks.isOrganizationSitePublished.mockResolvedValue(true);
 
     await expect(assertLegacyLandingPageWritable('org-1', structuredClone(storedLandingPage))).resolves.toBeUndefined();
+  });
+});
+
+describe('assertLegacyLandingPageUnlocked', () => {
+  it('allows a field write while the site is unpublished', async () => {
+    mocks.isOrganizationSitePublished.mockResolvedValue(false);
+
+    await expect(assertLegacyLandingPageUnlocked('org-1')).resolves.toBeUndefined();
+  });
+
+  it('answers SITE_LANDING_PAGE_LOCKED (409) once the site is published', async () => {
+    mocks.isOrganizationSitePublished.mockResolvedValue(true);
+
+    await expect(assertLegacyLandingPageUnlocked('org-1')).rejects.toMatchObject({
+      code: ErrorCodes.SITE_LANDING_PAGE_LOCKED,
+      statusCode: 409
+    });
   });
 });
 

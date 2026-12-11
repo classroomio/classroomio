@@ -350,7 +350,8 @@
         "label": "Bild hochladen",
         "fetch_error": "Fehler beim Abrufen von Bildern von Unsplash",
         "upload_failed": "Bild konnte nicht hochgeladen werden. Bitte versuchen Sie es erneut.",
-        "courses_reorder_failed": "Fehler beim Aktualisieren der Kursreihenfolge. Bitte versuchen Sie es erneut."
+        "courses_reorder_failed": "Fehler beim Aktualisieren der Kursreihenfolge. Bitte versuchen Sie es erneut.",
+        "learning_paths_reorder_failed": "Fehler beim Aktualisieren der Reihenfolge der Lernpfade. Bitte versuchen Sie es erneut."
       }
     },
     "team_members": {
@@ -1394,10 +1395,8 @@
           "header_form": {
             "title": "Titel",
             "description": "Beschreibung",
-            "short_video": "Kurzes Video",
             "replace_cover": "Titelbild ersetzen",
             "replace": "Ersetzen",
-            "helper": "Geben Sie einen Link zu einem YouTube-Video ein",
             "remove": "Entfernen",
             "no_cover": "Kein Titelbild festgelegt"
           },
@@ -4957,7 +4956,9 @@
           "links": "Links",
           "links_desc": "Optionaler Block externer Links (Hilfecenter, Community, Webinare), die nach den Kursen angezeigt werden.",
           "courses": "Kurse",
-          "courses_desc": "Ziehen Sie die Reihenfolge der veröffentlichten Kurse auf der Startseite per Drag & Drop."
+          "courses_desc": "Ziehen Sie die Reihenfolge der veröffentlichten Kurse auf der Startseite per Drag & Drop.",
+          "learning_paths": "Lernpfade",
+          "learning_paths_desc": "Wählen Sie bis zu vier veröffentlichte Lernpfade, die zuerst auf der Startseite erscheinen, und legen Sie ihre Reihenfolge per Drag & Drop fest. Die übrigen folgen, die neuesten zuerst."
         },
         "links": {
           "toggle": "Linkbereich anzeigen",
@@ -5007,6 +5008,17 @@
           "search_placeholder": "Kurse suchen...",
           "featured_toggle": "Hervorgehobenen Kurs anzeigen",
           "featured_toggle_desc": "Hebt Ihren ersten Kurs in einem großen Block hervor. Deaktivieren Sie dies, um ihn stattdessen zusammen mit Ihren anderen Kursen aufzulisten."
+        },
+        "learning_paths": {
+          "drag_hint": "Ziehen Sie, um die Lernpfade auf Ihrer Startseite neu anzuordnen.",
+          "empty": "Keine Lernpfade ausgewählt. Ihre neuesten veröffentlichten Lernpfade werden angezeigt.",
+          "load_failed": "Lernpfade konnten nicht geladen werden.",
+          "add_button": "Hinzufügen",
+          "popover_title": "Lernpfade auswählen",
+          "popover_empty": "Keine veröffentlichten Lernpfade verfügbar.",
+          "search_no_results": "Keine Lernpfade entsprechen Ihrer Suche.",
+          "search_placeholder": "Lernpfade suchen...",
+          "remove": "{name} entfernen"
         }
       },
       "content": {
@@ -8617,7 +8629,9 @@
       "social_proof": "{students} bereits eingeschrieben · {rating} ★ aus {reviews} Bewertungen",
       "enroll_with_cost": "Einschreiben · {cost}",
       "series_heading_count": "{count} Kurse in diesem Pfad",
-      "series_course": "Kurs {index}",
+      "series_course_of": "Kurs {index} von {total}",
+      "series_start_here": "Hier beginnen",
+      "series_unlocks_after": "Wird nach Kurs {index} freigeschaltet",
       "series_lessons": "{count} Lektionen",
       "series_outcomes_heading": "Was du lernst",
       "show_outline": "Lektionsübersicht anzeigen",
@@ -11354,5 +11368,15 @@
     "retry": "Erneut versuchen",
     "navigation_failed": "Diese Seite konnte nicht geöffnet werden. Versuche es erneut.",
     "current": "Aktuell"
+  },
+  "landing_hero_video": {
+    "label": "Hero-Video",
+    "description": "Wird oben auf der Landingpage abgespielt. Laden Sie ein Video hoch, wählen Sie eines aus Ihrer Bibliothek oder fügen Sie einen YouTube-, Vimeo- oder Embed-Link hinzu.",
+    "empty": "Kein Video hinzugefügt",
+    "add": "Video hinzufügen",
+    "replace": "Video ersetzen",
+    "remove": "Entfernen",
+    "play": "Video abspielen",
+    "untitled": "Video ohne Titel"
   }
 }

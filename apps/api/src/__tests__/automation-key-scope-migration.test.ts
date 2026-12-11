@@ -18,7 +18,7 @@ import {
  * only surfaces later, as a 403 on whichever route starts requiring it.
  *
  * `db/learning-path-scope-access.db.test.ts` and `db/site-scope-access.db.test.ts` run the 0065 and
- * 0066 SQL against a real database.
+ * 0067 SQL against a real database.
  */
 const RETIRED_SCOPES = [
   'course_import:draft:create',
@@ -67,7 +67,7 @@ const SCOPE_BACKFILLS = [
     retiredInPredicate: []
   },
   {
-    tag: '0066_site_builder',
+    tag: '0067_site_builder',
     added: SITE_SCOPES,
     retiredInPredicate: []
   }
@@ -145,9 +145,9 @@ describe('0065_learning_path_scope_access retired scopes', () => {
   });
 });
 
-describe('0066_site_builder', () => {
+describe('0067_site_builder', () => {
   const backfill = findStatement(
-    readMigrationStatements('0066_site_builder'),
+    readMigrationStatements('0067_site_builder'),
     'UPDATE "organization_api_key"',
     `"type" = 'mcp'`
   );

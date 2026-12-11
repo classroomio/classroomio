@@ -73,6 +73,8 @@ Current tools:
 - `clone_course`
 - `list_related_courses`
 - `set_featured_courses`
+- `set_featured_learning_paths`
+- `set_landing_page_hero_video`
 - `list_tags`
 - `create_tag`
 - `update_tag`
@@ -278,6 +280,8 @@ Course copy, related courses and landing page tools:
 - `clone_course` calls `POST /public-api/v1/courses/:id/clone` with the `course:write` scope. The key creator must be an org admin or tutor and becomes the copy's tutor. The copy keeps the source's published state, and its exercise due dates are set to the time of copying. Templates are refused.
 - `list_related_courses` calls `GET /public-api/v1/courses/:id/related` with the `course:read` scope. It returns published courses that share at least one tag with the course, most shared tags first, then newest, with the tags they share. Pass `profileId` to leave out courses that person is already in, `pricing` (`free` or `paid`) to filter by price, and `limit` (1–20, default 4). A course with no tags returns an empty list.
 - `set_featured_courses` calls `PUT /public-api/v1/organization/landing-page/featured-courses` with the `organization:write` scope. The key creator must be an org admin. It sets the published courses (at most 4) shown first, in the order given, on the landing page and public course list. Other published courses still show after them, newest first. It replaces the current list; an empty list clears it.
+- `set_featured_learning_paths` calls `PUT /public-api/v1/organization/landing-page/featured-learning-paths` with the `organization:write` scope. The key creator must be an org admin. It sets the published, non-private learning paths (at most 4) shown first, in the order given, on the landing page and public learning path list. Other published paths still show after them, newest first. It replaces the current list; an empty list clears it.
+- `set_landing_page_hero_video` calls `PUT /public-api/v1/organization/landing-page/hero-video` with the `organization:write` scope. The key creator must be an org admin. It sets the video in the landing page hero from `{ "url": "..." }` (a YouTube, Vimeo or other video link) or `{ "assetId": "..." }` (a video already in the organization's media library), and `null` removes it. A library video from another organization is refused. Every landing page theme shows it. Once the organization has published a Site Builder site, it is refused with 409 `SITE_LANDING_PAGE_LOCKED`.
 
 MCP keys have both scopes by default.
 
@@ -399,7 +403,7 @@ They call `/public-api/v1/learning-paths`. Path tools work with UUIDs or 8-chara
 | `get_learning_path` | read | settings, ordered course IDs, curriculum (each course with `isPublished`), student and certificate counts |
 | `create_learning_path` | write | always created **unpublished**; publish with `update_learning_path`, which also publishes the courses in it that the key creator teaches or administers when the key has `course:write` |
 | `update_learning_path` | write, idempotent | name, description, slug, price and currency, unlock and enrollment settings, welcome email, certificate, cover image, `isPublished`, `isPrivate` (hides the path from the landing page, catalog and Explore, removes its public page and turns self-enrollment off). Publishing an unpublished path also publishes its unpublished courses that the key creator teaches or administers, when the key has `course:write`; templates, compliance courses without a deadline and paid courses without a payment link stay unpublished |
-| `update_learning_path_landing_page` | write, idempotent | landing page copy only |
+| `update_learning_path_landing_page` | write, idempotent | landing page copy and `heroVideo` (a video link, a media library `assetId`, or `null`); `landingPage` keeps the current hero video when it leaves `heroVideo` out |
 | `delete_learning_path` | destructive | revokes the course access the path granted; progress and other enrollments stay |
 | `list_learning_path_available_courses` | read | active courses not yet in the path (PUBLIC-type ones are listed but can't be added; a tutor sees only courses they are a member of); paged |
 | `add_learning_path_courses` | write | `courseIds`, appended in order; existing students are granted them |
@@ -653,7 +657,7 @@ Lesson authoring rule:
 
 ### Course banner
 
-`create_course` adds a banner by default, picked from an Unsplash search on the course title (it needs `UNSPLASH_API_KEY` on the server). Pass `bannerImageUrl` to use your own image (any public image URL works, including Unsplash photo URLs), `bannerImageQuery` to change the search text, or `generateBannerImage: false` for no banner. The `banner` field in the result says whether one was applied (`applied`, `imageUrl`, `source`) and, when not, why (`reason`: `not_requested`, `unsplash_not_configured`, `no_image_found` or `lookup_failed`). A lookup failure never blocks course creation. `update_course_landing_page` takes the same choices as `imageUrl`, `generateImage` and `imageQuery`. To use an image of your own, upload it with `create_image_upload` (purpose `cover`) and pass the returned `url`.
+`create_course` adds a banner by default, picked from an Unsplash search on the course title (it needs `UNSPLASH_API_KEY` on the server). Pass `bannerImageUrl` to use your own image (any public image URL works, including Unsplash photo URLs), `bannerImageQuery` to change the search text, or `generateBannerImage: false` for no banner. The `banner` field in the result says whether one was applied (`applied`, `imageUrl`, `source`) and, when not, why (`reason`: `not_requested`, `unsplash_not_configured`, `no_image_found` or `lookup_failed`). A lookup failure never blocks course creation. `update_course_landing_page` takes the same choices as `imageUrl`, `generateImage` and `imageQuery`. To use an image of your own, upload it with `create_image_upload` (purpose `cover`) and pass the returned `url`. Its `heroVideo` sets the video in the landing page hero: `{ "url": "..." }` for a YouTube, Vimeo or other video link, `{ "assetId": "..." }` for a video in the media library, or `null` to remove it. `update_learning_path_landing_page` takes the same `heroVideo`; its `landingPage` replaces the stored page whole but keeps the current hero video when it leaves `heroVideo` out.
 
 ### Publishing
 

@@ -350,7 +350,8 @@
         "label": "Prześlij obraz",
         "fetch_error": "Błąd podczas pobierania obrazów z Unsplash",
         "upload_failed": "Nie udało się przesłać obrazu. Spróbuj ponownie.",
-        "courses_reorder_failed": "Nie udało się zaktualizować kolejności kursów. Spróbuj ponownie."
+        "courses_reorder_failed": "Nie udało się zaktualizować kolejności kursów. Spróbuj ponownie.",
+        "learning_paths_reorder_failed": "Nie udało się zaktualizować kolejności ścieżek nauki. Spróbuj ponownie."
       }
     },
     "team_members": {
@@ -1394,10 +1395,8 @@
           "header_form": {
             "title": "Tytuł",
             "description": "Opis",
-            "short_video": "Krótki film",
             "replace_cover": "Zamień zdjęcie na okładce",
             "replace": "Wymień",
-            "helper": "Wprowadź link do filmu na YouTube",
             "remove": "Usuń",
             "no_cover": "Nie ustawiono obrazu na okładce"
           },
@@ -4957,7 +4956,9 @@
           "links": "Linki",
           "links_desc": "Opcjonalny blok linków zewnętrznych (centrum pomocy, społeczność, webinaria) wyświetlanych po kursach.",
           "courses": "Kursy",
-          "courses_desc": "Przeciągnij, aby ustawić kolejność opublikowanych kursów na stronie docelowej."
+          "courses_desc": "Przeciągnij, aby ustawić kolejność opublikowanych kursów na stronie docelowej.",
+          "learning_paths": "Ścieżki nauki",
+          "learning_paths_desc": "Wybierz maksymalnie cztery opublikowane ścieżki nauki, które pojawią się jako pierwsze na stronie głównej, i przeciągnij, aby ustalić ich kolejność. Pozostałe pojawią się dalej, od najnowszych."
         },
         "links": {
           "toggle": "Pokaż sekcję linków",
@@ -5007,6 +5008,17 @@
           "search_placeholder": "Szukaj kursów...",
           "featured_toggle": "Pokaż wyróżniony kurs",
           "featured_toggle_desc": "Wyróżnia Twój pierwszy kurs w dużym bloku. Wyłącz, aby wyświetlać go razem z pozostałymi kursami."
+        },
+        "learning_paths": {
+          "drag_hint": "Przeciągnij, aby zmienić kolejność ścieżek nauki na stronie głównej.",
+          "empty": "Nie wybrano ścieżek nauki. Wyświetlane są najnowsze opublikowane ścieżki.",
+          "load_failed": "Nie udało się załadować ścieżek nauki.",
+          "add_button": "Dodaj",
+          "popover_title": "Wybierz ścieżki nauki",
+          "popover_empty": "Brak opublikowanych ścieżek nauki.",
+          "search_no_results": "Żadna ścieżka nauki nie pasuje do wyszukiwania.",
+          "search_placeholder": "Szukaj ścieżek nauki...",
+          "remove": "Usuń {name}"
         }
       },
       "content": {
@@ -8617,7 +8629,9 @@
       "social_proof": "{students} już zapisanych · {rating} ★ z {reviews} opinii",
       "enroll_with_cost": "Zapisz się · {cost}",
       "series_heading_count": "{count} kursów w tej ścieżce",
-      "series_course": "Kurs {index}",
+      "series_course_of": "Kurs {index} z {total}",
+      "series_start_here": "Zacznij tutaj",
+      "series_unlocks_after": "Odblokowuje się po kursie {index}",
       "series_lessons": "{count} lekcji",
       "series_outcomes_heading": "Czego się nauczysz",
       "show_outline": "Pokaż plan lekcji",
@@ -11354,5 +11368,15 @@
     "retry": "Spróbuj ponownie",
     "navigation_failed": "Nie udało się otworzyć strony. Spróbuj ponownie.",
     "current": "Bieżący"
+  },
+  "landing_hero_video": {
+    "label": "Wideo w nagłówku",
+    "description": "Odtwarzane na górze strony docelowej. Prześlij wideo, wybierz je z biblioteki lub dodaj link YouTube, Vimeo albo osadzony.",
+    "empty": "Nie dodano wideo",
+    "add": "Dodaj wideo",
+    "replace": "Zastąp wideo",
+    "remove": "Usuń",
+    "play": "Odtwórz wideo",
+    "untitled": "Wideo bez tytułu"
   }
 }

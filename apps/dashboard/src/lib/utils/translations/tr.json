@@ -1072,7 +1072,9 @@
           "footer": "Altbilgi",
           "footer_desc": "Marka çizgisi, sosyal medya, çok sütunlu bağlantılar ve alt yasal satır.",
           "courses": "Kurslar",
-          "courses_desc": "Açılış sayfasında yayınlanan kursların sırasını ayarlamak için sürükleyin."
+          "courses_desc": "Açılış sayfasında yayınlanan kursların sırasını ayarlamak için sürükleyin.",
+          "learning_paths": "Öğrenme yolları",
+          "learning_paths_desc": "Açılış sayfasında ilk gösterilecek en fazla dört yayınlanmış öğrenme yolunu seçin ve sıralarını belirlemek için sürükleyin. Diğerleri en yeniden başlayarak ardından gelir."
         },
         "hero": {
           "eyebrow": "Eyebrow",
@@ -1232,6 +1234,17 @@
           "search_placeholder": "Kursları arayın...",
           "featured_toggle": "Öne çıkan kursu göster",
           "featured_toggle_desc": "İlk kursunuzu büyük bir blokta öne çıkarır. Bunu kapatırsanız kurs diğer kurslarınızla birlikte listelenir."
+        },
+        "learning_paths": {
+          "drag_hint": "Açılış sayfanızda gösterilen öğrenme yollarını yeniden sıralamak için sürükleyin.",
+          "empty": "Öğrenme yolu seçilmedi. En yeni yayınlanmış öğrenme yollarınız gösterilir.",
+          "load_failed": "Öğrenme yolları yüklenemedi.",
+          "add_button": "Ekle",
+          "popover_title": "Öğrenme yollarını seçin",
+          "popover_empty": "Yayınlanmış öğrenme yolu yok.",
+          "search_no_results": "Aramanızla eşleşen öğrenme yolu yok.",
+          "search_placeholder": "Öğrenme yollarında ara...",
+          "remove": "{name} kaldır"
         }
       },
       "title": "Başlık",
@@ -5143,12 +5156,10 @@
           "header_form": {
             "title": "Başlık",
             "description": "Açıklama",
-            "short_video": "Kısa Video",
             "replace_cover": "Kapak resmi",
             "replace": "Değiştir",
             "remove": "Kaldır",
-            "no_cover": "Kapak resmi seti yok",
-            "helper": "Bir youtube videosunun bağlantısını girin"
+            "no_cover": "Kapak resmi seti yok"
           },
           "reviews_form": {
             "add_reviews": "Yorum Ekle",
@@ -6440,7 +6451,8 @@
         "label": "Resim Yükle",
         "fetch_error": "Unsplash'tan resimler alınırken hata oluştu",
         "upload_failed": "Resim yüklenemedi. Lütfen tekrar deneyin.",
-        "courses_reorder_failed": "Kurs sırası güncellenemedi. Lütfen tekrar deneyin."
+        "courses_reorder_failed": "Kurs sırası güncellenemedi. Lütfen tekrar deneyin.",
+        "learning_paths_reorder_failed": "Öğrenme yolu sırası güncellenemedi. Lütfen tekrar deneyin."
       },
       "success": {
         "complete": "Tamamlandı :)",
@@ -8617,7 +8629,9 @@
       "social_proof": "{students} kişi zaten kayıtlı · {reviews} yorumdan {rating} ★",
       "enroll_with_cost": "Kaydol · {cost}",
       "series_heading_count": "Bu yolda {count} kurs",
-      "series_course": "Kurs {index}",
+      "series_course_of": "Kurs {index} / {total}",
+      "series_start_here": "Buradan başlayın",
+      "series_unlocks_after": "Kurs {index} tamamlanınca açılır",
       "series_lessons": "{count} ders",
       "series_outcomes_heading": "Neler öğreneceksiniz",
       "show_outline": "Ders taslağını göster",
@@ -11354,5 +11368,15 @@
     "retry": "Tekrar dene",
     "navigation_failed": "Bu sayfa açılamadı. Tekrar deneyin.",
     "current": "Geçerli"
+  },
+  "landing_hero_video": {
+    "label": "Kahraman videosu",
+    "description": "Açılış sayfasının üstünde oynatılır. Bir video yükleyin, kitaplığınızdan seçin veya YouTube, Vimeo ya da yerleştirme bağlantısı ekleyin.",
+    "empty": "Video eklenmedi",
+    "add": "Video ekle",
+    "replace": "Videoyu değiştir",
+    "remove": "Kaldır",
+    "play": "Videoyu oynat",
+    "untitled": "Başlıksız video"
   }
 }

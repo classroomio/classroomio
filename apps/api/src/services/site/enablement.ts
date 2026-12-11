@@ -18,6 +18,15 @@ export async function enableSiteBuilderService(orgId: string, input: TEnableSite
   return { enabled: true as const };
 }
 
+function landingPageLockedError() {
+  return new AppError(
+    'The landing page is managed by Site Builder and can no longer be edited here',
+    ErrorCodes.SITE_LANDING_PAGE_LOCKED,
+    409,
+    'landingpage'
+  );
+}
+
 /**
  * Rejects a change to `organization.landingpage` once the org has published its site, because the legacy page no
  * longer feeds anything public. Re-sending the stored value is allowed, as the dashboard saves whole organizations.
@@ -30,10 +39,13 @@ export async function assertLegacyLandingPageWritable(orgId: string, incoming: u
 
   if (isDeepStrictEqual(incoming, organization?.landingpage)) return;
 
-  throw new AppError(
-    'The landing page is managed by Site Builder and can no longer be edited here',
-    ErrorCodes.SITE_LANDING_PAGE_LOCKED,
-    409,
-    'landingpage'
-  );
+  throw landingPageLockedError();
+}
+
+/**
+ * Rejects any write to one field of `organization.landingpage` once the org has published its site.
+ * Throws SITE_LANDING_PAGE_LOCKED (409).
+ */
+export async function assertLegacyLandingPageUnlocked(orgId: string): Promise<void> {
+  if (await isOrganizationSitePublished(orgId)) throw landingPageLockedError();
 }

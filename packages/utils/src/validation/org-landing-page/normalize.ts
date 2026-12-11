@@ -1,3 +1,4 @@
+import { ZHeroVideo, type THeroVideo } from '../media/hero-video';
 import { isAllowedHref } from '../shared/safe-href';
 import type {
   FooterColumn,
@@ -604,9 +605,16 @@ function normalizeHero(hero: NonNullable<LegacyLandingPageJson['hero']>): OrgLan
         }
       : undefined,
     image: normalizeText(hero.image, ''),
+    video: normalizeHeroVideo((hero as { video?: unknown }).video),
     stats: normalizeHeroStats((hero as { stats?: unknown }).stats),
     eyebrow: normalizeHeroEyebrow(hero.eyebrow)
   };
+}
+
+function normalizeHeroVideo(value: unknown): THeroVideo | undefined {
+  const parsed = ZHeroVideo.safeParse(value);
+
+  return parsed.success ? parsed.data : undefined;
 }
 
 function normalizeHeroEyebrow(value: unknown): string | undefined {

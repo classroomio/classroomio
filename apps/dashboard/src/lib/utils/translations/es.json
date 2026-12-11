@@ -350,7 +350,8 @@
         "label": "Subir imagen",
         "fetch_error": "Error al recuperar imágenes de Unsplash",
         "upload_failed": "No se pudo cargar la imagen. Por favor inténtalo de nuevo.",
-        "courses_reorder_failed": "Error al actualizar el orden de los cursos. Inténtalo de nuevo."
+        "courses_reorder_failed": "Error al actualizar el orden de los cursos. Inténtalo de nuevo.",
+        "learning_paths_reorder_failed": "No se pudo actualizar el orden de las rutas de aprendizaje. Inténtalo de nuevo."
       }
     },
     "team_members": {
@@ -1394,10 +1395,8 @@
           "header_form": {
             "title": "Título",
             "description": "Descripción",
-            "short_video": "Vídeo corto",
             "replace_cover": "Reemplazar imagen de portada",
             "replace": "Reemplazar",
-            "helper": "Introduce un enlace a un vídeo de youtube.",
             "remove": "Quitar",
             "no_cover": "No hay imagen de portada establecida"
           },
@@ -4957,7 +4956,9 @@
           "links": "Enlaces",
           "links_desc": "Bloque opcional de enlaces externos (centro de ayuda, comunidad, seminarios web) que se muestran después de los cursos.",
           "courses": "Cursos",
-          "courses_desc": "Arrastra para establecer el orden de los cursos publicados en la página de inicio."
+          "courses_desc": "Arrastra para establecer el orden de los cursos publicados en la página de inicio.",
+          "learning_paths": "Rutas de aprendizaje",
+          "learning_paths_desc": "Elige hasta cuatro rutas de aprendizaje publicadas para mostrarlas primero en la página de inicio y arrástralas para definir su orden. El resto aparece después, de la más reciente a la más antigua."
         },
         "links": {
           "toggle": "Mostrar sección de enlaces",
@@ -5007,6 +5008,17 @@
           "search_placeholder": "Buscar cursos...",
           "featured_toggle": "Mostrar curso destacado",
           "featured_toggle_desc": "Destaca tu primer curso en un bloque grande. Desactívalo para mostrarlo junto con tus otros cursos."
+        },
+        "learning_paths": {
+          "drag_hint": "Arrastra para reordenar las rutas de aprendizaje que se muestran en tu página de inicio.",
+          "empty": "No hay rutas de aprendizaje seleccionadas. Se muestran tus rutas publicadas más recientes.",
+          "load_failed": "No se pudieron cargar las rutas de aprendizaje.",
+          "add_button": "Añadir",
+          "popover_title": "Seleccionar rutas de aprendizaje",
+          "popover_empty": "No hay rutas de aprendizaje publicadas disponibles.",
+          "search_no_results": "Ninguna ruta de aprendizaje coincide con tu búsqueda.",
+          "search_placeholder": "Buscar rutas de aprendizaje...",
+          "remove": "Quitar {name}"
         }
       },
       "content": {
@@ -8617,7 +8629,9 @@
       "social_proof": "{students} ya inscritos · {rating} ★ de {reviews} reseñas",
       "enroll_with_cost": "Inscribirse · {cost}",
       "series_heading_count": "{count} cursos en esta ruta",
-      "series_course": "Curso {index}",
+      "series_course_of": "Curso {index} de {total}",
+      "series_start_here": "Empieza aquí",
+      "series_unlocks_after": "Se desbloquea tras el curso {index}",
       "series_lessons": "{count} lecciones",
       "series_outcomes_heading": "Lo que aprenderás",
       "show_outline": "Mostrar esquema de lecciones",
@@ -11354,5 +11368,15 @@
     "retry": "Reintentar",
     "navigation_failed": "No se pudo abrir esa página. Inténtalo de nuevo.",
     "current": "Actual"
+  },
+  "landing_hero_video": {
+    "label": "Video principal",
+    "description": "Se reproduce en la parte superior de la página de inicio. Sube un video, elige uno de tu biblioteca o añade un enlace de YouTube, Vimeo o insertado.",
+    "empty": "No se ha añadido ningún video",
+    "add": "Añadir video",
+    "replace": "Reemplazar video",
+    "remove": "Quitar",
+    "play": "Reproducir video",
+    "untitled": "Video sin título"
   }
 }

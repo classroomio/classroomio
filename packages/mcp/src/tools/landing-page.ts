@@ -1,4 +1,8 @@
-import { ZPublicApiSetFeaturedCourses } from '@cio/utils/validation/public-api';
+import {
+  ZPublicApiSetFeaturedCourses,
+  ZPublicApiSetFeaturedLearningPaths,
+  ZPublicApiSetLandingHeroVideo
+} from '@cio/utils/validation/public-api';
 
 import type { ClassroomIoApiClient } from '../api-client';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -17,9 +21,38 @@ export function registerLandingPageTools(server: McpServer, apiClient: Classroom
     UPDATE,
     async (args) => {
       const payload = ZPublicApiSetFeaturedCourses.parse(args);
-      return {
-        content: [{ type: 'text' as const, text: JSON.stringify(await apiClient.setFeaturedCourses(payload)) }]
-      };
+      const result = await apiClient.setFeaturedCourses(payload);
+      const text = JSON.stringify(result);
+
+      return { content: [{ type: 'text' as const, text }] };
+    }
+  );
+
+  server.tool(
+    'set_featured_learning_paths',
+    `Set the published, non-private learning paths shown first, in order, on the organization landing page and public learning path list; ${ORG_ADMIN_RULE}. The list replaces the current one, so include every learning path to keep; an empty list clears it.`,
+    ZPublicApiSetFeaturedLearningPaths.shape as unknown as ZodRawShapeCompat,
+    UPDATE,
+    async (args) => {
+      const payload = ZPublicApiSetFeaturedLearningPaths.parse(args);
+      const result = await apiClient.setFeaturedLearningPaths(payload);
+      const text = JSON.stringify(result);
+
+      return { content: [{ type: 'text' as const, text }] };
+    }
+  );
+
+  server.tool(
+    'set_landing_page_hero_video',
+    `Set or remove the video in the hero of the organization landing page; ${ORG_ADMIN_RULE}. Pass { "url": "..." } for a YouTube, Vimeo or other video link, { "assetId": "..." } for a video already in the media library, or null to remove it. Every landing page theme shows it. Once the organization has published a Site Builder site, the landing page is locked and this is refused with SITE_LANDING_PAGE_LOCKED.`,
+    ZPublicApiSetLandingHeroVideo.shape as unknown as ZodRawShapeCompat,
+    UPDATE,
+    async (args) => {
+      const payload = ZPublicApiSetLandingHeroVideo.parse(args);
+      const result = await apiClient.setLandingHeroVideo(payload);
+      const text = JSON.stringify(result);
+
+      return { content: [{ type: 'text' as const, text }] };
     }
   );
 }

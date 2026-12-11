@@ -32,11 +32,11 @@ const FULL_CONSENT_SCOPES = [...OAUTH_FULL_BASELINE, ...LEARNING_PATH_SCOPES, OF
 const READ_ONLY_CONSENT_SCOPES = [...OAUTH_READ_BASELINE, 'learning_path:read', OFFLINE_ACCESS_SCOPE];
 
 /**
- * Runs the grant updates of 0066. The test database already holds its tables, so the DDL is skipped.
+ * Runs the grant updates of 0067. The test database already holds its tables, so the DDL is skipped.
  */
 async function runGrantUpdates(): Promise<number> {
   let changedRows = 0;
-  const updates = readMigrationStatements('0066_site_builder').filter((statement) => statement.startsWith('UPDATE'));
+  const updates = readMigrationStatements('0067_site_builder').filter((statement) => statement.startsWith('UPDATE'));
 
   for (const statement of updates) {
     const result = await db.execute(sql.raw(statement));
@@ -46,7 +46,7 @@ async function runGrantUpdates(): Promise<number> {
   return changedRows;
 }
 
-describe.skipIf(!shouldRun)('0066 site scope access (database)', () => {
+describe.skipIf(!shouldRun)('0067 site scope access (database)', () => {
   const runId = randomUUID().slice(0, 8);
   const organizationId = randomUUID();
   const userIds: string[] = [];

@@ -18,7 +18,7 @@
 
 <EditableLandingSection sectionKey="navigation" capPlacement="inside">
   <header class="ui:relative ui:z-50 ui:px-6 ui:bg-transparent">
-    <div class="ui:max-w-[1120px] ui:mx-auto">
+    <div class="ui:max-w-[1320px] ui:mx-auto">
       <div class="ui:flex ui:items-center ui:justify-between ui:h-16">
         <div class="ui:flex ui:items-center ui:gap-8">
           <a

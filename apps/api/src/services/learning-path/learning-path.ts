@@ -1,3 +1,5 @@
+import { assertHeroVideoInOrg, resolvePublicHeroVideo } from '@api/services/assets/hero-video';
+import type { TPublicHeroVideo } from '@cio/utils/validation/media';
 import { AppError, ErrorCodes, throwAsInternal } from '@api/utils/errors';
 import { getPostgresError } from '@cio/utils/errors';
 import { generatePathSlug } from '@cio/utils/functions';
@@ -321,6 +323,8 @@ export async function updateLearningPathService(
         throw new AppError('Landing page contains disallowed links', ErrorCodes.VALIDATION_ERROR, 400);
       }
 
+      await assertHeroVideoInOrg(data.landingPage?.heroVideo, path.organizationId);
+
       const lockedState = await lockLearningPathStateForUpdate(path.id, tx);
       const currentIsPrivate = lockedState?.isPrivate ?? path.isPrivate;
       const wasPublished = lockedState?.isPublished ?? path.isPublished;
@@ -448,9 +452,11 @@ export async function listPublicLearningPathsService(organizationId: string, que
 export async function getPublicLearningPathBySlug(
   organizationId: string,
   slug: string
-): Promise<Omit<TLearningPathDetail, 'welcomeEmailMessage' | 'createdByProfileId'>> {
+): Promise<
+  Omit<TLearningPathDetail, 'welcomeEmailMessage' | 'createdByProfileId'> & { heroVideo: TPublicHeroVideo | null }
+> {
   try {
-    return await db.transaction(async (tx) => {
+    const publicPath = await db.transaction(async (tx) => {
       const path = await getLearningPathBySlug(organizationId, slug, tx);
 
       if (!path || !path.isPublished || path.isPrivate) {
@@ -477,6 +483,9 @@ export async function getPublicLearningPathBySlug(
         totalStudents
       };
     });
+    const heroVideo = await resolvePublicHeroVideo(publicPath.landingPage?.heroVideo, organizationId);
+
+    return { ...publicPath, heroVideo };
   } catch (error) {
     throwAsInternal(error, 'Failed to get public learning path');
   }

@@ -1245,7 +1245,9 @@
           "footer": "Footer",
           "footer_desc": "Brand line, socials, multi-column links, and bottom legal row.",
           "courses": "Courses",
-          "courses_desc": "Drag to set the order of published courses on the landing page."
+          "courses_desc": "Drag to set the order of published courses on the landing page.",
+          "learning_paths": "Learning paths",
+          "learning_paths_desc": "Choose up to four published learning paths to show first on the landing page, and drag to set their order. The rest follow, newest first."
         },
         "hero": {
           "eyebrow": "Eyebrow",
@@ -1405,6 +1407,17 @@
           "search_placeholder": "Search courses...",
           "featured_toggle": "Show featured course",
           "featured_toggle_desc": "Highlights your first course in a large block. Turn this off to list it with your other courses instead."
+        },
+        "learning_paths": {
+          "drag_hint": "Drag to reorder the learning paths shown on your landing page.",
+          "empty": "No learning paths selected. Your newest published learning paths are shown.",
+          "load_failed": "Failed to load learning paths.",
+          "add_button": "Add",
+          "popover_title": "Select learning paths",
+          "popover_empty": "No published learning paths available.",
+          "search_no_results": "No learning paths match your search.",
+          "search_placeholder": "Search learning paths...",
+          "remove": "Remove {name}"
         }
       },
       "title": "Title",
@@ -1940,7 +1953,9 @@
       "social_proof": "{students} already enrolled · {rating} ★ from {reviews} reviews",
       "enroll_with_cost": "Enroll · {cost}",
       "series_heading_count": "{count} courses in this path",
-      "series_course": "Course {index}",
+      "series_course_of": "Course {index} of {total}",
+      "series_start_here": "Start here",
+      "series_unlocks_after": "Unlocks after Course {index}",
       "series_lessons": "{count} lessons",
       "series_outcomes_heading": "What you'll learn",
       "show_outline": "Show lesson outline",
@@ -5286,12 +5301,10 @@
           "header_form": {
             "title": "Title",
             "description": "Description",
-            "short_video": "Short Video",
             "replace_cover": "Cover image",
             "replace": "Replace",
             "remove": "Remove",
-            "no_cover": "No cover image set",
-            "helper": "Enter a link to a youtube video"
+            "no_cover": "No cover image set"
           },
           "reviews_form": {
             "add_reviews": "Add Reviews",
@@ -6659,7 +6672,8 @@
         "label": "Upload Image",
         "fetch_error": "Error fetching images from Unsplash",
         "upload_failed": "Failed to upload image. Please try again.",
-        "courses_reorder_failed": "Failed to update course order. Please try again."
+        "courses_reorder_failed": "Failed to update course order. Please try again.",
+        "learning_paths_reorder_failed": "Failed to update learning path order. Please try again."
       },
       "success": {
         "complete": "Complete :)",
@@ -11352,5 +11366,15 @@
     "retry": "Try again",
     "navigation_failed": "Couldn't open that page. Try again.",
     "current": "Current"
+  },
+  "landing_hero_video": {
+    "label": "Hero video",
+    "description": "Plays at the top of the landing page. Upload a video, pick one from your library, or add a YouTube, Vimeo or embed link.",
+    "empty": "No video added",
+    "add": "Add video",
+    "replace": "Replace video",
+    "remove": "Remove",
+    "play": "Play video",
+    "untitled": "Untitled video"
   }
 }

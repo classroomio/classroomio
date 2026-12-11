@@ -16,6 +16,7 @@
   import LockIcon from '@lucide/svelte/icons/lock';
   import CertificateIcon from '@lucide/svelte/icons/badge-check';
   import PlayIcon from '@lucide/svelte/icons/play';
+  import { SERIES_RAIL_STEP_MS, seriesRailNodeDelay, seriesRailSegmentDelay } from '@cio/ui/custom/org-landing-page';
 
   interface Props {
     courses: PathJourneyCourse[];
@@ -47,34 +48,74 @@
     `${course.lessonsCompleted} / ${course.lessonsTotal} ${$t('learningPath.detail.lessons')}`;
   const exercisesLabel = (course: PathJourneyCourse) =>
     `${course.exercisesCompleted} / ${course.exercisesTotal} ${$t('learningPath.detail.exercises')}`;
+
+  let activeIndex = $state(-1);
+  let previousIndex = $state(-1);
+
+  function activate(index: number) {
+    if (index === activeIndex) return;
+
+    previousIndex = activeIndex;
+    activeIndex = index;
+  }
+
+  function handleFocusOut(event: FocusEvent) {
+    const list = event.currentTarget as HTMLElement;
+    if (list.contains(event.relatedTarget as Node | null)) return;
+
+    activate(-1);
+  }
+
+  const nodeDelay = (index: number) => `transition-delay: ${seriesRailNodeDelay(index, previousIndex, activeIndex)}ms;`;
+  const segmentDelay = (index: number) =>
+    `transition-delay: ${seriesRailSegmentDelay(index, previousIndex, activeIndex)}ms;`;
 </script>
 
-<ol class="relative space-y-3">
+<ol
+  class="relative"
+  onpointerleave={() => activate(-1)}
+  onfocusout={handleFocusOut}
+  style="--series-rail-step: {SERIES_RAIL_STEP_MS}ms;"
+>
   {#each courses as course, index}
-    <li class="relative flex gap-5">
-      <!-- rail + node -->
-      <div class="relative flex flex-col items-center">
-        <div
+    {@const hasSegment = index < courses.length - 1 || certificateEnabled}
+    <li
+      class={cn('relative flex gap-5', hasSegment && 'pb-3')}
+      onpointerenter={() => activate(index)}
+      onfocusin={() => activate(index)}
+    >
+      {#if hasSegment}
+        <span
           class={cn(
-            'flex size-9 shrink-0 items-center justify-center rounded-full border',
-            isCompleted(course)
-              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+            'absolute top-9 bottom-0 left-[calc(1.125rem-1px)] w-0.5 overflow-hidden',
+            isCompleted(course) ? 'bg-emerald-500/40' : 'ui:bg-border'
+          )}
+          aria-hidden="true"
+        >
+          <span
+            class={cn(
+              'ui:bg-primary absolute inset-0 origin-top transition-transform duration-[var(--series-rail-step)] ease-linear motion-reduce:transition-none',
+              index < activeIndex ? 'scale-y-100' : 'scale-y-0'
+            )}
+            style={segmentDelay(index)}
+          ></span>
+        </span>
+      {/if}
+      <div
+        class={cn(
+          'relative z-[1] flex size-9 shrink-0 items-center justify-center rounded-full border text-sm font-semibold tabular-nums transition-colors duration-[var(--series-rail-step)] motion-reduce:transition-none',
+          index <= activeIndex
+            ? 'ui:border-primary ui:bg-primary ui:text-primary-foreground'
+            : isCompleted(course)
+              ? 'border-emerald-500/30 bg-emerald-50 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400'
               : isLocked(course)
                 ? 'ui:border-border ui:bg-muted ui:text-muted-foreground'
-                : 'ui:border-primary/40 ui:bg-primary/10 ui:text-primary'
-          )}
-        >
-          {#if isCompleted(course)}
-            <CheckIcon class="custom size-4" />
-          {:else if isLocked(course)}
-            <LockIcon class="custom size-4" />
-          {:else}
-            <PlayIcon class="custom size-4" />
-          {/if}
-        </div>
-        {#if index < courses.length - 1 || certificateEnabled}
-          <div class={cn('ui:bg-border h-full w-px', isCompleted(course) ? 'bg-emerald-500/40' : 'ui:bg-border')}></div>
-        {/if}
+                : 'ui:border-primary/40 ui:bg-background ui:text-primary'
+        )}
+        style={nodeDelay(index)}
+        aria-hidden="true"
+      >
+        {index + 1}
       </div>
 
       <!-- course card -->
@@ -121,9 +162,6 @@
 
         <div class="flex min-w-0 flex-1 flex-col">
           <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span class="tnum text-muted-foreground text-xs font-medium">
-              {String(index + 1).padStart(2, '0')}
-            </span>
             {#if isCompleted(course)}
               <Badge
                 variant="outline"
@@ -213,18 +251,23 @@
   {/each}
 
   {#if certificateEnabled}
-    <li class="relative flex gap-5">
-      <div class="flex flex-col items-center">
-        <div
-          class={cn(
-            'flex size-9 shrink-0 items-center justify-center rounded-full border',
-            certificateAvailable
-              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+    <li
+      class="relative flex gap-5"
+      onpointerenter={() => activate(courses.length)}
+      onfocusin={() => activate(courses.length)}
+    >
+      <div
+        class={cn(
+          'relative z-[1] flex size-9 shrink-0 items-center justify-center rounded-full border transition-colors duration-[var(--series-rail-step)] motion-reduce:transition-none',
+          courses.length <= activeIndex
+            ? 'ui:border-primary ui:bg-primary ui:text-primary-foreground'
+            : certificateAvailable
+              ? 'border-emerald-500/30 bg-emerald-50 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400'
               : 'ui:border-border ui:bg-muted ui:text-muted-foreground'
-          )}
-        >
-          <CertificateIcon class="size-4" />
-        </div>
+        )}
+        style={nodeDelay(courses.length)}
+      >
+        <CertificateIcon class="size-4" />
       </div>
 
       <div
