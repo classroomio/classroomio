@@ -11,7 +11,16 @@ import { ZAnalyticsQuerySpec } from '@cio/utils/validation/analytics';
 const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
 
 type CourseKey = 'empty' | 'unfinished' | 'first' | 'compliance';
-type StudentKey = 'early' | 'late' | 'lapsed' | 'renewed' | 'grantedRecently' | 'grantedEarly';
+type StudentKey =
+  | 'early'
+  | 'late'
+  | 'lapsed'
+  | 'renewed'
+  | 'grantedRecently'
+  | 'grantedEarly'
+  | 'grantRevoked'
+  | 'waivedEarly'
+  | 'waivedRecently';
 type PathKey = 'freeOrder' | 'sequential' | 'compliance' | 'recentlyAdded' | 'sequentialCompliance' | 'sequentialGrant';
 type Row = Record<string, unknown>;
 
@@ -151,14 +160,34 @@ describe.skipIf(!shouldRun)('learning path analytics at the period start (databa
     });
   };
 
-  const grantCourse = async (student: StudentKey, course: CourseKey, grantedAt: string) => {
+  const waiveComplianceCycle = async (student: StudentKey, waiver: { waivedAt: string; updatedAt: string }) => {
+    const groupMemberId = groupMemberIds.get(`${students[student]}:${courses.compliance.groupId}`)!;
+    await db.insert(schema.courseCompletionRecord).values({
+      courseId: courses.compliance.id,
+      groupMemberId,
+      profileId: students[student],
+      cycleNumber: 1,
+      status: 'waived',
+      dueDate: daysAgo(-30),
+      waivedAt: waiver.waivedAt,
+      createdAt: daysAgo(60),
+      updatedAt: waiver.updatedAt
+    });
+  };
+
+  const grantCourse = async (
+    student: StudentKey,
+    course: CourseKey,
+    grant: { grantedAt: string; revokedAt?: string; source?: 'SELF_ENROLL' | 'COHORT' }
+  ) => {
     const groupMemberId = groupMemberIds.get(`${students[student]}:${courses[course].groupId}`)!;
     await db.insert(schema.courseEnrollmentGrant).values({
       groupmemberId: groupMemberId,
       courseId: courses[course].id,
       profileId: students[student],
-      source: 'SELF_ENROLL',
-      grantedAt
+      source: grant.source ?? 'SELF_ENROLL',
+      grantedAt: grant.grantedAt,
+      revokedAt: grant.revokedAt ?? null
     });
   };
 
@@ -191,14 +220,20 @@ describe.skipIf(!shouldRun)('learning path analytics at the period start (databa
     await createStudent('renewed', ['compliance', 'sequentialCompliance']);
     await createStudent('grantedRecently', ['sequentialGrant']);
     await createStudent('grantedEarly', ['sequentialGrant']);
+    await createStudent('grantRevoked', ['sequentialGrant']);
+    await createStudent('waivedEarly', ['compliance']);
+    await createStudent('waivedRecently', ['compliance']);
 
     await completeCourse('early', 'first', daysAgo(20));
     await completeCourse('late', 'first', daysAgo(2));
     await addComplianceCycle('lapsed', 1, { completedAt: daysAgo(30), validUntil: daysAgo(2) });
     await addComplianceCycle('renewed', 1, { completedAt: daysAgo(365), validUntil: daysAgo(1) });
     await addComplianceCycle('renewed', 2, { completedAt: daysAgo(2), validUntil: daysAgo(-363) });
-    await grantCourse('grantedRecently', 'empty', daysAgo(1));
-    await grantCourse('grantedEarly', 'empty', daysAgo(30));
+    await grantCourse('grantedRecently', 'empty', { grantedAt: daysAgo(1) });
+    await grantCourse('grantedEarly', 'empty', { grantedAt: daysAgo(30) });
+    await grantCourse('grantRevoked', 'empty', { grantedAt: daysAgo(20), revokedAt: daysAgo(2), source: 'COHORT' });
+    await waiveComplianceCycle('waivedEarly', { waivedAt: daysAgo(30), updatedAt: daysAgo(1) });
+    await waiveComplianceCycle('waivedRecently', { waivedAt: daysAgo(1), updatedAt: daysAgo(1) });
   });
 
   afterAll(async () => {
@@ -271,5 +306,14 @@ describe.skipIf(!shouldRun)('learning path analytics at the period start (databa
   it('counts an empty course held outside the path as reached from when that enrollment was given', async () => {
     expect(await studentProgress('sequentialGrant', 'grantedRecently')).toEqual([33, 0]);
     expect(await studentProgress('sequentialGrant', 'grantedEarly')).toEqual([33, 33]);
+  });
+
+  it('counts an empty course as reached at the period start through an outside enrollment revoked since', async () => {
+    expect(await studentProgress('sequentialGrant', 'grantRevoked')).toEqual([0, 33]);
+  });
+
+  it('counts a waived compliance course as done at the period start from when it was waived, not last edited', async () => {
+    expect(await studentProgress('compliance', 'waivedEarly')).toEqual([50, 50]);
+    expect(await studentProgress('compliance', 'waivedRecently')).toEqual([50, 0]);
   });
 });

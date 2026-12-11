@@ -9,6 +9,7 @@ import {
   issueLearningPathCertificate,
   listActivePathMemberIds,
   listMembersForProgressReconcile,
+  lockLearningPathPublicationForShare,
   lockMemberForProgressSync,
   markMemberCompleted,
   updateMemberProgress,
@@ -387,8 +388,9 @@ function isCourseRowCurrent(cached: TLearningPathMemberCourse, courseRow: TCours
 }
 
 /**
- * Locks the member row, then writes the course rows whose values changed and the member row, from
- * data read after the lock. Returns null when the member was removed meanwhile.
+ * Holds the path's publication (so an unpublish waits) and locks the member row, then writes the
+ * course rows whose values changed and the member row, from data read after the locks. Returns null
+ * when the path was unpublished or the member removed meanwhile.
  */
 async function syncLockedMemberProgress(
   path: TLearningPath,
@@ -397,6 +399,12 @@ async function syncLockedMemberProgress(
   recordActivity: boolean,
   dbClient: DbOrTxClient
 ): Promise<TMemberPathEvaluation | null> {
+  const isPublished = await lockLearningPathPublicationForShare(path.id, dbClient);
+
+  if (!isPublished) {
+    return null;
+  }
+
   const member = await lockMemberForProgressSync(memberId, dbClient);
 
   if (!member) {

@@ -7841,7 +7841,7 @@
       "share_of_enrolled": "{percent} de inscritos",
       "share_of_completions": "{percent} de finalizaciones",
       "avg_progress_hint": "lecciones y ejercicios obligatorios completados / total",
-      "avg_progress_hint_path": "cursos de la ruta completados / total, 100 % al terminar la ruta",
+      "avg_progress_hint_path": "cursos de la ruta completados / total de cursos publicados, 100 % al terminar la ruta",
       "avg_score_hint": "a través de ejercicios tomados",
       "overdue_hint": "pasado su fecha límite, no hecho",
       "completed_certified": "{percent} de la cohorte · {count} certificado",

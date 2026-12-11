@@ -8802,7 +8802,7 @@
       "share_of_enrolled": "{percent} of enrolled",
       "share_of_completions": "{percent} of completions",
       "avg_progress_hint": "required lessons and exercises completed / total",
-      "avg_progress_hint_path": "path courses done / total, 100% once finished",
+      "avg_progress_hint_path": "path courses done / total published courses, 100% once finished",
       "avg_score_hint": "across exercises taken",
       "overdue_hint": "past their deadline, not done",
       "completed_certified": "{percent} of the cohort · {count} certified",

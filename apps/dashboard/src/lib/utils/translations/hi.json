@@ -7841,7 +7841,7 @@
       "share_of_enrolled": "नामांकित का {percent}",
       "share_of_completions": "पूर्णता का {percent}",
       "avg_progress_hint": "आवश्यक पाठ और अभ्यास पूर्ण/कुल",
-      "avg_progress_hint_path": "पाथ के पूरे हुए कोर्स / कुल, पाथ पूरा होने पर 100%",
+      "avg_progress_hint_path": "पाथ के पूरे हुए कोर्स / कुल प्रकाशित कोर्स, पाथ पूरा होने पर 100%",
       "avg_score_hint": "पूरे अभ्यास में लिया गया",
       "overdue_hint": "उनकी समय सीमा समाप्त हो गई, पूरा नहीं हुआ",
       "completed_certified": "समूह का {percent} · {count} प्रमाणित",

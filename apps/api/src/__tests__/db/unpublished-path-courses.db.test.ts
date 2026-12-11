@@ -8,6 +8,7 @@ import { getEnrolled } from '@cio/db/queries/enrolled';
 import * as schema from '@cio/db/schema';
 import { getCourse } from '@cio/core/services/course/course';
 import { ContentType, ROLE } from '@cio/utils/constants';
+import { fetchCommunityQuestions } from '@api/services/community';
 import {
   assertEnrolledStudentContentAccess,
   assertEnrolledStudentCourseAccess,
@@ -30,6 +31,7 @@ describe.skipIf(!shouldRun)('a course reached only through an unpublished learni
   let revokedStudentId = '';
   let programStudentId = '';
   let orgAdminStudentId = '';
+  let orgTutorStudentId = '';
 
   const createProfile = async (label: string, roleId: number) => {
     const email = `${label}-${siteName}@draft-path.test`;
@@ -163,6 +165,13 @@ describe.skipIf(!shouldRun)('a course reached only through an unpublished learni
 
     orgAdminStudentId = await createProfile('admin-student', ROLE.ADMIN);
     await joinDraftPath(orgAdminStudentId);
+
+    orgTutorStudentId = await createProfile('tutor-student', ROLE.TUTOR);
+    await joinDraftPath(orgTutorStudentId);
+
+    await db
+      .insert(schema.communityQuestion)
+      .values({ title: 'Path question', body: '', organizationId: orgId, courseId, slug: `${siteName}-question` });
   });
 
   afterAll(async () => {
@@ -179,6 +188,7 @@ describe.skipIf(!shouldRun)('a course reached only through an unpublished learni
       await db.delete(schema.learningPathCourse).where(eq(schema.learningPathCourse.learningPathId, pathId));
       await db.delete(schema.learningPath).where(eq(schema.learningPath.id, pathId));
     }
+    await db.delete(schema.communityQuestion).where(eq(schema.communityQuestion.organizationId, orgId));
     await db.delete(schema.lesson).where(eq(schema.lesson.courseId, courseId));
     await db.delete(schema.course).where(eq(schema.course.id, courseId));
     await db.delete(schema.groupmember).where(eq(schema.groupmember.groupId, groupId));
@@ -251,6 +261,14 @@ describe.skipIf(!shouldRun)('a course reached only through an unpublished learni
     await expect(openContent(tutorId)).resolves.toBeUndefined();
     expect(await canProfileReachPublishedCourse(courseId, tutorId)).toBe(true);
     expect(await searchedFor(tutorId)).toEqual([courseId]);
+  });
+
+  it("leaves the course's Community questions out for an org tutor who reaches it only through the path", async () => {
+    const tutorStudentQuestions = await fetchCommunityQuestions(orgId, orgTutorStudentId, ROLE.TUTOR);
+    const courseTutorQuestions = await fetchCommunityQuestions(orgId, tutorId, ROLE.TUTOR);
+
+    expect(tutorStudentQuestions).toEqual([]);
+    expect(courseTutorQuestions.map((question) => question.title)).toEqual(['Path question']);
   });
 
   it('opens the path and its course to the student once the path is published', async () => {

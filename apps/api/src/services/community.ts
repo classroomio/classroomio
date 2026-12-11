@@ -59,11 +59,9 @@ async function requireVisibleQuestion<TQuestion extends TQuestionScope>(
   return question;
 }
 
-/** The ids of the given courses whose threads the profile can open: every published one, and an unpublished one only when they reach it as staff. */
-async function courseIdsProfileCanOpen(courses: { id: string; isPublished: boolean | null }[], profileId: string) {
-  const opens = await Promise.all(
-    courses.map((course) => course.isPublished || canProfileReachPublishedCourse(course.id, profileId))
-  );
+/** The ids of the given courses whose threads the profile can open, by the rule that opens a question (`canProfileReachPublishedCourse`). */
+async function courseIdsProfileCanOpen(courses: { id: string }[], profileId: string) {
+  const opens = await Promise.all(courses.map((course) => canProfileReachPublishedCourse(course.id, profileId)));
 
   return courses.filter((_, index) => opens[index]).map((course) => course.id);
 }

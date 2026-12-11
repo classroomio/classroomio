@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   upsertMemberCourseProgress: vi.fn(),
   updateMemberProgress: vi.fn(),
   markMemberCompleted: vi.fn(),
+  lockLearningPathPublicationForShare: vi.fn(),
   lockMemberForProgressSync: vi.fn(),
   getLearningPathCertificate: vi.fn(),
   issueLearningPathCertificate: vi.fn(),
@@ -39,6 +40,7 @@ vi.mock('@cio/db/queries/learning-path', () => ({
   upsertMemberCourseProgress: mocks.upsertMemberCourseProgress,
   updateMemberProgress: mocks.updateMemberProgress,
   markMemberCompleted: mocks.markMemberCompleted,
+  lockLearningPathPublicationForShare: mocks.lockLearningPathPublicationForShare,
   lockMemberForProgressSync: mocks.lockMemberForProgressSync,
   getLearningPathCertificate: mocks.getLearningPathCertificate,
   issueLearningPathCertificate: mocks.issueLearningPathCertificate
@@ -224,6 +226,7 @@ describe('syncPathProgressForMember', () => {
     mocks.orgHasCertificatesEnabled.mockResolvedValue(false);
     mocks.markMemberCompleted.mockResolvedValue(true);
     mocks.transaction.mockImplementation(async (callback: (client: unknown) => Promise<unknown>) => callback(tx));
+    mocks.lockLearningPathPublicationForShare.mockResolvedValue(true);
     mocks.lockMemberForProgressSync.mockImplementation(
       async () => mocks.getMemberByPathAndProfile.mock.results.at(-1)?.value ?? null
     );
@@ -549,6 +552,17 @@ describe('syncPathProgressForMember', () => {
     expect(mocks.upsertMemberCourseProgress).not.toHaveBeenCalled();
     expect(mocks.updateMemberProgress).not.toHaveBeenCalled();
     expect(mocks.markMemberCompleted).not.toHaveBeenCalled();
+  });
+
+  it('writes nothing when the path was unpublished before its lock was granted', async () => {
+    mocks.getMemberByPathAndProfile.mockResolvedValue({ id: 'm-1', status: 'IN_PROGRESS', completedAt: null });
+    mocks.lockLearningPathPublicationForShare.mockResolvedValue(false);
+
+    await syncPathProgressForMember(PATH_ID, 'student-1');
+
+    expect(mocks.lockMemberForProgressSync).not.toHaveBeenCalled();
+    expect(mocks.upsertMemberCourseProgress).not.toHaveBeenCalled();
+    expect(mocks.updateMemberProgress).not.toHaveBeenCalled();
   });
 
   it('syncs inside the caller transaction without opening its own', async () => {

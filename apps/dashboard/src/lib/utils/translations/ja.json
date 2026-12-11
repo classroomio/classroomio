@@ -8820,7 +8820,7 @@
       "share_of_enrolled": "登録者の {percent}",
       "share_of_completions": "修了者の {percent}",
       "avg_progress_hint": "完了した必須レッスンと演習数 / 合計",
-      "avg_progress_hint_path": "完了したパスのコース数 / 合計（パス修了後は100%）",
+      "avg_progress_hint_path": "完了したパスのコース数 / 公開済みコースの合計（パス修了後は100%）",
       "avg_score_hint": "受けた演習全体の平均",
       "overdue_hint": "期限を過ぎた、まだ終わっていない",
       "completed_certified": "コホートの {percent} · {count} 人が認定されました",

@@ -7841,7 +7841,7 @@
       "share_of_enrolled": "{percent} trong số đã đăng ký",
       "share_of_completions": "{percent} số lần hoàn thành",
       "avg_progress_hint": "bài học và bài tập bắt buộc đã hoàn thành / tổng số",
-      "avg_progress_hint_path": "khóa học trong lộ trình đã hoàn thành / tổng số, 100% khi hoàn thành lộ trình",
+      "avg_progress_hint_path": "khóa học trong lộ trình đã hoàn thành / tổng số khóa học đã xuất bản, 100% khi hoàn thành lộ trình",
       "avg_score_hint": "qua các bài tập đã thực hiện",
       "overdue_hint": "quá thời hạn của họ, chưa xong",
       "completed_certified": "{percent} của nhóm thuần tập · {count} được chứng nhận",

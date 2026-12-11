@@ -278,7 +278,7 @@ export const ZPublicApiPathAnalytics = z.object({
       })
     )
     .describe(
-      'Up to 10 required lessons or exercises holding up students who have not finished the path and made no progress for 14 days or more.'
+      'Up to 10 required lessons or exercises holding up students who have not finished the path and made no progress in the course holding that item for 14 days or more.'
     ),
   students: z
     .array(ZPublicApiPathMember)

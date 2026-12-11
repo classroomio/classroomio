@@ -307,35 +307,99 @@ describe.skipIf(!shouldRun)('a learning path locks its later courses at the plai
     expect((await cachedStatuses())[secondCourse.id]).toBe('LOCKED');
 
     let syncSettled = false;
-    let waitingSync: Promise<void> | null = null;
+    let waitingSync: Promise<void> = Promise.resolve();
 
-    await db.transaction(async (tx) => {
-      await tx
-        .select({ id: schema.learningPathMember.id })
-        .from(schema.learningPathMember)
-        .where(
-          and(eq(schema.learningPathMember.learningPathId, pathId), eq(schema.learningPathMember.profileId, studentId))
-        )
-        .for('update');
-      await tx
-        .insert(schema.lessonCompletion)
-        .values({ lessonId: firstCourse.lessonId, profileId: studentId, isComplete: true });
-      await tx
-        .update(schema.groupmember)
-        .set({ completedAt: new Date().toISOString() })
-        .where(and(eq(schema.groupmember.groupId, firstCourse.groupId), eq(schema.groupmember.profileId, studentId)));
+    try {
+      await db.transaction(async (tx) => {
+        await tx
+          .select({ id: schema.learningPathMember.id })
+          .from(schema.learningPathMember)
+          .where(
+            and(
+              eq(schema.learningPathMember.learningPathId, pathId),
+              eq(schema.learningPathMember.profileId, studentId)
+            )
+          )
+          .for('update');
+        await tx
+          .insert(schema.lessonCompletion)
+          .values({ lessonId: firstCourse.lessonId, profileId: studentId, isComplete: true });
+        await tx
+          .update(schema.groupmember)
+          .set({ completedAt: new Date().toISOString() })
+          .where(and(eq(schema.groupmember.groupId, firstCourse.groupId), eq(schema.groupmember.profileId, studentId)));
 
-      waitingSync = syncCourseProgressInLearningPaths(firstCourse.id, studentId).then(() => {
-        syncSettled = true;
+        waitingSync = syncCourseProgressInLearningPaths(firstCourse.id, studentId).finally(() => {
+          syncSettled = true;
+        });
+        waitingSync.catch(() => undefined);
+        await new Promise((resolve) => setTimeout(resolve, 500));
+
+        expect(syncSettled).toBe(false);
       });
-      await new Promise((resolve) => setTimeout(resolve, 500));
-
-      expect(syncSettled).toBe(false);
-    });
+    } finally {
+      await waitingSync.catch(() => undefined);
+    }
 
     await waitingSync;
 
     expect(await cachedStatuses()).toEqual({ [firstCourse.id]: 'COMPLETED', [secondCourse.id]: 'NOT_STARTED' });
+  });
+
+  it('leaves progress alone when a sync waits on an unpublish of the path', async () => {
+    const studentId = await createStudent('unpublish-wait');
+    await joinPath(studentId);
+    await syncCourseProgressInLearningPaths(firstCourse.id, studentId);
+    await db
+      .insert(schema.lessonCompletion)
+      .values({ lessonId: firstCourse.lessonId, profileId: studentId, isComplete: true });
+    await db
+      .update(schema.groupmember)
+      .set({ completedAt: new Date().toISOString() })
+      .where(and(eq(schema.groupmember.groupId, firstCourse.groupId), eq(schema.groupmember.profileId, studentId)));
+
+    const memberStatus = async () => {
+      const [row] = await db
+        .select({ completedCourseCount: schema.learningPathMember.completedCourseCount })
+        .from(schema.learningPathMember)
+        .where(
+          and(eq(schema.learningPathMember.learningPathId, pathId), eq(schema.learningPathMember.profileId, studentId))
+        );
+
+      return row?.completedCourseCount;
+    };
+
+    let syncSettled = false;
+    let waitingSync: Promise<void> = Promise.resolve();
+
+    try {
+      await db.transaction(async (tx) => {
+        await tx
+          .select({ id: schema.learningPath.id })
+          .from(schema.learningPath)
+          .where(eq(schema.learningPath.id, pathId))
+          .for('update');
+        await tx.update(schema.learningPath).set({ isPublished: false }).where(eq(schema.learningPath.id, pathId));
+
+        waitingSync = syncCourseProgressInLearningPaths(firstCourse.id, studentId).finally(() => {
+          syncSettled = true;
+        });
+        waitingSync.catch(() => undefined);
+        await new Promise((resolve) => setTimeout(resolve, 500));
+
+        expect(syncSettled).toBe(false);
+      });
+    } finally {
+      await waitingSync.catch(() => undefined);
+    }
+
+    try {
+      await waitingSync;
+
+      expect(await memberStatus()).toBe(0);
+    } finally {
+      await db.update(schema.learningPath).set({ isPublished: true }).where(eq(schema.learningPath.id, pathId));
+    }
   });
 
   it('never locks a course through an unpublished path, and locks it once that path is published', async () => {

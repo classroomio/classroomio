@@ -954,6 +954,32 @@ export async function lockLearningPathStateForUpdate(
 }
 
 /**
+ * Reads whether a learning path is published under a shared row lock, held until the transaction
+ * ends. A publish or unpublish (which locks the row for update) waits for the holder, and the holder
+ * waits for one already in progress.
+ */
+export async function lockLearningPathPublicationForShare(
+  learningPathId: string,
+  dbClient: DbOrTxClient
+): Promise<boolean> {
+  try {
+    const [row] = await dbClient
+      .select({ isPublished: schema.learningPath.isPublished })
+      .from(schema.learningPath)
+      .where(eq(schema.learningPath.id, learningPathId))
+      .for('share')
+      .limit(1);
+
+    return row?.isPublished ?? false;
+  } catch (error) {
+    console.error('lockLearningPathPublicationForShare error:', error);
+    throw new Error(
+      `Failed to lock learning path publication: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/**
  * Deletes a learning path by UUID PK.
  * Cascades to learning_path_course and learning_path_member.
  * DOES NOT touch course, groupmember, or student progress rows.

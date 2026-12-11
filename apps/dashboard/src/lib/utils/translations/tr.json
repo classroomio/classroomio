@@ -7959,7 +7959,7 @@
       "share_of_enrolled": "{percent} kayıtlı kişi",
       "share_of_completions": "{percent} tamamlama sayısı",
       "avg_progress_hint": "tamamlanan zorunlu dersler ve alıştırmalar / toplam",
-      "avg_progress_hint_path": "tamamlanan yol kursları / toplam, yol bitince %100",
+      "avg_progress_hint_path": "tamamlanan yol kursları / toplam yayınlanmış kurs, yol bitince %100",
       "avg_score_hint": "yapılan egzersizler arasında",
       "overdue_hint": "son teslim tarihi geçmiş, yapılmamış",
       "completed_certified": "Grubun {percent}'si · {count} sertifikalı",
