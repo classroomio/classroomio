@@ -3,8 +3,11 @@ import { get } from 'svelte/store';
 
 const fetchMock = vi.fn();
 
-function tooManyRequests(retryAfterSeconds: number) {
-  return new Response('{}', { status: 429, headers: { 'Retry-After': String(retryAfterSeconds) } });
+function tooManyRequests(retryAfterSeconds: number, scope = 'global') {
+  return new Response('{}', {
+    status: 429,
+    headers: { 'Retry-After': String(retryAfterSeconds), 'X-RateLimit-Scope': scope }
+  });
 }
 
 describe('rateLimitedFetch', () => {
@@ -44,15 +47,30 @@ describe('rateLimitedFetch', () => {
     expect(get(rateLimitedUntil)).toBeNull();
   });
 
-  it('lets session checks through while requests are held', async () => {
+  it('lets session checks and sign-out through while requests are held', async () => {
     const { rateLimitedFetch } = await import('./rate-limit');
     fetchMock.mockResolvedValueOnce(tooManyRequests(60));
-    await rateLimitedFetch('https://app.test/proxy/api/auth/sign-out');
+    await rateLimitedFetch('https://app.test/proxy/account');
 
-    fetchMock.mockResolvedValueOnce(new Response('{}'));
+    fetchMock.mockResolvedValue(new Response('{}'));
     const session = await rateLimitedFetch('https://app.test/proxy/api/auth/get-session');
+    const signOut = await rateLimitedFetch('https://app.test/proxy/api/auth/sign-out', { method: 'POST' });
 
     expect(session.status).toBe(200);
+    expect(signOut.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not hold other requests after a 429 from a single route limiter', async () => {
+    const { rateLimitedFetch, rateLimitedUntil } = await import('./rate-limit');
+    fetchMock.mockResolvedValueOnce(tooManyRequests(3600, 'route'));
+    await rateLimitedFetch('https://app.test/proxy/unsplash/search');
+
+    fetchMock.mockResolvedValueOnce(new Response('{}'));
+    const next = await rateLimitedFetch('https://app.test/proxy/course/abc');
+
+    expect(next.status).toBe(200);
     expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(get(rateLimitedUntil)).toBeNull();
   });
 });

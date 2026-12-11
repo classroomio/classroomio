@@ -87,14 +87,15 @@ export class CourseApi extends BaseApiWithErrors {
   private inFlightCourseId = $state<string | null>(null);
   private courseFetchSeq = 0;
   private latestFetchSeqByCourseId = new Map<string, number>();
-  private courseLoadFailures = new Map<string, number>();
+  private courseLoadFailures = new Map<string, { attempts: number; message: string }>();
 
   /** A rate-limited load is not retried automatically: the user retries once the limit lifts. */
   private recordCourseLoadFailure(courseId: string) {
-    const failures =
-      this.lastError?.status === 429 ? MAX_COURSE_LOAD_ATTEMPTS : (this.courseLoadFailures.get(courseId) ?? 0) + 1;
+    const previousAttempts = this.courseLoadFailures.get(courseId)?.attempts ?? 0;
+    const attempts = this.lastError?.status === 429 ? MAX_COURSE_LOAD_ATTEMPTS : previousAttempts + 1;
+    const message = this.loadError ?? t.get('snackbar.course_fetch_failed');
 
-    this.courseLoadFailures.set(courseId, failures);
+    this.courseLoadFailures.set(courseId, { attempts, message });
   }
 
   private isStaleFetch(courseId: string, fetchSeq: number) {
@@ -337,7 +338,10 @@ export class CourseApi extends BaseApiWithErrors {
   async ensureCourse(courseId: string, profileId: string) {
     if (!courseId || !profileId) return null;
 
-    if ((this.courseLoadFailures.get(courseId) ?? 0) >= MAX_COURSE_LOAD_ATTEMPTS) {
+    const loadFailure = this.courseLoadFailures.get(courseId);
+    if (loadFailure && loadFailure.attempts >= MAX_COURSE_LOAD_ATTEMPTS) {
+      this.loadError = loadFailure.message;
+
       return null;
     }
 

@@ -6,8 +6,14 @@ const MAX_RETRY_AFTER_MS = 10 * 60_000;
 /** Epoch ms until which the browser holds every API request, or null when requests may go out. */
 export const rateLimitedUntil = writable<number | null>(null);
 
-/** Paths the API never rate-limits (`shouldSkipRateLimit` in apps/api/src/middlewares/rate-limiter.ts). */
-const UNLIMITED_PATH_SUFFIXES = ['/api/auth/get-session'];
+/**
+ * Paths sent even while requests are held: the API never rate-limits get-session, and a sign-out must reach the
+ * server so the session ends there too.
+ */
+const NEVER_HELD_PATH_SUFFIXES = ['/api/auth/get-session', '/api/auth/sign-out'];
+
+/** Matches `scope: 'global'` on the API's app-wide limiter in apps/api/src/middlewares/rate-limiter.ts. */
+const GLOBAL_SCOPE = 'global';
 
 let blockedUntil = 0;
 let releaseTimer: ReturnType<typeof setTimeout> | undefined;
@@ -80,28 +86,33 @@ export function createHeldResponse(): Response {
   );
 }
 
-function isUnlimitedPath(input: RequestInfo | URL): boolean {
+function isNeverHeldPath(input: RequestInfo | URL): boolean {
   const rawUrl = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
 
   try {
     const pathname = new URL(rawUrl, 'http://placeholder').pathname;
 
-    return UNLIMITED_PATH_SUFFIXES.some((suffix) => pathname.endsWith(suffix));
+    return NEVER_HELD_PATH_SUFFIXES.some((suffix) => pathname.endsWith(suffix));
   } catch {
     return false;
   }
 }
 
+function isGlobalRateLimit(response: Response): boolean {
+  return response.status === 429 && response.headers.get('X-RateLimit-Scope') === GLOBAL_SCOPE;
+}
+
 /**
- * `fetch` for browser API calls: answers locally while requests are held and starts the hold on a 429.
+ * `fetch` for browser API calls: answers locally while requests are held, and starts the hold when the API's
+ * app-wide limiter answers 429. A 429 from a single route's limiter only fails that request.
  */
 export async function rateLimitedFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-  if (typeof window !== 'undefined' && isRateLimited() && !isUnlimitedPath(input)) {
+  if (typeof window !== 'undefined' && isRateLimited() && !isNeverHeldPath(input)) {
     return createHeldResponse();
   }
 
   const response = await fetch(input, init);
-  if (response.status === 429) {
+  if (isGlobalRateLimit(response)) {
     holdRequestsAfter(response);
   }
 

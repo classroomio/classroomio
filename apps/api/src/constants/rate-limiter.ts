@@ -14,7 +14,8 @@ export const DEFAULT_RATE_LIMITER_OPTIONS = {
   skipFailedRequests: false,
   message: 'Rate limit exceeded. Please try again later.',
   standardHeaders: true,
-  legacyHeaders: false
+  legacyHeaders: false,
+  scope: 'route'
 } as const;
 
 export const HTTP_STATUS = {
@@ -30,5 +31,6 @@ export const RATE_LIMIT_HEADERS = {
   LIMIT: 'X-RateLimit-Limit',
   REMAINING: 'X-RateLimit-Remaining',
   RESET: 'X-RateLimit-Reset',
-  RETRY_AFTER: 'Retry-After'
+  RETRY_AFTER: 'Retry-After',
+  SCOPE: 'X-RateLimit-Scope'
 } as const;

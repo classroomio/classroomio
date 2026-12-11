@@ -37,6 +37,8 @@ import shouldRedirectOnAuth from '$lib/utils/functions/routes/shouldRedirectOnAu
 import { ROLE } from '@cio/utils/constants';
 import { STUDENT_HOME_ENTRY_PATH } from '@cio/utils/lms';
 
+const ACCOUNT_RETRY_AFTER_ROUTE_LIMIT_MS = 60_000;
+
 type AppSetupParams = AppOrgParams;
 
 function tenantSyncKey(params: AppSetupParams): string | null {
@@ -180,13 +182,10 @@ class AppInitApi extends BaseApi {
     this.isRateLimited = true;
 
     clearTimeout(this.rateLimitTimer);
-    this.rateLimitTimer = setTimeout(
-      () => {
-        this.error = null;
-        this.isRateLimited = false;
-      },
-      Math.max(getRateLimitRemainingMs(), 1000)
-    );
+    this.rateLimitTimer = setTimeout(() => {
+      this.error = null;
+      this.isRateLimited = false;
+    }, getRateLimitRemainingMs() || ACCOUNT_RETRY_AFTER_ROUTE_LIMIT_MS);
   }
 
   private showPendingOrgInvite(pendingInvite: PendingOrgInvite) {

@@ -100,4 +100,21 @@ describe('CourseApi.ensureCourse', () => {
     expect(refreshed?.id).toBe('course-a');
     expect(getCourse).toHaveBeenCalledTimes(2);
   });
+
+  it('shows the error again when returning to a course that stopped loading', async () => {
+    getCourse.mockImplementation(async ({ param }) =>
+      param.courseId === 'course-a' ? errorResponse(429) : okResponse(param.courseId)
+    );
+    const api = new CourseApi();
+
+    await api.ensureCourse('course-a', 'profile-1');
+    await api.ensureCourse('course-b', 'profile-1');
+    expect(api.loadError).toBeNull();
+
+    const result = await api.ensureCourse('course-a', 'profile-1');
+
+    expect(result).toBeNull();
+    expect(api.loadError).toBeTruthy();
+    expect(getCourse).toHaveBeenCalledTimes(2);
+  });
 });
