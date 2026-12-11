@@ -6,10 +6,7 @@ const MAX_RETRY_AFTER_MS = 10 * 60_000;
 /** Epoch ms until which the browser holds every API request, or null when requests may go out. */
 export const rateLimitedUntil = writable<number | null>(null);
 
-/**
- * Paths sent even while requests are held: the API never rate-limits get-session, and a sign-out must reach the
- * server so the session ends there too.
- */
+/** Paths the API's app-wide limiter never limits (`shouldSkipRateLimit` in apps/api/src/middlewares/rate-limiter.ts). */
 const NEVER_HELD_PATH_SUFFIXES = ['/api/auth/get-session', '/api/auth/sign-out'];
 
 /** Matches `scope: 'global'` on the API's app-wide limiter in apps/api/src/middlewares/rate-limiter.ts. */

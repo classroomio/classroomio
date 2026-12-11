@@ -9,7 +9,7 @@ import type { Context, MiddlewareHandler } from 'hono';
 import { ErrorCodes } from '@api/utils/errors';
 import { RedisRateLimiter, type RateLimitResult } from '@api/utils/redis/limiter';
 import { isHlsPathTokenPath } from './cors';
-import { userKeyGenerator, activityRuntimeKeyGenerator } from '../utils/redis/key-generators';
+import { userKeyGenerator, activityRuntimeKeyGenerator, endpointKeyGenerator } from '../utils/redis/key-generators';
 import { isActivityContentPath } from '@cio/core/config/activity-content';
 import { env } from '@cio/core/config/env';
 import { secretsMatch } from '@api/utils/secret-compare';
@@ -181,6 +181,12 @@ function defaultMaxRequests(c: Context): number {
   return DEFAULT_RATE_LIMITER_OPTIONS.maxRequests;
 }
 
+/**
+ * Kept out of the app-wide budget so a user who spent it can still end their session. Sign-out has its own
+ * limit instead (`signOutRateLimiter`).
+ */
+const UNLIMITED_AUTH_PATHS = new Set(['/api/auth/get-session', '/api/auth/sign-out']);
+
 function shouldSkipRateLimit(c: Context): boolean {
   if (isTrustedServerApiKeyRequest(c)) return true;
 
@@ -190,7 +196,7 @@ function shouldSkipRateLimit(c: Context): boolean {
 
   if (isActivityContentPath(c.req.path)) return true;
 
-  return c.req.path === '/api/auth/get-session';
+  return UNLIMITED_AUTH_PATHS.has(c.req.path);
 }
 
 // Default rate limiter middleware with standard configuration
@@ -206,4 +212,12 @@ export default createRateLimiter({
 export const activityRuntimeRateLimiter = createRateLimiter({
   maxRequests: 60,
   keyGenerator: activityRuntimeKeyGenerator
+});
+
+/**
+ * Sign-out's own budget, separate from the app-wide one: 20 requests per minute per user, or per IP when signed out.
+ */
+export const signOutRateLimiter = createRateLimiter({
+  maxRequests: 20,
+  keyGenerator: endpointKeyGenerator('sign-out')
 });
