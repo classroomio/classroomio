@@ -33,7 +33,7 @@ export const FILE_UPLOAD_SUPPORTED_TYPES = [
   { value: 'image/gif', label: 'GIF (.gif)', aliases: ['gif', '.gif'] },
   { value: 'video/mp4', label: 'MP4 (.mp4)', aliases: ['mp4', '.mp4'] },
   { value: 'video/quicktime', label: 'MOV (.mov)', aliases: ['mov', '.mov'] },
-  { value: 'video/x-msvideo', label: 'AVI (.avi)', aliases: ['avi', '.avi'] },
+  { value: 'video/x-msvideo', label: 'AVI (.avi)', aliases: ['avi', '.avi', 'video/avi', 'video/msvideo'] },
   { value: 'video/x-matroska', label: 'MKV (.mkv)', aliases: ['mkv', '.mkv'] }
 ] as const;
 

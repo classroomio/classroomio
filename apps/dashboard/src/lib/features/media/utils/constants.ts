@@ -30,9 +30,12 @@ export const MEDIA_UPLOAD_MAX_CONCURRENT = 5;
 export const MEDIA_UPLOAD_MAX_CONCURRENT_VIDEO_ENCODES = 2;
 export const MEDIA_UPLOAD_MAX_FILE_BYTES = 1024 * 1024 * 1024;
 
-export const MEDIA_UPLOAD_VIDEO_TYPES = [
+export const MEDIA_UPLOAD_SOURCE_VIDEO_TYPES = [
   'video/mp4',
   'video/quicktime',
   'video/x-msvideo',
   'video/x-matroska'
 ] as const;
+
+// The browser HLS encoder reads input with Mediabunny, which has no AVI demuxer.
+export const MEDIA_UPLOAD_BROWSER_ENCODED_VIDEO_TYPES = ['video/mp4', 'video/quicktime', 'video/x-matroska'] as const;

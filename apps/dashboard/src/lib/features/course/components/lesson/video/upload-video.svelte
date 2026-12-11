@@ -15,6 +15,7 @@
   import { displaySize } from '@cio/ui/custom/file-drop-zone';
   import type { FileRejectedReason } from '@cio/ui/custom/file-drop-zone';
   import { mediaApi } from '$features/media/api';
+  import { withCanonicalVideoType } from '$features/media/utils';
   import { JobPoller, jobsApi, type MediaJobEnvelope } from '$features/jobs';
   import { onDestroy } from 'svelte';
   import { getResolvedUploadLimits } from '$lib/utils/config/upload-limits-context';
@@ -38,6 +39,8 @@
    * back to raw-MP4 upload (no R2 + tenant-router edge dependency).
    */
   const hlsEnabled = $derived(publicEnv.PUBLIC_IS_SELFHOSTED !== 'true');
+  const selectFileKey = $derived(hlsEnabled ? `${ADD_VIDEO}.select_file` : `${ADD_VIDEO}.select_file_self_hosted`);
+  const formatKey = $derived(hlsEnabled ? `${ADD_VIDEO}.format` : `${ADD_VIDEO}.format_self_hosted`);
 
   let formRes: {
     url?: string;
@@ -209,12 +212,13 @@
     }
 
     try {
-      const { url: presignedUrl, fileKey } = await videoUploader.getPresignedUrl(videoFile);
+      const sourceFile = withCanonicalVideoType(videoFile);
+      const { url: presignedUrl, fileKey } = await videoUploader.getPresignedUrl(sourceFile);
 
       const [, thumbnailResult] = await Promise.all([
         videoUploader.uploadFile({
           url: presignedUrl,
-          file: videoFile
+          file: sourceFile
         }),
         mediaUploader.uploadVideoThumbnail(videoFile)
       ]);
@@ -254,7 +258,7 @@
         fileKey,
         videoUrl: formRes.url!,
         fileName: videoFile.name,
-        mimeType: videoFile.type,
+        mimeType: sourceFile.type,
         byteSize: videoFile.size,
         thumbnailUrl,
         durationSeconds: normalizedDurationSeconds
@@ -400,7 +404,7 @@
         {onFileRejected}
       >
         <FileDropZone.Trigger
-          label={$t(`${ADD_VIDEO}.select_file`)}
+          label={$t(selectFileKey)}
           formatMaxFiles={(count) => $t(`${ADD_VIDEO}.max_files`, { count })}
           formatMaxFilesAndSize={(size) => $t(`${ADD_VIDEO}.max_files_and_size`, { size })}
           formatMaxSize={() => $t(`${ADD_VIDEO}.size`)}
@@ -433,7 +437,7 @@
       </h3>
       <p class="text-center text-xs font-normal text-[#ADADAD]">
         {$t(`${ADD_VIDEO}.unsupported_format`)}<br />
-        {$t(`${ADD_VIDEO}.format`)}
+        {$t(formatKey)}
       </p>
     </span>
     <Button onclick={tryAgain}>
