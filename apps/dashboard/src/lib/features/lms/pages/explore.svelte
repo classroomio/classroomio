@@ -22,6 +22,8 @@
   import CoursePreviewModal, { type CoursePreviewCourse } from '$features/lms/components/course-preview-modal.svelte';
   import PathPreviewModal, { type PathPreviewItem } from '$features/lms/components/path-preview-modal.svelte';
   import * as Pagination from '@cio/ui/base/pagination';
+  import { toLmsAvailabilityContext } from '$features/ui/navigation/lms-navigation';
+  import { getLmsDestinationByKey, isLmsDestinationAvailable } from '@cio/utils/lms';
 
   type ContentTypeFilter = 'ALL' | 'paths' | 'courses';
 
@@ -82,11 +84,34 @@
     sortKey = parseCourseSortValue(localStorage.getItem('classroomio_filter_course_key'));
   });
 
+  let loadedPathsOrgId = '';
+
+  $effect(() => {
+    const organizationId = $currentOrg.id;
+    if (!organizationId || organizationId === loadedPathsOrgId) return;
+
+    loadedPathsOrgId = organizationId;
+    void learnerPathStore.loadRecommendedPaths(organizationId);
+  });
+
+  const certificatesDestination = getLmsDestinationByKey('certificates');
+  const canViewCertificates = $derived(
+    !!certificatesDestination &&
+      isLmsDestinationAvailable(certificatesDestination, toLmsAvailabilityContext($currentOrg))
+  );
+
+  const hasPathsLoadFailed = $derived(learnerPathStore.recommendedLoadFailed);
+
+  function retryLoadPaths() {
+    const organizationId = $currentOrg.id;
+    if (!organizationId) return;
+
+    void learnerPathStore.loadRecommendedPaths(organizationId);
+  }
+
   $effect(() => {
     if (!$profile.id || !$currentOrg.id) return;
 
-    learnerPathStore.ensureLoadedFor($currentOrg.id, $profile.id);
-    learnerPathStore.loadCatalogPaths();
     coursesApi.getRecommendedCourses({
       limit: EXPLORE_LIMIT,
       page: currentPage,
@@ -95,14 +120,8 @@
     });
   });
 
-  const enrolledIds = $derived(new Set(learnerPathStore.enrolledPaths.flatMap((path) => [path.id, path.publicId])));
-
-  const catalogPaths = $derived(
-    learnerPathStore.catalogPaths.filter((path) => !enrolledIds.has(path.id) && !enrolledIds.has(path.publicId))
-  );
-
   const pathItems = $derived(
-    catalogPaths.map((path) => ({
+    (learnerPathStore.recommendedPaths ?? []).map((path) => ({
       id: path.id,
       href: `/lms/paths/${path.publicId ?? path.id}`,
       slug: path.slug ?? null,
@@ -279,7 +298,7 @@
   </Pagination.Root>
 {/snippet}
 
-{#if learnerPathStore.isLoading}
+{#if learnerPathStore.recommendedPaths === null && !learnerPathStore.recommendedLoadFailed}
   <div class="flex min-h-64 items-center justify-center">
     <Spinner />
   </div>
@@ -346,21 +365,33 @@
     <section class="mt-4">
       <div class="mb-3 flex items-center gap-2">
         <h2 class="text-base font-semibold">{$t('explore.section_paths')}</h2>
-        <span
-          class="ui:text-muted-foreground ui:bg-muted inline-flex min-w-[22px] items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-semibold"
-        >
-          {filteredPaths.length}
-        </span>
+        {#if !hasPathsLoadFailed}
+          <span
+            class="ui:text-muted-foreground ui:bg-muted inline-flex min-w-[22px] items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-semibold"
+          >
+            {filteredPaths.length}
+          </span>
+        {/if}
       </div>
 
-      {#if filteredPaths.length === 0}
+      {#if hasPathsLoadFailed}
+        <Empty
+          icon={PathIcon}
+          title={$t('explore.paths_load_error_title')}
+          description={$t('explore.paths_load_error_description')}
+        >
+          <Button onclick={retryLoadPaths} loading={learnerPathStore.isLoadingRecommended}>
+            {$t('learningPath.my_learning.retry')}
+          </Button>
+        </Empty>
+      {:else if filteredPaths.length === 0}
         {#if isSearchingOrFiltering}
           <Empty
             icon={PathIcon}
             title={$t('explore.paths_empty_title')}
             description={$t('explore.paths_empty_description')}
           />
-        {:else if learnerPathStore.catalogPaths.length === 0}
+        {:else if learnerPathStore.publishedPathCount === 0}
           <Empty
             icon={PathIcon}
             title={$t('explore.paths_browse_empty_title')}
@@ -370,7 +401,9 @@
           <Empty
             icon={PathIcon}
             title={$t('explore.paths_all_enrolled_title')}
-            description={$t('explore.paths_all_enrolled_description')}
+            description={canViewCertificates
+              ? $t('explore.paths_all_enrolled_description')
+              : $t('explore.paths_all_enrolled_description_no_certificates')}
           >
             {#snippet children()}
               <Button href="/lms/mylearning">{$t('explore.paths_all_enrolled_action')}</Button>

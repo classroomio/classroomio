@@ -231,7 +231,10 @@ export const ZPublicApiPathInviteLink = z.object({
 
 export const ZPublicApiPathAnalytics = z.object({
   summary: z.object({
-    enrolled: z.number().int().describe('Student members.'),
+    enrolled: z
+      .number()
+      .int()
+      .describe('Student members, leaving out people whose organization membership is archived.'),
     pendingInvites: z.number().int().describe('Invited learners who have not joined; left out of every rate.'),
     newThisMonth: z.number().int(),
     tutorsCount: z.number().int(),
@@ -254,10 +257,16 @@ export const ZPublicApiPathAnalytics = z.object({
           .int()
           .describe('Students who completed the previous course but have not started this one.'),
         completionRate: z.number(),
-        certificatesAwarded: z.number().int().optional()
+        certificatesAwarded: z
+          .number()
+          .int()
+          .optional()
+          .describe('Valid path certificates the students hold; set on the last course only.')
       })
     )
-    .describe('One row per course, in path order.'),
+    .describe(
+      'One row per published course, in path order; counts leave out people whose organization membership is archived.'
+    ),
   stuckItems: z
     .array(
       z.object({
@@ -268,8 +277,12 @@ export const ZPublicApiPathAnalytics = z.object({
         stuckCount: z.number().int()
       })
     )
-    .describe('Up to 10 lessons or exercises where students have made no progress for 14 days or more.'),
-  students: z.array(ZPublicApiPathMember).describe('Every active path member, tutors included (roleId 2).')
+    .describe(
+      'Up to 10 required lessons or exercises holding up students who have not finished the path and made no progress in that course for 14 days or more.'
+    ),
+  students: z
+    .array(ZPublicApiPathMember)
+    .describe('Every member not removed from the path, tutors (roleId 2) and archived students included.')
 });
 
 export const ZPublicApiPathCertificateListItem = z.object({

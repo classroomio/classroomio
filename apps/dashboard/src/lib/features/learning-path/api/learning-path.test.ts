@@ -16,7 +16,6 @@ vi.mock('$lib/utils/services/api', () => {
 
 vi.mock('$features/ui/snackbar/store', () => ({ snackbar: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('$lib/utils/functions/translations', () => ({ t: { get: (key: string) => key } }));
-vi.mock('$features/lms/api/enrolled.svelte', () => ({ enrolledApi: {} }));
 vi.mock('$features/ui/sidebar/org-sidebar/org-nav-counts.svelte', () => ({ orgNavCountsApi: {} }));
 vi.mock('$lib/utils/store/org', async () => {
   const { writable } = await import('svelte/store');

@@ -4453,6 +4453,9 @@
           "teacher_summary": "{required} 必須 · {optional} オプション"
         },
         "content_progression_locked_description_activity": "このパッケージは、コース内で直前の必須項目を完了すると利用できるようになります。",
+        "content_path_locked_title": "最初に前のコースを完了してください",
+        "content_path_locked_description": "「{path}」でこのコースより前のコースをすべて完了すると、このコースのロックが解除されます。",
+        "content_path_locked_description_named": "まず「{path}」の「{title}」を完了してください。このコースより前のコースをすべて完了すると、ロックが解除されます。",
         "add_content_created_activity": "SCORMパッケージを作成しました！",
         "add_content_create_another_activity": "別のパッケージを作成",
         "view": "表示",
@@ -6392,14 +6395,7 @@
   },
   "my_learning": {
     "heading": "私の学び",
-    "progress": "進行中",
-    "complete": "完了",
     "search": "コースを探す",
-    "not_in_progress": "進行中のコースはありません",
-    "any_progress": "開始したコースがここに表示されます",
-    "not_completed": "完了したコースはありません",
-    "any_course": "完了したコースはここに表示されます",
-    "find_courses": "コースを探す",
     "pending_invites": {
       "title": "保留中のコースへの招待があります",
       "description": "彼らを受け入れて学習を始めてください。",
@@ -6469,8 +6465,11 @@
     "paths_browse_empty_title": "No learning paths yet",
     "paths_browse_empty_description": "この組織で作成された学習パスがここに表示されます。",
     "paths_all_enrolled_title": "すべてのパスに登録されています",
-    "paths_all_enrolled_description": "公開されているすべての学習パスに参加しました。 「私の学習」から学び続けてください。",
+    "paths_all_enrolled_description": "公開されているすべての学習パスに参加しました。「私の学習」で確認できます。完了したものは「証明書」にあります。",
+    "paths_all_enrolled_description_no_certificates": "公開されているすべての学習パスに参加しました。受講中の学習パスは「私の学習」で確認できます。",
     "paths_all_enrolled_action": "「私の学習」に移動",
+    "paths_load_error_title": "学習パスを読み込めませんでした",
+    "paths_load_error_description": "学習パスの読み込み中に問題が発生しました。",
     "empty_heading": "利用可能なコースはありません",
     "empty_description": "現在、公開されているコースはありません"
   },
@@ -7707,6 +7706,8 @@
       "next_in_path": "あなたの道の次へ",
       "next_course_position": "コース {position}",
       "unlocks_after_finish": "このコースを終了するとロックが解除されます — あと {lessons} 個のレッスンと {exercises} 個の演習が続きます。",
+      "unlocks_after_finish_no_count": "このコースを終了するとロックが解除されます。",
+      "unlocks_after_earlier": "前のコースをすべて終了するとロックが解除されます。",
       "locked": "ロックされています",
       "go_to_course": "コースへ行く",
       "go_to_next_course": "次のコースに進む",
@@ -7811,14 +7812,22 @@
       "course_paths_title": "コースパス",
       "course_paths_description": "学習パスの一部であるコースには、そのコースがどのパスに属しているかが示されます。",
       "currently_learning": "現在学習中",
-      "view_completed_courses": "修了したコースを見る"
+      "view_completed_courses": "修了したコースを見る",
+      "sort_recent": "最近のアクティビティ",
+      "sort_enrolled": "登録日",
+      "load_error_title": "学習内容を読み込めませんでした",
+      "load_error_description": "コースと学習パスの読み込み中に問題が発生しました。",
+      "load_more_error": "これ以上の項目を読み込めませんでした。",
+      "filter_failed": "リストを更新できませんでした。もう一度お試しください。",
+      "retry": "もう一度試してください"
     },
     "detail": {
       "course_heading": "パスコース",
       "courses_complete": "コースが完了しました",
       "all_courses_complete": "すべてのコースが完了しました",
+      "completed_with_unfinished_courses": "このパスは完了しています。未完了のコースがあっても変わりません。",
       "sequential": "次のコースのロックを解除するには、各コースを完了してください。",
-      "unlock_hint": "各コースは、すべてのレッスンとその前のレッスンの演習を完了するとロックが解除されます。",
+      "unlock_hint": "各コースは、それより前のコースをすべて修了すると解除されます。修了する項目がないコースは、到達した時点で修了扱いになります。",
       "unlocks_after": "後にロックを解除します",
       "lessons": "レッスン",
       "exercises": "演習",
@@ -7859,7 +7868,6 @@
       "empty": "まだコースはありません。コースを追加して始めてください。",
       "drag_hint": "ドラッグして並べ替えます",
       "sequential_label": "コースを順番にロック解除します",
-      "sequential_description": "各コースは、学生が前のコースのレッスンと演習を完了するまでロックされたままになります。",
       "course_lessons": "レッスン",
       "course_exercises": "演習",
       "move_up": "上に移動",
@@ -7956,8 +7964,8 @@
         "title": "学生が行き詰まっている場所",
         "subtitle": "現在、ほとんどの生徒がレッスンと演習をブロックしています。",
         "badge": "{count} 個がスタックしている",
-        "lesson_desc": "{count} {count、複数形、=1 {student} other {students}} がこのレッスンをやめました。",
-        "exercise_desc": "{count} {count、複数形、=1 {student} other {students}} がこの演習を 2 週間以上続けています。",
+        "lesson_desc": "{count} 人の学生がこのレッスンで止まりました。",
+        "exercise_desc": "{count} 人の学生がこの演習で止まりました。",
         "empty": "現在立ち往生している学生はいません。素晴らしい進歩です！",
         "empty_desc": "生徒たちが行き詰まったとき、ここに現れます。",
         "lesson_prefix": "レッスン:",
@@ -8068,7 +8076,7 @@
       },
       "publishing": {
         "legend": "パブリッシュパス",
-        "desc": "これにより、パスがランディング ページに表示されるかどうかが決まります。プライベートパスはそこに表示されません。パスを公開すると、あなたが担当または管理している未公開のコースも公開されます。テンプレート、期限のないコンプライアンスコース、支払いリンクのない有料コースは未公開のままです。",
+        "desc": "これにより、パスがランディング ページに表示されるかどうかが決まります。プライベートパスはそこに表示されません。未公開の間は、パスに参加している学生にも表示されません。パスを公開すると、あなたが担当または管理している未公開のコースも公開されます。テンプレート、期限のないコンプライアンスコース、支払いリンクのない有料コースは未公開のままです。",
         "published": "発行済み",
         "unpublished": "未公開"
       },
@@ -8145,7 +8153,7 @@
       "empty_title": "この学習パスにはまだコースがありません",
       "empty_description": "コースを追加して、構造化された順序で学生をガイドします。まず「追加」ボタンをクリックします。",
       "unlock_rule_title": "コースを順番にロック解除します",
-      "unlock_rule_desc": "各コースは、学生が前のコースのレッスンと演習を完了するまでロックされたままになります。すべての注文を許可するにはオフにします。",
+      "unlock_rule_desc": "各コースは、学生がそれより前の公開済みコースをすべて修了すると解除されます。修了する項目がないコースは、到達した時点で修了扱いになります。オフにすると任意の順序で受講できます。",
       "drag_hint": "ドラッグして並べ替えます",
       "lessons_count": "{count} {count、複数形、=1 {lesson} other {lessons}}",
       "exercises_count": "{count} {count、複数形、=1 {exercise} other {exercises}}",
@@ -8161,7 +8169,7 @@
       "course_settings": "コース設定",
       "unpublished_alert": {
         "title": "一部のコースが公開されていません",
-        "description": "未公開のコースが1つ以上あります。コースを公開するまで、受講者はそのコースを受講できません。",
+        "description": "未公開のコースが1つ以上あります。公開するまで、受講者にはこのパスのそのコースが表示されません。",
         "publish_all": "すべてのコースを公開"
       }
     },
@@ -8230,7 +8238,9 @@
         "title": "{tab} — 近日公開予定",
         "description": "このワークスペース タブはフェーズ 3 で利用可能になります。コース管理とセットアップはこのリリースで完全に機能します。"
       },
-      "private_no_site": "プライベートパスには公開ページがありません。"
+      "private_no_site": "プライベートパスには公開ページがありません。",
+      "refresh_failed_title": "この学習パスを更新できませんでした",
+      "refresh_failed_description": "表示内容が最新でない可能性があります。接続を確認して、もう一度お試しください。"
     },
     "context_menu": {
       "open": "開く",
@@ -8823,6 +8833,7 @@
       "share_of_enrolled": "登録者の {percent}",
       "share_of_completions": "修了者の {percent}",
       "avg_progress_hint": "完了した必須レッスンと演習数 / 合計",
+      "avg_progress_hint_path": "完了したパスのコース数 / 公開済みコースの合計（パス修了後は100%）",
       "avg_score_hint": "受けた演習全体の平均",
       "overdue_hint": "期限を過ぎた、まだ終わっていない",
       "completed_certified": "コホートの {percent} · {count} 人が認定されました",

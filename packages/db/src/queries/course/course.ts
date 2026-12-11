@@ -36,6 +36,7 @@ import { toContainsPattern } from '@db/utils/like-pattern';
 import { contentWriteBumpsTimestamp } from './content-timestamp';
 import { getCourseContentItems, type CourseContentItemRow } from './content';
 import { isActivityCompletedSql, isExerciseCompletedSql } from './progression';
+import { courseGrantOpensSql, courseOpensForMemberSql } from './learner-access';
 import { getUpcomingSessionsForCourseIds, type CourseUpcomingSession } from './session';
 import { resolveCourseBannerImage } from '@cio/utils/functions';
 
@@ -1306,6 +1307,10 @@ export async function searchOrgCourses(orgId: string, search: string, limit: num
   }
 }
 
+/**
+ * Searches the published courses a learner can open in the org: on the course team, through a grant that opens
+ * the course (`courseGrantOpensSql`), or through a cohort that includes it. Powers the LMS palette.
+ */
 export async function searchLmsCourses(
   orgId: string,
   profileId: string,
@@ -1314,6 +1319,15 @@ export async function searchLmsCourses(
 ): Promise<TSearchOrgCourse[]> {
   try {
     const searchValue = `%${search.trim()}%`;
+    const opensThroughGrant = courseGrantOpensSql({
+      courseId: schema.course.id,
+      profileId,
+      groupmemberId: schema.groupmember.id
+    });
+    const opensForGroupMember = and(
+      isNotNull(schema.groupmember.id),
+      or(inArray(schema.groupmember.roleId, [ROLE.ADMIN, ROLE.TUTOR]), opensThroughGrant)
+    );
 
     const result = await db
       .select({
@@ -1347,7 +1361,7 @@ export async function searchLmsCourses(
           eq(schema.group.organizationId, orgId),
           eq(schema.course.status, 'ACTIVE'),
           eq(schema.course.isPublished, true),
-          or(isNotNull(schema.groupmember.id), isNotNull(schema.programMember.id)),
+          or(opensForGroupMember, isNotNull(schema.programMember.id)),
           or(ilike(schema.course.title, searchValue), ilike(schema.course.description, searchValue))
         )
       )
@@ -1374,11 +1388,21 @@ interface GetEnrolledCoursesOptions {
    * groupmember/program listing. Requires the grant backfill to have run.
    */
   nonPathOnly?: boolean;
+  /**
+   * When true, also returns enrollments the student cannot open right now
+   * (unpublished courses, revoked grants), for staff reading a student's record.
+   * Defaults to false: learner-facing lists only show courses that open.
+   */
+  includeUnopenable?: boolean;
 }
 
 /**
  * Gets enrolled courses for a student in an organization
- * Returns courses where the student is enrolled with lesson_count and progress_rate
+ * Returns courses where the student is enrolled with lesson_count and progress_rate,
+ * leaving out any the student could not open unless `includeUnopenable` is set:
+ * unpublished courses they are not on the team of (the course's, or a program's
+ * as admin or tutor while not a student of the course), and courses whose
+ * enrollment grants were all revoked
  * @param options.orgId Organization ID
  * @param options.profileId Student's profile ID
  * @returns Array of courses with student-level data including progress
@@ -1386,7 +1410,8 @@ interface GetEnrolledCoursesOptions {
 export const getEnrolledCourses = async ({
   orgId,
   profileId,
-  nonPathOnly = false
+  nonPathOnly = false,
+  includeUnopenable = false
 }: GetEnrolledCoursesOptions): Promise<TStudentCourse[]> => {
   try {
     const latestComplianceCycles = db
@@ -1400,15 +1425,25 @@ export const getEnrolledCourses = async ({
       .groupBy(schema.courseCompletionRecord.courseId, schema.courseCompletionRecord.profileId)
       .as('latest_enrolled_course_compliance_cycles');
 
-    // Single query covering both access paths:
-    //   1. Direct enrollment: student has a groupmember row for the course's group
-    //   2. Program membership: student is a program_member of a program that contains the course
-    //
-    // Profile filters are pushed into each LEFT JOIN's ON clause so the database
-    // can filter early. The WHERE then requires at least one path to have matched.
-    // GROUP BY course.id deduplicates courses accessible via both paths simultaneously.
-    // exercisesCompleted uses a profileId-based subquery so it doesn't depend on
-    // the outer groupmember join (which may be NULL for program-only access).
+    const opensThroughGrant = courseGrantOpensSql({
+      courseId: schema.course.id,
+      profileId,
+      groupmemberId: schema.groupmember.id
+    });
+    const holdsDirectAccess = includeUnopenable
+      ? isNotNull(schema.groupmember.id)
+      : and(
+          isNotNull(schema.groupmember.id),
+          or(inArray(schema.groupmember.roleId, [ROLE.ADMIN, ROLE.TUTOR]), opensThroughGrant)
+        );
+    const isProgramStaffOffCourse = and(
+      isNull(schema.groupmember.id),
+      inArray(schema.programMember.roleId, [ROLE.ADMIN, ROLE.TUTOR])
+    );
+    const opensForMember = includeUnopenable
+      ? undefined
+      : or(courseOpensForMemberSql(profileId), isProgramStaffOffCourse);
+
     const result = await db
       .select({
         course: schema.course,
@@ -1504,7 +1539,8 @@ export const getEnrolledCourses = async ({
           eq(schema.group.organizationId, orgId),
           eq(schema.course.status, 'ACTIVE'),
           eq(schema.course.isTemplate, false),
-          or(isNotNull(schema.groupmember.id), isNotNull(schema.programMember.id)),
+          or(holdsDirectAccess, isNotNull(schema.programMember.id)),
+          opensForMember,
           ...(nonPathOnly
             ? [
                 eq(schema.course.enrollOnlyInLearningPath, false),
@@ -1674,32 +1710,6 @@ export async function getOrgIdByCourseId(courseId: string, dbClient: DbOrTxClien
     console.error('getOrgIdByCourseId error:', error);
     throw new Error(
       `Failed to get organization ID for course: ${error instanceof Error ? error.message : 'Unknown error'}`
-    );
-  }
-}
-
-/**
- * Resolves a course's organization (via its group) together with the course
- * status, regardless of status. Callers decide what a non-ACTIVE course means;
- * `getOrgIdByCourseId` stays status-agnostic for stats invalidation.
- */
-export async function getCourseOrgAndStatus(
-  courseId: string,
-  dbClient: DbOrTxClient = db
-): Promise<{ organizationId: string | null; status: string } | null> {
-  try {
-    const [row] = await dbClient
-      .select({ organizationId: schema.group.organizationId, status: schema.course.status })
-      .from(schema.course)
-      .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
-      .where(eq(schema.course.id, courseId))
-      .limit(1);
-
-    return row ?? null;
-  } catch (error) {
-    console.error('getCourseOrgAndStatus error:', error);
-    throw new Error(
-      `Failed to get course organization and status: ${error instanceof Error ? error.message : 'Unknown error'}`
     );
   }
 }

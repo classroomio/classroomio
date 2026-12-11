@@ -1839,11 +1839,12 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
       "additionalProperties": false,
       "properties": {
         "funnel": {
-          "description": "One row per course, in path order.",
+          "description": "One row per published course, in path order; counts leave out people whose organization membership is archived.",
           "items": {
             "additionalProperties": false,
             "properties": {
               "certificatesAwarded": {
+                "description": "Valid path certificates the students hold; set on the last course only.",
                 "maximum": 9007199254740991,
                 "minimum": -9007199254740991,
                 "type": "integer",
@@ -1901,7 +1902,7 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
           "type": "array",
         },
         "stuckItems": {
-          "description": "Up to 10 lessons or exercises where students have made no progress for 14 days or more.",
+          "description": "Up to 10 required lessons or exercises holding up students who have not finished the path and made no progress in that course for 14 days or more.",
           "items": {
             "additionalProperties": false,
             "properties": {
@@ -1939,7 +1940,7 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
           "type": "array",
         },
         "students": {
-          "description": "Every active path member, tutors included (roleId 2).",
+          "description": "Every member not removed from the path, tutors (roleId 2) and archived students included.",
           "items": {
             "additionalProperties": {},
             "properties": {
@@ -2151,7 +2152,7 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
               "type": "number",
             },
             "enrolled": {
-              "description": "Student members.",
+              "description": "Student members, leaving out people whose organization membership is archived.",
               "maximum": 9007199254740991,
               "minimum": -9007199254740991,
               "type": "integer",

@@ -360,7 +360,7 @@ export function buildStudentAgentTools(orgId: string, userId: string, courseId: 
               order: course.order,
               isComplete: course.isComplete
             }));
-            const journey = summarizeJourney(courseProgress);
+            const journey = summarizeJourney(courseProgress, { memberCompleted: summary.memberStatus === 'COMPLETED' });
 
             return {
               pathId: summary.pathId,

@@ -2,7 +2,11 @@ import { AppError, ErrorCodes } from '@api/utils/errors';
 import { ROLE } from '@cio/utils/constants';
 import { isPathPaid } from '@cio/utils/validation/learning-path';
 import { db } from '@cio/db/drizzle';
-import { getCourseIdsInPath, getMemberByPathAndProfile, pathHasPrivateCourse } from '@cio/db/queries/learning-path';
+import {
+  getLinkedCourseIdsInPath,
+  getMemberByPathAndProfile,
+  pathHasPrivateCourse
+} from '@cio/db/queries/learning-path';
 import { getOrganizationById, getOrganizationMemberIdByOrgAndProfile } from '@cio/db/queries/organization';
 import { getProfileById } from '@cio/db/queries/auth';
 import type { TLearningPathMember } from '@cio/db/types';
@@ -128,7 +132,7 @@ export async function enrollInLearningPath(
   // Runs post-commit, and the helper skips
   // non-compliance courses, missing memberships, and existing records itself.
   if (isFreshJoin) {
-    const pathCourseIds = await getCourseIdsInPath(path.id);
+    const pathCourseIds = await getLinkedCourseIdsInPath(path.id);
     await ensureComplianceEnrollmentRecordsForProfiles(pathCourseIds, [profileId]);
   }
 

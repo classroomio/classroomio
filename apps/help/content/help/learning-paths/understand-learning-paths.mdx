@@ -1,10 +1,10 @@
 ---
 title: Understand learning paths
 description: Bundle several courses into one ordered training program or course sequence, and decide when a path fits better than a course or a cohort.
-last_reviewed: '2026-12-10'
+last_reviewed: '2026-12-11'
 ---
 
-A learning path is an ordered sequence of courses that students join once. Joining enrolls them in every course in the path, the next course can stay locked until they finish the one before it, and finishing every course can earn one path certificate. Use a path for a training program, a certification track, or any multi-course curriculum.
+A learning path is an ordered sequence of courses that students join once. Joining enrolls them in every course in the path, a course can stay locked until they finish every course before it, and finishing every course can earn one path certificate. Use a path for a training program, a certification track, or any multi-course curriculum.
 
 ![Learning Paths page in the admin dashboard listing an organization's paths](./images/understand-learning-paths/overview.webp)
 
@@ -33,12 +33,13 @@ A new path also has a **Setup** checklist. The header shows **Finish setup** wit
 
 ## How students get access
 
-- **Joining a path enrolls the student in every course in it**, including courses that aren't published yet. Students can open a course once it is published.
-- **Adding a course later** enrolls everyone already in the path. **Removing a course** stops it counting toward the path but does not take away access students already have.
+- **Joining a path enrolls the student in every course in it**, including courses that aren't published yet. An unpublished course stays hidden from students and doesn't count toward the path until you publish it.
+- **Adding a course later** enrolls everyone already in the path. Students who already finished the path stay finished, whatever changes later. **Removing a course** stops it counting toward the path but does not take away access students already have (access the path gave them works while the path is published).
 - **Removing a student from the path** ends the course access the path gave them. Their progress stays, and access they have from elsewhere, such as a direct enrollment or a cohort, is not affected.
-- With **Unlock courses in order** on, which is the default, each course stays locked until the student completes the one before it. Course team members and organization administrators are never locked out.
+- **An unpublished path is hidden from its students**, like an unpublished course: they don't see it, and courses they reach only through it don't open, until you publish it. Their enrollment and progress are kept, and once you publish the path, the work they did in its courses in the meantime counts toward it. See [Publish a learning path](/learning-paths/publish-a-learning-path#unpublish-a-path).
+- With **Unlock courses in order** on, which is the default, each course stays locked until the student completes every course before it. Course team members, organization administrators and students who also hold the course another way, such as a direct enrollment, are never locked out. Students who already completed the course aren't either, unless it is a compliance course whose completion has expired.
 
-Students find the paths they have joined under **My Learning** in the LMS. See [Join and complete a learning path](/learner-guides/join-and-complete-a-learning-path) for what they see.
+Students find the paths they are taking under **My Learning** in the LMS, and finished paths under **Certificates**. See [Join and complete a learning path](/learner-guides/join-and-complete-a-learning-path) for what they see.
 
 ## Who can manage learning paths
 

@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gte, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, count, eq, gte, inArray, isNull, sql, type SQL } from 'drizzle-orm';
 
 import { db, type DbOrTxClient } from '@db/drizzle';
 import { ROLE } from '@cio/utils/constants';
@@ -9,6 +9,7 @@ import type { TLearningPathMemberWithProfile } from './learning-path-member';
 import { countPendingPathLearners } from './learning-path-member';
 import { pathCourseIsActiveSql, pathCoursePositionSql } from './learning-path-course';
 import { submissionMeetsCompletionPolicySql } from '../course/progression';
+import { inactiveOrgMemberFilter } from '../analytics/scope';
 
 /** Lookback window for "active learner" and "stuck" activity checks. */
 export const ACTIVE_WINDOW_DAYS = 14;
@@ -16,6 +17,17 @@ export const ACTIVE_WINDOW_DAYS = 14;
 export const STUCK_ITEMS_LIMIT = 10;
 /** Number of seconds in a day (24 * 60 * 60), used to convert epoch seconds into days. */
 export const SECONDS_PER_DAY = 24 * 60 * 60;
+
+/**
+ * Whether a path member is still active in the path's organization: people deactivated or archived there are left
+ * out of path analytics, as the analytics engine leaves them out.
+ */
+function pathMemberIsActiveInOrgSql(learningPathId: string, profileColumn: SQL): SQL {
+  return inactiveOrgMemberFilter(
+    profileColumn,
+    sql`(SELECT organization_id FROM ${schema.learningPath} WHERE id = ${learningPathId})`
+  );
+}
 
 /**
  * Summary statistics for a learning path.
@@ -63,7 +75,8 @@ export interface TStuckItem {
 }
 
 /**
- * Returns summary statistics for a learning path.
+ * Returns summary statistics for a learning path. Every count leaves out members who were removed from the path or
+ * deactivated in the organization.
  * Enrolled = student members. Pending invites live outside the member table
  * and are counted separately, excluded from every rate denominator.
  * Active learners = student members with lesson_completion or submission activity in the last 14 days.
@@ -78,7 +91,8 @@ export async function getPathAnalyticsSummary(
     const monthStart = startOfCurrentMonthUtc();
     const enrolledMember = and(
       eq(schema.learningPathMember.learningPathId, learningPathId),
-      isNull(schema.learningPathMember.removedAt)
+      isNull(schema.learningPathMember.removedAt),
+      pathMemberIsActiveInOrgSql(learningPathId, sql`${schema.learningPathMember.profileId}`)
     );
     const enrolledStudent = and(enrolledMember, eq(schema.learningPathMember.roleId, ROLE.STUDENT));
     const [enrolledRows, pendingCount, newRows, tutorsRows, completedRows, pathCourses] = await Promise.all([
@@ -157,6 +171,7 @@ export async function getPathAnalyticsSummary(
       WHERE lpm.learning_path_id = ${learningPathId}
         AND lpm.removed_at IS NULL
         AND lpm.role_id = ${ROLE.STUDENT}
+        AND ${pathMemberIsActiveInOrgSql(learningPathId, sql`lpm.profile_id`)}
         AND (
           EXISTS (
             SELECT 1
@@ -186,6 +201,7 @@ export async function getPathAnalyticsSummary(
         AND role_id = ${ROLE.STUDENT}
         AND status = 'COMPLETED'
         AND completed_at IS NOT NULL
+        AND ${pathMemberIsActiveInOrgSql(learningPathId, sql`learning_path_member.profile_id`)}
     `)
     ]);
 
@@ -212,14 +228,16 @@ export async function getPathAnalyticsSummary(
 }
 
 /**
- * Returns per-course funnel stats with in-progress counts and drop-off calculations.
+ * Returns per-course funnel stats with in-progress counts and drop-off calculations, one row per published course
+ * in path order. Counts only students still on the path and active in the organization, and certificates only
+ * valid path certificates.
  */
 export async function getPathCourseFunnelWithDropoff(
   learningPathId: string,
   dbClient: DbOrTxClient = db
 ): Promise<TPathCourseFunnelRow[]> {
   try {
-    // Only count cache rows belonging to enrolled (non-removed) student members.
+    const memberIsActive = pathMemberIsActiveInOrgSql(learningPathId, sql`${schema.learningPathMember.profileId}`);
     const isEnrolledStudent = sql`${schema.learningPathMember.id} IS NOT NULL AND ${schema.learningPathMember.roleId} = ${ROLE.STUDENT}`;
     const rows = await dbClient
       .select({
@@ -246,7 +264,8 @@ export async function getPathCourseFunnelWithDropoff(
         schema.learningPathMember,
         and(
           eq(schema.learningPathMember.id, schema.learningPathMemberCourse.learningPathMemberId),
-          isNull(schema.learningPathMember.removedAt)
+          isNull(schema.learningPathMember.removedAt),
+          memberIsActive
         )
       )
       .where(and(eq(schema.learningPathCourse.learningPathId, learningPathId), pathCourseIsActiveSql()))
@@ -254,9 +273,10 @@ export async function getPathCourseFunnelWithDropoff(
         schema.learningPathCourse.id,
         schema.learningPathCourse.courseId,
         schema.course.title,
-        schema.learningPathCourse.order
+        schema.learningPathCourse.order,
+        schema.learningPathCourse.addedAt
       )
-      .orderBy(schema.learningPathCourse.order);
+      .orderBy(schema.learningPathCourse.order, schema.learningPathCourse.addedAt, schema.learningPathCourse.courseId);
 
     const funnel = rows.map((row) => ({
       learningPathCourseId: row.learningPathCourseId,
@@ -280,10 +300,10 @@ export async function getPathCourseFunnelWithDropoff(
           and(
             eq(schema.learningPathMember.learningPathId, learningPathId),
             isNull(schema.learningPathMember.removedAt),
-            eq(schema.learningPathMember.roleId, ROLE.STUDENT)
+            eq(schema.learningPathMember.roleId, ROLE.STUDENT),
+            memberIsActive
           )
         ),
-      // Total path certificates for learners (shown on the last funnel course).
       dbClient
         .select({ count: count(schema.learningPathCertificateIssue.id) })
         .from(schema.learningPathCertificateIssue)
@@ -294,8 +314,10 @@ export async function getPathCourseFunnelWithDropoff(
         .where(
           and(
             eq(schema.learningPathCertificateIssue.learningPathId, learningPathId),
+            eq(schema.learningPathCertificateIssue.status, 'valid'),
             isNull(schema.learningPathMember.removedAt),
-            eq(schema.learningPathMember.roleId, ROLE.STUDENT)
+            eq(schema.learningPathMember.roleId, ROLE.STUDENT),
+            memberIsActive
           )
         )
     ]);
@@ -389,19 +411,15 @@ export async function getPathAnalyticsStudents(
 }
 
 /**
- * Returns lessons and exercises blocking the most learners in a learning path.
+ * Returns the lessons and exercises blocking the most learners in a learning path, at most `limit`, most blocked
+ * first.
  *
- * A learner is considered "stuck" if:
- * 1. They are enrolled in the learning path (student role, non-removed).
- * 2. They are currently in an IN_PROGRESS course that was started >= stuckThresholdDays ago.
- * 3. They have made NO progress in that course for >= stuckThresholdDays
- *    (no lesson completions and no exercise submissions in the last 14 days).
- *
- * For each stalled learner, the query determines their single current blocker:
- * the first uncompleted lesson or exercise in course syllabus order.
- *
- * Items are aggregated across all stalled learners, ordered by stuckCount descending,
- * and capped at `limit`.
+ * A learner is stalled in a published path course when they are a student of the path who has not finished it,
+ * still active in the organization, and the course has been in progress for `stuckThresholdDays` or more with no
+ * lesson completion, submission or SCORM activity progress in that window. Their blocker is the first item they
+ * still have to complete, in path order and then in the order the course outline shows (root items sit among the
+ * sections by their own order when content is grouped): lessons and exercises whose completion rule is not none, and
+ * SCORM activities. Learners held up by a SCORM activity are not listed.
  */
 export async function getStuckItems(
   learningPathId: string,
@@ -411,79 +429,120 @@ export async function getStuckItems(
 ): Promise<TStuckItem[]> {
   try {
     const thresholdDate = new Date(Date.now() - stuckThresholdDays * 24 * 60 * 60 * 1000);
+    const threshold = thresholdDate.toISOString();
     const safeLimit = Math.max(1, limit);
 
     const result = await dbClient.execute(sql`
       WITH stalled_learners AS (
-        -- Active student members in this path with an IN_PROGRESS course started >= thresholdDate
-        -- and NO lesson completions or exercise submissions in that course in the last 14 days.
-        SELECT 
-          lpm.id AS member_id,
+        SELECT
           lpm.profile_id,
           lpc.course_id,
-          lpc.order AS course_order,
+          lpc."order" AS course_order,
+          lpc.added_at AS course_added_at,
           c.title AS course_title
         FROM learning_path_member lpm
         JOIN learning_path_member_course lpmc ON lpmc.learning_path_member_id = lpm.id
           AND lpmc.status = 'IN_PROGRESS'
-          AND lpmc.started_at <= ${thresholdDate.toISOString()}
+          AND lpmc.started_at <= ${threshold}
         JOIN learning_path_course lpc ON lpc.id = lpmc.learning_path_course_id
         JOIN course c ON c.id = lpc.course_id AND ${pathCourseIsActiveSql({ link: sql`lpc`, course: sql`c` })}
         WHERE lpm.learning_path_id = ${learningPathId}
           AND lpm.removed_at IS NULL
           AND lpm.role_id = ${ROLE.STUDENT}
+          AND lpm.status <> 'COMPLETED'
+          AND ${pathMemberIsActiveInOrgSql(learningPathId, sql`lpm.profile_id`)}
           AND NOT EXISTS (
-            -- Any lesson completion in this course within the last 14 days
             SELECT 1
             FROM lesson_completion lc
             JOIN lesson l ON l.id = lc.lesson_id
             WHERE lc.profile_id = lpm.profile_id
               AND l.course_id = c.id
               AND lc.is_complete = true
-              AND lc.created_at >= ${thresholdDate.toISOString()}
+              AND lc.created_at >= ${threshold}
           )
           AND NOT EXISTS (
-            -- Any submission in this course within the last 14 days
             SELECT 1
             FROM submission s
             JOIN groupmember gm ON gm.id = s.submitted_by
             WHERE gm.profile_id = lpm.profile_id
               AND s.course_id = c.id
-              AND s.updated_at >= ${thresholdDate.toISOString()}
+              AND s.updated_at >= ${threshold}
+          )
+          AND NOT EXISTS (
+            SELECT 1
+            FROM activity_completion ac
+            JOIN course_activity ca ON ca.id = ac.activity_id
+            WHERE ac.profile_id = lpm.profile_id
+              AND ca.course_id = c.id
+              AND ac.updated_at >= ${threshold}
+          )
+          AND NOT EXISTS (
+            SELECT 1
+            FROM scorm_sco_attempt ssa
+            JOIN scorm_attempt sa ON sa.id = ssa.attempt_id
+            JOIN course_activity ca ON ca.id = sa.activity_id
+            WHERE sa.profile_id = lpm.profile_id
+              AND ca.course_id = c.id
+              AND ssa.last_commit_at >= ${threshold}
           )
       ),
       course_items AS (
-        -- All trackable syllabus items (lessons and exercises) for the courses of stalled learners
         SELECT
           'lesson' AS item_type,
           l.id AS item_id,
           l.title AS item_title,
           l.course_id,
-          COALESCE(cs.order, 999999) AS section_order,
-          COALESCE(l.order, 0) AS item_order,
-          0 AS sub_order,
-          l.created_at AS item_created_at
+          l.section_id,
+          l."order" AS item_order,
+          l.created_at AS item_created_at,
+          0 AS type_order
         FROM lesson l
-        LEFT JOIN course_section cs ON cs.id = l.section_id
         WHERE l.course_id IN (SELECT course_id FROM stalled_learners)
+          AND l.completion_policy <> 'none'
 
         UNION ALL
 
         SELECT
-          'exercise' AS item_type,
-          ex.id AS item_id,
-          ex.title AS item_title,
+          'exercise',
+          ex.id,
+          ex.title,
           ex.course_id,
-          COALESCE(cs.order, 999999) AS section_order,
-          COALESCE(ex.order, 0) AS item_order,
-          CASE WHEN ex.lesson_id IS NOT NULL THEN 1 ELSE 0 END AS sub_order,
-          ex.created_at AS item_created_at
+          ex.section_id,
+          ex."order",
+          ex.created_at,
+          1
         FROM exercise ex
-        LEFT JOIN course_section cs ON cs.id = ex.section_id
         WHERE ex.course_id IN (SELECT course_id FROM stalled_learners)
+          AND ex.completion_policy <> 'none'
+
+        UNION ALL
+
+        SELECT
+          'activity',
+          ca.id,
+          ca.title,
+          ca.course_id,
+          ca.section_id,
+          ca."order",
+          ca.created_at,
+          2
+        FROM course_activity ca
+        WHERE ca.course_id IN (SELECT course_id FROM stalled_learners)
+      ),
+      outline_items AS (
+        SELECT
+          ci.*,
+          CASE WHEN placement.in_section THEN cs."order" ELSE COALESCE(ci.item_order, 0) END AS root_order,
+          CASE WHEN placement.in_section THEN 0 ELSE 1 END AS root_kind_order,
+          CASE WHEN placement.in_section THEN COALESCE(ci.item_order, 0) ELSE 0 END AS section_item_order
+        FROM course_items ci
+        JOIN course c ON c.id = ci.course_id
+        LEFT JOIN course_section cs ON cs.id = ci.section_id
+        CROSS JOIN LATERAL (
+          SELECT COALESCE((c.metadata ->> 'isContentGroupingEnabled')::boolean, true) AND cs.id IS NOT NULL AS in_section
+        ) placement
       ),
       uncompleted_items AS (
-        -- Match stalled learners to uncompleted items and find the earliest blocker per learner
         SELECT
           sl.profile_id,
           sl.course_title,
@@ -492,16 +551,19 @@ export async function getStuckItems(
           ci.item_title,
           ROW_NUMBER() OVER (
             PARTITION BY sl.profile_id
-            ORDER BY 
+            ORDER BY
               sl.course_order ASC,
-              ci.section_order ASC NULLS LAST,
-              ci.item_order ASC NULLS LAST,
+              sl.course_added_at ASC,
+              sl.course_id ASC,
+              ci.root_order ASC NULLS LAST,
+              ci.root_kind_order ASC,
+              ci.section_item_order ASC,
               ci.item_created_at ASC NULLS LAST,
-              ci.sub_order ASC,
+              ci.type_order ASC,
               ci.item_id ASC
           ) AS item_rank
         FROM stalled_learners sl
-        JOIN course_items ci ON ci.course_id = sl.course_id
+        JOIN outline_items ci ON ci.course_id = sl.course_id
         WHERE (
           ci.item_type = 'lesson' AND NOT EXISTS (
             SELECT 1
@@ -520,18 +582,26 @@ export async function getStuckItems(
               AND gm.profile_id = sl.profile_id
               AND ${submissionMeetsCompletionPolicySql('ex', 'cs')}
           )
+        ) OR (
+          ci.item_type = 'activity' AND NOT EXISTS (
+            SELECT 1
+            FROM activity_completion ac
+            WHERE ac.activity_id = ci.item_id
+              AND ac.profile_id = sl.profile_id
+              AND ac.is_complete = true
+          )
         )
       )
-      SELECT 
+      SELECT
         item_type,
         item_id::text,
         item_title,
         course_title,
         COUNT(DISTINCT profile_id)::int AS stuck_count
       FROM uncompleted_items
-      WHERE item_rank = 1
+      WHERE item_rank = 1 AND item_type IN ('lesson', 'exercise')
       GROUP BY item_type, item_id, item_title, course_title
-      ORDER BY stuck_count DESC, item_title ASC
+      ORDER BY stuck_count DESC, item_title ASC, item_id ASC
       LIMIT ${safeLimit}
     `);
 

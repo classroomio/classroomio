@@ -53,6 +53,49 @@ describe('createMcpServer', () => {
     });
   });
 
+  it("lists the key creator's own enrollments with the feed's filters, sort and counts", async () => {
+    const requests: string[] = [];
+    const feed = async (input: string | URL | Request) => {
+      requests.push(String(input));
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          data: [{ kind: 'learning_path', data: { id: 'path-1' } }],
+          pagination: { page: 1, limit: 20, total: 1, totalPages: 1 },
+          counts: { byStatus: { notStarted: 0, inProgress: 1 }, byKind: { course: 0, learningPath: 1 } }
+        }),
+        { status: 200 }
+      );
+    };
+    const client = await connect({ includeLocalFileTools: false }, feed as typeof fetch);
+
+    const { tools } = await client.listTools();
+    const tool = tools.find((candidate) => candidate.name === 'list_my_enrollments');
+    expect(tool?.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false });
+
+    const result = await client.callTool({
+      name: 'list_my_enrollments',
+      arguments: { status: 'in_progress', sort: 'name', order: 'desc' }
+    });
+
+    const requestUrl = new URL(requests[0]!);
+    expect(requestUrl.pathname).toBe('/public-api/v1/enrolled');
+    expect(Object.fromEntries(requestUrl.searchParams)).toEqual({
+      page: '1',
+      limit: '20',
+      status: 'in_progress',
+      kind: 'all',
+      sort: 'name',
+      order: 'desc'
+    });
+    expect(JSON.parse((result.content as { text: string }[])[0]!.text)).toEqual({
+      data: [{ kind: 'learning_path', data: { id: 'path-1' } }],
+      pagination: { page: 1, limit: 20, total: 1, totalPages: 1 },
+      counts: { byStatus: { notStarted: 0, inProgress: 1 }, byKind: { course: 0, learningPath: 1 } }
+    });
+  });
+
   it('registers the local file tools for a local stdio process', async () => {
     const client = await connect({ includeLocalFileTools: true });
     const { tools } = await client.listTools();

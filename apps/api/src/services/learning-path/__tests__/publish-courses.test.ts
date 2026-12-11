@@ -7,7 +7,15 @@ const mocks = vi.hoisted(() => ({
   ensureCourseSlug: vi.fn(),
   updateCourse: vi.fn(),
   captureCoursePublished: vi.fn(),
-  emitCoursePublishWebhookEvent: vi.fn()
+  emitCoursePublishWebhookEvent: vi.fn(),
+  scheduleCoursePathsProgressSync: vi.fn(),
+  db: { id: 'db' }
+}));
+
+vi.mock('@cio/db/drizzle', () => ({ db: mocks.db }));
+
+vi.mock('@cio/core/services/learning-path/progress-sync-jobs', () => ({
+  scheduleCoursePathsProgressSync: mocks.scheduleCoursePathsProgressSync
 }));
 
 vi.mock('@cio/db/queries/learning-path', () => ({
@@ -57,13 +65,30 @@ describe('publishPathCourses', () => {
 
     expect(published).toEqual(['c1']);
     expect(mocks.updateCourse).toHaveBeenCalledTimes(1);
-    expect(mocks.updateCourse).toHaveBeenCalledWith('c1', { slug: 'slug-c1', isPublished: true });
+    expect(mocks.updateCourse).toHaveBeenCalledWith('c1', { slug: 'slug-c1', isPublished: true }, mocks.db, {
+      deferPathSync: true
+    });
     expect(mocks.captureCoursePublished).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'c1' }),
       'user-1',
       'dashboard'
     );
     expect(mocks.emitCoursePublishWebhookEvent).toHaveBeenCalledWith('c1', 'published', 'user-1');
+  });
+
+  it('schedules the path syncs once, after every course has been published', async () => {
+    const order: string[] = [];
+    mocks.listLearningPathCourses.mockResolvedValue([pathCourse('c1', false), pathCourse('c2', false)]);
+    mocks.updateCourse.mockImplementation(async (courseId: string) => {
+      order.push(`publish ${courseId}`);
+
+      return { course: { id: courseId }, publishedNow: true, publishChange: 'published' };
+    });
+    mocks.scheduleCoursePathsProgressSync.mockImplementation((courseId: string) => order.push(`sync ${courseId}`));
+
+    await publishPathCourses('path-1', 'user-1', 'dashboard');
+
+    expect(order).toEqual(['publish c1', 'publish c2', 'sync c1', 'sync c2']);
   });
 
   it('skips courses the caller does not teach or administer', async () => {
@@ -130,5 +155,6 @@ describe('publishPathCourses', () => {
     expect(published).toEqual([]);
     expect(mocks.isCourseTeamMemberOrOrgAdmin).not.toHaveBeenCalled();
     expect(mocks.updateCourse).not.toHaveBeenCalled();
+    expect(mocks.scheduleCoursePathsProgressSync).not.toHaveBeenCalled();
   });
 });

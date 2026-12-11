@@ -627,8 +627,11 @@
     "paths_browse_empty_title": "Brak ścieżek nauki",
     "paths_browse_empty_description": "Ścieżki nauki utworzone w tej organizacji pojawią się tutaj.",
     "paths_all_enrolled_title": "Zapisano Cię na wszystkie ścieżki",
-    "paths_all_enrolled_description": "Dołączono do wszystkich opublikowanych ścieżek nauki. Kontynuuj naukę w Moja nauka.",
-    "paths_all_enrolled_action": "Przejdź do Moja nauka"
+    "paths_all_enrolled_description": "Dołączono do wszystkich opublikowanych ścieżek nauki. Znajdziesz je w Moja nauka, a po ukończeniu w Certyfikaty.",
+    "paths_all_enrolled_description_no_certificates": "Dołączono do wszystkich opublikowanych ścieżek nauki. Te, które realizujesz, znajdziesz w Moja nauka.",
+    "paths_all_enrolled_action": "Przejdź do Moja nauka",
+    "paths_load_error_title": "Nie udało się wczytać ścieżek nauki",
+    "paths_load_error_description": "Podczas wczytywania ścieżek nauki wystąpił błąd."
   },
   "exercises": {
     "heading": "Ćwiczenia",
@@ -661,14 +664,7 @@
   },
   "my_learning": {
     "heading": "Moja nauka",
-    "progress": "W toku",
-    "complete": "Kompletny",
     "search": "Wyszukaj kursy",
-    "not_in_progress": "Brak kursu w toku",
-    "any_progress": "Tutaj wyświetli się każdy rozpoczęty kurs",
-    "not_completed": "Żaden kurs nie został ukończony",
-    "any_course": "Tutaj wyświetli się każdy ukończony kurs",
-    "find_courses": "Znajdź kursy",
     "pending_invites": {
       "description": "Zaakceptuj je, aby zacząć naukę.",
       "review": "Zobacz zaproszenia",
@@ -3360,6 +3356,9 @@
           "teacher_summary": "{required} wymaganych · {optional} opcjonalnych"
         },
         "content_progression_locked_description_activity": "Ten pakiet odblokowuje się po ukończeniu poprzedniego wymaganego elementu kursu.",
+        "content_path_locked_title": "Najpierw ukończ poprzedni kurs",
+        "content_path_locked_description": "Ten kurs odblokuje się po ukończeniu wcześniejszych kursów w „{path}”.",
+        "content_path_locked_description_named": "Najpierw ukończ „{title}” w „{path}”. Ten kurs odblokuje się po ukończeniu wszystkich wcześniejszych kursów.",
         "activities": {
           "not_available_title": "Pakiet jest jeszcze niedostępny",
           "not_available_description": "Ten pakiet SCORM jest nadal konfigurowany. Zapraszamy do ponownego odwiedzenia strony wkrótce.",
@@ -7853,6 +7852,7 @@
       "share_of_enrolled": "{percent} zarejestrowanych",
       "share_of_completions": "{percent} ukończeń",
       "avg_progress_hint": "wymagane lekcje i ćwiczenia ukończone / łącznie",
+      "avg_progress_hint_path": "ukończone kursy ścieżki / łącznie opublikowane kursy, 100% po ukończeniu ścieżki",
       "avg_score_hint": "w ramach wykonywanych ćwiczeń",
       "overdue_hint": "przekroczono termin, nie wykonano",
       "completed_certified": "{percent} kohorty · {count} certyfikowany",
@@ -8695,6 +8695,8 @@
       "next_in_path": "NASTĘPNY NA TWOJEJ DROGIE",
       "next_course_position": "Kurs {position}",
       "unlocks_after_finish": "Odblokowuje się po ukończeniu tego kursu — pozostało jeszcze {lessons} lekcji i {exercises} ćwiczeń.",
+      "unlocks_after_finish_no_count": "Odblokowuje się po ukończeniu tego kursu.",
+      "unlocks_after_earlier": "Odblokuje się po ukończeniu wcześniejszych kursów.",
       "locked": "Zablokowane",
       "go_to_course": "Przejdź do kursu",
       "go_to_next_course": "Przejdź do następnego kursu",
@@ -8799,14 +8801,22 @@
       "course_paths_title": "Ścieżki kursów",
       "course_paths_description": "Kursy, które są częścią ścieżki edukacyjnej, pokazują, do której ścieżki należą.",
       "currently_learning": "Aktualnie się uczysz",
-      "view_completed_courses": "Zobacz ukończone kursy"
+      "view_completed_courses": "Zobacz ukończone kursy",
+      "sort_recent": "Ostatnia aktywność",
+      "sort_enrolled": "Data zapisu",
+      "load_error_title": "Nie udało się wczytać Twojej nauki",
+      "load_error_description": "Coś poszło nie tak podczas wczytywania Twoich kursów i ścieżek nauki.",
+      "load_more_error": "Nie udało się wczytać kolejnych elementów.",
+      "filter_failed": "Nie udało się zaktualizować listy. Spróbuj ponownie.",
+      "retry": "Spróbuj ponownie"
     },
     "detail": {
       "course_heading": "Kursy ścieżki",
       "courses_complete": "Ukończone kursy",
       "all_courses_complete": "Wszystkie kursy ukończone",
+      "completed_with_unfinished_courses": "Ta ścieżka jest ukończona. Nieukończone kursy tego nie zmieniają.",
       "sequential": "Ukończ każdy kurs, aby odblokować kolejny.",
-      "unlock_hint": "Każdy kurs odblokowuje się po ukończeniu wszystkich lekcji i ćwiczeń z poprzedniego kursu.",
+      "unlock_hint": "Każdy kurs odblokowuje się, gdy ukończysz wszystkie wcześniejsze kursy. Kursy bez elementów do ukończenia liczą się, gdy do nich dotrzesz.",
       "unlocks_after": "Odblokowuje się po",
       "lessons": "lekcjach",
       "exercises": "ćwiczeniach",
@@ -8847,7 +8857,6 @@
       "empty": "Brak kursów — dodaj jeden, aby rozpocząć.",
       "drag_hint": "Przeciągnij, aby zmienić kolejność",
       "sequential_label": "Odblokuj kursy w kolejności",
-      "sequential_description": "Każdy kurs pozostaje zablokowany, dopóki uczeń nie ukończy lekcji i ćwiczeń poprzedniego.",
       "course_lessons": "lekcje",
       "course_exercises": "ćwiczenia",
       "move_up": "Przesuń w górę",
@@ -8944,8 +8953,8 @@
         "title": "Gdzie uczniowie utknęli",
         "subtitle": "Lekcje i ćwiczenia blokujące obecnie najwięcej uczniów.",
         "badge": "{count} utknęło",
-        "lesson_desc": "{count} {count, plural, one {uczeń} few {uczniowie} many {uczniów} other {uczniów}} zatrzymali się na tej lekcji.",
-        "exercise_desc": "{count} {count, plural, one {uczeń} few {uczniowie} many {uczniów} other {uczniów}} wykonują to ćwiczenie od ponad 2 tygodni.",
+        "lesson_desc": "{count} {count, plural, one {uczeń zatrzymał} few {uczniowie zatrzymali} many {uczniów zatrzymało} other {uczniów zatrzymało}} się na tej lekcji.",
+        "exercise_desc": "{count} {count, plural, one {uczeń zatrzymał} few {uczniowie zatrzymali} many {uczniów zatrzymało} other {uczniów zatrzymało}} się na tym ćwiczeniu.",
         "empty": "Obecnie żaden z uczniów nie utknął w miejscu. Wielki postęp!",
         "empty_desc": "Gdy uczniowie utkną, pojawią się tutaj.",
         "lesson_prefix": "Lekcja:",
@@ -9056,7 +9065,7 @@
       },
       "publishing": {
         "legend": "Publikacja",
-        "desc": "Spraw, aby ta ścieżka była widoczna dla uczniów. Prywatne ścieżki nigdy nie pojawiają się na stronie głównej. Opublikowanie ścieżki publikuje również jej nieopublikowane kursy, które prowadzisz lub którymi zarządzasz. Szablony, kursy zgodności bez terminu i płatne kursy bez linku do płatności pozostają nieopublikowane.",
+        "desc": "Spraw, aby ta ścieżka była widoczna dla uczniów. Prywatne ścieżki nigdy nie pojawiają się na stronie głównej. Dopóki jest nieopublikowana, uczniowie, którzy do niej należą, również jej nie widzą. Opublikowanie ścieżki publikuje również jej nieopublikowane kursy, które prowadzisz lub którymi zarządzasz. Szablony, kursy zgodności bez terminu i płatne kursy bez linku do płatności pozostają nieopublikowane.",
         "published": "Opublikowana",
         "unpublished": "Nieopublikowana"
       },
@@ -9133,7 +9142,7 @@
       "empty_title": "Nie ma jeszcze kursów w tej ścieżce szkoleniowej",
       "empty_description": "Dodaj kursy, które poprowadzą uczniów przez ustrukturyzowaną sekwencję. Zacznij od kliknięcia przycisku Dodaj.",
       "unlock_rule_title": "Odblokuj kursy w kolejności",
-      "unlock_rule_desc": "Każdy kurs pozostaje zablokowany, dopóki uczeń nie ukończy lekcji i ćwiczeń z poprzedniego kursu. Wyłącz, aby zezwolić na dowolną kolejność.",
+      "unlock_rule_desc": "Każdy kurs odblokowuje się, gdy uczeń ukończy wszystkie wcześniejsze opublikowane kursy. Kursy bez elementów do ukończenia liczą się po dotarciu do nich. Wyłącz, aby zezwolić na dowolną kolejność.",
       "drag_hint": "Przeciągnij, aby zmienić kolejność",
       "lessons_count": "{count} {count, plural, one {lekcja} few {lekcje} many {lekcji} other {lekcji}}",
       "exercises_count": "{count} {count, plural, one {ćwiczenie} few {ćwiczenia} many {ćwiczeń} other {ćwiczeń}}",
@@ -9149,7 +9158,7 @@
       "course_settings": "Ustawienia kursu",
       "unpublished_alert": {
         "title": "Niektóre kursy nie są opublikowane",
-        "description": "Masz co najmniej jeden nieopublikowany kurs. Uczniowie nie będą mogli przejść kursu, dopóki go nie opublikujesz.",
+        "description": "Masz co najmniej jeden nieopublikowany kurs. Uczniowie nie zobaczą kursu w tej ścieżce, dopóki go nie opublikujesz.",
         "publish_all": "Opublikuj wszystkie kursy"
       }
     },
@@ -9218,7 +9227,9 @@
         "title": "{tab} — Wkrótce",
         "description": "Ta karta obszaru roboczego będzie dostępna w Fazie 3. Zarządzanie kursami i ich konfiguracja są w pełni funkcjonalne w tej wersji."
       },
-      "private_no_site": "Prywatne ścieżki nie mają strony publicznej."
+      "private_no_site": "Prywatne ścieżki nie mają strony publicznej.",
+      "refresh_failed_title": "Nie udało się odświeżyć tej ścieżki nauki",
+      "refresh_failed_description": "To, co widzisz, może być nieaktualne. Sprawdź połączenie i spróbuj ponownie."
     },
     "context_menu": {
       "open": "Otwórz",

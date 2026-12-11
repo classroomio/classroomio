@@ -1,9 +1,10 @@
 import * as Sentry from '@sentry/sveltekit';
-import type { ClientInit } from '@sveltejs/kit';
+import type { ClientInit, HandleClientError } from '@sveltejs/kit';
 import { dev } from '$app/environment';
 import { env } from '$env/dynamic/public';
 import { handleErrorWithSentry } from '@sentry/sveltekit';
 import { dropStaleBuildChunkErrors, watchChunkLoadFailures } from '$features/app/utils/stale-build';
+import { getLoadErrorStatus } from '$lib/utils/functions/load-error-status';
 
 const dsn = env.PUBLIC_SENTRY_DSN?.trim();
 const isSelfHosted = env.PUBLIC_IS_SELFHOSTED === 'true';
@@ -24,4 +25,10 @@ export const init: ClientInit = () => {
   watchChunkLoadFailures();
 };
 
-export const handleError = handleErrorWithSentry();
+const sentryHandleError = handleErrorWithSentry<HandleClientError>();
+
+export const handleError: HandleClientError = (input) => {
+  const status = getLoadErrorStatus(input.error, input.status);
+
+  return sentryHandleError({ ...input, status });
+};

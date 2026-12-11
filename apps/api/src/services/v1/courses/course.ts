@@ -62,10 +62,11 @@ const toTagPreview = ({ id, name, slug, color }: TTag) => ({ id, name, slug, col
 export async function getCourseService(orgId: string, actorId: string | null, params: TPublicApiCourseParam) {
   await assertCourseTeamAccess(orgId, actorId, params.courseId);
 
-  const [course, tags] = await Promise.all([
+  const [courseWithPathLock, tags] = await Promise.all([
     getCourse(params.courseId),
     getCourseTagsForOrganization(orgId, params.courseId)
   ]);
+  const { pathLock: _pathLock, ...course } = courseWithPathLock;
   const outline = buildCourseOutline(course.content);
 
   return { ...course, tags: tags.map(toTagPreview), content: { ...course.content, outline } };

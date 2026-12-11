@@ -1,7 +1,7 @@
 ---
 title: Add and reorder courses in a learning path
 description: Choose which courses a learning path contains, set their order, decide whether they unlock in sequence, and see how changes affect enrolled students.
-last_reviewed: '2026-12-10'
+last_reviewed: '2026-12-11'
 ---
 
 Open the learning path's **Courses** page to add courses, drag them into the order students should take them, and turn **Unlock courses in order** on or off. Students already in the path get every course you add.
@@ -15,7 +15,7 @@ The course picker lists your organization's courses that aren't in the path yet,
 - **Public courses can't be added.** A course with the **Public** type is shown but disabled, with the note "Public courses can't be added to a learning path".
 - **Adding a private course turns the path's self-enrollment off**, and you can't turn it back on while the private course is in the path. Students then join only when you enroll them. See [Set learning path visibility and enrollment](/learning-paths/set-learning-path-visibility-and-enrollment).
 - **Path-only courses** — courses with **Enroll only in Learning Path** turned on — can be added. A path is the only way students reach them. See [Limit a course to learning paths](/build-courses/publish-a-course-and-allow-self-enrollment#limit-a-course-to-learning-paths).
-- **Unpublished courses** can be added while you prepare them. Students are enrolled but can't take the course until you publish it.
+- **Unpublished courses** can be added while you prepare them. Students are enrolled, but the course stays hidden from them until you publish it: their path page doesn't list, number or count it, it doesn't keep later courses locked, and they can finish the path without it as long as the path has at least one published course. A path with no published courses can't be completed. Your **Courses** page still lists it with an **Unpublished** badge.
 
 ## Add courses
 
@@ -51,24 +51,29 @@ Select **End Reorder**. ClassroomIO saves the new order and shows "Course order 
 
 **Unlock courses in order** sits on the **Courses** page once the path has a course, and changes take effect as soon as you switch it. It is on by default. The same setting is **Student progression** in the path's **Settings**.
 
-- **On (Sequential):** each course stays locked until the student completes the course before it. A course counts as complete when the student finishes every lesson, exercise and SCORM activity that the course's own [completion rules](/deliver-and-engage/set-lesson-completion-rules) require. Optional items don't count, and a course with nothing required counts as complete.
+- **On (Sequential):** each course stays locked until the student completes every course before it. A course counts as complete when the student finishes every lesson, exercise and SCORM activity that the course's own [completion rules](/deliver-and-engage/set-lesson-completion-rules) require. Optional items don't count. A course with nothing required counts as complete once the student reaches it, that is, once every course before it is complete. A student who opens a locked course from a link, whether the course's own link or a link to it inside the path, sees its outline locked and **Complete the previous course first**, with the course to finish next. The path's own page doesn't open a locked course.
 - **Off (Free):** students can open the path's courses in any order.
 
 Some people are never locked out of a course, even in a sequential path:
 
 - the course's team members and organization administrators;
-- students who also have access to the course from somewhere else, such as a direct enrollment, an invitation or a cohort.
+- students who also have access to the course from somewhere else, such as a direct enrollment, an invitation or a cohort;
+- students in another learning path that has already unlocked the course, or that doesn't unlock its courses in order;
+- students who have already completed the course, unless it is a compliance course whose completion has expired.
+
+On this path's own page, only students who also hold the course another way, such as a direct enrollment, or who have already completed it (and whose compliance completion hasn't expired) see it unlocked. The others in this list open it from a link to the course, including a link to it inside this path; this path's page can still show it as **Locked** for them and doesn't open it.
 
 Changing the order or this switch recalculates which courses are unlocked for every student in the path.
 
 ## How changes affect students already in the path
 
-:::warning[Adding a course reopens finished paths]
-Students who already finished the path go back to in progress until they complete the new course. They can't download the path certificate again until then.
+:::note[Finished paths stay finished]
+A student who finished the path keeps it completed, and keeps their path certificate, whatever changes afterwards: you add, publish, reorder or unpublish courses, change **Unlock courses in order**, reset their progress in a course, or a compliance course lapses. Removing them and adding them back keeps it completed too. When a course in the path is unfinished for them, their path page says "You completed this path. Unfinished courses don't change that.", and they can still take it, in order if **Unlock courses in order** is on.
 :::
 
 - **When you add a course**, every student in the path is enrolled in it straight away. Work they already did in that course counts.
-- **When you remove a course**, it stops counting toward the path's progress and certificate, and it is no longer locked by the path's order. Students keep their access to it and their progress. Removing the last unfinished course can complete the path for some students. If you add the course back, their earlier progress returns.
+- **When you publish or unpublish a course**, ClassroomIO recalculates the path for every student in it (for an unpublished path, once you publish it). Publishing a course shows it in the path and counts it toward unfinished students' progress. Unpublishing hides it again.
+- **When you remove a course**, it stops counting toward the path's progress and certificate, and it is no longer locked by the path's order. Students keep their access to it and their progress (access the path gave them works while the path is published). Removing the last unfinished course can complete the path for some students. If you add the course back, their earlier progress returns.
 
 ## Remove a course
 

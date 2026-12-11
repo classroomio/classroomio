@@ -754,11 +754,6 @@ export type VideoRecordingUploadCompleteRequest =
 export type VideoRecordingPlaybackRequest =
   (typeof classroomio.course)[':courseId']['exercise'][':exerciseId']['submission'][':submissionId']['question'][':questionId']['video-recording']['playback']['$get'];
 
-/** Learner redirect decision for a course (course vs path vs hub). No UI calls this yet. */
-export type GetCourseRedirectRequest = (typeof classroomio.course)[':courseId']['redirect']['$get'];
-export type GetCourseRedirectSuccess = Extract<InferResponseType<GetCourseRedirectRequest>, { success: true }>;
-export type CourseRedirectTarget = GetCourseRedirectSuccess['data'];
-
 // Add-courses picker types (cohort and learning path share one response shape)
 export type GetCohortAddableCoursesRequest = (typeof classroomio.cohort)[':cohortId']['available-courses']['$get'];
 export type GetPathAddableCoursesRequest =

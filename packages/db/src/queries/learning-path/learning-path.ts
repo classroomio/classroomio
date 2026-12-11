@@ -11,7 +11,8 @@ import {
   isNull,
   notInArray,
   or,
-  sql
+  sql,
+  type SQL
 } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { randomBytes } from 'node:crypto';
@@ -30,7 +31,12 @@ import type {
 import * as schema from '../../schema';
 import type { TLearningPath, TNewLearningPath } from '../../types';
 import { toContainsPattern } from '@db/utils/like-pattern';
-import { getPathPreviewCourses, pathCourseIsActiveSql, type TPathPreviewCourse } from './learning-path-course';
+import {
+  getPathPreviewCourses,
+  pathCourseInScopeSql,
+  type TPathCourseScope,
+  type TPathPreviewCourse
+} from './learning-path-course';
 
 export interface TLearningPathWithCounts extends TLearningPath {
   courseCount: number;
@@ -128,16 +134,17 @@ export interface TPaginatedLearningPaths {
 }
 
 /**
- * Course count for the outer `learning_path` row: the courses
- * `pathCourseIsActiveSql` keeps, the same ones `getCourseIdsInPath` returns.
+ * Course count for the outer `learning_path` row: the courses learners see
+ * (the default, the same ones `getCourseIdsInPath` returns), or every linked
+ * course, unpublished ones included, on admin listings.
  */
-export function pathCourseCountSql() {
+export function pathCourseCountSql(scope: TPathCourseScope = 'visible') {
   return sql<number>`(
     SELECT COUNT(*)::int
     FROM ${schema.learningPathCourse}
     JOIN ${schema.course} ON ${qualified(schema.course.id)} = ${qualified(schema.learningPathCourse.courseId)}
     WHERE ${qualified(schema.learningPathCourse.learningPathId)} = ${qualified(schema.learningPath.id)}
-      AND ${pathCourseIsActiveSql()}
+      AND ${pathCourseInScopeSql(scope)}
   )`;
 }
 
@@ -269,9 +276,10 @@ export function buildLearningPathListConditions(orgId: string, opts: TLearningPa
 
 /**
  * Stable ORDER BY: [primary, desc(createdAt), desc(id)] so pages never shift.
+ * Sorting by courses counts every linked course, as the admin listing shows.
  */
 export function buildPathListOrderBy(sort?: TLearningPathListSortBy, order?: TLearningPathListSortOrder) {
-  const courseCountOrderExpr = pathCourseCountSql();
+  const courseCountOrderExpr = pathCourseCountSql('linked');
   const tiebreakers = [desc(schema.learningPath.createdAt), desc(schema.learningPath.id)];
 
   if (sort === 'last_updated_at') {
@@ -299,7 +307,8 @@ export function buildPathListOrderBy(sort?: TLearningPathListSortBy, order?: TLe
 }
 
 /**
- * Lists learning paths for an organization with course, member, and completion counts.
+ * Lists learning paths for an organization with course, member, and completion counts, for its
+ * admins and tutors: course counts and cover previews include unpublished courses.
  * Optionally filters to paths assigned to a tutor and/or matching a search term.
  * Status, enrollment and completion narrow server-side so pages stay stable;
  * sorting follows the `sort`/`order` params. Paginates with limit/offset when
@@ -311,7 +320,7 @@ export async function listLearningPaths(
   dbClient: DbOrTxClient = db
 ): Promise<TPaginatedLearningPaths> {
   try {
-    const courseCountSql = pathCourseCountSql().as('courseCount');
+    const courseCountSql = pathCourseCountSql('linked').as('courseCount');
     const memberCountSql = pathStudentCountSql().as('memberCount');
     const completionsCountSql = pathCompletedStudentCountSql().as('completionsCount');
     const completionRateSql = pathCompletionRateSql().as('completionRate');
@@ -362,7 +371,8 @@ export async function listLearningPaths(
 
     const previewCoursesByPath = await getPathPreviewCourses(
       rows.map((row) => row.learningPath.id),
-      dbClient
+      dbClient,
+      'linked'
     );
 
     const data = rows.map((row) => {
@@ -423,10 +433,39 @@ export interface TPublicLearningPathListItem {
   previewCourses: TPathPreviewCourse[];
 }
 
+/** Paths anyone may discover in an organization: published, ACTIVE and not private. */
+function publicLearningPathConditions(organizationId: string): SQL[] {
+  return [
+    eq(schema.learningPath.organizationId, organizationId),
+    eq(schema.learningPath.status, 'ACTIVE'),
+    eq(schema.learningPath.isPublished, true),
+    eq(schema.learningPath.isPrivate, false)
+  ];
+}
+
+/** Counts the organization's published, ACTIVE, non-private learning paths. */
+export async function countPublicLearningPaths(organizationId: string, dbClient: DbOrTxClient = db): Promise<number> {
+  try {
+    const [countRow] = await dbClient
+      .select({ total: count() })
+      .from(schema.learningPath)
+      .where(and(...publicLearningPathConditions(organizationId)));
+
+    return Number(countRow?.total ?? 0);
+  } catch (error) {
+    console.error('countPublicLearningPaths error:', error);
+    throw new Error(
+      `Failed to count public learning paths for org "${organizationId}": ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
 export interface TPublicLearningPathsOptions {
   page?: number;
   limit?: number;
   search?: string;
+  /** Leaves out every path this profile is a member of, finished or not. Removed memberships do not count. */
+  excludeMemberProfileId?: string;
 }
 
 /**
@@ -442,12 +481,7 @@ export async function listPublicLearningPaths(
   try {
     const courseCountSql = pathCourseCountSql().as('courseCount');
 
-    const whereConditions = [
-      eq(schema.learningPath.organizationId, organizationId),
-      eq(schema.learningPath.status, 'ACTIVE'),
-      eq(schema.learningPath.isPublished, true),
-      eq(schema.learningPath.isPrivate, false)
-    ];
+    const whereConditions = publicLearningPathConditions(organizationId);
 
     const search = options?.search?.trim();
     if (search) {
@@ -455,6 +489,15 @@ export async function listPublicLearningPaths(
       whereConditions.push(
         or(ilike(schema.learningPath.name, pattern), ilike(schema.learningPath.description, pattern))!
       );
+    }
+
+    if (options?.excludeMemberProfileId) {
+      whereConditions.push(sql`NOT EXISTS (
+        SELECT 1 FROM ${schema.learningPathMember} lpm
+        WHERE lpm.learning_path_id = ${schema.learningPath.id}
+          AND lpm.profile_id = ${options.excludeMemberProfileId}
+          AND lpm.removed_at IS NULL
+      )`);
     }
 
     const page = options?.page && options.page > 0 ? Math.floor(options.page) : 1;
@@ -790,7 +833,7 @@ export async function searchOrgLearningPaths(
 }
 
 /**
- * Searches the learning paths a learner is enrolled in.
+ * Searches the published learning paths a learner is enrolled in.
  * Powers the LMS palette; never surfaces paths the learner has not joined.
  */
 export async function searchLmsLearningPaths(
@@ -821,6 +864,7 @@ export async function searchLmsLearningPaths(
           eq(schema.learningPathMember.roleId, ROLE.STUDENT),
           eq(schema.learningPath.organizationId, orgId),
           eq(schema.learningPath.status, 'ACTIVE'),
+          eq(schema.learningPath.isPublished, true),
           or(ilike(schema.learningPath.name, searchValue), ilike(schema.learningPath.description, searchValue))
         )
       )
@@ -905,6 +949,32 @@ export async function lockLearningPathStateForUpdate(
     console.error('lockLearningPathStateForUpdate error:', error);
     throw new Error(
       `Failed to lock learning path for update: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/**
+ * Reads whether a learning path is published under a shared row lock, held until the transaction
+ * ends. A publish or unpublish (which locks the row for update) waits for the holder, and the holder
+ * waits for one already in progress.
+ */
+export async function lockLearningPathPublicationForShare(
+  learningPathId: string,
+  dbClient: DbOrTxClient
+): Promise<boolean> {
+  try {
+    const [row] = await dbClient
+      .select({ isPublished: schema.learningPath.isPublished })
+      .from(schema.learningPath)
+      .where(eq(schema.learningPath.id, learningPathId))
+      .for('share')
+      .limit(1);
+
+    return row?.isPublished ?? false;
+  } catch (error) {
+    console.error('lockLearningPathPublicationForShare error:', error);
+    throw new Error(
+      `Failed to lock learning path publication: ${error instanceof Error ? error.message : 'Unknown error'}`
     );
   }
 }

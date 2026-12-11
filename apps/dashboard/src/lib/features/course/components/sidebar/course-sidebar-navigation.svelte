@@ -283,10 +283,6 @@
       return { href: courseOrigin.href, label: $t(labelKey) };
     }
 
-    if (learnerPathStore.pathContext) {
-      return { href: learnerPathStore.pathContext.pathHref, label: $t('course.sidebar.back_to_path') };
-    }
-
     return { href: coursesListPath, label: $t('course.sidebar.identity.back_to_list') };
   });
 
@@ -429,6 +425,8 @@
     if (!isStudent || courseApi.course?.type !== 'COMPLIANCE' || !courseApi.course?.id || !$profile.id) {
       return;
     }
+
+    if (courseApi.course.pathLock) return;
 
     void complianceApi.ensureLearnerHistory(courseApi.course.id, $profile.id);
   });
