@@ -339,9 +339,6 @@ export async function updateLearningPathService(
 ): Promise<TLearningPath> {
   try {
     const publishesCourses = data.isPublished === true && publishOptions.publishCourses;
-    const pathBeforeUpdate = publishesCourses ? await resolveLearningPath(pathId) : null;
-    const publishesPathAfterCourses = Boolean(pathBeforeUpdate && !pathBeforeUpdate.isPublished);
-    const firstStepData: TUpdateLearningPath = publishesPathAfterCourses ? { ...data, isPublished: undefined } : data;
 
     const savedUpdate = await db.transaction(async (tx) => {
       const path = await resolveLearningPath(pathId, tx);
@@ -360,6 +357,8 @@ export async function updateLearningPathService(
       const lockedState = await lockLearningPathStateForUpdate(path.id, tx);
       const currentIsPrivate = lockedState?.isPrivate ?? path.isPrivate;
       const wasPublished = lockedState?.isPublished ?? path.isPublished;
+      const publishesPathAfterCourses = publishesCourses && !wasPublished;
+      const firstStepData: TUpdateLearningPath = publishesPathAfterCourses ? { ...data, isPublished: undefined } : data;
       const nextIsPrivate = data.isPrivate ?? currentIsPrivate;
 
       if (data.selfEnrollment === true && nextIsPrivate) {
@@ -396,10 +395,10 @@ export async function updateLearningPathService(
       const certificateEnabled = !path.certificate?.isDownloadable && !!updated.certificate?.isDownloadable;
       const publishedNow = !wasPublished && updated.isPublished;
 
-      return { updated, sequentialUnlockChanged, certificateEnabled, publishedNow };
+      return { updated, sequentialUnlockChanged, certificateEnabled, publishedNow, publishesPathAfterCourses };
     });
 
-    const { sequentialUnlockChanged, certificateEnabled } = savedUpdate;
+    const { sequentialUnlockChanged, certificateEnabled, publishesPathAfterCourses } = savedUpdate;
     let { updated, publishedNow } = savedUpdate;
 
     if (publishesPathAfterCourses) {

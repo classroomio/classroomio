@@ -622,6 +622,23 @@ describe('learning-path services', () => {
       expect(updated.isPublished).toBe(true);
     });
 
+    it('decides whether to publish the courses first from the locked row, not the earlier read', async () => {
+      mocks.getLearningPathById.mockResolvedValue({
+        id: mockUuid,
+        organizationId: 'org-1',
+        name: 'AI',
+        slug: 'ai',
+        isPublished: true
+      });
+      mocks.lockLearningPathStateForUpdate.mockResolvedValue({ isPrivate: false, isPublished: false });
+      mocks.updateLearningPath.mockImplementation(async (id: string, data: object) => ({ id, ...data }));
+
+      await updateLearningPathService(mockUuid, 'user-admin', { isPublished: true }, adminRoles);
+
+      expect(mocks.publishPathCourses).toHaveBeenCalledWith(mockUuid, 'user-admin', 'dashboard');
+      expect(mocks.updateLearningPath.mock.calls.at(-1)?.[1]).toEqual({ isPublished: true });
+    });
+
     it('publishes no course when the rest of the update is refused', async () => {
       mocks.getLearningPathById.mockResolvedValue({
         id: mockUuid,

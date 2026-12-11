@@ -232,10 +232,21 @@ describe('assertEnrolledStudentCourseAccess', () => {
   it('returns 404 to a student who reaches the course only through unpublished learning paths', async () => {
     vi.mocked(getCourseProgress).mockResolvedValue(progressRow(ROLE.STUDENT));
     vi.mocked(isCourseClosedByUnpublishedPaths).mockResolvedValue(true);
+    vi.mocked(getCourseMemberAccess).mockResolvedValue(memberAccess(false));
 
     await expect(
       assertEnrolledStudentCourseAccess({ courseId: COURSE_ID, profileId: PROFILE_ID })
     ).rejects.toMatchObject({ statusCode: 404 });
+  });
+
+  it('lets an org admin holding a student row through a course hidden from students', async () => {
+    vi.mocked(getCourseProgress).mockResolvedValue(progressRow(ROLE.STUDENT));
+    vi.mocked(isCourseClosedByUnpublishedPaths).mockResolvedValue(true);
+    vi.mocked(getCourseMemberAccess).mockResolvedValue(memberAccess(true));
+
+    await expect(
+      assertEnrolledStudentCourseAccess({ courseId: COURSE_ID, profileId: PROFILE_ID })
+    ).resolves.toBeUndefined();
   });
 
   it('lets a student through once a published path or a direct grant opens the course', async () => {
@@ -276,6 +287,7 @@ describe('assertEnrolledStudentContentAccess', () => {
   it('returns 404 to a student who reaches the course only through unpublished learning paths', async () => {
     vi.mocked(getCourseProgress).mockResolvedValue(progressRow(ROLE.STUDENT));
     vi.mocked(isCourseClosedByUnpublishedPaths).mockResolvedValue(true);
+    vi.mocked(getCourseMemberAccess).mockResolvedValue(memberAccess(false));
 
     await expect(assertEnrolledStudentContentAccess(contentParams)).rejects.toMatchObject({ statusCode: 404 });
     expect(assertStudentCanAccessContent).not.toHaveBeenCalled();

@@ -263,6 +263,17 @@ describe.skipIf(!shouldRun)('a course reached only through an unpublished learni
     expect(await searchedFor(tutorId)).toEqual([courseId]);
   });
 
+  it('keeps an unpublished course open to an org admin holding a student row, and closed to its students', async () => {
+    await db.update(schema.course).set({ isPublished: false }).where(eq(schema.course.id, courseId));
+
+    try {
+      await expect(openCourse(orgAdminStudentId)).resolves.toBeUndefined();
+      await expect(openCourse(directStudentId)).rejects.toMatchObject({ statusCode: 404 });
+    } finally {
+      await db.update(schema.course).set({ isPublished: true }).where(eq(schema.course.id, courseId));
+    }
+  });
+
   it("leaves the course's Community questions out for an org tutor who reaches it only through the path", async () => {
     const tutorStudentQuestions = await fetchCommunityQuestions(orgId, orgTutorStudentId, ROLE.TUTOR);
     const courseTutorQuestions = await fetchCommunityQuestions(orgId, tutorId, ROLE.TUTOR);

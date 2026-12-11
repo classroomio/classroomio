@@ -3,10 +3,12 @@ import { Context, Next } from 'hono';
 import { type ApiErrorResponse, ErrorCodes, handleError } from '@api/utils/errors';
 import { invalidIdResponse } from '@api/utils/id-validation';
 import { isValidUuid } from '@cio/utils/validation';
-import { canProfileOpenCourse } from '@api/services/course/access';
+import { assertEnrolledStudentCourseAccess, canProfileOpenCourse } from '@api/services/course/access';
 
 /**
- * Middleware to check if the authenticated user is a member of a course's group
+ * Middleware to check if the authenticated user is a member of a course's group, and that a student
+ * can see the course: not unpublished, and not reached only through unpublished learning paths
+ * (`assertEnrolledStudentCourseAccess`, 404 otherwise).
  * Requires authMiddleware to be applied first
  * Extracts courseId from request params, query, or body
  */
@@ -44,6 +46,8 @@ export const courseMemberMiddleware = async (c: Context, next: Next): Promise<vo
 
     const isAllowed = await canProfileOpenCourse(courseId, user.id);
     if (isAllowed) {
+      await assertEnrolledStudentCourseAccess({ courseId, profileId: user.id });
+
       return next();
     }
 

@@ -75,8 +75,9 @@ export async function canProfileReachPublishedCourse(courseId: string, profileId
 
 /**
  * Throws 404 for a STUDENT-role member when the course is unpublished, or when they reach it only
- * through unpublished learning paths and are neither an org admin nor a program member. Other roles
- * are left untouched.
+ * through unpublished learning paths and are neither an org admin nor a program member. Other roles,
+ * and an org admin or course team member holding a student row (say from a student invite), are left
+ * untouched.
  */
 async function assertStudentSeesCourse(
   course: { id: string; isPublished: boolean | null },
@@ -85,14 +86,13 @@ async function assertStudentSeesCourse(
 ): Promise<void> {
   if (roleId !== ROLE.STUDENT) return;
 
-  if (!course.isPublished) {
-    throw new AppError('Course not found', ErrorCodes.COURSE_NOT_FOUND, 404);
-  }
+  const isHidden = !course.isPublished || (await isCourseClosedByUnpublishedPaths(course.id, profileId));
+  if (!isHidden) return;
 
-  const isClosedByUnpublishedPaths = await isCourseClosedByUnpublishedPaths(course.id, profileId);
-  if (isClosedByUnpublishedPaths) {
-    throw new AppError('Course not found', ErrorCodes.COURSE_NOT_FOUND, 404);
-  }
+  const { isTeamMemberOrAdmin } = await getCourseMemberAccess(course.id, profileId);
+  if (isTeamMemberOrAdmin) return;
+
+  throw new AppError('Course not found', ErrorCodes.COURSE_NOT_FOUND, 404);
 }
 
 /**

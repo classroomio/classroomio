@@ -1902,7 +1902,7 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
           "type": "array",
         },
         "stuckItems": {
-          "description": "Up to 10 required lessons or exercises holding up students who have not finished the path and made no progress for 14 days or more.",
+          "description": "Up to 10 required lessons or exercises holding up students who have not finished the path and made no progress in that course for 14 days or more.",
           "items": {
             "additionalProperties": false,
             "properties": {
