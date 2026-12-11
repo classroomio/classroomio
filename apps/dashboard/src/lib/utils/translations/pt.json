@@ -8508,6 +8508,7 @@
       "signature_dont_crop": "Não cortar",
       "id_format": "Formato do ID do certificado",
       "id_format_hint": "Use '{'seq'}' para os últimos {count} caracteres do código do certificado, '{'year'}' para o ano de emissão e '{'month'}' para o mês.",
+      "id_format_hint_full": "Use '{'seq'}' para os {count} caracteres do código do certificado, '{'year'}' para o ano de emissão e '{'month'}' para o mês.",
       "accent_hint": "A cor de destaque aparece na linha do destinatário, nos selos e no destaque do título do modelo.",
       "templates_hint": "Os modelos são renderizados com o mesmo renderizador usado para o PDF e o PNG baixados.",
       "download_pdf": "Baixar PDF",

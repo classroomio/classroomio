@@ -8508,6 +8508,7 @@
       "signature_dont_crop": "Nicht zuschneiden",
       "id_format": "Format der Zertifikats-ID",
       "id_format_hint": "Verwende '{'seq'}' für die letzten {count} Zeichen des Zertifikatscodes, '{'year'}' für das Ausstellungsjahr, '{'month'}' für den Monat.",
+      "id_format_hint_full": "Verwende '{'seq'}' für die {count} Zeichen des Zertifikatscodes, '{'year'}' für das Ausstellungsjahr, '{'month'}' für den Monat.",
       "accent_hint": "Die Akzentfarbe erscheint auf der Empfängerlinie, den Stempeln und der Hervorhebung der Überschrift der Vorlage.",
       "templates_hint": "Vorlagen werden mit demselben Renderer dargestellt wie das heruntergeladene PDF und PNG.",
       "download_pdf": "PDF herunterladen",

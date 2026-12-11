@@ -8508,6 +8508,7 @@
       "signature_dont_crop": "Không cắt",
       "id_format": "Định dạng ID chứng chỉ",
       "id_format_hint": "Dùng '{'seq'}' cho {count} ký tự cuối của mã chứng chỉ, '{'year'}' cho năm cấp và '{'month'}' cho tháng.",
+      "id_format_hint_full": "Dùng '{'seq'}' cho {count} ký tự của mã chứng chỉ, '{'year'}' cho năm cấp và '{'month'}' cho tháng.",
       "accent_hint": "Màu nhấn xuất hiện trên đường kẻ người nhận, con dấu và phần nổi bật của tiêu đề mẫu.",
       "templates_hint": "Các mẫu được hiển thị bằng cùng trình kết xuất dùng cho PDF và PNG tải xuống.",
       "download_pdf": "Tải PDF",

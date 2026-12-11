@@ -8508,6 +8508,7 @@
       "signature_dont_crop": "Non ritagliare",
       "id_format": "Formato ID certificato",
       "id_format_hint": "Usa '{'seq'}' per gli ultimi {count} caratteri del codice del certificato, '{'year'}' per l'anno di emissione e '{'month'}' per il mese.",
+      "id_format_hint_full": "Usa '{'seq'}' per i {count} caratteri del codice del certificato, '{'year'}' per l'anno di emissione e '{'month'}' per il mese.",
       "accent_hint": "Il colore d'accento appare sulla linea del destinatario, sui timbri e nell'evidenziazione del titolo del modello.",
       "templates_hint": "I modelli vengono renderizzati con lo stesso renderer usato per il PDF e il PNG scaricati.",
       "download_pdf": "Scarica PDF",

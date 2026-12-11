@@ -8508,6 +8508,7 @@
       "signature_dont_crop": "Beskær ikke",
       "id_format": "Certifikat-ID-format",
       "id_format_hint": "Brug '{'seq'}' til de sidste {count} tegn i certifikatkoden, '{'year'}' til udstedelsesåret og '{'month'}' til måneden.",
+      "id_format_hint_full": "Brug '{'seq'}' til de {count} tegn i certifikatkoden, '{'year'}' til udstedelsesåret og '{'month'}' til måneden.",
       "accent_hint": "Accentfarven vises på modtagerlinjen, stempler og skabelonens fremhævede overskrift.",
       "templates_hint": "Skabeloner gengives med samme renderer som den downloadede PDF og PNG.",
       "download_pdf": "Download PDF",

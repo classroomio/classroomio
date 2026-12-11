@@ -8508,6 +8508,7 @@
       "signature_dont_crop": "Ne pas recadrer",
       "id_format": "Format de l'ID du certificat",
       "id_format_hint": "Utilisez '{'seq'}' pour les {count} derniers caractères du code du certificat, '{'year'}' pour l'année d'émission et '{'month'}' pour le mois.",
+      "id_format_hint_full": "Utilisez '{'seq'}' pour les {count} caractères du code du certificat, '{'year'}' pour l'année d'émission et '{'month'}' pour le mois.",
       "accent_hint": "La couleur d'accent apparaît sur la ligne du destinataire, les tampons et la mise en valeur du titre du modèle.",
       "templates_hint": "Les modèles sont rendus avec le même moteur que le PDF et le PNG téléchargés.",
       "download_pdf": "Télécharger le PDF",

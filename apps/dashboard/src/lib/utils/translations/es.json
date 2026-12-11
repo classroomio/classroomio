@@ -8508,6 +8508,7 @@
       "signature_dont_crop": "No recortar",
       "id_format": "Formato del ID del certificado",
       "id_format_hint": "Usa '{'seq'}' para los últimos {count} caracteres del código del certificado, '{'year'}' para el año de emisión y '{'month'}' para el mes.",
+      "id_format_hint_full": "Usa '{'seq'}' para los {count} caracteres del código del certificado, '{'year'}' para el año de emisión y '{'month'}' para el mes.",
       "accent_hint": "El color de acento aparece en la línea del destinatario, los sellos y el resaltado del título de la plantilla.",
       "templates_hint": "Las plantillas se renderizan con el mismo renderizador que el PDF y el PNG descargados.",
       "download_pdf": "Descargar PDF",

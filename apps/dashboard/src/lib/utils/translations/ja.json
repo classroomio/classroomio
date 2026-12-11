@@ -562,6 +562,7 @@
       "signature_dont_crop": "トリミングしないでください",
       "id_format": "証明書IDの形式",
       "id_format_hint": "'{'seq'}' は証明書コードの末尾 {count} 文字、'{'year'}' は発行年、'{'month'}' は月に使用します。",
+      "id_format_hint_full": "'{'seq'}' は証明書コードの {count} 文字、'{'year'}' は発行年、'{'month'}' は月に使用します。",
       "accent_hint": "アクセントカラーは、受信者ルール、スタンプ、およびテンプレートの見出しのハイライトに表示されます。",
       "templates_hint": "テンプレートは、ダウンロードした PDF および PNG に使用されるものと同じレンダラーを使用してレンダリングされます。",
       "download_pdf": "PDFをダウンロード",

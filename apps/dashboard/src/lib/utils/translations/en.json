@@ -562,6 +562,7 @@
       "signature_dont_crop": "Don't Crop",
       "id_format": "Certificate ID format",
       "id_format_hint": "Use '{'seq'}' for the last {count} characters of the certificate code, '{'year'}' for the issue year, '{'month'}' for the month.",
+      "id_format_hint_full": "Use '{'seq'}' for the {count} characters of the certificate code, '{'year'}' for the issue year, '{'month'}' for the month.",
       "accent_hint": "Accent color appears on the recipient rule, stamps, and the template's headline highlight.",
       "templates_hint": "Templates render with the same renderer used for the downloaded PDF and PNG.",
       "download_pdf": "Download PDF",

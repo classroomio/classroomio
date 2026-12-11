@@ -8508,6 +8508,7 @@
       "signature_dont_crop": "Kırpma",
       "id_format": "Sertifika kimliği biçimi",
       "id_format_hint": "Sertifika kodunun son {count} karakteri için '{'seq'}', düzenlenme yılı için '{'year'}' ve ay için '{'month'}' kullanın.",
+      "id_format_hint_full": "Sertifika kodunun {count} karakteri için '{'seq'}', düzenlenme yılı için '{'year'}' ve ay için '{'month'}' kullanın.",
       "accent_hint": "Vurgu rengi alıcı çizgisinde, damgalarda ve şablonun başlık vurgusunda görünür.",
       "templates_hint": "Şablonlar, indirilen PDF ve PNG için kullanılan aynı oluşturucuyla işlenir.",
       "download_pdf": "PDF indir",

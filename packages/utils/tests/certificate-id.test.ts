@@ -34,14 +34,16 @@ describe('certificate id preview', () => {
     expect(CERTIFICATE_PREVIEW_SEQ).toHaveLength(CERTIFICATE_ISSUED_SEQ_LENGTH);
   });
 
-  it('describes the sequence length with a placeholder in the English hint', () => {
+  it('words the course hint as the last characters and the path hint as the whole code', () => {
     const translations = readFileSync(
       new URL('../../../apps/dashboard/src/lib/utils/translations/en.json', import.meta.url),
       'utf8'
     );
-    const hint = JSON.parse(translations).certificate.editor.id_format_hint as string;
+    const editor = JSON.parse(translations).certificate.editor;
 
-    expect(hint).toContain('{count}');
-    expect(hint).not.toMatch(/four/i);
+    expect(editor.id_format_hint).toContain('last {count} characters');
+    expect(editor.id_format_hint_full).toContain('{count} characters');
+    expect(editor.id_format_hint_full).not.toContain('last');
+    expect(editor.id_format_hint).not.toMatch(/four/i);
   });
 });

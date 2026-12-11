@@ -8,7 +8,11 @@
   import { snackbar } from '$features/ui/snackbar/store';
   import { t } from '$lib/utils/functions/translations';
   import { uploadImage } from '$lib/utils/services/upload';
-  import { CERTIFICATE_SEQ_TAIL_LENGTH, DEFAULT_CERTIFICATE_ID_FORMAT } from '@cio/utils/functions';
+  import {
+    CERTIFICATE_ISSUED_SEQ_LENGTH,
+    CERTIFICATE_SEQ_TAIL_LENGTH,
+    DEFAULT_CERTIFICATE_ID_FORMAT
+  } from '@cio/utils/functions';
   import { VERIFY_ANCHORS } from '@cio/certificates';
   import type { ParameterizedCertificateEditorStore } from '../store/certificate-editor-store.svelte';
 
@@ -22,6 +26,12 @@
   }
 
   let { store, disabled = false, verifiable = false, idSeqLength = CERTIFICATE_SEQ_TAIL_LENGTH }: Props = $props();
+
+  const idFormatHintKey = $derived(
+    idSeqLength === CERTIFICATE_ISSUED_SEQ_LENGTH
+      ? 'certificate.editor.id_format_hint_full'
+      : 'certificate.editor.id_format_hint'
+  );
 
   let signatoryOneAvatar: File | undefined = $state();
   let signatoryTwoAvatar: File | undefined = $state();
@@ -234,7 +244,7 @@
         testId="certificate-id-format"
       />
       <Field.Description>
-        {$t('certificate.editor.id_format_hint', { count: idSeqLength })}
+        {$t(idFormatHintKey, { count: idSeqLength })}
       </Field.Description>
     </Field.Field>
   </Field.Set>
