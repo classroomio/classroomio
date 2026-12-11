@@ -8683,6 +8683,8 @@
       "next_in_path": "YOLUNUZDAKİ SIRADAKİ",
       "next_course_position": "Kurs {position}",
       "unlocks_after_finish": "Bu kursu bitirdiğinizde açılır — {lessons} ders ve {exercises} alıştırma kaldı.",
+      "unlocks_after_finish_no_count": "Bu kursu bitirdiğinizde açılır.",
+      "unlocks_after_earlier": "Önceki kursları tamamladığınızda açılır.",
       "locked": "Kilitli",
       "go_to_course": "Kursa git",
       "go_to_next_course": "Sonraki kursa git",

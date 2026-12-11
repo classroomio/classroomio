@@ -7677,6 +7677,8 @@
       "next_in_path": "NEXT IN YOUR PATH",
       "next_course_position": "Course {position}",
       "unlocks_after_finish": "Unlocks when you finish this course — {lessons} lessons & {exercises} exercises to go.",
+      "unlocks_after_finish_no_count": "Unlocks when you finish this course.",
+      "unlocks_after_earlier": "Unlocks once you finish the courses before it.",
       "locked": "Locked",
       "go_to_course": "Go to course",
       "go_to_next_course": "Go to next course",

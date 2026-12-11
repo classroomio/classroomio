@@ -8683,6 +8683,8 @@
       "next_in_path": "TIẾP THEO TRONG ĐƯỜNG CỦA BẠN",
       "next_course_position": "Khóa học {position}",
       "unlocks_after_finish": "Mở khóa khi bạn hoàn thành khóa học này — còn có {lessons} bài học & {exercises} bài tập.",
+      "unlocks_after_finish_no_count": "Mở khóa khi bạn hoàn thành khóa học này.",
+      "unlocks_after_earlier": "Sẽ mở khóa khi bạn hoàn thành các khóa học trước đó.",
       "locked": "Đã khóa",
       "go_to_course": "Đến khóa học",
       "go_to_next_course": "Đến khóa học tiếp theo",

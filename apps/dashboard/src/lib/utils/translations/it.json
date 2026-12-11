@@ -8683,6 +8683,8 @@
       "next_in_path": "PROSSIMO NEL TUO PERCORSO",
       "next_course_position": "Corso {position}",
       "unlocks_after_finish": "Si sblocca quando completi questo corso: ancora {lessons} lezioni e {exercises} esercizi.",
+      "unlocks_after_finish_no_count": "Si sblocca quando completi questo corso.",
+      "unlocks_after_earlier": "Si sblocca quando completi i corsi precedenti.",
       "locked": "Bloccato",
       "go_to_course": "Vai al corso",
       "go_to_next_course": "Vai al corso successivo",

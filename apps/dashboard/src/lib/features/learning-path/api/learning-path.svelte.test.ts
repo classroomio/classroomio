@@ -116,10 +116,40 @@ describe('learnerPathStore.loadPathContext', () => {
       pathName: 'Onboarding',
       pathHref: '/lms/paths/PathA001',
       currentPosition: 2,
-      next: { courseId: 'course-3', position: 3, remainingLessons: 4, remainingExercises: 1 }
+      next: {
+        courseId: 'course-3',
+        position: 3,
+        unlocksAfterCurrent: false,
+        remainingLessons: 4,
+        remainingExercises: 1
+      }
     });
     expect(learnerPathStore.pathContext?.nodes).toHaveLength(3);
     expect(learnerPathStore.pathContextSettled).toBe(true);
+  });
+
+  it('counts what is left in the current course, and says when an earlier unfinished course keeps the next one locked', async () => {
+    const courses = [
+      journeyCourse(1),
+      journeyCourse(2, { lessonsCompleted: 3 }),
+      journeyCourse(3, { isUnlocked: false, status: 'LOCKED' })
+    ];
+    journeyGet.mockResolvedValue({
+      json: async () => ({
+        success: true,
+        data: { path: { id: 'path-b', publicId: 'PathB001', name: 'Onboarding' }, courses, isComplete: false }
+      })
+    });
+
+    await learnerPathStore.loadPathContext('course-2', 'PathB001');
+
+    expect(learnerPathStore.pathContext?.next).toMatchObject({
+      courseId: 'course-3',
+      isUnlocked: false,
+      unlocksAfterCurrent: false,
+      remainingLessons: 1,
+      remainingExercises: 1
+    });
   });
 
   it('shows no ribbon when the path in the URL does not hold the course', async () => {

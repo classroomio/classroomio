@@ -8683,6 +8683,8 @@
       "next_in_path": "NASTĘPNY NA TWOJEJ DROGIE",
       "next_course_position": "Kurs {position}",
       "unlocks_after_finish": "Odblokowuje się po ukończeniu tego kursu — pozostało jeszcze {lessons} lekcji i {exercises} ćwiczeń.",
+      "unlocks_after_finish_no_count": "Odblokowuje się po ukończeniu tego kursu.",
+      "unlocks_after_earlier": "Odblokuje się po ukończeniu wcześniejszych kursów.",
       "locked": "Zablokowane",
       "go_to_course": "Przejdź do kursu",
       "go_to_next_course": "Przejdź do następnego kursu",

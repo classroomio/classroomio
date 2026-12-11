@@ -581,6 +581,9 @@ class LearnerPathStore extends BaseApiWithErrors {
     const nextCourse = journey.courses
       .filter((course) => course.position > current.position && !course.isComplete)
       .sort((a, b) => a.position - b.position)[0];
+    const unlocksAfterCurrent = journey.courses.every(
+      (course) => course.position >= (nextCourse?.position ?? 0) || course.isComplete || course.courseId === courseId
+    );
 
     return {
       courseId,
@@ -595,8 +598,9 @@ class LearnerPathStore extends BaseApiWithErrors {
             courseId: nextCourse.courseId,
             isUnlocked: nextCourse.isUnlocked,
             href: getStudentCourseContinuePath(nextCourse.courseId, journey.path.publicId ?? journey.path.id),
-            remainingLessons: Math.max(0, nextCourse.lessonsTotal - nextCourse.lessonsCompleted),
-            remainingExercises: Math.max(0, nextCourse.exercisesTotal - nextCourse.exercisesCompleted)
+            unlocksAfterCurrent,
+            remainingLessons: Math.max(0, current.lessonsTotal - current.lessonsCompleted),
+            remainingExercises: Math.max(0, current.exercisesTotal - current.exercisesCompleted)
           }
         : null,
       isPathComplete: journey.isComplete

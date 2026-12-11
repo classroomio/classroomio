@@ -126,7 +126,14 @@ export async function getPathJourney(
             lessonsTotal: sql`cp.lessons_total`,
             exercisesTotal: sql`cp.exercises_total`,
             activitiesTotal: sql`cp.activities_total`
-          })} AS is_complete
+          })} AS is_complete,
+          EXISTS (
+            SELECT 1 FROM ${schema.courseEnrollmentGrant} ceg
+            WHERE ceg.course_id = tc.course_id
+              AND ceg.profile_id = ${profileId}
+              AND ceg.source <> 'LEARNING_PATH'
+              AND ceg.revoked_at IS NULL
+          ) AS has_standalone_grant
         FROM tracked_courses tc
         JOIN ${schema.course} c ON c.id = tc.course_id
         JOIN course_progress cp ON cp.course_id = tc.course_id
@@ -148,7 +155,7 @@ export async function getPathJourney(
         oc.lessons_total, oc.lessons_completed, oc.exercises_total, oc.exercises_completed,
         oc.activities_total, oc.activities_completed,
         oc.last_progress_at, oc.is_complete,
-        (NOT ${sequentialUnlock} OR oc.previous_complete) AS is_unlocked,
+        (NOT ${sequentialUnlock} OR oc.previous_complete OR oc.has_standalone_grant) AS is_unlocked,
         MAX(oc.last_progress_at) OVER () AS path_last_progress_at
       FROM (SELECT 1) AS single_row
       LEFT JOIN ordered_courses oc ON true

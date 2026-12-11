@@ -41,6 +41,9 @@ export interface CourseInPathNextInfo {
   courseId: string;
   isUnlocked: boolean;
   href: string;
+  /** True when the current course is the only unfinished course before this one, so finishing it unlocks this one. */
+  unlocksAfterCurrent: boolean;
+  /** Lessons and exercises left in the current course. */
   remainingLessons: number;
   remainingExercises: number;
 }

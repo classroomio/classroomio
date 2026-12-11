@@ -8683,6 +8683,8 @@
       "next_in_path": "СЛЕДУЮЩИЙ НА ВАШЕМ ПУТИ",
       "next_course_position": "Курс {position}",
       "unlocks_after_finish": "Откроется после завершения этого курса — осталось {lessons} уроков и {exercises} упражнений.",
+      "unlocks_after_finish_no_count": "Откроется после завершения этого курса.",
+      "unlocks_after_earlier": "Откроется, когда вы завершите предыдущие курсы.",
       "locked": "Заблокировано",
       "go_to_course": "Перейти к курсу",
       "go_to_next_course": "Перейти к следующему курсу",

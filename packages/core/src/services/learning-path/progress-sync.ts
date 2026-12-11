@@ -8,6 +8,7 @@ import {
   getMemberByPathAndProfile,
   getPathsContainingCourseForMember,
   getSingleMemberCourseProgress,
+  hasLiveNonPathGrant,
   issueLearningPathCertificate,
   listActivePathMemberIds,
   listLearningPathCourses,
@@ -338,7 +339,7 @@ export async function syncCourseProgressInLearningPaths(
         profileId,
         dbClient
       );
-      isUnlocked = unlockedCourseIds.includes(courseId);
+      isUnlocked = unlockedCourseIds.includes(courseId) || (await hasLiveNonPathGrant(courseId, profileId, dbClient));
     }
 
     const status = stats.isComplete
@@ -448,7 +449,9 @@ export async function syncPathProgressForMember(
     const totalItems = stats.totalLessons + stats.totalExercises + stats.totalActivities;
     const completedItems = stats.completedLessons + stats.completedExercises + stats.completedActivities;
     const progressPercent = totalItems > 0 ? Math.round((completedItems * 100) / totalItems) : 100;
-    const isUnlocked = unlockedCourseIds.includes(pathCourse.courseId);
+    const isUnlocked =
+      unlockedCourseIds.includes(pathCourse.courseId) ||
+      (await hasLiveNonPathGrant(pathCourse.courseId, profileId, dbClient));
 
     const existingProgress = await getSingleMemberCourseProgress(member.id, pathCourse.id, dbClient);
 

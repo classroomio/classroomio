@@ -6,6 +6,8 @@ import { db } from '@cio/db/drizzle';
 import * as schema from '@cio/db/schema';
 import { getCourse } from '@cio/core/services/course/course';
 import { getCoursePathLockForStudent } from '@cio/core/services/learning-path/course-lock';
+import { getPathJourney } from '@cio/db/queries/learning-path';
+import { syncCourseProgressInLearningPaths } from '@cio/core/services/learning-path/progress-sync';
 import { ROLE } from '@cio/utils/constants';
 
 const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
@@ -124,6 +126,13 @@ describe.skipIf(!shouldRun)('a learning path locks its later courses at the plai
     await db.delete(schema.lessonCompletion).where(inArray(schema.lessonCompletion.profileId, profileIds));
     await db.delete(schema.courseEnrollmentGrant).where(inArray(schema.courseEnrollmentGrant.courseId, courseIds));
     if (pathId) {
+      const pathMembers = db
+        .select({ id: schema.learningPathMember.id })
+        .from(schema.learningPathMember)
+        .where(eq(schema.learningPathMember.learningPathId, pathId));
+      await db
+        .delete(schema.learningPathMemberCourse)
+        .where(inArray(schema.learningPathMemberCourse.learningPathMemberId, pathMembers));
       await db.delete(schema.learningPathMember).where(eq(schema.learningPathMember.learningPathId, pathId));
       await db.delete(schema.learningPathCourse).where(eq(schema.learningPathCourse.learningPathId, pathId));
       await db.delete(schema.learningPath).where(eq(schema.learningPath.id, pathId));
@@ -184,5 +193,48 @@ describe.skipIf(!shouldRun)('a learning path locks its later courses at the plai
 
     expect(await getCoursePathLockForStudent(secondCourse.id, studentId)).toBeNull();
     expect((await contentLocks(secondCourse.id, studentId)).pathLock).toBeNull();
+  });
+
+  it('lets the path page open a course the learner also holds outside the path, and keeps it locked for a path-only learner', async () => {
+    const directId = await createStudent('direct-journey');
+    await joinPath(directId);
+    await grantCourse(secondCourse, directId, 'IMPORT');
+    const pathOnlyId = await createStudent('path-only-journey');
+    await joinPath(pathOnlyId);
+
+    const unlockedFor = async (profileId: string) => {
+      const journey = await getPathJourney({ pathId, profileId, sequentialUnlock: true });
+
+      return journey.courses.map((course) => course.isUnlocked);
+    };
+
+    expect(await unlockedFor(directId)).toEqual([true, true]);
+    expect(await unlockedFor(pathOnlyId)).toEqual([true, false]);
+
+    const cachedStatus = async (profileId: string) => {
+      await syncCourseProgressInLearningPaths(secondCourse.id, profileId);
+      const [row] = await db
+        .select({ status: schema.learningPathMemberCourse.status })
+        .from(schema.learningPathMemberCourse)
+        .innerJoin(
+          schema.learningPathMember,
+          eq(schema.learningPathMember.id, schema.learningPathMemberCourse.learningPathMemberId)
+        )
+        .innerJoin(
+          schema.learningPathCourse,
+          eq(schema.learningPathCourse.id, schema.learningPathMemberCourse.learningPathCourseId)
+        )
+        .where(
+          and(
+            eq(schema.learningPathMember.profileId, profileId),
+            eq(schema.learningPathCourse.courseId, secondCourse.id)
+          )
+        );
+
+      return row?.status;
+    };
+
+    expect(await cachedStatus(directId)).toBe('NOT_STARTED');
+    expect(await cachedStatus(pathOnlyId)).toBe('LOCKED');
   });
 });

@@ -8683,6 +8683,8 @@
       "next_in_path": "आपके पथ में अगला",
       "next_course_position": "कोर्स {position}",
       "unlocks_after_finish": "जब आप इस कोर्स को पूरा कर लेंगे तो अनलॉक हो जाएगा - {lessons} पाठ और {exercises} अभ्यास।",
+      "unlocks_after_finish_no_count": "जब आप इस कोर्स को पूरा कर लेंगे तो अनलॉक हो जाएगा।",
+      "unlocks_after_earlier": "इससे पहले के कोर्स पूरे करने पर यह अनलॉक होगा।",
       "locked": "ताला लगा दिया",
       "go_to_course": "कोर्स पर जाएं",
       "go_to_next_course": "अगले कोर्स पर जाएं",

@@ -7695,6 +7695,8 @@
       "next_in_path": "あなたの道の次へ",
       "next_course_position": "コース {position}",
       "unlocks_after_finish": "このコースを終了するとロックが解除されます — あと {lessons} 個のレッスンと {exercises} 個の演習が続きます。",
+      "unlocks_after_finish_no_count": "このコースを終了するとロックが解除されます。",
+      "unlocks_after_earlier": "前のコースをすべて終了するとロックが解除されます。",
       "locked": "ロックされています",
       "go_to_course": "コースへ行く",
       "go_to_next_course": "次のコースに進む",

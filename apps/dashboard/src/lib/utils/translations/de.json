@@ -8683,6 +8683,8 @@
       "next_in_path": "ALS NÄCHSTES IN DEINEM LERNPFAD",
       "next_course_position": "Kurs {position}",
       "unlocks_after_finish": "Wird freigeschaltet, wenn Sie diesen Kurs abgeschlossen haben – {lessons} Lektionen und {exercises} Übungen zum Mitnehmen.",
+      "unlocks_after_finish_no_count": "Wird freigeschaltet, wenn Sie diesen Kurs abgeschlossen haben.",
+      "unlocks_after_earlier": "Wird freigeschaltet, sobald Sie die Kurse davor abgeschlossen haben.",
       "locked": "Gesperrt",
       "go_to_course": "Zum Kurs",
       "go_to_next_course": "Zum nächsten Kurs",

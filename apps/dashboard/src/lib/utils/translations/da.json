@@ -8683,6 +8683,8 @@
       "next_in_path": "NÆSTE PÅ DIN VEJ",
       "next_course_position": "Kursus {position}",
       "unlocks_after_finish": "Låser op, når du er færdig med dette kursus — {lessons} lektioner og {exercises} øvelser tilbage.",
+      "unlocks_after_finish_no_count": "Låser op, når du er færdig med dette kursus.",
+      "unlocks_after_earlier": "Låser op, når du er færdig med kurserne før det.",
       "locked": "Låst",
       "go_to_course": "Gå til kursus",
       "go_to_next_course": "Gå til næste kursus",
