@@ -15,12 +15,16 @@ vi.mock('@cio/db/drizzle', () => ({
 }));
 
 vi.mock('@cio/db/queries/organization', () => ({
+  countActiveStudents: vi.fn(),
+  getActiveOrganizationPlan: vi.fn(),
+  lockOrganizationForStudentCapacity: vi.fn(),
+  lockOrganizationMemberEmail: vi.fn(),
   checkEmailsExistInOrg: vi.fn(),
   claimPendingOrganizationInvite: vi.fn(),
   createOrganizationInvite: vi.fn(),
   createOrganizationInviteAudit: vi.fn().mockResolvedValue(undefined),
   createOrganizationInviteAudits: vi.fn().mockResolvedValue(undefined),
-  createOrganizationMember: vi.fn(),
+  createOrganizationMember: vi.fn(async (values: Record<string, unknown>) => ({ id: 1, ...values })),
   createOrganizationMembers: vi.fn(),
   createLinkInvite: vi.fn(),
   getActivePendingOrgInviteForEmail: vi.fn(),
@@ -40,6 +44,8 @@ vi.mock('@cio/db/queries/organization', () => ({
 }));
 
 vi.mock('@cio/db/queries/course', () => ({
+  getCourseTitlesByIds: vi.fn(async () => new Map()),
+  getCoursesByGroupIds: vi.fn().mockResolvedValue([]),
   getCourseGroupIds: vi.fn().mockResolvedValue([]),
   getOrgCourseGroups: vi.fn().mockResolvedValue([]),
   getEnrollOnlyInLearningPathCourses: vi.fn().mockResolvedValue([])
@@ -58,6 +64,7 @@ vi.mock('@cio/db/queries/group', () => ({
   linkPendingStudentGroupMembers: vi.fn().mockResolvedValue([])
 }));
 vi.mock('@cio/db/queries/cohort', () => ({
+  getCohortsByOrg: vi.fn().mockResolvedValue([]),
   addCohortMember: vi.fn(async (data: Record<string, unknown>) => ({ id: 'cm-new', ...data })),
   getCohortMemberByProfileId: vi.fn().mockResolvedValue({ id: 'cm-1', roleId: 3 }),
   getCourseIdsByCohortIds: vi.fn().mockResolvedValue([]),
@@ -88,7 +95,16 @@ vi.mock('@api/services/course/path-gate', () => ({
   }))
 }));
 
+vi.mock('@cio/core/services/webhook/emit', () => ({
+  buildMemberSource: vi.fn(() => ({ type: 'invite' })),
+  emitCourseMemberAddedWebhookEvent: vi.fn().mockResolvedValue(undefined),
+  emitCourseWebhookEvent: vi.fn().mockResolvedValue(undefined),
+  emitCohortMemberWebhookEvent: vi.fn().mockResolvedValue(undefined),
+  emitOrganizationMemberWebhookEvent: vi.fn().mockResolvedValue(undefined),
+  emitWebhookEvent: vi.fn().mockResolvedValue(undefined)
+}));
 vi.mock('@api/services/organization/student-limit', () => ({
+  buildStudentMilestoneNotification: vi.fn(() => null),
   assertStudentCapacityOrThrow: vi.fn().mockResolvedValue(null),
   notifyStudentMilestone: vi.fn()
 }));
@@ -272,7 +288,8 @@ describe('acceptOrganizationInvite — path-only courses', () => {
       ['g-direct'],
       [{ profileId: USER.id, email: 'student@example.com' }],
       ROLE.STUDENT,
-      expect.anything()
+      expect.anything(),
+      { claimEmailOnlyRows: true }
     );
     expect(vi.mocked(bulkInsertDirectCourseGrants)).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -470,7 +487,7 @@ describe('acceptOrganizationInvite — replayed acceptance', () => {
       organization: { id: ORG_ID, siteName: 'acme', name: 'Acme' }
     } as never);
 
-    const result = await acceptOrganizationInviteById('invite-1', USER as never);
+    const result = await acceptOrganizationInviteById('invite-1', { ...USER, emailVerified: true } as never);
 
     expect(result.alreadyAccepted).toBe(true);
     expect(vi.mocked(enrollProfileCore)).not.toHaveBeenCalled();

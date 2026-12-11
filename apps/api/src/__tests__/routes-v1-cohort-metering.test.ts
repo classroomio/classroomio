@@ -74,6 +74,7 @@ vi.mock('@api/services/v1/cohorts/goals', () => ({
 }));
 vi.mock('@api/services/v1/cohorts/invites', () => ({
   invitePublicApiCohortStudentsService: mocks.ok(),
+  revokePublicApiCohortInviteService: mocks.ok(),
   assignPublicApiCohortStudentsService: mocks.ok(),
   getPublicApiCohortInviteLinkService: mocks.ok(),
   createPublicApiCohortInviteLinkService: mocks.ok(),
@@ -120,6 +121,7 @@ const CASES: [string, string, unknown, string][] = [
   ['PUT', `/cohorts/${C}`, { name: 'Renamed' }, 'update_cohort'],
   ['DELETE', `/cohorts/${C}`, undefined, 'delete_cohort'],
   ['POST', `/cohorts/${C}/invite`, { recipientCsv: 'email\na@test.dev' }, 'invite_students_to_cohort'],
+  ['POST', `/cohorts/${C}/invite/revoke`, { email: 'pending@test.dev' }, 'revoke_cohort_invite'],
   ['POST', `/cohorts/${C}/invite/assign`, { profileIds: [X] }, 'assign_students_to_cohort'],
   ['GET', `/cohorts/${C}/invite-link`, undefined, 'get_cohort_invite_link'],
   ['POST', `/cohorts/${C}/invite-link`, undefined, 'create_cohort_invite_link'],

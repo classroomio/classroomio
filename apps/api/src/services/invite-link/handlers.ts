@@ -79,12 +79,15 @@ type InviteLinkHandler = {
    * Runs inside the accept transaction, after org membership is written. Re-locks and
    * re-validates the resource so a concurrent close/archive can't slip past this
    * accept, then performs the durable membership write. Throws if no longer open.
+   * `identityProven` is the accepter's verified-email status and decides whether
+   * email-only rows may be claimed.
    */
   enrollMembership(
     tx: DbOrTxClient,
     context: TInviteLinkWithContext,
     profileId: string,
-    email: string
+    email: string,
+    identityProven: boolean
   ): Promise<InviteLinkEnrollResult>;
   /** Runs after the transaction commits. Best-effort: compliance backfill, cache invalidation, email. */
   afterCommit(
@@ -209,7 +212,7 @@ const courseHandler: InviteLinkHandler = {
     };
   },
 
-  async enrollMembership(tx, context, profileId, email) {
+  async enrollMembership(tx, context, profileId, email, identityProven) {
     const course = requireCourse(context);
     const locked = await lockCourseStatusForAccept(tx, course.id);
 
@@ -249,7 +252,8 @@ const courseHandler: InviteLinkHandler = {
         profileId,
         email
       },
-      tx
+      tx,
+      { claimEmailOnlyRows: identityProven }
     );
     const [createdMember] = enrolledMembers;
 
@@ -333,7 +337,7 @@ const cohortHandler: InviteLinkHandler = {
     };
   },
 
-  async enrollMembership(tx, context, profileId, email) {
+  async enrollMembership(tx, context, profileId, email, identityProven) {
     const cohort = requireCohort(context);
     const locked = await lockCohortStatusForAccept(tx, cohort.id);
 
@@ -345,7 +349,9 @@ const cohortHandler: InviteLinkHandler = {
 
     // Not `assignAudienceToCourses`: it filters to org-role STUDENT, silently skipping
     // org admins/tutors. Cohort role is independent of org role.
-    const createdMember = await insertCohortMemberIfAbsent({ cohortId: cohort.id, roleId, profileId, email }, tx);
+    const createdMember = await insertCohortMemberIfAbsent({ cohortId: cohort.id, roleId, profileId, email }, tx, {
+      claimEmailOnlyRows: identityProven
+    });
     const isFreshJoin = createdMember !== null;
 
     // Runs for existing members too, so re-opening the link repairs a partial join.
@@ -357,7 +363,9 @@ const cohortHandler: InviteLinkHandler = {
 
     const courseGroups = await getCourseGroupIds(cohortCourseIds, tx);
     const groupIds = courseGroups.map((mapping) => mapping.groupId).filter(Boolean) as string[];
-    const enrolledMembers = await enrollUsersInCourseGroups(groupIds, [{ profileId, email }], roleId, tx);
+    const enrolledMembers = await enrollUsersInCourseGroups(groupIds, [{ profileId, email }], roleId, tx, {
+      claimEmailOnlyRows: identityProven
+    });
     await ensureCohortCourseGrants(cohort.id, profileId, profileId, tx, cohortCourseIds);
 
     return { isFreshJoin, enrolledMembers, cohortMember: createdMember };

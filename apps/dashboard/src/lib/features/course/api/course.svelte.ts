@@ -454,6 +454,11 @@ export class CourseApi extends BaseApiWithErrors {
           snackbar.error(message);
         } else if (hasErrorCode(result, ErrorCodes.INVITE_RESTRICTED)) {
           this.inviteRestricted = true;
+        } else if (hasErrorCode(result, ErrorCodes.EMAIL_NOT_VERIFIED)) {
+          const message = t.get('invite.invitations.verify_to_accept');
+
+          this.errors = { ...this.errors, general: message };
+          snackbar.error(message);
         } else {
           snackbar.error(result.message);
         }

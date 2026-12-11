@@ -1,7 +1,9 @@
 import 'dotenv/config';
 
+import { randomUUID } from 'node:crypto';
+
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { eq } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 
 import { ROLE } from '@cio/utils/constants';
 
@@ -20,6 +22,8 @@ describe.skipIf(!hasDatabase)('listCourseStudentsService database pagination', (
     'student-7@pagination.test'
   ];
   const tutorEmails = ['tutor-1@pagination.test', 'tutor-2@pagination.test'];
+  const pendingStudentEmail = 'pending-student@pagination.test';
+  const profileIds: string[] = [];
 
   let organizationId = '';
   let groupId = '';
@@ -54,9 +58,30 @@ describe.skipIf(!hasDatabase)('listCourseStudentsService database pagination', (
 
     courseId = courseRow.id;
 
+    const insertProfile = async (email: string) => {
+      const profileId = randomUUID();
+      const uniqueEmail = email.replace('@', `+${suffix}@`);
+      await db.execute(sql`INSERT INTO "user" (id, name, email) VALUES (${profileId}, ${email}, ${uniqueEmail})`);
+      await db.execute(
+        sql`INSERT INTO profile (id, fullname, username, email) VALUES (${profileId}, ${email}, ${profileId}, ${uniqueEmail})`
+      );
+      profileIds.push(profileId);
+
+      return { profileId, email: uniqueEmail };
+    };
+
+    const students = [];
+    for (const email of studentEmails) students.push(await insertProfile(email));
+    const tutors = [];
+    for (const email of tutorEmails) tutors.push(await insertProfile(email));
+
+    studentEmails.splice(0, studentEmails.length, ...students.map((student) => student.email));
+    tutorEmails.splice(0, tutorEmails.length, ...tutors.map((tutor) => tutor.email));
+
     const memberRows = [
-      ...studentEmails.map((email) => ({ groupId, roleId: ROLE.STUDENT, email })),
-      ...tutorEmails.map((email) => ({ groupId, roleId: ROLE.TUTOR, email }))
+      ...students.map(({ profileId, email }) => ({ groupId, roleId: ROLE.STUDENT, profileId, email })),
+      ...tutors.map(({ profileId, email }) => ({ groupId, roleId: ROLE.TUTOR, profileId, email })),
+      { groupId, roleId: ROLE.STUDENT, email: pendingStudentEmail }
     ];
 
     await db.insert(schema.groupmember).values(memberRows);
@@ -75,9 +100,19 @@ describe.skipIf(!hasDatabase)('listCourseStudentsService database pagination', (
     if (organizationId) {
       await db.delete(schema.organization).where(eq(schema.organization.id, organizationId));
     }
+
+    if (profileIds.length > 0) {
+      await db.delete(schema.profile).where(inArray(schema.profile.id, profileIds));
+      await db.execute(
+        sql`DELETE FROM "user" WHERE id IN (${sql.join(
+          profileIds.map((id) => sql`${id}`),
+          sql`, `
+        )})`
+      );
+    }
   });
 
-  it('returns only students, one page at a time, with a consistent total', async () => {
+  it('returns only joined students, one page at a time, with a consistent total', async () => {
     const { listCourseStudentsService } = await import('@api/services/v1/courses/course');
 
     const firstPage = await listCourseStudentsService(organizationId, { courseId }, { page: 1, limit: 3 });
@@ -110,6 +145,7 @@ describe.skipIf(!hasDatabase)('listCourseStudentsService database pagination', (
     for (const tutorEmail of tutorEmails) {
       expect(returnedEmails).not.toContain(tutorEmail);
     }
+    expect(returnedEmails).not.toContain(pendingStudentEmail);
   });
 
   it('returns an empty page beyond the last one while keeping the total intact', async () => {

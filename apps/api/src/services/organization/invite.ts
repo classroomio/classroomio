@@ -1,11 +1,9 @@
-import type { TOrganizationmember } from '@cio/db/types';
-import { AppError, ErrorCodes } from '@api/utils/errors';
+import type { TOrganizationInvite } from '@cio/db/types';
+import type { TOrganizationInviteAcceptRow } from '@cio/db/queries/organization';
+import { AppError, ErrorCodes, membershipConflictError } from '@api/utils/errors';
 import {
   claimPendingOrganizationInvite,
   createOrganizationInvite,
-  createOrganizationInviteAudit,
-  createOrganizationInviteAudits,
-  createOrganizationMember,
   createOrganizationMembers,
   createLinkInvite,
   getActivePendingOrgInviteForEmail,
@@ -18,27 +16,21 @@ import {
   revokeActiveOrganizationInvitesByEmails,
   selectOrganizationInviteWithOrgByInviteId,
   selectOrganizationInviteWithOrgByTokenHash,
-  selectOrganizationMemberByOrgAndNormalizedEmail,
-  selectOrganizationMemberByOrgAndProfile,
-  setLinkInviteRevoked,
-  updateOrganizationMemberById
+  setLinkInviteRevoked
 } from '@cio/db/queries/organization';
 import { scheduleCourseRoleReconcile } from '@cio/core/services/organization/course-roles';
 import { invalidateOrgStats } from '@cio/core/utils/redis/org-stats-cache';
+import { emitOrganizationMemberWebhookEvent } from '@cio/core/services/webhook/emit';
 import {
-  emitCohortMemberWebhookEvent,
-  emitOrganizationMemberWebhookEvent,
-  emitWebhookEvent
-} from '@cio/core/services/webhook/emit';
+  enrollOrganizationInviteUserCore,
+  type TInviteEnrollmentResult
+} from '@cio/core/services/organization/invite-enrollment';
 
 import { ROLE } from '@cio/utils/constants';
 import { STUDENT_HOME_ENTRY_PATH } from '@cio/utils/lms';
-import type { TNewOrganizationInviteAudit } from '@db/types';
 import crypto from 'node:crypto';
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
-import { assertStudentCapacityOrThrow, notifyStudentMilestone } from './student-limit';
-import type { StudentMilestoneNotification } from './student-limit';
-import { buildTeamInviteLink, buildOrgInviteLink } from '@cio/core/config/dashboard-url';
+import { buildTeamInviteLink } from '@cio/core/config/dashboard-url';
 import {
   parseCourseIdsFromInviteMetadata,
   parseCohortIdsFromInviteMetadata,
@@ -46,23 +38,29 @@ import {
   parsePathIdsFromInviteMetadata
 } from '@api/utils/org';
 import {
-  enrollOrganizationInviteUserCore,
-  type TInviteEnrollmentResult
-} from '@cio/core/services/organization/invite-enrollment';
-import {
-  emitComplianceEnrollmentEvents,
-  ensureComplianceEnrollmentRecordsForProfiles
-} from '@api/services/course/compliance';
-import { scheduleLearningPathProgressSync } from '@api/services/learning-path/progress-sync-jobs';
-import {
   getProfileById,
   markUserAndProfileEmailVerified,
   setProfileFullnameIfUnset
 } from '@cio/db/queries/auth/profile';
 import { enqueueTransactionalEmail } from '@api/services/jobs';
-import { trackServerEvent, SERVER_EVENTS } from '@cio/tracking';
 import { buildEmailBranding, buildEmailFromName, sanitizeEmailSubject } from '@cio/email';
+import { ensureComplianceEnrollmentRecordsForProfiles } from '../course/compliance';
+import { assertStudentCapacityOrThrow } from './student-limit';
+import { scheduleLearningPathProgressSync } from '@api/services/learning-path/progress-sync-jobs';
+import { trackServerEvent, SERVER_EVENTS } from '@cio/tracking';
 import { captureLearnersEnrolled } from '@api/services/product-events';
+import { recordOrganizationInviteAudit, recordOrganizationInviteAudits } from './invite-audit';
+import {
+  bindProfileInOrg,
+  buildFulfilledSummary,
+  emitCourseMembersAdded,
+  emitInviteEnrollmentEvents,
+  recordCourseInviteAccepted,
+  runBindingSideEffects,
+  type TInviteFulfilment
+} from './invite-binding';
+
+export { recordOrganizationInviteAudits };
 
 type OrganizationInviteStatus = 'ACTIVE' | 'EXPIRED' | 'REVOKED' | 'ACCEPTED';
 
@@ -76,6 +74,7 @@ interface TInviteRequestContext {
 interface TAuthUser {
   id: string;
   email?: string | null;
+  emailVerified?: boolean | null;
 }
 
 /** Applies the name an admin entered at import time to the accepting profile; a name the person chose is kept. */
@@ -158,135 +157,36 @@ async function readInviteAfterOrganizationLock<T extends { invite: { organizatio
   return lockedInvite;
 }
 
-async function syncOrgMemberForOrgInvite(
-  tx: DbOrTxClient,
-  params: { organizationId: string; roleId: number; normalizedEmail: string; userId: string }
-): Promise<{
-  studentMilestoneNotification: StudentMilestoneNotification | null;
-  createdMember: TOrganizationmember | null;
-}> {
-  const orgMemberByEmail = await selectOrganizationMemberByOrgAndNormalizedEmail(
-    tx,
-    params.organizationId,
-    params.normalizedEmail
-  );
+const MAX_SUPERSEDED_HOPS = 10;
 
-  if (orgMemberByEmail) {
-    if (orgMemberByEmail.profileId && orgMemberByEmail.profileId !== params.userId) {
-      throw new AppError('This invite is linked to another account', ErrorCodes.UNAUTHORIZED, 403);
-    }
+function readSupersededBy(metadata: unknown): string | null {
+  if (!metadata || typeof metadata !== 'object') return null;
 
-    await updateOrganizationMemberById(tx, orgMemberByEmail.id, {
-      profileId: params.userId,
-      roleId: params.roleId,
-      email: params.normalizedEmail,
-      verified: true
-    });
+  const supersededBy = (metadata as Record<string, unknown>).supersededBy;
 
-    return { studentMilestoneNotification: null, createdMember: null };
-  }
-
-  const orgMemberByProfile = await selectOrganizationMemberByOrgAndProfile(tx, params.organizationId, params.userId);
-
-  if (orgMemberByProfile) {
-    await updateOrganizationMemberById(tx, orgMemberByProfile.id, {
-      roleId: params.roleId,
-      email: params.normalizedEmail,
-      verified: true
-    });
-
-    return { studentMilestoneNotification: null, createdMember: null };
-  }
-
-  let studentMilestoneNotification: StudentMilestoneNotification | null = null;
-  if (params.roleId === ROLE.STUDENT) {
-    studentMilestoneNotification = await assertStudentCapacityOrThrow(params.organizationId, 1, tx, {
-      deferNotification: true
-    });
-  }
-
-  const createdMember = await createOrganizationMember(
-    {
-      organizationId: params.organizationId,
-      roleId: params.roleId,
-      profileId: params.userId,
-      email: params.normalizedEmail,
-      verified: true
-    },
-    tx
-  );
-
-  return { studentMilestoneNotification, createdMember };
+  return typeof supersededBy === 'string' && supersededBy ? supersededBy : null;
 }
 
-const ORGANIZATION_INVITE_WEBHOOK_EVENTS: Partial<
-  Record<
-    TNewOrganizationInviteAudit['eventType'],
-    'organization.invite.created' | 'organization.invite.accepted' | 'organization.invite.revoked'
-  >
-> = {
-  CREATED: 'organization.invite.created',
-  ACCEPTED: 'organization.invite.accepted',
-  REVOKED: 'organization.invite.revoked'
-};
+/**
+ * Follows `supersededBy` from a replaced invite to the invite that replaced it, so a link from an earlier email keeps
+ * working. Returns the input row when it was not replaced.
+ */
+async function followSupersededInvite(
+  client: DbOrTxClient,
+  row: TOrganizationInviteAcceptRow
+): Promise<TOrganizationInviteAcceptRow> {
+  let current = row;
+  for (let hop = 0; hop < MAX_SUPERSEDED_HOPS; hop++) {
+    const successorId = current.invite.isRevoked ? readSupersededBy(current.invite.metadata) : null;
+    if (!successorId) return current;
 
-async function recordOrganizationInviteAudit(
-  inviteId: string,
-  organizationId: string,
-  eventType: TNewOrganizationInviteAudit['eventType'],
-  context: {
-    actorProfileId?: string | null;
-    targetEmail?: string | null;
-    ipAddress?: string | null;
-    userAgent?: string | null;
-    metadata?: Record<string, unknown>;
-  } = {}
-) {
-  await createOrganizationInviteAudit({
-    inviteId,
-    organizationId,
-    eventType,
-    actorProfileId: context.actorProfileId ?? null,
-    targetEmail: context.targetEmail ?? null,
-    ipAddress: context.ipAddress ?? null,
-    userAgent: context.userAgent ?? null,
-    metadata: context.metadata ?? {}
-  });
+    const successor = await selectOrganizationInviteWithOrgByInviteId(client, successorId);
+    if (!successor || successor.invite.organizationId !== row.invite.organizationId) return current;
 
-  const webhookEventType = ORGANIZATION_INVITE_WEBHOOK_EVENTS[eventType];
-
-  if (webhookEventType) {
-    await emitWebhookEvent(organizationId, webhookEventType, {
-      inviteId,
-      email: context.targetEmail ?? null,
-      actorProfileId: context.actorProfileId ?? null,
-      reason: typeof context.metadata?.reason === 'string' ? context.metadata.reason : null
-    });
+    current = successor;
   }
-}
 
-export async function recordOrganizationInviteAudits(rows: TNewOrganizationInviteAudit[]) {
-  await createOrganizationInviteAudits(rows);
-  await emitOrganizationInviteAuditWebhooks(rows);
-}
-
-/** Sends the webhooks for audit rows already written, e.g. inside a transaction that has since committed. */
-export async function emitOrganizationInviteAuditWebhooks(rows: TNewOrganizationInviteAudit[]) {
-  for (const row of rows) {
-    const webhookEventType = ORGANIZATION_INVITE_WEBHOOK_EVENTS[row.eventType];
-
-    if (!webhookEventType) continue;
-
-    const metadata = (row.metadata ?? {}) as Record<string, unknown>;
-    const reason = typeof metadata.reason === 'string' ? metadata.reason : null;
-
-    await emitWebhookEvent(row.organizationId, webhookEventType, {
-      inviteId: row.inviteId,
-      email: row.targetEmail ?? null,
-      actorProfileId: row.actorProfileId ?? null,
-      reason
-    });
-  }
+  return current;
 }
 
 const EMPTY_INVITE_ENROLLMENT: TInviteEnrollmentResult = {
@@ -298,22 +198,213 @@ const EMPTY_INVITE_ENROLLMENT: TInviteEnrollmentResult = {
   cohortMembers: []
 };
 
-async function emitInviteEnrollmentEvents(
-  organizationId: string,
-  actorProfileId: string,
-  enrollment: TInviteEnrollmentResult
-) {
-  await emitComplianceEnrollmentEvents(enrollment.complianceRecords);
-
-  for (const cohortMember of enrollment.cohortMembers) {
-    await emitCohortMemberWebhookEvent(
-      'cohort.member.added',
-      organizationId,
-      cohortMember.cohortId,
-      cohortMember,
-      actorProfileId
-    );
+async function enrollOrganizationInviteUser(
+  tx: DbOrTxClient,
+  params: {
+    courseIds: string[];
+    cohortIds: string[];
+    pathIds: string[];
+    organizationId: string;
+    profileId: string;
+    email: string;
+    roleId: number;
+    grantedByProfileId?: string;
+    identityProven: boolean;
   }
+): Promise<TInviteEnrollmentResult> {
+  return enrollOrganizationInviteUserCore(tx, {
+    ...params,
+    assertCapacity: assertStudentCapacityOrThrow,
+    ensureCompliance: (courseIds, profileIds, dbClient) =>
+      ensureComplianceEnrollmentRecordsForProfiles(courseIds, profileIds, dbClient ?? tx)
+  });
+}
+
+type TOrgInviteAcceptOptions = {
+  /** The token proves mailbox ownership; accept-by-id relies on the caller's verified email instead. */
+  provesEmail: boolean;
+};
+
+/**
+ * Accepts an organization invite for `user`: follows a replaced invite to its successor, binds the account in the
+ * organization (applying the invite's role on first acceptance), enrols the invite's courses and cohorts, and
+ * auto-accepts the person's other same-org student invites. Throws 403 for a revoked, foreign or other-email invite
+ * and 400 for an expired one.
+ */
+async function acceptOrganizationInviteWith(
+  loadRow: (client: DbOrTxClient) => Promise<TOrganizationInviteAcceptRow | null>,
+  user: TAuthUser,
+  context: TInviteRequestContext,
+  options: TOrgInviteAcceptOptions
+): Promise<{
+  organizationId: string;
+  roleId: number;
+  alreadyAccepted: boolean;
+  redirectTo: string;
+  fulfilled: TInviteFulfilment;
+}> {
+  if (!user.id || !user.email) {
+    throw new AppError('Authenticated user email is required', ErrorCodes.UNAUTHORIZED, 401);
+  }
+
+  const normalizedEmail = user.email.toLowerCase().trim();
+  const identityProven = options.provesEmail || user.emailVerified === true;
+
+  const result = await db.transaction(async (tx) => {
+    const loaded = await readInviteAfterOrganizationLock(tx, loadRow, 'Invalid invite');
+    const row = await followSupersededInvite(tx, loaded);
+
+    const status = getInviteStatus(row.invite);
+    if (status === 'REVOKED') {
+      throw new AppError('This invite has been revoked', ErrorCodes.UNAUTHORIZED, 403);
+    }
+    if (status === 'EXPIRED') {
+      throw new AppError('This invite has expired', ErrorCodes.VALIDATION_ERROR, 400);
+    }
+
+    const inviteEmail = row.invite.email ?? '';
+    if (inviteEmail.toLowerCase().trim() !== normalizedEmail) {
+      throw new AppError('This invite is for a different email address', ErrorCodes.UNAUTHORIZED, 403);
+    }
+
+    const alreadyAccepted = status === 'ACCEPTED';
+    const binding = await bindProfileInOrg(tx, {
+      orgId: row.invite.organizationId,
+      profileId: user.id,
+      email: normalizedEmail,
+      trigger: 'org-invite',
+      identityProven,
+      roleForNewMember: row.invite.roleId,
+      inviteRoleId: alreadyAccepted ? undefined : row.invite.roleId,
+      skipInviteIds: [row.invite.id]
+    });
+
+    if (!alreadyAccepted) {
+      const acceptedInvite = await claimPendingOrganizationInvite(tx, row.invite.id, user.id);
+
+      if (!acceptedInvite) {
+        throw new AppError('Invite is no longer available', ErrorCodes.VALIDATION_ERROR, 409);
+      }
+
+      await applyInvitedFullname(tx, user.id, row.invite.metadata);
+    }
+
+    if (options.provesEmail) {
+      await markUserAndProfileEmailVerified(user.id, tx);
+    }
+
+    const courseIds = parseCourseIdsFromInviteMetadata(row.invite.metadata);
+    const cohortIds = parseCohortIdsFromInviteMetadata(row.invite.metadata);
+    const pathIds = parsePathIdsFromInviteMetadata(row.invite.metadata);
+    // Replays are idempotent: an already-accepted invite enrolls nothing new.
+    // (Path share links stay reusable by design; org invites do not re-enroll.)
+    const enrollment = alreadyAccepted
+      ? EMPTY_INVITE_ENROLLMENT
+      : await enrollOrganizationInviteUser(tx, {
+          courseIds,
+          cohortIds,
+          pathIds,
+          organizationId: row.invite.organizationId,
+          profileId: user.id,
+          email: normalizedEmail,
+          roleId: row.invite.roleId,
+          grantedByProfileId: row.invite.createdByProfileId ?? undefined,
+          identityProven
+        });
+
+    return {
+      organization: row.organization,
+      invite: row.invite,
+      alreadyAccepted,
+      binding,
+      enrollment,
+      courseIds,
+      cohortIds,
+      pathIds
+    };
+  });
+
+  const organizationId = result.organization.id;
+
+  await runBindingSideEffects(result.binding, {
+    orgId: organizationId,
+    profileId: user.id,
+    email: normalizedEmail,
+    trigger: 'org-invite',
+    context
+  });
+  await emitCourseMembersAdded(result.enrollment.enrolledMembers, {
+    inviteId: result.invite.id,
+    actorProfileId: user.id
+  });
+  await emitInviteEnrollmentEvents(organizationId, user.id, result.enrollment);
+
+  if (!result.alreadyAccepted) {
+    await scheduleCourseRoleReconcile(organizationId, user.id);
+    await recordOrganizationInviteAudit(result.invite.id, organizationId, 'ACCEPTED', {
+      actorProfileId: user.id,
+      targetEmail: normalizedEmail,
+      ipAddress: context.ipAddress,
+      userAgent: context.userAgent,
+      metadata: {
+        alreadyAccepted: false,
+        skippedPathOnlyCourseIds: result.enrollment.skippedPathOnlyCourseIds
+      }
+    });
+
+    for (const courseId of result.courseIds) {
+      await recordCourseInviteAccepted({
+        inviteId: result.invite.id,
+        courseId,
+        profileId: user.id,
+        email: normalizedEmail,
+        metadata: {},
+        courseInviteRow: false
+      });
+    }
+  }
+
+  if (result.enrollment.enrolledMembers.length > 0 && result.invite.roleId === ROLE.STUDENT) {
+    await invalidateOrgStats(organizationId);
+    captureLearnersEnrolled(result.enrollment.enrolledMembers, 'org_invite');
+  }
+
+  if (result.invite.roleId === ROLE.STUDENT) {
+    for (const pathId of result.enrollment.enrolledPathIds) {
+      trackServerEvent({
+        eventType: SERVER_EVENTS.ENROLLMENT_COMPLETED,
+        orgId: organizationId,
+        userId: user.id,
+        props: { path: 'learning-path', learningPathId: pathId, source: 'org-invite' }
+      });
+      scheduleLearningPathProgressSync({ pathId, profileIds: [user.id] });
+    }
+  }
+
+  const fulfilledCourseIds = [...new Set([...result.courseIds, ...result.binding.fulfilled.courseIds])];
+  const fulfilledCohortIds = [...new Set([...result.cohortIds, ...result.binding.fulfilled.cohortIds])];
+  const fulfilledPathIds = [...new Set([...result.pathIds, ...result.binding.fulfilled.pathIds])];
+  const fulfilledByThisInvite = {
+    ...result.binding.fulfilled,
+    courseIds: fulfilledCourseIds,
+    cohortIds: fulfilledCohortIds,
+    pathIds: fulfilledPathIds
+  };
+  const fulfilled = await buildFulfilledSummary(organizationId, {
+    ...result.binding,
+    fulfilled: fulfilledByThisInvite
+  });
+  const siteName = result.organization.siteName || '';
+  const redirectTo =
+    result.invite.roleId === ROLE.STUDENT ? STUDENT_HOME_ENTRY_PATH : siteName ? `/org/${siteName}` : '/org';
+
+  return {
+    organizationId,
+    roleId: result.invite.roleId,
+    alreadyAccepted: result.alreadyAccepted,
+    redirectTo,
+    fulfilled
+  };
 }
 
 type TeamInviteResult = {
@@ -324,10 +415,6 @@ type TeamInviteResult = {
   failedEmails: string[];
 };
 
-/**
- * Creates secure organization role invites from org settings.
- * Invites are role-aware and tokenized; legacy payload links are not used.
- */
 export async function inviteTeamMembers(
   orgId: string,
   emails: string[],
@@ -364,7 +451,14 @@ export async function inviteTeamMembers(
   const newEmails = normalizedEmails.filter((email) => !membersByEmail.has(email));
   if (newEmails.length > 0) {
     const newMembers = newEmails.map((email) => ({ organizationId: orgId, email, roleId, verified: false }));
-    const createdMembers = await createOrganizationMembers(newMembers);
+    let createdMembers;
+    try {
+      createdMembers = await createOrganizationMembers(newMembers);
+    } catch (error) {
+      const conflict = membershipConflictError(error);
+      if (conflict) throw conflict;
+      throw error;
+    }
 
     for (const createdMember of createdMembers) {
       await emitOrganizationMemberWebhookEvent('organization.member.added', orgId, createdMember, invitedByProfileId);
@@ -499,20 +593,22 @@ export async function previewOrganizationInvite(token: string, context: TInviteR
     throw new AppError('Invalid invite link', ErrorCodes.NOT_FOUND, 404);
   }
 
-  await recordOrganizationInviteAudit(data.invite.id, data.invite.organizationId, 'PREVIEWED', {
-    targetEmail: data.invite.email,
+  const { invite } = await followSupersededInvite(db, { invite: data.invite, organization: data.organization });
+
+  await recordOrganizationInviteAudit(invite.id, invite.organizationId, 'PREVIEWED', {
+    targetEmail: invite.email,
     ipAddress: context.ipAddress,
     userAgent: context.userAgent
   });
 
   return {
     invite: {
-      id: data.invite.id,
-      roleId: data.invite.roleId,
-      roleLabel: getRoleLabel(data.invite.roleId),
-      email: data.invite.email,
-      expiresAt: data.invite.expiresAt,
-      status: getInviteStatus(data.invite)
+      id: invite.id,
+      roleId: invite.roleId,
+      roleLabel: getRoleLabel(invite.roleId),
+      email: invite.email,
+      expiresAt: invite.expiresAt,
+      status: getInviteStatus(invite)
     },
     organization: data.organization
   };
@@ -522,147 +618,14 @@ export async function previewOrganizationInvite(token: string, context: TInviteR
  * Authenticated acceptance for organization role invites.
  */
 export async function acceptOrganizationInvite(token: string, user: TAuthUser, context: TInviteRequestContext = {}) {
-  if (!user.id || !user.email) {
-    throw new AppError('Authenticated user email is required', ErrorCodes.UNAUTHORIZED, 401);
-  }
-
-  const normalizedEmail = user.email.toLowerCase().trim();
   const tokenHash = hashToken(token);
 
-  const result = await db.transaction(async (tx) => {
-    const row = await readInviteAfterOrganizationLock(
-      tx,
-      (client) => selectOrganizationInviteWithOrgByTokenHash(client, tokenHash),
-      'Invalid invite link'
-    );
-
-    const status = getInviteStatus(row.invite);
-    if (status === 'REVOKED') {
-      throw new AppError('This invite has been revoked', ErrorCodes.UNAUTHORIZED, 403);
-    }
-    if (status === 'EXPIRED') {
-      throw new AppError('This invite has expired', ErrorCodes.VALIDATION_ERROR, 400);
-    }
-
-    const inviteEmail = row.invite.email ?? '';
-    if (inviteEmail.toLowerCase().trim() !== normalizedEmail) {
-      throw new AppError('This invite is for a different email address', ErrorCodes.UNAUTHORIZED, 403);
-    }
-
-    const alreadyAccepted = status === 'ACCEPTED';
-    let studentMilestoneNotification: StudentMilestoneNotification | null = null;
-    let createdMember: TOrganizationmember | null = null;
-
-    if (!alreadyAccepted) {
-      ({ studentMilestoneNotification, createdMember } = await syncOrgMemberForOrgInvite(tx, {
-        organizationId: row.invite.organizationId,
-        roleId: row.invite.roleId,
-        normalizedEmail,
-        userId: user.id
-      }));
-
-      const acceptedInvite = await claimPendingOrganizationInvite(tx, row.invite.id, user.id);
-
-      if (!acceptedInvite) {
-        throw new AppError('Invite is no longer available', ErrorCodes.VALIDATION_ERROR, 409);
-      }
-
-      await applyInvitedFullname(tx, user.id, row.invite.metadata);
-    }
-
-    await markUserAndProfileEmailVerified(user.id, tx);
-
-    // Replays are idempotent: an already-accepted invite enrolls nothing new.
-    // (Path share links stay reusable by design; org invites do not re-enroll.)
-    const enrollment = alreadyAccepted
-      ? EMPTY_INVITE_ENROLLMENT
-      : await enrollOrganizationInviteUserCore(tx, {
-          courseIds: parseCourseIdsFromInviteMetadata(row.invite.metadata),
-          cohortIds: parseCohortIdsFromInviteMetadata(row.invite.metadata),
-          pathIds: parsePathIdsFromInviteMetadata(row.invite.metadata),
-          organizationId: row.invite.organizationId,
-          profileId: user.id,
-          email: normalizedEmail,
-          roleId: row.invite.roleId,
-          grantedByProfileId: row.invite.createdByProfileId,
-          assertCapacity: assertStudentCapacityOrThrow,
-          ensureCompliance: ensureComplianceEnrollmentRecordsForProfiles
-        });
-
-    return {
-      organization: row.organization,
-      invite: row.invite,
-      roleId: row.invite.roleId,
-      alreadyAccepted,
-      studentMilestoneNotification,
-      createdMember,
-      enrollment
-    };
-  });
-
-  if (result.createdMember) {
-    await emitOrganizationMemberWebhookEvent(
-      'organization.member.added',
-      result.organization.id,
-      result.createdMember,
-      user.id
-    );
-  }
-
-  await emitInviteEnrollmentEvents(result.organization.id, user.id, result.enrollment);
-
-  // Must run after commit: the reconcile reads the org role outside this transaction.
-  if (!result.alreadyAccepted) {
-    await scheduleCourseRoleReconcile(result.organization.id, user.id);
-  }
-
-  const siteName = result.organization.siteName || '';
-
-  if (!result.alreadyAccepted) {
-    await recordOrganizationInviteAudit(result.invite.id, result.invite.organizationId, 'ACCEPTED', {
-      actorProfileId: user.id,
-      targetEmail: normalizedEmail,
-      ipAddress: context.ipAddress,
-      userAgent: context.userAgent,
-      metadata: {
-        alreadyAccepted: false,
-        skippedPathOnlyCourseIds: result.enrollment.skippedPathOnlyCourseIds
-      }
-    });
-  }
-
-  if (result.enrollment.enrolledMembers.length > 0 && result.invite.roleId === ROLE.STUDENT) {
-    await invalidateOrgStats(result.invite.organizationId);
-    captureLearnersEnrolled(result.enrollment.enrolledMembers, 'org_invite');
-  }
-
-  if (!result.alreadyAccepted && result.invite.roleId === ROLE.STUDENT) {
-    for (const pathId of result.enrollment.enrolledPathIds) {
-      trackServerEvent({
-        eventType: SERVER_EVENTS.ENROLLMENT_COMPLETED,
-        orgId: result.invite.organizationId,
-        userId: user.id,
-        props: { path: 'learning-path', learningPathId: pathId, source: 'org-invite' }
-      });
-      // Prior work in the path's courses counts, so an effectively finished path completes now.
-      scheduleLearningPathProgressSync({ pathId, profileIds: [user.id] });
-    }
-  }
-
-  if (result.studentMilestoneNotification) {
-    notifyStudentMilestone(result.studentMilestoneNotification).catch((error) => {
-      console.error('notifyStudentMilestone error:', error);
-    });
-  }
-
-  const redirectTo = result.roleId === ROLE.STUDENT ? STUDENT_HOME_ENTRY_PATH : siteName ? `/org/${siteName}` : '/org';
-
-  return {
-    organizationId: result.organization.id,
-    roleId: result.roleId,
-    alreadyAccepted: result.alreadyAccepted,
-    redirectTo
-  };
+  return acceptOrganizationInviteWith(
+    (client) => selectOrganizationInviteWithOrgByTokenHash(client, tokenHash),
+    user,
+    context,
+    { provesEmail: true }
+  );
 }
 
 // ─── Link Invite ────────────────────────────────────────────────────────────
@@ -794,19 +757,27 @@ export async function acceptLinkInvite(token: string, user: TAuthUser, context: 
       throw new AppError('This invite link has been disabled', ErrorCodes.UNAUTHORIZED, 403);
     }
 
-    await syncOrgMemberForOrgInvite(tx, {
-      organizationId: row.invite.organizationId,
-      roleId: row.invite.roleId,
-      normalizedEmail,
-      userId: user.id
+    const binding = await bindProfileInOrg(tx, {
+      orgId: row.invite.organizationId,
+      profileId: user.id,
+      email: normalizedEmail,
+      trigger: 'org-invite',
+      identityProven: user.emailVerified === true,
+      roleForNewMember: row.invite.roleId,
+      inviteRoleId: row.invite.roleId
     });
 
-    await markUserAndProfileEmailVerified(user.id, tx);
-
-    return { organization: row.organization, roleId: row.invite.roleId, inviteId: row.invite.id };
+    return { organization: row.organization, roleId: row.invite.roleId, inviteId: row.invite.id, binding };
   });
 
-  // Must run after commit: the reconcile reads the org role outside this transaction.
+  await runBindingSideEffects(result.binding, {
+    orgId: result.organization.id,
+    profileId: user.id,
+    email: normalizedEmail,
+    trigger: 'org-invite',
+    context
+  });
+
   await scheduleCourseRoleReconcile(result.organization.id, user.id);
 
   await recordOrganizationInviteAudit(result.inviteId, result.organization.id, 'ACCEPTED', {
@@ -851,150 +822,22 @@ export async function getPendingOrgInviteForUser(orgId: string, email: string) {
 }
 
 /**
- * Accepts an organization invite by invite ID (for logged-in students with a pending invite).
- * Replicates the acceptance logic of acceptOrganizationInvite but looks up by invite ID instead of token.
+ * Accepts an organization invite by id for a signed-in user whose verified email the invite names. Throws 403 for an
+ * unverified email.
  */
 export async function acceptOrganizationInviteById(
   inviteId: string,
   user: TAuthUser,
   context: TInviteRequestContext = {}
 ) {
-  if (!user.id || !user.email) {
-    throw new AppError('Authenticated user email is required', ErrorCodes.UNAUTHORIZED, 401);
+  if (!user.emailVerified) {
+    throw new AppError('Verify your email address to accept this invite', ErrorCodes.FORBIDDEN, 403);
   }
 
-  const normalizedEmail = user.email.toLowerCase().trim();
-
-  const result = await db.transaction(async (tx) => {
-    const row = await readInviteAfterOrganizationLock(
-      tx,
-      (client) => selectOrganizationInviteWithOrgByInviteId(client, inviteId),
-      'Invalid invite'
-    );
-
-    const status = getInviteStatus(row.invite);
-    if (status === 'REVOKED') {
-      throw new AppError('This invite has been revoked', ErrorCodes.UNAUTHORIZED, 403);
-    }
-
-    if (status === 'EXPIRED') {
-      throw new AppError('This invite has expired', ErrorCodes.VALIDATION_ERROR, 400);
-    }
-
-    const inviteEmailById = row.invite.email ?? '';
-    if (inviteEmailById.toLowerCase().trim() !== normalizedEmail) {
-      throw new AppError('This invite is for a different email address', ErrorCodes.UNAUTHORIZED, 403);
-    }
-
-    const alreadyAccepted = status === 'ACCEPTED';
-    let studentMilestoneNotification: StudentMilestoneNotification | null = null;
-    let createdMember: TOrganizationmember | null = null;
-
-    if (!alreadyAccepted) {
-      ({ studentMilestoneNotification, createdMember } = await syncOrgMemberForOrgInvite(tx, {
-        organizationId: row.invite.organizationId,
-        roleId: row.invite.roleId,
-        normalizedEmail,
-        userId: user.id
-      }));
-
-      const acceptedInvite = await claimPendingOrganizationInvite(tx, row.invite.id, user.id);
-
-      if (!acceptedInvite) {
-        throw new AppError('Invite is no longer available', ErrorCodes.VALIDATION_ERROR, 409);
-      }
-
-      await applyInvitedFullname(tx, user.id, row.invite.metadata);
-    }
-
-    await markUserAndProfileEmailVerified(user.id, tx);
-
-    // Replays are idempotent: an already-accepted invite enrolls nothing new.
-    // (Path share links stay reusable by design; org invites do not re-enroll.)
-    const enrollment = alreadyAccepted
-      ? EMPTY_INVITE_ENROLLMENT
-      : await enrollOrganizationInviteUserCore(tx, {
-          courseIds: parseCourseIdsFromInviteMetadata(row.invite.metadata),
-          cohortIds: parseCohortIdsFromInviteMetadata(row.invite.metadata),
-          pathIds: parsePathIdsFromInviteMetadata(row.invite.metadata),
-          organizationId: row.invite.organizationId,
-          profileId: user.id,
-          email: normalizedEmail,
-          roleId: row.invite.roleId,
-          grantedByProfileId: row.invite.createdByProfileId,
-          assertCapacity: assertStudentCapacityOrThrow,
-          ensureCompliance: ensureComplianceEnrollmentRecordsForProfiles
-        });
-
-    return {
-      organization: row.organization,
-      invite: row.invite,
-      roleId: row.invite.roleId,
-      alreadyAccepted,
-      studentMilestoneNotification,
-      createdMember,
-      enrollment
-    };
-  });
-
-  if (result.createdMember) {
-    await emitOrganizationMemberWebhookEvent(
-      'organization.member.added',
-      result.invite.organizationId,
-      result.createdMember,
-      user.id
-    );
-  }
-
-  await emitInviteEnrollmentEvents(result.invite.organizationId, user.id, result.enrollment);
-
-  if (!result.alreadyAccepted) {
-    // Must run after commit: the reconcile reads the org role outside this transaction.
-    await scheduleCourseRoleReconcile(result.invite.organizationId, user.id);
-
-    await recordOrganizationInviteAudit(result.invite.id, result.invite.organizationId, 'ACCEPTED', {
-      actorProfileId: user.id,
-      targetEmail: normalizedEmail,
-      ipAddress: context.ipAddress,
-      userAgent: context.userAgent,
-      metadata: {
-        alreadyAccepted: false,
-        skippedPathOnlyCourseIds: result.enrollment.skippedPathOnlyCourseIds
-      }
-    });
-  }
-
-  if (result.enrollment.enrolledMembers.length > 0 && result.invite.roleId === ROLE.STUDENT) {
-    await invalidateOrgStats(result.invite.organizationId);
-    captureLearnersEnrolled(result.enrollment.enrolledMembers, 'org_invite');
-  }
-
-  if (!result.alreadyAccepted && result.invite.roleId === ROLE.STUDENT) {
-    for (const pathId of result.enrollment.enrolledPathIds) {
-      trackServerEvent({
-        eventType: SERVER_EVENTS.ENROLLMENT_COMPLETED,
-        orgId: result.invite.organizationId,
-        userId: user.id,
-        props: { path: 'learning-path', learningPathId: pathId, source: 'org-invite' }
-      });
-      // Prior work in the path's courses counts, so an effectively finished path completes now.
-      scheduleLearningPathProgressSync({ pathId, profileIds: [user.id] });
-    }
-  }
-
-  if (result.studentMilestoneNotification) {
-    notifyStudentMilestone(result.studentMilestoneNotification).catch((error) => {
-      console.error('notifyStudentMilestone error:', error);
-    });
-  }
-
-  const siteName = result.organization.siteName || '';
-  const redirectTo = result.roleId === ROLE.STUDENT ? STUDENT_HOME_ENTRY_PATH : siteName ? `/org/${siteName}` : '/org';
-
-  return {
-    organizationId: result.organization.id,
-    roleId: result.roleId,
-    alreadyAccepted: result.alreadyAccepted,
-    redirectTo
-  };
+  return acceptOrganizationInviteWith(
+    (client) => selectOrganizationInviteWithOrgByInviteId(client, inviteId),
+    user,
+    context,
+    { provesEmail: false }
+  );
 }

@@ -30,6 +30,14 @@
     InviteLinkSection
   } from '$features/people/components';
   import { pathInviteLinkApi, pathMembersApi, isQueuedAddMembersResult } from '$features/learning-path/api';
+  import InviteOutcomeList from '$features/course/components/people/invite-outcome-list.svelte';
+  import {
+    ASSIGN_OUTCOME_LABEL_KEYS,
+    COURSE_INVITE_OUTCOME_LABEL_KEYS,
+    getCourseInviteOutcomeLabelKey,
+    getFailedDeliveryEmails,
+    type InviteOutcomeRow
+  } from '$features/course/components/people/invite-utils';
   import { UpgradeBanner } from '$features/ui';
 
   interface Props {
@@ -89,6 +97,8 @@
 
   let isLoadingStudents = $state(false);
   let activeTab = $state<'tutors' | 'students' | 'link'>('students');
+  let assignOutcomes = $state<InviteOutcomeRow[]>([]);
+  let inviteOutcomes = $state<InviteOutcomeRow[]>([]);
   let queuedJobId = $state<string | null>(null);
   let activeQueuedToastId: string | null = null;
 
@@ -302,15 +312,22 @@
       return;
     }
 
-    const result = await orgApi.assignAudienceToCourses({
+    assignOutcomes = [];
+    const response = await orgApi.assignAudienceToCourses({
       profileIds,
       courseIds: [courseId],
       sendEmail
     });
 
-    if (!result) {
+    if (!response?.data) {
       return;
     }
+
+    const emailByProfileId = new Map(availableStudents.map((student) => [student.profileId, student.email]));
+    assignOutcomes = (response.data.details ?? []).map((detail) => ({
+      email: detail.email ?? emailByProfileId.get(detail.profileId ?? '') ?? '',
+      labelKey: ASSIGN_OUTCOME_LABEL_KEYS[detail.status] ?? 'course.navItem.people.invite_modal.outcomes.invited'
+    }));
 
     await courseApi.refreshCourse(courseId, $profile.id);
     onMembersChanged?.();
@@ -332,18 +349,28 @@
       return;
     }
 
-    const response = await orgApi.importAudienceMembers({
-      recipientCsv,
-      courseIds: [courseId],
-      sendEmail
-    });
+    inviteOutcomes = [];
+    const invite = await peopleApi.createStudentInvite(courseId, { recipientCsv, sendEmail });
 
-    if (!response) {
-      return;
+    if (!invite) {
+      return false;
     }
+
+    const failedEmails = getFailedDeliveryEmails(invite.delivery);
+    const recipientOutcomes = invite.recipients.map((recipient) => ({
+      email: recipient.email,
+      labelKey: getCourseInviteOutcomeLabelKey(recipient, failedEmails)
+    }));
+    const duplicateOutcomes = invite.duplicatesSkipped.map((email) => ({
+      email,
+      labelKey: COURSE_INVITE_OUTCOME_LABEL_KEYS.duplicate
+    }));
+    inviteOutcomes = [...recipientOutcomes, ...duplicateOutcomes];
 
     await courseApi.refreshCourse(courseId, $profile.id);
     onMembersChanged?.();
+
+    return true;
   }
 
   async function generateInviteLink() {
@@ -408,6 +435,8 @@
 
   function closeModal() {
     selectedIds = [];
+    assignOutcomes = [];
+    inviteOutcomes = [];
     goto(resolve(page.url.pathname, {}));
   }
 
@@ -525,6 +554,7 @@
               onSearchValueChange={handleStudentSearch}
               onAssign={assignExistingStudents}
             />
+            <InviteOutcomeList titleKey="course.navItem.people.invite_modal.outcomes.title" items={assignOutcomes} />
           {/if}
 
           {#if $isStudentLimitReached}
@@ -538,6 +568,7 @@
             descriptionKey={bulkDescriptionKey}
             submitKey={bulkSubmitKey}
           />
+          <InviteOutcomeList titleKey="course.navItem.people.invite_modal.outcomes.title" items={inviteOutcomes} />
         </div>
       </UnderlineTabs.Content>
 
