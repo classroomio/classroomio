@@ -53,7 +53,8 @@ const { data } = await res.json();
 - **[Organization](/api/reference#audience)**: your audience (students) and your team.
 - **[Courses](/api/reference#courses)**: courses and their settings, sections, lessons, exercises, members, invites, submissions, and certificates.
 - **[Cohorts](/api/reference#cohorts)**: cohorts and their members, courses, invites, goals, and newsfeed.
-- **[Learning paths](/api/reference#learning-paths)**: learning paths and their settings, courses, members, invite link, and issued certificates (path analytics is under [Analytics](/api/analytics)). Certificate previews, self-enrollment and a learner's own certificate download stay in the app; `GET /enrolled?kind=learning_path` returns the paths the key creator is enrolled in.
+- **[Learning paths](/api/reference#learning-paths)**: learning paths and their settings, courses, members, invite link, and issued certificates (path analytics is under [Analytics](/api/analytics)). Certificate previews, self-enrollment and a learner's own certificate download stay in the app.
+- **[Enrolled](/api/reference#enrolled)**: `GET /enrolled` returns the key creator's own unfinished courses and learning paths, the list on their My Learning page. Filter with `status`, `kind` and `search`, and order with `sort` (`recent`, `name`, `progress` or `enrolled`) and `order`. It needs the `course:read` scope.
 - **[SCORM](/api/scorm)**: SCORM packages, activities, completion rules and learner results.
 - **[Analytics](/api/analytics)**: Academy, Marketing, and Compliance, plus course, cohort, learning path, and student analytics, queries, dashboard snapshots, and students paging.
 - **[Media](/api/reference#public-api-assets)**: video, document and image uploads for lessons, exercises, courses and the organization.

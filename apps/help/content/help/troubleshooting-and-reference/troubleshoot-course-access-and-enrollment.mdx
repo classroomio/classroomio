@@ -4,7 +4,7 @@ description: Find why a student cannot open, join, or continue through a course.
 last_reviewed: '2026-10-23'
 ---
 
-A student may be blocked because they are in the wrong account, the course is unavailable or not open for enrollment, an invitation or payment is incomplete, or an item is not released yet or is locked by progression rules. First identify whether the whole course or only one lesson or exercise is inaccessible.
+A student may be blocked because they are in the wrong account, the course is unavailable or not open for enrollment, an invitation or payment is incomplete, an item is not released yet or is locked by progression rules, or the course is part of a learning path that opens its courses in order. First identify whether the whole course or only one lesson or exercise is inaccessible.
 
 ![Student course outline with locked items and progress](../learner-guides/images/understand-locked-content-and-progression/overview.webp)
 
@@ -15,6 +15,10 @@ Ask the student to sign in with the email address and academy URL used for the i
 As an administrator or course tutor, confirm that the course is published and review its enrollment and visibility settings. Check whether self-enrollment is enabled or the course is **Private**, whether organization signup rules restrict new accounts, and whether the student is already on the course's **People** list. A landing-page preview does not prove that a signed-out visitor can enroll; test the live academy URL.
 
 For the full set of controls, see [Course enrollment access](/manage-students/enrollment-access-control) and [Preview and publish a course landing page](/publish-and-brand/preview-and-publish-a-course-landing-page).
+
+## If the course page says Complete the previous course first
+
+The course is in a learning path that unlocks its courses in order, and the student hasn't finished every course before it. Every item is locked, and the page names the first unfinished course and the path. Ask the student to finish the courses before this one, or give them their own access to this course with **Audience → Actions → Assign to Courses** (the course's **People** invite list doesn't offer students who are already on the course). The result counts them as already having access, but the course opens for them. A course with **Enroll only in Learning Path** turned on can't be assigned this way: it opens once the student finishes the earlier courses in the path, when you turn off **Unlock courses in order** on the path's **Courses** page (this opens every course in the path for all of its students), or after you turn off **Enroll only in Learning Path** on the course and assign it.
 
 ## If only an item is locked
 

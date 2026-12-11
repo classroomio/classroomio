@@ -17,7 +17,7 @@ The prototypes in [`prototypes/learning-paths/`](../../prototypes/learning-paths
 
 Path-specific only (do not look to courses for these): ordered course list and sequential unlock, bundle price and savings, path hub / journey spine, in-course path ribbon, learner course URL `/paths/[publicId]/courses/[courseId]/*` (same children as `/courses/[courseId]/*`), `course.enrollOnlyInLearningPath`, path certificate as a second credential, `course_enrollment_grant` origin, public path landing sections that courses do not have.
 
-**Shared course UI.** Lesson player, exercise player, course header, content list, Ask AI, and the rest of taking a course are the existing course components — independent `/courses/[courseId]/lessons` and path taking mount the same pages. Path route files are thin. Path-only chrome is the ribbon, lock state, and hub back-link. Do not fork `lessons/+page.svelte` (or any course player page) into a paths folder.
+**Shared course UI.** Lesson player, exercise player, course header, content list, Ask AI, and the rest of taking a course are the existing course components — independent `/courses/[courseId]/lessons` and path taking mount the same pages. Path route files are thin. Path-only chrome is the ribbon and hub back-link. A course the path still locks sends a path-URL visit to the hub; at `/courses/[courseId]/*` it shows the outline with every item locked and the shared locked notice (`StudentContentLockedNotice`). Do not fork `lessons/+page.svelte` (or any course player page) into a paths folder.
 
 ### Shared patterns — implement like courses
 
@@ -29,7 +29,7 @@ Path-specific only (do not look to courses for these): ordered course list and s
 | Settings | `courses/[id]/settings`: `Field.Group` / `Field.Set` / `Field.Separator`, `isPublished` `Switch`, `UnsavedChanges`, `Page.SettingsActions` |
 | People / enrolment | `courses/[id]/people`: header Add → `?add=true` → `invitation-modal` (existing members, bulk email, invite link), `Search` + role `Select`, table (Learner, Progress, Stage, Last login, Enrolled at, actions) |
 | Drag reorder | Lessons: **Start reorder / End reorder** toggle + `svelte-dnd-action` (`dndzone`); persist when reorder mode ends. Not always-on drag |
-| LMS list | `/lms/mylearning`: one page, existing In progress / Complete tabs, **grid only**. Mixed cards: path card vs course card (different components). Course cards = live **non-path** grant only |
+| LMS list | `/lms/mylearning`: one page, one server-ordered list of unfinished paths and courses (see **My Learning** below). Mixed cards: path card vs course card (different components). Course cards = live grant for a course outside every joined path |
 | Org nav | `org-navigation.ts` content group, same listing patterns as Courses |
 | Public catalog | `(org-site)/courses` and course landing composer — extend, do not restyle from `landing-theme.css` unless the public course page already does that |
 | Landing editor (path public page) | `courses/[id]/landingpage`: full-screen overlay (`fixed inset-0`), left `Sidebar` section list, right live `CourseLandingPage` preview in `editMode`, `setLandingPageEditContext` click-to-select, `UnsavedChanges`. Not a settings form inside the workspace. Path-specific sections only (visitor access, FAQ, sequential course series, bundle savings) |
@@ -50,7 +50,7 @@ Do not implement these as specified in the prototype. Use the course pattern ins
 | Admin listing restyled as student cards (`.apath-card`, `.lp-row`, glass badges) | Admin courses already have `CourseCardList` / `CourseListRow` | Reuse those list/card components; add path fields (course count, etc.) |
 | Prototype pill/chip Filters (`.filter-pill`, “Clear all”, no Apply) | Courses use `CourseFilterPopover` + `SortSelect` | Same popover/select components, path-specific filter groups |
 | Grid/List on LMS My Learning | LMS course list is **grid only** (`isLMS` hides the toggle) | Same: no view toggle on LMS |
-| My Learning rebuilt (Currently Learning hero, Explore More strip, sidebar expand Paths/Courses, in-progress+completed mixed with a Status filter) | LMS My Learning is `UnderlineTabs` In progress / Complete + `CoursesPage` | Extend those tabs/pages to include paths. Do not redesign LMS home or My Learning in this feature |
+| My Learning rebuilt (Currently Learning hero, Explore More strip, sidebar expand Paths/Courses, in-progress+completed mixed with a Status filter) | LMS My Learning is `UnderlineTabs` In progress / Complete + `CoursesPage` | Extend those tabs/pages to include paths. Do not redesign LMS home or My Learning in this feature. Later shipped: one list with a Currently Learning hero, Grid/List and a Status filter without Completed |
 | Dashboard redesign (drop Recent Activity, 3-up Current Learning, etc.) | Not path-specific | Out of scope. LMS home stays as shipped |
 | Explore rebuilt (Content Type sections, Difficulty/Duration pills, no Sort) | Explore is courses + search + `SortSelect` | Add paths to the existing Explore page; keep its toolbar |
 | “No three-dot menu on any path card” | Course cards/rows have a context menu | Keep the same menu pattern; path-specific actions go there |
@@ -94,9 +94,9 @@ Let orgs package multiple courses into an **ordered, sequentially unlocked, bund
 
 1. **New entity, separate from Programs.** `learning_path` is its own table set. Programs remain unchanged (cohort hub + newsfeed). No migration.
 2. **Terminology**: "Learning Path" everywhere (admin, LMS, public site).
-3. **Self-enrollment with bundle pricing.** A published, non-private path is public on the org landing site with one price. Enrolling (buy or free) writes path membership and grants STUDENT members access to every path course; under sequential unlock, later courses stay locked until the previous one is finished (checked when a course is opened).
+3. **Self-enrollment with bundle pricing.** A published, non-private path is public on the org landing site with one price. Enrolling (buy or free) writes path membership and grants STUDENT members access to every path course; under sequential unlock, later courses stay locked until every earlier course is finished (checked when a course is opened).
 4. **Show savings.** The public page shows the bundle price against the summed individual course prices ("$199 ~~$280~~ · Save $81 (29%)"). Toggleable per path.
-5. **Unlock rule = lessons + exercises.** Course N+1 unlocks when course N has every lesson complete AND every exercise submitted/passed. Sequential unlocking is a per-path toggle (off = take in any order).
+5. **Unlock rule = earlier courses complete.** A course unlocks when every earlier course in the path is complete under its own completion rules (required lessons, exercises and SCORM activities), read from the recorded course completion. A course with no required items counts as complete once the learner reaches it (it is unlocked); until then it is locked and counts for nothing. A live non-path grant bypasses the lock, and so does the learner's own recorded completion of the course. Sequential unlocking is a per-path toggle (off = take in any order). **Unpublished path courses are hidden from learners**: not listed, numbered or counted, never blocking later courses, and not needed to finish the path (#1727). Grants, compliance and the team's course list still cover them. **A finished path stays finished** when courses are added or published later; nothing reopens it: not a progress reset, a lapsed compliance cycle, an unpublished or reordered course, or removing and re-adding the member (decided 2026-12-11).
 6. **Path certificate is a teacher toggle** with its own workspace nav item (same place as course certificates); issued automatically on full completion; appears in the learner's LMS Certificates page.
 7. **Teacher workspace sidebar**, same shell as `CourseSidebar` (not horizontal tabs): Courses (ordering; **default** at `/paths/[publicId]`, like `/courses/[id]` → lessons), People, Analytics, Landing page, Certificate, Settings. Plus a **Setup subpage** at `/paths/[publicId]/setup` (org setup chrome — not a replacement for the create modal). **No path newsfeed** (Programs covers cohort communication). Teachers do not view or take a course “through” the path. They edit a course at `/courses/[courseId]/…`. Path-wide funnel is `/paths/[publicId]/analytics`.
 8. **Visitor access is teacher-configurable**: teaser only / full syllabus / syllabus + preview lessons.
@@ -105,7 +105,7 @@ Let orgs package multiple courses into an **ordered, sequentially unlocked, bund
 11. **Course independence is a course-level switch.** A course can sit in multiple paths. `course.enrollOnlyInLearningPath` default **false** (still independently enrollable). When **true**, learners cannot take it on its own: public `/course/[slug]/enroll`, Explore, course invite links, and course People → Add are rejected. Access is a live `LEARNING_PATH` grant. Turning the flag on does not revoke existing independent grants. Removing a course from a path or a learner from a path never deletes `groupmember` rows or progress.
 12. **Publish flag, not a status enum.** Same paradigm as `course.isPublished`: a boolean. Unpublished paths are hidden from the public catalog and reject self-enrollment. Already-enrolled learners keep access; teachers can still add members from the People page while building. No Draft / Archived / Published enum. A separate `isPrivate` flag, like `course.isPrivate`, hides a path from the landing page, catalog and Explore, 404s its public page, and forces self-enrollment off; learners join by invite link or when staff enroll them. Publishing a path publishes its unpublished courses that the publisher teaches or administers; templates, compliance courses without a deadline and paid courses without a payment link stay unpublished; an API key or MCP connection with neither `course:write` nor `public_api:*` publishes only the path; publishing an already published path leaves its courses alone; unpublishing a path leaves its courses as they are.
 13. **Dashboard/LMS path URLs use `publicId`, not UUID.** `learning_path.id` stays UUID PK; FKs stay on `id`. `publicId` is 8 mixed-case `[0-9A-Za-z]` (e.g. `1GlQpMod`), globally unique, immutable, generated at insert. Public org-site stays `/path/[slug]`. Course ids in nested taking stay UUID.
-14. **A path visit mounts the whole course tree under the path:** `/paths/[publicId]/courses/[courseId]/*` is the same children as `/courses/[courseId]/*` (`/`, `lessons`, `exercises`, `certificates`, `marks`, …). Shared course pages; ribbon binds to `publicId`. Independent taking stays `/courses/[courseId]/*`. Same `/paths/[publicId]` is the teacher Courses page and the learner hub (role split). Teachers edit a course at `/courses/[courseId]/*`, not under the path.
+14. **A path visit mounts the whole course tree under the path:** `/paths/[publicId]/courses/[courseId]/*` is the same children as `/courses/[courseId]/*` (`/`, `lessons`, `exercises`, `certificates`, `marks`, …). Shared course pages; ribbon binds to `publicId`. Independent taking stays `/courses/[courseId]/*`. `/paths/[publicId]` is the teacher Courses page; a learner who opens it is sent to the learner hub at `/lms/paths/[publicId]`. Teachers edit a course at `/courses/[courseId]/*`, not under the path.
 15. **Setup is a workspace subpage.** `/paths/[publicId]/setup` copies org `/org/[slug]/setup` (`Page.*`, `Item.*`, progress). Create is still `?create=true` modal, then this page. Incomplete chip in the path workspace links here. Courses do not have this yet; `/courses/[id]/setup` can follow the same pattern later.
 16. **Path membership always grants courses to students.** Any path membership grants the path’s courses to STUDENT members via live `LEARNING_PATH` grants. Adding a course to a path grants it to existing STUDENT members. Tutors get the path membership but no course grants. Sequential unlock is still enforced when a course is opened (assertCourseNotLockedForStudent).
 
@@ -115,7 +115,7 @@ Let orgs package multiple courses into an **ordered, sequentially unlocked, bund
 
 - LMS sidebar rewrite (Assignments rename, hide Cohorts, My Learning expand-group, new mobile drawer)
 - LMS home redesign (drop Recent Activity, 3-up Current Learning, new dashboard chrome)
-- My Learning rebuild (hero card, Explore More strip, Grid/List, Status filter mixing in-progress+completed, sidebar content-type switch)
+- My Learning rebuild (hero card, Explore More strip, Grid/List, Status filter mixing in-progress+completed, sidebar content-type switch). The hero, Grid/List and a Status filter without Completed later shipped; finished work moved to Certificates
 - Explore rebuild (drop Sort, pill filters, Content Type sections, glass badges, no kebab)
 - Admin listing rebuild (metric cards, dual Create CTAs, `.apath-card` / `.lp-row`, pill filters, no context menu)
 - Prototype CSS (`app-theme.css` glass badges, `.ring`, pill progress, “View more” microcopy, button `color` rules)
@@ -141,8 +141,8 @@ The prototype HTML remains useful for **path-specific** surfaces (path hub, in-c
 
 1. A visitor can discover a path on the org landing page, read a full Coursera-style path page, and self-enroll (paid or free).
 2. Enrolling in a path creates path membership and grants STUDENT members every path course; sequential unlock is enforced when a course is opened, not by withholding grants.
-3. A learner has **one** My Learning page: path cards (membership) and course cards (non-path grants only), different card components. Path hub at `/paths/[publicId]`.
-4. Opening a course from a path uses `/paths/[publicId]/courses/[courseId]/*` (same course pages as `/courses/[courseId]/*`, plus that path’s ribbon). Independent taking (when `enrollOnlyInLearningPath` is false) stays `/courses/[courseId]/*` with no ribbon.
+3. A learner has **one** My Learning page: path cards (membership) and course cards (live grants for courses outside every joined path), different card components. Path hub at `/lms/paths/[publicId]`.
+4. Opening a course from a path uses `/paths/[publicId]/courses/[courseId]/*` (same course pages as `/courses/[courseId]/*`, plus that path’s ribbon). Opening the course any other way uses `/courses/[courseId]/*` with no ribbon, whatever `enrollOnlyInLearningPath` is set to.
 5. Teachers create a path the same way they create a course (`?create=true` modal, title + description), then land on `/paths/[publicId]/setup`. Workspace default after that is the Courses page at `/paths/[publicId]`: order courses (Start/End reorder like lessons), People (`invitation-modal`), Settings (`Page.SettingsActions`), landing editor, certificate, analytics. They do not open a course through the path.
 6. Completing all courses issues the path certificate (when enabled).
 7. Programs, standalone courses, and existing enrollments are untouched (zero regression).
@@ -191,22 +191,24 @@ The prototype HTML remains useful for **path-specific** surfaces (path hub, in-c
 
 **Shared LMS chrome stays as shipped.** `lms-navigation.ts` is not redesigned. Paths are **not** a second sidebar item. LMS home, Exercises, Community, and Settings pages are out of scope.
 
-**My Learning** (`/lms/mylearning`) — **same URL as today**, not renamed or moved. One page, to avoid two libraries of the same work. Existing In progress / Complete `UnderlineTabs`, `Search`, **grid only**. The grid mixes two card types (different components, not the same course card with a badge):
+**My Learning** (`/lms/mylearning`) — **same URL as today**, not renamed or moved. One page, to avoid two libraries of the same work. One list of unfinished paths and courses in the server's order: Currently Learning hero, search, a Filter with Recent activity / Name / Progress / Date enrolled and Status All / Not started / In progress, a grid/list toggle, and 12 per page with Load more. Finished items move to Certificates. The list mixes two card types (different components, not the same course card with a badge):
 
-- **Path card** — one per path membership (course count, path progress). Opens `/paths/[publicId]`. Does not explode into five course cards.
-- **Course card** — only courses with a live **non-path** grant (`SELF_ENROLL`, `INVITE`, `ADMIN_ADD`, `COHORT`, …). Opens `/courses/[courseId]/lessons`. Path-granted-only courses do not appear here, even after they unlock.
+- **Path card** — one per path membership (course count, path progress). Opens `/lms/paths/[publicId]`. Does not explode into five course cards.
+- **Course card** — only courses with a live grant that are not in any path the learner has joined. A course in a joined path folds into that path's card, whatever its grants, even after it unlocks. A leftover grant after the learner leaves every path that holds the course yields a course card. Opens `/courses/[courseId]/lessons`.
 
 **Explore** (`/lms/explore`): add published paths to the existing Explore page. Keep its toolbar. A `enrollOnlyInLearningPath` course is not independently enrollable here and is not listed as a takeable course in the public catalog; CTA is the path(s) it belongs to.
 
 **Certificates**: a path certificate appears on the existing LMS Certificates page the same way a course certificate does.
 
-**Path hub `/paths/[publicId]`** (`path-detail.html` — path-specific, **learners only**): journey spine of ordered courses with Completed / In progress / Locked. Opening a course from here is a path visit at `/paths/[publicId]/courses/[courseId]/` (same default as `/courses/[courseId]/`).
+**Path hub `/lms/paths/[publicId]`** (`path-detail.html` — path-specific, **learners only**): journey spine of the path's published courses in order with Completed / In progress / Locked. Opening a course from here is a path visit at `/paths/[publicId]/courses/[courseId]/` (same default as `/courses/[courseId]/`).
 
 **Course in a path** (`course-in-path.html` — path-specific chrome only): `/paths/[publicId]/courses/[courseId]/*` — **every child `/courses/[courseId]` already has** (`/`, `lessons`, `lessons/[lessonId]`, `exercises/[exerciseId]`, `certificates`, `marks`, …). Same course pages and sidebar; path layout adds the ribbon (“Course 3 of 5”, next unlock, back to hub). `publicId` in the URL is which path this visit is. Course id stays the course UUID. In-course links (`getLessonsRoute` / `getNavItemRoute` / mentions) must keep the `/paths/[publicId]/courses/[courseId]` prefix or the ribbon dies on the next click. Teachers edit the course at `/courses/[courseId]/*`, not under the path.
 
-Independent taking (live non-path grant, `enrollOnlyInLearningPath` false) stays at `/courses/[courseId]/*` with no ribbon. When `enrollOnlyInLearningPath` is **true**, the course is not in the public course catalog and learners cannot enrol on it directly. Hitting `/courses/[courseId]/*` without a non-path grant redirects to the same child under `/paths/[publicId]/courses/[courseId]/` if the learner has exactly one live `LEARNING_PATH` grant for it, otherwise to the path hub / My Learning.
+The URL is the source of truth for the path chrome. `/courses/[courseId]/*` never shows a ribbon, and `/paths/[publicId]/courses/[courseId]/*` shows that path's ribbon. A learner with any live grant for the course, path grants included, can take it at `/courses/[courseId]/*`, and a member of a path can take it at that path's `/paths/[publicId]/courses/[courseId]/*`. Neither URL redirects to the other, and progress counts toward every joined path that holds the course either way. A path URL for a path the learner has not joined sends them to My Learning, and a course that path still locks sends them to the path hub. When `enrollOnlyInLearningPath` is **true**, the course is not in the public course catalog and learners cannot enrol on it directly; a learner who holds it only through a path can still open it at `/courses/[courseId]/*`, without the ribbon.
 
-**Unlock enforcement**: locked path courses have a `LEARNING_PATH` grant but the API enforces the lock (returns 403 / locked state). Independent access to the same course (non-path grant) still uses `/courses/[courseId]/lessons` and is not blocked by another path's sequential unlock.
+Separately, `/courses/[courseId]/*` shows **Back to path** or **Back to cohort** when staff opened it from that path's or cohort's admin page (#1789, `course-origin.ts`); the link returns to that admin page, not the learner hub.
+
+**Unlock enforcement**: locked path courses have a `LEARNING_PATH` grant but the API enforces the lock (returns 403 / locked state). Independent access to the same course (a live non-path grant), and a course the learner has already completed, is never blocked by a path's sequential unlock: `/courses/[courseId]/*`, the path hub and `/paths/[publicId]/courses/[courseId]/*` all open it (`hasLiveNonPathGrant`, mirrored in `getPathJourney` and in the `learning_path_member_course` cache written by progress sync, refreshed whenever progress sync runs).
 
 ### 3. Teacher — admin dashboard
 
@@ -238,11 +240,11 @@ Independent taking (live non-path grant, `enrollOnlyInLearningPath` false) stays
 #### Alignments
 
 - **One shared progression.** One enrolment and one progress record per learner per course. A course they already finished counts in the path. Work in the path counts on the course.
-- **Progression lives in existing course tables.** Truth: `lesson_completion` and `submission`. Caches: `learning_path_member_course` and `learning_path_member`. Course completion: `groupmember.certificateEarnedAt`. Path completion: `learning_path_member.completedAt`.
+- **Progression lives in existing course tables.** Truth: `lesson_completion` and `submission`. Caches: `learning_path_member_course` and `learning_path_member`. Course completion: `groupmember.completed_at` (the current compliance cycle for compliance courses). Path completion: `learning_path_member.completedAt`.
 - **Access is `groupmember` plus a grant.** Joining a path writes `learning_path_member`, then a `groupmember` row if missing, then a `LEARNING_PATH` grant for every path course (STUDENT members only). Sequential unlock is enforced when a course is opened (`assertCourseNotLockedForStudent`), not by delaying the grant. Origin is `course_enrollment_grant`, not `groupmember`.
 - **Path vs personal.** `source = LEARNING_PATH` + `learningPathId` vs `SELF_ENROLL` / `INVITE` / `ADMIN_ADD`. Both at once is allowed. The People page shows one person, with both origins listed.
-- **`enrollOnlyInLearningPath` (course column, default false).** When true: reject independent student enroll (public enroll, Explore, course invite, course People → Add); the course is not listed as takeable in the public course catalog. Path People / path self-enroll still write a `LEARNING_PATH` grant. Existing independent grants stay. Explore/public CTA for that course is the path(s), not course enroll. Hitting `/courses/[courseId]/*` redirects into `/paths/[publicId]/courses/[courseId]/*` (same child) when the learner has exactly one live path grant, otherwise to the hub / My Learning. When false: the course stays in the public catalog and learners can enrol on it independently.
-- **My Learning is one page.** Path membership → path card. Course card only if a live **non-path** grant exists. Unlocking a path course does not add a course card.
+- **`enrollOnlyInLearningPath` (course column, default false).** When true: reject independent student enroll (public enroll, Explore, course invite, course People → Add); the course is not listed as takeable in the public course catalog. Path People / path self-enroll still write a `LEARNING_PATH` grant. Existing independent grants stay. Explore/public CTA for that course is the path(s), not course enroll. A learner with a path grant can open it at `/courses/[courseId]/*` (no ribbon) or under the path (ribbon); there is no redirect. When false: the course stays in the public catalog and learners can enrol on it independently.
+- **My Learning is one page.** Path membership → path card. Course card only for a live grant on a course outside every joined path. Unlocking a path course does not add a course card.
 - **Course People, gradebook, and analytics include everyone with a live grant**, path students included. Source is a column, plus an optional page-local filter. Path funnel numbers live on `/paths/[publicId]/people` and `/paths/[publicId]/analytics`. Course **admin** routes stay `/courses/[courseId]/…` with no path in the URL.
 - **A path visit is `/paths/[publicId]/courses/[courseId]/*`.** Same children as `/courses/[courseId]/*`. Shared course pages + ribbon. Teachers edit at `/courses/[courseId]/*`. Independent taking stays `/courses/[courseId]/*`. In-course href helpers must preserve the path prefix on a path visit.
 - **`publicId` is URL-only.** UUID PK and FKs unchanged. 8 mixed-case `[0-9A-Za-z]`, globally unique, immutable. Layout loaders resolve `publicId` → `id` once.
@@ -293,9 +295,9 @@ LMS (path segment is `publicId`, not UUID):
 | `/lms/mylearning` | **Unchanged.** One library: path cards + independent course cards |
 | `/lms/explore` | Discover paths and independently enrollable courses |
 | `/lms/certificates` | Course + path certificates |
-| `/paths/[publicId]` | Learner hub (list of courses in the path). Not `/lms/paths/[publicId]` |
+| `/lms/paths/[publicId]` | Learner hub (list of courses in the path). A learner who opens `/paths/[publicId]` is sent here; `/paths/[publicId]` is the teacher Courses page |
 | `/paths/[publicId]/courses/[courseId]/*` | Path visit of that course. **Same children as `/courses/[courseId]/*`** (`/`, `lessons`, `exercises`, `certificates`, `marks`, …). `courseId` is the course UUID |
-| `/courses/[courseId]/*` | Independent course. When `enrollOnlyInLearningPath`, redirect to the same child under `/paths/[publicId]/courses/[courseId]/` if exactly one live path grant, else hub / My Learning |
+| `/courses/[courseId]/*` | The course without path chrome. Opens for any live grant, path grants included; no redirect to the path URL. While a path still locks it for the learner, `GET /course/:id` returns `pathLock` (the path and the course to finish first) and marks every item `path_locked`, the page shows the outline with a locked notice, and the content endpoints and the course endpoints gated on course membership (`courseMemberMiddleware`) answer 403 `COURSE_LOCKED` |
 
 Dashboard (`publicId` in the URL so workspace paths stay short):
 
@@ -303,7 +305,7 @@ Dashboard (`publicId` in the URL so workspace paths stay short):
 | --- | --- |
 | `/org/[slug]/paths` | Listing (`?create=true` → modal → `/paths/[publicId]/setup`) |
 | `/org/[slug]/landingpage/edit` | Org landing editor (add paths section here) |
-| `/paths/[publicId]` | Teacher default: Courses (order/add/remove). Same URL as learner hub; role split |
+| `/paths/[publicId]` | Teacher default: Courses (order/add/remove). Learners who open it are sent to `/lms/paths/[publicId]` |
 | `/paths/[publicId]/setup` | Setup checklist (org setup chrome). After create, land here |
 | `/paths/[publicId]/people` | Roster (`?add=true`) |
 | `/paths/[publicId]/people/[personId]` | Member detail |
@@ -322,11 +324,11 @@ Route files: `paths/[publicId]/+layout` resolves `publicId` → uuid. Workspace 
 
 **B.** `/paths/[publicId]/courses/[courseId]/*` mirrors `/courses/[courseId]/*` (`/`, `lessons`, `certificates`, `marks`, …).
 
-- Shared course pages. Path-only chrome is the ribbon / lock / back to hub.
+- Shared course pages. Path-only chrome is the ribbon / back to hub; a locked course redirects from the path URL to the hub and shows the locked notice at `/courses/[courseId]/*`.
 - Teachers edit the course at `/courses/[courseId]/*`. Path Courses page is `/paths/[publicId]`. Path analytics is `/paths/[publicId]/analytics`. Create lands on `/paths/[publicId]/setup` (org setup chrome).
 - `publicId` is URL-only (UUID PK unchanged). Course id in the nested segment stays UUID.
 - My Learning stays `/lms/mylearning`.
-- `enrollOnlyInLearningPath` true: not independently in the public catalog; `/courses/[courseId]/*` redirects as above. False: catalog + independent enroll stay.
+- `enrollOnlyInLearningPath` true: not independently in the public catalog. `/courses/[courseId]/*` still opens for a path grant, without the ribbon; while the path still locks it, the page shows the outline with every item locked and the locked notice. False: catalog + independent enroll stay.
 
 ---
 
@@ -372,7 +374,7 @@ learning_path_member
   roleId FK(role) · enrolledAt · startedAt · completedAt · removedAt timestamptz nullable
   -- removedAt is a soft-remove: deleting the row would cascade the member's per-course
   -- cache and their issued certificate. Re-enrolling clears it instead of inserting again.
-  -- rollup cache, recomputed alongside unlock evaluation; never source of truth:
+  -- rollup cache, recomputed alongside unlock evaluation, except that a COMPLETED status and its completedAt are kept for good; never source of truth for course progress:
   status LEARNING_PATH_MEMBER_STATUS · progressPercent integer · completedCourseCount integer
   currentCourseId FK(course, set null) · lastActivityAt timestamptz
   unique(pathId, profileId) · unique(pathId, email) · index(pathId) · index(profileId)
@@ -408,7 +410,7 @@ enum COURSE_ENROLLMENT_SOURCE: SELF_ENROLL | INVITE | ADMIN_ADD | ORG_AUDIENCE |
 ```
 
 Notes:
-- **Where progression is stored.** Source of truth is the existing course tables: `lesson_completion` and `submission`. There is no path-scoped copy of progress. `learning_path_member_course` and `learning_path_member` hold a cache (status/percent/counts) recomputed from that truth. Course completion is still `groupmember.certificateEarnedAt`. Path completion is `learning_path_member.completedAt`.
+- **Where progression is stored.** Source of truth is the existing course tables: `lesson_completion` and `submission`. There is no path-scoped copy of progress. `learning_path_member_course` and `learning_path_member` hold a cache (status/percent/counts) recomputed from that truth, except a completed membership, whose `learning_path_member` row keeps its completion values (see Path completion). Course completion is still `groupmember.completed_at` (the current compliance cycle for compliance courses). Path completion is `learning_path_member.completedAt`.
 - **`learning_path.publicId`** is URL-only (dashboard/LMS `/paths/[publicId]/…`). UUID PK and FKs unchanged. 8 mixed-case `[0-9A-Za-z]`, globally unique, generated at insert with retry. Public site still uses `slug`.
 - **`course.enrollOnlyInLearningPath`** is a first-class column (not metadata). Independent enroll reads it next to `allowSelfEnrollment`.
 - Savings figure is computed at read time from the sum of `course.cost` over path courses — never stored.
@@ -418,17 +420,20 @@ Notes:
 ### Completion / unlock logic (service layer)
 
 ```
-courseCompleteForPath(profileId, courseId):
-  lessonsComplete  = completedLessons  == totalLessons
-  exercisesComplete = submittedOrPassedExercises == totalExercises
-  return lessonsComplete && exercisesComplete
+visibleCourses(path) = linked (not removed), ACTIVE and published courses, in path order
 
-unlockedCourses(path, profileId):
-  if !path.sequentialUnlock → all
-  else → courses[0..k] where k = first index whose course is not complete
+courseState(path, profileId, course):
+  recordedComplete = the course's completion is recorded (its own completion rules)
+  noRequiredItems  = no required lessons, exercises or SCORM activities
+  clearsOrder      = recordedComplete || noRequiredItems
+  orderUnlocked    = !path.sequentialUnlock || every earlier visible course clearsOrder
+  isUnlocked       = orderUnlocked || hasLiveNonPathGrant || recordedComplete
+  isDone           = recordedComplete || (noRequiredItems && isUnlocked)
 ```
 
-Path completion: all courses complete → set `completedAt`; if `certificateEnabled`, issue certificate (id `LP-XXXX-XXXX`), set `certificateIssuedAt`. Evaluate on lesson/exercise completion events for members of paths containing that course (reuse the pattern used by course-completion side effects).
+`@cio/core/services/learning-path/path-course-state.ts` holds these rules; the journey, learner summaries and My Learning feed queries apply the same rules in SQL through the helpers in `@cio/db/queries/course/learner-progress.ts`, and the course lock (`assertCourseNotLockedForStudent`) reads them too.
+
+Path completion: every visible course done → set `completedAt`; if `certificateEnabled`, issue the path certificate (a `learning_path_certificate_issue` row, numbered by the path's certificate ID format). A completed membership stays completed whatever changes later (courses added, published, reordered or unpublished, a progress reset, a lapsed compliance cycle, removal and re-adding); the per-course cache follows the learner's current state. Evaluate on lesson/exercise completion events for members of paths containing that course (reuse the pattern used by course-completion side effects), and re-sync every active path holding a course when that course is published or unpublished.
 
 ### API routes (`apps/api/src/routes/learning-path/`)
 
@@ -449,7 +454,8 @@ Follow the standard layering (validation in `packages/utils/src/validation/learn
 | DELETE | `/learning-path/:pathId/members/:memberId` | admin/tutor | Soft-remove (`removedAt`); revoke `LEARNING_PATH` grants. Course access remains only if another live grant exists |
 | GET | `/learning-path/:pathId/analytics` | admin/tutor | Funnel + stuck items |
 | POST | `/learning-path/:pathId/enroll` | auth user | Self-enroll (free) / post-payment callback (paid) |
-| GET | `/organization/learning-paths/enrolled` | auth user | LMS: caller's paths with progress + unlock states |
+| GET | `/organization/enrolled` | auth user | LMS My Learning and Home feed: unfinished paths and courses; status, kind and search filters; sort and order |
+| GET | `/organization/learning-paths/recommended` | auth user | LMS Explore and Home: published, non-private paths the caller has not joined (finished ones count as joined); search, page, limit; returns `catalogTotal` |
 
 Public (org-site loaders, no auth): list published paths for landing/catalog; get path by slug with landingPage content filtered by `visitorAccess`. Public listings and the slug page skip private paths. Self-enroll requires `isPublished` and not `isPrivate` (same gates as `enrollInCourse`). `enrollInCourse` also rejects `enrollOnlyInLearningPath` courses (path enroll is the only student path in).
 
@@ -458,7 +464,7 @@ Public (org-site loaders, no auth): list published paths for landing/catalog; ge
 Follow CLAUDE.md conventions: types in `features/learning-path/utils/types.ts` inferred from the API, API classes in `features/learning-path/api/*.svelte.ts`, thin components, all copy in `en.json` under `"learningPath"`, `ui:` prefix for theme colors.
 
 - **Admin**: nav item in `org-navigation.ts` after Courses using `PathIcon` from `@cio/ui/custom/moving-icons`; routes `org/[slug]/paths/+page.svelte` (same listing as courses) and `/paths/[publicId]` (Courses default) plus `/paths/[publicId]/{setup,people,analytics,landingpage,certificates,settings}` with a `PathSidebar` copied from `CourseSidebar`. Setup copies `org/[slug]/setup`. Reuse `Page.*`, `Search`, `CourseFilterPopover`, `Field.*`, `invitation-modal`, `Page.SettingsActions`, and the lesson **Start reorder / End reorder** + `svelte-dnd-action` pattern. Teachers open a member course at `/courses/[courseId]/…`, not under the path.
-- **LMS**: one `/lms/mylearning` grid (URL unchanged; path cards + independent course cards); Explore; hub `/paths/[publicId]`; `/paths/[publicId]/courses/[courseId]/*` remounts the existing course pages + ribbon. Do not add an LMS Paths nav item. Do not fork course pages.
+- **LMS**: one `/lms/mylearning` grid (URL unchanged; path cards + independent course cards); Explore; hub `/lms/paths/[publicId]`; `/paths/[publicId]/courses/[courseId]/*` remounts the existing course pages + ribbon. Do not add an LMS Paths nav item. Do not fork course pages.
 - **Public**: paths section added to org landing themes (start `minimal`) via the **existing** org landing editor; `(org-site)/paths` and `(org-site)/path/[slug]` mirroring the **existing** courses catalog and course landing. Path public-page **editor** copies `courses/[id]/landingpage` (overlay + live preview), not `teacher-path-landing-editor.html`. Reuse `CourseSectionNav`, `CourseSocialProof`, `CourseCurriculum`-style rows, `CoursePricing` card, `LandingButton`, footer. `enrollOnlyInLearningPath` courses do not self-enroll from `/course/[slug]/enroll` and are not independently takeable in the public catalog.
 
 ### Build verification
@@ -476,7 +482,7 @@ pnpm format:check
 1. **Schema + validation + queries** (`learning_path*` tables, Zod schemas, query layer).
 2. **API**: CRUD + course ordering + members + enroll service (always-grants transaction, `ON CONFLICT DO NOTHING` idempotency) + unlock/completion service + enrolled-paths endpoint.
 3. **Admin UI**: listing (course listing pattern) → create modal → `/paths/[publicId]/setup` → `PathSidebar` + Courses default at `/paths/[publicId]` (Start/End reorder) → Settings (`Page.SettingsActions`) → People (`invitation-modal`) → Landing editor → Certificate → Analytics.
-4. **LMS**: mixed cards on `/lms/mylearning` (URL unchanged); Explore; hub `/paths/[publicId]`; `/paths/[publicId]/courses/[courseId]/*` (shared course pages + ribbon). Do not rebuild LMS home, sidebar, Exercises, Community, or Settings.
+4. **LMS**: mixed cards on `/lms/mylearning` (URL unchanged); Explore; hub `/lms/paths/[publicId]`; `/paths/[publicId]/courses/[courseId]/*` (shared course pages + ribbon). Do not rebuild LMS home, sidebar, Exercises, Community, or Settings.
 5. **Public**: landing section (minimal theme) → catalog (mirror `(org-site)/courses`) → detail page → enroll flow (free first, then paid via existing payment flow).
 6. **Certificate issuance** + existing LMS Certificates page.
 
@@ -487,11 +493,11 @@ pnpm format:check
 3. Savings displays as bundle price vs summed course prices and updates when course prices change.
 4. Visitor access level correctly gates lesson outlines/previews for non-enrolled visitors.
 5. Enrolling (free or paid) creates the member row and grants STUDENT members every path course, idempotently; locked courses stay unopenable until unlocked. Unpublished or private paths reject self-enrollment.
-6. With sequential unlock on, course N+1 is locked until course N's lessons AND exercises are complete — enforced in UI and API; toggle off restores free order.
-7. My Learning stays `/lms/mylearning`: path cards for membership, course cards only for live non-path grants. A path visit is `/paths/[publicId]/courses/[courseId]/*` (same children as `/courses/[courseId]/*`, shared pages + ribbon). Locked path courses retain a live `LEARNING_PATH` grant, but the API enforces the sequential lock and returns 403 (or the locked state). When `enrollOnlyInLearningPath`, independent `/courses/[courseId]/*` redirects into the same child under the path if exactly one live path grant, else hub / My Learning; the course is not independently in the public catalog.
-8. Completing all courses sets `completedAt` and (when enabled) issues the path certificate, visible in LMS Certificates.
+6. With sequential unlock on, a course is locked until every earlier published course is complete (required items, SCORM included; a course with nothing required never blocks), unless the learner holds a live non-path grant or has already completed the course — enforced in UI and API; toggle off restores free order.
+7. My Learning stays `/lms/mylearning`: path cards for membership, course cards only for live grants on courses outside every joined path. A path visit is `/paths/[publicId]/courses/[courseId]/*` (same children as `/courses/[courseId]/*`, shared pages + ribbon). Locked path courses retain a live `LEARNING_PATH` grant, but the API enforces the sequential lock and returns 403 (or the locked state). `/courses/[courseId]/*` opens for any live grant without the ribbon; only the path URL shows it, and there is no redirect between the two. When `enrollOnlyInLearningPath`, the course is not independently in the public catalog.
+8. Completing all published courses sets `completedAt` and (when enabled) issues the path certificate, visible in LMS Certificates. Nothing reopens a completed path.
 9. Removing a course from a path or a member from a path never deletes `groupmember` rows or progress. Path unenrollment revokes the path's grants; the learner keeps the course only if another live grant remains.
-10. Adding a course to a path with existing students always grants them that course (subject to sequential unlock).
+10. Adding a course to a path with existing students always grants them that course (subject to sequential unlock), including an unpublished course, which stays hidden from them until it is published.
 11. Analytics funnel counts match member course-completion data.
 12. Programs and standalone courses behave exactly as before.
 13. All user-facing strings use translation keys; all builds and `pnpm format:check` pass.
@@ -508,5 +514,5 @@ pnpm format:check
 - **Always-grants transaction size** for large paths/cohorts: batch inserts with `ON CONFLICT DO NOTHING`; >500 members → background job (same mitigation as Programs).
 - **Price drift**: savings computed at read time, so course price changes are always reflected; if a course in an active path becomes free/pricier, surface a notice in the Settings pricing section.
 - **Learner already enrolled in a member course independently**: idempotent enrollment; their existing progress counts toward the unlock rule immediately (decide: acceptable and desirable).
-- **Locked-course deep links** shared between learners: API must enforce the lock (not just UI), returning a typed error the frontend renders as the locked state.
+- **Locked-course deep links** shared between learners: API must enforce the lock (not just UI): content endpoints and the course endpoints gated on course membership (`courseMemberMiddleware`) return 403 `COURSE_LOCKED`, and `GET /course/:id` returns `pathLock` with every item marked `path_locked`, which the frontend renders as the locked state.
 - **Landing theme sprawl** (10 themes): v1 ships the paths section/pages for the base + `minimal` theme with a neutral fallback for others, mirroring how course landing tokens are layered.
