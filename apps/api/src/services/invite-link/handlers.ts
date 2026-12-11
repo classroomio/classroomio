@@ -20,7 +20,7 @@ import {
 } from '@api/services/learning-path';
 import { ensureCohortCourseGrants } from '@api/services/cohort/cohort';
 import {
-  getCourseIdsInPath,
+  getLinkedCourseIdsInPath,
   getLearningPathById,
   getLearningPathOrgId,
   getMemberByPathAndProfile,
@@ -469,7 +469,7 @@ const learningPathHandler: InviteLinkHandler = {
 
   async afterCommit(context, profileId, email, { isFreshJoin }) {
     const learningPath = requireLearningPath(context);
-    const pathCourseIds = await getCourseIdsInPath(learningPath.id);
+    const pathCourseIds = await getLinkedCourseIdsInPath(learningPath.id);
 
     if (pathCourseIds.length > 0) {
       await ensureComplianceEnrollmentRecordsForProfiles(pathCourseIds, [profileId]);

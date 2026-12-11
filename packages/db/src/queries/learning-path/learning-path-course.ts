@@ -28,29 +28,69 @@ export interface TLearningPathCourseDetail {
   } | null;
 }
 
+export interface TPathCourseAliases {
+  link: SQL;
+  course: SQL;
+}
+
+const PATH_COURSE_TABLE_ALIASES: TPathCourseAliases = {
+  link: sql`${schema.learningPathCourse}`,
+  course: sql`${schema.course}`
+};
+
 /**
- * Whether a path's course link counts as part of the path: the link is not
- * soft-removed and its course is not deleted. Every query that lists, counts,
- * orders or completes a path's courses filters on this, so they cannot
- * disagree. Needs `course` joined to `learning_path_course`; raw queries pass
- * their aliases, query-builder ones use the table names.
+ * Which of a path's courses a query covers. `visible`: the courses learners
+ * see, take and complete ({@link pathCourseIsActiveSql}). `linked`: every
+ * course still in the path, unpublished ones included
+ * ({@link pathCourseIsLinkedSql}), for admins and for enrollment grants.
  */
-export function pathCourseIsActiveSql(
-  aliases: { link: SQL; course: SQL } = { link: sql`${schema.learningPathCourse}`, course: sql`${schema.course}` }
-): SQL<boolean> {
+export type TPathCourseScope = 'visible' | 'linked';
+
+/**
+ * Whether a path's course link is still part of the path for its admins: the
+ * link is not soft-removed and its course is not deleted. Unpublished courses
+ * stay linked. Admin listings, reorder, enrollment grants and compliance
+ * records use this. Needs `course` joined to `learning_path_course`; raw
+ * queries pass their aliases, query-builder ones use the table names.
+ */
+export function pathCourseIsLinkedSql(aliases: TPathCourseAliases = PATH_COURSE_TABLE_ALIASES): SQL<boolean> {
   return sql<boolean>`(${aliases.link}.removed_at IS NULL AND ${aliases.course}.status = 'ACTIVE')`;
 }
 
 /**
- * 1-based position of a path course among the path's active courses, in path
- * order (`order`, then `added_at`, then `course_id`, as the journey orders
- * them); null when the link itself is not active. Stored `order` is only a
- * sort key: links to deleted courses keep their slot, so it can skip numbers.
- * Every course number shown to people comes from this. Pass the link alias a
- * raw query uses; defaults to the table name.
+ * Whether a path's course counts for learners: linked and published. An
+ * unpublished course is hidden from the path's learners: it is not listed,
+ * counted or numbered for them, it does not hold back the courses after it,
+ * and the path completes without it. Every query that lists, counts, orders,
+ * unlocks or completes a path's courses for learners filters on this, so they
+ * cannot disagree.
  */
-export function pathCoursePositionSql(link: SQL = sql`${schema.learningPathCourse}`): SQL<number | null> {
-  const siblingIsActive = pathCourseIsActiveSql({ link: sql`sibling_link`, course: sql`sibling_course` });
+export function pathCourseIsActiveSql(aliases: TPathCourseAliases = PATH_COURSE_TABLE_ALIASES): SQL<boolean> {
+  return sql<boolean>`(${pathCourseIsLinkedSql(aliases)} AND COALESCE(${aliases.course}.is_published, false))`;
+}
+
+/** The path-course filter for a {@link TPathCourseScope}. */
+export function pathCourseInScopeSql(
+  scope: TPathCourseScope,
+  aliases: TPathCourseAliases = PATH_COURSE_TABLE_ALIASES
+): SQL<boolean> {
+  return scope === 'visible' ? pathCourseIsActiveSql(aliases) : pathCourseIsLinkedSql(aliases);
+}
+
+/**
+ * 1-based position of a path course in path order (`order`, then `added_at`,
+ * then `course_id`, as the journey orders them), counted among the courses in
+ * `scope`: what learners see (the default), or every linked course for
+ * admins. Null when the course itself is outside that scope. Stored `order`
+ * is only a sort key: links to deleted courses keep their slot, so it can
+ * skip numbers. Every course number shown to people comes from this. Pass the
+ * link alias a raw query uses; defaults to the table name.
+ */
+export function pathCoursePositionSql(
+  link: SQL = sql`${schema.learningPathCourse}`,
+  scope: TPathCourseScope = 'visible'
+): SQL<number | null> {
+  const siblingIsActive = pathCourseInScopeSql(scope, { link: sql`sibling_link`, course: sql`sibling_course` });
 
   return sql<number | null>`(
     SELECT CASE WHEN BOOL_OR(sibling_link.id = ${link}.id) THEN COUNT(*)::int END
@@ -71,12 +111,14 @@ export interface TPathPreviewCourse {
 }
 
 /**
- * First active courses of each path, in path order, for the cover fan on path
- * cards. Paths without active courses get an empty list.
+ * First courses of each path in `scope`, in path order, for the cover fan on
+ * path cards: what learners see by default, every linked course on admin
+ * cards. Paths without such courses get an empty list.
  */
 export async function getPathPreviewCourses(
   pathIds: string[],
-  dbClient: DbOrTxClient = db
+  dbClient: DbOrTxClient = db,
+  scope: TPathCourseScope = 'visible'
 ): Promise<Map<string, TPathPreviewCourse[]>> {
   const previewsByPath = new Map<string, TPathPreviewCourse[]>(pathIds.map((pathId) => [pathId, []]));
 
@@ -95,7 +137,7 @@ export async function getPathPreviewCourses(
       })
       .from(schema.learningPathCourse)
       .innerJoin(schema.course, eq(schema.learningPathCourse.courseId, schema.course.id))
-      .where(and(inArray(schema.learningPathCourse.learningPathId, pathIds), pathCourseIsActiveSql()))
+      .where(and(inArray(schema.learningPathCourse.learningPathId, pathIds), pathCourseInScopeSql(scope)))
       .as('ranked');
 
     const rows = await dbClient
@@ -115,15 +157,28 @@ export async function getPathPreviewCourses(
   }
 }
 
+export interface TListLearningPathCoursesOptions {
+  /**
+   * Include the courses learners don't see (unpublished ones): for admins,
+   * enrollment grants and course publishing. Off by default, so learner
+   * progress, unlock and completion only read what learners see.
+   */
+  includeHidden?: boolean;
+}
+
 /**
- * Lists active courses in a learning path in order, joined with course details and item counts.
- * Soft-removed rows and deleted courses are excluded; their progress cache is preserved for re-adds.
- * `order` is the course's position (`pathCoursePositionSql`), not the stored sort key.
+ * Lists a learning path's courses in order, joined with course details and item counts: the courses
+ * learners see, or every linked course with `includeHidden`. Soft-removed rows and deleted courses
+ * are never returned; their progress cache is preserved for re-adds. `order` is the course's
+ * position among the listed courses (`pathCoursePositionSql`), not the stored sort key.
  */
 export async function listLearningPathCourses(
   learningPathId: string,
-  dbClient: DbOrTxClient = db
+  dbClient: DbOrTxClient = db,
+  { includeHidden = false }: TListLearningPathCoursesOptions = {}
 ): Promise<TLearningPathCourseDetail[]> {
+  const scope: TPathCourseScope = includeHidden ? 'linked' : 'visible';
+
   try {
     const lessonsCountSql = sql<number>`
       COALESCE(
@@ -148,7 +203,7 @@ export async function listLearningPathCourses(
         id: schema.learningPathCourse.id,
         learningPathId: schema.learningPathCourse.learningPathId,
         courseId: schema.learningPathCourse.courseId,
-        order: sql<number>`${pathCoursePositionSql()}`,
+        order: sql<number>`${pathCoursePositionSql(undefined, scope)}`,
         addedAt: schema.learningPathCourse.addedAt,
         title: schema.course.title,
         slug: schema.course.slug,
@@ -164,7 +219,7 @@ export async function listLearningPathCourses(
       })
       .from(schema.learningPathCourse)
       .innerJoin(schema.course, eq(schema.learningPathCourse.courseId, schema.course.id))
-      .where(and(eq(schema.learningPathCourse.learningPathId, learningPathId), pathCourseIsActiveSql()))
+      .where(and(eq(schema.learningPathCourse.learningPathId, learningPathId), pathCourseInScopeSql(scope)))
       .orderBy(
         asc(schema.learningPathCourse.order),
         asc(schema.learningPathCourse.addedAt),
@@ -411,9 +466,9 @@ export async function removeCourseFromPath(
 
 /**
  * Reorders courses in a learning path to match the array order.
- * Validates the submission is an exact permutation of the path's active
- * courses (the ones `getCourseIdsInPath` returns), then applies all order
- * changes atomically. Links to deleted courses keep their relative order
+ * Validates the submission is an exact permutation of the path's linked
+ * courses (the ones `getLinkedCourseIdsInPath` returns, unpublished ones
+ * included), then applies all order changes atomically. Links to deleted courses keep their relative order
  * after the active ones. Safe to call inside an outer transaction (reuses the
  * provided client) or standalone.
  */
@@ -424,7 +479,7 @@ export async function reorderLearningPathCourses(
 ): Promise<void> {
   const applyReorder = async (client: DbOrTxClient): Promise<void> => {
     const liveLinks = await client
-      .select({ courseId: schema.learningPathCourse.courseId, isActive: pathCourseIsActiveSql() })
+      .select({ courseId: schema.learningPathCourse.courseId, isActive: pathCourseIsLinkedSql() })
       .from(schema.learningPathCourse)
       .innerJoin(schema.course, eq(schema.learningPathCourse.courseId, schema.course.id))
       .where(
@@ -474,17 +529,18 @@ export async function reorderLearningPathCourses(
   }
 }
 
-/**
- * Returns ordered list of active course UUIDs in a learning path: links not
- * soft-removed, to courses not deleted. Path completion requires exactly these.
- */
-export async function getCourseIdsInPath(learningPathId: string, dbClient: DbOrTxClient = db): Promise<string[]> {
+/** Ordered course ids of a path's courses in `scope`, in path order. */
+async function listPathCourseIds(
+  learningPathId: string,
+  scope: TPathCourseScope,
+  dbClient: DbOrTxClient
+): Promise<string[]> {
   try {
     const rows = await dbClient
       .select({ courseId: schema.learningPathCourse.courseId })
       .from(schema.learningPathCourse)
       .innerJoin(schema.course, eq(schema.learningPathCourse.courseId, schema.course.id))
-      .where(and(eq(schema.learningPathCourse.learningPathId, learningPathId), pathCourseIsActiveSql()))
+      .where(and(eq(schema.learningPathCourse.learningPathId, learningPathId), pathCourseInScopeSql(scope)))
       .orderBy(
         asc(schema.learningPathCourse.order),
         asc(schema.learningPathCourse.addedAt),
@@ -493,7 +549,7 @@ export async function getCourseIdsInPath(learningPathId: string, dbClient: DbOrT
 
     return rows.map((r) => r.courseId);
   } catch (error) {
-    console.error('getCourseIdsInPath error:', error);
+    console.error('listPathCourseIds error:', error);
     throw new Error(
       `Failed to get course ids in learning path: ${error instanceof Error ? error.message : 'Unknown error'}`
     );
@@ -501,8 +557,27 @@ export async function getCourseIdsInPath(learningPathId: string, dbClient: DbOrT
 }
 
 /**
- * Whether any active course in the path is private, which keeps the path
- * from being joined without an admin enrolling the learner.
+ * Ordered ids of the courses learners see in a path (`pathCourseIsActiveSql`).
+ * Path progress, unlock order and completion require exactly these.
+ */
+export async function getCourseIdsInPath(learningPathId: string, dbClient: DbOrTxClient = db): Promise<string[]> {
+  return listPathCourseIds(learningPathId, 'visible', dbClient);
+}
+
+/**
+ * Ordered ids of every course still in a path (`pathCourseIsLinkedSql`),
+ * unpublished ones included. Enrollment grants, compliance records and admin
+ * reorders cover these, so a course is ready for the path's learners the
+ * moment it is published.
+ */
+export async function getLinkedCourseIdsInPath(learningPathId: string, dbClient: DbOrTxClient = db): Promise<string[]> {
+  return listPathCourseIds(learningPathId, 'linked', dbClient);
+}
+
+/**
+ * Whether any linked course in the path is private, unpublished ones
+ * included, which keeps the path from being joined without an admin
+ * enrolling the learner.
  */
 export async function pathHasPrivateCourse(learningPathId: string, dbClient: DbOrTxClient = db): Promise<boolean> {
   try {
@@ -513,7 +588,7 @@ export async function pathHasPrivateCourse(learningPathId: string, dbClient: DbO
       .where(
         and(
           eq(schema.learningPathCourse.learningPathId, learningPathId),
-          pathCourseIsActiveSql(),
+          pathCourseIsLinkedSql(),
           eq(schema.course.isPrivate, true)
         )
       )
@@ -529,7 +604,7 @@ export async function pathHasPrivateCourse(learningPathId: string, dbClient: DbO
 }
 
 /**
- * Checks if a specific active course belongs to a learning path.
+ * Whether a course is one of the courses learners see in a learning path.
  */
 export async function isCourseInPath(
   learningPathId: string,
@@ -560,7 +635,9 @@ export async function isCourseInPath(
 }
 
 /**
- * Returns learning paths containing the given course that the member is actively enrolled in.
+ * Active learning paths the member is enrolled in that show the given course
+ * to learners. A path where the course is unpublished is not returned: the
+ * course is not part of it for learners.
  */
 export async function getPathsContainingCourseForMember(
   courseId: string,
@@ -591,6 +668,35 @@ export async function getPathsContainingCourseForMember(
     console.error('getPathsContainingCourseForMember error:', error);
     throw new Error(
       `Failed to get paths containing course for member: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/**
+ * Ids of the active learning paths that hold the course, published or not.
+ * Publishing or unpublishing the course changes what these paths' learners
+ * see, so each needs its progress synced.
+ */
+export async function listPathIdsContainingCourse(courseId: string, dbClient: DbOrTxClient = db): Promise<string[]> {
+  try {
+    const rows = await dbClient
+      .selectDistinct({ pathId: schema.learningPathCourse.learningPathId })
+      .from(schema.learningPathCourse)
+      .innerJoin(schema.course, eq(schema.course.id, schema.learningPathCourse.courseId))
+      .innerJoin(schema.learningPath, eq(schema.learningPath.id, schema.learningPathCourse.learningPathId))
+      .where(
+        and(
+          eq(schema.learningPathCourse.courseId, courseId),
+          pathCourseIsLinkedSql(),
+          eq(schema.learningPath.status, 'ACTIVE')
+        )
+      );
+
+    return rows.map((row) => row.pathId);
+  } catch (error) {
+    console.error('listPathIdsContainingCourse error:', error);
+    throw new Error(
+      `Failed to list learning paths containing course "${courseId}": ${error instanceof Error ? error.message : 'Unknown error'}`
     );
   }
 }

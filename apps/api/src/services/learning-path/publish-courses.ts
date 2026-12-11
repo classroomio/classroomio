@@ -53,10 +53,12 @@ export async function publishPathCourses(
   actorId: string,
   eventSource: TEventSource
 ): Promise<string[]> {
-  const pathCourses = await listLearningPathCourses(pathId).catch((error: unknown) => {
-    console.error('publishPathCourses error:', error);
-    return [];
-  });
+  const pathCourses = await listLearningPathCourses(pathId, undefined, { includeHidden: true }).catch(
+    (error: unknown) => {
+      console.error('publishPathCourses error:', error);
+      return [];
+    }
+  );
   const unpublishedCourses = pathCourses.filter((pathCourse) => !pathCourse.isPublished);
   const publishedCourseIds: string[] = [];
 

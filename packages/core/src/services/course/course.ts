@@ -68,6 +68,7 @@ import { invalidateOrgStats } from '../../utils/redis/org-stats-cache';
 import { captureCourseEvent, captureServerEvent, type TEventSource } from '../posthog';
 import { annotateCourseContentWithProgression } from './progression';
 import { getCoursePathLockForStudent } from '../learning-path/course-lock';
+import { scheduleCoursePathsProgressSync } from '../learning-path/progress-sync-jobs';
 import { buildCourseContent, calcPercentageWithRounding, DEFAULT_CONTENT_GROUPING, type CourseContent } from './utils';
 import { assertNoActivitiesForPublicConversion, getPublicConversionOffenders } from './public-course-guard';
 
@@ -514,6 +515,9 @@ export async function createCourse(
  * Updates a course
  * @param courseId Course ID
  * @param data Course update data
+ * @param dbClient An outer transaction to write in. A caller that passes one and changes
+ * `isPublished` schedules `scheduleCoursePathsProgressSync` itself once it commits; without one,
+ * a publish change schedules it here.
  * @returns Updated course
  */
 export async function updateCourse(
@@ -669,6 +673,10 @@ export async function updateCourse(
     }
 
     const publishChange = resolvePublishChange(currentCourse.isPublished, updated.isPublished);
+
+    if (publishChange && dbClient === db) {
+      scheduleCoursePathsProgressSync(courseId);
+    }
 
     return {
       course: updated,

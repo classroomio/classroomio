@@ -45,6 +45,7 @@
   const coursesCompleted = $derived(journey?.completedCourses ?? 0);
   const courseCount = $derived(journey?.totalCourses ?? 0);
   const progressPercent = $derived(journey?.progress ?? 0);
+  const isPathComplete = $derived(journey?.isComplete ?? false);
   const currentCourse = $derived(
     courses.find((course) => course.courseId === journey?.currentCourseId) ??
       courses.find((course) => course.status === 'IN_PROGRESS') ??
@@ -54,7 +55,7 @@
   );
 
   const headCtaHref = $derived.by(() => {
-    if (courseCount > 0 && coursesCompleted === courseCount) {
+    if (isPathComplete) {
       return '/lms/certificates';
     }
     if (currentCourse) {
@@ -132,6 +133,7 @@
     certificateAvailable={journey.certificateAvailable}
     {progressPercent}
     {coursesCompleted}
+    isComplete={isPathComplete}
     nextCourseTitle={currentCourse?.title}
     enrollHref={headCtaHref}
   />

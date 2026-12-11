@@ -8802,6 +8802,7 @@
       "course_heading": "Các khóa học theo lộ trình",
       "courses_complete": "các khóa học hoàn thành",
       "all_courses_complete": "Tất cả các khóa học đã hoàn thành",
+      "completed_with_new_courses": "Bạn đã hoàn thành đường dẫn này. Các khóa học được thêm sau đó là tùy chọn.",
       "sequential": "Hoàn thành mỗi khóa học để mở khóa khóa học tiếp theo.",
       "unlock_hint": "Mỗi khóa học sẽ được mở khóa sau khi bạn hoàn thành tất cả bài học và bài tập trong khóa học trước đó.",
       "unlocks_after": "Mở khóa sau",
@@ -9146,7 +9147,7 @@
       "course_settings": "Cài đặt khóa học",
       "unpublished_alert": {
         "title": "Một số khóa học chưa được xuất bản",
-        "description": "Bạn có một hoặc nhiều khóa học chưa xuất bản. Học viên sẽ không thể học một khóa học cho đến khi bạn xuất bản nó.",
+        "description": "Bạn có một hoặc nhiều khóa học chưa xuất bản. Học viên sẽ không thấy khóa học trong đường dẫn này cho đến khi bạn xuất bản nó.",
         "publish_all": "Xuất bản tất cả khóa học"
       }
     },

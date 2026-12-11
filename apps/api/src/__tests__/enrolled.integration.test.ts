@@ -39,12 +39,13 @@ type Row = [kind: string, name: string, completed: number, total: number, progre
  * exercise), Live (a live class with a lesson toggled off), Done (100% with
  * its completion recorded), Safety (compliance, 0% but compliant), Removed
  * (dropped from Data Science with its path grant still live). Paths: Basics
- * (Intro at 100% live progress but with no recorded completion, plus an
- * empty course that counts as done), an empty path, and Data Science (Excel
- * and Python) which she joins later. Never shown: a revoked grant, a deleted
- * course, a course that requires a path, another org's course and path, a
- * deleted path. A path course counts as done by its recorded completion, so
- * Basics shows 1 of 2 until Intro's completion is recorded.
+ * (Intro at 100% live progress but with no recorded completion, then an
+ * empty course that counts as done once Intro opens it), an empty path, and
+ * Data Science (Excel and Python) which she joins later. Never shown: a
+ * revoked grant, a deleted course, a course that requires a path, another
+ * org's course and path, a deleted path. A path course counts as done by its
+ * recorded completion, so Basics shows 0 of 2 until Intro's completion is
+ * recorded, and then 2 of 2.
  */
 async function seedScenario(tx: DbOrTxClient) {
   const ada = await insertProfile(tx, 'ada');
@@ -353,9 +354,32 @@ describe.skipIf(!hasDatabase)('getEnrolled (database)', () => {
         'Removed'
       ]);
       expect(toRows(page).filter((row) => ['Basics', 'Done'].includes(row[1]))).toEqual([
-        ['learning_path', 'Basics', 1, 2, 50, false],
+        ['learning_path', 'Basics', 0, 2, 0, false],
         ['course', 'Done', 2, 2, 100, false]
       ]);
+
+      await recordCourseCompletion(tx, scenario.members.intro, '2026-09-10T00:00:00Z');
+      const recorded = await readFeed(tx, scenario);
+
+      expect(toRows(recorded).find((row) => row[1] === 'Basics')).toEqual([
+        'learning_path',
+        'Basics',
+        2,
+        2,
+        100,
+        false
+      ]);
+    });
+  }, 30000);
+
+  it('leaves an unpublished course out of a path count', async () => {
+    await withScenario(async (tx, scenario) => {
+      await tx.execute(sql`UPDATE course SET is_published = false WHERE id = ${scenario.courses.python.courseId}`);
+      await joinDataScience(tx, scenario);
+
+      const dataScience = toRows(await readFeed(tx, scenario)).find((row) => row[1] === 'Data Science');
+
+      expect(dataScience?.slice(2, 4)).toEqual([0, 1]);
     });
   }, 30000);
 

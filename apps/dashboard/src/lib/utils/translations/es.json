@@ -8802,6 +8802,7 @@
       "course_heading": "Cursos de ruta",
       "courses_complete": "Cursos completados",
       "all_courses_complete": "Todos los cursos completados",
+      "completed_with_new_courses": "Completaste esta ruta. Los cursos añadidos desde entonces son opcionales.",
       "sequential": "Completa cada curso para desbloquear el siguiente.",
       "unlock_hint": "Cada curso se desbloquea al finalizar todas las lecciones y ejercicios del curso anterior.",
       "unlocks_after": "Se desbloquea después de",
@@ -9146,7 +9147,7 @@
       "course_settings": "Configuración del curso",
       "unpublished_alert": {
         "title": "Algunos cursos no están publicados",
-        "description": "Tienes uno o más cursos sin publicar. Los estudiantes no podrán tomar un curso hasta que lo publiques.",
+        "description": "Tienes uno o más cursos sin publicar. Los estudiantes no verán un curso de esta ruta hasta que lo publiques.",
         "publish_all": "Publicar todos los cursos"
       }
     },

@@ -20,7 +20,7 @@ vi.mock('@api/utils/plan-features', () => ({
   orgHasCertificatesEnabled: mocks.orgHasCertificatesEnabled
 }));
 
-import { getPathJourneyService } from '../journey';
+import { getPathJourneyService, summarizeJourney } from '../journey';
 
 const path = {
   id: 'path-1',
@@ -54,6 +54,7 @@ function course(courseId: string, isComplete: boolean): TPathJourneyCourse {
     status: isComplete ? 'COMPLETED' : 'NOT_STARTED',
     isUnlocked: true,
     isComplete,
+    hasRequiredItems: true,
     progress: isComplete ? 100 : 0,
     lessonsCompleted: 0,
     lessonsTotal: 0,
@@ -122,6 +123,23 @@ describe('getPathJourneyService', () => {
       certificateAvailable: true
     });
     expect(mocks.orgHasCertificatesEnabled).toHaveBeenCalledWith('org-1');
+  });
+
+  it('keeps a completed member complete when the path gained a course they have not done', async () => {
+    mocks.getPathJourney.mockResolvedValue(journeyRows([course('a', true), course('b', true), course('new', false)]));
+
+    const journey = await getPathJourneyService(path, member, 'ada');
+
+    expect(journey).toMatchObject({
+      status: 'COMPLETED',
+      isComplete: true,
+      progress: 100,
+      completedCourses: 2,
+      totalCourses: 3,
+      currentCourseId: 'new',
+      completedAt: '2026-09-20 00:00:00+00',
+      certificateAvailable: true
+    });
   });
 
   it('never counts a path with no courses as complete', async () => {
@@ -197,5 +215,40 @@ describe('getPathJourneyService', () => {
       statusCode: 404
     });
     expect(mocks.getPathJourney).not.toHaveBeenCalled();
+  });
+});
+
+describe('summarizeJourney', () => {
+  it('summarises live completion when the member has not completed the path', () => {
+    expect(
+      summarizeJourney([
+        { courseId: 'a', isComplete: true },
+        { courseId: 'b', isComplete: false }
+      ])
+    ).toMatchObject({
+      status: 'IN_PROGRESS',
+      isComplete: false,
+      progressPercent: 50,
+      currentCourseId: 'b'
+    });
+  });
+
+  it('keeps a completed member at 100% while later courses are still open', () => {
+    const summary = summarizeJourney(
+      [
+        { courseId: 'a', isComplete: true },
+        { courseId: 'b', isComplete: false }
+      ],
+      { memberCompleted: true }
+    );
+
+    expect(summary).toMatchObject({
+      status: 'COMPLETED',
+      isComplete: true,
+      progressPercent: 100,
+      completedCourses: 1,
+      totalCourses: 2,
+      currentCourseId: 'b'
+    });
   });
 });

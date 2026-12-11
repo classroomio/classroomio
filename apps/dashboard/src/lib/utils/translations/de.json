@@ -8802,6 +8802,7 @@
       "course_heading": "Lernpfadkurse",
       "courses_complete": "Abgeschlossene Kurse",
       "all_courses_complete": "Alle Kurse abgeschlossen",
+      "completed_with_new_courses": "Sie haben diesen Pfad abgeschlossen. Seitdem hinzugefügte Kurse sind optional.",
       "sequential": "Schließe jeden Kurs ab, um den nächsten freizuschalten.",
       "unlock_hint": "Jeder Kurs wird freigeschaltet, nachdem du alle Lektionen und Übungen des vorherigen Kurses abgeschlossen hast.",
       "unlocks_after": "Freischaltung nach",
@@ -9146,7 +9147,7 @@
       "course_settings": "Kurseinstellungen",
       "unpublished_alert": {
         "title": "Einige Kurse sind nicht veröffentlicht",
-        "description": "Du hast einen oder mehrere unveröffentlichte Kurse. Lernende können einen Kurs erst belegen, wenn du ihn veröffentlichst.",
+        "description": "Sie haben einen oder mehrere unveröffentlichte Kurse. Lernende sehen einen Kurs in diesem Pfad erst, wenn Sie ihn veröffentlichen.",
         "publish_all": "Alle Kurse veröffentlichen"
       }
     },

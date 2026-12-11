@@ -4,11 +4,10 @@ import { getCoursePathLockForStudent } from '@cio/core/services/learning-path/co
 
 // Progress sync lives in core so the worker runs the same code; re-exported for API callers.
 export {
-  courseCompleteForPath,
   evaluatePathCompletion,
   syncCourseProgressInLearningPaths,
   syncPathProgressForMember,
-  unlockedCourses,
+  type TPathCompletionOptions,
   type TPathCompletionResult,
   type TProgressSyncOptions
 } from '@cio/core/services/learning-path/progress-sync';

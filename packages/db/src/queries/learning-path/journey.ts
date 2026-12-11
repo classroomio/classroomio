@@ -6,9 +6,15 @@ import { db, type DbOrTxClient } from '@db/drizzle';
 import { ROLE } from '@cio/utils/constants';
 import {
   complianceCycleIsCompleteSql,
-  courseRecordedIsCompleteSql,
+  courseHasNoRequiredItemsSql,
+  courseIsCompleteSql,
+  hasLiveNonPathGrantSql,
   latestComplianceCte,
-  learnerCourseProgressCtes
+  learnerCourseProgressCtes,
+  pathCourseClearsOrderSql,
+  pathCourseIsDoneSql,
+  pathCourseIsUnlockedSql,
+  previousPathCoursesClearSql
 } from '../course/learner-progress';
 import { pathCourseIsActiveSql, pathCoursePositionSql } from './learning-path-course';
 
@@ -28,10 +34,16 @@ export interface TPathJourneyCourse {
   type: string;
   /** Same rule as the member course cache written by syncPathProgressForMember. */
   status: TPathJourneyCourseStatus;
+  /** Open to the learner: the path's order allows it, they hold it outside paths, or they completed it. */
   isUnlocked: boolean;
-  /** Recorded course completion (a course with no content counts); progress stays live. */
+  /**
+   * Counts as done in the path: recorded course completion, or, for a course with no required
+   * items, reaching it (`isUnlocked`). Progress stays live.
+   */
   isComplete: boolean;
-  /** Whole percent of lessons and exercises done; 100 for a course with neither, as the cache stores it. */
+  /** Whether the course has lessons, exercises or activities to complete; an empty course earns no certificate. */
+  hasRequiredItems: boolean;
+  /** Whole percent of required items done; for a course with none, 100 once done and 0 before, as the cache stores it. */
   progress: number;
   lessonsCompleted: number;
   lessonsTotal: number;
@@ -69,14 +81,15 @@ type TPathJourneyRow = {
   activities_total: number | null;
   activities_completed: number | null;
   last_progress_at: string | null;
+  has_no_required_items: boolean | null;
   is_complete: boolean | null;
   is_unlocked: boolean | null;
   path_last_progress_at: string | null;
 };
 
-/** Whole-percent course progress; a course with no items counts 100, like the cache. */
-function toCourseProgress(completed: number, total: number): number {
-  if (total <= 0) return 100;
+/** Whole-percent course progress; a course with no items counts 100 once done and 0 before, like the cache. */
+function toCourseProgress(completed: number, total: number, isComplete: boolean): number {
+  if (total <= 0) return isComplete ? 100 : 0;
 
   return Math.round((completed / total) * 100);
 }
@@ -90,10 +103,11 @@ function toCourseStatus(isComplete: boolean, progress: number, isUnlocked: boole
 }
 
 /**
- * One learner's journey through a path in a single statement: every active
- * course in path order with live progress (the same CTEs as the enrolled
- * feed), recorded completion, and unlock state. A path with no courses still
- * returns one row, so the hub renders instead of 404ing.
+ * One learner's journey through a path in a single statement: every course
+ * learners see, in path order, with live progress (the same CTEs as the
+ * enrolled feed), unlock state and whether it counts as done, by the rules
+ * in `learner-progress` that progress sync also runs. A path with no courses
+ * still returns one row, so the hub renders instead of 404ing.
  */
 export async function getPathJourney(
   { pathId, profileId, sequentialUnlock }: GetPathJourneyOptions,
@@ -119,21 +133,17 @@ export async function getPathJourney(
           cp.activities_total::int AS activities_total,
           cp.activities_completed::int AS activities_completed,
           cp.last_progress_at,
-          ${courseRecordedIsCompleteSql({
+          ${courseIsCompleteSql({
             courseType: sql`c.type::text`,
             memberCompletedAt: sql`gm.completed_at`,
-            complianceCycleComplete: complianceCycleIsCompleteSql(sql`lc`),
+            complianceCycleComplete: complianceCycleIsCompleteSql(sql`lc`)
+          })} AS recorded_complete,
+          ${courseHasNoRequiredItemsSql({
             lessonsTotal: sql`cp.lessons_total`,
             exercisesTotal: sql`cp.exercises_total`,
             activitiesTotal: sql`cp.activities_total`
-          })} AS is_complete,
-          EXISTS (
-            SELECT 1 FROM ${schema.courseEnrollmentGrant} ceg
-            WHERE ceg.course_id = tc.course_id
-              AND ceg.profile_id = ${profileId}
-              AND ceg.source <> 'LEARNING_PATH'
-              AND ceg.revoked_at IS NULL
-          ) AS has_standalone_grant
+          })} AS has_no_required_items,
+          ${hasLiveNonPathGrantSql(sql`tc.course_id`, profileId)} AS has_non_path_grant
         FROM tracked_courses tc
         JOIN ${schema.course} c ON c.id = tc.course_id
         JOIN course_progress cp ON cp.course_id = tc.course_id
@@ -141,25 +151,42 @@ export async function getPathJourney(
         LEFT JOIN latest_compliance lc ON lc.course_id = tc.course_id
       ),
       ordered_courses AS (
-        -- Sequential unlock: a course opens once every course before it is complete.
         SELECT jc.*,
-          ROW_NUMBER() OVER path_order AS position,
-          COALESCE(
-            BOOL_AND(jc.is_complete) OVER (path_order ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING),
-            true
-          ) AS previous_complete
+          ROW_NUMBER() OVER (ORDER BY jc."order", jc.added_at, jc.course_id) AS position,
+          ${previousPathCoursesClearSql({
+            clears: pathCourseClearsOrderSql({
+              recordedComplete: sql`jc.recorded_complete`,
+              hasNoRequiredItems: sql`jc.has_no_required_items`
+            }),
+            partitionBy: null,
+            orderBy: sql`jc."order", jc.added_at, jc.course_id`
+          })} AS previous_clear
         FROM journey_courses jc
-        WINDOW path_order AS (ORDER BY jc."order", jc.added_at, jc.course_id)
+      ),
+      unlocked_courses AS (
+        SELECT oc.*,
+          ${pathCourseIsUnlockedSql({
+            sequentialUnlock: sql`${sequentialUnlock}`,
+            previousClear: sql`oc.previous_clear`,
+            hasNonPathGrant: sql`oc.has_non_path_grant`,
+            recordedComplete: sql`oc.recorded_complete`
+          })} AS is_unlocked
+        FROM ordered_courses oc
       )
-      SELECT oc.course_id, oc.position::int AS position, oc.title, oc.description, oc.slug, oc.logo, oc.cover_image, oc.type,
-        oc.lessons_total, oc.lessons_completed, oc.exercises_total, oc.exercises_completed,
-        oc.activities_total, oc.activities_completed,
-        oc.last_progress_at, oc.is_complete,
-        (NOT ${sequentialUnlock} OR oc.previous_complete OR oc.has_standalone_grant) AS is_unlocked,
-        MAX(oc.last_progress_at) OVER () AS path_last_progress_at
+      SELECT uc.course_id, uc.position::int AS position, uc.title, uc.description, uc.slug, uc.logo, uc.cover_image, uc.type,
+        uc.lessons_total, uc.lessons_completed, uc.exercises_total, uc.exercises_completed,
+        uc.activities_total, uc.activities_completed,
+        uc.last_progress_at, uc.has_no_required_items,
+        ${pathCourseIsDoneSql({
+          recordedComplete: sql`uc.recorded_complete`,
+          hasNoRequiredItems: sql`uc.has_no_required_items`,
+          isUnlocked: sql`uc.is_unlocked`
+        })} AS is_complete,
+        uc.is_unlocked,
+        MAX(uc.last_progress_at) OVER () AS path_last_progress_at
       FROM (SELECT 1) AS single_row
-      LEFT JOIN ordered_courses oc ON true
-      ORDER BY oc.position
+      LEFT JOIN unlocked_courses uc ON true
+      ORDER BY uc.position
     `);
 
     const [first] = rows;
@@ -177,8 +204,8 @@ export async function getPathJourney(
       const totalItems = lessonsTotal + exercisesTotal + activitiesTotal;
       const completedItems = lessonsCompleted + exercisesCompleted + activitiesCompleted;
       const isComplete = Boolean(row.is_complete);
-      const isUnlocked = Boolean(row.is_unlocked) || (isComplete && totalItems > 0);
-      const progress = toCourseProgress(completedItems, totalItems);
+      const isUnlocked = Boolean(row.is_unlocked);
+      const progress = toCourseProgress(completedItems, totalItems, isComplete);
 
       return [
         {
@@ -193,6 +220,7 @@ export async function getPathJourney(
           status: toCourseStatus(isComplete, progress, isUnlocked),
           isUnlocked,
           isComplete,
+          hasRequiredItems: !row.has_no_required_items,
           progress,
           lessonsCompleted,
           lessonsTotal,
@@ -242,10 +270,10 @@ type TLearnerPathSummaryRow = {
 
 /**
  * One learner's path summaries in a single statement: every STUDENT,
- * non-removed membership in an ACTIVE org path with its ACTIVE courses in
- * path order and each course's recorded completion (the same rule as the
+ * non-removed membership in an ACTIVE org path with the courses learners see,
+ * in path order, and whether each counts as done (the same rules as the
  * enrolled feed and the journey). Tutors, removed memberships, and
- * inactive courses are excluded.
+ * unpublished or deleted courses are excluded.
  */
 export async function getLearnerPathSummaries(
   input: { orgId: string; profileId: string; limit: number },
@@ -255,7 +283,7 @@ export async function getLearnerPathSummaries(
     const rows = await dbClient.execute<TLearnerPathSummaryRow>(sql`
       WITH member_paths AS (
         SELECT lpm.learning_path_id, lpm.status AS member_status, lpm.enrolled_at,
-          lp.public_id, lp.name AS path_name
+          lp.public_id, lp.name AS path_name, lp.sequential_unlock
         FROM ${schema.learningPathMember} lpm
         JOIN ${schema.learningPath} lp ON lp.id = lpm.learning_path_id
         WHERE lpm.profile_id = ${input.profileId}
@@ -273,26 +301,57 @@ export async function getLearnerPathSummaries(
         JOIN ${schema.course} c ON c.id = lpc.course_id AND ${pathCourseIsActiveSql(PATH_COURSE_ALIASES)}
       ),
       ${learnerCourseProgressCtes(input.profileId)},
-      ${latestComplianceCte(input.profileId)}
-      SELECT mp.learning_path_id AS path_id, mp.public_id, mp.path_name, mp.member_status,
-        c.id AS course_id, c.title AS course_title, ${pathCoursePositionSql(sql`lpc`)} AS course_order,
-        (${courseRecordedIsCompleteSql({
-          courseType: sql`c.type::text`,
-          memberCompletedAt: sql`gm.completed_at`,
-          complianceCycleComplete: complianceCycleIsCompleteSql(sql`lc`),
-          lessonsTotal: sql`cp.lessons_total`,
-          exercisesTotal: sql`cp.exercises_total`,
-          activitiesTotal: sql`cp.activities_total`
-        })}) AS is_complete
-      FROM member_paths mp
-      LEFT JOIN (
-        ${schema.learningPathCourse} lpc
-        JOIN ${schema.course} c ON c.id = lpc.course_id AND ${pathCourseIsActiveSql(PATH_COURSE_ALIASES)}
-      ) ON lpc.learning_path_id = mp.learning_path_id
-      LEFT JOIN course_progress cp ON cp.course_id = lpc.course_id
-      LEFT JOIN latest_compliance lc ON lc.course_id = lpc.course_id
-      LEFT JOIN ${schema.groupmember} gm ON gm.group_id = c.group_id AND gm.profile_id = ${input.profileId}
-      ORDER BY mp.enrolled_at DESC, mp.learning_path_id ASC, lpc."order", lpc.added_at, lpc.course_id
+      ${latestComplianceCte(input.profileId)},
+      summary_courses AS (
+        SELECT mp.learning_path_id, mp.public_id, mp.path_name, mp.member_status, mp.enrolled_at, mp.sequential_unlock,
+          c.id AS course_id, c.title AS course_title, ${pathCoursePositionSql(sql`lpc`)} AS course_order,
+          lpc."order" AS sort_order, lpc.added_at AS sort_added_at,
+          ${courseIsCompleteSql({
+            courseType: sql`c.type::text`,
+            memberCompletedAt: sql`gm.completed_at`,
+            complianceCycleComplete: complianceCycleIsCompleteSql(sql`lc`)
+          })} AS recorded_complete,
+          ${courseHasNoRequiredItemsSql({
+            lessonsTotal: sql`cp.lessons_total`,
+            exercisesTotal: sql`cp.exercises_total`,
+            activitiesTotal: sql`cp.activities_total`
+          })} AS has_no_required_items,
+          ${hasLiveNonPathGrantSql(sql`c.id`, input.profileId)} AS has_non_path_grant
+        FROM member_paths mp
+        LEFT JOIN (
+          ${schema.learningPathCourse} lpc
+          JOIN ${schema.course} c ON c.id = lpc.course_id AND ${pathCourseIsActiveSql(PATH_COURSE_ALIASES)}
+        ) ON lpc.learning_path_id = mp.learning_path_id
+        LEFT JOIN course_progress cp ON cp.course_id = lpc.course_id
+        LEFT JOIN latest_compliance lc ON lc.course_id = lpc.course_id
+        LEFT JOIN ${schema.groupmember} gm ON gm.group_id = c.group_id AND gm.profile_id = ${input.profileId}
+      ),
+      ordered_summary_courses AS (
+        SELECT sc.*,
+          ${previousPathCoursesClearSql({
+            clears: pathCourseClearsOrderSql({
+              recordedComplete: sql`sc.recorded_complete`,
+              hasNoRequiredItems: sql`sc.has_no_required_items`
+            }),
+            partitionBy: sql`sc.learning_path_id`,
+            orderBy: sql`sc.sort_order, sc.sort_added_at, sc.course_id`
+          })} AS previous_clear
+        FROM summary_courses sc
+      )
+      SELECT osc.learning_path_id AS path_id, osc.public_id, osc.path_name, osc.member_status,
+        osc.course_id, osc.course_title, osc.course_order,
+        ${pathCourseIsDoneSql({
+          recordedComplete: sql`osc.recorded_complete`,
+          hasNoRequiredItems: sql`osc.has_no_required_items`,
+          isUnlocked: pathCourseIsUnlockedSql({
+            sequentialUnlock: sql`osc.sequential_unlock`,
+            previousClear: sql`osc.previous_clear`,
+            hasNonPathGrant: sql`osc.has_non_path_grant`,
+            recordedComplete: sql`osc.recorded_complete`
+          })
+        })} AS is_complete
+      FROM ordered_summary_courses osc
+      ORDER BY osc.enrolled_at DESC, osc.learning_path_id ASC, osc.sort_order, osc.sort_added_at, osc.course_id
     `);
 
     const byPath = new Map<string, TLearnerPathSummary>();

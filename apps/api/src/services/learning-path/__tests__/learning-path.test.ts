@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   updateLearningPath: vi.fn(),
   deleteLearningPath: vi.fn(),
   getCourseIdsInPath: vi.fn(),
+  getLinkedCourseIdsInPath: vi.fn(),
   reorderLearningPathCourses: vi.fn(),
   isCourseTeamMemberOrOrgAdmin: vi.fn(),
   getPathsContainingCourseForMember: vi.fn(),
@@ -88,6 +89,7 @@ vi.mock('@cio/db/queries/learning-path', () => ({
   updateLearningPath: mocks.updateLearningPath,
   deleteLearningPath: mocks.deleteLearningPath,
   getCourseIdsInPath: mocks.getCourseIdsInPath,
+  getLinkedCourseIdsInPath: mocks.getLinkedCourseIdsInPath,
   reorderLearningPathCourses: mocks.reorderLearningPathCourses,
   getPathsContainingCourseForMember: mocks.getPathsContainingCourseForMember,
   hasLiveNonPathGrant: mocks.hasLiveNonPathGrant,
@@ -204,7 +206,7 @@ import {
   deleteLearningPathService,
   getPublicLearningPathBySlug
 } from '../learning-path';
-import { assertCourseNotLockedForStudent, unlockedCourses } from '../unlock';
+import { assertCourseNotLockedForStudent } from '../unlock';
 import { reorderPathCoursesService } from '../course-management';
 import { scheduleLearningPathProgressSync } from '../progress-sync-jobs';
 import { addPathMembersService, enrollProfileInLearningPath, updatePathMemberRoleService } from '../member-management';
@@ -1034,7 +1036,7 @@ describe('learning-path services', () => {
       mocks.getLearningPathById.mockResolvedValue(validPath);
       mocks.getMemberById.mockResolvedValue(tutorMember);
       mocks.updateMemberRole.mockResolvedValue({ ...tutorMember, roleId: ROLE.STUDENT });
-      mocks.listLearningPathCourses.mockResolvedValue([{ id: 'pc-1', courseId: 'c-1', order: 0 }]);
+      mocks.getLinkedCourseIdsInPath.mockResolvedValue(['c-1']);
 
       await updatePathMemberRoleService(validPath.id, 'member-1', ROLE.STUDENT, 'admin-1', {
         'org-1': ROLE.ADMIN
@@ -1197,6 +1199,34 @@ describe('learning-path services', () => {
 
       await expect(assertCourseNotLockedForStudent('course-1', 'profile-1')).resolves.toBeUndefined();
     });
+
+    it('opens a course the learner already completed even when an earlier course is unfinished', async () => {
+      mocks.isCourseTeamMemberOrOrgAdmin.mockResolvedValue(false);
+      mocks.getPathsContainingCourseForMember.mockResolvedValue([{ id: 'path-1', sequentialUnlock: true }]);
+      mocks.hasLiveNonPathGrant.mockResolvedValue(false);
+      mocks.getCourseIdsInPath.mockResolvedValue(['course-0', 'course-1']);
+      mocks.getCourseCompletionStatsForProfile.mockImplementation(async (courseId: string) =>
+        courseId === 'course-1'
+          ? { isComplete: true, isRecordedComplete: true }
+          : { isComplete: false, isRecordedComplete: false }
+      );
+
+      await expect(assertCourseNotLockedForStudent('course-1', 'profile-1')).resolves.toBeUndefined();
+    });
+
+    it('does not read courses after the first one that holds the course back', async () => {
+      mocks.isCourseTeamMemberOrOrgAdmin.mockResolvedValue(false);
+      mocks.getPathsContainingCourseForMember.mockResolvedValue([{ id: 'path-1', sequentialUnlock: true }]);
+      mocks.hasLiveNonPathGrant.mockResolvedValue(false);
+      mocks.getCourseIdsInPath.mockResolvedValue(['course-0', 'course-1', 'course-2', 'course-3']);
+      mocks.getCourseCompletionStatsForProfile.mockResolvedValue({ isComplete: false, isRecordedComplete: false });
+
+      await expect(assertCourseNotLockedForStudent('course-3', 'profile-1')).rejects.toMatchObject({
+        code: ErrorCodes.COURSE_LOCKED
+      });
+      const readCourseIds = mocks.getCourseCompletionStatsForProfile.mock.calls.map((call) => call[0]);
+      expect(readCourseIds).toEqual(['course-0', 'course-3']);
+    });
   });
 
   describe('reorderPathCoursesService', () => {
@@ -1207,7 +1237,7 @@ describe('learning-path services', () => {
 
     it('throws 400 INVALID_COURSE_IN_PATH if submitted courseIds do not match existing courses in path', async () => {
       mocks.getLearningPathById.mockResolvedValue(validPath);
-      mocks.getCourseIdsInPath.mockResolvedValue(['c1', 'c2', 'c3']);
+      mocks.getLinkedCourseIdsInPath.mockResolvedValue(['c1', 'c2', 'c3']);
 
       await expect(
         reorderPathCoursesService(validPath.id, ['c1', 'c2'], 'admin-1', { 'org-1': ROLE.ADMIN })
@@ -1216,7 +1246,7 @@ describe('learning-path services', () => {
 
     it('reorders courses and updates courseOrderSetAt in a transaction', async () => {
       mocks.getLearningPathById.mockResolvedValue(validPath);
-      mocks.getCourseIdsInPath.mockResolvedValue(['c1', 'c2', 'c3']);
+      mocks.getLinkedCourseIdsInPath.mockResolvedValue(['c1', 'c2', 'c3']);
 
       const result = await reorderPathCoursesService(validPath.id, ['c3', 'c1', 'c2'], 'admin-1', {
         'org-1': ROLE.ADMIN
@@ -1367,7 +1397,7 @@ describe('learning-path services', () => {
       mocks.getProfilesByEmails.mockResolvedValue([{ id: 'profile-found', email: 'found@test.dev' }]);
       mocks.getMemberByPathAndProfile.mockResolvedValue(null);
       mocks.listLearningPathCourses.mockResolvedValue([]);
-      mocks.getCourseIdsInPath.mockResolvedValue([]);
+      mocks.getLinkedCourseIdsInPath.mockResolvedValue([]);
       mocks.enrollMember.mockResolvedValue({ id: 'm-found', roleId: ROLE.STUDENT });
 
       const result = await addPathMembersService(
@@ -1598,6 +1628,9 @@ describe('learning-path services', () => {
 
       const result = await getLearningPathDetail(testPath.id, 'user-1', { 'org-1': ROLE.ADMIN });
 
+      expect(mocks.listLearningPathCourses).toHaveBeenCalledWith(testPath.id, transactionClient, {
+        includeHidden: true
+      });
       expect(result.certificatesIssued).toBe(5);
       expect(result.courses).toHaveLength(1);
       expect(result.totalStudents).toBe(12);
@@ -1625,6 +1658,9 @@ describe('learning-path services', () => {
 
       expect(result.certificatesIssued).toBe(0);
       expect(mocks.countIssuedCertificates).not.toHaveBeenCalled();
+      expect(mocks.listLearningPathCourses).toHaveBeenCalledWith(testPath.id, transactionClient, {
+        includeHidden: false
+      });
     });
 
     it('hides a private path from students who are not members', async () => {

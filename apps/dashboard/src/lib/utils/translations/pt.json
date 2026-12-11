@@ -8802,6 +8802,7 @@
       "course_heading": "Cursos do caminho",
       "courses_complete": "Cursos concluídos",
       "all_courses_complete": "Todos os cursos concluídos",
+      "completed_with_new_courses": "Você concluiu este caminho. Os cursos adicionados depois disso são opcionais.",
       "sequential": "Conclua cada curso para desbloquear o próximo.",
       "unlock_hint": "Cada curso é desbloqueado após você concluir todas as lições e exercícios do curso anterior.",
       "unlocks_after": "Desbloqueia após",
@@ -9146,7 +9147,7 @@
       "course_settings": "Configurações do curso",
       "unpublished_alert": {
         "title": "Alguns cursos não estão publicados",
-        "description": "Você tem um ou mais cursos não publicados. Os alunos não poderão fazer um curso até que você o publique.",
+        "description": "Você tem um ou mais cursos não publicados. Os alunos não verão um curso deste caminho até que você o publique.",
         "publish_all": "Publicar todos os cursos"
       }
     },

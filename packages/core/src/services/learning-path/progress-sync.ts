@@ -1,17 +1,13 @@
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import { getProfileById } from '@cio/db/queries/auth';
 import {
-  getCourseCompletionStatsForProfile,
-  getCourseIdsInPath,
   getLearningPathById,
   getLearningPathCertificate,
   getMemberByPathAndProfile,
+  getMemberCourseProgress,
   getPathsContainingCourseForMember,
-  getSingleMemberCourseProgress,
-  hasLiveNonPathGrant,
   issueLearningPathCertificate,
   listActivePathMemberIds,
-  listLearningPathCourses,
   listMembersForProgressReconcile,
   updateMemberProgress,
   upsertMemberCourseProgress
@@ -25,6 +21,7 @@ import { ROLE } from '@cio/utils/constants';
 
 import { orgHasCertificatesEnabled } from '../organization/plan-features';
 import { mapWithConcurrency } from './fanout';
+import { evaluatePathCourses, hasNoRequiredItems, type TPathCourseState } from './path-course-state';
 import { buildLearningPathLoginUrl } from './path-invite-utils';
 import { enqueueWorkerTemplateEmail } from './template-email';
 
@@ -35,8 +32,8 @@ import { enqueueWorkerTemplateEmail } from './template-email';
  * `learning_path_member` and `learning_path_member_course` caches that People,
  * analytics and the member detail page read, and it is where a path is marked
  * complete, its certificate issued and its completion email sent. Whether a
- * course counts as done is what completion evaluation recorded, not live
- * counts.
+ * course counts as done, and whether it is open, comes from
+ * `evaluatePathCourses`, over the courses learners see (published ones).
  */
 
 export interface TProgressSyncOptions {
@@ -47,45 +44,16 @@ export interface TProgressSyncOptions {
   recordActivity?: boolean;
 }
 
-/**
- * Checks whether a single course is complete for a student within a learning path.
- * A course is complete when completion evaluation recorded it
- * (`getCourseCompletionStatsForProfile`), with the empty-course exemption, so
- * paths complete on the same rule as certificates rather than live counts.
- */
-export async function courseCompleteForPath(
-  profileId: string,
-  courseId: string,
-  dbClient: DbOrTxClient = db
-): Promise<boolean> {
-  const stats = await getCourseCompletionStatsForProfile(courseId, profileId, dbClient);
-  return stats.isComplete;
-}
-
-/**
- * Returns the list of unlocked course IDs for a student in a learning path.
- * If sequentialUnlock is false, all courses are unlocked.
- * If sequentialUnlock is true, courses are unlocked up to the first incomplete course.
- */
-export async function unlockedCourses(
-  path: Pick<TLearningPath, 'sequentialUnlock'> & { courseIds: string[] },
-  profileId: string,
-  dbClient: DbOrTxClient = db
-): Promise<string[]> {
-  if (!path.sequentialUnlock) {
-    return path.courseIds;
-  }
-
-  const unlocked: string[] = [];
-  for (const courseId of path.courseIds) {
-    unlocked.push(courseId);
-    const isComplete = await courseCompleteForPath(profileId, courseId, dbClient);
-    if (!isComplete) {
-      break;
-    }
-  }
-
-  return unlocked;
+export interface TPathCompletionOptions extends TProgressSyncOptions {
+  /** The member's course states, when the caller already evaluated them. */
+  courseStates?: TPathCourseState[];
+  /**
+   * Whether a course with required work that the member had completed is no longer complete (a
+   * progress reset, a lapsed compliance cycle). Only that reopens a completed path: courses added,
+   * published or reordered after the member finished it never do, nor does an empty course locked
+   * again by such a change.
+   */
+  completionLost?: boolean;
 }
 
 export interface TPathCompletionResult {
@@ -142,58 +110,44 @@ async function sendCompletionEmail(
   }
 }
 
+const NOT_COMPLETE: TPathCompletionResult = {
+  isComplete: false,
+  completedAt: null,
+  certificateId: null,
+  progressPercent: 0
+};
+
 /**
- * Evaluates completion status and progress of a student in a learning path.
- * If all courses are complete, marks the member row COMPLETED and issues a certificate (if enabled).
+ * Evaluates a student's completion of a learning path and writes their member row. When every
+ * course learners see is done, marks the member COMPLETED and issues the certificate (if enabled).
+ * A completed member stays completed when the path gains courses (added, or published) they have
+ * not done: only `completionLost` reopens their path. An empty path is never complete.
  */
 export async function evaluatePathCompletion(
   pathId: string,
   profileId: string,
   dbClient: DbOrTxClient = db,
-  { recordActivity = true }: TProgressSyncOptions = {}
+  { recordActivity = true, courseStates, completionLost = false }: TPathCompletionOptions = {}
 ): Promise<TPathCompletionResult> {
   const path = await getLearningPathById(pathId, dbClient);
   const member = path ? await getMemberByPathAndProfile(path.id, profileId, dbClient) : null;
 
   if (!path || !member) {
-    return {
-      isComplete: false,
-      completedAt: null,
-      certificateId: null,
-      progressPercent: 0
-    };
+    return NOT_COMPLETE;
   }
 
-  const courseIds = await getCourseIdsInPath(path.id, dbClient);
-  if (courseIds.length === 0) {
-    return {
-      isComplete: false,
-      completedAt: null,
-      certificateId: null,
-      progressPercent: 0
-    };
+  const states = courseStates ?? (await evaluatePathCourses(path, profileId, dbClient));
+  if (states.length === 0) {
+    return NOT_COMPLETE;
   }
 
-  let completedCount = 0;
-  let currentCourseId: string | null = null;
+  const completedCount = states.filter((state) => state.isDone).length;
+  const currentCourseId = (states.find((state) => !state.isDone) ?? states[states.length - 1]).pathCourse.courseId;
+  const progressPercent = Math.round((completedCount * 100) / states.length);
+  const isComplete = completedCount === states.length;
+  const keepsCompletion = member.status === 'COMPLETED' && !completionLost;
 
-  for (const courseId of courseIds) {
-    const isComplete = await courseCompleteForPath(profileId, courseId, dbClient);
-    if (isComplete) {
-      completedCount++;
-    } else if (!currentCourseId) {
-      currentCourseId = courseId;
-    }
-  }
-
-  if (!currentCourseId && courseIds.length > 0) {
-    currentCourseId = courseIds[courseIds.length - 1];
-  }
-
-  const progressPercent = Math.round((completedCount * 100) / courseIds.length);
-  const isComplete = completedCount === courseIds.length;
-
-  if (isComplete) {
+  if (isComplete || keepsCompletion) {
     const nowIso = new Date().toISOString();
     const completedAt = member.completedAt ?? nowIso;
     const isFirstCompletion = !member.completedAt || member.status !== 'COMPLETED';
@@ -206,11 +160,13 @@ export async function evaluatePathCompletion(
           completedAt,
           progressPercent: 100,
           completedCourseCount: completedCount,
-          currentCourseId: currentCourseId ?? undefined,
+          currentCourseId,
           ...(recordActivity ? { lastActivityAt: nowIso } : {})
         },
         dbClient
       );
+    } else if (recordActivity) {
+      await updateMemberProgress(member.id, { lastActivityAt: nowIso }, dbClient);
     }
 
     let certificateId: string | null = null;
@@ -269,7 +225,6 @@ export async function evaluatePathCompletion(
     };
   }
 
-  // Path is in progress or not started
   const newStatus = completedCount > 0 ? 'IN_PROGRESS' : 'NOT_STARTED';
 
   await updateMemberProgress(
@@ -279,7 +234,7 @@ export async function evaluatePathCompletion(
       completedAt: null,
       progressPercent,
       completedCourseCount: completedCount,
-      currentCourseId: currentCourseId ?? undefined,
+      currentCourseId,
       ...(recordActivity ? { lastActivityAt: new Date().toISOString() } : {})
     },
     dbClient
@@ -294,119 +249,28 @@ export async function evaluatePathCompletion(
 }
 
 /**
- * Synchronizes course progress for a specific course across all active learning paths
- * containing this course for the student.
- * Used for course-level events (e.g. lesson completion, course enrollment).
- * If the course was completed and a path has sequential unlock, unlocks the next course.
- * Also evaluates overall learning path completion and certificate issuance.
+ * Re-syncs a student's progress in every active learning path that shows the course to learners,
+ * after a course-level event (a lesson completed, a submission graded, a progress reset). Finishing
+ * a course can open the next one under sequential unlock and complete the path, issuing its
+ * certificate. Records the learner's activity unless `recordActivity` is false.
  */
 export async function syncCourseProgressInLearningPaths(
   courseId: string,
   profileId: string,
   dbClient: DbOrTxClient = db,
-  options: TProgressSyncOptions = {}
+  { recordActivity = true }: TProgressSyncOptions = {}
 ): Promise<void> {
   const enrolledPaths = await getPathsContainingCourseForMember(courseId, profileId, dbClient);
-  if (enrolledPaths.length === 0) {
-    return;
-  }
-
-  const stats = await getCourseCompletionStatsForProfile(courseId, profileId, dbClient);
-  const totalItems = stats.totalLessons + stats.totalExercises + stats.totalActivities;
-  const completedItems = stats.completedLessons + stats.completedExercises + stats.completedActivities;
-  const progressPercent = totalItems > 0 ? Math.round((completedItems * 100) / totalItems) : 100;
-  const nowIso = new Date().toISOString();
 
   for (const path of enrolledPaths) {
-    const member = await getMemberByPathAndProfile(path.id, profileId, dbClient);
-    if (!member) {
-      continue;
-    }
-
-    const pathCourses = await listLearningPathCourses(path.id, dbClient);
-    const sortedPathCourses = [...pathCourses].sort((a, b) => a.order - b.order);
-    const currentPathCourse = pathCourses.find((pc) => pc.courseId === courseId);
-    if (!currentPathCourse) {
-      continue;
-    }
-
-    const existingProgress = await getSingleMemberCourseProgress(member.id, currentPathCourse.id, dbClient);
-
-    let isUnlocked = true;
-    if (path.sequentialUnlock) {
-      const unlockedCourseIds = await unlockedCourses(
-        { sequentialUnlock: true, courseIds: sortedPathCourses.map((pc) => pc.courseId) },
-        profileId,
-        dbClient
-      );
-      isUnlocked = unlockedCourseIds.includes(courseId) || (await hasLiveNonPathGrant(courseId, profileId, dbClient));
-    }
-
-    const status = stats.isComplete
-      ? 'COMPLETED'
-      : progressPercent > 0
-        ? 'IN_PROGRESS'
-        : isUnlocked
-          ? 'NOT_STARTED'
-          : 'LOCKED';
-
-    const updatePayload: Parameters<typeof upsertMemberCourseProgress>[2] = {
-      status,
-      progressPercent,
-      lessonsCompleted: stats.completedLessons,
-      lessonsTotal: stats.totalLessons,
-      exercisesCompleted: stats.completedExercises,
-      exercisesTotal: stats.totalExercises
-    };
-
-    if (stats.isComplete) {
-      updatePayload.completedAt = existingProgress?.completedAt ?? nowIso;
-    } else {
-      updatePayload.completedAt = null;
-    }
-
-    if (progressPercent > 0) {
-      updatePayload.startedAt = existingProgress?.startedAt ?? nowIso;
-    } else {
-      updatePayload.startedAt = null;
-    }
-
-    if (isUnlocked) {
-      updatePayload.unlockedAt = existingProgress?.unlockedAt ?? nowIso;
-    } else {
-      updatePayload.unlockedAt = null;
-    }
-
-    await upsertMemberCourseProgress(member.id, currentPathCourse.id, updatePayload, dbClient);
-
-    if (stats.isComplete && path.sequentialUnlock) {
-      const currentIndex = sortedPathCourses.findIndex((pc) => pc.id === currentPathCourse.id);
-      if (currentIndex !== -1 && currentIndex + 1 < sortedPathCourses.length) {
-        const nextPathCourse = sortedPathCourses[currentIndex + 1];
-        const nextProgress = await getSingleMemberCourseProgress(member.id, nextPathCourse.id, dbClient);
-
-        // Only transition if the course is currently LOCKED (or never initialized yet)
-        if (!nextProgress || nextProgress.status === 'LOCKED') {
-          await upsertMemberCourseProgress(
-            member.id,
-            nextPathCourse.id,
-            {
-              status: 'NOT_STARTED',
-              unlockedAt: nextProgress?.unlockedAt ?? nowIso
-            },
-            dbClient
-          );
-        }
-      }
-    }
-
-    await evaluatePathCompletion(path.id, profileId, dbClient, options);
+    await syncPathProgressForMember(path.id, profileId, dbClient, { recordActivity });
   }
 }
 
 /**
- * Synchronizes the member progress cache for all courses in a learning path.
- * Updates each course's cached progress and evaluates overall path completion once at the end.
+ * Synchronizes the member progress cache for every course learners see in a learning path, then
+ * evaluates path completion once. A course with required work whose cached row was completed and
+ * is no longer done marks the completion lost, which is what reopens a completed path.
  */
 export async function syncPathProgressForMember(
   pathId: string,
@@ -421,68 +285,42 @@ export async function syncPathProgressForMember(
     return;
   }
 
-  const pathCourses = await listLearningPathCourses(path.id, dbClient);
-  const sortedPathCourses = [...pathCourses].sort((a, b) => a.order - b.order);
-  const courseIds = sortedPathCourses.map((pc) => pc.courseId);
+  const [states, cachedRows] = await Promise.all([
+    evaluatePathCourses(path, profileId, dbClient),
+    getMemberCourseProgress(member.id, dbClient)
+  ]);
 
-  const statsResults = await Promise.all(
-    sortedPathCourses.map((pc) => getCourseCompletionStatsForProfile(pc.courseId, profileId, dbClient))
-  );
-
-  let unlockedCourseIds = courseIds;
-  if (path.sequentialUnlock) {
-    unlockedCourseIds = [];
-    for (let i = 0; i < sortedPathCourses.length; i++) {
-      const cId = sortedPathCourses[i].courseId;
-      unlockedCourseIds.push(cId);
-      if (!statsResults[i].isComplete) {
-        break;
-      }
-    }
-  }
-
+  const cachedByPathCourseId = new Map(cachedRows.map((row) => [row.learningPathCourseId, row]));
   const nowIso = new Date().toISOString();
+  let completionLost = false;
 
-  for (let i = 0; i < sortedPathCourses.length; i++) {
-    const pathCourse = sortedPathCourses[i];
-    const stats = statsResults[i];
-    const totalItems = stats.totalLessons + stats.totalExercises + stats.totalActivities;
-    const completedItems = stats.completedLessons + stats.completedExercises + stats.completedActivities;
-    const progressPercent = totalItems > 0 ? Math.round((completedItems * 100) / totalItems) : 100;
-    const isUnlocked =
-      unlockedCourseIds.includes(pathCourse.courseId) ||
-      (await hasLiveNonPathGrant(pathCourse.courseId, profileId, dbClient));
+  for (const state of states) {
+    const cached = cachedByPathCourseId.get(state.pathCourse.id) ?? null;
+    const { stats } = state;
 
-    const existingProgress = await getSingleMemberCourseProgress(member.id, pathCourse.id, dbClient);
+    if (cached?.completedAt && !state.isDone && !hasNoRequiredItems(stats)) {
+      completionLost = true;
+    }
 
-    const status = stats.isComplete
-      ? 'COMPLETED'
-      : progressPercent > 0
-        ? 'IN_PROGRESS'
-        : isUnlocked
-          ? 'NOT_STARTED'
-          : 'LOCKED';
-
-    const completedAt = stats.isComplete ? (existingProgress?.completedAt ?? nowIso) : null;
-    const startedAt = progressPercent > 0 ? (existingProgress?.startedAt ?? nowIso) : null;
-    const unlockedAt = isUnlocked ? (existingProgress?.unlockedAt ?? nowIso) : null;
-
-    const updatePayload: Parameters<typeof upsertMemberCourseProgress>[2] = {
-      status,
-      progressPercent,
-      lessonsCompleted: stats.completedLessons,
-      lessonsTotal: stats.totalLessons,
-      exercisesCompleted: stats.completedExercises,
-      exercisesTotal: stats.totalExercises,
-      completedAt,
-      startedAt,
-      unlockedAt
-    };
-
-    await upsertMemberCourseProgress(member.id, pathCourse.id, updatePayload, dbClient);
+    await upsertMemberCourseProgress(
+      member.id,
+      state.pathCourse.id,
+      {
+        status: state.status,
+        progressPercent: state.progressPercent,
+        lessonsCompleted: stats.completedLessons,
+        lessonsTotal: stats.totalLessons,
+        exercisesCompleted: stats.completedExercises,
+        exercisesTotal: stats.totalExercises,
+        completedAt: state.isDone ? (cached?.completedAt ?? nowIso) : null,
+        startedAt: state.progressPercent > 0 ? (cached?.startedAt ?? nowIso) : null,
+        unlockedAt: state.isUnlocked ? (cached?.unlockedAt ?? nowIso) : null
+      },
+      dbClient
+    );
   }
 
-  await evaluatePathCompletion(path.id, profileId, dbClient, { recordActivity });
+  await evaluatePathCompletion(path.id, profileId, dbClient, { recordActivity, courseStates: states, completionLost });
 }
 
 /** Members synced in parallel by a path-wide or reconcile run. */

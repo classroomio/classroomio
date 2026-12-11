@@ -74,7 +74,7 @@ import {
   getOrgCourses
 } from '@cio/db/queries/course';
 import {
-  getCourseIdsInPath,
+  getLinkedCourseIdsInPath,
   getExistingPathMembers,
   getOrgLearningPathsByIds,
   listLearningPaths
@@ -553,7 +553,7 @@ async function enrollAudienceStudentProfilesInPaths(
   if (toInsert.length > 0) {
     await invalidateOrgStats(orgId);
 
-    const pathCourseIds = (await Promise.all(paths.map((path) => getCourseIdsInPath(path.id)))).flat();
+    const pathCourseIds = (await Promise.all(paths.map((path) => getLinkedCourseIdsInPath(path.id)))).flat();
     await ensureComplianceEnrollmentRecordsForProfiles(pathCourseIds, validProfiles);
   }
 

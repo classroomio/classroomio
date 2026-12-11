@@ -603,7 +603,7 @@ class LearnerPathStore extends BaseApiWithErrors {
             remainingExercises: Math.max(0, current.exercisesTotal - current.exercisesCompleted)
           }
         : null,
-      isPathComplete: journey.isComplete
+      isPathComplete: journey.isComplete && journey.completedCourses === journey.totalCourses
     };
   }
 

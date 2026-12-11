@@ -7796,6 +7796,7 @@
       "course_heading": "Path courses",
       "courses_complete": "courses complete",
       "all_courses_complete": "All courses complete",
+      "completed_with_new_courses": "You completed this path. Courses added since then are optional.",
       "sequential": "Complete each course in order to unlock the next one.",
       "unlock_hint": "Each course unlocks after you finish every lesson and exercise in the one before it.",
       "unlocks_after": "Unlocks after",
@@ -8140,7 +8141,7 @@
       "course_settings": "Course settings",
       "unpublished_alert": {
         "title": "Some courses are not published",
-        "description": "You have one or more unpublished courses. Students won't be able to take a course until you publish it.",
+        "description": "You have one or more unpublished courses. Students won't see a course in this path until you publish it.",
         "publish_all": "Publish all courses"
       }
     },

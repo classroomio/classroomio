@@ -14,7 +14,8 @@ type AdminPathCourse = LearningPathDetail['courses'][number];
 /**
  * Builds the public detail shape from the saved path plus the editor's
  * unsaved draft, so the landing-page preview renders exactly what the
- * org-site page will show after save. Mirrors the mapping in
+ * org-site page will show after save: the path's published courses only, as
+ * visitors and learners never see an unpublished one. Mirrors the mapping in
  * routes/(org-site)/learning-paths/[slug]/+page.server.ts — keep the two in
  * sync when either changes.
  */
@@ -32,8 +33,9 @@ export function buildDraftLearningPathDetail(
   const hasCertificate = certificateDownloadable && showCertificate;
   const outcomes = goalsToOutcomes(draft.goals);
   const skills = draft.skills ?? [];
-  const series = path.courses.map(toSeriesCourse);
-  const instructors = toInstructors(draft.instructors, path.courses);
+  const publishedCourses = path.courses.filter((course) => course.isPublished);
+  const series = publishedCourses.map(toSeriesCourse);
+  const instructors = toInstructors(draft.instructors, publishedCourses);
   const certificate = hasCertificate ? {} : null;
   const faq = toFaqItems(draft.faqs, draft.showFaqs);
   const metadata =
@@ -54,7 +56,7 @@ export function buildDraftLearningPathDetail(
     logo: path.coverImage ?? undefined,
     cost,
     currency,
-    courseCount: path.courses.length,
+    courseCount: publishedCourses.length,
     hasCertificate,
     totalStudents: path.totalStudents ?? 0,
     rating,

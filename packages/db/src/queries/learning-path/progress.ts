@@ -14,6 +14,13 @@ export interface TCourseCompletionStats {
   completedExercises: number;
   totalActivities: number;
   completedActivities: number;
+  /** What completion evaluation recorded: the member's `completed_at`, or the current compliance cycle. */
+  isRecordedComplete: boolean;
+  /**
+   * Whether the course stops holding back the courses after it in a path: recorded complete, or
+   * nothing to complete (`pathCourseClearsOrderSql`). Whether it counts as done for the learner
+   * also depends on whether they reached it (`isPathCourseDone` in core).
+   */
   isComplete: boolean;
 }
 
@@ -21,15 +28,15 @@ export interface TCourseCompletionStats {
  * Checks whether a student has completed a course for learning path purposes.
  * Single source of truth for exercise completion is `isExerciseCompletedSql`.
  * Totals are read live from `lesson_completion` and `submission` for progress
- * display, but `isComplete` is what completion evaluation recorded
+ * display, but `isRecordedComplete` is what completion evaluation recorded
  * (`courseIsCompleteSql` over the member's `completed_at` and their current
  * compliance cycle), so the cache, the journey and the enrolled feed agree.
  * Lessons and exercises with `completionPolicy: 'none'` are excluded from every
  * count, as in course completion evaluation. Course activities (SCORM
  * packages) always count. A course with no counted lessons, exercises or
- * activities counts as done: the
- * certification rule requires content, so it could never record completion
- * and would otherwise brick every path holding one.
+ * activities is `isComplete` without a recorded completion: the certification
+ * rule requires content, so it could never record completion and would
+ * otherwise lock every course after it in a path for good.
  */
 export async function getCourseCompletionStatsForProfile(
   courseId: string,
@@ -101,7 +108,8 @@ export async function getCourseCompletionStatsForProfile(
     const totalActivities = Number(activitiesTotalRow?.count ?? 0);
     const completedActivities = Number(activitiesCompletedRow?.count ?? 0);
 
-    const recordedComplete = recordedRow?.is_complete ?? false;
+    const isRecordedComplete = recordedRow?.is_complete ?? false;
+    const hasNoRequiredItems = totalLessons + totalExercises + totalActivities === 0;
 
     return {
       totalLessons,
@@ -110,7 +118,8 @@ export async function getCourseCompletionStatsForProfile(
       completedExercises,
       totalActivities,
       completedActivities,
-      isComplete: recordedComplete || totalLessons + totalExercises + totalActivities === 0
+      isRecordedComplete,
+      isComplete: isRecordedComplete || hasNoRequiredItems
     };
   } catch (error) {
     console.error('getCourseCompletionStatsForProfile error:', error);

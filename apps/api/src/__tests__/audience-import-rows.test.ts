@@ -43,7 +43,7 @@ vi.mock('@cio/db/queries/course', () => ({
 
 vi.mock('@cio/db/queries/learning-path', () => ({
   enrollMember: vi.fn(),
-  getCourseIdsInPath: vi.fn().mockResolvedValue([]),
+  getLinkedCourseIdsInPath: vi.fn().mockResolvedValue([]),
   getExistingPathMembers: vi.fn().mockResolvedValue(new Set()),
   getOrgLearningPathsByIds: vi.fn().mockResolvedValue([]),
   grantCourseAccess: vi.fn(),

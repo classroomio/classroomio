@@ -25,6 +25,7 @@
     certificateAvailable: boolean;
     progressPercent: number;
     coursesCompleted: number;
+    isComplete?: boolean;
     nextCourseTitle?: string | null;
     isPublic?: boolean;
     enrollHref?: string;
@@ -32,7 +33,6 @@
 
   const formatHours = (totalHours: number, locale: string) =>
     globalThis.Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(totalHours);
-  const isComplete = (completed: number, count: number) => count > 0 && completed === count;
 
   let {
     pathId,
@@ -47,6 +47,7 @@
     certificateAvailable,
     progressPercent,
     coursesCompleted,
+    isComplete = false,
     nextCourseTitle = null,
     isPublic = false,
     enrollHref = '#'
@@ -123,17 +124,19 @@
         <LearningPathProgress value={progressPercent} />
 
         <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
-          <p class="ui:text-muted-foreground min-w-0 flex-1 truncate text-xs">
-            {#if isComplete(coursesCompleted, courseCount)}
+          <p class="ui:text-muted-foreground min-w-0 flex-1 text-xs {isComplete ? '' : 'truncate'}">
+            {#if isComplete}
               <span class="font-medium text-emerald-600 dark:text-emerald-400"
-                >{$t('learningPath.detail.all_courses_complete')}</span
+                >{coursesCompleted < courseCount
+                  ? $t('learningPath.detail.completed_with_new_courses')
+                  : $t('learningPath.detail.all_courses_complete')}</span
               >
             {:else if nextCourseTitle}
               <span class="ui:text-foreground font-medium">{$t('learningPath.hero.up_next')}:</span>
               {nextCourseTitle}
             {/if}
           </p>
-          {#if isComplete(coursesCompleted, courseCount)}
+          {#if isComplete}
             {#if certificateAvailable}
               <ComboButton
                 label={$t('course.navItem.certificates.download_certificate')}

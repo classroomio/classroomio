@@ -24,13 +24,19 @@ export interface TJourneySummary {
 /**
  * Pure path-progress summary shared by the learner hub and the AI tutor's
  * learning-path tool, so progressPercent, currentCourseId (first incomplete,
- * falling back to the last course) and status always agree.
+ * falling back to the last course) and status always agree. A member who
+ * completed the path stays complete (`memberCompleted`) when it gains courses
+ * they have not done, as `evaluatePathCompletion` keeps them.
  */
-export function summarizeJourney(courses: TJourneyCourseLike[]): TJourneySummary {
+export function summarizeJourney(
+  courses: TJourneyCourseLike[],
+  { memberCompleted = false }: { memberCompleted?: boolean } = {}
+): TJourneySummary {
   const totalCourses = courses.length;
   const completedCourses = courses.filter((course) => course.isComplete).length;
-  const isComplete = totalCourses > 0 && completedCourses === totalCourses;
-  const progressPercent = totalCourses > 0 ? Math.round((completedCourses / totalCourses) * 100) : 0;
+  const isComplete = memberCompleted || (totalCourses > 0 && completedCourses === totalCourses);
+  const livePercent = totalCourses > 0 ? Math.round((completedCourses / totalCourses) * 100) : 0;
+  const progressPercent = isComplete ? 100 : livePercent;
   const currentCourse = courses.find((course) => !course.isComplete) ?? courses.at(-1) ?? null;
 
   let status: TPathJourneyStatus = 'NOT_STARTED';
@@ -79,8 +85,8 @@ export async function getPathJourneyService(
       sequentialUnlock: path.sequentialUnlock
     });
 
-    // Same rules as evaluatePathCompletion: an empty path is never complete,
-    // and the current course is the first incomplete one, else the last.
+    // Same rules as evaluatePathCompletion: an empty path is never complete, a completed member
+    // stays complete, and the current course is the first incomplete one, else the last.
     const {
       totalCourses,
       completedCourses,
@@ -88,7 +94,7 @@ export async function getPathJourneyService(
       progressPercent: progress,
       status,
       currentCourseId
-    } = summarizeJourney(journey.courses);
+    } = summarizeJourney(journey.courses, { memberCompleted: activeMember.status === 'COMPLETED' });
 
     const certificateEnabled = await isPathCertificateEnabled(path);
     const certificateAvailable = certificateEnabled && (await hasIssuedPathCertificate(activeMember));

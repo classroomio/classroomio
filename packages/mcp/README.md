@@ -387,7 +387,7 @@ They call `/public-api/v1/learning-paths`. Path tools work with UUIDs or 8-chara
 | `reorder_learning_path_courses` | write, idempotent | full ordered course ID list |
 | `remove_learning_path_course` | destructive | unlinks the course; members keep their course access and progress, including access the path granted |
 | `list_learning_path_members` | read | paged (`search`, `roleId`, `status`); returns `{ data, pagination, enrolledTotal }` |
-| `get_learning_path_member` | read | one member with progress in each course; takes the member id, not the profile id |
+| `get_learning_path_member` | read | one member with progress in each published course; takes the member id, not the profile id |
 | `add_learning_path_members` | write | by `profileId` or `email`, as student (3) or tutor (2); give tutors by `profileId`; more than 50 are normally queued and return `mode: "queued"` with a `jobId`; running out of student seats returns 403 `UPGRADE_REQUIRED`, or, if seats run out while a bulk add runs, the rest are reported in `failed` as `QUOTA_EXCEEDED` |
 | `get_learning_path_bulk_enrollment_status` | read | polls a queued add; wait `nextPollMs` between polls |
 | `update_learning_path_member_role` | write, idempotent | switches between student and tutor |
@@ -408,7 +408,7 @@ Some MCP clients keep the tool list from when you first connected. If a new tool
 Who the key acts as:
 
 - Most path tools need the API key creator to be an org admin or a tutor on the path, otherwise 403.
-- `get_learning_path` also works for any active member of the path, including an org tutor who is only a student on it; for anyone who is not a tutor on the path or an org admin, `certificatesIssued` is 0.
+- `get_learning_path` also works for any active member of the path, including an org tutor who is only a student on it; for anyone who is not a tutor on the path or an org admin, `certificatesIssued` is 0 and the courses list only the published ones.
 - Creating and deleting a path is org-admin only.
 - Adding, promoting, demoting or removing a tutor needs an org admin.
 - Listing shows org admins every path and tutors only the paths they are a tutor on.

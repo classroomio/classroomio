@@ -213,7 +213,9 @@ export async function createLearningPathService(
 }
 
 /**
- * Fetches learning path detail including ordered courses.
+ * Fetches learning path detail including ordered courses. The path's team (org admins and its
+ * tutors) gets every linked course, unpublished ones included; everyone else gets the courses
+ * learners see.
  */
 export async function getLearningPathDetail(
   pathId: string,
@@ -234,8 +236,8 @@ export async function getLearningPathDetail(
         }
       }
 
-      const courses = await listLearningPathCourses(path.id, tx);
       const isTeam = roleId === ROLE.ADMIN || (roleId === ROLE.TUTOR && (await isTutorAssigned(path, userId, tx)));
+      const courses = await listLearningPathCourses(path.id, tx, { includeHidden: isTeam });
       const certificatesIssued = isTeam ? await countIssuedCertificates(path.id, tx) : 0;
       const totalStudents = await countActivePathStudents(path.id, tx);
 

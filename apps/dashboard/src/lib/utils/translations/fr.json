@@ -8802,6 +8802,7 @@
       "course_heading": "Parcours",
       "courses_complete": "Cours terminés",
       "all_courses_complete": "Tous les cours terminés",
+      "completed_with_new_courses": "Vous avez terminé ce chemin. Les cours ajoutés depuis sont facultatifs.",
       "sequential": "Terminez chaque cours pour débloquer le suivant.",
       "unlock_hint": "Chaque cours se débloque une fois que vous avez terminé toutes les leçons et tous les exercices du cours précédent.",
       "unlocks_after": "Débloqué après",
@@ -9146,7 +9147,7 @@
       "course_settings": "Paramètres du cours",
       "unpublished_alert": {
         "title": "Certains cours ne sont pas publiés",
-        "description": "Vous avez un ou plusieurs cours non publiés. Les étudiants ne pourront pas suivre un cours tant que vous ne l'aurez pas publié.",
+        "description": "Vous avez un ou plusieurs cours non publiés. Les étudiants ne verront pas un cours de ce chemin tant que vous ne l'aurez pas publié.",
         "publish_all": "Publier tous les cours"
       }
     },

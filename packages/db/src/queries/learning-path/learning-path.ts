@@ -31,7 +31,12 @@ import type {
 import * as schema from '../../schema';
 import type { TLearningPath, TNewLearningPath } from '../../types';
 import { toContainsPattern } from '@db/utils/like-pattern';
-import { getPathPreviewCourses, pathCourseIsActiveSql, type TPathPreviewCourse } from './learning-path-course';
+import {
+  getPathPreviewCourses,
+  pathCourseInScopeSql,
+  type TPathCourseScope,
+  type TPathPreviewCourse
+} from './learning-path-course';
 
 export interface TLearningPathWithCounts extends TLearningPath {
   courseCount: number;
@@ -129,16 +134,17 @@ export interface TPaginatedLearningPaths {
 }
 
 /**
- * Course count for the outer `learning_path` row: the courses
- * `pathCourseIsActiveSql` keeps, the same ones `getCourseIdsInPath` returns.
+ * Course count for the outer `learning_path` row: the courses learners see
+ * (the default, the same ones `getCourseIdsInPath` returns), or every linked
+ * course, unpublished ones included, on admin listings.
  */
-export function pathCourseCountSql() {
+export function pathCourseCountSql(scope: TPathCourseScope = 'visible') {
   return sql<number>`(
     SELECT COUNT(*)::int
     FROM ${schema.learningPathCourse}
     JOIN ${schema.course} ON ${qualified(schema.course.id)} = ${qualified(schema.learningPathCourse.courseId)}
     WHERE ${qualified(schema.learningPathCourse.learningPathId)} = ${qualified(schema.learningPath.id)}
-      AND ${pathCourseIsActiveSql()}
+      AND ${pathCourseInScopeSql(scope)}
   )`;
 }
 
@@ -270,9 +276,10 @@ export function buildLearningPathListConditions(orgId: string, opts: TLearningPa
 
 /**
  * Stable ORDER BY: [primary, desc(createdAt), desc(id)] so pages never shift.
+ * Sorting by courses counts every linked course, as the admin listing shows.
  */
 export function buildPathListOrderBy(sort?: TLearningPathListSortBy, order?: TLearningPathListSortOrder) {
-  const courseCountOrderExpr = pathCourseCountSql();
+  const courseCountOrderExpr = pathCourseCountSql('linked');
   const tiebreakers = [desc(schema.learningPath.createdAt), desc(schema.learningPath.id)];
 
   if (sort === 'last_updated_at') {
@@ -300,7 +307,8 @@ export function buildPathListOrderBy(sort?: TLearningPathListSortBy, order?: TLe
 }
 
 /**
- * Lists learning paths for an organization with course, member, and completion counts.
+ * Lists learning paths for an organization with course, member, and completion counts, for its
+ * admins and tutors: course counts and cover previews include unpublished courses.
  * Optionally filters to paths assigned to a tutor and/or matching a search term.
  * Status, enrollment and completion narrow server-side so pages stay stable;
  * sorting follows the `sort`/`order` params. Paginates with limit/offset when
@@ -312,7 +320,7 @@ export async function listLearningPaths(
   dbClient: DbOrTxClient = db
 ): Promise<TPaginatedLearningPaths> {
   try {
-    const courseCountSql = pathCourseCountSql().as('courseCount');
+    const courseCountSql = pathCourseCountSql('linked').as('courseCount');
     const memberCountSql = pathStudentCountSql().as('memberCount');
     const completionsCountSql = pathCompletedStudentCountSql().as('completionsCount');
     const completionRateSql = pathCompletionRateSql().as('completionRate');
@@ -363,7 +371,8 @@ export async function listLearningPaths(
 
     const previewCoursesByPath = await getPathPreviewCourses(
       rows.map((row) => row.learningPath.id),
-      dbClient
+      dbClient,
+      'linked'
     );
 
     const data = rows.map((row) => {

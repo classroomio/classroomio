@@ -1,6 +1,6 @@
 /**
  * getLearnerPathSummaries leaves out tutor memberships, removed memberships,
- * other-org memberships, and inactive courses.
+ * other-org memberships, and inactive or unpublished courses.
  *
  * Skipped when no database URL is available.
  */
@@ -33,7 +33,7 @@ const describeDb = hasDatabase ? describe : describe.skip;
 const AT = '2026-01-01T00:00:00.000Z';
 
 describeDb('getLearnerPathSummaries', () => {
-  it('excludes tutor, removed and other-org memberships plus inactive courses', async () => {
+  it('excludes tutor, removed and other-org memberships plus inactive and unpublished courses', async () => {
     await withRollback(async (tx) => {
       const orgId = await insertOrganization(tx, 'summaries-org');
       const otherOrgId = await insertOrganization(tx, 'summaries-other-org');
@@ -43,10 +43,11 @@ describeDb('getLearnerPathSummaries', () => {
 
       const active = await insertBareCourse(tx, orgId, 'Active course', 'ACTIVE');
       const inactive = await insertBareCourse(tx, orgId, 'Inactive course', 'DRAFT');
+      const unpublished = await insertBareCourse(tx, orgId, 'Unpublished course', 'ACTIVE', false);
       const otherOrgCourse = await insertBareCourse(tx, otherOrgId, 'Other org course', 'ACTIVE');
 
       const { pathId } = await insertPath(tx, orgId, 'Student path');
-      await addPathCourses(tx, pathId, [active.courseId, inactive.courseId]);
+      await addPathCourses(tx, pathId, [active.courseId, inactive.courseId, unpublished.courseId]);
 
       await joinPath(tx, pathId, studentId, AT);
       await joinPath(tx, pathId, tutorId, AT, { roleId: ROLE.TUTOR });
@@ -112,6 +113,32 @@ describeDb('getLearnerPathSummaries', () => {
     });
   });
 
+  it('counts an empty course done only once the learner reaches it, as the journey does', async () => {
+    await withRollback(async (tx) => {
+      const orgId = await insertOrganization(tx, 'empty-org');
+      const studentId = await insertProfile(tx, 'empty-student');
+      const first = await insertCourse(tx, orgId, 'First', { lessons: 1 });
+      const blank = await insertCourse(tx, orgId, 'Blank', { lessons: 0 });
+
+      const { pathId } = await insertPath(tx, orgId, 'Ordered');
+      await addPathCourses(tx, pathId, [first.courseId, blank.courseId]);
+      await joinPath(tx, pathId, studentId, AT);
+      const firstMemberId = await insertMember(tx, first.groupId, studentId);
+
+      const before = await getLearnerPathSummaries({ orgId, profileId: studentId, limit: 10 }, tx);
+      expect(before[0].courses.map((course) => course.isComplete)).toEqual([false, false]);
+
+      await recordCourseCompletion(tx, firstMemberId, AT);
+      const after = await getLearnerPathSummaries({ orgId, profileId: studentId, limit: 10 }, tx);
+      const journey = await getPathJourney({ pathId, profileId: studentId, sequentialUnlock: true }, tx);
+
+      expect(after[0].courses.map((course) => course.isComplete)).toEqual([true, true]);
+      expect(after[0].courses.map((course) => course.isComplete)).toEqual(
+        journey.courses.map((course) => course.isComplete)
+      );
+    });
+  });
+
   it('applies the limit to paths, not to course rows', async () => {
     await withRollback(async (tx) => {
       const orgId = await insertOrganization(tx, 'limit-org');
@@ -139,12 +166,12 @@ describeDb('getLearnerPathSummaries', () => {
 });
 
 /** Minimal course insert avoiding columns the test database may not have yet. */
-async function insertBareCourse(tx: DbOrTxClient, orgId: string, title: string, status: string) {
+async function insertBareCourse(tx: DbOrTxClient, orgId: string, title: string, status: string, isPublished = true) {
   const groupId = randomUUID();
   const courseId = randomUUID();
   await tx.execute(sql`INSERT INTO "group" (id, name, organization_id) VALUES (${groupId}, ${title}, ${orgId})`);
-  await tx.execute(sql`INSERT INTO course (id, title, description, group_id, type, status)
-    VALUES (${courseId}, ${title}, 'x', ${groupId}, 'SELF_PACED', ${status})`);
+  await tx.execute(sql`INSERT INTO course (id, title, description, group_id, type, status, is_published)
+    VALUES (${courseId}, ${title}, 'x', ${groupId}, 'SELF_PACED', ${status}, ${isPublished})`);
 
   return { courseId, groupId };
 }

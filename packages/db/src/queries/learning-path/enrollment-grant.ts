@@ -1,4 +1,4 @@
-import { and, count, eq, isNull, ne, sql, type SQL } from 'drizzle-orm';
+import { and, count, eq, inArray, isNull, ne, sql, type SQL } from 'drizzle-orm';
 
 import { db, type DbOrTxClient } from '@db/drizzle';
 
@@ -268,9 +268,9 @@ export async function hasLiveCourseGrant(
 
 /**
  * Whether the user holds the course independently of any learning path: a
- * live grant whose source is not `LEARNING_PATH`. Path-sequential locking,
- * My Learning course cards, and path redirects all key off this — never off
- * the mere absence of a path grant.
+ * live grant whose source is not `LEARNING_PATH`. Path-sequential locking and
+ * the path journey key off this ({@link listCourseIdsWithLiveNonPathGrant}
+ * for many courses at once), never off the mere absence of a path grant.
  */
 export async function hasLiveNonPathGrant(
   courseId: string,
@@ -296,6 +296,39 @@ export async function hasLiveNonPathGrant(
     console.error('hasLiveNonPathGrant error:', error);
     throw new Error(
       `Failed to check non-path grants for course "${courseId}": ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/**
+ * Which of the given courses the user holds independently of any learning
+ * path ({@link hasLiveNonPathGrant}), in one query.
+ */
+export async function listCourseIdsWithLiveNonPathGrant(
+  courseIds: string[],
+  profileId: string,
+  dbClient: DbOrTxClient = db
+): Promise<Set<string>> {
+  if (courseIds.length === 0) return new Set();
+
+  try {
+    const rows = await dbClient
+      .selectDistinct({ courseId: schema.courseEnrollmentGrant.courseId })
+      .from(schema.courseEnrollmentGrant)
+      .where(
+        and(
+          inArray(schema.courseEnrollmentGrant.courseId, courseIds),
+          eq(schema.courseEnrollmentGrant.profileId, profileId),
+          ne(schema.courseEnrollmentGrant.source, 'LEARNING_PATH'),
+          isNull(schema.courseEnrollmentGrant.revokedAt)
+        )
+      );
+
+    return new Set(rows.map((row) => row.courseId));
+  } catch (error) {
+    console.error('listCourseIdsWithLiveNonPathGrant error:', error);
+    throw new Error(
+      `Failed to list non-path grants for profile "${profileId}": ${error instanceof Error ? error.message : 'Unknown error'}`
     );
   }
 }

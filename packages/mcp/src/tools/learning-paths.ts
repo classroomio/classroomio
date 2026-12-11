@@ -126,7 +126,7 @@ export function registerLearningPathTools(server: McpServer, apiClient: Classroo
 
   registerJsonTool(
     'get_learning_path',
-    `Inspect a learning path: its settings, ordered course IDs and curriculum, and student and certificate counts. ${PATH_MEMBER_RULE}`,
+    `Inspect a learning path: its settings, ordered course IDs and curriculum, and student and certificate counts. Org admins and the path's tutors see every course with its isPublished flag; a student member sees only the published courses, which are the ones that count toward their path. ${PATH_MEMBER_RULE}`,
     ZGetLearningPathToolInput,
     READ_ONLY,
     async (args) => {
@@ -242,7 +242,7 @@ export function registerLearningPathTools(server: McpServer, apiClient: Classroo
 
   registerJsonTool(
     'get_learning_path_member',
-    `Get one learning path member with their progress in each course of the path; memberId comes from list_learning_path_members. ${PATH_TEAM_RULE}`,
+    `Get one learning path member with their progress in each published course of the path; memberId comes from list_learning_path_members. ${PATH_TEAM_RULE}`,
     ZGetLearningPathMemberToolInput,
     READ_ONLY,
     async (args) => {

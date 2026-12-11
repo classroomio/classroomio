@@ -7,6 +7,7 @@
  *   DATABASE_URL="$(grep ^DATABASE_URL= apps/api/.env | cut -d= -f2- | tr -d '"')" \
  *     pnpm --filter @cio/api vitest run src/__tests__/path-journey.integration.test.ts
  */
+import { sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
 import type { DbOrTxClient } from '@cio/db/drizzle';
@@ -44,9 +45,10 @@ type Row = [
 /**
  * Ada's Data Science path, in order: Excel (3/3 lessons and its exercise,
  * with its completion recorded, so complete), Python (1/4 lessons, exercise
- * open, so 20%), a deleted course, SQL (untouched), and Blank (no content,
- * so complete but behind SQL). A course removed from the path and Bob's
- * progress never show. A path course counts as done by its recorded
+ * open, so 20%), a deleted course, Draft (unpublished, so hidden from
+ * learners and never in the way), SQL (untouched), and Blank (no content, so
+ * done only once Ada reaches it, behind SQL). A course removed from the path
+ * and Bob's progress never show. A path course counts as done by its recorded
  * completion, so Excel is complete because its completion was recorded, not
  * merely because its content is done.
  */
@@ -58,6 +60,7 @@ async function seedScenario(tx: DbOrTxClient) {
   const excelCourse = await insertCourse(tx, orgId, 'Excel', { lessons: 3 });
   const pythonCourse = await insertCourse(tx, orgId, 'Python', { lessons: 4 });
   const deletedCourse = await insertCourse(tx, orgId, 'Deleted', { lessons: 1, status: 'DELETED' });
+  const draftCourse = await insertCourse(tx, orgId, 'Draft', { lessons: 2, isPublished: false });
   const sqlCourse = await insertCourse(tx, orgId, 'SQL', { lessons: 2 });
   const blankCourse = await insertCourse(tx, orgId, 'Blank', { lessons: 0 });
   const removedCourse = await insertCourse(tx, orgId, 'Removed', { lessons: 1 });
@@ -66,6 +69,7 @@ async function seedScenario(tx: DbOrTxClient) {
     excel: excelCourse,
     python: pythonCourse,
     deleted: deletedCourse,
+    draft: draftCourse,
     sql: sqlCourse,
     blank: blankCourse,
     removed: removedCourse
@@ -73,6 +77,7 @@ async function seedScenario(tx: DbOrTxClient) {
 
   const excelMember = await insertMember(tx, courses.excel.groupId, ada);
   const pythonMember = await insertMember(tx, courses.python.groupId, ada);
+  const sqlMember = await insertMember(tx, courses.sql.groupId, ada);
   await completeLessons(tx, courses.excel.lessonIds, ada, '2026-09-10T00:00:00Z');
   const excelExercise = await insertExercise(tx, courses.excel.courseId);
   await submit(tx, { exerciseId: excelExercise, groupMemberId: excelMember, createdAt: '2026-09-12T00:00:00Z' });
@@ -90,6 +95,7 @@ async function seedScenario(tx: DbOrTxClient) {
     courses.excel.courseId,
     courses.python.courseId,
     courses.deleted.courseId,
+    courses.draft.courseId,
     courses.sql.courseId,
     courses.blank.courseId
   ];
@@ -97,7 +103,7 @@ async function seedScenario(tx: DbOrTxClient) {
   await addPathCourses(tx, dataScience.pathId, [courses.removed.courseId], '2026-09-01T00:00:00Z');
   const memberId = await joinPath(tx, dataScience.pathId, ada, '2026-09-01T00:00:00Z', { status: 'IN_PROGRESS' });
 
-  return { ada, bob, orgId, courses, pythonMember, pythonExercise, dataScience, memberId };
+  return { ada, bob, orgId, courses, pythonMember, sqlMember, pythonExercise, dataScience, memberId };
 }
 
 async function withScenario(test: (tx: DbOrTxClient, scenario: Scenario) => Promise<void>) {
@@ -145,7 +151,7 @@ describe.skipIf(!hasDatabase)('getPathJourney (database)', () => {
         [1, 'Excel', 'COMPLETED', true, true, 100, '3/3', '1/1'],
         [2, 'Python', 'IN_PROGRESS', true, false, 20, '1/4', '0/1'],
         [3, 'SQL', 'LOCKED', false, false, 0, '0/2', '0/0'],
-        [4, 'Blank', 'COMPLETED', false, true, 100, '0/0', '0/0']
+        [4, 'Blank', 'LOCKED', false, false, 0, '0/0', '0/0']
       ]);
       expect(journey.courses.map((course) => toIso(course.lastProgressAt))).toEqual([
         '2026-09-12T00:00:00.000Z',
@@ -186,9 +192,54 @@ describe.skipIf(!hasDatabase)('getPathJourney (database)', () => {
         ['Excel', 'COMPLETED', true],
         ['Python', 'COMPLETED', true],
         ['SQL', 'NOT_STARTED', true],
-        ['Blank', 'COMPLETED', false]
+        ['Blank', 'LOCKED', false]
       ]);
       expect(toIso(journey.lastProgressAt)).toBe('2026-09-29T08:00:00.000Z');
+    });
+  }, 30000);
+
+  it('counts an empty course done once the learner reaches it', async () => {
+    await withScenario(async (tx, scenario) => {
+      await recordCourseCompletion(tx, scenario.pythonMember, '2026-09-29T08:00:00Z');
+      await recordCourseCompletion(tx, scenario.sqlMember, '2026-09-30T08:00:00Z');
+
+      const journey = await readScenarioJourney(tx, scenario);
+
+      expect(toRows(journey).at(-1)).toEqual([4, 'Blank', 'COMPLETED', true, true, 100, '0/0', '0/0']);
+      expect(journey.courses.every((course) => course.isComplete)).toBe(true);
+    });
+  }, 30000);
+
+  it('opens a course the learner already completed, even behind an unfinished one', async () => {
+    await withScenario(async (tx, scenario) => {
+      await recordCourseCompletion(tx, scenario.sqlMember, '2026-09-30T08:00:00Z');
+
+      const journey = await readScenarioJourney(tx, scenario);
+
+      expect(toRows(journey).map(([, title, status, isUnlocked]) => [title, status, isUnlocked])).toEqual([
+        ['Excel', 'COMPLETED', true],
+        ['Python', 'IN_PROGRESS', true],
+        ['SQL', 'COMPLETED', true],
+        ['Blank', 'LOCKED', false]
+      ]);
+    });
+  }, 30000);
+
+  it('leaves an unpublished course out of the path until it is published', async () => {
+    await withScenario(async (tx, scenario) => {
+      const hidden = await readScenarioJourney(tx, scenario);
+      expect(hidden.courses.map((course) => course.title)).not.toContain('Draft');
+
+      await tx.execute(sql`UPDATE course SET is_published = true WHERE id = ${scenario.courses.draft.courseId}`);
+      const shown = await readScenarioJourney(tx, scenario, false);
+
+      expect(shown.courses.map((course) => [course.position, course.title])).toEqual([
+        [1, 'Excel'],
+        [2, 'Python'],
+        [3, 'Draft'],
+        [4, 'SQL'],
+        [5, 'Blank']
+      ]);
     });
   }, 30000);
 
