@@ -87,9 +87,9 @@ describeDb('supersedeStudentOrgInvites (database, concurrent)', () => {
         supersedeStudentOrgInvites(tx, {
           orgId: created.orgId!,
           emails: ['race@test.dev'],
-          actorProfileId: created.adminId!,
+          invitedByProfileId: created.adminId!,
           source: 'TEST',
-          add: { courseIds: [], cohortIds: [], pathIds: [pathId] }
+          pathIds: [pathId]
         })
       );
 

@@ -69,9 +69,17 @@ describe('activateOrganizationStudent', () => {
       'public_api'
     );
     expect(findOrCreateUserByEmail).toHaveBeenCalledWith(EMAIL);
-    expect(ensureOrgMembership).toHaveBeenCalledWith(PROFILE_ID, EMAIL, ORG_ID, ROLE.STUDENT, {
-      markEmailVerified: false
-    });
+    expect(ensureOrgMembership).toHaveBeenCalledWith(
+      PROFILE_ID,
+      EMAIL,
+      ORG_ID,
+      ROLE.STUDENT,
+      'admin-activation',
+      true,
+      {
+        markEmailVerified: false
+      }
+    );
     expect(setProfileFullnameIfUnset).not.toHaveBeenCalled();
   });
 

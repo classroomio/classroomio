@@ -104,6 +104,7 @@ import type {
   TPublicApiInviteStudentsToCohort,
   TPublicApiListCourseCertificatesQuery,
   TPublicApiPaginationQuery,
+  TPublicApiRevokeCohortInvite,
   TPublicApiSetCohortInviteLinkRevoked,
   TPublicApiSetCohortReaction,
   TPublicApiTeamQuery,
@@ -1314,6 +1315,10 @@ export class ClassroomIoApiClient {
 
   async inviteStudentsToCohort(cohortId: string, payload: TPublicApiInviteStudentsToCohort) {
     return this.request(`/public-api/v1/cohorts/${cohortId}/invite`, { method: 'POST', body: payload });
+  }
+
+  async revokeCohortInvite(cohortId: string, payload: TPublicApiRevokeCohortInvite) {
+    return this.request(`/public-api/v1/cohorts/${cohortId}/invite/revoke`, { method: 'POST', body: payload });
   }
 
   async assignStudentsToCohort(cohortId: string, payload: TPublicApiAssignStudentsToCohort) {

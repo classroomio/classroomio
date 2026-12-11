@@ -153,7 +153,7 @@ describe.skipIf(!hasDatabase || selfHosted)('audience import transaction against
     expect(await countRows()).toEqual(before);
   });
 
-  it('adds someone who already has an account to the selected cohort straight away', async () => {
+  it('invites someone who already has an account instead of adding them to the cohort before they accept', async () => {
     const { db, schema, and, eq, importAudienceMembers } = await load();
     const email = `has-account@${emailDomain}`;
     const [user] = await db.insert(schema.user).values({ name: 'Has account', email, emailVerified: true }).returning();
@@ -177,9 +177,21 @@ describe.skipIf(!hasDatabase || selfHosted)('audience import transaction against
       .select({ profileId: schema.cohortMember.profileId })
       .from(schema.cohortMember)
       .where(and(eq(schema.cohortMember.cohortId, cohort.id), eq(schema.cohortMember.profileId, user.id)));
+    const invites = await db
+      .select({ metadata: schema.organizationInvite.metadata })
+      .from(schema.organizationInvite)
+      .where(
+        and(
+          eq(schema.organizationInvite.organizationId, organizationId),
+          eq(schema.organizationInvite.email, email),
+          eq(schema.organizationInvite.isRevoked, false)
+        )
+      );
 
     expect(result.imported).toBe(1);
-    expect(memberships).toHaveLength(1);
+    expect(memberships).toHaveLength(0);
+    expect(invites).toHaveLength(1);
+    expect((invites[0].metadata as { cohortIds?: string[] }).cohortIds).toEqual([cohort.id]);
   });
 
   it('keeps a pending member on their old email when the replacement invite cannot be created', async () => {

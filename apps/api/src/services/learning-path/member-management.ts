@@ -32,7 +32,12 @@ import type { TLearningPathMember } from '@cio/db/types';
 import { enqueuePathBulkEnroll, isRedisConfigured, waitForRedisReady } from '@cio/jobs';
 import { PathBulkEnrollError, runQueuedPathBulkEnroll } from '@cio/core/services/learning-path/bulk-enroll';
 import { enrollProfileCore } from '@cio/core/services/learning-path/enroll-profile-core';
-import { getStaffInvitedEmails, supersedeStudentOrgInvites } from '@cio/core/services/organization/supersede-invites';
+import {
+  getStaffInvitedEmails,
+  listIssuedStudentOrgInvites,
+  recordSupersedeAudits,
+  supersedeStudentOrgInvites
+} from '@cio/core/services/organization/supersede-invites';
 import { EMAIL_FANOUT_CONCURRENCY, mapWithConcurrency } from '@cio/core/services/learning-path/fanout';
 import {
   buildPathInviteLink,
@@ -160,7 +165,7 @@ async function inviteEmailsWithoutProfilesToPath(
     // The supersede below skips staff-invited emails, so leave them out of the
     // member rows and the seat count: a STUDENT row written for them would
     // commit without an invite and take a seat.
-    const staffInvitedEmails = await getStaffInvitedEmails(tx, { orgId: organizationId, emails: emailsToInvite });
+    const staffInvitedEmails = await getStaffInvitedEmails(organizationId, emailsToInvite, tx);
     const newEmails = emailsToInvite.filter((email) => !existingEmails.has(email) && !staffInvitedEmails.has(email));
 
     if (newEmails.length > 0) {
@@ -182,12 +187,13 @@ async function inviteEmailsWithoutProfilesToPath(
     const inviteBatch = await supersedeStudentOrgInvites(tx, {
       orgId: organizationId,
       emails: emailsToInvite,
-      actorProfileId: invitedByProfileId,
-      source: 'LEARNING_PATH_MANUAL_ADD',
-      add: { courseIds: [], cohortIds: [], pathIds: [pathId] }
+      pathIds: [pathId],
+      invitedByProfileId,
+      source: 'LEARNING_PATH_MANUAL_ADD'
     });
+    await recordSupersedeAudits(tx, { orgId: organizationId, actorProfileId: invitedByProfileId }, inviteBatch);
 
-    return { milestone, ...inviteBatch };
+    return { milestone, invites: listIssuedStudentOrgInvites(inviteBatch), skippedStaff: inviteBatch.skippedStaff };
   });
 
   if (committed.milestone) {
@@ -245,7 +251,7 @@ async function inviteEmailsWithoutProfilesToPath(
 
   return {
     invited: createdInvites.map((invite) => invite.email),
-    skippedStaffInviteEmails: committed.skipped.map((entry) => entry.email)
+    skippedStaffInviteEmails: committed.skippedStaff
   };
 }
 
@@ -267,9 +273,7 @@ async function countNewStudentsInBatch(
   const [profileMembers, emailMembers, staffInvitedEmails] = await Promise.all([
     profileIds.length > 0 ? getOrgMembersByProfileIds(organizationId, profileIds) : Promise.resolve([]),
     emails.length > 0 ? getOrganizationMembersByNormalizedEmails(organizationId, emails) : Promise.resolve([]),
-    emails.length > 0
-      ? db.transaction((tx) => getStaffInvitedEmails(tx, { orgId: organizationId, emails }))
-      : Promise.resolve(new Set<string>())
+    emails.length > 0 ? getStaffInvitedEmails(organizationId, emails, db) : Promise.resolve(new Set<string>())
   ]);
   const existingProfileIds = new Set(profileMembers.map((member) => member.profileId));
   const existingEmails = new Set(emailMembers.map((member) => member.normalizedEmail));

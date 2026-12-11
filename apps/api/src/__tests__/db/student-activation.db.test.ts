@@ -11,8 +11,20 @@ import { createAudienceService } from '@api/services/v1/audience';
 import { enrollCourseStudentService } from '@api/services/v1/courses/enrollments';
 import { setStudentLessonCompletionService } from '@api/services/v1/courses/student';
 import type { TAutomationPrincipal } from '@api/utils/automation-principal';
+import { setInviteBindingHandler } from '@cio/db/auth';
+import { bindProfileInOrg, runBindingSideEffects } from '@api/services/organization/invite-binding';
 
 const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
+
+setInviteBindingHandler(async (tx, params) => {
+  const result = await bindProfileInOrg(tx, params);
+
+  return {
+    member: result.member,
+    createdMember: result.createdMember,
+    sideEffects: [() => runBindingSideEffects(result, params)]
+  };
+});
 
 describe.skipIf(!shouldRun)('activating API-enrolled students (database)', () => {
   const orgId = randomUUID();
@@ -100,17 +112,16 @@ describe.skipIf(!shouldRun)('activating API-enrolled students (database)', () =>
     await db.delete(schema.user).where(inArray(schema.user.id, userIds));
   });
 
-  it('activates a pending audience student enrolled by email, keeping their course membership', async () => {
+  it('activates a pending audience student enrolled by email, enrolling them through their invite', async () => {
     const email = studentEmail('pending');
     await createAudienceService(orgId, adminId, { email, sendEmail: false });
     const pending = await enroll(email, false);
 
-    expect(pending.status).toBe('enrolled');
-    await expect(completeLesson(pending.memberId!)).rejects.toMatchObject({ statusCode: 409 });
+    expect(pending).toMatchObject({ status: 'invited', memberId: null });
 
     const activated = await enroll(email, true, adminId, 'Maya Okafor');
 
-    expect(activated).toMatchObject({ status: 'activated', memberId: pending.memberId });
+    expect(activated).toMatchObject({ status: 'activated', memberId: expect.any(String) });
     await expect(completeLesson(activated.memberId!)).resolves.toMatchObject({ isComplete: true });
 
     const user = await findUser(email);

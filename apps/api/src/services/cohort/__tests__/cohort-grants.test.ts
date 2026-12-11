@@ -14,6 +14,8 @@ const mocks = vi.hoisted(() => ({
   insertGroupMembersOnConflictDoNothing: vi.fn(),
   grantCourseAccess: vi.fn(),
   getProfileByEmail: vi.fn(),
+  getProfileById: vi.fn(async (profileId: string) => ({ id: profileId, email: `${profileId}@example.com` })),
+  getOrganizationMembersByNormalizedEmails: vi.fn(async () => [] as unknown[]),
   getOrgMembersByProfileIds: vi.fn(),
   getOrganizationMemberIdByOrgAndProfile: vi.fn(),
   insertOrganizationMembersOnConflictDoNothing: vi.fn(),
@@ -84,11 +86,13 @@ vi.mock('@cio/db/queries/learning-path', () => ({
 }));
 
 vi.mock('@cio/db/queries/auth', () => ({
-  getProfileByEmail: mocks.getProfileByEmail
+  getProfileByEmail: mocks.getProfileByEmail,
+  getProfileById: mocks.getProfileById
 }));
 
 vi.mock('@cio/db/queries/organization', () => ({
   getOrgMembersByProfileIds: mocks.getOrgMembersByProfileIds,
+  getOrganizationMembersByNormalizedEmails: mocks.getOrganizationMembersByNormalizedEmails,
   getOrganizationMemberIdByOrgAndProfile: mocks.getOrganizationMemberIdByOrgAndProfile,
   insertOrganizationMembersOnConflictDoNothing: mocks.insertOrganizationMembersOnConflictDoNothing,
   listActiveOrganizationRoles: mocks.listActiveOrganizationRoles
@@ -229,6 +233,9 @@ describe('addCohortMembers course grants', () => {
     mocks.getCourseGroupIds.mockResolvedValue([{ courseId: 'c-1', groupId: 'g-1' }]);
     mocks.getGroupMemberByGroupAndProfile.mockResolvedValue({ id: 'gm-1', roleId: ROLE.STUDENT });
     mocks.getOrganizationMemberIdByOrgAndProfile.mockResolvedValue(7);
+    mocks.getOrganizationMembersByNormalizedEmails.mockResolvedValue([
+      { id: 7, profileId: 'p-1', roleId: ROLE.STUDENT, status: 'ACTIVE' }
+    ]);
     mocks.addCohortMember.mockImplementation(async (data: { profileId: string }) => ({
       id: 'cm-1',
       profileId: data.profileId,

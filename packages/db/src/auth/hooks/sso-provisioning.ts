@@ -5,6 +5,7 @@ import { and, desc, eq, gt, isNull, or, sql } from 'drizzle-orm';
 import { User } from 'better-auth';
 import { db, type DbOrTxClient } from '@db/drizzle';
 import { markUserAndProfileEmailVerified } from '@db/queries/auth';
+import { getInviteBindingHandler, type TInviteBindingParams } from '@db/auth/invite-binding-handler';
 import { linkPendingStudentGroupMembers } from '@db/queries/group';
 import { getInviteEnrollmentHandler } from '../invite-handler';
 import type { TCourseCompletionRecord } from '@db/types';
@@ -56,20 +57,24 @@ async function announceComplianceRecords(records: TCourseCompletionRecord[]): Pr
 
 /**
  * Ensure a user is a member of the given organization.
- * If membership exists, no-op. If there's a pending invite, accept it.
- * Otherwise create membership with the given roleId or org's default role.
- * Accepting an invite or claiming an imported row also links the student course memberships added by email, and
- * announces the compliance records created for them once the transaction commits.
- * `markEmailVerified: false` leaves the account's email unverified when the invite is accepted.
+ * If membership exists, no-op. For a proven email, a pending membership is linked and its invite accepted, the
+ * student course memberships added by email are linked, and the compliance records created for them are announced
+ * once the transaction commits. Otherwise a new membership is created with the given roleId or the org's default role.
+ * @param identityProven True only when the caller has proof the user owns `email` (IdP assertion, signed token, a
+ * verified email, or an org admin acting for the student); pending access is never granted without it.
+ * @param options.markEmailVerified `false` leaves the account's email unverified even when identity is proven, for
+ * admin activation where the person has not confirmed the address themselves.
  */
 export async function ensureOrgMembership(
   userId: string,
   email: string,
   orgId: string,
-  roleId?: number,
+  roleId: number | undefined,
+  trigger: Extract<TInviteBindingParams['trigger'], 'sso' | 'token-auth' | 'admin-activation'>,
+  identityProven: boolean,
   options: { markEmailVerified?: boolean } = {}
 ): Promise<void> {
-  const { markEmailVerified = true } = options;
+  const shouldMarkVerified = identityProven && options.markEmailVerified !== false;
   const emailLower = email.toLowerCase();
   console.log('ensureOrgMembership', {
     userId,
@@ -77,6 +82,34 @@ export async function ensureOrgMembership(
     roleId,
     email
   });
+
+  const bindingHandler = getInviteBindingHandler();
+  if (bindingHandler) {
+    const sideEffects = await db.transaction(async (tx) => {
+      const result = await bindingHandler(tx, {
+        orgId,
+        profileId: userId,
+        email: emailLower,
+        trigger,
+        identityProven,
+        roleForNewMember: roleId
+      });
+      return result.sideEffects ?? [];
+    });
+    if (shouldMarkVerified) {
+      await markUserAndProfileEmailVerified(userId).catch((error) => {
+        console.error('ensureOrgMembership mark verified error:', error);
+      });
+    }
+    for (const run of sideEffects) {
+      try {
+        await run();
+      } catch (error) {
+        console.error('ensureOrgMembership post-commit side effect error:', error);
+      }
+    }
+    return;
+  }
 
   const [existingByProfile] = await db
     .select()
@@ -100,6 +133,11 @@ export async function ensureOrgMembership(
     return;
   }
 
+  if (existingByEmail && !identityProven) {
+    console.error('ensureOrgMembership: refusing to link a pending membership to an unverified email');
+    return;
+  }
+
   const [invite] = await db
     .select()
     .from(schema.organizationInvite)
@@ -115,7 +153,7 @@ export async function ensureOrgMembership(
     .orderBy(desc(schema.organizationInvite.createdAt))
     .limit(1);
 
-  if (invite) {
+  if (invite && identityProven) {
     const courseIds = parseCourseIdsFromInviteMetadata(invite.metadata);
     const cohortIds = parseCohortIdsFromInviteMetadata(invite.metadata);
     const pathIds = parsePathIdsFromInviteMetadata(invite.metadata);
@@ -167,7 +205,7 @@ export async function ensureOrgMembership(
         })
         .where(eq(schema.organizationInvite.id, invite.id));
 
-      if (markEmailVerified) {
+      if (shouldMarkVerified) {
         await markUserAndProfileEmailVerified(userId, tx);
       }
 
@@ -251,10 +289,28 @@ export async function ensureOrgMembership(
 }
 
 /**
- * Handle JIT provisioning for SSO users
- * This runs after profile creation and creates organization membership
+ * The SSO provider that authenticated a sign-up, read from the better-auth endpoint context of an SSO callback
+ * (`/sso/callback/:providerId`, `/sso/saml2/sp/acs/:providerId`); null for any other sign-up path.
  */
-export const ssoProvisioningHook = async (user: User) => {
+export function getSsoProviderIdFromContext(
+  context: { path?: string; params?: Record<string, unknown> | null } | null | undefined
+): string | null {
+  if (!context?.path?.startsWith('/sso/')) return null;
+
+  const providerId = context.params?.providerId;
+  return typeof providerId === 'string' && providerId ? providerId : null;
+}
+
+/**
+ * Handle JIT provisioning for users whose email domain has an active organization SSO config. The email counts as
+ * proven when it is verified or when the sign-up came through that organization's own SSO provider; a password
+ * sign-up on the same domain with an unverified email creates no organization membership. The person joins later
+ * through an emailed invitation link or, once verified, through the invite accept paths.
+ */
+export const ssoProvisioningHook = async (
+  user: User,
+  proof: { emailVerified: boolean; ssoProviderId: string | null }
+) => {
   console.log('[auth] ssoProvisioningHook: running', { userId: user.id });
   if (!user.email) {
     console.debug('No email for user, skipping SSO provisioning');
@@ -286,5 +342,11 @@ export const ssoProvisioningHook = async (user: User) => {
   }
 
   const orgId = ssoConfig.config.organizationId;
-  await ensureOrgMembership(user.id, user.email, orgId);
+  const signedInWithOrgProvider = proof.ssoProviderId === ssoConfig.config.betterAuthProviderId;
+  const identityProven = proof.emailVerified || signedInWithOrgProvider;
+  if (!identityProven) {
+    console.debug('Skipping SSO provisioning for unproven identity:', user.id);
+    return;
+  }
+  await ensureOrgMembership(user.id, user.email, orgId, undefined, 'sso', identityProven);
 };

@@ -13,6 +13,8 @@
   import { resolve } from '$app/paths';
   import { authClient } from '$lib/utils/services/auth/client';
   import { appInitApi } from '$features/app/init.svelte';
+  import { hasErrorCode } from '$lib/utils/services/api/errors';
+  import { ErrorCodes } from '@cio/utils/constants';
 
   let { data } = $props();
 
@@ -22,6 +24,7 @@
   let verificationEmailSent = $state(false);
   let enrolledPendingVerification = $state(false);
   let enrollmentError = $state<string | null>(null);
+  let verificationRequired = $state(false);
 
   const session = authClient.useSession();
   const sessionReady = $derived(!$session.isPending && !$session.isRefetching);
@@ -92,6 +95,7 @@
     enrollmentInFlight = true;
     loading = true;
     enrollmentError = null;
+    verificationRequired = false;
 
     let navigatingAway = false;
 
@@ -100,6 +104,15 @@
 
       if (!result.enrolled) {
         enrollmentError = result.error || t.get('snackbar.invite.failed_join');
+        verificationRequired =
+          learnerPathStore.lastError !== null &&
+          hasErrorCode(learnerPathStore.lastError, ErrorCodes.EMAIL_NOT_VERIFIED);
+
+        if (verificationRequired && !verificationEmailSent) {
+          verificationEmailSent = true;
+          void sendVerificationEmail();
+        }
+
         return;
       }
 
@@ -284,6 +297,13 @@
       </a>
     {:else if enrollmentError}
       <p class="mt-3 text-center text-sm text-red-500">{enrollmentError}</p>
+      {#if verificationRequired}
+        <div class="mt-4 flex justify-center">
+          <Button type="button" variant="outline" onclick={sendVerificationEmail}>
+            {$t('verify_email_modal.resend')}
+          </Button>
+        </div>
+      {/if}
     {:else if !canJoinPath}
       <p class="mt-3 text-center text-sm text-red-500">{getBlockedMessage()}</p>
     {/if}
