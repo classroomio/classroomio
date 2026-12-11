@@ -60,7 +60,7 @@ class PathCertificateApi extends BaseApiWithErrors {
 
     this.isMutating = false;
 
-    return result ?? null;
+    return result?.data ?? null;
   }
 
   /** Returns the reinstated certificate, or null when the request failed. */
@@ -83,7 +83,7 @@ class PathCertificateApi extends BaseApiWithErrors {
 
     this.isMutating = false;
 
-    return result ?? null;
+    return result?.data ?? null;
   }
 }
 
