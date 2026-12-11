@@ -38,7 +38,7 @@
   <EditableLandingSection sectionKey="links">
     {#if variant === 'minimal'}
       <section class="ui:py-20 ui:px-4">
-        <div class="ui:max-w-[1200px] ui:mx-auto">
+        <div class="ui:max-w-[1320px] ui:mx-auto">
           <h2 class="ui:text-2xl ui:font-semibold {links.description?.trim() ? 'ui:mb-3' : 'ui:mb-10'}">
             {links.heading}
           </h2>
@@ -126,7 +126,7 @@
       </section>
     {:else if variant === 'studio'}
       <section class="ui:py-24 ui:px-6 ui:border-t ui:border-[var(--landing-border)] ui:bg-[var(--landing-bg)]">
-        <div class="ui:max-w-[1080px] ui:mx-auto">
+        <div class="ui:max-w-[1320px] ui:mx-auto">
           <div class="ui:grid ui:grid-cols-1 ui:md:grid-cols-2 ui:gap-12 ui:mb-12 ui:items-end">
             <div>
               <p class="ui:text-sm ui:text-[var(--landing-fg-muted)] ui:mb-1.5 ui:inline-flex ui:items-center ui:gap-2">
@@ -184,7 +184,7 @@
         radial-gradient(ellipse 60% 100% at 50% 0%, color-mix(in oklab, var(--landing-accent) 6%, transparent) 0%, transparent 60%),
         #06070a;"
       >
-        <div class="ui:max-w-[1120px] ui:mx-auto">
+        <div class="ui:max-w-[1320px] ui:mx-auto">
           <p
             class="ui:font-mono ui:text-[11px] ui:tracking-[0.12em] ui:uppercase ui:mb-3 ui:inline-flex ui:items-center ui:gap-2"
             style="color: var(--landing-accent);"
@@ -238,7 +238,7 @@
       <section
         class="ui:py-20 ui:px-6 ui:bg-[var(--landing-card-soft)]/30 ui:border-t ui:border-b ui:border-[var(--landing-border)]"
       >
-        <div class="ui:max-w-[1120px] ui:mx-auto">
+        <div class="ui:max-w-[1320px] ui:mx-auto">
           <p class="ui:text-xs ui:font-semibold ui:tracking-widest ui:uppercase ui:text-[var(--landing-fg)] ui:mb-3">
             {resolvedResourcesEyebrow}
           </p>
@@ -273,7 +273,7 @@
       </section>
     {:else if variant === 'saas'}
       <section class="ui:py-20 ui:px-6 ui:bg-[var(--landing-card-soft)]/40">
-        <div class="ui:max-w-[1180px] ui:mx-auto">
+        <div class="ui:max-w-[1320px] ui:mx-auto">
           <div class="ui:text-center ui:max-w-xl ui:mx-auto ui:mb-12">
             <p
               class="ui:text-xs ui:font-semibold ui:tracking-widest ui:uppercase ui:text-[var(--landing-accent)] ui:mb-3"
@@ -377,7 +377,7 @@
               ? 'ui:lg:grid-cols-2'
               : 'ui:lg:grid-cols-1'}
       <section class="ui:bg-[var(--landing-card)] ui:border-t ui:border-[var(--landing-border)]">
-        <div class="ui:max-w-[1200px] ui:mx-auto">
+        <div class="ui:max-w-[1320px] ui:mx-auto">
           <div class="ui:px-5 ui:md:px-8 ui:pt-14 ui:pb-6">
             <p
               class="ui:m-0 ui:mb-2 ui:text-xs ui:text-[var(--landing-fg-faint)] ui:[letter-spacing:var(--landing-eyebrow-tracking)] ui:[text-transform:var(--landing-eyebrow-case)]"
@@ -445,7 +445,7 @@
               ? 'ui:lg:grid-cols-2'
               : 'ui:lg:grid-cols-1'}
       <section class="ui:py-24 ui:md:py-28 ui:px-6 ui:bg-[#f4f3ed]">
-        <div class="ui:max-w-[1240px] ui:mx-auto">
+        <div class="ui:max-w-[1320px] ui:mx-auto">
           <div class="ui:flex ui:flex-col ui:md:flex-row ui:md:items-end ui:justify-between ui:gap-6 ui:mb-10">
             <div>
               <p class="ui:text-[13px] ui:text-[#76746c] ui:mb-2">{resolvedResourcesEyebrow}</p>

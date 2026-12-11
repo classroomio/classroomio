@@ -1,3 +1,5 @@
+import type { LandingHeroVideo } from './types';
+
 export type LearningPathLessonOutline = {
   id: string;
   title: string;
@@ -82,6 +84,10 @@ export type LearningPathDetail = {
   outcomes?: string[];
   skills?: string[];
   series: LearningPathSeriesCourse[];
+  /** True when each course unlocks after the one before it. */
+  sequentialUnlock?: boolean;
+  /** Shown in the hero when set. */
+  heroVideo?: LandingHeroVideo;
   instructors: LearningPathInstructorItem[];
   certificate?: LearningPathCertificateInfo | null;
   reviews: LearningPathReviewItem[];

@@ -28,6 +28,8 @@ export const MCP_TOOL_CREDIT_COST = {
   reorder_course_content: 1,
   clone_course: 1,
   set_featured_courses: 1,
+  set_featured_learning_paths: 1,
+  set_landing_page_hero_video: 1,
   update_course_landing_page: 1,
   tag_courses: 1,
   create_course_exercise: 1,

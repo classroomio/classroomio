@@ -65,6 +65,7 @@ const PATH_ROW = {
   coverImage: null,
   isPublished: true,
   isPrivate: false,
+  displayOrder: null,
   cost: 0,
   currency: 'USD',
   sequentialUnlock: true,

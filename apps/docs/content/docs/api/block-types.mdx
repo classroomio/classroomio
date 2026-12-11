@@ -82,7 +82,7 @@ A downloadable document file. `link` is a signed download URL that stops working
 
 ## Image
 
-A single image. `fit` decides whether it fills its frame or keeps its aspect ratio inside it.
+A single image. `fit` is `cover` (the default when omitted; the image is cropped to fill a 16:9 frame), `contain` (the whole image is shown inside that 16:9 frame) or `natural` (the whole image at its own shape, no wider than the lesson column or the file's own width). Any other value is rejected.
 
 ```json
 {
@@ -132,7 +132,7 @@ Flip cards with a question on the front and the answer on the back, for study. N
 
 ## Tabs
 
-Up to 10 tabs, each with a name, a short note and an optional image or video. A tab's one image or video sits in `media`, and `kind` says which of the two it is.
+Up to 10 tabs, each with a name, a short note and an optional image or video. A tab's one image or video sits in `media`, and `kind` says which of the two it is. A tab's image `data` takes the same fields as an Image block, including `fit`.
 
 ```json
 {
@@ -263,4 +263,4 @@ A document, and an uploaded video that was not encoded to HLS, come back with a 
 
 `POST /courses/{courseId}/lessons/{lessonId}/blocks` takes the content under a key named after the block type: `video`, `slides`, `image`, `document`, `html`, `chart`, `flashcards`, `tabs`, `multiple_choice` or `process`. A note sends `content` and an optional `locale` instead, and `PATCH …/blocks/{blockId}/locale/{locale}` translates one language at a time; reads still return every locale in `data.contents`. `PATCH …/blocks/{blockId}` updates a block everywhere it is used.
 
-The write shape is not always the read shape. A `tabs` block is written with each tab's `image` and `keepImage`, and read back with `media`. A `document` block is written with a reserved `assetId`, and read back with its name, size and a signed `link`. An `html` block is written with the page source, and read back with the page's `assetId`, size and a signed `url`. Read a block after writing it when you need the stored form.
+The write shape is not always the read shape. A `tabs` block is written with each tab's `image` (`{ url, alt?, fit? }`; leaving `fit` out keeps the tab image's current fit) and `keepImage`, and read back with `media`. A `document` block is written with a reserved `assetId`, and read back with its name, size and a signed `link`. An `html` block is written with the page source, and read back with the page's `assetId`, size and a signed `url`. Read a block after writing it when you need the stored form.

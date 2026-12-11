@@ -350,7 +350,8 @@
         "label": "Upload billede",
         "fetch_error": "Fejl ved hentning af billeder fra Unsplash",
         "upload_failed": "Kunne ikke uploade billede. Prøv venligst igen.",
-        "courses_reorder_failed": "Kunne ikke opdatere kursusrækkefølgen. Prøv igen."
+        "courses_reorder_failed": "Kunne ikke opdatere kursusrækkefølgen. Prøv igen.",
+        "learning_paths_reorder_failed": "Kunne ikke opdatere rækkefølgen af læringsforløb. Prøv igen."
       }
     },
     "team_members": {
@@ -1398,10 +1399,8 @@
           "header_form": {
             "title": "Titel",
             "description": "Beskrivelse",
-            "short_video": "Kort video",
             "replace_cover": "Udskift forsidebillede",
             "replace": "Udskift",
-            "helper": "Indtast et link til en youtube-video",
             "remove": "Fjern",
             "no_cover": "Intet forsidebillede indstillet"
           },
@@ -2862,7 +2861,16 @@
               "alt_placeholder": "Beskriv billedet for elever, der bruger hjælpemidler",
               "fit": "Passe",
               "fit_cover": "Fylde",
-              "fit_contain": "Passe"
+              "fit_contain": "Passe",
+              "fit_natural": "Original størrelse",
+              "enlarge": "Klik for at forstørre",
+              "lightbox": {
+                "close": "Luk",
+                "zoom_in": "Zoom ind",
+                "zoom_out": "Zoom ud",
+                "previous": "Forrige billede",
+                "next": "Næste billede"
+              }
             },
             "html": {
               "dialog_title": "Tilføj HTML",
@@ -3101,7 +3109,8 @@
                 "body_2": "Beskriv, hvad der sker i dette trin af processen.",
                 "heading_3": "Brug det i praksis",
                 "body_3": "Vis, hvordan deltagerne anvender det, de lige har set."
-              }
+              },
+              "step_count": "Trin {current} af {total}"
             },
             "all_blocks": "Alle blokke",
             "search_blocks": "Søg i blokke",
@@ -4964,7 +4973,9 @@
           "links": "Links",
           "links_desc": "Valgfri blok af eksterne links (hjælpecenter, fællesskab, webinarer) vist efter kurser.",
           "courses": "Kurser",
-          "courses_desc": "Træk for at indstille rækkefølgen af ​​offentliggjorte kurser på landingssiden."
+          "courses_desc": "Træk for at indstille rækkefølgen af ​​offentliggjorte kurser på landingssiden.",
+          "learning_paths": "Læringsforløb",
+          "learning_paths_desc": "Vælg op til fire publicerede læringsforløb, der vises først på landingssiden, og træk for at bestemme rækkefølgen. Resten følger, nyeste først."
         },
         "links": {
           "toggle": "Vis linksafsnittet",
@@ -5014,6 +5025,17 @@
           "search_placeholder": "Søg efter kurser...",
           "featured_toggle": "Vis fremhævet kursus",
           "featured_toggle_desc": "Fremhæver dit første kursus i en stor blok. Slå fra for i stedet at vise det sammen med dine andre kurser."
+        },
+        "learning_paths": {
+          "drag_hint": "Træk for at ændre rækkefølgen af de læringsforløb, der vises på din landingsside.",
+          "empty": "Ingen læringsforløb valgt. Dine nyeste publicerede læringsforløb vises.",
+          "load_failed": "Kunne ikke indlæse læringsforløb.",
+          "add_button": "Tilføj",
+          "popover_title": "Vælg læringsforløb",
+          "popover_empty": "Ingen publicerede læringsforløb tilgængelige.",
+          "search_no_results": "Ingen læringsforløb matcher din søgning.",
+          "search_placeholder": "Søg i læringsforløb...",
+          "remove": "Fjern {name}"
         }
       },
       "content": {
@@ -8432,10 +8454,6 @@
         "read": "Se afleveringer og karakterer",
         "write": "Bedømme afleveringer og administrere karakterer"
       },
-      "cohorts": {
-        "read": "Se kohorter",
-        "write": "Oprette og administrere kohorter"
-      },
       "audience": {
         "read": "Se din målgruppe",
         "write": "Tilføje og administrere din målgruppe"
@@ -8459,6 +8477,14 @@
       "webhooks": {
         "read": "Se seneste hændelser i dit arbejdsområde",
         "write": "Modtag hændelser i realtid i dit arbejdsområde"
+      },
+      "learning_paths": {
+        "read": "Se læringsforløb og deres medlemmer",
+        "write": "Oprette og administrere læringsforløb og deres medlemmer"
+      },
+      "cohorts": {
+        "read": "Se kohorter og deres medlemmer",
+        "write": "Oprette og administrere kohorter og deres medlemmer"
       }
     },
     "connect": {
@@ -8630,7 +8656,9 @@
       "social_proof": "{students} allerede tilmeldt · {rating} ★ fra {reviews} anmeldelser",
       "enroll_with_cost": "Tilmeld · {cost}",
       "series_heading_count": "{count} kurser i denne sti",
-      "series_course": "Kursus {index}",
+      "series_course_of": "Kursus {index} af {total}",
+      "series_start_here": "Start her",
+      "series_unlocks_after": "Låses op efter kursus {index}",
       "series_lessons": "{count} lektioner",
       "series_outcomes_heading": "Hvad du lærer",
       "show_outline": "Vis lektionsoversigt",
@@ -9411,5 +9439,15 @@
     "retry": "Prøv igen",
     "navigation_failed": "Siden kunne ikke åbnes. Prøv igen.",
     "current": "Nuværende"
+  },
+  "landing_hero_video": {
+    "label": "Herovideo",
+    "description": "Afspilles øverst på landingssiden. Upload en video, vælg en fra dit bibliotek, eller tilføj et YouTube-, Vimeo- eller embed-link.",
+    "empty": "Ingen video tilføjet",
+    "add": "Tilføj video",
+    "replace": "Erstat video",
+    "remove": "Fjern",
+    "play": "Afspil video",
+    "untitled": "Video uden titel"
   }
 }

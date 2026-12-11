@@ -1,7 +1,7 @@
 import * as z from 'zod';
 
 import { defineBlock, isAgentImageUrl, ZAgentImageUrl, ZAgentKeepImage } from '../definition';
-import { ZImageBlockData, type TImageBlockData } from './image';
+import { IMAGE_BLOCK_FITS, ZImageBlockData, type TImageBlockData } from './image';
 import { toPublicVideoData, ZVideoBlockData, type TVideoBlockData } from './video';
 
 export const TABS_ALIGNMENTS = ['left', 'center', 'right'] as const;
@@ -55,7 +55,13 @@ export const ZTabsAgentInput = z
           image: z
             .object({
               url: ZAgentImageUrl,
-              alt: z.string().max(300).optional()
+              alt: z.string().max(300).optional(),
+              fit: z
+                .enum(IMAGE_BLOCK_FITS)
+                .optional()
+                .describe(
+                  "Same as an image block. Leave it out to keep this tab's current image fit, even with a new url, or cover if the tab had no image."
+                )
             })
             .optional()
             .describe('The image the tab shows. Leave it and keepImage out for no image.'),
@@ -75,7 +81,11 @@ function toAgentImage(media: TTabMedia | undefined) {
   if (media?.kind !== 'image') return {};
   if (!isAgentImageUrl(media.data.url)) return { keepImage: true as const };
 
-  const image = { url: media.data.url, ...(media.data.alt ? { alt: media.data.alt } : {}) };
+  const image = {
+    url: media.data.url,
+    ...(media.data.alt ? { alt: media.data.alt } : {}),
+    ...(media.data.fit ? { fit: media.data.fit } : {})
+  };
 
   return { image };
 }
@@ -103,10 +113,11 @@ function fromAgentTab(input: TTabsAgentInput['tabs'][number], previous: TTab | u
 
   if (input.image) {
     const previousImage: Partial<TImageBlockData> = previousMedia?.kind === 'image' ? previousMedia.data : {};
+    const fit = input.image.fit ?? previousImage.fit;
     const data = {
       url: input.image.url,
       ...(input.image.alt ? { alt: input.image.alt } : {}),
-      ...(previousImage.fit ? { fit: previousImage.fit } : {})
+      ...(fit ? { fit } : {})
     };
 
     return { ...tab, media: { kind: 'image', data } };

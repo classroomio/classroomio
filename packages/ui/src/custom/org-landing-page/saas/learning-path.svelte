@@ -23,6 +23,7 @@
     hero,
     about,
     series,
+    sequentialUnlock,
     certificate,
     hasCertificate,
     instructors,
@@ -48,7 +49,7 @@
 
     <CourseSectionNav variant="saas" items={sectionNavItems} {labels} />
     <LearningPathAbout variant="saas" {about} {labels} />
-    <LearningPathSeries variant="saas" {series} {labels} />
+    <LearningPathSeries variant="saas" {series} {sequentialUnlock} {labels} />
     <LearningPathCertificate variant="saas" {certificate} {hasCertificate} {labels} />
     <LearningPathInstructors variant="saas" {instructors} {labels} />
     <LearningPathReviews variant="saas" {reviews} {labels} />

@@ -3,7 +3,7 @@
   import type { Lesson, LessonVideoType } from '$features/course/utils/types';
   import type { TAssetProvider } from '@cio/utils/validation/assets';
   import { lessonApi } from '$features/course/api';
-  import { addLessonVideos } from '../media-picks';
+  import { addLessonVideos, isCapturingVideoPicks } from '../media-picks';
   import { mediaApi } from '$features/media/api';
   import {
     googleDrivePreviewUrl,
@@ -44,7 +44,7 @@
         apiKey
       });
 
-      if (!picked || !lessonApi.lesson) return;
+      if (!picked || (!lessonApi.lesson && !isCapturingVideoPicks())) return;
 
       const previewUrl = googleDrivePreviewUrl(picked.fileId);
       const thumbnailUrl = googleDriveThumbnailUrl(picked.fileId);
@@ -57,7 +57,7 @@
         thumbnailUrl
       };
 
-      const existingCount = Array.isArray(lessonApi.lesson.videos) ? lessonApi.lesson.videos.length : 0;
+      const existingCount = Array.isArray(lessonApi.lesson?.videos) ? lessonApi.lesson.videos.length : 0;
 
       const asset = await mediaApi.createAsset({
         kind: 'video',
@@ -89,7 +89,7 @@
       };
 
       addLessonVideos([newVideo as unknown as NonNullable<Lesson['videos']>[number]]);
-      lessonApi.markDirty();
+      if (lessonApi.lesson) lessonApi.markDirty();
     } catch (error) {
       console.error('Google Drive picker error:', error);
       errorMessage = $t('course.navItem.lessons.materials.tabs.video.add_video.google_drive_error');

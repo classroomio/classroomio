@@ -19,6 +19,7 @@ import {
 } from '@api/services/learning-path/learning-path';
 
 import { AppError, ErrorCodes } from '@api/utils/errors';
+import { buildHeroVideoFromInput } from '@api/services/assets/hero-video';
 import type { TLearningPath } from '@cio/db/types';
 import type { TPathCoursePublishOptions } from '@api/services/learning-path/publish-courses';
 
@@ -177,5 +178,33 @@ export async function updatePublicApiLearningPathService(
   const path = await assertLearningPathBelongsToOrganization(orgId, params.pathId);
   await assertCanManageLearningPath(path, resolvedActorId, orgRoles);
 
-  return updateLearningPathService(path.id, resolvedActorId, payload, orgRoles, publishOptions);
+  const update = await withLandingPageHeroVideo(orgId, path, payload);
+
+  return updateLearningPathService(path.id, resolvedActorId, update, orgRoles, publishOptions);
+}
+
+/**
+ * Turns the public `heroVideo` field into the stored `landingPage.heroVideo`. A `landingPage` sent without
+ * `heroVideo` keeps the path's current hero video, so callers that do not know the field cannot drop it.
+ */
+async function withLandingPageHeroVideo(
+  orgId: string,
+  path: TLearningPath,
+  payload: TPublicApiUpdateLearningPath
+): Promise<Omit<TPublicApiUpdateLearningPath, 'heroVideo'>> {
+  const { heroVideo: heroVideoInput, ...update } = payload;
+  if (heroVideoInput === undefined && !update.landingPage) return update;
+
+  const currentLandingPage = path.landingPage ?? {};
+  const landingPage = update.landingPage ?? currentLandingPage;
+
+  if (heroVideoInput === undefined) {
+    const heroVideo = landingPage.heroVideo === undefined ? currentLandingPage.heroVideo : landingPage.heroVideo;
+
+    return { ...update, landingPage: { ...landingPage, heroVideo } };
+  }
+
+  const heroVideo = await buildHeroVideoFromInput(heroVideoInput, orgId);
+
+  return { ...update, landingPage: { ...landingPage, heroVideo } };
 }

@@ -3,11 +3,13 @@
 
   import { CourseLandingPage } from '$features/ui';
   import { PoweredBy } from '$features/ui';
+  import { toLandingHeroVideo } from '$features/ui/hero-video/utils';
 
   let { data } = $props();
 
   const orgName = $derived(data.org?.name ?? data.course?.org?.name ?? 'ClassroomIO');
   const courseImage = $derived(data.course?.bannerImage || '');
+  const heroVideo = $derived(toLandingHeroVideo(data.course?.heroVideo));
 
   const courseJsonLd = $derived.by(() => {
     if (!data.course) return null;
@@ -37,5 +39,5 @@
 
 {#if data.course}
   <PoweredBy />
-  <CourseLandingPage courseData={data.course} org={data.org} themeComponent={data.themeComponent} />
+  <CourseLandingPage courseData={data.course} org={data.org} themeComponent={data.themeComponent} {heroVideo} />
 {/if}

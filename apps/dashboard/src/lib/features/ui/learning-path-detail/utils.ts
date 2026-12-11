@@ -71,7 +71,10 @@ function buildLabels(): LearningPathLandingPageLabels {
       t.get('public_learning_paths.detail.social_proof', { students, rating, reviews }),
     enrollWithCostLabel: (cost: string) => t.get('public_learning_paths.detail.enroll_with_cost', { cost }),
     seriesHeadingCount: (count: number) => t.get('public_learning_paths.detail.series_heading_count', { count }),
-    seriesCourseLabel: (index: number) => t.get('public_learning_paths.detail.series_course', { index }),
+    seriesCourseOfLabel: (index: number, total: number) =>
+      t.get('public_learning_paths.detail.series_course_of', { index, total }),
+    seriesStartHereLabel: t.get('public_learning_paths.detail.series_start_here'),
+    seriesUnlocksAfterLabel: (index: number) => t.get('public_learning_paths.detail.series_unlocks_after', { index }),
     seriesLessonsCount: (count: number) => t.get('public_learning_paths.detail.series_lessons', { count }),
     seriesOutcomesHeading: t.get('public_learning_paths.detail.series_outcomes_heading'),
     showOutlineLabel: t.get('public_learning_paths.detail.show_outline'),
@@ -149,13 +152,15 @@ export function buildLearningPathLandingPageProps(
       reviewsCount: detail.reviewsCount,
       hasCertificate: detail.hasCertificate,
       features: detail.pricing?.features,
-      instructors: detail.instructors
+      instructors: detail.instructors,
+      video: detail.heroVideo ? { ...detail.heroVideo, playLabel: t.get('landing_hero_video.play') } : undefined
     },
     about: {
       outcomes: detail.outcomes,
       skills: detail.skills
     },
     series: detail.series,
+    sequentialUnlock: detail.sequentialUnlock,
     certificate: detail.certificate ?? null,
     hasCertificate: detail.hasCertificate,
     instructors: detail.instructors,

@@ -7,7 +7,8 @@ import {
   getBlockAgentAuthoring,
   isBlockType,
   type TBlockCreate,
-  type TBlockType
+  type TBlockType,
+  type TImageBlockFit
 } from '@cio/utils/validation/block';
 
 import {
@@ -416,7 +417,7 @@ export async function addAgentImageBlock(
     lessonId: string;
     url: string;
     alt?: string;
-    fit?: 'cover' | 'contain';
+    fit?: TImageBlockFit;
     actorProfileId?: string;
     changeSetId?: string;
   } & BlockAnchor

@@ -6,7 +6,6 @@ import { pickTagColor } from '@cio/utils/validation/tag';
 import { ErrorCodes } from '@cio/utils/constants';
 import { ORG_ANALYTICS_PAGE } from '@cio/utils/constants/analytics-pages';
 
-import type { TLandingPage } from '@cio/utils/validation/learning-path';
 import type { McpServerConfig } from './config';
 import type {
   TPublicApiAttachLessonBlock,
@@ -77,6 +76,8 @@ import type {
   TPublicApiRelatedCoursesQuery,
   TPublicApiRemindOverdueCohortGoals,
   TPublicApiSetFeaturedCourses,
+  TPublicApiSetFeaturedLearningPaths,
+  TPublicApiSetLandingHeroVideo,
   TPublicApiUpdateDomain,
   TPublicApiConnectCustomDomain,
   TPublicApiSetCourseLessonTranslation,
@@ -888,6 +889,17 @@ export class ClassroomIoApiClient {
     return this.request('/public-api/v1/organization/landing-page/featured-courses', { method: 'PUT', body: payload });
   }
 
+  async setFeaturedLearningPaths(payload: TPublicApiSetFeaturedLearningPaths) {
+    return this.request('/public-api/v1/organization/landing-page/featured-learning-paths', {
+      method: 'PUT',
+      body: payload
+    });
+  }
+
+  async setLandingHeroVideo(payload: TPublicApiSetLandingHeroVideo) {
+    return this.request('/public-api/v1/organization/landing-page/hero-video', { method: 'PUT', body: payload });
+  }
+
   async getDomain() {
     return this.request('/public-api/v1/organization/domain', { method: 'GET' });
   }
@@ -1440,7 +1452,10 @@ export class ClassroomIoApiClient {
     return this.request(learningPathPath(pathId), { method: 'PATCH', body: payload });
   }
 
-  async updateLearningPathLandingPage(pathId: string, payload: { landingPage: TLandingPage }) {
+  async updateLearningPathLandingPage(
+    pathId: string,
+    payload: Pick<TPublicApiUpdateLearningPath, 'landingPage' | 'heroVideo'>
+  ) {
     return this.request(learningPathPath(pathId), { method: 'PATCH', body: payload });
   }
 

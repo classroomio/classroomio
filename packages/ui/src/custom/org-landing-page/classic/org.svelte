@@ -12,6 +12,7 @@
   import EditableLandingSection from '../editable-section.svelte';
   import { Button } from '../../../base/button';
   import LandingThemeScope from '../landing-theme-scope.svelte';
+  import LandingCardGrid from '../landing-card-grid.svelte';
 
   let {
     orgName,
@@ -41,34 +42,36 @@
     <ClassicHero {hero} />
 
     {#if learningPaths && learningPaths.length > 0}
-      <section class="ui:py-10 ui:px-6 ui:lg:px-8 ui:max-w-7xl ui:mx-auto">
-        <div class="ui:text-center ui:mb-8">
-          <h2 class="ui:text-3xl ui:font-bold ui:text-[var(--landing-fg)]">
-            {labels?.learningPathsHeading ?? 'Learning Paths'}
-          </h2>
-          <div class="ui:mt-6 ui:h-px ui:w-24 ui:bg-[var(--landing-border)] ui:mx-auto"></div>
-        </div>
-
-        <div class="ui:grid ui:grid-cols-1 ui:sm:grid-cols-2 ui:lg:grid-cols-3 ui:gap-8 ui:justify-items-center">
-          {#each learningPaths as path (path.id)}
-            <LearningPathCard {path} {disableCourseLinks} {labels} />
-          {/each}
-        </div>
-
-        {#if hasMoreLearningPaths}
-          <div class="ui:mt-12 ui:flex ui:justify-center">
-            <Button
-              href={disableCourseLinks ? undefined : '/learning-paths'}
-              variant="outline"
-              size="lg"
-              class="ui:px-8"
-              disabled={disableCourseLinks}
-            >
-              {labels?.browseLearningPathsLabel ?? 'View more learning paths'}
-            </Button>
+      <EditableLandingSection sectionKey="learningPaths">
+        <section class="ui:py-10 ui:px-6 ui:lg:px-8 ui:max-w-7xl ui:mx-auto">
+          <div class="ui:text-center ui:mb-8">
+            <h2 class="ui:text-3xl ui:font-bold ui:text-[var(--landing-fg)]">
+              {labels?.learningPathsHeading ?? 'Learning Paths'}
+            </h2>
+            <div class="ui:mt-6 ui:h-px ui:w-24 ui:bg-[var(--landing-border)] ui:mx-auto"></div>
           </div>
-        {/if}
-      </section>
+
+          <LandingCardGrid count={learningPaths.length} gapClass="ui:gap-8">
+            {#each learningPaths as path (path.id)}
+              <LearningPathCard {path} {disableCourseLinks} {labels} />
+            {/each}
+          </LandingCardGrid>
+
+          {#if hasMoreLearningPaths}
+            <div class="ui:mt-12 ui:flex ui:justify-center">
+              <Button
+                href={disableCourseLinks ? undefined : '/learning-paths'}
+                variant="outline"
+                size="lg"
+                class="ui:px-8"
+                disabled={disableCourseLinks}
+              >
+                {labels?.browseLearningPathsLabel ?? 'View more learning paths'}
+              </Button>
+            </div>
+          {/if}
+        </section>
+      </EditableLandingSection>
     {/if}
 
     <EditableLandingSection sectionKey="courses">
@@ -83,11 +86,11 @@
         {#if coursesLoaded && courses.length === 0}
           <OrgLandingPageCoursesEmpty {labels} />
         {:else}
-          <div class="ui:grid ui:grid-cols-1 ui:sm:grid-cols-2 ui:lg:grid-cols-3 ui:gap-8 ui:justify-items-center">
+          <LandingCardGrid count={courses.length} gapClass="ui:gap-8">
             {#each courses as course, index (course.id)}
               <ClassicCourseCard {course} {disableCourseLinks} {labels} />
             {/each}
-          </div>
+          </LandingCardGrid>
 
           {#if hasMoreCourses}
             <div class="ui:mt-12 ui:flex ui:justify-center">
