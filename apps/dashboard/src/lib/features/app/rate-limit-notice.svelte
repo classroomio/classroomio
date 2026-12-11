@@ -3,38 +3,37 @@
   import { toast } from '@cio/ui/base/sonner';
   import { t } from '$lib/utils/functions/translations';
   import { rateLimitedUntil } from '$lib/utils/services/api/rate-limit';
+  import RateLimitCountdown from './rate-limit-countdown.svelte';
 
-  const RATE_LIMIT_TOAST_ID = 'api-rate-limited';
-  const COUNTDOWN_INTERVAL_MS = 1000;
+  const RATE_LIMIT_TOAST_ID_PREFIX = 'api-rate-limited';
 
-  function showNotice(until: number) {
-    const seconds = Math.max(1, Math.ceil((until - Date.now()) / 1000));
-
-    toast.error(t.get('common.rate_limited.title'), {
-      id: RATE_LIMIT_TOAST_ID,
-      duration: Number.POSITIVE_INFINITY,
-      description: t.get('common.rate_limited.description', { seconds: String(seconds) })
-    });
-  }
-
+  /**
+   * Each hold gets its own toast, because svelte-sonner 1.0.x closes an infinite-duration toast when it is updated.
+   * The countdown component ticks inside the toast instead.
+   */
   onMount(() => {
-    let countdown: ReturnType<typeof setInterval> | undefined;
+    let shownToastId: string | null = null;
 
     const unsubscribe = rateLimitedUntil.subscribe((until) => {
-      clearInterval(countdown);
-
-      if (!until) {
-        toast.dismiss(RATE_LIMIT_TOAST_ID);
-        return;
+      if (shownToastId) {
+        toast.dismiss(shownToastId);
+        shownToastId = null;
       }
 
-      showNotice(until);
-      countdown = setInterval(() => showNotice(until), COUNTDOWN_INTERVAL_MS);
+      if (!until) return;
+
+      shownToastId = `${RATE_LIMIT_TOAST_ID_PREFIX}-${until}`;
+      toast.error(t.get('common.rate_limited.title'), {
+        id: shownToastId,
+        duration: Number.POSITIVE_INFINITY,
+        description: RateLimitCountdown,
+        componentProps: { until }
+      });
     });
 
     return () => {
-      clearInterval(countdown);
       unsubscribe();
+      if (shownToastId) toast.dismiss(shownToastId);
     };
   });
 </script>

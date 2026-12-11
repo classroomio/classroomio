@@ -58,6 +58,7 @@ class AppInitApi extends BaseApi {
   isRateLimited = $state(false);
   private syncedTenantKey: string | null = null;
   private rateLimitTimer: ReturnType<typeof setTimeout> | undefined;
+  private accountGeneration = 0;
 
   get loading() {
     return this.isLoading;
@@ -511,9 +512,10 @@ class AppInitApi extends BaseApi {
    * Re-fetches the account and re-seeds the stores, e.g. after a plan is connected to the organization.
    */
   async refreshAccountData(): Promise<void> {
+    const generationAtRequest = this.accountGeneration;
     const accountData = await this.fetchAccountData();
 
-    if (!accountData) return;
+    if (!accountData || generationAtRequest !== this.accountGeneration) return;
 
     this.data = accountData;
     this.setupStores();
@@ -549,6 +551,7 @@ class AppInitApi extends BaseApi {
 
   reset() {
     super.reset();
+    this.accountGeneration++;
     clearTimeout(this.rateLimitTimer);
     this.isRateLimited = false;
     this.data = null;

@@ -48,8 +48,8 @@ function okResponse(courseId: string) {
   return new Response(JSON.stringify({ success: true, data: courseOf(courseId) }));
 }
 
-function errorResponse(status: number) {
-  return new Response(JSON.stringify({ success: false, error: 'Request failed' }), { status });
+function errorResponse(status: number, code?: string) {
+  return new Response(JSON.stringify({ success: false, error: 'Request failed', code }), { status });
 }
 
 describe('CourseApi.ensureCourse', () => {
@@ -127,5 +127,61 @@ describe('CourseApi.ensureCourse', () => {
 
     expect(refreshed).toBeNull();
     expect(api.course?.id).toBe('course-b');
+  });
+
+  it('keeps the stopped course selected when a pending load of another course finishes', async () => {
+    let finishCourseB: (() => void) | undefined;
+    getCourse.mockImplementation(({ param }) => {
+      if (param.courseId === 'course-a') return Promise.resolve(errorResponse(429));
+
+      return new Promise((resolve) => {
+        finishCourseB = () => resolve(okResponse(param.courseId));
+      });
+    });
+    const api = new CourseApi();
+
+    await api.ensureCourse('course-a', 'profile-1');
+    const pendingCourseB = api.ensureCourse('course-b', 'profile-1');
+    await api.ensureCourse('course-a', 'profile-1');
+    finishCourseB?.();
+    await pendingCourseB;
+
+    expect(api.course?.id).not.toBe('course-b');
+    expect(api.loadError).toBeTruthy();
+  });
+
+  it('clears another course not-found state when showing a stopped course error', async () => {
+    getCourse.mockImplementation(async ({ param }) =>
+      param.courseId === 'course-a' ? errorResponse(429) : errorResponse(404, 'COURSE_NOT_FOUND')
+    );
+    const api = new CourseApi();
+
+    await api.ensureCourse('course-a', 'profile-1');
+    await api.ensureCourse('course-b', 'profile-1');
+    await api.ensureCourse('course-a', 'profile-1');
+
+    expect(api.isNotFound).toBe(false);
+    expect(api.loadError).toBeTruthy();
+  });
+
+  it('counts a rate limit from the course own response when loads overlap', async () => {
+    let failCourseA: (() => void) | undefined;
+    getCourse.mockImplementation(({ param }) => {
+      if (param.courseId === 'course-b') return Promise.resolve(errorResponse(500));
+
+      return new Promise((resolve) => {
+        failCourseA = () => resolve(errorResponse(429));
+      });
+    });
+    const api = new CourseApi();
+
+    const pendingCourseA = api.ensureCourse('course-a', 'profile-1');
+    await Promise.resolve();
+    failCourseA?.();
+    await api.ensureCourse('course-b', 'profile-1');
+    await pendingCourseA;
+    await api.ensureCourse('course-a', 'profile-1');
+
+    expect(getCourse.mock.calls.filter(([request]) => request.param.courseId === 'course-a')).toHaveLength(1);
   });
 });

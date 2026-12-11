@@ -2,6 +2,7 @@ import { BaseApiWithErrors, classroomio, hasErrorCode, matchesError } from '$lib
 
 import type {
   Course,
+  CourseLoadFailure,
   CourseRedirectTarget,
   CreateCourseRequest,
   CreatePaymentRequestRequest,
@@ -10,6 +11,7 @@ import type {
   GetCertificationEvaluationRequest,
   GetCourseProgressRequest,
   GetCourseRedirectRequest,
+  GetCourseOptions,
   GetCourseRequest,
   UpdateCourseData,
   UpdateCourseRequest
@@ -87,13 +89,16 @@ export class CourseApi extends BaseApiWithErrors {
   private inFlightCourseId = $state<string | null>(null);
   private courseFetchSeq = 0;
   private latestFetchSeqByCourseId = new Map<string, number>();
-  private courseLoadFailures = new Map<string, { attempts: number; message: string }>();
+  private courseLoadFailures = new Map<string, CourseLoadFailure>();
+  private lastFetchErrorByCourseId = new Map<string, { status?: number; message: string }>();
+  private selectedCourseId: string | null = null;
 
   /** A rate-limited load is not retried automatically: the user retries once the limit lifts. */
   private recordCourseLoadFailure(courseId: string) {
+    const fetchError = this.lastFetchErrorByCourseId.get(courseId);
     const previousAttempts = this.courseLoadFailures.get(courseId)?.attempts ?? 0;
-    const attempts = this.lastError?.status === 429 ? MAX_COURSE_LOAD_ATTEMPTS : previousAttempts + 1;
-    const message = this.loadError ?? t.get('snackbar.course_fetch_failed');
+    const attempts = fetchError?.status === 429 ? MAX_COURSE_LOAD_ATTEMPTS : previousAttempts + 1;
+    const message = fetchError?.message ?? t.get('snackbar.course_fetch_failed');
 
     this.courseLoadFailures.set(courseId, { attempts, message });
   }
@@ -271,7 +276,7 @@ export class CourseApi extends BaseApiWithErrors {
    *   Without it the result only refreshes the store while it holds this course.
    * @returns The course data or null on error
    */
-  async get(courseId: string, options: { selectsCourse?: boolean } = {}) {
+  async get(courseId: string, options: GetCourseOptions = {}) {
     const courseAtRequest = this.course;
     const snapshotAtRequest = courseAtRequest ? JSON.stringify(courseAtRequest) : null;
     const fetchSeq = ++this.courseFetchSeq;
@@ -280,6 +285,7 @@ export class CourseApi extends BaseApiWithErrors {
     this.isNotFound = false;
     this.isForbidden = false;
     this.loadError = null;
+    this.lastFetchErrorByCourseId.delete(courseId);
 
     await this.execute<GetCourseRequest>({
       requestFn: () =>
@@ -308,6 +314,10 @@ export class CourseApi extends BaseApiWithErrors {
         this.loadError = null;
       },
       onError: (error) => {
+        this.lastFetchErrorByCourseId.set(courseId, {
+          status: error.status,
+          message: error.message || t.get('snackbar.course_fetch_failed')
+        });
         if (this.courseFetchSeq !== fetchSeq) return;
 
         this.course = null;
@@ -343,8 +353,13 @@ export class CourseApi extends BaseApiWithErrors {
   async ensureCourse(courseId: string, profileId: string) {
     if (!courseId || !profileId) return null;
 
+    this.selectedCourseId = courseId;
+
     const loadFailure = this.courseLoadFailures.get(courseId);
     if (loadFailure && loadFailure.attempts >= MAX_COURSE_LOAD_ATTEMPTS) {
+      this.courseFetchSeq++;
+      this.isNotFound = false;
+      this.isForbidden = false;
       this.loadError = loadFailure.message;
 
       return null;
@@ -369,6 +384,8 @@ export class CourseApi extends BaseApiWithErrors {
       }
 
       this.courseLoadFailures.delete(courseId);
+      if (this.selectedCourseId !== courseId) return null;
+
       this.setCourse(course, profileId);
       this.loadedCourseId = courseId;
       this.isCourseDirty = false;
