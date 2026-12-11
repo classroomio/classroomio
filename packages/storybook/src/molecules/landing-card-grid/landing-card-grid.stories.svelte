@@ -9,8 +9,6 @@
     parameters: { layout: 'fullscreen', controls: { include: FIELDS } },
     tags: ['autodocs']
   });
-
-  const cardCounts = [1, 2, 3, 4];
 </script>
 
 {#snippet cards(count)}
@@ -19,17 +17,37 @@
   {/each}
 {/snippet}
 
-{#each cardCounts as count (count)}
-  <Story name={`${count} card${count === 1 ? '' : 's'}`}>
-    {#snippet template()}
-      <div class="mx-auto max-w-[1320px] p-6">
-        <LandingCardGrid {count}>
-          {@render cards(count)}
-        </LandingCardGrid>
-      </div>
-    {/snippet}
-  </Story>
-{/each}
+{#snippet grid(count)}
+  <div class="mx-auto max-w-[1320px] p-6">
+    <LandingCardGrid {count}>
+      {@render cards(count)}
+    </LandingCardGrid>
+  </div>
+{/snippet}
+
+<Story name="One card">
+  {#snippet template()}
+    {@render grid(1)}
+  {/snippet}
+</Story>
+
+<Story name="Two cards">
+  {#snippet template()}
+    {@render grid(2)}
+  {/snippet}
+</Story>
+
+<Story name="Three cards">
+  {#snippet template()}
+    {@render grid(3)}
+  {/snippet}
+</Story>
+
+<Story name="Four cards">
+  {#snippet template()}
+    {@render grid(4)}
+  {/snippet}
+</Story>
 
 <Story name="Two columns at most (horizontal cards)">
   {#snippet template()}
