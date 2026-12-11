@@ -55,6 +55,7 @@ const mocks = vi.hoisted(() => ({
   enqueueTransactionalEmail: vi.fn(),
   sendLearningPathWelcomeEmail: vi.fn(),
   supersedeStudentOrgInvites: vi.fn(),
+  recordSupersedeAudits: vi.fn(),
   getStaffInvitedEmails: vi.fn(),
   orgHasCertificatesEnabled: vi.fn(),
   publishPathCourses: vi.fn()
@@ -165,8 +166,34 @@ vi.mock('../publish-courses', () => ({
 
 vi.mock('@cio/core/services/organization/supersede-invites', () => ({
   getStaffInvitedEmails: mocks.getStaffInvitedEmails,
-  supersedeStudentOrgInvites: mocks.supersedeStudentOrgInvites
+  supersedeStudentOrgInvites: mocks.supersedeStudentOrgInvites,
+  recordSupersedeAudits: mocks.recordSupersedeAudits,
+  listIssuedStudentOrgInvites: (result: {
+    created: { id: string; email: string; expiresAt: string }[];
+    tokenByEmail: Map<string, string>;
+  }) =>
+    result.created.map((invite) => ({
+      email: invite.email,
+      inviteId: invite.id,
+      token: result.tokenByEmail.get(invite.email)!,
+      expiresAt: invite.expiresAt
+    }))
 }));
+
+function supersedeResult(emails: string[], skippedStaff: string[] = []) {
+  const created = emails.map((email) => ({ id: 'inv-1', email, expiresAt: '2026-03-01T00:00:00.000Z' }));
+
+  return {
+    revoked: [],
+    created,
+    unchanged: [],
+    inviteByEmail: new Map(created.map((invite) => [invite.email, invite])),
+    tokenByEmail: new Map(emails.map((email) => [email, 'token-1'])),
+    addedCourseIdsByEmail: new Map(),
+    removedCourseIdsByEmail: new Map(),
+    skippedStaff
+  };
+}
 
 import {
   resolveLearningPath,
@@ -208,21 +235,8 @@ describe('learning-path services', () => {
     mocks.orgHasCertificatesEnabled.mockResolvedValue(true);
     mocks.enqueueTransactionalEmail.mockResolvedValue(undefined);
     mocks.getStaffInvitedEmails.mockResolvedValue(new Set<string>());
-    mocks.supersedeStudentOrgInvites.mockImplementation(
-      async (_tx: unknown, input: { emails: string[]; add: { pathIds: string[] } }) => ({
-        invites: input.emails.map((email: string) => ({
-          email,
-          inviteId: 'inv-1',
-          token: 'token-1',
-          expiresAt: '2026-03-01T00:00:00.000Z',
-          courseIds: [],
-          cohortIds: [],
-          pathIds: input.add.pathIds,
-          accessNamesLabel: undefined,
-          merged: false
-        })),
-        skipped: []
-      })
+    mocks.supersedeStudentOrgInvites.mockImplementation(async (_tx: unknown, input: { emails: string[] }) =>
+      supersedeResult(input.emails)
     );
   });
 
@@ -1347,9 +1361,9 @@ describe('learning-path services', () => {
         expect.objectContaining({
           orgId: 'org-1',
           emails: ['pending@test.dev'],
-          actorProfileId: 'admin-1',
+          invitedByProfileId: 'admin-1',
           source: 'LEARNING_PATH_MANUAL_ADD',
-          add: { courseIds: [], cohortIds: [], pathIds: [validPath.id] }
+          pathIds: [validPath.id]
         })
       );
       expect(mocks.enqueueTransactionalEmail).toHaveBeenCalledWith(
@@ -1369,10 +1383,7 @@ describe('learning-path services', () => {
       mocks.getOrganizationMembersByNormalizedEmails.mockResolvedValue([]);
       // Both the up-front seat count and the invite transaction see the staff invite.
       mocks.getStaffInvitedEmails.mockResolvedValue(new Set(['staff@test.dev']));
-      mocks.supersedeStudentOrgInvites.mockResolvedValueOnce({
-        invites: [],
-        skipped: [{ email: 'staff@test.dev', reason: 'STAFF_INVITE' }]
-      });
+      mocks.supersedeStudentOrgInvites.mockResolvedValueOnce(supersedeResult([], ['staff@test.dev']));
 
       await addPathMembersService(
         validPath.id,

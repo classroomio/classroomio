@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * `createProfileHook` only runs JIT org provisioning for a verified email: an
- * unverified signup can claim any address, so it must not accept that
- * address's pending invite or auto-join an SSO domain's org.
+ * `createProfileHook` tells JIT org provisioning whether the email is verified: an
+ * unverified signup can claim any address, so provisioning must not accept that
+ * address's pending invite or auto-join an SSO domain's org on its word.
  */
 
 const mocks = vi.hoisted(() => ({
@@ -50,16 +50,22 @@ describe('createProfileHook SSO provisioning', () => {
     mocks.ssoProvisioningHook.mockResolvedValue(undefined);
   });
 
-  it('skips provisioning for an unverified signup', async () => {
+  it('passes an unverified signup to provisioning as unproven', async () => {
     await createProfileHook(authUser());
 
-    expect(mocks.ssoProvisioningHook).not.toHaveBeenCalled();
+    expect(mocks.ssoProvisioningHook).toHaveBeenCalledWith(expect.anything(), {
+      emailVerified: false,
+      ssoProviderId: null
+    });
   });
 
   it('provisions a signup whose email the auth user already verified', async () => {
     await createProfileHook(authUser({ emailVerified: true }));
 
-    expect(mocks.ssoProvisioningHook).toHaveBeenCalledOnce();
+    expect(mocks.ssoProvisioningHook).toHaveBeenCalledWith(expect.anything(), {
+      emailVerified: true,
+      ssoProviderId: null
+    });
   });
 
   it('provisions a signup verified through a linked OAuth or SSO account', async () => {
@@ -67,6 +73,9 @@ describe('createProfileHook SSO provisioning', () => {
 
     await createProfileHook(authUser());
 
-    expect(mocks.ssoProvisioningHook).toHaveBeenCalledOnce();
+    expect(mocks.ssoProvisioningHook).toHaveBeenCalledWith(expect.anything(), {
+      emailVerified: true,
+      ssoProviderId: null
+    });
   });
 });

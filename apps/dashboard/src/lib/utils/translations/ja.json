@@ -792,7 +792,7 @@
         "updates_billing": "アップデートと請求"
       },
       "descriptions": {
-        "studentCourseInvite": "誰かをコースに招待すると送信されます。",
+        "studentCourseInvite": "送信されなくなりました。メールでの招待では組織への招待が使われます。",
         "studentOrgInvite": "組織に誰かを招待すると送信されます。",
         "studentCourseWelcome": "学生がコースへのアクセスを受け取ったときに送信されます。",
         "studentCohortWelcome": "学生がコホートへのアクセスを受け取ったときに送信されます。",
@@ -5061,7 +5061,16 @@
           "snackbar_failed_load_audit": "招待監査のロードに失敗しました",
           "snackbar_metadata_copied": "招待メタデータがコピーされました",
           "snackbar_email_invites_success": "{count} 件の招待状を作成しました。送信済み {sent}、失敗 {failed}。 {duplicates} 個の重複をスキップしました。",
-          "select_at_least_one_student": "少なくとも 1 人の既存の生徒を選択してください"
+          "select_at_least_one_student": "少なくとも 1 人の既存の生徒を選択してください",
+          "revoke_course_access": "このコースへのアクセスを取り消す",
+          "outcomes": {
+            "title": "結果",
+            "enrolled": "コースに追加済み",
+            "already_enrolled": "すでにこのコースに参加しています",
+            "invited": "招待済み",
+            "archived": "アーカイブ済みのメンバー",
+            "not_found": "一致するメンバーがいません"
+          }
         },
         "delete_confirmation": {
           "title": "削除",
@@ -5137,7 +5146,11 @@
           "earned": "獲得した",
           "not_earned": "未獲得",
           "no_login_since": "それ以来ログインしていません",
-          "joined_within": "内で参加しました"
+          "joined_within": "内で参加しました",
+          "status": "ステータス",
+          "all_statuses": "すべて",
+          "joined": "参加済み",
+          "invited": "招待済み"
         },
         "window": {
           "7d": "7日間",
@@ -5421,7 +5434,8 @@
           "members_only": "この組織のメンバーのみが登録できます。管理者に招待を依頼してください。",
           "invite_restricted_email": "この招待状は {inviteEmail} に送信されましたが、あなたは {currentEmail} としてログインしています。サインアウトして、招待メールを続行します。",
           "invite_restricted": "この招待は別のアカウントに制限されています。サインアウトし、招待されたアカウントで続行します。",
-          "switch_account": "サインアウトしてアカウントを切り替える"
+          "switch_account": "サインアウトしてアカウントを切り替える",
+          "invite_replaced": "この招待は新しい招待に置き換えられました。最新のメールをご確認ください。"
         },
         "course_content": "コース内容",
         "modules": "モジュール",
@@ -5871,7 +5885,9 @@
         "duplicate_in_file": "ファイル内で重複しています",
         "is_staff": "学生ではなく職員です",
         "over_seat_limit": "残席がありません",
-        "missing_email": "電子メールなし"
+        "missing_email": "電子メールなし",
+        "archived": "アーカイブ済みのメンバー",
+        "already_invited": "招待済み"
       }
     },
     "assign": {
@@ -5894,7 +5910,8 @@
       "revoke": "保留中の招待を取り消す",
       "resend_snackbar_success": "招待メールを送信しました",
       "resend_snackbar_email_failed": "招待が更新されましたが、メールを送信できませんでした",
-      "revoke_snackbar_success": "保留中の招待が取り消されました"
+      "revoke_snackbar_success": "保留中の招待が取り消されました",
+      "revoke_course_snackbar_success": "コースへのアクセスを取り消しました"
     },
     "never": "未ログイン",
     "path_only_badge": "パスのみ",
@@ -6928,6 +6945,29 @@
       "join_failed": "組織に参加できませんでした",
       "joined": "参加組織"
     },
+    "invitations": {
+      "modal": {
+        "title": "招待が届いています",
+        "description": "アカデミーに参加すると、そのコースやコホートへの招待を承諾できます。"
+      },
+      "join_org": "{orgName} に参加する",
+      "joined_button": "参加済み",
+      "later": "後で",
+      "pending_courses": "{orgName} のコースに招待されています。",
+      "courses_count": "{count, plural, other {# 件のコース}}",
+      "untitled_course": "無題のコース",
+      "untitled_cohort": "無題のコホート",
+      "joined_title": "参加しました！学習を始めましょう:",
+      "messages": {
+        "joined": "アカデミーに参加しました。",
+        "join_failed": "アカデミーに参加できませんでした。",
+        "refresh_failed": "参加は完了しましたが、このページを更新できませんでした。再読み込みすると新しいアカデミーが表示されます。"
+      },
+      "invitation_team": "あなたは {orgName} に {role} として招待されました。",
+      "verify_to_accept": "この招待を承諾するには、メールアドレスを確認してください。",
+      "send_verification": "確認メールを送信",
+      "verification_sent": "確認メールを送信しました"
+    },
     "course": {
       "modal": {
         "title": "コースに招待されました",
@@ -7486,7 +7526,12 @@
         "students": "学生",
         "pending_invites": "保留中の招待",
         "never_logged_in": "ログインしたことがありません"
-      }
+      },
+      "invite_revoked": "招待からコホートを削除しました",
+      "resend_invite": "招待を再送信",
+      "revoke_invite": "招待から削除",
+      "remove_member": "コホートから削除",
+      "invite_new_students_description": "このコホートを含む招待を送って、新しい人を組織に招待します。招待された人はアカウントを作成して招待を承諾すると、コホートとそのコースに参加します。"
     },
     "lms": {
       "empty_title": "まだコホートがありません",

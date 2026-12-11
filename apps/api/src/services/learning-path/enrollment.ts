@@ -13,67 +13,116 @@ import { ensureComplianceEnrollmentRecordsForProfiles } from '@api/services/cour
 import { sendLearningPathWelcomeEmail } from './email';
 import { scheduleLearningPathProgressSync } from './progress-sync-jobs';
 import { trackServerEvent, SERVER_EVENTS } from '@cio/tracking';
+import { isSelfHostedTeamMemberElsewhere } from '@cio/core/services/learning-path/enroll-profile-core';
+import {
+  bindProfileInOrg,
+  runBindingSideEffects,
+  type TBindRequestContext
+} from '@api/services/organization/invite-binding';
+
+type TEnrollingUser = { id: string; email?: string | null; emailVerified?: boolean | null };
 
 /**
  * Enrolls a student into a learning path and grants them course access for its courses.
- * Wraps member creation, course group membership, and enrollment grant records in a single transaction.
- * Idempotent on repeated calls.
+ * A first enrollment binds the caller to their email in the organization first, as course self-enrollment does:
+ * it links their pending email-only membership instead of adding a second one and, for a verified email,
+ * fulfils their pending student invites. Binding, member creation, course group membership and grant records
+ * share one transaction. Idempotent on repeated calls.
  */
-export async function enrollInLearningPath(pathId: string, profileId: string): Promise<TLearningPathMember> {
-  const { member, path, organization, isFreshJoin, email } = await db.transaction(async (transactionClient) => {
-    const path = await resolveLearningPath(pathId, transactionClient);
+export async function enrollInLearningPath(
+  pathId: string,
+  user: TEnrollingUser,
+  context: TBindRequestContext = {}
+): Promise<TLearningPathMember> {
+  if (!user.id || !user.email) {
+    throw new AppError('Authenticated user email is required', ErrorCodes.UNAUTHORIZED, 401);
+  }
 
-    if (!path.isPublished) {
-      throw new AppError('Learning path is not published', ErrorCodes.PATH_NOT_PUBLISHED, 400);
-    }
+  const profileId = user.id;
+  const normalizedEmail = user.email.toLowerCase().trim();
 
-    if (path.isPrivate) {
-      throw new AppError('This learning path is private. Ask an admin to enroll you.', ErrorCodes.FORBIDDEN, 403);
-    }
+  const { member, path, organization, isFreshJoin, email, bindResult } = await db.transaction(
+    async (transactionClient) => {
+      const path = await resolveLearningPath(pathId, transactionClient);
 
-    if (!path.selfEnrollment) {
-      throw new AppError('Self-enrollment is disabled for this learning path', ErrorCodes.FORBIDDEN, 403);
-    }
+      if (!path.isPublished) {
+        throw new AppError('Learning path is not published', ErrorCodes.PATH_NOT_PUBLISHED, 400);
+      }
 
-    if (await pathHasPrivateCourse(path.id, transactionClient)) {
-      throw new AppError(
-        'This learning path includes private courses. Ask an admin to enroll you.',
-        ErrorCodes.FORBIDDEN,
-        403
+      if (path.isPrivate) {
+        throw new AppError('This learning path is private. Ask an admin to enroll you.', ErrorCodes.FORBIDDEN, 403);
+      }
+
+      if (!path.selfEnrollment) {
+        throw new AppError('Self-enrollment is disabled for this learning path', ErrorCodes.FORBIDDEN, 403);
+      }
+
+      if (await pathHasPrivateCourse(path.id, transactionClient)) {
+        throw new AppError(
+          'This learning path includes private courses. Ask an admin to enroll you.',
+          ErrorCodes.FORBIDDEN,
+          403
+        );
+      }
+
+      if (isPathPaid(path.cost, path.landingPage)) {
+        throw new AppError('Paid learning paths require an invite or payment', ErrorCodes.VALIDATION_ERROR, 400);
+      }
+
+      // Enforce organization-level enrollment safeguards
+      const organization = await getOrganizationById(path.organizationId, transactionClient);
+      if (!organization) {
+        throw new AppError('Organization not found', ErrorCodes.INTERNAL_ERROR, 500);
+      }
+
+      const isInternalOnly = organization.settings?.internalEnrollmentOnly ?? false;
+      const orgMemberId = await getOrganizationMemberIdByOrgAndProfile(
+        path.organizationId,
+        profileId,
+        transactionClient
       );
+
+      if (isInternalOnly && !orgMemberId) {
+        throw new AppError(
+          'This organization only allows its members to enroll. Ask an admin for an invitation.',
+          ErrorCodes.FORBIDDEN,
+          403
+        );
+      }
+
+      const existingMember = await getMemberByPathAndProfile(path.id, profileId, transactionClient);
+      const isFreshJoin = !existingMember;
+
+      const bindsMembership = isFreshJoin && !(await isSelfHostedTeamMemberElsewhere(profileId, transactionClient));
+      const bindResult = bindsMembership
+        ? await bindProfileInOrg(transactionClient, {
+            orgId: path.organizationId,
+            profileId,
+            email: normalizedEmail,
+            trigger: 'self-enroll',
+            identityProven: user.emailVerified === true,
+            roleForNewMember: ROLE.STUDENT
+          })
+        : null;
+
+      const member = await enrollProfileInLearningPath(path, { profileId, roleId: ROLE.STUDENT }, transactionClient);
+
+      const studentProfile = await getProfileById(profileId);
+      const studentEmail = studentProfile?.email ?? null;
+
+      return { member, path, organization, isFreshJoin, email: studentEmail, bindResult };
     }
+  );
 
-    if (isPathPaid(path.cost, path.landingPage)) {
-      throw new AppError('Paid learning paths require an invite or payment', ErrorCodes.VALIDATION_ERROR, 400);
-    }
-
-    // Enforce organization-level enrollment safeguards
-    const organization = await getOrganizationById(path.organizationId, transactionClient);
-    if (!organization) {
-      throw new AppError('Organization not found', ErrorCodes.INTERNAL_ERROR, 500);
-    }
-
-    const isInternalOnly = organization.settings?.internalEnrollmentOnly ?? false;
-    const orgMemberId = await getOrganizationMemberIdByOrgAndProfile(path.organizationId, profileId, transactionClient);
-
-    if (isInternalOnly && !orgMemberId) {
-      throw new AppError(
-        'This organization only allows its members to enroll. Ask an admin for an invitation.',
-        ErrorCodes.FORBIDDEN,
-        403
-      );
-    }
-
-    const existingMember = await getMemberByPathAndProfile(path.id, profileId, transactionClient);
-    const isFreshJoin = !existingMember;
-
-    const member = await enrollProfileInLearningPath(path, { profileId, roleId: ROLE.STUDENT }, transactionClient);
-
-    const studentProfile = await getProfileById(profileId);
-    const studentEmail = studentProfile?.email ?? null;
-
-    return { member, path, organization, isFreshJoin, email: studentEmail };
-  });
+  if (bindResult) {
+    await runBindingSideEffects(bindResult, {
+      orgId: path.organizationId,
+      profileId,
+      email: normalizedEmail,
+      trigger: 'self-enroll',
+      context
+    });
+  }
 
   // Compliance courses track enrollment records for due dates and renewals.
   // Runs post-commit, and the helper skips

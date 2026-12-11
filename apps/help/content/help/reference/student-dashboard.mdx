@@ -32,7 +32,7 @@ Use Home when you want a quick overview of everything the student is actively ta
 
 **My Learning** is a combined library of the learning paths a student has joined and the courses they take on their own. A **Currently Learning** section at the top picks up where they left off. A search box, a **Filter** panel (sort by name or progress, and filter by **Not started**, **In progress**, or **Completed**), and a grid or list toggle help students manage a longer list. A **View Completed Courses** button in the page header opens **Certificates** (`/lms/certificates`), and is hidden when the organization's plan does not include the Certificates page. A course that a student reaches only through a learning path appears inside that path rather than as a separate card. For the student's walkthrough, see [Find courses in My Learning](/learner-guides/find-courses-in-my-learning).
 
-The bell icon in the top bar lists pending organization and course invitations addressed to the student's verified email and shows how many are waiting.
+A banner at the top of **My Learning** appears when any invitation to the student's verified email is waiting. The bell icon in the top bar lists pending academy invitations, and course invitations sent directly, for verified email addresses, and shows how many are waiting.
 
 | View            | Best for                                                                   |
 | --------------- | -------------------------------------------------------------------------- |
@@ -77,9 +77,9 @@ When a student enrolls in a course (from a landing page, invite link, or admin a
 1. They are added to the course **group** immediately.
 2. The course appears on **Home** and **My Learning**.
 3. It no longer appears in **Explore** (because they are enrolled).
-4. They can open lessons, exercises, and materials from the course sidebar.
+4. They can open lessons, exercises, and materials from the course sidebar once the course is published.
 
-If you added them from **People** but they have not signed in yet, they may show as **Pending** in the admin People list until they accept the invite or create an account. A student an admin activates through the public API or MCP gets an account at once and is active without either step.
+If you invited them from **People** but they have not joined yet, they appear on the course **People** page after the joined members (or alone under **Filter → Status → Invited**), marked **Pending** or **Expired**, until they accept the invitation. A student an admin activates through the public API or MCP gets an account at once and is active without accepting.
 
 ## Courses, learning paths, and cohorts: quick comparison
 

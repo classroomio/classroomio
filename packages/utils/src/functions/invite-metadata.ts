@@ -49,3 +49,26 @@ export function parseFullnameFromInviteMetadata(metadata: unknown): string | und
 
   return typeof fullname === 'string' && fullname.trim() ? fullname.trim() : undefined;
 }
+
+/** Merge id lists, preserving first-seen order and dropping blanks. */
+export function mergeInviteIdLists(...lists: string[][]): string[] {
+  const seen = new Set<string>();
+  const merged: string[] = [];
+  for (const list of lists) {
+    for (const id of list) {
+      if (typeof id !== 'string' || id.length === 0 || seen.has(id)) continue;
+      seen.add(id);
+      merged.push(id);
+    }
+  }
+  return merged;
+}
+
+export type TInvitedPersonStatus = 'pending' | 'expired';
+
+/** Status of a not-yet-accepted invite: `expired` once its expiry has passed, otherwise `pending` (no expiry = pending). */
+export function getInvitedPersonStatus(expiresAt: string | null, now: number = Date.now()): TInvitedPersonStatus {
+  if (!expiresAt) return 'pending';
+
+  return new Date(expiresAt).getTime() <= now ? 'expired' : 'pending';
+}

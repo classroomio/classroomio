@@ -15,6 +15,8 @@
   import { appInitApi } from '$features/app/init.svelte';
   import { getStudentCourseContinuePath } from '$features/course/utils/student-course-navigation';
   import { logout } from '$lib/utils/functions/logout';
+  import { hasErrorCode } from '$lib/utils/services/api';
+  import { ErrorCodes } from '@cio/utils/constants';
 
   let { data } = $props();
 
@@ -24,6 +26,7 @@
   let verificationEmailSent = $state(false);
   let enrolledPendingVerification = $state(false);
   let enrollmentError = $state<string | null>(null);
+  let verificationRequired = $state(false);
 
   const session = authClient.useSession();
   const sessionReady = $derived(!$session.isPending && !$session.isRefetching);
@@ -85,6 +88,9 @@
     if (data.requiresPaymentOrInvite) {
       return t.get('course.navItem.landing_page.enroll_page.requires_payment_or_invite');
     }
+    if (data.invite?.replaced) {
+      return t.get('course.navItem.landing_page.enroll_page.invite_replaced');
+    }
     if (data.course?.allowSelfEnrollment === false && !hasActiveInvite) {
       return t.get('course.navItem.landing_page.pricing_section.not_accepting');
     }
@@ -114,6 +120,7 @@
     enrollmentInFlight = true;
     loading = true;
     enrollmentError = null;
+    verificationRequired = false;
 
     let navigatingAway = false;
 
@@ -123,6 +130,14 @@
 
       if (!result?.data) {
         enrollmentError = courseApi.errors.general || t.get('snackbar.invite.failed_join');
+        verificationRequired =
+          courseApi.lastError !== null && hasErrorCode(courseApi.lastError, ErrorCodes.EMAIL_NOT_VERIFIED);
+
+        if (verificationRequired && !verificationEmailSent) {
+          verificationEmailSent = true;
+          void sendVerificationEmail();
+        }
+
         return;
       }
 
@@ -288,6 +303,13 @@
       </div>
     {:else if enrollmentError}
       <p class="mt-3 text-center text-sm text-red-500">{enrollmentError}</p>
+      {#if verificationRequired}
+        <div class="mt-4 flex justify-center">
+          <Button type="button" variant="outline" onclick={sendVerificationEmail}>
+            {$t('verify_email_modal.resend')}
+          </Button>
+        </div>
+      {/if}
     {:else if !canJoinCourse}
       <p class="mt-3 text-center text-sm text-red-500">{getBlockedMessage()}</p>
     {/if}

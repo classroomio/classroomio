@@ -776,7 +776,9 @@ class LearnerPathStore extends BaseApiWithErrors {
       },
       onError: (error) => {
         let message: string;
-        if (error.code === ErrorCodes.UPGRADE_REQUIRED) {
+        if (error.code === ErrorCodes.EMAIL_NOT_VERIFIED) {
+          message = t.get('invite.invitations.verify_to_accept');
+        } else if (error.code === ErrorCodes.UPGRADE_REQUIRED) {
           message = t.get('course.navItem.landing_page.enroll_page.student_limit_reached', {
             orgName: get(currentOrg)?.name ?? ''
           });
