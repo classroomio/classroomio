@@ -117,4 +117,15 @@ describe('CourseApi.ensureCourse', () => {
     expect(api.loadError).toBeTruthy();
     expect(getCourse).toHaveBeenCalledTimes(2);
   });
+
+  it('does not let a background refresh of another course replace the selected one', async () => {
+    getCourse.mockImplementation(async ({ param }) => okResponse(param.courseId));
+    const api = new CourseApi();
+
+    await api.ensureCourse('course-b', 'profile-1');
+    const refreshed = await api.get('course-a');
+
+    expect(refreshed).toBeNull();
+    expect(api.course?.id).toBe('course-b');
+  });
 });

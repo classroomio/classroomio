@@ -5678,7 +5678,7 @@
     "load_failed": {
       "header": "Couldn't load this course",
       "body": "Something went wrong while loading this course. Please try again.",
-      "rate_limited_body": "Too many requests were sent in a short time. Please wait a minute, then try again.",
+      "rate_limited_body": "Too many requests were sent in a short time. You can try again once the wait is over.",
       "retry": "Try again"
     }
   },

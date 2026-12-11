@@ -3983,7 +3983,7 @@
     "load_failed": {
       "header": "Kunne ikke indlæse dette kursus",
       "body": "Noget gik galt under indlæsningen af dette kursus. Prøv igen.",
-      "rate_limited_body": "Der blev sendt for mange anmodninger på kort tid. Vent et minut, og prøv derefter igen.",
+      "rate_limited_body": "Der blev sendt for mange anmodninger på kort tid. Du kan prøve igen, når ventetiden er forbi.",
       "retry": "Prøv igen"
     }
   },

@@ -162,6 +162,11 @@ class AppInitApi extends BaseApi {
       return result;
     } catch (error) {
       if (isApiError(error) && error.status === 429) {
+        if (this.data) {
+          this.refreshAfterRateLimit();
+          return undefined;
+        }
+
         this.error = error.message;
         this.retryAfterRateLimit();
         return undefined;
@@ -186,6 +191,15 @@ class AppInitApi extends BaseApi {
       this.error = null;
       this.isRateLimited = false;
     }, getRateLimitRemainingMs() || ACCOUNT_RETRY_AFTER_ROUTE_LIMIT_MS);
+  }
+
+  /** A rate-limited refresh keeps the account data already loaded and refreshes again after the limit lifts. */
+  private refreshAfterRateLimit() {
+    clearTimeout(this.rateLimitTimer);
+    this.rateLimitTimer = setTimeout(
+      () => void this.refreshAccountData(),
+      getRateLimitRemainingMs() || ACCOUNT_RETRY_AFTER_ROUTE_LIMIT_MS
+    );
   }
 
   private showPendingOrgInvite(pendingInvite: PendingOrgInvite) {

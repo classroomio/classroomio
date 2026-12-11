@@ -3983,7 +3983,7 @@
     "load_failed": {
       "header": "Không thể tải khóa học này",
       "body": "Đã xảy ra lỗi khi tải khóa học này. Vui lòng thử lại.",
-      "rate_limited_body": "Đã gửi quá nhiều yêu cầu trong thời gian ngắn. Vui lòng đợi một phút rồi thử lại.",
+      "rate_limited_body": "Đã gửi quá nhiều yêu cầu trong thời gian ngắn. Bạn có thể thử lại khi hết thời gian chờ.",
       "retry": "Thử lại"
     }
   },

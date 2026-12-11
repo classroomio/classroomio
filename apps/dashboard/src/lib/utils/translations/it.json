@@ -5533,7 +5533,7 @@
     "load_failed": {
       "header": "Impossibile caricare questo corso",
       "body": "Si è verificato un errore durante il caricamento di questo corso. Riprova.",
-      "rate_limited_body": "Sono state inviate troppe richieste in poco tempo. Attendi un minuto, poi riprova.",
+      "rate_limited_body": "Sono state inviate troppe richieste in poco tempo. Potrai riprovare al termine dell’attesa.",
       "retry": "Riprova"
     }
   },

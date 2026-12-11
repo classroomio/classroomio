@@ -112,11 +112,14 @@ export class CourseApi extends BaseApiWithErrors {
   }
 
   /**
-   * Whether a fetched course may replace the store: it already holds this course, or it still holds
-   * what it held when the request started (nothing, or the course the user is switching away from).
+   * Whether a fetched course may replace the store: it already holds this course, or it still holds what it held
+   * when the request started. A background refresh only replaces an empty store; selecting a course also replaces
+   * the course the user is switching away from.
    */
-  private selectionMatchesRequest(courseId: string, courseAtRequest: Course | null) {
-    return this.course?.id === courseId || this.course === courseAtRequest;
+  private selectionMatchesRequest(courseId: string, courseAtRequest: Course | null, selectsCourse: boolean) {
+    if (this.course?.id === courseId) return true;
+
+    return this.course === courseAtRequest && (selectsCourse || courseAtRequest === null);
   }
 
   private async refreshStoredCourseAfterUpdate(courseId: string, changedDuringRequest: boolean) {
@@ -264,9 +267,11 @@ export class CourseApi extends BaseApiWithErrors {
   /**
    * Gets a course by ID
    * @param courseId Course ID
+   * @param options.selectsCourse Replace the course in the store with this one, as when the user opens it.
+   *   Without it the result only refreshes the store while it holds this course.
    * @returns The course data or null on error
    */
-  async get(courseId: string) {
+  async get(courseId: string, options: { selectsCourse?: boolean } = {}) {
     const courseAtRequest = this.course;
     const snapshotAtRequest = courseAtRequest ? JSON.stringify(courseAtRequest) : null;
     const fetchSeq = ++this.courseFetchSeq;
@@ -291,7 +296,7 @@ export class CourseApi extends BaseApiWithErrors {
 
         const supersededFetch = this.isStaleFetch(courseId, fetchSeq);
         const editedDuringFetch = this.wasEditedSinceFetch(courseId, courseAtRequest, snapshotAtRequest);
-        const selectionMatches = this.selectionMatchesRequest(courseId, courseAtRequest);
+        const selectionMatches = this.selectionMatchesRequest(courseId, courseAtRequest, !!options.selectsCourse);
 
         if (!supersededFetch && !editedDuringFetch && selectionMatches) {
           this.course = response.data;
@@ -356,7 +361,7 @@ export class CourseApi extends BaseApiWithErrors {
     }
 
     const request = (async () => {
-      const course = await this.get(courseId);
+      const course = await this.get(courseId, { selectsCourse: true });
       if (course?.id !== courseId) {
         this.recordCourseLoadFailure(courseId);
 

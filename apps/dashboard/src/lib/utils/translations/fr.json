@@ -3983,7 +3983,7 @@
     "load_failed": {
       "header": "Impossible de charger ce cours",
       "body": "Une erreur s'est produite lors du chargement de ce cours. Veuillez réessayer.",
-      "rate_limited_body": "Trop de requêtes ont été envoyées en peu de temps. Veuillez patienter une minute, puis réessayez.",
+      "rate_limited_body": "Trop de requêtes ont été envoyées en peu de temps. Vous pourrez réessayer une fois l’attente terminée.",
       "retry": "Réessayer"
     }
   },

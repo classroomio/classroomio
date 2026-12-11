@@ -3983,7 +3983,7 @@
     "load_failed": {
       "header": "Nie udało się wczytać tego kursu",
       "body": "Podczas wczytywania tego kursu coś poszło nie tak. Spróbuj ponownie.",
-      "rate_limited_body": "W krótkim czasie wysłano zbyt wiele żądań. Odczekaj minutę, a następnie spróbuj ponownie.",
+      "rate_limited_body": "W krótkim czasie wysłano zbyt wiele żądań. Możesz spróbować ponownie po zakończeniu oczekiwania.",
       "retry": "Spróbuj ponownie"
     }
   },

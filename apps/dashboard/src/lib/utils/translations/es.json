@@ -3983,7 +3983,7 @@
     "load_failed": {
       "header": "No se pudo cargar este curso",
       "body": "Algo salió mal al cargar este curso. Inténtalo de nuevo.",
-      "rate_limited_body": "Se enviaron demasiadas solicitudes en poco tiempo. Espera un minuto y vuelve a intentarlo.",
+      "rate_limited_body": "Se enviaron demasiadas solicitudes en poco tiempo. Podrás volver a intentarlo cuando termine la espera.",
       "retry": "Intentar de nuevo"
     }
   },

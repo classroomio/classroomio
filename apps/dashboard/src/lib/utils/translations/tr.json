@@ -5533,7 +5533,7 @@
     "load_failed": {
       "header": "Bu kurs yüklenemedi",
       "body": "Bu kurs yüklenirken bir sorun oluştu. Lütfen tekrar deneyin.",
-      "rate_limited_body": "Kısa sürede çok fazla istek gönderildi. Lütfen bir dakika bekleyin, ardından tekrar deneyin.",
+      "rate_limited_body": "Kısa sürede çok fazla istek gönderildi. Bekleme süresi bittiğinde tekrar deneyebilirsiniz.",
       "retry": "Tekrar dene"
     }
   },
