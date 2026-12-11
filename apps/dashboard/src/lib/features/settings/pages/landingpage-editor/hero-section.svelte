@@ -13,6 +13,8 @@
   import { handleOpenWidget } from '$features/ui/course-landing-page/store';
   import type { OrgLandingPageHeroStat, OrgLandingPageJson } from '$lib/utils/types/org';
   import ButtonLinkFields from './button-link-fields.svelte';
+  import HeroVideoField from '$features/ui/hero-video/hero-video-field.svelte';
+  import type { THeroVideo } from '@cio/utils/validation/media';
   import TrashIcon from '@lucide/svelte/icons/trash-2';
   import PlusIcon from '@lucide/svelte/icons/plus';
 
@@ -65,6 +67,17 @@
     const nextSettings = cloneDeep(settings);
     set(nextSettings, setterKey, value);
     settings = nextSettings;
+    markDirty();
+  }
+
+  function setHeroVideo(video: THeroVideo | null) {
+    settings = {
+      ...settings,
+      hero: {
+        ...settings.hero,
+        video: video ?? undefined
+      }
+    };
     markDirty();
   }
 
@@ -267,6 +280,10 @@
             }}
           />
         {/if}
+      </Field.Field>
+
+      <Field.Field>
+        <HeroVideoField video={settings.hero.video} onChange={setHeroVideo} />
       </Field.Field>
     </div>
   </Field.Set>

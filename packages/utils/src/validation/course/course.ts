@@ -12,6 +12,7 @@ import { ZCourseFormat, ZCourseType } from './course-type';
 import { isTypeAllowedForFormat } from '../../constants/course-format';
 import { ZLiveSessionReminderOffsets } from './live-session-reminder';
 import { ZOrganizationCourseSort } from '../organization/organization';
+import { ZHeroVideo, ZHeroVideoInput } from '../media/hero-video';
 
 export const ZGetRecommendedCourses = z.object({
   limit: z.string().transform(Number).pipe(z.number().min(1).max(50)).optional(),
@@ -423,6 +424,7 @@ const ZCourseMetadataFields = z.object({
   description: z.string().optional(),
   goals: z.string().optional(),
   videoUrl: z.string().optional(),
+  heroVideo: ZHeroVideo.nullable().optional(),
   showDiscount: z.boolean().optional(),
   discount: z.number().optional(),
   paymentEnabled: z.boolean().optional(),
@@ -592,6 +594,9 @@ export const ZCourseLandingPageUpdate = z.object({
   imageUrl: z.url().optional(),
   generateImage: z.boolean().optional(),
   imageQuery: z.string().min(1).max(120).optional(),
+  heroVideo: ZHeroVideoInput.optional().describe(
+    'Hero video: { "url": "https://..." } for a video link, { "assetId": "<uuid>" } for a media library video, or null to remove it'
+  ),
   metadata: ZCourseLandingPageMetadataUpdate.optional()
 });
 export type TCourseLandingPageUpdate = z.infer<typeof ZCourseLandingPageUpdate>;

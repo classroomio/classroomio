@@ -76,6 +76,19 @@ describe('image lesson blocks', () => {
     expect(result.success).toBe(true);
   });
 
+  it.each(['cover', 'contain', 'natural'])('accepts the %s fit on create and update', (fit) => {
+    const image = { url: 'https://media.example.com/org/diagram.png', fit };
+
+    expect(ZPublicApiCreateLessonBlock.safeParse({ type: 'image', image }).success).toBe(true);
+    expect(ZPublicApiUpdateLessonBlock.safeParse({ expectedVersion: 1, image }).success).toBe(true);
+  });
+
+  it('rejects an unknown fit', () => {
+    const image = { url: 'https://media.example.com/org/diagram.png', fit: 'stretch' };
+
+    expect(ZPublicApiCreateLessonBlock.safeParse({ type: 'image', image }).success).toBe(false);
+  });
+
   it.each(['javascript:alert(1)', 'data:image/png;base64,AAAA', 'ftp://example.com/a.png'])(
     'rejects a %s image URL',
     (url) => {

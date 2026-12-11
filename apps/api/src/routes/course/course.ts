@@ -1,4 +1,5 @@
 import type { TCertificateDownloadRequest } from '@cio/utils/validation/course';
+import { assertCourseHeroVideoInOrg, resolveCourseLandingPageHeroVideo } from '@api/services/assets/hero-video';
 import {
   ZCertificateDownloadRequest,
   ZCourseClone,
@@ -315,7 +316,8 @@ export const courseRouter = new Hono()
           await assertMcpAutomationUsageAllowed(automationKey, 'update_course_landing_page');
         }
 
-        const result = await updateCourseLandingPageService(courseId, payload);
+        const landingPagePayload = await resolveCourseLandingPageHeroVideo(courseId, payload);
+        const result = await updateCourseLandingPageService(courseId, landingPagePayload);
 
         if (automationKey?.type === 'mcp') {
           await recordMcpAutomationUsage(automationKey, 'update_course_landing_page', { courseId });
@@ -351,6 +353,7 @@ export const courseRouter = new Hono()
         const { tagIds, ...courseData } = validatedData;
 
         await assertCertificateChangeAllowed(courseId, courseData.certificate);
+        await assertCourseHeroVideoInOrg(courseId, courseData.metadata?.heroVideo);
 
         if (courseData.metadata?.welcomeEmailMessage) {
           courseData.metadata = {

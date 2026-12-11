@@ -46,6 +46,8 @@ export const MCP_V1_ROUTE_TOOL_MAP: Record<string, Partial<Record<TRouteMethod, 
     PATCH: 'update_organization_customization'
   },
   '/public-api/v1/organization/landing-page/featured-courses': { PUT: 'set_featured_courses' },
+  '/public-api/v1/organization/landing-page/featured-learning-paths': { PUT: 'set_featured_learning_paths' },
+  '/public-api/v1/organization/landing-page/hero-video': { PUT: 'set_landing_page_hero_video' },
   '/public-api/v1/organization/domain': { GET: 'get_domain', PATCH: 'update_domain' },
   '/public-api/v1/organization/domain/custom': { PUT: 'connect_custom_domain', DELETE: 'remove_custom_domain' },
   '/public-api/v1/organization/domain/custom/refresh': { POST: 'refresh_custom_domain' },

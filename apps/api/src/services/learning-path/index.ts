@@ -8,3 +8,4 @@ export * from './member-management';
 export * from './email';
 export * from './progress-sync-jobs';
 export * from './journey';
+export * from './featured-order';

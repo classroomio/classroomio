@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { previewLandingHeroVideo } from '$features/ui/hero-video/utils';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
@@ -151,7 +152,8 @@
       hasMoreLearningPaths: orgApi.hasMorePublicLearningPaths,
       coursesLoaded,
       authAction,
-      learnerAccount
+      learnerAccount,
+      heroVideo: previewLandingHeroVideo(normalized.hero.video)
     })
   );
 

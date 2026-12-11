@@ -460,8 +460,22 @@
     {
       "idx": 65,
       "version": "7",
-      "when": 1796840394462,
-      "tag": "0065_plan_model_starter_growth_scale",
+      "when": 1796892186327,
+      "tag": "0065_learning_path_scope_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1796918399364,
+      "tag": "0066_learning_path_display_order",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1796981440101,
+      "tag": "0067_plan_model_starter_growth_scale",
       "breakpoints": true
     }
   ]

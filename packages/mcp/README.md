@@ -73,6 +73,8 @@ Current tools:
 - `clone_course`
 - `list_related_courses`
 - `set_featured_courses`
+- `set_featured_learning_paths`
+- `set_landing_page_hero_video`
 - `list_tags`
 - `create_tag`
 - `update_tag`
@@ -186,7 +188,7 @@ Course certificate tools:
 - `reinstate_course_certificate`
 - `update_certificate_metadata`
 
-Certificate tools call the public API certificate endpoints. MCP keys get the `course:certificate:read` and `course:certificate:write` scopes by default. Existing MCP keys that still have the default scope set were given them too; a key created with a narrower scope list is left unchanged, so create a new key to use these tools. These scopes open only the certificate endpoints.
+Certificate tools call the public API certificate endpoints. MCP keys get the `course:certificate:read` and `course:certificate:write` scopes by default. Existing MCP keys that still have the default scope set were given them too; a key created with a narrower scope list is left unchanged, so connect the client by signing in to the hosted server to use these tools. Signing in must be completed by an active workspace admin; a tutor or other non-admin key holder needs an admin to do it. These scopes open only the certificate endpoints.
 
 The tools act as the person who created the key, with the same permissions that person has in the dashboard. That role is checked on every call, so if the creator loses access, the key loses it too:
 
@@ -252,7 +254,7 @@ They call `/public-api/v1/courses/:id/{sections,lessons,content}` with the key's
 - Comments are posted as the key creator. Only the author can edit a comment; the author or the course team can delete it.
 - Lesson content is a list of blocks: note, video, slides, image, document, html, chart, flashcards, tabs, multiple_choice and process. A block can be reused in several lessons and editing it changes all of them; send the `version` you last read as `expectedVersion` so concurrent edits fail with 409 instead of overwriting each other. `required` and the watch threshold belong to a lesson's use of a block, not to the block.
 - Creating and editing lessons and uploading videos use `create_lesson`, `update_lesson` and `upload_video`; the `videos` they take are video blocks. `upload_video` fails with 403 `STORAGE_LIMIT_REACHED` when the video would take the organization past its plan's storage. Restoring a lesson version is not covered.
-- `add_lesson_block` and `update_lesson_block` also take image blocks: `image` is `{ url, alt?, fit? }`, where `url` is an http(s) URL and `fit` is `cover` or `contain`.
+- `add_lesson_block` and `update_lesson_block` also take image blocks: `image` is `{ url, alt?, fit? }`, where `url` is an http(s) URL and `fit` is `cover` (the default; crops to fill a 16:9 frame), `contain` (the whole image inside that frame) or `natural` (the whole image at its own shape, no wider than the column or the file).
 - Every block type except note puts its content under a key named after its type, the same on `add_lesson_block` and `update_lesson_block`: `{ "block": { "type": "chart", "chart": {...} } }` to add, `{ "expectedVersion": 2, "chart": {...} }` to update. An update sends exactly one such key, and it must match the block's type. Note text is set per language with `set_lesson_block_content`.
 - `document` is `{ assetId }` for a document reserved with `create_document_upload` (or uploaded with `upload_document` on the local server) whose file has been uploaded; adding it before the upload finishes fails with 409.
 - `html` is `{ name, html, width?, height? }`: one complete, self-contained HTML document of up to 2 MB with inline scripts and styles only. It is stored as a separate page and shown in a sandboxed frame with no network, storage or form access. `get_lesson_html_page` returns its `name` and `html` so a client can rewrite it and send the whole new document to `update_lesson_block`, which keeps the block's size unless the update sets one.
@@ -267,6 +269,8 @@ Course copy, related courses and landing page tools:
 - `clone_course` calls `POST /public-api/v1/courses/:id/clone` with the `course:write` scope. The key creator must be an org admin or tutor and becomes the copy's tutor. The copy keeps the source's published state, and its exercise due dates are set to the time of copying. Templates are refused.
 - `list_related_courses` calls `GET /public-api/v1/courses/:id/related` with the `course:read` scope. It returns published courses that share at least one tag with the course, most shared tags first, then newest, with the tags they share. Pass `profileId` to leave out courses that person is already in, `pricing` (`free` or `paid`) to filter by price, and `limit` (1–20, default 4). A course with no tags returns an empty list.
 - `set_featured_courses` calls `PUT /public-api/v1/organization/landing-page/featured-courses` with the `organization:write` scope. The key creator must be an org admin. It sets the published courses (at most 4) shown first, in the order given, on the landing page and public course list. Other published courses still show after them, newest first. It replaces the current list; an empty list clears it.
+- `set_featured_learning_paths` calls `PUT /public-api/v1/organization/landing-page/featured-learning-paths` with the `organization:write` scope. The key creator must be an org admin. It sets the published, non-private learning paths (at most 4) shown first, in the order given, on the landing page and public learning path list. Other published paths still show after them, newest first. It replaces the current list; an empty list clears it.
+- `set_landing_page_hero_video` calls `PUT /public-api/v1/organization/landing-page/hero-video` with the `organization:write` scope. The key creator must be an org admin. It sets the video in the landing page hero from `{ "url": "..." }` (a YouTube, Vimeo or other video link) or `{ "assetId": "..." }` (a video already in the organization's media library), and `null` removes it. A library video from another organization is refused. Every landing page theme shows it.
 
 MCP keys have both scopes by default.
 
@@ -297,7 +301,7 @@ Submission and marks tools:
 - `delete_course_submission`
 - `get_course_marks`
 
-Exercise and template tools call the public API (`/public-api/v1/courses/:id/exercises` and `/public-api/v1/exercise-templates`) with the `course:exercise:read` / `course:exercise:write` scopes. Submission and marks tools call `/public-api/v1/courses/:id/submissions` and `/public-api/v1/courses/:id/marks` with the `course:submission:read` / `course:submission:write` scopes. MCP keys get all four by default. Existing MCP keys that still have the default scope set were given the submission scopes too; a key created with a narrower scope list is left unchanged, so create a new key to use the submission tools.
+Exercise and template tools call the public API (`/public-api/v1/courses/:id/exercises` and `/public-api/v1/exercise-templates`) with the `course:exercise:read` / `course:exercise:write` scopes. Submission and marks tools call `/public-api/v1/courses/:id/submissions` and `/public-api/v1/courses/:id/marks` with the `course:submission:read` / `course:submission:write` scopes. MCP keys get all four by default. Existing MCP keys that still have the default scope set were given the submission scopes too; a key created with a narrower scope list is left unchanged, so connect the client by signing in to the hosted server to use the submission tools. Signing in must be completed by an active workspace admin; a tutor or other non-admin key holder needs an admin to do it.
 
 These tools act as the person who created the key:
 
@@ -374,7 +378,7 @@ They call `/public-api/v1/learning-paths`. Path tools work with UUIDs or 8-chara
 | `get_learning_path` | read | settings, ordered course IDs, curriculum (each course with `isPublished`), student and certificate counts |
 | `create_learning_path` | write | always created **unpublished**; publish with `update_learning_path`, which also publishes the courses in it that the key creator teaches or administers when the key has `course:write` |
 | `update_learning_path` | write, idempotent | name, description, slug, price and currency, unlock and enrollment settings, welcome email, certificate, cover image, `isPublished`, `isPrivate` (hides the path from the landing page, catalog and Explore, removes its public page and turns self-enrollment off). Publishing an unpublished path also publishes its unpublished courses that the key creator teaches or administers, when the key has `course:write`; templates, compliance courses without a deadline and paid courses without a payment link stay unpublished |
-| `update_learning_path_landing_page` | write, idempotent | landing page copy only |
+| `update_learning_path_landing_page` | write, idempotent | landing page copy and `heroVideo` (a video link, a media library `assetId`, or `null`); `landingPage` keeps the current hero video when it leaves `heroVideo` out |
 | `delete_learning_path` | destructive | revokes the course access the path granted; progress and other enrollments stay |
 | `list_learning_path_available_courses` | read | active courses not yet in the path (PUBLIC-type ones are listed but can't be added; a tutor sees only courses they are a member of); paged |
 | `add_learning_path_courses` | write | `courseIds`, appended in order; existing students are granted them |
@@ -394,6 +398,10 @@ They call `/public-api/v1/learning-paths`. Path tools work with UUIDs or 8-chara
 | `download_learning_path_certificate` | read | a member's valid certificate as PDF or PNG; needs a plan with certificates |
 
 Scopes: `learning_path:read` for reads, `learning_path:write` for writes, which includes adding and removing members. `get_learning_path_analytics` needs `analytics:read`. `update_learning_path_landing_page` sends `PATCH /public-api/v1/learning-paths/:pathId`, so it is metered as `update_learning_path` (1 credit).
+
+Existing MCP keys that hold the default scope set were given both learning path scopes; a key created with a narrower scope list is left unchanged. Connections made by signing in (OAuth) that were approved with changes allowed were given both, read-only connections were given `learning_path:read`, and connections whose app requested a narrower list are unchanged.
+
+Some MCP clients keep the tool list from when you first connected. If a new tool doesn't appear, disconnect and reconnect the ClassroomIO server in your client.
 
 Who the key acts as:
 
@@ -624,7 +632,7 @@ Lesson authoring rule:
 
 ### Course banner
 
-`create_course` adds a banner by default, picked from an Unsplash search on the course title (it needs `UNSPLASH_API_KEY` on the server). Pass `bannerImageUrl` to use your own image (any public image URL works, including Unsplash photo URLs), `bannerImageQuery` to change the search text, or `generateBannerImage: false` for no banner. The `banner` field in the result says whether one was applied (`applied`, `imageUrl`, `source`) and, when not, why (`reason`: `not_requested`, `unsplash_not_configured`, `no_image_found` or `lookup_failed`). A lookup failure never blocks course creation. `update_course_landing_page` takes the same choices as `imageUrl`, `generateImage` and `imageQuery`. To use an image of your own, upload it with `create_image_upload` (purpose `cover`) and pass the returned `url`.
+`create_course` adds a banner by default, picked from an Unsplash search on the course title (it needs `UNSPLASH_API_KEY` on the server). Pass `bannerImageUrl` to use your own image (any public image URL works, including Unsplash photo URLs), `bannerImageQuery` to change the search text, or `generateBannerImage: false` for no banner. The `banner` field in the result says whether one was applied (`applied`, `imageUrl`, `source`) and, when not, why (`reason`: `not_requested`, `unsplash_not_configured`, `no_image_found` or `lookup_failed`). A lookup failure never blocks course creation. `update_course_landing_page` takes the same choices as `imageUrl`, `generateImage` and `imageQuery`. To use an image of your own, upload it with `create_image_upload` (purpose `cover`) and pass the returned `url`. Its `heroVideo` sets the video in the landing page hero: `{ "url": "..." }` for a YouTube, Vimeo or other video link, `{ "assetId": "..." }` for a video in the media library, or `null` to remove it. `update_learning_path_landing_page` takes the same `heroVideo`; its `landingPage` replaces the stored page whole but keeps the current hero video when it leaves `heroVideo` out.
 
 ### Publishing
 

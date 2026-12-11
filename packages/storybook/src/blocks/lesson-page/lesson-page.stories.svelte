@@ -125,7 +125,8 @@
     back: 'Back',
     next: 'Next',
     startOver: 'Start over',
-    progress: 'Process progress'
+    progress: 'Process progress',
+    stepCount: (current: number, total: number) => `Step ${current} of ${total}`
   };
 
   const STEPS = [

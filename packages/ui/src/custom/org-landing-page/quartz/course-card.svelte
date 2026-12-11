@@ -55,7 +55,7 @@
 <svelte:element
   this={href ? 'a' : 'div'}
   {href}
-  class="ui:group ui:flex ui:flex-col ui:min-h-[260px] ui:no-underline ui:border-r ui:border-b ui:border-[var(--landing-border)] ui:bg-[var(--landing-card)] ui:transition-colors {disableCourseLinks
+  class="ui:group ui:flex ui:flex-col ui:min-h-[260px] ui:no-underline ui:border ui:border-[var(--landing-border)] ui:bg-[var(--landing-card)] ui:transition-colors {disableCourseLinks
     ? 'ui:cursor-default'
     : 'ui:cursor-pointer ui:hover:bg-[var(--landing-card-soft)]'}"
   aria-disabled={disableCourseLinks}

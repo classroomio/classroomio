@@ -26,6 +26,7 @@ import {
 
 import type { AnswerData } from '@cio/question-types';
 import type { CertificateTemplateId } from '@cio/certificates';
+import type { THeroVideo } from '@cio/utils/validation/media';
 import { COURSE_FORMAT_VALUES } from '@cio/utils/constants/course-format';
 import { COURSE_TYPE_VALUES } from '@cio/utils/constants/course-type';
 import type { TAutomationChannel, TCreatedVia } from '@cio/utils/constants/created-via';
@@ -910,6 +911,7 @@ export const course = pgTable(
       description?: string;
       goals?: string;
       videoUrl?: string;
+      heroVideo?: THeroVideo | null;
       showDiscount?: boolean;
       discount?: number;
       paymentEnabled?: boolean;
@@ -4356,6 +4358,8 @@ export const learningPath = pgTable(
     coverImage: text('cover_image'),
     isPublished: boolean('is_published').default(false).notNull(),
     isPrivate: boolean('is_private').default(false).notNull(),
+    /** Manual display position on public surfaces; NULL = not curated (sorts by createdAt DESC). */
+    displayOrder: integer('display_order'),
     cost: bigint({ mode: 'number' })
       .default(sql`'0'`)
       .notNull(),
@@ -4384,6 +4388,7 @@ export const learningPath = pgTable(
       requirements?: string;
       showRequirements?: boolean;
       showDescription?: boolean;
+      heroVideo?: THeroVideo | null;
       visitorAccess?: 'teaser' | 'syllabus' | 'preview';
       goals?: string;
       showGoals?: boolean;

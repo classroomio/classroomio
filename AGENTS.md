@@ -52,6 +52,15 @@ The `prototypes/` directory holds standalone HTML/CSS design mocks for explorati
 - Commit messages must follow the Conventional Commits 1.0.0 spec: https://www.conventionalcommits.org/en/v1.0.0/
 - Never include agent-provider attribution in commits or commit trailers. Do not add `Co-authored-by` lines for Cursor, Claude, Codex, or any other tool.
 
+## Pull request size
+
+**Open a PR with at most 135 changed files.** CodeRabbit reviews at most 150 files on our plan, so the other 15 leave room for review fixes. Count with `git diff --name-only origin/<base>...HEAD | wc -l` before you open a PR and before any push that adds files.
+
+- Split larger work into stacked PRs, each building on the one below it. Every PR in a stack must build and pass CI by itself, because the package build check runs on every PR that touches `apps/dashboard`, `apps/api`, `packages/**` or the root build files, whatever its base branch. A typical split puts the server side (`packages/db`, `packages/core`, `packages/jobs`, `apps/jobs`, `packages/email`, `packages/utils`, `apps/api`, `packages/mcp`) in the lowest PR and the dashboard, `packages/ui`, help center and e2e above it.
+- A stack still ships one migration, in its lowest PR (see Database migrations).
+- Keep every PR at or under 150 files while you fix review comments. When a fix would take a PR past that, put it in the PR above.
+- Only a PR that combines already-reviewed PRs for merging, such as folding a reviewed stack into one branch, may change any number of files.
+
 ## Verification before commit/PR
 
 Before committing or opening/updating a PR, run the build checks that match the areas you changed. Use Node 24 (the repo's `.nvmrc` version):
@@ -626,6 +635,15 @@ Use `.server.ts` files for server-side code to isolate API keys.
   {/await}
 {/if}
 ```
+
+### Deploys and stale tabs
+
+A tab opened before a deploy keeps running its old build, and the deploy removes that build's lazily loaded chunks. `apps/dashboard/src/lib/features/app/utils/stale-build.ts` owns this case. When a chunk fails to load it checks for a newer build. Once one is deployed, the reload toast shows, link preloading stops, and Sentry drops the chunk-load errors. SvelteKit itself turns a navigation whose chunks are gone into a full page load.
+
+A page can also start from old HTML, for example when the browser restores a tab or goes back from its cache. If a chunk fails to load, a newer build is deployed, and `app-version-notifier.svelte` has still not mounted when the version check answers, the page reloads, at most once a minute per tab. Nothing on it works yet, so no unsaved work is lost. After the app has started it never reloads on its own. If the old HTML's entry chunks are gone too, `hooks.client.ts` never runs and nothing can reload the page.
+
+- **Never call `preventDefault()` on Vite's `vite:preloadError` event.** Vite then resolves the failed `import()` to `undefined`, and the caller crashes on a property read such as `reading 'universal'` ([#1536](https://github.com/classroomio/classroomio/issues/1536)).
+- Add no other `vite:preloadError` listener. `stale-build.test.ts` fails if any other source file in `apps/dashboard/src` or `packages/ui/src` mentions `vite:preloadError`, even in a comment.
 
 ### UI Components
 

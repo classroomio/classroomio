@@ -27,6 +27,15 @@
     note: ''
   }));
 
+  const LONG_NAME_TABS: TabsBlockTab[] = [
+    'Visualize Timelines',
+    'Track Progress',
+    'Identify Deviations',
+    'Optimize Resources',
+    'Plan Enhancements',
+    'Link Customer Requests to the roadmap so nothing slips through'
+  ].map((name, index) => ({ id: `long-${index + 1}`, name, note: '' }));
+
   const { Story } = defineMeta({
     title: 'Blocks/TabsBlock',
     component: Block.Tabs,
@@ -97,6 +106,22 @@
   {#snippet template(args)}
     <div class="mx-auto w-full max-w-3xl">
       <Block.Tabs {...args} align="right" content={sampleContent} />
+    </div>
+  {/snippet}
+</Story>
+
+<Story name="LearnerManyTabs">
+  {#snippet template(args)}
+    <div class="mx-auto w-full max-w-3xl">
+      <Block.Tabs {...args} tabs={MANY_TABS} content={sampleContent} />
+    </div>
+  {/snippet}
+</Story>
+
+<Story name="LearnerLongTabNames">
+  {#snippet template(args)}
+    <div class="mx-auto w-full max-w-3xl">
+      <Block.Tabs {...args} tabs={LONG_NAME_TABS} content={sampleContent} />
     </div>
   {/snippet}
 </Story>

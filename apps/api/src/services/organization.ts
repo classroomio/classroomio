@@ -80,6 +80,9 @@ import { inviteTeamMembers as inviteTeamMembersSecure, recordOrganizationInviteA
 import { assertStudentHomeDestination } from './organization/student-home';
 import { trustCustomDomainHostname, untrustCustomDomainHostname } from '@cio/db/utils';
 import { orgHasCertificatesEnabled } from '@api/utils/plan-features';
+import { resolvePublicHeroVideo } from '@api/services/assets/hero-video';
+import { ZHeroVideo, type TPublicHeroVideo } from '@cio/utils/validation/media';
+import { getLandingHeroVideo } from '@cio/utils/validation/organization';
 
 export { updateTeamMemberRole } from './organization/team-role';
 
@@ -413,6 +416,23 @@ export async function getPublicCourses(
  * @param pagination - Optional page/limit; omitted means the landing-page slice
  * @returns Published learning paths with course counts
  */
+/**
+ * The org landing page's hero video, ready for an anonymous visitor to play.
+ * @returns null when the landing page has no playable hero video.
+ * @throws AppError 404 when no organization has this site name.
+ */
+export async function getPublicLandingHeroVideo(siteName: string): Promise<TPublicHeroVideo | null> {
+  const organization = await getOrganizationBySiteName(siteName);
+  if (!organization) {
+    throw new AppError('Organization not found', ErrorCodes.ORG_NOT_FOUND, 404);
+  }
+
+  const parsed = ZHeroVideo.safeParse(getLandingHeroVideo(organization.landingpage));
+  if (!parsed.success) return null;
+
+  return resolvePublicHeroVideo(parsed.data, organization.id);
+}
+
 export async function getPublicLearningPaths(
   siteName: string,
   search?: string,
