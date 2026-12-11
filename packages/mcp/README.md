@@ -186,7 +186,7 @@ Course certificate tools:
 - `reinstate_course_certificate`
 - `update_certificate_metadata`
 
-Certificate tools call the public API certificate endpoints. MCP keys get the `course:certificate:read` and `course:certificate:write` scopes by default. Existing MCP keys that still have the default scope set were given them too; a key created with a narrower scope list is left unchanged, so create a new key to use these tools. These scopes open only the certificate endpoints.
+Certificate tools call the public API certificate endpoints. MCP keys get the `course:certificate:read` and `course:certificate:write` scopes by default. Existing MCP keys that still have the default scope set were given them too; a key created with a narrower scope list is left unchanged, so connect the client by signing in to the hosted server to use these tools. Signing in must be completed by an active workspace admin; a tutor or other non-admin key holder needs an admin to do it. These scopes open only the certificate endpoints.
 
 The tools act as the person who created the key, with the same permissions that person has in the dashboard. That role is checked on every call, so if the creator loses access, the key loses it too:
 
@@ -297,7 +297,7 @@ Submission and marks tools:
 - `delete_course_submission`
 - `get_course_marks`
 
-Exercise and template tools call the public API (`/public-api/v1/courses/:id/exercises` and `/public-api/v1/exercise-templates`) with the `course:exercise:read` / `course:exercise:write` scopes. Submission and marks tools call `/public-api/v1/courses/:id/submissions` and `/public-api/v1/courses/:id/marks` with the `course:submission:read` / `course:submission:write` scopes. MCP keys get all four by default. Existing MCP keys that still have the default scope set were given the submission scopes too; a key created with a narrower scope list is left unchanged, so create a new key to use the submission tools.
+Exercise and template tools call the public API (`/public-api/v1/courses/:id/exercises` and `/public-api/v1/exercise-templates`) with the `course:exercise:read` / `course:exercise:write` scopes. Submission and marks tools call `/public-api/v1/courses/:id/submissions` and `/public-api/v1/courses/:id/marks` with the `course:submission:read` / `course:submission:write` scopes. MCP keys get all four by default. Existing MCP keys that still have the default scope set were given the submission scopes too; a key created with a narrower scope list is left unchanged, so connect the client by signing in to the hosted server to use the submission tools. Signing in must be completed by an active workspace admin; a tutor or other non-admin key holder needs an admin to do it.
 
 These tools act as the person who created the key:
 
@@ -394,6 +394,10 @@ They call `/public-api/v1/learning-paths`. Path tools work with UUIDs or 8-chara
 | `download_learning_path_certificate` | read | a member's valid certificate as PDF or PNG; needs a plan with certificates |
 
 Scopes: `learning_path:read` for reads, `learning_path:write` for writes, which includes adding and removing members. `get_learning_path_analytics` needs `analytics:read`. `update_learning_path_landing_page` sends `PATCH /public-api/v1/learning-paths/:pathId`, so it is metered as `update_learning_path` (1 credit).
+
+Existing MCP keys that hold the default scope set were given both learning path scopes; a key created with a narrower scope list is left unchanged. Connections made by signing in (OAuth) that were approved with changes allowed were given both, read-only connections were given `learning_path:read`, and connections whose app requested a narrower list are unchanged.
+
+Some MCP clients keep the tool list from when you first connected. If a new tool doesn't appear, disconnect and reconnect the ClassroomIO server in your client.
 
 Who the key acts as:
 

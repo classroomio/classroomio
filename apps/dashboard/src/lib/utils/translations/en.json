@@ -9303,8 +9303,12 @@
         "write": "Grade submissions and manage marks"
       },
       "cohorts": {
-        "read": "View cohorts",
-        "write": "Create and manage cohorts"
+        "read": "View cohorts and their members",
+        "write": "Create and manage cohorts and their members"
+      },
+      "learning_paths": {
+        "read": "View learning paths and their members",
+        "write": "Create and manage learning paths and their members"
       },
       "audience": {
         "read": "View your audience",

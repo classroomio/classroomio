@@ -8409,10 +8409,6 @@
         "read": "Se afleveringer og karakterer",
         "write": "Bedømme afleveringer og administrere karakterer"
       },
-      "cohorts": {
-        "read": "Se kohorter",
-        "write": "Oprette og administrere kohorter"
-      },
       "audience": {
         "read": "Se din målgruppe",
         "write": "Tilføje og administrere din målgruppe"
@@ -8436,6 +8432,14 @@
       "webhooks": {
         "read": "Se seneste hændelser i dit arbejdsområde",
         "write": "Modtag hændelser i realtid i dit arbejdsområde"
+      },
+      "learning_paths": {
+        "read": "Se læringsforløb og deres medlemmer",
+        "write": "Oprette og administrere læringsforløb og deres medlemmer"
+      },
+      "cohorts": {
+        "read": "Se kohorter og deres medlemmer",
+        "write": "Oprette og administrere kohorter og deres medlemmer"
       }
     },
     "connect": {

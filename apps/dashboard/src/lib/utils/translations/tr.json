@@ -7661,10 +7661,6 @@
         "read": "Gönderimleri ve notları görüntüle",
         "write": "Gönderimleri notlandır ve notları yönet"
       },
-      "cohorts": {
-        "read": "Kohortları görüntüle",
-        "write": "Kohortları oluştur ve yönet"
-      },
       "audience": {
         "read": "Hedef kitlenizi görüntüle",
         "write": "Hedef kitlenizi ekle ve yönet"
@@ -7688,6 +7684,14 @@
       "webhooks": {
         "read": "Çalışma alanınızdaki son etkinlikleri görüntüleyin",
         "write": "Çalışma alanınızda meydana gelen etkinlikleri anında alın"
+      },
+      "learning_paths": {
+        "read": "Öğrenme yollarını ve üyelerini görüntüleyin",
+        "write": "Öğrenme yollarını ve üyelerini oluşturun ve yönetin"
+      },
+      "cohorts": {
+        "read": "Kohortları ve üyelerini görüntüle",
+        "write": "Kohortları ve üyelerini oluştur ve yönet"
       }
     },
     "connect": {

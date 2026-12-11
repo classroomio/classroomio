@@ -17,6 +17,12 @@ The client may receive course, learning-path, student, or organization data that
 
 MCP keys cannot access the entire public API. If the client says an action is unavailable or unauthorized, check the key's scopes and the creator's role in the relevant course, learning path, or organization. A key with a custom scope selection does not gain new scopes automatically.
 
+### New tools
+
+MCP keys that hold the default scopes receive the permissions of new tools. Starting with learning paths, connections approved with changes allowed do too, and read-only connections receive only the new read permissions. Keys created with a narrower custom scope list, and connections whose app requested a narrower list, are unchanged.
+
+Some MCP clients keep the tool list from when you first connected. If a new tool doesn't appear, disconnect and reconnect the ClassroomIO server in your client.
+
 ## Review changes before they go live
 
 The client writes directly into your courses and learning paths, and new courses and paths start unpublished, so nothing reaches students until you ask the client to publish. Publishing a learning path also publishes the courses in it that you teach or administer when the client has `course:write`, without the readiness check that publishing a single course runs, so review those courses first. Changes to a lesson's content and blocks are saved in each lesson's version history, where you can review and restore earlier versions; title, order and video changes are not. Edits to a published course can take effect immediately, so ask the client to describe what it will change first. Inviting people, sending notifications, and testing email templates may send messages; repeating a request can send them again. Enrolling or removing learning-path members, changing invite links, and deleting a path can grant or revoke student access to its courses. Enrolling a course student with `activate` creates their account if they have none and can use a plan seat without emailing them an invite.

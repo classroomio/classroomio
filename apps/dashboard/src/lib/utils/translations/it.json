@@ -8409,10 +8409,6 @@
         "read": "Visualizzare consegne e voti",
         "write": "Valutare le consegne e gestire i voti"
       },
-      "cohorts": {
-        "read": "Visualizzare le coorti",
-        "write": "Creare e gestire coorti"
-      },
       "audience": {
         "read": "Visualizzare il tuo pubblico",
         "write": "Aggiungere e gestire il tuo pubblico"
@@ -8436,6 +8432,14 @@
       "webhooks": {
         "read": "Visualizzare gli eventi recenti nel tuo spazio di lavoro",
         "write": "Ricevere eventi in tempo reale nel tuo spazio di lavoro"
+      },
+      "learning_paths": {
+        "read": "Visualizzare i percorsi di apprendimento e i relativi membri",
+        "write": "Creare e gestire percorsi di apprendimento e i relativi membri"
+      },
+      "cohorts": {
+        "read": "Visualizzare le coorti e i loro membri",
+        "write": "Creare e gestire coorti e i loro membri"
       }
     },
     "connect": {

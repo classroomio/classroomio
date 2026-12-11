@@ -8409,10 +8409,6 @@
         "read": "Ver envios e notas",
         "write": "Avaliar envios e gerenciar notas"
       },
-      "cohorts": {
-        "read": "Ver turmas",
-        "write": "Criar e gerenciar turmas"
-      },
       "audience": {
         "read": "Ver seu público",
         "write": "Adicionar e gerenciar seu público"
@@ -8436,6 +8432,14 @@
       "webhooks": {
         "read": "Ver eventos recentes no seu espaço de trabalho",
         "write": "Receber eventos em tempo real no seu espaço de trabalho"
+      },
+      "learning_paths": {
+        "read": "Ver trilhas de aprendizagem e seus membros",
+        "write": "Criar e gerenciar trilhas de aprendizagem e seus membros"
+      },
+      "cohorts": {
+        "read": "Ver turmas e seus membros",
+        "write": "Criar e gerenciar turmas e seus membros"
       }
     },
     "connect": {
