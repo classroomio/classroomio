@@ -8802,7 +8802,7 @@
       "course_heading": "Parcours",
       "courses_complete": "Cours terminés",
       "all_courses_complete": "Tous les cours terminés",
-      "completed_with_new_courses": "Vous avez terminé ce chemin. Les cours ajoutés depuis sont facultatifs.",
+      "completed_with_unfinished_courses": "Vous avez terminé ce chemin. Les cours non terminés n'y changent rien.",
       "sequential": "Terminez chaque cours pour débloquer le suivant.",
       "unlock_hint": "Chaque cours se débloque une fois que vous avez terminé toutes les leçons et tous les exercices du cours précédent.",
       "unlocks_after": "Débloqué après",

@@ -25,8 +25,8 @@ export interface TJourneySummary {
  * Pure path-progress summary shared by the learner hub and the AI tutor's
  * learning-path tool, so progressPercent, currentCourseId (first incomplete,
  * falling back to the last course) and status always agree. A member who
- * completed the path stays complete (`memberCompleted`) when it gains courses
- * they have not done, as `evaluatePathCompletion` keeps them.
+ * completed the path stays complete (`memberCompleted`) whatever changes
+ * later, as `evaluatePathCompletion` keeps them.
  */
 export function summarizeJourney(
   courses: TJourneyCourseLike[],
@@ -85,8 +85,8 @@ export async function getPathJourneyService(
       sequentialUnlock: path.sequentialUnlock
     });
 
-    // Same rules as evaluatePathCompletion: an empty path is never complete, a completed member
-    // stays complete, and the current course is the first incomplete one, else the last.
+    // Same rules as evaluatePathCompletion: an empty path is never completed for the first time, a
+    // completed member stays complete, and the current course is the first incomplete one, else the last.
     const {
       totalCourses,
       completedCourses,

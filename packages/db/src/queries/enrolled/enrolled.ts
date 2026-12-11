@@ -101,7 +101,8 @@ interface GetEnrolledOptions {
  * Whether a feed row is complete. Uses the completion that was saved, not
  * live progress, so finished work leaves My Learning for the Certificates
  * page. The one item on both is a compliance course whose certificate
- * lapsed: due again here, listed as expired there. A path is complete when its member status is
+ * lapsed: due again here, listed as expired there, unless it belongs to a
+ * path the learner joined, whose row it folds into. A path is complete when its member status is
  * `COMPLETED`; a course follows `courseIsCompleteSql`. Reads the row's
  * `kind`, `member_status`, `course_type`, `completed_at` and
  * `compliance_complete`.

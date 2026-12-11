@@ -7814,7 +7814,7 @@
       "course_heading": "パスコース",
       "courses_complete": "コースが完了しました",
       "all_courses_complete": "すべてのコースが完了しました",
-      "completed_with_new_courses": "このパスは完了しています。その後に追加されたコースは任意です。",
+      "completed_with_unfinished_courses": "このパスは完了しています。未完了のコースがあっても変わりません。",
       "sequential": "次のコースのロックを解除するには、各コースを完了してください。",
       "unlock_hint": "各コースは、すべてのレッスンとその前のレッスンの演習を完了するとロックが解除されます。",
       "unlocks_after": "後にロックを解除します",

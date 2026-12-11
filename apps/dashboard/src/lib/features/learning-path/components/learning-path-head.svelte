@@ -128,7 +128,7 @@
             {#if isComplete}
               <span class="font-medium text-emerald-600 dark:text-emerald-400"
                 >{coursesCompleted < courseCount
-                  ? $t('learningPath.detail.completed_with_new_courses')
+                  ? $t('learningPath.detail.completed_with_unfinished_courses')
                   : $t('learningPath.detail.all_courses_complete')}</span
               >
             {:else if nextCourseTitle}

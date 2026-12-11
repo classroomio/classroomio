@@ -91,8 +91,7 @@ type TCompletedWorkRow =
  * compliance certificate stays listed after it lapses, dated by the latest
  * completed cycle and marked `is_expired`, while My Learning shows the
  * course due again. A path counts while its member row is `COMPLETED`,
- * which progress sync reverts when the path gains an unfinished course; the
- * download guard reads the same flag. `certificate_available` mirrors the
+ * which is never reverted once set; the download guard reads the same flag. `certificate_available` mirrors the
  * download guards: the plan includes certificates, the item allows downloads,
  * and the learner met the course rule or, for a path, holds a valid issued
  * certificate.

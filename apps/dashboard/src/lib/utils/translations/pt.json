@@ -8802,7 +8802,7 @@
       "course_heading": "Cursos do caminho",
       "courses_complete": "Cursos concluídos",
       "all_courses_complete": "Todos os cursos concluídos",
-      "completed_with_new_courses": "Você concluiu este caminho. Os cursos adicionados depois disso são opcionais.",
+      "completed_with_unfinished_courses": "Você concluiu este caminho. Cursos não concluídos não mudam isso.",
       "sequential": "Conclua cada curso para desbloquear o próximo.",
       "unlock_hint": "Cada curso é desbloqueado após você concluir todas as lições e exercícios do curso anterior.",
       "unlocks_after": "Desbloqueia após",

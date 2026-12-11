@@ -8802,7 +8802,7 @@
       "course_heading": "Stikurser",
       "courses_complete": "kurser fuldførte",
       "all_courses_complete": "Alle kurser fuldførte",
-      "completed_with_new_courses": "Du har fuldført denne sti. Kurser, der er tilføjet siden, er valgfrie.",
+      "completed_with_unfinished_courses": "Du har fuldført denne sti. Kurser, du ikke har afsluttet, ændrer ikke på det.",
       "sequential": "Fuldfør hvert kursus for at låse det næste op.",
       "unlock_hint": "Hvert kursus låses op, når du har afsluttet hver lektion og øvelse i det foregående.",
       "unlocks_after": "Låser op efter",

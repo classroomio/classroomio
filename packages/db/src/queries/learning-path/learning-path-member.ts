@@ -66,21 +66,23 @@ export interface TPathMemberDetail {
  * ON CONFLICT updates for re-activating a soft-removed member: the cached
  * progress (status, percent, counts, current course, dates) restarts from
  * scratch and is recomputed by the progress sync that enrollment schedules.
- * Issued certificates are kept. Rows that were never removed keep their
- * cache. Postgres evaluates every SET against the old row, so `removed_at`
- * here is the value before this upsert clears it.
+ * A member who had completed the path keeps their whole cache, completion
+ * included: a finished path never comes back unfinished. Issued certificates
+ * are kept. Rows that were never removed keep their cache. Postgres evaluates
+ * every SET against the old row, so `removed_at` here is the value before
+ * this upsert clears it.
  */
 function resetCacheWhenReactivatedSet() {
-  const wasRemoved = sql`${schema.learningPathMember.removedAt} IS NOT NULL`;
+  const restartsCache = sql`${schema.learningPathMember.removedAt} IS NOT NULL AND ${schema.learningPathMember.status} <> 'COMPLETED'`;
 
   return {
-    status: sql`CASE WHEN ${wasRemoved} THEN 'NOT_STARTED'::"LEARNING_PATH_MEMBER_STATUS" ELSE ${schema.learningPathMember.status} END`,
-    progressPercent: sql`CASE WHEN ${wasRemoved} THEN 0 ELSE ${schema.learningPathMember.progressPercent} END`,
-    completedCourseCount: sql`CASE WHEN ${wasRemoved} THEN 0 ELSE ${schema.learningPathMember.completedCourseCount} END`,
-    currentCourseId: sql`CASE WHEN ${wasRemoved} THEN NULL ELSE ${schema.learningPathMember.currentCourseId} END`,
-    startedAt: sql`CASE WHEN ${wasRemoved} THEN NULL ELSE ${schema.learningPathMember.startedAt} END`,
-    completedAt: sql`CASE WHEN ${wasRemoved} THEN NULL ELSE ${schema.learningPathMember.completedAt} END`,
-    enrolledAt: sql`CASE WHEN ${wasRemoved} THEN NOW() ELSE ${schema.learningPathMember.enrolledAt} END`
+    status: sql`CASE WHEN ${restartsCache} THEN 'NOT_STARTED'::"LEARNING_PATH_MEMBER_STATUS" ELSE ${schema.learningPathMember.status} END`,
+    progressPercent: sql`CASE WHEN ${restartsCache} THEN 0 ELSE ${schema.learningPathMember.progressPercent} END`,
+    completedCourseCount: sql`CASE WHEN ${restartsCache} THEN 0 ELSE ${schema.learningPathMember.completedCourseCount} END`,
+    currentCourseId: sql`CASE WHEN ${restartsCache} THEN NULL ELSE ${schema.learningPathMember.currentCourseId} END`,
+    startedAt: sql`CASE WHEN ${restartsCache} THEN NULL ELSE ${schema.learningPathMember.startedAt} END`,
+    completedAt: sql`CASE WHEN ${restartsCache} THEN NULL ELSE ${schema.learningPathMember.completedAt} END`,
+    enrolledAt: sql`CASE WHEN ${restartsCache} THEN NOW() ELSE ${schema.learningPathMember.enrolledAt} END`
   };
 }
 
@@ -642,16 +644,35 @@ type TMemberProgressUpdate = Pick<
   | 'lastActivityAt'
 >;
 
-/** Patches a member's progress cache (status, percents, current course, activity). */
+/**
+ * Patches a member's progress cache (status, percents, current course, activity). A completed
+ * member stays completed: on a row whose status is COMPLETED, `status` and `completedAt` are kept,
+ * whatever the caller passes.
+ */
 export async function updateMemberProgress(
   memberId: string,
   data: Partial<TMemberProgressUpdate>,
   dbClient: DbOrTxClient = db
 ): Promise<TLearningPathMember | null> {
+  const isCompleted = sql`${schema.learningPathMember.status} = 'COMPLETED'`;
+  const { status, completedAt, ...cacheFields } = data;
+  const statusUpdate =
+    status === undefined
+      ? {}
+      : {
+          status: sql`CASE WHEN ${isCompleted} THEN ${schema.learningPathMember.status} ELSE ${status}::"LEARNING_PATH_MEMBER_STATUS" END`
+        };
+  const completedAtUpdate =
+    completedAt === undefined
+      ? {}
+      : {
+          completedAt: sql`CASE WHEN ${isCompleted} THEN ${schema.learningPathMember.completedAt} ELSE ${completedAt}::timestamptz END`
+        };
+
   try {
     const [updated] = await dbClient
       .update(schema.learningPathMember)
-      .set(data)
+      .set({ ...cacheFields, ...statusUpdate, ...completedAtUpdate })
       .where(eq(schema.learningPathMember.id, memberId))
       .returning();
 

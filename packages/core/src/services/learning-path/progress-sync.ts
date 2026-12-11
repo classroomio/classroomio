@@ -21,7 +21,7 @@ import { ROLE } from '@cio/utils/constants';
 
 import { orgHasCertificatesEnabled } from '../organization/plan-features';
 import { mapWithConcurrency } from './fanout';
-import { evaluatePathCourses, hasNoRequiredItems, type TPathCourseState } from './path-course-state';
+import { evaluatePathCourses, type TPathCourseState } from './path-course-state';
 import { buildLearningPathLoginUrl } from './path-invite-utils';
 import { enqueueWorkerTemplateEmail } from './template-email';
 
@@ -47,13 +47,6 @@ export interface TProgressSyncOptions {
 export interface TPathCompletionOptions extends TProgressSyncOptions {
   /** The member's course states, when the caller already evaluated them. */
   courseStates?: TPathCourseState[];
-  /**
-   * Whether a course with required work that the member had completed is no longer complete (a
-   * progress reset, a lapsed compliance cycle). Only that reopens a completed path: courses added,
-   * published or reordered after the member finished it never do, nor does an empty course locked
-   * again by such a change.
-   */
-  completionLost?: boolean;
 }
 
 export interface TPathCompletionResult {
@@ -120,14 +113,15 @@ const NOT_COMPLETE: TPathCompletionResult = {
 /**
  * Evaluates a student's completion of a learning path and writes their member row. When every
  * course learners see is done, marks the member COMPLETED and issues the certificate (if enabled).
- * A completed member stays completed when the path gains courses (added, or published) they have
- * not done: only `completionLost` reopens their path. An empty path is never complete.
+ * A completed member stays completed whatever changes later: courses added, published, reordered
+ * or unpublished, a progress reset, a lapsed compliance cycle. A path with no courses learners see
+ * is never completed for the first time.
  */
 export async function evaluatePathCompletion(
   pathId: string,
   profileId: string,
   dbClient: DbOrTxClient = db,
-  { recordActivity = true, courseStates, completionLost = false }: TPathCompletionOptions = {}
+  { recordActivity = true, courseStates }: TPathCompletionOptions = {}
 ): Promise<TPathCompletionResult> {
   const path = await getLearningPathById(pathId, dbClient);
   const member = path ? await getMemberByPathAndProfile(path.id, profileId, dbClient) : null;
@@ -137,15 +131,15 @@ export async function evaluatePathCompletion(
   }
 
   const states = courseStates ?? (await evaluatePathCourses(path, profileId, dbClient));
-  if (states.length === 0) {
+  const keepsCompletion = member.status === 'COMPLETED';
+  if (states.length === 0 && !keepsCompletion) {
     return NOT_COMPLETE;
   }
 
   const completedCount = states.filter((state) => state.isDone).length;
-  const currentCourseId = (states.find((state) => !state.isDone) ?? states[states.length - 1]).pathCourse.courseId;
-  const progressPercent = Math.round((completedCount * 100) / states.length);
-  const isComplete = completedCount === states.length;
-  const keepsCompletion = member.status === 'COMPLETED' && !completionLost;
+  const currentCourseId = (states.find((state) => !state.isDone) ?? states.at(-1))?.pathCourse.courseId ?? null;
+  const progressPercent = states.length > 0 ? Math.round((completedCount * 100) / states.length) : 0;
+  const isComplete = states.length > 0 && completedCount === states.length;
 
   if (isComplete || keepsCompletion) {
     const nowIso = new Date().toISOString();
@@ -269,8 +263,8 @@ export async function syncCourseProgressInLearningPaths(
 
 /**
  * Synchronizes the member progress cache for every course learners see in a learning path, then
- * evaluates path completion once. A course with required work whose cached row was completed and
- * is no longer done marks the completion lost, which is what reopens a completed path.
+ * evaluates path completion once. Course rows follow the learner's current state; a completed
+ * member stays completed (see `evaluatePathCompletion`).
  */
 export async function syncPathProgressForMember(
   pathId: string,
@@ -292,15 +286,10 @@ export async function syncPathProgressForMember(
 
   const cachedByPathCourseId = new Map(cachedRows.map((row) => [row.learningPathCourseId, row]));
   const nowIso = new Date().toISOString();
-  let completionLost = false;
 
   for (const state of states) {
     const cached = cachedByPathCourseId.get(state.pathCourse.id) ?? null;
     const { stats } = state;
-
-    if (cached?.completedAt && !state.isDone && !hasNoRequiredItems(stats)) {
-      completionLost = true;
-    }
 
     await upsertMemberCourseProgress(
       member.id,
@@ -320,7 +309,7 @@ export async function syncPathProgressForMember(
     );
   }
 
-  await evaluatePathCompletion(path.id, profileId, dbClient, { recordActivity, courseStates: states, completionLost });
+  await evaluatePathCompletion(path.id, profileId, dbClient, { recordActivity, courseStates: states });
 }
 
 /** Members synced in parallel by a path-wide or reconcile run. */

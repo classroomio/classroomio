@@ -220,7 +220,7 @@ describe('syncPathProgressForMember', () => {
     expect(mocks.updateMemberProgress).not.toHaveBeenCalled();
   });
 
-  it('reopens a completed path when a course the member had completed is no longer done', async () => {
+  it('keeps a completed path complete when a course the member had completed is no longer done', async () => {
     mocks.getMemberByPathAndProfile.mockResolvedValue({
       id: 'm-1',
       status: 'COMPLETED',
@@ -237,11 +237,7 @@ describe('syncPathProgressForMember', () => {
     await syncPathProgressForMember(PATH_ID, 'student-1');
 
     expect(writtenStatus('pc-a')).toMatchObject({ status: 'NOT_STARTED', completedAt: null });
-    expect(mocks.updateMemberProgress).toHaveBeenCalledWith(
-      'm-1',
-      expect.objectContaining({ status: 'NOT_STARTED', completedAt: null }),
-      expect.anything()
-    );
+    expect(mocks.updateMemberProgress).not.toHaveBeenCalled();
   });
 
   it('keeps a completed path complete when a newly published course locks an empty course again', async () => {

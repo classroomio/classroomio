@@ -8802,7 +8802,7 @@
       "course_heading": "Các khóa học theo lộ trình",
       "courses_complete": "các khóa học hoàn thành",
       "all_courses_complete": "Tất cả các khóa học đã hoàn thành",
-      "completed_with_new_courses": "Bạn đã hoàn thành đường dẫn này. Các khóa học được thêm sau đó là tùy chọn.",
+      "completed_with_unfinished_courses": "Bạn đã hoàn thành đường dẫn này. Các khóa học chưa hoàn thành không thay đổi điều đó.",
       "sequential": "Hoàn thành mỗi khóa học để mở khóa khóa học tiếp theo.",
       "unlock_hint": "Mỗi khóa học sẽ được mở khóa sau khi bạn hoàn thành tất cả bài học và bài tập trong khóa học trước đó.",
       "unlocks_after": "Mở khóa sau",

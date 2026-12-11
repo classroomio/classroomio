@@ -8802,7 +8802,7 @@
       "course_heading": "Kursy ścieżki",
       "courses_complete": "Ukończone kursy",
       "all_courses_complete": "Wszystkie kursy ukończone",
-      "completed_with_new_courses": "Ta ścieżka jest ukończona. Kursy dodane później są opcjonalne.",
+      "completed_with_unfinished_courses": "Ta ścieżka jest ukończona. Nieukończone kursy tego nie zmieniają.",
       "sequential": "Ukończ każdy kurs, aby odblokować kolejny.",
       "unlock_hint": "Każdy kurs odblokowuje się po ukończeniu wszystkich lekcji i ćwiczeń z poprzedniego kursu.",
       "unlocks_after": "Odblokowuje się po",

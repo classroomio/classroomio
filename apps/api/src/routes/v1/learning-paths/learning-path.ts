@@ -122,7 +122,7 @@ export const v1LearningPathRouter = new Hono()
   .get(
     '/:pathId',
     describeRoute({
-      description: `Get a learning path with its courses in order and its student and certificate counts. Org admins and the path's tutors see every course, published or not; a student member sees only the published ones, which are the courses that count toward their path; ${PATH_MEMBER_RULE}.`,
+      description: `Get a learning path, its courses in order (a student member sees only published ones) and its student and certificate counts; ${PATH_MEMBER_RULE}.`,
       tags: [LEARNING_PATHS_TAG],
       responses: {
         200: {

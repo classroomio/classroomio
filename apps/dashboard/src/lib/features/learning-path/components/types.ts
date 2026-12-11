@@ -55,6 +55,6 @@ export interface CourseInPathContext {
   nodes: CourseInPathNode[];
   currentPosition: number;
   next: CourseInPathNextInfo | null;
-  /** Every course in the path is done. A member who finished before courses were added stays complete but sees no "path complete" card. */
+  /** Every course in the path is done. A member who finished the path but has an unfinished course stays complete but sees no "path complete" card. */
   isPathComplete: boolean;
 }
