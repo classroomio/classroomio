@@ -1,0 +1,223 @@
+import { sql, type SQL } from 'drizzle-orm';
+
+import {
+  complianceCycleIsCompleteSql,
+  courseHasNoRequiredItemsSql,
+  courseIsCompleteSql,
+  hasLiveNonPathGrantSql,
+  pathCourseClearsOrderSql,
+  pathCourseIsDoneSql,
+  pathCourseIsUnlockedSql,
+  previousPathCoursesClearSql
+} from '../course/learner-progress';
+import { pathCourseIsActiveSql } from '../learning-path/learning-path-course';
+import type { AnalyticsCourseRowRules, AnalyticsScopeRef, AnalyticsStudentRules } from './types';
+
+/**
+ * The courses a learning path shows its learners, in path order. Ignores the query's course filter: whether a
+ * course is open depends on every course before it.
+ */
+export function pathCourseSql(scope: AnalyticsScopeRef): SQL {
+  return sql`
+    SELECT
+      lpc.id AS path_course_id,
+      lpc.course_id,
+      lpc."order" AS path_order,
+      lpc.added_at AS path_added_at,
+      lp.sequential_unlock
+    FROM learning_path_course lpc
+    JOIN learning_path lp ON lp.id = lpc.learning_path_id AND lp.organization_id = ${scope.orgId}
+    JOIN course co ON co.id = lpc.course_id
+    WHERE lpc.learning_path_id = ${scope.id}
+      AND ${pathCourseIsActiveSql({ link: sql`lpc`, course: sql`co` })}`;
+}
+
+/**
+ * The in-scope students' path memberships and, per course of `path_course`, whether it counts as done by the path
+ * journey's rules. Ends with `path_member (member_id, profile_id, enrolled_at, is_path_completed, path_completed_at,
+ * has_path_certificate)` and `path_member_course (profile_id, course_id, is_done, done_at)`. Expects `path_course`
+ * and `scope_student`.
+ */
+export function pathMemberCtes(scope: AnalyticsScopeRef): SQL {
+  const recordedComplete = sql`ordered.recorded_complete`;
+  const hasNoRequiredItems = sql`ordered.has_no_required_items`;
+  const isUnlocked = pathCourseIsUnlockedSql({
+    sequentialUnlock: sql`ordered.sequential_unlock`,
+    previousClear: sql`ordered.previous_clear`,
+    hasNonPathGrant: sql`ordered.has_non_path_grant`,
+    recordedComplete
+  });
+  const previousClear = previousPathCoursesClearSql({
+    clears: pathCourseClearsOrderSql({
+      recordedComplete: sql`state.recorded_complete`,
+      hasNoRequiredItems: sql`state.has_no_required_items`
+    }),
+    partitionBy: sql`state.profile_id`,
+    orderBy: sql`state.path_order, state.path_added_at, state.course_id`
+  });
+
+  return sql`
+    path_member AS (
+      SELECT
+        lpm.id AS member_id,
+        lpm.profile_id,
+        lpm.enrolled_at,
+        lpm.status = 'COMPLETED' AS is_path_completed,
+        CASE WHEN lpm.status = 'COMPLETED' THEN lpm.completed_at END AS path_completed_at,
+        EXISTS (
+          SELECT 1
+          FROM learning_path_certificate_issue issue
+          WHERE issue.learning_path_member_id = lpm.id AND issue.status = 'valid'
+        ) AS has_path_certificate
+      FROM learning_path_member lpm
+      JOIN scope_student sl ON sl.profile_id = lpm.profile_id
+      WHERE lpm.learning_path_id = ${scope.id}
+    ),
+    path_course_total AS (
+      SELECT
+        pc.course_id,
+        (SELECT COUNT(*) FROM lesson WHERE lesson.course_id = pc.course_id AND lesson.completion_policy <> 'none')
+          AS lessons_total,
+        (SELECT COUNT(*) FROM exercise WHERE exercise.course_id = pc.course_id AND exercise.completion_policy <> 'none')
+          AS exercises_total,
+        (SELECT COUNT(*) FROM course_activity WHERE course_activity.course_id = pc.course_id) AS activities_total
+      FROM path_course pc
+    ),
+    path_member_course_state AS (
+      SELECT
+        pm.profile_id,
+        pc.course_id,
+        pc.path_order,
+        pc.path_added_at,
+        pc.sequential_unlock,
+        ${courseIsCompleteSql({
+          courseType: sql`co.type::text`,
+          memberCompletedAt: sql`gm.completed_at`,
+          complianceCycleComplete: complianceCycleIsCompleteSql(sql`latest_cycle`)
+        })} AS recorded_complete,
+        CASE WHEN co.type::text = 'COMPLIANCE' THEN latest_cycle.completed_at ELSE gm.completed_at END
+          AS recorded_completed_at,
+        lpmc.completed_at AS cached_completed_at,
+        ${courseHasNoRequiredItemsSql({
+          lessonsTotal: sql`pct.lessons_total`,
+          exercisesTotal: sql`pct.exercises_total`,
+          activitiesTotal: sql`pct.activities_total`
+        })} AS has_no_required_items,
+        ${hasLiveNonPathGrantSql(sql`pc.course_id`, sql`pm.profile_id`)} AS has_non_path_grant
+      FROM path_member pm
+      CROSS JOIN path_course pc
+      JOIN course co ON co.id = pc.course_id
+      JOIN path_course_total pct ON pct.course_id = pc.course_id
+      LEFT JOIN groupmember gm ON gm.group_id = co.group_id AND gm.profile_id = pm.profile_id
+      LEFT JOIN learning_path_member_course lpmc
+        ON lpmc.learning_path_member_id = pm.member_id AND lpmc.learning_path_course_id = pc.path_course_id
+      LEFT JOIN LATERAL (
+        SELECT ccr.status, ccr.completed_at, ccr.valid_until
+        FROM course_completion_record ccr
+        WHERE ccr.course_id = pc.course_id AND ccr.profile_id = pm.profile_id
+        ORDER BY ccr.cycle_number DESC
+        LIMIT 1
+      ) latest_cycle ON true
+    ),
+    path_member_course_order AS (
+      SELECT state.*, ${previousClear} AS previous_clear
+      FROM path_member_course_state state
+    ),
+    path_member_course AS (
+      SELECT
+        ordered.profile_id,
+        ordered.course_id,
+        done.is_done,
+        CASE WHEN done.is_done THEN COALESCE(ordered.recorded_completed_at, ordered.cached_completed_at) END AS done_at
+      FROM path_member_course_order ordered
+      CROSS JOIN LATERAL (
+        SELECT ${pathCourseIsDoneSql({ recordedComplete, hasNoRequiredItems, isUnlocked })} AS is_done
+      ) done
+    )`;
+}
+
+/**
+ * Enrollment rows in a learning path scope: progress also counts SCORM activities, and a course is complete when
+ * the path counts it as done. Expects `path_member_course` and the course CTEs before `student_course_row`.
+ */
+export function pathCourseRowRules(periodStart: SQL): AnalyticsCourseRowRules {
+  return {
+    ctes: sql`
+    path_member_activity AS (
+      SELECT
+        sm.group_member_id,
+        COUNT(*)::int AS activities_total,
+        COUNT(*) FILTER (WHERE ac.is_complete)::int AS activities_completed,
+        COUNT(*) FILTER (WHERE ac.is_complete AND ac.completed_at < ${periodStart})::int
+          AS activities_completed_at_period_start
+      FROM scope_member sm
+      JOIN course_activity ca ON ca.course_id = sm.course_id
+      LEFT JOIN activity_completion ac ON ac.activity_id = ca.id AND ac.profile_id = sm.profile_id
+      GROUP BY sm.group_member_id
+    ),`,
+    joins: sql`
+      LEFT JOIN path_member_activity pma ON pma.group_member_id = sm.group_member_id
+      LEFT JOIN path_member_course pmc ON pmc.profile_id = sm.profile_id AND pmc.course_id = sm.course_id`,
+    totals: sql`
+        SELECT
+          ct.lessons_total + ct.exercises_total + COALESCE(pma.activities_total, 0) AS items_total,
+          COALESCE(mlt.lessons_completed, 0) + COALESCE(met.exercises_completed, 0)
+            + COALESCE(pma.activities_completed, 0) AS items_completed,
+          COALESCE(mlt.lessons_completed_at_period_start, 0) + COALESCE(met.exercises_completed_at_period_start, 0)
+            + COALESCE(pma.activities_completed_at_period_start, 0) AS items_completed_at_period_start`,
+    completion: sql`SELECT pmc.done_at AS completed_at, COALESCE(pmc.is_done, false) AS is_done`,
+    isCompleted: sql`completion.is_done`,
+    progressPct: sql`CASE WHEN totals.items_total > 0
+          THEN ROUND(totals.items_completed * 100.0 / totals.items_total)
+          WHEN completion.is_done THEN 100 ELSE 0 END`,
+    progressPctAtPeriodStart: sql`CASE WHEN totals.items_total > 0
+          THEN ROUND(totals.items_completed_at_period_start * 100.0 / totals.items_total)
+          WHEN completion.completed_at < ${periodStart} THEN 100 ELSE 0 END`
+  };
+}
+
+/**
+ * Learner rows in a learning path scope: courses, progress, completion and certificates follow the path. Progress is
+ * the share of the in-scope courses done, 100 once the learner finished the path, and a finished learner stays
+ * completed. Expects `path_member` and `path_member_course`.
+ */
+export function pathStudentRules(periodStart: SQL): AnalyticsStudentRules {
+  const progress = sql`CASE WHEN core.is_path_completed THEN 100
+          WHEN core.courses_total > 0 THEN ROUND(core.courses_completed * 100.0 / core.courses_total) ELSE 0 END`;
+  const progressAtPeriodStart = sql`CASE WHEN core.completed_all_at < ${periodStart} THEN 100
+          WHEN core.courses_total > 0 THEN ROUND(core.courses_completed_at_period_start * 100.0 / core.courses_total)
+          ELSE 0 END`;
+
+  return {
+    ctes: sql`
+    path_member_progress AS (
+      SELECT
+        pm.profile_id,
+        pm.enrolled_at,
+        pm.is_path_completed,
+        pm.path_completed_at,
+        CASE WHEN pm.has_path_certificate THEN 1 ELSE 0 END AS certificates,
+        COUNT(pmc.course_id)::int AS courses_total,
+        COUNT(pmc.course_id) FILTER (WHERE pmc.is_done)::int AS courses_completed,
+        COUNT(pmc.course_id) FILTER (WHERE pmc.done_at < ${periodStart})::int AS courses_completed_at_period_start
+      FROM path_member pm
+      LEFT JOIN path_member_course pmc
+        ON pmc.profile_id = pm.profile_id AND pmc.course_id IN (SELECT course_id FROM scope_course)
+      GROUP BY pm.member_id, pm.profile_id, pm.enrolled_at, pm.is_path_completed, pm.path_completed_at,
+        pm.has_path_certificate
+    ),`,
+    coreJoin: sql`LEFT JOIN path_member_progress pmp ON pmp.profile_id = sl.profile_id`,
+    coursesTotal: sql`COALESCE(MIN(pmp.courses_total), 0)::int`,
+    coursesCompleted: sql`COALESCE(MIN(pmp.courses_completed), 0)::int`,
+    certificates: sql`COALESCE(MIN(pmp.certificates), 0)::int`,
+    firstEnrolledAt: sql`MIN(pmp.enrolled_at)`,
+    completedAllAt: sql`MIN(pmp.path_completed_at)`,
+    extraCoreColumns: sql`
+        COALESCE(bool_or(pmp.is_path_completed), false) AS is_path_completed,
+        COALESCE(MIN(pmp.courses_completed_at_period_start), 0)::int AS courses_completed_at_period_start,`,
+    overallProgress: progress,
+    overallProgressExisting: sql`CASE WHEN core.first_enrolled_at < ${periodStart} THEN ${progress} END`,
+    overallProgressAtPeriodStart: sql`CASE WHEN core.first_enrolled_at < ${periodStart} THEN ${progressAtPeriodStart} END`,
+    isCompletedAll: sql`core.is_path_completed`
+  };
+}

@@ -210,9 +210,10 @@ export function previousPathCoursesClearSql(columns: { clears: SQL; partitionBy:
  * Whether the learner holds a live enrollment grant for the course from
  * outside learning paths (a direct enrollment, an invitation, a cohort). Such
  * a grant opens the course whatever order a path sets, as `hasLiveNonPathGrant`
- * does for the course lock.
+ * does for the course lock. `profileId` is an id, or a column for queries
+ * over many learners.
  */
-export function hasLiveNonPathGrantSql(courseId: SQL, profileId: string): SQL {
+export function hasLiveNonPathGrantSql(courseId: SQL, profileId: string | SQL): SQL {
   return sql`EXISTS (
     SELECT 1 FROM ${schema.courseEnrollmentGrant} standalone_grant
     WHERE standalone_grant.course_id = ${courseId}

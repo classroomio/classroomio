@@ -1,7 +1,7 @@
 ---
 title: Analytics
 description: Read the numbers behind the Analytics pages (Academy, Marketing, and Compliance), plus course, cohort, learning path, and student analytics.
-last_reviewed: '2026-11-13'
+last_reviewed: '2026-12-11'
 ---
 
 The API mirrors the **Analytics** menu in the dashboard, which has three pages: **Academy**, **Marketing**, and **Compliance**. Each Analytics page's endpoint is its dashboard path without `/org/[slug]`, and every call needs the `analytics:read` scope.
@@ -11,7 +11,7 @@ The API mirrors the **Analytics** menu in the dashboard, which has three pages: 
 | **Analytics → Academy** | `GET /analytics/academy`, `GET /analytics/academy/students`, `GET /analytics/academy/catalog`, `POST /analytics/academy/query` |
 | A course's **Analytics** | `GET /courses/{courseId}/analytics`, `GET /courses/{courseId}/analytics/students` |
 | A cohort's **Analytics** | `GET /cohorts/{cohortId}/analytics`, `GET /cohorts/{cohortId}/analytics/students` |
-| A learning path's **Analytics** | `GET /learning-paths/{pathId}/analytics` (course funnel, stuck items, summary); the page's other cards come from `POST /analytics/academy/query` with a `path` scope |
+| A learning path's **Analytics** | `GET /learning-paths/{pathId}/analytics` (course funnel and stuck items; the response also carries a summary and the member list); the page's other cards come from `POST /analytics/academy/query` with a `path` scope |
 | **Analytics → Marketing** | `GET /analytics/marketing`, `GET /analytics/marketing/courses/{courseId}` |
 | **Analytics → Compliance** | `GET /analytics/compliance`, `GET /analytics/compliance/students` |
 | **Dashboard** (organization overview) | `GET /organization/overview` |
@@ -97,6 +97,17 @@ The response carries the columns, the rows, a `meta` block, and a `pagination` b
 ```
 
 This stays a read: it has no side effects and costs no credits. Results are cached per scope and spec, except a query with free-text `search`, which is always computed fresh. Queries are limited to 60 per minute for each key.
+
+### Learning path scope
+
+A `path` scope covers the path's published courses and its students who haven't been removed from the path and whose organization membership isn't archived. Its learner figures follow the path, the way the path's own **Analytics** page shows them:
+
+- `is_completed_all` (and the `completed` status) means the student finished the path. It stays true when you add a course later, and `completed_all_in_period` uses the date they finished.
+- `overall_progress_pct` is the share of the path's courses in scope the student has done, and 100 once they finished the path.
+- A course counts as done (`courses_completed`, and `is_completed` on `student_course`) when its completion was recorded, or, for a course with nothing to complete, once the student reached it. `progress_pct` on `student_course` also counts SCORM activities.
+- `certificates` is 1 when the student holds a valid (not revoked) path certificate.
+
+`GET /learning-paths/{pathId}/analytics` follows the same rules. Its summary counts path completion, its funnel lists the published courses in path order and counts only valid path certificates, and its stuck items skip lessons and exercises with a **None** completion rule and students who finished the path. All three leave out students whose organization membership is archived. Its `students` list still has every member not removed from the path, tutors and archived students included.
 
 ### The snapshot
 

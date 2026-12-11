@@ -338,7 +338,7 @@ export function registerLearningPathTools(server: McpServer, apiClient: Classroo
 
   registerJsonTool(
     'get_learning_path_analytics',
-    `Get a learning path's analytics: summary, per-course funnel with drop-off, stuck lessons and exercises, and students; needs the analytics:read scope. ${PATH_TEAM_RULE}`,
+    `Get a learning path's analytics: path completion summary, funnel with drop-off over its published courses in path order, required lessons and exercises students are stuck on, and students; the summary, funnel and stuck counts leave out students whose organization membership is archived, while the students list has every member not removed from the path; needs the analytics:read scope. ${PATH_TEAM_RULE}`,
     ZGetLearningPathAnalyticsToolInput,
     READ_ONLY,
     async (args) => {
