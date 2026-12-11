@@ -71,7 +71,11 @@
       "reward_description": "Descripción de la recompensa",
       "placeholder_reward": "p. ej., sesión de mentoría individual, regalos o acceso exclusivo a la comunidad"
     },
-    "dismiss": "Descartar"
+    "dismiss": "Descartar",
+    "rate_limited": {
+      "title": "Demasiadas solicitudes",
+      "description": "Espera {seconds} segundos y vuelve a intentarlo."
+    }
   },
   "validations": {
     "generic": {
@@ -602,7 +606,8 @@
       "learner_reset_failed": "No se pudieron restablecer los intentos",
       "courses_created": "Se han creado borradores de cursos SCORM",
       "courses_create_failed": "No se pudieron crear cursos a partir de los paquetes"
-    }
+    },
+    "course_fetch_failed": "No se pudo obtener el curso"
   },
   "explore": {
     "heading": "Explorar",
@@ -3991,6 +3996,12 @@
       "header": "Curso no encontrado",
       "body": "El curso que buscas no existe o puede haber sido eliminado.",
       "button": "Ir al inicio"
+    },
+    "load_failed": {
+      "header": "No se pudo cargar este curso",
+      "body": "Algo salió mal al cargar este curso. Inténtalo de nuevo.",
+      "rate_limited_body": "Se enviaron demasiadas solicitudes en poco tiempo. Podrás volver a intentarlo cuando termine la espera.",
+      "retry": "Intentar de nuevo"
     }
   },
   "courses": {

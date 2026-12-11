@@ -514,7 +514,11 @@
       "label": "Time range",
       "locked": "Upgrade to unlock this range"
     },
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "rate_limited": {
+      "title": "Too many requests",
+      "description": "Please wait {seconds} seconds, then try again."
+    }
   },
   "certificate": {
     "tab_design": "Design",
@@ -5684,6 +5688,12 @@
       "header": "Course not found",
       "body": "The course you are looking for does not exist or may have been deleted.",
       "button": "Go home"
+    },
+    "load_failed": {
+      "header": "Couldn't load this course",
+      "body": "Something went wrong while loading this course. Please try again.",
+      "rate_limited_body": "Too many requests were sent in a short time. You can try again once the wait is over.",
+      "retry": "Try again"
     }
   },
   "community": {
@@ -6839,7 +6849,8 @@
       "learner_reset_failed": "Could not reset attempts",
       "courses_created": "Draft SCORM courses created",
       "courses_create_failed": "Could not create courses from packages"
-    }
+    },
+    "course_fetch_failed": "Failed to fetch course"
   },
   "specialization": {
     "course_tag": "Specialization"

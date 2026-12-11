@@ -71,7 +71,11 @@
       "reward_description": "Beskrivelse af belønning",
       "placeholder_reward": "f.eks. 1-til-1 mentorsession, merchandise eller eksklusiv adgang til fællesskabet"
     },
-    "dismiss": "Luk"
+    "dismiss": "Luk",
+    "rate_limited": {
+      "title": "For mange anmodninger",
+      "description": "Vent {seconds} sekunder, og prøv derefter igen."
+    }
   },
   "validations": {
     "generic": {
@@ -602,7 +606,8 @@
       "learner_reset_failed": "Kunne ikke nulstille forsøg",
       "courses_created": "SCORM-kursuskladder oprettet",
       "courses_create_failed": "Kunne ikke oprette kurser ud fra pakker"
-    }
+    },
+    "course_fetch_failed": "Kunne ikke hente kursus"
   },
   "explore": {
     "heading": "Udforsk",
@@ -3991,6 +3996,12 @@
       "header": "Kursus ikke fundet",
       "body": "Det kursus, du leder efter, findes ikke eller er muligvis blevet slettet.",
       "button": "Gå til forsiden"
+    },
+    "load_failed": {
+      "header": "Kunne ikke indlæse dette kursus",
+      "body": "Noget gik galt under indlæsningen af dette kursus. Prøv igen.",
+      "rate_limited_body": "Der blev sendt for mange anmodninger på kort tid. Du kan prøve igen, når ventetiden er forbi.",
+      "retry": "Prøv igen"
     }
   },
   "courses": {

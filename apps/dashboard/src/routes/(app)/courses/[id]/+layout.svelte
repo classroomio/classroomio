@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy, onMount, untrack } from 'svelte';
   import { browser } from '$app/environment';
   import { afterNavigate, goto } from '$app/navigation';
   import * as Sidebar from '@cio/ui/base/sidebar';
@@ -12,6 +12,7 @@
   import { Button } from '@cio/ui/base/button';
   import { Confetti, NotPermittedModal } from '$features/ui';
   import { courseApi } from '$features/course/api';
+  import { rateLimitedUntil } from '$lib/utils/services/api/rate-limit';
   import { courseOriginStore } from '$features/course/store/course-origin.svelte';
   import { switchToOwnerOrg } from '$features/org/utils/owner-org';
   import ContentCreateModal from '$features/course/components/content/content-create-modal.svelte';
@@ -76,12 +77,16 @@
     if (!courseId || !profileId) return;
     if (loadedCourseId === courseId) return;
 
-    if (data.course) {
-      courseApi.setCourse(data.course, profileId);
-      return;
-    }
+    const preloadedCourse = data.course;
 
-    void courseApi.ensureCourse(courseId, profileId);
+    untrack(() => {
+      if (preloadedCourse) {
+        courseApi.setCourse(preloadedCourse, profileId);
+        return;
+      }
+
+      void courseApi.ensureCourse(courseId, profileId);
+    });
   });
 
   $effect(() => {
@@ -133,6 +138,10 @@
 
     return siteName ? `/org/${siteName}` : '/org/*';
   });
+
+  function handleRetryCourse() {
+    void courseApi.refreshCourse(courseId, $profile.id);
+  }
 
   function handleForbiddenGo() {
     goto(forbiddenHref);
@@ -296,6 +305,20 @@
           <div class="mt-4 flex justify-center">
             <Button onclick={handleForbiddenGo} variant="outline">
               {$isCourseLearnerView ? $t('common.back_to_my_learning') : $t('course.not_permitted.button')}
+            </Button>
+          </div>
+        </Empty>
+      </div>
+    {:else if courseApi.loadError && !isCourseReady}
+      <div class="mx-auto flex h-[calc(100vh-56px)] w-full items-center justify-center p-6">
+        <Empty
+          title={$t('course.load_failed.header')}
+          description={$rateLimitedUntil ? $t('course.load_failed.rate_limited_body') : $t('course.load_failed.body')}
+          variant="page"
+        >
+          <div class="mt-4 flex justify-center">
+            <Button onclick={handleRetryCourse} variant="outline" disabled={!!$rateLimitedUntil}>
+              {$t('course.load_failed.retry')}
             </Button>
           </div>
         </Empty>

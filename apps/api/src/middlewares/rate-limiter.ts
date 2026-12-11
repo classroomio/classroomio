@@ -9,7 +9,7 @@ import type { Context, MiddlewareHandler } from 'hono';
 import { ErrorCodes } from '@api/utils/errors';
 import { RedisRateLimiter, type RateLimitResult } from '@api/utils/redis/limiter';
 import { isHlsPathTokenPath } from './cors';
-import { userKeyGenerator, activityRuntimeKeyGenerator } from '../utils/redis/key-generators';
+import { userKeyGenerator, activityRuntimeKeyGenerator, endpointKeyGenerator } from '../utils/redis/key-generators';
 import { isActivityContentPath } from '@cio/core/config/activity-content';
 import { env } from '@cio/core/config/env';
 import { secretsMatch } from '@api/utils/secret-compare';
@@ -38,6 +38,11 @@ export interface RateLimiterOptions {
   legacyHeaders?: boolean;
   /** Refuse the request with 503 when Redis can't decide, instead of letting it through. */
   failClosed?: boolean;
+  /**
+   * Sent as `X-RateLimit-Scope` on a 429. `global` means every request from this caller is refused,
+   * so the dashboard holds all requests; `route` means only this route is, so it holds none.
+   */
+  scope?: 'global' | 'route';
 }
 
 const defaultOptions: Required<RateLimiterOptions> = {
@@ -57,13 +62,16 @@ function createRateLimitResponse(
   c: Context,
   message: string,
   result: RateLimitResult,
-  includeStandardHeaders: boolean
+  includeStandardHeaders: boolean,
+  scope: 'global' | 'route'
 ): Response {
   const retryAfter = Math.ceil((result.resetTime - Date.now()) / 1000);
 
   if (includeStandardHeaders) {
     c.header(RATE_LIMIT_HEADERS.RETRY_AFTER, retryAfter.toString());
   }
+
+  c.header(RATE_LIMIT_HEADERS.SCOPE, scope);
 
   return c.json(
     {
@@ -118,7 +126,7 @@ export const createRateLimiter = (options: RateLimiterOptions = {}): MiddlewareH
     }
 
     if (!result.allowed) {
-      return createRateLimitResponse(c, opts.message, result, opts.standardHeaders);
+      return createRateLimitResponse(c, opts.message, result, opts.standardHeaders, opts.scope);
     }
 
     await next();
@@ -146,7 +154,7 @@ export const createAuthenticationFailureRateLimiter = (options: RateLimiterOptio
           setRateLimitHeaders(c, maxRequests, reservation);
         }
 
-        return createRateLimitResponse(c, opts.message, reservation, opts.standardHeaders);
+        return createRateLimitResponse(c, opts.message, reservation, opts.standardHeaders, opts.scope);
       }
     } catch (error) {
       logRedisUnavailableOnce('Redis authentication failure limiter unavailable, allowing request', error);
@@ -173,6 +181,12 @@ function defaultMaxRequests(c: Context): number {
   return DEFAULT_RATE_LIMITER_OPTIONS.maxRequests;
 }
 
+/**
+ * Kept out of the app-wide budget so a user who spent it can still end their session. Sign-out has its own
+ * limit instead (`signOutRateLimiter`).
+ */
+const UNLIMITED_AUTH_PATHS = new Set(['/api/auth/get-session', '/api/auth/sign-out']);
+
 function shouldSkipRateLimit(c: Context): boolean {
   if (isTrustedServerApiKeyRequest(c)) return true;
 
@@ -182,13 +196,14 @@ function shouldSkipRateLimit(c: Context): boolean {
 
   if (isActivityContentPath(c.req.path)) return true;
 
-  return c.req.path === '/api/auth/get-session';
+  return UNLIMITED_AUTH_PATHS.has(c.req.path);
 }
 
 // Default rate limiter middleware with standard configuration
 export default createRateLimiter({
   maxRequests: defaultMaxRequests,
-  skip: shouldSkipRateLimit
+  skip: shouldSkipRateLimit,
+  scope: 'global'
 });
 
 /**
@@ -197,4 +212,12 @@ export default createRateLimiter({
 export const activityRuntimeRateLimiter = createRateLimiter({
   maxRequests: 60,
   keyGenerator: activityRuntimeKeyGenerator
+});
+
+/**
+ * Sign-out's own budget, separate from the app-wide one: 20 requests per minute per user, or per IP when signed out.
+ */
+export const signOutRateLimiter = createRateLimiter({
+  maxRequests: 20,
+  keyGenerator: endpointKeyGenerator('sign-out')
 });

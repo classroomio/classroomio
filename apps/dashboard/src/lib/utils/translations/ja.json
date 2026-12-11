@@ -514,7 +514,11 @@
       "label": "時間範囲",
       "locked": "アップグレードしてこの範囲をロック解除します"
     },
-    "dismiss": "閉じる"
+    "dismiss": "閉じる",
+    "rate_limited": {
+      "title": "リクエストが多すぎます",
+      "description": "{seconds}秒待ってから、もう一度お試しください。"
+    }
   },
   "certificate": {
     "tab_design": "デザイン",
@@ -5687,6 +5691,12 @@
       "header": "コースが見つかりません",
       "body": "お探しのコースは存在しないか、削除された可能性があります。",
       "button": "家に帰りなさい"
+    },
+    "load_failed": {
+      "header": "このコースを読み込めませんでした",
+      "body": "このコースの読み込み中に問題が発生しました。もう一度お試しください。",
+      "rate_limited_body": "短時間に送信されたリクエストが多すぎます。待ち時間が終わったら、もう一度お試しください。",
+      "retry": "再試行"
     }
   },
   "community": {
@@ -6845,7 +6855,8 @@
       "learner_reset_failed": "試行をリセットできませんでした",
       "courses_created": "下書きのSCORMコースを作成しました",
       "courses_create_failed": "パッケージからコースを作成できませんでした"
-    }
+    },
+    "course_fetch_failed": "コースの取得に失敗しました"
   },
   "specialization": {
     "course_tag": "専門分野"

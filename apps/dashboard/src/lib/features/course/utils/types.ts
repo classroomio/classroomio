@@ -910,3 +910,18 @@ export type CourseOrigin = {
   kind: CourseOriginKind;
   href: string;
 };
+
+export interface CourseLoadFailure {
+  attempts: number;
+  message: string;
+}
+
+export interface CourseFetchError {
+  status?: number;
+  message: string;
+}
+
+export interface GetCourseOptions {
+  selectsCourse?: boolean;
+  onFetchError?: (fetchError: CourseFetchError) => void;
+}
