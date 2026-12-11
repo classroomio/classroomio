@@ -91,6 +91,10 @@ export interface UpdateCourseResult {
   groupingChanged: boolean;
 }
 
+export interface TUpdateCourseOptions {
+  deferPathSync?: boolean;
+}
+
 /**
  * Whether a *new* student would be turned away from this org right now
  * (mirrors the check in `apps/api/src/services/organization/student-limit.ts`,
@@ -518,12 +522,14 @@ export async function createCourse(
  * @param dbClient An outer transaction to write in. A caller that passes one and changes
  * `isPublished` schedules `scheduleCoursePathsProgressSync` itself once it commits; without one,
  * a publish change schedules it here.
+ * @param options.deferPathSync Skip that schedule: the caller schedules it once after a batch of updates.
  * @returns Updated course
  */
 export async function updateCourse(
   courseId: string,
   data: Partial<TCourse>,
-  dbClient: DbOrTxClient = db
+  dbClient: DbOrTxClient = db,
+  { deferPathSync = false }: TUpdateCourseOptions = {}
 ): Promise<UpdateCourseResult> {
   try {
     const [existingCourse] = await getCourseById(courseId, dbClient);
@@ -674,7 +680,7 @@ export async function updateCourse(
 
     const publishChange = resolvePublishChange(currentCourse.isPublished, updated.isPublished);
 
-    if (publishChange && dbClient === db) {
+    if (publishChange && dbClient === db && !deferPathSync) {
       scheduleCoursePathsProgressSync(courseId);
     }
 

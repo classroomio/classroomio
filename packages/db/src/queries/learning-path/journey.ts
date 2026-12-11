@@ -6,6 +6,7 @@ import { db, type DbOrTxClient } from '@db/drizzle';
 import { ROLE } from '@cio/utils/constants';
 import {
   complianceCycleIsCompleteSql,
+  courseCertificateAvailableSql,
   courseHasNoRequiredItemsSql,
   courseIsCompleteSql,
   hasLiveNonPathGrantSql,
@@ -43,6 +44,11 @@ export interface TPathJourneyCourse {
   isComplete: boolean;
   /** Whether the course has lessons, exercises or activities to complete; an empty course earns no certificate. */
   hasRequiredItems: boolean;
+  /**
+   * The learner can download this course's certificate now: the plan includes certificates, the course
+   * allows downloads, and the learner's completion was recorded. Stays true after staff change the items.
+   */
+  certificateAvailable: boolean;
   /** Whole percent of required items done; for a course with none, 100 once done and 0 before, as the cache stores it. */
   progress: number;
   lessonsCompleted: number;
@@ -63,6 +69,8 @@ interface GetPathJourneyOptions {
   pathId: string;
   profileId: string;
   sequentialUnlock: boolean;
+  /** Whether the org's plan includes certificates. */
+  certificatesEnabled: boolean;
 }
 
 type TPathJourneyRow = {
@@ -84,6 +92,7 @@ type TPathJourneyRow = {
   has_no_required_items: boolean | null;
   is_complete: boolean | null;
   is_unlocked: boolean | null;
+  certificate_available: boolean | null;
   path_last_progress_at: string | null;
 };
 
@@ -110,9 +119,15 @@ function toCourseStatus(isComplete: boolean, progress: number, isUnlocked: boole
  * still returns one row, so the hub renders instead of 404ing.
  */
 export async function getPathJourney(
-  { pathId, profileId, sequentialUnlock }: GetPathJourneyOptions,
+  { pathId, profileId, sequentialUnlock, certificatesEnabled }: GetPathJourneyOptions,
   dbClient: DbOrTxClient = db
 ): Promise<TPathJourneyRows> {
+  const certificateAvailable = courseCertificateAvailableSql({
+    certificatesEnabled,
+    courseCertificate: sql`c.certificate`,
+    memberCompletedAt: sql`gm.completed_at`
+  });
+
   try {
     const rows = await dbClient.execute<TPathJourneyRow>(sql`
       WITH tracked_courses AS (
@@ -143,7 +158,8 @@ export async function getPathJourney(
             exercisesTotal: sql`cp.exercises_total`,
             activitiesTotal: sql`cp.activities_total`
           })} AS has_no_required_items,
-          ${hasLiveNonPathGrantSql(sql`tc.course_id`, profileId)} AS has_non_path_grant
+          ${hasLiveNonPathGrantSql(sql`tc.course_id`, profileId)} AS has_non_path_grant,
+          ${certificateAvailable} AS certificate_available
         FROM tracked_courses tc
         JOIN ${schema.course} c ON c.id = tc.course_id
         JOIN course_progress cp ON cp.course_id = tc.course_id
@@ -183,6 +199,7 @@ export async function getPathJourney(
           isUnlocked: sql`uc.is_unlocked`
         })} AS is_complete,
         uc.is_unlocked,
+        uc.certificate_available,
         MAX(uc.last_progress_at) OVER () AS path_last_progress_at
       FROM (SELECT 1) AS single_row
       LEFT JOIN unlocked_courses uc ON true
@@ -221,6 +238,7 @@ export async function getPathJourney(
           isUnlocked,
           isComplete,
           hasRequiredItems: !row.has_no_required_items,
+          certificateAvailable: Boolean(row.certificate_available),
           progress,
           lessonsCompleted,
           lessonsTotal,

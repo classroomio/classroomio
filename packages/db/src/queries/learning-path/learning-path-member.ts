@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gt, ilike, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, ilike, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 
 import { db, type DbOrTxClient } from '@db/drizzle';
 import { ROLE } from '@cio/utils/constants';
@@ -646,8 +646,8 @@ type TMemberProgressUpdate = Pick<
 
 /**
  * Patches a member's progress cache (status, percents, current course, activity). A completed
- * member stays completed: on a row whose status is COMPLETED, `status` and `completedAt` are kept,
- * whatever the caller passes.
+ * member stays completed: on a row whose status is COMPLETED, `status` and `completedAt` are kept
+ * and `progressPercent` is 100, whatever the caller passes.
  */
 export async function updateMemberProgress(
   memberId: string,
@@ -655,7 +655,11 @@ export async function updateMemberProgress(
   dbClient: DbOrTxClient = db
 ): Promise<TLearningPathMember | null> {
   const isCompleted = sql`${schema.learningPathMember.status} = 'COMPLETED'`;
-  const { status, completedAt, ...cacheFields } = data;
+  const { status, completedAt, progressPercent, ...cacheFields } = data;
+  const progressPercentUpdate =
+    progressPercent === undefined
+      ? {}
+      : { progressPercent: sql`CASE WHEN ${isCompleted} THEN 100 ELSE ${progressPercent}::integer END` };
   const statusUpdate =
     status === undefined
       ? {}
@@ -672,7 +676,7 @@ export async function updateMemberProgress(
   try {
     const [updated] = await dbClient
       .update(schema.learningPathMember)
-      .set({ ...cacheFields, ...statusUpdate, ...completedAtUpdate })
+      .set({ ...cacheFields, ...progressPercentUpdate, ...statusUpdate, ...completedAtUpdate })
       .where(eq(schema.learningPathMember.id, memberId))
       .returning();
 
@@ -681,6 +685,46 @@ export async function updateMemberProgress(
     console.error('updateMemberProgress error:', error);
     throw new Error(
       `Failed to update member progress for member "${memberId}": ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+export interface TMemberCompletionFields {
+  completedAt: string;
+  completedCourseCount: number;
+  currentCourseId: string | null;
+  lastActivityAt?: string;
+}
+
+/**
+ * Marks a member COMPLETED at 100%, unless the row already records a completion. Keeps an existing
+ * `completedAt`. Returns true only when this call made the transition, so of two overlapping syncs
+ * exactly one sees its completion as the first.
+ */
+export async function markMemberCompleted(
+  memberId: string,
+  fields: TMemberCompletionFields,
+  dbClient: DbOrTxClient = db
+): Promise<boolean> {
+  const { completedAt, ...progressFields } = fields;
+  const completedAtUpdate = sql`COALESCE(${schema.learningPathMember.completedAt}, ${completedAt}::timestamptz)`;
+  const isNotRecordedComplete = or(
+    ne(schema.learningPathMember.status, 'COMPLETED'),
+    isNull(schema.learningPathMember.completedAt)
+  );
+
+  try {
+    const updated = await dbClient
+      .update(schema.learningPathMember)
+      .set({ ...progressFields, status: 'COMPLETED', progressPercent: 100, completedAt: completedAtUpdate })
+      .where(and(eq(schema.learningPathMember.id, memberId), isNotRecordedComplete))
+      .returning({ id: schema.learningPathMember.id });
+
+    return updated.length > 0;
+  } catch (error) {
+    console.error('markMemberCompleted error:', error);
+    throw new Error(
+      `Failed to mark member "${memberId}" completed: ${error instanceof Error ? error.message : 'Unknown error'}`
     );
   }
 }

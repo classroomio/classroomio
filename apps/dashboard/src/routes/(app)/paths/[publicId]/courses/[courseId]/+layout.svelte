@@ -14,6 +14,7 @@
   import ContentCreateModal from '$features/course/components/content/content-create-modal.svelte';
   import CourseCompletionModal from '$features/course/components/ceritficate/course-completion-modal.svelte';
   import CopyCourseModal from '$features/course/components/copy-course-modal.svelte';
+  import StudentContentLockedNotice from '$features/course/components/student-content-locked-notice.svelte';
   import { aiAssistantPanelDefinition, ContentAskAiBar, AI_ASSISTANT_PANEL_ID } from '$features/ai-assistant';
   import {
     getContentAskAiBarWidthClass,
@@ -80,11 +81,6 @@
     return courseApi.course?.id === data.courseId && !!courseApi.group.id;
   });
 
-  // Path-visit access: warm the journey for the URL path and course, then
-  // enforce the locked rules (no access -> My Learning, locked course -> path
-  // hub). Keying on the course too refreshes selectedJourney when moving
-  // between courses in the same path, so the guard never reads a snapshot
-  // fetched before the previous course was completed.
   let journeyRequestKey = $state<string | null>(null);
   let journeySettled = $state(false);
 
@@ -106,15 +102,7 @@
 
     const journey = learnerPathStore.selectedJourney;
     const matches = journey && (journey.path.publicId === data.publicId || journey.path.id === data.publicId);
-    if (!matches) {
-      goto('/lms/mylearning');
-      return;
-    }
-
-    const current = journey.courses.find((course) => course.courseId === data.courseId);
-    if (current && !current.isUnlocked) {
-      goto(`/lms/paths/${data.publicId}`);
-    }
+    if (!matches) goto('/lms/mylearning');
   });
 
   const isPathAccessReady = $derived.by(() => {
@@ -122,11 +110,8 @@
     if ($isOrgStudent === null || !journeySettled) return false;
 
     const journey = learnerPathStore.selectedJourney;
-    const matches = journey && (journey.path.publicId === data.publicId || journey.path.id === data.publicId);
-    if (!matches) return false;
 
-    const current = journey.courses.find((course) => course.courseId === data.courseId);
-    return !current || current.isUnlocked;
+    return !!journey && (journey.path.publicId === data.publicId || journey.path.id === data.publicId);
   });
 
   const user: CourseMember | undefined = $derived(
@@ -161,7 +146,12 @@
 
   const lessonId = $derived(page.params.lessonId as string | undefined);
   const exerciseId = $derived((page.params.exerciseId as string | undefined) ?? data.exerciseId);
+  const activityId = $derived(page.params.activityId as string | undefined);
   const isLessonOrExercisePage = $derived(Boolean(lessonId || exerciseId));
+  const isContentPage = $derived(Boolean(lessonId || exerciseId || activityId));
+  const isCoursePagePathLocked = $derived(
+    $isCourseLearnerView && !isContentPage && Boolean(courseApi.course?.pathLock)
+  );
   const isLessonEditMode = $derived(page.url.searchParams.get('mode') === 'edit');
 
   const contentAskAiBarWidthClass = $derived(getContentAskAiBarWidthClass({ lessonId, isLessonEditMode }));
@@ -187,7 +177,7 @@
     isCourseMobileBottomNavVisible({
       isCourseLearnerView: $isCourseLearnerView,
       isMobile: isMobileStore.current,
-      isLessonOrExercisePage,
+      isContentPage,
       courseProgress
     })
   );
@@ -302,6 +292,10 @@
           iconClass="h-8 w-8"
           variant="page"
         />
+      </div>
+    {:else if isCoursePagePathLocked}
+      <div class="mx-auto w-full max-w-3xl px-4 py-10">
+        <StudentContentLockedNotice reason="path_locked" />
       </div>
     {:else}
       {#if isExercisePage}

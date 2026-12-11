@@ -10,6 +10,8 @@ import { describe, expect, it } from 'vitest';
 import {
   enrollBulkMember,
   enrollMember,
+  getMemberById,
+  markMemberCompleted,
   updateMemberProgress
 } from '@cio/db/queries/learning-path/learning-path-member';
 import { ROLE } from '@cio/utils/constants';
@@ -162,8 +164,29 @@ describeDb('updateMemberProgress', () => {
         tx
       );
 
-      expect(updated).toMatchObject({ status: 'COMPLETED', progressPercent: 50 });
+      expect(updated).toMatchObject({ status: 'COMPLETED', progressPercent: 100 });
       expect(new Date(updated!.completedAt!).toISOString()).toBe(completedAt);
+    });
+  });
+
+  it('keeps a completed member at 100% while refreshing its course count, current course and activity', async () => {
+    await withRollback(async (tx) => {
+      const orgId = await insertOrganization(tx, 'progress-org');
+      const studentId = await insertProfile(tx, 'finished');
+      const { pathId } = await insertPath(tx, orgId, 'Progress path');
+      const completedAt = '2026-01-10T00:00:00.000Z';
+      const lastActivityAt = '2026-03-01T00:00:00.000Z';
+      const memberId = await joinPath(tx, pathId, studentId, AT, { status: 'COMPLETED', completedAt });
+
+      const updated = await updateMemberProgress(
+        memberId,
+        { status: 'IN_PROGRESS', progressPercent: 0, completedCourseCount: 2, currentCourseId: null, lastActivityAt },
+        tx
+      );
+
+      expect(updated).toMatchObject({ status: 'COMPLETED', progressPercent: 100, completedCourseCount: 2 });
+      expect(new Date(updated!.completedAt!).toISOString()).toBe(completedAt);
+      expect(new Date(updated!.lastActivityAt!).toISOString()).toBe(lastActivityAt);
     });
   });
 
@@ -179,8 +202,52 @@ describeDb('updateMemberProgress', () => {
       const finished = await updateMemberProgress(memberId, { status: 'COMPLETED', completedAt }, tx);
 
       expect(started?.status).toBe('IN_PROGRESS');
+      expect(started?.progressPercent).toBe(50);
       expect(finished?.status).toBe('COMPLETED');
       expect(new Date(finished!.completedAt!).toISOString()).toBe(completedAt);
+    });
+  });
+});
+
+describeDb('markMemberCompleted', () => {
+  it('completes an unfinished member once, and reports the transition only to the first call', async () => {
+    await withRollback(async (tx) => {
+      const orgId = await insertOrganization(tx, 'complete-org');
+      const studentId = await insertProfile(tx, 'finishing');
+      const { pathId } = await insertPath(tx, orgId, 'Complete path');
+      const memberId = await joinPath(tx, pathId, studentId, AT, { status: 'IN_PROGRESS' });
+      const completedAt = '2026-02-01T00:00:00.000Z';
+      const fields = { completedAt, completedCourseCount: 3, currentCourseId: null };
+
+      const first = await markMemberCompleted(memberId, fields, tx);
+      const second = await markMemberCompleted(memberId, { ...fields, completedAt: '2026-03-01T00:00:00.000Z' }, tx);
+      const row = await getMemberById(memberId, tx);
+
+      expect(first).toBe(true);
+      expect(second).toBe(false);
+      expect(row).toMatchObject({ status: 'COMPLETED', progressPercent: 100, completedCourseCount: 3 });
+      expect(new Date(row!.completedAt!).toISOString()).toBe(completedAt);
+    });
+  });
+
+  it('leaves a member who already finished untouched', async () => {
+    await withRollback(async (tx) => {
+      const orgId = await insertOrganization(tx, 'complete-org');
+      const studentId = await insertProfile(tx, 'finished');
+      const { pathId } = await insertPath(tx, orgId, 'Complete path');
+      const completedAt = '2026-01-10T00:00:00.000Z';
+      const memberId = await joinPath(tx, pathId, studentId, AT, { status: 'COMPLETED', completedAt });
+
+      const claimed = await markMemberCompleted(
+        memberId,
+        { completedAt: '2026-04-01T00:00:00.000Z', completedCourseCount: 5, currentCourseId: null },
+        tx
+      );
+      const row = await getMemberById(memberId, tx);
+
+      expect(claimed).toBe(false);
+      expect(new Date(row!.completedAt!).toISOString()).toBe(completedAt);
+      expect(row?.completedCourseCount).not.toBe(5);
     });
   });
 });

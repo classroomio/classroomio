@@ -128,6 +128,23 @@ export function courseIsCompleteSql(columns: {
 }
 
 /**
+ * Whether a learner can download a course's certificate now: the plan includes
+ * certificates, the course allows downloads, and the learner's completion was
+ * recorded. `groupmember.completed_at` is never cleared, so a certificate once
+ * earned stays available after staff change the course's items. Same rule as
+ * the Certificates page and the course card.
+ */
+export function courseCertificateAvailableSql(columns: {
+  certificatesEnabled: boolean;
+  courseCertificate: SQL;
+  memberCompletedAt: SQL;
+}): SQL {
+  return sql`(${columns.certificatesEnabled}
+    AND ${columns.courseCertificate}->>'isDownloadable' = 'true'
+    AND ${columns.memberCompletedAt} IS NOT NULL)`;
+}
+
+/**
  * The learner's current compliance cycle per course. Ends with
  * `latest_compliance (course_id, status, cycle_number, due_date, valid_until,
  * completed_at)`.

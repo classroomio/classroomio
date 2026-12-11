@@ -113,16 +113,36 @@ async function withScenario(test: (tx: DbOrTxClient, scenario: Scenario) => Prom
   });
 }
 
-async function readJourney(tx: DbOrTxClient, journey: { pathId: string; profileId: string }, sequentialUnlock = true) {
+async function readJourney(
+  tx: DbOrTxClient,
+  journey: { pathId: string; profileId: string },
+  sequentialUnlock = true,
+  certificatesEnabled = true
+) {
   const { getPathJourney } = await import('@cio/db/queries/learning-path');
 
-  return getPathJourney({ ...journey, sequentialUnlock }, tx);
+  return getPathJourney({ ...journey, sequentialUnlock, certificatesEnabled }, tx);
 }
 
-function readScenarioJourney(tx: DbOrTxClient, scenario: Scenario, sequentialUnlock = true) {
+function readScenarioJourney(
+  tx: DbOrTxClient,
+  scenario: Scenario,
+  sequentialUnlock = true,
+  certificatesEnabled = true
+) {
   const journey = { pathId: scenario.dataScience.pathId, profileId: scenario.ada };
 
-  return readJourney(tx, journey, sequentialUnlock);
+  return readJourney(tx, journey, sequentialUnlock, certificatesEnabled);
+}
+
+async function allowCertificateDownloads(tx: DbOrTxClient, courseIds: string[]) {
+  for (const courseId of courseIds) {
+    await tx.execute(sql`UPDATE course SET certificate = '{"isDownloadable": true}'::jsonb WHERE id = ${courseId}`);
+  }
+}
+
+function certificateAvailability(journey: TPathJourneyRows) {
+  return journey.courses.map((course) => [course.title, course.certificateAvailable]);
 }
 
 function toRows(journey: TPathJourneyRows): Row[] {
@@ -160,6 +180,36 @@ describe.skipIf(!hasDatabase)('getPathJourney (database)', () => {
         null
       ]);
       expect(toIso(journey.lastProgressAt)).toBe('2026-09-20T00:00:00.000Z');
+    });
+  }, 30000);
+
+  it('offers the certificate of a course whose completion was recorded, even after staff made every item optional', async () => {
+    await withScenario(async (tx, scenario) => {
+      const { excel, python, sql: sqlCourse, blank } = scenario.courses;
+      await allowCertificateDownloads(tx, [excel.courseId, python.courseId, sqlCourse.courseId, blank.courseId]);
+      await tx.execute(sql`UPDATE lesson SET completion_policy = 'none' WHERE course_id = ${excel.courseId}`);
+      await tx.execute(sql`UPDATE exercise SET completion_policy = 'none' WHERE course_id = ${excel.courseId}`);
+
+      const journey = await readScenarioJourney(tx, scenario, false);
+
+      expect(journey.courses.find((course) => course.title === 'Excel')?.hasRequiredItems).toBe(false);
+      expect(certificateAvailability(journey)).toEqual([
+        ['Excel', true],
+        ['Python', false],
+        ['SQL', false],
+        ['Blank', false]
+      ]);
+    });
+  }, 30000);
+
+  it('offers no course certificate when the course does not allow downloads or the plan has no certificates', async () => {
+    await withScenario(async (tx, scenario) => {
+      const withoutDownloads = await readScenarioJourney(tx, scenario);
+      await allowCertificateDownloads(tx, [scenario.courses.excel.courseId]);
+      const withoutPlan = await readScenarioJourney(tx, scenario, true, false);
+
+      expect(withoutDownloads.courses.every((course) => !course.certificateAvailable)).toBe(true);
+      expect(withoutPlan.courses.every((course) => !course.certificateAvailable)).toBe(true);
     });
   }, 30000);
 

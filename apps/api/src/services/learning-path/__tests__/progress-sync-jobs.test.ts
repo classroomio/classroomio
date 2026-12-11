@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   isRedisConfigured: vi.fn(),
@@ -9,7 +9,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@cio/jobs', () => ({
   isRedisConfigured: mocks.isRedisConfigured,
-  enqueueLearningPathProgressSync: mocks.enqueueLearningPathProgressSync
+  enqueueLearningPathProgressSync: mocks.enqueueLearningPathProgressSync,
+  LEARNING_PATH_SYNC_DEBOUNCE_MS: 5_000
 }));
 
 vi.mock('@cio/core/services/learning-path/progress-sync', () => ({
@@ -66,6 +67,57 @@ describe('scheduleLearningPathProgressSync', () => {
     expect(() => scheduleLearningPathProgressSync(payload)).not.toThrow();
     await vi.waitFor(() => expect(mocks.syncLearningPathMembersProgress).toHaveBeenCalled());
   });
+
+  it('hands a whole-path sync to the worker as is, which debounces it', async () => {
+    mocks.isRedisConfigured.mockReturnValue(true);
+
+    scheduleLearningPathProgressSync({ pathId: 'path-a' });
+
+    await vi.waitFor(() => expect(mocks.enqueueLearningPathProgressSync).toHaveBeenCalledWith({ pathId: 'path-a' }));
+  });
+
+  describe('without Redis', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+      mocks.isRedisConfigured.mockReturnValue(false);
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('runs a burst of whole-path syncs for one path once, after the burst settles', async () => {
+      scheduleLearningPathProgressSync({ pathId: 'path-a' });
+      await vi.advanceTimersByTimeAsync(3_000);
+      scheduleLearningPathProgressSync({ pathId: 'path-a' });
+      await vi.advanceTimersByTimeAsync(3_000);
+      scheduleLearningPathProgressSync({ pathId: 'path-b' });
+
+      expect(mocks.syncLearningPathMembersProgress).not.toHaveBeenCalled();
+
+      await vi.advanceTimersByTimeAsync(5_000);
+
+      expect(mocks.syncLearningPathMembersProgress).toHaveBeenCalledTimes(2);
+      expect(mocks.syncLearningPathMembersProgress).toHaveBeenCalledWith({ pathId: 'path-a' });
+      expect(mocks.syncLearningPathMembersProgress).toHaveBeenCalledWith({ pathId: 'path-b' });
+    });
+
+    it('runs a later whole-path sync of the same path again once the first has run', async () => {
+      scheduleLearningPathProgressSync({ pathId: 'path-a' });
+      await vi.advanceTimersByTimeAsync(5_000);
+      scheduleLearningPathProgressSync({ pathId: 'path-a' });
+      await vi.advanceTimersByTimeAsync(5_000);
+
+      expect(mocks.syncLearningPathMembersProgress).toHaveBeenCalledTimes(2);
+    });
+
+    it('syncs named members at once', async () => {
+      scheduleLearningPathProgressSync(payload);
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(mocks.syncLearningPathMembersProgress).toHaveBeenCalledWith(payload);
+    });
+  });
 });
 
 describe('scheduleCoursePathsProgressSync', () => {
@@ -86,11 +138,33 @@ describe('scheduleCoursePathsProgressSync', () => {
     expect(mocks.enqueueLearningPathProgressSync).toHaveBeenCalledWith({ pathId: 'path-b' });
   });
 
-  it('never throws when the paths cannot be listed', async () => {
+  it('retries the path lookup before scheduling', async () => {
+    vi.useFakeTimers();
+    mocks.listPathIdsContainingCourse.mockRejectedValueOnce(new Error('db blip')).mockResolvedValue(['path-a']);
+
+    scheduleCoursePathsProgressSync('course-1');
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    expect(mocks.listPathIdsContainingCourse).toHaveBeenCalledTimes(2);
+    expect(mocks.enqueueLearningPathProgressSync).toHaveBeenCalledWith({ pathId: 'path-a' });
+    vi.useRealTimers();
+  });
+
+  it('never throws when the paths cannot be listed, giving up after three attempts', async () => {
+    vi.useFakeTimers();
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     mocks.listPathIdsContainingCourse.mockRejectedValue(new Error('db down'));
 
     expect(() => scheduleCoursePathsProgressSync('course-1')).not.toThrow();
-    await vi.waitFor(() => expect(mocks.listPathIdsContainingCourse).toHaveBeenCalled());
+    await vi.advanceTimersByTimeAsync(5_000);
+
+    expect(mocks.listPathIdsContainingCourse).toHaveBeenCalledTimes(3);
     expect(mocks.enqueueLearningPathProgressSync).not.toHaveBeenCalled();
+    expect(consoleError).toHaveBeenCalledWith(
+      'scheduleCoursePathsProgressSync failed',
+      { courseId: 'course-1' },
+      expect.any(Error)
+    );
+    vi.useRealTimers();
   });
 });

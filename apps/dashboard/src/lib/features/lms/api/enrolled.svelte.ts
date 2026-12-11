@@ -18,6 +18,13 @@ function toRequestQuery(query: EnrolledQuery): Record<string, string> {
   return requestQuery;
 }
 
+/** The `ListScope.query` key a feed records for `query`: its non-empty fields as a URL query string. */
+export function toEnrolledScopeQuery(query: EnrolledQuery): string {
+  const requestQuery = toRequestQuery(query);
+
+  return new URLSearchParams(requestQuery).toString();
+}
+
 /**
  * One server-ordered list over the student's learning feed: their unfinished
  * courses and learning paths. Each surface that shows the feed owns an
@@ -54,7 +61,8 @@ export class EnrolledFeed extends BaseApiWithErrors {
   async load(orgId: string, query: EnrolledQuery = {}): Promise<void> {
     const seq = ++this.requestSeq;
     const firstPageQuery = { ...query, page: 1 };
-    const requestScope: ListScope = { orgId, query: new URLSearchParams(toRequestQuery(query)).toString() };
+    const scopeQuery = toEnrolledScopeQuery(query);
+    const requestScope: ListScope = { orgId, query: scopeQuery };
 
     const loadedOrgId = untrack(() => this.scope?.orgId);
     if (loadedOrgId !== orgId) {

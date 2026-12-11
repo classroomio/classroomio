@@ -74,6 +74,10 @@ vi.mock('@cio/db/queries/course/course', () => ({
   getCourseGroupIds: mocks.getCourseGroupIds
 }));
 
+vi.mock('@api/services/learning-path/progress-sync-jobs', () => ({
+  scheduleLearningPathProgressSync: vi.fn()
+}));
+
 vi.mock('@api/services/course/compliance', () => ({
   ensureComplianceEnrollmentRecordsForProfiles: mocks.ensureComplianceEnrollmentRecordsForProfiles
 }));

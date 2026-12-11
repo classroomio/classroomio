@@ -55,6 +55,7 @@ function course(courseId: string, isComplete: boolean): TPathJourneyCourse {
     isUnlocked: true,
     isComplete,
     hasRequiredItems: true,
+    certificateAvailable: false,
     progress: isComplete ? 100 : 0,
     lessonsCompleted: 0,
     lessonsTotal: 0,
@@ -83,7 +84,8 @@ describe('getPathJourneyService', () => {
     expect(mocks.getPathJourney).toHaveBeenCalledWith({
       pathId: 'path-1',
       profileId: 'ada',
-      sequentialUnlock: true
+      sequentialUnlock: true,
+      certificatesEnabled: true
     });
     expect(journey).toMatchObject({
       status: 'IN_PROGRESS',
@@ -174,7 +176,24 @@ describe('getPathJourneyService', () => {
 
     expect(journey.certificateEnabled).toBe(false);
     expect(journey.certificateAvailable).toBe(false);
-    expect(mocks.orgHasCertificatesEnabled).not.toHaveBeenCalled();
+    expect(mocks.getLearningPathCertificate).not.toHaveBeenCalled();
+  });
+
+  it("reads course certificates by the org plan, even when the path's own certificate is off", async () => {
+    mocks.getPathJourney.mockResolvedValue(journeyRows([course('a', true)]));
+
+    await getPathJourneyService({ ...path, certificate: {} } as TLearningPath, member, 'ada');
+
+    expect(mocks.getPathJourney).toHaveBeenCalledWith(expect.objectContaining({ certificatesEnabled: true }));
+  });
+
+  it('reads course certificates as unavailable when the plan has no certificates', async () => {
+    mocks.orgHasCertificatesEnabled.mockResolvedValue(false);
+    mocks.getPathJourney.mockResolvedValue(journeyRows([course('a', true)]));
+
+    await getPathJourneyService(path, member, 'ada');
+
+    expect(mocks.getPathJourney).toHaveBeenCalledWith(expect.objectContaining({ certificatesEnabled: false }));
   });
 
   it('reports the certificate unavailable until one is issued, as the download guard requires', async () => {

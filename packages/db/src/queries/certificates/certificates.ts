@@ -5,7 +5,12 @@ import { sql, type SQL } from 'drizzle-orm';
 import { ROLE } from '@cio/utils/constants';
 import { db, type DbOrTxClient } from '@db/drizzle';
 import { toContainsPattern } from '@db/utils/like-pattern';
-import { complianceCycleIsCompleteSql, courseIsCompleteSql, latestComplianceCte } from '../course/learner-progress';
+import {
+  complianceCycleIsCompleteSql,
+  courseCertificateAvailableSql,
+  courseIsCompleteSql,
+  latestComplianceCte
+} from '../course/learner-progress';
 import { pathCourseCountSql } from '../learning-path/learning-path';
 
 export interface TEarnedCourseCertificate {
@@ -102,6 +107,11 @@ function completedWorkCtes({ orgId, profileId, certificatesEnabled }: GetEarnedC
     memberCompletedAt: sql`gm.completed_at`,
     complianceCycleComplete: complianceCycleIsCompleteSql(sql`lc`)
   });
+  const courseCertificateAvailable = courseCertificateAvailableSql({
+    certificatesEnabled,
+    courseCertificate: sql`c.certificate`,
+    memberCompletedAt: sql`gm.completed_at`
+  });
 
   return sql`
     ${latestComplianceCte(profileId)},
@@ -122,9 +132,7 @@ function completedWorkCtes({ orgId, profileId, certificatesEnabled }: GetEarnedC
         NULL::int AS course_count,
         NULL AS certificate_id,
         CASE WHEN c.type = 'COMPLIANCE' THEN last_completed.completed_at ELSE gm.completed_at END AS earned_at,
-        (${certificatesEnabled}
-          AND c.certificate->>'isDownloadable' = 'true'
-          AND gm.completed_at IS NOT NULL) AS certificate_available,
+        ${courseCertificateAvailable} AS certificate_available,
         last_completed.valid_until,
         COALESCE(last_completed.valid_until <= now(), false) AS is_expired
       FROM live_grant_courses lgc

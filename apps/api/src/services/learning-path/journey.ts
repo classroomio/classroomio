@@ -60,8 +60,9 @@ export function summarizeJourney(
 /**
  * A learner's path hub and in-course stepper: the path, every course in order
  * with live progress and lock state, the course to continue, and whether the
- * certificate can be downloaded. Progress is read live, like the enrolled feed,
- * so the hub and My Learning always agree; nothing is written.
+ * path and course certificates can be downloaded. Progress is read live, like
+ * the enrolled feed, so the hub and My Learning always agree; nothing is
+ * written.
  *
  * `member` is the membership the route middleware resolved. Org admins pass
  * through that middleware without one, so an admin who is also enrolled is
@@ -79,10 +80,12 @@ export async function getPathJourneyService(
       throw new AppError('You are not enrolled in this learning path', ErrorCodes.LEARNING_PATH_MEMBER_NOT_FOUND, 404);
     }
 
+    const certificatesEnabled = await orgHasCertificatesEnabled(path.organizationId);
     const journey = await getPathJourney({
       pathId: path.id,
       profileId,
-      sequentialUnlock: path.sequentialUnlock
+      sequentialUnlock: path.sequentialUnlock,
+      certificatesEnabled
     });
 
     // Same rules as evaluatePathCompletion: an empty path is never completed for the first time, a
@@ -96,7 +99,7 @@ export async function getPathJourneyService(
       currentCourseId
     } = summarizeJourney(journey.courses, { memberCompleted: activeMember.status === 'COMPLETED' });
 
-    const certificateEnabled = await isPathCertificateEnabled(path);
+    const certificateEnabled = certificatesEnabled && !!path.certificate?.isDownloadable;
     const certificateAvailable = certificateEnabled && (await hasIssuedPathCertificate(activeMember));
 
     return {
@@ -139,14 +142,4 @@ async function hasIssuedPathCertificate(member: TLearningPathMember): Promise<bo
   const issued = await getLearningPathCertificate(member.id);
 
   return !!issued;
-}
-
-/**
- * Whether completing the path earns a certificate: the path offers a
- * downloadable one and the org's plan includes certificates.
- */
-async function isPathCertificateEnabled(path: TLearningPath): Promise<boolean> {
-  if (!path.certificate?.isDownloadable) return false;
-
-  return orgHasCertificatesEnabled(path.organizationId);
 }

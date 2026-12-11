@@ -24,7 +24,9 @@
   } from '$features/course/utils/course-card-badges';
   import { currentOrg } from '$lib/utils/store/org';
   import { snackbar } from '$features/ui/snackbar/store';
-  import { currentlyLearningFeed, myLearningFeed } from '$features/lms/api/enrolled.svelte';
+  import { currentlyLearningFeed, myLearningFeed, toEnrolledScopeQuery } from '$features/lms/api/enrolled.svelte';
+  import { pendingInvitationsApi } from '$features/invite/api/pending-invitations.svelte';
+  import { isListFor } from '$lib/utils/functions/list-scope';
   import type { EnrolledItem, EnrolledPath } from '$features/lms/utils/types';
   import { toCourseLibraryItem } from '../utils/course-library';
   import {
@@ -59,7 +61,7 @@
 
   let view = $state<LearningPathView>('grid');
   let loadedListKey = '';
-  let loadedHeroOrgId = '';
+  let loadedHeroKey = '';
 
   const filters = $derived(parseMyLearningFilters(page.url.searchParams));
 
@@ -70,9 +72,14 @@
 
   const sortOptions = $derived(ENROLLED_SORT_BY.map((sort) => ({ value: sort, label: $t(SORT_LABEL_KEYS[sort]) })));
 
+  const enrolledQuery = $derived(toEnrolledQuery(filters));
+  const requestedScopeQuery = $derived(toEnrolledScopeQuery(enrolledQuery));
   const items = $derived(myLearningFeed.items);
   const isUnfiltered = $derived(isUnfilteredMyLearning(filters));
-  const isLibraryEmpty = $derived(items?.length === 0 && isUnfiltered && !myLearningFeed.loadFailed);
+  const isCurrentList = $derived(
+    isListFor(myLearningFeed.scope, { orgId: $currentOrg.id, query: requestedScopeQuery })
+  );
+  const isLibraryEmpty = $derived(isCurrentList && items?.length === 0 && isUnfiltered && !myLearningFeed.loadFailed);
 
   const heroItem = $derived(currentlyLearningFeed.loadFailed ? null : (currentlyLearningFeed.items?.[0] ?? null));
   const heroCourse = $derived(heroItem?.kind === 'course' ? toCourseLibraryItem(heroItem.data) : null);
@@ -100,20 +107,26 @@
 
   $effect(() => {
     const organizationId = $currentOrg.id;
+    const joinGeneration = pendingInvitationsApi.joinGeneration;
     if (!organizationId) return;
 
-    const listKey = `${organizationId}?${buildMyLearningSearchParams(filters).toString()}`;
+    const filterParams = buildMyLearningSearchParams(filters).toString();
+    const listKey = `${organizationId}?${filterParams}#${joinGeneration}`;
     if (listKey === loadedListKey) return;
 
     loadedListKey = listKey;
-    void myLearningFeed.load(organizationId, toEnrolledQuery(filters));
+    void myLearningFeed.load(organizationId, enrolledQuery);
   });
 
   $effect(() => {
     const organizationId = $currentOrg.id;
-    if (!organizationId || organizationId === loadedHeroOrgId) return;
+    const joinGeneration = pendingInvitationsApi.joinGeneration;
+    if (!organizationId) return;
 
-    loadedHeroOrgId = organizationId;
+    const heroKey = `${organizationId}#${joinGeneration}`;
+    if (heroKey === loadedHeroKey) return;
+
+    loadedHeroKey = heroKey;
     void currentlyLearningFeed.load(organizationId, { status: 'in_progress', limit: 1 });
   });
 
@@ -155,7 +168,7 @@
     const organizationId = $currentOrg.id;
     if (!organizationId) return;
 
-    void myLearningFeed.load(organizationId, toEnrolledQuery(filters));
+    void myLearningFeed.load(organizationId, enrolledQuery);
   }
 
   function setViewPreference(preference: LearningPathView) {

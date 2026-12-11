@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { journeyGet, recommendedGet } = vi.hoisted(() => ({
+const { journeyGet, recommendedGet, orgState } = vi.hoisted(() => ({
   journeyGet: vi.fn(),
-  recommendedGet: vi.fn()
+  recommendedGet: vi.fn(),
+  orgState: { id: 'org-1' }
 }));
 
 vi.mock('$lib/utils/services/api', () => {
@@ -37,7 +38,7 @@ vi.mock('$lib/utils/validation', () => ({ mapZodErrorsToTranslations: vi.fn() })
 vi.mock('$lib/utils/store/org', () => ({
   currentOrg: {
     subscribe(run: (value: { id: string }) => void) {
-      run({ id: 'org-1' });
+      run({ id: orgState.id });
 
       return () => {};
     }
@@ -93,6 +94,7 @@ function serveRecommended(paths: unknown[], catalogTotal: number) {
 beforeEach(() => {
   journeyGet.mockReset();
   recommendedGet.mockReset();
+  orgState.id = 'org-1';
   learnerPathStore.invalidateJourneyCache();
 });
 
@@ -169,6 +171,54 @@ describe('learnerPathStore.loadPathContext', () => {
     await learnerPathStore.loadPathContext('course-1');
 
     expect(learnerPathStore.pathContext).toBeNull();
+  });
+});
+
+describe('learnerPathStore journey cache', () => {
+  it('reuses a cached journey for the ribbon within the same organization', async () => {
+    serveJourney('path-a', 2);
+
+    await learnerPathStore.loadPathContext('course-1', 'PathA001');
+    await learnerPathStore.loadPathContext('course-2', 'PathA001');
+
+    expect(journeyGet).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads the journey again when the current organization changes', async () => {
+    serveJourney('path-a', 2);
+    await learnerPathStore.loadPathContext('course-1', 'PathA001');
+
+    orgState.id = 'org-2';
+    await learnerPathStore.loadPathContext('course-1', 'PathA001');
+
+    expect(journeyGet).toHaveBeenCalledTimes(2);
+  });
+
+  it('opens the path page from a fresh journey even when one is cached', async () => {
+    serveJourney('path-a', 2);
+    await learnerPathStore.loadPathContext('course-1', 'PathA001');
+
+    const courses = [journeyCourse(1, { status: 'COMPLETED', isComplete: true }), journeyCourse(2)];
+    journeyGet.mockResolvedValue({
+      json: async () => ({
+        success: true,
+        data: { path: { id: 'path-a', publicId: 'PathA001', name: 'Onboarding' }, courses, isComplete: false }
+      })
+    });
+    const journey = await learnerPathStore.ensureSelectedPath('PathA001');
+
+    expect(journeyGet).toHaveBeenCalledTimes(2);
+    expect(journey?.courses[0].isComplete).toBe(true);
+    expect(learnerPathStore.selectedJourney?.courses[0].isComplete).toBe(true);
+  });
+
+  it('serves the ribbon from the journey the path page last read', async () => {
+    serveJourney('path-a', 2);
+    await learnerPathStore.ensureSelectedPath('PathA001');
+
+    await learnerPathStore.loadPathContext('course-1', 'PathA001');
+
+    expect(journeyGet).toHaveBeenCalledTimes(1);
   });
 });
 

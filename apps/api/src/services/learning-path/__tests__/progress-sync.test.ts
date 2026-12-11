@@ -13,11 +13,17 @@ const mocks = vi.hoisted(() => ({
   getMemberCourseProgress: vi.fn(),
   upsertMemberCourseProgress: vi.fn(),
   updateMemberProgress: vi.fn(),
+  markMemberCompleted: vi.fn(),
   getLearningPathCertificate: vi.fn(),
-  orgHasCertificatesEnabled: vi.fn()
+  issueLearningPathCertificate: vi.fn(),
+  orgHasCertificatesEnabled: vi.fn(),
+  transaction: vi.fn(),
+  trackServerEvent: vi.fn()
 }));
 
-vi.mock('@cio/db/drizzle', () => ({ db: {} }));
+const tx = { id: 'completion-tx' };
+
+vi.mock('@cio/db/drizzle', () => ({ db: { transaction: mocks.transaction } }));
 
 vi.mock('@cio/db/queries/learning-path', () => ({
   listActivePathMemberIds: mocks.listActivePathMemberIds,
@@ -31,7 +37,17 @@ vi.mock('@cio/db/queries/learning-path', () => ({
   getMemberCourseProgress: mocks.getMemberCourseProgress,
   upsertMemberCourseProgress: mocks.upsertMemberCourseProgress,
   updateMemberProgress: mocks.updateMemberProgress,
-  getLearningPathCertificate: mocks.getLearningPathCertificate
+  markMemberCompleted: mocks.markMemberCompleted,
+  getLearningPathCertificate: mocks.getLearningPathCertificate,
+  issueLearningPathCertificate: mocks.issueLearningPathCertificate
+}));
+
+vi.mock('@cio/db/queries/organization', () => ({
+  getOrganizationById: vi.fn().mockResolvedValue({ id: 'org-1', name: 'Org' })
+}));
+
+vi.mock('@cio/core/services/learning-path/template-email', () => ({
+  enqueueWorkerTemplateEmail: vi.fn().mockResolvedValue(true)
 }));
 
 vi.mock('@cio/core/services/organization/plan-features', () => ({
@@ -39,10 +55,14 @@ vi.mock('@cio/core/services/organization/plan-features', () => ({
 }));
 
 vi.mock('@cio/jobs', () => ({ enqueueEmailSend: vi.fn(), isRedisConfigured: vi.fn().mockReturnValue(false) }));
-vi.mock('@cio/tracking', () => ({ trackServerEvent: vi.fn(), SERVER_EVENTS: {} }));
+vi.mock('@cio/tracking', () => ({
+  trackServerEvent: mocks.trackServerEvent,
+  SERVER_EVENTS: { COURSE_COMPLETED: 'course_completed', CERTIFICATE_ISSUED: 'certificate_issued' }
+}));
 
 import {
   reconcileLearningPathProgress,
+  runLearningPathProgressSyncJob,
   syncCourseProgressInLearningPaths,
   syncLearningPathMembersProgress,
   syncPathProgressForMember
@@ -68,7 +88,7 @@ describe('learning-path progress fan-out', () => {
 
     const result = await syncLearningPathMembersProgress({ pathId: PATH_ID });
 
-    expect(result).toEqual({ synced: 2, failed: 0 });
+    expect(result).toEqual({ synced: 2, failed: 0, failedProfileIds: [] });
     expect(mocks.getMemberByPathAndProfile.mock.calls.map((call) => call[1]).sort()).toEqual([
       'student-1',
       'student-2'
@@ -84,8 +104,33 @@ describe('learning-path progress fan-out', () => {
 
     const result = await syncLearningPathMembersProgress({ pathId: PATH_ID, profileIds: ['a', 'broken', 'b'] });
 
-    expect(result).toEqual({ synced: 2, failed: 1 });
+    expect(result).toEqual({ synced: 2, failed: 1, failedProfileIds: ['broken'] });
     expect(mocks.listActivePathMemberIds).not.toHaveBeenCalled();
+  });
+
+  it('fails a worker job after syncing everyone, narrowing its retry to the members that failed', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    mocks.getMemberByPathAndProfile.mockImplementation(async (_pathId: string, profileId: string) => {
+      if (profileId === 'broken') throw new Error('db blip');
+
+      return null;
+    });
+    const narrowRetryTo = vi.fn().mockResolvedValue(undefined);
+
+    await expect(
+      runLearningPathProgressSyncJob({ pathId: PATH_ID, profileIds: ['a', 'broken', 'b'] }, narrowRetryTo)
+    ).rejects.toThrow('failed for 1 of 3 members');
+    expect(mocks.getMemberByPathAndProfile).toHaveBeenCalledTimes(3);
+    expect(narrowRetryTo).toHaveBeenCalledWith(['broken']);
+  });
+
+  it('completes a worker job when every member synced', async () => {
+    const narrowRetryTo = vi.fn();
+
+    const result = await runLearningPathProgressSyncJob({ pathId: PATH_ID, profileIds: ['a'] }, narrowRetryTo);
+
+    expect(result).toEqual({ synced: 1, failed: 0, failedProfileIds: [] });
+    expect(narrowRetryTo).not.toHaveBeenCalled();
   });
 
   it('reconciles the members the reconcile query returns, over the configured windows', async () => {
@@ -140,6 +185,8 @@ describe('syncPathProgressForMember', () => {
     mocks.listCourseIdsWithLiveNonPathGrant.mockResolvedValue(new Set());
     mocks.getMemberCourseProgress.mockResolvedValue([]);
     mocks.orgHasCertificatesEnabled.mockResolvedValue(false);
+    mocks.markMemberCompleted.mockResolvedValue(true);
+    mocks.transaction.mockImplementation(async (callback: (client: unknown) => Promise<unknown>) => callback(tx));
   });
 
   it('keeps an empty course locked and not done until the learner reaches it', async () => {
@@ -172,11 +219,12 @@ describe('syncPathProgressForMember', () => {
     await syncPathProgressForMember(PATH_ID, 'student-1');
 
     expect(writtenStatus('pc-empty')).toMatchObject({ status: 'COMPLETED', progressPercent: 100 });
-    expect(mocks.updateMemberProgress).toHaveBeenCalledWith(
+    expect(mocks.markMemberCompleted).toHaveBeenCalledWith(
       'm-1',
-      expect.objectContaining({ status: 'COMPLETED', progressPercent: 100 }),
-      expect.anything()
+      expect.objectContaining({ completedCourseCount: 2, completedAt: expect.any(String) }),
+      tx
     );
+    expect(mocks.updateMemberProgress).not.toHaveBeenCalled();
   });
 
   it('opens a course the learner holds outside learning paths, whatever the order', async () => {
@@ -217,7 +265,12 @@ describe('syncPathProgressForMember', () => {
     await syncPathProgressForMember(PATH_ID, 'student-1');
 
     expect(writtenStatus('pc-new')).toMatchObject({ status: 'NOT_STARTED' });
-    expect(mocks.updateMemberProgress).not.toHaveBeenCalled();
+    expect(mocks.markMemberCompleted).not.toHaveBeenCalled();
+    expect(mocks.updateMemberProgress).toHaveBeenCalledWith(
+      'm-1',
+      { completedCourseCount: 1, currentCourseId: 'course-new', progressPercent: 100 },
+      tx
+    );
   });
 
   it('keeps a completed path complete when a course the member had completed is no longer done', async () => {
@@ -237,7 +290,11 @@ describe('syncPathProgressForMember', () => {
     await syncPathProgressForMember(PATH_ID, 'student-1');
 
     expect(writtenStatus('pc-a')).toMatchObject({ status: 'NOT_STARTED', completedAt: null });
-    expect(mocks.updateMemberProgress).not.toHaveBeenCalled();
+    expect(mocks.updateMemberProgress).toHaveBeenCalledWith(
+      'm-1',
+      { completedCourseCount: 0, currentCourseId: 'course-a', progressPercent: 100 },
+      tx
+    );
   });
 
   it('keeps a completed path complete when a newly published course locks an empty course again', async () => {
@@ -262,7 +319,134 @@ describe('syncPathProgressForMember', () => {
     await syncPathProgressForMember(PATH_ID, 'student-1');
 
     expect(writtenStatus('pc-empty')).toMatchObject({ status: 'LOCKED', completedAt: null });
-    expect(mocks.updateMemberProgress).not.toHaveBeenCalled();
+    expect(mocks.updateMemberProgress).toHaveBeenCalledWith(
+      'm-1',
+      expect.not.objectContaining({ status: expect.anything() }),
+      tx
+    );
+  });
+
+  it('resets an unfinished member when no course of the path is visible, without completing the path', async () => {
+    mocks.getMemberByPathAndProfile.mockResolvedValue({
+      id: 'm-1',
+      status: 'IN_PROGRESS',
+      completedAt: null,
+      progressPercent: 50,
+      completedCourseCount: 1,
+      currentCourseId: 'course-b'
+    });
+    mocks.listLearningPathCourses.mockResolvedValue([]);
+
+    await syncPathProgressForMember(PATH_ID, 'student-1');
+
+    expect(mocks.updateMemberProgress).toHaveBeenCalledWith(
+      'm-1',
+      { status: 'NOT_STARTED', completedAt: null, progressPercent: 0, completedCourseCount: 0, currentCourseId: null },
+      expect.anything()
+    );
+    expect(mocks.markMemberCompleted).not.toHaveBeenCalled();
+    expect(mocks.trackServerEvent).not.toHaveBeenCalled();
+  });
+
+  it('rewrites only the course rows whose values changed', async () => {
+    mocks.getMemberByPathAndProfile.mockResolvedValue({ id: 'm-1', status: 'IN_PROGRESS', completedAt: null });
+    mocks.listLearningPathCourses.mockResolvedValue([
+      { id: 'pc-a', courseId: 'course-a', order: 1 },
+      { id: 'pc-b', courseId: 'course-b', order: 2 }
+    ]);
+    mocks.getCourseCompletionStatsForProfile.mockImplementation(async (courseId: string) =>
+      courseId === 'course-a'
+        ? courseStats({ total: 2, completed: 2, isRecordedComplete: true })
+        : courseStats({ total: 2, completed: 1, isRecordedComplete: false })
+    );
+    const cachedA = {
+      learningPathCourseId: 'pc-a',
+      status: 'COMPLETED',
+      progressPercent: 100,
+      lessonsCompleted: 2,
+      lessonsTotal: 2,
+      exercisesCompleted: 0,
+      exercisesTotal: 0,
+      completedAt: '2026-09-01T00:00:00.000Z',
+      startedAt: '2026-08-01T00:00:00.000Z',
+      unlockedAt: '2026-08-01T00:00:00.000Z'
+    };
+    const staleB = {
+      learningPathCourseId: 'pc-b',
+      status: 'NOT_STARTED',
+      progressPercent: 0,
+      lessonsCompleted: 0,
+      lessonsTotal: 2,
+      exercisesCompleted: 0,
+      exercisesTotal: 0,
+      completedAt: null,
+      startedAt: null,
+      unlockedAt: '2026-09-01T00:00:00.000Z'
+    };
+    mocks.getMemberCourseProgress.mockResolvedValue([cachedA, staleB]);
+
+    await syncPathProgressForMember(PATH_ID, 'student-1');
+
+    expect(mocks.upsertMemberCourseProgress).toHaveBeenCalledTimes(1);
+    expect(writtenStatus('pc-b')).toMatchObject({
+      status: 'IN_PROGRESS',
+      progressPercent: 50,
+      lessonsCompleted: 1,
+      unlockedAt: '2026-09-01T00:00:00.000Z',
+      startedAt: expect.any(String)
+    });
+  });
+
+  it('records the completion and certificate in one transaction, and announces it only after', async () => {
+    const order: string[] = [];
+    mocks.getMemberByPathAndProfile.mockResolvedValue({ id: 'm-1', status: 'IN_PROGRESS', completedAt: null });
+    mocks.listLearningPathCourses.mockResolvedValue([{ id: 'pc-a', courseId: 'course-a', order: 1 }]);
+    mocks.getCourseCompletionStatsForProfile.mockResolvedValue(
+      courseStats({ total: 2, completed: 2, isRecordedComplete: true })
+    );
+    mocks.getLearningPathById.mockResolvedValue({ ...sequentialPath, certificate: { isDownloadable: true } });
+    mocks.orgHasCertificatesEnabled.mockResolvedValue(true);
+    mocks.getLearningPathCertificate.mockResolvedValue(null);
+    mocks.issueLearningPathCertificate.mockResolvedValue({ certificateId: 'cert-1' });
+    mocks.transaction.mockImplementation(async (callback: (client: unknown) => Promise<unknown>) => {
+      const result = await callback(tx);
+      order.push('commit');
+
+      return result;
+    });
+    mocks.trackServerEvent.mockImplementation(() => order.push('event'));
+
+    await syncPathProgressForMember(PATH_ID, 'student-1');
+
+    expect(mocks.transaction).toHaveBeenCalledOnce();
+    expect(mocks.markMemberCompleted).toHaveBeenCalledWith('m-1', expect.anything(), tx);
+    expect(mocks.issueLearningPathCertificate).toHaveBeenCalledWith(
+      expect.objectContaining({ learningPathMemberId: 'm-1' }),
+      tx
+    );
+    expect(order).toEqual(['commit', 'event', 'event']);
+  });
+
+  it('announces nothing when an overlapping sync recorded the completion first, but keeps the certificate', async () => {
+    mocks.getMemberByPathAndProfile.mockResolvedValue({ id: 'm-1', status: 'IN_PROGRESS', completedAt: null });
+    mocks.listLearningPathCourses.mockResolvedValue([{ id: 'pc-a', courseId: 'course-a', order: 1 }]);
+    mocks.getCourseCompletionStatsForProfile.mockResolvedValue(
+      courseStats({ total: 2, completed: 2, isRecordedComplete: true })
+    );
+    mocks.getLearningPathById.mockResolvedValue({ ...sequentialPath, certificate: { isDownloadable: true } });
+    mocks.orgHasCertificatesEnabled.mockResolvedValue(true);
+    mocks.getLearningPathCertificate.mockResolvedValue({ certificateId: 'cert-1' });
+    mocks.markMemberCompleted.mockResolvedValue(false);
+
+    await syncPathProgressForMember(PATH_ID, 'student-1');
+
+    expect(mocks.trackServerEvent).not.toHaveBeenCalled();
+    expect(mocks.getLearningPathCertificate).toHaveBeenCalledWith('m-1', tx);
+    expect(mocks.updateMemberProgress).toHaveBeenCalledWith(
+      'm-1',
+      { completedCourseCount: 1, currentCourseId: 'course-a', progressPercent: 100 },
+      tx
+    );
   });
 });
 

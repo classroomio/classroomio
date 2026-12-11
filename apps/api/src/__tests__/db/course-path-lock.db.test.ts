@@ -174,9 +174,10 @@ describe.skipIf(!shouldRun)('a learning path locks its later courses at the plai
     await db
       .insert(schema.lessonCompletion)
       .values({ lessonId: firstCourse.lessonId, profileId: studentId, isComplete: true });
+    const completedAt = new Date().toISOString();
     await db
       .update(schema.groupmember)
-      .set({ completedAt: new Date().toISOString() })
+      .set({ completedAt })
       .where(and(eq(schema.groupmember.groupId, firstCourse.groupId), eq(schema.groupmember.profileId, studentId)));
 
     const second = await contentLocks(secondCourse.id, studentId);
@@ -203,7 +204,7 @@ describe.skipIf(!shouldRun)('a learning path locks its later courses at the plai
     await joinPath(pathOnlyId);
 
     const unlockedFor = async (profileId: string) => {
-      const journey = await getPathJourney({ pathId, profileId, sequentialUnlock: true });
+      const journey = await getPathJourney({ pathId, profileId, sequentialUnlock: true, certificatesEnabled: false });
 
       return journey.courses.map((course) => course.isUnlocked);
     };

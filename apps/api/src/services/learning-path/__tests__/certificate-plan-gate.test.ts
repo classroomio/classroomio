@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   listCourseIdsWithLiveNonPathGrant: vi.fn(),
   getCourseCompletionStatsForProfile: vi.fn(),
   updateMemberProgress: vi.fn(),
+  markMemberCompleted: vi.fn(),
   getLearningPathCertificate: vi.fn(),
   issueLearningPathCertificate: vi.fn(),
   getOrganizationById: vi.fn(),
@@ -36,6 +37,7 @@ vi.mock('@cio/db/queries/learning-path', () => ({
   listCourseIdsWithLiveNonPathGrant: mocks.listCourseIdsWithLiveNonPathGrant,
   getCourseCompletionStatsForProfile: mocks.getCourseCompletionStatsForProfile,
   updateMemberProgress: mocks.updateMemberProgress,
+  markMemberCompleted: mocks.markMemberCompleted,
   getLearningPathCertificate: mocks.getLearningPathCertificate,
   issueLearningPathCertificate: mocks.issueLearningPathCertificate
 }));
@@ -105,7 +107,14 @@ const mockMember = {
   removedAt: null
 };
 
-const COMPLETED_MEMBER = { ...mockMember, status: 'COMPLETED', completedAt: '2026-01-01T00:00:00.000Z' };
+const COMPLETED_MEMBER = {
+  ...mockMember,
+  status: 'COMPLETED',
+  completedAt: '2026-01-01T00:00:00.000Z',
+  progressPercent: 100,
+  completedCourseCount: 1,
+  currentCourseId: 'c-1'
+};
 
 function pathCourse(courseId: string, order: number) {
   return { id: `pc-${courseId}`, courseId, order };
@@ -135,6 +144,7 @@ describe('certificate plan gate', () => {
     mocks.getCourseCompletionStatsForProfile.mockResolvedValue(courseStats(true));
     mocks.getOrganizationById.mockResolvedValue({ id: 'org-1', name: 'Org' });
     mocks.getActiveOrganizationMemberIdByOrgAndProfile.mockResolvedValue(1);
+    mocks.markMemberCompleted.mockResolvedValue(true);
   });
 
   it('marks the path complete but skips issuance when the plan disables certificates', async () => {
@@ -146,11 +156,13 @@ describe('certificate plan gate', () => {
     expect(result.certificateId).toBeNull();
     expect(mocks.orgHasCertificatesEnabled).toHaveBeenCalledWith('org-1');
     expect(mocks.issueLearningPathCertificate).not.toHaveBeenCalled();
-    expect(mocks.updateMemberProgress).toHaveBeenCalledWith(
+    expect(mocks.markMemberCompleted).toHaveBeenCalledWith(
       'm-1',
-      expect.objectContaining({ status: 'COMPLETED' }),
+      expect.objectContaining({ completedCourseCount: 1, currentCourseId: 'c-1' }),
       tx
     );
+    expect(mocks.updateMemberProgress).not.toHaveBeenCalled();
+    expect(mocks.transaction).not.toHaveBeenCalled();
   });
 
   it('issues the certificate when the plan enables certificates', async () => {
@@ -226,8 +238,21 @@ describe('certificate plan gate', () => {
     const result = await evaluatePathCompletion(PATH_ID, 'student-1', tx as never, { recordActivity: false });
 
     expect(result.isComplete).toBe(true);
+    expect(mocks.markMemberCompleted).not.toHaveBeenCalled();
     expect(mocks.updateMemberProgress).not.toHaveBeenCalled();
     expect(mocks.trackServerEvent).not.toHaveBeenCalled();
+  });
+
+  it('sends no completion email or events when an overlapping evaluation recorded the completion first', async () => {
+    mocks.orgHasCertificatesEnabled.mockResolvedValue(true);
+    mocks.getLearningPathCertificate.mockResolvedValue({ certificateId: 'cert-1' });
+    mocks.markMemberCompleted.mockResolvedValue(false);
+
+    const result = await evaluatePathCompletion(PATH_ID, 'student-1', tx as never, { recordActivity: false });
+
+    expect(result).toMatchObject({ isComplete: true, certificateId: 'cert-1' });
+    expect(mocks.trackServerEvent).not.toHaveBeenCalled();
+    expect(mocks.enqueueWorkerTemplateEmail).not.toHaveBeenCalled();
   });
 
   it('keeps a completed member complete when the path gains a course they have not done', async () => {
@@ -247,7 +272,11 @@ describe('certificate plan gate', () => {
       certificateId: 'cert-1',
       progressPercent: 100
     });
-    expect(mocks.updateMemberProgress).not.toHaveBeenCalled();
+    expect(mocks.updateMemberProgress).toHaveBeenCalledWith(
+      'm-1',
+      { completedCourseCount: 1, currentCourseId: 'c-new', progressPercent: 100 },
+      tx
+    );
     expect(mocks.trackServerEvent).not.toHaveBeenCalled();
   });
 
@@ -264,7 +293,12 @@ describe('certificate plan gate', () => {
     const result = await evaluatePathCompletion(PATH_ID, 'student-1', tx as never);
 
     expect(result.certificateId).toBe('cert-2');
-    expect(mocks.updateMemberProgress).toHaveBeenCalledWith('m-1', { lastActivityAt: expect.any(String) }, tx);
+    expect(mocks.updateMemberProgress).toHaveBeenCalledWith(
+      'm-1',
+      { completedCourseCount: 1, currentCourseId: 'c-new', progressPercent: 100, lastActivityAt: expect.any(String) },
+      tx
+    );
+    expect(mocks.trackServerEvent).not.toHaveBeenCalled();
   });
 
   it('keeps a completed path complete when a course the member had completed is no longer complete', async () => {
@@ -279,7 +313,11 @@ describe('certificate plan gate', () => {
     const result = await evaluatePathCompletion(PATH_ID, 'student-1', tx as never, { recordActivity: false });
 
     expect(result).toMatchObject({ isComplete: true, certificateId: 'cert-1', progressPercent: 100 });
-    expect(mocks.updateMemberProgress).not.toHaveBeenCalled();
+    expect(mocks.updateMemberProgress).toHaveBeenCalledWith(
+      'm-1',
+      { completedCourseCount: 1, currentCourseId: 'c-2', progressPercent: 100 },
+      tx
+    );
     expect(mocks.issueLearningPathCertificate).not.toHaveBeenCalled();
   });
 
@@ -292,7 +330,11 @@ describe('certificate plan gate', () => {
     const result = await evaluatePathCompletion(PATH_ID, 'student-1', tx as never, { recordActivity: false });
 
     expect(result).toMatchObject({ isComplete: true, certificateId: 'cert-1' });
-    expect(mocks.updateMemberProgress).not.toHaveBeenCalled();
+    expect(mocks.updateMemberProgress).toHaveBeenCalledWith(
+      'm-1',
+      { completedCourseCount: 0, currentCourseId: null, progressPercent: 100 },
+      tx
+    );
   });
 
   it('never completes a path with no published courses for a member who has not finished it', async () => {
@@ -306,7 +348,24 @@ describe('certificate plan gate', () => {
     const result = await evaluatePathCompletion(PATH_ID, 'student-1', tx as never, { recordActivity: false });
 
     expect(result.isComplete).toBe(false);
-    expect(mocks.updateMemberProgress).not.toHaveBeenCalled();
+    expect(mocks.markMemberCompleted).not.toHaveBeenCalled();
+    expect(mocks.updateMemberProgress).toHaveBeenCalledWith(
+      'm-1',
+      { status: 'NOT_STARTED', completedAt: null, progressPercent: 0, completedCourseCount: 0, currentCourseId: null },
+      tx
+    );
+  });
+
+  it('opens its own transaction for the completion write and certificate when given no client', async () => {
+    mocks.orgHasCertificatesEnabled.mockResolvedValue(true);
+    mocks.getLearningPathCertificate.mockResolvedValue(null);
+    mocks.issueLearningPathCertificate.mockResolvedValue({ certificateId: 'cert-1' });
+
+    await evaluatePathCompletion(PATH_ID, 'student-1');
+
+    expect(mocks.transaction).toHaveBeenCalledOnce();
+    expect(mocks.markMemberCompleted).toHaveBeenCalledWith('m-1', expect.anything(), tx);
+    expect(mocks.issueLearningPathCertificate).toHaveBeenCalledWith(expect.anything(), tx);
   });
 
   it('blocks certificate download when the plan disables certificates', async () => {

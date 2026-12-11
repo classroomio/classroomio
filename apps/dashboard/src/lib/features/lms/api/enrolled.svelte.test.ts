@@ -19,7 +19,7 @@ vi.mock('$lib/utils/services/api', () => {
   return { BaseApiWithErrors, classroomio: { organization: { enrolled: { $get: enrolledGet } } } };
 });
 
-import { EnrolledFeed } from './enrolled.svelte';
+import { EnrolledFeed, toEnrolledScopeQuery } from './enrolled.svelte';
 
 type FeedItem = { kind: 'course' | 'learning_path'; data: { id: string } };
 
@@ -109,6 +109,23 @@ describe('EnrolledFeed.load', () => {
     await load;
 
     expect(keys(feed)).toEqual(['learning_path:p2']);
+  });
+});
+
+describe('toEnrolledScopeQuery', () => {
+  it('keys the unfiltered query as an empty string and drops empty fields', () => {
+    expect(toEnrolledScopeQuery({})).toBe('');
+    expect(toEnrolledScopeQuery({ search: '' })).toBe('');
+  });
+
+  it('matches the scope a load records, so a page can tell whether the stored list is for its query', async () => {
+    enrolledGet.mockResolvedValue(feedResponse([], 1, 1));
+    const query = { search: 'react', status: 'in_progress' as const };
+
+    await feed.load('org-1', query);
+
+    expect(feed.scope).toEqual({ orgId: 'org-1', query: toEnrolledScopeQuery(query) });
+    expect(toEnrolledScopeQuery(query)).toBe('search=react&status=in_progress');
   });
 });
 

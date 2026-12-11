@@ -177,6 +177,10 @@ vi.mock('@cio/core/services/organization/supersede-invites', () => ({
   )
 }));
 
+vi.mock('@api/services/learning-path/progress-sync-jobs', () => ({
+  scheduleLearningPathProgressSync: vi.fn()
+}));
+
 vi.mock('@api/services/course/compliance', () => ({
   emitComplianceEnrollmentEvents: vi.fn().mockResolvedValue(undefined),
   ensureComplianceEnrollmentRecordsForProfiles: vi.fn().mockResolvedValue({ createdCount: 0, createdRecords: [] })

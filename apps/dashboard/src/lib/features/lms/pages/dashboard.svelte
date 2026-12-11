@@ -8,6 +8,7 @@
   import { learnerPathStore } from '$features/learning-path/api/learning-path.svelte';
   import { lmsExercisesApi } from '$features/lms/api/exercises.svelte';
   import { homeFeed } from '$features/lms/api/enrolled.svelte';
+  import { pendingInvitationsApi } from '$features/invite/api/pending-invitations.svelte';
   import { CourseCardLoader } from '$features/course/components';
   import { locale, t } from '$lib/utils/functions/translations';
   import { currentOrg, currentOrgDomain } from '$lib/utils/store/org';
@@ -148,9 +149,10 @@
   $effect(() => {
     const profileId = $profile.id;
     const organizationId = $currentOrg.id;
+    const joinGeneration = pendingInvitationsApi.joinGeneration;
     if (!profileId || !organizationId) return;
 
-    const homeKey = `${profileId}:${organizationId}`;
+    const homeKey = `${profileId}:${organizationId}#${joinGeneration}`;
     if (homeKey === loadedHomeKey) return;
 
     loadedHomeKey = homeKey;

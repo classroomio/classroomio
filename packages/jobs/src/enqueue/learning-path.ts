@@ -46,16 +46,32 @@ export async function enqueuePathBulkEnroll(
   return job.id;
 }
 
+/** How long a path-wide progress sync waits for more changes to the same path before it runs. */
+export const LEARNING_PATH_SYNC_DEBOUNCE_MS = 5_000;
+
+/**
+ * Debounces path-wide syncs of one path: the job waits `LEARNING_PATH_SYNC_DEBOUNCE_MS`, and an add
+ * while it waits replaces it, so a burst of changes (a bulk publish) runs once on the final state. An
+ * add while it runs is kept and runs after it. Once the job finishes, the next add starts a new one.
+ */
+export function buildPathWideSyncJobOptions(pathId: string): JobsOptions {
+  return {
+    delay: LEARNING_PATH_SYNC_DEBOUNCE_MS,
+    deduplication: { id: `learning-path-progress-sync_${pathId}`, replace: true, keepLastIfActive: true }
+  };
+}
+
 /**
  * Enqueue a learning-path progress sync. Idempotent to run twice: each run
- * re-derives the cache from lesson completions and submissions.
+ * re-derives the cache from lesson completions and submissions. A sync of the
+ * whole path (no `profileIds`) is debounced per path.
  */
 export async function enqueueLearningPathProgressSync(payload: TLearningPathProgressSyncPayload): Promise<string> {
-  const job = await getQueue(QUEUE_NAMES.maintenance).add(
-    JOB_NAMES.maintenance.learningPathProgressSync,
-    payload,
-    QUEUE_DEFAULTS[QUEUE_NAMES.maintenance]
-  );
+  const debounceOptions = payload.profileIds ? {} : buildPathWideSyncJobOptions(payload.pathId);
+  const job = await getQueue(QUEUE_NAMES.maintenance).add(JOB_NAMES.maintenance.learningPathProgressSync, payload, {
+    ...QUEUE_DEFAULTS[QUEUE_NAMES.maintenance],
+    ...debounceOptions
+  });
 
   return job.id ?? '';
 }

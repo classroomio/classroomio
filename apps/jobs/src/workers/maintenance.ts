@@ -8,7 +8,7 @@ import { sendInstanceTelemetry } from '@cio/core/services/instance-telemetry';
 import { reconcileCourseRolesToOrgRole } from '@cio/core/services/organization/course-roles';
 import {
   reconcileLearningPathProgress,
-  syncLearningPathMembersProgress
+  runLearningPathProgressSyncJob
 } from '@cio/core/services/learning-path/progress-sync';
 import { pruneDeadLetterJobsOlderThan, reapStuckHlsEncodes, reapStuckMediaJobs } from '@cio/db/queries';
 import { deleteExpiredWebhookEvents, listWebhookIdsWithDueDeliveries } from '@cio/db/queries/webhook';
@@ -159,7 +159,11 @@ const worker = new Worker(
 
     if (job.name === JOB_NAMES.maintenance.learningPathProgressSync) {
       const data = ZLearningPathProgressSyncPayload.parse(job.data ?? {});
-      const result = await syncLearningPathMembersProgress(data);
+      const narrowRetryTo = async (profileIds: string[]) => {
+        log.warn('learning-path-progress-sync-partial', { pathId: data.pathId, failedProfileIds: profileIds });
+        await job.updateData({ ...data, profileIds });
+      };
+      const result = await runLearningPathProgressSyncJob(data, narrowRetryTo);
       log.info('learning-path-progress-sync-done', { pathId: data.pathId, ...result });
       return result;
     }

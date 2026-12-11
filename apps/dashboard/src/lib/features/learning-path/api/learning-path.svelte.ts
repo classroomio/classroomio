@@ -462,6 +462,8 @@ class LearnerPathStore extends BaseApiWithErrors {
 
   // Journey cache keyed by path id and publicId
   private journeyCache = new Map<string, PathJourney>();
+  /** The organization whose journeys `journeyCache` holds. */
+  private journeyCacheOrgId: string | null = null;
 
   pathContext = $state<CourseInPathContext | null>(null);
   pathContextSettled = $state(false);
@@ -501,7 +503,7 @@ class LearnerPathStore extends BaseApiWithErrors {
     this.selectedJourneyLoaded = false;
     this.selectedJourneyForbidden = false;
     try {
-      const journey = await this.fetchJourney(pathId, requestSeq);
+      const journey = await this.fetchJourney(pathId, { requestSeq, fresh: true });
       if (requestSeq !== this.journeyRequestSeq) return null;
 
       this.selectedJourney = journey;
@@ -512,8 +514,28 @@ class LearnerPathStore extends BaseApiWithErrors {
     }
   }
 
-  private async fetchJourney(pathId: string, requestSeq?: number): Promise<PathJourney | null> {
-    const cached = this.journeyCache.get(pathId);
+  /** Empties the journey cache when the current organization is not the one that filled it; returns the current organization id. */
+  private syncJourneyCacheOrg(): string {
+    const orgId = get(currentOrg).id;
+    if (orgId !== this.journeyCacheOrgId) {
+      this.journeyCache.clear();
+      this.journeyCacheOrgId = orgId;
+    }
+
+    return orgId;
+  }
+
+  /**
+   * Reads a path's journey, from the cache unless `fresh` is set, and caches the result for the
+   * organization that was current when the request started.
+   */
+  private async fetchJourney(
+    pathId: string,
+    options: { requestSeq?: number; fresh?: boolean } = {}
+  ): Promise<PathJourney | null> {
+    const { requestSeq, fresh = false } = options;
+    const orgId = this.syncJourneyCacheOrg();
+    const cached = fresh ? undefined : this.journeyCache.get(pathId);
     if (cached) return cached;
 
     const response = await this.execute<GetPathJourneyRequest>({
@@ -529,6 +551,7 @@ class LearnerPathStore extends BaseApiWithErrors {
     });
     const journey = response?.data ?? null;
     if (!journey) return null;
+    if (this.syncJourneyCacheOrg() !== orgId) return journey;
 
     this.journeyCache.set(journey.path.id, journey);
     if (journey.path.publicId) this.journeyCache.set(journey.path.publicId, journey);

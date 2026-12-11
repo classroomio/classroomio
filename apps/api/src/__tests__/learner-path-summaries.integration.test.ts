@@ -97,7 +97,10 @@ describeDb('getLearnerPathSummaries', () => {
         [pathB, memberB]
       ]) {
         const summary = summaries.find((entry) => entry.pathId === pathId)!;
-        const journey = await getPathJourney({ pathId, profileId: studentId, sequentialUnlock: true }, tx);
+        const journey = await getPathJourney(
+          { pathId, profileId: studentId, sequentialUnlock: true, certificatesEnabled: false },
+          tx
+        );
 
         // The shared course appears once per path, not once per path that holds it.
         expect(summary.courses.map((course) => course.courseId)).toEqual(
@@ -130,7 +133,10 @@ describeDb('getLearnerPathSummaries', () => {
 
       await recordCourseCompletion(tx, firstMemberId, AT);
       const after = await getLearnerPathSummaries({ orgId, profileId: studentId, limit: 10 }, tx);
-      const journey = await getPathJourney({ pathId, profileId: studentId, sequentialUnlock: true }, tx);
+      const journey = await getPathJourney(
+        { pathId, profileId: studentId, sequentialUnlock: true, certificatesEnabled: false },
+        tx
+      );
 
       expect(after[0].courses.map((course) => course.isComplete)).toEqual([true, true]);
       expect(after[0].courses.map((course) => course.isComplete)).toEqual(
