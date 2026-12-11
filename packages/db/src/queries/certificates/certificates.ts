@@ -98,8 +98,8 @@ type TCompletedWorkRow =
  * course due again. A path counts while its member row is `COMPLETED`,
  * which is never reverted once set; the download guard reads the same flag. `certificate_available` mirrors the
  * download guards: the plan includes certificates, the item allows downloads,
- * and the learner met the course rule or, for a path, holds a valid issued
- * certificate.
+ * and the learner met the course rule (with no revoked latest certificate) or,
+ * for a path, holds a valid issued certificate.
  */
 function completedWorkCtes({ orgId, profileId, certificatesEnabled }: GetEarnedCertificatesOptions): SQL {
   const courseIsComplete = courseIsCompleteSql({
@@ -110,7 +110,9 @@ function completedWorkCtes({ orgId, profileId, certificatesEnabled }: GetEarnedC
   const courseCertificateAvailable = courseCertificateAvailableSql({
     certificatesEnabled,
     courseCertificate: sql`c.certificate`,
-    memberCompletedAt: sql`gm.completed_at`
+    memberCompletedAt: sql`gm.completed_at`,
+    courseId: sql`c.id`,
+    profileId
   });
 
   return sql`

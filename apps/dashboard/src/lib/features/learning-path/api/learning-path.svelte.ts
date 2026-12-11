@@ -435,6 +435,8 @@ class LearnerPathStore extends BaseApiWithErrors {
   selectedJourneyLoaded = $state(false);
 
   selectedJourneyForbidden = $state(false);
+  /** True when the last selected-journey request failed on a server or network error. */
+  selectedJourneyLoadFailed = $state(false);
 
   explorePaths = $state<ExplorePathItem[]>([]);
   /** The organization `explorePaths` belongs to. */
@@ -502,13 +504,15 @@ class LearnerPathStore extends BaseApiWithErrors {
     const requestSeq = ++this.journeyRequestSeq;
     this.selectedJourneyLoaded = false;
     this.selectedJourneyForbidden = false;
+    this.selectedJourneyLoadFailed = false;
     try {
       const journey = await this.fetchJourney(pathId, { requestSeq, fresh: true });
       if (requestSeq !== this.journeyRequestSeq) return null;
 
-      this.selectedJourney = journey;
+      const fallbackJourney = this.selectedJourneyLoadFailed ? (this.journeyCache.get(pathId) ?? null) : null;
+      this.selectedJourney = journey ?? fallbackJourney;
 
-      return journey;
+      return this.selectedJourney;
     } finally {
       this.selectedJourneyLoaded = true;
     }
@@ -546,6 +550,8 @@ class LearnerPathStore extends BaseApiWithErrors {
 
         if (isNotPathMemberError(result)) {
           this.selectedJourneyForbidden = true;
+        } else if (result.status === undefined || result.status >= 500) {
+          this.selectedJourneyLoadFailed = true;
         }
       }
     });

@@ -50,9 +50,10 @@ export interface TPathCoursePublishOptions {
 /**
  * Publishes the path's unpublished courses that the actor teaches or administers.
  * A course that cannot go live (a template, a compliance course without a deadline,
- * a paid course without a payment link) stays unpublished. Schedules the progress sync of the paths
- * holding them once every publish has committed, so no sync sees part of the set. Never throws;
- * returns the published course ids.
+ * a paid course without a payment link) stays unpublished. Schedules the path-wide progress sync of
+ * the paths holding them once, after every publish has committed. A learner's own sync between two
+ * publishes sees only the courses live at that moment, as with any publish. Never throws; returns
+ * the published course ids.
  */
 export async function publishPathCourses(
   pathId: string,

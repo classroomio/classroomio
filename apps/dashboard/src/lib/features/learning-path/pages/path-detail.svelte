@@ -88,23 +88,29 @@
   }
 </script>
 
+{#snippet loadFailed()}
+  <Empty
+    icon={PathIcon}
+    title={$t('learningPath.workspace.load_failed_title')}
+    description={$t('learningPath.workspace.load_failed_description')}
+  >
+    {#snippet children()}
+      <Button onclick={retryJourney} disabled={learnerPathStore.isLoading}>
+        {$t('certificates.retry')}
+      </Button>
+    {/snippet}
+  </Empty>
+{/snippet}
+
 {#if !journey && !loadSettled}
   <div class="flex min-h-64 items-center justify-center">
     <Spinner />
   </div>
+{:else if !journey && learnerPathStore.selectedJourneyLoadFailed}
+  {@render loadFailed()}
 {:else if previewPath}
   {#if learnerPathStore.selectedJourneyLoaded && !learnerPathStore.selectedJourneyForbidden}
-    <Empty
-      icon={PathIcon}
-      title={$t('learningPath.workspace.load_failed_title')}
-      description={$t('learningPath.workspace.load_failed_description')}
-    >
-      {#snippet children()}
-        <Button onclick={retryJourney} disabled={learnerPathStore.isLoading}>
-          {$t('certificates.retry')}
-        </Button>
-      {/snippet}
-    </Empty>
+    {@render loadFailed()}
   {:else}
     <div class="flex min-h-64 items-center justify-center">
       <Spinner />

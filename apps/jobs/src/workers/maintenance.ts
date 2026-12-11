@@ -23,6 +23,7 @@ import { purgeExpiredDeletedBlocks, pruneLessonRevisions } from '@cio/db/queries
 import { runScormRetention } from '@cio/core/services/activity/retention';
 import {
   JOB_NAMES,
+  LEARNING_PATH_SYNC_RETRY_DELAY_MS,
   QUEUE_NAMES,
   ZAnalyticsDailyRollupPayload,
   ZAssetStorageCleanupPayload,
@@ -39,6 +40,7 @@ import {
   ZScormRetentionPayload,
   createRedisConnection,
   enqueueEmailSend,
+  enqueueLearningPathProgressSync,
   enqueueWebhookDelivery
 } from '@cio/jobs';
 
@@ -159,11 +161,14 @@ const worker = new Worker(
 
     if (job.name === JOB_NAMES.maintenance.learningPathProgressSync) {
       const data = ZLearningPathProgressSyncPayload.parse(job.data ?? {});
-      const narrowRetryTo = async (profileIds: string[]) => {
+      const retryFailedMembers = async (profileIds: string[]) => {
         log.warn('learning-path-progress-sync-partial', { pathId: data.pathId, failedProfileIds: profileIds });
-        await job.updateData({ ...data, profileIds });
+        await enqueueLearningPathProgressSync(
+          { pathId: data.pathId, profileIds },
+          { delay: LEARNING_PATH_SYNC_RETRY_DELAY_MS }
+        );
       };
-      const result = await runLearningPathProgressSyncJob(data, narrowRetryTo);
+      const result = await runLearningPathProgressSyncJob(data, retryFailedMembers);
       log.info('learning-path-progress-sync-done', { pathId: data.pathId, ...result });
       return result;
     }

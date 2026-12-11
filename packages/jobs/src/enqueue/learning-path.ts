@@ -61,16 +61,24 @@ export function buildPathWideSyncJobOptions(pathId: string): JobsOptions {
   };
 }
 
+/** How long the retry job for the members a path-wide sync failed waits before it runs. */
+export const LEARNING_PATH_SYNC_RETRY_DELAY_MS = 60_000;
+
 /**
  * Enqueue a learning-path progress sync. Idempotent to run twice: each run
  * re-derives the cache from lesson completions and submissions. A sync of the
- * whole path (no `profileIds`) is debounced per path.
+ * whole path (no `profileIds`) is debounced per path; a sync of given members
+ * is a job of its own. `options` override the defaults.
  */
-export async function enqueueLearningPathProgressSync(payload: TLearningPathProgressSyncPayload): Promise<string> {
+export async function enqueueLearningPathProgressSync(
+  payload: TLearningPathProgressSyncPayload,
+  options: JobsOptions = {}
+): Promise<string> {
   const debounceOptions = payload.profileIds ? {} : buildPathWideSyncJobOptions(payload.pathId);
   const job = await getQueue(QUEUE_NAMES.maintenance).add(JOB_NAMES.maintenance.learningPathProgressSync, payload, {
     ...QUEUE_DEFAULTS[QUEUE_NAMES.maintenance],
-    ...debounceOptions
+    ...debounceOptions,
+    ...options
   });
 
   return job.id ?? '';

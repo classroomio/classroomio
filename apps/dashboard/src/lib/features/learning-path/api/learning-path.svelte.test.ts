@@ -13,11 +13,24 @@ vi.mock('$lib/utils/services/api', () => {
     success = false;
     errors: Record<string, string> = {};
 
-    async execute({ requestFn }: { requestFn: () => Promise<{ json: () => Promise<unknown> }> }) {
-      const response = await requestFn();
-      const result = (await response.json()) as { success: boolean };
+    async execute({
+      requestFn,
+      onError
+    }: {
+      requestFn: () => Promise<{ status?: number; json: () => Promise<unknown> }>;
+      onError?: (error: { message: string; status?: number; code?: string }) => void;
+    }) {
+      try {
+        const response = await requestFn();
+        const result = (await response.json()) as { success: boolean; code?: string };
+        if (result.success) return result;
 
-      return result.success ? result : undefined;
+        onError?.({ message: 'failed', status: response.status, code: result.code });
+      } catch (error) {
+        onError?.({ message: error instanceof Error ? error.message : 'failed' });
+      }
+
+      return undefined;
     }
   }
 
@@ -210,6 +223,43 @@ describe('learnerPathStore journey cache', () => {
     expect(journeyGet).toHaveBeenCalledTimes(2);
     expect(journey?.courses[0].isComplete).toBe(true);
     expect(learnerPathStore.selectedJourney?.courses[0].isComplete).toBe(true);
+  });
+
+  it('keeps the cached journey on the path page when a fresh read fails on the server', async () => {
+    serveJourney('path-a', 2);
+    await learnerPathStore.loadPathContext('course-1', 'PathA001');
+    journeyGet.mockResolvedValue({ status: 500, json: async () => ({ success: false }) });
+
+    const journey = await learnerPathStore.ensureSelectedPath('PathA001');
+
+    expect(journey?.path.id).toBe('path-a');
+    expect(learnerPathStore.selectedJourney?.path.id).toBe('path-a');
+    expect(learnerPathStore.selectedJourneyLoadFailed).toBe(true);
+  });
+
+  it('reports a network failure with no cached journey as a failed load, not a missing path', async () => {
+    journeyGet.mockRejectedValue(new Error('offline'));
+
+    const journey = await learnerPathStore.ensureSelectedPath('PathA001');
+
+    expect(journey).toBeNull();
+    expect(learnerPathStore.selectedJourney).toBeNull();
+    expect(learnerPathStore.selectedJourneyLoadFailed).toBe(true);
+  });
+
+  it('clears the path page on a not-found answer, without reporting a failed load', async () => {
+    serveJourney('path-a', 2);
+    await learnerPathStore.loadPathContext('course-1', 'PathA001');
+    journeyGet.mockResolvedValue({
+      status: 404,
+      json: async () => ({ success: false, code: 'LEARNING_PATH_MEMBER_NOT_FOUND' })
+    });
+
+    const journey = await learnerPathStore.ensureSelectedPath('PathA001');
+
+    expect(journey).toBeNull();
+    expect(learnerPathStore.selectedJourney).toBeNull();
+    expect(learnerPathStore.selectedJourneyLoadFailed).toBe(false);
   });
 
   it('serves the ribbon from the journey the path page last read', async () => {

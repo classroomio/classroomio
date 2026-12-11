@@ -238,4 +238,32 @@ describe.skipIf(!shouldRun)('a learning path locks its later courses at the plai
     expect(await cachedStatus(directId)).toBe('NOT_STARTED');
     expect(await cachedStatus(pathOnlyId)).toBe('LOCKED');
   });
+
+  it('runs overlapping progress syncs of one learner one after the other, leaving one cache row per course', async () => {
+    const studentId = await createStudent('overlapping-syncs');
+    await joinPath(studentId);
+
+    await Promise.all([
+      syncCourseProgressInLearningPaths(firstCourse.id, studentId),
+      syncCourseProgressInLearningPaths(secondCourse.id, studentId),
+      syncCourseProgressInLearningPaths(firstCourse.id, studentId)
+    ]);
+
+    const rows = await db
+      .select({ courseId: schema.learningPathCourse.courseId, status: schema.learningPathMemberCourse.status })
+      .from(schema.learningPathMemberCourse)
+      .innerJoin(
+        schema.learningPathMember,
+        eq(schema.learningPathMember.id, schema.learningPathMemberCourse.learningPathMemberId)
+      )
+      .innerJoin(
+        schema.learningPathCourse,
+        eq(schema.learningPathCourse.id, schema.learningPathMemberCourse.learningPathCourseId)
+      )
+      .where(eq(schema.learningPathMember.profileId, studentId));
+    const statusByCourse = Object.fromEntries(rows.map((row) => [row.courseId, row.status]));
+
+    expect(rows).toHaveLength(2);
+    expect(statusByCourse).toEqual({ [firstCourse.id]: 'NOT_STARTED', [secondCourse.id]: 'LOCKED' });
+  });
 });

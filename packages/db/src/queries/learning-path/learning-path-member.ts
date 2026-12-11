@@ -689,6 +689,30 @@ export async function updateMemberProgress(
   }
 }
 
+/**
+ * Locks a member row until the transaction ends, so progress syncs of one member run one at a time.
+ * Returns the row as committed by any sync that held the lock before, or null if the member was removed.
+ */
+export async function lockMemberForProgressSync(
+  memberId: string,
+  dbClient: DbOrTxClient
+): Promise<TLearningPathMember | null> {
+  try {
+    const [member] = await dbClient
+      .select()
+      .from(schema.learningPathMember)
+      .where(and(eq(schema.learningPathMember.id, memberId), isNull(schema.learningPathMember.removedAt)))
+      .for('update');
+
+    return member || null;
+  } catch (error) {
+    console.error('lockMemberForProgressSync error:', error);
+    throw new Error(
+      `Failed to lock member "${memberId}" for progress sync: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
 export interface TMemberCompletionFields {
   completedAt: string;
   completedCourseCount: number;

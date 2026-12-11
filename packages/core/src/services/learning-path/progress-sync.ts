@@ -9,6 +9,7 @@ import {
   issueLearningPathCertificate,
   listActivePathMemberIds,
   listMembersForProgressReconcile,
+  lockMemberForProgressSync,
   markMemberCompleted,
   updateMemberProgress,
   upsertMemberCourseProgress
@@ -193,7 +194,8 @@ function isCompletedRowCurrent(member: TLearningPathMember, progress: TMemberPat
 /**
  * Writes a finished member's row (COMPLETED at 100%, with the live course count and current course)
  * and, when `issuesCertificate`, issues their certificate if they have none. `isFirstCompletion` is
- * true only for the call that moved the row to COMPLETED, so overlapping syncs announce it once.
+ * true only for the call that moved the row to COMPLETED, so overlapping syncs announce it once;
+ * `completedAt` is the one stored on the row.
  */
 async function recordPathCompletion(
   path: TLearningPath,
@@ -209,14 +211,85 @@ async function recordPathCompletion(
   const isFirstCompletion = isRecordedComplete
     ? false
     : await markMemberCompleted(member.id, { ...progress, completedAt }, dbClient);
-
-  if (!isFirstCompletion && !isCompletedRowCurrent(member, progress)) {
-    await updateMemberProgress(member.id, { ...progress, progressPercent: 100 }, dbClient);
-  }
+  const needsProgressWrite = !isFirstCompletion && !isCompletedRowCurrent(member, progress);
+  const updatedRow = needsProgressWrite
+    ? await updateMemberProgress(member.id, { ...progress, progressPercent: 100 }, dbClient)
+    : null;
+  const recordedCompletedAt = updatedRow?.completedAt ?? completedAt;
 
   const certificateId = issuesCertificate ? await ensurePathCertificate(path, member.id, profileId, dbClient) : null;
 
-  return { isFirstCompletion, completedAt, certificateId };
+  return { isFirstCompletion, completedAt: recordedCompletedAt, certificateId };
+}
+
+interface TMemberPathEvaluation {
+  result: TPathCompletionResult;
+  firstCompletion: { certificateId: string | null } | null;
+}
+
+/**
+ * Writes the member row for the given course states: COMPLETED (with the certificate) when every
+ * course is done or the member already completed the path, otherwise the live status and percent.
+ * Announces nothing; `firstCompletion` is set when this call recorded the first completion.
+ */
+async function recordMemberPathState(
+  path: TLearningPath,
+  member: TLearningPathMember,
+  profileId: string,
+  states: TPathCourseState[],
+  recordActivity: boolean,
+  dbClient: DbOrTxClient
+): Promise<TMemberPathEvaluation> {
+  const completedCount = states.filter((state) => state.isDone).length;
+  const currentCourseId = (states.find((state) => !state.isDone) ?? states.at(-1))?.pathCourse.courseId ?? null;
+  const progressPercent = states.length > 0 ? Math.round((completedCount * 100) / states.length) : 0;
+  const isComplete = states.length > 0 && completedCount === states.length;
+  const nowIso = new Date().toISOString();
+  const activityPatch = recordActivity ? { lastActivityAt: nowIso } : {};
+  const progress: TMemberPathProgress = { completedCourseCount: completedCount, currentCourseId, ...activityPatch };
+
+  if (isComplete || member.status === 'COMPLETED') {
+    const certificatesEnabled = await orgHasCertificatesEnabled(path.organizationId);
+    const issuesCertificate = certificatesEnabled && Boolean(path.certificate?.isDownloadable);
+    const completion = await recordPathCompletion(path, member, profileId, progress, issuesCertificate, dbClient);
+    const firstCompletion = completion.isFirstCompletion ? { certificateId: completion.certificateId } : null;
+
+    return {
+      result: {
+        isComplete: true,
+        completedAt: completion.completedAt,
+        certificateId: completion.certificateId,
+        progressPercent: 100
+      },
+      firstCompletion
+    };
+  }
+
+  const newStatus = completedCount > 0 ? 'IN_PROGRESS' : 'NOT_STARTED';
+
+  await updateMemberProgress(
+    member.id,
+    { ...progress, status: newStatus, completedAt: null, progressPercent },
+    dbClient
+  );
+
+  return {
+    result: { isComplete: false, completedAt: null, certificateId: null, progressPercent },
+    firstCompletion: null
+  };
+}
+
+function announceFirstCompletion(
+  path: TLearningPath,
+  memberId: string,
+  profileId: string,
+  evaluation: TMemberPathEvaluation | null
+): void {
+  if (!evaluation?.firstCompletion) {
+    return;
+  }
+
+  announcePathCompletion(path, memberId, profileId, evaluation.firstCompletion.certificateId);
 }
 
 /**
@@ -242,47 +315,13 @@ export async function evaluatePathCompletion(
   }
 
   const states = courseStates ?? (await evaluatePathCourses(path, profileId, dbClient));
-  const completedCount = states.filter((state) => state.isDone).length;
-  const currentCourseId = (states.find((state) => !state.isDone) ?? states.at(-1))?.pathCourse.courseId ?? null;
-  const progressPercent = states.length > 0 ? Math.round((completedCount * 100) / states.length) : 0;
-  const isComplete = states.length > 0 && completedCount === states.length;
-  const nowIso = new Date().toISOString();
-  const activityPatch = recordActivity ? { lastActivityAt: nowIso } : {};
-  const progress: TMemberPathProgress = { completedCourseCount: completedCount, currentCourseId, ...activityPatch };
+  const recordState = (client: DbOrTxClient) =>
+    recordMemberPathState(path, member, profileId, states, recordActivity, client);
+  const evaluation = dbClient === db ? await db.transaction(recordState) : await recordState(dbClient);
 
-  if (isComplete || member.status === 'COMPLETED') {
-    const certificatesEnabled = await orgHasCertificatesEnabled(path.organizationId);
-    const issuesCertificate = certificatesEnabled && Boolean(path.certificate?.isDownloadable);
-    const recordCompletion = (client: DbOrTxClient) =>
-      recordPathCompletion(path, member, profileId, progress, issuesCertificate, client);
-    const completion = dbClient === db ? await db.transaction(recordCompletion) : await recordCompletion(dbClient);
+  announceFirstCompletion(path, member.id, profileId, evaluation);
 
-    if (completion.isFirstCompletion) {
-      announcePathCompletion(path, member.id, profileId, completion.certificateId);
-    }
-
-    return {
-      isComplete: true,
-      completedAt: completion.completedAt,
-      certificateId: completion.certificateId,
-      progressPercent: 100
-    };
-  }
-
-  const newStatus = completedCount > 0 ? 'IN_PROGRESS' : 'NOT_STARTED';
-
-  await updateMemberProgress(
-    member.id,
-    { ...progress, status: newStatus, completedAt: null, progressPercent },
-    dbClient
-  );
-
-  return {
-    isComplete: false,
-    completedAt: null,
-    certificateId: null,
-    progressPercent
-  };
+  return evaluation.result;
 }
 
 /**
@@ -348,28 +387,24 @@ function isCourseRowCurrent(cached: TLearningPathMemberCourse, courseRow: TCours
 }
 
 /**
- * Synchronizes the member progress cache for every course learners see in a learning path, writing
- * only rows whose values changed, then evaluates path completion once. Course rows follow the
- * learner's current state; a completed member stays completed (see `evaluatePathCompletion`).
+ * Locks the member row, then writes the course rows whose values changed and the member row, from
+ * data read after the lock. Returns null when the member was removed meanwhile.
  */
-export async function syncPathProgressForMember(
-  pathId: string,
+async function syncLockedMemberProgress(
+  path: TLearningPath,
+  memberId: string,
   profileId: string,
-  dbClient: DbOrTxClient = db,
-  { recordActivity = false }: TProgressSyncOptions = {}
-): Promise<void> {
-  const path = await getLearningPathById(pathId, dbClient);
-  const member = path ? await getMemberByPathAndProfile(path.id, profileId, dbClient) : null;
+  recordActivity: boolean,
+  dbClient: DbOrTxClient
+): Promise<TMemberPathEvaluation | null> {
+  const member = await lockMemberForProgressSync(memberId, dbClient);
 
-  if (!path || !member) {
-    return;
+  if (!member) {
+    return null;
   }
 
-  const [states, cachedRows] = await Promise.all([
-    evaluatePathCourses(path, profileId, dbClient),
-    getMemberCourseProgress(member.id, dbClient)
-  ]);
-
+  const states = await evaluatePathCourses(path, profileId, dbClient);
+  const cachedRows = await getMemberCourseProgress(member.id, dbClient);
   const cachedByPathCourseId = new Map(cachedRows.map((row) => [row.learningPathCourseId, row]));
   const nowIso = new Date().toISOString();
 
@@ -384,7 +419,34 @@ export async function syncPathProgressForMember(
     await upsertMemberCourseProgress(member.id, state.pathCourse.id, courseRow, dbClient);
   }
 
-  await evaluatePathCompletion(path.id, profileId, dbClient, { recordActivity, courseStates: states });
+  return recordMemberPathState(path, member, profileId, states, recordActivity, dbClient);
+}
+
+/**
+ * Synchronizes the member progress cache for every course learners see in a learning path, writing
+ * only rows whose values changed, then evaluates path completion once. Overlapping syncs of one
+ * member run one after the other, in one transaction unless the caller passes its own. Course rows
+ * follow the learner's current state; a completed member stays completed (see
+ * `evaluatePathCompletion`). A first completion is announced after the write.
+ */
+export async function syncPathProgressForMember(
+  pathId: string,
+  profileId: string,
+  dbClient: DbOrTxClient = db,
+  { recordActivity = false }: TProgressSyncOptions = {}
+): Promise<void> {
+  const path = await getLearningPathById(pathId, dbClient);
+  const member = path ? await getMemberByPathAndProfile(path.id, profileId, dbClient) : null;
+
+  if (!path || !member) {
+    return;
+  }
+
+  const syncMember = (client: DbOrTxClient) =>
+    syncLockedMemberProgress(path, member.id, profileId, recordActivity, client);
+  const evaluation = dbClient === db ? await db.transaction(syncMember) : await syncMember(dbClient);
+
+  announceFirstCompletion(path, member.id, profileId, evaluation);
 }
 
 /** Members synced in parallel by a path-wide or reconcile run. */
@@ -448,12 +510,13 @@ export async function syncLearningPathMembersProgress({
 }
 
 /**
- * Worker entry for a path progress sync. Syncs every member first; if any failed, hands their ids to
- * `narrowRetryTo` (so a queue retry covers only them) and then throws, so the queue retries the job.
+ * Worker entry for a path progress sync. Syncs every member first. When some fail, a path-wide job
+ * hands their ids to `retryFailedMembers` (a separate retry job) and completes, so its dedup id never
+ * carries a narrowed payload; a job for given members throws so the queue retries the same members.
  */
 export async function runLearningPathProgressSyncJob(
   payload: TLearningPathProgressSyncPayload,
-  narrowRetryTo: (profileIds: string[]) => Promise<void>
+  retryFailedMembers: (profileIds: string[]) => Promise<void>
 ): Promise<TPathMembersSyncResult> {
   const result = await syncLearningPathMembersProgress(payload);
 
@@ -461,7 +524,11 @@ export async function runLearningPathProgressSyncJob(
     return result;
   }
 
-  await narrowRetryTo(result.failedProfileIds);
+  if (!payload.profileIds) {
+    await retryFailedMembers(result.failedProfileIds);
+
+    return result;
+  }
 
   const attempted = result.synced + result.failed;
   throw new Error(

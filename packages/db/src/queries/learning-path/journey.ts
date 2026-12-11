@@ -125,7 +125,9 @@ export async function getPathJourney(
   const certificateAvailable = courseCertificateAvailableSql({
     certificatesEnabled,
     courseCertificate: sql`c.certificate`,
-    memberCompletedAt: sql`gm.completed_at`
+    memberCompletedAt: sql`gm.completed_at`,
+    courseId: sql`c.id`,
+    profileId
   });
 
   try {

@@ -213,6 +213,27 @@ describe.skipIf(!hasDatabase)('getPathJourney (database)', () => {
     });
   }, 30000);
 
+  it('offers no course certificate while the latest one issued is revoked, and offers it again once reinstated', async () => {
+    await withScenario(async (tx, scenario) => {
+      const { excel } = scenario.courses;
+      await allowCertificateDownloads(tx, [excel.courseId]);
+      await tx.execute(sql`
+        INSERT INTO course_certificate_issue (course_id, profile_id, cycle_number, status, revoked_at)
+        VALUES (${excel.courseId}, ${scenario.ada}, 1, 'revoked', now())
+      `);
+
+      const whileRevoked = await readScenarioJourney(tx, scenario);
+      await tx.execute(sql`
+        UPDATE course_certificate_issue SET status = 'valid', revoked_at = NULL
+        WHERE course_id = ${excel.courseId} AND profile_id = ${scenario.ada}
+      `);
+      const afterReinstate = await readScenarioJourney(tx, scenario);
+
+      expect(certificateAvailability(whileRevoked)[0]).toEqual(['Excel', false]);
+      expect(certificateAvailability(afterReinstate)[0]).toEqual(['Excel', true]);
+    });
+  }, 30000);
+
   it('unlocks every course when the path is not sequential', async () => {
     await withScenario(async (tx, scenario) => {
       const journey = await readScenarioJourney(tx, scenario, false);

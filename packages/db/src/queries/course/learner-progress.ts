@@ -129,19 +129,29 @@ export function courseIsCompleteSql(columns: {
 
 /**
  * Whether a learner can download a course's certificate now: the plan includes
- * certificates, the course allows downloads, and the learner's completion was
- * recorded. `groupmember.completed_at` is never cleared, so a certificate once
- * earned stays available after staff change the course's items. Same rule as
- * the Certificates page and the course card.
+ * certificates, the course allows downloads, the learner's completion was
+ * recorded, and their latest issued certificate for the course is not revoked
+ * (reinstating restores it). `groupmember.completed_at` is never cleared, so a
+ * certificate once earned stays available after staff change the course's
+ * items. Same rule as the course certificate download guard.
  */
 export function courseCertificateAvailableSql(columns: {
   certificatesEnabled: boolean;
   courseCertificate: SQL;
   memberCompletedAt: SQL;
+  courseId: SQL;
+  profileId: string;
 }): SQL {
   return sql`(${columns.certificatesEnabled}
     AND ${columns.courseCertificate}->>'isDownloadable' = 'true'
-    AND ${columns.memberCompletedAt} IS NOT NULL)`;
+    AND ${columns.memberCompletedAt} IS NOT NULL
+    AND NOT COALESCE((
+      SELECT cci.revoked_at IS NOT NULL
+      FROM ${schema.courseCertificateIssue} cci
+      WHERE cci.course_id = ${columns.courseId} AND cci.profile_id = ${columns.profileId}
+      ORDER BY cci.cycle_number DESC
+      LIMIT 1
+    ), false))`;
 }
 
 /**

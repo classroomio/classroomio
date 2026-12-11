@@ -4,7 +4,12 @@ const mocks = vi.hoisted(() => ({
   isRedisConfigured: vi.fn(),
   enqueueLearningPathProgressSync: vi.fn(),
   syncLearningPathMembersProgress: vi.fn(),
-  listPathIdsContainingCourse: vi.fn()
+  listPathIdsContainingCourse: vi.fn(),
+  queueAdd: vi.fn()
+}));
+
+vi.mock('../../../../../../packages/jobs/dist/queues/factories.js', () => ({
+  getQueue: () => ({ add: mocks.queueAdd })
 }));
 
 vi.mock('@cio/jobs', () => ({
@@ -166,5 +171,38 @@ describe('scheduleCoursePathsProgressSync', () => {
       expect.any(Error)
     );
     vi.useRealTimers();
+  });
+});
+
+describe('enqueueLearningPathProgressSync', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.queueAdd.mockResolvedValue({ id: 'job-1' });
+  });
+
+  async function loadEnqueue() {
+    const jobs = await vi.importActual<typeof import('@cio/jobs')>('@cio/jobs');
+
+    return jobs.enqueueLearningPathProgressSync;
+  }
+
+  it('debounces a whole-path sync under the path dedup id', async () => {
+    const enqueue = await loadEnqueue();
+
+    await enqueue({ pathId: 'path-a' });
+
+    expect(mocks.queueAdd.mock.calls[0][2]).toMatchObject({
+      deduplication: { id: 'learning-path-progress-sync_path-a', replace: true, keepLastIfActive: true }
+    });
+  });
+
+  it('enqueues a retry of given members as its own job, with the requested delay', async () => {
+    const enqueue = await loadEnqueue();
+
+    await enqueue({ pathId: 'path-a', profileIds: ['broken'] }, { delay: 60_000 });
+
+    const options = mocks.queueAdd.mock.calls[0][2];
+    expect(options.deduplication).toBeUndefined();
+    expect(options.delay).toBe(60_000);
   });
 });
