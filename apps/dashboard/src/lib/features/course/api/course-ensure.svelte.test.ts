@@ -217,4 +217,45 @@ describe('CourseApi.ensureCourse', () => {
     expect(api.course?.id).toBe('course-b');
     expect(getCourse).toHaveBeenCalledTimes(2);
   });
+
+  it('does not count a successful load of a course the user left as a failed attempt', async () => {
+    const pendingLoads: Array<() => void> = [];
+    getCourse.mockImplementation(({ param }) => {
+      if (param.courseId === 'course-a') return Promise.resolve(okResponse(param.courseId));
+
+      return new Promise((resolve) => {
+        pendingLoads.push(() => resolve(okResponse(param.courseId)));
+      });
+    });
+    const api = new CourseApi();
+
+    await api.ensureCourse('course-a', 'profile-1');
+    for (let cycle = 0; cycle < 3; cycle++) {
+      const pendingCourseB = api.ensureCourse('course-b', 'profile-1');
+      await api.ensureCourse('course-a', 'profile-1');
+      pendingLoads.shift()?.();
+      await pendingCourseB;
+    }
+
+    const callsBefore = getCourse.mock.calls.length;
+    const pendingCourseB = api.ensureCourse('course-b', 'profile-1');
+    pendingLoads.shift()?.();
+    const result = await pendingCourseB;
+
+    expect(getCourse.mock.calls.length).toBe(callsBefore + 1);
+    expect(result?.id).toBe('course-b');
+    expect(api.loadError).toBeNull();
+  });
+
+  it('lets a refresh reload a course that was applied from preloaded data', async () => {
+    getCourse.mockImplementation(async ({ param }) => okResponse(param.courseId));
+    const api = new CourseApi();
+
+    await api.ensureCourse('course-a', 'profile-1');
+    api.setCourse(courseOf('course-b') as never, 'profile-1');
+    const refreshed = await api.refreshCourse('course-b', 'profile-1');
+
+    expect(refreshed?.id).toBe('course-b');
+    expect(getCourse).toHaveBeenLastCalledWith(expect.objectContaining({ param: { courseId: 'course-b' } }));
+  });
 });

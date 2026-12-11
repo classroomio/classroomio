@@ -383,7 +383,9 @@ export class CourseApi extends BaseApiWithErrors {
     const request = (async () => {
       const course = await this.get(courseId, { selectsCourse: true });
       if (course?.id !== courseId) {
-        this.recordCourseLoadFailure(courseId);
+        const abandonedWithoutError =
+          this.selectedCourseId !== courseId && !this.lastFetchErrorByCourseId.has(courseId);
+        if (!abandonedWithoutError) this.recordCourseLoadFailure(courseId);
 
         return null;
       }
@@ -736,6 +738,7 @@ export class CourseApi extends BaseApiWithErrors {
   setCourse(data: Course, profileId: string) {
     if (!data || !(Object.values(data) && Object.values(data).length)) return;
 
+    this.selectedCourseId = data.id;
     this.isNotFound = false;
     this.isForbidden = false;
     this.loadError = null;
