@@ -2,6 +2,7 @@ import { getYoutubeVideoId, isValidYoutubeUrl } from '@cio/utils';
 import type { LandingHeroVideo } from '@cio/ui/custom/org-landing-page';
 import type { THeroVideo, TPublicHeroVideo } from '@cio/utils/validation/media';
 import { mintHlsCookie, resolveHlsUrl } from '$features/course/components/lesson/video/hls-playback';
+import { presignApi } from '$features/course/api/presign.svelte';
 import { t } from '$lib/utils/functions/translations';
 
 type PickedVideo = THeroVideo & { watchEnforced?: boolean };
@@ -38,17 +39,26 @@ export function toLandingHeroVideo(video: TPublicHeroVideo | null | undefined): 
   return { ...video, playLabel: t.get('landing_hero_video.play') };
 }
 
+async function presignUploadLink(key: string): Promise<string | null> {
+  const urls = await presignApi.getVideoDownloadUrls([key]);
+
+  return urls[key] ?? null;
+}
+
 /**
  * A stored hero video, played in an editor preview by a signed-in member of the organization.
- * An HLS upload mints the member's playback cookie before it loads.
+ * An HLS upload mints the member's playback cookie before it loads. A plain upload gets a fresh
+ * download link on play, because the stored one is empty or has expired.
  */
 export function previewLandingHeroVideo(video: THeroVideo | null | undefined): LandingHeroVideo | undefined {
-  if (!video?.link) return undefined;
+  const uploadKey = video?.type === 'upload' && video.key ? video.key : null;
+  if (!video || (!video.link && !uploadKey)) return undefined;
 
   const hls = video.type === 'upload' && isHlsLink(video);
   const assetId = video.assetId;
   const url = hls ? resolveHlsUrl(video.link) : video.link;
   const onBeforeHlsLoad = hls && assetId ? () => mintHlsCookie(assetId) : undefined;
+  const resolveUrl = !hls && uploadKey ? () => presignUploadLink(uploadKey) : undefined;
 
   return {
     type: video.type,
@@ -57,7 +67,8 @@ export function previewLandingHeroVideo(video: THeroVideo | null | undefined): L
     thumbnailUrl: getHeroVideoThumbnail(video),
     title: video.metadata?.title ?? video.fileName ?? null,
     playLabel: t.get('landing_hero_video.play'),
-    onBeforeHlsLoad
+    onBeforeHlsLoad,
+    resolveUrl
   };
 }
 

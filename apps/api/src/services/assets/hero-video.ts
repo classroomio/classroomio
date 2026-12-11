@@ -151,7 +151,10 @@ function heroVideoFromAsset(asset: TAsset): THeroVideo {
     };
   }
 
-  const type = asset.provider === 'youtube' || asset.provider === 'vimeo' ? asset.provider : 'generic';
+  const type =
+    asset.provider === 'youtube' || asset.provider === 'vimeo' || asset.provider === 'google_drive'
+      ? asset.provider
+      : 'generic';
 
   return {
     type,

@@ -20,6 +20,7 @@
   let { video, class: className = '', size = 'lg' }: Props = $props();
 
   let playing = $state(false);
+  let resolvedUrl = $state<string | null>(null);
 
   const isYoutube = $derived(video.type === 'youtube' || (video.type === 'generic' && isValidYoutubeUrl(video.url)));
   const isVimeo = $derived(video.type === 'vimeo' || (video.type === 'generic' && isValidVimeoUrl(video.url)));
@@ -38,7 +39,11 @@
     return `${url}${separator}autoplay=1`;
   }
 
-  function play() {
+  async function play() {
+    if (video.resolveUrl) {
+      resolvedUrl = await video.resolveUrl().catch(() => null);
+    }
+
     playing = true;
   }
 </script>
@@ -97,7 +102,7 @@
         class="ui:absolute ui:inset-0 ui:flex ui:items-center ui:[&>*]:w-full"
         source={{
           type: video.type,
-          url: video.url,
+          url: resolvedUrl ?? video.url,
           hls: video.hls,
           metadata: { thumbnailUrl: video.thumbnailUrl ?? undefined, title: video.title ?? undefined }
         }}

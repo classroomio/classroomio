@@ -334,6 +334,8 @@ export type LandingHeroVideo = {
   playLabel?: string;
   /** Prepares HLS playback (for example by minting a playback cookie) before the player loads. */
   onBeforeHlsLoad?: () => Promise<HlsCookieGrant | void>;
+  /** Fetches a fresh playback link when the visitor presses play, for links that expire. Falls back to `url`. */
+  resolveUrl?: () => Promise<string | null>;
 };
 
 export type LandingPageHero = {

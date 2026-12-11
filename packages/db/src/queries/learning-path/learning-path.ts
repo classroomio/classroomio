@@ -479,6 +479,7 @@ export async function listPublicLearningPaths(
             selfEnrollment: schema.learningPath.selfEnrollment,
             landingPage: schema.learningPath.landingPage,
             displayOrder: schema.learningPath.displayOrder,
+            createdAt: schema.learningPath.createdAt,
             courseCount: courseCountSql
           })
           .from(schema.learningPath)

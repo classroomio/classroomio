@@ -16,35 +16,30 @@
   import { FEATURED_LEARNING_PATH_LIMIT } from '@cio/utils/validation/learning-path';
   import { orgApi } from '$features/org/api/org.svelte';
   import type { OrgPublicLearningPaths } from '$features/org/utils/types';
-
-  interface OrderedPathItem {
-    id: string;
-    name: string;
-    coverImage: string;
-  }
+  import type { FeaturedPathItem, FeaturedPathsDraft } from '$features/settings/utils/types';
 
   interface Props {
     markDirty?: () => void;
-    registerSaveHandler?: (fn: (() => Promise<boolean> | void) | null) => void;
+    featuredPathsDraft?: FeaturedPathsDraft | null;
+    onFeaturedPathsDraftChange?: (draft: FeaturedPathsDraft) => void;
   }
 
-  let { markDirty, registerSaveHandler }: Props = $props();
+  let { markDirty, featuredPathsDraft = null, onFeaturedPathsDraftChange }: Props = $props();
 
-  type DndEvent = CustomEvent<{ items: OrderedPathItem[] }>;
+  type DndEvent = CustomEvent<{ items: FeaturedPathItem[] }>;
 
   const FLIP_DURATION_MS = 200;
 
   let publishedPaths = $state<OrgPublicLearningPaths>([]);
-  let selectedPaths = $state<OrderedPathItem[]>([]);
+  let selectedPaths = $state<FeaturedPathItem[]>([]);
   let isLoadingPaths = $state(false);
   let hasLoadFailed = $state(false);
   let loadedSiteName = $state<string | null>(null);
-  let hasSelectionChanged = $state(false);
 
   let popoverOpen = $state(false);
   let searchQuery = $state('');
 
-  let itemsBeforeDrag: OrderedPathItem[] = [];
+  let itemsBeforeDrag: FeaturedPathItem[] = [];
 
   const siteName = $derived($currentOrg.siteName || page.params.slug || '');
 
@@ -60,18 +55,13 @@
   const isAtLimit = $derived(selectedPaths.length >= FEATURED_LEARNING_PATH_LIMIT);
 
   $effect(() => {
-    registerSaveHandler?.(persistSelection);
-    return () => registerSaveHandler?.(null);
-  });
-
-  $effect(() => {
     if (!siteName || loadedSiteName === siteName) return;
 
     loadedSiteName = siteName;
     void loadPublishedPaths();
   });
 
-  function toOrderedItem(path: OrgPublicLearningPaths[number]): OrderedPathItem {
+  function toOrderedItem(path: OrgPublicLearningPaths[number]): FeaturedPathItem {
     return { id: path.id, name: path.name, coverImage: path.coverImage ?? '' };
   }
 
@@ -85,11 +75,14 @@
 
     try {
       const paths = await orgApi.listPublishedLearningPathsForOrdering(siteName);
-      publishedPaths = paths;
-      selectedPaths = paths
+      const draft = featuredPathsDraft?.siteName === siteName ? featuredPathsDraft : null;
+      const savedSelection = paths
         .filter((path) => typeof path.displayOrder === 'number')
         .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0))
         .map(toOrderedItem);
+
+      publishedPaths = paths;
+      selectedPaths = draft ? [...draft.paths] : savedSelection;
     } catch {
       hasLoadFailed = true;
     } finally {
@@ -109,6 +102,7 @@
       .filter((path) => path !== null);
     const others = publishedPaths
       .filter((path) => !selectedIds.includes(path.id))
+      .sort(byNewestFirst)
       .map((path) => ({ ...path, displayOrder: null }));
     const landingPaths = [...featured, ...others];
 
@@ -116,9 +110,13 @@
     orgApi.hasMorePublicLearningPaths = landingPaths.length > FEATURED_LEARNING_PATH_LIMIT;
   }
 
+  function byNewestFirst(a: OrgPublicLearningPaths[number], b: OrgPublicLearningPaths[number]) {
+    return b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id);
+  }
+
   function recordChange() {
     updatePreview();
-    hasSelectionChanged = true;
+    onFeaturedPathsDraftChange?.({ siteName, paths: [...selectedPaths] });
     markDirty?.();
   }
 
@@ -167,18 +165,6 @@
     if (!orderChanged) return;
 
     recordChange();
-  }
-
-  async function persistSelection(): Promise<boolean> {
-    if (!hasSelectionChanged) return true;
-
-    const orders = selectedPaths.map((path, order) => ({ id: path.id, order }));
-    const result = await orgApi.reorderPublishedLearningPaths(orders);
-    if (!result) return false;
-
-    hasSelectionChanged = false;
-    void orgApi.refreshPublicLearningPaths(siteName);
-    return true;
   }
 </script>
 

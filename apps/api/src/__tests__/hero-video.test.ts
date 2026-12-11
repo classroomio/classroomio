@@ -131,6 +131,17 @@ describe('buildHeroVideoFromInput', () => {
     });
   });
 
+  it('keeps a Google Drive library video as a Drive video', async () => {
+    const driveUrl = 'https://drive.google.com/file/d/abc123/preview';
+    vi.mocked(getAssetsByIds).mockResolvedValue([
+      hlsAsset({ provider: 'google_drive', hlsManifestKey: null, storageKey: null, sourceUrl: driveUrl })
+    ]);
+
+    const video = await buildHeroVideoFromInput({ assetId: ASSET_ID }, ORG_ID);
+
+    expect(video).toMatchObject({ type: 'google_drive', link: driveUrl, assetId: ASSET_ID });
+  });
+
   it('rejects a library id from another organization', async () => {
     vi.mocked(getAssetsByIds).mockResolvedValue([]);
 

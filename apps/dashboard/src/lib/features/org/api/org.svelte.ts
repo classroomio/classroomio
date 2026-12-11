@@ -473,7 +473,7 @@ class OrgApi extends BaseApiWithErrors {
   }
 
   /**
-   * Lists published learning paths for the manual ordering editor (up to 100)
+   * Lists every published learning path for the manual ordering editor, a page at a time
    * Keeps the landing-page preview state (`publicLearningPaths`) untouched.
    * @param siteName Organization site name
    * @returns Published learning paths in their current display order
@@ -483,19 +483,27 @@ class OrgApi extends BaseApiWithErrors {
       return [];
     }
 
-    const response = await this.execute<GetOrgPublicLearningPathsRequest>({
-      requestFn: () =>
-        classroomio.organization['learning-paths'].public.$get({
-          query: { siteName, limit: String(PUBLISHED_COURSES_ORDERING_LIMIT) }
-        }),
-      logContext: 'fetching published learning paths for ordering'
-    });
+    const paths: OrgPublicLearningPaths = [];
+    let page = 1;
+    let hasMore = true;
 
-    if (!response) {
-      throw new Error('Failed to fetch published learning paths for ordering');
+    while (hasMore) {
+      const query = { siteName, page: String(page), limit: String(PUBLISHED_COURSES_ORDERING_LIMIT) };
+      const response = await this.execute<GetOrgPublicLearningPathsRequest>({
+        requestFn: () => classroomio.organization['learning-paths'].public.$get({ query }),
+        logContext: 'fetching published learning paths for ordering'
+      });
+
+      if (!response) {
+        throw new Error('Failed to fetch published learning paths for ordering');
+      }
+
+      paths.push(...response.data.learningPaths);
+      hasMore = response.data.hasMoreLearningPaths;
+      page += 1;
     }
 
-    return response.data.learningPaths;
+    return paths;
   }
 
   /**

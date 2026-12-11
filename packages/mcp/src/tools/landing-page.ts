@@ -21,9 +21,10 @@ export function registerLandingPageTools(server: McpServer, apiClient: Classroom
     UPDATE,
     async (args) => {
       const payload = ZPublicApiSetFeaturedCourses.parse(args);
-      return {
-        content: [{ type: 'text' as const, text: JSON.stringify(await apiClient.setFeaturedCourses(payload)) }]
-      };
+      const result = await apiClient.setFeaturedCourses(payload);
+      const text = JSON.stringify(result);
+
+      return { content: [{ type: 'text' as const, text }] };
     }
   );
 
@@ -34,9 +35,10 @@ export function registerLandingPageTools(server: McpServer, apiClient: Classroom
     UPDATE,
     async (args) => {
       const payload = ZPublicApiSetFeaturedLearningPaths.parse(args);
-      return {
-        content: [{ type: 'text' as const, text: JSON.stringify(await apiClient.setFeaturedLearningPaths(payload)) }]
-      };
+      const result = await apiClient.setFeaturedLearningPaths(payload);
+      const text = JSON.stringify(result);
+
+      return { content: [{ type: 'text' as const, text }] };
     }
   );
 
@@ -47,9 +49,10 @@ export function registerLandingPageTools(server: McpServer, apiClient: Classroom
     UPDATE,
     async (args) => {
       const payload = ZPublicApiSetLandingHeroVideo.parse(args);
-      return {
-        content: [{ type: 'text' as const, text: JSON.stringify(await apiClient.setLandingHeroVideo(payload)) }]
-      };
+      const result = await apiClient.setLandingHeroVideo(payload);
+      const text = JSON.stringify(result);
+
+      return { content: [{ type: 'text' as const, text }] };
     }
   );
 }
