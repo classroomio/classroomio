@@ -50,6 +50,13 @@ describe('summarizeOAuthScopes', () => {
     expect(summarizeOAuthScopes(['site:read', 'site:write'])).toEqual([{ group: 'site', access: 'write' }]);
   });
 
+  it('reports learning path access as its own area', () => {
+    expect(summarizeOAuthScopes(['learning_path:read'])).toEqual([{ group: 'learning_paths', access: 'read' }]);
+    expect(summarizeOAuthScopes(['learning_path:read', 'learning_path:write'])).toEqual([
+      { group: 'learning_paths', access: 'write' }
+    ]);
+  });
+
   it('ignores scopes that are not an area, such as offline_access', () => {
     expect(summarizeOAuthScopes(['offline_access', 'openid'])).toEqual([]);
   });

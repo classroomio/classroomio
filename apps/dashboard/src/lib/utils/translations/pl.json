@@ -2845,7 +2845,16 @@
               "alt_placeholder": "Opisz obraz dla uczniów korzystających z technologii wspomagających",
               "fit": "Pasować",
               "fit_cover": "Wypełnić",
-              "fit_contain": "Pasować"
+              "fit_contain": "Pasować",
+              "fit_natural": "Rozmiar oryginalny",
+              "enlarge": "Kliknij, aby powiększyć",
+              "lightbox": {
+                "close": "Zamknij",
+                "zoom_in": "Powiększ",
+                "zoom_out": "Pomniejsz",
+                "previous": "Poprzedni obraz",
+                "next": "Następny obraz"
+              }
             },
             "html": {
               "dialog_title": "Dodaj HTML",
@@ -3084,7 +3093,8 @@
                 "body_2": "Opisz, co dzieje się w tym kroku procesu.",
                 "heading_3": "Zastosowanie w praktyce",
                 "body_3": "Pokaż, jak uczestnicy stosują to, co właśnie zobaczyli."
-              }
+              },
+              "step_count": "Krok {current} z {total}"
             },
             "all_blocks": "Wszystkie bloki",
             "search_blocks": "Szukaj bloków",
@@ -3827,6 +3837,7 @@
         "next": "Następny"
       },
       "back_to_path": "Wróć do ścieżki",
+      "back_to_cohort": "Wróć do kohorty",
       "identity": {
         "label": "Kurs",
         "lessons": "{count, plural, one {# lekcja} few {# lekcje} many {# lekcji} other {# lekcji}}",
@@ -8400,10 +8411,6 @@
         "read": "Przeglądać zgłoszenia i oceny",
         "write": "Oceniać zgłoszenia i zarządzać ocenami"
       },
-      "cohorts": {
-        "read": "Przeglądać kohorty",
-        "write": "Tworzyć kohorty i zarządzać nimi"
-      },
       "audience": {
         "read": "Przeglądać Twoich odbiorców",
         "write": "Dodawać odbiorców i zarządzać nimi"
@@ -8431,6 +8438,14 @@
       "webhooks": {
         "read": "Wyświetlaj ostatnie zdarzenia w Twoim obszarze roboczym",
         "write": "Odbieraj zdarzenia w Twoim obszarze roboczym w czasie rzeczywistym"
+      },
+      "learning_paths": {
+        "read": "Przeglądać ścieżki nauki i ich członków",
+        "write": "Tworzyć ścieżki nauki i ich członków oraz zarządzać nimi"
+      },
+      "cohorts": {
+        "read": "Przeglądać kohorty i ich członków",
+        "write": "Tworzyć kohorty i ich członków oraz zarządzać nimi"
       }
     },
     "connect": {
@@ -8813,7 +8828,7 @@
       "remove": {
         "title": "Usuń ucznia",
         "title_non_student": "Usuń członka",
-        "confirm": "Czy na pewno chcesz usunąć {name} z tej ścieżki szkoleniowej? Zachowają dostęp do kursu i postępy.",
+        "confirm": "Czy na pewno chcesz usunąć {name} z tej ścieżki edukacyjnej? Ta osoba straci dostęp do kursów przyznany przez tę ścieżkę, ale zachowa swoje postępy.",
         "confirm_non_student": "Czy na pewno chcesz usunąć {name} z tej ścieżki? Ta osoba straci dostęp do zarządzania tą ścieżką.",
         "cancel": "Anuluj",
         "yes": "Usuń"
@@ -9008,6 +9023,7 @@
     "listing": {
       "title": "Ścieżki edukacyjne",
       "subtitle": "Twórz i zarządzaj ustrukturyzowanymi doświadczeniami edukacyjnymi, które prowadzą uczniów przez wiele kursów.",
+      "learn_more": "Dowiedz się, jak działają ścieżki edukacyjne",
       "create_path": "Utwórz ścieżkę edukacyjną",
       "load_error_title": "Nie udało się wczytać ścieżek edukacyjnych",
       "load_more": "Załaduj więcej",
@@ -9089,6 +9105,7 @@
       "title": "Skonfiguruj swoją ścieżkę",
       "subtitle": "Wykonaj te kroki, aby udostępnić {name} swoim uczniom.",
       "summary": "Ścieżka zostanie uruchomiona po ustaleniu kolejności kursów, wycenie i ustawieniu jej jako Aktywnej.",
+      "learn_more": "Przeczytaj przewodnik po ścieżkach edukacyjnych",
       "progress": "Ukończono {completed} z {total}",
       "done": "Gotowe",
       "launch_title": "Pozostało {count} {count, plural, one {krok} few {kroki} many {kroków} other {kroków}} do uruchomienia",

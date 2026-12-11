@@ -270,7 +270,7 @@ How the existing themes become presets:
 
 ```ts
 // packages/db/src/schema.ts (new tables). The design sketch below; schema.ts is the source of truth. Every table,
-// including site_post, site_post_tag and site_block_item.post_id, ships in one migration (0065_site_builder.sql).
+// including site_post, site_post_tag and site_block_item.post_id, ships in one migration (0066_site_builder.sql).
 export const site = pgTable('site', {
   id: uuid().defaultRandom().primaryKey(),
   organizationId: uuid('organization_id').notNull().unique()

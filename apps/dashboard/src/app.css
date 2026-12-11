@@ -218,6 +218,132 @@ html .dark {
   @apply rounded-md;
 }
 
+:is(.lesson-note.prose, .lesson-note .tiptap) {
+  line-height: 1.75;
+}
+
+:is(.lesson-note.prose, .lesson-note .tiptap) :is(p, li, blockquote) {
+  line-height: 1.75;
+}
+
+:is(.lesson-note.prose, .lesson-note .tiptap) p {
+  margin-top: 0;
+  margin-bottom: 1em;
+}
+
+:is(.lesson-note.prose, .lesson-note .tiptap) :is(h1, h2, h3, h4) {
+  margin-top: 1.5em;
+  margin-bottom: 0.5em;
+  line-height: 1.3;
+  color: var(--foreground);
+}
+
+:is(.lesson-note.prose, .lesson-note .tiptap) h1 {
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+:is(.lesson-note.prose, .lesson-note .tiptap) h2 {
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+:is(.lesson-note.prose, .lesson-note .tiptap) h3 {
+  font-size: 1.375rem;
+  font-weight: 600;
+}
+
+:is(.lesson-note.prose, .lesson-note .tiptap) h4 {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+:is(.lesson-note.prose, .lesson-note .tiptap) > :first-child {
+  margin-top: 0;
+}
+
+:is(.lesson-note.prose, .lesson-note .tiptap) > :last-child {
+  margin-bottom: 0;
+}
+
+:is(.lesson-note.prose, .lesson-note .tiptap) :is(ul, ol) {
+  margin-top: 0;
+  margin-bottom: 1em;
+  margin-inline-start: 1.5rem;
+  padding: 0;
+}
+
+:is(.lesson-note.prose, .lesson-note .tiptap) li {
+  margin-top: 0;
+  margin-bottom: 0.625em;
+  padding-inline-start: 0.25rem;
+}
+
+:is(.lesson-note.prose, .lesson-note .tiptap) li > p {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+:is(.lesson-note.prose, .lesson-note .tiptap) li > :is(ul, ol) {
+  margin-top: 0.625em;
+  margin-bottom: 0;
+}
+
+:is(.lesson-note.prose, .lesson-note .tiptap) blockquote {
+  margin-top: 1.5em;
+  margin-bottom: 1.5em;
+  padding-block: 0;
+  padding-inline-start: 1.5rem;
+  border-inline-start: 2px solid var(--border);
+  font-style: italic;
+  color: inherit;
+}
+
+.lesson-note .tiptap blockquote::before {
+  content: none;
+}
+
+:is(.lesson-note.prose, .lesson-note .tiptap) blockquote p {
+  margin-bottom: 0.5em;
+}
+
+:is(.lesson-note.prose, .lesson-note .tiptap) blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+:is(.lesson-note.prose, .lesson-note .tiptap) table {
+  margin-top: 1.5em;
+  margin-bottom: 1.5em;
+  width: 100%;
+  border-collapse: collapse;
+}
+
+:is(.lesson-note.prose, .lesson-note .tiptap) tbody tr:nth-child(even) {
+  background: transparent;
+}
+
+:is(.lesson-note.prose, .lesson-note .tiptap) :is(th, td) {
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--border);
+  line-height: 1.6;
+  text-align: start;
+  vertical-align: top;
+}
+
+:is(.lesson-note.prose, .lesson-note .tiptap) th {
+  background: var(--muted);
+  font-weight: 600;
+}
+
+:is(.lesson-note.prose, .lesson-note .tiptap) :is(th, td) p {
+  margin: 0;
+  line-height: inherit;
+}
+
+:is(.lesson-note.prose, .lesson-note .tiptap) :is(th, td) p + p {
+  margin-top: 0.5em;
+}
+
 /* .dark .prose h1,
 .dark .prose h2,
 .dark .prose h3,

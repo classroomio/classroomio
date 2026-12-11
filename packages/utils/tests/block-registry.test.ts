@@ -12,6 +12,7 @@ import {
   toPublicBlockData,
   withBlockMedia
 } from '../src/validation/block';
+import { tabsBlock } from '../src/validation/block/definitions/tabs';
 
 const ASSET_ID = '7f3c6c2e-3a7b-4d5e-9f10-1a2b3c4d5e6f';
 
@@ -84,6 +85,16 @@ describe('block registry', () => {
     expect(parseBlockData('html', { ...page, html: '<script></script>' })).toEqual(page);
     expect(listBlockMedia('html', page)).toEqual([{ media: 'html', data: page }]);
     expect(getBlockAssetId('html', page)).toBe(ASSET_ID);
+  });
+
+  it('accepts the cover, contain and natural image fits only', () => {
+    const image = (fit: string) => ({ type: 'image', data: { url: 'https://example.com/a.png', fit } });
+
+    for (const fit of ['cover', 'contain', 'natural']) {
+      expect(ZBlockCreate.safeParse(image(fit)).success).toBe(true);
+    }
+    expect(ZBlockCreate.safeParse(image('stretch')).success).toBe(false);
+    expect(ZBlockCreate.safeParse({ type: 'image', data: { url: 'https://example.com/a.png' } }).success).toBe(true);
   });
 
   it('requires at least one flashcard with a unique id', () => {
@@ -244,7 +255,7 @@ describe('block registry', () => {
     }
   });
 
-  it('keeps a tab video and image fit the assistant cannot write, and drops an image it leaves out', () => {
+  it('keeps a tab video and the image fit it leaves out, and drops an image it leaves out', () => {
     const authoring = getBlockAgentAuthoring('tabs');
     const video = { type: 'youtube', link: 'https://youtu.be/abc' };
     const previous = {
@@ -266,7 +277,7 @@ describe('block registry', () => {
       align: 'center',
       tabs: [
         { id: 'a', name: 'One', note: '', hasVideo: true },
-        { id: 'b', name: 'Two', note: '', image: { url: 'https://x.test/b.png' } },
+        { id: 'b', name: 'Two', note: '', image: { url: 'https://x.test/b.png', fit: 'contain' } },
         { id: 'c', name: 'Three', note: '', image: { url: 'https://x.test/c.png' } }
       ]
     });
@@ -382,6 +393,41 @@ describe('block registry', () => {
         { id: 'a', heading: 'Start', body: '' },
         { id: 'b', heading: 'Next', body: '', imageUrl: 'https://x.test/b.png' }
       ]
+    });
+  });
+});
+
+describe('tabs block image fit', () => {
+  const url = 'https://media.example.com/org/diagram.png';
+  const previous = {
+    align: 'center' as const,
+    tabs: [{ id: 'a', name: 'A', note: '', media: { kind: 'image' as const, data: { url, fit: 'contain' as const } } }]
+  };
+
+  it('applies a fit the caller sends', () => {
+    const input = {
+      align: 'center' as const,
+      tabs: [{ id: 'a', name: 'A', note: '', image: { url, fit: 'natural' as const } }]
+    };
+
+    expect(tabsBlock.agent!.fromInput(input, previous).tabs[0].media).toEqual({
+      kind: 'image',
+      data: { url, fit: 'natural' }
+    });
+  });
+
+  it('keeps the previous fit when the caller leaves it out', () => {
+    const input = { align: 'center' as const, tabs: [{ id: 'a', name: 'A', note: '', image: { url } }] };
+
+    expect(tabsBlock.agent!.fromInput(input, previous).tabs[0].media).toEqual({
+      kind: 'image',
+      data: { url, fit: 'contain' }
+    });
+  });
+
+  it('reads the stored fit back', () => {
+    expect((tabsBlock.agent!.toInput(previous) as { tabs: unknown[] }).tabs[0]).toMatchObject({
+      image: { url, fit: 'contain' }
     });
   });
 });

@@ -119,15 +119,77 @@ CREATE INDEX "site_post_tag_tag_idx" ON "site_post_tag" USING btree ("tag_id");-
 CREATE UNIQUE INDEX "site_redirect_from_uq" ON "site_redirect" USING btree ("site_id","from_path");--> statement-breakpoint
 CREATE INDEX "site_revision_site_created_idx" ON "site_revision" USING btree ("site_id","created_at");
 --> statement-breakpoint
---> Give existing MCP keys the site:read and site:write scopes that new MCP keys get by default.
---> Only keys holding the full previous default set are touched, so a key created
---> with a narrower custom scope list is not widened. Only missing scopes are appended.
+--> Give existing MCP keys and OAuth connections the site scopes, the same way
+--> 0065_learning_path_scope_access gave them the learning path scopes:
+-->   - MCP keys holding the current pre-site default gain site:read and site:write.
+-->   - OAuth connections approved with full access gain both site scopes; connections
+-->     approved read-only gain site:read only.
+-->   - Keys and connections approved for a narrower custom list are left alone, and a grant
+-->     that already holds either site scope is never widened.
+--> Dynamically registered OAuth clients are raised to today's scope list so reconnecting
+--> can't fail with invalid_scope. Statements run client, then consent, then refresh token,
+--> keeping refresh token ⊆ consent ⊆ client true after every step. oauth_consent.created_at
+--> is never written. Every statement is a no-op on a second run.
 UPDATE "organization_api_key"
-SET "scopes" = "scopes" || (
+SET "scopes" = "scopes" || COALESCE((
   SELECT jsonb_agg(scope)
   FROM jsonb_array_elements_text('["site:read", "site:write"]'::jsonb) AS scope
   WHERE NOT "organization_api_key"."scopes" ? scope
-)
+), '[]'::jsonb)
 WHERE "type" = 'mcp'
-  AND "scopes" @> '["course_import:draft:create", "course_import:draft:read", "course_import:draft:update", "course_import:draft:publish", "course:read", "course:write", "course:tag:write", "course:exercise:read", "course:exercise:write", "cohort:read", "cohort:write", "course:member:read", "course:member:write", "course:certificate:read", "course:certificate:write", "analytics:read", "media:write", "course:submission:read", "course:submission:write", "course:student:write", "audience:read", "audience:write", "team:read", "team:write", "organization:read", "organization:write", "organization:domain:write", "learning_path:read", "learning_path:write"]'::jsonb
-  AND NOT "scopes" @> '["site:read", "site:write"]'::jsonb;
+  AND "scopes" @> '["course:read", "course:write", "course:tag:write", "course:exercise:read", "course:exercise:write", "cohort:read", "cohort:write", "course:member:read", "course:member:write", "course:certificate:read", "course:certificate:write", "analytics:read", "media:write", "course:submission:read", "course:submission:write", "course:student:write", "audience:read", "audience:write", "team:read", "team:write", "organization:read", "organization:write", "organization:domain:write", "learning_path:read", "learning_path:write"]'::jsonb
+  AND NOT "scopes" @> '["site:read", "site:write"]'::jsonb
+  AND NOT "scopes" ?| ARRAY['site:read', 'site:write']::text[];--> statement-breakpoint
+UPDATE "oauth_client"
+SET "scopes" = "scopes" || ARRAY(
+  SELECT scope FROM unnest(ARRAY['course:read', 'course:write', 'course:tag:write', 'course:exercise:read', 'course:exercise:write', 'cohort:read', 'cohort:write', 'course:member:read', 'course:member:write', 'course:certificate:read', 'course:certificate:write', 'analytics:read', 'media:write', 'course:submission:read', 'course:submission:write', 'course:student:write', 'audience:read', 'audience:write', 'team:read', 'team:write', 'organization:read', 'organization:write', 'organization:domain:write', 'learning_path:read', 'learning_path:write', 'webhook:subscription:read', 'webhook:subscription:write', 'site:read', 'site:write', 'offline_access']::text[]) AS scope
+  WHERE NOT scope = ANY("oauth_client"."scopes")
+)
+WHERE "scopes" @> ARRAY['course:read', 'course:write', 'course:tag:write', 'course:exercise:read', 'course:exercise:write', 'cohort:read', 'cohort:write', 'course:member:read', 'course:member:write', 'course:certificate:read', 'course:certificate:write', 'analytics:read', 'media:write', 'course:submission:read', 'course:submission:write', 'course:student:write', 'audience:read', 'audience:write', 'team:read', 'team:write', 'organization:read', 'organization:write']::text[]
+  AND NOT "scopes" @> ARRAY['course:read', 'course:write', 'course:tag:write', 'course:exercise:read', 'course:exercise:write', 'cohort:read', 'cohort:write', 'course:member:read', 'course:member:write', 'course:certificate:read', 'course:certificate:write', 'analytics:read', 'media:write', 'course:submission:read', 'course:submission:write', 'course:student:write', 'audience:read', 'audience:write', 'team:read', 'team:write', 'organization:read', 'organization:write', 'organization:domain:write', 'learning_path:read', 'learning_path:write', 'webhook:subscription:read', 'webhook:subscription:write', 'site:read', 'site:write', 'offline_access']::text[];--> statement-breakpoint
+UPDATE "oauth_consent" AS consent
+SET "scopes" = consent."scopes" || ARRAY(
+  SELECT scope FROM unnest(ARRAY['site:read', 'site:write']::text[]) AS scope
+  WHERE NOT scope = ANY(consent."scopes")
+)
+FROM "oauth_client" AS client
+WHERE client."client_id" = consent."client_id"
+  AND (client."scopes" IS NULL OR client."scopes" @> ARRAY['site:read', 'site:write']::text[])
+  AND consent."scopes" @> ARRAY['course:read', 'course:write', 'course:tag:write', 'course:exercise:read', 'course:exercise:write', 'cohort:read', 'cohort:write', 'course:member:read', 'course:member:write', 'course:certificate:read', 'course:certificate:write', 'analytics:read', 'media:write', 'course:submission:read', 'course:submission:write', 'course:student:write', 'audience:read', 'audience:write', 'team:read', 'team:write', 'organization:read', 'organization:write']::text[]
+  AND NOT consent."scopes" @> ARRAY['site:read', 'site:write']::text[]
+  AND NOT consent."scopes" && ARRAY['site:read', 'site:write']::text[];--> statement-breakpoint
+UPDATE "oauth_consent" AS consent
+SET "scopes" = consent."scopes" || ARRAY['site:read']::text[]
+FROM "oauth_client" AS client
+WHERE client."client_id" = consent."client_id"
+  AND (client."scopes" IS NULL OR 'site:read' = ANY(client."scopes"))
+  AND consent."scopes" @> ARRAY['course:read', 'course:exercise:read', 'cohort:read', 'course:member:read', 'course:certificate:read', 'analytics:read', 'course:submission:read', 'audience:read', 'team:read', 'organization:read']::text[]
+  AND NOT consent."scopes" && ARRAY['course:write', 'course:tag:write', 'course:exercise:write', 'cohort:write', 'course:member:write', 'course:certificate:write', 'media:write', 'course:submission:write', 'course:student:write', 'audience:write', 'team:write', 'organization:write', 'organization:domain:write', 'learning_path:write', 'site:write', 'course_import:draft:create', 'course_import:draft:update', 'course_import:draft:publish']::text[]
+  AND NOT 'site:read' = ANY(consent."scopes");--> statement-breakpoint
+UPDATE "oauth_refresh_token" AS token
+SET "scopes" = token."scopes" || ARRAY(
+  SELECT scope FROM unnest(ARRAY['site:read', 'site:write']::text[]) AS scope
+  WHERE NOT scope = ANY(token."scopes")
+)
+FROM "oauth_consent" AS consent
+WHERE consent."user_id" = token."user_id"
+  AND consent."client_id" = token."client_id"
+  AND consent."reference_id" = token."reference_id"
+  AND consent."scopes" @> ARRAY['site:read', 'site:write']::text[]
+  AND token."revoked" IS NULL
+  AND token."expires_at" > now()
+  AND token."scopes" @> ARRAY['course:read', 'course:write', 'course:tag:write', 'course:exercise:read', 'course:exercise:write', 'cohort:read', 'cohort:write', 'course:member:read', 'course:member:write', 'course:certificate:read', 'course:certificate:write', 'analytics:read', 'media:write', 'course:submission:read', 'course:submission:write', 'course:student:write', 'audience:read', 'audience:write', 'team:read', 'team:write', 'organization:read', 'organization:write']::text[]
+  AND NOT token."scopes" @> ARRAY['site:read', 'site:write']::text[]
+  AND NOT token."scopes" && ARRAY['site:read', 'site:write']::text[];--> statement-breakpoint
+UPDATE "oauth_refresh_token" AS token
+SET "scopes" = token."scopes" || ARRAY['site:read']::text[]
+FROM "oauth_consent" AS consent
+WHERE consent."user_id" = token."user_id"
+  AND consent."client_id" = token."client_id"
+  AND consent."reference_id" = token."reference_id"
+  AND 'site:read' = ANY(consent."scopes")
+  AND token."revoked" IS NULL
+  AND token."expires_at" > now()
+  AND token."scopes" @> ARRAY['course:read', 'course:exercise:read', 'cohort:read', 'course:member:read', 'course:certificate:read', 'analytics:read', 'course:submission:read', 'audience:read', 'team:read', 'organization:read']::text[]
+  AND NOT token."scopes" && ARRAY['course:write', 'course:tag:write', 'course:exercise:write', 'cohort:write', 'course:member:write', 'course:certificate:write', 'media:write', 'course:submission:write', 'course:student:write', 'audience:write', 'team:write', 'organization:write', 'organization:domain:write', 'learning_path:write', 'site:write', 'course_import:draft:create', 'course_import:draft:update', 'course_import:draft:publish']::text[]
+  AND NOT 'site:read' = ANY(token."scopes");

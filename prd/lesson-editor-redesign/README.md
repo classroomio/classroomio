@@ -122,7 +122,7 @@ This replaces the one-section-per-type model and supersedes `course.metadata.les
 Image joins Video, Note, Slide, and Document as a first-class block type.
 
 * Added by uploading an image file (drag-and-drop or click-to-browse); no stock-photo library or other image source is in scope for v1.
-* Each Image block has its own settings: **Alt text** (for accessibility) and **Fit** — Fill (crop to fit its frame) or Fit (show the whole image, letterboxed if needed).
+* Each Image block has its own settings: **Alt text** (for accessibility) and **Fit** — Fill (crop to fit its frame), Fit (show the whole image, letterboxed if needed) or Original size (the image's own shape, no wider than the column).
 * Replacing an image is a distinct action ("Change image") from editing its alt text/fit (opened via a small on-image toolbar).
 * No existing component renders Image today — this is new UI and, unlike Video/Slide/Document, has no existing add/edit modal to re-host.
 
@@ -614,7 +614,7 @@ Add:
 ## Image
 
 * Upload only — drag-and-drop or click to browse; no stock-photo library
-* Per-image Alt text and Fit (Fill / Fit) settings, reachable from an on-image toolbar
+* Per-image Alt text and Fit (Fill / Fit / Original size) settings, reachable from an on-image toolbar
 * "Change image" replaces the file; editing alt text/fit does not
 
 ## Settings

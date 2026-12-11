@@ -2845,7 +2845,16 @@
               "alt_placeholder": "Beschreiben Sie das Bild für Lernende, die assistive Technologien verwenden.",
               "fit": "Fit",
               "fit_cover": "Füllen",
-              "fit_contain": "Fit"
+              "fit_contain": "Fit",
+              "fit_natural": "Originalgröße",
+              "enlarge": "Zum Vergrößern anklicken",
+              "lightbox": {
+                "close": "Schließen",
+                "zoom_in": "Vergrößern",
+                "zoom_out": "Herauszoomen",
+                "previous": "Vorheriges Bild",
+                "next": "Nächstes Bild"
+              }
             },
             "html": {
               "dialog_title": "HTML hinzufügen",
@@ -3084,7 +3093,8 @@
                 "body_2": "Beschreibe, was in diesem Schritt des Ablaufs passiert.",
                 "heading_3": "Anwenden",
                 "body_3": "Zeige, wie Lernende das gerade Gesehene anwenden."
-              }
+              },
+              "step_count": "Schritt {current} von {total}"
             },
             "all_blocks": "Alle Blöcke",
             "search_blocks": "Blöcke suchen",
@@ -3827,6 +3837,7 @@
         "next": "Weiter"
       },
       "back_to_path": "Zurück zum Pfad",
+      "back_to_cohort": "Zurück zur Kohorte",
       "identity": {
         "label": "Kurs",
         "lessons": "{count, plural, one {# Lektion} other {# Lektionen}}",
@@ -8400,10 +8411,6 @@
         "read": "Abgaben und Bewertungen ansehen",
         "write": "Abgaben bewerten und Bewertungen verwalten"
       },
-      "cohorts": {
-        "read": "Kohorten ansehen",
-        "write": "Kohorten erstellen und verwalten"
-      },
       "audience": {
         "read": "Deine Zielgruppe ansehen",
         "write": "Deine Zielgruppe hinzufügen und verwalten"
@@ -8431,6 +8438,14 @@
       "webhooks": {
         "read": "Aktuelle Ereignisse in Ihrem Workspace einsehen",
         "write": "Ereignisse in Ihrem Workspace empfangen, sobald sie eintreten"
+      },
+      "learning_paths": {
+        "read": "Lernpfade und ihre Mitglieder ansehen",
+        "write": "Lernpfade und ihre Mitglieder erstellen und verwalten"
+      },
+      "cohorts": {
+        "read": "Kohorten und ihre Mitglieder ansehen",
+        "write": "Kohorten und ihre Mitglieder erstellen und verwalten"
       }
     },
     "connect": {
@@ -8813,7 +8828,7 @@
       "remove": {
         "title": "Schüler entfernen",
         "title_non_student": "Mitglied entfernen",
-        "confirm": "Sind Sie sicher, dass Sie {name} aus diesem Lernpfad entfernen möchten? Sie behalten ihren Kurszugang und ihre Fortschritte.",
+        "confirm": "Möchten Sie {name} wirklich aus diesem Lernpfad entfernen? Die Person verliert den Kurszugang, den dieser Pfad gewährt hat, behält aber ihren Fortschritt.",
         "confirm_non_student": "Möchten Sie {name} wirklich aus diesem Pfad entfernen? Die Person verliert den Zugriff auf die Verwaltung dieses Pfads.",
         "cancel": "Abbrechen",
         "yes": "Entfernen"
@@ -9008,6 +9023,7 @@
     "listing": {
       "title": "Lernpfade",
       "subtitle": "Erstellen und verwalten Sie strukturierte Lernerlebnisse, die Studierende durch mehrere Kurse führen.",
+      "learn_more": "Erfahren Sie, wie Lernpfade funktionieren",
       "create_path": "Lernpfad erstellen",
       "load_error_title": "Die Lernpfade konnten nicht geladen werden",
       "load_more": "Mehr laden",
@@ -9089,6 +9105,7 @@
       "title": "Lernpfad einrichten",
       "subtitle": "Führen Sie diese Schritte aus, um Ihren Schülern {name} vorzustellen.",
       "summary": "Ein Lernpfad wird live geschaltet, sobald seine Kurse geordnet, bepreist und veröffentlicht sind.",
+      "learn_more": "Lesen Sie den Leitfaden zu Lernpfaden",
       "progress": "{completed} von {total} abgeschlossen",
       "done": "Fertig",
       "launch_title": "{count} {count, plural, =1 {Schritt} other {Schritte}} bis zur Veröffentlichung",

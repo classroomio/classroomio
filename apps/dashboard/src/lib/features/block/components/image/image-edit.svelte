@@ -24,6 +24,7 @@
   fitLabel={$t('course.navItem.lessons.materials.blocks.image.fit')}
   fitCoverLabel={$t('course.navItem.lessons.materials.blocks.image.fit_cover')}
   fitContainLabel={$t('course.navItem.lessons.materials.blocks.image.fit_contain')}
+  fitNaturalLabel={$t('course.navItem.lessons.materials.blocks.image.fit_natural')}
   cancelLabel={$t('common.cancel')}
   saveLabel={$t('common.save_changes')}
   onChange={onRequestSource}

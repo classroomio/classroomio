@@ -2789,6 +2789,7 @@
     "sidebar": {
       "back_to_course": "Back to course",
       "back_to_path": "Back to path",
+      "back_to_cohort": "Back to cohort",
       "compliance": {
         "title": "Compliance",
         "due_date": "Due",
@@ -3472,7 +3473,16 @@
               "alt_placeholder": "Describe the image for learners using assistive technology",
               "fit": "Fit",
               "fit_cover": "Fill",
-              "fit_contain": "Fit"
+              "fit_contain": "Fit",
+              "fit_natural": "Original size",
+              "enlarge": "Click to enlarge",
+              "lightbox": {
+                "close": "Close",
+                "zoom_in": "Zoom in",
+                "zoom_out": "Zoom out",
+                "previous": "Previous image",
+                "next": "Next image"
+              }
             },
             "html": {
               "dialog_title": "Add HTML",
@@ -3671,6 +3681,7 @@
               "next": "Next",
               "start_over": "Start over",
               "progress": "Process progress",
+              "step_count": "Step {current} of {total}",
               "new_step_heading": "New step",
               "new_step_body": "Describe this step.",
               "example": {
@@ -7807,7 +7818,7 @@
       "remove": {
         "title": "Remove student",
         "title_non_student": "Remove member",
-        "confirm": "Are you sure you want to remove {name} from this learning path? They will keep their course access and progress.",
+        "confirm": "Are you sure you want to remove {name} from this learning path? They will lose the course access this path gave them, but keep their progress.",
         "confirm_non_student": "Are you sure you want to remove {name} from this learning path? They will lose access to manage this path.",
         "cancel": "Cancel",
         "yes": "Remove"
@@ -8002,6 +8013,7 @@
     "listing": {
       "title": "Learning Paths",
       "subtitle": "Create and manage structured learning experiences that guide students through multiple courses.",
+      "learn_more": "Learn how learning paths work",
       "create_path": "Create Learning Path",
       "load_error_title": "Failed to load learning paths",
       "load_more": "Load more",
@@ -8083,6 +8095,7 @@
       "title": "Set up your path",
       "subtitle": "Finish these steps to launch {name} to your students.",
       "summary": "A path goes live once its courses are ordered, priced, and published.",
+      "learn_more": "Read the learning path guide",
       "progress": "{completed} of {total} completed",
       "done": "Done",
       "launch_title": "{count} {count, plural, =1 {step} other {steps}} left to launch",
@@ -9292,8 +9305,12 @@
         "write": "Grade submissions and manage marks"
       },
       "cohorts": {
-        "read": "View cohorts",
-        "write": "Create and manage cohorts"
+        "read": "View cohorts and their members",
+        "write": "Create and manage cohorts and their members"
+      },
+      "learning_paths": {
+        "read": "View learning paths and their members",
+        "write": "Create and manage learning paths and their members"
       },
       "audience": {
         "read": "View your audience",

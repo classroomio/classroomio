@@ -4,6 +4,7 @@
   import { t } from '$lib/utils/functions/translations';
   import { onMount } from 'svelte';
   import AppVersionReloadButton from './app-version-reload-button.svelte';
+  import { checkForNewerBuild, markAppStarted, stopPreloadingLinks } from './utils/stale-build';
 
   const UPDATE_TOAST_ID = 'app-version-update';
 
@@ -18,24 +19,19 @@
   }
 
   onMount(() => {
-    function handlePreloadError(event: Event) {
-      event.preventDefault();
-      showUpdateToast();
-    }
+    markAppStarted();
 
     function handleVisibilityChange() {
       if (document.visibilityState !== 'visible') {
         return;
       }
 
-      void updated.check();
+      void checkForNewerBuild();
     }
 
-    window.addEventListener('vite:preloadError', handlePreloadError);
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
-      window.removeEventListener('vite:preloadError', handlePreloadError);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   });
@@ -45,6 +41,7 @@
       return;
     }
 
+    stopPreloadingLinks();
     showUpdateToast();
   });
 </script>

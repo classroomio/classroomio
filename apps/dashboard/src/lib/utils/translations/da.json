@@ -2845,7 +2845,16 @@
               "alt_placeholder": "Beskriv billedet for elever, der bruger hjælpemidler",
               "fit": "Passe",
               "fit_cover": "Fylde",
-              "fit_contain": "Passe"
+              "fit_contain": "Passe",
+              "fit_natural": "Original størrelse",
+              "enlarge": "Klik for at forstørre",
+              "lightbox": {
+                "close": "Luk",
+                "zoom_in": "Zoom ind",
+                "zoom_out": "Zoom ud",
+                "previous": "Forrige billede",
+                "next": "Næste billede"
+              }
             },
             "html": {
               "dialog_title": "Tilføj HTML",
@@ -3084,7 +3093,8 @@
                 "body_2": "Beskriv, hvad der sker i dette trin af processen.",
                 "heading_3": "Brug det i praksis",
                 "body_3": "Vis, hvordan deltagerne anvender det, de lige har set."
-              }
+              },
+              "step_count": "Trin {current} af {total}"
             },
             "all_blocks": "Alle blokke",
             "search_blocks": "Søg i blokke",
@@ -3827,6 +3837,7 @@
         "next": "Næste"
       },
       "back_to_path": "Tilbage til stien",
+      "back_to_cohort": "Tilbage til kohorte",
       "identity": {
         "label": "Kursus",
         "lessons": "{count, plural, one {# lektion} other {# lektioner}}",
@@ -8400,10 +8411,6 @@
         "read": "Se afleveringer og karakterer",
         "write": "Bedømme afleveringer og administrere karakterer"
       },
-      "cohorts": {
-        "read": "Se kohorter",
-        "write": "Oprette og administrere kohorter"
-      },
       "audience": {
         "read": "Se din målgruppe",
         "write": "Tilføje og administrere din målgruppe"
@@ -8431,6 +8438,14 @@
       "webhooks": {
         "read": "Se seneste hændelser i dit arbejdsområde",
         "write": "Modtag hændelser i realtid i dit arbejdsområde"
+      },
+      "learning_paths": {
+        "read": "Se læringsforløb og deres medlemmer",
+        "write": "Oprette og administrere læringsforløb og deres medlemmer"
+      },
+      "cohorts": {
+        "read": "Se kohorter og deres medlemmer",
+        "write": "Oprette og administrere kohorter og deres medlemmer"
       }
     },
     "connect": {
@@ -8813,7 +8828,7 @@
       "remove": {
         "title": "Fjern eleven",
         "title_non_student": "Fjern medlem",
-        "confirm": "Er du sikker på, at du vil fjerne {name} fra denne læringssti? De vil beholde deres kursusadgang og fremskridt.",
+        "confirm": "Er du sikker på, at du vil fjerne {name} fra denne læringssti? Personen mister den kursusadgang, som stien gav, men beholder sine fremskridt.",
         "confirm_non_student": "Er du sikker på, at du vil fjerne {name} fra dette forløb? Vedkommende mister adgangen til at administrere forløbet.",
         "cancel": "Annuller",
         "yes": "Fjern"
@@ -9008,6 +9023,7 @@
     "listing": {
       "title": "Læringsstier",
       "subtitle": "Opret og administrer strukturerede læringsoplevelser, der guider eleverne gennem flere kurser.",
+      "learn_more": "Se, hvordan læringsstier fungerer",
       "create_path": "Opret læringssti",
       "load_error_title": "Kunne ikke indlæse læringsstier",
       "load_more": "Indlæs mere",
@@ -9089,6 +9105,7 @@
       "title": "Opsæt din sti",
       "subtitle": "Færdiggør disse trin for at lancere {name} til dine elever.",
       "summary": "En sti går live, når dens kurser er bestilt, prissat og indstillet til Aktiv.",
+      "learn_more": "Læs guiden til læringsstier",
       "progress": "{completed} af {total} fuldført",
       "done": "Udført",
       "launch_title": "{count} {count, plural, =1 {trin} other {trin}} tilbage til lancering",

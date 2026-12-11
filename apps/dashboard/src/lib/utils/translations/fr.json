@@ -2845,7 +2845,16 @@
               "alt_placeholder": "Décrivez l'image pour les apprenants utilisant des technologies d'assistance.",
               "fit": "Ajuster",
               "fit_cover": "Remplir",
-              "fit_contain": "Ajuster"
+              "fit_contain": "Ajuster",
+              "fit_natural": "Taille originale",
+              "enlarge": "Cliquez pour agrandir",
+              "lightbox": {
+                "close": "Fermer",
+                "zoom_in": "Zoomer",
+                "zoom_out": "Zoom arrière",
+                "previous": "Image précédente",
+                "next": "Image suivante"
+              }
             },
             "html": {
               "dialog_title": "Ajouter du HTML",
@@ -3084,7 +3093,8 @@
                 "body_2": "Décrivez ce qui se passe à cette étape du processus.",
                 "heading_3": "Mise en pratique",
                 "body_3": "Montrez comment les apprenants appliquent ce qu’ils viennent de voir."
-              }
+              },
+              "step_count": "Étape {current} sur {total}"
             },
             "all_blocks": "Tous les blocs",
             "search_blocks": "Rechercher des blocs",
@@ -3827,6 +3837,7 @@
         "next": "Suivant"
       },
       "back_to_path": "Retour au parcours",
+      "back_to_cohort": "Retour à la cohorte",
       "identity": {
         "label": "Cours",
         "lessons": "{count, plural, one {# leçon} other {# leçons}}",
@@ -8400,10 +8411,6 @@
         "read": "Consulter les soumissions et les notes",
         "write": "Noter les soumissions et gérer les notes"
       },
-      "cohorts": {
-        "read": "Consulter les cohortes",
-        "write": "Créer et gérer des cohortes"
-      },
       "audience": {
         "read": "Consulter votre audience",
         "write": "Ajouter et gérer votre audience"
@@ -8431,6 +8438,14 @@
       "webhooks": {
         "read": "Consulter les événements récents dans votre espace de travail",
         "write": "Recevoir des événements en temps réel dans votre espace de travail"
+      },
+      "learning_paths": {
+        "read": "Consulter les parcours d'apprentissage et leurs membres",
+        "write": "Créer et gérer des parcours d'apprentissage et leurs membres"
+      },
+      "cohorts": {
+        "read": "Consulter les cohortes et leurs membres",
+        "write": "Créer et gérer des cohortes et leurs membres"
       }
     },
     "connect": {
@@ -8813,7 +8828,7 @@
       "remove": {
         "title": "Supprimer un élève",
         "title_non_student": "Retirer le membre",
-        "confirm": "Êtes-vous sûr de vouloir supprimer {name} de ce parcours de formation ? Ils conserveront leur accès aux cours et leur progression.",
+        "confirm": "Voulez-vous vraiment retirer {name} de ce parcours d'apprentissage ? Cette personne perdra l'accès aux cours que ce parcours lui a donné, mais conservera sa progression.",
         "confirm_non_student": "Voulez-vous vraiment retirer {name} de ce parcours ? Cette personne perdra l'accès à la gestion de ce parcours.",
         "cancel": "Annuler",
         "yes": "Supprimer"
@@ -9008,6 +9023,7 @@
     "listing": {
       "title": "Parcours d'apprentissage",
       "subtitle": "Créez et gérez des expériences d'apprentissage structurées qui guident les étudiants à travers plusieurs cours.",
+      "learn_more": "Découvrez le fonctionnement des parcours d'apprentissage",
       "create_path": "Créer un parcours d'apprentissage",
       "load_error_title": "Échec du chargement des parcours d'apprentissage",
       "load_more": "Charger plus",
@@ -9089,6 +9105,7 @@
       "title": "Configurer votre parcours",
       "subtitle": "Terminez ces étapes pour lancer {name} auprès de vos élèves.",
       "summary": "Un parcours est mis en ligne une fois que ses cours sont commandés, tarifés et activés.",
+      "learn_more": "Lire le guide des parcours d'apprentissage",
       "progress": "{completed} sur {total} terminés",
       "done": "Terminé",
       "launch_title": "{count} {count, plural, =1 {étape} other {étapes}} restantes avant le lancement",

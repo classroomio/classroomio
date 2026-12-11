@@ -2666,6 +2666,7 @@
         "next": "Prossimo"
       },
       "back_to_path": "Torna al percorso",
+      "back_to_cohort": "Torna alla coorte",
       "identity": {
         "label": "Corso",
         "lessons": "{count, plural, one {# lezione} other {# lezioni}}",
@@ -3290,7 +3291,16 @@
               "alt_placeholder": "Descrivi l'immagine per gli studenti che utilizzano tecnologie assistive",
               "fit": "Adatto",
               "fit_cover": "Riempire",
-              "fit_contain": "Adatto"
+              "fit_contain": "Adatto",
+              "fit_natural": "Dimensione originale",
+              "enlarge": "Clicca per ingrandire",
+              "lightbox": {
+                "close": "Chiudi",
+                "zoom_in": "Ingrandisci",
+                "zoom_out": "Rimpicciolisci",
+                "previous": "Immagine precedente",
+                "next": "Immagine successiva"
+              }
             },
             "html": {
               "dialog_title": "Aggiungi HTML",
@@ -3529,7 +3539,8 @@
                 "body_2": "Descrivi cosa succede in questo passaggio del processo.",
                 "heading_3": "Metterlo in pratica",
                 "body_3": "Mostra come i partecipanti applicano ciò che hanno appena visto."
-              }
+              },
+              "step_count": "Passaggio {current} di {total}"
             },
             "all_blocks": "Tutti i blocchi",
             "search_blocks": "Cerca blocchi",
@@ -8400,10 +8411,6 @@
         "read": "Visualizzare consegne e voti",
         "write": "Valutare le consegne e gestire i voti"
       },
-      "cohorts": {
-        "read": "Visualizzare le coorti",
-        "write": "Creare e gestire coorti"
-      },
       "audience": {
         "read": "Visualizzare il tuo pubblico",
         "write": "Aggiungere e gestire il tuo pubblico"
@@ -8431,6 +8438,14 @@
       "webhooks": {
         "read": "Visualizzare gli eventi recenti nel tuo spazio di lavoro",
         "write": "Ricevere eventi in tempo reale nel tuo spazio di lavoro"
+      },
+      "learning_paths": {
+        "read": "Visualizzare i percorsi di apprendimento e i relativi membri",
+        "write": "Creare e gestire percorsi di apprendimento e i relativi membri"
+      },
+      "cohorts": {
+        "read": "Visualizzare le coorti e i loro membri",
+        "write": "Creare e gestire coorti e i loro membri"
       }
     },
     "connect": {
@@ -8813,7 +8828,7 @@
       "remove": {
         "title": "Rimuovi studente",
         "title_non_student": "Rimuovi membro",
-        "confirm": "Vuoi davvero rimuovere {name} da questo learning path? Manterrà l'accesso ai corsi e i suoi progressi.",
+        "confirm": "Vuoi davvero rimuovere {name} da questo Learning Path? Perderà l'accesso ai corsi concesso da questo percorso, ma manterrà i suoi progressi.",
         "confirm_non_student": "Vuoi davvero rimuovere {name} da questo learning path? Perderà l'accesso alla gestione di questo percorso.",
         "cancel": "Annulla",
         "yes": "Rimuovi"
@@ -9008,6 +9023,7 @@
     "listing": {
       "title": "Learning Path",
       "subtitle": "Crea e gestisci esperienze di apprendimento strutturate che guidano gli studenti attraverso più corsi.",
+      "learn_more": "Scopri come funzionano i Learning Path",
       "create_path": "Crea Learning Path",
       "load_error_title": "Impossibile caricare i learning path",
       "load_more": "Carica altro",
@@ -9089,6 +9105,7 @@
       "title": "Configura il tuo percorso",
       "subtitle": "Completa questi passaggi per lanciare {name} ai tuoi studenti.",
       "summary": "Un percorso va online quando i suoi corsi sono ordinati, con un prezzo e pubblicati.",
+      "learn_more": "Leggi la guida ai Learning Path",
       "progress": "{completed} di {total} completati",
       "done": "Fatto",
       "launch_title": "{count} {count, plural, =1 {passaggio} other {passaggi}} per il lancio",

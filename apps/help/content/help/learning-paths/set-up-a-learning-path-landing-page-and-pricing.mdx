@@ -1,0 +1,61 @@
+---
+title: Set up a learning path landing page and pricing
+description: Write the public page visitors see before joining a learning path, preview it, and choose whether the path is free or shows a price.
+last_reviewed: '2026-12-10'
+---
+
+Open the learning path and select **Landing Page** to edit the public page for the path. The page shows the path's title, description, courses, outcomes, skills, instructors, reviews, FAQs and price, and its button lets visitors join a free path.
+
+![Learning path Page Builder with the editing sections on the left and a live preview of the public page](./images/set-up-a-learning-path-landing-page-and-pricing/overview.webp)
+
+The public page lives at `https://<your academy domain>/learning-paths/<path link>` and appears once the path is [published](/learning-paths/publish-a-learning-path) and not private. Your academy also lists published, non-private paths at `/learning-paths`.
+
+## Edit the landing page
+
+### 1. Open the Page Builder
+
+Open the learning path and select **Landing Page** in its sidebar. The editor opens full screen, with **Page Builder** sections on the left and a preview on the right that updates as you type.
+
+### 2. Fill in the sections
+
+Open each section you need:
+
+- **Header:** the **Title** and **Description** at the top of the page. Leave the title empty to use the path's name.
+- **Goals:** what students will be able to do after the path.
+- **Skills you'll gain:** type each skill and press Enter. Up to 30 skills.
+- **Reviews:** each review has a **Full Name**, an optional avatar image URL, an optional **Rating** from 1 to 5, and a **Description**. Select **Add Reviews** for more.
+- **Instructors:** filled in from the teams of the path's courses. Edit the names, roles and descriptions, or select **Add instructor**. The section needs at least one instructor.
+- **FAQs:** add a **Question** and an **Answer** for each entry, and turn the section's display on or off.
+- **Certificate:** the certificate section appears on the public page only when [path certificate downloads](/learning-paths/set-up-a-learning-path-certificate) are on and the section is set to display.
+
+The course list on the public page comes from the path's courses, in path order, so you don't enter it here.
+
+### 3. Save your changes
+
+Select **Save**. It is available once you have changed something. ClassroomIO shows "Landing page updated".
+
+## Set the price
+
+Open the **Pricing** section in the Page Builder.
+
+- For a free path, set **Enable Paid** to **No** and save. The public page's button reads **Enroll free**.
+- For a paid path, set **Enable Paid** to **Yes**, choose a **Currency** (USD or NGN), enter a whole-number **Price**, and enter a **Payment Link** such as a Stripe or Lemon Squeezy link. The payment link is required before you can save. Turn on **Discount** and enter a **Discount percentage** to show the price before the discount next to the current price.
+
+:::warning[Students can't pay for a path inside ClassroomIO]
+A paid path shows its price on the public page's **Enroll for …** button, but students can't enroll themselves in it: they see "You need to pay for this course or be invited to get access." Collect payment outside ClassroomIO, then [enroll each paying student](/learning-paths/invite-add-and-remove-learning-path-students) from **People**, by email, or with the path's invite link.
+:::
+
+The price applies to the path as a whole. Each course keeps its own price for students who buy it separately.
+
+## Preview the public page
+
+Select the **Preview** icon next to **Save** at the top of the Page Builder to open the live public page. The path needs a link first. If it has none, ClassroomIO shows "Generate and save a path slug before previewing." and opens **Settings**, where you can generate one under **Path Link**.
+
+The live page shows saved changes only, and only for a published, non-private path. Use the preview pane inside the editor to check unsaved or unpublished content.
+
+## Related guides
+
+- [Publish a learning path](/learning-paths/publish-a-learning-path) — make the public page live
+- [Set learning path visibility and enrollment](/learning-paths/set-learning-path-visibility-and-enrollment) — hide the path or stop self-enrollment
+- [Set up a learning path certificate](/learning-paths/set-up-a-learning-path-certificate) — show the certificate section on the page
+- [Set course pricing and currency](/publish-and-brand/set-course-pricing-and-currency) — price an individual course

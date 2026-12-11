@@ -2845,7 +2845,16 @@
               "alt_placeholder": "Descreva a imagem para alunos que utilizam tecnologia assistiva.",
               "fit": "Ajustar",
               "fit_cover": "Preencher",
-              "fit_contain": "Ajustar"
+              "fit_contain": "Ajustar",
+              "fit_natural": "Tamanho original",
+              "enlarge": "Clique para ampliar",
+              "lightbox": {
+                "close": "Fechar",
+                "zoom_in": "Ampliar",
+                "zoom_out": "Diminuir zoom",
+                "previous": "Imagem anterior",
+                "next": "Próxima imagem"
+              }
             },
             "html": {
               "dialog_title": "Adicionar HTML",
@@ -3084,7 +3093,8 @@
                 "body_2": "Descreva o que acontece nesta etapa do processo.",
                 "heading_3": "Colocando em prática",
                 "body_3": "Mostre como os alunos aplicam o que acabaram de ver."
-              }
+              },
+              "step_count": "Etapa {current} de {total}"
             },
             "all_blocks": "Todos os blocos",
             "search_blocks": "Pesquisar blocos",
@@ -3827,6 +3837,7 @@
         "next": "Próximo"
       },
       "back_to_path": "Voltar ao percurso",
+      "back_to_cohort": "Voltar para a coorte",
       "identity": {
         "label": "Curso",
         "lessons": "{count, plural, one {# aula} other {# aulas}}",
@@ -8400,10 +8411,6 @@
         "read": "Ver envios e notas",
         "write": "Avaliar envios e gerenciar notas"
       },
-      "cohorts": {
-        "read": "Ver turmas",
-        "write": "Criar e gerenciar turmas"
-      },
       "audience": {
         "read": "Ver seu público",
         "write": "Adicionar e gerenciar seu público"
@@ -8431,6 +8438,14 @@
       "webhooks": {
         "read": "Ver eventos recentes no seu espaço de trabalho",
         "write": "Receber eventos em tempo real no seu espaço de trabalho"
+      },
+      "learning_paths": {
+        "read": "Ver trilhas de aprendizagem e seus membros",
+        "write": "Criar e gerenciar trilhas de aprendizagem e seus membros"
+      },
+      "cohorts": {
+        "read": "Ver turmas e seus membros",
+        "write": "Criar e gerenciar turmas e seus membros"
       }
     },
     "connect": {
@@ -8813,7 +8828,7 @@
       "remove": {
         "title": "Remover aluno",
         "title_non_student": "Remover membro",
-        "confirm": "Tem certeza de que deseja remover {name} deste roteiro de aprendizagem? Eles manterão o acesso e o progresso do curso.",
+        "confirm": "Tem certeza de que deseja remover {name} deste caminho de aprendizagem? A pessoa perderá o acesso aos cursos concedido por este caminho, mas manterá o progresso.",
         "confirm_non_student": "Tem certeza que deseja remover {name} desta trilha? Essa pessoa perderá o acesso para gerenciar esta trilha.",
         "cancel": "Cancelar",
         "yes": "Remover"
@@ -9008,6 +9023,7 @@
     "listing": {
       "title": "Caminhos de Aprendizagem",
       "subtitle": "Crie e gerencie experiências de aprendizagem estruturadas que guiam os alunos por vários cursos.",
+      "learn_more": "Saiba como funcionam os caminhos de aprendizagem",
       "create_path": "Criar Trilha de Aprendizagem",
       "load_error_title": "Falha ao carregar caminhos de aprendizagem",
       "load_more": "Carregar mais",
@@ -9089,6 +9105,7 @@
       "title": "Configure seu caminho",
       "subtitle": "Conclua estas etapas para lançar {name} para seus alunos.",
       "summary": "Um caminho é ativado assim que seus cursos são encomendados, precificados e definidos como Ativos.",
+      "learn_more": "Leia o guia de caminhos de aprendizagem",
       "progress": "{completed} de {total} concluídos",
       "done": "Concluído",
       "launch_title": "{count} {count, plural, =1 {etapa} other {etapas}} restantes para lançar",

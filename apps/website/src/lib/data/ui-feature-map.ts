@@ -126,12 +126,29 @@ export const UI_FEATURE_AREAS: UiFeatureArea[] = [
     area: 'Cohorts',
     description: 'Create cohorts, add courses and learners, set goals, and post to the cohort news feed.',
     articles: [
-      'reference/cohorts',
+      'manage-learners/understand-cohorts',
       'manage-students/create-a-cohort',
       'manage-learners/add-courses-to-a-cohort',
       'manage-learners/assign-learners-to-a-cohort',
       'manage-learners/configure-cohort-goals-and-settings',
       'manage-learners/post-to-a-cohort-news-feed'
+    ]
+  },
+  {
+    area: 'Learning paths',
+    description:
+      'Sequence several courses into one training program: build the path, set its landing page and price, publish it, enroll students, and track completion and certificates.',
+    articles: [
+      'learning-paths/understand-learning-paths',
+      'learning-paths/create-your-first-learning-path',
+      'learning-paths/add-and-reorder-courses-in-a-learning-path',
+      'learning-paths/set-up-a-learning-path-landing-page-and-pricing',
+      'learning-paths/publish-a-learning-path',
+      'learning-paths/set-learning-path-visibility-and-enrollment',
+      'learning-paths/invite-add-and-remove-learning-path-students',
+      'learning-paths/set-up-a-learning-path-certificate',
+      'analytics-and-reporting/track-a-learning-path-with-analytics',
+      'learner-guides/join-and-complete-a-learning-path'
     ]
   },
   {

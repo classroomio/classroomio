@@ -2377,7 +2377,7 @@
                   "enlarge_image": "Haga clic para ampliar",
                   "close": "Cerrar",
                   "zoom_in": "Acercar",
-                  "zoom_out": "alejar",
+                  "zoom_out": "Alejar",
                   "previous_image": "Imagen anterior",
                   "next_image": "Siguiente imagen"
                 }
@@ -2845,7 +2845,16 @@
               "alt_placeholder": "Describa la imagen para los estudiantes que utilizan tecnología de asistencia.",
               "fit": "Adaptar",
               "fit_cover": "Llenar",
-              "fit_contain": "Adaptar"
+              "fit_contain": "Adaptar",
+              "fit_natural": "Tamaño original",
+              "enlarge": "Haga clic para ampliar",
+              "lightbox": {
+                "close": "Cerrar",
+                "zoom_in": "Acercar",
+                "zoom_out": "Alejar",
+                "previous": "Imagen anterior",
+                "next": "Siguiente imagen"
+              }
             },
             "html": {
               "dialog_title": "Añadir HTML",
@@ -3084,7 +3093,8 @@
                 "body_2": "Describe qué ocurre en este paso del proceso.",
                 "heading_3": "Ponerlo en práctica",
                 "body_3": "Muestra cómo los alumnos aplican lo que acaban de ver."
-              }
+              },
+              "step_count": "Paso {current} de {total}"
             },
             "all_blocks": "Todos los bloques",
             "search_blocks": "Buscar bloques",
@@ -3827,6 +3837,7 @@
         "next": "Siguiente"
       },
       "back_to_path": "Volver a la ruta",
+      "back_to_cohort": "Volver a la cohorte",
       "identity": {
         "label": "Curso",
         "lessons": "{count, plural, one {# lección} other {# lecciones}}",
@@ -8400,10 +8411,6 @@
         "read": "Ver entregas y calificaciones",
         "write": "Calificar entregas y gestionar calificaciones"
       },
-      "cohorts": {
-        "read": "Ver cohortes",
-        "write": "Crear y gestionar cohortes"
-      },
       "audience": {
         "read": "Ver tu audiencia",
         "write": "Añadir y gestionar tu audiencia"
@@ -8431,6 +8438,14 @@
       "webhooks": {
         "read": "Ver eventos recientes en tu espacio de trabajo",
         "write": "Recibir eventos en tiempo real en tu espacio de trabajo"
+      },
+      "learning_paths": {
+        "read": "Ver rutas de aprendizaje y sus miembros",
+        "write": "Crear y gestionar rutas de aprendizaje y sus miembros"
+      },
+      "cohorts": {
+        "read": "Ver cohortes y sus miembros",
+        "write": "Crear y gestionar cohortes y sus miembros"
       }
     },
     "connect": {
@@ -8813,7 +8828,7 @@
       "remove": {
         "title": "Eliminar alumno",
         "title_non_student": "Eliminar miembro",
-        "confirm": "¿Está seguro de que desea eliminar a {name} de esta ruta de aprendizaje? Mantendrán su acceso y progreso al curso.",
+        "confirm": "¿Seguro que quieres quitar a {name} de esta ruta de aprendizaje? Perderá el acceso a los cursos que le dio esta ruta, pero conservará su progreso.",
         "confirm_non_student": "¿Seguro que quieres eliminar a {name} de esta ruta? Perderá el acceso para gestionar esta ruta.",
         "cancel": "Cancelar",
         "yes": "Quitar"
@@ -9008,6 +9023,7 @@
     "listing": {
       "title": "Rutas de aprendizaje",
       "subtitle": "Crea y gestiona experiencias de aprendizaje estructuradas que guían a los estudiantes a través de múltiples cursos.",
+      "learn_more": "Descubre cómo funcionan las rutas de aprendizaje",
       "create_path": "Crear ruta de aprendizaje",
       "load_error_title": "No se pudieron cargar las rutas de aprendizaje",
       "load_more": "Cargar más",
@@ -9089,6 +9105,7 @@
       "title": "Configura tu ruta",
       "subtitle": "Sigue estos pasos para lanzar {name} a tus alumnos.",
       "summary": "Una ruta se activa una vez que sus cursos se han pedido, se les ha asignado un precio y se han marcado como Activos.",
+      "learn_more": "Lee la guía de rutas de aprendizaje",
       "progress": "{completed} de {total} completados",
       "done": "Listo",
       "launch_title": "{count} {count, plural, =1 {paso} other {pasos}} restantes para el lanzamiento",
