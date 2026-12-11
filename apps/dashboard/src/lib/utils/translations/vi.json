@@ -71,7 +71,11 @@
       "reward_description": "Mô tả phần thưởng",
       "placeholder_reward": "VD: buổi cố vấn 1-1, quà tặng hoặc quyền truy cập cộng đồng độc quyền"
     },
-    "dismiss": "Đóng"
+    "dismiss": "Đóng",
+    "rate_limited": {
+      "title": "Quá nhiều yêu cầu",
+      "description": "Vui lòng đợi {seconds} giây rồi thử lại."
+    }
   },
   "validations": {
     "generic": {
@@ -602,7 +606,8 @@
       "learner_reset_failed": "Không thể đặt lại số lần thử",
       "courses_created": "Đã tạo các khóa học SCORM nháp",
       "courses_create_failed": "Không thể tạo khóa học từ các gói"
-    }
+    },
+    "course_fetch_failed": "Không thể tải khóa học"
   },
   "explore": {
     "heading": "Khám phá",
@@ -3974,6 +3979,12 @@
       "header": "Không tìm thấy khóa học",
       "body": "Khóa học bạn đang tìm không tồn tại hoặc có thể đã bị xóa.",
       "button": "Về trang chủ"
+    },
+    "load_failed": {
+      "header": "Không thể tải khóa học này",
+      "body": "Đã xảy ra lỗi khi tải khóa học này. Vui lòng thử lại.",
+      "rate_limited_body": "Đã gửi quá nhiều yêu cầu trong thời gian ngắn. Vui lòng đợi một phút rồi thử lại.",
+      "retry": "Thử lại"
     }
   },
   "courses": {

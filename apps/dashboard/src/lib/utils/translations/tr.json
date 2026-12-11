@@ -514,7 +514,11 @@
       "reward_description": "Ödül açıklaması",
       "placeholder_reward": "örn. birebir mentorluk oturumu, hediye ürün veya özel topluluk erişimi"
     },
-    "dismiss": "Kapat"
+    "dismiss": "Kapat",
+    "rate_limited": {
+      "title": "Çok fazla istek",
+      "description": "Lütfen {seconds} saniye bekleyin, ardından tekrar deneyin."
+    }
   },
   "compliance": {
     "title": "Compliance",
@@ -5525,6 +5529,12 @@
       "header": "Kurs bulunamadı",
       "body": "Aradığınız kurs mevcut değil veya silinmiş olabilir.",
       "button": "Ana sayfaya git"
+    },
+    "load_failed": {
+      "header": "Bu kurs yüklenemedi",
+      "body": "Bu kurs yüklenirken bir sorun oluştu. Lütfen tekrar deneyin.",
+      "rate_limited_body": "Kısa sürede çok fazla istek gönderildi. Lütfen bir dakika bekleyin, ardından tekrar deneyin.",
+      "retry": "Tekrar dene"
     }
   },
   "community": {
@@ -6612,7 +6622,8 @@
       "learner_reset_failed": "Denemeler sıfırlanamadı",
       "courses_created": "Taslak SCORM kursları oluşturuldu",
       "courses_create_failed": "Paketlerden kurs oluşturulamadı"
-    }
+    },
+    "course_fetch_failed": "Kurs alınamadı"
   },
   "specialization": {
     "course_tag": "Uzmanlık"

@@ -45,6 +45,9 @@ type GroupStore = {
 };
 
 type CourseContentItem = NonNullable<Course['content']>['items'][number];
+
+const MAX_COURSE_LOAD_ATTEMPTS = 3;
+
 interface UpdateCourseOptions {
   showSuccessToast?: boolean;
 }
@@ -84,6 +87,15 @@ export class CourseApi extends BaseApiWithErrors {
   private inFlightCourseId = $state<string | null>(null);
   private courseFetchSeq = 0;
   private latestFetchSeqByCourseId = new Map<string, number>();
+  private courseLoadFailures = new Map<string, number>();
+
+  /** A rate-limited load is not retried automatically: the user retries once the limit lifts. */
+  private recordCourseLoadFailure(courseId: string) {
+    const failures =
+      this.lastError?.status === 429 ? MAX_COURSE_LOAD_ATTEMPTS : (this.courseLoadFailures.get(courseId) ?? 0) + 1;
+
+    this.courseLoadFailures.set(courseId, failures);
+  }
 
   private isStaleFetch(courseId: string, fetchSeq: number) {
     return this.latestFetchSeqByCourseId.get(courseId) !== fetchSeq;
@@ -98,8 +110,12 @@ export class CourseApi extends BaseApiWithErrors {
     );
   }
 
+  /**
+   * Whether a fetched course may replace the store: it already holds this course, or it still holds
+   * what it held when the request started (nothing, or the course the user is switching away from).
+   */
   private selectionMatchesRequest(courseId: string, courseAtRequest: Course | null) {
-    return this.course?.id === courseId || (courseAtRequest === null && this.course === null);
+    return this.course?.id === courseId || this.course === courseAtRequest;
   }
 
   private async refreshStoredCourseAfterUpdate(courseId: string, changedDuringRequest: boolean) {
@@ -300,14 +316,16 @@ export class CourseApi extends BaseApiWithErrors {
           return;
         }
 
-        this.loadError = error.message || 'Failed to fetch course';
-        snackbar.error('Failed to fetch course');
+        this.loadError = error.message || t.get('snackbar.course_fetch_failed');
+        if (error.status !== 429) {
+          snackbar.error('snackbar.course_fetch_failed');
+        }
       }
     });
 
     if (this.courseFetchSeq !== fetchSeq) return fetchedCourse;
 
-    return this.course;
+    return this.course?.id === courseId ? this.course : null;
   }
 
   /**
@@ -318,6 +336,10 @@ export class CourseApi extends BaseApiWithErrors {
    */
   async ensureCourse(courseId: string, profileId: string) {
     if (!courseId || !profileId) return null;
+
+    if ((this.courseLoadFailures.get(courseId) ?? 0) >= MAX_COURSE_LOAD_ATTEMPTS) {
+      return null;
+    }
 
     // Already loaded and not marked stale
     if (!this.isCourseDirty && this.loadedCourseId === courseId && this.course?.id === courseId) {
@@ -331,11 +353,17 @@ export class CourseApi extends BaseApiWithErrors {
 
     const request = (async () => {
       const course = await this.get(courseId);
-      if (course) {
-        this.setCourse(course, profileId);
-        this.loadedCourseId = courseId;
-        this.isCourseDirty = false;
+      if (course?.id !== courseId) {
+        this.recordCourseLoadFailure(courseId);
+
+        return null;
       }
+
+      this.courseLoadFailures.delete(courseId);
+      this.setCourse(course, profileId);
+      this.loadedCourseId = courseId;
+      this.isCourseDirty = false;
+
       return this.course;
     })();
 
@@ -356,6 +384,12 @@ export class CourseApi extends BaseApiWithErrors {
    * Next call to `ensureCourse(courseId, profileId)` will refetch.
    */
   invalidateCourse(courseId?: string) {
+    if (courseId) {
+      this.courseLoadFailures.delete(courseId);
+    } else {
+      this.courseLoadFailures.clear();
+    }
+
     this.isNotFound = false;
     this.isForbidden = false;
     this.loadError = null;

@@ -1,4 +1,5 @@
-import { BaseApi, classroomio } from '$lib/utils/services/api';
+import { BaseApi, classroomio, isApiError } from '$lib/utils/services/api';
+import { getRateLimitRemainingMs } from '$lib/utils/services/api/rate-limit';
 import {
   currentOrg,
   getAppOrigin,
@@ -58,14 +59,16 @@ class AppInitApi extends BaseApi {
   session = $state<App.Locals | null>(null);
   pendingOrgInvite = $state<PendingOrgInvite | null>(null);
   showPendingInviteModal = $state(false);
+  isRateLimited = $state(false);
   private syncedTenantKey: string | null = null;
+  private rateLimitTimer: ReturnType<typeof setTimeout> | undefined;
 
   get loading() {
     return this.isLoading;
   }
 
   async setupApp(locals: App.Locals, params: AppSetupParams): Promise<boolean | undefined> {
-    if (this.isLoading || this.isInitializedAndReady) {
+    if (this.isLoading || this.isInitializedAndReady || this.isRateLimited) {
       return;
     }
 
@@ -156,11 +159,34 @@ class AppInitApi extends BaseApi {
 
       return result;
     } catch (error) {
+      if (isApiError(error) && error.status === 429) {
+        this.error = error.message;
+        this.retryAfterRateLimit();
+        return undefined;
+      }
+
       console.error('Error fetching account:', error);
       this.error = error instanceof Error ? error.message : 'Error fetching account';
       logout();
       return undefined;
     }
+  }
+
+  /**
+   * A rate-limited /account is not a signed-out user: keep the session and let the root layout run
+   * setupApp once more after the limit lifts.
+   */
+  private retryAfterRateLimit() {
+    this.isRateLimited = true;
+
+    clearTimeout(this.rateLimitTimer);
+    this.rateLimitTimer = setTimeout(
+      () => {
+        this.error = null;
+        this.isRateLimited = false;
+      },
+      Math.max(getRateLimitRemainingMs(), 1000)
+    );
   }
 
   private showPendingOrgInvite(pendingInvite: PendingOrgInvite) {
@@ -520,6 +546,8 @@ class AppInitApi extends BaseApi {
 
   reset() {
     super.reset();
+    clearTimeout(this.rateLimitTimer);
+    this.isRateLimited = false;
     this.data = null;
     this.syncedTenantKey = null;
     this.pendingOrgInvite = null;

@@ -514,7 +514,11 @@
       "reward_description": "Descrizione del premio",
       "placeholder_reward": "es. sessione di mentoring individuale, gadget o accesso esclusivo alla community"
     },
-    "dismiss": "Chiudi"
+    "dismiss": "Chiudi",
+    "rate_limited": {
+      "title": "Troppe richieste",
+      "description": "Attendi {seconds} secondi, poi riprova."
+    }
   },
   "compliance": {
     "title": "Conformità",
@@ -5525,6 +5529,12 @@
       "header": "Corso non trovato",
       "body": "Il corso che stai cercando non esiste o potrebbe essere stato eliminato.",
       "button": "Vai alla home"
+    },
+    "load_failed": {
+      "header": "Impossibile caricare questo corso",
+      "body": "Si è verificato un errore durante il caricamento di questo corso. Riprova.",
+      "rate_limited_body": "Sono state inviate troppe richieste in poco tempo. Attendi un minuto, poi riprova.",
+      "retry": "Riprova"
     }
   },
   "community": {
@@ -6612,7 +6622,8 @@
       "learner_reset_failed": "Impossibile ripristinare i tentativi",
       "courses_created": "Corsi SCORM in bozza creati",
       "courses_create_failed": "Impossibile creare corsi dai pacchetti"
-    }
+    },
+    "course_fetch_failed": "Impossibile recuperare il corso"
   },
   "specialization": {
     "course_tag": "Specializzazione"

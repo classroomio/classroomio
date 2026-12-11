@@ -71,7 +71,11 @@
       "reward_description": "Beschreibung der Belohnung",
       "placeholder_reward": "z. B. 1:1-Mentoring-Session, Merchandise oder exklusiver Community-Zugang"
     },
-    "dismiss": "Schließen"
+    "dismiss": "Schließen",
+    "rate_limited": {
+      "title": "Zu viele Anfragen",
+      "description": "Bitte warte {seconds} Sekunden und versuche es dann erneut."
+    }
   },
   "validations": {
     "generic": {
@@ -602,7 +606,8 @@
       "learner_reset_failed": "Versuche konnten nicht zurückgesetzt werden",
       "courses_created": "SCORM-Kursentwürfe erstellt",
       "courses_create_failed": "Kurse konnten nicht aus den Paketen erstellt werden"
-    }
+    },
+    "course_fetch_failed": "Kurs konnte nicht abgerufen werden"
   },
   "explore": {
     "heading": "Entdecken",
@@ -3974,6 +3979,12 @@
       "header": "Kurs nicht gefunden",
       "body": "Der gesuchte Kurs existiert nicht oder wurde möglicherweise gelöscht.",
       "button": "Zur Startseite"
+    },
+    "load_failed": {
+      "header": "Dieser Kurs konnte nicht geladen werden",
+      "body": "Beim Laden dieses Kurses ist ein Fehler aufgetreten. Bitte versuche es erneut.",
+      "rate_limited_body": "In kurzer Zeit wurden zu viele Anfragen gesendet. Bitte warte eine Minute und versuche es dann erneut.",
+      "retry": "Erneut versuchen"
     }
   },
   "courses": {

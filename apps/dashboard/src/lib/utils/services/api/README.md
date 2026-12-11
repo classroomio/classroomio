@@ -46,6 +46,8 @@ if (result.success) {
 
 ## Custom Fetch
 
+The default `customFetch` is `rateLimitedFetch` (`rate-limit.ts`): after a 429 it holds every browser request until the server's `Retry-After` has passed. A custom `customFetch` skips that hold unless it calls `rateLimitedFetch` itself.
+
 ```typescript
 import { createApiClient } from '$lib/utils/services/api';
 

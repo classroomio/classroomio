@@ -18,6 +18,7 @@
   import { MetaTags } from 'svelte-meta-tags';
   import AppModeWatcher from '$features/app/app-mode-watcher.svelte';
   import AppVersionNotifier from '$features/app/app-version-notifier.svelte';
+  import RateLimitNotice from '$features/app/rate-limit-notice.svelte';
   import OrgSiteFavicon from '$features/app/org-site-favicon.svelte';
 
   import '../app.css';
@@ -137,6 +138,7 @@
 
   <Snackbar />
   <AppVersionNotifier />
+  <RateLimitNotice />
 
   {#if appInitApi.pendingOrgInvite}
     <PendingInviteModal
