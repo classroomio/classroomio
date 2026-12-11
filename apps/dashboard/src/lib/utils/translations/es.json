@@ -623,7 +623,10 @@
     "paths_browse_empty_description": "Las rutas de aprendizaje creadas en esta organización aparecerán aquí.",
     "paths_all_enrolled_title": "Estás inscrito en todas las rutas",
     "paths_all_enrolled_description": "Te uniste a todas las rutas de aprendizaje publicadas. Encuéntralas en Mi aprendizaje o, cuando las termines, en Certificados.",
-    "paths_all_enrolled_action": "Ir a Mi aprendizaje"
+    "paths_all_enrolled_description_no_certificates": "Te uniste a todas las rutas de aprendizaje publicadas. Encuentra las que estás cursando en Mi aprendizaje.",
+    "paths_all_enrolled_action": "Ir a Mi aprendizaje",
+    "paths_load_error_title": "No se pudieron cargar las rutas de aprendizaje",
+    "paths_load_error_description": "Algo salió mal al cargar las rutas de aprendizaje."
   },
   "exercises": {
     "heading": "Ejercicios",
@@ -8789,6 +8792,8 @@
       "sort_enrolled": "Fecha de inscripción",
       "load_error_title": "No se pudo cargar tu aprendizaje",
       "load_error_description": "Algo salió mal al cargar tus cursos y rutas de aprendizaje.",
+      "load_more_error": "No se pudieron cargar más elementos.",
+      "filter_failed": "No se pudo actualizar la lista. Inténtalo de nuevo.",
       "retry": "Intentar de nuevo"
     },
     "detail": {

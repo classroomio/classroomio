@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_MY_LEARNING_FILTERS,
+  clampMyLearningSearch,
   buildMyLearningSearchParams,
   hasActiveMyLearningFilters,
   isUnfilteredMyLearning,
@@ -98,5 +99,19 @@ describe('toEnrolledQuery', () => {
       search: 'excel'
     });
     expect(toEnrolledQuery(DEFAULT_MY_LEARNING_FILTERS)).not.toHaveProperty('search');
+  });
+});
+
+describe('clampMyLearningSearch', () => {
+  it('keeps a 200-character term and cuts a longer one to the feed limit, from typing or the URL', () => {
+    const atLimit = 'a'.repeat(200);
+    const overLimit = 'b'.repeat(201);
+
+    expect(clampMyLearningSearch(`  ${atLimit}  `)).toBe(atLimit);
+    expect(clampMyLearningSearch(overLimit)).toHaveLength(200);
+    expect(parseMyLearningFilters(new URLSearchParams({ search: overLimit })).search).toHaveLength(200);
+    expect(
+      buildMyLearningSearchParams({ ...DEFAULT_MY_LEARNING_FILTERS, search: overLimit }).get('search')
+    ).toHaveLength(200);
   });
 });

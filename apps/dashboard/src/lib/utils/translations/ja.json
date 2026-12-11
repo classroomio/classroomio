@@ -6456,7 +6456,10 @@
     "paths_browse_empty_description": "この組織で作成された学習パスがここに表示されます。",
     "paths_all_enrolled_title": "すべてのパスに登録されています",
     "paths_all_enrolled_description": "公開されているすべての学習パスに参加しました。「私の学習」で確認できます。完了したものは「証明書」にあります。",
+    "paths_all_enrolled_description_no_certificates": "公開されているすべての学習パスに参加しました。受講中の学習パスは「私の学習」で確認できます。",
     "paths_all_enrolled_action": "「私の学習」に移動",
+    "paths_load_error_title": "学習パスを読み込めませんでした",
+    "paths_load_error_description": "学習パスの読み込み中に問題が発生しました。",
     "empty_heading": "利用可能なコースはありません",
     "empty_description": "現在、公開されているコースはありません"
   },
@@ -7801,6 +7804,8 @@
       "sort_enrolled": "登録日",
       "load_error_title": "学習内容を読み込めませんでした",
       "load_error_description": "コースと学習パスの読み込み中に問題が発生しました。",
+      "load_more_error": "これ以上の項目を読み込めませんでした。",
+      "filter_failed": "リストを更新できませんでした。もう一度お試しください。",
       "retry": "もう一度試してください"
     },
     "detail": {

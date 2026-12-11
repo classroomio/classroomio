@@ -1,5 +1,6 @@
 import {
   ENROLLED_DEFAULT_ORDER,
+  ENROLLED_SEARCH_MAX_LENGTH,
   ENROLLED_SORT_BY,
   ENROLLED_SORT_ORDERS,
   ENROLLED_STATUS_FILTERS,
@@ -25,6 +26,11 @@ export const DEFAULT_MY_LEARNING_FILTERS: MyLearningFilters = {
   order: ENROLLED_DEFAULT_ORDER[DEFAULT_MY_LEARNING_SORT]
 };
 
+/** Trims a search term and cuts it to the longest term the feed accepts. */
+export function clampMyLearningSearch(value: string): string {
+  return value.trim().slice(0, ENROLLED_SEARCH_MAX_LENGTH).trim();
+}
+
 function isOneOf<T extends string>(values: readonly T[], value: string | null): value is T {
   return value !== null && (values as readonly string[]).includes(value);
 }
@@ -43,13 +49,13 @@ export function parseMyLearningFilters(params: URLSearchParams): MyLearningFilte
   const sort: TEnrolledSortBy = isOneOf(ENROLLED_SORT_BY, rawSort) ? rawSort : DEFAULT_MY_LEARNING_SORT;
   const order: TEnrolledSortOrder = isOneOf(ENROLLED_SORT_ORDERS, rawOrder) ? rawOrder : ENROLLED_DEFAULT_ORDER[sort];
 
-  return { search: params.get('search')?.trim() ?? '', status, sort, order };
+  return { search: clampMyLearningSearch(params.get('search') ?? ''), status, sort, order };
 }
 
 /** Serializes filters to URL params, leaving defaults out so clean URLs stay short. */
 export function buildMyLearningSearchParams(filters: MyLearningFilters): URLSearchParams {
   const params = new URLSearchParams();
-  const search = filters.search.trim();
+  const search = clampMyLearningSearch(filters.search);
 
   if (search) params.set('search', search);
   if (filters.status !== 'all') params.set('status', filters.status);
@@ -90,7 +96,7 @@ export function isUnfilteredMyLearning(filters: MyLearningFilters): boolean {
 
 /** The feed query for My Learning's first page under these filters. */
 export function toEnrolledQuery(filters: MyLearningFilters): EnrolledQuery {
-  const search = filters.search.trim();
+  const search = clampMyLearningSearch(filters.search);
 
   return {
     limit: MY_LEARNING_PAGE_SIZE,

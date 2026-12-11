@@ -437,9 +437,16 @@ class LearnerPathStore extends BaseApiWithErrors {
   selectedJourneyForbidden = $state(false);
 
   explorePaths = $state<ExplorePathItem[]>([]);
+  /** The organization `explorePaths` belongs to. */
+  private explorePathsOrgId: string | null = null;
 
+  /** Explore's paths; null until the first result for the current organization arrives. */
   recommendedPaths = $state<RecommendedLearningPath[] | null>(null);
   publishedPathCount = $state(0);
+  isLoadingRecommended = $state(false);
+  recommendedLoadFailed = $state(false);
+  /** The organization `recommendedPaths` belongs to. */
+  private recommendedOrgId: string | null = null;
 
   catalogPaths = $state<PublicLearningPathItem[]>([]);
 
@@ -604,19 +611,42 @@ class LearnerPathStore extends BaseApiWithErrors {
     });
   }
 
-  /** Loads the Explore page's paths. Keeps the previous list when the request fails. */
-  async loadRecommendedPaths(limit = 100): Promise<void> {
+  /**
+   * Loads the Explore page's paths for `orgId`. Another organization's list is
+   * cleared at once. A failed refresh keeps the same organization's list and
+   * sets `recommendedLoadFailed`.
+   */
+  async loadRecommendedPaths(orgId: string, limit = 100): Promise<void> {
     const requestSeq = ++this.recommendedRequestSeq;
+    if (this.recommendedOrgId !== orgId) {
+      this.recommendedOrgId = orgId;
+      this.recommendedPaths = null;
+      this.publishedPathCount = 0;
+    }
+
+    this.isLoadingRecommended = true;
     const response = await this.fetchRecommendedPaths(limit);
-    if (requestSeq !== this.recommendedRequestSeq || !response) return;
+    if (requestSeq !== this.recommendedRequestSeq) return;
+
+    this.isLoadingRecommended = false;
+    if (!response) {
+      this.recommendedLoadFailed = true;
+      return;
+    }
 
     this.recommendedPaths = response.data;
     this.publishedPathCount = response.catalogTotal;
+    this.recommendedLoadFailed = false;
   }
 
-  /** Loads the few paths Home suggests in its explore strip. */
-  async loadExplorePaths(limit = 3): Promise<void> {
+  /** Loads the few paths Home suggests in its explore strip for `orgId`, clearing another organization's. */
+  async loadExplorePaths(orgId: string, limit = 3): Promise<void> {
     const requestSeq = ++this.exploreRequestSeq;
+    if (this.explorePathsOrgId !== orgId) {
+      this.explorePathsOrgId = orgId;
+      this.explorePaths = [];
+    }
+
     const response = await this.fetchRecommendedPaths(limit);
     if (requestSeq !== this.exploreRequestSeq || !response) return;
 

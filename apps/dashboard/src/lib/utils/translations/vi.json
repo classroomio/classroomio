@@ -623,7 +623,10 @@
     "paths_browse_empty_description": "Các lộ trình được tạo trong tổ chức này sẽ hiển thị ở đây.",
     "paths_all_enrolled_title": "Bạn đã ghi danh mọi lộ trình",
     "paths_all_enrolled_description": "Bạn đã tham gia mọi lộ trình đã xuất bản. Tìm chúng trong Học tập của tôi, hoặc trong Chứng chỉ khi đã hoàn thành.",
-    "paths_all_enrolled_action": "Đến Học tập của tôi"
+    "paths_all_enrolled_description_no_certificates": "Bạn đã tham gia mọi lộ trình đã xuất bản. Tìm những lộ trình bạn đang học trong Học tập của tôi.",
+    "paths_all_enrolled_action": "Đến Học tập của tôi",
+    "paths_load_error_title": "Không thể tải lộ trình học tập",
+    "paths_load_error_description": "Đã xảy ra lỗi khi tải lộ trình học tập."
   },
   "exercises": {
     "heading": "Bài tập",
@@ -8789,6 +8792,8 @@
       "sort_enrolled": "Ngày đăng ký",
       "load_error_title": "Không thể tải nội dung học tập của bạn",
       "load_error_description": "Đã xảy ra lỗi khi tải các khóa học và lộ trình học tập của bạn.",
+      "load_more_error": "Không thể tải thêm mục.",
+      "filter_failed": "Không thể cập nhật danh sách. Vui lòng thử lại.",
       "retry": "Thử lại"
     },
     "detail": {

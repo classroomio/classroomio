@@ -24,10 +24,13 @@ export const ENROLLED_DEFAULT_ORDER: Record<TEnrolledSortBy, TEnrolledSortOrder>
   enrolled: 'desc'
 };
 
+/** The longest search term the learner feed accepts, after trimming. */
+export const ENROLLED_SEARCH_MAX_LENGTH = 200;
+
 export const ZEnrolledFeedFilters = z.object({
   status: z.enum(ENROLLED_STATUS_FILTERS).default('all'),
   kind: z.enum(ENROLLED_KIND_FILTERS).default('all'),
-  search: z.string().trim().max(200).optional(),
+  search: z.string().trim().max(ENROLLED_SEARCH_MAX_LENGTH).optional(),
   sort: z.enum(ENROLLED_SORT_BY).default('recent'),
   order: z.enum(ENROLLED_SORT_ORDERS).optional()
 });

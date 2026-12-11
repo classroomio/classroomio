@@ -22,6 +22,8 @@
   import CoursePreviewModal, { type CoursePreviewCourse } from '$features/lms/components/course-preview-modal.svelte';
   import PathPreviewModal, { type PathPreviewItem } from '$features/lms/components/path-preview-modal.svelte';
   import * as Pagination from '@cio/ui/base/pagination';
+  import { toLmsAvailabilityContext } from '$features/ui/navigation/lms-navigation';
+  import { getLmsDestinationByKey, isLmsDestinationAvailable } from '@cio/utils/lms';
 
   type ContentTypeFilter = 'ALL' | 'paths' | 'courses';
 
@@ -89,8 +91,25 @@
     if (!organizationId || organizationId === loadedPathsOrgId) return;
 
     loadedPathsOrgId = organizationId;
-    void learnerPathStore.loadRecommendedPaths();
+    void learnerPathStore.loadRecommendedPaths(organizationId);
   });
+
+  const certificatesDestination = getLmsDestinationByKey('certificates');
+  const canViewCertificates = $derived(
+    !!certificatesDestination &&
+      isLmsDestinationAvailable(certificatesDestination, toLmsAvailabilityContext($currentOrg))
+  );
+
+  const hasPathsLoadFailed = $derived(
+    learnerPathStore.recommendedPaths === null && learnerPathStore.recommendedLoadFailed
+  );
+
+  function retryLoadPaths() {
+    const organizationId = $currentOrg.id;
+    if (!organizationId) return;
+
+    void learnerPathStore.loadRecommendedPaths(organizationId);
+  }
 
   $effect(() => {
     if (!$profile.id || !$currentOrg.id) return;
@@ -281,7 +300,7 @@
   </Pagination.Root>
 {/snippet}
 
-{#if learnerPathStore.recommendedPaths === null && learnerPathStore.isLoading}
+{#if learnerPathStore.recommendedPaths === null && !learnerPathStore.recommendedLoadFailed}
   <div class="flex min-h-64 items-center justify-center">
     <Spinner />
   </div>
@@ -355,7 +374,17 @@
         </span>
       </div>
 
-      {#if filteredPaths.length === 0}
+      {#if hasPathsLoadFailed}
+        <Empty
+          icon={PathIcon}
+          title={$t('explore.paths_load_error_title')}
+          description={$t('explore.paths_load_error_description')}
+        >
+          <Button onclick={retryLoadPaths} loading={learnerPathStore.isLoadingRecommended}>
+            {$t('learningPath.my_learning.retry')}
+          </Button>
+        </Empty>
+      {:else if filteredPaths.length === 0}
         {#if isSearchingOrFiltering}
           <Empty
             icon={PathIcon}
@@ -372,7 +401,9 @@
           <Empty
             icon={PathIcon}
             title={$t('explore.paths_all_enrolled_title')}
-            description={$t('explore.paths_all_enrolled_description')}
+            description={canViewCertificates
+              ? $t('explore.paths_all_enrolled_description')
+              : $t('explore.paths_all_enrolled_description_no_certificates')}
           >
             {#snippet children()}
               <Button href="/lms/mylearning">{$t('explore.paths_all_enrolled_action')}</Button>

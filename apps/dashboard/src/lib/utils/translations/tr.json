@@ -6242,7 +6242,10 @@
     "paths_browse_empty_description": "Bu kuruluşta oluşturulan öğrenme yolları burada görünecek.",
     "paths_all_enrolled_title": "Tüm yollara kayıtlısınız",
     "paths_all_enrolled_description": "Yayınlanmış her öğrenme yoluna katıldınız. Onları Öğrenmelerim'de, tamamladıklarınızı ise Sertifikalar'da bulabilirsiniz.",
-    "paths_all_enrolled_action": "Öğrenmelerime git"
+    "paths_all_enrolled_description_no_certificates": "Yayınlanmış her öğrenme yoluna katıldınız. Devam ettiklerinizi Öğrenmelerim'de bulabilirsiniz.",
+    "paths_all_enrolled_action": "Öğrenmelerime git",
+    "paths_load_error_title": "Öğrenme yolları yüklenemedi",
+    "paths_load_error_description": "Öğrenme yolları yüklenirken bir sorun oluştu."
   },
   "snackbar": {
     "success": "Başarı",
@@ -8789,6 +8792,8 @@
       "sort_enrolled": "Kayıt tarihi",
       "load_error_title": "Öğrenme içeriğiniz yüklenemedi",
       "load_error_description": "Kurslarınız ve öğrenme yollarınız yüklenirken bir sorun oluştu.",
+      "load_more_error": "Daha fazla öğe yüklenemedi.",
+      "filter_failed": "Liste güncellenemedi. Lütfen tekrar deneyin.",
       "retry": "Tekrar dene"
     },
     "detail": {

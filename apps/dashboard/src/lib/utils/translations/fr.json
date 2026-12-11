@@ -623,7 +623,10 @@
     "paths_browse_empty_description": "Les parcours créés dans cette organisation apparaîtront ici.",
     "paths_all_enrolled_title": "Vous êtes inscrit à tous les parcours",
     "paths_all_enrolled_description": "Vous avez rejoint tous les parcours publiés. Retrouvez-les dans Mon apprentissage, ou dans Certificats une fois terminés.",
-    "paths_all_enrolled_action": "Aller à Mon apprentissage"
+    "paths_all_enrolled_description_no_certificates": "Vous avez rejoint tous les parcours d'apprentissage publiés. Retrouvez ceux que vous suivez dans Mon apprentissage.",
+    "paths_all_enrolled_action": "Aller à Mon apprentissage",
+    "paths_load_error_title": "Impossible de charger les parcours d'apprentissage",
+    "paths_load_error_description": "Une erreur s'est produite lors du chargement des parcours d'apprentissage."
   },
   "exercises": {
     "heading": "Exercices",
@@ -8789,6 +8792,8 @@
       "sort_enrolled": "Date d'inscription",
       "load_error_title": "Impossible de charger votre apprentissage",
       "load_error_description": "Une erreur s'est produite lors du chargement de vos cours et parcours d'apprentissage.",
+      "load_more_error": "Impossible de charger plus d'éléments.",
+      "filter_failed": "Impossible de mettre à jour la liste. Veuillez réessayer.",
       "retry": "Réessayer"
     },
     "detail": {

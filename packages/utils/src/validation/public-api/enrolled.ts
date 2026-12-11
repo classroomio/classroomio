@@ -2,6 +2,7 @@ import * as z from 'zod';
 
 import {
   ENROLLED_KIND_FILTERS,
+  ENROLLED_SEARCH_MAX_LENGTH,
   ENROLLED_SORT_BY,
   ENROLLED_SORT_ORDERS,
   ENROLLED_STATUS_FILTERS
@@ -20,7 +21,7 @@ export const ZPublicApiEnrolledQuery = z.object({
   search: z
     .string()
     .trim()
-    .max(200)
+    .max(ENROLLED_SEARCH_MAX_LENGTH)
     .optional()
     .describe('Matches course titles, path names and the titles of courses in a path.'),
   sort: z

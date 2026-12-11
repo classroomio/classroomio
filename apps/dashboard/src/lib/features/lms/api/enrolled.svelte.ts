@@ -29,7 +29,11 @@ export class EnrolledFeed extends BaseApiWithErrors {
   pagination = $state<EnrolledPagination | null>(null);
   counts = $state<EnrolledCounts | null>(null);
   loadFailed = $state(false);
+  /** True while the first page of the current query is in flight. */
+  isLoadingFirstPage = $state(false);
   isLoadingMore = $state(false);
+  /** True when the last Load more request failed; the loaded items stay. */
+  loadMoreFailed = $state(false);
   /** The organization and query the stored items were loaded with. */
   scope = $state<ListScope | null>(null);
 
@@ -61,10 +65,13 @@ export class EnrolledFeed extends BaseApiWithErrors {
 
     this.query = firstPageQuery;
     this.isLoadingMore = false;
+    this.loadMoreFailed = false;
+    this.isLoadingFirstPage = true;
 
     const response = await this.fetchPage(firstPageQuery);
     if (seq !== this.requestSeq) return;
 
+    this.isLoadingFirstPage = false;
     if (!response) {
       this.loadFailed = true;
       return;
@@ -78,19 +85,28 @@ export class EnrolledFeed extends BaseApiWithErrors {
   }
 
   /**
-   * Appends the next page of the current query. An item already listed is
-   * skipped, since progress made meanwhile can move it to a later page.
+   * Appends the next page of the current query. Does nothing while the first
+   * page of a new query is loading, since the stored pagination still belongs
+   * to the previous query. An item already listed is skipped, since progress
+   * made meanwhile can move it to a later page. A failure keeps the loaded
+   * items and sets `loadMoreFailed`; calling again retries the same page.
    */
   async loadMore(): Promise<void> {
-    if (!this.hasMore || this.isLoadingMore || !this.pagination || !this.items) return;
+    if (this.isLoadingFirstPage || !this.hasMore || this.isLoadingMore || !this.pagination || !this.items) return;
 
     const seq = this.requestSeq;
     const nextPageQuery = { ...this.query, page: this.pagination.page + 1 };
     this.isLoadingMore = true;
+    this.loadMoreFailed = false;
 
     try {
       const response = await this.fetchPage(nextPageQuery);
-      if (seq !== this.requestSeq || !response) return;
+      if (seq !== this.requestSeq) return;
+
+      if (!response) {
+        this.loadMoreFailed = true;
+        return;
+      }
 
       const listedKeys = new Set(this.items.map((item) => `${item.kind}:${item.data.id}`));
       const newItems = response.data.filter((item) => !listedKeys.has(`${item.kind}:${item.data.id}`));

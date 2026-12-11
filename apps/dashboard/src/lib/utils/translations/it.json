@@ -6242,7 +6242,10 @@
     "paths_browse_empty_description": "I learning path creati in questa organizzazione appariranno qui.",
     "paths_all_enrolled_title": "Sei iscritto a tutti i percorsi",
     "paths_all_enrolled_description": "Ti sei iscritto a ogni learning path pubblicato. Li trovi in Il mio apprendimento o, una volta completati, in Certificati.",
-    "paths_all_enrolled_action": "Vai a Il mio apprendimento"
+    "paths_all_enrolled_description_no_certificates": "Ti sei iscritto a ogni learning path pubblicato. Trovi quelli che stai seguendo in Il mio apprendimento.",
+    "paths_all_enrolled_action": "Vai a Il mio apprendimento",
+    "paths_load_error_title": "Impossibile caricare i learning path",
+    "paths_load_error_description": "Si è verificato un errore durante il caricamento dei learning path."
   },
   "snackbar": {
     "success": "Successo",
@@ -8789,6 +8792,8 @@
       "sort_enrolled": "Data di iscrizione",
       "load_error_title": "Impossibile caricare il tuo apprendimento",
       "load_error_description": "Si è verificato un errore durante il caricamento dei tuoi corsi e percorsi di apprendimento.",
+      "load_more_error": "Impossibile caricare altri elementi.",
+      "filter_failed": "Impossibile aggiornare l'elenco. Riprova.",
       "retry": "Riprova"
     },
     "detail": {

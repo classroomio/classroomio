@@ -6452,7 +6452,10 @@
     "paths_browse_empty_description": "Learning paths created in this org will show up here.",
     "paths_all_enrolled_title": "You are enrolled in all paths",
     "paths_all_enrolled_description": "You joined every published learning path. Find them in My Learning, or under Certificates once finished.",
-    "paths_all_enrolled_action": "Go to My Learning"
+    "paths_all_enrolled_description_no_certificates": "You joined every published learning path. Find the ones you are taking in My Learning.",
+    "paths_all_enrolled_action": "Go to My Learning",
+    "paths_load_error_title": "Couldn't load learning paths",
+    "paths_load_error_description": "Something went wrong while loading learning paths."
   },
   "snackbar": {
     "success": "Success",
@@ -7783,6 +7786,8 @@
       "sort_enrolled": "Date enrolled",
       "load_error_title": "Couldn't load your learning",
       "load_error_description": "Something went wrong while loading your courses and learning paths.",
+      "load_more_error": "Couldn't load more items.",
+      "filter_failed": "Couldn't update the list. Please try again.",
       "retry": "Try again"
     },
     "detail": {

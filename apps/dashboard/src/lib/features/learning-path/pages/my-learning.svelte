@@ -2,6 +2,7 @@
   import { onDestroy, onMount, untrack } from 'svelte';
   import { browser } from '$app/environment';
   import { goto } from '$app/navigation';
+  import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import * as Page from '@cio/ui/base/page';
   import { Button } from '@cio/ui/base/button';
@@ -22,6 +23,7 @@
     toCourseCardBadge
   } from '$features/course/utils/course-card-badges';
   import { currentOrg } from '$lib/utils/store/org';
+  import { snackbar } from '$features/ui/snackbar/store';
   import { currentlyLearningFeed, myLearningFeed } from '$features/lms/api/enrolled.svelte';
   import type { EnrolledItem, EnrolledPath } from '$features/lms/utils/types';
   import { toCourseLibraryItem } from '../utils/course-library';
@@ -63,7 +65,7 @@
 
   const search = new DebouncedSearch({
     initial: untrack(() => filters.search),
-    onApply: (nextSearch) => navigateWithFilters({ ...filters, search: nextSearch })
+    onApply: (nextSearch) => void navigateWithFilters({ ...filters, search: nextSearch })
   });
 
   const sortOptions = $derived(ENROLLED_SORT_BY.map((sort) => ({ value: sort, label: $t(SORT_LABEL_KEYS[sort]) })));
@@ -72,7 +74,7 @@
   const isUnfiltered = $derived(isUnfilteredMyLearning(filters));
   const isLibraryEmpty = $derived(items?.length === 0 && isUnfiltered && !myLearningFeed.loadFailed);
 
-  const heroItem = $derived(currentlyLearningFeed.items?.[0] ?? null);
+  const heroItem = $derived(currentlyLearningFeed.loadFailed ? null : (currentlyLearningFeed.items?.[0] ?? null));
   const heroCourse = $derived(heroItem?.kind === 'course' ? toCourseLibraryItem(heroItem.data) : null);
   const heroPath = $derived(heroItem?.kind === 'learning_path' ? heroItem.data : null);
 
@@ -115,30 +117,38 @@
     void currentlyLearningFeed.load(organizationId, { status: 'in_progress', limit: 1 });
   });
 
-  function navigateWithFilters(next: MyLearningFilters) {
+  async function navigateWithFilters(next: MyLearningFilters) {
     if (!browser) return;
 
     const query = mergeMyLearningSearchParams(page.url.searchParams, next).toString();
-    goto(`${page.url.pathname}${query ? `?${query}` : ''}`, { replaceState: true, keepFocus: true, noScroll: true });
+    const href = resolve(query ? `${page.url.pathname}?${query}` : page.url.pathname, {});
+
+    try {
+      await goto(href, { replaceState: true, keepFocus: true, noScroll: true });
+    } catch (error) {
+      console.error('navigateWithFilters error:', error);
+      search.sync(filters.search);
+      snackbar.error('learningPath.my_learning.filter_failed');
+    }
   }
 
   function handleSortChange(sort: string) {
     const nextSort = ENROLLED_SORT_BY.find((value) => value === sort);
     if (!nextSort) return;
 
-    navigateWithFilters({ ...filters, sort: nextSort, order: ENROLLED_DEFAULT_ORDER[nextSort] });
+    void navigateWithFilters({ ...filters, sort: nextSort, order: ENROLLED_DEFAULT_ORDER[nextSort] });
   }
 
   function handleOrderChange(order: 'asc' | 'desc') {
-    navigateWithFilters({ ...filters, order });
+    void navigateWithFilters({ ...filters, order });
   }
 
   function handleStatusChange(status: MyLearningFilters['status']) {
-    navigateWithFilters({ ...filters, status });
+    void navigateWithFilters({ ...filters, status });
   }
 
   function clearFilters() {
-    navigateWithFilters({ ...DEFAULT_MY_LEARNING_FILTERS, search: filters.search });
+    void navigateWithFilters({ ...DEFAULT_MY_LEARNING_FILTERS, search: filters.search });
   }
 
   function retryLoad() {
@@ -384,14 +394,20 @@
       {/if}
 
       {#if myLearningFeed.hasMore}
-        <div class="mt-6 flex justify-center">
+        <div class="mt-6 flex flex-col items-center gap-2">
+          {#if myLearningFeed.loadMoreFailed}
+            <p class="ui:text-destructive text-sm" role="alert">{$t('learningPath.my_learning.load_more_error')}</p>
+          {/if}
           <Button
             variant="outline"
             testId="my-learning-load-more"
             loading={myLearningFeed.isLoadingMore}
+            disabled={myLearningFeed.isLoadingFirstPage}
             onclick={() => myLearningFeed.loadMore()}
           >
-            {$t('learningPath.listing.load_more')}
+            {myLearningFeed.loadMoreFailed
+              ? $t('learningPath.my_learning.retry')
+              : $t('learningPath.listing.load_more')}
           </Button>
         </div>
       {/if}

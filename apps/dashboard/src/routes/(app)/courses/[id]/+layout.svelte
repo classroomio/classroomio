@@ -71,15 +71,20 @@
   let hasLoadedSidebarOpen = $state(false);
   let sidebarProviderElement = $state<HTMLDivElement | null>(null);
 
+  let appliedServerCourse: Course | undefined;
+
   $effect(() => {
     const profileId = $profile.id;
+    const serverCourse = data.course;
     if (!courseId || !profileId) return;
-    if (loadedCourseId === courseId) return;
 
-    if (data.course) {
-      courseApi.setCourse(data.course, profileId);
+    if (serverCourse?.id === courseId && serverCourse !== appliedServerCourse) {
+      appliedServerCourse = serverCourse;
+      courseApi.setCourse(serverCourse, profileId);
       return;
     }
+
+    if (loadedCourseId === courseId) return;
 
     void courseApi.ensureCourse(courseId, profileId);
   });

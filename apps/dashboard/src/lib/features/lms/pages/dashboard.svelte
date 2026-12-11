@@ -158,8 +158,15 @@
     coursesApi.getRecommendedCourses({ limit: 3 });
     lmsExercisesApi.fetchLMSExercises(organizationId);
     void homeFeed.load(organizationId, { limit: 3 });
-    void learnerPathStore.loadExplorePaths();
+    void learnerPathStore.loadExplorePaths(organizationId);
   });
+
+  function retryHomeFeed() {
+    const organizationId = $currentOrg.id;
+    if (!organizationId) return;
+
+    void homeFeed.load(organizationId, { limit: 3 });
+  }
 
   function getCourseCompletedItems(course: EnrolledCourse) {
     const exercisesCompleted =
@@ -370,13 +377,25 @@
       </Button>
     </div>
 
-    {#if !currentLearningItems && !homeFeed.loadFailed}
+    {#if homeFeed.loadFailed}
+      <div class="ui:bg-card rounded border p-4">
+        <Empty
+          title={$t('learningPath.my_learning.load_error_title')}
+          description={$t('learningPath.my_learning.load_error_description')}
+          icon={BookOpenIcon}
+        >
+          <Button onclick={retryHomeFeed} loading={homeFeed.isLoading}>
+            {$t('learningPath.my_learning.retry')}
+          </Button>
+        </Empty>
+      </div>
+    {:else if !currentLearningItems}
       <div class="grid-cols-cards grid gap-4 ps-2">
         {#each [0, 1, 2] as index (index)}
           <CourseCardLoader />
         {/each}
       </div>
-    {:else if currentLearningItems && currentLearningItems.length > 0}
+    {:else if currentLearningItems.length > 0}
       <div class="grid-cols-cards grid gap-4 ps-2">
         {#each currentLearningItems as item (`${item.kind}:${item.data.id}`)}
           {#if item.kind === 'learning_path'}

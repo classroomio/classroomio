@@ -623,7 +623,10 @@
     "paths_browse_empty_description": "इस संगठन में बनाए गए लर्निंग पाथ यहाँ दिखेंगे।",
     "paths_all_enrolled_title": "आप सभी पाथ में नामांकित हैं",
     "paths_all_enrolled_description": "आप सभी प्रकाशित लर्निंग पाथ से जुड़ गए हैं। उन्हें माई लर्निंग में देखें, या पूरा होने के बाद प्रमाणपत्र में।",
-    "paths_all_enrolled_action": "माई लर्निंग पर जाएं"
+    "paths_all_enrolled_description_no_certificates": "आप सभी प्रकाशित लर्निंग पाथ से जुड़ गए हैं। जिन्हें आप अभी कर रहे हैं, उन्हें माई लर्निंग में देखें।",
+    "paths_all_enrolled_action": "माई लर्निंग पर जाएं",
+    "paths_load_error_title": "लर्निंग पाथ लोड नहीं हो सके",
+    "paths_load_error_description": "लर्निंग पाथ लोड करते समय कुछ गलत हो गया।"
   },
   "exercises": {
     "heading": "व्यायाम",
@@ -8789,6 +8792,8 @@
       "sort_enrolled": "नामांकन की तारीख",
       "load_error_title": "आपकी सीखने की सामग्री लोड नहीं हो सकी",
       "load_error_description": "आपके कोर्स और लर्निंग पाथ लोड करते समय कुछ गड़बड़ हो गई।",
+      "load_more_error": "और आइटम लोड नहीं हो सके।",
+      "filter_failed": "सूची अपडेट नहीं हो सकी। कृपया फिर से प्रयास करें।",
       "retry": "पुनः प्रयास करें"
     },
     "detail": {

@@ -146,27 +146,42 @@ describe('learnerPathStore recommended paths', () => {
   it('loads the Explore list and the published total from the server', async () => {
     serveRecommended([recommendedPath('a'), recommendedPath('b')], 5);
 
-    await learnerPathStore.loadRecommendedPaths();
+    await learnerPathStore.loadRecommendedPaths('org-list');
 
     expect(recommendedGet).toHaveBeenCalledWith({ query: { limit: '100' } });
     expect(learnerPathStore.recommendedPaths?.map((path) => path.id)).toEqual(['a', 'b']);
     expect(learnerPathStore.publishedPathCount).toBe(5);
+    expect(learnerPathStore.isLoadingRecommended).toBe(false);
+    expect(learnerPathStore.recommendedLoadFailed).toBe(false);
   });
 
-  it('keeps the previous Explore list when a reload fails', async () => {
+  it("keeps the same organization's Explore list and flags the failure when a reload fails", async () => {
     serveRecommended([recommendedPath('a')], 1);
-    await learnerPathStore.loadRecommendedPaths();
+    await learnerPathStore.loadRecommendedPaths('org-reload');
 
     recommendedGet.mockResolvedValue({ json: async () => ({ success: false }) });
-    await learnerPathStore.loadRecommendedPaths();
+    await learnerPathStore.loadRecommendedPaths('org-reload');
 
     expect(learnerPathStore.recommendedPaths?.map((path) => path.id)).toEqual(['a']);
+    expect(learnerPathStore.recommendedLoadFailed).toBe(true);
+  });
+
+  it("never shows another organization's Explore list, even when the new organization's request fails", async () => {
+    serveRecommended([recommendedPath('a')], 1);
+    await learnerPathStore.loadRecommendedPaths('org-a');
+
+    recommendedGet.mockResolvedValue({ json: async () => ({ success: false }) });
+    await learnerPathStore.loadRecommendedPaths('org-b');
+
+    expect(learnerPathStore.recommendedPaths).toBeNull();
+    expect(learnerPathStore.publishedPathCount).toBe(0);
+    expect(learnerPathStore.recommendedLoadFailed).toBe(true);
   });
 
   it("maps Home's explore strip from the same server list", async () => {
     serveRecommended([recommendedPath('a')], 3);
 
-    await learnerPathStore.loadExplorePaths();
+    await learnerPathStore.loadExplorePaths('org-strip');
 
     expect(recommendedGet).toHaveBeenCalledWith({ query: { limit: '3' } });
     expect(learnerPathStore.explorePaths).toEqual([
@@ -179,5 +194,15 @@ describe('learnerPathStore recommended paths', () => {
         href: '/lms/paths/a-public'
       }
     ]);
+  });
+
+  it("clears Home's explore strip when another organization's request fails", async () => {
+    serveRecommended([recommendedPath('a')], 3);
+    await learnerPathStore.loadExplorePaths('org-strip-a');
+
+    recommendedGet.mockResolvedValue({ json: async () => ({ success: false }) });
+    await learnerPathStore.loadExplorePaths('org-strip-b');
+
+    expect(learnerPathStore.explorePaths).toEqual([]);
   });
 });

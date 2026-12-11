@@ -623,7 +623,10 @@
     "paths_browse_empty_description": "Læringsstier, der oprettes i denne organisation, vises her.",
     "paths_all_enrolled_title": "Du er tilmeldt alle stier",
     "paths_all_enrolled_description": "Du har tilmeldt dig alle offentliggjorte læringsstier. Find dem i Min læring, eller under Certifikater når de er fuldført.",
-    "paths_all_enrolled_action": "Gå til Min læring"
+    "paths_all_enrolled_description_no_certificates": "Du har tilmeldt dig alle offentliggjorte læringsstier. Find dem, du er i gang med, i Min læring.",
+    "paths_all_enrolled_action": "Gå til Min læring",
+    "paths_load_error_title": "Læringsforløb kunne ikke indlæses",
+    "paths_load_error_description": "Noget gik galt under indlæsningen af læringsforløb."
   },
   "exercises": {
     "heading": "Øvelser",
@@ -8789,6 +8792,8 @@
       "sort_enrolled": "Tilmeldingsdato",
       "load_error_title": "Din læring kunne ikke indlæses",
       "load_error_description": "Noget gik galt under indlæsning af dine kurser og læringsforløb.",
+      "load_more_error": "Kunne ikke indlæse flere elementer.",
+      "filter_failed": "Listen kunne ikke opdateres. Prøv igen.",
       "retry": "Prøv igen"
     },
     "detail": {

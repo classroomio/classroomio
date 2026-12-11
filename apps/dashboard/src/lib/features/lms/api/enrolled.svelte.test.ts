@@ -159,4 +159,42 @@ describe('EnrolledFeed.loadMore', () => {
 
     expect(keys(feed)).toEqual(['learning_path:p9']);
   });
+
+  it('waits for a new query to load its first page, so it never requests a page of the new query out of order', async () => {
+    enrolledGet.mockResolvedValueOnce(feedResponse([course('c1')], 1, 3));
+    await feed.load('org-1');
+
+    const pending = deferred<ReturnType<typeof feedResponse>>();
+    enrolledGet.mockReturnValueOnce(pending.promise);
+    const load = feed.load('org-1', { status: 'in_progress' });
+    await feed.loadMore();
+
+    expect(enrolledGet).toHaveBeenCalledTimes(2);
+
+    pending.resolve(feedResponse([course('c4')], 1, 3));
+    await load;
+
+    expect(feed.isLoadingFirstPage).toBe(false);
+    expect(keys(feed)).toEqual(['course:c4']);
+  });
+
+  it('keeps the loaded items and flags a failed next page, and a retry requests the same page', async () => {
+    enrolledGet
+      .mockResolvedValueOnce(feedResponse([course('c1')], 1, 2))
+      .mockResolvedValueOnce(failedResponse)
+      .mockResolvedValueOnce(feedResponse([course('c2')], 2, 2));
+
+    await feed.load('org-1');
+    await feed.loadMore();
+
+    expect(keys(feed)).toEqual(['course:c1']);
+    expect(feed.loadMoreFailed).toBe(true);
+    expect(feed.isLoadingMore).toBe(false);
+
+    await feed.loadMore();
+
+    expect(enrolledGet).toHaveBeenLastCalledWith({ query: { page: '2' } });
+    expect(keys(feed)).toEqual(['course:c1', 'course:c2']);
+    expect(feed.loadMoreFailed).toBe(false);
+  });
 });
