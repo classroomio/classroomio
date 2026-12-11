@@ -8,7 +8,12 @@ import {
 } from '@cio/certificates';
 
 import { getCloudflarePdfBuffer, getCloudflarePngBuffer } from '@api/utils/cloudflare';
-import { fallbackSequence, formatCertificateId, slugifyForFilename } from '@cio/utils/functions';
+import {
+  CERTIFICATE_PREVIEW_SEQ,
+  fallbackSequence,
+  formatCertificateId,
+  slugifyForFilename
+} from '@cio/utils/functions';
 import { getProfileById } from '@cio/db/queries/auth/profile';
 
 export { resolveCertificateDesign, slugifyForFilename };
@@ -27,6 +32,7 @@ export interface CertificateRenderFields {
   certificateId?: string;
   studentId?: string;
   issuedAt?: string;
+  idSeqLength?: number;
 }
 
 /**
@@ -44,11 +50,10 @@ export function buildCertificateRenderInput(
     ? new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: '2-digit' })
     : issuedAtDate.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: '2-digit' });
 
+  const previewSequence = fields.idSeqLength ? CERTIFICATE_PREVIEW_SEQ : fallbackSequence(issuedAtDate);
   const certificateId = fields.certificateId
     ? fields.certificateId
-    : fields.studentId
-      ? formatCertificateId(design.idFormat, fields.studentId, issuedAtDate)
-      : formatCertificateId(design.idFormat, fallbackSequence(issuedAtDate), issuedAtDate);
+    : formatCertificateId(design.idFormat, fields.studentId ?? previewSequence, issuedAtDate, fields.idSeqLength);
 
   return {
     design,
