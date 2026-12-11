@@ -7067,6 +7067,13 @@
       "finalizing": "Sparen…",
       "done": "Bereit",
       "failed": "Der Upload ist fehlgeschlagen"
+    },
+    "source_error": {
+      "empty": "Diese Datei ist leer. Wählen Sie eine Videodatei.",
+      "unreadable": "Diese Datei konnte nicht gelesen werden. Möglicherweise wurde es verschoben oder gelöscht oder es wird immer noch aus dem Cloud-Speicher heruntergeladen. Wählen Sie die Datei erneut aus.",
+      "too_low_resolution": "Die Auflösung dieses Videos ist zu niedrig. Wählen Sie ein Video mit einer Höhe von mindestens 360 Pixeln.",
+      "below_1080": "Dieses Video ist kleiner als 1080p. Wählen Sie das Originalvideo in voller Auflösung.",
+      "not_video": "Bei dieser Datei handelt es sich nicht um ein Video, das wir lesen können. Wählen Sie ein MP4-, MOV- oder MKV-Video."
     }
   },
   "cohorts": {

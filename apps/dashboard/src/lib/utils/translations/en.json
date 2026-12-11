@@ -1592,6 +1592,13 @@
       "upload_failed": "Failed to upload a video segment. Check your connection and retry.",
       "finalize_failed": "Failed to save the uploaded video."
     },
+    "source_error": {
+      "empty": "This file is empty. Choose a video file.",
+      "not_video": "This file is not a video we can read. Choose an MP4, MOV or MKV video.",
+      "unreadable": "This file could not be read. It may have been moved or deleted, or it is still downloading from cloud storage. Choose the file again.",
+      "too_low_resolution": "This video's resolution is too low. Choose a video at least 360 pixels tall.",
+      "below_1080": "This video is smaller than 1080p. Choose the original full-resolution video."
+    },
     "rungs": {
       "p360": "360p",
       "p720": "720p",

@@ -1,12 +1,27 @@
 ---
 title: Troubleshoot video uploads and playback
-description: Check an interrupted upload, a video still processing, or a lesson video that will not play.
-last_reviewed: '2026-11-10'
+description: Check a rejected or interrupted upload, a video still processing, or a lesson video that will not play.
+last_reviewed: '2026-12-09'
 ---
 
 An upload can fail before the file is saved, while a saved video can still be processing. Playback failures can also come from a hosted video's permissions or the student's browser and network.
 
 ![Add a Video dialog with the available video sources, opened from a video block](../build-courses/images/add-or-upload-a-video/overview.webp)
+
+## If the uploader rejects the file
+
+The uploader checks the file before the video is saved. Every deployment rejects an empty file. On ClassroomIO Cloud, your browser also opens the video to encode it for streaming, so the Cloud uploader can reject a file for the other reasons below. If a check fails, the uploader says why, nothing is saved, and you can choose another file:
+
+- **This file is empty**: the file has no content, usually because a download or export did not finish. Download or export it again.
+- **This file is not a video we can read** (Cloud only): the file is not a video, or its format cannot be opened in the browser. Choose an MP4, MOV or MKV video.
+- **This file could not be read** (Cloud only): the file was moved, renamed, changed or deleted after you chose it, or it is in a cloud-storage folder (such as iCloud Drive, OneDrive or Dropbox) and has not finished downloading to your computer. Make sure the file is fully on your computer, then choose it again.
+- **This video's resolution is too low** (Cloud only): choose a video at least 360 pixels tall.
+
+The same messages appear on a failed file on the **Media** page and when you add a 1080p version to a video.
+
+### If Generate 1080p rejects the file
+
+**Generate 1080p** in a lesson video's **⋮** (Video options) menu asks for the original video file again. If the file you choose is less than 1080 pixels tall, it shows **This video is smaller than 1080p**: choose the original full-resolution video. A rejected file leaves the lesson video as it was, so you can select **Generate 1080p** again.
 
 ## If the upload does not finish
 

@@ -9,16 +9,13 @@
  */
 
 import {
-  BlobSource,
   BufferTarget,
   CanvasSink,
   Conversion,
   HlsOutputFormat,
-  Input,
   MpegTsOutputFormat,
   Output,
   PathedTarget,
-  ALL_FORMATS,
   type ConversionVideoOptions,
   type InputVideoTrack
 } from 'mediabunny';
@@ -41,6 +38,7 @@ import type {
   HlsUploadFailureContext,
   PresignedUrl
 } from './types';
+import { openVideoSource, resolveVideoSourceError, VideoSourceError, type VideoSource } from './video-source';
 
 export type { HlsEncodeStage, HlsRungConfig } from './types';
 
@@ -150,6 +148,8 @@ export interface EncodeAndUploadOptions {
 export interface EncodeAndUpload1080Options {
   file: File;
   assetId: string;
+  /** Called once the file passes the source checks, before any server request. */
+  onSourceAccepted?: () => void;
   onProgress?: (progress: HlsEncodeProgress) => void;
   signal?: AbortSignal;
 }
@@ -222,6 +222,7 @@ export async function encodeAndUploadHls(opts: EncodeAndUploadOptions): Promise<
   }
 
   let reservedAssetId: string | null = null;
+  let source: VideoSource | null = null;
 
   try {
     if (typeof VideoEncoder === 'undefined') {
@@ -229,13 +230,8 @@ export async function encodeAndUploadHls(opts: EncodeAndUploadOptions): Promise<
     }
 
     // --- Probe input ---------------------------------------------------
-    const input = new Input({ source: new BlobSource(opts.file), formats: ALL_FORMATS });
-    const duration = await input.computeDuration();
-    const videoTrack = await input.getPrimaryVideoTrack();
-    const audioTrack = await input.getPrimaryAudioTrack();
-    if (!videoTrack) {
-      throw new HlsEncoderError('encode_failed', 'No video track found in source');
-    }
+    source = await openVideoSource(opts.file);
+    const { input, durationSeconds: duration, videoTrack, audioTrack } = source;
     const aspectRatio = computeAspectRatioLabel(videoTrack);
     const sourceWidth = videoTrack.displayWidth ?? 0;
     const sourceHeight = videoTrack.displayHeight ?? 0;
@@ -247,7 +243,7 @@ export async function encodeAndUploadHls(opts: EncodeAndUploadOptions): Promise<
     diagnostics.encoding.renditions = rungs;
     diagnostics.encoding.outputAudioCodec = audioTrack ? 'aac' : 'none';
     if (rungs.length === 0) {
-      throw new HlsEncoderError('encode_failed', 'Source resolution is too low for HLS encoding');
+      throw new VideoSourceError('too_low_resolution');
     }
 
     // --- Reserve assetId ----------------------------------------------
@@ -431,7 +427,8 @@ export async function encodeAndUploadHls(opts: EncodeAndUploadOptions): Promise<
       hlsRenditions: rungs.map((rung) => rung.name),
       hls1080Status: 'none'
     };
-  } catch (error) {
+  } catch (caught) {
+    const error = await resolveEncodeFailure(caught, opts.file, source, opts.signal);
     const code = error instanceof HlsEncoderError ? error.code : 'encode_failed';
     const message = error instanceof Error ? error.message : 'Unknown encoder error';
     captureHlsUploadFailure(error, diagnostics, opts.signal);
@@ -446,6 +443,8 @@ export async function encodeAndUploadHls(opts: EncodeAndUploadOptions): Promise<
     }
 
     throw error;
+  } finally {
+    source?.dispose();
   }
 }
 
@@ -472,32 +471,33 @@ export async function encodeAndUploadHls1080(opts: EncodeAndUpload1080Options): 
     opts.onProgress?.({ ...progress });
   }
 
+  let source: VideoSource | null = null;
+  let serverWorkStarted = false;
+
   try {
     if (typeof VideoEncoder === 'undefined') {
       throw new HlsEncoderError('webcodecs_unsupported', 'Browser missing WebCodecs encoder support');
     }
 
-    const input = new Input({ source: new BlobSource(opts.file), formats: ALL_FORMATS });
-    const duration = await input.computeDuration();
-    const videoTrack = await input.getPrimaryVideoTrack();
-    if (!videoTrack) {
-      throw new HlsEncoderError('encode_failed', 'No video track found in source');
-    }
+    source = await openVideoSource(opts.file);
+    const { input, durationSeconds: duration, videoTrack } = source;
 
     diagnostics.source.durationSeconds = duration;
     diagnostics.source.width = videoTrack.displayWidth ?? 0;
     diagnostics.source.height = videoTrack.displayHeight ?? 0;
 
     const sourceHeight = videoTrack.displayHeight ?? 0;
-    if (sourceHeight < 1080) {
-      throw new HlsEncoderError('encode_failed', 'Source video does not support 1080p');
+    if (sourceHeight < P1080_RUNG.height) {
+      throw new VideoSourceError('below_1080');
     }
 
+    opts.onSourceAccepted?.();
     const rungs = [P1080_RUNG];
     emit({ stage: 'encoding', percent: 1, rung: 'p1080' });
 
     const expectedPaths = predictHlsPaths(rungs, duration, false);
     diagnostics.progress.expectedUploadBytes = estimateHlsUploadBytes(rungs, duration, false);
+    serverWorkStarted = true;
     const presignedUrls = await batchPresign1080Paths(opts.assetId, expectedPaths);
 
     const capturedFiles = new Map<string, Uint8Array>();
@@ -595,19 +595,39 @@ export async function encodeAndUploadHls1080(opts: EncodeAndUpload1080Options): 
       hlsRenditions: metadata?.hlsRenditions ?? ['p360', 'p720', 'p1080'],
       hls1080Status: metadata?.hls1080Status ?? 'ready'
     };
-  } catch (error) {
+  } catch (caught) {
+    const error = await resolveEncodeFailure(caught, opts.file, source, opts.signal);
     const code = error instanceof HlsEncoderError ? error.code : 'encode_failed';
     const message = error instanceof Error ? error.message : 'Unknown encoder error';
     captureHlsUploadFailure(error, diagnostics, opts.signal);
     emit({ stage: 'failed', error: `${code}: ${message}` });
 
-    await cleanupAbortedHls1080Upload(opts.assetId, opts.signal);
+    if (serverWorkStarted) {
+      await cleanupAbortedHls1080Upload(opts.assetId, opts.signal);
+    }
+
     throw error;
+  } finally {
+    source?.dispose();
   }
+}
+
+async function resolveEncodeFailure(
+  error: unknown,
+  file: File,
+  source: VideoSource | null,
+  signal?: AbortSignal
+): Promise<unknown> {
+  if (signal?.aborted) return error;
+
+  const sourceError = await resolveVideoSourceError(error, file, source?.backgroundReadError());
+
+  return sourceError ?? error;
 }
 
 function captureHlsUploadFailure(error: unknown, context: HlsUploadDiagnosticContext, signal?: AbortSignal): void {
   if (signal?.aborted) return;
+  if (error instanceof VideoSourceError) return;
 
   Sentry.withScope((scope) => {
     scope.setContext('video_upload', context);

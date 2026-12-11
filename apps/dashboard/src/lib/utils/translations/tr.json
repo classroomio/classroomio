@@ -1518,6 +1518,13 @@
       "p360": "360p",
       "p720": "720p",
       "p1080": "1080p"
+    },
+    "source_error": {
+      "empty": "Bu dosya boş. Bir video dosyası seçin.",
+      "unreadable": "Bu dosya okunamadı. Taşınmış veya silinmiş olabilir ya da hâlâ bulut depolama alanından indiriliyor olabilir. Dosyayı tekrar seçin.",
+      "too_low_resolution": "Bu videonun çözünürlüğü çok düşük. En az 360 piksel yüksekliğinde bir video seçin.",
+      "below_1080": "Bu video 1080p'den küçüktür. Orijinal tam çözünürlüklü videoyu seçin.",
+      "not_video": "Bu dosya okuyabileceğimiz bir video değil. Bir MP4, MOV veya MKV videosu seçin."
     }
   },
   "media_manager": {

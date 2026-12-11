@@ -7067,6 +7067,13 @@
       "finalizing": "Salvando…",
       "done": "Pronto",
       "failed": "Falha no upload"
+    },
+    "source_error": {
+      "empty": "Este arquivo está vazio. Escolha um arquivo de vídeo.",
+      "unreadable": "Este arquivo não pôde ser lido. Ele pode ter sido movido ou excluído ou ainda está sendo baixado do armazenamento em nuvem. Escolha o arquivo novamente.",
+      "too_low_resolution": "A resolução deste vídeo é muito baixa. Escolha um vídeo com pelo menos 360 pixels de altura.",
+      "below_1080": "Este vídeo é menor que 1080p. Escolha o vídeo original em resolução total.",
+      "not_video": "Este arquivo não é um vídeo que possamos ler. Escolha um vídeo MP4, MOV ou MKV."
     }
   },
   "cohorts": {
