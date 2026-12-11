@@ -44,9 +44,25 @@ export function grantOpensCourseSql(grant: SQL): SQL<boolean> {
 }
 
 /**
+ * Whether the profile is an active admin of the organization that owns the course.
+ */
+function isActiveOrgAdminOfCourseSql(courseId: SQLWrapper | string, profileId: string): SQL<boolean> {
+  return sql<boolean>`EXISTS (
+    SELECT 1 FROM ${schema.course} admin_course
+    JOIN ${schema.group} admin_group ON admin_group.id = admin_course.group_id
+    JOIN ${schema.organizationmember} admin_member ON admin_member.organization_id = admin_group.organization_id
+    WHERE admin_course.id = ${courseId}
+      AND admin_member.profile_id = ${profileId}
+      AND admin_member.role_id = ${ROLE.ADMIN}
+      AND admin_member.status = 'ACTIVE'
+  )`;
+}
+
+/**
  * `courseGrantIsLiveSql` limited to grants that open the course
  * (`grantOpensCourseSql`): a course the learner reaches only through
- * unpublished learning paths does not count.
+ * unpublished learning paths does not count, unless the profile is an active
+ * admin of the course's organization.
  */
 export function courseGrantOpensSql(params: {
   courseId: SQLWrapper | string;
@@ -54,13 +70,15 @@ export function courseGrantOpensSql(params: {
   groupmemberId: SQLWrapper;
 }): SQL<boolean> {
   const { courseId, profileId, groupmemberId } = params;
+  const grantOpensCourse = grantOpensCourseSql(sql`live_grant`);
+  const isActiveOrgAdmin = isActiveOrgAdminOfCourseSql(courseId, profileId);
 
   return sql<boolean>`(EXISTS (
     SELECT 1 FROM ${schema.courseEnrollmentGrant} live_grant
     WHERE live_grant.course_id = ${courseId}
       AND live_grant.profile_id = ${profileId}
       AND live_grant.revoked_at IS NULL
-      AND ${grantOpensCourseSql(sql`live_grant`)}
+      AND (${grantOpensCourse} OR ${isActiveOrgAdmin})
   ) OR (
     ${groupmemberId} IS NOT NULL AND NOT EXISTS (
       SELECT 1 FROM ${schema.courseEnrollmentGrant} any_grant

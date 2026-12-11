@@ -282,6 +282,62 @@ describe.skipIf(!shouldRun)('a learning path locks its later courses at the plai
     expect(statusByCourse).toEqual({ [firstCourse.id]: 'NOT_STARTED', [secondCourse.id]: 'LOCKED' });
   });
 
+  it('makes a sync wait for the member lock and read the progress committed while it was held', async () => {
+    const studentId = await createStudent('lock-wait');
+    await joinPath(studentId);
+    await syncCourseProgressInLearningPaths(firstCourse.id, studentId);
+
+    const cachedStatuses = async () => {
+      const rows = await db
+        .select({ courseId: schema.learningPathCourse.courseId, status: schema.learningPathMemberCourse.status })
+        .from(schema.learningPathMemberCourse)
+        .innerJoin(
+          schema.learningPathMember,
+          eq(schema.learningPathMember.id, schema.learningPathMemberCourse.learningPathMemberId)
+        )
+        .innerJoin(
+          schema.learningPathCourse,
+          eq(schema.learningPathCourse.id, schema.learningPathMemberCourse.learningPathCourseId)
+        )
+        .where(eq(schema.learningPathMember.profileId, studentId));
+
+      return Object.fromEntries(rows.map((row) => [row.courseId, row.status]));
+    };
+
+    expect((await cachedStatuses())[secondCourse.id]).toBe('LOCKED');
+
+    let syncSettled = false;
+    let waitingSync: Promise<void> | null = null;
+
+    await db.transaction(async (tx) => {
+      await tx
+        .select({ id: schema.learningPathMember.id })
+        .from(schema.learningPathMember)
+        .where(
+          and(eq(schema.learningPathMember.learningPathId, pathId), eq(schema.learningPathMember.profileId, studentId))
+        )
+        .for('update');
+      await tx
+        .insert(schema.lessonCompletion)
+        .values({ lessonId: firstCourse.lessonId, profileId: studentId, isComplete: true });
+      await tx
+        .update(schema.groupmember)
+        .set({ completedAt: new Date().toISOString() })
+        .where(and(eq(schema.groupmember.groupId, firstCourse.groupId), eq(schema.groupmember.profileId, studentId)));
+
+      waitingSync = syncCourseProgressInLearningPaths(firstCourse.id, studentId).then(() => {
+        syncSettled = true;
+      });
+      await new Promise((resolve) => setTimeout(resolve, 500));
+
+      expect(syncSettled).toBe(false);
+    });
+
+    await waitingSync;
+
+    expect(await cachedStatuses()).toEqual({ [firstCourse.id]: 'COMPLETED', [secondCourse.id]: 'NOT_STARTED' });
+  });
+
   it('never locks a course through an unpublished path, and locks it once that path is published', async () => {
     const draftPathId = await createPath(`Draft ${siteName}`, false);
     const studentId = await createStudent('draft-path');

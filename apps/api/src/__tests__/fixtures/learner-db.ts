@@ -100,6 +100,24 @@ export async function earnCourseCertificate(tx: DbOrTxClient, groupMemberId: str
   await tx.execute(sql`UPDATE groupmember SET certificate_earned_at = ${earnedAt} WHERE id = ${groupMemberId}`);
 }
 
+/** Issues a course certificate for the learner's first cycle and returns its id. */
+export async function issueCourseCertificate(tx: DbOrTxClient, courseId: string, profileId: string) {
+  const id = randomUUID();
+  await tx.execute(sql`
+    INSERT INTO course_certificate_issue (id, course_id, profile_id, cycle_number)
+    VALUES (${id}, ${courseId}, ${profileId}, 1)`);
+
+  return id;
+}
+
+/** Revokes an issued course certificate, or reinstates it when `revokedAt` is null. */
+export async function setCourseCertificateRevokedAt(tx: DbOrTxClient, issueId: string, revokedAt: string | null) {
+  const status = revokedAt ? 'revoked' : 'valid';
+  await tx.execute(
+    sql`UPDATE course_certificate_issue SET revoked_at = ${revokedAt}, status = ${status} WHERE id = ${issueId}`
+  );
+}
+
 /** Records the course completion that `evaluateCourseCertification` writes once the learner meets the rule. */
 export async function recordCourseCompletion(tx: DbOrTxClient, groupMemberId: string, completedAt: string) {
   await tx.execute(sql`UPDATE groupmember SET completed_at = ${completedAt} WHERE id = ${groupMemberId}`);

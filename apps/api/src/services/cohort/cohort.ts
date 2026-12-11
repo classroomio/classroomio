@@ -1016,10 +1016,12 @@ export async function removeCohortMemberService(
 
 /**
  * Changes a member's role, scoped to the cohort so another cohort's member
- * 404s. Course access moves with the role in the same transaction: a member
- * promoted to cohort staff joins the cohort's course groups as staff, a
- * demoted student loses their COHORT grants, and a tutor made a student is
- * enrolled in the cohort's courses like a newly added student.
+ * 404s. Course access changes in the same transaction: a member promoted to
+ * cohort staff joins the cohort's course groups as staff, a demoted student
+ * loses their COHORT grants, and a tutor made a student is enrolled in the
+ * cohort's courses like a newly added student. A staff member made a student
+ * keeps any course team role they already hold in the cohort's courses;
+ * course team roles are never lowered here.
  */
 export async function updateCohortMemberService(cohortId: string, memberId: string, data: TUpdateCohortMember) {
   try {

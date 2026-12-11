@@ -224,6 +224,20 @@ export function hasLiveNonPathGrantSql(courseId: SQL, profileId: string | SQL): 
 }
 
 /**
+ * When the learner was first given a live enrollment grant for the course from
+ * outside learning paths ({@link hasLiveNonPathGrantSql}); null without one.
+ */
+export function liveNonPathGrantedAtSql(courseId: SQL, profileId: string | SQL): SQL {
+  return sql`(
+    SELECT MIN(standalone_grant.granted_at) FROM ${schema.courseEnrollmentGrant} standalone_grant
+    WHERE standalone_grant.course_id = ${courseId}
+      AND standalone_grant.profile_id = ${profileId}
+      AND standalone_grant.source <> 'LEARNING_PATH'
+      AND standalone_grant.revoked_at IS NULL
+  )`;
+}
+
+/**
  * Whether a learner may open a path course: the path lets courses be taken in
  * any order, every course before it clears the order, the learner holds the
  * course outside learning paths, or they already completed it. Same rule as

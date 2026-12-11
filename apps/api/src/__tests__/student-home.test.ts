@@ -61,6 +61,7 @@ function openCourse(overrides = {}) {
     status: 'ACTIVE',
     isPublished: true,
     isTemplate: false,
+    enrollOnlyInLearningPath: false,
     cost: 0,
     metadata: {},
     ...overrides
@@ -225,6 +226,19 @@ describe('resolveStudentHomePath', () => {
     );
   });
 
+  it('falls back instead of the join screen for a course students join only through a learning path', async () => {
+    vi.mocked(getOrganizationStudentHome).mockResolvedValue({
+      studentHomePath: null,
+      studentHomeCourseId: COURSE_ID,
+      customization: null,
+      plans: []
+    } as never);
+    vi.mocked(getStudentHomeCourseCandidate).mockResolvedValue(openCourse({ enrollOnlyInLearningPath: true }) as never);
+    vi.mocked(canProfileReachPublishedCourse).mockResolvedValue(false);
+
+    await expect(resolveStudentHomePath(ORG_ID, PROFILE_ID)).resolves.toBe('/lms');
+  });
+
   it('falls back for paid, invite-only and broken courses', async () => {
     vi.mocked(getOrganizationStudentHome).mockResolvedValue({
       studentHomePath: null,
@@ -278,6 +292,10 @@ describe('canSelfEnrollForFree', () => {
     expect(canSelfEnrollForFree(openCourse({ isPrivate: false }) as never)).toBe(true);
   });
 
+  it('never offers a course students join only through a learning path', () => {
+    expect(canSelfEnrollForFree(openCourse({ enrollOnlyInLearningPath: true }) as never)).toBe(false);
+  });
+
   it('treats paid courses as restricted even when self-enrollment is open', () => {
     expect(canSelfEnrollForFree(openCourse({ cost: 50 }) as never)).toBe(false);
     expect(canSelfEnrollForFree(openCourse({ metadata: { paymentEnabled: true } }) as never)).toBe(false);
@@ -288,16 +306,18 @@ describe('listStudentHomeOptions', () => {
   it('maps rows to picker options with availability flags', async () => {
     vi.mocked(listStudentHomeCourseOptions).mockResolvedValue([
       { ...openCourse(), title: 'Open course' },
-      { ...openCourse(), id: 'paid-1', title: 'Paid course', cost: 100 }
+      { ...openCourse(), id: 'paid-1', title: 'Paid course', cost: 100 },
+      { ...openCourse(), id: 'path-only-1', title: 'Path-only course', enrollOnlyInLearningPath: true }
     ] as never);
-    vi.mocked(countStudentHomeCourseOptions).mockResolvedValue(2);
+    vi.mocked(countStudentHomeCourseOptions).mockResolvedValue(3);
 
     await expect(listStudentHomeOptions(ORG_ID, { page: 1, limit: 20 })).resolves.toEqual({
       items: [
         { id: COURSE_ID, title: 'Open course', type: 'SELF_PACED', isAvailable: true, canSelfEnroll: true },
-        { id: 'paid-1', title: 'Paid course', type: 'SELF_PACED', isAvailable: true, canSelfEnroll: false }
+        { id: 'paid-1', title: 'Paid course', type: 'SELF_PACED', isAvailable: true, canSelfEnroll: false },
+        { id: 'path-only-1', title: 'Path-only course', type: 'SELF_PACED', isAvailable: true, canSelfEnroll: false }
       ],
-      pagination: { page: 1, limit: 20, total: 2, totalPages: 1 }
+      pagination: { page: 1, limit: 20, total: 3, totalPages: 1 }
     });
   });
 

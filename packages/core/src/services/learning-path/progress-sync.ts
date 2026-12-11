@@ -249,7 +249,7 @@ async function recordMemberPathState(
   const progress: TMemberPathProgress = { completedCourseCount: completedCount, currentCourseId, ...activityPatch };
 
   if (isComplete || member.status === 'COMPLETED') {
-    const certificatesEnabled = await orgHasCertificatesEnabled(path.organizationId);
+    const certificatesEnabled = await orgHasCertificatesEnabled(path.organizationId, dbClient);
     const issuesCertificate = certificatesEnabled && Boolean(path.certificate?.isDownloadable);
     const completion = await recordPathCompletion(path, member, profileId, progress, issuesCertificate, dbClient);
     const firstCompletion = completion.isFirstCompletion ? { certificateId: completion.certificateId } : null;

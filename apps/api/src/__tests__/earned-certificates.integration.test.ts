@@ -25,9 +25,11 @@ import {
   insertOrganization,
   insertPath,
   insertProfile,
+  issueCourseCertificate,
   issuePathCertificate,
   joinPath,
   recordCourseCompletion,
+  setCourseCertificateRevokedAt,
   withRollback
 } from './fixtures/learner-db';
 
@@ -244,6 +246,24 @@ describe.skipIf(!hasDatabase)('getEarnedCertificates (database)', () => {
       // After an upgrade the course downloads (evaluation earns it on demand); the path waits for its issue.
       const enabled = await readCertificates(tx, { orgId, profileId: ada });
       expect(toAvailability(enabled)).toEqual([true, false]);
+    });
+  }, 30000);
+
+  it('stops offering a course certificate while it is revoked and offers it again once reinstated', async () => {
+    await withRollback(async (tx) => {
+      const { ada, orgId, takeCourse } = await seedOrg(tx);
+
+      const course = await takeCourse('Excel', { completedAt: '2026-09-05T00:00:00Z' });
+      const issueId = await issueCourseCertificate(tx, course.courseId, ada);
+      expect(toAvailability(await readCertificates(tx, { orgId, profileId: ada }))).toEqual([true]);
+
+      await setCourseCertificateRevokedAt(tx, issueId, '2026-09-10T00:00:00Z');
+      const revoked = await readCertificates(tx, { orgId, profileId: ada });
+      expect(toTitles(revoked)).toEqual(['course:Excel']);
+      expect(toAvailability(revoked)).toEqual([false]);
+
+      await setCourseCertificateRevokedAt(tx, issueId, null);
+      expect(toAvailability(await readCertificates(tx, { orgId, profileId: ada }))).toEqual([true]);
     });
   }, 30000);
 

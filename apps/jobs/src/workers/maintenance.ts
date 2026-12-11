@@ -48,6 +48,26 @@ import { errorMessage } from '../utils/cancel';
 import { log } from '../utils/logger';
 import { registerWorkerShutdown } from '../utils/shutdown';
 
+/** How long a job waits to enqueue its follow-up before it fails and its own retry takes over. */
+const RETRY_ENQUEUE_DEADLINE_MS = 10_000;
+
+/**
+ * Rejects when `promise` has not settled within `deadlineMs`. The shared producer queues commands
+ * while Redis is unreachable instead of rejecting them, and this worker runs one job at a time.
+ */
+async function withDeadline<T>(promise: Promise<T>, deadlineMs: number, label: string): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${label} timed out after ${deadlineMs}ms`)), deadlineMs);
+  });
+
+  try {
+    return await Promise.race([promise, deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 const connection = createRedisConnection();
 
 const worker = new Worker(
@@ -163,10 +183,11 @@ const worker = new Worker(
       const data = ZLearningPathProgressSyncPayload.parse(job.data ?? {});
       const retryFailedMembers = async (profileIds: string[]) => {
         log.warn('learning-path-progress-sync-partial', { pathId: data.pathId, failedProfileIds: profileIds });
-        await enqueueLearningPathProgressSync(
+        const retryEnqueue = enqueueLearningPathProgressSync(
           { pathId: data.pathId, profileIds },
           { delay: LEARNING_PATH_SYNC_RETRY_DELAY_MS }
         );
+        await withDeadline(retryEnqueue, RETRY_ENQUEUE_DEADLINE_MS, 'learning-path-progress-sync retry enqueue');
       };
       const result = await runLearningPathProgressSyncJob(data, retryFailedMembers);
       log.info('learning-path-progress-sync-done', { pathId: data.pathId, ...result });

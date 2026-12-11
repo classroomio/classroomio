@@ -3,7 +3,7 @@ import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { db } from '@cio/db/drizzle';
-import { getEnrolledCourses } from '@cio/db/queries/course';
+import { getEnrolledCourses, searchLmsCourses } from '@cio/db/queries/course';
 import { getEnrolled } from '@cio/db/queries/enrolled';
 import { isUserCourseMemberOrOrgAdmin } from '@cio/db/queries/group';
 import * as schema from '@cio/db/schema';
@@ -19,6 +19,7 @@ describe.skipIf(!shouldRun)('enrolled course lists only hold courses the learner
   const groupIds: string[] = [];
   const courseIds: string[] = [];
   const programIds: string[] = [];
+  const pathIds: string[] = [];
   let studentId = '';
   let tutorId = '';
   let publishedCourseId = '';
@@ -126,6 +127,14 @@ describe.skipIf(!shouldRun)('enrolled course lists only hold courses the learner
   });
 
   afterAll(async () => {
+    if (pathIds.length > 0) {
+      await db
+        .delete(schema.courseEnrollmentGrant)
+        .where(inArray(schema.courseEnrollmentGrant.learningPathId, pathIds));
+      await db.delete(schema.learningPathMember).where(inArray(schema.learningPathMember.learningPathId, pathIds));
+      await db.delete(schema.learningPathCourse).where(inArray(schema.learningPathCourse.learningPathId, pathIds));
+      await db.delete(schema.learningPath).where(inArray(schema.learningPath.id, pathIds));
+    }
     if (programIds.length > 0) {
       await db.delete(schema.programMember).where(inArray(schema.programMember.programId, programIds));
       await db.delete(schema.programCourse).where(inArray(schema.programCourse.programId, programIds));
@@ -198,6 +207,54 @@ describe.skipIf(!shouldRun)('enrolled course lists only hold courses the learner
     await expect(getCourse(unpublishedCourseId, undefined, enrolledProgramTutorId)).rejects.toMatchObject({
       statusCode: 404
     });
+  });
+
+  it('lists a course held only through an unpublished path for an org admin, not for a student', async () => {
+    const pathCourse = await createCourse('Draft path course', true);
+    const [path] = await db
+      .insert(schema.learningPath)
+      .values({
+        publicId: randomUUID().replace(/-/g, '').slice(0, 8),
+        organizationId: orgId,
+        name: `Draft path ${siteName}`,
+        description: '',
+        sequentialUnlock: false,
+        isPublished: false
+      })
+      .returning();
+    pathIds.push(path.id);
+    await db.insert(schema.learningPathCourse).values({ learningPathId: path.id, courseId: pathCourse.id, order: 0 });
+
+    const joinDraftPath = async (profileId: string) => {
+      const [member] = await db
+        .insert(schema.groupmember)
+        .values({ groupId: pathCourse.groupId!, profileId, roleId: ROLE.STUDENT })
+        .returning();
+      await db.insert(schema.learningPathMember).values({ learningPathId: path.id, profileId, roleId: ROLE.STUDENT });
+      await db.insert(schema.courseEnrollmentGrant).values({
+        groupmemberId: member.id,
+        courseId: pathCourse.id,
+        profileId,
+        source: 'LEARNING_PATH',
+        learningPathId: path.id
+      });
+    };
+
+    const pathStudentId = await createProfile('path-student', ROLE.STUDENT);
+    const pathAdminId = await createProfile('path-admin', ROLE.ADMIN);
+    await joinDraftPath(pathStudentId);
+    await joinDraftPath(pathAdminId);
+
+    const adminCourses = await getEnrolledCourses({ orgId, profileId: pathAdminId });
+    const studentCourses = await getEnrolledCourses({ orgId, profileId: pathStudentId });
+    const adminSearch = await searchLmsCourses(orgId, pathAdminId, 'Draft path', 20);
+    const studentSearch = await searchLmsCourses(orgId, pathStudentId, 'Draft path', 20);
+
+    expect(adminCourses.map((course) => course.id)).toContain(pathCourse.id);
+    expect(studentCourses.map((course) => course.id)).not.toContain(pathCourse.id);
+    expect(adminSearch.map((course) => course.id)).toEqual([pathCourse.id]);
+    expect(studentSearch).toEqual([]);
+    await expectCourseOpens(pathCourse.id, pathAdminId);
   });
 
   it('still returns every enrollment when staff read the student record', async () => {

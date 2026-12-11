@@ -11,8 +11,8 @@ import { ZAnalyticsQuerySpec } from '@cio/utils/validation/analytics';
 const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
 
 type CourseKey = 'empty' | 'unfinished' | 'first' | 'compliance';
-type StudentKey = 'early' | 'late' | 'lapsed' | 'renewed';
-type PathKey = 'freeOrder' | 'sequential' | 'compliance' | 'recentlyAdded';
+type StudentKey = 'early' | 'late' | 'lapsed' | 'renewed' | 'grantedRecently' | 'grantedEarly';
+type PathKey = 'freeOrder' | 'sequential' | 'compliance' | 'recentlyAdded' | 'sequentialCompliance' | 'sequentialGrant';
 type Row = Record<string, unknown>;
 
 const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
@@ -151,6 +151,17 @@ describe.skipIf(!shouldRun)('learning path analytics at the period start (databa
     });
   };
 
+  const grantCourse = async (student: StudentKey, course: CourseKey, grantedAt: string) => {
+    const groupMemberId = groupMemberIds.get(`${students[student]}:${courses[course].groupId}`)!;
+    await db.insert(schema.courseEnrollmentGrant).values({
+      groupmemberId: groupMemberId,
+      courseId: courses[course].id,
+      profileId: students[student],
+      source: 'SELF_ENROLL',
+      grantedAt
+    });
+  };
+
   beforeAll(async () => {
     await db
       .insert(schema.role)
@@ -171,17 +182,23 @@ describe.skipIf(!shouldRun)('learning path analytics at the period start (databa
     await createPath('sequential', true, ['first', 'empty', 'unfinished']);
     await createPath('compliance', false, ['compliance', 'unfinished']);
     await createPath('recentlyAdded', true, ['first', 'empty', 'unfinished'], { empty: 2 });
+    await createPath('sequentialCompliance', true, ['compliance', 'empty', 'unfinished']);
+    await createPath('sequentialGrant', true, ['unfinished', 'empty', 'first']);
 
     await createStudent('early', ['freeOrder', 'sequential', 'recentlyAdded']);
     await createStudent('late', ['sequential']);
-    await createStudent('lapsed', ['compliance']);
-    await createStudent('renewed', ['compliance']);
+    await createStudent('lapsed', ['compliance', 'sequentialCompliance']);
+    await createStudent('renewed', ['compliance', 'sequentialCompliance']);
+    await createStudent('grantedRecently', ['sequentialGrant']);
+    await createStudent('grantedEarly', ['sequentialGrant']);
 
     await completeCourse('early', 'first', daysAgo(20));
     await completeCourse('late', 'first', daysAgo(2));
     await addComplianceCycle('lapsed', 1, { completedAt: daysAgo(30), validUntil: daysAgo(2) });
     await addComplianceCycle('renewed', 1, { completedAt: daysAgo(365), validUntil: daysAgo(1) });
     await addComplianceCycle('renewed', 2, { completedAt: daysAgo(2), validUntil: daysAgo(-363) });
+    await grantCourse('grantedRecently', 'empty', daysAgo(1));
+    await grantCourse('grantedEarly', 'empty', daysAgo(30));
   });
 
   afterAll(async () => {
@@ -244,5 +261,15 @@ describe.skipIf(!shouldRun)('learning path analytics at the period start (databa
 
   it('counts a compliance course renewed during the period from the cycle in force at the period start', async () => {
     expect(await studentProgress('compliance', 'renewed')).toEqual([50, 50]);
+  });
+
+  it('reads whether the courses before an empty course were complete at the period start, not now', async () => {
+    expect(await studentProgress('sequentialCompliance', 'lapsed')).toEqual([0, 67]);
+    expect(await studentProgress('sequentialCompliance', 'renewed')).toEqual([67, 67]);
+  });
+
+  it('counts an empty course held outside the path as reached from when that enrollment was given', async () => {
+    expect(await studentProgress('sequentialGrant', 'grantedRecently')).toEqual([33, 0]);
+    expect(await studentProgress('sequentialGrant', 'grantedEarly')).toEqual([33, 33]);
   });
 });

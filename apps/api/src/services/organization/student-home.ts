@@ -38,13 +38,17 @@ function toStudentHomePricing(course: StudentHomeCourseCandidate): StudentHomePr
 }
 
 /**
- * Whether a non-enrolled student may join the course for free in one click.
+ * Whether a non-enrolled student may join the course for free in one click;
+ * never for a course students can only join through a learning path.
  */
 export function canSelfEnrollForFree(course: StudentHomeCourseCandidate): boolean {
   const pricing = toStudentHomePricing(course);
 
   return (
-    !course.isPrivate && isSelfEnrollmentAllowed(pricing.metadata) && !isCoursePaid(pricing.cost, pricing.metadata)
+    !course.isPrivate &&
+    !course.enrollOnlyInLearningPath &&
+    isSelfEnrollmentAllowed(pricing.metadata) &&
+    !isCoursePaid(pricing.cost, pricing.metadata)
   );
 }
 

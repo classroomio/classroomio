@@ -154,7 +154,7 @@ describe('certificate plan gate', () => {
 
     expect(result.isComplete).toBe(true);
     expect(result.certificateId).toBeNull();
-    expect(mocks.orgHasCertificatesEnabled).toHaveBeenCalledWith('org-1');
+    expect(mocks.orgHasCertificatesEnabled).toHaveBeenCalledWith('org-1', tx);
     expect(mocks.issueLearningPathCertificate).not.toHaveBeenCalled();
     expect(mocks.markMemberCompleted).toHaveBeenCalledWith(
       'm-1',

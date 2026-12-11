@@ -5,6 +5,7 @@ import {
   courseHasNoRequiredItemsSql,
   courseIsCompleteSql,
   hasLiveNonPathGrantSql,
+  liveNonPathGrantedAtSql,
   pathCourseClearsOrderSql,
   pathCourseIsDoneSql,
   pathCourseIsUnlockedSql,
@@ -40,17 +41,24 @@ function complianceCycleWasCompleteSql(cycle: SQL, at: SQL): SQL {
 }
 
 /**
- * When a learner reached a path course: on enrollment when courses open in any order or the learner holds the course
- * outside the path, otherwise once every course before it was completed. Never before the course joined the path.
- * Reads `path_member_course_order` columns.
+ * When a learner reached a path course: on enrollment when courses open in any order; once every course before it was
+ * completed in a sequential path; or, for a course the learner holds outside the path, when that grant was given if
+ * that came first. Never before the course joined the path. Reads `path_member_course_order` columns, with
+ * `previous` naming whether the earlier courses clear the order and when the last of them was completed.
  */
-function pathCourseReachedAtSql(ordered: SQL): SQL {
+function pathCourseReachedAtSql(ordered: SQL, previous: { clear: SQL; completedAt: SQL }): SQL {
+  const reachedInOrder = sql`GREATEST(${ordered}.member_enrolled_at, ${previous.completedAt})`;
+
   return sql`GREATEST(
     ${ordered}.path_added_at,
     CASE
-      WHEN NOT ${ordered}.sequential_unlock OR ${ordered}.has_non_path_grant
-        THEN COALESCE(${ordered}.cached_unlocked_at, ${ordered}.member_enrolled_at)
-      ELSE GREATEST(${ordered}.member_enrolled_at, ${ordered}.previous_completed_at)
+      WHEN NOT ${ordered}.sequential_unlock THEN COALESCE(${ordered}.cached_unlocked_at, ${ordered}.member_enrolled_at)
+      WHEN ${ordered}.has_non_path_grant THEN LEAST(
+        ${ordered}.cached_unlocked_at,
+        GREATEST(${ordered}.member_enrolled_at, ${ordered}.non_path_granted_at),
+        CASE WHEN ${previous.clear} THEN ${reachedInOrder} END
+      )
+      ELSE ${reachedInOrder}
     END
   )`;
 }
@@ -59,8 +67,8 @@ function pathCourseReachedAtSql(ordered: SQL): SQL {
  * The in-scope students' path memberships and, per course of `path_course`, whether it counts as done by the path
  * journey's rules, now and at `periodStart`. Ends with `path_member (member_id, profile_id, enrolled_at,
  * is_path_completed, path_completed_at, has_path_certificate)` and `path_member_course (profile_id, course_id,
- * is_done, done_at, is_done_at_period_start)`. An empty course is done from when the learner reached it. Expects
- * `path_course` and `scope_student`.
+ * is_done, done_at, is_done_at_period_start)`. An empty course is done from when the learner reached it; the
+ * period-start state reads the courses' completion at `periodStart`. Expects `path_course` and `scope_student`.
  */
 export function pathMemberCtes(scope: AnalyticsScopeRef, periodStart: SQL): SQL {
   const ordered = sql`ordered`;
@@ -73,14 +81,43 @@ export function pathMemberCtes(scope: AnalyticsScopeRef, periodStart: SQL): SQL 
     recordedComplete
   });
   const isDone = pathCourseIsDoneSql({ recordedComplete, hasNoRequiredItems, isUnlocked });
-  const reachedAt = pathCourseReachedAtSql(ordered);
+  const reachedAt = pathCourseReachedAtSql(ordered, {
+    clear: sql`ordered.previous_clear`,
+    completedAt: sql`ordered.previous_completed_at`
+  });
+  const recordedCompleteAtPeriodStart = sql`COALESCE(ordered.recorded_complete_at_period_start, false)`;
+  const isUnlockedAtPeriodStart = pathCourseIsUnlockedSql({
+    sequentialUnlock: sql`ordered.sequential_unlock`,
+    previousClear: sql`ordered.previous_clear_at_period_start`,
+    hasNonPathGrant: sql`ordered.has_non_path_grant`,
+    recordedComplete: recordedCompleteAtPeriodStart
+  });
+  const reachedAtPeriodStart = pathCourseReachedAtSql(ordered, {
+    clear: sql`ordered.previous_clear_at_period_start`,
+    completedAt: sql`ordered.previous_completed_at_period_start`
+  });
+  const isDoneAtPeriodStart = pathCourseIsDoneSql({
+    recordedComplete: recordedCompleteAtPeriodStart,
+    hasNoRequiredItems,
+    isUnlocked: sql`(${isUnlockedAtPeriodStart} AND reached.reached_at_period_start < ${periodStart})`
+  });
   const pathOrder = sql`state.path_order, state.path_added_at, state.course_id`;
+  const previousCoursesWindow = sql`PARTITION BY state.profile_id ORDER BY ${pathOrder} ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING`;
   const clearsOrder = pathCourseClearsOrderSql({
     recordedComplete: sql`state.recorded_complete`,
     hasNoRequiredItems: sql`state.has_no_required_items`
   });
   const previousClear = previousPathCoursesClearSql({
     clears: clearsOrder,
+    partitionBy: sql`state.profile_id`,
+    orderBy: pathOrder
+  });
+  const clearsOrderAtPeriodStart = pathCourseClearsOrderSql({
+    recordedComplete: sql`COALESCE(state.recorded_complete_at_period_start, false)`,
+    hasNoRequiredItems: sql`state.has_no_required_items`
+  });
+  const previousClearAtPeriodStart = previousPathCoursesClearSql({
+    clears: clearsOrderAtPeriodStart,
     partitionBy: sql`state.profile_id`,
     orderBy: pathOrder
   });
@@ -103,6 +140,7 @@ export function pathMemberCtes(scope: AnalyticsScopeRef, periodStart: SQL): SQL 
     activitiesTotal: sql`pct.activities_total`
   });
   const hasNonPathGrantSql = hasLiveNonPathGrantSql(sql`pc.course_id`, sql`pm.profile_id`);
+  const nonPathGrantedAtSql = liveNonPathGrantedAtSql(sql`pc.course_id`, sql`pm.profile_id`);
 
   return sql`
     path_member AS (
@@ -143,10 +181,13 @@ export function pathMemberCtes(scope: AnalyticsScopeRef, periodStart: SQL): SQL 
         CASE WHEN co.type::text = 'COMPLIANCE' THEN latest_cycle.completed_at ELSE gm.completed_at END
           AS recorded_completed_at,
         ${recordedCompleteAtPeriodStartSql} AS recorded_complete_at_period_start,
+        CASE WHEN co.type::text = 'COMPLIANCE' THEN period_start_cycle.completed_at ELSE ${memberCompletedBeforePeriodStart} END
+          AS recorded_completed_at_period_start,
         lpmc.completed_at AS cached_completed_at,
         lpmc.unlocked_at AS cached_unlocked_at,
         ${hasNoRequiredItemsSql} AS has_no_required_items,
-        ${hasNonPathGrantSql} AS has_non_path_grant
+        ${hasNonPathGrantSql} AS has_non_path_grant,
+        ${nonPathGrantedAtSql} AS non_path_granted_at
       FROM path_member pm
       CROSS JOIN path_course pc
       JOIN course co ON co.id = pc.course_id
@@ -175,9 +216,9 @@ export function pathMemberCtes(scope: AnalyticsScopeRef, periodStart: SQL): SQL 
       SELECT
         state.*,
         ${previousClear} AS previous_clear,
-        MAX(state.recorded_completed_at) OVER (
-          PARTITION BY state.profile_id ORDER BY ${pathOrder} ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
-        ) AS previous_completed_at
+        MAX(state.recorded_completed_at) OVER (${previousCoursesWindow}) AS previous_completed_at,
+        ${previousClearAtPeriodStart} AS previous_clear_at_period_start,
+        MAX(state.recorded_completed_at_period_start) OVER (${previousCoursesWindow}) AS previous_completed_at_period_start
       FROM path_member_course_state state
     ),
     path_member_course AS (
@@ -190,13 +231,10 @@ export function pathMemberCtes(scope: AnalyticsScopeRef, periodStart: SQL): SQL 
           CASE WHEN ordered.has_no_required_items THEN reached.reached_at END,
           ordered.cached_completed_at
         ) END AS done_at,
-        (
-          COALESCE(ordered.recorded_complete_at_period_start, false)
-          OR (done.is_done AND ordered.has_no_required_items AND reached.reached_at < ${periodStart})
-        ) AS is_done_at_period_start
+        ${isDoneAtPeriodStart} AS is_done_at_period_start
       FROM path_member_course_order ordered
       CROSS JOIN LATERAL (SELECT ${isDone} AS is_done) done
-      CROSS JOIN LATERAL (SELECT ${reachedAt} AS reached_at) reached
+      CROSS JOIN LATERAL (SELECT ${reachedAt} AS reached_at, ${reachedAtPeriodStart} AS reached_at_period_start) reached
     )`;
 }
 
