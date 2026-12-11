@@ -91,6 +91,8 @@ export class CourseApi extends BaseApiWithErrors {
   private courseFetchSeq = 0;
   private latestFetchSeqByCourseId = new Map<string, number>();
   private courseLoadFailures = new Map<string, CourseLoadFailure>();
+  private courseLoadGeneration = 0;
+  private latestLoadedGenerationByCourseId = new Map<string, number>();
   private selectedCourseId: string | null = null;
 
   /** A rate-limited load is not retried automatically: the user retries once the limit lifts. */
@@ -379,6 +381,7 @@ export class CourseApi extends BaseApiWithErrors {
     }
 
     const request = (async () => {
+      const requestGeneration = ++this.courseLoadGeneration;
       let fetchError = null as CourseFetchError | null;
       const course = await this.get(courseId, {
         selectsCourse: true,
@@ -388,11 +391,13 @@ export class CourseApi extends BaseApiWithErrors {
       });
       if (course?.id !== courseId) {
         const abandonedWithoutError = this.selectedCourseId !== courseId && fetchError === null;
-        if (!abandonedWithoutError) this.recordCourseLoadFailure(courseId, fetchError);
+        const supersededBySuccess = (this.latestLoadedGenerationByCourseId.get(courseId) ?? 0) > requestGeneration;
+        if (!abandonedWithoutError && !supersededBySuccess) this.recordCourseLoadFailure(courseId, fetchError);
 
         return null;
       }
 
+      this.latestLoadedGenerationByCourseId.set(courseId, requestGeneration);
       this.courseLoadFailures.delete(courseId);
       if (this.selectedCourseId !== courseId) return null;
 

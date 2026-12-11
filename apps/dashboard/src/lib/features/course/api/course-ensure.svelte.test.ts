@@ -282,4 +282,30 @@ describe('CourseApi.ensureCourse', () => {
 
     expect(courseACalls()).toHaveLength(callsBefore);
   });
+
+  it('ignores a failed request for a course that a newer request already loaded', async () => {
+    const pendingCourseALoads: Array<(response: Response) => void> = [];
+    getCourse.mockImplementation(({ param }) => {
+      if (param.courseId === 'course-b') return Promise.resolve(okResponse(param.courseId));
+
+      return new Promise((resolve) => pendingCourseALoads.push(resolve));
+    });
+    const api = new CourseApi();
+
+    const firstCourseA = api.ensureCourse('course-a', 'profile-1');
+    await api.ensureCourse('course-b', 'profile-1');
+    const secondCourseA = api.ensureCourse('course-a', 'profile-1');
+    await Promise.resolve();
+    pendingCourseALoads[1]?.(okResponse('course-a'));
+    await secondCourseA;
+    pendingCourseALoads[0]?.(errorResponse(429));
+    await firstCourseA;
+
+    await api.ensureCourse('course-b', 'profile-1');
+    getCourse.mockImplementation(({ param }) => Promise.resolve(okResponse(param.courseId)));
+    const reopened = await api.ensureCourse('course-a', 'profile-1');
+
+    expect(reopened?.id).toBe('course-a');
+    expect(api.loadError).toBeNull();
+  });
 });
