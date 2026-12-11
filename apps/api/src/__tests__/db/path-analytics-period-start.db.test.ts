@@ -88,16 +88,14 @@ describe.skipIf(!shouldRun)('learning path analytics at the period start (databa
       })
       .returning();
     paths[key] = path.id;
-    await db
-      .insert(schema.learningPathCourse)
-      .values(
-        courseKeys.map((course, index) => ({
-          learningPathId: path.id,
-          courseId: courses[course].id,
-          order: index,
-          addedAt: daysAgo(addedDaysAgo[course] ?? 90)
-        }))
-      );
+    await db.insert(schema.learningPathCourse).values(
+      courseKeys.map((course, index) => ({
+        learningPathId: path.id,
+        courseId: courses[course].id,
+        order: index,
+        addedAt: daysAgo(addedDaysAgo[course] ?? 90)
+      }))
+    );
   };
 
   const createStudent = async (key: StudentKey, pathKeys: PathKey[]) => {
