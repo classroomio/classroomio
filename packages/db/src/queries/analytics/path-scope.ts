@@ -41,14 +41,18 @@ function complianceCycleWasCompleteSql(cycle: SQL, at: SQL): SQL {
 
 /**
  * When a learner reached a path course: on enrollment when courses open in any order or the learner holds the course
- * outside the path, otherwise once every course before it was completed. Reads `path_member_course_order` columns.
+ * outside the path, otherwise once every course before it was completed. Never before the course joined the path.
+ * Reads `path_member_course_order` columns.
  */
 function pathCourseReachedAtSql(ordered: SQL): SQL {
-  return sql`CASE
-    WHEN NOT ${ordered}.sequential_unlock OR ${ordered}.has_non_path_grant
-      THEN COALESCE(${ordered}.cached_unlocked_at, ${ordered}.member_enrolled_at)
-    ELSE GREATEST(${ordered}.member_enrolled_at, ${ordered}.previous_completed_at)
-  END`;
+  return sql`GREATEST(
+    ${ordered}.path_added_at,
+    CASE
+      WHEN NOT ${ordered}.sequential_unlock OR ${ordered}.has_non_path_grant
+        THEN COALESCE(${ordered}.cached_unlocked_at, ${ordered}.member_enrolled_at)
+      ELSE GREATEST(${ordered}.member_enrolled_at, ${ordered}.previous_completed_at)
+    END
+  )`;
 }
 
 /**

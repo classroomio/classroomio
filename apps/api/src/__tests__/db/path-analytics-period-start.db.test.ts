@@ -12,7 +12,7 @@ const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
 
 type CourseKey = 'empty' | 'unfinished' | 'first' | 'compliance';
 type StudentKey = 'early' | 'late' | 'lapsed' | 'renewed';
-type PathKey = 'freeOrder' | 'sequential' | 'compliance';
+type PathKey = 'freeOrder' | 'sequential' | 'compliance' | 'recentlyAdded';
 type Row = Record<string, unknown>;
 
 const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
@@ -70,7 +70,12 @@ describe.skipIf(!shouldRun)('learning path analytics at the period start (databa
       .values({ courseId: course.id, title: `${key} lesson`, slug: `${siteName}-${key}-lesson`, order: 1 });
   };
 
-  const createPath = async (key: PathKey, sequentialUnlock: boolean, courseKeys: CourseKey[]) => {
+  const createPath = async (
+    key: PathKey,
+    sequentialUnlock: boolean,
+    courseKeys: CourseKey[],
+    addedDaysAgo: Partial<Record<CourseKey, number>> = {}
+  ) => {
     const [path] = await db
       .insert(schema.learningPath)
       .values({
@@ -86,7 +91,12 @@ describe.skipIf(!shouldRun)('learning path analytics at the period start (databa
     await db
       .insert(schema.learningPathCourse)
       .values(
-        courseKeys.map((course, index) => ({ learningPathId: path.id, courseId: courses[course].id, order: index }))
+        courseKeys.map((course, index) => ({
+          learningPathId: path.id,
+          courseId: courses[course].id,
+          order: index,
+          addedAt: daysAgo(addedDaysAgo[course] ?? 90)
+        }))
       );
   };
 
@@ -162,8 +172,9 @@ describe.skipIf(!shouldRun)('learning path analytics at the period start (databa
     await createPath('freeOrder', false, ['empty', 'unfinished']);
     await createPath('sequential', true, ['first', 'empty', 'unfinished']);
     await createPath('compliance', false, ['compliance', 'unfinished']);
+    await createPath('recentlyAdded', true, ['first', 'empty', 'unfinished'], { empty: 2 });
 
-    await createStudent('early', ['freeOrder', 'sequential']);
+    await createStudent('early', ['freeOrder', 'sequential', 'recentlyAdded']);
     await createStudent('late', ['sequential']);
     await createStudent('lapsed', ['compliance']);
     await createStudent('renewed', ['compliance']);
@@ -223,6 +234,10 @@ describe.skipIf(!shouldRun)('learning path analytics at the period start (databa
   it('counts an empty course in a sequential path as done from when the course before it was completed', async () => {
     expect(await studentProgress('sequential', 'early')).toEqual([67, 67]);
     expect(await studentProgress('sequential', 'late')).toEqual([67, 0]);
+  });
+
+  it('does not count an empty course as done before it was added to the path', async () => {
+    expect(await studentProgress('recentlyAdded', 'early')).toEqual([67, 33]);
   });
 
   it('counts a compliance course whose cycle lapsed during the period as done at the period start', async () => {
