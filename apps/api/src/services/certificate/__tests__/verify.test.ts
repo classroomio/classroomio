@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   getCertificateByVerifyCode: vi.fn(),
   getCourseById: vi.fn(),
-  getLearningPathById: vi.fn(),
+  getLearningPathByIdIncludingDeleted: vi.fn(),
   getOrganizationById: vi.fn(),
   getProfileById: vi.fn(),
   getLearningPathCertificateByVerifyCode: vi.fn(),
@@ -15,11 +15,11 @@ vi.mock('@cio/db/queries/certificate/certificate', () => ({
 }));
 vi.mock('@cio/db/queries', () => ({
   getCourseById: mocks.getCourseById,
-  getLearningPathById: mocks.getLearningPathById,
   getOrganizationById: mocks.getOrganizationById,
   getProfileById: mocks.getProfileById
 }));
 vi.mock('@cio/db/queries/learning-path', () => ({
+  getLearningPathByIdIncludingDeleted: mocks.getLearningPathByIdIncludingDeleted,
   getLearningPathCertificateByVerifyCode: mocks.getLearningPathCertificateByVerifyCode
 }));
 vi.mock('@cio/db/queries/tag', () => ({ getCourseOrganizationId: mocks.getCourseOrganizationId }));
@@ -68,7 +68,7 @@ describe('getVerifyCertificatePublicView', () => {
 
   it('resolves a learning path certificate when no course certificate has the code', async () => {
     mocks.getLearningPathCertificateByVerifyCode.mockResolvedValue(pathIssue);
-    mocks.getLearningPathById.mockResolvedValue({
+    mocks.getLearningPathByIdIncludingDeleted.mockResolvedValue({
       name: 'Full-Stack Path',
       status: 'ACTIVE',
       organizationId: ORG_ID,
@@ -88,7 +88,7 @@ describe('getVerifyCertificatePublicView', () => {
   });
 
   it('derives revoked and expired status for a path certificate', async () => {
-    mocks.getLearningPathById.mockResolvedValue({
+    mocks.getLearningPathByIdIncludingDeleted.mockResolvedValue({
       name: 'P',
       status: 'ACTIVE',
       organizationId: ORG_ID,
@@ -110,7 +110,7 @@ describe('getVerifyCertificatePublicView', () => {
 
   it('returns null for a path certificate outside the requested organization', async () => {
     mocks.getLearningPathCertificateByVerifyCode.mockResolvedValue(pathIssue);
-    mocks.getLearningPathById.mockResolvedValue({
+    mocks.getLearningPathByIdIncludingDeleted.mockResolvedValue({
       name: 'P',
       status: 'ACTIVE',
       organizationId: 'other-org',
@@ -122,7 +122,7 @@ describe('getVerifyCertificatePublicView', () => {
 
   it('still verifies a certificate after its path was deleted', async () => {
     mocks.getLearningPathCertificateByVerifyCode.mockResolvedValue(pathIssue);
-    mocks.getLearningPathById.mockResolvedValue({
+    mocks.getLearningPathByIdIncludingDeleted.mockResolvedValue({
       name: 'Retired Path',
       status: 'DELETED',
       organizationId: ORG_ID,
@@ -138,7 +138,7 @@ describe('getVerifyCertificatePublicView', () => {
 
   it('returns null when the path row is gone and for an unknown code', async () => {
     mocks.getLearningPathCertificateByVerifyCode.mockResolvedValue(pathIssue);
-    mocks.getLearningPathById.mockResolvedValue(null);
+    mocks.getLearningPathByIdIncludingDeleted.mockResolvedValue(null);
     await expect(getVerifyCertificatePublicView('7KQM4XH2', ORG_ID)).resolves.toBeNull();
 
     mocks.getLearningPathCertificateByVerifyCode.mockResolvedValue(null);

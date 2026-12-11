@@ -1,6 +1,9 @@
 import { getCertificateByVerifyCode } from '@cio/db/queries/certificate/certificate';
-import { getCourseById, getLearningPathById, getOrganizationById, getProfileById } from '@cio/db/queries';
-import { getLearningPathCertificateByVerifyCode } from '@cio/db/queries/learning-path';
+import { getCourseById, getOrganizationById, getProfileById } from '@cio/db/queries';
+import {
+  getLearningPathByIdIncludingDeleted,
+  getLearningPathCertificateByVerifyCode
+} from '@cio/db/queries/learning-path';
 import { getCourseOrganizationId } from '@cio/db/queries/tag';
 import { normalizeVerifyCode, formatVerifyCode } from '@cio/utils/certificate/verify-code';
 import { resolveCertificateStatus } from '@cio/utils/certificate/certificate-status';
@@ -92,7 +95,7 @@ async function getLearningPathCertificateView(
   const issue = await getLearningPathCertificateByVerifyCode(normalizedCode);
   if (!issue) return null;
 
-  const path = await getLearningPathById(issue.learningPathId);
+  const path = await getLearningPathByIdIncludingDeleted(issue.learningPathId);
   if (!path) return null;
 
   if (organizationId && path.organizationId !== organizationId) return null;

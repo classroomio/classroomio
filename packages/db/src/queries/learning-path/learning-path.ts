@@ -592,6 +592,24 @@ export async function getLearningPathById(id: string, dbClient: DbOrTxClient = d
 }
 
 /**
+ * Fetches a learning path by id whatever its status, deleted paths included. Only for lookups that must outlive
+ * deletion, such as verifying an already issued certificate.
+ */
+export async function getLearningPathByIdIncludingDeleted(
+  id: string,
+  dbClient: DbOrTxClient = db
+): Promise<TLearningPath | null> {
+  try {
+    const [path] = await dbClient.select().from(schema.learningPath).where(eq(schema.learningPath.id, id)).limit(1);
+
+    return path || null;
+  } catch (error) {
+    console.error('getLearningPathByIdIncludingDeleted error:', error);
+    throw new Error(`Failed to get learning path "${id}": ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/**
  * Fetches a learning path by 8-character publicId (for dashboard/LMS URLs).
  */
 export async function getLearningPathByPublicId(
