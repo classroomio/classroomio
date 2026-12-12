@@ -308,9 +308,11 @@ function parseChangedLines(diff, paths) {
   return changedLines;
 }
 
+const reviewedPathspecs = [':(top)', ':(top,exclude)prd', ':(top,exclude)prototypes'];
+
 function diffScope(baseSha, headSha) {
-  const diff = git('diff', '--no-ext-diff', '--unified=0', `${baseSha}...${headSha}`);
-  const paths = git('diff', '--no-ext-diff', '--name-only', '-z', `${baseSha}...${headSha}`)
+  const diff = git('diff', '--no-ext-diff', '--unified=0', `${baseSha}...${headSha}`, '--', ...reviewedPathspecs);
+  const paths = git('diff', '--no-ext-diff', '--name-only', '-z', `${baseSha}...${headSha}`, '--', ...reviewedPathspecs)
     .split('\0')
     .filter(Boolean);
 
@@ -640,6 +642,9 @@ async function reviewPullRequest(pullRequest, replyContext) {
   if (!hasNewCommits && !replyContext) return;
 
   const reviewScope = diffScope(reviewBaseSha, headSha);
+
+  if (reviewScope.paths.length === 0 && !replyContext) return;
+
   const pullRequestChangedLines = isIncremental
     ? diffScope(pullRequest.base.sha, headSha).changedLines
     : reviewScope.changedLines;
