@@ -126,7 +126,7 @@ export function registerLearningPathTools(server: McpServer, apiClient: Classroo
 
   registerJsonTool(
     'get_learning_path',
-    `Inspect a learning path: its settings, ordered course IDs and curriculum, and student and certificate counts. ${PATH_MEMBER_RULE}`,
+    `Inspect a learning path: its settings, ordered course IDs and curriculum, and student and certificate counts. Org admins and the path's tutors see every course with its isPublished flag; a student member sees only the published courses, which are the ones that count toward their path, and gets a 404 while the path itself is unpublished. ${PATH_MEMBER_RULE}`,
     ZGetLearningPathToolInput,
     READ_ONLY,
     async (args) => {
@@ -242,7 +242,7 @@ export function registerLearningPathTools(server: McpServer, apiClient: Classroo
 
   registerJsonTool(
     'get_learning_path_member',
-    `Get one learning path member with their progress in each course of the path; memberId comes from list_learning_path_members. ${PATH_TEAM_RULE}`,
+    `Get one learning path member with their progress in each published course of the path; memberId comes from list_learning_path_members. ${PATH_TEAM_RULE}`,
     ZGetLearningPathMemberToolInput,
     READ_ONLY,
     async (args) => {
@@ -338,7 +338,7 @@ export function registerLearningPathTools(server: McpServer, apiClient: Classroo
 
   registerJsonTool(
     'get_learning_path_analytics',
-    `Get a learning path's analytics: summary, per-course funnel with drop-off, stuck lessons and exercises, and students; needs the analytics:read scope. ${PATH_TEAM_RULE}`,
+    `Get a learning path's analytics: path completion summary, funnel with drop-off over its published courses in path order, required lessons and exercises students are stuck on, and students; the summary, funnel and stuck counts leave out students whose organization membership is archived, while the students list has every member not removed from the path; needs the analytics:read scope. ${PATH_TEAM_RULE}`,
     ZGetLearningPathAnalyticsToolInput,
     READ_ONLY,
     async (args) => {

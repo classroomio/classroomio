@@ -4450,6 +4450,9 @@
           "teacher_summary": "{required} required · {optional} optional"
         },
         "content_progression_locked_description_activity": "This package unlocks after you finish the previous required item in the course.",
+        "content_path_locked_title": "Complete the previous course first",
+        "content_path_locked_description": "This course unlocks once you finish the courses before it in “{path}”.",
+        "content_path_locked_description_named": "Finish “{title}” in “{path}” first. This course unlocks once you finish every course before it.",
         "add_content_created_activity": "SCORM package has been created successfully!",
         "add_content_create_another_activity": "Create another package",
         "view": "View",
@@ -6389,14 +6392,7 @@
   },
   "my_learning": {
     "heading": "My Learning",
-    "progress": "In progress",
-    "complete": "Complete",
     "search": "Search courses",
-    "not_in_progress": "No Course In progress",
-    "any_progress": "Any course that you start will be displayed here",
-    "not_completed": "No Course Completed",
-    "any_course": "Any course that you complete will be displayed here",
-    "find_courses": "Find courses",
     "pending_invites": {
       "title": "You have pending invitations",
       "description": "Accept them to start learning.",
@@ -6465,8 +6461,11 @@
     "paths_browse_empty_title": "No learning paths yet",
     "paths_browse_empty_description": "Learning paths created in this org will show up here.",
     "paths_all_enrolled_title": "You are enrolled in all paths",
-    "paths_all_enrolled_description": "You joined every published learning path. Continue learning from My Learning.",
-    "paths_all_enrolled_action": "Go to My Learning"
+    "paths_all_enrolled_description": "You joined every published learning path. Find them in My Learning, or under Certificates once finished.",
+    "paths_all_enrolled_description_no_certificates": "You joined every published learning path. Find the ones you are taking in My Learning.",
+    "paths_all_enrolled_action": "Go to My Learning",
+    "paths_load_error_title": "Couldn't load learning paths",
+    "paths_load_error_description": "Something went wrong while loading learning paths."
   },
   "snackbar": {
     "success": "Success",
@@ -7689,6 +7688,8 @@
       "next_in_path": "NEXT IN YOUR PATH",
       "next_course_position": "Course {position}",
       "unlocks_after_finish": "Unlocks when you finish this course — {lessons} lessons & {exercises} exercises to go.",
+      "unlocks_after_finish_no_count": "Unlocks when you finish this course.",
+      "unlocks_after_earlier": "Unlocks once you finish the courses before it.",
       "locked": "Locked",
       "go_to_course": "Go to course",
       "go_to_next_course": "Go to next course",
@@ -7793,14 +7794,22 @@
       "course_paths_title": "Course paths",
       "course_paths_description": "Courses that are part of a learning path show which path they belong to.",
       "currently_learning": "Currently Learning",
-      "view_completed_courses": "View Completed Courses"
+      "view_completed_courses": "View Completed Courses",
+      "sort_recent": "Recent activity",
+      "sort_enrolled": "Date enrolled",
+      "load_error_title": "Couldn't load your learning",
+      "load_error_description": "Something went wrong while loading your courses and learning paths.",
+      "load_more_error": "Couldn't load more items.",
+      "filter_failed": "Couldn't update the list. Please try again.",
+      "retry": "Try again"
     },
     "detail": {
       "course_heading": "Path courses",
       "courses_complete": "courses complete",
       "all_courses_complete": "All courses complete",
+      "completed_with_unfinished_courses": "You completed this path. Unfinished courses don't change that.",
       "sequential": "Complete each course in order to unlock the next one.",
-      "unlock_hint": "Each course unlocks after you finish every lesson and exercise in the one before it.",
+      "unlock_hint": "Each course unlocks once you complete every course before it. Courses with nothing to complete count once you reach them.",
       "unlocks_after": "Unlocks after",
       "lessons": "lessons",
       "exercises": "exercises",
@@ -7841,7 +7850,6 @@
       "empty": "No courses yet — add one to get started.",
       "drag_hint": "Drag to reorder",
       "sequential_label": "Unlock courses in order",
-      "sequential_description": "Each course stays locked until a student completes the previous one's lessons and exercises.",
       "course_lessons": "lessons",
       "course_exercises": "exercises",
       "move_up": "Move up",
@@ -7939,7 +7947,7 @@
         "subtitle": "Lessons and exercises blocking the most students right now.",
         "badge": "{count} stuck",
         "lesson_desc": "{count} {count, plural, =1 {student} other {students}} stopped at this lesson.",
-        "exercise_desc": "{count} {count, plural, =1 {student} other {students}} have had this exercise in progress for over 2 weeks.",
+        "exercise_desc": "{count} {count, plural, =1 {student} other {students}} stopped at this exercise.",
         "empty": "No students are currently stuck. Great progress!",
         "empty_desc": "When students get stuck, they'll show up here.",
         "lesson_prefix": "Lesson:",
@@ -8050,7 +8058,7 @@
       },
       "publishing": {
         "legend": "Publish Path",
-        "desc": "This determines if your path displays on your landing page. Private paths never appear there. Publishing the path also publishes the unpublished courses in it that you teach or administer. Templates, compliance courses without a deadline and paid courses without a payment link stay unpublished.",
+        "desc": "This determines if your path displays on your landing page. Private paths never appear there. While it is unpublished, students in it can't see it either. Publishing the path also publishes the unpublished courses in it that you teach or administer. Templates, compliance courses without a deadline and paid courses without a payment link stay unpublished.",
         "published": "Published",
         "unpublished": "Unpublished"
       },
@@ -8127,7 +8135,7 @@
       "empty_title": "No courses in this learning path yet",
       "empty_description": "Add courses to guide students through a structured sequence. Start by clicking on the Add button.",
       "unlock_rule_title": "Unlock courses in order",
-      "unlock_rule_desc": "Each course stays locked until a student completes the previous one's lessons and exercises. Turn off to allow any order.",
+      "unlock_rule_desc": "Each course unlocks once a student completes every published course before it. Courses with nothing to complete count once reached. Turn off to allow any order.",
       "drag_hint": "Drag to reorder",
       "lessons_count": "{count} {count, plural, =1 {lesson} other {lessons}}",
       "exercises_count": "{count} {count, plural, =1 {exercise} other {exercises}}",
@@ -8143,7 +8151,7 @@
       "course_settings": "Course settings",
       "unpublished_alert": {
         "title": "Some courses are not published",
-        "description": "You have one or more unpublished courses. Students won't be able to take a course until you publish it.",
+        "description": "You have one or more unpublished courses. Students won't see a course in this path until you publish it.",
         "publish_all": "Publish all courses"
       }
     },
@@ -8212,7 +8220,9 @@
         "title": "{tab} — Coming Soon",
         "description": "This workspace tab will be available in Phase 3. Course management and setup are fully functional in this release."
       },
-      "private_no_site": "Private paths have no public page."
+      "private_no_site": "Private paths have no public page.",
+      "refresh_failed_title": "Couldn't refresh this learning path",
+      "refresh_failed_description": "What you see may be out of date. Check your connection and try again."
     },
     "context_menu": {
       "open": "Open",
@@ -8805,6 +8815,7 @@
       "share_of_enrolled": "{percent} of enrolled",
       "share_of_completions": "{percent} of completions",
       "avg_progress_hint": "required lessons and exercises completed / total",
+      "avg_progress_hint_path": "path courses done / total published courses, 100% once finished",
       "avg_score_hint": "across exercises taken",
       "overdue_hint": "past their deadline, not done",
       "completed_certified": "{percent} of the cohort · {count} certified",

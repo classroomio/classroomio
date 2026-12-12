@@ -93,6 +93,26 @@ describe.skipIf(!hasDatabase)('learning-path course helpers (database)', () => {
     });
   }, 30000);
 
+  it('leave an unpublished path out of the progress reconcile until it is published', async () => {
+    await withRollback(async (tx) => {
+      const { listMembersForProgressReconcile } = await import('@cio/db/queries/learning-path');
+
+      const orgId = await insertOrganization(tx, 'Org');
+      const ada = await insertProfile(tx, 'ada');
+      const draftPath = await insertPath(tx, orgId, 'Draft', { isPublished: false });
+      await joinPath(tx, draftPath.pathId, ada, '2026-10-05T00:00:00Z', { status: 'IN_PROGRESS' });
+      const window = { activeSinceIso: '2026-10-01T00:00:00Z', contentChangedSinceIso: '2099-01-01T00:00:00Z' };
+
+      const whileUnpublished = await listMembersForProgressReconcile(window, tx);
+      expect(whileUnpublished.map((member) => member.learningPathId)).not.toContain(draftPath.pathId);
+
+      await tx.execute(sql`UPDATE learning_path SET is_published = true WHERE id = ${draftPath.pathId}`);
+
+      const oncePublished = await listMembersForProgressReconcile(window, tx);
+      expect(oncePublished).toContainEqual({ learningPathId: draftPath.pathId, profileId: ada });
+    });
+  }, 30000);
+
   it('number courses by position among active ones, skipping a deleted course', async () => {
     await withRollback(async (tx) => {
       const { getPathCourseFunnelStats, listLearningPathCourses, listLearningPathMembers } = await import(

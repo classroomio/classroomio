@@ -1,10 +1,10 @@
 ---
 title: Set up a learning path certificate
-description: Issue one certificate when a student finishes every course in a learning path, design it, set its certificate ID format, and control downloads.
-last_reviewed: '2026-12-10'
+description: Issue one certificate when a student finishes every published course in a learning path, design it, set its certificate ID format, and control downloads.
+last_reviewed: '2026-12-11'
 ---
 
-A learning path certificate is issued when a student completes every course in the path. Turn on **Allow students download certificate** in the path's **Certificates → Settings** to start issuing it, and use **Design** to choose how it looks.
+A learning path certificate is issued when a student completes every published course in the path. Turn on **Allow students download certificate** in the path's **Certificates → Settings** to start issuing it, and use **Design** to choose how it looks.
 
 ![Learning path Certificates page with the Design tab and the active certificate design](./images/set-up-a-learning-path-certificate/overview.webp)
 
@@ -14,9 +14,10 @@ On ClassroomIO Cloud, path certificates need a paid plan. On the Free plan, the 
 
 ## How students earn it
 
-- A student qualifies when they complete every course in the path. Each course counts as complete under its own [completion rules](/deliver-and-engage/set-certificate-eligibility-rules): every required lesson, exercise and SCORM activity, with optional items left out.
-- ClassroomIO issues the certificate automatically at that moment, but only while **Allow students download certificate** is on. Turning it on later issues certificates to students who had already finished.
-- A path with no courses can't be completed.
+- A student qualifies when they complete every published course in the path. Each course counts as complete under its own [completion rules](/deliver-and-engage/set-certificate-eligibility-rules): every required lesson, exercise and SCORM activity, with optional items left out. A course with nothing required counts once the student reaches it, and unpublished courses don't count.
+- ClassroomIO issues the certificate automatically at that moment, but only while **Allow students download certificate** is on. Turning it on later issues certificates to students who had already finished (for an unpublished path, once you publish it).
+- A path with no published courses can't be completed; students who already finished it stay finished.
+- An unpublished path can't be completed either, so no certificate or completion email goes out while it is unpublished. When you publish it, students who have finished every published course complete it then, and get the completion email and, while **Allow students download certificate** is on, the certificate. Certificates students already earned stay theirs.
 - When a student finishes the path, they also receive a completion email that says whether a certificate is ready.
 
 The path certificate is separate from each course's own certificate. It uses the path's name and description, and you design it once for the path. Students can still earn each course's certificate when that course issues one.
@@ -58,7 +59,9 @@ A student can download their certificate only while all of these are true:
 - they are still a member of the path and of your organization;
 - **Allow students download certificate** is on and your plan includes certificates.
 
-If you add a course to the path, students who had finished go back to in progress and can download the certificate again once they complete the new course.
+Students download from the path's page. While the path is unpublished, that page doesn't open for them, so they can't reach **Download** until you publish it again. The card stays under their **Certificates**, and the certificate stays valid and verifiable.
+
+A student who finished the path keeps it completed, and can keep downloading their certificate, whatever changes afterwards: courses added, published or reordered, a reset of their progress in a course, a lapsed compliance course, or being removed from the path and added back.
 
 The path's public landing page shows a certificate section only while downloads are on and the landing page's **Certificate** section is set to display.
 

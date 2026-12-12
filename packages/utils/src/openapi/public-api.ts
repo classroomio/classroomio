@@ -15,7 +15,8 @@ export const OAUTH_API_SCOPES = ZOrganizationApiKeyScope.options.filter(
 );
 
 const OAUTH_API_SCOPE_DESCRIPTIONS: Record<Exclude<TOrganizationApiKeyScope, 'public_api:*'>, string> = {
-  'course:read': 'Read course details and structure',
+  'course:read':
+    "Read course details and structure, and the connecting user's own unfinished courses and learning paths",
   'course:write': 'Create, clone, edit, publish and unpublish courses and their content',
   'course:tag:write': 'Manage course tags',
   'course:exercise:read': 'Read course exercises and questions',
@@ -436,7 +437,7 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'GET /public-api/v1/learning-paths/{pathId}/analytics': "Get a learning path's analytics",
   'GET /public-api/v1/learning-paths/{pathId}/certificates': 'List issued learning path certificates',
   'GET /public-api/v1/learning-paths/{pathId}/certificates/{memberId}/download': "Download a member's path certificate",
-  'GET /public-api/v1/enrolled': "List the key creator's enrolled items"
+  'GET /public-api/v1/enrolled': "List the key creator's unfinished courses and learning paths"
 };
 
 const OPERATION_TAGS = [
@@ -550,7 +551,8 @@ const OPERATION_TAGS = [
   },
   {
     name: 'Enrolled',
-    description: "Read the API key creator's own enrolled courses and learning paths."
+    description:
+      "Read the API key creator's own unfinished courses and learning paths, the list on their My Learning page."
   }
 ];
 

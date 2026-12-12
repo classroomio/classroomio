@@ -627,8 +627,11 @@
     "paths_browse_empty_title": "Aucun parcours pour le moment",
     "paths_browse_empty_description": "Les parcours créés dans cette organisation apparaîtront ici.",
     "paths_all_enrolled_title": "Vous êtes inscrit à tous les parcours",
-    "paths_all_enrolled_description": "Vous avez rejoint tous les parcours publiés. Continuez depuis Mon apprentissage.",
-    "paths_all_enrolled_action": "Aller à Mon apprentissage"
+    "paths_all_enrolled_description": "Vous avez rejoint tous les parcours publiés. Retrouvez-les dans Mon apprentissage, ou dans Certificats une fois terminés.",
+    "paths_all_enrolled_description_no_certificates": "Vous avez rejoint tous les parcours d'apprentissage publiés. Retrouvez ceux que vous suivez dans Mon apprentissage.",
+    "paths_all_enrolled_action": "Aller à Mon apprentissage",
+    "paths_load_error_title": "Impossible de charger les parcours d'apprentissage",
+    "paths_load_error_description": "Une erreur s'est produite lors du chargement des parcours d'apprentissage."
   },
   "exercises": {
     "heading": "Exercices",
@@ -661,14 +664,7 @@
   },
   "my_learning": {
     "heading": "Mon apprentissage",
-    "progress": "En cours",
-    "complete": "Terminé",
     "search": "Rechercher des cours",
-    "not_in_progress": "Aucun cours en cours",
-    "any_progress": "Tout cours que vous commencez sera affiché ici",
-    "not_completed": "Aucun cours terminé",
-    "any_course": "Tout cours que vous terminez sera affiché ici",
-    "find_courses": "Trouver des cours",
     "pending_invites": {
       "description": "Acceptez-les pour commencer à apprendre.",
       "review": "Consulter les invitations",
@@ -3360,6 +3356,9 @@
           "teacher_summary": "{required} obligatoires · {optional} facultatifs"
         },
         "content_progression_locked_description_activity": "Ce module se débloque une fois que vous aurez terminé l'élément requis précédent du cours.",
+        "content_path_locked_title": "Terminez d'abord le cours précédent",
+        "content_path_locked_description": "Ce cours se déverrouille une fois les cours précédents de « {path} » terminés.",
+        "content_path_locked_description_named": "Terminez d’abord « {title} » dans « {path} ». Ce cours se déverrouille une fois tous les cours précédents terminés.",
         "activities": {
           "not_available_title": "Module non disponible pour le moment.",
           "not_available_description": "Ce module SCORM est en cours de configuration. Veuillez réessayer ultérieurement.",
@@ -7853,6 +7852,7 @@
       "share_of_enrolled": "{percent} des inscrits",
       "share_of_completions": "{percent} d'achèvements",
       "avg_progress_hint": "leçons et exercices obligatoires complétés / total",
+      "avg_progress_hint_path": "cours du parcours terminés / total des cours publiés, 100 % une fois le parcours terminé",
       "avg_score_hint": "à travers les exercices suivis",
       "overdue_hint": "passé leur date limite, pas fait",
       "completed_certified": "{percent} de la cohorte · {count} certifié",
@@ -8695,6 +8695,8 @@
       "next_in_path": "SUIVANT SUR VOTRE CHEMIN",
       "next_course_position": "Cours {position}",
       "unlocks_after_finish": "Se débloque lorsque vous terminez ce cours : {lessons} leçons et {exercises} exercices à suivre.",
+      "unlocks_after_finish_no_count": "Se débloque lorsque vous terminez ce cours.",
+      "unlocks_after_earlier": "Se débloque une fois les cours précédents terminés.",
       "locked": "Verrouillé",
       "go_to_course": "Aller au cours",
       "go_to_next_course": "Aller au cours suivant",
@@ -8799,14 +8801,22 @@
       "course_paths_title": "Parcours de cours",
       "course_paths_description": "Les cours qui font partie d'un parcours d'apprentissage indiquent à quel parcours ils appartiennent.",
       "currently_learning": "Apprentissage en cours",
-      "view_completed_courses": "Voir les cours terminés"
+      "view_completed_courses": "Voir les cours terminés",
+      "sort_recent": "Activité récente",
+      "sort_enrolled": "Date d'inscription",
+      "load_error_title": "Impossible de charger votre apprentissage",
+      "load_error_description": "Une erreur s'est produite lors du chargement de vos cours et parcours d'apprentissage.",
+      "load_more_error": "Impossible de charger plus d'éléments.",
+      "filter_failed": "Impossible de mettre à jour la liste. Veuillez réessayer.",
+      "retry": "Réessayer"
     },
     "detail": {
       "course_heading": "Parcours",
       "courses_complete": "Cours terminés",
       "all_courses_complete": "Tous les cours terminés",
+      "completed_with_unfinished_courses": "Vous avez terminé ce chemin. Les cours non terminés n'y changent rien.",
       "sequential": "Terminez chaque cours pour débloquer le suivant.",
-      "unlock_hint": "Chaque cours se débloque une fois que vous avez terminé toutes les leçons et tous les exercices du cours précédent.",
+      "unlock_hint": "Chaque cours se déverrouille dès que vous avez terminé tous les cours qui le précèdent. Les cours sans rien à terminer comptent dès que vous les atteignez.",
       "unlocks_after": "Débloqué après",
       "lessons": "leçons",
       "exercises": "exercices",
@@ -8847,7 +8857,6 @@
       "empty": "Aucun cours pour l'instant — ajoutez-en un pour commencer.",
       "drag_hint": "Faites glisser pour réorganiser",
       "sequential_label": "Déverrouillez les cours dans l'ordre",
-      "sequential_description": "Chaque cours reste verrouillé jusqu'à ce qu'un étudiant ait terminé les leçons et les exercices du cours précédent.",
       "course_lessons": "Leçons",
       "course_exercises": "Exercices",
       "move_up": "Monter",
@@ -8944,8 +8953,8 @@
         "title": "Là où les étudiants sont coincés",
         "subtitle": "Les cours et exercices bloquent actuellement le plus grand nombre d'élèves.",
         "badge": "{count} bloqué",
-        "lesson_desc": "{count} {count, plural, =1 {étudiant} other {étudiants}} se sont arrêtés à cette leçon.",
-        "exercise_desc": "{count} {count, plural, =1 {étudiant} other {étudiants}} suivent cet exercice depuis plus de 2 semaines.",
+        "lesson_desc": "{count} {count, plural, =1 {étudiant s'est arrêté} other {étudiants se sont arrêtés}} à cette leçon.",
+        "exercise_desc": "{count} {count, plural, =1 {étudiant s'est arrêté} other {étudiants se sont arrêtés}} à cet exercice.",
         "empty": "Aucun élève n'est actuellement bloqué. Belle avancée !",
         "empty_desc": "Lorsque les étudiants sont bloqués, ils se présentent ici.",
         "lesson_prefix": "Leçon :",
@@ -9056,7 +9065,7 @@
       },
       "publishing": {
         "legend": "Publication",
-        "desc": "Rendre ce parcours d'apprentissage visible pour les étudiants. Les parcours privés n'apparaissent jamais sur votre page d'accueil. Publier le parcours publie aussi les cours non publiés qu'il contient et que vous enseignez ou administrez. Les modèles, les cours de conformité sans échéance et les cours payants sans lien de paiement restent non publiés.",
+        "desc": "Rendre ce parcours d'apprentissage visible pour les étudiants. Les parcours privés n'apparaissent jamais sur votre page d'accueil. Tant qu'il n'est pas publié, les étudiants qui y sont inscrits ne peuvent pas le voir non plus. Publier le parcours publie aussi les cours non publiés qu'il contient et que vous enseignez ou administrez. Les modèles, les cours de conformité sans échéance et les cours payants sans lien de paiement restent non publiés.",
         "published": "Publié",
         "unpublished": "Non publié"
       },
@@ -9133,7 +9142,7 @@
       "empty_title": "Aucun cours dans ce parcours d'apprentissage pour l'instant",
       "empty_description": "Ajoutez des cours pour guider les étudiants à travers une séquence structurée. Commencez par cliquer sur le bouton Ajouter.",
       "unlock_rule_title": "Déverrouiller les cours dans l'ordre",
-      "unlock_rule_desc": "Chaque cours reste verrouillé jusqu'à ce qu'un étudiant ait terminé les leçons et exercices du cours précédent. Désactiver cette option pour autoriser l'accès dans n'importe quel ordre.",
+      "unlock_rule_desc": "Chaque cours se déverrouille dès qu'un étudiant a terminé tous les cours publiés qui le précèdent. Les cours sans rien à terminer comptent dès qu'ils sont atteints. Désactivez cette option pour autoriser n'importe quel ordre.",
       "drag_hint": "Glisser pour réorganiser",
       "lessons_count": "{count} {count, plural, =1 {leçon} other {leçons}}",
       "exercises_count": "{count} {count, plural, =1 {exercice} other {exercices}}",
@@ -9149,7 +9158,7 @@
       "course_settings": "Paramètres du cours",
       "unpublished_alert": {
         "title": "Certains cours ne sont pas publiés",
-        "description": "Vous avez un ou plusieurs cours non publiés. Les étudiants ne pourront pas suivre un cours tant que vous ne l'aurez pas publié.",
+        "description": "Vous avez un ou plusieurs cours non publiés. Les étudiants ne verront pas un cours de ce chemin tant que vous ne l'aurez pas publié.",
         "publish_all": "Publier tous les cours"
       }
     },
@@ -9218,7 +9227,9 @@
         "title": "{tab} — Prochainement",
         "description": "Cet onglet d'espace de travail sera disponible dans la phase 3. La gestion et la configuration des cours sont entièrement fonctionnelles dans cette version."
       },
-      "private_no_site": "Les parcours privés n'ont pas de page publique."
+      "private_no_site": "Les parcours privés n'ont pas de page publique.",
+      "refresh_failed_title": "Impossible d'actualiser ce parcours d'apprentissage",
+      "refresh_failed_description": "Ce que vous voyez n'est peut-être pas à jour. Vérifiez votre connexion et réessayez."
     },
     "context_menu": {
       "open": "Ouvert",

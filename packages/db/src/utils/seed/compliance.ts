@@ -388,6 +388,7 @@ function buildCompletionRecord({
         dueDate: isoDaysFromNow(now, 14),
         waivedBy: waiverAdminProfileId ?? profileId,
         waiverReason: 'On approved leave through end of cycle',
+        waivedAt: isoDaysFromNow(now, -7),
         waiverExpiresAt: isoDaysFromNow(now, 90)
       };
     }

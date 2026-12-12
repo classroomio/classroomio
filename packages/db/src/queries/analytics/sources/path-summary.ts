@@ -69,6 +69,15 @@ export const pathSummarySource: AnalyticsSourceDefinition = {
               AND s.course_id = ANY (path_courses.course_ids)
               AND s.updated_at >= NOW() - make_interval(days => ${ACTIVE_WINDOW_DAYS})
           )
+          OR EXISTS (
+            SELECT 1
+            FROM scorm_sco_attempt ssa
+            JOIN scorm_attempt sa ON sa.id = ssa.attempt_id
+            JOIN course_activity ca ON ca.id = sa.activity_id
+            WHERE sa.profile_id = lpm.profile_id
+              AND ca.course_id = ANY (path_courses.course_ids)
+              AND ssa.last_commit_at >= NOW() - make_interval(days => ${ACTIVE_WINDOW_DAYS})
+          )
         )::int AS active_students
       FROM learning_path_member lpm
       WHERE lpm.learning_path_id = lp.id AND lpm.removed_at IS NULL AND lpm.role_id = ${ROLE.STUDENT}
@@ -78,7 +87,8 @@ export const pathSummarySource: AnalyticsSourceDefinition = {
       SELECT COUNT(*)::int AS certificates
       FROM learning_path_certificate_issue issue
       JOIN learning_path_member lpm ON lpm.id = issue.learning_path_member_id
-      WHERE issue.learning_path_id = lp.id AND lpm.removed_at IS NULL AND lpm.role_id = ${ROLE.STUDENT}
+      WHERE issue.learning_path_id = lp.id AND issue.revoked_at IS NULL
+        AND lpm.removed_at IS NULL AND lpm.role_id = ${ROLE.STUDENT}
         AND ${inactiveOrgMemberFilter(sql`lpm.profile_id`, scope.orgId)}
     ) certificates
     WHERE lp.organization_id = ${scope.orgId} AND lp.status = 'ACTIVE'`,

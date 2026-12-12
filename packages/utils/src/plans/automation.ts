@@ -103,6 +103,7 @@ export const MCP_TOOL_CREDIT_COST = {
   get_org_goals_overview: 0,
   list_my_enrolled_cohorts: 0,
   list_my_cohort_goals: 0,
+  list_my_enrollments: 0,
   invite_students_to_cohort: 1,
   revoke_cohort_invite: 1,
   assign_students_to_cohort: 1,
@@ -321,6 +322,7 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'get_org_goals_overview' ||
     toolName === 'list_my_enrolled_cohorts' ||
     toolName === 'list_my_cohort_goals' ||
+    toolName === 'list_my_enrollments' ||
     toolName === 'get_cohort_invite_link' ||
     toolName === 'list_course_members' ||
     toolName === 'get_course_member' ||

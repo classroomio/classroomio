@@ -359,6 +359,10 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                 "type": "string",
               },
+              "isPrivate": {
+                "description": "Whether the course is private: the path's members still take it, but public path pages and listings leave it out.",
+                "type": "boolean",
+              },
               "isPublished": {
                 "description": "Whether the course is published; students cannot take it until it is.",
                 "type": "boolean",
@@ -1839,11 +1843,12 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
       "additionalProperties": false,
       "properties": {
         "funnel": {
-          "description": "One row per course, in path order.",
+          "description": "One row per published course, in path order; counts leave out people whose organization membership is archived.",
           "items": {
             "additionalProperties": false,
             "properties": {
               "certificatesAwarded": {
+                "description": "Valid path certificates the students hold; set on the last course only.",
                 "maximum": 9007199254740991,
                 "minimum": -9007199254740991,
                 "type": "integer",
@@ -1901,7 +1906,7 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
           "type": "array",
         },
         "stuckItems": {
-          "description": "Up to 10 lessons or exercises where students have made no progress for 14 days or more.",
+          "description": "Up to 10 required lessons or exercises holding up students who have not finished the path and made no progress in that course for 14 days or more.",
           "items": {
             "additionalProperties": false,
             "properties": {
@@ -1939,7 +1944,7 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
           "type": "array",
         },
         "students": {
-          "description": "Every active path member, tutors included (roleId 2).",
+          "description": "Every member not removed from the path, tutors (roleId 2) included; people whose organization membership is archived are left out.",
           "items": {
             "additionalProperties": {},
             "properties": {
@@ -2126,7 +2131,7 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
           "additionalProperties": false,
           "properties": {
             "activeLearners": {
-              "description": "Students with lesson or exercise activity in the last 14 days.",
+              "description": "Students who completed a lesson, submitted an exercise or worked in a SCORM activity in one of the path's published courses in the last 14 days.",
               "maximum": 9007199254740991,
               "minimum": -9007199254740991,
               "type": "integer",
@@ -2151,7 +2156,7 @@ exports[`public API learning path contracts > snapshots the generated JSON schem
               "type": "number",
             },
             "enrolled": {
-              "description": "Student members.",
+              "description": "Student members, leaving out people whose organization membership is archived.",
               "maximum": 9007199254740991,
               "minimum": -9007199254740991,
               "type": "integer",
