@@ -15,13 +15,24 @@
     switcher: SidebarSwitcherConfig;
     particles?: Snippet;
     labelBadge?: Snippet;
+    labelBadgeText?: string;
   }
 
-  let { icon: Icon, label, title = null, meta = '', switcher, particles, labelBadge }: Props = $props();
+  let {
+    icon: Icon,
+    label,
+    title = null,
+    meta = '',
+    switcher,
+    particles,
+    labelBadge,
+    labelBadgeText = ''
+  }: Props = $props();
 
   const descriptionId = $props.id();
   const sidebar = useSidebar();
   const isCollapsed = $derived(!sidebar.open && !sidebar.isMobile);
+  const description = $derived([labelBadgeText, title, meta].filter(Boolean).join(', '));
 
   let open = $state(false);
 
@@ -44,7 +55,7 @@
             type="button"
             title={isCollapsed ? (title ?? label) : undefined}
             aria-label={switcher.switchLabel}
-            aria-describedby={title ? descriptionId : undefined}
+            aria-describedby={description ? descriptionId : undefined}
             aria-haspopup="listbox"
             data-testid="sidebar-identity"
             data-hovered={isHovered}
@@ -82,8 +93,8 @@
               {/if}
             </span>
 
-            {#if title}
-              <span id={descriptionId} class="sr-only">{meta ? `${title}, ${meta}` : title}</span>
+            {#if description}
+              <span id={descriptionId} class="sr-only">{description}</span>
             {/if}
 
             {#if !isCollapsed}

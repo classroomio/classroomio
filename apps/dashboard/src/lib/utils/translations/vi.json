@@ -3842,7 +3842,17 @@
       "compliance": {
         "title": "Tuân thủ",
         "due_date": "Hạn",
-        "valid_until": "Có hiệu lực cho đến khi"
+        "valid_until": "Có hiệu lực cho đến khi",
+        "line": {
+          "due": "Due {date}",
+          "valid_until": "Valid until {date}",
+          "days_left": "{count} days left",
+          "was_due": "Was due {date}",
+          "grace_ends": "grace ends {date}",
+          "overdue_since": "Overdue since {date}",
+          "waived": "Waived",
+          "waived_was_due": "Waived · was due {date}"
+        }
       },
       "progress": {
         "title": "Tiến độ của bạn",

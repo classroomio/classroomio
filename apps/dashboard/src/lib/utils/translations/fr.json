@@ -3842,7 +3842,17 @@
       "compliance": {
         "title": "Conformité",
         "due_date": "Échéance",
-        "valid_until": "Valable jusqu'au"
+        "valid_until": "Valable jusqu'au",
+        "line": {
+          "due": "Due {date}",
+          "valid_until": "Valid until {date}",
+          "days_left": "{count} days left",
+          "was_due": "Was due {date}",
+          "grace_ends": "grace ends {date}",
+          "overdue_since": "Overdue since {date}",
+          "waived": "Waived",
+          "waived_was_due": "Waived · was due {date}"
+        }
       },
       "progress": {
         "title": "Votre progression",

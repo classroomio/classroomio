@@ -2663,7 +2663,17 @@
       "compliance": {
         "title": "Uyumluluk",
         "due_date": "Due",
-        "valid_until": "Şu tarihe kadar geçerlidir"
+        "valid_until": "Şu tarihe kadar geçerlidir",
+        "line": {
+          "due": "Due {date}",
+          "valid_until": "Valid until {date}",
+          "days_left": "{count} days left",
+          "was_due": "Was due {date}",
+          "grace_ends": "grace ends {date}",
+          "overdue_since": "Overdue since {date}",
+          "waived": "Waived",
+          "waived_was_due": "Waived · was due {date}"
+        }
       },
       "content_count": {
         "lessons": "{count} dersler",

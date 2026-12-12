@@ -35,6 +35,13 @@
 
   import { NAV_IDS } from './constants';
   import { courseApi } from '$features/course/api';
+  import { complianceApi } from '$features/course/api/compliance.svelte';
+  import {
+    DEFAULT_COMPLIANCE_SETTINGS,
+    getComplianceStatusVariant,
+    getLearnerComplianceLine
+  } from '$features/course/utils/compliance-utils';
+  import { profile } from '$lib/utils/store/user';
   import { courseOriginStore } from '$features/course/store/course-origin.svelte';
   import { learnerPathStore } from '$features/learning-path/api/learning-path.svelte';
   import { t } from '$lib/utils/functions/translations';
@@ -282,7 +289,28 @@
     return { href: coursesListPath, label: $t('course.sidebar.identity.back_to_list') };
   });
 
+  const learnerComplianceRecord = $derived(
+    isStudent && isComplianceCourse ? complianceApi.learnerHistory?.currentRecord : null
+  );
+  const complianceStatusLabel = $derived(
+    learnerComplianceRecord ? $t(`course.navItem.compliance.status.${learnerComplianceRecord.status}`) : ''
+  );
+  const complianceBadgeLabel = $derived(complianceStatusLabel || $t('course.sidebar.compliance.title'));
+  const complianceLine = $derived.by(() => {
+    if (!learnerComplianceRecord) return '';
+
+    const gracePeriodDays =
+      courseApi.course?.compliance?.gracePeriodDays ?? DEFAULT_COMPLIANCE_SETTINGS.gracePeriodDays;
+
+    return getLearnerComplianceLine(learnerComplianceRecord, gracePeriodDays, {
+      formatDate: (value) => new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(new Date(value)),
+      translate: (key, values) => $t(key, values)
+    });
+  });
+
   const identityMeta = $derived.by(() => {
+    if (complianceLine) return complianceLine;
+
     if (isStudent) {
       const progress = getCourseProgress(courseApi.course);
 
@@ -407,6 +435,15 @@
   });
 
   $effect(() => {
+    const courseId = courseApi.course?.id;
+    const profileId = $profile.id;
+
+    if (!isStudent || !isComplianceCourse || !courseId || !profileId || courseApi.course?.pathLock) return;
+
+    void complianceApi.ensureLearnerHistory(courseId, profileId);
+  });
+
+  $effect(() => {
     const contentKey = `${id}${currentPath}`;
 
     if (contentKey === trackedContentKey) {
@@ -477,10 +514,16 @@
     title={courseApi.course?.title}
     meta={identityMeta}
     switcher={courseSwitcher}
+    labelBadgeText={isComplianceCourse ? complianceBadgeLabel : ''}
   >
     {#snippet labelBadge()}
       {#if isComplianceCourse}
-        <Badge variant="success" class="px-1.5! py-0! text-[10px]!">{$t('course.sidebar.compliance.title')}</Badge>
+        <Badge
+          variant={learnerComplianceRecord ? getComplianceStatusVariant(learnerComplianceRecord.status) : 'success'}
+          class="px-1.5! py-0! text-[10px]!"
+        >
+          {complianceBadgeLabel}
+        </Badge>
       {/if}
     {/snippet}
     {#snippet particles()}
