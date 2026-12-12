@@ -7,7 +7,6 @@
   import { Empty } from '@cio/ui/custom/empty';
   import { CourseSidebar } from '$features/course/components/sidebar';
   import { CourseHeader } from '$features/course/components';
-  import { learnerPathStore } from '$features/learning-path/api/learning-path.svelte';
   import type { Course } from '$features/course/types';
   import { Button } from '@cio/ui/base/button';
   import { Confetti, NotPermittedModal } from '$features/ui';
@@ -18,6 +17,7 @@
   import ContentCreateModal from '$features/course/components/content/content-create-modal.svelte';
   import CourseCompletionModal from '$features/course/components/ceritficate/course-completion-modal.svelte';
   import CopyCourseModal from '$features/course/components/copy-course-modal.svelte';
+  import StudentContentLockedNotice from '$features/course/components/student-content-locked-notice.svelte';
   import { aiAssistantPanelDefinition, ContentAskAiBar, AI_ASSISTANT_PANEL_ID } from '$features/ai-assistant';
   import {
     getContentAskAiBarWidthClass,
@@ -72,19 +72,22 @@
   let hasLoadedSidebarOpen = $state(false);
   let sidebarProviderElement = $state<HTMLDivElement | null>(null);
 
+  let appliedServerCourse: Course | undefined;
+
   $effect(() => {
     const profileId = $profile.id;
+    const serverCourse = data.course;
     if (!courseId || !profileId) return;
+
+    if (serverCourse?.id === courseId && serverCourse !== appliedServerCourse) {
+      appliedServerCourse = serverCourse;
+      untrack(() => courseApi.setCourse(serverCourse, profileId));
+      return;
+    }
+
     if (loadedCourseId === courseId) return;
 
-    const preloadedCourse = data.course;
-
     untrack(() => {
-      if (preloadedCourse) {
-        courseApi.setCourse(preloadedCourse, profileId);
-        return;
-      }
-
       void courseApi.ensureCourse(courseId, profileId);
     });
   });
@@ -103,12 +106,6 @@
 
   onDestroy(() => {
     if (browser) courseOriginStore.clear();
-  });
-
-  onMount(() => {
-    if ($profile.id && $currentOrg.id) {
-      learnerPathStore.ensureLoadedFor($currentOrg.id, $profile.id);
-    }
   });
 
   const user: CourseMember | undefined = $derived(
@@ -166,6 +163,9 @@
   );
 
   const isEditingLesson = $derived(currentPath.includes('/lessons/') && isEditMode);
+  const isCoursePagePathLocked = $derived(
+    $isCourseLearnerView && !isContentPage && Boolean(courseApi.course?.pathLock)
+  );
 
   const showContentAskAiBar = $derived(
     isCourseReady &&
@@ -330,6 +330,10 @@
           title={$t('common.loading_states.opening_course.title')}
           caption={$t('common.loading_states.opening_course.caption')}
         />
+      </div>
+    {:else if isCoursePagePathLocked}
+      <div class="mx-auto w-full max-w-3xl px-4 py-10">
+        <StudentContentLockedNotice reason="path_locked" />
       </div>
     {:else}
       {#if isExercisePage}

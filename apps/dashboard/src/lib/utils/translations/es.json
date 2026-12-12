@@ -627,8 +627,11 @@
     "paths_browse_empty_title": "Aún no hay rutas de aprendizaje",
     "paths_browse_empty_description": "Las rutas de aprendizaje creadas en esta organización aparecerán aquí.",
     "paths_all_enrolled_title": "Estás inscrito en todas las rutas",
-    "paths_all_enrolled_description": "Te uniste a todas las rutas de aprendizaje publicadas. Sigue aprendiendo desde Mi aprendizaje.",
-    "paths_all_enrolled_action": "Ir a Mi aprendizaje"
+    "paths_all_enrolled_description": "Te uniste a todas las rutas de aprendizaje publicadas. Encuéntralas en Mi aprendizaje o, cuando las termines, en Certificados.",
+    "paths_all_enrolled_description_no_certificates": "Te uniste a todas las rutas de aprendizaje publicadas. Encuentra las que estás cursando en Mi aprendizaje.",
+    "paths_all_enrolled_action": "Ir a Mi aprendizaje",
+    "paths_load_error_title": "No se pudieron cargar las rutas de aprendizaje",
+    "paths_load_error_description": "Algo salió mal al cargar las rutas de aprendizaje."
   },
   "exercises": {
     "heading": "Ejercicios",
@@ -661,14 +664,7 @@
   },
   "my_learning": {
     "heading": "Mi aprendizaje",
-    "progress": "En progreso",
-    "complete": "completo",
     "search": "Buscar cursos",
-    "not_in_progress": "Ningún curso en curso",
-    "any_progress": "Cualquier curso que inicies se mostrará aquí.",
-    "not_completed": "Ningún curso completado",
-    "any_course": "Cualquier curso que completes se mostrará aquí.",
-    "find_courses": "encontrar cursos",
     "pending_invites": {
       "description": "Acéptalas para empezar a aprender.",
       "review": "Revisar invitaciones",
@@ -3360,6 +3356,9 @@
           "teacher_summary": "{required} obligatorios · {optional} opcionales"
         },
         "content_progression_locked_description_activity": "Este paquete se desbloquea al completar el requisito anterior del curso.",
+        "content_path_locked_title": "Completa primero el curso anterior",
+        "content_path_locked_description": "Este curso se desbloquea cuando termines los cursos anteriores de “{path}”.",
+        "content_path_locked_description_named": "Termina primero “{title}” en “{path}”. Este curso se desbloquea cuando termines todos los cursos anteriores.",
         "activities": {
           "not_available_title": "Paquete aún no disponible",
           "not_available_description": "Este paquete SCORM todavía se está configurando. Vuelva a consultar pronto.",
@@ -7853,6 +7852,7 @@
       "share_of_enrolled": "{percent} de inscritos",
       "share_of_completions": "{percent} de finalizaciones",
       "avg_progress_hint": "lecciones y ejercicios obligatorios completados / total",
+      "avg_progress_hint_path": "cursos de la ruta completados / total de cursos publicados, 100 % al terminar la ruta",
       "avg_score_hint": "a través de ejercicios tomados",
       "overdue_hint": "pasado su fecha límite, no hecho",
       "completed_certified": "{percent} de la cohorte · {count} certificado",
@@ -8695,6 +8695,8 @@
       "next_in_path": "SIGUIENTE EN TU CAMINO",
       "next_course_position": "Curso {position}",
       "unlocks_after_finish": "Se desbloquea cuando terminas este curso: quedan {lessons} lecciones y {exercises} ejercicios.",
+      "unlocks_after_finish_no_count": "Se desbloquea cuando terminas este curso.",
+      "unlocks_after_earlier": "Se desbloquea cuando terminas los cursos anteriores.",
       "locked": "bloqueado",
       "go_to_course": "Ir al curso",
       "go_to_next_course": "Ir al siguiente curso",
@@ -8799,14 +8801,22 @@
       "course_paths_title": "Rutas de aprendizaje",
       "course_paths_description": "Los cursos que forman parte de una ruta de aprendizaje muestran a qué ruta pertenecen.",
       "currently_learning": "Actualmente aprendiendo",
-      "view_completed_courses": "Ver cursos completados"
+      "view_completed_courses": "Ver cursos completados",
+      "sort_recent": "Actividad reciente",
+      "sort_enrolled": "Fecha de inscripción",
+      "load_error_title": "No se pudo cargar tu aprendizaje",
+      "load_error_description": "Algo salió mal al cargar tus cursos y rutas de aprendizaje.",
+      "load_more_error": "No se pudieron cargar más elementos.",
+      "filter_failed": "No se pudo actualizar la lista. Inténtalo de nuevo.",
+      "retry": "Intentar de nuevo"
     },
     "detail": {
       "course_heading": "Cursos de ruta",
       "courses_complete": "Cursos completados",
       "all_courses_complete": "Todos los cursos completados",
+      "completed_with_unfinished_courses": "Completaste esta ruta. Los cursos sin terminar no cambian eso.",
       "sequential": "Completa cada curso para desbloquear el siguiente.",
-      "unlock_hint": "Cada curso se desbloquea al finalizar todas las lecciones y ejercicios del curso anterior.",
+      "unlock_hint": "Cada curso se desbloquea cuando completas todos los cursos anteriores. Los cursos sin nada que completar cuentan en cuanto llegas a ellos.",
       "unlocks_after": "Se desbloquea después de",
       "lessons": "lecciones",
       "exercises": "ejercicios",
@@ -8847,7 +8857,6 @@
       "empty": "Aún no hay cursos disponibles; añade uno para empezar.",
       "drag_hint": "Arrastra para reordenar",
       "sequential_label": "Desbloquear cursos en orden",
-      "sequential_description": "Cada curso permanece bloqueado hasta que el alumno complete las lecciones y ejercicios del anterior.",
       "course_lessons": "Lecciones",
       "course_exercises": "Ejercicios",
       "move_up": "Subir",
@@ -8944,8 +8953,8 @@
         "title": "Donde los estudiantes están estancados",
         "subtitle": "Lecciones y ejercicios que bloquean a la mayoría de los estudiantes en este momento.",
         "badge": "{count} atascado",
-        "lesson_desc": "{count} {count, plural, =1 {alumno} other {alumnos}} se detuvieron en esta lección.",
-        "exercise_desc": "{count} {count, plural, =1 {alumno} other {alumnos}} han realizado este ejercicio durante más de 2 semanas.",
+        "lesson_desc": "{count} {count, plural, =1 {alumno se detuvo} other {alumnos se detuvieron}} en esta lección.",
+        "exercise_desc": "{count} {count, plural, =1 {alumno se detuvo} other {alumnos se detuvieron}} en este ejercicio.",
         "empty": "Ningún alumno está estancado actualmente. ¡Gran progreso!",
         "empty_desc": "Cuando los estudiantes se atasquen, aparecerán aquí.",
         "lesson_prefix": "Lección:",
@@ -9056,7 +9065,7 @@
       },
       "publishing": {
         "legend": "Publicación",
-        "desc": "Haz visible esta ruta de aprendizaje para los estudiantes. Las rutas privadas nunca aparecen en tu página de inicio. Publicar la ruta también publica los cursos no publicados que impartes o administras en ella. Las plantillas, los cursos de cumplimiento sin fecha límite y los cursos de pago sin enlace de pago siguen sin publicar.",
+        "desc": "Haz visible esta ruta de aprendizaje para los estudiantes. Las rutas privadas nunca aparecen en tu página de inicio. Mientras no esté publicada, los estudiantes que ya están en ella tampoco pueden verla. Publicar la ruta también publica los cursos no publicados que impartes o administras en ella. Las plantillas, los cursos de cumplimiento sin fecha límite y los cursos de pago sin enlace de pago siguen sin publicar.",
         "published": "Publicado",
         "unpublished": "No publicado"
       },
@@ -9133,7 +9142,7 @@
       "empty_title": "Aún no hay cursos en esta ruta de aprendizaje",
       "empty_description": "Agregue cursos para guiar a los alumnos a través de una secuencia estructurada. Comience haciendo clic en el botón Agregar.",
       "unlock_rule_title": "Desbloquear cursos en orden",
-      "unlock_rule_desc": "Cada curso permanece bloqueado hasta que el alumno completa las lecciones y ejercicios del anterior. Desactiva esta opción para permitir cualquier orden.",
+      "unlock_rule_desc": "Cada curso se desbloquea cuando el alumno completa todos los cursos publicados anteriores. Los cursos sin nada que completar cuentan en cuanto se llega a ellos. Desactiva esta opción para permitir cualquier orden.",
       "drag_hint": "Arrastra para reordenar",
       "lessons_count": "{count} {count, plural, =1 {lección} other {lecciones}}",
       "exercises_count": "{count} {count, plural, =1 {ejercicio} other {ejercicios}}",
@@ -9149,7 +9158,7 @@
       "course_settings": "Configuración del curso",
       "unpublished_alert": {
         "title": "Algunos cursos no están publicados",
-        "description": "Tienes uno o más cursos sin publicar. Los estudiantes no podrán tomar un curso hasta que lo publiques.",
+        "description": "Tienes uno o más cursos sin publicar. Los estudiantes no verán un curso de esta ruta hasta que lo publiques.",
         "publish_all": "Publicar todos los cursos"
       }
     },
@@ -9218,7 +9227,9 @@
         "title": "{tab} — Próximamente",
         "description": "Esta pestaña del espacio de trabajo estará disponible en la Fase 3. La gestión y configuración del curso son totalmente funcionales en esta versión."
       },
-      "private_no_site": "Las rutas privadas no tienen página pública."
+      "private_no_site": "Las rutas privadas no tienen página pública.",
+      "refresh_failed_title": "No se pudo actualizar esta ruta de aprendizaje",
+      "refresh_failed_description": "Es posible que lo que ves no esté actualizado. Revisa tu conexión e inténtalo de nuevo."
     },
     "context_menu": {
       "open": "Abierto",

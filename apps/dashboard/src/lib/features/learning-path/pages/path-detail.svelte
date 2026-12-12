@@ -4,6 +4,8 @@
   import { Spinner } from '@cio/ui/base/spinner';
   import { Empty } from '@cio/ui/custom/empty';
   import { Button } from '@cio/ui/base/button';
+  import * as Alert from '@cio/ui/base/alert';
+  import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
   import { PathIcon } from '@cio/ui/custom/moving-icons';
   import { t } from '$lib/utils/functions/translations';
   import { getStudentCourseContinuePath } from '$features/course/utils/student-course-navigation';
@@ -45,6 +47,7 @@
   const coursesCompleted = $derived(journey?.completedCourses ?? 0);
   const courseCount = $derived(journey?.totalCourses ?? 0);
   const progressPercent = $derived(journey?.progress ?? 0);
+  const isPathComplete = $derived(journey?.isComplete ?? false);
   const currentCourse = $derived(
     courses.find((course) => course.courseId === journey?.currentCourseId) ??
       courses.find((course) => course.status === 'IN_PROGRESS') ??
@@ -54,7 +57,7 @@
   );
 
   const headCtaHref = $derived.by(() => {
-    if (courseCount > 0 && coursesCompleted === courseCount) {
+    if (isPathComplete) {
       return '/lms/certificates';
     }
     if (currentCourse) {
@@ -87,23 +90,29 @@
   }
 </script>
 
+{#snippet loadFailed()}
+  <Empty
+    icon={PathIcon}
+    title={$t('learningPath.workspace.load_failed_title')}
+    description={$t('learningPath.workspace.load_failed_description')}
+  >
+    {#snippet children()}
+      <Button onclick={retryJourney} disabled={learnerPathStore.isLoading}>
+        {$t('certificates.retry')}
+      </Button>
+    {/snippet}
+  </Empty>
+{/snippet}
+
 {#if !journey && !loadSettled}
   <div class="flex min-h-64 items-center justify-center">
     <Spinner />
   </div>
+{:else if !journey && learnerPathStore.selectedJourneyLoadFailed}
+  {@render loadFailed()}
 {:else if previewPath}
   {#if learnerPathStore.selectedJourneyLoaded && !learnerPathStore.selectedJourneyForbidden}
-    <Empty
-      icon={PathIcon}
-      title={$t('learningPath.workspace.load_failed_title')}
-      description={$t('learningPath.workspace.load_failed_description')}
-    >
-      {#snippet children()}
-        <Button onclick={retryJourney} disabled={learnerPathStore.isLoading}>
-          {$t('certificates.retry')}
-        </Button>
-      {/snippet}
-    </Empty>
+    {@render loadFailed()}
   {:else}
     <div class="flex min-h-64 items-center justify-center">
       <Spinner />
@@ -120,6 +129,26 @@
     {/snippet}
   </Empty>
 {:else}
+  {#if learnerPathStore.selectedJourneyLoadFailed}
+    <Alert.Root variant="warning" class="mb-5" data-testid="path-detail-refresh-failed">
+      <TriangleAlertIcon />
+      <Alert.Title>{$t('learningPath.workspace.refresh_failed_title')}</Alert.Title>
+      <Alert.Description>
+        <p>{$t('learningPath.workspace.refresh_failed_description')}</p>
+        <Button
+          variant="outline"
+          size="sm"
+          class="mt-2"
+          onclick={retryJourney}
+          disabled={learnerPathStore.isLoading}
+          testId="path-detail-refresh-retry"
+        >
+          {$t('certificates.retry')}
+        </Button>
+      </Alert.Description>
+    </Alert.Root>
+  {/if}
+
   <LearningPathHead
     pathId={path.id}
     name={path.name}
@@ -132,6 +161,7 @@
     certificateAvailable={journey.certificateAvailable}
     {progressPercent}
     {coursesCompleted}
+    isComplete={isPathComplete}
     nextCourseTitle={currentCourse?.title}
     enrollHref={headCtaHref}
   />

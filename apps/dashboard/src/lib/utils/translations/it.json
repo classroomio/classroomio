@@ -4303,6 +4303,9 @@
           "teacher_summary": "{required} obbligatori · {optional} facoltativi"
         },
         "content_progression_locked_description_activity": "Questo pacchetto si sblocca dopo aver completato l'elemento richiesto precedente del corso.",
+        "content_path_locked_title": "Completa prima il corso precedente",
+        "content_path_locked_description": "Questo corso si sblocca dopo che hai completato i corsi precedenti in “{path}”.",
+        "content_path_locked_description_named": "Completa prima “{title}” in “{path}”. Questo corso si sblocca dopo che hai completato tutti i corsi precedenti.",
         "activities": {
           "not_available_title": "Pacchetto non ancora disponibile",
           "not_available_description": "Questo pacchetto SCORM è ancora in fase di configurazione. Riprova più tardi.",
@@ -6179,14 +6182,7 @@
   },
   "my_learning": {
     "heading": "Il mio apprendimento",
-    "progress": "In corso",
-    "complete": "Completare",
     "search": "Cerca corsi",
-    "not_in_progress": "Nessun corso in corso",
-    "any_progress": "Qualsiasi corso avviato verrà visualizzato qui",
-    "not_completed": "Nessun corso completato",
-    "any_course": "Tutti i corsi completati verranno visualizzati qui",
-    "find_courses": "Trova corsi",
     "pending_invites": {
       "description": "Accettali per iniziare a imparare.",
       "review": "Rivedi gli inviti",
@@ -6255,8 +6251,11 @@
     "paths_browse_empty_title": "Ancora nessun learning path",
     "paths_browse_empty_description": "I learning path creati in questa organizzazione appariranno qui.",
     "paths_all_enrolled_title": "Sei iscritto a tutti i percorsi",
-    "paths_all_enrolled_description": "Ti sei iscritto a ogni learning path pubblicato. Continua a imparare da Il mio apprendimento.",
-    "paths_all_enrolled_action": "Vai a Il mio apprendimento"
+    "paths_all_enrolled_description": "Ti sei iscritto a ogni learning path pubblicato. Li trovi in Il mio apprendimento o, una volta completati, in Certificati.",
+    "paths_all_enrolled_description_no_certificates": "Ti sei iscritto a ogni learning path pubblicato. Trovi quelli che stai seguendo in Il mio apprendimento.",
+    "paths_all_enrolled_action": "Vai a Il mio apprendimento",
+    "paths_load_error_title": "Impossibile caricare i learning path",
+    "paths_load_error_description": "Si è verificato un errore durante il caricamento dei learning path."
   },
   "snackbar": {
     "success": "Successo",
@@ -7853,6 +7852,7 @@
       "share_of_enrolled": "{percent} di iscritti",
       "share_of_completions": "{percent} di completamenti",
       "avg_progress_hint": "lezioni ed esercizi obbligatori completati/totale",
+      "avg_progress_hint_path": "corsi del percorso completati / totale dei corsi pubblicati, 100% a percorso completato",
       "avg_score_hint": "attraverso gli esercizi seguiti",
       "overdue_hint": "oltre la scadenza, non fatto",
       "completed_certified": "{percent} del gruppo · {count} certificato",
@@ -8695,6 +8695,8 @@
       "next_in_path": "PROSSIMO NEL TUO PERCORSO",
       "next_course_position": "Corso {position}",
       "unlocks_after_finish": "Si sblocca quando completi questo corso: ancora {lessons} lezioni e {exercises} esercizi.",
+      "unlocks_after_finish_no_count": "Si sblocca quando completi questo corso.",
+      "unlocks_after_earlier": "Si sblocca quando completi i corsi precedenti.",
       "locked": "Bloccato",
       "go_to_course": "Vai al corso",
       "go_to_next_course": "Vai al corso successivo",
@@ -8799,14 +8801,22 @@
       "course_paths_title": "Percorsi dei corsi",
       "course_paths_description": "I corsi che fanno parte di un learning path mostrano a quale percorso appartengono.",
       "currently_learning": "In corso di apprendimento",
-      "view_completed_courses": "Visualizza corsi completati"
+      "view_completed_courses": "Visualizza corsi completati",
+      "sort_recent": "Attività recente",
+      "sort_enrolled": "Data di iscrizione",
+      "load_error_title": "Impossibile caricare il tuo apprendimento",
+      "load_error_description": "Si è verificato un errore durante il caricamento dei tuoi corsi e percorsi di apprendimento.",
+      "load_more_error": "Impossibile caricare altri elementi.",
+      "filter_failed": "Impossibile aggiornare l'elenco. Riprova.",
+      "retry": "Riprova"
     },
     "detail": {
       "course_heading": "Corsi del percorso",
       "courses_complete": "corsi completati",
       "all_courses_complete": "Tutti i corsi completati",
+      "completed_with_unfinished_courses": "Hai completato questo percorso. I corsi non finiti non cambiano questo risultato.",
       "sequential": "Completa ogni corso in ordine per sbloccare il successivo.",
-      "unlock_hint": "Ogni corso si sblocca dopo aver completato tutte le lezioni e gli esercizi del precedente.",
+      "unlock_hint": "Ogni corso si sblocca quando completi tutti i corsi che lo precedono. I corsi senza nulla da completare contano appena li raggiungi.",
       "unlocks_after": "Si sblocca dopo",
       "lessons": "lezioni",
       "exercises": "esercizi",
@@ -8847,7 +8857,6 @@
       "empty": "Ancora nessun corso: aggiungine uno per iniziare.",
       "drag_hint": "Trascina per riordinare",
       "sequential_label": "Sblocca i corsi in ordine",
-      "sequential_description": "Ogni corso resta bloccato finché lo studente non completa le lezioni e gli esercizi del precedente.",
       "course_lessons": "lezioni",
       "course_exercises": "esercizi",
       "move_up": "Sposta su",
@@ -8945,7 +8954,7 @@
         "subtitle": "Lezioni ed esercizi che al momento bloccano più studenti.",
         "badge": "{count} bloccati",
         "lesson_desc": "{count} {count, plural, =1 {studente si è fermato} other {studenti si sono fermati}} a questa lezione.",
-        "exercise_desc": "{count} {count, plural, =1 {studente ha} other {studenti hanno}} questo esercizio in corso da oltre 2 settimane.",
+        "exercise_desc": "{count} {count, plural, =1 {studente si è fermato} other {studenti si sono fermati}} a questo esercizio.",
         "empty": "Nessuno studente è attualmente bloccato. Ottimi progressi!",
         "empty_desc": "Quando gli studenti si bloccano, appariranno qui.",
         "lesson_prefix": "Lezione:",
@@ -9056,7 +9065,7 @@
       },
       "publishing": {
         "legend": "Pubblica percorso",
-        "desc": "Determina se il tuo percorso viene mostrato nella tua pagina di destinazione. I percorsi privati non vi compaiono mai. Pubblicando il percorso vengono pubblicati anche i suoi corsi non pubblicati che insegni o amministri. I modelli, i corsi di conformità senza scadenza e i corsi a pagamento senza link di pagamento restano non pubblicati.",
+        "desc": "Determina se il tuo percorso viene mostrato nella tua pagina di destinazione. I percorsi privati non vi compaiono mai. Finché non è pubblicato, nemmeno gli studenti che ne fanno parte possono vederlo. Pubblicando il percorso vengono pubblicati anche i suoi corsi non pubblicati che insegni o amministri. I modelli, i corsi di conformità senza scadenza e i corsi a pagamento senza link di pagamento restano non pubblicati.",
         "published": "Pubblicato",
         "unpublished": "Non pubblicato"
       },
@@ -9133,7 +9142,7 @@
       "empty_title": "Ancora nessun corso in questo learning path",
       "empty_description": "Aggiungi corsi per guidare gli studenti attraverso una sequenza strutturata. Inizia facendo clic sul pulsante Aggiungi.",
       "unlock_rule_title": "Sblocca i corsi in ordine",
-      "unlock_rule_desc": "Ogni corso resta bloccato finché lo studente non completa le lezioni e gli esercizi del precedente. Disattiva per consentire qualsiasi ordine.",
+      "unlock_rule_desc": "Ogni corso si sblocca quando lo studente completa tutti i corsi pubblicati che lo precedono. I corsi senza nulla da completare contano appena raggiunti. Disattiva per consentire qualsiasi ordine.",
       "drag_hint": "Trascina per riordinare",
       "lessons_count": "{count} {count, plural, =1 {lezione} other {lezioni}}",
       "exercises_count": "{count} {count, plural, =1 {esercizio} other {esercizi}}",
@@ -9149,7 +9158,7 @@
       "course_settings": "Impostazioni del corso",
       "unpublished_alert": {
         "title": "Alcuni corsi non sono pubblicati",
-        "description": "Hai uno o più corsi non pubblicati. Gli studenti non potranno seguire un corso finché non lo pubblichi.",
+        "description": "Hai uno o più corsi non pubblicati. Gli studenti non vedranno un corso di questo percorso finché non lo pubblichi.",
         "publish_all": "Pubblica tutti i corsi"
       }
     },
@@ -9218,7 +9227,9 @@
         "title": "{tab} — Prossimamente",
         "description": "Questa scheda dell'area di lavoro sarà disponibile nella Fase 3. La gestione dei corsi e la configurazione sono pienamente funzionanti in questa versione."
       },
-      "private_no_site": "I percorsi privati non hanno una pagina pubblica."
+      "private_no_site": "I percorsi privati non hanno una pagina pubblica.",
+      "refresh_failed_title": "Impossibile aggiornare questo percorso di apprendimento",
+      "refresh_failed_description": "Ciò che vedi potrebbe non essere aggiornato. Controlla la connessione e riprova."
     },
     "context_menu": {
       "open": "Apri",

@@ -19,7 +19,7 @@ const ORG_TEAM_RULE = 'the API key creator must be an org admin or tutor';
 const ORG_ADMIN_RULE = 'the API key creator must be an org admin';
 const COURSE_TEAM_RULE = 'the API key creator must be a course tutor/admin or an org admin';
 const ANALYTICS_SCOPE_RULE =
-  'the API key creator must be an org admin for org scope, a cohort admin or tutor for cohort scope, or a course admin or tutor for course scope';
+  'the API key creator must be an org admin for org scope, a cohort admin or tutor for cohort scope, a course admin or tutor for course scope, or a tutor on the path for path scope (an org admin can read any scope)';
 const CATALOG_HINT = `Call ${ORG_ANALYTICS_TOOLS.catalog} first to choose a source, metrics and filters.`;
 
 export const ZQueryAnalyticsToolInput = ZPublicApiAnalyticsQueryRequest;
@@ -74,7 +74,7 @@ export function registerAnalyticsTools(server: McpServer, apiClient: ClassroomIo
 
   server.tool(
     ORG_ANALYTICS_TOOLS.query,
-    `Run one ${PAGE} analytics query for a cohort, course or organization scope; ${ANALYTICS_SCOPE_RULE}. ${CATALOG_HINT}`,
+    `Run one ${PAGE} analytics query for a cohort, course, learning path or organization scope; ${ANALYTICS_SCOPE_RULE}. A path scope covers the path's published courses, and its completion, progress and certificates follow the path. ${CATALOG_HINT}`,
     shapeOf(ZQueryAnalyticsToolInput),
     READ_ONLY,
     async (args) => {

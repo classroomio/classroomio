@@ -22,7 +22,7 @@ import {
 export const v1LearningPathAnalyticsRouter = new Hono().get(
   '/:pathId/analytics',
   describeRoute({
-    description: `Get a learning path's analytics: summary, per-course funnel, stuck lessons and exercises, and every active member; ${PATH_TEAM_RULE}.`,
+    description: `Get a path's analytics: completion summary, funnel of published courses, stuck lessons and exercises, and every member still in the path; ${PATH_TEAM_RULE}.`,
     tags: [ORG_ANALYTICS_TAG],
     responses: {
       200: {

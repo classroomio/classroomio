@@ -70,6 +70,7 @@ import type {
   TLearningPathListStatusFilter,
   TUpdateLearningPath
 } from '@cio/utils/validation/learning-path';
+import type { TEnrolledSortBy, TEnrolledSortOrder, TEnrolledStatusFilter } from '@cio/utils/validation/organization';
 
 // RPC Request Types
 export type ListLearningPathsRequest = (typeof classroomio)['learning-path']['$get'];
@@ -85,6 +86,13 @@ export type ListPublicLearningPathsSuccess = Extract<
   { success: true }
 >;
 export type PublicLearningPathItem = ListPublicLearningPathsSuccess['data']['learningPaths'][number];
+export type ListRecommendedLearningPathsRequest =
+  (typeof classroomio.organization)['learning-paths']['recommended']['$get'];
+export type ListRecommendedLearningPathsSuccess = Extract<
+  InferResponseType<ListRecommendedLearningPathsRequest>,
+  { success: true }
+>;
+export type RecommendedLearningPath = ListRecommendedLearningPathsSuccess['data'][number];
 export type GetPublicLearningPathRequest = (typeof classroomio)['learning-path']['public'][':slug']['$get'];
 export type GetPublicLearningPathSuccess = Extract<InferResponseType<GetPublicLearningPathRequest>, { success: true }>;
 export type PublicLearningPathDetail = GetPublicLearningPathSuccess['data'];
@@ -204,6 +212,14 @@ export type PathSortOrder = TLearningPathListSortOrder;
 export type ViewMode = 'grid' | 'list';
 
 /** URL-driven filters for the org paths listing (page lives in the API query, not here). */
+/** My Learning's list filters, as kept in the page URL. */
+export interface MyLearningFilters {
+  search: string;
+  status: TEnrolledStatusFilter;
+  sort: TEnrolledSortBy;
+  order: TEnrolledSortOrder;
+}
+
 export interface PathListFilters {
   search: string;
   status: StatusFilter;

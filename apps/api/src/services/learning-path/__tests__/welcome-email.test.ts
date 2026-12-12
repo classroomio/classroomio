@@ -59,7 +59,7 @@ vi.mock('@cio/db/queries/learning-path', () => ({
   initializeMemberCourseProgress: mocks.initializeMemberCourseProgress,
   ensureLearningPathCourseGrants: mocks.ensureLearningPathCourseGrants,
   grantCourseAccess: mocks.grantCourseAccess,
-  getCourseIdsInPath: vi.fn().mockResolvedValue([]),
+  getLinkedCourseIdsInPath: vi.fn().mockResolvedValue([]),
   lockLearningPathStatusForAccept: vi.fn().mockResolvedValue({ id: 'lp-1', status: 'ACTIVE' }),
   getLearningPathOrgId: vi.fn().mockResolvedValue('org-1')
 }));
@@ -72,6 +72,10 @@ vi.mock('@cio/db/queries/group', () => ({
 
 vi.mock('@cio/db/queries/course/course', () => ({
   getCourseGroupIds: mocks.getCourseGroupIds
+}));
+
+vi.mock('@api/services/learning-path/progress-sync-jobs', () => ({
+  scheduleLearningPathProgressSync: vi.fn()
 }));
 
 vi.mock('@api/services/course/compliance', () => ({

@@ -2,7 +2,7 @@ import { AppError, ErrorCodes } from '@api/utils/errors';
 import { ROLE } from '@cio/utils/constants';
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import {
-  getCourseIdsInPath,
+  getLinkedCourseIdsInPath,
   getMemberById,
   getMemberByPathAndProfile,
   getPathAnalyticsStudents,
@@ -11,7 +11,6 @@ import {
   getPathMemberDetail,
   getStuckItems,
   ensureLearningPathCourseGrants,
-  listLearningPathCourses,
   listLearningPathMembers,
   removeMember,
   revokeLearningPathGrants,
@@ -500,7 +499,7 @@ export async function addPathMembersService(
     .map((memberInput) => memberInput.profileId);
 
   if (addedStudentProfileIds.length > 0) {
-    const pathCourseIds = await getCourseIdsInPath(path.id);
+    const pathCourseIds = await getLinkedCourseIdsInPath(path.id);
     await ensureComplianceEnrollmentRecordsForProfiles(pathCourseIds, addedStudentProfileIds);
 
     // Prior work in these courses counts, so an effectively finished path completes now.
@@ -627,8 +626,7 @@ export async function updatePathMemberRoleService(
       }
 
       if (member.roleId !== ROLE.STUDENT && roleId === ROLE.STUDENT && next.profileId) {
-        const courses = await listLearningPathCourses(path.id, tx);
-        const courseIds = courses.map((course) => course.courseId);
+        const courseIds = await getLinkedCourseIdsInPath(path.id, tx);
         await ensureLearningPathCourseGrants(path.id, next.profileId, userId, tx, courseIds);
       }
 

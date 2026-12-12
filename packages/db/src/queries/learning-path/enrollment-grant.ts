@@ -1,4 +1,4 @@
-import { and, count, eq, isNull, ne, sql, type SQL } from 'drizzle-orm';
+import { and, count, eq, inArray, isNull, ne, sql, type SQL } from 'drizzle-orm';
 
 import { db, type DbOrTxClient } from '@db/drizzle';
 
@@ -6,6 +6,7 @@ import * as schema from '../../schema';
 import type { TCourseEnrollmentGrant, TNewCourseEnrollmentGrant } from '../../types';
 import { ROLE } from '@cio/utils/constants';
 import { normalizeBackfillOrgId } from '../backfill';
+import { grantOpensCourseSql } from '../course/learner-access';
 
 /**
  * Course enrollment provenance ledger.
@@ -17,10 +18,12 @@ import { normalizeBackfillOrgId } from '../backfill';
  * role-based and intentionally grant-less — grants model learner access only.
  */
 
+const grantIsRevokedSql = sql`${schema.courseEnrollmentGrant.revokedAt} IS NOT NULL`;
+
 /**
  * Grants access to a course and records its provenance.
- * Idempotent via unique constraint on (groupmemberId, courseId, source, cohortId, learningPathId);
- * an existing revoked grant is reactivated so re-adding a member restores their course access.
+ * Idempotent via unique constraint on (groupmemberId, courseId, source, cohortId, learningPathId):
+ * an active grant keeps when and by whom it was given, and a revoked one is reactivated as granted now.
  */
 export async function grantCourseAccess(
   data: TNewCourseEnrollmentGrant,
@@ -40,8 +43,8 @@ export async function grantCourseAccess(
         ],
         set: {
           revokedAt: null,
-          grantedAt: sql`now()`,
-          grantedByProfileId: sql`EXCLUDED.granted_by_profile_id`
+          grantedAt: sql`CASE WHEN ${grantIsRevokedSql} THEN now() ELSE ${schema.courseEnrollmentGrant.grantedAt} END`,
+          grantedByProfileId: sql`CASE WHEN ${grantIsRevokedSql} THEN EXCLUDED.granted_by_profile_id ELSE ${schema.courseEnrollmentGrant.grantedByProfileId} END`
         }
       })
       .returning();
@@ -267,10 +270,45 @@ export async function hasLiveCourseGrant(
 }
 
 /**
+ * Whether the learner holds live grants for the course only from unpublished
+ * learning paths, so the course stays closed to them the way an unpublished
+ * course does (see `grantOpensCourseSql`). False when they hold no live grant.
+ */
+export async function isCourseGrantedOnlyByUnpublishedPaths(
+  courseId: string,
+  profileId: string,
+  dbClient: DbOrTxClient = db
+): Promise<boolean> {
+  try {
+    const opensCourse = grantOpensCourseSql(sql`${schema.courseEnrollmentGrant}`);
+    const [row] = await dbClient
+      .select({
+        liveGrants: count(),
+        openingGrants: sql<number>`COUNT(*) FILTER (WHERE ${opensCourse})`.mapWith(Number)
+      })
+      .from(schema.courseEnrollmentGrant)
+      .where(
+        and(
+          eq(schema.courseEnrollmentGrant.courseId, courseId),
+          eq(schema.courseEnrollmentGrant.profileId, profileId),
+          isNull(schema.courseEnrollmentGrant.revokedAt)
+        )
+      );
+
+    return Boolean(row && row.liveGrants > 0 && row.openingGrants === 0);
+  } catch (error) {
+    console.error('isCourseGrantedOnlyByUnpublishedPaths error:', error);
+    throw new Error(
+      `Failed to check unpublished path grants for course "${courseId}": ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/**
  * Whether the user holds the course independently of any learning path: a
- * live grant whose source is not `LEARNING_PATH`. Path-sequential locking,
- * My Learning course cards, and path redirects all key off this — never off
- * the mere absence of a path grant.
+ * live grant whose source is not `LEARNING_PATH`. Path-sequential locking and
+ * the path journey key off this ({@link listCourseIdsWithLiveNonPathGrant}
+ * for many courses at once), never off the mere absence of a path grant.
  */
 export async function hasLiveNonPathGrant(
   courseId: string,
@@ -301,40 +339,34 @@ export async function hasLiveNonPathGrant(
 }
 
 /**
- * Active `LEARNING_PATH` grants for a profile in a course, with the owning
- * path's public id for learner-facing redirects. Only paths that are still
- * active are returned.
+ * Which of the given courses the user holds independently of any learning
+ * path ({@link hasLiveNonPathGrant}), in one query.
  */
-export async function getActivePathGrantsForCourseAndProfile(
-  courseId: string,
+export async function listCourseIdsWithLiveNonPathGrant(
+  courseIds: string[],
   profileId: string,
   dbClient: DbOrTxClient = db
-): Promise<Array<{ learningPathId: string; publicId: string | null }>> {
+): Promise<Set<string>> {
+  if (courseIds.length === 0) return new Set();
+
   try {
     const rows = await dbClient
-      .select({
-        learningPathId: schema.courseEnrollmentGrant.learningPathId,
-        publicId: schema.learningPath.publicId
-      })
+      .selectDistinct({ courseId: schema.courseEnrollmentGrant.courseId })
       .from(schema.courseEnrollmentGrant)
-      .innerJoin(schema.learningPath, eq(schema.learningPath.id, schema.courseEnrollmentGrant.learningPathId))
       .where(
         and(
-          eq(schema.courseEnrollmentGrant.courseId, courseId),
+          inArray(schema.courseEnrollmentGrant.courseId, courseIds),
           eq(schema.courseEnrollmentGrant.profileId, profileId),
-          eq(schema.courseEnrollmentGrant.source, 'LEARNING_PATH'),
-          isNull(schema.courseEnrollmentGrant.revokedAt),
-          eq(schema.learningPath.status, 'ACTIVE')
+          ne(schema.courseEnrollmentGrant.source, 'LEARNING_PATH'),
+          isNull(schema.courseEnrollmentGrant.revokedAt)
         )
       );
 
-    return rows
-      .filter((row): row is (typeof rows)[number] & { learningPathId: string } => row.learningPathId !== null)
-      .map((row) => ({ learningPathId: row.learningPathId, publicId: row.publicId }));
+    return new Set(rows.map((row) => row.courseId));
   } catch (error) {
-    console.error('getActivePathGrantsForCourseAndProfile error:', error);
+    console.error('listCourseIdsWithLiveNonPathGrant error:', error);
     throw new Error(
-      `Failed to get path grants for course "${courseId}": ${error instanceof Error ? error.message : 'Unknown error'}`
+      `Failed to list non-path grants for profile "${profileId}": ${error instanceof Error ? error.message : 'Unknown error'}`
     );
   }
 }

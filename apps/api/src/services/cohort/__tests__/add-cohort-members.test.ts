@@ -13,7 +13,8 @@ vi.mock('@cio/db/queries/course', () => ({
   getEnrollOnlyInLearningPathCourses: vi.fn().mockResolvedValue([])
 }));
 vi.mock('@cio/db/queries/group', () => ({
-  insertGroupMembersOnConflictDoNothing: vi.fn()
+  insertGroupMembersOnConflictDoNothing: vi.fn(),
+  promoteStudentGroupMembers: vi.fn()
 }));
 vi.mock('@cio/db/queries/auth', () => ({ getProfileById: vi.fn() }));
 vi.mock('@cio/db/queries/organization', () => ({

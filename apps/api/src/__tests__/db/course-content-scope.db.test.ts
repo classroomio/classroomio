@@ -89,7 +89,7 @@ describe.skipIf(!shouldRun)('course sub-resources are bound to the course and ro
     groupIds.push(group.id);
     const [course] = await db
       .insert(schema.course)
-      .values({ title: `${label} course`, description: 'Content scope fixture', groupId: group.id })
+      .values({ title: `${label} course`, description: 'Content scope fixture', groupId: group.id, isPublished: true })
       .returning();
     courseIds.push(course.id);
     const [section] = await db
@@ -493,6 +493,73 @@ describe.skipIf(!shouldRun)('course sub-resources are bound to the course and ro
     );
 
     expect([read.status, answer.status, upvote.status, ask.status, move.status]).toEqual([404, 404, 404, 404, 404]);
+  });
+
+  it('hides community threads of an unpublished course from its students but not from its tutor', async () => {
+    const orgId = attacker.organizationId;
+    const [group] = await db
+      .insert(schema.group)
+      .values({ name: `content-scope-draft-${suffix}`, organizationId: orgId })
+      .returning();
+    groupIds.push(group.id);
+    const [draftCourse] = await db
+      .insert(schema.course)
+      .values({ title: 'Draft course', description: 'Content scope fixture', groupId: group.id, isPublished: false })
+      .returning();
+    courseIds.push(draftCourse.id);
+    await addCourseMember(group.id, studentId, ROLE.STUDENT);
+    await addCourseMember(group.id, tutorId, ROLE.TUTOR);
+    const [draftQuestion] = await db
+      .insert(schema.communityQuestion)
+      .values({
+        title: 'Draft question',
+        body: 'Body',
+        organizationId: orgId,
+        courseId: draftCourse.id,
+        authorProfileId: tutorId,
+        votes: 0,
+        slug: questionSlug('draft')
+      })
+      .returning();
+
+    const studentApp = appAs(studentId, { [orgId]: ROLE.STUDENT });
+    const read = await sendJson(studentApp, 'GET', `/community/${questionSlug('draft')}`, undefined, orgId);
+    const answer = await sendJson(studentApp, 'POST', `/community/${draftQuestion.id}/comment`, { body: 'Hi' }, orgId);
+    const ask = await sendJson(
+      studentApp,
+      'POST',
+      '/community',
+      { title: 'Early', body: 'Body', courseId: draftCourse.id, slug: `draft-early-${suffix}` },
+      orgId
+    );
+    const tutorRead = await sendJson(
+      appAs(tutorId, { [orgId]: ROLE.TUTOR }),
+      'GET',
+      `/community/${questionSlug('draft')}`,
+      undefined,
+      orgId
+    );
+
+    expect([read.status, answer.status, ask.status, tutorRead.status]).toEqual([404, 404, 404, 200]);
+
+    const enrolledTutorId = await createProfile('enrolled-tutor');
+    await addOrgMember(orgId, enrolledTutorId, ROLE.TUTOR);
+    await addCourseMember(group.id, enrolledTutorId, ROLE.STUDENT);
+    const listedSlugs = async (profileId: string) => {
+      const response = await sendJson(
+        appAs(profileId, { [orgId]: ROLE.TUTOR }),
+        'GET',
+        `/community?orgId=${orgId}`,
+        undefined,
+        orgId
+      );
+      const body = (await response.json()) as { data: { slug: string }[] };
+
+      return body.data.map((question) => question.slug);
+    };
+
+    expect(await listedSlugs(tutorId)).toContain(questionSlug('draft'));
+    expect(await listedSlugs(enrolledTutorId)).not.toContain(questionSlug('draft'));
   });
 
   it('opens community threads to a student who reaches the course through a program', async () => {
