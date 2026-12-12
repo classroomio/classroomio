@@ -171,7 +171,7 @@ A booking that took place is not a pass. A no-show or a fail leaves the item inc
 - A new booking scan. Do not widen the `LIVE_CLASS` scan. Each run does two things:
   - Sends reminders for upcoming bookings, idempotent per booking, recipient, reminder kind and `starts_at`. Including the start time means a rescheduled booking gets reminders for its new time, and the old time's reminders are never sent twice.
   - Moves ended bookings whose submission is still In progress to Submitted, and sends the "new submission to grade" notification. It is idempotent on the submission's state, so a missed run is picked up by the next one.
-  - The notification is tracked separately from the state change: `booking_attendee.grader_notified_at` is set only after the notification is queued. Today `sendExerciseSubmissionUpdateEmail` (`apps/api/src/services/submission/submission.ts`) catches enqueue errors and returns normally, so the check-in path needs a variant that reports failure to the scan. Its idempotency key includes the submission id (`check-in-submitted:<submissionId>`), not the existing course, exercise and learner key, so a new attempt's notice is never suppressed by an earlier attempt's job. Each run also picks up Submitted check-ins where it is still empty, so a send that fails after the state change is retried by the next run.
+  - The notification is tracked per submission, separately from the state change: `submission.grader_notified_at` is set only after the notification is queued. This covers both booked submissions and scored-question retakes, which have no new booking. Today `sendExerciseSubmissionUpdateEmail` (`apps/api/src/services/submission/submission.ts`) catches enqueue errors and returns normally, so the check-in path needs a variant that reports failure to the scan. Its idempotency key includes the submission id (`check-in-submitted:<submissionId>`), not the existing course, exercise and learner key, so a new attempt's notice is never suppressed by an earlier attempt's job. Each run also picks up Submitted submissions of exercises with a check-in where it is still empty, so a failed send is retried by the next run, for retakes too.
 
 ### FR-6: Result
 
@@ -237,7 +237,6 @@ booking_attendee                                     -- one learner in that meet
   id, booking_id, attendee_profile_id,
   status ('booked' | 'cancelled' | 'attended' | 'no_show'),
   submission_id,
-  grader_notified_at timestamptz,                    -- null until graders were notified
   cancelled_by, cancelled_at, created_at, updated_at
   unique (booking_id, attendee_profile_id)
 ```
@@ -245,6 +244,7 @@ booking_attendee                                     -- one learner in that meet
 - The slot and the people in it are separate tables even though v1 has one learner per booking. No-show and cancellation are per learner anyway, and group check-ins later become `capacity` above 1 with no migration. Panels later add a `booking_host` table; `host_profile_id` stays the lead host.
 - `subject_type` keeps the table reusable. Every subject also gets its own real FK columns. Never store relational ids only in JSON.
 - The result lives in the submission's answer for the check-in question (`passed`, `failed`, `attended`, `no_show`, attempt number), not on `booking` or `booking_attendee`, which only record whether the meeting happened. `attended` exists only in attendance mode; `passed` and `failed` only in verdict mode.
+- `submission` gets one new nullable column, `grader_notified_at timestamptz`, set once graders were notified about that submission. It is per submission rather than per booking because a retake of the scored questions creates a submission without a booking. Other exercises leave it empty.
 - Weekly hours are rules, not foreign keys, so `jsonb` is acceptable.
 - The buffer is enforced by the database, not only by the slot calculation. Each booking blocks its host from `starts_at` to `blocked_until`, so two learners booking adjacent slots from the same slot list cannot both succeed when the gap is shorter than the buffer. The buffer is copied onto the booking, so changing it later does not affect existing bookings.
 - The daily cap is checked inside the booking transaction under a per-host lock (`pg_advisory_xact_lock` on the host and date), so concurrent bookings cannot exceed it.
