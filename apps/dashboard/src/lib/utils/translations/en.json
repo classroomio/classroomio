@@ -5299,6 +5299,7 @@
           "title": "Certificate requests",
           "description": "Students who asked for this course's certificate while it was unavailable.",
           "view": "View requests",
+          "count": "{count} certificate requests",
           "empty": "No student has requested a certificate yet.",
           "reason_plan": "Free plan",
           "reason_disabled": "Certificates off",

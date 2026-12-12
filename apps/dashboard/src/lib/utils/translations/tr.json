@@ -5154,6 +5154,7 @@
           "title": "Sertifika talepleri",
           "description": "Sertifika mevcut değilken bu kursun sertifikasını isteyen öğrenciler.",
           "view": "Talepleri görüntüle",
+          "count": "{count} sertifika talebi",
           "empty": "Henüz hiçbir öğrenci sertifika talep etmedi.",
           "reason_plan": "Ücretsiz plan",
           "reason_disabled": "Sertifikalar kapalı",

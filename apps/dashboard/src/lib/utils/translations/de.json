@@ -1532,6 +1532,7 @@
           "title": "Zertifikatsanfragen",
           "description": "Lernende, die das Zertifikat dieses Kurses angefordert haben, als es nicht verfügbar war.",
           "view": "Anfragen ansehen",
+          "count": "{count} Zertifikatsanfragen",
           "empty": "Noch hat kein Lernender ein Zertifikat angefordert.",
           "reason_plan": "Kostenloser Plan",
           "reason_disabled": "Zertifikate deaktiviert",

@@ -1532,6 +1532,7 @@
           "title": "Yêu cầu chứng chỉ",
           "description": "Học viên đã yêu cầu chứng chỉ của khóa học này khi chứng chỉ chưa khả dụng.",
           "view": "Xem yêu cầu",
+          "count": "{count} yêu cầu chứng chỉ",
           "empty": "Chưa có học viên nào yêu cầu chứng chỉ.",
           "reason_plan": "Gói miễn phí",
           "reason_disabled": "Chứng chỉ đang tắt",

@@ -24,8 +24,20 @@
   let open = $state(false);
   let currentPage = $state(1);
 
+  let listedCourseId = '';
+
   const requests = $derived(certificateRequestApi.requests);
   const pagination = $derived(certificateRequestApi.pagination);
+  const requestCount = $derived(pagination?.total ?? 0);
+
+  $effect(() => {
+    if (!courseId || courseId === listedCourseId) return;
+
+    listedCourseId = courseId;
+    currentPage = 1;
+    certificateRequestApi.resetRequests();
+    void certificateRequestApi.listRequests(courseId, 1);
+  });
 
   function handleOpenChange(isOpen: boolean) {
     open = isOpen;
@@ -33,7 +45,6 @@
     if (!isOpen) return;
 
     currentPage = 1;
-    certificateRequestApi.resetRequests();
     void certificateRequestApi.listRequests(courseId, 1);
   }
 
@@ -61,7 +72,14 @@
   }
 </script>
 
-<Field.Legend>{$t(`${T}.title`)}</Field.Legend>
+<Field.Legend class="flex items-center gap-2">
+  {$t(`${T}.title`)}
+  {#if requestCount > 0}
+    <Badge aria-label={$t(`${T}.count`, { count: requestCount })} data-testid="certificate-requests-count">
+      {requestCount}
+    </Badge>
+  {/if}
+</Field.Legend>
 <p class="text-muted-foreground text-sm">{$t(`${T}.description`)}</p>
 
 <div>

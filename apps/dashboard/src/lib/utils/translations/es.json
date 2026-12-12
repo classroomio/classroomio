@@ -1532,6 +1532,7 @@
           "title": "Solicitudes de certificado",
           "description": "Estudiantes que pidieron el certificado de este curso cuando no estaba disponible.",
           "view": "Ver solicitudes",
+          "count": "{count} solicitudes de certificado",
           "empty": "Ningún estudiante ha solicitado un certificado todavía.",
           "reason_plan": "Plan gratuito",
           "reason_disabled": "Certificados desactivados",
