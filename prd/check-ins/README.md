@@ -171,7 +171,7 @@ A booking that took place is not a pass. A no-show or a fail leaves the item inc
 - A new booking scan. Do not widen the `LIVE_CLASS` scan. Each run does two things:
   - Sends reminders for upcoming bookings, idempotent per booking, recipient, reminder kind and `starts_at`. Including the start time means a rescheduled booking gets reminders for its new time, and the old time's reminders are never sent twice.
   - Moves ended bookings whose submission is still In progress to Submitted, and sends the "new submission to grade" notification. It is idempotent on the submission's state, so a missed run is picked up by the next one.
-  - The notification is tracked separately from the state change: `booking_attendee.grader_notified_at` is set only after the notification is queued. Each run also picks up Submitted check-ins where it is still empty, so a send that fails after the state change is retried by the next run.
+  - The notification is tracked separately from the state change: `booking_attendee.grader_notified_at` is set only after the notification is queued. Today `sendExerciseSubmissionUpdateEmail` (`apps/api/src/services/submission/submission.ts`) catches enqueue errors and returns normally, so the check-in path needs a variant that reports failure to the scan. Its idempotency key includes the submission id (`check-in-submitted:<submissionId>`), not the existing course, exercise and learner key, so a new attempt's notice is never suppressed by an earlier attempt's job. Each run also picks up Submitted check-ins where it is still empty, so a send that fails after the state change is retried by the next run.
 
 ### FR-6: Result
 
@@ -184,7 +184,15 @@ A booking that took place is not a pass. A no-show or a fail leaves the item inc
 
 ### FR-7: Learner states
 
-The item shows exactly one of: "Book your check-in", "Check-in passed, retake the other questions", "Booked for <time>" (with reschedule and cancel), "Waiting for your instructor's result", "Passed" ("Attended" in attendance mode), "Didn't attend, book again", "Not passed, book again", "Not passed, available again on <date>", "Not passed, ask your instructor to reopen".
+The item shows exactly one of:
+
+- **Before booking:** "Book your check-in".
+- **Booked:** "Booked for <time>" (with reschedule and cancel).
+- **After the meeting:** "Waiting for your instructor's result".
+- **Done:** "Passed" ("Attended" in attendance mode).
+- **Not passed:** "Not passed, book again", "Not passed, available again on <date>" or "Not passed, ask your instructor to reopen", depending on the retry policy and attempts left.
+- **No-show:** "Didn't attend, book again", "Didn't attend, available again on <date>" or "Didn't attend, ask your instructor to reopen", by the same rules.
+- **Check-in passed, other questions below the pass mark:** "Check-in passed, retake the other questions", then "Check-in passed, waiting for your other answers to be graded" once the retake is submitted and needs manual grading.
 
 ### FR-8: Public API and MCP parity
 
