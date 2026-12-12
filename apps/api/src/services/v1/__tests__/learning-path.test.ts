@@ -435,6 +435,22 @@ describe('v1 learning path services', () => {
       expect(mocks.updateLearningPathService).not.toHaveBeenCalled();
     });
 
+    it('a student member of an unpublished path gets the 404 the path detail raises', async () => {
+      const { AppError } = await import('@api/utils/errors');
+      mocks.getOrganizationMemberRoleId.mockResolvedValue(ROLE.STUDENT);
+      mocks.resolveLearningPath.mockResolvedValue({ id: PATH_ID, organizationId: ORG_ID, isPublished: false });
+      mocks.getMemberByPathAndProfile.mockResolvedValue({ id: 'm-student', roleId: ROLE.STUDENT, removedAt: null });
+      mocks.getLearningPathDetail.mockRejectedValue(
+        new AppError('Learning path not found', ErrorCodes.LEARNING_PATH_NOT_FOUND, 404)
+      );
+
+      await expect(getLearningPathService(ORG_ID, 'student-1', { pathId: PATH_ID })).rejects.toMatchObject({
+        code: ErrorCodes.LEARNING_PATH_NOT_FOUND,
+        statusCode: 404
+      });
+      expect(mocks.getLearningPathDetail).toHaveBeenCalledWith(PATH_ID, 'student-1', { [ORG_ID]: ROLE.STUDENT });
+    });
+
     it('an outsider reads nothing and writes nothing', async () => {
       mocks.getOrganizationMemberRoleId.mockResolvedValue(null);
 

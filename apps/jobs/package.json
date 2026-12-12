@@ -50,7 +50,7 @@
     "@cio/email": "workspace:*",
     "@cio/jobs": "workspace:*",
     "@cio/utils": "workspace:*",
-    "bullmq": "^5.34.0",
+    "bullmq": "^5.76.5",
     "dotenv": "^16.3.1",
     "ioredis": "^5.4.1",
     "openai": "^6.36.0",

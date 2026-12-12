@@ -1,4 +1,10 @@
 import { classroomio, type InferResponseType } from '$lib/utils/services/api';
+import type {
+  TEnrolledKindFilter,
+  TEnrolledSortBy,
+  TEnrolledSortOrder,
+  TEnrolledStatusFilter
+} from '@cio/utils/validation/organization';
 
 export type GetPendingOrgInviteRequest = (typeof classroomio.invite.organization)['pending']['$get'];
 type GetPendingOrgInviteResponse = Extract<InferResponseType<GetPendingOrgInviteRequest>, { success: true }>;
@@ -15,9 +21,11 @@ export type EnrolledCounts = GetEnrolledSuccess['counts'];
 export type EnrolledQuery = {
   page?: number;
   limit?: number;
-  status?: 'all' | 'not_started' | 'in_progress';
-  kind?: 'all' | 'course' | 'learning_path';
+  status?: TEnrolledStatusFilter;
+  kind?: TEnrolledKindFilter;
   search?: string;
+  sort?: TEnrolledSortBy;
+  order?: TEnrolledSortOrder;
 };
 
 export type GetPathJourneyRequest = (typeof classroomio)['learning-path'][':pathId']['journey']['$get'];

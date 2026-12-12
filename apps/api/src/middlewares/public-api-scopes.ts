@@ -40,6 +40,7 @@ const MEDIA_THUMBNAILS_PATH = /^(?:\/public-api\/v1)?\/assets\/[^/]+\/thumbnails
 const TAG_PATH = /^(?:\/public-api\/v1)?\/tags(?:\/|$)/;
 const COURSE_ITEM_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/?$/;
 const COURSE_LIST_PATH = /^(?:\/public-api\/v1)?\/courses\/?$/;
+const ENROLLED_PATH = /^(?:\/public-api\/v1)?\/enrolled\/?$/;
 
 export function getPublicApiRouteScope(method: string, path: string): TOrganizationApiKeyScope | null {
   const isRead = method === 'GET' || method === 'HEAD';
@@ -118,6 +119,10 @@ export function getPublicApiRouteScope(method: string, path: string): TOrganizat
 
   if (COURSE_LIST_PATH.test(path)) {
     return isRead ? 'course:read' : method === 'POST' ? 'course:write' : null;
+  }
+
+  if (ENROLLED_PATH.test(path)) {
+    return isRead ? 'course:read' : null;
   }
 
   // The handler limits these keys to a tagIds- or addTagIds-only body; every other course field still needs public_api:*.

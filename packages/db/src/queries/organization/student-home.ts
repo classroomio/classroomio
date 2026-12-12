@@ -12,6 +12,7 @@ export type StudentHomeCourseCandidate = {
   isPublished: boolean | null;
   isPrivate: boolean;
   isTemplate: boolean;
+  enrollOnlyInLearningPath: boolean;
   cost: number | null;
   metadata: unknown;
 };
@@ -47,6 +48,7 @@ export async function getStudentHomeCourseCandidate(
         isPublished: schema.course.isPublished,
         isPrivate: schema.course.isPrivate,
         isTemplate: schema.course.isTemplate,
+        enrollOnlyInLearningPath: schema.course.enrollOnlyInLearningPath,
         cost: schema.course.cost,
         metadata: schema.course.metadata
       })
@@ -87,6 +89,7 @@ const STUDENT_HOME_COURSE_COLUMNS = {
   isPublished: schema.course.isPublished,
   isPrivate: schema.course.isPrivate,
   isTemplate: schema.course.isTemplate,
+  enrollOnlyInLearningPath: schema.course.enrollOnlyInLearningPath,
   cost: schema.course.cost,
   metadata: schema.course.metadata
 };

@@ -627,8 +627,11 @@
     "paths_browse_empty_title": "Ingen læringsstier endnu",
     "paths_browse_empty_description": "Læringsstier, der oprettes i denne organisation, vises her.",
     "paths_all_enrolled_title": "Du er tilmeldt alle stier",
-    "paths_all_enrolled_description": "Du har tilmeldt dig alle offentliggjorte læringsstier. Fortsæt med at lære fra Min læring.",
-    "paths_all_enrolled_action": "Gå til Min læring"
+    "paths_all_enrolled_description": "Du har tilmeldt dig alle offentliggjorte læringsstier. Find dem i Min læring, eller under Certifikater når de er fuldført.",
+    "paths_all_enrolled_description_no_certificates": "Du har tilmeldt dig alle offentliggjorte læringsstier. Find dem, du er i gang med, i Min læring.",
+    "paths_all_enrolled_action": "Gå til Min læring",
+    "paths_load_error_title": "Læringsforløb kunne ikke indlæses",
+    "paths_load_error_description": "Noget gik galt under indlæsningen af læringsforløb."
   },
   "exercises": {
     "heading": "Øvelser",
@@ -661,14 +664,7 @@
   },
   "my_learning": {
     "heading": "Min Læring",
-    "progress": "I gang",
-    "complete": "Komplet",
     "search": "Søg efter kurser",
-    "not_in_progress": "Intet kursus i gang",
-    "any_progress": "Ethvert kursus, du starter, vil blive vist her",
-    "not_completed": "Intet kursus gennemført",
-    "any_course": "Ethvert kursus, du gennemfører, vil blive vist her",
-    "find_courses": "Find kurser",
     "pending_invites": {
       "description": "Accepter dem for at begynde at lære.",
       "review": "Gennemse invitationer",
@@ -3360,6 +3356,9 @@
           "teacher_summary": "{required} påkrævede · {optional} valgfrie"
         },
         "content_progression_locked_description_activity": "Denne pakke låses op, når du er færdig med det forrige obligatoriske element i kurset.",
+        "content_path_locked_title": "Fuldfør det forrige kursus først",
+        "content_path_locked_description": "Dette kursus låses op, når du har gjort kurserne før det i “{path}” færdige.",
+        "content_path_locked_description_named": "Gør “{title}” i “{path}” færdigt først. Dette kursus låses op, når du har gjort alle kurser før det færdige.",
         "activities": {
           "not_available_title": "Pakken er endnu ikke tilgængelig",
           "not_available_description": "Denne SCORM-pakke er stadig under opsætning. Tjek venligst igen snart.",
@@ -7854,6 +7853,7 @@
       "share_of_enrolled": "{percent} af tilmeldte",
       "share_of_completions": "{percent} af fuldførelser",
       "avg_progress_hint": "obligatoriske lektioner og øvelser gennemført / i alt",
+      "avg_progress_hint_path": "gennemførte kurser i forløbet / publicerede kurser i alt, 100 % når forløbet er gennemført",
       "avg_score_hint": "på tværs af øvelser",
       "overdue_hint": "forbi deres deadline, ikke gjort",
       "completed_certified": "{percent} af kohorten · {count} certificeret",
@@ -8696,6 +8696,8 @@
       "next_in_path": "NÆSTE PÅ DIN VEJ",
       "next_course_position": "Kursus {position}",
       "unlocks_after_finish": "Låser op, når du er færdig med dette kursus — {lessons} lektioner og {exercises} øvelser tilbage.",
+      "unlocks_after_finish_no_count": "Låser op, når du er færdig med dette kursus.",
+      "unlocks_after_earlier": "Låser op, når du er færdig med kurserne før det.",
       "locked": "Låst",
       "go_to_course": "Gå til kursus",
       "go_to_next_course": "Gå til næste kursus",
@@ -8800,14 +8802,22 @@
       "course_paths_title": "Kursusstier",
       "course_paths_description": "Kurser, der er en del af et læringssti, viser, hvilket sti de tilhører.",
       "currently_learning": "Lærer i øjeblikket",
-      "view_completed_courses": "Se gennemførte kurser"
+      "view_completed_courses": "Se gennemførte kurser",
+      "sort_recent": "Seneste aktivitet",
+      "sort_enrolled": "Tilmeldingsdato",
+      "load_error_title": "Din læring kunne ikke indlæses",
+      "load_error_description": "Noget gik galt under indlæsning af dine kurser og læringsforløb.",
+      "load_more_error": "Kunne ikke indlæse flere elementer.",
+      "filter_failed": "Listen kunne ikke opdateres. Prøv igen.",
+      "retry": "Prøv igen"
     },
     "detail": {
       "course_heading": "Stikurser",
       "courses_complete": "kurser fuldførte",
       "all_courses_complete": "Alle kurser fuldførte",
+      "completed_with_unfinished_courses": "Du har fuldført denne sti. Kurser, du ikke har afsluttet, ændrer ikke på det.",
       "sequential": "Fuldfør hvert kursus for at låse det næste op.",
-      "unlock_hint": "Hvert kursus låses op, når du har afsluttet hver lektion og øvelse i det foregående.",
+      "unlock_hint": "Hvert kursus låses op, når du har gennemført alle kurser før det. Kurser uden noget at gennemføre tæller, når du når dem.",
       "unlocks_after": "Låser op efter",
       "lessons": "lektioner",
       "exercises": "øvelser",
@@ -8848,7 +8858,6 @@
       "empty": "Ingen kurser endnu — tilføj et for at komme i gang.",
       "drag_hint": "Træk for at ændre rækkefølgen",
       "sequential_label": "Lås kurser op i rækkefølge",
-      "sequential_description": "Hvert kursus forbliver låst, indtil en elev gennemfører det forrige kursuss lektioner og øvelser.",
       "course_lessons": "lektioner",
       "course_exercises": "øvelser",
       "move_up": "Flyt op",
@@ -8946,7 +8955,7 @@
         "subtitle": "Lektioner og øvelser blokerer for flest elever lige nu.",
         "badge": "{count} sidder fast",
         "lesson_desc": "{count} {count, plural, =1 {elev} other {elever}} stoppede ved denne lektion.",
-        "exercise_desc": "{count} {count, plural, =1 {elev} other {elever}} har haft denne øvelse i gang i over 2 uger.",
+        "exercise_desc": "{count} {count, plural, =1 {elev} other {elever}} stoppede ved denne øvelse.",
         "empty": "Ingen elever sidder fast i øjeblikket. Store fremskridt!",
         "empty_desc": "Når elever sidder fast, vises de her.",
         "lesson_prefix": "Lektion:",
@@ -9057,7 +9066,7 @@
       },
       "publishing": {
         "legend": "Udgiv sti",
-        "desc": "Dette afgør, om din sti vises på din landingsside. Private stier vises aldrig der. Når du udgiver stien, udgives de ikke-udgivne kurser i den, som du underviser i eller administrerer, også. Skabeloner, compliance-kurser uden en deadline og betalte kurser uden et betalingslink forbliver upublicerede.",
+        "desc": "Dette afgør, om din sti vises på din landingsside. Private stier vises aldrig der. Mens den ikke er udgivet, kan de studerende i den heller ikke se den. Når du udgiver stien, udgives de ikke-udgivne kurser i den, som du underviser i eller administrerer, også. Skabeloner, compliance-kurser uden en deadline og betalte kurser uden et betalingslink forbliver upublicerede.",
         "published": "Udgivet",
         "unpublished": "Upubliceret"
       },
@@ -9134,7 +9143,7 @@
       "empty_title": "Ingen kurser i denne læringsvej endnu",
       "empty_description": "Tilføj kurser for at guide eleverne gennem en struktureret sekvens. Start med at klikke på knappen Tilføj.",
       "unlock_rule_title": "Lås kurser op i rækkefølge",
-      "unlock_rule_desc": "Hvert kursus forbliver låst, indtil en elev gennemfører det forrige kursuss lektioner og øvelser. Slå fra for at tillade enhver rækkefølge.",
+      "unlock_rule_desc": "Hvert kursus låses op, når en elev har gennemført alle publicerede kurser før det. Kurser uden noget at gennemføre tæller, når eleven når dem. Slå fra for at tillade enhver rækkefølge.",
       "drag_hint": "Træk for at ændre rækkefølgen",
       "lessons_count": "{count} {count, plural, =1 {lektion} other {lektioner}}",
       "exercises_count": "{count} {count, plural, =1 {øvelse} other {øvelser}}",
@@ -9150,7 +9159,7 @@
       "course_settings": "Kursusindstillinger",
       "unpublished_alert": {
         "title": "Nogle kurser er ikke udgivet",
-        "description": "Du har et eller flere kurser, der ikke er udgivet. Studerende kan ikke tage et kursus, før du udgiver det.",
+        "description": "Du har et eller flere kurser, der ikke er udgivet. Studerende kan ikke se et kursus i denne sti, før du udgiver det.",
         "publish_all": "Udgiv alle kurser"
       }
     },
@@ -9219,7 +9228,9 @@
         "title": "{tab} — Kommer snart",
         "description": "Denne arbejdsområdefane vil være tilgængelig i fase 3. Kursusadministration og opsætning er fuldt funktionel i denne udgivelse."
       },
-      "private_no_site": "Private stier har ingen offentlig side."
+      "private_no_site": "Private stier har ingen offentlig side.",
+      "refresh_failed_title": "Læringsforløbet kunne ikke opdateres",
+      "refresh_failed_description": "Det, du ser, er muligvis ikke opdateret. Tjek din forbindelse, og prøv igen."
     },
     "context_menu": {
       "open": "Åbn",

@@ -627,8 +627,11 @@
     "paths_browse_empty_title": "Noch keine Lernpfade",
     "paths_browse_empty_description": "Lernpfade, die in dieser Organisation erstellt werden, erscheinen hier.",
     "paths_all_enrolled_title": "Du bist in allen Pfaden eingeschrieben",
-    "paths_all_enrolled_description": "Du bist allen veröffentlichten Lernpfaden beigetreten. Lerne unter Mein Lernen weiter.",
-    "paths_all_enrolled_action": "Zu Mein Lernen"
+    "paths_all_enrolled_description": "Du bist allen veröffentlichten Lernpfaden beigetreten. Du findest sie unter Mein Lernen oder nach Abschluss unter Zertifikate.",
+    "paths_all_enrolled_description_no_certificates": "Du bist allen veröffentlichten Lernpfaden beigetreten. Die Lernpfade, die du gerade belegst, findest du unter Mein Lernen.",
+    "paths_all_enrolled_action": "Zu Mein Lernen",
+    "paths_load_error_title": "Lernpfade konnten nicht geladen werden",
+    "paths_load_error_description": "Beim Laden der Lernpfade ist ein Fehler aufgetreten."
   },
   "exercises": {
     "heading": "Übungen",
@@ -661,14 +664,7 @@
   },
   "my_learning": {
     "heading": "Mein Lernen",
-    "progress": "In Bearbeitung",
-    "complete": "Komplett",
     "search": "Kurse suchen",
-    "not_in_progress": "Kein Kurs in Bearbeitung",
-    "any_progress": "Jeder Kurs, den Sie starten, wird hier angezeigt",
-    "not_completed": "Kein Kurs abgeschlossen",
-    "any_course": "Alle von Ihnen abgeschlossenen Kurse werden hier angezeigt",
-    "find_courses": "Kurse finden",
     "pending_invites": {
       "description": "Nimm sie an, um mit dem Lernen zu beginnen.",
       "review": "Einladungen ansehen",
@@ -3360,6 +3356,9 @@
           "teacher_summary": "{required} erforderlich · {optional} optional"
         },
         "content_progression_locked_description_activity": "Dieses Paket wird freigeschaltet, sobald Sie die vorherige Pflichtaufgabe im Kurs abgeschlossen haben.",
+        "content_path_locked_title": "Schließen Sie zuerst den vorherigen Kurs ab",
+        "content_path_locked_description": "Dieser Kurs wird freigeschaltet, sobald Sie die Kurse davor in „{path}“ abgeschlossen haben.",
+        "content_path_locked_description_named": "Schließen Sie zuerst „{title}“ in „{path}“ ab. Dieser Kurs wird freigeschaltet, sobald Sie alle Kurse davor abgeschlossen haben.",
         "activities": {
           "not_available_title": "Paket noch nicht verfügbar",
           "not_available_description": "Dieses SCORM-Paket wird gerade eingerichtet. Bitte versuchen Sie es später erneut.",
@@ -7854,6 +7853,7 @@
       "share_of_enrolled": "{percent} der Eingeschriebenen",
       "share_of_completions": "{percent} der Abschlüsse",
       "avg_progress_hint": "abgeschlossene Pflichtlektionen und -übungen / gesamt",
+      "avg_progress_hint_path": "abgeschlossene Kurse im Lernpfad / veröffentlichte Kurse gesamt, 100 % nach Abschluss des Lernpfads",
       "avg_score_hint": "über die durchgeführten Übungen hinweg",
       "overdue_hint": "Frist überschritten, nicht erledigt",
       "completed_certified": "{percent} der Kohorte · {count} zertifiziert",
@@ -8696,6 +8696,8 @@
       "next_in_path": "ALS NÄCHSTES IN DEINEM LERNPFAD",
       "next_course_position": "Kurs {position}",
       "unlocks_after_finish": "Wird freigeschaltet, wenn Sie diesen Kurs abgeschlossen haben – {lessons} Lektionen und {exercises} Übungen zum Mitnehmen.",
+      "unlocks_after_finish_no_count": "Wird freigeschaltet, wenn Sie diesen Kurs abgeschlossen haben.",
+      "unlocks_after_earlier": "Wird freigeschaltet, sobald Sie die Kurse davor abgeschlossen haben.",
       "locked": "Gesperrt",
       "go_to_course": "Zum Kurs",
       "go_to_next_course": "Zum nächsten Kurs",
@@ -8800,14 +8802,22 @@
       "course_paths_title": "Kurspfade",
       "course_paths_description": "Kurse, die Teil eines Lernpfads sind, zeigen an, zu welchem ​​Pfad sie gehören.",
       "currently_learning": "Aktuell im Lernprozess",
-      "view_completed_courses": "Abgeschlossene Kurse anzeigen"
+      "view_completed_courses": "Abgeschlossene Kurse anzeigen",
+      "sort_recent": "Letzte Aktivität",
+      "sort_enrolled": "Einschreibedatum",
+      "load_error_title": "Dein Lernbereich konnte nicht geladen werden",
+      "load_error_description": "Beim Laden deiner Kurse und Lernpfade ist etwas schiefgegangen.",
+      "load_more_error": "Weitere Einträge konnten nicht geladen werden.",
+      "filter_failed": "Die Liste konnte nicht aktualisiert werden. Bitte versuche es erneut.",
+      "retry": "Erneut versuchen"
     },
     "detail": {
       "course_heading": "Lernpfadkurse",
       "courses_complete": "Abgeschlossene Kurse",
       "all_courses_complete": "Alle Kurse abgeschlossen",
+      "completed_with_unfinished_courses": "Sie haben diesen Pfad abgeschlossen. Nicht abgeschlossene Kurse ändern daran nichts.",
       "sequential": "Schließe jeden Kurs ab, um den nächsten freizuschalten.",
-      "unlock_hint": "Jeder Kurs wird freigeschaltet, nachdem du alle Lektionen und Übungen des vorherigen Kurses abgeschlossen hast.",
+      "unlock_hint": "Jeder Kurs wird freigeschaltet, sobald du alle Kurse davor abgeschlossen hast. Kurse ohne Pflichtinhalte zählen, sobald du sie erreichst.",
       "unlocks_after": "Freischaltung nach",
       "lessons": "Lektionen",
       "exercises": "Übungen",
@@ -8848,7 +8858,6 @@
       "empty": "Noch keine Kurse verfügbar – fügen Sie einen hinzu, um loszulegen.",
       "drag_hint": "Zum Neuanordnen ziehen",
       "sequential_label": "Kurse der Reihe nach freischalten",
-      "sequential_description": "Jeder Kurs bleibt so lange gesperrt, bis ein Teilnehmer die Lektionen und Übungen des vorherigen Kurses abgeschlossen hat.",
       "course_lessons": "Unterricht",
       "course_exercises": "Übungen",
       "move_up": "Aufsteigen",
@@ -8945,8 +8954,8 @@
         "title": "Wo Studenten stecken bleiben",
         "subtitle": "Lektionen und Übungen blockieren derzeit die meisten Schüler.",
         "badge": "{count} steckt fest",
-        "lesson_desc": "{count} {count, plural, =1 {Schüler} other {Studenten}} hat bei dieser Lektion angehalten.",
-        "exercise_desc": "{count} {count, plural, =1 {Schüler} other {Studenten}} haben diese Übung seit über 2 Wochen in Bearbeitung.",
+        "lesson_desc": "{count} {count, plural, =1 {Schüler hat} other {Studenten haben}} bei dieser Lektion angehalten.",
+        "exercise_desc": "{count} {count, plural, =1 {Schüler hat} other {Studenten haben}} bei dieser Übung angehalten.",
         "empty": "Derzeit stecken keine Schüler fest. Toller Fortschritt!",
         "empty_desc": "Wenn Schüler nicht weiterkommen, werden sie hier angezeigt.",
         "lesson_prefix": "Lektion:",
@@ -9057,7 +9066,7 @@
       },
       "publishing": {
         "legend": "Pfad veröffentlichen",
-        "desc": "Dies bestimmt, ob Ihr Pfad auf Ihrer Landingpage angezeigt wird. Private Pfade erscheinen dort nie. Beim Veröffentlichen des Pfads werden auch die unveröffentlichten Kurse darin veröffentlicht, die Sie unterrichten oder verwalten. Vorlagen, Compliance-Kurse ohne Frist und kostenpflichtige Kurse ohne Zahlungslink bleiben unveröffentlicht.",
+        "desc": "Dies bestimmt, ob Ihr Pfad auf Ihrer Landingpage angezeigt wird. Private Pfade erscheinen dort nie. Solange er unveröffentlicht ist, sehen ihn auch die Studierenden darin nicht. Beim Veröffentlichen des Pfads werden auch die unveröffentlichten Kurse darin veröffentlicht, die Sie unterrichten oder verwalten. Vorlagen, Compliance-Kurse ohne Frist und kostenpflichtige Kurse ohne Zahlungslink bleiben unveröffentlicht.",
         "published": "Veröffentlicht",
         "unpublished": "Unveröffentlicht"
       },
@@ -9134,7 +9143,7 @@
       "empty_title": "Noch keine Kurse in diesem Lernpfad",
       "empty_description": "Fügen Sie Kurse hinzu, um die Schüler durch eine strukturierte Abfolge zu führen. Klicken Sie zunächst auf die Schaltfläche „Hinzufügen“.",
       "unlock_rule_title": "Kurse der Reihe nach freischalten",
-      "unlock_rule_desc": "Jeder Kurs bleibt gesperrt, bis ein Teilnehmer die Lektionen und Übungen des vorherigen Kurses abgeschlossen hat. Deaktivieren Sie diese Option, um die Reihenfolge frei zu wählen.",
+      "unlock_rule_desc": "Jeder Kurs wird freigeschaltet, sobald ein Teilnehmer alle veröffentlichten Kurse davor abgeschlossen hat. Kurse ohne Pflichtinhalte zählen, sobald sie erreicht sind. Deaktivieren Sie diese Option, um jede Reihenfolge zu erlauben.",
       "drag_hint": "Zum Neuanordnen ziehen",
       "lessons_count": "{count} {count, plural, =1 {Lektion} other {Lektionen}}",
       "exercises_count": "{count} {count, plural, =1 {Übung} other {Übungen}}",
@@ -9150,7 +9159,7 @@
       "course_settings": "Kurseinstellungen",
       "unpublished_alert": {
         "title": "Einige Kurse sind nicht veröffentlicht",
-        "description": "Du hast einen oder mehrere unveröffentlichte Kurse. Lernende können einen Kurs erst belegen, wenn du ihn veröffentlichst.",
+        "description": "Sie haben einen oder mehrere unveröffentlichte Kurse. Lernende sehen einen Kurs in diesem Pfad erst, wenn Sie ihn veröffentlichen.",
         "publish_all": "Alle Kurse veröffentlichen"
       }
     },
@@ -9219,7 +9228,9 @@
         "title": "{tab} – Demnächst verfügbar",
         "description": "Dieser Arbeitsbereich-Tab wird in Phase 3 verfügbar sein. Kursverwaltung und -einrichtung sind in dieser Version voll funktionsfähig."
       },
-      "private_no_site": "Private Pfade haben keine öffentliche Seite."
+      "private_no_site": "Private Pfade haben keine öffentliche Seite.",
+      "refresh_failed_title": "Dieser Lernpfad konnte nicht aktualisiert werden",
+      "refresh_failed_description": "Möglicherweise ist die Anzeige nicht aktuell. Prüfe deine Verbindung und versuche es erneut."
     },
     "context_menu": {
       "open": "Öffnen",

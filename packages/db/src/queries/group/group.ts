@@ -9,6 +9,7 @@ import { AppError, ErrorCodes } from '@cio/utils/errors';
 import { membershipKey } from '@cio/utils';
 import { chunk } from '@cio/utils/functions/array';
 import { db, type DbOrTxClient } from '@db/drizzle';
+import { courseGrantIsLiveSql } from '../course/learner-access';
 
 const GROUP_MEMBER_INSERT_CHUNK_SIZE = 500;
 
@@ -262,7 +263,21 @@ async function claimEmailOnlyGroupRows(
     .update(schema.groupmember)
     .set({ profileId })
     .where(emailOnlyRow)
-    .returning({ groupId: schema.groupmember.groupId, roleId: schema.groupmember.roleId });
+    .returning({ id: schema.groupmember.id, groupId: schema.groupmember.groupId, roleId: schema.groupmember.roleId });
+
+  if (claimedRows.length > 0) {
+    const claimedIds = claimedRows.map((row) => row.id);
+
+    await dbClient
+      .update(schema.courseEnrollmentGrant)
+      .set({ profileId })
+      .where(
+        and(
+          inArray(schema.courseEnrollmentGrant.groupmemberId, claimedIds),
+          isNull(schema.courseEnrollmentGrant.profileId)
+        )
+      );
+  }
 
   return {
     claimed: claimedRows.length,
@@ -586,24 +601,16 @@ export const getCourseMemberAccess = async (
   dbClient: DbOrTxClient = db
 ): Promise<CourseAccessContext> => {
   const orgMembership = alias(schema.organizationmember, 'org_membership');
+  const liveGrant = courseGrantIsLiveSql({ courseId, profileId, groupmemberId: schema.groupmember.id }).as(
+    'hasLiveGrant'
+  );
 
   const result = await dbClient
     .select({
       groupMemberId: schema.groupmember.id,
       roleId: schema.groupmember.roleId,
       orgAdminId: schema.organizationmember.id,
-      hasLiveGrant: sql<boolean>`EXISTS (
-        SELECT 1 FROM ${schema.courseEnrollmentGrant} ceg
-        WHERE ceg.course_id = ${courseId}
-          AND ceg.profile_id = ${profileId}
-          AND ceg.revoked_at IS NULL
-      ) OR (
-        ${schema.groupmember.id} IS NOT NULL AND NOT EXISTS (
-          SELECT 1 FROM ${schema.courseEnrollmentGrant} ceg
-          WHERE ceg.course_id = ${courseId}
-            AND ceg.profile_id = ${profileId}
-        )
-      )`.as('hasLiveGrant')
+      hasLiveGrant: liveGrant
     })
     .from(schema.course)
     .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
@@ -802,6 +809,8 @@ export async function getCourseProgramAccess(
  * privilege (ADMIN 1, TUTOR 2, STUDENT 3), so this demotes outranking course roles and
  * promotes lagging ones — a student invited as tutor or admin teaches every course
  * they already belong to, and a demoted member keeps no elevated course access.
+ * A course row that becomes STUDENT without a live enrollment grant gets an `ADMIN_ADD`
+ * grant, since learner access needs one.
  *
  * @returns the number of course roles that were updated
  */
@@ -809,8 +818,12 @@ export async function syncCourseRolesToOrgRole(
   orgId: string,
   profileId: string,
   orgRoleId: number,
-  dbClient: DbOrTxClient = db
+  dbClient?: DbOrTxClient
 ): Promise<number> {
+  if (!dbClient) {
+    return db.transaction((tx) => syncCourseRolesToOrgRole(orgId, profileId, orgRoleId, tx));
+  }
+
   try {
     const orgGroupIds = dbClient
       .select({ id: schema.group.id })
@@ -829,11 +842,39 @@ export async function syncCourseRolesToOrgRole(
       )
       .returning({ id: schema.groupmember.id });
 
+    if (orgRoleId === ROLE.STUDENT && updated.length > 0) {
+      await grantDemotedStudentRows(
+        updated.map((row) => row.id),
+        dbClient
+      );
+    }
+
     return updated.length;
   } catch (error) {
     console.error('syncCourseRolesToOrgRole error:', error);
     throw new Error(`Failed to sync course roles: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
+}
+
+async function grantDemotedStudentRows(groupmemberIds: string[], dbClient: DbOrTxClient): Promise<void> {
+  const idList = sql.join(
+    groupmemberIds.map((id) => sql`${id}`),
+    sql`, `
+  );
+
+  await dbClient.execute(sql`
+    INSERT INTO ${schema.courseEnrollmentGrant} (groupmember_id, course_id, profile_id, source, granted_at)
+    SELECT gm.id, c.id, gm.profile_id, 'ADMIN_ADD', now()
+    FROM ${schema.groupmember} gm
+    JOIN ${schema.course} c ON c.group_id = gm.group_id
+    WHERE gm.id IN (${idList})
+      AND NOT EXISTS (
+        SELECT 1 FROM ${schema.courseEnrollmentGrant} live_grant
+        WHERE live_grant.groupmember_id = gm.id AND live_grant.revoked_at IS NULL
+      )
+    ON CONFLICT (groupmember_id, course_id, source, cohort_id, learning_path_id)
+    DO UPDATE SET revoked_at = NULL, granted_at = now()
+  `);
 }
 
 /**
@@ -948,6 +989,40 @@ export async function insertGroupMembersOnConflictDoNothing(
   } catch (error) {
     console.error('insertGroupMembersOnConflictDoNothing error:', error);
     throw new Error(`Failed to insert group members: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/**
+ * Raises the STUDENT rows of the given profiles in the given groups to `roleId`. Rows that already
+ * hold another role are left as they are.
+ *
+ * @returns the number of rows that were promoted
+ */
+export async function promoteStudentGroupMembers(
+  groupIds: string[],
+  profileIds: string[],
+  roleId: number,
+  dbClient: DbOrTxClient = db
+): Promise<number> {
+  if (groupIds.length === 0 || profileIds.length === 0) return 0;
+
+  try {
+    const promoted = await dbClient
+      .update(schema.groupmember)
+      .set({ roleId })
+      .where(
+        and(
+          inArray(schema.groupmember.groupId, groupIds),
+          inArray(schema.groupmember.profileId, profileIds),
+          eq(schema.groupmember.roleId, ROLE.STUDENT)
+        )
+      )
+      .returning({ id: schema.groupmember.id });
+
+    return promoted.length;
+  } catch (error) {
+    console.error('promoteStudentGroupMembers error:', error);
+    throw new Error(`Failed to promote group members: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 

@@ -20,6 +20,7 @@ import {
   ZGetOrganizationCoursesQuery,
   ZGetOrganizations,
   ZGetLearningPathsBySiteName,
+  ZGetRecommendedLearningPaths,
   ZGetUserAnalytics,
   ZImportAudienceMembers,
   ZMarkOrgPlanPastDue,
@@ -70,6 +71,7 @@ import {
   getUserEarnedCertificates,
   getUserEnrolledCourses,
   getUserEnrolled,
+  getRecommendedLearningPaths,
   removeAudienceMember,
   removeTeamMember,
   reorderOrgCourses,
@@ -690,9 +692,10 @@ export const organizationRouter = new Hono()
   )
   /**
    * GET /organization/enrolled
-   * Gets one page of the caller's courses and learning paths in an organization, most recently
-   * active first (used in lms). Each item is `{ kind: 'course' | 'learning_path', data }`.
-   * `status` and `kind` filter the rows; `counts` carries the faceted totals.
+   * Gets one page of the caller's unfinished courses and learning paths in an organization
+   * (used in lms). Each item is `{ kind: 'course' | 'learning_path', data }`. `status`, `kind`
+   * and `search` filter the rows, `sort` and `order` order them (most recently active first by
+   * default), and `counts` carries the faceted totals.
    * Requires authentication and organization membership
    */
   .get('/enrolled', authMiddleware, orgMemberMiddleware, zValidator('query', ZGetEnrolled), async (c) => {
@@ -775,6 +778,40 @@ export const organizationRouter = new Hono()
         );
       } catch (error) {
         return handleError(c, error, 'Failed to fetch recommended courses');
+      }
+    }
+  )
+  /**
+   * GET /organization/learning-paths/recommended
+   * Gets published learning paths the caller has not joined (finished paths count as joined and are left out), newest first
+   * (used in lms Explore and Home). `catalogTotal` counts every published path, joined or not.
+   * Query params: search, page, limit
+   * Requires authentication and organization membership
+   */
+  .get(
+    '/learning-paths/recommended',
+    authMiddleware,
+    orgMemberMiddleware,
+    zValidator('query', ZGetRecommendedLearningPaths),
+    async (c) => {
+      try {
+        const user = c.get('user')!;
+        const orgId = c.req.header('cio-org-id')!;
+        const query = c.req.valid('query');
+
+        const { data, pagination, catalogTotal } = await getRecommendedLearningPaths(orgId, user.id, query);
+
+        return c.json(
+          {
+            success: true,
+            data,
+            pagination,
+            catalogTotal
+          },
+          200
+        );
+      } catch (error) {
+        return handleError(c, error, 'Failed to fetch recommended learning paths');
       }
     }
   )

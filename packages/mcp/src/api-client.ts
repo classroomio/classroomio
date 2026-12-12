@@ -106,6 +106,7 @@ import type {
   TPublicApiCreateLesson,
   TPublicApiInviteStudentsToCohort,
   TPublicApiListCourseCertificatesQuery,
+  TPublicApiEnrolledQuery,
   TPublicApiPaginationQuery,
   TPublicApiRevokeCohortInvite,
   TPublicApiSetCohortInviteLinkRevoked,
@@ -157,6 +158,7 @@ type ApiSuccess<T> = {
   meta?: unknown;
   summary?: unknown;
   enrolledTotal?: number;
+  counts?: unknown;
 };
 
 type ApiFailure = {
@@ -1314,6 +1316,12 @@ export class ClassroomIoApiClient {
 
   async listMyCohortGoals(query: Partial<TPublicApiPaginationQuery> = {}) {
     return this.requestPaginated(`/public-api/v1/cohorts/my/goals${toPageQuerySuffix(query)}`, { method: 'GET' });
+  }
+
+  async listMyEnrollments(query: Partial<TPublicApiEnrolledQuery> = {}) {
+    const json = await this.requestRaw(`/public-api/v1/enrolled${toQuerySuffix(query)}`, { method: 'GET' });
+
+    return { data: json.data, pagination: json.pagination, counts: json.counts };
   }
 
   async inviteStudentsToCohort(cohortId: string, payload: TPublicApiInviteStudentsToCohort) {

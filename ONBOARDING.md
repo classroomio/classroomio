@@ -488,9 +488,9 @@ student-side testing. This keeps the admin session clean.
 
 ### LMS Checklist
 
-- [ ] **Home** (`/lms`) — review the dashboard: enrolled courses, progress summary, upcoming sessions, login streak, compliance score, highlighted courses, recommended courses.
+- [ ] **Home** (`/lms`) — review the dashboard: progress summary, enrolled and completed counts, currently learning (up to three unfinished paths and courses, most recently active first), upcoming exercises, and things to explore.
 - [ ] **Explore** (`/lms/explore`) — browse the public course catalog. Search for a course. Sort the results. Click a course card to preview its details. Enroll in a course.
-- [ ] **My Learning** (`/lms/mylearning`) — check the In Progress and Complete tabs. Confirm the courses you enrolled in appear here.
+- [ ] **My Learning** (`/lms/mylearning`) — confirm the courses and learning paths you enrolled in appear here, most recently active first, that **Filter** sorts and filters them and **Load more** pages past 12, and that a course you finish moves to **Certificates**.
 - [ ] Open a course from My Learning — navigate through lessons, mark lessons as complete, verify sequential progression (if enabled).
 - [ ] **Course progression** (requires switching between incognito and normal browser):
   1. As admin (normal browser): set the self-paced course to **sequential** in settings.
