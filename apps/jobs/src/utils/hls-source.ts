@@ -1,12 +1,33 @@
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 
 import { downloadObjectToTempFile, safeUnlink } from './storage';
 
 /**
+ * The storage key of a segment a playlist names.
+ *
+ * @throws Error when the line points outside the asset folder the playlist sits in, because playlists are
+ * written by the uploader and must not reach another asset's objects.
+ */
+export function resolveHlsSegmentKey(playlistKey: string, segmentLine: string): string {
+  const assetFolder = playlistKey.split('/')[0];
+  const candidate = segmentLine.includes('/') ? segmentLine : `${path.posix.dirname(playlistKey)}/${segmentLine}`;
+  const segmentKey = path.posix.normalize(candidate);
+  const isInsideAssetFolder = Boolean(assetFolder) && segmentKey.startsWith(`${assetFolder}/`);
+
+  if (!isInsideAssetFolder || segmentKey.includes('..') || segmentLine.includes(':')) {
+    throw new Error(`HLS playlist ${playlistKey} references a segment outside its asset folder`);
+  }
+
+  return segmentKey;
+}
+
+/**
  * Download an HLS media playlist and its segment objects from the videos
- * bucket into a temp directory so ffmpeg can read the stream.
+ * bucket into a temp directory so ffmpeg can read the stream. Segments must
+ * live in the playlist's own asset folder. Removes the temp directory when
+ * anything fails.
  */
 export async function downloadHlsPlaylistToTempFile(
   bucket: string,
@@ -19,27 +40,31 @@ export async function downloadHlsPlaylistToTempFile(
   const tempDir = path.join(tmpdir(), 'cio-jobs', 'hls-source', `${Date.now()}_${process.pid}`);
   await mkdir(tempDir, { recursive: true });
 
-  const playlistPrefix = path.posix.dirname(playlistKey);
-  const localLines: string[] = [];
+  try {
+    const localLines: string[] = [];
 
-  for (const line of rawPlaylist.split('\n')) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith('#')) {
-      localLines.push(line);
-      continue;
+    for (const line of rawPlaylist.split('\n')) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#')) {
+        localLines.push(line);
+        continue;
+      }
+
+      const segmentKey = resolveHlsSegmentKey(playlistKey, trimmed);
+      const segmentName = path.basename(segmentKey);
+      const downloadedSegment = await downloadObjectToTempFile(bucket, segmentKey, segmentName);
+      await rename(downloadedSegment, path.join(tempDir, segmentName));
+      localLines.push(segmentName);
     }
 
-    const segmentKey = trimmed.includes('/') ? trimmed : `${playlistPrefix}/${trimmed}`;
-    const localSegmentPath = path.join(tempDir, path.basename(trimmed));
-    const downloadedSegment = await downloadObjectToTempFile(bucket, segmentKey, path.basename(trimmed));
-    await rename(downloadedSegment, localSegmentPath);
-    localLines.push(path.basename(trimmed));
+    const inputPath = path.join(tempDir, 'playlist.m3u8');
+    await writeFile(inputPath, localLines.join('\n'));
+
+    return { inputPath, tempDir };
+  } catch (error) {
+    await rm(tempDir, { recursive: true, force: true }).catch(() => undefined);
+    throw error;
   }
-
-  const inputPath = path.join(tempDir, 'playlist.m3u8');
-  await writeFile(inputPath, localLines.join('\n'));
-
-  return { inputPath, tempDir };
 }
 
 type HlsAssetMetadata = {
