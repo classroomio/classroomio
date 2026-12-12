@@ -5146,8 +5146,8 @@
         "request_description": "Eğitmeniniz bu kurs için sertifikayı etkinleştirmedi. Talep edin, onlara haber verelim.",
         "request_button": "Sertifika talep et",
         "requested_button": "Talep edildi",
-        "requested_description": "Bu sertifikayı talep ettiniz. Kuruluşunuzun yöneticilerine bildirildi.",
-        "request_success": "Sertifika talep edildi. Kuruluşunuzun yöneticilerine bildirildi.",
+        "requested_description": "Bu sertifikayı talep ettiniz. Eğitmeninize bildirildi.",
+        "request_success": "Sertifika talep edildi. Eğitmeninize bildirildi.",
         "request_error": "Sertifika talep edilemedi. Lütfen tekrar deneyin.",
         "requests_load_error": "Sertifika talepleri yüklenemedi.",
         "requests": {

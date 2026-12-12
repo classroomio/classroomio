@@ -61,16 +61,14 @@
   }
 </script>
 
-<Field.Field orientation="horizontal">
-  <Field.Content>
-    <Field.Label>{$t(`${T}.title`)}</Field.Label>
-    <Field.Description>{$t(`${T}.description`)}</Field.Description>
-  </Field.Content>
+<Field.Legend>{$t(`${T}.title`)}</Field.Legend>
+<p class="text-muted-foreground text-sm">{$t(`${T}.description`)}</p>
 
+<div>
   <Sheet.Root {open} onOpenChange={handleOpenChange}>
     <Sheet.Trigger>
       {#snippet child({ props })}
-        <Button {...props} variant="secondary" size="sm" class="shrink-0" testId="certificate-requests-view">
+        <Button {...props} variant="secondary" size="sm" testId="certificate-requests-view">
           {$t(`${T}.view`)}
         </Button>
       {/snippet}
@@ -152,4 +150,4 @@
       </div>
     </Sheet.Content>
   </Sheet.Root>
-</Field.Field>
+</div>

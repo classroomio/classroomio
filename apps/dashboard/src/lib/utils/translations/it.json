@@ -5146,8 +5146,8 @@
         "request_description": "Il tuo istruttore non ha abilitato il certificato per questo corso. Richiedilo e glielo faremo sapere.",
         "request_button": "Richiedi certificato",
         "requested_button": "Richiesto",
-        "requested_description": "Hai richiesto questo certificato. Gli amministratori della tua organizzazione sono stati avvisati.",
-        "request_success": "Certificato richiesto. Gli amministratori della tua organizzazione sono stati avvisati.",
+        "requested_description": "Hai richiesto questo certificato. Il tuo istruttore è stato avvisato.",
+        "request_success": "Certificato richiesto. Il tuo istruttore è stato avvisato.",
         "request_error": "Impossibile richiedere il certificato. Riprova.",
         "requests_load_error": "Impossibile caricare le richieste di certificato.",
         "requests": {

@@ -1524,8 +1524,8 @@
         "request_description": "Twój instruktor nie włączył certyfikatu dla tego kursu. Poproś o niego, a damy mu znać.",
         "request_button": "Poproś o certyfikat",
         "requested_button": "Wysłano prośbę",
-        "requested_description": "Poprosiłeś o ten certyfikat. Administratorzy Twojej organizacji zostali powiadomieni.",
-        "request_success": "Wysłano prośbę o certyfikat. Administratorzy Twojej organizacji zostali powiadomieni.",
+        "requested_description": "Poprosiłeś o ten certyfikat. Twój instruktor został powiadomiony.",
+        "request_success": "Wysłano prośbę o certyfikat. Twój instruktor został powiadomiony.",
         "request_error": "Nie udało się wysłać prośby o certyfikat. Spróbuj ponownie.",
         "requests_load_error": "Nie udało się wczytać próśb o certyfikat.",
         "requests": {

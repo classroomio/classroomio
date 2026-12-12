@@ -1524,8 +1524,8 @@
         "request_description": "Giảng viên của bạn chưa bật chứng chỉ cho khóa học này. Hãy gửi yêu cầu và chúng tôi sẽ báo cho họ.",
         "request_button": "Yêu cầu chứng chỉ",
         "requested_button": "Đã yêu cầu",
-        "requested_description": "Bạn đã yêu cầu chứng chỉ này. Quản trị viên của tổ chức đã được thông báo.",
-        "request_success": "Đã gửi yêu cầu chứng chỉ. Quản trị viên của tổ chức đã được thông báo.",
+        "requested_description": "Bạn đã yêu cầu chứng chỉ này. Giảng viên của bạn đã được thông báo.",
+        "request_success": "Đã gửi yêu cầu chứng chỉ. Giảng viên của bạn đã được thông báo.",
         "request_error": "Không thể gửi yêu cầu chứng chỉ. Vui lòng thử lại.",
         "requests_load_error": "Không thể tải các yêu cầu chứng chỉ.",
         "requests": {

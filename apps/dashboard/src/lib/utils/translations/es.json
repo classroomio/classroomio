@@ -1524,8 +1524,8 @@
         "request_description": "Tu instructor no ha habilitado el certificado de este curso. Solicítalo y se lo haremos saber.",
         "request_button": "Solicitar certificado",
         "requested_button": "Solicitado",
-        "requested_description": "Solicitaste este certificado. Los administradores de tu organización han sido notificados.",
-        "request_success": "Certificado solicitado. Los administradores de tu organización han sido notificados.",
+        "requested_description": "Solicitaste este certificado. Tu instructor ha sido notificado.",
+        "request_success": "Certificado solicitado. Tu instructor ha sido notificado.",
         "request_error": "No se pudo solicitar el certificado. Inténtalo de nuevo.",
         "requests_load_error": "No se pudieron cargar las solicitudes de certificado.",
         "requests": {

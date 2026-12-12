@@ -1524,8 +1524,8 @@
         "request_description": "Deine Lehrkraft hat das Zertifikat für diesen Kurs nicht aktiviert. Fordere es an, und wir geben Bescheid.",
         "request_button": "Zertifikat anfordern",
         "requested_button": "Angefordert",
-        "requested_description": "Du hast dieses Zertifikat angefordert. Die Administratoren deiner Organisation wurden benachrichtigt.",
-        "request_success": "Zertifikat angefordert. Die Administratoren deiner Organisation wurden benachrichtigt.",
+        "requested_description": "Du hast dieses Zertifikat angefordert. Deine Lehrkraft wurde benachrichtigt.",
+        "request_success": "Zertifikat angefordert. Deine Lehrkraft wurde benachrichtigt.",
         "request_error": "Das Zertifikat konnte nicht angefordert werden. Bitte versuche es erneut.",
         "requests_load_error": "Zertifikatsanfragen konnten nicht geladen werden.",
         "requests": {

@@ -5291,8 +5291,8 @@
         "request_description": "Your instructor hasn't enabled the certificate for this course. Request it and we'll let them know.",
         "request_button": "Request certificate",
         "requested_button": "Requested",
-        "requested_description": "You requested this certificate. Your organization's admins have been notified.",
-        "request_success": "Certificate requested. Your organization's admins have been notified.",
+        "requested_description": "You requested this certificate. Your instructor has been notified.",
+        "request_success": "Certificate requested. Your instructor has been notified.",
         "request_error": "Couldn't request the certificate. Please try again.",
         "requests_load_error": "Couldn't load certificate requests.",
         "requests": {

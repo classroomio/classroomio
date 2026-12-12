@@ -5294,8 +5294,8 @@
         "request_description": "講師はこのコースの修了証を有効にしていません。リクエストすると講師に通知されます。",
         "request_button": "修了証をリクエスト",
         "requested_button": "リクエスト済み",
-        "requested_description": "この修了証をリクエストしました。組織の管理者に通知されました。",
-        "request_success": "修了証をリクエストしました。組織の管理者に通知されました。",
+        "requested_description": "この修了証をリクエストしました。講師に通知されました。",
+        "request_success": "修了証をリクエストしました。講師に通知されました。",
         "request_error": "修了証をリクエストできませんでした。もう一度お試しください。",
         "requests_load_error": "修了証のリクエストを読み込めませんでした。",
         "requests": {
