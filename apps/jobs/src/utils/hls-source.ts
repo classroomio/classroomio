@@ -54,7 +54,12 @@ export async function downloadHlsPlaylistToTempFile(
       const segmentKey = resolveHlsSegmentKey(playlistKey, trimmed);
       const segmentName = path.basename(segmentKey);
       const downloadedSegment = await downloadObjectToTempFile(bucket, segmentKey, segmentName);
-      await rename(downloadedSegment, path.join(tempDir, segmentName));
+      try {
+        await rename(downloadedSegment, path.join(tempDir, segmentName));
+      } catch (error) {
+        await safeUnlink(downloadedSegment);
+        throw error;
+      }
       localLines.push(segmentName);
     }
 
