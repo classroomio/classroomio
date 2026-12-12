@@ -484,7 +484,7 @@
   >
     {#snippet labelBadge()}
       {#if isComplianceCourse}
-        <Badge variant="success">{$t('course.sidebar.compliance.title')}</Badge>
+        <Badge variant="success" class="px-1.5! py-0! text-[10px]!">{$t('course.sidebar.compliance.title')}</Badge>
       {/if}
     {/snippet}
     {#snippet particles()}
