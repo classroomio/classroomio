@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Settings · Data Science with Python and Pandas - ClassroomIO</title>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="app-theme.css" />
+    <link rel="stylesheet" href="proto.css" />
+    <link rel="stylesheet" href="course-shell.css" />
+    <link rel="stylesheet" href="seo.css" />
+    <script src="proto.js"></script>
+    <style>
+      .anchor-nav { display: flex; gap: 4px; font-size: 13px; margin-top: -18px; }
+      .anchor-nav a { color: var(--muted-foreground); text-decoration: none; padding: 4px 8px; border-radius: var(--radius-md); }
+      .anchor-nav a:hover { background: var(--accent); color: var(--foreground); }
+      .anchor-nav a.on { color: var(--foreground); background: var(--accent); }
+      .is-disabled { opacity: 0.45; pointer-events: none; user-select: none; }
+      .new-tag { font-size: 11px; font-weight: 500; padding: 1px 6px; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); vertical-align: 3px; margin-left: 6px; }
+      .ai-btn { margin-left: auto; }
+      .slug-note { font-size: 12.5px; color: var(--muted-foreground); display: none; }
+      .slug-note.show { display: block; }
+      .dialog-wrap[hidden] { display: none; }
+      .next-list { display: grid; gap: 12px; margin: 4px 0 0; padding: 0; }
+      .next-list li { list-style: none; display: grid; grid-template-columns: 18px 1fr; gap: 10px; font-size: 13.5px; line-height: 1.5; }
+      .next-list li svg { width: 16px; height: 16px; margin-top: 2px; }
+      .next-list li.ok svg { color: var(--success); }
+      .next-list li.todo svg { color: var(--muted-foreground); }
+      .next-list .sub { color: var(--muted-foreground); font-size: 12.5px; }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <div data-course-sidebar="course" data-active="Settings"></div>
+      <div class="main">
+        <header class="chead">
+          <button class="btn btn-ghost btn-sm" aria-label="Toggle sidebar" style="padding: 0 6px"><span data-icon="sidebar"></span></button>
+          <span class="vsep"></span>
+          <span class="label-here">Settings</span>
+          <span class="badge badge-success-soft" id="pub-badge">Published</span>
+          <span class="spacer"></span>
+          <button class="btn btn-sm btn-assistant"><span data-icon="sparkles"></span>Assistant</button>
+          <div class="bgroup">
+            <a class="btn btn-outline btn-sm" href="public-course.html"><span data-icon="ext"></span>View Course Site</a>
+            <button class="btn btn-outline btn-sm" aria-label="More"><span data-icon="more"></span></button>
+          </div>
+          <button class="icon-btn" data-theme-toggle aria-label="Toggle theme"></button>
+        </header>
+
+        <div class="settings">
+          <h1 class="page-title" style="margin: 0">Settings</h1>
+          <nav class="anchor-nav"><a href="#general">General</a><a href="#seo" class="on">Search &amp; sharing</a><a href="#content">Content</a><a href="#access">Access</a></nav>
+
+          <section class="scard" id="general">
+            <h2>General</h2>
+            <div class="card">
+              <div class="fake-field"><span class="label">Course title</span><input class="input" id="course-title" value="Data Science with Python and Pandas" /></div>
+              <div class="fake-field"><span class="label">Course description</span><textarea class="textarea" rows="2" id="course-desc">In this course you'll learn data science with Python and Pandas from scratch.</textarea></div>
+              <div class="fake-field"><span class="label">Course link</span><span class="muted">udemy-test.myclassroomio.com/course/<span class="slug-echo">data-science-with-python-and-pandas-1702919269375</span></span></div>
+            </div>
+          </section>
+
+          <!-- ============ NEW: Search & sharing ============ -->
+          <section class="scard" id="seo">
+            <h2>Search &amp; sharing<span class="new-tag">New</span></h2>
+            <p>How this course looks on Google and when someone shares its link. Leave a field empty to use the course title, description and cover image.</p>
+
+            <div class="card">
+              <!-- Google status: one line, changes with state -->
+              <div class="gstatus" data-state-view="default">
+                <svg class="gmark" viewBox="0 0 48 48"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8a10 10 0 0 1-4.4 6.6v5.5h7.1c4.2-3.8 6.5-9.5 6.5-16.1z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.4l-7.1-5.5c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.6-3.9-12.3-9.1H4.4v5.7A22 22 0 0 0 24 46z"/><path fill="#FBBC05" d="M11.7 28.1a13 13 0 0 1 0-8.2v-5.7H4.4a22 22 0 0 0 0 19.6z"/><path fill="#EA4335" d="M24 10.8c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3A22 22 0 0 0 4.4 14.2l7.3 5.7c1.7-5.2 6.6-9.1 12.3-9.1z"/></svg>
+                <span class="dot-s dot-wait"></span><span class="what">In your sitemap</span><span class="when">added Dec 8 · not on Google yet</span>
+                <a href="org-seo.html?state=none">Connect Search Console to track it →</a>
+              </div>
+              <div class="gstatus" data-state-view="indexed">
+                <svg class="gmark" viewBox="0 0 48 48"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8a10 10 0 0 1-4.4 6.6v5.5h7.1c4.2-3.8 6.5-9.5 6.5-16.1z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.4l-7.1-5.5c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.6-3.9-12.3-9.1H4.4v5.7A22 22 0 0 0 24 46z"/><path fill="#FBBC05" d="M11.7 28.1a13 13 0 0 1 0-8.2v-5.7H4.4a22 22 0 0 0 0 19.6z"/><path fill="#EA4335" d="M24 10.8c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3A22 22 0 0 0 4.4 14.2l7.3 5.7c1.7-5.2 6.6-9.1 12.3-9.1z"/></svg>
+                <span class="dot-s dot-ok"></span><span class="what">On Google</span><span class="when">indexed Dec 7 · 312 impressions, 18 clicks in 28 days</span>
+                <a href="org-seo.html?state=connected">Search Console →</a>
+              </div>
+              <div class="gstatus" data-state-view="unpublished">
+                <span class="dot-s dot-off"></span><span class="what">Not published</span><span class="when">We add it to your sitemap and notify search engines when you publish.</span>
+              </div>
+              <div class="gstatus" data-state-view="hidden">
+                <span class="dot-s dot-off"></span><span class="what">Hidden from search engines</span><span class="when">Anyone with the link can still open it.</span>
+              </div>
+              <div data-state-view="private">
+                <div class="alert alert-default" role="alert">
+                  <span data-icon="lock"></span>
+                  <div class="alert-title">Private courses never appear in search</div>
+                  <div class="alert-description">Only enrolled students can see this course, so it's left out of your sitemap and marked noindex. Turn off <a href="#access">Private</a> to edit search settings.</div>
+                </div>
+              </div>
+
+              <div id="seo-body">
+                <div class="sep"></div>
+
+                <!-- Live preview -->
+                <div class="pv-head">
+                  <span class="label">Preview</span>
+                  <div class="pv-tabs" role="tablist"><button class="on" data-pv="google">Google</button><button data-pv="share">Shared link</button></div>
+                </div>
+                <div class="preview-box" data-pv-view="google">
+                  <div class="serp">
+                    <div class="site"><span class="fav">U</span><div><div class="sname">Udemy Test</div><div class="surl">https://udemy-test.myclassroomio.com › course › <span class="slug-echo">data-science-with-python-and-pandas-1702919269375</span></div></div></div>
+                    <div class="stitle" id="serp-title">Data Science with Python and Pandas | Udemy Test</div>
+                    <div class="sdesc" id="serp-desc">In this course you'll learn data science with Python and Pandas from scratch.</div>
+                    <div class="rich" id="serp-rich"><span><b>Free</b></span><span>Self-paced</span><span>English</span></div>
+                  </div>
+                </div>
+                <div class="preview-box" data-pv-view="share" hidden>
+                  <div class="share">
+                    <div class="img" id="share-img" style="background-image: url('https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=1000&q=70&auto=format&fit=crop')"></div>
+                    <div class="meta"><div class="host">udemy-test.myclassroomio.com</div><div class="ttl" id="share-title">Data Science with Python and Pandas</div><div class="dsc" id="share-desc">In this course you'll learn data science with Python and Pandas from scratch.</div></div>
+                  </div>
+                </div>
+
+                <div class="sep"></div>
+
+                <div class="frow" style="margin-bottom: 14px">
+                  <span class="label" style="margin: 0">Search result</span>
+                  <button class="btn btn-secondary btn-sm ai-btn" id="ai-fill"><span data-icon="sparkles"></span>Write with AI</button>
+                </div>
+
+                <div class="fake-field">
+                  <span class="label">Search title <span class="count" id="title-count">0 / 60</span></span>
+                  <input class="input" id="seo-title" placeholder="Data Science with Python and Pandas" />
+                  <span class="desc">The blue link on Google. Your academy name is added after it.</span>
+                </div>
+
+                <div class="fake-field">
+                  <span class="label">Search description <span class="count" id="desc-count">0 / 160</span></span>
+                  <textarea class="textarea" rows="3" id="seo-desc" placeholder="In this course you'll learn data science with Python and Pandas from scratch."></textarea>
+                  <span class="desc">The grey text under the link. Say who it's for and what they'll be able to do.</span>
+                </div>
+
+                <div class="fake-field">
+                  <span class="label">Course URL</span>
+                  <div class="slug-input"><span class="prefix">…/course/</span><input id="slug" value="data-science-with-python-and-pandas-1702919269375" /></div>
+                  <span class="slug-note" id="slug-note">The old link keeps working: it redirects here, so Google and existing shares follow it.</span>
+                </div>
+
+                <div class="fake-field">
+                  <span class="label">Share image</span>
+                  <div class="img-row">
+                    <span class="thumb" id="share-thumb" style="background-image: url('https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=400&q=70&auto=format&fit=crop')"></span>
+                    <div class="grow"><div class="t" id="img-src">Using your cover image</div><div class="s">Shown on LinkedIn, WhatsApp, Slack and X. 1200 × 630 works everywhere.</div></div>
+                    <button class="btn btn-outline btn-sm" id="img-upload">Upload</button>
+                  </div>
+                </div>
+
+                <div class="sep"></div>
+
+                <div class="row-toggle">
+                  <label class="switch"><input type="checkbox" id="indexable" checked /><span class="track"></span><span class="knob"></span></label>
+                  <div><div class="t">Show in search engines</div><div class="d">Turn off to keep this course off Google, Bing and AI search while it stays public. We remove it from your sitemap and mark it noindex.</div></div>
+                </div>
+
+                <div class="sep"></div>
+
+                <div class="ready" id="ready">
+                  <div class="ready-head"><span class="label">Search checklist</span><span class="score" id="ready-score">4 of 6 done</span></div>
+                  <div id="ready-list"></div>
+                </div>
+
+                <div class="sep"></div>
+
+                <details class="adv">
+                  <summary>Advanced</summary>
+                  <div class="inner">
+                    <div class="fake-field">
+                      <span class="label">Canonical URL</span>
+                      <input class="input" placeholder="https://udemy-test.myclassroomio.com/course/data-science-with-python-and-pandas" />
+                      <span class="desc">Only if this exact course is also published on another site you own and that copy should rank instead.</span>
+                    </div>
+                  </div>
+                </details>
+              </div>
+            </div>
+          </section>
+
+          <section class="scard" id="content">
+            <h2>Content</h2>
+            <div class="card">
+              <div class="fake-field"><span class="label">Student progression</span><span class="muted">Free · students can open any released item</span></div>
+              <div class="fake-field"><span class="label">Lesson comments</span><span class="muted">On</span></div>
+            </div>
+          </section>
+
+          <section class="scard" id="access">
+            <h2>Access</h2>
+            <div class="card">
+              <div class="row-toggle" style="margin-bottom: 16px">
+                <label class="switch"><input type="checkbox" checked /><span class="track"></span><span class="knob"></span></label>
+                <div><div class="t">Allow self-enrollment</div><div class="d">Anyone who finds the course can join it.</div></div>
+              </div>
+              <div class="row-toggle" style="margin-bottom: 16px">
+                <label class="switch"><input type="checkbox" id="private" /><span class="track"></span><span class="knob"></span></label>
+                <div><div class="t">Private</div><div class="d">Only students you enroll can see it. Hidden from your catalog and from search engines.</div></div>
+              </div>
+              <div class="row-toggle">
+                <label class="switch"><input type="checkbox" id="published" checked /><span class="track"></span><span class="knob"></span></label>
+                <div><div class="t">Published</div><div class="d">Published courses appear on your course site.</div></div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <div class="savebar" id="savebar" hidden>
+      <span class="muted">Unsaved changes</span>
+      <button class="btn btn-secondary btn-sm" id="discard">Discard</button>
+      <button class="btn btn-primary btn-sm" id="save">Save changes</button>
+    </div>
+
+    <!-- Post-publish dialog -->
+    <div class="scrim dialog-wrap" id="pub-dialog" hidden>
+      <div class="dialog" role="dialog" aria-labelledby="pd-title" style="max-width: 520px">
+        <div class="dialog-head">
+          <h2 class="dialog-title" id="pd-title">Your course is live</h2>
+          <p class="dialog-desc">Here's how people will find it.</p>
+        </div>
+        <div class="dialog-body">
+          <ul class="next-list">
+            <li class="ok"><span data-icon="check"></span><div>Added to your sitemap<div class="sub">udemy-test.myclassroomio.com/sitemap.xml</div></div></li>
+            <li class="ok"><span data-icon="check"></span><div>Bing and other IndexNow search engines notified<div class="sub">They usually crawl new pages within hours.</div></div></li>
+            <li class="ok" data-pd="connected"><span data-icon="check"></span><div>Submitted to Google Search Console<div class="sub">We'll show when Google indexes it, usually within a few days.</div></div></li>
+            <li class="todo" data-pd="none"><span data-icon="info"></span><div>Google will find it through your sitemap<div class="sub">This takes days to weeks. Connect Search Console to submit it now and see when it's indexed.</div></div></li>
+          </ul>
+        </div>
+        <div class="dialog-foot">
+          <a class="btn btn-secondary btn-sm" href="public-course.html" style="margin-right: auto">See how it looks</a>
+          <button class="btn btn-outline btn-sm" data-close-pd>Done</button>
+          <a class="btn btn-primary btn-sm" data-pd="none" href="org-seo.html?state=none">Connect Search Console</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" hidden>Saved. Search engines will see the change on their next visit; Bing was notified.</div>
+
+    <div class="state-bar">
+      <span class="lbl">State</span>
+      <button data-state="default">Published · no Search Console</button>
+      <button data-state="indexed">Search Console connected</button>
+      <button data-state="unpublished">Not published</button>
+      <button data-state="hidden">Hidden from search</button>
+      <button data-state="private">Private course</button>
+      <button id="st-publish">Publish → dialog</button>
+      <a href="index.html">← Map</a>
+    </div>
+
+    <script>
+      const ACADEMY = 'Udemy Test';
+      const COVER = "url('https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=1000&q=70&auto=format&fit=crop')";
+      const UPLOADED = "url('https://images.unsplash.com/photo-1526379095098-d400fd0bf935?w=1000&q=70&auto=format&fit=crop')";
+      const AI = {
+        title: 'Python & Pandas for Data Analysis — Free Beginner Course',
+        desc: 'Learn to clean, explore and chart real datasets with Python and Pandas. 6 hours, 24 hands-on lessons, a certificate when you finish. No experience needed.',
+        slug: 'python-pandas-data-analysis'
+      };
+      const ORIGINAL_SLUG = 'data-science-with-python-and-pandas-1702919269375';
+
+      const $ = (id) => document.getElementById(id);
+      const seoTitle = $('seo-title');
+      const seoDesc = $('seo-desc');
+      const slug = $('slug');
+      const indexable = $('indexable');
+      const priv = $('private');
+      const published = $('published');
+      let customImage = false;
+      let dirty = false;
+
+      const effectiveTitle = () => seoTitle.value.trim() || $('course-title').value.trim();
+      const effectiveDesc = () => seoDesc.value.trim() || $('course-desc').value.trim();
+
+      function checklist() {
+        const title = effectiveTitle();
+        const desc = effectiveDesc();
+        const hasNumbers = /\d{6,}/.test(slug.value);
+        return [
+          { ok: title.length >= 30 && title.length <= 60, label: 'Search title is 30–60 characters', sub: `${title.length} now. Longer titles get cut off on Google.`, fix: '#seo-title', fixLabel: 'Edit' },
+          { ok: desc.length >= 70 && desc.length <= 160, label: 'Description is 70–160 characters', sub: `${desc.length} now. Google often rewrites short ones.`, fix: '#seo-desc', fixLabel: 'Edit' },
+          { ok: !hasNumbers, label: 'Readable URL', sub: hasNumbers ? 'The link ends in a long number. Words people search for help.' : 'Short and descriptive.', fix: '#slug', fixLabel: 'Edit' },
+          { ok: true, label: 'Share image', sub: customImage ? 'Custom image, 1200 × 630.' : 'Your cover image is used.' },
+          { ok: true, label: 'What you\'ll learn', sub: '5 outcomes on the landing page.' },
+          { ok: false, label: 'Instructor', sub: 'Search engines and AI answers show who teaches a course.', fix: '#', fixLabel: 'Add on landing page' }
+        ];
+      }
+
+      const ICON_OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>';
+      const ICON_TODO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" stroke-dasharray="3 3"/></svg>';
+
+      function render() {
+        const title = effectiveTitle();
+        const desc = effectiveDesc();
+        $('serp-title').textContent = `${title} | ${ACADEMY}`;
+        $('serp-desc').textContent = desc;
+        $('share-title').textContent = title;
+        $('share-desc').textContent = desc;
+        document.querySelectorAll('.slug-echo').forEach((node) => (node.textContent = slug.value));
+        $('slug-note').classList.toggle('show', slug.value !== ORIGINAL_SLUG);
+
+        const titleCount = $('title-count');
+        titleCount.textContent = `${seoTitle.value.length} / 60`;
+        titleCount.classList.toggle('over', seoTitle.value.length > 60);
+        const descCount = $('desc-count');
+        descCount.textContent = `${seoDesc.value.length} / 160`;
+        descCount.classList.toggle('over', seoDesc.value.length > 160);
+
+        const items = checklist();
+        $('ready-list').innerHTML = items
+          .map((item) => `<div class="chk ${item.ok ? 'ok' : 'todo'}"><span class="ic">${item.ok ? ICON_OK : ICON_TODO}</span><div>${item.label}<div class="sub">${item.sub}</div></div>${!item.ok && item.fix ? `<a href="${item.fix}">${item.fixLabel}</a>` : '<span></span>'}</div>`)
+          .join('');
+        $('ready-score').textContent = `${items.filter((item) => item.ok).length} of ${items.length} done`;
+      }
+
+      function markDirty() {
+        dirty = true;
+        $('savebar').hidden = false;
+      }
+
+      [seoTitle, seoDesc, slug, $('course-title'), $('course-desc')].forEach((field) =>
+        field.addEventListener('input', () => { render(); markDirty(); })
+      );
+
+      $('ai-fill').addEventListener('click', () => {
+        seoTitle.value = AI.title;
+        seoDesc.value = AI.desc;
+        slug.value = AI.slug;
+        render();
+        markDirty();
+      });
+
+      $('img-upload').addEventListener('click', () => {
+        customImage = !customImage;
+        const image = customImage ? UPLOADED : COVER;
+        $('share-img').style.backgroundImage = image;
+        $('share-thumb').style.backgroundImage = image;
+        $('img-src').textContent = customImage ? 'social-card.png · 1200 × 630' : 'Using your cover image';
+        $('img-upload').textContent = customImage ? 'Remove' : 'Upload';
+        document.querySelector('[data-pv="share"]').click();
+        render();
+        markDirty();
+      });
+
+      document.querySelectorAll('[data-pv]').forEach((button) =>
+        button.addEventListener('click', () => {
+          document.querySelectorAll('[data-pv]').forEach((other) => other.classList.toggle('on', other === button));
+          document.querySelectorAll('[data-pv-view]').forEach((view) => (view.hidden = view.dataset.pvView !== button.dataset.pv));
+        })
+      );
+
+      $('save').addEventListener('click', () => {
+        dirty = false;
+        $('savebar').hidden = true;
+        const toast = $('toast');
+        toast.hidden = false;
+        setTimeout(() => (toast.hidden = true), 2600);
+      });
+      $('discard').addEventListener('click', () => location.reload());
+
+      const show = bindStatePicker('default');
+      let googleConnected = false;
+
+      function applyState(state) {
+        googleConnected = state === 'indexed';
+        priv.checked = state === 'private';
+        published.checked = state !== 'unpublished';
+        indexable.checked = state !== 'hidden';
+        $('pub-badge').textContent = published.checked ? 'Published' : 'Draft';
+        $('pub-badge').className = published.checked ? 'badge badge-success-soft' : 'badge badge-muted';
+        const body = $('seo-body');
+        body.hidden = state === 'private';
+        body.classList.toggle('is-disabled', false);
+      }
+      document.addEventListener('statechange', (event) => applyState(event.detail));
+      applyState(new URLSearchParams(location.search).get('state') || 'default');
+
+      indexable.addEventListener('change', () => { show(indexable.checked ? (googleConnected ? 'indexed' : 'default') : 'hidden'); markDirty(); });
+      priv.addEventListener('change', () => show(priv.checked ? 'private' : 'default'));
+
+      function openPublishDialog() {
+        document.querySelectorAll('[data-pd]').forEach((node) => (node.hidden = node.dataset.pd !== (googleConnected ? 'connected' : 'none')));
+        $('pub-dialog').hidden = false;
+      }
+      published.addEventListener('change', () => {
+        if (published.checked) {
+          show(googleConnected ? 'indexed' : 'default');
+          openPublishDialog();
+          return;
+        }
+
+        show('unpublished');
+      });
+      $('st-publish').addEventListener('click', () => { show('unpublished'); setTimeout(() => { published.checked = true; show('default'); openPublishDialog(); }, 50); });
+      document.querySelectorAll('[data-close-pd]').forEach((button) => button.addEventListener('click', () => ($('pub-dialog').hidden = true)));
+      document.addEventListener('keydown', (event) => event.key === 'Escape' && ($('pub-dialog').hidden = true));
+      if (new URLSearchParams(location.search).get('dialog')) { if (new URLSearchParams(location.search).get('state') === 'indexed') googleConnected = true; openPublishDialog(); }
+
+      render();
+      if (location.hash === '' ) document.getElementById('seo').scrollIntoView({ block: 'start' });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>What search engines see · Course SEO prototype</title>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="app-theme.css" />
+    <link rel="stylesheet" href="proto.css" />
+    <link rel="stylesheet" href="seo.css" />
+    <script src="proto.js"></script>
+    <style>
+      body { background: var(--background); }
+      .wrapx { width: min(920px, 100% - 32px); margin: 0 auto; padding: 40px 0 120px; }
+      .tabsx { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin: 24px 0 20px; overflow-x: auto; }
+      .tabsx button { border: 0; background: none; font: inherit; font-size: 13.5px; padding: 8px 12px; color: var(--muted-foreground); border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; white-space: nowrap; }
+      .tabsx button.on { color: var(--foreground); border-bottom-color: var(--foreground); font-weight: 500; }
+      .pane[hidden] { display: none; }
+      .pane h3 { font-size: 15px; font-weight: 600; margin: 24px 0 6px; }
+      .pane h3:first-child { margin-top: 0; }
+      .pane p { font-size: 13.5px; color: var(--muted-foreground); line-height: 1.6; margin: 0 0 12px; max-width: 700px; }
+      .two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+      .two .cap { font-size: 12px; color: var(--muted-foreground); margin-bottom: 6px; }
+      .legend-k { display: flex; gap: 16px; font-size: 12.5px; color: var(--muted-foreground); margin-bottom: 8px; }
+      .legend-k span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+      .legend-k .a::before { background: color-mix(in oklab, var(--success) 30%, transparent); }
+      .legend-k .d::before { background: color-mix(in oklab, var(--destructive) 25%, transparent); }
+      .chat { border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px 18px; font-size: 14px; line-height: 1.6; max-width: 640px; }
+      .chat .q { font-weight: 500; margin-bottom: 10px; }
+      .chat .src { font-size: 12px; color: var(--muted-foreground); margin-top: 10px; }
+    </style>
+  </head>
+  <body>
+    <div class="wrapx">
+      <div class="frow" style="justify-content: space-between"><a class="pill" href="index.html">← Map</a><button class="icon-btn" data-theme-toggle aria-label="Toggle theme"></button></div>
+      <h1 class="page-title" style="font-size: 28px; margin-top: 16px">What search engines see</h1>
+      <p class="page-sub" style="max-width: 680px; line-height: 1.6">The public page for <b>Data Science with Python and Pandas</b> after the admin saved the AI-written search fields. Nothing here is a screen admins use; it shows what ClassroomIO renders for Google, social apps and AI assistants.</p>
+
+      <div class="tabsx" role="tablist">
+        <button data-tab="google" class="on">Google result</button>
+        <button data-tab="share">Shared link</button>
+        <button data-tab="head">Page &lt;head&gt;</button>
+        <button data-tab="jsonld">Structured data</button>
+        <button data-tab="sitemap">sitemap.xml</button>
+        <button data-tab="robots">robots.txt</button>
+        <button data-tab="llms">llms.txt &amp; AI</button>
+      </div>
+
+      <section class="pane" data-pane="google">
+        <div class="two">
+          <div><div class="cap">Today</div><div class="preview-box"><div class="serp">
+            <div class="site"><span class="fav">U</span><div><div class="sname">Udemy Test</div><div class="surl">https://udemy-test.myclassroomio.com › course › data-science-wit…</div></div></div>
+            <div class="stitle">Data Science with Python and Pandas</div>
+            <div class="sdesc">In this course you'll learn data science with Python and Pandas from scratch.</div>
+          </div></div></div>
+          <div><div class="cap">With this feature</div><div class="preview-box"><div class="serp">
+            <div class="site"><span class="fav">U</span><div><div class="sname">Udemy Test</div><div class="surl">https://udemy-test.myclassroomio.com › course › python-pandas-data-analysis</div></div></div>
+            <div class="stitle">Python &amp; Pandas for Data Analysis — Free Beginner Course | Udemy Test</div>
+            <div class="sdesc">Learn to clean, explore and chart real datasets with Python and Pandas. 6 hours, 24 hands-on lessons, a certificate when you finish. No experience needed.</div>
+            <div class="rich"><span><b>Free</b></span><span>Self-paced · 6 hours</span><span>English</span><span>Instructor: Ada Okafor</span></div>
+          </div></div></div>
+        </div>
+        <h3>Where each line comes from</h3>
+        <p><b>Title</b>: search title, else course title, then “| academy name”. <b>Description</b>: search description, else course description, trimmed at a word near 160 characters. <b>URL</b>: the course URL; the old timestamped link 301-redirects to it. <b>Price, length, language, instructor</b>: structured data built from the course, landing page and pricing. Google decides whether to show these extras; the course list rich result still uses this markup.</p>
+      </section>
+
+      <section class="pane" data-pane="share" hidden>
+        <div class="two">
+          <div><div class="cap">LinkedIn, Slack, WhatsApp, iMessage</div>
+            <div class="share"><div class="img" style="background-image: url('https://images.unsplash.com/photo-1526379095098-d400fd0bf935?w=1000&q=70&auto=format&fit=crop')"></div><div class="meta"><div class="host">udemy-test.myclassroomio.com</div><div class="ttl">Python &amp; Pandas for Data Analysis — Free Beginner Course</div><div class="dsc">Learn to clean, explore and chart real datasets with Python and Pandas.</div></div></div></div>
+          <div><div class="cap">X (summary_large_image)</div>
+            <div class="share" style="border-radius: 16px"><div class="img" style="background-image: url('https://images.unsplash.com/photo-1526379095098-d400fd0bf935?w=1000&q=70&auto=format&fit=crop')"></div><div class="meta"><div class="host">From udemy-test.myclassroomio.com</div><div class="ttl" style="font-size: 14px">Python &amp; Pandas for Data Analysis — Free Beginner Course</div></div></div></div>
+        </div>
+        <p style="margin-top: 14px">The share image falls back to the course cover, then to the academy's generated image. We serve it at 1200 × 630 from our image pipeline so it isn't cropped badly.</p>
+      </section>
+
+      <section class="pane" data-pane="head" hidden>
+        <div class="legend-k"><span class="a">Added or changed</span><span class="d">Removed</span></div>
+<pre class="code">&lt;head&gt;
+<span class="del">  &lt;title&gt;Data Science with Python and Pandas&lt;/title&gt;</span>
+<span class="add">  &lt;title&gt;Python &amp; Pandas for Data Analysis — Free Beginner Course | Udemy Test&lt;/title&gt;</span>
+<span class="del">  &lt;meta name="description" content="In this course you'll learn data science with Python and Pandas from scratch."&gt;</span>
+<span class="add">  &lt;meta name="description" content="Learn to clean, explore and chart real datasets with Python and Pandas. 6 hours, 24 hands-on…"&gt;</span>
+<span class="add">  &lt;meta name="robots" content="index, follow, max-image-preview:large"&gt;</span>
+<span class="del">  &lt;link rel="canonical" href="https://&lt;whatever host served it&gt;/course/data-science-with-python-and-pandas-1702919269375"&gt;</span>
+<span class="add">  &lt;link rel="canonical" href="https://udemy-test.myclassroomio.com/course/python-pandas-data-analysis"&gt;</span>
+<span class="add">  &lt;link rel="alternate" hreflang="en" href="https://udemy-test.myclassroomio.com/course/python-pandas-data-analysis"&gt;</span>
+
+  &lt;meta property="og:type" content="website"&gt;
+<span class="add">  &lt;meta property="og:title" content="Python &amp; Pandas for Data Analysis — Free Beginner Course"&gt;</span>
+<span class="add">  &lt;meta property="og:image" content="https://cdn…/og/course/8f2c….png"&gt;   <span class="cm">&lt;!-- 1200×630 --&gt;</span></span>
+<span class="add">  &lt;meta property="og:image:alt" content="Python &amp; Pandas for Data Analysis"&gt;</span>
+<span class="add">  &lt;meta property="og:locale" content="en_US"&gt;   <span class="cm">&lt;!-- from the course language, not hard-coded --&gt;</span></span>
+<span class="del">  &lt;meta name="twitter:site" content="@classroomio"&gt;</span>
+<span class="add">  &lt;meta name="twitter:site" content="@udemytest"&gt;   <span class="cm">&lt;!-- org's X handle if set, else omitted --&gt;</span></span>
+
+<span class="add">  &lt;meta name="google-site-verification" content="…"&gt;   <span class="cm">&lt;!-- only when Search Console is connected --&gt;</span></span>
+<span class="add">  &lt;script type="application/ld+json"&gt;{ Course, BreadcrumbList }&lt;/script&gt;</span>
+&lt;/head&gt;</pre>
+        <h3>Other pages that change</h3>
+        <p><b>Academy home</b>: org search title/description, <code>Organization</code> + <code>WebSite</code> JSON-LD. <b>Catalog</b>: <code>ItemList</code> of courses for the course-list rich result. <b>Learning paths</b>: same search card as courses. <b>Public lessons</b>: canonical points at the lesson itself (today it points at a URL that redirects). <b>Sign-in, enroll, verify, dashboard</b>: <code>noindex</code>.</p>
+      </section>
+
+      <section class="pane" data-pane="jsonld" hidden>
+        <p>Today's markup only has name, description, provider and image. We add what Google's course docs and AI answers use, all derived from data the admin already entered. Nothing extra to fill in.</p>
+<pre class="code">{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Python &amp; Pandas for Data Analysis",
+  "description": "Learn to clean, explore and chart real datasets…",
+  "url": "https://udemy-test.myclassroomio.com/course/python-pandas-data-analysis",
+  "image": "https://cdn…/og/course/8f2c….png",
+  "provider": { "@type": "Organization", "name": "Udemy Test", "sameAs": "https://udemy-test.myclassroomio.com" },
+<span class="add">  "inLanguage": "en",</span>
+<span class="add">  "teaches": ["Cleaning data with Pandas", "Exploratory analysis", "Charts with Matplotlib", …],   <span class="cm">// landing page goals</span></span>
+<span class="add">  "coursePrerequisites": "Basic Python",                                                          <span class="cm">// landing page requirements</span></span>
+<span class="add">  "educationalCredentialAwarded": "Certificate of completion",                                     <span class="cm">// if certificates are on</span></span>
+<span class="add">  "instructor": { "@type": "Person", "name": "Ada Okafor" },</span>
+<span class="add">  "offers": { "@type": "Offer", "category": "Free", "price": 0, "priceCurrency": "USD" },</span>
+<span class="add">  "hasCourseInstance": { "@type": "CourseInstance", "courseMode": "Online", "courseWorkload": "PT6H" },</span>
+<span class="add">  "aggregateRating": { "@type": "AggregateRating", "ratingValue": 4.8, "ratingCount": 37 }    <span class="cm">// only real student reviews, never landing-page testimonials</span></span>
+}</pre>
+      </section>
+
+      <section class="pane" data-pane="sitemap" hidden>
+        <p>Served per academy at <code>/sitemap.xml</code> on its own host (subdomain or verified custom domain). Only published, non-private, indexable courses and paths. <code>lastmod</code> changes only when the page content changes, as Google asks.</p>
+<pre class="code">&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"&gt;
+  &lt;url&gt;&lt;loc&gt;https://udemy-test.myclassroomio.com/&lt;/loc&gt;&lt;lastmod&gt;2026-11-30&lt;/lastmod&gt;&lt;/url&gt;
+  &lt;url&gt;&lt;loc&gt;https://udemy-test.myclassroomio.com/courses&lt;/loc&gt;&lt;lastmod&gt;2026-12-08&lt;/lastmod&gt;&lt;/url&gt;
+  &lt;url&gt;
+    &lt;loc&gt;https://udemy-test.myclassroomio.com/course/python-pandas-data-analysis&lt;/loc&gt;
+    &lt;lastmod&gt;2026-12-08&lt;/lastmod&gt;
+    &lt;image:image&gt;&lt;image:loc&gt;https://cdn…/og/course/8f2c….png&lt;/image:loc&gt;&lt;/image:image&gt;
+  &lt;/url&gt;
+  &lt;url&gt;&lt;loc&gt;https://udemy-test.myclassroomio.com/course/modern-web-development&lt;/loc&gt;&lt;lastmod&gt;2026-10-02&lt;/lastmod&gt;&lt;/url&gt;
+  <span class="cm">&lt;!-- …published public courses, learning paths, public lessons --&gt;</span>
+  <span class="cm">&lt;!-- never: private, unpublished, hidden-from-search, other orgs' courses --&gt;</span>
+&lt;/urlset&gt;</pre>
+      </section>
+
+      <section class="pane" data-pane="robots" hidden>
+        <div class="two">
+          <div><div class="cap">Today (same static file for every academy)</div>
+<pre class="code">User-agent: *
+Disallow:
+Disallow: /cgi-bin/</pre></div>
+          <div><div class="cap">With this feature (per academy)</div>
+<pre class="code">User-agent: *
+Allow: /
+Disallow: /login
+Disallow: /signup
+Disallow: /forgot
+Disallow: /onboarding
+Disallow: /invite/
+Disallow: /lms
+Disallow: /org/
+Disallow: /home
+Disallow: /courses/      <span class="cm"># admin course pages; /courses (catalog) stays open</span>
+Disallow: /paths/
+Disallow: /cohorts/
+Disallow: /course/*/enroll
+
+Sitemap: https://udemy-test.myclassroomio.com/sitemap.xml</pre></div>
+        </div>
+        <p style="margin-top: 14px">When the admin turns off “Let search engines index my academy”, it becomes <code>User-agent: * / Disallow: /</code> and every page also gets <code>noindex</code>.</p>
+      </section>
+
+      <section class="pane" data-pane="llms" hidden>
+<pre class="code"># Udemy Test
+
+&gt; Practical courses in React, Python and data science, taught by working engineers.
+
+## Courses
+- [Python &amp; Pandas for Data Analysis](https://udemy-test.myclassroomio.com/course/python-pandas-data-analysis): Learn to clean, explore and chart real datasets. Free, self-paced, 6 hours.
+- [Modern Web Development with React](https://udemy-test.myclassroomio.com/course/modern-web-development): …
+
+## Learning paths
+- [Frontend Engineer](https://udemy-test.myclassroomio.com/learning-paths/frontend-engineer): …</pre>
+        <h3>What an assistant can then answer</h3>
+        <div class="chat"><div class="q">Is there a free beginner course on Pandas?</div>Yes. <b>Python &amp; Pandas for Data Analysis</b> by Udemy Test is free and self-paced, about 6 hours across 24 lessons, with a certificate at the end. It covers cleaning, exploring and charting real datasets.<div class="src">Source: udemy-test.myclassroomio.com</div></div>
+      </section>
+    </div>
+
+    <script>
+      const tabs = document.querySelectorAll('[data-tab]');
+      const open = (name) => {
+        tabs.forEach((tab) => tab.classList.toggle('on', tab.dataset.tab === name));
+        document.querySelectorAll('[data-pane]').forEach((pane) => (pane.hidden = pane.dataset.pane !== name));
+      };
+      tabs.forEach((tab) => tab.addEventListener('click', () => { open(tab.dataset.tab); history.replaceState(null, '', `#${tab.dataset.tab}`); }));
+      const initial = location.hash.slice(1);
+      if (initial && document.querySelector(`[data-tab="${initial}"]`)) open(initial);
+    </script>
+  </body>
+</html>
