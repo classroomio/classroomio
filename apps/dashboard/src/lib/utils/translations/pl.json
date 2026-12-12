@@ -1521,7 +1521,7 @@
         "revoked_title": "Certyfikat unieważniony",
         "revoked_message": "{org} unieważnił(a) ten certyfikat. Nie można go już pobrać, a jego publiczna strona pokazuje go jako unieważniony.",
         "expired_message": "Ten certyfikat wygasł. Nadal możesz go pobrać. Ukończ odnowienie, aby otrzymać nowy certyfikat z nowym kodem.",
-        "request_description": "Twój instruktor nie włączył certyfikatu dla tego kursu. Poproś o niego, a damy mu znać.",
+        "request_description": "Certyfikat dla tego kursu nie jest jeszcze dostępny. Poproś o niego, a damy znać Twojemu instruktorowi.",
         "request_button": "Poproś o certyfikat",
         "requested_button": "Wysłano prośbę",
         "requested_description": "Poprosiłeś o ten certyfikat. Twój instruktor został powiadomiony.",

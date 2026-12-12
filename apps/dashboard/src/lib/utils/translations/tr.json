@@ -5154,7 +5154,7 @@
         "revoked_title": "Sertifika iptal edildi",
         "revoked_message": "{org} bu sertifikayı iptal etti. Artık indirilemez ve herkese açık sayfasında iptal edilmiş olarak gösterilir.",
         "expired_message": "Bu sertifikanın süresi doldu. Yine de indirebilirsin. Yeni kodlu yeni bir sertifika almak için yenilemeyi tamamla.",
-        "request_description": "Eğitmeniniz bu kurs için sertifikayı etkinleştirmedi. Talep edin, onlara haber verelim.",
+        "request_description": "Bu kursun sertifikası henüz kullanılamıyor. Talep edin, eğitmeninize haber verelim.",
         "request_button": "Sertifika talep et",
         "requested_button": "Talep edildi",
         "requested_description": "Bu sertifikayı talep ettiniz. Eğitmeninize bildirildi.",

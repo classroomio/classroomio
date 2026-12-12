@@ -1521,7 +1521,7 @@
         "revoked_title": "Certificado revogado",
         "revoked_message": "{org} revogou este certificado. Ele não pode mais ser baixado, e sua página pública o mostra como revogado.",
         "expired_message": "Este certificado expirou. Você ainda pode baixá-lo. Conclua a renovação para obter um novo certificado com um novo código.",
-        "request_description": "Seu instrutor não ativou o certificado deste curso. Solicite-o e nós avisaremos.",
+        "request_description": "O certificado deste curso ainda não está disponível. Solicite-o e avisaremos seu instrutor.",
         "request_button": "Solicitar certificado",
         "requested_button": "Solicitado",
         "requested_description": "Você solicitou este certificado. Seu instrutor foi notificado.",

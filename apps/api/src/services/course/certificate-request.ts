@@ -14,6 +14,7 @@ import { getOrganizationAdminEmails, getOrganizationById } from '@cio/db/queries
 import type { TCourseCertificateRequest } from '@cio/db/types';
 import { ROLE } from '@cio/utils/constants';
 
+import { isRedisConfigured } from '@cio/jobs';
 import { enqueueTransactionalEmail } from '@api/services/jobs/email-jobs';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { orgHasCertificatesEnabled } from './certificate-plan';
@@ -54,7 +55,10 @@ async function assertCourseStudent(courseId: string, profileId: string): Promise
   }
 }
 
-/** Queues the request email for every org admin. Returns whether all of them were queued. */
+/**
+ * Queues the request email for every verified org admin. Returns whether all of them were queued; false when the
+ * email queue is not configured, so the request stays pending until it is.
+ */
 async function notifyOrgAdmins(input: {
   requestId: string;
   orgId: string;
@@ -63,6 +67,8 @@ async function notifyOrgAdmins(input: {
   profileId: string;
   reason: TCertificateRequestReason;
 }): Promise<boolean> {
+  if (!isRedisConfigured()) return false;
+
   const org = await getOrganizationById(input.orgId);
   if (!org) return false;
 

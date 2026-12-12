@@ -39,4 +39,15 @@ describe('certificateRequestedEmail', () => {
     expect(rendered).toContain('Intro &lt;b&gt;Course&lt;/b&gt;');
     expect(rendered).not.toContain('Intro <b>Course</b>');
   });
+
+  it('escapes quotes in the action link', () => {
+    const rendered = render({
+      ...baseFields,
+      reason: 'PLAN',
+      actionUrl: 'https://app.example.com/org/a"b?upgrade=true'
+    });
+
+    expect(rendered).toContain('href="https://app.example.com/org/a&quot;b?upgrade=true"');
+    expect(rendered).not.toContain('org/a"b');
+  });
 });

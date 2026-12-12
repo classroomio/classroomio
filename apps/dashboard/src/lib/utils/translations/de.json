@@ -1521,7 +1521,7 @@
         "revoked_title": "Zertifikat widerrufen",
         "revoked_message": "{org} hat dieses Zertifikat widerrufen. Es kann nicht mehr heruntergeladen werden, und seine öffentliche Seite zeigt es als widerrufen an.",
         "expired_message": "Dieses Zertifikat ist abgelaufen. Du kannst es weiterhin herunterladen. Schließe die Erneuerung ab, um ein neues Zertifikat mit einem neuen Code zu erhalten.",
-        "request_description": "Deine Lehrkraft hat das Zertifikat für diesen Kurs nicht aktiviert. Fordere es an, und wir geben Bescheid.",
+        "request_description": "Das Zertifikat für diesen Kurs ist noch nicht verfügbar. Fordere es an, und wir geben deiner Lehrkraft Bescheid.",
         "request_button": "Zertifikat anfordern",
         "requested_button": "Angefordert",
         "requested_description": "Du hast dieses Zertifikat angefordert. Deine Lehrkraft wurde benachrichtigt.",

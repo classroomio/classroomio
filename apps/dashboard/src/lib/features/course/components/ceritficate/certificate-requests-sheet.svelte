@@ -48,9 +48,11 @@
     void certificateRequestApi.listRequests(courseId, 1);
   }
 
-  function changePage(nextPage: number) {
+  async function changePage(nextPage: number) {
+    const applied = await certificateRequestApi.listRequests(courseId, nextPage);
+    if (!applied) return;
+
     currentPage = nextPage;
-    void certificateRequestApi.listRequests(courseId, nextPage);
   }
 
   function refresh() {

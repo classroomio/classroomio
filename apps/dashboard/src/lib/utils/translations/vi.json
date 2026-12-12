@@ -1521,7 +1521,7 @@
         "revoked_title": "Chứng chỉ đã bị thu hồi",
         "revoked_message": "{org} đã thu hồi chứng chỉ này. Chứng chỉ không thể tải xuống nữa và trang công khai của nó hiển thị là đã bị thu hồi.",
         "expired_message": "Chứng chỉ này đã hết hạn. Bạn vẫn có thể tải xuống. Hoàn tất gia hạn để nhận chứng chỉ mới với mã mới.",
-        "request_description": "Giảng viên của bạn chưa bật chứng chỉ cho khóa học này. Hãy gửi yêu cầu và chúng tôi sẽ báo cho họ.",
+        "request_description": "Chứng chỉ của khóa học này chưa có sẵn. Hãy gửi yêu cầu và chúng tôi sẽ báo cho giảng viên của bạn.",
         "request_button": "Yêu cầu chứng chỉ",
         "requested_button": "Đã yêu cầu",
         "requested_description": "Bạn đã yêu cầu chứng chỉ này. Giảng viên của bạn đã được thông báo.",

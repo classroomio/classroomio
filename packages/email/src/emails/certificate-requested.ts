@@ -18,6 +18,7 @@ export const certificateRequestedEmail = defineEmail({
     const orgName = escapeHtml(fields.orgName);
     const courseName = escapeHtml(fields.courseName);
     const studentFullname = escapeHtml(fields.studentFullname);
+    const actionUrl = escapeHtml(fields.actionUrl);
     const isPlanLimit = fields.reason === 'PLAN';
     const explanation = isPlanLimit
       ? `Certificates are not included in <strong>${orgName}</strong>'s Free plan. Upgrade to turn on certificates for your courses.`
@@ -28,7 +29,7 @@ export const certificateRequestedEmail = defineEmail({
       <p><strong>${studentFullname}</strong> wants a certificate for <strong>${courseName}</strong>, but certificates are not available for this course yet.</p>
       <p>${explanation}</p>
       <div>
-        <a class="button" href="${fields.actionUrl}">${buttonLabel}</a>
+        <a class="button" href="${actionUrl}">${buttonLabel}</a>
       </div>
     `;
 

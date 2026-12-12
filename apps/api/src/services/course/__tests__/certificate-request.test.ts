@@ -13,7 +13,8 @@ const mocks = vi.hoisted(() => ({
   getOrganizationById: vi.fn(),
   getOrganizationAdminEmails: vi.fn(),
   getProfilesByIds: vi.fn(),
-  enqueueTransactionalEmail: vi.fn()
+  enqueueTransactionalEmail: vi.fn(),
+  isRedisConfigured: vi.fn()
 }));
 
 vi.mock('@cio/db/queries/course/course', () => ({
@@ -33,6 +34,7 @@ vi.mock('@cio/db/queries/organization', () => ({
 }));
 vi.mock('@cio/db/queries/auth/profile', () => ({ getProfilesByIds: mocks.getProfilesByIds }));
 vi.mock('@cio/core/config/dashboard-url', () => ({ getAppBaseUrl: () => 'https://app.example.com' }));
+vi.mock('@cio/jobs', () => ({ isRedisConfigured: mocks.isRedisConfigured }));
 vi.mock('@api/services/jobs/email-jobs', () => ({ enqueueTransactionalEmail: mocks.enqueueTransactionalEmail }));
 vi.mock('../certificate-plan', () => ({ orgHasCertificatesEnabled: mocks.orgHasCertificatesEnabled }));
 
@@ -61,6 +63,7 @@ function givenCourse(isDownloadable: boolean) {
 describe('requestCourseCertificate', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.isRedisConfigured.mockReturnValue(true);
     mocks.getCourseProgress.mockResolvedValue({ roleId: ROLE.STUDENT });
     mocks.getCourseCertificateRequest.mockResolvedValue(null);
     mocks.getCourseOrganizationId.mockResolvedValue('org-1');
@@ -101,6 +104,18 @@ describe('requestCourseCertificate', () => {
         fields: expect.objectContaining({ reason: 'PLAN', actionUrl: 'https://app.example.com/org/acme?upgrade=true' })
       })
     );
+  });
+
+  it('keeps the request pending when the email queue is not configured', async () => {
+    givenCourse(true);
+    mocks.orgHasCertificatesEnabled.mockResolvedValue(false);
+    mocks.isRedisConfigured.mockReturnValue(false);
+
+    const result = await requestCourseCertificate(COURSE_ID, STUDENT_ID);
+
+    expect(result).toEqual({ requestedAt: '2026-12-12 10:00:00+00' });
+    expect(mocks.enqueueTransactionalEmail).not.toHaveBeenCalled();
+    expect(mocks.markCourseCertificateRequestNotified).not.toHaveBeenCalled();
   });
 
   it('asks admins to turn certificates on when a paid course has them off', async () => {

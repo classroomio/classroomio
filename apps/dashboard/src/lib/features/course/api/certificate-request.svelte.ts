@@ -54,6 +54,8 @@ export class CertificateRequestApi extends BaseApiWithErrors {
       onSuccess: (response) => {
         if (courseId !== this.activeCourseId) return;
 
+        this.statusSeq += 1;
+        this.isStatusLoading = false;
         this.requestedAt = response.data.requestedAt;
         snackbar.success('course.navItem.certificates.request_success');
       },
@@ -65,8 +67,10 @@ export class CertificateRequestApi extends BaseApiWithErrors {
     this.isRequesting = false;
   }
 
-  async listRequests(courseId: string, page = 1) {
+  /** Loads one page of the course's requests. Resolves true when that page replaced the list. */
+  async listRequests(courseId: string, page = 1): Promise<boolean> {
     const listSeq = ++this.listSeq;
+    let applied = false;
 
     await this.execute<ListCertificateRequestsRequest>({
       requestFn: () =>
@@ -80,6 +84,7 @@ export class CertificateRequestApi extends BaseApiWithErrors {
 
         this.requests = response.data;
         this.pagination = response.pagination;
+        applied = true;
       },
       onError: () => {
         if (listSeq !== this.listSeq) return;
@@ -88,6 +93,8 @@ export class CertificateRequestApi extends BaseApiWithErrors {
         snackbar.error('course.navItem.certificates.requests_load_error');
       }
     });
+
+    return applied;
   }
 
   resetRequests() {

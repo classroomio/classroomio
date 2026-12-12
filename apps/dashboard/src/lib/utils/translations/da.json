@@ -1521,7 +1521,7 @@
         "revoked_title": "Certifikat tilbagekaldt",
         "revoked_message": "{org} har tilbagekaldt dette certifikat. Det kan ikke længere downloades, og dets offentlige side viser det som tilbagekaldt.",
         "expired_message": "Dette certifikat er udløbet. Du kan stadig downloade det. Gennemfør fornyelsen for at få et nyt certifikat med en ny kode.",
-        "request_description": "Din underviser har ikke aktiveret certifikatet for dette kursus. Anmod om det, så giver vi dem besked.",
+        "request_description": "Certifikatet for dette kursus er ikke tilgængeligt endnu. Anmod om det, så giver vi din underviser besked.",
         "request_button": "Anmod om certifikat",
         "requested_button": "Anmodet",
         "requested_description": "Du har anmodet om dette certifikat. Din underviser har fået besked.",

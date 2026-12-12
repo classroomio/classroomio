@@ -5299,7 +5299,7 @@
         "revoked_title": "Certificate revoked",
         "revoked_message": "{org} revoked this certificate. It can no longer be downloaded, and its public page shows it as revoked.",
         "expired_message": "This certificate has expired. You can still download it. Complete the renewal to get a new certificate with a new code.",
-        "request_description": "Your instructor hasn't enabled the certificate for this course. Request it and we'll let them know.",
+        "request_description": "The certificate for this course isn't available yet. Request it and we'll let your instructor know.",
         "request_button": "Request certificate",
         "requested_button": "Requested",
         "requested_description": "You requested this certificate. Your instructor has been notified.",

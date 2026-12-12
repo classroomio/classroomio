@@ -5154,7 +5154,7 @@
         "revoked_title": "Certificato revocato",
         "revoked_message": "{org} ha revocato questo certificato. Non può più essere scaricato e la sua pagina pubblica lo mostra come revocato.",
         "expired_message": "Questo certificato è scaduto. Puoi comunque scaricarlo. Completa il rinnovo per ottenere un nuovo certificato con un nuovo codice.",
-        "request_description": "Il tuo istruttore non ha abilitato il certificato per questo corso. Richiedilo e glielo faremo sapere.",
+        "request_description": "Il certificato di questo corso non è ancora disponibile. Richiedilo e lo faremo sapere al tuo istruttore.",
         "request_button": "Richiedi certificato",
         "requested_button": "Richiesto",
         "requested_description": "Hai richiesto questo certificato. Il tuo istruttore è stato avvisato.",
