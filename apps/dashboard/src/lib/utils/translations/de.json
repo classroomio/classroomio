@@ -3842,7 +3842,17 @@
       "compliance": {
         "title": "Compliance",
         "due_date": "Fällig",
-        "valid_until": "Gültig bis"
+        "valid_until": "Gültig bis",
+        "line": {
+          "due": "Fällig {date}",
+          "valid_until": "Gültig bis {date}",
+          "days_left": "{count, plural, one {# Tag verbleibend} other {# Tage verbleibend}}",
+          "was_due": "War fällig am {date}",
+          "grace_ends": "Nachfrist endet {date}",
+          "overdue_since": "Überfällig seit {date}",
+          "waived": "Befreit",
+          "waived_was_due": "Befreit · war fällig am {date}"
+        }
       },
       "progress": {
         "title": "Ihr Fortschritt",

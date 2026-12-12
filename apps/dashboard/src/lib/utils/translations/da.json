@@ -3842,7 +3842,17 @@
       "compliance": {
         "title": "Overholdelse",
         "due_date": "Forfalder",
-        "valid_until": "Gælder indtil kl"
+        "valid_until": "Gælder indtil kl",
+        "line": {
+          "due": "Frist {date}",
+          "valid_until": "Gyldig til {date}",
+          "days_left": "{count, plural, one {# dag tilbage} other {# dage tilbage}}",
+          "was_due": "Havde frist {date}",
+          "grace_ends": "henstand slutter {date}",
+          "overdue_since": "Forfalden siden {date}",
+          "waived": "Fritaget",
+          "waived_was_due": "Fritaget · havde frist {date}"
+        }
       },
       "progress": {
         "title": "Dine fremskridt",

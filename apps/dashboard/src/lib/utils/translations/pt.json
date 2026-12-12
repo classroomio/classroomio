@@ -3842,7 +3842,17 @@
       "compliance": {
         "title": "Conformidade",
         "due_date": "Vencimento",
-        "valid_until": "Válido até"
+        "valid_until": "Válido até",
+        "line": {
+          "due": "Prazo {date}",
+          "valid_until": "Válido até {date}",
+          "days_left": "{count, plural, one {# dia restante} other {# dias restantes}}",
+          "was_due": "O prazo era {date}",
+          "grace_ends": "a carência termina em {date}",
+          "overdue_since": "Em atraso desde {date}",
+          "waived": "Dispensado",
+          "waived_was_due": "Dispensado · o prazo era {date}"
+        }
       },
       "progress": {
         "title": "Seu progresso",

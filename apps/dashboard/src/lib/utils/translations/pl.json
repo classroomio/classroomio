@@ -3842,7 +3842,17 @@
       "compliance": {
         "title": "Zgodność",
         "due_date": "Termin",
-        "valid_until": "Ważne do"
+        "valid_until": "Ważne do",
+        "line": {
+          "due": "Termin {date}",
+          "valid_until": "Ważne do {date}",
+          "days_left": "{count, plural, one {Pozostał # dzień} few {Pozostały # dni} many {Pozostało # dni} other {Pozostało # dnia}}",
+          "was_due": "Termin minął {date}",
+          "grace_ends": "okres karencji kończy się {date}",
+          "overdue_since": "Po terminie od {date}",
+          "waived": "Zwolniony",
+          "waived_was_due": "Zwolniony · termin był {date}"
+        }
       },
       "progress": {
         "title": "Twój postęp",

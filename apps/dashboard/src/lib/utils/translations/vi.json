@@ -3842,7 +3842,17 @@
       "compliance": {
         "title": "Tuân thủ",
         "due_date": "Hạn",
-        "valid_until": "Có hiệu lực cho đến khi"
+        "valid_until": "Có hiệu lực cho đến khi",
+        "line": {
+          "due": "Hạn {date}",
+          "valid_until": "Có hiệu lực đến {date}",
+          "days_left": "{count, plural, other {Còn # ngày}}",
+          "was_due": "Đã đến hạn vào {date}",
+          "grace_ends": "thời gian gia hạn kết thúc {date}",
+          "overdue_since": "Quá hạn từ {date}",
+          "waived": "Được miễn",
+          "waived_was_due": "Được miễn · đã đến hạn vào {date}"
+        }
       },
       "progress": {
         "title": "Tiến độ của bạn",

@@ -2663,7 +2663,17 @@
       "compliance": {
         "title": "Uyumluluk",
         "due_date": "Due",
-        "valid_until": "Şu tarihe kadar geçerlidir"
+        "valid_until": "Şu tarihe kadar geçerlidir",
+        "line": {
+          "due": "Son tarih {date}",
+          "valid_until": "{date} tarihine kadar geçerli",
+          "days_left": "{count, plural, other {# gün kaldı}}",
+          "was_due": "Son tarih {date} idi",
+          "grace_ends": "ek süre {date} tarihinde bitiyor",
+          "overdue_since": "{date} tarihinden beri gecikmiş",
+          "waived": "Muaf",
+          "waived_was_due": "Muaf · son tarih {date} idi"
+        }
       },
       "content_count": {
         "lessons": "{count} dersler",
