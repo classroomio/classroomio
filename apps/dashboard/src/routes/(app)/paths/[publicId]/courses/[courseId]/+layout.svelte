@@ -28,7 +28,8 @@
   import { get } from 'svelte/store';
   import { page } from '$app/state';
   import { profile } from '$lib/utils/store/user';
-  import { currentOrg, isOrgAdmin } from '$lib/utils/store/org';
+  import { currentOrg, isOrgAdmin, orgs } from '$lib/utils/store/org';
+  import { switchToOwnerOrg } from '$features/org/utils/owner-org';
   import { isCourseLearnerView, isOrgStudent } from '$lib/utils/store/app';
   import { isMobileStore } from '@cio/ui/hooks/is-mobile.svelte';
   import { CourseMobileBottomNav } from '$features/course/components/mobile';
@@ -81,6 +82,13 @@
 
       void courseApi.ensureCourse(courseId, profileId);
     });
+  });
+
+  $effect(() => {
+    const courseId = data.courseId;
+    if (!courseId || courseApi.course?.id !== courseId) return;
+
+    switchToOwnerOrg(courseApi.course?.group?.organizationId, $currentOrg.id, $orgs);
   });
 
   const isCourseReady = $derived.by(() => {
