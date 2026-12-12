@@ -115,14 +115,24 @@ describe('getLearnerComplianceLine', () => {
 
   it('falls back to the due date for an expiring record without a validity date', () => {
     const dueDate = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString();
-    const line = getLearnerComplianceLine({ status: 'expiring_soon', dueDate, validUntil: null }, 0, formatters);
+    const line = getLearnerComplianceLine(
+      { status: 'expiring_soon', dueDate, validUntil: null },
+      0,
+      new Date(),
+      formatters
+    );
 
     expect(line).toBe(`due:${dueDate.slice(0, 10)} · days_left:3`);
   });
 
   it('shows the validity date and days left when the record has one', () => {
     const validUntil = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString();
-    const line = getLearnerComplianceLine({ status: 'expiring_soon', dueDate: null, validUntil }, 0, formatters);
+    const line = getLearnerComplianceLine(
+      { status: 'expiring_soon', dueDate: null, validUntil },
+      0,
+      new Date(),
+      formatters
+    );
 
     expect(line).toBe(`valid_until:${validUntil.slice(0, 10)} · days_left:2`);
   });

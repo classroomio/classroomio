@@ -289,9 +289,17 @@
     return { href: coursesListPath, label: $t('course.sidebar.identity.back_to_list') };
   });
 
-  const learnerComplianceRecord = $derived(
-    isStudent && isComplianceCourse ? complianceApi.learnerHistory?.currentRecord : null
-  );
+  const DAY_COUNT_REFRESH_MS = 5 * 60 * 1000;
+  let now = $state(new Date());
+
+  const learnerComplianceRecord = $derived.by(() => {
+    if (!isStudent || !isComplianceCourse) return null;
+
+    const record = complianceApi.learnerHistory?.currentRecord;
+    const isCurrentLearnerRecord = record?.courseId === courseApi.course?.id && record?.profileId === $profile.id;
+
+    return isCurrentLearnerRecord ? record : null;
+  });
   const complianceStatusLabel = $derived(
     learnerComplianceRecord ? $t(`course.navItem.compliance.status.${learnerComplianceRecord.status}`) : ''
   );
@@ -302,7 +310,7 @@
     const gracePeriodDays =
       courseApi.course?.compliance?.gracePeriodDays ?? DEFAULT_COMPLIANCE_SETTINGS.gracePeriodDays;
 
-    return getLearnerComplianceLine(learnerComplianceRecord, gracePeriodDays, {
+    return getLearnerComplianceLine(learnerComplianceRecord, gracePeriodDays, now, {
       formatDate: (value) => new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(new Date(value)),
       translate: (key, values) => $t(key, values)
     });
@@ -432,6 +440,14 @@
     failed: hasStudentPathFailed || (!isStudentPathMissing && !studentPathNodes && switcherApi.failed),
     onOpen: loadSwitcherOptions,
     onSearch: isStudent ? undefined : (search) => void switcherApi.searchOrgCourses(search)
+  });
+
+  $effect(() => {
+    if (!learnerComplianceRecord) return;
+
+    const timer = setInterval(() => (now = new Date()), DAY_COUNT_REFRESH_MS);
+
+    return () => clearInterval(timer);
   });
 
   $effect(() => {

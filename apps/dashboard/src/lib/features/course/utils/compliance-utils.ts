@@ -181,7 +181,7 @@ export function getGraceEndsAt(dueDate: string | null, gracePeriodDays: number):
   return new Date(due.getTime() + gracePeriodDays * 24 * 60 * 60 * 1000);
 }
 
-export function getDaysUntil(value: string | null, now: Date = new Date()): number | null {
+export function getDaysUntil(value: string | null, now: Date): number | null {
   if (!value) return null;
 
   const target = new Date(value);
@@ -193,6 +193,7 @@ export function getDaysUntil(value: string | null, now: Date = new Date()): numb
 export function getLearnerComplianceLine(
   record: LearnerComplianceLine,
   gracePeriodDays: number,
+  now: Date,
   { formatDate, translate }: LearnerComplianceFormatters
 ) {
   const key = (suffix: string) => `course.sidebar.compliance.line.${suffix}`;
@@ -206,7 +207,7 @@ export function getLearnerComplianceLine(
   }
 
   if (record.status === 'expiring_soon') {
-    const days = getDaysUntil(record.validUntil ?? record.dueDate);
+    const days = getDaysUntil(record.validUntil ?? record.dueDate, now);
 
     return [
       valid ? translate(key('valid_until'), { date: valid }) : due && translate(key('due'), { date: due }),
