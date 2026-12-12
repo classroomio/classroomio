@@ -86,7 +86,7 @@ In `features/course/pages/settings.svelte`, a new `SettingsCard` after General, 
 
 **Status line** (one line, top of the card), one of:
 
-- `In your sitemap · added {date} · not on Google yet` + link "Connect Search Console to track it" (not connected).
+- `In your sitemap · added {date} · Google status unknown` + link "Connect Search Console to see it" (not connected). Without an inspection result we can't know whether Google already has the page, so we never say it doesn't.
 - `On Google · indexed {date} · {impressions} impressions, {clicks} clicks in 28 days` (connected and indexed).
 - `Found by Google, not indexed yet` / `Crawled, not indexed` (connected; links to Inspect).
 - `Not published` — "We add it to your sitemap and notify search engines when you publish."
@@ -304,7 +304,7 @@ New tables:
 - `search_console_connection` — `organization_id` (unique), `google_email`, `refresh_token_encrypted`, `property_url`, `status` (`connecting` | `connected` | `error`), `error_step`, `verified_at`, `sitemap_submitted_at`, `last_synced_at`, timestamps.
 - `search_index_status` — `organization_id`, `entity_type`, `entity_id`, `url`, `verdict`, `coverage_state`, `last_crawl_time`, `clicks_28d`, `impressions_28d`, `position_28d`, `checked_at`; unique (`entity_type`, `entity_id`).
 
-Sitemap `lastmod` uses the existing `updated_at` of the course or path; no new timestamp column.
+Sitemap `lastmod` for a course is the newest of `course.updated_at` and the `updated_at` of its sections, lessons, exercises and activities. Every write to the outline (create, update, delete, reorder, move) also bumps `course.updated_at`, because a plain max misses deletes and reorders (see `queries/course/content-timestamp.ts`). Lesson, exercise and block services already call `touchCourseUpdatedAt`; `createCourseSection`, `updateCourseSectionService`, `deleteCourseSectionService`, `reorderCourseSections` and `reorderCourseContent` don't yet. A path's `lastmod` is the newest of `learning_path.updated_at` and its courses' `lastmod`; adding, removing or reordering path courses bumps `learning_path.updated_at`. All these tables already have `updated_at`; no new column.
 
 Course language: if no course-level language exists when this ships, use the org locale and note it in Open Questions.
 
@@ -375,7 +375,7 @@ Add the `v1-mcp-usage.ts` mappings, OpenAPI docs, `apps/docs/content/docs/api/` 
 ### Security
 
 - Trust boundaries: Google OAuth tokens (encrypted at rest, admin-only routes, `state` bound to org and user and single-use, revoke on disconnect and when the connecting admin loses the admin role), user-controlled URLs (canonical, image) through `isAllowedHref` and https-only, the pasted verification tag (token extracted and pattern-checked, never rendered as HTML), host-based org resolution for the public files.
-- Tenant isolation is the core of §14: tests that org B's course 404s on org A's host and is absent from org A's sitemap and llms.txt.
+- Tenant isolation is the core of §14: tests that org A's host never renders org B's course (public: 301 to org B's canonical host; otherwise 404) and that it is absent from org A's sitemap and llms.txt.
 - Private courses: tests that a private course is absent from sitemap, llms.txt, JSON-LD lists, IndexNow pings and the Search Console course table, and that the SEO card shows the private notice.
 - Google OAuth app verification: `webmasters` is a sensitive scope class to confirm in the Cloud Console. Unverified apps are capped at 100 users, so Google's verification must be done before launch.
 
@@ -394,7 +394,7 @@ Ship as three PRs, each with its own migration and parity.
 - Changing a slug 301-redirects old URLs (course page and lessons), updates the sitemap and pings IndexNow for both URLs.
 - Turning off Show in search engines adds `noindex`, removes the course from the sitemap and llms.txt; the link still works.
 - A private course never appears in the sitemap, llms.txt, catalog JSON-LD, IndexNow or the Search Console table, and its card shows the private notice.
-- Org B's course returns 404 on org A's host.
+- Org A's host never renders org B's course: a public course of org B 301-redirects to the same path on org B's canonical host, and a non-public one returns 404.
 - With a verified custom domain, the subdomain 301-redirects path-for-path and canonical uses the custom domain.
 - robots.txt differs per academy, lists the sitemap, and is `Disallow: /` on the admin host and on academies with the switch off.
 - Connect with Google verifies the site, adds the property and submits the sitemap; a failed step is reported with retry; disconnect revokes the token.
