@@ -146,6 +146,7 @@ A booking that took place is not a pass. A no-show or a fail leaves the item inc
 - The exercise header badge reads "Instructor graded" instead of "Auto-grade".
 - **Add content → Check-in** is a shortcut. The card reads "Learners book a check-in with an instructor, who then passes them or confirms they attended. Use it for teachbacks, oral exams or coaching calls." in the existing Add content dialog. Its second step matches the exercise step (section, title). Finish creates the exercise with one check-in question (30 minutes, 3 attempts, book again right away), sets the completion rule to `passed`, and opens the editor. A check-in is an exercise in every other place: content list, sidebar, API and MCP. It gets its own icon and a "Check-in · 30 min" chip in the content list.
 - While an exercise holds a check-in question, "Allow multiple attempts" is on and locked in the exercise settings, because `maxAttempts` on the question decides.
+- While an exercise holds a check-in question, its completion rule is `passed` or `none`, never `submitted`, because booking creates the submission before the meeting happens. Adding a check-in question to an exercise set to `submitted` switches it to `passed` and tells the author. The API and MCP apply the same rule.
 
 ### FR-3: Slot calculation
 
@@ -155,18 +156,21 @@ A booking that took place is not a pass. A no-show or a fail leaves the item inc
 
 ### FR-4: Booking
 
-- Booking a slot creates the `booking`, its `booking_attendee` row and an exercise submission in one transaction. The submission follows the existing Submissions board columns:
+- **Booking is the exercise's submit action.** In an exercise that mixes a check-in with other questions (for example "upload your deck"), the learner answers the other questions first, and the Book button submits those answers together with the chosen slot. One request creates the `booking`, its `booking_attendee` row and one submission holding every answer, in one transaction. Book stays disabled until the other required questions are answered, so the scan never meets a submission with missing answers. Rescheduling changes only the booking. Booking again after a fail creates a new submission for the new attempt, prefilled with the previous attempt's other answers.
+- The submission follows the existing Submissions board columns:
   - **In progress** while the check-in is upcoming. The card shows the check-in time, host and attempt.
-  - **Submitted** once the check-in's end time passes, moved by the reminder scan. This sends graders the existing "new submission to grade" notification, and the card shows "Needs a result".
+  - **Submitted** once the check-in's end time passes, moved by the booking scan (FR-5). This sends graders the existing "new submission to grade" notification, and the card shows "Needs a result".
   - **Graded** once an instructor gives the result. The card shows Passed, Not passed, Attended or Didn't attend.
-- Guard against double-booking with a database constraint on host and time range.
+- Guard against double-booking with a database constraint on host and time range, including the host's buffer (see Data model).
 - Calendar invite via `buildSessionIcs` with a stable `uid` per booking. Reschedule bumps `sequence`. Cancel sends `method: 'CANCEL'`.
 - Org-branded emails to the learner, and a notification to the host.
 
 ### FR-5: Reminders
 
 - Defaults: 24 hours and 1 hour before, to both the learner and the host.
-- A new scan over upcoming bookings, idempotent per booking, recipient and reminder kind. Do not widen the `LIVE_CLASS` scan.
+- A new booking scan. Do not widen the `LIVE_CLASS` scan. Each run does two things:
+  - Sends reminders for upcoming bookings, idempotent per booking, recipient, reminder kind and `starts_at`. Including the start time means a rescheduled booking gets reminders for its new time, and the old time's reminders are never sent twice.
+  - Moves ended bookings whose submission is still In progress to Submitted, and sends the "new submission to grade" notification. It is idempotent on the submission's state, so a missed run is picked up by the next one.
 
 ### FR-6: Result
 
@@ -214,9 +218,10 @@ booking                                              -- one scheduled meeting (t
   meeting_url,
   subject_type ('exercise_question'), subject_id,   -- what the booking is for
   course_id,                                         -- real FK for the v1 subject
+  blocked_until timestamptz not null,               -- ends_at + the host's buffer at booking time
   ics_sequence integer,
   cancelled_by, cancelled_at, created_at, updated_at
-  exclude using gist (host_profile_id with =, tstzrange(starts_at, ends_at) with &&)
+  exclude using gist (host_profile_id with =, tstzrange(starts_at, blocked_until) with &&)
     where status = 'scheduled'
 
 booking_attendee                                     -- one learner in that meeting
@@ -231,6 +236,18 @@ booking_attendee                                     -- one learner in that meet
 - `subject_type` keeps the table reusable. Every subject also gets its own real FK columns. Never store relational ids only in JSON.
 - The result lives in the submission's answer for the check-in question (`passed`, `failed`, `attended`, `no_show`, attempt number), not on `booking` or `booking_attendee`, which only record whether the meeting happened. `attended` exists only in attendance mode; `passed` and `failed` only in verdict mode.
 - Weekly hours are rules, not foreign keys, so `jsonb` is acceptable.
+- The buffer is enforced by the database, not only by the slot calculation. Each booking blocks its host from `starts_at` to `blocked_until`, so two learners booking adjacent slots from the same slot list cannot both succeed when the gap is shorter than the buffer. The buffer is copied onto the booking, so changing it later does not affect existing bookings.
+- The daily cap is checked inside the booking transaction under a per-host lock (`pg_advisory_xact_lock` on the host and date), so concurrent bookings cannot exceed it.
+
+### Completion
+
+Today the `passed` rule cannot work for a check-in unchanged. `submissionMeetsCompletionPolicySql` (`packages/db/src/queries/course/progression.ts`) treats an exercise with no points as never passed, and otherwise compares only the total score with `passThreshold`. The exercise view in the dashboard (`view-mode.svelte`) does the same. Both checks change together:
+
+- An exercise with a check-in question meets `passed` only when the check-in's result is `passed` or `attended`.
+- If the exercise also has questions with points, their score must also reach `passThreshold`, measured against those questions' points only.
+- If the check-in is the only question, the check-in result alone decides.
+- A failed or missed check-in keeps the exercise incomplete, whatever the other questions score.
+- Exercises without a check-in question are unchanged.
 
 ### Layering
 
