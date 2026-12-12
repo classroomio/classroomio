@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
   getMemberByPathAndProfile: vi.fn(),
   enrollMember: vi.fn(),
   listLearningPathCourses: vi.fn(),
-  getCourseIdsInPath: vi.fn(),
+  getLinkedCourseIdsInPath: vi.fn(),
   initializeMemberCourseProgress: vi.fn(),
   grantCourseAccess: vi.fn(),
   ensureLearningPathCourseGrants: vi.fn(),
@@ -65,7 +65,7 @@ vi.mock('@cio/db/queries/learning-path', () => ({
   enrollBulkMember: mocks.enrollBulkMember,
   ensureLearningPathCourseGrants: mocks.ensureLearningPathCourseGrants,
   listLearningPathCourses: mocks.listLearningPathCourses,
-  getCourseIdsInPath: mocks.getCourseIdsInPath
+  getLinkedCourseIdsInPath: mocks.getLinkedCourseIdsInPath
 }));
 
 vi.mock('@cio/db/queries/course/course', () => ({
@@ -218,7 +218,7 @@ describe('runQueuedPathBulkEnroll', () => {
       profileId: data.profileId
     }));
     mocks.listLearningPathCourses.mockResolvedValue([]);
-    mocks.getCourseIdsInPath.mockResolvedValue([]);
+    mocks.getLinkedCourseIdsInPath.mockResolvedValue([]);
     mocks.getProfilesByEmails.mockResolvedValue([]);
     mocks.getProfileById.mockImplementation(async (id: string) =>
       id === 'p-1' ? { id: 'p-1', email: 'a@test.dev' } : null
@@ -253,14 +253,14 @@ describe('runQueuedPathBulkEnroll', () => {
     expect(outcome).toEqual({ requested: 2, enrolled: 2, invited: 0, failed: [] });
     expect(mocks.enrollMember).toHaveBeenCalledTimes(2);
     expect(mocks.enqueueEmailSend).toHaveBeenCalledTimes(1);
-    expect(mocks.getCourseIdsInPath).toHaveBeenCalledWith(PATH.id);
+    expect(mocks.getLinkedCourseIdsInPath).toHaveBeenCalledWith(PATH.id);
     expect(mocks.createCourseCompletionRecord).not.toHaveBeenCalled();
     // Prior work counts, so the enrolled students' progress is synced once the chunks commit.
     expect(mocks.syncLearningPathMembersProgress).toHaveBeenCalledWith({ pathId: PATH.id, profileIds: ['p-1', 'p-2'] });
   });
 
   it('creates compliance records for compliance courses in the path', async () => {
-    mocks.getCourseIdsInPath.mockResolvedValue(['c-comp-1', 'c-comp-2']);
+    mocks.getLinkedCourseIdsInPath.mockResolvedValue(['c-comp-1', 'c-comp-2']);
     mocks.getCourseById.mockImplementation(async (courseId: string) => [
       { id: courseId, type: 'COMPLIANCE', compliance: {}, certificate: { deadline: '2030-06-01' } }
     ]);
@@ -301,7 +301,7 @@ describe('runQueuedPathBulkEnroll', () => {
   });
 
   it('keeps committed enrollments when the compliance backfill fails', async () => {
-    mocks.getCourseIdsInPath.mockRejectedValueOnce(new Error('compliance store unavailable'));
+    mocks.getLinkedCourseIdsInPath.mockRejectedValueOnce(new Error('compliance store unavailable'));
 
     const outcome = await runQueuedPathBulkEnroll({
       organizationId: 'org-1',
@@ -555,7 +555,7 @@ describe('addPathMembersService bulk routing', () => {
     mocks.resolveLearningPath.mockResolvedValue({ ...PATH, isPublished: true });
     mocks.assertCanManageLearningPath.mockResolvedValue(undefined);
     mocks.getProfilesByEmails.mockResolvedValue([]);
-    mocks.getCourseIdsInPath.mockResolvedValue([]);
+    mocks.getLinkedCourseIdsInPath.mockResolvedValue([]);
   });
 
   function bulkMembers(count: number) {
@@ -764,7 +764,7 @@ describe('runQueuedPathBulkEnroll removal guard', () => {
     mocks.getActiveOrganizationPlan.mockResolvedValue(null);
     mocks.countActiveStudents.mockResolvedValue(0);
     mocks.listLearningPathCourses.mockResolvedValue([]);
-    mocks.getCourseIdsInPath.mockResolvedValue([]);
+    mocks.getLinkedCourseIdsInPath.mockResolvedValue([]);
     mocks.getProfilesByEmails.mockResolvedValue([]);
     mocks.getProfileById.mockResolvedValue(null);
     mocks.getOrganizationMembersByNormalizedEmails.mockResolvedValue([]);

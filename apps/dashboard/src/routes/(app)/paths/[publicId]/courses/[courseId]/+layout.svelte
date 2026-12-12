@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { goto } from '$app/navigation';
   import * as Sidebar from '@cio/ui/base/sidebar';
   import { Empty } from '@cio/ui/custom/empty';
@@ -11,9 +11,11 @@
   import { Button } from '@cio/ui/base/button';
   import { Confetti, NotPermittedModal } from '$features/ui';
   import { courseApi } from '$features/course/api';
+  import { rateLimitedUntil } from '$lib/utils/services/api/rate-limit';
   import ContentCreateModal from '$features/course/components/content/content-create-modal.svelte';
   import CourseCompletionModal from '$features/course/components/ceritficate/course-completion-modal.svelte';
   import CopyCourseModal from '$features/course/components/copy-course-modal.svelte';
+  import StudentContentLockedNotice from '$features/course/components/student-content-locked-notice.svelte';
   import { aiAssistantPanelDefinition, ContentAskAiBar, AI_ASSISTANT_PANEL_ID } from '$features/ai-assistant';
   import {
     getContentAskAiBarWidthClass,
@@ -66,31 +68,25 @@
 
   // Initialize course store on the client (fetch once, then reuse store data).
   $effect(() => {
-    if (!data.courseId || !$profile.id) return;
+    const courseId = data.courseId;
+    const profileId = $profile.id;
+    const preloadedCourse = data.course;
+    if (!courseId || !profileId) return;
 
-    if (data.course) {
-      courseApi.setCourse(data.course, $profile.id);
-      return;
-    }
+    untrack(() => {
+      if (preloadedCourse) {
+        courseApi.setCourse(preloadedCourse, profileId);
+        return;
+      }
 
-    courseApi.ensureCourse(data.courseId, $profile.id);
+      void courseApi.ensureCourse(courseId, profileId);
+    });
   });
 
   const isCourseReady = $derived.by(() => {
     return courseApi.course?.id === data.courseId && !!courseApi.group.id;
   });
 
-  onMount(() => {
-    if ($profile.id && $currentOrg.id) {
-      learnerPathStore.ensureLoadedFor($currentOrg.id, $profile.id);
-    }
-  });
-
-  // Path-visit access: warm the journey for the URL path and course, then
-  // enforce the locked rules (no access -> My Learning, locked course -> path
-  // hub). Keying on the course too refreshes selectedJourney when moving
-  // between courses in the same path, so the guard never reads a snapshot
-  // fetched before the previous course was completed.
   let journeyRequestKey = $state<string | null>(null);
   let journeySettled = $state(false);
 
@@ -108,19 +104,11 @@
   });
 
   $effect(() => {
-    if (!journeySettled || !$isOrgStudent) return;
+    if (!journeySettled || !$isOrgStudent || learnerPathStore.selectedJourneyLoadFailed) return;
 
     const journey = learnerPathStore.selectedJourney;
     const matches = journey && (journey.path.publicId === data.publicId || journey.path.id === data.publicId);
-    if (!matches) {
-      goto('/lms/mylearning');
-      return;
-    }
-
-    const current = journey.courses.find((course) => course.courseId === data.courseId);
-    if (current && !current.isUnlocked) {
-      goto(`/lms/paths/${data.publicId}`);
-    }
+    if (!matches) goto('/lms/mylearning');
   });
 
   const isPathAccessReady = $derived.by(() => {
@@ -128,11 +116,8 @@
     if ($isOrgStudent === null || !journeySettled) return false;
 
     const journey = learnerPathStore.selectedJourney;
-    const matches = journey && (journey.path.publicId === data.publicId || journey.path.id === data.publicId);
-    if (!matches) return false;
 
-    const current = journey.courses.find((course) => course.courseId === data.courseId);
-    return !current || current.isUnlocked;
+    return !!journey && (journey.path.publicId === data.publicId || journey.path.id === data.publicId);
   });
 
   const user: CourseMember | undefined = $derived(
@@ -159,6 +144,18 @@
     return siteName ? `/org/${siteName}` : '/org/*';
   });
 
+  function handleRetryCourse() {
+    void courseApi.refreshCourse(data.courseId, $profile.id);
+  }
+
+  function handleRetryJourney() {
+    journeyRequestKey = null;
+  }
+
+  const isJourneyLoadFailed = $derived(
+    journeySettled && !learnerPathStore.selectedJourney && learnerPathStore.selectedJourneyLoadFailed
+  );
+
   function handleForbiddenGo() {
     goto(forbiddenHref);
   }
@@ -167,7 +164,12 @@
 
   const lessonId = $derived(page.params.lessonId as string | undefined);
   const exerciseId = $derived((page.params.exerciseId as string | undefined) ?? data.exerciseId);
+  const activityId = $derived(page.params.activityId as string | undefined);
   const isLessonOrExercisePage = $derived(Boolean(lessonId || exerciseId));
+  const isContentPage = $derived(Boolean(lessonId || exerciseId || activityId));
+  const isCoursePagePathLocked = $derived(
+    $isCourseLearnerView && !isContentPage && Boolean(courseApi.course?.pathLock)
+  );
   const isLessonEditMode = $derived(page.url.searchParams.get('mode') === 'edit');
 
   const contentAskAiBarWidthClass = $derived(getContentAskAiBarWidthClass({ lessonId, isLessonEditMode }));
@@ -193,7 +195,7 @@
     isCourseMobileBottomNavVisible({
       isCourseLearnerView: $isCourseLearnerView,
       isMobile: isMobileStore.current,
-      isLessonOrExercisePage,
+      isContentPage,
       courseProgress
     })
   );
@@ -299,6 +301,39 @@
           </div>
         </Empty>
       </div>
+    {:else if courseApi.loadError && !isCourseReady}
+      <div class="mx-auto flex h-[calc(100vh-56px)] w-full items-center justify-center p-6">
+        <Empty
+          title={$t('course.load_failed.header')}
+          description={$rateLimitedUntil ? $t('course.load_failed.rate_limited_body') : $t('course.load_failed.body')}
+          variant="page"
+        >
+          <div class="mt-4 flex justify-center">
+            <Button onclick={handleRetryCourse} variant="outline" disabled={!!$rateLimitedUntil}>
+              {$t('course.load_failed.retry')}
+            </Button>
+          </div>
+        </Empty>
+      </div>
+    {:else if isJourneyLoadFailed}
+      <div class="mx-auto flex h-[calc(100vh-56px)] w-full items-center justify-center p-6">
+        <Empty
+          title={$t('course.load_failed.header')}
+          description={$rateLimitedUntil ? $t('course.load_failed.rate_limited_body') : $t('course.load_failed.body')}
+          variant="page"
+        >
+          <div class="mt-4 flex justify-center">
+            <Button
+              onclick={handleRetryJourney}
+              variant="outline"
+              disabled={!!$rateLimitedUntil}
+              testId="path-course-journey-retry"
+            >
+              {$t('course.load_failed.retry')}
+            </Button>
+          </div>
+        </Empty>
+      </div>
     {:else if !isCourseReady || !isPathAccessReady}
       <div class="mx-auto flex h-[calc(100vh-56px)] w-full items-center justify-center">
         <Empty
@@ -308,6 +343,10 @@
           iconClass="h-8 w-8"
           variant="page"
         />
+      </div>
+    {:else if isCoursePagePathLocked}
+      <div class="mx-auto w-full max-w-3xl px-4 py-10">
+        <StudentContentLockedNotice reason="path_locked" />
       </div>
     {:else}
       {#if isExercisePage}

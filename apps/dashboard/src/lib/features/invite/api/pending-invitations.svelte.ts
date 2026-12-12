@@ -27,6 +27,8 @@ class PendingInvitationsApi extends BaseApiWithErrors {
   unverifiedInvite = $state<PendingTenantInvite | null>(null);
   isSendingVerification = $state(false);
   verificationSent = $state(false);
+  /** Counts successful joins in this page session, so feeds that list the learner's courses can key a reload on it. */
+  joinGeneration = $state(0);
   private hasRequested = false;
   private requestedWhileVerified = false;
   private preferredOrgId: string | null = null;
@@ -230,6 +232,7 @@ class PendingInvitationsApi extends BaseApiWithErrors {
     if (joined && !isStale()) {
       this.joinedByOrg.add(joined.organizationId);
       this.joinedCoursesByOrg = { ...this.joinedCoursesByOrg, [joined.organizationId]: joined.courses };
+      this.joinGeneration += 1;
     }
 
     return joined;

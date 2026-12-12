@@ -1,4 +1,5 @@
-import { BaseApi, classroomio } from '$lib/utils/services/api';
+import { BaseApi, classroomio, isApiError } from '$lib/utils/services/api';
+import { getRateLimitRemainingMs } from '$lib/utils/services/api/rate-limit';
 import { currentOrg, getOrgPublicUrl, isOrgManagerRole, mergeAccountOrgFromServer, orgs } from '$lib/utils/store/org';
 import { defaultProfileState, defaultUserState, profile, user } from '$lib/utils/store/user';
 
@@ -31,6 +32,8 @@ import shouldRedirectOnAuth from '$lib/utils/functions/routes/shouldRedirectOnAu
 import { ROLE } from '@cio/utils/constants';
 import { STUDENT_HOME_ENTRY_PATH } from '@cio/utils/lms';
 
+const ACCOUNT_RETRY_AFTER_ROUTE_LIMIT_MS = 60_000;
+
 type AppSetupParams = AppOrgParams;
 
 function tenantSyncKey(params: AppSetupParams): string | null {
@@ -52,14 +55,17 @@ class AppInitApi extends BaseApi {
   data = $state<AccountResponse>(null);
   session = $state<App.Locals | null>(null);
   pendingOrgInvite = $state<PendingOrgInvite | null>(null);
+  isRateLimited = $state(false);
   private syncedTenantKey: string | null = null;
+  private rateLimitTimer: ReturnType<typeof setTimeout> | undefined;
+  private accountGeneration = 0;
 
   get loading() {
     return this.isLoading;
   }
 
   async setupApp(locals: App.Locals, params: AppSetupParams): Promise<boolean | undefined> {
-    if (this.isLoading || this.isInitializedAndReady) {
+    if (this.isLoading || this.isInitializedAndReady || this.isRateLimited) {
       return;
     }
 
@@ -147,11 +153,45 @@ class AppInitApi extends BaseApi {
 
       return result;
     } catch (error) {
+      if (isApiError(error) && error.status === 429) {
+        if (this.data) {
+          this.refreshAfterRateLimit();
+          return undefined;
+        }
+
+        this.error = error.message;
+        this.retryAfterRateLimit();
+        return undefined;
+      }
+
       console.error('Error fetching account:', error);
       this.error = error instanceof Error ? error.message : 'Error fetching account';
       logout();
       return undefined;
     }
+  }
+
+  /**
+   * A rate-limited /account is not a signed-out user: keep the session and let the root layout run
+   * setupApp once more after the limit lifts.
+   */
+  private retryAfterRateLimit() {
+    this.isRateLimited = true;
+
+    clearTimeout(this.rateLimitTimer);
+    this.rateLimitTimer = setTimeout(() => {
+      this.error = null;
+      this.isRateLimited = false;
+    }, getRateLimitRemainingMs() || ACCOUNT_RETRY_AFTER_ROUTE_LIMIT_MS);
+  }
+
+  /** A rate-limited refresh keeps the account data already loaded and refreshes again after the limit lifts. */
+  private refreshAfterRateLimit() {
+    clearTimeout(this.rateLimitTimer);
+    this.rateLimitTimer = setTimeout(
+      () => void this.refreshAccountData(),
+      getRateLimitRemainingMs() || ACCOUNT_RETRY_AFTER_ROUTE_LIMIT_MS
+    );
   }
 
   private async fetchPendingOrgInvite(orgId: string): Promise<PendingOrgInvite | null> {
@@ -472,9 +512,10 @@ class AppInitApi extends BaseApi {
    * Re-fetches the account and re-seeds the stores, e.g. after a plan is connected to the organization.
    */
   async refreshAccountData(): Promise<void> {
+    const generationAtRequest = this.accountGeneration;
     const accountData = await this.fetchAccountData();
 
-    if (!accountData) return;
+    if (!accountData || generationAtRequest !== this.accountGeneration) return;
 
     this.data = accountData;
     this.setupStores();
@@ -510,6 +551,9 @@ class AppInitApi extends BaseApi {
 
   reset() {
     super.reset();
+    this.accountGeneration++;
+    clearTimeout(this.rateLimitTimer);
+    this.isRateLimited = false;
     this.data = null;
     this.syncedTenantKey = null;
     this.pendingOrgInvite = null;

@@ -32,7 +32,7 @@ X-RateLimit-Reset: 2026-10-23T14:05:00.000Z
 
 ## Exceeding the limit
 
-Once you go over the limit, requests fail with `429 Too Many Requests` until capacity frees up again, at most a minute later. The `Retry-After` header and the `retryAfter` field both give the number of seconds to wait, as an upper bound.
+Once you go over the limit, requests fail with `429 Too Many Requests` until capacity frees up again, at most a minute later. The `Retry-After` header and the `retryAfter` field both give the number of seconds to wait, as an upper bound. The response also carries `X-RateLimit-Scope: route`.
 
 ```json
 {

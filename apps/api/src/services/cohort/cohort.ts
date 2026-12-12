@@ -64,7 +64,11 @@ import {
   type TCohortListPage
 } from '@cio/db/queries/cohort';
 import { getAddableOrgCourses, getCourseGroupIds, getCourseOrgInfo } from '@cio/db/queries/course';
-import { getGroupMemberByGroupAndProfile, insertGroupMembersOnConflictDoNothing } from '@cio/db/queries/group';
+import {
+  getGroupMemberByGroupAndProfile,
+  insertGroupMembersOnConflictDoNothing,
+  promoteStudentGroupMembers
+} from '@cio/db/queries/group';
 import { grantCourseAccess, revokeCohortGrants } from '@cio/db/queries/learning-path';
 import { recordDirectCourseGrantsBulk } from '@api/services/course/enrollment-grants';
 import { getProfileById } from '@cio/db/queries/auth';
@@ -331,6 +335,12 @@ async function enrollCohortStaffInCourseGroups(
   );
 
   await insertGroupMembersOnConflictDoNothing(membershipRows, dbClient);
+
+  for (const staffRoleId of [ROLE.ADMIN, ROLE.TUTOR]) {
+    const staffProfileIds = staff.filter((member) => member.roleId === staffRoleId).map((member) => member.profileId);
+
+    await promoteStudentGroupMembers(uniqueGroupIds, staffProfileIds, staffRoleId, dbClient);
+  }
 }
 
 // ─── Cohort CRUD ─────────────────────────────────────────────────────────────
@@ -532,10 +542,11 @@ async function getCohortPeoplePage(cohortId: string, query: PaginatedCohortPeopl
 }
 
 /**
- * Records COHORT provenance grants for a STUDENT profile across a cohort's courses. Tutors and admins are skipped: staff access is role-based.
- * The caller enrolls the groupmember rows; this records why, both so People
- * views can show the cohort source and permission checks can tell cohort
- * access apart from standalone access. Idempotent via the grant upsert.
+ * Records COHORT provenance grants for a cohort member across the cohort's courses, for every course row they hold
+ * as STUDENT. Course rows held as tutor or admin are skipped: staff access is role-based. The member's cohort role
+ * and org status do not matter: whoever enrolled the course rows made them learners, and every learner row needs a
+ * grant. The caller enrolls the groupmember rows; this records why, both so People views can show the cohort source
+ * and permission checks can tell cohort access apart from standalone access. Idempotent via the grant upsert.
  */
 export async function ensureCohortCourseGrants(
   cohortId: string,
@@ -548,9 +559,9 @@ export async function ensureCohortCourseGrants(
     return;
   }
 
-  const cohortMember = await getCohortMemberByProfileId(cohortId, profileId, dbClient);
+  const cohortMember = await findCohortMemberRowByProfileId(cohortId, profileId, dbClient);
 
-  if (!cohortMember || cohortMember.roleId !== ROLE.STUDENT) {
+  if (!cohortMember) {
     return;
   }
 
@@ -1006,10 +1017,12 @@ export async function removeCohortMemberService(
 
 /**
  * Changes a member's role, scoped to the cohort so another cohort's member
- * 404s. Course access moves with the role in the same transaction: a member
- * promoted to cohort staff joins the cohort's course groups as staff, a
- * demoted student loses their COHORT grants, and a tutor made a student is
- * enrolled in the cohort's courses like a newly added student.
+ * 404s. Course access changes in the same transaction: a member promoted to
+ * cohort staff joins the cohort's course groups as staff, a demoted student
+ * loses their COHORT grants, and a tutor made a student is enrolled in the
+ * cohort's courses like a newly added student. A staff member made a student
+ * keeps any course team role they already hold in the cohort's courses;
+ * course team roles are never lowered here.
  */
 export async function updateCohortMemberService(cohortId: string, memberId: string, data: TUpdateCohortMember) {
   try {

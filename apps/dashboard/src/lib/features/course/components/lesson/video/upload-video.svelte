@@ -187,8 +187,7 @@
                 sourceWidth: result.sourceWidth,
                 sourceHeight: result.sourceHeight,
                 hlsRenditions: result.hlsRenditions,
-                hls1080Status: result.hls1080Status,
-                ...(result.thumbnailUrl ? { thumbnailUrl: result.thumbnailUrl } : {})
+                hls1080Status: result.hls1080Status
               }
             } as {
               type: 'upload';
@@ -254,13 +253,11 @@
       const metadata: {
         fileName?: string;
         createdAt?: string;
-        thumbnailUrl?: string;
         duration?: number;
       } = {
         fileName: videoFile.name,
         createdAt: new Date().toISOString()
       };
-      if (thumbnailUrl) metadata.thumbnailUrl = thumbnailUrl;
       if (normalizedDurationSeconds != null) metadata.duration = normalizedDurationSeconds;
 
       const lessonVideoPosition = Array.isArray(lessonApi.lesson?.videos) ? lessonApi.lesson?.videos.length : 0;

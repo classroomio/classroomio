@@ -85,6 +85,9 @@ import type {
   TPublicApiUpdateCourseSettings,
   TPublicApiUpdateCourseLessonComment,
   TPublicApiUpdateCourseSection,
+  TPublicApiAssetThumbnails,
+  TPublicApiRegenerateThumbnailsResponse,
+  TPublicApiSelectAssetThumbnail,
   TPublicApiCreateAsset,
   TPublicApiCreateImageUpload,
   TPublicApiCreateDocumentUpload,
@@ -103,6 +106,7 @@ import type {
   TPublicApiCreateLesson,
   TPublicApiInviteStudentsToCohort,
   TPublicApiListCourseCertificatesQuery,
+  TPublicApiEnrolledQuery,
   TPublicApiPaginationQuery,
   TPublicApiRevokeCohortInvite,
   TPublicApiSetCohortInviteLinkRevoked,
@@ -154,6 +158,7 @@ type ApiSuccess<T> = {
   meta?: unknown;
   summary?: unknown;
   enrolledTotal?: number;
+  counts?: unknown;
 };
 
 type ApiFailure = {
@@ -1313,6 +1318,12 @@ export class ClassroomIoApiClient {
     return this.requestPaginated(`/public-api/v1/cohorts/my/goals${toPageQuerySuffix(query)}`, { method: 'GET' });
   }
 
+  async listMyEnrollments(query: Partial<TPublicApiEnrolledQuery> = {}) {
+    const json = await this.requestRaw(`/public-api/v1/enrolled${toQuerySuffix(query)}`, { method: 'GET' });
+
+    return { data: json.data, pagination: json.pagination, counts: json.counts };
+  }
+
   async inviteStudentsToCohort(cohortId: string, payload: TPublicApiInviteStudentsToCohort) {
     return this.request(`/public-api/v1/cohorts/${cohortId}/invite`, { method: 'POST', body: payload });
   }
@@ -1746,6 +1757,26 @@ export class ClassroomIoApiClient {
   async createImageUpload(payload: TPublicApiCreateImageUpload) {
     return this.request<{ url: string; uploadUrl: string; expiresAt: string }>('/public-api/v1/assets/images', {
       method: 'POST',
+      body: payload
+    });
+  }
+
+  async getAssetThumbnails(assetId: string) {
+    return this.request<TPublicApiAssetThumbnails>(`/public-api/v1/assets/${encodeURIComponent(assetId)}/thumbnails`, {
+      method: 'GET'
+    });
+  }
+
+  async regenerateAssetThumbnails(assetId: string) {
+    return this.request<TPublicApiRegenerateThumbnailsResponse>(
+      `/public-api/v1/assets/${encodeURIComponent(assetId)}/thumbnails/regenerate`,
+      { method: 'POST' }
+    );
+  }
+
+  async setAssetThumbnail(assetId: string, payload: TPublicApiSelectAssetThumbnail) {
+    return this.request<TPublicApiAssetThumbnails>(`/public-api/v1/assets/${encodeURIComponent(assetId)}/thumbnail`, {
+      method: 'PUT',
       body: payload
     });
   }

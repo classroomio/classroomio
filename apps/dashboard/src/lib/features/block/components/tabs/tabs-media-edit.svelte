@@ -75,7 +75,6 @@
       isEditMode
       changeLabel={blockChangeLabel('video')}
       onChange={onAddVideo}
-      onThumbnailSaved={(thumbnailUrl, sourceAssetId) => updateVideo({ thumbnailUrl }, sourceAssetId)}
       onMetadataUpdated={updateVideo}
     />
     <Button

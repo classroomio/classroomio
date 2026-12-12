@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check-ins prototype</title>
+<style>
+@font-face { font-family: Geist; src: url("assets/fonts/geist/geist-latin.woff2") format("woff2"); font-weight: 100 900; }
+:root { --fg: #0a0a0a; --muted: #737373; --border: #e5e5e5; --primary: #1d4ed8; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Geist, system-ui, sans-serif; color: var(--fg); background: #fafafa; }
+main { max-width: 1200px; margin: 0 auto; padding: 48px 32px 80px; }
+h1 { font-size: 28px; font-weight: 500; letter-spacing: -0.01em; margin: 0 0 8px; }
+.lead { color: var(--muted); font-size: 15px; line-height: 1.6; max-width: 760px; margin: 0; }
+.start { display: inline-flex; align-items: center; gap: 6px; margin-top: 20px; background: var(--primary); color: #fff; padding: 9px 16px; border-radius: 8px; text-decoration: none; font-size: 14px; font-weight: 500; }
+.model { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 36px 0 8px; }
+.model div { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; }
+.model b { display: block; font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+.model p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+.act { margin-top: 44px; }
+.act-head { display: flex; align-items: baseline; gap: 16px; margin-bottom: 16px; }
+.act-head h2 { font-size: 18px; font-weight: 500; margin: 0; white-space: nowrap; }
+.act-head p { margin: 0; color: var(--muted); font-size: 14px; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.card { background: #fff; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; text-decoration: none; color: inherit; transition: border-color .15s, box-shadow .15s; }
+.card:hover { border-color: #a3a3a3; box-shadow: 0 4px 16px rgb(0 0 0 / .06); }
+.card img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top left; border-bottom: 1px solid var(--border); }
+.card-body { display: flex; gap: 10px; padding: 12px 14px 14px; }
+.step { flex: none; width: 22px; height: 22px; border-radius: 6px; background: #f5f5f5; font-size: 12px; display: grid; place-items: center; font-variant-numeric: tabular-nums; }
+.card-title { font-size: 14px; font-weight: 500; margin: 1px 0 4px; }
+.card p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.foot { margin-top: 48px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+code { font-size: 12px; background: #f0f0f0; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Check-ins: book time with an instructor, get passed</h1>
+  <p class="lead">Each screen is the real ClassroomIO dashboard, captured from the running app, with the new parts added. Dashed outlines mark what changes. Use Next or the arrow keys to walk the whole flow, and the panel at the bottom left to turn the outlines off.</p>
+  <a class="start" href="content.html">Start the walkthrough →</a>
+  <div class="model">
+    <div><b>A check-in is an exercise</b><p>A new <code>CHECK_IN</code> question type. Completion rule Passed, so existing progression, sequential unlocks, learning paths and certificates work unchanged.</p></div>
+    <div><b>Availability belongs to the instructor</b><p>Weekly hours, booking rules and date overrides on a new Personal settings page. Any course instructor with hours can host.</p></div>
+    <div><b>Booking is generic</b><p>A <code>booking</code> row with a subject type, so later features (office hours, coaching) reuse it. The verdict lives on the submission, not the booking.</p></div>
+  </div>
+  
+  <section class="act">
+    <div class="act-head"><h2>Course author</h2><p>Adds a check-in to a course. It is an exercise with a new question type, so it reuses the content list, editor, settings and progression.</p></div>
+    <div class="grid">
+      <a class="card" href="content.html">
+        <img src="assets/thumbs/content.jpg" alt="" loading="lazy">
+        <div class="card-body"><span class="step">1</span><div><div class="card-title">Course content</div><p>The author starts on the course Content page, exactly as today. Click Add content.</p></div></div>
+      </a>
+      <a class="card" href="add-content.html">
+        <img src="assets/thumbs/add-content.jpg" alt="" loading="lazy">
+        <div class="card-body"><span class="step">2</span><div><div class="card-title">Add content: pick Check-in</div><p>One new card in the existing Add content dialog. It creates an exercise with a check-in question already set up. Teachbacks, oral exams and coaching calls are all check-ins; the author names the item.</p></div></div>
+      </a>
+      <a class="card" href="add-content-details.html">
+        <img src="assets/thumbs/add-content-details.jpg" alt="" loading="lazy">
+        <div class="card-body"><span class="step">3</span><div><div class="card-title">Add content: name the check-in</div><p>Same second step as an exercise: pick the section and give it a title. Finish creates the exercise with the check-in question, sets completion to Passed, and opens the editor.</p></div></div>
+      </a>
+      <a class="card" href="checkin-editor.html">
+        <img src="assets/thumbs/checkin-editor.jpg" alt="" loading="lazy">
+        <div class="card-body"><span class="step">4</span><div><div class="card-title">Check-in editor</div><p>The check-in opens in the normal exercise editor with one question of the new type "Check-in". Instead of answer options it has instructions, length, attempts, the result type and what happens after a fail. The result type is either pass or fail, or attendance only. There are no points.</p></div></div>
+      </a>
+      <a class="card" href="question-types.html">
+        <img src="assets/thumbs/question-types.jpg" alt="" loading="lazy">
+        <div class="card-body"><span class="step">5</span><div><div class="card-title">Question type list</div><p>The question type menu gets a new group, "With an instructor", holding "Check-in". Authors can also add a check-in question to any existing exercise this way.</p></div></div>
+      </a>
+      <a class="card" href="checkin-settings.html">
+        <img src="assets/thumbs/checkin-settings.jpg" alt="" loading="lazy">
+        <div class="card-body"><span class="step">6</span><div><div class="card-title">Check-in settings</div><p>Existing Settings tab. Creating a check-in sets the completion rule to Passed, so the learner stays on it until an instructor passes them. Attempts live on the check-in question, so "Allow multiple attempts" is shown on and locked here.</p></div></div>
+      </a>
+      <a class="card" href="course-settings.html">
+        <img src="assets/thumbs/course-settings.jpg" alt="" loading="lazy">
+        <div class="card-body"><span class="step">7</span><div><div class="card-title">Course settings: student progression</div><p>Existing course setting, no change. Set Student progression to Sequential if later items should stay closed until the check-in is passed. In a learning path, the next course opens once this course is complete.</p></div></div>
+      </a>
+      <a class="card" href="content-with-checkin.html">
+        <img src="assets/thumbs/content-with-checkin.jpg" alt="" loading="lazy">
+        <div class="card-body"><span class="step">8</span><div><div class="card-title">Course content with the check-in</div><p>The check-in sits in the content list like any exercise, with its own icon and a "Check-in · 30 min" chip. It is required, so the learner cannot finish the course without passing it.</p></div></div>
+      </a>
+    </div>
+  </section>
+  <section class="act">
+    <div class="act-head"><h2>Instructor</h2><p>Sets weekly hours once, then sees booked and finished check-ins on the existing Submissions board and gives a pass or fail.</p></div>
+    <div class="grid">
+      <a class="card" href="availability.html">
+        <img src="assets/thumbs/availability.jpg" alt="" loading="lazy">
+        <div class="card-body"><span class="step">9</span><div><div class="card-title">Your availability</div><p>New page under Personal settings. Each instructor sets their own weekly hours once, and they apply to every check-in they can host. Learners only see open slots inside these hours, minus existing bookings, notice and buffers, shown in the learner’s time zone.</p></div></div>
+      </a>
+    </div>
+  </section>
+  <section class="act">
+    <div class="act-head"><h2>Learner</h2><p>Books a time from the course item, gets a calendar invite, and moves on once an instructor passes them.</p></div>
+    <div class="grid">
+      <a class="card" href="student-path.html">
+        <img src="assets/thumbs/student-path.jpg" alt="" loading="lazy">
+        <div class="card-body"><span class="step">10</span><div><div class="card-title">Learning path</div><p>John Doe has finished the React course and every other item in Data Science. The check-in is the next step, so the path says so. Click Continue learning.</p></div></div>
+      </a>
+      <a class="card" href="student-book.html">
+        <img src="assets/thumbs/student-book.jpg" alt="" loading="lazy">
+        <div class="card-body"><span class="step">11</span><div><div class="card-title">Book a check-in</div><p>The learner opens the check-in like any exercise. Instead of answer fields, the question shows open times from every instructor on the course, in the learner’s time zone. Days and times are clickable. Book creates the booking and the submission, and emails a calendar invite.</p></div></div>
+      </a>
+      <a class="card" href="student-booked.html">
+        <img src="assets/thumbs/student-booked.jpg" alt="" loading="lazy">
+        <div class="card-body"><span class="step">12</span><div><div class="card-title">Booked</div><p>The item now shows the booking. The learner can add it to their calendar, reschedule or cancel until 24 hours before. The sidebar and the path still show the item as not complete.</p></div></div>
+      </a>
+      <a class="card" href="student-waiting.html">
+        <img src="assets/thumbs/student-waiting.jpg" alt="" loading="lazy">
+        <div class="card-body"><span class="step">13</span><div><div class="card-title">After the check-in</div><p>Once the check-in time has passed, the learner sees that the result is pending. The submission moves to Submitted on the instructor’s board.</p></div></div>
+      </a>
+    </div>
+  </section>
+  <section class="act">
+    <div class="act-head"><h2>Instructor</h2><p>Sets weekly hours once, then sees booked and finished check-ins on the existing Submissions board and gives a pass or fail.</p></div>
+    <div class="grid">
+      <a class="card" href="submissions.html">
+        <img src="assets/thumbs/submissions.jpg" alt="" loading="lazy">
+        <div class="card-body"><span class="step">14</span><div><div class="card-title">Submissions board</div><p>The existing Submissions board, filtered to the check-in. Booking creates the submission, so booked check-ins sit in In Progress with their time. After the check-in ends the card moves to Submitted, waiting for a result. Giving a result moves it to Graded. Click John Doe to grade.</p></div></div>
+      </a>
+      <a class="card" href="grading.html">
+        <img src="assets/thumbs/grading.jpg" alt="" loading="lazy">
+        <div class="card-body"><span class="step">15</span><div><div class="card-title">Grading the check-in</div><p>The existing grading dialog. The check-in question shows when it happened, who hosted, and the attempt. Instead of points the instructor picks Passed, Not passed or Didn’t attend, adds feedback, and submits. Passed completes the item, which opens the next item or the next course in the path.</p></div></div>
+      </a>
+      <a class="card" href="submissions-graded.html">
+        <img src="assets/thumbs/submissions-graded.jpg" alt="" loading="lazy">
+        <div class="card-body"><span class="step">16</span><div><div class="card-title">Graded</div><p>John Doe’s card moves to Graded with the result. Passing marks the item complete for him, which unlocks what comes next.</p></div></div>
+      </a>
+      <a class="card" href="grading-attendance.html">
+        <img src="assets/thumbs/grading-attendance.jpg" alt="" loading="lazy">
+        <div class="card-body"><span class="step">17</span><div><div class="card-title">Attendance only (other result type)</div><p>A different item, set to "Instructor confirms attendance". The same dialog offers only Attended or Didn’t attend. Attended completes the item exactly as Passed does, so progression, paths and certificates work the same way.</p></div></div>
+      </a>
+    </div>
+  </section>
+  <section class="act">
+    <div class="act-head"><h2>Learner</h2><p>Books a time from the course item, gets a calendar invite, and moves on once an instructor passes them.</p></div>
+    <div class="grid">
+      <a class="card" href="student-passed.html">
+        <img src="assets/thumbs/student-passed.jpg" alt="" loading="lazy">
+        <div class="card-body"><span class="step">18</span><div><div class="card-title">Passed</div><p>The learner gets an email and sees the result and feedback. This was the last required item, so the course is complete and the path moves on.</p></div></div>
+      </a>
+      <a class="card" href="student-not-passed.html">
+        <img src="assets/thumbs/student-not-passed.jpg" alt="" loading="lazy">
+        <div class="card-body"><span class="step">19</span><div><div class="card-title">Not passed (other outcome)</div><p>If the instructor marks Not passed, the learner sees the feedback and can book again, as the retry rule allows: right away, after a wait, or only when an instructor reopens it.</p></div></div>
+      </a>
+      <a class="card" href="student-path-complete.html">
+        <img src="assets/thumbs/student-path-complete.jpg" alt="" loading="lazy">
+        <div class="card-body"><span class="step">20</span><div><div class="card-title">Path complete</div><p>With the check-in passed, the course is complete. It was the last course in the path, so the path is complete and the certificate unlocks.</p></div></div>
+      </a>
+    </div>
+  </section>
+  <p class="foot">Spec: <code>prd/check-ins/README.md</code>. Sample data comes from the seeded Udemy Test org: the course Data Science with Python and Pandas, instructor Elon Gates, learner John Doe and the learning path Frontend &amp; Data Science Skills.</p>
+</main>
+</body>
+</html>

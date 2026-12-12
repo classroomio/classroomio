@@ -8,7 +8,12 @@ import {
   signHlsPlaybackUrl
 } from '@cio/core/services/assets/assets';
 import { generateVideoDownloadPresignedUrls } from '@cio/core/utils/s3';
-import { getYoutubeVideoId, isValidVimeoUrl, isValidYoutubeUrl } from '@cio/utils/functions';
+import {
+  isValidVimeoUrl,
+  isValidYoutubeUrl,
+  resolveVideoThumbnailUrl,
+  youtubeThumbnailUrl
+} from '@cio/utils/functions';
 import { ZHeroVideo } from '@cio/utils/validation/media';
 import type { THeroVideo, THeroVideoInput, TPublicHeroVideo } from '@cio/utils/validation/media';
 import type { TCourseLandingPageUpdate } from '@cio/utils/validation/course';
@@ -17,12 +22,6 @@ async function getOrgAsset(assetId: string, orgId: string): Promise<TAsset | nul
   const assets = await getAssetsByIds([assetId], orgId);
 
   return assets[0] ?? null;
-}
-
-function youtubeThumbnail(link: string): string | null {
-  const videoId = getYoutubeVideoId(link);
-
-  return videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : null;
 }
 
 /** The manifest's path under its asset folder, as `signHlsPlaybackUrl` expects it. */
@@ -50,7 +49,8 @@ export async function resolvePublicHeroVideo(
   if (video.type !== 'upload') {
     if (!video.link) return null;
 
-    const thumbnailUrl = storedThumbnail ?? (video.type === 'youtube' ? youtubeThumbnail(video.link) : null);
+    const linkedAsset = video.assetId ? await getOrgAsset(video.assetId, orgId) : null;
+    const thumbnailUrl = linkedAsset?.thumbnailUrl ?? storedThumbnail ?? resolveVideoThumbnailUrl(video);
 
     return { type: video.type, url: video.link, hls: false, thumbnailUrl, title };
   }
@@ -60,7 +60,7 @@ export async function resolvePublicHeroVideo(
   const asset = await getOrgAsset(video.assetId, orgId);
   if (!asset) return null;
 
-  const thumbnailUrl = storedThumbnail ?? asset.thumbnailUrl ?? null;
+  const thumbnailUrl = asset.thumbnailUrl ?? storedThumbnail;
   const assetTitle = title ?? asset.title ?? null;
 
   if (asset.hlsManifestKey) {
@@ -116,7 +116,7 @@ async function heroVideoFromLink(url: string, orgId: string): Promise<THeroVideo
   if (isValidYoutubeUrl(url)) {
     const youtube = await getYouTubeMetadataService(orgId, { url }).catch(() => null);
     const link = youtube?.sourceUrl ?? url;
-    const thumbnailUrl = youtube?.thumbnailUrl ?? youtubeThumbnail(url) ?? undefined;
+    const thumbnailUrl = youtube?.thumbnailUrl ?? youtubeThumbnailUrl(url) ?? undefined;
 
     return { type: 'youtube', link, metadata: { createdAt, title: youtube?.title, thumbnailUrl } };
   }
@@ -135,7 +135,6 @@ async function heroVideoFromLink(url: string, orgId: string): Promise<THeroVideo
 
 function heroVideoFromAsset(asset: TAsset): THeroVideo {
   const title = asset.title ?? undefined;
-  const thumbnailUrl = asset.thumbnailUrl ?? undefined;
 
   if (asset.provider === 'upload') {
     const isHls = Boolean(asset.hlsManifestKey);
@@ -147,7 +146,7 @@ function heroVideoFromAsset(asset: TAsset): THeroVideo {
       assetId: asset.id,
       ...(asset.storageKey && !isHls ? { key: asset.storageKey } : {}),
       fileName: title,
-      metadata: { title, thumbnailUrl, ...(isHls ? { hls: true } : {}) }
+      metadata: { title, ...(isHls ? { hls: true } : {}) }
     };
   }
 
@@ -161,7 +160,7 @@ function heroVideoFromAsset(asset: TAsset): THeroVideo {
     link: asset.sourceUrl ?? '',
     assetId: asset.id,
     fileName: title,
-    metadata: { title, thumbnailUrl }
+    metadata: { title }
   };
 }
 

@@ -118,6 +118,8 @@ Tokens carry the same scopes as automation keys. `public_api:*` is never granted
 
 `analytics:read` covers everything under Analytics in the dashboard (Academy, Marketing, Compliance), the organization overview, and course, cohort, learning path and student analytics. Which of those a caller can read still depends on their role in the workspace.
 
+`course:read` also opens `GET /enrolled`, the connecting user's own unfinished courses and learning paths in the workspace.
+
 ### New permissions
 
 Starting with learning paths, when ClassroomIO adds a new area, existing connections are updated according to how they were approved:

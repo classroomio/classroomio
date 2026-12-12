@@ -43,7 +43,7 @@ vi.mock('@cio/db/queries/course', () => ({
 
 vi.mock('@cio/db/queries/learning-path', () => ({
   enrollMember: vi.fn(),
-  getCourseIdsInPath: vi.fn().mockResolvedValue([]),
+  getLinkedCourseIdsInPath: vi.fn().mockResolvedValue([]),
   getExistingPathMembers: vi.fn().mockResolvedValue(new Set()),
   getOrgLearningPathsByIds: vi.fn().mockResolvedValue([]),
   grantCourseAccess: vi.fn(),
@@ -63,6 +63,7 @@ vi.mock('@cio/db/queries/cohort', () => ({
   addCohortMember: vi.fn(async (data: Record<string, unknown>) => ({ id: 'cm-new', ...data })),
   addCohortMembers: vi.fn().mockResolvedValue([]),
   getCohortMemberByProfileId: vi.fn().mockResolvedValue({ id: 'cm-1', roleId: 3 }),
+  findCohortMemberRowByProfileId: vi.fn().mockResolvedValue({ id: 'cm-1', roleId: 3 }),
   claimEmailOnlyCohortMembersForCohorts: vi.fn().mockResolvedValue({ claimed: 0, removedDuplicates: 0 }),
   getCohortsByOrg: vi.fn().mockResolvedValue([]),
   getCourseIdsByCohortIds: vi.fn().mockResolvedValue([]),
@@ -175,6 +176,10 @@ vi.mock('@cio/core/services/organization/supersede-invites', () => ({
       };
     }
   )
+}));
+
+vi.mock('@api/services/learning-path/progress-sync-jobs', () => ({
+  scheduleLearningPathProgressSync: vi.fn()
 }));
 
 vi.mock('@api/services/course/compliance', () => ({

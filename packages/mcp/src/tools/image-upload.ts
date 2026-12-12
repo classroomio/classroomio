@@ -1,10 +1,15 @@
-import { ZPublicApiCreateDocumentUpload, ZPublicApiCreateImageUpload } from '@cio/utils/validation/public-api';
+import * as z from 'zod';
+import {
+  ZPublicApiCreateDocumentUpload,
+  ZPublicApiCreateImageUpload,
+  ZPublicApiSelectAssetThumbnail
+} from '@cio/utils/validation/public-api';
 
 import type { ClassroomIoApiClient } from '../api-client';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 import type { ZodRawShapeCompat } from '@modelcontextprotocol/sdk/server/zod-compat.js';
-import { jsonContent, withNotes } from './cohort-tool-text';
+import { jsonContent, READ_ONLY, withNotes } from './cohort-tool-text';
 
 const CREATE: ToolAnnotations = { readOnlyHint: false, destructiveHint: false, idempotentHint: false };
 
@@ -18,6 +23,12 @@ export const ZCreateImageUploadToolInput = ZPublicApiCreateImageUpload.extend({
 });
 
 export const ZCreateDocumentUploadToolInput = ZPublicApiCreateDocumentUpload;
+
+export const ZAssetThumbnailsToolInput = z.object({
+  assetId: z.string().uuid().describe('The video asset id, as on a video block.')
+});
+
+export const ZSetAssetThumbnailToolInput = ZAssetThumbnailsToolInput.extend(ZPublicApiSelectAssetThumbnail.shape);
 
 export function registerImageUploadTools(server: McpServer, apiClient: ClassroomIoApiClient) {
   server.tool(
@@ -39,6 +50,39 @@ export function registerImageUploadTools(server: McpServer, apiClient: Classroom
     async (args) => {
       const payload = ZCreateDocumentUploadToolInput.parse(args);
       return jsonContent(await apiClient.createDocumentUpload(payload));
+    }
+  );
+
+  server.tool(
+    'get_asset_thumbnails',
+    "Get a video's current thumbnail, the generated frames to choose from, and whether new frames can be generated (false for YouTube, Vimeo and other linked videos).",
+    ZAssetThumbnailsToolInput.shape as unknown as ZodRawShapeCompat,
+    READ_ONLY,
+    async (args) => {
+      const { assetId } = ZAssetThumbnailsToolInput.parse(args);
+      return jsonContent(await apiClient.getAssetThumbnails(assetId));
+    }
+  );
+
+  server.tool(
+    'regenerate_asset_thumbnails',
+    'Cut new thumbnail frames from an uploaded video in the background. Call get_asset_thumbnails after a few seconds to read the new candidates, then pick one with set_asset_thumbnail. Fails for videos that are not uploads, and with 409 while another job runs on the video.',
+    ZAssetThumbnailsToolInput.shape as unknown as ZodRawShapeCompat,
+    CREATE,
+    async (args) => {
+      const { assetId } = ZAssetThumbnailsToolInput.parse(args);
+      return jsonContent(await apiClient.regenerateAssetThumbnails(assetId));
+    }
+  );
+
+  server.tool(
+    'set_asset_thumbnail',
+    'Choose the thumbnail a video shows in every lesson, course page and player. url is one of the candidates from get_asset_thumbnails, or the url of an image from create_image_upload.',
+    ZSetAssetThumbnailToolInput.shape as unknown as ZodRawShapeCompat,
+    CREATE,
+    async (args) => {
+      const { assetId, url } = ZSetAssetThumbnailToolInput.parse(args);
+      return jsonContent(await apiClient.setAssetThumbnail(assetId, { url }));
     }
   );
 }

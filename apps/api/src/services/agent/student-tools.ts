@@ -34,6 +34,28 @@ import {
 
 const SEARCH_SNIPPET_RADIUS = 80;
 
+type TStudentContentType = ContentType.Lesson | ContentType.Exercise | ContentType.Activity;
+
+/** Keeps the matches the learner may open, in their original order. */
+async function filterAccessibleContent<T extends { id: string }>(
+  courseId: string,
+  profileId: string,
+  type: TStudentContentType,
+  items: T[]
+): Promise<T[]> {
+  const accessible: T[] = [];
+  for (const item of items) {
+    try {
+      await assertEnrolledStudentContentAccess({ courseId, profileId, contentId: item.id, type });
+      accessible.push(item);
+    } catch {
+      continue;
+    }
+  }
+
+  return accessible;
+}
+
 function logToolEvent(
   phase: 'start' | 'success' | 'error',
   toolName: string,
@@ -168,6 +190,12 @@ export function buildStudentAgentTools(orgId: string, userId: string, courseId: 
       execute: async (args) => {
         return executeStudentTool('read_lesson', { orgId, userId, courseId, args }, async () => {
           await verifyLessonBelongsToCourse(args.lessonId, courseId);
+          await assertEnrolledStudentContentAccess({
+            courseId,
+            profileId: userId,
+            contentId: args.lessonId,
+            type: ContentType.Lesson
+          });
           const lesson = await getLesson(args.lessonId);
           const content = await getLessonNoteHtml(args.lessonId, 'en');
 
@@ -188,6 +216,12 @@ export function buildStudentAgentTools(orgId: string, userId: string, courseId: 
       execute: async (args) => {
         return executeStudentTool('read_lesson_transcript', { orgId, userId, courseId, args }, async () => {
           await verifyLessonBelongsToCourse(args.lessonId, courseId);
+          await assertEnrolledStudentContentAccess({
+            courseId,
+            profileId: userId,
+            contentId: args.lessonId,
+            type: ContentType.Lesson
+          });
 
           return getLessonVideoTranscript(args.lessonId, orgId, { userId, courseId });
         });
@@ -201,6 +235,12 @@ export function buildStudentAgentTools(orgId: string, userId: string, courseId: 
       execute: async (args) => {
         return executeStudentTool('read_exercise', { orgId, userId, courseId, args }, async () => {
           await verifyExerciseBelongsToCourse(args.exerciseId, courseId);
+          await assertEnrolledStudentContentAccess({
+            courseId,
+            profileId: userId,
+            contentId: args.exerciseId,
+            type: ContentType.Exercise
+          });
           const exercise = await getExercise(args.exerciseId);
 
           const questions = (exercise.questions ?? []).map((q) =>
@@ -301,29 +341,20 @@ export function buildStudentAgentTools(orgId: string, userId: string, courseId: 
               .limit(limit)
           ]);
 
-          const accessibleActivityMatches: typeof activityMatches = [];
-          for (const activityMatch of activityMatches) {
-            try {
-              await assertEnrolledStudentContentAccess({
-                courseId,
-                profileId: userId,
-                contentId: activityMatch.id,
-                type: ContentType.Activity
-              });
-              accessibleActivityMatches.push(activityMatch);
-            } catch {
-              continue;
-            }
-          }
+          const [accessibleLessonMatches, accessibleExerciseMatches, accessibleActivityMatches] = await Promise.all([
+            filterAccessibleContent(courseId, userId, ContentType.Lesson, lessonMatches),
+            filterAccessibleContent(courseId, userId, ContentType.Exercise, exerciseMatches),
+            filterAccessibleContent(courseId, userId, ContentType.Activity, activityMatches)
+          ]);
 
-          const lessonsResult = lessonMatches.map((lm) => ({
+          const lessonsResult = accessibleLessonMatches.map((lm) => ({
             type: 'lesson' as const,
             id: lm.id,
             title: lm.title,
             snippet: makeSnippet(lm.content ?? lm.title ?? '', args.query)
           }));
 
-          const exercisesResult = exerciseMatches.map((em) => ({
+          const exercisesResult = accessibleExerciseMatches.map((em) => ({
             type: 'exercise' as const,
             id: em.id,
             title: em.title,
@@ -360,7 +391,7 @@ export function buildStudentAgentTools(orgId: string, userId: string, courseId: 
               order: course.order,
               isComplete: course.isComplete
             }));
-            const journey = summarizeJourney(courseProgress);
+            const journey = summarizeJourney(courseProgress, { memberCompleted: summary.memberStatus === 'COMPLETED' });
 
             return {
               pathId: summary.pathId,

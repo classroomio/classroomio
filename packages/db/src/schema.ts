@@ -1106,6 +1106,7 @@ export const courseCompletionRecord = pgTable(
     waivedBy: uuid('waived_by'),
     waiverReason: text('waiver_reason'),
     waiverExpiresAt: timestamp('waiver_expires_at', { withTimezone: true, mode: 'string' }),
+    waivedAt: timestamp('waived_at', { withTimezone: true, mode: 'string' }),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
   },

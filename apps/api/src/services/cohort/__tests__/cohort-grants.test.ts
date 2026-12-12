@@ -7,11 +7,14 @@ const mocks = vi.hoisted(() => ({
   getCohortById: vi.fn(),
   getCoursesByCohort: vi.fn(),
   getCohortMemberByProfileId: vi.fn(),
-  findCohortMemberRowByProfileId: vi.fn(async () => null),
+  findCohortMemberRowByProfileId: vi.fn(
+    async (_cohortId: string, _profileId: string, _dbClient?: unknown): Promise<unknown> => null
+  ),
   addCohortMember: vi.fn(),
   getCourseGroupIds: vi.fn(),
   getGroupMemberByGroupAndProfile: vi.fn(),
   insertGroupMembersOnConflictDoNothing: vi.fn(),
+  promoteStudentGroupMembers: vi.fn(async () => 0),
   grantCourseAccess: vi.fn(),
   getProfileByEmail: vi.fn(),
   getProfileById: vi.fn(async (profileId: string) => ({ id: profileId, email: `${profileId}@example.com` })),
@@ -77,7 +80,8 @@ vi.mock('@cio/db/queries/course', () => ({
 
 vi.mock('@cio/db/queries/group', () => ({
   getGroupMemberByGroupAndProfile: mocks.getGroupMemberByGroupAndProfile,
-  insertGroupMembersOnConflictDoNothing: mocks.insertGroupMembersOnConflictDoNothing
+  insertGroupMembersOnConflictDoNothing: mocks.insertGroupMembersOnConflictDoNothing,
+  promoteStudentGroupMembers: mocks.promoteStudentGroupMembers
 }));
 
 vi.mock('@cio/db/queries/learning-path', () => ({
@@ -140,7 +144,7 @@ describe('ensureCohortCourseGrants', () => {
   });
 
   it('records a COHORT grant for each enrolled course group membership', async () => {
-    mocks.getCohortMemberByProfileId.mockResolvedValue({
+    mocks.findCohortMemberRowByProfileId.mockResolvedValue({
       id: 'cm-1',
       cohortId: 'cohort-1',
       profileId: 'p-1',
@@ -169,7 +173,7 @@ describe('ensureCohortCourseGrants', () => {
   });
 
   it('skips courses where the profile has no group membership', async () => {
-    mocks.getCohortMemberByProfileId.mockResolvedValue({
+    mocks.findCohortMemberRowByProfileId.mockResolvedValue({
       id: 'cm-1',
       cohortId: 'cohort-1',
       profileId: 'p-1',
@@ -184,7 +188,7 @@ describe('ensureCohortCourseGrants', () => {
   });
 
   it('skips courses where the profile holds a staff row in the course group', async () => {
-    mocks.getCohortMemberByProfileId.mockResolvedValue({
+    mocks.findCohortMemberRowByProfileId.mockResolvedValue({
       id: 'cm-1',
       cohortId: 'cohort-1',
       profileId: 'p-1',
@@ -199,16 +203,45 @@ describe('ensureCohortCourseGrants', () => {
   });
 
   it('skips tutors and admins: staff access is role-based', async () => {
-    mocks.getCohortMemberByProfileId.mockResolvedValue({
+    mocks.findCohortMemberRowByProfileId.mockResolvedValue({
       id: 'cm-2',
       cohortId: 'cohort-1',
       profileId: 'p-2',
       roleId: 2
     });
 
+    mocks.getCourseGroupIds.mockResolvedValue([{ courseId: 'c-1', groupId: 'g-1' }]);
+    mocks.getGroupMemberByGroupAndProfile.mockResolvedValueOnce({ id: 'gm-2', roleId: ROLE.TUTOR });
+
     await ensureCohortCourseGrants('cohort-1', 'p-2', undefined, transactionClient as never, ['c-1']);
 
-    expect(mocks.getCourseGroupIds).not.toHaveBeenCalled();
+    expect(mocks.grantCourseAccess).not.toHaveBeenCalled();
+  });
+
+  it('records the grant for a student course row whatever the cohort role or org status', async () => {
+    mocks.findCohortMemberRowByProfileId.mockResolvedValue({
+      id: 'cm-1',
+      cohortId: 'cohort-1',
+      profileId: 'p-1',
+      roleId: ROLE.TUTOR
+    });
+    mocks.getCourseGroupIds.mockResolvedValue([{ courseId: 'c-1', groupId: 'g-1' }]);
+    mocks.getGroupMemberByGroupAndProfile.mockResolvedValue({ id: 'gm-1', roleId: ROLE.STUDENT });
+
+    await ensureCohortCourseGrants('cohort-1', 'p-1', undefined, transactionClient as never, ['c-1']);
+
+    expect(mocks.getCohortMemberByProfileId).not.toHaveBeenCalled();
+    expect(mocks.grantCourseAccess).toHaveBeenCalledWith(
+      expect.objectContaining({ groupmemberId: 'gm-1', courseId: 'c-1', source: 'COHORT' }),
+      transactionClient
+    );
+  });
+
+  it('records nothing for a profile that is not in the cohort', async () => {
+    mocks.findCohortMemberRowByProfileId.mockResolvedValue(null);
+
+    await ensureCohortCourseGrants('cohort-1', 'p-1', undefined, transactionClient as never, ['c-1']);
+
     expect(mocks.grantCourseAccess).not.toHaveBeenCalled();
   });
 });
@@ -228,6 +261,10 @@ describe('addCohortMembers course grants', () => {
         }
         return { id: 'cm-1', cohortId: 'cohort-1', profileId: 'p-1', roleId: 3 };
       }
+    );
+    mocks.findCohortMemberRowByProfileId.mockImplementation(
+      async (_cohortId: string, _profileId: string, dbClient?: unknown) =>
+        dbClient === transactionClient ? { id: 'cm-1', cohortId: 'cohort-1', profileId: 'p-1', roleId: 3 } : null
     );
     mocks.getCoursesByCohort.mockResolvedValue([{ course: { id: 'c-1' } }]);
     mocks.getCourseGroupIds.mockResolvedValue([{ courseId: 'c-1', groupId: 'g-1' }]);
@@ -400,6 +437,42 @@ describe('updateCohortMemberService role changes', () => {
     );
     expect(mocks.revokeCohortGrants).toHaveBeenCalledWith('cohort-1', 'p-1', transactionClient);
     expect(mocks.recordDirectCourseGrantsBulk).not.toHaveBeenCalled();
+  });
+
+  it('raises the course student row of a student made a cohort tutor before revoking their grants', async () => {
+    mocks.getCohortMemberById.mockResolvedValue(STUDENT_MEMBER);
+    mocks.updateCohortMember.mockResolvedValue(TUTOR_MEMBER);
+    mocks.getCoursesByCohort.mockResolvedValue([{ course: { id: 'c-1' } }]);
+    mocks.listActiveOrganizationRoles.mockResolvedValue([{ profileId: 'p-1', roleId: ROLE.TUTOR }] as never);
+
+    await updateCohortMemberService('cohort-1', 'cm-1', { roleId: ROLE.TUTOR });
+
+    expect(mocks.insertGroupMembersOnConflictDoNothing).toHaveBeenCalledWith(
+      [{ groupId: 'g-1', roleId: ROLE.TUTOR, profileId: 'p-1', email: 'p1@test.com' }],
+      transactionClient
+    );
+    expect(mocks.promoteStudentGroupMembers).toHaveBeenCalledWith(['g-1'], ['p-1'], ROLE.TUTOR, transactionClient);
+    expect(mocks.promoteStudentGroupMembers).not.toHaveBeenCalledWith(
+      expect.anything(),
+      ['p-1'],
+      ROLE.ADMIN,
+      expect.anything()
+    );
+    expect(mocks.promoteStudentGroupMembers.mock.invocationCallOrder.at(-1)!).toBeLessThan(
+      mocks.revokeCohortGrants.mock.invocationCallOrder[0]
+    );
+  });
+
+  it('promotes no course row when the cohort tutor is a student of the organization', async () => {
+    mocks.getCohortMemberById.mockResolvedValue(STUDENT_MEMBER);
+    mocks.updateCohortMember.mockResolvedValue(TUTOR_MEMBER);
+    mocks.getCoursesByCohort.mockResolvedValue([{ course: { id: 'c-1' } }]);
+    mocks.listActiveOrganizationRoles.mockResolvedValue([{ profileId: 'p-1', roleId: ROLE.STUDENT }] as never);
+
+    await updateCohortMemberService('cohort-1', 'cm-1', { roleId: ROLE.TUTOR });
+
+    expect(mocks.insertGroupMembersOnConflictDoNothing).not.toHaveBeenCalled();
+    expect(mocks.promoteStudentGroupMembers).not.toHaveBeenCalled();
   });
 
   it('enrolls a tutor made a student in the cohort courses and sends the milestone after commit', async () => {

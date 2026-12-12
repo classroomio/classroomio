@@ -75,6 +75,14 @@ export const ZGetLearningPathsBySiteName = z.object({
 
 export type TGetLearningPathsBySiteName = z.infer<typeof ZGetLearningPathsBySiteName>;
 
+export const ZGetRecommendedLearningPaths = z.object({
+  search: z.string().trim().max(200).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20)
+});
+
+export type TGetRecommendedLearningPaths = z.infer<typeof ZGetRecommendedLearningPaths>;
+
 export const ZGetOrganizationCoursesQuery = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),

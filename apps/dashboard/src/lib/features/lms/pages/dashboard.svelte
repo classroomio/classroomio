@@ -1,14 +1,15 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { Button } from '@cio/ui/base/button';
-  import { Spinner } from '@cio/ui/base/spinner';
   import { Empty } from '@cio/ui/custom/empty';
   import { BlurFade } from '@cio/ui/custom/animation/blurfade';
   import { IconButton } from '@cio/ui/custom/icon-button';
   import { CourseCard, LearningPathCard, type CourseCardLabels, type LearningPathCardLabels } from '@cio/ui';
   import { learnerPathStore } from '$features/learning-path/api/learning-path.svelte';
-  import { enrolledApi } from '$features/lms/api/enrolled.svelte';
   import { lmsExercisesApi } from '$features/lms/api/exercises.svelte';
+  import { homeFeed } from '$features/lms/api/enrolled.svelte';
+  import { pendingInvitationsApi } from '$features/invite/api/pending-invitations.svelte';
+  import { CourseCardLoader } from '$features/course/components';
   import { locale, t } from '$lib/utils/functions/translations';
   import { currentOrg, currentOrgDomain } from '$lib/utils/store/org';
   import { profile } from '$lib/utils/store/user';
@@ -57,11 +58,6 @@
     return isStudentCourseComplete(currentCourse) && currentCourse.certificateEarnedAt != null;
   });
 
-  const gridPaths = $derived.by(() => [
-    ...[...learnerPathStore.inProgressPaths].sort((a, b) => b.progress - a.progress),
-    ...learnerPathStore.notStartedPaths
-  ]);
-
   interface UpcomingExerciseCard {
     id: string;
     title: string;
@@ -104,30 +100,7 @@
       .slice(0, 5);
   });
 
-  const standaloneCourses = $derived(
-    enrolledApi.items.flatMap((item) =>
-      item.kind === 'course'
-        ? [
-            {
-              href: getStudentCourseContinuePath(item.data.id),
-              title: item.data.title,
-              description: item.data.description ?? '',
-              coverImage: item.data.logo || undefined,
-              lessonCount: item.data.lessonCount ?? 0,
-              exerciseCount: item.data.exerciseCount ?? 0,
-              progressPercent: item.data.progress ?? 0
-            }
-          ]
-        : []
-    )
-  );
-
-  const currentLearningCards = $derived.by(() => {
-    const paths = gridPaths.slice(0, 3);
-    const courseSlots = Math.max(0, 3 - paths.length);
-
-    return { paths, courses: standaloneCourses.slice(0, courseSlots) };
-  });
+  const currentLearningItems = $derived(homeFeed.items);
 
   const pathLabels = $derived<LearningPathCardLabels>({
     badge: $t('learningPath.badge.learning_path'),
@@ -171,17 +144,31 @@
     students: $t('courses.course_card.students')
   });
 
-  $effect(() => {
-    if (!$profile.id || !$currentOrg.id) return;
+  let loadedHomeKey = '';
 
+  $effect(() => {
+    const profileId = $profile.id;
+    const organizationId = $currentOrg.id;
+    const joinGeneration = pendingInvitationsApi.joinGeneration;
+    if (!profileId || !organizationId) return;
+
+    const homeKey = `${profileId}:${organizationId}#${joinGeneration}`;
+    if (homeKey === loadedHomeKey) return;
+
+    loadedHomeKey = homeKey;
     coursesApi.getEnrolledCourses();
     coursesApi.getRecommendedCourses({ limit: 3 });
-    lmsExercisesApi.fetchLMSExercises($currentOrg.id);
-    enrolledApi.fetchEnrolled({ status: 'all', limit: 50 });
-    learnerPathStore.ensureLoadedFor($currentOrg.id, $profile.id).finally(() => {
-      learnerPathStore.loadExplorePaths();
-    });
+    lmsExercisesApi.fetchLMSExercises(organizationId);
+    void homeFeed.load(organizationId, { limit: 3 });
+    void learnerPathStore.loadExplorePaths(organizationId);
   });
+
+  function retryHomeFeed() {
+    const organizationId = $currentOrg.id;
+    if (!organizationId) return;
+
+    void homeFeed.load(organizationId, { limit: 3 });
+  }
 
   function getCourseCompletedItems(course: EnrolledCourse) {
     const exercisesCompleted =
@@ -208,10 +195,10 @@
       .slice(0, 1);
   }
 
-  function gotoCourse(id: string | undefined) {
-    if (!id) return;
+  function gotoCourse(course: EnrolledCourse | null) {
+    if (!course) return;
 
-    goto(getStudentCourseContinuePath(id));
+    goto(getStudentCourseContinuePath(course.id, course.pathPublicId));
   }
 
   function gotoCourseCertificates(id: string | undefined) {
@@ -316,7 +303,7 @@
               currentCourse
                 ? shouldShowCertificateHero
                   ? gotoCourseCertificates(currentCourse.id)
-                  : gotoCourse(currentCourse.id)
+                  : gotoCourse(currentCourse)
                 : goto('/lms/explore')}
           >
             {#if currentCourse}
@@ -392,39 +379,53 @@
       </Button>
     </div>
 
-    {#if learnerPathStore.isLoading}
-      <div class="ui:text-muted-foreground flex items-center justify-center py-16">
-        <Spinner class="size-6" />
+    {#if homeFeed.loadFailed}
+      <div class="ui:bg-card rounded border p-4">
+        <Empty
+          title={$t('learningPath.my_learning.load_error_title')}
+          description={$t('learningPath.my_learning.load_error_description')}
+          icon={BookOpenIcon}
+        >
+          <Button onclick={retryHomeFeed} loading={homeFeed.isLoading}>
+            {$t('learningPath.my_learning.retry')}
+          </Button>
+        </Empty>
       </div>
-    {:else if currentLearningCards.paths.length > 0 || currentLearningCards.courses.length > 0}
+    {:else if !currentLearningItems}
       <div class="grid-cols-cards grid gap-4 ps-2">
-        {#each currentLearningCards.paths as path}
-          <LearningPathCard
-            href={`/lms/paths/${path.publicId ?? path.id}`}
-            name={path.name}
-            description={path.description ?? ''}
-            coverImage={path.coverImage}
-            courseCount={path.totalItems}
-            previewCourses={path.previewCourses}
-            progressPercent={path.progress}
-            coursesCompleted={path.completedItems}
-            certificateEarned={learnerPathStore.hasPathCertificate(path.id)}
-            isLMS={true}
-            labels={pathLabels}
-          />
+        {#each [0, 1, 2] as index (index)}
+          <CourseCardLoader />
         {/each}
-        {#each currentLearningCards.courses as course}
-          <CourseCard
-            isLMS
-            href={course.href}
-            title={course.title}
-            description={course.description}
-            coverImage={course.coverImage}
-            lessonCount={course.lessonCount}
-            exerciseCount={course.exerciseCount}
-            progressPercent={course.progressPercent}
-            labels={courseCardLabels}
-          />
+      </div>
+    {:else if currentLearningItems.length > 0}
+      <div class="grid-cols-cards grid gap-4 ps-2">
+        {#each currentLearningItems as item (`${item.kind}:${item.data.id}`)}
+          {#if item.kind === 'learning_path'}
+            <LearningPathCard
+              href={`/lms/paths/${item.data.publicId ?? item.data.id}`}
+              name={item.data.name}
+              description={item.data.description ?? ''}
+              coverImage={item.data.coverImage}
+              courseCount={item.data.totalItems}
+              previewCourses={item.data.previewCourses}
+              progressPercent={item.data.progress}
+              coursesCompleted={item.data.completedItems}
+              isLMS={true}
+              labels={pathLabels}
+            />
+          {:else}
+            <CourseCard
+              isLMS
+              href={getStudentCourseContinuePath(item.data.id)}
+              title={item.data.title}
+              description={item.data.description ?? ''}
+              coverImage={item.data.logo || undefined}
+              lessonCount={item.data.lessonCount ?? 0}
+              exerciseCount={item.data.exerciseCount ?? 0}
+              progressPercent={item.data.progress ?? 0}
+              labels={courseCardLabels}
+            />
+          {/if}
         {/each}
       </div>
     {:else}

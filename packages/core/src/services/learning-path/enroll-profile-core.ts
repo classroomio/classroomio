@@ -120,7 +120,7 @@ export async function enrollProfileCore(
     }
   }
 
-  const courses = await listLearningPathCourses(path.id, tx);
+  const courses = await listLearningPathCourses(path.id, tx, { includeHidden: true });
 
   await initializeMemberCourseProgress(
     member.id,

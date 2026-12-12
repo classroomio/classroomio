@@ -53,8 +53,7 @@
         createdAt,
         title: picked.name,
         googleDriveFileId: picked.fileId,
-        mimeType: picked.mimeType,
-        thumbnailUrl
+        mimeType: picked.mimeType
       };
 
       const existingCount = Array.isArray(lessonApi.lesson?.videos) ? lessonApi.lesson.videos.length : 0;

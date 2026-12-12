@@ -11,35 +11,35 @@ Students reach the LMS after they sign in on your academy. The left sidebar list
 
 | Area             | Path                | What it shows                                                                                                                    |
 | ---------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Home**         | `/lms`              | Enrolled courses and learning paths with progress                                                                                |
-| **My Learning**  | `/lms/mylearning`   | Learning paths and standalone courses in one searchable library                                                                  |
-| **Certificates** | `/lms/certificates` | Certificates the student has earned for courses and learning paths (hidden on the Free plan)                                     |
+| **Home**         | `/lms`              | Up to three unfinished paths and courses, most recent first, with progress                                                       |
+| **My Learning**  | `/lms/mylearning`   | Unfinished learning paths and standalone courses in one searchable list                                                          |
+| **Certificates** | `/lms/certificates` | Courses and learning paths the student has completed, with their certificates (hidden on the Free plan)                          |
 | **Cohorts**      | `/lms/cohorts`      | Cohorts the student belongs to                                                                                                   |
 | **Explore**      | `/lms/explore`      | Published, non-private courses open to self-enrollment, and published, non-private learning paths, that they have not joined yet |
 | **Exercise**     | `/lms/exercises`    | Exercises (if enabled for your org)                                                                                              |
 | **Community**    | `/lms/community`    | Community (if enabled for your org)                                                                                              |
 | **Settings**     | `/lms/settings`     | Profile and integrations                                                                                                         |
 
-A learning path the student joined also has its own page at `/lms/paths/<id>`, reached from a card on Home, My Learning, or Explore.
+A learning path the student joined also has its own page at `/lms/paths/<id>`, reached from its card on Home or My Learning while it is unfinished, or from Certificates once it is finished. Explore lists only paths the student has not joined.
 
 ## Home
 
-**Home** is the default landing page after a student signs in. It shows the learning paths and courses they are already taking, along with progress indicators so they can pick up where they left off, and a short list of things to explore next.
+**Home** is the default landing page after a student signs in. It shows up to three unfinished learning paths and courses, along with progress indicators so they can pick up where they left off, and a short list of things to explore next.
 
-Use Home when you want a quick overview of everything the student is actively taking.
+Use Home when you want a quick overview of what the student is working on right now.
 
 ## My Learning
 
-**My Learning** is a combined library of the learning paths a student has joined and the courses they take on their own. A **Currently Learning** section at the top picks up where they left off. A search box, a **Filter** panel (sort by name or progress, and filter by **Not started**, **In progress**, or **Completed**), and a grid or list toggle help students manage a longer list. A **View Completed Courses** button in the page header opens **Certificates** (`/lms/certificates`), and is hidden when the organization's plan does not include the Certificates page. A course that a student reaches only through a learning path appears inside that path rather than as a separate card. For the student's walkthrough, see [Find courses in My Learning](/learner-guides/find-courses-in-my-learning).
+**My Learning** is a combined library of the learning paths a student has joined and the courses they take on their own, as long as they have not finished them. A **Currently Learning** section at the top picks up where they left off. The list starts with what the student worked on most recently and shows 12 cards at a time, with **Load more** for the rest. A search box, a **Filter** panel (sort by recent activity, name, progress, or date enrolled, and filter by **Not started** or **In progress**), and a grid or list toggle help students manage a longer list. A **View Completed Courses** button in the page header opens **Certificates** (`/lms/certificates`), and is hidden when the organization's plan does not include the Certificates page. A course that belongs to a learning path the student has joined appears inside that path rather than as a separate card, while the path is published. Finished courses and learning paths move to **Certificates**, which lists them for as long as the student stays enrolled. For the student's walkthrough, see [Find courses in My Learning](/learner-guides/find-courses-in-my-learning).
 
 A banner at the top of **My Learning** appears when any invitation to the student's verified email is waiting. The bell icon in the top bar lists pending academy invitations, and course invitations sent directly, for verified email addresses, and shows how many are waiting.
 
 | View            | Best for                                                                   |
 | --------------- | -------------------------------------------------------------------------- |
-| **Home**        | Progress at a glance across enrolled paths and courses                     |
+| **Home**        | Progress at a glance across the most recent unfinished paths and courses   |
 | **My Learning** | Searching, sorting, and filtering paths and courses by progress and status |
 
-Both show what the student is enrolled in. My Learning adds searching and filtering for students managing a longer list.
+Both show the paths and courses the student has not finished. Home shows up to three, most recently active first, and fills any spare spot with ones the student has not started yet. My Learning lists them all with searching, sorting, and filtering for students managing a longer list.
 
 ## Explore
 
@@ -53,9 +53,11 @@ Explore is useful when you want students to discover optional or elective course
 
 ## Learning paths
 
-A **learning path** is an ordered set of courses that a student joins as one unit. Students see the paths they have joined on **Home** and **My Learning**, find published, non-private paths they have not joined in **Explore** (a private path reaches them only through an invite link or staff enrollment), and open each one from its own page under `/lms/paths/<id>`. That page lists the path's courses in order with progress and the next step. When the path unlocks courses in sequence, later courses stay locked until the earlier ones are finished. Earned path certificates appear on **Certificates** next to course certificates.
+A **learning path** is an ordered set of courses that a student joins as one unit. Students see the paths they are taking in **My Learning** (and on **Home** when a path is among their three unfinished items, most recently worked on first), find published, non-private paths they have not joined in **Explore** (a private path reaches them only through an invite link or staff enrollment), and open each one from its own page under `/lms/paths/<id>`. That page lists the path's published courses in order with progress and the next step. When the path unlocks courses in sequence, later courses stay locked until the earlier ones are finished, unless the student also holds the course another way, such as a direct enrollment, or has already completed it (unless it is a compliance course whose completion has expired). A course opened from the path's page shows a path bar at the top on larger screens (Course N of M, with a dot for each course; it is hidden on phones) and, under each lesson, the next unfinished course after this one in the path, if there is one; its link opens only once that course is unlocked. The same course opened from a plain course link (`/courses/<id>`), such as one someone shared, opens on its own without that path bar; a bookmarked or shared path link (`/paths/<id>/courses/...`) keeps it. Progress counts toward the path either way, and a locked course stays locked unless the student can reach it another way, such as a direct enrollment: opened from its own link, it shows its outline with each item locked and a notice naming the course to finish first and its path. Earned path certificates appear on **Certificates** next to course certificates.
 
-A course that an admin marked **Enroll only in Learning Path** can be taken only through a path, so students never see it as a standalone course or in **Explore**.
+While a path is unpublished, it is hidden from its students the way an unpublished course is: it leaves **Home** and **My Learning**, its page doesn't open, and courses they reach only through it don't open either. A course they also joined on its own, or reach through another published path, is unaffected. When you publish the path again, it comes back and the work they did in its courses in the meantime counts. See [Publish a learning path](/learning-paths/publish-a-learning-path#unpublish-a-path).
+
+A course that an admin marked **Enroll only in Learning Path** cannot be joined on its own. It is not listed in **Explore** and never gets its own card on **Home** or **My Learning**; students reach it through a learning path. A direct link to the course still opens it, without the path bar, and students enrolled before the setting was turned on keep their access.
 
 ## Cohorts
 
@@ -75,7 +77,7 @@ For how admins and tutors create cohorts and set goals, see [Cohorts](/manage-le
 When a student enrolls in a course (from a landing page, invite link, or admin assignment):
 
 1. They are added to the course **group** immediately.
-2. The course appears on **Home** and **My Learning**.
+2. The course appears in **My Learning** once it is published, and on **Home** when it is among the student's three most recent. An unpublished course stays hidden from students until you publish it.
 3. It no longer appears in **Explore** (because they are enrolled).
 4. They can open lessons, exercises, and materials from the course sidebar once the course is published.
 

@@ -12,6 +12,7 @@ import type {
   ExplorePathItem,
   GetPublicLearningPathRequest,
   ListPublicLearningPathsRequest,
+  ListRecommendedLearningPathsRequest,
   LearningPathsPagination,
   ListLearningPathsRequest,
   PathDetailRequest,
@@ -19,11 +20,11 @@ import type {
   PublicLearningPathDetail,
   UpdateLearningPathData,
   UpdateLearningPathRequest,
-  PublicLearningPathItem
+  PublicLearningPathItem,
+  RecommendedLearningPath
 } from '../utils/types';
-import { enrolledApi } from '$features/lms/api/enrolled.svelte';
 import { getStudentCourseContinuePath } from '$features/course/utils/student-course-navigation';
-import type { EnrolledPath, GetPathJourneyRequest, PathJourney } from '$features/lms/utils/types';
+import type { GetPathJourneyRequest, PathJourney } from '$features/lms/utils/types';
 import type { EarnedPathCertificate, GetEarnedCertificatesRequest } from '$features/lms/utils/types';
 import type { CourseInPathContext, CourseInPathNode } from '../components/types';
 import {
@@ -420,17 +421,19 @@ function isNotPathMemberError(result: unknown): boolean {
   );
 }
 
-class LearnerPathStore extends BaseApiWithErrors {
-  // Learner-facing state
-  enrolledPaths = $state<EnrolledPath[]>([]);
-  hasLoaded = $state(false);
-  // Which org+profile the learner state was loaded for. Cleared on reset.
-  private loadedScope: { orgId: string; profileId: string } | null = null;
+const RETRYABLE_JOURNEY_STATUSES = new Set([0, 408, 429]);
 
-  // Latest journey/detail request ids. Late responses from older requests are ignored.
+/** Whether a failed journey request may succeed on retry: no response, a timeout, rate limiting, or a server error. */
+function isRetryableJourneyFailure(status: number | undefined): boolean {
+  return status === undefined || RETRYABLE_JOURNEY_STATUSES.has(status) || status >= 500;
+}
+
+class LearnerPathStore extends BaseApiWithErrors {
   private journeyRequestSeq = 0;
   private publicDetailRequestSeq = 0;
   private pathContextRequestSeq = 0;
+  private recommendedRequestSeq = 0;
+  private exploreRequestSeq = 0;
 
   // Selected path journey for the detail page
   selectedJourney = $state<PathJourney | null>(null);
@@ -439,11 +442,21 @@ class LearnerPathStore extends BaseApiWithErrors {
   selectedJourneyLoaded = $state(false);
 
   selectedJourneyForbidden = $state(false);
+  /** True when the last selected-journey request failed on a server or network error. */
+  selectedJourneyLoadFailed = $state(false);
 
-  // Explore strip rows, loaded on demand by the Explore page
   explorePaths = $state<ExplorePathItem[]>([]);
+  /** The organization `explorePaths` belongs to. */
+  private explorePathsOrgId: string | null = null;
 
-  // Full published catalog for the Explore page (page splits enrolled vs new)
+  /** Explore's paths; null until the first result for the current organization arrives. */
+  recommendedPaths = $state<RecommendedLearningPath[] | null>(null);
+  publishedPathCount = $state(0);
+  isLoadingRecommended = $state(false);
+  recommendedLoadFailed = $state(false);
+  /** The organization `recommendedPaths` belongs to. */
+  private recommendedOrgId: string | null = null;
+
   catalogPaths = $state<PublicLearningPathItem[]>([]);
 
   // Completed paths in the certificates feed, including ones without a downloadable certificate
@@ -458,102 +471,15 @@ class LearnerPathStore extends BaseApiWithErrors {
 
   // Journey cache keyed by path id and publicId
   private journeyCache = new Map<string, PathJourney>();
+  /** The organization whose journeys `journeyCache` holds. */
+  private journeyCacheOrgId: string | null = null;
 
-  // Path widget context for the open course (null when the course is in no enrolled path)
   pathContext = $state<CourseInPathContext | null>(null);
   pathContextSettled = $state(false);
-
-  // Derived learner helpers
-  activePath = $derived.by(() => {
-    const inProgress = this.enrolledPaths.filter((path) => !path.isComplete && path.progress > 0);
-    const resumable = inProgress.sort((a, b) => b.progress - a.progress)[0];
-
-    if (resumable) return resumable;
-
-    // No path in progress: fall back to the most recently completed path so an
-    // earned certificate stays one click away in the hero.
-    const latestCompleted = this.enrolledPaths
-      .filter((path) => path.isComplete)
-      .sort((a, b) => +new Date(b.completedAt ?? 0) - +new Date(a.completedAt ?? 0))[0];
-
-    return latestCompleted ?? null;
-  });
-
-  completedPaths = $derived(this.enrolledPaths.filter((path) => path.isComplete));
-
-  unfinishedPaths = $derived(this.enrolledPaths.filter((path) => !path.isComplete));
-
-  notStartedPaths = $derived(this.enrolledPaths.filter((path) => !path.isComplete && path.progress <= 0));
-
-  inProgressPaths = $derived(this.enrolledPaths.filter((path) => !path.isComplete && path.progress > 0));
-
-  async listEnrolled(): Promise<void> {
-    this.isLoading = true;
-    try {
-      // The enrolled feed mixes courses and paths: follow every page and keep
-      // the paths, so older paths are not lost behind recent course activity.
-      const collected: EnrolledPath[] = [];
-      let page = 1;
-      let totalPages = 1;
-      do {
-        await enrolledApi.fetchEnrolled({ status: 'all', limit: 50, page });
-        const items = enrolledApi.items;
-        collected.push(...items.flatMap((item) => (item.kind === 'learning_path' ? [item.data] : [])));
-        totalPages = enrolledApi.pagination?.totalPages ?? 1;
-        page += 1;
-      } while (page <= totalPages);
-      this.enrolledPaths = collected;
-      this.hasLoaded = true;
-    } finally {
-      this.isLoading = false;
-    }
-  }
-
-  /**
-   * Loads enrolled paths + certificates for an org+profile, resetting any
-   * state from a previously-viewed org. Pages call this instead of checking
-   * hasLoaded themselves, so org switches always refetch.
-   */
-  async ensureLoadedFor(orgId: string, profileId: string): Promise<void> {
-    const scope = this.loadedScope;
-    if (scope && scope.orgId === orgId && scope.profileId === profileId && this.hasLoaded) return;
-
-    this.resetLearnerState();
-    this.loadedScope = { orgId, profileId };
-    await this.listEnrolled();
-    await this.listCertificates();
-  }
-
-  /** Drops all learner state (org switch, logout). Callers reload on demand. */
-  resetLearnerState(): void {
-    this.enrolledPaths = [];
-    this.hasLoaded = false;
-    this.loadedScope = null;
-    this.selectedJourney = null;
-    this.selectedJourneyLoaded = false;
-    this.selectedJourneyForbidden = false;
-    this.explorePaths = [];
-    this.catalogPaths = [];
-    this.pathCertificates = [];
-    this.publicPathDetail = null;
-    this.pathContext = null;
-    this.journeyCache.clear();
-  }
 
   /** Drops cached journeys so lock/progress reads refetch after completions. */
   invalidateJourneyCache(): void {
     this.journeyCache.clear();
-  }
-
-  getPath(idOrPublicId: string): EnrolledPath | null {
-    return this.enrolledPaths.find((path) => path.id === idOrPublicId || path.publicId === idOrPublicId) ?? null;
-  }
-
-  getPathStatus(path: EnrolledPath): 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED' {
-    if (path.isComplete) return 'COMPLETED';
-    if (path.progress > 0) return 'IN_PROGRESS';
-
-    return 'NOT_STARTED';
   }
 
   hasPathCertificate(pathId: string): boolean {
@@ -585,20 +511,42 @@ class LearnerPathStore extends BaseApiWithErrors {
     const requestSeq = ++this.journeyRequestSeq;
     this.selectedJourneyLoaded = false;
     this.selectedJourneyForbidden = false;
+    this.selectedJourneyLoadFailed = false;
     try {
-      const journey = await this.fetchJourney(pathId, requestSeq);
+      const journey = await this.fetchJourney(pathId, { requestSeq, fresh: true });
       if (requestSeq !== this.journeyRequestSeq) return null;
 
-      this.selectedJourney = journey;
+      const fallbackJourney = this.selectedJourneyLoadFailed ? (this.journeyCache.get(pathId) ?? null) : null;
+      this.selectedJourney = journey ?? fallbackJourney;
 
-      return journey;
+      return this.selectedJourney;
     } finally {
       this.selectedJourneyLoaded = true;
     }
   }
 
-  private async fetchJourney(pathId: string, requestSeq?: number): Promise<PathJourney | null> {
-    const cached = this.journeyCache.get(pathId);
+  /** Empties the journey cache when the current organization is not the one that filled it; returns the current organization id. */
+  private syncJourneyCacheOrg(): string {
+    const orgId = get(currentOrg).id;
+    if (orgId !== this.journeyCacheOrgId) {
+      this.journeyCache.clear();
+      this.journeyCacheOrgId = orgId;
+    }
+
+    return orgId;
+  }
+
+  /**
+   * Reads a path's journey, from the cache unless `fresh` is set, and caches the result for the
+   * organization that was current when the request started.
+   */
+  private async fetchJourney(
+    pathId: string,
+    options: { requestSeq?: number; fresh?: boolean } = {}
+  ): Promise<PathJourney | null> {
+    const { requestSeq, fresh = false } = options;
+    const orgId = this.syncJourneyCacheOrg();
+    const cached = fresh ? undefined : this.journeyCache.get(pathId);
     if (cached) return cached;
 
     const response = await this.execute<GetPathJourneyRequest>({
@@ -609,11 +557,14 @@ class LearnerPathStore extends BaseApiWithErrors {
 
         if (isNotPathMemberError(result)) {
           this.selectedJourneyForbidden = true;
+        } else if (isRetryableJourneyFailure(result.status)) {
+          this.selectedJourneyLoadFailed = true;
         }
       }
     });
     const journey = response?.data ?? null;
     if (!journey) return null;
+    if (this.syncJourneyCacheOrg() !== orgId) return journey;
 
     this.journeyCache.set(journey.path.id, journey);
     if (journey.path.publicId) this.journeyCache.set(journey.path.publicId, journey);
@@ -621,65 +572,32 @@ class LearnerPathStore extends BaseApiWithErrors {
     return journey;
   }
 
-  async loadPathContext(courseId: string, preferredPublicId?: string): Promise<void> {
+  /**
+   * Builds the path ribbon for a course. The URL is the source of truth: only a
+   * path visit passes `publicId`, and without one the course has no ribbon, even
+   * when it also belongs to a path the learner joined.
+   */
+  async loadPathContext(courseId: string, publicId?: string): Promise<void> {
     const requestSeq = ++this.pathContextRequestSeq;
     this.pathContext = null;
     this.pathContextSettled = false;
 
     try {
-      await this.resolvePathContext(courseId, requestSeq, preferredPublicId);
+      if (!courseId || !publicId) return;
+
+      const journey = await this.getJourneyOrNull(publicId);
+      if (requestSeq !== this.pathContextRequestSeq) return;
+
+      this.pathContext = journey ? this.buildPathContext(courseId, journey) : null;
     } finally {
       if (requestSeq === this.pathContextRequestSeq) this.pathContextSettled = true;
     }
   }
 
-  private async resolvePathContext(courseId: string, requestSeq: number, preferredPublicId?: string): Promise<void> {
-    if (!courseId) return;
-
-    if (preferredPublicId) {
-      const preferredJourney = await this.getPreferredJourney(preferredPublicId);
-      if (requestSeq !== this.pathContextRequestSeq) return;
-
-      const preferredContext = preferredJourney ? this.buildPathContext(courseId, preferredJourney) : null;
-      if (preferredContext) {
-        this.pathContext = preferredContext;
-      }
-
-      // The URL names a path: never replace it with a different path's widget.
-      return;
-    }
-
-    if (!this.hasLoaded) {
-      try {
-        await this.listEnrolled();
-      } catch {
-        return;
-      }
-      if (requestSeq !== this.pathContextRequestSeq) return;
-    }
-
-    for (const path of this.enrolledPaths) {
-      let journey: PathJourney | null = null;
-      try {
-        journey = await this.fetchJourney(path.id);
-      } catch {
-        continue;
-      }
-      if (requestSeq !== this.pathContextRequestSeq) return;
-      if (!journey) continue;
-
-      const context = this.buildPathContext(courseId, journey);
-      if (!context) continue;
-
-      this.pathContext = context;
-      return;
-    }
-  }
-
-  /** The journey for the path open in the URL, from cache when possible. */
-  private async getPreferredJourney(preferredPublicId: string): Promise<PathJourney | null> {
+  /** The journey for a path, from cache when possible; null when it cannot be read. */
+  private async getJourneyOrNull(pathId: string): Promise<PathJourney | null> {
     try {
-      return await this.fetchJourney(preferredPublicId);
+      return await this.fetchJourney(pathId);
     } catch {
       return null;
     }
@@ -699,6 +617,9 @@ class LearnerPathStore extends BaseApiWithErrors {
     const nextCourse = journey.courses
       .filter((course) => course.position > current.position && !course.isComplete)
       .sort((a, b) => a.position - b.position)[0];
+    const unlocksAfterCurrent = journey.courses.every(
+      (course) => course.position >= (nextCourse?.position ?? 0) || course.isComplete || course.courseId === courseId
+    );
 
     return {
       courseId,
@@ -713,35 +634,71 @@ class LearnerPathStore extends BaseApiWithErrors {
             courseId: nextCourse.courseId,
             isUnlocked: nextCourse.isUnlocked,
             href: getStudentCourseContinuePath(nextCourse.courseId, journey.path.publicId ?? journey.path.id),
-            remainingLessons: Math.max(0, nextCourse.lessonsTotal - nextCourse.lessonsCompleted),
-            remainingExercises: Math.max(0, nextCourse.exercisesTotal - nextCourse.exercisesCompleted)
+            unlocksAfterCurrent,
+            remainingLessons: Math.max(0, current.lessonsTotal - current.lessonsCompleted),
+            remainingExercises: Math.max(0, current.exercisesTotal - current.exercisesCompleted)
           }
         : null,
-      isPathComplete: journey.isComplete
+      isPathComplete: journey.isComplete && journey.completedCourses === journey.totalCourses
     };
   }
 
-  async loadExplorePaths(limit = 3): Promise<void> {
-    const siteName = get(currentOrg)?.siteName;
-    if (!siteName) return;
-
-    const enrolledIds = new Set(this.enrolledPaths.flatMap((path) => [path.id, path.publicId]));
-    const response = await this.execute<ListPublicLearningPathsRequest>({
-      requestFn: () => classroomio.organization['learning-paths'].public.$get({ query: { siteName } }),
-      logContext: 'loading paths to explore'
+  /** Fetches published paths the learner has not joined, finished ones excluded too. */
+  private async fetchRecommendedPaths(limit: number) {
+    return this.execute<ListRecommendedLearningPathsRequest>({
+      requestFn: () => classroomio.organization['learning-paths'].recommended.$get({ query: { limit: String(limit) } }),
+      logContext: 'loading recommended learning paths'
     });
-    const rows = response?.data?.learningPaths ?? [];
-    this.explorePaths = rows
-      .filter((row) => !enrolledIds.has(row.id) && !enrolledIds.has(row.publicId))
-      .slice(0, limit)
-      .map((row) => ({
-        id: row.publicId ?? row.id,
-        name: row.name,
-        description: row.description ?? '',
-        coverImage: row.coverImage ?? undefined,
-        courseCount: row.courseCount ?? 0,
-        href: `/lms/paths/${row.publicId ?? row.id}`
-      }));
+  }
+
+  /**
+   * Loads the Explore page's paths for `orgId`. Another organization's list is
+   * cleared at once. A failed refresh keeps the same organization's list and
+   * sets `recommendedLoadFailed`.
+   */
+  async loadRecommendedPaths(orgId: string, limit = 100): Promise<void> {
+    const requestSeq = ++this.recommendedRequestSeq;
+    if (this.recommendedOrgId !== orgId) {
+      this.recommendedOrgId = orgId;
+      this.recommendedPaths = null;
+      this.publishedPathCount = 0;
+      this.recommendedLoadFailed = false;
+    }
+
+    this.isLoadingRecommended = true;
+    const response = await this.fetchRecommendedPaths(limit);
+    if (requestSeq !== this.recommendedRequestSeq) return;
+
+    this.isLoadingRecommended = false;
+    if (!response) {
+      this.recommendedLoadFailed = true;
+      return;
+    }
+
+    this.recommendedPaths = response.data;
+    this.publishedPathCount = response.catalogTotal;
+    this.recommendedLoadFailed = false;
+  }
+
+  /** Loads the few paths Home suggests in its explore strip for `orgId`, clearing another organization's. */
+  async loadExplorePaths(orgId: string, limit = 3): Promise<void> {
+    const requestSeq = ++this.exploreRequestSeq;
+    if (this.explorePathsOrgId !== orgId) {
+      this.explorePathsOrgId = orgId;
+      this.explorePaths = [];
+    }
+
+    const response = await this.fetchRecommendedPaths(limit);
+    if (requestSeq !== this.exploreRequestSeq || !response) return;
+
+    this.explorePaths = response.data.map((path) => ({
+      id: path.publicId ?? path.id,
+      name: path.name,
+      description: path.description ?? '',
+      coverImage: path.coverImage ?? undefined,
+      courseCount: path.courseCount ?? 0,
+      href: `/lms/paths/${path.publicId ?? path.id}`
+    }));
   }
 
   async enroll(pathId: string): Promise<boolean> {
@@ -753,9 +710,6 @@ class LearnerPathStore extends BaseApiWithErrors {
         enrolled = true;
       }
     });
-    if (enrolled) {
-      await this.listEnrolled();
-    }
 
     return enrolled;
   }
@@ -794,9 +748,6 @@ class LearnerPathStore extends BaseApiWithErrors {
         snackbar.error(message);
       }
     });
-    if (enrolled) {
-      await this.listEnrolled();
-    }
 
     return { enrolled, error: failureMessage };
   }

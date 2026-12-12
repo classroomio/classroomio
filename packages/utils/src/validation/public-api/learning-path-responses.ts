@@ -87,6 +87,12 @@ export const ZPublicApiPathCourse = z
       .boolean()
       .optional()
       .describe('Whether the course is published; students cannot take it until it is.'),
+    isPrivate: z
+      .boolean()
+      .optional()
+      .describe(
+        "Whether the course is private: the path's members still take it, but public path pages and listings leave it out."
+      ),
     lessonsCount: z.number().int().optional(),
     exercisesCount: z.number().int().optional()
   })
@@ -231,11 +237,19 @@ export const ZPublicApiPathInviteLink = z.object({
 
 export const ZPublicApiPathAnalytics = z.object({
   summary: z.object({
-    enrolled: z.number().int().describe('Student members.'),
+    enrolled: z
+      .number()
+      .int()
+      .describe('Student members, leaving out people whose organization membership is archived.'),
     pendingInvites: z.number().int().describe('Invited learners who have not joined; left out of every rate.'),
     newThisMonth: z.number().int(),
     tutorsCount: z.number().int(),
-    activeLearners: z.number().int().describe('Students with lesson or exercise activity in the last 14 days.'),
+    activeLearners: z
+      .number()
+      .int()
+      .describe(
+        "Students who completed a lesson, submitted an exercise or worked in a SCORM activity in one of the path's published courses in the last 14 days."
+      ),
     completionRate: z.number().describe('Percent of students who completed the path.'),
     completedCount: z.number().int(),
     avgTimeToFinishDays: z.number().nullable()
@@ -254,10 +268,16 @@ export const ZPublicApiPathAnalytics = z.object({
           .int()
           .describe('Students who completed the previous course but have not started this one.'),
         completionRate: z.number(),
-        certificatesAwarded: z.number().int().optional()
+        certificatesAwarded: z
+          .number()
+          .int()
+          .optional()
+          .describe('Valid path certificates the students hold; set on the last course only.')
       })
     )
-    .describe('One row per course, in path order.'),
+    .describe(
+      'One row per published course, in path order; counts leave out people whose organization membership is archived.'
+    ),
   stuckItems: z
     .array(
       z.object({
@@ -268,8 +288,14 @@ export const ZPublicApiPathAnalytics = z.object({
         stuckCount: z.number().int()
       })
     )
-    .describe('Up to 10 lessons or exercises where students have made no progress for 14 days or more.'),
-  students: z.array(ZPublicApiPathMember).describe('Every active path member, tutors included (roleId 2).')
+    .describe(
+      'Up to 10 required lessons or exercises holding up students who have not finished the path and made no progress in that course for 14 days or more.'
+    ),
+  students: z
+    .array(ZPublicApiPathMember)
+    .describe(
+      'Every member not removed from the path, tutors (roleId 2) included; people whose organization membership is archived are left out.'
+    )
 });
 
 export const ZPublicApiPathCertificateListItem = z.object({

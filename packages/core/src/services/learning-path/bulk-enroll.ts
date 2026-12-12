@@ -9,7 +9,11 @@ import {
   lockOrganizationForStudentCapacity
 } from '@cio/db/queries/organization';
 import { getProfileById } from '@cio/db/queries/auth';
-import { getCourseIdsInPath, getLearningPathById, getMemberByPathAndProfile } from '@cio/db/queries/learning-path';
+import {
+  getLinkedCourseIdsInPath,
+  getLearningPathById,
+  getMemberByPathAndProfile
+} from '@cio/db/queries/learning-path';
 import { getCourseById } from '@cio/db/queries/course/course';
 import {
   createCourseCompletionRecord,
@@ -617,7 +621,7 @@ export async function runQueuedPathBulkEnroll(payload: {
   // best-effort so a compliance failure can never fail committed enrollments.
   if (complianceProfileIds.length > 0) {
     try {
-      const pathCourseIds = await getCourseIdsInPath(path.id);
+      const pathCourseIds = await getLinkedCourseIdsInPath(path.id);
       await ensureBulkComplianceRecords(pathCourseIds, [...new Set(complianceProfileIds)]);
     } catch (error) {
       console.error('runQueuedPathBulkEnroll compliance backfill error', { pathId, error });

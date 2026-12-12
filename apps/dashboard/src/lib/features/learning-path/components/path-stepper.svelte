@@ -235,9 +235,13 @@
             <Button href={resolveCourseHref(course)} variant="default" size="sm">
               {course.progress > 0 ? $t('learningPath.hero.continue_learning') : $t('learningPath.hero.start_learning')}
             </Button>
-          {:else if isCompleted(course)}
+          {:else if isCompleted(course) && course.certificateAvailable}
             <Button href={`/courses/${course.courseId}/certificates`} variant="outline" size="sm">
               {$t('learningPath.card.view_certificate')}
+            </Button>
+          {:else if isCompleted(course)}
+            <Button href={resolveCourseHref(course)} variant="outline" size="sm">
+              {$t('learningPath.ribbon.go_to_course')}
             </Button>
           {:else}
             <Button variant="secondary" size="sm" disabled>

@@ -7,7 +7,7 @@ import { getAddableOrgCourses, getCourseOrgInfo } from '@cio/db/queries/course/c
 import {
   addCourseToPath,
   backfillMemberCourseProgressForAddedCourse,
-  getCourseIdsInPath,
+  getLinkedCourseIdsInPath,
   grantCourseAccess,
   listActivePathMemberIds,
   removeCourseFromPath,
@@ -146,7 +146,7 @@ export async function addCoursesToPathService(
       return addedCourses;
     });
 
-    // Members may already have done the new courses, and a finished path is now unfinished.
+    // Members may already have done the new courses.
     if (addedCourses.length > 0) {
       scheduleLearningPathProgressSync({ pathId: path.id });
     }
@@ -211,7 +211,7 @@ export async function reorderPathCoursesService(
       await assertCanManageLearningPath(path, userId, orgRoles, tx);
       await assertLearningPathsEnabled(path.organizationId);
 
-      const existingCourseIds = await getCourseIdsInPath(path.id, tx);
+      const existingCourseIds = await getLinkedCourseIdsInPath(path.id, tx);
       const existingSet = new Set(existingCourseIds);
       const submittedSet = new Set(courseIds);
 
