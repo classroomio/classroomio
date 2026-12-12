@@ -362,6 +362,14 @@ describe('publicApiScopesMiddleware', () => {
   });
 });
 
+describe('certificate request scope', () => {
+  it('reads certificate requests with the certificate read scope', () => {
+    expect(getPublicApiRouteScope('GET', '/public-api/v1/courses/course-1/certificate-requests')).toBe(
+      'course:certificate:read'
+    );
+  });
+});
+
 describe('certificate verification scope', () => {
   it('opens verify-by-code to the certificate read scope', () => {
     expect(getPublicApiRouteScope('GET', '/public-api/v1/certificates/verify/7KQM-4XH2')).toBe(

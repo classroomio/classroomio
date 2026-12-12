@@ -5219,8 +5219,6 @@
         "unlocked_certificate": "おめでとうございます！ 🎉 証明書の準備ができました",
         "unlocked_certificate_subtitle": "あなたはこのコースを修了しており、あなたの献身的な努力が明らかです。証明書をダウンロードし、新しく習得したスキルを証明するためにネットワークで共有します",
         "locked_certificate": "証明書は利用できません",
-        "instructor_unlock": "インストラクターは証明書のロックを解除する必要があります。",
-        "contact_instructor": "証明書が必要な場合は、担当講師にお問い合わせください。",
         "download_certificate": "証明書のダウンロード",
         "download_image": "画像としてダウンロード",
         "complete_to_download_title": "コースが完了していません 😔",
@@ -5292,7 +5290,28 @@
         },
         "revoked_title": "証明書が取り消されました",
         "revoked_message": "{org} はこの証明書を取り消しました。ダウンロードできなくなり、公開ページには取り消されたと表示されます。",
-        "expired_message": "この証明書の有効期限が切れています。まだダウンロードできます。更新を完了して、新しいコードを持つ新しい証明書を取得します。"
+        "expired_message": "この証明書の有効期限が切れています。まだダウンロードできます。更新を完了して、新しいコードを持つ新しい証明書を取得します。",
+        "request_description": "講師はこのコースの修了証を有効にしていません。リクエストすると講師に通知されます。",
+        "request_button": "修了証をリクエスト",
+        "requested_button": "リクエスト済み",
+        "requested_description": "この修了証をリクエストしました。講師に通知されました。",
+        "request_success": "修了証をリクエストしました。講師に通知されました。",
+        "request_error": "修了証をリクエストできませんでした。もう一度お試しください。",
+        "requests_load_error": "修了証のリクエストを読み込めませんでした。",
+        "requests": {
+          "title": "修了証のリクエスト",
+          "description": "修了証が利用できなかった間に、このコースの修了証をリクエストした受講者です。",
+          "view": "リクエストを表示",
+          "count": "修了証のリクエスト {count} 件",
+          "empty": "まだ修了証をリクエストした受講者はいません。",
+          "reason_plan": "無料プラン",
+          "reason_disabled": "修了証オフ",
+          "columns": {
+            "student": "受講者",
+            "reason": "理由",
+            "requested": "リクエスト日時"
+          }
+        }
       },
       "landing_page": {
         "editor": {

@@ -1449,8 +1449,6 @@
         "unlocked_certificate": "Gratulacje! 🎉 Twój certyfikat jest gotowy",
         "unlocked_certificate_subtitle": "Ukończyłeś ten kurs i Twoje zaangażowanie jest widoczne. Pobierz certyfikat i udostępnij w swojej sieci jako dowód nowo nabytych umiejętności",
         "locked_certificate": "Certyfikaty niedostępne",
-        "instructor_unlock": "Instruktor musi odblokować Twój certyfikat.",
-        "contact_instructor": "Jeśli potrzebujesz certyfikatu, skontaktuj się ze swoim instruktorem.",
         "download_certificate": "Pobierz certyfikat",
         "complete_to_download_title": "Kurs nieukończony 😔",
         "complete_to_download_subtitle": "Twój certyfikat będzie dostępny po ukończeniu wszystkich lekcji i ćwiczeń w tym kursie",
@@ -1522,7 +1520,28 @@
         },
         "revoked_title": "Certyfikat unieważniony",
         "revoked_message": "{org} unieważnił(a) ten certyfikat. Nie można go już pobrać, a jego publiczna strona pokazuje go jako unieważniony.",
-        "expired_message": "Ten certyfikat wygasł. Nadal możesz go pobrać. Ukończ odnowienie, aby otrzymać nowy certyfikat z nowym kodem."
+        "expired_message": "Ten certyfikat wygasł. Nadal możesz go pobrać. Ukończ odnowienie, aby otrzymać nowy certyfikat z nowym kodem.",
+        "request_description": "Twój instruktor nie włączył certyfikatu dla tego kursu. Poproś o niego, a damy mu znać.",
+        "request_button": "Poproś o certyfikat",
+        "requested_button": "Wysłano prośbę",
+        "requested_description": "Poprosiłeś o ten certyfikat. Twój instruktor został powiadomiony.",
+        "request_success": "Wysłano prośbę o certyfikat. Twój instruktor został powiadomiony.",
+        "request_error": "Nie udało się wysłać prośby o certyfikat. Spróbuj ponownie.",
+        "requests_load_error": "Nie udało się wczytać próśb o certyfikat.",
+        "requests": {
+          "title": "Prośby o certyfikat",
+          "description": "Uczniowie, którzy poprosili o certyfikat tego kursu, gdy był niedostępny.",
+          "view": "Zobacz prośby",
+          "count": "Prośby o certyfikat: {count}",
+          "empty": "Żaden uczeń nie poprosił jeszcze o certyfikat.",
+          "reason_plan": "Plan darmowy",
+          "reason_disabled": "Certyfikaty wyłączone",
+          "columns": {
+            "student": "Uczeń",
+            "reason": "Powód",
+            "requested": "Data prośby"
+          }
+        }
       },
       "people": {
         "title": "Ludzie",

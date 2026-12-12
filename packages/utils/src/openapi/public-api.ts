@@ -273,6 +273,7 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'GET /public-api/v1/courses/{courseId}/certificate': 'Get course certificate settings',
   'PATCH /public-api/v1/courses/{courseId}/certificate': 'Update course certificate settings',
   'GET /public-api/v1/courses/{courseId}/certificates': 'List issued course certificates',
+  'GET /public-api/v1/courses/{courseId}/certificate-requests': 'List course certificate requests',
   'GET /public-api/v1/courses/{courseId}/certificates/{memberId}/download': 'Download an issued course certificate',
   'GET /public-api/v1/courses/{courseId}/certificates/{certificateId}': 'Get certificate details',
   'POST /public-api/v1/courses/{courseId}/certificates/{certificateId}/revoke': 'Revoke a certificate',
@@ -501,7 +502,10 @@ const OPERATION_TAGS = [
   { name: 'Exercise Sections', description: 'Manage the sections of a course exercise.' },
   { name: 'Exercise Templates', description: 'Browse built-in exercise templates.' },
   { name: 'Course Submissions', description: 'Review and grade exercise submissions and read the course gradebook.' },
-  { name: 'Course Certificates', description: 'Configure course certificates and list who earned them.' },
+  {
+    name: 'Course Certificates',
+    description: 'Configure course certificates, list who earned them and who asked for one.'
+  },
   {
     name: 'Course Templates',
     description:

@@ -51,7 +51,7 @@ const { data } = await res.json();
 ## Available resources
 
 - **[Organization](/api/reference#audience)**: your audience (students) and your team.
-- **[Courses](/api/reference#courses)**: courses and their settings, sections, lessons, exercises, members, invites, submissions, and certificates.
+- **[Courses](/api/reference#courses)**: courses and their settings, sections, lessons, exercises, members, invites, submissions, certificates, and certificate requests.
 - **[Cohorts](/api/reference#cohorts)**: cohorts and their members, courses, invites, goals, and newsfeed.
 - **[Learning paths](/api/reference#learning-paths)**: learning paths and their settings, courses, members, invite link, and issued certificates (path analytics is under [Analytics](/api/analytics)). Certificate previews, self-enrollment and a learner's own certificate download stay in the app. Like an unpublished course, an unpublished path is hidden from its students: `GET /learning-paths/{pathId}` returns `404` (`LEARNING_PATH_NOT_FOUND`) when the key creator is one of its student members, while org admins and the path's tutors still read it.
 - **[Enrolled](/api/reference#enrolled)**: `GET /enrolled` returns the key creator's own unfinished courses and learning paths, the list on their My Learning page. Unpublished learning paths are left out, and so are courses the creator reaches only through them. Filter with `status`, `kind` and `search`, and order with `sort` (`recent`, `name`, `progress` or `enrolled`) and `order`. It needs the `course:read` scope.

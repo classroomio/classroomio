@@ -5,6 +5,7 @@ import {
   ZPublicApiCourseParam,
   ZPublicApiDownloadCourseCertificateQuery,
   ZPublicApiListCourseCertificatesQuery,
+  ZPublicApiPaginationQuery,
   ZPublicApiRevokeCertificate,
   ZPublicApiUpdateCourseCertificate,
   ZPublicApiVerifyCodeParam
@@ -33,6 +34,10 @@ export const ZListCourseCertificatesToolInput = ZPublicApiListCourseCertificates
   courseId: ZPublicApiCourseParam.shape.courseId
 });
 
+export const ZListCourseCertificateRequestsToolInput = ZPublicApiPaginationQuery.extend({
+  courseId: ZPublicApiCourseParam.shape.courseId
+});
+
 export const ZDownloadCourseCertificateToolInput = ZPublicApiCourseCertificateMemberParam.extend(
   ZPublicApiDownloadCourseCertificateQuery.shape
 );
@@ -52,6 +57,8 @@ export const ZUpdateCertificateMetadataToolInput = ZPublicApiCertificateIdParam.
 const getCourseCertificateShape = ZGetCourseCertificateToolInput.shape as unknown as ZodRawShapeCompat;
 const updateCourseCertificateShape = ZUpdateCourseCertificateToolInput.shape as unknown as ZodRawShapeCompat;
 const listCourseCertificatesShape = ZListCourseCertificatesToolInput.shape as unknown as ZodRawShapeCompat;
+const listCourseCertificateRequestsShape =
+  ZListCourseCertificateRequestsToolInput.shape as unknown as ZodRawShapeCompat;
 const downloadCourseCertificateShape = ZDownloadCourseCertificateToolInput.shape as unknown as ZodRawShapeCompat;
 const verifyCertificateShape = ZVerifyCertificateToolInput.shape as unknown as ZodRawShapeCompat;
 const getCertificateDetailsShape = ZGetCertificateDetailsToolInput.shape as unknown as ZodRawShapeCompat;
@@ -92,6 +99,18 @@ export function registerCourseCertificateTools(server: McpServer, apiClient: Cla
     async (args) => {
       const { courseId, ...query } = ZListCourseCertificatesToolInput.parse(args);
       const result = await apiClient.listCourseCertificates(courseId, query);
+      return jsonContent(result);
+    }
+  );
+
+  server.tool(
+    'list_course_certificate_requests',
+    `List the students who asked for a course's certificate while it was unavailable, newest first; ${COURSE_TEAM_RULE}. reason is PLAN when the organization was on the Free plan and DISABLED when the course had certificates turned off.`,
+    listCourseCertificateRequestsShape,
+    READ_ONLY,
+    async (args) => {
+      const { courseId, ...query } = ZListCourseCertificateRequestsToolInput.parse(args);
+      const result = await apiClient.listCourseCertificateRequests(courseId, query);
       return jsonContent(result);
     }
   );

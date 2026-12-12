@@ -5,6 +5,7 @@ import type {
   TPublicApiCourseParam,
   TPublicApiDownloadCourseCertificateQuery,
   TPublicApiListCourseCertificatesQuery,
+  TPublicApiPaginationQuery,
   TPublicApiRevokeCertificate,
   TPublicApiUpdateCourseCertificate
 } from '@cio/utils/validation/public-api';
@@ -17,6 +18,7 @@ import { getCourseMember, getPaginatedCourseMembers } from '@cio/db/queries/cour
 import { assembleCertificateRender } from '@api/services/course/certificate';
 import { toEffectiveCertificateSettings } from '@api/services/course/certificate-settings';
 import { assertCertificatesEnabled } from '@api/services/course/certificate-plan';
+import { listCertificateRequests } from '@api/services/course/certificate-request';
 import { generateCertificatePdf, generateCertificatePng } from '@api/utils/certificate';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import {
@@ -321,4 +323,16 @@ export async function updatePublicApiCertificateMetadataService(
   const updated = await updateCourseCertificateMetadata(params.courseId, params.certificateId, payload.metadata);
 
   return toCertificateActionResult(updated);
+}
+
+export async function listPublicApiCourseCertificateRequestsService(
+  orgId: string,
+  actorId: string | null,
+  params: TPublicApiCourseParam,
+  query: TPublicApiPaginationQuery
+) {
+  await assertCourseBelongsToOrganization(orgId, params.courseId);
+  await assertCourseTeamMemberOrOrgAdmin(params.courseId, actorId);
+
+  return listCertificateRequests(params.courseId, query);
 }

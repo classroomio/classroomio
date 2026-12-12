@@ -1449,8 +1449,6 @@
         "unlocked_certificate": "Xin chúc mừng! 🎉 chứng chỉ của bạn đã sẵn sàng",
         "unlocked_certificate_subtitle": "Bạn đã hoàn thành khóa học này và sự cống hiến của bạn là điều hiển nhiên. Tải xuống chứng chỉ và chia sẻ với mạng của bạn như một bằng chứng về kỹ năng mới có được của bạn",
         "locked_certificate": "Chứng chỉ không có sẵn",
-        "instructor_unlock": "Người hướng dẫn của bạn cần mở khóa chứng chỉ của bạn.",
-        "contact_instructor": "Nếu bạn cần chứng chỉ của mình, vui lòng liên hệ với người hướng dẫn của bạn.",
         "download_certificate": "Tải xuống chứng chỉ",
         "complete_to_download_title": "Khóa học chưa hoàn thành 😔",
         "complete_to_download_subtitle": "Chứng chỉ của bạn sẽ có sau khi bạn hoàn thành tất cả bài học và bài tập trong khóa học này",
@@ -1522,7 +1520,28 @@
         },
         "revoked_title": "Chứng chỉ đã bị thu hồi",
         "revoked_message": "{org} đã thu hồi chứng chỉ này. Chứng chỉ không thể tải xuống nữa và trang công khai của nó hiển thị là đã bị thu hồi.",
-        "expired_message": "Chứng chỉ này đã hết hạn. Bạn vẫn có thể tải xuống. Hoàn tất gia hạn để nhận chứng chỉ mới với mã mới."
+        "expired_message": "Chứng chỉ này đã hết hạn. Bạn vẫn có thể tải xuống. Hoàn tất gia hạn để nhận chứng chỉ mới với mã mới.",
+        "request_description": "Giảng viên của bạn chưa bật chứng chỉ cho khóa học này. Hãy gửi yêu cầu và chúng tôi sẽ báo cho họ.",
+        "request_button": "Yêu cầu chứng chỉ",
+        "requested_button": "Đã yêu cầu",
+        "requested_description": "Bạn đã yêu cầu chứng chỉ này. Giảng viên của bạn đã được thông báo.",
+        "request_success": "Đã gửi yêu cầu chứng chỉ. Giảng viên của bạn đã được thông báo.",
+        "request_error": "Không thể gửi yêu cầu chứng chỉ. Vui lòng thử lại.",
+        "requests_load_error": "Không thể tải các yêu cầu chứng chỉ.",
+        "requests": {
+          "title": "Yêu cầu chứng chỉ",
+          "description": "Học viên đã yêu cầu chứng chỉ của khóa học này khi chứng chỉ chưa khả dụng.",
+          "view": "Xem yêu cầu",
+          "count": "{count} yêu cầu chứng chỉ",
+          "empty": "Chưa có học viên nào yêu cầu chứng chỉ.",
+          "reason_plan": "Gói miễn phí",
+          "reason_disabled": "Chứng chỉ đang tắt",
+          "columns": {
+            "student": "Học viên",
+            "reason": "Lý do",
+            "requested": "Thời gian yêu cầu"
+          }
+        }
       },
       "people": {
         "title": "mọi người",

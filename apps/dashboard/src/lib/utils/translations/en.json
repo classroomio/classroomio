@@ -5216,8 +5216,6 @@
         "unlocked_certificate": "Congrats! 🎉 your certificate is ready",
         "unlocked_certificate_subtitle": "You have completed this course, and your dedication is evident. Download certificate and share with your network as a prove of your newly acquired skill",
         "locked_certificate": "Certificates not available",
-        "instructor_unlock": "Your instructor needs to unlock your certificate.",
-        "contact_instructor": "If you need your certificate, please contact your instructor.",
         "download_certificate": "Download Certificate",
         "download_image": "Download as image",
         "complete_to_download_title": "Course not complete 😔",
@@ -5289,7 +5287,28 @@
         },
         "revoked_title": "Certificate revoked",
         "revoked_message": "{org} revoked this certificate. It can no longer be downloaded, and its public page shows it as revoked.",
-        "expired_message": "This certificate has expired. You can still download it. Complete the renewal to get a new certificate with a new code."
+        "expired_message": "This certificate has expired. You can still download it. Complete the renewal to get a new certificate with a new code.",
+        "request_description": "Your instructor hasn't enabled the certificate for this course. Request it and we'll let them know.",
+        "request_button": "Request certificate",
+        "requested_button": "Requested",
+        "requested_description": "You requested this certificate. Your instructor has been notified.",
+        "request_success": "Certificate requested. Your instructor has been notified.",
+        "request_error": "Couldn't request the certificate. Please try again.",
+        "requests_load_error": "Couldn't load certificate requests.",
+        "requests": {
+          "title": "Certificate requests",
+          "description": "Students who asked for this course's certificate while it was unavailable.",
+          "view": "View requests",
+          "count": "{count} certificate requests",
+          "empty": "No student has requested a certificate yet.",
+          "reason_plan": "Free plan",
+          "reason_disabled": "Certificates off",
+          "columns": {
+            "student": "Student",
+            "reason": "Reason",
+            "requested": "Requested"
+          }
+        }
       },
       "landing_page": {
         "editor": {

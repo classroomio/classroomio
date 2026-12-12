@@ -17,6 +17,7 @@ export const EMAIL_IDS = [
   'earlyAdopterReminder',
   'studentLimitReached',
   'studentLimitApproaching',
+  'certificateRequested',
   'paymentFailed',
   'contentReportAlert',
   'webhookFailing',
