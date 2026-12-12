@@ -63,6 +63,9 @@ function buildApp(scopes: string[], oauthConsentId: string | null = null) {
     .post('/assets', (c) => c.json({ success: true }, 201))
     .post('/assets/images', (c) => c.json({ success: true }, 201))
     .get('/assets', (c) => c.json({ success: true }))
+    .get('/assets/:assetId/thumbnails', (c) => c.json({ success: true }))
+    .post('/assets/:assetId/thumbnails/regenerate', (c) => c.json({ success: true }, 201))
+    .put('/assets/:assetId/thumbnail', (c) => c.json({ success: true }))
     .get('/tags', (c) => c.json({ success: true }))
     .post('/tags', (c) => c.json({ success: true }, 201))
     .get('/enrolled', (c) => c.json({ success: true }))
@@ -276,6 +279,22 @@ describe('publicApiScopesMiddleware', () => {
     const app = buildApp(COHORT_SCOPES);
 
     expect((await app.request('/public-api/v1/assets/images', { method: 'POST' })).status).toBe(403);
+  });
+
+  it('lets a media:write key read, regenerate and set video thumbnails', async () => {
+    const app = buildApp(MEDIA_SCOPES);
+
+    expect((await app.request('/public-api/v1/assets/a1/thumbnails')).status).toBe(200);
+    expect((await app.request('/public-api/v1/assets/a1/thumbnails/regenerate', { method: 'POST' })).status).toBe(201);
+    expect((await app.request('/public-api/v1/assets/a1/thumbnail', { method: 'PUT' })).status).toBe(200);
+  });
+
+  it('keeps a key without media:write out of the video thumbnail routes', async () => {
+    const app = buildApp(COHORT_SCOPES);
+
+    expect((await app.request('/public-api/v1/assets/a1/thumbnails')).status).toBe(403);
+    expect((await app.request('/public-api/v1/assets/a1/thumbnails/regenerate', { method: 'POST' })).status).toBe(403);
+    expect((await app.request('/public-api/v1/assets/a1/thumbnail', { method: 'PUT' })).status).toBe(403);
   });
 
   it('lets course:read list courses but not create one', async () => {

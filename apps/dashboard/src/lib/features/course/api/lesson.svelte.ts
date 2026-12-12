@@ -798,10 +798,6 @@ export class LessonApi extends BaseApiWithErrors {
    * Updates the thumbnail URL on a lesson video's metadata so the card preview
    * reflects the asset's new thumbnail without waiting for a reload.
    */
-  updateLessonVideoThumbnail(videoIndex: number, thumbnailUrl: string, options: { markDirty?: boolean } = {}) {
-    this.updateLessonVideoMetadata(videoIndex, { thumbnailUrl }, options);
-  }
-
   updateLessonVideoMetadata(videoIndex: number, patch: Record<string, unknown>, options: { markDirty?: boolean } = {}) {
     if (!this.lesson) return;
 

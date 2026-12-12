@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte';
   import VideoIcon from '@lucide/svelte/icons/video';
   import { Skeleton } from '../../base/skeleton';
+  import { ImageRetry } from '../../hooks/image-retry.svelte';
   import { cn } from '../../tools';
   import ChangeButton from './block-change-button.svelte';
 
@@ -42,14 +43,14 @@
   const PLACEHOLDER_MAX_WIDTH = 120;
 
   let loadedUrl = $state('');
-  let failedUrl = $state('');
   let fallbackFor = $state('');
 
   const displayedUrl = $derived(
     fallbackThumbnailUrl && thumbnailUrl && fallbackFor === thumbnailUrl ? fallbackThumbnailUrl : thumbnailUrl
   );
-  const loadingThumbnail = $derived(!!displayedUrl && loadedUrl !== displayedUrl && failedUrl !== displayedUrl);
-  const showThumbnail = $derived(!!displayedUrl && failedUrl !== displayedUrl);
+  const retry = new ImageRetry(() => displayedUrl);
+  const loadingThumbnail = $derived(!!displayedUrl && loadedUrl !== displayedUrl && !retry.exhausted);
+  const showThumbnail = $derived(!!displayedUrl && !retry.exhausted);
 
   function switchToFallback(): boolean {
     if (!fallbackThumbnailUrl || !thumbnailUrl || displayedUrl === fallbackThumbnailUrl) return false;
@@ -63,12 +64,13 @@
     if (image.naturalWidth <= PLACEHOLDER_MAX_WIDTH && switchToFallback()) return;
 
     loadedUrl = displayedUrl ?? '';
+    retry.handleLoad();
   }
 
   function handleThumbnailError() {
     if (switchToFallback()) return;
 
-    failedUrl = displayedUrl ?? '';
+    retry.handleError();
   }
 </script>
 
@@ -82,16 +84,18 @@
   <div class={cn('ui:group ui:w-full ui:max-w-full ui:min-w-0', editable && 'ui:rounded-lg')}>
     <div class="ui:bg-muted ui:relative ui:w-full ui:min-w-0 ui:overflow-hidden ui:rounded-md ui:aspect-video">
       {#if showThumbnail}
-        <img
-          src={displayedUrl}
-          alt={title}
-          class={cn(
-            'ui:absolute ui:inset-0 ui:block ui:h-full ui:w-full ui:object-cover',
-            loadingThumbnail && 'ui:opacity-0'
-          )}
-          onload={handleThumbnailLoad}
-          onerror={handleThumbnailError}
-        />
+        {#key retry.reloadKey}
+          <img
+            src={displayedUrl}
+            alt={title}
+            class={cn(
+              'ui:absolute ui:inset-0 ui:block ui:h-full ui:w-full ui:object-cover',
+              loadingThumbnail && 'ui:opacity-0'
+            )}
+            onload={handleThumbnailLoad}
+            onerror={handleThumbnailError}
+          />
+        {/key}
         {#if loadingThumbnail}
           <Skeleton class="ui:absolute ui:inset-0 ui:h-full ui:w-full" />
         {/if}

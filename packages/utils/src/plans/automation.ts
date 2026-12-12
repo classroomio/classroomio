@@ -150,6 +150,9 @@ export const MCP_TOOL_CREDIT_COST = {
   add_lesson_block: 1,
   create_image_upload: 1,
   create_document_upload: 1,
+  get_asset_thumbnails: 0,
+  regenerate_asset_thumbnails: 1,
+  set_asset_thumbnail: 1,
   attach_lesson_block: 1,
   update_lesson_block: 1,
   set_lesson_block_content: 1,
@@ -348,6 +351,7 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'list_course_lesson_comments' ||
     toolName === 'list_lesson_blocks' ||
     toolName === 'get_lesson_html_page' ||
+    toolName === 'get_asset_thumbnails' ||
     toolName === 'get_course_exercise_notify_status' ||
     toolName === 'list_exercise_templates' ||
     toolName === 'get_exercise_template' ||

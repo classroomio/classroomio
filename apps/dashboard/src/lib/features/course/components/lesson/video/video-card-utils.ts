@@ -94,12 +94,19 @@ export function getHls1080Status(video: LessonVideo): Hls1080Status | 'unavailab
 
 const YOUTUBE_DEFAULT_THUMBNAIL = /^https:\/\/(i\.ytimg\.com|img\.youtube\.com)\/vi\//;
 
+function getStoredThumbnailUrl(video: LessonVideo): string | undefined {
+  const assetThumbnail = video.assetId ? libraryAssetCache.get(video.assetId)?.thumbnailUrl : undefined;
+  const metadataThumbnail = (video.metadata as VideoMetadata | undefined)?.thumbnailUrl;
+
+  return assetThumbnail || (typeof metadataThumbnail === 'string' ? metadataThumbnail : undefined) || undefined;
+}
+
 /**
  * Poster for a video shown at full width. YouTube asks for the 1280×720 frame, which older or
  * low-resolution uploads lack, so `fallbackUrl` names the 480×360 frame (or the stored one) to use instead.
  */
 export function getVideoPosterUrls(video: LessonVideo): { url: string | null; fallbackUrl?: string } {
-  const storedThumbnail = (video.metadata as VideoMetadata | undefined)?.thumbnailUrl;
+  const storedThumbnail = getStoredThumbnailUrl(video);
   const hasCustomThumbnail = typeof storedThumbnail === 'string' && !YOUTUBE_DEFAULT_THUMBNAIL.test(storedThumbnail);
   const isYoutube = (video.type === 'youtube' || isYoutubeUrl(video.link)) && !!video.link;
   const youtubeId = isYoutube && !hasCustomThumbnail ? getYoutubeVideoId(video.link) : null;
@@ -111,13 +118,12 @@ export function getVideoPosterUrls(video: LessonVideo): { url: string | null; fa
 }
 
 /**
- * Thumbnail URL for a lesson video. Checks metadata.thumbnailUrl first; YouTube falls back to img.youtube.com; Google Drive falls back to drive thumbnail.
+ * Thumbnail URL for a lesson video. Checks the library asset's thumbnail, then metadata.thumbnailUrl; YouTube falls back to img.youtube.com; Google Drive falls back to drive thumbnail.
  */
 export function getVideoThumbnailUrl(video: LessonVideo): string | null {
   const meta = video.metadata as VideoMetadata | undefined;
-  if (meta?.thumbnailUrl && typeof meta.thumbnailUrl === 'string') {
-    return meta.thumbnailUrl;
-  }
+  const storedThumbnail = getStoredThumbnailUrl(video);
+  if (storedThumbnail) return storedThumbnail;
 
   if ((video.type === 'youtube' || isYoutubeUrl(video.link)) && video.link) {
     const id = getYoutubeVideoId(video.link);
@@ -299,7 +305,6 @@ export async function createExternalLessonVideo(options: CreateExternalLessonVid
     ...(videoId ? { videoId } : {}),
     ...(hash ? { hash } : {}),
     ...(resolvedTitle ? { title: resolvedTitle } : {}),
-    ...(thumbnailUrl ? { thumbnailUrl } : {}),
     ...(durationSeconds ? { duration: durationSeconds } : {})
   };
 

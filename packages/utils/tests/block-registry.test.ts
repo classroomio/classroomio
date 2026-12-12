@@ -9,6 +9,7 @@ import {
   getBlockAssetId,
   listBlockMedia,
   parseBlockData,
+  stripStoredVideoThumbnails,
   toPublicBlockData,
   withBlockMedia
 } from '../src/validation/block';
@@ -429,5 +430,29 @@ describe('tabs block image fit', () => {
     expect((tabsBlock.agent!.toInput(previous) as { tabs: unknown[] }).tabs[0]).toMatchObject({
       image: { url, fit: 'contain' }
     });
+  });
+});
+
+describe('stripStoredVideoThumbnails', () => {
+  it('drops the stored thumbnail from a video block and keeps the rest', () => {
+    const data = {
+      type: 'upload',
+      link: '/hls/a/master.m3u8',
+      assetId: 'a',
+      metadata: { thumbnailUrl: 'https://cdn/x.jpg', title: 'Intro', hls: true }
+    };
+
+    expect(stripStoredVideoThumbnails('video', data)).toEqual({
+      type: 'upload',
+      link: '/hls/a/master.m3u8',
+      assetId: 'a',
+      metadata: { title: 'Intro', hls: true }
+    });
+  });
+
+  it('returns blocks without media unchanged', () => {
+    const data = { content: '<p>hi</p>' };
+
+    expect(stripStoredVideoThumbnails('note', data)).toBe(data);
   });
 });
