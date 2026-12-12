@@ -627,8 +627,11 @@
     "paths_browse_empty_title": "Ainda não há trilhas de aprendizagem",
     "paths_browse_empty_description": "As trilhas criadas nesta organização aparecerão aqui.",
     "paths_all_enrolled_title": "Você está inscrito em todas as trilhas",
-    "paths_all_enrolled_description": "Você entrou em todas as trilhas publicadas. Continue aprendendo em Meu aprendizado.",
-    "paths_all_enrolled_action": "Ir para Meu aprendizado"
+    "paths_all_enrolled_description": "Você entrou em todas as trilhas publicadas. Encontre-as em Meu aprendizado ou, depois de concluídas, em Certificados.",
+    "paths_all_enrolled_description_no_certificates": "Você entrou em todas as trilhas publicadas. Encontre as que está fazendo em Meu aprendizado.",
+    "paths_all_enrolled_action": "Ir para Meu aprendizado",
+    "paths_load_error_title": "Não foi possível carregar as trilhas de aprendizagem",
+    "paths_load_error_description": "Algo deu errado ao carregar as trilhas de aprendizagem."
   },
   "exercises": {
     "heading": "Exercícios",
@@ -661,14 +664,7 @@
   },
   "my_learning": {
     "heading": "Meu aprendizado",
-    "progress": "Em andamento",
-    "complete": "Completo",
     "search": "Pesquisar cursos",
-    "not_in_progress": "Nenhum curso em andamento",
-    "any_progress": "Qualquer curso que você iniciar será exibido aqui",
-    "not_completed": "Nenhum curso concluído",
-    "any_course": "Qualquer curso que você concluir será exibido aqui",
-    "find_courses": "Encontre cursos",
     "pending_invites": {
       "description": "Aceite-os para começar a aprender.",
       "review": "Ver convites",
@@ -3378,6 +3374,9 @@
           "teacher_summary": "{required} obrigatórios · {optional} opcionais"
         },
         "content_progression_locked_description_activity": "Este pacote será desbloqueado após a conclusão do item obrigatório anterior no curso.",
+        "content_path_locked_title": "Conclua o curso anterior primeiro",
+        "content_path_locked_description": "Este curso é desbloqueado depois que você concluir os cursos anteriores de “{path}”.",
+        "content_path_locked_description_named": "Conclua primeiro “{title}” em “{path}”. Este curso é desbloqueado depois que você concluir todos os cursos anteriores.",
         "activities": {
           "not_available_title": "Pacote ainda não disponível",
           "not_available_description": "Este pacote SCORM ainda está sendo configurado. Volte em breve.",
@@ -7871,6 +7870,7 @@
       "share_of_enrolled": "{percent} dos inscritos",
       "share_of_completions": "{percent} de conclusões",
       "avg_progress_hint": "lições e exercícios obrigatórios concluídos / total",
+      "avg_progress_hint_path": "cursos da trilha concluídos / total de cursos publicados, 100% ao concluir a trilha",
       "avg_score_hint": "entre exercícios realizados",
       "overdue_hint": "passou do prazo, não foi feito",
       "completed_certified": "{percent} da coorte · Certificado {count}",
@@ -8713,6 +8713,8 @@
       "next_in_path": "PRÓXIMO NO SEU CAMINHO",
       "next_course_position": "Curso {position}",
       "unlocks_after_finish": "Desbloqueia quando você termina este curso — {lessons} lições e {exercises} exercícios restantes.",
+      "unlocks_after_finish_no_count": "Desbloqueia quando você termina este curso.",
+      "unlocks_after_earlier": "Desbloqueia quando você termina os cursos anteriores.",
       "locked": "Bloqueado",
       "go_to_course": "Ir para o curso",
       "go_to_next_course": "Ir para o próximo curso",
@@ -8817,14 +8819,22 @@
       "course_paths_title": "Percursos do curso",
       "course_paths_description": "Os cursos que fazem parte de um percurso de aprendizagem indicam a qual percurso pertencem.",
       "currently_learning": "Atualmente aprendendo",
-      "view_completed_courses": "Ver cursos concluídos"
+      "view_completed_courses": "Ver cursos concluídos",
+      "sort_recent": "Atividade recente",
+      "sort_enrolled": "Data de inscrição",
+      "load_error_title": "Não foi possível carregar seu aprendizado",
+      "load_error_description": "Algo deu errado ao carregar seus cursos e trilhas de aprendizagem.",
+      "load_more_error": "Não foi possível carregar mais itens.",
+      "filter_failed": "Não foi possível atualizar a lista. Tente novamente.",
+      "retry": "Tentar novamente"
     },
     "detail": {
       "course_heading": "Cursos do caminho",
       "courses_complete": "Cursos concluídos",
       "all_courses_complete": "Todos os cursos concluídos",
+      "completed_with_unfinished_courses": "Você concluiu este caminho. Cursos não concluídos não mudam isso.",
       "sequential": "Conclua cada curso para desbloquear o próximo.",
-      "unlock_hint": "Cada curso é desbloqueado após você concluir todas as lições e exercícios do curso anterior.",
+      "unlock_hint": "Cada curso é desbloqueado quando você conclui todos os cursos anteriores. Cursos sem nada a concluir contam assim que você chega a eles.",
       "unlocks_after": "Desbloqueia após",
       "lessons": "aulas",
       "exercises": "exercícios",
@@ -8865,7 +8875,6 @@
       "empty": "Ainda não há cursos — adicione um para começar.",
       "drag_hint": "Arraste para reordenar",
       "sequential_label": "Desbloquear cursos em ordem",
-      "sequential_description": "Cada curso permanece bloqueado até que o aluno conclua as lições e os exercícios do curso anterior.",
       "course_lessons": "Lições",
       "course_exercises": "Exercícios",
       "move_up": "Mover para cima",
@@ -8962,8 +8971,8 @@
         "title": "Onde os alunos ficam presos",
         "subtitle": "Lições e exercícios que estão bloqueando a maioria dos alunos no momento.",
         "badge": "{count} travado",
-        "lesson_desc": "{count} {count, plural, =1 {aluno} other {alunos}} parou nesta lição.",
-        "exercise_desc": "{count} {count, plural, =1 {aluno} other {alunos}} estão com este exercício em andamento há mais de 2 semanas.",
+        "lesson_desc": "{count} {count, plural, =1 {aluno parou} other {alunos pararam}} nesta lição.",
+        "exercise_desc": "{count} {count, plural, =1 {aluno parou} other {alunos pararam}} neste exercício.",
         "empty": "Nenhum aluno está preso no momento. Grande progresso!",
         "empty_desc": "Quando os alunos travarem, aparecerão aqui.",
         "lesson_prefix": "Lição:",
@@ -9074,7 +9083,7 @@
       },
       "publishing": {
         "legend": "Publicação",
-        "desc": "Torne esta trilha de aprendizagem visível para os alunos. Caminhos privados nunca aparecem na sua página inicial. Publicar a trilha também publica os cursos não publicados dela que você ensina ou administra. Modelos, cursos de conformidade sem prazo e cursos pagos sem link de pagamento permanecem não publicados.",
+        "desc": "Torne esta trilha de aprendizagem visível para os alunos. Caminhos privados nunca aparecem na sua página inicial. Enquanto não estiver publicada, os alunos que já estão nela também não podem vê-la. Publicar a trilha também publica os cursos não publicados dela que você ensina ou administra. Modelos, cursos de conformidade sem prazo e cursos pagos sem link de pagamento permanecem não publicados.",
         "published": "Publicado",
         "unpublished": "Não publicado"
       },
@@ -9151,7 +9160,7 @@
       "empty_title": "Ainda não há cursos neste caminho de aprendizagem",
       "empty_description": "Adicione cursos para orientar os alunos através de uma sequência estruturada. Comece clicando no botão Adicionar.",
       "unlock_rule_title": "Desbloquear cursos em ordem",
-      "unlock_rule_desc": "Cada curso permanece bloqueado até que o aluno conclua as lições e exercícios do curso anterior. Desative para permitir qualquer ordem.",
+      "unlock_rule_desc": "Cada curso é desbloqueado quando o aluno conclui todos os cursos publicados anteriores. Cursos sem nada a concluir contam assim que são alcançados. Desative para permitir qualquer ordem.",
       "drag_hint": "Arraste para reordenar",
       "lessons_count": "{count} {count, plural, =1 {aula} other {aulas}}",
       "exercises_count": "{count} {count, plural, =1 {exercício} other {exercícios}}",
@@ -9167,7 +9176,7 @@
       "course_settings": "Configurações do curso",
       "unpublished_alert": {
         "title": "Alguns cursos não estão publicados",
-        "description": "Você tem um ou mais cursos não publicados. Os alunos não poderão fazer um curso até que você o publique.",
+        "description": "Você tem um ou mais cursos não publicados. Os alunos não verão um curso deste caminho até que você o publique.",
         "publish_all": "Publicar todos os cursos"
       }
     },
@@ -9236,7 +9245,9 @@
         "title": "{tab} — Em breve",
         "description": "Esta aba do espaço de trabalho estará disponível na Fase 3. O gerenciamento e a configuração do curso estão totalmente funcionais nesta versão."
       },
-      "private_no_site": "Caminhos privados não têm página pública."
+      "private_no_site": "Caminhos privados não têm página pública.",
+      "refresh_failed_title": "Não foi possível atualizar esta trilha de aprendizagem",
+      "refresh_failed_description": "O que você vê pode estar desatualizado. Verifique sua conexão e tente novamente."
     },
     "context_menu": {
       "open": "Abrir",

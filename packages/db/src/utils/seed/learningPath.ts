@@ -1451,7 +1451,7 @@ function isoDaysAgo(now: Date, days: number): string {
 }
 
 /**
- * Mirrors `unlockedCourses` in apps/api/src/services/learning-path/unlock.ts:
+ * Mirrors `orderUnlockStates` in packages/core/src/services/learning-path/path-course-state.ts:
  * with sequential unlock, courses are unlocked up to (and including) the first
  * incomplete course.
  */

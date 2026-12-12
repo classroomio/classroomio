@@ -627,8 +627,11 @@
     "paths_browse_empty_title": "Chưa có lộ trình học nào",
     "paths_browse_empty_description": "Các lộ trình được tạo trong tổ chức này sẽ hiển thị ở đây.",
     "paths_all_enrolled_title": "Bạn đã ghi danh mọi lộ trình",
-    "paths_all_enrolled_description": "Bạn đã tham gia mọi lộ trình đã xuất bản. Tiếp tục học từ Học tập của tôi.",
-    "paths_all_enrolled_action": "Đến Học tập của tôi"
+    "paths_all_enrolled_description": "Bạn đã tham gia mọi lộ trình đã xuất bản. Tìm chúng trong Học tập của tôi, hoặc trong Chứng chỉ khi đã hoàn thành.",
+    "paths_all_enrolled_description_no_certificates": "Bạn đã tham gia mọi lộ trình đã xuất bản. Tìm những lộ trình bạn đang học trong Học tập của tôi.",
+    "paths_all_enrolled_action": "Đến Học tập của tôi",
+    "paths_load_error_title": "Không thể tải lộ trình học tập",
+    "paths_load_error_description": "Đã xảy ra lỗi khi tải lộ trình học tập."
   },
   "exercises": {
     "heading": "Bài tập",
@@ -661,14 +664,7 @@
   },
   "my_learning": {
     "heading": "Học tập của tôi",
-    "progress": "Đang tiến hành",
-    "complete": "Hoàn thành",
     "search": "Tìm kiếm khóa học",
-    "not_in_progress": "Không có khóa học nào đang diễn ra",
-    "any_progress": "Bất kỳ khóa học nào bạn bắt đầu sẽ được hiển thị ở đây",
-    "not_completed": "Không có khóa học nào hoàn thành",
-    "any_course": "Bất kỳ khóa học nào bạn hoàn thành sẽ được hiển thị ở đây",
-    "find_courses": "Tìm khóa học",
     "pending_invites": {
       "description": "Hãy chấp nhận để bắt đầu học.",
       "review": "Xem lời mời",
@@ -3378,6 +3374,9 @@
           "teacher_summary": "{required} bắt buộc · {optional} tùy chọn"
         },
         "content_progression_locked_description_activity": "Gói này sẽ được mở khóa sau khi bạn hoàn thành mục yêu cầu trước đó trong khóa học.",
+        "content_path_locked_title": "Hoàn thành khóa học trước đó trước",
+        "content_path_locked_description": "Khóa học này sẽ mở khóa sau khi bạn hoàn thành các khóa học trước nó trong “{path}”.",
+        "content_path_locked_description_named": "Hãy hoàn thành “{title}” trong “{path}” trước. Khóa học này sẽ mở khóa sau khi bạn hoàn thành tất cả các khóa học trước nó.",
         "activities": {
           "not_available_title": "Gói chưa khả dụng",
           "not_available_description": "Gói SCORM này vẫn đang được thiết lập. Vui lòng quay lại sau.",
@@ -7871,6 +7870,7 @@
       "share_of_enrolled": "{percent} trong số đã đăng ký",
       "share_of_completions": "{percent} số lần hoàn thành",
       "avg_progress_hint": "bài học và bài tập bắt buộc đã hoàn thành / tổng số",
+      "avg_progress_hint_path": "khóa học trong lộ trình đã hoàn thành / tổng số khóa học đã xuất bản, 100% khi hoàn thành lộ trình",
       "avg_score_hint": "qua các bài tập đã thực hiện",
       "overdue_hint": "quá thời hạn của họ, chưa xong",
       "completed_certified": "{percent} của nhóm thuần tập · {count} được chứng nhận",
@@ -8713,6 +8713,8 @@
       "next_in_path": "TIẾP THEO TRONG ĐƯỜNG CỦA BẠN",
       "next_course_position": "Khóa học {position}",
       "unlocks_after_finish": "Mở khóa khi bạn hoàn thành khóa học này — còn có {lessons} bài học & {exercises} bài tập.",
+      "unlocks_after_finish_no_count": "Mở khóa khi bạn hoàn thành khóa học này.",
+      "unlocks_after_earlier": "Sẽ mở khóa khi bạn hoàn thành các khóa học trước đó.",
       "locked": "Đã khóa",
       "go_to_course": "Đến khóa học",
       "go_to_next_course": "Đến khóa học tiếp theo",
@@ -8817,14 +8819,22 @@
       "course_paths_title": "Các lộ trình khóa học",
       "course_paths_description": "Các khóa học thuộc một lộ trình học tập sẽ hiển thị lộ trình mà chúng thuộc về.",
       "currently_learning": "Đang học",
-      "view_completed_courses": "Xem các khóa học đã hoàn thành"
+      "view_completed_courses": "Xem các khóa học đã hoàn thành",
+      "sort_recent": "Hoạt động gần đây",
+      "sort_enrolled": "Ngày đăng ký",
+      "load_error_title": "Không thể tải nội dung học tập của bạn",
+      "load_error_description": "Đã xảy ra lỗi khi tải các khóa học và lộ trình học tập của bạn.",
+      "load_more_error": "Không thể tải thêm mục.",
+      "filter_failed": "Không thể cập nhật danh sách. Vui lòng thử lại.",
+      "retry": "Thử lại"
     },
     "detail": {
       "course_heading": "Các khóa học theo lộ trình",
       "courses_complete": "các khóa học hoàn thành",
       "all_courses_complete": "Tất cả các khóa học đã hoàn thành",
+      "completed_with_unfinished_courses": "Bạn đã hoàn thành đường dẫn này. Các khóa học chưa hoàn thành không thay đổi điều đó.",
       "sequential": "Hoàn thành mỗi khóa học để mở khóa khóa học tiếp theo.",
-      "unlock_hint": "Mỗi khóa học sẽ được mở khóa sau khi bạn hoàn thành tất cả bài học và bài tập trong khóa học trước đó.",
+      "unlock_hint": "Mỗi khóa học sẽ được mở khi bạn hoàn thành tất cả các khóa học trước đó. Khóa học không có nội dung cần hoàn thành được tính là xong khi bạn đến lượt khóa học đó.",
       "unlocks_after": "Mở khóa sau",
       "lessons": "bài học",
       "exercises": "bài tập",
@@ -8865,7 +8875,6 @@
       "empty": "Chưa có khóa học nào — hãy thêm một khóa học để bắt đầu.",
       "drag_hint": "Kéo để sắp xếp lại",
       "sequential_label": "Mở khóa các khóa học theo thứ tự",
-      "sequential_description": "Mỗi khóa học sẽ bị khóa cho đến khi học viên hoàn thành các bài học và bài tập của khóa học trước đó.",
       "course_lessons": "bài học",
       "course_exercises": "bài tập",
       "move_up": "Di chuyển lên",
@@ -8963,7 +8972,7 @@
         "subtitle": "Những bài học, bài tập gây cản trở cho học viên nhiều nhất hiện nay.",
         "badge": "{count} bị kẹt",
         "lesson_desc": "{count} {count, plural, =1 {học viên} other {học viên}} đã dừng lại ở bài học này.",
-        "exercise_desc": "{count} {count, plural, =1 {học viên} other {học viên}} đã thực hiện bài tập này được hơn 2 tuần.",
+        "exercise_desc": "{count} {count, plural, =1 {học viên} other {học viên}} đã dừng lại ở bài tập này.",
         "empty": "Hiện tại không có học sinh nào bị mắc kẹt. Tiến bộ lớn!",
         "empty_desc": "Khi học sinh gặp khó khăn, họ sẽ xuất hiện ở đây.",
         "lesson_prefix": "Bài học:",
@@ -9074,7 +9083,7 @@
       },
       "publishing": {
         "legend": "Xuất bản",
-        "desc": "Hiển thị lộ trình học tập này cho học viên. Lộ trình riêng tư không bao giờ xuất hiện trên trang đích của bạn. Xuất bản lộ trình cũng sẽ xuất bản các khóa học chưa xuất bản trong đó mà bạn giảng dạy hoặc quản trị. Mẫu khóa học, khóa học tuân thủ không có hạn chót và khóa học trả phí không có liên kết thanh toán vẫn chưa được xuất bản.",
+        "desc": "Hiển thị lộ trình học tập này cho học viên. Lộ trình riêng tư không bao giờ xuất hiện trên trang đích của bạn. Khi chưa được xuất bản, học viên trong lộ trình cũng không thể xem nó. Xuất bản lộ trình cũng sẽ xuất bản các khóa học chưa xuất bản trong đó mà bạn giảng dạy hoặc quản trị. Mẫu khóa học, khóa học tuân thủ không có hạn chót và khóa học trả phí không có liên kết thanh toán vẫn chưa được xuất bản.",
         "published": "Đã xuất bản",
         "unpublished": "Chưa được xuất bản"
       },
@@ -9151,7 +9160,7 @@
       "empty_title": "Chưa có khóa học nào trong lộ trình học tập này",
       "empty_description": "Thêm các khóa học để hướng dẫn sinh viên theo một trình tự có cấu trúc. Bắt đầu bằng cách nhấp vào nút Thêm.",
       "unlock_rule_title": "Mở khóa các khóa học theo thứ tự",
-      "unlock_rule_desc": "Mỗi khóa học sẽ bị khóa cho đến khi học viên hoàn thành các bài học và bài tập của khóa học trước đó. Tắt tùy chọn này để cho phép bất kỳ thứ tự nào.",
+      "unlock_rule_desc": "Mỗi khóa học sẽ được mở khi học viên hoàn thành tất cả các khóa học đã xuất bản trước đó. Khóa học không có nội dung cần hoàn thành được tính là xong khi học viên đến lượt. Tắt tùy chọn này để cho phép học theo thứ tự bất kỳ.",
       "drag_hint": "Kéo để sắp xếp lại",
       "lessons_count": "{count} {count, plural, =1 {bài học} other {bài học}}",
       "exercises_count": "{count} {count, plural, =1 {bài tập} other {bài tập}}",
@@ -9167,7 +9176,7 @@
       "course_settings": "Cài đặt khóa học",
       "unpublished_alert": {
         "title": "Một số khóa học chưa được xuất bản",
-        "description": "Bạn có một hoặc nhiều khóa học chưa xuất bản. Học viên sẽ không thể học một khóa học cho đến khi bạn xuất bản nó.",
+        "description": "Bạn có một hoặc nhiều khóa học chưa xuất bản. Học viên sẽ không thấy khóa học trong đường dẫn này cho đến khi bạn xuất bản nó.",
         "publish_all": "Xuất bản tất cả khóa học"
       }
     },
@@ -9236,7 +9245,9 @@
         "title": "{tab} — Sắp ra mắt",
         "description": "Tab không gian làm việc này sẽ có sẵn trong Giai đoạn 3. Quản lý và thiết lập khóa học hoạt động đầy đủ trong bản phát hành này."
       },
-      "private_no_site": "Lộ trình riêng tư không có trang công khai."
+      "private_no_site": "Lộ trình riêng tư không có trang công khai.",
+      "refresh_failed_title": "Không thể làm mới lộ trình học tập này",
+      "refresh_failed_description": "Nội dung bạn thấy có thể chưa được cập nhật. Hãy kiểm tra kết nối và thử lại."
     },
     "context_menu": {
       "open": "Mở",

@@ -59,6 +59,10 @@ export const learningPathForbiddenResponses = {
 };
 
 export const learningPathNotFoundResponse = { description: 'Learning path not found in this organization' };
+export const learningPathReadNotFoundResponse = {
+  description:
+    'Learning path not found in this organization, or it is unpublished and the key creator is one of its student members'
+};
 export const pathMemberNotFoundResponse = {
   description: 'Learning path not found, or the member is not an active member of this path'
 };

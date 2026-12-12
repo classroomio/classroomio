@@ -5,7 +5,10 @@ vi.mock('@cio/db/queries/cohort', () => ({
   getPaginatedInvitedCohortPeople: vi.fn()
 }));
 vi.mock('@cio/db/queries/course', () => ({ getCourseGroupIds: vi.fn() }));
-vi.mock('@cio/db/queries/group', () => ({ insertGroupMembersOnConflictDoNothing: vi.fn() }));
+vi.mock('@cio/db/queries/group', () => ({
+  insertGroupMembersOnConflictDoNothing: vi.fn(),
+  promoteStudentGroupMembers: vi.fn()
+}));
 vi.mock('@cio/db/queries/auth', () => ({ getProfileById: vi.fn() }));
 vi.mock('@cio/db/queries/organization', () => ({}));
 vi.mock('@cio/db/drizzle', () => ({ db: {} }));

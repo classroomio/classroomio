@@ -474,8 +474,15 @@
     {
       "idx": 67,
       "version": "7",
-      "when": 1797084773058,
-      "tag": "0067_course_certificate_request",
+      "when": 1797014906872,
+      "tag": "0067_course_completion_waived_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1797089172134,
+      "tag": "0068_course_certificate_request",
       "breakpoints": true
     }
   ]

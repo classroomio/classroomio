@@ -45,7 +45,8 @@ describe('GET /v1/enrolled', () => {
       page: 1,
       limit: 20,
       status: 'all',
-      kind: 'all'
+      kind: 'all',
+      sort: 'recent'
     });
     expect(body).toEqual({
       success: true,
@@ -69,7 +70,22 @@ describe('GET /v1/enrolled', () => {
       limit: 10,
       status: 'not_started',
       kind: 'learning_path',
-      search: 'excel'
+      search: 'excel',
+      sort: 'recent'
+    });
+  });
+
+  it('passes sort and order through', async () => {
+    const response = await createTestApp().request('/?sort=name&order=desc');
+
+    expect(response.status).toBe(200);
+    expect(mocks.listEnrolledService).toHaveBeenCalledWith('org-1', ACTOR_ID, {
+      page: 1,
+      limit: 20,
+      status: 'all',
+      kind: 'all',
+      sort: 'name',
+      order: 'desc'
     });
   });
 
@@ -79,6 +95,8 @@ describe('GET /v1/enrolled', () => {
     '/?page=0',
     '/?status=completed',
     '/?kind=cohort',
+    '/?sort=due',
+    '/?order=up',
     `/?search=${'x'.repeat(201)}`
   ])('rejects %s', async (path) => {
     const response = await createTestApp().request(path);

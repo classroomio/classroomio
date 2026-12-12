@@ -65,18 +65,21 @@ export async function insertCourse(
     status?: string;
     enrollOnlyInLearningPath?: boolean;
     certificateDownloadable?: boolean;
+    isPublished?: boolean;
+    isPrivate?: boolean;
   }
 ) {
   const groupId = randomUUID();
   const courseId = randomUUID();
   const lessonIds = Array.from({ length: options.lessons }, () => randomUUID());
   const certificate = JSON.stringify({ isDownloadable: options.certificateDownloadable ?? false });
+  const isPublished = options.isPublished ?? true;
 
   await tx.execute(sql`INSERT INTO "group" (id, name, organization_id) VALUES (${groupId}, ${title}, ${orgId})`);
   await tx.execute(sql`
-    INSERT INTO course (id, title, description, group_id, type, status, enroll_only_in_learning_path, certificate)
+    INSERT INTO course (id, title, description, group_id, type, status, enroll_only_in_learning_path, certificate, is_published, is_private)
     VALUES (${courseId}, ${title}, 'x', ${groupId}, ${options.type ?? 'SELF_PACED'}, ${options.status ?? 'ACTIVE'},
-      ${options.enrollOnlyInLearningPath ?? false}, ${certificate}::jsonb)`);
+      ${options.enrollOnlyInLearningPath ?? false}, ${certificate}::jsonb, ${isPublished}, ${options.isPrivate ?? false})`);
   for (const [order, lessonId] of lessonIds.entries()) {
     await tx.execute(sql`
       INSERT INTO lesson (id, title, slug, course_id, "order")
@@ -96,6 +99,24 @@ export async function insertMember(tx: DbOrTxClient, groupId: string, profileId:
 
 export async function earnCourseCertificate(tx: DbOrTxClient, groupMemberId: string, earnedAt: string) {
   await tx.execute(sql`UPDATE groupmember SET certificate_earned_at = ${earnedAt} WHERE id = ${groupMemberId}`);
+}
+
+/** Issues a course certificate for the learner's first cycle and returns its id. */
+export async function issueCourseCertificate(tx: DbOrTxClient, courseId: string, profileId: string) {
+  const id = randomUUID();
+  await tx.execute(sql`
+    INSERT INTO course_certificate_issue (id, course_id, profile_id, cycle_number)
+    VALUES (${id}, ${courseId}, ${profileId}, 1)`);
+
+  return id;
+}
+
+/** Revokes an issued course certificate, or reinstates it when `revokedAt` is null. */
+export async function setCourseCertificateRevokedAt(tx: DbOrTxClient, issueId: string, revokedAt: string | null) {
+  const status = revokedAt ? 'revoked' : 'valid';
+  await tx.execute(
+    sql`UPDATE course_certificate_issue SET revoked_at = ${revokedAt}, status = ${status} WHERE id = ${issueId}`
+  );
 }
 
 /** Records the course completion that `evaluateCourseCertification` writes once the learner meets the rule. */
@@ -176,7 +197,7 @@ export async function insertPath(
   await tx.execute(sql`
     INSERT INTO learning_path (id, public_id, organization_id, name, slug, description, status, sequential_unlock, certificate, is_published, is_private)
     VALUES (${pathId}, ${publicId}, ${orgId}, ${name}, ${pathId}, 'x', ${options.status ?? 'ACTIVE'},
-      ${options.sequentialUnlock ?? true}, ${certificate}::jsonb, ${options.isPublished ?? false}, ${options.isPrivate ?? false})`);
+      ${options.sequentialUnlock ?? true}, ${certificate}::jsonb, ${options.isPublished ?? true}, ${options.isPrivate ?? false})`);
 
   return { pathId, publicId };
 }

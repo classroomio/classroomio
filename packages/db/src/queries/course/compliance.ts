@@ -272,6 +272,7 @@ export async function getLatestComplianceRecordsByProfiles(
         waivedBy: schema.courseCompletionRecord.waivedBy,
         waiverReason: schema.courseCompletionRecord.waiverReason,
         waiverExpiresAt: schema.courseCompletionRecord.waiverExpiresAt,
+        waivedAt: schema.courseCompletionRecord.waivedAt,
         createdAt: schema.courseCompletionRecord.createdAt,
         updatedAt: schema.courseCompletionRecord.updatedAt
       })

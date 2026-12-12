@@ -40,7 +40,6 @@ import { liveSessionReminderRouter } from '@api/routes/course/live-session-remin
 import { certificateManageRouter } from '@api/routes/course/certificate-manage';
 import { certificateRequestRouter } from '@api/routes/course/certificate-request';
 import { authMiddleware } from '@api/middlewares/auth';
-import { resolveCourseRedirect } from '@api/services/course/redirect';
 import { getEventSource } from '@api/utils/event-source';
 import { authOrAutomationKeyMiddleware } from '@api/middlewares/auth-or-automation-key';
 import { cloneCourse } from '@api/services/course/clone';
@@ -499,28 +498,6 @@ export const courseRouter = new Hono()
       }
     }
   )
-  /**
-   * GET /course/:courseId/redirect
-   * Data-only redirect decision for learning-path URL routing.
-   * The LMS branch owns navigation; this only answers course vs path vs hub.
-   */
-  .get('/:courseId/redirect', authMiddleware, zValidator('param', ZCourseProgressParam), async (c) => {
-    try {
-      const { courseId } = c.req.valid('param');
-      const user = c.get('user')!;
-      const target = await resolveCourseRedirect(courseId, user.id);
-
-      return c.json(
-        {
-          success: true,
-          data: target
-        },
-        200
-      );
-    } catch (error) {
-      return handleError(c, error, 'Failed to resolve course redirect');
-    }
-  })
   /**
    * GET /course/:courseId/certification-evaluation
    * Full certification eligibility for the current user (blockers for UI).

@@ -4303,6 +4303,9 @@
           "teacher_summary": "{required} zorunlu · {optional} isteğe bağlı"
         },
         "content_progression_locked_description_activity": "Bu paket, kurstaki önceki gerekli öğeyi tamamladıktan sonra açılır.",
+        "content_path_locked_title": "Önce önceki kursu tamamlayın",
+        "content_path_locked_description": "Bu kursun kilidi, “{path}” içinde ondan önceki kursları tamamladığınızda açılır.",
+        "content_path_locked_description_named": "Önce “{path}” içindeki “{title}” kursunu tamamlayın. Bu kursun kilidi, ondan önceki tüm kursları tamamladığınızda açılır.",
         "activities": {
           "not_available_title": "Paket henüz mevcut değil",
           "not_available_description": "Bu SCORM paketi henüz kurulma aşamasındadır. Lütfen kısa süre sonra tekrar kontrol edin.",
@@ -6197,14 +6200,7 @@
   },
   "my_learning": {
     "heading": "Öğrenimlerim",
-    "progress": "Devam ediyor",
-    "complete": "Tamamlandı",
     "search": "Kurslarda ara",
-    "not_in_progress": "Devam Eden Kurs Yok",
-    "any_progress": "Başladığınız herhangi bir kurs burada görüntülenecektir",
-    "not_completed": "Tamamlanan Kurs Yok",
-    "any_course": "Tamamladığınız herhangi bir kurs burada görüntülenecektir",
-    "find_courses": "Bul kurslar",
     "pending_invites": {
       "description": "Öğrenmeye başlamak için onları kabul et.",
       "review": "Davetleri incele",
@@ -6273,8 +6269,11 @@
     "paths_browse_empty_title": "Henüz öğrenme yolu yok",
     "paths_browse_empty_description": "Bu kuruluşta oluşturulan öğrenme yolları burada görünecek.",
     "paths_all_enrolled_title": "Tüm yollara kayıtlısınız",
-    "paths_all_enrolled_description": "Yayınlanmış her öğrenme yoluna katıldınız. Öğrenmeye Öğrenmelerim'den devam edin.",
-    "paths_all_enrolled_action": "Öğrenmelerime git"
+    "paths_all_enrolled_description": "Yayınlanmış her öğrenme yoluna katıldınız. Onları Öğrenmelerim'de, tamamladıklarınızı ise Sertifikalar'da bulabilirsiniz.",
+    "paths_all_enrolled_description_no_certificates": "Yayınlanmış her öğrenme yoluna katıldınız. Devam ettiklerinizi Öğrenmelerim'de bulabilirsiniz.",
+    "paths_all_enrolled_action": "Öğrenmelerime git",
+    "paths_load_error_title": "Öğrenme yolları yüklenemedi",
+    "paths_load_error_description": "Öğrenme yolları yüklenirken bir sorun oluştu."
   },
   "snackbar": {
     "success": "Başarı",
@@ -7989,6 +7988,7 @@
       "share_of_enrolled": "{percent} kayıtlı kişi",
       "share_of_completions": "{percent} tamamlama sayısı",
       "avg_progress_hint": "tamamlanan zorunlu dersler ve alıştırmalar / toplam",
+      "avg_progress_hint_path": "tamamlanan yol kursları / toplam yayınlanmış kurs, yol bitince %100",
       "avg_score_hint": "yapılan egzersizler arasında",
       "overdue_hint": "son teslim tarihi geçmiş, yapılmamış",
       "completed_certified": "Grubun {percent}'si · {count} sertifikalı",
@@ -8713,6 +8713,8 @@
       "next_in_path": "YOLUNUZDAKİ SIRADAKİ",
       "next_course_position": "Kurs {position}",
       "unlocks_after_finish": "Bu kursu bitirdiğinizde açılır — {lessons} ders ve {exercises} alıştırma kaldı.",
+      "unlocks_after_finish_no_count": "Bu kursu bitirdiğinizde açılır.",
+      "unlocks_after_earlier": "Önceki kursları tamamladığınızda açılır.",
       "locked": "Kilitli",
       "go_to_course": "Kursa git",
       "go_to_next_course": "Sonraki kursa git",
@@ -8817,14 +8819,22 @@
       "course_paths_title": "Kurs yolları",
       "course_paths_description": "Bir öğrenme yolunun parçası olan kurslar hangi yola ait olduklarını gösterir.",
       "currently_learning": "Şu An Öğreniyorsunuz",
-      "view_completed_courses": "Tamamlanan Kursları Görüntüle"
+      "view_completed_courses": "Tamamlanan Kursları Görüntüle",
+      "sort_recent": "Son etkinlik",
+      "sort_enrolled": "Kayıt tarihi",
+      "load_error_title": "Öğrenme içeriğiniz yüklenemedi",
+      "load_error_description": "Kurslarınız ve öğrenme yollarınız yüklenirken bir sorun oluştu.",
+      "load_more_error": "Daha fazla öğe yüklenemedi.",
+      "filter_failed": "Liste güncellenemedi. Lütfen tekrar deneyin.",
+      "retry": "Tekrar dene"
     },
     "detail": {
       "course_heading": "Yol kursları",
       "courses_complete": "kurs tamamlandı",
       "all_courses_complete": "Tüm kurslar tamamlandı",
+      "completed_with_unfinished_courses": "Bu yolu tamamladınız. Bitirilmemiş kurslar bunu değiştirmez.",
       "sequential": "Sonrakinin kilidini açmak için her kursu sırayla tamamlayın.",
-      "unlock_hint": "Her kurs, bir öncekindeki tüm ders ve alıştırmaları bitirdikten sonra açılır.",
+      "unlock_hint": "Her kurs, kendisinden önceki tüm kursları tamamladığında açılır. Tamamlanacak içeriği olmayan kurslar, onlara ulaştığında tamamlanmış sayılır.",
       "unlocks_after": "Şundan sonra açılır:",
       "lessons": "ders",
       "exercises": "alıştırma",
@@ -8865,7 +8875,6 @@
       "empty": "Henüz kurs yok — başlamak için bir tane ekleyin.",
       "drag_hint": "Yeniden sıralamak için sürükleyin",
       "sequential_label": "Kursları sırayla aç",
-      "sequential_description": "Her kurs, öğrenci bir öncekinin ders ve alıştırmalarını tamamlayana kadar kilitli kalır.",
       "course_lessons": "ders",
       "course_exercises": "alıştırma",
       "move_up": "Yukarı taşı",
@@ -8963,7 +8972,7 @@
         "subtitle": "Şu anda en çok öğrenciyi engelleyen ders ve alıştırmalar.",
         "badge": "{count} takıldı",
         "lesson_desc": "{count} {count, plural, =1 {öğrenci} other {öğrenci}} bu derste durdu.",
-        "exercise_desc": "{count} {count, plural, =1 {öğrenci} other {öğrenci}} bu alıştırmayı 2 haftadan uzun süredir yapıyor.",
+        "exercise_desc": "{count} {count, plural, =1 {öğrenci} other {öğrenci}} bu alıştırmada durdu.",
         "empty": "Şu anda takılan öğrenci yok. Harika ilerleme!",
         "empty_desc": "Öğrenciler takıldığında burada görünecekler.",
         "lesson_prefix": "Ders:",
@@ -9074,7 +9083,7 @@
       },
       "publishing": {
         "legend": "Yolu Yayınla",
-        "desc": "Yolunuzun açılış sayfanızda görünüp görünmeyeceğini belirler. Özel yollar orada hiçbir zaman görünmez. Yolu yayınlamak, içindeki öğrettiğiniz veya yönettiğiniz yayınlanmamış kursları da yayınlar. Şablonlar, son tarihi olmayan uyumluluk kursları ve ödeme bağlantısı olmayan ücretli kurslar yayımlanmamış olarak kalır.",
+        "desc": "Yolunuzun açılış sayfanızda görünüp görünmeyeceğini belirler. Özel yollar orada hiçbir zaman görünmez. Yayınlanmadığı sürece içindeki öğrenciler de onu göremez. Yolu yayınlamak, içindeki öğrettiğiniz veya yönettiğiniz yayınlanmamış kursları da yayınlar. Şablonlar, son tarihi olmayan uyumluluk kursları ve ödeme bağlantısı olmayan ücretli kurslar yayımlanmamış olarak kalır.",
         "published": "Yayında",
         "unpublished": "Yayında değil"
       },
@@ -9151,7 +9160,7 @@
       "empty_title": "Bu öğrenme yolunda henüz kurs yok",
       "empty_description": "Öğrencilere yapılandırılmış bir sıra boyunca rehberlik etmek için kurs ekleyin. Ekle düğmesine tıklayarak başlayın.",
       "unlock_rule_title": "Kursları sırayla aç",
-      "unlock_rule_desc": "Her kurs, öğrenci bir öncekinin ders ve alıştırmalarını tamamlayana kadar kilitli kalır. Herhangi bir sıraya izin vermek için kapatın.",
+      "unlock_rule_desc": "Her kurs, öğrenci kendisinden önceki tüm yayınlanmış kursları tamamladığında açılır. Tamamlanacak içeriği olmayan kurslar, ulaşıldığı anda tamamlanmış sayılır. Herhangi bir sıraya izin vermek için kapatın.",
       "drag_hint": "Yeniden sıralamak için sürükleyin",
       "lessons_count": "{count} {count, plural, =1 {ders} other {ders}}",
       "exercises_count": "{count} {count, plural, =1 {alıştırma} other {alıştırma}}",
@@ -9167,7 +9176,7 @@
       "course_settings": "Kurs ayarları",
       "unpublished_alert": {
         "title": "Bazı kurslar yayınlanmadı",
-        "description": "Yayınlanmamış bir veya daha fazla kursunuz var. Bir kursu yayınlayana kadar öğrenciler o kursu alamaz.",
+        "description": "Yayınlanmamış bir veya daha fazla kursunuz var. Öğrenciler bir kursu siz yayınlayana kadar bu yolda görmez.",
         "publish_all": "Tüm kursları yayınla"
       }
     },
@@ -9236,7 +9245,9 @@
         "title": "{tab} — Yakında",
         "description": "Bu çalışma alanı sekmesi Aşama 3'te kullanıma sunulacak. Kurs yönetimi ve kurulum bu sürümde tamamen işlevseldir."
       },
-      "private_no_site": "Özel yolların herkese açık sayfası yoktur."
+      "private_no_site": "Özel yolların herkese açık sayfası yoktur.",
+      "refresh_failed_title": "Bu öğrenme yolu yenilenemedi",
+      "refresh_failed_description": "Gördükleriniz güncel olmayabilir. Bağlantınızı kontrol edip tekrar deneyin."
     },
     "context_menu": {
       "open": "Aç",

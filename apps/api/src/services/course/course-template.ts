@@ -18,6 +18,7 @@ import {
 } from '@db/queries';
 import { invalidateOrgStats } from '@cio/core/utils/redis/org-stats-cache';
 import { generateUniqueCourseSlug } from '@cio/core/services/course/landing-page';
+import { scheduleCoursePathsProgressSync } from '@cio/core/services/learning-path/progress-sync-jobs';
 import { env } from '@cio/core/config/env';
 import { getActiveOrganizationPlan } from '@cio/db/queries/organization';
 import { isSelfEnrollmentAllowed } from '@cio/utils/functions';
@@ -294,8 +295,12 @@ export async function duplicateCourseTemplate(templateId: string, orgId: string,
   return saveCourseAsTemplate(templateId, orgId, userId, template.title);
 }
 
+/**
+ * Turns a course with no students into an unpublished template. When the course was published, schedules
+ * the progress sync of the learning paths holding it once the change has committed.
+ */
 export async function convertCourseToTemplate(courseId: string, orgId: string) {
-  const updated = await db.transaction(async (tx) => {
+  const { updated, wasPublished } = await db.transaction(async (tx) => {
     await lockOrganizationForUpdate(orgId, tx);
     const current = await requireOrgCourse(courseId, orgId, tx);
     if (current.isTemplate) {
@@ -321,9 +326,15 @@ export async function convertCourseToTemplate(courseId: string, orgId: string) {
       throw new AppError('Course not found', ErrorCodes.COURSE_NOT_FOUND, 404);
     }
 
-    return saved;
+    const wasPublished = Boolean(current.isPublished);
+
+    return { updated: saved, wasPublished };
   });
   await invalidateOrgStats(orgId);
+
+  if (wasPublished) {
+    scheduleCoursePathsProgressSync(courseId);
+  }
 
   return updated;
 }

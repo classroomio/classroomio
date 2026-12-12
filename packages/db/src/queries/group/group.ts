@@ -9,6 +9,7 @@ import { AppError, ErrorCodes } from '@cio/utils/errors';
 import { membershipKey } from '@cio/utils';
 import { chunk } from '@cio/utils/functions/array';
 import { db, type DbOrTxClient } from '@db/drizzle';
+import { courseGrantIsLiveSql } from '../course/learner-access';
 
 const GROUP_MEMBER_INSERT_CHUNK_SIZE = 500;
 
@@ -600,24 +601,16 @@ export const getCourseMemberAccess = async (
   dbClient: DbOrTxClient = db
 ): Promise<CourseAccessContext> => {
   const orgMembership = alias(schema.organizationmember, 'org_membership');
+  const liveGrant = courseGrantIsLiveSql({ courseId, profileId, groupmemberId: schema.groupmember.id }).as(
+    'hasLiveGrant'
+  );
 
   const result = await dbClient
     .select({
       groupMemberId: schema.groupmember.id,
       roleId: schema.groupmember.roleId,
       orgAdminId: schema.organizationmember.id,
-      hasLiveGrant: sql<boolean>`EXISTS (
-        SELECT 1 FROM ${schema.courseEnrollmentGrant} ceg
-        WHERE ceg.course_id = ${courseId}
-          AND ceg.profile_id = ${profileId}
-          AND ceg.revoked_at IS NULL
-      ) OR (
-        ${schema.groupmember.id} IS NOT NULL AND NOT EXISTS (
-          SELECT 1 FROM ${schema.courseEnrollmentGrant} ceg
-          WHERE ceg.course_id = ${courseId}
-            AND ceg.profile_id = ${profileId}
-        )
-      )`.as('hasLiveGrant')
+      hasLiveGrant: liveGrant
     })
     .from(schema.course)
     .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
@@ -996,6 +989,40 @@ export async function insertGroupMembersOnConflictDoNothing(
   } catch (error) {
     console.error('insertGroupMembersOnConflictDoNothing error:', error);
     throw new Error(`Failed to insert group members: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/**
+ * Raises the STUDENT rows of the given profiles in the given groups to `roleId`. Rows that already
+ * hold another role are left as they are.
+ *
+ * @returns the number of rows that were promoted
+ */
+export async function promoteStudentGroupMembers(
+  groupIds: string[],
+  profileIds: string[],
+  roleId: number,
+  dbClient: DbOrTxClient = db
+): Promise<number> {
+  if (groupIds.length === 0 || profileIds.length === 0) return 0;
+
+  try {
+    const promoted = await dbClient
+      .update(schema.groupmember)
+      .set({ roleId })
+      .where(
+        and(
+          inArray(schema.groupmember.groupId, groupIds),
+          inArray(schema.groupmember.profileId, profileIds),
+          eq(schema.groupmember.roleId, ROLE.STUDENT)
+        )
+      )
+      .returning({ id: schema.groupmember.id });
+
+    return promoted.length;
+  } catch (error) {
+    console.error('promoteStudentGroupMembers error:', error);
+    throw new Error(`Failed to promote group members: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 

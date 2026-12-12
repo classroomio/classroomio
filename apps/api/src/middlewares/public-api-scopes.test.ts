@@ -65,6 +65,8 @@ function buildApp(scopes: string[], oauthConsentId: string | null = null) {
     .get('/assets', (c) => c.json({ success: true }))
     .get('/tags', (c) => c.json({ success: true }))
     .post('/tags', (c) => c.json({ success: true }, 201))
+    .get('/enrolled', (c) => c.json({ success: true }))
+    .post('/enrolled', (c) => c.json({ success: true }, 201))
     .put('/tags/groups/:groupId', (c) => c.json({ success: true }))
     .put('/courses/:courseId/members/:memberId', (c) => c.json({ success: true }));
 
@@ -287,6 +289,21 @@ describe('publicApiScopesMiddleware', () => {
     const app = buildApp(COHORT_SCOPES);
 
     expect((await app.request('/public-api/v1/courses')).status).toBe(403);
+  });
+
+  it("lets course:read read the key creator's own enrolled feed, with no write on that path", async () => {
+    const app = buildApp(['course:read']);
+
+    expect((await app.request('/public-api/v1/enrolled')).status).toBe(200);
+    expect((await app.request('/public-api/v1/enrolled', { method: 'POST' })).status).toBe(403);
+    expect(getPublicApiRouteScope('GET', '/public-api/v1/enrolled')).toBe('course:read');
+    expect(getPublicApiRouteScope('POST', '/public-api/v1/enrolled')).toBeNull();
+  });
+
+  it('keeps a key without course:read out of the enrolled feed', async () => {
+    const app = buildApp(COHORT_SCOPES);
+
+    expect((await app.request('/public-api/v1/enrolled')).status).toBe(403);
   });
 
   it('lets course:read list tags but not write them', async () => {

@@ -43,7 +43,7 @@ vi.mock('@cio/db/queries/course', () => ({
 
 vi.mock('@cio/db/queries/learning-path', () => ({
   enrollMember: vi.fn(),
-  getCourseIdsInPath: vi.fn().mockResolvedValue([]),
+  getLinkedCourseIdsInPath: vi.fn().mockResolvedValue([]),
   getExistingPathMembers: vi.fn().mockResolvedValue(new Set()),
   getOrgLearningPathsByIds: vi.fn().mockResolvedValue([]),
   grantCourseAccess: vi.fn(),
@@ -176,6 +176,10 @@ vi.mock('@cio/core/services/organization/supersede-invites', () => ({
       };
     }
   )
+}));
+
+vi.mock('@api/services/learning-path/progress-sync-jobs', () => ({
+  scheduleLearningPathProgressSync: vi.fn()
 }));
 
 vi.mock('@api/services/course/compliance', () => ({

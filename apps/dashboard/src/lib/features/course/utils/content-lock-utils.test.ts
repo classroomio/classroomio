@@ -142,11 +142,49 @@ describe('getStudentContentLockDescription', () => {
       key: 'course.navItem.lessons.content_progression_locked_description_lesson'
     });
   });
+
+  it('names the course to finish and its path for a path lock', () => {
+    const pathLock = { pathName: 'Compliance Foundations', blockingCourseTitle: 'HIPAA Awareness' };
+
+    expect(getStudentContentLockDescription('path_locked', ContentType.Lesson, 'Intro', pathLock)).toEqual({
+      key: 'course.navItem.lessons.content_path_locked_description_named',
+      values: { title: 'HIPAA Awareness', path: 'Compliance Foundations' }
+    });
+  });
+
+  it('describes a whole locked course without a content type', () => {
+    const pathLock = { pathName: 'Compliance Foundations', blockingCourseTitle: 'HIPAA Awareness' };
+
+    expect(getStudentContentLockDescription('path_locked', undefined, null, pathLock)).toEqual({
+      key: 'course.navItem.lessons.content_path_locked_description_named',
+      values: { title: 'HIPAA Awareness', path: 'Compliance Foundations' }
+    });
+  });
+
+  it('names only the path when the blocking course is unknown', () => {
+    const pathLock = { pathName: 'Compliance Foundations', blockingCourseTitle: null };
+
+    expect(getStudentContentLockDescription('path_locked', ContentType.Exercise, null, pathLock)).toEqual({
+      key: 'course.navItem.lessons.content_path_locked_description',
+      values: { path: 'Compliance Foundations' }
+    });
+  });
 });
 
 describe('lock title keys', () => {
   it('labels a teacher hold and a progression lock differently', () => {
     expect(getContentLockIndicatorLabelKey(true)).toBe(getStudentContentLockTitleKey('teacher_locked'));
     expect(getContentLockIndicatorLabelKey(false)).toBe(getStudentContentLockTitleKey('progression_locked'));
+  });
+
+  it('gives a path lock its own title', () => {
+    expect(getStudentContentLockTitleKey('path_locked')).toBe('course.navItem.lessons.content_path_locked_title');
+  });
+
+  it('labels an outline lock from a learning path with the path lock title', () => {
+    expect(getContentLockIndicatorLabelKey(false, 'path_locked')).toBe(getStudentContentLockTitleKey('path_locked'));
+    expect(getContentLockIndicatorLabelKey(false, 'progression_blocked')).toBe(
+      getStudentContentLockTitleKey('progression_locked')
+    );
   });
 });
