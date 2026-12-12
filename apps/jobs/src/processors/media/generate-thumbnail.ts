@@ -220,7 +220,7 @@ export async function processGenerateThumbnail(rawData: unknown): Promise<Thumbn
       });
     }
 
-    if (uploads.length === 0) {
+    if (uploads.length === 0 && markJobCompleteOnSuccess) {
       throw new Error(`No frame could be captured from ${storageKey}`);
     }
 
@@ -234,10 +234,12 @@ export async function processGenerateThumbnail(rawData: unknown): Promise<Thumbn
       publicUrl
     };
 
-    await updateAsset(assetId, actorContext.organizationId, {
-      thumbnailUrl: publicUrl,
-      thumbnailCandidates: candidateUrls
-    });
+    if (uploads.length > 0) {
+      await updateAsset(assetId, actorContext.organizationId, {
+        thumbnailUrl: publicUrl,
+        thumbnailCandidates: candidateUrls
+      });
+    }
 
     await upsertJobStep({
       domain: DOMAIN,

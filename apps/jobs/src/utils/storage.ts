@@ -7,6 +7,7 @@ import {
   NotFound,
   PutObjectCommand
 } from '@aws-sdk/client-s3';
+import { randomUUID } from 'node:crypto';
 import { Readable } from 'node:stream';
 import { createWriteStream } from 'node:fs';
 import { mkdir, readFile, unlink } from 'node:fs/promises';
@@ -44,7 +45,7 @@ export async function downloadObjectToTempFile(bucket: string, key: string, file
   await mkdir(dir, { recursive: true });
 
   const safeName = fileNameHint?.replace(/[^a-zA-Z0-9._-]/g, '_') ?? 'media';
-  const localPath = path.join(dir, `${Date.now()}_${process.pid}_${safeName}`);
+  const localPath = path.join(dir, `${Date.now()}_${process.pid}_${randomUUID()}_${safeName}`);
 
   const response = await getS3Client().send(new GetObjectCommand({ Bucket: bucket, Key: key }));
   if (!response.Body) {
