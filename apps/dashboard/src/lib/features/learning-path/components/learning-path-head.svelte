@@ -56,7 +56,7 @@
 <div class="@container">
   <div class="flex flex-col overflow-hidden rounded-md border @3xl:flex-row">
     <div
-      class="relative flex aspect-video w-full shrink-0 items-center justify-center overflow-hidden @3xl:aspect-auto @3xl:w-[25rem]"
+      class="relative flex aspect-video w-full shrink-0 items-center justify-center overflow-hidden @3xl:aspect-auto @3xl:w-72"
       style="background: {coverGradient}"
     >
       <img
