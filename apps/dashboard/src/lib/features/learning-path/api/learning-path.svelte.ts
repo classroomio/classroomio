@@ -421,9 +421,11 @@ function isNotPathMemberError(result: unknown): boolean {
   );
 }
 
-/** Whether a failed journey request may succeed on retry: offline, rate limited, or a server error. */
+const RETRYABLE_JOURNEY_STATUSES = new Set([0, 408, 429]);
+
+/** Whether a failed journey request may succeed on retry: no response, a timeout, rate limiting, or a server error. */
 function isRetryableJourneyFailure(status: number | undefined): boolean {
-  return status === undefined || status === 429 || status >= 500;
+  return status === undefined || RETRYABLE_JOURNEY_STATUSES.has(status) || status >= 500;
 }
 
 class LearnerPathStore extends BaseApiWithErrors {
