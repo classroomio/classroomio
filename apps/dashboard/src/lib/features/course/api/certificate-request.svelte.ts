@@ -1,0 +1,94 @@
+import { BaseApiWithErrors, classroomio } from '$lib/utils/services/api';
+import { snackbar } from '$features/ui/snackbar/store';
+
+import type {
+  CourseCertificateRequest,
+  CourseCertificateRequestsPagination,
+  CreateCertificateRequestRequest,
+  GetCertificateRequestStatusRequest,
+  ListCertificateRequestsRequest
+} from '../utils/types';
+
+const REQUESTS_PAGE_SIZE = 20;
+
+/**
+ * API class for students asking for an unavailable course certificate, and for the course team's list of requests
+ */
+export class CertificateRequestApi extends BaseApiWithErrors {
+  statusCourseId = $state<string | null>(null);
+  requestedAt = $state<string | null>(null);
+  isRequesting = $state(false);
+  requests = $state<CourseCertificateRequest[] | null>(null);
+  pagination = $state<CourseCertificateRequestsPagination | null>(null);
+  private statusSeq = 0;
+  private listSeq = 0;
+
+  async loadStatus(courseId: string) {
+    const statusSeq = ++this.statusSeq;
+    this.statusCourseId = null;
+    this.requestedAt = null;
+
+    await this.execute<GetCertificateRequestStatusRequest>({
+      requestFn: () => classroomio.course[':courseId'].certificate.request.$get({ param: { courseId } }),
+      logContext: 'fetching certificate request',
+      onSuccess: (response) => {
+        if (statusSeq !== this.statusSeq) return;
+
+        this.requestedAt = response.data.requestedAt;
+        this.statusCourseId = courseId;
+      }
+    });
+  }
+
+  async request(courseId: string) {
+    this.isRequesting = true;
+
+    await this.execute<CreateCertificateRequestRequest>({
+      requestFn: () => classroomio.course[':courseId'].certificate.request.$post({ param: { courseId } }),
+      logContext: 'requesting certificate',
+      onSuccess: (response) => {
+        this.requestedAt = response.data.requestedAt;
+        this.statusCourseId = courseId;
+        snackbar.success('course.navItem.certificates.request_success');
+      },
+      onError: () => {
+        snackbar.error('course.navItem.certificates.request_error');
+      }
+    });
+
+    this.isRequesting = false;
+  }
+
+  async listRequests(courseId: string, page = 1) {
+    const listSeq = ++this.listSeq;
+
+    await this.execute<ListCertificateRequestsRequest>({
+      requestFn: () =>
+        classroomio.course[':courseId'].certificate.requests.$get({
+          param: { courseId },
+          query: { page: String(page), limit: String(REQUESTS_PAGE_SIZE) }
+        }),
+      logContext: 'listing certificate requests',
+      onSuccess: (response) => {
+        if (listSeq !== this.listSeq) return;
+
+        this.requests = response.data;
+        this.pagination = response.pagination;
+      },
+      onError: () => {
+        if (listSeq !== this.listSeq) return;
+
+        this.requests ??= [];
+        snackbar.error('course.navItem.certificates.requests_load_error');
+      }
+    });
+  }
+
+  resetRequests() {
+    this.listSeq += 1;
+    this.requests = null;
+    this.pagination = null;
+  }
+}
+
+export const certificateRequestApi = /* @__PURE__ */ new CertificateRequestApi();

@@ -46,7 +46,7 @@
   import { learnerPathStore } from '$features/learning-path/api/learning-path.svelte';
   import { t } from '$lib/utils/functions/translations';
   import { IS_AI_ENABLED } from '$lib/utils/constants/ai';
-  import { currentOrg, isFreePlan, isStudentLimitReached, currentOrgPath } from '$lib/utils/store/org';
+  import { currentOrg, isStudentLimitReached, currentOrgPath } from '$lib/utils/store/org';
   import { isStudentExperience } from '$lib/utils/store/app';
   import {
     getNavItemRoute,
@@ -163,12 +163,6 @@
         title: $t('course.navItems.nav_certificates'),
         url: getNavItemRoute(id, 'certificates'),
         isActive: currentPath === getNavItemRoute(id, 'certificates'),
-        show() {
-          if (isStudent && $isFreePlan) {
-            return false;
-          }
-          return true;
-        },
         icon: getNavIcon(NAV_IDS.CERTIFICATES)
       },
       {
