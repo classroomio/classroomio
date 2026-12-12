@@ -7,15 +7,16 @@
   import { courseApi, certificateRequestApi } from '$features/course/api';
 
   const courseId = $derived(courseApi.course?.id ?? '');
-  const isStatusLoaded = $derived(!!courseId && certificateRequestApi.statusCourseId === courseId);
-  const isRequested = $derived(isStatusLoaded && !!certificateRequestApi.requestedAt);
+  const isCurrentCourse = $derived(!!courseId && certificateRequestApi.activeCourseId === courseId);
+  const isStatusLoading = $derived(!isCurrentCourse || certificateRequestApi.isStatusLoading);
+  const isRequested = $derived(isCurrentCourse && !!certificateRequestApi.requestedAt);
 
-  let statusLoadedFor = '';
+  let statusFetchedFor = '';
 
   $effect(() => {
-    if (!courseId || courseId === statusLoadedFor) return;
+    if (!courseId || courseId === statusFetchedFor) return;
 
-    statusLoadedFor = courseId;
+    statusFetchedFor = courseId;
     void certificateRequestApi.loadStatus(courseId);
   });
 
@@ -38,7 +39,7 @@
     <Button
       testId="certificate-request-button"
       onclick={handleRequest}
-      disabled={!isStatusLoaded || isRequested}
+      disabled={isStatusLoading || isRequested}
       loading={certificateRequestApi.isRequesting}
       variant={isRequested ? 'outline' : 'default'}
     >

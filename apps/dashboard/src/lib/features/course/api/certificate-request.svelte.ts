@@ -15,8 +15,9 @@ const REQUESTS_PAGE_SIZE = 20;
  * API class for students asking for an unavailable course certificate, and for the course team's list of requests
  */
 export class CertificateRequestApi extends BaseApiWithErrors {
-  statusCourseId = $state<string | null>(null);
+  activeCourseId = $state<string | null>(null);
   requestedAt = $state<string | null>(null);
+  isStatusLoading = $state(false);
   isRequesting = $state(false);
   requests = $state<CourseCertificateRequest[] | null>(null);
   pagination = $state<CourseCertificateRequestsPagination | null>(null);
@@ -25,8 +26,9 @@ export class CertificateRequestApi extends BaseApiWithErrors {
 
   async loadStatus(courseId: string) {
     const statusSeq = ++this.statusSeq;
-    this.statusCourseId = null;
+    this.activeCourseId = courseId;
     this.requestedAt = null;
+    this.isStatusLoading = true;
 
     await this.execute<GetCertificateRequestStatusRequest>({
       requestFn: () => classroomio.course[':courseId'].certificate.request.$get({ param: { courseId } }),
@@ -35,9 +37,12 @@ export class CertificateRequestApi extends BaseApiWithErrors {
         if (statusSeq !== this.statusSeq) return;
 
         this.requestedAt = response.data.requestedAt;
-        this.statusCourseId = courseId;
       }
     });
+
+    if (statusSeq === this.statusSeq) {
+      this.isStatusLoading = false;
+    }
   }
 
   async request(courseId: string) {
@@ -47,8 +52,9 @@ export class CertificateRequestApi extends BaseApiWithErrors {
       requestFn: () => classroomio.course[':courseId'].certificate.request.$post({ param: { courseId } }),
       logContext: 'requesting certificate',
       onSuccess: (response) => {
+        if (courseId !== this.activeCourseId) return;
+
         this.requestedAt = response.data.requestedAt;
-        this.statusCourseId = courseId;
         snackbar.success('course.navItem.certificates.request_success');
       },
       onError: () => {

@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS "course_certificate_request" (
 	"profile_id" uuid NOT NULL,
 	"reason" varchar(20) NOT NULL,
 	"requested_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"notified_at" timestamp with time zone,
 	CONSTRAINT "course_certificate_request_course_profile_key" UNIQUE("course_id","profile_id")
 );
 --> statement-breakpoint
