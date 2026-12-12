@@ -63,6 +63,7 @@ vi.mock('@cio/db/queries/cohort', () => ({
   addCohortMember: vi.fn(async (data: Record<string, unknown>) => ({ id: 'cm-new', ...data })),
   addCohortMembers: vi.fn().mockResolvedValue([]),
   getCohortMemberByProfileId: vi.fn().mockResolvedValue({ id: 'cm-1', roleId: 3 }),
+  findCohortMemberRowByProfileId: vi.fn().mockResolvedValue({ id: 'cm-1', roleId: 3 }),
   claimEmailOnlyCohortMembersForCohorts: vi.fn().mockResolvedValue({ claimed: 0, removedDuplicates: 0 }),
   getCohortsByOrg: vi.fn().mockResolvedValue([]),
   getCourseIdsByCohortIds: vi.fn().mockResolvedValue([]),

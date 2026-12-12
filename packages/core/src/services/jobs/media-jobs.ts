@@ -1,4 +1,5 @@
 import { AppError, ErrorCodes } from '@cio/utils/errors';
+import { getThumbnailSourceKey } from '@cio/utils/functions';
 import { JOB_STATUS, type JobEnvelope, type JobStatus, suggestNextPollMs } from '@cio/jobs/status';
 import {
   createMediaJob,
@@ -8,8 +9,10 @@ import {
   listMediaJobsByIds,
   requestMediaJobCancel,
   updateMediaJob,
-  hasActiveMediaJobForAsset
+  hasActiveMediaJobForAsset,
+  lockAssetMediaJobs
 } from '@cio/db/queries';
+import { db } from '@cio/db/drizzle';
 import { getAssetById } from '@cio/db/queries/assets';
 import {
   enqueueGenerateThumbnailOnly,
@@ -127,22 +130,34 @@ export async function startThumbnailRegenJob(input: StartThumbnailRegenInput): P
     throw new AppError('Asset not found', ErrorCodes.NOT_FOUND, 404);
   }
 
-  if (asset.kind !== 'video' || asset.provider !== 'upload' || !asset.storageKey) {
-    throw new AppError('Asset cannot be thumbnailed', ErrorCodes.ASSET_NOT_TRANSCRIBABLE, 400);
+  const sourceKey = getThumbnailSourceKey(asset);
+  if (!sourceKey) {
+    throw new AppError(
+      'This video has no uploaded file to create thumbnails from',
+      ErrorCodes.ASSET_NOT_THUMBNAILABLE,
+      400
+    );
   }
 
-  const hasActive = await hasActiveMediaJobForAsset(input.assetId, input.organizationId);
-  if (hasActive) {
-    throw new AppError('A media job is already running for this asset', ErrorCodes.CONFLICT, 409);
-  }
+  const job = await db.transaction(async (tx) => {
+    await lockAssetMediaJobs(input.assetId, tx);
 
-  const job = await createMediaJob({
-    organizationId: input.organizationId,
-    assetId: input.assetId,
-    triggeredByProfileId: input.triggeredByProfileId,
-    status: 'queued',
-    stage: 'thumbnailing',
-    progressPercent: 0
+    const hasActive = await hasActiveMediaJobForAsset(input.assetId, input.organizationId, { dbClient: tx });
+    if (hasActive) {
+      throw new AppError('A media job is already running for this asset', ErrorCodes.CONFLICT, 409);
+    }
+
+    return createMediaJob(
+      {
+        organizationId: input.organizationId,
+        assetId: input.assetId,
+        triggeredByProfileId: input.triggeredByProfileId,
+        status: 'queued',
+        stage: 'thumbnailing',
+        progressPercent: 0
+      },
+      tx
+    );
   });
 
   if (!isRedisConfigured()) {
@@ -157,7 +172,7 @@ export async function startThumbnailRegenJob(input: StartThumbnailRegenInput): P
     const enqueueResult = await enqueueGenerateThumbnailOnly({
       mediaJobId: job.id,
       assetId: input.assetId,
-      storageKey: asset.storageKey,
+      storageKey: sourceKey,
       actorContext: {
         userId: input.triggeredByProfileId,
         organizationId: input.organizationId

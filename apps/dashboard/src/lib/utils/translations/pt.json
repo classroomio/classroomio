@@ -4684,6 +4684,7 @@
       "slot_middle": "Meio",
       "slot_end": "Fim",
       "none_generated_warning": "Nenhuma miniatura gerada ainda. Tente regenerar ou fazer upload de uma imagem personalizada.",
+      "none_generated_upload_only": "As miniaturas só são geradas para vídeos enviados. Envie uma imagem personalizada.",
       "upload_custom": "Carregar miniatura personalizada",
       "custom_selected_hint": "O upload personalizado será salvo quando você salvar sua seleção.",
       "custom_preview_alt": "Pré-visualização de miniaturas personalizadas",

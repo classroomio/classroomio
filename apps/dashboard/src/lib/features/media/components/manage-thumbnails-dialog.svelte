@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getThumbnailSourceKey } from '@cio/utils/functions';
   import { Button } from '@cio/ui/base/button';
   import * as Dialog from '@cio/ui/base/dialog';
   import * as FileDropZone from '@cio/ui/custom/file-drop-zone';
@@ -9,6 +10,7 @@
   import CheckIcon from '@lucide/svelte/icons/check';
   import RefreshCcwIcon from '@lucide/svelte/icons/refresh-ccw';
 
+  import ThumbnailCandidateImage from './thumbnail-candidate-image.svelte';
   import { mediaApi } from '$features/media/api';
   import type { OrganizationAsset } from '$features/media/utils';
   import { snackbar } from '$features/ui/snackbar/store';
@@ -58,6 +60,7 @@
   const candidates = $derived((asset?.thumbnailCandidates ?? []) as string[]);
   const currentThumbnail = $derived(asset?.thumbnailUrl ?? null);
   const hasSelection = $derived(Boolean(selectedUrl) && selectedUrl !== currentThumbnail);
+  const canRegenerate = $derived(asset ? getThumbnailSourceKey(asset) !== null : false);
   const allCandidatesMissing = $derived(candidates.length === 0 && !isRegenerating);
 
   function slotForIndex(index: number): Slot {
@@ -232,13 +235,17 @@
               <div class="flex items-center gap-3">
                 {#if allCandidatesMissing}
                   <p class="ui:text-muted-foreground text-xs">
-                    {$t('media_manager.thumbnails.none_generated_warning')}
+                    {canRegenerate
+                      ? $t('media_manager.thumbnails.none_generated_warning')
+                      : $t('media_manager.thumbnails.none_generated_upload_only')}
                   </p>
                 {/if}
-                <Button variant="ghost" size="sm" onclick={regenerate} loading={isRegenerating} disabled={isSaving}>
-                  <RefreshCcwIcon class="size-4" />
-                  {$t('media_manager.thumbnails.regenerate')}
-                </Button>
+                {#if canRegenerate}
+                  <Button variant="ghost" size="sm" onclick={regenerate} loading={isRegenerating} disabled={isSaving}>
+                    <RefreshCcwIcon class="size-4" />
+                    {$t('media_manager.thumbnails.regenerate')}
+                  </Button>
+                {/if}
               </div>
             </div>
 
@@ -257,10 +264,9 @@
                     }`}
                     aria-pressed={isSelected}
                   >
-                    <img
+                    <ThumbnailCandidateImage
                       src={url}
                       alt={$t(`media_manager.thumbnails.slot_${slotForIndex(index)}`)}
-                      class="h-full w-full object-cover"
                     />
                     <span
                       class="ui:bg-background/85 absolute bottom-1 left-1 rounded px-1.5 py-0.5 text-[10px] font-medium tracking-wide uppercase"

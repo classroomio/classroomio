@@ -4,6 +4,7 @@ import {
   blockHasLocalizedContent,
   listBlockMedia,
   parseBlockData,
+  stripStoredVideoThumbnails,
   type TBlockAttach,
   type TBlockCreate,
   type TBlockDuplicate,
@@ -123,7 +124,7 @@ function validatedBlockData(type: TBlockType, data: unknown): Record<string, unk
     throw new AppError(`Invalid data for a ${type} block`, ErrorCodes.BLOCK_INVALID_DATA, 400);
   }
 
-  return parsed as Record<string, unknown>;
+  return stripStoredVideoThumbnails(type, parsed as Record<string, unknown>);
 }
 
 /**

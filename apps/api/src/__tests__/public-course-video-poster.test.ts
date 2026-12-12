@@ -116,20 +116,6 @@ describe('public course lesson video poster', () => {
     mocks.getAssetsByIds.mockResolvedValue([asset()]);
   });
 
-  it('keeps the poster a dashboard upload stored on the lesson', async () => {
-    mocks.getPublicCourseItem.mockResolvedValue(
-      lessonItem({
-        type: 'upload',
-        link: '',
-        key: SOURCE_KEY,
-        assetId: ASSET_ID,
-        metadata: { thumbnailUrl: STORED_POSTER }
-      })
-    );
-
-    expect((await lessonVideo())?.metadata?.thumbnailUrl).toBe(STORED_POSTER);
-  });
-
   it('falls back to the asset poster when the lesson entry has none', async () => {
     mocks.getPublicCourseItem.mockResolvedValue(
       lessonItem({ type: 'upload', link: '', key: SOURCE_KEY, assetId: ASSET_ID })
@@ -139,7 +125,7 @@ describe('public course lesson video poster', () => {
     expect((await lessonVideo())?.metadata?.thumbnailUrl).toBe(ASSET_POSTER);
   });
 
-  it('prefers the stored poster over the asset, so a chosen thumbnail is not overwritten', async () => {
+  it('prefers the asset poster over a stale stored copy, so a chosen thumbnail shows everywhere', async () => {
     mocks.getPublicCourseItem.mockResolvedValue(
       lessonItem({
         type: 'upload',
@@ -151,7 +137,24 @@ describe('public course lesson video poster', () => {
     );
     mocks.getAssetsByIds.mockResolvedValue([asset({ thumbnailUrl: ASSET_POSTER })]);
 
-    expect((await lessonVideo())?.metadata?.thumbnailUrl).toBe(STORED_POSTER);
+    expect((await lessonVideo())?.metadata?.thumbnailUrl).toBe(ASSET_POSTER);
+  });
+
+  it('uses the asset poster for a Vimeo video backed by an asset', async () => {
+    mocks.getPublicCourseItem.mockResolvedValue(
+      lessonItem({ type: 'vimeo', link: 'https://vimeo.com/1', assetId: ASSET_ID })
+    );
+    mocks.getAssetsByIds.mockResolvedValue([asset({ thumbnailUrl: ASSET_POSTER })]);
+
+    expect((await lessonVideo())?.metadata?.thumbnailUrl).toBe(ASSET_POSTER);
+  });
+
+  it('derives the poster of an assetless YouTube video from its link', async () => {
+    mocks.getPublicCourseItem.mockResolvedValue(
+      lessonItem({ type: 'youtube', link: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' })
+    );
+
+    expect((await lessonVideo())?.metadata?.thumbnailUrl).toBe('https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg');
   });
 
   it('still carries the poster when the video plays from its HLS ladder', async () => {

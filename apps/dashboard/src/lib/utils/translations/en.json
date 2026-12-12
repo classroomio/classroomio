@@ -1757,6 +1757,7 @@
       "slot_middle": "Middle",
       "slot_end": "End",
       "none_generated_warning": "No thumbnails generated yet. Try regenerating or upload a custom image.",
+      "none_generated_upload_only": "Thumbnails are only generated for uploaded videos. Upload a custom image instead.",
       "upload_custom": "Upload custom thumbnail",
       "custom_selected_hint": "Custom upload will be saved when you save your selection.",
       "custom_preview_alt": "Custom thumbnail preview",

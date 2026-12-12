@@ -123,6 +123,27 @@ export function withBlockMedia(
 }
 
 /**
+ * Removes the thumbnail copy from every video in a block's data, so the asset stays its only source.
+ */
+export function stripStoredVideoThumbnails(type: string, data: Record<string, unknown>): Record<string, unknown> {
+  const items = listBlockMedia(type, data);
+  const videos = items.filter((item) => item.media === 'video');
+  if (videos.length === 0) return data;
+
+  const stripped = items.map((item) => {
+    if (item.media !== 'video') return item.data;
+
+    const metadata = item.data.metadata;
+    if (typeof metadata !== 'object' || metadata === null || !('thumbnailUrl' in metadata)) return item.data;
+
+    const { thumbnailUrl: _thumbnailUrl, ...rest } = metadata as Record<string, unknown>;
+    return { ...item.data, metadata: rest };
+  });
+
+  return withBlockMedia(type, data, stripped);
+}
+
+/**
  * The asset a block references, when its type plays or links media.
  */
 export function getBlockAssetId(type: string, data: Record<string, unknown>): string | null {

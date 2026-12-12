@@ -140,6 +140,35 @@ describe('createMcpServer', () => {
     });
   });
 
+  it('reads, regenerates and sets video thumbnails through the asset thumbnail endpoints', async () => {
+    const assetId = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
+    const requests: { url: string; method?: string; body: unknown }[] = [];
+    const respond = async (input: RequestInfo | URL, init?: RequestInit) => {
+      requests.push({
+        url: String(input),
+        method: init?.method,
+        body: init?.body ? JSON.parse(String(init.body)) : null
+      });
+
+      return new Response(JSON.stringify({ success: true, data: { assetId } }), { status: 200 });
+    };
+    const client = await connect({ includeLocalFileTools: false }, respond as typeof fetch);
+
+    await client.callTool({ name: 'get_asset_thumbnails', arguments: { assetId } });
+    await client.callTool({ name: 'regenerate_asset_thumbnails', arguments: { assetId } });
+    await client.callTool({
+      name: 'set_asset_thumbnail',
+      arguments: { assetId, url: 'https://media.example.com/t.jpg' }
+    });
+
+    const base = `https://api.example.com/public-api/v1/assets/${assetId}`;
+    expect(requests).toEqual([
+      { url: `${base}/thumbnails`, method: 'GET', body: null },
+      { url: `${base}/thumbnails/regenerate`, method: 'POST', body: null },
+      { url: `${base}/thumbnail`, method: 'PUT', body: { url: 'https://media.example.com/t.jpg' } }
+    ]);
+  });
+
   it('exposes the same tools apart from the local file tools', async () => {
     const local = (await (await connect({ includeLocalFileTools: true })).listTools()).tools.map((tool) => tool.name);
     const remote = (await (await connect({ includeLocalFileTools: false })).listTools()).tools.map((tool) => tool.name);

@@ -1,4 +1,4 @@
-import { dedupe } from '@cio/utils';
+import { dedupe, resolveVideoThumbnailUrl } from '@cio/utils';
 import { getFileUploadTypeKeyForMimeType } from '@cio/utils/file-upload';
 import { enrichObjectsWithUrls, extractKeysFromObjects } from './presigned-urls';
 import { generateDocumentDownloadPresignedUrls, generateVideoDownloadPresignedUrls } from './s3';
@@ -28,24 +28,23 @@ function mapAssetMimeTypeToDocumentType(mimeType: string | null, fallbackType: L
   return getFileUploadTypeKeyForMimeType(mimeType) ?? fallbackType;
 }
 
+function withResolvedThumbnail(video: LessonVideo, assetThumbnailUrl: string | null): LessonVideo {
+  const thumbnailUrl = resolveVideoThumbnailUrl(video, assetThumbnailUrl);
+  if (!thumbnailUrl) return video;
+
+  return { ...video, metadata: { ...(video.metadata ?? {}), thumbnailUrl } };
+}
+
 function applyCanonicalVideoMetadata(
   videos: LessonVideo[],
   assets: Awaited<ReturnType<typeof getAssetsByIds>>
 ): LessonVideo[] {
-  if (assets.length === 0) {
-    return videos;
-  }
-
   const assetsById = new Map(assets.map((asset) => [asset.id, asset]));
 
   return videos.map((video) => {
-    if (!video.assetId) {
-      return video;
-    }
-
-    const asset = assetsById.get(video.assetId);
+    const asset = video.assetId ? assetsById.get(video.assetId) : undefined;
     if (!asset) {
-      return video;
+      return withResolvedThumbnail(video, null);
     }
 
     const assetMetadata =
@@ -57,7 +56,7 @@ function applyCanonicalVideoMetadata(
       ...(video.metadata ?? {}),
       title: asset.title ?? video.metadata?.title,
       description: asset.description ?? video.metadata?.description,
-      thumbnailUrl: asset.thumbnailUrl ?? video.metadata?.thumbnailUrl,
+      thumbnailUrl: resolveVideoThumbnailUrl(video, asset.thumbnailUrl) ?? undefined,
       duration: asset.durationSeconds ?? video.metadata?.duration,
       aspectRatio: asset.aspectRatio ?? video.metadata?.aspectRatio,
       ...(typeof assetMetadata.sourceWidth === 'number' ? { sourceWidth: assetMetadata.sourceWidth } : {}),

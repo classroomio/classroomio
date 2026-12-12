@@ -1,4 +1,4 @@
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 
@@ -12,6 +12,7 @@ import {
   uploadBufferToBucket,
   videosBucket
 } from '../../utils/storage';
+import { downloadHlsPlaylistToTempFile } from '../../utils/hls-source';
 import { errorMessage, throwIfCancelRequested } from '../../utils/cancel';
 import { getStorageConfig } from '../../config/storage';
 import { ffmpegProbeLuma, ffmpegRun } from '../../utils/ffmpeg';
@@ -182,9 +183,16 @@ export async function processGenerateThumbnail(rawData: unknown): Promise<Thumbn
     asset?.durationSeconds && asset.durationSeconds > 0 ? asset.durationSeconds : DEFAULT_DURATION_SECONDS;
 
   let localPath: string | undefined;
+  let hlsTempDir: string | undefined;
   const slotOutputs: string[] = [];
   try {
-    localPath = await downloadObjectToTempFile(videosBucket(), storageKey, 'thumb-source.bin');
+    if (storageKey.endsWith('.m3u8')) {
+      const hlsSource = await downloadHlsPlaylistToTempFile(videosBucket(), storageKey);
+      localPath = hlsSource.inputPath;
+      hlsTempDir = hlsSource.tempDir;
+    } else {
+      localPath = await downloadObjectToTempFile(videosBucket(), storageKey, 'thumb-source.bin');
+    }
 
     const dir = path.join(tmpdir(), 'cio-jobs', 'thumbs');
     await mkdir(dir, { recursive: true });
@@ -212,6 +220,10 @@ export async function processGenerateThumbnail(rawData: unknown): Promise<Thumbn
       });
     }
 
+    if (uploads.length === 0 && markJobCompleteOnSuccess) {
+      throw new Error(`No frame could be captured from ${storageKey}`);
+    }
+
     const candidateUrls = uploads.map((u) => u.url);
     const chosen = uploads.find((u) => !u.isBlack) ?? null;
     const publicUrl = chosen?.url ?? null;
@@ -222,10 +234,12 @@ export async function processGenerateThumbnail(rawData: unknown): Promise<Thumbn
       publicUrl
     };
 
-    await updateAsset(assetId, actorContext.organizationId, {
-      thumbnailUrl: publicUrl,
-      thumbnailCandidates: candidateUrls
-    });
+    if (uploads.length > 0) {
+      await updateAsset(assetId, actorContext.organizationId, {
+        thumbnailUrl: publicUrl,
+        thumbnailCandidates: candidateUrls
+      });
+    }
 
     await upsertJobStep({
       domain: DOMAIN,
@@ -260,7 +274,11 @@ export async function processGenerateThumbnail(rawData: unknown): Promise<Thumbn
     });
     throw error;
   } finally {
-    await safeUnlink(localPath);
+    if (hlsTempDir) {
+      await rm(hlsTempDir, { recursive: true, force: true }).catch(() => undefined);
+    } else {
+      await safeUnlink(localPath);
+    }
     for (const out of slotOutputs) {
       await safeUnlink(out);
     }

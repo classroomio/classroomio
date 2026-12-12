@@ -1679,6 +1679,7 @@
       "slot_middle": "Middle",
       "slot_end": "End",
       "none_generated_warning": "Henüz küçük resim oluşturulmadı. Özel bir resmi yeniden oluşturmayı veya yüklemeyi deneyin.",
+      "none_generated_upload_only": "Küçük resimler yalnızca yüklenen videolar için oluşturulur. Bunun yerine özel bir görsel yükleyin.",
       "upload_custom": "Özel küçük resim yükle",
       "custom_selected_hint": "Seçiminizi kaydettiğinizde özel yükleme kaydedilecektir.",
       "custom_preview_alt": "Özel küçük resim önizlemesi",

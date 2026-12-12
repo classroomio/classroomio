@@ -38,6 +38,19 @@ export async function createMediaJob(values: TNewMediaJob, dbClient: DbOrTxClien
   }
 }
 
+/**
+ * Holds a transaction-scoped lock on an asset's media jobs, so callers that check for an active job and then
+ * create one are serialized per asset. Released when `dbClient`'s transaction ends.
+ */
+export async function lockAssetMediaJobs(assetId: string, dbClient: DbOrTxClient): Promise<void> {
+  try {
+    await dbClient.execute(sql`select pg_advisory_xact_lock(hashtextextended(${assetId}, 0))`);
+  } catch (error) {
+    console.error('lockAssetMediaJobs error:', error);
+    throw new Error('Failed to lock asset media jobs');
+  }
+}
+
 export async function getMediaJobById(jobId: string, orgId?: string): Promise<TMediaJob | null> {
   try {
     const conditions = [eq(schema.mediaJob.id, jobId)];
