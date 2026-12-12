@@ -35,6 +35,7 @@ Use this file to keep a single prioritized view of all PRDs.
 | - | - | `prd/analytics-dashboards` | in progress (engine #1444, dashboards #1445, public API and MCP #1495; naming in `prd/analytics-naming`) |
 | - | - | `prd/data-query` | draft (prototyped; CIOQL read-only query language over tenant-scoped datasets for dashboard, public API and MCP) |
 | - | - | `prd/math-teaching` | draft (math authoring, Photo and Draw to Math, math input and grading, AI, results) |
+| - | - | `prd/site-builder` | in review (implemented on `feat/site-builder-e2e-sites`, with `apps/sites`; PRD updated to the built behaviour; multi-page drag-and-drop academy site builder replacing the landing page editor) |
 | - | - | `prd/question-time-tracking` | draft (prototyped; four small additions to existing screens; first slice built, uncommitted) |
 
 ## DONE (Completed PRDs)

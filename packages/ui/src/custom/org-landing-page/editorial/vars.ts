@@ -32,5 +32,10 @@ export const vars: LandingThemeVars = {
   '--landing-divider': '1px solid color-mix(in oklab, #1a1a1a, transparent 80%)',
   '--landing-mono-family': 'ui-serif, Georgia, serif',
   '--landing-glow': 'none',
-  '--landing-panel-bg-accent': 'color-mix(in oklab, #c25237, #f4f3ed 85%)'
+  '--landing-panel-bg-accent': 'color-mix(in oklab, #c25237, #f4f3ed 85%)',
+  '--landing-font-heading': 'ui-serif, Georgia, serif',
+  '--landing-font-body': 'inherit',
+  '--landing-section-space': '6rem',
+  '--landing-dark-bg': '#1a1a1a',
+  '--landing-dark-fg': '#f4f3ed'
 };

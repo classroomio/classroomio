@@ -77,6 +77,7 @@ import { getProfileById, getProfileByEmail, revokeUserOAuthGrantsInOrganization 
 import { invalidateOrgStats } from '@cio/core/utils/redis/org-stats-cache';
 import { inviteTeamMembers as inviteTeamMembersSecure, recordOrganizationInviteAudits } from './organization/invite';
 import { assertStudentHomeDestination } from './organization/student-home';
+import { assertLegacyLandingPageWritable } from './site/enablement';
 import { trustCustomDomainHostname, untrustCustomDomainHostname } from '@cio/db/utils';
 import { orgHasCertificatesEnabled } from '@api/utils/plan-features';
 import { resolvePublicHeroVideo } from '@api/services/assets/hero-video';
@@ -1003,6 +1004,8 @@ export async function updateOrg(
         }
       }
     }
+
+    if (data.landingpage !== undefined) await assertLegacyLandingPageWritable(orgId, data.landingpage);
 
     await assertAuthSettingsEntitlement(orgId, data);
 

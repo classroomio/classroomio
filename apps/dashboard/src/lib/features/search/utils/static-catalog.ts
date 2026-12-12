@@ -19,6 +19,10 @@ export function buildStaticCatalog(
       continue;
     }
 
+    if (navItem.requiresSiteBuilder) {
+      continue;
+    }
+
     const url = navItem.path === '' ? currentOrgPath : `${currentOrgPath}${navItem.path}`;
 
     if (!navItem.useHashUrl && !navItem.disabled) {

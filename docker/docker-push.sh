@@ -61,6 +61,18 @@ docker buildx build \
 echo -e "${GREEN}✓ Dashboard image published successfully!${NC}"
 echo ""
 
+# Build and push Sites (published org sites)
+echo -e "${GREEN}Building + pushing Sites image...${NC}"
+docker buildx build \
+    --platform "${PLATFORMS}" \
+    -f docker/Dockerfile.sites \
+    --build-arg PUBLIC_IS_SELFHOSTED=${PUBLIC_IS_SELFHOSTED} \
+    -t ${DOCKERHUB_USERNAME}/sites:${VERSION} \
+    --push \
+    .
+echo -e "${GREEN}✓ Sites image published successfully!${NC}"
+echo ""
+
 # Build and push Jobs worker (required for video/transcription/AI-generation/email).
 echo -e "${GREEN}Building + pushing Jobs worker image...${NC}"
 docker buildx build \
@@ -79,9 +91,11 @@ echo -e "${BLUE}================================${NC}"
 echo ""
 echo "API Image:       ${DOCKERHUB_USERNAME}/api:${VERSION}"
 echo "Dashboard Image: ${DOCKERHUB_USERNAME}/dashboard:${VERSION}"
+echo "Sites Image:     ${DOCKERHUB_USERNAME}/sites:${VERSION}"
 echo "Jobs Image:      ${DOCKERHUB_USERNAME}/jobs:${VERSION}"
 echo ""
 echo "To pull these images:"
 echo "  docker pull ${DOCKERHUB_USERNAME}/api:${VERSION}"
 echo "  docker pull ${DOCKERHUB_USERNAME}/dashboard:${VERSION}"
+echo "  docker pull ${DOCKERHUB_USERNAME}/sites:${VERSION}"
 echo "  docker pull ${DOCKERHUB_USERNAME}/jobs:${VERSION}"

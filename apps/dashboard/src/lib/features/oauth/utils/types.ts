@@ -46,7 +46,8 @@ export type OAuthScopeGroupKey =
   | 'organization'
   | 'analytics'
   | 'media'
-  | 'webhooks';
+  | 'webhooks'
+  | 'site';
 
 export type OAuthScopeSummary = {
   group: OAuthScopeGroupKey;

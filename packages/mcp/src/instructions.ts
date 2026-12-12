@@ -1,3 +1,5 @@
+import { SITE_BUILDER_AGENT_GUIDE } from '@cio/utils/site-builder';
+
 export const COURSE_ACCESS_INSTRUCTIONS = `# Controlling what students can open
 
 Three settings decide whether a student can open a lesson or exercise. They match the dashboard, so use the same words with the user.
@@ -22,3 +24,5 @@ list_course_lessons and list_course_exercises show each item's completionPolicy,
 
 ## Release (each lesson and exercise)
 isUnlocked is a manual hold, called release in the dashboard. false holds the item back from every student, whatever they have completed, until someone releases it again. Use set_course_content_released, or isUnlocked on update_lesson and update_course_exercise, only when the user wants content held back, for example to pace a cohort or keep students out of an unfinished lesson (it stays visible in the outline). Never use it to make students finish earlier items: it does not open when they do. In a sequential course, a required item that is held back also keeps everything after it closed for students who have not completed it.`;
+
+export const MCP_SERVER_INSTRUCTIONS = [COURSE_ACCESS_INSTRUCTIONS, SITE_BUILDER_AGENT_GUIDE].join('\n\n');

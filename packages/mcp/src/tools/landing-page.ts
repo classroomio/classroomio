@@ -44,7 +44,7 @@ export function registerLandingPageTools(server: McpServer, apiClient: Classroom
 
   server.tool(
     'set_landing_page_hero_video',
-    `Set or remove the video in the hero of the organization landing page; ${ORG_ADMIN_RULE}. Pass { "url": "..." } for a YouTube, Vimeo or other video link, { "assetId": "..." } for a video already in the media library, or null to remove it. Every landing page theme shows it.`,
+    `Set or remove the video in the hero of the organization landing page; ${ORG_ADMIN_RULE}. Pass { "url": "..." } for a YouTube, Vimeo or other video link, { "assetId": "..." } for a video already in the media library, or null to remove it. Every landing page theme shows it. Once the organization has published a Site Builder site, the landing page is locked and this is refused with SITE_LANDING_PAGE_LOCKED.`,
     ZPublicApiSetLandingHeroVideo.shape as unknown as ZodRawShapeCompat,
     UPDATE,
     async (args) => {

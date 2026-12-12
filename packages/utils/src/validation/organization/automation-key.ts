@@ -33,6 +33,8 @@ export const ZOrganizationApiKeyScope = z.enum([
   'learning_path:write',
   'webhook:subscription:read',
   'webhook:subscription:write',
+  'site:read',
+  'site:write',
   'public_api:*'
 ]);
 export type TOrganizationApiKeyScope = z.infer<typeof ZOrganizationApiKeyScope>;

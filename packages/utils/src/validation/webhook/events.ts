@@ -197,6 +197,19 @@ const paymentRequestInput = z
   })
   .strict();
 
+const siteFormSubmittedInput = z
+  .object({
+    submissionId: z.string(),
+    pageId: z.string().nullable(),
+    pageSlug: z.string().nullable(),
+    blockId: z.string(),
+    formTitle: z.string().nullable(),
+    contactId: z.number().nullable(),
+    fields: z.record(z.string(), z.union([z.string(), z.boolean()])),
+    submittedAt: z.string()
+  })
+  .strict();
+
 /**
  * What an emitter provides for each event. The delivered `data` adds the details described by
  * {@link ZWebhookEventData}.
@@ -226,7 +239,8 @@ export const ZWebhookEventInput = {
   'cohort.member.added': cohortMemberInput,
   'cohort.member.removed': cohortMemberInput,
   'lesson.session.scheduled': lessonSessionInput,
-  'course.payment_request.created': paymentRequestInput
+  'course.payment_request.created': paymentRequestInput,
+  'site.form.submitted': siteFormSubmittedInput
 } as const satisfies Record<TWebhookEventType, z.ZodTypeAny>;
 
 export type TWebhookEventInput<TEvent extends TWebhookEventType> = z.infer<(typeof ZWebhookEventInput)[TEvent]>;
@@ -444,6 +458,10 @@ const paymentRequestData = paymentRequestInput.extend({
   links: linksRef
 });
 
+const siteFormSubmittedData = siteFormSubmittedInput.extend({
+  links: linksRef
+});
+
 /**
  * The `data` object sent for each event. This is the public webhook contract: the docs examples are
  * validated against these schemas. Emitters provide {@link ZWebhookEventInput}; the details are added before sending.
@@ -473,9 +491,13 @@ export const ZWebhookEventData = {
   'cohort.member.added': cohortMemberData,
   'cohort.member.removed': cohortMemberData,
   'lesson.session.scheduled': lessonSessionData,
-  'course.payment_request.created': paymentRequestData
+  'course.payment_request.created': paymentRequestData,
+  'site.form.submitted': siteFormSubmittedData
 } as const satisfies Record<TWebhookEventType, z.ZodTypeAny>;
 
 export type TWebhookEventData<TEvent extends TWebhookEventType> = z.infer<(typeof ZWebhookEventData)[TEvent]>;
 
-export type TCourseWebhookEventType = Exclude<TWebhookEventType, `organization.${string}` | `cohort.${string}`>;
+export type TCourseWebhookEventType = Exclude<
+  TWebhookEventType,
+  `organization.${string}` | `cohort.${string}` | `site.${string}`
+>;

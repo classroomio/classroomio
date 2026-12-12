@@ -11,7 +11,8 @@ export const SERVER_EVENTS = {
   ENROLLMENT_STARTED: 'enrollment_started',
   ENROLLMENT_COMPLETED: 'enrollment_completed',
   COURSE_COMPLETED: 'course_completed',
-  CERTIFICATE_ISSUED: 'certificate_issued'
+  CERTIFICATE_ISSUED: 'certificate_issued',
+  FORM_SUBMIT: 'form_submit'
 } as const;
 
 export const TRACKING_EVENTS = {

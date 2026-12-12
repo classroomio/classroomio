@@ -9,6 +9,7 @@ vi.mock('@api/services/assets/hero-video', () => ({ buildHeroVideoFromInput: vi.
 vi.mock('@cio/db/queries/course', () => ({ getCourseById: vi.fn() }));
 vi.mock('@cio/core/services/course/course', () => ({}));
 vi.mock('@api/services/organization', () => ({ reorderOrgCourses: vi.fn() }));
+vi.mock('@cio/db/queries/site', () => ({ isOrganizationSitePublished: vi.fn() }));
 
 import { ROLE } from '@cio/utils/constants';
 import { getCourseOrganizationId } from '@cio/db/queries/tag';
@@ -16,6 +17,8 @@ import { getOrganizationMemberRoleId, setOrganizationLandingHeroVideo } from '@c
 import { buildHeroVideoFromInput } from '@api/services/assets/hero-video';
 import { getCourseById } from '@cio/db/queries/course';
 import { reorderOrgCourses } from '@api/services/organization';
+import { isOrganizationSitePublished } from '@cio/db/queries/site';
+import { ErrorCodes } from '@api/utils/errors';
 import {
   setPublicApiFeaturedCoursesService,
   setPublicApiLandingHeroVideoService
@@ -34,6 +37,7 @@ beforeEach(() => {
   vi.mocked(getOrganizationMemberRoleId).mockResolvedValue(ROLE.ADMIN);
   vi.mocked(getCourseOrganizationId).mockResolvedValue(ORG_ID);
   vi.mocked(getCourseById).mockResolvedValue([course()]);
+  vi.mocked(isOrganizationSitePublished).mockResolvedValue(false);
 });
 
 describe('setPublicApiFeaturedCoursesService', () => {
@@ -145,6 +149,17 @@ describe('setPublicApiLandingHeroVideoService', () => {
     await expect(setPublicApiLandingHeroVideoService(ORG_ID, ACTOR_ID, { video: null })).rejects.toMatchObject({
       statusCode: 403
     });
+    expect(setOrganizationLandingHeroVideo).not.toHaveBeenCalled();
+  });
+
+  it('returns 409 SITE_LANDING_PAGE_LOCKED once the org has published its Site Builder site', async () => {
+    vi.mocked(isOrganizationSitePublished).mockResolvedValue(true);
+
+    await expect(setPublicApiLandingHeroVideoService(ORG_ID, ACTOR_ID, { video: null })).rejects.toMatchObject({
+      code: ErrorCodes.SITE_LANDING_PAGE_LOCKED,
+      statusCode: 409
+    });
+    expect(buildHeroVideoFromInput).not.toHaveBeenCalled();
     expect(setOrganizationLandingHeroVideo).not.toHaveBeenCalled();
   });
 

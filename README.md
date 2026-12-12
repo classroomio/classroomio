@@ -90,8 +90,9 @@ This repo is a monorepo that consists of these primary apps:
 1. `website`: The landing page of ClassroomIO hosted [here](https://classroomio.com)
 2. `api`: The api service that handles PDF, video processing, Emailing and Notifications.
 3. `dashboard`: The web application that runs the learning management system hosted [here](https://app.classroomio.com).
-4. `zapier`: The Zapier integration app that connects ClassroomIO to thousands of apps through triggers and actions.
-5. `docs`: Official documentation of ClassroomIO hosted [here](https://classroomio.com/docs)
+4. `sites`: The app that renders the public sites organizations publish with Site Builder (see [`apps/sites/README.md`](apps/sites/README.md)).
+5. `zapier`: The Zapier integration app that connects ClassroomIO to thousands of apps through triggers and actions.
+6. `docs`: Official documentation of ClassroomIO hosted [here](https://classroomio.com/docs)
 
 The repository also contains shared packages under `packages/` (for example `packages/db`, `packages/utils`, and `packages/ui`).
 
@@ -114,6 +115,7 @@ Then follow [Configure environment variables](https://classroomio.com/docs/contr
 2. Start Postgres and Redis with `docker compose --env-file apps/api/.env -f docker-compose.yaml up -d postgres redis`. Then run `cp packages/db/.env.example packages/db/.env`, build the workspace packages with `pnpm --workspace-concurrency=1 --filter @cio/api^... --filter @cio/dashboard^... --filter @cio/jobs-worker^... build`, and seed with `pnpm --filter @cio/db db:setup:seed`.
 3. Run `pnpm api:dev` and `pnpm dashboard:dev` in separate terminals.
 4. Open [http://localhost:5173/login](http://localhost:5173/login) and sign in with `admin@test.com` / `123456`.
+5. Optional, for Site Builder: copy `apps/sites/.env.example` to `apps/sites/.env` (same `PRIVATE_SERVER_KEY` as the API), set `SITES_ORIGIN=http://localhost:5183` in `apps/dashboard/.env`, and run `pnpm sites:dev`. See [`apps/sites/README.md`](apps/sites/README.md).
 
 ### Docker Compose (Full Stack)
 

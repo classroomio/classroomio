@@ -76,6 +76,7 @@ export const JOB_NAMES = {
     instanceTelemetry: 'instance-telemetry',
     webhookRetention: 'webhook-retention',
     webhookSweep: 'webhook-sweep',
-    scormRetention: 'scorm-retention'
+    scormRetention: 'scorm-retention',
+    sitePostPublishDue: 'site-post-publish-due'
   }
 } as const;

@@ -32,5 +32,10 @@ export const vars: LandingThemeVars = {
   '--landing-divider': '1px solid #1a1c22',
   '--landing-mono-family': 'ui-monospace, "JetBrains Mono", "Fira Code", monospace',
   '--landing-glow': '0 0 12px color-mix(in oklab, var(--landing-accent), transparent 30%)',
-  '--landing-panel-bg-accent': 'color-mix(in oklab, var(--landing-accent), #06070a 88%)'
+  '--landing-panel-bg-accent': 'color-mix(in oklab, var(--landing-accent), #06070a 88%)',
+  '--landing-font-heading': 'inherit',
+  '--landing-font-body': 'inherit',
+  '--landing-section-space': '6rem',
+  '--landing-dark-bg': '#0c0e13',
+  '--landing-dark-fg': '#e9eaed'
 };

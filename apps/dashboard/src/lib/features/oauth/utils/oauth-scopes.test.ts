@@ -45,6 +45,11 @@ describe('summarizeOAuthScopes', () => {
     ]);
   });
 
+  it('lists the site scopes as their own area with the highest access', () => {
+    expect(summarizeOAuthScopes(['site:read'])).toEqual([{ group: 'site', access: 'read' }]);
+    expect(summarizeOAuthScopes(['site:read', 'site:write'])).toEqual([{ group: 'site', access: 'write' }]);
+  });
+
   it('reports learning path access as its own area', () => {
     expect(summarizeOAuthScopes(['learning_path:read'])).toEqual([{ group: 'learning_paths', access: 'read' }]);
     expect(summarizeOAuthScopes(['learning_path:read', 'learning_path:write'])).toEqual([

@@ -77,6 +77,10 @@
       "types": "./dist/openapi/public-api.d.ts",
       "default": "./dist/openapi/public-api.js"
     },
+    "./site-builder": {
+      "types": "./dist/site-builder/index.d.ts",
+      "default": "./dist/site-builder/index.js"
+    },
     "./org-site/og-public-url": {
       "types": "./dist/org-site/og-public-url.d.ts",
       "default": "./dist/org-site/og-public-url.js"

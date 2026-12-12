@@ -878,6 +878,21 @@ export const WEBHOOK_EVENT_DATA_EXAMPLES: { [TEvent in TWebhookEventType]: TWebh
       student: 'https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1',
       landing: 'https://acme.myclassroomio.com/course/intro-to-data-science'
     }
+  },
+  'site.form.submitted': {
+    submissionId: '000000f1-0000-4000-8000-0000000000f1',
+    pageId: '000000f2-0000-4000-8000-0000000000f2',
+    pageSlug: 'contact',
+    blockId: 'blk_contact_form',
+    formTitle: 'Talk to our team',
+    contactId: 42,
+    fields: { name: 'Jordan Lee', email: 'jordan@example.com', message: 'Do you run group bookings?', consent: true },
+    submittedAt: '2026-10-01T09:00:00.000Z',
+    links: {
+      dashboard: 'https://app.classroomio.com/org/acme/site/forms',
+      student: null,
+      landing: null
+    }
   }
 };
 

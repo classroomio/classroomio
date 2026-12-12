@@ -232,7 +232,18 @@ export const MCP_TOOL_CREDIT_COST = {
   create_courses_from_scorm_packages: 1,
   create_scorm_package_version: 1,
   process_scorm_package_version: 1,
-  set_scorm_package_current_version: 1
+  set_scorm_package_current_version: 1,
+  list_site_pages: 0,
+  get_site_page: 0,
+  create_site_page: 1,
+  update_site_page: 1,
+  insert_site_blocks: 1,
+  update_site_block: 1,
+  remove_site_block: 1,
+  set_site_theme: 1,
+  get_site_chrome: 0,
+  set_site_chrome: 1,
+  get_site_checks: 0
 } as const;
 
 export type TMcpToolName = keyof typeof MCP_TOOL_CREDIT_COST;
@@ -381,6 +392,10 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'get_organization_customization' ||
     toolName === 'list_org_learning_paths' ||
     toolName === 'get_learning_path' ||
+    toolName === 'list_site_pages' ||
+    toolName === 'get_site_page' ||
+    toolName === 'get_site_chrome' ||
+    toolName === 'get_site_checks' ||
     toolName === 'list_learning_path_available_courses' ||
     toolName === 'list_learning_path_members' ||
     toolName === 'get_learning_path_member' ||

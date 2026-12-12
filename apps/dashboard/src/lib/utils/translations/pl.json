@@ -6161,10 +6161,6 @@
         "title": "Zapier nie jest jeszcze połączony"
       },
       "my_zaps": "Moje Zapy",
-      "listing_card": {
-        "title": "Zobacz ClassroomIO w Zapier",
-        "description": "Zobacz wszystkie wyzwalacze i akcje oraz gotowe Zapy dla aplikacji, których używasz."
-      },
       "connection": {
         "title": "Połączenie",
         "name": "Zapier",
@@ -6189,6 +6185,10 @@
         "confirm": "Rozłącz",
         "zapier_side": "ClassroomIO nie może usunąć połączenia z Twojego konta Zapier, więc usuń je również tam.",
         "open_zapier_connections": "Otwórz połączenia Zapiera"
+      },
+      "listing_card": {
+        "title": "Zobacz ClassroomIO w Zapier",
+        "description": "Zobacz wszystkie wyzwalacze i akcje oraz gotowe Zapy dla aplikacji, których używasz."
       }
     },
     "webhooks": {
@@ -6264,7 +6264,8 @@
         "course": "Kursy",
         "learning": "Postępy w nauce",
         "cohort": "Kohorty",
-        "compliance": "Zgodność"
+        "compliance": "Zgodność",
+        "site": "Strona internetowa"
       },
       "events": {
         "organization_invite_created": "Wysłano zaproszenie do zespołu",
@@ -6291,7 +6292,8 @@
         "cohort_member_added": "Osoba zostaje dodana do kohorty",
         "cohort_member_removed": "Osoba zostaje usunięta z kohorty",
         "lesson_session_scheduled": "Sesja na żywo zostaje zaplanowana lub przesunięta",
-        "course_payment_request_created": "Student prosi o możliwość opłacenia kursu"
+        "course_payment_request_created": "Student prosi o możliwość opłacenia kursu",
+        "site_form_submitted": "Odwiedzający przesyła formularz na stronie"
       },
       "deliveries": {
         "title": "Dostarczenia",
@@ -7470,15 +7472,15 @@
       "gallery_options": "Opcje galerii szablonów",
       "hide_gallery": "Ukryj galerię",
       "show_gallery": "Pokaż galerię",
+      "yours": "Twoje kursy",
+      "blank": "Pusty kurs",
+      "blank_subtitle": "Zacznij od zera",
       "hide_coach": {
         "title": "🎉 Nowość! Możesz teraz ukryć galerię szablonów.",
         "description": "Nie potrzebujesz teraz szablonów? Ukryj listę galerii poniżej za pomocą tego menu. Możesz ją ponownie wyświetlić w dowolnym momencie.",
         "close": "Zamknij",
         "hide": "Ukryj"
-      },
-      "yours": "Twoje kursy",
-      "blank": "Pusty kurs",
-      "blank_subtitle": "Zacznij od zera"
+      }
     },
     "card": {
       "yours": "Twój szablon",
@@ -8485,6 +8487,10 @@
         "read": "Przesyłać multimedia",
         "write": "Przesyłać multimedia"
       },
+      "site": {
+        "read": "Wyświetlanie stron, motywu, nagłówka i stopki witryny oraz kontroli przed publikacją",
+        "write": "Edytowanie stron, ustawień strony, motywu, nagłówka i stopki witryny jako niepublikowanych zmian"
+      },
       "webhooks": {
         "read": "Wyświetlaj ostatnie zdarzenia w Twoim obszarze roboczym",
         "write": "Odbieraj zdarzenia w Twoim obszarze roboczym w czasie rzeczywistym"
@@ -9050,10 +9056,6 @@
         "disabled": "Wyłączone",
         "private_blocked": "Uczniowie nie mogą samodzielnie zapisać się na prywatną ścieżkę. Ustaw ścieżkę jako publiczną, aby to włączyć."
       },
-      "private": {
-        "label": "Prywatna ścieżka",
-        "description": "Ukryta na stronie głównej, w katalogu i w sekcji odkrywania. Uczniowie nie mogą zapisać się samodzielnie; dołączają tylko przez link z zaproszeniem lub gdy ich zapiszesz."
-      },
       "publishing": {
         "legend": "Publikacja",
         "desc": "Spraw, aby ta ścieżka była widoczna dla uczniów. Prywatne ścieżki nigdy nie pojawiają się na stronie głównej. Opublikowanie ścieżki publikuje również jej nieopublikowane kursy, które prowadzisz lub którymi zarządzasz. Szablony, kursy zgodności bez terminu i płatne kursy bez linku do płatności pozostają nieopublikowane.",
@@ -9066,6 +9068,10 @@
         "delete_button": "Usuń ścieżkę edukacyjną",
         "delete_title": "Usuń ścieżkę nauki",
         "delete_description": "Czy na pewno chcesz usunąć \"{name}\"? Tej akcji nie można cofnąć."
+      },
+      "private": {
+        "label": "Prywatna ścieżka",
+        "description": "Ukryta na stronie głównej, w katalogu i w sekcji odkrywania. Uczniowie nie mogą zapisać się samodzielnie; dołączają tylko przez link z zaproszeniem lub gdy ich zapiszesz."
       }
     },
     "legacy": {
@@ -9093,7 +9099,6 @@
         "all": "Wszystkie",
         "published": "Opublikowano",
         "unpublished": "Niepublikowane",
-        "private": "Prywatne",
         "no_learners": "Nie ma jeszcze uczniów",
         "enrollment_1_49": "1–49",
         "enrollment_50_plus": "50+",
@@ -9103,7 +9108,8 @@
         "sort_date_created": "Data utworzenia",
         "sort_last_updated_at": "Ostatnia aktualizacja o godz",
         "sort_published": "Opublikowano",
-        "sort_courses": "Kursy"
+        "sort_courses": "Kursy",
+        "private": "Prywatne"
       },
       "card": {
         "courses_count": "{count} {count, plural, one {kurs} few {kursy} many {kursów} other {kursów}}",
@@ -9443,6 +9449,1962 @@
     "title_valid": "certyfikat {status}",
     "title_not_found": "Nie znaleziono certyfikatu",
     "title_verify": "Zweryfikuj certyfikat"
+  },
+  "site": {
+    "posts": {
+      "search_placeholder": "Znajdź post",
+      "new_post": "Nowy post",
+      "no_results": "Żadne posty nie pasują do Twojego wyszukiwania.",
+      "no_date": "Nie ma jeszcze daty",
+      "read_time": "{count} min przeczytania",
+      "publish": {
+        "title": "Opublikuj post",
+        "description": "Ten post zostanie opublikowany pod adresem: {path}.",
+        "now": "Opublikuj teraz",
+        "keep_date": "Zachowaj bieżącą datę publikacji",
+        "schedule": "Zaplanuj na później",
+        "publish_on": "Opublikuj na",
+        "must_be_future": "Wybierz czas w przyszłości.",
+        "confirm_now": "Publikuj",
+        "confirm_schedule": "Harmonogram"
+      },
+      "editor": {
+        "page_title": "Opublikuj",
+        "back": "Powrót do postów",
+        "new_title": "Nowy post",
+        "load_failed": "Nie udało się załadować tego wpisu.",
+        "cover": "Obraz na okładce",
+        "title": "Tytuł",
+        "title_placeholder": "Tytuł posta",
+        "excerpt": "Fragment",
+        "excerpt_placeholder": "Krótkie podsumowanie wyświetlane na kartach i w wynikach wyszukiwania",
+        "body": "Ciało",
+        "body_placeholder": "Napisz swój post…",
+        "publishing": "Publikowanie",
+        "status": "Stan",
+        "author": "Autor",
+        "author_placeholder": "Wybierz autora",
+        "link": "Link",
+        "url": "Adres URL",
+        "url_redirect_hint": "Zmiana adresu URL opublikowanego posta powoduje automatyczne dodanie przekierowania.",
+        "tags": "Tagi",
+        "reading_time": "Czas czytania",
+        "reading_time_hint": "Obliczane na podstawie treści za każdym razem, gdy wyświetlany jest post. Nigdy nie przechowywany.",
+        "seo": "Szukaj i udostępniaj",
+        "seo_title": "Tytuł SEO",
+        "seo_description": "Metaopis",
+        "noindex": "Ukryj przed wyszukiwarkami",
+        "untitled_preview": "Post bez tytułu",
+        "no_description": "Brak opisu. Wyszukiwarki będą wybierać tekst ze strony.",
+        "save_draft": "Zapisz wersję roboczą",
+        "publish": "Publikuj",
+        "republish": "Aktualizacja",
+        "reschedule": "Zmień termin"
+      },
+      "snackbar": {
+        "saved": "Post został zapisany",
+        "published": "Post opublikowany",
+        "unpublished": "Post nieopublikowany",
+        "deleted": "Post został usunięty",
+        "home_saved": "Strona z postami zaktualizowana"
+      },
+      "confirm": {
+        "unpublish": {
+          "title": "Cofnąć publikację tego posta?",
+          "description": "„{title}” zwróci 404 i zniknie z każdego bloku Postów. Linki do niego zostaną oznaczone podczas kontroli przed publikacją.",
+          "confirm": "Cofnij publikację"
+        },
+        "delete": {
+          "title": "Usunąć ten post?",
+          "description": "„{title}” zostanie trwale usunięte i zniknie z każdego bloku Postów.",
+          "confirm": "Usuń"
+        }
+      },
+      "actions": {
+        "preview": "Podgląd",
+        "publish_now": "Opublikuj teraz",
+        "unpublish": "Cofnij publikację",
+        "delete_post": "Usuń wpis"
+      },
+      "columns": {
+        "post": "Opublikuj",
+        "status": "Stan",
+        "author": "Autor",
+        "tags": "Tagi",
+        "length": "Długość"
+      },
+      "empty": {
+        "title": "Nie ma jeszcze żadnych postów",
+        "description": "Posty zwiększają ruch związany z wyszukiwaniem i dają uczniom coś do przeczytania przed zapisaniem się. Mieszkają pod adresem /{path}/your-post.",
+        "cta": "Napisz posta"
+      },
+      "home": {
+        "cta": "Strona z postami: /{path}",
+        "title": "Strona z postami",
+        "description": "Posty są wyświetlane pod stroną zawierającą ich listę. Zmiana powoduje przeniesienie adresu URL każdego wpisu przy następnym opublikowaniu witryny.",
+        "label": "Ścieżka strony",
+        "placeholder": "blogu",
+        "errors": {
+          "required": "Wprowadź ścieżkę.",
+          "invalid": "Używaj małych liter, cyfr i myślników oddzielonych znakiem /.",
+          "reserved": "Ta ścieżka jest zarezerwowana przez platformę."
+        }
+      },
+      "plan_notice": {
+        "title": "Posty są częścią płatnego planu",
+        "description": "Uaktualnij, aby móc pisać i publikować posty. Twoje istniejące posty pozostają zapisane."
+      },
+      "status_label": {
+        "published": "Opublikowano",
+        "draft": "Wersja robocza",
+        "scheduled": "Zaplanowane"
+      },
+      "status": {
+        "all": "Wszyscy ({count})",
+        "published": "Opublikowano ({count})",
+        "draft": "Wersje robocze ({count})",
+        "scheduled": "Zaplanowane ({count})"
+      }
+    },
+    "templates": {
+      "description": "Wybierz punkt wyjścia. Motywy zmieniają tylko wygląd. Zestawy startowe również dodają strony, a Ty decydujesz, w jaki sposób będą one zgodne z Twoją obecną witryną. Nic nie zostanie opublikowane, dopóki nie opublikujesz.",
+      "applied": "Szablon zastosowany do wersji roboczej",
+      "theme_label": "motyw {theme}",
+      "apply": {
+        "kit_title": "Zastosować „{name}”?",
+        "kit_description": "Twoja witryna zawiera {count} stron, które można edytować. Wybierz, co zestaw ma robić.",
+        "replace": "Wymień strony",
+        "replace_description": "Zamienia stronę główną i strony niestandardowe na strony zestawu i stosuje jego motyw. Potrzebuje płatnego planu. Opublikowane wersje pozostają w Historii.",
+        "theme_only": "Zastosuj tylko motyw",
+        "theme_only_description": "Zachowuje każdą stronę i słowo bez zmian i przełącza na wygląd zestawu.",
+        "draft_note": "Nic jeszcze nie jest transmitowane na żywo. Wynik ląduje w wersji roboczej i publikujesz, kiedy jesteś zadowolony.",
+        "theme_title": "Zastosować motyw {name}?",
+        "theme_description": "Twoja treść pozostaje niezmieniona. W wersji roboczej zmieniają się tylko kolory, czcionki, promień i odstępy.",
+        "blank_title": "Zacząć od pustej witryny?",
+        "blank_description": "Zastępuje edytowalne strony ({count}) jedną pustą stroną główną. Opublikowane wersje pozostają w Historii.",
+        "confirm": "Zastosuj do wersji roboczej",
+        "paid_note": "Wymaga to płatnego planu. Uaktualnij, aby zastąpić strony lub użyj tego motywu."
+      },
+      "blank": {
+        "heading": "Albo zacznij z pustym",
+        "title": "Pusta witryna",
+        "description": "Jedna pusta strona główna i motyw Minimal. Sam dodajesz każdy blok.",
+        "cta": "Zacznij puste"
+      },
+      "themes": {
+        "heading": "Motywy",
+        "description": "Zastosowanie motywu nigdy nie wpływa na treść. Zamiana kolorów, czcionek, promieni i odstępów w jednym kroku."
+      },
+      "kits": {
+        "heading": "Zestawy startowe",
+        "single-course": {
+          "name": "Pojedynczy kurs",
+          "description": "Jeden kurs, jedna długa strona sprzedażowa: czego uczą się uczestnicy, recenzje, często zadawane pytania i przycisk zapisu, a także strona z podziękowaniami."
+        },
+        "creator-school": {
+          "name": "Szkoła twórców",
+          "description": "Na pierwszym miejscu osobowość: strona główna oparta na historii, Twój sztandarowy kurs, referencje i subskrypcja biuletynu."
+        },
+        "compliance-training": {
+          "name": "Szkolenie z zakresu zgodności",
+          "description": "Spokojny, godny zaufania ośrodek obowiązkowych szkoleń: przydzielone kursy z góry, biblioteka zasad, objaśnienia dotyczące odnowień i formularz kontaktowy."
+        },
+        "career-academy": {
+          "name": "Akademia kariery",
+          "description": "Prowadzona programowo witryna poświęcona obozom szkoleniowym i kursom zmieniającym karierę, zawierająca katalog kursów, historie uczniów, stronę pracodawcy i formularze kontaktowe."
+        }
+      }
+    },
+    "kits": {
+      "single": {
+        "pages": {
+          "thanks": "Dziękuję"
+        },
+        "thanks": {
+          "title": "Dziękuję",
+          "subtitle": "Wszystko gotowe. Sprawdź pocztę e-mail, aby uzyskać dalsze kroki."
+        },
+        "cta": {
+          "title": "Gotowy, aby zacząć?",
+          "text": "Dołącz do kursu już dziś i ucz się we własnym tempie.",
+          "button": "Zarejestruj się teraz"
+        },
+        "faq": {
+          "title": "Często zadawane pytania",
+          "q1": "Jak długo mam dostęp?",
+          "a1": "Zachowujesz dostęp do kursu i jego aktualizacji.",
+          "q2": "Czy jest certyfikat?",
+          "a2": "Tak, po ukończeniu kursu otrzymujesz certyfikat.",
+          "q3": "A co jeśli kurs nie będzie dla mnie odpowiedni?",
+          "a3": "Skontaktuj się z nami, a pomożemy Ci znaleźć odpowiedni krój."
+        },
+        "testimonials": {
+          "title": "Co mówią studenci",
+          "t1_name": "Jordan M.",
+          "t1_role": "Studenta",
+          "t1_text": "Przejrzyste, praktyczne i łatwe do naśladowania. Użyłem go następnego dnia w pracy.",
+          "t2_name": "Lena F.",
+          "t2_role": "Studenta",
+          "t2_text": "Najlepszy kurs, w jakim uczestniczyłem. Przykłady są prawdziwe, a opinie hojne.",
+          "t3_name": "Sam T.",
+          "t3_role": "Studenta",
+          "t3_text": "Wreszcie rozumiem temat. Warte każdej minuty."
+        },
+        "learn": {
+          "title": "Czego się dowiesz",
+          "f1_title": "Podstawy",
+          "f1_text": "Zbuduj solidną bazę, którą możesz zastosować od razu.",
+          "f2_title": "Praktyczne projekty",
+          "f2_text": "Ucz się, wykonując ćwiczenia odzwierciedlające prawdziwą pracę.",
+          "f3_title": "Certyfikat",
+          "f3_text": "Kiedy skończysz, pokaż, co osiągnąłeś."
+        },
+        "featured": {
+          "label": "Kurs",
+          "cta": "Zarejestruj się teraz"
+        },
+        "hero": {
+          "primary": "Zarejestruj się teraz",
+          "eyebrow": "Kurs online",
+          "title": "Opanuj jedną umiejętność, zacznij i skończ",
+          "text": "Jeden ukierunkowany kurs ze wszystkim, czego potrzebujesz: przejrzyste lekcje, ćwiczenia praktyczne i certyfikat ukończenia."
+        }
+      },
+      "creator": {
+        "pages": {
+          "about": "O mnie",
+          "newsletter": "Biuletyn",
+          "contact": "Kontakt"
+        },
+        "contact": {
+          "title": "Skontaktuj się",
+          "subtitle": "W przypadku współpracy i pytań dotyczących moich kursów.",
+          "form_title": "Wyślij mi wiadomość",
+          "form_text": "Czytam każdą wiadomość.",
+          "form_submit": "Wyślij wiadomość",
+          "form_success": "Dziękuję, wkrótce się odezwę."
+        },
+        "about": {
+          "title": "O mnie",
+          "subtitle": "Opowiedz tutaj swoją historię: kim jesteś, czego uczysz i dlaczego uczniowie powinni uczyć się od Ciebie."
+        },
+        "newsletter": {
+          "title": "Dołącz do newslettera",
+          "subtitle": "Krótkie, przydatne notatki na temat Twojego rzemiosła, prosto do Twojej skrzynki odbiorczej.",
+          "form_title": "Pobierz newsletter",
+          "form_text": "Jeden e-mail tygodniowo. Zrezygnuj z subskrypcji w dowolnym momencie.",
+          "form_submit": "Subskrybuj",
+          "form_success": "Jesteś na liście. Sprawdź swoją skrzynkę odbiorczą."
+        },
+        "testimonials": {
+          "title": "Co mówią studenci",
+          "t1_name": "Jordan M.",
+          "t1_role": "Studenta",
+          "t1_text": "Przejrzyste, praktyczne i łatwe do naśladowania. Użyłem go następnego dnia w pracy.",
+          "t2_name": "Lena F.",
+          "t2_role": "Studenta",
+          "t2_text": "Najlepszy kurs, w jakim uczestniczyłem. Przykłady są prawdziwe, a opinie hojne.",
+          "t3_name": "Sam T.",
+          "t3_role": "Studenta",
+          "t3_text": "Wreszcie rozumiem temat. Warte każdej minuty."
+        },
+        "featured": {
+          "label": "Zacznij tutaj",
+          "cta": "Zobacz kurs"
+        },
+        "hero": {
+          "primary": "Zobacz moje kursy",
+          "secondary": "O mnie",
+          "eyebrow": "Witamy",
+          "title": "Ucz się od kogoś, kto tego dokonał",
+          "text": "Praktyczne kursy, szczere historie i newsletter dla osób, które chcą doskonalić się w swoim rzemiośle."
+        }
+      },
+      "compliance": {
+        "pages": {
+          "training": "Mój trening",
+          "policies": "Zasady",
+          "renewals": "Jak działają odnowienia",
+          "faqs": "Często zadawane pytania",
+          "contact": "Kontakt"
+        },
+        "contact": {
+          "title": "Kontakt",
+          "subtitle": "Skontaktuj się z administratorami szkoleń.",
+          "form_title": "Wyślij nam wiadomość",
+          "form_text": "Wrócimy do Ciebie tak szybko, jak to możliwe.",
+          "form_submit": "Wyślij wiadomość",
+          "form_success": "Dziękujemy, wkrótce odpowiemy."
+        },
+        "renewals": {
+          "title": "Jak działają odnowienia",
+          "subtitle": "Certyfikaty wygasają, dzięki czemu Twoja wiedza pozostaje aktualna. Oto, czego się spodziewać."
+        },
+        "policy_list": {
+          "title": "Kluczowe zasady",
+          "f1_title": "Kodeks postępowania",
+          "f1_text": "Standardów postępowania oczekujemy od każdego.",
+          "f2_title": "Ochrona danych",
+          "f2_text": "Jak postępujemy z danymi osobowymi i firmowymi.",
+          "f3_title": "Zdrowie i bezpieczeństwo",
+          "f3_text": "Co zrobić, aby chronić siebie i innych."
+        },
+        "policies": {
+          "title": "Biblioteka zasad",
+          "subtitle": "Zasady, które powinien znać każdy członek zespołu."
+        },
+        "training": {
+          "title": "Mój trening",
+          "subtitle": "Kursy przypisane do Ciebie."
+        },
+        "cta": {
+          "title": "Potrzebujesz pomocy w treningu?",
+          "text": "Skontaktuj się ze swoim administratorem szkoleń, a pomożemy Ci wrócić na właściwe tory.",
+          "button": "Skontaktuj się z administratorem"
+        },
+        "faq": {
+          "title": "Często zadawane pytania",
+          "q1": "Kto musi ukończyć to szkolenie?",
+          "a1": "Każdy, kto ma przypisany kurs przez administratora.",
+          "q2": "Co się stanie, jeśli przekroczę termin?",
+          "a2": "Twój administrator zostanie powiadomiony i może przedłużyć termin.",
+          "q3": "Gdzie mogę znaleźć mój certyfikat?",
+          "a3": "Na koncie ucznia, w obszarze ukończonych kursów."
+        },
+        "steps": {
+          "title": "Jak działają odnowienia",
+          "s1_title": "Otrzymuj powiadomienia",
+          "s1_text": "Przed wygaśnięciem certyfikatu otrzymasz przypomnienie.",
+          "s2_title": "Powtórz kurs",
+          "s2_text": "Ukończ kurs odświeżający we własnym tempie.",
+          "s3_title": "Pozostań certyfikowany",
+          "s3_text": "Twój nowy certyfikat zostanie wydany natychmiast po zdaniu egzaminu."
+        },
+        "courses": {
+          "title": "Szkolenia"
+        },
+        "hero": {
+          "primary": "Otwórz moje szkolenie",
+          "eyebrow": "Obowiązkowe szkolenie",
+          "title": "Zachowaj zgodność, jeden kurs na raz",
+          "text": "Wszystko przypisane do Ciebie, każda polisa i każda data odnowienia w jednym miejscu.",
+          "stat1_value": "Przydzielony",
+          "stat1_label": "Kursy z przodu",
+          "stat2_value": "Śledzone",
+          "stat2_label": "Zapisy ukończenia",
+          "stat3_value": "Certyfikowany",
+          "stat3_label": "Dowód po ukończeniu"
+        }
+      },
+      "career": {
+        "pages": {
+          "programmes": "Programy",
+          "stories": "Historie sukcesu",
+          "hire": "Zatrudnij talenty",
+          "about": "O",
+          "faqs": "Często zadawane pytania",
+          "contact": "Kontakt"
+        },
+        "contact": {
+          "title": "Skontaktuj się z nami",
+          "subtitle": "Masz pytania dotyczące programu? Wyślij nam wiadomość.",
+          "form_title": "Wyślij nam wiadomość",
+          "form_text": "Odpowiadamy w ciągu dwóch dni roboczych.",
+          "form_submit": "Wyślij wiadomość",
+          "form_success": "Dziękujemy, wkrótce się z Tobą skontaktujemy."
+        },
+        "about": {
+          "title": "O nas",
+          "subtitle": "Powiedz odwiedzającym, kim jesteś, czego uczysz i dlaczego jest to ważne."
+        },
+        "hire_values": {
+          "title": "Dlaczego warto zatrudnić u nas",
+          "f1_title": "Umiejętności gotowe do pracy",
+          "f1_text": "Absolwenci przesyłali realne projekty, a nie tylko ukończone lekcje.",
+          "f2_title": "Oceniony talent",
+          "f2_text": "Każdy absolwent przechodzi ocenę końcową przed wprowadzeniem.",
+          "f3_title": "Bezpośrednia linia",
+          "f3_text": "Powiedz nam, czego potrzebujesz, a my dopasujemy dla Ciebie odpowiednich kandydatów."
+        },
+        "hire": {
+          "title": "Zatrudnij naszych absolwentów",
+          "subtitle": "Poznaj zmotywowanych, gotowych do pracy talentów, przeszkolonych przy prawdziwych projektach.",
+          "form_title": "Powiedz nam, kogo zatrudniasz",
+          "form_text": "Podziel się rolami, które chcesz obsadzić.",
+          "form_submit": "Wyślij prośbę",
+          "form_success": "Dziękujemy. Nasz zespół wkrótce się z Tobą skontaktuje."
+        },
+        "stories": {
+          "title": "Historie sukcesu",
+          "subtitle": "Posłuchaj opinii uczniów, którzy zdecydowali się na tę przeprowadzkę."
+        },
+        "programmes": {
+          "title": "Programy",
+          "subtitle": "Znajdź program odpowiadający Twoim celom."
+        },
+        "cta": {
+          "title": "Gotowy do rozpoczęcia nowej kariery?",
+          "text": "Porozmawiaj z doradcą i znajdź program, który Ci odpowiada.",
+          "button": "Skontaktuj się"
+        },
+        "faq": {
+          "title": "Często zadawane pytania",
+          "q1": "Czy muszę mieć doświadczenie, żeby dołączyć?",
+          "a1": "Nie. Każdy program zawiera listę wymagań wstępnych, a większość zaczyna od podstaw.",
+          "q2": "Jak długo trwa program?",
+          "a2": "Programy trwają kilka tygodni i co tydzień obejmują sesje na żywo i pracę we własnym tempie.",
+          "q3": "Czy mogę uczyć się pracując?",
+          "a3": "Tak. Sesje odbywają się wieczorami i dostępne są nagrania."
+        },
+        "testimonials": {
+          "title": "Historie naszych absolwentów",
+          "t1_name": "Amara O.",
+          "t1_role": "Analityk biznesowy",
+          "t1_text": "Projekty sprawiały wrażenie prawdziwej pracy, a mój mentor pomagał mi przygotować się do każdej rozmowy kwalifikacyjnej.",
+          "t2_name": "Daniel K.",
+          "t2_role": "Analityk danych",
+          "t2_text": "W ciągu niecałego roku zmieniłem zawód. Struktura pozwalała mi przetrwać pracowite tygodnie.",
+          "t3_name": "Priya S.",
+          "t3_role": "Projektant produktu",
+          "t3_text": "Wsparcie społeczne i zawodowe zrobiło na mnie różnicę."
+        },
+        "steps": {
+          "title": "Jak to działa",
+          "s1_title": "Wybierz program",
+          "s1_text": "Porównaj programy i wybierz ścieżkę, która pasuje do miejsca, do którego chcesz dotrzeć.",
+          "s2_title": "Ucz się z grupą",
+          "s2_text": "Ucz się na żywo z mentorem i kolegami z klasy oraz twórz projekty do swojego portfolio.",
+          "s3_title": "Zatrudnij się",
+          "s3_text": "Współpracuj z naszym zespołem karier nad swoim CV, rozmowami kwalifikacyjnymi i prezentacjami pracodawcom."
+        },
+        "courses": {
+          "title": "Nasze programy"
+        },
+        "hero": {
+          "primary": "Przeglądaj programy",
+          "secondary": "Porozmawiaj z doradcą",
+          "eyebrow": "Programy zmiany kariery",
+          "title": "Zdobądź umiejętności, dla których pracodawcy zatrudniają",
+          "text": "Kohorty na żywo, prawdziwe projekty i zespół ds. karier, który będzie z Tobą, dopóki nie dostaniesz tej roli.",
+          "stat1_value": "12 tygodni",
+          "stat1_label": "Gotowy do pracy",
+          "stat2_value": "1:1",
+          "stat2_label": "Sesje mentorskie",
+          "stat3_value": "Kariera",
+          "stat3_label": "Wsparcie po ukończeniu studiów"
+        }
+      },
+      "form": {
+        "name": "Twoje imię",
+        "email": "Adres e-mail",
+        "message": "Wiadomość"
+      }
+    },
+    "migration": {
+      "course_page_title": "Kurs",
+      "not_found_page_title": "Nie znaleziono strony",
+      "not_found_title": "Nie znaleziono strony",
+      "not_found_text": "Strona, której szukasz nie istnieje lub została przeniesiona.",
+      "not_found_button": "Powrót do domu"
+    },
+    "navigation": {
+      "heading": "Nawigacja",
+      "reorder": "Zmień kolejność",
+      "reorder_hint": "Przeciągnij, aby zmienić kolejność, lub użyj klawiszy strzałek",
+      "remove": "Usuń",
+      "profile": {
+        "title": "Profil witryny",
+        "name": "Nazwa witryny",
+        "description": "Opis",
+        "email": "Adres e-mail do kontaktu",
+        "phone": "Telefon",
+        "logo": "Adres URL logo",
+        "same_as": "Linki do profili (sameAs)",
+        "add_same_as": "Dodaj link do profilu",
+        "address": {
+          "title": "Adres",
+          "street": "Ulica",
+          "locality": "Miasto",
+          "region": "Region lub stan",
+          "postalCode": "Kod pocztowy",
+          "country": "Kraj"
+        }
+      },
+      "floating_contact": {
+        "title": "Pływający kontakt",
+        "enabled": "Pokaż pływający przycisk kontaktu",
+        "channel": "Kanał",
+        "link": "Link",
+        "label": "Etykieta przycisku",
+        "channels": {
+          "whatsapp": "WhatsApp",
+          "phone": "Telefon",
+          "link": "Link"
+        }
+      },
+      "cookie": {
+        "title": "Baner ciasteczkowy",
+        "enabled": "Pokaż baner dotyczący plików cookie",
+        "banner_title": "Tytuł",
+        "text": "Wiadomość",
+        "privacy_link": "Link do polityki prywatności"
+      },
+      "footer": {
+        "title": "Stopka",
+        "tagline": "Hasło marki",
+        "copyright": "Tekst praw autorskich",
+        "socials": "Linki społecznościowe",
+        "social_platform": "Platforma",
+        "social_url": "Adres URL profilu",
+        "add_social": "Dodaj link społecznościowy",
+        "columns": "Połącz kolumny",
+        "column_new": "Nowa kolumna",
+        "column_untitled": "Kolumna bez tytułu",
+        "column_link_count": "Linki: {count}",
+        "column_heading": "Nagłówek kolumny",
+        "column_links": "Linki",
+        "add_link": "Dodaj link",
+        "add_column": "Dodaj kolumnę",
+        "link_untitled": "Link bez tytułu",
+        "link_new": "Nowe łącze",
+        "link_label": "Etykieta",
+        "link_link": "Link",
+        "column_cta_toggle": "Przycisk kolumny",
+        "column_cta_label": "Etykieta przycisku",
+        "column_cta_link": "Link do przycisku",
+        "column_cta_default": "Skontaktuj się z nami",
+        "bottom_text": "Tekst na dolnym pasku",
+        "bottom_links": "Łącza dolnego paska",
+        "platforms": {
+          "instagram": "Instagrama",
+          "x": "X",
+          "linkedin": "LinkedIn",
+          "facebook": "Facebooku",
+          "youtube": "YouTube",
+          "github": "GitHub",
+          "tiktok": "TikTok",
+          "website": "Strona internetowa"
+        }
+      },
+      "announcement": {
+        "title": "Pasek ogłoszeń",
+        "enabled": "Pokaż pasek ogłoszeń",
+        "badge": "Odznaka",
+        "text": "Wiadomość",
+        "link_label": "Etykieta łącza",
+        "link": "Link",
+        "tone": "Ton",
+        "dismissible": "Goście mogą to odrzucić",
+        "tones": {
+          "dark": "Ciemny",
+          "accent": "Akcent",
+          "light": "Światło"
+        }
+      },
+      "header": {
+        "title": "Nagłówek",
+        "logo_text": "Tekst logo",
+        "logo_image": "Obraz logo",
+        "sticky": "Trzymaj nagłówek nieruchomy podczas przewijania",
+        "transparent": "Przezroczysty nad bohaterem",
+        "transparent_hint": "Nagłówek znajduje się na górze pierwszej sekcji, dopóki odwiedzający nie przewinie.",
+        "cta": {
+          "toggle": "Przycisk wezwania do działania",
+          "label": "Etykieta przycisku",
+          "link": "Link do przycisku",
+          "variant": "Styl guzika",
+          "default": "Zacznij",
+          "variants": {
+            "primary": "Podstawowy",
+            "secondary": "Drugorzędne",
+            "tertiary": "Trzeciorzędne",
+            "accent": "Akcent",
+            "light": "Światło",
+            "dark": "Ciemny"
+          }
+        },
+        "secondary": {
+          "toggle": "Link wtórny",
+          "label": "Etykieta łącza dodatkowego",
+          "link": "Cel łącza dodatkowego",
+          "default": "Zaloguj się"
+        },
+        "mega": {
+          "columns": "Kolumny",
+          "new_column": "Nowa kolumna",
+          "untitled_column": "Kolumna bez tytułu",
+          "entry_count": "Linki: {count}",
+          "heading": "Nagłówek kolumny",
+          "heading_link": "Link do nagłówka (opcjonalnie)",
+          "entries": "Linki",
+          "add_entry": "Dodaj link",
+          "add_column": "Dodaj kolumnę",
+          "more_toggle": "Pokaż link „więcej”.",
+          "more_label": "Etykieta „Więcej”.",
+          "more_link": "Link „Więcej”.",
+          "more_default": "Zobacz wszystko",
+          "promo_toggle": "Pokaż panel promocyjny",
+          "promo_default_title": "Polecane",
+          "promo_title": "Tytuł promocyjny",
+          "promo_text": "Tekst promocyjny",
+          "promo_button_toggle": "Przycisk promocyjny",
+          "promo_button_label": "Etykieta przycisku",
+          "promo_button_link": "Link do przycisku",
+          "promo_button_default": "Dowiedz się więcej"
+        },
+        "dropdown": {
+          "link": "Link do etykiety (opcjonalnie)",
+          "children": "Linki rozwijane",
+          "add_child": "Dodaj link rozwijany"
+        },
+        "item": {
+          "label": "Etykieta",
+          "kind": "Wpisz",
+          "link": "Link",
+          "kinds": {
+            "link": "Link",
+            "dropdown": "Lista rozwijana",
+            "mega": "Mega menu"
+          }
+        },
+        "items": {
+          "label": "Pozycje menu",
+          "untitled": "Pozycja bez tytułu",
+          "empty": "Nie ma jeszcze żadnych pozycji menu.",
+          "add": "Dodaj pozycję menu",
+          "new": "Nowy przedmiot"
+        }
+      },
+      "entry": {
+        "label": "Etykieta",
+        "description": "Opis (opcjonalnie)",
+        "link": "Link",
+        "untitled": "Link bez tytułu",
+        "new": "Nowe łącze"
+      },
+      "error": {
+        "required": "To pole jest wymagane.",
+        "min_items": "Dodaj przynajmniej jeden element.",
+        "https": "Link musi zaczynać się od https://",
+        "email": "Wpisz prawidłowy adres e-mail.",
+        "invalid": "Ta wartość jest nieprawidłowa."
+      },
+      "status": {
+        "idle": "Aktualne",
+        "saving": "Zapisuję…",
+        "saved": "Zapisano",
+        "offline": "Offline, zmiany zostaną zsynchronizowane",
+        "conflict": "Konflikt. Załaduj ponownie, aby kontynuować",
+        "error": "Nie udało się zapisać"
+      }
+    },
+    "theme": {
+      "heading": "Motyw",
+      "pro_badge": "Profesjonalista",
+      "upgrade": "Uaktualnij",
+      "upgrade_required": "Niestandardowe motywy i zastąpienia stylu są dostępne w płatnych planach. Uaktualnij, aby je odblokować.",
+      "reset_all": "Zresetuj wszystkie nadpisania",
+      "reset_token": "Zresetuj {label}",
+      "spacing": {
+        "legend": "Odstępy",
+        "section": "Rozstaw sekcji",
+        "options": {
+          "compact": "Kompaktowy",
+          "comfortable": "Wygodne",
+          "spacious": "Przestronny"
+        }
+      },
+      "radius": {
+        "options": {
+          "none": "Żadne",
+          "sm": "SM",
+          "md": "lekarz medycyny",
+          "lg": "LG",
+          "xl": "XL",
+          "full": "Pełny"
+        }
+      },
+      "shape": {
+        "legend": "Kształt",
+        "card_radius": "Rogi kart",
+        "pill_radius": "Rogi guzików i pigułek"
+      },
+      "font": {
+        "inherited": "Odziedziczone",
+        "theme_default": "Domyślny motyw ({family})"
+      },
+      "fonts": {
+        "legend": "Typografia",
+        "heading": "Czcionka nagłówka",
+        "body": "Czcionka ciała",
+        "mono": "Czcionka monofoniczna"
+      },
+      "color": {
+        "theme_default": "Domyślny motyw",
+        "invalid": "Użyj koloru szesnastkowego, takiego jak #1a2b3c."
+      },
+      "colors": {
+        "legend": "Kolory",
+        "tokens": {
+          "accent": "Akcent",
+          "accent_fg": "Tekst z akcentem",
+          "bg": "Tło strony",
+          "bg_section": "Tło sekcji",
+          "card": "Karta",
+          "fg": "Tekst",
+          "fg_muted": "Wyciszony tekst",
+          "border": "Granica",
+          "button_primary_bg": "Główny przycisk",
+          "button_primary_fg": "Tekst przycisku głównego",
+          "dark_bg": "Ciemne tło sekcji",
+          "dark_fg": "Tekst ciemnej sekcji"
+        }
+      },
+      "global_style": {
+        "legend": "Globalny styl",
+        "description": "Zastąpienia obowiązują na podstawie ustawień wstępnych i aktualizują płótno na żywo. Pozostaw pole puste, aby użyć domyślnego motywu.",
+        "overrides_count": "{count} zastępuje",
+        "defaults": "Domyślne ustawienia motywu",
+        "locked": "Zastąpienie stylu wymaga płatnego planu."
+      },
+      "base": {
+        "label": "Na podstawie",
+        "description": "Gotowe ustawienie, od którego zaczyna się Twój niestandardowy motyw. Zmiany zostaną zachowane, gdy je zmienisz."
+      },
+      "presets": {
+        "legend": "Wstępnie ustawione",
+        "description": "Wybierz wygląd wyjściowy. Każdy blok odczytuje motyw, więc Twoja treść nigdy nie zmienia się wraz z wyglądem.",
+        "names": {
+          "minimal": "Minimalne",
+          "bold": "Odważne",
+          "classic": "Klasyczny",
+          "saas": "SaaS",
+          "tech": "Tech",
+          "studio": "Studio",
+          "corporate": "Korporacyjny",
+          "terminal": "Terminal",
+          "editorial": "Redakcja",
+          "vibrant": "Żywy",
+          "quartz": "Kwarc",
+          "custom": "Niestandardowe"
+        }
+      },
+      "status": {
+        "idle": "Aktualne",
+        "saving": "Zapisuję…",
+        "saved": "Zapisano",
+        "offline": "Offline, zmiany zostaną zsynchronizowane",
+        "conflict": "Konflikt. Załaduj ponownie, aby kontynuować",
+        "error": "Nie udało się zapisać"
+      }
+    },
+    "page_settings": {
+      "saved": "Ustawienia strony zostały zapisane",
+      "title": "Tytuł strony",
+      "slug": "Ścieżka adresu URL",
+      "slug_locked": "Strony systemowe zachowują swój adres URL, ponieważ platforma prowadzi do nich.",
+      "create_redirect": "Utwórz przekierowanie z {path}",
+      "show_in_nav": "Pokaż w nawigacji",
+      "errors": {
+        "title_required": "Wpisz tytuł strony.",
+        "title_too_long": "Użyj maksymalnie 120 znaków.",
+        "slug_required": "Wprowadź ścieżkę URL.",
+        "slug_invalid": "W przypadku podstron używaj małych liter, cyfr i myślników oddzielonych znakiem /.",
+        "slug_reserved": "Ta ścieżka jest zarezerwowana przez platformę.",
+        "slug_duplicate": "Inna strona korzysta już z tej ścieżki.",
+        "seo_title_too_long": "Użyj maksymalnie 70 znaków.",
+        "seo_description_too_long": "Użyj maksymalnie 320 znaków.",
+        "canonical_https": "Kanoniczny adres URL musi zaczynać się od https://."
+      },
+      "seo": {
+        "legend": "Szukaj i udostępniaj",
+        "preview_label": "Podgląd wyników wyszukiwania",
+        "preview_title_placeholder": "Tytuł strony",
+        "preview_description_placeholder": "Dodaj opis, aby wyszukiwarki mogły wyświetlić podsumowanie tej strony.",
+        "title": "Tytuł SEO",
+        "description": "Opis SEO",
+        "og_image": "Obraz udostępniany w mediach społecznościowych",
+        "og_image_description": "Wyświetlane, gdy strona jest udostępniana w sieciach społecznościowych.",
+        "noindex": "Ukryj przed wyszukiwarkami",
+        "noindex_description": "Dodaje tag noindex, aby wyszukiwarki pominęły tę stronę.",
+        "canonical": "Kanoniczny adres URL",
+        "canonical_description": "Ustaw tę opcję tylko wtedy, gdy ta sama treść znajduje się pod innym adresem. Należy zaczynać od https://."
+      },
+      "access": {
+        "label": "Kto może przeglądać tę stronę",
+        "public": "Wszyscy",
+        "public_description": "Każdy, kto ma link, może go otworzyć.",
+        "learners": "Tylko osoby uczące się",
+        "learners_description": "Mogą go otworzyć tylko zalogowani uczniowie.",
+        "learners_paid": "Strony przeznaczone tylko dla uczniów wymagają płatnego planu.",
+        "home_public_only": "Strona główna musi pozostać publiczna."
+      },
+      "general": {
+        "legend": "Strona"
+      }
+    },
+    "pages": {
+      "heading": "Strony",
+      "add_page": "Dodaj stronę",
+      "empty": "Nie ma jeszcze stron.",
+      "system_page": "Strona systemowa",
+      "more_actions": "Więcej akcji dla {name}",
+      "settings": "Ustawienia strony",
+      "duplicate": "Duplikat",
+      "add": {
+        "title": "Dodaj stronę",
+        "description": "Utwórz nową stronę w swojej witrynie. Możesz go zaprojektować zaraz potem.",
+        "copy_title": "{title} kopia",
+        "slug_helper": "Adres URL jest uzupełniany na podstawie tytułu.",
+        "start_from": "Zacznij od",
+        "blank": "Pusta strona",
+        "duplicate": "Zduplikuj istniejącą stronę",
+        "duplicate_source": "Strona do zduplikowania",
+        "plan_paid": "Dodatkowe strony wymagają płatnego planu.",
+        "upgrade": "Uaktualnij",
+        "plan_limit": "Twoja witryna może mieć maksymalnie {count} stron.",
+        "create": "Utwórz stronę"
+      },
+      "delete": {
+        "title": "Usunąć stronę?",
+        "description": "{title} i jego wersja robocza zostaną usunięte. Odwiedzający nie będą już mogli go otworzyć. Tego nie można cofnąć."
+      },
+      "status": {
+        "draft": "Wersja robocza",
+        "published": "Opublikowano",
+        "changed": "Zmieniono"
+      }
+    },
+    "rail": {
+      "label": "Narzędzia edytora",
+      "collapse": "Zwiń panel {panel}",
+      "assets": {
+        "heading": "Aktywa",
+        "upload": "Prześlij",
+        "uploading": "Przesyłanie...",
+        "search_placeholder": "Wyszukaj obrazy...",
+        "search_label": "Wyszukaj obrazy",
+        "hint": "Kliknij obraz, aby skopiować jego adres URL.",
+        "copied": "Skopiowano adres URL obrazu",
+        "copy_failed": "Nie można skopiować adresu URL",
+        "upload_failed": "Przesyłanie obrazu nie powiodło się. Spróbuj ponownie.",
+        "uploaded": "Obraz przesłany",
+        "file_rejected": "Ten plik jest za duży lub nie jest obrazem.",
+        "empty_search": "Żadne obrazy nie pasują do Twojego wyszukiwania.",
+        "empty_title": "Nie ma jeszcze żadnych obrazów",
+        "empty_description": "Prześlij obraz, aby dodać go do biblioteki multimediów.",
+        "copy_url": "Skopiuj adres URL obrazu",
+        "copy_url_for": "Skopiuj adres URL {name}",
+        "load_more": "Załaduj więcej"
+      },
+      "layers": {
+        "heading": "Warstwy",
+        "editing_on": "Edytowanie {device}",
+        "show_on": "Pokaż na {device}",
+        "hide_on": "Ukryj na {device}",
+        "lock": "Blokada",
+        "unlock": "Odblokuj",
+        "more_actions": "Więcej akcji dla {name}",
+        "move_up": "Przesuń się w górę",
+        "move_down": "Przesuń w dół",
+        "duplicate": "Duplikat",
+        "section": "Sekcja {index}",
+        "column": "Kolumna {index}",
+        "drag": "Przeciągnij, aby przenieść {name}",
+        "collapse": "Zwiń {name}",
+        "expand": "Rozwiń {name}",
+        "empty_title": "Ta strona jest pusta",
+        "empty_description": "Dodaj sekcję lub blok z panelu Dodaj, a pojawi się on tutaj.",
+        "device": {
+          "desktop": "pulpit",
+          "tablet": "tabletka",
+          "mobile": "mobilny"
+        }
+      },
+      "add": {
+        "heading": "Dodaj",
+        "search_placeholder": "Szukaj bloków... ( / )",
+        "search_label": "Szukaj bloków",
+        "empty_search": "Żadne bloki nie pasują do „{query}”.",
+        "upgrade_required": "Ten blok jest częścią płatnego planu. Uaktualnij, aby dodać go do swojej strony.",
+        "locked": "Płatny plan",
+        "groups": {
+          "layout": "Układ",
+          "basic": "Podstawowy",
+          "marketing": "Marketing",
+          "academy": "Dane Akademii",
+          "course-template": "Szablon strony kursu"
+        },
+        "layout": {
+          "section": "Sekcja",
+          "columns": "Kolumny {count}"
+        }
+      },
+      "tabs": {
+        "add": "Dodaj",
+        "layers": "Warstwy",
+        "pages": "Strony",
+        "theme": "Motyw",
+        "navigation": "Nawigacja",
+        "assets": "Aktywa"
+      }
+    },
+    "checks": {
+      "code": {
+        "BROKEN_PAGE_LINK": "Link prowadzi do strony, która nie istnieje",
+        "BROKEN_COURSE_LINK": "Link prowadzi do kursu, który nie istnieje",
+        "BROKEN_ANCHOR_LINK": "Link wskazuje na kotwicę, która nie istnieje",
+        "MISSING_ALT_TEXT": "W obrazie brakuje tekstu alternatywnego",
+        "FORM_WITHOUT_FIELDS": "Formularz nie zawiera pól",
+        "FORM_FIELD_INCOMPLETE": "Pole formularza nie ma etykiety lub pole rozwijane nie ma opcji",
+        "PLAN_GATED_BLOCK": "Blok wymaga płatnego planu",
+        "PLAN_GATED_THEME": "Ten motyw wymaga płatnego planu",
+        "PLAN_GATED_PAGES": "Masz więcej stron, niż pozwala na to Twój plan",
+        "EMPTY_SEO_DESCRIPTION": "Strona nie posiada opisu SEO",
+        "PICKED_COURSE_UNAVAILABLE": "Ręcznie wybrany kurs jest niedostępny",
+        "FORM_WITHOUT_RECIPIENT": "Formularz nie ma odbiorcy powiadomienia",
+        "BROKEN_POST_LINK": "Link wskazuje na post, który nie jest opublikowany",
+        "POSTS_HOME_MISSING": "Strona zawierająca Twoje posty nie istnieje",
+        "PICKED_POST_UNAVAILABLE": "Ręcznie wybrany post jest niedostępny"
+      }
+    },
+    "editor": {
+      "title": "Kreator witryn",
+      "close": "Zamknij edytor",
+      "pages": "Strony",
+      "manage_pages": "Zarządzaj stronami",
+      "undo": "Cofnij",
+      "redo": "Powtórz",
+      "preview": "Podgląd",
+      "publish": {
+        "button": "Publikuj",
+        "title": "Opublikuj witrynę",
+        "description": "Publikowanie sprawia, że wersje robocze stron stają się widoczne dla odwiedzających.",
+        "blocked": "Napraw {count, plural, one {# błąd} inne {# błędy}} przed publikacją.",
+        "warnings": "Znaleziono {count, plural, one {# ostrzeżenie} inne {# ostrzeżenia}}. Nadal możesz publikować.",
+        "all_pages": "Opublikuj wszystkie strony",
+        "label": "Etykieta wersji (opcjonalnie)",
+        "label_placeholder": "np. Wiosenne uruchomienie",
+        "confirm": "Opublikuj teraz"
+      },
+      "backup": {
+        "message": "W tej przeglądarce znaleziono niezapisane zmiany z wcześniejszej sesji.",
+        "discard": "Odrzuć",
+        "restore": "Przywróć"
+      },
+      "error": {
+        "message": "Nie można zapisać Twoich ostatnich zmian: {message}",
+        "invalid_setting": "ustawienie w {location} jest nieprawidłowe",
+        "invalid_draft": "ustawienie na tej stronie jest nieprawidłowe"
+      },
+      "offline": {
+        "message": "Jesteś offline. Twoje zmiany zostaną zapisane w tej przeglądarce i zapisane po przywróceniu połączenia.",
+        "retry": "Spróbuj ponownie teraz"
+      },
+      "conflict": {
+        "message": "Ta strona została zmieniona gdzie indziej. Załaduj ponownie, aby kontynuować od najnowszej wersji.",
+        "reload": "Załaduj ponownie stronę"
+      },
+      "checks": {
+        "label": "Kontrole",
+        "title": "Publikuj czeki",
+        "description": "Problemy mogą zablokować publikację lub zaszkodzić Twojej witrynie.",
+        "loading": "Uruchamianie kontroli…",
+        "all_clear": "Nie znaleziono żadnych problemów"
+      },
+      "course_preview": {
+        "label": "Podgląd za pomocą",
+        "placeholder": "Wybierz kurs",
+        "empty": "Opublikuj kurs, aby wyświetlić podgląd rzeczywistych danych kursu"
+      },
+      "zoom": {
+        "label": "Powiększ",
+        "fit": "Dopasuj"
+      },
+      "device": {
+        "label": "Podgląd urządzenia",
+        "desktop": "Pulpit",
+        "tablet": "Tablet",
+        "mobile": "Mobilny"
+      },
+      "status": {
+        "saving": "Zapisuję…",
+        "saved": "Wszystkie zmiany zostały zapisane",
+        "offline": "Offline, zmiany przechowywane lokalnie",
+        "conflict": "Nieaktualne",
+        "error": "Nie udało się zapisać"
+      },
+      "load_error": {
+        "title": "Nie można otworzyć edytora",
+        "retry": "Spróbuj ponownie"
+      }
+    },
+    "canvas": {
+      "section": "Sekcja",
+      "column": "Kolumna",
+      "block": "Blok",
+      "paid_block": "Blok planu płatnego",
+      "insert_here": "Wstaw sekcję tutaj",
+      "chrome": {
+        "announcement": "Pasek ogłoszeń",
+        "header": "Nagłówek",
+        "footer": "Stopka"
+      },
+      "toolbar": {
+        "label": "Blokuj działania",
+        "drag": "Przeciągnij, aby przenieść",
+        "move_up": "Przesuń się w górę",
+        "move_down": "Przesuń w dół",
+        "duplicate": "Duplikat",
+        "select_parent": "Wybierz rodzica",
+        "hide_on_device": "Ukryj na tym urządzeniu",
+        "delete": "Usuń"
+      },
+      "empty": {
+        "title": "Ta strona jest pusta",
+        "description": "Dodaj sekcję lub wybierz blok z lewego panelu, aby rozpocząć budowę.",
+        "cta": "Dodaj sekcję"
+      }
+    },
+    "history": {
+      "description": "Każda publikacja tworzy wersję. Przywrócenie powoduje skopiowanie go do wersji roboczych i nigdy nie powoduje jego samodzielnego opublikowania.",
+      "retention_basic": "Wersje są przechowywane w Twoim planie przez 7 dni.",
+      "retention_paid": "Wersje są przechowywane przez 1 rok.",
+      "default_label": "Wersja opublikowana",
+      "changed_pages": "Strony zmienione: {count}",
+      "preview": "Podgląd",
+      "restore": "Przywróć wersję roboczą",
+      "load_more": "Załaduj więcej",
+      "preview_summary": "W tej wersji zmieniono {changed} z {total} stron.",
+      "deleted_pages": "{count} zmienionych stron zostało już usuniętych i zostaną pominięte.",
+      "restore_note": "Przywrócenie powoduje zastąpienie bieżących wersji roboczych tych stron. Opublikowana witryna pozostanie niezmieniona do czasu jej opublikowania.",
+      "confirm": {
+        "title": "Przywrócić tę wersję?",
+        "description": "Twoje wersje robocze zostaną zastąpione wersją z dnia {date}. Nic nie zostanie opublikowane, dopóki nie opublikujesz ponownie."
+      },
+      "empty": {
+        "title": "Nie ma jeszcze wersji",
+        "description": "Wersje pojawiają się tutaj po opublikowaniu witryny."
+      }
+    },
+    "forms": {
+      "export_failed": "Nie udało się wyeksportować zgłoszeń",
+      "export_csv": "Eksportuj plik CSV",
+      "deleted_page": "Usunięta strona",
+      "detail": {
+        "title": "Poddanie",
+        "yes": "Tak",
+        "no": "Nie",
+        "page": "Strona"
+      },
+      "columns": {
+        "received": "Otrzymano",
+        "page": "Strona",
+        "submission": "Poddanie"
+      },
+      "empty": {
+        "title": "Nie ma jeszcze żadnych zgłoszeń",
+        "description": "Tutaj pojawiają się odpowiedzi z bloków formularzy w Twojej witrynie. Nowe adresy e-mail stają się także kontaktami wśród Twoich odbiorców."
+      },
+      "filters": {
+        "all_pages": "Wszystkie strony",
+        "all_forms": "Wszystkie formy"
+      }
+    },
+    "redirects": {
+      "description": "Wyślij odwiedzających ze starej ścieżki na nową stronę lub adres URL https. Użyj 301 do stałych ruchów i 302 do tymczasowych.",
+      "add": "Dodaj przekierowanie",
+      "remove": "Usuń przekierowanie",
+      "from": "Ze ścieżki",
+      "to": "Do ścieżki lub adresu URL",
+      "errors": {
+        "too_many": "Możesz mieć maksymalnie {count} przekierowań",
+        "duplicate": "Ta ścieżka została już przekierowana",
+        "from_invalid": "Zacznij od / i używaj liter, cyfr, myślników lub ukośników. Nie można używać zarezerwowanych ścieżek.",
+        "to_invalid": "Użyj ścieżki w tej witrynie rozpoczynającej się od / lub adresu URL https://"
+      },
+      "empty": {
+        "title": "Brak przekierowań",
+        "description": "Przekierowania sprawiają, że stare linki działają, gdy zmieniasz nazwę lub usuwasz strony."
+      },
+      "type": {
+        "permanent": "301 Stałe",
+        "temporary": "302 Tymczasowe"
+      }
+    },
+    "manage": {
+      "title": "Witryna",
+      "subtitle": "Zarządzaj swoimi stronami, postami, przekierowaniami, przesłanymi formularzami i historią wersji.",
+      "view_site": "Zobacz witrynę",
+      "open_builder": "Otwórz kreatora",
+      "search_placeholder": "Znajdź stronę",
+      "load_failed": "Nie mogliśmy załadować Twojej witryny",
+      "no_results": "Żadna strona nie pasuje do Twojego wyszukiwania.",
+      "copy_title": "{title} (kopia)",
+      "page_limit": "Twoja witryna osiągnęła limit {count} stron. Usuń stronę, aby dodać kolejną.",
+      "switch_banner": {
+        "title": "Przejdź do nowego Kreatora witryn",
+        "description": "Zamienimy Twoją obecną stronę docelową w edytowalną witrynę. Twoja strona docelowa pozostaje aktywna do czasu jej opublikowania, a następnie zarządza się nią za pomocą Kreatora witryn.",
+        "cta": "Przejdź do Kreatora witryn"
+      },
+      "delete": {
+        "title": "Usuń stronę",
+        "description": "„{title}” zostanie usunięty z Twojej witryny. Tego nie można cofnąć."
+      },
+      "access": {
+        "public": "Wszyscy",
+        "learners": "Tylko osoby uczące się"
+      },
+      "settings": {
+        "title": "Ustawienia strony",
+        "description": "Zaktualizuj tytuł, adres URL, wygląd wyszukiwania i widoczność tej strony.",
+        "slug_locked": "Strony systemowe zachowują swój adres URL.",
+        "create_redirect": "Przekieruj stary adres URL na nowy",
+        "seo_title": "Wyszukaj tytuł",
+        "seo_description": "Szukaj opisu",
+        "canonical_url": "Kanoniczny adres URL",
+        "noindex": "Ukryj tę stronę przed wyszukiwarkami",
+        "show_in_nav": "Pokaż w nawigacji",
+        "access": "Kto może zobaczyć tę stronę",
+        "access_learners_hint": "Tę stronę mogą otworzyć tylko uczniowie zalogowani w Twojej akademii.",
+        "errors": {
+          "canonical": "Kanoniczny adres URL musi zaczynać się od https://"
+        }
+      },
+      "slug_errors": {
+        "required": "Wprowadź adres URL strony",
+        "invalid": "W przypadku zagnieżdżonych ścieżek używaj małych liter, cyfr i myślników oddzielonych znakiem /",
+        "reserved": "Ten adres URL jest zastrzeżony przez platformę",
+        "taken": "Inna strona używa już tego adresu URL"
+      },
+      "fields": {
+        "title": "Tytuł strony",
+        "slug": "Adres URL strony"
+      },
+      "add_page": {
+        "cta": "Dodaj stronę",
+        "title": "Dodaj stronę",
+        "description": "Utwórz pustą stronę. Następnie możesz go zaprojektować w kreatorze.",
+        "title_placeholder": "O nas",
+        "slug_placeholder": "o nas",
+        "slug_hint": "Małe litery, cyfry i myślniki. Użyj / dla zagnieżdżonych ścieżek, takich jak bootcampy/dane.",
+        "submit": "Utwórz stronę",
+        "errors": {
+          "title_required": "Wpisz tytuł strony"
+        }
+      },
+      "actions": {
+        "edit": "Edytuj w kreatorze",
+        "settings": "Ustawienia strony",
+        "duplicate": "Duplikat",
+        "delete": "Usuń",
+        "cancel": "Anuluj",
+        "save": "Zapisz",
+        "retry": "Spróbuj ponownie",
+        "close": "Zamknij"
+      },
+      "kinds": {
+        "HOME": "Strona systemowa · Strona główna",
+        "CUSTOM": "Niestandardowa strona",
+        "COURSE_TEMPLATE": "Strona systemowa · Szablon kursu",
+        "CATALOG": "Strona systemowa · Katalog kursów",
+        "NOT_FOUND": "Strona systemowa · Nie znaleziono",
+        "POST_TEMPLATE": "Strona systemowa · Szablon postu"
+      },
+      "columns": {
+        "page": "Strona",
+        "path": "Ścieżka",
+        "status": "Stan",
+        "last_edited": "Ostatnio edytowane",
+        "nav": "W nawigacji",
+        "actions": "Działania"
+      },
+      "status": {
+        "all": "Wszystkie statusy",
+        "published": "Opublikowano",
+        "changed": "Zmieniono",
+        "draft": "Wersja robocza"
+      },
+      "empty": {
+        "title": "Nie ma jeszcze stron",
+        "description": "Otwórz kreator, aby rozpocząć projektowanie witryny."
+      },
+      "plan_notice": {
+        "title": "Strony niestandardowe są częścią płatnego planu",
+        "description": "Uwzględniona jest Twoja strona główna i strony systemowe. Uaktualnij, aby dodać niestandardowe strony, formularze i dłuższą historię wersji."
+      },
+      "landing_banner": {
+        "title": "Wypróbuj nowy Kreator Stron",
+        "description": "Zaprojektuj swoją witrynę publiczną za pomocą bloków typu „przeciągnij i upuść”, wielu stron, formularzy i historii wersji.",
+        "cta": "Otwórz Kreatora witryn"
+      },
+      "tabs": {
+        "pages": "Strony",
+        "posts": "Posty",
+        "forms": "Formularze",
+        "history": "Historia",
+        "redirects": "Przekierowuje",
+        "templates": "Szablony"
+      }
+    },
+    "snackbar": {
+      "page_created": "Strona utworzona",
+      "page_deleted": "Strona usunięta",
+      "page_updated": "Strona zaktualizowana",
+      "published": "Witryna opublikowana",
+      "restored": "Wersja przywrócona do wersji roboczych. Nic nie zostało opublikowane.",
+      "redirects_saved": "Przekierowania zapisane"
+    },
+    "nav": {
+      "title": "Witryna"
+    },
+    "inspector": {
+      "page_settings": "Ustawienia strony",
+      "locked": "Ten element jest zablokowany. Odblokuj go w panelu warstw, aby go edytować.",
+      "variant": "Układ",
+      "variant_default": "Domyślny dla motywu",
+      "remove": "Usuń",
+      "reorder": "Przeciągnij, aby zmienić kolejność",
+      "post_query": {
+        "source_label": "Posty z",
+        "tag": "Taguj ślimak",
+        "tag_placeholder": "na przykład aktualności produktowe",
+        "tag_invalid": "Używaj małych liter, cyfr i pojedynczych myślników.",
+        "sort_label": "Sortuj według",
+        "limit": "Liczba postów",
+        "fields_label": "Dane karty",
+        "picked_label": "Wybrane posty",
+        "picked_empty": "Nie wybrano jeszcze żadnych postów. Wyszukaj poniżej i dodaj te, które chcesz pokazać.",
+        "picked_search": "Przeszukaj opublikowane posty",
+        "picked_no_results": "Brak pasujących opublikowanych postów.",
+        "picked_save_failed": "Nie udało się zapisać wybranych postów. Spróbuj ponownie.",
+        "field": {
+          "cover": "Okładka",
+          "excerpt": "Fragment",
+          "readTime": "Przeczytaj czas",
+          "author": "Autor",
+          "date": "Data"
+        },
+        "sort": {
+          "newest": "Najpierw najnowsze",
+          "title": "Tytuł"
+        },
+        "source": {
+          "latest": "Najnowsze posty",
+          "tag": "Znacznik",
+          "picked": "Ręcznie wybrane posty"
+        }
+      },
+      "advanced": {
+        "anchor": "Identyfikator kotwicy",
+        "anchor_placeholder": "na przykład ceny",
+        "anchor_help": "Link do tego elementu za pomocą przycisku lub menu z #anchor-id.",
+        "anchor_invalid": "Używaj liter, cyfr, myślników i podkreśleń, zaczynając od litery.",
+        "visibility": "Widoczność",
+        "hide_on": {
+          "desktop": "Ukryj na pulpicie",
+          "tablet": "Ukryj na tablecie",
+          "mobile": "Ukryj na telefonie komórkowym"
+        }
+      },
+      "breakpoint": {
+        "editing": "Edycja dla",
+        "desktop": "Pulpit",
+        "tablet": "Tablet",
+        "mobile": "Mobilny",
+        "overridden": "Zastąpiony dla {breakpoint}",
+        "reset": "Zresetuj zastąpienie {breakpoint}"
+      },
+      "style": {
+        "inherit": "Dziedzicz z sekcji",
+        "columns": "Kolumny",
+        "column_layout": "Układ kolumn",
+        "background_label": "Tło",
+        "overlay": "Nakładka obrazu: {percent}%",
+        "overlay_label": "Siła nakładki obrazu",
+        "padding": "Pionowe wypełnienie",
+        "width_label": "Szerokość",
+        "animation_label": "Animacja",
+        "decoration_label": "Dekoracja",
+        "decoration": {
+          "none": "Żadne",
+          "glow": "Blask",
+          "grid": "Siatka",
+          "dots": "Kropki",
+          "aurora": "Zorza"
+        },
+        "animation": {
+          "none": "Żadne",
+          "fade": "Rozjaśnij się",
+          "slide-up": "Przesuń się"
+        },
+        "width": {
+          "contained": "Zawiera",
+          "wide": "Szeroki",
+          "full": "Pełna szerokość"
+        },
+        "spacing": {
+          "none": "Żadne",
+          "sm": "Mały",
+          "md": "Średni",
+          "lg": "Duży",
+          "xl": "Bardzo duży"
+        },
+        "background": {
+          "none": "Żadne",
+          "surface": "Powierzchnia",
+          "accent": "Akcent",
+          "dark": "Ciemny",
+          "image": "Obraz"
+        }
+      },
+      "course_query": {
+        "source_label": "Kursy od",
+        "tag": "Taguj ślimak",
+        "tag_placeholder": "na przykład nauka o danych",
+        "tag_invalid": "Używaj małych liter, cyfr i pojedynczych myślników.",
+        "type_label": "Typ kursu",
+        "type_placeholder": "Wybierz rodzaj kursu",
+        "sort_label": "Sortuj według",
+        "limit": "Liczba kursów",
+        "fields_label": "Dane karty",
+        "picked_label": "Wybrane kursy",
+        "picked_empty": "Nie wybrano jeszcze żadnych kursów. Wyszukaj poniżej i dodaj te, które chcesz pokazać.",
+        "picked_search": "Wyszukaj kursy",
+        "picked_no_results": "Brak pasujących kursów.",
+        "picked_save_failed": "Nie udało się zapisać wybranych kursów. Spróbuj ponownie.",
+        "field": {
+          "image": "Obraz",
+          "tag": "Oznacz",
+          "description": "Opis",
+          "duration": "Czas trwania",
+          "chips": "Umiejętności",
+          "level": "Poziom",
+          "price": "Cena",
+          "rating": "Ocena"
+        },
+        "sort": {
+          "featured": "Polecane jako pierwsze",
+          "newest": "Najpierw najnowsze",
+          "title": "Tytuł",
+          "price": "Cena"
+        },
+        "type": {
+          "SELF_PACED": "We własnym tempie",
+          "LIVE_CLASS": "Zajęcia na żywo",
+          "COMPLIANCE": "Zgodność",
+          "PUBLIC": "Publiczne"
+        },
+        "source": {
+          "all": "Wszystkie opublikowane kursy",
+          "featured": "Polecane kursy",
+          "tag": "Znacznik",
+          "type": "Typ kursu",
+          "picked": "Ręcznie wybrane kursy"
+        }
+      },
+      "rich_text": {
+        "toolbar": "Formatowanie tekstu",
+        "bold": "Odważne",
+        "italic": "Kursywa",
+        "bulleted_list": "Lista punktowana",
+        "numbered_list": "Lista numerowana",
+        "link": "Link",
+        "link_url": "Adres linku",
+        "apply_link": "Zastosuj link",
+        "unlink": "Usuń link"
+      },
+      "course": {
+        "choose": "Wybierz kurs"
+      },
+      "icon": {
+        "choose": "Wybierz ikonę"
+      },
+      "image": {
+        "choose": "Wybierz obraz",
+        "replace": "Zamień obraz",
+        "remove": "Usuń",
+        "alt": "Tekst alternatywny",
+        "alt_placeholder": "Opisz obraz dla czytników ekranu",
+        "alt_required": "Dodaj tekst alternatywny, aby obraz był dostępny.",
+        "dialog_title": "Wybierz obraz",
+        "dialog_description": "Wybierz obraz z biblioteki multimediów lub prześlij nowy.",
+        "tab_library": "Biblioteka multimediów",
+        "tab_upload": "Prześlij",
+        "library_empty": "Brak obrazów w Twojej bibliotece multimediów. Prześlij jeden, aby rozpocząć.",
+        "select": "Wybierz obraz",
+        "drop": "Przeciągnij i upuść obraz tutaj lub kliknij, aby go wybrać",
+        "uploading": "Przesyłanie obrazu...",
+        "upload_failed": "Nie można przesłać obrazu. Spróbuj ponownie.",
+        "file_rejected": "Ten plik nie jest obrazem lub jest za duży."
+      },
+      "link": {
+        "kind_label": "Typ łącza",
+        "choose_kind": "Wybierz typ łącza",
+        "choose_page": "Wybierz stronę",
+        "choose_course": "Wybierz kurs",
+        "page_label": "Strona",
+        "course_label": "Kurs",
+        "clear": "Usuń link",
+        "error": {
+          "url": "Wpisz pełny adres internetowy zaczynający się od https://",
+          "anchor": "Używaj liter, cyfr, myślników i podkreśleń, zaczynając od litery.",
+          "email": "Wpisz prawidłowy adres e-mail.",
+          "tel": "Wpisz prawidłowy numer telefonu.",
+          "post": "Używaj małych liter, cyfr i myślników.",
+          "page": "Wybierz stronę.",
+          "course": "Wybierz kurs."
+        },
+        "kind": {
+          "page": "Strona",
+          "course": "Kurs",
+          "post": "Opublikuj",
+          "url": "Adres internetowy",
+          "anchor": "Sekcja na tej stronie",
+          "email": "E-mail",
+          "tel": "Telefon"
+        }
+      },
+      "button": {
+        "add": "Dodaj przycisk",
+        "remove": "Usuń przycisk",
+        "default_label": "Przycisk",
+        "label": "Etykieta przycisku",
+        "label_required": "Wprowadź etykietę przycisku.",
+        "link": "Link do przycisku",
+        "variant_label": "Styl",
+        "variant": {
+          "primary": "Podstawowy",
+          "secondary": "Drugorzędne",
+          "tertiary": "Trzeciorzędne",
+          "accent": "Akcent",
+          "light": "Światło",
+          "dark": "Ciemny"
+        }
+      },
+      "string_list": {
+        "add": "Dodaj element",
+        "item": "Pozycja {number}"
+      },
+      "repeater": {
+        "add": "Dodaj element",
+        "item": "Pozycja {number}"
+      },
+      "chrome": {
+        "header": "Nagłówek",
+        "footer": "Stopka",
+        "announcement": "Pasek ogłoszeń",
+        "description": "Nagłówek, stopka i pasek ogłoszeń są wspólne dla każdej strony. Edytuj je w panelu nawigacyjnym.",
+        "open_navigation": "Otwórz ustawienia nawigacji"
+      },
+      "node": {
+        "section": "Sekcja {number}",
+        "column": "Kolumna {number}"
+      },
+      "tab": {
+        "content": "Treść",
+        "style": "Styl",
+        "advanced": "Zaawansowane"
+      }
+    },
+    "blocks": {
+      "course-glance": {
+        "name": "Oczywiście spojrzenie",
+        "sticky": "Przyklejony na przewijaniu",
+        "facts": "Fakty do pokazania",
+        "facts_option_type": "Wpisz",
+        "facts_option_level": "Poziom",
+        "facts_option_duration": "Czas trwania",
+        "facts_option_lessons": "Lekcje",
+        "facts_option_students": "Studenci",
+        "facts_option_certificate": "Certyfikat",
+        "ctaLabel": "Etykieta przycisku"
+      },
+      "course-info": {
+        "name": "Informacje o kursie",
+        "section": "Sekcja",
+        "section_option_description": "Opis",
+        "section_option_certificate": "Certyfikat",
+        "title": "Tytuł"
+      },
+      "course-chips": {
+        "name": "Chipsy kursowe",
+        "field": "Pole",
+        "field_option_skills": "Umiejętności",
+        "field_option_requirements": "Wymagania",
+        "field_option_goals": "Cele",
+        "title": "Tytuł"
+      },
+      "course-reviews-section": {
+        "name": "Sekcja recenzji kursów",
+        "title": "Tytuł",
+        "limit": "Limit"
+      },
+      "course-instructor": {
+        "name": "Instruktor kursu",
+        "title": "Tytuł"
+      },
+      "course-pricing": {
+        "name": "Ceny kursów",
+        "ctaLabel": "Etykieta przycisku",
+        "showDiscount": "Pokaż zniżkę"
+      },
+      "course-curriculum": {
+        "name": "Program kursu",
+        "title": "Tytuł",
+        "expandFirst": "Rozwiń pierwszą sekcję"
+      },
+      "course-hero": {
+        "name": "Bohater kursu",
+        "showBreadcrumb": "Pokaż bułkę tartą",
+        "showFacts": "Pokaż fakty dotyczące kursu",
+        "ctaLabel": "Etykieta przycisku"
+      },
+      "posts": {
+        "name": "Posty",
+        "variant_option_cards": "Karty",
+        "variant_option_joined": "Dołączył",
+        "variant_option_list": "Lista",
+        "eyebrow": "Brwi",
+        "title": "Tytuł",
+        "query": "Posty do pokazania"
+      },
+      "live-stats": {
+        "name": "Statystyki na żywo",
+        "variant_option_row": "Rząd",
+        "variant_option_cards": "Karty",
+        "metrics": "Dane do pokazania",
+        "metrics_option_learners": "Uczniowie",
+        "metrics_option_courses": "Kursy",
+        "metrics_option_certificates": "Certyfikaty",
+        "metrics_option_rating": "Ocena"
+      },
+      "instructor-cards": {
+        "name": "Karty instruktorskie",
+        "eyebrow": "Brwi",
+        "title": "Tytuł",
+        "source": "Źródło",
+        "source_option_all": "Wszystko",
+        "source_option_featured": "Polecane",
+        "limit": "Limit"
+      },
+      "course-reviews": {
+        "name": "Recenzje kursów",
+        "variant_option_cards": "Karty",
+        "variant_option_wall": "Ściana",
+        "title": "Tytuł",
+        "courseSlug": "Kurs",
+        "limit": "Limit"
+      },
+      "featured-course": {
+        "name": "Polecany kurs",
+        "courseSlug": "Kurs",
+        "label": "Etykieta",
+        "ctaLabel": "Etykieta przycisku"
+      },
+      "course-catalog": {
+        "name": "Katalog kursów",
+        "variant_option_grid": "Siatka",
+        "variant_option_list": "Lista",
+        "filters": "Filtry",
+        "filters_option_search": "Szukaj",
+        "filters_option_type": "Wpisz",
+        "filters_option_pricing": "Ceny",
+        "filters_option_tag": "Oznacz",
+        "pageSize": "Kursy na stronę",
+        "ctaLabel": "Etykieta przycisku",
+        "emptyMessage": "Pusta wiadomość"
+      },
+      "course-grid": {
+        "name": "Siatka kursu",
+        "variant_option_grid": "Siatka",
+        "variant_option_list": "Lista",
+        "variant_option_carousel": "Karuzela",
+        "eyebrow": "Brwi",
+        "title": "Tytuł",
+        "subtitle": "Podtytuł",
+        "query": "Kursy do pokazania",
+        "ctaLabel": "Etykieta przycisku",
+        "emptyMessage": "Pusta wiadomość"
+      },
+      "html": {
+        "name": "Niestandardowy kod HTML",
+        "html": "HTML",
+        "height": "Wysokość"
+      },
+      "embed": {
+        "name": "Wstaw kod",
+        "code": "Kod",
+        "height": "Wysokość"
+      },
+      "form": {
+        "name": "Formularz",
+        "title": "Tytuł",
+        "text": "Tekst",
+        "fields": "Pola",
+        "fields_item_type": "Wpisz",
+        "fields_item_type_option_text": "Tekst",
+        "fields_item_type_option_email": "E-mail",
+        "fields_item_type_option_tel": "Tel",
+        "fields_item_type_option_textarea": "Obszar tekstowy",
+        "fields_item_type_option_select": "Wybierz",
+        "fields_item_type_option_checkbox": "Pole wyboru",
+        "fields_item_label": "Etykieta",
+        "fields_item_required": "Wymagane",
+        "fields_item_options": "Opcje",
+        "submitLabel": "Etykieta przycisku Prześlij",
+        "successMessage": "Wiadomość o sukcesie",
+        "redirect": "Przekieruj po przesłaniu",
+        "notifyEmails": "E-maile z powiadomieniami",
+        "consentText": "Tekst zgody"
+      },
+      "team": {
+        "name": "Zespół",
+        "eyebrow": "Brwi",
+        "title": "Tytuł",
+        "members": "Członkowie",
+        "members_item_name": "Imię",
+        "members_item_role": "Rola",
+        "members_item_bio": "Bio",
+        "members_item_avatar": "Awatar"
+      },
+      "comparison": {
+        "name": "Porównanie",
+        "eyebrow": "Brwi",
+        "title": "Tytuł",
+        "left_heading": "Nagłówek lewej kolumny",
+        "left_points": "Punkty lewej kolumny",
+        "right_heading": "Nagłówek prawej kolumny",
+        "right_points": "Punkty prawej kolumny"
+      },
+      "pricing-table": {
+        "name": "Tabela cen",
+        "eyebrow": "Brwi",
+        "title": "Tytuł",
+        "subtitle": "Podtytuł",
+        "plans": "Plany",
+        "plans_item_name": "Imię",
+        "plans_item_price": "Cena",
+        "plans_item_period": "Okres",
+        "plans_item_highlight": "Zaznacz",
+        "plans_item_features": "Funkcje",
+        "plans_item_button": "Przycisk"
+      },
+      "cta-band": {
+        "name": "Wezwanie do działania",
+        "title": "Tytuł",
+        "text": "Tekst",
+        "buttons": "Guziki",
+        "align": "Wyrównaj",
+        "align_option_left": "Lewy",
+        "align_option_center": "Centrum",
+        "align_option_right": "Jasne",
+        "tone": "Ton",
+        "tone_option_accent": "Akcent",
+        "tone_option_dark": "Ciemny",
+        "tone_option_surface": "Powierzchnia"
+      },
+      "faq": {
+        "name": "Często zadawane pytania",
+        "variant_option_stack": "Stos",
+        "variant_option_split": "Podziel",
+        "eyebrow": "Brwi",
+        "title": "Tytuł",
+        "subtitle": "Podtytuł",
+        "allowMultiple": "Zezwól na otwarcie kilku jednocześnie",
+        "items": "Przedmioty",
+        "items_item_question": "Pytanie",
+        "items_item_answer": "Odpowiedź",
+        "items_item_group": "Grupa"
+      },
+      "testimonials": {
+        "name": "Referencje",
+        "variant_option_cards": "Karty",
+        "variant_option_wall": "Ściana",
+        "variant_option_carousel": "Karuzela",
+        "variant_option_single": "Pojedynczy",
+        "variant_option_social": "Społeczny",
+        "eyebrow": "Brwi",
+        "title": "Tytuł",
+        "source": "Źródło",
+        "source_option_manual": "Instrukcja",
+        "source_option_reviews": "Recenzje",
+        "limit": "Limit",
+        "items": "Przedmioty",
+        "items_item_name": "Imię",
+        "items_item_role": "Rola",
+        "items_item_text": "Tekst",
+        "items_item_avatar": "Awatar",
+        "items_item_postUrl": "Adres URL wpisu"
+      },
+      "steps": {
+        "name": "Kroki",
+        "variant_option_horizontal": "Poziomy",
+        "variant_option_vertical": "Pionowe",
+        "eyebrow": "Brwi",
+        "title": "Tytuł",
+        "subtitle": "Podtytuł",
+        "items": "Przedmioty",
+        "items_item_title": "Tytuł",
+        "items_item_text": "Tekst"
+      },
+      "bento": {
+        "name": "Siatka Bento",
+        "variant_option_cards": "Karty",
+        "variant_option_glass": "Szkło",
+        "eyebrow": "Brwi",
+        "title": "Tytuł",
+        "subtitle": "Podtytuł",
+        "items": "Płytki",
+        "items_item_eyebrow": "Brwi",
+        "items_item_title": "Tytuł",
+        "items_item_text": "Tekst",
+        "items_item_icon": "Ikona",
+        "items_item_image": "Obraz",
+        "items_item_link": "Link",
+        "items_item_span": "Szerokość",
+        "items_item_span_option_1": "1 kolumna",
+        "items_item_span_option_2": "2 kolumny",
+        "items_item_span_option_3": "3 kolumny",
+        "items_item_tall": "Wysoka płytka"
+      },
+      "feature-grid": {
+        "name": "Siatka funkcji",
+        "variant_option_cards": "Karty",
+        "variant_option_plain": "Zwykły",
+        "eyebrow": "Brwi",
+        "title": "Tytuł",
+        "subtitle": "Podtytuł",
+        "columns": "Kolumny",
+        "columns_option_2": "2 kolumny",
+        "columns_option_3": "3 kolumny",
+        "columns_option_4": "4 kolumny",
+        "items": "Przedmioty",
+        "items_item_icon": "Ikona",
+        "items_item_title": "Tytuł",
+        "items_item_text": "Tekst"
+      },
+      "stats": {
+        "name": "Statystyki",
+        "variant_option_row": "Rząd",
+        "variant_option_cards": "Karty",
+        "items": "Przedmioty",
+        "items_item_value": "Wartość",
+        "items_item_label": "Etykieta"
+      },
+      "logo-strip": {
+        "name": "Pasek z logo",
+        "title": "Tytuł",
+        "items": "Przedmioty",
+        "items_item_name": "Imię",
+        "items_item_image": "Obraz",
+        "marquee": "Przewijana markiza",
+        "speed": "Prędkość",
+        "speed_option_slow": "Powolny",
+        "speed_option_normal": "Normalne",
+        "speed_option_fast": "Szybko",
+        "grayscale": "Logo w skali szarości"
+      },
+      "announcement": {
+        "name": "Ogłoszenie",
+        "badge": "Odznaka",
+        "text": "Tekst",
+        "linkLabel": "Etykieta łącza",
+        "link": "Link",
+        "tone": "Ton",
+        "tone_option_dark": "Ciemny",
+        "tone_option_accent": "Akcent",
+        "tone_option_light": "Światło"
+      },
+      "hero": {
+        "name": "Bohater",
+        "variant_option_split": "Podziel",
+        "variant_option_centered": "Wyśrodkowany",
+        "variant_option_image": "Obraz",
+        "eyebrow": "Brwi",
+        "title": "Tytuł",
+        "text": "Tekst",
+        "image": "Obraz",
+        "buttons": "Guziki",
+        "stats": "Statystyki",
+        "stats_item_value": "Wartość",
+        "stats_item_label": "Etykieta"
+      },
+      "eyebrow": {
+        "name": "Brwi",
+        "text": "Tekst",
+        "tone": "Ton",
+        "tone_option_default": "Domyślne",
+        "tone_option_accent": "Akcent",
+        "tone_option_dark": "Ciemny",
+        "align": "Wyrównaj",
+        "align_option_left": "Lewy",
+        "align_option_center": "Centrum",
+        "align_option_right": "Jasne"
+      },
+      "icon-list": {
+        "name": "Lista ikon",
+        "variant_option_plain": "Zwykły",
+        "variant_option_cards": "Karty",
+        "variant_option_checks": "Kontrole",
+        "columns": "Kolumny",
+        "columns_option_1": "1 kolumna",
+        "columns_option_2": "2 kolumny",
+        "columns_option_3": "3 kolumny",
+        "items": "Przedmioty",
+        "items_item_icon": "Ikona",
+        "items_item_title": "Tytuł",
+        "items_item_text": "Tekst"
+      },
+      "video": {
+        "name": "Wideo",
+        "url": "Adres URL",
+        "poster": "Plakat",
+        "ratio": "Proporcje",
+        "ratio_option_16/9": "16:9",
+        "ratio_option_4/3": "4:3",
+        "caption": "Podpis"
+      },
+      "image": {
+        "name": "Obraz",
+        "image": "Obraz",
+        "ratio": "Proporcje",
+        "ratio_option_16/9": "16:9",
+        "ratio_option_4/3": "4:3",
+        "ratio_option_1/1": "1:1",
+        "ratio_option_3/2": "3:2",
+        "ratio_option_auto": "Automat",
+        "caption": "Podpis",
+        "link": "Link",
+        "frame": "Rama",
+        "frame_option_none": "Żadne",
+        "frame_option_window": "Okno aplikacji",
+        "frame_option_glow": "Blask",
+        "frame_option_tilt": "Przechylony"
+      },
+      "button-group": {
+        "name": "Grupa przycisków",
+        "items": "Przedmioty",
+        "align": "Wyrównaj",
+        "align_option_left": "Lewy",
+        "align_option_center": "Centrum",
+        "align_option_right": "Jasne"
+      },
+      "rich-text": {
+        "name": "Bogaty tekst",
+        "html": "HTML",
+        "align": "Wyrównaj",
+        "align_option_left": "Lewy",
+        "align_option_center": "Centrum",
+        "align_option_right": "Jasne"
+      },
+      "heading": {
+        "name": "Nagłówek",
+        "eyebrow": "Brwi",
+        "title": "Tytuł",
+        "subtitle": "Podtytuł",
+        "level": "Poziom nagłówka",
+        "level_option_1": "Nagłówek 1",
+        "level_option_2": "Nagłówek 2",
+        "level_option_3": "Nagłówek 3",
+        "size": "Rozmiar",
+        "size_option_md": "Średni",
+        "size_option_lg": "Duży",
+        "size_option_xl": "Bardzo duży",
+        "size_option_2xl": "2x duży",
+        "align": "Wyrównaj",
+        "align_option_left": "Lewy",
+        "align_option_center": "Centrum",
+        "align_option_right": "Jasne",
+        "size_option_3xl": "Wyświetlacz",
+        "effect": "Efekt tekstowy",
+        "effect_option_none": "Żadne",
+        "effect_option_gradient": "Gradientowe"
+      }
+    },
+    "assistant": {
+      "open": "Asystent AI",
+      "title": "Asystent witryny",
+      "close": "Zamknij asystenta",
+      "new_chat": "Nowy czat",
+      "intro": "Powiedz mi, co chcesz mieć na swojej witrynie. Mogę budować strony, pisać sekcje, konfigurować nawigację i stopkę oraz zmieniać motyw. Wszystko, co zmienię, pozostaje wersją roboczą do czasu opublikowania.",
+      "suggestions": {
+        "heading": "Spróbuj zapytać",
+        "about": "Zbuduj stronę „O nas”, która opowiada naszą historię",
+        "hero": "Przepisz górną część tej strony, aby była jaśniejsza",
+        "faq": "Dodaj do tej strony sekcję FAQ"
+      },
+      "working": "Asystent edytuje Twoją witrynę",
+      "step_limit": "Zatrzymałem się po wielu krokach. Czy mam kontynuować?",
+      "continue": "Kontynuuj",
+      "continue_prompt": "Kontynuuj",
+      "errors": {
+        "not_configured": "Asystent AI nie jest skonfigurowany na tym serwerze.",
+        "upgrade": "Ten model AI wymaga płatnego planu."
+      },
+      "tools": {
+        "list_site_pages": {
+          "pending": "Odczytuję Twoje strony",
+          "done": "Odczytano Twoje strony",
+          "failed": "Nie udało się odczytać Twoich stron"
+        },
+        "get_site_page": {
+          "pending": "Odczytuję stronę",
+          "done": "Odczytano stronę",
+          "failed": "Nie udało się odczytać strony"
+        },
+        "create_site_page": {
+          "pending": "Tworzę stronę",
+          "done": "Utworzono stronę",
+          "failed": "Nie udało się utworzyć strony"
+        },
+        "insert_site_blocks": {
+          "pending": "Dodaję sekcje",
+          "done": "Dodano sekcje",
+          "failed": "Nie udało się dodać sekcji"
+        },
+        "update_site_block": {
+          "pending": "Aktualizuję blok",
+          "done": "Zaktualizowano blok",
+          "failed": "Nie udało się zaktualizować bloku"
+        },
+        "remove_site_block": {
+          "pending": "Usuwam blok",
+          "done": "Usunięto blok",
+          "failed": "Nie udało się usunąć bloku"
+        },
+        "set_site_theme": {
+          "pending": "Zmieniam motyw",
+          "done": "Zmieniono motyw",
+          "failed": "Nie udało się zmienić motywu"
+        },
+        "update_site_page": {
+          "pending": "Aktualizuję ustawienia strony",
+          "done": "Zaktualizowano ustawienia strony",
+          "failed": "Nie udało się zaktualizować ustawień strony"
+        },
+        "get_site_chrome": {
+          "pending": "Odczytuję nagłówek i stopkę",
+          "done": "Odczytano nagłówek i stopkę",
+          "failed": "Nie udało się odczytać nagłówka i stopki"
+        },
+        "set_site_chrome": {
+          "pending": "Aktualizuję nagłówek i stopkę",
+          "done": "Zaktualizowano nagłówek i stopkę",
+          "failed": "Nie udało się zaktualizować nagłówka i stopki"
+        },
+        "get_site_checks": {
+          "pending": "Sprawdzam witrynę",
+          "done": "Sprawdzono witrynę",
+          "failed": "Nie udało się sprawdzić witryny"
+        },
+        "unknown": {
+          "pending": "Pracuję",
+          "done": "Gotowe",
+          "failed": "Krok się nie powiódł"
+        }
+      }
+    }
   },
   "sidebar_switcher": {
     "no_matches": "Brak wyników",

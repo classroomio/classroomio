@@ -19,8 +19,19 @@ The Worker forwards each request to one of two Render services based on path:
 | `/.well-known/*` on `ADMIN_HOST` | API service — OAuth and OpenID discovery metadata                        |
 | `*.<SCORM_CONTENT_DOMAIN>` + `/activity/content/*` | R2 `scorm` bucket — per-version content token, edge-cached (`src/activity-content.ts`) |
 | `*.<SCORM_CONTENT_DOMAIN>` + `/activity/player*`, `/activity/scorm/runtime/*` | API service (path preserved, `X-Forwarded-Host` set) |
+| org-site paths on an org host | `apps/sites` service when `SITES_UPSTREAM_HOST` is set, retried on the dashboard when it answers 404 with `x-cio-site-fallback` |
 | `/proxy/*`                   | API service (`/proxy` prefix stripped, rest forwarded as-is)                   |
 | anything else                | Dashboard service                                                              |
+
+### Published org sites
+
+Published org sites are rendered by `apps/sites`. On an org host (every host except `ADMIN_HOST`), the Worker sends a GET or HEAD request to `apps/sites` first when:
+
+- the path starts with `/_site/`, `/_site-preview/` or `/_site-embed/`, or is `/sitemap.xml` or `/robots.txt`, or
+- the first path segment is not reserved by the platform (`SITE_RESERVED_SLUGS` in `packages/utils`), or
+- the path is `/`. `apps/sites` sends a signed-in student to their student home itself, and shows everyone else the published home page.
+
+`/courses` and `/course/:slug` (exactly) go to `apps/sites` first, like custom pages; deeper paths such as `/course/:slug/enroll` stay on the dashboard. The Worker cannot cheaply tell whether an org has a published site, so `apps/sites` answers `404` with `x-cio-site-fallback: 1` when it has none, and the Worker retries the same request against the dashboard. Sites-only prefixes never fall back. The routing rules live in `packages/utils/src/functions/site-routing.ts` and the Worker decisions in `src/sites-routing.ts`.
 
 The `/proxy` prefix is the same-origin escape hatch the dashboard's
 browser code uses so its auth cookies stay host-only while still reaching
@@ -118,6 +129,7 @@ The second request for the same immutable file must return
 | `MCP_HOST`                | Hostname that fronts the remote MCP endpoint (default `mcp.classroomio.com`)    |
 | `API_URL`                 | API origin injected into embed scripts as `window.CIO.apiBaseUrl`               |
 | `SCORM_CONTENT_DOMAIN`    | Content domain the API and dashboard also read from `SCORM_CONTENT_DOMAIN`     |
+| `SITES_UPSTREAM_HOST`     | `.onrender.com` host of the sites service. Optional: unset keeps org hosts on the dashboard |
 
 Update the values in `wrangler.toml` after looking them up in the Render dashboard.
 

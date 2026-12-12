@@ -5994,10 +5994,6 @@
         "title": "Zapier henüz bağlı değil"
       },
       "my_zaps": "Zap'lerim",
-      "listing_card": {
-        "title": "Zapier'de ClassroomIO'ya göz atın",
-        "description": "Tüm tetikleyicileri ve eylemleri, kullandığınız uygulamalar için hazır Zap'leri görün."
-      },
       "connection": {
         "title": "Bağlantı",
         "name": "Zapier",
@@ -6022,6 +6018,10 @@
         "confirm": "Bağlantıyı kes",
         "zapier_side": "ClassroomIO, Zapier hesabınızdaki bağlantıyı kaldıramaz; dolayısıyla onu oradan da silin.",
         "open_zapier_connections": "Zapier bağlantılarını aç"
+      },
+      "listing_card": {
+        "title": "Zapier'de ClassroomIO'ya göz atın",
+        "description": "Tüm tetikleyicileri ve eylemleri, kullandığınız uygulamalar için hazır Zap'leri görün."
       }
     },
     "webhooks": {
@@ -6097,7 +6097,8 @@
         "course": "Kurslar",
         "learning": "Öğrenme ilerlemesi",
         "cohort": "Gruplar",
-        "compliance": "Compliance"
+        "compliance": "Compliance",
+        "site": "Web sitesi"
       },
       "events": {
         "organization_invite_created": "Bir ekip daveti gönderildiğinde",
@@ -6124,7 +6125,8 @@
         "cohort_member_added": "Bir kişi gruba eklendiğinde",
         "cohort_member_removed": "Bir kişi gruptan çıkarıldığında",
         "lesson_session_scheduled": "Bir canlı oturum planlandığında veya taşındığında",
-        "course_payment_request_created": "Bir öğrenci bir kursun ödemesini yapmak istediğinde"
+        "course_payment_request_created": "Bir öğrenci bir kursun ödemesini yapmak istediğinde",
+        "site_form_submitted": "Bir ziyaretçi web sitesi formunu gönderir"
       },
       "deliveries": {
         "title": "Teslimatlar",
@@ -7470,15 +7472,15 @@
       "gallery_options": "Şablon galerisi seçenekleri",
       "hide_gallery": "Galeriyi gizle",
       "show_gallery": "Galeriyi göster",
+      "yours": "Kurslarınız",
+      "blank": "Boş kurs",
+      "blank_subtitle": "Sıfırdan başla",
       "hide_coach": {
         "title": "🎉 Yeni! Artık şablon galerisini gizleyebilirsiniz.",
         "description": "Şu anda şablonlara ihtiyacınız yok mu? Aşağıdaki galeri listesini bu menüden gizleyin. İstediğiniz zaman yeniden gösterebilirsiniz.",
         "close": "Kapat",
         "hide": "Gizle"
-      },
-      "yours": "Kurslarınız",
-      "blank": "Boş kurs",
-      "blank_subtitle": "Sıfırdan başla"
+      }
     },
     "card": {
       "curated": "Önceden hazırlanmış şablon",
@@ -7736,6 +7738,10 @@
       "media": {
         "read": "Medya yükle",
         "write": "Medya yükle"
+      },
+      "site": {
+        "read": "Sitenin sayfalarını, temasını, üst ve alt bilgisini ve yayın öncesi kontrolleri görüntüleme",
+        "write": "Sitenin sayfalarını, sayfa ayarlarını, temasını, üst ve alt bilgisini yayınlanmamış değişiklikler olarak düzenleme"
       },
       "webhooks": {
         "read": "Çalışma alanınızdaki son etkinlikleri görüntüleyin",
@@ -9050,10 +9056,6 @@
         "disabled": "Devre dışı",
         "private_blocked": "Öğrenciler özel bir yola kendilerini kaydedemez. Bunu açmak için yolu herkese açık yapın."
       },
-      "private": {
-        "label": "Özel yol",
-        "description": "Açılış sayfanızda, katalogda ve keşfet bölümünde gizlenir. Öğrenciler kendilerini kaydedemez; yalnızca bir davet bağlantısıyla veya siz onları kaydettiğinizde katılırlar."
-      },
       "publishing": {
         "legend": "Yolu Yayınla",
         "desc": "Yolunuzun açılış sayfanızda görünüp görünmeyeceğini belirler. Özel yollar orada hiçbir zaman görünmez. Yolu yayınlamak, içindeki öğrettiğiniz veya yönettiğiniz yayınlanmamış kursları da yayınlar. Şablonlar, son tarihi olmayan uyumluluk kursları ve ödeme bağlantısı olmayan ücretli kurslar yayımlanmamış olarak kalır.",
@@ -9066,6 +9068,10 @@
         "delete_button": "Yolu Sil",
         "delete_title": "Öğrenme Yolunu Sil",
         "delete_description": "\"{name}\" yolunu silmek istediğinizden emin misiniz? Bu işlem geri alınamaz."
+      },
+      "private": {
+        "label": "Özel yol",
+        "description": "Açılış sayfanızda, katalogda ve keşfet bölümünde gizlenir. Öğrenciler kendilerini kaydedemez; yalnızca bir davet bağlantısıyla veya siz onları kaydettiğinizde katılırlar."
       }
     },
     "legacy": {
@@ -9093,7 +9099,6 @@
         "all": "Tümü",
         "published": "Yayında",
         "unpublished": "Yayında değil",
-        "private": "Özel",
         "no_learners": "Henüz öğrenci yok",
         "enrollment_1_49": "1–49",
         "enrollment_50_plus": "50+",
@@ -9103,7 +9108,8 @@
         "sort_date_created": "Oluşturulma Tarihi",
         "sort_last_updated_at": "Son Güncellenme",
         "sort_published": "Yayında",
-        "sort_courses": "Kurslar"
+        "sort_courses": "Kurslar",
+        "private": "Özel"
       },
       "card": {
         "courses_count": "{count} {count, plural, =1 {kurs} other {kurs}}",
@@ -9443,6 +9449,1962 @@
     "title_valid": "{status} sertifikası",
     "title_not_found": "Sertifika bulunamadı",
     "title_verify": "Sertifikayı doğrulama"
+  },
+  "site": {
+    "blocks": {
+      "heading": {
+        "name": "Başlık",
+        "eyebrow": "Üst başlık",
+        "title": "Başlık",
+        "subtitle": "Alt başlık",
+        "level": "Başlık düzeyi",
+        "level_option_1": "Başlık 1",
+        "level_option_2": "Başlık 2",
+        "level_option_3": "Başlık 3",
+        "size": "Boyut",
+        "size_option_md": "Orta",
+        "size_option_lg": "Büyük",
+        "size_option_xl": "Çok büyük",
+        "size_option_2xl": "2 kat büyük",
+        "align": "Hizalama",
+        "align_option_left": "Sol",
+        "align_option_center": "Orta",
+        "align_option_right": "Sağ",
+        "size_option_3xl": "Vitrin",
+        "effect": "Metin efekti",
+        "effect_option_none": "Yok",
+        "effect_option_gradient": "Gradyan"
+      },
+      "rich-text": {
+        "name": "Zengin metin",
+        "html": "HTML",
+        "align": "Hizalama",
+        "align_option_left": "Sol",
+        "align_option_center": "Orta",
+        "align_option_right": "Sağ"
+      },
+      "button-group": {
+        "name": "Düğme grubu",
+        "items": "Öğeler",
+        "align": "Hizalama",
+        "align_option_left": "Sol",
+        "align_option_center": "Orta",
+        "align_option_right": "Sağ"
+      },
+      "image": {
+        "name": "Görsel",
+        "image": "Görsel",
+        "ratio": "En boy oranı",
+        "ratio_option_16/9": "16:9",
+        "ratio_option_4/3": "4:3",
+        "ratio_option_1/1": "1:1",
+        "ratio_option_3/2": "3:2",
+        "ratio_option_auto": "Otomatik",
+        "caption": "Açıklama",
+        "link": "Bağlantı",
+        "frame": "Çerçeve",
+        "frame_option_none": "Yok",
+        "frame_option_window": "Uygulama penceresi",
+        "frame_option_glow": "Parlama",
+        "frame_option_tilt": "Eğik"
+      },
+      "video": {
+        "name": "Video",
+        "url": "URL",
+        "poster": "Kapak görseli",
+        "ratio": "En boy oranı",
+        "ratio_option_16/9": "16:9",
+        "ratio_option_4/3": "4:3",
+        "caption": "Açıklama"
+      },
+      "icon-list": {
+        "name": "Simge listesi",
+        "variant_option_plain": "Sade",
+        "variant_option_cards": "Kartlar",
+        "variant_option_checks": "Onay işaretleri",
+        "columns": "Sütunlar",
+        "columns_option_1": "1 sütun",
+        "columns_option_2": "2 sütun",
+        "columns_option_3": "3 sütun",
+        "items": "Öğeler",
+        "items_item_icon": "Simge",
+        "items_item_title": "Başlık",
+        "items_item_text": "Metin"
+      },
+      "eyebrow": {
+        "name": "Üst başlık",
+        "text": "Metin",
+        "tone": "Ton",
+        "tone_option_default": "Varsayılan",
+        "tone_option_accent": "Vurgu",
+        "tone_option_dark": "Koyu",
+        "align": "Hizalama",
+        "align_option_left": "Sol",
+        "align_option_center": "Orta",
+        "align_option_right": "Sağ"
+      },
+      "hero": {
+        "name": "Hero",
+        "variant_option_split": "Bölünmüş",
+        "variant_option_centered": "Ortalanmış",
+        "variant_option_image": "Görsel",
+        "eyebrow": "Üst başlık",
+        "title": "Başlık",
+        "text": "Metin",
+        "image": "Görsel",
+        "buttons": "Düğmeler",
+        "stats": "İstatistikler",
+        "stats_item_value": "Değer",
+        "stats_item_label": "Etiket"
+      },
+      "announcement": {
+        "name": "Duyuru",
+        "badge": "Rozet",
+        "text": "Metin",
+        "linkLabel": "Bağlantı etiketi",
+        "link": "Bağlantı",
+        "tone": "Ton",
+        "tone_option_dark": "Koyu",
+        "tone_option_accent": "Vurgu",
+        "tone_option_light": "Açık"
+      },
+      "logo-strip": {
+        "name": "Logo şeridi",
+        "title": "Başlık",
+        "items": "Öğeler",
+        "items_item_name": "Ad",
+        "items_item_image": "Görsel",
+        "marquee": "Kayan şerit",
+        "speed": "Hız",
+        "speed_option_slow": "Yavaş",
+        "speed_option_normal": "Normal",
+        "speed_option_fast": "Hızlı",
+        "grayscale": "Gri tonlamalı logolar"
+      },
+      "stats": {
+        "name": "İstatistikler",
+        "variant_option_row": "Satır",
+        "variant_option_cards": "Kartlar",
+        "items": "Öğeler",
+        "items_item_value": "Değer",
+        "items_item_label": "Etiket"
+      },
+      "feature-grid": {
+        "name": "Özellik ızgarası",
+        "variant_option_cards": "Kartlar",
+        "variant_option_plain": "Sade",
+        "eyebrow": "Üst başlık",
+        "title": "Başlık",
+        "subtitle": "Alt başlık",
+        "columns": "Sütunlar",
+        "columns_option_2": "2 sütun",
+        "columns_option_3": "3 sütun",
+        "columns_option_4": "4 sütun",
+        "items": "Öğeler",
+        "items_item_icon": "Simge",
+        "items_item_title": "Başlık",
+        "items_item_text": "Metin"
+      },
+      "bento": {
+        "name": "Bento ızgarası",
+        "variant_option_cards": "Kartlar",
+        "variant_option_glass": "Cam",
+        "eyebrow": "Üst başlık",
+        "title": "Başlık",
+        "subtitle": "Alt başlık",
+        "items": "Karolar",
+        "items_item_eyebrow": "Üst başlık",
+        "items_item_title": "Başlık",
+        "items_item_text": "Metin",
+        "items_item_icon": "Simge",
+        "items_item_image": "Görsel",
+        "items_item_link": "Bağlantı",
+        "items_item_span": "Genişlik",
+        "items_item_span_option_1": "1 sütun",
+        "items_item_span_option_2": "2 sütun",
+        "items_item_span_option_3": "3 sütun",
+        "items_item_tall": "Uzun karo"
+      },
+      "steps": {
+        "name": "Adımlar",
+        "variant_option_horizontal": "Yatay",
+        "variant_option_vertical": "Dikey",
+        "eyebrow": "Üst başlık",
+        "title": "Başlık",
+        "subtitle": "Alt başlık",
+        "items": "Öğeler",
+        "items_item_title": "Başlık",
+        "items_item_text": "Metin"
+      },
+      "testimonials": {
+        "name": "Referanslar",
+        "variant_option_cards": "Kartlar",
+        "variant_option_wall": "Duvar",
+        "variant_option_carousel": "Döngü",
+        "variant_option_single": "Tekli",
+        "variant_option_social": "Sosyal",
+        "eyebrow": "Üst başlık",
+        "title": "Başlık",
+        "source": "Kaynak",
+        "source_option_manual": "Manuel",
+        "source_option_reviews": "Değerlendirmeler",
+        "limit": "Sınır",
+        "items": "Öğeler",
+        "items_item_name": "Ad",
+        "items_item_role": "Rol",
+        "items_item_text": "Metin",
+        "items_item_avatar": "Avatar",
+        "items_item_postUrl": "Gönderi URL'si"
+      },
+      "faq": {
+        "name": "SSS",
+        "variant_option_stack": "Yığın",
+        "variant_option_split": "Bölünmüş",
+        "eyebrow": "Üst başlık",
+        "title": "Başlık",
+        "subtitle": "Alt başlık",
+        "allowMultiple": "Aynı anda birden fazlası açık kalabilsin",
+        "items": "Öğeler",
+        "items_item_question": "Soru",
+        "items_item_answer": "Yanıt",
+        "items_item_group": "Grup"
+      },
+      "cta-band": {
+        "name": "Harekete geçirici mesaj",
+        "title": "Başlık",
+        "text": "Metin",
+        "buttons": "Düğmeler",
+        "align": "Hizalama",
+        "align_option_left": "Sol",
+        "align_option_center": "Orta",
+        "align_option_right": "Sağ",
+        "tone": "Ton",
+        "tone_option_accent": "Vurgu",
+        "tone_option_dark": "Koyu",
+        "tone_option_surface": "Yüzey"
+      },
+      "pricing-table": {
+        "name": "Fiyat tablosu",
+        "eyebrow": "Üst başlık",
+        "title": "Başlık",
+        "subtitle": "Alt başlık",
+        "plans": "Planlar",
+        "plans_item_name": "Ad",
+        "plans_item_price": "Fiyat",
+        "plans_item_period": "Dönem",
+        "plans_item_highlight": "Öne çıkar",
+        "plans_item_features": "Özellikler",
+        "plans_item_button": "Düğme"
+      },
+      "comparison": {
+        "name": "Karşılaştırma",
+        "eyebrow": "Üst başlık",
+        "title": "Başlık",
+        "left_heading": "Sol sütun başlığı",
+        "left_points": "Sol sütun maddeleri",
+        "right_heading": "Sağ sütun başlığı",
+        "right_points": "Sağ sütun maddeleri"
+      },
+      "team": {
+        "name": "Ekip",
+        "eyebrow": "Üst başlık",
+        "title": "Başlık",
+        "members": "Üyeler",
+        "members_item_name": "Ad",
+        "members_item_role": "Rol",
+        "members_item_bio": "Biyografi",
+        "members_item_avatar": "Avatar"
+      },
+      "form": {
+        "name": "Form",
+        "title": "Başlık",
+        "text": "Metin",
+        "fields": "Alanlar",
+        "fields_item_type": "Tür",
+        "fields_item_type_option_text": "Metin",
+        "fields_item_type_option_email": "E-posta",
+        "fields_item_type_option_tel": "Telefon",
+        "fields_item_type_option_textarea": "Metin alanı",
+        "fields_item_type_option_select": "Seçim",
+        "fields_item_type_option_checkbox": "Onay kutusu",
+        "fields_item_label": "Etiket",
+        "fields_item_required": "Zorunlu",
+        "fields_item_options": "Seçenekler",
+        "submitLabel": "Gönder düğmesi etiketi",
+        "successMessage": "Başarı mesajı",
+        "redirect": "Gönderimden sonra yönlendir",
+        "notifyEmails": "Bildirim e-postaları",
+        "consentText": "Onay metni"
+      },
+      "embed": {
+        "name": "Gömme kodu",
+        "code": "Kod",
+        "height": "Yükseklik"
+      },
+      "html": {
+        "name": "Özel HTML",
+        "html": "HTML",
+        "height": "Yükseklik"
+      },
+      "course-grid": {
+        "name": "Kurs ızgarası",
+        "variant_option_grid": "Izgara",
+        "variant_option_list": "Liste",
+        "variant_option_carousel": "Döngü",
+        "eyebrow": "Üst başlık",
+        "title": "Başlık",
+        "subtitle": "Alt başlık",
+        "query": "Gösterilecek kurslar",
+        "ctaLabel": "Düğme etiketi",
+        "emptyMessage": "Boş durum mesajı"
+      },
+      "course-catalog": {
+        "name": "Kurs kataloğu",
+        "variant_option_grid": "Izgara",
+        "variant_option_list": "Liste",
+        "filters": "Filtreler",
+        "filters_option_search": "Arama",
+        "filters_option_type": "Tür",
+        "filters_option_pricing": "Fiyatlandırma",
+        "filters_option_tag": "Etiket",
+        "pageSize": "Sayfa başına kurs",
+        "ctaLabel": "Düğme etiketi",
+        "emptyMessage": "Boş durum mesajı"
+      },
+      "featured-course": {
+        "name": "Öne çıkan kurs",
+        "courseSlug": "Kurs",
+        "label": "Etiket",
+        "ctaLabel": "Düğme etiketi"
+      },
+      "course-reviews": {
+        "name": "Kurs değerlendirmeleri",
+        "variant_option_cards": "Kartlar",
+        "variant_option_wall": "Duvar",
+        "title": "Başlık",
+        "courseSlug": "Kurs",
+        "limit": "Sınır"
+      },
+      "instructor-cards": {
+        "name": "Eğitmen kartları",
+        "eyebrow": "Üst başlık",
+        "title": "Başlık",
+        "source": "Kaynak",
+        "source_option_all": "Tümü",
+        "source_option_featured": "Öne çıkanlar",
+        "limit": "Sınır"
+      },
+      "live-stats": {
+        "name": "Canlı istatistikler",
+        "variant_option_row": "Satır",
+        "variant_option_cards": "Kartlar",
+        "metrics": "Gösterilecek metrikler",
+        "metrics_option_learners": "Öğrenciler",
+        "metrics_option_courses": "Kurslar",
+        "metrics_option_certificates": "Sertifikalar",
+        "metrics_option_rating": "Puan"
+      },
+      "posts": {
+        "name": "Gönderiler",
+        "variant_option_cards": "Kartlar",
+        "variant_option_joined": "Birleşik",
+        "variant_option_list": "Liste",
+        "eyebrow": "Üst başlık",
+        "title": "Başlık",
+        "query": "Gösterilecek gönderiler"
+      },
+      "course-hero": {
+        "name": "Kurs hero",
+        "showBreadcrumb": "Gezinti yolunu göster",
+        "showFacts": "Kurs bilgilerini göster",
+        "ctaLabel": "Düğme etiketi"
+      },
+      "course-curriculum": {
+        "name": "Kurs müfredatı",
+        "title": "Başlık",
+        "expandFirst": "İlk bölümü genişlet"
+      },
+      "course-pricing": {
+        "name": "Kurs fiyatlandırması",
+        "ctaLabel": "Düğme etiketi",
+        "showDiscount": "İndirimi göster"
+      },
+      "course-instructor": {
+        "name": "Kurs eğitmeni",
+        "title": "Başlık"
+      },
+      "course-reviews-section": {
+        "name": "Kurs değerlendirmeleri bölümü",
+        "title": "Başlık",
+        "limit": "Sınır"
+      },
+      "course-chips": {
+        "name": "Kurs etiketleri",
+        "field": "Alan",
+        "field_option_skills": "Beceriler",
+        "field_option_requirements": "Gereksinimler",
+        "field_option_goals": "Hedefler",
+        "title": "Başlık"
+      },
+      "course-info": {
+        "name": "Kurs bilgisi",
+        "section": "Bölüm",
+        "section_option_description": "Açıklama",
+        "section_option_certificate": "Sertifika",
+        "title": "Başlık"
+      },
+      "course-glance": {
+        "name": "Kursa genel bakış",
+        "sticky": "Kaydırırken sabit kalsın",
+        "facts": "Gösterilecek bilgiler",
+        "facts_option_type": "Tür",
+        "facts_option_level": "Seviye",
+        "facts_option_duration": "Süre",
+        "facts_option_lessons": "Dersler",
+        "facts_option_students": "Öğrenciler",
+        "facts_option_certificate": "Sertifika",
+        "ctaLabel": "Düğme etiketi"
+      }
+    },
+    "inspector": {
+      "tab": {
+        "content": "İçerik",
+        "style": "Stil",
+        "advanced": "Gelişmiş"
+      },
+      "node": {
+        "section": "Bölüm {number}",
+        "column": "Sütun {number}"
+      },
+      "page_settings": "Sayfa ayarları",
+      "locked": "Bu öğe kilitli. Düzenlemek için katmanlar panelinden kilidini açın.",
+      "variant": "Düzen",
+      "variant_default": "Temanın varsayılanı",
+      "remove": "Kaldır",
+      "reorder": "Sıralamak için sürükleyin",
+      "chrome": {
+        "header": "Üst bilgi",
+        "footer": "Alt bilgi",
+        "announcement": "Duyuru çubuğu",
+        "description": "Üst bilgi, alt bilgi ve duyuru çubuğu tüm sayfalarda ortaktır. Bunları Gezinti panelinden düzenleyin.",
+        "open_navigation": "Gezinti ayarlarını aç"
+      },
+      "repeater": {
+        "add": "Öğe ekle",
+        "item": "Öğe {number}"
+      },
+      "string_list": {
+        "add": "Öğe ekle",
+        "item": "Öğe {number}"
+      },
+      "button": {
+        "add": "Düğme ekle",
+        "remove": "Düğmeyi kaldır",
+        "default_label": "Düğme",
+        "label": "Düğme etiketi",
+        "label_required": "Düğme için bir etiket girin.",
+        "link": "Düğme bağlantısı",
+        "variant_label": "Stil",
+        "variant": {
+          "primary": "Birincil",
+          "secondary": "İkincil",
+          "tertiary": "Üçüncül",
+          "accent": "Vurgu",
+          "light": "Açık",
+          "dark": "Koyu"
+        }
+      },
+      "link": {
+        "kind_label": "Bağlantı türü",
+        "choose_kind": "Bir bağlantı türü seçin",
+        "choose_page": "Bir sayfa seçin",
+        "choose_course": "Bir kurs seçin",
+        "page_label": "Sayfa",
+        "course_label": "Kurs",
+        "clear": "Bağlantıyı kaldır",
+        "kind": {
+          "page": "Sayfa",
+          "course": "Kurs",
+          "post": "Gönderi",
+          "url": "Web adresi",
+          "anchor": "Bu sayfadaki bölüm",
+          "email": "E-posta",
+          "tel": "Telefon"
+        },
+        "error": {
+          "url": "https:// ile başlayan tam bir web adresi girin",
+          "anchor": "Harf, rakam, tire veya alt çizgi kullanın; bir harfle başlayın.",
+          "email": "Geçerli bir e-posta adresi girin.",
+          "tel": "Geçerli bir telefon numarası girin.",
+          "post": "Küçük harf, rakam ve tire kullanın.",
+          "page": "Bir sayfa seçin.",
+          "course": "Bir kurs seçin."
+        }
+      },
+      "image": {
+        "choose": "Görsel seç",
+        "replace": "Görseli değiştir",
+        "remove": "Kaldır",
+        "alt": "Alternatif metin",
+        "alt_placeholder": "Görseli ekran okuyucular için açıklayın",
+        "alt_required": "Görselin erişilebilir olması için alternatif metin ekleyin.",
+        "dialog_title": "Görsel seçin",
+        "dialog_description": "Medya kitaplığınızdan bir görsel seçin veya yenisini yükleyin.",
+        "tab_library": "Medya kitaplığı",
+        "tab_upload": "Yükle",
+        "library_empty": "Medya kitaplığınızda henüz görsel yok. Başlamak için bir tane yükleyin.",
+        "select": "Görseli seç",
+        "drop": "Bir görseli buraya sürükleyip bırakın veya seçmek için tıklayın",
+        "uploading": "Görsel yükleniyor...",
+        "upload_failed": "Görsel yüklenemedi. Tekrar deneyin.",
+        "file_rejected": "Bu dosya bir görsel değil veya çok büyük."
+      },
+      "icon": {
+        "choose": "Bir simge seçin"
+      },
+      "course": {
+        "choose": "Bir kurs seçin"
+      },
+      "rich_text": {
+        "toolbar": "Metin biçimlendirme",
+        "bold": "Kalın",
+        "italic": "İtalik",
+        "bulleted_list": "Madde işaretli liste",
+        "numbered_list": "Numaralı liste",
+        "link": "Bağlantı",
+        "link_url": "Bağlantı adresi",
+        "apply_link": "Bağlantıyı uygula",
+        "unlink": "Bağlantıyı kaldır"
+      },
+      "course_query": {
+        "source_label": "Kursların kaynağı",
+        "source": {
+          "all": "Tüm yayınlanmış kurslar",
+          "featured": "Öne çıkan kurslar",
+          "tag": "Bir etiket",
+          "type": "Bir kurs türü",
+          "picked": "Elle seçilen kurslar"
+        },
+        "tag": "Etiket kısa adı",
+        "tag_placeholder": "örneğin data-science",
+        "tag_invalid": "Küçük harf, rakam ve tekli tire kullanın.",
+        "type_label": "Kurs türü",
+        "type_placeholder": "Bir kurs türü seçin",
+        "type": {
+          "SELF_PACED": "Kendi hızında",
+          "LIVE_CLASS": "Canlı ders",
+          "COMPLIANCE": "Uyumluluk",
+          "PUBLIC": "Herkese açık"
+        },
+        "sort_label": "Sıralama",
+        "sort": {
+          "featured": "Önce öne çıkanlar",
+          "newest": "Önce en yeniler",
+          "title": "Başlık",
+          "price": "Fiyat"
+        },
+        "limit": "Kurs sayısı",
+        "fields_label": "Kart ayrıntıları",
+        "field": {
+          "image": "Görsel",
+          "tag": "Etiket",
+          "description": "Açıklama",
+          "duration": "Süre",
+          "chips": "Beceriler",
+          "level": "Seviye",
+          "price": "Fiyat",
+          "rating": "Puan"
+        },
+        "picked_label": "Seçilen kurslar",
+        "picked_empty": "Henüz kurs seçilmedi. Aşağıda arama yapın ve göstermek istediklerinizi ekleyin.",
+        "picked_search": "Kurs ara",
+        "picked_no_results": "Eşleşen kurs yok.",
+        "picked_save_failed": "Seçilen kurslar kaydedilemedi. Tekrar deneyin."
+      },
+      "style": {
+        "inherit": "Bölümden devral",
+        "columns": "Sütunlar",
+        "column_layout": "Sütun düzeni",
+        "background_label": "Arka plan",
+        "background": {
+          "none": "Yok",
+          "surface": "Yüzey",
+          "accent": "Vurgu",
+          "dark": "Koyu",
+          "image": "Görsel"
+        },
+        "overlay": "Görsel katmanı: %{percent}",
+        "overlay_label": "Görsel katmanı yoğunluğu",
+        "padding": "Dikey dolgu",
+        "spacing": {
+          "none": "Yok",
+          "sm": "Küçük",
+          "md": "Orta",
+          "lg": "Büyük",
+          "xl": "Çok büyük"
+        },
+        "width_label": "Genişlik",
+        "width": {
+          "contained": "Sınırlı",
+          "wide": "Geniş",
+          "full": "Tam genişlik"
+        },
+        "animation_label": "Animasyon",
+        "animation": {
+          "none": "Yok",
+          "fade": "Yavaşça belir",
+          "slide-up": "Yukarı kay"
+        },
+        "decoration_label": "Süsleme",
+        "decoration": {
+          "none": "Yok",
+          "glow": "Parlama",
+          "grid": "Izgara",
+          "dots": "Noktalar",
+          "aurora": "Aurora"
+        }
+      },
+      "breakpoint": {
+        "editing": "Düzenlenen cihaz",
+        "desktop": "Masaüstü",
+        "tablet": "Tablet",
+        "mobile": "Mobil",
+        "overridden": "{breakpoint} için geçersiz kılındı",
+        "reset": "{breakpoint} geçersiz kılmasını sıfırla"
+      },
+      "advanced": {
+        "anchor": "Bağlantı noktası kimliği",
+        "anchor_placeholder": "örneğin pricing",
+        "anchor_help": "Bir düğme veya menüden bu öğeye #anchor-id ile bağlantı verin.",
+        "anchor_invalid": "Harf, rakam, tire veya alt çizgi kullanın; bir harfle başlayın.",
+        "visibility": "Görünürlük",
+        "hide_on": {
+          "desktop": "Masaüstünde gizle",
+          "tablet": "Tablette gizle",
+          "mobile": "Mobilde gizle"
+        }
+      },
+      "post_query": {
+        "source_label": "Gönderilerin kaynağı",
+        "source": {
+          "latest": "Son gönderiler",
+          "tag": "Bir etiket",
+          "picked": "Elle seçilen gönderiler"
+        },
+        "tag": "Etiket kısa adı",
+        "tag_placeholder": "örneğin product-news",
+        "tag_invalid": "Küçük harf, rakam ve tekli tire kullanın.",
+        "sort_label": "Sıralama",
+        "sort": {
+          "newest": "Önce en yeniler",
+          "title": "Başlık"
+        },
+        "limit": "Gönderi sayısı",
+        "fields_label": "Kart ayrıntıları",
+        "field": {
+          "cover": "Kapak",
+          "excerpt": "Özet",
+          "readTime": "Okuma süresi",
+          "author": "Yazar",
+          "date": "Tarih"
+        },
+        "picked_label": "Seçilen gönderiler",
+        "picked_empty": "Henüz gönderi seçilmedi. Aşağıda arama yapın ve göstermek istediklerinizi ekleyin.",
+        "picked_search": "Yayınlanmış gönderilerde ara",
+        "picked_no_results": "Eşleşen yayınlanmış gönderi yok.",
+        "picked_save_failed": "Seçilen gönderiler kaydedilemedi. Tekrar deneyin."
+      }
+    },
+    "nav": {
+      "title": "Site"
+    },
+    "snackbar": {
+      "page_created": "Sayfa oluşturuldu",
+      "page_deleted": "Sayfa silindi",
+      "page_updated": "Sayfa güncellendi",
+      "published": "Site yayınlandı",
+      "restored": "Sürüm taslaklarınıza geri yüklendi. Hiçbir şey yayınlanmadı.",
+      "redirects_saved": "Yönlendirmeler kaydedildi"
+    },
+    "manage": {
+      "title": "Site",
+      "subtitle": "Sayfalarınızı, gönderilerinizi, yönlendirmelerinizi, form gönderimlerinizi ve sürüm geçmişinizi yönetin.",
+      "view_site": "Siteyi görüntüle",
+      "open_builder": "Oluşturucuyu aç",
+      "search_placeholder": "Sayfa bul",
+      "load_failed": "Siteniz yüklenemedi",
+      "no_results": "Aramanızla eşleşen sayfa yok.",
+      "copy_title": "{title} (kopya)",
+      "page_limit": "Siteniz {count} sayfa sınırına ulaştı. Yenisini eklemek için bir sayfayı silin.",
+      "tabs": {
+        "pages": "Sayfalar",
+        "posts": "Gönderiler",
+        "forms": "Formlar",
+        "history": "Geçmiş",
+        "redirects": "Yönlendirmeler",
+        "templates": "Şablonlar"
+      },
+      "landing_banner": {
+        "title": "Yeni Site Oluşturucu'yu deneyin",
+        "description": "Herkese açık sitenizi sürükle ve bırak bloklarla, birden fazla sayfayla, formlarla ve sürüm geçmişiyle tasarlayın.",
+        "cta": "Site Oluşturucu'yu aç"
+      },
+      "plan_notice": {
+        "title": "Özel sayfalar ücretli plana dahildir",
+        "description": "Ana sayfanız ve sistem sayfaları dahildir. Özel sayfa, form ve daha uzun sürüm geçmişi için planınızı yükseltin."
+      },
+      "empty": {
+        "title": "Henüz sayfa yok",
+        "description": "Sitenizi tasarlamaya başlamak için oluşturucuyu açın."
+      },
+      "status": {
+        "all": "Tüm durumlar",
+        "published": "Yayında",
+        "changed": "Değiştirildi",
+        "draft": "Taslak"
+      },
+      "columns": {
+        "page": "Sayfa",
+        "path": "Yol",
+        "status": "Durum",
+        "last_edited": "Son düzenleme",
+        "nav": "Gezintide",
+        "actions": "İşlemler"
+      },
+      "kinds": {
+        "HOME": "Sistem sayfası · Ana sayfa",
+        "CUSTOM": "Özel sayfa",
+        "COURSE_TEMPLATE": "Sistem sayfası · Kurs şablonu",
+        "CATALOG": "Sistem sayfası · Kurs kataloğu",
+        "NOT_FOUND": "Sistem sayfası · Bulunamadı",
+        "POST_TEMPLATE": "Sistem sayfası · Gönderi şablonu"
+      },
+      "actions": {
+        "edit": "Oluşturucuda düzenle",
+        "settings": "Sayfa ayarları",
+        "duplicate": "Çoğalt",
+        "delete": "Sil",
+        "cancel": "İptal",
+        "save": "Kaydet",
+        "retry": "Tekrar dene",
+        "close": "Kapat"
+      },
+      "add_page": {
+        "cta": "Sayfa ekle",
+        "title": "Sayfa ekle",
+        "description": "Boş bir sayfa oluşturun. Ardından oluşturucuda tasarlayabilirsiniz.",
+        "title_placeholder": "Hakkımızda",
+        "slug_placeholder": "hakkimizda",
+        "slug_hint": "Küçük harf, rakam ve tire. İç içe yollar için / kullanın, örneğin bootcamps/data.",
+        "submit": "Sayfa oluştur",
+        "errors": {
+          "title_required": "Sayfa başlığı girin"
+        }
+      },
+      "fields": {
+        "title": "Sayfa başlığı",
+        "slug": "Sayfa URL'si"
+      },
+      "slug_errors": {
+        "required": "Sayfa URL'si girin",
+        "invalid": "Küçük harf, rakam ve tire kullanın; iç içe yollar için / ile ayırın",
+        "reserved": "Bu URL platform tarafından ayrılmıştır",
+        "taken": "Başka bir sayfa bu URL'yi zaten kullanıyor"
+      },
+      "settings": {
+        "title": "Sayfa ayarları",
+        "description": "Bu sayfanın başlığını, URL'sini, arama görünümünü ve görünürlüğünü güncelleyin.",
+        "slug_locked": "Sistem sayfaları URL'lerini korur.",
+        "create_redirect": "Eski URL'yi yenisine yönlendir",
+        "seo_title": "Arama başlığı",
+        "seo_description": "Arama açıklaması",
+        "canonical_url": "Kanonik URL",
+        "noindex": "Bu sayfayı arama motorlarından gizle",
+        "show_in_nav": "Gezintide göster",
+        "access": "Bu sayfayı kimler görebilir",
+        "access_learners_hint": "Bu sayfayı yalnızca akademinizin oturum açmış öğrencileri açabilir.",
+        "errors": {
+          "canonical": "Kanonik URL https:// ile başlamalıdır"
+        }
+      },
+      "access": {
+        "public": "Herkes",
+        "learners": "Yalnızca öğrenciler"
+      },
+      "delete": {
+        "title": "Sayfayı sil",
+        "description": "\"{title}\" sitenizden kaldırılacak. Bu işlem geri alınamaz."
+      },
+      "switch_banner": {
+        "title": "Yeni Site Oluşturucu'ya geçin",
+        "description": "Mevcut açılış sayfanızı düzenlenebilir bir siteye dönüştüreceğiz. Siz yayınlayana kadar açılış sayfanız yayında kalır, sonrasında Site Oluşturucu'dan yönetilir.",
+        "cta": "Site Oluşturucu'ya geç"
+      }
+    },
+    "redirects": {
+      "description": "Ziyaretçileri eski bir yoldan yeni bir sayfaya veya https URL'sine yönlendirin. Kalıcı taşımalar için 301, geçici olanlar için 302 kullanın.",
+      "add": "Yönlendirme ekle",
+      "remove": "Yönlendirmeyi kaldır",
+      "from": "Kaynak yol",
+      "to": "Hedef yol veya URL",
+      "type": {
+        "permanent": "301 Kalıcı",
+        "temporary": "302 Geçici"
+      },
+      "empty": {
+        "title": "Yönlendirme yok",
+        "description": "Sayfaları yeniden adlandırdığınızda veya kaldırdığınızda yönlendirmeler eski bağlantıların çalışmasını sağlar."
+      },
+      "errors": {
+        "too_many": "En fazla {count} yönlendirmeniz olabilir",
+        "duplicate": "Bu yol zaten yönlendiriliyor",
+        "from_invalid": "/ ile başlayın; harf, rakam, tire veya eğik çizgi kullanın. Ayrılmış yollar kullanılamaz.",
+        "to_invalid": "Bu sitede / ile başlayan bir yol veya https:// URL'si kullanın"
+      }
+    },
+    "forms": {
+      "export_failed": "Gönderimler dışa aktarılamadı",
+      "export_csv": "CSV olarak dışa aktar",
+      "deleted_page": "Silinen sayfa",
+      "filters": {
+        "all_pages": "Tüm sayfalar",
+        "all_forms": "Tüm formlar"
+      },
+      "empty": {
+        "title": "Henüz gönderim yok",
+        "description": "Sitenizdeki Form bloklarından gelen yanıtlar burada görünür. Yeni e-posta adresleri kitlenizde kişi olarak da eklenir."
+      },
+      "columns": {
+        "received": "Alındığı tarih",
+        "page": "Sayfa",
+        "submission": "Gönderim"
+      },
+      "detail": {
+        "title": "Gönderim",
+        "yes": "Evet",
+        "no": "Hayır",
+        "page": "Sayfa"
+      }
+    },
+    "history": {
+      "description": "Her yayınlama bir sürüm oluşturur. Bir sürümü geri yüklemek onu taslaklarınıza kopyalar ve kendiliğinden yayınlamaz.",
+      "retention_basic": "Planınızda sürümler 7 gün saklanır.",
+      "retention_paid": "Sürümler 1 yıl saklanır.",
+      "default_label": "Yayınlanan sürüm",
+      "changed_pages": "Değişen sayfalar: {count}",
+      "preview": "Önizleme",
+      "restore": "Taslağa geri yükle",
+      "load_more": "Daha fazla yükle",
+      "empty": {
+        "title": "Henüz sürüm yok",
+        "description": "Siteyi yayınladıktan sonra sürümler burada görünür."
+      },
+      "preview_summary": "Bu sürümde {total} sayfadan {changed} tanesi değişti.",
+      "deleted_pages": "Değişen {count} sayfa sonradan silindi ve atlanacak.",
+      "restore_note": "Geri yükleme, bu sayfalar için mevcut taslaklarınızın yerine geçer. Siz yayınlayana kadar yayındaki siteniz olduğu gibi kalır.",
+      "confirm": {
+        "title": "Bu sürüm geri yüklensin mi?",
+        "description": "Taslaklarınızın yerine {date} tarihli sürüm geçecek. Yeniden yayınlayana kadar hiçbir şey yayınlanmaz."
+      }
+    },
+    "canvas": {
+      "section": "Bölüm",
+      "column": "Sütun",
+      "block": "Blok",
+      "paid_block": "Ücretli plan bloğu",
+      "insert_here": "Bölümü buraya ekle",
+      "empty": {
+        "title": "Bu sayfa boş",
+        "description": "Oluşturmaya başlamak için bir bölüm ekleyin veya sol panelden bir blok seçin.",
+        "cta": "Bölüm ekle"
+      },
+      "toolbar": {
+        "label": "Blok işlemleri",
+        "drag": "Taşımak için sürükleyin",
+        "move_up": "Yukarı taşı",
+        "move_down": "Aşağı taşı",
+        "duplicate": "Çoğalt",
+        "select_parent": "Üst öğeyi seç",
+        "hide_on_device": "Bu cihazda gizle",
+        "delete": "Sil"
+      },
+      "chrome": {
+        "announcement": "Duyuru çubuğu",
+        "header": "Üst bilgi",
+        "footer": "Alt bilgi"
+      }
+    },
+    "editor": {
+      "title": "Site Oluşturucu",
+      "close": "Düzenleyiciyi kapat",
+      "pages": "Sayfalar",
+      "manage_pages": "Sayfaları yönet",
+      "undo": "Geri al",
+      "redo": "Yinele",
+      "preview": "Önizleme",
+      "load_error": {
+        "title": "Düzenleyici açılamadı",
+        "retry": "Tekrar dene"
+      },
+      "status": {
+        "saving": "Kaydediliyor…",
+        "saved": "Tüm değişiklikler kaydedildi",
+        "offline": "Çevrimdışı, değişiklikler yerel olarak saklandı",
+        "conflict": "Güncel değil",
+        "error": "Kaydedilemedi"
+      },
+      "device": {
+        "label": "Önizleme cihazı",
+        "desktop": "Masaüstü",
+        "tablet": "Tablet",
+        "mobile": "Mobil"
+      },
+      "zoom": {
+        "label": "Yakınlaştırma",
+        "fit": "Sığdır"
+      },
+      "course_preview": {
+        "label": "Şununla önizle",
+        "placeholder": "Bir kurs seçin",
+        "empty": "Gerçek kurs verilerini önizlemek için bir kurs yayınlayın"
+      },
+      "checks": {
+        "label": "Kontroller",
+        "title": "Yayın kontrolleri",
+        "description": "Buradaki sorunlar yayınlamayı engelleyebilir veya sitenize zarar verebilir.",
+        "loading": "Kontroller çalışıyor…",
+        "all_clear": "Sorun bulunamadı"
+      },
+      "conflict": {
+        "message": "Bu sayfa başka bir yerde değiştirildi. En son sürümden devam etmek için yeniden yükleyin.",
+        "reload": "Sayfayı yeniden yükle"
+      },
+      "offline": {
+        "message": "Çevrimdışısınız. Değişiklikleriniz bu tarayıcıda saklanır ve bağlantı geri geldiğinde kaydedilir.",
+        "retry": "Şimdi tekrar dene"
+      },
+      "error": {
+        "message": "Son değişiklikleriniz kaydedilemedi: {message}",
+        "invalid_setting": "{location} içindeki bir ayar geçerli değil",
+        "invalid_draft": "bu sayfadaki bir ayar geçerli değil"
+      },
+      "backup": {
+        "message": "Bu tarayıcıda önceki bir oturuma ait kaydedilmemiş değişiklikler bulundu.",
+        "discard": "Vazgeç",
+        "restore": "Geri yükle"
+      },
+      "publish": {
+        "button": "Yayınla",
+        "title": "Siteyi yayınla",
+        "description": "Yayınlamak, taslak sayfalarınızı ziyaretçilere görünür kılar.",
+        "blocked": "Yayınlamadan önce {count, plural, one {# hatayı} other {# hatayı}} düzeltin.",
+        "warnings": "{count, plural, one {# uyarı} other {# uyarı}} bulundu. Yine de yayınlayabilirsiniz.",
+        "all_pages": "Tüm sayfaları yayınla",
+        "label": "Sürüm etiketi (isteğe bağlı)",
+        "label_placeholder": "örn. İlkbahar lansmanı",
+        "confirm": "Şimdi yayınla"
+      }
+    },
+    "checks": {
+      "code": {
+        "BROKEN_PAGE_LINK": "Bir bağlantı mevcut olmayan bir sayfaya gidiyor",
+        "BROKEN_COURSE_LINK": "Bir bağlantı mevcut olmayan bir kursa gidiyor",
+        "BROKEN_ANCHOR_LINK": "Bir bağlantı mevcut olmayan bir bağlantı noktasına gidiyor",
+        "MISSING_ALT_TEXT": "Bir görselde alternatif metin eksik",
+        "FORM_WITHOUT_FIELDS": "Bir formda alan yok",
+        "FORM_FIELD_INCOMPLETE": "Bir form alanında etiket yok veya bir açılır liste alanında seçenek yok",
+        "PLAN_GATED_BLOCK": "Bir blok ücretli plan gerektiriyor",
+        "PLAN_GATED_THEME": "Bu tema ücretli plan gerektiriyor",
+        "PLAN_GATED_PAGES": "Planınızın izin verdiğinden fazla sayfanız var",
+        "EMPTY_SEO_DESCRIPTION": "Bir sayfada SEO açıklaması yok",
+        "PICKED_COURSE_UNAVAILABLE": "Elle seçilen bir kurs kullanılamıyor",
+        "FORM_WITHOUT_RECIPIENT": "Bir formda bildirim alıcısı yok",
+        "BROKEN_POST_LINK": "Bir bağlantı yayınlanmamış bir gönderiye gidiyor",
+        "POSTS_HOME_MISSING": "Gönderilerinizi listeleyen sayfa mevcut değil",
+        "PICKED_POST_UNAVAILABLE": "Elle seçilen bir gönderi kullanılamıyor"
+      }
+    },
+    "rail": {
+      "label": "Düzenleyici araçları",
+      "tabs": {
+        "add": "Ekle",
+        "layers": "Katmanlar",
+        "pages": "Sayfalar",
+        "theme": "Tema",
+        "navigation": "Gezinti",
+        "assets": "Varlıklar"
+      },
+      "collapse": "{panel} panelini daralt",
+      "add": {
+        "heading": "Ekle",
+        "search_placeholder": "Blok ara... ( / )",
+        "search_label": "Blok ara",
+        "empty_search": "“{query}” ile eşleşen blok yok.",
+        "upgrade_required": "Bu blok ücretli planın bir parçasıdır. Sayfanıza eklemek için planınızı yükseltin.",
+        "locked": "Ücretli plan",
+        "layout": {
+          "section": "Bölüm",
+          "columns": "{count} sütun"
+        },
+        "groups": {
+          "layout": "Düzen",
+          "basic": "Temel",
+          "marketing": "Pazarlama",
+          "academy": "Akademi verileri",
+          "course-template": "Kurs sayfası şablonu"
+        }
+      },
+      "layers": {
+        "heading": "Katmanlar",
+        "editing_on": "{device} için düzenleniyor",
+        "device": {
+          "desktop": "masaüstü",
+          "tablet": "tablet",
+          "mobile": "mobil"
+        },
+        "show_on": "{device} cihazında göster",
+        "hide_on": "{device} cihazında gizle",
+        "lock": "Kilitle",
+        "unlock": "Kilidi aç",
+        "more_actions": "{name} için diğer işlemler",
+        "move_up": "Yukarı taşı",
+        "move_down": "Aşağı taşı",
+        "duplicate": "Çoğalt",
+        "section": "Bölüm {index}",
+        "column": "Sütun {index}",
+        "drag": "{name} öğesini taşımak için sürükleyin",
+        "collapse": "{name} öğesini daralt",
+        "expand": "{name} öğesini genişlet",
+        "empty_title": "Bu sayfa boş",
+        "empty_description": "Ekle panelinden bir bölüm veya blok ekleyin, burada görünecektir."
+      },
+      "assets": {
+        "heading": "Varlıklar",
+        "upload": "Yükle",
+        "uploading": "Yükleniyor...",
+        "search_placeholder": "Görsel ara...",
+        "search_label": "Görsel ara",
+        "hint": "URL'sini kopyalamak için bir görsele tıklayın.",
+        "copied": "Görsel URL'si kopyalandı",
+        "copy_failed": "URL kopyalanamadı",
+        "upload_failed": "Görsel yüklenemedi. Tekrar deneyin.",
+        "uploaded": "Görsel yüklendi",
+        "file_rejected": "Bu dosya çok büyük veya bir görsel değil.",
+        "empty_search": "Aramanızla eşleşen görsel yok.",
+        "empty_title": "Henüz görsel yok",
+        "empty_description": "Medya kitaplığınıza eklemek için bir görsel yükleyin.",
+        "copy_url": "Görsel URL'sini kopyala",
+        "copy_url_for": "{name} URL'sini kopyala",
+        "load_more": "Daha fazla yükle"
+      }
+    },
+    "pages": {
+      "heading": "Sayfalar",
+      "add_page": "Sayfa ekle",
+      "empty": "Henüz sayfa yok.",
+      "system_page": "Sistem sayfası",
+      "status": {
+        "draft": "Taslak",
+        "published": "Yayında",
+        "changed": "Değiştirildi"
+      },
+      "more_actions": "{name} için diğer işlemler",
+      "settings": "Sayfa ayarları",
+      "duplicate": "Çoğalt",
+      "delete": {
+        "title": "Sayfa silinsin mi?",
+        "description": "{title} ve taslak içeriği silinecek. Ziyaretçiler artık bu sayfayı açamayacak. Bu işlem geri alınamaz."
+      },
+      "add": {
+        "title": "Sayfa ekle",
+        "description": "Sitenizde yeni bir sayfa oluşturun. Hemen ardından tasarlayabilirsiniz.",
+        "copy_title": "{title} kopyası",
+        "slug_helper": "URL başlıktan otomatik doldurulur.",
+        "start_from": "Başlangıç",
+        "blank": "Boş sayfa",
+        "duplicate": "Mevcut bir sayfayı çoğalt",
+        "duplicate_source": "Çoğaltılacak sayfa",
+        "plan_paid": "Ek sayfalar için ücretli plan gerekir.",
+        "upgrade": "Yükselt",
+        "plan_limit": "Siteniz en fazla {count} sayfa içerebilir.",
+        "create": "Sayfa oluştur"
+      }
+    },
+    "page_settings": {
+      "saved": "Sayfa ayarları kaydedildi",
+      "title": "Sayfa başlığı",
+      "slug": "URL yolu",
+      "slug_locked": "Platform bu sayfalara bağlantı verdiği için sistem sayfaları URL'lerini korur.",
+      "create_redirect": "{path} adresinden yönlendirme oluştur",
+      "show_in_nav": "Gezintide göster",
+      "general": {
+        "legend": "Sayfa"
+      },
+      "access": {
+        "label": "Bu sayfayı kimler görüntüleyebilir",
+        "public": "Herkes",
+        "public_description": "Bağlantıya sahip herkes açabilir.",
+        "learners": "Yalnızca öğrenciler",
+        "learners_description": "Yalnızca oturum açmış öğrenciler açabilir.",
+        "learners_paid": "Yalnızca öğrencilere açık sayfalar için ücretli plan gerekir.",
+        "home_public_only": "Ana sayfa herkese açık kalmalıdır."
+      },
+      "seo": {
+        "legend": "Arama ve paylaşım",
+        "preview_label": "Arama sonucu önizlemesi",
+        "preview_title_placeholder": "Sayfa başlığı",
+        "preview_description_placeholder": "Arama motorlarının bu sayfanın özetini gösterebilmesi için bir açıklama ekleyin.",
+        "title": "SEO başlığı",
+        "description": "SEO açıklaması",
+        "og_image": "Sosyal paylaşım görseli",
+        "og_image_description": "Sayfa sosyal ağlarda paylaşıldığında gösterilir.",
+        "noindex": "Arama motorlarından gizle",
+        "noindex_description": "Arama motorlarının bu sayfayı atlaması için noindex etiketi ekler.",
+        "canonical": "Kanonik URL",
+        "canonical_description": "Yalnızca aynı içerik başka bir adreste de bulunuyorsa ayarlayın. https:// ile başlamalıdır."
+      },
+      "errors": {
+        "title_required": "Sayfa başlığı girin.",
+        "title_too_long": "En fazla 120 karakter kullanın.",
+        "slug_required": "URL yolu girin.",
+        "slug_invalid": "Küçük harf, rakam ve tire kullanın; alt sayfalar için / ile ayırın.",
+        "slug_reserved": "Bu yol platform tarafından ayrılmıştır.",
+        "slug_duplicate": "Başka bir sayfa bu yolu zaten kullanıyor.",
+        "seo_title_too_long": "En fazla 70 karakter kullanın.",
+        "seo_description_too_long": "En fazla 320 karakter kullanın.",
+        "canonical_https": "Kanonik URL https:// ile başlamalıdır."
+      }
+    },
+    "theme": {
+      "heading": "Tema",
+      "pro_badge": "Pro",
+      "upgrade": "Yükselt",
+      "upgrade_required": "Özel temalar ve stil geçersiz kılmaları ücretli planlarda kullanılabilir. Açmak için planınızı yükseltin.",
+      "reset_all": "Tüm geçersiz kılmaları sıfırla",
+      "reset_token": "{label} öğesini sıfırla",
+      "status": {
+        "idle": "Güncel",
+        "saving": "Kaydediliyor…",
+        "saved": "Kaydedildi",
+        "offline": "Çevrimdışı, değişiklikler senkronize edilecek",
+        "conflict": "Çakışma, devam etmek için yeniden yükleyin",
+        "error": "Kaydedilemedi"
+      },
+      "presets": {
+        "legend": "Hazır ayar",
+        "description": "Bir başlangıç görünümü seçin. Her blok temayı okur, bu yüzden görünüm değişse de içeriğiniz değişmez.",
+        "names": {
+          "minimal": "Minimal",
+          "bold": "Cesur",
+          "classic": "Klasik",
+          "saas": "SaaS",
+          "tech": "Teknoloji",
+          "studio": "Stüdyo",
+          "corporate": "Kurumsal",
+          "terminal": "Terminal",
+          "editorial": "Editoryal",
+          "vibrant": "Canlı",
+          "quartz": "Kuvars",
+          "custom": "Özel"
+        }
+      },
+      "base": {
+        "label": "Temel alınan",
+        "description": "Özel temanızın başladığı hazır ayar. Değiştirseniz de geçersiz kılmalarınız korunur."
+      },
+      "global_style": {
+        "legend": "Genel stil",
+        "description": "Geçersiz kılmalar hazır ayarın üzerine uygulanır ve tuvali canlı günceller. Tema varsayılanını kullanmak için bir alanı boş bırakın.",
+        "overrides_count": "{count} geçersiz kılma",
+        "defaults": "Tema varsayılanları",
+        "locked": "Stil geçersiz kılmaları için ücretli plan gerekir."
+      },
+      "colors": {
+        "legend": "Renkler",
+        "tokens": {
+          "accent": "Vurgu",
+          "accent_fg": "Vurgu üzerindeki metin",
+          "bg": "Sayfa arka planı",
+          "bg_section": "Bölüm arka planı",
+          "card": "Kart",
+          "fg": "Metin",
+          "fg_muted": "Soluk metin",
+          "border": "Kenarlık",
+          "button_primary_bg": "Birincil düğme",
+          "button_primary_fg": "Birincil düğme metni",
+          "dark_bg": "Koyu bölüm arka planı",
+          "dark_fg": "Koyu bölüm metni"
+        }
+      },
+      "color": {
+        "theme_default": "Tema varsayılanı",
+        "invalid": "#1a2b3c gibi bir onaltılık renk kullanın."
+      },
+      "fonts": {
+        "legend": "Tipografi",
+        "heading": "Başlık yazı tipi",
+        "body": "Gövde yazı tipi",
+        "mono": "Eş aralıklı yazı tipi"
+      },
+      "font": {
+        "inherited": "Devralınan",
+        "theme_default": "Tema varsayılanı ({family})"
+      },
+      "shape": {
+        "legend": "Şekil",
+        "card_radius": "Kart köşeleri",
+        "pill_radius": "Düğme ve hap köşeleri"
+      },
+      "radius": {
+        "options": {
+          "none": "Yok",
+          "sm": "KÜ",
+          "md": "OR",
+          "lg": "BÜ",
+          "xl": "ÇB",
+          "full": "Tam"
+        }
+      },
+      "spacing": {
+        "legend": "Boşluk",
+        "section": "Bölüm boşluğu",
+        "options": {
+          "compact": "Sıkı",
+          "comfortable": "Rahat",
+          "spacious": "Ferah"
+        }
+      }
+    },
+    "navigation": {
+      "heading": "Gezinti",
+      "status": {
+        "idle": "Güncel",
+        "saving": "Kaydediliyor…",
+        "saved": "Kaydedildi",
+        "offline": "Çevrimdışı, değişiklikler senkronize edilecek",
+        "conflict": "Çakışma, devam etmek için yeniden yükleyin",
+        "error": "Kaydedilemedi"
+      },
+      "reorder": "Yeniden sırala",
+      "reorder_hint": "Yeniden sıralamak için sürükleyin veya ok tuşlarını kullanın",
+      "remove": "Kaldır",
+      "error": {
+        "required": "Bu alan zorunludur.",
+        "min_items": "En az bir öğe ekleyin.",
+        "https": "Bağlantı https:// ile başlamalıdır",
+        "email": "Geçerli bir e-posta adresi girin.",
+        "invalid": "Bu değer geçerli değil."
+      },
+      "entry": {
+        "label": "Etiket",
+        "description": "Açıklama (isteğe bağlı)",
+        "link": "Bağlantı",
+        "untitled": "Adsız bağlantı",
+        "new": "Yeni bağlantı"
+      },
+      "header": {
+        "title": "Üst bilgi",
+        "logo_text": "Logo metni",
+        "logo_image": "Logo görseli",
+        "sticky": "Kaydırırken üst bilgiyi sabit tut",
+        "transparent": "Hero üzerinde saydam",
+        "transparent_hint": "Ziyaretçi kaydırana kadar üst bilgi ilk bölümün üzerinde durur.",
+        "items": {
+          "label": "Menü öğeleri",
+          "untitled": "Adsız öğe",
+          "empty": "Henüz menü öğesi yok.",
+          "add": "Menü öğesi ekle",
+          "new": "Yeni öğe"
+        },
+        "item": {
+          "label": "Etiket",
+          "kind": "Tür",
+          "link": "Bağlantı",
+          "kinds": {
+            "link": "Bağlantı",
+            "dropdown": "Açılır menü",
+            "mega": "Mega menü"
+          }
+        },
+        "dropdown": {
+          "link": "Etiket bağlantısı (isteğe bağlı)",
+          "children": "Açılır menü bağlantıları",
+          "add_child": "Açılır menü bağlantısı ekle"
+        },
+        "mega": {
+          "columns": "Sütunlar",
+          "new_column": "Yeni sütun",
+          "untitled_column": "Adsız sütun",
+          "entry_count": "{count} bağlantı",
+          "heading": "Sütun başlığı",
+          "heading_link": "Başlık bağlantısı (isteğe bağlı)",
+          "entries": "Bağlantılar",
+          "add_entry": "Bağlantı ekle",
+          "add_column": "Sütun ekle",
+          "more_toggle": "\"Daha fazla\" bağlantısı göster",
+          "more_label": "\"Daha fazla\" etiketi",
+          "more_link": "\"Daha fazla\" bağlantısı",
+          "more_default": "Tümünü gör",
+          "promo_toggle": "Tanıtım paneli göster",
+          "promo_default_title": "Öne çıkan",
+          "promo_title": "Tanıtım başlığı",
+          "promo_text": "Tanıtım metni",
+          "promo_button_toggle": "Tanıtım düğmesi",
+          "promo_button_label": "Düğme etiketi",
+          "promo_button_link": "Düğme bağlantısı",
+          "promo_button_default": "Daha fazla bilgi"
+        },
+        "secondary": {
+          "toggle": "İkincil bağlantı",
+          "label": "İkincil bağlantı etiketi",
+          "link": "İkincil bağlantı hedefi",
+          "default": "Giriş yap"
+        },
+        "cta": {
+          "toggle": "Harekete geçirici düğme",
+          "label": "Düğme etiketi",
+          "link": "Düğme bağlantısı",
+          "variant": "Düğme stili",
+          "default": "Başlayın",
+          "variants": {
+            "primary": "Birincil",
+            "secondary": "İkincil",
+            "tertiary": "Üçüncül",
+            "accent": "Vurgu",
+            "light": "Açık",
+            "dark": "Koyu"
+          }
+        }
+      },
+      "announcement": {
+        "title": "Duyuru çubuğu",
+        "enabled": "Duyuru çubuğunu göster",
+        "badge": "Rozet",
+        "text": "Mesaj",
+        "link_label": "Bağlantı etiketi",
+        "link": "Bağlantı",
+        "tone": "Ton",
+        "dismissible": "Ziyaretçiler kapatabilir",
+        "tones": {
+          "dark": "Koyu",
+          "accent": "Vurgu",
+          "light": "Açık"
+        }
+      },
+      "footer": {
+        "title": "Alt bilgi",
+        "tagline": "Marka sloganı",
+        "copyright": "Telif hakkı metni",
+        "socials": "Sosyal bağlantılar",
+        "social_platform": "Platform",
+        "social_url": "Profil URL'si",
+        "add_social": "Sosyal bağlantı ekle",
+        "columns": "Bağlantı sütunları",
+        "column_new": "Yeni sütun",
+        "column_untitled": "Adsız sütun",
+        "column_link_count": "{count} bağlantı",
+        "column_heading": "Sütun başlığı",
+        "column_links": "Bağlantılar",
+        "add_link": "Bağlantı ekle",
+        "add_column": "Sütun ekle",
+        "link_untitled": "Adsız bağlantı",
+        "link_new": "Yeni bağlantı",
+        "link_label": "Etiket",
+        "link_link": "Bağlantı",
+        "column_cta_toggle": "Sütun düğmesi",
+        "column_cta_label": "Düğme etiketi",
+        "column_cta_link": "Düğme bağlantısı",
+        "column_cta_default": "Bize ulaşın",
+        "bottom_text": "Alt çubuk metni",
+        "bottom_links": "Alt çubuk bağlantıları",
+        "platforms": {
+          "instagram": "Instagram",
+          "x": "X",
+          "linkedin": "LinkedIn",
+          "facebook": "Facebook",
+          "youtube": "YouTube",
+          "github": "GitHub",
+          "tiktok": "TikTok",
+          "website": "Web sitesi"
+        }
+      },
+      "cookie": {
+        "title": "Çerez bildirimi",
+        "enabled": "Çerez bildirimini göster",
+        "banner_title": "Başlık",
+        "text": "Mesaj",
+        "privacy_link": "Gizlilik politikası bağlantısı"
+      },
+      "floating_contact": {
+        "title": "Yüzen iletişim",
+        "enabled": "Yüzen iletişim düğmesini göster",
+        "channel": "Kanal",
+        "link": "Bağlantı",
+        "label": "Düğme etiketi",
+        "channels": {
+          "whatsapp": "WhatsApp",
+          "phone": "Telefon",
+          "link": "Bağlantı"
+        }
+      },
+      "profile": {
+        "title": "Site profili",
+        "name": "Site adı",
+        "description": "Açıklama",
+        "email": "İletişim e-postası",
+        "phone": "Telefon",
+        "logo": "Logo URL'si",
+        "same_as": "Profil bağlantıları (sameAs)",
+        "add_same_as": "Profil bağlantısı ekle",
+        "address": {
+          "title": "Adres",
+          "street": "Sokak",
+          "locality": "Şehir",
+          "region": "Bölge veya il",
+          "postalCode": "Posta kodu",
+          "country": "Ülke"
+        }
+      }
+    },
+    "migration": {
+      "course_page_title": "Kurs",
+      "not_found_page_title": "Sayfa bulunamadı",
+      "not_found_title": "Sayfa bulunamadı",
+      "not_found_text": "Aradığınız sayfa mevcut değil veya taşınmış.",
+      "not_found_button": "Ana sayfaya dön"
+    },
+    "kits": {
+      "form": {
+        "name": "Adınız",
+        "email": "E-posta adresi",
+        "message": "Mesaj"
+      },
+      "career": {
+        "hero": {
+          "primary": "Programlara göz at",
+          "secondary": "Bir danışmanla konuşun",
+          "eyebrow": "Kariyer değiştirme programları",
+          "title": "İşverenlerin aradığı becerileri öğrenin",
+          "text": "Canlı gruplar, gerçek projeler ve işe yerleşene kadar yanınızda olan bir kariyer ekibi.",
+          "stat1_value": "12 hafta",
+          "stat1_label": "İşe hazır olana kadar",
+          "stat2_value": "1:1",
+          "stat2_label": "Mentor oturumları",
+          "stat3_value": "Kariyer",
+          "stat3_label": "Mezuniyet sonrası destek"
+        },
+        "courses": {
+          "title": "Programlarımız"
+        },
+        "steps": {
+          "title": "Nasıl çalışır",
+          "s1_title": "Bir program seçin",
+          "s1_text": "Programları karşılaştırın ve gitmek istediğiniz yöne uyan yolu seçin.",
+          "s2_title": "Bir grupla öğrenin",
+          "s2_text": "Bir mentor ve sınıf arkadaşlarınızla canlı çalışın, portfolyonuz için projeler geliştirin.",
+          "s3_title": "İşe girin",
+          "s3_text": "Özgeçmişiniz, mülakatlarınız ve işverenlerle tanışmanız için kariyer ekibimizle çalışın."
+        },
+        "testimonials": {
+          "title": "Mezunlarımızdan hikayeler",
+          "t1_name": "Amara O.",
+          "t1_role": "İş analisti",
+          "t1_text": "Projeler gerçek iş gibiydi ve mentorum her mülakata hazırlanmama yardım etti.",
+          "t2_name": "Daniel K.",
+          "t2_role": "Veri analisti",
+          "t2_text": "Bir yıldan kısa sürede kariyer değiştirdim. Yoğun haftalarda yapı beni ayakta tuttu.",
+          "t3_name": "Priya S.",
+          "t3_role": "Ürün tasarımcısı",
+          "t3_text": "Topluluk ve kariyer desteği benim için fark yarattı."
+        },
+        "faq": {
+          "title": "Sık sorulan sorular",
+          "q1": "Katılmak için deneyim gerekir mi?",
+          "a1": "Hayır. Her programda ön koşullar belirtilir ve çoğu temelden başlar.",
+          "q2": "Bir program ne kadar sürer?",
+          "a2": "Programlar birkaç hafta sürer; her hafta canlı oturumlar ve kendi hızınızda çalışma içerir.",
+          "q3": "Çalışırken eğitim alabilir miyim?",
+          "a3": "Evet. Oturumlar akşam saatlerine planlanır ve kayıtlara erişilebilir."
+        },
+        "cta": {
+          "title": "Yeni kariyerinize başlamaya hazır mısınız?",
+          "text": "Bir danışmanla konuşun ve size uygun programı bulun.",
+          "button": "İletişime geçin"
+        },
+        "programmes": {
+          "title": "Programlar",
+          "subtitle": "Hedeflerinize uygun programı bulun."
+        },
+        "stories": {
+          "title": "Başarı hikayeleri",
+          "subtitle": "Geçişi yapan öğrencilerden dinleyin."
+        },
+        "hire": {
+          "title": "Mezunlarımızı işe alın",
+          "subtitle": "Gerçek projelerle yetişmiş, motive ve işe hazır yeteneklerle tanışın.",
+          "form_title": "Kimi işe aldığınızı anlatın",
+          "form_text": "Doldurmak istediğiniz pozisyonları paylaşın.",
+          "form_submit": "Talep gönder",
+          "form_success": "Teşekkürler, ekibimiz kısa süre içinde sizinle iletişime geçecek."
+        },
+        "hire_values": {
+          "title": "Neden bizden işe almalısınız",
+          "f1_title": "İşe hazır beceriler",
+          "f1_text": "Mezunlar yalnızca dersleri bitirmedi, gerçek projeler teslim etti.",
+          "f2_title": "Değerlendirilmiş yetenekler",
+          "f2_text": "Her mezun, tanıtılmadan önce bir final değerlendirmesinden geçer.",
+          "f3_title": "Doğrudan iletişim",
+          "f3_text": "İhtiyacınızı bize söyleyin, sizi uygun adaylarla eşleştirelim."
+        },
+        "about": {
+          "title": "Hakkımızda",
+          "subtitle": "Ziyaretçilere kim olduğunuzu, ne öğrettiğinizi ve bunun neden önemli olduğunu anlatın."
+        },
+        "contact": {
+          "title": "Bize ulaşın",
+          "subtitle": "Bir program hakkında sorularınız mı var? Bize mesaj gönderin.",
+          "form_title": "Bize mesaj gönderin",
+          "form_text": "İki iş günü içinde yanıt veriyoruz.",
+          "form_submit": "Mesaj gönder",
+          "form_success": "Teşekkürler, kısa süre içinde sizinle iletişime geçeceğiz."
+        },
+        "pages": {
+          "programmes": "Programlar",
+          "stories": "Başarı hikayeleri",
+          "hire": "Yetenek işe al",
+          "about": "Hakkımızda",
+          "faqs": "SSS",
+          "contact": "İletişim"
+        }
+      },
+      "compliance": {
+        "hero": {
+          "primary": "Eğitimlerimi aç",
+          "eyebrow": "Zorunlu eğitim",
+          "title": "Uyumlu kalın, her seferinde bir kurs",
+          "text": "Size atanan her şey, her politika ve her yenileme tarihi tek bir yerde.",
+          "stat1_value": "Atanmış",
+          "stat1_label": "Kurslar en üstte",
+          "stat2_value": "Takipli",
+          "stat2_label": "Tamamlama kayıtları",
+          "stat3_value": "Sertifikalı",
+          "stat3_label": "Tamamlandığında kanıt"
+        },
+        "courses": {
+          "title": "Eğitim kursları"
+        },
+        "steps": {
+          "title": "Yenilemeler nasıl işler",
+          "s1_title": "Bildirim alın",
+          "s1_text": "Sertifikanız sona ermeden önce bir hatırlatma alırsınız.",
+          "s2_title": "Kursu yeniden alın",
+          "s2_text": "Tekrar kursunu kendi hızınızda tamamlayın.",
+          "s3_title": "Sertifikalı kalın",
+          "s3_text": "Yeni sertifikanız, geçtiğiniz anda düzenlenir."
+        },
+        "faq": {
+          "title": "Sık sorulan sorular",
+          "q1": "Bu eğitimi kimler tamamlamalı?",
+          "a1": "Yöneticisi tarafından bir kurs atanan herkes.",
+          "q2": "Son tarihi kaçırırsam ne olur?",
+          "a2": "Yöneticinize bildirim gider ve son tarihi uzatabilir.",
+          "q3": "Sertifikamı nerede bulabilirim?",
+          "a3": "Öğrenci hesabınızda, tamamlanan kurslarınızın altında."
+        },
+        "cta": {
+          "title": "Eğitiminizle ilgili yardıma mı ihtiyacınız var?",
+          "text": "Eğitim yöneticinizle iletişime geçin, yeniden yola çıkmanıza yardımcı olalım.",
+          "button": "Yöneticiyle iletişime geç"
+        },
+        "training": {
+          "title": "Eğitimlerim",
+          "subtitle": "Size atanan kurslar."
+        },
+        "policies": {
+          "title": "Politika kitaplığı",
+          "subtitle": "Her ekip üyesinin bilmesi gereken politikalar."
+        },
+        "policy_list": {
+          "title": "Temel politikalar",
+          "f1_title": "Davranış kuralları",
+          "f1_text": "Herkesten beklediğimiz davranış standartları.",
+          "f2_title": "Veri koruma",
+          "f2_text": "Kişisel ve şirket bilgilerini nasıl ele aldığımız.",
+          "f3_title": "Sağlık ve güvenlik",
+          "f3_text": "Kendinizi ve başkalarını güvende tutmak için yapmanız gerekenler."
+        },
+        "renewals": {
+          "title": "Yenilemeler nasıl işler",
+          "subtitle": "Bilgilerinizin güncel kalması için sertifikaların süresi dolar. Sizi neyin beklediği burada."
+        },
+        "contact": {
+          "title": "İletişim",
+          "subtitle": "Eğitim yöneticilerinize ulaşın.",
+          "form_title": "Bize mesaj gönderin",
+          "form_text": "En kısa sürede size dönüş yapacağız.",
+          "form_submit": "Mesaj gönder",
+          "form_success": "Teşekkürler, yakında yanıt vereceğiz."
+        },
+        "pages": {
+          "training": "Eğitimlerim",
+          "policies": "Politikalar",
+          "renewals": "Yenilemeler nasıl işler",
+          "faqs": "SSS",
+          "contact": "İletişim"
+        }
+      },
+      "creator": {
+        "hero": {
+          "primary": "Kurslarımı gör",
+          "secondary": "Hakkımda",
+          "eyebrow": "Hoş geldiniz",
+          "title": "Bunu başarmış birinden öğrenin",
+          "text": "İşinde daha iyi olmak isteyenler için pratik kurslar, dürüst hikayeler ve bir bülten."
+        },
+        "featured": {
+          "label": "Buradan başlayın",
+          "cta": "Kursu görüntüle"
+        },
+        "testimonials": {
+          "title": "Öğrenciler ne diyor",
+          "t1_name": "Jordan M.",
+          "t1_role": "Öğrenci",
+          "t1_text": "Açık, pratik ve takip etmesi kolay. Ertesi gün işte kullandım.",
+          "t2_name": "Lena F.",
+          "t2_role": "Öğrenci",
+          "t2_text": "Aldığım en iyi kurs. Örnekler gerçek ve geri bildirimler cömert.",
+          "t3_name": "Sam T.",
+          "t3_role": "Öğrenci",
+          "t3_text": "Sonunda konuyu anlıyorum. Her dakikasına değer."
+        },
+        "newsletter": {
+          "title": "Bültene katılın",
+          "subtitle": "Mesleğinizle ilgili kısa, faydalı notlar doğrudan gelen kutunuzda.",
+          "form_title": "Bülteni alın",
+          "form_text": "Haftada bir e-posta. İstediğiniz zaman abonelikten çıkabilirsiniz.",
+          "form_submit": "Abone ol",
+          "form_success": "Listeye eklendiniz. Gelen kutunuzu kontrol edin."
+        },
+        "about": {
+          "title": "Hakkımda",
+          "subtitle": "Hikayenizi burada anlatın: kim olduğunuzu, ne öğrettiğinizi ve öğrencilerin neden sizden öğrenmesi gerektiğini."
+        },
+        "contact": {
+          "title": "İletişime geçin",
+          "subtitle": "İş birlikleri ve kurslarımla ilgili sorular için.",
+          "form_title": "Bana mesaj gönderin",
+          "form_text": "Her mesajı okuyorum.",
+          "form_submit": "Mesaj gönder",
+          "form_success": "Teşekkürler, yakında size dönüş yapacağım."
+        },
+        "pages": {
+          "about": "Hakkımda",
+          "newsletter": "Bülten",
+          "contact": "İletişim"
+        }
+      },
+      "single": {
+        "hero": {
+          "primary": "Hemen kaydolun",
+          "eyebrow": "Çevrimiçi kurs",
+          "title": "Tek bir beceride baştan sona uzmanlaşın",
+          "text": "İhtiyacınız olan her şeyle tek bir odaklı kurs: net dersler, pratik alıştırmalar ve tamamlandığında bir sertifika."
+        },
+        "featured": {
+          "label": "Kurs",
+          "cta": "Hemen kaydolun"
+        },
+        "learn": {
+          "title": "Neler öğreneceksiniz",
+          "f1_title": "Temel bilgiler",
+          "f1_text": "Hemen uygulayabileceğiniz sağlam bir temel oluşturun.",
+          "f2_title": "Pratik projeler",
+          "f2_text": "Gerçek işi yansıtan alıştırmalarla yaparak öğrenin.",
+          "f3_title": "Bir sertifika",
+          "f3_text": "Bitirdiğinizde başarınızı gösterin."
+        },
+        "testimonials": {
+          "title": "Öğrenciler ne diyor",
+          "t1_name": "Jordan M.",
+          "t1_role": "Öğrenci",
+          "t1_text": "Açık, pratik ve takip etmesi kolay. Ertesi gün işte kullandım.",
+          "t2_name": "Lena F.",
+          "t2_role": "Öğrenci",
+          "t2_text": "Aldığım en iyi kurs. Örnekler gerçek ve geri bildirimler cömert.",
+          "t3_name": "Sam T.",
+          "t3_role": "Öğrenci",
+          "t3_text": "Sonunda konuyu anlıyorum. Her dakikasına değer."
+        },
+        "faq": {
+          "title": "Sık sorulan sorular",
+          "q1": "Ne kadar süre erişimim olur?",
+          "a1": "Kursa ve güncellemelerine erişiminiz devam eder.",
+          "q2": "Sertifika var mı?",
+          "a2": "Evet, kursu tamamladığınızda bir sertifika alırsınız.",
+          "q3": "Kurs bana uygun değilse ne olur?",
+          "a3": "Bizimle iletişime geçin, size uygun olanı bulmanıza yardımcı olalım."
+        },
+        "cta": {
+          "title": "Başlamaya hazır mısınız?",
+          "text": "Bugün kursa katılın ve kendi hızınızda öğrenin.",
+          "button": "Hemen kaydolun"
+        },
+        "thanks": {
+          "title": "Teşekkürler",
+          "subtitle": "Her şey hazır. Sonraki adımlar için e-postanızı kontrol edin."
+        },
+        "pages": {
+          "thanks": "Teşekkürler"
+        }
+      }
+    },
+    "templates": {
+      "description": "Bir başlangıç noktası seçin. Temalar yalnızca görünümü değiştirir. Başlangıç setleri sayfa da ekler ve mevcut sitenizle nasıl birleşeceğini siz seçersiniz. Siz yayınlayana kadar hiçbir şey yayına girmez.",
+      "applied": "Şablon taslağınıza uygulandı",
+      "theme_label": "{theme} teması",
+      "kits": {
+        "heading": "Başlangıç setleri",
+        "career-academy": {
+          "name": "Kariyer akademisi",
+          "description": "Bootcamp'ler ve kariyer değiştirme kursları için program odaklı bir site: kurs kataloğu, öğrenci hikayeleri, işveren sayfası ve potansiyel müşteri formları."
+        },
+        "compliance-training": {
+          "name": "Uyumluluk eğitimi",
+          "description": "Zorunlu eğitimler için sakin ve güvenilir bir yuva: en üstte atanan kurslar, bir politika kitaplığı, açıklanmış yenilemeler ve bir iletişim formu."
+        },
+        "creator-school": {
+          "name": "İçerik üreticisi okulu",
+          "description": "Önce kişilik: hikaye odaklı bir ana sayfa, amiral gemisi kursunuz, referanslar ve bir bülten kaydı."
+        },
+        "single-course": {
+          "name": "Tek kurs",
+          "description": "Bir kurs, tek uzun satış sayfası: öğrencilerin öğrenecekleri, yorumlar, SSS ve bir kaydol düğmesi, ayrıca bir teşekkür sayfası."
+        }
+      },
+      "themes": {
+        "heading": "Temalar",
+        "description": "Bir tema uygulamak içeriğinize asla dokunmaz. Renkler, yazı tipleri, köşe yuvarlaklığı ve boşluklar tek adımda değişir."
+      },
+      "blank": {
+        "heading": "Ya da boş başlayın",
+        "title": "Boş site",
+        "description": "Tek bir boş ana sayfa ve Minimal tema. Her bloğu kendiniz eklersiniz.",
+        "cta": "Boş başla"
+      },
+      "apply": {
+        "kit_title": "“{name}” uygulansın mı?",
+        "kit_description": "Sitenizde düzenlenebilir {count} sayfa var. Setin ne yapacağını seçin.",
+        "replace": "Sayfaları değiştir",
+        "replace_description": "Ana sayfanızı ve özel sayfalarınızı setin sayfalarıyla değiştirir ve temasını uygular. Ücretli plan gerekir. Yayınlanan sürümler Geçmiş'te kalır.",
+        "theme_only": "Yalnızca temayı uygula",
+        "theme_only_description": "Tüm sayfaları ve metinleri olduğu gibi korur, yalnızca setin görünümüne geçer.",
+        "draft_note": "Henüz hiçbir şey yayına girmez. Sonuç taslağınıza eklenir ve memnun kaldığınızda yayınlarsınız.",
+        "theme_title": "{name} teması uygulansın mı?",
+        "theme_description": "İçeriğiniz değişmez. Taslağınızda yalnızca renkler, yazı tipleri, köşe yuvarlaklığı ve boşluklar değişir.",
+        "blank_title": "Boş bir siteyle başlansın mı?",
+        "blank_description": "Düzenlenebilir {count} sayfanızı tek bir boş ana sayfayla değiştirir. Yayınlanan sürümler Geçmiş'te kalır.",
+        "confirm": "Taslağa uygula",
+        "paid_note": "Bunun için ücretli plan gerekir. Sayfaları değiştirmek veya bu temayı kullanmak için planınızı yükseltin."
+      }
+    },
+    "posts": {
+      "status": {
+        "all": "Tümü ({count})",
+        "published": "Yayında ({count})",
+        "draft": "Taslaklar ({count})",
+        "scheduled": "Zamanlanmış ({count})"
+      },
+      "status_label": {
+        "published": "Yayında",
+        "draft": "Taslak",
+        "scheduled": "Zamanlanmış"
+      },
+      "plan_notice": {
+        "title": "Gönderiler ücretli planın bir parçasıdır",
+        "description": "Gönderi yazmak ve yayınlamak için planınızı yükseltin. Mevcut gönderileriniz kayıtlı kalır."
+      },
+      "search_placeholder": "Gönderi bul",
+      "new_post": "Yeni gönderi",
+      "home": {
+        "cta": "Gönderiler sayfası: /{path}",
+        "title": "Gönderiler sayfası",
+        "description": "Gönderiler, onları listeleyen sayfanın altında yer alır. Bunu değiştirmek, siteyi bir sonraki yayınlayışınızda tüm gönderi URL'lerini taşır.",
+        "label": "Sayfa yolu",
+        "placeholder": "blog",
+        "errors": {
+          "required": "Bir yol girin.",
+          "invalid": "Küçük harf, rakam ve tire kullanın; / ile ayırın.",
+          "reserved": "Bu yol platform tarafından ayrılmıştır."
+        }
+      },
+      "empty": {
+        "title": "Henüz gönderi yok",
+        "description": "Gönderiler arama trafiği getirir ve öğrencilere kaydolmadan önce okuyacak bir şey sunar. /{path}/your-post adresinde yer alırlar.",
+        "cta": "Gönderi yaz"
+      },
+      "columns": {
+        "post": "Gönderi",
+        "status": "Durum",
+        "author": "Yazar",
+        "tags": "Etiketler",
+        "length": "Uzunluk"
+      },
+      "no_results": "Aramanızla eşleşen gönderi yok.",
+      "no_date": "Henüz tarih yok",
+      "read_time": "{count} dk okuma",
+      "actions": {
+        "preview": "Önizleme",
+        "publish_now": "Şimdi yayınla",
+        "unpublish": "Yayından kaldır",
+        "delete_post": "Gönderiyi sil"
+      },
+      "confirm": {
+        "delete": {
+          "title": "Bu gönderi silinsin mi?",
+          "description": "“{title}” kalıcı olarak kaldırılacak ve tüm Gönderiler bloklarından silinecek.",
+          "confirm": "Sil"
+        },
+        "unpublish": {
+          "title": "Bu gönderi yayından kaldırılsın mı?",
+          "description": "“{title}” 404 döndürecek ve tüm Gönderiler bloklarından kaybolacak. Ona verilen bağlantılar yayın öncesi kontrollerinizde işaretlenecek.",
+          "confirm": "Yayından kaldır"
+        }
+      },
+      "snackbar": {
+        "saved": "Gönderi kaydedildi",
+        "published": "Gönderi yayınlandı",
+        "unpublished": "Gönderi yayından kaldırıldı",
+        "deleted": "Gönderi silindi",
+        "home_saved": "Gönderiler sayfası güncellendi"
+      },
+      "editor": {
+        "page_title": "Gönderi",
+        "back": "Gönderilere dön",
+        "new_title": "Yeni gönderi",
+        "load_failed": "Bu gönderi yüklenemedi.",
+        "cover": "Kapak görseli",
+        "title": "Başlık",
+        "title_placeholder": "Gönderi başlığı",
+        "excerpt": "Özet",
+        "excerpt_placeholder": "Kartlarda ve arama sonuçlarında gösterilen kısa bir özet",
+        "body": "Gövde",
+        "body_placeholder": "Gönderinizi yazın…",
+        "publishing": "Yayınlama",
+        "status": "Durum",
+        "author": "Yazar",
+        "author_placeholder": "Bir yazar seçin",
+        "link": "Bağlantı",
+        "url": "URL",
+        "url_redirect_hint": "Yayınlanmış bir gönderinin URL'sini değiştirmek otomatik olarak bir yönlendirme ekler.",
+        "tags": "Etiketler",
+        "reading_time": "Okuma süresi",
+        "reading_time_hint": "Gönderi gösterildiğinde gövdeden hesaplanır. Hiç saklanmaz.",
+        "seo": "Arama ve paylaşım",
+        "seo_title": "SEO başlığı",
+        "seo_description": "Meta açıklaması",
+        "noindex": "Arama motorlarından gizle",
+        "untitled_preview": "Başlıksız gönderi",
+        "no_description": "Açıklama yok. Arama motorları sayfadan bir metin seçecek.",
+        "save_draft": "Taslağı kaydet",
+        "publish": "Yayınla",
+        "republish": "Güncelle",
+        "reschedule": "Yeniden zamanla"
+      },
+      "publish": {
+        "title": "Gönderiyi yayınla",
+        "description": "Bu gönderi {path} adresinde yayına girecek.",
+        "now": "Şimdi yayınla",
+        "keep_date": "Mevcut yayın tarihini koru",
+        "schedule": "Daha sonrası için zamanla",
+        "publish_on": "Yayın tarihi",
+        "must_be_future": "Gelecekte bir zaman seçin.",
+        "confirm_now": "Yayınla",
+        "confirm_schedule": "Zamanla"
+      }
+    },
+    "assistant": {
+      "open": "Yapay zeka asistanı",
+      "title": "Site asistanı",
+      "close": "Asistanı kapat",
+      "new_chat": "Yeni sohbet",
+      "intro": "Sitenizde ne istediğinizi söyleyin. Sayfalar oluşturabilir, bölümler yazabilir, gezinmeyi ve alt bilgiyi ayarlayabilir ve temayı değiştirebilirim. Değiştirdiğim her şey siz yayınlayana kadar taslak olarak kalır.",
+      "suggestions": {
+        "heading": "Şunu sormayı deneyin",
+        "about": "Hikayemizi anlatan bir Hakkımızda sayfası oluştur",
+        "hero": "Bu sayfanın üst kısmını daha net olacak şekilde yeniden yaz",
+        "faq": "Bu sayfaya bir SSS bölümü ekle"
+      },
+      "working": "Asistan sitenizi düzenliyor",
+      "step_limit": "Çok sayıda adımdan sonra durdum. Devam edeyim mi?",
+      "continue": "Devam et",
+      "continue_prompt": "Devam et",
+      "errors": {
+        "not_configured": "Yapay zeka asistanı bu sunucuda kurulu değil.",
+        "upgrade": "Bu yapay zeka modeli ücretli bir plan gerektirir."
+      },
+      "tools": {
+        "list_site_pages": {
+          "pending": "Sayfalarınız okunuyor",
+          "done": "Sayfalarınız okundu",
+          "failed": "Sayfalarınız okunamadı"
+        },
+        "get_site_page": {
+          "pending": "Sayfa okunuyor",
+          "done": "Sayfa okundu",
+          "failed": "Sayfa okunamadı"
+        },
+        "create_site_page": {
+          "pending": "Sayfa oluşturuluyor",
+          "done": "Sayfa oluşturuldu",
+          "failed": "Sayfa oluşturulamadı"
+        },
+        "insert_site_blocks": {
+          "pending": "Bölümler ekleniyor",
+          "done": "Bölümler eklendi",
+          "failed": "Bölümler eklenemedi"
+        },
+        "update_site_block": {
+          "pending": "Blok güncelleniyor",
+          "done": "Blok güncellendi",
+          "failed": "Blok güncellenemedi"
+        },
+        "remove_site_block": {
+          "pending": "Blok kaldırılıyor",
+          "done": "Blok kaldırıldı",
+          "failed": "Blok kaldırılamadı"
+        },
+        "set_site_theme": {
+          "pending": "Tema değiştiriliyor",
+          "done": "Tema değiştirildi",
+          "failed": "Tema değiştirilemedi"
+        },
+        "update_site_page": {
+          "pending": "Sayfa ayarları güncelleniyor",
+          "done": "Sayfa ayarları güncellendi",
+          "failed": "Sayfa ayarları güncellenemedi"
+        },
+        "get_site_chrome": {
+          "pending": "Üst ve alt bilgi okunuyor",
+          "done": "Üst ve alt bilgi okundu",
+          "failed": "Üst ve alt bilgi okunamadı"
+        },
+        "set_site_chrome": {
+          "pending": "Üst ve alt bilgi güncelleniyor",
+          "done": "Üst ve alt bilgi güncellendi",
+          "failed": "Üst ve alt bilgi güncellenemedi"
+        },
+        "get_site_checks": {
+          "pending": "Site kontrol ediliyor",
+          "done": "Site kontrol edildi",
+          "failed": "Site kontrol edilemedi"
+        },
+        "unknown": {
+          "pending": "Çalışıyor",
+          "done": "Bitti",
+          "failed": "Bir adım başarısız oldu"
+        }
+      }
+    }
   },
   "sidebar_switcher": {
     "no_matches": "Eşleşme yok",

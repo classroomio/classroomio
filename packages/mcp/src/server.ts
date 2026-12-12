@@ -24,12 +24,13 @@ import { registerMarketingTools } from './tools/marketing';
 import { registerLandingPageTools } from './tools/landing-page';
 import { registerLearningPathTools } from './tools/learning-paths';
 import { registerOrganizationTools } from './tools/organization';
+import { registerSiteTools } from './tools/site';
 import { registerScormPackageTools } from './tools/scorm-packages';
 import { registerTagTools } from './tools/tags';
 import { registerTeamTools } from './tools/team';
 import { registerImageUploadTools } from './tools/image-upload';
 import { registerMediaUploadTools } from './tools/media-upload';
-import { COURSE_ACCESS_INSTRUCTIONS } from './instructions';
+import { MCP_SERVER_INSTRUCTIONS } from './instructions';
 import { MCP_VERSION } from './version';
 
 export { ClassroomIoApiClient } from './api-client';
@@ -51,7 +52,7 @@ export function createMcpServer(apiClient: ClassroomIoApiClient, options: Create
       name: 'classroomio-course-authoring',
       version: MCP_VERSION
     },
-    { instructions: COURSE_ACCESS_INSTRUCTIONS }
+    { instructions: MCP_SERVER_INSTRUCTIONS }
   );
   returnApiErrorsAsToolResults(server);
   if (options.isToolAllowed) registerOnlyAllowedTools(server, options.isToolAllowed);
@@ -86,6 +87,7 @@ export function createMcpServer(apiClient: ClassroomIoApiClient, options: Create
   registerEmailTemplateTools(server, apiClient);
   registerLandingPageTools(server, apiClient);
   registerTagTools(server, apiClient);
+  registerSiteTools(server, apiClient);
   registerDomainTools(server, apiClient);
   registerImageUploadTools(server, apiClient);
 

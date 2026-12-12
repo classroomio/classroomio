@@ -21,7 +21,7 @@ steps below mirror it.
   DigitalOcean, Hetzner, AWS (Lightsail/EC2), or another provider. See Dokploy's
   [installation guide](https://docs.dokploy.com/docs/core/installation) to set this up.
 - A server sized for ClassroomIO. Dokploy's own baseline stack needs ~2 GB RAM, and ClassroomIO's
-  seven services need **8 GB for reliable operation**, so provision for both. See
+  eight services need **8 GB for reliable operation**, so provision for both. See
   [Server requirements](/self-hosted#server-requirements).
 - A **domain** with a DNS **A record pointing at your server's public IP**. Dokploy's built-in Traefik
   proxy terminates HTTPS and issues the certificate.
@@ -115,11 +115,9 @@ Add a DNS **A record** pointing at your server's public IP for the dashboard dom
 
 ### 6. Deploy
 
-Click **Deploy**. Dokploy pulls `classroomio/{api,dashboard,jobs}` plus Postgres, Redis, and the bundled object storage,
+Click **Deploy**. Dokploy pulls `classroomio/{api,dashboard,sites,jobs}` plus Postgres, Redis, and the bundled object storage,
 then starts the stack. The API runs database setup on first boot. Watch the **logs** until every
 service is up. This is your first deploy.
-
-![Dokploy deploy logs showing the stack coming up](/docs/dokploy-05-deploy-logs.webp)
 
 ### 7. Add the dashboard domain
 

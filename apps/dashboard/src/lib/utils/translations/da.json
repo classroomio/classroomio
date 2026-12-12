@@ -6161,10 +6161,6 @@
         "title": "Zapier er ikke forbundet endnu"
       },
       "my_zaps": "Mine Zaps",
-      "listing_card": {
-        "title": "Se ClassroomIO på Zapier",
-        "description": "Se alle triggere og handlinger samt færdige Zaps til de apps, du bruger."
-      },
       "connection": {
         "title": "Forbindelse",
         "name": "Zapier",
@@ -6189,6 +6185,10 @@
         "confirm": "Afbryd forbindelsen",
         "zapier_side": "ClassroomIO kan ikke fjerne forbindelsen fra din Zapier-konto, så slet den også der.",
         "open_zapier_connections": "Åbn Zapier-forbindelser"
+      },
+      "listing_card": {
+        "title": "Se ClassroomIO på Zapier",
+        "description": "Se alle triggere og handlinger samt færdige Zaps til de apps, du bruger."
       }
     },
     "webhooks": {
@@ -6264,7 +6264,8 @@
         "course": "Kurser",
         "learning": "Læringsfremskridt",
         "cohort": "Kohorter",
-        "compliance": "Overholdelse"
+        "compliance": "Overholdelse",
+        "site": "Hjemmeside"
       },
       "events": {
         "organization_invite_created": "En teaminvitation sendes",
@@ -6291,7 +6292,8 @@
         "cohort_member_added": "En person føjes til en kohorte",
         "cohort_member_removed": "En person fjernes fra en kohorte",
         "lesson_session_scheduled": "En live-session planlægges eller flyttes",
-        "course_payment_request_created": "En studerende anmoder om at betale for et kursus"
+        "course_payment_request_created": "En studerende anmoder om at betale for et kursus",
+        "site_form_submitted": "En besøgende indsender en formular på hjemmesiden"
       },
       "deliveries": {
         "title": "Leverancer",
@@ -7470,15 +7472,15 @@
       "gallery_options": "Indstillinger for skabelongalleri",
       "hide_gallery": "Skjul galleri",
       "show_gallery": "Vis galleri",
+      "yours": "Dine kurser",
+      "blank": "Blank bane",
+      "blank_subtitle": "Start fra bunden",
       "hide_coach": {
         "title": "🎉 Nyt! Du kan nu skjule skabelongalleriet.",
         "description": "Har du ikke brug for skabeloner lige nu? Skjul gallerilisten nedenfor fra denne menu. Du kan vise den igen når som helst.",
         "close": "Luk",
         "hide": "Skjul"
-      },
-      "yours": "Dine kurser",
-      "blank": "Blank bane",
-      "blank_subtitle": "Start fra bunden"
+      }
     },
     "card": {
       "yours": "Din skabelon",
@@ -8485,6 +8487,10 @@
         "read": "Uploade medier",
         "write": "Uploade medier"
       },
+      "site": {
+        "read": "Se webstedets sider, tema, sidehoved og sidefod samt tjek før udgivelse",
+        "write": "Rediger webstedets sider, sideindstillinger, tema, sidehoved og sidefod som ikke-publicerede ændringer"
+      },
       "webhooks": {
         "read": "Se seneste hændelser i dit arbejdsområde",
         "write": "Modtag hændelser i realtid i dit arbejdsområde"
@@ -9050,10 +9056,6 @@
         "disabled": "Deaktiveret",
         "private_blocked": "Elever kan ikke tilmelde sig en privat sti selv. Gør stien offentlig for at slå dette til."
       },
-      "private": {
-        "label": "Privat sti",
-        "description": "Skjult fra din landingsside, katalog og udforsk. Elever kan ikke tilmelde sig selv; de deltager kun via et invitationslink, eller når du tilmelder dem."
-      },
       "publishing": {
         "legend": "Udgiv sti",
         "desc": "Dette afgør, om din sti vises på din landingsside. Private stier vises aldrig der. Når du udgiver stien, udgives de ikke-udgivne kurser i den, som du underviser i eller administrerer, også. Skabeloner, compliance-kurser uden en deadline og betalte kurser uden et betalingslink forbliver upublicerede.",
@@ -9066,6 +9068,10 @@
         "delete_button": "Slet læringssti",
         "delete_title": "Slet læringssti",
         "delete_description": "Er du sikker på, at du vil slette \"{name}\"? Denne handling kan ikke fortrydes."
+      },
+      "private": {
+        "label": "Privat sti",
+        "description": "Skjult fra din landingsside, katalog og udforsk. Elever kan ikke tilmelde sig selv; de deltager kun via et invitationslink, eller når du tilmelder dem."
       }
     },
     "legacy": {
@@ -9093,7 +9099,6 @@
         "all": "Alle",
         "published": "Udgivet",
         "unpublished": "Upubliceret",
-        "private": "Privat",
         "no_learners": "Ingen elever endnu",
         "enrollment_1_49": "1–49",
         "enrollment_50_plus": "50+",
@@ -9103,7 +9108,8 @@
         "sort_date_created": "Dato oprettet",
         "sort_last_updated_at": "Sidst opdateret kl",
         "sort_published": "Udgivet",
-        "sort_courses": "Kurser"
+        "sort_courses": "Kurser",
+        "private": "Privat"
       },
       "card": {
         "courses_count": "{count} {count, plural, =1 {kursus} other {kurser}}",
@@ -9443,6 +9449,1962 @@
     "title_valid": "{status} certifikat",
     "title_not_found": "Certifikatet ikke fundet",
     "title_verify": "Bekræft et certifikat"
+  },
+  "site": {
+    "blocks": {
+      "heading": {
+        "name": "Overskrift",
+        "eyebrow": "Overtekst",
+        "title": "Titel",
+        "subtitle": "Undertitel",
+        "level": "Overskriftsniveau",
+        "level_option_1": "Overskrift 1",
+        "level_option_2": "Overskrift 2",
+        "level_option_3": "Overskrift 3",
+        "size": "Størrelse",
+        "size_option_md": "Mellem",
+        "size_option_lg": "Stor",
+        "size_option_xl": "Ekstra stor",
+        "size_option_2xl": "2x stor",
+        "align": "Justering",
+        "align_option_left": "Venstre",
+        "align_option_center": "Centreret",
+        "align_option_right": "Højre",
+        "size_option_3xl": "Display",
+        "effect": "Teksteffekt",
+        "effect_option_none": "Ingen",
+        "effect_option_gradient": "Gradient"
+      },
+      "rich-text": {
+        "name": "Rig tekst",
+        "html": "HTML",
+        "align": "Justering",
+        "align_option_left": "Venstre",
+        "align_option_center": "Centreret",
+        "align_option_right": "Højre"
+      },
+      "button-group": {
+        "name": "Knapgruppe",
+        "items": "Elementer",
+        "align": "Justering",
+        "align_option_left": "Venstre",
+        "align_option_center": "Centreret",
+        "align_option_right": "Højre"
+      },
+      "image": {
+        "name": "Billede",
+        "image": "Billede",
+        "ratio": "Billedformat",
+        "ratio_option_16/9": "16:9",
+        "ratio_option_4/3": "4:3",
+        "ratio_option_1/1": "1:1",
+        "ratio_option_3/2": "3:2",
+        "ratio_option_auto": "Auto",
+        "caption": "Billedtekst",
+        "link": "Link",
+        "frame": "Ramme",
+        "frame_option_none": "Ingen",
+        "frame_option_window": "App-vindue",
+        "frame_option_glow": "Glød",
+        "frame_option_tilt": "Vippet"
+      },
+      "video": {
+        "name": "Video",
+        "url": "URL",
+        "poster": "Plakatbillede",
+        "ratio": "Billedformat",
+        "ratio_option_16/9": "16:9",
+        "ratio_option_4/3": "4:3",
+        "caption": "Billedtekst"
+      },
+      "icon-list": {
+        "name": "Ikonliste",
+        "variant_option_plain": "Enkel",
+        "variant_option_cards": "Kort",
+        "variant_option_checks": "Fluebens-markeringer",
+        "columns": "Kolonner",
+        "columns_option_1": "1 kolonne",
+        "columns_option_2": "2 kolonner",
+        "columns_option_3": "3 kolonner",
+        "items": "Elementer",
+        "items_item_icon": "Ikon",
+        "items_item_title": "Titel",
+        "items_item_text": "Tekst"
+      },
+      "eyebrow": {
+        "name": "Overtekst",
+        "text": "Tekst",
+        "tone": "Tone",
+        "tone_option_default": "Standard",
+        "tone_option_accent": "Accent",
+        "tone_option_dark": "Mørk",
+        "align": "Justering",
+        "align_option_left": "Venstre",
+        "align_option_center": "Centreret",
+        "align_option_right": "Højre"
+      },
+      "hero": {
+        "name": "Hero",
+        "variant_option_split": "Delt",
+        "variant_option_centered": "Centreret",
+        "variant_option_image": "Billede",
+        "eyebrow": "Overtekst",
+        "title": "Titel",
+        "text": "Tekst",
+        "image": "Billede",
+        "buttons": "Knapper",
+        "stats": "Tal",
+        "stats_item_value": "Værdi",
+        "stats_item_label": "Etiket"
+      },
+      "announcement": {
+        "name": "Meddelelse",
+        "badge": "Badge",
+        "text": "Tekst",
+        "linkLabel": "Linktekst",
+        "link": "Link",
+        "tone": "Tone",
+        "tone_option_dark": "Mørk",
+        "tone_option_accent": "Accent",
+        "tone_option_light": "Lys"
+      },
+      "logo-strip": {
+        "name": "Logobånd",
+        "title": "Titel",
+        "items": "Elementer",
+        "items_item_name": "Navn",
+        "items_item_image": "Billede",
+        "marquee": "Rullende bånd",
+        "speed": "Hastighed",
+        "speed_option_slow": "Langsom",
+        "speed_option_normal": "Normal",
+        "speed_option_fast": "Hurtig",
+        "grayscale": "Gråtonelogoer"
+      },
+      "stats": {
+        "name": "Tal",
+        "variant_option_row": "Række",
+        "variant_option_cards": "Kort",
+        "items": "Elementer",
+        "items_item_value": "Værdi",
+        "items_item_label": "Etiket"
+      },
+      "feature-grid": {
+        "name": "Funktionsgitter",
+        "variant_option_cards": "Kort",
+        "variant_option_plain": "Enkel",
+        "eyebrow": "Overtekst",
+        "title": "Titel",
+        "subtitle": "Undertitel",
+        "columns": "Kolonner",
+        "columns_option_2": "2 kolonner",
+        "columns_option_3": "3 kolonner",
+        "columns_option_4": "4 kolonner",
+        "items": "Elementer",
+        "items_item_icon": "Ikon",
+        "items_item_title": "Titel",
+        "items_item_text": "Tekst"
+      },
+      "bento": {
+        "name": "Bento-gitter",
+        "variant_option_cards": "Kort",
+        "variant_option_glass": "Glas",
+        "eyebrow": "Overtekst",
+        "title": "Titel",
+        "subtitle": "Undertitel",
+        "items": "Felter",
+        "items_item_eyebrow": "Overtekst",
+        "items_item_title": "Titel",
+        "items_item_text": "Tekst",
+        "items_item_icon": "Ikon",
+        "items_item_image": "Billede",
+        "items_item_link": "Link",
+        "items_item_span": "Bredde",
+        "items_item_span_option_1": "1 kolonne",
+        "items_item_span_option_2": "2 kolonner",
+        "items_item_span_option_3": "3 kolonner",
+        "items_item_tall": "Højt felt"
+      },
+      "steps": {
+        "name": "Trin",
+        "variant_option_horizontal": "Vandret",
+        "variant_option_vertical": "Lodret",
+        "eyebrow": "Overtekst",
+        "title": "Titel",
+        "subtitle": "Undertitel",
+        "items": "Elementer",
+        "items_item_title": "Titel",
+        "items_item_text": "Tekst"
+      },
+      "testimonials": {
+        "name": "Udtalelser",
+        "variant_option_cards": "Kort",
+        "variant_option_wall": "Væg",
+        "variant_option_carousel": "Karrusel",
+        "variant_option_single": "Enkelt",
+        "variant_option_social": "Socialt",
+        "eyebrow": "Overtekst",
+        "title": "Titel",
+        "source": "Kilde",
+        "source_option_manual": "Manuel",
+        "source_option_reviews": "Anmeldelser",
+        "limit": "Grænse",
+        "items": "Elementer",
+        "items_item_name": "Navn",
+        "items_item_role": "Rolle",
+        "items_item_text": "Tekst",
+        "items_item_avatar": "Avatar",
+        "items_item_postUrl": "Opslags-URL"
+      },
+      "faq": {
+        "name": "FAQ",
+        "variant_option_stack": "Stak",
+        "variant_option_split": "Delt",
+        "eyebrow": "Overtekst",
+        "title": "Titel",
+        "subtitle": "Undertitel",
+        "allowMultiple": "Tillad flere åbne på én gang",
+        "items": "Elementer",
+        "items_item_question": "Spørgsmål",
+        "items_item_answer": "Svar",
+        "items_item_group": "Gruppe"
+      },
+      "cta-band": {
+        "name": "Call to action",
+        "title": "Titel",
+        "text": "Tekst",
+        "buttons": "Knapper",
+        "align": "Justering",
+        "align_option_left": "Venstre",
+        "align_option_center": "Centreret",
+        "align_option_right": "Højre",
+        "tone": "Tone",
+        "tone_option_accent": "Accent",
+        "tone_option_dark": "Mørk",
+        "tone_option_surface": "Overflade"
+      },
+      "pricing-table": {
+        "name": "Pristabel",
+        "eyebrow": "Overtekst",
+        "title": "Titel",
+        "subtitle": "Undertitel",
+        "plans": "Abonnementer",
+        "plans_item_name": "Navn",
+        "plans_item_price": "Pris",
+        "plans_item_period": "Periode",
+        "plans_item_highlight": "Fremhæv",
+        "plans_item_features": "Funktioner",
+        "plans_item_button": "Knap"
+      },
+      "comparison": {
+        "name": "Sammenligning",
+        "eyebrow": "Overtekst",
+        "title": "Titel",
+        "left_heading": "Overskrift for venstre kolonne",
+        "left_points": "Punkter i venstre kolonne",
+        "right_heading": "Overskrift for højre kolonne",
+        "right_points": "Punkter i højre kolonne"
+      },
+      "team": {
+        "name": "Team",
+        "eyebrow": "Overtekst",
+        "title": "Titel",
+        "members": "Medlemmer",
+        "members_item_name": "Navn",
+        "members_item_role": "Rolle",
+        "members_item_bio": "Bio",
+        "members_item_avatar": "Avatar"
+      },
+      "form": {
+        "name": "Formular",
+        "title": "Titel",
+        "text": "Tekst",
+        "fields": "Felter",
+        "fields_item_type": "Type",
+        "fields_item_type_option_text": "Tekst",
+        "fields_item_type_option_email": "E-mail",
+        "fields_item_type_option_tel": "Telefon",
+        "fields_item_type_option_textarea": "Tekstområde",
+        "fields_item_type_option_select": "Valgliste",
+        "fields_item_type_option_checkbox": "Afkrydsningsfelt",
+        "fields_item_label": "Etiket",
+        "fields_item_required": "Påkrævet",
+        "fields_item_options": "Valgmuligheder",
+        "submitLabel": "Tekst på send-knap",
+        "successMessage": "Succesbesked",
+        "redirect": "Omdiriger efter afsendelse",
+        "notifyEmails": "Notifikations-e-mails",
+        "consentText": "Samtykketekst"
+      },
+      "embed": {
+        "name": "Indlejret kode",
+        "code": "Kode",
+        "height": "Højde"
+      },
+      "html": {
+        "name": "Brugerdefineret HTML",
+        "html": "HTML",
+        "height": "Højde"
+      },
+      "course-grid": {
+        "name": "Kursusgitter",
+        "variant_option_grid": "Gitter",
+        "variant_option_list": "Liste",
+        "variant_option_carousel": "Karrusel",
+        "eyebrow": "Overtekst",
+        "title": "Titel",
+        "subtitle": "Undertitel",
+        "query": "Kurser, der skal vises",
+        "ctaLabel": "Knaptekst",
+        "emptyMessage": "Besked ved tom liste"
+      },
+      "course-catalog": {
+        "name": "Kursuskatalog",
+        "variant_option_grid": "Gitter",
+        "variant_option_list": "Liste",
+        "filters": "Filtre",
+        "filters_option_search": "Søgning",
+        "filters_option_type": "Type",
+        "filters_option_pricing": "Pris",
+        "filters_option_tag": "Tag",
+        "pageSize": "Kurser pr. side",
+        "ctaLabel": "Knaptekst",
+        "emptyMessage": "Besked ved tom liste"
+      },
+      "featured-course": {
+        "name": "Fremhævet kursus",
+        "courseSlug": "Kursus",
+        "label": "Etiket",
+        "ctaLabel": "Knaptekst"
+      },
+      "course-reviews": {
+        "name": "Kursusanmeldelser",
+        "variant_option_cards": "Kort",
+        "variant_option_wall": "Væg",
+        "title": "Titel",
+        "courseSlug": "Kursus",
+        "limit": "Grænse"
+      },
+      "instructor-cards": {
+        "name": "Underviserkort",
+        "eyebrow": "Overtekst",
+        "title": "Titel",
+        "source": "Kilde",
+        "source_option_all": "Alle",
+        "source_option_featured": "Fremhævede",
+        "limit": "Grænse"
+      },
+      "live-stats": {
+        "name": "Live-statistik",
+        "variant_option_row": "Række",
+        "variant_option_cards": "Kort",
+        "metrics": "Målinger, der skal vises",
+        "metrics_option_learners": "Kursister",
+        "metrics_option_courses": "Kurser",
+        "metrics_option_certificates": "Certifikater",
+        "metrics_option_rating": "Bedømmelse"
+      },
+      "posts": {
+        "name": "Opslag",
+        "variant_option_cards": "Kort",
+        "variant_option_joined": "Sammenføjet",
+        "variant_option_list": "Liste",
+        "eyebrow": "Overtekst",
+        "title": "Titel",
+        "query": "Opslag, der skal vises"
+      },
+      "course-hero": {
+        "name": "Kursus-hero",
+        "showBreadcrumb": "Vis brødkrumme",
+        "showFacts": "Vis kursusfakta",
+        "ctaLabel": "Knaptekst"
+      },
+      "course-curriculum": {
+        "name": "Kursusplan",
+        "title": "Titel",
+        "expandFirst": "Udvid første sektion"
+      },
+      "course-pricing": {
+        "name": "Kursuspris",
+        "ctaLabel": "Knaptekst",
+        "showDiscount": "Vis rabat"
+      },
+      "course-instructor": {
+        "name": "Kursusunderviser",
+        "title": "Titel"
+      },
+      "course-reviews-section": {
+        "name": "Sektion med kursusanmeldelser",
+        "title": "Titel",
+        "limit": "Grænse"
+      },
+      "course-chips": {
+        "name": "Kursus-chips",
+        "field": "Felt",
+        "field_option_skills": "Færdigheder",
+        "field_option_requirements": "Krav",
+        "field_option_goals": "Mål",
+        "title": "Titel"
+      },
+      "course-info": {
+        "name": "Kursusinfo",
+        "section": "Sektion",
+        "section_option_description": "Beskrivelse",
+        "section_option_certificate": "Certifikat",
+        "title": "Titel"
+      },
+      "course-glance": {
+        "name": "Kursus på et øjeblik",
+        "sticky": "Fast ved scroll",
+        "facts": "Fakta, der skal vises",
+        "facts_option_type": "Type",
+        "facts_option_level": "Niveau",
+        "facts_option_duration": "Varighed",
+        "facts_option_lessons": "Lektioner",
+        "facts_option_students": "Kursister",
+        "facts_option_certificate": "Certifikat",
+        "ctaLabel": "Knaptekst"
+      }
+    },
+    "inspector": {
+      "tab": {
+        "content": "Indhold",
+        "style": "Stil",
+        "advanced": "Avanceret"
+      },
+      "node": {
+        "section": "Sektion {number}",
+        "column": "Kolonne {number}"
+      },
+      "page_settings": "Sideindstillinger",
+      "locked": "Dette element er låst. Lås det op i lagpanelet for at redigere det.",
+      "variant": "Layout",
+      "variant_default": "Standard for temaet",
+      "remove": "Fjern",
+      "reorder": "Træk for at omarrangere",
+      "chrome": {
+        "header": "Sidehoved",
+        "footer": "Sidefod",
+        "announcement": "Meddelelseslinje",
+        "description": "Sidehoved, sidefod og meddelelseslinje deles på tværs af alle sider. Rediger dem i navigationspanelet.",
+        "open_navigation": "Åbn navigationsindstillinger"
+      },
+      "repeater": {
+        "add": "Tilføj element",
+        "item": "Element {number}"
+      },
+      "string_list": {
+        "add": "Tilføj element",
+        "item": "Element {number}"
+      },
+      "button": {
+        "add": "Tilføj knap",
+        "remove": "Fjern knap",
+        "default_label": "Knap",
+        "label": "Knaptekst",
+        "label_required": "Angiv en tekst til knappen.",
+        "link": "Knaplink",
+        "variant_label": "Stil",
+        "variant": {
+          "primary": "Primær",
+          "secondary": "Sekundær",
+          "tertiary": "Tertiær",
+          "accent": "Accent",
+          "light": "Lys",
+          "dark": "Mørk"
+        }
+      },
+      "link": {
+        "kind_label": "Linktype",
+        "choose_kind": "Vælg en linktype",
+        "choose_page": "Vælg en side",
+        "choose_course": "Vælg et kursus",
+        "page_label": "Side",
+        "course_label": "Kursus",
+        "clear": "Fjern link",
+        "kind": {
+          "page": "Side",
+          "course": "Kursus",
+          "post": "Opslag",
+          "url": "Webadresse",
+          "anchor": "Sektion på denne side",
+          "email": "E-mail",
+          "tel": "Telefon"
+        },
+        "error": {
+          "url": "Angiv en fuld webadresse, der starter med https://",
+          "anchor": "Brug bogstaver, tal, bindestreger eller understreger, og start med et bogstav.",
+          "email": "Angiv en gyldig e-mailadresse.",
+          "tel": "Angiv et gyldigt telefonnummer.",
+          "post": "Brug små bogstaver, tal og bindestreger.",
+          "page": "Vælg en side.",
+          "course": "Vælg et kursus."
+        }
+      },
+      "image": {
+        "choose": "Vælg billede",
+        "replace": "Udskift billede",
+        "remove": "Fjern",
+        "alt": "Alternativ tekst",
+        "alt_placeholder": "Beskriv billedet for skærmlæsere",
+        "alt_required": "Tilføj alternativ tekst, så billedet er tilgængeligt.",
+        "dialog_title": "Vælg et billede",
+        "dialog_description": "Vælg et billede fra dit mediebibliotek, eller upload et nyt.",
+        "tab_library": "Mediebibliotek",
+        "tab_upload": "Upload",
+        "library_empty": "Ingen billeder i dit mediebibliotek endnu. Upload et for at komme i gang.",
+        "select": "Vælg billede",
+        "drop": "Træk og slip et billede her, eller klik for at vælge et",
+        "uploading": "Uploader billede...",
+        "upload_failed": "Billedet kunne ikke uploades. Prøv igen.",
+        "file_rejected": "Filen er ikke et billede eller er for stor."
+      },
+      "icon": {
+        "choose": "Vælg et ikon"
+      },
+      "course": {
+        "choose": "Vælg et kursus"
+      },
+      "rich_text": {
+        "toolbar": "Tekstformatering",
+        "bold": "Fed",
+        "italic": "Kursiv",
+        "bulleted_list": "Punktliste",
+        "numbered_list": "Nummereret liste",
+        "link": "Link",
+        "link_url": "Linkadresse",
+        "apply_link": "Anvend link",
+        "unlink": "Fjern link"
+      },
+      "course_query": {
+        "source_label": "Kurser fra",
+        "source": {
+          "all": "Alle udgivne kurser",
+          "featured": "Fremhævede kurser",
+          "tag": "Et tag",
+          "type": "En kursustype",
+          "picked": "Håndvalgte kurser"
+        },
+        "tag": "Tag-slug",
+        "tag_placeholder": "for eksempel data-science",
+        "tag_invalid": "Brug små bogstaver, tal og enkelte bindestreger.",
+        "type_label": "Kursustype",
+        "type_placeholder": "Vælg en kursustype",
+        "type": {
+          "SELF_PACED": "Selvstudie",
+          "LIVE_CLASS": "Live-undervisning",
+          "COMPLIANCE": "Compliance",
+          "PUBLIC": "Offentlig"
+        },
+        "sort_label": "Sortér efter",
+        "sort": {
+          "featured": "Fremhævede først",
+          "newest": "Nyeste først",
+          "title": "Titel",
+          "price": "Pris"
+        },
+        "limit": "Antal kurser",
+        "fields_label": "Kortdetaljer",
+        "field": {
+          "image": "Billede",
+          "tag": "Tag",
+          "description": "Beskrivelse",
+          "duration": "Varighed",
+          "chips": "Færdigheder",
+          "level": "Niveau",
+          "price": "Pris",
+          "rating": "Bedømmelse"
+        },
+        "picked_label": "Valgte kurser",
+        "picked_empty": "Ingen kurser valgt endnu. Søg nedenfor, og tilføj dem, du vil vise.",
+        "picked_search": "Søg efter kurser",
+        "picked_no_results": "Ingen matchende kurser.",
+        "picked_save_failed": "De valgte kurser kunne ikke gemmes. Prøv igen."
+      },
+      "style": {
+        "inherit": "Arv fra sektion",
+        "columns": "Kolonner",
+        "column_layout": "Kolonnelayout",
+        "background_label": "Baggrund",
+        "background": {
+          "none": "Ingen",
+          "surface": "Overflade",
+          "accent": "Accent",
+          "dark": "Mørk",
+          "image": "Billede"
+        },
+        "overlay": "Billedoverlay: {percent}%",
+        "overlay_label": "Styrke på billedoverlay",
+        "padding": "Lodret afstand",
+        "spacing": {
+          "none": "Ingen",
+          "sm": "Lille",
+          "md": "Mellem",
+          "lg": "Stor",
+          "xl": "Ekstra stor"
+        },
+        "width_label": "Bredde",
+        "width": {
+          "contained": "Indrammet",
+          "wide": "Bred",
+          "full": "Fuld bredde"
+        },
+        "animation_label": "Animation",
+        "animation": {
+          "none": "Ingen",
+          "fade": "Fade ind",
+          "slide-up": "Glid op"
+        },
+        "decoration_label": "Dekoration",
+        "decoration": {
+          "none": "Ingen",
+          "glow": "Glød",
+          "grid": "Gitter",
+          "dots": "Prikker",
+          "aurora": "Nordlys"
+        }
+      },
+      "breakpoint": {
+        "editing": "Redigerer til",
+        "desktop": "Computer",
+        "tablet": "Tablet",
+        "mobile": "Mobil",
+        "overridden": "Tilsidesat for {breakpoint}",
+        "reset": "Nulstil tilsidesættelsen for {breakpoint}"
+      },
+      "advanced": {
+        "anchor": "Anker-ID",
+        "anchor_placeholder": "for eksempel priser",
+        "anchor_help": "Link til dette element fra en knap eller menu med #anker-id.",
+        "anchor_invalid": "Brug bogstaver, tal, bindestreger eller understreger, og start med et bogstav.",
+        "visibility": "Synlighed",
+        "hide_on": {
+          "desktop": "Skjul på computer",
+          "tablet": "Skjul på tablet",
+          "mobile": "Skjul på mobil"
+        }
+      },
+      "post_query": {
+        "source_label": "Opslag fra",
+        "source": {
+          "latest": "Seneste opslag",
+          "tag": "Et tag",
+          "picked": "Håndvalgte opslag"
+        },
+        "tag": "Tag-slug",
+        "tag_placeholder": "for eksempel produktnyheder",
+        "tag_invalid": "Brug små bogstaver, tal og enkelte bindestreger.",
+        "sort_label": "Sortér efter",
+        "sort": {
+          "newest": "Nyeste først",
+          "title": "Titel"
+        },
+        "limit": "Antal opslag",
+        "fields_label": "Kortdetaljer",
+        "field": {
+          "cover": "Forside",
+          "excerpt": "Uddrag",
+          "readTime": "Læsetid",
+          "author": "Forfatter",
+          "date": "Dato"
+        },
+        "picked_label": "Valgte opslag",
+        "picked_empty": "Ingen opslag valgt endnu. Søg nedenfor, og tilføj dem, du vil vise.",
+        "picked_search": "Søg i udgivne opslag",
+        "picked_no_results": "Ingen matchende udgivne opslag.",
+        "picked_save_failed": "De valgte opslag kunne ikke gemmes. Prøv igen."
+      }
+    },
+    "nav": {
+      "title": "Websted"
+    },
+    "snackbar": {
+      "page_created": "Side oprettet",
+      "page_deleted": "Side slettet",
+      "page_updated": "Side opdateret",
+      "published": "Websted udgivet",
+      "restored": "Versionen er gendannet til dine kladder. Intet blev udgivet.",
+      "redirects_saved": "Omdirigeringer gemt"
+    },
+    "manage": {
+      "title": "Websted",
+      "subtitle": "Administrer dine sider, opslag, omdirigeringer, formularindsendelser og versionshistorik.",
+      "view_site": "Se websted",
+      "open_builder": "Åbn builder",
+      "search_placeholder": "Find en side",
+      "load_failed": "Vi kunne ikke indlæse dit websted",
+      "no_results": "Ingen sider matcher din søgning.",
+      "copy_title": "{title} (kopi)",
+      "page_limit": "Dit websted har nået grænsen på {count} sider. Slet en side for at tilføje en ny.",
+      "tabs": {
+        "pages": "Sider",
+        "posts": "Opslag",
+        "forms": "Formularer",
+        "history": "Historik",
+        "redirects": "Omdirigeringer",
+        "templates": "Skabeloner"
+      },
+      "landing_banner": {
+        "title": "Prøv den nye Site Builder",
+        "description": "Design dit offentlige websted med træk-og-slip-blokke, flere sider, formularer og versionshistorik.",
+        "cta": "Åbn Site Builder"
+      },
+      "plan_notice": {
+        "title": "Brugerdefinerede sider er en del af det betalte abonnement",
+        "description": "Din startside og systemsider er inkluderet. Opgrader for at tilføje brugerdefinerede sider, formularer og længere versionshistorik."
+      },
+      "empty": {
+        "title": "Ingen sider endnu",
+        "description": "Åbn buildern for at begynde at designe dit websted."
+      },
+      "status": {
+        "all": "Alle statusser",
+        "published": "Udgivet",
+        "changed": "Ændret",
+        "draft": "Kladde"
+      },
+      "columns": {
+        "page": "Side",
+        "path": "Sti",
+        "status": "Status",
+        "last_edited": "Sidst redigeret",
+        "nav": "I navigation",
+        "actions": "Handlinger"
+      },
+      "kinds": {
+        "HOME": "Systemside · Startside",
+        "CUSTOM": "Brugerdefineret side",
+        "COURSE_TEMPLATE": "Systemside · Kursusskabelon",
+        "CATALOG": "Systemside · Kursuskatalog",
+        "NOT_FOUND": "Systemside · Ikke fundet",
+        "POST_TEMPLATE": "Systemside · Opslagsskabelon"
+      },
+      "actions": {
+        "edit": "Rediger i builder",
+        "settings": "Sideindstillinger",
+        "duplicate": "Dupliker",
+        "delete": "Slet",
+        "cancel": "Annuller",
+        "save": "Gem",
+        "retry": "Prøv igen",
+        "close": "Luk"
+      },
+      "add_page": {
+        "cta": "Tilføj side",
+        "title": "Tilføj side",
+        "description": "Opret en tom side. Du kan designe den i buildern bagefter.",
+        "title_placeholder": "Om os",
+        "slug_placeholder": "om-os",
+        "slug_hint": "Små bogstaver, tal og bindestreger. Brug / til indlejrede stier, som bootcamps/data.",
+        "submit": "Opret side",
+        "errors": {
+          "title_required": "Angiv en sidetitel"
+        }
+      },
+      "fields": {
+        "title": "Sidetitel",
+        "slug": "Side-URL"
+      },
+      "slug_errors": {
+        "required": "Angiv en side-URL",
+        "invalid": "Brug små bogstaver, tal og bindestreger, adskilt af / for indlejrede stier",
+        "reserved": "Denne URL er reserveret af platformen",
+        "taken": "En anden side bruger allerede denne URL"
+      },
+      "settings": {
+        "title": "Sideindstillinger",
+        "description": "Opdater sidens titel, URL, udseende i søgning og synlighed.",
+        "slug_locked": "Systemsider beholder deres URL.",
+        "create_redirect": "Omdiriger den gamle URL til den nye",
+        "seo_title": "Søgetitel",
+        "seo_description": "Søgebeskrivelse",
+        "canonical_url": "Kanonisk URL",
+        "noindex": "Skjul denne side for søgemaskiner",
+        "show_in_nav": "Vis i navigation",
+        "access": "Hvem kan se denne side",
+        "access_learners_hint": "Kun indloggede kursister på dit akademi kan åbne denne side.",
+        "errors": {
+          "canonical": "Kanonisk URL skal starte med https://"
+        }
+      },
+      "access": {
+        "public": "Alle",
+        "learners": "Kun kursister"
+      },
+      "delete": {
+        "title": "Slet side",
+        "description": "\"{title}\" fjernes fra dit websted. Det kan ikke fortrydes."
+      },
+      "switch_banner": {
+        "title": "Skift til den nye Site Builder",
+        "description": "Vi omdanner din nuværende landingsside til et redigerbart websted. Din landingsside forbliver live, indtil du udgiver, og derefter administreres den fra Site Builder.",
+        "cta": "Skift til Site Builder"
+      }
+    },
+    "redirects": {
+      "description": "Send besøgende fra en gammel sti til en ny side eller en https-URL. Brug 301 til permanente flytninger og 302 til midlertidige.",
+      "add": "Tilføj omdirigering",
+      "remove": "Fjern omdirigering",
+      "from": "Fra sti",
+      "to": "Til sti eller URL",
+      "type": {
+        "permanent": "301 Permanent",
+        "temporary": "302 Midlertidig"
+      },
+      "empty": {
+        "title": "Ingen omdirigeringer",
+        "description": "Omdirigeringer sørger for, at gamle links virker, når du omdøber eller fjerner sider."
+      },
+      "errors": {
+        "too_many": "Du kan højst have {count} omdirigeringer",
+        "duplicate": "Denne sti er allerede omdirigeret",
+        "from_invalid": "Start med / og brug bogstaver, tal, bindestreger eller skråstreger. Reserverede stier kan ikke bruges.",
+        "to_invalid": "Brug en sti på dette websted, der starter med /, eller en https://-URL"
+      }
+    },
+    "forms": {
+      "export_failed": "Kunne ikke eksportere indsendelser",
+      "export_csv": "Eksportér CSV",
+      "deleted_page": "Slettet side",
+      "filters": {
+        "all_pages": "Alle sider",
+        "all_forms": "Alle formularer"
+      },
+      "empty": {
+        "title": "Ingen indsendelser endnu",
+        "description": "Svar fra formularblokke på dit websted vises her. Nye e-mailadresser bliver også til kontakter i din målgruppe."
+      },
+      "columns": {
+        "received": "Modtaget",
+        "page": "Side",
+        "submission": "Indsendelse"
+      },
+      "detail": {
+        "title": "Indsendelse",
+        "yes": "Ja",
+        "no": "Nej",
+        "page": "Side"
+      }
+    },
+    "history": {
+      "description": "Hver udgivelse opretter en version. Når du gendanner en, kopieres den til dine kladder, og den udgives aldrig automatisk.",
+      "retention_basic": "Versioner gemmes i 7 dage på dit abonnement.",
+      "retention_paid": "Versioner gemmes i 1 år.",
+      "default_label": "Udgivet version",
+      "changed_pages": "Ændrede sider: {count}",
+      "preview": "Forhåndsvisning",
+      "restore": "Gendan til kladde",
+      "load_more": "Indlæs flere",
+      "empty": {
+        "title": "Ingen versioner endnu",
+        "description": "Versioner vises her, når du har udgivet dit websted."
+      },
+      "preview_summary": "{changed} af {total} sider er ændret i denne version.",
+      "deleted_pages": "{count} ændrede side(r) er siden blevet slettet og springes over.",
+      "restore_note": "Gendannelse erstatter dine nuværende kladder for disse sider. Dit udgivne websted forbliver uændret, indtil du udgiver.",
+      "confirm": {
+        "title": "Gendan denne version?",
+        "description": "Dine kladder erstattes med versionen fra {date}. Intet udgives, før du udgiver igen."
+      }
+    },
+    "canvas": {
+      "section": "Sektion",
+      "column": "Kolonne",
+      "block": "Blok",
+      "paid_block": "Blok i betalt abonnement",
+      "insert_here": "Indsæt sektion her",
+      "empty": {
+        "title": "Denne side er tom",
+        "description": "Tilføj en sektion, eller vælg en blok fra panelet til venstre for at komme i gang.",
+        "cta": "Tilføj en sektion"
+      },
+      "toolbar": {
+        "label": "Blokhandlinger",
+        "drag": "Træk for at flytte",
+        "move_up": "Flyt op",
+        "move_down": "Flyt ned",
+        "duplicate": "Dupliker",
+        "select_parent": "Vælg overordnet",
+        "hide_on_device": "Skjul på denne enhed",
+        "delete": "Slet"
+      },
+      "chrome": {
+        "announcement": "Meddelelseslinje",
+        "header": "Sidehoved",
+        "footer": "Sidefod"
+      }
+    },
+    "editor": {
+      "title": "Site Builder",
+      "close": "Luk editor",
+      "pages": "Sider",
+      "manage_pages": "Administrer sider",
+      "undo": "Fortryd",
+      "redo": "Gentag",
+      "preview": "Forhåndsvisning",
+      "load_error": {
+        "title": "Kunne ikke åbne editoren",
+        "retry": "Prøv igen"
+      },
+      "status": {
+        "saving": "Gemmer…",
+        "saved": "Alle ændringer gemt",
+        "offline": "Offline, ændringer gemmes lokalt",
+        "conflict": "Forældet",
+        "error": "Kunne ikke gemme"
+      },
+      "device": {
+        "label": "Forhåndsvisningsenhed",
+        "desktop": "Computer",
+        "tablet": "Tablet",
+        "mobile": "Mobil"
+      },
+      "zoom": {
+        "label": "Zoom",
+        "fit": "Tilpas"
+      },
+      "course_preview": {
+        "label": "Forhåndsvis med",
+        "placeholder": "Vælg et kursus",
+        "empty": "Udgiv et kursus for at forhåndsvise rigtige kursusdata"
+      },
+      "checks": {
+        "label": "Kontroller",
+        "title": "Udgivelseskontrol",
+        "description": "Problemer her kan blokere udgivelsen eller skade dit websted.",
+        "loading": "Kører kontroller…",
+        "all_clear": "Ingen problemer fundet"
+      },
+      "conflict": {
+        "message": "Denne side blev ændret et andet sted. Genindlæs for at fortsætte fra den nyeste version.",
+        "reload": "Genindlæs side"
+      },
+      "offline": {
+        "message": "Du er offline. Dine ændringer gemmes i denne browser og bliver gemt, når forbindelsen vender tilbage.",
+        "retry": "Prøv igen nu"
+      },
+      "error": {
+        "message": "Dine seneste ændringer kunne ikke gemmes: {message}",
+        "invalid_setting": "en indstilling i {location} er ikke gyldig",
+        "invalid_draft": "en indstilling på denne side er ikke gyldig"
+      },
+      "backup": {
+        "message": "Der blev fundet ugemte ændringer fra en tidligere session i denne browser.",
+        "discard": "Kassér",
+        "restore": "Gendan"
+      },
+      "publish": {
+        "button": "Udgiv",
+        "title": "Udgiv websted",
+        "description": "Når du udgiver, bliver dine kladdesider synlige for besøgende.",
+        "blocked": "Ret {count, plural, one {# fejl} other {# fejl}}, før du udgiver.",
+        "warnings": "{count, plural, one {# advarsel} other {# advarsler}} fundet. Du kan stadig udgive.",
+        "all_pages": "Udgiv alle sider",
+        "label": "Versionsnavn (valgfrit)",
+        "label_placeholder": "f.eks. Forårslancering",
+        "confirm": "Udgiv nu"
+      }
+    },
+    "checks": {
+      "code": {
+        "BROKEN_PAGE_LINK": "Et link peger på en side, der ikke findes",
+        "BROKEN_COURSE_LINK": "Et link peger på et kursus, der ikke findes",
+        "BROKEN_ANCHOR_LINK": "Et link peger på et anker, der ikke findes",
+        "MISSING_ALT_TEXT": "Et billede mangler alternativ tekst",
+        "FORM_WITHOUT_FIELDS": "En formular har ingen felter",
+        "FORM_FIELD_INCOMPLETE": "Et formularfelt har ingen etiket, eller et rullemenufelt har ingen valgmuligheder",
+        "PLAN_GATED_BLOCK": "En blok kræver et betalt abonnement",
+        "PLAN_GATED_THEME": "Dette tema kræver et betalt abonnement",
+        "PLAN_GATED_PAGES": "Du har flere sider, end dit abonnement tillader",
+        "EMPTY_SEO_DESCRIPTION": "En side har ingen SEO-beskrivelse",
+        "PICKED_COURSE_UNAVAILABLE": "Et håndvalgt kursus er ikke tilgængeligt",
+        "FORM_WITHOUT_RECIPIENT": "En formular har ingen modtager af notifikationer",
+        "BROKEN_POST_LINK": "Et link peger på et opslag, der ikke er udgivet",
+        "POSTS_HOME_MISSING": "Siden, der viser dine opslag, findes ikke",
+        "PICKED_POST_UNAVAILABLE": "Et håndvalgt opslag er ikke tilgængeligt"
+      }
+    },
+    "rail": {
+      "label": "Editorværktøjer",
+      "tabs": {
+        "add": "Tilføj",
+        "layers": "Lag",
+        "pages": "Sider",
+        "theme": "Tema",
+        "navigation": "Navigation",
+        "assets": "Filer"
+      },
+      "collapse": "Skjul panelet {panel}",
+      "add": {
+        "heading": "Tilføj",
+        "search_placeholder": "Søg efter blokke... ( / )",
+        "search_label": "Søg efter blokke",
+        "empty_search": "Ingen blokke matcher “{query}”.",
+        "upgrade_required": "Denne blok er en del af et betalt abonnement. Opgrader for at tilføje den til din side.",
+        "locked": "Betalt abonnement",
+        "layout": {
+          "section": "Sektion",
+          "columns": "Kolonner {count}"
+        },
+        "groups": {
+          "layout": "Layout",
+          "basic": "Grundlæggende",
+          "marketing": "Marketing",
+          "academy": "Akademidata",
+          "course-template": "Kursussideskabelon"
+        }
+      },
+      "layers": {
+        "heading": "Lag",
+        "editing_on": "Redigerer {device}",
+        "device": {
+          "desktop": "computer",
+          "tablet": "tablet",
+          "mobile": "mobil"
+        },
+        "show_on": "Vis på {device}",
+        "hide_on": "Skjul på {device}",
+        "lock": "Lås",
+        "unlock": "Lås op",
+        "more_actions": "Flere handlinger for {name}",
+        "move_up": "Flyt op",
+        "move_down": "Flyt ned",
+        "duplicate": "Dupliker",
+        "section": "Sektion {index}",
+        "column": "Kolonne {index}",
+        "drag": "Træk for at flytte {name}",
+        "collapse": "Skjul {name}",
+        "expand": "Udvid {name}",
+        "empty_title": "Denne side er tom",
+        "empty_description": "Tilføj en sektion eller en blok fra panelet Tilføj, så vises den her."
+      },
+      "assets": {
+        "heading": "Filer",
+        "upload": "Upload",
+        "uploading": "Uploader...",
+        "search_placeholder": "Søg efter billeder...",
+        "search_label": "Søg efter billeder",
+        "hint": "Klik på et billede for at kopiere dets URL.",
+        "copied": "Billed-URL kopieret",
+        "copy_failed": "Kunne ikke kopiere URL'en",
+        "upload_failed": "Billedet kunne ikke uploades. Prøv igen.",
+        "uploaded": "Billede uploadet",
+        "file_rejected": "Denne fil er for stor eller er ikke et billede.",
+        "empty_search": "Ingen billeder matcher din søgning.",
+        "empty_title": "Ingen billeder endnu",
+        "empty_description": "Upload et billede for at tilføje det til dit mediebibliotek.",
+        "copy_url": "Kopiér billed-URL",
+        "copy_url_for": "Kopiér URL for {name}",
+        "load_more": "Indlæs flere"
+      }
+    },
+    "pages": {
+      "heading": "Sider",
+      "add_page": "Tilføj side",
+      "empty": "Ingen sider endnu.",
+      "system_page": "Systemside",
+      "status": {
+        "draft": "Kladde",
+        "published": "Udgivet",
+        "changed": "Ændret"
+      },
+      "more_actions": "Flere handlinger for {name}",
+      "settings": "Sideindstillinger",
+      "duplicate": "Dupliker",
+      "delete": {
+        "title": "Slet side?",
+        "description": "{title} og dets kladdeindhold slettes. Besøgende kan ikke længere åbne den. Det kan ikke fortrydes."
+      },
+      "add": {
+        "title": "Tilføj side",
+        "description": "Opret en ny side på dit websted. Du kan designe den lige bagefter.",
+        "copy_title": "{title} kopi",
+        "slug_helper": "URL'en udfyldes ud fra titlen.",
+        "start_from": "Start fra",
+        "blank": "Tom side",
+        "duplicate": "Dupliker en eksisterende side",
+        "duplicate_source": "Side, der skal duplikeres",
+        "plan_paid": "Ekstra sider kræver et betalt abonnement.",
+        "upgrade": "Opgrader",
+        "plan_limit": "Dit websted kan højst have {count} sider.",
+        "create": "Opret side"
+      }
+    },
+    "page_settings": {
+      "saved": "Sideindstillinger gemt",
+      "title": "Sidetitel",
+      "slug": "URL-sti",
+      "slug_locked": "Systemsider beholder deres URL, fordi platformen linker til dem.",
+      "create_redirect": "Opret en omdirigering fra {path}",
+      "show_in_nav": "Vis i navigation",
+      "general": {
+        "legend": "Side"
+      },
+      "access": {
+        "label": "Hvem kan se denne side",
+        "public": "Alle",
+        "public_description": "Alle med linket kan åbne den.",
+        "learners": "Kun kursister",
+        "learners_description": "Kun indloggede kursister kan åbne den.",
+        "learners_paid": "Sider kun for kursister kræver et betalt abonnement.",
+        "home_public_only": "Startsiden skal forblive offentlig."
+      },
+      "seo": {
+        "legend": "Søgning og deling",
+        "preview_label": "Forhåndsvisning af søgeresultat",
+        "preview_title_placeholder": "Sidetitel",
+        "preview_description_placeholder": "Tilføj en beskrivelse, så søgemaskiner kan vise et resumé af denne side.",
+        "title": "SEO-titel",
+        "description": "SEO-beskrivelse",
+        "og_image": "Billede til deling på sociale medier",
+        "og_image_description": "Vises, når siden deles på sociale netværk.",
+        "noindex": "Skjul for søgemaskiner",
+        "noindex_description": "Tilføjer et noindex-tag, så søgemaskiner springer denne side over.",
+        "canonical": "Kanonisk URL",
+        "canonical_description": "Angiv kun denne, hvis det samme indhold findes på en anden adresse. Skal starte med https://."
+      },
+      "errors": {
+        "title_required": "Angiv en sidetitel.",
+        "title_too_long": "Brug højst 120 tegn.",
+        "slug_required": "Angiv en URL-sti.",
+        "slug_invalid": "Brug små bogstaver, tal og bindestreger, adskilt af / for undersider.",
+        "slug_reserved": "Denne sti er reserveret af platformen.",
+        "slug_duplicate": "En anden side bruger allerede denne sti.",
+        "seo_title_too_long": "Brug højst 70 tegn.",
+        "seo_description_too_long": "Brug højst 320 tegn.",
+        "canonical_https": "Den kanoniske URL skal starte med https://."
+      }
+    },
+    "theme": {
+      "heading": "Tema",
+      "pro_badge": "Pro",
+      "upgrade": "Opgrader",
+      "upgrade_required": "Brugerdefinerede temaer og stiltilsidesættelser er tilgængelige på betalte abonnementer. Opgrader for at låse dem op.",
+      "reset_all": "Nulstil alle tilsidesættelser",
+      "reset_token": "Nulstil {label}",
+      "status": {
+        "idle": "Opdateret",
+        "saving": "Gemmer…",
+        "saved": "Gemt",
+        "offline": "Offline, ændringer synkroniseres",
+        "conflict": "Konflikt, genindlæs for at fortsætte",
+        "error": "Kunne ikke gemme"
+      },
+      "presets": {
+        "legend": "Forudindstilling",
+        "description": "Vælg et udgangspunkt. Alle blokke læser temaet, så dit indhold aldrig ændres, når udseendet gør.",
+        "names": {
+          "minimal": "Minimal",
+          "bold": "Dristig",
+          "classic": "Klassisk",
+          "saas": "SaaS",
+          "tech": "Tech",
+          "studio": "Studio",
+          "corporate": "Erhverv",
+          "terminal": "Terminal",
+          "editorial": "Redaktionel",
+          "vibrant": "Livlig",
+          "quartz": "Kvarts",
+          "custom": "Brugerdefineret"
+        }
+      },
+      "base": {
+        "label": "Baseret på",
+        "description": "Den forudindstilling, dit brugerdefinerede tema starter fra. Dine tilsidesættelser bevares, når du ændrer den."
+      },
+      "global_style": {
+        "legend": "Global stil",
+        "description": "Tilsidesættelser gælder oven på forudindstillingen og opdaterer lærredet live. Lad et felt stå tomt for at bruge temaets standard.",
+        "overrides_count": "{count} tilsidesættelser",
+        "defaults": "Temaets standarder",
+        "locked": "Stiltilsidesættelser kræver et betalt abonnement."
+      },
+      "colors": {
+        "legend": "Farver",
+        "tokens": {
+          "accent": "Accent",
+          "accent_fg": "Tekst på accent",
+          "bg": "Sidebaggrund",
+          "bg_section": "Sektionsbaggrund",
+          "card": "Kort",
+          "fg": "Tekst",
+          "fg_muted": "Dæmpet tekst",
+          "border": "Kant",
+          "button_primary_bg": "Primær knap",
+          "button_primary_fg": "Tekst på primær knap",
+          "dark_bg": "Baggrund for mørk sektion",
+          "dark_fg": "Tekst i mørk sektion"
+        }
+      },
+      "color": {
+        "theme_default": "Temaets standard",
+        "invalid": "Brug en hex-farve som #1a2b3c."
+      },
+      "fonts": {
+        "legend": "Typografi",
+        "heading": "Overskriftsskrifttype",
+        "body": "Brødtekstskrifttype",
+        "mono": "Monospace-skrifttype"
+      },
+      "font": {
+        "inherited": "Nedarvet",
+        "theme_default": "Temaets standard ({family})"
+      },
+      "shape": {
+        "legend": "Form",
+        "card_radius": "Kortenes hjørner",
+        "pill_radius": "Hjørner på knapper og piller"
+      },
+      "radius": {
+        "options": {
+          "none": "Ingen",
+          "sm": "SM",
+          "md": "MD",
+          "lg": "LG",
+          "xl": "XL",
+          "full": "Fuld"
+        }
+      },
+      "spacing": {
+        "legend": "Afstand",
+        "section": "Sektionsafstand",
+        "options": {
+          "compact": "Kompakt",
+          "comfortable": "Behagelig",
+          "spacious": "Rummelig"
+        }
+      }
+    },
+    "navigation": {
+      "heading": "Navigation",
+      "status": {
+        "idle": "Opdateret",
+        "saving": "Gemmer…",
+        "saved": "Gemt",
+        "offline": "Offline, ændringer synkroniseres",
+        "conflict": "Konflikt, genindlæs for at fortsætte",
+        "error": "Kunne ikke gemme"
+      },
+      "reorder": "Omarranger",
+      "reorder_hint": "Træk for at omarrangere, eller brug piletasterne",
+      "remove": "Fjern",
+      "error": {
+        "required": "Dette felt er påkrævet.",
+        "min_items": "Tilføj mindst ét element.",
+        "https": "Linket skal starte med https://",
+        "email": "Angiv en gyldig e-mailadresse.",
+        "invalid": "Denne værdi er ikke gyldig."
+      },
+      "entry": {
+        "label": "Etiket",
+        "description": "Beskrivelse (valgfri)",
+        "link": "Link",
+        "untitled": "Unavngivet link",
+        "new": "Nyt link"
+      },
+      "header": {
+        "title": "Sidehoved",
+        "logo_text": "Logotekst",
+        "logo_image": "Logobillede",
+        "sticky": "Hold sidehovedet fast under scroll",
+        "transparent": "Gennemsigtigt over hero",
+        "transparent_hint": "Sidehovedet ligger oven på den første sektion, indtil den besøgende scroller.",
+        "items": {
+          "label": "Menupunkter",
+          "untitled": "Unavngivet punkt",
+          "empty": "Ingen menupunkter endnu.",
+          "add": "Tilføj menupunkt",
+          "new": "Nyt punkt"
+        },
+        "item": {
+          "label": "Etiket",
+          "kind": "Type",
+          "link": "Link",
+          "kinds": {
+            "link": "Link",
+            "dropdown": "Rullemenu",
+            "mega": "Megamenu"
+          }
+        },
+        "dropdown": {
+          "link": "Etiketlink (valgfrit)",
+          "children": "Links i rullemenu",
+          "add_child": "Tilføj link i rullemenu"
+        },
+        "mega": {
+          "columns": "Kolonner",
+          "new_column": "Ny kolonne",
+          "untitled_column": "Unavngivet kolonne",
+          "entry_count": "{count} links",
+          "heading": "Kolonneoverskrift",
+          "heading_link": "Overskriftslink (valgfrit)",
+          "entries": "Links",
+          "add_entry": "Tilføj link",
+          "add_column": "Tilføj kolonne",
+          "more_toggle": "Vis et \"mere\"-link",
+          "more_label": "\"Mere\"-etiket",
+          "more_link": "\"Mere\"-link",
+          "more_default": "Se alle",
+          "promo_toggle": "Vis et kampagnepanel",
+          "promo_default_title": "Udvalgt",
+          "promo_title": "Kampagnetitel",
+          "promo_text": "Kampagnetekst",
+          "promo_button_toggle": "Kampagneknap",
+          "promo_button_label": "Knaptekst",
+          "promo_button_link": "Knaplink",
+          "promo_button_default": "Læs mere"
+        },
+        "secondary": {
+          "toggle": "Sekundært link",
+          "label": "Etiket for sekundært link",
+          "link": "Mål for sekundært link",
+          "default": "Log ind"
+        },
+        "cta": {
+          "toggle": "Call-to-action-knap",
+          "label": "Knaptekst",
+          "link": "Knaplink",
+          "variant": "Knapstil",
+          "default": "Kom i gang",
+          "variants": {
+            "primary": "Primær",
+            "secondary": "Sekundær",
+            "tertiary": "Tertiær",
+            "accent": "Accent",
+            "light": "Lys",
+            "dark": "Mørk"
+          }
+        }
+      },
+      "announcement": {
+        "title": "Meddelelseslinje",
+        "enabled": "Vis meddelelseslinjen",
+        "badge": "Badge",
+        "text": "Besked",
+        "link_label": "Linktekst",
+        "link": "Link",
+        "tone": "Tone",
+        "dismissible": "Besøgende kan lukke den",
+        "tones": {
+          "dark": "Mørk",
+          "accent": "Accent",
+          "light": "Lys"
+        }
+      },
+      "footer": {
+        "title": "Sidefod",
+        "tagline": "Brandets slogan",
+        "copyright": "Copyright-tekst",
+        "socials": "Sociale links",
+        "social_platform": "Platform",
+        "social_url": "Profil-URL",
+        "add_social": "Tilføj socialt link",
+        "columns": "Linkkolonner",
+        "column_new": "Ny kolonne",
+        "column_untitled": "Unavngivet kolonne",
+        "column_link_count": "{count} links",
+        "column_heading": "Kolonneoverskrift",
+        "column_links": "Links",
+        "add_link": "Tilføj link",
+        "add_column": "Tilføj kolonne",
+        "link_untitled": "Unavngivet link",
+        "link_new": "Nyt link",
+        "link_label": "Etiket",
+        "link_link": "Link",
+        "column_cta_toggle": "Kolonneknap",
+        "column_cta_label": "Knaptekst",
+        "column_cta_link": "Knaplink",
+        "column_cta_default": "Kontakt os",
+        "bottom_text": "Tekst i bundlinjen",
+        "bottom_links": "Links i bundlinjen",
+        "platforms": {
+          "instagram": "Instagram",
+          "x": "X",
+          "linkedin": "LinkedIn",
+          "facebook": "Facebook",
+          "youtube": "YouTube",
+          "github": "GitHub",
+          "tiktok": "TikTok",
+          "website": "Websted"
+        }
+      },
+      "cookie": {
+        "title": "Cookiebanner",
+        "enabled": "Vis cookiebanneret",
+        "banner_title": "Titel",
+        "text": "Besked",
+        "privacy_link": "Link til privatlivspolitik"
+      },
+      "floating_contact": {
+        "title": "Svævende kontakt",
+        "enabled": "Vis den svævende kontaktknap",
+        "channel": "Kanal",
+        "link": "Link",
+        "label": "Knaptekst",
+        "channels": {
+          "whatsapp": "WhatsApp",
+          "phone": "Telefon",
+          "link": "Link"
+        }
+      },
+      "profile": {
+        "title": "Webstedsprofil",
+        "name": "Webstedets navn",
+        "description": "Beskrivelse",
+        "email": "Kontakt-e-mail",
+        "phone": "Telefon",
+        "logo": "Logo-URL",
+        "same_as": "Profillinks (sameAs)",
+        "add_same_as": "Tilføj profillink",
+        "address": {
+          "title": "Adresse",
+          "street": "Vej",
+          "locality": "By",
+          "region": "Region eller stat",
+          "postalCode": "Postnummer",
+          "country": "Land"
+        }
+      }
+    },
+    "migration": {
+      "course_page_title": "Kursus",
+      "not_found_page_title": "Siden blev ikke fundet",
+      "not_found_title": "Siden blev ikke fundet",
+      "not_found_text": "Den side, du leder efter, findes ikke eller er flyttet.",
+      "not_found_button": "Tilbage til forsiden"
+    },
+    "kits": {
+      "form": {
+        "name": "Dit navn",
+        "email": "E-mailadresse",
+        "message": "Besked"
+      },
+      "career": {
+        "hero": {
+          "primary": "Se uddannelser",
+          "secondary": "Tal med en rådgiver",
+          "eyebrow": "Karriereskifte-uddannelser",
+          "title": "Lær de færdigheder, arbejdsgivere ansætter efter",
+          "text": "Live-hold, rigtige projekter og et karriereteam, der følger dig, til du får jobbet.",
+          "stat1_value": "12 uger",
+          "stat1_label": "Til jobparat",
+          "stat2_value": "1:1",
+          "stat2_label": "Mentorsessioner",
+          "stat3_value": "Karriere",
+          "stat3_label": "Støtte efter endt uddannelse"
+        },
+        "courses": {
+          "title": "Vores uddannelser"
+        },
+        "steps": {
+          "title": "Sådan fungerer det",
+          "s1_title": "Vælg en uddannelse",
+          "s1_text": "Sammenlign uddannelser, og vælg den vej, der passer til dit mål.",
+          "s2_title": "Lær sammen med et hold",
+          "s2_text": "Studér live med en mentor og holdkammerater, og byg projekter til din portefølje.",
+          "s3_title": "Bliv ansat",
+          "s3_text": "Arbejd med vores karriereteam på dit CV, jobsamtaler og introduktioner til arbejdsgivere."
+        },
+        "testimonials": {
+          "title": "Historier fra vores dimittender",
+          "t1_name": "Amara O.",
+          "t1_role": "Forretningsanalytiker",
+          "t1_text": "Projekterne føltes som rigtigt arbejde, og min mentor hjalp mig med at forberede mig til hver eneste samtale.",
+          "t2_name": "Daniel K.",
+          "t2_role": "Dataanalytiker",
+          "t2_text": "Jeg skiftede karriere på under et år. Strukturen holdt mig i gang i de travle uger.",
+          "t3_name": "Priya S.",
+          "t3_role": "Produktdesigner",
+          "t3_text": "Fællesskabet og karrierestøtten gjorde forskellen for mig."
+        },
+        "faq": {
+          "title": "Ofte stillede spørgsmål",
+          "q1": "Skal jeg have erfaring for at deltage?",
+          "a1": "Nej. Hver uddannelse angiver sine forudsætninger, og de fleste starter fra bunden.",
+          "q2": "Hvor lang tid tager en uddannelse?",
+          "a2": "Uddannelserne løber over flere uger, med live-sessioner og selvstudie hver uge.",
+          "q3": "Kan jeg studere ved siden af arbejdet?",
+          "a3": "Ja. Sessionerne ligger om aftenen, og der er optagelser tilgængelige."
+        },
+        "cta": {
+          "title": "Klar til at starte din nye karriere?",
+          "text": "Tal med en rådgiver, og find den uddannelse, der passer til dig.",
+          "button": "Kontakt os"
+        },
+        "programmes": {
+          "title": "Uddannelser",
+          "subtitle": "Find den uddannelse, der matcher dine mål."
+        },
+        "stories": {
+          "title": "Succeshistorier",
+          "subtitle": "Hør fra kursister, der tog springet."
+        },
+        "hire": {
+          "title": "Ansæt vores dimittender",
+          "subtitle": "Mød motiverede, jobparate talenter uddannet på rigtige projekter.",
+          "form_title": "Fortæl os, hvem du vil ansætte",
+          "form_text": "Del de stillinger, du søger at besætte.",
+          "form_submit": "Send forespørgsel",
+          "form_success": "Tak, vores team kontakter dig snarest."
+        },
+        "hire_values": {
+          "title": "Hvorfor ansætte fra os",
+          "f1_title": "Jobparate færdigheder",
+          "f1_text": "Dimittenderne har leveret rigtige projekter, ikke bare gennemført lektioner.",
+          "f2_title": "Vurderede talenter",
+          "f2_text": "Hver dimittend består en afsluttende evaluering, før vedkommende præsenteres.",
+          "f3_title": "En direkte linje",
+          "f3_text": "Fortæl os, hvad du har brug for, så matcher vi dig med egnede kandidater."
+        },
+        "about": {
+          "title": "Om os",
+          "subtitle": "Fortæl besøgende, hvem du er, hvad du underviser i, og hvorfor det er vigtigt."
+        },
+        "contact": {
+          "title": "Kontakt os",
+          "subtitle": "Spørgsmål om en uddannelse? Send os en besked.",
+          "form_title": "Send os en besked",
+          "form_text": "Vi svarer inden for to hverdage.",
+          "form_submit": "Send besked",
+          "form_success": "Tak, vi vender snart tilbage."
+        },
+        "pages": {
+          "programmes": "Uddannelser",
+          "stories": "Succeshistorier",
+          "hire": "Ansæt talenter",
+          "about": "Om",
+          "faqs": "FAQ",
+          "contact": "Kontakt"
+        }
+      },
+      "compliance": {
+        "hero": {
+          "primary": "Åbn min træning",
+          "eyebrow": "Obligatorisk træning",
+          "title": "Hold dig compliant, ét kursus ad gangen",
+          "text": "Alt, hvad der er tildelt dig, hver politik og hver fornyelsesdato på ét sted.",
+          "stat1_value": "Tildelt",
+          "stat1_label": "Kurser forrest",
+          "stat2_value": "Sporet",
+          "stat2_label": "Gennemførelsesregistre",
+          "stat3_value": "Certificeret",
+          "stat3_label": "Bevis ved gennemførelse"
+        },
+        "courses": {
+          "title": "Træningskurser"
+        },
+        "steps": {
+          "title": "Sådan fungerer fornyelser",
+          "s1_title": "Bliv underrettet",
+          "s1_text": "Du får en påmindelse, før et certifikat udløber.",
+          "s2_title": "Tag kurset igen",
+          "s2_text": "Gennemfør genopfriskningskurset i dit eget tempo.",
+          "s3_title": "Forbliv certificeret",
+          "s3_text": "Dit nye certifikat udstedes, så snart du består."
+        },
+        "faq": {
+          "title": "Ofte stillede spørgsmål",
+          "q1": "Hvem skal gennemføre denne træning?",
+          "a1": "Alle, som deres administrator har tildelt et kursus.",
+          "q2": "Hvad sker der, hvis jeg overskrider en frist?",
+          "a2": "Din administrator får besked og kan forlænge fristen.",
+          "q3": "Hvor finder jeg mit certifikat?",
+          "a3": "I din kursistkonto under dine gennemførte kurser."
+        },
+        "cta": {
+          "title": "Brug for hjælp til din træning?",
+          "text": "Kontakt din træningsadministrator, så hjælper vi dig tilbage på sporet.",
+          "button": "Kontakt en administrator"
+        },
+        "training": {
+          "title": "Min træning",
+          "subtitle": "De kurser, der er tildelt dig."
+        },
+        "policies": {
+          "title": "Politikbibliotek",
+          "subtitle": "De politikker, alle teammedlemmer bør kende."
+        },
+        "policy_list": {
+          "title": "Vigtige politikker",
+          "f1_title": "Adfærdskodeks",
+          "f1_text": "De adfærdsstandarder, vi forventer af alle.",
+          "f2_title": "Databeskyttelse",
+          "f2_text": "Hvordan vi håndterer personlige oplysninger og virksomhedsoplysninger.",
+          "f3_title": "Sundhed og sikkerhed",
+          "f3_text": "Hvad du skal gøre for at holde dig selv og andre sikre."
+        },
+        "renewals": {
+          "title": "Sådan fungerer fornyelser",
+          "subtitle": "Certifikater udløber, så din viden forbliver opdateret. Her er, hvad du kan forvente."
+        },
+        "contact": {
+          "title": "Kontakt",
+          "subtitle": "Kontakt dine træningsadministratorer.",
+          "form_title": "Send os en besked",
+          "form_text": "Vi vender tilbage, så hurtigt vi kan.",
+          "form_submit": "Send besked",
+          "form_success": "Tak, vi svarer snart."
+        },
+        "pages": {
+          "training": "Min træning",
+          "policies": "Politikker",
+          "renewals": "Sådan fungerer fornyelser",
+          "faqs": "FAQ",
+          "contact": "Kontakt"
+        }
+      },
+      "creator": {
+        "hero": {
+          "primary": "Se mine kurser",
+          "secondary": "Om mig",
+          "eyebrow": "Velkommen",
+          "title": "Lær af en, der har gjort det",
+          "text": "Praktiske kurser, ærlige historier og et nyhedsbrev til dem, der vil blive bedre til deres håndværk."
+        },
+        "featured": {
+          "label": "Start her",
+          "cta": "Se kursus"
+        },
+        "testimonials": {
+          "title": "Hvad kursisterne siger",
+          "t1_name": "Jordan M.",
+          "t1_role": "Kursist",
+          "t1_text": "Klart, praktisk og nemt at følge. Jeg brugte det på arbejde næste dag.",
+          "t2_name": "Lena F.",
+          "t2_role": "Kursist",
+          "t2_text": "Det bedste kursus, jeg har taget. Eksemplerne er virkelige, og feedbacken er generøs.",
+          "t3_name": "Sam T.",
+          "t3_role": "Kursist",
+          "t3_text": "Jeg forstår endelig emnet. Hvert minut værd."
+        },
+        "newsletter": {
+          "title": "Tilmeld dig nyhedsbrevet",
+          "subtitle": "Korte, nyttige noter om dit håndværk, direkte i din indbakke.",
+          "form_title": "Få nyhedsbrevet",
+          "form_text": "Én e-mail om ugen. Afmeld når som helst.",
+          "form_submit": "Tilmeld",
+          "form_success": "Du er på listen. Tjek din indbakke."
+        },
+        "about": {
+          "title": "Om mig",
+          "subtitle": "Fortæl din historie her: hvem du er, hvad du underviser i, og hvorfor kursister skal lære af dig."
+        },
+        "contact": {
+          "title": "Kontakt mig",
+          "subtitle": "Til samarbejder og spørgsmål om mine kurser.",
+          "form_title": "Send mig en besked",
+          "form_text": "Jeg læser hver eneste besked.",
+          "form_submit": "Send besked",
+          "form_success": "Tak, jeg vender snart tilbage til dig."
+        },
+        "pages": {
+          "about": "Om mig",
+          "newsletter": "Nyhedsbrev",
+          "contact": "Kontakt"
+        }
+      },
+      "single": {
+        "hero": {
+          "primary": "Tilmeld dig nu",
+          "eyebrow": "Onlinekursus",
+          "title": "Mestr én færdighed fra start til slut",
+          "text": "Ét fokuseret kursus med alt, hvad du har brug for: klare lektioner, praktiske øvelser og et certifikat ved gennemførelse."
+        },
+        "featured": {
+          "label": "Kurset",
+          "cta": "Tilmeld dig nu"
+        },
+        "learn": {
+          "title": "Det lærer du",
+          "f1_title": "Grundprincipperne",
+          "f1_text": "Byg et solidt fundament, du kan bruge med det samme.",
+          "f2_title": "Praktiske projekter",
+          "f2_text": "Lær ved at gøre med øvelser, der afspejler rigtigt arbejde.",
+          "f3_title": "Et certifikat",
+          "f3_text": "Vis, hvad du har opnået, når du er færdig."
+        },
+        "testimonials": {
+          "title": "Hvad kursisterne siger",
+          "t1_name": "Jordan M.",
+          "t1_role": "Kursist",
+          "t1_text": "Klart, praktisk og nemt at følge. Jeg brugte det på arbejde næste dag.",
+          "t2_name": "Lena F.",
+          "t2_role": "Kursist",
+          "t2_text": "Det bedste kursus, jeg har taget. Eksemplerne er virkelige, og feedbacken er generøs.",
+          "t3_name": "Sam T.",
+          "t3_role": "Kursist",
+          "t3_text": "Jeg forstår endelig emnet. Hvert minut værd."
+        },
+        "faq": {
+          "title": "Ofte stillede spørgsmål",
+          "q1": "Hvor længe har jeg adgang?",
+          "a1": "Du beholder adgangen til kurset og dets opdateringer.",
+          "q2": "Får jeg et certifikat?",
+          "a2": "Ja, du modtager et certifikat, når du gennemfører kurset.",
+          "q3": "Hvad hvis kurset ikke passer til mig?",
+          "a3": "Kontakt os, så hjælper vi dig med at finde det rigtige."
+        },
+        "cta": {
+          "title": "Klar til at komme i gang?",
+          "text": "Deltag i kurset i dag, og lær i dit eget tempo.",
+          "button": "Tilmeld dig nu"
+        },
+        "thanks": {
+          "title": "Tak",
+          "subtitle": "Så er du klar. Tjek din e-mail for de næste trin."
+        },
+        "pages": {
+          "thanks": "Tak"
+        }
+      }
+    },
+    "templates": {
+      "description": "Vælg et udgangspunkt. Temaer ændrer kun udseendet. Startpakker tilføjer også sider, og du vælger, hvordan de skal forholde sig til dit nuværende websted. Intet går live, før du udgiver.",
+      "applied": "Skabelon anvendt på din kladde",
+      "theme_label": "Temaet {theme}",
+      "kits": {
+        "heading": "Startpakker",
+        "career-academy": {
+          "name": "Karriereakademi",
+          "description": "Et uddannelsesbaseret websted til bootcamps og karriereskifte-kurser, med kursuskatalog, kursisthistorier, en side til arbejdsgivere og leadformularer."
+        },
+        "compliance-training": {
+          "name": "Compliance-træning",
+          "description": "Et roligt og troværdigt hjem til obligatorisk træning: tildelte kurser forrest, et politikbibliotek, forklaring af fornyelser og en kontaktformular."
+        },
+        "creator-school": {
+          "name": "Skaberskole",
+          "description": "Personligheden først: en historiedrevet startside, dit hovedkursus, udtalelser og tilmelding til nyhedsbrev."
+        },
+        "single-course": {
+          "name": "Enkelt kursus",
+          "description": "Ét kursus, én lang salgsside: hvad kursisterne lærer, anmeldelser, FAQ og en tilmeldingsknap, plus en takkeside."
+        }
+      },
+      "themes": {
+        "heading": "Temaer",
+        "description": "Når du anvender et tema, rører det aldrig dit indhold. Farver, skrifttyper, hjørneradius og afstand skiftes i ét trin."
+      },
+      "blank": {
+        "heading": "Eller start forfra",
+        "title": "Tomt websted",
+        "description": "Én tom startside og temaet Minimal. Du tilføjer hver blok selv.",
+        "cta": "Start tomt"
+      },
+      "apply": {
+        "kit_title": "Anvend “{name}”?",
+        "kit_description": "Dit websted har {count, plural, one {# redigerbar side} other {# redigerbare sider}}. Vælg, hvad pakken skal gøre.",
+        "replace": "Erstat sider",
+        "replace_description": "Erstatter din startside og dine brugerdefinerede sider med pakkens sider og anvender dens tema. Kræver et betalt abonnement. Udgivne versioner forbliver i Historik.",
+        "theme_only": "Anvend kun tema",
+        "theme_only_description": "Beholder hver side og hvert ord, som de er, og skifter til pakkens udseende.",
+        "draft_note": "Intet går live endnu. Resultatet lander i din kladde, og du udgiver, når du er tilfreds.",
+        "theme_title": "Anvend temaet {name}?",
+        "theme_description": "Dit indhold er uændret. Kun farver, skrifttyper, hjørneradius og afstand ændres i din kladde.",
+        "blank_title": "Start med et tomt websted?",
+        "blank_description": "Erstatter {count, plural, one {din redigerbare side} other {dine # redigerbare sider}} med én tom startside. Udgivne versioner forbliver i Historik.",
+        "confirm": "Anvend på kladde",
+        "paid_note": "Dette kræver et betalt abonnement. Opgrader for at erstatte sider eller bruge dette tema."
+      }
+    },
+    "posts": {
+      "status": {
+        "all": "Alle ({count})",
+        "published": "Udgivet ({count})",
+        "draft": "Kladder ({count})",
+        "scheduled": "Planlagt ({count})"
+      },
+      "status_label": {
+        "published": "Udgivet",
+        "draft": "Kladde",
+        "scheduled": "Planlagt"
+      },
+      "plan_notice": {
+        "title": "Opslag er en del af et betalt abonnement",
+        "description": "Opgrader for at skrive og udgive opslag. Dine eksisterende opslag forbliver gemt."
+      },
+      "search_placeholder": "Find et opslag",
+      "new_post": "Nyt opslag",
+      "home": {
+        "cta": "Opslagsside: /{path}",
+        "title": "Opslagsside",
+        "description": "Opslag ligger under den side, der viser dem. Hvis du ændrer den, flyttes alle opslags-URL'er, næste gang du udgiver dit websted.",
+        "label": "Sidesti",
+        "placeholder": "blog",
+        "errors": {
+          "required": "Angiv en sti.",
+          "invalid": "Brug små bogstaver, tal og bindestreger, adskilt af /.",
+          "reserved": "Denne sti er reserveret af platformen."
+        }
+      },
+      "empty": {
+        "title": "Ingen opslag endnu",
+        "description": "Opslag giver søgetrafik og giver kursister noget at læse, før de tilmelder sig. De ligger på /{path}/dit-opslag.",
+        "cta": "Skriv et opslag"
+      },
+      "columns": {
+        "post": "Opslag",
+        "status": "Status",
+        "author": "Forfatter",
+        "tags": "Tags",
+        "length": "Længde"
+      },
+      "no_results": "Ingen opslag matcher din søgning.",
+      "no_date": "Ingen dato endnu",
+      "read_time": "{count} min. læsning",
+      "actions": {
+        "preview": "Forhåndsvisning",
+        "publish_now": "Udgiv nu",
+        "unpublish": "Fjern udgivelse",
+        "delete_post": "Slet opslag"
+      },
+      "confirm": {
+        "delete": {
+          "title": "Slet dette opslag?",
+          "description": "“{title}” fjernes permanent og forsvinder fra alle opslagsblokke.",
+          "confirm": "Slet"
+        },
+        "unpublish": {
+          "title": "Fjern udgivelsen af dette opslag?",
+          "description": "“{title}” returnerer en 404 og forsvinder fra alle opslagsblokke. Links til det markeres i dine kontroller før udgivelse.",
+          "confirm": "Fjern udgivelse"
+        }
+      },
+      "snackbar": {
+        "saved": "Opslag gemt",
+        "published": "Opslag udgivet",
+        "unpublished": "Opslagets udgivelse fjernet",
+        "deleted": "Opslag slettet",
+        "home_saved": "Opslagsside opdateret"
+      },
+      "editor": {
+        "page_title": "Opslag",
+        "back": "Tilbage til opslag",
+        "new_title": "Nyt opslag",
+        "load_failed": "Vi kunne ikke indlæse dette opslag.",
+        "cover": "Forsidebillede",
+        "title": "Titel",
+        "title_placeholder": "Opslagstitel",
+        "excerpt": "Uddrag",
+        "excerpt_placeholder": "Et kort resumé, der vises på kort og i søgeresultater",
+        "body": "Brødtekst",
+        "body_placeholder": "Skriv dit opslag…",
+        "publishing": "Udgivelse",
+        "status": "Status",
+        "author": "Forfatter",
+        "author_placeholder": "Vælg en forfatter",
+        "link": "Link",
+        "url": "URL",
+        "url_redirect_hint": "Hvis du ændrer URL'en på et udgivet opslag, tilføjes en omdirigering automatisk.",
+        "tags": "Tags",
+        "reading_time": "Læsetid",
+        "reading_time_hint": "Beregnes ud fra brødteksten, hver gang opslaget vises. Gemmes aldrig.",
+        "seo": "Søgning og deling",
+        "seo_title": "SEO-titel",
+        "seo_description": "Metabeskrivelse",
+        "noindex": "Skjul for søgemaskiner",
+        "untitled_preview": "Opslag uden titel",
+        "no_description": "Ingen beskrivelse. Søgemaskiner henter tekst fra siden.",
+        "save_draft": "Gem kladde",
+        "publish": "Udgiv",
+        "republish": "Opdater",
+        "reschedule": "Omplan"
+      },
+      "publish": {
+        "title": "Udgiv opslag",
+        "description": "Dette opslag går live på {path}.",
+        "now": "Udgiv nu",
+        "keep_date": "Behold den nuværende udgivelsesdato",
+        "schedule": "Planlæg til senere",
+        "publish_on": "Udgiv den",
+        "must_be_future": "Vælg et tidspunkt i fremtiden.",
+        "confirm_now": "Udgiv",
+        "confirm_schedule": "Planlæg"
+      }
+    },
+    "assistant": {
+      "open": "AI-assistent",
+      "title": "Site-assistent",
+      "close": "Luk assistent",
+      "new_chat": "Ny chat",
+      "intro": "Fortæl mig, hvad du vil have på dit websted. Jeg kan bygge sider, skrive sektioner, sætte navigation og sidefod op og skifte tema. Alt, jeg ændrer, forbliver en kladde, indtil du udgiver.",
+      "suggestions": {
+        "heading": "Prøv at spørge",
+        "about": "Byg en Om os-side, der fortæller vores historie",
+        "hero": "Omskriv toppen af denne side, så den bliver tydeligere",
+        "faq": "Tilføj en FAQ-sektion til denne side"
+      },
+      "working": "Assistenten redigerer dit websted",
+      "step_limit": "Jeg stoppede efter mange trin. Skal jeg fortsætte?",
+      "continue": "Fortsæt",
+      "continue_prompt": "Fortsæt",
+      "errors": {
+        "not_configured": "AI-assistenten er ikke sat op på denne server.",
+        "upgrade": "Denne AI-model kræver en betalt plan."
+      },
+      "tools": {
+        "list_site_pages": {
+          "pending": "Læser dine sider",
+          "done": "Læste dine sider",
+          "failed": "Kunne ikke læse dine sider"
+        },
+        "get_site_page": {
+          "pending": "Læser siden",
+          "done": "Læste siden",
+          "failed": "Kunne ikke læse siden"
+        },
+        "create_site_page": {
+          "pending": "Opretter en side",
+          "done": "Oprettede en side",
+          "failed": "Kunne ikke oprette siden"
+        },
+        "insert_site_blocks": {
+          "pending": "Tilføjer sektioner",
+          "done": "Tilføjede sektioner",
+          "failed": "Kunne ikke tilføje sektionerne"
+        },
+        "update_site_block": {
+          "pending": "Opdaterer en blok",
+          "done": "Opdaterede en blok",
+          "failed": "Kunne ikke opdatere blokken"
+        },
+        "remove_site_block": {
+          "pending": "Fjerner en blok",
+          "done": "Fjernede en blok",
+          "failed": "Kunne ikke fjerne blokken"
+        },
+        "set_site_theme": {
+          "pending": "Skifter temaet",
+          "done": "Skiftede temaet",
+          "failed": "Kunne ikke skifte temaet"
+        },
+        "update_site_page": {
+          "pending": "Opdaterer sideindstillinger",
+          "done": "Opdaterede sideindstillinger",
+          "failed": "Kunne ikke opdatere sideindstillingerne"
+        },
+        "get_site_chrome": {
+          "pending": "Læser sidehoved og sidefod",
+          "done": "Læste sidehoved og sidefod",
+          "failed": "Kunne ikke læse sidehoved og sidefod"
+        },
+        "set_site_chrome": {
+          "pending": "Opdaterer sidehoved og sidefod",
+          "done": "Opdaterede sidehoved og sidefod",
+          "failed": "Kunne ikke opdatere sidehoved og sidefod"
+        },
+        "get_site_checks": {
+          "pending": "Tjekker webstedet",
+          "done": "Tjekkede webstedet",
+          "failed": "Kunne ikke tjekke webstedet"
+        },
+        "unknown": {
+          "pending": "Arbejder",
+          "done": "Færdig",
+          "failed": "Et trin mislykkedes"
+        }
+      }
+    }
   },
   "sidebar_switcher": {
     "no_matches": "Ingen resultater",

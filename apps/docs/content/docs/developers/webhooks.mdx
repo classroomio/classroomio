@@ -49,6 +49,7 @@ Leave the secret blank to have ClassroomIO generate one. Every delivery is signe
 | `cohort.member.removed` | A person is removed from a cohort |
 | `lesson.session.scheduled` | A live session is scheduled or moved |
 | `course.payment_request.created` | A student asks to pay for a paid course |
+| `site.form.submitted` | A visitor submits a form on your academy website |
 
 Recommended defaults: `course.invite.accepted`, `course.member.added`, `course.completed`, `course.certificate.issued`, and `course.submission.created`.
 
@@ -1235,6 +1236,34 @@ A live session is scheduled or moved, or its call link changes.
 
 `startsAt` and `previousStartsAt` are ISO 8601 times in UTC.
 
+### Site forms
+
+#### `site.form.submitted`
+
+A visitor submits a Form block on your academy website. `fields` holds the answers keyed by the field ids you set in the Form block, so it contains personal data such as names and email addresses. `contactId` is the contact created for the submission when it has an email address and none was on file, otherwise `null`. `pageId` and `pageSlug` are `null` if the page was deleted before the event was recorded.
+
+```json
+{
+  "submissionId": "000000f1-0000-4000-8000-0000000000f1",
+  "pageId": "000000f2-0000-4000-8000-0000000000f2",
+  "pageSlug": "contact",
+  "blockId": "blk_contact_form",
+  "formTitle": "Talk to our team",
+  "contactId": 42,
+  "fields": {
+    "name": "Jordan Lee",
+    "email": "jordan@example.com",
+    "message": "Do you run group bookings?",
+    "consent": true
+  },
+  "submittedAt": "2026-10-01T09:00:00.000Z",
+  "links": {
+    "dashboard": "https://app.classroomio.com/org/acme/site/forms",
+    "student": null,
+    "landing": null
+  }
+}
+```
 
 ## Verify the signature
 
@@ -1288,6 +1317,10 @@ If a Standard Webhooks receiver rejects the signature for a webhook created befo
 
 - `course.member.added`: Added `oauthClientId` (string or `null`) to the `source` object. Integration platforms like Zapier can inspect this field to identify which client performed an enrollment action and filter out self-triggered events to avoid loops.
 - Introduced managed webhook subscriptions (REST hooks) for OAuth-connected integrations under `/public-api/v1/webhooks/subscriptions`.
+
+### 2026-11-18
+
+- New event: `site.form.submitted`.
 
 ### 2026-10-21
 

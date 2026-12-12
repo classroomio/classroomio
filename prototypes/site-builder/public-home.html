@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Uptrail — visitor view · Site Builder prototype</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&family=Geist:wght@300..900&family=Inter:wght@300..800&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400..700&family=DM+Sans:wght@400..700&family=Manrope:wght@400..800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="app-theme.css" />
+    <link rel="stylesheet" href="proto.css" />
+    <link rel="stylesheet" href="landing-theme.css" />
+    <link rel="stylesheet" href="site.css" />
+    <script>
+      if (localStorage.cioTheme === 'dark') document.documentElement.classList.add('dark');
+      document.documentElement.classList.remove('dark');
+    </script>
+    <style>
+      html { scroll-behavior: smooth; }
+      body.visitor { background: var(--landing-bg, #fff); }
+      .vbar { position: sticky; top: 0; z-index: 200; height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 16px; background: var(--background); border-bottom: 1px solid var(--border); font-size: 13px; }
+      body.framed { background: oklch(0.96 0 0); height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+      body.framed .vbar { position: static; flex-shrink: 0; }
+      .vstage { flex: 1; display: grid; justify-items: center; padding: 0; overflow: auto; }
+      .vframe { background: #fff; border: 0; width: 100%; height: 100%; display: block; }
+      .vframe.is-device { margin: 20px 0; height: calc(100% - 40px); border: 1px solid var(--border); border-radius: 18px; box-shadow: 0 20px 60px -20px rgb(0 0 0 / 0.35); }
+      .vbar .url { margin-left: 8px; padding: 4px 12px; border-radius: 99px; background: var(--muted); color: var(--muted-foreground); font-size: 12.5px; min-width: 240px; display: inline-flex; gap: 8px; align-items: center; }
+      .vbar .url svg { width: 12px; height: 12px; }
+      .vbar .sp { flex: 1; }
+    </style>
+  </head>
+  <body>
+    <script src="icons.js"></script>
+    <script src="site-data.js"></script>
+    <script src="blocks.js"></script>
+    <script src="site-runtime.js"></script>
+    <script>
+      (function () {
+        var q = new URLSearchParams(location.search);
+        var embed = q.has('embed');
+        var pageId = q.get('page') || 'home';
+        var courseSlug = q.get('course');
+        var device = q.get('device') || 'desktop';
+        var theme = q.get('theme');
+        if (theme && Blocks.TEMPLATES[theme]) SITE.theme = { template: theme, overrides: {} };
+        if (q.has('live')) {
+          try { var doc = JSON.parse(localStorage.sbDoc || 'null'); if (doc) { SITE.pages = doc.pages; SITE.header = doc.header; SITE.footer = doc.footer; if (!theme) SITE.theme = doc.theme; } } catch (e) {}
+        }
+
+        function pageFor() {
+          if (courseSlug) return SITE.courseTemplate;
+          return SITE.pages.find(function (p) { return p.id === pageId; }) || SITE.pages[0];
+        }
+
+        if (embed) {
+          document.body.className = 'visitor';
+          var page = pageFor();
+          var ver = q.get('v');
+          if (ver && SITE.oldCopy[ver] && SITE.oldCopy[ver][page.id]) {
+            var json = JSON.stringify(page);
+            SITE.oldCopy[ver][page.id].forEach(function (pair) { json = json.split(JSON.stringify(pair[0]).slice(1, -1)).join(JSON.stringify(pair[1]).slice(1, -1)); });
+            page = JSON.parse(json);
+          }
+          var course = courseSlug ? SITE.data.courses.find(function (c) { return c.slug === courseSlug; }) : null;
+          var ctx = { editor: false, mode: 'public', course: course };
+          document.title = (course ? course.title : page.seo.title || page.title) + ' — Uptrail';
+          document.body.innerHTML = Blocks.renderSite(page, ctx);
+          document.body.insertAdjacentHTML('beforeend', '<div class="sb-site" style="container-type:normal">' + Blocks.renderOverlays(ctx) + '</div>');
+          SiteRuntime.init(document);
+          if (q.has('thumb')) document.head.insertAdjacentHTML('beforeend', '<style>.sb-cookie, .sb-float, .sb-float-wa, .sb-float-chat { display: none !important; }</style>');
+          addEventListener('click', function (e) {
+            var a = e.target.closest('a[href]');
+            if (a && a.getAttribute('href') === '#') e.preventDefault();
+          });
+        } else {
+          document.body.className = 'framed';
+          var pages = SITE.pages.map(function (p) { return '<option value="' + p.id + '"' + (p.id === pageId && !courseSlug ? ' selected' : '') + '>' + p.title + '</option>'; }).join('');
+          var themes = Object.values(Blocks.TEMPLATES).map(function (t) { return '<option value="' + t.id + '"' + (t.id === SITE.theme.template ? ' selected' : '') + '>' + t.name + '</option>'; }).join('');
+          var cur = pageFor();
+          document.body.innerHTML =
+            '<div class="vbar"><a class="btn btn-ghost btn-sm" href="editor.html">' + IC('arrow-left') + 'Back to editor</a><span class="url">' + IC('globe') + SITE.domain + (courseSlug ? '/course/' + courseSlug : cur.slug === '/' ? '' : cur.slug) + '</span><span class="sp"></span>' +
+            '<select id="vpage" class="select" style="width:auto;height:32px;padding:0 10px">' + pages + '</select>' +
+            '<select id="vtheme" class="select" style="width:auto;height:32px;padding:0 10px" aria-label="Theme template">' + themes + '</select>' +
+            '<div class="seg-toggle" id="vdev"><button data-d="desktop" aria-label="Desktop">' + IC('monitor') + '</button><button data-d="tablet" aria-label="Tablet">' + IC('tablet') + '</button><button data-d="mobile" aria-label="Mobile">' + IC('phone') + '</button></div></div>' +
+            '<div class="vstage"><iframe id="vf" class="vframe" title="Published site"></iframe></div>';
+          var widths = { desktop: '100%', tablet: '834px', mobile: '390px' };
+          function load() {
+            var u = new URLSearchParams(); u.set('embed', '1'); u.set('theme', document.getElementById('vtheme').value);
+            if (courseSlug) u.set('course', courseSlug); else u.set('page', document.getElementById('vpage').value);
+            var f = document.getElementById('vf');
+            f.src = 'public-home.html?' + u.toString();
+            f.style.width = widths[device]; f.classList.toggle('is-device', device !== 'desktop');
+            document.querySelectorAll('#vdev button').forEach(function (b) { b.classList.toggle('on', b.dataset.d === device); });
+          }
+          document.getElementById('vdev').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; device = b.dataset.d; load(); });
+          document.getElementById('vpage').addEventListener('change', function () { courseSlug = null; load(); });
+          document.getElementById('vtheme').addEventListener('change', load);
+          load();
+        }
+      })();
+    </script>
+  </body>
+</html>

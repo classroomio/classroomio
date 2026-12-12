@@ -18,7 +18,8 @@ const SCOPE_GROUP_PREFIXES: Array<[string, OAuthScopeGroupKey]> = [
   ['organization:', 'organization'],
   ['analytics:', 'analytics'],
   ['media:', 'media'],
-  ['webhook:', 'webhooks']
+  ['webhook:', 'webhooks'],
+  ['site:', 'site']
 ];
 
 function getScopeGroup(scope: string): OAuthScopeGroupKey | null {

@@ -3,7 +3,7 @@ title: Railway
 description: Deploy ClassroomIO on Railway with the one-click template.
 ---
 
-The quickest hosted deployment is the [Railway Template](https://railway.com/deploy/classroomio-1?referralCode=8OyIj5). It provisions the API, dashboard, and jobs worker services plus the Postgres and Redis plugins for you.
+The quickest hosted deployment is the [Railway Template](https://railway.com/deploy/classroomio-1?referralCode=8OyIj5). It provisions the API, dashboard, and jobs worker services plus the Postgres and Redis plugins for you. It doesn't include the `sites` service that renders sites published with Site Builder; [add it yourself](#cio-sites-add-it-yourself) if you use Site Builder.
 
 [![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/classroomio-1?referralCode=8OyIj5)
 
@@ -232,8 +232,40 @@ PUBLIC_IS_SELFHOSTED=true
 CIO_DEPLOYMENT_METHOD=railway
 ```
 
+### cio-sites (add it yourself)
+
+The template has no `sites` service. Without one, the dashboard keeps serving your academy's landing page, but Site Builder's page preview and the pages you publish with it don't load. To add it, create a service in the project from the Docker image `classroomio/sites` (use the same tag as your other ClassroomIO services) and give it these variables:
+
+```zsh title="env"
+PORT="3083"
+PUBLIC_IS_SELFHOSTED="true"
+PRIVATE_SERVER_URL="http://${{cio-api.RAILWAY_PRIVATE_DOMAIN}}:${{cio-api.PORT}}"
+PRIVATE_SERVER_KEY="${{cio-api.PRIVATE_SERVER_KEY}}"   # same value as cio-api
+PRIVATE_APP_HOST="${{cio-dashboard.RAILWAY_PUBLIC_DOMAIN}}"
+
+# The dashboard origin that may frame Site Builder's page preview
+SITES_PREVIEW_ORIGINS="https://${{cio-dashboard.RAILWAY_PUBLIC_DOMAIN}}"
+
+# Read the public host and protocol from the dashboard's forwarded headers
+HOST_HEADER=x-forwarded-host
+PROTOCOL_HEADER=x-forwarded-proto
+
+# Same CSP allowlist as cio-dashboard, plus any video or embed hosts your pages use
+ALLOWED_EXTERNAL_DOMAINS="https://fonts.googleapis.com,https://<public media domain>,https://www.youtube-nocookie.com,https://player.vimeo.com"
+```
+
+Published pages get the same strict self-hosted Content Security Policy as the dashboard, built from the same variables (`ALLOWED_EXTERNAL_DOMAINS`, or the per-directive `CSP_MEDIA_SRC_DOMAINS`, `CSP_FRAME_SRC_DOMAINS` and the rest). Without your media domain, uploaded images and videos don't load on published pages, and without the YouTube (`www.youtube-nocookie.com`) and Vimeo (`player.vimeo.com`) hosts, video embeds are blocked. See [Content Security Policy](/self-hosted/configuration/csp).
+
+The service listens on port `3083` and needs no public domain. Then point **cio-dashboard** at it over the private network and redeploy the dashboard:
+
+```zsh title="env"
+SITES_ORIGIN="http://${{cio-sites.RAILWAY_PRIVATE_DOMAIN}}:3083"
+```
+
+The full variable list is in the [`apps/sites` README](https://github.com/classroomio/classroomio/blob/main/apps/sites/README.md).
+
 :::note[PRIVATE_SERVER_KEY]
-`PRIVATE_SERVER_KEY` must be the same value in both API and dashboard. It authenticates server-side dashboard requests to the API. Referencing `${{cio-api.PRIVATE_SERVER_KEY}}` in the dashboard keeps them in sync.
+`PRIVATE_SERVER_KEY` must be the same value in the API, the dashboard and, if you added it, `cio-sites`. It authenticates their server-side requests to the API. Referencing `${{cio-api.PRIVATE_SERVER_KEY}}` in the other services keeps them in sync.
 :::
 
 ### Object storage
@@ -241,7 +273,7 @@ CIO_DEPLOYMENT_METHOD=railway
 Railway deployments use **external storage** for now (step 4). Two things to check:
 
 - **CORS on the bucket:** allow your dashboard origin for `PUT` and `GET`, or browser uploads are blocked. For R2, follow the [Cloudflare Setup](/contributing/cloudflare-setup) guide.
-- **CSP on `cio-dashboard`:** add your storage and media domains to `ALLOWED_EXTERNAL_DOMAINS` so the browser may load and upload media:
+- **CSP on `cio-dashboard` and `cio-sites`:** add your storage and media domains to `ALLOWED_EXTERNAL_DOMAINS` on both services so the browser may load and upload media:
 
 ```zsh title="env"
 ALLOWED_EXTERNAL_DOMAINS=https://<account>.r2.cloudflarestorage.com,https://<public media domain>

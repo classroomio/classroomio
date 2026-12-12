@@ -23,7 +23,8 @@ export const WEBHOOK_EVENT_TYPES = [
   'cohort.member.added',
   'cohort.member.removed',
   'lesson.session.scheduled',
-  'course.payment_request.created'
+  'course.payment_request.created',
+  'site.form.submitted'
 ] as const;
 export type TWebhookEventType = (typeof WEBHOOK_EVENT_TYPES)[number];
 

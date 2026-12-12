@@ -6161,10 +6161,6 @@
         "title": "Zapier n'est pas encore connecté"
       },
       "my_zaps": "Mes Zaps",
-      "listing_card": {
-        "title": "Découvrez ClassroomIO sur Zapier",
-        "description": "Consultez tous les déclencheurs et actions, ainsi que des Zaps prêts à l'emploi pour les applications que vous utilisez."
-      },
       "connection": {
         "title": "Connexion",
         "name": "Zapier",
@@ -6189,6 +6185,10 @@
         "confirm": "Déconnecter",
         "zapier_side": "ClassroomIO ne peut pas supprimer la connexion de votre compte Zapier, alors supprimez-la également.",
         "open_zapier_connections": "Ouvrir les connexions Zapier"
+      },
+      "listing_card": {
+        "title": "Découvrez ClassroomIO sur Zapier",
+        "description": "Consultez tous les déclencheurs et actions, ainsi que des Zaps prêts à l'emploi pour les applications que vous utilisez."
       }
     },
     "webhooks": {
@@ -6264,7 +6264,8 @@
         "course": "Cours",
         "learning": "Progression de l'apprentissage",
         "cohort": "Cohortes",
-        "compliance": "Conformité"
+        "compliance": "Conformité",
+        "site": "Site web"
       },
       "events": {
         "organization_invite_created": "Une invitation d'équipe est envoyée",
@@ -6291,7 +6292,8 @@
         "cohort_member_added": "Une personne est ajoutée à une cohorte",
         "cohort_member_removed": "Une personne est retirée d'une cohorte",
         "lesson_session_scheduled": "Une session en direct est planifiée ou déplacée",
-        "course_payment_request_created": "Un étudiant demande à payer un cours"
+        "course_payment_request_created": "Un étudiant demande à payer un cours",
+        "site_form_submitted": "Un visiteur envoie un formulaire du site"
       },
       "deliveries": {
         "title": "Envois",
@@ -7470,15 +7472,15 @@
       "gallery_options": "Options de la galerie de modèles",
       "hide_gallery": "Masquer la galerie",
       "show_gallery": "Afficher la galerie",
+      "yours": "Vos cours",
+      "blank": "Cours vierge",
+      "blank_subtitle": "Repartir de zéro",
       "hide_coach": {
         "title": "🎉 Nouveau ! Vous pouvez maintenant masquer la galerie de modèles.",
         "description": "Pas besoin de modèles pour l'instant ? Masquez la liste de la galerie ci-dessous depuis ce menu. Vous pouvez la réafficher à tout moment.",
         "close": "Fermer",
         "hide": "Masquer"
-      },
-      "yours": "Vos cours",
-      "blank": "Cours vierge",
-      "blank_subtitle": "Repartir de zéro"
+      }
     },
     "card": {
       "yours": "Votre modèle",
@@ -8485,6 +8487,10 @@
         "read": "Téléverser des médias",
         "write": "Téléverser des médias"
       },
+      "site": {
+        "read": "Voir les pages, le thème, l'en-tête et le pied de page du site, ainsi que les vérifications avant publication",
+        "write": "Modifier les pages, les paramètres de page, le thème, l'en-tête et le pied de page du site sans les publier"
+      },
       "webhooks": {
         "read": "Consulter les événements récents dans votre espace de travail",
         "write": "Recevoir des événements en temps réel dans votre espace de travail"
@@ -9050,10 +9056,6 @@
         "disabled": "Désactivé",
         "private_blocked": "Les étudiants ne peuvent pas s'inscrire eux-mêmes à un parcours privé. Rendez le parcours public pour activer cette option."
       },
-      "private": {
-        "label": "Parcours privé",
-        "description": "Masqué de votre page d'accueil, du catalogue et de l'exploration. Les étudiants ne peuvent pas s'inscrire eux-mêmes ; ils rejoignent uniquement via un lien d'invitation ou lorsque vous les inscrivez."
-      },
       "publishing": {
         "legend": "Publication",
         "desc": "Rendre ce parcours d'apprentissage visible pour les étudiants. Les parcours privés n'apparaissent jamais sur votre page d'accueil. Publier le parcours publie aussi les cours non publiés qu'il contient et que vous enseignez ou administrez. Les modèles, les cours de conformité sans échéance et les cours payants sans lien de paiement restent non publiés.",
@@ -9066,6 +9068,10 @@
         "delete_button": "Supprimer le parcours d'apprentissage",
         "delete_title": "Supprimer le parcours",
         "delete_description": "Voulez-vous vraiment supprimer \"{name}\" ? Cette action est irréversible."
+      },
+      "private": {
+        "label": "Parcours privé",
+        "description": "Masqué de votre page d'accueil, du catalogue et de l'exploration. Les étudiants ne peuvent pas s'inscrire eux-mêmes ; ils rejoignent uniquement via un lien d'invitation ou lorsque vous les inscrivez."
       }
     },
     "legacy": {
@@ -9093,7 +9099,6 @@
         "all": "Tous",
         "published": "Publié",
         "unpublished": "Inédit",
-        "private": "Privé",
         "no_learners": "Aucun étudiant pour l'instant",
         "enrollment_1_49": "1–49",
         "enrollment_50_plus": "50+",
@@ -9103,7 +9108,8 @@
         "sort_date_created": "Date de création",
         "sort_last_updated_at": "Dernière mise à jour à",
         "sort_published": "Publié",
-        "sort_courses": "Cours"
+        "sort_courses": "Cours",
+        "private": "Privé"
       },
       "card": {
         "courses_count": "{count} {count, plural, =1 {cours} other {cours}}",
@@ -9443,6 +9449,1962 @@
     "title_valid": "certificat {status}",
     "title_not_found": "Certificat introuvable",
     "title_verify": "Vérifier un certificat"
+  },
+  "site": {
+    "posts": {
+      "search_placeholder": "Trouver un message",
+      "new_post": "Nouveau message",
+      "no_results": "Aucun message ne correspond à votre recherche.",
+      "no_date": "Pas encore de date",
+      "read_time": "{count} minutes de lecture",
+      "publish": {
+        "title": "Publier le message",
+        "description": "Cet article sera mis en ligne sur {path}.",
+        "now": "Publier maintenant",
+        "keep_date": "Conserver la date de publication actuelle",
+        "schedule": "Programmer pour plus tard",
+        "publish_on": "Publier sur",
+        "must_be_future": "Choisissez une heure dans le futur.",
+        "confirm_now": "Publier",
+        "confirm_schedule": "Calendrier"
+      },
+      "editor": {
+        "page_title": "Publier",
+        "back": "Retour aux articles",
+        "new_title": "Nouveau message",
+        "load_failed": "Nous n'avons pas pu charger ce message.",
+        "cover": "Image de couverture",
+        "title": "Titre",
+        "title_placeholder": "Titre du message",
+        "excerpt": "Extrait",
+        "excerpt_placeholder": "Un bref résumé affiché sur les cartes et dans les résultats de recherche",
+        "body": "Corps",
+        "body_placeholder": "Écrivez votre message…",
+        "publishing": "Publication",
+        "status": "Statut",
+        "author": "Auteur",
+        "author_placeholder": "Choisissez un auteur",
+        "link": "Lien",
+        "url": "URL",
+        "url_redirect_hint": "La modification de l'URL d'un article publié ajoute automatiquement une redirection.",
+        "tags": "Balises",
+        "reading_time": "Temps de lecture",
+        "reading_time_hint": "Calculé à partir du corps chaque fois que le message est affiché. Jamais stocké.",
+        "seo": "Recherche et partage",
+        "seo_title": "Titre SEO",
+        "seo_description": "Méta description",
+        "noindex": "Masquer des moteurs de recherche",
+        "untitled_preview": "Article sans titre",
+        "no_description": "Aucune description. Les moteurs de recherche sélectionneront le texte de la page.",
+        "save_draft": "Enregistrer le brouillon",
+        "publish": "Publier",
+        "republish": "Mise à jour",
+        "reschedule": "Reprogrammer"
+      },
+      "snackbar": {
+        "saved": "Message enregistré",
+        "published": "Article publié",
+        "unpublished": "Article non publié",
+        "deleted": "Message supprimé",
+        "home_saved": "Page de messages mise à jour"
+      },
+      "confirm": {
+        "unpublish": {
+          "title": "Dépublier cet article ?",
+          "description": "« {title} » renverra un 404 et disparaîtra de chaque bloc Posts. Les liens vers celui-ci seront signalés dans vos contrôles de pré-publication.",
+          "confirm": "Annuler la publication"
+        },
+        "delete": {
+          "title": "Supprimer ce message ?",
+          "description": "« {title} » sera définitivement supprimé et disparaîtra de chaque bloc de publications.",
+          "confirm": "Supprimer"
+        }
+      },
+      "actions": {
+        "preview": "Aperçu",
+        "publish_now": "Publier maintenant",
+        "unpublish": "Annuler la publication",
+        "delete_post": "Supprimer le message"
+      },
+      "columns": {
+        "post": "Publier",
+        "status": "Statut",
+        "author": "Auteur",
+        "tags": "Balises",
+        "length": "Longueur"
+      },
+      "empty": {
+        "title": "Pas encore de messages",
+        "description": "Les publications génèrent du trafic de recherche et donnent aux apprenants quelque chose à lire avant de s'inscrire. Ils vivent à /{path}/your-post.",
+        "cta": "Écrire un article"
+      },
+      "home": {
+        "cta": "Page de publications : /{path}",
+        "title": "Page des publications",
+        "description": "Les publications sont en direct sous la page qui les répertorie. Le modifier déplace chaque URL de publication la prochaine fois que vous publierez votre site.",
+        "label": "Chemin de la page",
+        "placeholder": "bloguer",
+        "errors": {
+          "required": "Entrez un chemin.",
+          "invalid": "Utilisez des lettres minuscules, des chiffres et des tirets, séparés par /.",
+          "reserved": "Ce chemin est réservé par la plateforme."
+        }
+      },
+      "plan_notice": {
+        "title": "Les publications font partie d'un forfait payant",
+        "description": "Mettez à niveau pour rédiger et publier des articles. Vos publications existantes restent enregistrées."
+      },
+      "status_label": {
+        "published": "Publié",
+        "draft": "Brouillon",
+        "scheduled": "Programmé"
+      },
+      "status": {
+        "all": "Tous ({count})",
+        "published": "Publié ({count})",
+        "draft": "Brouillons ({count})",
+        "scheduled": "Planifié ({count})"
+      }
+    },
+    "templates": {
+      "description": "Choisissez un point de départ. Les thèmes ne changent que l'apparence. Les kits de démarrage ajoutent également des pages et vous choisissez comment elles correspondent à votre site actuel. Rien n'est mis en ligne tant que vous n'avez pas publié.",
+      "applied": "Modèle appliqué à votre brouillon",
+      "theme_label": "{theme} thème",
+      "apply": {
+        "kit_title": "Appliquer « {name} » ?",
+        "kit_description": "Votre site comporte {count, plural, one {# page modifiable} other {# pages modifiables}}. Choisissez ce que le kit doit faire.",
+        "replace": "Remplacer les pages",
+        "replace_description": "Échange votre page d'accueil et vos pages personnalisées contre les pages du kit et applique son thème. Nécessite un forfait payant. Les versions publiées restent dans l'historique.",
+        "theme_only": "Appliquer uniquement le thème",
+        "theme_only_description": "Conserve chaque page et chaque mot tels quels et adopte l'apparence du kit.",
+        "draft_note": "Rien n'est encore mis en ligne. Le résultat arrive dans votre brouillon et vous le publiez lorsque vous êtes satisfait.",
+        "theme_title": "Appliquer le thème {name} ?",
+        "theme_description": "Votre contenu est inchangé. Seuls les couleurs, les polices, le rayon et l'espacement changent dans votre brouillon.",
+        "blank_title": "Commencer avec un site vierge ?",
+        "blank_description": "Remplace {count, plural, one {votre page modifiable} other {vos # pages modifiables}} par une page d'accueil vide. Les versions publiées restent dans l'historique.",
+        "confirm": "Postuler au brouillon",
+        "paid_note": "Cela nécessite un forfait payant. Mettez à niveau pour remplacer des pages ou utiliser ce thème."
+      },
+      "blank": {
+        "heading": "Ou commencer vide",
+        "title": "Site vierge",
+        "description": "Une page d'accueil vide et le thème Minimal. Vous ajoutez chaque bloc vous-même.",
+        "cta": "Commencer vide"
+      },
+      "themes": {
+        "heading": "Thèmes",
+        "description": "L'application d'un thème ne touche jamais votre contenu. Les couleurs, les polices, le rayon et l'espacement sont échangés en une seule étape."
+      },
+      "kits": {
+        "heading": "Kits de démarrage",
+        "single-course": {
+          "name": "Cours unique",
+          "description": "Un cours, une longue page de vente : ce que les étudiants apprennent, des critiques, une FAQ et un bouton d'inscription, ainsi qu'une page de remerciement."
+        },
+        "creator-school": {
+          "name": "École de créateurs",
+          "description": "La personnalité avant tout : une page d'accueil basée sur une histoire, votre cours phare, des témoignages et une inscription à la newsletter."
+        },
+        "compliance-training": {
+          "name": "Formation à la conformité",
+          "description": "Un accueil calme et fiable pour les formations obligatoires : cours assignés à l'avance, bibliothèque de politiques, renouvellements expliqués et formulaire de contact."
+        },
+        "career-academy": {
+          "name": "Académie de carrière",
+          "description": "Un site géré par un programme pour les bootcamps et les cours de changement de carrière, avec un catalogue de cours, des témoignages d'apprenants, une page employeur et des formulaires pour prospects."
+        }
+      }
+    },
+    "kits": {
+      "single": {
+        "pages": {
+          "thanks": "Merci"
+        },
+        "thanks": {
+          "title": "Merci",
+          "subtitle": "Vous êtes prêt. Vérifiez votre courrier électronique pour les prochaines étapes."
+        },
+        "cta": {
+          "title": "Prêt à commencer ?",
+          "text": "Rejoignez le cours aujourd'hui et apprenez à votre rythme.",
+          "button": "Inscrivez-vous maintenant"
+        },
+        "faq": {
+          "title": "Questions fréquemment posées",
+          "q1": "Combien de temps ai-je accès ?",
+          "a1": "Vous conservez l'accès au cours et à ses mises à jour.",
+          "q2": "Y a-t-il un certificat ?",
+          "a2": "Oui, vous recevez un certificat lorsque vous terminez le cours.",
+          "q3": "Et si le cours ne me convient pas ?",
+          "a3": "Contactez-nous et nous vous aiderons à trouver la bonne solution."
+        },
+        "testimonials": {
+          "title": "Ce que disent les étudiants",
+          "t1_name": "Jordan M.",
+          "t1_role": "Étudiant",
+          "t1_text": "Clair, pratique et facile à suivre. Je l'ai utilisé au travail le lendemain.",
+          "t2_name": "Léna F.",
+          "t2_role": "Étudiant",
+          "t2_text": "Le meilleur cours que j'ai suivi. Les exemples sont réels et les retours sont généreux.",
+          "t3_name": "Sam T.",
+          "t3_role": "Étudiant",
+          "t3_text": "Je comprends enfin le sujet. Ça vaut chaque minute."
+        },
+        "learn": {
+          "title": "Ce que vous apprendrez",
+          "f1_title": "Les fondamentaux",
+          "f1_text": "Construisez une base solide que vous pouvez appliquer immédiatement.",
+          "f2_title": "Projets pratiques",
+          "f2_text": "Apprenez en faisant avec des exercices qui reflètent un travail réel.",
+          "f3_title": "Un certificat",
+          "f3_text": "Montrez ce que vous avez accompli lorsque vous avez terminé."
+        },
+        "featured": {
+          "label": "Le cours",
+          "cta": "Inscrivez-vous maintenant"
+        },
+        "hero": {
+          "primary": "Inscrivez-vous maintenant",
+          "eyebrow": "Cours en ligne",
+          "title": "Maîtrisez une compétence, du début à la fin",
+          "text": "Un cours ciblé avec tout ce dont vous avez besoin : des leçons claires, des exercices pratiques et un certificat à la fin."
+        }
+      },
+      "creator": {
+        "pages": {
+          "about": "À propos de moi",
+          "newsletter": "Bulletin",
+          "contact": "Contacter"
+        },
+        "contact": {
+          "title": "Contactez-nous",
+          "subtitle": "Pour des collaborations et des questions sur mes cours.",
+          "form_title": "Envoyez-moi un message",
+          "form_text": "J'ai lu chaque message.",
+          "form_submit": "Envoyer un message",
+          "form_success": "Merci, je vous répondrai bientôt."
+        },
+        "about": {
+          "title": "À propos de moi",
+          "subtitle": "Racontez votre histoire ici : qui vous êtes, ce que vous enseignez et pourquoi les élèves devraient apprendre de vous."
+        },
+        "newsletter": {
+          "title": "Rejoignez la newsletter",
+          "subtitle": "Des notes courtes et utiles sur votre métier, directement dans votre boîte de réception.",
+          "form_title": "Recevez la newsletter",
+          "form_text": "Un email par semaine. Désabonnez-vous à tout moment.",
+          "form_submit": "Abonnez-vous",
+          "form_success": "Vous êtes sur la liste. Vérifiez votre boîte de réception."
+        },
+        "testimonials": {
+          "title": "Ce que disent les étudiants",
+          "t1_name": "Jordan M.",
+          "t1_role": "Étudiant",
+          "t1_text": "Clair, pratique et facile à suivre. Je l'ai utilisé au travail le lendemain.",
+          "t2_name": "Léna F.",
+          "t2_role": "Étudiant",
+          "t2_text": "Le meilleur cours que j'ai suivi. Les exemples sont réels et les retours sont généreux.",
+          "t3_name": "Sam T.",
+          "t3_role": "Étudiant",
+          "t3_text": "Je comprends enfin le sujet. Ça vaut chaque minute."
+        },
+        "featured": {
+          "label": "Commencez ici",
+          "cta": "Voir le cours"
+        },
+        "hero": {
+          "primary": "Voir mes cours",
+          "secondary": "À propos de moi",
+          "eyebrow": "Bienvenue",
+          "title": "Apprendre de quelqu'un qui l'a fait",
+          "text": "Des cours pratiques, des histoires honnêtes et une newsletter pour les personnes qui souhaitent s'améliorer dans leur métier."
+        }
+      },
+      "compliance": {
+        "pages": {
+          "training": "Ma formation",
+          "policies": "Politiques",
+          "renewals": "Comment fonctionnent les renouvellements",
+          "faqs": "FAQ",
+          "contact": "Contacter"
+        },
+        "contact": {
+          "title": "Contacter",
+          "subtitle": "Contactez vos administrateurs de formation.",
+          "form_title": "Envoyez-nous un message",
+          "form_text": "Nous vous répondrons dès que possible.",
+          "form_submit": "Envoyer un message",
+          "form_success": "Merci, nous vous répondrons bientôt."
+        },
+        "renewals": {
+          "title": "Comment fonctionnent les renouvellements",
+          "subtitle": "Les certificats expirent afin que vos connaissances restent à jour. Voici à quoi s’attendre."
+        },
+        "policy_list": {
+          "title": "Politiques clés",
+          "f1_title": "Code de conduite",
+          "f1_text": "Les normes de comportement que nous attendons de chacun.",
+          "f2_title": "Protection des données",
+          "f2_text": "Comment nous traitons les informations personnelles et celles de l'entreprise.",
+          "f3_title": "Santé et sécurité",
+          "f3_text": "Que faire pour assurer votre sécurité et celle des autres."
+        },
+        "policies": {
+          "title": "Bibliothèque de politiques",
+          "subtitle": "Les politiques que chaque membre de l’équipe devrait connaître."
+        },
+        "training": {
+          "title": "Ma formation",
+          "subtitle": "Les cours qui vous sont assignés."
+        },
+        "cta": {
+          "title": "Besoin d'aide pour votre formation ?",
+          "text": "Contactez votre administrateur de formation et nous vous aiderons à vous remettre sur la bonne voie.",
+          "button": "Contacter un administrateur"
+        },
+        "faq": {
+          "title": "Questions fréquemment posées",
+          "q1": "Qui doit suivre cette formation ?",
+          "a1": "Toute personne assignée à un cours par son administrateur.",
+          "q2": "Que se passe-t-il si je manque une date limite ?",
+          "a2": "Votre administrateur est averti et peut prolonger la date d'échéance.",
+          "q3": "Où puis-je trouver mon certificat ?",
+          "a3": "Dans votre compte apprenant, sous vos cours terminés."
+        },
+        "steps": {
+          "title": "Comment fonctionnent les renouvellements",
+          "s1_title": "Soyez averti",
+          "s1_text": "Vous recevez un rappel avant l'expiration d'un certificat.",
+          "s2_title": "Reprendre le cours",
+          "s2_text": "Suivez le cours de remise à niveau à votre rythme.",
+          "s3_title": "Restez certifié",
+          "s3_text": "Votre nouveau certificat est délivré dès votre réussite."
+        },
+        "courses": {
+          "title": "Cours de formation"
+        },
+        "hero": {
+          "primary": "Ouvrir ma formation",
+          "eyebrow": "Formation obligatoire",
+          "title": "Restez conforme, un cours à la fois",
+          "text": "Tout ce qui vous est attribué, chaque police et chaque date de renouvellement au même endroit.",
+          "stat1_value": "Attribué",
+          "stat1_label": "Cours à l'avance",
+          "stat2_value": "Suivi",
+          "stat2_label": "Dossiers d'achèvement",
+          "stat3_value": "Certifié",
+          "stat3_label": "Preuve à la fin"
+        }
+      },
+      "career": {
+        "pages": {
+          "programmes": "Programmes",
+          "stories": "Histoires de réussite",
+          "hire": "Embaucher des talents",
+          "about": "À propos",
+          "faqs": "FAQ",
+          "contact": "Contacter"
+        },
+        "contact": {
+          "title": "Contactez-nous",
+          "subtitle": "Des questions sur un programme ? Envoyez-nous un message.",
+          "form_title": "Envoyez-nous un message",
+          "form_text": "Nous répondons sous deux jours ouvrés.",
+          "form_submit": "Envoyer un message",
+          "form_success": "Merci, nous vous contacterons bientôt."
+        },
+        "about": {
+          "title": "À propos de nous",
+          "subtitle": "Dites aux visiteurs qui vous êtes, ce que vous enseignez et pourquoi c'est important."
+        },
+        "hire_values": {
+          "title": "Pourquoi embaucher chez nous",
+          "f1_title": "Compétences prêtes à l'emploi",
+          "f1_text": "Les diplômés ont réalisé de vrais projets, pas seulement terminés des cours.",
+          "f2_title": "Talent évalué",
+          "f2_text": "Chaque diplômé passe un examen final avant d'être présenté.",
+          "f3_title": "Une ligne directe",
+          "f3_text": "Dites-nous ce dont vous avez besoin et nous vous mettrons en contact avec des candidats appropriés."
+        },
+        "hire": {
+          "title": "Embauchez nos diplômés",
+          "subtitle": "Rencontrez des talents motivés et prêts à l'emploi, formés sur de vrais projets.",
+          "form_title": "Dites-nous qui vous embauchez",
+          "form_text": "Partagez les rôles que vous cherchez à remplir.",
+          "form_submit": "Envoyer la demande",
+          "form_success": "Merci, notre équipe vous contactera sous peu."
+        },
+        "stories": {
+          "title": "Histoires de réussite",
+          "subtitle": "Écoutez les apprenants qui ont fait le pas."
+        },
+        "programmes": {
+          "title": "Programmes",
+          "subtitle": "Trouvez le programme qui correspond à vos objectifs."
+        },
+        "cta": {
+          "title": "Prêt à démarrer votre nouvelle carrière ?",
+          "text": "Parlez à un conseiller et trouvez le programme qui vous convient.",
+          "button": "Contactez-nous"
+        },
+        "faq": {
+          "title": "Questions fréquemment posées",
+          "q1": "Ai-je besoin d’expérience pour adhérer ?",
+          "a1": "Non. Chaque programme énumère ses prérequis, et la plupart partent des bases.",
+          "q2": "Combien de temps dure un programme ?",
+          "a2": "Les programmes se déroulent sur plusieurs semaines, avec des sessions en direct et un travail à votre rythme chaque semaine.",
+          "q3": "Puis-je étudier tout en travaillant ?",
+          "a3": "Oui. Les séances sont programmées en soirée et des enregistrements sont disponibles."
+        },
+        "testimonials": {
+          "title": "Histoires de nos diplômés",
+          "t1_name": "Amara O.",
+          "t1_role": "Analyste d'affaires",
+          "t1_text": "Les projets ressemblaient à un vrai travail et mon mentor m'a aidé à préparer chaque entretien.",
+          "t2_name": "Daniel K.",
+          "t2_role": "Analyste de données",
+          "t2_text": "J'ai changé de carrière en moins d'un an. La structure m'a permis de tenir les semaines chargées.",
+          "t3_name": "Priya S.",
+          "t3_role": "Concepteur de produits",
+          "t3_text": "La communauté et le soutien professionnel ont fait la différence pour moi."
+        },
+        "steps": {
+          "title": "Comment ça marche",
+          "s1_title": "Choisissez un programme",
+          "s1_text": "Comparez les programmes et choisissez le chemin qui correspond à votre destination.",
+          "s2_title": "Apprenez avec une cohorte",
+          "s2_text": "Étudiez en direct avec un mentor et des camarades de classe et construisez des projets pour votre portfolio.",
+          "s3_title": "Se faire embaucher",
+          "s3_text": "Travaillez avec notre équipe de carrière sur votre CV, vos entretiens et vos présentations aux employeurs."
+        },
+        "courses": {
+          "title": "Nos programmes"
+        },
+        "hero": {
+          "primary": "Parcourir les programmes",
+          "secondary": "Parlez à un conseiller",
+          "eyebrow": "Programmes de changement de carrière",
+          "title": "Découvrez les compétences pour lesquelles les employeurs embauchent",
+          "text": "Des cohortes en direct, de vrais projets et une équipe de carrière qui reste avec vous jusqu'à ce que vous décrochez le poste.",
+          "stat1_value": "12 semaines",
+          "stat1_label": "Prêt à travailler",
+          "stat2_value": "1:1",
+          "stat2_label": "Séances de mentorat",
+          "stat3_value": "Carrière",
+          "stat3_label": "Accompagnement après l'obtention du diplôme"
+        }
+      },
+      "form": {
+        "name": "Votre nom",
+        "email": "Adresse e-mail",
+        "message": "Message"
+      }
+    },
+    "migration": {
+      "course_page_title": "Cours",
+      "not_found_page_title": "Page introuvable",
+      "not_found_title": "Page introuvable",
+      "not_found_text": "La page que vous recherchez n'existe pas ou a été déplacée.",
+      "not_found_button": "Retour à la maison"
+    },
+    "navigation": {
+      "heading": "Navigation",
+      "reorder": "Réorganiser",
+      "reorder_hint": "Faites glisser pour réorganiser ou utilisez les touches fléchées",
+      "remove": "Supprimer",
+      "profile": {
+        "title": "Profil du site",
+        "name": "Nom du site",
+        "description": "Descriptif",
+        "email": "E-mail de contact",
+        "phone": "Téléphone",
+        "logo": "URL du logo",
+        "same_as": "Liens de profil (identiques)",
+        "add_same_as": "Ajouter un lien de profil",
+        "address": {
+          "title": "Adresse",
+          "street": "Rue",
+          "locality": "Ville",
+          "region": "Région ou état",
+          "postalCode": "Code postal",
+          "country": "Pays"
+        }
+      },
+      "floating_contact": {
+        "title": "Contact flottant",
+        "enabled": "Afficher le bouton de contact flottant",
+        "channel": "Chaîne",
+        "link": "Lien",
+        "label": "Etiquette du bouton",
+        "channels": {
+          "whatsapp": "WhatsApp",
+          "phone": "Téléphone",
+          "link": "Lien"
+        }
+      },
+      "cookie": {
+        "title": "Bannière de cookies",
+        "enabled": "Afficher la bannière des cookies",
+        "banner_title": "Titre",
+        "text": "Message",
+        "privacy_link": "Lien vers la politique de confidentialité"
+      },
+      "footer": {
+        "title": "Pied de page",
+        "tagline": "Slogan de la marque",
+        "copyright": "Texte de droit d'auteur",
+        "socials": "Liens sociaux",
+        "social_platform": "Plateforme",
+        "social_url": "URL du profil",
+        "add_social": "Ajouter un lien social",
+        "columns": "Lier les colonnes",
+        "column_new": "Nouvelle colonne",
+        "column_untitled": "Colonne sans titre",
+        "column_link_count": "{count} liens",
+        "column_heading": "En-tête de colonne",
+        "column_links": "Liens",
+        "add_link": "Ajouter un lien",
+        "add_column": "Ajouter une colonne",
+        "link_untitled": "Lien sans titre",
+        "link_new": "Nouveau lien",
+        "link_label": "Étiquette",
+        "link_link": "Lien",
+        "column_cta_toggle": "Bouton de colonne",
+        "column_cta_label": "Etiquette du bouton",
+        "column_cta_link": "Lien du bouton",
+        "column_cta_default": "Contactez-nous",
+        "bottom_text": "Texte de la barre inférieure",
+        "bottom_links": "Liens de la barre inférieure",
+        "platforms": {
+          "instagram": "Instagram",
+          "x": "X",
+          "linkedin": "LinkedIn",
+          "facebook": "Facebook",
+          "youtube": "YouTube",
+          "github": "GitHub",
+          "tiktok": "Tik Tok",
+          "website": "Site Web"
+        }
+      },
+      "announcement": {
+        "title": "Barre d'annonce",
+        "enabled": "Afficher la barre d'annonce",
+        "badge": "Insigne",
+        "text": "Message",
+        "link_label": "Libellé du lien",
+        "link": "Lien",
+        "tone": "Ton",
+        "dismissible": "Les visiteurs peuvent le rejeter",
+        "tones": {
+          "dark": "Sombre",
+          "accent": "Accent",
+          "light": "Lumière"
+        }
+      },
+      "header": {
+        "title": "En-tête",
+        "logo_text": "Texte du logo",
+        "logo_image": "Image du logo",
+        "sticky": "Gardez l'en-tête fixe pendant le défilement",
+        "transparent": "Transparent sur le héros",
+        "transparent_hint": "L'en-tête se trouve au-dessus de la première section jusqu'à ce que le visiteur fasse défiler.",
+        "cta": {
+          "toggle": "Bouton d'appel à l'action",
+          "label": "Etiquette du bouton",
+          "link": "Lien du bouton",
+          "variant": "Style de bouton",
+          "default": "Commencez",
+          "variants": {
+            "primary": "Primaire",
+            "secondary": "Secondaire",
+            "tertiary": "Tertiaire",
+            "accent": "Accent",
+            "light": "Lumière",
+            "dark": "Sombre"
+          }
+        },
+        "secondary": {
+          "toggle": "Lien secondaire",
+          "label": "Libellé du lien secondaire",
+          "link": "Cible du lien secondaire",
+          "default": "Connectez-vous"
+        },
+        "mega": {
+          "columns": "Colonnes",
+          "new_column": "Nouvelle colonne",
+          "untitled_column": "Colonne sans titre",
+          "entry_count": "{count} liens",
+          "heading": "En-tête de colonne",
+          "heading_link": "Lien de titre (facultatif)",
+          "entries": "Liens",
+          "add_entry": "Ajouter un lien",
+          "add_column": "Ajouter une colonne",
+          "more_toggle": "Afficher un lien \"plus\"",
+          "more_label": "Étiquette \"Plus\"",
+          "more_link": "Lien \"Plus\"",
+          "more_default": "Voir tout",
+          "promo_toggle": "Afficher un panneau promotionnel",
+          "promo_default_title": "En vedette",
+          "promo_title": "Titre de la promotion",
+          "promo_text": "Texte promotionnel",
+          "promo_button_toggle": "Bouton promotionnel",
+          "promo_button_label": "Etiquette du bouton",
+          "promo_button_link": "Lien du bouton",
+          "promo_button_default": "En savoir plus"
+        },
+        "dropdown": {
+          "link": "Lien vers l'étiquette (facultatif)",
+          "children": "Liens déroulants",
+          "add_child": "Ajouter un lien déroulant"
+        },
+        "item": {
+          "label": "Étiquette",
+          "kind": "Tapez",
+          "link": "Lien",
+          "kinds": {
+            "link": "Lien",
+            "dropdown": "Liste déroulante",
+            "mega": "Méga menu"
+          }
+        },
+        "items": {
+          "label": "Éléments de menu",
+          "untitled": "Article sans titre",
+          "empty": "Aucun élément de menu pour l'instant.",
+          "add": "Ajouter un élément de menu",
+          "new": "Nouvel article"
+        }
+      },
+      "entry": {
+        "label": "Étiquette",
+        "description": "Description (facultatif)",
+        "link": "Lien",
+        "untitled": "Lien sans titre",
+        "new": "Nouveau lien"
+      },
+      "error": {
+        "required": "Ce champ est obligatoire.",
+        "min_items": "Ajoutez au moins un élément.",
+        "https": "Le lien doit commencer par https://",
+        "email": "Entrez une adresse e-mail valide.",
+        "invalid": "Cette valeur n'est pas valide."
+      },
+      "status": {
+        "idle": "À jour",
+        "saving": "Sauvegarde…",
+        "saved": "Enregistré",
+        "offline": "Hors ligne, les modifications seront synchronisées",
+        "conflict": "Conflit, rechargez pour continuer",
+        "error": "Impossible d'enregistrer"
+      }
+    },
+    "theme": {
+      "heading": "Thème",
+      "pro_badge": "Pro",
+      "upgrade": "Mise à niveau",
+      "upgrade_required": "Des thèmes personnalisés et des remplacements de style sont disponibles sur les forfaits payants. Mettez à niveau pour les débloquer.",
+      "reset_all": "Réinitialiser tous les remplacements",
+      "reset_token": "Réinitialiser {label}",
+      "spacing": {
+        "legend": "Espacement",
+        "section": "Espacement des sections",
+        "options": {
+          "compact": "Compacte",
+          "comfortable": "Confortable",
+          "spacious": "Spacieux"
+        }
+      },
+      "radius": {
+        "options": {
+          "none": "Aucun",
+          "sm": "SM",
+          "md": "MD",
+          "lg": "LG",
+          "xl": "XL",
+          "full": "Plein"
+        }
+      },
+      "shape": {
+        "legend": "Forme",
+        "card_radius": "Coins de cartes",
+        "pill_radius": "Coins boutons et pilules"
+      },
+      "font": {
+        "inherited": "Hérité",
+        "theme_default": "Thème par défaut ({family})"
+      },
+      "fonts": {
+        "legend": "Typographie",
+        "heading": "Police de titre",
+        "body": "Police du corps",
+        "mono": "Police mono"
+      },
+      "color": {
+        "theme_default": "Thème par défaut",
+        "invalid": "Utilisez une couleur hexadécimale telle que # 1a2b3c."
+      },
+      "colors": {
+        "legend": "Couleurs",
+        "tokens": {
+          "accent": "Accent",
+          "accent_fg": "Texte avec accent",
+          "bg": "Fond de page",
+          "bg_section": "Contexte de la section",
+          "card": "Carte",
+          "fg": "Texte",
+          "fg_muted": "Texte masqué",
+          "border": "Frontière",
+          "button_primary_bg": "Bouton principal",
+          "button_primary_fg": "Texte du bouton principal",
+          "dark_bg": "Fond de section sombre",
+          "dark_fg": "Texte de la section sombre"
+        }
+      },
+      "global_style": {
+        "legend": "Style global",
+        "description": "Les remplacements s'appliquent au-dessus du préréglage et mettent à jour le canevas en direct. Laissez un champ vide pour utiliser le thème par défaut.",
+        "overrides_count": "{count} remplacements",
+        "defaults": "Paramètres par défaut du thème",
+        "locked": "Les remplacements de style nécessitent un forfait payant."
+      },
+      "base": {
+        "label": "Basé sur",
+        "description": "Le préréglage à partir duquel votre thème personnalisé commence. Vos remplacements restent lorsque vous les modifiez."
+      },
+      "presets": {
+        "legend": "Préréglage",
+        "description": "Choisissez un look de départ. Chaque bloc lit le thème, de sorte que votre contenu ne change jamais lorsque l'apparence change.",
+        "names": {
+          "minimal": "Minime",
+          "bold": "Audacieux",
+          "classic": "Classique",
+          "saas": "SaaS",
+          "tech": "Technologie",
+          "studio": "Atelier",
+          "corporate": "Entreprise",
+          "terminal": "Borne",
+          "editorial": "Éditorial",
+          "vibrant": "Vibrant",
+          "quartz": "Quartz",
+          "custom": "Personnalisé"
+        }
+      },
+      "status": {
+        "idle": "À jour",
+        "saving": "Sauvegarde…",
+        "saved": "Enregistré",
+        "offline": "Hors ligne, les modifications seront synchronisées",
+        "conflict": "Conflit, rechargez pour continuer",
+        "error": "Impossible d'enregistrer"
+      }
+    },
+    "page_settings": {
+      "saved": "Paramètres de page enregistrés",
+      "title": "Titre de la page",
+      "slug": "Chemin de l'URL",
+      "slug_locked": "Les pages système conservent leur URL car la plateforme y renvoie.",
+      "create_redirect": "Créer une redirection à partir de {path}",
+      "show_in_nav": "Afficher dans la navigation",
+      "errors": {
+        "title_required": "Entrez un titre de page.",
+        "title_too_long": "Utilisez au maximum 120 caractères.",
+        "slug_required": "Entrez un chemin d'URL.",
+        "slug_invalid": "Utilisez des lettres minuscules, des chiffres et des tirets, séparés par / pour les sous-pages.",
+        "slug_reserved": "Ce chemin est réservé par la plateforme.",
+        "slug_duplicate": "Une autre page utilise déjà ce chemin.",
+        "seo_title_too_long": "Utilisez au maximum 70 caractères.",
+        "seo_description_too_long": "Utilisez au maximum 320 caractères.",
+        "canonical_https": "L'URL canonique doit commencer par https://."
+      },
+      "seo": {
+        "legend": "Recherche et partage",
+        "preview_label": "Aperçu des résultats de recherche",
+        "preview_title_placeholder": "Titre de la page",
+        "preview_description_placeholder": "Ajoutez une description afin que les moteurs de recherche puissent afficher un résumé de cette page.",
+        "title": "Titre SEO",
+        "description": "Descriptif SEO",
+        "og_image": "Image de partage social",
+        "og_image_description": "S'affiche lorsque la page est partagée sur les réseaux sociaux.",
+        "noindex": "Masquer des moteurs de recherche",
+        "noindex_description": "Ajoute une balise noindex afin que les moteurs de recherche ignorent cette page.",
+        "canonical": "URL canonique",
+        "canonical_description": "Ne définissez cette option que si le même contenu réside à une autre adresse. Doit commencer par https://."
+      },
+      "access": {
+        "label": "Qui peut voir cette page",
+        "public": "Tout le monde",
+        "public_description": "Toute personne disposant du lien peut l’ouvrir.",
+        "learners": "Apprenants uniquement",
+        "learners_description": "Seuls les apprenants connectés peuvent l’ouvrir.",
+        "learners_paid": "Les pages réservées aux apprenants nécessitent un forfait payant.",
+        "home_public_only": "La page d'accueil doit rester publique."
+      },
+      "general": {
+        "legend": "Pages"
+      }
+    },
+    "pages": {
+      "heading": "Pages",
+      "add_page": "Ajouter une page",
+      "empty": "Aucune page pour l'instant.",
+      "system_page": "Page système",
+      "more_actions": "Plus d'actions pour {name}",
+      "settings": "Paramètres des pages",
+      "duplicate": "Dupliquer",
+      "add": {
+        "title": "Ajouter une page",
+        "description": "Créez une nouvelle page sur votre site. Vous pouvez le concevoir juste après.",
+        "copy_title": "copie de {title}",
+        "slug_helper": "L'URL est complétée à partir du titre.",
+        "start_from": "Commencer à partir de",
+        "blank": "Page blanche",
+        "duplicate": "Dupliquer une page existante",
+        "duplicate_source": "Page à dupliquer",
+        "plan_paid": "Les pages supplémentaires nécessitent un forfait payant.",
+        "upgrade": "Mise à niveau",
+        "plan_limit": "Votre site peut contenir au maximum {count} pages.",
+        "create": "Créer une page"
+      },
+      "delete": {
+        "title": "Supprimer la page ?",
+        "description": "{title} et son brouillon de contenu seront supprimés. Les visiteurs ne pourront plus l'ouvrir. Cela ne peut pas être annulé."
+      },
+      "status": {
+        "draft": "Brouillon",
+        "published": "Publié",
+        "changed": "Changé"
+      }
+    },
+    "rail": {
+      "label": "Outils d'édition",
+      "collapse": "Réduire le panneau {panel}",
+      "assets": {
+        "heading": "Actifs",
+        "upload": "Télécharger",
+        "uploading": "Téléchargement...",
+        "search_placeholder": "Rechercher des images...",
+        "search_label": "Rechercher des images",
+        "hint": "Cliquez sur une image pour copier son URL.",
+        "copied": "URL de l'image copiée",
+        "copy_failed": "Impossible de copier l'URL",
+        "upload_failed": "Le téléchargement de l'image a échoué. Essayer à nouveau.",
+        "uploaded": "Image téléchargée",
+        "file_rejected": "Ce fichier est trop volumineux ou n'est pas une image.",
+        "empty_search": "Aucune image ne correspond à votre recherche.",
+        "empty_title": "Aucune image pour l'instant",
+        "empty_description": "Téléchargez une image pour l'ajouter à votre bibliothèque multimédia.",
+        "copy_url": "Copier l'URL de l'image",
+        "copy_url_for": "Copier l'URL de {name}",
+        "load_more": "Charger plus"
+      },
+      "layers": {
+        "heading": "Calques",
+        "editing_on": "Modification de {device}",
+        "show_on": "Afficher sur {device}",
+        "hide_on": "Masquer sur {device}",
+        "lock": "Verrouiller",
+        "unlock": "Déverrouiller",
+        "more_actions": "Plus d'actions pour {name}",
+        "move_up": "Monter",
+        "move_down": "Descendre",
+        "duplicate": "Dupliquer",
+        "section": "Section {index}",
+        "column": "Colonne {index}",
+        "drag": "Faites glisser pour déplacer {name}",
+        "collapse": "Réduire {name}",
+        "expand": "Développez {name}",
+        "empty_title": "Cette page est vide",
+        "empty_description": "Ajoutez une section ou un bloc à partir du panneau Ajouter et il apparaîtra ici.",
+        "device": {
+          "desktop": "ordinateur de bureau",
+          "tablet": "tablette",
+          "mobile": "portable"
+        }
+      },
+      "add": {
+        "heading": "Ajouter",
+        "search_placeholder": "Rechercher des blocs... ( / )",
+        "search_label": "Blocs de recherche",
+        "empty_search": "Aucun bloc ne correspond à « {query} ».",
+        "upgrade_required": "Ce bloc fait partie d'un forfait payant. Mettez à niveau pour l'ajouter à votre page.",
+        "locked": "Forfait payant",
+        "groups": {
+          "layout": "Disposition",
+          "basic": "De base",
+          "marketing": "Commercialisation",
+          "academy": "Données de l'Académie",
+          "course-template": "Modèle de page de cours"
+        },
+        "layout": {
+          "section": "Section",
+          "columns": "Colonnes {count}"
+        }
+      },
+      "tabs": {
+        "add": "Ajouter",
+        "layers": "Calques",
+        "pages": "Pages",
+        "theme": "Thème",
+        "navigation": "Navigation",
+        "assets": "Actifs"
+      }
+    },
+    "checks": {
+      "code": {
+        "BROKEN_PAGE_LINK": "Un lien pointe vers une page qui n'existe pas",
+        "BROKEN_COURSE_LINK": "Un lien pointe vers un cours qui n'existe pas",
+        "BROKEN_ANCHOR_LINK": "Un lien pointe vers une ancre qui n'existe pas",
+        "MISSING_ALT_TEXT": "Il manque un texte alternatif sur une image",
+        "FORM_WITHOUT_FIELDS": "Un formulaire n'a pas de champs",
+        "FORM_FIELD_INCOMPLETE": "Un champ de formulaire n'a pas d'étiquette ou un champ déroulant n'a pas d'options",
+        "PLAN_GATED_BLOCK": "Un bloc nécessite un forfait payant",
+        "PLAN_GATED_THEME": "Ce thème nécessite un forfait payant",
+        "PLAN_GATED_PAGES": "Vous avez plus de pages que votre forfait ne le permet",
+        "EMPTY_SEO_DESCRIPTION": "Une page n'a pas de description SEO",
+        "PICKED_COURSE_UNAVAILABLE": "Un cours trié sur le volet n'est pas disponible",
+        "FORM_WITHOUT_RECIPIENT": "Un formulaire n'a pas de destinataire de notification",
+        "BROKEN_POST_LINK": "Un lien pointe vers un article qui n'est pas publié",
+        "POSTS_HOME_MISSING": "La page qui répertorie vos publications n'existe pas",
+        "PICKED_POST_UNAVAILABLE": "Un article trié sur le volet n'est pas disponible"
+      }
+    },
+    "editor": {
+      "title": "Constructeur de sites",
+      "close": "Fermer l'éditeur",
+      "pages": "Pages",
+      "manage_pages": "Gérer les pages",
+      "undo": "Annuler",
+      "redo": "Refaire",
+      "preview": "Aperçu",
+      "publish": {
+        "button": "Publier",
+        "title": "Publier le site",
+        "description": "La publication rend vos brouillons de pages visibles aux visiteurs.",
+        "blocked": "Corrigez {count, plural, one {# error} other {# error}} avant de publier.",
+        "warnings": "{count, pluriel, un {# avertissement} autre {# avertissements}} trouvés. Vous pouvez toujours publier.",
+        "all_pages": "Publier toutes les pages",
+        "label": "Étiquette de version (facultatif)",
+        "label_placeholder": "par ex. Lancement au printemps",
+        "confirm": "Publier maintenant"
+      },
+      "backup": {
+        "message": "Des modifications non enregistrées d'une session précédente ont été trouvées dans ce navigateur.",
+        "discard": "Jeter",
+        "restore": "Restaurer"
+      },
+      "error": {
+        "message": "Vos dernières modifications n'ont pas pu être enregistrées : {message}",
+        "invalid_setting": "un réglage dans {location} n'est pas valide",
+        "invalid_draft": "un réglage de cette page n'est pas valide"
+      },
+      "offline": {
+        "message": "Vous êtes hors ligne. Vos modifications sont conservées dans ce navigateur et seront enregistrées au retour de la connexion.",
+        "retry": "Réessayez maintenant"
+      },
+      "conflict": {
+        "message": "Cette page a été modifiée ailleurs. Rechargez pour continuer à partir de la dernière version.",
+        "reload": "Recharger la page"
+      },
+      "checks": {
+        "label": "Chèques",
+        "title": "Publier des chèques",
+        "description": "Les problèmes ici peuvent bloquer la publication ou nuire à votre site.",
+        "loading": "Effectuer des contrôles…",
+        "all_clear": "Aucun problème trouvé"
+      },
+      "course_preview": {
+        "label": "Aperçu avec",
+        "placeholder": "Choisissez un cours",
+        "empty": "Publiez un cours pour prévisualiser les données réelles du cours"
+      },
+      "zoom": {
+        "label": "Zoomer",
+        "fit": "Ajustement"
+      },
+      "device": {
+        "label": "Appareil de prévisualisation",
+        "desktop": "Bureau",
+        "tablet": "Tablette",
+        "mobile": "Mobile"
+      },
+      "status": {
+        "saving": "Sauvegarde…",
+        "saved": "Toutes les modifications enregistrées",
+        "offline": "Hors ligne, modifications conservées localement",
+        "conflict": "Obsolète",
+        "error": "Impossible d'enregistrer"
+      },
+      "load_error": {
+        "title": "Impossible d'ouvrir l'éditeur",
+        "retry": "Réessayez"
+      }
+    },
+    "canvas": {
+      "section": "Section",
+      "column": "Colonne",
+      "block": "Bloquer",
+      "paid_block": "Blocage de forfait payant",
+      "insert_here": "Insérer une section ici",
+      "chrome": {
+        "announcement": "Barre d'annonce",
+        "header": "En-tête",
+        "footer": "Pied de page"
+      },
+      "toolbar": {
+        "label": "Bloquer les actions",
+        "drag": "Faites glisser pour déplacer",
+        "move_up": "Monter",
+        "move_down": "Descendre",
+        "duplicate": "Dupliquer",
+        "select_parent": "Sélectionner un parent",
+        "hide_on_device": "Masquer sur cet appareil",
+        "delete": "Supprimer"
+      },
+      "empty": {
+        "title": "Cette page est vide",
+        "description": "Ajoutez une section ou choisissez un bloc dans le panneau de gauche pour commencer la construction.",
+        "cta": "Ajouter une rubrique"
+      }
+    },
+    "history": {
+      "description": "Chaque publication crée une version. En restaurer un, il le copie dans vos brouillons et ne le publie jamais tout seul.",
+      "retention_basic": "Les versions sont conservées 7 jours sur votre forfait.",
+      "retention_paid": "Les versions sont conservées 1 an.",
+      "default_label": "Version publiée",
+      "changed_pages": "Pages modifiées : {count}",
+      "preview": "Aperçu",
+      "restore": "Restaurer au brouillon",
+      "load_more": "Charger plus",
+      "preview_summary": "{changed} sur {total} pages modifiées dans cette version.",
+      "deleted_pages": "{count} page(s) modifiée(s) ont depuis été supprimées et seront ignorées.",
+      "restore_note": "La restauration remplace vos brouillons actuels pour ces pages. Votre site publié reste tel quel jusqu'à votre publication.",
+      "confirm": {
+        "title": "Restaurer cette version ?",
+        "description": "Vos brouillons seront remplacés par la version du {date}. Rien n'est publié jusqu'à ce que vous publiiez à nouveau."
+      },
+      "empty": {
+        "title": "Aucune version pour l'instant",
+        "description": "Les versions apparaissent ici après la publication de votre site."
+      }
+    },
+    "forms": {
+      "export_failed": "Impossible d'exporter les soumissions",
+      "export_csv": "Exporter au format CSV",
+      "deleted_page": "Page supprimée",
+      "detail": {
+        "title": "Soumission",
+        "yes": "Oui",
+        "no": "Non",
+        "page": "Pages"
+      },
+      "columns": {
+        "received": "Reçu",
+        "page": "Pages",
+        "submission": "Soumission"
+      },
+      "empty": {
+        "title": "Aucune soumission pour l'instant",
+        "description": "Les réponses des blocs de formulaire sur votre site apparaissent ici. Les nouvelles adresses e-mail deviennent également des contacts dans votre audience."
+      },
+      "filters": {
+        "all_pages": "Toutes les pages",
+        "all_forms": "Tous les formulaires"
+      }
+    },
+    "redirects": {
+      "description": "Envoyez les visiteurs d'un ancien chemin vers une nouvelle page ou une URL https. Utilisez 301 pour les déménagements permanents et 302 pour les déménagements temporaires.",
+      "add": "Ajouter une redirection",
+      "remove": "Supprimer la redirection",
+      "from": "Du chemin",
+      "to": "Vers le chemin ou l'URL",
+      "errors": {
+        "too_many": "Vous pouvez avoir au maximum {count} redirections",
+        "duplicate": "Ce chemin est déjà redirigé",
+        "from_invalid": "Commencez par / et utilisez des lettres, des chiffres, des tirets ou des barres obliques. Les chemins réservés ne peuvent pas être utilisés.",
+        "to_invalid": "Utilisez un chemin sur ce site qui commence par / ou une URL https://"
+      },
+      "empty": {
+        "title": "Aucune redirection",
+        "description": "Les redirections maintiennent les anciens liens fonctionnels lorsque vous renommez ou supprimez des pages."
+      },
+      "type": {
+        "permanent": "301 Permanent",
+        "temporary": "302 Temporaire"
+      }
+    },
+    "manage": {
+      "title": "Site",
+      "subtitle": "Gérez vos pages, publications, redirections, soumissions de formulaires et historique des versions.",
+      "view_site": "Voir le site",
+      "open_builder": "Constructeur ouvert",
+      "search_placeholder": "Trouver une page",
+      "load_failed": "Nous n'avons pas pu charger votre site",
+      "no_results": "Aucune page ne correspond à votre recherche.",
+      "copy_title": "{title} (copie)",
+      "page_limit": "Votre site a atteint la limite de {count} pages. Supprimez une page pour en ajouter une autre.",
+      "switch_banner": {
+        "title": "Passer au nouveau créateur de site",
+        "description": "Nous transformerons votre page de destination actuelle en un site modifiable. Votre page de destination reste active jusqu'à ce que vous la publiiez, puis elle est gérée depuis le Site Builder.",
+        "cta": "Passer au créateur de site"
+      },
+      "delete": {
+        "title": "Supprimer la page",
+        "description": "\"{title}\" sera supprimé de votre site. Cela ne peut pas être annulé."
+      },
+      "access": {
+        "public": "Tout le monde",
+        "learners": "Apprenants uniquement"
+      },
+      "settings": {
+        "title": "Paramètres des pages",
+        "description": "Mettez à jour le titre, l'URL, l'apparence de recherche et la visibilité de cette page.",
+        "slug_locked": "Les pages système conservent leur URL.",
+        "create_redirect": "Rediriger l'ancienne URL vers la nouvelle",
+        "seo_title": "Titre de recherche",
+        "seo_description": "Description de la recherche",
+        "canonical_url": "URL canonique",
+        "noindex": "Masquer cette page des moteurs de recherche",
+        "show_in_nav": "Afficher dans la navigation",
+        "access": "Qui peut voir cette page",
+        "access_learners_hint": "Seuls les apprenants connectés de votre académie peuvent ouvrir cette page.",
+        "errors": {
+          "canonical": "L'URL canonique doit commencer par https://"
+        }
+      },
+      "slug_errors": {
+        "required": "Saisissez l'URL d'une page",
+        "invalid": "Utilisez des lettres minuscules, des chiffres et des tirets, séparés par / pour les chemins imbriqués",
+        "reserved": "Cette URL est réservée par la plateforme",
+        "taken": "Une autre page utilise déjà cette URL"
+      },
+      "fields": {
+        "title": "Titre de la page",
+        "slug": "URL de la page"
+      },
+      "add_page": {
+        "cta": "Ajouter une page",
+        "title": "Ajouter une page",
+        "description": "Créez une page blanche. Vous pouvez ensuite le concevoir dans le constructeur.",
+        "title_placeholder": "À propos de nous",
+        "slug_placeholder": "à propos de nous",
+        "slug_hint": "Lettres minuscules, chiffres et tirets. Utilisez / pour les chemins imbriqués, comme bootcamps/data.",
+        "submit": "Créer une page",
+        "errors": {
+          "title_required": "Entrez un titre de page"
+        }
+      },
+      "actions": {
+        "edit": "Modifier dans le constructeur",
+        "settings": "Paramètres des pages",
+        "duplicate": "Dupliquer",
+        "delete": "Supprimer",
+        "cancel": "Annuler",
+        "save": "Enregistrer",
+        "retry": "Réessayez",
+        "close": "Fermer"
+      },
+      "kinds": {
+        "HOME": "Page système · Accueil",
+        "CUSTOM": "Page personnalisée",
+        "COURSE_TEMPLATE": "Page système · Modèle de cours",
+        "CATALOG": "Page système · Catalogue de cours",
+        "NOT_FOUND": "Page système · Introuvable",
+        "POST_TEMPLATE": "Page système · Modèle de publication"
+      },
+      "columns": {
+        "page": "Pages",
+        "path": "Chemin",
+        "status": "Statut",
+        "last_edited": "Dernière modification",
+        "nav": "En navigation",
+        "actions": "Actions"
+      },
+      "status": {
+        "all": "Tous les statuts",
+        "published": "Publié",
+        "changed": "Changé",
+        "draft": "Brouillon"
+      },
+      "empty": {
+        "title": "Aucune page pour l'instant",
+        "description": "Ouvrez le constructeur pour commencer à concevoir votre site."
+      },
+      "plan_notice": {
+        "title": "Les pages personnalisées font partie du forfait payant",
+        "description": "Votre page d'accueil et vos pages système sont incluses. Effectuez une mise à niveau pour ajouter des pages personnalisées, des formulaires et un historique de versions plus long."
+      },
+      "landing_banner": {
+        "title": "Essayez le nouveau créateur de site",
+        "description": "Concevez votre site public avec des blocs glisser-déposer, plusieurs pages, formulaires et historique des versions.",
+        "cta": "Générateur de site ouvert"
+      },
+      "tabs": {
+        "pages": "Pages",
+        "posts": "Messages",
+        "forms": "Formulaires",
+        "history": "Histoire",
+        "redirects": "Redirections",
+        "templates": "Modèles"
+      }
+    },
+    "snackbar": {
+      "page_created": "Page créée",
+      "page_deleted": "Page supprimée",
+      "page_updated": "Page mise à jour",
+      "published": "Site publié",
+      "restored": "Version restaurée dans vos brouillons. Rien n'a été publié.",
+      "redirects_saved": "Redirections enregistrées"
+    },
+    "nav": {
+      "title": "Site"
+    },
+    "inspector": {
+      "page_settings": "Paramètres des pages",
+      "locked": "Cet élément est verrouillé. Déverrouillez-le dans le panneau des calques pour le modifier.",
+      "variant": "Disposition",
+      "variant_default": "Par défaut pour le thème",
+      "remove": "Supprimer",
+      "reorder": "Faites glisser pour réorganiser",
+      "post_query": {
+        "source_label": "Messages de",
+        "tag": "Limace de balise",
+        "tag_placeholder": "par exemple les actualités produits",
+        "tag_invalid": "Utilisez des lettres minuscules, des chiffres et des tirets simples.",
+        "sort_label": "Trier par",
+        "limit": "Nombre de messages",
+        "fields_label": "Détails de la carte",
+        "picked_label": "Articles sélectionnés",
+        "picked_empty": "Aucun message sélectionné pour l'instant. Recherchez ci-dessous et ajoutez ceux que vous souhaitez afficher.",
+        "picked_search": "Rechercher des articles publiés",
+        "picked_no_results": "Aucun message publié correspondant.",
+        "picked_save_failed": "Les publications sélectionnées n'ont pas pu être enregistrées. Essayer à nouveau.",
+        "field": {
+          "cover": "Couverture",
+          "excerpt": "Extrait",
+          "readTime": "Lire l'heure",
+          "author": "Auteur",
+          "date": "Date"
+        },
+        "sort": {
+          "newest": "Le plus récent en premier",
+          "title": "Titre"
+        },
+        "source": {
+          "latest": "Derniers messages",
+          "tag": "Une étiquette",
+          "picked": "Articles triés sur le volet"
+        }
+      },
+      "advanced": {
+        "anchor": "ID d'ancre",
+        "anchor_placeholder": "par exemple les prix",
+        "anchor_help": "Créez un lien vers cet élément à partir d’un bouton ou d’un menu avec #anchor-id.",
+        "anchor_invalid": "Utilisez des lettres, des chiffres, des tirets ou des traits de soulignement, en commençant par une lettre.",
+        "visibility": "Visibilité",
+        "hide_on": {
+          "desktop": "Masquer sur le bureau",
+          "tablet": "Masquer sur la tablette",
+          "mobile": "Masquer sur mobile"
+        }
+      },
+      "breakpoint": {
+        "editing": "Modification pour",
+        "desktop": "Bureau",
+        "tablet": "Tablette",
+        "mobile": "Mobile",
+        "overridden": "Remplacé pour {breakpoint}",
+        "reset": "Réinitialiser le remplacement du {breakpoint}"
+      },
+      "style": {
+        "inherit": "Hériter de la section",
+        "columns": "Colonnes",
+        "column_layout": "Disposition des colonnes",
+        "background_label": "Contexte",
+        "overlay": "Superposition d'images : {percent} %",
+        "overlay_label": "Force de superposition d’images",
+        "padding": "Rembourrage vertical",
+        "width_label": "Largeur",
+        "animation_label": "Animations",
+        "decoration_label": "Décoration",
+        "decoration": {
+          "none": "Aucun",
+          "glow": "Lueur",
+          "grid": "Grille",
+          "dots": "Points",
+          "aurora": "Aurore"
+        },
+        "animation": {
+          "none": "Aucun",
+          "fade": "Fondu entrant",
+          "slide-up": "Glisser vers le haut"
+        },
+        "width": {
+          "contained": "Contenu",
+          "wide": "Large",
+          "full": "Pleine largeur"
+        },
+        "spacing": {
+          "none": "Aucun",
+          "sm": "Petit",
+          "md": "Moyen",
+          "lg": "Grand",
+          "xl": "Très grand"
+        },
+        "background": {
+          "none": "Aucun",
+          "surface": "Surface",
+          "accent": "Accent",
+          "dark": "Sombre",
+          "image": "Images"
+        }
+      },
+      "course_query": {
+        "source_label": "Cours de",
+        "tag": "Limace de balise",
+        "tag_placeholder": "par exemple la science des données",
+        "tag_invalid": "Utilisez des lettres minuscules, des chiffres et des tirets simples.",
+        "type_label": "Type de cours",
+        "type_placeholder": "Choisissez un type de cours",
+        "sort_label": "Trier par",
+        "limit": "Nombre de cours",
+        "fields_label": "Détails de la carte",
+        "picked_label": "Cours sélectionnés",
+        "picked_empty": "Aucun cours sélectionné pour l'instant. Recherchez ci-dessous et ajoutez ceux que vous souhaitez afficher.",
+        "picked_search": "Rechercher des cours",
+        "picked_no_results": "Aucun cours correspondant.",
+        "picked_save_failed": "Les cours sélectionnés n'ont pas pu être enregistrés. Essayer à nouveau.",
+        "field": {
+          "image": "Images",
+          "tag": "Étiquette",
+          "description": "Descriptif",
+          "duration": "Durée",
+          "chips": "Compétences",
+          "level": "Niveau",
+          "price": "Prix",
+          "rating": "Note"
+        },
+        "sort": {
+          "featured": "Présenté en premier",
+          "newest": "Le plus récent en premier",
+          "title": "Titre",
+          "price": "Prix"
+        },
+        "type": {
+          "SELF_PACED": "À votre rythme",
+          "LIVE_CLASS": "Cours en direct",
+          "COMPLIANCE": "Conformité",
+          "PUBLIC": "Publique"
+        },
+        "source": {
+          "all": "Tous les cours publiés",
+          "featured": "Cours en vedette",
+          "tag": "Une étiquette",
+          "type": "Un type de cours",
+          "picked": "Des cours triés sur le volet"
+        }
+      },
+      "rich_text": {
+        "toolbar": "Formatage du texte",
+        "bold": "Audacieux",
+        "italic": "Italique",
+        "bulleted_list": "Liste à puces",
+        "numbered_list": "Liste numérotée",
+        "link": "Lien",
+        "link_url": "Adresse du lien",
+        "apply_link": "Appliquer le lien",
+        "unlink": "Supprimer le lien"
+      },
+      "course": {
+        "choose": "Choisissez un cours"
+      },
+      "icon": {
+        "choose": "Choisissez une icône"
+      },
+      "image": {
+        "choose": "Choisir une image",
+        "replace": "Remplacer l'image",
+        "remove": "Supprimer",
+        "alt": "Texte alternatif",
+        "alt_placeholder": "Décrire l'image pour les lecteurs d'écran",
+        "alt_required": "Ajoutez du texte alternatif pour que l'image soit accessible.",
+        "dialog_title": "Choisissez une image",
+        "dialog_description": "Choisissez une image dans votre bibliothèque multimédia ou téléchargez-en une nouvelle.",
+        "tab_library": "Médiathèque",
+        "tab_upload": "Télécharger",
+        "library_empty": "Aucune image dans votre médiathèque pour le moment. Téléchargez-en un pour commencer.",
+        "select": "Sélectionner une image",
+        "drop": "Faites glisser et déposez une image ici, ou cliquez pour en choisir une",
+        "uploading": "Téléchargement de l'image...",
+        "upload_failed": "L'image n'a pas pu être téléchargée. Essayer à nouveau.",
+        "file_rejected": "Ce fichier n'est pas une image ou est trop volumineux."
+      },
+      "link": {
+        "kind_label": "Type de lien",
+        "choose_kind": "Choisissez un type de lien",
+        "choose_page": "Choisissez une page",
+        "choose_course": "Choisissez un cours",
+        "page_label": "Pages",
+        "course_label": "Cours",
+        "clear": "Supprimer le lien",
+        "error": {
+          "url": "Saisissez une adresse Web complète commençant par https://",
+          "anchor": "Utilisez des lettres, des chiffres, des tirets ou des traits de soulignement, en commençant par une lettre.",
+          "email": "Entrez une adresse e-mail valide.",
+          "tel": "Entrez un numéro de téléphone valide.",
+          "post": "Utilisez des lettres minuscules, des chiffres et des tirets.",
+          "page": "Choisissez une page.",
+          "course": "Choisissez un cours."
+        },
+        "kind": {
+          "page": "Pages",
+          "course": "Cours",
+          "post": "Publier",
+          "url": "Adresse Internet",
+          "anchor": "Rubrique sur cette page",
+          "email": "Courriel",
+          "tel": "Téléphone"
+        }
+      },
+      "button": {
+        "add": "Bouton Ajouter",
+        "remove": "Supprimer le bouton",
+        "default_label": "Bouton",
+        "label": "Etiquette du bouton",
+        "label_required": "Entrez une étiquette pour le bouton.",
+        "link": "Lien du bouton",
+        "variant_label": "Style",
+        "variant": {
+          "primary": "Primaire",
+          "secondary": "Secondaire",
+          "tertiary": "Tertiaire",
+          "accent": "Accent",
+          "light": "Lumière",
+          "dark": "Sombre"
+        }
+      },
+      "string_list": {
+        "add": "Ajouter un article",
+        "item": "Article {number}"
+      },
+      "repeater": {
+        "add": "Ajouter un article",
+        "item": "Article {number}"
+      },
+      "chrome": {
+        "header": "En-tête",
+        "footer": "Pied de page",
+        "announcement": "Barre d'annonce",
+        "description": "L'en-tête, le pied de page et la barre d'annonce sont partagés sur chaque page. Modifiez-les dans le panneau de navigation.",
+        "open_navigation": "Ouvrir les paramètres de navigation"
+      },
+      "node": {
+        "section": "Section {number}",
+        "column": "Colonne {number}"
+      },
+      "tab": {
+        "content": "Contenu",
+        "style": "Style",
+        "advanced": "Avancé"
+      }
+    },
+    "blocks": {
+      "course-glance": {
+        "name": "Aperçu du cours",
+        "sticky": "Collant sur le défilement",
+        "facts": "Des faits à montrer",
+        "facts_option_type": "Tapez",
+        "facts_option_level": "Niveau",
+        "facts_option_duration": "Durée",
+        "facts_option_lessons": "Leçons",
+        "facts_option_students": "Étudiants",
+        "facts_option_certificate": "Certificat",
+        "ctaLabel": "Etiquette du bouton"
+      },
+      "course-info": {
+        "name": "Informations sur le cours",
+        "section": "Section",
+        "section_option_description": "Descriptif",
+        "section_option_certificate": "Certificat",
+        "title": "Titre"
+      },
+      "course-chips": {
+        "name": "Puces de cours",
+        "field": "Champ",
+        "field_option_skills": "Compétences",
+        "field_option_requirements": "Exigences",
+        "field_option_goals": "Objectifs",
+        "title": "Titre"
+      },
+      "course-reviews-section": {
+        "name": "Section révision des cours",
+        "title": "Titre",
+        "limit": "Limite"
+      },
+      "course-instructor": {
+        "name": "Instructeur de cours",
+        "title": "Titre"
+      },
+      "course-pricing": {
+        "name": "Tarifs des cours",
+        "ctaLabel": "Etiquette du bouton",
+        "showDiscount": "Afficher la remise"
+      },
+      "course-curriculum": {
+        "name": "Programme du cours",
+        "title": "Titre",
+        "expandFirst": "Développer la première section"
+      },
+      "course-hero": {
+        "name": "Héros du cours",
+        "showBreadcrumb": "Afficher le fil d'Ariane",
+        "showFacts": "Afficher les faits du cours",
+        "ctaLabel": "Etiquette du bouton"
+      },
+      "posts": {
+        "name": "Messages",
+        "variant_option_cards": "Cartes",
+        "variant_option_joined": "Rejoint",
+        "variant_option_list": "Liste",
+        "eyebrow": "Sourcil",
+        "title": "Titre",
+        "query": "Articles à afficher"
+      },
+      "live-stats": {
+        "name": "Statistiques en direct",
+        "variant_option_row": "Rangée",
+        "variant_option_cards": "Cartes",
+        "metrics": "Métriques à afficher",
+        "metrics_option_learners": "Apprenants",
+        "metrics_option_courses": "Cours",
+        "metrics_option_certificates": "Certificats",
+        "metrics_option_rating": "Note"
+      },
+      "instructor-cards": {
+        "name": "Cartes d'instructeur",
+        "eyebrow": "Sourcil",
+        "title": "Titre",
+        "source": "Source",
+        "source_option_all": "Tout",
+        "source_option_featured": "En vedette",
+        "limit": "Limite"
+      },
+      "course-reviews": {
+        "name": "Revues de cours",
+        "variant_option_cards": "Cartes",
+        "variant_option_wall": "Mur",
+        "title": "Titre",
+        "courseSlug": "Cours",
+        "limit": "Limite"
+      },
+      "featured-course": {
+        "name": "Cours en vedette",
+        "courseSlug": "Cours",
+        "label": "Étiquette",
+        "ctaLabel": "Etiquette du bouton"
+      },
+      "course-catalog": {
+        "name": "Catalogue de cours",
+        "variant_option_grid": "Grille",
+        "variant_option_list": "Liste",
+        "filters": "Filtres",
+        "filters_option_search": "Rechercher",
+        "filters_option_type": "Tapez",
+        "filters_option_pricing": "Tarifs",
+        "filters_option_tag": "Étiquette",
+        "pageSize": "Cours par page",
+        "ctaLabel": "Etiquette du bouton",
+        "emptyMessage": "Message vide"
+      },
+      "course-grid": {
+        "name": "Grille de cours",
+        "variant_option_grid": "Grille",
+        "variant_option_list": "Liste",
+        "variant_option_carousel": "Carrousel",
+        "eyebrow": "Sourcil",
+        "title": "Titre",
+        "subtitle": "Sous-titre",
+        "query": "Cours à montrer",
+        "ctaLabel": "Etiquette du bouton",
+        "emptyMessage": "Message vide"
+      },
+      "html": {
+        "name": "HTML personnalisé",
+        "html": "HTML",
+        "height": "Hauteur"
+      },
+      "embed": {
+        "name": "Code intégré",
+        "code": "Coder",
+        "height": "Hauteur"
+      },
+      "form": {
+        "name": "Formulaire",
+        "title": "Titre",
+        "text": "Texte",
+        "fields": "Champs",
+        "fields_item_type": "Tapez",
+        "fields_item_type_option_text": "Texte",
+        "fields_item_type_option_email": "Courriel",
+        "fields_item_type_option_tel": "Tél",
+        "fields_item_type_option_textarea": "Zone de texte",
+        "fields_item_type_option_select": "Sélectionnez",
+        "fields_item_type_option_checkbox": "Case à cocher",
+        "fields_item_label": "Étiquette",
+        "fields_item_required": "Obligatoire",
+        "fields_item_options": "Possibilités",
+        "submitLabel": "Libellé du bouton Soumettre",
+        "successMessage": "Message de réussite",
+        "redirect": "Redirection après soumission",
+        "notifyEmails": "E-mails de notification",
+        "consentText": "Texte de consentement"
+      },
+      "team": {
+        "name": "Équipe",
+        "eyebrow": "Sourcil",
+        "title": "Titre",
+        "members": "Membres",
+        "members_item_name": "Nom",
+        "members_item_role": "Rôle",
+        "members_item_bio": "Biographie",
+        "members_item_avatar": "avatar"
+      },
+      "comparison": {
+        "name": "Comparaison",
+        "eyebrow": "Sourcil",
+        "title": "Titre",
+        "left_heading": "En-tête de la colonne de gauche",
+        "left_points": "Points de la colonne de gauche",
+        "right_heading": "En-tête de la colonne de droite",
+        "right_points": "Points de la colonne de droite"
+      },
+      "pricing-table": {
+        "name": "Tableau des prix",
+        "eyebrow": "Sourcil",
+        "title": "Titre",
+        "subtitle": "Sous-titre",
+        "plans": "Forfaits",
+        "plans_item_name": "Nom",
+        "plans_item_price": "Prix",
+        "plans_item_period": "Période",
+        "plans_item_highlight": "Mettre en surbrillance",
+        "plans_item_features": "Caractéristiques",
+        "plans_item_button": "Bouton"
+      },
+      "cta-band": {
+        "name": "Appel à l'action",
+        "title": "Titre",
+        "text": "Texte",
+        "buttons": "Boutons",
+        "align": "Aligner",
+        "align_option_left": "Gauche",
+        "align_option_center": "Centre",
+        "align_option_right": "À droite",
+        "tone": "Ton",
+        "tone_option_accent": "Accent",
+        "tone_option_dark": "Sombre",
+        "tone_option_surface": "Surface"
+      },
+      "faq": {
+        "name": "FAQ",
+        "variant_option_stack": "Pile",
+        "variant_option_split": "Diviser",
+        "eyebrow": "Sourcil",
+        "title": "Titre",
+        "subtitle": "Sous-titre",
+        "allowMultiple": "Autoriser plusieurs ouvertures à la fois",
+        "items": "Articles",
+        "items_item_question": "Question",
+        "items_item_answer": "Réponse",
+        "items_item_group": "Groupe"
+      },
+      "testimonials": {
+        "name": "Témoignages",
+        "variant_option_cards": "Cartes",
+        "variant_option_wall": "Mur",
+        "variant_option_carousel": "Carrousel",
+        "variant_option_single": "Célibataire",
+        "variant_option_social": "Social",
+        "eyebrow": "Sourcil",
+        "title": "Titre",
+        "source": "Source",
+        "source_option_manual": "Manuel",
+        "source_option_reviews": "Avis",
+        "limit": "Limite",
+        "items": "Articles",
+        "items_item_name": "Nom",
+        "items_item_role": "Rôle",
+        "items_item_text": "Texte",
+        "items_item_avatar": "avatar",
+        "items_item_postUrl": "URL de la publication"
+      },
+      "steps": {
+        "name": "Étapes",
+        "variant_option_horizontal": "Horizontale",
+        "variant_option_vertical": "Verticale",
+        "eyebrow": "Sourcil",
+        "title": "Titre",
+        "subtitle": "Sous-titre",
+        "items": "Articles",
+        "items_item_title": "Titre",
+        "items_item_text": "Texte"
+      },
+      "bento": {
+        "name": "Grille à bento",
+        "variant_option_cards": "Cartes",
+        "variant_option_glass": "Verre",
+        "eyebrow": "Sourcil",
+        "title": "Titre",
+        "subtitle": "Sous-titre",
+        "items": "Tuiles",
+        "items_item_eyebrow": "Sourcil",
+        "items_item_title": "Titre",
+        "items_item_text": "Texte",
+        "items_item_icon": "Icône",
+        "items_item_image": "Images",
+        "items_item_link": "Lien",
+        "items_item_span": "Largeur",
+        "items_item_span_option_1": "1 colonne",
+        "items_item_span_option_2": "2 colonnes",
+        "items_item_span_option_3": "3 colonnes",
+        "items_item_tall": "Tuile haute"
+      },
+      "feature-grid": {
+        "name": "Grille de fonctionnalités",
+        "variant_option_cards": "Cartes",
+        "variant_option_plain": "Plaine",
+        "eyebrow": "Sourcil",
+        "title": "Titre",
+        "subtitle": "Sous-titre",
+        "columns": "Colonnes",
+        "columns_option_2": "2 colonnes",
+        "columns_option_3": "3 colonnes",
+        "columns_option_4": "4 colonnes",
+        "items": "Articles",
+        "items_item_icon": "Icône",
+        "items_item_title": "Titre",
+        "items_item_text": "Texte"
+      },
+      "stats": {
+        "name": "Statistiques",
+        "variant_option_row": "Rangée",
+        "variant_option_cards": "Cartes",
+        "items": "Articles",
+        "items_item_value": "Valeur",
+        "items_item_label": "Étiquette"
+      },
+      "logo-strip": {
+        "name": "Bande logo",
+        "title": "Titre",
+        "items": "Articles",
+        "items_item_name": "Nom",
+        "items_item_image": "Images",
+        "marquee": "Chapiteau défilant",
+        "speed": "Vitesse",
+        "speed_option_slow": "Lent",
+        "speed_option_normal": "Normale",
+        "speed_option_fast": "Rapide",
+        "grayscale": "Logos en niveaux de gris"
+      },
+      "announcement": {
+        "name": "Annonce",
+        "badge": "Insigne",
+        "text": "Texte",
+        "linkLabel": "Libellé du lien",
+        "link": "Lien",
+        "tone": "Ton",
+        "tone_option_dark": "Sombre",
+        "tone_option_accent": "Accent",
+        "tone_option_light": "Lumière"
+      },
+      "hero": {
+        "name": "Héros",
+        "variant_option_split": "Diviser",
+        "variant_option_centered": "Centré",
+        "variant_option_image": "Images",
+        "eyebrow": "Sourcil",
+        "title": "Titre",
+        "text": "Texte",
+        "image": "Images",
+        "buttons": "Boutons",
+        "stats": "Statistiques",
+        "stats_item_value": "Valeur",
+        "stats_item_label": "Étiquette"
+      },
+      "eyebrow": {
+        "name": "Sourcil",
+        "text": "Texte",
+        "tone": "Ton",
+        "tone_option_default": "Par défaut",
+        "tone_option_accent": "Accent",
+        "tone_option_dark": "Sombre",
+        "align": "Aligner",
+        "align_option_left": "Gauche",
+        "align_option_center": "Centre",
+        "align_option_right": "À droite"
+      },
+      "icon-list": {
+        "name": "Liste d'icônes",
+        "variant_option_plain": "Plaine",
+        "variant_option_cards": "Cartes",
+        "variant_option_checks": "Chèques",
+        "columns": "Colonnes",
+        "columns_option_1": "1 colonne",
+        "columns_option_2": "2 colonnes",
+        "columns_option_3": "3 colonnes",
+        "items": "Articles",
+        "items_item_icon": "Icône",
+        "items_item_title": "Titre",
+        "items_item_text": "Texte"
+      },
+      "video": {
+        "name": "Vidéo",
+        "url": "URL",
+        "poster": "Affiche",
+        "ratio": "Rapport hauteur/largeur",
+        "ratio_option_16/9": "16:9",
+        "ratio_option_4/3": "4:3",
+        "caption": "Légende"
+      },
+      "image": {
+        "name": "Images",
+        "image": "Images",
+        "ratio": "Rapport hauteur/largeur",
+        "ratio_option_16/9": "16:9",
+        "ratio_option_4/3": "4:3",
+        "ratio_option_1/1": "1:1",
+        "ratio_option_3/2": "3:2",
+        "ratio_option_auto": "Automatique",
+        "caption": "Légende",
+        "link": "Lien",
+        "frame": "Cadre",
+        "frame_option_none": "Aucun",
+        "frame_option_window": "Fenêtre de l'application",
+        "frame_option_glow": "Lueur",
+        "frame_option_tilt": "Incliné"
+      },
+      "button-group": {
+        "name": "Groupe de boutons",
+        "items": "Articles",
+        "align": "Aligner",
+        "align_option_left": "Gauche",
+        "align_option_center": "Centre",
+        "align_option_right": "À droite"
+      },
+      "rich-text": {
+        "name": "Texte enrichi",
+        "html": "HTML",
+        "align": "Aligner",
+        "align_option_left": "Gauche",
+        "align_option_center": "Centre",
+        "align_option_right": "À droite"
+      },
+      "heading": {
+        "name": "Rubrique",
+        "eyebrow": "Sourcil",
+        "title": "Titre",
+        "subtitle": "Sous-titre",
+        "level": "Niveau de titre",
+        "level_option_1": "Titre 1",
+        "level_option_2": "Titre 2",
+        "level_option_3": "Titre 3",
+        "size": "Taille",
+        "size_option_md": "Moyen",
+        "size_option_lg": "Grand",
+        "size_option_xl": "Très grand",
+        "size_option_2xl": "2x grand",
+        "align": "Aligner",
+        "align_option_left": "Gauche",
+        "align_option_center": "Centre",
+        "align_option_right": "À droite",
+        "size_option_3xl": "Affichage",
+        "effect": "Effet de texte",
+        "effect_option_none": "Aucun",
+        "effect_option_gradient": "Dégradé"
+      }
+    },
+    "assistant": {
+      "open": "Assistant IA",
+      "title": "Assistant du site",
+      "close": "Fermer l'assistant",
+      "new_chat": "Nouvelle discussion",
+      "intro": "Dites-moi ce que vous voulez sur votre site. Je peux créer des pages, rédiger des sections, configurer la navigation et le pied de page, et changer le thème. Tout ce que je modifie reste un brouillon jusqu'à ce que vous publiiez.",
+      "suggestions": {
+        "heading": "Essayez de demander",
+        "about": "Crée une page À propos qui raconte notre histoire",
+        "hero": "Réécris le haut de cette page pour qu'il soit plus clair",
+        "faq": "Ajoute une section FAQ à cette page"
+      },
+      "working": "L'assistant modifie votre site",
+      "step_limit": "Je me suis arrêté après de nombreuses étapes. Dois-je continuer ?",
+      "continue": "Continuer",
+      "continue_prompt": "Continue",
+      "errors": {
+        "not_configured": "L'assistant IA n'est pas configuré sur ce serveur.",
+        "upgrade": "Ce modèle d'IA nécessite un forfait payant."
+      },
+      "tools": {
+        "list_site_pages": {
+          "pending": "Lecture de vos pages",
+          "done": "Pages lues",
+          "failed": "Impossible de lire vos pages"
+        },
+        "get_site_page": {
+          "pending": "Lecture de la page",
+          "done": "Page lue",
+          "failed": "Impossible de lire la page"
+        },
+        "create_site_page": {
+          "pending": "Création d'une page",
+          "done": "Page créée",
+          "failed": "Impossible de créer la page"
+        },
+        "insert_site_blocks": {
+          "pending": "Ajout de sections",
+          "done": "Sections ajoutées",
+          "failed": "Impossible d'ajouter les sections"
+        },
+        "update_site_block": {
+          "pending": "Mise à jour d'un bloc",
+          "done": "Bloc mis à jour",
+          "failed": "Impossible de mettre à jour le bloc"
+        },
+        "remove_site_block": {
+          "pending": "Suppression d'un bloc",
+          "done": "Bloc supprimé",
+          "failed": "Impossible de supprimer le bloc"
+        },
+        "set_site_theme": {
+          "pending": "Changement du thème",
+          "done": "Thème changé",
+          "failed": "Impossible de changer le thème"
+        },
+        "update_site_page": {
+          "pending": "Mise à jour des paramètres de la page",
+          "done": "Paramètres de la page mis à jour",
+          "failed": "Impossible de mettre à jour les paramètres de la page"
+        },
+        "get_site_chrome": {
+          "pending": "Lecture de l'en-tête et du pied de page",
+          "done": "En-tête et pied de page lus",
+          "failed": "Impossible de lire l'en-tête et le pied de page"
+        },
+        "set_site_chrome": {
+          "pending": "Mise à jour de l'en-tête et du pied de page",
+          "done": "En-tête et pied de page mis à jour",
+          "failed": "Impossible de mettre à jour l'en-tête et le pied de page"
+        },
+        "get_site_checks": {
+          "pending": "Vérification du site",
+          "done": "Site vérifié",
+          "failed": "Impossible de vérifier le site"
+        },
+        "unknown": {
+          "pending": "En cours",
+          "done": "Terminé",
+          "failed": "Une étape a échoué"
+        }
+      }
+    }
   },
   "sidebar_switcher": {
     "no_matches": "Aucun résultat",

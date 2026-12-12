@@ -30,6 +30,7 @@ export * from './youtube-caption';
 export * from './report';
 export * from './instance';
 export * from './webhook';
+export * from './site';
 export * from './learning-path';
 export * from './enrolled';
 export * from './certificates';

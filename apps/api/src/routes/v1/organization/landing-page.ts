@@ -86,7 +86,11 @@ export const v1LandingPageRouter = new Hono()
         400: { description: 'Invalid request body, or the asset is not a video in the media library' },
         401: errorResponses.unauthorized,
         403: organizationForbiddenResponse('organization:write'),
-        404: { description: 'Organization not found' }
+        404: { description: 'Organization not found' },
+        409: {
+          description:
+            'The organization has published its Site Builder site, so the landing page can no longer be edited (SITE_LANDING_PAGE_LOCKED)'
+        }
       }
     }),
     validator('json', ZPublicApiSetLandingHeroVideo),

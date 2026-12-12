@@ -1,7 +1,7 @@
 ---
 title: 'Understand ClassroomIO MCP'
 description: 'Learn what the ClassroomIO MCP server lets an AI client do and how it is secured.'
-last_reviewed: '2026-12-09'
+last_reviewed: '2026-12-10'
 ---
 
 Model Context Protocol (MCP) lets an AI client use ClassroomIO tools through the hosted ClassroomIO MCP server. The client plans the work; the server validates tool input and forwards authenticated requests to the ClassroomIO API.
@@ -12,7 +12,11 @@ This video shows the connection from start to finish with Claude: adding Classro
 
 <YouTube id="E--DUOM-ftM" title="Connect ClassroomIO to Claude" />
 
-MCP can create, edit and publish courses and work with exercises, cohorts, learning paths, audience and analytics. New courses start unpublished, and only publishing makes them visible to students, so review the course in your dashboard before you ask the client to publish it. If the client is allowed to publish courses, publishing a learning path also tries to publish its unpublished courses. Templates, compliance courses without a deadline, and paid courses without a payment link stay unpublished, and so does a course whose publish fails, while the path still publishes. Publishing through a path skips the readiness check the client runs when it publishes a single course, so review every unpublished course in the path before you ask the client to publish the path, and check afterwards that each course shows as published on the path's **Courses** page. See [MCP access and limits](https://classroomio.com/docs/developers/mcp/access-and-limits) before connecting a client.
+MCP can create, edit and publish courses and work with exercises, cohorts, learning paths, audience and analytics. New courses start unpublished, and only publishing makes them visible to students, so review the course in your dashboard before you ask the client to publish it. If the client is allowed to publish courses, publishing a learning path also tries to publish its unpublished courses. Templates, compliance courses without a deadline, and paid courses without a payment link stay unpublished, and so does a course whose publish fails, while the path still publishes. Publishing through a path skips the readiness check the client runs when it publishes a single course, so review every unpublished course in the path before you ask the client to publish the path, and check afterwards that each course shows as published on the path's **Courses** page.
+
+If your organization uses Site Builder, the client can also list, read and create site pages, change a page's title, address, search settings and navigation link, insert, change and remove blocks, set the site theme, edit the header and footer, and run the pre-publish checks. The server also tells the client how Site Builder works, so it can build pages without you explaining the editor. These changes stay unpublished until you publish the site from Site Builder yourself; the client cannot publish it. See [Build site pages with MCP](https://classroomio.com/docs/developers/mcp/site-editing).
+
+See [MCP access and limits](https://classroomio.com/docs/developers/mcp/access-and-limits) before connecting a client.
 
 An organization administrator connects a client by signing in with their ClassroomIO account, choosing the workspace, and approving the permissions. The connection is limited to that workspace, to the permissions approved, and to the administrator's role. ClassroomIO checks those permissions at the API. A connected client is not a way to bypass a user's course role.
 

@@ -6161,10 +6161,6 @@
         "title": "Zapier chưa được kết nối"
       },
       "my_zaps": "Zap của tôi",
-      "listing_card": {
-        "title": "Xem ClassroomIO trên Zapier",
-        "description": "Xem mọi trình kích hoạt và hành động, cùng các Zap dựng sẵn cho những ứng dụng bạn dùng."
-      },
       "connection": {
         "title": "Kết nối",
         "name": "Zapier",
@@ -6189,6 +6185,10 @@
         "confirm": "Ngắt kết nối",
         "zapier_side": "ClassroomIO không thể xóa kết nối khỏi tài khoản Zapier của bạn, vì vậy hãy xóa kết nối đó luôn.",
         "open_zapier_connections": "Mở kết nối Zapier"
+      },
+      "listing_card": {
+        "title": "Xem ClassroomIO trên Zapier",
+        "description": "Xem mọi trình kích hoạt và hành động, cùng các Zap dựng sẵn cho những ứng dụng bạn dùng."
       }
     },
     "webhooks": {
@@ -6264,7 +6264,8 @@
         "course": "Khóa học",
         "learning": "Tiến độ học tập",
         "cohort": "Nhóm học tập",
-        "compliance": "Tuân thủ"
+        "compliance": "Tuân thủ",
+        "site": "Website"
       },
       "events": {
         "organization_invite_created": "Một lời mời tham gia nhóm được gửi",
@@ -6291,7 +6292,8 @@
         "cohort_member_added": "Một người được thêm vào nhóm học tập",
         "cohort_member_removed": "Một người bị xóa khỏi nhóm học tập",
         "lesson_session_scheduled": "Một phiên trực tiếp được lên lịch hoặc dời lịch",
-        "course_payment_request_created": "Một học viên yêu cầu thanh toán cho một khóa học"
+        "course_payment_request_created": "Một học viên yêu cầu thanh toán cho một khóa học",
+        "site_form_submitted": "Khách truy cập gửi biểu mẫu trên website"
       },
       "deliveries": {
         "title": "Các lần gửi",
@@ -7470,15 +7472,15 @@
       "gallery_options": "Tùy chọn thư viện mẫu",
       "hide_gallery": "Ẩn thư viện",
       "show_gallery": "Hiện thư viện",
+      "yours": "Các khóa học của bạn",
+      "blank": "Khóa học trống",
+      "blank_subtitle": "Bắt đầu lại từ đầu",
       "hide_coach": {
         "title": "🎉 Mới! Giờ bạn có thể ẩn thư viện mẫu.",
         "description": "Chưa cần mẫu lúc này? Ẩn danh sách thư viện bên dưới từ menu này. Bạn có thể hiện lại bất cứ lúc nào.",
         "close": "Đóng",
         "hide": "Ẩn"
-      },
-      "yours": "Các khóa học của bạn",
-      "blank": "Khóa học trống",
-      "blank_subtitle": "Bắt đầu lại từ đầu"
+      }
     },
     "card": {
       "yours": "Mẫu của bạn",
@@ -8485,6 +8487,10 @@
         "read": "Tải lên phương tiện",
         "write": "Tải lên phương tiện"
       },
+      "site": {
+        "read": "Xem các trang, giao diện, đầu trang và chân trang của trang web, cùng các bước kiểm tra trước khi xuất bản",
+        "write": "Chỉnh sửa các trang, cài đặt trang, giao diện, đầu trang và chân trang của trang web dưới dạng thay đổi chưa xuất bản"
+      },
       "webhooks": {
         "read": "Xem các sự kiện gần đây trong không gian làm việc của bạn",
         "write": "Nhận các sự kiện theo thời gian thực trong không gian làm việc của bạn"
@@ -9050,10 +9056,6 @@
         "disabled": "Đã tắt",
         "private_blocked": "Học viên không thể tự đăng ký vào lộ trình riêng tư. Hãy đặt lộ trình ở chế độ công khai để bật tùy chọn này."
       },
-      "private": {
-        "label": "Lộ trình riêng tư",
-        "description": "Ẩn khỏi trang đích, danh mục và khám phá của bạn. Học viên không thể tự đăng ký; họ chỉ tham gia qua liên kết mời hoặc khi bạn ghi danh cho họ."
-      },
       "publishing": {
         "legend": "Xuất bản",
         "desc": "Hiển thị lộ trình học tập này cho học viên. Lộ trình riêng tư không bao giờ xuất hiện trên trang đích của bạn. Xuất bản lộ trình cũng sẽ xuất bản các khóa học chưa xuất bản trong đó mà bạn giảng dạy hoặc quản trị. Mẫu khóa học, khóa học tuân thủ không có hạn chót và khóa học trả phí không có liên kết thanh toán vẫn chưa được xuất bản.",
@@ -9066,6 +9068,10 @@
         "delete_button": "Xóa lộ trình học tập",
         "delete_title": "Xóa lộ trình học tập",
         "delete_description": "Bạn có chắc chắn muốn xóa \"{name}\" không? Hành động này không thể hoàn tác."
+      },
+      "private": {
+        "label": "Lộ trình riêng tư",
+        "description": "Ẩn khỏi trang đích, danh mục và khám phá của bạn. Học viên không thể tự đăng ký; họ chỉ tham gia qua liên kết mời hoặc khi bạn ghi danh cho họ."
       }
     },
     "legacy": {
@@ -9093,7 +9099,6 @@
         "all": "Tất cả",
         "published": "Đã xuất bản",
         "unpublished": "Chưa xuất bản",
-        "private": "Riêng tư",
         "no_learners": "Chưa có học viên nào",
         "enrollment_1_49": "1–49",
         "enrollment_50_plus": "50+",
@@ -9103,7 +9108,8 @@
         "sort_date_created": "Ngày tạo",
         "sort_last_updated_at": "Cập nhật lần cuối vào lúc",
         "sort_published": "Đã xuất bản",
-        "sort_courses": "Khóa học"
+        "sort_courses": "Khóa học",
+        "private": "Riêng tư"
       },
       "card": {
         "courses_count": "{count} {count, plural, =1 {khóa học} other {khóa học}}",
@@ -9443,6 +9449,1962 @@
     "title_valid": "chứng chỉ {status}",
     "title_not_found": "Không tìm thấy chứng chỉ",
     "title_verify": "Xác minh chứng chỉ"
+  },
+  "site": {
+    "posts": {
+      "search_placeholder": "Tìm một bài đăng",
+      "new_post": "bài đăng mới",
+      "no_results": "Không có bài viết phù hợp với tìm kiếm của bạn.",
+      "no_date": "Chưa có ngày",
+      "read_time": "{count} phút đọc",
+      "publish": {
+        "title": "Xuất bản bài đăng",
+        "description": "Bài đăng này sẽ xuất hiện trực tuyến tại {path}.",
+        "now": "Xuất bản ngay bây giờ",
+        "keep_date": "Giữ ngày xuất bản hiện tại",
+        "schedule": "Lên lịch sau",
+        "publish_on": "Xuất bản trên",
+        "must_be_future": "Chọn một thời điểm trong tương lai.",
+        "confirm_now": "Xuất bản",
+        "confirm_schedule": "lịch trình"
+      },
+      "editor": {
+        "page_title": "bài đăng",
+        "back": "Quay lại bài viết",
+        "new_title": "bài đăng mới",
+        "load_failed": "Chúng tôi không thể tải bài đăng này.",
+        "cover": "Ảnh bìa",
+        "title": "Tiêu đề",
+        "title_placeholder": "Tiêu đề bài đăng",
+        "excerpt": "Trích đoạn",
+        "excerpt_placeholder": "Một bản tóm tắt ngắn hiển thị trên thẻ và trong kết quả tìm kiếm",
+        "body": "Thân hình",
+        "body_placeholder": "Viết bài đăng của bạn…",
+        "publishing": "Xuất bản",
+        "status": "Trạng thái",
+        "author": "tác giả",
+        "author_placeholder": "Chọn một tác giả",
+        "link": "liên kết",
+        "url": "URL",
+        "url_redirect_hint": "Việc thay đổi URL của bài đăng đã xuất bản sẽ tự động thêm chuyển hướng.",
+        "tags": "Thẻ",
+        "reading_time": "Thời gian đọc",
+        "reading_time_hint": "Tính từ nội dung bất cứ khi nào bài viết được hiển thị. Không bao giờ được lưu trữ.",
+        "seo": "Tìm kiếm và chia sẻ",
+        "seo_title": "Tiêu đề SEO",
+        "seo_description": "Mô tả meta",
+        "noindex": "Ẩn khỏi công cụ tìm kiếm",
+        "untitled_preview": "Bài đăng không có tiêu đề",
+        "no_description": "Không có mô tả. Công cụ tìm kiếm sẽ chọn văn bản từ trang.",
+        "save_draft": "Lưu bản nháp",
+        "publish": "Xuất bản",
+        "republish": "cập nhật",
+        "reschedule": "Lên lịch lại"
+      },
+      "snackbar": {
+        "saved": "Đã lưu bài đăng",
+        "published": "Bài đăng đã xuất bản",
+        "unpublished": "Bài đăng chưa được xuất bản",
+        "deleted": "Đã xóa bài đăng",
+        "home_saved": "Đã cập nhật trang bài viết"
+      },
+      "confirm": {
+        "unpublish": {
+          "title": "Hủy xuất bản bài đăng này?",
+          "description": "“{title}” sẽ trả về 404 và biến mất khỏi mọi khối Bài đăng. Các liên kết tới nó sẽ được gắn cờ trong quá trình kiểm tra trước khi xuất bản của bạn.",
+          "confirm": "Hủy xuất bản"
+        },
+        "delete": {
+          "title": "Xóa bài đăng này?",
+          "description": "“{title}” sẽ bị xóa vĩnh viễn và biến mất khỏi mọi khối Bài đăng.",
+          "confirm": "Xóa"
+        }
+      },
+      "actions": {
+        "preview": "Xem trước",
+        "publish_now": "Xuất bản ngay bây giờ",
+        "unpublish": "Hủy xuất bản",
+        "delete_post": "Xóa bài đăng"
+      },
+      "columns": {
+        "post": "bài đăng",
+        "status": "Trạng thái",
+        "author": "tác giả",
+        "tags": "Thẻ",
+        "length": "Chiều dài"
+      },
+      "empty": {
+        "title": "Chưa có bài viết nào",
+        "description": "Các bài đăng mang lại lưu lượng tìm kiếm và cung cấp cho người học nội dung nào đó để đọc trước khi đăng ký. Họ sống tại /{path}/your-post.",
+        "cta": "Viết một bài đăng"
+      },
+      "home": {
+        "cta": "Trang bài viết: /{path}",
+        "title": "Trang bài viết",
+        "description": "Bài viết trực tiếp dưới trang liệt kê chúng. Việc thay đổi nó sẽ di chuyển mọi URL bài đăng vào lần tiếp theo bạn xuất bản trang web của mình.",
+        "label": "Đường dẫn trang",
+        "placeholder": "blog",
+        "errors": {
+          "required": "Nhập một đường dẫn.",
+          "invalid": "Sử dụng chữ thường, số và dấu gạch ngang, cách nhau bằng /.",
+          "reserved": "Đường dẫn này được dành riêng bởi nền tảng."
+        }
+      },
+      "plan_notice": {
+        "title": "Bài đăng là một phần của gói trả phí",
+        "description": "Nâng cấp để viết và xuất bản bài viết. Bài viết hiện tại của bạn vẫn được lưu."
+      },
+      "status_label": {
+        "published": "Đã xuất bản",
+        "draft": "bản nháp",
+        "scheduled": "Đã lên lịch"
+      },
+      "status": {
+        "all": "Tất cả ({count})",
+        "published": "Đã xuất bản ({count})",
+        "draft": "Bản nháp ({count})",
+        "scheduled": "Đã lên lịch ({count})"
+      }
+    },
+    "templates": {
+      "description": "Chọn một điểm bắt đầu. Chủ đề chỉ thay đổi giao diện. Bộ công cụ khởi đầu cũng thêm các trang và bạn chọn cách chúng phù hợp với trang web hiện tại của bạn. Không có gì tồn tại cho đến khi bạn xuất bản.",
+      "applied": "Mẫu được áp dụng cho bản nháp của bạn",
+      "theme_label": "Chủ đề {theme}",
+      "apply": {
+        "kit_title": "Áp dụng “{name}”?",
+        "kit_description": "Trang web của bạn có {count} trang có thể chỉnh sửa. Chọn những gì bộ công cụ nên làm.",
+        "replace": "Thay thế trang",
+        "replace_description": "Hoán đổi trang chủ và các trang tùy chỉnh của bạn cho các trang của bộ công cụ và áp dụng chủ đề của nó. Cần một kế hoạch trả phí. Các phiên bản đã xuất bản vẫn ở trong Lịch sử.",
+        "theme_only": "Chỉ áp dụng chủ đề",
+        "theme_only_description": "Giữ nguyên mọi trang và từ và chuyển sang giao diện của bộ tài liệu.",
+        "draft_note": "Chưa có gì được đưa vào hoạt động. Kết quả nằm trong bản nháp của bạn và bạn xuất bản khi bạn hài lòng.",
+        "theme_title": "Áp dụng chủ đề {name}?",
+        "theme_description": "Nội dung của bạn không thay đổi. Chỉ có màu sắc, phông chữ, bán kính và khoảng cách thay đổi trong bản nháp của bạn.",
+        "blank_title": "Bắt đầu với một trang web trống?",
+        "blank_description": "Thay thế {count} trang có thể chỉnh sửa của bạn bằng một trang chủ trống. Các phiên bản đã xuất bản vẫn ở trong Lịch sử.",
+        "confirm": "Áp dụng cho dự thảo",
+        "paid_note": "Điều này cần một kế hoạch trả phí. Nâng cấp để thay thế trang hoặc sử dụng chủ đề này."
+      },
+      "blank": {
+        "heading": "Hoặc bắt đầu trống rỗng",
+        "title": "Trang web trống",
+        "description": "Một trang chủ trống và chủ đề Tối thiểu. Bạn tự thêm từng khối.",
+        "cta": "Bắt đầu trống"
+      },
+      "themes": {
+        "heading": "Chủ đề",
+        "description": "Áp dụng một chủ đề không bao giờ chạm vào nội dung của bạn. Hoán đổi màu sắc, phông chữ, bán kính và khoảng cách trong một bước."
+      },
+      "kits": {
+        "heading": "Bộ dụng cụ khởi đầu",
+        "single-course": {
+          "name": "Khóa học đơn",
+          "description": "Một khóa học, một trang bán hàng dài: những gì học viên học, đánh giá, câu hỏi thường gặp và nút đăng ký, cùng với trang cảm ơn."
+        },
+        "creator-school": {
+          "name": "Trường học dành cho người sáng tạo",
+          "description": "Tính cách đầu tiên: trang chủ dẫn dắt câu chuyện, khóa học hàng đầu của bạn, lời chứng thực và đăng ký bản tin."
+        },
+        "compliance-training": {
+          "name": "Đào tạo tuân thủ",
+          "description": "Một ngôi nhà yên tĩnh, đáng tin cậy cho khóa đào tạo bắt buộc: các khóa học được chỉ định trước, thư viện chính sách, giải thích về gia hạn và biểu mẫu liên hệ."
+        },
+        "career-academy": {
+          "name": "Học viện nghề nghiệp",
+          "description": "Một trang web do chương trình dẫn dắt dành cho các chương trình đào tạo khởi động và các khóa học thay đổi nghề nghiệp, với danh mục khóa học, câu chuyện của người học, trang nhà tuyển dụng và biểu mẫu khách hàng tiềm năng."
+        }
+      }
+    },
+    "kits": {
+      "single": {
+        "pages": {
+          "thanks": "Cảm ơn bạn"
+        },
+        "thanks": {
+          "title": "Cảm ơn bạn",
+          "subtitle": "Bạn đã sẵn sàng. Kiểm tra email của bạn để biết các bước tiếp theo."
+        },
+        "cta": {
+          "title": "Sẵn sàng để bắt đầu?",
+          "text": "Hãy tham gia khóa học ngay hôm nay và học theo tốc độ của riêng bạn.",
+          "button": "Đăng ký ngay bây giờ"
+        },
+        "faq": {
+          "title": "Câu hỏi thường gặp",
+          "q1": "Tôi có quyền truy cập trong bao lâu?",
+          "a1": "Bạn giữ quyền truy cập vào khóa học và các cập nhật của nó.",
+          "q2": "Có giấy chứng nhận không?",
+          "a2": "Có, bạn sẽ nhận được chứng chỉ khi hoàn thành khóa học.",
+          "q3": "Nếu khóa học không phù hợp với tôi thì sao?",
+          "a3": "Hãy liên hệ và chúng tôi sẽ giúp bạn tìm được sự phù hợp."
+        },
+        "testimonials": {
+          "title": "Học sinh nói gì",
+          "t1_name": "Jordan M.",
+          "t1_role": "sinh viên",
+          "t1_text": "Rõ ràng, thiết thực và dễ làm theo. Tôi đã sử dụng nó tại nơi làm việc vào ngày hôm sau.",
+          "t2_name": "Lena F.",
+          "t2_role": "sinh viên",
+          "t2_text": "Khóa học tốt nhất tôi đã tham gia. Các ví dụ là có thật và phản hồi rất hào phóng.",
+          "t3_name": "Sam T.",
+          "t3_role": "sinh viên",
+          "t3_text": "Cuối cùng tôi cũng hiểu được chủ đề. Đáng giá từng phút."
+        },
+        "learn": {
+          "title": "Bạn sẽ học được gì",
+          "f1_title": "Các nguyên tắc cơ bản",
+          "f1_text": "Xây dựng một nền tảng vững chắc bạn có thể áp dụng ngay.",
+          "f2_title": "Dự án thực tế",
+          "f2_text": "Học bằng cách thực hiện các bài tập phản ánh công việc thực tế.",
+          "f3_title": "Giấy chứng nhận",
+          "f3_text": "Hiển thị những gì bạn đã đạt được khi bạn hoàn thành."
+        },
+        "featured": {
+          "label": "khóa học",
+          "cta": "Đăng ký ngay bây giờ"
+        },
+        "hero": {
+          "primary": "Đăng ký ngay bây giờ",
+          "eyebrow": "Khóa học trực tuyến",
+          "title": "Nắm vững một kỹ năng, bắt đầu để kết thúc",
+          "text": "Một khóa học tập trung với mọi thứ bạn cần: bài học rõ ràng, bài tập thực hành và chứng chỉ khi hoàn thành."
+        }
+      },
+      "creator": {
+        "pages": {
+          "about": "Giới thiệu về tôi",
+          "newsletter": "Bản tin",
+          "contact": "Liên hệ"
+        },
+        "contact": {
+          "title": "Hãy liên lạc",
+          "subtitle": "Đối với sự hợp tác và câu hỏi về các khóa học của tôi.",
+          "form_title": "Gửi cho tôi một tin nhắn",
+          "form_text": "Tôi đọc từng tin nhắn.",
+          "form_submit": "Gửi tin nhắn",
+          "form_success": "Cảm ơn, tôi sẽ liên lạc lại với bạn sớm."
+        },
+        "about": {
+          "title": "Giới thiệu về tôi",
+          "subtitle": "Hãy kể câu chuyện của bạn tại đây: bạn là ai, bạn dạy gì và tại sao học sinh nên học hỏi từ bạn."
+        },
+        "newsletter": {
+          "title": "Tham gia bản tin",
+          "subtitle": "Các ghi chú ngắn gọn, hữu ích về công việc của bạn sẽ được gửi thẳng đến hộp thư đến của bạn.",
+          "form_title": "Nhận bản tin",
+          "form_text": "Một email một tuần. Hủy đăng ký bất cứ lúc nào.",
+          "form_submit": "Đăng ký",
+          "form_success": "Bạn đang ở trong danh sách. Kiểm tra hộp thư đến của bạn."
+        },
+        "testimonials": {
+          "title": "Học sinh nói gì",
+          "t1_name": "Jordan M.",
+          "t1_role": "sinh viên",
+          "t1_text": "Rõ ràng, thiết thực và dễ làm theo. Tôi đã sử dụng nó tại nơi làm việc vào ngày hôm sau.",
+          "t2_name": "Lena F.",
+          "t2_role": "sinh viên",
+          "t2_text": "Khóa học tốt nhất tôi đã tham gia. Các ví dụ là có thật và phản hồi rất hào phóng.",
+          "t3_name": "Sam T.",
+          "t3_role": "sinh viên",
+          "t3_text": "Cuối cùng tôi cũng hiểu được chủ đề. Đáng giá từng phút."
+        },
+        "featured": {
+          "label": "Bắt đầu ở đây",
+          "cta": "Xem khóa học"
+        },
+        "hero": {
+          "primary": "Xem các khóa học của tôi",
+          "secondary": "Giới thiệu về tôi",
+          "eyebrow": "Chào mừng",
+          "title": "Học từ người đã làm việc đó",
+          "text": "Các khóa học thực tế, những câu chuyện trung thực và bản tin dành cho những người muốn nâng cao kỹ năng của mình."
+        }
+      },
+      "compliance": {
+        "pages": {
+          "training": "đào tạo của tôi",
+          "policies": "Chính sách",
+          "renewals": "Cách thức gia hạn hoạt động",
+          "faqs": "Câu hỏi thường gặp",
+          "contact": "Liên hệ"
+        },
+        "contact": {
+          "title": "Liên hệ",
+          "subtitle": "Tiếp cận quản trị viên đào tạo của bạn.",
+          "form_title": "Gửi tin nhắn cho chúng tôi",
+          "form_text": "Chúng tôi sẽ liên hệ lại với bạn ngay khi có thể.",
+          "form_submit": "Gửi tin nhắn",
+          "form_success": "Cảm ơn, chúng tôi sẽ trả lời sớm."
+        },
+        "renewals": {
+          "title": "Cách thức gia hạn hoạt động",
+          "subtitle": "Chứng chỉ hết hạn nên kiến thức của bạn vẫn được cập nhật. Đây là những gì mong đợi."
+        },
+        "policy_list": {
+          "title": "Chính sách chính",
+          "f1_title": "Quy tắc ứng xử",
+          "f1_text": "Các tiêu chuẩn hành vi mà chúng ta mong đợi ở mọi người.",
+          "f2_title": "Bảo vệ dữ liệu",
+          "f2_text": "Cách chúng tôi xử lý thông tin cá nhân và công ty.",
+          "f3_title": "Sức khỏe và an toàn",
+          "f3_text": "Phải làm gì để giữ an toàn cho bản thân và người khác."
+        },
+        "policies": {
+          "title": "Thư viện chính sách",
+          "subtitle": "Các chính sách mà mọi thành viên trong nhóm nên biết."
+        },
+        "training": {
+          "title": "đào tạo của tôi",
+          "subtitle": "Các khóa học được giao cho bạn."
+        },
+        "cta": {
+          "title": "Cần giúp đỡ với đào tạo của bạn?",
+          "text": "Hãy liên hệ với quản trị viên đào tạo của bạn và chúng tôi sẽ giúp bạn quay trở lại đúng hướng.",
+          "button": "Liên hệ với quản trị viên"
+        },
+        "faq": {
+          "title": "Câu hỏi thường gặp",
+          "q1": "Ai phải hoàn thành khóa đào tạo này?",
+          "a1": "Bất cứ ai được quản trị viên của họ chỉ định một khóa học.",
+          "q2": "Điều gì xảy ra nếu tôi bỏ lỡ thời hạn?",
+          "a2": "Quản trị viên của bạn được thông báo và có thể gia hạn ngày đến hạn.",
+          "q3": "Tôi có thể tìm chứng chỉ của mình ở đâu?",
+          "a3": "Trong tài khoản người học của bạn, trong các khóa học đã hoàn thành của bạn."
+        },
+        "steps": {
+          "title": "Cách thức gia hạn hoạt động",
+          "s1_title": "Nhận thông báo",
+          "s1_text": "Bạn nhận được lời nhắc trước khi chứng chỉ hết hạn.",
+          "s2_title": "Học lại khóa học",
+          "s2_text": "Hoàn thành khóa học bồi dưỡng theo tốc độ của riêng bạn.",
+          "s3_title": "Luôn được chứng nhận",
+          "s3_text": "Chứng chỉ mới của bạn sẽ được cấp ngay sau khi bạn vượt qua."
+        },
+        "courses": {
+          "title": "Các khóa đào tạo"
+        },
+        "hero": {
+          "primary": "Mở khóa đào tạo của tôi",
+          "eyebrow": "Đào tạo bắt buộc",
+          "title": "Tuân thủ từng khóa học một",
+          "text": "Mọi thứ được giao cho bạn, mọi chính sách và mọi ngày gia hạn đều ở một nơi.",
+          "stat1_value": "Đã giao",
+          "stat1_label": "Các khóa học phía trước",
+          "stat2_value": "Đã theo dõi",
+          "stat2_label": "Hồ sơ hoàn thành",
+          "stat3_value": "được chứng nhận",
+          "stat3_label": "Bằng chứng khi hoàn thành"
+        }
+      },
+      "career": {
+        "pages": {
+          "programmes": "Chương trình",
+          "stories": "Câu chuyện thành công",
+          "hire": "Thuê nhân tài",
+          "about": "Giới thiệu",
+          "faqs": "Câu hỏi thường gặp",
+          "contact": "Liên hệ"
+        },
+        "contact": {
+          "title": "Liên hệ với chúng tôi",
+          "subtitle": "Câu hỏi về một chương trình? Gửi cho chúng tôi một tin nhắn.",
+          "form_title": "Gửi tin nhắn cho chúng tôi",
+          "form_text": "Chúng tôi trả lời trong vòng hai ngày làm việc.",
+          "form_submit": "Gửi tin nhắn",
+          "form_success": "Cảm ơn, chúng tôi sẽ liên lạc sớm."
+        },
+        "about": {
+          "title": "Về chúng tôi",
+          "subtitle": "Cho du khách biết bạn là ai, bạn dạy gì và tại sao điều đó lại quan trọng."
+        },
+        "hire_values": {
+          "title": "Tại sao thuê từ chúng tôi",
+          "f1_title": "Kỹ năng sẵn sàng cho công việc",
+          "f1_text": "Sinh viên tốt nghiệp đã thực hiện các dự án thực tế chứ không chỉ là những bài học đã hoàn thành.",
+          "f2_title": "Đánh giá tài năng",
+          "f2_text": "Mỗi sinh viên tốt nghiệp đều vượt qua đợt đánh giá cuối cùng trước khi được giới thiệu.",
+          "f3_title": "Một đường dây trực tiếp",
+          "f3_text": "Hãy cho chúng tôi biết bạn cần gì và chúng tôi sẽ giới thiệu cho bạn những ứng viên phù hợp."
+        },
+        "hire": {
+          "title": "Thuê sinh viên tốt nghiệp của chúng tôi",
+          "subtitle": "Gặp gỡ những tài năng năng động, sẵn sàng làm việc được đào tạo trong các dự án thực tế.",
+          "form_title": "Hãy cho chúng tôi biết bạn đang tuyển dụng ai",
+          "form_text": "Chia sẻ những vai trò bạn đang tìm kiếm.",
+          "form_submit": "Gửi yêu cầu",
+          "form_success": "Cảm ơn, nhóm của chúng tôi sẽ liên hệ với bạn trong thời gian ngắn."
+        },
+        "stories": {
+          "title": "Câu chuyện thành công",
+          "subtitle": "Hãy lắng nghe ý kiến từ những học viên đã thực hiện bước chuyển đổi này."
+        },
+        "programmes": {
+          "title": "Chương trình",
+          "subtitle": "Tìm chương trình phù hợp với mục tiêu của bạn."
+        },
+        "cta": {
+          "title": "Sẵn sàng để bắt đầu sự nghiệp mới của bạn?",
+          "text": "Nói chuyện với một cố vấn và tìm chương trình phù hợp với bạn.",
+          "button": "Hãy liên lạc"
+        },
+        "faq": {
+          "title": "Câu hỏi thường gặp",
+          "q1": "Tôi có cần kinh nghiệm để tham gia không?",
+          "a1": "Không. Mỗi chương trình đều liệt kê các điều kiện tiên quyết và hầu hết đều bắt đầu từ những điều cơ bản.",
+          "q2": "Một chương trình kéo dài bao lâu?",
+          "a2": "Các chương trình diễn ra trong vài tuần, với các buổi học trực tiếp và công việc theo nhịp độ riêng mỗi tuần.",
+          "q3": "Tôi có thể vừa học vừa làm không?",
+          "a3": "Vâng. Các buổi học được lên lịch vào buổi tối và có sẵn bản ghi âm."
+        },
+        "testimonials": {
+          "title": "Câu chuyện từ sinh viên tốt nghiệp của chúng tôi",
+          "t1_name": "Amara O.",
+          "t1_role": "Nhà phân tích kinh doanh",
+          "t1_text": "Các dự án giống như công việc thực sự và người cố vấn của tôi đã giúp tôi chuẩn bị cho mọi cuộc phỏng vấn.",
+          "t2_name": "Daniel K.",
+          "t2_role": "Nhà phân tích dữ liệu",
+          "t2_text": "Tôi đã thay đổi nghề nghiệp trong vòng chưa đầy một năm. Cấu trúc đã giúp tôi tiếp tục những tuần bận rộn.",
+          "t3_name": "Priya S.",
+          "t3_role": "Nhà thiết kế sản phẩm",
+          "t3_text": "Sự hỗ trợ của cộng đồng và nghề nghiệp đã tạo nên sự khác biệt cho tôi."
+        },
+        "steps": {
+          "title": "Nó hoạt động như thế nào",
+          "s1_title": "Chọn một chương trình",
+          "s1_text": "So sánh các chương trình và chọn con đường phù hợp với nơi bạn muốn đến.",
+          "s2_title": "Học cùng một nhóm thuần tập",
+          "s2_text": "Học trực tiếp với người cố vấn và bạn cùng lớp, đồng thời xây dựng các dự án cho danh mục đầu tư của bạn.",
+          "s3_title": "Được thuê",
+          "s3_text": "Làm việc với nhóm sự nghiệp của chúng tôi về CV, phỏng vấn và giới thiệu với nhà tuyển dụng."
+        },
+        "courses": {
+          "title": "chương trình của chúng tôi"
+        },
+        "hero": {
+          "primary": "Duyệt chương trình",
+          "secondary": "Nói chuyện với một cố vấn",
+          "eyebrow": "Các chương trình chuyển đổi nghề nghiệp",
+          "title": "Tìm hiểu các kỹ năng mà nhà tuyển dụng tuyển dụng",
+          "text": "Nhóm thuần tập trực tiếp, các dự án thực tế và nhóm nghề nghiệp luôn ở bên bạn cho đến khi bạn nhận được vai trò này.",
+          "stat1_value": "12 tuần",
+          "stat1_label": "Sẵn sàng cho công việc",
+          "stat2_value": "1:1",
+          "stat2_label": "Buổi cố vấn",
+          "stat3_value": "Sự nghiệp",
+          "stat3_label": "Hỗ trợ sau khi tốt nghiệp"
+        }
+      },
+      "form": {
+        "name": "Tên của bạn",
+        "email": "Địa chỉ email",
+        "message": "Tin nhắn"
+      }
+    },
+    "migration": {
+      "course_page_title": "Khóa học",
+      "not_found_page_title": "Không tìm thấy trang",
+      "not_found_title": "Không tìm thấy trang",
+      "not_found_text": "Trang bạn đang tìm kiếm không tồn tại hoặc đã di chuyển.",
+      "not_found_button": "Trở về nhà"
+    },
+    "navigation": {
+      "heading": "Điều hướng",
+      "reorder": "Sắp xếp lại",
+      "reorder_hint": "Kéo để sắp xếp lại hoặc sử dụng các phím mũi tên",
+      "remove": "Xóa",
+      "profile": {
+        "title": "Hồ sơ trang web",
+        "name": "Tên trang web",
+        "description": "Mô tả",
+        "email": "Email liên hệ",
+        "phone": "Điện thoại",
+        "logo": "URL biểu tượng",
+        "same_as": "Liên kết hồ sơ (sameAs)",
+        "add_same_as": "Thêm liên kết hồ sơ",
+        "address": {
+          "title": "Địa chỉ",
+          "street": "đường phố",
+          "locality": "Thành phố",
+          "region": "Vùng hoặc tiểu bang",
+          "postalCode": "Mã bưu chính",
+          "country": "Quốc gia"
+        }
+      },
+      "floating_contact": {
+        "title": "Liên hệ nổi",
+        "enabled": "Hiển thị nút liên hệ nổi",
+        "channel": "Kênh",
+        "link": "liên kết",
+        "label": "Nhãn nút",
+        "channels": {
+          "whatsapp": "WhatsApp",
+          "phone": "Điện thoại",
+          "link": "liên kết"
+        }
+      },
+      "cookie": {
+        "title": "Biểu ngữ bánh quy",
+        "enabled": "Hiển thị biểu ngữ cookie",
+        "banner_title": "Tiêu đề",
+        "text": "Tin nhắn",
+        "privacy_link": "Liên kết chính sách bảo mật"
+      },
+      "footer": {
+        "title": "Chân trang",
+        "tagline": "Khẩu hiệu thương hiệu",
+        "copyright": "Văn bản bản quyền",
+        "socials": "Liên kết xã hội",
+        "social_platform": "Nền tảng",
+        "social_url": "URL hồ sơ",
+        "add_social": "Thêm liên kết xã hội",
+        "columns": "Cột liên kết",
+        "column_new": "Cột mới",
+        "column_untitled": "Cột không có tiêu đề",
+        "column_link_count": "{count} liên kết",
+        "column_heading": "Tiêu đề cột",
+        "column_links": "Liên kết",
+        "add_link": "Thêm liên kết",
+        "add_column": "Thêm cột",
+        "link_untitled": "Liên kết không có tiêu đề",
+        "link_new": "Liên kết mới",
+        "link_label": "Nhãn",
+        "link_link": "liên kết",
+        "column_cta_toggle": "Nút cột",
+        "column_cta_label": "Nhãn nút",
+        "column_cta_link": "Liên kết nút",
+        "column_cta_default": "Liên hệ với chúng tôi",
+        "bottom_text": "Văn bản thanh dưới cùng",
+        "bottom_links": "Liên kết thanh dưới cùng",
+        "platforms": {
+          "instagram": "Instagram",
+          "x": "X",
+          "linkedin": "LinkedIn",
+          "facebook": "Facebook",
+          "youtube": "YouTube",
+          "github": "GitHub",
+          "tiktok": "TikTok",
+          "website": "Trang web"
+        }
+      },
+      "announcement": {
+        "title": "Thanh thông báo",
+        "enabled": "Hiển thị thanh thông báo",
+        "badge": "Huy hiệu",
+        "text": "Tin nhắn",
+        "link_label": "Nhãn liên kết",
+        "link": "liên kết",
+        "tone": "Giai điệu",
+        "dismissible": "Du khách có thể bỏ qua nó",
+        "tones": {
+          "dark": "Tối",
+          "accent": "Giọng",
+          "light": "Ánh sáng"
+        }
+      },
+      "header": {
+        "title": "tiêu đề",
+        "logo_text": "Văn bản biểu tượng",
+        "logo_image": "Hình ảnh biểu tượng",
+        "sticky": "Giữ tiêu đề cố định trong khi cuộn",
+        "transparent": "Minh bạch về anh hùng",
+        "transparent_hint": "Tiêu đề nằm ở đầu phần đầu tiên cho đến khi khách truy cập cuộn qua.",
+        "cta": {
+          "toggle": "Nút kêu gọi hành động",
+          "label": "Nhãn nút",
+          "link": "Liên kết nút",
+          "variant": "Kiểu nút",
+          "default": "Bắt đầu",
+          "variants": {
+            "primary": "Chính",
+            "secondary": "Trung học",
+            "tertiary": "cấp ba",
+            "accent": "Giọng",
+            "light": "Ánh sáng",
+            "dark": "Tối"
+          }
+        },
+        "secondary": {
+          "toggle": "Liên kết phụ",
+          "label": "Nhãn liên kết phụ",
+          "link": "Mục tiêu liên kết phụ",
+          "default": "Đăng nhập"
+        },
+        "mega": {
+          "columns": "Cột",
+          "new_column": "Cột mới",
+          "untitled_column": "Cột không có tiêu đề",
+          "entry_count": "{count} liên kết",
+          "heading": "Tiêu đề cột",
+          "heading_link": "Liên kết tiêu đề (tùy chọn)",
+          "entries": "Liên kết",
+          "add_entry": "Thêm liên kết",
+          "add_column": "Thêm cột",
+          "more_toggle": "Hiển thị liên kết \"thêm\"",
+          "more_label": "Nhãn \"Thêm\"",
+          "more_link": "Liên kết \"Thêm\"",
+          "more_default": "Xem tất cả",
+          "promo_toggle": "Hiển thị bảng quảng cáo",
+          "promo_default_title": "Nổi bật",
+          "promo_title": "Tiêu đề khuyến mãi",
+          "promo_text": "Văn bản quảng cáo",
+          "promo_button_toggle": "Nút khuyến mãi",
+          "promo_button_label": "Nhãn nút",
+          "promo_button_link": "Liên kết nút",
+          "promo_button_default": "Tìm hiểu thêm"
+        },
+        "dropdown": {
+          "link": "Liên kết nhãn (tùy chọn)",
+          "children": "Liên kết thả xuống",
+          "add_child": "Thêm liên kết thả xuống"
+        },
+        "item": {
+          "label": "Nhãn",
+          "kind": "loại",
+          "link": "liên kết",
+          "kinds": {
+            "link": "liên kết",
+            "dropdown": "Thả xuống",
+            "mega": "Thực đơn lớn"
+          }
+        },
+        "items": {
+          "label": "Mục thực đơn",
+          "untitled": "Mục không có tiêu đề",
+          "empty": "Chưa có mục menu nào.",
+          "add": "Thêm mục menu",
+          "new": "Mục mới"
+        }
+      },
+      "entry": {
+        "label": "Nhãn",
+        "description": "Mô tả (tùy chọn)",
+        "link": "liên kết",
+        "untitled": "Liên kết không có tiêu đề",
+        "new": "Liên kết mới"
+      },
+      "error": {
+        "required": "Trường này là bắt buộc.",
+        "min_items": "Thêm ít nhất một mục.",
+        "https": "Liên kết phải bắt đầu bằng https://",
+        "email": "Nhập địa chỉ email hợp lệ.",
+        "invalid": "Giá trị này không hợp lệ."
+      },
+      "status": {
+        "idle": "Cập nhật",
+        "saving": "Đang lưu…",
+        "saved": "Đã lưu",
+        "offline": "Ngoại tuyến, các thay đổi sẽ đồng bộ hóa",
+        "conflict": "Xung đột, tải lại để tiếp tục",
+        "error": "Không thể lưu"
+      }
+    },
+    "theme": {
+      "heading": "chủ đề",
+      "pro_badge": "chuyên nghiệp",
+      "upgrade": "Nâng cấp",
+      "upgrade_required": "Các chủ đề tùy chỉnh và phần ghi đè kiểu có sẵn trên các gói trả phí. Nâng cấp để mở khóa chúng.",
+      "reset_all": "Đặt lại tất cả các phần ghi đè",
+      "reset_token": "Đặt lại {label}",
+      "spacing": {
+        "legend": "Khoảng cách",
+        "section": "Khoảng cách phần",
+        "options": {
+          "compact": "Nhỏ gọn",
+          "comfortable": "Thoải mái",
+          "spacious": "Rộng rãi"
+        }
+      },
+      "radius": {
+        "options": {
+          "none": "không có",
+          "sm": "SM",
+          "md": "MD",
+          "lg": "LG",
+          "xl": "XL",
+          "full": "Đầy đủ"
+        }
+      },
+      "shape": {
+        "legend": "hình dạng",
+        "card_radius": "Góc thẻ",
+        "pill_radius": "Góc nút và viên thuốc"
+      },
+      "font": {
+        "inherited": "Kế thừa",
+        "theme_default": "Chủ đề mặc định ({family})"
+      },
+      "fonts": {
+        "legend": "kiểu chữ",
+        "heading": "Phông chữ tiêu đề",
+        "body": "Phông chữ nội dung",
+        "mono": "Phông chữ đơn sắc"
+      },
+      "color": {
+        "theme_default": "Mặc định chủ đề",
+        "invalid": "Sử dụng màu hex chẳng hạn như #1a2b3c."
+      },
+      "colors": {
+        "legend": "Màu sắc",
+        "tokens": {
+          "accent": "Giọng",
+          "accent_fg": "Văn bản có dấu",
+          "bg": "Nền trang",
+          "bg_section": "Phần nền",
+          "card": "Thẻ",
+          "fg": "văn bản",
+          "fg_muted": "văn bản bị tắt tiếng",
+          "border": "Biên giới",
+          "button_primary_bg": "Nút chính",
+          "button_primary_fg": "Văn bản nút chính",
+          "dark_bg": "Nền phần tối",
+          "dark_fg": "Văn bản phần tối"
+        }
+      },
+      "global_style": {
+        "legend": "Phong cách toàn cầu",
+        "description": "Phần ghi đè áp dụng trên giá trị đặt sẵn và cập nhật canvas trực tiếp. Để trống một trường để sử dụng mặc định của chủ đề.",
+        "overrides_count": "ghi đè {count}",
+        "defaults": "Mặc định chủ đề",
+        "locked": "Ghi đè kiểu cần có gói trả phí."
+      },
+      "base": {
+        "label": "Dựa trên",
+        "description": "Chủ đề tùy chỉnh của bạn được cài sẵn bắt đầu từ đó. Phần ghi đè của bạn vẫn giữ nguyên khi bạn thay đổi nó."
+      },
+      "presets": {
+        "legend": "cài sẵn",
+        "description": "Chọn một cái nhìn bắt đầu. Mỗi khối đều đọc chủ đề, vì vậy nội dung của bạn không bao giờ thay đổi khi giao diện thay đổi.",
+        "names": {
+          "minimal": "Tối thiểu",
+          "bold": "Đậm",
+          "classic": "cổ điển",
+          "saas": "SaaS",
+          "tech": "công nghệ",
+          "studio": "Studio",
+          "corporate": "Công ty",
+          "terminal": "thiết bị đầu cuối",
+          "editorial": "biên tập",
+          "vibrant": "Sống động",
+          "quartz": "Thạch anh",
+          "custom": "tùy chỉnh"
+        }
+      },
+      "status": {
+        "idle": "Cập nhật",
+        "saving": "Đang lưu…",
+        "saved": "Đã lưu",
+        "offline": "Ngoại tuyến, các thay đổi sẽ đồng bộ hóa",
+        "conflict": "Xung đột, tải lại để tiếp tục",
+        "error": "Không thể lưu"
+      }
+    },
+    "page_settings": {
+      "saved": "Đã lưu cài đặt trang",
+      "title": "Tiêu đề trang",
+      "slug": "Đường dẫn URL",
+      "slug_locked": "Các trang hệ thống giữ URL của chúng vì nền tảng liên kết với chúng.",
+      "create_redirect": "Tạo chuyển hướng từ {path}",
+      "show_in_nav": "Hiển thị trong điều hướng",
+      "errors": {
+        "title_required": "Nhập tiêu đề trang.",
+        "title_too_long": "Sử dụng tối đa 120 ký tự.",
+        "slug_required": "Nhập đường dẫn URL.",
+        "slug_invalid": "Sử dụng chữ thường, số và dấu gạch ngang, cách nhau bằng dấu / cho các trang phụ.",
+        "slug_reserved": "Đường dẫn này được dành riêng bởi nền tảng.",
+        "slug_duplicate": "Một trang khác đã sử dụng đường dẫn này.",
+        "seo_title_too_long": "Sử dụng tối đa 70 ký tự.",
+        "seo_description_too_long": "Sử dụng tối đa 320 ký tự.",
+        "canonical_https": "URL chuẩn phải bắt đầu bằng https://."
+      },
+      "seo": {
+        "legend": "Tìm kiếm và chia sẻ",
+        "preview_label": "Xem trước kết quả tìm kiếm",
+        "preview_title_placeholder": "Tiêu đề trang",
+        "preview_description_placeholder": "Thêm mô tả để công cụ tìm kiếm có thể hiển thị bản tóm tắt của trang này.",
+        "title": "Tiêu đề SEO",
+        "description": "Mô tả SEO",
+        "og_image": "Hình ảnh chia sẻ xã hội",
+        "og_image_description": "Hiển thị khi trang được chia sẻ trên mạng xã hội.",
+        "noindex": "Ẩn khỏi công cụ tìm kiếm",
+        "noindex_description": "Thêm thẻ noindex để công cụ tìm kiếm bỏ qua trang này.",
+        "canonical": "URL chuẩn",
+        "canonical_description": "Chỉ đặt điều này nếu cùng một nội dung tồn tại ở một địa chỉ khác. Phải bắt đầu bằng https://."
+      },
+      "access": {
+        "label": "Ai có thể xem trang này",
+        "public": "mọi người",
+        "public_description": "Bất cứ ai có liên kết đều có thể mở nó.",
+        "learners": "Chỉ người học",
+        "learners_description": "Chỉ những người học đã đăng nhập mới có thể mở nó.",
+        "learners_paid": "Các trang chỉ dành cho người học cần có gói trả phí.",
+        "home_public_only": "Trang chủ phải ở chế độ công khai."
+      },
+      "general": {
+        "legend": "Trang"
+      }
+    },
+    "pages": {
+      "heading": "Trang",
+      "add_page": "Thêm trang",
+      "empty": "Chưa có trang nào.",
+      "system_page": "Trang hệ thống",
+      "more_actions": "Hành động khác dành cho {name}",
+      "settings": "Cài đặt trang",
+      "duplicate": "trùng lặp",
+      "add": {
+        "title": "Thêm trang",
+        "description": "Tạo một trang mới trên trang web của bạn. Bạn có thể thiết kế nó ngay sau đó.",
+        "copy_title": "Bản sao của {title}",
+        "slug_helper": "URL điền vào từ tiêu đề.",
+        "start_from": "Bắt đầu từ",
+        "blank": "Trang trống",
+        "duplicate": "Sao chép một trang hiện có",
+        "duplicate_source": "Trang để nhân bản",
+        "plan_paid": "Các trang bổ sung cần có gói trả phí.",
+        "upgrade": "Nâng cấp",
+        "plan_limit": "Trang web của bạn có thể có tối đa {count} trang.",
+        "create": "Tạo trang"
+      },
+      "delete": {
+        "title": "Xóa trang?",
+        "description": "{title} và nội dung nháp của nó sẽ bị xóa. Khách truy cập sẽ không thể mở nó được nữa. Điều này không thể hoàn tác được."
+      },
+      "status": {
+        "draft": "bản nháp",
+        "published": "Đã xuất bản",
+        "changed": "Đã thay đổi"
+      }
+    },
+    "rail": {
+      "label": "Công cụ soạn thảo",
+      "collapse": "Thu gọn bảng điều khiển {panel}",
+      "assets": {
+        "heading": "Tài sản",
+        "upload": "Tải lên",
+        "uploading": "Đang tải lên...",
+        "search_placeholder": "Tìm kiếm hình ảnh...",
+        "search_label": "Tìm kiếm hình ảnh",
+        "hint": "Bấm vào một hình ảnh để sao chép URL của nó.",
+        "copied": "Đã sao chép URL hình ảnh",
+        "copy_failed": "Không thể sao chép URL",
+        "upload_failed": "Tải hình ảnh lên không thành công. Hãy thử lại.",
+        "uploaded": "Hình ảnh đã được tải lên",
+        "file_rejected": "Tệp này quá lớn hoặc không phải là hình ảnh.",
+        "empty_search": "Không có hình ảnh phù hợp với tìm kiếm của bạn.",
+        "empty_title": "Chưa có hình ảnh nào",
+        "empty_description": "Tải hình ảnh lên để thêm nó vào thư viện phương tiện của bạn.",
+        "copy_url": "Sao chép URL hình ảnh",
+        "copy_url_for": "Sao chép URL của {name}",
+        "load_more": "Tải thêm"
+      },
+      "layers": {
+        "heading": "Lớp",
+        "editing_on": "Đang chỉnh sửa {device}",
+        "show_on": "Hiển thị trên {device}",
+        "hide_on": "Ẩn trên {device}",
+        "lock": "Khóa",
+        "unlock": "Mở khóa",
+        "more_actions": "Hành động khác dành cho {name}",
+        "move_up": "Di chuyển lên",
+        "move_down": "Di chuyển xuống",
+        "duplicate": "trùng lặp",
+        "section": "Phần {index}",
+        "device": {
+          "desktop": "máy tính",
+          "tablet": "máy tính bảng",
+          "mobile": "di động"
+        },
+        "column": "Cột {index}",
+        "drag": "Kéo để di chuyển {name}",
+        "collapse": "Thu gọn {name}",
+        "expand": "Mở rộng {name}",
+        "empty_title": "Trang này đang trống",
+        "empty_description": "Thêm một phần hoặc một khối từ bảng Thêm và nó sẽ hiện ở đây."
+      },
+      "tabs": {
+        "add": "Thêm",
+        "layers": "Lớp",
+        "pages": "Trang",
+        "theme": "Giao diện",
+        "navigation": "Điều hướng",
+        "assets": "Tài nguyên"
+      },
+      "add": {
+        "heading": "Thêm",
+        "search_placeholder": "Tìm khối... ( / )",
+        "search_label": "Tìm khối",
+        "empty_search": "Không có khối nào khớp với “{query}”.",
+        "upgrade_required": "Khối này thuộc gói trả phí. Hãy nâng cấp để thêm vào trang của bạn.",
+        "locked": "Gói trả phí",
+        "layout": {
+          "section": "Phần",
+          "columns": "{count} cột"
+        },
+        "groups": {
+          "layout": "Bố cục",
+          "basic": "Cơ bản",
+          "marketing": "Tiếp thị",
+          "academy": "Dữ liệu học viện",
+          "course-template": "Mẫu trang khóa học"
+        }
+      }
+    },
+    "blocks": {
+      "heading": {
+        "name": "Tiêu đề",
+        "eyebrow": "Dòng mở đầu",
+        "title": "Tiêu đề",
+        "subtitle": "Phụ đề",
+        "level": "Cấp tiêu đề",
+        "level_option_1": "Tiêu đề 1",
+        "level_option_2": "Tiêu đề 2",
+        "level_option_3": "Tiêu đề 3",
+        "size": "Kích thước",
+        "size_option_md": "Vừa",
+        "size_option_lg": "Lớn",
+        "size_option_xl": "Rất lớn",
+        "size_option_2xl": "Lớn gấp 2",
+        "align": "Căn lề",
+        "align_option_left": "Trái",
+        "align_option_center": "Giữa",
+        "align_option_right": "Phải",
+        "size_option_3xl": "Trình diễn",
+        "effect": "Hiệu ứng chữ",
+        "effect_option_none": "Không",
+        "effect_option_gradient": "Chuyển màu"
+      },
+      "rich-text": {
+        "name": "Văn bản định dạng",
+        "html": "HTML",
+        "align": "Căn lề",
+        "align_option_left": "Trái",
+        "align_option_center": "Giữa",
+        "align_option_right": "Phải"
+      },
+      "button-group": {
+        "name": "Nhóm nút",
+        "items": "Mục",
+        "align": "Căn lề",
+        "align_option_left": "Trái",
+        "align_option_center": "Giữa",
+        "align_option_right": "Phải"
+      },
+      "image": {
+        "name": "Hình ảnh",
+        "image": "Hình ảnh",
+        "ratio": "Tỷ lệ khung hình",
+        "ratio_option_16/9": "16:9",
+        "ratio_option_4/3": "4:3",
+        "ratio_option_1/1": "1:1",
+        "ratio_option_3/2": "3:2",
+        "ratio_option_auto": "Tự động",
+        "caption": "Chú thích",
+        "link": "Liên kết",
+        "frame": "Khung",
+        "frame_option_none": "Không",
+        "frame_option_window": "Cửa sổ ứng dụng",
+        "frame_option_glow": "Phát sáng",
+        "frame_option_tilt": "Nghiêng"
+      },
+      "video": {
+        "name": "Video",
+        "url": "URL",
+        "poster": "Ảnh bìa",
+        "ratio": "Tỷ lệ khung hình",
+        "ratio_option_16/9": "16:9",
+        "ratio_option_4/3": "4:3",
+        "caption": "Chú thích"
+      },
+      "icon-list": {
+        "name": "Danh sách biểu tượng",
+        "variant_option_plain": "Đơn giản",
+        "variant_option_cards": "Thẻ",
+        "variant_option_checks": "Dấu tích",
+        "columns": "Cột",
+        "columns_option_1": "1 cột",
+        "columns_option_2": "2 cột",
+        "columns_option_3": "3 cột",
+        "items": "Mục",
+        "items_item_icon": "Biểu tượng",
+        "items_item_title": "Tiêu đề",
+        "items_item_text": "Văn bản"
+      },
+      "eyebrow": {
+        "name": "Dòng mở đầu",
+        "text": "Văn bản",
+        "tone": "Tông màu",
+        "tone_option_default": "Mặc định",
+        "tone_option_accent": "Nhấn",
+        "tone_option_dark": "Tối",
+        "align": "Căn lề",
+        "align_option_left": "Trái",
+        "align_option_center": "Giữa",
+        "align_option_right": "Phải"
+      },
+      "hero": {
+        "name": "Hero",
+        "variant_option_split": "Chia đôi",
+        "variant_option_centered": "Căn giữa",
+        "variant_option_image": "Hình ảnh",
+        "eyebrow": "Dòng mở đầu",
+        "title": "Tiêu đề",
+        "text": "Văn bản",
+        "image": "Hình ảnh",
+        "buttons": "Nút",
+        "stats": "Số liệu",
+        "stats_item_value": "Giá trị",
+        "stats_item_label": "Nhãn"
+      },
+      "announcement": {
+        "name": "Thông báo",
+        "badge": "Huy hiệu",
+        "text": "Văn bản",
+        "linkLabel": "Nhãn liên kết",
+        "link": "Liên kết",
+        "tone": "Tông màu",
+        "tone_option_dark": "Tối",
+        "tone_option_accent": "Nhấn",
+        "tone_option_light": "Sáng"
+      },
+      "logo-strip": {
+        "name": "Dải logo",
+        "title": "Tiêu đề",
+        "items": "Mục",
+        "items_item_name": "Tên",
+        "items_item_image": "Hình ảnh",
+        "marquee": "Cuộn tự động",
+        "speed": "Tốc độ",
+        "speed_option_slow": "Chậm",
+        "speed_option_normal": "Bình thường",
+        "speed_option_fast": "Nhanh",
+        "grayscale": "Logo thang xám"
+      },
+      "stats": {
+        "name": "Số liệu",
+        "variant_option_row": "Hàng",
+        "variant_option_cards": "Thẻ",
+        "items": "Mục",
+        "items_item_value": "Giá trị",
+        "items_item_label": "Nhãn"
+      },
+      "feature-grid": {
+        "name": "Lưới tính năng",
+        "variant_option_cards": "Thẻ",
+        "variant_option_plain": "Đơn giản",
+        "eyebrow": "Dòng mở đầu",
+        "title": "Tiêu đề",
+        "subtitle": "Phụ đề",
+        "columns": "Cột",
+        "columns_option_2": "2 cột",
+        "columns_option_3": "3 cột",
+        "columns_option_4": "4 cột",
+        "items": "Mục",
+        "items_item_icon": "Biểu tượng",
+        "items_item_title": "Tiêu đề",
+        "items_item_text": "Văn bản"
+      },
+      "bento": {
+        "name": "Lưới Bento",
+        "variant_option_cards": "Thẻ",
+        "variant_option_glass": "Kính mờ",
+        "eyebrow": "Dòng mở đầu",
+        "title": "Tiêu đề",
+        "subtitle": "Phụ đề",
+        "items": "Ô",
+        "items_item_eyebrow": "Dòng mở đầu",
+        "items_item_title": "Tiêu đề",
+        "items_item_text": "Văn bản",
+        "items_item_icon": "Biểu tượng",
+        "items_item_image": "Hình ảnh",
+        "items_item_link": "Liên kết",
+        "items_item_span": "Chiều rộng",
+        "items_item_span_option_1": "1 cột",
+        "items_item_span_option_2": "2 cột",
+        "items_item_span_option_3": "3 cột",
+        "items_item_tall": "Ô cao"
+      },
+      "steps": {
+        "name": "Các bước",
+        "variant_option_horizontal": "Ngang",
+        "variant_option_vertical": "Dọc",
+        "eyebrow": "Dòng mở đầu",
+        "title": "Tiêu đề",
+        "subtitle": "Phụ đề",
+        "items": "Mục",
+        "items_item_title": "Tiêu đề",
+        "items_item_text": "Văn bản"
+      },
+      "testimonials": {
+        "name": "Lời chứng thực",
+        "variant_option_cards": "Thẻ",
+        "variant_option_wall": "Tường",
+        "variant_option_carousel": "Băng chuyền",
+        "variant_option_single": "Đơn",
+        "variant_option_social": "Mạng xã hội",
+        "eyebrow": "Dòng mở đầu",
+        "title": "Tiêu đề",
+        "source": "Nguồn",
+        "source_option_manual": "Thủ công",
+        "source_option_reviews": "Đánh giá",
+        "limit": "Giới hạn",
+        "items": "Mục",
+        "items_item_name": "Tên",
+        "items_item_role": "Vai trò",
+        "items_item_text": "Văn bản",
+        "items_item_avatar": "Ảnh đại diện",
+        "items_item_postUrl": "URL bài đăng"
+      },
+      "faq": {
+        "name": "Câu hỏi thường gặp",
+        "variant_option_stack": "Xếp chồng",
+        "variant_option_split": "Chia đôi",
+        "eyebrow": "Dòng mở đầu",
+        "title": "Tiêu đề",
+        "subtitle": "Phụ đề",
+        "allowMultiple": "Cho phép mở nhiều mục cùng lúc",
+        "items": "Mục",
+        "items_item_question": "Câu hỏi",
+        "items_item_answer": "Câu trả lời",
+        "items_item_group": "Nhóm"
+      },
+      "cta-band": {
+        "name": "Kêu gọi hành động",
+        "title": "Tiêu đề",
+        "text": "Văn bản",
+        "buttons": "Nút",
+        "align": "Căn lề",
+        "align_option_left": "Trái",
+        "align_option_center": "Giữa",
+        "align_option_right": "Phải",
+        "tone": "Tông màu",
+        "tone_option_accent": "Nhấn",
+        "tone_option_dark": "Tối",
+        "tone_option_surface": "Nền"
+      },
+      "pricing-table": {
+        "name": "Bảng giá",
+        "eyebrow": "Dòng mở đầu",
+        "title": "Tiêu đề",
+        "subtitle": "Phụ đề",
+        "plans": "Gói",
+        "plans_item_name": "Tên",
+        "plans_item_price": "Giá",
+        "plans_item_period": "Chu kỳ",
+        "plans_item_highlight": "Nổi bật",
+        "plans_item_features": "Tính năng",
+        "plans_item_button": "Nút"
+      },
+      "comparison": {
+        "name": "So sánh",
+        "eyebrow": "Dòng mở đầu",
+        "title": "Tiêu đề",
+        "left_heading": "Tiêu đề cột trái",
+        "left_points": "Các điểm cột trái",
+        "right_heading": "Tiêu đề cột phải",
+        "right_points": "Các điểm cột phải"
+      },
+      "team": {
+        "name": "Đội ngũ",
+        "eyebrow": "Dòng mở đầu",
+        "title": "Tiêu đề",
+        "members": "Thành viên",
+        "members_item_name": "Tên",
+        "members_item_role": "Vai trò",
+        "members_item_bio": "Tiểu sử",
+        "members_item_avatar": "Ảnh đại diện"
+      },
+      "form": {
+        "name": "Biểu mẫu",
+        "title": "Tiêu đề",
+        "text": "Văn bản",
+        "fields": "Trường",
+        "fields_item_type": "Loại",
+        "fields_item_type_option_text": "Văn bản",
+        "fields_item_type_option_email": "Email",
+        "fields_item_type_option_tel": "Điện thoại",
+        "fields_item_type_option_textarea": "Vùng văn bản",
+        "fields_item_type_option_select": "Chọn",
+        "fields_item_type_option_checkbox": "Hộp kiểm",
+        "fields_item_label": "Nhãn",
+        "fields_item_required": "Bắt buộc",
+        "fields_item_options": "Tùy chọn",
+        "submitLabel": "Nhãn nút gửi",
+        "successMessage": "Thông báo thành công",
+        "redirect": "Chuyển hướng sau khi gửi",
+        "notifyEmails": "Email nhận thông báo",
+        "consentText": "Nội dung đồng ý"
+      },
+      "embed": {
+        "name": "Mã nhúng",
+        "code": "Mã",
+        "height": "Chiều cao"
+      },
+      "html": {
+        "name": "HTML tùy chỉnh",
+        "html": "HTML",
+        "height": "Chiều cao"
+      },
+      "course-grid": {
+        "name": "Lưới khóa học",
+        "variant_option_grid": "Lưới",
+        "variant_option_list": "Danh sách",
+        "variant_option_carousel": "Băng chuyền",
+        "eyebrow": "Dòng mở đầu",
+        "title": "Tiêu đề",
+        "subtitle": "Phụ đề",
+        "query": "Khóa học hiển thị",
+        "ctaLabel": "Nhãn nút",
+        "emptyMessage": "Thông báo trống"
+      },
+      "course-catalog": {
+        "name": "Danh mục khóa học",
+        "variant_option_grid": "Lưới",
+        "variant_option_list": "Danh sách",
+        "filters": "Bộ lọc",
+        "filters_option_search": "Tìm kiếm",
+        "filters_option_type": "Loại",
+        "filters_option_pricing": "Giá",
+        "filters_option_tag": "Thẻ",
+        "pageSize": "Số khóa học mỗi trang",
+        "ctaLabel": "Nhãn nút",
+        "emptyMessage": "Thông báo trống"
+      },
+      "featured-course": {
+        "name": "Khóa học nổi bật",
+        "courseSlug": "Khóa học",
+        "label": "Nhãn",
+        "ctaLabel": "Nhãn nút"
+      },
+      "course-reviews": {
+        "name": "Đánh giá khóa học",
+        "variant_option_cards": "Thẻ",
+        "variant_option_wall": "Tường",
+        "title": "Tiêu đề",
+        "courseSlug": "Khóa học",
+        "limit": "Giới hạn"
+      },
+      "instructor-cards": {
+        "name": "Thẻ giảng viên",
+        "eyebrow": "Dòng mở đầu",
+        "title": "Tiêu đề",
+        "source": "Nguồn",
+        "source_option_all": "Tất cả",
+        "source_option_featured": "Nổi bật",
+        "limit": "Giới hạn"
+      },
+      "live-stats": {
+        "name": "Số liệu trực tiếp",
+        "variant_option_row": "Hàng",
+        "variant_option_cards": "Thẻ",
+        "metrics": "Chỉ số hiển thị",
+        "metrics_option_learners": "Học viên",
+        "metrics_option_courses": "Khóa học",
+        "metrics_option_certificates": "Chứng chỉ",
+        "metrics_option_rating": "Xếp hạng"
+      },
+      "posts": {
+        "name": "Bài viết",
+        "variant_option_cards": "Thẻ",
+        "variant_option_joined": "Liền mạch",
+        "variant_option_list": "Danh sách",
+        "eyebrow": "Dòng mở đầu",
+        "title": "Tiêu đề",
+        "query": "Bài viết hiển thị"
+      },
+      "course-hero": {
+        "name": "Hero khóa học",
+        "showBreadcrumb": "Hiện đường dẫn",
+        "showFacts": "Hiện thông tin khóa học",
+        "ctaLabel": "Nhãn nút"
+      },
+      "course-curriculum": {
+        "name": "Chương trình khóa học",
+        "title": "Tiêu đề",
+        "expandFirst": "Mở rộng phần đầu tiên"
+      },
+      "course-pricing": {
+        "name": "Giá khóa học",
+        "ctaLabel": "Nhãn nút",
+        "showDiscount": "Hiện giảm giá"
+      },
+      "course-instructor": {
+        "name": "Giảng viên khóa học",
+        "title": "Tiêu đề"
+      },
+      "course-reviews-section": {
+        "name": "Phần đánh giá khóa học",
+        "title": "Tiêu đề",
+        "limit": "Giới hạn"
+      },
+      "course-chips": {
+        "name": "Nhãn khóa học",
+        "field": "Trường",
+        "field_option_skills": "Kỹ năng",
+        "field_option_requirements": "Yêu cầu",
+        "field_option_goals": "Mục tiêu",
+        "title": "Tiêu đề"
+      },
+      "course-info": {
+        "name": "Thông tin khóa học",
+        "section": "Phần",
+        "section_option_description": "Mô tả",
+        "section_option_certificate": "Chứng chỉ",
+        "title": "Tiêu đề"
+      },
+      "course-glance": {
+        "name": "Tổng quan khóa học",
+        "sticky": "Cố định khi cuộn",
+        "facts": "Thông tin hiển thị",
+        "facts_option_type": "Loại",
+        "facts_option_level": "Cấp độ",
+        "facts_option_duration": "Thời lượng",
+        "facts_option_lessons": "Bài học",
+        "facts_option_students": "Học viên",
+        "facts_option_certificate": "Chứng chỉ",
+        "ctaLabel": "Nhãn nút"
+      }
+    },
+    "inspector": {
+      "tab": {
+        "content": "Nội dung",
+        "style": "Kiểu dáng",
+        "advanced": "Nâng cao"
+      },
+      "node": {
+        "section": "Phần {number}",
+        "column": "Cột {number}"
+      },
+      "page_settings": "Cài đặt trang",
+      "locked": "Mục này đã bị khóa. Hãy mở khóa trong bảng lớp để chỉnh sửa.",
+      "variant": "Bố cục",
+      "variant_default": "Mặc định theo giao diện",
+      "remove": "Xóa",
+      "reorder": "Kéo để sắp xếp lại",
+      "chrome": {
+        "header": "Đầu trang",
+        "footer": "Chân trang",
+        "announcement": "Thanh thông báo",
+        "description": "Đầu trang, chân trang và thanh thông báo được dùng chung cho mọi trang. Chỉnh sửa chúng trong bảng Điều hướng.",
+        "open_navigation": "Mở cài đặt điều hướng"
+      },
+      "repeater": {
+        "add": "Thêm mục",
+        "item": "Mục {number}"
+      },
+      "string_list": {
+        "add": "Thêm mục",
+        "item": "Mục {number}"
+      },
+      "button": {
+        "add": "Thêm nút",
+        "remove": "Xóa nút",
+        "default_label": "Nút",
+        "label": "Nhãn nút",
+        "label_required": "Nhập nhãn cho nút.",
+        "link": "Liên kết nút",
+        "variant_label": "Kiểu",
+        "variant": {
+          "primary": "Chính",
+          "secondary": "Phụ",
+          "tertiary": "Thứ ba",
+          "accent": "Nhấn",
+          "light": "Sáng",
+          "dark": "Tối"
+        }
+      },
+      "link": {
+        "kind_label": "Loại liên kết",
+        "choose_kind": "Chọn loại liên kết",
+        "choose_page": "Chọn một trang",
+        "choose_course": "Chọn một khóa học",
+        "page_label": "Trang",
+        "course_label": "Khóa học",
+        "clear": "Xóa liên kết",
+        "kind": {
+          "page": "Trang",
+          "course": "Khóa học",
+          "post": "Bài viết",
+          "url": "Địa chỉ web",
+          "anchor": "Phần trên trang này",
+          "email": "Email",
+          "tel": "Điện thoại"
+        },
+        "error": {
+          "url": "Nhập địa chỉ web đầy đủ bắt đầu bằng https://",
+          "anchor": "Dùng chữ cái, số, dấu gạch ngang hoặc gạch dưới, bắt đầu bằng chữ cái.",
+          "email": "Nhập địa chỉ email hợp lệ.",
+          "tel": "Nhập số điện thoại hợp lệ.",
+          "post": "Dùng chữ thường, số và dấu gạch ngang.",
+          "page": "Chọn một trang.",
+          "course": "Chọn một khóa học."
+        }
+      },
+      "image": {
+        "choose": "Chọn hình ảnh",
+        "replace": "Thay hình ảnh",
+        "remove": "Xóa",
+        "alt": "Văn bản thay thế",
+        "alt_placeholder": "Mô tả hình ảnh cho trình đọc màn hình",
+        "alt_required": "Thêm văn bản thay thế để hình ảnh dễ tiếp cận.",
+        "dialog_title": "Chọn một hình ảnh",
+        "dialog_description": "Chọn hình ảnh từ thư viện phương tiện hoặc tải lên hình mới.",
+        "tab_library": "Thư viện phương tiện",
+        "tab_upload": "Tải lên",
+        "library_empty": "Thư viện phương tiện chưa có hình ảnh nào. Hãy tải lên một hình để bắt đầu.",
+        "select": "Chọn hình ảnh",
+        "drop": "Kéo và thả hình ảnh vào đây, hoặc nhấp để chọn",
+        "uploading": "Đang tải hình ảnh lên...",
+        "upload_failed": "Không thể tải hình ảnh lên. Hãy thử lại.",
+        "file_rejected": "Tệp đó không phải hình ảnh hoặc quá lớn."
+      },
+      "icon": {
+        "choose": "Chọn một biểu tượng"
+      },
+      "course": {
+        "choose": "Chọn một khóa học"
+      },
+      "rich_text": {
+        "toolbar": "Định dạng văn bản",
+        "bold": "In đậm",
+        "italic": "In nghiêng",
+        "bulleted_list": "Danh sách dấu đầu dòng",
+        "numbered_list": "Danh sách đánh số",
+        "link": "Liên kết",
+        "link_url": "Địa chỉ liên kết",
+        "apply_link": "Áp dụng liên kết",
+        "unlink": "Xóa liên kết"
+      },
+      "course_query": {
+        "source_label": "Khóa học từ",
+        "source": {
+          "all": "Tất cả khóa học đã xuất bản",
+          "featured": "Khóa học nổi bật",
+          "tag": "Một thẻ",
+          "type": "Một loại khóa học",
+          "picked": "Khóa học chọn thủ công"
+        },
+        "tag": "Slug thẻ",
+        "tag_placeholder": "ví dụ data-science",
+        "tag_invalid": "Dùng chữ thường, số và dấu gạch ngang đơn.",
+        "type_label": "Loại khóa học",
+        "type_placeholder": "Chọn loại khóa học",
+        "type": {
+          "SELF_PACED": "Tự học theo tốc độ riêng",
+          "LIVE_CLASS": "Lớp học trực tiếp",
+          "COMPLIANCE": "Tuân thủ",
+          "PUBLIC": "Công khai"
+        },
+        "sort_label": "Sắp xếp theo",
+        "sort": {
+          "featured": "Nổi bật trước",
+          "newest": "Mới nhất trước",
+          "title": "Tiêu đề",
+          "price": "Giá"
+        },
+        "limit": "Số khóa học",
+        "fields_label": "Chi tiết thẻ",
+        "field": {
+          "image": "Hình ảnh",
+          "tag": "Thẻ",
+          "description": "Mô tả",
+          "duration": "Thời lượng",
+          "chips": "Kỹ năng",
+          "level": "Cấp độ",
+          "price": "Giá",
+          "rating": "Xếp hạng"
+        },
+        "picked_label": "Khóa học đã chọn",
+        "picked_empty": "Chưa chọn khóa học nào. Hãy tìm bên dưới và thêm những khóa học bạn muốn hiển thị.",
+        "picked_search": "Tìm khóa học",
+        "picked_no_results": "Không có khóa học phù hợp.",
+        "picked_save_failed": "Không thể lưu các khóa học đã chọn. Hãy thử lại."
+      },
+      "style": {
+        "inherit": "Kế thừa từ phần",
+        "columns": "Cột",
+        "column_layout": "Bố cục cột",
+        "background_label": "Nền",
+        "background": {
+          "none": "Không",
+          "surface": "Bề mặt",
+          "accent": "Nhấn",
+          "dark": "Tối",
+          "image": "Hình ảnh"
+        },
+        "overlay": "Lớp phủ hình ảnh: {percent}%",
+        "overlay_label": "Độ đậm lớp phủ hình ảnh",
+        "padding": "Đệm dọc",
+        "spacing": {
+          "none": "Không",
+          "sm": "Nhỏ",
+          "md": "Vừa",
+          "lg": "Lớn",
+          "xl": "Rất lớn"
+        },
+        "width_label": "Chiều rộng",
+        "width": {
+          "contained": "Giới hạn",
+          "wide": "Rộng",
+          "full": "Toàn chiều rộng"
+        },
+        "animation_label": "Hoạt ảnh",
+        "animation": {
+          "none": "Không",
+          "fade": "Hiện dần",
+          "slide-up": "Trượt lên"
+        },
+        "decoration_label": "Trang trí",
+        "decoration": {
+          "none": "Không",
+          "glow": "Phát sáng",
+          "grid": "Lưới",
+          "dots": "Chấm",
+          "aurora": "Cực quang"
+        }
+      },
+      "breakpoint": {
+        "editing": "Đang chỉnh sửa cho",
+        "desktop": "Máy tính",
+        "tablet": "Máy tính bảng",
+        "mobile": "Di động",
+        "overridden": "Đã ghi đè cho {breakpoint}",
+        "reset": "Đặt lại ghi đè {breakpoint}"
+      },
+      "advanced": {
+        "anchor": "ID neo",
+        "anchor_placeholder": "ví dụ pricing",
+        "anchor_help": "Liên kết đến mục này từ nút hoặc menu bằng #anchor-id.",
+        "anchor_invalid": "Dùng chữ cái, số, dấu gạch ngang hoặc gạch dưới, bắt đầu bằng chữ cái.",
+        "visibility": "Hiển thị",
+        "hide_on": {
+          "desktop": "Ẩn trên máy tính",
+          "tablet": "Ẩn trên máy tính bảng",
+          "mobile": "Ẩn trên di động"
+        }
+      },
+      "post_query": {
+        "source_label": "Bài viết từ",
+        "source": {
+          "latest": "Bài viết mới nhất",
+          "tag": "Một thẻ",
+          "picked": "Bài viết chọn thủ công"
+        },
+        "tag": "Slug thẻ",
+        "tag_placeholder": "ví dụ product-news",
+        "tag_invalid": "Dùng chữ thường, số và dấu gạch ngang đơn.",
+        "sort_label": "Sắp xếp theo",
+        "sort": {
+          "newest": "Mới nhất trước",
+          "title": "Tiêu đề"
+        },
+        "limit": "Số bài viết",
+        "fields_label": "Chi tiết thẻ",
+        "field": {
+          "cover": "Ảnh bìa",
+          "excerpt": "Đoạn trích",
+          "readTime": "Thời gian đọc",
+          "author": "Tác giả",
+          "date": "Ngày"
+        },
+        "picked_label": "Bài viết đã chọn",
+        "picked_empty": "Chưa chọn bài viết nào. Hãy tìm bên dưới và thêm những bài bạn muốn hiển thị.",
+        "picked_search": "Tìm bài viết đã xuất bản",
+        "picked_no_results": "Không có bài viết đã xuất bản phù hợp.",
+        "picked_save_failed": "Không thể lưu các bài viết đã chọn. Hãy thử lại."
+      }
+    },
+    "nav": {
+      "title": "Trang web"
+    },
+    "snackbar": {
+      "page_created": "Đã tạo trang",
+      "page_deleted": "Đã xóa trang",
+      "page_updated": "Đã cập nhật trang",
+      "published": "Đã xuất bản trang web",
+      "restored": "Đã khôi phục phiên bản vào bản nháp của bạn. Chưa có gì được xuất bản.",
+      "redirects_saved": "Đã lưu chuyển hướng"
+    },
+    "manage": {
+      "title": "Trang web",
+      "subtitle": "Quản lý trang, bài viết, chuyển hướng, bài gửi biểu mẫu và lịch sử phiên bản.",
+      "view_site": "Xem trang web",
+      "open_builder": "Mở trình xây dựng",
+      "search_placeholder": "Tìm một trang",
+      "load_failed": "Không thể tải trang web của bạn",
+      "no_results": "Không có trang nào khớp với tìm kiếm.",
+      "copy_title": "{title} (bản sao)",
+      "page_limit": "Trang web của bạn đã đạt giới hạn {count} trang. Hãy xóa một trang để thêm trang khác.",
+      "tabs": {
+        "pages": "Trang",
+        "posts": "Bài viết",
+        "forms": "Biểu mẫu",
+        "history": "Lịch sử",
+        "redirects": "Chuyển hướng",
+        "templates": "Mẫu"
+      },
+      "landing_banner": {
+        "title": "Dùng thử Site Builder mới",
+        "description": "Thiết kế trang web công khai của bạn bằng các khối kéo thả, nhiều trang, biểu mẫu và lịch sử phiên bản.",
+        "cta": "Mở Site Builder"
+      },
+      "plan_notice": {
+        "title": "Trang tùy chỉnh thuộc gói trả phí",
+        "description": "Trang chủ và các trang hệ thống đã được bao gồm. Nâng cấp để thêm trang tùy chỉnh, biểu mẫu và lịch sử phiên bản dài hơn."
+      },
+      "empty": {
+        "title": "Chưa có trang nào",
+        "description": "Mở trình xây dựng để bắt đầu thiết kế trang web của bạn."
+      },
+      "status": {
+        "all": "Tất cả trạng thái",
+        "published": "Đã xuất bản",
+        "changed": "Đã thay đổi",
+        "draft": "Bản nháp"
+      },
+      "columns": {
+        "page": "Trang",
+        "path": "Đường dẫn",
+        "status": "Trạng thái",
+        "last_edited": "Chỉnh sửa lần cuối",
+        "nav": "Trong điều hướng",
+        "actions": "Hành động"
+      },
+      "kinds": {
+        "HOME": "Trang hệ thống · Trang chủ",
+        "CUSTOM": "Trang tùy chỉnh",
+        "COURSE_TEMPLATE": "Trang hệ thống · Mẫu khóa học",
+        "CATALOG": "Trang hệ thống · Danh mục khóa học",
+        "NOT_FOUND": "Trang hệ thống · Không tìm thấy",
+        "POST_TEMPLATE": "Trang hệ thống · Mẫu bài viết"
+      },
+      "actions": {
+        "edit": "Chỉnh sửa trong trình xây dựng",
+        "settings": "Cài đặt trang",
+        "duplicate": "Nhân bản",
+        "delete": "Xóa",
+        "cancel": "Hủy",
+        "save": "Lưu",
+        "retry": "Thử lại",
+        "close": "Đóng"
+      },
+      "add_page": {
+        "cta": "Thêm trang",
+        "title": "Thêm trang",
+        "description": "Tạo một trang trống. Sau đó bạn có thể thiết kế trong trình xây dựng.",
+        "title_placeholder": "Về chúng tôi",
+        "slug_placeholder": "about-us",
+        "slug_hint": "Chữ thường, số và dấu gạch ngang. Dùng / cho đường dẫn lồng nhau, như bootcamps/data.",
+        "submit": "Tạo trang",
+        "errors": {
+          "title_required": "Nhập tiêu đề trang"
+        }
+      },
+      "fields": {
+        "title": "Tiêu đề trang",
+        "slug": "URL trang"
+      },
+      "slug_errors": {
+        "required": "Nhập URL trang",
+        "invalid": "Dùng chữ thường, số và dấu gạch ngang, phân tách bằng / cho đường dẫn lồng nhau",
+        "reserved": "URL này được nền tảng dành riêng",
+        "taken": "Một trang khác đã dùng URL này"
+      },
+      "settings": {
+        "title": "Cài đặt trang",
+        "description": "Cập nhật tiêu đề, URL, giao diện tìm kiếm và chế độ hiển thị của trang này.",
+        "slug_locked": "Trang hệ thống giữ nguyên URL.",
+        "create_redirect": "Chuyển hướng URL cũ sang URL mới",
+        "seo_title": "Tiêu đề tìm kiếm",
+        "seo_description": "Mô tả tìm kiếm",
+        "canonical_url": "URL chuẩn",
+        "noindex": "Ẩn trang này khỏi công cụ tìm kiếm",
+        "show_in_nav": "Hiện trong điều hướng",
+        "access": "Ai có thể xem trang này",
+        "access_learners_hint": "Chỉ học viên đã đăng nhập vào học viện của bạn mới mở được trang này.",
+        "errors": {
+          "canonical": "URL chuẩn phải bắt đầu bằng https://"
+        }
+      },
+      "access": {
+        "public": "Mọi người",
+        "learners": "Chỉ học viên"
+      },
+      "delete": {
+        "title": "Xóa trang",
+        "description": "\"{title}\" sẽ bị xóa khỏi trang web của bạn. Không thể hoàn tác."
+      },
+      "switch_banner": {
+        "title": "Chuyển sang Site Builder mới",
+        "description": "Chúng tôi sẽ biến trang đích hiện tại của bạn thành một trang web có thể chỉnh sửa. Trang đích vẫn hoạt động cho đến khi bạn xuất bản, sau đó sẽ được quản lý từ Site Builder.",
+        "cta": "Chuyển sang Site Builder"
+      }
+    },
+    "redirects": {
+      "description": "Chuyển khách truy cập từ đường dẫn cũ sang trang mới hoặc URL https. Dùng 301 cho chuyển vĩnh viễn và 302 cho chuyển tạm thời.",
+      "add": "Thêm chuyển hướng",
+      "remove": "Xóa chuyển hướng",
+      "from": "Từ đường dẫn",
+      "to": "Đến đường dẫn hoặc URL",
+      "type": {
+        "permanent": "301 Vĩnh viễn",
+        "temporary": "302 Tạm thời"
+      },
+      "empty": {
+        "title": "Chưa có chuyển hướng",
+        "description": "Chuyển hướng giúp các liên kết cũ vẫn hoạt động khi bạn đổi tên hoặc xóa trang."
+      },
+      "errors": {
+        "too_many": "Bạn chỉ có thể có tối đa {count} chuyển hướng",
+        "duplicate": "Đường dẫn này đã được chuyển hướng",
+        "from_invalid": "Bắt đầu bằng / và dùng chữ cái, số, dấu gạch ngang hoặc dấu gạch chéo. Không thể dùng đường dẫn dành riêng.",
+        "to_invalid": "Dùng đường dẫn trên trang web này bắt đầu bằng / hoặc URL https://"
+      }
+    },
+    "forms": {
+      "export_failed": "Không thể xuất các bài gửi",
+      "export_csv": "Xuất CSV",
+      "deleted_page": "Trang đã xóa",
+      "filters": {
+        "all_pages": "Tất cả trang",
+        "all_forms": "Tất cả biểu mẫu"
+      },
+      "empty": {
+        "title": "Chưa có bài gửi nào",
+        "description": "Câu trả lời từ các khối Biểu mẫu trên trang web của bạn sẽ hiện ở đây. Địa chỉ email mới cũng trở thành liên hệ trong đối tượng của bạn."
+      },
+      "columns": {
+        "received": "Đã nhận",
+        "page": "Trang",
+        "submission": "Bài gửi"
+      },
+      "detail": {
+        "title": "Bài gửi",
+        "yes": "Có",
+        "no": "Không",
+        "page": "Trang"
+      }
+    },
+    "history": {
+      "description": "Mỗi lần xuất bản tạo một phiên bản. Khôi phục một phiên bản sẽ sao chép nó vào bản nháp và không tự động xuất bản.",
+      "retention_basic": "Phiên bản được lưu 7 ngày với gói của bạn.",
+      "retention_paid": "Phiên bản được lưu 1 năm.",
+      "default_label": "Phiên bản đã xuất bản",
+      "changed_pages": "Số trang thay đổi: {count}",
+      "preview": "Xem trước",
+      "restore": "Khôi phục vào bản nháp",
+      "load_more": "Tải thêm",
+      "empty": {
+        "title": "Chưa có phiên bản nào",
+        "description": "Các phiên bản sẽ hiện ở đây sau khi bạn xuất bản trang web."
+      },
+      "preview_summary": "{changed} trong {total} trang đã thay đổi ở phiên bản này.",
+      "deleted_pages": "{count} trang đã thay đổi hiện đã bị xóa và sẽ được bỏ qua.",
+      "restore_note": "Khôi phục sẽ thay thế bản nháp hiện tại của các trang này. Trang web đã xuất bản của bạn giữ nguyên cho đến khi bạn xuất bản.",
+      "confirm": {
+        "title": "Khôi phục phiên bản này?",
+        "description": "Bản nháp của bạn sẽ được thay bằng phiên bản từ {date}. Không có gì được xuất bản cho đến khi bạn xuất bản lại."
+      }
+    },
+    "canvas": {
+      "section": "Phần",
+      "column": "Cột",
+      "block": "Khối",
+      "paid_block": "Khối gói trả phí",
+      "insert_here": "Chèn phần vào đây",
+      "empty": {
+        "title": "Trang này đang trống",
+        "description": "Thêm một phần hoặc chọn một khối từ bảng bên trái để bắt đầu xây dựng.",
+        "cta": "Thêm một phần"
+      },
+      "toolbar": {
+        "label": "Thao tác khối",
+        "drag": "Kéo để di chuyển",
+        "move_up": "Di chuyển lên",
+        "move_down": "Di chuyển xuống",
+        "duplicate": "Nhân bản",
+        "select_parent": "Chọn phần tử cha",
+        "hide_on_device": "Ẩn trên thiết bị này",
+        "delete": "Xóa"
+      },
+      "chrome": {
+        "announcement": "Thanh thông báo",
+        "header": "Đầu trang",
+        "footer": "Chân trang"
+      }
+    },
+    "editor": {
+      "title": "Site Builder",
+      "close": "Đóng trình chỉnh sửa",
+      "pages": "Trang",
+      "manage_pages": "Quản lý trang",
+      "undo": "Hoàn tác",
+      "redo": "Làm lại",
+      "preview": "Xem trước",
+      "load_error": {
+        "title": "Không thể mở trình chỉnh sửa",
+        "retry": "Thử lại"
+      },
+      "status": {
+        "saving": "Đang lưu…",
+        "saved": "Đã lưu mọi thay đổi",
+        "offline": "Ngoại tuyến, thay đổi được giữ cục bộ",
+        "conflict": "Đã lỗi thời",
+        "error": "Không thể lưu"
+      },
+      "device": {
+        "label": "Thiết bị xem trước",
+        "desktop": "Máy tính",
+        "tablet": "Máy tính bảng",
+        "mobile": "Di động"
+      },
+      "zoom": {
+        "label": "Thu phóng",
+        "fit": "Vừa khung"
+      },
+      "course_preview": {
+        "label": "Xem trước với",
+        "placeholder": "Chọn một khóa học",
+        "empty": "Hãy xuất bản một khóa học để xem trước dữ liệu khóa học thực"
+      },
+      "checks": {
+        "label": "Kiểm tra",
+        "title": "Kiểm tra trước khi xuất bản",
+        "description": "Các vấn đề ở đây có thể chặn việc xuất bản hoặc ảnh hưởng đến trang web của bạn.",
+        "loading": "Đang chạy kiểm tra…",
+        "all_clear": "Không phát hiện vấn đề"
+      },
+      "conflict": {
+        "message": "Trang này đã bị thay đổi ở nơi khác. Hãy tải lại để tiếp tục từ phiên bản mới nhất.",
+        "reload": "Tải lại trang"
+      },
+      "offline": {
+        "message": "Bạn đang ngoại tuyến. Các thay đổi được giữ trong trình duyệt này và sẽ được lưu khi có kết nối trở lại.",
+        "retry": "Thử lại ngay"
+      },
+      "error": {
+        "message": "Không thể lưu các thay đổi mới nhất của bạn: {message}",
+        "invalid_setting": "một cài đặt trong {location} không hợp lệ",
+        "invalid_draft": "một cài đặt trên trang này không hợp lệ"
+      },
+      "backup": {
+        "message": "Đã tìm thấy các thay đổi chưa lưu từ phiên trước trong trình duyệt này.",
+        "discard": "Bỏ",
+        "restore": "Khôi phục"
+      },
+      "publish": {
+        "button": "Xuất bản",
+        "title": "Xuất bản trang web",
+        "description": "Xuất bản sẽ hiển thị các trang nháp của bạn cho khách truy cập.",
+        "blocked": "Hãy sửa {count, plural, one {# lỗi} other {# lỗi}} trước khi xuất bản.",
+        "warnings": "Tìm thấy {count, plural, one {# cảnh báo} other {# cảnh báo}}. Bạn vẫn có thể xuất bản.",
+        "all_pages": "Xuất bản tất cả trang",
+        "label": "Nhãn phiên bản (không bắt buộc)",
+        "label_placeholder": "ví dụ: Ra mắt mùa xuân",
+        "confirm": "Xuất bản ngay"
+      }
+    },
+    "checks": {
+      "code": {
+        "BROKEN_PAGE_LINK": "Một liên kết trỏ đến trang không tồn tại",
+        "BROKEN_COURSE_LINK": "Một liên kết trỏ đến khóa học không tồn tại",
+        "BROKEN_ANCHOR_LINK": "Một liên kết trỏ đến neo không tồn tại",
+        "MISSING_ALT_TEXT": "Một hình ảnh thiếu văn bản thay thế",
+        "FORM_WITHOUT_FIELDS": "Một biểu mẫu không có trường nào",
+        "FORM_FIELD_INCOMPLETE": "Một trường biểu mẫu không có nhãn, hoặc trường danh sách thả xuống không có tùy chọn",
+        "PLAN_GATED_BLOCK": "Một khối cần gói trả phí",
+        "PLAN_GATED_THEME": "Giao diện này cần gói trả phí",
+        "PLAN_GATED_PAGES": "Bạn có nhiều trang hơn mức gói của bạn cho phép",
+        "EMPTY_SEO_DESCRIPTION": "Một trang chưa có mô tả SEO",
+        "PICKED_COURSE_UNAVAILABLE": "Một khóa học chọn thủ công không khả dụng",
+        "FORM_WITHOUT_RECIPIENT": "Một biểu mẫu không có người nhận thông báo",
+        "BROKEN_POST_LINK": "Một liên kết trỏ đến bài viết chưa được xuất bản",
+        "POSTS_HOME_MISSING": "Trang liệt kê bài viết của bạn không tồn tại",
+        "PICKED_POST_UNAVAILABLE": "Một bài viết chọn thủ công không khả dụng"
+      }
+    },
+    "assistant": {
+      "open": "Trợ lý AI",
+      "title": "Trợ lý trang web",
+      "close": "Đóng trợ lý",
+      "new_chat": "Cuộc trò chuyện mới",
+      "intro": "Hãy cho tôi biết bạn muốn gì trên trang web của mình. Tôi có thể tạo trang, viết các phần, thiết lập điều hướng và chân trang, và đổi giao diện. Mọi thay đổi của tôi vẫn là bản nháp cho đến khi bạn xuất bản.",
+      "suggestions": {
+        "heading": "Thử hỏi",
+        "about": "Tạo trang Giới thiệu kể câu chuyện của chúng tôi",
+        "hero": "Viết lại phần đầu trang này cho rõ ràng hơn",
+        "faq": "Thêm phần Câu hỏi thường gặp vào trang này"
+      },
+      "working": "Trợ lý đang chỉnh sửa trang web của bạn",
+      "step_limit": "Tôi đã dừng sau nhiều bước. Tôi có nên tiếp tục không?",
+      "continue": "Tiếp tục",
+      "continue_prompt": "Hãy tiếp tục",
+      "errors": {
+        "not_configured": "Trợ lý AI chưa được thiết lập trên máy chủ này.",
+        "upgrade": "Mô hình AI này cần gói trả phí."
+      },
+      "tools": {
+        "list_site_pages": {
+          "pending": "Đang đọc các trang của bạn",
+          "done": "Đã đọc các trang của bạn",
+          "failed": "Không thể đọc các trang của bạn"
+        },
+        "get_site_page": {
+          "pending": "Đang đọc trang",
+          "done": "Đã đọc trang",
+          "failed": "Không thể đọc trang"
+        },
+        "create_site_page": {
+          "pending": "Đang tạo trang",
+          "done": "Đã tạo trang",
+          "failed": "Không thể tạo trang"
+        },
+        "insert_site_blocks": {
+          "pending": "Đang thêm các phần",
+          "done": "Đã thêm các phần",
+          "failed": "Không thể thêm các phần"
+        },
+        "update_site_block": {
+          "pending": "Đang cập nhật một khối",
+          "done": "Đã cập nhật một khối",
+          "failed": "Không thể cập nhật khối"
+        },
+        "remove_site_block": {
+          "pending": "Đang xóa một khối",
+          "done": "Đã xóa một khối",
+          "failed": "Không thể xóa khối"
+        },
+        "set_site_theme": {
+          "pending": "Đang đổi giao diện",
+          "done": "Đã đổi giao diện",
+          "failed": "Không thể đổi giao diện"
+        },
+        "update_site_page": {
+          "pending": "Đang cập nhật cài đặt trang",
+          "done": "Đã cập nhật cài đặt trang",
+          "failed": "Không thể cập nhật cài đặt trang"
+        },
+        "get_site_chrome": {
+          "pending": "Đang đọc đầu trang và chân trang",
+          "done": "Đã đọc đầu trang và chân trang",
+          "failed": "Không thể đọc đầu trang và chân trang"
+        },
+        "set_site_chrome": {
+          "pending": "Đang cập nhật đầu trang và chân trang",
+          "done": "Đã cập nhật đầu trang và chân trang",
+          "failed": "Không thể cập nhật đầu trang và chân trang"
+        },
+        "get_site_checks": {
+          "pending": "Đang kiểm tra trang web",
+          "done": "Đã kiểm tra trang web",
+          "failed": "Không thể kiểm tra trang web"
+        },
+        "unknown": {
+          "pending": "Đang xử lý",
+          "done": "Xong",
+          "failed": "Một bước đã thất bại"
+        }
+      }
+    }
   },
   "sidebar_switcher": {
     "no_matches": "Không có kết quả phù hợp",

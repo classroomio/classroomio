@@ -1,6 +1,8 @@
 # Org + Course landing pages
 
-This folder holds the entire landing-page system: the public org site (`{theme}.org`) and the per-course landing (`{theme}.course`), in 11 themes.
+This folder holds the legacy landing-page system: the dashboard-rendered org landing page (`{theme}.org`) and the per-course landing (`{theme}.course`), in 11 themes.
+
+Orgs that publish a Site Builder site are served by `apps/sites` instead, which renders `../site-builder` (`SitePage`). Site Builder still reuses this folder: `../site-builder/adapters/theme-components.ts` registers each theme's `nav`, `hero` and `courseCard` as the default variant of its header, hero and course grid blocks, and its course blocks wrap the shared `course-*.svelte` body components, `landing-button.svelte` and `landing-page-footer.svelte`. Changes here show up on published sites too.
 
 Both surfaces share the same nav, hero, footer, tokens, and edit context. A course landing inherits its theme from the org's `landingpage.theme` — courses don't pick their own.
 
@@ -29,12 +31,14 @@ packages/ui/src/custom/org-landing-page/
 │
 ├── {theme}/                       Everything for one theme (minimal, bold, classic, saas, tech,
 │   │                              studio, corporate, terminal, editorial, vibrant, quartz)
-│   ├── index.ts                   re-exports { nav, hero, courseCard, org, course }
+│   ├── index.ts                   re-exports { nav, hero, courseCard, org, course, learningPath }
+│   │                              and exports coursesGridClass
 │   ├── nav.svelte                 reused by both org and course
 │   ├── hero.svelte                reused; course populates with course-shaped hero data
 │   ├── course-card.svelte         used by the org catalog
 │   ├── org.svelte                 org-landing composer for this theme
 │   ├── course.svelte              course-landing composer for this theme
+│   ├── learning-path.svelte       learning-path landing composer for this theme
 │   ├── vars.ts                    --landing-* CSS variables for this theme
 │   └── course-tokens.ts           CourseLandingTokens record for this theme
 │
@@ -94,7 +98,7 @@ The dashboard's `<CourseLandingPage>` (`apps/dashboard/src/lib/features/ui/cours
 
 1. Reads the org's chosen theme from `landingpage.theme`.
 2. Maps `course + org` → `CourseLandingPageProps` via `buildCourseLandingPageProps()`. Section visibility (`metadata.sectionDisplay`) is honoured here — hidden sections are stripped from `info` / `reviews` / `instructor` before rendering.
-3. Lazy-loads the theme bundle via `importThemeBundle(theme)` — one bundle per theme; the other nine never download. The bundle exposes `{ nav, hero, courseCard, org, course }`.
+3. Lazy-loads the theme bundle via `importThemeBundle(theme)` — one bundle per theme; the other ten never download. The bundle is the theme's `index.ts` module: `{ nav, hero, courseCard, org, course, learningPath, coursesGridClass }`.
 
 The composer wires nav/hero/footer (theme-specific files) around the shared body components, threading `variant={theme}` and the same `labels` prop into each.
 
@@ -110,7 +114,7 @@ The cap (icon + label) hangs above the section's top-left edge by default. Secti
 
 ## Adding a new theme
 
-A theme is one folder. The central registries are the only files outside that folder you touch.
+A theme is one folder. Outside it you touch the central registries, the Site Builder adapter, the dashboard utils, the shared body layouts and Storybook.
 
 ### 1. Declare the theme key
 
@@ -133,6 +137,7 @@ newtheme/
 ├── course-card.svelte
 ├── org.svelte
 ├── course.svelte
+├── learning-path.svelte
 ├── vars.ts
 └── course-tokens.ts
 ```
@@ -143,6 +148,7 @@ Quickest path: `cp -R minimal/ newtheme/` and edit.
 
 - `nav.svelte`, `hero.svelte`, `course-card.svelte` — the theme's UI personality. Hero composes `{@render navigation()}` if the theme renders nav inside the hero.
 - `org.svelte` — org landing composer for this theme.
+- `learning-path.svelte` — learning path landing composer (copy an existing theme's).
 - `course.svelte` — course landing composer (use any existing theme's `course.svelte` as a template; the body sequence is the same).
 - `vars.ts` — exports `vars: LandingThemeVars`. Spread `...baseTokenVars` and override the differences. Use raw hex only for genuinely off-palette themes (see `terminal/vars.ts`, `editorial/vars.ts`).
 - `course-tokens.ts` — exports `courseTokens: CourseLandingTokens = tokenize({ ... })`. Only override regions that differ from the base.
@@ -154,7 +160,12 @@ Quickest path: `cp -R minimal/ newtheme/` and edit.
   export { default as courseCard } from './course-card.svelte';
   export { default as org } from './org.svelte';
   export { default as course } from './course.svelte';
+  export { default as learningPath } from './learning-path.svelte';
+
+  export const coursesGridClass = 'ui:grid ui:grid-cols-1 ui:@xl:grid-cols-2 ui:gap-6';
   ```
+
+  `coursesGridClass` is the class of the course grid on published Site Builder pages.
 
 ### 4. Wire into the central registries
 
@@ -183,41 +194,71 @@ const TOKENS = {
 `index.ts`:
 
 ```ts
-import * as newtheme from './newtheme';
-export const NewthemeLandingPage = newtheme.org;
-export const NewthemeCourseLanding = newtheme.course;
-export const NewthemeLandingNav = newtheme.nav;
-export const NewthemeLandingHero = newtheme.hero;
-export const NewthemeLandingCourseCard = newtheme.courseCard;
+export {
+  org as NewthemeLandingPage,
+  course as NewthemeCourseLanding,
+  learningPath as NewthemeLearningPathLanding,
+  nav as NewthemeLandingNav,
+  hero as NewthemeLandingHero,
+  courseCard as NewthemeLandingCourseCard
+} from './newtheme';
 ```
 
-### 5. Register in the dashboard utils
+### 5. Register in the Site Builder adapter
+
+`packages/ui/src/custom/site-builder/adapters/theme-components.ts` registers each theme's nav, hero and course card as the theme's default header, hero and course grid on published sites. `THEME_COMPONENTS` is a `Record<OrgLandingPageTheme, ThemeComponents>`, so a theme missing from it fails type checking.
+
+```ts
+import {
+  nav as newthemeNav,
+  hero as newthemeHero,
+  courseCard as newthemeCourseCard,
+  coursesGridClass as newthemeGridClass
+} from '../../org-landing-page/newtheme';
+…
+export const THEME_COMPONENTS = {
+  …,
+  newtheme: {
+    nav: newthemeNav,
+    hero: newthemeHero,
+    courseCard: newthemeCourseCard,
+    coursesGridClass: newthemeGridClass
+  }
+};
+```
+
+If your hero composes `{@render navigation()}`, also add the key to `NAV_IN_HERO_THEMES` in the same file.
+
+### 6. Register in the dashboard utils
 
 `apps/dashboard/src/lib/features/org/utils/landing-page.ts`:
 
-- Add the key to `landingPageThemes`.
+- Add the key to `landingPageThemes` (defined in `packages/utils/src/validation/org-landing-page/normalize.ts` and re-exported here).
 - Add a `case 'newtheme'` to `importThemeBundle` (this is the only lazy-load switch — `importThemeComponent`, `importThemeNavHero`, `importThemeCourseCard`, and `importCourseLandingPageTheme` are thin adapters over it).
 - If your hero composes `{@render navigation()}`, add the theme key to `NAV_SNIPPET_THEMES`.
-- Add an entry to `themeCourseGridClass`.
 
-### 6. Pick body layouts
+`apps/dashboard/src/lib/features/org/utils/landing-page-components.ts`: add the theme to every map (`landingPageThemeComponents`, `courseLandingPageThemeComponents`, `learningPathLandingPageThemeComponents`, `landingPageNavComponents` and `landingPageHeroComponents`).
+
+### 7. Pick body layouts
 
 - `course-curriculum.svelte` has a `layoutByTheme` map (`accordion` for collapsible, `chapters` for permanently expanded). Add `newtheme`.
 - Curriculum modules list `section.items` (lessons and exercises in course order, falling back to `section.lessons`). A section with `standalone: 'lesson' | 'exercise'` is a single item outside any section: render it as a numbered module showing its type label, with no rows or expand control. Quartz renders the curriculum itself in `quartz/course-curriculum.svelte` and follows the same rules.
 - If the info-blocks should use a different layout, do the same in `course-info-blocks.svelte`.
 
-### 7. Storybook
+### 8. Storybook
 
 In `packages/storybook/src/templates/org-landing-page/`:
 
 - `org-landing-page.stories.svelte` — add `<NewthemeLandingPage {...mockProps} />`.
 - `course-landing-page.stories.svelte` — add `<NewthemeCourseLanding {...mockProps} />`.
+- `learning-path-detail.stories.svelte` — add the import, a `<Story name="Newtheme">` with `<NewthemeLearningPathLanding {...mockProps} />`, and an entry in the "Gallery · all themes" story.
+- `learning-path-landing-page.stories.svelte` — add `<NewthemeLandingPage {...learningPathProps} />` and its `(section omitted)` story.
 
-### 8. Audit
+### 9. Audit
 
 - Walk the new story top-to-bottom and compare against the org story for the same theme. Surfaces should match.
 - `grep -nE 'font-(black|extrabold|bold|semibold|medium)|tracking-(tight|tighter|wider|widest)|rounded-(none|sm|md|lg|xl|2xl|3xl|full)' course-*.svelte` — body components should return no matches.
 - `grep -nE 'bg-\[var\(--landing-(bg-section|card-soft|card)\)' newtheme/course-tokens.ts` — confirm you only used surfaces present in the org theme.
 - `pnpm exec svelte-check --threshold error` from the repo root.
 
-That's it — one folder, two registry hooks, two Storybook entries.
+That's it — one folder, the central registries, the Site Builder adapter, the dashboard utils, the body layouts and four Storybook files.

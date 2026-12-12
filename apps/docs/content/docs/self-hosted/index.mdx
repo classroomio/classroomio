@@ -6,8 +6,9 @@ sidebar:
 ---
 
 ClassroomIO is open source, and you can run the whole platform on your own infrastructure. Every
-option below runs the same stack: the API, the dashboard, and the background jobs worker, backed by
-Postgres and Redis.
+option below runs the same stack: the API, the dashboard, the background jobs worker, and the
+`sites` service that renders published Site Builder sites, backed by Postgres and Redis. (The
+Railway template doesn't include `sites` yet; its guide shows how to add it.)
 
 Pick the path that matches where you want it to run.
 
@@ -57,8 +58,9 @@ stack reads.
 
 ## Server requirements
 
-ClassroomIO is not a single container. It runs **seven services**: Postgres, Redis, SeaweedFS (object
-storage), the API, the dashboard, a background **jobs worker** that handles video processing,
+ClassroomIO is not a single container. It runs **eight services**: Postgres, Redis, SeaweedFS (object
+storage), the API, the dashboard, **`sites`** (renders the sites you publish with Site Builder), a
+background **jobs worker** that handles video processing,
 transcription, and AI course generation, and **`storage-init`**, a one-shot container that creates
 the storage buckets on first start and then exits, so it won't show up in `docker ps` afterward. The
 jobs worker spikes RAM whenever it runs, so a server's idle memory use understates what you

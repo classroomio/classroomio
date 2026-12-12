@@ -1,0 +1,43 @@
+{
+  "name": "@cio/sites",
+  "description": "Server-rendered public org sites built with the Site Builder",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev --port 5183",
+    "prebuild": "pnpm --filter @cio/ui run build",
+    "build": "vite build",
+    "preview": "vite preview",
+    "start": "node build/index.js",
+    "prepare": "svelte-kit sync",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "test": "vitest run",
+    "format": "prettier --write ."
+  },
+  "dependencies": {
+    "@cio/ui": "workspace:*",
+    "@cio/utils": "workspace:*",
+    "@lucide/svelte": "^0.545.0",
+    "bits-ui": "^2.14.4",
+    "svelte-inview": "^4.0.4",
+    "svelte-motion": "^0.12.2",
+    "zod": "^4.1.8"
+  },
+  "devDependencies": {
+    "@cio/tsconfig": "workspace:*",
+    "@sveltejs/adapter-node": "^2.0.0",
+    "@sveltejs/kit": "^2.5.27",
+    "@sveltejs/vite-plugin-svelte": "^4.0.0",
+    "@types/node": "^24.10.1",
+    "dotenv": "^16.3.1",
+    "svelte": "^5.46.1",
+    "svelte-check": "^4.0.0",
+    "typescript": "^5.5.0",
+    "vite": "^5.4.4",
+    "vitest": "^1.2.2"
+  },
+  "engines": {
+    "node": "^24.22.1"
+  }
+}

@@ -12,6 +12,7 @@ import {
 } from '@cio/core/services/learning-path/progress-sync';
 import { pruneDeadLetterJobsOlderThan, reapStuckHlsEncodes, reapStuckMediaJobs } from '@cio/db/queries';
 import { deleteExpiredWebhookEvents, listWebhookIdsWithDueDeliveries } from '@cio/db/queries/webhook';
+import { publishDueSitePosts } from '@cio/db/queries/site';
 import {
   listEarlyAdopterClaimsDueForReminder,
   markEarlyAdopterClaimReminded,
@@ -238,6 +239,16 @@ const worker = new Worker(
       return { requeued: webhookIds.length };
     }
 
+    if (job.name === JOB_NAMES.maintenance.sitePostPublishDue) {
+      const published = await publishDueSitePosts(new Date().toISOString());
+
+      if (published.length > 0) {
+        log.info('site-post-publish-due-done', { published: published.length, ids: published.map((post) => post.id) });
+      }
+
+      return { published: published.length };
+    }
+
     throw new Error(`Unknown maintenance job: ${job.name}`);
   },
   { connection, concurrency: 1 }
@@ -249,6 +260,7 @@ const worker = new Worker(
  * boot. Without this, stuck `media_job` rows would never get cleaned up.
  */
 const MEDIA_JOB_REAP_INTERVAL_MS = 5 * 60 * 1_000;
+const SITE_POST_PUBLISH_DUE_INTERVAL_MS = 60 * 1_000;
 const INSTANCE_TELEMETRY_INTERVAL_MS = 7 * 86_400_000;
 const ANALYTICS_ROLLUP_CRON_PATTERN = '0 */2 * * *';
 // BullMQ requires a dedicated connection per Worker; give the Queue its own
@@ -363,6 +375,16 @@ async function registerSchedulers(): Promise<void> {
     log.info('scorm-retention-scheduler-registered', {
       name: JOB_NAMES.maintenance.scormRetention,
       everyMs: 86_400_000
+    });
+
+    await maintenanceQueue.upsertJobScheduler(
+      'site-post-publish-due-scheduler',
+      { every: SITE_POST_PUBLISH_DUE_INTERVAL_MS },
+      { name: JOB_NAMES.maintenance.sitePostPublishDue, data: {} }
+    );
+    log.info('site-post-publish-due-scheduler-registered', {
+      name: JOB_NAMES.maintenance.sitePostPublishDue,
+      everyMs: SITE_POST_PUBLISH_DUE_INTERVAL_MS
     });
   } catch (err) {
     log.error('maintenance-scheduler-register-failed', { error: errorMessage(err) });

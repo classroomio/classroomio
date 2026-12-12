@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>History — Site · ClassroomIO</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&family=Geist:wght@300..900&family=Inter:wght@300..800&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400..700&family=DM+Sans:wght@400..700&family=Manrope:wght@400..800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="app-theme.css" />
+    <link rel="stylesheet" href="proto.css" />
+    <link rel="stylesheet" href="landing-theme.css" />
+    <link rel="stylesheet" href="site.css" />
+    <link rel="stylesheet" href="admin.css" />
+  </head>
+  <body>
+    <script src="icons.js"></script>
+    <script src="site-data.js"></script>
+    <script src="blocks.js"></script>
+    <script src="admin.js"></script>
+    <style>
+      .hx { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 16px; align-items: start; }
+      .vlist { padding: 6px; max-height: calc(100vh - 250px); overflow: auto; position: sticky; top: 112px; }
+      .v { width: 100%; display: flex; gap: 11px; padding: 10px; border: 1px solid transparent; border-radius: var(--radius-md); background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; position: relative; }
+      .v:hover { background: var(--accent); } .v.on { background: color-mix(in oklab, var(--primary) 8%, transparent); border-color: color-mix(in oklab, var(--primary) 30%, transparent); }
+      .v .rail { display: flex; flex-direction: column; align-items: center; padding-top: 4px; } .v .node { width: 10px; height: 10px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 20%, transparent); } .v.auto .node { background: var(--muted-foreground); box-shadow: none; width: 8px; height: 8px; margin: 1px; } .v .node.rp { background: var(--warning); box-shadow: 0 0 0 3px color-mix(in oklab, var(--warning) 25%, transparent); }
+      .v-t { display: flex; flex-direction: column; flex: 1; min-width: 0; gap: 2px; } .v-t b { font-size: 13.5px; font-weight: 500; line-height: 1.35; } .v-t span { font-size: 12px; color: var(--muted-foreground); }
+      .v.locked { opacity: .55; cursor: default; } .v.locked:hover { background: none; }
+      .v-grp { font-size: 11.5px; font-weight: 600; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: .05em; padding: 12px 10px 4px; }
+      .cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+      .cmp-pane { border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; background: var(--card); }
+      .cmp-h { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; font-size: 12.5px; border-bottom: 1px solid var(--border); background: var(--muted); } .cmp-h b { font-weight: 600; }
+      .cmp-f { position: relative; overflow: hidden; background: #fff; } .cmp-f iframe { position: absolute; left: 0; top: 0; width: 1440px; height: 1600px; border: 0; transform-origin: 0 0; pointer-events: none; }
+      .diffs { display: flex; flex-direction: column; gap: 6px; }
+      .diff { display: grid; grid-template-columns: 110px 1fr; gap: 10px; font-size: 13px; padding: 8px 10px; border-radius: 8px; background: var(--muted); } .diff b { font-weight: 500; } .diff del { color: var(--destructive); text-decoration: line-through; } .diff ins { color: var(--success); text-decoration: none; background: var(--success-soft); border-radius: 3px; padding: 0 3px; }
+      .hdr { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 18px; }
+      .hdr h2 { margin: 0 0 6px; font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+      .banner { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: var(--radius-md); background: var(--warning-soft); font-size: 13px; margin-bottom: 14px; border: 1px solid color-mix(in oklab, var(--warning) 40%, transparent); } .banner svg { width: 16px; height: 16px; color: var(--warning); flex-shrink: 0; } .banner span { flex: 1; }
+      @media (max-width: 1100px) { .hx { grid-template-columns: 1fr; } .vlist { position: static; max-height: 320px; } }
+    </style>
+    <div class="app">
+      <div data-sidebar></div>
+      <div class="main">
+        <div data-header="Site / History"></div>
+        <div data-subnav="history"></div>
+        <div class="page wide">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">History</h1>
+              <p class="page-sub">Every publish and named restore point, newest first. Restoring copies a version into your draft. It never publishes by itself.</p>
+            </div>
+            <div class="head-actions"><button class="btn btn-outline btn-sm" id="rp"><i data-i="bookmark"></i>Create restore point</button></div>
+          </div>
+          <div id="banner"></div>
+          <div class="hx" id="hx"></div>
+        </div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        const { IC, esc, $ } = UI;
+        const versions = SITE.versions.map((v) => Object.assign({}, v));
+        versions.splice(3, 0, { id: 'rp1', kind: 'restore-point', at: '2026-11-11T17:20', by: 'Ada E.', note: 'Before the new programmes grid', pages: ['programmes'] });
+        const S = { sel: 'v13', state: 'default', plan: 'paid' };
+        const pageName = (id) => (SITE.pages.find((p) => p.id === id) || { title: id }).title;
+        const locked = (v) => S.plan === 'basic' && (UI.NOW - new Date(v.at)) / 864e5 > 7;
+        const groups = (list) => { const g = {}; list.forEach((v) => { const k = UI.date(v.at, false).replace(/^\d+ /, ''); const day = (UI.NOW - new Date(v.at)) / 864e5 < 2 ? 'Recent' : new Date(v.at).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }); (g[day] = g[day] || []).push(v); }); return g; };
+        const kindIc = { published: 'rocket', autosave: 'save', 'restore-point': 'bookmark' };
+
+        function listHtml() {
+          const g = groups(versions);
+          return Object.keys(g).map((k) => '<div class="v-grp">' + k + '</div>' + g[k].map((v) => '<button class="v ' + (v.id === S.sel ? 'on' : '') + (v.kind === 'autosave' ? ' auto' : '') + (locked(v) ? ' locked' : '') + '" data-v="' + v.id + '"' + (locked(v) ? ' aria-disabled="true"' : '') + '><span class="rail"><span class="node ' + (v.kind === 'restore-point' ? 'rp' : '') + '"></span></span><span class="v-t"><b>' + esc(v.note) + '</b><span>' + UI.rel(v.at) + ' · ' + esc(v.by) + (v.current ? ' · <b style="color:var(--success);font-weight:500">Live</b>' : '') + (locked(v) ? ' · ' + '<span style="display:inline-flex;gap:3px;align-items:center">' + IC('lock') + 'Paid plan</span>' : '') + '</span></span></button>').join('')).join('');
+        }
+        function detailHtml(v) {
+          const page = v.pages[0];
+          const changes = (SITE.oldCopy[v.id] && SITE.oldCopy[v.id][page]) || [];
+          const diffs = v.id === 'v14' || changes.length ? changes.map((c) => '<div class="diff"><b>' + esc(pageName(page)) + '</b><span><del>' + c[1].replace(/<[^>]+>/g, ' ') + '</del> → <ins>' + c[0].replace(/<[^>]+>/g, ' ') + '</ins></span></div>').join('') : '<div class="diff"><b>' + esc(pageName(page)) + '</b><span class="muted">No visible copy changes since this version.</span></div>';
+          const hasDraft = SITE.pages.some((p) => p.status === 'changed');
+          return '<div class="panel"><div class="hdr"><div><h2>' + esc(v.note) + '</h2><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted-foreground)">' + (v.kind === 'published' ? '<span class="pill-s published">Published</span>' : v.kind === 'restore-point' ? '<span class="pill-s draft" style="background:var(--warning-soft);color:var(--warning)">Restore point</span>' : '<span class="pill-s draft">Autosave</span>') + UI.avatar(v.by) + esc(v.by) + ' · ' + UI.date(v.at, true) + ', ' + UI.time(v.at) + '</div><div class="chip-row" style="margin-top:10px">' + v.pages.map((p) => '<span class="chip">' + IC('file') + esc(pageName(p)) + '</span>').join('') + '</div></div><div class="head-actions">' + (v.current ? '<span class="badge badge-success-soft">' + IC('check') + 'Current live version</span>' : '<button class="btn btn-primary btn-sm" data-restore="' + v.id + '">' + IC('refresh') + 'Restore to draft</button>') + '<button class="btn btn-outline btn-sm" data-name="' + v.id + '">' + IC('bookmark') + (v.kind === 'restore-point' ? 'Rename' : 'Name this version') + '</button></div></div>' +
+            '<div style="padding:0 18px 18px"><div class="sec-label" style="margin-top:0">Changes vs your current draft</div><div class="diffs">' + diffs + '</div></div></div>' +
+            '<div class="sec-label">Side by side · ' + esc(pageName(page)) + '</div><div class="cmp"><div class="cmp-pane"><div class="cmp-h"><b>' + esc(v.note.length > 38 ? v.at.slice(0, 10) : v.note) + '</b><span class="muted">' + UI.rel(v.at) + '</span></div><div class="cmp-f" data-f><iframe title="Version preview" src="public-home.html?embed=1&page=' + page + '&v=' + v.id + '&thumb=1" loading="lazy"></iframe></div></div><div class="cmp-pane"><div class="cmp-h"><b>Current draft</b><span class="muted">' + (hasDraft ? 'Unpublished changes' : 'Matches live') + '</span></div><div class="cmp-f" data-f><iframe title="Draft preview" src="public-home.html?embed=1&thumb=1&page=' + page + '" loading="lazy"></iframe></div></div></div>';
+        }
+        function scale() { document.querySelectorAll('[data-f]').forEach((f) => { const s = f.clientWidth / 1440; f.style.height = Math.round(620 * 1) + 'px'; f.firstElementChild.style.transform = 'scale(' + s + ')'; f.firstElementChild.style.height = Math.round(620 / s) + 'px'; }); }
+        function render() {
+          const hx = $('#hx');
+          $('#banner').innerHTML = S.plan === 'basic' ? '<div class="banner">' + IC('lock') + '<span><b>Basic plan keeps 7 days of history.</b> Older versions are hidden. Paid plans keep every version for a year.</span><button class="btn btn-primary btn-sm" data-upgrade>See plans</button></div>' : '';
+          if (S.state === 'loading') { hx.innerHTML = '<div class="panel vlist">' + [0, 1, 2, 3, 4, 5].map(() => '<div style="padding:12px 10px;display:flex;flex-direction:column;gap:6px"><div class="skel" style="width:80%"></div><div class="skel" style="width:45%;height:11px"></div></div>').join('') + '</div><div class="panel"><div class="panel-b" style="display:flex;flex-direction:column;gap:12px"><div class="skel" style="width:50%;height:20px"></div><div class="skel" style="width:30%"></div><div class="skel" style="width:100%;height:280px"></div></div></div>'; return; }
+          if (S.state === 'empty') { hx.style.display = 'block'; hx.innerHTML = '<div class="empty-card"><div class="ic">' + IC('history') + '</div><h3>No versions yet</h3><p>The first time you publish, a version appears here. Autosaves of your draft show up too, so you can always step back.</p><a class="btn btn-primary btn-sm" href="editor.html">' + IC('pen') + 'Open builder</a></div>'; return; }
+          hx.style.display = '';
+          const v = versions.find((x) => x.id === S.sel);
+          hx.innerHTML = '<div class="panel vlist" id="vl">' + listHtml() + '</div><div id="vd">' + detailHtml(v) + '</div>';
+          scale();
+        }
+        document.addEventListener('click', (e) => {
+          const v = e.target.closest('[data-v]');
+          if (v) { const ver = versions.find((x) => x.id === v.dataset.v); if (locked(ver)) { UI.toast('Versions older than 7 days need a paid plan', { icon: false, action: { label: 'See plans', href: '#' } }); return; } S.sel = ver.id; const y = $('#vl').scrollTop; render(); $('#vl').scrollTop = y; return; }
+          const r = e.target.closest('[data-restore]');
+          if (r) { const ver = versions.find((x) => x.id === r.dataset.restore); UI.confirm({ title: 'Restore this version to your draft?', desc: 'Copies “' + esc(ver.note) + '” into your draft for ' + ver.pages.map((p) => esc(pageName(p))).join(', ') + '. Nothing is published, so you can review it in the builder first.', body: '<div class="note">' + IC('info') + '<span>Your current draft is saved as a restore point before anything is replaced, so you can undo this.</span></div>', ok: 'Restore to draft', onOk: () => { versions.unshift({ id: 'rp' + Date.now(), kind: 'restore-point', at: UI.NOW.toISOString().slice(0, 16), by: 'Rotimi B.', note: 'Draft before restoring ' + ver.at.slice(0, 10), pages: ver.pages }); render(); UI.toast('Restored to your draft. Not published yet.', { action: { label: 'Review in builder', href: 'editor.html?page=' + ver.pages[0] } }); } }); return; }
+          const n = e.target.closest('[data-name]');
+          if (n || e.target.closest('#rp')) { const ver = n ? versions.find((x) => x.id === n.dataset.name) : null; UI.dialog({ title: ver ? 'Name this version' : 'Create restore point', desc: ver ? 'Named versions are kept even when older autosaves are cleared.' : 'Saves a snapshot of your current draft that you can return to later.', width: 460, body: '<div class="fld" style="margin:0"><label for="nm">Name</label><input class="input" id="nm" value="' + (ver ? esc(ver.note) : '') + '" placeholder="e.g. Before January cohort launch" /></div>', foot: '<button class="btn btn-outline btn-sm" data-close>Cancel</button><button class="btn btn-primary btn-sm" data-ok>Save</button>', onMount: (d) => { $('[data-close]', d).onclick = UI.closeDialog; $('[data-ok]', d).onclick = () => { const val = $('#nm', d).value.trim(); if (!val) { $('#nm', d).classList.add('bad'); return; } if (ver) { ver.note = val; ver.kind = ver.kind === 'published' ? 'published' : 'restore-point'; } else { versions.unshift({ id: 'rp' + Date.now(), kind: 'restore-point', at: UI.NOW.toISOString().slice(0, 16), by: 'Rotimi B.', note: val, pages: ['home'] }); S.sel = versions[0].id; } UI.closeDialog(); render(); UI.toast('Restore point saved'); }; } }); return; }
+          if (e.target.closest('[data-upgrade]')) UI.toast('Plans aren’t part of the prototype', { icon: false });
+        });
+        addEventListener('resize', scale);
+        UI.stateBar([['default', 'Paid plan'], ['basic', 'Basic plan'], ['loading', 'Loading'], ['empty', 'No history']], 'default', (s) => { S.plan = s === 'basic' ? 'basic' : 'paid'; S.state = s === 'loading' || s === 'empty' ? s : 'default'; if (S.plan === 'basic' && locked(versions.find((x) => x.id === S.sel))) S.sel = 'v14'; render(); });
+      })();
+    </script>
+  </body>
+</html>

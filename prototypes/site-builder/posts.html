@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Posts — Site · ClassroomIO</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&family=Geist:wght@300..900&family=Inter:wght@300..800&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400..700&family=DM+Sans:wght@400..700&family=Manrope:wght@400..800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="app-theme.css" />
+    <link rel="stylesheet" href="proto.css" />
+    <link rel="stylesheet" href="landing-theme.css" />
+    <link rel="stylesheet" href="site.css" />
+    <link rel="stylesheet" href="admin.css" />
+  </head>
+  <body>
+    <script src="icons.js"></script>
+    <script src="site-data.js"></script>
+    <script src="blocks.js"></script>
+    <script src="admin.js"></script>
+    <div class="app">
+      <div data-sidebar></div>
+      <div class="main">
+        <div data-header="Site / Posts"></div>
+        <div data-subnav="posts"></div>
+        <div class="page">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">Posts</h1>
+              <p class="page-sub">Articles for your blog. Posts live at <span class="mono" style="font-size:13px">/blog/your-slug</span> and appear wherever you add a Posts block.</p>
+            </div>
+            <div class="head-actions"><a class="btn btn-primary btn-sm" href="post-editor.html"><i data-i="plus"></i>New post</a></div>
+          </div>
+          <div class="toolbar">
+            <div class="tabs" id="tabs"></div>
+            <span style="flex:1"></span>
+            <label class="search-in" id="sw"><i data-i="search"></i><input id="q" placeholder="Find a post" aria-label="Find a post" /></label>
+          </div>
+          <div id="view"></div>
+        </div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        const { IC, esc, $ } = UI;
+        const status = { p5: 'draft', p6: 'scheduled' };
+        const sched = { p6: '2026-11-20T09:00' };
+        const posts = SITE.data.posts.map((p) => Object.assign({}, p, { status: status[p.id] || 'published', tags: p.tags || [] }));
+        const S = { f: 'all', q: '', state: 'default' };
+        document.head.insertAdjacentHTML('beforeend', '<style>.cell-main b { white-space: normal; display: block; line-height: 1.35; }</style>');
+        const cols = '--cols: minmax(280px, 2.2fr) 112px minmax(130px, 1fr) minmax(130px, 1fr) 76px 40px';
+        const cnt = (s) => posts.filter((p) => s === 'all' || p.status === s).length;
+
+        const row = (p) => '<div class="tbl-r" data-id="' + p.id + '" style="min-height:76px"><div style="display:flex;gap:12px;align-items:center;min-width:0"><div style="width:76px;height:50px;border-radius:6px;background:var(--muted) center/cover url(' + esc(p.cover) + ');border:1px solid var(--border);flex-shrink:0"></div><div class="cell-main"><b>' + esc(p.title) + '</b><span>/blog/' + esc(p.slug) + '</span></div></div><div>' + UI.statusPill(p.status) + (p.status === 'scheduled' ? '<div class="muted" style="font-size:12px;margin-top:3px">' + UI.date(sched[p.id]) + ' · ' + UI.time(sched[p.id]) + '</div>' : '') + '</div><div class="cell-by">' + UI.avatar(p.author) + '<span>' + esc(p.author) + '<em>' + (p.date ? UI.date(p.date) : 'No date yet') + '</em></span></div><div class="chip-row">' + p.tags.map((t) => '<span class="chip">' + esc(t) + '</span>').join('') + '</div><div class="tnum muted">' + p.readTime + ' min read</div><div class="row-actions"><button class="icon-btn" data-more="' + p.id + '" aria-label="Actions for ' + esc(p.title) + '">' + IC('more') + '</button></div></div>';
+
+        function render() {
+          $('#tabs').innerHTML = [['all', 'All'], ['published', 'Published'], ['draft', 'Drafts'], ['scheduled', 'Scheduled']].map((t) => '<button data-f="' + t[0] + '" class="' + (S.f === t[0] ? 'on' : '') + '">' + t[1] + ' <em>' + (S.state === 'empty' ? 0 : cnt(t[0])) + '</em></button>').join('');
+          $('#sw').style.display = S.state === 'default' ? '' : 'none';
+          const v = $('#view');
+          if (S.state === 'loading') { v.innerHTML = '<div class="tbl" style="' + cols + '"><div class="tbl-h"><span>Post</span><span>Status</span><span>Author</span><span>Tags</span><span>Length</span><span></span></div>' + [0, 1, 2, 3].map(() => '<div class="tbl-r" style="min-height:76px"><div style="display:flex;gap:12px;align-items:center"><div class="skel" style="width:76px;height:50px"></div><div class="skel" style="width:60%"></div></div><div class="skel" style="width:70px"></div><div class="skel" style="width:70%"></div><div class="skel" style="width:60%"></div><div class="skel" style="width:50px"></div><div></div></div>').join('') + '</div>'; return; }
+          if (S.state === 'empty') { v.innerHTML = '<div class="empty-card"><div class="ic">' + IC('newspaper') + '</div><h3>No posts yet</h3><p>Posts bring in search traffic and give learners something to read before they enrol. Write your first one, or import from your existing blog.</p><div class="btn-row"><a class="btn btn-primary btn-sm" href="post-editor.html">' + IC('plus') + 'Write a post</a><button class="btn btn-outline btn-sm" data-import>' + IC('upload') + 'Import posts</button></div></div>'; return; }
+          const q = S.q.trim().toLowerCase();
+          const list = posts.filter((p) => (S.f === 'all' || p.status === S.f) && (!q || (p.title + p.tags.join(' ') + p.author).toLowerCase().includes(q)));
+          v.innerHTML = '<div class="tbl" style="' + cols + '"><div class="tbl-h"><span>Post</span><span>Status</span><span>Author</span><span>Tags</span><span>Length</span><span></span></div>' + (list.length ? list.map(row).join('') : '<div class="tbl-r" style="min-height:90px;display:flex;justify-content:center"><span class="muted">No posts match.</span></div>') + '<div class="tbl-foot"><span>' + list.length + ' post' + (list.length === 1 ? '' : 's') + '</span><span>Read time is computed from the body when a post is shown.</span></div></div>';
+        }
+        document.addEventListener('click', (e) => {
+          const f = e.target.closest('[data-f]'); if (f) { S.f = f.dataset.f; render(); return; }
+          if (e.target.closest('[data-import]')) return UI.toast('Import isn’t part of the prototype', { icon: false });
+          const more = e.target.closest('[data-more]');
+          if (more) {
+            const p = posts.find((x) => x.id === more.dataset.more);
+            const m = UI.menu(more, '<a class="menu-item" href="post-editor.html?post=' + p.id + '">' + IC('pen') + 'Edit</a><a class="menu-item" href="public-home.html?page=blog" target="_blank">' + IC('external') + 'View on site</a><button class="menu-item" data-a="dup">' + IC('copy') + 'Duplicate</button><div class="menu-sep"></div>' + (p.status === 'published' ? '<button class="menu-item" data-a="draft">' + IC('eye-off') + 'Unpublish</button>' : '<button class="menu-item" data-a="pub">' + IC('rocket') + 'Publish now</button>') + '<button class="menu-item" data-a="del" style="color:var(--destructive)">' + IC('trash') + 'Delete…</button>');
+            m.addEventListener('click', (ev) => {
+              const a = ev.target.closest('[data-a]'); if (!a) return;
+              if (a.dataset.a === 'dup') { posts.unshift(Object.assign({}, p, { id: p.id + 'c', title: p.title + ' (copy)', slug: p.slug + '-copy', status: 'draft' })); render(); UI.toast('Duplicated as a draft'); }
+              if (a.dataset.a === 'pub') { p.status = 'published'; render(); UI.toast('Published at /blog/' + esc(p.slug)); }
+              if (a.dataset.a === 'draft') UI.confirm({ title: 'Unpublish this post?', desc: '“' + esc(p.title) + '” will return a 404 and disappear from every Posts block. Links to it will be flagged in pre-publish checks.', ok: 'Unpublish', danger: true, onOk: () => { p.status = 'draft'; render(); UI.toast('Post moved to drafts'); } });
+              if (a.dataset.a === 'del') UI.confirm({ title: 'Delete this post?', desc: 'This removes “' + esc(p.title) + '” permanently.', ok: 'Delete post', danger: true, onOk: () => { posts.splice(posts.indexOf(p), 1); render(); UI.toast('Post deleted'); } });
+            });
+            return;
+          }
+          const r = e.target.closest('.tbl-r[data-id]'); if (r && !e.target.closest('button, a')) location.href = 'post-editor.html?post=' + r.dataset.id;
+        });
+        $('#q').addEventListener('input', (e) => { S.q = e.target.value; render(); });
+        UI.stateBar([['default', 'Posts'], ['loading', 'Loading'], ['empty', 'No posts']], 'default', (s) => { S.state = s; render(); });
+      })();
+    </script>
+  </body>
+</html>

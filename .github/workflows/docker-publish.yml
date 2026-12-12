@@ -10,6 +10,7 @@ on:
       - "apps/api/**"
       - "apps/dashboard/**"
       - "apps/jobs/**"
+      - "apps/sites/**"
       - "packages/**"
       - "docker/**"
       - "pnpm-lock.yaml"
@@ -42,6 +43,9 @@ jobs:
           - name: dashboard
             dockerfile: ./docker/Dockerfile.dashboard
             image: dashboard
+          - name: sites
+            dockerfile: ./docker/Dockerfile.sites
+            image: sites
           - name: jobs
             dockerfile: ./docker/Dockerfile.jobs
             image: jobs

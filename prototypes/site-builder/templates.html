@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Templates — Site · ClassroomIO</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&family=Geist:wght@300..900&family=Inter:wght@300..800&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400..700&family=DM+Sans:wght@400..700&family=Manrope:wght@400..800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="app-theme.css" />
+    <link rel="stylesheet" href="proto.css" />
+    <link rel="stylesheet" href="landing-theme.css" />
+    <link rel="stylesheet" href="site.css" />
+    <link rel="stylesheet" href="admin.css" />
+  </head>
+  <body>
+    <script src="icons.js"></script>
+    <script src="site-data.js"></script>
+    <script src="blocks.js"></script>
+    <script src="admin.js"></script>
+    <div class="app">
+      <div data-sidebar></div>
+      <div class="main">
+        <div data-header="Site / Templates"></div>
+        <div data-subnav="templates"></div>
+        <div class="page">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">Start your site</h1>
+              <p class="page-sub">Pick a starting point. Themes only change the look. Starter kits add pages too, and you choose how they meet your current site.</p>
+            </div>
+          </div>
+
+          <div class="sec-label" style="margin-top:6px">Your current site</div>
+          <div class="panel" id="current"></div>
+
+          <div class="sec-label">Starter kits <span class="badge badge-muted">4</span></div>
+          <div class="grid-c" id="kits" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))"></div>
+
+          <div class="sec-label">Themes <span class="badge badge-muted">11</span></div>
+          <p class="muted" style="margin:-2px 0 14px;font-size:13.5px">Applying a theme never touches your content. Colours, fonts, radius and spacing swap in one step, and you can fine-tune every token in the builder.</p>
+          <div class="grid-c" id="themes" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))"></div>
+
+          <div class="sec-label">Or start empty</div>
+          <div class="panel"><div class="panel-b" style="display:flex;align-items:center;gap:16px">
+            <span class="av" style="width:40px;height:40px;border-radius:10px;background:var(--muted)"><i data-i="file"></i></span>
+            <div style="flex:1"><b style="font-weight:600">Blank site</b><div class="muted" style="font-size:13.5px">One empty home page and the Minimal theme. You add every block yourself.</div></div>
+            <button class="btn btn-outline btn-sm" id="blank">Start blank</button>
+          </div></div>
+        </div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        const { IC, esc, $ } = UI;
+        const KITS = [
+          { id: 'career', name: 'Career academy', by: 'Uptrail-style', theme: 'custom', desc: 'A programme-led site for bootcamps and career-change courses: mega-menu, course catalogue, programme pages, learner stories, employer page and lead forms.', pages: ['Home', 'Programmes', 'Programme detail', 'Success stories', 'Blog', 'Hire talent', 'About', 'Contact', 'FAQs'], blocks: ['Mega-menu header', 'Course grid', 'Testimonial wall', 'FAQ', 'Lead form', 'Cookie banner'] },
+          { id: 'compliance', name: 'Compliance training', by: 'ClassroomIO', theme: 'corporate', desc: 'A calm, trustworthy home for mandatory training: assigned courses up front, policy library, renewals explained and a contact form for admins.', pages: ['Home', 'My training', 'Policies', 'How renewals work', 'FAQs', 'Contact'], blocks: ['Stats row', 'Course carousel', 'Value steps', 'FAQ', 'Contact form'] },
+          { id: 'creator', name: 'Creator school', by: 'ClassroomIO', theme: 'studio', desc: 'Personality first: a story-led home page, your flagship courses, a blog and a newsletter signup for people not ready to buy yet.', pages: ['Home', 'Courses', 'About me', 'Blog', 'Newsletter', 'Contact'], blocks: ['Hero with video', 'Featured course', 'Testimonial cards', 'Posts', 'Newsletter form'] },
+          { id: 'single', name: 'Single course', by: 'ClassroomIO', theme: 'classic', desc: 'One course, one long sales page: curriculum, instructor, reviews, pricing and a sticky enrol button. Plus a thank-you page.', pages: ['Sales page', 'Thank you'], blocks: ['Featured course', 'Curriculum', 'Instructor', 'Pricing', 'FAQ'] }
+        ];
+        const THEME_BLURB = Object.assign({}, ...Object.values(Blocks.TEMPLATES).map((t) => ({ [t.id]: t.blurb })));
+        const themeIds = ['bold', 'classic', 'corporate', 'editorial', 'minimal', 'quartz', 'saas', 'studio', 'tech', 'terminal', 'vibrant'];
+        const current = SITE.pages.filter((p) => !p.system).length + 1;
+
+        $('#current').innerHTML = '<div class="panel-b" style="display:flex;align-items:center;gap:16px;flex-wrap:wrap"><div style="width:150px;height:84px;position:relative;border:1px solid var(--border);border-radius:8px;overflow:hidden;flex-shrink:0">' + UI.miniThumb('custom') + '</div><div style="flex:1;min-width:240px"><b style="font-weight:600;font-size:15px">Uptrail · ' + current + ' pages</b><span class="badge badge-primary-soft" style="margin-left:8px">Active</span><div class="muted" style="font-size:13.5px;margin-top:3px">Theme: <b style="color:var(--foreground);font-weight:500">Uptrail (custom)</b> · last published 1 day ago by Rotimi B.</div><div class="muted" style="font-size:12.5px;margin-top:3px">Migrated from the old Landing Page editor on 18 Sept. Your hero, courses grid and footer links became blocks.</div></div><a class="btn btn-outline btn-sm" href="editor.html">' + IC('pen') + 'Keep editing</a></div>';
+
+        $('#kits').innerHTML = KITS.map((k) => '<button class="card-x" data-kit="' + k.id + '"><div class="thumb">' + UI.miniThumb(k.theme) + '</div><div class="meta"><b>' + esc(k.name) + (k.id === 'career' ? ' <span class="badge badge-primary-soft">Popular</span>' : '') + '</b><span>' + esc(k.by) + ' · ' + k.pages.length + ' pages · ' + esc(Blocks.TEMPLATES[k.theme].name) + ' theme</span><div class="kit-pages">' + k.pages.slice(0, 4).map((p) => '<span>' + esc(p) + '</span>').join('') + (k.pages.length > 4 ? '<span>+' + (k.pages.length - 4) + '</span>' : '') + '</div></div></button>').join('');
+        $('#themes').innerHTML = themeIds.map((id) => '<button class="card-x" data-theme="' + id + '"><div class="thumb" style="height:118px">' + UI.miniThumb(id) + '</div><div class="meta"><b>' + esc(Blocks.TEMPLATES[id].name) + '</b><span>' + esc(THEME_BLURB[id]) + '</span></div></button>').join('');
+
+        function applyKit(k) {
+          UI.dialog({ title: 'Apply “' + esc(k.name) + '”?', desc: 'Your site already has ' + current + ' pages. Choose what the kit should do.', width: 500,
+            body: '<label class="opt"><input type="radio" name="how" value="replace" checked /><span><div class="t">Replace pages</div><div class="d">Swaps your ' + current + ' pages for the kit’s ' + k.pages.length + ' pages and applies its theme. Your old pages are kept in History, so you can restore them for 7 days.</div></span></label><label class="opt"><input type="radio" name="how" value="theme" /><span><div class="t">Only apply theme</div><div class="d">Keeps every page and word as it is and switches to the ' + esc(Blocks.TEMPLATES[k.theme].name) + ' look.</div></span></label><div class="note warn" id="warn" style="margin-top:10px">' + IC('alert') + '<span>Nothing goes live yet. The result lands in your draft and you publish when you are happy.</span></div>',
+            foot: '<button class="btn btn-outline btn-sm" data-close>Cancel</button><button class="btn btn-primary btn-sm" data-ok>Apply to draft</button>',
+            onMount: (d) => {
+              $('[data-close]', d).onclick = UI.closeDialog;
+              $('[data-ok]', d).onclick = () => { const how = d.querySelector('input[name=how]:checked').value; UI.closeDialog(); UI.toast(how === 'replace' ? '“' + esc(k.name) + '” applied · ' + k.pages.length + ' draft pages' : esc(Blocks.TEMPLATES[k.theme].name) + ' theme applied to your draft', { action: { label: 'Open builder', href: 'editor.html?theme=' + k.theme } }); };
+            } });
+        }
+        function kitPreview(k) {
+          UI.dialog({ title: esc(k.name), desc: k.by + ' · ' + k.pages.length + ' pages', width: 860,
+            body: '<div style="display:grid;grid-template-columns:1.15fr 1fr;gap:20px"><div style="position:relative;height:340px;border:1px solid var(--border);border-radius:10px;overflow:hidden">' + UI.miniThumb(k.theme, 'Build skills<br><em>that matter</em>') + '</div><div><p style="margin:0 0 14px;font-size:14px;line-height:1.6">' + esc(k.desc) + '</p><div class="sec-label" style="margin:0 0 8px">Pages in this kit</div><div class="kit-pages" style="margin:0 0 14px">' + k.pages.map((p) => '<span style="font-size:12.5px;padding:3px 10px">' + esc(p) + '</span>').join('') + '</div><div class="sec-label" style="margin:0 0 8px">Highlights</div><div class="kit-pages" style="margin:0">' + k.blocks.map((p) => '<span style="font-size:12.5px;padding:3px 10px">' + esc(p) + '</span>').join('') + '</div></div></div>',
+            foot: '<button class="btn btn-outline btn-sm" data-close>Close</button><button class="btn btn-primary btn-sm" data-use>Use this kit</button>',
+            onMount: (d) => { $('[data-close]', d).onclick = UI.closeDialog; $('[data-use]', d).onclick = () => applyKit(k); } });
+        }
+        function themePreview(id) {
+          const t = Blocks.TEMPLATES[id];
+          UI.dialog({ title: esc(t.name) + ' theme', desc: 'Previewing your Home page in this theme. Content is unchanged.', width: 1000,
+            body: '<div style="height:430px;overflow:hidden;border:1px solid var(--border);border-radius:10px;position:relative;background:#fff"><iframe title="Preview" id="tpf" src="public-home.html?embed=1&thumb=1&theme=' + id + '" style="width:1440px;height:1240px;border:0;transform-origin:0 0;pointer-events:none"></iframe></div>',
+            foot: '<button class="btn btn-outline btn-sm" data-close>Close</button><button class="btn btn-primary btn-sm" data-use>Apply theme</button>',
+            onMount: (d) => { const f = $('#tpf', d); const s = f.parentElement.clientWidth / 1440; f.style.transform = 'scale(' + s + ')'; f.style.height = Math.ceil(430 / s) + 'px'; $('[data-close]', d).onclick = UI.closeDialog; $('[data-use]', d).onclick = () => { UI.closeDialog(); UI.toast(esc(t.name) + ' applied — your content is unchanged', { action: { label: 'Open builder', href: 'editor.html?theme=' + id } }); }; } });
+        }
+        document.addEventListener('click', (e) => {
+          const k = e.target.closest('[data-kit]'); if (k) return kitPreview(KITS.find((x) => x.id === k.dataset.kit));
+          const t = e.target.closest('[data-theme]'); if (t) return themePreview(t.dataset.theme);
+          if (e.target.closest('#blank')) UI.confirm({ title: 'Start with a blank site?', desc: 'Replaces your ' + current + ' pages with one empty home page. The old pages stay in History for 7 days.', ok: 'Replace with blank', danger: true, onOk: () => UI.toast('Blank site in your draft', { action: { label: 'Open builder', href: 'editor.html?state=empty' } }) });
+        });
+      })();
+    </script>
+  </body>
+</html>

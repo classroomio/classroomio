@@ -17,7 +17,8 @@ import {
  * matches nothing and existing keys are silently left without the scope — which
  * only surfaces later, as a 403 on whichever route starts requiring it.
  *
- * `db/learning-path-scope-access.db.test.ts` runs the 0065 SQL against a real database.
+ * `db/learning-path-scope-access.db.test.ts` and `db/site-scope-access.db.test.ts` run the 0065 and
+ * 0067 SQL against a real database.
  */
 const RETIRED_SCOPES = [
   'course_import:draft:create',
@@ -27,6 +28,8 @@ const RETIRED_SCOPES = [
 ];
 
 const LEARNING_PATH_SCOPES = ['learning_path:read', 'learning_path:write'];
+
+const SITE_SCOPES = ['site:read', 'site:write'];
 
 // In migration order. A new backfill goes at the end.
 const SCOPE_BACKFILLS = [
@@ -61,6 +64,11 @@ const SCOPE_BACKFILLS = [
   {
     tag: '0065_learning_path_scope_access',
     added: LEARNING_PATH_SCOPES,
+    retiredInPredicate: []
+  },
+  {
+    tag: '0067_site_builder',
+    added: SITE_SCOPES,
     retiredInPredicate: []
   }
 ];
@@ -134,6 +142,18 @@ describe('0065_learning_path_scope_access retired scopes', () => {
 
   it('skips keys already holding either learning path scope, so read-only stays read-only', () => {
     expect(textArrayScopesAfter(backfill, 'AND NOT "scopes" ?|')).toEqual(LEARNING_PATH_SCOPES);
+  });
+});
+
+describe('0067_site_builder', () => {
+  const backfill = findStatement(
+    readMigrationStatements('0067_site_builder'),
+    'UPDATE "organization_api_key"',
+    `"type" = 'mcp'`
+  );
+
+  it('skips keys already holding either site scope, so read-only stays read-only', () => {
+    expect(textArrayScopesAfter(backfill, 'AND NOT "scopes" ?|')).toEqual(SITE_SCOPES);
   });
 });
 

@@ -35,6 +35,10 @@
     selectedModel: AgentModelId;
     lockedModelIds?: readonly AgentModelId[];
     isStudent?: boolean;
+    /** Shows the attach-document button; the course assistant reads uploaded documents. */
+    allowDocuments?: boolean;
+    /** Shows the course warning that changes appear once the agent is done. */
+    showRunningWarning?: boolean;
     /** Set to 'LEARNER_CAP_REACHED' | 'POOL_EXHAUSTED' | 'AI_TUTOR_DISABLED' to render the take-a-break empty state. */
     tutorBlocked?: 'LEARNER_CAP_REACHED' | 'POOL_EXHAUSTED' | 'AI_TUTOR_DISABLED' | null;
     onSend: () => void;
@@ -56,6 +60,8 @@
     selectedModel,
     lockedModelIds = [],
     isStudent = false,
+    allowDocuments = true,
+    showRunningWarning = true,
     tutorBlocked = null,
     onSend,
     onStop,
@@ -206,7 +212,7 @@
         {/if}
       </div>
     {:else}
-      {#if isStreaming && !agentRunningWarningDismissed && !isStudent}
+      {#if isStreaming && showRunningWarning && !agentRunningWarningDismissed && !isStudent}
         <div
           class="mb-2 flex items-start gap-2 rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300"
         >
@@ -274,7 +280,7 @@
           {/snippet}
 
           {#snippet actions()}
-            {#if !isStudent}
+            {#if !isStudent && allowDocuments}
               <button
                 onclick={handlePaperclipClick}
                 disabled={isUploading}

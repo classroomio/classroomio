@@ -14,13 +14,16 @@ import { readMigrationStatements } from '../fixtures/migration-sql';
 const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
 
 const LEARNING_PATH_SCOPES = ['learning_path:read', 'learning_path:write'];
+const SCOPES_ADDED_LATER = ['site:read', 'site:write'];
+const MCP_DEFAULT_AFTER = DEFAULT_SCOPES.mcp.filter((scope: string) => !SCOPES_ADDED_LATER.includes(scope));
+const OAUTH_SCOPES_AFTER = OAUTH_SCOPES.filter((scope) => !SCOPES_ADDED_LATER.includes(scope));
 const RETIRED_SCOPES = [
   'course_import:draft:create',
   'course_import:draft:read',
   'course_import:draft:update',
   'course_import:draft:publish'
 ];
-const KEY_REQUIRED = DEFAULT_SCOPES.mcp.filter((scope: string) => !LEARNING_PATH_SCOPES.includes(scope));
+const KEY_REQUIRED = MCP_DEFAULT_AFTER.filter((scope: string) => !LEARNING_PATH_SCOPES.includes(scope));
 const OAUTH_LAUNCH_API_SCOPES = [
   ...RETIRED_SCOPES,
   ...KEY_REQUIRED.filter((scope: string) => scope !== 'organization:domain:write')
@@ -241,7 +244,7 @@ describe.skipIf(!shouldRun)('0065 learning path scope access (database)', () => 
     });
 
     it('gives a key created after the course import scopes were retired the learning path scopes', async () => {
-      expect(new Set(await keyScopes('mcpAfterRetirement'))).toEqual(new Set(DEFAULT_SCOPES.mcp));
+      expect(new Set(await keyScopes('mcpAfterRetirement'))).toEqual(new Set(MCP_DEFAULT_AFTER));
     });
 
     it('leaves a key with a narrow custom list alone', async () => {
@@ -261,7 +264,7 @@ describe.skipIf(!shouldRun)('0065 learning path scope access (database)', () => 
     it('raises a dynamically registered client to the current catalogue and keeps its retired scopes', async () => {
       const scopes = await clientScopes(clients.dynamic);
 
-      expect(new Set(scopes)).toEqual(new Set([...OAUTH_SCOPES, ...RETIRED_SCOPES]));
+      expect(new Set(scopes)).toEqual(new Set([...OAUTH_SCOPES_AFTER, ...RETIRED_SCOPES]));
     });
 
     it('leaves the Zapier client alone', async () => {

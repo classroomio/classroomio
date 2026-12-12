@@ -36,6 +36,16 @@ export const ZAgentChatBody = z.object({
 
 export type TAgentChatBody = z.infer<typeof ZAgentChatBody>;
 
+// ─── POST /agent/site-chat ───────────────────────────────────────────────────
+
+export const ZAgentSiteChatBody = z.object({
+  messages: z.array(z.any()),
+  model: z.enum(AGENT_MODEL_IDS).optional(),
+  context: z.object({ pageId: z.string().uuid().optional() }).optional()
+});
+
+export type TAgentSiteChatBody = z.infer<typeof ZAgentSiteChatBody>;
+
 // ─── POST /agent/upload ──────────────────────────────────────────────────────
 
 export const ZAgentUploadQuery = z.object({

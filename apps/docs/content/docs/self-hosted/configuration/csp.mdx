@@ -46,6 +46,12 @@ you don't list it in `CSP_FRAME_SRC_DOMAINS`.
 
 :::note[Cloud defaults]
 Cloud (`PUBLIC_IS_SELFHOSTED=false`) already allows YouTube, Google Drive/Docs, and the slide-embed hosts (Canva, OneDrive/SharePoint, iCloud Keynote, Figma, Prezi, Pitch, Gamma, SlideShare, Beautiful.ai) in `frame-src`. Self-hosted images start empty — add only the hosts you actually embed.
+
+The `sites` service, which serves published Site Builder pages, always allows the booking and embed hosts its blocks
+need in `frame-src` (Cal.com, Calendly, LinkedIn, Tally, Typeform, Loom, Wistia and Spotify), on cloud and
+self-hosted alike. Video blocks use the YouTube and Vimeo players, which only the cloud defaults allow: on
+self-hosted, add `www.youtube-nocookie.com` and `player.vimeo.com` to `CSP_FRAME_SRC_DOMAINS`. The `sites` service
+reads the same CSP variables, so recreate it as well as `dashboard` after changing them.
 :::
 
 ## Launch templates and theme previews

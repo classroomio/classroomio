@@ -122,6 +122,8 @@ services:
     depends_on:
       api:
         condition: service_healthy
+      sites:
+        condition: service_started
     environment:
       - SERVICE_FQDN_DASHBOARD_3082
       - NODE_ENV=production
@@ -129,10 +131,28 @@ services:
       - ORIGIN=$SERVICE_URL_DASHBOARD
       - PUBLIC_IS_SELFHOSTED=true
       - PRIVATE_SERVER_URL=http://api:3081
+      - SITES_ORIGIN=http://sites:3083
       - PRIVATE_SERVER_KEY=$SERVICE_HEX_64_PRIVATESERVER
       - CSP_MEDIA_SRC_DOMAINS=$SERVICE_URL_STORAGE
       - CSP_CONNECT_SRC_DOMAINS=$SERVICE_URL_STORAGE
       - SCORM_CONTENT_ORIGIN=${SCORM_CONTENT_ORIGIN}
+
+  # Published org sites (apps/sites). The dashboard forwards org site paths here through SITES_ORIGIN.
+  sites:
+    image: classroomio/sites:${CIO_VERSION:-latest}
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      - NODE_ENV=production
+      - PORT=3083
+      - HOST_HEADER=x-forwarded-host
+      - PROTOCOL_HEADER=x-forwarded-proto
+      - PUBLIC_IS_SELFHOSTED=true
+      - PRIVATE_SERVER_URL=http://api:3081
+      - PRIVATE_SERVER_KEY=$SERVICE_HEX_64_PRIVATESERVER
+      - SITES_PREVIEW_ORIGINS=$SERVICE_URL_DASHBOARD
+      - CSP_MEDIA_SRC_DOMAINS=$SERVICE_URL_STORAGE
 
   jobs:
     image: classroomio/jobs:${CIO_VERSION:-latest}

@@ -49,11 +49,28 @@ import {
   LIVE_SESSION_REMINDER_STATUS_VALUES,
   type TLiveSessionReminderSkipReason
 } from '@cio/utils/constants/live-session-reminder';
+import {
+  SITE_PAGE_KIND_VALUES,
+  SITE_PAGE_STATUS_VALUES,
+  type TSitePageAccess,
+  type TSitePostStatus
+} from '@cio/utils/constants/site';
+import type {
+  TSiteChrome,
+  TSiteImage,
+  TSitePageDocument,
+  TSitePageSeo,
+  TSiteRevisionSnapshot,
+  TSiteSnapshot,
+  TSiteTheme
+} from '@cio/utils/validation/site';
 import { sql } from 'drizzle-orm';
 
 type TCertificateVerifyAnchor = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
 
 export const courseType = pgEnum('COURSE_TYPE', [...COURSE_TYPE_VALUES]);
+export const sitePageKind = pgEnum('SITE_PAGE_KIND', [...SITE_PAGE_KIND_VALUES]);
+export const sitePageStatus = pgEnum('SITE_PAGE_STATUS', [...SITE_PAGE_STATUS_VALUES]);
 export const courseFormat = pgEnum('COURSE_FORMAT', [...COURSE_FORMAT_VALUES]);
 export const activityKind = pgEnum('ACTIVITY_KIND', [...ACTIVITY_KINDS]);
 export const contentPackageStatus = pgEnum('CONTENT_PACKAGE_STATUS', [...CONTENT_PACKAGE_STATUSES]);
@@ -2893,6 +2910,9 @@ export const organization = pgTable(
       studentLimitNotified?: {
         half?: boolean;
         reached?: boolean;
+      };
+      siteBuilder?: {
+        enabled?: boolean;
       };
       emailNotifications?: {
         newStudent?: boolean;
@@ -5819,4 +5839,150 @@ export const scormSessionEvent = pgTable(
     index('idx_scorm_session_event_sco_attempt_created').on(table.scoAttemptId, table.createdAt),
     index('idx_scorm_session_event_created_at').on(table.createdAt)
   ]
+);
+
+export const site = pgTable('site', {
+  id: uuid('id').defaultRandom().primaryKey().notNull(),
+  organizationId: uuid('organization_id')
+    .notNull()
+    .unique()
+    .references(() => organization.id, { onDelete: 'cascade' }),
+  theme: jsonb('theme').$type<TSiteTheme>().notNull(),
+  draftChrome: jsonb('draft_chrome').$type<TSiteChrome>().notNull(),
+  customCss: text('custom_css'),
+  publishedSnapshot: jsonb('published_snapshot').$type<TSiteSnapshot>(),
+  publishedAt: timestamp('published_at', { withTimezone: true, mode: 'string' }),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+});
+
+export const sitePage = pgTable(
+  'site_page',
+  {
+    id: uuid('id').defaultRandom().primaryKey().notNull(),
+    siteId: uuid('site_id')
+      .notNull()
+      .references(() => site.id, { onDelete: 'cascade' }),
+    kind: sitePageKind('kind').notNull(),
+    slug: text('slug').notNull(),
+    title: text('title').notNull(),
+    seo: jsonb('seo').$type<TSitePageSeo>().default({}).notNull(),
+    showInNav: boolean('show_in_nav').default(false).notNull(),
+    access: text('access').$type<TSitePageAccess>().default('public').notNull(),
+    draftDocument: jsonb('draft_document').$type<TSitePageDocument>().notNull(),
+    publishedDocument: jsonb('published_document').$type<TSitePageDocument>(),
+    status: sitePageStatus('status').default('DRAFT').notNull(),
+    draftVersion: integer('draft_version').default(1).notNull(),
+    position: integer('position').default(0).notNull(),
+    updatedByProfileId: uuid('updated_by_profile_id').references(() => profile.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [uniqueIndex('site_page_site_slug_uq').on(table.siteId, table.slug)]
+);
+
+export const siteRevision = pgTable(
+  'site_revision',
+  {
+    id: uuid('id').defaultRandom().primaryKey().notNull(),
+    siteId: uuid('site_id')
+      .notNull()
+      .references(() => site.id, { onDelete: 'cascade' }),
+    label: text('label'),
+    snapshot: jsonb('snapshot').$type<TSiteRevisionSnapshot>().notNull(),
+    publishedByProfileId: uuid('published_by_profile_id').references(() => profile.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [index('site_revision_site_created_idx').on(table.siteId, table.createdAt)]
+);
+
+export const siteBlockItem = pgTable(
+  'site_block_item',
+  {
+    id: uuid('id').defaultRandom().primaryKey().notNull(),
+    pageId: uuid('page_id')
+      .notNull()
+      .references(() => sitePage.id, { onDelete: 'cascade' }),
+    blockId: text('block_id').notNull(),
+    courseId: uuid('course_id').references(() => course.id, { onDelete: 'cascade' }),
+    postId: uuid('post_id').references(() => sitePost.id, { onDelete: 'cascade' }),
+    position: integer('position').notNull()
+  },
+  (table) => [
+    index('site_block_item_page_block_idx').on(table.pageId, table.blockId),
+    uniqueIndex('site_block_item_page_block_course_uq').on(table.pageId, table.blockId, table.courseId),
+    uniqueIndex('site_block_item_page_block_post_uq').on(table.pageId, table.blockId, table.postId),
+    check('site_block_item_one_target', sql`num_nonnulls(${table.courseId}, ${table.postId}) = 1`)
+  ]
+);
+
+export const sitePost = pgTable(
+  'site_post',
+  {
+    id: uuid('id').defaultRandom().primaryKey().notNull(),
+    siteId: uuid('site_id')
+      .notNull()
+      .references(() => site.id, { onDelete: 'cascade' }),
+    slug: text('slug').notNull(),
+    title: text('title').notNull(),
+    excerpt: text('excerpt'),
+    coverImage: jsonb('cover_image').$type<TSiteImage>(),
+    body: text('body').default('').notNull(),
+    seo: jsonb('seo').$type<TSitePageSeo>().default({}).notNull(),
+    status: text('status').$type<TSitePostStatus>().default('draft').notNull(),
+    publishAt: timestamp('publish_at', { withTimezone: true, mode: 'string' }),
+    authorProfileId: uuid('author_profile_id').references(() => profile.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    uniqueIndex('site_post_site_slug_uq').on(table.siteId, table.slug),
+    index('site_post_site_status_publish_idx').on(table.siteId, table.status, table.publishAt),
+    check('site_post_status_check', sql`${table.status} in ('draft', 'published', 'scheduled')`)
+  ]
+);
+
+export const sitePostTag = pgTable(
+  'site_post_tag',
+  {
+    postId: uuid('post_id')
+      .notNull()
+      .references(() => sitePost.id, { onDelete: 'cascade' }),
+    tagId: uuid('tag_id')
+      .notNull()
+      .references(() => tag.id, { onDelete: 'cascade' })
+  },
+  (table) => [primaryKey({ columns: [table.postId, table.tagId] }), index('site_post_tag_tag_idx').on(table.tagId)]
+);
+
+export const siteRedirect = pgTable(
+  'site_redirect',
+  {
+    id: uuid('id').defaultRandom().primaryKey().notNull(),
+    siteId: uuid('site_id')
+      .notNull()
+      .references(() => site.id, { onDelete: 'cascade' }),
+    fromPath: text('from_path').notNull(),
+    toPath: text('to_path').notNull(),
+    permanent: boolean('permanent').default(true).notNull()
+  },
+  (table) => [uniqueIndex('site_redirect_from_uq').on(table.siteId, table.fromPath)]
+);
+
+export const siteFormSubmission = pgTable(
+  'site_form_submission',
+  {
+    id: uuid('id').defaultRandom().primaryKey().notNull(),
+    siteId: uuid('site_id')
+      .notNull()
+      .references(() => site.id, { onDelete: 'cascade' }),
+    pageId: uuid('page_id').references(() => sitePage.id, { onDelete: 'set null' }),
+    blockId: text('block_id').notNull(),
+    fields: jsonb('fields').$type<Record<string, string | boolean>>().notNull(),
+    contactId: bigint('contact_id', { mode: 'number' }).references(() => organizationContacts.id, {
+      onDelete: 'set null'
+    }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [index('site_form_submission_site_created_idx').on(table.siteId, table.createdAt)]
 );
