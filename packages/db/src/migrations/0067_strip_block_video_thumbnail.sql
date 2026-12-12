@@ -15,5 +15,8 @@ WHERE b."type" = 'video'
       SELECT 1 FROM "assets" AS a
       WHERE a."id"::text = b."data" ->> 'assetId' AND coalesce(a."thumbnail_url", '') <> ''
     )
-    OR b."data" ->> 'link' ~* '(youtube\.com|youtu\.be)'
+    OR (
+      b."data" ->> 'link' ~* '(youtube\.com|youtu\.be)'
+      AND b."data" #>> '{metadata,thumbnailUrl}' ~* '^https://(i\.ytimg\.com|img\.youtube\.com)/'
+    )
   );

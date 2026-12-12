@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 
@@ -37,8 +37,9 @@ export async function downloadHlsPlaylistToTempFile(
   const rawPlaylist = await readFile(downloadedPlaylist, 'utf-8');
   await safeUnlink(downloadedPlaylist);
 
-  const tempDir = path.join(tmpdir(), 'cio-jobs', 'hls-source', `${Date.now()}_${process.pid}`);
-  await mkdir(tempDir, { recursive: true });
+  const tempRoot = path.join(tmpdir(), 'cio-jobs', 'hls-source');
+  await mkdir(tempRoot, { recursive: true });
+  const tempDir = await mkdtemp(path.join(tempRoot, `${process.pid}_`));
 
   try {
     const localLines: string[] = [];

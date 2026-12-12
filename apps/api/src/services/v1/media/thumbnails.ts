@@ -6,7 +6,7 @@ import type {
 import { getAssetById } from '@cio/db/queries/assets';
 import { selectAssetThumbnailService } from '@cio/core/services/assets/assets';
 import { startThumbnailRegenJob } from '@cio/core/services/jobs/media-jobs';
-import { getThumbnailSourceKey } from '@cio/utils/functions';
+import { getThumbnailSourceKey, resolveVideoThumbnailUrl } from '@cio/utils/functions';
 import type { TAsset } from '@db/types';
 import { assertAutomationActor } from '@api/services/v1/shared';
 import { AppError, ErrorCodes } from '@api/utils/errors';
@@ -14,7 +14,7 @@ import { AppError, ErrorCodes } from '@api/utils/errors';
 function toPublicThumbnails(asset: TAsset): TPublicApiAssetThumbnails {
   return {
     assetId: asset.id,
-    thumbnailUrl: asset.thumbnailUrl ?? null,
+    thumbnailUrl: resolveVideoThumbnailUrl({ type: asset.provider, link: asset.sourceUrl }, asset.thumbnailUrl),
     candidates: asset.thumbnailCandidates ?? [],
     canRegenerate: getThumbnailSourceKey(asset) !== null
   };

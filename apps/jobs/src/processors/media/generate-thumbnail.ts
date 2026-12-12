@@ -220,6 +220,10 @@ export async function processGenerateThumbnail(rawData: unknown): Promise<Thumbn
       });
     }
 
+    if (uploads.length === 0) {
+      throw new Error(`No frame could be captured from ${storageKey}`);
+    }
+
     const candidateUrls = uploads.map((u) => u.url);
     const chosen = uploads.find((u) => !u.isBlack) ?? null;
     const publicUrl = chosen?.url ?? null;

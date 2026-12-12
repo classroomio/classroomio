@@ -52,7 +52,12 @@ export async function downloadObjectToTempFile(bucket: string, key: string, file
   }
 
   const body = response.Body as Readable;
-  await pipeline(body, createWriteStream(localPath));
+  try {
+    await pipeline(body, createWriteStream(localPath));
+  } catch (error) {
+    await safeUnlink(localPath);
+    throw error;
+  }
 
   return localPath;
 }

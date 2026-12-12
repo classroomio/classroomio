@@ -63,7 +63,7 @@ export type TPublicApiAssetThumbnails = z.infer<typeof ZPublicApiAssetThumbnails
 export const ZPublicApiSelectAssetThumbnail = z.object({
   url: z
     .string()
-    .url()
+    .min(1)
     .describe('One of the candidates, or the url of an image reserved with the image upload endpoint.')
 });
 export type TPublicApiSelectAssetThumbnail = z.infer<typeof ZPublicApiSelectAssetThumbnail>;

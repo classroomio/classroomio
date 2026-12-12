@@ -50,7 +50,7 @@ export async function resolvePublicHeroVideo(
     if (!video.link) return null;
 
     const linkedAsset = video.assetId ? await getOrgAsset(video.assetId, orgId) : null;
-    const thumbnailUrl = resolveVideoThumbnailUrl(video, linkedAsset?.thumbnailUrl) ?? storedThumbnail;
+    const thumbnailUrl = linkedAsset?.thumbnailUrl ?? storedThumbnail ?? resolveVideoThumbnailUrl(video);
 
     return { type: video.type, url: video.link, hls: false, thumbnailUrl, title };
   }
