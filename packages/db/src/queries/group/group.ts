@@ -262,7 +262,21 @@ async function claimEmailOnlyGroupRows(
     .update(schema.groupmember)
     .set({ profileId })
     .where(emailOnlyRow)
-    .returning({ groupId: schema.groupmember.groupId, roleId: schema.groupmember.roleId });
+    .returning({ id: schema.groupmember.id, groupId: schema.groupmember.groupId, roleId: schema.groupmember.roleId });
+
+  if (claimedRows.length > 0) {
+    const claimedIds = claimedRows.map((row) => row.id);
+
+    await dbClient
+      .update(schema.courseEnrollmentGrant)
+      .set({ profileId })
+      .where(
+        and(
+          inArray(schema.courseEnrollmentGrant.groupmemberId, claimedIds),
+          isNull(schema.courseEnrollmentGrant.profileId)
+        )
+      );
+  }
 
   return {
     claimed: claimedRows.length,
@@ -802,6 +816,8 @@ export async function getCourseProgramAccess(
  * privilege (ADMIN 1, TUTOR 2, STUDENT 3), so this demotes outranking course roles and
  * promotes lagging ones — a student invited as tutor or admin teaches every course
  * they already belong to, and a demoted member keeps no elevated course access.
+ * A course row that becomes STUDENT without a live enrollment grant gets an `ADMIN_ADD`
+ * grant, since learner access needs one.
  *
  * @returns the number of course roles that were updated
  */
@@ -809,8 +825,12 @@ export async function syncCourseRolesToOrgRole(
   orgId: string,
   profileId: string,
   orgRoleId: number,
-  dbClient: DbOrTxClient = db
+  dbClient?: DbOrTxClient
 ): Promise<number> {
+  if (!dbClient) {
+    return db.transaction((tx) => syncCourseRolesToOrgRole(orgId, profileId, orgRoleId, tx));
+  }
+
   try {
     const orgGroupIds = dbClient
       .select({ id: schema.group.id })
@@ -829,11 +849,39 @@ export async function syncCourseRolesToOrgRole(
       )
       .returning({ id: schema.groupmember.id });
 
+    if (orgRoleId === ROLE.STUDENT && updated.length > 0) {
+      await grantDemotedStudentRows(
+        updated.map((row) => row.id),
+        dbClient
+      );
+    }
+
     return updated.length;
   } catch (error) {
     console.error('syncCourseRolesToOrgRole error:', error);
     throw new Error(`Failed to sync course roles: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
+}
+
+async function grantDemotedStudentRows(groupmemberIds: string[], dbClient: DbOrTxClient): Promise<void> {
+  const idList = sql.join(
+    groupmemberIds.map((id) => sql`${id}`),
+    sql`, `
+  );
+
+  await dbClient.execute(sql`
+    INSERT INTO ${schema.courseEnrollmentGrant} (groupmember_id, course_id, profile_id, source, granted_at)
+    SELECT gm.id, c.id, gm.profile_id, 'ADMIN_ADD', now()
+    FROM ${schema.groupmember} gm
+    JOIN ${schema.course} c ON c.group_id = gm.group_id
+    WHERE gm.id IN (${idList})
+      AND NOT EXISTS (
+        SELECT 1 FROM ${schema.courseEnrollmentGrant} live_grant
+        WHERE live_grant.groupmember_id = gm.id AND live_grant.revoked_at IS NULL
+      )
+    ON CONFLICT (groupmember_id, course_id, source, cohort_id, learning_path_id)
+    DO UPDATE SET revoked_at = NULL, granted_at = now()
+  `);
 }
 
 /**
