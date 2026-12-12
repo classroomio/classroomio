@@ -2813,7 +2813,17 @@
       "compliance": {
         "title": "コンプライアンス",
         "due_date": "期限",
-        "valid_until": "まで有効"
+        "valid_until": "まで有効",
+        "line": {
+          "due": "Due {date}",
+          "valid_until": "Valid until {date}",
+          "days_left": "{count} days left",
+          "was_due": "Was due {date}",
+          "grace_ends": "grace ends {date}",
+          "overdue_since": "Overdue since {date}",
+          "waived": "Waived",
+          "waived_was_due": "Waived · was due {date}"
+        }
       },
       "content_count": {
         "lessons": "{count} レッスン",

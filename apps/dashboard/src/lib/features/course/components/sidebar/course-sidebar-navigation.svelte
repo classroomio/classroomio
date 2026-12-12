@@ -34,7 +34,14 @@
   import ContentCountBadges from '../content-count-badges.svelte';
 
   import { NAV_IDS } from './constants';
-  import { complianceApi, courseApi } from '$features/course/api';
+  import { courseApi } from '$features/course/api';
+  import { complianceApi } from '$features/course/api/compliance.svelte';
+  import {
+    DEFAULT_COMPLIANCE_SETTINGS,
+    getComplianceStatusVariant,
+    getLearnerComplianceLine
+  } from '$features/course/utils/compliance-utils';
+  import { profile } from '$lib/utils/store/user';
   import { courseOriginStore } from '$features/course/store/course-origin.svelte';
   import { learnerPathStore } from '$features/learning-path/api/learning-path.svelte';
   import { t } from '$lib/utils/functions/translations';
@@ -51,7 +58,6 @@
   import { useSidebar } from '@cio/ui/base/sidebar';
   import { IconButton } from '@cio/ui/custom/icon-button';
   import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
-  import { profile } from '$lib/utils/store/user';
   import SidebarIdentity from '$features/ui/sidebar/sidebar-identity.svelte';
   import IdentityChip from '$features/ui/sidebar/identity/identity-chip.svelte';
   import LearningEntityIcon from '$features/ui/learning-entity-icon.svelte';
@@ -127,10 +133,7 @@
   });
   const showContentCount = $derived(sidebar.open && !sidebar.isMobile && contentCount.total > 0);
   const isContentTreeExpanded = $derived(!contentTreeCollapsed);
-  const studentComplianceRecord = $derived(complianceApi.learnerHistory?.currentRecord ?? null);
-  const showComplianceBanner = $derived(
-    isStudent && courseApi.course?.type === 'COMPLIANCE' && (sidebar.open || sidebar.isMobile)
-  );
+  const isComplianceCourse = $derived(courseApi.course?.type === 'COMPLIANCE');
 
   const navItems = $derived(
     [
@@ -286,7 +289,28 @@
     return { href: coursesListPath, label: $t('course.sidebar.identity.back_to_list') };
   });
 
+  const learnerComplianceRecord = $derived(
+    isStudent && isComplianceCourse ? complianceApi.learnerHistory?.currentRecord : null
+  );
+  const complianceStatusLabel = $derived(
+    learnerComplianceRecord ? $t(`course.navItem.compliance.status.${learnerComplianceRecord.status}`) : ''
+  );
+  const complianceBadgeLabel = $derived(complianceStatusLabel || $t('course.sidebar.compliance.title'));
+  const complianceLine = $derived.by(() => {
+    if (!learnerComplianceRecord) return '';
+
+    const gracePeriodDays =
+      courseApi.course?.compliance?.gracePeriodDays ?? DEFAULT_COMPLIANCE_SETTINGS.gracePeriodDays;
+
+    return getLearnerComplianceLine(learnerComplianceRecord, gracePeriodDays, {
+      formatDate: (value) => new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(new Date(value)),
+      translate: (key, values) => $t(key, values)
+    });
+  });
+
   const identityMeta = $derived.by(() => {
+    if (complianceLine) return complianceLine;
+
     if (isStudent) {
       const progress = getCourseProgress(courseApi.course);
 
@@ -411,6 +435,15 @@
   });
 
   $effect(() => {
+    const courseId = courseApi.course?.id;
+    const profileId = $profile.id;
+
+    if (!isStudent || !isComplianceCourse || !courseId || !profileId || courseApi.course?.pathLock) return;
+
+    void complianceApi.ensureLearnerHistory(courseId, profileId);
+  });
+
+  $effect(() => {
     const contentKey = `${id}${currentPath}`;
 
     if (contentKey === trackedContentKey) {
@@ -419,16 +452,6 @@
 
     trackedContentKey = contentKey;
     contentTreeCollapsed = false;
-  });
-
-  $effect(() => {
-    if (!isStudent || courseApi.course?.type !== 'COMPLIANCE' || !courseApi.course?.id || !$profile.id) {
-      return;
-    }
-
-    if (courseApi.course.pathLock) return;
-
-    void complianceApi.ensureLearnerHistory(courseApi.course.id, $profile.id);
   });
 
   function handleContentNavClick() {
@@ -480,41 +503,6 @@
 
     return null;
   }
-
-  function getStatusVariant(status: string | null | undefined) {
-    if (status === 'compliant') {
-      return 'success';
-    }
-
-    if (status === 'expiring_soon' || status === 'in_progress' || status === 'in_grace_period') {
-      return 'warning';
-    }
-
-    if (status === 'non_compliant') {
-      return 'destructive';
-    }
-
-    if (status === 'waived') {
-      return 'secondary';
-    }
-
-    return 'outline';
-  }
-
-  function formatDate(value: string | null | undefined) {
-    if (!value) {
-      return '';
-    }
-
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) {
-      return '';
-    }
-
-    return new Intl.DateTimeFormat('en-US', {
-      dateStyle: 'medium'
-    }).format(date);
-  }
 </script>
 
 <Sidebar.Group class="pt-0!">
@@ -526,7 +514,18 @@
     title={courseApi.course?.title}
     meta={identityMeta}
     switcher={courseSwitcher}
+    labelBadgeText={isComplianceCourse ? complianceBadgeLabel : ''}
   >
+    {#snippet labelBadge()}
+      {#if isComplianceCourse}
+        <Badge
+          variant={learnerComplianceRecord ? getComplianceStatusVariant(learnerComplianceRecord.status) : 'success'}
+          class="px-1.5! py-0! text-[10px]!"
+        >
+          {complianceBadgeLabel}
+        </Badge>
+      {/if}
+    {/snippet}
     {#snippet particles()}
       {#if contentCount.lessons > 0}
         <IdentityChip x={-10} y={-27} rotate={-6}>
@@ -548,37 +547,6 @@
       {/if}
     {/snippet}
   </SidebarIdentity>
-
-  {#if showComplianceBanner}
-    <div
-      class="mx-2 mb-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-900/50 dark:bg-emerald-950/20"
-    >
-      <div class="flex items-center justify-between gap-2">
-        <p class="text-xs font-semibold tracking-wide text-emerald-900 uppercase dark:text-emerald-100">
-          {$t('course.sidebar.compliance.title')}
-        </p>
-        {#if studentComplianceRecord?.status}
-          <Badge variant={getStatusVariant(studentComplianceRecord.status)}>
-            {$t(`course.navItem.compliance.status.${studentComplianceRecord.status}`)}
-          </Badge>
-        {/if}
-      </div>
-
-      <div class="mt-2 space-y-1 text-xs text-emerald-900 dark:text-emerald-100">
-        {#if studentComplianceRecord?.dueDate}
-          <p>
-            {$t('course.sidebar.compliance.due_date')}: {formatDate(studentComplianceRecord.dueDate)}
-          </p>
-        {/if}
-
-        {#if studentComplianceRecord?.validUntil}
-          <p>
-            {$t('course.sidebar.compliance.valid_until')}: {formatDate(studentComplianceRecord.validUntil)}
-          </p>
-        {/if}
-      </div>
-    </div>
-  {/if}
 
   <Sidebar.Menu>
     {#each navItems as item (item.id)}
