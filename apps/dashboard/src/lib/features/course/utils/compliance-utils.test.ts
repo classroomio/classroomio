@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  getLearnerComplianceLine,
   getStudentCourseProgressPercent,
   shouldShowStudentCourseComplianceStatusBadge,
   getStudentCourseComplianceStatusKey,
@@ -102,5 +103,27 @@ describe('getStudentCourseProgressPercent with activities', () => {
     } as Parameters<typeof getStudentCourseProgressPercent>[0];
 
     expect(getStudentCourseProgressPercent(course)).toBe(100);
+  });
+});
+
+describe('getLearnerComplianceLine', () => {
+  const formatters = {
+    formatDate: (value: string) => value.slice(0, 10),
+    translate: (key: string, values?: Record<string, string | number>) =>
+      `${key.split('.').pop()}:${Object.values(values ?? {}).join(',')}`
+  };
+
+  it('falls back to the due date for an expiring record without a validity date', () => {
+    const dueDate = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString();
+    const line = getLearnerComplianceLine({ status: 'expiring_soon', dueDate, validUntil: null }, 0, formatters);
+
+    expect(line).toBe(`due:${dueDate.slice(0, 10)} · days_left:3`);
+  });
+
+  it('shows the validity date and days left when the record has one', () => {
+    const validUntil = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString();
+    const line = getLearnerComplianceLine({ status: 'expiring_soon', dueDate: null, validUntil }, 0, formatters);
+
+    expect(line).toBe(`valid_until:${validUntil.slice(0, 10)} · days_left:2`);
   });
 });

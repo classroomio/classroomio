@@ -3844,14 +3844,14 @@
         "due_date": "देय",
         "valid_until": "तक वैध है",
         "line": {
-          "due": "Due {date}",
-          "valid_until": "Valid until {date}",
-          "days_left": "{count} days left",
-          "was_due": "Was due {date}",
-          "grace_ends": "grace ends {date}",
-          "overdue_since": "Overdue since {date}",
-          "waived": "Waived",
-          "waived_was_due": "Waived · was due {date}"
+          "due": "देय तिथि {date}",
+          "valid_until": "{date} तक मान्य",
+          "days_left": "{count, plural, one {# दिन शेष} other {# दिन शेष}}",
+          "was_due": "देय तिथि थी {date}",
+          "grace_ends": "छूट अवधि {date} को समाप्त होती है",
+          "overdue_since": "{date} से विलंबित",
+          "waived": "छूट प्राप्त",
+          "waived_was_due": "छूट प्राप्त · देय तिथि थी {date}"
         }
       },
       "progress": {

@@ -3844,14 +3844,14 @@
         "due_date": "Termin",
         "valid_until": "Ważne do",
         "line": {
-          "due": "Due {date}",
-          "valid_until": "Valid until {date}",
-          "days_left": "{count} days left",
-          "was_due": "Was due {date}",
-          "grace_ends": "grace ends {date}",
-          "overdue_since": "Overdue since {date}",
-          "waived": "Waived",
-          "waived_was_due": "Waived · was due {date}"
+          "due": "Termin {date}",
+          "valid_until": "Ważne do {date}",
+          "days_left": "{count, plural, one {Pozostał # dzień} few {Pozostały # dni} many {Pozostało # dni} other {Pozostało # dnia}}",
+          "was_due": "Termin minął {date}",
+          "grace_ends": "okres karencji kończy się {date}",
+          "overdue_since": "Po terminie od {date}",
+          "waived": "Zwolniony",
+          "waived_was_due": "Zwolniony · termin był {date}"
         }
       },
       "progress": {

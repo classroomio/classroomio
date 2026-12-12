@@ -3844,14 +3844,14 @@
         "due_date": "Срок",
         "valid_until": "Действительно до",
         "line": {
-          "due": "Due {date}",
-          "valid_until": "Valid until {date}",
-          "days_left": "{count} days left",
-          "was_due": "Was due {date}",
-          "grace_ends": "grace ends {date}",
-          "overdue_since": "Overdue since {date}",
-          "waived": "Waived",
-          "waived_was_due": "Waived · was due {date}"
+          "due": "Срок {date}",
+          "valid_until": "Действует до {date}",
+          "days_left": "{count, plural, one {Остался # день} few {Осталось # дня} many {Осталось # дней} other {Осталось # дня}}",
+          "was_due": "Срок был {date}",
+          "grace_ends": "льготный период заканчивается {date}",
+          "overdue_since": "Просрочено с {date}",
+          "waived": "Освобождён",
+          "waived_was_due": "Освобождён · срок был {date}"
         }
       },
       "progress": {

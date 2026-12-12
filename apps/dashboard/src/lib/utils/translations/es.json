@@ -3844,14 +3844,14 @@
         "due_date": "Vence",
         "valid_until": "Válido hasta",
         "line": {
-          "due": "Due {date}",
-          "valid_until": "Valid until {date}",
-          "days_left": "{count} days left",
-          "was_due": "Was due {date}",
-          "grace_ends": "grace ends {date}",
-          "overdue_since": "Overdue since {date}",
-          "waived": "Waived",
-          "waived_was_due": "Waived · was due {date}"
+          "due": "Vence {date}",
+          "valid_until": "Válido hasta {date}",
+          "days_left": "{count, plural, one {Queda # día} other {Quedan # días}}",
+          "was_due": "Venció el {date}",
+          "grace_ends": "la prórroga termina el {date}",
+          "overdue_since": "Vencido desde {date}",
+          "waived": "Exento",
+          "waived_was_due": "Exento · vencía el {date}"
         }
       },
       "progress": {

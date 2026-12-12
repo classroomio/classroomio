@@ -2816,7 +2816,7 @@
         "line": {
           "due": "Due {date}",
           "valid_until": "Valid until {date}",
-          "days_left": "{count} days left",
+          "days_left": "{count, plural, one {# day left} other {# days left}}",
           "was_due": "Was due {date}",
           "grace_ends": "grace ends {date}",
           "overdue_since": "Overdue since {date}",

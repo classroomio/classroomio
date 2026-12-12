@@ -206,10 +206,10 @@ export function getLearnerComplianceLine(
   }
 
   if (record.status === 'expiring_soon') {
-    const days = getDaysUntil(record.validUntil);
+    const days = getDaysUntil(record.validUntil ?? record.dueDate);
 
     return [
-      valid && translate(key('valid_until'), { date: valid }),
+      valid ? translate(key('valid_until'), { date: valid }) : due && translate(key('due'), { date: due }),
       days !== null && translate(key('days_left'), { count: days })
     ]
       .filter(Boolean)

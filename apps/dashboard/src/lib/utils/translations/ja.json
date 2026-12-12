@@ -2815,14 +2815,14 @@
         "due_date": "期限",
         "valid_until": "まで有効",
         "line": {
-          "due": "Due {date}",
-          "valid_until": "Valid until {date}",
-          "days_left": "{count} days left",
-          "was_due": "Was due {date}",
-          "grace_ends": "grace ends {date}",
-          "overdue_since": "Overdue since {date}",
-          "waived": "Waived",
-          "waived_was_due": "Waived · was due {date}"
+          "due": "期限 {date}",
+          "valid_until": "{date} まで有効",
+          "days_left": "{count, plural, other {残り # 日}}",
+          "was_due": "期限は {date} でした",
+          "grace_ends": "猶予期間は {date} まで",
+          "overdue_since": "{date} から期限超過",
+          "waived": "免除",
+          "waived_was_due": "免除 · 期限は {date} でした"
         }
       },
       "content_count": {

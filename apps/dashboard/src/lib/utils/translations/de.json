@@ -3844,14 +3844,14 @@
         "due_date": "Fällig",
         "valid_until": "Gültig bis",
         "line": {
-          "due": "Due {date}",
-          "valid_until": "Valid until {date}",
-          "days_left": "{count} days left",
-          "was_due": "Was due {date}",
-          "grace_ends": "grace ends {date}",
-          "overdue_since": "Overdue since {date}",
-          "waived": "Waived",
-          "waived_was_due": "Waived · was due {date}"
+          "due": "Fällig {date}",
+          "valid_until": "Gültig bis {date}",
+          "days_left": "{count, plural, one {# Tag verbleibend} other {# Tage verbleibend}}",
+          "was_due": "War fällig am {date}",
+          "grace_ends": "Nachfrist endet {date}",
+          "overdue_since": "Überfällig seit {date}",
+          "waived": "Befreit",
+          "waived_was_due": "Befreit · war fällig am {date}"
         }
       },
       "progress": {

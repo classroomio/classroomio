@@ -2665,14 +2665,14 @@
         "due_date": "Dovuto",
         "valid_until": "Valido fino al",
         "line": {
-          "due": "Due {date}",
-          "valid_until": "Valid until {date}",
-          "days_left": "{count} days left",
-          "was_due": "Was due {date}",
-          "grace_ends": "grace ends {date}",
-          "overdue_since": "Overdue since {date}",
-          "waived": "Waived",
-          "waived_was_due": "Waived · was due {date}"
+          "due": "Scadenza {date}",
+          "valid_until": "Valido fino al {date}",
+          "days_left": "{count, plural, one {# giorno rimasto} other {# giorni rimasti}}",
+          "was_due": "Scaduto il {date}",
+          "grace_ends": "il periodo di tolleranza termina il {date}",
+          "overdue_since": "In ritardo dal {date}",
+          "waived": "Esonerato",
+          "waived_was_due": "Esonerato · scadenza {date}"
         }
       },
       "content_count": {
