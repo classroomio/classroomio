@@ -8,7 +8,6 @@
     "deploy": "pnpm run build && wrangler deploy",
     "validate": "blume validate",
     "check-stale": "node scripts/check-stale-docs.mjs",
-    "register-sidebar-pages": "node scripts/register-sidebar-pages.mjs",
     "frame-screenshot": "node scripts/frame-screenshot.mjs"
   },
   "dependencies": {
