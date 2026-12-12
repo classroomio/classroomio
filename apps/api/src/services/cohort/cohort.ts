@@ -532,10 +532,11 @@ async function getCohortPeoplePage(cohortId: string, query: PaginatedCohortPeopl
 }
 
 /**
- * Records COHORT provenance grants for a STUDENT profile across a cohort's courses. Tutors and admins are skipped: staff access is role-based.
- * The caller enrolls the groupmember rows; this records why, both so People
- * views can show the cohort source and permission checks can tell cohort
- * access apart from standalone access. Idempotent via the grant upsert.
+ * Records COHORT provenance grants for a cohort member across the cohort's courses, for every course row they hold
+ * as STUDENT. Course rows held as tutor or admin are skipped: staff access is role-based. The member's cohort role
+ * and org status do not matter: whoever enrolled the course rows made them learners, and every learner row needs a
+ * grant. The caller enrolls the groupmember rows; this records why, both so People views can show the cohort source
+ * and permission checks can tell cohort access apart from standalone access. Idempotent via the grant upsert.
  */
 export async function ensureCohortCourseGrants(
   cohortId: string,
@@ -548,9 +549,9 @@ export async function ensureCohortCourseGrants(
     return;
   }
 
-  const cohortMember = await getCohortMemberByProfileId(cohortId, profileId, dbClient);
+  const cohortMember = await findCohortMemberRowByProfileId(cohortId, profileId, dbClient);
 
-  if (!cohortMember || cohortMember.roleId !== ROLE.STUDENT) {
+  if (!cohortMember) {
     return;
   }
 
