@@ -16,7 +16,7 @@ WHERE b."type" = 'video'
       WHERE a."id"::text = b."data" ->> 'assetId' AND coalesce(a."thumbnail_url", '') <> ''
     )
     OR (
-      b."data" ->> 'link' ~* '(youtube\.com|youtu\.be)'
+      b."data" ->> 'link' ~* '^\s*(https?://)?(www\.)?(youtu\.be/[a-z0-9_-]{11}([/?#]|$)|((m\.|music\.)?youtube\.com|youtube-nocookie\.com)/((embed|shorts|live)/[a-z0-9_-]{11}([/?#]|$)|watch\?([^#]*&)?v=[a-z0-9_-]{11}([&#]|$)))'
       AND b."data" #>> '{metadata,thumbnailUrl}' ~* '^https://(i\.ytimg\.com|img\.youtube\.com)/'
     )
   );
