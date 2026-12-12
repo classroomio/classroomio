@@ -5068,8 +5068,6 @@
         "unlocked_certificate": "Tebrikler! 🎉sertifikanız hazır",
         "unlocked_certificate_subtitle": "Bu kursu tamamladınız ve bağlılığınız ortada. Yeni edindiğiniz becerinin bir kanıtı olarak sertifikayı indirin ve ağınızla paylaşın",
         "locked_certificate": "Sertifikalar mevcut değil",
-        "instructor_unlock": "Eğitmeninizin sertifikanızın kilidini açması gerekiyor.",
-        "contact_instructor": "Sertifikanıza ihtiyacınız varsa, lütfen eğitmeninizle iletişime geçin.",
         "download_certificate": "Sertifikayı İndir",
         "download_image": "Resim olarak indir",
         "complete_to_download_title": "Kurs tamamlanmadı 😔",
@@ -5141,7 +5139,27 @@
         },
         "revoked_title": "Sertifika iptal edildi",
         "revoked_message": "{org} bu sertifikayı iptal etti. Artık indirilemez ve herkese açık sayfasında iptal edilmiş olarak gösterilir.",
-        "expired_message": "Bu sertifikanın süresi doldu. Yine de indirebilirsin. Yeni kodlu yeni bir sertifika almak için yenilemeyi tamamla."
+        "expired_message": "Bu sertifikanın süresi doldu. Yine de indirebilirsin. Yeni kodlu yeni bir sertifika almak için yenilemeyi tamamla.",
+        "request_description": "Eğitmeniniz bu kurs için sertifikayı etkinleştirmedi. Talep edin, onlara haber verelim.",
+        "request_button": "Sertifika talep et",
+        "requested_button": "Talep edildi",
+        "requested_description": "Bu sertifikayı talep ettiniz. Kuruluşunuzun yöneticilerine bildirildi.",
+        "request_success": "Sertifika talep edildi. Kuruluşunuzun yöneticilerine bildirildi.",
+        "request_error": "Sertifika talep edilemedi. Lütfen tekrar deneyin.",
+        "requests_load_error": "Sertifika talepleri yüklenemedi.",
+        "requests": {
+          "title": "Sertifika talepleri",
+          "description": "Sertifika mevcut değilken bu kursun sertifikasını isteyen öğrenciler.",
+          "view": "Talepleri görüntüle",
+          "empty": "Henüz hiçbir öğrenci sertifika talep etmedi.",
+          "reason_plan": "Ücretsiz plan",
+          "reason_disabled": "Sertifikalar kapalı",
+          "columns": {
+            "student": "Öğrenci",
+            "reason": "Neden",
+            "requested": "Talep tarihi"
+          }
+        }
       },
       "landing_page": {
         "editor": {

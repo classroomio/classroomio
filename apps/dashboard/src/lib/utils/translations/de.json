@@ -1453,8 +1453,6 @@
         "unlocked_certificate": "Herzlichen Glückwunsch! 🎉 Dein Zertifikat ist fertig",
         "unlocked_certificate_subtitle": "Sie haben diesen Kurs abgeschlossen und Ihr Engagement ist offensichtlich. Laden Sie das Zertifikat herunter und teilen Sie es mit Ihrem Netzwerk als Beweis für Ihre neu erworbenen Fähigkeiten",
         "locked_certificate": "Zertifikate nicht verfügbar",
-        "instructor_unlock": "Ihr Kursleiter muss Ihr Zertifikat freischalten.",
-        "contact_instructor": "Wenn Sie Ihr Zertifikat benötigen, wenden Sie sich bitte an Ihren Dozenten.",
         "download_certificate": "Zertifikat herunterladen",
         "complete_to_download_title": "Kurs nicht abgeschlossen 😔",
         "complete_to_download_subtitle": "Ihr Zertifikat ist verfügbar, sobald Sie alle Lektionen und Übungen dieses Kurses abgeschlossen haben",
@@ -1526,7 +1524,27 @@
         },
         "revoked_title": "Zertifikat widerrufen",
         "revoked_message": "{org} hat dieses Zertifikat widerrufen. Es kann nicht mehr heruntergeladen werden, und seine öffentliche Seite zeigt es als widerrufen an.",
-        "expired_message": "Dieses Zertifikat ist abgelaufen. Du kannst es weiterhin herunterladen. Schließe die Erneuerung ab, um ein neues Zertifikat mit einem neuen Code zu erhalten."
+        "expired_message": "Dieses Zertifikat ist abgelaufen. Du kannst es weiterhin herunterladen. Schließe die Erneuerung ab, um ein neues Zertifikat mit einem neuen Code zu erhalten.",
+        "request_description": "Deine Lehrkraft hat das Zertifikat für diesen Kurs nicht aktiviert. Fordere es an, und wir geben Bescheid.",
+        "request_button": "Zertifikat anfordern",
+        "requested_button": "Angefordert",
+        "requested_description": "Du hast dieses Zertifikat angefordert. Die Administratoren deiner Organisation wurden benachrichtigt.",
+        "request_success": "Zertifikat angefordert. Die Administratoren deiner Organisation wurden benachrichtigt.",
+        "request_error": "Das Zertifikat konnte nicht angefordert werden. Bitte versuche es erneut.",
+        "requests_load_error": "Zertifikatsanfragen konnten nicht geladen werden.",
+        "requests": {
+          "title": "Zertifikatsanfragen",
+          "description": "Lernende, die das Zertifikat dieses Kurses angefordert haben, als es nicht verfügbar war.",
+          "view": "Anfragen ansehen",
+          "empty": "Noch hat kein Lernender ein Zertifikat angefordert.",
+          "reason_plan": "Kostenloser Plan",
+          "reason_disabled": "Zertifikate deaktiviert",
+          "columns": {
+            "student": "Lernende",
+            "reason": "Grund",
+            "requested": "Angefordert"
+          }
+        }
       },
       "people": {
         "title": "Menschen",

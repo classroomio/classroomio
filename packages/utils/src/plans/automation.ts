@@ -122,6 +122,7 @@ export const MCP_TOOL_CREDIT_COST = {
   revoke_course_invite: 1,
   get_course_certificate: 0,
   list_course_certificates: 0,
+  list_course_certificate_requests: 0,
   download_course_certificate: 0,
   update_course_certificate: 1,
   verify_certificate: 0,
@@ -328,6 +329,7 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'list_course_invites' ||
     toolName === 'get_course_certificate' ||
     toolName === 'list_course_certificates' ||
+    toolName === 'list_course_certificate_requests' ||
     toolName === 'download_course_certificate' ||
     toolName === 'verify_certificate' ||
     toolName === 'get_course_certificate_details' ||

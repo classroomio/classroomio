@@ -7,6 +7,7 @@
   import { courseApi } from '$features/course/api';
   import { currentOrgDomain, isFreePlan } from '$lib/utils/store/org';
   import CompletionRulesSummary from './completion-rules-summary.svelte';
+  import CertificateRequestsSheet from './certificate-requests-sheet.svelte';
 
   type Props = {
     errors: Record<string, string>;
@@ -112,4 +113,12 @@
       />
     </Field.Field>
   </Field.Set>
+
+  {#if courseApi.course?.id}
+    <Field.Separator />
+
+    <Field.Set>
+      <CertificateRequestsSheet courseId={courseApi.course.id} />
+    </Field.Set>
+  {/if}
 </CertificateSettingsView>

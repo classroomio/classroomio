@@ -626,6 +626,13 @@ export class ClassroomIoApiClient {
     });
   }
 
+  async listCourseCertificateRequests(courseId: string, query: Partial<TPublicApiPaginationQuery> = {}) {
+    const querySuffix = toPageQuerySuffix(query);
+    return this.requestPaginated(`/public-api/v1/courses/${courseId}/certificate-requests${querySuffix}`, {
+      method: 'GET'
+    });
+  }
+
   async downloadCourseCertificate(courseId: string, memberId: string, format: TPublicApiCertificateFileFormat) {
     const response = await this.send(
       `/public-api/v1/courses/${courseId}/certificates/${memberId}/download?format=${format}`,

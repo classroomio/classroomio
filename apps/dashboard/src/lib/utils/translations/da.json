@@ -1453,8 +1453,6 @@
         "unlocked_certificate": "Tillykke! 🎉 dit certifikat er klar",
         "unlocked_certificate_subtitle": "Du har gennemført dette kursus, og din dedikation er tydelig. Download certifikat og del med dit netværk som et bevis på dine nyerhvervede færdigheder",
         "locked_certificate": "Certifikater ikke tilgængelige",
-        "instructor_unlock": "Din instruktør skal låse dit certifikat op.",
-        "contact_instructor": "Hvis du har brug for dit certifikat, skal du kontakte din instruktør.",
         "download_certificate": "Download certifikat",
         "complete_to_download_title": "Kurset ikke afsluttet 😔",
         "complete_to_download_subtitle": "Dit certifikat vil være tilgængeligt, når du har gennemført alle lektioner og øvelser i dette kursus",
@@ -1526,7 +1524,27 @@
         },
         "revoked_title": "Certifikat tilbagekaldt",
         "revoked_message": "{org} har tilbagekaldt dette certifikat. Det kan ikke længere downloades, og dets offentlige side viser det som tilbagekaldt.",
-        "expired_message": "Dette certifikat er udløbet. Du kan stadig downloade det. Gennemfør fornyelsen for at få et nyt certifikat med en ny kode."
+        "expired_message": "Dette certifikat er udløbet. Du kan stadig downloade det. Gennemfør fornyelsen for at få et nyt certifikat med en ny kode.",
+        "request_description": "Din underviser har ikke aktiveret certifikatet for dette kursus. Anmod om det, så giver vi dem besked.",
+        "request_button": "Anmod om certifikat",
+        "requested_button": "Anmodet",
+        "requested_description": "Du har anmodet om dette certifikat. Din organisations administratorer har fået besked.",
+        "request_success": "Certifikat anmodet. Din organisations administratorer har fået besked.",
+        "request_error": "Kunne ikke anmode om certifikatet. Prøv igen.",
+        "requests_load_error": "Kunne ikke indlæse certifikatanmodninger.",
+        "requests": {
+          "title": "Certifikatanmodninger",
+          "description": "Studerende, der bad om dette kursus' certifikat, mens det ikke var tilgængeligt.",
+          "view": "Se anmodninger",
+          "empty": "Ingen studerende har anmodet om et certifikat endnu.",
+          "reason_plan": "Gratisplan",
+          "reason_disabled": "Certifikater slået fra",
+          "columns": {
+            "student": "Studerende",
+            "reason": "Årsag",
+            "requested": "Anmodet"
+          }
+        }
       },
       "people": {
         "title": "Mennesker",

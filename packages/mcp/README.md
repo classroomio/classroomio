@@ -182,6 +182,7 @@ Course certificate tools:
 - `get_course_certificate`
 - `update_course_certificate`
 - `list_course_certificates`
+- `list_course_certificate_requests`
 - `download_course_certificate`
 - `verify_certificate`
 - `get_course_certificate_details`
@@ -194,13 +195,15 @@ Certificate tools call the public API certificate endpoints. MCP keys get the `c
 The tools act as the person who created the key, with the same permissions that person has in the dashboard. That role is checked on every call, so if the creator loses access, the key loses it too:
 
 - Reading the certificate settings and design needs them to be a member of the course (including access through a program) or an org admin.
-- Changing the settings or design, listing who earned the certificate, and downloading a certificate need them to be a course tutor/admin or an org admin.
+- Changing the settings or design, listing who earned the certificate, listing certificate requests, and downloading a certificate need them to be a course tutor/admin or an org admin.
 
 A signatory's `signatureUrl` must be an http or https URL; other schemes are rejected. `get_course_certificate` and `update_course_certificate` return effective settings: stored values with the dashboard's defaults filled in where nothing is stored (`isDownloadable` false, the default design, and so on).
 
 `update_course_certificate` is a partial update: fields you leave out keep their values, and `null` clears `deadline` or `emailMessage`. `design` is replaced as a whole object, so read it first and send the full design. `deadline` must be an ISO 8601 datetime with a timezone, for example `2026-12-31T23:59:59Z`. Like the dashboard, it needs a paid plan: on the Basic (free) plan it fails with 403 `UPGRADE_REQUIRED`.
 
 `list_course_certificates` lists the students who earned the course certificate, with when they earned it and when the certificate email was sent. It takes `page` and `limit` (default 20, max 100) and an optional `search` on name or email. `download_course_certificate` takes a `memberId` from that list and a `format` of `pdf` (default) or `png`.
+
+`list_course_certificate_requests` lists the students who pressed **Request certificate** while the course's certificate was unavailable, newest first. It takes `page` and `limit` (default 20, max 100). Each item has the student's `fullname` and `email`, `requestedAt`, and a `reason`: `PLAN` when the organization was on the Free plan, or `DISABLED` when the course had certificates turned off. A student can request once per course, and every org admin gets an email when they do.
 
 `verify_certificate` verifies a certificate by its printed code (`XXXX-XXXX`, case-insensitive, hyphens and spaces ignored). It needs `course:certificate:read` and returns the public view (status, recipient, course, organization, dates, custom fields) of a certificate in the key's organization. A malformed or unknown code, or one from another organization, fails with 404. It has no plan check, so certificates stay verifiable after a downgrade.
 

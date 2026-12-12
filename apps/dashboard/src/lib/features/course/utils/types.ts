@@ -925,3 +925,16 @@ export interface GetCourseOptions {
   selectsCourse?: boolean;
   onFetchError?: (fetchError: CourseFetchError) => void;
 }
+
+export type GetCertificateRequestStatusRequest =
+  (typeof classroomio.course)[':courseId']['certificate']['request']['$get'];
+export type CreateCertificateRequestRequest =
+  (typeof classroomio.course)[':courseId']['certificate']['request']['$post'];
+export type ListCertificateRequestsRequest =
+  (typeof classroomio.course)[':courseId']['certificate']['requests']['$get'];
+export type ListCertificateRequestsSuccess = Extract<
+  InferResponseType<ListCertificateRequestsRequest>,
+  { success: true }
+>;
+export type CourseCertificateRequest = ListCertificateRequestsSuccess['data'][number];
+export type CourseCertificateRequestsPagination = ListCertificateRequestsSuccess['pagination'];

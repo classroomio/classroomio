@@ -1453,8 +1453,6 @@
         "unlocked_certificate": "Parabéns! 🎉 seu certificado está pronto",
         "unlocked_certificate_subtitle": "Você concluiu este curso e sua dedicação é evidente. Baixe o certificado e compartilhe com sua rede como prova de sua habilidade recém-adquirida",
         "locked_certificate": "Certificados não disponíveis",
-        "instructor_unlock": "Seu instrutor precisa desbloquear seu certificado.",
-        "contact_instructor": "Se precisar do seu certificado, entre em contato com seu instrutor.",
         "download_certificate": "Baixar certificado",
         "complete_to_download_title": "Curso não concluído 😔",
         "complete_to_download_subtitle": "Seu certificado estará disponível assim que você concluir todas as lições e exercícios deste curso",
@@ -1526,7 +1524,27 @@
         },
         "revoked_title": "Certificado revogado",
         "revoked_message": "{org} revogou este certificado. Ele não pode mais ser baixado, e sua página pública o mostra como revogado.",
-        "expired_message": "Este certificado expirou. Você ainda pode baixá-lo. Conclua a renovação para obter um novo certificado com um novo código."
+        "expired_message": "Este certificado expirou. Você ainda pode baixá-lo. Conclua a renovação para obter um novo certificado com um novo código.",
+        "request_description": "Seu instrutor não ativou o certificado deste curso. Solicite-o e nós avisaremos.",
+        "request_button": "Solicitar certificado",
+        "requested_button": "Solicitado",
+        "requested_description": "Você solicitou este certificado. Os administradores da sua organização foram notificados.",
+        "request_success": "Certificado solicitado. Os administradores da sua organização foram notificados.",
+        "request_error": "Não foi possível solicitar o certificado. Tente novamente.",
+        "requests_load_error": "Não foi possível carregar as solicitações de certificado.",
+        "requests": {
+          "title": "Solicitações de certificado",
+          "description": "Alunos que pediram o certificado deste curso enquanto ele não estava disponível.",
+          "view": "Ver solicitações",
+          "empty": "Nenhum aluno solicitou um certificado ainda.",
+          "reason_plan": "Plano gratuito",
+          "reason_disabled": "Certificados desativados",
+          "columns": {
+            "student": "Aluno",
+            "reason": "Motivo",
+            "requested": "Solicitado"
+          }
+        }
       },
       "people": {
         "title": "Pessoas",

@@ -25,6 +25,7 @@ const STUDENT_WRITE_ROUTES = new Set([
   'POST /:courseId/payment-request',
   'POST /:courseId/download/certificate',
   'POST /:courseId/download/certificate/png',
+  'POST /:courseId/certificate/request',
   'POST /:courseId/download/content',
   'POST /:courseId/lesson/download/pdf',
   'POST /:courseId/lesson/:lessonId/comment',

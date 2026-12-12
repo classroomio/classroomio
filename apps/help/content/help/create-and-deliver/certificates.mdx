@@ -6,7 +6,8 @@ description: Configure certificate rules for a course, set completion requiremen
 Certificates recognize students for completing a course. You configure the rules on a per-course basis — what students must complete and when certificates expire. Students can then download their certificate from the **Certificates** tab in the LMS.
 
 :::warning[Paid plan required]
-Certificate features require a paid plan. The controls are visible on free plans but disabled.
+Certificate features require a paid plan. The controls are visible on free plans but disabled. Students still see the
+course's **Certificates** tab and can ask for the certificate; see [Certificate requests](#certificate-requests).
 :::
 
 ## Configure certificate rules
@@ -109,6 +110,22 @@ Certificates are generated from the course's current design when downloaded. Lat
 Once a student meets all the configured requirements, their certificate appears in the **Certificates** tab when they open the course in the LMS. They can view and download it from there. On paid plans the downloaded certificate carries the verification code and QR code, and the tab tells the student when their certificate is **Expired** or **Revoked**; a revoked certificate cannot be downloaded. Anyone can check a code at `https://<your domain>/verify?code=XXXX-XXXX` or by scanning the QR; the page shows recipient, course, org, dates and status without requiring login, and never reveals the learner's email or the revoke reason.
 
 ![Student certificate view with download buttons](/help/certificates-student-download.webp)
+
+## Certificate requests
+
+When the certificate is not available, because your organization is on the Free plan or **Allow students download
+certificate** is off, students who open the course's **Certificates** tab see **Certificates not available** and a
+**Request certificate** button. A student can request once per course; the button then shows **Requested**, and asking
+again sends nothing.
+
+Each request emails every organization admin. On the Free plan the email links to the upgrade options; on a paid plan
+it links to the course's **Certificates > Settings** so you can turn on **Allow students download certificate**.
+Self-hosted organizations always have certificates enabled, so they get the second email.
+
+To see who asked, open **Certificates > Settings** on the course and click **View requests** next to **Certificate
+requests**. The list shows each student, the reason (**Free plan** or **Certificates off**) and when they requested.
+Course tutors and admins and organization admins can open it. The same list is available through the public API
+(`GET /public-api/v1/courses/{courseId}/certificate-requests`) and the MCP tool `list_course_certificate_requests`.
 
 ## Related guides
 
