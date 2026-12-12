@@ -124,14 +124,14 @@ Use globally available Blume syntax without imports:
 - `<CardGroup>` and `<Card>` for overview/index navigation;
 - `<YouTube id="..." title="..." />` for approved video embeds.
 
-Every step-by-step process is numbered, in help articles and in `apps/docs`. Never write steps as a prose paragraph, even for a connector or client setup with only a few actions, and never as bullets. Do not use `<Steps>` for help procedures. Numbered Markdown headings create visible, linkable anchors and survive CMS editing and plain-Markdown export more reliably.
+Every step-by-step process is numbered, in help articles and in `apps/docs`. Never write steps as a prose paragraph, even for a connector or client setup with only a few actions, and never as bullets. Do not use `<Steps>` for help procedures. Numbered Markdown headings create visible, linkable anchors and survive plain-Markdown export more reliably.
 
 ### 7. Connect the article
 
 For a new page:
 
 1. Use a short, durable, kebab-case slug based on the task, not the current menu location.
-2. Add it to the correct section and topic group in `apps/help/blume.config.ts`.
+2. Add it to `navigation.sidebar` in `apps/help/blume.config.ts`, in the correct section and topic group, as `{ label: '<Sidebar label>', root: '/<section>/<slug>' }`. A page that is not listed there does not appear in the sidebar, and `validate` does not catch it. Put any new group inside an existing top-level section.
 3. Add at least one natural inbound link from an existing guide where a reader would need the new task.
 4. Add focused outbound links in the body and `## Related guides`.
 
@@ -151,6 +151,7 @@ Check the rendered article, not only its source. Confirm that:
 - screenshots sit beside the instruction they clarify and remain legible on mobile;
 - every existing image on a page in scope was opened and checked against the current product, including images on existing guides newly surfaced by navigation or links;
 - videos have descriptive titles and written equivalents;
+- every new page is listed in `navigation.sidebar`;
 - internal links, fragments, images, and sidebar entries resolve;
 - the page has no placeholders, speculative copy, or stale screenshots;
 - `last_reviewed` reflects the date the product behavior was actually checked.
@@ -161,6 +162,12 @@ Format and validate the changed files:
 pnpm exec prettier --write apps/help/content/help/<path>.mdx
 pnpm --filter @cio/help validate
 pnpm --filter @cio/help build
+```
+
+For each new page, confirm it is in the sidebar. No output means it is missing:
+
+```bash
+grep -n "root: '/<section>/<slug>'" apps/help/blume.config.ts
 ```
 
 When only planning or auditing content, do not modify product code or capture new media unless the user asks. Report missing evidence, unavailable screenshots, or product/documentation discrepancies explicitly.
