@@ -1,6 +1,6 @@
 import * as schema from '@db/schema';
 import type { TCourseCertificateRequest } from '@db/types';
-import { and, count, desc, eq } from 'drizzle-orm';
+import { and, count, desc, eq, isNull, sql } from 'drizzle-orm';
 
 import { db, type DbOrTxClient } from '@db/drizzle';
 
@@ -60,6 +60,24 @@ export async function getCourseCertificateRequest(
   } catch (error) {
     console.error('getCourseCertificateRequest error:', error);
     throw new Error('Failed to get course certificate request');
+  }
+}
+
+/** Marks a request's admin emails as queued, so they are not queued again. */
+export async function markCourseCertificateRequestNotified(
+  requestId: string,
+  dbClient: DbOrTxClient = db
+): Promise<void> {
+  try {
+    await dbClient
+      .update(schema.courseCertificateRequest)
+      .set({ notifiedAt: sql`now()` })
+      .where(
+        and(eq(schema.courseCertificateRequest.id, requestId), isNull(schema.courseCertificateRequest.notifiedAt))
+      );
+  } catch (error) {
+    console.error('markCourseCertificateRequestNotified error:', error);
+    throw new Error('Failed to mark course certificate request notified');
   }
 }
 

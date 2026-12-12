@@ -1255,7 +1255,8 @@ export const courseCertificateRequest = pgTable(
     courseId: uuid('course_id').notNull(),
     profileId: uuid('profile_id').notNull(),
     reason: varchar({ length: 20 }).notNull(),
-    requestedAt: timestamp('requested_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+    requestedAt: timestamp('requested_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    notifiedAt: timestamp('notified_at', { withTimezone: true, mode: 'string' })
   },
   (table) => [
     foreignKey({

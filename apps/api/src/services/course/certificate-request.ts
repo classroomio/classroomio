@@ -4,12 +4,14 @@ import {
   createCourseCertificateRequest,
   getCourseCertificateRequest,
   listCourseCertificateRequests,
+  markCourseCertificateRequestNotified,
   type TCertificateRequestReason,
   type TCourseCertificateRequestListItem
 } from '@cio/db/queries/certificate';
 import { getCourseOrganizationId } from '@cio/db/queries/tag';
 import { getCourseById, getCourseProgress } from '@cio/db/queries/course/course';
 import { getOrganizationAdminEmails, getOrganizationById } from '@cio/db/queries/organization';
+import type { TCourseCertificateRequest } from '@cio/db/types';
 import { ROLE } from '@cio/utils/constants';
 
 import { enqueueTransactionalEmail } from '@api/services/jobs/email-jobs';
@@ -21,25 +23,28 @@ export interface TCertificateRequestStatus {
   requestedAt: string | null;
 }
 
-async function resolveUnavailableReason(courseId: string): Promise<{
-  reason: TCertificateRequestReason | null;
-  orgId: string;
-  courseTitle: string;
-}> {
+async function loadCourseContext(
+  courseId: string
+): Promise<{ orgId: string; courseTitle: string; isDownloadable: boolean }> {
   const [course] = await getCourseById(courseId);
   const orgId = await getCourseOrganizationId(courseId);
   if (!course || !orgId) {
     throw new AppError('Course not found', ErrorCodes.COURSE_NOT_FOUND, 404);
   }
 
-  const certificatesEnabled = await orgHasCertificatesEnabled(orgId);
   const { isDownloadable } = toEffectiveCertificateSettings(course);
 
-  if (!certificatesEnabled) {
-    return { reason: 'PLAN', orgId, courseTitle: course.title };
-  }
+  return { orgId, courseTitle: course.title, isDownloadable };
+}
 
-  return { reason: isDownloadable ? null : 'DISABLED', orgId, courseTitle: course.title };
+async function resolveUnavailableReason(
+  orgId: string,
+  isDownloadable: boolean
+): Promise<TCertificateRequestReason | null> {
+  const certificatesEnabled = await orgHasCertificatesEnabled(orgId);
+  if (!certificatesEnabled) return 'PLAN';
+
+  return isDownloadable ? null : 'DISABLED';
 }
 
 async function assertCourseStudent(courseId: string, profileId: string): Promise<void> {
@@ -49,6 +54,7 @@ async function assertCourseStudent(courseId: string, profileId: string): Promise
   }
 }
 
+/** Queues the request email for every org admin. Returns whether all of them were queued. */
 async function notifyOrgAdmins(input: {
   requestId: string;
   orgId: string;
@@ -56,9 +62,9 @@ async function notifyOrgAdmins(input: {
   courseTitle: string;
   profileId: string;
   reason: TCertificateRequestReason;
-}): Promise<void> {
+}): Promise<boolean> {
   const org = await getOrganizationById(input.orgId);
-  if (!org) return;
+  if (!org) return false;
 
   const [admins, profiles] = await Promise.all([
     getOrganizationAdminEmails(input.orgId),
@@ -70,6 +76,7 @@ async function notifyOrgAdmins(input: {
     input.reason === 'PLAN'
       ? `${appBaseUrl}/org/${org.siteName}?upgrade=true`
       : `${appBaseUrl}/courses/${input.courseId}/certificates?tab=settings`;
+  let allQueued = true;
 
   for (const admin of admins) {
     try {
@@ -85,25 +92,58 @@ async function notifyOrgAdmins(input: {
         idempotencyKey: `certificate-request:${input.requestId}:${admin.email}`
       });
     } catch (error) {
+      allQueued = false;
       console.error('Failed to enqueue certificate request email:', error);
     }
   }
+
+  return allQueued;
 }
 
-/** Whether the calling student already asked for this course's certificate. */
+/**
+ * Queues the admin emails of a request that has not reached every admin yet, and records once they all are queued.
+ * The per-admin idempotency key keeps an admin who already got the email from getting it again.
+ */
+async function deliverPendingNotification(request: TCourseCertificateRequest): Promise<void> {
+  if (request.notifiedAt) return;
+
+  const { orgId, courseTitle } = await loadCourseContext(request.courseId);
+  const allQueued = await notifyOrgAdmins({
+    requestId: request.id,
+    orgId,
+    courseId: request.courseId,
+    courseTitle,
+    profileId: request.profileId,
+    reason: request.reason as TCertificateRequestReason
+  });
+
+  if (allQueued) {
+    await markCourseCertificateRequestNotified(request.id);
+  }
+}
+
+/**
+ * Whether the calling student already asked for this course's certificate. Retries the admin emails of a request
+ * whose emails could not all be queued, so a queue outage does not leave the admins unaware.
+ */
 export async function getCertificateRequestStatus(
   courseId: string,
   profileId: string
 ): Promise<TCertificateRequestStatus> {
   const request = await getCourseCertificateRequest(courseId, profileId);
+  if (!request) {
+    return { requestedAt: null };
+  }
 
-  return { requestedAt: request?.requestedAt ?? null };
+  await deliverPendingNotification(request);
+
+  return { requestedAt: request.requestedAt };
 }
 
 /**
  * Records a student's request for a course certificate that is not available, because the org is on the Free plan
  * or the course has certificates turned off, and emails every org admin once. Asking again returns the first request
- * and sends nothing.
+ * and only retries admin emails that could not be queued.
  */
 export async function requestCourseCertificate(
   courseId: string,
@@ -113,10 +153,13 @@ export async function requestCourseCertificate(
 
   const existing = await getCourseCertificateRequest(courseId, profileId);
   if (existing) {
+    await deliverPendingNotification(existing);
+
     return { requestedAt: existing.requestedAt };
   }
 
-  const { reason, orgId, courseTitle } = await resolveUnavailableReason(courseId);
+  const { orgId, isDownloadable } = await loadCourseContext(courseId);
+  const reason = await resolveUnavailableReason(orgId, isDownloadable);
   if (!reason) {
     throw new AppError(
       'Certificates are already available for this course',
@@ -126,13 +169,14 @@ export async function requestCourseCertificate(
   }
 
   const created = await createCourseCertificateRequest({ courseId, profileId, reason });
-  if (!created) {
-    return getCertificateRequestStatus(courseId, profileId);
+  const request = created ?? (await getCourseCertificateRequest(courseId, profileId));
+  if (!request) {
+    throw new AppError('Failed to request certificate', ErrorCodes.INTERNAL_ERROR, 500);
   }
 
-  await notifyOrgAdmins({ requestId: created.id, orgId, courseId, courseTitle, profileId, reason });
+  await deliverPendingNotification(request);
 
-  return { requestedAt: created.requestedAt };
+  return { requestedAt: request.requestedAt };
 }
 
 /** The students who asked for a course's certificate. The caller checks the course team or org admin rule. */
