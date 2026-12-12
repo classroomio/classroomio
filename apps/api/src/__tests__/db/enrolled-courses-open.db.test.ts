@@ -257,6 +257,53 @@ describe.skipIf(!shouldRun)('enrolled course lists only hold courses the learner
     await expectCourseOpens(pathCourse.id, pathAdminId);
   });
 
+  it('names the published path a course is reached through, and no path once the learner holds it directly', async () => {
+    const pathCourse = await createCourse('Published path course', true);
+    const publicId = randomUUID().replace(/-/g, '').slice(0, 8);
+    const [path] = await db
+      .insert(schema.learningPath)
+      .values({
+        publicId,
+        organizationId: orgId,
+        name: `Published path ${siteName}`,
+        description: '',
+        sequentialUnlock: false,
+        isPublished: true
+      })
+      .returning();
+    pathIds.push(path.id);
+    await db.insert(schema.learningPathCourse).values({ learningPathId: path.id, courseId: pathCourse.id, order: 0 });
+
+    const learnerId = await createProfile('path-learner', ROLE.STUDENT);
+    const [member] = await db
+      .insert(schema.groupmember)
+      .values({ groupId: pathCourse.groupId!, profileId: learnerId, roleId: ROLE.STUDENT })
+      .returning();
+    await db
+      .insert(schema.learningPathMember)
+      .values({ learningPathId: path.id, profileId: learnerId, roleId: ROLE.STUDENT });
+    await db.insert(schema.courseEnrollmentGrant).values({
+      groupmemberId: member.id,
+      courseId: pathCourse.id,
+      profileId: learnerId,
+      source: 'LEARNING_PATH',
+      learningPathId: path.id
+    });
+
+    const throughPath = await getEnrolledCourses({ orgId, profileId: learnerId });
+    expect(throughPath.find((course) => course.id === pathCourse.id)?.pathPublicId).toBe(publicId);
+
+    await db.insert(schema.courseEnrollmentGrant).values({
+      groupmemberId: member.id,
+      courseId: pathCourse.id,
+      profileId: learnerId,
+      source: 'ADMIN_ADD'
+    });
+
+    const direct = await getEnrolledCourses({ orgId, profileId: learnerId });
+    expect(direct.find((course) => course.id === pathCourse.id)?.pathPublicId).toBeNull();
+  });
+
   it('still returns every enrollment when staff read the student record', async () => {
     const courses = await getEnrolledCourses({ orgId, profileId: studentId, includeUnopenable: true });
     const ids = courses.map((course) => course.id).sort();

@@ -195,10 +195,10 @@
       .slice(0, 1);
   }
 
-  function gotoCourse(id: string | undefined) {
-    if (!id) return;
+  function gotoCourse(course: EnrolledCourse | null) {
+    if (!course) return;
 
-    goto(getStudentCourseContinuePath(id));
+    goto(getStudentCourseContinuePath(course.id, course.pathPublicId));
   }
 
   function gotoCourseCertificates(id: string | undefined) {
@@ -303,7 +303,7 @@
               currentCourse
                 ? shouldShowCertificateHero
                   ? gotoCourseCertificates(currentCourse.id)
-                  : gotoCourse(currentCourse.id)
+                  : gotoCourse(currentCourse)
                 : goto('/lms/explore')}
           >
             {#if currentCourse}

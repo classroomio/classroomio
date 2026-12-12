@@ -16,6 +16,7 @@ export interface TLearningPathCourseDetail {
   slug: string | null;
   description: string;
   isPublished: boolean;
+  isPrivate: boolean;
   cost: number;
   currency: string;
   coverImage: string | null;
@@ -43,8 +44,10 @@ const PATH_COURSE_TABLE_ALIASES: TPathCourseAliases = {
  * see, take and complete ({@link pathCourseIsActiveSql}). `linked`: every
  * course still in the path, unpublished ones included
  * ({@link pathCourseIsLinkedSql}), for admins and for enrollment grants.
+ * `discoverable`: the visible courses that are not private, for anyone who is
+ * not yet a member of the path.
  */
-export type TPathCourseScope = 'visible' | 'linked';
+export type TPathCourseScope = 'visible' | 'linked' | 'discoverable';
 
 /**
  * Whether a path's course link is still part of the path for its admins: the
@@ -74,7 +77,11 @@ export function pathCourseInScopeSql(
   scope: TPathCourseScope,
   aliases: TPathCourseAliases = PATH_COURSE_TABLE_ALIASES
 ): SQL<boolean> {
-  return scope === 'visible' ? pathCourseIsActiveSql(aliases) : pathCourseIsLinkedSql(aliases);
+  if (scope === 'linked') return pathCourseIsLinkedSql(aliases);
+  if (scope === 'discoverable')
+    return sql<boolean>`(${pathCourseIsActiveSql(aliases)} AND NOT ${aliases.course}.is_private)`;
+
+  return pathCourseIsActiveSql(aliases);
 }
 
 /**
@@ -157,6 +164,12 @@ export async function getPathPreviewCourses(
   }
 }
 
+function resolveListScope(includeHidden: boolean, discoverableOnly: boolean): TPathCourseScope {
+  if (discoverableOnly) return 'discoverable';
+
+  return includeHidden ? 'linked' : 'visible';
+}
+
 export interface TListLearningPathCoursesOptions {
   /**
    * Include the courses learners don't see (unpublished ones): for admins,
@@ -164,6 +177,8 @@ export interface TListLearningPathCoursesOptions {
    * progress, unlock and completion only read what learners see.
    */
   includeHidden?: boolean;
+  /** Leave out private courses, for visitors who are not members of the path. */
+  discoverableOnly?: boolean;
 }
 
 /**
@@ -175,9 +190,9 @@ export interface TListLearningPathCoursesOptions {
 export async function listLearningPathCourses(
   learningPathId: string,
   dbClient: DbOrTxClient = db,
-  { includeHidden = false }: TListLearningPathCoursesOptions = {}
+  { includeHidden = false, discoverableOnly = false }: TListLearningPathCoursesOptions = {}
 ): Promise<TLearningPathCourseDetail[]> {
-  const scope: TPathCourseScope = includeHidden ? 'linked' : 'visible';
+  const scope = resolveListScope(includeHidden, discoverableOnly);
 
   try {
     const lessonsCountSql = sql<number>`
@@ -209,6 +224,7 @@ export async function listLearningPathCourses(
         slug: schema.course.slug,
         description: schema.course.description,
         isPublished: sql<boolean>`COALESCE(${schema.course.isPublished}, false)`,
+        isPrivate: schema.course.isPrivate,
         cost: schema.course.cost,
         currency: schema.course.currency,
         coverImage: schema.course.bannerImage,

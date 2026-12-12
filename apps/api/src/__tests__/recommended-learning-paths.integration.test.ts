@@ -8,7 +8,9 @@ import { describe, expect, it } from 'vitest';
 import { countPublicLearningPaths, listPublicLearningPaths } from '@cio/db/queries/learning-path';
 
 import {
+  addPathCourses,
   hasDatabase,
+  insertCourse,
   insertOrganization,
   insertPath,
   insertProfile,
@@ -60,6 +62,22 @@ describe.skipIf(!hasDatabase)('recommended learning paths (database)', () => {
         'Tutored'
       ]);
       expect(await countPublicLearningPaths(orgId, tx)).toBe(6);
+    });
+  }, 30000);
+
+  it('leaves private courses out of the preview and the course count', async () => {
+    await withRollback(async (tx) => {
+      const orgId = await insertOrganization(tx, 'Org');
+      const path = await insertPath(tx, orgId, 'Mixed', { isPublished: true });
+      const open = await insertCourse(tx, orgId, 'Open course', { lessons: 1 });
+      const hidden = await insertCourse(tx, orgId, 'Private course', { lessons: 1, isPrivate: true });
+      await addPathCourses(tx, path.pathId, [hidden.courseId, open.courseId]);
+
+      const { data } = await listPublicLearningPaths(orgId, { limit: 20 }, tx);
+      const [listed] = data;
+
+      expect(listed.courseCount).toBe(1);
+      expect(listed.previewCourses.map((course) => course.title)).toEqual(['Open course']);
     });
   }, 30000);
 });

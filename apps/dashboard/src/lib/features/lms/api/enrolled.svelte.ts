@@ -71,6 +71,7 @@ export class EnrolledFeed extends BaseApiWithErrors {
       this.items = null;
       this.pagination = null;
       this.counts = null;
+      this.loadFailed = false;
     }
 
     this.query = firstPageQuery;

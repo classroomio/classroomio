@@ -479,7 +479,7 @@ export async function listPublicLearningPaths(
   dbClient: DbOrTxClient = db
 ): Promise<{ data: TPublicLearningPathListItem[]; pagination: TPaginatedLearningPaths['pagination'] }> {
   try {
-    const courseCountSql = pathCourseCountSql().as('courseCount');
+    const courseCountSql = pathCourseCountSql('discoverable').as('courseCount');
 
     const whereConditions = publicLearningPathConditions(organizationId);
 
@@ -544,7 +544,8 @@ export async function listPublicLearningPaths(
     const total = Number(totalRows[0]?.total ?? 0);
     const previewCoursesByPath = await getPathPreviewCourses(
       rows.map((row) => row.id),
-      dbClient
+      dbClient,
+      'discoverable'
     );
     const data = rows.map((row) => ({
       ...row,

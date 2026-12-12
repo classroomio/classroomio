@@ -57,7 +57,7 @@ export const ANALYTICS_METRIC_DESCRIPTIONS: Record<TAnalyticsMetric, string> = {
     'Whether the learner completed every course of the scope they are enrolled in. In a learning path scope, whether they finished the path, which stays true when courses are added later.',
   is_certified: 'Whether a valid certificate exists for the course enrollment.',
   certificates:
-    'The number of the courses in the scope the learner holds a valid certificate for; in a learning path scope, 1 when they hold a valid path certificate. On path_summary, the path certificates issued to the path students, revoked ones included.',
+    'The number of the courses in the scope the learner holds a valid certificate for; in a learning path scope, 1 when they hold a valid path certificate. On path_summary, the valid path certificates issued to the path students.',
   courses_total:
     'Number of courses the learner is enrolled in within the scope. In a learning path scope, the published path courses in scope.',
   courses_completed:
@@ -130,7 +130,7 @@ export const ANALYTICS_METRIC_DESCRIPTIONS: Record<TAnalyticsMetric, string> = {
   in_progress_students: 'How many learning path students have started but not completed the path.',
   not_started_students: 'How many learning path students have not started the path yet.',
   active_students:
-    'How many learning path students completed a lesson or submitted an exercise in a path course in the last 14 days.',
+    'How many learning path students completed a lesson, submitted an exercise or worked in a SCORM activity in a published path course in the last 14 days.',
   completion_pct: 'Share of the learning path students who completed the path.'
 };
 

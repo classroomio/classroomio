@@ -107,7 +107,7 @@ A `path` scope covers the path's published courses and its students who haven't 
 - A course counts as done (`courses_completed`, and `is_completed` on `student_course`) when its completion was recorded, or, for a course with nothing to complete, once the student reached it. `progress_pct` on `student_course` also counts SCORM activities.
 - `certificates` is 1 when the student holds a valid (not revoked) path certificate.
 
-`GET /learning-paths/{pathId}/analytics` follows the same rules. Its summary counts path completion, its funnel lists the published courses in path order and counts only valid path certificates, and its stuck items skip lessons and exercises with a **None** completion rule and students who finished the path. All three leave out students whose organization membership is archived. Its `students` list still has every member not removed from the path, tutors and archived students included.
+`GET /learning-paths/{pathId}/analytics` follows the same rules. Its summary counts path completion, its funnel lists the published courses in path order and counts only valid path certificates, and its stuck items skip lessons and exercises with a **None** completion rule and students who finished the path. All four leave out people whose organization membership is archived. Its `students` list has every member not removed from the path, tutors included. Its `activeLearners` counts students who completed a lesson, submitted an exercise or worked in a SCORM activity in one of the path's published courses in the last 14 days.
 
 ### The snapshot
 

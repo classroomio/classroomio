@@ -112,6 +112,11 @@ export interface TStudentCourse extends TBaseCourse {
   upcomingSession: CourseUpcomingSession | null;
 }
 
+/** A `TStudentCourse` with the published path the learner reaches it through, when that is their only way in. */
+export interface TEnrolledStudentCourse extends TStudentCourse {
+  pathPublicId: string | null;
+}
+
 /**
  * Gets published courses by organization siteName
  * @param siteName Organization site name
@@ -1412,7 +1417,7 @@ export const getEnrolledCourses = async ({
   profileId,
   nonPathOnly = false,
   includeUnopenable = false
-}: GetEnrolledCoursesOptions): Promise<TStudentCourse[]> => {
+}: GetEnrolledCoursesOptions): Promise<TEnrolledStudentCourse[]> => {
   try {
     const latestComplianceCycles = db
       .select({
@@ -1500,7 +1505,28 @@ export const getEnrolledCourses = async ({
         complianceStatus: schema.courseCompletionRecord.status,
         complianceCycleNumber: schema.courseCompletionRecord.cycleNumber,
         complianceDueDate: schema.courseCompletionRecord.dueDate,
-        complianceValidUntil: schema.courseCompletionRecord.validUntil
+        complianceValidUntil: schema.courseCompletionRecord.validUntil,
+        pathPublicId: sql<string | null>`(
+          SELECT lp.public_id
+          FROM ${schema.learningPathCourse} lpc
+          JOIN ${schema.learningPath} lp ON lp.id = lpc.learning_path_id
+          JOIN ${schema.learningPathMember} lpm ON lpm.learning_path_id = lp.id
+          WHERE lpc.course_id = ${schema.course.id}
+            AND lpc.removed_at IS NULL
+            AND lp.status = 'ACTIVE'
+            AND lp.is_published
+            AND lpm.profile_id = ${profileId}
+            AND lpm.removed_at IS NULL
+            AND NOT EXISTS (
+              SELECT 1 FROM ${schema.courseEnrollmentGrant} own_grant
+              WHERE own_grant.course_id = ${schema.course.id}
+                AND own_grant.profile_id = ${profileId}
+                AND own_grant.revoked_at IS NULL
+                AND own_grant.source != 'LEARNING_PATH'
+            )
+          ORDER BY lpm.enrolled_at, lp.id
+          LIMIT 1
+        )`.as('path_public_id')
       })
       .from(schema.course)
       .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
@@ -1578,7 +1604,8 @@ export const getEnrolledCourses = async ({
       complianceCycleNumber: row.complianceCycleNumber ?? null,
       complianceDueDate: row.complianceDueDate ?? null,
       complianceValidUntil: row.complianceValidUntil ?? null,
-      upcomingSession: upcomingByCourse.get(row.course.id) ?? null
+      upcomingSession: upcomingByCourse.get(row.course.id) ?? null,
+      pathPublicId: row.pathPublicId ?? null
     }));
   } catch (error) {
     console.error('getEnrolledCourses error:', error);

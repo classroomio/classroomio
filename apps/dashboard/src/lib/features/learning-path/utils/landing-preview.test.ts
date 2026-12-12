@@ -7,11 +7,12 @@ import type { LearningPathDetail } from './types';
 
 type PathCourse = LearningPathDetail['courses'][number];
 
-function pathCourse(courseId: string, title: string, isPublished: boolean): PathCourse {
+function pathCourse(courseId: string, title: string, isPublished: boolean, isPrivate = false): PathCourse {
   return {
     courseId,
     title,
     isPublished,
+    isPrivate,
     description: '',
     lessonsCount: 2,
     exercisesCount: 1,
@@ -48,5 +49,17 @@ describe('buildDraftLearningPathDetail', () => {
 
     expect(detail.courseCount).toBe(2);
     expect(detail.series?.map((course) => course.title)).toEqual(['Spreadsheet Basics', 'Dashboards 101']);
+  });
+
+  it('leaves private courses out of the preview, as the public page does', () => {
+    const path = pathWithCourses([
+      pathCourse('course-1', 'Spreadsheet Basics', true),
+      pathCourse('course-2', 'Internal Onboarding', true, true)
+    ]);
+
+    const detail = buildDraftLearningPathDetail(path, {}, 0, 'USD');
+
+    expect(detail.courseCount).toBe(1);
+    expect(detail.series?.map((course) => course.title)).toEqual(['Spreadsheet Basics']);
   });
 });

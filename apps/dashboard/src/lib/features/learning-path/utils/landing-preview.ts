@@ -33,7 +33,7 @@ export function buildDraftLearningPathDetail(
   const hasCertificate = certificateDownloadable && showCertificate;
   const outcomes = goalsToOutcomes(draft.goals);
   const skills = draft.skills ?? [];
-  const publishedCourses = path.courses.filter((course) => course.isPublished);
+  const publishedCourses = path.courses.filter((course) => course.isPublished && !course.isPrivate);
   const series = publishedCourses.map(toSeriesCourse);
   const instructors = toInstructors(draft.instructors, publishedCourses);
   const certificate = hasCertificate ? {} : null;

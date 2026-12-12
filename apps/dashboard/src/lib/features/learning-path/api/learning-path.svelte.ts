@@ -421,6 +421,11 @@ function isNotPathMemberError(result: unknown): boolean {
   );
 }
 
+/** Whether a failed journey request may succeed on retry: offline, rate limited, or a server error. */
+function isRetryableJourneyFailure(status: number | undefined): boolean {
+  return status === undefined || status === 429 || status >= 500;
+}
+
 class LearnerPathStore extends BaseApiWithErrors {
   private journeyRequestSeq = 0;
   private publicDetailRequestSeq = 0;
@@ -550,7 +555,7 @@ class LearnerPathStore extends BaseApiWithErrors {
 
         if (isNotPathMemberError(result)) {
           this.selectedJourneyForbidden = true;
-        } else if (result.status === undefined || result.status >= 500) {
+        } else if (isRetryableJourneyFailure(result.status)) {
           this.selectedJourneyLoadFailed = true;
         }
       }
@@ -655,6 +660,7 @@ class LearnerPathStore extends BaseApiWithErrors {
       this.recommendedOrgId = orgId;
       this.recommendedPaths = null;
       this.publishedPathCount = 0;
+      this.recommendedLoadFailed = false;
     }
 
     this.isLoadingRecommended = true;

@@ -189,6 +189,15 @@ export async function getPathAnalyticsSummary(
               AND s.course_id IN (${courseIdList})
               AND s.updated_at >= ${fourteenDaysAgo.toISOString()}
           )
+          OR EXISTS (
+            SELECT 1
+            FROM scorm_sco_attempt ssa
+            JOIN scorm_attempt sa ON sa.id = ssa.attempt_id
+            JOIN course_activity ca ON ca.id = sa.activity_id
+            WHERE sa.profile_id = lpm.profile_id
+              AND ca.course_id IN (${courseIdList})
+              AND ssa.last_commit_at >= ${fourteenDaysAgo.toISOString()}
+          )
         )
     `),
       // Avg time to finish (completed learners only, matching the enrolled base)
@@ -386,7 +395,11 @@ export async function getPathAnalyticsStudents(
       )
       .leftJoin(schema.course, and(eq(schema.learningPathCourse.courseId, schema.course.id), pathCourseIsActiveSql()))
       .where(
-        and(eq(schema.learningPathMember.learningPathId, learningPathId), isNull(schema.learningPathMember.removedAt))
+        and(
+          eq(schema.learningPathMember.learningPathId, learningPathId),
+          isNull(schema.learningPathMember.removedAt),
+          pathMemberIsActiveInOrgSql(learningPathId, sql`${schema.learningPathMember.profileId}`)
+        )
       )
       .orderBy(
         asc(schema.learningPathMember.roleId),

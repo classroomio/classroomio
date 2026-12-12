@@ -104,7 +104,7 @@
   });
 
   $effect(() => {
-    if (!journeySettled || !$isOrgStudent) return;
+    if (!journeySettled || !$isOrgStudent || learnerPathStore.selectedJourneyLoadFailed) return;
 
     const journey = learnerPathStore.selectedJourney;
     const matches = journey && (journey.path.publicId === data.publicId || journey.path.id === data.publicId);
@@ -147,6 +147,14 @@
   function handleRetryCourse() {
     void courseApi.refreshCourse(data.courseId, $profile.id);
   }
+
+  function handleRetryJourney() {
+    journeyRequestKey = null;
+  }
+
+  const isJourneyLoadFailed = $derived(
+    journeySettled && !learnerPathStore.selectedJourney && learnerPathStore.selectedJourneyLoadFailed
+  );
 
   function handleForbiddenGo() {
     goto(forbiddenHref);
@@ -302,6 +310,25 @@
         >
           <div class="mt-4 flex justify-center">
             <Button onclick={handleRetryCourse} variant="outline" disabled={!!$rateLimitedUntil}>
+              {$t('course.load_failed.retry')}
+            </Button>
+          </div>
+        </Empty>
+      </div>
+    {:else if isJourneyLoadFailed}
+      <div class="mx-auto flex h-[calc(100vh-56px)] w-full items-center justify-center p-6">
+        <Empty
+          title={$t('course.load_failed.header')}
+          description={$rateLimitedUntil ? $t('course.load_failed.rate_limited_body') : $t('course.load_failed.body')}
+          variant="page"
+        >
+          <div class="mt-4 flex justify-center">
+            <Button
+              onclick={handleRetryJourney}
+              variant="outline"
+              disabled={!!$rateLimitedUntil}
+              testId="path-course-journey-retry"
+            >
               {$t('course.load_failed.retry')}
             </Button>
           </div>

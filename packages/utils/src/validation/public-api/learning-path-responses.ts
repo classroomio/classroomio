@@ -87,6 +87,12 @@ export const ZPublicApiPathCourse = z
       .boolean()
       .optional()
       .describe('Whether the course is published; students cannot take it until it is.'),
+    isPrivate: z
+      .boolean()
+      .optional()
+      .describe(
+        "Whether the course is private: the path's members still take it, but public path pages and listings leave it out."
+      ),
     lessonsCount: z.number().int().optional(),
     exercisesCount: z.number().int().optional()
   })
@@ -238,7 +244,12 @@ export const ZPublicApiPathAnalytics = z.object({
     pendingInvites: z.number().int().describe('Invited learners who have not joined; left out of every rate.'),
     newThisMonth: z.number().int(),
     tutorsCount: z.number().int(),
-    activeLearners: z.number().int().describe('Students with lesson or exercise activity in the last 14 days.'),
+    activeLearners: z
+      .number()
+      .int()
+      .describe(
+        "Students who completed a lesson, submitted an exercise or worked in a SCORM activity in one of the path's published courses in the last 14 days."
+      ),
     completionRate: z.number().describe('Percent of students who completed the path.'),
     completedCount: z.number().int(),
     avgTimeToFinishDays: z.number().nullable()
@@ -282,7 +293,9 @@ export const ZPublicApiPathAnalytics = z.object({
     ),
   students: z
     .array(ZPublicApiPathMember)
-    .describe('Every member not removed from the path, tutors (roleId 2) and archived students included.')
+    .describe(
+      'Every member not removed from the path, tutors (roleId 2) included; people whose organization membership is archived are left out.'
+    )
 });
 
 export const ZPublicApiPathCertificateListItem = z.object({

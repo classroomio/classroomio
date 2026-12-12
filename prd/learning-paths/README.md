@@ -165,7 +165,7 @@ The prototype HTML remains useful for **path-specific** surfaces (path hub, in-c
 
 **Landing page section** (above Courses; see `org-landing.html` for **visitor** layout only):
 - Section heading "Learning Paths" + lead line; grid of path cards.
-- Path card: "Learning Path" chip, name, description, ordered course preview list (first 3 + "+N more"), meta row (course count, total hours, certificate), bundle price with struck-through sum.
+- Path card: "Learning Path" chip, name, description, ordered preview list of its non-private courses (first 3 + "+N more"), meta row (non-private course count, total hours, certificate), bundle price with struck-through sum.
 - "View all learning paths" → `/paths`.
 - Rendered per landing-page theme like the courses section (start with `minimal`; other themes can fall back to base styling).
 - **Editor:** teachers add/reorder this section in the existing org landing editor (`org/[slug]/landingpage/edit`), by extending `landingpage-editor/courses-section.svelte`. Same full-screen overlay. Do not build a separate org-landing editor for paths.
@@ -177,7 +177,7 @@ The prototype HTML remains useful for **path-specific** surfaces (path hub, in-c
 2. Stats row: courses, total hours, level, rating.
 3. Sticky anchor nav: About / Courses / Certificate / Instructors / Testimonials / FAQ.
 4. What you'll learn (outcome bullets) + Skills tags.
-5. Course series: a numbered rail, one row per course in order — a numbered circle joined to the next by a vertical line, and a card with the cover image (falls back to the default course image), a "Course N of M · X lessons" line, title, two-line description, a "Start here" pill on the first course and, when the path unlocks courses in sequence, "Unlocks after Course N" on later courses; then per-course outcome bullets and an expandable lesson outline (lessons marked preview are openable when the teacher allows). Hovering or focusing a row fills the line in the theme accent up to that row.
+5. Course series: a numbered rail, one row per visible, non-private course in order — a numbered circle joined to the next by a vertical line, and a card with the cover image (falls back to the default course image), a "Course N of M · X lessons" line, title, two-line description, a "Start here" pill on the first course and, when the path unlocks courses in sequence, "Unlocks after Course N" on later courses; then per-course outcome bullets and an expandable lesson outline (lessons marked preview are openable when the teacher allows). Hovering or focusing a row fills the line in the theme accent up to that row.
 6. Certificate block (when enabled).
 7. Instructors (auto-derived from course tutors, hideable).
 8. Testimonials (teacher-managed, hideable).
@@ -457,7 +457,7 @@ Follow the standard layering (validation in `packages/utils/src/validation/learn
 | GET | `/organization/enrolled` | auth user | LMS My Learning and Home feed: unfinished published paths and courses (a course held only through unpublished paths is left out); status, kind and search filters; sort and order |
 | GET | `/organization/learning-paths/recommended` | auth user | LMS Explore and Home: published, non-private paths the caller has not joined (finished ones count as joined); search, page, limit; returns `catalogTotal` |
 
-Public (org-site loaders, no auth): list published paths for landing/catalog; get path by slug with landingPage content filtered by `visitorAccess`. Public listings and the slug page skip private paths. Self-enroll requires `isPublished` and not `isPrivate` (same gates as `enrollInCourse`). `enrollInCourse` also rejects `enrollOnlyInLearningPath` courses (path enroll is the only student path in).
+Public (org-site loaders, no auth): list published paths for landing/catalog; get path by slug with landingPage content filtered by `visitorAccess`. Public listings and the slug page skip private paths. Public listings, `GET /organization/learning-paths/recommended` and the slug page count, preview and list only the path's visible courses that are not private (`TPathCourseScope` `'discoverable'`). Self-enroll requires `isPublished` and not `isPrivate` (same gates as `enrollInCourse`). `enrollInCourse` also rejects `enrollOnlyInLearningPath` courses (path enroll is the only student path in).
 
 ### Frontend plan (dashboard)
 

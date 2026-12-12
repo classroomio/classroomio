@@ -116,6 +116,23 @@ export async function assertEnrolledStudentCourseAccess(params: {
   await assertStudentSeesCourse(course, roleId, params.profileId);
 }
 
+/**
+ * Throws 403 unless the profile can open the course, then applies the student visibility rules
+ * of {@link assertEnrolledStudentCourseAccess}: the same gate as the course-member middleware.
+ */
+export async function assertProfileCanOpenCourse(params: { courseId: string; profileId: string }): Promise<void> {
+  const isAllowed = await canProfileOpenCourse(params.courseId, params.profileId);
+  if (!isAllowed) {
+    throw new AppError(
+      'You must be a member of this course to perform this action',
+      ErrorCodes.ORG_TEAM_NOT_AUTHORIZED,
+      403
+    );
+  }
+
+  await assertEnrolledStudentCourseAccess(params);
+}
+
 export async function assertEnrolledStudentContentAccess(params: {
   courseId: string;
   profileId: string;
