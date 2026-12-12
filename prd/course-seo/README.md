@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed. Prototype: [`prototypes/course-seo/`](../../prototypes/course-seo/index.html) (open `index.html` for the map of screens and journeys). Nothing is implemented yet.
+Proposed. Prototype: [`prototypes/course-seo/`](../../prototypes/course-seo/index.html) (open `index.html` for the map of screens and journeys). One-minute demo of the prototype: [`demo.mp4`](demo.mp4). Nothing is implemented yet.
 
 ## Purpose
 
@@ -145,7 +145,7 @@ New page `features/settings/pages/search-engines.svelte`, linked in `settings-si
 Sections:
 
 1. **Google Search Console** (see §5).
-2. **Your academy in search:** "Let search engines index my academy" switch; search title, description and share image for the academy home (fallback: landing-page heading, org description, generated image). Turning the switch off shows: "Your academy will drop out of Google. Pages already on Google disappear over the next few weeks. Course settings are kept and come back when you turn this on."
+2. **Your academy in search:** "Let search engines index my academy" switch; search title, description and share image for the academy home (fallback: landing-page heading, org description, generated image). Turning the switch off shows: "Your academy will drop out of Google. Pages already on Google disappear over the next few weeks as Google recrawls them. Course settings are kept and come back when you turn this on."
 3. **Other search engines and AI:** "Notify Bing and IndexNow search engines instantly" (default on); "Let AI assistants read your public courses" publishes `/llms.txt` (default on).
 4. **Files we publish for you:** rows for `sitemap.xml`, `robots.txt`, `llms.txt` with what each contains and a View link to the live file on the academy's canonical host.
 
@@ -153,7 +153,7 @@ Sections:
 
 **Connect with Google** (primary): OAuth consent for `https://www.googleapis.com/auth/webmasters` (add property, submit sitemaps, read search data and URL inspection) and `https://www.googleapis.com/auth/siteverification.verify_only` (verify a new site). Then, in one background job with visible steps:
 
-1. Get a verification token for the academy's canonical origin (`URL_PREFIX`, method `META`).
+1. Get a verification token for the academy's canonical origin (`site.type` `SITE`, identifier the origin with a trailing `/`, method `META`).
 2. Store the token; every page of the academy renders `<meta name="google-site-verification">`.
 3. Verify through the Site Verification API.
 4. Add the property (`sites.add`) and submit `https://{host}/sitemap.xml` (`sitemaps.submit`).
@@ -164,7 +164,7 @@ UI states: not connected (button plus one sentence on what we can do with access
 
 **Custom domain change:** when an academy's custom domain is verified, a connected academy gets the new origin verified, added and its sitemap submitted, and the page shows "Your academy moved to {domain}. Old links redirect, so your Google rankings carry over." When the domain is removed, the subdomain property is used again.
 
-**Disconnect** revokes the Google token, deletes the stored credentials and status rows, and keeps the verification meta tag only if the admin pasted it manually.
+**Disconnect** deletes the org's stored credentials and status rows, and keeps the verification meta tag only if the admin pasted it manually. It revokes the Google grant only when no other academy's connection uses the same Google account: revoking a refresh token invalidates the whole grant for our OAuth client, so another academy connected with that account would lose its sync. When other connections share the account, the dialog names them and we only delete this org's copy. Each connection stores the Google account's stable id (`google_sub`) to find them.
 
 ### 6. Index status
 
@@ -180,8 +180,11 @@ On every public page of an academy, built in `metaTags.server.ts` and the page l
 - Open Graph and X tags from the search fields and share image; `og:image:alt`; `og:locale` from the course language, else the org locale, else omitted; `twitter:site` from the org's X handle if set, else omitted (never `@classroomio`).
 - `google-site-verification` meta when a token is stored.
 - Public lesson pages: canonical to their own lesson URL (fixes the 302 canonical). They already emit a `Course` → lesson `BreadcrumbList`; keep it.
+- The first item of a public-type course uses the course's search title, description and share image.
 
 ### 8. Structured data
+
+- Public-type course item pages: the course's `Course` JSON-LD, alongside the existing `BreadcrumbList`.
 
 - Course page `Course` JSON-LD adds `inLanguage`, `teaches` (landing-page goals), `coursePrerequisites` (requirements), `educationalCredentialAwarded` (when certificates are on), `instructor`, `offers` (price or Free, currency), `hasCourseInstance` (`courseMode: Online`, `courseWorkload` when known) and `aggregateRating` only from real student reviews, never from landing-page testimonials. Plus `BreadcrumbList`.
 - Academy home: `Organization` and `WebSite`. Catalog: `ItemList` of public courses. Learning path: replace today's `Course` + `hasPart` JSON-LD with an `ItemList` of its courses.
@@ -191,11 +194,13 @@ On every public page of an academy, built in `metaTags.server.ts` and the page l
 
 `GET /sitemap.xml` on each academy host, generated from the database and cached (invalidated on publish, edit, privacy or slug change).
 
-- Includes: home, `/courses`, each published, non-private, indexable course (`/course/{slug}`), public-type course lessons, each published, non-private, indexable learning path.
+- Includes: home, `/courses`, each published, non-private, indexable course (`/course/{slug}`, except public-type courses with content, see below), public-type course items, each published, non-private, indexable learning path.
+- Public-type courses (`type = PUBLIC`) with content: today `/course/{slug}` 302-redirects to the first item, so that URL is left out and their item URLs (`/course/{slug}/lesson/{itemSlug}`, lessons and exercises) are listed instead. Each of their item pages renders the course's `Course` JSON-LD, and the first item page uses the course's search title and description. Whether public-type courses should get a crawlable landing page instead is an open question.
 - `lastmod` is the real last change of the page's content or SEO fields, not the request time.
 - `image:image` with the share image for courses and paths.
 - Never: private, unpublished, hidden-from-search, another org's content, enroll, auth or dashboard pages.
 - When the academy switch is off, `/sitemap.xml` returns 404.
+- Only rows with `status = 'ACTIVE'`. Deleting a course or path soft-deletes it and leaves `is_published` and `is_private` unchanged.
 - Above 50,000 URLs, a sitemap index (not expected in v1; enforce the cap).
 
 ### 10. robots.txt (per academy and admin host)
@@ -238,7 +243,7 @@ Sitemap: https://{canonical host}/sitemap.xml
 
 `/courses/` (admin course pages) is disallowed while `/courses` (the catalog) stays open. `/verify` already sets its own `noindex`. Re-check the list against the route tree during implementation.
 
-Academy host with the switch off, and the admin app host: `User-agent: *` / `Disallow: /`. Every page on those hosts also gets `noindex`, because robots.txt alone does not remove pages Google already has.
+Academy host with the switch off, and the admin app host: the same rules without the `Sitemap:` line, and every page on those hosts gets `noindex` (meta tag and `X-Robots-Tag` header). We do not `Disallow: /`: a crawler blocked by robots.txt never fetches the page, never sees `noindex`, and pages Google already has can stay in results.
 
 ### 11. llms.txt (per academy)
 
@@ -301,7 +306,7 @@ type TOrgSeoSettings = {
 New tables:
 
 - `slug_redirect` — `id`, `organization_id`, `entity_type` (`course` | `learning_path`), `entity_id`, `old_slug`, `created_at`; unique (`entity_type`, `old_slug`).
-- `search_console_connection` — `organization_id` (unique), `google_email`, `refresh_token_encrypted`, `property_url`, `status` (`connecting` | `connected` | `error`), `error_step`, `verified_at`, `sitemap_submitted_at`, `last_synced_at`, timestamps.
+- `search_console_connection` — `organization_id` (unique), `google_sub`, `google_email`, `refresh_token_encrypted`, `property_url`, `status` (`connecting` | `connected` | `error`), `error_step`, `verified_at`, `sitemap_submitted_at`, `last_synced_at`, timestamps.
 - `search_index_status` — `organization_id`, `entity_type`, `entity_id`, `url`, `verdict`, `coverage_state`, `last_crawl_time`, `clicks_28d`, `impressions_28d`, `position_28d`, `checked_at`; unique (`entity_type`, `entity_id`).
 
 Sitemap `lastmod` for a course is the newest of `course.updated_at` and the `updated_at` of its sections, lessons, exercises and activities. Every write to the outline (create, update, delete, reorder, move) also bumps `course.updated_at`, because a plain max misses deletes and reorders (see `queries/course/content-timestamp.ts`). Lesson, exercise and block services already call `touchCourseUpdatedAt`; `createCourseSection`, `updateCourseSectionService`, `deleteCourseSectionService`, `reorderCourseSections` and `reorderCourseContent` don't yet. A path's `lastmod` is the newest of `learning_path.updated_at` and its courses' `lastmod`; adding, removing or reordering path courses bumps `learning_path.updated_at`. All these tables already have `updated_at`; no new column.
@@ -314,7 +319,7 @@ Course language: if no course-level language exists when this ships, use the org
 
 ### Query layer (`packages/db/src/queries/`)
 
-- `seo/sitemap.ts`: `listSitemapEntries(orgId)` — one query per entity type, `is_published AND NOT is_private AND coalesce((seo->>'indexable')::boolean, true)`.
+- `seo/sitemap.ts`: `listSitemapEntries(orgId)` — one query per entity type, `status = 'ACTIVE' AND is_published AND NOT is_private AND coalesce((seo->>'indexable')::boolean, true)`.
 - `seo/slug-redirect.ts`: `findRedirect`, `recordSlugChange` (takes `DbOrTxClient`).
 - `seo/search-console.ts`: connection CRUD, `upsertIndexStatus`, `listIndexStatus(orgId)`, `listUrlsDueForInspection(orgId, limit)`.
 - Course slug lookups (`getCourseLandingPage`, `getPublicCourseTreeService`, `getPublicCourseItemService`) gain an `organizationId` filter. Public learning-path lookups are already org-scoped.
@@ -351,9 +356,10 @@ Public academy files (dashboard SvelteKit routes, resolved by host, added to `PU
 | Org search settings | `GET/PATCH /public-api/v1/organization/seo` | `get_organization_seo` / `update_organization_seo` |
 | Search Console status and course index list (read-only) | `GET /public-api/v1/organization/seo/search-console` | `get_search_console_status` |
 | Resubmit sitemap | `POST /public-api/v1/organization/seo/search-console/resubmit` | `resubmit_sitemap` |
+| Disconnect Search Console | `DELETE /public-api/v1/organization/seo/search-console` | `disconnect_search_console` |
 | Write with AI | `POST /public-api/v1/courses/:courseId/seo/suggest` (returns suggestions, does not save) | `suggest_course_seo` |
 
-Connecting and disconnecting Google stays dashboard-only: it is an interactive OAuth consent by a person signing in to Google, which an API key cannot give. Record this exception in the PR and the API docs. The meta-tag fallback token is settable through the org SEO endpoint and tool.
+Connecting Google stays dashboard-only: it is an interactive OAuth consent by a person signing in to Google, which an API key cannot give. Disconnecting needs no consent, so it has an endpoint and tool. Record this exception in the PR and the API docs. The meta-tag fallback token is settable through the org SEO endpoint and tool.
 
 Add the `v1-mcp-usage.ts` mappings, OpenAPI docs, `apps/docs/content/docs/api/` pages, MCP docs and tests for all three surfaces. `course.published` webhook payloads gain the course's canonical URL.
 
@@ -374,7 +380,7 @@ Add the `v1-mcp-usage.ts` mappings, OpenAPI docs, `apps/docs/content/docs/api/` 
 
 ### Security
 
-- Trust boundaries: Google OAuth tokens (encrypted at rest, admin-only routes, `state` bound to org and user and single-use, revoke on disconnect and when the connecting admin loses the admin role), user-controlled URLs (canonical, image) through `isAllowedHref` and https-only, the pasted verification tag (token extracted and pattern-checked, never rendered as HTML), host-based org resolution for the public files.
+- Trust boundaries: Google OAuth tokens (encrypted at rest, admin-only routes, `state` bound to org and user and single-use, on disconnect, and when the connecting admin loses the admin role, delete this org's token and revoke the grant only if no other connection shares that `google_sub`), user-controlled URLs (canonical, image) through `isAllowedHref` and https-only, the pasted verification tag (token extracted and pattern-checked, never rendered as HTML), host-based org resolution for the public files.
 - Tenant isolation is the core of §14: tests that org A's host never renders org B's course (public: 301 to org B's canonical host; otherwise 404) and that it is absent from org A's sitemap and llms.txt.
 - Private courses: tests that a private course is absent from sitemap, llms.txt, JSON-LD lists, IndexNow pings and the Search Console course table, and that the SEO card shows the private notice.
 - Google OAuth app verification: `webmasters` is a sensitive scope class to confirm in the Cloud Console. Unverified apps are capped at 100 users, so Google's verification must be done before launch.
@@ -384,7 +390,7 @@ Add the `v1-mcp-usage.ts` mappings, OpenAPI docs, `apps/docs/content/docs/api/` 
 Ship as three PRs, each with its own migration and parity.
 
 1. **Foundations** (no Google account needed): §7 tags and canonicals, §8 structured data, §9 sitemap, §10 robots, §13 slug redirects, §14 host and tenant fixes, §1 card (without status line), §3 learning paths, §4 page (academy fields and switch), §12 IndexNow, §11 llms.txt, API and MCP for all of it.
-2. **Search Console**: §5, §6, status line in §1, §2 dialog, API and MCP read-only status and resubmit.
+2. **Search Console**: §5, §6, status line in §1, §2 dialog, API and MCP read-only status, resubmit and disconnect.
 3. **Write with AI** and checklist polish.
 
 ## Acceptance Criteria
@@ -396,8 +402,8 @@ Ship as three PRs, each with its own migration and parity.
 - A private course never appears in the sitemap, llms.txt, catalog JSON-LD, IndexNow or the Search Console table, and its card shows the private notice.
 - Org A's host never renders org B's course: a public course of org B 301-redirects to the same path on org B's canonical host, and a non-public one returns 404.
 - With a verified custom domain, the subdomain 301-redirects path-for-path and canonical uses the custom domain.
-- robots.txt differs per academy, lists the sitemap, and is `Disallow: /` on the admin host and on academies with the switch off.
-- Connect with Google verifies the site, adds the property and submits the sitemap; a failed step is reported with retry; disconnect revokes the token.
+- robots.txt differs per academy and lists the sitemap. On the admin host and on academies with the switch off it has no `Sitemap:` line, crawling stays allowed, and every page carries `noindex`.
+- Connect with Google verifies the site, adds the property and submits the sitemap; a failed step is reported with retry; disconnect deletes this org's credentials and status rows, and revokes the Google grant only when no other academy's connection uses the same Google account (`google_sub`).
 - Index status and 28-day stats appear per course after the daily sync; no page load calls Google.
 - Every dashboard field is readable and writable through `/public-api/v1` and MCP, with tests.
 
@@ -418,8 +424,9 @@ Ship as three PRs, each with its own migration and parity.
 2. For academies on `*.myclassroomio.com`, can ClassroomIO submit their sitemaps from a ClassroomIO-owned `sc-domain:myclassroomio.com` property, so every academy is submitted without the admin connecting? Google allows a sitemap for a subdomain under a domain property; check whether we want ClassroomIO's account to hold that data.
 3. Should Write with AI cost credits, or be free like other one-line suggestions?
 4. Does the X handle belong on this page or in Branding?
-5. Do we show the publish dialog on API/MCP publishes (as an in-app notice the next time the admin opens the course)?
-6. Should dashboard handoffs move to the custom domain eventually, so signed-in users also land there? Today they target the subdomain on purpose (token safety); this PRD keeps that and redirects only anonymous visitors.
+5. Should public-type courses get a crawlable landing page at `/course/{slug}` instead of redirecting to their first item?
+6. Do we show the publish dialog on API/MCP publishes (as an in-app notice the next time the admin opens the course)?
+7. Should dashboard handoffs move to the custom domain eventually, so signed-in users also land there? Today they target the subdomain on purpose (token safety); this PRD keeps that and redirects only anonymous visitors.
 
 ## Docs to update when this ships
 
@@ -433,6 +440,9 @@ Ship as three PRs, each with its own migration and parity.
 - [Search Console API: sitemaps.submit](https://developers.google.com/webmaster-tools/v1/sitemaps/submit)
 - [Search Console API: authorizing requests (scopes)](https://developers.google.com/webmaster-tools/v1/how-tos/authorizing)
 - [Site Verification API: getting started](https://developers.google.com/site-verification/v1/getting_started)
+- [Site Verification API: webResource.getToken](https://developers.google.com/site-verification/v1/webResource/getToken)
+- [Block Search indexing with noindex (robots.txt must allow crawling)](https://developers.google.com/search/docs/crawling-indexing/block-indexing)
+- [RFC 7009: revoking a token invalidates its grant](https://www.rfc-editor.org/rfc/rfc7009)
 - [Search Console API usage limits](https://developers.google.com/webmaster-tools/limits)
 - [Indexing API: supported content](https://developers.google.com/search/apis/indexing-api/v3/using-api)
 - [Sitemaps ping endpoint deprecation (2023)](https://developers.google.com/search/blog/2023/06/sitemaps-lastmod-ping)

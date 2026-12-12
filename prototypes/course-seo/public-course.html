@@ -163,7 +163,7 @@ Disallow: /course/*/enroll
 
 Sitemap: https://udemy-test.myclassroomio.com/sitemap.xml</pre></div>
         </div>
-        <p style="margin-top: 14px">When the admin turns off “Let search engines index my academy”, it becomes <code>User-agent: * / Disallow: /</code> and every page also gets <code>noindex</code>.</p>
+        <p style="margin-top: 14px">When the admin turns off “Let search engines index my academy”, the <code>Sitemap</code> line is dropped and every page gets <code>noindex</code>. We keep crawling allowed so Google sees the <code>noindex</code> and drops pages it already has.</p>
       </section>
 
       <section class="pane" data-pane="llms" hidden>
