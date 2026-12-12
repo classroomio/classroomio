@@ -5,6 +5,8 @@ const mocks = vi.hoisted(() => ({
   updateMediaJob: vi.fn(),
   getAssetById: vi.fn(),
   hasActiveMediaJobForAsset: vi.fn(),
+  lockAssetMediaJobs: vi.fn(),
+  transaction: vi.fn(),
   enqueueGenerateThumbnailOnly: vi.fn(),
   isRedisConfigured: vi.fn(() => true),
   logRedisUnavailableOnce: vi.fn()
@@ -13,7 +15,12 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@cio/db/queries', () => ({
   createMediaJob: mocks.createMediaJob,
   updateMediaJob: mocks.updateMediaJob,
-  hasActiveMediaJobForAsset: mocks.hasActiveMediaJobForAsset
+  hasActiveMediaJobForAsset: mocks.hasActiveMediaJobForAsset,
+  lockAssetMediaJobs: mocks.lockAssetMediaJobs
+}));
+
+vi.mock('@cio/db/drizzle', () => ({
+  db: { transaction: mocks.transaction }
 }));
 
 vi.mock('@cio/db/queries/assets', () => ({
@@ -52,6 +59,7 @@ const input = { organizationId, assetId, triggeredByProfileId: null };
 describe('startThumbnailRegenJob', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.transaction.mockImplementation(async (run: (tx: object) => unknown) => run({ id: 'tx' }));
     mocks.hasActiveMediaJobForAsset.mockResolvedValue(false);
     mocks.createMediaJob.mockResolvedValue({ id: 'job-1' });
     mocks.updateMediaJob.mockImplementation(async (id: string, patch: object) => ({ id, ...patch }));
@@ -94,5 +102,28 @@ describe('startThumbnailRegenJob', () => {
     mocks.getAssetById.mockResolvedValue(asset({ organizationId: 'other-org', storageKey: 'k' }));
 
     await expect(startThumbnailRegenJob(input)).rejects.toMatchObject({ statusCode: 404 });
+  });
+
+  it('checks for an active job and creates the job inside one locked transaction', async () => {
+    mocks.getAssetById.mockResolvedValue(asset({ storageKey: 'org/source.mp4' }));
+
+    await startThumbnailRegenJob(input);
+
+    const tx = { id: 'tx' };
+    expect(mocks.lockAssetMediaJobs).toHaveBeenCalledWith(assetId, tx);
+    expect(mocks.hasActiveMediaJobForAsset).toHaveBeenCalledWith(assetId, organizationId, { dbClient: tx });
+    expect(mocks.createMediaJob).toHaveBeenCalledWith(expect.objectContaining({ assetId }), tx);
+    expect(mocks.lockAssetMediaJobs.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.hasActiveMediaJobForAsset.mock.invocationCallOrder[0]
+    );
+  });
+
+  it('answers 409 and enqueues nothing while a job is active', async () => {
+    mocks.getAssetById.mockResolvedValue(asset({ storageKey: 'org/source.mp4' }));
+    mocks.hasActiveMediaJobForAsset.mockResolvedValue(true);
+
+    await expect(startThumbnailRegenJob(input)).rejects.toMatchObject({ statusCode: 409 });
+    expect(mocks.createMediaJob).not.toHaveBeenCalled();
+    expect(mocks.enqueueGenerateThumbnailOnly).not.toHaveBeenCalled();
   });
 });

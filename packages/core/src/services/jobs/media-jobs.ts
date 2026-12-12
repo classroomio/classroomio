@@ -9,8 +9,10 @@ import {
   listMediaJobsByIds,
   requestMediaJobCancel,
   updateMediaJob,
-  hasActiveMediaJobForAsset
+  hasActiveMediaJobForAsset,
+  lockAssetMediaJobs
 } from '@cio/db/queries';
+import { db } from '@cio/db/drizzle';
 import { getAssetById } from '@cio/db/queries/assets';
 import {
   enqueueGenerateThumbnailOnly,
@@ -137,18 +139,25 @@ export async function startThumbnailRegenJob(input: StartThumbnailRegenInput): P
     );
   }
 
-  const hasActive = await hasActiveMediaJobForAsset(input.assetId, input.organizationId);
-  if (hasActive) {
-    throw new AppError('A media job is already running for this asset', ErrorCodes.CONFLICT, 409);
-  }
+  const job = await db.transaction(async (tx) => {
+    await lockAssetMediaJobs(input.assetId, tx);
 
-  const job = await createMediaJob({
-    organizationId: input.organizationId,
-    assetId: input.assetId,
-    triggeredByProfileId: input.triggeredByProfileId,
-    status: 'queued',
-    stage: 'thumbnailing',
-    progressPercent: 0
+    const hasActive = await hasActiveMediaJobForAsset(input.assetId, input.organizationId, { dbClient: tx });
+    if (hasActive) {
+      throw new AppError('A media job is already running for this asset', ErrorCodes.CONFLICT, 409);
+    }
+
+    return createMediaJob(
+      {
+        organizationId: input.organizationId,
+        assetId: input.assetId,
+        triggeredByProfileId: input.triggeredByProfileId,
+        status: 'queued',
+        stage: 'thumbnailing',
+        progressPercent: 0
+      },
+      tx
+    );
   });
 
   if (!isRedisConfigured()) {
