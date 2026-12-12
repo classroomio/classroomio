@@ -4685,6 +4685,7 @@
       "slot_middle": "Midten",
       "slot_end": "Slut",
       "none_generated_warning": "Der er endnu ikke genereret miniaturebilleder. Prøv at genskabe eller uploade et brugerdefineret billede.",
+      "none_generated_upload_only": "Miniaturer genereres kun for uploadede videoer. Upload i stedet et brugerdefineret billede.",
       "upload_custom": "Upload tilpasset miniaturebillede",
       "custom_selected_hint": "Tilpasset upload vil blive gemt, når du gemmer dit valg.",
       "custom_preview_alt": "Forhåndsvisning af tilpasset miniaturebillede",

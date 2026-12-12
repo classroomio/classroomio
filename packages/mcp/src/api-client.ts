@@ -85,6 +85,9 @@ import type {
   TPublicApiUpdateCourseSettings,
   TPublicApiUpdateCourseLessonComment,
   TPublicApiUpdateCourseSection,
+  TPublicApiAssetThumbnails,
+  TPublicApiRegenerateThumbnailsResponse,
+  TPublicApiSelectAssetThumbnail,
   TPublicApiCreateAsset,
   TPublicApiCreateImageUpload,
   TPublicApiCreateDocumentUpload,
@@ -1746,6 +1749,26 @@ export class ClassroomIoApiClient {
   async createImageUpload(payload: TPublicApiCreateImageUpload) {
     return this.request<{ url: string; uploadUrl: string; expiresAt: string }>('/public-api/v1/assets/images', {
       method: 'POST',
+      body: payload
+    });
+  }
+
+  async getAssetThumbnails(assetId: string) {
+    return this.request<TPublicApiAssetThumbnails>(`/public-api/v1/assets/${encodeURIComponent(assetId)}/thumbnails`, {
+      method: 'GET'
+    });
+  }
+
+  async regenerateAssetThumbnails(assetId: string) {
+    return this.request<TPublicApiRegenerateThumbnailsResponse>(
+      `/public-api/v1/assets/${encodeURIComponent(assetId)}/thumbnails/regenerate`,
+      { method: 'POST' }
+    );
+  }
+
+  async setAssetThumbnail(assetId: string, payload: TPublicApiSelectAssetThumbnail) {
+    return this.request<TPublicApiAssetThumbnails>(`/public-api/v1/assets/${encodeURIComponent(assetId)}/thumbnail`, {
+      method: 'PUT',
       body: payload
     });
   }

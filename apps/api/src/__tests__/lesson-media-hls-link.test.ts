@@ -132,3 +132,49 @@ describe('enrichLessonWithPresignedUrls — uploaded video links', () => {
     expect(lesson.videos![0].link).toBe('https://youtube.com/watch?v=abc');
   });
 });
+
+describe('enrichLessonWithPresignedUrls — video thumbnails', () => {
+  const THUMBNAIL = 'https://cdn.example.com/thumbs/asset.jpg';
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.generateVideoDownloadPresignedUrls.mockResolvedValue({});
+    mocks.generateDocumentDownloadPresignedUrls.mockResolvedValue({});
+  });
+
+  function thumbnailOf(video: { metadata?: unknown }): unknown {
+    return (video.metadata as Record<string, unknown> | undefined)?.thumbnailUrl;
+  }
+
+  it('gives a video attached with no stored thumbnail the thumbnail of its asset', async () => {
+    mocks.getAssetsByIds.mockResolvedValue([asset({ thumbnailUrl: THUMBNAIL })]);
+
+    const lesson = await enrichLessonWithPresignedUrls(lessonWithUpload());
+
+    expect(thumbnailOf(lesson.videos![0])).toBe(THUMBNAIL);
+  });
+
+  it('prefers the asset thumbnail over a stale copy stored on the video', async () => {
+    mocks.getAssetsByIds.mockResolvedValue([asset({ thumbnailUrl: THUMBNAIL })]);
+    const stale = lessonWithUpload({
+      videos: [
+        { type: 'upload', link: '', key: SOURCE_KEY, assetId: ASSET_ID, metadata: { thumbnailUrl: 'https://old' } }
+      ]
+    });
+
+    const lesson = await enrichLessonWithPresignedUrls(stale);
+
+    expect(thumbnailOf(lesson.videos![0])).toBe(THUMBNAIL);
+  });
+
+  it('derives the thumbnail of a YouTube video that has no asset from its link', async () => {
+    mocks.getAssetsByIds.mockResolvedValue([]);
+    const youtube = lessonWithUpload({
+      videos: [{ type: 'youtube', link: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' }]
+    });
+
+    const lesson = await enrichLessonWithPresignedUrls(youtube);
+
+    expect(thumbnailOf(lesson.videos![0])).toBe('https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg');
+  });
+});

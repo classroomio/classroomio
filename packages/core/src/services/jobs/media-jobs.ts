@@ -1,4 +1,5 @@
 import { AppError, ErrorCodes } from '@cio/utils/errors';
+import { getThumbnailSourceKey } from '@cio/utils/functions';
 import { JOB_STATUS, type JobEnvelope, type JobStatus, suggestNextPollMs } from '@cio/jobs/status';
 import {
   createMediaJob,
@@ -127,8 +128,13 @@ export async function startThumbnailRegenJob(input: StartThumbnailRegenInput): P
     throw new AppError('Asset not found', ErrorCodes.NOT_FOUND, 404);
   }
 
-  if (asset.kind !== 'video' || asset.provider !== 'upload' || !asset.storageKey) {
-    throw new AppError('Asset cannot be thumbnailed', ErrorCodes.ASSET_NOT_TRANSCRIBABLE, 400);
+  const sourceKey = getThumbnailSourceKey(asset);
+  if (!sourceKey) {
+    throw new AppError(
+      'This video has no uploaded file to create thumbnails from',
+      ErrorCodes.ASSET_NOT_THUMBNAILABLE,
+      400
+    );
   }
 
   const hasActive = await hasActiveMediaJobForAsset(input.assetId, input.organizationId);
@@ -157,7 +163,7 @@ export async function startThumbnailRegenJob(input: StartThumbnailRegenInput): P
     const enqueueResult = await enqueueGenerateThumbnailOnly({
       mediaJobId: job.id,
       assetId: input.assetId,
-      storageKey: asset.storageKey,
+      storageKey: sourceKey,
       actorContext: {
         userId: input.triggeredByProfileId,
         organizationId: input.organizationId

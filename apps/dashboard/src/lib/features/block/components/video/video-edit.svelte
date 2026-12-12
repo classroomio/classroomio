@@ -21,6 +21,5 @@
   isEditMode
   changeLabel={blockChangeLabel('video')}
   onChange={onRequestSource}
-  onThumbnailSaved={(thumbnailUrl, sourceAssetId) => handleMetadataUpdated({ thumbnailUrl }, sourceAssetId)}
   onMetadataUpdated={handleMetadataUpdated}
 />

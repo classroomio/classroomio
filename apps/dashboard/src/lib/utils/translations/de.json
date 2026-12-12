@@ -4685,6 +4685,7 @@
       "slot_middle": "Mitte",
       "slot_end": "Ende",
       "none_generated_warning": "Es wurden noch keine Miniaturansichten generiert. Versuchen Sie, ein benutzerdefiniertes Bild neu zu generieren oder hochzuladen.",
+      "none_generated_upload_only": "Vorschaubilder werden nur für hochgeladene Videos erzeugt. Lade stattdessen ein eigenes Bild hoch.",
       "upload_custom": "Laden Sie ein benutzerdefiniertes Miniaturbild hoch",
       "custom_selected_hint": "Der benutzerdefinierte Upload wird gespeichert, wenn Sie Ihre Auswahl speichern.",
       "custom_preview_alt": "Benutzerdefinierte Miniaturvorschau",

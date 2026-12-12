@@ -762,6 +762,7 @@ Reusable Svelte hooks are located in the `src/hooks/` directory. These are Svelt
 
 - `is-mobile.svelte.ts` - Media query hook for mobile breakpoints
 - `use-clipboard.svelte.ts` - Clipboard copy functionality with state management
+- `image-retry.svelte.ts` - `ImageRetry` reloads an `<img>` that failed (retries after 1s, 2s and 4s, and again when the browser comes back online); wrap the image in `{#key retry.reloadKey}` and read `retry.exhausted` to show a placeholder
 - `field-draft.svelte.ts` - Text draft separate from stored value that re-seeds only on external change, with live `input()` and blur-time `commit()`
 
 **Usage:**

@@ -4685,6 +4685,7 @@
       "slot_middle": "Milieu",
       "slot_end": "Fin",
       "none_generated_warning": "Aucune vignette générée pour l'instant. Essayez de régénérer ou de télécharger une image personnalisée.",
+      "none_generated_upload_only": "Les miniatures ne sont générées que pour les vidéos importées. Importez plutôt une image personnalisée.",
       "upload_custom": "Télécharger une miniature personnalisée",
       "custom_selected_hint": "Le téléchargement personnalisé sera enregistré lorsque vous enregistrerez votre sélection.",
       "custom_preview_alt": "Aperçu miniature personnalisé",

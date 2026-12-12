@@ -4685,6 +4685,7 @@
       "slot_middle": "Środek",
       "slot_end": "Koniec",
       "none_generated_warning": "Nie wygenerowano jeszcze żadnych miniatur. Spróbuj zregenerować lub prześlij niestandardowy obraz.",
+      "none_generated_upload_only": "Miniatury są generowane tylko dla przesłanych filmów. Prześlij zamiast tego własny obraz.",
       "upload_custom": "Prześlij niestandardową miniaturę",
       "custom_selected_hint": "Przesyłanie niestandardowe zostanie zapisane po zapisaniu wyboru.",
       "custom_preview_alt": "Niestandardowy podgląd miniatur",

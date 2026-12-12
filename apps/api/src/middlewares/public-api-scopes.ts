@@ -36,6 +36,7 @@ const ANALYTICS_QUERY_PATH = new RegExp(`^(?:/public-api/v1)?/analytics/${ORG_AN
 const ANALYTICS_PATH =
   /^(?:\/public-api\/v1)?(?:\/analytics|\/courses\/[^/]+\/analytics|\/cohorts\/[^/]+\/analytics|\/learning-paths\/[^/]+\/analytics|\/organization\/overview|\/audience\/[^/]+\/analytics)(?:\/|$)/;
 const MEDIA_PATH = /^(?:\/public-api\/v1)?\/assets(?:\/|$)/;
+const MEDIA_THUMBNAILS_PATH = /^(?:\/public-api\/v1)?\/assets\/[^/]+\/thumbnails\/?$/;
 const TAG_PATH = /^(?:\/public-api\/v1)?\/tags(?:\/|$)/;
 const COURSE_ITEM_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/?$/;
 const COURSE_LIST_PATH = /^(?:\/public-api\/v1)?\/courses\/?$/;
@@ -131,7 +132,10 @@ export function getPublicApiRouteScope(method: string, path: string): TOrganizat
   // Only writes are mapped: there is no read route on this family yet, so a GET
   // falls through to null and is refused rather than opened by a write scope.
   if (MEDIA_PATH.test(path)) {
-    return method === 'GET' || method === 'HEAD' ? null : 'media:write';
+    const isRead = method === 'GET' || method === 'HEAD';
+    if (isRead) return MEDIA_THUMBNAILS_PATH.test(path) ? 'media:write' : null;
+
+    return 'media:write';
   }
 
   if (COURSE_EXERCISE_PATH.test(path)) {

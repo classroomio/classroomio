@@ -4685,6 +4685,7 @@
       "slot_middle": "giữa",
       "slot_end": "Kết thúc",
       "none_generated_warning": "Chưa có hình thu nhỏ nào được tạo. Hãy thử tạo lại hoặc tải lên một hình ảnh tùy chỉnh.",
+      "none_generated_upload_only": "Ảnh thu nhỏ chỉ được tạo cho video đã tải lên. Hãy tải lên ảnh tùy chỉnh thay thế.",
       "upload_custom": "Tải hình thu nhỏ tùy chỉnh lên",
       "custom_selected_hint": "Tải lên tùy chỉnh sẽ được lưu khi bạn lưu lựa chọn của mình.",
       "custom_preview_alt": "Xem trước hình thu nhỏ tùy chỉnh",

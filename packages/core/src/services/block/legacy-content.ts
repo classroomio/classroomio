@@ -1,7 +1,7 @@
 import { AppError, ErrorCodes } from '@cio/utils/errors';
 import type { TLessonSlide, TLessonVideoItem } from '@cio/utils/validation/lesson';
 import type { TBlockType } from '@cio/utils/validation/block';
-import { parseBlockData } from '@cio/utils/validation/block';
+import { parseBlockData, stripStoredVideoThumbnails } from '@cio/utils/validation/block';
 import type { TLocale } from '@cio/db/types';
 import type { TBlockChangeSource } from '@cio/utils/constants/lesson-version';
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
@@ -184,10 +184,11 @@ async function replaceBlocksOfType(
 
   const orderedSlots = matched.map(({ row }) => row.placement.position).sort((left, right) => (left < right ? -1 : 1));
   for (const [index, { row, item }] of matched.entries()) {
-    const data = parseBlockData(type, item.data);
-    if (!data) {
+    const parsed = parseBlockData(type, item.data);
+    if (!parsed) {
       throw new AppError(`Invalid data for a ${type} block`, ErrorCodes.BLOCK_INVALID_DATA, 400);
     }
+    const data = stripStoredVideoThumbnails(type, parsed as Record<string, unknown>);
 
     if (!isSameJson(data, row.block.data)) {
       const updated = await updateBlockDataIfVersion(
@@ -225,10 +226,11 @@ async function replaceBlocksOfType(
     const positions = positionsForNewItems(submittedIsExisting, orderedSlots, orderedPositions);
 
     for (const [index, item] of created.entries()) {
-      const data = parseBlockData(type, item.data);
-      if (!data) {
+      const parsed = parseBlockData(type, item.data);
+      if (!parsed) {
         throw new AppError(`Invalid data for a ${type} block`, ErrorCodes.BLOCK_INVALID_DATA, 400);
       }
+      const data = stripStoredVideoThumbnails(type, parsed as Record<string, unknown>);
 
       const block = await createBlock(
         { organizationId, type, data: data as Record<string, unknown>, createdBy: actorProfileId },

@@ -51,3 +51,25 @@ export const ZPublicApiAssetUploadResponse = z.object({
   expiresAt: z.string().describe('ISO timestamp after which uploadUrl stops working.')
 });
 export type TPublicApiAssetUploadResponse = z.infer<typeof ZPublicApiAssetUploadResponse>;
+
+export const ZPublicApiAssetThumbnails = z.object({
+  assetId: z.string().uuid(),
+  thumbnailUrl: z.string().nullable().describe('The thumbnail every lesson, course page and player shows, or null.'),
+  candidates: z.array(z.string()).describe('Generated frames to choose from with the select call.'),
+  canRegenerate: z.boolean().describe('False for videos that are not uploads, such as YouTube or Vimeo links.')
+});
+export type TPublicApiAssetThumbnails = z.infer<typeof ZPublicApiAssetThumbnails>;
+
+export const ZPublicApiSelectAssetThumbnail = z.object({
+  url: z
+    .string()
+    .url()
+    .describe('One of the candidates, or the url of an image reserved with the image upload endpoint.')
+});
+export type TPublicApiSelectAssetThumbnail = z.infer<typeof ZPublicApiSelectAssetThumbnail>;
+
+export const ZPublicApiRegenerateThumbnailsResponse = z.object({
+  jobId: z.string().uuid().describe('The media job cutting the frames. Read the thumbnails again once it is done.'),
+  status: z.string().describe('Job status when it was queued.')
+});
+export type TPublicApiRegenerateThumbnailsResponse = z.infer<typeof ZPublicApiRegenerateThumbnailsResponse>;

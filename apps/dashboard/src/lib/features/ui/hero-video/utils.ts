@@ -1,7 +1,8 @@
-import { getYoutubeVideoId, isValidYoutubeUrl } from '@cio/utils';
+import { isValidYoutubeUrl, youtubeThumbnailUrl } from '@cio/utils';
 import type { LandingHeroVideo } from '@cio/ui/custom/org-landing-page';
 import type { THeroVideo, TPublicHeroVideo } from '@cio/utils/validation/media';
 import { mintHlsCookie, resolveHlsUrl } from '$features/course/components/lesson/video/hls-playback';
+import { libraryAssetCache } from '$features/media/api/library-asset-cache.svelte';
 import { presignApi } from '$features/course/api/presign.svelte';
 import { t } from '$lib/utils/functions/translations';
 
@@ -10,9 +11,7 @@ type PickedVideo = THeroVideo & { watchEnforced?: boolean };
 function youtubeThumbnail(link: string): string | null {
   if (!isValidYoutubeUrl(link)) return null;
 
-  const videoId = getYoutubeVideoId(link);
-
-  return videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : null;
+  return youtubeThumbnailUrl(link);
 }
 
 function isHlsLink(video: THeroVideo): boolean {
@@ -21,6 +20,9 @@ function isHlsLink(video: THeroVideo): boolean {
 
 /** The poster to show for a stored hero video, if it has one. */
 export function getHeroVideoThumbnail(video: THeroVideo): string | null {
+  const assetThumbnail = video.assetId ? libraryAssetCache.get(video.assetId)?.thumbnailUrl : undefined;
+  if (assetThumbnail) return assetThumbnail;
+
   const storedThumbnail = video.metadata?.thumbnailUrl;
   if (typeof storedThumbnail === 'string' && storedThumbnail) return storedThumbnail;
 
@@ -56,6 +58,7 @@ export function previewLandingHeroVideo(video: THeroVideo | null | undefined): L
 
   const hls = video.type === 'upload' && isHlsLink(video);
   const assetId = video.assetId;
+  if (assetId) libraryAssetCache.ensureLoaded(assetId);
   const url = hls ? resolveHlsUrl(video.link) : video.link;
   const onBeforeHlsLoad = hls && assetId ? () => mintHlsCookie(assetId) : undefined;
   const resolveUrl = !hls && uploadKey ? () => presignUploadLink(uploadKey) : undefined;

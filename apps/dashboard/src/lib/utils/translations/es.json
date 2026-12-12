@@ -4685,6 +4685,7 @@
       "slot_middle": "Medio",
       "slot_end": "Fin",
       "none_generated_warning": "Aún no se han generado miniaturas. Intente regenerar o cargar una imagen personalizada.",
+      "none_generated_upload_only": "Las miniaturas solo se generan para videos subidos. Sube una imagen personalizada en su lugar.",
       "upload_custom": "Subir miniatura personalizada",
       "custom_selected_hint": "La carga personalizada se guardará cuando guarde su selección.",
       "custom_preview_alt": "Vista previa en miniatura personalizada",

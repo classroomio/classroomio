@@ -1679,6 +1679,7 @@
       "slot_middle": "Mezzo",
       "slot_end": "FINE",
       "none_generated_warning": "Nessuna miniatura ancora generata. Prova a rigenerare o caricare un'immagine personalizzata.",
+      "none_generated_upload_only": "Le miniature vengono generate solo per i video caricati. Carica invece un'immagine personalizzata.",
       "upload_custom": "Carica miniatura personalizzata",
       "custom_selected_hint": "Il caricamento personalizzato verrà salvato quando salvi la selezione.",
       "custom_preview_alt": "Anteprima in miniatura personalizzata",

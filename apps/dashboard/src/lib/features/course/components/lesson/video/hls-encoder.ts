@@ -880,9 +880,14 @@ async function extractAndUploadThumbnails(input: {
       const body = await response.json();
       if ('success' in body && body.success && body.url) {
         candidates.push({ url: body.url, score });
+      } else {
+        Sentry.captureMessage('HLS thumbnail upload was rejected', {
+          level: 'warning',
+          extra: { fileName, status: response.status }
+        });
       }
     } catch (error) {
-      console.warn('Thumbnail upload failed', error);
+      Sentry.captureException(error, { tags: { stage: 'thumbnail' }, extra: { fileName } });
     }
     index += 1;
   }

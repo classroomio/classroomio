@@ -100,7 +100,6 @@ export function mapAssetToLessonVideo(
   metadata?: {
     title?: string;
     description?: string;
-    thumbnailUrl?: string;
     duration?: number;
     aspectRatio?: string;
     createdAt?: string;
@@ -116,7 +115,6 @@ export function mapAssetToLessonVideo(
     metadata: {
       title: asset.title ?? undefined,
       description: asset.description ?? undefined,
-      thumbnailUrl: asset.thumbnailUrl ?? undefined,
       duration: asset.durationSeconds ?? undefined,
       aspectRatio: asset.aspectRatio ?? undefined,
       createdAt: asset.createdAt ?? undefined,
