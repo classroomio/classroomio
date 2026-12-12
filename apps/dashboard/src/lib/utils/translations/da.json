@@ -1532,6 +1532,7 @@
           "title": "Certifikatanmodninger",
           "description": "Studerende, der bad om dette kursus' certifikat, mens det ikke var tilgængeligt.",
           "view": "Se anmodninger",
+          "count": "{count} certifikatanmodninger",
           "empty": "Ingen studerende har anmodet om et certifikat endnu.",
           "reason_plan": "Gratisplan",
           "reason_disabled": "Certifikater slået fra",

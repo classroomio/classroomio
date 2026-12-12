@@ -1532,6 +1532,7 @@
           "title": "Prośby o certyfikat",
           "description": "Uczniowie, którzy poprosili o certyfikat tego kursu, gdy był niedostępny.",
           "view": "Zobacz prośby",
+          "count": "Prośby o certyfikat: {count}",
           "empty": "Żaden uczeń nie poprosił jeszcze o certyfikat.",
           "reason_plan": "Plan darmowy",
           "reason_disabled": "Certyfikaty wyłączone",
