@@ -1,5 +1,6 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
+  import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import * as UnderlineTabs from '@cio/ui/custom/underline-tabs';
   import { currentOrgPath } from '$lib/utils/store/org';
@@ -28,7 +29,9 @@
   function handleTabChange(value: string) {
     const nextTab = tabs.find((tab) => tab.value === value);
     if (!nextTab || value === currentTab) return;
-    goto($currentOrgPath + nextTab.href);
+    const orgBasePath = $currentOrgPath !== '#' ? $currentOrgPath : page.params.slug ? `/org/${page.params.slug}` : '';
+    if (!orgBasePath) return;
+    goto(resolve(`${orgBasePath}${nextTab.href}`, {}));
   }
 </script>
 
