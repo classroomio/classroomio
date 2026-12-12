@@ -171,6 +171,7 @@ A booking that took place is not a pass. A no-show or a fail leaves the item inc
 - A new booking scan. Do not widen the `LIVE_CLASS` scan. Each run does two things:
   - Sends reminders for upcoming bookings, idempotent per booking, recipient, reminder kind and `starts_at`. Including the start time means a rescheduled booking gets reminders for its new time, and the old time's reminders are never sent twice.
   - Moves ended bookings whose submission is still In progress to Submitted, and sends the "new submission to grade" notification. It is idempotent on the submission's state, so a missed run is picked up by the next one.
+  - The notification is tracked separately from the state change: `booking_attendee.grader_notified_at` is set only after the notification is queued. Each run also picks up Submitted check-ins where it is still empty, so a send that fails after the state change is retried by the next run.
 
 ### FR-6: Result
 
@@ -183,7 +184,7 @@ A booking that took place is not a pass. A no-show or a fail leaves the item inc
 
 ### FR-7: Learner states
 
-The item shows exactly one of: "Book your check-in", "Booked for <time>" (with reschedule and cancel), "Waiting for your instructor's result", "Passed" ("Attended" in attendance mode), "Didn't attend, book again", "Not passed, book again", "Not passed, available again on <date>", "Not passed, ask your instructor to reopen".
+The item shows exactly one of: "Book your check-in", "Check-in passed, retake the other questions", "Booked for <time>" (with reschedule and cancel), "Waiting for your instructor's result", "Passed" ("Attended" in attendance mode), "Didn't attend, book again", "Not passed, book again", "Not passed, available again on <date>", "Not passed, ask your instructor to reopen".
 
 ### FR-8: Public API and MCP parity
 
@@ -228,6 +229,7 @@ booking_attendee                                     -- one learner in that meet
   id, booking_id, attendee_profile_id,
   status ('booked' | 'cancelled' | 'attended' | 'no_show'),
   submission_id,
+  grader_notified_at timestamptz,                    -- null until graders were notified
   cancelled_by, cancelled_at, created_at, updated_at
   unique (booking_id, attendee_profile_id)
 ```
@@ -247,6 +249,7 @@ Today the `passed` rule cannot work for a check-in unchanged. `submissionMeetsCo
 - If the exercise also has questions with points, their score must also reach `passThreshold`, measured against those questions' points only.
 - If the check-in is the only question, the check-in result alone decides.
 - A failed or missed check-in keeps the exercise incomplete, whatever the other questions score.
+- **Check-in passed, other questions below `passThreshold`:** the learner retakes the other questions without booking again. The retake creates a new submission that carries the passed (or attended) check-in result forward, so only the scored questions are graded again. The check-in's `maxAttempts` counts check-in attempts only.
 - Exercises without a check-in question are unchanged.
 
 ### Layering
