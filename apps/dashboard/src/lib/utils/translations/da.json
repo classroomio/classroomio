@@ -1524,8 +1524,8 @@
         "request_description": "Din underviser har ikke aktiveret certifikatet for dette kursus. Anmod om det, så giver vi dem besked.",
         "request_button": "Anmod om certifikat",
         "requested_button": "Anmodet",
-        "requested_description": "Du har anmodet om dette certifikat. Din organisations administratorer har fået besked.",
-        "request_success": "Certifikat anmodet. Din organisations administratorer har fået besked.",
+        "requested_description": "Du har anmodet om dette certifikat. Din underviser har fået besked.",
+        "request_success": "Certifikat anmodet. Din underviser har fået besked.",
         "request_error": "Kunne ikke anmode om certifikatet. Prøv igen.",
         "requests_load_error": "Kunne ikke indlæse certifikatanmodninger.",
         "requests": {

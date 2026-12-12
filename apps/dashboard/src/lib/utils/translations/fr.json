@@ -1524,8 +1524,8 @@
         "request_description": "Votre formateur n'a pas activé le certificat de ce cours. Demandez-le et nous le lui ferons savoir.",
         "request_button": "Demander le certificat",
         "requested_button": "Demandé",
-        "requested_description": "Vous avez demandé ce certificat. Les administrateurs de votre organisation ont été prévenus.",
-        "request_success": "Certificat demandé. Les administrateurs de votre organisation ont été prévenus.",
+        "requested_description": "Vous avez demandé ce certificat. Votre formateur a été prévenu.",
+        "request_success": "Certificat demandé. Votre formateur a été prévenu.",
         "request_error": "Impossible de demander le certificat. Veuillez réessayer.",
         "requests_load_error": "Impossible de charger les demandes de certificat.",
         "requests": {
