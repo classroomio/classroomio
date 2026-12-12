@@ -13,16 +13,9 @@ import { getActiveOrganizationPlan } from '@cio/db/queries/organization';
 
 import { AppError } from '@cio/utils/errors';
 import { startOfCurrentMonthUtc as startOfCurrentMonth } from '@cio/utils/functions';
+import { getPlanEntitlements } from '@cio/utils/plans';
 
 import { capturePlanLimitReached } from '../posthog';
-
-// ─── Plan-Based Token Allowances ─────────────────────────────────────────────
-
-const PLAN_TOKEN_ALLOWANCES: Record<string, number> = {
-  BASIC: 500_000,
-  EARLY_ADOPTER: 3_000_000,
-  ENTERPRISE: 15_000_000
-};
 
 // ─── Model Cost Multipliers ───────────────────────────────────────────────────
 
@@ -49,13 +42,13 @@ async function getPlanAllowance(orgId: string): Promise<{ planName: string; allo
   const activePlan = await getActiveOrganizationPlan(orgId);
 
   if (!activePlan || !activePlan.planName) {
-    return { planName: 'BASIC', allowance: PLAN_TOKEN_ALLOWANCES.BASIC };
+    return { planName: 'BASIC', allowance: getPlanEntitlements('BASIC').aiTokens };
   }
 
   const planName = activePlan.planName;
   const payload = activePlan.payload as Record<string, unknown> | null;
   const customAllowance = payload?.aiTokenAllowance as number | undefined;
-  const allowance = customAllowance ?? PLAN_TOKEN_ALLOWANCES[planName] ?? 0;
+  const allowance = customAllowance ?? getPlanEntitlements(planName).aiTokens;
 
   return { planName, allowance };
 }

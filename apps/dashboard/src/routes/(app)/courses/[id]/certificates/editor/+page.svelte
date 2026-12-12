@@ -4,7 +4,7 @@
   import { Spinner } from '@cio/ui/base/spinner';
   import { t } from '$lib/utils/functions/translations';
   import { courseApi } from '$features/course/api';
-  import { isFreePlan } from '$lib/utils/store/org';
+  import { canUseCertificates } from '$lib/utils/store/org';
   import { profile } from '$lib/utils/store/user';
   import {
     CertificateEditorModal,
@@ -123,7 +123,7 @@
       backHref={resolve('/courses/[id]/certificates', { id: courseId })}
       {initialDesign}
       onSave={handleSave}
-      isFreePlan={$isFreePlan}
+      locked={!$canUseCertificates}
       onDownloadPdf={handleDownloadPdf}
       onDownloadPng={handleDownloadPng}
       onPrint={handlePrint}

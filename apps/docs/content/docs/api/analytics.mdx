@@ -122,7 +122,7 @@ curl "https://api.classroomio.com/public-api/v1/cohorts/22222222-2222-4222-8222-
 
 ### The effective range and freshness
 
-Queries and snapshots report the range actually used. The Free plan reads at most the last 7 days, so `meta.range` (queries) and each widget's spec range (snapshots) may be narrower than requested. Results are cached per scope and spec hash for 30 seconds (60 seconds for the organization); a query or students search with free-text `search` bypasses the cache. For queries, `meta.generatedAt` says when the result was computed and `meta.cached` says whether it came from the cache. For snapshots, `generatedAt` says when the snapshot was assembled, not when its cached widget results were computed.
+Queries and snapshots report the range actually used. The Free and Starter plans read at most the last 7 days, so `meta.range` (queries) and each widget's spec range (snapshots) may be narrower than requested. Results are cached per scope and spec hash for 30 seconds (60 seconds for the organization); a query or students search with free-text `search` bypasses the cache. For queries, `meta.generatedAt` says when the result was computed and `meta.cached` says whether it came from the cache. For snapshots, `generatedAt` says when the snapshot was assembled, not when its cached widget results were computed.
 
 ## Marketing
 

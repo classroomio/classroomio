@@ -12,6 +12,11 @@
   import { currentOrg, currentOrgPath, currentOrgPlan } from '$lib/utils/store/org';
 
   import { PUBLIC_IS_SELFHOSTED } from '$env/static/public';
+  import { accountApi } from '$features/account/api/account.svelte';
+  import CreateWorkspaceDialog from '$features/account/components/create-workspace-dialog.svelte';
+  import type { AccountWorkspace } from '$features/account/utils/types';
+  import { openCreatedWorkspace } from '$features/org/utils/org-navigation';
+  import { openUpgradeModal } from '$lib/utils/store/upgrade-modal';
   import OrgSwitcherMenu from './org-switcher-menu.svelte';
 
   const sidebar = useSidebar();
@@ -26,6 +31,25 @@
   let { variant = 'sidebar' }: Props = $props();
 
   const currentPlanName = $derived($currentOrgPlan?.planName || 'Free');
+
+  let isCreateWorkspaceOpen = $state(false);
+
+  async function handleAddOrganization() {
+    if (!accountApi.limits) {
+      await accountApi.listWorkspaces();
+    }
+
+    if (accountApi.limits?.canCreate) {
+      isCreateWorkspaceOpen = true;
+      return;
+    }
+
+    openUpgradeModal();
+  }
+
+  function handleWorkspaceCreated(workspace: AccountWorkspace) {
+    openCreatedWorkspace(workspace.siteName);
+  }
 </script>
 
 {#if isSelfHosted}
@@ -87,7 +111,7 @@
       side={sidebar.isMobile ? 'bottom' : 'right'}
       sideOffset={4}
     >
-      <OrgSwitcherMenu />
+      <OrgSwitcherMenu onAddOrganization={handleAddOrganization} />
     </DropdownMenu.Content>
   </DropdownMenu.Root>
 {:else}
@@ -132,9 +156,13 @@
           side={sidebar.isMobile ? 'bottom' : 'right'}
           sideOffset={4}
         >
-          <OrgSwitcherMenu />
+          <OrgSwitcherMenu onAddOrganization={handleAddOrganization} />
         </DropdownMenu.Content>
       </DropdownMenu.Root>
     </Sidebar.MenuItem>
   </Sidebar.Menu>
+{/if}
+
+{#if !isSelfHosted}
+  <CreateWorkspaceDialog bind:open={isCreateWorkspaceOpen} onCreated={handleWorkspaceCreated} />
 {/if}

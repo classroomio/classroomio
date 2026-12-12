@@ -45,7 +45,8 @@ vi.mock('@cio/db/queries/organization', () => ({
   selectOrganizationMemberByOrgAndNormalizedEmail: vi.fn(),
   selectOrganizationMemberByOrgAndProfile: vi.fn(),
   setLinkInviteRevoked: vi.fn(),
-  updateOrganizationMemberById: vi.fn()
+  updateOrganizationMemberById: vi.fn(),
+  listPendingTeamMemberInviteEmails: vi.fn(async () => [])
 }));
 
 vi.mock('@cio/db/queries/course', () => ({ getCourseGroupIds: vi.fn() }));
@@ -70,6 +71,7 @@ vi.mock('@cio/core/config/dashboard-url', () => ({
   buildTeamInviteLink: vi.fn((token: string) => `https://app.test/invite/${encodeURIComponent(token)}`),
   buildOrgInviteLink: vi.fn((token: string) => `https://app.test/invite/${encodeURIComponent(token)}`)
 }));
+vi.mock('@api/services/organization/team-limit', () => ({ assertTeamMemberCapacityOrThrow: vi.fn() }));
 vi.mock('@api/services/organization/student-limit', () => ({
   assertStudentCapacityOrThrow: vi.fn(),
   buildStudentMilestoneNotification: vi.fn(() => null),

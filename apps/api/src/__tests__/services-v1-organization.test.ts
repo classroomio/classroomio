@@ -1,14 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@cio/db/queries/organization', () => ({
+  getActiveOrganizationPlan: vi.fn(),
   getOrganizationById: vi.fn(),
   getOrganizationMemberRoleId: vi.fn()
 }));
 vi.mock('@api/services/organization', () => ({ updateOrg: vi.fn() }));
+vi.mock('@api/services/organization/usage-limits', () => ({ getOrganizationUsageLimits: vi.fn() }));
 
 import { ROLE } from '@cio/utils/constants';
-import { getOrganizationById, getOrganizationMemberRoleId } from '@cio/db/queries/organization';
+import {
+  getActiveOrganizationPlan,
+  getOrganizationById,
+  getOrganizationMemberRoleId
+} from '@cio/db/queries/organization';
 import { updateOrg } from '@api/services/organization';
+import { getOrganizationUsageLimits } from '@api/services/organization/usage-limits';
 import {
   getPublicApiOrganizationService,
   updatePublicApiOrganizationService
@@ -28,18 +35,29 @@ const storedOrg = {
   customization: { dashboard: { bannerText: 'hi' } }
 };
 
+const usageLimits = {
+  students: { used: 12, limit: 200 },
+  teamMembers: { used: 1, limit: 2 },
+  academies: { used: 1, limit: 1 },
+  templates: { used: 0, limit: null }
+};
+
 const publicOrg = {
   id: ORG_ID,
   name: 'Acme Academy',
   siteName: 'acme',
   avatarUrl: 'https://cdn.example.com/logo.png',
-  theme: 'blue'
+  theme: 'blue',
+  planName: 'STARTER',
+  limits: usageLimits
 };
 
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(getOrganizationMemberRoleId).mockResolvedValue(ROLE.ADMIN);
   vi.mocked(getOrganizationById).mockResolvedValue(storedOrg as never);
+  vi.mocked(getActiveOrganizationPlan).mockResolvedValue({ planName: 'STARTER' } as never);
+  vi.mocked(getOrganizationUsageLimits).mockResolvedValue(usageLimits as never);
   vi.mocked(updateOrg).mockImplementation(async (_orgId, data) => ({ ...storedOrg, ...data }) as never);
 });
 

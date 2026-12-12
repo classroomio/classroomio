@@ -261,7 +261,8 @@ export async function encodeAndUploadHls(opts: EncodeAndUploadOptions): Promise<
     });
     const initBody = await init.json();
     if (!('success' in initBody) || !initBody.success) {
-      throw new HlsEncoderError('encode_failed', 'Failed to init HLS asset');
+      const serverMessage = 'error' in initBody && typeof initBody.error === 'string' ? initBody.error : null;
+      throw new HlsEncoderError('encode_failed', serverMessage ?? 'Failed to init HLS asset');
     }
     const { assetId } = initBody.data;
     reservedAssetId = assetId;

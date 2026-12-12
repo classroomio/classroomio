@@ -713,9 +713,13 @@
     "download_course": "Nâng cấp để tải xuống khóa học",
     "required": "Yêu cầu nâng cấp",
     "enterprise_required": "Tính năng này yêu cầu gói Enterprise.",
-    "public_api_required": "Nâng cấp lên Early Adopter hoặc Enterprise để truy cập API công khai.",
+    "public_api_required": "Nâng cấp để truy cập API công khai.",
     "unlock_field": "Nâng cấp để mở khóa cài đặt này",
-    "webhooks_required": "Nâng cấp lên Early Adopter hoặc Enterprise để sử dụng webhook."
+    "webhooks_required": "Nâng cấp để sử dụng webhook.",
+    "zapier_required": "Nâng cấp để kết nối Zapier.",
+    "storage_full": "Tệp này không vừa với {limit} dung lượng lưu trữ của bạn. Hãy nâng cấp gói hoặc xóa bớt nội dung đa phương tiện để giải phóng dung lượng.",
+    "learning_paths": "Lộ trình học tập có trong gói Growth trở lên. Nâng cấp để tạo và chỉnh sửa lộ trình.",
+    "unlock_with_plan": "Nâng cấp lên {plan} để mở khóa"
   },
   "student_progress": {
     "courses": "Khóa học",
@@ -4282,6 +4286,7 @@
         "save": "Lưu",
         "your_domain": "Tên miền của bạn",
         "custom_domain_error": "Bạn không thể thêm miền cấp cao nhất làm miền tùy chỉnh. Thay vào đó, hãy sử dụng tên miền phụ như 'courses.[yourwebsite].com' hoặc 'www.[yourwebsite].com'.",
+        "plan_required": "Tên miền tùy chỉnh yêu cầu gói Growth trở lên.",
         "custom_domain_not_classroomio": "Tên miền không thể chứa 'classroomio'",
         "custom_domain_success": "Đã thêm miền tùy chỉnh thành công",
         "dns_description": "Đặt bản ghi sau trên nhà cung cấp DNS của bạn để tiếp tục:",
@@ -4450,7 +4455,7 @@
       "heading": "Kế hoạch nâng cấp",
       "thanks": "Cảm ơn sự hỗ trợ của bạn",
       "plan": "Gói của bạn đi kèm với các đặc quyền và lợi ích thú vị, bao gồm quyền truy cập vào tất cả các tính năng trong tương lai mà chúng tôi sẽ phát hành.",
-      "save": "Tiết kiệm 2 tháng",
+      "save": "Tiết kiệm 50%",
       "close": "Đóng",
       "learn": "Tìm hiểu thêm",
       "month": "tháng",
@@ -4466,6 +4471,23 @@
         "title_closing": "Giá thấp có chủ đích. Sắp đóng.",
         "body": "Chúng tôi giữ ClassroomIO ở mức giá phải chăng vì chúng tôi xây dựng nó cùng khách hàng, không chỉ dành cho họ. Hãy chốt mức giá hôm nay trước {date}. Sau đó, gói Early Adopter sẽ đóng và giá mới sẽ được áp dụng.",
         "link": "Đọc lý do chúng tôi làm vậy"
+      },
+      "plan_active": "Bạn hiện đang dùng gói {plan}.",
+      "cta": {
+        "upgrade": "Nâng cấp",
+        "switch": "Chuyển sang {plan}",
+        "current": "Gói hiện tại",
+        "unavailable": "Sắp ra mắt",
+        "admin_only": "Chỉ quản trị viên mới có thể đổi gói",
+        "contact": "Liên hệ với chúng tôi"
+      },
+      "early_adopter_switch": {
+        "title": "Rời gói Early Adopter?",
+        "body": "Chuyển sang {plan} sẽ kết thúc vĩnh viễn gói Early Adopter của bạn. Mọi quyền lợi Early Adopter mà {plan} không có sẽ dừng khi bạn chuyển, và bạn không thể chuyển lại.",
+        "billing_change": "Gói đăng ký hiện tại của bạn chuyển sang {plan}, nên bạn chỉ bị tính phí một lần.",
+        "billing_checkout": "Sau khi đăng ký, hãy hủy gói đăng ký Early Adopter trong phần thanh toán để không bị tính phí hai lần.",
+        "cancel": "Giữ Early Adopter",
+        "confirm": "Chuyển sang {plan}"
       }
     },
     "plan_names": {
@@ -4497,7 +4519,7 @@
     "compliance": "Tuân thủ",
     "cohorts": "Nhóm học tập",
     "upgrade_now": "Nâng cấp ngay bây giờ",
-    "upgrade_label": "Nâng cấp",
+    "upgrade_to_plan": "Nâng cấp lên {plan}",
     "upgrade_count": "{studentCount}/{studentLimit}",
     "upgrade_students": "{studentCount} trong số {studentLimit} sinh viên",
     "upgrade_left": "còn {count}",
@@ -4747,6 +4769,19 @@
         "warning": "Thanh toán gần nhất của bạn đã thất bại. Hãy cập nhật phương thức thanh toán trước {date} để tiếp tục ghi danh học viên mới.",
         "blocked": "Thanh toán gần nhất của bạn đã thất bại nên học viên mới không thể ghi danh. Hãy cập nhật phương thức thanh toán để tiếp tục ghi danh.",
         "action": "Cập nhật phương thức thanh toán"
+      },
+      "current_plan": "Gói hiện tại: {plan}",
+      "legacy_plan": "Early Adopter là gói cũ. Bạn vẫn giữ gói này cùng mọi quyền lợi miễn là gói đăng ký còn hoạt động.",
+      "change_plan": "Đổi gói",
+      "upgrade": "Nâng cấp",
+      "usage": {
+        "heading": "Mức sử dụng",
+        "students": "Học viên",
+        "team_members": "Thành viên nhóm",
+        "academies": "Học viện",
+        "storage": "Dung lượng lưu trữ",
+        "of_limit": "{used} / {limit}",
+        "unlimited": "{used} / không giới hạn"
       },
       "page_subtitle": "Gói của bạn, cổng thanh toán và cách bạn thanh toán cho ClassroomIO."
     },
@@ -5383,7 +5418,9 @@
           "description": "{count, plural, =1 {{email} sẽ mất} other {# thành viên này sẽ mất}} quyền truy cập tổ chức này ngay lập tức. Bạn có thể mời lại sau.",
           "confirm": "Xóa"
         }
-      }
+      },
+      "seats": "({used} trên {limit} thành viên)",
+      "seats_left": "{count, plural, =0 {Không còn chỗ trống} other {Còn # chỗ}}"
     },
     "ai_credits": {
       "sub_title": "Tín dụng AI",
@@ -6140,7 +6177,7 @@
       "create_zap": "Tạo một Zap",
       "upgrade": {
         "title": "Nâng cấp để kết nối Zapier",
-        "description": "Kết nối ClassroomIO với Zapier yêu cầu gói Early Adopter hoặc Enterprise.",
+        "description": "Gói hiện tại của bạn không bao gồm Zapier. Nâng cấp để kết nối ClassroomIO với hàng nghìn ứng dụng.",
         "cta": "Nâng cấp gói"
       },
       "error": {
@@ -6947,8 +6984,8 @@
       "page_description": "Quản lý không gian làm việc trong tài khoản của bạn. Không gian làm việc chia sẻ một gói đăng ký và mức sử dụng chung.",
       "create_cta": "Tạo không gian làm việc",
       "create_cta_used": "{used} trong số {allowance} đã sử dụng",
-      "create_cta_disabled_limit": "Bạn đã đạt đến giới hạn {allowance}-không gian làm việc. Liên hệ với chúng tôi để mở rộng.",
-      "create_cta_disabled_upgrade": "Đa không gian làm việc là một tính năng của Doanh nghiệp.",
+      "create_cta_disabled_limit": "Bạn đã dùng hết {allowance} không gian làm việc trong gói của mình.",
+      "create_cta_disabled_upgrade": "Nâng cấp gói để thêm không gian làm việc.",
       "upgrade_link": "Nâng cấp",
       "primary_badge": "Chính",
       "delete_action": "Xóa",
@@ -6969,7 +7006,8 @@
       "other_organizations": "Các tổ chức khác",
       "learning": "Học tập",
       "add_organization": "Thêm tổ chức",
-      "current": "Tổ chức hiện tại"
+      "current": "Tổ chức hiện tại",
+      "academies_used": "{used}/{allowance}"
     }
   },
   "aiTutor": {
@@ -8436,9 +8474,9 @@
         "label": "Cho phép {client} thực hiện thay đổi",
         "description": "Tắt tính năng này để truy cập chỉ đọc. {client} vẫn có thể đọc dữ liệu và chạy trình kích hoạt nhưng không thể thêm, thay đổi hoặc xóa bất kỳ nội dung nào."
       },
-      "plan_required": "Nâng cấp lên gói Early Adopter để kết nối ứng dụng này",
+      "plan_required": "Nâng cấp để kết nối ứng dụng này",
       "no_eligible_title": "Không có không gian làm việc đủ điều kiện",
-      "no_eligible_description": "Không không gian làm việc nào của bạn có gói bao gồm ứng dụng này. Hãy nâng cấp một không gian làm việc lên Early Adopter hoặc Enterprise rồi thử lại."
+      "no_eligible_description": "Không có không gian làm việc nào của bạn dùng gói bao gồm ứng dụng này. Hãy nâng cấp một không gian làm việc rồi thử lại."
     },
     "error": {
       "generic": "Đã xảy ra lỗi. Vui lòng thử lại.",

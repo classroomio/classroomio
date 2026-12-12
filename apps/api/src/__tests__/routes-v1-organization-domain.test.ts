@@ -170,7 +170,11 @@ describe('public API organization domain', () => {
   });
 
   it.each([
-    ['UPGRADE_REQUIRED', new AppError('Custom domains require a paid plan', ErrorCodes.UPGRADE_REQUIRED, 403), 403],
+    [
+      'UPGRADE_REQUIRED',
+      new AppError('Custom domains require the Growth plan or higher', ErrorCodes.UPGRADE_REQUIRED, 403),
+      403
+    ],
     ['CONFLICT', new AppError('Remove a.example.com first', ErrorCodes.CONFLICT, 409), 409],
     ['CUSTOM_DOMAIN_TAKEN', new AppError('Taken', ErrorCodes.CUSTOM_DOMAIN_TAKEN, 409), 409],
     ['CUSTOM_DOMAIN_UNAVAILABLE', new AppError('Not set up', ErrorCodes.CUSTOM_DOMAIN_UNAVAILABLE, 409), 409]

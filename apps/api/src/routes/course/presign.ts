@@ -12,6 +12,8 @@ import {
 } from '@cio/core/utils/s3';
 
 import { Hono } from '@api/utils/hono';
+import { ROLE } from '@cio/utils/constants';
+import { assertStorageCapacityOrThrow } from '@cio/core/services/assets/storage-limit';
 import { authMiddleware } from '@api/middlewares/auth';
 import { findUnauthorizedDownloadKeys, resolveUploadOrganizationId } from '@api/middlewares/presign-auth';
 import { generateFileKey } from '@cio/core/utils/upload';
@@ -19,6 +21,10 @@ import { AppError, ErrorCodes } from '@api/utils/errors';
 import { MAX_DOCUMENT_SIZE, MAX_FILE_SIZE } from '@api/constants/upload';
 import type { Context } from 'hono';
 import { isFileTypeAllowed, normalizeAcceptedFileTypes } from '@cio/utils/file-upload';
+
+const PresignUploadForbiddenResponse = {
+  description: "The organization has reached its plan's storage limit (STORAGE_LIMIT_REACHED)"
+};
 
 const PresignForbiddenResponse = {
   description: 'One or more requested keys belong to an organization the caller is not a member of'
@@ -47,6 +53,21 @@ function assertPresignFileSizeWithinLimit(fileSize: number | undefined, maxBytes
   if (fileSize != null && fileSize > maxBytes) {
     throw new AppError(`File size exceeds maximum of ${maxBytes / 1024 / 1024}MB`, 'FILE_TOO_LARGE', 413);
   }
+}
+
+/**
+ * Refuses a team member's upload when it would take the organization past its plan storage limit. Students are never
+ * refused: their exercise submissions are not media library assets and do not count toward storage.
+ */
+async function assertTeamUploadWithinStorage(c: Context, fileSize: number | undefined): Promise<void> {
+  const orgId = resolveUploadOrganizationId(c);
+  if (!orgId || !fileSize) return;
+
+  const orgRoles = (c.get('orgRoles') as Record<string, number> | undefined) ?? {};
+  const roleId = orgRoles[orgId];
+  if (roleId !== ROLE.ADMIN && roleId !== ROLE.TUTOR) return;
+
+  await assertStorageCapacityOrThrow(orgId, fileSize);
 }
 
 // Response schemas for OpenAPI documentation
@@ -95,7 +116,7 @@ export const presignRouter = new Hono()
         401: {
           description: 'Unauthorized'
         },
-        403: PresignForbiddenResponse
+        403: PresignUploadForbiddenResponse
       },
       tags: ['Presign']
     }),
@@ -106,6 +127,7 @@ export const presignRouter = new Hono()
       const { fileName, fileType, fileSize } = body;
 
       assertPresignFileSizeWithinLimit(fileSize, MAX_FILE_SIZE);
+      await assertTeamUploadWithinStorage(c, fileSize);
 
       const fileKey = generateFileKey(fileName, resolveUploadOrganizationId(c));
 
@@ -139,7 +161,7 @@ export const presignRouter = new Hono()
         401: {
           description: 'Unauthorized'
         },
-        403: PresignForbiddenResponse
+        403: PresignUploadForbiddenResponse
       },
       tags: ['Presign']
     }),
@@ -162,6 +184,7 @@ export const presignRouter = new Hono()
       }
 
       assertPresignFileSizeWithinLimit(fileSize, MAX_DOCUMENT_SIZE);
+      await assertTeamUploadWithinStorage(c, fileSize);
 
       const fileKey = generateFileKey(fileName, resolveUploadOrganizationId(c));
 

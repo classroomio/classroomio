@@ -7,7 +7,7 @@ last_reviewed: '2026-12-09'
 Organization administrators can see the Zapier connection, disconnect it, resend events that did not reach Zapier, and identify triggers that repeated failures turned off, all from the ClassroomIO dashboard. Re-enabling a disabled trigger happens in Zapier (see below).
 
 :::info[Plan requirement]
-Connecting Zapier requires an Early Adopter or Enterprise plan on ClassroomIO cloud. Administrators on other plans can still review and remove existing connections.
+Connecting Zapier requires the Growth, Scale, Enterprise or Early Adopter plan on ClassroomIO cloud. Administrators on other plans can still review and remove existing connections.
 :::
 
 ![Zapier tab showing the Zapier connection with a Disconnect button, and the embedded Zapier section below it](./images/manage-zapier-connections/overview.webp)
@@ -53,14 +53,15 @@ To reconnect, select **Create a Zap** on the Zapier tab or reconnect ClassroomIO
 
 ## What happens on a plan downgrade
 
-If your organization moves below the Early Adopter plan (for example, switching to the Basic plan):
+{/* SIGN-OFF DECISION (D7): Plan downgrade pauses connections rather than revoking them immediately. Upgrading restores them without reconnecting. */}
+If your organization moves to a plan without Zapier (for example, the Free or Starter plan):
 
 - Connected Zapier accounts are **paused, not deleted**.
 - Requests made by Zapier actions fail with an `UPGRADE_REQUIRED` error.
 - Event trigger deliveries to Zapier are suspended while the plan is ineligible.
 - The Zapier tab shows **Zapier is paused**.
 
-When you upgrade back to Early Adopter or Enterprise, your connections automatically unpause and resume delivering events without requiring you to reconnect accounts or re-configure field mappings in Zapier.
+When you upgrade back to a plan that includes Zapier, your connections automatically unpause and resume delivering events without requiring you to reconnect accounts or re-configure field mappings in Zapier.
 
 ## When an administrator leaves the organization
 
@@ -79,7 +80,7 @@ Refresh tokens expire after 90 days of inactivity. If your Zaps have not made re
 
 ### 403 Forbidden or "Plan doesn't include Zapier"
 
-Zapier requires an active Early Adopter or Enterprise plan on ClassroomIO cloud. Check your subscription under **Settings → Billing**. If the plan was recently downgraded, upgrade to restore integration access.
+Zapier requires an active Growth, Scale, Enterprise or Early Adopter plan on ClassroomIO cloud. Check your subscription under **Settings → Billing**. If the plan was recently downgraded, upgrade to restore integration access.
 
 ### "No student seats left" or a student limit message
 

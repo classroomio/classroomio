@@ -1,3 +1,8 @@
+export const ARFEEN_KHAN_QUOTE =
+  'I’ve built my own platform in the past and then I came across ClassroomIO and actually blew my mind. … I think it’s going to be a winner. Great team, great product, great platform. And just simply great.';
+
+export const ARFEEN_KHAN_CREDENTIALS = ['25+ years in personal transformation', '4,000 coaches worldwide'];
+
 export interface CustomerGridCard {
   company: string;
   tag: string;
@@ -25,7 +30,7 @@ export const CUSTOMER_CARDS: CustomerGridCard[] = [
     company: 'Incredible You',
     tag: 'Partner training',
     title: 'How Incredible You is building a more flexible coaching and certification platform with ClassroomIO',
-    quote: 'I did not want to rebuild logins and progress bars. I wanted to build the part only we can build.',
+    quote: ARFEEN_KHAN_QUOTE,
     image: '/home/images/arfeen-hkan.png',
     person: 'Arfeen Khan',
     role: 'Founder, Incredible You',

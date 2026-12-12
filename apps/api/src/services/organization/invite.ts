@@ -5,6 +5,9 @@ import {
   claimPendingOrganizationInvite,
   createOrganizationInvite,
   createOrganizationMembers,
+  listPendingTeamMemberInviteEmails,
+  selectOrganizationMemberByOrgAndProfile,
+  selectOrganizationMemberByOrgAndNormalizedEmail,
   createLinkInvite,
   getActivePendingOrgInviteForEmail,
   getOrganizationById,
@@ -46,6 +49,7 @@ import { enqueueTransactionalEmail } from '@api/services/jobs';
 import { buildEmailBranding, buildEmailFromName, sanitizeEmailSubject } from '@cio/email';
 import { ensureComplianceEnrollmentRecordsForProfiles } from '../course/compliance';
 import { assertStudentCapacityOrThrow } from './student-limit';
+import { assertTeamMemberCapacityOrThrow } from './team-limit';
 import { scheduleLearningPathProgressSync } from '@api/services/learning-path/progress-sync-jobs';
 import { trackServerEvent, SERVER_EVENTS } from '@cio/tracking';
 import { captureLearnersEnrolled } from '@api/services/product-events';
@@ -198,6 +202,26 @@ const EMPTY_INVITE_ENROLLMENT: TInviteEnrollmentResult = {
   cohortMembers: []
 };
 
+function isTeamRole(roleId: number): boolean {
+  return roleId === ROLE.ADMIN || roleId === ROLE.TUTOR;
+}
+
+async function assertTeamSeatForInviteRole(
+  tx: DbOrTxClient,
+  params: { orgId: string; profileId: string; email: string; inviteRoleId: number }
+): Promise<void> {
+  if (!isTeamRole(params.inviteRoleId)) return;
+
+  const [byProfile, byEmail] = await Promise.all([
+    selectOrganizationMemberByOrgAndProfile(tx, params.orgId, params.profileId),
+    selectOrganizationMemberByOrgAndNormalizedEmail(tx, params.orgId, params.email)
+  ]);
+  const existing = byProfile ?? byEmail;
+  if (existing && isTeamRole(Number(existing.roleId))) return;
+
+  await assertTeamMemberCapacityOrThrow(params.orgId, 1, tx, { includePendingInvites: false });
+}
+
 async function enrollOrganizationInviteUser(
   tx: DbOrTxClient,
   params: {
@@ -268,6 +292,15 @@ async function acceptOrganizationInviteWith(
     }
 
     const alreadyAccepted = status === 'ACCEPTED';
+    if (!alreadyAccepted) {
+      await assertTeamSeatForInviteRole(tx, {
+        orgId: row.invite.organizationId,
+        profileId: user.id,
+        email: normalizedEmail,
+        inviteRoleId: row.invite.roleId
+      });
+    }
+
     const binding = await bindProfileInOrg(tx, {
       orgId: row.invite.organizationId,
       profileId: user.id,
@@ -449,6 +482,12 @@ export async function inviteTeamMembers(
   }
 
   const newEmails = normalizedEmails.filter((email) => !membersByEmail.has(email));
+  await db.transaction(async (transaction) => {
+    const pendingInviteEmails = new Set(await listPendingTeamMemberInviteEmails(orgId, transaction));
+    const seatsNeeded = normalizedEmails.filter((email) => !pendingInviteEmails.has(email)).length;
+    await assertTeamMemberCapacityOrThrow(orgId, seatsNeeded, transaction);
+  });
+
   if (newEmails.length > 0) {
     const newMembers = newEmails.map((email) => ({ organizationId: orgId, email, roleId, verified: false }));
     let createdMembers;
@@ -756,6 +795,13 @@ export async function acceptLinkInvite(token: string, user: TAuthUser, context: 
     if (row.invite.isRevoked) {
       throw new AppError('This invite link has been disabled', ErrorCodes.UNAUTHORIZED, 403);
     }
+
+    await assertTeamSeatForInviteRole(tx, {
+      orgId: row.invite.organizationId,
+      profileId: user.id,
+      email: normalizedEmail,
+      inviteRoleId: row.invite.roleId
+    });
 
     const binding = await bindProfileInOrg(tx, {
       orgId: row.invite.organizationId,

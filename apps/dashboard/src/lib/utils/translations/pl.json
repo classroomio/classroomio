@@ -713,9 +713,13 @@
     "download_course": "Uaktualnij, aby pobrać kurs",
     "required": "Wymagana aktualizacja",
     "enterprise_required": "Ta funkcja wymaga planu Enterprise.",
-    "public_api_required": "Uaktualnij do Early Adopter lub Enterprise, aby uzyskać dostęp do publicznego API.",
+    "public_api_required": "Uaktualnij, aby uzyskać dostęp do publicznego API.",
     "unlock_field": "Uaktualnij, aby odblokować to ustawienie",
-    "webhooks_required": "Przejdź na plan Early Adopter lub Enterprise, aby korzystać z webhooków."
+    "webhooks_required": "Uaktualnij, aby korzystać z webhooków.",
+    "zapier_required": "Uaktualnij, aby połączyć Zapier.",
+    "storage_full": "Ten plik nie mieści się w Twoim limicie miejsca na dane ({limit}). Uaktualnij plan lub usuń multimedia, aby zwolnić miejsce.",
+    "learning_paths": "Ścieżki edukacyjne są dostępne w planie Growth i wyższych. Uaktualnij, aby tworzyć i edytować ścieżki.",
+    "unlock_with_plan": "Przejdź na {plan}, aby to odblokować"
   },
   "student_progress": {
     "courses": "Kursy",
@@ -4282,6 +4286,7 @@
         "save": "Zapisz",
         "your_domain": "Twoja domena",
         "custom_domain_error": "Nie możesz dodać domeny najwyższego poziomu jako domeny niestandardowej. Zamiast tego użyj subdomeny, np. „kursy.[twojastrona].com” lub „www.[twojastrona].com”.",
+        "plan_required": "Własne domeny wymagają planu Growth lub wyższego.",
         "custom_domain_not_classroomio": "Domena nie może zawierać „classroomio”",
         "custom_domain_success": "Domena niestandardowa została pomyślnie dodana",
         "dns_description": "Aby kontynuować, ustaw następujący rekord u swojego dostawcy DNS:",
@@ -4450,7 +4455,7 @@
       "heading": "Plan aktualizacji",
       "thanks": "Dziękuję za wsparcie",
       "plan": "Twój plan zapewnia ciekawe korzyści i korzyści, w tym dostęp do wszystkich przyszłych funkcji, które udostępnimy.",
-      "save": "Zaoszczędź 2 miesiące",
+      "save": "Oszczędź 50%",
       "close": "Zamknij",
       "learn": "Dowiedz się więcej",
       "month": "miesiąc",
@@ -4466,6 +4471,23 @@
         "title_closing": "Niska cena celowo. Wkrótce koniec.",
         "body": "Utrzymujemy ClassroomIO w przystępnej cenie, bo budujemy go razem z naszymi klientami, a nie tylko dla nich. Zablokuj dzisiejszą cenę przed {date}. Potem plan Early Adopter zostanie zamknięty i zaczną obowiązywać nowe ceny.",
         "link": "Przeczytaj, dlaczego tak robimy"
+      },
+      "plan_active": "Korzystasz teraz z planu {plan}.",
+      "cta": {
+        "upgrade": "Uaktualnij",
+        "switch": "Przejdź na {plan}",
+        "current": "Obecny plan",
+        "unavailable": "Wkrótce dostępne",
+        "admin_only": "Tylko administratorzy mogą zmienić plan",
+        "contact": "Skontaktuj się z nami"
+      },
+      "early_adopter_switch": {
+        "title": "Zrezygnować z planu Early Adopter?",
+        "body": "Przejście na {plan} na zawsze kończy Twój plan Early Adopter. Korzyści Early Adopter, których {plan} nie obejmuje, przestają działać po zmianie i nie można wrócić do poprzedniego planu.",
+        "billing_change": "Twoja obecna subskrypcja zostanie przeniesiona na {plan}, więc opłata zostanie pobrana tylko raz.",
+        "billing_checkout": "Po wykupieniu subskrypcji anuluj subskrypcję Early Adopter w rozliczeniach, aby nie płacić dwa razy.",
+        "cancel": "Zachowaj Early Adopter",
+        "confirm": "Przejdź na {plan}"
       }
     },
     "plan_names": {
@@ -4497,7 +4519,7 @@
     "compliance": "Zgodność",
     "cohorts": "Kohorty",
     "upgrade_now": "Uaktualnij teraz",
-    "upgrade_label": "Ulepsz",
+    "upgrade_to_plan": "Przejdź na {plan}",
     "upgrade_count": "{studentCount}/{studentLimit}",
     "upgrade_students": "{studentCount} z {studentLimit} uczniów",
     "upgrade_left": "Pozostało {count}",
@@ -4747,6 +4769,19 @@
         "warning": "Ostatnia płatność nie powiodła się. Zaktualizuj metodę płatności przed {date}, aby nadal zapisywać nowych uczniów.",
         "blocked": "Ostatnia płatność nie powiodła się, więc nowi uczniowie nie mogą się zapisać. Zaktualizuj metodę płatności, aby wznowić zapisy.",
         "action": "Zaktualizuj metodę płatności"
+      },
+      "current_plan": "Obecny plan: {plan}",
+      "legacy_plan": "Early Adopter to starszy plan. Zachowujesz go wraz ze wszystkimi korzyściami, dopóki Twoja subskrypcja jest aktywna.",
+      "change_plan": "Zmień plan",
+      "upgrade": "Uaktualnij",
+      "usage": {
+        "heading": "Wykorzystanie",
+        "students": "Studenci",
+        "team_members": "Członkowie zespołu",
+        "academies": "Akademie",
+        "storage": "Miejsce na dane",
+        "of_limit": "{used} z {limit}",
+        "unlimited": "{used} / bez limitu"
       },
       "page_subtitle": "Twój plan, portal rozliczeniowy i sposób płatności za ClassroomIO."
     },
@@ -5383,7 +5418,9 @@
           "description": "{count, plural, =1 {{email} natychmiast traci} other {Ci członkowie (#) natychmiast tracą}} dostęp do tej organizacji. Możesz ich później zaprosić ponownie.",
           "confirm": "Usuń"
         }
-      }
+      },
+      "seats": "({used} z {limit} członków)",
+      "seats_left": "{count, plural, =0 {Brak wolnych miejsc} one {Zostało # miejsce} few {Zostały # miejsca} many {Zostało # miejsc} other {Zostało # miejsca}}"
     },
     "ai_credits": {
       "sub_title": "Kredyty AI",
@@ -6140,7 +6177,7 @@
       "create_zap": "Utwórz Zap",
       "upgrade": {
         "title": "Uaktualnij plan, aby połączyć Zapier",
-        "description": "Połączenie ClassroomIO z Zapier wymaga planu Early Adopter lub Enterprise.",
+        "description": "Twój obecny plan nie obejmuje Zapier. Uaktualnij, aby połączyć ClassroomIO z tysiącami aplikacji.",
         "cta": "Uaktualnij plan"
       },
       "error": {
@@ -6947,8 +6984,8 @@
       "page_description": "Zarządzaj obszarami roboczymi na swoim koncie. Obszary robocze korzystają z jednej subskrypcji i wspólnego użycia.",
       "create_cta": "Utwórz obszar roboczy",
       "create_cta_used": "Wykorzystano {used} z {allowance}",
-      "create_cta_disabled_limit": "Osiągnąłeś limit przestrzeni roboczej {allowance}. Skontaktuj się z nami, aby rozwinąć.",
-      "create_cta_disabled_upgrade": "Wieloprzestrzeń robocza to funkcja korporacyjna.",
+      "create_cta_disabled_limit": "Wykorzystano wszystkie obszary robocze dostępne w Twoim planie ({allowance}).",
+      "create_cta_disabled_upgrade": "Uaktualnij plan, aby dodać więcej obszarów roboczych.",
       "upgrade_link": "Uaktualnij",
       "primary_badge": "Podstawowy",
       "delete_action": "Usuń",
@@ -6969,7 +7006,8 @@
       "other_organizations": "Inne organizacje",
       "learning": "Nauka",
       "add_organization": "Dodaj organizację",
-      "current": "Bieżąca organizacja"
+      "current": "Bieżąca organizacja",
+      "academies_used": "{used}/{allowance}"
     }
   },
   "aiTutor": {
@@ -8436,9 +8474,9 @@
         "label": "Zezwól {client} na wprowadzanie zmian",
         "description": "Wyłącz tę opcję, aby uzyskać dostęp tylko do odczytu. {client} może nadal czytać dane i uruchamiać wyzwalacze, ale nie może niczego dodawać, zmieniać ani usuwać."
       },
-      "plan_required": "Przejdź na plan Early Adopter, aby połączyć tę aplikację",
+      "plan_required": "Uaktualnij, aby połączyć tę aplikację",
       "no_eligible_title": "Brak kwalifikującej się przestrzeni roboczej",
-      "no_eligible_description": "Żadna z Twoich przestrzeni roboczych nie ma planu obejmującego tę aplikację. Uaktualnij ją do Early Adopter lub Enterprise i spróbuj ponownie."
+      "no_eligible_description": "Żaden z Twoich obszarów roboczych nie ma planu obejmującego tę aplikację. Uaktualnij obszar roboczy i spróbuj ponownie."
     },
     "error": {
       "generic": "Coś poszło nie tak. Spróbuj ponownie.",

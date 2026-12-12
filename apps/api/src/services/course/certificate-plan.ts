@@ -1,21 +1,10 @@
-import { env } from '@cio/core/config/env';
+import { orgHasCertificatesEnabled } from '@cio/core/services/organization/plan-features';
 import { getCourseById, getCourseOrganizationId } from '@cio/db/queries';
-import { getActiveOrganizationPlan } from '@cio/db/queries/organization';
 import type { TCourse } from '@cio/db/types';
-import { PLAN } from '@cio/utils/plans';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { toEffectiveCertificateSettings } from './certificate-settings';
 
-/**
- * Free-plan orgs do not get certificates. Self-hosted deployments always have them.
- */
-export async function orgHasCertificatesEnabled(orgId: string): Promise<boolean> {
-  if (env.PUBLIC_IS_SELFHOSTED === 'true') return true;
-
-  const activePlan = await getActiveOrganizationPlan(orgId);
-
-  return Boolean(activePlan && activePlan.planName !== PLAN.BASIC);
-}
+export { orgHasCertificatesEnabled };
 
 /**
  * Server-side twin of the dashboard's free-plan certificate lock. Throws 403 UPGRADE_REQUIRED on the Basic plan.

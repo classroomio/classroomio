@@ -1,5 +1,4 @@
 import { PUBLIC_API_OPENAPI_URL } from '@cio/utils/openapi/public-api';
-import { PLANS } from '@cio/utils/plans';
 import { STATIC_SITE_PAGES, type SitePage } from '$lib/data/site-pages';
 import { UI_FEATURE_AREAS } from '$lib/data/ui-feature-map';
 import { faqs } from '$lib/utils/faqs';
@@ -243,7 +242,6 @@ const LLMS_SECTIONS: ResourceSection[] = [
   {
     heading: 'Product and pricing',
     links: [
-      { title: 'Pricing', path: '/pricing.md', description: 'Plans, prices and included limits as Markdown.' },
       { title: 'Answers', path: '/answers.md', description: 'Frequently asked questions as Markdown.' },
       { title: 'Sitemap', path: '/sitemap.md', description: 'Every public page, grouped by site.' },
       {
@@ -416,30 +414,6 @@ Use this index to find machine-readable documentation and product resources. It 
   ];
 
   return `${header}\n\n${sections.join('\n\n')}\n`;
-}
-
-function formatPlanPrice(plan: (typeof PLANS)[keyof typeof PLANS]): string {
-  const { CURRENCY, MONTHLY, YEARLY } = plan.PRICE;
-  if (Number.isNaN(Number(MONTHLY))) return MONTHLY;
-
-  return `${CURRENCY}${MONTHLY}/month or ${CURRENCY}${YEARLY}/year`;
-}
-
-export function buildPricingMarkdown(): string {
-  const planBlocks = Object.values(PLANS).map((plan) => {
-    const features = plan.FEATURES.map((feature) => `- ${feature}`).join('\n');
-
-    return `## ${plan.NAME}\n\n${plan.DESCRIPTION}\n\n**Price:** ${formatPlanPrice(plan)}\n\n${features}`;
-  });
-
-  return `# ClassroomIO pricing
-
-> Basic is free. Upgrade for more students, higher AI limits, video upload and a custom domain. Canonical page: ${absolute('/pricing')}
-
-${planBlocks.join('\n\n')}
-
-See also: [Answers](${absolute('/answers.md')}), [llms.txt](${absolute('/llms.txt')}).
-`;
 }
 
 export function buildAnswersMarkdown(): string {

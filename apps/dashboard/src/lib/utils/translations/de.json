@@ -713,9 +713,13 @@
     "download_course": "Upgrade zum Download-Kurs",
     "required": "Upgrade erforderlich",
     "enterprise_required": "Für diese Funktion ist ein Enterprise-Plan erforderlich.",
-    "public_api_required": "Upgrade auf Early Adopter oder Enterprise, um auf die öffentliche API zuzugreifen.",
+    "public_api_required": "Führen Sie ein Upgrade durch, um die öffentliche API zu nutzen.",
     "unlock_field": "Führen Sie ein Upgrade durch, um diese Einstellung freizuschalten",
-    "webhooks_required": "Upgraden Sie auf Early Adopter oder Enterprise, um Webhooks zu nutzen."
+    "webhooks_required": "Führen Sie ein Upgrade durch, um Webhooks zu nutzen.",
+    "zapier_required": "Führen Sie ein Upgrade durch, um Zapier zu verbinden.",
+    "storage_full": "Diese Datei passt nicht in Ihren Speicher von {limit}. Aktualisieren Sie Ihren Plan oder löschen Sie Medien, um Platz zu schaffen.",
+    "learning_paths": "Lernpfade sind ab dem Growth-Plan enthalten. Führen Sie ein Upgrade durch, um Pfade zu erstellen und zu bearbeiten.",
+    "unlock_with_plan": "Upgrade auf {plan}, um dies freizuschalten"
   },
   "student_progress": {
     "courses": "Kurse",
@@ -4282,6 +4286,7 @@
         "save": "Speichern",
         "your_domain": "Ihre Domain",
         "custom_domain_error": "Sie können eine Top-Level-Domain nicht als benutzerdefinierte Domain hinzufügen. Verwenden Sie stattdessen eine Subdomain wie „Kurse.[IhreWebsite].com“ oder „www.[IhreWebsite].com“.",
+        "plan_required": "Eigene Domains erfordern den Growth-Plan oder höher.",
         "custom_domain_not_classroomio": "Die Domain darf „classroomio“ nicht enthalten.",
         "custom_domain_success": "Benutzerdefinierte Domäne erfolgreich hinzugefügt",
         "dns_description": "Legen Sie bei Ihrem DNS-Anbieter den folgenden Eintrag fest, um fortzufahren:",
@@ -4450,7 +4455,7 @@
       "heading": "Upgrade-Plan",
       "thanks": "Vielen Dank für Ihre Unterstützung",
       "plan": "Ihr Plan beinhaltet coole Vergünstigungen und Vorteile, einschließlich Zugriff auf alle zukünftigen Funktionen, die wir veröffentlichen.",
-      "save": "Sparen Sie 2 Monate",
+      "save": "50 % sparen",
       "close": "Schließen",
       "learn": "Erfahren Sie mehr",
       "month": "Monat",
@@ -4466,6 +4471,23 @@
         "title_closing": "Bewusst günstig. Bald vorbei.",
         "body": "Wir halten ClassroomIO bezahlbar, weil wir es gemeinsam mit unseren Kunden aufbauen, nicht nur für sie. Sichern Sie sich den heutigen Preis vor dem {date}. Danach wird der Early-Adopter-Tarif geschlossen und neue Preise gelten.",
         "link": "Warum wir das tun"
+      },
+      "plan_active": "Sie nutzen jetzt den Plan {plan}.",
+      "cta": {
+        "upgrade": "Upgrade",
+        "switch": "Zu {plan} wechseln",
+        "current": "Aktueller Plan",
+        "unavailable": "Bald verfügbar",
+        "admin_only": "Nur Administratoren können den Plan ändern",
+        "contact": "Kontaktieren Sie uns"
+      },
+      "early_adopter_switch": {
+        "title": "Early-Adopter-Plan verlassen?",
+        "body": "Mit dem Wechsel zu {plan} endet Ihr Early-Adopter-Plan endgültig. Alle Early-Adopter-Vorteile, die {plan} nicht enthält, entfallen mit dem Wechsel, und Sie können nicht zurückwechseln.",
+        "billing_change": "Ihr aktuelles Abonnement wird auf {plan} umgestellt, sodass Ihnen nur einmal Kosten berechnet werden.",
+        "billing_checkout": "Kündigen Sie nach dem Abschluss Ihr Early-Adopter-Abonnement unter Abrechnung, damit Ihnen nicht doppelt Kosten berechnet werden.",
+        "cancel": "Early Adopter behalten",
+        "confirm": "Zu {plan} wechseln"
       }
     },
     "plan_names": {
@@ -4497,7 +4519,7 @@
     "compliance": "Compliance",
     "cohorts": "Kohorten",
     "upgrade_now": "Jetzt upgraden",
-    "upgrade_label": "Upgrade",
+    "upgrade_to_plan": "Upgrade auf {plan}",
     "upgrade_count": "{studentCount}/{studentLimit}",
     "upgrade_students": "{studentCount} von {studentLimit} Studenten",
     "upgrade_left": "{count} übrig",
@@ -4747,6 +4769,19 @@
         "warning": "Ihre letzte Zahlung ist fehlgeschlagen. Aktualisieren Sie Ihre Zahlungsmethode vor dem {date}, um weiterhin neue Lernende aufnehmen zu können.",
         "blocked": "Ihre letzte Zahlung ist fehlgeschlagen, daher können sich keine neuen Lernenden anmelden. Aktualisieren Sie Ihre Zahlungsmethode, um die Anmeldung wieder zu ermöglichen.",
         "action": "Zahlungsmethode aktualisieren"
+      },
+      "current_plan": "Aktueller Plan: {plan}",
+      "legacy_plan": "Early Adopter ist ein Legacy-Plan. Sie behalten ihn mit allen Vorteilen, solange Ihr Abonnement aktiv bleibt.",
+      "change_plan": "Plan ändern",
+      "upgrade": "Upgrade",
+      "usage": {
+        "heading": "Nutzung",
+        "students": "Studierende",
+        "team_members": "Teammitglieder",
+        "academies": "Akademien",
+        "storage": "Speicher",
+        "of_limit": "{used} von {limit}",
+        "unlimited": "{used} von unbegrenzt"
       },
       "page_subtitle": "Ihr Plan, Abrechnungsportal und wie Sie ClassroomIO bezahlen."
     },
@@ -5383,7 +5418,9 @@
           "description": "{count, plural, =1 {{email} verliert} other {Diese # Mitglieder verlieren}} sofort den Zugriff auf diese Organisation. Du kannst sie später erneut einladen.",
           "confirm": "Entfernen"
         }
-      }
+      },
+      "seats": "({used} von {limit} Mitgliedern)",
+      "seats_left": "{count, plural, =0 {Keine Plätze mehr frei} one {# Platz frei} other {# Plätze frei}}"
     },
     "ai_credits": {
       "sub_title": "KI-Credits",
@@ -6140,7 +6177,7 @@
       "create_zap": "Einen Zap erstellen",
       "upgrade": {
         "title": "Upgrade, um Zapier zu verbinden",
-        "description": "Zum Verbinden von ClassroomIO mit Zapier ist der Plan Early Adopter oder Enterprise erforderlich.",
+        "description": "Ihr aktueller Plan enthält Zapier nicht. Führen Sie ein Upgrade durch, um ClassroomIO mit Tausenden von Apps zu verbinden.",
         "cta": "Plan upgraden"
       },
       "error": {
@@ -6947,8 +6984,8 @@
       "page_description": "Verwalten Sie die Arbeitsbereiche unter Ihrem Konto. Arbeitsbereiche nutzen ein einziges Abonnement und eine gemeinsame Nutzung.",
       "create_cta": "Arbeitsbereich erstellen",
       "create_cta_used": "{used} von {allowance} verwendet",
-      "create_cta_disabled_limit": "Sie haben das {allowance}-Arbeitsbereichslimit erreicht. Kontaktieren Sie uns, um zu expandieren.",
-      "create_cta_disabled_upgrade": "Multi-Workspace ist eine Enterprise-Funktion.",
+      "create_cta_disabled_limit": "Sie haben alle {allowance} Arbeitsbereiche Ihres Plans genutzt.",
+      "create_cta_disabled_upgrade": "Aktualisieren Sie Ihren Plan, um weitere Arbeitsbereiche hinzuzufügen.",
       "upgrade_link": "Upgrade",
       "primary_badge": "Primär",
       "delete_action": "Löschen",
@@ -6969,7 +7006,8 @@
       "other_organizations": "Andere Organisationen",
       "learning": "Lernen",
       "add_organization": "Organisation hinzufügen",
-      "current": "Aktuelle Organisation"
+      "current": "Aktuelle Organisation",
+      "academies_used": "{used}/{allowance}"
     }
   },
   "aiTutor": {
@@ -8436,9 +8474,9 @@
         "label": "Erlauben Sie {client}, Änderungen vorzunehmen",
         "description": "Deaktivieren Sie dies für den schreibgeschützten Zugriff. {client} kann weiterhin Daten lesen und Trigger ausführen, aber nichts hinzufügen, ändern oder entfernen."
       },
-      "plan_required": "Führen Sie ein Upgrade auf Early Adopter durch, um diese App zu verbinden",
+      "plan_required": "Führen Sie ein Upgrade durch, um diese App zu verbinden",
       "no_eligible_title": "Kein berechtigter Arbeitsbereich",
-      "no_eligible_description": "Keiner Ihrer Arbeitsbereiche hat einen Plan, der diese App enthält. Führen Sie ein Upgrade auf Early Adopter oder Enterprise durch und versuchen Sie es erneut."
+      "no_eligible_description": "Keiner Ihrer Arbeitsbereiche hat einen Plan, der diese App enthält. Führen Sie für einen Arbeitsbereich ein Upgrade durch und versuchen Sie es erneut."
     },
     "error": {
       "generic": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",

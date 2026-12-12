@@ -8,7 +8,7 @@
   import { getPathHubRoute } from '$features/learning-path/utils/routes';
   import { isOrgStudent, isPathLearnerView, isStudentExperience } from '$lib/utils/store/app';
   import { currentOrgPath } from '$lib/utils/store/org';
-  import { isFreePlan } from '$lib/utils/store/org';
+  import { canUseCertificates } from '$lib/utils/store/org';
   import { profile } from '$lib/utils/store/user';
   import {
     CertificateEditorModal,
@@ -141,7 +141,7 @@
       backHref={`/paths/${publicId}/certificates`}
       {initialDesign}
       onSave={handleSave}
-      isFreePlan={$isFreePlan}
+      locked={!$canUseCertificates}
       onDownloadPdf={handleDownloadPdf}
       onDownloadPng={handleDownloadPng}
       onPrint={handlePrint}

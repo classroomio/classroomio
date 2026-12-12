@@ -4,7 +4,7 @@
   import { PublicCoursePoweredBy } from '@cio/ui/custom/public-course';
   import { TENANT_ROOT_DOMAIN } from '@cio/utils/constants/domains';
   import { t } from '$lib/utils/functions/translations';
-  import { currentOrg, isFreePlan } from '$lib/utils/store/org';
+  import { currentOrg, canRemoveBranding } from '$lib/utils/store/org';
   import { cn } from '@cio/ui/tools';
 
   type Props = {
@@ -43,7 +43,7 @@
     align={showOnlyLogo ? 'center' : 'start'}
     class={className}
   />
-{:else if $isFreePlan}
+{:else if !$canRemoveBranding}
   <a
     href={`https://classroomio.com?utm_source=${$currentOrg.siteName}.${TENANT_ROOT_DOMAIN}`}
     target="_blank"

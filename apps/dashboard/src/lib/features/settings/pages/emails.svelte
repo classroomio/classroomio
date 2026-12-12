@@ -31,7 +31,7 @@
   import { studentEmailTemplatesApi } from '../api/student-email-templates.svelte';
   import { t } from '$lib/utils/functions/translations';
   import { LANGUAGE } from '$lib/utils/constants/translation';
-  import { currentOrg, currentOrgPath, isFreePlan } from '$lib/utils/store/org';
+  import { currentOrg, currentOrgPath, canCustomizeStudentEmails } from '$lib/utils/store/org';
 
   const requestedTemplate = page.url.searchParams.get('template');
   let selectedTemplate = $state<StudentEmailId>(
@@ -206,8 +206,8 @@
 
   <div
     class="grid min-w-0 gap-5 transition-opacity lg:grid-cols-[12rem_minmax(0,1fr)]"
-    class:opacity-40={$isFreePlan}
-    inert={$isFreePlan}
+    class:opacity-40={!$canCustomizeStudentEmails}
+    inert={!$canCustomizeStudentEmails}
   >
     <div class="lg:hidden">
       <Field.Field>

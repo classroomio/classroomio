@@ -1,7 +1,7 @@
 import { OrgPlanApiServer } from '$features/org/api/org-plan.server';
 import { summarizePlanForLog } from '$features/org/utils/org-plan-utils';
 import { CreditPurchaseApiServer } from '$features/agent/api/credit-purchase.server';
-import { EARLY_ADOPTER_CLAIM_CHECKOUT_KIND, PLAN, TOKEN_PACK } from '@cio/utils/plans';
+import { EARLY_ADOPTER_CLAIM_CHECKOUT_KIND, TOKEN_PACK, getPlanForPolarProductId } from '@cio/utils/plans';
 import type { TCreateOrgPlan, TEarlyAdopterSubscriptionEvent } from '@cio/utils/validation/organization';
 import type {
   PolarOrderWebhookData,
@@ -115,10 +115,19 @@ function getOrgPlanData(data: SubscriptionData): TCreateOrgPlan | null {
     return null;
   }
 
+  const productId = data.productId ?? data.product?.id;
+  const productPlan = getPlanForPolarProductId(productId);
+
+  if (!productPlan) {
+    console.error('subscription event for unknown Polar product', { productId, subscriptionId: data.id });
+
+    return null;
+  }
+
   return {
     orgId: metadata.orgId,
     triggeredBy,
-    planName: PLAN.EARLY_ADOPTER as TCreateOrgPlan['planName'],
+    planName: productPlan.plan,
     subscriptionId: data.id,
     payload: data as unknown as Record<string, unknown>
   };

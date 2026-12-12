@@ -27,7 +27,10 @@ export const v1AssetsRouter = new Hono()
         ),
         400: errorResponses.badRequest,
         401: errorResponses.unauthorized,
-        403: { description: 'Automation key is missing the media:write scope' },
+        403: {
+          description:
+            "Automation key is missing the media:write scope, or the organization has reached its plan's storage limit (STORAGE_LIMIT_REACHED)"
+        },
         413: { description: 'Declared byteSize exceeds the upload limit' }
       }
     }),
@@ -57,7 +60,10 @@ export const v1AssetsRouter = new Hono()
         ),
         400: errorResponses.badRequest,
         401: errorResponses.unauthorized,
-        403: { description: 'Automation key is missing the media:write scope' },
+        403: {
+          description:
+            "Automation key is missing the media:write scope, or the organization has reached its plan's storage limit (STORAGE_LIMIT_REACHED)"
+        },
         413: { description: 'Declared byteSize exceeds the document limit' }
       }
     }),

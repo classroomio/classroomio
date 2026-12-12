@@ -1,18 +1,39 @@
 <script lang="ts">
   import { t } from '$lib/utils/functions/translations';
   import { snackbar } from '$features/ui/snackbar/store';
-  import { currentOrgPlan, isFreePlan, currentOrg, isOrgAdmin, isSecondaryWorkspace } from '$lib/utils/store/org';
+  import {
+    currentOrgLimits,
+    currentOrgPlan,
+    isFreePlan,
+    currentOrg,
+    isOrgAdmin,
+    isSecondaryWorkspace
+  } from '$lib/utils/store/org';
   import HourglassIcon from '@lucide/svelte/icons/hourglass';
+  import BadgeCheckIcon from '@lucide/svelte/icons/badge-check';
   import { openUpgradeModal } from '$lib/utils/store/upgrade-modal';
   import ReceiptIcon from '@lucide/svelte/icons/receipt';
   import { Button } from '@cio/ui/base/button';
-  import EarlyAdopterCallout from '$features/ui/early-adopter-callout.svelte';
+  import { Progress } from '@cio/ui/base/progress';
   import * as Item from '@cio/ui/base/item';
   import { ExternalLinkIcon, HoverableItem } from '@cio/ui/custom/moving-icons';
+  import { PLAN, PLAN_NAMES } from '@cio/utils/plans';
+  import { getBillingUsageMeters, type BillingUsageResource } from '../utils/billing-usage-utils';
+
+  const USAGE_LABEL_KEYS: Record<BillingUsageResource, string> = {
+    students: 'settings.billing.usage.students',
+    teamMembers: 'settings.billing.usage.team_members',
+    academies: 'settings.billing.usage.academies',
+    storageBytes: 'settings.billing.usage.storage'
+  };
 
   let isRedirecting = $state(false);
 
   const hasBillingPortal = $derived($currentOrgPlan?.provider === 'polar' || $currentOrgPlan?.provider === 'lmz');
+  const planName = $derived($currentOrgPlan?.planName ?? PLAN.BASIC);
+  const planLabel = $derived(PLAN_NAMES[planName] ?? planName);
+  const isLegacyPlan = $derived(planName === PLAN.EARLY_ADOPTER);
+  const usageMeters = $derived(getBillingUsageMeters($currentOrgLimits));
 
   async function onOpenBilling() {
     try {
@@ -58,43 +79,83 @@
         </Item.Description>
       </Item.Content>
     </Item.Root>
-  {:else if $isFreePlan}
-    <Item.Root variant="outline">
-      <Item.Media variant="icon">
-        <HourglassIcon />
-      </Item.Media>
-      <Item.Content>
-        <Item.Description>{$t('settings.billing.active')}</Item.Description>
-      </Item.Content>
-      <Item.Actions>
-        <Button size="sm" variant="outline" onclick={openUpgradeModal}>Upgrade</Button>
-      </Item.Actions>
-    </Item.Root>
-
-    <EarlyAdopterCallout />
   {:else}
     <Item.Root variant="outline">
       <Item.Media variant="icon">
-        <ReceiptIcon />
+        <BadgeCheckIcon />
       </Item.Media>
       <Item.Content>
-        <Item.Description>{$t('settings.billing.provider')}</Item.Description>
-        {#if $isOrgAdmin === false}
-          <Item.Description>{$t('settings.billing.admin_only')}</Item.Description>
+        <Item.Title>{$t('settings.billing.current_plan', { plan: planLabel })}</Item.Title>
+        {#if isLegacyPlan}
+          <Item.Description>{$t('settings.billing.legacy_plan')}</Item.Description>
         {/if}
       </Item.Content>
-      {#if $isOrgAdmin && hasBillingPortal}
+      {#if $isOrgAdmin && !$isFreePlan}
         <Item.Actions>
-          <HoverableItem>
-            {#snippet children(isHovered)}
-              <Button size="sm" variant="outline" onclick={onOpenBilling} loading={isRedirecting}>
-                <ExternalLinkIcon {isHovered} size={16} ariaHidden={true} />
-                {$t('settings.billing.open_billing')}
-              </Button>
-            {/snippet}
-          </HoverableItem>
+          <Button size="sm" variant="outline" onclick={openUpgradeModal}>
+            {$t('settings.billing.change_plan')}
+          </Button>
         </Item.Actions>
       {/if}
     </Item.Root>
+
+    {#if $isFreePlan}
+      <Item.Root variant="outline">
+        <Item.Media variant="icon">
+          <HourglassIcon />
+        </Item.Media>
+        <Item.Content>
+          <Item.Description>{$t('settings.billing.active')}</Item.Description>
+        </Item.Content>
+        <Item.Actions>
+          <Button size="sm" variant="outline" onclick={openUpgradeModal}>
+            {$t('settings.billing.upgrade')}
+          </Button>
+        </Item.Actions>
+      </Item.Root>
+    {:else}
+      <Item.Root variant="outline">
+        <Item.Media variant="icon">
+          <ReceiptIcon />
+        </Item.Media>
+        <Item.Content>
+          <Item.Description>{$t('settings.billing.provider')}</Item.Description>
+          {#if $isOrgAdmin === false}
+            <Item.Description>{$t('settings.billing.admin_only')}</Item.Description>
+          {/if}
+        </Item.Content>
+        {#if $isOrgAdmin && hasBillingPortal}
+          <Item.Actions>
+            <HoverableItem>
+              {#snippet children(isHovered)}
+                <Button size="sm" variant="outline" onclick={onOpenBilling} loading={isRedirecting}>
+                  <ExternalLinkIcon {isHovered} size={16} ariaHidden={true} />
+                  {$t('settings.billing.open_billing')}
+                </Button>
+              {/snippet}
+            </HoverableItem>
+          </Item.Actions>
+        {/if}
+      </Item.Root>
+    {/if}
+  {/if}
+
+  {#if usageMeters.length > 0}
+    <div class="flex flex-col gap-3" data-testid="billing-usage">
+      <p class="text-md font-medium">{$t('settings.billing.usage.heading')}</p>
+      {#each usageMeters as meter (meter.resource)}
+        <div class="flex flex-col gap-1.5">
+          <div class="flex items-center justify-between text-sm">
+            <span>{$t(USAGE_LABEL_KEYS[meter.resource])}</span>
+            <span class="ui:text-muted-foreground tabular-nums">
+              {meter.limitLabel === null
+                ? $t('settings.billing.usage.unlimited', { used: meter.usedLabel })
+                : $t('settings.billing.usage.of_limit', { used: meter.usedLabel, limit: meter.limitLabel })}
+            </span>
+          </div>
+          <Progress value={meter.percent} max={100} />
+        </div>
+      {/each}
+    </div>
   {/if}
 </div>

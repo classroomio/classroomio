@@ -134,15 +134,16 @@
       "other_organizations": "Other organizations",
       "learning": "Learning",
       "add_organization": "Add organization",
-      "current": "Current organization"
+      "current": "Current organization",
+      "academies_used": "{used}/{allowance}"
     },
     "workspaces": {
       "page_title": "Workspaces",
       "page_description": "Manage the workspaces under your account. Workspaces share a single subscription and pooled usage.",
       "create_cta": "Create workspace",
       "create_cta_used": "{used} of {allowance} used",
-      "create_cta_disabled_limit": "You've reached the {allowance}-workspace limit. Contact us to expand.",
-      "create_cta_disabled_upgrade": "Multi-workspace is an Enterprise feature.",
+      "create_cta_disabled_limit": "You've used all {allowance} workspaces on your plan.",
+      "create_cta_disabled_upgrade": "Upgrade your plan to add more workspaces.",
       "upgrade_link": "Upgrade",
       "primary_badge": "Primary",
       "delete_action": "Delete",
@@ -1033,7 +1034,9 @@
           "description": "{count, plural, =1 {{email} loses} other {These # members lose}} access to this organization immediately. You can invite them again later.",
           "confirm": "Remove"
         }
-      }
+      },
+      "seats": "({used} of {limit} members)",
+      "seats_left": "{count, plural, =0 {No seats left} one {# seat left} other {# seats left}}"
     },
     "auth": {
       "page_subtitle": "Control sign-up, login, SSO, and token-based access for this org.",
@@ -1538,6 +1541,19 @@
         "warning": "Your last payment failed. Update your payment method before {date} to keep enrolling new students.",
         "blocked": "Your last payment failed, so new students can't enrol. Update your payment method to resume enrollment.",
         "action": "Update payment method"
+      },
+      "current_plan": "Current plan: {plan}",
+      "legacy_plan": "Early Adopter is a legacy plan. You keep it, with all its benefits, for as long as your subscription stays active.",
+      "change_plan": "Change plan",
+      "upgrade": "Upgrade",
+      "usage": {
+        "heading": "Usage",
+        "students": "Students",
+        "team_members": "Team members",
+        "academies": "Academies",
+        "storage": "Storage",
+        "of_limit": "{used} of {limit}",
+        "unlimited": "{used} of unlimited"
       }
     },
     "ai_credits": {
@@ -1996,7 +2012,7 @@
     "unlock": "Unlock unlimited features and invest in our future",
     "upgrade": "Upgrade Now",
     "upgrade_now": "Upgrade now",
-    "upgrade_label": "Upgrade",
+    "upgrade_to_plan": "Upgrade to {plan}",
     "upgrade_count": "{studentCount}/{studentLimit}",
     "upgrade_students": "{studentCount} of {studentLimit} students",
     "upgrade_left": "{count} left",
@@ -2014,7 +2030,7 @@
       "heading": "Upgrade Plan",
       "thanks": "Thank you for your support",
       "plan": "Your plan comes with cool perks and benefits including access to all future features we release.",
-      "save": "Save 2 months",
+      "save": "Save 50%",
       "close": "Close",
       "learn": "Learn more",
       "month": "month",
@@ -2030,6 +2046,23 @@
         "title_closing": "Priced low on purpose. Closing soon.",
         "body": "We keep ClassroomIO affordable because we build it with our customers, not for them. Lock in today’s rate before {date}. After that, the Early Adopter plan closes and new pricing applies.",
         "link": "Read why we do it"
+      },
+      "plan_active": "You're now on the {plan} plan.",
+      "cta": {
+        "upgrade": "Upgrade",
+        "switch": "Switch to {plan}",
+        "current": "Current plan",
+        "unavailable": "Available soon",
+        "admin_only": "Only admins can change the plan",
+        "contact": "Contact us"
+      },
+      "early_adopter_switch": {
+        "title": "Leave the Early Adopter plan?",
+        "body": "Switching to {plan} ends your Early Adopter plan for good. Any Early Adopter benefit that {plan} doesn't include stops when you switch, and you can't switch back.",
+        "billing_change": "Your current subscription moves to {plan}, so you are only billed once.",
+        "billing_checkout": "After you subscribe, cancel your Early Adopter subscription in billing so you are not billed twice.",
+        "cancel": "Keep Early Adopter",
+        "confirm": "Switch to {plan}"
       }
     }
   },
@@ -2421,6 +2454,7 @@
         "save": "Save",
         "your_domain": "Your Domain",
         "custom_domain_error": "You can't add a top level domain as custom domain. Instead, use a subdomain like 'courses.[yourwebsite].com' or 'www.[yourwebsite].com'.",
+        "plan_required": "Custom domains require the Growth plan or higher.",
         "custom_domain_not_classroomio": "Domain cannot contain 'classroomio'",
         "custom_domain_success": "Custom domain added successfully",
         "dns_description": "Set the following record on your DNS provider to continue:",
@@ -6090,9 +6124,13 @@
     "download_course": "Upgrade to download course",
     "required": "Upgrade Required",
     "enterprise_required": "This feature requires an Enterprise plan.",
-    "public_api_required": "Upgrade to Early Adopter or Enterprise to access the public API.",
-    "webhooks_required": "Upgrade to Early Adopter or Enterprise to use webhooks.",
-    "unlock_field": "Upgrade to unlock this setting"
+    "public_api_required": "Upgrade to access the public API.",
+    "webhooks_required": "Upgrade to use webhooks.",
+    "unlock_field": "Upgrade to unlock this setting",
+    "zapier_required": "Upgrade to connect Zapier.",
+    "storage_full": "This file doesn’t fit in your {limit} of storage. Upgrade your plan or delete media to free up space.",
+    "learning_paths": "Learning paths are included in Growth and higher plans. Upgrade to create and edit paths.",
+    "unlock_with_plan": "Upgrade to {plan} to unlock this"
   },
   "automation": {
     "title": "Automation",
@@ -6320,7 +6358,7 @@
       "create_zap": "Create a Zap",
       "upgrade": {
         "title": "Upgrade to connect Zapier",
-        "description": "Connecting ClassroomIO to Zapier requires the Early Adopter or Enterprise plan.",
+        "description": "Your current plan doesn’t include Zapier. Upgrade to connect ClassroomIO to thousands of apps.",
         "cta": "Upgrade plan"
       },
       "error": {
@@ -9331,9 +9369,9 @@
         "label": "Allow {client} to make changes",
         "description": "Turn this off for read-only access. {client} can still read data and run triggers, but can't add, change or remove anything."
       },
-      "plan_required": "Upgrade to Early Adopter to connect this app",
+      "plan_required": "Upgrade to connect this app",
       "no_eligible_title": "No eligible workspace",
-      "no_eligible_description": "None of your workspaces has a plan that includes this app. Upgrade to Early Adopter or Enterprise and try again."
+      "no_eligible_description": "None of your workspaces has a plan that includes this app. Upgrade a workspace and try again."
     },
     "error": {
       "generic": "Something went wrong. Please try again.",

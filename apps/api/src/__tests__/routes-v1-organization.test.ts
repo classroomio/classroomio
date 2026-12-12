@@ -47,7 +47,15 @@ const ORGANIZATION = {
   name: 'Acme Academy',
   siteName: 'acme',
   avatarUrl: 'https://cdn.example.com/logo.png',
-  theme: 'blue'
+  theme: 'blue',
+  planName: 'STARTER' as const,
+  limits: {
+    students: { used: 120, limit: 200 },
+    teamMembers: { used: 2, limit: 2 },
+    academies: { used: 1, limit: 1 },
+    templates: { used: 4, limit: null },
+    storageBytes: { used: 3 * 1024 ** 3, limit: 25 * 1024 ** 3 }
+  }
 };
 
 const app = new Hono().route('/public-api/v1', v1Router);

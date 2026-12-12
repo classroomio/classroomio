@@ -7,7 +7,7 @@
   import { Empty } from '@cio/ui/custom/empty';
   import { PremiumIcon } from '@cio/ui/custom/moving-icons';
   import { t } from '$lib/utils/functions/translations';
-  import { isFreePlan } from '$lib/utils/store/org';
+  import { canUseAdvancedAnalytics } from '$lib/utils/store/org';
   import { openUpgradeModal } from '$lib/utils/store/upgrade-modal';
 
   import { analyticsApi } from '../api';
@@ -31,7 +31,7 @@
 
 <Empty icon={ICONS[emptyState.kind]} title={$t(emptyState.titleKey, emptyState.vars)} {description} class="h-[240px]">
   {#if emptyState.kind === 'range'}
-    {#if $isFreePlan}
+    {#if !$canUseAdvancedAnalytics}
       <Button type="button" variant="outline" size="sm" onclick={openUpgradeModal}>
         <PremiumIcon size={14} class="text-primary shrink-0" />
         {$t('analytics.empty_states.show_all_time')}

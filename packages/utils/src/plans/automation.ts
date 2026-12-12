@@ -1,5 +1,5 @@
 import { ORG_ANALYTICS_TOOLS } from '../constants/analytics-pages';
-import { PLAN } from './constants';
+import { getPlanEntitlements, PLAN_ENTITLEMENTS, type PlanApiEntitlements } from './entitlements';
 
 export const AUTOMATION_TYPE = {
   MCP: 'mcp',
@@ -238,69 +238,17 @@ export const MCP_TOOL_CREDIT_COST = {
 export type TMcpToolName = keyof typeof MCP_TOOL_CREDIT_COST;
 export type TAutomationUsageCategory = (typeof AUTOMATION_USAGE_CATEGORY)[keyof typeof AUTOMATION_USAGE_CATEGORY];
 
-export type McpAutomationLimits = {
-  maxActiveKeys: number;
-  rateLimits: {
-    perKey: {
-      readPerMinute: number;
-      writePerMinute: number;
-      publishPerMinute: number;
-    };
-    perOrg: {
-      readPerMinute: number;
-      writePerMinute: number;
-      publishPerMinute: number;
-    };
-  };
-};
+export type McpAutomationLimits = Pick<PlanApiEntitlements, 'maxActiveKeys' | 'rateLimits'>;
 
-export const MCP_AUTOMATION_LIMITS_BY_PLAN: Record<string, McpAutomationLimits> = {
-  [PLAN.BASIC]: {
-    maxActiveKeys: 1,
-    rateLimits: {
-      perKey: {
-        readPerMinute: 30,
-        writePerMinute: 10,
-        publishPerMinute: 1
-      },
-      perOrg: {
-        readPerMinute: 60,
-        writePerMinute: 20,
-        publishPerMinute: 2
-      }
-    }
-  },
-  [PLAN.EARLY_ADOPTER]: {
-    maxActiveKeys: 5,
-    rateLimits: {
-      perKey: {
-        readPerMinute: 60,
-        writePerMinute: 20,
-        publishPerMinute: 3
-      },
-      perOrg: {
-        readPerMinute: 120,
-        writePerMinute: 40,
-        publishPerMinute: 5
-      }
-    }
-  },
-  [PLAN.ENTERPRISE]: {
-    maxActiveKeys: 25,
-    rateLimits: {
-      perKey: {
-        readPerMinute: 180,
-        writePerMinute: 60,
-        publishPerMinute: 10
-      },
-      perOrg: {
-        readPerMinute: 360,
-        writePerMinute: 120,
-        publishPerMinute: 20
-      }
-    }
-  }
-};
+export const MCP_AUTOMATION_LIMITS_BY_PLAN: Record<string, McpAutomationLimits> = Object.fromEntries(
+  Object.keys(PLAN_ENTITLEMENTS).map((planName) => [planName, toMcpAutomationLimits(planName)])
+);
+
+function toMcpAutomationLimits(planName: string | null | undefined): McpAutomationLimits {
+  const { api } = getPlanEntitlements(planName);
+
+  return { maxActiveKeys: api.maxActiveKeys, rateLimits: api.rateLimits };
+}
 
 export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsageCategory {
   if (
@@ -397,9 +345,5 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
 }
 
 export function getMcpAutomationLimits(planName: string | null | undefined): McpAutomationLimits {
-  if (!planName) {
-    return MCP_AUTOMATION_LIMITS_BY_PLAN[PLAN.BASIC];
-  }
-
-  return MCP_AUTOMATION_LIMITS_BY_PLAN[planName] ?? MCP_AUTOMATION_LIMITS_BY_PLAN[PLAN.BASIC];
+  return toMcpAutomationLimits(planName);
 }

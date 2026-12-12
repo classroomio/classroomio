@@ -15,7 +15,6 @@ export { default as LearningPathDetail } from './learning-path-detail/learning-p
 export { default as ComingSoon } from './coming-soon.svelte';
 export { default as Confetti } from './confetti/confetti.svelte';
 export { default as DeleteModal } from './delete-modal.svelte';
-export { default as EarlyAdopterCallout } from './early-adopter-callout.svelte';
 export { default as EmptyState } from './empty-state.svelte';
 export { default as HeroProfileCard } from './stats/hero-profile-card.svelte';
 export { default as HTMLRender } from './html-render.svelte';

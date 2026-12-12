@@ -22,12 +22,15 @@ import {
   inArray,
   isNotNull,
   isNull,
+  lt,
   ne,
   not,
+  notExists,
   notInArray,
   or,
   sql
 } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 
 import { PLAN } from '@cio/utils/plans';
 import { ROLE } from '@cio/utils/constants';
@@ -1104,10 +1107,94 @@ export async function countActiveStudents(orgId: string, dbClient: DbOrTxClient 
 }
 
 /**
+ * Admin and tutor memberships that occupy a plan's team-member seats.
+ * Archived members do not count.
+ */
+export async function countActiveTeamMembers(orgId: string, dbClient: DbOrTxClient = db): Promise<number> {
+  try {
+    const [row] = await dbClient
+      .select({ count: count(schema.organizationmember.id) })
+      .from(schema.organizationmember)
+      .where(
+        and(
+          eq(schema.organizationmember.organizationId, orgId),
+          inArray(schema.organizationmember.roleId, [ROLE.ADMIN, ROLE.TUTOR]),
+          ne(schema.organizationmember.status, 'ARCHIVED')
+        )
+      );
+
+    return Number(row?.count ?? 0);
+  } catch (error) {
+    console.error('countActiveTeamMembers error:', error);
+    throw new Error('Failed to count active team members');
+  }
+}
+
+/**
+ * Pending admin/tutor invites that occupy a team-member seat but have no
+ * matching team membership yet. An invite for an email that already holds a
+ * team seat is not counted twice.
+ */
+export async function countPendingTeamMemberInvites(orgId: string, dbClient: DbOrTxClient = db): Promise<number> {
+  try {
+    const rows = await dbClient.execute(sql`
+      SELECT COUNT(DISTINCT lower(i.email))::int AS count
+      FROM organization_invite i
+      WHERE i.organization_id = ${orgId}
+        AND i.role_id IN (${ROLE.ADMIN}, ${ROLE.TUTOR})
+        AND i.accepted_at IS NULL
+        AND i.is_revoked = false
+        AND i.expires_at > now()
+        AND i.email IS NOT NULL
+        AND NOT EXISTS (
+          SELECT 1
+          FROM organizationmember m
+          WHERE m.organization_id = i.organization_id
+            AND m.role_id IN (${ROLE.ADMIN}, ${ROLE.TUTOR})
+            AND m.status <> 'ARCHIVED'
+            AND lower(m.email) = lower(i.email)
+        )
+    `);
+    const [row] = rows as unknown as Array<{ count: number | string }>;
+
+    return Number(row?.count ?? 0);
+  } catch (error) {
+    console.error('countPendingTeamMemberInvites error:', error);
+    throw new Error('Failed to count pending team member invites');
+  }
+}
+
+/**
+ * Pending admin/tutor invite emails for an organization, lower-cased. Used to
+ * avoid counting a re-invite as an extra seat.
+ */
+export async function listPendingTeamMemberInviteEmails(orgId: string, dbClient: DbOrTxClient = db): Promise<string[]> {
+  try {
+    const rows = await dbClient
+      .select({ email: schema.organizationInvite.email })
+      .from(schema.organizationInvite)
+      .where(
+        and(
+          eq(schema.organizationInvite.organizationId, orgId),
+          inArray(schema.organizationInvite.roleId, [ROLE.ADMIN, ROLE.TUTOR]),
+          isNull(schema.organizationInvite.acceptedAt),
+          eq(schema.organizationInvite.isRevoked, false),
+          gt(schema.organizationInvite.expiresAt, new Date().toISOString()),
+          isNotNull(schema.organizationInvite.email)
+        )
+      );
+
+    return [...new Set(rows.flatMap((row) => (row.email ? [row.email.toLowerCase()] : [])))];
+  } catch (error) {
+    console.error('listPendingTeamMemberInviteEmails error:', error);
+    throw new Error('Failed to list pending team member invite emails');
+  }
+}
+
+/**
  * Seat-holding student memberships whose person has not joined yet: added or invited, with no account linked and no
  * revoked or expired latest invite. A subset of `countActiveStudents`.
- */
-export async function countNotJoinedSeatHolders(orgId: string, dbClient: DbOrTxClient = db): Promise<number> {
+ */ export async function countNotJoinedSeatHolders(orgId: string, dbClient: DbOrTxClient = db): Promise<number> {
   try {
     const [row] = await dbClient
       .select({ count: count(schema.organizationmember.id) })
@@ -1331,11 +1418,10 @@ export const getFreePlanOrganizationsOverStudentLimit = async (
   limit: number
 ): Promise<Array<TOrganization & { studentCount: number }>> => {
   try {
-    const paidPlans = [PLAN.EARLY_ADOPTER, PLAN.ENTERPRISE] as ('EARLY_ADOPTER' | 'ENTERPRISE')[];
     const paidOrgIds = db
       .select({ orgId: schema.organizationPlan.orgId })
       .from(schema.organizationPlan)
-      .where(and(eq(schema.organizationPlan.isActive, true), inArray(schema.organizationPlan.planName, paidPlans)));
+      .where(and(eq(schema.organizationPlan.isActive, true), ne(schema.organizationPlan.planName, 'BASIC')));
 
     const studentCount = count(schema.organizationmember.id);
     const rows = await db
@@ -1627,16 +1713,37 @@ export const markOrganizationPlanPastDue = async (
   return existing ?? null;
 };
 
+const supersedingPlan = alias(schema.organizationPlan, 'superseding_plan');
+
+function hasNoNewerActivePolarPlan() {
+  return notExists(
+    db
+      .select({ id: supersedingPlan.id })
+      .from(supersedingPlan)
+      .where(
+        and(
+          eq(supersedingPlan.orgId, schema.organizationPlan.orgId),
+          eq(supersedingPlan.isActive, true),
+          eq(supersedingPlan.provider, 'polar'),
+          gt(supersedingPlan.id, schema.organizationPlan.id)
+        )
+      )
+  );
+}
+
 /**
- * Activates an organization plan by subscription ID and clears any recorded payment failure.
- * An event older than the stored subscription state is ignored and the plan is returned unchanged.
+ * Activates an organization plan by subscription ID, switches it to `planName` when given, and clears any recorded
+ * payment failure. An event older than the stored subscription state, or for a subscription a newer active Polar
+ * plan replaced, is ignored and the plan is returned unchanged.
  * @param subscriptionId Subscription ID
  * @param payload Payload data to update
+ * @param planName Plan the subscription now bills for
  * @returns Activated organization plan record, or null when it does not exist
  */
 export const activateOrganizationPlan = async (
   subscriptionId: string,
   payload: TOrganizationPlan['payload'],
+  planName?: TOrganizationPlan['planName'],
   dbClient: DbOrTxClient = db
 ): Promise<TOrganizationPlan | null> => {
   const [plan] = await dbClient
@@ -1646,9 +1753,16 @@ export const activateOrganizationPlan = async (
       deactivatedAt: null,
       paymentFailedAt: null,
       payload,
+      ...(planName ? { planName } : {}),
       updatedAt: sql`timezone('utc'::text, now())`
     })
-    .where(and(eq(schema.organizationPlan.subscriptionId, subscriptionId), isNotNewerThanEvent(payload)))
+    .where(
+      and(
+        eq(schema.organizationPlan.subscriptionId, subscriptionId),
+        isNotNewerThanEvent(payload),
+        hasNoNewerActivePolarPlan()
+      )
+    )
     .returning();
 
   if (plan) {
@@ -1662,6 +1776,45 @@ export const activateOrganizationPlan = async (
     .limit(1);
 
   return existing ?? null;
+};
+
+/**
+ * Deactivates the org's other active Polar plans that are older than the plan for `keepSubscriptionId`, so the newest
+ * subscription is the org's only active Polar plan.
+ * @returns The plans that were deactivated
+ */
+export const deactivateSupersededOrganizationPlans = async (
+  orgId: string,
+  keepSubscriptionId: string,
+  dbClient: DbOrTxClient = db
+): Promise<TOrganizationPlan[]> => {
+  try {
+    const keptPlanId = dbClient
+      .select({ id: schema.organizationPlan.id })
+      .from(schema.organizationPlan)
+      .where(eq(schema.organizationPlan.subscriptionId, keepSubscriptionId));
+
+    return await dbClient
+      .update(schema.organizationPlan)
+      .set({
+        isActive: false,
+        deactivatedAt: sql`timezone('utc'::text, now())`,
+        updatedAt: sql`timezone('utc'::text, now())`
+      })
+      .where(
+        and(
+          eq(schema.organizationPlan.orgId, orgId),
+          eq(schema.organizationPlan.isActive, true),
+          eq(schema.organizationPlan.provider, 'polar'),
+          ne(schema.organizationPlan.subscriptionId, keepSubscriptionId),
+          lt(schema.organizationPlan.id, keptPlanId)
+        )
+      )
+      .returning();
+  } catch (error) {
+    console.error('deactivateSupersededOrganizationPlans error:', error);
+    throw new Error('Failed to deactivate superseded organization plans');
+  }
 };
 
 /**

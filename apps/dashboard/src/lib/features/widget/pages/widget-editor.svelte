@@ -10,6 +10,7 @@
   import DesignPanel from '../panels/design-panel.svelte';
   import EmbedPanel from '../panels/embed-panel.svelte';
   import { UpgradeBanner, UpgradeLock } from '$features/ui';
+  import { PLAN_FEATURE } from '@cio/utils/plans';
   import GraduationCapIcon from '@lucide/svelte/icons/graduation-cap';
   import LayoutGridIcon from '@lucide/svelte/icons/layout-grid';
   import PaletteIcon from '@lucide/svelte/icons/palette';
@@ -114,7 +115,7 @@
             {/if}
 
             {#if showUpgradeInfo}
-              <UpgradeLock />
+              <UpgradeLock feature={PLAN_FEATURE.WIDGET_CUSTOMIZATION} />
             {/if}
           </div>
           <p class="ui:text-muted-foreground mt-1 text-xs">{$t('widgets.editor.panel_subtitle')}</p>

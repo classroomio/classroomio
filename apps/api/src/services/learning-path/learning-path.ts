@@ -45,6 +45,7 @@ import { JOB_NAMES, QUEUE_NAMES, getQueue, getQueueJobEnvelope, type JobEnvelope
 import { scheduleLearningPathProgressSync } from './progress-sync-jobs';
 import { publishPathCourses, type TPathCoursePublishOptions } from './publish-courses';
 import { orgHasCertificatesEnabled } from '@api/utils/plan-features';
+import { assertLearningPathsEnabled } from './plan';
 
 export interface TLearningPathDetail extends TLearningPath {
   courses: TLearningPathCourseDetail[];
@@ -175,6 +176,8 @@ export async function createLearningPathService(
     if (roleId !== ROLE.ADMIN) {
       throw new AppError('Only organization admins can create learning paths', ErrorCodes.UNAUTHORIZED, 403);
     }
+
+    await assertLearningPathsEnabled(organizationId);
 
     const trimmedName = data.name.trim();
     const trimmedDescription = data.description.trim();
@@ -314,6 +317,7 @@ export async function updateLearningPathService(
     const { updated, sequentialUnlockChanged, certificateEnabled, publishedNow } = await db.transaction(async (tx) => {
       const path = await resolveLearningPath(pathId, tx);
       await assertCanManageLearningPath(path, userId, orgRoles, tx);
+      await assertLearningPathsEnabled(path.organizationId);
 
       if (data.certificate !== undefined && !(await orgHasCertificatesEnabled(path.organizationId))) {
         throw new AppError('Certificates require a plan with certificates enabled', ErrorCodes.UPGRADE_REQUIRED, 403);
