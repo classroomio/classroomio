@@ -14,9 +14,10 @@
     meta?: string;
     switcher: SidebarSwitcherConfig;
     particles?: Snippet;
+    labelBadge?: Snippet;
   }
 
-  let { icon: Icon, label, title = null, meta = '', switcher, particles }: Props = $props();
+  let { icon: Icon, label, title = null, meta = '', switcher, particles, labelBadge }: Props = $props();
 
   const descriptionId = $props.id();
   const sidebar = useSidebar();
@@ -67,6 +68,9 @@
               </span>
               {#if !isCollapsed}
                 <span class="ui:text-primary truncate text-xs font-semibold">{label}</span>
+                {#if labelBadge}
+                  {@render labelBadge()}
+                {/if}
                 <span
                   class={[
                     'ml-auto flex transition-colors',
