@@ -151,7 +151,7 @@ Sections:
 
 ### 5. Google Search Console connection
 
-**Connect with Google** (primary): OAuth consent for `https://www.googleapis.com/auth/webmasters` (add property, submit sitemaps, read search data and URL inspection) and `https://www.googleapis.com/auth/siteverification.verify_only` (verify a new site). Then, in one background job with visible steps:
+**Connect with Google** (primary): OAuth consent for `https://www.googleapis.com/auth/webmasters` (add property, submit sitemaps, read search data and URL inspection) and `https://www.googleapis.com/auth/siteverification.verify_only` (verify a new site), plus `openid` and `email` so the token response carries an ID token; we validate it and take `sub` and `email` from it. Then, in one background job with visible steps:
 
 1. Get a verification token for the academy's canonical origin (`site.type` `SITE`, identifier the origin with a trailing `/`, method `META`).
 2. Store the token; every page of the academy renders `<meta name="google-site-verification">`.
@@ -164,7 +164,7 @@ UI states: not connected (button plus one sentence on what we can do with access
 
 **Custom domain change:** when an academy's custom domain is verified, a connected academy gets the new origin verified, added and its sitemap submitted, and the page shows "Your academy moved to {domain}. Old links redirect, so your Google rankings carry over." When the domain is removed, the subdomain property is used again.
 
-**Disconnect** deletes the org's stored credentials and status rows, and keeps the verification meta tag only if the admin pasted it manually. It revokes the Google grant only when no other academy's connection uses the same Google account: revoking a refresh token invalidates the whole grant for our OAuth client, so another academy connected with that account would lose its sync. When other connections share the account, the dialog names them and we only delete this org's copy. Each connection stores the Google account's stable id (`google_sub`) to find them.
+**Disconnect** deletes the org's stored credentials and status rows, and keeps the verification meta tag only if the admin pasted it manually. It revokes the Google grant only when no other academy's connection uses the same Google account: revoking a refresh token invalidates the whole grant for our OAuth client, so another academy connected with that account would lose its sync. When other connections share the account we only delete this org's copy, and the dialog says "This Google account is also connected to another academy, so it stays connected there" without naming academies the admin can't see. Each connection stores the Google account's stable id (`google_sub`) to find them.
 
 ### 6. Index status
 
@@ -306,7 +306,7 @@ type TOrgSeoSettings = {
 New tables:
 
 - `slug_redirect` — `id`, `organization_id`, `entity_type` (`course` | `learning_path`), `entity_id`, `old_slug`, `created_at`; unique (`entity_type`, `old_slug`).
-- `search_console_connection` — `organization_id` (unique), `google_sub`, `google_email`, `refresh_token_encrypted`, `property_url`, `status` (`connecting` | `connected` | `error`), `error_step`, `verified_at`, `sitemap_submitted_at`, `last_synced_at`, timestamps.
+- `search_console_connection` — `organization_id` (unique), `connected_by_user_id` (the ClassroomIO admin who connected it, used to disconnect when that user loses the admin role or leaves the organization), `google_sub`, `google_email`, `refresh_token_encrypted`, `property_url`, `status` (`connecting` | `connected` | `error`), `error_step`, `verified_at`, `sitemap_submitted_at`, `last_synced_at`, timestamps.
 - `search_index_status` — `organization_id`, `entity_type`, `entity_id`, `url`, `verdict`, `coverage_state`, `last_crawl_time`, `clicks_28d`, `impressions_28d`, `position_28d`, `checked_at`; unique (`entity_type`, `entity_id`).
 
 Sitemap `lastmod` for a course is the newest of `course.updated_at` and the `updated_at` of its sections, lessons, exercises and activities. Every write to the outline (create, update, delete, reorder, move) also bumps `course.updated_at`, because a plain max misses deletes and reorders (see `queries/course/content-timestamp.ts`). Lesson, exercise and block services already call `touchCourseUpdatedAt`; `createCourseSection`, `updateCourseSectionService`, `deleteCourseSectionService`, `reorderCourseSections` and `reorderCourseContent` don't yet. A path's `lastmod` is the newest of `learning_path.updated_at` and its courses' `lastmod`; adding, removing or reordering path courses bumps `learning_path.updated_at`. All these tables already have `updated_at`; no new column.
@@ -380,7 +380,7 @@ Add the `v1-mcp-usage.ts` mappings, OpenAPI docs, `apps/docs/content/docs/api/` 
 
 ### Security
 
-- Trust boundaries: Google OAuth tokens (encrypted at rest, admin-only routes, `state` bound to org and user and single-use, on disconnect, and when the connecting admin loses the admin role, delete this org's token and revoke the grant only if no other connection shares that `google_sub`), user-controlled URLs (canonical, image) through `isAllowedHref` and https-only, the pasted verification tag (token extracted and pattern-checked, never rendered as HTML), host-based org resolution for the public files.
+- Trust boundaries: Google OAuth tokens (encrypted at rest, admin-only routes, `state` bound to org and user and single-use, on disconnect, and when the connecting admin loses the admin role or leaves the organization (treated as a disconnect: delete this org's credentials and status rows), revoke the grant only if no other connection shares that `google_sub`), user-controlled URLs (canonical, image) through `isAllowedHref` and https-only, the pasted verification tag (token extracted and pattern-checked, never rendered as HTML), host-based org resolution for the public files.
 - Tenant isolation is the core of §14: tests that org A's host never renders org B's course (public: 301 to org B's canonical host; otherwise 404) and that it is absent from org A's sitemap and llms.txt.
 - Private courses: tests that a private course is absent from sitemap, llms.txt, JSON-LD lists, IndexNow pings and the Search Console course table, and that the SEO card shows the private notice.
 - Google OAuth app verification: `webmasters` is a sensitive scope class to confirm in the Cloud Console. Unverified apps are capped at 100 users, so Google's verification must be done before launch.
@@ -403,7 +403,7 @@ Ship as three PRs, each with its own migration and parity.
 - Org A's host never renders org B's course: a public course of org B 301-redirects to the same path on org B's canonical host, and a non-public one returns 404.
 - With a verified custom domain, the subdomain 301-redirects path-for-path and canonical uses the custom domain.
 - robots.txt differs per academy and lists the sitemap. On the admin host and on academies with the switch off it has no `Sitemap:` line, crawling stays allowed, and every page carries `noindex`.
-- Connect with Google verifies the site, adds the property and submits the sitemap; a failed step is reported with retry; disconnect deletes this org's credentials and status rows, and revokes the Google grant only when no other academy's connection uses the same Google account (`google_sub`).
+- Connect with Google verifies the site, adds the property and submits the sitemap; a failed step is reported with retry; disconnect deletes this org's credentials and status rows, and revokes the Google grant only when no other academy's connection uses the same Google account (`google_sub`). Removing the connecting admin's admin role, or removing them from the organization, disconnects the org the same way.
 - Index status and 28-day stats appear per course after the daily sync; no page load calls Google.
 - Every dashboard field is readable and writable through `/public-api/v1` and MCP, with tests.
 
@@ -443,6 +443,7 @@ Ship as three PRs, each with its own migration and parity.
 - [Site Verification API: webResource.getToken](https://developers.google.com/site-verification/v1/webResource/getToken)
 - [Block Search indexing with noindex (robots.txt must allow crawling)](https://developers.google.com/search/docs/crawling-indexing/block-indexing)
 - [RFC 7009: revoking a token invalidates its grant](https://www.rfc-editor.org/rfc/rfc7009)
+- [Google OpenID Connect (`openid` and `email` scopes, ID token validation)](https://developers.google.com/identity/openid-connect/openid-connect)
 - [Search Console API usage limits](https://developers.google.com/webmaster-tools/limits)
 - [Indexing API: supported content](https://developers.google.com/search/apis/indexing-api/v3/using-api)
 - [Sitemaps ping endpoint deprecation (2023)](https://developers.google.com/search/blog/2023/06/sitemaps-lastmod-ping)
