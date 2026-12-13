@@ -150,17 +150,23 @@ describe('new plans follow the PRD table', () => {
     expect(getPlanLimit('academies', PLAN.SCALE)).toBe(5);
     expect(getPlanLimit('aiTokens', PLAN.SCALE)).toBe(10_000_000);
     expect(hasPlanFeature(PLAN.SCALE, PLAN_FEATURE.HIGHER_API_LIMITS)).toBe(true);
-    expect(hasPlanFeature(PLAN.SCALE, PLAN_FEATURE.SCORM)).toBe(false);
+    expect(hasPlanFeature(PLAN.SCALE, PLAN_FEATURE.SCORM)).toBe(true);
+    expect(hasPlanFeature(PLAN.GROWTH, PLAN_FEATURE.SCORM)).toBe(true);
+    expect(hasPlanFeature(PLAN.STARTER, PLAN_FEATURE.SCORM)).toBe(false);
   });
 
-  it('Growth and Scale API rate limits reuse the Early Adopter and Enterprise limits', () => {
-    expect(MCP_AUTOMATION_LIMITS_BY_PLAN[PLAN.GROWTH]).toEqual(MCP_AUTOMATION_LIMITS_BY_PLAN[PLAN.EARLY_ADOPTER]);
-    expect(MCP_AUTOMATION_LIMITS_BY_PLAN[PLAN.SCALE].maxActiveKeys).toBe(25);
-    expect(MCP_AUTOMATION_LIMITS_BY_PLAN[PLAN.SCALE].rateLimits.perKey).toEqual({
-      readPerMinute: 180,
-      writePerMinute: 60,
-      publishPerMinute: 10
+  it('API rate limits are 100 requests a minute on Growth and 1,000 on Scale, per key and per organization', () => {
+    const flat = (requestsPerMinute: number) => ({
+      readPerMinute: requestsPerMinute,
+      writePerMinute: requestsPerMinute,
+      publishPerMinute: requestsPerMinute
     });
+
+    expect(MCP_AUTOMATION_LIMITS_BY_PLAN[PLAN.GROWTH].rateLimits.perKey).toEqual(flat(100));
+    expect(MCP_AUTOMATION_LIMITS_BY_PLAN[PLAN.GROWTH].rateLimits.perOrg).toEqual(flat(100));
+    expect(MCP_AUTOMATION_LIMITS_BY_PLAN[PLAN.SCALE].maxActiveKeys).toBe(25);
+    expect(MCP_AUTOMATION_LIMITS_BY_PLAN[PLAN.SCALE].rateLimits.perKey).toEqual(flat(1000));
+    expect(MCP_AUTOMATION_LIMITS_BY_PLAN[PLAN.SCALE].rateLimits.perOrg).toEqual(flat(1000));
   });
 });
 
@@ -218,9 +224,9 @@ describe('storage limits', () => {
 
   it('gives each plan its included storage', () => {
     expect(getPlanLimit('storageBytes', PLAN.BASIC)).toBe(0);
-    expect(getPlanLimit('storageBytes', PLAN.STARTER)).toBe(25 * GIGABYTE);
-    expect(getPlanLimit('storageBytes', PLAN.GROWTH)).toBe(250 * GIGABYTE);
-    expect(getPlanLimit('storageBytes', PLAN.SCALE)).toBe(1024 * GIGABYTE);
+    expect(getPlanLimit('storageBytes', PLAN.STARTER)).toBe(100 * GIGABYTE);
+    expect(getPlanLimit('storageBytes', PLAN.GROWTH)).toBe(500 * GIGABYTE);
+    expect(getPlanLimit('storageBytes', PLAN.SCALE)).toBe(2048 * GIGABYTE);
     expect(getPlanLimit('storageBytes', PLAN.EARLY_ADOPTER)).toBe(50 * GIGABYTE);
     expect(getPlanLimit('storageBytes', PLAN.ENTERPRISE)).toBe(Number.POSITIVE_INFINITY);
   });

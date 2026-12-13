@@ -15,6 +15,7 @@ const ORGANIZATION = {
     teamMembers: { used: 2, limit: 2 },
     academies: { used: 1, limit: 1 },
     templates: { used: 4, limit: null },
+    courses: { used: 3, limit: null },
     storageBytes: { used: 3 * 1024 ** 3, limit: 25 * 1024 ** 3 }
   }
 };
@@ -33,6 +34,7 @@ describe('public API organization response contract', () => {
         teamMembers: { used: 40, limit: null },
         academies: { used: 3, limit: null },
         templates: { used: 0, limit: null },
+        courses: { used: 0, limit: null },
         storageBytes: { used: 0, limit: null }
       }
     };

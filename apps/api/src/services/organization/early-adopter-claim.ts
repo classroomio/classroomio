@@ -24,7 +24,7 @@ import {
   updateUnclaimedEarlyAdopterClaim
 } from '@cio/db/queries/organization';
 import { ROLE } from '@cio/utils/constants';
-import { PLAN } from '@cio/utils/plans';
+import { PLAN, getPlanForPolarProductId, type PolarSubscriptionPlan } from '@cio/utils/plans';
 import type { TEarlyAdopterSubscriptionEvent } from '@cio/utils/validation/organization';
 
 const CLAIM_TTL_MS = 60 * 24 * 60 * 60 * 1000;
@@ -39,6 +39,15 @@ function isClaimableSubscription(payload: unknown): boolean {
   if (!payload || typeof payload !== 'object' || !('status' in payload)) return false;
 
   return CLAIMABLE_SUBSCRIPTION_STATUSES.includes(String(payload.status));
+}
+
+function readPayloadPlan(payload: Record<string, unknown>): PolarSubscriptionPlan | undefined {
+  const product = payload.product;
+  const nestedProductId =
+    product && typeof product === 'object' && 'id' in product && typeof product.id === 'string' ? product.id : null;
+  const productId = payload.productId ?? payload.product_id ?? nestedProductId;
+
+  return getPlanForPolarProductId(typeof productId === 'string' ? productId : null)?.plan;
 }
 
 async function enqueueClaimEmail(subscriptionId: string, customerEmail: string) {
@@ -68,7 +77,9 @@ export async function recordEarlyAdopterSubscriptionEvent(data: TEarlyAdopterSub
       const claim = await lockEarlyAdopterClaimBySubscriptionId(subscriptionId, tx);
 
       if (claim?.status === 'claimed') {
-        if (event === 'activated') await activateOrganizationPlan(subscriptionId, payload, undefined, tx);
+        if (event === 'activated') {
+          await activateOrganizationPlan(subscriptionId, payload, readPayloadPlan(payload), tx);
+        }
         if (event === 'updated') await updateOrganizationPlan(subscriptionId, { payload }, tx);
         if (event === 'revoked') await cancelOrganizationPlan(subscriptionId, payload, tx);
 

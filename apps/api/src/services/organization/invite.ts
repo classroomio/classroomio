@@ -209,7 +209,7 @@ function isTeamRole(roleId: number): boolean {
 
 async function assertTeamSeatForInviteRole(
   tx: DbOrTxClient,
-  params: { orgId: string; profileId: string; email: string; inviteRoleId: number }
+  params: { orgId: string; profileId: string; email: string; inviteRoleId: number; viaReusableLink?: boolean }
 ): Promise<void> {
   if (!isTeamRole(params.inviteRoleId)) return;
 
@@ -220,7 +220,16 @@ async function assertTeamSeatForInviteRole(
   const existing = byProfile ?? byEmail;
   if (existing && isTeamRole(Number(existing.roleId))) return;
 
-  await assertTeamMemberCapacityOrThrow(params.orgId, 1, tx, { includePendingInvites: false });
+  if (!params.viaReusableLink) {
+    await assertTeamMemberCapacityOrThrow(params.orgId, 1, tx, { includePendingInvites: false });
+
+    return;
+  }
+
+  const pendingInviteEmails = await listPendingTeamMemberInviteEmails(params.orgId, tx);
+  const holdsReservedSeat = pendingInviteEmails.includes(params.email);
+
+  await assertTeamMemberCapacityOrThrow(params.orgId, holdsReservedSeat ? 0 : 1, tx);
 }
 
 async function enrollOrganizationInviteUser(
@@ -492,6 +501,8 @@ export async function inviteTeamMembers(
         (email) => !pendingInviteEmails.has(email) && !accountSeatEmails.has(email)
       ).length;
       await assertTeamMemberCapacityOrThrow(orgId, seatsNeeded, transaction);
+
+      if (newEmails.length === 0) return [];
 
       const newMembers = newEmails.map((email) => ({ organizationId: orgId, email, roleId, verified: false }));
 
@@ -803,7 +814,8 @@ export async function acceptLinkInvite(token: string, user: TAuthUser, context: 
       orgId: row.invite.organizationId,
       profileId: user.id,
       email: normalizedEmail,
-      inviteRoleId: row.invite.roleId
+      inviteRoleId: row.invite.roleId,
+      viaReusableLink: true
     });
 
     const binding = await bindProfileInOrg(tx, {

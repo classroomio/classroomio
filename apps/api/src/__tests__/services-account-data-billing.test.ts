@@ -18,6 +18,7 @@ vi.mock('@cio/db/queries/organization', () => ({
   getUserOrgRolesMap: vi.fn()
 }));
 vi.mock('@cio/db/queries/account', () => ({ countWorkspacesForAccount: vi.fn() }));
+vi.mock('@api/services/organization/usage-limits', () => ({ getOrganizationUsageLimits: vi.fn(async () => ({})) }));
 
 vi.mock('@cio/db/drizzle', () => ({ db: {} }));
 vi.mock('@cio/db/queries/course', () => ({ countOrgTemplates: vi.fn() }));

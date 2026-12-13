@@ -93,3 +93,21 @@ export async function deactivateOrganizationAddon(
 
   return row ?? null;
 }
+
+export type InsertOrgEntitlementOverrideInput = {
+  orgId: string;
+  limitKey: string;
+  amount: number;
+  expiresAt: string;
+  note: string;
+};
+
+/** Writes one entitlement override. Called only by the grant script; no API route reaches it. */
+export async function insertOrgEntitlementOverride(
+  input: InsertOrgEntitlementOverrideInput,
+  dbClient: DbOrTxClient = db
+) {
+  const [row] = await dbClient.insert(schema.orgEntitlementOverride).values(input).returning();
+
+  return row;
+}

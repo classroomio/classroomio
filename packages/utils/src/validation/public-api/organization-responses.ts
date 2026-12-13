@@ -33,7 +33,7 @@ export const ZPublicApiOrganizationResponse = z.object({
       templates: ZPublicApiResourceUsage.describe('Course templates'),
       courses: ZPublicApiResourceUsage.describe('Courses across the account, excluding templates'),
       storageBytes: ZPublicApiResourceUsage.describe(
-        'Media library storage in bytes, pooled across the account: uploaded videos and documents. External embeds such as YouTube and student exercise recordings do not count'
+        'Media library bytes pooled across the account: uploaded videos and documents. Embeds and student recordings do not count'
       )
     })
     .describe('Current usage against the plan limits. Read-only.')

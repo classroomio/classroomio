@@ -40,7 +40,36 @@ exports[`public API organization response contract > ZPublicApiOrganizationRespo
                   "type": "null",
                 },
               ],
-              "description": "Plan limit; null when unlimited",
+              "description": "Effective limit: the plan limit plus active add-ons and overrides; null when unlimited",
+            },
+            "used": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer",
+            },
+          },
+          "required": [
+            "used",
+            "limit",
+          ],
+          "type": "object",
+        },
+        "courses": {
+          "additionalProperties": false,
+          "description": "Courses across the account, excluding templates",
+          "properties": {
+            "limit": {
+              "anyOf": [
+                {
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer",
+                },
+                {
+                  "type": "null",
+                },
+              ],
+              "description": "Effective limit: the plan limit plus active add-ons and overrides; null when unlimited",
             },
             "used": {
               "maximum": 9007199254740991,
@@ -56,7 +85,7 @@ exports[`public API organization response contract > ZPublicApiOrganizationRespo
         },
         "storageBytes": {
           "additionalProperties": false,
-          "description": "Media library storage in bytes: uploaded videos and documents. External embeds such as YouTube do not count",
+          "description": "Media library storage in bytes, pooled across the account: uploaded videos and documents. External embeds such as YouTube and student exercise recordings do not count",
           "properties": {
             "limit": {
               "anyOf": [
@@ -69,7 +98,7 @@ exports[`public API organization response contract > ZPublicApiOrganizationRespo
                   "type": "null",
                 },
               ],
-              "description": "Plan limit; null when unlimited",
+              "description": "Effective limit: the plan limit plus active add-ons and overrides; null when unlimited",
             },
             "used": {
               "maximum": 9007199254740991,
@@ -85,7 +114,7 @@ exports[`public API organization response contract > ZPublicApiOrganizationRespo
         },
         "students": {
           "additionalProperties": false,
-          "description": "Students holding a seat",
+          "description": "Learners holding a seat, pooled across the parent organization and its academies",
           "properties": {
             "limit": {
               "anyOf": [
@@ -98,7 +127,7 @@ exports[`public API organization response contract > ZPublicApiOrganizationRespo
                   "type": "null",
                 },
               ],
-              "description": "Plan limit; null when unlimited",
+              "description": "Effective limit: the plan limit plus active add-ons and overrides; null when unlimited",
             },
             "used": {
               "maximum": 9007199254740991,
@@ -114,7 +143,7 @@ exports[`public API organization response contract > ZPublicApiOrganizationRespo
         },
         "teamMembers": {
           "additionalProperties": false,
-          "description": "Admins and tutors, including pending invites",
+          "description": "Admins and tutors counted once per person across the account, including pending invites",
           "properties": {
             "limit": {
               "anyOf": [
@@ -127,7 +156,7 @@ exports[`public API organization response contract > ZPublicApiOrganizationRespo
                   "type": "null",
                 },
               ],
-              "description": "Plan limit; null when unlimited",
+              "description": "Effective limit: the plan limit plus active add-ons and overrides; null when unlimited",
             },
             "used": {
               "maximum": 9007199254740991,
@@ -156,7 +185,7 @@ exports[`public API organization response contract > ZPublicApiOrganizationRespo
                   "type": "null",
                 },
               ],
-              "description": "Plan limit; null when unlimited",
+              "description": "Effective limit: the plan limit plus active add-ons and overrides; null when unlimited",
             },
             "used": {
               "maximum": 9007199254740991,
@@ -176,6 +205,7 @@ exports[`public API organization response contract > ZPublicApiOrganizationRespo
         "teamMembers",
         "academies",
         "templates",
+        "courses",
         "storageBytes",
       ],
       "type": "object",
