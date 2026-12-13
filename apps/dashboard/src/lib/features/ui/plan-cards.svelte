@@ -29,15 +29,15 @@
 
   interface Props {
     showFree?: boolean;
-    /** Plans to offer, in display order. Defaults to every plan the website sells. */
+    /** Plans to offer, in display order. Defaults to every purchasable plan; Enterprise is quoted per customer. */
     plans?: CloudPlanName[];
     /** Hide the Early Adopter switch warning when the cards are not a switch. */
     showEarlyAdopterWarning?: boolean;
   }
 
-  const ALL_PLAN_NAMES = Object.keys(CLOUD_PLANS) as CloudPlanName[];
+  const PURCHASABLE_PLAN_NAMES = Object.keys(CLOUD_PLANS).filter((planName) => planName !== PLAN.ENTERPRISE) as CloudPlanName[];
 
-  let { showFree = false, plans = ALL_PLAN_NAMES, showEarlyAdopterWarning = true }: Props = $props();
+  let { showFree = false, plans = PURCHASABLE_PLAN_NAMES, showEarlyAdopterWarning = true }: Props = $props();
 
   const planNames = $derived(plans);
   const freePlanCard = getFreePlanCard();
