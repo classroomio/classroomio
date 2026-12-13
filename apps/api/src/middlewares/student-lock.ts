@@ -30,7 +30,8 @@ export async function studentLockGate(c: Context, next: Next) {
     }
 
     const courseId = c.req.path.match(COURSE_PATH_PATTERN)?.[1];
-    if (courseId && isValidUuid(courseId)) {
+    const isAutomationCaller = !c.get('user') && Boolean(c.req.header('Authorization')?.startsWith('Bearer '));
+    if (courseId && isValidUuid(courseId) && !isAutomationCaller) {
       await assertCourseOpenToViewerById(courseId, orgRoles);
     }
 

@@ -1,5 +1,6 @@
 import { assertOrgPlanFeature, orgHasCertificatesEnabled } from '@cio/core/services/organization/plan-features';
 import { PLAN_FEATURE } from '@cio/utils/plans';
+import { type DbOrTxClient, db } from '@cio/db/drizzle';
 import { getCourseById, getCourseOrganizationId } from '@cio/db/queries';
 import type { TCourse } from '@cio/db/types';
 import { AppError, ErrorCodes } from '@api/utils/errors';
@@ -24,14 +25,16 @@ export async function assertCertificatesEnabled(orgId: string): Promise<void> {
 export async function assertCertificateExpiryChangeAllowed(
   orgId: string,
   currentMonths: number | null | undefined,
-  nextMonths: number | null | undefined
+  nextMonths: number | null | undefined,
+  dbClient: DbOrTxClient = db
 ): Promise<void> {
   if (nextMonths == null || nextMonths === (currentMonths ?? null)) return;
 
   await assertOrgPlanFeature(
     orgId,
     PLAN_FEATURE.VERIFIABLE_CERTIFICATES,
-    'Verifiable certificates with expiry require the Growth plan or higher'
+    'Verifiable certificates with expiry require the Growth plan or higher',
+    dbClient
   );
 }
 

@@ -123,23 +123,16 @@ export async function insertCreditPurchaseAndApplyBalance(input: CreditPurchaseI
         })
         .returning();
 
-      const [existingBalance] = await tx
-        .select({ id: schema.aiCreditBalance.id })
-        .from(schema.aiCreditBalance)
-        .where(eq(schema.aiCreditBalance.orgId, creditOrgId))
-        .limit(1);
-
-      if (existingBalance) {
-        await tx
-          .update(schema.aiCreditBalance)
-          .set({
+      await tx
+        .insert(schema.aiCreditBalance)
+        .values({ orgId: creditOrgId, balance: input.tokens })
+        .onConflictDoUpdate({
+          target: schema.aiCreditBalance.orgId,
+          set: {
             balance: sql`${schema.aiCreditBalance.balance} + ${input.tokens}`,
             updatedAt: new Date().toISOString()
-          })
-          .where(eq(schema.aiCreditBalance.orgId, creditOrgId));
-      } else {
-        await tx.insert(schema.aiCreditBalance).values({ orgId: creditOrgId, balance: input.tokens });
-      }
+          }
+        });
 
       return purchase;
     });

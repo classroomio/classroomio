@@ -93,7 +93,8 @@ export async function updatePublicApiCourseCertificateService(
     await assertCertificateExpiryChangeAllowed(
       orgId,
       existingCourse.certificate?.expiresAfterMonths,
-      payload.expiresAfterMonths
+      payload.expiresAfterMonths,
+      tx
     );
 
     const theme = payload.theme ?? payload.design?.templateId;

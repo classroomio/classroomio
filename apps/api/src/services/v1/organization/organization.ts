@@ -10,6 +10,7 @@ import { assertOrgAdmin } from '../shared';
 async function toPublicOrganization(organization: TOrganization) {
   const activePlan = await getActiveOrganizationPlan(organization.id);
   const limits: OrganizationUsageLimits = await getOrganizationUsageLimits(organization);
+  const studentLockAt = organization.studentLockAt ? new Date(organization.studentLockAt).toISOString() : null;
 
   return {
     id: organization.id,
@@ -18,7 +19,7 @@ async function toPublicOrganization(organization: TOrganization) {
     avatarUrl: organization.avatarUrl,
     theme: organization.theme,
     planName: activePlan?.planName ?? null,
-    studentLockAt: organization.studentLockAt,
+    studentLockAt,
     limits
   };
 }

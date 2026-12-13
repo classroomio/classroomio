@@ -1,12 +1,17 @@
 import { randomUUID } from 'node:crypto';
-import { eq, inArray, or } from 'drizzle-orm';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { and, eq, inArray, isNotNull, or } from 'drizzle-orm';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@cio/core/services/learning-path/template-email', () => ({
+  enqueueWorkerTemplateEmail: async () => true
+}));
 
 import { createWorkspaceForAccount, getWorkspaceLimits } from '@api/services/account/workspaces';
 import { reconcileAccountAcademyLocks } from '@api/services/account/grace';
 import { countWorkspacesForAccount } from '@cio/db/queries/account';
 import { db } from '@cio/db/drizzle';
 import * as schema from '@cio/db/schema';
+import { ROLE } from '@cio/utils/constants';
 
 const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
 
@@ -52,6 +57,13 @@ describe.skipIf(!shouldRun)('academy limit per plan (database)', () => {
       fullname: 'Academy Owner',
       username: `academy-${ownerId.slice(0, 8)}`,
       email: `${ownerId}@example.com`
+    });
+    await db.insert(schema.organizationmember).values({
+      organizationId: primaryId,
+      profileId: ownerId,
+      email: `${ownerId}@example.com`,
+      roleId: ROLE.ADMIN,
+      verified: true
     });
   });
 
@@ -175,6 +187,15 @@ describe.skipIf(!shouldRun)('academy limit per plan (database)', () => {
       const result = await reconcileAccountAcademyLocks(primaryId);
 
       expect(result.lockedAcademyIds).toHaveLength(expectedLocked);
+
+      const storedLocks = await db
+        .select({ id: schema.organization.id })
+        .from(schema.organization)
+        .where(
+          and(eq(schema.organization.parentOrganizationId, primaryId), isNotNull(schema.organization.studentLockAt))
+        );
+
+      expect(storedLocks).toHaveLength(expectedLocked);
     }
   );
 });

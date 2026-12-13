@@ -64,33 +64,41 @@ export async function reconcileAccountAcademyLocks(rootId: string, now: Date = n
 
   if (newlyLockedAcademyIds.length === 0) return result;
 
-  const previouslyLockedIds = lockedAcademyIds.filter((id) => !newlyLockedAcademyIds.includes(id));
-  const owner = await getAccountOwner(rootId);
+  const rollBackNewLocks = async () => {
+    const keptIds = lockedAcademyIds.filter((id) => !newlyLockedAcademyIds.includes(id));
+    const rolledBackIds = await clearStudentLocks(rootId, keptIds);
 
-  if (!owner) {
-    await clearStudentLocks(rootId, previouslyLockedIds);
-
-    return result;
-  }
-
-  const newlyLocked = lockedChildren.filter((child) => newlyLockedAcademyIds.includes(child.id));
-  const academyNames = newlyLocked.map((child) => child.name);
-  const upgradeUrl = `${getAppBaseUrl()}/org/${owner.siteName ?? rootId}?upgrade=true`;
-  const lockedIdsKey = newlyLockedAcademyIds.toSorted().join(',');
-  const idempotencyKey = `academy-student-lock:${rootId}:${lockedIdsKey}`;
+    result.clearedAcademyIds = [...result.clearedAcademyIds, ...rolledBackIds];
+    result.lockedAcademyIds = keptIds;
+    result.newlyLockedAcademyIds = [];
+  };
 
   try {
+    const owner = await getAccountOwner(rootId);
+
+    if (!owner) {
+      await rollBackNewLocks();
+
+      return result;
+    }
+
+    const newlyLocked = lockedChildren.filter((child) => newlyLockedAcademyIds.includes(child.id));
+    const academyNames = newlyLocked.map((child) => child.name);
+    const upgradeUrl = `${getAppBaseUrl()}/org/${owner.siteName ?? rootId}?upgrade=true`;
+    const lockedIdsKey = newlyLockedAcademyIds.toSorted().join(',');
+    const idempotencyKey = `academy-student-lock:${rootId}:${lockAt.toISOString()}:${lockedIdsKey}`;
+
     result.ownerNotified = await enqueueWorkerTemplateEmail('academyStudentLock', {
       to: owner.email,
       fields: { orgName: owner.orgName, academyNames, lockDate: formatLockDate(lockAt), upgradeUrl },
       idempotencyKey
     });
   } catch (error) {
-    await clearStudentLocks(rootId, previouslyLockedIds);
+    await rollBackNewLocks();
     throw error;
   }
 
-  if (!result.ownerNotified) await clearStudentLocks(rootId, previouslyLockedIds);
+  if (!result.ownerNotified) await rollBackNewLocks();
 
   return result;
 }
