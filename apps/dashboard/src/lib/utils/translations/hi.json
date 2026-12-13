@@ -4493,7 +4493,7 @@
       "annually": "वार्षिक रूप से",
       "popular": "लोकप्रिय",
       "per_org": "प्रति संगठन",
-      "per_year": "/वर्ष",
+      "per_year": "प्रति वर्ष",
       "priced_low": {
         "eyebrow_open": "Early Adopter दर · {days, plural, one {# दिन बचा} other {# दिन बचे}}",
         "eyebrow_closing": "Early Adopter दर · आख़िरी {days} दिन",
@@ -4521,7 +4521,9 @@
         "cancel": "Early Adopter बनाए रखें",
         "confirm": "{plan} पर स्विच करें",
         "card_warning": "आप Early Adopter पर हैं। नीचे किसी भी प्लान पर जाने से Early Adopter हमेशा के लिए समाप्त हो जाएगा और कुछ लाभ आगे नहीं आएंगे।"
-      }
+      },
+      "per_month_billed": "प्रति माह, मासिक बिलिंग",
+      "per_month_note": "वार्षिक भुगतान पर {price}/माह"
     },
     "plan_names": {
       "free": "निःशुल्क",

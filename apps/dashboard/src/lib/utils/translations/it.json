@@ -1899,7 +1899,7 @@
       "annually": "Annualmente",
       "popular": "Popolare",
       "per_org": "Per organizzazione",
-      "per_year": "/anno",
+      "per_year": "all'anno",
       "priced_low": {
         "eyebrow_open": "Tariffa Early Adopter · {days, plural, one {# giorno rimasto} other {# giorni rimasti}}",
         "eyebrow_closing": "Tariffa Early Adopter · Ultimi {days} giorni",
@@ -1927,7 +1927,9 @@
         "cancel": "Mantieni Early Adopter",
         "confirm": "Passa a {plan}",
         "card_warning": "Sei su Early Adopter. Passare a uno dei piani qui sotto chiude definitivamente Early Adopter e alcuni vantaggi non vengono mantenuti."
-      }
+      },
+      "per_month_billed": "al mese, fatturato mensilmente",
+      "per_month_note": "{price}/mese con pagamento annuale"
     }
   },
   "widgets": {

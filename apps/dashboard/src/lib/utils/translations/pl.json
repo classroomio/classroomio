@@ -4493,7 +4493,7 @@
       "annually": "Rocznie",
       "popular": "Popularne",
       "per_org": "Na organizację",
-      "per_year": "/rok",
+      "per_year": "rocznie",
       "priced_low": {
         "eyebrow_open": "Cena Early Adopter · {days, plural, one {został # dzień} few {zostały # dni} many {zostało # dni} other {zostało # dni}}",
         "eyebrow_closing": "Cena Early Adopter · Ostatnie {days} dni",
@@ -4521,7 +4521,9 @@
         "cancel": "Zachowaj Early Adopter",
         "confirm": "Przejdź na {plan}",
         "card_warning": "Korzystasz z planu Early Adopter. Przejście na którykolwiek z planów poniżej kończy Early Adopter na stałe, a część korzyści nie jest przenoszona."
-      }
+      },
+      "per_month_billed": "miesięcznie, rozliczane co miesiąc",
+      "per_month_note": "{price}/mies. przy płatności rocznej"
     },
     "plan_names": {
       "free": "Bezpłatny",
