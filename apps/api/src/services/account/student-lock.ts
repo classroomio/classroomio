@@ -1,4 +1,5 @@
 import {
+  getStudentLockTargetByCourseId,
   getStudentLockTargetByCourseSlug,
   getStudentLockTargetById,
   getStudentLockTargetBySiteName,
@@ -51,6 +52,15 @@ export async function assertCourseSlugOpenToViewer(
   orgRoles: Record<string, number> | undefined
 ): Promise<void> {
   const target = await getStudentLockTargetByCourseSlug(courseSlug);
+
+  assertStudentLockAllows(target, target ? orgRoles?.[target.id] : undefined);
+}
+
+export async function assertCourseOpenToViewerById(
+  courseId: string,
+  orgRoles: Record<string, number> | undefined
+): Promise<void> {
+  const target = await getStudentLockTargetByCourseId(courseId);
 
   assertStudentLockAllows(target, target ? orgRoles?.[target.id] : undefined);
 }

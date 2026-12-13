@@ -2,12 +2,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Hono } from 'hono';
 
 vi.mock('@cio/db/queries/account', () => ({
+  getStudentLockTargetByCourseId: vi.fn(),
   getStudentLockTargetByCourseSlug: vi.fn(),
   getStudentLockTargetById: vi.fn(),
   getStudentLockTargetBySiteName: vi.fn()
 }));
 
-import { getStudentLockTargetById, getStudentLockTargetBySiteName } from '@cio/db/queries/account';
+import {
+  getStudentLockTargetByCourseId,
+  getStudentLockTargetById,
+  getStudentLockTargetBySiteName
+} from '@cio/db/queries/account';
 import { studentLockGate } from '@api/middlewares/student-lock';
 import { assertStudentLockAllows, isStudentLockActive } from '@api/services/account/student-lock';
 import { ROLE } from '@cio/utils/constants';
@@ -23,7 +28,8 @@ function buildApp(orgRoles: Record<string, number>) {
       await next();
     })
     .use('*', studentLockGate)
-    .get('/ping', (c) => c.json({ ok: true }));
+    .get('/ping', (c) => c.json({ ok: true }))
+    .get('/course/:courseId/lesson', (c) => c.json({ ok: true }));
 }
 
 describe('isStudentLockActive', () => {
@@ -66,6 +72,15 @@ describe('studentLockGate', () => {
     const response = await buildApp({ [CHILD_ID]: ROLE.STUDENT }).request('/ping', {
       headers: { 'cio-org-id': CHILD_ID }
     });
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ code: 'WORKSPACE_STUDENT_LOCKED' });
+  });
+
+  it('blocks a learner who omits the academy header on a course route of a locked academy', async () => {
+    vi.mocked(getStudentLockTargetByCourseId).mockResolvedValue({ id: CHILD_ID, studentLockAt: PAST });
+
+    const response = await buildApp({ [CHILD_ID]: ROLE.STUDENT }).request(`/course/${CHILD_ID}/lesson`);
 
     expect(response.status).toBe(403);
     expect(await response.json()).toMatchObject({ code: 'WORKSPACE_STUDENT_LOCKED' });

@@ -11,7 +11,12 @@ export const ZPublicApiAcademyResponse = z.object({
 
 export const ZPublicApiAcademyLimitsResponse = z.object({
   used: z.number().int().nonnegative().describe('Academies in the account, counting the primary'),
-  allowance: z.number().int().nonnegative().describe('Academies the plan allows, counting the primary'),
+  allowance: z
+    .number()
+    .int()
+    .nonnegative()
+    .nullable()
+    .describe('Academies the plan allows, counting the primary; null is unlimited'),
   canCreate: z.boolean(),
   requiresUpgrade: z.boolean().describe('True when the plan allows only the primary academy'),
   limitReachedAction: z

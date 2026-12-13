@@ -146,3 +146,16 @@ export async function getStudentLockTargetByCourseSlug(courseSlug: string, dbCli
 
   return row ?? null;
 }
+
+/** The organization that owns a course, found by the course id. */
+export async function getStudentLockTargetByCourseId(courseId: string, dbClient: DbOrTxClient = db) {
+  const [row] = await dbClient
+    .select({ id: schema.organization.id, studentLockAt: schema.organization.studentLockAt })
+    .from(schema.course)
+    .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
+    .innerJoin(schema.organization, eq(schema.group.organizationId, schema.organization.id))
+    .where(eq(schema.course.id, courseId))
+    .limit(1);
+
+  return row ?? null;
+}

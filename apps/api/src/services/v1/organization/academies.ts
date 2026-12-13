@@ -28,9 +28,13 @@ export async function listAcademiesService(orgId: string, actorId: string | null
   await assertOrgAdmin(orgId, actorId);
 
   const [workspaces, limits] = await Promise.all([listAccountWorkspaces(orgId), getWorkspaceLimits(orgId)]);
-  const { planName: _planName, ...academyLimits } = limits;
+  const { planName: _planName, allowance, ...academyLimits } = limits;
+  const publicAllowance = Number.isFinite(allowance) ? allowance : null;
 
-  return { academies: workspaces.map(toAcademyResponse), limits: academyLimits };
+  return {
+    academies: workspaces.map(toAcademyResponse),
+    limits: { ...academyLimits, allowance: publicAllowance }
+  };
 }
 
 export async function createAcademyService(orgId: string, actorId: string | null, payload: TPublicApiCreateAcademy) {

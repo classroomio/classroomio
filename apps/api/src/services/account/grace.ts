@@ -64,18 +64,33 @@ export async function reconcileAccountAcademyLocks(rootId: string, now: Date = n
 
   if (newlyLockedAcademyIds.length === 0) return result;
 
+  const previouslyLockedIds = lockedAcademyIds.filter((id) => !newlyLockedAcademyIds.includes(id));
   const owner = await getAccountOwner(rootId);
-  if (!owner) return result;
+
+  if (!owner) {
+    await clearStudentLocks(rootId, previouslyLockedIds);
+
+    return result;
+  }
 
   const newlyLocked = lockedChildren.filter((child) => newlyLockedAcademyIds.includes(child.id));
   const academyNames = newlyLocked.map((child) => child.name);
   const upgradeUrl = `${getAppBaseUrl()}/org/${owner.siteName ?? rootId}?upgrade=true`;
+  const lockedIdsKey = newlyLockedAcademyIds.toSorted().join(',');
+  const idempotencyKey = `academy-student-lock:${rootId}:${lockedIdsKey}`;
 
-  result.ownerNotified = await enqueueWorkerTemplateEmail('academyStudentLock', {
-    to: owner.email,
-    fields: { orgName: owner.orgName, academyNames, lockDate: formatLockDate(lockAt), upgradeUrl },
-    idempotencyKey: `academy-student-lock:${rootId}:${newlyLockedAcademyIds.toSorted().join(',')}`
-  });
+  try {
+    result.ownerNotified = await enqueueWorkerTemplateEmail('academyStudentLock', {
+      to: owner.email,
+      fields: { orgName: owner.orgName, academyNames, lockDate: formatLockDate(lockAt), upgradeUrl },
+      idempotencyKey
+    });
+  } catch (error) {
+    await clearStudentLocks(rootId, previouslyLockedIds);
+    throw error;
+  }
+
+  if (!result.ownerNotified) await clearStudentLocks(rootId, previouslyLockedIds);
 
   return result;
 }
