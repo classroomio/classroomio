@@ -3,6 +3,7 @@ import {
   CLOUD_PRICING_PLANS,
   FREE_MIGRATION_PROMISE,
   FREE_PRICING_PLAN,
+  PRICING_ADDONS,
   PLAN,
   PRICING_COMPARE_TABLE,
   SELF_HOSTED_PRICING_PLANS,
@@ -32,7 +33,7 @@ function describePricing(): string {
   const growth = getPricedPlan(PLAN.GROWTH);
   const scale = getPricedPlan(PLAN.SCALE);
 
-  return `There are four plans. Billed yearly, Starter is ${starter.yearlyPerMonth} a month for ${starter.learners} monthly active learners, Growth is ${growth.yearlyPerMonth} for ${growth.learners} with your own domain, the API and webhooks, and Scale is ${scale.yearlyPerMonth} for ${scale.learners}. Month to month they are ${starter.monthly}, ${growth.monthly} and ${scale.monthly}, so yearly billing is half price. Enterprise is priced by quote and includes SSO.`;
+  return `There are four plans. Billed yearly, Starter is ${starter.yearlyPerMonth} a month for ${starter.learners} learners, Growth is ${growth.yearlyPerMonth} for ${growth.learners} with your own domain, the API and webhooks, and Scale is ${scale.yearlyPerMonth} for ${scale.learners}. Month to month they are ${starter.monthly}, ${growth.monthly} and ${scale.monthly}, so yearly billing is half price. Enterprise is priced by quote and includes SSO.`;
 }
 
 export const FAQ_ITEMS = [
@@ -356,7 +357,7 @@ export const COMPARE_PLAN_HEADERS: ComparePlanHeader[] = [
 
 export const COMPARE_TABLE: CompareSection[] = PRICING_COMPARE_TABLE;
 
-export { FREE_MIGRATION_PROMISE, FREE_PRICING_PLAN };
+export { FREE_MIGRATION_PROMISE, FREE_PRICING_PLAN, PRICING_ADDONS };
 
 const ARFEEN_KHAN_CARD = CUSTOMER_GRID_CARDS.find((card) => card.person === 'Arfeen Khan');
 

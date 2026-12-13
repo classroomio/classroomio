@@ -60,7 +60,7 @@ describe('CLOUD_PRICING_PLANS', () => {
       const plan = findPlan(planName);
       const entitlements = getPlanEntitlements(planName);
 
-      expect(plan.learnersLabel).toBe(`${entitlements.students.toLocaleString('en-US')} monthly active learners`);
+      expect(plan.learnersLabel).toBe(`${entitlements.students.toLocaleString('en-US')} learners`);
       expect(plan.features.map((feature) => feature.text)).toContain(
         `${entitlements.teamMembers.toLocaleString('en-US')} team members`
       );
@@ -75,9 +75,23 @@ describe('PRICING_COMPARE_TABLE', () => {
     expect(findCompareRow('Number of academies').values.slice(0, 4)).toEqual(
       entitlements.map((plan) => String(plan.academies))
     );
-    expect(findCompareRow('Included storage').values.slice(0, 4)).toEqual(
-      entitlements.map((plan) => (plan.storageBytes > 0 ? formatStorageBytes(plan.storageBytes) : 'None'))
+    expect(findCompareRow('Video storage').values.slice(0, 4)).toEqual(
+      entitlements.map((plan) => (plan.storageBytes > 0 ? formatStorageBytes(plan.storageBytes) : 'Embeds only'))
     );
+    expect(findCompareRow('Video storage').values.slice(1, 4)).toEqual(['100 GB', '500 GB', '2 TB']);
+    expect(findCompareRow('Courses').values).toEqual(['5', 'Unlimited', 'Unlimited', 'Unlimited', 'Unlimited']);
+    expect(findCompareRow('Video bandwidth').values).toEqual(Array(5).fill('Unlimited'));
+    expect(findCompareRow('SCORM 1.2 and 2004 import').values).toEqual([false, false, true, true, true]);
+    expect(findCompareRow('API').values).toEqual([
+      false,
+      false,
+      '100 requests per minute',
+      '1,000 requests per minute',
+      '1,000 requests per minute'
+    ]);
+    for (const feature of ['SCIM', 'Audit logs']) {
+      expect(findCompareRow(feature).values[4]).toBe('Coming soon');
+    }
     expect(findCompareRow('AI tokens a month').values).toEqual(['0.5M', '3M', '5M', '10M', 'Custom']);
   });
 });
@@ -90,11 +104,8 @@ describe('CLOUD_PLANS dashboard cards', () => {
   });
 
   it('lists the website features with the learner limit after the plan it builds on', () => {
-    expect(CLOUD_PLANS.STARTER.FEATURES[0]).toBe('200 monthly active learners');
-    expect(CLOUD_PLANS.GROWTH.FEATURES.slice(0, 2)).toEqual([
-      'Everything in Starter, plus:',
-      '1,000 monthly active learners'
-    ]);
+    expect(CLOUD_PLANS.STARTER.FEATURES[0]).toBe('200 learners');
+    expect(CLOUD_PLANS.GROWTH.FEATURES.slice(0, 2)).toEqual(['Everything in Starter, plus:', '1,000 learners']);
   });
 
   it('sends Enterprise to sales instead of checkout', () => {
@@ -109,7 +120,8 @@ describe('Free plan on the pricing page', () => {
 
     expect(FREE_PRICING_PLAN.learnersLabel).toBe(`${free.students} learners`);
     expect(findCompareRow('Maximum learners').values[0]).toBe(String(free.students));
-    expect(findCompareRow('Included storage').values[0]).toBe('None');
+    expect(findCompareRow('Video storage').values[0]).toBe('Embeds only');
+    expect(FREE_PRICING_PLAN.features.map((feature) => feature.text)).toContain('Up to 5 courses');
   });
 
   it('keeps every compare row to one value per plan column', () => {

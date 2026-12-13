@@ -12,6 +12,7 @@
     COMPARE_TABLE,
     FREE_MIGRATION_PROMISE,
     FREE_PRICING_PLAN,
+    PRICING_ADDONS,
     PRICING_TESTIMONIAL
   } from '$lib/data/homepage-data';
 
@@ -35,8 +36,7 @@
       Simple pricing that scales <span class="tone">with your learners</span>
     </h1>
     <p class="sub" data-in>
-      Unlimited video streaming, the API on the main plan and no transaction fees. You pay for active learners, not
-      sign-ups.
+      Unlimited video bandwidth, the API on the main plan and no transaction fees. You pay for learners, not sign-ups.
     </p>
     <div class="pr-toggle" role="radiogroup" aria-label="Billing period" data-in>
       <button type="button" role="radio" aria-checked="false" data-period="monthly">Monthly</button>
@@ -105,6 +105,17 @@
       </ul>
       <a class="btn btn-line" href="/signup">Start for free</a>
     </article>
+    <aside class="pr-free" data-in aria-label="Add-ons">
+      <div class="pr-free-head">
+        <h2>Add-ons</h2>
+        <p class="pr-plan-d">Need more than your plan includes?</p>
+      </div>
+      <ul class="pr-list pr-free-list">
+        {#each PRICING_ADDONS as addon}
+          <li>{addon.name}, {addon.price}. {addon.description}</li>
+        {/each}
+      </ul>
+    </aside>
   </section>
 
   {#if PRICING_TESTIMONIAL}
@@ -125,7 +136,7 @@
     <div class="ab-head">
       <span class="ab-pill" data-in>Compare plans</span>
       <h2 class="h2 ab-h" id="cmp-title" data-split>Find the right plan for your academy</h2>
-      <p class="sub" data-in>Every plan includes unlimited video streaming and 0% transaction fees.</p>
+      <p class="sub" data-in>Every plan includes unlimited video bandwidth and 0% transaction fees.</p>
     </div>
     <div class="cmp-wrap" data-in>
       <table class="cmp">

@@ -1,6 +1,13 @@
 import { PLAN } from './constants';
-import { PLAN_FEATURE, getPlanEntitlements, hasPlanFeature } from './entitlements';
+import {
+  GROWTH_API_REQUESTS_PER_MINUTE,
+  PLAN_FEATURE,
+  SCALE_API_REQUESTS_PER_MINUTE,
+  getPlanEntitlements,
+  hasPlanFeature
+} from './entitlements';
 import { formatStorageBytes } from './limits';
+import { EXTRA_ORGANIZATION_ADDON } from './polar-products';
 
 export type PricingFeature = { text: string; isPlus?: boolean };
 
@@ -47,6 +54,10 @@ function formatCount(count: number): string {
   return Number.isFinite(count) ? count.toLocaleString('en-US') : 'Unlimited';
 }
 
+function formatRequestsPerMinute(requests: number): string {
+  return `${formatCount(requests)} requests per minute`;
+}
+
 function formatTokens(tokens: number): string {
   return `${tokens / 1_000_000}M`;
 }
@@ -73,11 +84,13 @@ export const CLOUD_PRICING_PLANS: CloudPricingPlan[] = [
     description: 'For teams launching their first academy.',
     monthlyPrice: 78,
     yearlyPrice: 468,
-    learnersLabel: `${formatCount(STARTER.students)} monthly active learners`,
+    learnersLabel: `${formatCount(STARTER.students)} learners`,
     features: [
       { text: `${formatCount(STARTER.teamMembers)} team members` },
-      { text: 'Unlimited courses and video streaming' },
+      { text: 'Unlimited courses' },
+      { text: `${formatStorageBytes(STARTER.storageBytes)} video storage and unlimited video bandwidth` },
       { text: 'Custom branding and branded certificates' },
+      { text: 'Learning path certificates' },
       { text: 'All quiz question types' },
       { text: 'Multi-language courses' },
       { text: 'Video transcription and AI assistant' },
@@ -92,15 +105,19 @@ export const CLOUD_PRICING_PLANS: CloudPricingPlan[] = [
     description: 'The main plan, with your own domain and the API.',
     monthlyPrice: 158,
     yearlyPrice: 948,
-    learnersLabel: `${formatCount(GROWTH.students)} monthly active learners`,
+    learnersLabel: `${formatCount(GROWTH.students)} learners`,
     isPopular: true,
     features: [
       { text: 'Everything in Starter, plus:', isPlus: true },
       { text: `${formatCount(GROWTH.teamMembers)} team members` },
       { text: 'Custom domain with SSL' },
       { text: 'Remove ClassroomIO branding' },
-      { text: 'REST API, webhooks and Zapier' },
-      { text: 'Multiple academies' },
+      { text: `${formatStorageBytes(GROWTH.storageBytes)} video storage` },
+      { text: `API at ${formatRequestsPerMinute(GROWTH_API_REQUESTS_PER_MINUTE)}` },
+      { text: 'Webhooks with a delivery log' },
+      { text: 'Zapier integration' },
+      { text: `Up to ${formatCount(GROWTH.academies)} academies` },
+      { text: 'SCORM 1.2 and 2004 import' },
       { text: 'Verifiable certificates with expiry and renewal' },
       { text: 'Learning paths with prerequisites' },
       { text: 'Organisation-level enrolment' },
@@ -113,14 +130,16 @@ export const CLOUD_PRICING_PLANS: CloudPricingPlan[] = [
     description: 'For larger programmes running several academies.',
     monthlyPrice: 380,
     yearlyPrice: 2280,
-    learnersLabel: `${formatCount(SCALE.students)} monthly active learners`,
+    learnersLabel: `${formatCount(SCALE.students)} learners`,
     features: [
       { text: 'Everything in Growth, plus:', isPlus: true },
       { text: `${formatCount(SCALE.teamMembers)} team members` },
       { text: `${formatTokens(SCALE.aiTokens)} AI tokens a month` },
       { text: 'Advanced certification programmes' },
-      { text: 'Higher API rate limits and a webhook delivery log' },
-      { text: 'Sandbox environment' },
+      { text: `${formatStorageBytes(SCALE.storageBytes)} video storage` },
+      { text: `API at ${formatRequestsPerMinute(SCALE_API_REQUESTS_PER_MINUTE)}` },
+      { text: `Up to ${formatCount(SCALE.academies)} academies` },
+      { text: 'Sandbox environment (coming soon)' },
       { text: 'Named contact' }
     ]
   },
@@ -136,11 +155,13 @@ export const CLOUD_PRICING_PLANS: CloudPricingPlan[] = [
     features: [
       { text: 'Everything in Scale, plus:', isPlus: true },
       { text: 'Unlimited team members' },
-      { text: 'SSO (OIDC) and SCIM' },
-      { text: 'Audit logs and an SLA' },
+      { text: 'SSO (OIDC)' },
+      { text: 'SCIM (coming soon)' },
+      { text: 'Audit logs (coming soon)' },
+      { text: 'An SLA' },
       { text: 'Custom data residency' },
       { text: 'Security review support, DPA and custom contract' },
-      { text: 'Free migration from any LMS and onboarding' }
+      { text: 'Custom onboarding course built with you' }
     ]
   }
 ];
@@ -152,14 +173,23 @@ export const FREE_PRICING_PLAN = {
   features: [
     { text: `${formatCount(FREE.teamMembers)} team member` },
     { text: `${formatCount(FREE.academies)} academy` },
-    { text: 'Unlimited courses' },
-    { text: 'Video embeds, no uploads' },
+    { text: `Up to ${formatCount(FREE.courses)} courses` },
+    { text: 'Video embeds only, no uploads' },
     { text: 'Student AI assistant' },
-    { text: 'Academy, organization and course landing pages' },
+    { text: 'Academy and course landing pages, with one free theme' },
     { text: `${formatTokens(FREE.aiTokens)} AI tokens a month` },
-    { text: 'MCP server, so you can import as many courses as you want' }
+    { text: 'MCP server' },
+    { text: 'Onboarding with ClassroomIO Academy courses' }
   ] satisfies PricingFeature[]
 };
+
+export const PRICING_ADDONS = [
+  {
+    name: 'Extra organization',
+    description: 'Add one more academy to your account. Learners, storage, courses and AI credits are shared.',
+    price: `${formatUsd(EXTRA_ORGANIZATION_ADDON.MONTHLY_PRICE_USD)} a month`
+  }
+];
 
 export const FREE_MIGRATION_PROMISE = {
   hours: 48,
@@ -221,11 +251,11 @@ export const PRICING_COMPARE_TABLE: PricingCompareSection[] = [
       compareLimitRow('Maximum learners', (plan) => formatCount(plan.students), `Above ${formatCount(SCALE.students)}`),
       compareLimitRow('Team members', (plan) => formatCount(plan.teamMembers), 'Unlimited'),
       compareLimitRow('Number of academies', (plan) => formatCount(plan.academies), 'Unlimited'),
-      { feature: 'Courses', values: ['Unlimited', 'Unlimited', 'Unlimited', 'Unlimited', 'Unlimited'] },
-      { feature: 'Video streaming', values: ['Embeds only', 'Unlimited', 'Unlimited', 'Unlimited', 'Unlimited'] },
+      compareLimitRow('Courses', (plan) => formatCount(plan.courses), 'Unlimited'),
+      { feature: 'Video bandwidth', values: ['Unlimited', 'Unlimited', 'Unlimited', 'Unlimited', 'Unlimited'] },
       compareLimitRow(
-        'Included storage',
-        (plan) => (plan.storageBytes > 0 ? formatStorageBytes(plan.storageBytes) : 'None'),
+        'Video storage',
+        (plan) => (plan.storageBytes > 0 ? formatStorageBytes(plan.storageBytes) : 'Embeds only'),
         'Custom'
       ),
       compareLimitRow('AI tokens a month', (plan) => formatTokens(plan.aiTokens), 'Custom')
@@ -244,9 +274,16 @@ export const PRICING_COMPARE_TABLE: PricingCompareSection[] = [
       },
       { feature: 'Multi-language', values: [true, true, true, true, true] },
       { feature: 'MCP server', values: [true, true, true, true, true] },
-      { feature: 'SCORM 1.2 and 2004 import', values: [false, true, true, true, true] },
+      {
+        feature: 'SCORM 1.2 and 2004 import',
+        values: [...COMPARED_PLANS.map((plan) => plan.features.scorm), true]
+      },
       {
         feature: 'Branded certificates',
+        values: [hasPlanFeature(PLAN.BASIC, PLAN_FEATURE.CERTIFICATES), true, true, true, true]
+      },
+      {
+        feature: 'Learning path certificates',
         values: [hasPlanFeature(PLAN.BASIC, PLAN_FEATURE.CERTIFICATES), true, true, true, true]
       },
       {
@@ -279,22 +316,36 @@ export const PRICING_COMPARE_TABLE: PricingCompareSection[] = [
         values: [hasPlanFeature(PLAN.BASIC, PLAN_FEATURE.REMOVE_BRANDING), false, true, true, true]
       },
       {
-        feature: 'REST API, webhooks and Zapier',
+        feature: 'API',
+        values: [
+          false,
+          false,
+          formatRequestsPerMinute(GROWTH_API_REQUESTS_PER_MINUTE),
+          formatRequestsPerMinute(SCALE_API_REQUESTS_PER_MINUTE),
+          formatRequestsPerMinute(SCALE_API_REQUESTS_PER_MINUTE)
+        ]
+      },
+      {
+        feature: 'Webhooks with a delivery log',
         values: [hasPlanFeature(PLAN.BASIC, PLAN_FEATURE.PUBLIC_API), false, true, true, true]
-      }
+      },
+      {
+        feature: 'Zapier',
+        values: [hasPlanFeature(PLAN.BASIC, PLAN_FEATURE.PUBLIC_API), false, true, true, true]
+      },
+      { feature: 'Sandbox environment', values: [false, false, false, 'Coming soon', 'Coming soon'] }
     ]
   },
   {
     title: 'Security and support',
     rows: [
       {
-        feature: 'SSO (OIDC) and SCIM',
+        feature: 'SSO (OIDC)',
         values: [hasPlanFeature(PLAN.BASIC, PLAN_FEATURE.SSO), false, false, false, true]
       },
-      {
-        feature: 'Audit logs and SLA',
-        values: [hasPlanFeature(PLAN.BASIC, PLAN_FEATURE.AUDIT_LOGS), false, false, false, true]
-      },
+      { feature: 'SCIM', values: [false, false, false, false, 'Coming soon'] },
+      { feature: 'Audit logs', values: [false, false, false, false, 'Coming soon'] },
+      { feature: 'SLA', values: [false, false, false, false, true] },
       {
         feature: 'Support',
         values: ['Community', 'Email', 'Priority email', 'Named contact', 'Priority, named contact']

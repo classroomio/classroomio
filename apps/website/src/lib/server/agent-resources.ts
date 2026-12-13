@@ -1,4 +1,12 @@
 import { PUBLIC_API_OPENAPI_URL } from '@cio/utils/openapi/public-api';
+import {
+  CLOUD_PRICING_PLANS,
+  FREE_PRICING_PLAN,
+  PRICING_ADDONS,
+  formatUsd,
+  getPlanFeatureLines,
+  getYearlyPricePerMonth
+} from '@cio/utils/plans';
 import { STATIC_SITE_PAGES, type SitePage } from '$lib/data/site-pages';
 import { UI_FEATURE_AREAS } from '$lib/data/ui-feature-map';
 import { faqs } from '$lib/utils/faqs';
@@ -242,6 +250,7 @@ const LLMS_SECTIONS: ResourceSection[] = [
   {
     heading: 'Product and pricing',
     links: [
+      { title: 'Pricing', path: '/pricing.md', description: 'Plans, prices and included limits as Markdown.' },
       { title: 'Answers', path: '/answers.md', description: 'Frequently asked questions as Markdown.' },
       { title: 'Sitemap', path: '/sitemap.md', description: 'Every public page, grouped by site.' },
       {
@@ -414,6 +423,38 @@ Use this index to find machine-readable documentation and product resources. It 
   ];
 
   return `${header}\n\n${sections.join('\n\n')}\n`;
+}
+
+export function buildPricingMarkdown(): string {
+  const freeBlock = `## ${FREE_PRICING_PLAN.name}\n\n${FREE_PRICING_PLAN.description}\n\n**Price:** $0\n\n- ${FREE_PRICING_PLAN.learnersLabel}\n${FREE_PRICING_PLAN.features.map((feature) => `- ${feature.text}`).join('\n')}`;
+  const planBlocks = CLOUD_PRICING_PLANS.map((plan) => {
+    const yearlyPerMonth = getYearlyPricePerMonth(plan);
+    const price =
+      plan.monthlyPrice === null || plan.yearlyPrice === null || yearlyPerMonth === null
+        ? `${plan.customPrice}, ${plan.customBill}`
+        : `${formatUsd(plan.monthlyPrice)}/month, or ${formatUsd(plan.yearlyPrice)}/year billed yearly`;
+    const features = getPlanFeatureLines(plan)
+      .map((line) => `- ${line}`)
+      .join('\n');
+
+    return `## ${plan.name}\n\n${plan.description}\n\n**Price:** ${price}\n\n${features}`;
+  });
+  const addons = PRICING_ADDONS.map((addon) => `- ${addon.name}, ${addon.price}. ${addon.description}`).join('\n');
+
+  return `# ClassroomIO pricing
+
+> Plans are sized by learners. Canonical page: ${absolute('/pricing')}
+
+${freeBlock}
+
+${planBlocks.join('\n\n')}
+
+## Add-ons
+
+${addons}
+
+See also: [Answers](${absolute('/answers.md')}), [llms.txt](${absolute('/llms.txt')}).
+`;
 }
 
 export function buildAnswersMarkdown(): string {
