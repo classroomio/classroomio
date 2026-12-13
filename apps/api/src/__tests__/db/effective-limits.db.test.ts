@@ -162,6 +162,19 @@ describe.skipIf(!shouldRun)('effective limits (database)', () => {
     await db.delete(schema.organization).where(eq(schema.organization.siteName, `third-${parentId.slice(0, 8)}`));
   });
 
+  it('sums two extra-organization subscriptions bought one after the other', async () => {
+    await setPlan('GROWTH');
+
+    await syncOrganizationAddon(addonEvent('active', 1));
+    await syncOrganizationAddon({ ...addonEvent('active', 1), subscriptionId: `sub-second-${parentId}` });
+
+    expect((await getWorkspaceLimits(parentId)).allowance).toBe(5);
+
+    await syncOrganizationAddon({ ...addonEvent('canceled', 1), subscriptionId: `sub-second-${parentId}` });
+
+    expect((await getWorkspaceLimits(parentId)).allowance).toBe(4);
+  });
+
   it('adds an unexpired override to the plan limit and ignores an expired one', async () => {
     await setPlan('BASIC');
     await insertOrgEntitlementOverride({

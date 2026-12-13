@@ -11,11 +11,11 @@ export type PolarProductPlan = {
   interval: BillingInterval;
 };
 
-/** Polar products for the current plans. An empty ID means the plan cannot be bought yet. */
+/** Polar products for the current plans.  */
 export const POLAR_PRODUCT_IDS: Record<PurchasablePlan, PolarProductIds> = {
-  STARTER: { monthly: '', yearly: '' },
-  GROWTH: { monthly: '', yearly: '' },
-  SCALE: { monthly: '', yearly: '' }
+  STARTER: { monthly: 'f895cd56-cb38-4fda-8cf6-f88fe7e949ad', yearly: 'ba13b4e3-14d5-487b-9533-d988a8903fab' },
+  GROWTH: { monthly: '41cf4c35-b6a9-4739-8d6f-4f402d5e5d54', yearly: '7e4b763b-137d-4c2f-a35f-e0f187713cd7' },
+  SCALE: { monthly: '69cd5c1c-5e47-4910-9fcb-ded12ba64b7c', yearly: '40766e0d-8934-42fd-ba86-ee26c43ab7e9' }
 };
 
 /** Early Adopter products. Existing subscriptions keep renewing on them; nobody can buy them anymore. */
@@ -73,8 +73,8 @@ export const EXTRA_ORGANIZATION_ADDON = {
   METADATA_AMOUNT_KEY: 'amount'
 } as const;
 
-/** Polar product for the extra-organization add-on. Monthly only; empty until the product exists. */
-export const EXTRA_ORGANIZATION_ADDON_PRODUCT_ID = '';
+/** Polar product for the extra-organization add-on. Monthly only, fixed price: each purchase is its own subscription. */
+export const EXTRA_ORGANIZATION_ADDON_PRODUCT_ID = '6c01f761-dba2-4c97-8609-e467ac88c7b9';
 
 export type AddonProductGrant = {
   limitKey: string;
