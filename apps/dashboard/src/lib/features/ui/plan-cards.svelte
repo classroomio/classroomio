@@ -236,39 +236,41 @@
       {$t('account.workspaces.secondary_billing_notice', { primaryName: $currentOrg.name })}
     </p>
   {/if}
-  <div class="plan-grid w-full" style={`--plan-cols: ${Math.min(planNames.length + (showFree ? 1 : 0), 4)}`} data-testid="plan-cards">
-    {#if showFree}
-      <PricingCard
-        plan={freePlanCard}
-        planName={FREE_PLAN_KEY}
-        {isYearlyPlan}
-        ctaLabel={getFreeCtaLabel()}
-        priceLabel={$t('pricing.modal.cta.free')}
-        isDisabled={true}
-        className="w-full max-w-none!"
-        perOrgLabel={$t('pricing.modal.per_org')}
-        {priceSuffix}
-      />
-    {/if}
-    {#each planNames as planName (planName)}
-      {@const plan = CLOUD_PLANS[planName]}
-      {@const action = getAction(planName)}
-      <PricingCard
-        {plan}
-        {planName}
-        isPopular={planName === PLAN.GROWTH}
-        {isYearlyPlan}
-        {isLoadingPlan}
-        {handleClick}
-        ctaLabel={getCtaLabel(action, planName)}
-        isDisabled={isActionDisabled(action)}
-        className="w-full max-w-none!"
-        popularLabel={$t('pricing.modal.popular')}
-        perOrgLabel={$t('pricing.modal.per_org')}
-        {priceSuffix}
-        priceNote={yearlyMonthlyNote(planName)}
-      />
-    {/each}
+  <div class="plan-grid-wrap w-full">
+    <div class="plan-grid" style={`--plan-cols: ${Math.min(planNames.length + (showFree ? 1 : 0), 4)}`} data-testid="plan-cards">
+      {#if showFree}
+        <PricingCard
+          plan={freePlanCard}
+          planName={FREE_PLAN_KEY}
+          {isYearlyPlan}
+          ctaLabel={getFreeCtaLabel()}
+          priceLabel={$t('pricing.modal.cta.free')}
+          isDisabled={true}
+          className="w-full max-w-none!"
+          perOrgLabel={$t('pricing.modal.per_org')}
+          {priceSuffix}
+        />
+      {/if}
+      {#each planNames as planName (planName)}
+        {@const plan = CLOUD_PLANS[planName]}
+        {@const action = getAction(planName)}
+        <PricingCard
+          {plan}
+          {planName}
+          isPopular={planName === PLAN.GROWTH}
+          {isYearlyPlan}
+          {isLoadingPlan}
+          {handleClick}
+          ctaLabel={getCtaLabel(action, planName)}
+          isDisabled={isActionDisabled(action)}
+          className="w-full max-w-none!"
+          popularLabel={$t('pricing.modal.popular')}
+          perOrgLabel={$t('pricing.modal.per_org')}
+          {priceSuffix}
+          priceNote={yearlyMonthlyNote(planName)}
+        />
+      {/each}
+    </div>
   </div>
 </div>
 
@@ -299,11 +301,14 @@
 </Dialog.Root>
 
 <style>
+  .plan-grid-wrap {
+    container-type: inline-size;
+  }
+
   .plan-grid {
     display: grid;
     gap: 1.5rem;
     grid-template-columns: minmax(0, 1fr);
-    container-type: inline-size;
   }
 
   @media (min-width: 640px) {
