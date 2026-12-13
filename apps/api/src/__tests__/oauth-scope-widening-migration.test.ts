@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { OAUTH_API_SCOPES, OAUTH_SCOPES } from '@cio/db/auth/oauth/oauth-scopes';
-import { getReadOnlyOAuthScopes, isOAuthDataChangeScope } from '@cio/utils/constants/oauth-scopes';
+import { OAUTH_API_SCOPES } from '@cio/db/auth/oauth/oauth-scopes';
+import {
+  OFFLINE_ACCESS_SCOPE,
+  getReadOnlyOAuthScopes,
+  isOAuthDataChangeScope
+} from '@cio/utils/constants/oauth-scopes';
+import { ZOrganizationApiKeyScope } from '@cio/utils/validation/organization';
 
 import { findStatement, findStatements, readMigrationStatements, textArrayScopesAfter } from './fixtures/migration-sql';
 
@@ -54,19 +59,40 @@ const EXEMPT: Record<string, string> = {
   'webhook:subscription:write': 'Shipped before existing OAuth grants were widened; reconnect to grant it.'
 };
 
-// In migration order. A new widening goes at the end.
+const LEARNING_PATH_SCOPES = ['learning_path:read', 'learning_path:write'];
+const MIGRATION_SCOPES = ['migration:read', 'migration:write'];
+
+const OAUTH_FULL_BASELINE = OAUTH_LAUNCH_SCOPES.filter((scope) => !RETIRED_SCOPES.includes(scope));
+
+/** Every key scope a connection can hold, held-back ones included, as client ceilings list them. */
+const KEY_SCOPE_CATALOGUE: string[] = [
+  ...ZOrganizationApiKeyScope.options.filter((scope) => scope !== 'public_api:*'),
+  OFFLINE_ACCESS_SCOPE
+];
+
+// In migration order. A new widening goes at the end. `catalogue` is the client ceiling it raises to and
+// `fullBaseline` what a full-access grant held before it.
 const OAUTH_SCOPE_WIDENINGS = [
   {
     tag: '0065_learning_path_scope_access',
-    added: ['learning_path:read', 'learning_path:write']
+    added: LEARNING_PATH_SCOPES,
+    catalogue: KEY_SCOPE_CATALOGUE.filter((scope) => !MIGRATION_SCOPES.includes(scope)),
+    fullBaseline: OAUTH_FULL_BASELINE
+  },
+  {
+    tag: '0070_data_migration',
+    added: MIGRATION_SCOPES,
+    catalogue: KEY_SCOPE_CATALOGUE,
+    fullBaseline: [...OAUTH_FULL_BASELINE, ...LEARNING_PATH_SCOPES]
   }
 ];
 
-const OAUTH_FULL_BASELINE = OAUTH_LAUNCH_SCOPES.filter((scope) => !RETIRED_SCOPES.includes(scope));
-const OAUTH_READ_BASELINE = getReadOnlyOAuthScopes(OAUTH_FULL_BASELINE);
-const DATA_CHANGE_SCOPES = [...OAUTH_API_SCOPES, ...RETIRED_SCOPES].filter(isOAuthDataChangeScope);
+const dataChangeScopes = (catalogue: string[]) =>
+  [...catalogue, ...RETIRED_SCOPES].filter((scope) => scope !== OFFLINE_ACCESS_SCOPE && isOAuthDataChangeScope(scope));
 
-describe.each(OAUTH_SCOPE_WIDENINGS)('$tag', ({ tag, added }) => {
+describe.each(OAUTH_SCOPE_WIDENINGS)('$tag', ({ tag, added, catalogue, fullBaseline }) => {
+  const readBaseline = getReadOnlyOAuthScopes(fullBaseline);
+  const dataChange = dataChangeScopes(catalogue);
   const statements = readMigrationStatements(tag);
   const clientStatement = findStatement(statements, 'UPDATE "oauth_client"');
   const [fullConsent, readOnlyConsent] = findStatements(statements, 'UPDATE "oauth_consent"');
@@ -79,37 +105,37 @@ describe.each(OAUTH_SCOPE_WIDENINGS)('$tag', ({ tag, added }) => {
   });
 
   it('raises dynamically registered clients to the full current scope catalogue', () => {
-    expect(textArrayScopesAfter(clientStatement, 'unnest(')).toEqual(OAUTH_SCOPES);
+    expect(textArrayScopesAfter(clientStatement, 'unnest(')).toEqual(catalogue);
     expect(textArrayScopesAfter(clientStatement, 'WHERE "scopes" @>')).toEqual(OAUTH_FULL_BASELINE);
-    expect(textArrayScopesAfter(clientStatement, 'AND NOT "scopes" @>')).toEqual(OAUTH_SCOPES);
+    expect(textArrayScopesAfter(clientStatement, 'AND NOT "scopes" @>')).toEqual(catalogue);
   });
 
   it('gives full-access consents every new scope, only where the client allows them', () => {
     expect(textArrayScopesAfter(fullConsent, 'SET "scopes" =')).toEqual(added);
     expect(textArrayScopesAfter(fullConsent, 'client."scopes" @>')).toEqual(added);
-    expect(textArrayScopesAfter(fullConsent, 'AND consent."scopes" @>')).toEqual(OAUTH_FULL_BASELINE);
+    expect(textArrayScopesAfter(fullConsent, 'AND consent."scopes" @>')).toEqual(fullBaseline);
     expect(textArrayScopesAfter(fullConsent, 'AND NOT consent."scopes" @>')).toEqual(added);
   });
 
   it('gives read-only consents only the new read scopes, only where the client allows them', () => {
     expect(textArrayScopesAfter(readOnlyConsent, 'SET "scopes" =')).toEqual(readOnlyAdded);
     expect(readOnlyConsent).toContain(`'${readOnlyAdded.join(',')}' = ANY(client."scopes")`);
-    expect(textArrayScopesAfter(readOnlyConsent, 'AND consent."scopes" @>')).toEqual(OAUTH_READ_BASELINE);
-    expect(textArrayScopesAfter(readOnlyConsent, 'AND NOT consent."scopes" &&')).toEqual(DATA_CHANGE_SCOPES);
+    expect(textArrayScopesAfter(readOnlyConsent, 'AND consent."scopes" @>')).toEqual(readBaseline);
+    expect(textArrayScopesAfter(readOnlyConsent, 'AND NOT consent."scopes" &&')).toEqual(dataChange);
   });
 
   it('gives live full-access refresh tokens what their consent now holds', () => {
     expect(textArrayScopesAfter(fullToken, 'SET "scopes" =')).toEqual(added);
     expect(textArrayScopesAfter(fullToken, 'AND consent."scopes" @>')).toEqual(added);
-    expect(textArrayScopesAfter(fullToken, 'AND token."scopes" @>')).toEqual(OAUTH_FULL_BASELINE);
+    expect(textArrayScopesAfter(fullToken, 'AND token."scopes" @>')).toEqual(fullBaseline);
     expect(fullToken).toContain('token."revoked" IS NULL');
     expect(fullToken).toContain('token."expires_at" > now()');
   });
 
   it('gives live read-only refresh tokens only the new read scopes', () => {
     expect(textArrayScopesAfter(readOnlyToken, 'SET "scopes" =')).toEqual(readOnlyAdded);
-    expect(textArrayScopesAfter(readOnlyToken, 'AND token."scopes" @>')).toEqual(OAUTH_READ_BASELINE);
-    expect(textArrayScopesAfter(readOnlyToken, 'AND NOT token."scopes" &&')).toEqual(DATA_CHANGE_SCOPES);
+    expect(textArrayScopesAfter(readOnlyToken, 'AND token."scopes" @>')).toEqual(readBaseline);
+    expect(textArrayScopesAfter(readOnlyToken, 'AND NOT token."scopes" &&')).toEqual(dataChange);
     expect(readOnlyToken).toContain('token."revoked" IS NULL');
     expect(readOnlyToken).toContain('token."expires_at" > now()');
   });
@@ -171,6 +197,12 @@ describe('OAuth scope coverage', () => {
     );
 
     expect(uncovered).toEqual([]);
+  });
+
+  it('holds the migration scopes back from OAuth until the MCP tools ship', () => {
+    for (const scope of MIGRATION_SCOPES) {
+      expect(OAUTH_API_SCOPES).not.toContain(scope);
+    }
   });
 
   it('keeps every exemption current', () => {

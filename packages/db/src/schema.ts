@@ -4662,7 +4662,8 @@ export const courseEnrollmentSource = pgEnum('COURSE_ENROLLMENT_SOURCE', [
   'COHORT',
   'LEARNING_PATH',
   'PROGRAM',
-  'IMPORT'
+  'IMPORT',
+  'MIGRATION'
 ]);
 
 export const courseEnrollmentGrant = pgTable(

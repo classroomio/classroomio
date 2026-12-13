@@ -99,7 +99,7 @@ You can also revoke a token yourself at `revocation_endpoint` ([RFC 7009](https:
 
 ## Scopes
 
-Tokens carry the same scopes as automation keys. `public_api:*` is never granted through OAuth.
+Tokens carry the same scopes as automation keys, with two exceptions: `public_api:*` is never granted through OAuth, and the `migration:*` scopes are not offered over OAuth yet.
 
 | Area                  | Scopes                                                                 |
 | --------------------- | ---------------------------------------------------------------------- |

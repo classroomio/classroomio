@@ -4,17 +4,20 @@ import { ORG_ANALYTICS_PAGE } from '../constants/analytics-pages';
 import { BLOCK_TYPES } from '../validation/block';
 import { lessonBlockResponseData } from '../validation/public-api/course-lesson-block';
 import { ZOrganizationApiKeyScope, type TOrganizationApiKeyScope } from '../validation/organization';
+import { isOAuthHeldBackScope, type TOAuthHeldBackScope } from '../constants/oauth-scopes';
 
 export const PUBLIC_API_BASE_URL = 'https://api.classroomio.com/public-api/v1';
 export const PUBLIC_API_OPENAPI_URL = 'https://api.cdn.clsrio.com/openapi/public-api/openapi-latest.json';
 export const PUBLIC_API_BEARER_SCHEME = 'bearerAuth';
 export const PUBLIC_API_OAUTH_SCHEME = 'oauth2';
 
+type TOAuthApiScope = Exclude<TOrganizationApiKeyScope, 'public_api:*' | TOAuthHeldBackScope>;
+
 export const OAUTH_API_SCOPES = ZOrganizationApiKeyScope.options.filter(
-  (scope): scope is Exclude<TOrganizationApiKeyScope, 'public_api:*'> => scope !== 'public_api:*'
+  (scope): scope is TOAuthApiScope => scope !== 'public_api:*' && !isOAuthHeldBackScope(scope)
 );
 
-const OAUTH_API_SCOPE_DESCRIPTIONS: Record<Exclude<TOrganizationApiKeyScope, 'public_api:*'>, string> = {
+const OAUTH_API_SCOPE_DESCRIPTIONS: Record<TOAuthApiScope, string> = {
   'course:read':
     "Read course details and structure, and the connecting user's own unfinished courses and learning paths",
   'course:write': 'Create, clone, edit, publish and unpublish courses and their content',
