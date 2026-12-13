@@ -91,7 +91,7 @@ Status `403`
 }
 ```
 
-Uploaded videos and documents count toward the plan's storage: no uploads on Free, 25 GB on Starter, 50 GB on Early Adopter, 250 GB on Growth, 1 TB on Scale, and unlimited on Enterprise. `POST /assets` and `POST /assets/documents` check the declared `byteSize` before reserving anything. On Free, which has no storage, the message is "Uploading videos and documents requires a paid plan. Embed videos from YouTube or Vimeo instead." External videos such as YouTube links don't count.
+Uploaded videos and documents count toward the plan's storage: no uploads on Free, 100 GB on Starter, 50 GB on Early Adopter, 500 GB on Growth, 2 TB on Scale, and unlimited on Enterprise. `POST /assets` and `POST /assets/documents` check the declared `byteSize` before reserving anything. On Free, which has no storage, the message is "Uploading videos and documents requires a paid plan. Embed videos from YouTube or Vimeo instead." External videos such as YouTube links don't count.
 
 **Fix:** Delete media the organization no longer uses, or upgrade the plan. `GET /organization` returns `limits.storageBytes` with the bytes used and the limit.
 
@@ -108,6 +108,8 @@ Status `403`
 ```
 
 The organization's plan doesn't include the feature. For example, learning paths are on Early Adopter, Growth, Scale and Enterprise: on Free and Starter, creating a path, editing it, and adding or reordering its courses fail. Listing, reading, deleting a path and removing a course still work.
+
+Other gates use the same error with `field` set to the feature: `scorm` (creating or changing SCORM packages and activities, and creating courses from packages, need Growth or above), `verifiableCertificates` (setting a certificate expiry needs Growth or above), `orgEnrollment` (turning on organization-only enrollment needs Growth or above) and `customBranding` (a favicon or login background image needs Starter or above). Content and settings already saved keep working after a downgrade.
 
 **Fix:** Upgrade the plan. `GET /organization` returns `planName`.
 
@@ -201,6 +203,12 @@ Status `409`, with `code` `ORG_MEMBER_EMAIL_LINKED_TO_OTHER_ACCOUNT` and `field:
 Status `403`, with `code` `UPGRADE_REQUIRED`, from `POST /courses/{courseId}/enrollments` when inviting a new student would pass your plan's student limit. `POST /cohorts/{cohortId}/members` reports the same code for that person in its `errors[]` list instead of failing the whole request.
 
 **Fix:** Free a seat by revoking unused invitations or archiving students, or upgrade the plan. See [Understand usage and plan limits](https://classroomio.com/help/get-started/understand-usage-and-plan-limits).
+
+### Academy closed to learners
+
+Status `403`, with `code` `WORKSPACE_STUDENT_LOCKED`, when a learner opens a child academy whose `studentLockAt` date has passed. This happens when the account has more academies than its plan allows: the most recently created academies beyond the limit close to learners 14 days after the downgrade. Admins and tutors keep full access, and the primary academy is never closed. `GET /organization` returns `studentLockAt` (null while learners have access).
+
+**Fix:** Upgrade the plan or add an extra organization. Learners get access back within a day.
 
 ## Next steps
 

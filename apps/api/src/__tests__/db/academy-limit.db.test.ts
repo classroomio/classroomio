@@ -3,10 +3,10 @@ import { eq, inArray, or } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createWorkspaceForAccount, getWorkspaceLimits } from '@api/services/account/workspaces';
-import { countWorkspacesForAccount, findAccountsOverAllowance } from '@cio/db/queries/account';
+import { reconcileAccountAcademyLocks } from '@api/services/account/grace';
+import { countWorkspacesForAccount } from '@cio/db/queries/account';
 import { db } from '@cio/db/drizzle';
 import * as schema from '@cio/db/schema';
-import { WORKSPACES_INCLUDED } from '@cio/utils/plans';
 
 const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
 
@@ -162,19 +162,19 @@ describe.skipIf(!shouldRun)('academy limit per plan (database)', () => {
   });
 
   it.each([
-    ['GROWTH', 3, true],
-    ['GROWTH', 2, false],
-    ['SCALE', 4, false],
-    ['ENTERPRISE', 10, false]
+    ['GROWTH', 3, 1],
+    ['GROWTH', 2, 0],
+    ['SCALE', 4, 0],
+    ['ENTERPRISE', 10, 0]
   ] as const)(
-    'flags %s with %i secondary academies for the grace period: %s',
-    async (planName, secondaryAcademies, isOverAllowance) => {
+    'locks the newest excess academies for students on %s with %i secondary academies: %i locked',
+    async (planName, secondaryAcademies, expectedLocked) => {
       await setPlan(planName);
       await addSecondaryAcademies(secondaryAcademies);
 
-      const offenders = await findAccountsOverAllowance(WORKSPACES_INCLUDED);
+      const result = await reconcileAccountAcademyLocks(primaryId);
 
-      expect(offenders.some((offender) => offender.primaryOrgId === primaryId)).toBe(isOverAllowance);
+      expect(result.lockedAcademyIds).toHaveLength(expectedLocked);
     }
   );
 });

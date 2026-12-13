@@ -18,6 +18,7 @@ async function toPublicOrganization(organization: TOrganization) {
     avatarUrl: organization.avatarUrl,
     theme: organization.theme,
     planName: activePlan?.planName ?? null,
+    studentLockAt: organization.studentLockAt,
     limits
   };
 }
