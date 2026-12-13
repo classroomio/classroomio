@@ -131,10 +131,13 @@
     const storageUsage = $currentOrgLimits.storageBytes;
     const { overLimit } = splitFilesByStorage([videoFile], storageUsage, 0);
     if (overLimit.length > 0 && storageUsage?.limit != null) {
+      const storageLimitLabel = formatStorageBytes(storageUsage.limit);
+      const storageFullMessage = t.get('upgrade.storage_full', { limit: storageLimitLabel });
+
       formRes = {
         type: 'AUTHORIZATION_ERROR',
         status: 403,
-        message: t.get('upgrade.storage_full', { limit: formatStorageBytes(storageUsage.limit) })
+        message: storageFullMessage
       };
       isLoaded = true;
       openLimitReachedPrompt('storageBytes');

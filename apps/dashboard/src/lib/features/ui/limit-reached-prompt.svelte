@@ -1,7 +1,7 @@
 <script lang="ts">
   import * as Dialog from '@cio/ui/base/dialog';
   import { Button } from '@cio/ui/base/button';
-  import { EXTRA_ORGANIZATION_ADDON } from '@cio/utils/plans';
+  import { EXTRA_ORGANIZATION_ADDON, EXTRA_ORGANIZATION_ADDON_PRODUCT_ID } from '@cio/utils/plans';
 
   import { t } from '$lib/utils/functions/translations';
   import { currentOrg, currentOrgPlan, isOrgAdmin } from '$lib/utils/store/org';
@@ -14,7 +14,10 @@
   const resource = $derived(prompt?.resource ?? null);
   const resourceKey = $derived(resource ?? 'feature');
   const action = $derived(getLimitPromptAction(resource, $currentOrgPlan?.planName));
-  const canAct = $derived(action === 'contact_sales' || $isOrgAdmin === true);
+  const isAddonAvailable = $derived(
+    action !== 'buy_extra_organization' || Boolean(EXTRA_ORGANIZATION_ADDON_PRODUCT_ID)
+  );
+  const canAct = $derived(isAddonAvailable && (action === 'contact_sales' || $isOrgAdmin === true));
 
   function startExtraOrganizationCheckout() {
     const checkoutURL = new URL('/api/polar/addon', window.location.origin);
@@ -27,16 +30,18 @@
   }
 
   function handleAction() {
-    capturePosthogEvent('limit_reached_prompt_action', { resource: resourceKey, action });
+    const selectedAction = action;
+
+    capturePosthogEvent('limit_reached_prompt_action', { resource: resourceKey, action: selectedAction });
     closeLimitReachedPrompt();
 
-    if (action === 'upgrade') {
+    if (selectedAction === 'upgrade') {
       openUpgradeModal();
 
       return;
     }
 
-    if (action === 'buy_extra_organization') {
+    if (selectedAction === 'buy_extra_organization') {
       startExtraOrganizationCheckout();
 
       return;
