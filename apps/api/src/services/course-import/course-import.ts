@@ -45,7 +45,7 @@ import {
   ZCourseImportWarning
 } from '@cio/utils/validation/course-import';
 import { getCourseOrganizationId } from '@cio/db/queries/tag';
-import { assignCourseTagsByName } from '@api/services/tag';
+import { assignCourseTagsByName } from '@cio/core/services/tag/assign-by-name';
 import { generateSlug } from '@cio/utils/functions';
 import { ZodError } from 'zod';
 
