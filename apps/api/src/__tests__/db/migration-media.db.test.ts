@@ -29,20 +29,23 @@ vi.mock('@cio/core/services/posthog', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   captureServerEvent: () => undefined
 }));
-vi.mock('@cio/core/config/storage', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@cio/core/config/storage')>();
-
-  return {
-    ...actual,
-    getStorageConfig: () => ({
-      ...actual.getStorageConfig(),
-      bucketVideos: 'private-videos',
-      bucketDocuments: 'private-documents',
-      bucketMedia: 'public-media',
-      mediaPublicBaseUrl: 'https://media.test/'
-    })
-  };
-});
+vi.mock('@cio/core/config/storage', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  getStorageConfig: () => ({
+    endpoint: 'https://storage.test',
+    region: 'us-east-1',
+    accessKeyId: 'test',
+    secretAccessKey: 'test',
+    forcePathStyle: true,
+    bucketVideos: 'private-videos',
+    bucketDocuments: 'private-documents',
+    bucketMedia: 'public-media',
+    bucketScorm: 'scorm',
+    mediaPublicBaseUrl: 'https://media.test/',
+    presignUploadExpiresSeconds: 3600,
+    presignDownloadExpiresSeconds: 3600
+  })
+}));
 vi.mock('@cio/core/utils/s3', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   uploadToS3: async (params: { Bucket: string; Key: string; ContentType: string; Body: Readable }) => {
@@ -53,7 +56,11 @@ vi.mock('@cio/core/utils/s3', async (importOriginal) => ({
     state.stored.add(`${params.Bucket}/${params.Key}`);
     return { success: true };
   },
-  headS3ObjectSize: async (bucket: string, key: string) => (state.stored.has(`${bucket}/${key}`) ? 1 : null)
+  headS3ObjectSize: async (bucket: string, key: string) => (state.stored.has(`${bucket}/${key}`) ? 1 : null),
+  generateVideoDownloadPresignedUrls: async (keys: string[]) =>
+    Object.fromEntries(keys.map((key) => [key, `https://signed.test/${key}`])),
+  generateDocumentDownloadPresignedUrls: async (keys: string[]) =>
+    Object.fromEntries(keys.map((key) => [key, `https://signed.test/${key}`]))
 }));
 vi.mock('@cio/core/services/jobs/media-jobs', async (importOriginal) => ({
   ...(await importOriginal<object>()),
