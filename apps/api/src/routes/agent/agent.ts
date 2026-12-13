@@ -81,7 +81,7 @@ import { getActivityCourseBinding } from '@cio/db/queries/agent/chat-resource';
 import { buildAgentTools, filterToolsForChatMode } from '@cio/core/services/agent/chat-tools';
 import { buildModelContextMessages } from '@cio/core/services/agent/model-context';
 import { summarizeConversation } from '@cio/core/services/agent/summarize';
-import { assertEnrolledStudentContentAccess, canProfileReachCourse } from '@api/services/course/access';
+import { assertEnrolledStudentContentAccess, assertProfileCanOpenCourse } from '@api/services/course/access';
 import { ContentType } from '@cio/utils/constants';
 import { agentHistoryRouter } from './history';
 import { agentRunsRouter } from './runs';
@@ -399,6 +399,9 @@ const agentCoreRouter = new Hono()
 
       const isTeamMember = await isCourseTeamMemberOrOrgAdmin(courseId, user.id);
       const role = isTeamMember ? AgentRole.TEACHER : AgentRole.STUDENT;
+      if (role === AgentRole.STUDENT) {
+        await assertProfileCanOpenCourse({ courseId, profileId: user.id });
+      }
 
       // Students always use the platform default; admins can pick. Forcing the
       // default avoids exposing premium models to learners and keeps per-message
@@ -419,7 +422,6 @@ const agentCoreRouter = new Hono()
           title: schema.course.title,
           description: schema.course.description,
           metadata: schema.course.metadata,
-          isPublished: schema.course.isPublished,
           organizationId: schema.group.organizationId
         })
         .from(schema.course)
@@ -433,13 +435,6 @@ const agentCoreRouter = new Hono()
 
       if (courseRow.organizationId !== orgId) {
         throw new AppError('Course does not belong to this organization', 'COURSE_ORG_MISMATCH', 403);
-      }
-
-      if (role === AgentRole.STUDENT) {
-        const canReachCourse = await canProfileReachCourse(courseId, user.id);
-        if (!canReachCourse || !courseRow.isPublished) {
-          throw new AppError('Course not found', 'COURSE_NOT_FOUND', 404);
-        }
       }
 
       if (conversationId) {

@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gt, ilike, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, ilike, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 
 import { db, type DbOrTxClient } from '@db/drizzle';
 import { ROLE } from '@cio/utils/constants';
@@ -66,21 +66,23 @@ export interface TPathMemberDetail {
  * ON CONFLICT updates for re-activating a soft-removed member: the cached
  * progress (status, percent, counts, current course, dates) restarts from
  * scratch and is recomputed by the progress sync that enrollment schedules.
- * Issued certificates are kept. Rows that were never removed keep their
- * cache. Postgres evaluates every SET against the old row, so `removed_at`
- * here is the value before this upsert clears it.
+ * A member who had completed the path keeps their whole cache, completion
+ * included: a finished path never comes back unfinished. Issued certificates
+ * are kept. Rows that were never removed keep their cache. Postgres evaluates
+ * every SET against the old row, so `removed_at` here is the value before
+ * this upsert clears it.
  */
 function resetCacheWhenReactivatedSet() {
-  const wasRemoved = sql`${schema.learningPathMember.removedAt} IS NOT NULL`;
+  const restartsCache = sql`${schema.learningPathMember.removedAt} IS NOT NULL AND ${schema.learningPathMember.status} <> 'COMPLETED'`;
 
   return {
-    status: sql`CASE WHEN ${wasRemoved} THEN 'NOT_STARTED'::"LEARNING_PATH_MEMBER_STATUS" ELSE ${schema.learningPathMember.status} END`,
-    progressPercent: sql`CASE WHEN ${wasRemoved} THEN 0 ELSE ${schema.learningPathMember.progressPercent} END`,
-    completedCourseCount: sql`CASE WHEN ${wasRemoved} THEN 0 ELSE ${schema.learningPathMember.completedCourseCount} END`,
-    currentCourseId: sql`CASE WHEN ${wasRemoved} THEN NULL ELSE ${schema.learningPathMember.currentCourseId} END`,
-    startedAt: sql`CASE WHEN ${wasRemoved} THEN NULL ELSE ${schema.learningPathMember.startedAt} END`,
-    completedAt: sql`CASE WHEN ${wasRemoved} THEN NULL ELSE ${schema.learningPathMember.completedAt} END`,
-    enrolledAt: sql`CASE WHEN ${wasRemoved} THEN NOW() ELSE ${schema.learningPathMember.enrolledAt} END`
+    status: sql`CASE WHEN ${restartsCache} THEN 'NOT_STARTED'::"LEARNING_PATH_MEMBER_STATUS" ELSE ${schema.learningPathMember.status} END`,
+    progressPercent: sql`CASE WHEN ${restartsCache} THEN 0 ELSE ${schema.learningPathMember.progressPercent} END`,
+    completedCourseCount: sql`CASE WHEN ${restartsCache} THEN 0 ELSE ${schema.learningPathMember.completedCourseCount} END`,
+    currentCourseId: sql`CASE WHEN ${restartsCache} THEN NULL ELSE ${schema.learningPathMember.currentCourseId} END`,
+    startedAt: sql`CASE WHEN ${restartsCache} THEN NULL ELSE ${schema.learningPathMember.startedAt} END`,
+    completedAt: sql`CASE WHEN ${restartsCache} THEN NULL ELSE ${schema.learningPathMember.completedAt} END`,
+    enrolledAt: sql`CASE WHEN ${restartsCache} THEN NOW() ELSE ${schema.learningPathMember.enrolledAt} END`
   };
 }
 
@@ -642,16 +644,39 @@ type TMemberProgressUpdate = Pick<
   | 'lastActivityAt'
 >;
 
-/** Patches a member's progress cache (status, percents, current course, activity). */
+/**
+ * Patches a member's progress cache (status, percents, current course, activity). A completed
+ * member stays completed: on a row whose status is COMPLETED, `status` and `completedAt` are kept
+ * and `progressPercent` is 100, whatever the caller passes.
+ */
 export async function updateMemberProgress(
   memberId: string,
   data: Partial<TMemberProgressUpdate>,
   dbClient: DbOrTxClient = db
 ): Promise<TLearningPathMember | null> {
+  const isCompleted = sql`${schema.learningPathMember.status} = 'COMPLETED'`;
+  const { status, completedAt, progressPercent, ...cacheFields } = data;
+  const progressPercentUpdate =
+    progressPercent === undefined
+      ? {}
+      : { progressPercent: sql`CASE WHEN ${isCompleted} THEN 100 ELSE ${progressPercent}::integer END` };
+  const statusUpdate =
+    status === undefined
+      ? {}
+      : {
+          status: sql`CASE WHEN ${isCompleted} THEN ${schema.learningPathMember.status} ELSE ${status}::"LEARNING_PATH_MEMBER_STATUS" END`
+        };
+  const completedAtUpdate =
+    completedAt === undefined
+      ? {}
+      : {
+          completedAt: sql`CASE WHEN ${isCompleted} THEN ${schema.learningPathMember.completedAt} ELSE ${completedAt}::timestamptz END`
+        };
+
   try {
     const [updated] = await dbClient
       .update(schema.learningPathMember)
-      .set(data)
+      .set({ ...cacheFields, ...progressPercentUpdate, ...statusUpdate, ...completedAtUpdate })
       .where(eq(schema.learningPathMember.id, memberId))
       .returning();
 
@@ -660,6 +685,70 @@ export async function updateMemberProgress(
     console.error('updateMemberProgress error:', error);
     throw new Error(
       `Failed to update member progress for member "${memberId}": ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/**
+ * Locks a member row until the transaction ends, so progress syncs of one member run one at a time.
+ * Returns the row as committed by any sync that held the lock before, or null if the member was removed.
+ */
+export async function lockMemberForProgressSync(
+  memberId: string,
+  dbClient: DbOrTxClient
+): Promise<TLearningPathMember | null> {
+  try {
+    const [member] = await dbClient
+      .select()
+      .from(schema.learningPathMember)
+      .where(and(eq(schema.learningPathMember.id, memberId), isNull(schema.learningPathMember.removedAt)))
+      .for('update');
+
+    return member || null;
+  } catch (error) {
+    console.error('lockMemberForProgressSync error:', error);
+    throw new Error(
+      `Failed to lock member "${memberId}" for progress sync: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+export interface TMemberCompletionFields {
+  completedAt: string;
+  completedCourseCount: number;
+  currentCourseId: string | null;
+  lastActivityAt?: string;
+}
+
+/**
+ * Marks a member COMPLETED at 100%, unless the row already records a completion. Keeps an existing
+ * `completedAt`. Returns true only when this call made the transition, so of two overlapping syncs
+ * exactly one sees its completion as the first.
+ */
+export async function markMemberCompleted(
+  memberId: string,
+  fields: TMemberCompletionFields,
+  dbClient: DbOrTxClient = db
+): Promise<boolean> {
+  const { completedAt, ...progressFields } = fields;
+  const completedAtUpdate = sql`COALESCE(${schema.learningPathMember.completedAt}, ${completedAt}::timestamptz)`;
+  const isNotRecordedComplete = or(
+    ne(schema.learningPathMember.status, 'COMPLETED'),
+    isNull(schema.learningPathMember.completedAt)
+  );
+
+  try {
+    const updated = await dbClient
+      .update(schema.learningPathMember)
+      .set({ ...progressFields, status: 'COMPLETED', progressPercent: 100, completedAt: completedAtUpdate })
+      .where(and(eq(schema.learningPathMember.id, memberId), isNotRecordedComplete))
+      .returning({ id: schema.learningPathMember.id });
+
+    return updated.length > 0;
+  } catch (error) {
+    console.error('markMemberCompleted error:', error);
+    throw new Error(
+      `Failed to mark member "${memberId}" completed: ${error instanceof Error ? error.message : 'Unknown error'}`
     );
   }
 }
@@ -843,7 +932,7 @@ export interface TProgressReconcileMember {
 }
 
 /**
- * Unfinished students whose learning-path progress cache may have drifted
+ * Unfinished students of published paths whose learning-path progress cache may have drifted
  * without an event: those active or enrolled since `activeSinceIso`, and every
  * unfinished student of a path whose courses changed since
  * `contentChangedSinceIso`: a course edited or deleted (deleting one can
@@ -859,7 +948,7 @@ export async function listMembersForProgressReconcile(
     const rows = await dbClient.execute<{ learning_path_id: string; profile_id: string }>(sql`
       SELECT lpm.learning_path_id, lpm.profile_id
       FROM ${schema.learningPathMember} lpm
-      JOIN ${schema.learningPath} lp ON lp.id = lpm.learning_path_id AND lp.status = 'ACTIVE'
+      JOIN ${schema.learningPath} lp ON lp.id = lpm.learning_path_id AND lp.status = 'ACTIVE' AND lp.is_published
       WHERE lpm.removed_at IS NULL
         AND lpm.role_id = ${ROLE.STUDENT}
         AND lpm.status <> 'COMPLETED'

@@ -15,15 +15,16 @@ export const OAUTH_API_SCOPES = ZOrganizationApiKeyScope.options.filter(
 );
 
 const OAUTH_API_SCOPE_DESCRIPTIONS: Record<Exclude<TOrganizationApiKeyScope, 'public_api:*'>, string> = {
-  'course:read': 'Read course details and structure',
+  'course:read':
+    "Read course details and structure, and the connecting user's own unfinished courses and learning paths",
   'course:write': 'Create, clone, edit, publish and unpublish courses and their content',
   'course:tag:write': 'Manage course tags',
   'course:exercise:read': 'Read course exercises and questions',
   'course:exercise:write': 'Create and update course exercises and questions',
   'cohort:read': 'Read cohort details and members',
   'cohort:write': 'Create and manage cohorts',
-  'learning_path:read': 'Read learning paths, their courses and members',
-  'learning_path:write': 'Create and manage learning paths and their members',
+  'learning_path:read': 'Read learning paths, their courses, members, join link and issued certificates',
+  'learning_path:write': 'Create and manage learning paths, their courses, members and join link',
   'course:member:read': 'Read course members and progress',
   'course:member:write': 'Manage course members and send course invites by email',
   'course:certificate:read': 'Read course certificates and settings',
@@ -247,6 +248,8 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'DELETE /public-api/v1/organization/email-templates/{emailId}/{locale}': 'Reset a student email template',
   'POST /public-api/v1/organization/email-templates/{emailId}/{locale}/test': 'Send a test student email',
   'PUT /public-api/v1/organization/landing-page/featured-courses': 'Set featured courses',
+  'PUT /public-api/v1/organization/landing-page/featured-learning-paths': 'Set featured learning paths',
+  'PUT /public-api/v1/organization/landing-page/hero-video': 'Set landing page hero video',
   'GET /public-api/v1/organization/domain': 'Get domain settings',
   'PATCH /public-api/v1/organization/domain': 'Update subdomain or favicon',
   'PUT /public-api/v1/organization/domain/custom': 'Connect a custom domain',
@@ -270,6 +273,7 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'GET /public-api/v1/courses/{courseId}/certificate': 'Get course certificate settings',
   'PATCH /public-api/v1/courses/{courseId}/certificate': 'Update course certificate settings',
   'GET /public-api/v1/courses/{courseId}/certificates': 'List issued course certificates',
+  'GET /public-api/v1/courses/{courseId}/certificate-requests': 'List course certificate requests',
   'GET /public-api/v1/courses/{courseId}/certificates/{memberId}/download': 'Download an issued course certificate',
   'GET /public-api/v1/courses/{courseId}/certificates/{certificateId}': 'Get certificate details',
   'POST /public-api/v1/courses/{courseId}/certificates/{certificateId}/revoke': 'Revoke a certificate',
@@ -355,6 +359,9 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'POST /public-api/v1/assets': 'Reserve an asset upload',
   'POST /public-api/v1/assets/images': 'Reserve an image upload',
   'POST /public-api/v1/assets/documents': 'Reserve a document upload',
+  'GET /public-api/v1/assets/{assetId}/thumbnails': 'Get video thumbnails',
+  'POST /public-api/v1/assets/{assetId}/thumbnails/regenerate': 'Regenerate video thumbnails',
+  'PUT /public-api/v1/assets/{assetId}/thumbnail': 'Set the video thumbnail',
   'GET /public-api/v1/cohorts': 'List cohorts',
   'POST /public-api/v1/cohorts': 'Create a cohort',
   'GET /public-api/v1/cohorts/{cohortId}': 'Get a cohort',
@@ -389,6 +396,7 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'GET /public-api/v1/cohorts/my/goals': 'List your cohort goal assignments',
   'GET /public-api/v1/cohorts/enrolled': 'List cohorts you are enrolled in',
   'POST /public-api/v1/cohorts/{cohortId}/invite': 'Invite students to a cohort by email',
+  'POST /public-api/v1/cohorts/{cohortId}/invite/revoke': 'Remove a cohort from a pending invitation',
   'POST /public-api/v1/cohorts/{cohortId}/invite/assign': 'Assign existing students to a cohort',
   'GET /public-api/v1/cohorts/{cohortId}/invite-link': 'Get the cohort join link',
   'POST /public-api/v1/cohorts/{cohortId}/invite-link': 'Create the cohort join link',
@@ -420,8 +428,20 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'POST /public-api/v1/learning-paths/{pathId}/courses': 'Add courses to a learning path',
   'PUT /public-api/v1/learning-paths/{pathId}/courses/order': 'Reorder learning path courses',
   'DELETE /public-api/v1/learning-paths/{pathId}/courses/{courseId}': 'Remove a course from a learning path',
+  'GET /public-api/v1/learning-paths/{pathId}/available-courses': 'List courses available to a learning path',
   'GET /public-api/v1/learning-paths/{pathId}/members': 'List learning path members',
-  'GET /public-api/v1/enrolled': "List the key creator's enrolled items"
+  'POST /public-api/v1/learning-paths/{pathId}/members': 'Add learning path members',
+  'GET /public-api/v1/learning-paths/{pathId}/bulk-enrollment/{jobId}': 'Get a queued member add status',
+  'GET /public-api/v1/learning-paths/{pathId}/members/{memberId}': 'Get a learning path member',
+  'PATCH /public-api/v1/learning-paths/{pathId}/members/{memberId}': "Change a learning path member's role",
+  'DELETE /public-api/v1/learning-paths/{pathId}/members/{memberId}': 'Remove a learning path member',
+  'GET /public-api/v1/learning-paths/{pathId}/invite-link': 'Get the learning path join link',
+  'POST /public-api/v1/learning-paths/{pathId}/invite-link': 'Create the learning path join link',
+  'PATCH /public-api/v1/learning-paths/{pathId}/invite-link': 'Disable or re-enable the learning path join link',
+  'GET /public-api/v1/learning-paths/{pathId}/analytics': "Get a learning path's analytics",
+  'GET /public-api/v1/learning-paths/{pathId}/certificates': 'List issued learning path certificates',
+  'GET /public-api/v1/learning-paths/{pathId}/certificates/{memberId}/download': "Download a member's path certificate",
+  'GET /public-api/v1/enrolled': "List the key creator's unfinished courses and learning paths"
 };
 
 const OPERATION_TAGS = [
@@ -485,7 +505,10 @@ const OPERATION_TAGS = [
   { name: 'Exercise Sections', description: 'Manage the sections of a course exercise.' },
   { name: 'Exercise Templates', description: 'Browse built-in exercise templates.' },
   { name: 'Course Submissions', description: 'Review and grade exercise submissions and read the course gradebook.' },
-  { name: 'Course Certificates', description: 'Configure course certificates and list who earned them.' },
+  {
+    name: 'Course Certificates',
+    description: 'Configure course certificates, list who earned them and who asked for one.'
+  },
   {
     name: 'Course Templates',
     description:
@@ -509,7 +532,7 @@ const OPERATION_TAGS = [
   { name: 'Cohort Goals', description: 'Create and manage cohort goals.' },
   {
     name: ORG_ANALYTICS_PAGE.label,
-    description: `The numbers on the organization's ${ORG_ANALYTICS_PAGE.label} page and on each course's and cohort's Analytics page.`
+    description: `The numbers on the organization's ${ORG_ANALYTICS_PAGE.label} page and on each course's, cohort's and learning path's Analytics page.`
   },
   {
     name: 'Marketing',
@@ -519,11 +542,24 @@ const OPERATION_TAGS = [
   { name: 'Compliance', description: "The numbers on the organization's Compliance page." },
   {
     name: 'Learning Paths',
-    description: "Package courses into ordered learning paths, manage their courses, and list a path's members."
+    description:
+      "Create, update, publish and delete learning paths. Certificate previews, self-enrollment and a learner's own certificate download stay in the app."
+  },
+  { name: 'Learning Path Courses', description: 'Add, reorder and remove the courses in a learning path.' },
+  {
+    name: 'Learning Path Members',
+    description:
+      'Enroll or invite students, enroll tutors by profile id, inspect, re-role and remove the members of a learning path.'
+  },
+  { name: 'Learning Path Invites', description: "Manage a learning path's shareable student join link." },
+  {
+    name: 'Learning Path Certificates',
+    description: 'List the certificates a learning path issued and download them for a member.'
   },
   {
     name: 'Enrolled',
-    description: "Read the API key creator's own enrolled courses and learning paths."
+    description:
+      "Read the API key creator's own unfinished courses and learning paths, the list on their My Learning page."
   }
 ];
 

@@ -53,6 +53,49 @@ describe('createMcpServer', () => {
     });
   });
 
+  it("lists the key creator's own enrollments with the feed's filters, sort and counts", async () => {
+    const requests: string[] = [];
+    const feed = async (input: string | URL | Request) => {
+      requests.push(String(input));
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          data: [{ kind: 'learning_path', data: { id: 'path-1' } }],
+          pagination: { page: 1, limit: 20, total: 1, totalPages: 1 },
+          counts: { byStatus: { notStarted: 0, inProgress: 1 }, byKind: { course: 0, learningPath: 1 } }
+        }),
+        { status: 200 }
+      );
+    };
+    const client = await connect({ includeLocalFileTools: false }, feed as typeof fetch);
+
+    const { tools } = await client.listTools();
+    const tool = tools.find((candidate) => candidate.name === 'list_my_enrollments');
+    expect(tool?.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false });
+
+    const result = await client.callTool({
+      name: 'list_my_enrollments',
+      arguments: { status: 'in_progress', sort: 'name', order: 'desc' }
+    });
+
+    const requestUrl = new URL(requests[0]!);
+    expect(requestUrl.pathname).toBe('/public-api/v1/enrolled');
+    expect(Object.fromEntries(requestUrl.searchParams)).toEqual({
+      page: '1',
+      limit: '20',
+      status: 'in_progress',
+      kind: 'all',
+      sort: 'name',
+      order: 'desc'
+    });
+    expect(JSON.parse((result.content as { text: string }[])[0]!.text)).toEqual({
+      data: [{ kind: 'learning_path', data: { id: 'path-1' } }],
+      pagination: { page: 1, limit: 20, total: 1, totalPages: 1 },
+      counts: { byStatus: { notStarted: 0, inProgress: 1 }, byKind: { course: 0, learningPath: 1 } }
+    });
+  });
+
   it('registers the local file tools for a local stdio process', async () => {
     const client = await connect({ includeLocalFileTools: true });
     const { tools } = await client.listTools();
@@ -95,6 +138,35 @@ describe('createMcpServer', () => {
     expect(JSON.parse((result.content as { text: string }[])[0]!.text)).toMatchObject({
       url: 'https://media.example.com/a.png'
     });
+  });
+
+  it('reads, regenerates and sets video thumbnails through the asset thumbnail endpoints', async () => {
+    const assetId = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
+    const requests: { url: string; method?: string; body: unknown }[] = [];
+    const respond = async (input: RequestInfo | URL, init?: RequestInit) => {
+      requests.push({
+        url: String(input),
+        method: init?.method,
+        body: init?.body ? JSON.parse(String(init.body)) : null
+      });
+
+      return new Response(JSON.stringify({ success: true, data: { assetId } }), { status: 200 });
+    };
+    const client = await connect({ includeLocalFileTools: false }, respond as typeof fetch);
+
+    await client.callTool({ name: 'get_asset_thumbnails', arguments: { assetId } });
+    await client.callTool({ name: 'regenerate_asset_thumbnails', arguments: { assetId } });
+    await client.callTool({
+      name: 'set_asset_thumbnail',
+      arguments: { assetId, url: 'https://media.example.com/t.jpg' }
+    });
+
+    const base = `https://api.example.com/public-api/v1/assets/${assetId}`;
+    expect(requests).toEqual([
+      { url: `${base}/thumbnails`, method: 'GET', body: null },
+      { url: `${base}/thumbnails/regenerate`, method: 'POST', body: null },
+      { url: `${base}/thumbnail`, method: 'PUT', body: { url: 'https://media.example.com/t.jpg' } }
+    ]);
   });
 
   it('exposes the same tools apart from the local file tools', async () => {

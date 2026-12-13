@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   isUserCourseMemberOrOrgAdmin: vi.fn(),
   getGroupMemberIdByCourseAndProfile: vi.fn(),
   canProfileOpenCourse: vi.fn(),
+  assertEnrolledStudentCourseAccess: vi.fn(),
   ensureProgramCourseAccess: vi.fn(),
   getCourseOrganizationId: vi.fn(),
   getLessonRowById: vi.fn(),
@@ -43,7 +44,10 @@ vi.mock('@cio/db/queries/group', () => ({
   isUserCourseMemberOrOrgAdmin: mocks.isUserCourseMemberOrOrgAdmin,
   getGroupMemberIdByCourseAndProfile: mocks.getGroupMemberIdByCourseAndProfile
 }));
-vi.mock('@api/services/course/access', () => ({ canProfileOpenCourse: mocks.canProfileOpenCourse }));
+vi.mock('@api/services/course/access', () => ({
+  canProfileOpenCourse: mocks.canProfileOpenCourse,
+  assertEnrolledStudentCourseAccess: mocks.assertEnrolledStudentCourseAccess
+}));
 vi.mock('@cio/core/services/course/course', () => ({ ensureProgramCourseAccess: mocks.ensureProgramCourseAccess }));
 vi.mock('@cio/db/queries/tag', () => ({ getCourseOrganizationId: mocks.getCourseOrganizationId }));
 vi.mock('@cio/db/queries/lesson', () => ({ getLessonRowById: mocks.getLessonRowById }));

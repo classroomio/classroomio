@@ -31,7 +31,10 @@ import { agentRouter } from '@api/routes/agent';
 import { auth, setInviteEnrollmentHandler } from '@cio/db/auth';
 import { enrollOrganizationInviteUserCore } from '@cio/core/services/organization/invite-enrollment';
 import { assertStudentCapacityOrThrow } from '@api/services/organization/student-limit';
-import { ensureComplianceEnrollmentRecordsForProfiles } from '@api/services/course/compliance';
+import {
+  emitComplianceEnrollmentEvents,
+  ensureComplianceEnrollmentRecordsForProfiles
+} from '@api/services/course/compliance';
 
 setInviteEnrollmentHandler({
   enroll: (tx, params) =>
@@ -40,7 +43,8 @@ setInviteEnrollmentHandler({
       assertCapacity: assertStudentCapacityOrThrow,
       ensureCompliance: ensureComplianceEnrollmentRecordsForProfiles
     }),
-  assertStudentCapacity: assertStudentCapacityOrThrow
+  assertStudentCapacity: assertStudentCapacityOrThrow,
+  announceComplianceRecords: emitComplianceEnrollmentEvents
 });
 import { communityRouter } from '@api/routes/community';
 import { courseRouter } from '@api/routes/course';
@@ -79,7 +83,7 @@ import { analyticsRouter } from '@api/routes/analytics';
 import { publicCourseRouter, orgSiteOgRouter, verifyRouter } from '@api/routes/org-site';
 import { publicWidgetsRouter } from '@api/routes/widgets';
 import { reportRouter } from '@api/routes/report';
-import rateLimiter from '@api/middlewares/rate-limiter';
+import rateLimiter, { signOutRateLimiter } from '@api/middlewares/rate-limiter';
 import { orgLoginActivity } from '@api/middlewares/org-login-activity';
 import { activityContentHostGate, isContentHostRequest } from '@api/middlewares/activity-content-host';
 import { workspaceNotReadOnlyMiddleware } from '@api/middlewares/workspace-not-readonly';
@@ -90,6 +94,24 @@ import { upgradeRequiredEvent } from '@api/middlewares/upgrade-required-event';
 import { automationChangeLogMiddleware } from '@api/middlewares/automation-change-log';
 import { unsplashRouter } from '@api/routes/unsplash/unsplash';
 import { v1Router } from '@api/routes/v1';
+import { setInviteBindingHandler } from '@cio/db/auth';
+import { bindProfileInOrg, runBindingSideEffects } from '@api/services/organization/invite-binding';
+
+setInviteBindingHandler(async (tx, params) => {
+  const result = await bindProfileInOrg(tx, params);
+  const sideEffectInput = {
+    orgId: params.orgId,
+    profileId: params.profileId,
+    email: params.email,
+    trigger: params.trigger
+  };
+
+  return {
+    member: result.member,
+    createdMember: result.createdMember,
+    sideEffects: [() => runBindingSideEffects(result, sideEffectInput)]
+  };
+});
 
 const ACTIVITY_TOKEN_PATH_REGEX = /\/activity\/(?:player|scorm\/runtime|content)\/[A-Za-z0-9_.-]+/g;
 
@@ -189,6 +211,7 @@ export const app = new Hono()
     })
   )
   .use('/api/auth/sign-up/*', signupGuard)
+  .use('/api/auth/sign-out', signOutRateLimiter)
   .on(['POST', 'GET'], '/api/auth/*', async (c) => {
     if (c.req.method === 'GET' && isAuthServerDiscoveryPath(c.req.path)) {
       return c.json(buildAuthorizationServerMetadata());

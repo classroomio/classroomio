@@ -26,6 +26,7 @@ import {
 
 import type { AnswerData } from '@cio/question-types';
 import type { CertificateTemplateId } from '@cio/certificates';
+import type { THeroVideo } from '@cio/utils/validation/media';
 import { COURSE_FORMAT_VALUES } from '@cio/utils/constants/course-format';
 import { COURSE_TYPE_VALUES } from '@cio/utils/constants/course-type';
 import type { TAutomationChannel, TCreatedVia } from '@cio/utils/constants/created-via';
@@ -910,6 +911,7 @@ export const course = pgTable(
       description?: string;
       goals?: string;
       videoUrl?: string;
+      heroVideo?: THeroVideo | null;
       showDiscount?: boolean;
       discount?: number;
       paymentEnabled?: boolean;
@@ -1104,6 +1106,7 @@ export const courseCompletionRecord = pgTable(
     waivedBy: uuid('waived_by'),
     waiverReason: text('waiver_reason'),
     waiverExpiresAt: timestamp('waiver_expires_at', { withTimezone: true, mode: 'string' }),
+    waivedAt: timestamp('waived_at', { withTimezone: true, mode: 'string' }),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
   },
@@ -1239,6 +1242,34 @@ export const courseCertificateIssueEvent = pgTable(
       name: 'course_certificate_issue_event_actor_id_fkey'
     }).onDelete('set null'),
     index('idx_course_certificate_issue_event_issue_id').on(table.certificateIssueId)
+  ]
+);
+
+export const courseCertificateRequest = pgTable(
+  'course_certificate_request',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    courseId: uuid('course_id').notNull(),
+    profileId: uuid('profile_id').notNull(),
+    reason: varchar({ length: 20 }).notNull(),
+    requestedAt: timestamp('requested_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    notifiedAt: timestamp('notified_at', { withTimezone: true, mode: 'string' })
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.courseId],
+      foreignColumns: [course.id],
+      name: 'course_certificate_request_course_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.profileId],
+      foreignColumns: [profile.id],
+      name: 'course_certificate_request_profile_id_fkey'
+    }).onDelete('cascade'),
+    unique('course_certificate_request_course_profile_key').on(table.courseId, table.profileId)
   ]
 );
 
@@ -4355,6 +4386,9 @@ export const learningPath = pgTable(
     description: text().notNull(),
     coverImage: text('cover_image'),
     isPublished: boolean('is_published').default(false).notNull(),
+    isPrivate: boolean('is_private').default(false).notNull(),
+    /** Manual display position on public surfaces; NULL = not curated (sorts by createdAt DESC). */
+    displayOrder: integer('display_order'),
     cost: bigint({ mode: 'number' })
       .default(sql`'0'`)
       .notNull(),
@@ -4383,6 +4417,7 @@ export const learningPath = pgTable(
       requirements?: string;
       showRequirements?: boolean;
       showDescription?: boolean;
+      heroVideo?: THeroVideo | null;
       visitorAccess?: 'teaser' | 'syllabus' | 'preview';
       goals?: string;
       showGoals?: boolean;

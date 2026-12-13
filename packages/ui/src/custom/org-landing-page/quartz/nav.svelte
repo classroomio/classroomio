@@ -19,7 +19,7 @@
   class="ui:sticky ui:top-0 ui:z-50 ui:bg-[var(--landing-bg)]/85 ui:backdrop-blur-md ui:border-b ui:border-[var(--landing-border-soft)]"
 >
   <div
-    class="ui:max-w-[1200px] ui:mx-auto ui:px-5 ui:md:px-8 ui:h-[58px] ui:flex ui:items-center ui:justify-between ui:gap-6"
+    class="ui:max-w-[1320px] ui:mx-auto ui:px-5 ui:md:px-8 ui:h-[58px] ui:flex ui:items-center ui:justify-between ui:gap-6"
   >
     <a href="/" class="ui:flex ui:items-center ui:gap-2.5 ui:no-underline ui:text-[var(--landing-fg)] ui:min-w-0">
       {#if logoUrl}

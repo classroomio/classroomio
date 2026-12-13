@@ -17,7 +17,7 @@ export function isPublicApiIdentityPath(path: string): boolean {
   return IDENTITY_PATH.test(path);
 }
 const CERTIFICATE_VERIFY_PATH = /^(?:\/public-api\/v1)?\/certificates\/verify(?:\/|$)/;
-const COURSE_CERTIFICATE_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/certificates?(?:\/|$)/;
+const COURSE_CERTIFICATE_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/certificate(?:s|-requests)?(?:\/|$)/;
 const COURSE_CONTENT_PATH =
   /^(?:\/public-api\/v1)?\/courses\/[^/]+\/(?:sections|lessons|content|settings|activities)(?:\/|$)/;
 const SCORM_PACKAGE_PATH = /^(?:\/public-api\/v1)?\/scorm-packages(?:\/|$)/;
@@ -35,11 +35,13 @@ const ORGANIZATION_DOMAIN_PATH = /^(?:\/public-api\/v1)?\/organization\/domain(?
 const ORGANIZATION_PATH = /^(?:\/public-api\/v1)?\/organization(?:\/|$)/;
 const ANALYTICS_QUERY_PATH = new RegExp(`^(?:/public-api/v1)?/analytics/${ORG_ANALYTICS_PAGE.slug}/query/?$`);
 const ANALYTICS_PATH =
-  /^(?:\/public-api\/v1)?(?:\/analytics|\/courses\/[^/]+\/analytics|\/cohorts\/[^/]+\/analytics|\/organization\/overview|\/audience\/[^/]+\/analytics)(?:\/|$)/;
+  /^(?:\/public-api\/v1)?(?:\/analytics|\/courses\/[^/]+\/analytics|\/cohorts\/[^/]+\/analytics|\/learning-paths\/[^/]+\/analytics|\/organization\/overview|\/audience\/[^/]+\/analytics)(?:\/|$)/;
 const MEDIA_PATH = /^(?:\/public-api\/v1)?\/assets(?:\/|$)/;
+const MEDIA_THUMBNAILS_PATH = /^(?:\/public-api\/v1)?\/assets\/[^/]+\/thumbnails\/?$/;
 const TAG_PATH = /^(?:\/public-api\/v1)?\/tags(?:\/|$)/;
 const COURSE_ITEM_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/?$/;
 const COURSE_LIST_PATH = /^(?:\/public-api\/v1)?\/courses\/?$/;
+const ENROLLED_PATH = /^(?:\/public-api\/v1)?\/enrolled\/?$/;
 
 export function getPublicApiRouteScope(method: string, path: string): TOrganizationApiKeyScope | null {
   const isRead = method === 'GET' || method === 'HEAD';
@@ -50,8 +52,8 @@ export function getPublicApiRouteScope(method: string, path: string): TOrganizat
     return 'analytics:read';
   }
 
-  // The analytics pages of cohorts, the organization and the audience sit under paths the family rules below
-  // would claim, so they are mapped first.
+  // The analytics pages of cohorts, learning paths, the organization and the audience sit under paths the family
+  // rules below would claim, so they are mapped first.
   if (ANALYTICS_PATH.test(path) && isRead) {
     return 'analytics:read';
   }
@@ -124,6 +126,10 @@ export function getPublicApiRouteScope(method: string, path: string): TOrganizat
     return isRead ? 'course:read' : method === 'POST' ? 'course:write' : null;
   }
 
+  if (ENROLLED_PATH.test(path)) {
+    return isRead ? 'course:read' : null;
+  }
+
   // The handler limits these keys to a tagIds- or addTagIds-only body; every other course field still needs public_api:*.
   if (COURSE_ITEM_PATH.test(path) && method === 'PUT') {
     return 'course:tag:write';
@@ -136,7 +142,10 @@ export function getPublicApiRouteScope(method: string, path: string): TOrganizat
   // Only writes are mapped: there is no read route on this family yet, so a GET
   // falls through to null and is refused rather than opened by a write scope.
   if (MEDIA_PATH.test(path)) {
-    return method === 'GET' || method === 'HEAD' ? null : 'media:write';
+    const isRead = method === 'GET' || method === 'HEAD';
+    if (isRead) return MEDIA_THUMBNAILS_PATH.test(path) ? 'media:write' : null;
+
+    return 'media:write';
   }
 
   if (COURSE_EXERCISE_PATH.test(path)) {

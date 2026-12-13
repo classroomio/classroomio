@@ -132,7 +132,7 @@ export const v1OrgAnalyticsPageRouter = new Hono()
   .post(
     '/query',
     describeRoute({
-      description: `Run one ${PAGE} analytics query for a cohort, course or organization scope; ${ANALYTICS_SCOPE_RULE}. Call the catalog first.`,
+      description: `Run one ${PAGE} analytics query for a cohort, course, path or organization scope; ${ANALYTICS_SCOPE_RULE}. Call the catalog first.`,
       tags: [ORG_ANALYTICS_TAG],
       responses: {
         200: jsonResponse(

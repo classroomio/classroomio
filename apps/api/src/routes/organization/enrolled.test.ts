@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Context, Next } from 'hono';
 
 const mocks = vi.hoisted(() => ({
-  getUserEnrolled: vi.fn()
+  getUserEnrolled: vi.fn(),
+  getRecommendedLearningPaths: vi.fn()
 }));
 
 vi.mock('@api/middlewares/auth', () => ({
@@ -18,7 +19,8 @@ vi.mock('@api/middlewares/org-member', () => ({
 
 vi.mock('@api/services/organization', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@api/services/organization')>()),
-  getUserEnrolled: mocks.getUserEnrolled
+  getUserEnrolled: mocks.getUserEnrolled,
+  getRecommendedLearningPaths: mocks.getRecommendedLearningPaths
 }));
 
 import { organizationRouter } from './organization';
@@ -49,7 +51,8 @@ describe('GET /organization/enrolled', () => {
       page: 1,
       limit: 12,
       status: 'all',
-      kind: 'all'
+      kind: 'all',
+      sort: 'recent'
     });
     expect(body).toEqual({
       success: true,
@@ -71,9 +74,24 @@ describe('GET /organization/enrolled', () => {
       limit: 10,
       status: 'in_progress',
       kind: 'course',
-      search: 'excel'
+      search: 'excel',
+      sort: 'recent'
     });
     expect(body.pagination).toEqual({ page: 3, limit: 10, total: 25, totalPages: 3 });
+  });
+
+  it('passes the sort and order through, and leaves a missing order to the sort', async () => {
+    await requestEnrolled('?sort=name&order=desc');
+    expect(mocks.getUserEnrolled).toHaveBeenLastCalledWith(
+      'org-1',
+      'profile-1',
+      expect.objectContaining({ sort: 'name', order: 'desc' })
+    );
+
+    await requestEnrolled('?sort=progress');
+    const [, , query] = mocks.getUserEnrolled.mock.lastCall!;
+    expect(query).toMatchObject({ sort: 'progress' });
+    expect(query).not.toHaveProperty('order');
   });
 
   it.each([
@@ -83,11 +101,54 @@ describe('GET /organization/enrolled', () => {
     '?page=abc',
     '?status=archived',
     '?kind=cohort',
+    '?status=completed',
+    '?sort=due',
+    '?order=up',
     `?search=${'x'.repeat(201)}`
   ])('rejects %s', async (query) => {
     const response = await requestEnrolled(query);
 
     expect(response.status).toBe(400);
     expect(mocks.getUserEnrolled).not.toHaveBeenCalled();
+  });
+});
+
+describe('GET /organization/learning-paths/recommended', () => {
+  beforeEach(() => {
+    mocks.getRecommendedLearningPaths.mockReset();
+    mocks.getRecommendedLearningPaths.mockResolvedValue({
+      data: [{ id: 'path-1', name: 'Onboarding' }],
+      pagination: { page: 1, limit: 20, total: 1, totalPages: 1 },
+      catalogTotal: 4
+    });
+  });
+
+  it("asks for the caller's own recommendations and returns the catalog total", async () => {
+    const response = await organizationRouter.request('/learning-paths/recommended?limit=3&search=%20onb%20', {
+      headers: { 'cio-org-id': 'org-1' }
+    });
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(mocks.getRecommendedLearningPaths).toHaveBeenCalledWith('org-1', 'profile-1', {
+      page: 1,
+      limit: 3,
+      search: 'onb'
+    });
+    expect(body).toEqual({
+      success: true,
+      data: [{ id: 'path-1', name: 'Onboarding' }],
+      pagination: { page: 1, limit: 20, total: 1, totalPages: 1 },
+      catalogTotal: 4
+    });
+  });
+
+  it.each(['?limit=101', '?page=0'])('rejects %s', async (query) => {
+    const response = await organizationRouter.request(`/learning-paths/recommended${query}`, {
+      headers: { 'cio-org-id': 'org-1' }
+    });
+
+    expect(response.status).toBe(400);
+    expect(mocks.getRecommendedLearningPaths).not.toHaveBeenCalled();
   });
 });

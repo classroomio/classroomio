@@ -32,3 +32,18 @@ export type BillingPortalAccess =
   | { status: 'allowed'; customerId: string }
   | { status: 'forbidden' }
   | { status: 'no-customer' };
+
+export type TeamMemberStatusTab = 'all' | 'active' | 'pending';
+export type TeamMemberRoleFilter = 'all' | 'admin' | 'tutor';
+
+export interface FeaturedPathItem {
+  id: string;
+  name: string;
+  coverImage: string;
+}
+
+/** Featured learning paths picked in the landing page editor and not saved yet. */
+export interface FeaturedPathsDraft {
+  siteName: string;
+  paths: FeaturedPathItem[];
+}

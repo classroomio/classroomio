@@ -76,7 +76,9 @@ const admin = {
   fullname: 'Ada Admin',
   username: 'ada',
   avatarUrl: 'https://cdn.example.com/ada.png',
-  locale: 'en'
+  locale: 'en',
+  lastActiveAt: '2026-12-07T10:00:00.000Z',
+  invitedAt: '2026-01-02T09:00:00.000Z'
 };
 const tutor = {
   id: 11,
@@ -87,7 +89,9 @@ const tutor = {
   fullname: 'Tim Tutor',
   username: 'tim',
   avatarUrl: '',
-  locale: 'fr'
+  locale: 'fr',
+  lastActiveAt: null,
+  invitedAt: '2026-02-03T09:00:00.000Z'
 };
 const pending = {
   id: 12,
@@ -98,7 +102,9 @@ const pending = {
   fullname: '',
   username: null,
   avatarUrl: '',
-  locale: null
+  locale: null,
+  lastActiveAt: null,
+  invitedAt: '2026-12-01T09:00:00.000Z'
 };
 const APPLIED = { profile: { id: 'profile-2' }, previous: { id: 'profile-2' }, changedFields: ['fullname'] };
 
@@ -172,7 +178,9 @@ describe('services/v1/team', () => {
           avatarUrl: 'https://cdn.example.com/ada.png',
           locale: 'en',
           roleId: ROLE.ADMIN,
-          verified: true
+          verified: true,
+          lastActiveAt: '2026-12-07T10:00:00.000Z',
+          invitedAt: '2026-01-02T09:00:00.000Z'
         },
         {
           id: 11,
@@ -183,7 +191,9 @@ describe('services/v1/team', () => {
           avatarUrl: '',
           locale: 'fr',
           roleId: ROLE.TUTOR,
-          verified: true
+          verified: true,
+          lastActiveAt: null,
+          invitedAt: '2026-02-03T09:00:00.000Z'
         }
       ]);
     });
@@ -201,7 +211,9 @@ describe('services/v1/team', () => {
           avatarUrl: '',
           locale: null,
           roleId: ROLE.TUTOR,
-          verified: false
+          verified: false,
+          lastActiveAt: null,
+          invitedAt: '2026-12-01T09:00:00.000Z'
         }
       ]);
     });

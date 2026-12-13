@@ -1,6 +1,6 @@
 import type { DbOrTxClient } from '@cio/db/drizzle';
 import type { TCourseCompletionRecord, TGroupmember } from '@cio/db/types';
-import { getOrgCourseGroups, getEnrollOnlyInLearningPathCourses } from '@cio/db/queries/course';
+import { getCoursesByGroupIds, getOrgCourseGroups, getEnrollOnlyInLearningPathCourses } from '@cio/db/queries/course';
 import {
   addCohortMember,
   getCohortCoursePairsByCohortIds,
@@ -8,7 +8,11 @@ import {
   getExistingCohortMembers,
   type TCohortMember
 } from '@cio/db/queries/cohort';
-import { enrollUsersInCourseGroups, getGroupMemberByGroupAndProfile } from '@cio/db/queries/group';
+import {
+  enrollUsersInCourseGroups,
+  getGroupMemberByGroupAndProfile,
+  linkPendingStudentGroupMembers
+} from '@cio/db/queries/group';
 import {
   bulkInsertDirectCourseGrants,
   getOrgLearningPathsByIds,
@@ -34,7 +38,15 @@ export interface TInviteEnrollmentParams {
     profileIds: string[],
     tx: DbOrTxClient
   ) => Promise<{ createdRecords: TCourseCompletionRecord[] }>;
+  /**
+   * Whether the caller proved the profile owns the email: a verified account, an email-bound token, an IdP assertion,
+   * or an admin acting for the email. `false` never takes over rows added by email; a course or cohort that still
+   * holds one refuses the join with `EMAIL_NOT_VERIFIED`. Defaults to proven.
+   */
+  identityProven?: boolean;
 }
+
+export type TInviteEnrollmentDeps = Pick<TInviteEnrollmentParams, 'assertCapacity' | 'ensureCompliance'>;
 
 export interface TInviteEnrollmentResult {
   enrolledCount: number;
@@ -49,11 +61,12 @@ export interface TInviteEnrollmentResult {
 async function defaultAssertCapacity(): Promise<void> {}
 
 /**
- * Shared invite enrollment used by the API accept flow and the SSO/token-auth
+ * Shared invite enrollment used by the API accept flow, identity binding and the SSO/token-auth
  * hooks so every entry point creates the same rows. Runs in the caller-supplied
- * transaction. Direct courses skip path-only ids (audit-trailed), cohorts
- * grant COHORT provenance to STUDENT members only, paths always grant to
- * STUDENT members via the core primitive.
+ * transaction. A STUDENT with a proven identity first takes over the course memberships added by their
+ * email before they had an account, with compliance records for them. Direct courses skip path-only ids
+ * (audit-trailed), cohorts grant COHORT provenance to STUDENT members only,
+ * paths always grant to STUDENT members via the core primitive.
  */
 export async function enrollOrganizationInviteUserCore(
   tx: DbOrTxClient,
@@ -67,6 +80,24 @@ export async function enrollOrganizationInviteUserCore(
   const cohortMembers: TCohortMember[] = [];
   const assertCapacity = params.assertCapacity ?? defaultAssertCapacity;
   const ensureCompliance = params.ensureCompliance;
+  const claimEmailOnlyRows = params.identityProven !== false;
+
+  if (params.roleId === ROLE.STUDENT && claimEmailOnlyRows) {
+    const linkedMembers = await linkPendingStudentGroupMembers(
+      { organizationId: params.organizationId, email: params.email, profileId: params.profileId },
+      tx
+    );
+
+    if (ensureCompliance && linkedMembers.length > 0) {
+      const linkedCourses = await getCoursesByGroupIds(
+        linkedMembers.map((member) => member.groupId),
+        tx
+      );
+      const linkedCourseIds = linkedCourses.map((course) => course.courseId);
+      const enrollment = await ensureCompliance(linkedCourseIds, [params.profileId], tx);
+      complianceRecords.push(...enrollment.createdRecords);
+    }
+  }
 
   if (params.courseIds.length > 0) {
     const pathOnlyCourses = await getEnrollOnlyInLearningPathCourses(params.courseIds, tx);
@@ -82,7 +113,8 @@ export async function enrollOrganizationInviteUserCore(
         courseGroupIds,
         [{ profileId: params.profileId, email: params.email }],
         params.roleId,
-        tx
+        tx,
+        { claimEmailOnlyRows }
       );
       enrolledMembers.push(...courseMembers);
       enrolledCount += courseMembers.length;
@@ -124,7 +156,8 @@ export async function enrollOrganizationInviteUserCore(
           profileId: params.profileId,
           email: params.email
         },
-        tx
+        tx,
+        { claimEmailOnlyRows }
       );
       cohortMembers.push(cohortMember);
     }
@@ -144,7 +177,8 @@ export async function enrollOrganizationInviteUserCore(
         cohortGroupIds,
         [{ profileId: params.profileId, email: params.email }],
         params.roleId,
-        tx
+        tx,
+        { claimEmailOnlyRows }
       );
       enrolledMembers.push(...cohortCourseMembers);
       enrolledCount += cohortCourseMembers.length;

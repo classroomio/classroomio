@@ -9,7 +9,11 @@ import {
   lockOrganizationForStudentCapacity
 } from '@cio/db/queries/organization';
 import { getProfileById } from '@cio/db/queries/auth';
-import { getCourseIdsInPath, getLearningPathById, getMemberByPathAndProfile } from '@cio/db/queries/learning-path';
+import {
+  getLinkedCourseIdsInPath,
+  getLearningPathById,
+  getMemberByPathAndProfile
+} from '@cio/db/queries/learning-path';
 import { getCourseById } from '@cio/db/queries/course/course';
 import {
   createCourseCompletionRecord,
@@ -27,7 +31,12 @@ import { env } from '../../config/env';
 import { buildOrgInviteLink } from '../../config/dashboard-url';
 import { invalidateOrgStats } from '../../utils/redis/org-stats-cache';
 import { enrollProfileCore } from './enroll-profile-core';
-import { getStaffInvitedEmails, supersedeStudentOrgInvites } from '../organization/supersede-invites';
+import {
+  getStaffInvitedEmails,
+  listIssuedStudentOrgInvites,
+  recordSupersedeAudits,
+  supersedeStudentOrgInvites
+} from '../organization/supersede-invites';
 import { getCrossedStudentMilestone, notifyStudentMilestone } from '../organization/student-milestone';
 import { EMAIL_FANOUT_CONCURRENCY, mapWithConcurrency } from './fanout';
 import { buildLearningPathLoginUrl, getInviteExpiryLabel, normalizeInviteEmails } from './path-invite-utils';
@@ -229,11 +238,11 @@ async function createBulkPathInvites(
   const existingMembers = await getOrganizationMembersByNormalizedEmails(path.organizationId, normalized);
   const existingEmails = new Set(existingMembers.map((member) => member.normalizedEmail));
 
-  const { invites, skipped } = await db.transaction(async (tx) => {
+  const inviteBatch = await db.transaction(async (tx) => {
     // The supersede below skips staff-invited emails, so leave them out of the
     // member rows and the seat count: a STUDENT row written for them would
     // commit without an invite and take a seat.
-    const staffInvitedEmails = await getStaffInvitedEmails(tx, { orgId: path.organizationId, emails: normalized });
+    const staffInvitedEmails = await getStaffInvitedEmails(path.organizationId, normalized, tx);
     const newEmails = normalized.filter((email) => !existingEmails.has(email) && !staffInvitedEmails.has(email));
 
     if (newEmails.length > 0) {
@@ -252,23 +261,21 @@ async function createBulkPathInvites(
       );
     }
 
-    return supersedeStudentOrgInvites(tx, {
+    const superseded = await supersedeStudentOrgInvites(tx, {
       orgId: path.organizationId,
       emails: normalized,
-      actorProfileId,
-      source: 'LEARNING_PATH_BULK_ADD',
-      add: { courseIds: [], cohortIds: [], pathIds: [path.id] }
+      pathIds: [path.id],
+      invitedByProfileId: actorProfileId,
+      source: 'LEARNING_PATH_BULK_ADD'
     });
+    await recordSupersedeAudits(tx, { orgId: path.organizationId, actorProfileId }, superseded);
+
+    return superseded;
   });
 
   return {
-    invites: invites.map((invite) => ({
-      email: invite.email,
-      inviteId: invite.inviteId,
-      token: invite.token,
-      expiresAt: invite.expiresAt
-    })),
-    skippedStaffInviteEmails: skipped.map((entry) => entry.email)
+    invites: listIssuedStudentOrgInvites(inviteBatch),
+    skippedStaffInviteEmails: inviteBatch.skippedStaff
   };
 }
 
@@ -614,7 +621,7 @@ export async function runQueuedPathBulkEnroll(payload: {
   // best-effort so a compliance failure can never fail committed enrollments.
   if (complianceProfileIds.length > 0) {
     try {
-      const pathCourseIds = await getCourseIdsInPath(path.id);
+      const pathCourseIds = await getLinkedCourseIdsInPath(path.id);
       await ensureBulkComplianceRecords(pathCourseIds, [...new Set(complianceProfileIds)]);
     } catch (error) {
       console.error('runQueuedPathBulkEnroll compliance backfill error', { pathId, error });

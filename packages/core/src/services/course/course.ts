@@ -19,7 +19,7 @@ import {
   getGroupMemberIdByGroupAndProfile,
   insertGroupMembersOnConflictDoNothing
 } from '@cio/db/queries/group';
-import { grantCourseAccess } from '@cio/db/queries/learning-path';
+import { grantCourseAccess, isCourseGrantedOnlyByUnpublishedPaths } from '@cio/db/queries/learning-path';
 import {
   getLastLogin,
   getLastSeenForUserIds,
@@ -67,6 +67,8 @@ import { invalidateAnalyticsCourseStructure } from '../../utils/redis/analytics-
 import { invalidateOrgStats } from '../../utils/redis/org-stats-cache';
 import { captureCourseEvent, captureServerEvent, type TEventSource } from '../posthog';
 import { annotateCourseContentWithProgression } from './progression';
+import { getCoursePathLockForStudent } from '../learning-path/course-lock';
+import { scheduleCoursePathsProgressSync } from '../learning-path/progress-sync-jobs';
 import { buildCourseContent, calcPercentageWithRounding, DEFAULT_CONTENT_GROUPING, type CourseContent } from './utils';
 import { assertNoActivitiesForPublicConversion, getPublicConversionOffenders } from './public-course-guard';
 
@@ -87,6 +89,10 @@ export interface UpdateCourseResult {
    * structure after it commits; this call skips the invalidation while it does not own the transaction.
    */
   groupingChanged: boolean;
+}
+
+export interface TUpdateCourseOptions {
+  deferPathSync?: boolean;
 }
 
 /**
@@ -177,6 +183,22 @@ export async function ensureProgramCourseAccess(courseId: string, profileId: str
   }
 
   return true;
+}
+
+/**
+ * Whether the course stays closed to the profile because they hold it only through unpublished learning paths.
+ * False for an active admin of the course's org and for a member of an active program that includes the course.
+ */
+export async function isCourseClosedByUnpublishedPaths(courseId: string, profileId: string): Promise<boolean> {
+  const isGrantedOnlyByUnpublishedPaths = await isCourseGrantedOnlyByUnpublishedPaths(courseId, profileId);
+  if (!isGrantedOnlyByUnpublishedPaths) return false;
+
+  const orgAdminAccess = await getCourseOrgAdminAccess(courseId, profileId);
+  if (orgAdminAccess) return false;
+
+  const programAccess = await getCourseProgramAccess(courseId, profileId);
+
+  return !programAccess?.organizationId;
 }
 
 /**
@@ -315,6 +337,15 @@ export async function getCourse(courseId?: string, slug?: string, profileId?: st
       throw new AppError('Course not found', ErrorCodes.COURSE_NOT_FOUND, 404);
     }
 
+    const isHiddenByUnpublishedPaths =
+      profileId && roleId === ROLE.STUDENT ? await isCourseClosedByUnpublishedPaths(course.id, profileId) : false;
+    if (isHiddenByUnpublishedPaths) {
+      throw new AppError('Course not found', ErrorCodes.COURSE_NOT_FOUND, 404);
+    }
+
+    const pathLock =
+      profileId && roleId === ROLE.STUDENT ? await getCoursePathLockForStudent(course.id, profileId) : null;
+
     const content = profileId
       ? await annotateCourseContentWithProgression({
           courseId: course.id,
@@ -322,7 +353,8 @@ export async function getCourse(courseId?: string, slug?: string, profileId?: st
           roleId,
           progressionMode,
           contentRows: course.contentItems,
-          isContentGroupingEnabled
+          isContentGroupingEnabled,
+          isPathLocked: pathLock !== null
         })
       : buildCourseContent(course.contentItems, isContentGroupingEnabled);
 
@@ -335,6 +367,7 @@ export async function getCourse(courseId?: string, slug?: string, profileId?: st
     const base = {
       ...rest,
       content,
+      pathLock,
       studentLimitReached,
       metadata: {
         ...course.metadata,
@@ -508,12 +541,17 @@ export async function createCourse(
  * Updates a course
  * @param courseId Course ID
  * @param data Course update data
+ * @param dbClient An outer transaction to write in. A caller that passes one and changes
+ * `isPublished` schedules `scheduleCoursePathsProgressSync` itself once it commits; without one,
+ * a publish change schedules it here.
+ * @param options.deferPathSync Skip that schedule: the caller schedules it once after a batch of updates.
  * @returns Updated course
  */
 export async function updateCourse(
   courseId: string,
   data: Partial<TCourse>,
-  dbClient: DbOrTxClient = db
+  dbClient: DbOrTxClient = db,
+  { deferPathSync = false }: TUpdateCourseOptions = {}
 ): Promise<UpdateCourseResult> {
   try {
     const [existingCourse] = await getCourseById(courseId, dbClient);
@@ -663,6 +701,10 @@ export async function updateCourse(
     }
 
     const publishChange = resolvePublishChange(currentCourse.isPublished, updated.isPublished);
+
+    if (publishChange && dbClient === db && !deferPathSync) {
+      scheduleCoursePathsProgressSync(courseId);
+    }
 
     return {
       course: updated,

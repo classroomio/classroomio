@@ -5,6 +5,7 @@
   import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
   import type { HlsCookieGrant, MediaPlayerOptions, VideoTextTrack } from '../types';
   import { getYoutubeVideoId, isYoutubeUrl } from '../utils';
+  import { syncPictureInPictureControls, togglePictureInPicture } from '../picture-in-picture';
   import { PLYR_DEFAULT_CONTROLS } from './constants';
   import { Button } from '../../../base/button';
   import type Plyr from 'plyr';
@@ -40,6 +41,7 @@
   let transcriptPanelCleanup: (() => void) | undefined;
   let mediaErrorCleanup: (() => void) | undefined;
   let plyrErrorCleanup: (() => void) | undefined;
+  let pictureInPictureCleanup: (() => void) | undefined;
   let loadedSrc = $state<string | null>(null);
   let hlsLoadGeneration = 0;
   let hlsPlyrGeneration = 0;
@@ -94,6 +96,34 @@
       }
       return false;
     }
+  }
+
+  /**
+   * Plyr Picture-in-Picture click handler. Returning `false` skips Plyr's default toggle,
+   * which requests Picture-in-Picture without checking the element or handling the rejection.
+   */
+  function handlePictureInPictureClick(): boolean {
+    if (videoElement) {
+      void togglePictureInPicture(videoElement);
+    }
+
+    return false;
+  }
+
+  function getPlyrListeners(): Plyr.Options['listeners'] {
+    if (options.seekPolicy?.mode === 'locked_until_complete') {
+      return { pip: handlePictureInPictureClick, seek: handleSeekAttempt };
+    }
+
+    return { pip: handlePictureInPictureClick };
+  }
+
+  function attachPictureInPictureControl(player: Plyr, element: HTMLVideoElement): () => void {
+    type PlyrElements = { container?: HTMLElement | null };
+    const container = (player as unknown as { elements: PlyrElements }).elements?.container;
+    const buttons = Array.from(container?.querySelectorAll<HTMLElement>('[data-plyr="pip"]') ?? []);
+
+    return syncPictureInPictureControls(element, buttons);
   }
 
   interface HlsQualityConfig {
@@ -377,11 +407,13 @@
     transcriptPanelCleanup?.();
     plyrErrorCleanup?.();
     mediaErrorCleanup?.();
+    pictureInPictureCleanup?.();
     timeupdateCleanup = undefined;
     firstPlayCleanup = undefined;
     transcriptPanelCleanup = undefined;
     plyrErrorCleanup = undefined;
     mediaErrorCleanup = undefined;
+    pictureInPictureCleanup = undefined;
     isPlayerReady = false;
     if (!playerInstance) return;
 
@@ -402,6 +434,7 @@
     const PlyrModule = await import('plyr');
     const PlyrConstructor = PlyrModule.default;
     const controls = getPlyrControls();
+    const listeners = getPlyrListeners();
 
     try {
       // Recheck after the dynamic import resolves — the component may have
@@ -419,7 +452,7 @@
         ratio: '16:9',
         iconUrl: '/plyr.svg',
         iconPrefix: 'plyr',
-        ...(options.seekPolicy?.mode === 'locked_until_complete' ? { listeners: { seek: handleSeekAttempt } } : {}),
+        listeners,
         ...(qualityConfig
           ? {
               quality: qualityConfig,
@@ -430,6 +463,7 @@
       timeupdateCleanup = attachTimeUpdates(playerInstance, videoElement);
       firstPlayCleanup = attachFirstPlay(playerInstance);
       plyrErrorCleanup = attachPlyrErrorHandler(playerInstance);
+      pictureInPictureCleanup = attachPictureInPictureControl(playerInstance, videoElement);
       playerInstance.on('ready', () => {
         isPlayerReady = true;
       });

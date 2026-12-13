@@ -6,6 +6,7 @@
   import { BlurIn } from '../../animation/blurin';
   import { DotPattern } from '../../animation/dot-pattern';
   import EditableLandingSection from '../editable-section.svelte';
+  import LandingHeroVideo from '../landing-hero-video.svelte';
 
   interface Props {
     hero: OrgLandingPageProps['hero'];
@@ -52,5 +53,10 @@
         </div>
       {/if}
     </div>
+    {#if hero.video}
+      <div class="ui:relative ui:max-w-4xl ui:mx-auto {compact ? 'ui:mt-10' : 'ui:mt-14'}">
+        <LandingHeroVideo video={hero.video} class="ui:border-white/15 ui:shadow-2xl" />
+      </div>
+    {/if}
   </section>
 </EditableLandingSection>

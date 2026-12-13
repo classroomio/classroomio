@@ -25,7 +25,7 @@ When a request fails, the API returns an HTTP error status and a JSON body that 
 
 | Status        | Meaning                                                                                                                                                      |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `200` / `201` | The request worked                                                                                                                                           |
+| `200` / `201` / `202` | The request worked (`202`: accepted and queued; where the endpoint documents a status route, poll it with the returned `jobId`) |
 | `400`         | The request body, query, or a path parameter such as an ID is invalid                                                                                        |
 | `401`         | The credential (API key or OAuth token) is missing, invalid, expired, or revoked, or an API or MCP key's creator is no longer an org admin                  |
 | `403`         | The credential can't call this endpoint — missing scope, read-only connection, a plan without API access (`UPGRADE_REQUIRED`, checked on every request), or a read-only workspace (`WORKSPACE_READ_ONLY`, writes only) |
@@ -34,7 +34,7 @@ When a request fails, the API returns an HTTP error status and a JSON body that 
 | `413`         | The declared upload size is over the limit                                                                                                                   |
 | `429`         | Too many requests. See [Rate limits](/api/rate-limits)                                                                                                       |
 | `500`         | Something went wrong on our side                                                                                                                             |
-| `503`         | A safety check, such as a rate limit, couldn't run. A fail-closed public API, analytics, reminder, email-template test, or course-invite request is refused; retry later |
+| `503`         | A safety check, such as a rate limit, couldn't run. A fail-closed public API, analytics, reminder, email-template test, or course-invite request is refused; retry later. Also returned when a learning path member add of more than 50 can't be queued in time |
 
 ## Common errors
 
@@ -120,19 +120,55 @@ Status `503`, with `code` `RATE_LIMIT_UNAVAILABLE`. Creating course invites is r
 
 ### Staff can't be enrolled
 
-Status `409`, with `code` `STAFF_CANNOT_ENROLL`, from `POST /courses/{courseId}/enrollments` when the email belongs to an admin or tutor in your organization.
+Status `409`, with `code` `STAFF_CANNOT_ENROLL`, from `POST /courses/{courseId}/enrollments` when the email belongs to an admin or tutor in your organization, whether they have joined or are still invited. `POST /cohorts/{cohortId}/members` reports the same code for that entry in its `errors[]` list when a student entry's email or profile belongs to an admin or tutor.
 
-**Fix:** Add admins and tutors to the course from the dashboard.
+**Fix:** Add admins and tutors to the course from the dashboard, or to the cohort with the tutor role.
 
 ### Rate limit unavailable
 
 Status `503` with `code` `RATE_LIMIT_UNAVAILABLE`. The public API per-key and failed-authentication, Academy analytics query, analytics snapshot, overdue-goal reminder, email-template test-email, and course-invite limiters are fail-closed: when Redis cannot be reached to check the budget, the request is refused instead of going through. Retry once Redis is reachable again. See [Fail-closed limits](/api/rate-limits#fail-closed-limits).
 
+### Student seat limit reached
+
+Status `403`, with `code` `UPGRADE_REQUIRED`, from `POST /courses/{courseId}/enrollments` with `activate: true` when activating the student needs a seat and your plan has none left. This is not the plan-without-API-access error: the same key keeps working for other calls. Activating with a key whose creator is not an org admin returns `403` with `code` `ORG_TEAM_NOT_AUTHORIZED`.
+
+**Fix:** Upgrade the plan or free a seat, then call the endpoint again.
+
+### Member has not accepted their invite
+
+Status `409`, with `code` `CONFLICT`, from the student activity routes (`PUT /courses/{courseId}/members/{memberId}/lessons/{lessonId}/completion` and `POST /courses/{courseId}/members/{memberId}/exercises/{exerciseId}/submissions`) when the course member was added by email and has no ClassroomIO account yet, so there is nowhere to record their progress.
+
+**Fix:** Have an org admin enroll them again with `POST /courses/{courseId}/enrollments` and `activate: true`. The member keeps the same `memberId`.
+
 ### Organization member is archived
 
-Status `409`, with `code` `ORG_MEMBER_ARCHIVED`, from `POST /courses/{courseId}/enrollments` and `POST /courses/{courseId}/members` when the email belongs to an archived organization member. Archived members cannot gain a course seat until they are restored.
+Status `409`, with `code` `ORG_MEMBER_ARCHIVED`, from `POST /courses/{courseId}/enrollments` and `POST /courses/{courseId}/members` when the email belongs to an archived organization member. Archived members cannot gain a course seat until they are restored. `POST /cohorts/{cohortId}/members` reports the same code for that person in its `errors[]` list instead of failing the whole request.
 
 **Fix:** Restore the member from **Audience** with the **Archived** status filter, then call the endpoint again.
+
+### Member has not joined
+
+Status `409`, with `code` `MEMBER_NOT_JOINED`, from `POST /courses/{courseId}/members` when the email belongs to a pending organization member who has not accepted their invite yet.
+
+**Fix:** Call `POST /courses/{courseId}/enrollments` instead. It adds the course to the member's organization invite, and they join the course when they accept. This works for students only; a pending admin or tutor must accept their team invite first.
+
+### Already in the course
+
+Status `409`, with `code` `COURSE_MEMBER_EXISTS`, from `POST /courses/{courseId}/members` when the person is already a member of the course.
+
+**Fix:** No action is needed. Look the member up with `GET /courses/{courseId}/members` if you need their id.
+
+### Email linked to another account
+
+Status `409`, with `code` `ORG_MEMBER_EMAIL_LINKED_TO_OTHER_ACCOUNT` and `field: 'email'`, when the email already belongs to a different account in your organization. It can happen when two requests add the same person at the same time.
+
+**Fix:** Retry the request. If it fails again, check the person in **Audience**.
+
+### No student seats left
+
+Status `403`, with `code` `UPGRADE_REQUIRED`, from `POST /courses/{courseId}/enrollments` when inviting a new student would pass your plan's student limit. `POST /cohorts/{cohortId}/members` reports the same code for that person in its `errors[]` list instead of failing the whole request.
+
+**Fix:** Free a seat by revoking unused invitations or archiving students, or upgrade the plan. See [Understand usage and plan limits](https://classroomio.com/help/get-started/understand-usage-and-plan-limits).
 
 ## Next steps
 

@@ -1,10 +1,9 @@
 /**
- * Registers newly added content/help/**\/*.mdx pages into the matching section
- * of `navigation.sidebar` in blume.config.ts — otherwise a CMS-added page is
- * invisible in navigation until someone adds it by hand. Safe to automate
- * because the CMS can only add pages under an existing content/help/<folder>,
- * so a new page's target section is always determinable from its folder name.
- * New pages are appended at the end of their section; ordering isn't decided.
+ * Registers newly added content/help/**\/*.mdx pages into `navigation.sidebar`
+ * in blume.config.ts — otherwise a CMS-added page is invisible in navigation
+ * until someone adds it by hand. Each page is appended to the end of the
+ * top-level section that already lists the most pages from its folder; a page
+ * from a folder no section lists yet is skipped and must be registered by hand.
  *
  * Run from apps/help/: `node scripts/register-sidebar-pages.mjs [baseRef]`
  * (baseRef defaults to origin/main). Only touches blume.config.ts on disk —
@@ -111,7 +110,14 @@ function collectPagePaths(itemsArray) {
   return paths;
 }
 
+/**
+ * Returns the items array of the section holding the most pages from `folder`, so a page
+ * cross-listed in another section does not pull new pages there. Ties go to the earlier section.
+ */
 function findSectionForFolder(sidebarArray, folder) {
+  let bestItemsArray = null;
+  let bestPageCount = 0;
+
   for (const element of sidebarArray.getElements()) {
     const section = element.asKind(SyntaxKind.ObjectLiteralExpression);
     if (!section) continue;
@@ -120,12 +126,17 @@ function findSectionForFolder(sidebarArray, folder) {
     if (!itemsArray) continue;
 
     const sectionPaths = collectPagePaths(itemsArray);
-    if (sectionPaths.some((path) => path === `/${folder}` || path.startsWith(`/${folder}/`))) {
-      return itemsArray;
+    const folderPageCount = sectionPaths.filter(
+      (path) => path === `/${folder}` || path.startsWith(`/${folder}/`)
+    ).length;
+
+    if (folderPageCount > bestPageCount) {
+      bestItemsArray = itemsArray;
+      bestPageCount = folderPageCount;
     }
   }
 
-  return null;
+  return bestItemsArray;
 }
 
 const addedFiles = findAddedMdxFiles();
@@ -156,8 +167,7 @@ for (const file of addedFiles) {
   if (!itemsArray) {
     console.warn(
       `[help] No existing sidebar section found for folder "${folder}" (page ${sitePath}) — leaving ` +
-        'navigation.sidebar untouched for this page. This should not happen for a page added through ' +
-        'the CMS, since it can only add pages under folders represented by an existing section; ' +
+        'navigation.sidebar untouched for this page. No section lists a page from this folder yet; ' +
         'register it in apps/help/blume.config.ts by hand.'
     );
     continue;

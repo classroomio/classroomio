@@ -67,10 +67,11 @@ export async function getCourseService(
 ) {
   await assertCourseTeamAccess(orgId, actorId, params.courseId);
 
-  const [course, tags] = await Promise.all([
+  const [courseWithPathLock, tags] = await Promise.all([
     getCourse(params.courseId),
     getCourseTagsForOrganization(orgId, params.courseId)
   ]);
+  const { pathLock: _pathLock, ...course } = courseWithPathLock;
   const outline = buildCourseOutline(course.content);
   const group = course.group && !options.includeMembers ? { ...course.group, members: [] } : course.group;
 
@@ -124,7 +125,8 @@ export async function listCourseStudentsService(
   return listPaginatedCourseMembers(params.courseId, {
     page: query.page,
     limit: query.limit,
-    roleId: ROLE.STUDENT
+    roleId: ROLE.STUDENT,
+    membership: 'joined'
   });
 }
 

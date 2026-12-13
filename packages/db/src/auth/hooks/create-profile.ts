@@ -25,7 +25,7 @@ async function isSelfHostedFirstSignup(): Promise<boolean> {
  *
  * Self-hosted first signup: auto-verify email (no orgs exist yet, this user will create the only org).
  */
-export const createProfileHook = async (user: User, _request?: Request) => {
+export const createProfileHook = async (user: User, ssoProviderId: string | null = null) => {
   console.log('[auth] createProfileHook: running', { userId: user.id });
 
   const existingProfile = await db.select().from(schema.profile).where(eq(schema.profile.id, user.id)).limit(1);
@@ -83,18 +83,8 @@ export const createProfileHook = async (user: User, _request?: Request) => {
     return;
   }
 
-  // An unverified signup can claim any address, so it must never accept that
-  // address's pending invite or auto-join an SSO domain's org.
-  if (!isEmailVerified) {
-    return;
-  }
-
-  // JIT org membership (email-domain match). Logged separately so a provisioning
-  // failure is not mistaken for a profile failure. Acceptance and enrollment
-  // share one transaction, so a failure leaves the invite pending; token
-  // exchange retries ensureOrgMembership on the next exchange.
   try {
-    await ssoProvisioningHook(user);
+    await ssoProvisioningHook(user, { emailVerified: isEmailVerified, ssoProviderId });
   } catch (error) {
     console.error('ssoProvisioningHook error:', { userId: user.id, error });
   }

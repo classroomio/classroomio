@@ -22,6 +22,7 @@
   let { path, onDelete }: Props = $props();
 
   const isPublished = $derived(path.isPublished ?? false);
+  const isPrivate = $derived(path.isPrivate ?? false);
   const bannerImage = $derived(path.coverImage || DEFAULT_LEARNING_PATH_BANNER_IMAGE);
   const titleInitial = $derived(path.name.trim().charAt(0).toUpperCase() || 'P');
   const courseCount = $derived(path.courseCount || 0);
@@ -70,12 +71,19 @@
 </script>
 
 {#snippet publishedBadge()}
-  <Badge
-    variant={isPublished ? 'success' : 'secondary'}
-    class="px-1.5! text-[9.5px]! whitespace-nowrap @3xl:px-2! @3xl:text-xs!"
-  >
-    {isPublished ? $t('learningPath.card.published') : $t('learningPath.card.unpublished')}
-  </Badge>
+  <div class="flex items-center gap-1 @3xl:flex-col @3xl:items-start">
+    <Badge
+      variant={isPublished ? 'success' : 'secondary'}
+      class="px-1.5! text-[9.5px]! whitespace-nowrap @3xl:px-2! @3xl:text-xs!"
+    >
+      {isPublished ? $t('learningPath.card.published') : $t('learningPath.card.unpublished')}
+    </Badge>
+    {#if isPrivate}
+      <Badge variant="outline" class="px-1.5! text-[9.5px]! whitespace-nowrap @3xl:px-2! @3xl:text-xs!">
+        {$t('learningPath.card.private')}
+      </Badge>
+    {/if}
+  </div>
 {/snippet}
 
 {#snippet studentAvatarStack(isDesktop = false)}
@@ -219,6 +227,7 @@
             name={path.name}
             description={path.description}
             {isPublished}
+            {isPrivate}
             openUrl={pathUrl}
             {onDelete}
             includeOpen={true}

@@ -34,6 +34,28 @@ import {
 
 const SEARCH_SNIPPET_RADIUS = 80;
 
+type TStudentContentType = ContentType.Lesson | ContentType.Exercise | ContentType.Activity;
+
+/** Keeps the matches the learner may open, in their original order. */
+async function filterAccessibleContent<T extends { id: string }>(
+  courseId: string,
+  profileId: string,
+  type: TStudentContentType,
+  items: T[]
+): Promise<T[]> {
+  const accessible: T[] = [];
+  for (const item of items) {
+    try {
+      await assertEnrolledStudentContentAccess({ courseId, profileId, contentId: item.id, type });
+      accessible.push(item);
+    } catch {
+      continue;
+    }
+  }
+
+  return accessible;
+}
+
 function logToolEvent(
   phase: 'start' | 'success' | 'error',
   toolName: string,
@@ -319,50 +341,11 @@ export function buildStudentAgentTools(orgId: string, userId: string, courseId: 
               .limit(limit)
           ]);
 
-          const accessibleActivityMatches: typeof activityMatches = [];
-          for (const activityMatch of activityMatches) {
-            try {
-              await assertEnrolledStudentContentAccess({
-                courseId,
-                profileId: userId,
-                contentId: activityMatch.id,
-                type: ContentType.Activity
-              });
-              accessibleActivityMatches.push(activityMatch);
-            } catch {
-              continue;
-            }
-          }
-
-          const accessibleLessonMatches: typeof lessonMatches = [];
-          for (const lessonMatch of lessonMatches) {
-            try {
-              await assertEnrolledStudentContentAccess({
-                courseId,
-                profileId: userId,
-                contentId: lessonMatch.id,
-                type: ContentType.Lesson
-              });
-              accessibleLessonMatches.push(lessonMatch);
-            } catch {
-              continue;
-            }
-          }
-
-          const accessibleExerciseMatches: typeof exerciseMatches = [];
-          for (const exerciseMatch of exerciseMatches) {
-            try {
-              await assertEnrolledStudentContentAccess({
-                courseId,
-                profileId: userId,
-                contentId: exerciseMatch.id,
-                type: ContentType.Exercise
-              });
-              accessibleExerciseMatches.push(exerciseMatch);
-            } catch {
-              continue;
-            }
-          }
+          const [accessibleLessonMatches, accessibleExerciseMatches, accessibleActivityMatches] = await Promise.all([
+            filterAccessibleContent(courseId, userId, ContentType.Lesson, lessonMatches),
+            filterAccessibleContent(courseId, userId, ContentType.Exercise, exerciseMatches),
+            filterAccessibleContent(courseId, userId, ContentType.Activity, activityMatches)
+          ]);
 
           const lessonsResult = accessibleLessonMatches.map((lm) => ({
             type: 'lesson' as const,
@@ -408,7 +391,7 @@ export function buildStudentAgentTools(orgId: string, userId: string, courseId: 
               order: course.order,
               isComplete: course.isComplete
             }));
-            const journey = summarizeJourney(courseProgress);
+            const journey = summarizeJourney(courseProgress, { memberCompleted: summary.memberStatus === 'COMPLETED' });
 
             return {
               pathId: summary.pathId,

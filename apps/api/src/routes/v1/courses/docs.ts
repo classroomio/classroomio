@@ -1,6 +1,7 @@
 import {
   ZPublicApiCertificateActionResponse,
   ZPublicApiCertificateDetailResponse,
+  ZPublicApiCertificateRequestListItemResponse,
   ZPublicApiCertificateSettingsResponse,
   ZPublicApiIssuedCertificateListItemResponse,
   ZPublicApiVerifyResultResponse
@@ -84,6 +85,8 @@ export const forbiddenResponse = {
 export const CertificateSettingsResponse = itemResponse(ZPublicApiCertificateSettingsResponse);
 
 export const IssuedCertificatesResponse = paginatedResponse(ZPublicApiIssuedCertificateListItemResponse);
+
+export const CertificateRequestsResponse = paginatedResponse(ZPublicApiCertificateRequestListItemResponse);
 
 export const CertificateFileResponse = {
   description: 'The certificate file',

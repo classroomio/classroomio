@@ -10,7 +10,7 @@ export type CourseProgressionMode = (typeof COURSE_PROGRESSION_MODES)[number];
 
 export const LESSON_COMPLETION_POLICIES = ['manual', 'video_watch', 'none'] as const;
 
-export type ProgressionLockReason = 'teacher_locked' | 'progression_blocked';
+export type ProgressionLockReason = 'teacher_locked' | 'progression_blocked' | 'path_locked';
 
 type NavigableCourseContent<T extends { order?: number | null }> = {
   grouped: boolean;

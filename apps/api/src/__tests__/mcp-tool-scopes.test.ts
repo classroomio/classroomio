@@ -68,6 +68,39 @@ describe('MCP tool scopes', () => {
     expect(tools.length).toBeLessThan(allRemoteTools.length);
   });
 
+  it('derives every learning path tool scope from its /public-api/v1 route', () => {
+    const scopesOf = (tool: string) => [...(MCP_TOOL_SCOPES.get(tool) ?? [])];
+    const readTools = [
+      'list_org_learning_paths',
+      'get_learning_path',
+      'list_learning_path_available_courses',
+      'list_learning_path_members',
+      'get_learning_path_member',
+      'get_learning_path_bulk_enrollment_status',
+      'get_learning_path_invite_link',
+      'list_learning_path_certificates',
+      'download_learning_path_certificate'
+    ];
+    const writeTools = [
+      'create_learning_path',
+      'update_learning_path',
+      'update_learning_path_landing_page',
+      'delete_learning_path',
+      'add_learning_path_courses',
+      'reorder_learning_path_courses',
+      'remove_learning_path_course',
+      'add_learning_path_members',
+      'update_learning_path_member_role',
+      'remove_learning_path_member',
+      'create_learning_path_invite_link',
+      'set_learning_path_invite_link_revoked'
+    ];
+
+    for (const tool of readTools) expect(scopesOf(tool), tool).toEqual(['learning_path:read']);
+    for (const tool of writeTools) expect(scopesOf(tool), tool).toEqual(['learning_path:write']);
+    expect(scopesOf('get_learning_path_analytics')).toEqual(['analytics:read']);
+  });
+
   it('hides a tool from a grant that lacks any one of its scopes', () => {
     const tagScopes = [...MCP_TOOL_SCOPES.get('tag_courses')!];
 

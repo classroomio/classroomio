@@ -126,8 +126,7 @@ export const ZLessonGetParam = z.object({
 export type TLessonGetParam = z.infer<typeof ZLessonGetParam>;
 
 export const ZLessonListQuery = z.object({
-  sectionId: z.string().optional(),
-  courseId: z.string().min(1)
+  sectionId: z.string().optional()
 });
 
 export const ZLessonHistoryParam = z.object({
