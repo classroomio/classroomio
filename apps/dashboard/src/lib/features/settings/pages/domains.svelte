@@ -390,7 +390,7 @@
 
   <Field.Set>
     <Field.Legend>{$t('components.settings.domains.custom')}</Field.Legend>
-    <UpgradeBanner>{$t('upgrade.domain')}</UpgradeBanner>
+    <UpgradeBanner visible={!$canUseCustomDomain}>{$t('upgrade.domain')}</UpgradeBanner>
 
     <Field.Group>
       {#if $currentOrg.customDomain}

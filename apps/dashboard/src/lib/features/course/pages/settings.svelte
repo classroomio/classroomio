@@ -200,7 +200,7 @@
 
     isDeleting = true;
 
-    await courseApi.delete(courseApi.course.id);
+    await courseApi.delete(courseApi.course.id, { isTemplate: courseApi.course.isTemplate });
     if (courseApi.success) {
       goto($currentOrgPath + '/courses');
     }

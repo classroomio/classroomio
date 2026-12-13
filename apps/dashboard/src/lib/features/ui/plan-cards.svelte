@@ -40,7 +40,7 @@
   let pendingSwitch = $state<PendingSwitch | null>(null);
 
   const billingInterval: BillingInterval = $derived(isYearlyPlan ? 'yearly' : 'monthly');
-  const currentPlanName = $derived($currentOrgPlan?.planName ?? null);
+  const currentPlanName = $derived($currentOrgPlan?.planName ?? FREE_PLAN_KEY);
   const orgContext = $derived({
     currentPlanName,
     hasPolarSubscription: $currentOrgPlan?.provider === 'polar' && Boolean($currentOrgPlan?.subscriptionId),
