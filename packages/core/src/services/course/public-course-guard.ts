@@ -14,6 +14,7 @@ import { AUTO_GRADABLE_QUESTION_TYPE_IDS, isAutoGradableQuestionTypeId } from '@
 export async function guardNonAutoGradableQuestionsForCourseType(params: {
   courseId: string;
   questionTypeIds: Array<number | null | undefined>;
+  dbClient?: DbOrTxClient;
 }): Promise<void> {
   const typeIds = params.questionTypeIds.filter((id): id is number => typeof id === 'number');
   if (typeIds.length === 0) return;
@@ -21,7 +22,7 @@ export async function guardNonAutoGradableQuestionsForCourseType(params: {
   const hasDisallowed = typeIds.some((id) => !isAutoGradableQuestionTypeId(id));
   if (!hasDisallowed) return;
 
-  const rowType = await getCourseTypeById(params.courseId);
+  const rowType = await getCourseTypeById(params.courseId, params.dbClient);
 
   if (!rowType) return;
 

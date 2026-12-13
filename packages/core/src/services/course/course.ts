@@ -65,6 +65,7 @@ import { resolveItemSlug } from './slug';
 import { env } from '../../config/env';
 import { invalidateAnalyticsCourseStructure } from '../../utils/redis/analytics-cache';
 import { invalidateOrgStats } from '../../utils/redis/org-stats-cache';
+import { afterCommit, joinClient, type TJoinTransaction } from '../../utils/join-transaction';
 import { captureCourseEvent, captureServerEvent, type TEventSource } from '../posthog';
 import { annotateCourseContentWithProgression } from './progression';
 import { getCoursePathLockForStudent } from '../learning-path/course-lock';
@@ -406,12 +407,14 @@ export async function getCourse(courseId?: string, slug?: string, profileId?: st
  * Creates a new course with group, group member, and default newsfeed
  * @param profileId Profile ID of the creator
  * @param data Course creation data
+ * @param join A caller's transaction to write in; side effects are queued on it
  * @returns Created course with group and member information
  */
 export async function createCourse(
   profileId: string,
   data: TCourseCreate & { bannerImage?: string },
-  source: TCreatedVia = 'dashboard'
+  source: TCreatedVia = 'dashboard',
+  join?: TJoinTransaction
 ): Promise<{ course: TCourse; groupId: string; memberId: string; activityId: string | null }> {
   try {
     const description = sanitizeHtml(data.description);
@@ -420,7 +423,7 @@ export async function createCourse(
       throw new AppError('Single-activity courses must be Self-paced', ErrorCodes.VALIDATION_ERROR, 400);
     }
 
-    const result = await db.transaction(async (tx) => {
+    const result = await joinClient(join).transaction(async (tx) => {
       const [newGroup] = await createGroup(
         {
           name: data.title,
@@ -478,7 +481,7 @@ export async function createCourse(
 
       let activityId: string | null = null;
       if (newCourse.format === 'single_activity') {
-        const slug = await resolveItemSlug({ courseId: newCourse.id, title: data.title });
+        const slug = await resolveItemSlug({ courseId: newCourse.id, title: data.title, dbClient: tx });
         const [activity] = await createActivities(
           [
             {
@@ -509,18 +512,20 @@ export async function createCourse(
       };
     });
 
-    await invalidateOrgStats(data.organizationId);
+    await afterCommit(join, async () => {
+      await invalidateOrgStats(data.organizationId);
 
-    captureServerEvent({
-      event: 'course_created',
-      distinctId: profileId,
-      orgId: data.organizationId,
-      properties: {
-        course_id: result.course.id,
-        course_type: result.course.type,
-        is_published: !!result.course.isPublished,
-        source
-      }
+      captureServerEvent({
+        event: 'course_created',
+        distinctId: profileId,
+        orgId: data.organizationId,
+        properties: {
+          course_id: result.course.id,
+          course_type: result.course.type,
+          is_published: !!result.course.isPublished,
+          source
+        }
+      });
     });
 
     return result;

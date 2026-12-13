@@ -1,3 +1,4 @@
+import type { DbOrTxClient } from '@cio/db/drizzle';
 import type { TBlock, TBlockPlacement, TLocale } from '@cio/db/types';
 import { listBlockMedia, withBlockMedia, type TBlockType } from '@cio/utils/validation/block';
 import {
@@ -51,11 +52,11 @@ export function toLessonBlock(
   };
 }
 
-async function hydrateRows(rows: LessonBlockRow[]): Promise<LessonBlock[]> {
+async function hydrateRows(rows: LessonBlockRow[], dbClient?: DbOrTxClient): Promise<LessonBlock[]> {
   const blockIds = [...new Set(rows.map((row) => row.block.id))];
   const [locales, usageCounts] = await Promise.all([
-    listBlockLocales(blockIds),
-    getPlacementCountsByBlockIds(blockIds)
+    listBlockLocales(blockIds, dbClient),
+    getPlacementCountsByBlockIds(blockIds, dbClient)
   ]);
 
   const contentsByBlock = new Map<string, LessonBlock['contents']>();
@@ -73,8 +74,8 @@ async function hydrateRows(rows: LessonBlockRow[]): Promise<LessonBlock[]> {
 /**
  * Loads a lesson's blocks in display order, without media enrichment.
  */
-export async function loadLessonBlocks(lessonId: string): Promise<LessonBlock[]> {
-  return hydrateRows(await listLessonBlockRows(lessonId));
+export async function loadLessonBlocks(lessonId: string, dbClient?: DbOrTxClient): Promise<LessonBlock[]> {
+  return hydrateRows(await listLessonBlockRows(lessonId, dbClient), dbClient);
 }
 
 /**

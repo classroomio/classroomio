@@ -48,6 +48,7 @@ import { resolveWatchEnforcedAssetIds } from '../../utils/lesson-watch-enforceme
 import { resolveItemSlug } from '../course/slug';
 import { claimItemOrder } from '../course/root-order';
 import { invalidateAnalyticsCourseStructure } from '../../utils/redis/analytics-cache';
+import { afterCommit, joinClient, type TJoinTransaction } from '../../utils/join-transaction';
 import { emitCourseWebhookEvent } from '../webhook/emit';
 import { captureCourseEvent } from '../posthog';
 
@@ -58,6 +59,7 @@ export { getLessonHistoryService, getLessonTextHistoryService, type LessonStruct
  * @param courseId Course ID
  * @param data Lesson creation data
  * @param options.createdVia Channel the lesson was created through
+ * @param options.join A caller's transaction to write in; side effects are queued on it
  * @returns Created lesson
  */
 export async function createLesson(
@@ -68,13 +70,15 @@ export async function createLesson(
     source?: TBlockChangeSource;
     clientName?: string | null;
     createdVia?: TCreatedVia;
+    join?: TJoinTransaction;
   } = {}
 ): Promise<TLesson> {
   try {
-    await assertCourseAcceptsContent(courseId, ContentType.Lesson);
+    const client = joinClient(options.join);
+    await assertCourseAcceptsContent(courseId, ContentType.Lesson, client);
 
     if (data.sectionId) {
-      const section = await getCourseSectionById(data.sectionId);
+      const section = await getCourseSectionById(data.sectionId, client);
       if (!section || section.courseId !== courseId) {
         throw new AppError('Course section not found', ErrorCodes.COURSE_SECTION_NOT_FOUND, 404);
       }
@@ -83,7 +87,8 @@ export async function createLesson(
     const slug = await resolveItemSlug({
       courseId,
       title: data.title,
-      requestedSlug: data.slug
+      requestedSlug: data.slug,
+      dbClient: client
     });
 
     const { note, videos, ...lessonFields } = data;
@@ -95,7 +100,7 @@ export async function createLesson(
       isUnlocked: data.isUnlocked ?? true
     };
 
-    const createdLesson = await db.transaction(async (tx) => {
+    const createdLesson = await client.transaction(async (tx) => {
       const order = await claimItemOrder(courseId, { sectionId: data.sectionId }, data.order, null, tx);
       const [inserted] = await createLessons([{ ...lessonData, order }], tx);
       if (inserted) {
@@ -116,20 +121,22 @@ export async function createLesson(
     if (!createdLesson) {
       throw new AppError('Failed to create lesson', ErrorCodes.INTERNAL_ERROR, 500);
     }
-    const lesson = await attachBlocksToLesson(createdLesson);
+    const lesson = await attachBlocksToLesson(createdLesson, { dbClient: client });
 
-    await touchCourseUpdatedAt(courseId);
-    void invalidateAnalyticsCourseStructure(courseId);
+    await afterCommit(options.join, async () => {
+      await touchCourseUpdatedAt(courseId);
+      void invalidateAnalyticsCourseStructure(courseId);
 
-    if (data.lessonAt) {
-      await emitCourseWebhookEvent(courseId, 'lesson.session.scheduled', {
-        lessonId: lesson.id,
-        startsAt: lesson.lessonAt,
-        previousStartsAt: null,
-        callUrl: lesson.callUrl,
-        actorProfileId: options.actorProfileId ?? null
-      });
-    }
+      if (data.lessonAt) {
+        await emitCourseWebhookEvent(courseId, 'lesson.session.scheduled', {
+          lessonId: lesson.id,
+          startsAt: lesson.lessonAt,
+          previousStartsAt: null,
+          callUrl: lesson.callUrl,
+          actorProfileId: options.actorProfileId ?? null
+        });
+      }
+    });
 
     return lesson;
   } catch (error) {
@@ -185,19 +192,26 @@ function hasSessionMoved(
  * Updates a lesson
  * @param lessonId Lesson ID
  * @param data Partial lesson update data
+ * @param options.join A caller's transaction to write in; side effects are queued on it
  * @returns Updated lesson
  */
 export async function updateLessonService(
   lessonId: string,
   data: TLessonUpdate,
-  options: { actorProfileId?: string | null; source?: TBlockChangeSource; clientName?: string | null } = {}
+  options: {
+    actorProfileId?: string | null;
+    source?: TBlockChangeSource;
+    clientName?: string | null;
+    join?: TJoinTransaction;
+  } = {}
 ): Promise<TLesson> {
   try {
+    const client = joinClient(options.join);
     const { patch: contentPatch, rest } = splitLegacyContent(data);
     const payload = { ...rest };
     const touchesSession = payload.lessonAt !== undefined || payload.callUrl !== undefined;
     const needsExisting = payload.slug !== undefined || payload.order !== undefined || touchesSession;
-    const existing = needsExisting ? await getLessonById(lessonId) : null;
+    const existing = needsExisting ? await getLessonById(lessonId, client) : null;
 
     if (payload.slug !== undefined) {
       if (!existing) {
@@ -211,14 +225,15 @@ export async function updateLessonService(
         courseId: existing.courseId,
         title: payload.title ?? existing.title,
         requestedSlug: payload.slug,
-        ignoreItemSlug: existing.slug ?? undefined
+        ignoreItemSlug: existing.slug ?? undefined,
+        dbClient: client
       });
     }
 
     const sectionId = payload.sectionId === undefined ? existing?.sectionId : payload.sectionId;
     const orderCourseId = payload.order !== undefined ? existing?.courseId : null;
     const hasLessonFields = Object.keys(payload).length > 0;
-    const updatedRow = await db.transaction(async (tx) => {
+    const updatedRow = await client.transaction(async (tx) => {
       if (orderCourseId) {
         payload.order = await claimItemOrder(orderCourseId, { sectionId }, payload.order, lessonId, tx);
       }
@@ -238,35 +253,37 @@ export async function updateLessonService(
     if (!updatedRow) {
       throw new AppError('Failed to update lesson', ErrorCodes.INTERNAL_ERROR, 500);
     }
-    const updated = await attachBlocksToLesson(updatedRow);
+    const updated = await attachBlocksToLesson(updatedRow, { dbClient: client });
 
-    if (updated.courseId) {
-      await touchCourseUpdatedAt(updated.courseId);
-
-      const hasStructureChange =
-        payload.title !== undefined ||
-        payload.order !== undefined ||
-        payload.sectionId !== undefined ||
-        payload.isUnlocked !== undefined;
-
-      if (hasStructureChange) {
-        void invalidateAnalyticsCourseStructure(updated.courseId);
-      }
-    }
-
-    if (existing && hasSessionMoved(existing, updated)) {
-      await skipActiveReminderDeliveriesForLesson(lessonId, 'lesson_rescheduled');
-
+    await afterCommit(options.join, async () => {
       if (updated.courseId) {
-        await emitCourseWebhookEvent(updated.courseId, 'lesson.session.scheduled', {
-          lessonId,
-          startsAt: updated.lessonAt,
-          previousStartsAt: existing.lessonAt,
-          callUrl: updated.callUrl,
-          actorProfileId: options.actorProfileId ?? null
-        });
+        await touchCourseUpdatedAt(updated.courseId);
+
+        const hasStructureChange =
+          payload.title !== undefined ||
+          payload.order !== undefined ||
+          payload.sectionId !== undefined ||
+          payload.isUnlocked !== undefined;
+
+        if (hasStructureChange) {
+          void invalidateAnalyticsCourseStructure(updated.courseId);
+        }
       }
-    }
+
+      if (existing && hasSessionMoved(existing, updated)) {
+        await skipActiveReminderDeliveriesForLesson(lessonId, 'lesson_rescheduled');
+
+        if (updated.courseId) {
+          await emitCourseWebhookEvent(updated.courseId, 'lesson.session.scheduled', {
+            lessonId,
+            startsAt: updated.lessonAt,
+            previousStartsAt: existing.lessonAt,
+            callUrl: updated.callUrl,
+            actorProfileId: options.actorProfileId ?? null
+          });
+        }
+      }
+    });
 
     return updated;
   } catch (error) {
