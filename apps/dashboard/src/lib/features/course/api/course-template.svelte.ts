@@ -3,7 +3,8 @@ import { ErrorCodes } from '@cio/utils/constants';
 import { ZCreateCourseFromTemplate, ZSaveCourseTemplate } from '@cio/utils/validation/course';
 import type { SyncableSettingKey } from '@cio/utils/validation/course';
 import { courseApi } from './course.svelte';
-import { currentOrg, currentOrgPath } from '$lib/utils/store/org';
+import { adjustOrgLimitUsage, currentOrg, currentOrgPath } from '$lib/utils/store/org';
+import { showLimitReachedPromptForError } from '$features/ui/utils/limit-reached-utils';
 import { get } from 'svelte/store';
 import { untrack } from 'svelte';
 import { goto } from '$app/navigation';
@@ -147,6 +148,7 @@ export class CourseTemplateApi extends BaseApiWithErrors {
         logContext: 'creating course from template',
         onSuccess: (response) => {
           orgNavCountsApi.adjustCount('courses', 1);
+          adjustOrgLimitUsage('courses', 1);
           snackbar.success(t.get('course_templates.preview.created', { title: templateTitle }));
           goto(resolve(`/courses/${response.data.id}/lessons`, {}));
         },
@@ -232,6 +234,7 @@ export class CourseTemplateApi extends BaseApiWithErrors {
         onSuccess: async () => {
           bumpTemplateUsage(1);
           orgNavCountsApi.adjustCount('courses', -1);
+          adjustOrgLimitUsage('courses', -1);
           courseApi.invalidateCourse(courseId);
           await courseApi.get(courseId);
           saveTemplateModal.set({ ...saveTemplateModalInitialState });
@@ -345,6 +348,8 @@ export class CourseTemplateApi extends BaseApiWithErrors {
     if (hasErrorCode(result, ErrorCodes.UPGRADE_REQUIRED)) {
       markTemplateLimitReached();
     }
+
+    if (showLimitReachedPromptForError(result)) return;
 
     snackbar.error(result.message);
   }

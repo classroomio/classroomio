@@ -13,6 +13,7 @@ import { ZCreateWorkspace, type TCreateWorkspace } from '@cio/utils/validation/a
 
 import { mapZodErrorsToTranslations } from '$lib/utils/validation';
 import { snackbar } from '$features/ui/snackbar/store';
+import { showLimitReachedPromptForError } from '$features/ui/utils/limit-reached-utils';
 
 class AccountApi extends BaseApiWithErrors {
   workspaces = $state<AccountWorkspaceList>([]);
@@ -69,6 +70,8 @@ class AccountApi extends BaseApiWithErrors {
         await this.listWorkspaces();
       },
       onError: (result) => {
+        if (showLimitReachedPromptForError(result)) return;
+
         if (result.code) {
           snackbar.error(`snackbar.account.${result.code.toLowerCase()}`);
         } else {

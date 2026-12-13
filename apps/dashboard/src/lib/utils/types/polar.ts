@@ -85,6 +85,7 @@ export interface SubscriptionData {
   amount: number;
   currency: string;
   recurringInterval: string;
+  seats?: number | null;
   status: string;
   currentPeriodStart: string;
   currentPeriodEnd: string;

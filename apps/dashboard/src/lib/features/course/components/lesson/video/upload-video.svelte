@@ -5,7 +5,7 @@
   import { lessonApi } from '$features/course/api';
   import { addLessonVideos, isCapturingVideoPicks } from '../media-picks';
   import { canUploadLessonMedia, currentOrgLimits } from '$lib/utils/store/org';
-  import { openUpgradeModal } from '$lib/utils/store/upgrade-modal';
+  import { openLimitReachedPrompt } from '$lib/utils/store/limit-reached';
   import { splitFilesByStorage } from '$features/media/utils';
   import { formatStorageBytes } from '@cio/utils/plans';
   import { t } from '$lib/utils/functions/translations';
@@ -124,6 +124,7 @@
         message: t.get('upgrade.required')
       };
       isLoaded = true;
+      openLimitReachedPrompt(null);
       return;
     }
 
@@ -136,7 +137,7 @@
         message: t.get('upgrade.storage_full', { limit: formatStorageBytes(storageUsage.limit) })
       };
       isLoaded = true;
-      openUpgradeModal();
+      openLimitReachedPrompt('storageBytes');
       return;
     }
 

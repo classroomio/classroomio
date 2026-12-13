@@ -17,7 +17,8 @@ import {
   isResourceLimitReached,
   PLAN,
   PLAN_FEATURE,
-  type PlanFeature
+  type PlanFeature,
+  type PlanLimitResource
 } from '@cio/utils/plans';
 import { PUBLIC_IS_SELFHOSTED } from '$env/static/public';
 import {
@@ -241,6 +242,8 @@ export const nextUpgradePlan = derived(currentOrg, ($currentOrg) => {
 
 function planFeature(feature: PlanFeature) {
   return derived(currentOrg, ($currentOrg) => {
+    if (PUBLIC_IS_SELFHOSTED === 'true') return true;
+
     const plan = getActiveOrgPlan($currentOrg.plans);
 
     return hasPlanFeature(plan?.planName, feature);
@@ -306,4 +309,20 @@ export const isTeamMemberLimitReached = derived(currentOrg, ($currentOrg) =>
   isResourceLimitReached($currentOrg.limits?.teamMembers)
 );
 
-export const canInviteTeamMembers = derived(currentOrgPlan, ($plan) => getTeamMemberLimit($plan?.planName) > 1);
+export const canInviteTeamMembers = derived(currentOrgPlan, ($plan) => {
+  if (PUBLIC_IS_SELFHOSTED === 'true') return true;
+
+  return getTeamMemberLimit($plan?.planName) > 1;
+});
+
+/** Moves the cached usage of a limited resource after a change this session made, so limit checks do not wait for a reload. */
+export function adjustOrgLimitUsage(resource: PlanLimitResource, delta: number) {
+  currentOrg.update((org) => {
+    const usage = org.limits?.[resource];
+    if (!usage) return org;
+
+    const used = Math.max(0, usage.used + delta);
+
+    return { ...org, limits: { ...org.limits, [resource]: { ...usage, used } } };
+  });
+}

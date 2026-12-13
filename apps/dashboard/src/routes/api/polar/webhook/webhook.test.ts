@@ -4,6 +4,8 @@ const mocks = vi.hoisted(() => ({
   activateOrgPlan: vi.fn(),
   createOrgPlan: vi.fn(),
   updateOrgPlan: vi.fn(),
+  syncAddon: vi.fn(),
+  recordEarlyAdopterEvent: vi.fn(),
   getPlanForPolarProductId: vi.fn(),
   cancelOrgPlan: vi.fn(),
   revoke: vi.fn(),
@@ -24,9 +26,10 @@ vi.mock('$features/org/api/org-plan.server', () => ({
     createOrgPlan: mocks.createOrgPlan,
     cancelOrgPlan: mocks.cancelOrgPlan,
     markOrgPlanPastDue: vi.fn(),
-    recordEarlyAdopterEvent: vi.fn()
+    recordEarlyAdopterEvent: mocks.recordEarlyAdopterEvent
   }
 }));
+vi.mock('$features/org/api/org-addon.server', () => ({ OrgAddonApiServer: { sync: mocks.syncAddon } }));
 vi.mock('$features/agent/api/credit-purchase.server', () => ({
   CreditPurchaseApiServer: { recordPurchase: vi.fn() }
 }));
@@ -170,6 +173,114 @@ describe('POST /api/polar/webhook plan resolution', () => {
     expect(mocks.createOrgPlan).toHaveBeenCalledWith(
       expect.objectContaining({ orgId: 'org_1', planName, subscriptionId: 'sub_1' })
     );
+  });
+});
+
+describe('POST /api/polar/webhook add-on subscriptions', () => {
+  const ADDON_PRODUCT_METADATA = { feature: 'academies', amount: '1' };
+
+  function addonEvent(
+    type: string,
+    overrides: Record<string, unknown> = {},
+    productMetadata: object = ADDON_PRODUCT_METADATA
+  ) {
+    return {
+      type,
+      data: {
+        id: 'sub_addon',
+        status: 'active',
+        productId: 'addon-product',
+        seats: 2,
+        currentPeriodEnd: '2027-01-13T00:00:00.000Z',
+        metadata: { orgId: 'org_1', triggeredBy: '2519', kind: 'addon' },
+        product: { id: 'addon-product', metadata: productMetadata },
+        ...overrides
+      }
+    };
+  }
+
+  beforeEach(() => {
+    mocks.syncAddon.mockReset();
+    mocks.syncAddon.mockResolvedValue({ isActive: true, limitKey: 'academies', quantity: 2 });
+    mocks.activateOrgPlan.mockReset();
+    mocks.createOrgPlan.mockReset();
+    mocks.updateOrgPlan.mockReset();
+  });
+
+  it('syncs an add-on subscription without touching the org plan', async () => {
+    const response = await deliver(addonEvent('subscription.created'));
+
+    expect(response.status).toBe(200);
+    expect(mocks.syncAddon).toHaveBeenCalledWith(
+      expect.objectContaining({
+        orgId: 'org_1',
+        subscriptionId: 'sub_addon',
+        productId: 'addon-product',
+        productMetadata: ADDON_PRODUCT_METADATA,
+        seats: 2,
+        status: 'active',
+        currentPeriodEnd: '2027-01-13T00:00:00.000Z'
+      })
+    );
+    expect(mocks.createOrgPlan).not.toHaveBeenCalled();
+    expect(mocks.activateOrgPlan).not.toHaveBeenCalled();
+    expect(mocks.updateOrgPlan).not.toHaveBeenCalled();
+  });
+
+  it.each(['subscription.updated', 'subscription.canceled', 'subscription.past_due', 'subscription.uncanceled'])(
+    'syncs %s for an add-on',
+    async (type) => {
+      await deliver(addonEvent(type));
+
+      expect(mocks.syncAddon).toHaveBeenCalledTimes(1);
+      expect(mocks.activateOrgPlan).not.toHaveBeenCalled();
+    }
+  );
+
+  it('reports a revoked add-on to the API as revoked', async () => {
+    await deliver(addonEvent('subscription.revoked', { status: 'canceled' }));
+
+    expect(mocks.syncAddon).toHaveBeenCalledWith(expect.objectContaining({ status: 'revoked' }));
+  });
+
+  it('fails the delivery so Polar retries when the API rejects the sync', async () => {
+    mocks.syncAddon.mockResolvedValue(null);
+
+    await expect(deliver(addonEvent('subscription.created'))).rejects.toThrow('add-on sync');
+  });
+
+  it('acknowledges without syncing when the event has no org metadata', async () => {
+    const response = await deliver(addonEvent('subscription.created', { metadata: {} }));
+
+    expect(response.status).toBe(200);
+    expect(mocks.syncAddon).not.toHaveBeenCalled();
+  });
+
+  it('does not treat a plan product as an add-on', async () => {
+    mocks.activateOrgPlan.mockResolvedValue({ id: 'plan_1' });
+
+    await deliver(
+      addonEvent('subscription.updated', {
+        productId: EA_MONTHLY_PRODUCT_ID,
+        product: { id: EA_MONTHLY_PRODUCT_ID, metadata: {} }
+      })
+    );
+
+    expect(mocks.syncAddon).not.toHaveBeenCalled();
+    expect(mocks.activateOrgPlan).toHaveBeenCalled();
+  });
+
+  it('leaves Early Adopter claim handling to the claim branch', async () => {
+    mocks.recordEarlyAdopterEvent.mockResolvedValue({ ok: true });
+
+    await deliver(
+      addonEvent('subscription.created', {
+        metadata: { kind: 'early_adopter_claim' },
+        customer: { email: 'a@b.co' }
+      })
+    );
+
+    expect(mocks.syncAddon).not.toHaveBeenCalled();
   });
 });
 

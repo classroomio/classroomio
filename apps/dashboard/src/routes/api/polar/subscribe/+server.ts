@@ -5,17 +5,7 @@ import { dev } from '$app/environment';
 import { env } from '$env/dynamic/private';
 import type { RequestEvent } from './$types';
 import { classroomio, getApiHeaders } from '$lib/utils/services/api';
-
-/**
- * Sends the customer back to the page they upgraded from. Only in-app paths are accepted:
- * `//host` and `/\host` are protocol-relative URLs that would redirect off-site.
- */
-function getReturnPath(returnTo: string | null, fallbackPath: string) {
-  if (!returnTo || !returnTo.startsWith('/')) return fallbackPath;
-  if (returnTo.startsWith('//') || returnTo.startsWith('/\\')) return fallbackPath;
-
-  return returnTo;
-}
+import { getReturnPath } from '$lib/utils/functions/return-path';
 
 export const GET = async ({ url, locals, cookies }: RequestEvent) => {
   const { user } = locals;

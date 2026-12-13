@@ -1,18 +1,13 @@
 import type { ResourceUsage } from '@cio/utils/plans';
 
 /**
- * Team seat usage for the Teams page. The listed team (admins, tutors and pending invites) is fresher than
- * the usage cached on the org at load, so its size wins once it has loaded.
+ * Team seat usage for the Teams page: the server's count, which includes pending invitations and counts each person
+ * once across the account. Null when the org carries no usage.
  */
-export function getTeamSeatUsage(
-  cachedUsage: ResourceUsage | undefined,
-  listedMemberCount: number
-): ResourceUsage | null {
+export function getTeamSeatUsage(cachedUsage: ResourceUsage | undefined): ResourceUsage | null {
   if (!cachedUsage) return null;
 
-  const used = listedMemberCount > 0 ? listedMemberCount : cachedUsage.used;
-
-  return { used, limit: cachedUsage.limit };
+  return { used: cachedUsage.used, limit: cachedUsage.limit };
 }
 
 export function hasFreeTeamSeat(usage: ResourceUsage): boolean {

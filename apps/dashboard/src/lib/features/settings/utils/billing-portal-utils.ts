@@ -1,9 +1,11 @@
 import { ROLE } from '@cio/utils/constants';
-import { getActiveOrgPlan, type OrgPlanLike } from '@cio/utils/plans';
-import type { BillingPortalAccess, PlanChangeAccess } from './types';
+import { getActiveOrgPlan, getPlanLimit, type OrgPlanLike } from '@cio/utils/plans';
+import type { AddonCheckoutAccess, BillingPortalAccess, PlanChangeAccess } from './types';
 
 type BillingPortalOrganization = {
   id: string;
+  siteName?: string | null;
+  memberId?: number | null;
   roleId?: number | null;
   plans?: Array<
     OrgPlanLike & {
@@ -62,4 +64,26 @@ export function resolvePlanChangeAccess(
   }
 
   return { status: 'allowed', subscriptionId: activePlan.subscriptionId, planName: activePlan.planName ?? null };
+}
+
+/**
+ * Decides whether the signed-in user may buy the extra-organization add-on for `orgId`: only org admins, and only
+ * on a paid plan that already allows several academies, because a plan limited to one academy cannot host the add-on.
+ */
+export function resolveAddonCheckoutAccess(
+  organizations: BillingPortalOrganization[],
+  orgId: string | null
+): AddonCheckoutAccess {
+  const organization = findAdminOrganization(organizations, orgId);
+  if (!organization) {
+    return { status: 'forbidden' };
+  }
+
+  const activePlan = getActiveOrgPlan(organization.plans);
+  const allowsSeveralAcademies = getPlanLimit('academies', activePlan?.planName) > 1;
+  if (!allowsSeveralAcademies || !organization.siteName || !organization.memberId) {
+    return { status: 'not-eligible' };
+  }
+
+  return { status: 'allowed', orgId: organization.id, orgSlug: organization.siteName, memberId: organization.memberId };
 }

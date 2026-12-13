@@ -17,6 +17,7 @@
   import { getRemainingTeamSeats, getTeamSeatUsage, hasFreeTeamSeat } from '$features/settings/utils/team-seats-utils';
   import { t } from '$lib/utils/functions/translations';
   import { snackbar } from '$features/ui/snackbar/store';
+  import { openLimitReachedPrompt } from '$lib/utils/store/limit-reached';
   import type { OrganizationTeamMembers, TeamInviteConfirmation } from '$features/org/utils/types';
   import { ROLE } from '@cio/utils/constants';
   import { ROLE_LABEL } from '$lib/utils/constants/roles';
@@ -46,7 +47,7 @@
   } | null>(null);
 
   const canManageTeam = $derived($canInviteTeamMembers);
-  const teamSeatUsage = $derived(getTeamSeatUsage($currentOrgLimits.teamMembers, orgApi.teamMembers.length));
+  const teamSeatUsage = $derived(getTeamSeatUsage($currentOrgLimits.teamMembers));
   const hasSeatAvailable = $derived(teamSeatUsage ? hasFreeTeamSeat(teamSeatUsage) : !$isTeamMemberLimitReached);
   const canAddTeamMembers = $derived($canInviteTeamMembers && hasSeatAvailable);
   const remainingSeats = $derived(teamSeatUsage ? getRemainingTeamSeats(teamSeatUsage) : null);
@@ -65,7 +66,7 @@
 
   async function onCopyInviteLink() {
     if (!canAddTeamMembers) {
-      snackbar.error('upgrade.required');
+      openLimitReachedPrompt('teamMembers');
       return;
     }
 
@@ -84,7 +85,7 @@
   async function onSendInvite() {
     // Prevent free plan users from bypassing UI restrictions
     if (!canAddTeamMembers) {
-      snackbar.error('upgrade.required');
+      openLimitReachedPrompt('teamMembers');
       return;
     }
 
@@ -102,7 +103,7 @@
     if (isSendingInvite || !$isOrgAdmin) return;
 
     if (!canAddTeamMembers) {
-      snackbar.error('upgrade.required');
+      openLimitReachedPrompt('teamMembers');
       return;
     }
 
@@ -162,7 +163,7 @@
 
   function requestRemoval(members: OrganizationTeamMembers) {
     if (!canManageTeam) {
-      snackbar.error('upgrade.required');
+      openLimitReachedPrompt('teamMembers');
       return;
     }
 
@@ -210,7 +211,7 @@
 
   function requestRoleChange(member: { id: number; email: string; roleId: number }, nextRole: string) {
     if (!canManageTeam) {
-      snackbar.error('upgrade.required');
+      openLimitReachedPrompt('teamMembers');
       return;
     }
 
@@ -236,7 +237,7 @@
     if (!pendingRoleChange || isUpdatingRole) return;
 
     if (!canManageTeam) {
-      snackbar.error('upgrade.required');
+      openLimitReachedPrompt('teamMembers');
       pendingRoleChange = null;
       roleSelectVersion += 1;
       return;

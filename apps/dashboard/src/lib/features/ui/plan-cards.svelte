@@ -1,0 +1,266 @@
+<script lang="ts">
+  import { Button } from '@cio/ui/base/button';
+  import * as Dialog from '@cio/ui/base/dialog';
+  import { PricingCard } from '@cio/ui/custom/pricing-card';
+  import { PricingToggle } from '@cio/ui/custom/pricing-toggle';
+  import { CLOUD_PLANS, PLAN, PLAN_NAMES, type BillingInterval } from '@cio/utils/plans';
+
+  import { profile } from '$lib/utils/store/user';
+  import { t } from '$lib/utils/functions/translations';
+  import { snackbar } from '$features/ui/snackbar/store';
+  import { currentOrg, currentOrgPlan, isOrgAdmin, isSecondaryWorkspace } from '$lib/utils/store/org';
+  import { capturePosthogEvent } from '$lib/utils/services/posthog';
+  import {
+    UPGRADE_CONFIRMATION_PARAM,
+    UPGRADE_PARAM,
+    runUpgradeCheckoutHandoffs
+  } from '$lib/utils/store/upgrade-modal';
+  import { FREE_PLAN_KEY, getFreePlanCard } from './utils/plan-cards-utils';
+  import {
+    getUpgradePlanAction,
+    needsEarlyAdopterSwitchConfirmation,
+    type UpgradePlanAction
+  } from './utils/upgrade-plan-utils';
+
+  type CloudPlanName = keyof typeof CLOUD_PLANS;
+
+  type PendingSwitch = { planName: CloudPlanName; action: UpgradePlanAction };
+
+  interface Props {
+    showFree?: boolean;
+  }
+
+  let { showFree = false }: Props = $props();
+
+  const planNames = Object.keys(CLOUD_PLANS) as CloudPlanName[];
+  const freePlanCard = getFreePlanCard();
+
+  let isLoadingPlan: string | null = $state(null);
+  let isYearlyPlan = $state(false);
+  let pendingSwitch = $state<PendingSwitch | null>(null);
+
+  const billingInterval: BillingInterval = $derived(isYearlyPlan ? 'yearly' : 'monthly');
+  const currentPlanName = $derived($currentOrgPlan?.planName ?? null);
+  const orgContext = $derived({
+    currentPlanName,
+    hasPolarSubscription: $currentOrgPlan?.provider === 'polar' && Boolean($currentOrgPlan?.subscriptionId),
+    isAdmin: $isOrgAdmin === true,
+    isSecondaryWorkspace: $isSecondaryWorkspace
+  });
+  const pendingPlanLabel = $derived(pendingSwitch ? PLAN_NAMES[pendingSwitch.planName] : '');
+  const freePlanAction = $derived(getUpgradePlanAction(FREE_PLAN_KEY, freePlanCard, billingInterval, orgContext));
+
+  function getAction(planName: CloudPlanName) {
+    return getUpgradePlanAction(planName, CLOUD_PLANS[planName], billingInterval, orgContext);
+  }
+
+  function getCtaLabel(action: UpgradePlanAction, planName: CloudPlanName) {
+    switch (action.kind) {
+      case 'current':
+        return $t('pricing.modal.cta.current');
+      case 'contact':
+        return $t('pricing.modal.cta.contact');
+      case 'unavailable':
+        return $t('pricing.modal.cta.unavailable');
+      case 'admin_only':
+        return $t('pricing.modal.cta.admin_only');
+      case 'change':
+        return $t('pricing.modal.cta.switch', { plan: PLAN_NAMES[planName] });
+      case 'checkout':
+        return $t('pricing.modal.cta.upgrade');
+    }
+  }
+
+  function getFreeCtaLabel() {
+    return freePlanAction.kind === 'current' ? $t('pricing.modal.cta.current') : $t('pricing.modal.cta.free');
+  }
+
+  function isActionDisabled(action: UpgradePlanAction) {
+    return action.kind === 'current' || action.kind === 'unavailable' || action.kind === 'admin_only';
+  }
+
+  function getReturnPath() {
+    return `${window.location.pathname}${window.location.search}`;
+  }
+
+  function startCheckout(productId: string) {
+    const checkoutURL = new URL('/api/polar/subscribe', window.location.origin);
+
+    checkoutURL.searchParams.set('products', productId);
+    checkoutURL.searchParams.set('orgId', $currentOrg.id);
+    checkoutURL.searchParams.set('returnTo', getReturnPath());
+
+    requestAnimationFrame(() => {
+      window.location.href = checkoutURL.toString();
+    });
+  }
+
+  async function changeSubscription(productId: string) {
+    const response = await fetch('/api/polar/change-plan', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ orgId: $currentOrg.id, productId })
+    });
+
+    if (!response.ok) {
+      throw new Error(`Plan change failed with status ${response.status}`);
+    }
+
+    const confirmationURL = new URL(getReturnPath(), window.location.origin);
+
+    confirmationURL.searchParams.set(UPGRADE_PARAM, 'true');
+    confirmationURL.searchParams.set(UPGRADE_CONFIRMATION_PARAM, 'true');
+    window.location.href = confirmationURL.toString();
+  }
+
+  async function runPlanAction(planName: CloudPlanName, action: UpgradePlanAction) {
+    if (action.kind !== 'checkout' && action.kind !== 'change') return;
+
+    capturePosthogEvent(
+      'upgrade_checkout_started',
+      {
+        plan: planName,
+        billing_period: billingInterval,
+        checkout_type: action.kind === 'change' ? 'polar_change' : 'polar'
+      },
+      { send_instantly: true, transport: 'sendBeacon' }
+    );
+
+    isLoadingPlan = planName;
+
+    try {
+      runUpgradeCheckoutHandoffs();
+
+      if (action.kind === 'change') {
+        await changeSubscription(action.productId);
+
+        return;
+      }
+
+      startCheckout(action.productId);
+    } catch (error) {
+      isLoadingPlan = null;
+      console.error('Error subscribing', error);
+
+      snackbar.error('snackbar.upgrade.failed');
+    }
+  }
+
+  function handleClick(_plan: unknown, planName: string) {
+    if (!$profile.id || !$profile.email || !$currentOrg.memberId) return;
+
+    const cloudPlanName = planName as CloudPlanName;
+    const action = getAction(cloudPlanName);
+
+    if (action.kind === 'contact') {
+      capturePosthogEvent('upgrade_checkout_started', {
+        plan: planName,
+        billing_period: billingInterval,
+        checkout_type: 'contact_sales'
+      });
+      window.open(action.link, '_blank');
+
+      return;
+    }
+
+    if (needsEarlyAdopterSwitchConfirmation(action, currentPlanName)) {
+      pendingSwitch = { planName: cloudPlanName, action };
+
+      return;
+    }
+
+    void runPlanAction(cloudPlanName, action);
+  }
+
+  function confirmSwitch() {
+    if (!pendingSwitch) return;
+
+    const { planName, action } = pendingSwitch;
+
+    pendingSwitch = null;
+    void runPlanAction(planName, action);
+  }
+
+  function cancelSwitch() {
+    pendingSwitch = null;
+  }
+
+  function handleSwitchOpenChange(isOpen: boolean) {
+    if (!isOpen) cancelSwitch();
+  }
+</script>
+
+<div class="flex flex-col items-center">
+  <div class="mb-4 w-full max-w-sm px-2 sm:mb-6 sm:max-w-none sm:px-4">
+    <PricingToggle
+      bind:isYearly={isYearlyPlan}
+      monthlyLabel={$t('pricing.modal.monthly')}
+      yearlyLabel={$t('pricing.modal.annually')}
+      saveLabel={$t('pricing.modal.save')}
+    />
+  </div>
+  {#if $isSecondaryWorkspace}
+    <p class="ui:text-muted-foreground mb-4 text-center text-sm sm:mb-6">
+      {$t('account.workspaces.secondary_billing_notice', { primaryName: $currentOrg.name })}
+    </p>
+  {/if}
+  <div
+    class="grid w-full grid-cols-1 gap-4 md:grid-cols-2 md:gap-6 {showFree ? 'xl:grid-cols-5' : 'xl:grid-cols-4'}"
+    data-testid="plan-cards"
+  >
+    {#if showFree}
+      <PricingCard
+        plan={freePlanCard}
+        planName={FREE_PLAN_KEY}
+        {isYearlyPlan}
+        ctaLabel={getFreeCtaLabel()}
+        isDisabled={true}
+        className="w-full max-w-none!"
+        perOrgLabel={$t('pricing.modal.per_org')}
+      />
+    {/if}
+    {#each planNames as planName (planName)}
+      {@const plan = CLOUD_PLANS[planName]}
+      {@const action = getAction(planName)}
+      <PricingCard
+        {plan}
+        {planName}
+        isPopular={planName === PLAN.GROWTH}
+        {isYearlyPlan}
+        {isLoadingPlan}
+        {handleClick}
+        ctaLabel={getCtaLabel(action, planName)}
+        isDisabled={isActionDisabled(action)}
+        className="w-full max-w-none!"
+        popularLabel={$t('pricing.modal.popular')}
+        perOrgLabel={$t('pricing.modal.per_org')}
+      />
+    {/each}
+  </div>
+</div>
+
+<Dialog.Root open={pendingSwitch !== null} onOpenChange={handleSwitchOpenChange}>
+  <Dialog.Content class="max-w-[min(600px,96vw)]!">
+    <Dialog.Header>
+      <Dialog.Title>{$t('pricing.modal.early_adopter_switch.title')}</Dialog.Title>
+    </Dialog.Header>
+    {#if pendingSwitch}
+      <div class="flex flex-col gap-3">
+        <p class="text-sm">{$t('pricing.modal.early_adopter_switch.body', { plan: pendingPlanLabel })}</p>
+        <p class="ui:text-muted-foreground text-sm">
+          {pendingSwitch.action.kind === 'change'
+            ? $t('pricing.modal.early_adopter_switch.billing_change', { plan: pendingPlanLabel })
+            : $t('pricing.modal.early_adopter_switch.billing_checkout')}
+        </p>
+      </div>
+    {/if}
+    <Dialog.Footer>
+      <Button size="sm" variant="outline" onclick={cancelSwitch}>
+        {$t('pricing.modal.early_adopter_switch.cancel')}
+      </Button>
+      <Button size="sm" onclick={confirmSwitch}>
+        {$t('pricing.modal.early_adopter_switch.confirm', { plan: pendingPlanLabel })}
+      </Button>
+    </Dialog.Footer>
+  </Dialog.Content>
+</Dialog.Root>
