@@ -1,18 +1,24 @@
 import type { TOrganization } from '@db/types';
 import type { TPublicApiUpdateOrganization } from '@cio/utils/validation/public-api';
 
-import { getOrganizationById } from '@cio/db/queries/organization';
+import { getActiveOrganizationPlan, getOrganizationById } from '@cio/db/queries/organization';
 import { updateOrg } from '@api/services/organization';
+import { getOrganizationUsageLimits, type OrganizationUsageLimits } from '@api/services/organization/usage-limits';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { assertOrgAdmin } from '../shared';
 
-function toPublicOrganization(organization: TOrganization) {
+async function toPublicOrganization(organization: TOrganization) {
+  const activePlan = await getActiveOrganizationPlan(organization.id);
+  const limits: OrganizationUsageLimits = await getOrganizationUsageLimits(organization, activePlan?.planName);
+
   return {
     id: organization.id,
     name: organization.name,
     siteName: organization.siteName,
     avatarUrl: organization.avatarUrl,
-    theme: organization.theme
+    theme: organization.theme,
+    planName: activePlan?.planName ?? null,
+    limits
   };
 }
 

@@ -1,23 +1,22 @@
-import { PLAN, STUDENT_LIMITS, TEMPLATE_LIMITS } from './constants';
+import { PLAN } from './constants';
+import { getPlanEntitlements } from './entitlements';
 
 /**
  * Org-scoped resources that carry a per-plan limit and are surfaced to the
- * dashboard. Extend this tuple (plus PLAN_LIMITS) to add a new limited resource.
+ * dashboard. Extend this tuple (plus the entitlements table) to add a new limited resource.
  */
-export const PLAN_LIMIT_RESOURCES = ['students', 'templates'] as const;
+export const PLAN_LIMIT_RESOURCES = [
+  'students',
+  'teamMembers',
+  'academies',
+  'templates',
+  'aiTokens',
+  'storageBytes'
+] as const;
 export type PlanLimitResource = (typeof PLAN_LIMIT_RESOURCES)[number];
 
-/** Per-resource, per-plan numeric caps (Infinity = unlimited). */
-export const PLAN_LIMITS: Record<PlanLimitResource, Record<string, number>> = {
-  students: STUDENT_LIMITS,
-  templates: TEMPLATE_LIMITS
-};
-
 export function getPlanLimit(resource: PlanLimitResource, planName: string | null | undefined): number {
-  const table = PLAN_LIMITS[resource];
-  if (!planName) return table[PLAN.BASIC];
-
-  return table[planName] ?? table[PLAN.BASIC];
+  return getPlanEntitlements(planName)[resource];
 }
 
 /** JSON-safe usage record carried in the account payload. `limit: null` = unlimited. */
@@ -40,3 +39,35 @@ export function resourceLimitRemaining(usage: ResourceUsage | undefined): number
 
   return Math.max(0, usage.limit - usage.used);
 }
+
+const STORAGE_UNITS = [
+  { label: 'TB', bytes: 1024 ** 4 },
+  { label: 'GB', bytes: 1024 ** 3 },
+  { label: 'MB', bytes: 1024 ** 2 },
+  { label: 'KB', bytes: 1024 }
+] as const;
+
+/**
+ * Formats a byte count for plan limits and usage, e.g. 25 GB, 1 TB, 1.5 GB or 340 MB. Uses 1024-based units to
+ * match how the storage limits are defined.
+ */
+export function formatStorageBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+
+  const unit = STORAGE_UNITS.find((candidate) => bytes >= candidate.bytes);
+  if (!unit) return `${Math.round(bytes)} B`;
+
+  const value = Math.round((bytes / unit.bytes) * 10) / 10;
+
+  return `${value} ${unit.label}`;
+}
+
+export const PLAN_LIMITS: Record<PlanLimitResource, Record<string, number>> = Object.fromEntries(
+  PLAN_LIMIT_RESOURCES.map((resource) => {
+    const limits = Object.fromEntries(
+      Object.values(PLAN).map((planName) => [planName, getPlanLimit(resource, planName)])
+    );
+
+    return [resource, limits];
+  })
+) as Record<PlanLimitResource, Record<string, number>>;

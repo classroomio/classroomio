@@ -1,0 +1,231 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`public API organization response contract > ZPublicApiOrganizationResponse keeps its published shape 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "avatarUrl": {
+      "anyOf": [
+        {
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "Logo URL, null when no logo is set",
+    },
+    "id": {
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      "type": "string",
+    },
+    "limits": {
+      "additionalProperties": false,
+      "description": "Current usage against the plan limits. Read-only.",
+      "properties": {
+        "academies": {
+          "additionalProperties": false,
+          "description": "Academies in the account, counting the primary",
+          "properties": {
+            "limit": {
+              "anyOf": [
+                {
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer",
+                },
+                {
+                  "type": "null",
+                },
+              ],
+              "description": "Plan limit; null when unlimited",
+            },
+            "used": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer",
+            },
+          },
+          "required": [
+            "used",
+            "limit",
+          ],
+          "type": "object",
+        },
+        "storageBytes": {
+          "additionalProperties": false,
+          "description": "Media library storage in bytes: uploaded videos and documents. External embeds such as YouTube do not count",
+          "properties": {
+            "limit": {
+              "anyOf": [
+                {
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer",
+                },
+                {
+                  "type": "null",
+                },
+              ],
+              "description": "Plan limit; null when unlimited",
+            },
+            "used": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer",
+            },
+          },
+          "required": [
+            "used",
+            "limit",
+          ],
+          "type": "object",
+        },
+        "students": {
+          "additionalProperties": false,
+          "description": "Students holding a seat",
+          "properties": {
+            "limit": {
+              "anyOf": [
+                {
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer",
+                },
+                {
+                  "type": "null",
+                },
+              ],
+              "description": "Plan limit; null when unlimited",
+            },
+            "used": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer",
+            },
+          },
+          "required": [
+            "used",
+            "limit",
+          ],
+          "type": "object",
+        },
+        "teamMembers": {
+          "additionalProperties": false,
+          "description": "Admins and tutors, including pending invites",
+          "properties": {
+            "limit": {
+              "anyOf": [
+                {
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer",
+                },
+                {
+                  "type": "null",
+                },
+              ],
+              "description": "Plan limit; null when unlimited",
+            },
+            "used": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer",
+            },
+          },
+          "required": [
+            "used",
+            "limit",
+          ],
+          "type": "object",
+        },
+        "templates": {
+          "additionalProperties": false,
+          "description": "Course templates",
+          "properties": {
+            "limit": {
+              "anyOf": [
+                {
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer",
+                },
+                {
+                  "type": "null",
+                },
+              ],
+              "description": "Plan limit; null when unlimited",
+            },
+            "used": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer",
+            },
+          },
+          "required": [
+            "used",
+            "limit",
+          ],
+          "type": "object",
+        },
+      },
+      "required": [
+        "students",
+        "teamMembers",
+        "academies",
+        "templates",
+        "storageBytes",
+      ],
+      "type": "object",
+    },
+    "name": {
+      "type": "string",
+    },
+    "planName": {
+      "anyOf": [
+        {
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "Active plan: BASIC, STARTER, GROWTH, SCALE, EARLY_ADOPTER or ENTERPRISE. Read-only.",
+    },
+    "siteName": {
+      "anyOf": [
+        {
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "Subdomain of the organization site. Read-only.",
+    },
+    "theme": {
+      "anyOf": [
+        {
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "A preset (blue, rose, green, orange or purple) or a custom hex color",
+    },
+  },
+  "required": [
+    "id",
+    "name",
+    "siteName",
+    "avatarUrl",
+    "theme",
+    "planName",
+    "limits",
+  ],
+  "type": "object",
+}
+`;

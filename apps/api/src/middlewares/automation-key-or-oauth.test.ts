@@ -120,6 +120,26 @@ describe('automationKeyOrOAuthMiddleware', () => {
     expect(response.status).toBe(500);
   });
 
+  it('keeps an API key plan restriction as 403 so a downgraded org is told to upgrade', async () => {
+    mocks.authenticateKey.mockRejectedValue(
+      new AppError('Public API keys require a Growth, Scale or Enterprise plan', ErrorCodes.UPGRADE_REQUIRED, 403)
+    );
+
+    const response = await buildApp().request('/probe', { headers: { Authorization: 'Bearer cio_api_abc' } });
+    const body = await response.json();
+
+    expect(response.status).toBe(403);
+    expect(body.code).toBe(ErrorCodes.UPGRADE_REQUIRED);
+  });
+
+  it('answers 401 when the API key is rejected', async () => {
+    mocks.authenticateKey.mockRejectedValue(new AppError('Invalid organization API key', ErrorCodes.UNAUTHORIZED, 401));
+
+    const response = await buildApp().request('/probe', { headers: { Authorization: 'Bearer cio_api_abc' } });
+
+    expect(response.status).toBe(401);
+  });
+
   it('answers 401 without an Authorization header', async () => {
     const response = await buildApp().request('/probe');
 

@@ -68,7 +68,7 @@ export async function recordEarlyAdopterSubscriptionEvent(data: TEarlyAdopterSub
       const claim = await lockEarlyAdopterClaimBySubscriptionId(subscriptionId, tx);
 
       if (claim?.status === 'claimed') {
-        if (event === 'activated') await activateOrganizationPlan(subscriptionId, payload, tx);
+        if (event === 'activated') await activateOrganizationPlan(subscriptionId, payload, undefined, tx);
         if (event === 'updated') await updateOrganizationPlan(subscriptionId, { payload }, tx);
         if (event === 'revoked') await cancelOrganizationPlan(subscriptionId, payload, tx);
 

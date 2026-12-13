@@ -11,7 +11,8 @@ import { canCreateWorkspaces, getWorkspaceAllowance } from '@cio/utils/plans';
 
 import { ROLE } from '@cio/utils/constants';
 import type { TOrganization } from '@cio/db/types';
-import { checkSiteNameExists } from '@cio/db/queries/organization';
+import { checkSiteNameExists, lockOrganizationForUpdate } from '@cio/db/queries/organization';
+import { db } from '@cio/db/drizzle';
 import { captureOrganizationCreated } from '@api/services/product-events';
 import { capturePlanLimitReached } from '@cio/core/services/posthog';
 
@@ -46,61 +47,87 @@ export async function listAccountWorkspaces(activeOrgId: string): Promise<Accoun
   }));
 }
 
+type CreateWorkspaceOutcome =
+  | { kind: 'created'; created: TOrganization; planName: string | null }
+  | { kind: 'limit_reached'; planName: string | null; allowance: number; current: number };
+
+/**
+ * Creates a secondary academy for the account if its plan allows one more. Locks the primary org while it counts,
+ * so two concurrent requests cannot both pass the academy limit.
+ */
 export async function createWorkspaceForAccount(
   activeOrgId: string,
   ownerProfileId: string,
   input: { name: string; siteName: string }
 ): Promise<AccountWorkspace> {
   const primary = await resolvePrimaryOrThrow(activeOrgId);
-  const planName = await getActivePlanForPrimary(primary.id);
 
-  if (!canCreateWorkspaces(planName)) {
-    throw new AppError('Multi-workspace requires the Enterprise plan', ErrorCodes.PLAN_UPGRADE_REQUIRED, 402);
-  }
-
-  const allowance = getWorkspaceAllowance(planName);
-  const current = await countWorkspacesForAccount(primary.id);
-  if (current >= allowance) {
-    capturePlanLimitReached({
-      orgId: primary.id,
-      profileId: ownerProfileId,
-      limitType: 'workspaces',
-      plan: planName,
-      limit: allowance,
-      current,
-      blocked: true
-    });
-
-    throw new AppError(
-      `Workspace limit reached (${allowance} per Enterprise account)`,
-      ErrorCodes.WORKSPACE_LIMIT_REACHED,
-      409
-    );
-  }
-
-  const exists = await checkSiteNameExists(input.siteName);
-  if (exists) {
-    throw new AppError(`Site name '${input.siteName}' already exists`, ErrorCodes.SITENAME_EXISTS, 409);
-  }
+  let outcome: CreateWorkspaceOutcome;
 
   try {
-    const created = await createSecondaryWorkspace({
-      parentOrganizationId: primary.id,
-      name: input.name,
-      siteName: input.siteName,
-      ownerProfileId,
-      ownerRoleId: ROLE.ADMIN
+    outcome = await db.transaction(async (tx): Promise<CreateWorkspaceOutcome> => {
+      await lockOrganizationForUpdate(primary.id, tx);
+
+      const planName = await getActivePlanForPrimary(primary.id, tx);
+
+      if (!canCreateWorkspaces(planName)) {
+        throw new AppError('Additional academies require an upgraded plan', ErrorCodes.PLAN_UPGRADE_REQUIRED, 402);
+      }
+
+      const allowance = getWorkspaceAllowance(planName);
+      const current = await countWorkspacesForAccount(primary.id, tx);
+
+      if (current >= allowance) {
+        return { kind: 'limit_reached', planName, allowance, current };
+      }
+
+      const exists = await checkSiteNameExists(input.siteName);
+      if (exists) {
+        throw new AppError(`Site name '${input.siteName}' already exists`, ErrorCodes.SITENAME_EXISTS, 409);
+      }
+
+      const created = await createSecondaryWorkspace(
+        {
+          parentOrganizationId: primary.id,
+          name: input.name,
+          siteName: input.siteName,
+          ownerProfileId,
+          ownerRoleId: ROLE.ADMIN
+        },
+        tx
+      );
+
+      return { kind: 'created', created, planName };
     });
-
-    captureOrganizationCreated(ownerProfileId, created, 'workspace', planName ?? undefined);
-
-    return { ...created, isPrimary: false };
   } catch (error) {
+    if (error instanceof AppError) throw error;
     if (error && typeof error === 'object' && 'code' in error && (error as { code: unknown }).code === '23505') {
       throw new AppError(`Site name '${input.siteName}' already exists`, ErrorCodes.SITENAME_EXISTS, 409);
     }
     throw new AppError(error instanceof Error ? error : new Error('Unknown error'), ErrorCodes.ORG_CREATE_FAILED, 500);
   }
+
+  if (outcome.kind === 'limit_reached') {
+    capturePlanLimitReached({
+      orgId: primary.id,
+      profileId: ownerProfileId,
+      limitType: 'workspaces',
+      plan: outcome.planName,
+      limit: outcome.allowance,
+      current: outcome.current,
+      blocked: true
+    });
+
+    throw new AppError(
+      `Workspace limit reached (${outcome.allowance} per account)`,
+      ErrorCodes.WORKSPACE_LIMIT_REACHED,
+      409
+    );
+  }
+
+  captureOrganizationCreated(ownerProfileId, outcome.created, 'workspace', outcome.planName ?? undefined);
+
+  return { ...outcome.created, isPrimary: false };
 }
 
 export async function deleteWorkspaceFromAccount(activeOrgId: string, targetWorkspaceId: string): Promise<void> {
