@@ -10,6 +10,7 @@ import {
 } from '@cio/db/queries/organization';
 import { db } from '@cio/db/drizzle';
 import * as schema from '@cio/db/schema';
+import type { TOrganizationPlan } from '@cio/db/types';
 
 const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
 
@@ -18,7 +19,7 @@ describe.skipIf(!shouldRun)('organization plan switch (database)', () => {
   let earlyAdopterSubscriptionId: string;
   let growthSubscriptionId: string;
 
-  async function readPlans() {
+  async function readPlans(): Promise<Record<string, TOrganizationPlan>> {
     const plans = await db.select().from(schema.organizationPlan).where(eq(schema.organizationPlan.orgId, orgId));
 
     return Object.fromEntries(plans.map((plan) => [plan.subscriptionId, plan]));
@@ -123,10 +124,10 @@ describe.skipIf(!shouldRun)('organization plan switch (database)', () => {
     await deactivateSupersededOrganizationPlans(orgId, growthSubscriptionId);
 
     const plans = Object.values(await readPlans());
-    const active = plans.filter((plan) => plan.isActive);
+    const active = plans.filter((plan) => plan.isActive === true);
 
     expect(active).toHaveLength(1);
-    expect(active[0].subscriptionId).toBe(growthSubscriptionId);
+    expect(active[0]?.subscriptionId).toBe(growthSubscriptionId);
 
     const lookedUp = await getActiveOrganizationPlan(orgId);
 
