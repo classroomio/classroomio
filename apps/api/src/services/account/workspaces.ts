@@ -7,7 +7,8 @@ import {
   getActivePlanForPrimary,
   listWorkspacesForAccount
 } from '@cio/db/queries/account';
-import { canCreateWorkspaces, getWorkspaceAllowance } from '@cio/utils/plans';
+import { getEffectiveOrgLimits } from '@cio/core/services/organization/effective-limits';
+import { getLimitReachedAction } from '@cio/utils/plans';
 
 import { ROLE } from '@cio/utils/constants';
 import type { TOrganization } from '@cio/db/types';
@@ -69,12 +70,13 @@ export async function createWorkspaceForAccount(
       await lockOrganizationForUpdate(primary.id, tx);
 
       const planName = await getActivePlanForPrimary(primary.id, tx);
+      const effective = await getEffectiveOrgLimits(primary.id, tx);
+      const allowance = effective.limits.academies.limit;
 
-      if (!canCreateWorkspaces(planName)) {
+      if (allowance <= 1) {
         throw new AppError('Additional academies require an upgraded plan', ErrorCodes.PLAN_UPGRADE_REQUIRED, 402);
       }
 
-      const allowance = getWorkspaceAllowance(planName);
       const current = await countWorkspacesForAccount(primary.id, tx);
 
       if (current >= allowance) {
@@ -156,13 +158,15 @@ export async function getWorkspaceLimits(activeOrgId: string) {
   const primary = await resolvePrimaryOrThrow(activeOrgId);
   const planName = await getActivePlanForPrimary(primary.id);
   const used = await countWorkspacesForAccount(primary.id);
-  const allowance = getWorkspaceAllowance(planName);
+  const effective = await getEffectiveOrgLimits(primary.id);
+  const allowance = effective.limits.academies.limit;
 
   return {
     planName,
-    canCreate: canCreateWorkspaces(planName) && used < allowance,
+    canCreate: allowance > 1 && used < allowance,
     used,
     allowance,
-    requiresUpgrade: !canCreateWorkspaces(planName)
+    requiresUpgrade: allowance <= 1,
+    limitReachedAction: getLimitReachedAction('academies', planName)
   };
 }

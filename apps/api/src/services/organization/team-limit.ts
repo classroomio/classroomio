@@ -1,22 +1,17 @@
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { env } from '@cio/core/config/env';
+import { getEffectiveOrgLimits } from '@cio/core/services/organization/effective-limits';
 import { type DbOrTxClient, db } from '@cio/db/drizzle';
-import {
-  countActiveTeamMembers,
-  countPendingTeamMemberInvites,
-  getActiveOrganizationPlan,
-  lockOrganizationForUpdate
-} from '@cio/db/queries/organization';
-import { getTeamMemberLimit } from '@cio/utils/plans';
+import { countAccountTeamSeats, lockAccountRoot } from '@cio/db/queries/limits';
 
 export type TeamMemberCapacityOptions = {
   includePendingInvites?: boolean;
 };
 
 /**
- * Throws `UPGRADE_REQUIRED` when adding `additionalTeamMembers` admin/tutor seats
- * would push the org past its plan's team-member limit. Locks the org row so two
- * concurrent invites cannot both slip under the limit.
+ * Throws `UPGRADE_REQUIRED` when adding `additionalTeamMembers` admin/tutor seats would push the account past its
+ * team-member limit. Seats are counted once per person across the parent organization and its academies. Locks the
+ * account root, so callers that create the seat in the same transaction cannot race another invite past the limit.
  */
 export async function assertTeamMemberCapacityOrThrow(
   orgId: string,
@@ -27,22 +22,25 @@ export async function assertTeamMemberCapacityOrThrow(
   if (additionalTeamMembers <= 0) return;
   if (env.PUBLIC_IS_SELFHOSTED === 'true') return;
 
-  await lockOrganizationForUpdate(orgId, dbClient);
+  await lockAccountRoot(orgId, dbClient);
 
-  const activePlan = await getActiveOrganizationPlan(orgId, dbClient);
-  const limit = getTeamMemberLimit(activePlan?.planName);
+  const effective = await getEffectiveOrgLimits(orgId, dbClient);
+  const limit = effective.limits.teamMembers.limit;
 
   if (!Number.isFinite(limit)) return;
 
-  const members = await countActiveTeamMembers(orgId, dbClient);
-  const pending = options.includePendingInvites === false ? 0 : await countPendingTeamMemberInvites(orgId, dbClient);
-  const next = members + pending + additionalTeamMembers;
+  const seats = await countAccountTeamSeats(
+    effective.accountOrgIds,
+    { includePendingInvites: options.includePendingInvites },
+    dbClient
+  );
 
-  if (next > limit) {
+  if (seats + additionalTeamMembers > limit) {
     throw new AppError(
       limit <= 1 ? 'Team members require a paid plan' : `This organization has reached its ${limit}-member team limit`,
       ErrorCodes.UPGRADE_REQUIRED,
-      403
+      403,
+      'teamMembers'
     );
   }
 }

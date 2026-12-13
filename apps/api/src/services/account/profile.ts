@@ -134,8 +134,7 @@ export async function getAccountData(userId: string): Promise<GetAccountDataResu
       organizations.map(async (org) => {
         if (!isOrgStaff(org.roleId)) return;
 
-        const activePlan = org.plans.find((plan) => plan.isActive);
-        org.limits = await getOrganizationUsageLimits(org, activePlan?.planName);
+        org.limits = await getOrganizationUsageLimits(org);
         const effectivePlan = await getActiveOrganizationPlan(org.id);
 
         org.paymentFailedAt = effectivePlan?.paymentFailedAt ?? null;

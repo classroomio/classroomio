@@ -10,6 +10,7 @@ export const PLAN_LIMIT_RESOURCES = [
   'teamMembers',
   'academies',
   'templates',
+  'courses',
   'aiTokens',
   'storageBytes'
 ] as const;

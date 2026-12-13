@@ -2303,6 +2303,69 @@ export const organizationPlan = pgTable(
   ]
 );
 
+export const organizationAddon = pgTable(
+  'organization_addon',
+  {
+    id: bigint({ mode: 'number' }).primaryKey().generatedByDefaultAsIdentity({
+      name: 'organization_addon_id_seq',
+      startWith: 1,
+      increment: 1,
+      minValue: 1,
+      cache: 1
+    }),
+    orgId: uuid('org_id').notNull(),
+    subscriptionId: text('subscription_id').notNull(),
+    productId: text('product_id').notNull(),
+    limitKey: text('limit_key').notNull(),
+    amountPerUnit: integer('amount_per_unit').notNull(),
+    quantity: integer().default(1).notNull(),
+    isActive: boolean('is_active').default(true).notNull(),
+    currentPeriodEnd: timestamp('current_period_end', { withTimezone: true, mode: 'string' }),
+    payload: jsonb(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.orgId],
+      foreignColumns: [organization.id],
+      name: 'organization_addon_org_id_fkey'
+    }).onDelete('cascade'),
+    unique('organization_addon_subscription_id_key').on(table.subscriptionId),
+    index('idx_organization_addon_org_id').on(table.orgId),
+    check('organization_addon_quantity_positive', sql`${table.quantity} > 0`),
+    check('organization_addon_amount_positive', sql`${table.amountPerUnit} > 0`)
+  ]
+);
+
+export const orgEntitlementOverride = pgTable(
+  'org_entitlement_override',
+  {
+    id: bigint({ mode: 'number' }).primaryKey().generatedByDefaultAsIdentity({
+      name: 'org_entitlement_override_id_seq',
+      startWith: 1,
+      increment: 1,
+      minValue: 1,
+      cache: 1
+    }),
+    orgId: uuid('org_id').notNull(),
+    limitKey: text('limit_key').notNull(),
+    amount: bigint({ mode: 'number' }).notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'string' }).notNull(),
+    note: text().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.orgId],
+      foreignColumns: [organization.id],
+      name: 'org_entitlement_override_org_id_fkey'
+    }).onDelete('cascade'),
+    index('idx_org_entitlement_override_org_id').on(table.orgId),
+    check('org_entitlement_override_amount_positive', sql`${table.amount} > 0`)
+  ]
+);
+
 export const earlyAdopterClaim = pgTable(
   'early_adopter_claim',
   {
@@ -3081,6 +3144,7 @@ export const organization = pgTable(
     disableGoogleAuth: boolean('disable_google_auth').default(false),
     parentOrganizationId: uuid('parent_organization_id'),
     readOnlyUntil: timestamp('read_only_until', { withTimezone: true, mode: 'string' }),
+    studentLockAt: timestamp('student_lock_at', { withTimezone: true, mode: 'string' }),
     studentHomePath: text('student_home_path'),
     studentHomeCourseId: uuid('student_home_course_id').references((): AnyPgColumn => course.id, {
       onDelete: 'set null'

@@ -9,7 +9,7 @@ import { assertOrgAdmin } from '../shared';
 
 async function toPublicOrganization(organization: TOrganization) {
   const activePlan = await getActiveOrganizationPlan(organization.id);
-  const limits: OrganizationUsageLimits = await getOrganizationUsageLimits(organization, activePlan?.planName);
+  const limits: OrganizationUsageLimits = await getOrganizationUsageLimits(organization);
 
   return {
     id: organization.id,

@@ -4,7 +4,8 @@ import {
   notifyStudentMilestone,
   type StudentMilestoneNotification
 } from '@cio/core/services/organization/student-milestone';
-import { getStudentLimit, isPaymentBlocked } from '@cio/utils/plans';
+import { isPaymentBlocked } from '@cio/utils/plans';
+import { getStudentSeatState } from '@cio/core/services/organization/effective-limits';
 import { env } from '@cio/core/config/env';
 import { capturePlanLimitReached } from '@cio/core/services/posthog';
 import {
@@ -13,7 +14,7 @@ import {
   checkStudentCapacity
 } from '@cio/core/services/organization/student-capacity';
 import { type DbOrTxClient, db } from '@cio/db/drizzle';
-import { countActiveStudents, getActiveOrganizationPlan } from '@cio/db/queries/organization';
+import { getActiveOrganizationPlan } from '@cio/db/queries/organization';
 
 export { notifyStudentMilestone };
 export type { StudentMilestoneNotification };
@@ -32,13 +33,11 @@ export async function getRemainingStudentSeats(orgId: string, dbClient: DbOrTxCl
 
   if (isPaymentBlocked(activePlan)) return 0;
 
-  const limit = getStudentLimit(activePlan?.planName);
+  const { limit, used } = await getStudentSeatState(orgId, dbClient);
 
   if (!Number.isFinite(limit)) return Number.POSITIVE_INFINITY;
 
-  const currentCount = await countActiveStudents(orgId, dbClient);
-
-  return Math.max(0, limit - currentCount);
+  return Math.max(0, limit - used);
 }
 
 /**
@@ -62,7 +61,7 @@ export async function assertStudentCapacityOrThrow(
     check = await checkStudentCapacity(orgId, additionalStudents, dbClient);
   } catch (error) {
     if (error instanceof StudentCapacityError) {
-      throw new AppError(error.message, ErrorCodes.UPGRADE_REQUIRED, 403);
+      throw new AppError(error.message, ErrorCodes.UPGRADE_REQUIRED, 403, 'students');
     }
 
     throw error;

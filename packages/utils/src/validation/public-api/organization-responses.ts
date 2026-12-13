@@ -3,7 +3,12 @@ import * as z from 'zod';
 // Response shape for OpenAPI docs only; handlers don't validate against it.
 const ZPublicApiResourceUsage = z.object({
   used: z.number().int().nonnegative(),
-  limit: z.number().int().nonnegative().nullable().describe('Plan limit; null when unlimited')
+  limit: z
+    .number()
+    .int()
+    .nonnegative()
+    .nullable()
+    .describe('Effective limit: the plan limit plus active add-ons and overrides; null when unlimited')
 });
 
 export const ZPublicApiOrganizationResponse = z.object({
@@ -18,12 +23,17 @@ export const ZPublicApiOrganizationResponse = z.object({
     .describe('Active plan: BASIC, STARTER, GROWTH, SCALE, EARLY_ADOPTER or ENTERPRISE. Read-only.'),
   limits: z
     .object({
-      students: ZPublicApiResourceUsage.describe('Students holding a seat'),
-      teamMembers: ZPublicApiResourceUsage.describe('Admins and tutors, including pending invites'),
+      students: ZPublicApiResourceUsage.describe(
+        'Learners holding a seat, pooled across the parent organization and its academies'
+      ),
+      teamMembers: ZPublicApiResourceUsage.describe(
+        'Admins and tutors counted once per person across the account, including pending invites'
+      ),
       academies: ZPublicApiResourceUsage.describe('Academies in the account, counting the primary'),
       templates: ZPublicApiResourceUsage.describe('Course templates'),
+      courses: ZPublicApiResourceUsage.describe('Courses across the account, excluding templates'),
       storageBytes: ZPublicApiResourceUsage.describe(
-        'Media library storage in bytes: uploaded videos and documents. External embeds such as YouTube do not count'
+        'Media library storage in bytes, pooled across the account: uploaded videos and documents. External embeds such as YouTube and student exercise recordings do not count'
       )
     })
     .describe('Current usage against the plan limits. Read-only.')

@@ -53,6 +53,7 @@ export type PlanEntitlements = {
   teamMembers: number;
   academies: number;
   templates: number;
+  courses: number;
   aiTokens: number;
   /** Media library storage in bytes: uploaded videos and documents. External embeds such as YouTube do not count. */
   storageBytes: number;
@@ -72,6 +73,16 @@ function features(overrides: Partial<Record<PlanFeature, boolean>>): Record<Plan
   return { ...NO_FEATURES, ...overrides };
 }
 
+function flatRateLimits(requestsPerMinute: number): PlanApiEntitlements['rateLimits'] {
+  const bucket: PlanRateLimitBucket = {
+    readPerMinute: requestsPerMinute,
+    writePerMinute: requestsPerMinute,
+    publishPerMinute: requestsPerMinute
+  };
+
+  return { perKey: bucket, perOrg: bucket };
+}
+
 const BASIC_API_RATE_LIMITS: PlanApiEntitlements['rateLimits'] = {
   perKey: { readPerMinute: 30, writePerMinute: 10, publishPerMinute: 1 },
   perOrg: { readPerMinute: 60, writePerMinute: 20, publishPerMinute: 2 }
@@ -82,10 +93,11 @@ const EARLY_ADOPTER_API_RATE_LIMITS: PlanApiEntitlements['rateLimits'] = {
   perOrg: { readPerMinute: 120, writePerMinute: 40, publishPerMinute: 5 }
 };
 
-const ENTERPRISE_API_RATE_LIMITS: PlanApiEntitlements['rateLimits'] = {
-  perKey: { readPerMinute: 180, writePerMinute: 60, publishPerMinute: 10 },
-  perOrg: { readPerMinute: 360, writePerMinute: 120, publishPerMinute: 20 }
-};
+export const GROWTH_API_REQUESTS_PER_MINUTE = 100;
+export const SCALE_API_REQUESTS_PER_MINUTE = 1000;
+
+const GROWTH_API_RATE_LIMITS = flatRateLimits(GROWTH_API_REQUESTS_PER_MINUTE);
+const SCALE_API_RATE_LIMITS = flatRateLimits(SCALE_API_REQUESTS_PER_MINUTE);
 
 const EARLY_ADOPTER_FEATURES = features({
   [PLAN_FEATURE.CUSTOM_DOMAIN]: true,
@@ -127,6 +139,7 @@ const STARTER_FEATURES = features({
 
 const GROWTH_FEATURES = features({
   ...STARTER_FEATURES,
+  [PLAN_FEATURE.SCORM]: true,
   [PLAN_FEATURE.CUSTOM_DOMAIN]: true,
   [PLAN_FEATURE.REMOVE_BRANDING]: true,
   [PLAN_FEATURE.PUBLIC_API]: true,
@@ -152,6 +165,7 @@ export const PLAN_ENTITLEMENTS: Record<string, PlanEntitlements> = {
     teamMembers: 1,
     academies: 1,
     templates: 1,
+    courses: 5,
     aiTokens: 500_000,
     storageBytes: 0,
     api: {
@@ -166,6 +180,7 @@ export const PLAN_ENTITLEMENTS: Record<string, PlanEntitlements> = {
     teamMembers: Infinity,
     academies: 1,
     templates: 25,
+    courses: Infinity,
     aiTokens: 3_000_000,
     storageBytes: 50 * GIGABYTE,
     api: {
@@ -180,8 +195,9 @@ export const PLAN_ENTITLEMENTS: Record<string, PlanEntitlements> = {
     teamMembers: 2,
     academies: 1,
     templates: Infinity,
+    courses: Infinity,
     aiTokens: 3_000_000,
-    storageBytes: 25 * GIGABYTE,
+    storageBytes: 100 * GIGABYTE,
     api: {
       enabled: false,
       maxActiveKeys: 0,
@@ -194,12 +210,13 @@ export const PLAN_ENTITLEMENTS: Record<string, PlanEntitlements> = {
     teamMembers: 5,
     academies: 3,
     templates: Infinity,
+    courses: Infinity,
     aiTokens: 5_000_000,
-    storageBytes: 250 * GIGABYTE,
+    storageBytes: 500 * GIGABYTE,
     api: {
       enabled: true,
       maxActiveKeys: 5,
-      rateLimits: EARLY_ADOPTER_API_RATE_LIMITS
+      rateLimits: GROWTH_API_RATE_LIMITS
     },
     features: GROWTH_FEATURES
   },
@@ -208,12 +225,13 @@ export const PLAN_ENTITLEMENTS: Record<string, PlanEntitlements> = {
     teamMembers: 15,
     academies: 5,
     templates: Infinity,
+    courses: Infinity,
     aiTokens: 10_000_000,
-    storageBytes: 1024 * GIGABYTE,
+    storageBytes: 2048 * GIGABYTE,
     api: {
       enabled: true,
       maxActiveKeys: 25,
-      rateLimits: ENTERPRISE_API_RATE_LIMITS
+      rateLimits: SCALE_API_RATE_LIMITS
     },
     features: SCALE_FEATURES
   },
@@ -222,12 +240,13 @@ export const PLAN_ENTITLEMENTS: Record<string, PlanEntitlements> = {
     teamMembers: Infinity,
     academies: Infinity,
     templates: Infinity,
+    courses: Infinity,
     aiTokens: 15_000_000,
     storageBytes: Infinity,
     api: {
       enabled: true,
       maxActiveKeys: 25,
-      rateLimits: ENTERPRISE_API_RATE_LIMITS
+      rateLimits: SCALE_API_RATE_LIMITS
     },
     features: ALL_FEATURES
   }

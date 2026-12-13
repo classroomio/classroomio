@@ -1,53 +1,45 @@
-import { countWorkspacesForAccount } from '@cio/db/queries/account';
-import { sumOrganizationStorageBytes } from '@cio/db/queries/assets';
-import { countOrgTemplates } from '@cio/db/queries/course';
+import { getEffectiveOrgLimits } from '@cio/core/services/organization/effective-limits';
 import {
-  countActiveStudents,
-  countActiveTeamMembers,
-  countPendingTeamMemberInvites
-} from '@cio/db/queries/organization';
-import { getPlanLimit, toResourceUsage, type ResourceUsage } from '@cio/utils/plans';
+  countAccountCourses,
+  countAccountStudents,
+  countAccountTeamSeats,
+  sumAccountStorageBytes
+} from '@cio/db/queries/limits';
+import { countOrgTemplates } from '@cio/db/queries/course';
+import { toResourceUsage, type ResourceUsage } from '@cio/utils/plans';
 
 export type OrganizationUsageLimits = {
   students: ResourceUsage;
   teamMembers: ResourceUsage;
   academies: ResourceUsage;
   templates: ResourceUsage;
+  courses: ResourceUsage;
   storageBytes: ResourceUsage;
 };
 
 /**
- * Current usage and plan limit for each metered resource. Team members include pending invites, so an org cannot
- * invite past its limit. Storage is in bytes. A `limit` of `null` means unlimited.
+ * Current usage and effective limit (plan plus active add-ons and overrides) for each metered resource. Learners,
+ * team seats, courses and storage are pooled across the parent organization and its academies, with team members
+ * counted once per person and including pending invites. Storage is in bytes. A `limit` of `null` means unlimited.
  */
-export async function getOrganizationUsageLimits(
-  organization: { id: string; parentOrganizationId: string | null },
-  planName: string | null | undefined
-): Promise<OrganizationUsageLimits> {
-  const academyRootId = organization.parentOrganizationId ?? organization.id;
+export async function getOrganizationUsageLimits(organization: { id: string }): Promise<OrganizationUsageLimits> {
+  const effective = await getEffectiveOrgLimits(organization.id);
+  const { accountOrgIds, limits } = effective;
 
-  const [studentsUsed, templatesUsed, teamMembersUsed, pendingTeamMembers, academiesUsed, storageBytesUsed] =
-    await Promise.all([
-      countActiveStudents(organization.id),
-      countOrgTemplates(organization.id),
-      countActiveTeamMembers(organization.id),
-      countPendingTeamMemberInvites(organization.id),
-      countWorkspacesForAccount(academyRootId),
-      sumOrganizationStorageBytes(organization.id)
-    ]);
-
-  const studentsLimit = getPlanLimit('students', planName);
-  const teamMembersLimit = getPlanLimit('teamMembers', planName);
-  const academiesLimit = getPlanLimit('academies', planName);
-  const templatesLimit = getPlanLimit('templates', planName);
-  const storageBytesLimit = getPlanLimit('storageBytes', planName);
-  const teamMembersInUse = teamMembersUsed + pendingTeamMembers;
+  const [studentsUsed, templatesUsed, teamSeatsUsed, coursesUsed, storageBytesUsed] = await Promise.all([
+    countAccountStudents(accountOrgIds),
+    countOrgTemplates(organization.id),
+    countAccountTeamSeats(accountOrgIds),
+    countAccountCourses(accountOrgIds),
+    sumAccountStorageBytes(accountOrgIds)
+  ]);
 
   return {
-    students: toResourceUsage(studentsUsed, studentsLimit),
-    teamMembers: toResourceUsage(teamMembersInUse, teamMembersLimit),
-    academies: toResourceUsage(academiesUsed, academiesLimit),
-    templates: toResourceUsage(templatesUsed, templatesLimit),
-    storageBytes: toResourceUsage(storageBytesUsed, storageBytesLimit)
+    students: toResourceUsage(studentsUsed, limits.students.limit),
+    teamMembers: toResourceUsage(teamSeatsUsed, limits.teamMembers.limit),
+    academies: toResourceUsage(accountOrgIds.length, limits.academies.limit),
+    templates: toResourceUsage(templatesUsed, limits.templates.limit),
+    courses: toResourceUsage(coursesUsed, limits.courses.limit),
+    storageBytes: toResourceUsage(storageBytesUsed, limits.storageBytes.limit)
   };
 }

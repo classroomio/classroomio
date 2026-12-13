@@ -1,24 +1,30 @@
+import { type DbOrTxClient, db } from '@cio/db/drizzle';
 import { AppError, ErrorCodes } from '@cio/utils/errors';
-import { getActiveOrganizationPlan } from '@cio/db/queries/organization';
-import { sumOrganizationStorageBytes } from '@cio/db/queries/assets';
-import { formatStorageBytes, getPlanLimit } from '@cio/utils/plans';
+import { sumAccountStorageBytes } from '@cio/db/queries/limits';
+import { formatStorageBytes } from '@cio/utils/plans';
 
 import { env } from '../../config/env';
+import { getEffectiveOrgLimits } from '../organization/effective-limits';
 
 /**
- * Throws `STORAGE_LIMIT_REACHED` (403) when storing `incomingBytes` more would take the organization past its plan's
- * storage limit. An organization already over its limit keeps what it has; only new uploads are refused.
+ * Throws `STORAGE_LIMIT_REACHED` (403) when storing `incomingBytes` more would take the account past its effective
+ * storage limit (plan plus active add-ons and overrides), pooled across the parent organization and its academies.
+ * An account already over its limit, or whose grant has ended, keeps what it has; only new uploads are refused.
  */
-export async function assertStorageCapacityOrThrow(orgId: string, incomingBytes: number): Promise<void> {
+export async function assertStorageCapacityOrThrow(
+  orgId: string,
+  incomingBytes: number,
+  dbClient: DbOrTxClient = db
+): Promise<void> {
   if (!(incomingBytes > 0)) return;
   if (env.PUBLIC_IS_SELFHOSTED === 'true') return;
 
-  const activePlan = await getActiveOrganizationPlan(orgId);
-  const limitBytes = getPlanLimit('storageBytes', activePlan?.planName);
+  const effective = await getEffectiveOrgLimits(orgId, dbClient);
+  const limitBytes = effective.limits.storageBytes.limit;
 
   if (!Number.isFinite(limitBytes)) return;
 
-  const usedBytes = await sumOrganizationStorageBytes(orgId);
+  const usedBytes = await sumAccountStorageBytes(effective.accountOrgIds, dbClient);
 
   if (usedBytes + incomingBytes <= limitBytes) return;
 
@@ -26,7 +32,8 @@ export async function assertStorageCapacityOrThrow(orgId: string, incomingBytes:
     throw new AppError(
       'Uploading videos and documents requires a paid plan. Embed videos from YouTube or Vimeo instead.',
       ErrorCodes.STORAGE_LIMIT_REACHED,
-      403
+      403,
+      'storageBytes'
     );
   }
 
@@ -34,6 +41,7 @@ export async function assertStorageCapacityOrThrow(orgId: string, incomingBytes:
   throw new AppError(
     `This organization has reached its ${limitLabel} storage limit. Upgrade your plan or delete media to upload more.`,
     ErrorCodes.STORAGE_LIMIT_REACHED,
-    403
+    403,
+    'storageBytes'
   );
 }

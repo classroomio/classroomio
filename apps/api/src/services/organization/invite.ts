@@ -50,6 +50,7 @@ import { buildEmailBranding, buildEmailFromName, sanitizeEmailSubject } from '@c
 import { ensureComplianceEnrollmentRecordsForProfiles } from '../course/compliance';
 import { assertStudentCapacityOrThrow } from './student-limit';
 import { assertTeamMemberCapacityOrThrow } from './team-limit';
+import { listAccountTeamSeatEmails } from '@cio/db/queries/limits';
 import { scheduleLearningPathProgressSync } from '@api/services/learning-path/progress-sync-jobs';
 import { trackServerEvent, SERVER_EVENTS } from '@cio/tracking';
 import { captureLearnersEnrolled } from '@api/services/product-events';
@@ -482,26 +483,28 @@ export async function inviteTeamMembers(
   }
 
   const newEmails = normalizedEmails.filter((email) => !membersByEmail.has(email));
-  await db.transaction(async (transaction) => {
-    const pendingInviteEmails = new Set(await listPendingTeamMemberInviteEmails(orgId, transaction));
-    const seatsNeeded = normalizedEmails.filter((email) => !pendingInviteEmails.has(email)).length;
-    await assertTeamMemberCapacityOrThrow(orgId, seatsNeeded, transaction);
-  });
+  let createdMembers;
+  try {
+    createdMembers = await db.transaction(async (transaction) => {
+      const pendingInviteEmails = new Set(await listPendingTeamMemberInviteEmails(orgId, transaction));
+      const accountSeatEmails = new Set(await listAccountTeamSeatEmails(orgId, transaction));
+      const seatsNeeded = normalizedEmails.filter(
+        (email) => !pendingInviteEmails.has(email) && !accountSeatEmails.has(email)
+      ).length;
+      await assertTeamMemberCapacityOrThrow(orgId, seatsNeeded, transaction);
 
-  if (newEmails.length > 0) {
-    const newMembers = newEmails.map((email) => ({ organizationId: orgId, email, roleId, verified: false }));
-    let createdMembers;
-    try {
-      createdMembers = await createOrganizationMembers(newMembers);
-    } catch (error) {
-      const conflict = membershipConflictError(error);
-      if (conflict) throw conflict;
-      throw error;
-    }
+      const newMembers = newEmails.map((email) => ({ organizationId: orgId, email, roleId, verified: false }));
 
-    for (const createdMember of createdMembers) {
-      await emitOrganizationMemberWebhookEvent('organization.member.added', orgId, createdMember, invitedByProfileId);
-    }
+      return createOrganizationMembers(newMembers, transaction);
+    });
+  } catch (error) {
+    const conflict = membershipConflictError(error);
+    if (conflict) throw conflict;
+    throw error;
+  }
+
+  for (const createdMember of createdMembers) {
+    await emitOrganizationMemberWebhookEvent('organization.member.added', orgId, createdMember, invitedByProfileId);
   }
 
   const emailsToInvite = normalizedEmails;

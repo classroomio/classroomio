@@ -1,6 +1,7 @@
 export * from './constants';
 export * from './entitlements';
 export * from './limits';
+export * from './effective-limits';
 export * from './automation';
 export * from './public-api';
 export * from './auth-settings';
