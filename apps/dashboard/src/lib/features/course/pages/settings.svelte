@@ -54,6 +54,7 @@
   import { generateSlug, isPublishedComplianceMissingDeadline, isSelfEnrollmentAllowed } from '@cio/utils/functions';
   import { DEFAULT_COMPLIANCE_SETTINGS } from '../utils/compliance-utils';
   import { DeleteModal } from '$features/ui';
+  import { learningPathApi } from '$features/learning-path/api/learning-path.svelte';
   import { contentApi, courseApi } from '$features/course/api';
   import { collectLockedContentItems } from '$features/course/utils/content-lock-utils';
   import { isSingleActivityCourse } from '$features/course/utils/course-format';
@@ -352,6 +353,9 @@
         const draftUnchanged =
           JSON.stringify({ settings: $settings, tagIds: [...selectedTagIds].sort(), avatar }) === draftAtSave;
 
+        if (privacyAtSave !== privacyBaseline) {
+          learningPathApi.markCoursePrivacyChanged();
+        }
         privacyBaseline = !!courseApi.course.isPrivate;
 
         if ($settings.isPrivate === privacyAtSave) {

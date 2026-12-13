@@ -53,6 +53,22 @@ function deferred<T>() {
 }
 
 describe('LearningPathApi.ensurePath', () => {
+  it('reloads cached course privacy after a settings change', async () => {
+    const api = new LearningPathApi();
+    const detail = (isPrivate: boolean) => {
+      const path = pathDetail(true);
+      return { ...path, courses: path.courses.map((course) => ({ ...course, isPrivate })) };
+    };
+    const get = vi.spyOn(api, 'get').mockResolvedValueOnce(detail(true)).mockResolvedValueOnce(detail(false));
+
+    await api.ensurePath('PathB001');
+    api.markCoursePrivacyChanged();
+    await api.ensurePath('PathB001');
+
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(api.currentPath?.courses[0]?.isPrivate).toBe(false);
+  });
+
   it('refetches a reused request that started before a course change', async () => {
     const api = new LearningPathApi();
     const staleRequest = deferred<LearningPathDetail | null>();
@@ -194,7 +210,7 @@ describe('LearningPathApi.update', () => {
     const result = await api.update('PathA001', { selfEnrollment: true }, { showSuccessToast: false });
 
     expect(result).toBeNull();
-    expect(api.errors).toEqual({ selfEnrollment: message });
+    expect(api.errors).toEqual({ selfEnrollment: 'learningPath.settings.self_enrollment.private_course_blocked' });
     expect(api.error).toBe(message);
   });
 
