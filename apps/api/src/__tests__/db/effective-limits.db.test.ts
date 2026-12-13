@@ -93,6 +93,31 @@ describe.skipIf(!shouldRun)('effective limits (database)', () => {
     expect(usage.students).toEqual({ used: 20, limit: 20 });
   });
 
+  it('blocks only new learners over the limit and frees the seat when a learner is archived or removed', async () => {
+    await setPlan('BASIC');
+    await addStudents(parentId, 20);
+
+    await expect(checkStudentCapacity(parentId, 1)).rejects.toThrow(/20-student limit/);
+
+    const [first, second] = await db
+      .select({ id: schema.organizationmember.id })
+      .from(schema.organizationmember)
+      .where(eq(schema.organizationmember.organizationId, parentId))
+      .limit(2);
+
+    await db
+      .update(schema.organizationmember)
+      .set({ status: 'ARCHIVED' })
+      .where(eq(schema.organizationmember.id, first!.id));
+
+    await expect(checkStudentCapacity(parentId, 1)).resolves.toMatchObject({ currentCount: 19, newCount: 20 });
+    await expect(checkStudentCapacity(parentId, 2)).rejects.toThrow(/20-student limit/);
+
+    await db.delete(schema.organizationmember).where(eq(schema.organizationmember.id, second!.id));
+
+    await expect(checkStudentCapacity(parentId, 2)).resolves.toMatchObject({ currentCount: 18, newCount: 20 });
+  });
+
   it('counts a person on the team of two academies as one seat', async () => {
     await setPlan('STARTER');
     const email = `${ownerId}@example.com`;
