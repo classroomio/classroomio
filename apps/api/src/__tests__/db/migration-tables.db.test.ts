@@ -6,7 +6,9 @@ import { db } from '@cio/db/drizzle';
 import * as schema from '@cio/db/schema';
 import type { TNewMigrationRun } from '@cio/db/types';
 
-const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
+if (!process.env.TEST_DATABASE_URL) {
+  throw new Error('TEST_DATABASE_URL is required: these tests guard isolation and must not skip');
+}
 
 const isUniqueViolation = (error: unknown) => {
   const cause = (error as { cause?: { code?: string } }).cause;
@@ -14,7 +16,7 @@ const isUniqueViolation = (error: unknown) => {
   return (cause?.code ?? (error as { code?: string }).code) === '23505';
 };
 
-describe.skipIf(!shouldRun)('migration tables (database)', () => {
+describe('migration tables (database)', () => {
   const runId = randomUUID().slice(0, 8);
   const orgIds = [randomUUID(), randomUUID()];
   const [orgId, otherOrgId] = orgIds as [string, string];

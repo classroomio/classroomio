@@ -37,9 +37,11 @@ const { runCourseBulkEnroll } = await import('@cio/core/services/course/bulk-enr
 const { assignCourseTagsByName } = await import('@cio/core/services/tag/assign-by-name');
 const { runSideEffects } = await import('@cio/core/utils/join-transaction');
 
-const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
+if (!process.env.TEST_DATABASE_URL) {
+  throw new Error('TEST_DATABASE_URL is required: these tests guard isolation and must not skip');
+}
 
-describe.skipIf(!shouldRun)('course bulk enroll and tag assignment in core (database)', () => {
+describe('course bulk enroll and tag assignment in core (database)', () => {
   const runId = randomUUID().slice(0, 8);
   const orgIds: string[] = [];
   const groupIds: string[] = [];

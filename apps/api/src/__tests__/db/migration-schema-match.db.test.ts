@@ -12,7 +12,9 @@ import * as schema from '@cio/db/schema';
  */
 const TABLES: PgTable[] = [schema.migrationRun, schema.migrationSourceMap];
 
-const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
+if (!process.env.TEST_DATABASE_URL) {
+  throw new Error('TEST_DATABASE_URL is required: these tests guard isolation and must not skip');
+}
 const dialect = new PgDialect();
 const render = (value: SQL) => dialect.sqlToQuery(value).sql;
 const quote = (name: string) => `"${name}"`;
@@ -71,7 +73,7 @@ const indexDefinitions = (tableName: string, client = db) =>
     client
   );
 
-describe.skipIf(!shouldRun)('hand-written migration matches schema.ts (database)', () => {
+describe('hand-written migration matches schema.ts (database)', () => {
   for (const table of TABLES) {
     const config = getTableConfig(table);
     const name = config.name;

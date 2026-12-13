@@ -9,7 +9,9 @@ import type { TCourseImportDraftCreate } from '@cio/utils/validation/course-impo
 const { createCourseImportDraftService } = await import('@api/services/course-import/course-import');
 const { updatePublicApiCourseStructureService } = await import('@api/services/v1/courses/course');
 
-const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
+if (!process.env.TEST_DATABASE_URL) {
+  throw new Error('TEST_DATABASE_URL is required: these tests guard isolation and must not skip');
+}
 
 const buildRequest = (idempotencyKey: string, title: string): TCourseImportDraftCreate => ({
   sourceType: 'course',
@@ -25,7 +27,7 @@ const buildRequest = (idempotencyKey: string, title: string): TCourseImportDraft
   }
 });
 
-describe.skipIf(!shouldRun)('course import idempotency keys (database)', () => {
+describe('course import idempotency keys (database)', () => {
   const runId = randomUUID().slice(0, 8);
   const orgId = randomUUID();
   const profileId = randomUUID();
