@@ -8,7 +8,7 @@ import type {
   TWebhookEndpoint,
   TWebhookEvent
 } from '@db/types';
-import { and, count, desc, eq, gte, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, exists, gte, inArray, isNotNull, isNull, lt, lte, or, sql } from 'drizzle-orm';
 import { db, type DbOrTxClient, type TxClient } from '@db/drizzle';
 import { WEBHOOK_DEGRADED_FAILURE_THRESHOLD } from '@cio/utils/constants/webhook';
 
@@ -52,6 +52,18 @@ export type TWebhookHealthTransition = 'degraded' | 'disabled' | null;
 export type TWebhookDeliveryRecord = {
   delivery: TWebhookDelivery;
   event: TWebhookEvent;
+};
+
+export type TOrgWebhookDeliveryRecord = TWebhookDeliveryRecord & { endpoint: TWebhookEndpoint };
+
+export type TOrgWebhookDeliveryFilters = {
+  webhookId?: string;
+  status?: TWebhookDelivery['status'];
+  eventType?: string;
+  from?: string;
+  to?: string;
+  cursor?: { createdAt: string; id: string };
+  limit: number;
 };
 
 export type TWebhookAttemptResult = {
@@ -643,6 +655,121 @@ export async function listWebhookDeliveries(
   } catch (error) {
     console.error('listWebhookDeliveries error:', error);
     throw new Error('Failed to list webhook deliveries');
+  }
+}
+
+/**
+ * One page of the organization's customer-endpoint deliveries, newest first. The endpoint join carries the
+ * organization filter, so a delivery of another organization can never match. Returns one extra row
+ * beyond `limit` when a further page exists.
+ */
+export async function listOrgWebhookDeliveries(
+  organizationId: string,
+  filters: TOrgWebhookDeliveryFilters
+): Promise<TOrgWebhookDeliveryRecord[]> {
+  try {
+    const conditions = [eq(schema.webhookEndpoint.organizationId, organizationId), isCustomerEndpoint];
+
+    if (filters.webhookId) conditions.push(eq(schema.webhookDelivery.webhookId, filters.webhookId));
+    if (filters.status) conditions.push(eq(schema.webhookDelivery.status, filters.status));
+    if (filters.eventType) conditions.push(eq(schema.webhookEvent.eventType, filters.eventType));
+    if (filters.from) conditions.push(gte(schema.webhookDelivery.createdAt, filters.from));
+    if (filters.to) conditions.push(lte(schema.webhookDelivery.createdAt, filters.to));
+
+    if (filters.cursor) {
+      const { createdAt, id } = filters.cursor;
+      const olderThanCursor = or(
+        lt(schema.webhookDelivery.createdAt, createdAt),
+        and(eq(schema.webhookDelivery.createdAt, createdAt), lt(schema.webhookDelivery.id, id))
+      );
+
+      if (olderThanCursor) conditions.push(olderThanCursor);
+    }
+
+    return await db
+      .select({ delivery: schema.webhookDelivery, event: schema.webhookEvent, endpoint: schema.webhookEndpoint })
+      .from(schema.webhookDelivery)
+      .innerJoin(schema.webhookEndpoint, eq(schema.webhookEndpoint.id, schema.webhookDelivery.webhookId))
+      .innerJoin(schema.webhookEvent, eq(schema.webhookEvent.id, schema.webhookDelivery.eventId))
+      .where(and(...conditions))
+      .orderBy(desc(schema.webhookDelivery.createdAt), desc(schema.webhookDelivery.id))
+      .limit(filters.limit + 1);
+  } catch (error) {
+    console.error('listOrgWebhookDeliveries error:', error);
+    throw new Error('Failed to list webhook deliveries');
+  }
+}
+
+/**
+ * One delivery of a customer endpoint of the organization, or null when it belongs to another organization.
+ */
+export async function getOrgWebhookDeliveryRecord(
+  organizationId: string,
+  deliveryId: string
+): Promise<TOrgWebhookDeliveryRecord | null> {
+  try {
+    const [row] = await db
+      .select({ delivery: schema.webhookDelivery, event: schema.webhookEvent, endpoint: schema.webhookEndpoint })
+      .from(schema.webhookDelivery)
+      .innerJoin(schema.webhookEndpoint, eq(schema.webhookEndpoint.id, schema.webhookDelivery.webhookId))
+      .innerJoin(schema.webhookEvent, eq(schema.webhookEvent.id, schema.webhookDelivery.eventId))
+      .where(
+        and(
+          eq(schema.webhookDelivery.id, deliveryId),
+          eq(schema.webhookEndpoint.organizationId, organizationId),
+          isCustomerEndpoint
+        )
+      )
+      .limit(1);
+
+    return row ?? null;
+  } catch (error) {
+    console.error('getOrgWebhookDeliveryRecord error:', error);
+    throw new Error('Failed to load webhook delivery');
+  }
+}
+
+/**
+ * Resets a delivery for another attempt only when its endpoint belongs to the organization.
+ */
+export async function requeueOrgWebhookDelivery(
+  organizationId: string,
+  deliveryId: string
+): Promise<TWebhookDelivery | null> {
+  try {
+    const [updated] = await db
+      .update(schema.webhookDelivery)
+      .set({
+        status: 'PENDING',
+        attempt: 0,
+        nextAttemptAt: new Date().toISOString(),
+        errorMessage: null,
+        responseStatus: null,
+        responseBody: null
+      })
+      .where(
+        and(
+          eq(schema.webhookDelivery.id, deliveryId),
+          exists(
+            db
+              .select({ id: schema.webhookEndpoint.id })
+              .from(schema.webhookEndpoint)
+              .where(
+                and(
+                  eq(schema.webhookEndpoint.id, schema.webhookDelivery.webhookId),
+                  eq(schema.webhookEndpoint.organizationId, organizationId),
+                  isCustomerEndpoint
+                )
+              )
+          )
+        )
+      )
+      .returning();
+
+    return updated ?? null;
+  } catch (error) {
+    console.error('requeueOrgWebhookDelivery error:', error);
+    throw new Error('Failed to requeue webhook delivery');
   }
 }
 

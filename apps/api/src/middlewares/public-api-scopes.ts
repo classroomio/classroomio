@@ -10,6 +10,7 @@ const LEARNING_PATH_PATH = /^(?:\/public-api\/v1)?\/learning-paths(?:\/|$)/;
 const COURSE_STUDENT_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/members\/[^/]+\/(?:lessons|exercises)(?:\/|$)/;
 const COURSE_MEMBER_PATH =
   /^(?:\/public-api\/v1)?\/courses\/[^/]+\/(?:members|invites|enrollments|activities\/[^/]+\/results)(?:\/|$)/;
+const WEBHOOK_DELIVERY_PATH = /^(?:\/public-api\/v1)?\/webhooks\/deliveries(?:\/|$)/;
 const WEBHOOK_SUBSCRIPTION_PATH = /^(?:\/public-api\/v1)?\/webhooks(?:\/|$)/;
 const IDENTITY_PATH = /^(?:\/public-api\/v1)?\/me\/?$/;
 
@@ -153,6 +154,10 @@ export function getPublicApiRouteScope(method: string, path: string): TOrganizat
 
   if (TAG_PATH.test(path)) {
     return isRead ? 'course:read' : 'course:tag:write';
+  }
+
+  if (WEBHOOK_DELIVERY_PATH.test(path)) {
+    return isRead ? 'organization:read' : 'organization:write';
   }
 
   if (WEBHOOK_SUBSCRIPTION_PATH.test(path)) {

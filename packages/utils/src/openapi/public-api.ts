@@ -222,6 +222,9 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'POST /public-api/v1/webhooks/subscriptions': 'Create a webhook subscription',
   'DELETE /public-api/v1/webhooks/subscriptions/{subscriptionId}': 'Delete a webhook subscription',
   'GET /public-api/v1/webhooks/samples': 'List sample events',
+  'GET /public-api/v1/webhooks/deliveries': 'List webhook deliveries',
+  'GET /public-api/v1/webhooks/deliveries/{deliveryId}': 'Get a webhook delivery',
+  'POST /public-api/v1/webhooks/deliveries/{deliveryId}/redeliver': 'Redeliver a webhook event',
   'POST /public-api/v1/courses/{courseId}/enrollments': 'Enroll a student by email',
   'GET /public-api/v1/audience': 'List audience members',
   'POST /public-api/v1/audience': 'Invite audience members',
@@ -450,6 +453,10 @@ const OPERATION_TAGS = [
   {
     name: 'Webhook Subscriptions',
     description: 'Let a connected app subscribe to events and receive them as they happen.'
+  },
+  {
+    name: 'Webhook Deliveries',
+    description: "Inspect the delivery log of your organization's webhook endpoints and redeliver events."
   },
   { name: 'Audience', description: 'Manage people in your organization.' },
   { name: 'Team', description: 'Manage the admins and tutors of your organization.' },

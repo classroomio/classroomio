@@ -1,7 +1,7 @@
 ---
 title: Webhooks
 description: Receive signed, real-time ClassroomIO events in Slack, your CRM, or your own backend.
-last_reviewed: '2026-10-31'
+last_reviewed: '2026-12-13'
 ---
 
 Webhooks let ClassroomIO send an HTTP `POST` to a URL you control whenever something happens in your organization, such as a student finishing a course or a submission being graded. Use them to keep a CRM in sync, alert tutors in Slack, or trigger your own workflows.
@@ -1284,6 +1284,10 @@ If a Standard Webhooks receiver rejects the signature for a webhook created befo
 
 ## Changelog
 
+### 2026-12-13
+
+- Added the delivery log API: list, get and redeliver deliveries under `/public-api/v1/webhooks/deliveries`, and the matching MCP tools.
+
 ### 2026-10-31
 
 - `course.member.added`: Added `oauthClientId` (string or `null`) to the `source` object. Integration platforms like Zapier can inspect this field to identify which client performed an enrollment action and filter out self-triggered events to avoid loops.
@@ -1301,6 +1305,35 @@ If a Standard Webhooks receiver rejects the signature for a webhook created befo
 - `lesson.completion.updated` and `exercise.completion.updated` include `courseProgress` and the `section`. Lesson events include `memberId`, and exercise events include `score` and `passed`.
 - Invite events include `roleId`, `role` and `expiresAt`. Course invites also include `maxUses`, `usedCount` and `allowedDomains`, and `organization.invite.accepted` includes `acceptedBy`.
 - New events: `compliance.record.status_changed`, `compliance.record.waived`, `organization.member.added`, `organization.member.removed`, `organization.member.updated`, `course.published`, `course.unpublished`, `cohort.member.added`, `cohort.member.removed`, `lesson.session.scheduled` and `course.payment_request.created`.
+
+## Delivery log API
+
+The delivery log is also available over the public API and MCP, for organization admins. Use an API key or MCP key created by an org admin, or an OAuth connection granted the organization scopes below. The `webhook:subscription:*` scopes of connected apps such as Zapier do not open them. The same plan requirement applies as for the rest of webhooks. Deliveries are kept for 30 days, then deleted.
+
+| Endpoint | Purpose | Key scope |
+| --- | --- | --- |
+| `GET /public-api/v1/webhooks/deliveries` | List deliveries, newest first | `organization:read` |
+| `GET /public-api/v1/webhooks/deliveries/{deliveryId}` | Get one delivery | `organization:read` |
+| `POST /public-api/v1/webhooks/deliveries/{deliveryId}/redeliver` | Queue another attempt | `organization:write` |
+
+The list accepts these query parameters:
+
+| Param | Notes |
+| --- | --- |
+| `webhookId` | Only deliveries to this webhook |
+| `status` | `PENDING`, `SUCCESS`, `FAILED` or `GAVE_UP` |
+| `eventType` | One event name from the [events](#events) table, or `webhook.test` for test events |
+| `from`, `to` | ISO 8601 timestamps with a time zone offset; only deliveries created in this range |
+| `limit` | 1 to 100. Default: 20 |
+| `cursor` | `data.nextCursor` from the previous page. Omit for the newest deliveries |
+
+The response is `{ "success": true, "data": { "items": [...], "nextCursor": "..." } }`. `nextCursor` is `null` on the last page. Each item has `id`, `webhookId`, `eventId`, `eventType`, `status`, `attempt`, `isTest`, `responseStatus`, `durationMs`, `errorMessage`, `nextAttemptAt`, `deliveredAt` and `createdAt`.
+
+The single-delivery response adds `requestHeaders`, `responseBody` and `payload`. `responseBody` is the start of your server's response, limited to 2,048 characters. Signing secrets, tokens and other credential-like values are masked, and the signing secret is never returned.
+
+Redelivering keeps the original event id and works for a delivery in any status, including `GAVE_UP`. It returns `409` while the webhook is disabled, and `404` when the delivery does not exist in your organization or is older than 30 days.
+
+The MCP server offers the same actions as `list_webhook_deliveries`, `get_webhook_delivery` and `redeliver_webhook_delivery`.
 
 ## Management API
 
