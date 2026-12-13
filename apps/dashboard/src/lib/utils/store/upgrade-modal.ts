@@ -7,6 +7,7 @@ import { writable } from 'svelte/store';
 /** Params used by entry points outside the app: billing emails and the post-checkout return URL. */
 export const UPGRADE_PARAM = 'upgrade';
 export const UPGRADE_CONFIRMATION_PARAM = 'confirmation';
+export const UPGRADE_PLAN_PARAM = 'upgradedPlan';
 
 /**
  * The modal lives in app state rather than in the URL. Opening it must never navigate:
@@ -78,6 +79,7 @@ export function clearUpgradeSearchParams() {
 
   url.searchParams.delete(UPGRADE_PARAM);
   url.searchParams.delete(UPGRADE_CONFIRMATION_PARAM);
+  url.searchParams.delete(UPGRADE_PLAN_PARAM);
 
   replaceState(resolve(`${url.pathname}${url.search}`, {}), page.state);
 }

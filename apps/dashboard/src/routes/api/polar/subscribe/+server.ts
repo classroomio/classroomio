@@ -1,6 +1,6 @@
 import { ROLE } from '@cio/utils/constants';
 import { Polar } from '@polar-sh/sdk';
-import { isPurchasableProductId } from '@cio/utils/plans';
+import { getPlanForPolarProductId, isPurchasableProductId } from '@cio/utils/plans';
 import { dev } from '$app/environment';
 import { env } from '$env/dynamic/private';
 import type { RequestEvent } from './$types';
@@ -62,6 +62,7 @@ export const GET = async ({ url, locals, cookies }: RequestEvent) => {
 
   successUrl.searchParams.set('upgrade', 'true');
   successUrl.searchParams.set('confirmation', 'true');
+  successUrl.searchParams.set('upgradedPlan', getPlanForPolarProductId(productId)?.plan ?? '');
 
   const checkout = await polar.checkouts.create({
     products: [productId],

@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import CheckCircleIcon from '@lucide/svelte/icons/circle-check';
@@ -21,7 +20,7 @@
   import GraduationCapIcon from '@lucide/svelte/icons/graduation-cap';
   import CompassIcon from '@lucide/svelte/icons/compass';
   import AwardIcon from '@lucide/svelte/icons/award';
-  import { currentOrgPath, canUsePremiumAiModels } from '$lib/utils/store/org';
+  import { currentOrg, currentOrgPath, canUsePremiumAiModels } from '$lib/utils/store/org';
   import { IS_AI_ENABLED } from '$lib/utils/constants/ai';
   import { openUpgradeModal } from '$lib/utils/store/upgrade-modal';
   import { AI_CHAT_MODEL_STORAGE_KEY } from '$features/ai-assistant/utils/constants';
@@ -172,7 +171,13 @@
     });
   }
 
-  onMount(() => {
+  let hasRestoredModel = false;
+
+  $effect(() => {
+    if (hasRestoredModel || !$currentOrg.id) return;
+
+    hasRestoredModel = true;
+
     try {
       const storedModel = localStorage.getItem(AI_CHAT_MODEL_STORAGE_KEY);
 
