@@ -18,15 +18,15 @@ Every response tells you where you stand:
 
 | Header                  | Meaning                                                    |
 | ----------------------- | ---------------------------------------------------------- |
-| `X-RateLimit-Limit`     | Requests allowed per minute                                |
+| `X-RateLimit-Limit`     | The per-key ceiling for requests per minute                |
 | `X-RateLimit-Remaining` | Requests left in the current minute                        |
 | `X-RateLimit-Reset`     | Sixty seconds after this request, as an ISO 8601 timestamp |
 
-On the Academy query, analytics snapshot and overdue-goal reminder endpoints, the headers report that endpoint's stricter per-key budget, not the plan's 100 or 1,000 requests per minute.
+These headers describe the per-key ceiling the API applies before it checks the plan allowance, which is why the limit they report is higher than the plan's 100 or 1,000 requests per minute. On the Academy query, analytics snapshot and overdue-goal reminder endpoints, the headers report that endpoint's stricter per-key budget instead.
 
 ```http
-X-RateLimit-Limit: 100
-X-RateLimit-Remaining: 87
+X-RateLimit-Limit: 2000
+X-RateLimit-Remaining: 1987
 X-RateLimit-Reset: 2026-10-23T14:05:00.000Z
 ```
 
@@ -44,9 +44,9 @@ Once you go over the limit, requests fail with `429 Too Many Requests` until cap
 
 This body is shaped differently from [other errors](/api/errors): it has no `success` or `code` field.
 
-### MCP keys
+### Plan limits
 
-MCP usage also has per-minute limits for each connected app or MCP key (`cio_mcp_...`) and for the whole organization. Going over them returns a `429` in the [standard error format](/api/errors#error-format), with no `Retry-After` header and no `retryAfter` field:
+The plan's per-minute allowance is enforced separately, for each API key or OAuth connection and for the whole organization, and covers API keys and Zapier connections as well as MCP keys (`cio_mcp_...`). Going over it returns a `429` in the [standard error format](/api/errors#error-format), with no `Retry-After` header and no `retryAfter` field:
 
 ```json
 {
@@ -60,7 +60,7 @@ Wait up to a minute, because the limit counts the last 60 seconds, then retry.
 
 ### Zapier connections
 
-Requests from the ClassroomIO Zapier app use the same limit as every other public API client: **100 requests per minute for each connection** on Growth and 1,000 on Scale and Enterprise. Over the limit, the API returns `429` with `Retry-After`, and Zapier retries the step.
+Requests from the ClassroomIO Zapier app use the same limit as every other public API client: **100 requests per minute for each connection** on Growth and 1,000 on Scale and Enterprise. Over that plan limit the API returns the plan-limit `429` shown above, and over the per-key ceiling it returns `429` with `Retry-After`, which Zapier retries.
 
 ### Course invites
 
