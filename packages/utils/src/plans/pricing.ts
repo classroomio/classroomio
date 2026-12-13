@@ -241,7 +241,9 @@ function compareLimitRow(
   format: (plan: (typeof COMPARED_PLANS)[number]) => string,
   enterprise: string
 ) {
-  return { feature, values: [...COMPARED_PLANS.map(format), enterprise] };
+  const planValues = COMPARED_PLANS.map(format);
+
+  return { feature, values: [...planValues, enterprise] };
 }
 
 export const PRICING_COMPARE_TABLE: PricingCompareSection[] = [

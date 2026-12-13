@@ -92,4 +92,17 @@ describe('getAccountData billing ids', () => {
     expect(adminOrg?.plans).toEqual([paidPlan('admin-org')]);
     expect(tutorOrg?.plans).toEqual([paidPlan('tutor-org')]);
   });
+
+  it('gives a secondary academy its primary plan without billing ids', async () => {
+    vi.mocked(getOrganizationByProfileId).mockResolvedValue([
+      { id: 'academy', name: 'academy', siteName: 'academy', roleId: ROLE.ADMIN, memberId: 1, plans: [] }
+    ] as never);
+    vi.mocked(getActiveOrganizationPlan).mockResolvedValue(paidPlan('primary') as never);
+
+    const { organizations } = await getAccountData(USER_ID);
+
+    expect(organizations[0]?.plans).toEqual([
+      { planName: 'EARLY_ADOPTER', isActive: true, provider: null, subscriptionId: null, customerId: null }
+    ]);
+  });
 });
