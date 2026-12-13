@@ -1,4 +1,5 @@
 ALTER TYPE "COURSE_ENROLLMENT_SOURCE" ADD VALUE IF NOT EXISTS 'MIGRATION';--> statement-breakpoint
+ALTER TABLE "course_import_draft" ADD COLUMN IF NOT EXISTS "request_hash" text;--> statement-breakpoint
 --> Give existing MCP keys and OAuth connections the migration scopes, following 0065.
 -->   - MCP keys holding the full current default gain migration:read and migration:write.
 -->   - OAuth connections approved with full access gain both; read-only connections gain migration:read.

@@ -3725,6 +3725,7 @@ export const courseImportDraft = pgTable(
     title: varchar().notNull(),
     locale: locale().default('en').notNull(),
     idempotencyKey: varchar('idempotency_key'),
+    requestHash: text('request_hash'),
     summary: jsonb().default({}).notNull().$type<Record<string, unknown>>(),
     draft: jsonb().notNull().$type<Record<string, unknown>>(),
     warnings: jsonb().default([]).notNull().$type<Array<Record<string, unknown>>>(),
