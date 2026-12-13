@@ -75,6 +75,10 @@
     "rate_limited": {
       "title": "Muitas solicitações",
       "description": "Aguarde {seconds} segundos e tente novamente."
+    },
+    "student_locked_page": {
+      "title": "Esta academia está temporariamente indisponível",
+      "description": "Os alunos não conseguem abrir esta academia agora. Volte mais tarde ou entre em contato com a equipe da academia."
     }
   },
   "validations": {
@@ -709,9 +713,13 @@
     "download_course": "Atualize para baixar o curso",
     "required": "Atualização necessária",
     "enterprise_required": "Este recurso requer um plano Enterprise.",
-    "public_api_required": "Faça upgrade para Early Adopter ou Enterprise para acessar a API pública.",
+    "public_api_required": "Faça upgrade para acessar a API pública.",
     "unlock_field": "Atualize para desbloquear esta configuração",
-    "webhooks_required": "Faça upgrade para Early Adopter ou Enterprise para usar webhooks."
+    "webhooks_required": "Faça upgrade para usar webhooks.",
+    "zapier_required": "Atualize para conectar o Zapier.",
+    "storage_full": "Este arquivo não cabe nos seus {limit} de armazenamento. Atualize seu plano ou exclua mídias para liberar espaço.",
+    "learning_paths": "Os caminhos de aprendizagem estão incluídos no Growth e em planos superiores. Atualize para criar e editar caminhos.",
+    "unlock_with_plan": "Faça upgrade para {plan} para desbloquear isto"
   },
   "student_progress": {
     "courses": "Cursos",
@@ -3204,7 +3212,7 @@
           "activity_scorm_title_label": "Título do pacote",
           "activity_scorm_title_placeholder": "Ex.: Integração de segurança no trabalho",
           "activity_scorm_gated": "Planos pagos",
-          "activity_scorm_upgrade_notice": "Os pacotes SCORM estão incluídos em todos os planos pagos. Atualize para adicionar pacotes aos seus cursos.",
+          "activity_scorm_upgrade_notice": "Os pacotes SCORM estão incluídos a partir do plano Growth. Faça upgrade para adicionar pacotes aos seus cursos.",
           "activity_scorm_upgrade_cta": "Ver planos",
           "activity_scorm_license_notice": "Os pacotes SCORM precisam de uma licença corporativa neste servidor. Os alunos mantêm o acesso aos pacotes existentes.",
           "activity_scorm_default_title": "Pacote SCORM"
@@ -3409,8 +3417,6 @@
             "completion_modules_graded_only": "Apenas módulos com avaliação",
             "completion_modules_helper": "A opção \"Apenas módulos com avaliação\" permite que os alunos ignorem pesquisas e glossários opcionais. Apenas módulos com nota mínima de aprovação ou pontuação registrada determinam a conclusão.",
             "completion_modules_single_note": "Este pacote contém apenas um módulo; portanto, o escopo de conclusão não se aplica.",
-            "no_package_hint": "Anexe um pacote para visualizar sua nota de aprovação e acompanhar a conclusão.",
-            "no_package_score_hint": "Os alunos concluirão esta atividade obtendo uma pontuação mínima de {score}%.",
             "completion_modules_no_package_note": "Nenhum pacote foi anexado ainda. As regras de múltiplos módulos se aplicam assim que um pacote for carregado.",
             "rule_auto_no_package_hint": "Utiliza a marca de aprovação do pacote, se houver, ou marca como concluído assim que finalizado.",
             "rule_completed_hint": "Os alunos concluem esta atividade simplesmente terminando o conteúdo, independentemente da pontuação.",
@@ -4310,6 +4316,7 @@
         "save": "Salvar",
         "your_domain": "Seu domínio",
         "custom_domain_error": "Você não pode adicionar um domínio de nível superior como domínio personalizado. Em vez disso, use um subdomínio como 'cursos.[seusite].com' ou 'www.[seusite].com'.",
+        "plan_required": "Domínios personalizados exigem o plano Growth ou superior.",
         "custom_domain_not_classroomio": "O domínio não pode conter 'classroomio'",
         "custom_domain_success": "Domínio personalizado adicionado com sucesso",
         "dns_description": "Defina o seguinte registro em seu provedor DNS para continuar:",
@@ -4478,7 +4485,7 @@
       "heading": "Plano de atualização",
       "thanks": "Obrigado pelo seu apoio",
       "plan": "Seu plano vem com vantagens e benefícios interessantes, incluindo acesso a todos os recursos futuros que lançaremos.",
-      "save": "Economize 2 meses",
+      "save": "Economize 50%",
       "close": "Fechar",
       "learn": "Saiba mais",
       "month": "mês",
@@ -4486,6 +4493,7 @@
       "annually": "Anualmente",
       "popular": "Populares",
       "per_org": "Por organização",
+      "per_year": "por ano",
       "priced_low": {
         "eyebrow_open": "Preço Early Adopter · {days, plural, one {falta # dia} other {faltam # dias}}",
         "eyebrow_closing": "Preço Early Adopter · Últimos {days} dias",
@@ -4494,7 +4502,28 @@
         "title_closing": "Preço baixo de propósito. Acaba em breve.",
         "body": "Mantemos o ClassroomIO acessível porque o construímos com os nossos clientes, não apenas para eles. Garanta o preço de hoje antes de {date}. Depois disso, o plano Early Adopter fecha e novos preços passam a valer.",
         "link": "Leia por que fazemos isso"
-      }
+      },
+      "plan_active": "Agora você está no plano {plan}.",
+      "cta": {
+        "upgrade": "Fazer upgrade",
+        "switch": "Mudar para {plan}",
+        "current": "Plano atual",
+        "unavailable": "Disponível em breve",
+        "admin_only": "Somente administradores podem mudar o plano",
+        "contact": "Fale conosco",
+        "free": "Grátis"
+      },
+      "early_adopter_switch": {
+        "title": "Sair do plano Early Adopter?",
+        "body": "Mudar para {plan} encerra seu plano Early Adopter definitivamente. Qualquer benefício do Early Adopter que o {plan} não inclua termina quando você mudar, e não é possível voltar.",
+        "billing_change": "Sua assinatura atual passa para o {plan}, então você só é cobrado uma vez.",
+        "billing_checkout": "Depois de assinar, cancele sua assinatura Early Adopter no faturamento para não ser cobrado duas vezes.",
+        "cancel": "Manter Early Adopter",
+        "confirm": "Mudar para {plan}",
+        "card_warning": "Você está no Early Adopter. Mudar para qualquer plano abaixo encerra o Early Adopter definitivamente e alguns benefícios não são mantidos."
+      },
+      "per_month_billed": "por mês, cobrado mensalmente",
+      "per_month_note": "{price}/mês no pagamento anual"
     },
     "plan_names": {
       "free": "Grátis",
@@ -4525,7 +4554,7 @@
     "compliance": "Conformidade",
     "cohorts": "Coortes",
     "upgrade_now": "Atualize agora",
-    "upgrade_label": "Atualizar",
+    "upgrade_to_plan": "Fazer upgrade para {plan}",
     "upgrade_count": "{studentCount}/{studentLimit}",
     "upgrade_students": "{studentCount} de {studentLimit} alunos",
     "upgrade_left": "{count} restantes",
@@ -4535,7 +4564,9 @@
     "tools": "Ferramentas",
     "marketing": "Marketing",
     "org_analytics": "Academia",
-    "learning_paths": "Trilhas de aprendizagem"
+    "learning_paths": "Trilhas de aprendizagem",
+    "unlimited_students": "{studentCount} alunos · Ilimitado",
+    "plan_usage": "Uso do plano"
   },
   "media_manager": {
     "page_title": "Gerenciador de mídia - ClassroomIO",
@@ -4777,6 +4808,20 @@
         "blocked": "O seu último pagamento falhou, por isso novos alunos não conseguem matricular-se. Atualize o método de pagamento para retomar as matrículas.",
         "action": "Atualizar método de pagamento"
       },
+      "current_plan": "Plano atual: {plan}",
+      "legacy_plan": "Early Adopter é um plano legado. Você o mantém, com todos os benefícios, enquanto sua assinatura continuar ativa.",
+      "change_plan": "Mudar de plano",
+      "upgrade": "Fazer upgrade",
+      "usage": {
+        "heading": "Uso",
+        "students": "Alunos",
+        "team_members": "Membros da equipe",
+        "academies": "Academias",
+        "storage": "Armazenamento",
+        "of_limit": "{used} de {limit}",
+        "unlimited": "{used} de ilimitado"
+      },
+      "plans_heading": "Planos",
       "page_subtitle": "Seu plano, portal de cobrança e como você paga pelo ClassroomIO."
     },
     "integrations": {
@@ -5412,7 +5457,9 @@
           "description": "{count, plural, =1 {{email} perde} other {Estes # membros perdem}} o acesso a esta organização imediatamente. Você pode convidá-los novamente depois.",
           "confirm": "Remover"
         }
-      }
+      },
+      "seats": "({used} de {limit} membros)",
+      "seats_left": "{count, plural, =0 {Nenhuma vaga restante} one {# vaga restante} other {# vagas restantes}}"
     },
     "ai_credits": {
       "sub_title": "Créditos de IA",
@@ -5845,7 +5892,7 @@
     "scorm_course_label": "Carregar um pacote SCORM",
     "scorm_course_subtitle": "Um pacote interativo como o curso completo",
     "scorm_gated": "Planos pagos",
-    "scorm_upgrade_notice": "Os cursos SCORM estão incluídos em todos os planos pagos. Atualize para criar um.",
+    "scorm_upgrade_notice": "Os cursos SCORM estão incluídos a partir do plano Growth. Faça upgrade para criar um.",
     "scorm_upgrade_cta": "Ver planos",
     "scorm_license_notice": "Os cursos SCORM exigem uma licença empresarial neste servidor.",
     "track_compliance_label": "Acompanhar como treinamento de conformidade",
@@ -6169,7 +6216,7 @@
       "create_zap": "Criar um Zap",
       "upgrade": {
         "title": "Atualize o plano para conectar o Zapier",
-        "description": "Conectar o ClassroomIO ao Zapier requer o plano Early Adopter ou Enterprise.",
+        "description": "Seu plano atual não inclui o Zapier. Faça upgrade para conectar o ClassroomIO a milhares de apps.",
         "cta": "Atualizar plano"
       },
       "error": {
@@ -6972,33 +7019,34 @@
   },
   "account": {
     "workspaces": {
-      "page_title": "Espaços de trabalho",
-      "page_description": "Gerencie os espaços de trabalho em sua conta. Os espaços de trabalho compartilham uma única assinatura e uso em pool.",
-      "create_cta": "Criar espaço de trabalho",
-      "create_cta_used": "{used} de {allowance} usado",
-      "create_cta_disabled_limit": "Você atingiu o limite de {allowance}-workspace. Entre em contato conosco para expandir.",
-      "create_cta_disabled_upgrade": "Multi-espaço de trabalho é um recurso empresarial.",
-      "upgrade_link": "Atualizar",
-      "primary_badge": "Primário",
+      "page_title": "Organizações",
+      "page_description": "Gerencie as organizações da sua conta. Elas compartilham uma única assinatura e uso agrupado.",
+      "create_cta": "Criar organização",
+      "create_cta_used": "{used} de {allowance} usadas",
+      "create_cta_disabled_limit": "Você usou todas as {allowance} organizações do seu plano.",
+      "create_cta_disabled_upgrade": "Faça upgrade do seu plano para adicionar mais organizações.",
+      "upgrade_link": "Fazer upgrade",
+      "primary_badge": "Principal",
       "delete_action": "Excluir",
-      "delete_confirm_title": "Excluir este espaço de trabalho?",
-      "delete_confirm_body": "Isso remove permanentemente o espaço de trabalho, seus membros e seus cursos. Isto não pode ser desfeito.",
-      "name_label": "Nome do espaço de trabalho",
-      "site_name_label": "Subdomínio da Academia",
-      "create_modal_title": "Crie um novo espaço de trabalho",
-      "create_modal_submit": "Criar espaço de trabalho",
+      "delete_confirm_title": "Excluir esta organização?",
+      "delete_confirm_body": "Isso remove permanentemente a organização, seus membros, seus alunos e seus cursos. Não pode ser desfeito.",
+      "name_label": "Nome da organização",
+      "site_name_label": "Subdomínio da academia",
+      "create_modal_title": "Criar uma nova organização",
+      "create_modal_submit": "Criar organização",
       "cancel": "Cancelar",
       "read_only_badge": "Somente leitura",
-      "usage_banner": "{students} alunos e {tokens} tokens de IA usados em {workspaces} espaços de trabalho este mês",
-      "secondary_billing_notice": "A cobrança é gerenciada pelo seu workspace principal ({primaryName}).",
-      "go_to_primary": "Ir para o espaço de trabalho principal"
+      "usage_banner": "{students} alunos e {tokens} tokens de IA usados em {workspaces} organizações neste mês",
+      "secondary_billing_notice": "O faturamento é gerenciado pela sua organização principal ({primaryName}).",
+      "go_to_primary": "Ir para a organização principal"
     },
     "switcher": {
       "your_account": "Sua conta",
       "other_organizations": "Outras organizações",
       "learning": "Aprendizagem",
       "add_organization": "Adicionar organização",
-      "current": "Organização atual"
+      "current": "Organização atual",
+      "academies_used": "{used}/{allowance}"
     }
   },
   "aiTutor": {
@@ -8466,9 +8514,9 @@
         "label": "Permitir que {client} faça alterações",
         "description": "Desligue isso para acesso somente leitura. {client} ainda pode ler dados e executar gatilhos, mas não pode adicionar, alterar ou remover nada."
       },
-      "plan_required": "Faça upgrade para o Early Adopter para conectar este app",
+      "plan_required": "Faça upgrade para conectar este app",
       "no_eligible_title": "Nenhum espaço de trabalho elegível",
-      "no_eligible_description": "Nenhum dos seus espaços de trabalho tem um plano que inclua este app. Atualize um para Early Adopter ou Enterprise e tente novamente."
+      "no_eligible_description": "Nenhum dos seus espaços de trabalho tem um plano que inclua este app. Faça upgrade de um espaço de trabalho e tente novamente."
     },
     "error": {
       "generic": "Algo deu errado. Tente novamente.",
@@ -9501,5 +9549,35 @@
     "remove": "Remover",
     "play": "Reproduzir vídeo",
     "untitled": "Vídeo sem título"
+  },
+  "limit_reached": {
+    "dismiss": "Agora não",
+    "admin_only": "Peça a um administrador da organização para fazer esta alteração.",
+    "extra_organization_price": "Uma organização extra custa ${price} por mês, cobrados mensalmente.",
+    "cta": {
+      "upgrade": "Fazer upgrade do plano",
+      "buy_extra_organization": "Adicionar uma organização extra",
+      "contact_sales": "Falar com vendas"
+    },
+    "title": {
+      "students": "Limite de alunos atingido",
+      "teamMembers": "Limite de membros da equipe atingido",
+      "academies": "Limite de organizações atingido",
+      "templates": "Limite de modelos atingido",
+      "courses": "Limite de cursos atingido",
+      "aiTokens": "Créditos de IA esgotados",
+      "storageBytes": "Armazenamento cheio",
+      "feature": "Upgrade necessário"
+    },
+    "body": {
+      "students": "Seu plano não tem mais espaço para alunos. Remova ou arquive um aluno para liberar uma vaga, ou mude para um plano com mais alunos.",
+      "teamMembers": "Todas as vagas de membros da equipe do seu plano estão ocupadas, incluindo convites pendentes. Remova um membro ou convite, ou mude para um plano com mais vagas.",
+      "academies": "Você atingiu o número de organizações que seu plano permite.",
+      "templates": "Você salvou o máximo de modelos que seu plano permite.",
+      "courses": "Seu plano inclui um número limitado de cursos e você o atingiu. Mude para um plano pago para ter cursos ilimitados.",
+      "aiTokens": "Os créditos de IA deste mês acabaram no seu plano.",
+      "storageBytes": "Este arquivo não cabe no armazenamento do seu plano. Exclua mídias para liberar espaço ou mude para um plano com mais armazenamento.",
+      "feature": "Isso não está incluído no seu plano atual."
+    }
   }
 }

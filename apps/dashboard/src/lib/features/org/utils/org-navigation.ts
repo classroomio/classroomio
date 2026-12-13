@@ -56,6 +56,20 @@ export function switchToManagedOrg(org: AccountOrg): boolean {
   return true;
 }
 
+/** Reloads into the dashboard of an academy that was just created, so the account's org list includes it. */
+export function openCreatedWorkspace(siteName: string): boolean {
+  if (!confirmLeavingUploads()) {
+    return false;
+  }
+
+  invalidatePendingHandoff();
+  cancelUploads();
+  localStorage.setItem(LAST_ORG_SITENAME_KEY, siteName);
+  window.location.href = `/org/${siteName}`;
+
+  return true;
+}
+
 /**
  * Opens the academy's student home on its own site. When that site is on another host, the user is
  * signed in there through a login-link handoff because sessions do not cross hosts.

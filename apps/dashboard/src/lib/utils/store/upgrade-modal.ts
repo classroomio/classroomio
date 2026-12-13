@@ -7,6 +7,7 @@ import { writable } from 'svelte/store';
 /** Params used by entry points outside the app: billing emails and the post-checkout return URL. */
 export const UPGRADE_PARAM = 'upgrade';
 export const UPGRADE_CONFIRMATION_PARAM = 'confirmation';
+export const UPGRADE_PLAN_PARAM = 'upgrade_plan';
 
 /**
  * The modal lives in app state rather than in the URL. Opening it must never navigate:
@@ -65,6 +66,19 @@ export function closeUpgradeModal() {
   isUpgradeModalOpen.set(false);
 }
 
+export type UpgradeEntry = { isConfirming: boolean; requestedPlan: string | null };
+
+/**
+ * What an `?upgrade=true` URL asks for: a confirmation view for the plan the customer just bought, or a plain open.
+ * Read before the params are stripped, because the modal only sees the URL once.
+ */
+export function readUpgradeEntry(searchParams: URLSearchParams): UpgradeEntry {
+  return {
+    isConfirming: searchParams.get(UPGRADE_CONFIRMATION_PARAM) === 'true',
+    requestedPlan: searchParams.get(UPGRADE_PLAN_PARAM) || null
+  };
+}
+
 /**
  * Strips the upgrade params from the address bar with shallow routing, so a refresh doesn't
  * reopen the modal. This leaves `page.url` untouched — SvelteKit only updates it on a real
@@ -78,6 +92,14 @@ export function clearUpgradeSearchParams() {
 
   url.searchParams.delete(UPGRADE_PARAM);
   url.searchParams.delete(UPGRADE_CONFIRMATION_PARAM);
+  url.searchParams.delete(UPGRADE_PLAN_PARAM);
 
-  replaceState(resolve(`${url.pathname}${url.search}`, {}), page.state);
+  const target = resolve(`${url.pathname}${url.search}`, {});
+
+  try {
+    replaceState(target, page.state);
+  } catch {
+    // SvelteKit refuses replaceState until its client router starts, which is one macrotask after hydration.
+    setTimeout(() => replaceState(target, page.state));
+  }
 }

@@ -35,7 +35,7 @@
     backHref: string;
     initialDesign: CertificateDesign;
     onSave: (design: CertificateDesign) => Promise<boolean>;
-    isFreePlan: boolean;
+    locked: boolean;
     sampleData?: Partial<CertificateRenderData>;
     onDownloadPdf?: () => Promise<void>;
     onDownloadPng?: () => Promise<void>;
@@ -50,7 +50,7 @@
     backHref,
     initialDesign,
     onSave,
-    isFreePlan,
+    locked,
     sampleData,
     onDownloadPdf,
     onDownloadPng,
@@ -207,7 +207,7 @@
     isDirty={store.isDirty}
     isSaving={store.isSaving}
     isSignatureUploading={store.isSignatureUploading}
-    {isFreePlan}
+    {locked}
     onSave={() => store.save()}
     onDiscard={() => store.reset()}
   />
@@ -292,20 +292,16 @@
         {#if store.activePanel === 'templates'}
           <TemplatesPanel
             value={store.draft.templateId}
-            disabled={isFreePlan}
+            disabled={locked}
             onSelect={(id: CertificateTemplateId) => store.setTemplate(id)}
           />
         {:else if store.activePanel === 'content'}
-          <ContentPanel {store} disabled={isFreePlan} {verifiable} />
+          <ContentPanel {store} disabled={locked} {verifiable} />
         {:else if store.activePanel === 'colors'}
-          <ColorsPanel
-            value={store.draft.accentColor}
-            disabled={isFreePlan}
-            onSelect={(color) => store.setAccent(color)}
-          />
+          <ColorsPanel value={store.draft.accentColor} disabled={locked} onSelect={(color) => store.setAccent(color)} />
         {:else if store.activePanel === 'export'}
           <ExportPanel
-            disabled={isFreePlan}
+            disabled={locked}
             onDownloadPdf={handleDownloadPdfExport}
             onDownloadPng={handleDownloadPngExport}
             onPrint={handlePrintExport}

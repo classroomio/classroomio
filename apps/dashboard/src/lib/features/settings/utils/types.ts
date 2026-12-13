@@ -33,6 +33,16 @@ export type BillingPortalAccess =
   | { status: 'forbidden' }
   | { status: 'no-customer' };
 
+export type PlanChangeAccess =
+  | { status: 'allowed'; subscriptionId: string; planName: string | null }
+  | { status: 'forbidden' }
+  | { status: 'no-subscription' };
+
+export type AddonCheckoutAccess =
+  | { status: 'allowed'; orgId: string; orgSlug: string; memberId: number }
+  | { status: 'forbidden' }
+  | { status: 'not-eligible' };
+
 export type TeamMemberStatusTab = 'all' | 'active' | 'pending';
 export type TeamMemberRoleFilter = 'all' | 'admin' | 'tutor';
 

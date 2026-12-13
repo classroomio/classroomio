@@ -20,7 +20,8 @@ import type { TCourseFormat } from '@cio/utils/constants/course-format';
 import { ZCourseCreate, ZCourseUpdate, type TCourseUpdate } from '@cio/utils/validation/course/course';
 import { DEFAULT_COMPLIANCE_SETTINGS } from '../utils/compliance-utils';
 import { syncProgressionAccessToCourse } from '../utils/progression-utils';
-import { currentOrg } from '$lib/utils/store/org';
+import { adjustOrgLimitUsage, currentOrg } from '$lib/utils/store/org';
+import { showLimitReachedPromptForError } from '$features/ui/utils/limit-reached-utils';
 import { get } from 'svelte/store';
 import { goto } from '$app/navigation';
 import { mapZodErrorsToTranslations } from '$lib/utils/validation';
@@ -547,6 +548,7 @@ export class CourseApi extends BaseApiWithErrors {
               : null;
 
           orgNavCountsApi.adjustCount('courses', 1);
+          adjustOrgLimitUsage('courses', 1);
 
           if (onCreated) {
             onCreated(newCourse.id, activityId);
@@ -561,6 +563,8 @@ export class CourseApi extends BaseApiWithErrors {
         }
       },
       onError: (result) => {
+        if (showLimitReachedPromptForError(result)) return;
+
         if (result.field) {
           this.errors[result.field] = result.message;
           snackbar.error(result.message);
@@ -670,7 +674,7 @@ export class CourseApi extends BaseApiWithErrors {
    * @param courseId Course ID
    * @returns The deleted course data or null on error
    */
-  async delete(courseId: string) {
+  async delete(courseId: string, options: { isTemplate?: boolean } = {}) {
     await this.execute<DeleteCourseRequest>({
       requestFn: () =>
         classroomio.course[':courseId'].$delete({
@@ -680,6 +684,7 @@ export class CourseApi extends BaseApiWithErrors {
       onSuccess: (response) => {
         coursesApi.removeCourseFromLists(courseId);
         orgNavCountsApi.adjustCount('courses', -1);
+        if (!options.isTemplate) adjustOrgLimitUsage('courses', -1);
         if (response.data) {
           snackbar.success('Course deleted successfully');
           this.success = true;
