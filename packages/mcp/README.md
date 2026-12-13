@@ -200,7 +200,7 @@ The tools act as the person who created the key, with the same permissions that 
 
 A signatory's `signatureUrl` must be an http or https URL; other schemes are rejected. `get_course_certificate` and `update_course_certificate` return effective settings: stored values with the dashboard's defaults filled in where nothing is stored (`isDownloadable` false, the default design, and so on).
 
-`update_course_certificate` is a partial update: fields you leave out keep their values, and `null` clears `deadline` or `emailMessage`. `design` is replaced as a whole object, so read it first and send the full design. `deadline` must be an ISO 8601 datetime with a timezone, for example `2026-12-31T23:59:59Z`. Like the dashboard, it needs a paid plan: on the Basic (free) plan it fails with 403 `UPGRADE_REQUIRED`.
+`update_course_certificate` is a partial update: fields you leave out keep their values, and `null` clears `deadline` or `emailMessage`. `design` is replaced as a whole object, so read it first and send the full design. `deadline` must be an ISO 8601 datetime with a timezone, for example `2026-12-31T23:59:59Z`. Like the dashboard, it needs a paid plan: on the Basic (free) plan it fails with 403 `UPGRADE_REQUIRED`. Setting or changing `expiresAfterMonths` (verifiable certificates with expiry) needs the Growth plan or higher (403 `UPGRADE_REQUIRED`, field `verifiableCertificates`); clearing it and saving the stored value again stay allowed.
 
 `list_course_certificates` lists the students who earned the course certificate, with when they earned it and when the certificate email was sent. It takes `page` and `limit` (default 20, max 100) and an optional `search` on name or email. `download_course_certificate` takes a `memberId` from that list and a `format` of `pdf` (default) or `png`.
 
@@ -244,7 +244,7 @@ SCORM activity and package tools:
 - `create_courses_from_scorm_packages`
 - `upload_scorm_package` (local server only: reads a ZIP from your computer, uploads it and starts processing)
 
-The activity tools call `/public-api/v1/courses/:id/activities/**` and the package tools `/public-api/v1/scorm-packages/**`, with the key's `course:read` (reads) and `course:write` (everything else) scopes; the results tools use `course:member:read` and `course:member:write` because they return student names and emails. Authoring needs a paid plan; reads, results, reset and delete do not. `create_course` with `format: "single_activity"` starts a SCORM course. Launching and playing a package is interactive and has no tool.
+The activity tools call `/public-api/v1/courses/:id/activities/**` and the package tools `/public-api/v1/scorm-packages/**`, with the key's `course:read` (reads) and `course:write` (everything else) scopes; the results tools use `course:member:read` and `course:member:write` because they return student names and emails. Authoring (creating, changing or attaching packages and activities, and creating courses from packages) needs the Growth plan or higher, or an Early Adopter, Scale or Enterprise plan, and fails with 403 `UPGRADE_REQUIRED` (field `scorm`) otherwise; reads, results, reset and delete do not. `create_course` with `format: "single_activity"` starts a SCORM course. Launching and playing a package is interactive and has no tool.
 
 - Upload a package with `create_scorm_package_upload`, PUT the ZIP to the returned URL, call `process_scorm_package_version`, then poll `get_scorm_package` until the version is `ready`.
 - `update_course_activity_settings` replaces every setting; a field left out returns to its default.
@@ -344,7 +344,7 @@ They call `/public-api/v1/course-templates` and `/public-api/v1/courses/:id/temp
 
 `list_course_templates` returns the organization's own templates first, then the curated global ones. Pass `source` (`all`, `org` or `global`) to narrow it; it takes `page` and `limit` (default 20, max 100) and returns `{ data, pagination }`. `get_course_template` returns the outline, item counts and the settings a new course starts with.
 
-`create_course_from_template` copies the template's content and settings into a new unpublished course and adds the key creator to it as a tutor. `save_course_as_template` copies a course into a new unpublished template and leaves the course unchanged. It counts against the plan's template limit (Basic 1, Early Adopter 25, Enterprise unlimited) and fails with 403 `UPGRADE_REQUIRED` once that is reached.
+`create_course_from_template` copies the template's content and settings into a new unpublished course and adds the key creator to it as a tutor. `save_course_as_template` copies a course into a new unpublished template and leaves the course unchanged. It counts against the plan's template limit (Basic 1, Early Adopter 25, Starter, Growth, Scale and Enterprise unlimited) and fails with 403 `UPGRADE_REQUIRED` once that is reached.
 
 What the tools cover compared with the dashboard:
 
@@ -481,7 +481,7 @@ Organization tools call `GET` and `PATCH /public-api/v1/organization` with the `
 LMS customization tools call `GET` and `PATCH /public-api/v1/organization/customization` with the same scopes and the same org admin rule, matching the dashboard's Customize LMS page:
 
 - `get_organization_customization` returns `dashboard` (`community`, `exercise`, `bannerImage`, `bannerText`), `course` (`newsfeed`, `grading`), `apps` (`comments`) and `auth` (`backgroundImage`), with defaults filled in. Unset images are `null`.
-- `update_organization_customization` takes any of those fields. Omitted fields keep their values. Images must be http(s) URLs, and `null` removes one. Setting `auth.backgroundImage` needs a paid plan or a self-hosted install (403 `UPGRADE_REQUIRED` otherwise); removing it doesn't. The language settings on that page aren't included.
+- `update_organization_customization` takes any of those fields. Omitted fields keep their values. Images must be http(s) URLs, and `null` removes one. Setting `auth.backgroundImage` needs the Starter plan or higher, or a self-hosted install (403 `UPGRADE_REQUIRED`, field `customBranding`, otherwise); removing it doesn't. The language settings on that page aren't included.
 
 Email template tools act as the key creator, who must be an org admin, the same as the dashboard's Emails settings page:
 
@@ -494,8 +494,8 @@ Email template tools act as the key creator, who must be an org admin, the same 
 Domain tools act as the key creator, who must be an org admin, the same as the dashboard's Domains settings page:
 
 - `get_domain` returns the subdomain (`siteName`), the site URL, the favicon and the connected custom domain with its last known `verified` state.
-- `update_domain` changes `siteName` and/or `favicon` (`null` falls back to the logo). A new subdomain breaks every link to the old one.
-- `connect_custom_domain` takes `hostname` and returns the DNS records to add. On ClassroomIO Cloud it needs a paid plan (403 `UPGRADE_REQUIRED`); self-hosted instances have no plan limit but return 409 `CUSTOM_DOMAIN_UNAVAILABLE` until Approximated is configured. To switch domains, remove the current one first.
+- `update_domain` changes `siteName` and/or `favicon` (`null` falls back to the logo). A new subdomain breaks every link to the old one. Setting a favicon needs the Starter plan or higher (403 `UPGRADE_REQUIRED`, field `customBranding`); clearing it does not.
+- `connect_custom_domain` takes `hostname` and returns the DNS records to add. On ClassroomIO Cloud it needs the Growth plan or higher (403 `UPGRADE_REQUIRED`); Early Adopter orgs keep access; self-hosted instances have no plan limit but return 409 `CUSTOM_DOMAIN_UNAVAILABLE` until Approximated is configured. To switch domains, remove the current one first.
 - `refresh_custom_domain` checks DNS and SSL again; `remove_custom_domain` disconnects the domain on any plan. Both act only on the organization's own connected domain.
 
 Analytics read tools are read-only, cost no credits, and act as the key creator. They mirror the **Analytics** menu in the dashboard: each tool is named after the page it reads.

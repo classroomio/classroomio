@@ -1,14 +1,10 @@
 import type { TPublicApiUpdateOrganizationCustomization } from '@cio/utils/validation/public-api';
 
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
-import {
-  getActiveOrganizationPlan,
-  getOrganizationById,
-  lockOrganizationForUpdate
-} from '@cio/db/queries/organization';
+import { getOrganizationById, lockOrganizationForUpdate } from '@cio/db/queries/organization';
 import { DEFAULT_ORG_CUSTOMIZATION } from '@cio/utils/constants';
-import { canUseBasicAuthSettings } from '@cio/utils/plans';
-import { env } from '@cio/core/config/env';
+import { PLAN_FEATURE } from '@cio/utils/plans';
+import { assertOrgPlanFeature } from '@cio/core/services/organization/plan-features';
 import { updateOrg } from '@api/services/organization';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { assertOrgAdmin } from '../shared';
@@ -51,13 +47,12 @@ async function getStoredCustomization(orgId: string, dbClient: DbOrTxClient = db
   return withDefaults(organization.customization);
 }
 
-/** The dashboard locks the login background on the free plan; this is the server-side twin. */
 async function assertLoginBackgroundEntitlement(orgId: string) {
-  const activePlan = await getActiveOrganizationPlan(orgId);
-
-  if (!canUseBasicAuthSettings(activePlan?.planName, env.PUBLIC_IS_SELFHOSTED === 'true')) {
-    throw new AppError('A login background image requires a paid plan', ErrorCodes.UPGRADE_REQUIRED, 403);
-  }
+  await assertOrgPlanFeature(
+    orgId,
+    PLAN_FEATURE.CUSTOM_BRANDING,
+    'A login background image requires the Starter plan or higher'
+  );
 }
 
 export async function getPublicApiOrganizationCustomizationService(orgId: string, actorId: string | null) {
