@@ -96,7 +96,9 @@
 </svelte:head>
 
 <div class="bg-white">
-  <Navigation stars={data.stars} />
+  <div class="sticky top-0 z-50">
+    <Navigation stars={data.stars} />
+  </div>
 
   {#if page.status === 404}
     <NotFound className="mt-5" />

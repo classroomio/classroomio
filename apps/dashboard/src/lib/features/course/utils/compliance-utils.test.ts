@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  getLearnerComplianceLine,
+  getStudentCourseProgressPercent,
   shouldShowStudentCourseComplianceStatusBadge,
   getStudentCourseComplianceStatusKey,
   isComplianceCycleComplete,
@@ -58,5 +60,80 @@ describe('isComplianceCycleComplete', () => {
 
     expect(isStudentCourseComplete(validCourse)).toBe(true);
     expect(isStudentCourseComplete(makeCourse({ complianceStatus: 'expiring_soon' }))).toBe(false);
+  });
+});
+
+describe('getStudentCourseProgressPercent with activities', () => {
+  it('ignores missing activity fields for courses without packages', () => {
+    const course = {
+      type: 'SELF_PACED',
+      lessonCount: 4,
+      progressRate: 2,
+      exerciseCount: 2,
+      exercisesCompleted: 1
+    } as Parameters<typeof getStudentCourseProgressPercent>[0];
+
+    expect(getStudentCourseProgressPercent(course)).toBe(50);
+  });
+
+  it('counts packages alongside lessons and exercises', () => {
+    const course = {
+      type: 'SELF_PACED',
+      lessonCount: 2,
+      progressRate: 2,
+      exerciseCount: 0,
+      exercisesCompleted: 0,
+      activityCount: 2,
+      activitiesCompleted: 1
+    } as Parameters<typeof getStudentCourseProgressPercent>[0];
+
+    expect(getStudentCourseProgressPercent(course)).toBe(75);
+    expect(isStudentCourseComplete(course)).toBe(false);
+  });
+
+  it('reaches full progress only when every package is done', () => {
+    const course = {
+      type: 'SELF_PACED',
+      lessonCount: 1,
+      progressRate: 1,
+      exerciseCount: 0,
+      exercisesCompleted: 0,
+      activityCount: 1,
+      activitiesCompleted: 1
+    } as Parameters<typeof getStudentCourseProgressPercent>[0];
+
+    expect(getStudentCourseProgressPercent(course)).toBe(100);
+  });
+});
+
+describe('getLearnerComplianceLine', () => {
+  const formatters = {
+    formatDate: (value: string) => value.slice(0, 10),
+    translate: (key: string, values?: Record<string, string | number>) =>
+      `${key.split('.').pop()}:${Object.values(values ?? {}).join(',')}`
+  };
+
+  it('falls back to the due date for an expiring record without a validity date', () => {
+    const dueDate = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString();
+    const line = getLearnerComplianceLine(
+      { status: 'expiring_soon', dueDate, validUntil: null },
+      0,
+      new Date(),
+      formatters
+    );
+
+    expect(line).toBe(`due:${dueDate.slice(0, 10)} · days_left:3`);
+  });
+
+  it('shows the validity date and days left when the record has one', () => {
+    const validUntil = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString();
+    const line = getLearnerComplianceLine(
+      { status: 'expiring_soon', dueDate: null, validUntil },
+      0,
+      new Date(),
+      formatters
+    );
+
+    expect(line).toBe(`valid_until:${validUntil.slice(0, 10)} · days_left:2`);
   });
 });

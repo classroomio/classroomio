@@ -11,12 +11,14 @@
   import LearningPathCard from '../learning-path-card.svelte';
   import EditableLandingSection from '../editable-section.svelte';
   import LandingThemeScope from '../landing-theme-scope.svelte';
+  import LandingCardGrid from '../landing-card-grid.svelte';
   import { Button } from '../../../base/button';
   import {
     getCourseTypeLandingMeta,
     defaultLessonsLabel,
     defaultExercisesLabel,
-    isFeaturedCourseShown
+    isFeaturedCourseShown,
+    getSingleActivityCourseSummary
   } from '../landing-page-utils';
 
   let {
@@ -41,11 +43,15 @@
   }: OrgLandingPageProps = $props();
 
   const featured = $derived(isFeaturedCourseShown(featuredCourse) ? courses[0] : undefined);
+  const featuredSummary = $derived(featured ? getSingleActivityCourseSummary(featured, labels) : undefined);
   const featuredTypeMeta = $derived(featured ? getCourseTypeLandingMeta(featured) : undefined);
   const remainingCourses = $derived(courses.slice(1));
 
   const resolvedLessonsLabel = $derived(labels?.lessonsLabel ?? defaultLessonsLabel);
   const resolvedExercisesLabel = $derived(labels?.exercisesLabel ?? defaultExercisesLabel);
+  const resolvedActivitiesLabel = $derived(
+    labels?.activitiesLabel ?? ((count: number) => `${count} ${count === 1 ? 'activity' : 'activities'}`)
+  );
 
   function formatCost(cost?: number, currency = 'USD'): string {
     if (!cost) return labels?.freeLabel ?? 'Free';
@@ -67,36 +73,38 @@
     </VibrantHero>
 
     {#if learningPaths && learningPaths.length > 0}
-      <section id="learning-paths" class="ui:px-6 ui:md:px-8 ui:py-24 ui:md:py-28 ui:bg-[var(--landing-bg)]">
-        <div class="ui:max-w-[1320px] ui:mx-auto">
-          <div class="ui:flex ui:flex-col ui:md:flex-row ui:md:items-end ui:justify-between ui:gap-6 ui:mb-12">
-            <div>
-              <h2
-                class="ui:text-4xl ui:md:text-5xl ui:font-medium ui:tracking-tight ui:m-0 ui:text-[var(--landing-fg)] ui:max-w-2xl"
-                style="line-height: 1.05; letter-spacing: -0.025em;"
-              >
-                {labels?.learningPathsHeading ?? 'Learning Paths'}
-              </h2>
+      <EditableLandingSection sectionKey="learningPaths">
+        <section id="learning-paths" class="ui:px-6 ui:md:px-8 ui:py-24 ui:md:py-28 ui:bg-[var(--landing-bg)]">
+          <div class="ui:max-w-[1320px] ui:mx-auto">
+            <div class="ui:flex ui:flex-col ui:md:flex-row ui:md:items-end ui:justify-between ui:gap-6 ui:mb-12">
+              <div>
+                <h2
+                  class="ui:text-4xl ui:md:text-5xl ui:font-medium ui:tracking-tight ui:m-0 ui:text-[var(--landing-fg)] ui:max-w-2xl"
+                  style="line-height: 1.05; letter-spacing: -0.025em;"
+                >
+                  {labels?.learningPathsHeading ?? 'Learning Paths'}
+                </h2>
+              </div>
+              {#if hasMoreLearningPaths}
+                <Button
+                  href={disableCourseLinks ? undefined : '/learning-paths'}
+                  variant="outline"
+                  class="ui:rounded-md ui:px-5 ui:py-2.5 ui:font-medium ui:border-[var(--landing-border)] ui:text-[var(--landing-fg)] ui:hover:bg-[var(--landing-card-soft)]"
+                  disabled={disableCourseLinks}
+                >
+                  {labels?.browseLearningPathsLabel ?? 'Browse all →'}
+                </Button>
+              {/if}
             </div>
-            {#if hasMoreLearningPaths}
-              <Button
-                href={disableCourseLinks ? undefined : '/learning-paths'}
-                variant="outline"
-                class="ui:rounded-md ui:px-5 ui:py-2.5 ui:font-medium ui:border-[var(--landing-border)] ui:text-[var(--landing-fg)] ui:hover:bg-[var(--landing-card-soft)]"
-                disabled={disableCourseLinks}
-              >
-                {labels?.browseLearningPathsLabel ?? 'Browse all →'}
-              </Button>
-            {/if}
-          </div>
 
-          <div class="ui:grid ui:grid-cols-1 ui:md:grid-cols-2 ui:lg:grid-cols-3 ui:gap-5">
-            {#each learningPaths as path (path.id)}
-              <LearningPathCard {path} {disableCourseLinks} {labels} />
-            {/each}
+            <LandingCardGrid count={learningPaths.length} gapClass="ui:gap-5">
+              {#each learningPaths as path (path.id)}
+                <LearningPathCard {path} {disableCourseLinks} {labels} />
+              {/each}
+            </LandingCardGrid>
           </div>
-        </div>
-      </section>
+        </section>
+      </EditableLandingSection>
     {/if}
 
     <EditableLandingSection sectionKey="courses">
@@ -134,12 +142,20 @@
                   <div
                     class="ui:flex ui:flex-wrap ui:items-center ui:gap-x-5 ui:gap-y-2 ui:text-[14.5px] ui:mb-8 ui:opacity-85"
                   >
-                    {#if featured.lessonCount}
-                      <span>{resolvedLessonsLabel(featured.lessonCount)}</span>
-                    {/if}
-                    {#if featured.exerciseCount}
-                      <span aria-hidden="true">·</span>
-                      <span>{resolvedExercisesLabel(featured.exerciseCount)}</span>
+                    {#if featuredSummary}
+                      <span>{featuredSummary}</span>
+                    {:else}
+                      {#if featured.lessonCount}
+                        <span>{resolvedLessonsLabel(featured.lessonCount)}</span>
+                      {/if}
+                      {#if featured.exerciseCount}
+                        <span aria-hidden="true">·</span>
+                        <span>{resolvedExercisesLabel(featured.exerciseCount)}</span>
+                      {/if}
+                      {#if featured.activityCount}
+                        <span aria-hidden="true">·</span>
+                        <span>{resolvedActivitiesLabel(featured.activityCount)}</span>
+                      {/if}
                     {/if}
                     {#if featured.duration}
                       <span aria-hidden="true">·</span>
@@ -258,11 +274,11 @@
                 {/if}
               </div>
 
-              <div class="ui:grid ui:grid-cols-1 ui:md:grid-cols-2 ui:lg:grid-cols-3 ui:gap-5">
+              <LandingCardGrid count={catalogCourses.length} gapClass="ui:gap-5">
                 {#each catalogCourses as course, index (course.id)}
                   <VibrantCourseCard {course} {disableCourseLinks} {labels} />
                 {/each}
-              </div>
+              </LandingCardGrid>
             </div>
           </section>
         {/if}

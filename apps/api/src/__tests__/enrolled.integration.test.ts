@@ -39,12 +39,13 @@ type Row = [kind: string, name: string, completed: number, total: number, progre
  * exercise), Live (a live class with a lesson toggled off), Done (100% with
  * its completion recorded), Safety (compliance, 0% but compliant), Removed
  * (dropped from Data Science with its path grant still live). Paths: Basics
- * (Intro at 100% live progress but with no recorded completion, plus an
- * empty course that counts as done), an empty path, and Data Science (Excel
- * and Python) which she joins later. Never shown: a revoked grant, a deleted
- * course, a course that requires a path, another org's course and path, a
- * deleted path. A path course counts as done by its recorded completion, so
- * Basics shows 1 of 2 until Intro's completion is recorded.
+ * (Intro at 100% live progress but with no recorded completion, then an
+ * empty course that counts as done once Intro opens it), an empty path, and
+ * Data Science (Excel and Python) which she joins later. Never shown: a
+ * revoked grant, a deleted course, a course that requires a path, another
+ * org's course and path, a deleted path. A path course counts as done by its
+ * recorded completion, so Basics shows 0 of 2 until Intro's completion is
+ * recorded, and then 2 of 2.
  */
 async function seedScenario(tx: DbOrTxClient) {
   const ada = await insertProfile(tx, 'ada');
@@ -234,6 +235,8 @@ async function readFeed(
     status?: 'all' | 'not_started' | 'in_progress';
     kind?: 'all' | 'course' | 'learning_path';
     search?: string;
+    sort?: 'recent' | 'name' | 'progress' | 'enrolled';
+    order?: 'asc' | 'desc';
   } = {}
 ) {
   const { getEnrolled } = await import('@cio/db/queries/enrolled');
@@ -279,6 +282,10 @@ async function joinDataScience(tx: DbOrTxClient, scenario: Scenario) {
       { learningPathId: scenario.dataScience.pathId }
     );
   }
+}
+
+async function setPathPublished(tx: DbOrTxClient, pathId: string, isPublished: boolean) {
+  await tx.execute(sql`UPDATE learning_path SET is_published = ${isPublished} WHERE id = ${pathId}`);
 }
 
 describe.skipIf(!hasDatabase)('getEnrolled (database)', () => {
@@ -332,6 +339,60 @@ describe.skipIf(!hasDatabase)('getEnrolled (database)', () => {
     });
   }, 30000);
 
+  it('drops an unpublished path and the courses only it grants, keeping a course also held directly', async () => {
+    await withScenario(async (tx, scenario) => {
+      await joinDataScience(tx, scenario);
+      await setPathPublished(tx, scenario.dataScience.pathId, false);
+
+      const page = await readFeed(tx, scenario);
+
+      expect(toRows(page)).toEqual(outsideDataScience.filter((row) => row[1] !== 'Removed'));
+      expect(page.counts.byKind).toEqual({ course: 3, learningPath: 1 });
+    });
+  }, 30000);
+
+  it('brings an unpublished path and its courses back once it is published again', async () => {
+    await withScenario(async (tx, scenario) => {
+      await joinDataScience(tx, scenario);
+      const joined = toRows(await readFeed(tx, scenario));
+      await setPathPublished(tx, scenario.dataScience.pathId, false);
+      await setPathPublished(tx, scenario.dataScience.pathId, true);
+
+      const republished = toRows(await readFeed(tx, scenario));
+
+      expect(republished).toEqual(joined);
+      expect(republished.map((row) => row[1])).toContain('Data Science');
+    });
+  }, 30000);
+
+  it('shows a course shared with an unpublished path inside the published path that also holds it', async () => {
+    await withScenario(async (tx, scenario) => {
+      await joinDataScience(tx, scenario);
+      const pythonTrack = await insertPath(tx, scenario.orgId, 'Python track');
+      await addPathCourses(tx, pythonTrack.pathId, [scenario.courses.python.courseId]);
+      await joinPath(tx, pythonTrack.pathId, scenario.ada, '2026-09-29T00:00:00Z');
+      await insertGrant(
+        tx,
+        {
+          groupMemberId: scenario.members.python,
+          courseId: scenario.courses.python.courseId,
+          profileId: scenario.ada,
+          source: 'LEARNING_PATH',
+          grantedAt: '2026-09-29T00:00:00Z'
+        },
+        { learningPathId: pythonTrack.pathId }
+      );
+      await setPathPublished(tx, scenario.dataScience.pathId, false);
+
+      const rows = toRows(await readFeed(tx, scenario));
+      const names = rows.map((row) => row[1]);
+
+      expect(rows.find((row) => row[1] === 'Python track')).toEqual(['learning_path', 'Python track', 0, 1, 0, false]);
+      expect(names).not.toContain('Data Science');
+      expect(names).not.toContain('Python');
+    });
+  }, 30000);
+
   it('keeps finished-looking work in the feed until its completion is recorded', async () => {
     await withScenario(async (tx, scenario) => {
       await tx.execute(sql`UPDATE groupmember SET completed_at = NULL WHERE id = ${scenario.members.done}`);
@@ -351,9 +412,32 @@ describe.skipIf(!hasDatabase)('getEnrolled (database)', () => {
         'Removed'
       ]);
       expect(toRows(page).filter((row) => ['Basics', 'Done'].includes(row[1]))).toEqual([
-        ['learning_path', 'Basics', 1, 2, 50, false],
+        ['learning_path', 'Basics', 0, 2, 0, false],
         ['course', 'Done', 2, 2, 100, false]
       ]);
+
+      await recordCourseCompletion(tx, scenario.members.intro, '2026-09-10T00:00:00Z');
+      const recorded = await readFeed(tx, scenario);
+
+      expect(toRows(recorded).find((row) => row[1] === 'Basics')).toEqual([
+        'learning_path',
+        'Basics',
+        2,
+        2,
+        100,
+        false
+      ]);
+    });
+  }, 30000);
+
+  it('leaves an unpublished course out of a path count', async () => {
+    await withScenario(async (tx, scenario) => {
+      await tx.execute(sql`UPDATE course SET is_published = false WHERE id = ${scenario.courses.python.courseId}`);
+      await joinDataScience(tx, scenario);
+
+      const dataScience = toRows(await readFeed(tx, scenario)).find((row) => row[1] === 'Data Science');
+
+      expect(dataScience?.slice(2, 4)).toEqual([0, 1]);
     });
   }, 30000);
 
@@ -456,6 +540,82 @@ describe.skipIf(!hasDatabase)('getEnrolled (database)', () => {
         5,
         { byStatus: { notStarted: 2, inProgress: 3 }, byKind: { course: 4, learningPath: 1 } }
       ]);
+    });
+  }, 30000);
+
+  it('sorts on the server by each key and direction, with untouched work last by recent activity', async () => {
+    await withScenario(async (tx, scenario) => {
+      const names = async (sort: 'recent' | 'name' | 'progress' | 'enrolled', order?: 'asc' | 'desc') =>
+        toRows(await readFeed(tx, scenario, { sort, order })).map((row) => row[1]);
+
+      // Figma 40% (29 Sep), Excel 80% (18 Sep), Live 33% (6 Sep); Empty path (joined 20 Sep) and Removed
+      // (granted 1 Apr) are untouched.
+      expect(await names('recent')).toEqual(['Figma', 'Excel', 'Live', 'Empty path', 'Removed']);
+      expect(await names('recent', 'asc')).toEqual(['Live', 'Excel', 'Figma', 'Empty path', 'Removed']);
+      expect(await names('name')).toEqual(['Empty path', 'Excel', 'Figma', 'Live', 'Removed']);
+      expect(await names('name', 'desc')).toEqual(['Removed', 'Live', 'Figma', 'Excel', 'Empty path']);
+      expect(await names('progress')).toEqual(['Excel', 'Figma', 'Live', 'Empty path', 'Removed']);
+      expect(await names('progress', 'asc')).toEqual(['Empty path', 'Removed', 'Live', 'Figma', 'Excel']);
+      expect(await names('enrolled')).toEqual(['Empty path', 'Removed', 'Live', 'Figma', 'Excel']);
+      expect(await names('enrolled', 'asc')).toEqual(['Excel', 'Figma', 'Live', 'Removed', 'Empty path']);
+    });
+  }, 30000);
+
+  it('sorts names without regard to case and finds a folded course through its path title', async () => {
+    await withScenario(async (tx, scenario) => {
+      await tx.execute(sql`UPDATE course SET title = 'apple' WHERE id = ${scenario.courses.figma.courseId}`);
+      await joinDataScience(tx, scenario);
+
+      const page = await readFeed(tx, scenario, { sort: 'name' });
+
+      expect(toRows(page).map((row) => row[1])).toEqual(['apple', 'Data Science', 'Empty path', 'Live', 'Removed']);
+    });
+  }, 30000);
+
+  it('never lists finished work and keeps totals and counts, whatever the sort', async () => {
+    await withScenario(async (tx, scenario) => {
+      const unsorted = await readFeed(tx, scenario);
+
+      for (const sort of ['recent', 'name', 'progress', 'enrolled'] as const) {
+        for (const order of ['asc', 'desc'] as const) {
+          const page = await readFeed(tx, scenario, { sort, order });
+          const listed = toRows(page).map((row) => row[1]);
+
+          expect(listed).not.toContain('Done');
+          expect(listed).not.toContain('Basics');
+          expect(listed).not.toContain('Safety');
+          expect([page.total, page.counts]).toEqual([unsorted.total, unsorted.counts]);
+        }
+      }
+    });
+  }, 60000);
+
+  it('pages every sort without gaps or repeats, ties included', async () => {
+    await withScenario(async (tx, scenario) => {
+      for (const sort of ['recent', 'name', 'progress', 'enrolled'] as const) {
+        for (const order of ['asc', 'desc'] as const) {
+          const whole = toRows(await readFeed(tx, scenario, { sort, order }));
+          const paged: Row[] = [];
+          for (const pageNumber of [1, 2, 3]) {
+            paged.push(...toRows(await readFeed(tx, scenario, { sort, order, page: pageNumber, limit: 2 })));
+          }
+
+          expect([sort, order, paged]).toEqual([sort, order, whole]);
+        }
+      }
+    });
+  }, 60000);
+
+  it('combines sort with status, kind and search', async () => {
+    await withScenario(async (tx, scenario) => {
+      const inProgressByName = await readFeed(tx, scenario, { status: 'in_progress', sort: 'name' });
+      expect(toRows(inProgressByName).map((row) => row[1])).toEqual(['Excel', 'Figma', 'Live']);
+
+      const coursesByProgress = await readFeed(tx, scenario, { kind: 'course', sort: 'progress', order: 'asc' });
+      expect(toRows(coursesByProgress).map((row) => row[1])).toEqual(['Removed', 'Live', 'Figma', 'Excel']);
+
+      const searchedByEnrollment = await readFeed(tx, scenario, { search: 'e', sort: 'enrolled', order: 'asc' });
+      expect(toRows(searchedByEnrollment).map((row) => row[1])).toEqual(['Excel', 'Live', 'Removed', 'Empty path']);
     });
   }, 30000);
 });

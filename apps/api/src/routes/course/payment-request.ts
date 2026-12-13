@@ -4,7 +4,25 @@ import { handleError } from '@api/utils/errors';
 import { z } from 'zod';
 import { invalidCourseIdHook } from '@api/utils/id-validation';
 import { zValidator } from '@hono/zod-validator';
+import { createRateLimiter } from '@api/middlewares/rate-limiter';
+import { extractClientIp } from '@api/utils/redis/key-generators';
 import { ZUuid } from '@cio/utils/validation';
+
+const paymentRequestIpRateLimit = createRateLimiter({
+  windowMs: 60 * 60 * 1000,
+  maxRequests: 5,
+  message: 'Too many payment requests. Please try again later.',
+  failClosed: true,
+  keyGenerator: (c) => `payment-request:ip:${extractClientIp(c)}:${c.req.param('courseId')?.toLowerCase()}`
+});
+
+const paymentRequestCourseRateLimit = createRateLimiter({
+  windowMs: 60 * 60 * 1000,
+  maxRequests: 30,
+  message: 'Too many payment requests for this course. Please try again later.',
+  failClosed: true,
+  keyGenerator: (c) => `payment-request:course:${c.req.param('courseId')?.toLowerCase()}`
+});
 
 const ZPaymentRequestParam = z.object({ courseId: ZUuid });
 
@@ -21,6 +39,8 @@ export const paymentRequestRouter = new Hono()
    */
   .post(
     '/',
+    paymentRequestIpRateLimit,
+    paymentRequestCourseRateLimit,
     zValidator('param', ZPaymentRequestParam, invalidCourseIdHook),
     zValidator('json', ZPaymentRequest),
     async (c) => {

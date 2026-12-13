@@ -1,6 +1,7 @@
 import * as z from 'zod';
 
 import { containsDisallowedHrefs, isAllowedHref } from '../shared';
+import { ZHeroVideo } from '../media/hero-video';
 
 export const ZLandingPageReview = z.object({
   id: z.number(),
@@ -47,6 +48,7 @@ export const ZLandingPage = z
     title: z.string().max(255).optional(),
     description: z.string().max(20000).optional(),
     showDescription: z.boolean().optional(),
+    heroVideo: ZHeroVideo.nullable().optional(),
 
     // Requirements section (course parity: rich HTML + show toggle)
     requirements: z.string().max(20000).optional(),

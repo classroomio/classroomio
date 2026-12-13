@@ -28,6 +28,7 @@ vi.mock('@db/queries', async () => {
     getCourseOrganizationId: mocks.getCourseOrganizationId,
     getCourseSectionsByCourseId: vi.fn().mockResolvedValue([]),
     getExercisesByCourseId: vi.fn().mockResolvedValue([]),
+    getActivitiesByCourseId: vi.fn().mockResolvedValue([]),
     getLessonsByCourseId: vi.fn().mockResolvedValue([]),
     getQuestionsByExerciseIds: vi.fn().mockResolvedValue([]),
     listGlobalTemplateCards: mocks.listGlobalTemplateCards,

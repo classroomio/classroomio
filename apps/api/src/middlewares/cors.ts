@@ -4,7 +4,7 @@ import { resolveTrustedBrowserOriginForCors } from '@api/utils/origins';
 const sharedCorsOptions = {
   allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowHeaders: ['Content-Type', 'Authorization', 'Cio-org-id', 'Cio-invite-token'],
-  exposeHeaders: ['Content-Length', 'X-Kuma-Revision'],
+  exposeHeaders: ['Content-Length', 'X-Kuma-Revision', 'Retry-After', 'X-RateLimit-Scope'],
   maxAge: 600
 };
 
@@ -83,8 +83,21 @@ export function isUserContentPath(path: string): boolean {
   return path.startsWith(USER_CONTENT_PATH_PREFIX);
 }
 
+const HLS_PATH_TOKEN_PATTERN = /^\/hls\/[^/]+\/t\/[^/]+\//;
+
+/**
+ * HLS requests that carry their own signed token in the path. They need no cookies or session, so any origin may
+ * call them and they skip the session lookup and the shared per-IP rate limit.
+ */
+export function isHlsPathTokenPath(path: string): boolean {
+  return HLS_PATH_TOKEN_PATTERN.test(path);
+}
+
 export function isPublicCorsPath(path: string): boolean {
   return (
-    PUBLIC_CORS_PATH_PREFIXES.some((prefix) => path.startsWith(prefix)) || isPublicOAuthPath(path) || isMcpPath(path)
+    PUBLIC_CORS_PATH_PREFIXES.some((prefix) => path.startsWith(prefix)) ||
+    isPublicOAuthPath(path) ||
+    isMcpPath(path) ||
+    isHlsPathTokenPath(path)
   );
 }

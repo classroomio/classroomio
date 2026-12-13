@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { db } from '@cio/db/drizzle';
 import * as schema from '@cio/db/schema';
 import type { AiTutorSettings } from '@cio/ai-assistant';
+import { ContentType } from '@cio/utils/constants';
 
 import { getLesson } from '@cio/core/services/lesson/lesson';
 import { getLessonNoteHtml } from '@cio/core/services/block/block-text';
@@ -14,9 +15,14 @@ import { getLearnerPathSummaries } from '@cio/db/queries/learning-path/journey';
 import { summarizeJourney } from '@api/services/learning-path/journey';
 import { getCourseOutlineSummary } from '@cio/core/services/course/outline';
 import { getStudentSubmissionReview } from '@api/services/submission/student-submission';
+import { assertEnrolledStudentContentAccess } from '@api/services/course/access';
 import { AppError } from '@api/utils/errors';
 import { AgentEvent, trackAgentEvent } from '@cio/core/utils/tinybird';
-import { verifyExerciseBelongsToCourse, verifyLessonBelongsToCourse } from '@cio/core/services/agent/chat-context';
+import {
+  verifyActivityBelongsToCourse,
+  verifyExerciseBelongsToCourse,
+  verifyLessonBelongsToCourse
+} from '@cio/core/services/agent/chat-context';
 
 /**
  * Student agent tools — read-only, course-scoped.
@@ -27,6 +33,28 @@ import { verifyExerciseBelongsToCourse, verifyLessonBelongsToCourse } from '@cio
  */
 
 const SEARCH_SNIPPET_RADIUS = 80;
+
+type TStudentContentType = ContentType.Lesson | ContentType.Exercise | ContentType.Activity;
+
+/** Keeps the matches the learner may open, in their original order. */
+async function filterAccessibleContent<T extends { id: string }>(
+  courseId: string,
+  profileId: string,
+  type: TStudentContentType,
+  items: T[]
+): Promise<T[]> {
+  const accessible: T[] = [];
+  for (const item of items) {
+    try {
+      await assertEnrolledStudentContentAccess({ courseId, profileId, contentId: item.id, type });
+      accessible.push(item);
+    } catch {
+      continue;
+    }
+  }
+
+  return accessible;
+}
 
 function logToolEvent(
   phase: 'start' | 'success' | 'error',
@@ -144,7 +172,7 @@ export function buildStudentAgentTools(orgId: string, userId: string, courseId: 
   return {
     list_course_outline: tool({
       description:
-        'List the course outline in course order: sections with their lessons and exercises, and lessons or exercises outside any section in their place. The courseId is automatically scoped — do not pass it. Returns titles and ids only.',
+        'List the course outline in course order: sections with their lessons, exercises and activities, and lessons, exercises or activities outside any section in their place. The courseId is automatically scoped — do not pass it. Returns titles and ids only.',
       inputSchema: listCourseOutlineParam,
       execute: async () => {
         return executeStudentTool('list_course_outline', { orgId, userId, courseId }, async () => {
@@ -162,6 +190,12 @@ export function buildStudentAgentTools(orgId: string, userId: string, courseId: 
       execute: async (args) => {
         return executeStudentTool('read_lesson', { orgId, userId, courseId, args }, async () => {
           await verifyLessonBelongsToCourse(args.lessonId, courseId);
+          await assertEnrolledStudentContentAccess({
+            courseId,
+            profileId: userId,
+            contentId: args.lessonId,
+            type: ContentType.Lesson
+          });
           const lesson = await getLesson(args.lessonId);
           const content = await getLessonNoteHtml(args.lessonId, 'en');
 
@@ -182,6 +216,12 @@ export function buildStudentAgentTools(orgId: string, userId: string, courseId: 
       execute: async (args) => {
         return executeStudentTool('read_lesson_transcript', { orgId, userId, courseId, args }, async () => {
           await verifyLessonBelongsToCourse(args.lessonId, courseId);
+          await assertEnrolledStudentContentAccess({
+            courseId,
+            profileId: userId,
+            contentId: args.lessonId,
+            type: ContentType.Lesson
+          });
 
           return getLessonVideoTranscript(args.lessonId, orgId, { userId, courseId });
         });
@@ -195,6 +235,12 @@ export function buildStudentAgentTools(orgId: string, userId: string, courseId: 
       execute: async (args) => {
         return executeStudentTool('read_exercise', { orgId, userId, courseId, args }, async () => {
           await verifyExerciseBelongsToCourse(args.exerciseId, courseId);
+          await assertEnrolledStudentContentAccess({
+            courseId,
+            profileId: userId,
+            contentId: args.exerciseId,
+            type: ContentType.Exercise
+          });
           const exercise = await getExercise(args.exerciseId);
 
           const questions = (exercise.questions ?? []).map((q) =>
@@ -236,7 +282,7 @@ export function buildStudentAgentTools(orgId: string, userId: string, courseId: 
 
     search_course: tool({
       description:
-        'Search this course for lessons and exercises whose title or body contains the query. Returns up to `limit` ranked snippets with ids you can pass to read_lesson / read_exercise.',
+        'Search this course for lessons, exercises and activities whose title or body contains the query. Returns up to `limit` ranked snippets with ids you can pass to read_lesson / read_exercise. Activity results are informational only; there is no read tool for activities.',
       inputSchema: searchCourseParam,
       execute: async (args) => {
         return executeStudentTool('search_course', { orgId, userId, courseId, args }, async () => {
@@ -250,7 +296,7 @@ export function buildStudentAgentTools(orgId: string, userId: string, courseId: 
             WHERE bp.lesson_id = "lesson"."id"
           )`;
 
-          const [lessonMatches, exerciseMatches] = await Promise.all([
+          const [lessonMatches, exerciseMatches, activityMatches] = await Promise.all([
             db
               .select({
                 id: schema.lesson.id,
@@ -278,24 +324,51 @@ export function buildStudentAgentTools(orgId: string, userId: string, courseId: 
                   or(ilike(schema.exercise.title, pattern), ilike(schema.exercise.description, pattern))
                 )
               )
+              .limit(limit),
+            db
+              .select({
+                id: schema.courseActivity.id,
+                title: schema.courseActivity.title,
+                instructions: schema.courseActivity.instructions
+              })
+              .from(schema.courseActivity)
+              .where(
+                and(
+                  eq(schema.courseActivity.courseId, courseId),
+                  or(ilike(schema.courseActivity.title, pattern), ilike(schema.courseActivity.instructions, pattern))
+                )
+              )
               .limit(limit)
           ]);
 
-          const lessonsResult = lessonMatches.map((lm) => ({
+          const [accessibleLessonMatches, accessibleExerciseMatches, accessibleActivityMatches] = await Promise.all([
+            filterAccessibleContent(courseId, userId, ContentType.Lesson, lessonMatches),
+            filterAccessibleContent(courseId, userId, ContentType.Exercise, exerciseMatches),
+            filterAccessibleContent(courseId, userId, ContentType.Activity, activityMatches)
+          ]);
+
+          const lessonsResult = accessibleLessonMatches.map((lm) => ({
             type: 'lesson' as const,
             id: lm.id,
             title: lm.title,
             snippet: makeSnippet(lm.content ?? lm.title ?? '', args.query)
           }));
 
-          const exercisesResult = exerciseMatches.map((em) => ({
+          const exercisesResult = accessibleExerciseMatches.map((em) => ({
             type: 'exercise' as const,
             id: em.id,
             title: em.title,
             snippet: makeSnippet(em.description ?? em.title ?? '', args.query)
           }));
 
-          const merged = [...lessonsResult, ...exercisesResult].slice(0, limit);
+          const activitiesResult = accessibleActivityMatches.map((am) => ({
+            type: 'activity' as const,
+            id: am.id,
+            title: am.title,
+            snippet: makeSnippet(am.instructions ?? am.title ?? '', args.query)
+          }));
+
+          const merged = [...lessonsResult, ...exercisesResult, ...activitiesResult].slice(0, limit);
 
           return { query: args.query, results: merged };
         });
@@ -318,7 +391,7 @@ export function buildStudentAgentTools(orgId: string, userId: string, courseId: 
               order: course.order,
               isComplete: course.isComplete
             }));
-            const journey = summarizeJourney(courseProgress);
+            const journey = summarizeJourney(courseProgress, { memberCompleted: summary.memberStatus === 'COMPLETED' });
 
             return {
               pathId: summary.pathId,

@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { CourseItem, OrgLandingPageLabels } from '../types';
   import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
-  import { getCourseTypeLandingMeta } from '../landing-page-utils';
+  import { getCourseTypeLandingMeta, getOptionalCourseCoverImage } from '../landing-page-utils';
 
   interface Props {
     course: CourseItem;
@@ -12,6 +12,7 @@
   let { course, disableCourseLinks = false, labels }: Props = $props();
 
   const courseTypeMeta = $derived(getCourseTypeLandingMeta(course));
+  const cover = $derived(getOptionalCourseCoverImage(course));
 
   const href = $derived.by(() => {
     if (disableCourseLinks) return undefined;
@@ -35,8 +36,8 @@
   <div
     class="ui:relative ui:h-[200px] ui:bg-[var(--landing-card-soft)]/50 ui:border-b ui:border-[var(--landing-border)] ui:p-5 ui:overflow-hidden"
   >
-    {#if course.bannerImage}
-      <img src={course.bannerImage} alt="" class="ui:absolute ui:inset-0 ui:w-full ui:h-full ui:object-cover" />
+    {#if cover}
+      <img src={cover} alt="" class="ui:absolute ui:inset-0 ui:w-full ui:h-full ui:object-cover" />
     {/if}
     <div
       class="ui:relative ui:flex ui:items-start ui:justify-between"

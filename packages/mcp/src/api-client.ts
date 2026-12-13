@@ -6,14 +6,6 @@ import { pickTagColor } from '@cio/utils/validation/tag';
 import { ErrorCodes } from '@cio/utils/constants';
 import { ORG_ANALYTICS_PAGE } from '@cio/utils/constants/analytics-pages';
 
-import type {
-  TAddLearningPathCourse,
-  TCreateLearningPathInput,
-  TLandingPage,
-  TLearningPathCourseParam,
-  TLearningPathIdParam,
-  TReorderLearningPathCourses
-} from '@cio/utils/validation/learning-path';
 import type { McpServerConfig } from './config';
 import type {
   TPublicApiAttachLessonBlock,
@@ -44,6 +36,17 @@ import type {
   TPublicApiAddCourseMember,
   TPublicApiAddCourseToCohort,
   TPublicApiAssignAudienceCourses,
+  TPublicApiAttachCourseActivityPackage,
+  TPublicApiCourseActivityResultsExportQuery,
+  TPublicApiCourseActivityResultsQuery,
+  TPublicApiCreateCourseActivity,
+  TPublicApiCreateCoursesFromScormPackages,
+  TPublicApiCreateScormPackage,
+  TPublicApiCreateScormPackageVersion,
+  TPublicApiMakeScormPackageVersionCurrent,
+  TPublicApiScormPackagesQuery,
+  TPublicApiUpdateCourseActivity,
+  TPublicApiUpdateCourseActivitySettings,
   TPublicApiAudienceBulkStatus,
   TPublicApiAssignStudentsToCohort,
   TPublicApiAudienceQuery,
@@ -73,6 +76,8 @@ import type {
   TPublicApiRelatedCoursesQuery,
   TPublicApiRemindOverdueCohortGoals,
   TPublicApiSetFeaturedCourses,
+  TPublicApiSetFeaturedLearningPaths,
+  TPublicApiSetLandingHeroVideo,
   TPublicApiUpdateDomain,
   TPublicApiConnectCustomDomain,
   TPublicApiSetCourseLessonTranslation,
@@ -80,6 +85,9 @@ import type {
   TPublicApiUpdateCourseSettings,
   TPublicApiUpdateCourseLessonComment,
   TPublicApiUpdateCourseSection,
+  TPublicApiAssetThumbnails,
+  TPublicApiRegenerateThumbnailsResponse,
+  TPublicApiSelectAssetThumbnail,
   TPublicApiCreateAsset,
   TPublicApiCreateImageUpload,
   TPublicApiCreateDocumentUpload,
@@ -98,7 +106,9 @@ import type {
   TPublicApiCreateLesson,
   TPublicApiInviteStudentsToCohort,
   TPublicApiListCourseCertificatesQuery,
+  TPublicApiEnrolledQuery,
   TPublicApiPaginationQuery,
+  TPublicApiRevokeCohortInvite,
   TPublicApiSetCohortInviteLinkRevoked,
   TPublicApiSetCohortReaction,
   TPublicApiTeamQuery,
@@ -115,12 +125,25 @@ import type {
   TPublicApiUpdateCohortGoal,
   TPublicApiUpdateCohortMember,
   TPublicApiUpdateCohortNewsfeed,
+  TPublicApiCertificateMetadata,
+  TPublicApiRevokeCertificate,
   TPublicApiUpdateCourseCertificate,
   TPublicApiUpdateCourseMember,
   TPublicApiUpdateLesson,
   TPublicApiUpdateOrganization,
   TPublicApiUpdateOrganizationCustomization,
-  TPublicApiUpdateTeamMember
+  TPublicApiUpdateTeamMember,
+  TPublicApiAddLearningPathCourses,
+  TPublicApiAddLearningPathMembers,
+  TPublicApiAvailablePathCoursesQuery,
+  TPublicApiCreateLearningPath,
+  TPublicApiLearningPathsQuery,
+  TPublicApiListLearningPathCertificatesQuery,
+  TPublicApiPathMembersQuery,
+  TPublicApiReorderPathCourses,
+  TPublicApiSetLearningPathInviteLinkRevoked,
+  TPublicApiUpdateLearningPath,
+  TPublicApiUpdateLearningPathMemberRole
 } from '@cio/utils/validation/public-api';
 
 type ApiSuccess<T> = {
@@ -133,6 +156,9 @@ type ApiSuccess<T> = {
     totalPages: number;
   };
   meta?: unknown;
+  summary?: unknown;
+  enrolledTotal?: number;
+  counts?: unknown;
 };
 
 type ApiFailure = {
@@ -177,6 +203,8 @@ const toQuerySuffix = (query: Record<string, string | number | boolean | undefin
 
   return searchParams.toString() ? `?${searchParams.toString()}` : '';
 };
+
+const learningPathPath = (pathId: string) => `/public-api/v1/learning-paths/${encodeURIComponent(pathId)}`;
 
 const toAnalyticsQuerySuffix = (query: { include?: string[]; days?: number; limit?: number }) => {
   const searchParams = new URLSearchParams();
@@ -603,6 +631,13 @@ export class ClassroomIoApiClient {
     });
   }
 
+  async listCourseCertificateRequests(courseId: string, query: Partial<TPublicApiPaginationQuery> = {}) {
+    const querySuffix = toPageQuerySuffix(query);
+    return this.requestPaginated(`/public-api/v1/courses/${courseId}/certificate-requests${querySuffix}`, {
+      method: 'GET'
+    });
+  }
+
   async downloadCourseCertificate(courseId: string, memberId: string, format: TPublicApiCertificateFileFormat) {
     const response = await this.send(
       `/public-api/v1/courses/${courseId}/certificates/${memberId}/download?format=${format}`,
@@ -618,6 +653,34 @@ export class ClassroomIoApiClient {
     const mimeType = response.headers.get('content-type') ?? 'application/octet-stream';
 
     return { base64: bytes.toString('base64'), mimeType };
+  }
+
+  async verifyCertificate(code: string) {
+    return this.request(`/public-api/v1/certificates/verify/${encodeURIComponent(code)}`, { method: 'GET' });
+  }
+
+  async getCertificateDetails(courseId: string, certificateId: string) {
+    return this.request(`/public-api/v1/courses/${courseId}/certificates/${certificateId}`, { method: 'GET' });
+  }
+
+  async revokeCertificate(courseId: string, certificateId: string, payload: TPublicApiRevokeCertificate) {
+    return this.request(`/public-api/v1/courses/${courseId}/certificates/${certificateId}/revoke`, {
+      method: 'POST',
+      body: payload
+    });
+  }
+
+  async reinstateCertificate(courseId: string, certificateId: string) {
+    return this.request(`/public-api/v1/courses/${courseId}/certificates/${certificateId}/reinstate`, {
+      method: 'POST'
+    });
+  }
+
+  async updateCertificateMetadata(courseId: string, certificateId: string, payload: TPublicApiCertificateMetadata) {
+    return this.request(`/public-api/v1/courses/${courseId}/certificates/${certificateId}/metadata`, {
+      method: 'PUT',
+      body: payload
+    });
   }
 
   // ─── Course Sections, Lessons and Content (public API) ──────────────────
@@ -836,6 +899,17 @@ export class ClassroomIoApiClient {
 
   async setFeaturedCourses(payload: TPublicApiSetFeaturedCourses) {
     return this.request('/public-api/v1/organization/landing-page/featured-courses', { method: 'PUT', body: payload });
+  }
+
+  async setFeaturedLearningPaths(payload: TPublicApiSetFeaturedLearningPaths) {
+    return this.request('/public-api/v1/organization/landing-page/featured-learning-paths', {
+      method: 'PUT',
+      body: payload
+    });
+  }
+
+  async setLandingHeroVideo(payload: TPublicApiSetLandingHeroVideo) {
+    return this.request('/public-api/v1/organization/landing-page/hero-video', { method: 'PUT', body: payload });
   }
 
   async getDomain() {
@@ -1251,8 +1325,18 @@ export class ClassroomIoApiClient {
     return this.requestPaginated(`/public-api/v1/cohorts/my/goals${toPageQuerySuffix(query)}`, { method: 'GET' });
   }
 
+  async listMyEnrollments(query: Partial<TPublicApiEnrolledQuery> = {}) {
+    const json = await this.requestRaw(`/public-api/v1/enrolled${toQuerySuffix(query)}`, { method: 'GET' });
+
+    return { data: json.data, pagination: json.pagination, counts: json.counts };
+  }
+
   async inviteStudentsToCohort(cohortId: string, payload: TPublicApiInviteStudentsToCohort) {
     return this.request(`/public-api/v1/cohorts/${cohortId}/invite`, { method: 'POST', body: payload });
+  }
+
+  async revokeCohortInvite(cohortId: string, payload: TPublicApiRevokeCohortInvite) {
+    return this.request(`/public-api/v1/cohorts/${cohortId}/invite/revoke`, { method: 'POST', body: payload });
   }
 
   async assignStudentsToCohort(cohortId: string, payload: TPublicApiAssignStudentsToCohort) {
@@ -1368,48 +1452,133 @@ export class ClassroomIoApiClient {
     });
   }
 
-  // ─── Learning paths ─────────────────────────────────────────────────────
+  // ─── Learning paths (public API) ────────────────────────────────────────
 
-  async listOrgLearningPaths(query: { page?: number; limit?: number; search?: string } = {}) {
-    const searchParams = new URLSearchParams();
-    if (query.page !== undefined) searchParams.set('page', String(query.page));
-    if (query.limit !== undefined) searchParams.set('limit', String(query.limit));
-    if (query.search) searchParams.set('search', query.search);
-
-    const querySuffix = searchParams.toString() ? `?${searchParams.toString()}` : '';
-    return this.requestPaginated(`/learning-path${querySuffix}`, { method: 'GET' });
+  async listOrgLearningPaths(query: Partial<TPublicApiLearningPathsQuery> = {}) {
+    return this.requestPaginated(`/public-api/v1/learning-paths${toQuerySuffix(query)}`, { method: 'GET' });
   }
 
-  async getLearningPath(pathId: TLearningPathIdParam['pathId']) {
-    return this.request(`/learning-path/${encodeURIComponent(pathId)}`, { method: 'GET' });
+  async getLearningPath(pathId: string) {
+    return this.request(learningPathPath(pathId), { method: 'GET' });
   }
 
-  async createLearningPath(payload: TCreateLearningPathInput) {
-    return this.request('/learning-path', { method: 'POST', body: payload });
+  async createLearningPath(payload: TPublicApiCreateLearningPath) {
+    return this.request('/public-api/v1/learning-paths', { method: 'POST', body: payload });
   }
 
-  async addLearningPathCourses(pathId: TLearningPathIdParam['pathId'], payload: TAddLearningPathCourse) {
-    return this.request(`/learning-path/${encodeURIComponent(pathId)}/courses`, { method: 'POST', body: payload });
+  async updateLearningPath(pathId: string, payload: TPublicApiUpdateLearningPath) {
+    return this.request(learningPathPath(pathId), { method: 'PATCH', body: payload });
   }
 
-  async updateLearningPathLandingPage(pathId: TLearningPathIdParam['pathId'], payload: { landingPage: TLandingPage }) {
-    return this.request(`/learning-path/${encodeURIComponent(pathId)}`, { method: 'PUT', body: payload });
+  async updateLearningPathLandingPage(
+    pathId: string,
+    payload: Pick<TPublicApiUpdateLearningPath, 'landingPage' | 'heroVideo'>
+  ) {
+    return this.request(learningPathPath(pathId), { method: 'PATCH', body: payload });
   }
 
-  async reorderLearningPathCourses(pathId: TLearningPathIdParam['pathId'], payload: TReorderLearningPathCourses) {
-    return this.request(`/learning-path/${encodeURIComponent(pathId)}/courses/order`, {
-      method: 'PUT',
+  async deleteLearningPath(pathId: string) {
+    return this.request(learningPathPath(pathId), { method: 'DELETE' });
+  }
+
+  async listLearningPathAvailableCourses(pathId: string, query: Partial<TPublicApiAvailablePathCoursesQuery> = {}) {
+    return this.requestPaginated(`${learningPathPath(pathId)}/available-courses${toQuerySuffix(query)}`, {
+      method: 'GET'
+    });
+  }
+
+  async addLearningPathCourses(pathId: string, payload: TPublicApiAddLearningPathCourses) {
+    return this.request(`${learningPathPath(pathId)}/courses`, { method: 'POST', body: payload });
+  }
+
+  async reorderLearningPathCourses(pathId: string, payload: TPublicApiReorderPathCourses) {
+    return this.request(`${learningPathPath(pathId)}/courses/order`, { method: 'PUT', body: payload });
+  }
+
+  async removeLearningPathCourse(pathId: string, courseId: string) {
+    return this.request(`${learningPathPath(pathId)}/courses/${encodeURIComponent(courseId)}`, {
+      method: 'DELETE'
+    });
+  }
+
+  async listLearningPathMembers(pathId: string, query: Partial<TPublicApiPathMembersQuery> = {}) {
+    const json = await this.requestRaw(`${learningPathPath(pathId)}/members${toQuerySuffix(query)}`, {
+      method: 'GET'
+    });
+
+    return { data: json.data, pagination: json.pagination, enrolledTotal: json.enrolledTotal };
+  }
+
+  async addLearningPathMembers(pathId: string, payload: TPublicApiAddLearningPathMembers) {
+    return this.request(`${learningPathPath(pathId)}/members`, { method: 'POST', body: payload });
+  }
+
+  async getLearningPathBulkEnrollmentStatus(pathId: string, jobId: string, pollCount?: number) {
+    const querySuffix = toQuerySuffix({ pollCount });
+
+    return this.request(`${learningPathPath(pathId)}/bulk-enrollment/${encodeURIComponent(jobId)}${querySuffix}`, {
+      method: 'GET'
+    });
+  }
+
+  async getLearningPathMember(pathId: string, memberId: string) {
+    return this.request(`${learningPathPath(pathId)}/members/${encodeURIComponent(memberId)}`, { method: 'GET' });
+  }
+
+  async updateLearningPathMemberRole(
+    pathId: string,
+    memberId: string,
+    payload: TPublicApiUpdateLearningPathMemberRole
+  ) {
+    return this.request(`${learningPathPath(pathId)}/members/${encodeURIComponent(memberId)}`, {
+      method: 'PATCH',
       body: payload
     });
   }
 
-  async removeLearningPathCourse(
-    pathId: TLearningPathCourseParam['pathId'],
-    courseId: TLearningPathCourseParam['courseId']
-  ) {
-    return this.request(`/learning-path/${encodeURIComponent(pathId)}/courses/${encodeURIComponent(courseId)}`, {
+  async removeLearningPathMember(pathId: string, memberId: string) {
+    return this.request(`${learningPathPath(pathId)}/members/${encodeURIComponent(memberId)}`, {
       method: 'DELETE'
     });
+  }
+
+  async getLearningPathInviteLink(pathId: string) {
+    return this.request(`${learningPathPath(pathId)}/invite-link`, { method: 'GET' });
+  }
+
+  async createLearningPathInviteLink(pathId: string) {
+    return this.request(`${learningPathPath(pathId)}/invite-link`, { method: 'POST' });
+  }
+
+  async setLearningPathInviteLinkRevoked(pathId: string, payload: TPublicApiSetLearningPathInviteLinkRevoked) {
+    return this.request(`${learningPathPath(pathId)}/invite-link`, { method: 'PATCH', body: payload });
+  }
+
+  async getLearningPathAnalytics(pathId: string) {
+    return this.request(`${learningPathPath(pathId)}/analytics`, { method: 'GET' });
+  }
+
+  async listLearningPathCertificates(pathId: string, query: Partial<TPublicApiListLearningPathCertificatesQuery> = {}) {
+    return this.requestPaginated(`${learningPathPath(pathId)}/certificates${toQuerySuffix(query)}`, {
+      method: 'GET'
+    });
+  }
+
+  async downloadLearningPathCertificate(pathId: string, memberId: string, format: TPublicApiCertificateFileFormat) {
+    const response = await this.send(
+      `${learningPathPath(pathId)}/certificates/${encodeURIComponent(memberId)}/download?format=${format}`,
+      { method: 'GET' }
+    );
+
+    if (!response.ok) {
+      const errorPayload = (await response.json().catch(() => null)) as ApiFailure | null;
+      throw toApiError(response.status, errorPayload);
+    }
+
+    const bytes = Buffer.from(await response.arrayBuffer());
+    const mimeType = response.headers.get('content-type') ?? 'application/octet-stream';
+
+    return { base64: bytes.toString('base64'), mimeType };
   }
 
   private async requestRaw<TResponse>(path: string, options: RequestOptions): Promise<ApiSuccess<TResponse>> {
@@ -1426,6 +1595,154 @@ export class ClassroomIoApiClient {
     }
 
     return json;
+  }
+
+  // ─── Course activities and SCORM packages (public API) ───────────────────
+
+  private activityPath(courseId: string, activityId?: string) {
+    const base = `/public-api/v1/courses/${encodeURIComponent(courseId)}/activities`;
+
+    return activityId ? `${base}/${encodeURIComponent(activityId)}` : base;
+  }
+
+  private scormPackagePath(assetId?: string) {
+    const base = '/public-api/v1/scorm-packages';
+
+    return assetId ? `${base}/${encodeURIComponent(assetId)}` : base;
+  }
+
+  async createCourseActivity(courseId: string, payload: TPublicApiCreateCourseActivity) {
+    return this.request(this.activityPath(courseId), { method: 'POST', body: payload });
+  }
+
+  async getCourseActivity(courseId: string, activityId: string) {
+    return this.request(this.activityPath(courseId, activityId), { method: 'GET' });
+  }
+
+  async updateCourseActivity(courseId: string, activityId: string, payload: TPublicApiUpdateCourseActivity) {
+    return this.request(this.activityPath(courseId, activityId), { method: 'PUT', body: payload });
+  }
+
+  async updateCourseActivitySettings(
+    courseId: string,
+    activityId: string,
+    payload: TPublicApiUpdateCourseActivitySettings
+  ) {
+    return this.request(`${this.activityPath(courseId, activityId)}/settings`, { method: 'PUT', body: payload });
+  }
+
+  async attachCourseActivityPackage(
+    courseId: string,
+    activityId: string,
+    payload: TPublicApiAttachCourseActivityPackage
+  ) {
+    return this.request(`${this.activityPath(courseId, activityId)}/package`, { method: 'PUT', body: payload });
+  }
+
+  async detachCourseActivityPackage(courseId: string, activityId: string) {
+    return this.request(`${this.activityPath(courseId, activityId)}/package`, { method: 'DELETE' });
+  }
+
+  async deleteCourseActivity(courseId: string, activityId: string) {
+    return this.request(this.activityPath(courseId, activityId), { method: 'DELETE' });
+  }
+
+  async listCourseActivityResults(
+    courseId: string,
+    activityId: string,
+    query: Partial<TPublicApiCourseActivityResultsQuery> = {}
+  ) {
+    const suffix = toQuerySuffix({
+      page: query.page,
+      limit: query.limit,
+      sort: query.sort,
+      direction: query.direction
+    });
+    const json = await this.requestRaw(`${this.activityPath(courseId, activityId)}/results${suffix}`, {
+      method: 'GET'
+    });
+
+    return { data: json.data, summary: json.summary, pagination: json.pagination };
+  }
+
+  async exportCourseActivityResults(
+    courseId: string,
+    activityId: string,
+    query: Partial<TPublicApiCourseActivityResultsExportQuery> = {}
+  ) {
+    const suffix = toQuerySuffix({ sort: query.sort, direction: query.direction });
+
+    return this.request<{ fileName: string; mimeType: 'text/csv'; csv: string }>(
+      `${this.activityPath(courseId, activityId)}/results/export${suffix}`,
+      { method: 'GET' }
+    );
+  }
+
+  async getCourseActivityLearnerResults(courseId: string, activityId: string, profileId: string) {
+    return this.request(`${this.activityPath(courseId, activityId)}/results/${encodeURIComponent(profileId)}`, {
+      method: 'GET'
+    });
+  }
+
+  async resetCourseActivityLearner(courseId: string, activityId: string, profileId: string) {
+    return this.request(`${this.activityPath(courseId, activityId)}/results/${encodeURIComponent(profileId)}/reset`, {
+      method: 'POST'
+    });
+  }
+
+  async convertCourseToStandard(courseId: string) {
+    return this.request(`/public-api/v1/courses/${encodeURIComponent(courseId)}/convert-to-standard`, {
+      method: 'POST'
+    });
+  }
+
+  async listScormPackages(query: Partial<TPublicApiScormPackagesQuery> = {}) {
+    const suffix = toQuerySuffix({ page: query.page, limit: query.limit, search: query.search });
+
+    return this.requestPaginated(`${this.scormPackagePath()}${suffix}`, { method: 'GET' });
+  }
+
+  async getScormPackage(assetId: string) {
+    return this.request(this.scormPackagePath(assetId), { method: 'GET' });
+  }
+
+  async getScormPackageDownloadUrl(assetId: string) {
+    return this.request(`${this.scormPackagePath(assetId)}/download`, { method: 'GET' });
+  }
+
+  async createScormPackageUpload(payload: TPublicApiCreateScormPackage) {
+    return this.request<{ asset: { id: string }; version: { id: string }; uploadUrl: string }>(
+      this.scormPackagePath(),
+      { method: 'POST', body: payload }
+    );
+  }
+
+  async createScormPackageVersion(assetId: string, payload: TPublicApiCreateScormPackageVersion) {
+    return this.request<{ unchanged: boolean; version: { id: string }; uploadUrl: string | null }>(
+      `${this.scormPackagePath(assetId)}/versions`,
+      { method: 'POST', body: payload }
+    );
+  }
+
+  async processScormPackageVersion(assetId: string, versionId: string) {
+    return this.request(`${this.scormPackagePath(assetId)}/versions/${encodeURIComponent(versionId)}/process`, {
+      method: 'POST'
+    });
+  }
+
+  async setScormPackageCurrentVersion(
+    assetId: string,
+    versionId: string,
+    payload: TPublicApiMakeScormPackageVersionCurrent
+  ) {
+    return this.request(`${this.scormPackagePath(assetId)}/versions/${encodeURIComponent(versionId)}/current`, {
+      method: 'POST',
+      body: payload
+    });
+  }
+
+  async createCoursesFromScormPackages(payload: TPublicApiCreateCoursesFromScormPackages) {
+    return this.request(`${this.scormPackagePath()}/courses`, { method: 'POST', body: payload });
   }
 
   // ─── Media and lessons (public API) ──────────────────────────────────────
@@ -1447,6 +1764,26 @@ export class ClassroomIoApiClient {
   async createImageUpload(payload: TPublicApiCreateImageUpload) {
     return this.request<{ url: string; uploadUrl: string; expiresAt: string }>('/public-api/v1/assets/images', {
       method: 'POST',
+      body: payload
+    });
+  }
+
+  async getAssetThumbnails(assetId: string) {
+    return this.request<TPublicApiAssetThumbnails>(`/public-api/v1/assets/${encodeURIComponent(assetId)}/thumbnails`, {
+      method: 'GET'
+    });
+  }
+
+  async regenerateAssetThumbnails(assetId: string) {
+    return this.request<TPublicApiRegenerateThumbnailsResponse>(
+      `/public-api/v1/assets/${encodeURIComponent(assetId)}/thumbnails/regenerate`,
+      { method: 'POST' }
+    );
+  }
+
+  async setAssetThumbnail(assetId: string, payload: TPublicApiSelectAssetThumbnail) {
+    return this.request<TPublicApiAssetThumbnails>(`/public-api/v1/assets/${encodeURIComponent(assetId)}/thumbnail`, {
+      method: 'PUT',
       body: payload
     });
   }

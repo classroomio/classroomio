@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Exercise settings · Acme Academy · ClassroomIO</title>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="app-theme.css" />
+    <link rel="stylesheet" href="shuffle.css" />
+    <script>
+      if (localStorage.cioTheme === 'dark' || (!localStorage.cioTheme && matchMedia('(prefers-color-scheme: dark)').matches))
+        document.documentElement.classList.add('dark');
+    </script>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <div class="brand"><span class="brand-mark">A</span>Acme Academy</div>
+        <div class="nav-label">Content</div>
+        <a class="nav-item active" href="settings.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>Courses</a>
+        <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 6h16M4 12h10M4 18h6"/></svg>Learning paths</a>
+        <div class="nav-label">People</div>
+        <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/></svg>Audience</a>
+      </aside>
+      <div class="main">
+        <header class="topbar">
+          <div class="crumbs">Courses / Geography 101 / <b>Final quiz</b></div>
+          <div style="display:flex;gap:8px">
+            <a class="btn btn-ghost" href="index.html">Prototype map</a>
+            <button class="btn btn-ghost" id="theme" title="Toggle theme">◐</button>
+          </div>
+        </header>
+        <main class="content">
+          <div class="tabs"><a class="tab" href="#">Questions</a><a class="tab on" href="settings.html">Settings</a><a class="tab" href="submissions.html">Submissions</a></div>
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">Settings</h1>
+              <p class="page-sub">Rules for how students take this exercise. The two shuffle cards are new; they sit under Allow multiple attempts.</p>
+            </div>
+            <span class="badge badge-info">Prototype: switches are not saved</span>
+          </div>
+          <div class="settings">
+            <div class="card setting">
+              <div><h3>Allow multiple attempts</h3><p>Students can retake the exercise after submitting.</p></div>
+              <button class="switch" role="switch" aria-checked="true" aria-label="Allow multiple attempts"></button>
+            </div>
+            <div class="card setting">
+              <div><h3>Shuffle questions</h3><p>Each student sees the questions in a different order. Sections stay in order.</p></div>
+              <button class="switch" role="switch" aria-checked="false" aria-label="Shuffle questions" id="shuffleQuestions"></button>
+            </div>
+            <div class="card setting">
+              <div><h3>Shuffle answer options</h3><p>Multiple choice and checkbox options appear in a different order for each student. Questions with options like "All of the above" are not shuffled.</p></div>
+              <button class="switch" role="switch" aria-checked="false" aria-label="Shuffle answer options" id="shuffleOptions"></button>
+            </div>
+            <div class="card setting">
+              <div><h3>Completion rule</h3><p>Students complete the exercise when they submit.</p></div>
+              <span class="badge">On submit</span>
+            </div>
+          </div>
+          <p class="state-note" style="margin-top:16px">The order is picked on the server at the start of every attempt, so a retake gets a new order. Teachers see what each student saw under <a href="submissions.html" style="text-decoration:underline">Submissions</a>.</p>
+        </main>
+      </div>
+    </div>
+    <script>
+      document.querySelectorAll('.switch').forEach(function (el) {
+        el.onclick = function () { el.setAttribute('aria-checked', el.getAttribute('aria-checked') === 'true' ? 'false' : 'true'); };
+      });
+      document.getElementById('theme').onclick = function () { var d = document.documentElement.classList.toggle('dark'); localStorage.cioTheme = d ? 'dark' : 'light'; };
+    </script>
+  </body>
+</html>

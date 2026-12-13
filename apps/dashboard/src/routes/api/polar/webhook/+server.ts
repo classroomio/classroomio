@@ -4,6 +4,7 @@ import { CreditPurchaseApiServer } from '$features/agent/api/credit-purchase.ser
 import { EARLY_ADOPTER_CLAIM_CHECKOUT_KIND, PLAN, TOKEN_PACK } from '@cio/utils/plans';
 import type { TCreateOrgPlan, TEarlyAdopterSubscriptionEvent } from '@cio/utils/validation/organization';
 import type {
+  PolarOrderWebhookData,
   PolarOrderWebhookPayload,
   PolarSubscriptionWebhookPayload,
   PolarWebhookPayload,
@@ -142,10 +143,28 @@ async function recordPastDue(subscriptionId: string, data: SubscriptionData) {
   console.log('Subscription past due recorded', summarizePlanForLog(result.plan));
 }
 
+function isFullyRefunded(order: PolarOrderWebhookData) {
+  return order.status === 'refunded';
+}
+
 async function onPayload(payload: PolarWebhookPayload) {
   console.log('Polar webhook', payload.type);
 
   if (isOrderPayload(payload)) {
+    if (payload.type === 'order.refunded') {
+      const refundedOrder = payload.data;
+
+      if (refundedOrder.metadata?.kind === 'token_pack' && isFullyRefunded(refundedOrder)) {
+        const refundResult = await CreditPurchaseApiServer.refundPurchase({ providerOrderId: refundedOrder.id });
+
+        if (!refundResult) {
+          throw new Error('Credit purchase refund request failed');
+        }
+      }
+
+      return;
+    }
+
     if (payload.type !== 'order.paid') {
       return;
     }
@@ -180,19 +199,19 @@ async function onPayload(payload: PolarWebhookPayload) {
       triggeredBy = triggeredByRaw;
     }
 
-    try {
-      await CreditPurchaseApiServer.recordPurchase({
-        orgId: md.orgId,
-        triggeredBy,
-        providerOrderId: order.id,
-        tokens,
-        quantity,
-        unitPriceCents,
-        currency: order.currency ?? 'USD',
-        payload: order as unknown as Record<string, unknown>
-      });
-    } catch (error) {
-      console.error('Error recording credit purchase', error);
+    const purchaseResult = await CreditPurchaseApiServer.recordPurchase({
+      orgId: md.orgId,
+      triggeredBy,
+      providerOrderId: order.id,
+      tokens,
+      quantity,
+      unitPriceCents,
+      currency: order.currency ?? 'USD',
+      payload: order as unknown as Record<string, unknown>
+    });
+
+    if (!purchaseResult) {
+      throw new Error('Credit purchase record request failed');
     }
 
     return;

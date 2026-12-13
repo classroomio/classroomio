@@ -6,10 +6,13 @@ import { COURSE_PROGRESSION_MODES } from '../../functions/course-progression';
 import { toFiniteNumber } from '../../functions/number';
 import { ALLOWED_CONTENT_TYPES } from '../constants';
 import { ZUuid } from '../shared/id';
+import { ZHttpUrl } from '../shared/http-url';
 import { ZCourseCalloutInput } from './callout';
-import { ZCourseType } from './course-type';
+import { ZCourseFormat, ZCourseType } from './course-type';
+import { isTypeAllowedForFormat } from '../../constants/course-format';
 import { ZLiveSessionReminderOffsets } from './live-session-reminder';
 import { ZOrganizationCourseSort } from '../organization/organization';
+import { ZHeroVideo, ZHeroVideoInput } from '../media/hero-video';
 
 export const ZGetRecommendedCourses = z.object({
   limit: z.string().transform(Number).pipe(z.number().min(1).max(50)).optional(),
@@ -70,12 +73,25 @@ export const ZCertificateSignatory = z.object({
   name: z.string().max(80).default(''),
   role: z.string().max(80).default(''),
   enabled: z.boolean().default(true),
-  signatureUrl: z.url().optional()
+  signatureUrl: ZHttpUrl.optional()
 });
 export type TCertificateSignatory = z.infer<typeof ZCertificateSignatory>;
 
 export const ZCertificateTemplateId = z.enum(CERTIFICATE_TEMPLATE_IDS);
 export type TCertificateTemplateId = z.infer<typeof ZCertificateTemplateId>;
+
+export const ZVerifyAnchor = z.enum(['top-left', 'top-right', 'bottom-left', 'bottom-right']);
+export const ZVerifyPlacement = z.object({ anchor: ZVerifyAnchor });
+export const ZVerifyPlacements = z
+  .object({
+    classique: ZVerifyPlacement.optional(),
+    brutalist: ZVerifyPlacement.optional(),
+    noir: ZVerifyPlacement.optional(),
+    poster: ZVerifyPlacement.optional(),
+    minimal: ZVerifyPlacement.optional()
+  })
+  .partial()
+  .optional();
 
 export const ZCertificateDesign = z.object({
   templateId: ZCertificateTemplateId,
@@ -83,7 +99,9 @@ export const ZCertificateDesign = z.object({
   subtitle: z.string().max(120).optional(),
   descriptionOverride: z.string().max(500).optional(),
   signatories: z.tuple([ZCertificateSignatory, ZCertificateSignatory]).optional(),
-  idFormat: z.string().max(40).optional()
+  idFormat: z.string().max(40).optional(),
+  verifyPosition: ZVerifyAnchor.optional(),
+  verifyPlacements: ZVerifyPlacements.optional()
 });
 export type TCertificateDesign = z.infer<typeof ZCertificateDesign>;
 
@@ -157,7 +175,7 @@ export type TCourseDownloadPresignedUrl = z.infer<typeof ZCourseDownloadPresigne
 
 export const ZCourseContentUpdateItem = z.object({
   id: z.string().min(1),
-  type: z.enum(['LESSON', 'EXERCISE']),
+  type: z.enum(['LESSON', 'EXERCISE', 'ACTIVITY']),
   isUnlocked: z.boolean().optional(),
   order: z.number().int().min(1).optional(),
   sectionId: z.string().nullable().optional()
@@ -263,7 +281,7 @@ export type TCourseContentReorder = z.infer<typeof ZCourseContentReorder>;
 
 export const ZCourseContentDeleteItem = z.object({
   id: z.string().min(1),
-  type: z.enum(['LESSON', 'EXERCISE'])
+  type: z.enum(['LESSON', 'EXERCISE', 'ACTIVITY'])
 });
 export type TCourseContentDeleteItem = z.infer<typeof ZCourseContentDeleteItem>;
 
@@ -311,6 +329,7 @@ export const ZCourseCreateBase = z.object({
   title: z.string().min(1),
   description: z.string().min(1),
   type: ZCourseType,
+  format: ZCourseFormat.optional(),
   organizationId: ZUuid,
   compliance: ZComplianceSettings.optional(),
   enrollOnlyInLearningPath: z.boolean().optional()
@@ -322,7 +341,10 @@ export const ZCourseCreate = ZCourseCreateBase.refine(
     message: 'Compliance settings are required for COMPLIANCE courses',
     path: ['compliance']
   }
-);
+).refine((data) => isTypeAllowedForFormat(data.format, data.type), {
+  message: 'Single-activity courses must be Self-paced',
+  path: ['type']
+});
 export type TCourseCreate = z.infer<typeof ZCourseCreate>;
 
 export const ZCourseReward = z.object({
@@ -402,6 +424,7 @@ const ZCourseMetadataFields = z.object({
   description: z.string().optional(),
   goals: z.string().optional(),
   videoUrl: z.string().optional(),
+  heroVideo: ZHeroVideo.nullable().optional(),
   showDiscount: z.boolean().optional(),
   discount: z.number().optional(),
   paymentEnabled: z.boolean().optional(),
@@ -452,7 +475,9 @@ export const ZCertificationSettings = z.object({
   design: ZCertificateDesign.optional(),
   /** ISO 8601 datetime string or null to clear */
   deadline: z.union([z.string().min(1), z.null()]).optional(),
-  emailMessage: z.string().max(5000).nullable().optional()
+  emailMessage: z.string().max(5000).nullable().optional(),
+  /** Validity for standard courses: null = never expires, number = months after issue */
+  expiresAfterMonths: z.number().int().min(1).max(120).nullable().optional()
 });
 export type TCertificationSettings = z.infer<typeof ZCertificationSettings>;
 
@@ -528,6 +553,7 @@ export const ZCourseUpdateBase = z.object({
   title: z.string().min(1).optional(),
   description: z.string().min(1).optional(),
   type: ZCourseType.optional(),
+  format: z.enum(['standard']).optional(),
   bannerImage: z.string().optional(),
   logo: z.string().optional(),
   slug: z.string().optional(),
@@ -568,6 +594,9 @@ export const ZCourseLandingPageUpdate = z.object({
   imageUrl: z.url().optional(),
   generateImage: z.boolean().optional(),
   imageQuery: z.string().min(1).max(120).optional(),
+  heroVideo: ZHeroVideoInput.optional().describe(
+    'Hero video: { "url": "https://..." } for a video link, { "assetId": "<uuid>" } for a media library video, or null to remove it'
+  ),
   metadata: ZCourseLandingPageMetadataUpdate.optional()
 });
 export type TCourseLandingPageUpdate = z.infer<typeof ZCourseLandingPageUpdate>;

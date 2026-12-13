@@ -1,7 +1,7 @@
 ---
 title: Analytics
-description: Read the numbers behind the Analytics pages (Academy, Marketing, and Compliance), plus course, cohort, and student analytics.
-last_reviewed: '2026-11-13'
+description: Read the numbers behind the Analytics pages (Academy, Marketing, and Compliance), plus course, cohort, learning path, and student analytics.
+last_reviewed: '2026-12-11'
 ---
 
 The API mirrors the **Analytics** menu in the dashboard, which has three pages: **Academy**, **Marketing**, and **Compliance**. Each Analytics page's endpoint is its dashboard path without `/org/[slug]`, and every call needs the `analytics:read` scope.
@@ -11,6 +11,7 @@ The API mirrors the **Analytics** menu in the dashboard, which has three pages: 
 | **Analytics → Academy** | `GET /analytics/academy`, `GET /analytics/academy/students`, `GET /analytics/academy/catalog`, `POST /analytics/academy/query` |
 | A course's **Analytics** | `GET /courses/{courseId}/analytics`, `GET /courses/{courseId}/analytics/students` |
 | A cohort's **Analytics** | `GET /cohorts/{cohortId}/analytics`, `GET /cohorts/{cohortId}/analytics/students` |
+| A learning path's **Analytics** | `GET /learning-paths/{pathId}/analytics` (course funnel and stuck items; the response also carries a summary and the member list); the page's other cards come from `POST /analytics/academy/query` with a `path` scope |
 | **Analytics → Marketing** | `GET /analytics/marketing`, `GET /analytics/marketing/courses/{courseId}` |
 | **Analytics → Compliance** | `GET /analytics/compliance`, `GET /analytics/compliance/students` |
 | **Dashboard** (organization overview) | `GET /organization/overview` |
@@ -22,9 +23,10 @@ There is no endpoint at `/analytics` itself: it is the menu, not a page. Who can
 | --- | --- |
 | Academy snapshot and students | an org admin |
 | Academy catalog | an org admin or tutor |
-| Academy query | an org admin for organization scope, a cohort admin or tutor for cohort scope, a course admin or tutor for course scope (an org admin can read any scope) |
+| Academy query | an org admin for organization scope, a cohort admin or tutor for cohort scope, a course admin or tutor for course scope, a tutor on the path for path scope (an org admin can read any scope) |
 | Course analytics | a course admin or tutor, or an org admin |
 | Cohort analytics | a cohort admin or tutor, or an org admin |
+| Learning path analytics | a tutor on the path, or an org admin |
 | Marketing | an org admin or tutor (the course funnel: a course admin or tutor, or an org admin) |
 | Compliance | an org admin |
 | Organization overview | an org admin or tutor (`loginActivity`: an org admin) |
@@ -53,7 +55,7 @@ The catalog never drifts from the query engine: it is generated from the same re
 
 ### A worked query
 
-`POST /analytics/academy/query` runs one query for a cohort, course, or organization scope, named in the body.
+`POST /analytics/academy/query` runs one query for a cohort, course, learning path, or organization scope, named in the body.
 Ask for at-risk students in a cohort, worst first, for example:
 
 ```json
@@ -96,6 +98,17 @@ The response carries the columns, the rows, a `meta` block, and a `pagination` b
 
 This stays a read: it has no side effects and costs no credits. Results are cached per scope and spec, except a query with free-text `search`, which is always computed fresh. Queries are limited to 60 per minute for each key.
 
+### Learning path scope
+
+A `path` scope covers the path's published courses and its students who haven't been removed from the path and whose organization membership isn't archived. Its learner figures follow the path, the way the path's own **Analytics** page shows them:
+
+- `is_completed_all` (and the `completed` status) means the student finished the path. It stays true when you add a course later, and `completed_all_in_period` uses the date they finished.
+- `overall_progress_pct` is the share of the path's courses in scope the student has done, and 100 once they finished the path.
+- A course counts as done (`courses_completed`, and `is_completed` on `student_course`) when its completion was recorded, or, for a course with nothing to complete, once the student reached it. `progress_pct` on `student_course` also counts SCORM activities.
+- `certificates` is 1 when the student holds a valid (not revoked) path certificate.
+
+`GET /learning-paths/{pathId}/analytics` follows the same rules. Its summary counts path completion, its funnel lists the published courses in path order and counts only valid path certificates, and its stuck items skip lessons and exercises with a **None** completion rule and students who finished the path. All four leave out people whose organization membership is archived. Its `students` list has every member not removed from the path, tutors included. Its `activeLearners` counts students who completed a lesson, submitted an exercise or worked in a SCORM activity in one of the path's published courses in the last 14 days.
+
 ### The snapshot
 
 `GET /analytics/academy` returns the organization's dashboard snapshot: the scope summary, the effective selection, and the first page of every visible widget. A widget that could not be computed has a null `result` and carries its `errorCode`; the others still carry their result. For one course use `GET /courses/{courseId}/analytics`, and for one cohort use `GET /cohorts/{cohortId}/analytics`; the three share the same response and the same query parameters, except that the course endpoint takes its course from the path.
@@ -109,7 +122,7 @@ Pass `courseId` or `exerciseId` to focus the per-course and per-exercise widgets
 
 ### Students paging for export
 
-`GET /analytics/academy/students` lists the students of the organization with progress, score, status, and last login, from the same table the dashboards show. `GET /courses/{courseId}/analytics/students` and `GET /cohorts/{cohortId}/analytics/students` list one course's or cohort's students. Page through them for exports:
+`GET /analytics/academy/students` lists the students of the organization with progress, score, status, and last login, from the same table the dashboards show. Last login and the other login metrics (`last_login_at`, `days_since_login`, `logged_in_today`, `logged_in_period`, and the `login_day` source) count only days the student used this organization, never activity in another organization they belong to. `GET /courses/{courseId}/analytics/students` and `GET /cohorts/{cohortId}/analytics/students` list one course's or cohort's students. Page through them for exports:
 
 ```bash cURL
 curl "https://api.classroomio.com/public-api/v1/cohorts/22222222-2222-4222-8222-222222222222/analytics/students?sort=lastLogin&limit=100&page=1" \

@@ -1,13 +1,16 @@
 import { Context, Next } from 'hono';
 
+import type { ApiErrorResponse } from '@api/utils/errors';
+
 import { env } from '@cio/core/config/env';
+import { secretsMatch } from '@api/utils/secret-compare';
 
 /**
  * Middleware to authenticate requests using API key
  * Checks for Authorization: Bearer <api-key> header
  * Used for server-to-server communication (webhooks, dashboard SSR, etc.)
  */
-export const apiKeyMiddleware = async (c: Context, next: Next) => {
+export const apiKeyMiddleware = async (c: Context, next: Next): Promise<void | ApiErrorResponse> => {
   try {
     const authHeader = c.req.header('Authorization');
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -34,7 +37,7 @@ export const apiKeyMiddleware = async (c: Context, next: Next) => {
       );
     }
 
-    if (apiKey !== expectedApiKey) {
+    if (!secretsMatch(apiKey, expectedApiKey)) {
       return c.json(
         {
           success: false,

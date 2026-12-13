@@ -10,6 +10,7 @@ import {
   ZNewsfeedUpdate
 } from '@cio/utils/validation/newsfeed';
 import {
+  assertStudentSeesNewsfeedCommentCourse,
   createNewsfeedCommentService,
   createNewsfeedService,
   deleteNewsfeedCommentService,
@@ -27,6 +28,7 @@ import { authMiddleware } from '@api/middlewares/auth';
 import { courseMemberMiddleware } from '@api/middlewares/course-member';
 import { courseTeamMemberMiddleware } from '@api/middlewares/course-team-member';
 import { ensureCourseGroupMemberId } from '@cio/core/services/course/course';
+import { assertEnrolledStudentCourseAccess } from '@api/services/course/access';
 import { handleError } from '@api/utils/errors';
 import { newsfeedCommentAuthorOnlyMiddleware } from '@api/middlewares/newsfeed-comment-author-only';
 import { newsfeedCommentAuthorOrTeamMiddleware } from '@api/middlewares/newsfeed-comment-author-or-team';
@@ -37,8 +39,12 @@ export const newsfeedRouter = new Hono()
   // Newsfeed CRUD routes
   .get('/', authMiddleware, courseMemberMiddleware, zValidator('query', ZNewsfeedListQuery), async (c) => {
     try {
+      const user = c.get('user')!;
       const courseId = c.req.param('courseId')!;
       const { cursor, limit = 10 } = c.req.valid('query');
+
+      await assertEnrolledStudentCourseAccess({ courseId, profileId: user.id });
+
       const result = await listNewsfeedPaginated(courseId, { cursor, limit });
 
       return c.json({ success: true, data: result }, 200);
@@ -53,8 +59,12 @@ export const newsfeedRouter = new Hono()
     zValidator('param', ZNewsfeedGetParam, invalidIdParamHook),
     async (c) => {
       try {
+        const user = c.get('user')!;
         const courseId = c.req.param('courseId')!;
         const { feedId } = c.req.valid('param');
+
+        await assertEnrolledStudentCourseAccess({ courseId, profileId: user.id });
+
         const feed = await getNewsfeedItem(courseId, feedId);
 
         return c.json({ success: true, data: feed }, 200);
@@ -109,9 +119,12 @@ export const newsfeedRouter = new Hono()
     zValidator('json', ZNewsfeedReactionUpdate),
     async (c) => {
       try {
+        const user = c.get('user')!;
         const courseId = c.req.param('courseId')!;
         const { feedId } = c.req.valid('param');
         const { reaction } = c.req.valid('json');
+
+        await assertEnrolledStudentCourseAccess({ courseId, profileId: user.id });
 
         const feed = await updateNewsfeedReactionService(courseId, feedId, reaction);
 
@@ -147,9 +160,12 @@ export const newsfeedRouter = new Hono()
     zValidator('query', ZNewsfeedCommentThreadQuery),
     async (c) => {
       try {
+        const user = c.get('user')!;
         const courseId = c.req.param('courseId')!;
         const { feedId } = c.req.valid('param');
         const { rootId, cursor, childCursor, limit = 5, childLimit = 3, maxDepth = 3 } = c.req.valid('query');
+
+        await assertEnrolledStudentCourseAccess({ courseId, profileId: user.id });
 
         const result = await getNewsfeedCommentThreadService(courseId, feedId, {
           rootId,
@@ -179,6 +195,8 @@ export const newsfeedRouter = new Hono()
         const { feedId } = c.req.valid('param');
         const { content, parentId } = c.req.valid('json');
 
+        await assertEnrolledStudentCourseAccess({ courseId, profileId: user.id });
+
         const groupMemberId = await ensureCourseGroupMemberId(courseId, user.id);
         if (!groupMemberId) {
           return c.json({ success: false, error: 'User is not a member of this course' }, 403);
@@ -200,8 +218,12 @@ export const newsfeedRouter = new Hono()
     zValidator('json', ZNewsfeedCommentUpdate),
     async (c) => {
       try {
+        const user = c.get('user')!;
         const { commentId } = c.req.valid('param');
         const { content } = c.req.valid('json');
+
+        await assertStudentSeesNewsfeedCommentCourse(Number(commentId), user.id);
+
         const updated = await updateNewsfeedCommentService(Number(commentId), content);
 
         return c.json({ success: true, data: updated }, 200);
@@ -217,7 +239,11 @@ export const newsfeedRouter = new Hono()
     zValidator('param', ZNewsfeedCommentGetParam, invalidIdParamHook),
     async (c) => {
       try {
+        const user = c.get('user')!;
         const { commentId } = c.req.valid('param');
+
+        await assertStudentSeesNewsfeedCommentCourse(Number(commentId), user.id);
+
         const comment = await deleteNewsfeedCommentService(Number(commentId));
 
         return c.json({ success: true, data: comment }, 200);

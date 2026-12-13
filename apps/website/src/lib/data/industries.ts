@@ -13,6 +13,7 @@ export interface IndustryRow {
 export interface Industry {
   slug: string;
   title: string;
+  metaTitle: string;
   meta: string;
   bg: { src: string; alt: string; objectPosition?: string };
   stats: IndustryStat[];
@@ -78,7 +79,8 @@ export const INDUSTRIES: Industry[] = [
   {
     slug: 'education',
     title: 'Education',
-    meta: 'Run cohorts, set assignments, grade work and issue certificates on a site with your name on it.',
+    metaTitle: 'LMS for schools and educators with your own academy',
+    meta: 'An LMS for schools and educators. Run cohorts, set assignments, grade work and issue certificates on your own academy site.',
     bg: {
       src: 'https://images.unsplash.com/photo-1758270703928-6a8597669abc?auto=format&fit=crop&w=2200&q=72',
       alt: 'A teacher instructing students in a classroom'
@@ -132,7 +134,8 @@ export const INDUSTRIES: Industry[] = [
   {
     slug: 'financial-services',
     title: 'Financial Services',
-    meta: 'Assign required courses with due dates and keep a record of every completion.',
+    metaTitle: 'Financial services compliance training with exportable records',
+    meta: 'Financial services compliance training with required courses, due dates and an exportable record of who has completed them.',
     bg: {
       src: 'https://images.unsplash.com/photo-1794295508973-5d4ebe66ce0b?auto=format&fit=crop&w=2200&q=72',
       alt: 'Lit office floors in a tower at night, with people at their desks'
@@ -186,7 +189,8 @@ export const INDUSTRIES: Industry[] = [
   {
     slug: 'healthcare',
     title: 'Healthcare',
-    meta: 'Short lessons staff can finish between patients, and a record of who is up to date.',
+    metaTitle: 'Healthcare staff training that fits around shifts',
+    meta: 'Healthcare staff training in short lessons staff can finish between patients, with a record of who is up to date.',
     bg: {
       src: 'https://images.unsplash.com/photo-1516841273335-e39b37888115?auto=format&fit=crop&w=2200&q=72',
       alt: 'A clinical team walking down a hospital corridor'
@@ -240,7 +244,8 @@ export const INDUSTRIES: Industry[] = [
   {
     slug: 'it-services',
     title: 'IT and Tech Services',
-    meta: 'Onboard client teams and certify your own engineers. Each client gets its own cohort and courses.',
+    metaTitle: 'Client and engineer training for IT services in one academy',
+    meta: 'Train client teams and certify your own engineers in one academy. Each client gets its own cohort and courses.',
     bg: {
       src: 'https://images.unsplash.com/photo-1674483699209-25fb6d962119?auto=format&fit=crop&w=2200&q=72',
       alt: 'An engineer working at several monitors, seen from behind'
@@ -294,7 +299,8 @@ export const INDUSTRIES: Industry[] = [
   {
     slug: 'manufacturing',
     title: 'Manufacturing',
-    meta: 'Short lessons operators can finish on a break, and a clear record of who is up to date.',
+    metaTitle: 'Manufacturing safety training that fits every shift',
+    meta: 'Manufacturing safety training in short lessons operators finish on a break, with a clear record of who is up to date.',
     bg: {
       src: 'https://images.unsplash.com/photo-1689752814484-5f46c5aafbb1?auto=format&fit=crop&w=2200&q=72',
       alt: 'A worker walking through a long factory hall'
@@ -348,7 +354,8 @@ export const INDUSTRIES: Industry[] = [
   {
     slug: 'public-sector',
     title: 'Public Sector',
-    meta: 'Run policy training across departments, see who has finished it and export the records when an auditor asks.',
+    metaTitle: 'Public sector compliance training with records for every team',
+    meta: 'Public sector compliance training across departments. See who has finished it and export the records when an auditor asks.',
     bg: {
       src: 'https://images.unsplash.com/photo-1791106702115-2047f1b42ab2?auto=format&fit=crop&w=2200&q=72',
       alt: 'A state legislative chamber with wooden desks'
@@ -402,7 +409,8 @@ export const INDUSTRIES: Industry[] = [
   {
     slug: 'retail',
     title: 'Retail',
-    meta: 'Short product and service lessons people can finish between shifts.',
+    metaTitle: 'Retail staff training that gets new hires ready in week one',
+    meta: 'Retail staff training in short product and service lessons that new hires can finish between shifts.',
     bg: {
       src: 'https://images.unsplash.com/photo-1584957109774-c9b6d1ba9d4b?auto=format&fit=crop&w=2200&q=72',
       alt: 'A store worker checking stock on a shelf'
@@ -456,7 +464,8 @@ export const INDUSTRIES: Industry[] = [
   {
     slug: 'software',
     title: 'Software',
-    meta: 'Onboarding courses, product guides and certifications in an academy with your name on it.',
+    metaTitle: 'SaaS customer training that helps users learn your product faster',
+    meta: 'Customer training for software companies. Onboarding courses, product guides and certifications in an academy with your name.',
     bg: {
       src: 'images/ind-software-building.jpg',
       alt: 'A modern glass office building at sunset',

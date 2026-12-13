@@ -16,6 +16,7 @@
   import { profile } from '$lib/utils/store/user';
   import { CERTIFICATE_PREVIEW_SEQ, formatCertificateId } from '@cio/utils/functions';
   import { UnsavedChanges } from '$features/ui';
+  import { snackbar } from '$features/ui/snackbar/store';
 
   import CertificateEditorHeader from './certificate-editor-header.svelte';
   import TemplatesPanel from './panels/templates-panel.svelte';
@@ -39,6 +40,8 @@
     onDownloadPdf?: () => Promise<void>;
     onDownloadPng?: () => Promise<void>;
     onPrint?: (printWindow: Window | null) => Promise<void>;
+    /** Course certificates carry a verification code and QR; shows the sample code, QR position and status preview. */
+    verifiable?: boolean;
   }
 
   let {
@@ -51,7 +54,8 @@
     sampleData,
     onDownloadPdf,
     onDownloadPng,
-    onPrint
+    onPrint,
+    verifiable = false
   }: Props = $props();
 
   const store = new ParameterizedCertificateEditorStore();
@@ -116,6 +120,11 @@
 
   const previewDesign = $derived(store.toDesign());
 
+  let editorPreviewStatus = $state<'valid' | 'expired' | 'revoked'>('valid');
+  const sampleVerification = $derived(
+    verifiable ? { verifyCode: 'ABCD-EF01', verifyUrl: 'https://classroomio.com/verify?code=ABCD-EF01' } : {}
+  );
+
   const sampleRenderData = $derived({
     recipientName: sampleData?.recipientName || $profile.fullname || $t('certificate.editor.sample_recipient'),
     courseName: title || $t('certificate.editor.sample_course'),
@@ -124,6 +133,7 @@
     orgLogoUrl: $currentOrg.avatarUrl || undefined,
     date: new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: '2-digit' }),
     certificateId: formatCertificateId(store.draft.idFormat || undefined, CERTIFICATE_PREVIEW_SEQ, new Date()),
+    ...sampleVerification,
     ...sampleData
   });
 
@@ -133,6 +143,58 @@
 
   function setActive(panel: CertificateEditorPanel) {
     store.activePanel = panel;
+  }
+
+  function focusField(targetId: string, attempts = 5) {
+    const field = (document.getElementById(targetId) ||
+      document.querySelector(`[name="${targetId}"]`)) as HTMLElement | null;
+    if (field) {
+      field.focus();
+      if ((field as HTMLInputElement).select) (field as HTMLInputElement).select();
+      field.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
+    if (attempts > 0) {
+      setTimeout(() => focusField(targetId, attempts - 1), 50);
+    }
+  }
+
+  function handleCertEdit(key: string, fixed?: string) {
+    if (key === 'fixed') {
+      const messages: Record<string, string> = {
+        org: t.get('certificate.editor.toast_org'),
+        title: t.get('certificate.editor.toast_title'),
+        recipient: t.get('certificate.editor.toast_recipient'),
+        verify: t.get('certificate.editor.toast_verify')
+      };
+      snackbar.info((fixed && messages[fixed]) || t.get('certificate.editor.toast_generic'));
+      return;
+    }
+
+    let targetId: string | null = null;
+    if (key === 'subtitle') targetId = 'field-subtitle';
+    else if (key === 'description') targetId = 'field-description';
+    else if (key === 'idFormat') targetId = 'field-idFormat';
+    else if (key.startsWith('sig:')) {
+      const signatoryIndex = Number(key.split(':')[1]);
+      if (!isNaN(signatoryIndex)) {
+        targetId = `field-sig-${signatoryIndex}-name`;
+        if (!store.draft.signatories[signatoryIndex]?.enabled) {
+          store.draft.signatories[signatoryIndex].enabled = true;
+        }
+      }
+    }
+
+    store.activePanel = 'content';
+
+    if (!targetId) return;
+
+    focusField(targetId);
+  }
+
+  function handleBackgroundClick() {
+    store.activePanel = 'colors';
   }
 </script>
 
@@ -234,7 +296,7 @@
             onSelect={(id: CertificateTemplateId) => store.setTemplate(id)}
           />
         {:else if store.activePanel === 'content'}
-          <ContentPanel {store} disabled={isFreePlan} />
+          <ContentPanel {store} disabled={isFreePlan} {verifiable} />
         {:else if store.activePanel === 'colors'}
           <ColorsPanel
             value={store.draft.accentColor}
@@ -256,9 +318,60 @@
       class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-auto bg-zinc-100 bg-[radial-gradient(circle,#d4d4d8_1px,transparent_1px)] [background-size:18px_18px] dark:bg-zinc-950 dark:bg-[radial-gradient(circle,rgba(113,113,122,0.4)_1px,transparent_1px)]"
       aria-label={$t('certificate.editor.preview')}
     >
-      <div class="flex min-h-0 flex-1 items-center justify-center p-6 sm:p-10 lg:p-14">
-        <Certificate.Preview design={previewDesign} data={sampleRenderData} showControls />
+      <div
+        class="bg-card text-muted-foreground pointer-events-none absolute top-3 left-1/2 z-10 -translate-x-1/2 rounded-full border px-3 py-1 text-xs shadow-md"
+      >
+        {$t('certificate.editor.click_to_edit')}
       </div>
+      <div class="flex min-h-0 flex-1 items-center justify-center p-6 sm:p-10 lg:p-14">
+        <div
+          class="relative w-full max-w-[900px]"
+          style:opacity={editorPreviewStatus === 'revoked' ? '0.55' : editorPreviewStatus === 'expired' ? '0.8' : '1'}
+          style:filter={editorPreviewStatus === 'revoked' ? 'grayscale(1)' : 'none'}
+        >
+          <Certificate.Preview
+            design={previewDesign}
+            data={sampleRenderData}
+            showControls
+            onEdit={handleCertEdit}
+            onBackgroundClick={handleBackgroundClick}
+          />
+          {#if editorPreviewStatus === 'revoked'}
+            <div class="pointer-events-none absolute inset-0 grid place-items-center">
+              <span
+                class="border-destructive text-destructive rotate-[-12deg] rounded-lg border-[5px] bg-white/70 px-6 py-2 text-2xl font-extrabold tracking-widest uppercase opacity-80 backdrop-blur-sm"
+                >{$t('course.navItem.people.certificate_drawer.status_revoked')}</span
+              >
+            </div>
+          {:else if editorPreviewStatus === 'expired'}
+            <div class="pointer-events-none absolute inset-0 grid place-items-center">
+              <span
+                class="rotate-[-12deg] rounded-lg border-[5px] border-amber-600 bg-white/70 px-6 py-2 text-2xl font-extrabold tracking-widest text-amber-600 opacity-80 backdrop-blur-sm"
+                >{$t('course.navItem.people.certificate_drawer.status_expired')}</span
+              >
+            </div>
+          {/if}
+        </div>
+      </div>
+      {#if verifiable}
+        <div
+          class="ui:border-border ui:bg-card absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full border p-1 shadow-md"
+          role="group"
+          aria-label={$t('certificate.editor.preview_as')}
+        >
+          <span class="text-muted-foreground px-2 text-xs">{$t('certificate.editor.preview_as')}</span>
+          {#each ['valid', 'expired', 'revoked'] as const as status (status)}
+            <button
+              type="button"
+              class="h-7 rounded-full px-3 text-xs {editorPreviewStatus === status
+                ? 'ui:bg-primary ui:text-primary-foreground'
+                : 'text-muted-foreground hover:bg-muted'}"
+              onclick={() => (editorPreviewStatus = status)}
+              >{$t(`course.navItem.people.certificate_drawer.status_${status}`)}</button
+            >
+          {/each}
+        </div>
+      {/if}
     </section>
   </div>
 </div>

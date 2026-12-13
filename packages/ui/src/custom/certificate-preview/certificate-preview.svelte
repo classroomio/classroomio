@@ -17,6 +17,8 @@
     /** The cert canvas is always 1100x780; tweak only if you need a different aspect. */
     width?: number;
     height?: number;
+    onEdit?: (key: string, fixed?: string) => void;
+    onBackgroundClick?: () => void;
   }
 
   let {
@@ -26,7 +28,9 @@
     showControls = false,
     class: className,
     width = 1100,
-    height = 780
+    height = 780,
+    onEdit,
+    onBackgroundClick
   }: Props = $props();
 
   const MIN_SCALE = 0.18;
@@ -46,6 +50,27 @@
     doc.open();
     doc.write(html);
     doc.close();
+
+    const handleClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      const el = target?.closest('[data-edit]') as HTMLElement | null;
+      if (el) {
+        const key = el.getAttribute('data-edit');
+        if (key) {
+          e.preventDefault();
+          e.stopPropagation();
+          onEdit?.(key);
+        }
+      } else {
+        onBackgroundClick?.();
+      }
+    };
+
+    doc.addEventListener('click', handleClick);
+
+    return () => {
+      doc.removeEventListener('click', handleClick);
+    };
   });
 
   const isFit = $derived(zoom === 'fit' && manualScale == null);

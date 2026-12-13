@@ -8,7 +8,7 @@ import { sendInstanceTelemetry } from '@cio/core/services/instance-telemetry';
 import { reconcileCourseRolesToOrgRole } from '@cio/core/services/organization/course-roles';
 import {
   reconcileLearningPathProgress,
-  syncLearningPathMembersProgress
+  runLearningPathProgressSyncJob
 } from '@cio/core/services/learning-path/progress-sync';
 import { pruneDeadLetterJobsOlderThan, reapStuckHlsEncodes, reapStuckMediaJobs } from '@cio/db/queries';
 import { deleteExpiredWebhookEvents, listWebhookIdsWithDueDeliveries } from '@cio/db/queries/webhook';
@@ -20,8 +20,10 @@ import {
 import { buildEarlyAdopterClaimUrl, deriveEarlyAdopterClaimToken } from '@cio/core/services/early-adopter/claim-token';
 import { capAutoBlockVersionsPerLocale, pruneAutoBlockVersions } from '@cio/db/queries/block/version';
 import { purgeExpiredDeletedBlocks, pruneLessonRevisions } from '@cio/db/queries/block';
+import { runScormRetention } from '@cio/core/services/activity/retention';
 import {
   JOB_NAMES,
+  LEARNING_PATH_SYNC_RETRY_DELAY_MS,
   QUEUE_NAMES,
   ZAnalyticsDailyRollupPayload,
   ZAssetStorageCleanupPayload,
@@ -35,14 +37,36 @@ import {
   ZMemberActivityReconcilePayload,
   ZRetentionCompactPayload,
   ZWebhookRetentionPayload,
+  ZScormRetentionPayload,
   createRedisConnection,
   enqueueEmailSend,
+  enqueueLearningPathProgressSync,
   enqueueWebhookDelivery
 } from '@cio/jobs';
 
 import { errorMessage } from '../utils/cancel';
 import { log } from '../utils/logger';
 import { registerWorkerShutdown } from '../utils/shutdown';
+
+/** How long a job waits to enqueue its follow-up before it fails and its own retry takes over. */
+const RETRY_ENQUEUE_DEADLINE_MS = 10_000;
+
+/**
+ * Rejects when `promise` has not settled within `deadlineMs`. The shared producer queues commands
+ * while Redis is unreachable instead of rejecting them, and this worker runs one job at a time.
+ */
+async function withDeadline<T>(promise: Promise<T>, deadlineMs: number, label: string): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${label} timed out after ${deadlineMs}ms`)), deadlineMs);
+  });
+
+  try {
+    return await Promise.race([promise, deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 const connection = createRedisConnection();
 
@@ -157,7 +181,15 @@ const worker = new Worker(
 
     if (job.name === JOB_NAMES.maintenance.learningPathProgressSync) {
       const data = ZLearningPathProgressSyncPayload.parse(job.data ?? {});
-      const result = await syncLearningPathMembersProgress(data);
+      const retryFailedMembers = async (profileIds: string[]) => {
+        log.warn('learning-path-progress-sync-partial', { pathId: data.pathId, failedProfileIds: profileIds });
+        const retryEnqueue = enqueueLearningPathProgressSync(
+          { pathId: data.pathId, profileIds },
+          { delay: LEARNING_PATH_SYNC_RETRY_DELAY_MS }
+        );
+        await withDeadline(retryEnqueue, RETRY_ENQUEUE_DEADLINE_MS, 'learning-path-progress-sync retry enqueue');
+      };
+      const result = await runLearningPathProgressSyncJob(data, retryFailedMembers);
       log.info('learning-path-progress-sync-done', { pathId: data.pathId, ...result });
       return result;
     }
@@ -166,6 +198,13 @@ const worker = new Worker(
       const data = ZLearningPathProgressReconcilePayload.parse(job.data ?? {});
       const result = await reconcileLearningPathProgress(data);
       log.info('learning-path-progress-reconcile-done', { ...data, ...result });
+      return result;
+    }
+
+    if (job.name === JOB_NAMES.maintenance.scormRetention) {
+      const data = ZScormRetentionPayload.parse(job.data ?? {});
+      const result = await runScormRetention(data.eventOlderThanDays, data.unpinnedVersionDays);
+      log.info('scorm-retention-done', { ...result });
       return result;
     }
 
@@ -344,6 +383,16 @@ async function registerSchedulers(): Promise<void> {
     log.info('webhook-sweep-scheduler-registered', {
       name: JOB_NAMES.maintenance.webhookSweep,
       everyMs: MEDIA_JOB_REAP_INTERVAL_MS
+    });
+
+    await maintenanceQueue.upsertJobScheduler(
+      'scorm-retention-scheduler',
+      { every: 86_400_000 },
+      { name: JOB_NAMES.maintenance.scormRetention, data: {} }
+    );
+    log.info('scorm-retention-scheduler-registered', {
+      name: JOB_NAMES.maintenance.scormRetention,
+      everyMs: 86_400_000
     });
   } catch (err) {
     log.error('maintenance-scheduler-register-failed', { error: errorMessage(err) });

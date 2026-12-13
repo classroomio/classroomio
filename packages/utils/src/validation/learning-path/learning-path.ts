@@ -18,7 +18,7 @@ export type TLearningPathCourseStatusValue = (typeof LEARNING_PATH_COURSE_STATUS
  * The dashboard validates URL params against these constants and omits `all`
  * (the "no filter" sentinel, which never reaches the API).
  */
-export const LEARNING_PATH_LIST_STATUS_FILTERS = ['published', 'unpublished'] as const;
+export const LEARNING_PATH_LIST_STATUS_FILTERS = ['published', 'unpublished', 'private'] as const;
 export type TLearningPathListStatusFilter = (typeof LEARNING_PATH_LIST_STATUS_FILTERS)[number];
 
 export const LEARNING_PATH_LIST_ENROLLMENT_FILTERS = ['none', '1-49', '50+'] as const;
@@ -36,9 +36,7 @@ export type TLearningPathListSortOrder = (typeof LEARNING_PATH_LIST_SORT_ORDERS)
 export const ZCreateLearningPath = z.object({
   name: z.string().trim().min(1, 'Name is required').max(255),
   description: z.string().trim().min(1, 'Description is required').max(5000),
-  // Optional for org-scoped automation keys, which resolve the organization
-  // server-side from the key. Dashboard callers always send it explicitly.
-  organizationId: z.string().min(1).optional()
+  organizationId: z.string().min(1)
 });
 export type TCreateLearningPath = z.infer<typeof ZCreateLearningPath>;
 export type TCreateLearningPathInput = Omit<TCreateLearningPath, 'organizationId'>;
@@ -57,6 +55,7 @@ export const ZUpdateLearningPath = z.object({
     .optional(),
   welcomeEmailMessage: z.string().max(20000).nullish(),
   isPublished: z.boolean().optional(),
+  isPrivate: z.boolean().optional(),
   cost: z.number().int().min(0).optional(),
   currency: z.enum(['NGN', 'USD']).optional(),
   sequentialUnlock: z.boolean().optional(),
@@ -101,9 +100,7 @@ export type TPathMembersQuery = z.infer<typeof ZPathMembersQuery>;
 export const LEARNING_PATH_BULK_SYNC_MAX = 50;
 
 export const ZGetLearningPathsQuery = z.object({
-  // Optional for org-scoped automation keys, which resolve the organization
-  // server-side from the key. Dashboard callers always send it explicitly.
-  organizationId: z.string().uuid().optional(),
+  organizationId: z.string().uuid(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
   search: z.string().optional(),
@@ -148,6 +145,36 @@ export const ZPublicLearningPathsQuery = z.object({
   search: z.string().optional()
 });
 export type TPublicLearningPathsQuery = z.infer<typeof ZPublicLearningPathsQuery>;
+
+/** Most learning paths an organization landing page shows, and so the most that can be featured. */
+export const FEATURED_LEARNING_PATH_LIMIT = 4;
+
+export const ZLearningPathReorder = z.object({
+  learningPaths: z
+    .array(
+      z.object({
+        id: z.string().uuid(),
+        order: z.number().int().min(0)
+      })
+    )
+    .max(FEATURED_LEARNING_PATH_LIMIT)
+    .superRefine((learningPaths, ctx) => {
+      const uniqueIds = new Set(learningPaths.map((path) => path.id));
+      if (uniqueIds.size !== learningPaths.length) {
+        ctx.addIssue({ code: 'custom', path: ['learningPaths'], message: 'Learning path ids must be unique' });
+      }
+
+      const actualOrders = learningPaths.map((path) => path.order).sort((a, b) => a - b);
+      if (actualOrders.some((order, index) => order !== index)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['learningPaths'],
+          message: 'Orders must form a contiguous sequence starting at 0'
+        });
+      }
+    })
+});
+export type TLearningPathReorder = z.infer<typeof ZLearningPathReorder>;
 
 export const ZVerifyLearningPathCertificateParam = z.object({
   certificateId: z.string().min(1)

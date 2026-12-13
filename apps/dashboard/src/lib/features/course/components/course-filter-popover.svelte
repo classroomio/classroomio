@@ -6,6 +6,7 @@
     type CourseSortBy,
     type CourseSortOrder
   } from '../utils/constants';
+  import type { CourseFormatFilter } from '../utils/course-list-filters';
   import { Checkbox } from '@cio/ui/base/checkbox';
   import { Button } from '@cio/ui/base/button';
   import { SortPopover } from '$features/ui';
@@ -53,11 +54,14 @@
     courseTypeOptions?: { value: string; label: string }[];
     groups?: FilterGroup[];
     selectedGroups?: Record<string, string>;
+    courseFormat?: CourseFormatFilter;
+    courseFormatOptions?: { value: Exclude<CourseFormatFilter, 'all'>; label: string }[];
     onToggleTag?: (tagSlug: string, checked: boolean) => void;
     onClearFilters?: () => void | Promise<void>;
     onPublishedStatusChange?: (status: 'all' | 'published' | 'unpublished' | 'private') => void;
     onCourseTypeChange?: (type: string) => void;
     onGroupChange?: (groupId: string, value: string) => void;
+    onCourseFormatChange?: (format: CourseFormatFilter) => void;
   }
 
   let {
@@ -74,11 +78,14 @@
     courseTypeOptions = [],
     groups = [],
     selectedGroups = {},
+    courseFormat = $bindable('all' as CourseFormatFilter),
+    courseFormatOptions = [],
     onToggleTag = () => {},
     onClearFilters = () => {},
     onPublishedStatusChange,
     onCourseTypeChange,
-    onGroupChange = () => {}
+    onGroupChange = () => {},
+    onCourseFormatChange
   }: Props = $props();
 
   const translatedSortOptions = $derived(
@@ -96,6 +103,7 @@
           publishedStatus !== 'all' ||
           pricing !== 'all' ||
           courseType !== 'all' ||
+          courseFormat !== 'all' ||
           hasGroupFilters
   );
 
@@ -111,6 +119,11 @@
   function setCourseType(type: string) {
     courseType = type;
     onCourseTypeChange?.(type);
+  }
+
+  function setCourseFormat(format: CourseFormatFilter) {
+    courseFormat = format;
+    onCourseFormatChange?.(format);
   }
 </script>
 
@@ -219,6 +232,30 @@
           </div>
         </div>
       {/each}
+
+      {#if courseFormatOptions.length > 0}
+        <div class="space-y-2">
+          <p class="ui:text-muted-foreground text-xs font-semibold uppercase">
+            {$t('widgets.filter.course_format')}
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant={courseFormat === 'all' ? 'secondary' : 'outline'}
+              onclick={() => setCourseFormat('all')}>{$t('widgets.filter.all')}</Button
+            >
+            {#each courseFormatOptions as opt (opt.value)}
+              <Button
+                type="button"
+                size="sm"
+                variant={courseFormat === opt.value ? 'secondary' : 'outline'}
+                onclick={() => setCourseFormat(opt.value)}>{opt.label}</Button
+              >
+            {/each}
+          </div>
+        </div>
+      {/if}
 
       {#if tagGroups.length > 0}
         <div class="space-y-2">

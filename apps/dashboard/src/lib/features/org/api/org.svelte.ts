@@ -26,6 +26,7 @@ import type {
   ResendAudienceInviteRequest,
   ResetStudentEmailTemplateRequest,
   ReorderOrgCoursesRequest,
+  ReorderOrgLearningPathsRequest,
   RevokeAudienceInviteRequest,
   SaveStudentEmailTemplateRequest,
   SendStudentEmailTemplateTestRequest,
@@ -48,13 +49,13 @@ import type {
   TAssignAudienceCourses,
   TAudienceInviteByEmail,
   TCreateOrganization,
-  TGetOrganizations,
   TCourseReorder,
   TBulkAudienceAction,
   TImportAudienceMembersInput,
   TUpdateOrganization,
   TUpdateTeamMemberRole
 } from '@cio/utils/validation/organization';
+import type { TLearningPathReorder } from '@cio/utils/validation/learning-path';
 import { ZBulkAudienceAction, ZCreateOrganization, ZUpdateOrganization } from '@cio/utils/validation/organization';
 import { currentOrg, mergeAccountOrgFromServer, orgs } from '$lib/utils/store/org';
 
@@ -472,34 +473,54 @@ class OrgApi extends BaseApiWithErrors {
   }
 
   /**
-   * Gets current organization by siteName or custom domain
-   * @param siteName Organization site name or custom domain
-   * @param isCustomDomain Whether the siteName is a custom domain
-   * @returns Organization data or null if not found
+   * Lists every published learning path for the manual ordering editor, a page at a time
+   * Keeps the landing-page preview state (`publicLearningPaths`) untouched.
+   * @param siteName Organization site name
+   * @returns Published learning paths in their current display order
    */
-  async getOrgBySiteName(siteName: string, isCustomDomain = false) {
-    const query: TGetOrganizations = { siteName };
-    if (isCustomDomain) {
-      query.customDomain = siteName;
-      query.isCustomDomainVerified = true;
+  async listPublishedLearningPathsForOrdering(siteName: string): Promise<OrgPublicLearningPaths> {
+    if (!siteName) {
+      return [];
     }
 
-    const result = await this.execute<typeof classroomio.organization.$get>({
-      requestFn: () =>
-        classroomio.organization.$get({
-          query
-        }),
-      logContext: 'fetching organization',
-      onSuccess: (response) => {
-        if (!response.data || !Array.isArray(response.data) || response.data.length === 0) {
-          return;
-        }
+    const paths: OrgPublicLearningPaths = [];
+    let page = 1;
+    let hasMore = true;
 
-        orgs.set(response.data);
+    while (hasMore) {
+      const query = { siteName, page: String(page), limit: String(PUBLISHED_COURSES_ORDERING_LIMIT) };
+      const response = await this.execute<GetOrgPublicLearningPathsRequest>({
+        requestFn: () => classroomio.organization['learning-paths'].public.$get({ query }),
+        logContext: 'fetching published learning paths for ordering'
+      });
+
+      if (!response) {
+        throw new Error('Failed to fetch published learning paths for ordering');
       }
-    });
 
-    return result?.data?.[0] ?? null;
+      paths.push(...response.data.learningPaths);
+      hasMore = response.data.hasMoreLearningPaths;
+      page += 1;
+    }
+
+    return paths;
+  }
+
+  /**
+   * Persists which published learning paths the landing page shows first, in order
+   * @param orders Learning path IDs with their new positions; an empty list clears the selection
+   */
+  async reorderPublishedLearningPaths(orders: TLearningPathReorder['learningPaths']) {
+    return this.execute<ReorderOrgLearningPathsRequest>({
+      requestFn: () =>
+        classroomio.organization['learning-paths'].reorder.$post({
+          json: {
+            learningPaths: orders
+          }
+        }),
+      logContext: 'reordering published learning paths',
+      onError: () => snackbar.error('snackbar.landing_page_settings.error.learning_paths_reorder_failed')
+    });
   }
 
   /**
@@ -792,16 +813,19 @@ class OrgApi extends BaseApiWithErrors {
    * Removes a team member from the organization
    *
    * @param memberId Member ID to remove
+   * @param options.refresh Reload the team after removal; pass false when the caller refreshes once after a batch
    */
-  async removeTeamMember(memberId: number) {
+  async removeTeamMember(memberId: number, options: { refresh?: boolean } = {}) {
+    const { refresh = true } = options;
+
     return this.execute<DeleteTeamRequest>({
       requestFn: () =>
         classroomio.organization.team[':memberId'].$delete({
           param: { memberId: memberId.toString() }
         }),
       logContext: 'removing team member',
-      onSuccess: () => {
-        this.getOrgTeam();
+      onSuccess: async () => {
+        if (refresh) await this.getOrgTeam();
       },
       onError: (result) => {
         snackbar.error(result.message);

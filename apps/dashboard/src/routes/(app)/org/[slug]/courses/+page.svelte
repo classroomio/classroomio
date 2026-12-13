@@ -16,8 +16,10 @@
   import {
     DEFAULT_COURSE_LIST_FILTERS,
     DEFAULT_COURSE_LIST_NEXT,
+    courseListScopeQuery,
     mergeCourseListSearchParams,
     parseCourseListFilters,
+    type CourseFormatFilter,
     type CourseListFilters,
     type PricingFilter,
     type PublishedStatusFilter
@@ -38,6 +40,7 @@
   let selectedOrder = $state<CourseSortOrder>(DEFAULT_SORT_ORDER);
   let selectedTags = $state<string[]>([]);
   let courseType = $state<string>('all');
+  let courseFormat = $state<CourseFormatFilter>('all');
   let publishedStatus = $state<PublishedStatusFilter>('all');
   let pricing = $state<PricingFilter>('all');
 
@@ -46,6 +49,11 @@
     { value: 'LIVE_CLASS', label: $t('new_course_modal.live_class_label') },
     { value: 'COMPLIANCE', label: $t('new_course_modal.compliance_label') },
     { value: 'PUBLIC', label: $t('new_course_modal.public_label') }
+  ]);
+
+  const courseFormatOptions = $derived([
+    { value: 'standard' as const, label: $t('widgets.filter.format_standard') },
+    { value: 'single_activity' as const, label: $t('widgets.filter.format_scorm') }
   ]);
 
   let hasInitializedFilters = $state(false);
@@ -58,15 +66,17 @@
     !searchValue.trim() &&
       selectedTags.length === 0 &&
       courseType === 'all' &&
+      courseFormat === 'all' &&
       publishedStatus === 'all' &&
       pricing === 'all'
   );
   const hasMoreCourses = $derived(data.pagination?.hasMore ?? false);
 
   $effect(() => {
-    if (data.courses) {
-      coursesApi.orgCourses = data.courses;
-    }
+    if (!data.courses) return;
+
+    const query = courseListScopeQuery(filtersFromUrl);
+    coursesApi.setOrgCourses(data.courses, { orgId: data.orgId ?? '', query });
   });
 
   function applyFiltersToState(filters: CourseListFilters) {
@@ -75,6 +85,7 @@
     selectedOrder = filters.order;
     selectedTags = filters.tags;
     courseType = filters.courseType;
+    courseFormat = filters.courseFormat;
     publishedStatus = filters.publishedStatus;
     pricing = filters.pricing;
   }
@@ -143,10 +154,11 @@
     const tagsChanged = selectedTags.join(',') !== urlFilters.tags.join(',');
     const sortChanged = sortKey !== urlFilters.sortKey || selectedOrder !== urlFilters.order;
     const typeChanged = courseType !== urlFilters.courseType;
+    const formatChanged = courseFormat !== urlFilters.courseFormat;
     const statusChanged = publishedStatus !== urlFilters.publishedStatus;
     const pricingChanged = pricing !== urlFilters.pricing;
 
-    if (!tagsChanged && !sortChanged && !typeChanged && !statusChanged && !pricingChanged) {
+    if (!tagsChanged && !sortChanged && !typeChanged && !formatChanged && !statusChanged && !pricingChanged) {
       return;
     }
 
@@ -158,6 +170,7 @@
       sortKey,
       order: selectedOrder,
       courseType,
+      courseFormat,
       publishedStatus,
       pricing
     });
@@ -269,9 +282,11 @@
               bind:sortKey
               bind:selectedOrder
               bind:courseType
+              bind:courseFormat
               bind:publishedStatus
               bind:pricing
               {courseTypeOptions}
+              {courseFormatOptions}
               {selectedTags}
               tagGroups={data.tagGroups}
               {isFiltering}

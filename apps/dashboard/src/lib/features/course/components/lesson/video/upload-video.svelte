@@ -3,7 +3,7 @@
   import { UpgradeBanner } from '$features/ui';
   import { lessonVideoUpload, cancelVideoUpload } from '$features/course/components/lesson/store';
   import { lessonApi } from '$features/course/api';
-  import { addLessonVideos } from '../media-picks';
+  import { addLessonVideos, isCapturingVideoPicks } from '../media-picks';
   import { isFreePlan } from '$lib/utils/store/org';
   import { t } from '$lib/utils/functions/translations';
   import { VideoUploader } from '$lib/utils/services/courses/presign';
@@ -157,7 +157,7 @@
         }
 
         const hlsManifestUrl = `/hls/${result.assetId}/master.m3u8`;
-        if (_lessonId) {
+        if (_lessonId || isCapturingVideoPicks()) {
           addLessonVideos([
             {
               type: 'upload',
@@ -171,8 +171,7 @@
                 sourceWidth: result.sourceWidth,
                 sourceHeight: result.sourceHeight,
                 hlsRenditions: result.hlsRenditions,
-                hls1080Status: result.hls1080Status,
-                ...(result.thumbnailUrl ? { thumbnailUrl: result.thumbnailUrl } : {})
+                hls1080Status: result.hls1080Status
               }
             } as {
               type: 'upload';
@@ -238,13 +237,11 @@
       const metadata: {
         fileName?: string;
         createdAt?: string;
-        thumbnailUrl?: string;
         duration?: number;
       } = {
         fileName: videoFile.name,
         createdAt: new Date().toISOString()
       };
-      if (thumbnailUrl) metadata.thumbnailUrl = thumbnailUrl;
       if (normalizedDurationSeconds != null) metadata.duration = normalizedDurationSeconds;
 
       const lessonVideoPosition = Array.isArray(lessonApi.lesson?.videos) ? lessonApi.lesson?.videos.length : 0;
@@ -261,7 +258,7 @@
       });
       const assetId = asset?.id;
 
-      if (_lessonId) {
+      if (_lessonId || isCapturingVideoPicks()) {
         addLessonVideos([
           {
             type: 'upload',

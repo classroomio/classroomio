@@ -23,7 +23,10 @@ function liveClass(id: string, sectionId: string | null): CourseContentItem {
     videosCount: 1,
     documentsCount: 0,
     questionCount: null,
-    dueBy: null
+    dueBy: null,
+    slug: null,
+    activityKind: null,
+    activityStatus: null
   };
 }
 

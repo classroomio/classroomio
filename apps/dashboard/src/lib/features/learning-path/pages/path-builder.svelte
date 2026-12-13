@@ -83,6 +83,10 @@
     showDeleteModal = true;
   }
 
+  function handleSetPublished(course: LearningPathCourseItem, isPublished: boolean) {
+    void pathCoursesApi.setCoursePublished(course, isPublished);
+  }
+
   async function handleConfirmRemove() {
     if (!courseToRemove) return;
 
@@ -173,7 +177,14 @@
       class="space-y-2.5 px-1 py-1 {reorder ? 'cursor-grab active:cursor-grabbing' : ''}"
     >
       {#each courseItems as course, index (course.id)}
-        <CourseRow {course} order={index + 1} {reorder} onRemove={handleOpenRemoveDialog} />
+        <CourseRow
+          {course}
+          order={index + 1}
+          {reorder}
+          isUpdating={pathCoursesApi.publishingCourseIds.has(course.courseId)}
+          onSetPublished={handleSetPublished}
+          onRemove={handleOpenRemoveDialog}
+        />
       {/each}
     </div>
   {/if}

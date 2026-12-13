@@ -1,6 +1,7 @@
 <script lang="ts">
   import * as Field from '@cio/ui/base/field';
   import { Switch } from '@cio/ui/base/switch';
+  import { Button } from '@cio/ui/base/button';
   import { InputField } from '@cio/ui/custom/input-field';
   import { TextareaField } from '@cio/ui/custom/textarea-field';
   import { UploadImage } from '$features/ui';
@@ -8,14 +9,17 @@
   import { t } from '$lib/utils/functions/translations';
   import { uploadImage } from '$lib/utils/services/upload';
   import { DEFAULT_CERTIFICATE_ID_FORMAT } from '@cio/utils/functions';
+  import { VERIFY_ANCHORS } from '@cio/certificates';
   import type { ParameterizedCertificateEditorStore } from '../store/certificate-editor-store.svelte';
 
   interface Props {
     store: ParameterizedCertificateEditorStore;
     disabled?: boolean;
+    /** Shows the QR code position control; only course certificates carry a verification QR. */
+    verifiable?: boolean;
   }
 
-  let { store, disabled = false }: Props = $props();
+  let { store, disabled = false, verifiable = false }: Props = $props();
 
   let signatoryOneAvatar: File | undefined = $state();
   let signatoryTwoAvatar: File | undefined = $state();
@@ -95,15 +99,19 @@
           bind:value={store.draft.subtitle}
           placeholder={$t('certificate.editor.subtitle_placeholder')}
           isDisabled={disabled}
+          name="field-subtitle"
+          testId="certificate-subtitle"
         />
       </Field.Field>
       <Field.Field>
         <TextareaField
+          id="field-description"
           label={$t('certificate.editor.description_override')}
           rows={4}
           bind:value={store.draft.descriptionOverride}
           placeholder={$t('certificate.editor.description_override_placeholder')}
           {disabled}
+          name="field-description"
         />
         <Field.Description>
           {$t('certificate.editor.description_override_hint')}
@@ -130,6 +138,8 @@
                 label={$t('certificate.editor.signatory_one_name')}
                 bind:value={store.draft.signatories[0].name}
                 isDisabled={disabled}
+                name="field-sig-0-name"
+                testId="certificate-sig-0-name"
               />
             </Field.Field>
             <Field.Field>
@@ -137,6 +147,7 @@
                 label={$t('certificate.editor.signatory_one_role')}
                 bind:value={store.draft.signatories[0].role}
                 isDisabled={disabled}
+                name="field-sig-0-role"
               />
             </Field.Field>
             <Field.Field>
@@ -173,6 +184,8 @@
                 label={$t('certificate.editor.signatory_two_name')}
                 bind:value={store.draft.signatories[1].name}
                 isDisabled={disabled}
+                name="field-sig-1-name"
+                testId="certificate-sig-1-name"
               />
             </Field.Field>
             <Field.Field>
@@ -180,6 +193,7 @@
                 label={$t('certificate.editor.signatory_two_role')}
                 bind:value={store.draft.signatories[1].role}
                 isDisabled={disabled}
+                name="field-sig-1-role"
               />
             </Field.Field>
             <Field.Field>
@@ -204,6 +218,7 @@
   </Field.Set>
 
   <Field.Separator />
+  <Field.Separator />
 
   <Field.Set>
     <Field.Legend>{$t('certificate.editor.section_reference')}</Field.Legend>
@@ -213,10 +228,32 @@
         bind:value={store.draft.idFormat}
         placeholder={DEFAULT_CERTIFICATE_ID_FORMAT}
         isDisabled={disabled}
+        name="field-idFormat"
+        testId="certificate-id-format"
       />
       <Field.Description>
         {$t('certificate.editor.id_format_hint')}
       </Field.Description>
     </Field.Field>
   </Field.Set>
+
+  {#if verifiable}
+    <Field.Separator />
+
+    <Field.Set>
+      <Field.Legend>{$t('certificate.editor.qr_position')}</Field.Legend>
+      <div class="grid grid-cols-2 gap-2">
+        {#each VERIFY_ANCHORS as anchor (anchor)}
+          <Button
+            variant={store.draft.verifyPlacements?.[store.draft.templateId]?.anchor === anchor ? 'default' : 'outline'}
+            size="sm"
+            {disabled}
+            onclick={() => store.setVerifyPlacement(store.draft.templateId, anchor)}
+          >
+            {anchor}
+          </Button>
+        {/each}
+      </div>
+    </Field.Set>
+  {/if}
 </Field.Group>

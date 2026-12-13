@@ -1,7 +1,9 @@
 import {
+  activityCompletion,
   analyticsLoginEvents,
   and,
   course,
+  courseActivity,
   dashOrgStats,
   db,
   desc,
@@ -30,6 +32,11 @@ export function getCourseStats(orgId: string) {
         COUNT(DISTINCT ${lessonCompletion.id}) 
         FILTER (WHERE ${lessonCompletion.isComplete} = true)
       `.as('completed_lessons'),
+      totalActivities: sql<number>`COUNT(DISTINCT ${courseActivity.id})`.as('total_activities'),
+      completedActivities: sql<number>`
+        COUNT(DISTINCT ${activityCompletion.id})
+        FILTER (WHERE ${activityCompletion.isComplete} = true)
+      `.as('completed_activities'),
       certificatesEarned: sql<number>`
         COUNT(DISTINCT ${groupmember.id})
         FILTER (WHERE ${groupmember.certificateEarnedAt} IS NOT NULL)
@@ -43,6 +50,11 @@ export function getCourseStats(orgId: string) {
       lessonCompletion,
       and(eq(lessonCompletion.lessonId, lesson.id), eq(lessonCompletion.profileId, groupmember.profileId))
     )
+    .leftJoin(courseActivity, eq(courseActivity.courseId, course.id))
+    .leftJoin(
+      activityCompletion,
+      and(eq(activityCompletion.activityId, courseActivity.id), eq(activityCompletion.profileId, groupmember.profileId))
+    )
     .where(and(eq(course.status, 'ACTIVE'), eq(group.organizationId, orgId)))
     .groupBy(course.id, course.title)
     .orderBy(sql`completed_lessons DESC`)
@@ -53,10 +65,12 @@ export function getCourseStats(orgId: string) {
       courseId: subquery.courseId,
       courseTitle: subquery.courseTitle,
       totalStudents: sql<number>`${subquery.totalStudents}::integer`,
+      totalActivities: sql<number>`${subquery.totalActivities}::integer`,
+      completedActivities: sql<number>`${subquery.completedActivities}::integer`,
       completionPercentage: sql<number>`
         CASE 
-          WHEN ${subquery.totalStudents} * ${subquery.totalLessons} = 0 THEN 0
-          ELSE ROUND((${subquery.completedLessons}::numeric / (${subquery.totalStudents} * ${subquery.totalLessons})) * 100)::integer
+          WHEN ${subquery.totalStudents} * (${subquery.totalLessons} + ${subquery.totalActivities}) = 0 THEN 0
+          ELSE ROUND(((${subquery.completedLessons} + ${subquery.completedActivities})::numeric / (${subquery.totalStudents} * (${subquery.totalLessons} + ${subquery.totalActivities}))) * 100)::integer
         END
       `,
       certificationPercentage: sql<number>`
@@ -145,8 +159,9 @@ export function getDashOrgStats(orgId: string) {
  * Returns login counts grouped by day-of-week (0 = Sunday … 6 = Saturday) for
  * students of the given organization over the last `days` days.
  *
- * Each row in analytics_login_events is already one-per-user-per-day, so the
- * counts represent distinct active students per weekday — the chart shows
+ * Only logins recorded in this organization count. Each of those rows is
+ * already one-per-user-per-day, so the counts represent distinct active
+ * students per weekday — the chart shows
  * "most active day," not raw login volume.
  */
 export function getOrgStudentLoginsByDayOfWeek(orgId: string, days: number) {
@@ -158,7 +173,13 @@ export function getOrgStudentLoginsByDayOfWeek(orgId: string, days: number) {
       count: sql<number>`COUNT(*)::int`.as('count')
     })
     .from(analyticsLoginEvents)
-    .innerJoin(organizationmember, eq(organizationmember.profileId, analyticsLoginEvents.userId))
+    .innerJoin(
+      organizationmember,
+      and(
+        eq(organizationmember.profileId, analyticsLoginEvents.userId),
+        eq(organizationmember.organizationId, analyticsLoginEvents.organizationId)
+      )
+    )
     .where(
       and(
         eq(organizationmember.organizationId, orgId),
@@ -176,7 +197,7 @@ function getDateKey(date: Date) {
 
 export async function getUserLoginStreak(userId: string) {
   const rows = await db
-    .select({
+    .selectDistinct({
       loggedInDate: analyticsLoginEvents.loggedInDate
     })
     .from(analyticsLoginEvents)

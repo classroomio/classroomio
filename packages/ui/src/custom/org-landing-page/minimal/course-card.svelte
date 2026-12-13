@@ -3,7 +3,7 @@
   import * as Card from '../../../base/card';
   import ClockIcon from '@lucide/svelte/icons/clock';
   import TagIcon from '@lucide/svelte/icons/tag';
-  import { getCourseTypeLandingMeta, getPrimaryCourseTag } from '../landing-page-utils';
+  import { getCourseTypeLandingMeta, getOptionalCourseCoverImage, getPrimaryCourseTag } from '../landing-page-utils';
 
   interface Props {
     course: CourseItem;
@@ -15,6 +15,7 @@
 
   const courseTypeMeta = $derived(getCourseTypeLandingMeta(course));
   const primaryTag = $derived(getPrimaryCourseTag(course));
+  const cover = $derived(getOptionalCourseCoverImage(course));
 
   const href = $derived.by(() => {
     if (disableCourseLinks) return undefined;
@@ -40,9 +41,9 @@
       ? ''
       : 'ui:hover:border-[var(--landing-border)] ui:transition-colors'}"
   >
-    {#if course.bannerImage}
+    {#if cover}
       <div class="ui:aspect-video ui:w-full ui:overflow-hidden">
-        <img src={course.bannerImage} alt={course.title} class="ui:h-full ui:w-full ui:object-cover" />
+        <img src={cover} alt={course.title} class="ui:h-full ui:w-full ui:object-cover" />
       </div>
     {/if}
     <Card.Content class="ui:p-8 ui:flex ui:flex-col ui:flex-1">

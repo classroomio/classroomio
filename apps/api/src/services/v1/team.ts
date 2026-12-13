@@ -25,6 +25,7 @@ import {
   assertAutomationActor,
   assertMemberHasJoined,
   assertOrgAdmin,
+  assertProfileEditableByOrganization,
   paginateInMemory,
   toProfileUpdate
 } from './shared';
@@ -41,7 +42,9 @@ function toPublicTeamMember(member: TOrgTeamMember) {
     avatarUrl: member.avatarUrl,
     locale: member.locale,
     roleId: member.roleId,
-    verified: member.verified ?? false
+    verified: member.verified ?? false,
+    lastActiveAt: member.lastActiveAt,
+    invitedAt: member.invitedAt
   };
 }
 
@@ -97,6 +100,7 @@ export async function updateTeamMemberService(
 
   if (profileUpdate) {
     assertMemberHasJoined(member.profileId, payload);
+    await assertProfileEditableByOrganization(orgId, actorId, member.profileId);
   }
 
   const { roleId } = payload;

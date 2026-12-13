@@ -2,8 +2,10 @@
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import XIcon from '@lucide/svelte/icons/x';
+  import PaintbrushIcon from '@lucide/svelte/icons/paintbrush';
   import * as Dialog from '@cio/ui/base/dialog';
   import * as Tabs from '@cio/ui/base/tabs';
+  import { Button } from '@cio/ui/base/button';
   import { IconButton } from '@cio/ui/custom/icon-button';
   import {
     mockOrgLandingPageProps,
@@ -22,6 +24,8 @@
   type PreviewView = 'home' | 'course' | 'learning-path';
 
   const validThemes = new Set<LandingPageTheme>(landingPageThemes);
+
+  let { onApply }: { onApply?: (theme: LandingPageTheme) => void } = $props();
 
   const previewTheme = $derived.by<LandingPageTheme | null>(() => {
     const value = page.url.searchParams.get('preview');
@@ -97,6 +101,13 @@
       closePreview();
     }
   }
+
+  function handleApply() {
+    if (!previewTheme) return;
+
+    onApply?.(previewTheme);
+    closePreview();
+  }
 </script>
 
 <Dialog.Root {open} onOpenChange={handleOpenChange}>
@@ -108,7 +119,13 @@
     <Dialog.Description class="sr-only">Preview the selected landing page theme with sample content.</Dialog.Description
     >
 
-    <div class="absolute top-3 right-3 z-[9999]">
+    <div class="absolute top-3 right-3 z-[9999] flex items-center gap-2">
+      {#if onApply}
+        <Button size="sm" onclick={handleApply}>
+          <PaintbrushIcon size={16} />
+          {$t('settings.landing_page.gallery.apply_theme')}
+        </Button>
+      {/if}
       <IconButton variant="secondary" aria-label="Close preview" onclick={closePreview}>
         <XIcon size={16} />
       </IconButton>

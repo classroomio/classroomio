@@ -27,11 +27,14 @@
     toggleAiAssistant
   } from '$features/ai-assistant/utils/store';
   import { AI_ASSISTANT_POPOUT_TIP_DISMISSED_KEY } from '$features/ai-assistant/utils/constants';
+  import { isSingleActivityCourse } from '$features/course/utils/course-format';
+  import { ContentType } from '@cio/utils/constants/content';
   import { IS_AI_ENABLED } from '$lib/utils/constants/ai';
   import { openCoursePreview } from '$features/course/utils/course-preview';
   import { t } from '$lib/utils/functions/translations';
   import { sidePanel } from '$features/side-panel';
   import { onMount } from 'svelte';
+  import { MediaQuery } from 'svelte/reactivity';
   import XIcon from '@lucide/svelte/icons/x';
   import PictureInPictureIcon from '@lucide/svelte/icons/picture-in-picture';
   import CourseProgressPopover from './course-progress-popover.svelte';
@@ -44,17 +47,33 @@
 
   const siteName = $derived($currentOrg.siteName);
   const showCoursePublishBadge = $derived(!$isStudentExperience);
+  const compactHeader = new MediaQuery('(max-width: 1023px)');
   const isPublicCourse = $derived(courseApi.course?.type === 'PUBLIC');
-  const activeNavKey = $derived(getActiveCourseNavKey(page.url.pathname, courseApi.course?.id ?? ''));
+  const singleActivityKind = $derived.by(() => {
+    const course = courseApi.course;
+    if (!isSingleActivityCourse(course) || !course?.content) return null;
+
+    const items = course.content.grouped
+      ? course.content.sections.flatMap((section) => section.items)
+      : course.content.items;
+    const kind = (items.find((item) => item.type === ContentType.Activity) as { activityKind?: unknown } | undefined)
+      ?.activityKind;
+
+    return typeof kind === 'string' ? kind : null;
+  });
+  const activeNavKey = $derived(
+    getActiveCourseNavKey(page.url.pathname, courseApi.course?.id ?? '', courseApi.course, singleActivityKind)
+  );
   const isPublished = $derived(courseApi.course?.isPublished ?? false);
   const isPrivate = $derived(courseApi.course?.isPrivate ?? false);
   const lessonId = $derived(page.params.lessonId as string | undefined);
   const exerciseId = $derived(page.params.exerciseId as string | undefined);
+  const activityId = $derived(page.params.activityId as string | undefined);
   const showMobileBottomNav = $derived(
     isCourseMobileBottomNavVisible({
       isCourseLearnerView: $isCourseLearnerView,
       isMobile: isMobileStore.current,
-      isLessonOrExercisePage: Boolean(lessonId || exerciseId),
+      isContentPage: Boolean(lessonId || exerciseId || activityId),
       courseProgress: getCourseProgress(courseApi.course)
     })
   );
@@ -151,14 +170,16 @@
           {activeNavKey ? $t(activeNavKey) : ''}
         </p>
 
-        {#if isPublicCourse}
-          <CoursePublicBadge class="shrink-0" />
-        {/if}
+        {#if !compactHeader.current}
+          {#if isPublicCourse}
+            <CoursePublicBadge class="shrink-0" />
+          {/if}
 
-        {#if courseApi.course?.isTemplate}
-          <Badge variant="secondary">{$t('course_templates.editor.badge')}</Badge>
-        {:else if showCoursePublishBadge}
-          <CoursePublishBadge {isPublished} {isPrivate} />
+          {#if courseApi.course?.isTemplate}
+            <Badge variant="secondary">{$t('course_templates.editor.badge')}</Badge>
+          {:else if showCoursePublishBadge}
+            <CoursePublishBadge {isPublished} {isPrivate} />
+          {/if}
         {/if}
 
         {#if $isCourseLearnerView && learnerPathStore.pathContext}
@@ -194,14 +215,19 @@
           </div>
           <Button
             variant="ghost"
-            size="sm"
+            size={compactHeader.current ? 'icon-sm' : 'sm'}
             onclick={toggleAiAssistant}
             aria-pressed={assistantOpen}
+            aria-label={$t('course.navItems.nav_ai_assistant')}
             data-testid="course-assistant-toggle"
-            class="relative z-10 rounded-md bg-transparent px-3 text-white hover:bg-white/15 hover:text-white focus-visible:z-20 md:rounded-none md:rounded-l-md"
+            class="relative z-10 rounded-md bg-transparent text-white hover:bg-white/15 hover:text-white focus-visible:z-20 md:rounded-none md:rounded-l-md {compactHeader.current
+              ? ''
+              : 'px-3'}"
           >
             <SparklesIcon size={14} class="text-white" />
-            <span class="text-white">{$t('course.navItems.nav_ai_assistant')}</span>
+            {#if !compactHeader.current}
+              <span class="text-white">{$t('course.navItems.nav_ai_assistant')}</span>
+            {/if}
           </Button>
           <Button
             variant="ghost"

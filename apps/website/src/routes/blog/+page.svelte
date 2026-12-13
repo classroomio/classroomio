@@ -9,6 +9,10 @@
 
   let { data } = $props();
 
+  const posts = $derived(
+    [...data.posts, ...data.changelogPosts].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+  );
+
   type CategoryKey =
     | 'elearning'
     | 'lms'
@@ -50,10 +54,10 @@
   };
 
   const CATEGORY_LABELS: Record<CategoryKey, string> = {
+    product: 'Product Updates',
     elearning: 'E-learning',
     lms: 'LMS',
     ai: 'Artificial Intelligence',
-    product: 'Product Updates',
     edtech: 'EdTech',
     partner: 'Partner Training',
     onboarding: 'Customer Onboarding',
@@ -99,7 +103,7 @@
 
   const activeCategories = $derived(
     Object.keys(CATEGORY_LABELS).filter((key) =>
-      data.posts.some((post) => getPostCategories(post).includes(key as CategoryKey))
+      posts.some((post) => getPostCategories(post).includes(key as CategoryKey))
     ) as CategoryKey[]
   );
 
@@ -175,7 +179,7 @@
       >
     </div>
     <div class="bl-grid" data-blog-grid>
-      {#each data.posts as post, index (post.slug)}
+      {#each posts as post, index (post.slug)}
         {@const primaryCat = getPrimaryCategory(post)}
         {@const allCats = getPostCategories(post).join(' ')}
         <a
@@ -215,7 +219,7 @@
   .b-thumb {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
     border-radius: var(--radius, 10px);
   }
 

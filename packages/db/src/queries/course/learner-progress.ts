@@ -11,10 +11,13 @@ import { submissionMeetsCompletionPolicySql } from './progression';
  * Learning and the path hub can never disagree about a course.
  *
  * Ends with `course_progress (course_id, lessons_total, lessons_completed,
- * exercises_total, exercises_completed, last_progress_at)`. Exercises belong to
- * their course through `exercise.course_id`. Activity is the latest lesson
- * completion change (either direction, so a teacher's change surfaces) or the
- * latest submission's `created_at` (so grading never reorders anything).
+ * exercises_total, exercises_completed, activities_total,
+ * activities_completed, last_progress_at)`. Exercises belong to their course
+ * through `exercise.course_id`, and course activities (SCORM packages) through
+ * `course_activity.course_id`. Activity is the latest lesson completion change
+ * (either direction, so a teacher's change surfaces), the latest submission's
+ * `created_at` (so grading never reorders anything) or the latest package
+ * completion change.
  *
  * Embed after `tracked_courses`, followed by a comma:
  * sql`WITH tracked_courses AS (...), ${learnerCourseProgressCtes(profileId)}, next AS (...)`
@@ -58,6 +61,16 @@ export function learnerCourseProgressCtes(profileId: string): SQL {
         ON done.exercise_id = ex.id
       GROUP BY ex.course_id
     ),
+    package_progress AS (
+      SELECT ca.course_id,
+        COUNT(*) AS total,
+        COUNT(*) FILTER (WHERE ac.is_complete) AS completed,
+        MAX(ac.updated_at) AS last_at
+      FROM tracked_courses tc
+      JOIN ${schema.courseActivity} ca ON ca.course_id = tc.course_id
+      LEFT JOIN ${schema.activityCompletion} ac ON ac.activity_id = ca.id AND ac.profile_id = ${profileId}
+      GROUP BY ca.course_id
+    ),
     submission_activity AS (
       -- created_at is set once when the learner submits, so grading never reorders the feed.
       SELECT course_id, MAX(created_at) AS last_at
@@ -70,11 +83,14 @@ export function learnerCourseProgressCtes(profileId: string): SQL {
         COALESCE(lp.completed, 0) AS lessons_completed,
         COALESCE(xp.total, 0) AS exercises_total,
         COALESCE(xp.completed, 0) AS exercises_completed,
-        GREATEST(lp.last_at, sa.last_at) AS last_progress_at
+        COALESCE(pp.total, 0) AS activities_total,
+        COALESCE(pp.completed, 0) AS activities_completed,
+        GREATEST(lp.last_at, sa.last_at, pp.last_at) AS last_progress_at
       FROM tracked_courses tc
       LEFT JOIN lesson_progress lp ON lp.course_id = tc.course_id
       LEFT JOIN exercise_progress xp ON xp.course_id = tc.course_id
       LEFT JOIN submission_activity sa ON sa.course_id = tc.course_id
+      LEFT JOIN package_progress pp ON pp.course_id = tc.course_id
     )
   `;
 }
@@ -112,6 +128,61 @@ export function courseIsCompleteSql(columns: {
 }
 
 /**
+ * Whether a learner has every counted item of a course done now, the content half of the download
+ * guard's current eligibility. Reads `course_progress` columns (`learnerCourseProgressCtes`). The
+ * certificate deadline is applied in code (`certificatePendingDeadlineSql`, `isWithinCertificateDeadline`),
+ * since a stored deadline need not parse as a date.
+ */
+export function courseMeetsCertificateRequirementsSql(columns: { progress: SQL }): SQL {
+  const { progress } = columns;
+  const total = sql`(${progress}.lessons_total + ${progress}.exercises_total + ${progress}.activities_total)`;
+  const completed = sql`(${progress}.lessons_completed + ${progress}.exercises_completed + ${progress}.activities_completed)`;
+
+  return sql`(${total} > 0 AND ${completed} >= ${total})`;
+}
+
+/**
+ * The course certificate deadline that still decides whether the learner can download it: the stored
+ * deadline while the certificate has not been earned, else NULL (an earned certificate ignores it).
+ */
+export function certificatePendingDeadlineSql(columns: {
+  courseCertificate: SQL;
+  memberCertificateEarnedAt: SQL;
+}): SQL {
+  return sql`(CASE WHEN ${columns.memberCertificateEarnedAt} IS NULL
+    THEN ${columns.courseCertificate}->>'deadline' END)`;
+}
+
+/**
+ * Whether a learner can download a course's certificate now, by the rule of the course certificate
+ * download guard: the plan includes certificates, the course allows downloads, the learner earned the
+ * certificate before (`groupmember.certificate_earned_at`) or completed the course and has every
+ * counted item done now, and their latest issued certificate for the course is not revoked (reinstating
+ * restores it). Callers also apply `certificatePendingDeadlineSql`.
+ */
+export function courseCertificateAvailableSql(columns: {
+  certificatesEnabled: boolean;
+  courseCertificate: SQL;
+  memberCompletedAt: SQL;
+  memberCertificateEarnedAt: SQL;
+  meetsRequirementsNow: SQL;
+  courseId: SQL;
+  profileId: string;
+}): SQL {
+  return sql`(${columns.certificatesEnabled}
+    AND ${columns.courseCertificate}->>'isDownloadable' = 'true'
+    AND (${columns.memberCertificateEarnedAt} IS NOT NULL
+      OR (${columns.memberCompletedAt} IS NOT NULL AND ${columns.meetsRequirementsNow}))
+    AND NOT COALESCE((
+      SELECT cci.revoked_at IS NOT NULL
+      FROM ${schema.courseCertificateIssue} cci
+      WHERE cci.course_id = ${columns.courseId} AND cci.profile_id = ${columns.profileId}
+      ORDER BY cci.cycle_number DESC
+      LIMIT 1
+    ), false))`;
+}
+
+/**
  * The learner's current compliance cycle per course. Ends with
  * `latest_compliance (course_id, status, cycle_number, due_date, valid_until,
  * completed_at)`.
@@ -129,28 +200,110 @@ export function latestComplianceCte(profileId: string): SQL {
 }
 
 /**
- * Whether a course counts as done toward a learning path, as completion
- * evaluation recorded it. Wraps {@link courseIsCompleteSql} over the course
- * type, the member's `completed_at` and their current compliance cycle, with
- * one carve-out: a course with no lessons and no exercises counts as done.
- * The certification rule requires content, so an empty standard course can
- * never record completion; without the exemption it would brick every path
- * that holds one. Reads the caller's column aliases. Mirrors
- * `getCourseCompletionStatsForProfile`, which path completion uses; path
- * progress and journey views must use this, never live counts.
+ * Whether a course has nothing a learner must do: no lessons or exercises that
+ * count toward completion, and no activities. Reads the caller's totals.
  */
-export function courseRecordedIsCompleteSql(columns: {
-  courseType: SQL;
-  memberCompletedAt: SQL;
-  complianceCycleComplete: SQL;
+export function courseHasNoRequiredItemsSql(columns: {
   lessonsTotal: SQL;
   exercisesTotal: SQL;
+  activitiesTotal: SQL;
 }): SQL {
-  const recorded = courseIsCompleteSql({
-    courseType: columns.courseType,
-    memberCompletedAt: columns.memberCompletedAt,
-    complianceCycleComplete: columns.complianceCycleComplete
-  });
+  return sql`(COALESCE(${columns.lessonsTotal}, 0) + COALESCE(${columns.exercisesTotal}, 0) + COALESCE(${columns.activitiesTotal}, 0) = 0)`;
+}
 
-  return sql`(${recorded} OR (COALESCE(${columns.lessonsTotal}, 0) + COALESCE(${columns.exercisesTotal}, 0) = 0))`;
+/**
+ * Whether a path course stops holding back the courses after it: its
+ * completion was recorded ({@link courseIsCompleteSql}), or it has no
+ * required items. Completion is only recorded for a course with content, so
+ * without the second case an empty course would lock every course after it
+ * for good. Mirrors `getCourseCompletionStatsForProfile`'s `isComplete`.
+ */
+export function pathCourseClearsOrderSql(columns: { recordedComplete: SQL; hasNoRequiredItems: SQL }): SQL {
+  return sql`(${columns.recordedComplete} OR ${columns.hasNoRequiredItems})`;
+}
+
+/**
+ * Whether every course before this one in its path clears the order
+ * ({@link pathCourseClearsOrderSql}); true for the first course. A window
+ * expression: `partitionBy` is null for a query over a single path, and
+ * `orderBy` must be the path order (`order`, `added_at`, `course_id`).
+ */
+export function previousPathCoursesClearSql(columns: { clears: SQL; partitionBy: SQL | null; orderBy: SQL }): SQL {
+  const partition = columns.partitionBy ? sql`PARTITION BY ${columns.partitionBy} ` : sql``;
+
+  return sql`COALESCE(BOOL_AND(${columns.clears}) OVER (${partition}ORDER BY ${columns.orderBy} ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING), true)`;
+}
+
+/**
+ * Whether the learner holds a live enrollment grant for the course from
+ * outside learning paths (a direct enrollment, an invitation, a cohort). Such
+ * a grant opens the course whatever order a path sets, as `hasLiveNonPathGrant`
+ * does for the course lock. `profileId` is an id, or a column for queries
+ * over many learners.
+ */
+export function hasLiveNonPathGrantSql(courseId: SQL, profileId: string | SQL): SQL {
+  return sql`EXISTS (
+    SELECT 1 FROM ${schema.courseEnrollmentGrant} standalone_grant
+    WHERE standalone_grant.course_id = ${courseId}
+      AND standalone_grant.profile_id = ${profileId}
+      AND standalone_grant.source <> 'LEARNING_PATH'
+      AND standalone_grant.revoked_at IS NULL
+  )`;
+}
+
+/**
+ * When the learner was first given a live enrollment grant for the course from
+ * outside learning paths ({@link hasLiveNonPathGrantSql}); null without one.
+ */
+export function liveNonPathGrantedAtSql(courseId: SQL, profileId: string | SQL): SQL {
+  return sql`(
+    SELECT MIN(standalone_grant.granted_at) FROM ${schema.courseEnrollmentGrant} standalone_grant
+    WHERE standalone_grant.course_id = ${courseId}
+      AND standalone_grant.profile_id = ${profileId}
+      AND standalone_grant.source <> 'LEARNING_PATH'
+      AND standalone_grant.revoked_at IS NULL
+  )`;
+}
+
+/**
+ * When the learner was first given an enrollment grant for the course from
+ * outside learning paths that was still held at `at`: granted before `at` and
+ * not revoked by then. Null when no such grant was held at `at`.
+ */
+export function nonPathGrantedAtAsOfSql(courseId: SQL, profileId: string | SQL, at: SQL): SQL {
+  return sql`(
+    SELECT MIN(standalone_grant.granted_at) FROM ${schema.courseEnrollmentGrant} standalone_grant
+    WHERE standalone_grant.course_id = ${courseId}
+      AND standalone_grant.profile_id = ${profileId}
+      AND standalone_grant.source <> 'LEARNING_PATH'
+      AND standalone_grant.granted_at < ${at}
+      AND (standalone_grant.revoked_at IS NULL OR standalone_grant.revoked_at >= ${at})
+  )`;
+}
+
+/**
+ * Whether a learner may open a path course: the path lets courses be taken in
+ * any order, every course before it clears the order, the learner holds the
+ * course outside learning paths, or they already completed it. Same rule as
+ * `isPathCourseUnlocked` in core, which the course lock and progress sync use.
+ */
+export function pathCourseIsUnlockedSql(columns: {
+  sequentialUnlock: SQL;
+  previousClear: SQL;
+  hasNonPathGrant: SQL;
+  recordedComplete: SQL;
+}): SQL {
+  return sql`(NOT ${columns.sequentialUnlock} OR ${columns.previousClear} OR ${columns.hasNonPathGrant} OR ${columns.recordedComplete})`;
+}
+
+/**
+ * Whether a path course counts as done for the learner: its completion was
+ * recorded, or it has no required items and the learner has reached it
+ * (it is unlocked). An empty course still never holds back the courses after
+ * it ({@link pathCourseClearsOrderSql}), but it only counts toward the
+ * learner's progress once they get to it. Same rule as `isPathCourseDone` in
+ * core, which progress sync uses to write the member course cache.
+ */
+export function pathCourseIsDoneSql(columns: { recordedComplete: SQL; hasNoRequiredItems: SQL; isUnlocked: SQL }): SQL {
+  return sql`(${columns.recordedComplete} OR (${columns.hasNoRequiredItems} AND ${columns.isUnlocked}))`;
 }

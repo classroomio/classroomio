@@ -1,12 +1,6 @@
-import { BaseApi, classroomio } from '$lib/utils/services/api';
-import {
-  currentOrg,
-  getAppOrigin,
-  getOrgPublicUrl,
-  isOrgManagerRole,
-  mergeAccountOrgFromServer,
-  orgs
-} from '$lib/utils/store/org';
+import { BaseApi, classroomio, isApiError } from '$lib/utils/services/api';
+import { getRateLimitRemainingMs } from '$lib/utils/services/api/rate-limit';
+import { currentOrg, getOrgPublicUrl, isOrgManagerRole, mergeAccountOrgFromServer, orgs } from '$lib/utils/store/org';
 import { defaultProfileState, defaultUserState, profile, user } from '$lib/utils/store/user';
 
 import type { AccountResponse, AccountSuccess } from './types';
@@ -17,12 +11,14 @@ import { PUBLIC_IS_SELFHOSTED } from '$env/static/public';
 import type { TUser } from '@cio/db/types';
 import { authClient } from '$lib/utils/services/auth/client';
 import { pendingInvitesApi } from '$features/invite/api/pending-invites.svelte';
+import { pendingInvitationsApi } from '$features/invite/api/pending-invitations.svelte';
+import { snackbar } from '$features/ui/snackbar/store';
 import { get } from 'svelte/store';
 import { goto } from '$app/navigation';
 import { activateLocale, handleLocaleChange } from '$lib/utils/functions/translations';
 import { identifyPosthogUser } from '$lib/utils/services/posthog';
 import { identifyUserJotUser } from '$lib/utils/services/userjot';
-import { isOrgStudent, globalStore } from '$lib/utils/store/app';
+import { isOrgStudent } from '$lib/utils/store/app';
 import { isPublicRoute } from '$lib/utils/functions/routes/isPublicRoute';
 import { isOnboardingIncomplete } from '$features/onboarding/utils/completeness';
 import { licenseApi } from '$features/license/api/license.svelte';
@@ -35,6 +31,8 @@ import { setupAnalyticsBasedOnLicense } from '$lib/utils/functions/appSetup';
 import shouldRedirectOnAuth from '$lib/utils/functions/routes/shouldRedirectOnAuth';
 import { ROLE } from '@cio/utils/constants';
 import { STUDENT_HOME_ENTRY_PATH } from '@cio/utils/lms';
+
+const ACCOUNT_RETRY_AFTER_ROUTE_LIMIT_MS = 60_000;
 
 type AppSetupParams = AppOrgParams;
 
@@ -57,15 +55,17 @@ class AppInitApi extends BaseApi {
   data = $state<AccountResponse>(null);
   session = $state<App.Locals | null>(null);
   pendingOrgInvite = $state<PendingOrgInvite | null>(null);
-  showPendingInviteModal = $state(false);
+  isRateLimited = $state(false);
   private syncedTenantKey: string | null = null;
+  private rateLimitTimer: ReturnType<typeof setTimeout> | undefined;
+  private accountGeneration = 0;
 
   get loading() {
     return this.isLoading;
   }
 
   async setupApp(locals: App.Locals, params: AppSetupParams): Promise<boolean | undefined> {
-    if (this.isLoading || this.isInitializedAndReady) {
+    if (this.isLoading || this.isInitializedAndReady || this.isRateLimited) {
       return;
     }
 
@@ -97,11 +97,8 @@ class AppInitApi extends BaseApi {
           return false;
         }
 
-        if (pendingInvite) {
-          this.showPendingOrgInvite(pendingInvite);
-        }
-
         this.applyAccountData(accountData, params);
+        await this.showTenantInvitations(orgId, pendingInvite);
         return;
       }
 
@@ -156,6 +153,17 @@ class AppInitApi extends BaseApi {
 
       return result;
     } catch (error) {
+      if (isApiError(error) && error.status === 429) {
+        if (this.data) {
+          this.refreshAfterRateLimit();
+          return undefined;
+        }
+
+        this.error = error.message;
+        this.retryAfterRateLimit();
+        return undefined;
+      }
+
       console.error('Error fetching account:', error);
       this.error = error instanceof Error ? error.message : 'Error fetching account';
       logout();
@@ -163,9 +171,27 @@ class AppInitApi extends BaseApi {
     }
   }
 
-  private showPendingOrgInvite(pendingInvite: PendingOrgInvite) {
-    this.pendingOrgInvite = pendingInvite;
-    this.showPendingInviteModal = true;
+  /**
+   * A rate-limited /account is not a signed-out user: keep the session and let the root layout run
+   * setupApp once more after the limit lifts.
+   */
+  private retryAfterRateLimit() {
+    this.isRateLimited = true;
+
+    clearTimeout(this.rateLimitTimer);
+    this.rateLimitTimer = setTimeout(() => {
+      this.error = null;
+      this.isRateLimited = false;
+    }, getRateLimitRemainingMs() || ACCOUNT_RETRY_AFTER_ROUTE_LIMIT_MS);
+  }
+
+  /** A rate-limited refresh keeps the account data already loaded and refreshes again after the limit lifts. */
+  private refreshAfterRateLimit() {
+    clearTimeout(this.rateLimitTimer);
+    this.rateLimitTimer = setTimeout(
+      () => void this.refreshAccountData(),
+      getRateLimitRemainingMs() || ACCOUNT_RETRY_AFTER_ROUTE_LIMIT_MS
+    );
   }
 
   private async fetchPendingOrgInvite(orgId: string): Promise<PendingOrgInvite | null> {
@@ -181,6 +207,11 @@ class AppInitApi extends BaseApi {
     }
 
     return null;
+  }
+
+  private async showTenantInvitations(orgId: string, pendingInvite: PendingOrgInvite | null) {
+    this.pendingOrgInvite = pendingInvite;
+    await pendingInvitationsApi.openForTenant(orgId, pendingInvite);
   }
 
   /**
@@ -203,9 +234,7 @@ class AppInitApi extends BaseApi {
     const isMember = this.data.organizations.some((org) => org.siteName === params.orgSiteName);
     if (params.isOrgSite && params.orgId && !isMember) {
       const pendingInvite = await this.fetchPendingOrgInvite(params.orgId);
-      if (pendingInvite) {
-        this.showPendingOrgInvite(pendingInvite);
-      }
+      await this.showTenantInvitations(params.orgId, pendingInvite);
     }
 
     this.setOrgStore(params);
@@ -483,47 +512,51 @@ class AppInitApi extends BaseApi {
    * Re-fetches the account and re-seeds the stores, e.g. after a plan is connected to the organization.
    */
   async refreshAccountData(): Promise<void> {
+    const generationAtRequest = this.accountGeneration;
     const accountData = await this.fetchAccountData();
 
-    if (!accountData) return;
+    if (!accountData || generationAtRequest !== this.accountGeneration) return;
 
     this.data = accountData;
     this.setupStores();
   }
 
-  async handlePendingInviteAccepted(redirectTo?: string): Promise<void> {
-    this.showPendingInviteModal = false;
+  /**
+   * Refreshes the session and account after a join from the invitations modal, keeping the URL's tenant as the
+   * current org. Joins do not reload the page, so the session's org roles and the org list are stale until refetched.
+   * Returns false, after telling the user to reload, when the account could not be refetched.
+   */
+  async refreshAfterJoin(params: AppSetupParams): Promise<boolean> {
     this.pendingOrgInvite = null;
 
-    await authClient.getSession({ query: { disableCookieCache: true } });
+    try {
+      await authClient.getSession({ query: { disableCookieCache: true } });
 
-    const response = await classroomio.account.$get();
-    const accountData = (await response.json()) as AccountResponse;
-    if (accountData?.success) {
+      const response = await classroomio.account.$get();
+      const accountData = (await response.json()) as AccountResponse;
+      if (!accountData?.success) {
+        snackbar.error('invite.invitations.messages.refresh_failed');
+        return false;
+      }
+
       this.data = accountData;
-      this.setupStores();
+      this.setupStores(params);
+      return true;
+    } catch (error) {
+      console.error('refreshAfterJoin error:', error);
+      snackbar.error('invite.invitations.messages.refresh_failed');
+      return false;
     }
-
-    const isOnOrgSite = get(globalStore).isOrgSite;
-    if (redirectTo?.startsWith('/org/') && isOnOrgSite) {
-      window.location.href = `${getAppOrigin()}${redirectTo}`;
-      return;
-    }
-
-    if (redirectTo) {
-      window.location.href = redirectTo;
-      return;
-    }
-
-    window.location.reload();
   }
 
   reset() {
     super.reset();
+    this.accountGeneration++;
+    clearTimeout(this.rateLimitTimer);
+    this.isRateLimited = false;
     this.data = null;
     this.syncedTenantKey = null;
     this.pendingOrgInvite = null;
-    this.showPendingInviteModal = false;
     licenseApi.reset();
 
     user.set(defaultUserState);

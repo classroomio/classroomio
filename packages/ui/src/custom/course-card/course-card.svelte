@@ -9,6 +9,7 @@
   import CheckCircleIcon from '@lucide/svelte/icons/check-circle-2';
   import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
   import GitBranchIcon from '@lucide/svelte/icons/git-branch';
+  import PackageIcon from '@lucide/svelte/icons/package';
   import { DEFAULT_COURSE_BANNER_IMAGE } from './constants';
 
   export interface CourseCardLabels {
@@ -66,6 +67,10 @@
     } | null;
     lessonCount?: number;
     exerciseCount?: number;
+    /** Translated package count shown beside lessons and exercises, e.g. "2 packages" */
+    activityCountLabel?: string;
+    /** Replaces the lesson and exercise counts, e.g. "SCORM · 3 modules" for a single-package course */
+    contentSummary?: string;
     progressPercent?: number;
     /** Enrollment state, meaningful on LMS/certificate surfaces */
     status?: string;
@@ -102,6 +107,8 @@
     visibilityBadge,
     lessonCount,
     exerciseCount,
+    activityCountLabel,
+    contentSummary,
     progressPercent,
     status,
     totalStudents,
@@ -171,7 +178,9 @@
                 : labels.continueCourse)
   );
 
-  const showLessonExerciseCount = $derived(typeof lessonCount === 'number' || typeof exerciseCount === 'number');
+  const showLessonExerciseCount = $derived(
+    !!contentSummary || typeof lessonCount === 'number' || typeof exerciseCount === 'number'
+  );
 
   function handleCardClick(event: MouseEvent) {
     if (!isExploreClickable) return;
@@ -291,19 +300,32 @@
 
     {#if showLessonExerciseCount}
       <div class="ui:flex ui:items-center ui:gap-3 ui:text-xs ui:text-muted-foreground">
-        {#if typeof lessonCount === 'number'}
+        {#if contentSummary}
           <span class="ui:inline-flex ui:items-center ui:gap-1">
-            <BookOpenIcon class="ui:size-3.5" />
-            {lessonCount}
-            {lessonCount === 1 ? labels.lesson : labels.lessons}
+            <PackageIcon class="ui:size-3.5" />
+            {contentSummary}
           </span>
-        {/if}
-        {#if typeof exerciseCount === 'number'}
-          <span class="ui:inline-flex ui:items-center ui:gap-1">
-            <ClipboardCheckIcon class="ui:size-3.5" />
-            {exerciseCount}
-            {exerciseCount === 1 ? labels.exercise : labels.exercises}
-          </span>
+        {:else}
+          {#if typeof lessonCount === 'number'}
+            <span class="ui:inline-flex ui:items-center ui:gap-1">
+              <BookOpenIcon class="ui:size-3.5" />
+              {lessonCount}
+              {lessonCount === 1 ? labels.lesson : labels.lessons}
+            </span>
+          {/if}
+          {#if typeof exerciseCount === 'number'}
+            <span class="ui:inline-flex ui:items-center ui:gap-1">
+              <ClipboardCheckIcon class="ui:size-3.5" />
+              {exerciseCount}
+              {exerciseCount === 1 ? labels.exercise : labels.exercises}
+            </span>
+          {/if}
+          {#if activityCountLabel}
+            <span class="ui:inline-flex ui:items-center ui:gap-1">
+              <PackageIcon class="ui:size-3.5" />
+              {activityCountLabel}
+            </span>
+          {/if}
         {/if}
       </div>
     {/if}

@@ -1,6 +1,10 @@
+const title = 'Payment received | ClassroomIO';
+
 export const load = () => ({
   pageMetaTags: {
-    title: 'Payment received | ClassroomIO',
-    robots: 'noindex'
+    title,
+    robots: 'noindex',
+    openGraph: { title },
+    twitter: { title }
   }
 });

@@ -75,7 +75,8 @@ const certificateInput = z
     issuedAt: z.string(),
     expiresAt: z.string().nullable(),
     cycleNumber: z.number().nullable(),
-    status: z.string()
+    status: z.string(),
+    verifyCode: z.string().nullable()
   })
   .strict();
 
@@ -288,7 +289,10 @@ const complianceDetailsRef = z
   })
   .strict();
 
-const certificateData = certificateInput.extend({ downloadUrl: z.string().nullable() });
+const certificateData = certificateInput.extend({
+  downloadUrl: z.string().nullable(),
+  verifyUrl: z.string().nullable()
+});
 
 const organizationInviteData = organizationInviteInput.extend({
   actor: personRef.nullable(),

@@ -45,7 +45,7 @@ export const v1CourseLessonBlocksRouter = new Hono()
   .get(
     '/',
     describeRoute({
-      description: `List a lesson's content blocks in display order. Uploaded videos and documents come back as short-lived signed links; ${COURSE_TEAM_RULE}.`,
+      description: `List a lesson's content blocks in display order. [Block types](https://classroomio.com/docs/api/block-types) lists their data; ${COURSE_TEAM_RULE}.`,
       tags: [TAG],
       responses: {
         200: jsonResponse('Blocks returned', itemResponse(z.array(ZPublicApiLessonBlockResponse))),

@@ -1,12 +1,12 @@
 <script lang="ts">
   import { cn } from '@cio/ui/tools';
   import { ContentType } from '@cio/utils/constants/content';
-  import { CourseIcon, LessonIcon, ExerciseIcon, PathIcon } from '@cio/ui/custom/moving-icons';
+  import { CourseIcon, LessonIcon, ExerciseIcon, PackageCheckIcon, PathIcon } from '@cio/ui/custom/moving-icons';
   import TableOfContentsIcon from '@lucide/svelte/icons/table-of-contents';
 
   import type { Component } from 'svelte';
 
-  export type LearningEntityType = 'path' | 'course' | 'section' | 'lesson' | 'exercise';
+  export type LearningEntityType = 'path' | 'course' | 'section' | 'lesson' | 'exercise' | 'activity';
   export type LearningEntity = LearningEntityType | ContentType;
 
   interface Props {
@@ -28,7 +28,8 @@
     course: CourseIcon as IconComponent,
     section: TableOfContentsIcon as unknown as IconComponent,
     lesson: LessonIcon as IconComponent,
-    exercise: ExerciseIcon as IconComponent
+    exercise: ExerciseIcon as IconComponent,
+    activity: PackageCheckIcon as IconComponent
   };
 
   const colorByType: Record<string, string> = {
@@ -36,7 +37,8 @@
     course: 'text-violet-600 dark:text-violet-400',
     section: '',
     lesson: 'text-sky-600 dark:text-sky-400',
-    exercise: 'text-green-600 dark:text-green-400'
+    exercise: 'text-green-600 dark:text-green-400',
+    activity: 'text-amber-600 dark:text-amber-400'
   };
 
   const Icon = $derived(iconByType[normalizedType] ?? CourseIcon);

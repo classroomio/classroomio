@@ -506,7 +506,7 @@ Document upload is gated by plan, not by token balance. Even if an EARLY_ADOPTER
 
 - One-time purchases, do NOT expire, do NOT reset monthly
 - Deduction order: monthly allowance first, then credits
-- Purchase flow: org settings -> payment -> credits added to `ai_credit_balance`
+- Purchase flow: org settings -> `/api/polar/buy-tokens` checkout -> Polar -> `/api/polar/webhook` (signature verified) -> `POST /agent/credits/purchase` (`PRIVATE_SERVER_KEY`) -> `ai_credit_purchase` row + `ai_credit_balance` update
 
 ### Database Tables
 
@@ -748,7 +748,8 @@ New route domain: `/agent`
 | `POST` | `/agent/chat` | Main chat endpoint (SSE stream) | auth + orgMember + courseMember |
 | `POST` | `/agent/upload` | Upload PDF/DOCX/PPTX for parsing (EARLY_ADOPTER+ only) | auth + orgMember + courseTeamMember |
 | `GET` | `/agent/usage` | Detailed usage stats | auth + orgMember |
-| `POST` | `/agent/credits` | Purchase credits | auth + orgAdmin |
+| `POST` | `/agent/credits` | Manually add credits to the org | auth + orgAdmin |
+| `POST` | `/agent/credits/purchase` | Record a Polar token-pack purchase (server-to-server) | server key (`apiKeyMiddleware`) |
 
 ### POST /agent/chat
 
@@ -915,7 +916,7 @@ Plan Mode works without a document too — the teacher can describe what they wa
 - Quick-action chips and context-aware suggestions
 - Self-host env var detection and `GET /agent/status` logic
 - Conversation context windowing (trim long histories, especially after document upload)
-- `POST /agent/credits` for purchasing credit packs
+- `POST /agent/credits/purchase` (server-key, called by the Polar webhook) for credit packs
 - Credit purchase UI in org settings + exhausted-state UI in chat
 - `GET /agent/usage` for detailed usage dashboard
 - Stop button during plan execution (graceful — keeps already-created content)

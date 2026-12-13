@@ -5,6 +5,7 @@
 
   import { t } from '$lib/utils/functions/translations';
   import { calcCourseProgress, calcProgressRate, getCourseProgressCounts } from '$features/course/utils/functions';
+  import { getCourseContentSummaryLabels } from '$features/course/utils/course-format';
   import {
     getCourseTypeBadgeMeta,
     getCourseVisibilityBadgeMeta,
@@ -63,15 +64,17 @@
       return typeof c.exerciseCount === 'number' ? c.exerciseCount : 0;
     })(),
     progressRate: (() => {
-      const c = course as { exercisesCompleted?: number };
-      const progressCounts = getCourseProgressCounts(course);
+      const c = course as { exercisesCompleted?: number; activitiesCompleted?: number };
+      const progressCounts = getCourseProgressCounts(course as { activityCount?: number });
 
-      if (typeof c.exercisesCompleted === 'number') {
+      if (typeof c.exercisesCompleted === 'number' || typeof c.activitiesCompleted === 'number') {
         return calcCourseProgress({
           lessonsCompleted: 'progressRate' in course ? (course.progressRate ?? 0) : 0,
           totalLessons: progressCounts.lessons,
-          exercisesCompleted: c.exercisesCompleted,
-          totalExercises: progressCounts.exercises
+          exercisesCompleted: c.exercisesCompleted ?? 0,
+          totalExercises: progressCounts.exercises,
+          activitiesCompleted: c.activitiesCompleted ?? 0,
+          totalActivities: progressCounts.activities
         });
       }
 
@@ -115,11 +118,15 @@
     return `/courses/${id}${isLMS ? '/lessons?next=true' : ''}`;
   });
 
-  const typeBadge = $derived(toCourseCardBadge(getCourseTypeBadgeMeta(type), $t));
+  const typeBadge = $derived(
+    toCourseCardBadge(getCourseTypeBadgeMeta(type, 'format' in course ? course.format : null), $t)
+  );
 
   const visibilityBadge = $derived(toCourseCardBadge(getCourseVisibilityBadgeMeta(type), $t));
 
   const showLmsPublicCourseMenu = $derived(isLMS && type === 'PUBLIC' && !!slug?.trim() && isPublished);
+
+  const contentLabels = $derived(getCourseContentSummaryLabels(course, $t));
 
   const complianceStatusKey = $derived(
     isLMS && type === 'COMPLIANCE' && !isExplore
@@ -215,6 +222,8 @@
   {visibilityBadge}
   lessonCount={totalLessons}
   exerciseCount={totalExercises}
+  activityCountLabel={contentLabels.activityCountLabel}
+  contentSummary={contentLabels.contentSummary}
   progressPercent={progressRate}
   {status}
   totalStudents={'totalStudents' in course ? course.totalStudents : undefined}

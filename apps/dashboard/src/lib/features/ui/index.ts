@@ -7,6 +7,7 @@ export { default as AppHeader } from './navigation/app-header.svelte';
 export { default as AttentionHighlight, triggerAttentionHighlight } from './attention-highlight.svelte';
 export { default as AuthUI } from './auth-ui.svelte';
 export { default as Backdrop } from './backdrop.svelte';
+export { default as BrandLogo } from './brand-logo.svelte';
 export { default as CloseButton } from './close-btn.svelte';
 export { default as CodeSnippet } from './code-snippet.svelte';
 export { default as CourseLandingPage } from './course-landing-page/course-landing-page.svelte';

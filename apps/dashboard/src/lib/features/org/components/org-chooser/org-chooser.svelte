@@ -147,7 +147,7 @@
                 <h2 class="ui:text-muted-foreground text-xs font-medium tracking-wide uppercase">
                   {$t('org_chooser.managed_heading')}
                 </h2>
-                <ResourceListRow.Group class="ui:bg-card">
+                <ResourceListRow.Group class="ui:bg-card max-h-[50vh] overflow-y-auto">
                   {#each memberships.managed as org (org.id)}
                     <OrgChooserRow
                       name={org.name}
@@ -167,7 +167,7 @@
                 <h2 class="ui:text-muted-foreground text-xs font-medium tracking-wide uppercase">
                   {$t('org_chooser.learning_heading')}
                 </h2>
-                <ResourceListRow.Group class="ui:bg-card">
+                <ResourceListRow.Group class="ui:bg-card max-h-[50vh] overflow-y-auto">
                   {#each memberships.learning as org (org.id)}
                     {@const host = getOrgSiteHost(org)}
                     <OrgChooserRow

@@ -1,6 +1,11 @@
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import type { TLearningPathCertificateDownloadRequest } from '@cio/utils/validation/learning-path';
-import { getLearningPathCertificate, getMemberByPathAndProfile } from '@cio/db/queries/learning-path';
+import {
+  getLearningPathCertificate,
+  getMemberById,
+  getMemberByPathAndProfile,
+  listLearningPathCertificateIssues
+} from '@cio/db/queries/learning-path';
 import { getOrganizationById } from '@cio/db/queries';
 import { getActiveOrganizationMemberIdByOrgAndProfile } from '@cio/db/queries/organization';
 import {
@@ -12,6 +17,7 @@ import {
 
 import { assertCanManageLearningPath, resolveLearningPath } from './learning-path';
 import { orgHasCertificatesEnabled } from '@api/utils/plan-features';
+import { assertCertificatesEnabled } from '@api/services/course/certificate-plan';
 
 export type TIssuedLearningPathCertificate = {
   certificateId: string;
@@ -132,4 +138,53 @@ export async function assembleLearningPathCertificateRender(
     certificateId: issued.certificateId,
     issuedAt: issued.issuedAt
   });
+}
+
+/**
+ * Pages the certificates issued for a path, valid and revoked; path tutors and org admins only.
+ */
+export async function listLearningPathCertificatesService(
+  pathId: string,
+  userId: string,
+  orgRoles: Record<string, number> | undefined,
+  query: { page: number; limit: number; search?: string }
+) {
+  const path = await resolveLearningPath(pathId);
+  await assertCanManageLearningPath(path, userId, orgRoles);
+
+  const { items, total } = await listLearningPathCertificateIssues(path.id, query);
+  const totalPages = Math.ceil(total / query.limit);
+
+  return { items, pagination: { page: query.page, limit: query.limit, total, totalPages } };
+}
+
+/**
+ * Render input for the valid certificate a path member earned, as the member would download it; path tutors and
+ * org admins only. Throws 403 UPGRADE_REQUIRED without a certificates plan and 404 when no valid certificate exists.
+ */
+export async function assembleLearningPathMemberCertificateRender(
+  pathId: string,
+  memberId: string,
+  userId: string,
+  orgRoles?: Record<string, number>
+): Promise<CertificateRenderInput> {
+  const path = await resolveLearningPath(pathId);
+  await assertCanManageLearningPath(path, userId, orgRoles);
+  await assertCertificatesEnabled(path.organizationId);
+
+  const member = await getMemberById(memberId);
+
+  if (!member || member.learningPathId !== path.id) {
+    throw new AppError('Certificate not found', ErrorCodes.LEARNING_PATH_CERTIFICATE_NOT_FOUND, 404);
+  }
+
+  const issued = await getLearningPathCertificate(member.id);
+
+  if (!issued || issued.status !== 'valid') {
+    throw new AppError('Certificate not found', ErrorCodes.LEARNING_PATH_CERTIFICATE_NOT_FOUND, 404);
+  }
+
+  const issuedRecord = { certificateId: issued.certificateId, issuedAt: issued.issuedAt };
+
+  return assembleLearningPathCertificateRender(path.id, member.profileId, {}, issuedRecord);
 }

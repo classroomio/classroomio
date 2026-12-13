@@ -63,7 +63,7 @@ todos:
     content: Map each new/updated page to a primary SEO target keyword and set page metaTags accordingly
     status: pending
   - id: dont-market-list
-    content: Audit all pages and remove copy that markets unbuilt capabilities — native integrations (Salesforce/HubSpot/Slack/etc), SCIM, audit-log export, SCORM/xAPI
+    content: Audit all pages and remove copy that markets unbuilt capabilities — native integrations (Salesforce/HubSpot/Slack/etc), SCIM, audit-log export, xAPI
     status: pending
 isProject: true
 ---
@@ -91,7 +91,7 @@ The dedicated `/customer-education` page is already strong (~574 lines) but does
 3. Strengthen the `/customer-education` page with ROI proof, comparison vs help docs, and the multi-academy / many-programs story
 4. Add supporting pages a CS / Customer Education leader expects: vs-help-docs comparison, template gallery, automation/API page
 5. Demote (don't kill) compliance and partner-training pages; rewrite partner-training around multi-workspace
-6. Keep all copy grounded in shipped features — no fake integration logos, no SCIM, no audit-log export, no SCORM
+6. Keep all copy grounded in shipped features — no fake integration logos, no SCIM, no audit-log export, no xAPI
 
 ## Non-goals
 
@@ -196,9 +196,9 @@ Do NOT add an integration logo grid (no native integrations).
 
 ### Honest-claims rules (applies to every page)
 
-- Don't list native integrations (Salesforce, HubSpot, Slack, Zapier, Notion, GitHub, Intercom, Zendesk, Segment) — none are built
+- Don't list native integrations (Salesforce, HubSpot, Slack, Notion, GitHub, Intercom, Zendesk, Segment) — none are built. Zapier is built, and HubSpot and Salesforce can be reached through it.
 - Don't mention SCIM, audit log export
-- Don't mention SCORM / xAPI
+- SCORM 1.2 and 2004 import ships on every paid plan; don't mention xAPI or cmi5
 - Don't pitch sub-orgs / nested tenancy as separate from multi-workspace (they are the same shipped feature)
 - "Multi-tenant" = per-org branded academies AND multi-workspace under one account (both shipped)
 

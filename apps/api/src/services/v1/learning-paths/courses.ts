@@ -1,5 +1,6 @@
 import type {
   TPublicApiAddLearningPathCourses,
+  TPublicApiAvailablePathCoursesQuery,
   TPublicApiLearningPathCourseParam,
   TPublicApiLearningPathParam,
   TPublicApiReorderPathCourses
@@ -7,12 +8,14 @@ import type {
 
 import {
   addCoursesToPathService,
+  listAddablePathCoursesService,
   removeCourseFromPathService,
   reorderPathCoursesService
 } from '@api/services/learning-path/course-management';
 
 import { assertLearningPathBelongsToOrganization, requireV1Actor, resolveV1OrgRoles } from './learning-path';
 import { assertCanManageLearningPath } from '@api/services/learning-path/learning-path';
+import { resolveManagedLearningPath } from './members';
 
 /** Reorders an org path's courses; path tutors and org admins only. */
 export async function reorderPublicApiPathCoursesService(
@@ -56,4 +59,19 @@ export async function removeCourseFromPublicApiPathService(
   await assertCanManageLearningPath(path, resolvedActorId, orgRoles);
 
   return removeCourseFromPathService(path.id, params.courseId, resolvedActorId, orgRoles);
+}
+
+/**
+ * Pages the active org courses the path can still add, by title. Org admins see every course; a path tutor sees only
+ * the courses they are a member of.
+ */
+export async function listPublicApiAvailablePathCoursesService(
+  orgId: string,
+  actorId: string | null,
+  params: TPublicApiLearningPathParam,
+  query: TPublicApiAvailablePathCoursesQuery
+) {
+  const managed = await resolveManagedLearningPath(orgId, actorId, params.pathId);
+
+  return listAddablePathCoursesService(managed.path.id, managed.actorId, managed.orgRoles, query);
 }

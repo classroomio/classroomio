@@ -20,6 +20,11 @@ vi.mock('@cio/db/queries/course/course', () => ({
   getCourseById: mocks.getCourseById
 }));
 
+vi.mock('@cio/db/queries/activity/activity', () => ({
+  getActivitiesByCourseId: vi.fn().mockResolvedValue([]),
+  getActivityCompletionsByProfile: vi.fn().mockResolvedValue([])
+}));
+
 vi.mock('@cio/db/queries/course/certification-exercise', () => ({
   exerciseBelongsToCourse: vi.fn(),
   getExerciseTitleAndMaxPoints: vi.fn(),
@@ -29,6 +34,15 @@ vi.mock('@cio/db/queries/course/certification-exercise', () => ({
 vi.mock('@cio/db/queries/course/people', () => ({
   claimMemberCompleted: mocks.claimMemberCompleted,
   claimMemberCertificateEarned: mocks.claimMemberCertificateEarned
+}));
+
+vi.mock('@cio/db/queries/certificate/certificate', () => ({
+  getLatestCertificateByCourseProfile: vi.fn().mockResolvedValue(null)
+}));
+
+vi.mock('@api/services/certificate/ensure-certificate', () => ({
+  computeStandardCertificateExpiresAt: vi.fn().mockReturnValue(null),
+  ensureCertificateIssue: vi.fn().mockResolvedValue(null)
 }));
 
 vi.mock('@api/services/course/certificate-plan', () => ({

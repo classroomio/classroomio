@@ -3,6 +3,7 @@ import {
   countCourseStudents,
   countOrgTemplates,
   canUseCourseTemplate,
+  getActivitiesByCourseId,
   getCourseById,
   getCourseOrganizationId,
   getCourseSectionsByCourseId,
@@ -17,6 +18,7 @@ import {
 } from '@db/queries';
 import { invalidateOrgStats } from '@cio/core/utils/redis/org-stats-cache';
 import { generateUniqueCourseSlug } from '@cio/core/services/course/landing-page';
+import { scheduleCoursePathsProgressSync } from '@cio/core/services/learning-path/progress-sync-jobs';
 import { env } from '@cio/core/config/env';
 import { getActiveOrganizationPlan } from '@cio/db/queries/organization';
 import { isSelfEnrollmentAllowed } from '@cio/utils/functions';
@@ -142,10 +144,11 @@ function templatePreviewSettings(template: {
 
 export async function getCourseTemplatePreview(templateId: string, orgId: string) {
   const { template, global, curated } = await requireUsableTemplate(templateId, orgId);
-  const [sections, lessons, exercises, highlights] = await Promise.all([
+  const [sections, lessons, exercises, activities, highlights] = await Promise.all([
     getCourseSectionsByCourseId(templateId),
     getLessonsByCourseId(templateId),
     getExercisesByCourseId(templateId),
+    getActivitiesByCourseId(templateId),
     global ? listTemplateHighlights([templateId]) : Promise.resolve([])
   ]);
   const questions =
@@ -161,6 +164,11 @@ export async function getCourseTemplatePreview(templateId: string, orgId: string
     title: exercise.title,
     questionCount: questionCountByExercise.get(exercise.id) ?? 0
   });
+  const toPreviewActivity = (activity: (typeof activities)[number]) => ({
+    id: activity.id,
+    title: activity.title,
+    kind: activity.kind
+  });
   const byOrder = <T extends { order: number }>(items: T[]) =>
     items.slice().sort((left, right) => left.order - right.order);
 
@@ -169,11 +177,13 @@ export async function getCourseTemplatePreview(templateId: string, orgId: string
     title: string | null;
     lessons: ReturnType<typeof toPreviewLesson>[];
     exercises: ReturnType<typeof toPreviewExercise>[];
+    activities: ReturnType<typeof toPreviewActivity>[];
   };
   type PreviewRootEntry =
     | { kind: 'section'; rank: 0; order: number; section: (typeof sections)[number] }
     | { kind: 'lesson'; rank: 1; order: number; lesson: (typeof lessons)[number] }
-    | { kind: 'exercise'; rank: 2; order: number; exercise: (typeof exercises)[number] };
+    | { kind: 'exercise'; rank: 2; order: number; exercise: (typeof exercises)[number] }
+    | { kind: 'activity'; rank: 3; order: number; activity: (typeof activities)[number] };
 
   const rootEntries: PreviewRootEntry[] = [
     ...sections.map((section) => ({ kind: 'section' as const, rank: 0 as const, order: section.order, section })),
@@ -182,7 +192,10 @@ export async function getCourseTemplatePreview(templateId: string, orgId: string
       .map((lesson) => ({ kind: 'lesson' as const, rank: 1 as const, order: lesson.order, lesson })),
     ...exercises
       .filter((exercise) => !exercise.sectionId)
-      .map((exercise) => ({ kind: 'exercise' as const, rank: 2 as const, order: exercise.order, exercise }))
+      .map((exercise) => ({ kind: 'exercise' as const, rank: 2 as const, order: exercise.order, exercise })),
+    ...activities
+      .filter((activity) => !activity.sectionId)
+      .map((activity) => ({ kind: 'activity' as const, rank: 3 as const, order: activity.order, activity }))
   ].sort((left, right) => left.order - right.order || left.rank - right.rank);
 
   const outline: PreviewBlock[] = [];
@@ -194,22 +207,34 @@ export async function getCourseTemplatePreview(templateId: string, orgId: string
       const sectionExercises = byOrder(exercises.filter((exercise) => exercise.sectionId === sectionId)).map(
         toPreviewExercise
       );
+      const sectionActivities = byOrder(activities.filter((activity) => activity.sectionId === sectionId)).map(
+        toPreviewActivity
+      );
       standaloneBlock = null;
-      outline.push({ id: sectionId, title: entry.section.title, lessons: sectionLessons, exercises: sectionExercises });
+      outline.push({
+        id: sectionId,
+        title: entry.section.title,
+        lessons: sectionLessons,
+        exercises: sectionExercises,
+        activities: sectionActivities
+      });
       continue;
     }
 
     const lessonAfterExercise = entry.kind === 'lesson' && (standaloneBlock?.exercises.length ?? 0) > 0;
     if (!standaloneBlock || lessonAfterExercise) {
-      const firstItemId = entry.kind === 'lesson' ? entry.lesson.id : entry.exercise.id;
-      standaloneBlock = { id: `standalone-${firstItemId}`, title: null, lessons: [], exercises: [] };
+      const firstItemId =
+        entry.kind === 'lesson' ? entry.lesson.id : entry.kind === 'exercise' ? entry.exercise.id : entry.activity.id;
+      standaloneBlock = { id: `standalone-${firstItemId}`, title: null, lessons: [], exercises: [], activities: [] };
       outline.push(standaloneBlock);
     }
 
     if (entry.kind === 'lesson') {
       standaloneBlock.lessons.push(toPreviewLesson(entry.lesson));
-    } else {
+    } else if (entry.kind === 'exercise') {
       standaloneBlock.exercises.push(toPreviewExercise(entry.exercise));
+    } else {
+      standaloneBlock.activities.push(toPreviewActivity(entry.activity));
     }
   }
 
@@ -224,7 +249,8 @@ export async function getCourseTemplatePreview(templateId: string, orgId: string
     counts: {
       sections: sections.length,
       lessons: lessons.length,
-      exercises: exercises.length
+      exercises: exercises.length,
+      activities: activities.length
     },
     highlights: highlights.map((highlight) => ({
       title: highlight.title,
@@ -269,8 +295,12 @@ export async function duplicateCourseTemplate(templateId: string, orgId: string,
   return saveCourseAsTemplate(templateId, orgId, userId, template.title);
 }
 
+/**
+ * Turns a course with no students into an unpublished template. When the course was published, schedules
+ * the progress sync of the learning paths holding it once the change has committed.
+ */
 export async function convertCourseToTemplate(courseId: string, orgId: string) {
-  const updated = await db.transaction(async (tx) => {
+  const { updated, wasPublished } = await db.transaction(async (tx) => {
     await lockOrganizationForUpdate(orgId, tx);
     const current = await requireOrgCourse(courseId, orgId, tx);
     if (current.isTemplate) {
@@ -296,9 +326,15 @@ export async function convertCourseToTemplate(courseId: string, orgId: string) {
       throw new AppError('Course not found', ErrorCodes.COURSE_NOT_FOUND, 404);
     }
 
-    return saved;
+    const wasPublished = Boolean(current.isPublished);
+
+    return { updated: saved, wasPublished };
   });
   await invalidateOrgStats(orgId);
+
+  if (wasPublished) {
+    scheduleCoursePathsProgressSync(courseId);
+  }
 
   return updated;
 }

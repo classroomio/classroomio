@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Exercise submissions · Acme Academy · ClassroomIO</title>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="app-theme.css" />
+    <link rel="stylesheet" href="shuffle.css" />
+    <script>
+      if (localStorage.cioTheme === 'dark' || (!localStorage.cioTheme && matchMedia('(prefers-color-scheme: dark)').matches))
+        document.documentElement.classList.add('dark');
+    </script>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <div class="brand"><span class="brand-mark">A</span>Acme Academy</div>
+        <div class="nav-label">Content</div>
+        <a class="nav-item active" href="settings.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>Courses</a>
+        <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 6h16M4 12h10M4 18h6"/></svg>Learning paths</a>
+        <div class="nav-label">People</div>
+        <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/></svg>Audience</a>
+      </aside>
+      <div class="main">
+        <header class="topbar">
+          <div class="crumbs">Courses / Geography 101 / <b>Final quiz</b></div>
+          <div style="display:flex;gap:8px">
+            <a class="btn btn-ghost" href="index.html">Prototype map</a>
+            <button class="btn btn-ghost" id="theme" title="Toggle theme">◐</button>
+          </div>
+        </header>
+        <main class="content">
+          <div class="tabs"><a class="tab" href="#">Questions</a><a class="tab" href="settings.html">Settings</a><a class="tab on" href="submissions.html">Submissions</a></div>
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">Submissions</h1>
+              <p class="page-sub">Shuffle questions is on for this exercise. Every attempt below recorded the order the student saw.</p>
+            </div>
+            <span class="badge badge-info">Prototype: sample data</span>
+          </div>
+
+          <div class="pills" id="viewPills" style="margin-bottom:16px">
+            <button class="pill on" data-view="summary">Summary</button>
+            <button class="pill" data-view="individual">Individual</button>
+          </div>
+
+          <section id="summary">
+            <div class="stats">
+              <div class="card stat"><b>4</b><span>Submissions</span></div>
+              <div class="card stat"><b>3</b><span>Students</span></div>
+              <div class="card stat"><b id="avg"></b><span>Average score</span></div>
+            </div>
+            <h2 class="section">Question order by student</h2>
+            <p class="section-sub">Each row is one attempt. A cell shows which question the student saw in that position.</p>
+            <div class="card table-wrap"><table class="order" id="orderTable"></table></div>
+          </section>
+
+          <section id="individual" hidden>
+            <div class="student-bar">
+              <select class="select" id="attemptSelect"></select>
+              <button class="btn" id="openGrade">Open grading modal</button>
+            </div>
+            <div class="badges-row" id="badgesRow">
+              <span class="chip" id="scoreChip"></span>
+              <span class="chip" id="attemptChip"></span>
+              <span class="spacer"></span>
+              <div class="pills" id="orderPills">
+                <button class="pill on" data-order="authored">Original order</button>
+                <button class="pill" data-order="seen">Shuffled order</button>
+              </div>
+            </div>
+            <div class="questions" id="individualQuestions"></div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <div class="overlay" id="modal" hidden>
+      <div class="dialog" role="dialog" aria-label="Grade submission">
+        <div class="dialog-main">
+          <div class="questions" id="modalQuestions"></div>
+        </div>
+        <aside class="dialog-side">
+          <h3>Details</h3>
+          <div class="kv"><span>Total grade</span><b id="mGrade"></b></div>
+          <div class="kv"><span>Student</span><b id="mStudent"></b></div>
+          <div class="kv"><span>Status</span><span class="badge badge-ok">Graded</span></div>
+          <div>
+            <p class="pills-label">Order:</p>
+            <div class="pills" id="modalPills">
+              <button class="pill on" data-order="authored">Original</button>
+              <button class="pill" data-order="seen">Shuffled</button>
+            </div>
+          </div>
+          <button class="btn" id="closeModal" style="margin-top:auto">Close</button>
+        </aside>
+      </div>
+    </div>
+
+    <script src="sample-data.js"></script>
+    <script>
+      document.getElementById('theme').onclick = function () { var d = document.documentElement.classList.toggle('dark'); localStorage.cioTheme = d ? 'dark' : 'light'; };
+      var state = { attempt: 0, order: 'authored' };
+      var $ = function (id) { return document.getElementById(id); };
+
+      function isRight(question, answer) {
+        if (question.type === 'short') return answer.toLowerCase() === question.correctText.toLowerCase();
+        var picked = answer.slice().sort().join(), right = question.correct.slice().sort().join();
+        return picked === right;
+      }
+      function score(attempt) {
+        return QUESTIONS.filter(function (q) { return isRight(q, attempt.answers[q.id]); }).length;
+      }
+      function questionHtml(question, attempt, view, positionInView) {
+        var authoredNumber = QUESTIONS.indexOf(question) + 1;
+        var seenNumber = attempt.order.indexOf(question.id) + 1;
+        var number = view === 'seen' ? positionInView : authoredNumber;
+        var chip = view === 'authored' ? '<span class="chip">Seen as #' + seenNumber + '</span>' : '';
+        var answer = attempt.answers[question.id];
+        var right = isRight(question, answer);
+        var verdict = '<span class="chip ' + (right ? 'chip-ok' : 'chip-bad') + ' verdict">' + (right ? 'Correct' : 'Incorrect') + '</span>';
+        var body;
+        if (question.type === 'short') {
+          body = '<div class="short-answer">' + answer + '</div>';
+        } else {
+          var indexes = question.options.map(function (_, i) { return i; });
+          if (view === 'seen' && attempt.optionOrder[question.id]) indexes = attempt.optionOrder[question.id];
+          body = indexes.map(function (i) {
+            var picked = answer.indexOf(i) !== -1;
+            var isCorrect = question.correct.indexOf(i) !== -1;
+            var cls = 'option' + (question.type === 'checkbox' ? ' square' : '') + (picked ? ' picked' : '') + (picked && isCorrect ? ' right' : '') + (picked && !isCorrect ? ' wrong' : '');
+            var tag = picked ? 'Student answer' : (isCorrect ? 'Correct answer' : '');
+            return '<div class="' + cls + '"><span class="mark"></span>' + question.options[i] + '<span class="tag">' + tag + '</span></div>';
+          }).join('');
+        }
+        return '<div class="card question"><div class="q-title"><span class="num">' + number + '.</span>' + question.title + chip + verdict + '</div>' + body + '</div>';
+      }
+      function questionsHtml(attempt, view) {
+        var ordered = view === 'seen'
+          ? attempt.order.map(function (id) { return QUESTIONS.filter(function (q) { return q.id === id; })[0]; })
+          : QUESTIONS;
+        return ordered.map(function (q, i) { return questionHtml(q, attempt, view, i + 1); }).join('');
+      }
+      function setPills(container, value) {
+        container.querySelectorAll('.pill').forEach(function (b) { b.classList.toggle('on', b.dataset.order === value); });
+      }
+      function renderIndividual() {
+        var attempt = ATTEMPTS[state.attempt];
+        $('scoreChip').textContent = 'Score ' + score(attempt) + '/' + QUESTIONS.length;
+        $('attemptChip').textContent = 'Attempt ' + attempt.attempt;
+        setPills($('orderPills'), state.order);
+        $('individualQuestions').innerHTML = questionsHtml(attempt, state.order);
+      }
+      function renderModal() {
+        var attempt = ATTEMPTS[state.attempt];
+        $('mGrade').textContent = Math.round(score(attempt) / QUESTIONS.length * 100) + '%';
+        $('mStudent').textContent = attempt.student;
+        setPills($('modalPills'), state.order);
+        $('modalQuestions').innerHTML = questionsHtml(attempt, state.order);
+      }
+      function renderSummary() {
+        var total = ATTEMPTS.reduce(function (sum, a) { return sum + score(a); }, 0);
+        $('avg').textContent = Math.round(total / ATTEMPTS.length / QUESTIONS.length * 100) + '%';
+        var head = '<tr><th>Student</th><th>Attempt</th>' + QUESTIONS.map(function (_, i) { return '<th class="c">' + (i + 1) + '</th>'; }).join('') + '</tr>';
+        var rows = ATTEMPTS.slice().sort(function (a, b) { return a.student.localeCompare(b.student) || a.attempt - b.attempt; }).map(function (a) {
+          return '<tr><td>' + a.student + '</td><td>' + a.attempt + '</td>' + a.order.map(function (id) { return '<td class="c">' + (QUESTIONS.map(function (q) { return q.id; }).indexOf(id) + 1) + '</td>'; }).join('') + '</tr>';
+        }).join('');
+        $('orderTable').innerHTML = head + rows;
+      }
+      $('attemptSelect').innerHTML = ATTEMPTS.map(function (a, i) { return '<option value="' + i + '">' + a.student + ' · attempt ' + a.attempt + '</option>'; }).join('');
+      $('attemptSelect').onchange = function (e) { state.attempt = Number(e.target.value); renderIndividual(); renderModal(); };
+      $('viewPills').onclick = function (e) {
+        var view = e.target.dataset && e.target.dataset.view;
+        if (!view) return;
+        $('viewPills').querySelectorAll('.pill').forEach(function (b) { b.classList.toggle('on', b === e.target); });
+        $('summary').hidden = view !== 'summary';
+        $('individual').hidden = view !== 'individual';
+      };
+      [$('orderPills'), $('modalPills')].forEach(function (container) {
+        container.onclick = function (e) {
+          if (!e.target.dataset || !e.target.dataset.order) return;
+          state.order = e.target.dataset.order;
+          renderIndividual();
+          renderModal();
+        };
+      });
+      $('openGrade').onclick = function () { renderModal(); $('modal').hidden = false; };
+      $('closeModal').onclick = function () { $('modal').hidden = true; };
+      $('modal').onclick = function (e) { if (e.target === $('modal')) $('modal').hidden = true; };
+      renderSummary();
+      renderIndividual();
+      renderModal();
+    </script>
+  </body>
+</html>

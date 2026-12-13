@@ -1,5 +1,9 @@
 name: Docs fact check
 
+# pull_request_target runs this from the default branch with secrets and a write token.
+# SAFE ONLY because pull request content is read as data in a read-only agent worktree and never executed.
+# Do not add install, build, or script steps that run pull request code.
+
 on:
   pull_request_target:
     types: [opened, reopened, synchronize, ready_for_review]

@@ -1,4 +1,11 @@
-import { DEFAULT_CERTIFICATE_DESIGN, type CertificateDesign, type CertificateTemplateId } from '@cio/certificates';
+import {
+  DEFAULT_CERTIFICATE_DESIGN,
+  DEFAULT_VERIFY_PLACEMENTS,
+  type CertificateDesign,
+  type CertificateTemplateId,
+  type VerifyAnchor,
+  type VerifyPlacements
+} from '@cio/certificates';
 import { snackbar } from '$features/ui/snackbar/store';
 import { t } from '$lib/utils/functions/translations';
 
@@ -14,6 +21,7 @@ export interface CertificateEditorDraft {
     { name: string; role: string; enabled: boolean; signatureUrl: string },
     { name: string; role: string; enabled: boolean; signatureUrl: string }
   ];
+  verifyPlacements: VerifyPlacements;
 }
 
 function toDraftSignatory(
@@ -56,7 +64,11 @@ export function toDraft(design: CertificateDesign): CertificateEditorDraft {
     signatories: [
       toDraftSignatory(design.signatories?.[0], DEFAULT_CERTIFICATE_DESIGN.signatories[0]),
       toDraftSignatory(design.signatories?.[1], DEFAULT_CERTIFICATE_DESIGN.signatories[1])
-    ]
+    ],
+    verifyPlacements: {
+      ...DEFAULT_VERIFY_PLACEMENTS,
+      ...((design.verifyPlacements as VerifyPlacements | undefined) ?? {})
+    }
   };
 }
 
@@ -67,7 +79,8 @@ export function fromDraft(draft: CertificateEditorDraft): CertificateDesign {
     subtitle: draft.subtitle.trim() || undefined,
     descriptionOverride: draft.descriptionOverride.trim() || undefined,
     idFormat: draft.idFormat.trim() || undefined,
-    signatories: [fromDraftSignatory(draft.signatories[0]), fromDraftSignatory(draft.signatories[1])]
+    signatories: [fromDraftSignatory(draft.signatories[0]), fromDraftSignatory(draft.signatories[1])],
+    verifyPlacements: draft.verifyPlacements
   };
 }
 
@@ -112,6 +125,16 @@ export class ParameterizedCertificateEditorStore {
     if (this.signatureUploadCount > 0) {
       this.signatureUploadCount -= 1;
     }
+  }
+
+  setVerifyPlacement(templateId: CertificateTemplateId, anchor: VerifyAnchor) {
+    this.draft = {
+      ...this.draft,
+      verifyPlacements: {
+        ...this.draft.verifyPlacements,
+        [templateId]: { anchor }
+      }
+    };
   }
 
   setSignatorySignatureUrl(index: 0 | 1, signatureUrl: string) {

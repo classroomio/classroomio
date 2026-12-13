@@ -32,8 +32,7 @@ import {
   ZLessonCommentCreate,
   ZLessonCommentGetParam,
   ZLessonGetParam,
-  ZLessonHistoryParam,
-  ZLessonListQuery
+  ZLessonHistoryParam
 } from '../src/validation/lesson/lesson';
 import {
   ZNewsfeedCommentCreate,
@@ -119,7 +118,6 @@ const bodyAndQueryIdSchemas = [
     { exerciseId: ID, answers: [{ questionId: 1, answer: 'a' }] }
   ],
   ['ZLessonCommentCreate', ZLessonCommentCreate, { lessonId: ID, comment: 'Hello' }],
-  ['ZLessonListQuery', ZLessonListQuery, { courseId: ID }],
   ['ZTemplateListQuery', ZTemplateListQuery, { organizationId: ID }],
   ['ZTemplatePreviewQuery', ZTemplatePreviewQuery, { organizationId: ID }]
 ] as const;

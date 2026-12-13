@@ -1,4 +1,6 @@
 export * from './attendance.svelte';
+export * from './activity.svelte';
+export * from './package.svelte';
 export * from './compliance.svelte';
 export * from './course-clone.svelte';
 export * from './course-template.svelte';
@@ -15,3 +17,4 @@ export * from './presign.svelte';
 export * from './submission.svelte';
 export * from './course-picker.svelte';
 export * from './live-session-reminder.svelte';
+export * from './certificate-request.svelte';

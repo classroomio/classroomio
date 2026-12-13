@@ -1,4 +1,4 @@
-import type { Context } from 'hono';
+import type { Context, TypedResponse } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { ZodError } from 'zod';
 
@@ -7,6 +7,7 @@ import {
   ErrorCodes,
   type ErrorCode,
   isInvalidTextRepresentation,
+  getPostgresError,
   isUniqueConstraintViolation,
   toLogSafeError
 } from '@cio/utils/errors';
@@ -46,6 +47,13 @@ export const invalidInputResponse = (c: Context) =>
     400
   );
 
+export type ApiErrorPayload =
+  | ErrorResponse
+  | { success: false; message: string }
+  | { success: false; error: string; message: string };
+
+export type ApiErrorResponse = Response & TypedResponse<ApiErrorPayload, ContentfulStatusCode, 'json'>;
+
 function getZodErrorField(error: ZodError): string | undefined {
   const firstIssue = error.issues[0];
   if (!firstIssue || firstIssue.path.length === 0) {
@@ -63,6 +71,32 @@ export function formatZodErrorMessage(error: ZodError): string {
       return `${fieldPath}${issue.message}`;
     })
     .join('; ');
+}
+
+/**
+ * Maps residual membership unique violations to explicit conflict codes.
+ * Enrolment writers dedupe up front, so these only fire on concurrent races —
+ * defence in depth, never the primary path. Returns null when the error is not
+ * a recognized membership conflict.
+ */
+export function membershipConflictError(error: unknown): AppError | null {
+  const pg = getPostgresError(error);
+  if (!pg || pg.code !== '23505') return null;
+
+  if (pg.constraint === 'organizationmember_org_email_unique') {
+    return new AppError(
+      'This email is already linked to another account in this organization',
+      ErrorCodes.ORG_MEMBER_EMAIL_LINKED_TO_OTHER_ACCOUNT,
+      409,
+      'email'
+    );
+  }
+
+  if (pg.constraint === 'unique_group_email' || pg.constraint === 'unique_group_profile') {
+    return new AppError('Already a member of this course', ErrorCodes.COURSE_MEMBER_EXISTS, 409);
+  }
+
+  return null;
 }
 
 /**
@@ -88,7 +122,7 @@ export const handleError = (
   error: unknown,
   fallbackMessage: string = 'An unexpected error occurred',
   fallbackCode?: string
-) => {
+): ApiErrorResponse => {
   console.error('Error in route:', toLogSafeError(error));
 
   if (error instanceof AppError) {
@@ -141,7 +175,7 @@ export const handlePublicApiError = (
   error: unknown,
   fallbackMessage: string = 'An unexpected error occurred',
   fallbackCode?: string
-) => {
+): ApiErrorResponse => {
   if (error instanceof ZodError) {
     console.error('Error in route:', toLogSafeError(error));
 

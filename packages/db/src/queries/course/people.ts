@@ -5,6 +5,7 @@ import { TGroupmember, TNewGroupmember } from '@db/types';
 import { and, asc, count, desc, eq, ilike, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 
 import { ROLE } from '@cio/utils/constants';
+import type { TInvitedPersonStatus } from '@cio/utils/functions/invite-metadata';
 import {
   COURSE_PEOPLE_WINDOW_DAYS,
   type TCoursePeopleActivityWindow,
@@ -15,9 +16,9 @@ import {
   type TCoursePeopleSortOrder
 } from '@cio/utils/validation/course';
 import { db, type DbOrTxClient } from '@db/drizzle';
-import { addGroupMembers } from '@db/queries/group/group';
-import { isExerciseCompletedSql } from '@db/queries/course/progression';
-import { deleteStudentCourseProgress } from '@db/queries/course/reset-progress';
+import { isActivityCompletedSql, isExerciseCompletedSql } from '@db/queries/course/progression';
+import { deleteStudentCourseProgress, type ResetStudentCourseProgressHooks } from '@db/queries/course/reset-progress';
+import { claimEmailOnlyGroupMembersForGroups, addGroupMembers } from '@db/queries/group';
 
 export type CourseMemberWithProfile = TGroupmember & {
   profile: {
@@ -49,6 +50,8 @@ export interface PaginatedCourseMembersOptions {
   membership?: TCoursePeopleMembership;
   enrolledWithin?: TCoursePeopleEnrolledWindow;
   lastLoginBefore?: TCoursePeopleActivityWindow;
+  /** Row offset that overrides `page` when a caller pages across several lists. */
+  offset?: number;
 }
 
 export type PaginatedCourseMember = CourseMemberWithProfile & {
@@ -56,6 +59,17 @@ export type PaginatedCourseMember = CourseMemberWithProfile & {
   progressBucket: TCoursePeopleProgress | null;
   lastLoginAt: string | null;
   enrolledAt: string | null;
+  membership: 'joined' | 'invited';
+  invitation: {
+    kind: TInvitedCourseMemberKind;
+    status: TInvitedPersonStatus;
+    groupMemberId: string | null;
+    orgInviteId: string | null;
+    courseInviteId: string | null;
+    expiresAt: string | null;
+    courseIds: string[];
+    cohortIds: string[];
+  } | null;
 };
 
 export interface PaginatedCourseMembersResult {
@@ -117,7 +131,7 @@ export async function getCourseMembers(courseId: string): Promise<CourseMemberWi
 }
 
 /**
- * Course work is its lessons and its exercises, matching `calcCourseProgress`.
+ * Course work is its lessons, its exercises and its activities, matching `calcCourseProgress`.
  * An exercise belongs to the course directly or through its lesson, and an
  * exercise submission is keyed by groupmember rather than profile.
  */
@@ -130,7 +144,8 @@ function progressSummaryLateral(courseId: string): SQL {
       LEFT JOIN lesson el ON el.id = ex.lesson_id
       WHERE (ex.course_id = ${courseId} OR el.course_id = ${courseId})
         AND ex.completion_policy != 'none'
-    )
+    ) +
+    (SELECT COUNT(*) FROM course_activity ca WHERE ca.course_id = ${courseId})
   )::int`;
 
   const completedItems = sql<number>`(
@@ -150,6 +165,12 @@ function progressSummaryLateral(courseId: string): SQL {
       WHERE (ex.course_id = ${courseId} OR el.course_id = ${courseId})
         AND ex.completion_policy != 'none'
         AND ${isExerciseCompletedSql('ex', { groupMemberId: sql`${schema.groupmember.id}` })}
+    ) +
+    (
+      SELECT COUNT(*)
+      FROM course_activity ca
+      WHERE ca.course_id = ${courseId}
+        AND ${isActivityCompletedSql('ca', sql`${schema.groupmember.profileId}`)}
     )
   )::int`;
 
@@ -187,11 +208,13 @@ function progressExpressions(): { bucket: SQL; percent: SQL; rank: SQL } {
   };
 }
 
-/** Login events only; `session.updated_at` is pruned on expiry and so cannot answer "never". */
+/** Login events in the course's organization; `session.updated_at` is global and pruned on expiry. */
 const lastLoginAtSql = sql<string | null>`(
   SELECT MAX(le.logged_in_at)
   FROM analytics_login_events le
+  JOIN ${schema.group} login_group ON login_group.id = ${schema.groupmember.groupId}
   WHERE le.user_id = ${schema.groupmember.profileId}
+    AND le.organization_id = login_group.organization_id
 )`;
 
 function stalenessCondition(window: TCoursePeopleActivityWindow): SQL {
@@ -348,7 +371,7 @@ export async function getPaginatedCourseMembers(
       .where(whereClause)
       .orderBy(...buildPeopleOrderBy(progress, sortOrder ?? 'asc'))
       .limit(limit)
-      .offset((page - 1) * limit);
+      .offset(options.offset ?? (page - 1) * limit);
 
     return {
       items: rows.map((row) => ({
@@ -360,7 +383,9 @@ export async function getPaginatedCourseMembers(
         progressPercent: Number(row.progressPercent ?? 0),
         progressBucket: (row.progressBucket as TCoursePeopleProgress | null) ?? null,
         lastLoginAt: row.lastLoginAt ?? null,
-        enrolledAt: row.enrolledAt ?? null
+        enrolledAt: row.enrolledAt ?? null,
+        membership: 'joined' as const,
+        invitation: null
       })),
       page,
       limit,
@@ -371,6 +396,195 @@ export async function getPaginatedCourseMembers(
     console.error('getPaginatedCourseMembers error:', error);
     throw new Error(
       `Failed to get paginated course members: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+export type TInvitedCourseMemberKind = 'email_only_member' | 'org_invite' | 'course_invite';
+
+export interface TInvitedCourseMemberRow {
+  kind: TInvitedCourseMemberKind;
+  email: string | null;
+  groupMemberId: string | null;
+  orgInviteId: string | null;
+  courseInviteId: string | null;
+  roleId: number | null;
+  memberCreatedAt: string | null;
+  inviteCreatedAt: string | null;
+  inviteExpiresAt: string | null;
+  courseIds: string[];
+  cohortIds: string[];
+}
+
+export interface PaginatedInvitedCourseMembersOptions {
+  page: number;
+  limit: number;
+  search?: string;
+  roleId?: number;
+  /** Row offset that overrides `page` when a caller pages across several lists. */
+  offset?: number;
+}
+
+export interface PaginatedInvitedCourseMembersResult {
+  items: TInvitedCourseMemberRow[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+/**
+ * People invited to a course but not yet joined, from three sources:
+ * legacy email-only group rows (and staff email-only rows), pending org members
+ * whose newest open student org invite that carries this course (directly or
+ * through a cohort that contains it) is listed, and unused single-recipient
+ * course invites.
+ * Expired invites are included so they can be resent. One row per email; an org
+ * invitation wins over a course invite, which wins over a legacy row.
+ */
+export async function getPaginatedInvitedCourseMembers(
+  courseId: string,
+  options: PaginatedInvitedCourseMembersOptions,
+  dbClient: DbOrTxClient = db
+): Promise<PaginatedInvitedCourseMembersResult> {
+  const { page, limit, search, roleId } = options;
+  const searchTerm = search?.trim() ? `%${search.trim()}%` : null;
+  const filters = [
+    ...(searchTerm ? [sql`deduped.email ILIKE ${searchTerm}`] : []),
+    ...(roleId ? [sql`deduped."roleId" = ${roleId}`] : [])
+  ];
+  const filter = filters.length > 0 ? sql`WHERE ${sql.join(filters, sql` AND `)}` : sql``;
+  const offset = options.offset ?? (page - 1) * limit;
+
+  const invitedUnion = sql`
+    SELECT DISTINCT ON (lower(email)) *
+    FROM (
+      SELECT
+        'org_invite'::text AS kind,
+        om.email AS email,
+        NULL::uuid AS "groupMemberId",
+        oi.id AS "orgInviteId",
+        NULL::uuid AS "courseInviteId",
+        oi.role_id::int AS "roleId",
+        NULL::timestamptz AS "memberCreatedAt",
+        oi.created_at AS "inviteCreatedAt",
+        oi.expires_at AS "inviteExpiresAt",
+        COALESCE(ARRAY(SELECT jsonb_array_elements_text(oi.metadata->'courseIds')), '{}') AS "courseIds",
+        COALESCE(ARRAY(SELECT jsonb_array_elements_text(oi.metadata->'cohortIds')), '{}') AS "cohortIds",
+        1 AS priority
+      FROM organizationmember om
+      JOIN organization_invite oi
+        ON oi.organization_id = om.organization_id
+        AND lower(oi.email) = lower(om.email)
+        AND oi.role_id = 3
+        AND oi.is_revoked = false
+        AND oi.accepted_at IS NULL
+        AND NOT EXISTS (
+          SELECT 1
+          FROM organization_invite newer
+          WHERE newer.organization_id = oi.organization_id
+            AND lower(newer.email) = lower(oi.email)
+            AND newer.role_id = oi.role_id
+            AND newer.is_revoked = false
+            AND newer.accepted_at IS NULL
+            AND newer.created_at > oi.created_at
+            AND (
+              (newer.metadata->'courseIds') ? ${courseId}
+              OR EXISTS (
+                SELECT 1
+                FROM cohort_course newer_cc
+                WHERE newer_cc.course_id = ${courseId}
+                  AND (newer.metadata->'cohortIds') ? newer_cc.cohort_id::text
+              )
+            )
+        )
+      JOIN "group" g ON g.organization_id = om.organization_id
+      JOIN course c ON c.group_id = g.id AND c.id = ${courseId}
+      WHERE om.profile_id IS NULL
+        AND om.email IS NOT NULL
+        AND (
+          (oi.metadata->'courseIds') ? ${courseId}
+          OR EXISTS (
+            SELECT 1
+            FROM cohort_course cc
+            WHERE cc.course_id = ${courseId}
+              AND (oi.metadata->'cohortIds') ? cc.cohort_id::text
+          )
+        )
+      UNION ALL
+      SELECT
+        'course_invite'::text AS kind,
+        ci.allowed_emails[1] AS email,
+        NULL::uuid AS "groupMemberId",
+        NULL::uuid AS "orgInviteId",
+        ci.id AS "courseInviteId",
+        ci.role_id::int AS "roleId",
+        NULL::timestamptz AS "memberCreatedAt",
+        ci.created_at AS "inviteCreatedAt",
+        ci.expires_at AS "inviteExpiresAt",
+        ARRAY[ci.course_id::text] AS "courseIds",
+        '{}'::text[] AS "cohortIds",
+        2 AS priority
+      FROM course_invite ci
+      JOIN course c ON c.id = ci.course_id
+      WHERE ci.course_id = ${courseId}
+        AND ci.role_id = 3
+        AND ci.is_revoked = false
+        AND ci.used_count < ci.max_uses
+        AND cardinality(ci.allowed_emails) = 1
+        AND NOT EXISTS (
+          SELECT 1
+          FROM groupmember joined
+          JOIN profile p ON p.id = joined.profile_id
+          WHERE joined.group_id = c.group_id
+            AND lower(p.email) = lower(ci.allowed_emails[1])
+        )
+      UNION ALL
+      SELECT
+        'email_only_member'::text AS kind,
+        gm.email AS email,
+        gm.id AS "groupMemberId",
+        NULL::uuid AS "orgInviteId",
+        NULL::uuid AS "courseInviteId",
+        gm.role_id::int AS "roleId",
+        gm.created_at AS "memberCreatedAt",
+        NULL::timestamptz AS "inviteCreatedAt",
+        NULL::timestamptz AS "inviteExpiresAt",
+        '{}'::text[] AS "courseIds",
+        '{}'::text[] AS "cohortIds",
+        3 AS priority
+      FROM groupmember gm
+      JOIN course c ON c.group_id = gm.group_id AND c.id = ${courseId}
+      WHERE gm.profile_id IS NULL
+    ) AS u
+    ORDER BY lower(email), priority, "inviteCreatedAt" DESC NULLS LAST
+  `;
+
+  try {
+    const [countResult] = await dbClient.execute(sql`
+      SELECT COUNT(*)::int AS total FROM (${invitedUnion}) AS deduped
+      ${filter}
+    `);
+    const total = Number((countResult as unknown as { total: number })?.total ?? 0);
+
+    const result = await dbClient.execute(sql`
+      SELECT * FROM (${invitedUnion}) AS deduped
+      ${filter}
+      ORDER BY deduped."inviteCreatedAt" DESC NULLS LAST, deduped."memberCreatedAt" DESC NULLS LAST, lower(deduped.email)
+      LIMIT ${limit} OFFSET ${offset}
+    `);
+
+    return {
+      items: result.map((row) => row as unknown as TInvitedCourseMemberRow),
+      page,
+      limit,
+      total,
+      totalPages: total === 0 ? 0 : Math.ceil(total / limit)
+    };
+  } catch (error) {
+    console.error('getPaginatedInvitedCourseMembers error:', error);
+    throw new Error(
+      `Failed to get paginated invited course members: ${error instanceof Error ? error.message : 'Unknown error'}`
     );
   }
 }
@@ -495,6 +709,83 @@ export async function getCourseTeachers(options: {
 }
 
 /**
+ * Adds a course member (person) to a course
+ * @param courseId Course ID
+ * @param memberData Member data (profileId, roleId, email)
+ * @returns The member row, and `created: false` when the profile was already in the course. Linking an email-only
+ *   placeholder for that profile counts as created.
+ */
+export async function addCourseMember(
+  courseId: string,
+  memberData: { profileId?: string; roleId: number; email?: string },
+  dbClient: DbOrTxClient = db
+): Promise<{ member: TGroupmember; created: boolean }> {
+  try {
+    const groupId = await getCourseGroupId(courseId, dbClient);
+    if (!groupId) {
+      throw new Error('Course group not found');
+    }
+
+    if (memberData.profileId) {
+      const profileId = memberData.profileId;
+      const findLinkedRow = async () => {
+        const [row] = await dbClient
+          .select()
+          .from(schema.groupmember)
+          .where(and(eq(schema.groupmember.groupId, groupId), eq(schema.groupmember.profileId, profileId)))
+          .limit(1);
+
+        return row;
+      };
+
+      const existing = await findLinkedRow();
+      if (existing) {
+        return { member: existing, created: false };
+      }
+
+      if (memberData.email) {
+        await claimEmailOnlyGroupMembersForGroups([groupId], [{ profileId, email: memberData.email }], dbClient);
+
+        const claimed = await findLinkedRow();
+        if (claimed && Number(claimed.roleId) === Number(memberData.roleId)) {
+          return { member: claimed, created: true };
+        }
+
+        if (claimed) {
+          const [withRequestedRole] = await dbClient
+            .update(schema.groupmember)
+            .set({ roleId: memberData.roleId })
+            .where(eq(schema.groupmember.id, claimed.id))
+            .returning();
+
+          return { member: withRequestedRole ?? claimed, created: true };
+        }
+      }
+    }
+
+    const [newMember] = await dbClient
+      .insert(schema.groupmember)
+      .values({
+        groupId,
+        profileId: memberData.profileId,
+        roleId: memberData.roleId,
+        email: memberData.email
+      })
+      .returning();
+
+    if (!newMember) {
+      throw new Error('Failed to create course member');
+    }
+
+    return { member: newMember, created: true };
+  } catch (error) {
+    console.error('addCourseMembers error:', error);
+    const message = `Failed to add course members: ${error instanceof Error ? error.message : 'Unknown error'}`;
+    throw Object.assign(new Error(message), { cause: error });
+  }
+}
+
+/**
  * Adds many members to a course's group, all or none: one duplicate fails the whole call with the unique
  * violation as its cause.
  */
@@ -579,7 +870,8 @@ export async function updateCourseMember(
 export async function deleteCourseMember(
   courseId: string,
   memberId: string,
-  dbClient: DbOrTxClient = db
+  dbClient: DbOrTxClient = db,
+  hooks: ResetStudentCourseProgressHooks = {}
 ): Promise<TGroupmember | null> {
   try {
     // Verify member belongs to course
@@ -590,7 +882,11 @@ export async function deleteCourseMember(
 
     return await dbClient.transaction(async (tx) => {
       if (member.roleId === ROLE.STUDENT && member.profileId) {
-        await deleteStudentCourseProgress(tx, { courseId, groupMemberId: memberId, profileId: member.profileId });
+        await deleteStudentCourseProgress(
+          tx,
+          { courseId, groupMemberId: memberId, profileId: member.profileId },
+          hooks
+        );
       }
 
       await tx.delete(schema.questionAnswer).where(eq(schema.questionAnswer.groupMemberId, memberId));

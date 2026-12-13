@@ -12,13 +12,18 @@ import type {
   OrgLandingPageTheme
 } from '$lib/utils/types/org';
 import type { OrgPublicCourses, OrgPublicLearningPaths } from './types';
-import type { OrgLandingPageProps, LandingPageThemeBundle } from '@cio/ui/custom/org-landing-page/types';
+import type {
+  LandingHeroVideo,
+  OrgLandingPageProps,
+  LandingPageThemeBundle
+} from '@cio/ui/custom/org-landing-page/types';
 import { resolveLandingPageLinkIcon } from '@cio/ui/custom/org-landing-page/landing-page-link-icons';
 import {
   labelMatchesSocialPlatform,
   resolveFooterSocialPlatform
 } from '@cio/ui/custom/org-landing-page/footer-social-platform';
 import { isAllowedHref } from '@cio/utils/validation/shared';
+import { ZHeroVideo, type THeroVideo } from '@cio/utils/validation/media';
 import { t } from '$lib/utils/functions/translations';
 import { resolveCourseBannerImage } from '@cio/utils/functions';
 
@@ -563,9 +568,16 @@ function normalizeHero(hero: NonNullable<LegacyLandingPageJson['hero']>): OrgLan
         }
       : undefined,
     image: normalizeText(hero.image, ''),
+    video: normalizeHeroVideo((hero as { video?: unknown }).video),
     stats: normalizeHeroStats((hero as { stats?: unknown }).stats),
     eyebrow: normalizeHeroEyebrow(hero.eyebrow)
   };
+}
+
+function normalizeHeroVideo(value: unknown): THeroVideo | undefined {
+  const parsed = ZHeroVideo.safeParse(value);
+
+  return parsed.success ? parsed.data : undefined;
 }
 
 function normalizeHeroEyebrow(value: unknown): string | undefined {
@@ -781,6 +793,9 @@ export function mapPublicCoursesToLandingPageCourses(courses: OrgPublicCourses):
     const courseCurrency = readRecordString(courseRecord, 'currency');
     const lessonCount = readRecordNumber(courseRecord, 'lessonCount');
     const exerciseCount = readRecordNumber(courseRecord, 'exerciseCount');
+    const activityCount = readRecordNumber(courseRecord, 'activityCount');
+    const format = readRecordString(courseRecord, 'format');
+    const moduleCount = readRecordNumber(courseRecord, 'moduleCount') ?? readRecordNumber(courseRecord, 'totalModules');
     const totalStudents = readRecordNumber(courseRecord, 'totalStudents');
     const image = readRecordString(courseRecord, 'image');
     const bannerImage = resolveCourseBannerImage({
@@ -811,6 +826,9 @@ export function mapPublicCoursesToLandingPageCourses(courses: OrgPublicCourses):
       currency: courseCurrency,
       lessonCount,
       exerciseCount,
+      activityCount,
+      format,
+      moduleCount,
       totalStudents,
       metadata: mapLandingPageDiscount(metadataRecord),
       tags,
@@ -874,6 +892,9 @@ export function buildOrgLandingPageLabels(): OrgLandingPageProps['labels'] {
     startCourseLabel: t.get('course.navItem.landing_page.start_course'),
     lessonsLabel: (count) => t.get('courses.course_card.lessons_count', { count }),
     exercisesLabel: (count) => t.get('courses.course_card.exercises_count', { count }),
+    activitiesLabel: (count) => t.get('public_courses.activities', { count }),
+    singleActivityCourseLabel: t.get('public_courses.course'),
+    singleActivityModulesLabel: (count) => t.get('public_courses.modules', { count }),
     enrolledLabel: (count) => t.get('audience.learner_count', { count }),
     resourcesEyebrow: t.get('settings.landing_page.editor.sections.links'),
     embedEyebrow: t.get('settings.landing_page.editor.sections.embed'),
@@ -906,6 +927,8 @@ export interface BuildOrgLandingPagePropsInput {
   coursesLoaded?: boolean;
   authAction?: OrgLandingPageProps['authAction'];
   learnerAccount?: OrgLandingPageProps['learnerAccount'];
+  /** The hero video ready to play: signed by the API for visitors, or a preview for the editor. */
+  heroVideo?: LandingHeroVideo;
 }
 
 export function buildOrgLandingPageProps(
@@ -920,7 +943,8 @@ export function buildOrgLandingPageProps(
     hasMoreLearningPaths = false,
     coursesLoaded = true,
     authAction,
-    learnerAccount
+    learnerAccount,
+    heroVideo
   } = input;
   const normalizedLandingPage = normalizeLandingPageSettings(landingpage);
   const configuredPrimaryAction = normalizedLandingPage.hero.primaryAction;
@@ -938,6 +962,7 @@ export function buildOrgLandingPageProps(
     navItems: withLearningPathsNavItem(normalizedLandingPage.navItems),
     hero: {
       ...normalizedLandingPage.hero,
+      video: heroVideo,
       primaryAction
     },
     courses: mapPublicCoursesToLandingPageCourses(courses),

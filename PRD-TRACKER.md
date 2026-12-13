@@ -25,7 +25,7 @@ Use this file to keep a single prioritized view of all PRDs.
 | - | - | `prd/walkthrough-widget` | draft |
 | - | - | `prd/copy-page-as-markdown` | todo |
 | - | 15 | `prd/webhooks` | todo |
-| - | - | `prd/zapier` | in progress (built; Zapier app unpublished, so the private invite has not gone out) |
+| - | - | `prd/zapier` | Public beta on Zapier (2026-12-03) |
 | - | - | `prd/release-process` | draft |
 | - | - | `prd/events` | draft |
 | - | - | `prd/plugin-system` | proposal |
@@ -33,7 +33,9 @@ Use this file to keep a single prioritized view of all PRDs.
 | - | - | `prd/slide-builder` | draft (prototyped; absorbs `prototypes/slide-embed-picker` as the `embed` mode of the Slide tab) |
 | - | - | `prd/gamification` | draft (prototyped; learner XP, streaks, badges, leaderboards, admin settings) |
 | - | - | `prd/analytics-dashboards` | in progress (engine #1444, dashboards #1445, public API and MCP #1495; naming in `prd/analytics-naming`) |
+| - | - | `prd/data-query` | draft (prototyped; CIOQL read-only query language over tenant-scoped datasets for dashboard, public API and MCP) |
 | - | - | `prd/math-teaching` | draft (math authoring, Photo and Draw to Math, math input and grading, AI, results) |
+| - | - | `prd/question-time-tracking` | draft (prototyped; four small additions to existing screens; first slice built, uncommitted) |
 
 ## DONE (Completed PRDs)
 

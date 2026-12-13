@@ -90,7 +90,7 @@ Let an org turn any course into a reusable template, start new courses from it, 
 | Course card | `@cio/ui/custom/course-card`: 200px banner, type badge, title, description, tags, publish badge, counts | Unchanged. Template cards are a new, smaller `template-card` (thumbnail + title + one muted line). |
 | Courses empty state | `courses.svelte`: `Empty` "No Courses Created" + `CreateCourseButton` | Copy points to templates; button **Browse templates** → gallery. |
 | Jobs app | `apps/jobs` BullMQ worker; env in `apps/jobs/src/config/env.ts` | Adds a one-off seed step for the platform templates org. |
-| Course header | `course-header.svelte`: active nav label, Public/Published badges, Assistant, [View Course Site \| ⋯] | Unchanged for templates except a Template badge in the Published badge slot. |
+| Course header | `course-header.svelte`: active nav label, Public/Published badges, Assistant, [View Course Site \| ⋯] | Unchanged for templates except a Template badge in the Published badge slot. Below 1024px the header hides these badges and shows Assistant as an icon-only button. |
 | `updated_at` | Bumped on `course_section`, `lesson`, `exercise`, `exercise_section` updates; **not** on `question`/`option` updates or lesson/exercise section moves | Sync needs every content write to bump it (implementation phase 1). |
 | `lesson_language` | No timestamps | Add `updated_at`. |
 | Deletes | Lessons, sections, exercises are hard-deleted; courses soft-delete via `status = 'DELETED'` | A lesson deleted locally shows up again as "New" in review (unchecked). |

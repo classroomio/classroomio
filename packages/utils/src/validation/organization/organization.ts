@@ -2,9 +2,26 @@ import * as z from 'zod';
 import { EMAIL_LOCALES, STUDENT_EMAIL_IDS } from '../../email';
 
 import { ROLE, blockedSubdomain } from '@cio/utils/constants';
-import { ZCourseType } from '../course/course-type';
+import { ZCourseFormat, ZCourseType } from '../course/course-type';
 import { containsDisallowedHrefs } from '../shared';
 import { ZStudentHomeDestination } from './student-home';
+import { ZHeroVideo } from '../media/hero-video';
+
+/** The org landing page's hero video, `landingpage.hero.video`, when one is set. */
+export function getLandingHeroVideo(landingpage: unknown): unknown {
+  if (!landingpage || typeof landingpage !== 'object') return undefined;
+
+  const hero = (landingpage as { hero?: unknown }).hero;
+  if (!hero || typeof hero !== 'object') return undefined;
+
+  return (hero as { video?: unknown }).video;
+}
+
+function isValidLandingHeroVideo(landingpage: unknown): boolean {
+  const video = getLandingHeroVideo(landingpage);
+
+  return video == null || ZHeroVideo.safeParse(video).success;
+}
 
 export const ZGetOrganizations = z.object({
   siteName: z.string().min(1).optional(),
@@ -45,6 +62,10 @@ export const ZOrganizationCourseSort = z.enum([
 ]);
 export type TOrganizationCourseSort = z.infer<typeof ZOrganizationCourseSort>;
 
+export const ZGetLandingHeroVideoBySiteName = z.object({
+  siteName: z.string().min(1)
+});
+
 export const ZGetLearningPathsBySiteName = z.object({
   siteName: z.string().min(1),
   search: z.string().trim().optional(),
@@ -54,12 +75,21 @@ export const ZGetLearningPathsBySiteName = z.object({
 
 export type TGetLearningPathsBySiteName = z.infer<typeof ZGetLearningPathsBySiteName>;
 
+export const ZGetRecommendedLearningPaths = z.object({
+  search: z.string().trim().max(200).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20)
+});
+
+export type TGetRecommendedLearningPaths = z.infer<typeof ZGetRecommendedLearningPaths>;
+
 export const ZGetOrganizationCoursesQuery = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
   search: z.string().trim().max(200).optional(),
   tags: z.string().max(2000).optional(),
   type: ZCourseType.optional(),
+  format: ZCourseFormat.optional(),
   status: z.enum(['published', 'unpublished', 'private']).optional(),
   pricing: ZOrganizationCoursePricing.optional(),
   sort: ZOrganizationCourseSort.optional(),
@@ -208,6 +238,10 @@ export const ZUpdateOrganization = z.object({
     .optional()
     .refine((val) => !val || !containsDisallowedHrefs(val), {
       message: 'URLs with javascript:, data:, or vbscript: schemes are not allowed'
+    })
+    .refine((val) => isValidLandingHeroVideo(val), {
+      message: 'The hero video is not a valid video',
+      path: ['hero', 'video']
     }),
   siteName: ZSiteName.optional(),
   customization: z.record(z.string(), z.unknown()).optional(),

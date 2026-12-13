@@ -1,4 +1,4 @@
-import { desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 
 import * as schema from '@db/schema';
 import { toLogSafeError } from '@cio/utils/errors';
@@ -64,7 +64,7 @@ export async function summarizePurchases(orgId: string) {
         lastPurchaseAt: sql<string | null>`MAX(${schema.aiCreditPurchase.createdAt})`
       })
       .from(schema.aiCreditPurchase)
-      .where(eq(schema.aiCreditPurchase.orgId, orgId));
+      .where(and(eq(schema.aiCreditPurchase.orgId, orgId), isNull(schema.aiCreditPurchase.refundedAt)));
 
     return {
       totalPurchasedTokens: Number(row?.totalPurchasedTokens ?? 0),
@@ -133,5 +133,39 @@ export async function insertCreditPurchaseAndApplyBalance(input: CreditPurchaseI
   } catch (error) {
     console.error('insertCreditPurchaseAndApplyBalance error:', toLogSafeError(error));
     throw new Error('Failed to record credit purchase');
+  }
+}
+
+/**
+ * Marks a purchase refunded and takes its tokens back from the organization balance in one
+ * transaction. Returns null when the order is unknown or was already refunded, so a retried
+ * webhook never deducts twice. The balance floors at zero.
+ */
+export async function refundCreditPurchaseByOrderId(providerOrderId: string) {
+  try {
+    return await db.transaction(async (tx) => {
+      const [refunded] = await tx
+        .update(schema.aiCreditPurchase)
+        .set({ refundedAt: new Date().toISOString() })
+        .where(
+          and(eq(schema.aiCreditPurchase.providerOrderId, providerOrderId), isNull(schema.aiCreditPurchase.refundedAt))
+        )
+        .returning();
+
+      if (!refunded) return null;
+
+      await tx
+        .update(schema.aiCreditBalance)
+        .set({
+          balance: sql`GREATEST(0, ${schema.aiCreditBalance.balance} - ${refunded.tokens})`,
+          updatedAt: new Date().toISOString()
+        })
+        .where(eq(schema.aiCreditBalance.orgId, refunded.orgId));
+
+      return refunded;
+    });
+  } catch (error) {
+    console.error('refundCreditPurchaseByOrderId error:', toLogSafeError(error));
+    throw new Error('Failed to refund credit purchase');
   }
 }
