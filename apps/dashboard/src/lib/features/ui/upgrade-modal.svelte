@@ -13,6 +13,7 @@
   import { capturePosthogEvent } from '$lib/utils/services/posthog';
   import {
     UPGRADE_CONFIRMATION_PARAM,
+    UPGRADE_PLAN_PARAM,
     UPGRADE_PARAM,
     clearUpgradeSearchParams,
     closeUpgradeModal,
@@ -26,6 +27,7 @@
 
   let upgraded = $state(false);
   let isConfirming = $state(false);
+  let requestedPlan = $state<string | null>(null);
   let handledUpgradeParamFor: string | null = null;
   let wasModalOpen = false;
   let openedFromLink = false;
@@ -42,6 +44,7 @@
     untrack(() => {
       handledUpgradeParamFor = currentHref;
       isConfirming = page.url.searchParams.get(UPGRADE_CONFIRMATION_PARAM) === 'true';
+      requestedPlan = page.url.searchParams.get(UPGRADE_PLAN_PARAM) || null;
       openedFromLink = true;
       clearUpgradeSearchParams();
       openUpgradeModal();
@@ -96,7 +99,11 @@
   $effect(() => {
     handleUpgradeSuccess(
       Boolean(
-        $currentOrg.id && isConfirming && $isUpgradeModalOpen && PURCHASABLE_PLAN_NAMES.includes(currentPlanName ?? '')
+        $currentOrg.id &&
+          isConfirming &&
+          $isUpgradeModalOpen &&
+          PURCHASABLE_PLAN_NAMES.includes(currentPlanName ?? '') &&
+          (requestedPlan === null || requestedPlan === currentPlanName)
       )
     );
   });

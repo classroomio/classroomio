@@ -449,8 +449,12 @@
         {$t(`${ADD_VIDEO}.oops`)}
       </h3>
       <p class="text-center text-xs font-normal text-[#ADADAD]">
-        {$t(`${ADD_VIDEO}.unsupported_format`)}<br />
-        {$t(`${ADD_VIDEO}.format`)}
+        {#if formRes?.type === 'AUTHORIZATION_ERROR' && formRes.message}
+          {formRes.message}
+        {:else}
+          {$t(`${ADD_VIDEO}.unsupported_format`)}<br />
+          {$t(`${ADD_VIDEO}.format`)}
+        {/if}
       </p>
     </span>
     <Button onclick={tryAgain}>

@@ -12,6 +12,7 @@
   import { capturePosthogEvent } from '$lib/utils/services/posthog';
   import {
     UPGRADE_CONFIRMATION_PARAM,
+    UPGRADE_PLAN_PARAM,
     UPGRADE_PARAM,
     runUpgradeCheckoutHandoffs
   } from '$lib/utils/store/upgrade-modal';
@@ -95,7 +96,7 @@
     });
   }
 
-  async function changeSubscription(productId: string) {
+  async function changeSubscription(productId: string, planName: string) {
     const response = await fetch('/api/polar/change-plan', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -110,6 +111,7 @@
 
     confirmationURL.searchParams.set(UPGRADE_PARAM, 'true');
     confirmationURL.searchParams.set(UPGRADE_CONFIRMATION_PARAM, 'true');
+    confirmationURL.searchParams.set(UPGRADE_PLAN_PARAM, planName);
     window.location.href = confirmationURL.toString();
   }
 
@@ -132,7 +134,7 @@
       runUpgradeCheckoutHandoffs();
 
       if (action.kind === 'change') {
-        await changeSubscription(action.productId);
+        await changeSubscription(action.productId, planName);
 
         return;
       }
