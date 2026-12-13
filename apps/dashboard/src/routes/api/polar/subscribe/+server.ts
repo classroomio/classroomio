@@ -1,6 +1,6 @@
 import { ROLE } from '@cio/utils/constants';
 import { Polar } from '@polar-sh/sdk';
-import { PLANS } from '@cio/utils/plans';
+import { CLOUD_PLANS as PLANS } from '@cio/utils/plans';
 import { dev } from '$app/environment';
 import { env } from '$env/dynamic/private';
 import type { RequestEvent } from './$types';
