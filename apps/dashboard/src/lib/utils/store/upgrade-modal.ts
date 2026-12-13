@@ -94,5 +94,12 @@ export function clearUpgradeSearchParams() {
   url.searchParams.delete(UPGRADE_CONFIRMATION_PARAM);
   url.searchParams.delete(UPGRADE_PLAN_PARAM);
 
-  replaceState(resolve(`${url.pathname}${url.search}`, {}), page.state);
+  const target = resolve(`${url.pathname}${url.search}`, {});
+
+  try {
+    replaceState(target, page.state);
+  } catch {
+    // SvelteKit refuses replaceState until its client router starts, which is one macrotask after hydration.
+    setTimeout(() => replaceState(target, page.state));
+  }
 }

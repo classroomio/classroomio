@@ -512,6 +512,8 @@ class AppInitApi extends BaseApi {
    * Re-fetches the account and re-seeds the stores, e.g. after a plan is connected to the organization.
    */
   async refreshAccountData(): Promise<void> {
+    if (!this.session) return;
+
     const generationAtRequest = this.accountGeneration;
     const accountData = await this.fetchAccountData();
 
@@ -564,7 +566,7 @@ class AppInitApi extends BaseApi {
   }
 
   get isInitializedAndReady() {
-    return !this.isLoading && !this.error && this.data !== null;
+    return !this.isLoading && !this.error && this.data !== null && this.session !== null;
   }
 }
 
