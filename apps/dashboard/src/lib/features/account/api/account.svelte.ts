@@ -88,6 +88,7 @@ class AccountApi extends BaseApiWithErrors {
       onSuccess: () => {
         this.workspaces = this.workspaces.filter((row) => row.id !== workspaceId);
         snackbar.success('snackbar.account.workspaceDeleted');
+        void this.listWorkspaces();
       },
       onError: (result) => {
         if (result.code) {

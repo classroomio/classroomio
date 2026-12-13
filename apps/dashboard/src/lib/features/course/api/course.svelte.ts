@@ -674,7 +674,7 @@ export class CourseApi extends BaseApiWithErrors {
    * @param courseId Course ID
    * @returns The deleted course data or null on error
    */
-  async delete(courseId: string) {
+  async delete(courseId: string, options: { isTemplate?: boolean } = {}) {
     await this.execute<DeleteCourseRequest>({
       requestFn: () =>
         classroomio.course[':courseId'].$delete({
@@ -684,7 +684,7 @@ export class CourseApi extends BaseApiWithErrors {
       onSuccess: (response) => {
         coursesApi.removeCourseFromLists(courseId);
         orgNavCountsApi.adjustCount('courses', -1);
-        adjustOrgLimitUsage('courses', -1);
+        if (!options.isTemplate) adjustOrgLimitUsage('courses', -1);
         if (response.data) {
           snackbar.success('Course deleted successfully');
           this.success = true;
