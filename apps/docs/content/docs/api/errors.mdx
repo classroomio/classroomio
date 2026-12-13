@@ -204,6 +204,12 @@ Status `403`, with `code` `UPGRADE_REQUIRED`, from `POST /courses/{courseId}/enr
 
 **Fix:** Free a seat by revoking unused invitations or archiving students, or upgrade the plan. See [Understand usage and plan limits](https://classroomio.com/help/get-started/understand-usage-and-plan-limits).
 
+### Academy closed to learners
+
+Status `403`, with `code` `WORKSPACE_STUDENT_LOCKED`, when a learner opens a child academy whose `studentLockAt` date has passed. This happens when the account has more academies than its plan allows: the most recently created academies beyond the limit close to learners 14 days after the downgrade. Admins and tutors keep full access, and the primary academy is never closed. `GET /organization` returns `studentLockAt` (null while learners have access).
+
+**Fix:** Upgrade the plan or add an extra organization. Learners get access back within a day.
+
 ## Next steps
 
 - [Authentication](/api/authentication): get and manage API keys.

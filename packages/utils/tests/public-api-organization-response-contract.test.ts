@@ -10,6 +10,7 @@ const ORGANIZATION = {
   avatarUrl: null,
   theme: 'blue',
   planName: 'STARTER',
+  studentLockAt: null,
   limits: {
     students: { used: 120, limit: 200 },
     teamMembers: { used: 2, limit: 2 },
