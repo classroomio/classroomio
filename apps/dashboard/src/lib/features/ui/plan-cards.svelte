@@ -237,7 +237,11 @@
     </p>
   {/if}
   <div class="plan-grid-wrap w-full">
-    <div class="plan-grid" style={`--plan-cols: ${Math.min(planNames.length + (showFree ? 1 : 0), 4)}`} data-testid="plan-cards">
+    <div
+      class="plan-grid"
+      style={`--plan-cols: ${Math.min(planNames.length + (showFree ? 1 : 0), 4)}`}
+      data-testid="plan-cards"
+    >
       {#if showFree}
         <PricingCard
           plan={freePlanCard}
