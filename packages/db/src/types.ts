@@ -255,6 +255,10 @@ export type TNewAutomationChangeLog = typeof schema.automationChangeLog.$inferIn
 
 export type TCourseImportDraft = typeof schema.courseImportDraft.$inferSelect;
 export type TNewCourseImportDraft = typeof schema.courseImportDraft.$inferInsert;
+export type TMigrationRun = typeof schema.migrationRun.$inferSelect;
+export type TNewMigrationRun = typeof schema.migrationRun.$inferInsert;
+export type TMigrationSourceMap = typeof schema.migrationSourceMap.$inferSelect;
+export type TNewMigrationSourceMap = typeof schema.migrationSourceMap.$inferInsert;
 
 export type TCourseType = (typeof schema.courseType.enumValues)[number];
 
@@ -275,6 +279,9 @@ export type TAiAgentRunStatus = (typeof schema.aiAgentRunStatus.enumValues)[numb
 export type TCourseImportSourceType = (typeof schema.courseImportSourceType.enumValues)[number];
 
 export type TCourseImportDraftStatus = (typeof schema.courseImportDraftStatus.enumValues)[number];
+export type TMigrationRunStatus = (typeof schema.migrationRunStatus.enumValues)[number];
+export type TMigrationLaunchStatus = (typeof schema.migrationLaunchStatus.enumValues)[number];
+export type TMigrationSourceKind = (typeof schema.migrationSourceKind.enumValues)[number];
 export type TWidgetStatus = (typeof schema.widgetStatus.enumValues)[number];
 export type TWidgetLayoutType = (typeof schema.widgetLayoutType.enumValues)[number];
 export type TWidgetSelectionMode = (typeof schema.widgetSelectionMode.enumValues)[number];

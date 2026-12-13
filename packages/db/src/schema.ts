@@ -3747,6 +3747,120 @@ export const courseImportDraft = pgTable(
   ]
 );
 
+// ─── Data migration ──────────────────────────────────────────────────────────
+
+export const migrationChannel = pgEnum('MIGRATION_CHANNEL', ['dashboard', 'public_api', 'mcp']);
+export const migrationInputKind = pgEnum('MIGRATION_INPUT_KIND', [
+  'package_json',
+  'package_file',
+  'moodle',
+  'common_cartridge'
+]);
+export const migrationRunStatus = pgEnum('MIGRATION_RUN_STATUS', [
+  'ANALYZING',
+  'ANALYZED',
+  'QUEUED',
+  'RUNNING',
+  'SUCCEEDED',
+  'PARTIAL',
+  'FAILED',
+  'CANCELLED'
+]);
+export const migrationLaunchStatus = pgEnum('MIGRATION_LAUNCH_STATUS', [
+  'NOT_LAUNCHED',
+  'QUEUED',
+  'RUNNING',
+  'SUCCEEDED',
+  'PARTIAL',
+  'FAILED'
+]);
+export const migrationSourceKind = pgEnum('MIGRATION_SOURCE_KIND', [
+  'course',
+  'section',
+  'lesson',
+  'block',
+  'exercise',
+  'question',
+  'student',
+  'media'
+]);
+
+/** Uploaded and converted packages live in object storage; the row keeps only their keys and hash. */
+export const migrationRun = pgTable(
+  'migration_run',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    organizationId: uuid('organization_id')
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    createdByProfileId: uuid('created_by_profile_id').references(() => profile.id, { onDelete: 'set null' }),
+    channel: migrationChannel('channel').notNull(),
+    sourceSystem: varchar('source_system', { length: 64 }).notNull(),
+    inputKind: migrationInputKind('input_kind').notNull(),
+    status: migrationRunStatus('status').default('ANALYZING').notNull(),
+    launchStatus: migrationLaunchStatus('launch_status').default('NOT_LAUNCHED').notNull(),
+    launchOptions: jsonb('launch_options').$type<Record<string, unknown> | null>(),
+    idempotencyKey: varchar('idempotency_key'),
+    packageHash: text('package_hash'),
+    packageStorageKey: text('package_storage_key'),
+    uploadStorageKey: text('upload_storage_key'),
+    plan: jsonb().$type<Record<string, unknown> | null>(),
+    options: jsonb().default({}).notNull().$type<Record<string, unknown>>(),
+    counts: jsonb().default({}).notNull().$type<Record<string, unknown>>(),
+    report: jsonb().$type<Record<string, unknown> | null>(),
+    error: jsonb().$type<{ code: string; message: string; details?: unknown } | null>(),
+    startedAt: timestamp('started_at', { withTimezone: true, mode: 'string' }),
+    finishedAt: timestamp('finished_at', { withTimezone: true, mode: 'string' }),
+    launchedAt: timestamp('launched_at', { withTimezone: true, mode: 'string' }),
+    cancelRequestedAt: timestamp('cancel_requested_at', { withTimezone: true, mode: 'string' }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    index('idx_migration_run_org_created_at').on(table.organizationId, table.createdAt),
+    uniqueIndex('migration_run_org_idempotency_key')
+      .on(table.organizationId, table.idempotencyKey)
+      .where(sql`${table.idempotencyKey} IS NOT NULL`),
+    uniqueIndex('migration_run_org_source_active')
+      .on(table.organizationId, table.sourceSystem)
+      .where(sql`${table.status} IN ('ANALYZING', 'QUEUED', 'RUNNING')`)
+  ]
+);
+
+export const migrationSourceMap = pgTable(
+  'migration_source_map',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    organizationId: uuid('organization_id')
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    sourceSystem: varchar('source_system', { length: 64 }).notNull(),
+    sourceKind: migrationSourceKind('source_kind').notNull(),
+    sourceId: text('source_id').notNull(),
+    targetKind: varchar('target_kind', { length: 32 }).notNull(),
+    targetId: text('target_id').notNull(),
+    contentHash: text('content_hash'),
+    lastRunId: uuid('last_run_id').references(() => migrationRun.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    uniqueIndex('migration_source_map_source_key').on(
+      table.organizationId,
+      table.sourceSystem,
+      table.sourceKind,
+      table.sourceId
+    ),
+    index('idx_migration_source_map_target').on(table.organizationId, table.targetKind, table.targetId)
+  ]
+);
+
 // ─── Programs ────────────────────────────────────────────────────────────────
 
 export const programStatus = pgEnum('PROGRAM_STATUS', ['ACTIVE', 'INACTIVE', 'ARCHIVED']);

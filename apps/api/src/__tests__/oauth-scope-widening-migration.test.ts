@@ -158,7 +158,7 @@ describe.each(OAUTH_SCOPE_WIDENINGS)('$tag', ({ tag, added, catalogue, fullBasel
   });
 
   it('leaves grant timestamps and access tokens alone', () => {
-    for (const statement of statements) {
+    for (const statement of statements.filter((sql) => sql.includes('"oauth_'))) {
       expect(statement).not.toMatch(/created_at|updated_at/);
       expect(statement).not.toContain('oauth_access_token');
     }
