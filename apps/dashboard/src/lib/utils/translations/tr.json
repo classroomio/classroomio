@@ -1899,7 +1899,7 @@
       "annually": "Yıllık",
       "popular": "Popüler",
       "per_org": "Kuruluş Başına",
-      "per_year": "/yıl",
+      "per_year": "yıllık",
       "priced_low": {
         "eyebrow_open": "Early Adopter fiyatı · {days, plural, one {# gün kaldı} other {# gün kaldı}}",
         "eyebrow_closing": "Early Adopter fiyatı · Son {days} gün",
@@ -1927,7 +1927,9 @@
         "cancel": "Early Adopter'ı koru",
         "confirm": "{plan} planına geç",
         "card_warning": "Early Adopter planındasınız. Aşağıdaki planlardan birine geçmek Early Adopter'ı kalıcı olarak sonlandırır ve bazı avantajlar devam etmez."
-      }
+      },
+      "per_month_billed": "aylık, aylık faturalandırılır",
+      "per_month_note": "yıllık ödemede ayda {price}"
     }
   },
   "widgets": {

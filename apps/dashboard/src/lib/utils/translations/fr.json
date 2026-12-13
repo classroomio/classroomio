@@ -4493,7 +4493,7 @@
       "annually": "Annuellement",
       "popular": "Populaire",
       "per_org": "Par organisation",
-      "per_year": "/an",
+      "per_year": "par an",
       "priced_low": {
         "eyebrow_open": "Tarif Early Adopter · {days, plural, one {# jour restant} other {# jours restants}}",
         "eyebrow_closing": "Tarif Early Adopter · Derniers {days} jours",
@@ -4521,7 +4521,9 @@
         "cancel": "Garder Early Adopter",
         "confirm": "Passer à {plan}",
         "card_warning": "Vous êtes sur Early Adopter. Passer à l'un des forfaits ci-dessous met fin à Early Adopter définitivement, et certains avantages ne sont pas repris."
-      }
+      },
+      "per_month_billed": "par mois, facturé mensuellement",
+      "per_month_note": "{price}/mois en paiement annuel"
     },
     "plan_names": {
       "free": "Gratuit",

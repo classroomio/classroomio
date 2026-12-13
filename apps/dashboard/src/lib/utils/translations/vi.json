@@ -4493,7 +4493,7 @@
       "annually": "Hàng năm",
       "popular": "phổ biến",
       "per_org": "Mỗi tổ chức",
-      "per_year": "/năm",
+      "per_year": "mỗi năm",
       "priced_low": {
         "eyebrow_open": "Giá Early Adopter · Còn {days, plural, other {# ngày}}",
         "eyebrow_closing": "Giá Early Adopter · {days} ngày cuối",
@@ -4521,7 +4521,9 @@
         "cancel": "Giữ Early Adopter",
         "confirm": "Chuyển sang {plan}",
         "card_warning": "Bạn đang dùng Early Adopter. Chuyển sang bất kỳ gói nào bên dưới sẽ kết thúc Early Adopter vĩnh viễn và một số quyền lợi không được giữ lại."
-      }
+      },
+      "per_month_billed": "mỗi tháng, thanh toán hằng tháng",
+      "per_month_note": "{price}/tháng khi trả theo năm"
     },
     "plan_names": {
       "free": "miễn phí",

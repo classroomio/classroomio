@@ -4493,7 +4493,7 @@
       "annually": "Årligt",
       "popular": "Populært",
       "per_org": "Per organisation",
-      "per_year": "/år",
+      "per_year": "om året",
       "priced_low": {
         "eyebrow_open": "Early Adopter-pris · {days, plural, one {# dag tilbage} other {# dage tilbage}}",
         "eyebrow_closing": "Early Adopter-pris · Sidste {days} dage",
@@ -4521,7 +4521,9 @@
         "cancel": "Behold Early Adopter",
         "confirm": "Skift til {plan}",
         "card_warning": "Du er på Early Adopter. Skift til et af abonnementerne nedenfor afslutter Early Adopter for altid, og nogle fordele følger ikke med."
-      }
+      },
+      "per_month_billed": "om måneden, faktureret månedligt",
+      "per_month_note": "{price}/md. ved årlig betaling"
     },
     "plan_names": {
       "free": "Gratis",

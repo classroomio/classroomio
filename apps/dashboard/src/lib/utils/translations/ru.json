@@ -4493,7 +4493,7 @@
       "annually": "Ежегодно",
       "popular": "Популярный",
       "per_org": "За организацию",
-      "per_year": "/год",
+      "per_year": "в год",
       "priced_low": {
         "eyebrow_open": "Тариф Early Adopter · {days, plural, one {остался # день} few {осталось # дня} many {осталось # дней} other {осталось # дня}}",
         "eyebrow_closing": "Тариф Early Adopter · Последние {days} дн.",
@@ -4521,7 +4521,9 @@
         "cancel": "Оставить Early Adopter",
         "confirm": "Перейти на {plan}",
         "card_warning": "Вы на тарифе Early Adopter. Переход на любой тариф ниже навсегда завершает Early Adopter, и часть преимуществ не переносится."
-      }
+      },
+      "per_month_billed": "в месяц, оплата ежемесячная",
+      "per_month_note": "{price}/мес. при годовой оплате"
     },
     "plan_names": {
       "free": "Бесплатно",

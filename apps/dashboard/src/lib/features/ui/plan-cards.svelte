@@ -3,7 +3,7 @@
   import * as Dialog from '@cio/ui/base/dialog';
   import { PricingCard } from '@cio/ui/custom/pricing-card';
   import { PricingToggle } from '@cio/ui/custom/pricing-toggle';
-  import { CLOUD_PLANS, PLAN, PLAN_NAMES, type BillingInterval } from '@cio/utils/plans';
+  import { CLOUD_PLANS, CLOUD_PRICING_PLANS, PLAN, PLAN_NAMES, type BillingInterval } from '@cio/utils/plans';
 
   import { profile } from '$lib/utils/store/user';
   import { t } from '$lib/utils/functions/translations';
@@ -29,11 +29,17 @@
 
   interface Props {
     showFree?: boolean;
+    /** Plans to offer, in display order. Defaults to every plan the website sells. */
+    plans?: CloudPlanName[];
+    /** Hide the Early Adopter switch warning when the cards are not a switch. */
+    showEarlyAdopterWarning?: boolean;
   }
 
-  let { showFree = false }: Props = $props();
+  const ALL_PLAN_NAMES = Object.keys(CLOUD_PLANS) as CloudPlanName[];
 
-  const planNames = Object.keys(CLOUD_PLANS) as CloudPlanName[];
+  let { showFree = false, plans = ALL_PLAN_NAMES, showEarlyAdopterWarning = true }: Props = $props();
+
+  const planNames = $derived(plans);
   const freePlanCard = getFreePlanCard();
 
   let isLoadingPlan: string | null = $state(null);
@@ -42,7 +48,19 @@
 
   const billingInterval: BillingInterval = $derived(isYearlyPlan ? 'yearly' : 'monthly');
   const currentPlanName = $derived($currentOrgPlan?.planName ?? FREE_PLAN_KEY);
-  const isEarlyAdopterPlan = $derived(currentPlanName === PLAN.EARLY_ADOPTER);
+  const isEarlyAdopterPlan = $derived(showEarlyAdopterWarning && currentPlanName === PLAN.EARLY_ADOPTER);
+  const priceSuffix = $derived(isYearlyPlan ? $t('pricing.modal.per_year') : $t('pricing.modal.per_month_billed'));
+
+  function yearlyMonthlyNote(planName: CloudPlanName): string {
+    if (!isYearlyPlan) return '';
+
+    const pricing = CLOUD_PRICING_PLANS.find((entry) => entry.plan === planName);
+    const yearlyPrice = pricing?.yearlyPrice ?? null;
+
+    if (!yearlyPrice) return '';
+
+    return $t('pricing.modal.per_month_note', { price: Math.round(yearlyPrice / 12) });
+  }
   const orgContext = $derived({
     currentPlanName,
     hasPolarSubscription: $currentOrgPlan?.provider === 'polar' && Boolean($currentOrgPlan?.subscriptionId),
@@ -214,7 +232,7 @@
       {$t('account.workspaces.secondary_billing_notice', { primaryName: $currentOrg.name })}
     </p>
   {/if}
-  <div class="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6 xl:grid-cols-3" data-testid="plan-cards">
+  <div class="grid w-full grid-cols-1 gap-6 sm:grid-cols-[repeat(auto-fit,minmax(240px,1fr))]" data-testid="plan-cards">
     {#if showFree}
       <PricingCard
         plan={freePlanCard}
@@ -224,7 +242,7 @@
         isDisabled={true}
         className="w-full max-w-none!"
         perOrgLabel={$t('pricing.modal.per_org')}
-        priceSuffix={$t('pricing.modal.per_year')}
+        {priceSuffix}
       />
     {/if}
     {#each planNames as planName (planName)}
@@ -242,7 +260,8 @@
         className="w-full max-w-none!"
         popularLabel={$t('pricing.modal.popular')}
         perOrgLabel={$t('pricing.modal.per_org')}
-        priceSuffix={$t('pricing.modal.per_year')}
+        {priceSuffix}
+        priceNote={yearlyMonthlyNote(planName)}
       />
     {/each}
   </div>

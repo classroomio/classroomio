@@ -2046,7 +2046,7 @@
       "annually": "毎年",
       "popular": "人気のある",
       "per_org": "組織ごと",
-      "per_year": "/年",
+      "per_year": "年額",
       "priced_low": {
         "eyebrow_open": "アーリーアダプター料金 · {days, plural, other {残り # 日}}",
         "eyebrow_closing": "早期導入率 · 過去 {days} 日間",
@@ -2074,7 +2074,9 @@
         "cancel": "Early Adopter を維持する",
         "confirm": "{plan} に切り替える",
         "card_warning": "現在Early Adopterプランです。以下のいずれかのプランに切り替えるとEarly Adopterは完全に終了し、一部の特典は引き継がれません。"
-      }
+      },
+      "per_month_billed": "月額(毎月請求)",
+      "per_month_note": "年払いで月額{price}"
     }
   },
   "widgets": {

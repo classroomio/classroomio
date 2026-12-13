@@ -20,6 +20,8 @@
   import { PLAN, PLAN_NAMES } from '@cio/utils/plans';
   import { getBillingUsageMeters, type BillingUsageResource } from '../utils/billing-usage-utils';
 
+  const DASHBOARD_PLANS = ['STARTER', 'GROWTH', 'SCALE'] as const;
+
   const USAGE_LABEL_KEYS: Record<BillingUsageResource, string> = {
     students: 'settings.billing.usage.students',
     teamMembers: 'settings.billing.usage.team_members',
@@ -65,8 +67,8 @@
   }
 </script>
 
-<div class="flex w-full flex-col gap-8 px-2">
-  <div class="flex w-full max-w-lg! flex-col gap-4">
+<div class="flex w-full flex-col gap-10 px-2">
+  <div class="flex w-full max-w-[70ch] flex-col gap-4">
     <p class="text-md font-medium">{$t('settings.billing.manage')}</p>
 
     {#if $isSecondaryWorkspace}
@@ -132,19 +134,21 @@
     {#if usageMeters.length > 0}
       <div class="flex flex-col gap-3" data-testid="billing-usage">
         <p class="text-md font-medium">{$t('settings.billing.usage.heading')}</p>
-        {#each usageMeters as meter (meter.resource)}
-          <div class="flex flex-col gap-1.5">
-            <div class="flex items-center justify-between text-sm">
-              <span>{$t(USAGE_LABEL_KEYS[meter.resource])}</span>
-              <span class="ui:text-muted-foreground tabular-nums">
-                {meter.limitLabel === null
-                  ? $t('settings.billing.usage.unlimited', { used: meter.usedLabel })
-                  : $t('settings.billing.usage.of_limit', { used: meter.usedLabel, limit: meter.limitLabel })}
-              </span>
+        <div class="grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-2">
+          {#each usageMeters as meter (meter.resource)}
+            <div class="flex flex-col gap-1.5">
+              <div class="flex items-center justify-between gap-3 text-sm">
+                <span>{$t(USAGE_LABEL_KEYS[meter.resource])}</span>
+                <span class="ui:text-muted-foreground tabular-nums">
+                  {meter.limitLabel === null
+                    ? $t('settings.billing.usage.unlimited', { used: meter.usedLabel })
+                    : $t('settings.billing.usage.of_limit', { used: meter.usedLabel, limit: meter.limitLabel })}
+                </span>
+              </div>
+              <Progress value={meter.percent} max={100} />
             </div>
-            <Progress value={meter.percent} max={100} />
-          </div>
-        {/each}
+          {/each}
+        </div>
       </div>
     {/if}
   </div>
@@ -152,7 +156,7 @@
   {#if $isOrgAdmin && !$isSecondaryWorkspace}
     <div class="flex w-full flex-col gap-4" data-testid="billing-plans">
       <p class="text-md font-medium">{$t('settings.billing.plans_heading')}</p>
-      <PlanCards showFree />
+      <PlanCards showFree plans={DASHBOARD_PLANS} />
     </div>
   {/if}
 </div>

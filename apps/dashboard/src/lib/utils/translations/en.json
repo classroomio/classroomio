@@ -2046,7 +2046,7 @@
       "annually": "Annually",
       "popular": "Popular",
       "per_org": "Per Organization",
-      "per_year": "/year",
+      "per_year": "per year",
       "priced_low": {
         "eyebrow_open": "Early Adopter rate · {days, plural, one {# day left} other {# days left}}",
         "eyebrow_closing": "Early Adopter rate · Last {days} days",
@@ -2074,7 +2074,9 @@
         "cancel": "Keep Early Adopter",
         "confirm": "Switch to {plan}",
         "card_warning": "You are on Early Adopter. Switching to any plan below ends Early Adopter for good, and some benefits do not carry over."
-      }
+      },
+      "per_month_billed": "per month, billed monthly",
+      "per_month_note": "{price}/mo billed yearly"
     }
   },
   "widgets": {
