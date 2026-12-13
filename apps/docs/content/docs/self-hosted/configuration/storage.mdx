@@ -107,8 +107,9 @@ and CORS setup, see the [Cloudflare Setup](/contributing/cloudflare-setup) guide
 ## Upload file size limits
 
 Set these to raise or lower upload caps (values are in **megabytes**). Compose passes them through to
-the `api` and `dashboard` containers. Unset = built-in defaults. On [Railway](/self-hosted/railway) or
-[Coolify](/self-hosted/coolify), set the **same** values on both the API and dashboard services.
+the `api`, `dashboard` and `jobs` containers. Unset = built-in defaults. On [Railway](/self-hosted/railway) or
+[Coolify](/self-hosted/coolify), set the **same** values on the API, dashboard and jobs services. The jobs
+worker uses the document, image and video limits for files copied during a data migration.
 
 | Variable | Default | Applies to |
 |----------|---------|------------|

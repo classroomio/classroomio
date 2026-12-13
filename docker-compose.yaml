@@ -247,6 +247,9 @@ services:
       OBJECT_STORAGE_BUCKET_MEDIA: ${OBJECT_STORAGE_BUCKET_MEDIA:-media}
       OBJECT_STORAGE_BUCKET_SCORM: ${OBJECT_STORAGE_BUCKET_SCORM:-scorm}
       # Upload size limit enforced by the activity-package worker.
+      UPLOAD_MAX_DOCUMENT_MB: ${UPLOAD_MAX_DOCUMENT_MB:-}
+      UPLOAD_MAX_IMAGE_MB: ${UPLOAD_MAX_IMAGE_MB:-}
+      UPLOAD_MAX_VIDEO_MB: ${UPLOAD_MAX_VIDEO_MB:-}
       UPLOAD_MAX_SCORM_MB: ${UPLOAD_MAX_SCORM_MB:-}
       # Email (worker sends invites, notifications, etc.).
       SMTP_HOST: ${SMTP_HOST:-}

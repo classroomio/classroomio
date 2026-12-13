@@ -211,3 +211,29 @@ export async function getMigrationLessonBlockOrder(
     throw new Error('Failed to read the lesson block order');
   }
 }
+
+/** This organization's uploaded asset stored at the key, so a re-run finds a file it already copied. */
+export async function getMigrationAssetByStorageKey(
+  organizationId: string,
+  storageKey: string,
+  dbClient: DbOrTxClient = db
+): Promise<typeof schema.asset.$inferSelect | null> {
+  try {
+    const [row] = await dbClient
+      .select()
+      .from(schema.asset)
+      .where(
+        and(
+          eq(schema.asset.organizationId, organizationId),
+          eq(schema.asset.provider, 'upload'),
+          eq(schema.asset.storageKey, storageKey)
+        )
+      )
+      .limit(1);
+
+    return row ?? null;
+  } catch (error) {
+    logMigrationQueryFailure('getMigrationAssetByStorageKey', error);
+    throw new Error('Failed to read the asset');
+  }
+}

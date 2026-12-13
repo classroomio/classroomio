@@ -8,6 +8,8 @@ import { ZMigrationConvertedPackage, type TMigrationConvertedPackage } from '@ci
 
 import { isOrgOnPaidPlan } from '../agent/usage';
 import { runSideEffects, type TJoinTransaction } from '../../utils/join-transaction';
+import type { TRemoteMediaDeps } from '../assets/remote-media';
+import { copyMigrationCourseMedia } from './media';
 import { writeMigrationCourse, type TMigrationFailedItem, type TMigrationItemCounts } from './write-course';
 
 export const MIGRATION_JOB_DOMAIN = 'course-import';
@@ -44,6 +46,8 @@ export type TRunMigrationInput = {
   organizationId: string;
   runId: string;
   loadPackage: (run: TMigrationRun) => Promise<unknown>;
+  /** Tests replace DNS and the network; production uses the SSRF-guarded defaults. */
+  mediaDeps?: TRemoteMediaDeps;
 };
 
 class MigrationCancelled extends Error {}
@@ -91,7 +95,7 @@ async function stageMedia(run: TMigrationRun, pkg: TMigrationConvertedPackage) {
     runId: run.id,
     stepKey: stepKey.media,
     status: 'completed',
-    result: { mode: 'links', links, archived },
+    result: { mode: 'copy', links, archived },
     finishedAt: new Date().toISOString()
   });
 }
@@ -99,7 +103,8 @@ async function stageMedia(run: TMigrationRun, pkg: TMigrationConvertedPackage) {
 async function writeCourseStep(
   run: TMigrationRun,
   actor: { profileId: string; isPaidPlan: boolean },
-  course: TMigrationConvertedPackage['courses'][number]
+  course: TMigrationConvertedPackage['courses'][number],
+  mediaDeps?: TRemoteMediaDeps
 ): Promise<TMigrationCourseOutcome> {
   const key = stepKey.course(course.sourceId);
   const done = await getJobStep(MIGRATION_JOB_DOMAIN, run.id, key);
@@ -109,6 +114,13 @@ async function writeCourseStep(
 
   const sideEffects: TJoinTransaction['sideEffects'] = [];
   try {
+    const media = await copyMigrationCourseMedia({
+      organizationId: run.organizationId,
+      actorProfileId: actor.profileId,
+      sourceSystem: run.sourceSystem,
+      course,
+      deps: mediaDeps
+    });
     const outcome = await db.transaction(async (tx) => {
       const result = await writeMigrationCourse({
         organizationId: run.organizationId,
@@ -117,7 +129,8 @@ async function writeCourseStep(
         runId: run.id,
         isPaidPlan: actor.isPaidPlan,
         course,
-        join: { tx, sideEffects }
+        join: { tx, sideEffects },
+        media
       });
       const committed: TMigrationCourseOutcome = {
         sourceId: course.sourceId,
@@ -255,7 +268,7 @@ async function finish(run: TMigrationRun, status: TMigrationRunStatus, patch: Pa
 }
 
 /**
- * Runs a queued migration: media (links only for now), each course in its own transaction, students staged,
+ * Runs a queued migration: each course's remote media copied, then the course in its own transaction, students staged,
  * then the report. Each step is checkpointed in `job_step`, so a retried job skips what already committed.
  * A cancel request stops the run before its next step or course; committed work stays.
  */
@@ -290,7 +303,7 @@ export async function runMigration(input: TRunMigrationInput): Promise<TMigratio
     const actor = { profileId: run.createdByProfileId, isPaidPlan: await isOrgOnPaidPlan(run.organizationId) };
     for (const course of pkg.courses) {
       await assertNotCancelled(run.organizationId, run.id);
-      courses.push(await writeCourseStep(run, actor, course));
+      courses.push(await writeCourseStep(run, actor, course, input.mediaDeps));
     }
 
     await assertNotCancelled(run.organizationId, run.id);

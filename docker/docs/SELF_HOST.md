@@ -106,8 +106,8 @@ leave them blank, and a value you set yourself is never overwritten; the script 
 effectively required: without SMTP (or Zoho) configured, signup verification, password resets, and
 invites silently don't send (see [Email](#email)). Google OAuth, Unsplash, and `LICENSE_KEY` stay
 off until you set them. If you raise the `UPLOAD_MAX_*_MB` vars (documents, images, videos,
-assignment files, SCORM packages; full list in [`.env.example`](../../.env.example)), set the same values on both
-`api` and `dashboard`, and raise your reverse-proxy body-size limit to match. Videos default to
+assignment files, SCORM packages; full list in [`.env.example`](../../.env.example)), set the same values on
+`api`, `dashboard` and `jobs`, and raise your reverse-proxy body-size limit to match. Videos default to
 1 GB, so the proxy has to allow uploads that large even if you change nothing.
 
 ### SCORM packages

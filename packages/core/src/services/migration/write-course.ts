@@ -15,6 +15,7 @@ import { ZExerciseCreate } from '@cio/utils/validation/exercise';
 import type { TMigrationConvertedPackage } from '@cio/utils/validation/migration';
 
 import { createLessonBlock, updateLessonBlock, updateLessonBlockLocale } from '../block/block';
+import { toDocumentBlockData } from '../block/document-block';
 import { createCourse, updateCourse } from '../course/course';
 import { getAppendOrder } from '../course/root-order';
 import { createCourseSection, updateCourseSectionService } from '../course/section';
@@ -24,6 +25,7 @@ import { createLesson, updateLessonService } from '../lesson/lesson';
 import { assignCourseTagsByName } from '../tag/assign-by-name';
 import { sanitizeHtml, sanitizeOptionalHtml } from '../../utils/sanitize-html';
 import type { TJoinTransaction } from '../../utils/join-transaction';
+import { migrationMediaKey, migrationVideoType, type TMigrationCourseMedia } from './media';
 
 export type TPackageCourse = TMigrationConvertedPackage['courses'][number];
 type TPackageLesson = TPackageCourse['lessons'][number];
@@ -56,6 +58,8 @@ type TWriteContext = {
   createdParents: Set<string>;
   /** Block ids per lesson id, in source order. */
   blockIds: Map<string, string[]>;
+  /** Remote media copied before the transaction, by migrationMediaKey. */
+  media: TMigrationCourseMedia;
 };
 
 const PLACEHOLDER_ID = '00000000-0000-4000-8000-000000000000';
@@ -141,37 +145,61 @@ function documentType(name: string) {
   return name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'application/octet-stream';
 }
 
-function videoType(link: string) {
-  const host = new URL(link).hostname.replace(/^www\./, '');
-  if (host === 'youtube.com' || host === 'youtu.be' || host.endsWith('.youtube.com')) return 'youtube';
-  if (host === 'vimeo.com' || host.endsWith('.vimeo.com')) return 'vimeo';
-
-  return 'generic';
-}
-
-/** Media are links only until media copy ships; files inside an archive cannot be shown yet. */
+/** Files inside an archive cannot be shown yet. */
 function mediaLink(media: { url?: string; archivePath?: string }) {
   return 'url' in media && media.url ? media.url : null;
 }
 
+function resolvedMedia(
+  media: TMigrationCourseMedia | undefined,
+  ref: { url?: string; kind: string; sha256?: string } | undefined
+) {
+  const key = ref ? migrationMediaKey(ref) : null;
+
+  return key ? media?.get(key) : undefined;
+}
+
+/** A remote file that should have been copied but stays a link; its hash differs so a later run retries it. */
+function isLinkFallback(
+  media: TMigrationCourseMedia,
+  ref: { url?: string; kind: string; sha256?: string } | undefined
+) {
+  if (!ref?.url || resolvedMedia(media, ref)) return false;
+
+  return !(ref.kind === 'video' && migrationVideoType(ref.url) !== 'generic');
+}
+
 export function toBlockInput(
-  block: TPackageBlock
+  block: TPackageBlock,
+  media?: TMigrationCourseMedia
 ): { type: string; data: Record<string, unknown>; content?: string } | null {
   switch (block.type) {
     case 'note':
       return { type: 'note', data: {}, content: block.html };
     case 'video': {
+      const copied = resolvedMedia(media, block.media);
+      if (copied && copied.kind !== 'image') {
+        return {
+          type: 'video',
+          data: { type: 'upload', link: '', key: copied.asset.storageKey ?? '', assetId: copied.asset.id }
+        };
+      }
       const link = block.link ?? (block.media ? mediaLink(block.media) : null);
-      return link ? { type: 'video', data: { type: videoType(link), link } } : null;
+      return link ? { type: 'video', data: { type: migrationVideoType(link), link } } : null;
     }
     case 'document': {
+      const copied = resolvedMedia(media, block.media);
+      if (copied && copied.kind !== 'image') {
+        return { type: 'document', data: { ...toDocumentBlockData(copied.asset, block.name), name: block.name } };
+      }
       const link = mediaLink(block.media);
       return link
         ? { type: 'document', data: { type: documentType(block.name), name: block.name, link, key: '' } }
         : null;
     }
     case 'image': {
-      const url = mediaLink(block.media);
+      const copied = resolvedMedia(media, block.media);
+      const url = copied?.kind === 'image' ? copied.url : mediaLink(block.media);
       return url ? { type: 'image', data: { url, alt: block.alt, fit: block.fit } } : null;
     }
     case 'flashcards':
@@ -181,13 +209,22 @@ export function toBlockInput(
 
 async function writeCourseRow(context: TWriteContext, course: TPackageCourse): Promise<string> {
   const { tx } = context.join;
-  const hash = migrationHash.course(course);
+  const bannerFallback = isLinkFallback(context.media, course.bannerImage);
+  const hash = bannerFallback
+    ? hashMigrationContent({ course: migrationHash.course(course), linkFallback: true })
+    : migrationHash.course(course);
   const mapped = (await loadMaps(context, 'course', [course.sourceId])).get(course.sourceId);
   const live = mapped
     ? await getLiveMigrationTargets(context.organizationId, { targetKind: 'course', targetIds: [mapped.targetId] }, tx)
     : new Set<string>();
   const existing = liveTarget(context, `Course "${course.title}"`, mapped, live);
-  const bannerImage = course.bannerImage ? (mediaLink(course.bannerImage) ?? undefined) : undefined;
+  const copiedBanner = resolvedMedia(context.media, course.bannerImage);
+  const bannerImage =
+    copiedBanner?.kind === 'image'
+      ? copiedBanner.url
+      : course.bannerImage
+        ? (mediaLink(course.bannerImage) ?? undefined)
+        : undefined;
   const details = {
     ...(course.overview !== undefined ? { overview: sanitizeOptionalHtml(course.overview) ?? '' } : {}),
     ...(course.isPrivate !== undefined ? { isPrivate: course.isPrivate } : {})
@@ -321,7 +358,7 @@ async function writeBlocks(context: TWriteContext, lesson: TPackageLesson, lesso
 
   for (const [index, block] of lesson.blocks.entries()) {
     const key = keys[index]!;
-    const input = toBlockInput(block);
+    const input = toBlockInput(block, context.media);
     if (!input) {
       context.failedItems.push({
         kind: 'block',
@@ -332,7 +369,10 @@ async function writeBlocks(context: TWriteContext, lesson: TPackageLesson, lesso
       continue;
     }
 
-    const hash = migrationHash.block(block);
+    const ref = 'media' in block ? block.media : undefined;
+    const hash = isLinkFallback(context.media, ref)
+      ? hashMigrationContent({ block: migrationHash.block(block), linkFallback: true })
+      : migrationHash.block(block);
     const mapped = maps.get(key);
     const current = mapped ? live.get(mapped.targetId) : undefined;
     let blockId: string;
@@ -657,17 +697,31 @@ export async function writeMigrationCourse(input: {
   isPaidPlan: boolean;
   course: TPackageCourse;
   join: TJoinTransaction;
+  /** From copyMigrationCourseMedia, run before the transaction. */
+  media: { media: TMigrationCourseMedia; warnings: string[] };
 }): Promise<TWriteMigrationCourseResult> {
+  const { media, ...rest } = input;
   const context: TWriteContext = {
-    ...input,
+    ...rest,
+    media: media.media,
     counts: { created: 0, updated: 0, unchanged: 0 },
-    warnings: [],
+    warnings: [...media.warnings],
     failedItems: [],
     createdParents: new Set(),
     blockIds: new Map()
   };
 
   const courseId = await writeCourseRow(context, input.course);
+  for (const copied of context.media.values()) {
+    if (copied.kind === 'image') continue;
+    await record(context, {
+      sourceKind: 'media',
+      sourceId: copied.sourceId,
+      targetKind: 'asset',
+      targetId: copied.asset.id,
+      hash: copied.asset.checksum ?? copied.asset.id
+    });
+  }
   const sections = await writeSections(context, courseId, input.course);
   const lessons = await writeLessons(context, courseId, input.course, sections);
   const exercises = await writeExercises(context, courseId, input.course, sections, lessons);
