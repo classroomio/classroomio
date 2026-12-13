@@ -49,6 +49,7 @@ import {
   lockCourseForUpdate
 } from '@db/queries';
 import { env } from '@cio/core/config/env';
+import { assertOrgScormEnabled } from '@cio/core/services/organization/plan-features';
 import { pullLessonBlocksFromSource } from '@cio/core/services/block/copy';
 import { ACTIVITY_PROVIDERS } from '@cio/core/services/activity/providers';
 import { ACTIVITY_PACKAGE_SLOT } from '@cio/utils/validation/assets/assets';
@@ -576,6 +577,10 @@ async function pullActivityDetails(
     await upsertActivityScorm({ activityId: courseActivityId, assetId: null }, client);
     await deleteAssetUsagesByTarget('activity', courseActivityId, client);
     return [];
+  }
+
+  if (courseOrgId) {
+    await assertOrgScormEnabled(courseOrgId, client);
   }
 
   const settings = {

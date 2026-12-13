@@ -11,6 +11,7 @@ import { deleteAssetUsagesByTarget, createAssetUsage, getAssetById } from '@cio/
 import { getCourseById, getOrgIdByCourseId } from '@cio/db/queries/course';
 import { getComplianceCycleStartIso } from '@cio/db/queries/course/compliance';
 import { transferScormPackageAsset } from '../../../assets/asset-transfer';
+import { assertOrgScormEnabled } from '../../../organization/plan-features';
 import {
   getCurrentPackageVersion,
   getPackageVersionById,
@@ -345,6 +346,10 @@ export const scormProvider: ActivityProvider = {
   async copy(source: ActivityCopySource, target: ActivityCopyTarget, tx: DbOrTxClient): Promise<void> {
     const details = await getActivityScormByActivityId(source.activityId, tx);
     if (!details) return;
+
+    if (target.organizationId) {
+      await assertOrgScormEnabled(target.organizationId, tx);
+    }
 
     if (!details.assetId || source.organizationId === target.organizationId || !target.organizationId) {
       await upsertActivityScorm(

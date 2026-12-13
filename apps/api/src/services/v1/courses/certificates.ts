@@ -17,7 +17,7 @@ import { getCourseById, getCourseByIdForUpdate } from '@cio/db/queries/course/co
 import { getCourseMember, getPaginatedCourseMembers } from '@cio/db/queries/course/people';
 import { assembleCertificateRender } from '@api/services/course/certificate';
 import { toEffectiveCertificateSettings } from '@api/services/course/certificate-settings';
-import { assertCertificatesEnabled } from '@api/services/course/certificate-plan';
+import { assertCertificateExpiryChangeAllowed, assertCertificatesEnabled } from '@api/services/course/certificate-plan';
 import { listCertificateRequests } from '@api/services/course/certificate-request';
 import { generateCertificatePdf, generateCertificatePng } from '@api/utils/certificate';
 import { AppError, ErrorCodes } from '@api/utils/errors';
@@ -89,6 +89,12 @@ export async function updatePublicApiCourseCertificateService(
     if (!existingCourse || existingCourse.status !== 'ACTIVE') {
       throw new AppError('Course not found', ErrorCodes.COURSE_NOT_FOUND, 404);
     }
+
+    await assertCertificateExpiryChangeAllowed(
+      orgId,
+      existingCourse.certificate?.expiresAfterMonths,
+      payload.expiresAfterMonths
+    );
 
     const theme = payload.theme ?? payload.design?.templateId;
     const certificate = {
