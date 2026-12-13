@@ -16,12 +16,15 @@ export function truncateText(text: string, limit: number): string {
 }
 
 /**
- * Removes every occurrence of a signing secret from stored text, for receivers that echo the secret back.
+ * Removes a signing secret from stored text, including its JSON-escaped forms, for receivers that echo it back.
  */
 export function redactSigningSecret(text: string, secret: string | null): string {
   if (!secret) return text;
 
-  return text.split(secret).join('[redacted]');
+  const jsonEscaped = JSON.stringify(secret).slice(1, -1);
+  const variants = [...new Set([jsonEscaped.replaceAll('/', '\\/'), jsonEscaped, secret])];
+
+  return variants.reduce((masked, variant) => masked.split(variant).join('[redacted]'), text);
 }
 
 export function redactSensitiveHeaders(headers: Record<string, string>): Record<string, string> {

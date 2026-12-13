@@ -34,7 +34,7 @@ const ACTOR_ID = '00000000-0000-4000-8000-000000000002';
 const WEBHOOK_ID = '00000000-0000-4000-8000-000000000003';
 const SIGNING_SECRET = 'whsec_public_delivery_secret_1234567890';
 
-function buildRecord(id: string, status: 'SUCCESS' | 'FAILED' | 'GAVE_UP', isActive = true) {
+function buildRecord(id: string, status: 'SUCCESS' | 'FAILED' | 'GAVE_UP' | 'PENDING', isActive = true) {
   return {
     delivery: {
       id,
@@ -112,8 +112,8 @@ describe('public webhook delivery log', () => {
         webhookId: undefined,
         status: 'FAILED',
         eventType: 'course.completed',
-        from: '2026-12-01T00:00:00.000Z',
-        to: '2026-12-02T00:00:00.000Z',
+        from: '2026-12-01T00:00:00Z',
+        to: '2026-12-02T00:00:00Z',
         cursor: undefined,
         limit: 2
       });
@@ -139,6 +139,30 @@ describe('public webhook delivery log', () => {
       expect(result.nextCursor).toBeNull();
     });
 
+    it('keeps microsecond precision in the date filters', async () => {
+      queries.listOrgWebhookDeliveries.mockResolvedValue([]);
+
+      await listWebhookDeliveriesPublicService(
+        ORG_ID,
+        ACTOR_ID,
+        ZPublicApiWebhookDeliveriesQuery.parse({ to: '2026-12-01T10:00:02.123456Z' })
+      );
+
+      expect(queries.listOrgWebhookDeliveries).toHaveBeenCalledWith(
+        ORG_ID,
+        expect.objectContaining({ to: '2026-12-01T10:00:02.123456Z' })
+      );
+    });
+
+    it('rejects a cursor with an impossible date', () => {
+      expect(ZPublicApiWebhookDeliveriesQuery.safeParse({ cursor: '2026-99-01 10:00:00+00|whd_1' }).success).toBe(
+        false
+      );
+      expect(ZPublicApiWebhookDeliveriesQuery.safeParse({ cursor: '2026-02-31 10:00:00+00|whd_1' }).success).toBe(
+        false
+      );
+    });
+
     it('rejects a malformed cursor', () => {
       expect(ZPublicApiWebhookDeliveriesQuery.safeParse({ cursor: "x'; drop table" }).success).toBe(false);
     });
@@ -152,6 +176,19 @@ describe('public webhook delivery log', () => {
         getWebhookDeliveryPublicService(ORG_ID, ACTOR_ID, { deliveryId: 'whd_other' })
       ).rejects.toMatchObject({ statusCode: 404, code: 'WEBHOOK_DELIVERY_NOT_FOUND' });
       expect(queries.getOrgWebhookDeliveryRecord).toHaveBeenCalledWith(ORG_ID, 'whd_other');
+    });
+
+    it('masks a signing secret the receiver echoed back JSON-escaped', async () => {
+      const secret = 'we"ird/secret\\value_1234567890abcdef';
+      const record = buildRecord('whd_1', 'GAVE_UP');
+      record.delivery.responseBody = JSON.stringify({ echo: secret });
+      record.endpoint.secretCiphertext = encryptWebhookSecret(secret);
+      queries.getOrgWebhookDeliveryRecord.mockResolvedValue(record);
+
+      const detail = await getWebhookDeliveryPublicService(ORG_ID, ACTOR_ID, { deliveryId: 'whd_1' });
+
+      expect(detail.responseBody).not.toContain('ird');
+      expect(detail.responseBody).toContain('[redacted]');
     });
 
     it('masks the signing secret in the response body and returns a schema-valid detail', async () => {
@@ -205,6 +242,15 @@ describe('public webhook delivery log', () => {
         redeliverWebhookDeliveryPublicService(ORG_ID, ACTOR_ID, { deliveryId: 'whd_1' })
       ).rejects.toMatchObject({ statusCode: 404 });
       expect(jobs.enqueueWebhookDelivery).not.toHaveBeenCalled();
+    });
+
+    it('refuses a delivery that is still pending so an attempt in flight cannot overwrite the reset', async () => {
+      queries.getOrgWebhookDeliveryRecord.mockResolvedValue(buildRecord('whd_1', 'PENDING'));
+
+      await expect(
+        redeliverWebhookDeliveryPublicService(ORG_ID, ACTOR_ID, { deliveryId: 'whd_1' })
+      ).rejects.toMatchObject({ statusCode: 409, code: 'WEBHOOK_DELIVERY_IN_PROGRESS' });
+      expect(queries.requeueOrgWebhookDelivery).not.toHaveBeenCalled();
     });
 
     it('refuses while the endpoint is disabled', async () => {

@@ -234,6 +234,14 @@ describe('attemptWebhookDelivery', () => {
     expect(result.responseBody).not.toContain('super-secret-key');
   });
 
+  it('masks the signing secret before truncating, so no fragment of it is stored', async () => {
+    respond = (response) => response.end(`${'x'.repeat(2011)}${secret}`);
+
+    const result = await attemptWebhookDelivery(buildEndpoint('/body'), { id: 'whd_9', attempt: 0 }, event);
+
+    expect(result.responseBody).not.toContain(secret.slice(0, 20));
+  });
+
   it('reports a connection failure without throwing', async () => {
     const endpoint = { ...buildEndpoint('/x'), payloadUrl: 'http://127.0.0.1:1/unreachable' };
 

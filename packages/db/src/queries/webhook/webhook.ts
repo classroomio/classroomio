@@ -8,7 +8,7 @@ import type {
   TWebhookEndpoint,
   TWebhookEvent
 } from '@db/types';
-import { and, count, desc, eq, exists, gte, inArray, isNotNull, isNull, lt, lte, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, exists, gte, inArray, isNotNull, isNull, lt, lte, ne, or, sql } from 'drizzle-orm';
 import { db, type DbOrTxClient, type TxClient } from '@db/drizzle';
 import { WEBHOOK_DEGRADED_FAILURE_THRESHOLD } from '@cio/utils/constants/webhook';
 
@@ -730,19 +730,20 @@ export async function getOrgWebhookDeliveryRecord(
 }
 
 /**
- * Resets a delivery for another attempt only when its endpoint belongs to the organization.
+ * Resets a settled delivery for another attempt only when its endpoint belongs to the organization. A pending delivery is never reset, so an attempt in flight cannot overwrite the reset.
  */
 export async function requeueOrgWebhookDelivery(
   organizationId: string,
   deliveryId: string
 ): Promise<TWebhookDelivery | null> {
   try {
+    const requeuedAt = new Date().toISOString();
     const [updated] = await db
       .update(schema.webhookDelivery)
       .set({
         status: 'PENDING',
         attempt: 0,
-        nextAttemptAt: new Date().toISOString(),
+        nextAttemptAt: requeuedAt,
         errorMessage: null,
         responseStatus: null,
         responseBody: null
@@ -750,6 +751,7 @@ export async function requeueOrgWebhookDelivery(
       .where(
         and(
           eq(schema.webhookDelivery.id, deliveryId),
+          ne(schema.webhookDelivery.status, 'PENDING'),
           exists(
             db
               .select({ id: schema.webhookEndpoint.id })

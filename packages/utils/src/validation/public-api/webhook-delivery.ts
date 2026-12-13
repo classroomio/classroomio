@@ -5,6 +5,15 @@ import { WEBHOOK_DELIVERY_STATUSES, WEBHOOK_EVENT_TYPES } from '../../constants/
 const DELIVERY_CURSOR_PATTERN =
   /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}(:?\d{2})?)\|[A-Za-z0-9_-]{1,64}$/;
 
+function isRealTimestamp(value: string): boolean {
+  if (Number.isNaN(Date.parse(value))) return false;
+
+  const [year, month, day] = value.slice(0, 10).split('-').map(Number);
+  const date = new Date(Date.UTC(year!, month! - 1, day));
+
+  return date.getUTCMonth() === month! - 1 && date.getUTCDate() === day;
+}
+
 const ZDeliveryEventType = z.enum([...WEBHOOK_EVENT_TYPES, 'webhook.test']);
 
 export const ZPublicApiWebhookDeliveriesQuery = z.object({
@@ -17,6 +26,9 @@ export const ZPublicApiWebhookDeliveriesQuery = z.object({
     .string()
     .max(120)
     .regex(DELIVERY_CURSOR_PATTERN, 'cursor must be a nextCursor value')
+    .refine((cursor) => isRealTimestamp(cursor.slice(0, cursor.lastIndexOf('|'))), {
+      message: 'cursor must be a nextCursor value'
+    })
     .optional()
     .describe('data.nextCursor from the previous page; omit for the newest deliveries'),
   limit: z.coerce.number().int().min(1).max(100).default(20).describe('Deliveries per page, 1-100. Default: 20.')

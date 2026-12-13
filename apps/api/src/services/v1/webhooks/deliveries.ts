@@ -37,14 +37,12 @@ export async function listWebhookDeliveriesPublicService(
 ) {
   await assertDeliveryLogAccess(orgId, actorId);
 
-  const from = query.from ? new Date(query.from).toISOString() : undefined;
-  const to = query.to ? new Date(query.to).toISOString() : undefined;
   const rows = await listOrgWebhookDeliveries(orgId, {
     webhookId: query.webhookId,
     status: query.status,
     eventType: query.eventType,
-    from,
-    to,
+    from: query.from,
+    to: query.to,
     cursor: parseCursor(query.cursor),
     limit: query.limit
   });
@@ -79,7 +77,7 @@ export async function getWebhookDeliveryPublicService(
 
 /**
  * Queues another attempt for any delivery, including one that gave up. The event id is unchanged so receivers can dedupe.
- * Throws 409 while the endpoint is disabled.
+ * Throws 409 while the endpoint is disabled or the delivery is still pending.
  */
 export async function redeliverWebhookDeliveryPublicService(
   orgId: string,
@@ -91,6 +89,10 @@ export async function redeliverWebhookDeliveryPublicService(
 
   if (!current.endpoint.isActive) {
     throw new AppError('Enable the webhook before redelivering events', ErrorCodes.WEBHOOK_ENDPOINT_DISABLED, 409);
+  }
+
+  if (current.delivery.status === 'PENDING') {
+    throw new AppError('This delivery is already queued or being sent', ErrorCodes.WEBHOOK_DELIVERY_IN_PROGRESS, 409);
   }
 
   const requeued = await requeueOrgWebhookDelivery(orgId, params.deliveryId);

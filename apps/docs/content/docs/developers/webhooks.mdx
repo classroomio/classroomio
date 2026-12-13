@@ -1331,7 +1331,7 @@ The response is `{ "success": true, "data": { "items": [...], "nextCursor": "...
 
 The single-delivery response adds `requestHeaders`, `responseBody` and `payload`. `responseBody` is the start of your server's response, limited to 2,048 characters. Signing secrets, tokens and other credential-like values are masked, and the signing secret is never returned.
 
-Redelivering keeps the original event id and works for a delivery in any status, including `GAVE_UP`. It returns `409` while the webhook is disabled, and `404` when the delivery does not exist in your organization or is older than 30 days.
+Redelivering keeps the original event id and works for a delivery in any status, including `GAVE_UP`. It returns `409` while the webhook is disabled or while the delivery is still `PENDING`, and `404` when the delivery does not exist in your organization, including one already deleted by the daily 30-day cleanup.
 
 The MCP server offers the same actions as `list_webhook_deliveries`, `get_webhook_delivery` and `redeliver_webhook_delivery`.
 

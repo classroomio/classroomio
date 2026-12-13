@@ -56,7 +56,9 @@ export const v1WebhookDeliveriesRouter = new Hono()
         400: errorResponses.badRequest,
         401: errorResponses.unauthorized,
         403: webhookDeliveryForbidden('organization:read'),
-        404: { description: 'The organization has no delivery with this id, or it is older than 30 days' },
+        404: {
+          description: 'The organization has no delivery with this id, including one already deleted after 30 days'
+        },
         429: mcpRateLimitResponse
       }
     }),
@@ -87,8 +89,10 @@ export const v1WebhookDeliveriesRouter = new Hono()
         400: errorResponses.badRequest,
         401: errorResponses.unauthorized,
         403: webhookDeliveryForbidden('organization:write'),
-        404: { description: 'The organization has no delivery with this id, or it is older than 30 days' },
-        409: { description: 'The webhook endpoint is disabled; enable it first' },
+        404: {
+          description: 'The organization has no delivery with this id, including one already deleted after 30 days'
+        },
+        409: { description: 'The webhook endpoint is disabled, or the delivery is still pending' },
         429: mcpRateLimitResponse
       }
     }),
