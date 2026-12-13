@@ -45,24 +45,27 @@ The page currently on `main` still shows Basic / Early Adopter / Enterprise from
 | **Maximum students** | 200 | 1,000 | 5,000 | Above 5,000 |
 | **Team members** (admins and tutors combined) | 2 | 5 | 15 | Unlimited |
 | **Academies (workspaces)** | 1 | 3 | 5 | Unlimited |
-| Courses, video streaming | Unlimited | Unlimited | Unlimited | Unlimited |
+| Courses (Free: 5) | Unlimited | Unlimited | Unlimited | Unlimited |
+| Video bandwidth | Unlimited | Unlimited | Unlimited | Unlimited |
 | AI tokens / month | 3M | 3M | 10M | Custom |
-| Included storage (marked "Proposed") | 25 GB | 250 GB | 1 TB | Custom |
+| Video storage (Free: embeds only) | 100 GB | 500 GB | 2 TB | Custom |
 | Custom branding, branded certificates | Yes | Yes | Yes | Yes |
 | All quiz question types, multi-language, MCP, video transcription and AI assistant | Yes | Yes | Yes | Yes |
 | Custom domain with SSL | No | Yes | Yes | Yes |
 | Remove ClassroomIO branding | No | Yes | Yes | Yes |
-| REST API, webhooks, Zapier | No | Yes | Yes | Yes |
+| API | No | 100 requests per minute | 1,000 requests per minute | 1,000 requests per minute |
+| Webhooks with a delivery log, Zapier | No | Yes | Yes | Yes |
 | Verifiable certificates | No | Yes | Yes | Yes |
+| Learning path certificates | Yes | Yes | Yes | Yes |
 | Learning paths with prerequisites | No | Yes | Yes | Yes |
 | Organisation-level enrolment | No | Yes | Yes | Yes |
 | Advanced certification programmes | No | No | Yes | Yes |
-| Higher API rate limits, webhook delivery log | No | No | Yes | Yes |
-| Sandbox environment | No | No | Yes | Yes |
-| SSO (OIDC) and SCIM, audit logs and SLA | No | No | No | Yes |
-| SCORM 1.2 and 2004 import | Yes | Yes | Yes | Yes |
+| Sandbox environment (coming soon) | No | No | Yes | Yes |
+| SSO (OIDC) and SLA | No | No | No | Yes |
+| SCIM, audit logs (coming soon) | No | No | No | Yes |
+| SCORM 1.2 and 2004 import | No | Yes | Yes | Yes |
 | Custom data residency | No | No | No | Yes |
-| Free migration from any platform | No | No | No | Yes |
+| Custom onboarding course built with you | No | No | No | Yes |
 | Trial | None | 14-day free trial | None | None |
 
 Self-hosted tiers (Community free, Self-hosted License $1,999/yr, Enterprise $6,000+/yr) are licence-key based and **out of scope** unless the boss says otherwise.
@@ -71,7 +74,7 @@ Self-hosted tiers (Community free, Self-hosted License $1,999/yr, Enterprise $6,
 
 The page was written before decisions 7 to 9, so fix these on the page (and in `pricing.md`, `llms.txt` and the FAQ):
 
-- Every "monthly active learners" becomes "maximum students": the plan chips, the "Usage" row in the compare table, and the hero line "You pay for active learners, not sign-ups".
+- The website says "learners", never "monthly active learners": the plan chips, the "Usage" row in the compare table, and the hero line "You pay for learners, not sign-ups". The compare table row is "Maximum learners".
 - Every "admin seats" becomes "team members": the plan feature lists and the "Admin seats" row in the compare table.
 - The "Multiple academies" row in the compare table says "Not included" for Starter, which now matches (Starter has 1 academy). Add the counts (1 / 3 / 5 / Unlimited) so the page states the limit.
 - The FAQ still says "The Early Adopter plan is $35 a month..." and "Your domain, logo and colors come with the $35 plan". Rewrite for the new plans.
@@ -82,10 +85,10 @@ Resolved questions are in section 1. For everything below, **use the stated defa
 
 1. **Do pending invites count as team members?** _Default: yes, so an org cannot invite past its limit and then have invites accepted over it._
 2. **Does the org owner count?** _Default: yes. The owner is an admin, so on Starter (2 team members) the owner is 1 of the 2._
-3. **API rate limits for Growth and Scale.** Starter has no API. _Default: reuse today's Early Adopter limits (60 reads / 20 writes per minute, 5 keys) for Growth and today's Enterprise limits (180 / 60, 25 keys) for Scale._
+3. **API rate limits for Growth and Scale.** Starter has no API. _Decided: a flat 100 requests per minute on Growth and 1,000 on Scale._
 4. **What happens when an Early Adopter org buys a new plan?** They would lose Early Adopter perks Starter does not have (custom domain, API, 10K students). _Default: show a confirmation that Early Adopter benefits end on switching, and end the old Early Adopter subscription in Polar so they are not billed twice (see phase 4)._
 5. **Features that do not exist on `main`:** verifiable certificates, learning paths, advanced certification programmes, sandbox, SCIM, audit logs, xAPI, org-level enrolment. _Default: do not build gates now. Each feature ships with its own plan gate, using the entitlement table from phase 2._
-6. **Storage** is marked "Proposed". _Default: do not enforce._
+6. **Storage** is enforced: Starter 100 GB, Growth 500 GB, Scale 2 TB, pooled across the account. There are no storage packs.
 7. **Over-limit behaviour.** An org already above its limit (for example 5 team members on Starter, or 250 students). _Default: block new additions only, never remove existing people. This is how the student limit already works._
 8. **Growth 14-day trial in Polar.** Unknown for now; the boss will get the details. Deferred to phase 4.
 9. **Interim modal until the Polar IDs arrive.** If Early Adopter leaves the modal before the new plans can be bought, nobody can pay at all. _Default: ship the modal change together with the IDs. Until then leave the modal alone._
@@ -132,7 +135,7 @@ Fill the `STARTER`, `GROWTH`, `SCALE` entries from section 2 and enforce what is
 | Team members | **UI only** (`isFreePlan` in `teams.svelte`); I found no API-side limit | New `assertTeamMemberCapacity` in the team invite, invite-accept and role-change services, counting ADMIN and TUTOR members together (plus pending invites, question 1), with a query in `packages/db/src/queries/`. Lock the org row like `lockOrganizationForStudentCapacity` does so two invites cannot both slip under the limit. Same limit through `/public-api/v1` and the MCP `invite_team_members` / `update_team_member` tools. Rename "admin seats" to "team members" in code, translations and docs. |
 | Academies | Enterprise only (`canCreateWorkspaces`, allowance 4) | Starter 1, Growth 3, Scale 5, Enterprise unlimited (raises existing Enterprise from 4). `BASIC` and `EARLY_ADOPTER` stay at 1. Replace `canCreateWorkspaces` ("is Enterprise") with "allowance is more than 1". The allowance counts the first academy. The grace-period job in `account/grace.ts` and the read-only middleware must use the same table and cope with an unlimited allowance. |
 | AI tokens | Enforced in `usage.ts` (BASIC 500K, EA 3M, ENT 15M) | Add 3M / 3M / 10M. Keep EA at 3M, ENT as is unless told. |
-| REST API, webhooks, Zapier | Gated to EA or ENT | Growth and above; Starter denied. Rate limits per tier in `automation.ts` (question 3). |
+| REST API, webhooks, Zapier | Gated to EA or ENT | Growth and above; Starter denied. Rate limits per tier in `entitlements.ts` (question 3). |
 | Custom domain, remove branding | Anything not BASIC | Growth and above. |
 | Verifiable certificates, learning paths | Not on `main` | Gate when those features land (question 5). |
 
