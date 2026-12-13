@@ -101,7 +101,12 @@ type TPackage = {
   formatVersion: 1;
   source: { system: string };
   courses: Array<
-    Record<string, unknown> & { sourceId: string; title: string; lessons: Array<Record<string, unknown>> }
+    Record<string, unknown> & {
+      sourceId: string;
+      title: string;
+      lessons: Array<Record<string, unknown> & { blocks: unknown[] }>;
+      exercises: Array<Record<string, unknown> & { questions: unknown[] }>;
+    }
   >;
   students: Array<{ sourceId: string; email: string; enrollments: Array<{ courseSourceId: string }> }>;
   skipped: never[];
@@ -208,6 +213,31 @@ describe('migration runner (database)', () => {
         .where(eq(schema.organizationmember.organizationId, organizationId))
     ).length;
 
+  const lessonsByTitle = async (organizationId: string, courseTitle: string) => {
+    const [target] = (await coursesOf(organizationId)).filter((row) => row.title === courseTitle);
+    const rows = await db.select().from(schema.lesson).where(eq(schema.lesson.courseId, target!.id));
+
+    return new Map(rows.map((row) => [row.title, row]));
+  };
+
+  const blocksOf = async (lessonId: string) =>
+    db
+      .select({ id: schema.block.id, version: schema.block.version, position: schema.blockPlacement.position })
+      .from(schema.blockPlacement)
+      .innerJoin(schema.block, eq(schema.block.id, schema.blockPlacement.blockId))
+      .where(eq(schema.blockPlacement.lessonId, lessonId));
+
+  const outcomeOf = (run: Awaited<ReturnType<typeof runMigration>>) =>
+    (
+      run?.report as {
+        courses: Array<{
+          counts: { created: number; updated: number; unchanged: number };
+          warnings: string[];
+          failedItems: Array<{ kind: string; sourceId: string }>;
+        }>;
+      }
+    ).courses[0]!;
+
   const createOrg = async (label: string) => {
     const id = randomUUID();
     await db.insert(schema.organization).values({ id, name: label, siteName: `${label}-${runId}` });
@@ -301,6 +331,9 @@ describe('migration runner (database)', () => {
     const run = await execute();
 
     expect(run?.status).toBe('SUCCEEDED');
+    expect((run?.report as { courses: Array<{ warnings: string[] }> }).courses.flatMap((row) => row.warnings)).toEqual(
+      []
+    );
     const courses = await coursesOf(orgId);
     expect(courses.map((row) => row.title).sort()).toEqual(['One', 'Three', 'Two']);
     expect(courses.every((row) => row.isPublished === false && row.createdVia === 'import')).toBe(true);
@@ -385,6 +418,89 @@ describe('migration runner (database)', () => {
       .where(eq(schema.migrationSourceMap.organizationId, otherOrg));
     expect(maps.filter((row) => row.sourceId.startsWith('p2'))).toEqual([]);
     expect(maps.filter((row) => row.sourceId.startsWith('p1')).length).toBeGreaterThan(0);
+  });
+
+  it('adds a block inserted at the top, with sourceIds, without touching the others', async () => {
+    const blockOrg = await createOrg('runner-blocks');
+    const system = sourceSystem('blocks');
+    const pkg = buildPackage(system, [course('b1', 'Blocks')]);
+    pkg.courses[0]!.lessons[0]!.blocks = [
+      { sourceId: 'blk-a', type: 'note', html: '<p>A</p>' },
+      { sourceId: 'blk-b', type: 'note', html: '<p>B</p>' }
+    ];
+    await (await startRun(system, pkg, blockOrg)).execute();
+    const lesson = (await lessonsByTitle(blockOrg, 'Blocks')).get('Welcome')!;
+    const before = await blocksOf(lesson.id);
+
+    const edited = structuredClone(pkg);
+    edited.courses[0]!.lessons[0]!.blocks.unshift({ sourceId: 'blk-new', type: 'note', html: '<p>New</p>' });
+    const run = await (await startRun(system, edited, blockOrg)).execute();
+
+    expect(run?.status).toBe('SUCCEEDED');
+    expect(outcomeOf(run).counts).toMatchObject({ created: 1, updated: 0 });
+    const after = await blocksOf(lesson.id);
+    expect(after).toHaveLength(3);
+    expect(after.filter((row) => before.some((old) => old.id === row.id))).toEqual(before);
+    const added = after.find((row) => !before.some((old) => old.id === row.id))!;
+    expect(before.every((old) => old.position < added.position)).toBe(true);
+    expect(outcomeOf(run).warnings).toContain(
+      'Blocks in "Welcome" are in a different order than in the source; re-runs never change order'
+    );
+  });
+
+  it('never moves content on a re-run: new lessons go last and a changed order is reported', async () => {
+    const orderOrg = await createOrg('runner-order');
+    const system = sourceSystem('order');
+    const pkg = buildPackage(system, [course('o1', 'Ordered')]);
+    await (await startRun(system, pkg, orderOrg)).execute();
+    const before = await lessonsByTitle(orderOrg, 'Ordered');
+
+    const edited = structuredClone(pkg);
+    const [first, second] = edited.courses[0]!.lessons;
+    first!.order = 3;
+    second!.order = 2;
+    edited.courses[0]!.lessons.push({
+      sourceId: 'o1-l0',
+      sectionSourceId: 'o1-s1',
+      title: 'Added',
+      order: 1,
+      blocks: [{ type: 'note', html: '<p>New</p>' }]
+    });
+    edited.courses[0]!.exercises[0]!.order = 4;
+    const run = await (await startRun(system, edited, orderOrg)).execute();
+
+    expect(run?.status).toBe('SUCCEEDED');
+    const after = await lessonsByTitle(orderOrg, 'Ordered');
+    expect(after.get('Welcome')!.order).toBe(before.get('Welcome')!.order);
+    expect(after.get('Second')!.order).toBe(before.get('Second')!.order);
+    const [exercise] = await db
+      .select({ order: schema.exercise.order })
+      .from(schema.exercise)
+      .where(eq(schema.exercise.courseId, after.get('Welcome')!.courseId!));
+    expect(after.get('Added')!.order).toBeGreaterThan(
+      Math.max(before.get('Welcome')!.order!, before.get('Second')!.order!, exercise!.order!)
+    );
+    expect(after.get('Added')!.sectionId).toBe(before.get('Welcome')!.sectionId);
+    expect(outcomeOf(run).warnings).toContain(
+      'Lessons in "Week 1" are in a different order than in the source; re-runs never change order'
+    );
+  });
+
+  it('counts an exercise that cannot be imported as a failed item and ends PARTIAL', async () => {
+    const quizOrg = await createOrg('runner-quiz');
+    const system = sourceSystem('quiz');
+    const pkg = buildPackage(system, [course('q1', 'Quiz course')]);
+    pkg.courses[0]!.exercises[0]!.questions = [
+      { sourceId: 'q1-link', question: 'Share a link', questionTypeId: 10, points: 1 }
+    ];
+
+    const run = await (await startRun(system, pkg, quizOrg)).execute();
+
+    expect(run?.status).toBe('PARTIAL');
+    expect(outcomeOf(run).failedItems).toEqual([expect.objectContaining({ kind: 'exercise', sourceId: 'q1-e1' })]);
+    expect((run?.counts as { itemsFailed: number }).itemsFailed).toBe(1);
+    const [target] = await coursesOf(quizOrg);
+    expect(await db.select().from(schema.exercise).where(eq(schema.exercise.courseId, target!.id))).toEqual([]);
   });
 
   it('ends FAILED when nothing lands and PARTIAL when a student is invalid', async () => {

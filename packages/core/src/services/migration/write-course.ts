@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 
 import {
   getLiveMigrationTargets,
+  getMigrationCourseOutline,
+  getMigrationLessonBlockOrder,
   getMigrationLessonBlocks,
   getMigrationSourceMaps,
   hasExerciseSubmissions,
@@ -14,8 +16,10 @@ import type { TMigrationConvertedPackage } from '@cio/utils/validation/migration
 
 import { createLessonBlock, updateLessonBlock, updateLessonBlockLocale } from '../block/block';
 import { createCourse, updateCourse } from '../course/course';
+import { getAppendOrder } from '../course/root-order';
 import { createCourseSection, updateCourseSectionService } from '../course/section';
 import { createExercise, replaceExerciseService } from '../exercise/exercise';
+import { assertNoPremiumQuestionTypes } from '../exercise/premium-guard';
 import { createLesson, updateLessonService } from '../lesson/lesson';
 import { assignCourseTagsByName } from '../tag/assign-by-name';
 import { sanitizeHtml, sanitizeOptionalHtml } from '../../utils/sanitize-html';
@@ -28,10 +32,14 @@ type TPackageExercise = TPackageCourse['exercises'][number];
 
 export type TMigrationItemCounts = { created: number; updated: number; unchanged: number };
 
+/** Content that should have imported but could not; it makes the run PARTIAL. */
+export type TMigrationFailedItem = { kind: 'exercise' | 'block'; sourceId: string; title: string; reason: string };
+
 export type TWriteMigrationCourseResult = {
   courseId: string;
   counts: TMigrationItemCounts;
   warnings: string[];
+  failedItems: TMigrationFailedItem[];
 };
 
 type TWriteContext = {
@@ -39,10 +47,18 @@ type TWriteContext = {
   actorProfileId: string;
   sourceSystem: string;
   runId: string;
+  isPaidPlan: boolean;
   join: TJoinTransaction;
   counts: TMigrationItemCounts;
   warnings: string[];
+  failedItems: TMigrationFailedItem[];
+  /** Course, sections and lessons created in this run: their new children keep the source order. */
+  createdParents: Set<string>;
+  /** Block ids per lesson id, in source order. */
+  blockIds: Map<string, string[]>;
 };
+
+const PLACEHOLDER_ID = '00000000-0000-4000-8000-000000000000';
 
 function stableStringify(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
@@ -194,6 +210,7 @@ async function writeCourseRow(context: TWriteContext, course: TPackageCourse): P
       context.join
     );
     courseId = created.course.id;
+    context.createdParents.add(courseId);
     if (Object.keys(details).length > 0) await updateCourse(courseId, details, tx);
     if (course.slug) {
       const slug = await setImportedCourseSlug(courseId, course.slug, tx);
@@ -248,13 +265,17 @@ async function writeSections(context: TWriteContext, courseId: string, course: T
         context.counts.updated += 1;
       }
     } else {
+      const order = context.createdParents.has(courseId)
+        ? section.order
+        : await getAppendOrder(courseId, { kind: 'section' }, tx);
       const created = await createCourseSection(
         courseId,
-        { title: section.title, courseId, order: section.order },
+        { title: section.title, courseId, order },
         'import',
         context.join
       );
       sectionId = created.id;
+      context.createdParents.add(sectionId);
       context.counts.created += 1;
     }
     ids.set(section.sourceId, sectionId);
@@ -280,14 +301,19 @@ async function writeBlocks(context: TWriteContext, lesson: TPackageLesson, lesso
     context.join.tx
   );
   const actor = { actorProfileId: context.actorProfileId, source: 'api' as const, join: context.join };
+  const order: string[] = [];
+  context.blockIds.set(lessonId, order);
 
   for (const [index, block] of lesson.blocks.entries()) {
     const key = keys[index]!;
     const input = toBlockInput(block);
     if (!input) {
-      context.warnings.push(
-        `Lesson "${lesson.title}": a ${block.type} file inside the archive was skipped (not supported yet)`
-      );
+      context.failedItems.push({
+        kind: 'block',
+        sourceId: key,
+        title: lesson.title,
+        reason: `A ${block.type} file inside an archive cannot be imported yet`
+      });
       continue;
     }
 
@@ -318,6 +344,7 @@ async function writeBlocks(context: TWriteContext, lesson: TPackageLesson, lesso
       blockId = created.id;
       context.counts.created += 1;
     }
+    order.push(blockId);
     await record(context, { sourceKind: 'block', sourceId: key, targetKind: 'block', targetId: blockId, hash });
   }
 }
@@ -354,17 +381,17 @@ async function writeLessons(
         context.counts.updated += 1;
       }
     } else {
+      const sectionId = lesson.sectionSourceId ? sectionIds.get(lesson.sectionSourceId) : undefined;
+      const order = context.createdParents.has(sectionId ?? courseId)
+        ? lesson.order
+        : await getAppendOrder(courseId, { kind: 'item', sectionId }, context.join.tx);
       const created = await createLesson(
         courseId,
-        {
-          title: lesson.title,
-          courseId,
-          order: lesson.order,
-          ...(lesson.sectionSourceId ? { sectionId: sectionIds.get(lesson.sectionSourceId) } : {})
-        },
+        { title: lesson.title, courseId, order, ...(sectionId ? { sectionId } : {}) },
         { createdVia: 'import', actorProfileId: context.actorProfileId, source: 'api', join: context.join }
       );
       lessonId = created.id;
+      context.createdParents.add(lessonId);
       context.counts.created += 1;
     }
     ids.set(lesson.sourceId, lessonId);
@@ -384,18 +411,37 @@ async function writeLessons(
 function toExerciseInput(
   exercise: TPackageExercise,
   courseId: string,
-  sectionIds: Map<string, string>,
-  lessonIds: Map<string, string>
+  placement: { sectionId?: string; lessonId?: string }
 ) {
   return ZExerciseCreate.safeParse({
     title: exercise.title,
     description: exercise.description,
     courseId,
     order: exercise.order,
-    ...(exercise.lessonSourceId ? { lessonId: lessonIds.get(exercise.lessonSourceId) } : {}),
-    ...(exercise.sectionSourceId ? { sectionId: sectionIds.get(exercise.sectionSourceId) } : {}),
+    ...(exercise.lessonSourceId ? { lessonId: placement.lessonId } : {}),
+    ...(exercise.sectionSourceId ? { sectionId: placement.sectionId } : {}),
     questions: exercise.questions.map(({ sourceId: _sourceId, ...question }) => question)
   });
+}
+
+/**
+ * Why this exercise cannot be imported, or null when it can. The dry run uses it too, so the plan lists the same
+ * failures the run will report.
+ */
+export function checkMigrationExercise(exercise: TPackageExercise, isPaidPlan: boolean): string | null {
+  const parsed = toExerciseInput(exercise, PLACEHOLDER_ID, { sectionId: PLACEHOLDER_ID, lessonId: PLACEHOLDER_ID });
+  if (!parsed.success) return parsed.error.issues[0]?.message ?? 'The exercise is not valid';
+
+  try {
+    assertNoPremiumQuestionTypes(
+      exercise.questions.map((question) => question.questionTypeId),
+      isPaidPlan
+    );
+  } catch (error) {
+    return error instanceof Error ? error.message : 'The exercise uses question types this plan does not allow';
+  }
+
+  return null;
 }
 
 async function writeExercises(
@@ -416,23 +462,44 @@ async function writeExercises(
     { targetKind: 'exercise', targetIds: [...maps.values()].map((row) => row.targetId), courseId },
     tx
   );
+  const ids = new Map<string, string>();
 
   for (const exercise of course.exercises) {
     const hash = hashMigrationContent(exercise);
-    const parsed = toExerciseInput(exercise, courseId, sectionIds, lessonIds);
-    if (!parsed.success) {
-      context.warnings.push(
-        `Exercise "${exercise.title}" was skipped: ${parsed.error.issues[0]?.message ?? 'invalid'}`
-      );
-      continue;
-    }
-
     const existing = liveTarget(context, `Exercise "${exercise.title}"`, maps.get(exercise.sourceId), live);
-    let saved: { id: string; questions?: Array<{ id?: number | null }> };
+    if (existing) ids.set(exercise.sourceId, existing.targetId);
     if (existing && existing.contentHash === hash) {
       context.counts.unchanged += 1;
       continue;
     }
+
+    const problem = checkMigrationExercise(exercise, context.isPaidPlan);
+    if (problem) {
+      context.failedItems.push({
+        kind: 'exercise',
+        sourceId: exercise.sourceId,
+        title: exercise.title,
+        reason: problem
+      });
+      continue;
+    }
+
+    const placement = {
+      sectionId: exercise.sectionSourceId ? sectionIds.get(exercise.sectionSourceId) : undefined,
+      lessonId: exercise.lessonSourceId ? lessonIds.get(exercise.lessonSourceId) : undefined
+    };
+    const parsed = toExerciseInput(exercise, courseId, placement);
+    if (!parsed.success) {
+      context.failedItems.push({
+        kind: 'exercise',
+        sourceId: exercise.sourceId,
+        title: exercise.title,
+        reason: parsed.error.issues[0]?.message ?? 'The exercise is not valid'
+      });
+      continue;
+    }
+
+    let saved: { id: string; questions?: Array<{ id?: number | null }> };
     if (existing) {
       if (await hasExerciseSubmissions(existing.targetId, tx)) {
         context.warnings.push(`Exercise "${exercise.title}" has submissions, so its changes were not applied`);
@@ -442,7 +509,12 @@ async function writeExercises(
       saved = await replaceExerciseService(existing.targetId, { title, description, questions }, context.join);
       context.counts.updated += 1;
     } else {
-      saved = await createExercise(parsed.data, 'import', context.join);
+      const parentId = placement.lessonId ?? placement.sectionId ?? courseId;
+      const order = context.createdParents.has(parentId)
+        ? parsed.data.order
+        : await getAppendOrder(courseId, { kind: 'item', ...placement }, tx);
+      saved = await createExercise({ ...parsed.data, order }, 'import', context.join);
+      ids.set(exercise.sourceId, saved.id);
       context.counts.created += 1;
     }
 
@@ -465,26 +537,127 @@ async function writeExercises(
       });
     }
   }
+
+  return ids;
+}
+
+/** Whether these ids, listed in source order, appear in a different order in ClassroomIO. */
+function outOfOrder(idsInSourceOrder: Array<string | undefined>, position: Map<string, number>) {
+  const positions = idsInSourceOrder.flatMap((id) => (id && position.has(id) ? [position.get(id)!] : []));
+
+  return positions.some((value, index) => index > 0 && value < positions[index - 1]!);
+}
+
+function groupBy<T>(items: T[], key: (item: T) => string) {
+  const groups = new Map<string, T[]>();
+  for (const item of items) groups.set(key(item), [...(groups.get(key(item)) ?? []), item]);
+
+  return groups;
+}
+
+const byOrder = (a: { order: number }, b: { order: number }) => a.order - b.order;
+
+/**
+ * Re-runs update content but never move it, so after writing, warn wherever ClassroomIO's order or placement
+ * differs from the source.
+ */
+async function warnAboutOrder(
+  context: TWriteContext,
+  courseId: string,
+  course: TPackageCourse,
+  ids: { sections: Map<string, string>; lessons: Map<string, string>; exercises: Map<string, string> }
+) {
+  const outline = await getMigrationCourseOutline(context.organizationId, courseId, context.join.tx);
+  const orderOf = (rows: Array<{ id: string; order: number | null }>) =>
+    new Map(rows.map((row) => [row.id, row.order ?? 0]));
+  const note = (what: string) =>
+    context.warnings.push(`${what} are in a different order than in the source; re-runs never change order`);
+  const sectionTitle = new Map(course.sections.map((section) => [section.sourceId, section.title]));
+  const lessonTitle = new Map(course.lessons.map((lesson) => [lesson.sourceId, lesson.title]));
+
+  const sectionOrder = orderOf(outline.sections);
+  const sections = [...course.sections].sort(byOrder).map((section) => ids.sections.get(section.sourceId));
+  if (outOfOrder(sections, sectionOrder)) note(`Sections of "${course.title}"`);
+
+  const lessonRows = new Map(outline.lessons.map((row) => [row.id, row]));
+  const lessonOrder = orderOf(outline.lessons);
+  for (const [sectionSourceId, lessons] of groupBy(course.lessons, (lesson) => lesson.sectionSourceId ?? '')) {
+    const lessonIds = [...lessons].sort(byOrder).map((lesson) => ids.lessons.get(lesson.sourceId));
+    if (outOfOrder(lessonIds, lessonOrder)) {
+      note(sectionSourceId ? `Lessons in "${sectionTitle.get(sectionSourceId)}"` : 'Lessons outside sections');
+    }
+    for (const lesson of lessons) {
+      const row = lessonRows.get(ids.lessons.get(lesson.sourceId) ?? '');
+      const expected = lesson.sectionSourceId ? (ids.sections.get(lesson.sectionSourceId) ?? null) : null;
+      if (row && row.sectionId !== expected) {
+        context.warnings.push(
+          `Lesson "${lesson.title}" is in a different section than in the source; re-runs never move content`
+        );
+      }
+    }
+  }
+
+  const exerciseRows = new Map(outline.exercises.map((row) => [row.id, row]));
+  const exerciseOrder = orderOf(outline.exercises);
+  const parentOf = (exercise: TPackageExercise) => exercise.lessonSourceId ?? exercise.sectionSourceId ?? '';
+  for (const [parent, exercises] of groupBy(course.exercises, parentOf)) {
+    const exerciseIds = [...exercises].sort(byOrder).map((exercise) => ids.exercises.get(exercise.sourceId));
+    if (outOfOrder(exerciseIds, exerciseOrder)) {
+      const where = lessonTitle.get(parent) ?? sectionTitle.get(parent);
+      note(where ? `Exercises in "${where}"` : 'Exercises outside sections');
+    }
+    for (const exercise of exercises) {
+      const row = exerciseRows.get(ids.exercises.get(exercise.sourceId) ?? '');
+      if (!row) continue;
+      const moved = exercise.lessonSourceId
+        ? row.lessonId !== (ids.lessons.get(exercise.lessonSourceId) ?? null)
+        : row.sectionId !== (exercise.sectionSourceId ? (ids.sections.get(exercise.sectionSourceId) ?? null) : null);
+      if (moved) {
+        context.warnings.push(
+          `Exercise "${exercise.title}" is in a different place than in the source; re-runs never move content`
+        );
+      }
+    }
+  }
+
+  for (const lesson of course.lessons) {
+    const lessonId = ids.lessons.get(lesson.sourceId);
+    const blockIds = lessonId ? context.blockIds.get(lessonId) : undefined;
+    if (!lessonId || !blockIds || blockIds.length < 2) continue;
+    const current = await getMigrationLessonBlockOrder(context.organizationId, lessonId, context.join.tx);
+    if (outOfOrder(blockIds, new Map(current.map((id, index) => [id, index])))) note(`Blocks in "${lesson.title}"`);
+  }
 }
 
 /**
  * Writes one course of a package inside the caller's transaction, with its source-map rows. A mapped item whose
- * content hash is unchanged is left alone; nothing is ever deleted. The course stays unpublished.
+ * content hash is unchanged is left alone; nothing is ever deleted or moved. New items keep the source order when
+ * their parent was created in this run, and otherwise go after everything already in their parent. The course stays
+ * unpublished.
  */
 export async function writeMigrationCourse(input: {
   organizationId: string;
   actorProfileId: string;
   sourceSystem: string;
   runId: string;
+  isPaidPlan: boolean;
   course: TPackageCourse;
   join: TJoinTransaction;
 }): Promise<TWriteMigrationCourseResult> {
-  const context: TWriteContext = { ...input, counts: { created: 0, updated: 0, unchanged: 0 }, warnings: [] };
+  const context: TWriteContext = {
+    ...input,
+    counts: { created: 0, updated: 0, unchanged: 0 },
+    warnings: [],
+    failedItems: [],
+    createdParents: new Set(),
+    blockIds: new Map()
+  };
 
   const courseId = await writeCourseRow(context, input.course);
-  const sectionIds = await writeSections(context, courseId, input.course);
-  const lessonIds = await writeLessons(context, courseId, input.course, sectionIds);
-  await writeExercises(context, courseId, input.course, sectionIds, lessonIds);
+  const sections = await writeSections(context, courseId, input.course);
+  const lessons = await writeLessons(context, courseId, input.course, sections);
+  const exercises = await writeExercises(context, courseId, input.course, sections, lessons);
+  await warnAboutOrder(context, courseId, input.course, { sections, lessons, exercises });
 
-  return { courseId, counts: context.counts, warnings: context.warnings };
+  return { courseId, counts: context.counts, warnings: context.warnings, failedItems: context.failedItems };
 }

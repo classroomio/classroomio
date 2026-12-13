@@ -237,3 +237,22 @@ export async function getLastSectionItemOrder(sectionId: string, dbClient: DbOrT
     throw new Error(`Failed to read section order: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
+
+/**
+ * Highest order among the exercises inside one lesson, or 0 when it has none.
+ */
+export async function getLastLessonExerciseOrder(lessonId: string, dbClient: DbOrTxClient = db) {
+  try {
+    const [row] = await dbClient
+      .select({ value: max(schema.exercise.order) })
+      .from(schema.exercise)
+      .where(eq(schema.exercise.lessonId, lessonId));
+
+    return Number(row?.value ?? 0);
+  } catch (error) {
+    console.error('getLastLessonExerciseOrder error:', error);
+    throw new Error(
+      `Failed to read lesson exercise order: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}

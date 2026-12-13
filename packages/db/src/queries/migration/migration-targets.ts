@@ -145,3 +145,69 @@ export async function getMigrationLessonBlocks(
     throw new Error('Failed to get lesson blocks');
   }
 }
+
+export type TMigrationCourseOutline = {
+  sections: { id: string; order: number | null }[];
+  lessons: { id: string; order: number | null; sectionId: string | null }[];
+  exercises: { id: string; order: number | null; sectionId: string | null; lessonId: string | null }[];
+};
+
+/** Where a course's sections, lessons and exercises sit now, to compare with the source after a run. */
+export async function getMigrationCourseOutline(
+  organizationId: string,
+  courseId: string,
+  dbClient: DbOrTxClient = db
+): Promise<TMigrationCourseOutline> {
+  try {
+    const [course] = await dbClient
+      .select({ id: schema.course.id })
+      .from(schema.course)
+      .innerJoin(schema.group, eq(schema.group.id, schema.course.groupId))
+      .where(and(eq(schema.course.id, courseId), eq(schema.group.organizationId, organizationId)));
+    if (!course) return { sections: [], lessons: [], exercises: [] };
+
+    const sections = await dbClient
+      .select({ id: schema.courseSection.id, order: schema.courseSection.order })
+      .from(schema.courseSection)
+      .where(eq(schema.courseSection.courseId, courseId));
+    const lessons = await dbClient
+      .select({ id: schema.lesson.id, order: schema.lesson.order, sectionId: schema.lesson.sectionId })
+      .from(schema.lesson)
+      .where(eq(schema.lesson.courseId, courseId));
+    const exercises = await dbClient
+      .select({
+        id: schema.exercise.id,
+        order: schema.exercise.order,
+        sectionId: schema.exercise.sectionId,
+        lessonId: schema.exercise.lessonId
+      })
+      .from(schema.exercise)
+      .where(eq(schema.exercise.courseId, courseId));
+
+    return { sections, lessons, exercises };
+  } catch (error) {
+    logMigrationQueryFailure('getMigrationCourseOutline', error);
+    throw new Error('Failed to read the course outline');
+  }
+}
+
+/** This organization's blocks in a lesson, in the order students see them. */
+export async function getMigrationLessonBlockOrder(
+  organizationId: string,
+  lessonId: string,
+  dbClient: DbOrTxClient = db
+): Promise<string[]> {
+  try {
+    const rows = await dbClient
+      .select({ id: schema.block.id })
+      .from(schema.blockPlacement)
+      .innerJoin(schema.block, eq(schema.block.id, schema.blockPlacement.blockId))
+      .where(and(eq(schema.blockPlacement.lessonId, lessonId), eq(schema.block.organizationId, organizationId)))
+      .orderBy(sql`${schema.blockPlacement.position} COLLATE "C"`);
+
+    return rows.map((row) => row.id);
+  } catch (error) {
+    logMigrationQueryFailure('getMigrationLessonBlockOrder', error);
+    throw new Error('Failed to read the lesson block order');
+  }
+}

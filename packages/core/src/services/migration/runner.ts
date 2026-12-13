@@ -6,8 +6,9 @@ import type { TMigrationRun, TMigrationRunStatus } from '@cio/db/types';
 import { ROLE } from '@cio/utils/constants';
 import { ZMigrationConvertedPackage, type TMigrationConvertedPackage } from '@cio/utils/validation/migration';
 
+import { isOrgOnPaidPlan } from '../agent/usage';
 import { runSideEffects, type TJoinTransaction } from '../../utils/join-transaction';
-import { writeMigrationCourse, type TMigrationItemCounts } from './write-course';
+import { writeMigrationCourse, type TMigrationFailedItem, type TMigrationItemCounts } from './write-course';
 
 export const MIGRATION_JOB_DOMAIN = 'course-import';
 
@@ -19,6 +20,7 @@ export type TMigrationCourseOutcome =
       courseId: string;
       counts: TMigrationItemCounts;
       warnings: string[];
+      failedItems: TMigrationFailedItem[];
     }
   | { sourceId: string; title: string; status: 'failed'; error: { code: string; message: string } };
 
@@ -96,7 +98,7 @@ async function stageMedia(run: TMigrationRun, pkg: TMigrationConvertedPackage) {
 
 async function writeCourseStep(
   run: TMigrationRun,
-  actorProfileId: string,
+  actor: { profileId: string; isPaidPlan: boolean },
   course: TMigrationConvertedPackage['courses'][number]
 ): Promise<TMigrationCourseOutcome> {
   const key = stepKey.course(course.sourceId);
@@ -110,9 +112,10 @@ async function writeCourseStep(
     const outcome = await db.transaction(async (tx) => {
       const result = await writeMigrationCourse({
         organizationId: run.organizationId,
-        actorProfileId,
+        actorProfileId: actor.profileId,
         sourceSystem: run.sourceSystem,
         runId: run.id,
+        isPaidPlan: actor.isPaidPlan,
         course,
         join: { tx, sideEffects }
       });
@@ -214,12 +217,13 @@ export function migrationRunStatus(
   courses: TMigrationCourseOutcome[],
   students: TStagedStudent[]
 ): TMigrationRunStatus {
-  const committed = courses.filter((course) => course.status === 'committed').length;
-  const failed = courses.length - committed;
+  const committed = courses.filter((course) => course.status === 'committed');
+  const failed = courses.length - committed.length;
+  const failedItems = committed.some((course) => course.failedItems.length > 0);
   const invalid = students.filter((student) => student.status === 'invalid').length;
 
-  if (courses.length > 0 && committed === 0) return 'FAILED';
-  if (failed > 0 || invalid > 0) return 'PARTIAL';
+  if (courses.length > 0 && committed.length === 0) return 'FAILED';
+  if (failed > 0 || failedItems || invalid > 0) return 'PARTIAL';
 
   return 'SUCCEEDED';
 }
@@ -228,6 +232,10 @@ function countsOf(report: TMigrationRunReport) {
   return {
     coursesCommitted: report.courses.filter((course) => course.status === 'committed').length,
     coursesFailed: report.courses.filter((course) => course.status === 'failed').length,
+    itemsFailed: report.courses.reduce(
+      (sum, course) => sum + ('failedItems' in course ? course.failedItems.length : 0),
+      0
+    ),
     studentsStaged: report.students.filter((student) => student.status === 'staged').length,
     studentsInvalid: report.students.filter((student) => student.status === 'invalid').length,
     skipped: report.skipped.length,
@@ -279,9 +287,10 @@ export async function runMigration(input: TRunMigrationInput): Promise<TMigratio
     await assertNotCancelled(run.organizationId, run.id);
     await stageMedia(run, pkg);
 
+    const actor = { profileId: run.createdByProfileId, isPaidPlan: await isOrgOnPaidPlan(run.organizationId) };
     for (const course of pkg.courses) {
       await assertNotCancelled(run.organizationId, run.id);
-      courses.push(await writeCourseStep(run, run.createdByProfileId, course));
+      courses.push(await writeCourseStep(run, actor, course));
     }
 
     await assertNotCancelled(run.organizationId, run.id);
