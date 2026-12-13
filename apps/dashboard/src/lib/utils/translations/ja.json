@@ -138,26 +138,26 @@
       "academies_used": "{used}/{allowance}"
     },
     "workspaces": {
-      "page_title": "ワークスペース",
-      "page_description": "自分のアカウントでワークスペースを管理します。ワークスペースは、単一のサブスクリプションとプールされた使用量を共有します。",
-      "create_cta": "ワークスペースの作成",
-      "create_cta_used": "{allowance} の {used} が使用されました",
-      "create_cta_disabled_limit": "ご利用のプランの{allowance}個のワークスペースをすべて使用しています。",
-      "create_cta_disabled_upgrade": "ワークスペースを追加するには、プランをアップグレードしてください。",
+      "page_title": "組織",
+      "page_description": "アカウント内の組織を管理します。1つのサブスクリプションと利用量を共有します。",
+      "create_cta": "組織を作成",
+      "create_cta_used": "{allowance}件中{used}件使用",
+      "create_cta_disabled_limit": "プランの{allowance}件の組織をすべて使用しました。",
+      "create_cta_disabled_upgrade": "組織を追加するにはプランをアップグレードしてください。",
       "upgrade_link": "アップグレード",
-      "primary_badge": "プライマリー",
+      "primary_badge": "プライマリ",
       "delete_action": "削除",
-      "delete_confirm_title": "このワークスペースを削除しますか?",
-      "delete_confirm_body": "これにより、ワークスペース、そのメンバー、およびコースが完全に削除されます。これを元に戻すことはできません。",
-      "name_label": "ワークスペース名",
+      "delete_confirm_title": "この組織を削除しますか?",
+      "delete_confirm_body": "組織、そのメンバー、受講者、コースが完全に削除されます。元に戻せません。",
+      "name_label": "組織名",
       "site_name_label": "アカデミーのサブドメイン",
-      "create_modal_title": "新しいワークスペースを作成する",
-      "create_modal_submit": "ワークスペースの作成",
+      "create_modal_title": "新しい組織を作成",
+      "create_modal_submit": "組織を作成",
       "cancel": "キャンセル",
       "read_only_badge": "読み取り専用",
-      "usage_banner": "今月、{students} 人の学生と {tokens} 個の AI トークンが {workspaces} 個のワークスペースで使用されました",
-      "secondary_billing_notice": "請求はプライマリ ワークスペース ({primaryName}) によって管理されます。",
-      "go_to_primary": "プライマリワークスペースに移動"
+      "usage_banner": "今月{workspaces}件の組織で{students}人の受講者と{tokens}個のAIトークンを使用しました",
+      "secondary_billing_notice": "請求はプライマリ組織({primaryName})が管理します。",
+      "go_to_primary": "プライマリ組織へ移動"
     }
   },
   "verify_email_modal": {
@@ -236,7 +236,7 @@
     "scorm_course_label": "SCORMパッケージをアップロード",
     "scorm_course_subtitle": "1つのインタラクティブなパッケージをコース全体として使用します",
     "scorm_gated": "有料プラン",
-    "scorm_upgrade_notice": "SCORMコースはすべての有料プランに含まれています。作成するにはアップグレードしてください。",
+    "scorm_upgrade_notice": "SCORMコースはGrowthプラン以上に含まれます。作成するにはアップグレードしてください。",
     "scorm_upgrade_cta": "プランを見る",
     "scorm_license_notice": "SCORMコースを使うには、このサーバーにエンタープライズライセンスが必要です。",
     "track_compliance_label": "コンプライアンス研修として追跡",
@@ -2020,11 +2020,13 @@
     "upgrade_now": "今すぐアップグレードしてください",
     "upgrade_to_plan": "{plan} にアップグレード",
     "upgrade_count": "{studentCount}/{studentLimit}",
-    "upgrade_students": "{studentLimit} 人の生徒のうち {studentCount}",
+    "upgrade_students": "{studentLimit}人中{studentCount}人",
     "upgrade_left": "残り {count} 個",
     "cohorts": "コホート",
     "learning_paths": "学習パス",
-    "org_analytics": "アカデミー"
+    "org_analytics": "アカデミー",
+    "unlimited_students": "{studentCount}人の受講者 · 無制限",
+    "plan_usage": "プランの使用状況"
   },
   "pricing": {
     "plan_names": {
@@ -2044,6 +2046,7 @@
       "annually": "毎年",
       "popular": "人気のある",
       "per_org": "組織ごと",
+      "per_year": "/年",
       "priced_low": {
         "eyebrow_open": "アーリーアダプター料金 · {days, plural, other {残り # 日}}",
         "eyebrow_closing": "早期導入率 · 過去 {days} 日間",
@@ -2069,7 +2072,8 @@
         "billing_change": "現在のサブスクリプションが {plan} に移行するため、請求は 1 回のみです。",
         "billing_checkout": "登録後、二重請求を避けるため、請求設定で Early Adopter のサブスクリプションをキャンセルしてください。",
         "cancel": "Early Adopter を維持する",
-        "confirm": "{plan} に切り替える"
+        "confirm": "{plan} に切り替える",
+        "card_warning": "現在Early Adopterプランです。以下のいずれかのプランに切り替えるとEarly Adopterは完全に終了し、一部の特典は引き継がれません。"
       }
     }
   },
@@ -3212,7 +3216,7 @@
           "activity_scorm_title_label": "パッケージのタイトル",
           "activity_scorm_title_placeholder": "例：職場の安全に関するオリエンテーション",
           "activity_scorm_gated": "有料プラン",
-          "activity_scorm_upgrade_notice": "SCORMパッケージはすべての有料プランに含まれています。コースにパッケージを追加するにはアップグレードしてください。",
+          "activity_scorm_upgrade_notice": "SCORMパッケージはGrowthプラン以上に含まれます。コースに追加するにはアップグレードしてください。",
           "activity_scorm_upgrade_cta": "プランを見る",
           "activity_scorm_license_notice": "SCORMパッケージを使うには、このサーバーにエンタープライズライセンスが必要です。学習者は既存のパッケージを引き続き利用できます。",
           "activity_scorm_default_title": "SCORMパッケージ"

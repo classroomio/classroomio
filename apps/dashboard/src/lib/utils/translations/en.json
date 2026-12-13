@@ -138,26 +138,26 @@
       "academies_used": "{used}/{allowance}"
     },
     "workspaces": {
-      "page_title": "Workspaces",
-      "page_description": "Manage the workspaces under your account. Workspaces share a single subscription and pooled usage.",
-      "create_cta": "Create workspace",
+      "page_title": "Organizations",
+      "page_description": "Manage the organizations under your account. They share a single subscription and pooled usage.",
+      "create_cta": "Create organization",
       "create_cta_used": "{used} of {allowance} used",
-      "create_cta_disabled_limit": "You've used all {allowance} workspaces on your plan.",
-      "create_cta_disabled_upgrade": "Upgrade your plan to add more workspaces.",
+      "create_cta_disabled_limit": "You've used all {allowance} organizations on your plan.",
+      "create_cta_disabled_upgrade": "Upgrade your plan to add more organizations.",
       "upgrade_link": "Upgrade",
       "primary_badge": "Primary",
       "delete_action": "Delete",
-      "delete_confirm_title": "Delete this workspace?",
-      "delete_confirm_body": "This permanently removes the workspace, its members, and its courses. This cannot be undone.",
-      "name_label": "Workspace name",
+      "delete_confirm_title": "Delete this organization?",
+      "delete_confirm_body": "This permanently removes the organization, its members, its learners and its courses. This cannot be undone.",
+      "name_label": "Organization name",
       "site_name_label": "Academy subdomain",
-      "create_modal_title": "Create a new workspace",
-      "create_modal_submit": "Create workspace",
+      "create_modal_title": "Create a new organization",
+      "create_modal_submit": "Create organization",
       "cancel": "Cancel",
       "read_only_badge": "Read-only",
-      "usage_banner": "{students} students and {tokens} AI tokens used across {workspaces} workspaces this month",
-      "secondary_billing_notice": "Billing is managed by your primary workspace ({primaryName}).",
-      "go_to_primary": "Go to primary workspace"
+      "usage_banner": "{students} learners and {tokens} AI tokens used across {workspaces} organizations this month",
+      "secondary_billing_notice": "Billing is managed by your primary organization ({primaryName}).",
+      "go_to_primary": "Go to primary organization"
     }
   },
   "verify_email_modal": {
@@ -236,7 +236,7 @@
     "scorm_course_label": "Upload a SCORM package",
     "scorm_course_subtitle": "One interactive package as the whole course",
     "scorm_gated": "Paid plans",
-    "scorm_upgrade_notice": "SCORM courses are included in every paid plan. Upgrade to create one.",
+    "scorm_upgrade_notice": "SCORM courses are available from the Growth plan. Upgrade to create one.",
     "scorm_upgrade_cta": "View plans",
     "scorm_license_notice": "SCORM courses need an enterprise license on this server.",
     "track_compliance_label": "Track as compliance training",
@@ -2020,11 +2020,13 @@
     "upgrade_now": "Upgrade now",
     "upgrade_to_plan": "Upgrade to {plan}",
     "upgrade_count": "{studentCount}/{studentLimit}",
-    "upgrade_students": "{studentCount} of {studentLimit} students",
+    "upgrade_students": "{studentCount} of {studentLimit} learners",
     "upgrade_left": "{count} left",
     "cohorts": "Cohorts",
     "learning_paths": "Learning Paths",
-    "org_analytics": "Academy"
+    "org_analytics": "Academy",
+    "unlimited_students": "{studentCount} learners · Unlimited",
+    "plan_usage": "Plan usage"
   },
   "pricing": {
     "plan_names": {
@@ -2044,6 +2046,7 @@
       "annually": "Annually",
       "popular": "Popular",
       "per_org": "Per Organization",
+      "per_year": "/year",
       "priced_low": {
         "eyebrow_open": "Early Adopter rate · {days, plural, one {# day left} other {# days left}}",
         "eyebrow_closing": "Early Adopter rate · Last {days} days",
@@ -2069,7 +2072,8 @@
         "billing_change": "Your current subscription moves to {plan}, so you are only billed once.",
         "billing_checkout": "After you subscribe, cancel your Early Adopter subscription in billing so you are not billed twice.",
         "cancel": "Keep Early Adopter",
-        "confirm": "Switch to {plan}"
+        "confirm": "Switch to {plan}",
+        "card_warning": "You are on Early Adopter. Switching to any plan below ends Early Adopter for good, and some benefits do not carry over."
       }
     }
   },
@@ -3212,7 +3216,7 @@
           "activity_scorm_title_label": "Package title",
           "activity_scorm_title_placeholder": "e.g., Workplace safety induction",
           "activity_scorm_gated": "Paid plans",
-          "activity_scorm_upgrade_notice": "SCORM packages are included in every paid plan. Upgrade to add packages to your courses.",
+          "activity_scorm_upgrade_notice": "SCORM packages are available from the Growth plan. Upgrade to add packages to your courses.",
           "activity_scorm_upgrade_cta": "View plans",
           "activity_scorm_license_notice": "SCORM packages need an enterprise license on this server. Learners keep access to existing packages.",
           "activity_scorm_default_title": "SCORM package"

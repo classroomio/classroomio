@@ -3212,7 +3212,7 @@
           "activity_scorm_title_label": "Tytuł pakietu",
           "activity_scorm_title_placeholder": "np. Szkolenie wprowadzające do bezpieczeństwa w miejscu pracy",
           "activity_scorm_gated": "Plany płatne",
-          "activity_scorm_upgrade_notice": "Pakiety SCORM są zawarte w każdym planie płatnym. Przejdź na wyższy plan, aby dodać pakiety do swoich kursów.",
+          "activity_scorm_upgrade_notice": "Pakiety SCORM są dostępne od planu Growth. Ulepsz plan, aby dodać pakiety do swoich kursów.",
           "activity_scorm_upgrade_cta": "Wyświetl plany",
           "activity_scorm_license_notice": "Pakiety SCORM wymagają licencji Enterprise na tym serwerze. Uczestnicy zachowują dostęp do istniejących pakietów.",
           "activity_scorm_default_title": "Pakiet SCORM"
@@ -4493,6 +4493,7 @@
       "annually": "Rocznie",
       "popular": "Popularne",
       "per_org": "Na organizację",
+      "per_year": "/rok",
       "priced_low": {
         "eyebrow_open": "Cena Early Adopter · {days, plural, one {został # dzień} few {zostały # dni} many {zostało # dni} other {zostało # dni}}",
         "eyebrow_closing": "Cena Early Adopter · Ostatnie {days} dni",
@@ -4518,7 +4519,8 @@
         "billing_change": "Twoja obecna subskrypcja zostanie przeniesiona na {plan}, więc opłata zostanie pobrana tylko raz.",
         "billing_checkout": "Po wykupieniu subskrypcji anuluj subskrypcję Early Adopter w rozliczeniach, aby nie płacić dwa razy.",
         "cancel": "Zachowaj Early Adopter",
-        "confirm": "Przejdź na {plan}"
+        "confirm": "Przejdź na {plan}",
+        "card_warning": "Korzystasz z planu Early Adopter. Przejście na którykolwiek z planów poniżej kończy Early Adopter na stałe, a część korzyści nie jest przenoszona."
       }
     },
     "plan_names": {
@@ -4552,7 +4554,7 @@
     "upgrade_now": "Uaktualnij teraz",
     "upgrade_to_plan": "Przejdź na {plan}",
     "upgrade_count": "{studentCount}/{studentLimit}",
-    "upgrade_students": "{studentCount} z {studentLimit} uczniów",
+    "upgrade_students": "{studentCount} z {studentLimit} uczących się",
     "upgrade_left": "Pozostało {count}",
     "back_to_app": "Powrót do aplikacji",
     "create": "Utwórz",
@@ -4560,7 +4562,9 @@
     "tools": "Narzędzia",
     "marketing": "Marketing",
     "org_analytics": "Akademia",
-    "learning_paths": "Ścieżki nauki"
+    "learning_paths": "Ścieżki nauki",
+    "unlimited_students": "{studentCount} uczących się · Bez limitu",
+    "plan_usage": "Wykorzystanie planu"
   },
   "media_manager": {
     "page_title": "Menedżer mediów - ClassroomIO",
@@ -5886,7 +5890,7 @@
     "scorm_course_label": "Prześlij pakiet SCORM",
     "scorm_course_subtitle": "Jeden interaktywny pakiet jako cały kurs",
     "scorm_gated": "Plany płatne",
-    "scorm_upgrade_notice": "Kursy SCORM są zawarte w każdym planie płatnym. Uaktualnij, aby utworzyć taki plan.",
+    "scorm_upgrade_notice": "Kursy SCORM są dostępne od planu Growth. Ulepsz plan, aby utworzyć kurs SCORM.",
     "scorm_upgrade_cta": "Zobacz plany",
     "scorm_license_notice": "Kursy SCORM wymagają licencji Enterprise na tym serwerze.",
     "track_compliance_label": "Śledź jako szkolenie z zakresu zgodności",
@@ -7013,26 +7017,26 @@
   },
   "account": {
     "workspaces": {
-      "page_title": "Obszary robocze",
-      "page_description": "Zarządzaj obszarami roboczymi na swoim koncie. Obszary robocze korzystają z jednej subskrypcji i wspólnego użycia.",
-      "create_cta": "Utwórz obszar roboczy",
+      "page_title": "Organizacje",
+      "page_description": "Zarządzaj organizacjami na swoim koncie. Dzielą one jedną subskrypcję i wspólne limity.",
+      "create_cta": "Utwórz organizację",
       "create_cta_used": "Wykorzystano {used} z {allowance}",
-      "create_cta_disabled_limit": "Wykorzystano wszystkie {allowance} przestrzenie robocze w Twoim planie.",
-      "create_cta_disabled_upgrade": "Ulepsz plan, aby dodać więcej przestrzeni roboczych.",
-      "upgrade_link": "Uaktualnij",
-      "primary_badge": "Podstawowy",
+      "create_cta_disabled_limit": "Wykorzystano wszystkie {allowance} organizacje w Twoim planie.",
+      "create_cta_disabled_upgrade": "Ulepsz plan, aby dodać więcej organizacji.",
+      "upgrade_link": "Ulepsz plan",
+      "primary_badge": "Główna",
       "delete_action": "Usuń",
-      "delete_confirm_title": "Usunąć ten obszar roboczy?",
-      "delete_confirm_body": "Spowoduje to trwałe usunięcie obszaru roboczego, jego członków i kursów. Tego nie można cofnąć.",
-      "name_label": "Nazwa obszaru roboczego",
-      "site_name_label": "Subdomena Akademii",
-      "create_modal_title": "Utwórz nowy obszar roboczy",
-      "create_modal_submit": "Utwórz obszar roboczy",
+      "delete_confirm_title": "Usunąć tę organizację?",
+      "delete_confirm_body": "To trwale usuwa organizację, jej członków, uczących się i kursy. Nie można tego cofnąć.",
+      "name_label": "Nazwa organizacji",
+      "site_name_label": "Subdomena akademii",
+      "create_modal_title": "Utwórz nową organizację",
+      "create_modal_submit": "Utwórz organizację",
       "cancel": "Anuluj",
       "read_only_badge": "Tylko do odczytu",
-      "usage_banner": "{students} studentów i {tokens} tokenów AI używanych w obszarach roboczych {workspaces} w tym miesiącu",
-      "secondary_billing_notice": "Rozliczeniami zarządza Twój główny obszar roboczy ({primaryName}).",
-      "go_to_primary": "Przejdź do głównego obszaru roboczego"
+      "usage_banner": "{students} uczących się i {tokens} tokenów AI wykorzystanych w {workspaces} organizacjach w tym miesiącu",
+      "secondary_billing_notice": "Rozliczeniami zarządza Twoja główna organizacja ({primaryName}).",
+      "go_to_primary": "Przejdź do głównej organizacji"
     },
     "switcher": {
       "your_account": "Twoje konto",

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { page } from '$app/state';
   import { Progress } from '@cio/ui/base/progress';
   import RocketIcon from '@lucide/svelte/icons/rocket';
@@ -12,13 +12,12 @@
   import { currentOrg, currentOrgPlan } from '$lib/utils/store/org';
   import { capturePosthogEvent } from '$lib/utils/services/posthog';
   import {
-    UPGRADE_CONFIRMATION_PARAM,
-    UPGRADE_PLAN_PARAM,
     UPGRADE_PARAM,
     clearUpgradeSearchParams,
     closeUpgradeModal,
     isUpgradeModalOpen,
-    openUpgradeModal
+    openUpgradeModal,
+    readUpgradeEntry
   } from '$lib/utils/store/upgrade-modal';
   import PlanCards from './plan-cards.svelte';
   import Confetti from './confetti/confetti.svelte';
@@ -34,17 +33,27 @@
 
   const currentPlanName = $derived($currentOrgPlan?.planName ?? null);
 
+  let isMounted = $state(false);
+
+  onMount(() => {
+    isMounted = true;
+  });
+
   // Billing emails and the post-checkout return URL open the modal with `?upgrade=true`.
-  // The params are consumed once here so that closing the modal never has to navigate.
+  // The params are consumed once here so that closing the modal never has to navigate, and only after mount:
+  // rewriting the URL during the first render runs before the router exists.
   $effect(() => {
+    if (!isMounted) return;
+
     const currentHref = page.url.href;
     if (page.url.searchParams.get(UPGRADE_PARAM) !== 'true') return;
     if (handledUpgradeParamFor === currentHref) return;
 
     untrack(() => {
       handledUpgradeParamFor = currentHref;
-      isConfirming = page.url.searchParams.get(UPGRADE_CONFIRMATION_PARAM) === 'true';
-      requestedPlan = page.url.searchParams.get(UPGRADE_PLAN_PARAM) || null;
+      const entry = readUpgradeEntry(page.url.searchParams);
+      isConfirming = entry.isConfirming;
+      requestedPlan = entry.requestedPlan;
       openedFromLink = true;
       clearUpgradeSearchParams();
       openUpgradeModal();
@@ -115,7 +124,8 @@
 
 <Dialog.Root open={$isUpgradeModalOpen} onOpenChange={handleOpenChange}>
   <Dialog.Content
-    class="top-[4dvh]! max-h-[92dvh] w-[96vw] translate-y-0! overflow-y-auto p-4 sm:top-[50%]! sm:max-h-[92dvh] sm:translate-y-[-50%]! sm:p-6 {upgraded ||
+    overlayClass="ui:z-dialog-elevated!"
+    class="ui:z-dialog-elevated! top-[4dvh]! max-h-[92dvh] w-[96vw] translate-y-0! overflow-y-auto p-4 sm:top-[50%]! sm:max-h-[92dvh] sm:translate-y-[-50%]! sm:p-6 {upgraded ||
     isConfirming
       ? 'max-w-[min(600px,96vw)]!'
       : 'max-w-6xl!'}"

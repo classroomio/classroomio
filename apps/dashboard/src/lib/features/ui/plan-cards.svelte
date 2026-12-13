@@ -42,6 +42,7 @@
 
   const billingInterval: BillingInterval = $derived(isYearlyPlan ? 'yearly' : 'monthly');
   const currentPlanName = $derived($currentOrgPlan?.planName ?? FREE_PLAN_KEY);
+  const isEarlyAdopterPlan = $derived(currentPlanName === PLAN.EARLY_ADOPTER);
   const orgContext = $derived({
     currentPlanName,
     hasPolarSubscription: $currentOrgPlan?.provider === 'polar' && Boolean($currentOrgPlan?.subscriptionId),
@@ -201,15 +202,19 @@
       saveLabel={$t('pricing.modal.save')}
     />
   </div>
+  {#if isEarlyAdopterPlan}
+    <p
+      class="mb-4 w-full max-w-2xl rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-center text-sm sm:mb-6"
+    >
+      {$t('pricing.modal.early_adopter_switch.card_warning')}
+    </p>
+  {/if}
   {#if $isSecondaryWorkspace}
     <p class="ui:text-muted-foreground mb-4 text-center text-sm sm:mb-6">
       {$t('account.workspaces.secondary_billing_notice', { primaryName: $currentOrg.name })}
     </p>
   {/if}
-  <div
-    class="grid w-full grid-cols-1 gap-4 md:grid-cols-2 md:gap-6 {showFree ? 'xl:grid-cols-5' : 'xl:grid-cols-4'}"
-    data-testid="plan-cards"
-  >
+  <div class="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6 xl:grid-cols-3" data-testid="plan-cards">
     {#if showFree}
       <PricingCard
         plan={freePlanCard}
@@ -219,6 +224,7 @@
         isDisabled={true}
         className="w-full max-w-none!"
         perOrgLabel={$t('pricing.modal.per_org')}
+        priceSuffix={$t('pricing.modal.per_year')}
       />
     {/if}
     {#each planNames as planName (planName)}
@@ -236,6 +242,7 @@
         className="w-full max-w-none!"
         popularLabel={$t('pricing.modal.popular')}
         perOrgLabel={$t('pricing.modal.per_org')}
+        priceSuffix={$t('pricing.modal.per_year')}
       />
     {/each}
   </div>

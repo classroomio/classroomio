@@ -15,6 +15,7 @@
     handleClick?: ((plan: PlanData, planName: string) => void) | (() => void);
     popularLabel?: string;
     perOrgLabel?: string;
+    priceSuffix?: string;
     ctaLabel?: string;
     isDisabled?: boolean;
     className?: string;
@@ -30,6 +31,7 @@
     handleClick = () => {},
     popularLabel = 'Popular',
     perOrgLabel = 'Per Organization',
+    priceSuffix = '',
     ctaLabel = plan.CTA.DASHBOARD_LABEL,
     isDisabled = plan.CTA.IS_DISABLED
   }: Props = $props();
@@ -61,6 +63,9 @@
       <span class="ui:text-xl ui:font-medium ui:text-foreground">
         {plan.PRICE.CURRENCY}{isYearlyPlan ? plan.PRICE.YEARLY : plan.PRICE.MONTHLY}
       </span>
+      {#if priceSuffix}
+        <span class="ui:text-sm ui:font-medium ui:text-muted-foreground">{priceSuffix}</span>
+      {/if}
     </div>
     <p class="ui:text-sm ui:font-medium ui:text-muted-foreground">{perOrgLabel}</p>
   </div>
