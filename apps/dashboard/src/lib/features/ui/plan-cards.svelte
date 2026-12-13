@@ -303,6 +303,7 @@
     display: grid;
     gap: 1.5rem;
     grid-template-columns: minmax(0, 1fr);
+    container-type: inline-size;
   }
 
   @media (min-width: 640px) {
@@ -311,7 +312,7 @@
     }
   }
 
-  @media (min-width: 1400px) {
+  @container (min-width: 1000px) {
     .plan-grid {
       grid-template-columns: repeat(var(--plan-cols, 4), minmax(0, 1fr));
     }
