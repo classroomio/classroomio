@@ -142,7 +142,7 @@
       "page_description": "Hesabınız altındaki çalışma alanlarını yönetin. Çalışma alanları tek bir aboneliği ve havuzlanmış kullanımı paylaşır.",
       "create_cta": "Çalışma alanı oluştur",
       "create_cta_used": "{used} / {allowance} kullanıldı",
-      "create_cta_disabled_limit": "Planınızdaki {allowance} çalışma alanının tümünü kullandınız.",
+      "create_cta_disabled_limit": "Planınızdaki tüm {allowance} çalışma alanını kullandınız.",
       "create_cta_disabled_upgrade": "Daha fazla çalışma alanı eklemek için planınızı yükseltin.",
       "upgrade_link": "Yükseltme",
       "primary_badge": "Primary",
@@ -519,6 +519,10 @@
     "rate_limited": {
       "title": "Çok fazla istek",
       "description": "Lütfen {seconds} saniye bekleyin, ardından tekrar deneyin."
+    },
+    "student_locked_page": {
+      "title": "Bu akademi geçici olarak kullanılamıyor",
+      "description": "Öğrenenler şu anda bu akademiyi açamıyor. Lütfen daha sonra tekrar deneyin veya akademi ekibiyle iletişime geçin."
     }
   },
   "compliance": {
@@ -1381,7 +1385,8 @@
         "storage": "Depolama",
         "of_limit": "{used} / {limit}",
         "unlimited": "{used} / sınırsız"
-      }
+      },
+      "plans_heading": "Planlar"
     },
     "ai_credits": {
       "sub_title": "AI kredileri",
@@ -1884,7 +1889,7 @@
       "heading": "Yükseltme Planı",
       "thanks": "Thank you for your support",
       "plan": "Planınız, gelecekte yayınlayacağımız tüm özelliklere erişim de dahil olmak üzere harika avantajlar ve avantajlarla birlikte gelir.",
-      "save": "%50 tasarruf",
+      "save": "%50 tasarruf edin",
       "close": "Kapat",
       "learn": "LDaha fazlasını öğrenin",
       "month": "ay",
@@ -1908,7 +1913,8 @@
         "current": "Mevcut plan",
         "unavailable": "Yakında",
         "admin_only": "Planı yalnızca yöneticiler değiştirebilir",
-        "contact": "Bize ulaşın"
+        "contact": "Bize ulaşın",
+        "free": "Ücretsiz"
       },
       "early_adopter_switch": {
         "title": "Early Adopter planından ayrılmak istiyor musunuz?",
@@ -4382,8 +4388,6 @@
             "completion_modules_graded_only": "Yalnızca notlandırılan modüller",
             "completion_modules_helper": "\"Yalnızca notlandırılan modüller\" seçeneği, öğrencilerin isteğe bağlı anketleri ve terim sözlüklerini atlamasına olanak tanır. Tamamlama koşulunu yalnızca geçer notu veya raporlanan bir puanı olan modüller belirler.",
             "completion_modules_single_note": "Bu paket tek bir modülden oluşmaktadır; bu nedenle tamamlama kapsamı geçerli değildir.",
-            "no_package_hint": "Paketin geçme notunu görmek ve tamamlanma durumunu takip etmek için paket ekleyin.",
-            "no_package_score_hint": "Öğrenciler bu etkinliği en az {score}% puan alarak tamamlayacaklardır.",
             "completion_modules_no_package_note": "Henüz hiçbir paket eklenmedi. Bir paket yüklendikten sonra çok modüllü kurallar geçerli olur.",
             "rule_auto_no_package_hint": "Paket üzerinde varsa geçme işaretini kullanır, tamamlandığında ise tamamlandı olarak işaretler.",
             "rule_completed_hint": "Öğrenciler, puandan bağımsız olarak, içeriği tamamlayarak bu etkinliği bitirmiş sayılırlar.",
@@ -5947,7 +5951,7 @@
     "download_course": "Kursu indirmek için yükseltme",
     "required": "Yükseltme Gerekli",
     "enterprise_required": "Bu özellik bir Kurumsal plan gerektirir.",
-    "public_api_required": "Herkese açık API'ye erişmek için yükseltin.",
+    "public_api_required": "Genel API'ye erişmek için yükseltin.",
     "unlock_field": "Bu ayarın kilidini açmak için yükseltme",
     "webhooks_required": "Webhook'ları kullanmak için yükseltin.",
     "zapier_required": "Zapier'i bağlamak için yükseltin.",
@@ -6044,7 +6048,7 @@
       "create_zap": "Bir Zap oluştur",
       "upgrade": {
         "title": "Zapier'i bağlamak için yükseltin",
-        "description": "Mevcut planınız Zapier'i içermiyor. ClassroomIO'yu binlerce uygulamaya bağlamak için yükseltin.",
+        "description": "Mevcut planınız Zapier'ı içermiyor. ClassroomIO'yu binlerce uygulamaya bağlamak için yükseltin.",
         "cta": "Planı yükselt"
       },
       "error": {
@@ -7755,9 +7759,9 @@
         "label": "{client}'ın değişiklik yapmasına izin ver",
         "description": "Salt okunur erişim için bunu kapatın. {client} hâlâ verileri okuyabilir ve tetikleyicileri çalıştırabilir ancak herhangi bir şey ekleyemez, değiştiremez veya kaldıramaz."
       },
-      "plan_required": "Bu uygulamayı bağlamak için yükseltin",
+      "plan_required": "Bu uygulamayı bağlamak için yükseltme gerekli",
       "no_eligible_title": "Uygun çalışma alanı yok",
-      "no_eligible_description": "Çalışma alanlarınızın hiçbirinde bu uygulamayı içeren bir plan yok. Bir çalışma alanını yükseltip tekrar deneyin."
+      "no_eligible_description": "Çalışma alanlarınızın hiçbirinde bu uygulamayı içeren bir plan yok. Bir çalışma alanını yükseltin ve tekrar deneyin."
     },
     "error": {
       "generic": "Bir şeyler ters gitti. Lütfen tekrar deneyin.",
@@ -9539,5 +9543,35 @@
     "remove": "Kaldır",
     "play": "Videoyu oynat",
     "untitled": "Başlıksız video"
+  },
+  "limit_reached": {
+    "dismiss": "Şimdi değil",
+    "admin_only": "Bu değişikliği yapması için bir kuruluş yöneticisinden isteyin.",
+    "extra_organization_price": "Ek bir kuruluş ayda ${price} tutarındadır ve aylık faturalandırılır.",
+    "cta": {
+      "upgrade": "Planı yükselt",
+      "buy_extra_organization": "Ek kuruluş ekle",
+      "contact_sales": "Satış ekibiyle görüşün"
+    },
+    "title": {
+      "students": "Öğrenen sınırına ulaşıldı",
+      "teamMembers": "Ekip üyesi sınırına ulaşıldı",
+      "academies": "Kuruluş sınırına ulaşıldı",
+      "templates": "Şablon sınırına ulaşıldı",
+      "courses": "Kurs sınırına ulaşıldı",
+      "aiTokens": "Yapay zeka kredileri tükendi",
+      "storageBytes": "Depolama dolu",
+      "feature": "Yükseltme gerekli"
+    },
+    "body": {
+      "students": "Planınızda daha fazla öğrenen için yer yok. Bir yer açmak için bir öğrenen kaldırın veya arşivleyin ya da daha fazla öğrenen içeren bir plana geçin.",
+      "teamMembers": "Planınızdaki tüm ekip üyesi koltukları, bekleyen davetler dahil, dolu. Bir üyeyi veya daveti kaldırın ya da daha fazla koltuk içeren bir plana geçin.",
+      "academies": "Planınızın izin verdiği kuruluş sayısına ulaştınız.",
+      "templates": "Planınızın izin verdiği en fazla şablon sayısını kaydettiniz.",
+      "courses": "Planınız sınırlı sayıda kurs içerir ve bu sayıya ulaştınız. Sınırsız kurs için ücretli bir plana geçin.",
+      "aiTokens": "Planınızdaki bu ayın yapay zeka kredileri tükendi.",
+      "storageBytes": "Bu dosya planınızın depolama alanına sığmıyor. Yer açmak için medya silin ya da daha fazla depolama içeren bir plana geçin.",
+      "feature": "Bu, mevcut planınıza dahil değildir."
+    }
   }
 }

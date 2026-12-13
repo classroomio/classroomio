@@ -75,6 +75,10 @@
     "rate_limited": {
       "title": "Zbyt wiele żądań",
       "description": "Odczekaj {seconds} s, a następnie spróbuj ponownie."
+    },
+    "student_locked_page": {
+      "title": "Ta akademia jest tymczasowo niedostępna",
+      "description": "Uczący się nie mogą teraz otworzyć tej akademii. Spróbuj ponownie później lub skontaktuj się z zespołem akademii."
     }
   },
   "validations": {
@@ -709,9 +713,9 @@
     "download_course": "Uaktualnij, aby pobrać kurs",
     "required": "Wymagana aktualizacja",
     "enterprise_required": "Ta funkcja wymaga planu Enterprise.",
-    "public_api_required": "Uaktualnij, aby uzyskać dostęp do publicznego API.",
+    "public_api_required": "Ulepsz plan, aby uzyskać dostęp do publicznego API.",
     "unlock_field": "Uaktualnij, aby odblokować to ustawienie",
-    "webhooks_required": "Uaktualnij, aby korzystać z webhooków.",
+    "webhooks_required": "Ulepsz plan, aby korzystać z webhooków.",
     "zapier_required": "Uaktualnij, aby połączyć Zapier.",
     "storage_full": "Ten plik nie mieści się w Twoim limicie miejsca na dane ({limit}). Uaktualnij plan lub usuń multimedia, aby zwolnić miejsce.",
     "learning_paths": "Ścieżki edukacyjne są dostępne w planie Growth i wyższych. Uaktualnij, aby tworzyć i edytować ścieżki.",
@@ -3413,8 +3417,6 @@
             "completion_modules_graded_only": "Tylko moduły oceniane",
             "completion_modules_helper": "Opcja „Tylko moduły oceniane” pozwala uczestnikom pominąć opcjonalne ankiety i glosariusze. O ukończeniu decydują wyłącznie moduły, w których wymagane jest uzyskanie progu zaliczenia lub wyniku punktowego.",
             "completion_modules_single_note": "Ten pakiet zawiera tylko jeden moduł, więc zakres ukończenia nie ma tu zastosowania.",
-            "no_package_hint": "Dołącz pakiet, aby zobaczyć próg zaliczenia i ukończenie ścieżki.",
-            "no_package_score_hint": "Uczniowie ukończą tę aktywność, uzyskując co najmniej {score}%.",
             "completion_modules_no_package_note": "Żaden pakiet nie został jeszcze dołączony. Zasady dotyczące wielu modułów obowiązują po przesłaniu pakietu.",
             "rule_auto_no_package_hint": "Używa znaku zaliczenia pakietu, jeśli takowy istnieje, lub oznacza go jako ukończony po jego zakończeniu.",
             "rule_completed_hint": "Uczniowie kończą tę aktywność po prostu kończąc treść, bez względu na wynik.",
@@ -4507,7 +4509,8 @@
         "current": "Obecny plan",
         "unavailable": "Wkrótce dostępne",
         "admin_only": "Tylko administratorzy mogą zmienić plan",
-        "contact": "Skontaktuj się z nami"
+        "contact": "Skontaktuj się z nami",
+        "free": "Bezpłatny"
       },
       "early_adopter_switch": {
         "title": "Zrezygnować z planu Early Adopter?",
@@ -4812,6 +4815,7 @@
         "of_limit": "{used} z {limit}",
         "unlimited": "{used} / bez limitu"
       },
+      "plans_heading": "Plany",
       "page_subtitle": "Twój plan, portal rozliczeniowy i sposób płatności za ClassroomIO."
     },
     "integrations": {
@@ -6206,7 +6210,7 @@
       "create_zap": "Utwórz Zap",
       "upgrade": {
         "title": "Uaktualnij plan, aby połączyć Zapier",
-        "description": "Twój obecny plan nie obejmuje Zapier. Uaktualnij, aby połączyć ClassroomIO z tysiącami aplikacji.",
+        "description": "Twój obecny plan nie obejmuje Zapiera. Ulepsz plan, aby połączyć ClassroomIO z tysiącami aplikacji.",
         "cta": "Uaktualnij plan"
       },
       "error": {
@@ -7013,8 +7017,8 @@
       "page_description": "Zarządzaj obszarami roboczymi na swoim koncie. Obszary robocze korzystają z jednej subskrypcji i wspólnego użycia.",
       "create_cta": "Utwórz obszar roboczy",
       "create_cta_used": "Wykorzystano {used} z {allowance}",
-      "create_cta_disabled_limit": "Wykorzystano wszystkie obszary robocze dostępne w Twoim planie ({allowance}).",
-      "create_cta_disabled_upgrade": "Uaktualnij plan, aby dodać więcej obszarów roboczych.",
+      "create_cta_disabled_limit": "Wykorzystano wszystkie {allowance} przestrzenie robocze w Twoim planie.",
+      "create_cta_disabled_upgrade": "Ulepsz plan, aby dodać więcej przestrzeni roboczych.",
       "upgrade_link": "Uaktualnij",
       "primary_badge": "Podstawowy",
       "delete_action": "Usuń",
@@ -8504,9 +8508,9 @@
         "label": "Zezwól {client} na wprowadzanie zmian",
         "description": "Wyłącz tę opcję, aby uzyskać dostęp tylko do odczytu. {client} może nadal czytać dane i uruchamiać wyzwalacze, ale nie może niczego dodawać, zmieniać ani usuwać."
       },
-      "plan_required": "Uaktualnij, aby połączyć tę aplikację",
+      "plan_required": "Wymagane ulepszenie planu, aby połączyć tę aplikację",
       "no_eligible_title": "Brak kwalifikującej się przestrzeni roboczej",
-      "no_eligible_description": "Żaden z Twoich obszarów roboczych nie ma planu obejmującego tę aplikację. Uaktualnij obszar roboczy i spróbuj ponownie."
+      "no_eligible_description": "Żadna z Twoich przestrzeni roboczych nie ma planu obejmującego tę aplikację. Ulepsz przestrzeń roboczą i spróbuj ponownie."
     },
     "error": {
       "generic": "Coś poszło nie tak. Spróbuj ponownie.",
@@ -9539,5 +9543,35 @@
     "remove": "Usuń",
     "play": "Odtwórz wideo",
     "untitled": "Wideo bez tytułu"
+  },
+  "limit_reached": {
+    "dismiss": "Nie teraz",
+    "admin_only": "Poproś administratora organizacji o wprowadzenie tej zmiany.",
+    "extra_organization_price": "Dodatkowa organizacja kosztuje ${price} miesięcznie, rozliczane co miesiąc.",
+    "cta": {
+      "upgrade": "Ulepsz plan",
+      "buy_extra_organization": "Dodaj dodatkową organizację",
+      "contact_sales": "Skontaktuj się z działem sprzedaży"
+    },
+    "title": {
+      "students": "Osiągnięto limit uczących się",
+      "teamMembers": "Osiągnięto limit członków zespołu",
+      "academies": "Osiągnięto limit organizacji",
+      "templates": "Osiągnięto limit szablonów",
+      "courses": "Osiągnięto limit kursów",
+      "aiTokens": "Kredyty AI wykorzystane",
+      "storageBytes": "Pamięć jest pełna",
+      "feature": "Wymagane ulepszenie planu"
+    },
+    "body": {
+      "students": "Twój plan nie ma miejsca na kolejnych uczących się. Usuń lub zarchiwizuj uczącego się, aby zwolnić miejsce, albo przejdź na plan z większą liczbą uczących się.",
+      "teamMembers": "Wszystkie miejsca dla członków zespołu w Twoim planie są zajęte, łącznie z oczekującymi zaproszeniami. Usuń członka lub zaproszenie albo przejdź na plan z większą liczbą miejsc.",
+      "academies": "Osiągnięto liczbę organizacji dozwoloną przez Twój plan.",
+      "templates": "Zapisano maksymalną liczbę szablonów dozwoloną przez Twój plan.",
+      "courses": "Twój plan obejmuje ograniczoną liczbę kursów i została ona osiągnięta. Przejdź na plan płatny, aby mieć nieograniczoną liczbę kursów.",
+      "aiTokens": "Kredyty AI na ten miesiąc zostały wykorzystane w Twoim planie.",
+      "storageBytes": "Ten plik nie mieści się w pamięci Twojego planu. Usuń multimedia, aby zwolnić miejsce, albo przejdź na plan z większą pamięcią.",
+      "feature": "To nie jest uwzględnione w Twoim obecnym planie."
+    }
   }
 }

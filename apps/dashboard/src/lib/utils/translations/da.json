@@ -75,6 +75,10 @@
     "rate_limited": {
       "title": "For mange anmodninger",
       "description": "Vent {seconds} sekunder, og prøv derefter igen."
+    },
+    "student_locked_page": {
+      "title": "Denne akademi er midlertidigt utilgængeligt",
+      "description": "Kursister kan ikke åbne dette akademi lige nu. Prøv igen senere, eller kontakt akademiets team."
     }
   },
   "validations": {
@@ -3413,8 +3417,6 @@
             "completion_modules_graded_only": "Kun moduler med bedømmelse",
             "completion_modules_helper": "\"Kun moduler med bedømmelse\" giver kursister mulighed for at springe valgfrie spørgeskemaer og ordlister over. Kun moduler, der kræver beståelse eller en registreret score, er afgørende for gennemførelsen.",
             "completion_modules_single_note": "Denne pakke indeholder kun ét modul, så indstillingen for omfang af gennemførelse er ikke relevant.",
-            "no_package_hint": "Vedhæft en pakke for at se dens beståelseskrav og spore færdiggørelse.",
-            "no_package_score_hint": "Eleverne vil gennemføre denne aktivitet ved at opnå mindst {score}%.",
             "completion_modules_no_package_note": "Der er endnu ikke tilknyttet nogen pakke. Regler for flere moduler gælder, når en pakke er uploadet.",
             "rule_auto_no_package_hint": "Bruger pakkens beståelsesmærke, hvis den har et, eller markerer som fuldført, når det er færdigt.",
             "rule_completed_hint": "Eleverne gennemfører denne aktivitet ved blot at færdiggøre indholdet, uanset resultatet.",
@@ -4483,7 +4485,7 @@
       "heading": "Opgraderingsplan",
       "thanks": "Tak for din støtte",
       "plan": "Din plan kommer med fede frynsegoder og fordele, herunder adgang til alle fremtidige funktioner, vi frigiver.",
-      "save": "Spar 50%",
+      "save": "Spar 50 %",
       "close": "Luk",
       "learn": "Få flere oplysninger",
       "month": "måned",
@@ -4507,7 +4509,8 @@
         "current": "Nuværende plan",
         "unavailable": "Kommer snart",
         "admin_only": "Kun administratorer kan ændre planen",
-        "contact": "Kontakt os"
+        "contact": "Kontakt os",
+        "free": "Gratis"
       },
       "early_adopter_switch": {
         "title": "Forlad Early Adopter-planen?",
@@ -4812,6 +4815,7 @@
         "of_limit": "{used} af {limit}",
         "unlimited": "{used} af ubegrænset"
       },
+      "plans_heading": "Abonnementer",
       "page_subtitle": "Din plan, faktureringsportal og hvordan du betaler for ClassroomIO."
     },
     "integrations": {
@@ -6206,7 +6210,7 @@
       "create_zap": "Opret en Zap",
       "upgrade": {
         "title": "Opgrader for at forbinde Zapier",
-        "description": "Din nuværende plan inkluderer ikke Zapier. Opgrader for at forbinde ClassroomIO med tusindvis af apps.",
+        "description": "Dit nuværende abonnement inkluderer ikke Zapier. Opgrader for at forbinde ClassroomIO med tusindvis af apps.",
         "cta": "Opgrader plan"
       },
       "error": {
@@ -7013,8 +7017,8 @@
       "page_description": "Administrer arbejdsområderne under din konto. Arbejdsområder deler et enkelt abonnement og samlet brug.",
       "create_cta": "Skab arbejdsrum",
       "create_cta_used": "{used} af {allowance} brugt",
-      "create_cta_disabled_limit": "Du har brugt alle {allowance} arbejdsrum i din plan.",
-      "create_cta_disabled_upgrade": "Opgrader din plan for at tilføje flere arbejdsrum.",
+      "create_cta_disabled_limit": "Du har brugt alle {allowance} arbejdsområder i dit abonnement.",
+      "create_cta_disabled_upgrade": "Opgrader dit abonnement for at tilføje flere arbejdsområder.",
       "upgrade_link": "Opgrader",
       "primary_badge": "Primær",
       "delete_action": "Slet",
@@ -8504,9 +8508,9 @@
         "label": "Tillad {client} at foretage ændringer",
         "description": "Slå dette fra for skrivebeskyttet adgang. {client} kan stadig læse data og køre triggere, men kan ikke tilføje, ændre eller fjerne noget."
       },
-      "plan_required": "Opgrader for at forbinde denne app",
+      "plan_required": "Opgradering påkrævet for at forbinde denne app",
       "no_eligible_title": "Ingen egnet arbejdsplads",
-      "no_eligible_description": "Ingen af dine arbejdsrum har en plan, der inkluderer denne app. Opgrader et arbejdsrum, og prøv igen."
+      "no_eligible_description": "Ingen af dine arbejdsområder har et abonnement, der inkluderer denne app. Opgrader et arbejdsområde, og prøv igen."
     },
     "error": {
       "generic": "Noget gik galt. Prøv igen.",
@@ -9539,5 +9543,35 @@
     "remove": "Fjern",
     "play": "Afspil video",
     "untitled": "Video uden titel"
+  },
+  "limit_reached": {
+    "dismiss": "Ikke nu",
+    "admin_only": "Bed en organisationsadministrator om at foretage denne ændring.",
+    "extra_organization_price": "En ekstra organisation koster ${price} om måneden, faktureret månedligt.",
+    "cta": {
+      "upgrade": "Opgrader abonnement",
+      "buy_extra_organization": "Tilføj en ekstra organisation",
+      "contact_sales": "Tal med salg"
+    },
+    "title": {
+      "students": "Grænsen for kursister er nået",
+      "teamMembers": "Grænsen for teammedlemmer er nået",
+      "academies": "Grænsen for organisationer er nået",
+      "templates": "Grænsen for skabeloner er nået",
+      "courses": "Grænsen for kurser er nået",
+      "aiTokens": "AI-kreditter opbrugt",
+      "storageBytes": "Lageret er fuldt",
+      "feature": "Opgradering påkrævet"
+    },
+    "body": {
+      "students": "Dit abonnement har ikke plads til flere kursister. Fjern eller arkivér en kursist for at frigøre en plads, eller skift til et abonnement med flere kursister.",
+      "teamMembers": "Alle pladser til teammedlemmer i dit abonnement er optaget, inklusive afventende invitationer. Fjern et medlem eller en invitation, eller skift til et abonnement med flere pladser.",
+      "academies": "Du har nået det antal organisationer, dit abonnement tillader.",
+      "templates": "Du har gemt det maksimale antal skabeloner, dit abonnement tillader.",
+      "courses": "Dit abonnement indeholder et begrænset antal kurser, og du har nået det. Skift til et betalt abonnement for ubegrænsede kurser.",
+      "aiTokens": "Denne måneds AI-kreditter er opbrugt i dit abonnement.",
+      "storageBytes": "Denne fil kan ikke være i dit abonnements lager. Slet medier for at frigøre plads, eller skift til et abonnement med mere lager.",
+      "feature": "Dette er ikke inkluderet i dit nuværende abonnement."
+    }
   }
 }

@@ -142,7 +142,7 @@
       "page_description": "自分のアカウントでワークスペースを管理します。ワークスペースは、単一のサブスクリプションとプールされた使用量を共有します。",
       "create_cta": "ワークスペースの作成",
       "create_cta_used": "{allowance} の {used} が使用されました",
-      "create_cta_disabled_limit": "プランのワークスペース {allowance} 件をすべて使用しています。",
+      "create_cta_disabled_limit": "ご利用のプランの{allowance}個のワークスペースをすべて使用しています。",
       "create_cta_disabled_upgrade": "ワークスペースを追加するには、プランをアップグレードしてください。",
       "upgrade_link": "アップグレード",
       "primary_badge": "プライマリー",
@@ -519,6 +519,10 @@
     "rate_limited": {
       "title": "リクエストが多すぎます",
       "description": "{seconds}秒待ってから、もう一度お試しください。"
+    },
+    "student_locked_page": {
+      "title": "このアカデミーは一時的にご利用いただけません",
+      "description": "現在、受講者はこのアカデミーを開けません。後ほどもう一度お試しいただくか、アカデミーのチームにお問い合わせください。"
     }
   },
   "certificate": {
@@ -1554,7 +1558,8 @@
         "storage": "ストレージ",
         "of_limit": "{used} / {limit}",
         "unlimited": "{used} / 無制限"
-      }
+      },
+      "plans_heading": "プラン"
     },
     "ai_credits": {
       "sub_title": "AIクレジット",
@@ -2055,7 +2060,8 @@
         "current": "現在のプラン",
         "unavailable": "近日公開",
         "admin_only": "プランを変更できるのは管理者のみです",
-        "contact": "お問い合わせ"
+        "contact": "お問い合わせ",
+        "free": "無料"
       },
       "early_adopter_switch": {
         "title": "Early Adopter プランを終了しますか?",
@@ -2646,8 +2652,7 @@
     "no_exercises_description": "提出する必要がある演習がここに表示されます。",
     "no_recommendations": "まだ何も推奨されていません",
     "no_recommendations_description": "Explore the catalog to find your next course or learning path.",
-    "upcoming_exercises": "今後の演習",
-    "course_awaits_you": "{title} があなたを待っています"
+    "upcoming_exercises": "今後の演習"
   },
   "ai": {
     "help_me": "書くのを手伝ってください",
@@ -3811,9 +3816,7 @@
               "html": "HTML は、レッスン内でライブのインタラクティブなページとして実行されます。",
               "code": "生徒は強調表示されたコードを読み、ワンクリックでコピーします。",
               "embed": "リンクを貼り付けると、生徒には埋め込まれたページが表示されます。"
-            },
-            "empty_preview_title": "まだプレビューするものはありません",
-            "empty_preview_description": "このレッスンには生徒が閲覧できるコンテンツはありません。 {editLabel} に切り替えて、メモ、ビデオ、スライド、ドキュメント、または画像を追加します。"
+            }
           }
         },
         "exercises": {
@@ -6160,8 +6163,8 @@
     "download_course": "ダウンロードコースにアップグレードする",
     "required": "アップグレードが必要です",
     "enterprise_required": "この機能には Enterprise プランが必要です。",
-    "public_api_required": "公開 API を利用するにはアップグレードしてください。",
-    "webhooks_required": "Webhook を利用するにはアップグレードしてください。",
+    "public_api_required": "公開APIを利用するにはアップグレードしてください。",
+    "webhooks_required": "Webhookを利用するにはアップグレードしてください。",
     "unlock_field": "この設定のロックを解除するにはアップグレードしてください",
     "zapier_required": "Zapier と連携するにはアップグレードしてください。",
     "storage_full": "このファイルは {limit} のストレージに収まりません。プランをアップグレードするか、メディアを削除して空き容量を確保してください。",
@@ -6394,7 +6397,7 @@
       "create_zap": "ザップを作成する",
       "upgrade": {
         "title": "Zapier に接続するためにアップグレードする",
-        "description": "現在のプランには Zapier が含まれていません。アップグレードすると、ClassroomIO を数千のアプリと連携できます。",
+        "description": "現在のプランにはZapierが含まれていません。ClassroomIOを数千のアプリと連携するにはアップグレードしてください。",
         "cta": "アップグレードプラン"
       },
       "error": {
@@ -6512,8 +6515,7 @@
       "view": "見る",
       "continue": "続ける",
       "start": "スタート"
-    },
-    "lesson": "レッスン"
+    }
   },
   "explore": {
     "heading": "コースを詳しく見る",
@@ -6537,9 +6539,7 @@
     "paths_all_enrolled_description_no_certificates": "公開されているすべての学習パスに参加しました。受講中の学習パスは「私の学習」で確認できます。",
     "paths_all_enrolled_action": "「私の学習」に移動",
     "paths_load_error_title": "学習パスを読み込めませんでした",
-    "paths_load_error_description": "学習パスの読み込み中に問題が発生しました。",
-    "empty_heading": "利用可能なコースはありません",
-    "empty_description": "現在、公開されているコースはありません"
+    "paths_load_error_description": "学習パスの読み込み中に問題が発生しました。"
   },
   "snackbar": {
     "success": "成功",
@@ -7007,18 +7007,6 @@
       "verify_to_accept": "この招待を承諾するには、メールアドレスを確認してください。",
       "send_verification": "確認メールを送信",
       "verification_sent": "確認メールを送信しました"
-    },
-    "course": {
-      "modal": {
-        "title": "コースに招待されました",
-        "description": "招待を受け入れて、コースを学習に追加します。",
-        "accept": "承諾",
-        "later": "後で"
-      },
-      "messages": {
-        "joined": "コースに参加しました。",
-        "join_failed": "私たちはこの招待を受けることができませんでした。もう一度試してください。"
-      }
     }
   },
   "content": {
@@ -9428,9 +9416,9 @@
         "label": "{client} による変更を許可する",
         "description": "読み取り専用アクセスにする場合はオフにします。{client} は引き続きデータの読み取りとトリガーの実行ができますが、追加・変更・削除はできません。"
       },
-      "plan_required": "このアプリと連携するにはアップグレードしてください",
+      "plan_required": "このアプリを接続するにはアップグレードが必要です",
       "no_eligible_title": "対象となるワークスペースがありません",
-      "no_eligible_description": "このアプリを含むプランのワークスペースがありません。ワークスペースをアップグレードしてから、もう一度お試しください。"
+      "no_eligible_description": "ワークスペースのいずれにも、このアプリを含むプランがありません。ワークスペースをアップグレードして、もう一度お試しください。"
     },
     "error": {
       "generic": "何か問題が発生しました。もう一度試してください。",
@@ -9555,5 +9543,35 @@
     "remove": "削除",
     "play": "動画を再生",
     "untitled": "無題の動画"
+  },
+  "limit_reached": {
+    "dismiss": "今はしない",
+    "admin_only": "この変更は組織の管理者に依頼してください。",
+    "extra_organization_price": "追加の組織は月額${price}で、毎月請求されます。",
+    "cta": {
+      "upgrade": "プランをアップグレード",
+      "buy_extra_organization": "追加の組織を追加",
+      "contact_sales": "営業に問い合わせる"
+    },
+    "title": {
+      "students": "受講者の上限に達しました",
+      "teamMembers": "チームメンバーの上限に達しました",
+      "academies": "組織の上限に達しました",
+      "templates": "テンプレートの上限に達しました",
+      "courses": "コースの上限に達しました",
+      "aiTokens": "AIクレジットを使い切りました",
+      "storageBytes": "ストレージがいっぱいです",
+      "feature": "アップグレードが必要です"
+    },
+    "body": {
+      "students": "ご利用のプランには、これ以上受講者を追加する余裕がありません。受講者を削除またはアーカイブして枠を空けるか、受講者数の多いプランに変更してください。",
+      "teamMembers": "ご利用のプランのチームメンバー枠は、保留中の招待を含めてすべて埋まっています。メンバーまたは招待を削除するか、枠の多いプランに変更してください。",
+      "academies": "ご利用のプランで許可されている組織数に達しました。",
+      "templates": "ご利用のプランで保存できるテンプレートの上限に達しました。",
+      "courses": "ご利用のプランに含まれるコース数には上限があり、上限に達しました。コース数無制限の有料プランに変更してください。",
+      "aiTokens": "ご利用のプランの今月分のAIクレジットを使い切りました。",
+      "storageBytes": "このファイルはご利用のプランのストレージに収まりません。メディアを削除して空きを作るか、ストレージの大きいプランに変更してください。",
+      "feature": "これは現在のプランには含まれていません。"
+    }
   }
 }
