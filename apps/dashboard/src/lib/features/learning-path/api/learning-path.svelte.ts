@@ -377,11 +377,12 @@ export class LearningPathApi extends BaseApiWithErrors {
         }
       },
       onError: (err) => {
-        const code = err && typeof err === 'object' && 'code' in err ? err.code : undefined;
-
-        if (code === ErrorCodes.LEARNING_PATH_SLUG_TAKEN) {
+        if (err.code === ErrorCodes.LEARNING_PATH_SLUG_TAKEN) {
           this.errors = { slug: 'learningPath.settings.general.slug_taken' };
+          return;
         }
+
+        this.handleValidationError(err);
       }
     });
 

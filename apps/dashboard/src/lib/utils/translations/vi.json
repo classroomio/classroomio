@@ -9087,7 +9087,8 @@
         "access_people": "Mọi người",
         "enabled": "Đã bật",
         "disabled": "Đã tắt",
-        "private_blocked": "Học viên không thể tự đăng ký vào lộ trình riêng tư. Hãy đặt lộ trình ở chế độ công khai để bật tùy chọn này."
+        "private_blocked": "Học viên không thể tự đăng ký vào lộ trình riêng tư. Hãy đặt lộ trình ở chế độ công khai để bật tùy chọn này.",
+        "private_course_blocked": "Học viên không thể tự đăng ký khi lộ trình này có khóa học riêng tư. Hãy xóa khóa học riêng tư hoặc chuyển khóa học sang công khai để cho phép tự đăng ký."
       },
       "private": {
         "label": "Lộ trình riêng tư",

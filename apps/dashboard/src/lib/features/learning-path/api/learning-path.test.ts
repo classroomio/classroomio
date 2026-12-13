@@ -5,6 +5,14 @@ vi.mock('$lib/utils/services/api', () => {
     isLoading = false;
     error: string | null = null;
     errors: Record<string, string> = {};
+
+    handleValidationError(result: { message: string; field?: string }) {
+      if (result.field) {
+        this.errors = { ...this.errors, [result.field]: result.message };
+      } else {
+        this.errors = { ...this.errors, general: result.message };
+      }
+    }
   }
 
   class ApiError extends Error {
@@ -141,5 +149,67 @@ describe('LearningPathApi.update', () => {
 
     expect(get.mock.calls.map(([pathId]) => pathId)).toEqual(['PathB001', 'PathC001', 'PathC001']);
     expect(api.currentPath?.publicId).toBe('PathC001');
+  });
+
+  function stubExecuteError(
+    api: LearningPathApi,
+    error: { message: string; code?: string; field?: string; status?: number; raw: unknown }
+  ) {
+    Object.assign(api, {
+      execute: async ({ onError }: { onError?: (err: typeof error) => Promise<void> | void }) => {
+        api.error = error.message;
+        await onError?.(error);
+
+        return undefined;
+      }
+    });
+  }
+
+  it('maps LEARNING_PATH_SLUG_TAKEN to the slug translation key', async () => {
+    const api = new LearningPathApi();
+    stubExecuteError(api, {
+      message: 'Slug already taken',
+      code: 'LEARNING_PATH_SLUG_TAKEN',
+      status: 409,
+      raw: {}
+    });
+
+    const result = await api.update('PathA001', { slug: 'taken-slug' }, { showSuccessToast: false });
+
+    expect(result).toBeNull();
+    expect(api.errors).toEqual({ slug: 'learningPath.settings.general.slug_taken' });
+  });
+
+  it('populates field validation errors such as selfEnrollment on update failure', async () => {
+    const api = new LearningPathApi();
+    const message = 'Self-enrollment cannot be enabled while the path includes private courses';
+    stubExecuteError(api, {
+      message,
+      code: 'VALIDATION_ERROR',
+      field: 'selfEnrollment',
+      status: 400,
+      raw: {}
+    });
+
+    const result = await api.update('PathA001', { selfEnrollment: true }, { showSuccessToast: false });
+
+    expect(result).toBeNull();
+    expect(api.errors).toEqual({ selfEnrollment: message });
+    expect(api.error).toBe(message);
+  });
+
+  it('populates general errors when the API returns a non-field error', async () => {
+    const api = new LearningPathApi();
+    stubExecuteError(api, {
+      message: 'Failed to update learning path',
+      code: 'INTERNAL_ERROR',
+      status: 500,
+      raw: {}
+    });
+
+    const result = await api.update('PathA001', { name: 'Updated' }, { showSuccessToast: false });
+
+    expect(result).toBeNull();
+    expect(api.errors).toEqual({ general: 'Failed to update learning path' });
   });
 });

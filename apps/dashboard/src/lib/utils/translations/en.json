@@ -8080,7 +8080,8 @@
         "access_people": "People",
         "enabled": "Enabled",
         "disabled": "Disabled",
-        "private_blocked": "Students cannot enroll themselves in a private path. Make the path public to turn this on."
+        "private_blocked": "Students cannot enroll themselves in a private path. Make the path public to turn this on.",
+        "private_course_blocked": "Students cannot enroll themselves while this path includes a private course. Remove the private course or make it public to allow self-enrollment."
       },
       "private": {
         "label": "Private path",

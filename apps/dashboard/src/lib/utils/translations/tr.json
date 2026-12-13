@@ -9087,7 +9087,8 @@
         "access_people": "Kişiler",
         "enabled": "Etkin",
         "disabled": "Devre dışı",
-        "private_blocked": "Öğrenciler özel bir yola kendilerini kaydedemez. Bunu açmak için yolu herkese açık yapın."
+        "private_blocked": "Öğrenciler özel bir yola kendilerini kaydedemez. Bunu açmak için yolu herkese açık yapın.",
+        "private_course_blocked": "Bu yol özel bir kurs içerdiği sürece öğrenciler kendilerini kaydedemez. Kendi kendine kayda izin vermek için özel kursu kaldırın veya herkese açık yapın."
       },
       "private": {
         "label": "Özel yol",
