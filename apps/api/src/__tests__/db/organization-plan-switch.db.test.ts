@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   activateOrganizationPlan,
   createOrganizationPlan,
-  deactivateSupersededOrganizationPlans
+  deactivateSupersededOrganizationPlans,
+  getActiveOrganizationPlan
 } from '@cio/db/queries/organization';
 import { db } from '@cio/db/drizzle';
 import * as schema from '@cio/db/schema';
@@ -23,7 +24,11 @@ describe.skipIf(!shouldRun)('organization plan switch (database)', () => {
     return Object.fromEntries(plans.map((plan) => [plan.subscriptionId, plan]));
   }
 
-  async function createPlan(planName: 'EARLY_ADOPTER' | 'GROWTH', subscriptionId: string, provider = 'polar') {
+  async function createPlan(
+    planName: 'BASIC' | 'EARLY_ADOPTER' | 'GROWTH',
+    subscriptionId: string,
+    provider: string | null = 'polar'
+  ) {
     await createOrganizationPlan({
       orgId,
       planName,
@@ -101,13 +106,32 @@ describe.skipIf(!shouldRun)('organization plan switch (database)', () => {
     expect((await readPlans())[growthSubscriptionId].isActive).toBe(true);
   });
 
-  it('keeps plans that were not bought through Polar', async () => {
+  it('deactivates a plan row from another provider once a Polar plan activates', async () => {
     const manualSubscriptionId = `manual_${randomUUID()}`;
     await createPlan('EARLY_ADOPTER', manualSubscriptionId, 'lmz');
 
     await switchToGrowth();
 
-    expect((await readPlans())[manualSubscriptionId].isActive).toBe(true);
+    expect((await readPlans())[manualSubscriptionId].isActive).toBe(false);
+  });
+
+  it('leaves exactly one active plan when a legacy script row and a Polar plan overlap', async () => {
+    const legacySubscriptionId = `script_${randomUUID()}`;
+    await createPlan('BASIC', legacySubscriptionId, null);
+
+    await createPlan('GROWTH', growthSubscriptionId);
+    await deactivateSupersededOrganizationPlans(orgId, growthSubscriptionId);
+
+    const plans = Object.values(await readPlans());
+    const active = plans.filter((plan) => plan.isActive);
+
+    expect(active).toHaveLength(1);
+    expect(active[0].subscriptionId).toBe(growthSubscriptionId);
+
+    const lookedUp = await getActiveOrganizationPlan(orgId);
+
+    expect(lookedUp?.subscriptionId).toBe(growthSubscriptionId);
+    expect(lookedUp?.planName).toBe('GROWTH');
   });
 
   it('switches the plan name when Polar changes the product on the same subscription', async () => {

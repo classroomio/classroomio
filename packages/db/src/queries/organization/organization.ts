@@ -1805,7 +1805,6 @@ export const deactivateSupersededOrganizationPlans = async (
         and(
           eq(schema.organizationPlan.orgId, orgId),
           eq(schema.organizationPlan.isActive, true),
-          eq(schema.organizationPlan.provider, 'polar'),
           ne(schema.organizationPlan.subscriptionId, keepSubscriptionId),
           lt(schema.organizationPlan.id, keptPlanId)
         )
@@ -1913,11 +1912,20 @@ export const getOrganizationPlanStatus = async (orgId: string, dbClient: DbOrTxC
   return result;
 };
 
+/**
+ * The organization's active plan. Rows are ordered so the lookup is deterministic when a legacy row and a paid
+ * subscription are both still active.
+ */
 export const getActiveOrganizationPlan = async (orgId: string, dbClient: DbOrTxClient = db) => {
   const [plan] = await dbClient
     .select()
     .from(schema.organizationPlan)
     .where(and(eq(schema.organizationPlan.orgId, orgId), eq(schema.organizationPlan.isActive, true)))
+    .orderBy(
+      desc(schema.organizationPlan.isActive),
+      desc(schema.organizationPlan.updatedAt),
+      desc(schema.organizationPlan.id)
+    )
     .limit(1);
 
   if (plan) return plan;
