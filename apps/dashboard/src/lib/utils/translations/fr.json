@@ -75,6 +75,10 @@
     "rate_limited": {
       "title": "Trop de requêtes",
       "description": "Veuillez patienter {seconds} secondes, puis réessayez."
+    },
+    "student_locked_page": {
+      "title": "Cette académie est temporairement indisponible",
+      "description": "Les apprenants ne peuvent pas ouvrir cette académie pour le moment. Veuillez réessayer plus tard ou contacter l'équipe de l'académie."
     }
   },
   "validations": {
@@ -709,9 +713,9 @@
     "download_course": "Mettre à niveau pour télécharger le cours",
     "required": "Mise à niveau requise",
     "enterprise_required": "Cette fonctionnalité nécessite un forfait Entreprise.",
-    "public_api_required": "Mettez à niveau pour accéder à l'API publique.",
+    "public_api_required": "Passez à un forfait supérieur pour accéder à l'API publique.",
     "unlock_field": "Mettez à niveau pour déverrouiller ce paramètre",
-    "webhooks_required": "Mettez à niveau pour utiliser les webhooks.",
+    "webhooks_required": "Passez à un forfait supérieur pour utiliser les webhooks.",
     "zapier_required": "Mettez à niveau pour connecter Zapier.",
     "storage_full": "Ce fichier ne tient pas dans vos {limit} de stockage. Mettez à niveau votre forfait ou supprimez des médias pour libérer de l'espace.",
     "learning_paths": "Les parcours d'apprentissage sont inclus dans Growth et les forfaits supérieurs. Mettez à niveau pour créer et modifier des parcours.",
@@ -3413,8 +3417,6 @@
             "completion_modules_graded_only": "Modules notés uniquement",
             "completion_modules_helper": "L'option « Modules notés uniquement » permet aux apprenants de sauter les enquêtes et les glossaires facultatifs. Seuls les modules assortis d'un seuil de réussite ou d'un score conditionnent la validation.",
             "completion_modules_single_note": "Ce package ne contient qu'un seul module ; le périmètre de validation ne s'applique donc pas.",
-            "no_package_hint": "Joignez un colis pour consulter sa note de réussite et suivre son achèvement.",
-            "no_package_score_hint": "Les apprenants devront terminer cette activité en obtenant au moins {score}%.",
             "completion_modules_no_package_note": "Aucun paquet n'est encore joint. Les règles multi-modules s'appliqueront une fois qu'un paquet sera téléchargé.",
             "rule_auto_no_package_hint": "Utilise la marque de réussite du paquet s'il en possède une, ou marque comme terminé une fois l'opération achevée.",
             "rule_completed_hint": "Les élèves terminent cette activité simplement en complétant le contenu, indépendamment de leur score.",
@@ -4507,7 +4509,8 @@
         "current": "Forfait actuel",
         "unavailable": "Bientôt disponible",
         "admin_only": "Seuls les administrateurs peuvent changer de forfait",
-        "contact": "Nous contacter"
+        "contact": "Nous contacter",
+        "free": "Gratuit"
       },
       "early_adopter_switch": {
         "title": "Quitter le forfait Early Adopter ?",
@@ -4812,6 +4815,7 @@
         "of_limit": "{used} sur {limit}",
         "unlimited": "{used} sur illimité"
       },
+      "plans_heading": "Forfaits",
       "page_subtitle": "Votre forfait, le portail de facturation et le mode de paiement de ClassroomIO."
     },
     "integrations": {
@@ -6206,7 +6210,7 @@
       "create_zap": "Créer un Zap",
       "upgrade": {
         "title": "Mettez à niveau votre forfait pour connecter Zapier",
-        "description": "Votre forfait actuel n'inclut pas Zapier. Mettez à niveau pour connecter ClassroomIO à des milliers d'applications.",
+        "description": "Votre forfait actuel n'inclut pas Zapier. Passez à un forfait supérieur pour connecter ClassroomIO à des milliers d'applications.",
         "cta": "Mettre à niveau le forfait"
       },
       "error": {
@@ -7014,7 +7018,7 @@
       "create_cta": "Créer un espace de travail",
       "create_cta_used": "{used} sur {allowance} utilisé",
       "create_cta_disabled_limit": "Vous avez utilisé les {allowance} espaces de travail de votre forfait.",
-      "create_cta_disabled_upgrade": "Mettez à niveau votre forfait pour ajouter d'autres espaces de travail.",
+      "create_cta_disabled_upgrade": "Passez à un forfait supérieur pour ajouter d'autres espaces de travail.",
       "upgrade_link": "Mettre à niveau",
       "primary_badge": "Primaire",
       "delete_action": "Supprimer",
@@ -8504,9 +8508,9 @@
         "label": "Autoriser {client} à apporter des modifications",
         "description": "Désactivez cette option pour un accès en lecture seule. {client} peut toujours lire les données et exécuter des déclencheurs, mais ne peut rien ajouter, modifier ou supprimer."
       },
-      "plan_required": "Mettez à niveau pour connecter cette application",
+      "plan_required": "Mise à niveau requise pour connecter cette application",
       "no_eligible_title": "Aucun espace de travail éligible",
-      "no_eligible_description": "Aucun de vos espaces de travail n'a de forfait incluant cette application. Mettez à niveau un espace de travail et réessayez."
+      "no_eligible_description": "Aucun de vos espaces de travail n'a de forfait incluant cette application. Mettez un espace de travail à niveau et réessayez."
     },
     "error": {
       "generic": "Une erreur s'est produite. Veuillez réessayer.",
@@ -9539,5 +9543,35 @@
     "remove": "Retirer",
     "play": "Lire la vidéo",
     "untitled": "Vidéo sans titre"
+  },
+  "limit_reached": {
+    "dismiss": "Pas maintenant",
+    "admin_only": "Demandez à un administrateur de l'organisation d'effectuer ce changement.",
+    "extra_organization_price": "Une organisation supplémentaire coûte ${price} par mois, facturés mensuellement.",
+    "cta": {
+      "upgrade": "Changer de forfait",
+      "buy_extra_organization": "Ajouter une organisation supplémentaire",
+      "contact_sales": "Contacter les ventes"
+    },
+    "title": {
+      "students": "Limite d'apprenants atteinte",
+      "teamMembers": "Limite de membres d'équipe atteinte",
+      "academies": "Limite d'organisations atteinte",
+      "templates": "Limite de modèles atteinte",
+      "courses": "Limite de cours atteinte",
+      "aiTokens": "Crédits IA épuisés",
+      "storageBytes": "Stockage plein",
+      "feature": "Mise à niveau requise"
+    },
+    "body": {
+      "students": "Votre forfait n'a plus de place pour d'autres apprenants. Supprimez ou archivez un apprenant pour libérer une place, ou passez à un forfait avec plus d'apprenants.",
+      "teamMembers": "Toutes les places de membre d'équipe de votre forfait sont prises, invitations en attente comprises. Supprimez un membre ou une invitation, ou passez à un forfait avec plus de places.",
+      "academies": "Vous avez atteint le nombre d'organisations autorisé par votre forfait.",
+      "templates": "Vous avez enregistré le nombre maximal de modèles autorisé par votre forfait.",
+      "courses": "Votre forfait inclut un nombre limité de cours et vous l'avez atteint. Passez à un forfait payant pour des cours illimités.",
+      "aiTokens": "Les crédits IA de ce mois sont épuisés sur votre forfait.",
+      "storageBytes": "Ce fichier ne tient pas dans le stockage de votre forfait. Supprimez des médias pour libérer de l'espace, ou passez à un forfait avec plus de stockage.",
+      "feature": "Ceci n'est pas inclus dans votre forfait actuel."
+    }
   }
 }

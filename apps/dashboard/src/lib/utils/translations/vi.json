@@ -75,6 +75,10 @@
     "rate_limited": {
       "title": "Quá nhiều yêu cầu",
       "description": "Vui lòng đợi {seconds} giây rồi thử lại."
+    },
+    "student_locked_page": {
+      "title": "Học viện này tạm thời không khả dụng",
+      "description": "Học viên hiện không thể mở học viện này. Vui lòng quay lại sau hoặc liên hệ nhóm của học viện."
     }
   },
   "validations": {
@@ -709,9 +713,9 @@
     "download_course": "Nâng cấp để tải xuống khóa học",
     "required": "Yêu cầu nâng cấp",
     "enterprise_required": "Tính năng này yêu cầu gói Enterprise.",
-    "public_api_required": "Nâng cấp để truy cập API công khai.",
+    "public_api_required": "Hãy nâng cấp để truy cập API công khai.",
     "unlock_field": "Nâng cấp để mở khóa cài đặt này",
-    "webhooks_required": "Nâng cấp để sử dụng webhook.",
+    "webhooks_required": "Hãy nâng cấp để sử dụng webhook.",
     "zapier_required": "Nâng cấp để kết nối Zapier.",
     "storage_full": "Tệp này không vừa với {limit} dung lượng lưu trữ của bạn. Hãy nâng cấp gói hoặc xóa bớt nội dung đa phương tiện để giải phóng dung lượng.",
     "learning_paths": "Lộ trình học tập có trong gói Growth trở lên. Nâng cấp để tạo và chỉnh sửa lộ trình.",
@@ -3413,8 +3417,6 @@
             "completion_modules_graded_only": "Chỉ các mô-đun có chấm điểm",
             "completion_modules_helper": "Tùy chọn \"Chỉ các mô-đun có chấm điểm\" cho phép người học bỏ qua các bài khảo sát và bảng thuật ngữ không bắt buộc. Chỉ những mô-đun có yêu cầu điểm đạt hoặc điểm số mới quyết định việc hoàn thành khóa học.",
             "completion_modules_single_note": "Gói này chỉ có một mô-đun duy nhất, do đó phạm vi hoàn thành không áp dụng.",
-            "no_package_hint": "Đính kèm gói hàng để xem điểm đạt và theo dõi tiến độ hoàn thành.",
-            "no_package_score_hint": "Người học sẽ hoàn thành hoạt động này bằng cách đạt được ít nhất {score}%.",
             "completion_modules_no_package_note": "Chưa có gói nào được đính kèm. Các quy tắc đa mô-đun sẽ được áp dụng sau khi gói được tải lên.",
             "rule_auto_no_package_hint": "Sử dụng điểm đạt yêu cầu của gói phần mềm nếu có, hoặc đánh dấu là hoàn thành khi kết thúc.",
             "rule_completed_hint": "Học sinh hoàn thành hoạt động này chỉ bằng cách đọc hết nội dung, bất kể điểm số.",
@@ -4507,7 +4509,8 @@
         "current": "Gói hiện tại",
         "unavailable": "Sắp ra mắt",
         "admin_only": "Chỉ quản trị viên mới có thể đổi gói",
-        "contact": "Liên hệ với chúng tôi"
+        "contact": "Liên hệ với chúng tôi",
+        "free": "Miễn phí"
       },
       "early_adopter_switch": {
         "title": "Rời gói Early Adopter?",
@@ -4812,6 +4815,7 @@
         "of_limit": "{used} / {limit}",
         "unlimited": "{used} / không giới hạn"
       },
+      "plans_heading": "Gói",
       "page_subtitle": "Gói của bạn, cổng thanh toán và cách bạn thanh toán cho ClassroomIO."
     },
     "integrations": {
@@ -6206,7 +6210,7 @@
       "create_zap": "Tạo một Zap",
       "upgrade": {
         "title": "Nâng cấp để kết nối Zapier",
-        "description": "Gói hiện tại của bạn không bao gồm Zapier. Nâng cấp để kết nối ClassroomIO với hàng nghìn ứng dụng.",
+        "description": "Gói hiện tại của bạn không bao gồm Zapier. Hãy nâng cấp để kết nối ClassroomIO với hàng nghìn ứng dụng.",
         "cta": "Nâng cấp gói"
       },
       "error": {
@@ -7013,8 +7017,8 @@
       "page_description": "Quản lý không gian làm việc trong tài khoản của bạn. Không gian làm việc chia sẻ một gói đăng ký và mức sử dụng chung.",
       "create_cta": "Tạo không gian làm việc",
       "create_cta_used": "{used} trong số {allowance} đã sử dụng",
-      "create_cta_disabled_limit": "Bạn đã dùng hết {allowance} không gian làm việc trong gói của mình.",
-      "create_cta_disabled_upgrade": "Nâng cấp gói để thêm không gian làm việc.",
+      "create_cta_disabled_limit": "Bạn đã dùng hết {allowance} không gian làm việc của gói.",
+      "create_cta_disabled_upgrade": "Hãy nâng cấp gói để thêm không gian làm việc.",
       "upgrade_link": "Nâng cấp",
       "primary_badge": "Chính",
       "delete_action": "Xóa",
@@ -8504,9 +8508,9 @@
         "label": "Cho phép {client} thực hiện thay đổi",
         "description": "Tắt tính năng này để truy cập chỉ đọc. {client} vẫn có thể đọc dữ liệu và chạy trình kích hoạt nhưng không thể thêm, thay đổi hoặc xóa bất kỳ nội dung nào."
       },
-      "plan_required": "Nâng cấp để kết nối ứng dụng này",
+      "plan_required": "Cần nâng cấp để kết nối ứng dụng này",
       "no_eligible_title": "Không có không gian làm việc đủ điều kiện",
-      "no_eligible_description": "Không có không gian làm việc nào của bạn dùng gói bao gồm ứng dụng này. Hãy nâng cấp một không gian làm việc rồi thử lại."
+      "no_eligible_description": "Không có không gian làm việc nào của bạn có gói bao gồm ứng dụng này. Hãy nâng cấp một không gian làm việc và thử lại."
     },
     "error": {
       "generic": "Đã xảy ra lỗi. Vui lòng thử lại.",
@@ -9539,5 +9543,35 @@
     "remove": "Xóa",
     "play": "Phát video",
     "untitled": "Video chưa có tiêu đề"
+  },
+  "limit_reached": {
+    "dismiss": "Để sau",
+    "admin_only": "Hãy nhờ quản trị viên tổ chức thực hiện thay đổi này.",
+    "extra_organization_price": "Một tổ chức bổ sung có giá ${price} mỗi tháng, thanh toán hằng tháng.",
+    "cta": {
+      "upgrade": "Nâng cấp gói",
+      "buy_extra_organization": "Thêm tổ chức bổ sung",
+      "contact_sales": "Liên hệ bộ phận kinh doanh"
+    },
+    "title": {
+      "students": "Đã đạt giới hạn học viên",
+      "teamMembers": "Đã đạt giới hạn thành viên nhóm",
+      "academies": "Đã đạt giới hạn tổ chức",
+      "templates": "Đã đạt giới hạn mẫu",
+      "courses": "Đã đạt giới hạn khóa học",
+      "aiTokens": "Đã hết tín dụng AI",
+      "storageBytes": "Dung lượng lưu trữ đã đầy",
+      "feature": "Cần nâng cấp"
+    },
+    "body": {
+      "students": "Gói của bạn không còn chỗ cho thêm học viên. Hãy xóa hoặc lưu trữ một học viên để giải phóng chỗ, hoặc chuyển sang gói có nhiều học viên hơn.",
+      "teamMembers": "Tất cả chỗ cho thành viên nhóm trong gói của bạn đã được dùng, bao gồm cả lời mời đang chờ. Hãy xóa một thành viên hoặc lời mời, hoặc chuyển sang gói có nhiều chỗ hơn.",
+      "academies": "Bạn đã đạt số tổ chức mà gói của bạn cho phép.",
+      "templates": "Bạn đã lưu số mẫu tối đa mà gói của bạn cho phép.",
+      "courses": "Gói của bạn bao gồm số khóa học có giới hạn và bạn đã đạt giới hạn đó. Hãy chuyển sang gói trả phí để có khóa học không giới hạn.",
+      "aiTokens": "Tín dụng AI của tháng này đã hết trong gói của bạn.",
+      "storageBytes": "Tệp này không vừa với dung lượng lưu trữ của gói. Hãy xóa phương tiện để giải phóng dung lượng, hoặc chuyển sang gói có nhiều dung lượng hơn.",
+      "feature": "Mục này không có trong gói hiện tại của bạn."
+    }
   }
 }

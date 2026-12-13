@@ -75,6 +75,10 @@
     "rate_limited": {
       "title": "Zu viele Anfragen",
       "description": "Bitte warte {seconds} Sekunden und versuche es dann erneut."
+    },
+    "student_locked_page": {
+      "title": "Diese Akademie ist vorübergehend nicht verfügbar",
+      "description": "Lernende können diese Akademie derzeit nicht öffnen. Bitte versuchen Sie es später erneut oder wenden Sie sich an das Team der Akademie."
     }
   },
   "validations": {
@@ -709,9 +713,9 @@
     "download_course": "Upgrade zum Download-Kurs",
     "required": "Upgrade erforderlich",
     "enterprise_required": "Für diese Funktion ist ein Enterprise-Plan erforderlich.",
-    "public_api_required": "Führen Sie ein Upgrade durch, um die öffentliche API zu nutzen.",
+    "public_api_required": "Upgraden Sie, um auf die öffentliche API zuzugreifen.",
     "unlock_field": "Führen Sie ein Upgrade durch, um diese Einstellung freizuschalten",
-    "webhooks_required": "Führen Sie ein Upgrade durch, um Webhooks zu nutzen.",
+    "webhooks_required": "Upgraden Sie, um Webhooks zu nutzen.",
     "zapier_required": "Führen Sie ein Upgrade durch, um Zapier zu verbinden.",
     "storage_full": "Diese Datei passt nicht in Ihren Speicher von {limit}. Aktualisieren Sie Ihren Plan oder löschen Sie Medien, um Platz zu schaffen.",
     "learning_paths": "Lernpfade sind ab dem Growth-Plan enthalten. Führen Sie ein Upgrade durch, um Pfade zu erstellen und zu bearbeiten.",
@@ -3413,8 +3417,6 @@
             "completion_modules_graded_only": "Nur benotete Module",
             "completion_modules_helper": "Bei der Einstellung „Nur benotete Module“ können Lernende optionale Umfragen und Glossare überspringen. Nur Module mit einer Bestehensgrenze oder einer Ergebnisbewertung sind für den Abschluss ausschlaggebend.",
             "completion_modules_single_note": "Dieses Paket enthält nur ein einziges Modul; daher ist der Umfang des Abschlusses hier nicht relevant.",
-            "no_package_hint": "Fügen Sie ein Paket hinzu, um dessen Bestehensnote anzuzeigen und den Bearbeitungsstatus zu verfolgen.",
-            "no_package_score_hint": "Die Lernenden werden diese Aufgabe abschließen, indem sie mindestens {score}% erreichen.",
             "completion_modules_no_package_note": "Es ist noch kein Paket angehängt. Die Regeln für mehrere Module gelten, sobald ein Paket hochgeladen wurde.",
             "rule_auto_no_package_hint": "Verwendet das im Paket vorhandene Prüfzeichen, falls vorhanden, oder markiert es nach Fertigstellung als abgeschlossen.",
             "rule_completed_hint": "Die Schüler schließen diese Aufgabe ab, indem sie einfach den Inhalt fertigstellen, unabhängig von der erreichten Punktzahl.",
@@ -4507,7 +4509,8 @@
         "current": "Aktueller Plan",
         "unavailable": "Bald verfügbar",
         "admin_only": "Nur Administratoren können den Plan ändern",
-        "contact": "Kontaktieren Sie uns"
+        "contact": "Kontaktieren Sie uns",
+        "free": "Kostenlos"
       },
       "early_adopter_switch": {
         "title": "Early-Adopter-Plan verlassen?",
@@ -4812,6 +4815,7 @@
         "of_limit": "{used} von {limit}",
         "unlimited": "{used} von unbegrenzt"
       },
+      "plans_heading": "Pläne",
       "page_subtitle": "Ihr Plan, Abrechnungsportal und wie Sie ClassroomIO bezahlen."
     },
     "integrations": {
@@ -6206,7 +6210,7 @@
       "create_zap": "Einen Zap erstellen",
       "upgrade": {
         "title": "Upgrade, um Zapier zu verbinden",
-        "description": "Ihr aktueller Plan enthält Zapier nicht. Führen Sie ein Upgrade durch, um ClassroomIO mit Tausenden von Apps zu verbinden.",
+        "description": "Ihr aktueller Plan enthält Zapier nicht. Upgraden Sie, um ClassroomIO mit Tausenden von Apps zu verbinden.",
         "cta": "Plan upgraden"
       },
       "error": {
@@ -7013,8 +7017,8 @@
       "page_description": "Verwalten Sie die Arbeitsbereiche unter Ihrem Konto. Arbeitsbereiche nutzen ein einziges Abonnement und eine gemeinsame Nutzung.",
       "create_cta": "Arbeitsbereich erstellen",
       "create_cta_used": "{used} von {allowance} verwendet",
-      "create_cta_disabled_limit": "Sie haben alle {allowance} Arbeitsbereiche Ihres Plans genutzt.",
-      "create_cta_disabled_upgrade": "Aktualisieren Sie Ihren Plan, um weitere Arbeitsbereiche hinzuzufügen.",
+      "create_cta_disabled_limit": "Sie haben alle {allowance} Arbeitsbereiche Ihres Plans verwendet.",
+      "create_cta_disabled_upgrade": "Upgraden Sie Ihren Plan, um weitere Arbeitsbereiche hinzuzufügen.",
       "upgrade_link": "Upgrade",
       "primary_badge": "Primär",
       "delete_action": "Löschen",
@@ -8504,9 +8508,9 @@
         "label": "Erlauben Sie {client}, Änderungen vorzunehmen",
         "description": "Deaktivieren Sie dies für den schreibgeschützten Zugriff. {client} kann weiterhin Daten lesen und Trigger ausführen, aber nichts hinzufügen, ändern oder entfernen."
       },
-      "plan_required": "Führen Sie ein Upgrade durch, um diese App zu verbinden",
+      "plan_required": "Upgrade erforderlich, um diese App zu verbinden",
       "no_eligible_title": "Kein berechtigter Arbeitsbereich",
-      "no_eligible_description": "Keiner Ihrer Arbeitsbereiche hat einen Plan, der diese App enthält. Führen Sie für einen Arbeitsbereich ein Upgrade durch und versuchen Sie es erneut."
+      "no_eligible_description": "Keiner Ihrer Arbeitsbereiche hat einen Plan, der diese App enthält. Upgraden Sie einen Arbeitsbereich und versuchen Sie es erneut."
     },
     "error": {
       "generic": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
@@ -9539,5 +9543,35 @@
     "remove": "Entfernen",
     "play": "Video abspielen",
     "untitled": "Video ohne Titel"
+  },
+  "limit_reached": {
+    "dismiss": "Nicht jetzt",
+    "admin_only": "Bitten Sie einen Organisationsadministrator, diese Änderung vorzunehmen.",
+    "extra_organization_price": "Eine zusätzliche Organisation kostet ${price} pro Monat, monatlich abgerechnet.",
+    "cta": {
+      "upgrade": "Plan upgraden",
+      "buy_extra_organization": "Zusätzliche Organisation hinzufügen",
+      "contact_sales": "Vertrieb kontaktieren"
+    },
+    "title": {
+      "students": "Lernendenlimit erreicht",
+      "teamMembers": "Limit für Teammitglieder erreicht",
+      "academies": "Organisationslimit erreicht",
+      "templates": "Vorlagenlimit erreicht",
+      "courses": "Kurslimit erreicht",
+      "aiTokens": "KI-Credits aufgebraucht",
+      "storageBytes": "Speicher voll",
+      "feature": "Upgrade erforderlich"
+    },
+    "body": {
+      "students": "Ihr Plan hat keinen Platz mehr für weitere Lernende. Entfernen oder archivieren Sie einen Lernenden, um einen Platz freizugeben, oder wechseln Sie zu einem Plan mit mehr Lernenden.",
+      "teamMembers": "Alle Teammitglieder-Plätze Ihres Plans sind belegt, einschließlich ausstehender Einladungen. Entfernen Sie ein Mitglied oder eine Einladung oder wechseln Sie zu einem Plan mit mehr Plätzen.",
+      "academies": "Sie haben die Anzahl der Organisationen erreicht, die Ihr Plan erlaubt.",
+      "templates": "Sie haben die maximale Anzahl an Vorlagen gespeichert, die Ihr Plan erlaubt.",
+      "courses": "Ihr Plan enthält eine begrenzte Anzahl von Kursen, und Sie haben sie erreicht. Wechseln Sie zu einem kostenpflichtigen Plan für unbegrenzte Kurse.",
+      "aiTokens": "Die KI-Credits dieses Monats sind in Ihrem Plan aufgebraucht.",
+      "storageBytes": "Diese Datei passt nicht in den Speicher Ihres Plans. Löschen Sie Medien, um Platz zu schaffen, oder wechseln Sie zu einem Plan mit mehr Speicher.",
+      "feature": "Dies ist in Ihrem aktuellen Plan nicht enthalten."
+    }
   }
 }

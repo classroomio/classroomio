@@ -75,6 +75,10 @@
     "rate_limited": {
       "title": "Demasiadas solicitudes",
       "description": "Espera {seconds} segundos y vuelve a intentarlo."
+    },
+    "student_locked_page": {
+      "title": "Esta academia no está disponible temporalmente",
+      "description": "Los estudiantes no pueden abrir esta academia en este momento. Vuelve a intentarlo más tarde o ponte en contacto con el equipo de la academia."
     }
   },
   "validations": {
@@ -709,9 +713,9 @@
     "download_course": "Actualizar para descargar el curso",
     "required": "Actualización requerida",
     "enterprise_required": "Esta característica requiere un plan Enterprise.",
-    "public_api_required": "Actualice para acceder a la API pública.",
+    "public_api_required": "Mejora tu plan para acceder a la API pública.",
     "unlock_field": "Actualice para desbloquear esta configuración",
-    "webhooks_required": "Actualice para usar webhooks.",
+    "webhooks_required": "Mejora tu plan para usar webhooks.",
     "zapier_required": "Actualice para conectar Zapier.",
     "storage_full": "Este archivo no cabe en sus {limit} de almacenamiento. Actualice su plan o elimine contenido multimedia para liberar espacio.",
     "learning_paths": "Las rutas de aprendizaje están incluidas en Growth y planes superiores. Actualice para crear y editar rutas.",
@@ -3413,8 +3417,6 @@
             "completion_modules_graded_only": "Solo módulos evaluados",
             "completion_modules_helper": "La opción «Solo módulos evaluados» permite a los alumnos omitir encuestas y glosarios opcionales. Solo los módulos con una calificación de aprobado o una puntuación registrada determinan la finalización.",
             "completion_modules_single_note": "Este paquete contiene un único módulo, por lo que el alcance de la finalización no se aplica.",
-            "no_package_hint": "Adjunte un paquete para ver su calificación de aprobación y realizar un seguimiento de su finalización.",
-            "no_package_score_hint": "Los alumnos completarán esta actividad obteniendo al menos una puntuación de {score}%.",
             "completion_modules_no_package_note": "Aún no se ha adjuntado ningún paquete. Las reglas para módulos múltiples se aplican una vez que se carga un paquete.",
             "rule_auto_no_package_hint": "Utiliza la marca de aprobación del paquete, si la tiene, o marca la finalización como completada una vez terminado.",
             "rule_completed_hint": "Los estudiantes completan esta actividad simplemente terminando el contenido, independientemente de la puntuación obtenida.",
@@ -4483,7 +4485,7 @@
       "heading": "Plan de actualización",
       "thanks": "Gracias por tu apoyo",
       "plan": "Su plan viene con ventajas y beneficios interesantes, incluido el acceso a todas las funciones futuras que lancemos.",
-      "save": "Ahorra 50%",
+      "save": "Ahorra un 50 %",
       "close": "Cerrar",
       "learn": "Más información",
       "month": "mes",
@@ -4507,7 +4509,8 @@
         "current": "Plan actual",
         "unavailable": "Disponible pronto",
         "admin_only": "Solo los administradores pueden cambiar el plan",
-        "contact": "Contáctenos"
+        "contact": "Contáctenos",
+        "free": "Gratis"
       },
       "early_adopter_switch": {
         "title": "¿Dejar el plan Early Adopter?",
@@ -4812,6 +4815,7 @@
         "of_limit": "{used} de {limit}",
         "unlimited": "{used} de ilimitado"
       },
+      "plans_heading": "Planes",
       "page_subtitle": "Tu plan, el portal de facturación y cómo pagas ClassroomIO."
     },
     "integrations": {
@@ -6206,7 +6210,7 @@
       "create_zap": "Crear un Zap",
       "upgrade": {
         "title": "Actualiza tu plan para conectar Zapier",
-        "description": "Su plan actual no incluye Zapier. Actualice para conectar ClassroomIO con miles de aplicaciones.",
+        "description": "Tu plan actual no incluye Zapier. Mejora tu plan para conectar ClassroomIO con miles de aplicaciones.",
         "cta": "Actualizar plan"
       },
       "error": {
@@ -7013,8 +7017,8 @@
       "page_description": "Administre los espacios de trabajo de su cuenta. Los espacios de trabajo comparten una única suscripción y un uso conjunto.",
       "create_cta": "Crear espacio de trabajo",
       "create_cta_used": "{used} de {allowance} usado",
-      "create_cta_disabled_limit": "Ha usado los {allowance} espacios de trabajo de su plan.",
-      "create_cta_disabled_upgrade": "Actualice su plan para agregar más espacios de trabajo.",
+      "create_cta_disabled_limit": "Has usado los {allowance} espacios de trabajo de tu plan.",
+      "create_cta_disabled_upgrade": "Mejora tu plan para añadir más espacios de trabajo.",
       "upgrade_link": "Actualizar",
       "primary_badge": "Primaria",
       "delete_action": "Eliminar",
@@ -8504,9 +8508,9 @@
         "label": "Permitir que {client} realice cambios",
         "description": "Desactívelo para acceso de solo lectura. {client} aún puede leer datos y ejecutar activadores, pero no puede agregar, cambiar ni eliminar nada."
       },
-      "plan_required": "Actualice para conectar esta aplicación",
+      "plan_required": "Mejora tu plan para conectar esta aplicación",
       "no_eligible_title": "Ningún espacio de trabajo apto",
-      "no_eligible_description": "Ninguno de sus espacios de trabajo tiene un plan que incluya esta aplicación. Actualice un espacio de trabajo e inténtelo de nuevo."
+      "no_eligible_description": "Ninguno de tus espacios de trabajo tiene un plan que incluya esta aplicación. Mejora un espacio de trabajo e inténtalo de nuevo."
     },
     "error": {
       "generic": "Algo salió mal. Inténtalo de nuevo.",
@@ -9539,5 +9543,35 @@
     "remove": "Quitar",
     "play": "Reproducir video",
     "untitled": "Video sin título"
+  },
+  "limit_reached": {
+    "dismiss": "Ahora no",
+    "admin_only": "Pide a un administrador de la organización que haga este cambio.",
+    "extra_organization_price": "Una organización adicional cuesta ${price} al mes, facturado mensualmente.",
+    "cta": {
+      "upgrade": "Mejorar plan",
+      "buy_extra_organization": "Añadir una organización adicional",
+      "contact_sales": "Hablar con ventas"
+    },
+    "title": {
+      "students": "Límite de estudiantes alcanzado",
+      "teamMembers": "Límite de miembros del equipo alcanzado",
+      "academies": "Límite de organizaciones alcanzado",
+      "templates": "Límite de plantillas alcanzado",
+      "courses": "Límite de cursos alcanzado",
+      "aiTokens": "Créditos de IA agotados",
+      "storageBytes": "Almacenamiento lleno",
+      "feature": "Se requiere una mejora de plan"
+    },
+    "body": {
+      "students": "Tu plan no tiene espacio para más estudiantes. Elimina o archiva a un estudiante para liberar un puesto, o cambia a un plan con más estudiantes.",
+      "teamMembers": "Todos los puestos de miembros del equipo de tu plan están ocupados, incluidas las invitaciones pendientes. Elimina a un miembro o una invitación, o cambia a un plan con más puestos.",
+      "academies": "Has alcanzado el número de organizaciones que permite tu plan.",
+      "templates": "Has guardado el máximo de plantillas que permite tu plan.",
+      "courses": "Tu plan incluye un número limitado de cursos y lo has alcanzado. Cambia a un plan de pago para tener cursos ilimitados.",
+      "aiTokens": "Los créditos de IA de este mes se han agotado en tu plan.",
+      "storageBytes": "Este archivo no cabe en el almacenamiento de tu plan. Elimina archivos multimedia para liberar espacio, o cambia a un plan con más almacenamiento.",
+      "feature": "Esto no está incluido en tu plan actual."
+    }
   }
 }
