@@ -10,6 +10,10 @@
 
   let { children }: Props = $props();
 
+  const isWidePage = $derived(
+    page.url.pathname.endsWith('/settings/emails') || page.url.pathname.endsWith('/settings/billing')
+  );
+
   const showOrgSettingsTabs = $derived(
     page.url.pathname.endsWith('/settings/org') ||
       page.url.pathname.endsWith('/settings/customize-lms') ||
@@ -19,7 +23,7 @@
 </script>
 
 <Page.Root
-  class={`w-full gap-2 pb-10 lg:mx-auto ${page.url.pathname.endsWith('/settings/emails') ? 'md:max-w-6xl' : 'md:max-w-3xl'}`}
+  class={`w-full gap-2 pb-10 lg:mx-auto ${isWidePage ? 'md:max-w-6xl 2xl:max-w-[1600px]' : 'md:max-w-3xl'}`}
 >
   {#if showOrgSettingsTabs}
     <Page.Header class="my-1 py-1">
