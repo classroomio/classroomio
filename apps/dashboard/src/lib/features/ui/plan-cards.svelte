@@ -236,7 +236,7 @@
       {$t('account.workspaces.secondary_billing_notice', { primaryName: $currentOrg.name })}
     </p>
   {/if}
-  <div class="grid w-full grid-cols-1 gap-6 sm:grid-cols-2 min-[1360px]:grid-cols-4" data-testid="plan-cards">
+  <div class="plan-grid w-full" style={`--plan-cols: ${Math.min(planNames.length + (showFree ? 1 : 0), 4)}`} data-testid="plan-cards">
     {#if showFree}
       <PricingCard
         plan={freePlanCard}
@@ -297,3 +297,23 @@
     </Dialog.Footer>
   </Dialog.Content>
 </Dialog.Root>
+
+<style>
+  .plan-grid {
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  @media (min-width: 640px) {
+    .plan-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1400px) {
+    .plan-grid {
+      grid-template-columns: repeat(var(--plan-cols, 4), minmax(0, 1fr));
+    }
+  }
+</style>
