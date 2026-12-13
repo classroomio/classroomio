@@ -56,7 +56,7 @@ const finalizePayload = {
 describe('internal encoder callbacks', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.getAssetById.mockResolvedValue({ id: ASSET_ID, hlsManifestKey: null });
+    mocks.getAssetById.mockResolvedValue({ id: ASSET_ID, hlsManifestKey: null, hlsStatus: 'converting' });
     mocks.finalizeServerHls.mockResolvedValue({ id: ASSET_ID });
     mocks.touchConvertingAsset.mockResolvedValue(true);
     mocks.failConvertingAsset.mockResolvedValue(true);
@@ -71,6 +71,16 @@ describe('internal encoder callbacks', () => {
 
       expect(mocks.finalizeServerHls).toHaveBeenCalledOnce();
       expect(mocks.touchConvertingAsset).not.toHaveBeenCalled();
+    });
+
+    it('rejects a manifest or audio path that is not a playlist', async () => {
+      await expect(
+        finalizeEncoderOutputService(ASSET_ID, ORG_ID, { ...finalizePayload, manifestPath: 'master.ts' })
+      ).rejects.toMatchObject({ statusCode: 400 });
+      await expect(
+        finalizeEncoderOutputService(ASSET_ID, ORG_ID, { ...finalizePayload, audioPath: 'audio/a.ts' })
+      ).rejects.toMatchObject({ statusCode: 400 });
+      expect(mocks.finalizeServerHls).not.toHaveBeenCalled();
     });
 
     it('rejects a superseded job whose asset is no longer converting', async () => {
@@ -181,6 +191,18 @@ describe('internal encoder callbacks', () => {
       const keys = mocks.generateUploadPresignedUrl.mock.calls.map(([key]) => key);
       expect(keys).toEqual([`${ASSET_ID}/master.m3u8`, `${ASSET_ID}/p720/segment0.ts`]);
     });
+
+    it.each(['failed', 'ready', 'pending'])(
+      'refuses to presign for an asset whose hlsStatus is %s',
+      async (hlsStatus) => {
+        mocks.getAssetById.mockResolvedValue({ id: ASSET_ID, hlsManifestKey: null, hlsStatus });
+
+        await expect(presignEncoderOutputsService(ASSET_ID, ORG_ID, { paths: ['master.m3u8'] })).rejects.toMatchObject({
+          statusCode: 409
+        });
+        expect(mocks.generateUploadPresignedUrl).not.toHaveBeenCalled();
+      }
+    );
 
     it('refuses a file type an encoder has no reason to write', async () => {
       await expect(presignEncoderOutputsService(ASSET_ID, ORG_ID, { paths: ['payload.sh'] })).rejects.toMatchObject({

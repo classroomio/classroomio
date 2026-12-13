@@ -118,7 +118,7 @@ export class DocumentUploadQueue {
       controller.signal.throwIfAborted();
 
       await axios.put(presigned.url, item.file, {
-        headers: { 'Content-Type': item.file.type },
+        headers: { 'Content-Type': item.file.type || 'application/octet-stream' },
         maxContentLength: Infinity,
         maxBodyLength: Infinity,
         signal: controller.signal,

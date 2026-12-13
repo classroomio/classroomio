@@ -59,7 +59,11 @@ import {
 } from '@cio/db/queries/assets';
 import { touchCourseUpdatedAt } from '@cio/db/queries/course';
 import { sanitizeOptionalHtml } from '../../utils/sanitize-html';
-import { readOrganizationIdFromFileKey, resolveFileKeyOwnerOrganizationIds } from '../../utils/upload';
+import {
+  isWellFormedFileKey,
+  readOrganizationIdFromFileKey,
+  resolveFileKeyOwnerOrganizationIds
+} from '../../utils/upload';
 import { recordBlockLocaleVersion } from './block-version';
 import { ensureLessonRevisionBaseline, recordLessonRevision } from './lesson-revision';
 import { enrichBlocksMedia, loadLessonBlocks, toLessonBlock, type LessonBlock } from './block-view';
@@ -127,9 +131,12 @@ function validatedBlockData(type: TBlockType, data: unknown): Record<string, unk
 }
 
 /**
- * True when every owner of the key is this organization. A key nobody owns counts as owned.
+ * True when every owner of the key is this organization. A flat key nobody owns counts as owned; malformed and
+ * nested keys with no owner do not.
  */
 async function isStorageKeyOwnedBy(key: string, organizationId: string, dbClient: DbOrTxClient): Promise<boolean> {
+  if (!isWellFormedFileKey(key)) return false;
+
   const prefix = readOrganizationIdFromFileKey(key);
   const prefixAssetOwners = await getAssetOrganizationIdsByAssetIds(prefix ? [prefix] : [], dbClient);
   const claimingOwners = await getAssetOrganizationIdsByStorageKeys(prefix ? [] : [key], dbClient);
@@ -137,6 +144,8 @@ async function isStorageKeyOwnedBy(key: string, organizationId: string, dbClient
     prefixAssetOrganizationId: prefix ? prefixAssetOwners.get(prefix) : undefined,
     claimingOrganizationIds: claimingOwners.get(key)
   });
+
+  if (ownerOrganizationIds.length === 0) return !key.includes('/');
 
   return ownerOrganizationIds.every((ownerOrganizationId) => ownerOrganizationId === organizationId);
 }

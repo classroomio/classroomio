@@ -14,7 +14,7 @@ import {
   videosBucket
 } from '../../utils/storage';
 import { errorMessage, throwIfCancelRequested } from '../../utils/cancel';
-import { ffmpegRun } from '../../utils/ffmpeg';
+import { LOCAL_INPUT_PROTOCOL_ARGS, ffmpegRun } from '../../utils/ffmpeg';
 import { log } from '../../utils/logger';
 
 const STEP_KEY = 'extract-audio';
@@ -29,6 +29,7 @@ interface ExtractAudioResult {
 function transcodeToMp3(inputPath: string, outputPath: string): Promise<void> {
   return ffmpegRun([
     '-y',
+    ...LOCAL_INPUT_PROTOCOL_ARGS,
     '-i',
     inputPath,
     '-vn',

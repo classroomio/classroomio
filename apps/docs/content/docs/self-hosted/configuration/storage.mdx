@@ -34,7 +34,10 @@ A one-shot `storage-init` container creates three buckets on first start:
 - `documents`: Course lesson documents, HTML block pages, and student assignment uploads. Private.
 - `media`: Avatars, course thumbnails, and landing page images. **Public-read.**
 
-Only the S3 API is published, on **port 9000**; there is no web console. To browse files, use any S3
+Only the S3 API is published, on **port 9000**, and it binds to `127.0.0.1` by default so it is not reachable from
+other machines. Set `OBJECT_STORAGE_BIND_ADDRESS` (for example `0.0.0.0`) only if you must expose it directly, and never
+with the template key pair from `.env.example`; a reverse proxy in front of the `storage` service is the safer route.
+There is no web console. To browse files, use any S3
 client with the key pair from your `.env`, for example:
 
 ```zsh title="Terminal"
@@ -125,3 +128,5 @@ The default video limit is 1 GB. Make sure your reverse proxy body-size limit (e
 `client_max_body_size`), including on the storage domain, allows uploads that large, and raise it
 further if you raise these values.
 :::
+
+Video and document uploads from the dashboard are presigned with the file's declared size and content type, so storage rejects an upload whose size or `Content-Type` differs from what the API approved. If you put a proxy in front of the storage domain, it must forward those headers unchanged.

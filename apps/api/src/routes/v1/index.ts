@@ -7,6 +7,7 @@ import { Hono } from '@api/utils/hono';
 import { automationKeyOrOAuthMiddleware } from '@api/middlewares/automation-key-or-oauth';
 import { createAuthenticationFailureRateLimiter, createRateLimiter } from '@api/middlewares/rate-limiter';
 import { publicApiCors } from '@api/middlewares/cors';
+import { workspaceNotReadOnlyMiddleware } from '@api/middlewares/workspace-not-readonly';
 import { publicApiScopesMiddleware } from '@api/middlewares/public-api-scopes';
 import { v1McpUsageMiddleware } from '@api/middlewares/v1-mcp-usage';
 import { publicApiFailedAuthKeyGenerator, publicApiKeyGenerator } from '@api/utils/redis/key-generators';
@@ -34,17 +35,20 @@ export const v1Router = new Hono()
     createAuthenticationFailureRateLimiter({
       maxRequests: PUBLIC_API_FAILED_AUTH_MAX_REQUESTS,
       windowMs: DEFAULT_WINDOW_MS,
-      keyGenerator: publicApiFailedAuthKeyGenerator
+      keyGenerator: publicApiFailedAuthKeyGenerator,
+      failClosed: true
     })
   )
   .use('*', automationKeyOrOAuthMiddleware)
   .use('*', publicApiScopesMiddleware)
+  .use('*', workspaceNotReadOnlyMiddleware)
   .use(
     '*',
     createRateLimiter({
       maxRequests: DEFAULT_MAX_REQUESTS,
       windowMs: DEFAULT_WINDOW_MS,
-      keyGenerator: publicApiKeyGenerator
+      keyGenerator: publicApiKeyGenerator,
+      failClosed: true
     })
   )
   .use('*', v1McpUsageMiddleware)

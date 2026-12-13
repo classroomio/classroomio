@@ -1,155 +1,63 @@
-import { User } from 'better-auth';
 import { db } from '@db/drizzle';
 import * as schema from '@db/schema';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 
-/**
- * Check if signup is allowed for the given email domain
- * Returns { allowed: boolean, message?: string }
- */
-export async function checkSignupAllowed(email: string): Promise<{ allowed: boolean; message?: string }> {
-  const domain = email.split('@')[1]?.toLowerCase();
-  if (!domain) {
-    return { allowed: false, message: 'Invalid email address' };
-  }
+type AuthMethod = 'emailPassword' | 'google';
 
-  try {
-    // Find organization by email domain (via SSO config or custom domain)
-    const orgResult = await db
-      .select({
-        org: schema.organization,
-        ssoConfig: schema.organizationSsoConfig
-      })
-      .from(schema.organization)
-      .leftJoin(schema.organizationSsoConfig, eq(schema.organization.id, schema.organizationSsoConfig.organizationId))
-      .where(
-        sql`LOWER(${schema.organizationSsoConfig.domain}) = LOWER(${domain}) OR 
-            LOWER(${schema.organization.customDomain}) = LOWER(${domain}) OR
-            EXISTS (
-              SELECT 1 FROM ${schema.organizationmember} 
-              JOIN ${schema.profile} ON ${schema.organizationmember.profileId} = ${schema.profile.id}
-              WHERE LOWER(${schema.profile.email}) = LOWER(${email})
-              LIMIT 1
-            )`
+export type TAuthMethodDecision = { allowed: boolean; message?: string };
+
+const AUTH_METHOD_FLAG = {
+  emailPassword: schema.organization.disableEmailPassword,
+  google: schema.organization.disableGoogleAuth
+} as const;
+
+const AUTH_METHOD_MESSAGE: Record<AuthMethod, string> = {
+  emailPassword: 'Email/password login is disabled. Please use SSO or contact your administrator.',
+  google: 'Google authentication is disabled. Please use email/password or SSO.'
+};
+
+async function isAuthMethodDisabledForEmail(email: string, method: AuthMethod): Promise<boolean> {
+  const emailLower = email.trim().toLowerCase();
+  if (!emailLower.includes('@')) return false;
+
+  const flag = AUTH_METHOD_FLAG[method];
+
+  const [disablingMembership] = await db
+    .select({ id: schema.organization.id })
+    .from(schema.organizationmember)
+    .innerJoin(schema.organization, eq(schema.organization.id, schema.organizationmember.organizationId))
+    .innerJoin(schema.profile, eq(schema.profile.id, schema.organizationmember.profileId))
+    .where(
+      and(
+        sql`LOWER(${schema.profile.email}) = ${emailLower}`,
+        eq(schema.organizationmember.status, 'ACTIVE'),
+        eq(flag, true)
       )
-      .limit(1);
+    )
+    .limit(1);
 
-    if (!orgResult.length) {
-      // No org found with this domain - allow signup (default behavior)
-      return { allowed: true };
-    }
+  return Boolean(disablingMembership);
+}
 
-    const org = orgResult[0].org;
+async function checkAuthMethodAllowed(email: string, method: AuthMethod): Promise<TAuthMethodDecision> {
+  const disabled = await isAuthMethodDisabledForEmail(email, method);
+  if (!disabled) return { allowed: true };
 
-    // Check if signup is disabled for this org
-    if (org.disableSignup) {
-      return {
-        allowed: false,
-        message: 'Signup is disabled for this organization. Please contact your administrator for an invitation.'
-      };
-    }
-
-    return { allowed: true };
-  } catch (error) {
-    console.error('Error checking signup allowed:', error);
-    // Allow on error to not block legitimate users
-    return { allowed: true };
-  }
+  return { allowed: false, message: AUTH_METHOD_MESSAGE[method] };
 }
 
 /**
- * Check if email/password login is allowed
+ * Resolves whether email/password sign-in is allowed for an account.
+ * Denied when any org the account is an active member of disables it.
+ * Throws when the lookup fails so callers can fail closed.
  */
-export async function checkEmailPasswordAllowed(email: string): Promise<{ allowed: boolean; message?: string }> {
-  const domain = email.split('@')[1]?.toLowerCase();
-  if (!domain) {
-    return { allowed: true }; // Let normal validation handle invalid email
-  }
-
-  try {
-    // Find organization by domain or existing membership
-    const orgResult = await db
-      .select({
-        org: schema.organization
-      })
-      .from(schema.organization)
-      .leftJoin(schema.organizationSsoConfig, eq(schema.organization.id, schema.organizationSsoConfig.organizationId))
-      .where(
-        sql`LOWER(${schema.organizationSsoConfig.domain}) = LOWER(${domain}) OR 
-            LOWER(${schema.organization.customDomain}) = LOWER(${domain}) OR
-            EXISTS (
-              SELECT 1 FROM ${schema.organizationmember} 
-              JOIN ${schema.profile} ON ${schema.organizationmember.profileId} = ${schema.profile.id}
-              WHERE LOWER(${schema.profile.email}) = LOWER(${email})
-              LIMIT 1
-            )`
-      )
-      .limit(1);
-
-    if (!orgResult.length) {
-      return { allowed: true };
-    }
-
-    const org = orgResult[0].org;
-
-    if (org.disableEmailPassword) {
-      return {
-        allowed: false,
-        message: 'Email/password login is disabled. Please use SSO or contact your administrator.'
-      };
-    }
-
-    return { allowed: true };
-  } catch (error) {
-    console.error('Error checking email/password allowed:', error);
-    return { allowed: true };
-  }
+export function checkEmailPasswordAllowed(email: string): Promise<TAuthMethodDecision> {
+  return checkAuthMethodAllowed(email, 'emailPassword');
 }
 
 /**
- * Check if Google OAuth is allowed
+ * Resolves whether Google sign-in is allowed for an account, with the same org matching as checkEmailPasswordAllowed.
  */
-export async function checkGoogleAuthAllowed(email: string): Promise<{ allowed: boolean; message?: string }> {
-  const domain = email.split('@')[1]?.toLowerCase();
-  if (!domain) {
-    return { allowed: true };
-  }
-
-  try {
-    const orgResult = await db
-      .select({
-        org: schema.organization
-      })
-      .from(schema.organization)
-      .leftJoin(schema.organizationSsoConfig, eq(schema.organization.id, schema.organizationSsoConfig.organizationId))
-      .where(
-        sql`LOWER(${schema.organizationSsoConfig.domain}) = LOWER(${domain}) OR 
-            LOWER(${schema.organization.customDomain}) = LOWER(${domain}) OR
-            EXISTS (
-              SELECT 1 FROM ${schema.organizationmember} 
-              JOIN ${schema.profile} ON ${schema.organizationmember.profileId} = ${schema.profile.id}
-              WHERE LOWER(${schema.profile.email}) = LOWER(${email})
-              LIMIT 1
-            )`
-      )
-      .limit(1);
-
-    if (!orgResult.length) {
-      return { allowed: true };
-    }
-
-    const org = orgResult[0].org;
-
-    if (org.disableGoogleAuth) {
-      return {
-        allowed: false,
-        message: 'Google authentication is disabled. Please use email/password or SSO.'
-      };
-    }
-
-    return { allowed: true };
-  } catch (error) {
-    console.error('Error checking Google auth allowed:', error);
-    return { allowed: true };
-  }
+export function checkGoogleAuthAllowed(email: string): Promise<TAuthMethodDecision> {
+  return checkAuthMethodAllowed(email, 'google');
 }

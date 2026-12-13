@@ -118,7 +118,17 @@ export function buildFfmpegArgs(input: {
     )
   ].join(';');
 
-  const args = ['-nostdin', '-hide_banner', '-y', '-i', inputPath, '-filter_complex', filters];
+  const args = [
+    '-nostdin',
+    '-hide_banner',
+    '-y',
+    '-protocol_whitelist',
+    'file',
+    '-i',
+    inputPath,
+    '-filter_complex',
+    filters
+  ];
 
   rungs.forEach((rung, index) => {
     args.push(

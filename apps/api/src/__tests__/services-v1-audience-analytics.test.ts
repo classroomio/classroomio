@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@cio/db/queries/organization', () => ({
   getOrganizationMemberIdByOrgAndProfile: vi.fn(),
   getOrganizationMemberRoleId: vi.fn(),
+  listActiveOrganizationRoles: vi.fn().mockResolvedValue([{}]),
   getOrganizationMembersByNormalizedEmails: vi.fn()
 }));
 

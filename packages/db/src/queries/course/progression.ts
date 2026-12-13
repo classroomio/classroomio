@@ -77,15 +77,12 @@ export function submissionMeetsCompletionPolicySql(
   )`;
 }
 
-export type ActivityAlias = 'course_activity' | 'activity';
+export type ActivityAlias = 'course_activity' | 'activity' | 'ca';
 
 /**
  * Single source of truth for whether an activity counts as done.
  */
-export function isActivityCompletedSql(
-  activityAlias: ActivityAlias | string,
-  profileId: string | SQL<string>
-): SQL<boolean> {
+export function isActivityCompletedSql(activityAlias: ActivityAlias, profileId: string | SQL<string>): SQL<boolean> {
   const activity = sql.raw(activityAlias);
 
   return sql<boolean>`EXISTS (

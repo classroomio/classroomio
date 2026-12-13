@@ -14,12 +14,7 @@ export async function storeHandoffPayload(token: string, payload: string): Promi
 
 export async function consumeHandoffPayload(token: string): Promise<string | null> {
   try {
-    const value = await redis.get(KEY(token));
-    if (value) {
-      // Single-use: delete on read so the token can't be replayed.
-      await redis.del(KEY(token));
-    }
-    return value;
+    return await redis.getDel(KEY(token));
   } catch (error) {
     logRedisUnavailableOnce('Redis GET oauth-handoff failed', error);
     return null;

@@ -85,6 +85,17 @@ describe('getCourseService', () => {
     expect(isCourseTeamMemberOrOrgAdmin).toHaveBeenCalledWith(COURSE_ID, ACTOR_ID);
   });
 
+  it('drops the member roster unless the caller may read members', async () => {
+    const group = { id: 'group-1', members: [{ id: 'member-1', profile: { email: 'student@example.com' } }] };
+    vi.mocked(getCourse).mockResolvedValue({ id: COURSE_ID, group, content: { lessons: [], sections: [] } } as never);
+
+    const withoutMembers = await getCourseService(ORG_ID, ACTOR_ID, { courseId: COURSE_ID });
+    const withMembers = await getCourseService(ORG_ID, ACTOR_ID, { courseId: COURSE_ID }, { includeMembers: true });
+
+    expect(withoutMembers.group?.members).toEqual([]);
+    expect(withMembers.group?.members).toHaveLength(1);
+  });
+
   it('returns 401 without an actor', async () => {
     await expect(getCourseService(ORG_ID, null, { courseId: COURSE_ID })).rejects.toMatchObject({ statusCode: 401 });
     expect(getCourse).not.toHaveBeenCalled();

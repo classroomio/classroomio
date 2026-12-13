@@ -1,6 +1,7 @@
 import * as z from 'zod';
 
 import { defineEmail } from '../send';
+import { escapeHtml } from '../utils/functions/email-helpers';
 import { getDefaultTemplate } from '../templates';
 import { ZEmailBranding } from '../core/branding';
 
@@ -18,7 +19,7 @@ export const submissionReceivedEmail = defineEmail({
   render: (fields) => {
     const content = `
       <p>Hello,</p>
-      <p>A student <strong>${fields.studentName}</strong> just submitted an exercise <a href="${fields.exerciseLink}">${fields.exerciseTitle}</a>.</p>
+      <p>A student <strong>${escapeHtml(fields.studentName)}</strong> just submitted an exercise <a href="${fields.exerciseLink}">${escapeHtml(fields.exerciseTitle)}</a>.</p>
       <p>You can get started grading by clicking "Open Submissions".</p>
       <div>
         <a class="button" href="${fields.submissionLink}">Open Submissions</a>

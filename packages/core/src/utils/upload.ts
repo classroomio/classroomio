@@ -40,14 +40,27 @@ export function generateFileKey(fileName: string, organizationId?: string): stri
   return organizationId ? `${organizationId}/${unscopedKey}` : unscopedKey;
 }
 
-const ORGANIZATION_PREFIXED_KEY = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/[^/]+$/i;
+const ORGANIZATION_PREFIXED_KEY = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/.+$/i;
+
+/**
+ * True when every segment of the key is non-empty and none is `.` or `..`, and the key has no backslash or control
+ * character, so the key cannot be read as pointing outside the prefix it appears to sit under.
+ */
+export function isWellFormedFileKey(fileKey: string): boolean {
+  if (/[\\\u0000-\u001f\u007f]/.test(fileKey)) return false;
+
+  return fileKey.split('/').every((segment) => segment !== '' && segment !== '.' && segment !== '..');
+}
 
 /**
  * Reads the owning organization id out of a storage key, or null when the key
  * predates organization-prefixed keys and ownership cannot be determined from
- * it.
+ * it. The prefix is read at any depth, so `<assetId>/hls/master.m3u8` resolves
+ * to `<assetId>`.
  */
 export function readOrganizationIdFromFileKey(fileKey: string): string | null {
+  if (!isWellFormedFileKey(fileKey)) return null;
+
   return ORGANIZATION_PREFIXED_KEY.exec(fileKey)?.[1] ?? null;
 }
 

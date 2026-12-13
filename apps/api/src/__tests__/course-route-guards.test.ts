@@ -58,7 +58,7 @@ const SERVICE_BOUND_ID_PARAMS: Record<string, string> = {
   placementId: 'lesson block services filter on the lesson',
   blockId: 'lesson block services filter on the lesson',
   questionId: 'video recording services check the question against the exercise',
-  jobId: 'job status is keyed by the queue job, not course data',
+  jobId: 'notify status service rejects a job not queued for this course and exercise',
   templateId: 'course template routes are guarded by orgAdminMiddleware',
   profileId: 'compliance history requires the learner to be a member of the course',
   userId: 'getUserCourseAnalytics requires the user to be a member of the course',

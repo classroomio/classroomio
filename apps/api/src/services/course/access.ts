@@ -135,3 +135,18 @@ export async function canProfileStreamAsset(
 
   return false;
 }
+
+/**
+ * Whether the signed-in caller may stream an asset through the session branch of the HLS and transcript routes.
+ * Membership of the asset's organization is not enough: learners must pass the same entitlement as the HLS cookie.
+ */
+export async function canSessionStreamAsset(
+  asset: { id: string; organizationId: string },
+  userId: string | undefined,
+  orgRoles: Record<string, number>
+): Promise<boolean> {
+  const roleId = orgRoles[asset.organizationId];
+  if (roleId === undefined || !userId) return false;
+
+  return canProfileStreamAsset(asset.organizationId, asset.id, userId, roleId);
+}

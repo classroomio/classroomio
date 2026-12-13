@@ -48,7 +48,6 @@ import {
 import {
   countOrgCourses,
   countPublishedCoursesBySiteName,
-  getCoursesById,
   getCoursesBySiteNameForSetup,
   getEnrolledCourses,
   getExercisesBySiteName,
@@ -734,23 +733,6 @@ export async function getRecommendedCourses(
     if (error instanceof AppError) throw error;
     throw new AppError(
       error instanceof Error ? error.message : 'Failed to fetch recommended courses',
-      ErrorCodes.COURSES_FETCH_FAILED,
-      500
-    );
-  }
-}
-
-/**
- * Gets courses by organization orgId
- * @param orgId - The organization orgId
- * @returns Array of courses
- */
-export async function getCoursesByOrgId(orgId: string) {
-  try {
-    return await getCoursesById(orgId);
-  } catch (error) {
-    throw new AppError(
-      error instanceof Error ? error.message : 'Failed to fetch courses',
       ErrorCodes.COURSES_FETCH_FAILED,
       500
     );

@@ -6,7 +6,9 @@ import {
   selectTopCoursesByViews
 } from '@cio/db/queries/marketing';
 import { MARKETING_TTL_SECONDS, marketingKey } from '@api/utils/redis/key-generators';
+import { AppError, ErrorCodes } from '@api/utils/errors';
 import { env } from '@cio/core/config/env';
+import { isCourseTeamMemberOrOrgAdmin } from '@cio/db/queries/group';
 import { logRedisUnavailableOnce, redis } from '@cio/core/utils/redis/redis';
 
 export type LandingStats = {
@@ -124,6 +126,14 @@ export async function getCountryBreakdown(orgId: string, days: number, bustCache
   }));
   await writeCache(key, result);
   return result;
+}
+
+export async function assertCanReadCourseFunnel(courseId: string, userId: string): Promise<void> {
+  const allowed = await isCourseTeamMemberOrOrgAdmin(courseId, userId);
+
+  if (!allowed) {
+    throw new AppError('Course not found', ErrorCodes.COURSE_NOT_FOUND, 404);
+  }
 }
 
 export async function getCourseFunnel(

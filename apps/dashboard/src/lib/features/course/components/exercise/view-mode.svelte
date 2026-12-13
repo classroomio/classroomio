@@ -350,17 +350,12 @@
     file: File,
     context: { acceptedTypes: string[] }
   ): Promise<{ fileKey: string; fileName: string; fileUrl?: string }> {
-    const uploadResult = await presignApi.getDocumentUploadUrl(
-      file.name,
-      file.type,
-      file.size > 0 ? file.size : undefined,
-      context.acceptedTypes
-    );
+    const uploadResult = await presignApi.getDocumentUploadUrl(file.name, file.type, file.size, context.acceptedTypes);
     if (!uploadResult) {
       throw new Error('Failed to get upload URL');
     }
     await axios.put(uploadResult.url, file, {
-      headers: { 'Content-Type': file.type },
+      headers: { 'Content-Type': file.type || 'application/octet-stream' },
       maxContentLength: Infinity,
       maxBodyLength: Infinity
     });

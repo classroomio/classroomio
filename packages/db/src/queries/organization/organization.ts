@@ -482,7 +482,11 @@ export async function ensureSelfHostedStudentMembership({
       await tx.execute(sql`LOCK TABLE "organization" IN SHARE ROW EXCLUSIVE MODE`);
 
       const organizations = await tx
-        .select({ id: schema.organization.id })
+        .select({
+          id: schema.organization.id,
+          disableSignup: schema.organization.disableSignup,
+          settings: schema.organization.settings
+        })
         .from(schema.organization)
         .orderBy(schema.organization.createdAt)
         .limit(2);
@@ -490,6 +494,9 @@ export async function ensureSelfHostedStudentMembership({
       if (organizations.length !== 1) {
         return { ensured: false, createdMember: null };
       }
+
+      const signupSettings = organizations[0].settings as { signup?: { inviteOnly?: boolean } } | null;
+      const isClosedToSignup = Boolean(organizations[0].disableSignup) || Boolean(signupSettings?.signup?.inviteOnly);
 
       const organizationId = organizations[0].id;
       const normalizedEmail = email?.toLowerCase().trim();
@@ -505,6 +512,10 @@ export async function ensureSelfHostedStudentMembership({
 
       if (existingMember) {
         return { ensured: true, createdMember: null };
+      }
+
+      if (isClosedToSignup) {
+        return { ensured: false, createdMember: null };
       }
 
       const memberData: TNewOrganizationmember = {
@@ -794,7 +805,8 @@ export const isUserOrgAdmin = async (
       and(
         eq(schema.organizationmember.organizationId, orgId),
         eq(schema.organizationmember.profileId, profileId),
-        eq(schema.organizationmember.roleId, ROLE.ADMIN)
+        eq(schema.organizationmember.roleId, ROLE.ADMIN),
+        eq(schema.organizationmember.status, 'ACTIVE')
       )
     )
     .limit(1);

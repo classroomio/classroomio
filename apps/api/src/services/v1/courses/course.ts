@@ -59,7 +59,12 @@ export async function listCoursesService(orgId: string, actorId: string | null, 
 
 const toTagPreview = ({ id, name, slug, color }: TTag) => ({ id, name, slug, color });
 
-export async function getCourseService(orgId: string, actorId: string | null, params: TPublicApiCourseParam) {
+export async function getCourseService(
+  orgId: string,
+  actorId: string | null,
+  params: TPublicApiCourseParam,
+  options: { includeMembers?: boolean } = {}
+) {
   await assertCourseTeamAccess(orgId, actorId, params.courseId);
 
   const [course, tags] = await Promise.all([
@@ -67,8 +72,9 @@ export async function getCourseService(orgId: string, actorId: string | null, pa
     getCourseTagsForOrganization(orgId, params.courseId)
   ]);
   const outline = buildCourseOutline(course.content);
+  const group = course.group && !options.includeMembers ? { ...course.group, members: [] } : course.group;
 
-  return { ...course, tags: tags.map(toTagPreview), content: { ...course.content, outline } };
+  return { ...course, group, tags: tags.map(toTagPreview), content: { ...course.content, outline } };
 }
 
 export async function listRelatedCoursesService(
@@ -309,7 +315,7 @@ export async function clonePublicApiCourseService(
   payload: TPublicApiCloneCourse
 ) {
   assertAutomationActor(actorId);
-  await assertCourseBelongsToOrganization(orgId, params.courseId);
+  await assertCourseTeamAccess(orgId, actorId, params.courseId);
   await assertOrgTeamMember(orgId, actorId);
 
   const [sourceCourse] = await getCourseById(params.courseId);

@@ -69,6 +69,18 @@ export const getOrganizationSsoConfigByDomain = async (domain: string): Promise<
   return config || null;
 };
 
+export const getOrganizationSsoConfigClaimingDomain = async (
+  domain: string
+): Promise<TOrganizationSsoConfig | null> => {
+  const [config] = await db
+    .select()
+    .from(schema.organizationSsoConfig)
+    .where(eq(schema.organizationSsoConfig.domain, domain.toLowerCase()))
+    .limit(1);
+
+  return config || null;
+};
+
 export const createOrganizationSsoConfig = async (data: TNewOrganizationSsoConfig): Promise<TOrganizationSsoConfig> => {
   const [config] = await db.insert(schema.organizationSsoConfig).values(data).returning();
 

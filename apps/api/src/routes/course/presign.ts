@@ -6,9 +6,9 @@ import {
 import { describeRoute, validator } from 'hono-openapi';
 import {
   generateDocumentDownloadPresignedUrls,
-  generateDocumentUploadPresignedUrl,
+  generateTypedDocumentUploadPresignedUrl,
   generateVideoDownloadPresignedUrls,
-  generateVideoUploadPresignedUrl
+  generateTypedVideoUploadPresignedUrl
 } from '@cio/core/utils/s3';
 
 import { Hono } from '@api/utils/hono';
@@ -39,12 +39,11 @@ async function rejectUnauthorizedKeys(c: Context, keys: string[]) {
 }
 
 /**
- * Advisory check on client-reported `fileSize`. Upload bytes go directly to object storage
- * via the presigned PUT URL, so omitting `fileSize` (or understating it) bypasses this guard.
- * Real enforcement requires storage-side policies (bucket max object size, etc.).
+ * Rejects a declared `fileSize` over the limit. The size and content type are signed into the presigned PUT, so
+ * storage refuses an upload that differs from what was checked here.
  */
-function assertPresignFileSizeWithinLimit(fileSize: number | undefined, maxBytes: number): void {
-  if (fileSize != null && fileSize > maxBytes) {
+function assertPresignFileSizeWithinLimit(fileSize: number, maxBytes: number): void {
+  if (fileSize > maxBytes) {
     throw new AppError(`File size exceeds maximum of ${maxBytes / 1024 / 1024}MB`, 'FILE_TOO_LARGE', 413);
   }
 }
@@ -109,7 +108,7 @@ export const presignRouter = new Hono()
 
       const fileKey = generateFileKey(fileName, resolveUploadOrganizationId(c));
 
-      const presignedUrl = await generateVideoUploadPresignedUrl(fileKey, fileType);
+      const presignedUrl = await generateTypedVideoUploadPresignedUrl(fileKey, fileType, fileSize);
 
       return c.json({
         success: true,
@@ -165,7 +164,8 @@ export const presignRouter = new Hono()
 
       const fileKey = generateFileKey(fileName, resolveUploadOrganizationId(c));
 
-      const presignedUrl = await generateDocumentUploadPresignedUrl(fileKey, fileType);
+      const signedContentType = fileType || 'application/octet-stream';
+      const presignedUrl = await generateTypedDocumentUploadPresignedUrl(fileKey, signedContentType, fileSize);
 
       return c.json({
         success: true,

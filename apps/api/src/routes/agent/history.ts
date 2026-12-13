@@ -23,6 +23,7 @@ import {
 } from '@api/services/agent/chat-history';
 import { compactConversation } from '@api/services/agent/compact';
 import { generateConversationTitle } from '@api/services/agent/title-generation';
+import { assertAuxiliaryLlmAllowed, assertCourseInOrg, recordAuxiliaryLlmUsage } from '@api/services/agent/aux-usage';
 import { pickAnyConfiguredProvider } from '@cio/ai-assistant/providers';
 
 export const agentHistoryRouter = new Hono()
@@ -77,7 +78,10 @@ export const agentHistoryRouter = new Hono()
   .post('/', authMiddleware, orgMemberMiddleware, zValidator('json', ZAgentConversationCreateBody), async (c) => {
     try {
       const user = c.get('user')!;
+      const orgId = c.req.header('cio-org-id')!;
       const { courseId, title } = c.req.valid('json');
+
+      await assertCourseInOrg(courseId, orgId);
 
       const conversation = await createChatConversation(courseId, user.id, title);
 
@@ -178,8 +182,9 @@ export const agentHistoryRouter = new Hono()
     async (c) => {
       try {
         const user = c.get('user')!;
+        const orgId = c.req.header('cio-org-id')!;
         const { conversationId } = c.req.valid('param');
-        const data = await compactConversation(conversationId, user.id);
+        const data = await compactConversation(conversationId, user.id, orgId);
 
         return c.json({ success: true as const, data });
       } catch (error) {
@@ -201,17 +206,32 @@ export const agentHistoryRouter = new Hono()
     async (c) => {
       try {
         const user = c.get('user')!;
+        const orgId = c.req.header('cio-org-id')!;
         const { conversationId } = c.req.valid('param');
         const { firstMessageText } = c.req.valid('json');
+
+        const conversation = await getChatConversation(conversationId, user.id);
+
+        if (!conversation) {
+          throw new AppError('Conversation not found', 'CONVERSATION_NOT_FOUND', 404);
+        }
 
         const providerConfig = pickAnyConfiguredProvider();
         if (!providerConfig) {
           throw new AppError('AI assistant is not configured', 'AI_NOT_CONFIGURED', 503);
         }
 
+        await assertAuxiliaryLlmAllowed(orgId);
+
         let title: string;
         try {
-          title = await generateConversationTitle(firstMessageText, providerConfig);
+          const generated = await generateConversationTitle(firstMessageText, providerConfig);
+          await recordAuxiliaryLlmUsage(
+            { orgId, userId: user.id, courseId: conversation.courseId },
+            generated.usage,
+            generated.modelName
+          );
+          title = generated.value;
         } catch {
           title = firstMessageText.slice(0, 60).trim();
         }

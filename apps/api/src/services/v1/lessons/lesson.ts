@@ -10,17 +10,9 @@ import { createLesson, updateLessonService } from '@cio/core/services/lesson/les
 import { createAssetUsage, deleteAssetUsagesByTargetSlots } from '@cio/db/queries/assets';
 import { db } from '@cio/db/drizzle';
 import { getLessonById } from '@cio/db/queries/lesson';
-import { getCourseOrganizationId } from '@cio/db/queries/tag';
-import { assertAutomationActor, assertSectionInCourse } from '@api/services/v1/shared';
+import { assertAutomationActor, assertCourseTeamAccess, assertSectionInCourse } from '@api/services/v1/shared';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { resolveLessonVideos, type ResolvedLessonVideo } from './videos';
-
-async function assertCourseBelongsToOrganization(orgId: string, courseId: string): Promise<void> {
-  const courseOrganizationId = await getCourseOrganizationId(courseId);
-  if (!courseOrganizationId || courseOrganizationId !== orgId) {
-    throw new AppError('Course not found', ErrorCodes.COURSE_NOT_FOUND, 404);
-  }
-}
 
 /** A lesson id is caller-supplied, so it is checked against the course rather than trusted. */
 async function assertLessonBelongsToCourse(courseId: string, lessonId: string): Promise<void> {
@@ -79,7 +71,7 @@ export async function createPublicApiLessonService(
   attribution: TBlockChangeAttribution = {}
 ) {
   assertAutomationActor(actorId);
-  await assertCourseBelongsToOrganization(orgId, params.courseId);
+  await assertCourseTeamAccess(orgId, actorId, params.courseId);
 
   if (payload.sectionId) {
     await assertSectionInCourse(params.courseId, payload.sectionId);
@@ -116,7 +108,7 @@ export async function updatePublicApiLessonService(
   attribution: TBlockChangeAttribution = {}
 ) {
   assertAutomationActor(actorId);
-  await assertCourseBelongsToOrganization(orgId, params.courseId);
+  await assertCourseTeamAccess(orgId, actorId, params.courseId);
   await assertLessonBelongsToCourse(params.courseId, params.lessonId);
 
   const videos = payload.videos ? await resolveLessonVideos(orgId, actorId, payload.videos) : undefined;

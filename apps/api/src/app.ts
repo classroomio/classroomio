@@ -82,6 +82,7 @@ import { reportRouter } from '@api/routes/report';
 import rateLimiter from '@api/middlewares/rate-limiter';
 import { orgLoginActivity } from '@api/middlewares/org-login-activity';
 import { activityContentHostGate, isContentHostRequest } from '@api/middlewares/activity-content-host';
+import { workspaceNotReadOnlyMiddleware } from '@api/middlewares/workspace-not-readonly';
 import { apiSecureHeadersMiddleware } from '@api/middlewares/secure-headers';
 import { signupGuard } from '@api/middlewares/signup-guard';
 import { ssoDiscoveryRouter } from '@api/routes/sso/discovery';
@@ -177,6 +178,7 @@ export const app = new Hono()
   })
   .use('*', rateLimiter)
   .use('*', orgLoginActivity)
+  .use('*', workspaceNotReadOnlyMiddleware)
   .use('*', upgradeRequiredEvent)
   .use('*', automationChangeLogMiddleware)
 

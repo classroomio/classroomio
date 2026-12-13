@@ -23,6 +23,7 @@ import { resolveTrustedBrowserOriginForCors } from '@api/utils/origins';
 import { getCookie } from 'hono/cookie';
 
 import { Hono } from '@api/utils/hono';
+import { canSessionStreamAsset } from '@api/services/course/access';
 
 const HLS_CONTENT_TYPES: Record<string, string> = {
   m3u8: 'application/vnd.apple.mpegurl',
@@ -170,9 +171,7 @@ export const hlsRouter = new Hono()
         const asset = await getAssetById(assetId);
         if (!asset) {
           denyReason = 'asset_missing';
-        } else if (orgRoles[asset.organizationId] !== undefined) {
-          // role 0 still counts as membership — match `orgMemberMiddleware`'s
-          // `roleId === undefined` rejection rule instead of a truthy check.
+        } else if (await canSessionStreamAsset(asset, c.get('user')?.id, orgRoles)) {
           authorized = true;
         } else {
           denyReason = 'session_no_role';

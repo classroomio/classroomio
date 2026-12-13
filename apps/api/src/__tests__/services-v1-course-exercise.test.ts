@@ -29,11 +29,6 @@ vi.mock('@cio/db/queries/exercise', () => ({
 }));
 vi.mock('@cio/db/queries/lesson', () => ({ getLessonById: vi.fn() }));
 vi.mock('@cio/db/queries/submission', () => ({ getAnsweredQuestionIds: vi.fn() }));
-vi.mock('@cio/jobs', () => ({
-  QUEUE_NAMES: { notifications: 'notifications' },
-  JOB_NAMES: { notifications: { notifyCourseExercise: 'notify-course-exercise' } },
-  getQueueJobMeta: vi.fn()
-}));
 vi.mock('@api/services/course/notify-exercise', () => ({
   getNotifyCourseExerciseStatusService: vi.fn(),
   notifyCourseExerciseService: vi.fn()
@@ -64,7 +59,6 @@ import { getCourseSectionById } from '@cio/db/queries/course';
 import { getExerciseById, getExerciseSectionOwnersByIds } from '@cio/db/queries/exercise';
 import { getLessonById } from '@cio/db/queries/lesson';
 import { getAnsweredQuestionIds } from '@cio/db/queries/submission';
-import { getQueueJobMeta } from '@cio/jobs';
 import {
   getNotifyCourseExerciseStatusService,
   notifyCourseExerciseService
@@ -727,29 +721,7 @@ describe('deleteCourseExerciseService', () => {
 describe('getCourseExerciseNotifyStatusService', () => {
   const notifyParams = { ...exerciseParams, jobId: 'job-1' };
 
-  it.each([
-    ['a missing job', null],
-    ['another course', { name: 'notify-course-exercise', data: { courseId: 'course-2', exerciseId: EXERCISE_ID } }],
-    [
-      'another exercise in the same course',
-      { name: 'notify-course-exercise', data: { courseId: COURSE_ID, exerciseId: 'exercise-2' } }
-    ],
-    ['a job queued without an exercise id', { name: 'notify-course-exercise', data: { courseId: COURSE_ID } }],
-    ['another job type', { name: 'notify-course-session-update', data: { courseId: COURSE_ID } }]
-  ])('returns 404 for %s', async (_case, job) => {
-    vi.mocked(getQueueJobMeta).mockResolvedValue(job);
-
-    await expect(
-      getCourseExerciseNotifyStatusService(ORG_ID, ACTOR_ID, notifyParams, { pollCount: 0 })
-    ).rejects.toMatchObject({ statusCode: 404 });
-    expect(getNotifyCourseExerciseStatusService).not.toHaveBeenCalled();
-  });
-
   it("returns this exercise's job status", async () => {
-    vi.mocked(getQueueJobMeta).mockResolvedValue({
-      name: 'notify-course-exercise',
-      data: { courseId: COURSE_ID, exerciseId: EXERCISE_ID }
-    });
     vi.mocked(getNotifyCourseExerciseStatusService).mockResolvedValue({
       job: { id: 'job-1', status: 'completed', createdAt: 'a', updatedAt: 'b', error: null },
       nextPollMs: 0
@@ -757,7 +729,7 @@ describe('getCourseExerciseNotifyStatusService', () => {
 
     const result = await getCourseExerciseNotifyStatusService(ORG_ID, ACTOR_ID, notifyParams, { pollCount: 2 });
 
-    expect(getNotifyCourseExerciseStatusService).toHaveBeenCalledWith('job-1', 2);
+    expect(getNotifyCourseExerciseStatusService).toHaveBeenCalledWith(COURSE_ID, EXERCISE_ID, 'job-1', 2);
     expect(result).toEqual({
       jobId: 'job-1',
       status: 'completed',

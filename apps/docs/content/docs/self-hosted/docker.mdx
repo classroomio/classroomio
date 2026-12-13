@@ -59,7 +59,7 @@ just restarting/recreating containers will break the DB connection instead of fi
 :::
 
 The dashboard is at http://localhost:3082, the API at http://localhost:3081, and the object-storage S3 API
-at http://localhost:9000 (credentials are in your `.env`).
+at http://localhost:9000 (credentials are in your `.env`). The S3 port binds to `127.0.0.1` by default; see [Storage](/self-hosted/configuration/storage).
 
 :::warning[Pin `CIO_VERSION` in production]
 The default tags track moving builds: `latest` changes on every merge to `main`. Pin an exact

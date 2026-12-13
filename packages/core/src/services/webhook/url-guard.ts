@@ -29,6 +29,8 @@ function isPrivateIpv4(parts: number[]): boolean {
   if (first === 192 && second === 168) return true;
   if (first === 192 && second === 0) return true;
   if (first === 198 && (second === 18 || second === 19)) return true;
+  if (first === 198 && second === 51 && parts[2] === 100) return true;
+  if (first === 203 && second === 0 && parts[2] === 113) return true;
 
   return first >= 224;
 }
@@ -107,7 +109,9 @@ export function isPrivateAddress(address: string): boolean {
       (groups.slice(0, 7).every((group) => group === 0) && groups[7] === 1) ||
       (groups[0] & 0xfe00) === 0xfc00 ||
       (groups[0] & 0xffc0) === 0xfe80 ||
-      (groups[0] & 0xff00) === 0xff00
+      (groups[0] & 0xff00) === 0xff00 ||
+      (groups[0] === 0x2001 && (groups[1] === 0 || groups[1] === 0xdb8)) ||
+      (groups[0] === 0x64 && groups[1] === 0xff9b && groups[2] === 1)
     );
   }
 
@@ -137,7 +141,10 @@ export function assertWebhookUrlShape(rawUrl: string, policy: TWebhookUrlPolicy)
 
   if (policy.allowPrivateNetworks) return parsed;
 
-  const hostname = parsed.hostname.replace(/^\[|\]$/g, '').toLowerCase();
+  const hostname = parsed.hostname
+    .replace(/^\[|\]$/g, '')
+    .replace(/\.$/, '')
+    .toLowerCase();
 
   if (BLOCKED_HOSTNAMES.has(hostname) || BLOCKED_HOSTNAME_SUFFIXES.some((suffix) => hostname.endsWith(suffix))) {
     throw new WebhookUrlError('Payload URL must not point to a local or internal host');

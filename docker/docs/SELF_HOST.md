@@ -195,7 +195,7 @@ Container names: `cio-postgres`, `cio-redis`, `cio-api`, `cio-dashboard`, `cio-j
 
 An S3-compatible store ([SeaweedFS](https://github.com/seaweedfs/seaweedfs)) is included by default as the `storage` service. The startup script auto-configures env vars, starts it, and creates the `videos`, `documents`, and `media` buckets. `media` is public-read; the other two need the key pair or a presigned URL.
 
-- **S3 API Endpoint (Port 9000):** `http://localhost:9000` (used for `OBJECT_STORAGE_ENDPOINT` and browser presigned uploads). This is the only published port: SeaweedFS's internal master/volume/filer ports have no auth and stay on the compose network.
+- **S3 API Endpoint (Port 9000):** `http://localhost:9000` (used for `OBJECT_STORAGE_ENDPOINT` and browser presigned uploads). This is the only published port: SeaweedFS's internal master/volume/filer ports have no auth and stay on the compose network. It binds to `127.0.0.1` by default; set `OBJECT_STORAGE_BIND_ADDRESS` only if you must expose it, and never with the template key pair in `.env.example` (`classroomio.sh` generates random keys on first provision).
 - **No web console.** Browse buckets with any S3 client (`rclone`, AWS CLI) using `OBJECT_STORAGE_ACCESS_KEY_ID` / `OBJECT_STORAGE_SECRET_ACCESS_KEY` from `.env`.
 - **CORS:** all origins are allowed, so browser presigned uploads work from any dashboard origin.
 - **App version:** browser uploads to the bundled store need app images built after the SeaweedFS switch. If you pin an older `CIO_VERSION`, uploads fail with `BadDigest`; upgrade the pin.

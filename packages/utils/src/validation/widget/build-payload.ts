@@ -68,7 +68,7 @@ export function buildWidgetPayload(input: BuildWidgetPayloadInput): TWidgetPaylo
 
   let resolvedCourses =
     widget.selectionMode === 'manual'
-      ? publicCourses.filter((course) => manualOrderLookup.has(course.id))
+      ? allPublishedCourses.filter((course) => manualOrderLookup.has(course.id))
       : allPublishedCourses;
 
   const tagsByCourseId: Record<string, TWidgetPayloadCourseTag[]> = {};

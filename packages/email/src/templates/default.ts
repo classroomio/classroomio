@@ -15,7 +15,7 @@ function escapeHtmlAttr(value: string): string {
 }
 
 function buildMasthead(branding: EmailBranding): string {
-  const logoUrl = branding?.logoUrl;
+  const logoUrl = branding?.logoUrl?.startsWith('https://') ? escapeHtmlAttr(branding.logoUrl) : undefined;
   const orgName = branding?.orgName ? escapeHtmlAttr(branding.orgName) : '';
 
   if (logoUrl) {

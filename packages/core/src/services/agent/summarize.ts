@@ -1,5 +1,6 @@
 import { generateText } from 'ai';
 import { createModel, pickAnyConfiguredProvider } from '@cio/ai-assistant/providers';
+import type { TokenUsage } from '@cio/ai-assistant';
 import { AppError } from '@cio/utils/errors';
 
 const SUMMARIZE_SYSTEM_PROMPT = `You are summarizing a multi-turn ClassroomIO course-creation chat so the assistant can pick up exactly where it left off in a new conversation.
@@ -36,6 +37,8 @@ interface InboundMessage {
 
 export interface SummarizeOptions {
   messages: InboundMessage[];
+  /** Called with the provider usage and model name after each successful LLM call. */
+  onUsage?: (usage: TokenUsage, model: string) => Promise<void> | void;
 }
 
 export interface SummarizeDeltaOptions extends SummarizeOptions {
@@ -98,6 +101,19 @@ function partsToText(message: InboundMessage): string {
   return lines.join('\n');
 }
 
+async function reportUsage(
+  options: SummarizeOptions,
+  usage: { inputTokens?: number; outputTokens?: number },
+  model: string
+): Promise<void> {
+  if (!options.onUsage) return;
+
+  const promptTokens = usage.inputTokens ?? 0;
+  const completionTokens = usage.outputTokens ?? 0;
+
+  await options.onUsage({ promptTokens, completionTokens, totalTokens: promptTokens + completionTokens }, model);
+}
+
 const MAX_CONVERSATION_CHARS = 60_000;
 const MAX_OUTPUT_TOKENS = 2_000;
 
@@ -140,6 +156,8 @@ export async function summarizeConversation(options: SummarizeOptions): Promise<
     maxRetries: 0
   });
 
+  await reportUsage(options, result.usage, providerConfig.model || providerConfig.provider);
+
   return result.text.trim();
 }
 
@@ -181,6 +199,8 @@ export async function summarizeConversationDelta(options: SummarizeDeltaOptions)
     maxOutputTokens: MAX_OUTPUT_TOKENS,
     maxRetries: 0
   });
+
+  await reportUsage(options, result.usage, providerConfig.model || providerConfig.provider);
 
   return result.text.trim();
 }

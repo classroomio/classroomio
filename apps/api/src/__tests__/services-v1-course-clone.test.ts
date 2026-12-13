@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@cio/db/queries/tag', () => ({ getCourseOrganizationId: vi.fn() }));
 vi.mock('@cio/db/queries/organization', () => ({ getOrganizationMemberRoleId: vi.fn() }));
+vi.mock('@cio/db/queries/group', () => ({ isCourseTeamMemberOrOrgAdmin: vi.fn() }));
 vi.mock('@cio/db/queries/course', () => ({ getCourseById: vi.fn(), isCourseSlugTaken: vi.fn() }));
 vi.mock('@cio/core/services/course/course', () => ({}));
 vi.mock('@api/services/course-import/course-import', () => ({}));
@@ -14,6 +15,7 @@ import { ROLE } from '@cio/utils/constants';
 import { getCourseOrganizationId } from '@cio/db/queries/tag';
 import { getOrganizationMemberRoleId } from '@cio/db/queries/organization';
 import { getCourseById, isCourseSlugTaken } from '@cio/db/queries/course';
+import { isCourseTeamMemberOrOrgAdmin } from '@cio/db/queries/group';
 import { cloneCourse } from '@api/services/course/clone';
 import { clonePublicApiCourseService } from '@api/services/v1/courses/course';
 
@@ -31,6 +33,7 @@ beforeEach(() => {
   vi.mocked(getCourseOrganizationId).mockResolvedValue(ORG_ID);
   vi.mocked(getCourseById).mockResolvedValue([course()]);
   vi.mocked(isCourseSlugTaken).mockResolvedValue(false);
+  vi.mocked(isCourseTeamMemberOrOrgAdmin).mockResolvedValue(true);
   vi.mocked(cloneCourse).mockResolvedValue({ id: OTHER_COURSE_ID } as never);
 });
 
@@ -56,6 +59,16 @@ describe('clonePublicApiCourseService', () => {
 
     const [, options] = vi.mocked(cloneCourse).mock.calls[0];
     expect(options.slug).toMatch(/^my-copy/);
+  });
+
+  it('returns 403 for an org tutor who is not on the course team', async () => {
+    vi.mocked(getOrganizationMemberRoleId).mockResolvedValue(ROLE.TUTOR);
+    vi.mocked(isCourseTeamMemberOrOrgAdmin).mockResolvedValue(false);
+
+    await expect(
+      clonePublicApiCourseService(ORG_ID, ACTOR_ID, { courseId: COURSE_ID }, { title: 'Copy' })
+    ).rejects.toMatchObject({ statusCode: 403 });
+    expect(cloneCourse).not.toHaveBeenCalled();
   });
 
   it('returns 401 without an actor', async () => {

@@ -93,12 +93,12 @@ To stay under the limit:
 - Cache responses that don't change often.
 
 :::note[Self-hosted instances]
-Rate limits apply only when the API runs with `NODE_ENV=production` and can reach Redis. If Redis is unavailable, most requests go through without a limit. The fail-closed limiters below (analytics queries and snapshots, overdue-goal reminders, email-template test emails, and course invites) refuse the request with a `503` and code `RATE_LIMIT_UNAVAILABLE` instead.
+Rate limits apply only when the API runs with `NODE_ENV=production` and can reach Redis. If Redis is unavailable, most requests go through without a limit. The fail-closed limiters below (the public API per-key and failed-authentication limiters, analytics queries and snapshots, overdue-goal reminders, email-template test emails, and course invites) refuse the request with a `503` and code `RATE_LIMIT_UNAVAILABLE` instead.
 :::
 
 ### Fail-closed limits
 
-The Academy analytics query, analytics snapshot, overdue-goal reminder, email-template test-email, and course-invite limiters use `failClosed: true`. When Redis cannot be reached to check the budget, the request fails with `503` and code `RATE_LIMIT_UNAVAILABLE` instead of going through:
+The public API per-key and failed-authentication, Academy analytics query, analytics snapshot, overdue-goal reminder, email-template test-email, and course-invite limiters use `failClosed: true`. When Redis cannot be reached to check the budget, the request fails with `503` and code `RATE_LIMIT_UNAVAILABLE` instead of going through:
 
 ```json
 {

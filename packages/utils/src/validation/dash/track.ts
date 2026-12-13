@@ -20,7 +20,10 @@ export const ZTrackEvent = z.object({
   utmMedium: z.string().max(128).optional(),
   utmCampaign: z.string().max(128).optional(),
   locale: z.string().max(8).optional(),
-  props: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).optional()
+  props: z
+    .record(z.string().max(64), z.union([z.string().max(512), z.number(), z.boolean(), z.null()]))
+    .refine((props) => Object.keys(props).length <= 20)
+    .optional()
 });
 
 export const ZIngestBatch = z.object({

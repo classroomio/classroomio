@@ -32,6 +32,12 @@ function outputContentType(path: string): string {
   return contentType;
 }
 
+function assertPlaylistPath(path: string): void {
+  if (!path.toLowerCase().endsWith('.m3u8')) {
+    throw new AppError('Encoder playlists must be .m3u8 files', ErrorCodes.VALIDATION_ERROR, 400);
+  }
+}
+
 async function assertEncodableAsset(assetId: string, orgId: string) {
   const asset = await getAssetById(assetId, orgId);
   if (!asset) {
@@ -55,7 +61,10 @@ export async function presignEncoderOutputsService(
   orgId: string,
   payload: TEncoderPresignOutputs
 ): Promise<Record<string, string>> {
-  await assertEncodableAsset(assetId, orgId);
+  const asset = await assertEncodableAsset(assetId, orgId);
+  if (asset.hlsStatus !== 'converting') {
+    throw new AppError('Asset is no longer converting', ErrorCodes.CONFLICT, 409);
+  }
 
   const bucket = getStorageConfig().bucketVideos;
   const entries = await Promise.all(
@@ -90,6 +99,8 @@ export async function finalizeEncoderOutputService(
   payload: TEncoderFinalize
 ): Promise<void> {
   await assertEncodableAsset(assetId, orgId);
+  assertPlaylistPath(payload.manifestPath);
+  if (payload.audioPath) assertPlaylistPath(payload.audioPath);
 
   const finalized = await finalizeServerHls(assetId, orgId, {
     manifestKey: `${assetId}/${payload.manifestPath}`,

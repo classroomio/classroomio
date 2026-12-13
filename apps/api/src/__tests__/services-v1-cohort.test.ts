@@ -9,7 +9,9 @@ vi.mock('@cio/db/queries/cohort', () => ({
 }));
 
 vi.mock('@cio/db/queries/organization', () => ({
-  getOrganizationMemberIdByOrgAndProfile: vi.fn()
+  getOrganizationMemberIdByOrgAndProfile: vi.fn(),
+  getOrganizationMemberRoleId: vi.fn(),
+  listActiveOrganizationRoles: vi.fn().mockResolvedValue([{}])
 }));
 
 vi.mock('@cio/db/queries/tag', () => ({
@@ -38,7 +40,7 @@ import {
   isCohortMember,
   isOrgAdminByCohortId
 } from '@cio/db/queries/cohort';
-import { getOrganizationMemberIdByOrgAndProfile } from '@cio/db/queries/organization';
+import { getOrganizationMemberIdByOrgAndProfile, getOrganizationMemberRoleId } from '@cio/db/queries/organization';
 import { getCourseOrganizationId } from '@cio/db/queries/tag';
 import {
   addCohortMembersSettled,
@@ -179,11 +181,21 @@ describe('v1 cohort service', () => {
   });
 
   it('creates a cohort using the automation actor as the creator', async () => {
+    vi.mocked(getOrganizationMemberRoleId).mockResolvedValue(ROLE.TUTOR);
     vi.mocked(createCohort).mockResolvedValue({ id: COHORT_ID } as Awaited<ReturnType<typeof createCohort>>);
 
     await createPublicApiCohortService(ORG_ID, ACTOR_ID, { name: 'Cohort A' });
 
     expect(createCohort).toHaveBeenCalledWith(ORG_ID, ACTOR_ID, { name: 'Cohort A' });
+  });
+
+  it('rejects creating a cohort when the actor is only a student', async () => {
+    vi.mocked(getOrganizationMemberRoleId).mockResolvedValue(ROLE.STUDENT);
+
+    await expect(createPublicApiCohortService(ORG_ID, ACTOR_ID, { name: 'Cohort A' })).rejects.toMatchObject({
+      statusCode: 403
+    });
+    expect(createCohort).not.toHaveBeenCalled();
   });
 
   it('rejects creating a cohort with no automation actor', async () => {

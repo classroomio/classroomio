@@ -9,6 +9,7 @@ vi.mock('@cio/db/queries/assets', () => ({
   deleteAsset: vi.fn(),
   deleteAssetUsage: vi.fn(),
   getAssetById: vi.fn(),
+  getAssetTargetOrgId: vi.fn().mockResolvedValue('org-1'),
   listAssetUsagesByAsset: vi.fn()
 }));
 

@@ -4,7 +4,7 @@ import type { Context, Next } from 'hono';
 vi.mock('@api/middlewares/auth', () => ({
   authMiddleware: async (c: Context, next: Next) => {
     c.set('user', { id: 'user-1' });
-    c.set('orgRoles', { 'org-own': 1 });
+    c.set('orgRoles', { 'org-own': 1, 'org-student': 3 });
     await next();
   }
 }));
@@ -20,6 +20,7 @@ vi.mock('@api/services/course/compliance', () => ({
 }));
 
 vi.mock('@api/services/marketing', () => ({
+  assertCanReadCourseFunnel: vi.fn().mockResolvedValue(undefined),
   getCountryBreakdown: vi.fn().mockResolvedValue([]),
   getCourseFunnel: vi.fn().mockResolvedValue({ steps: [] }),
   getLandingStats: vi.fn().mockResolvedValue({}),
@@ -34,6 +35,7 @@ vi.mock('@api/services/tracking', () => ({
 import { getOrganizationOverview, getStudentLoginActivity } from '@api/services/dash';
 import { getOrgComplianceOverview } from '@api/services/course/compliance';
 import {
+  assertCanReadCourseFunnel,
   getCountryBreakdown,
   getCourseFunnel,
   getLandingStats,
@@ -107,6 +109,27 @@ describe('marketing routes read the org verified by the middleware', () => {
 
     expect(response.status).toBe(200);
     expect(getTopCoursesByViews).toHaveBeenCalledWith(OWN_ORG, 30, false);
+  });
+
+  it('rejects a student of the org on every marketing route', async () => {
+    const paths = ['/landing-stats', '/country-breakdown', '/course-funnel', '/popular-types', '/top-courses'];
+
+    for (const path of paths) {
+      const response = await request(marketingRouter, path, 'org-student');
+
+      expect(response.status).toBe(403);
+    }
+
+    expect(getTopCoursesByViews).not.toHaveBeenCalled();
+    expect(getCourseFunnel).not.toHaveBeenCalled();
+  });
+
+  it('checks course team access before reading a course funnel', async () => {
+    const courseId = '88888888-8888-4888-8888-888888888888';
+
+    await request(marketingRouter, `/course-funnel?orgId=${OTHER_ORG}&courseId=${courseId}`);
+
+    expect(assertCanReadCourseFunnel).toHaveBeenCalledWith(courseId, 'user-1');
   });
 
   it('still rejects a header org the user does not belong to', async () => {

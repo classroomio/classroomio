@@ -53,7 +53,7 @@ import { complianceRouter } from '@api/routes/course/compliance';
 import { contentRouter } from '@api/routes/course/content';
 import { courseMemberMiddleware } from '@api/middlewares/course-member';
 import { courseMemberOrGraderMiddleware } from '@api/middlewares/course-grader';
-import { canAccessCourseSubmissions } from '@cio/db/queries/group';
+import { canAccessCourseSubmissions, isCourseTeamMemberOrOrgAdmin } from '@cio/db/queries/group';
 import { courseTeamMemberOrAutomationKeyMiddleware } from '@api/middlewares/course-team-member-or-automation-key';
 import { courseTeamMemberMiddleware } from '@api/middlewares/course-team-member';
 import { createRateLimiter } from '@api/middlewares/rate-limiter';
@@ -67,7 +67,7 @@ import {
   assertCertificatePreviewAllowed
 } from '@api/services/course/certificate';
 import { generateCoursePdf } from '@api/utils/course';
-import { getCourseById, getCourseOrganizationId } from '@db/queries';
+import { getCourseById, getCourseOrganizationId, isCourseSlugTaken } from '@db/queries';
 import { ROLE } from '@cio/utils/constants';
 import { AppError, ErrorCodes, handleError } from '@api/utils/errors';
 import { invalidCourseIdHook } from '@api/utils/id-validation';
@@ -638,8 +638,17 @@ export const courseRouter = new Hono()
           throw new AppError('Course not found', ErrorCodes.COURSE_NOT_FOUND, 404);
         }
 
+        const isCourseTeam = await isCourseTeamMemberOrOrgAdmin(courseId, user.id);
+        if (!isCourseTeam) {
+          throw new AppError('Course not found', ErrorCodes.COURSE_NOT_FOUND, 404);
+        }
+
         if (sourceCourse.isTemplate) {
           throw new AppError('Templates are copied with Use template', ErrorCodes.ORG_TEAM_NOT_AUTHORIZED, 403);
+        }
+
+        if (slug && (await isCourseSlugTaken(slug))) {
+          throw new AppError('Slug is already in use', ErrorCodes.SLUG_IN_USE, 409, 'slug');
         }
 
         const newCourse = await cloneCourse(courseId, {

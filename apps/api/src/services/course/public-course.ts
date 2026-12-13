@@ -103,7 +103,11 @@ export async function issuePublicHlsCookieService(courseSlug: string, itemSlug: 
       throw new AppError('Lesson has no playable HLS asset', ErrorCodes.VALIDATION_ERROR, 400);
     }
 
-    const assets = await getAssetsByIds([assetId], item.courseOrganizationId ?? undefined);
+    if (!item.courseOrganizationId) {
+      throw new AppError('Lesson has no playable HLS asset', ErrorCodes.VALIDATION_ERROR, 400);
+    }
+
+    const assets = await getAssetsByIds([assetId], item.courseOrganizationId);
     const asset = assets[0];
     if (!asset?.hlsManifestKey) {
       throw new AppError('Lesson has no playable HLS asset', ErrorCodes.VALIDATION_ERROR, 400);
@@ -136,8 +140,8 @@ async function resolvePublicVideo(
     let storageKey: string | undefined;
     let hlsManifestKey: string | null = null;
 
-    if (video.assetId) {
-      const assets = await getAssetsByIds([video.assetId], courseOrganizationId ?? undefined);
+    if (video.assetId && courseOrganizationId) {
+      const assets = await getAssetsByIds([video.assetId], courseOrganizationId);
       storageKey = assets[0]?.storageKey ?? undefined;
       hlsManifestKey = assets[0]?.hlsManifestKey ?? null;
 

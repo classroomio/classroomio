@@ -10,6 +10,7 @@ import {
   deleteOrganizationSsoConfig,
   getOrganizationAuthPolicy,
   getOrganizationSsoConfig,
+  getOrganizationSsoConfigClaimingDomain,
   updateOrganizationAuthPolicy,
   updateOrganizationSsoConfig
 } from '@cio/db/queries/organization/sso';
@@ -66,6 +67,11 @@ export async function createSsoConnection(
   const existing = await getOrganizationSsoConfig(orgId);
   if (existing) {
     throw new AppError('Organization already has an SSO connection', ErrorCodes.CONFLICT, 409);
+  }
+
+  const domainClaim = await getOrganizationSsoConfigClaimingDomain(data.domain);
+  if (domainClaim) {
+    throw new AppError('This domain is already claimed by another organization', ErrorCodes.CONFLICT, 409);
   }
 
   const providerId = generateProviderId(orgId, data.provider);

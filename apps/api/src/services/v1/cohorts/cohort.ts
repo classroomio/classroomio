@@ -19,6 +19,7 @@ import {
   assertCohortBelongsToOrganization,
   assertCohortMemberOrOrgAdmin,
   assertCohortTeamMemberOrOrgAdmin,
+  assertOrgTeamMember,
   paginateInMemory,
   toPublicApiPagination
 } from '@api/services/v1/shared';
@@ -52,6 +53,7 @@ export async function createPublicApiCohortService(
   payload: TPublicApiCreateCohort
 ) {
   assertAutomationActor(actorId);
+  await assertOrgTeamMember(orgId, actorId);
 
   return createCohort(orgId, actorId, payload);
 }

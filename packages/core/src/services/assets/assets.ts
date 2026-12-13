@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto';
 import { AppError, ErrorCodes } from '@cio/utils/errors';
 import { assetReferencedByGlobalTemplate } from '@cio/db/queries/course';
 import { env } from '../../config/env';
@@ -35,6 +36,7 @@ import {
   finalizeHls1080Rendition,
   assetLocationsReferencedElsewhere,
   getAssetById,
+  getAssetTargetOrgId,
   getAssetStorageSummaryByOrg,
   listAssetsByOrg,
   listAssetsForExport,
@@ -54,6 +56,7 @@ import {
   generateUploadPresignedUrl,
   TRANSCRIPT_VTT_PRESIGN_SECONDS
 } from '../../utils/s3';
+import { isWellFormedFileKey } from '../../utils/upload';
 import { extractVimeoDetails, toCanonicalVimeoUrl, getYoutubeVideoId } from '@cio/utils';
 import { getS3Client, getStorageConfig } from '../../config/storage';
 import { enqueueAssetStorageCleanup, isRedisConfigured, type TAssetStorageCleanupPayload } from '@cio/jobs';
@@ -522,11 +525,21 @@ export async function createAssetFromUploadService(
   }
 }
 
+async function assertAttachTargetInOrg(orgId: string, input: TAssetAttach) {
+  const targetOrgId = await getAssetTargetOrgId(input.targetType, input.targetId);
+
+  if (targetOrgId !== orgId) {
+    throw new AppError('Attach target not found', ErrorCodes.VALIDATION_ERROR, 404);
+  }
+}
+
 export async function createAndAttachAssetService(orgId: string, profileId: string, input: TAssetCreateAndAttach) {
   try {
     if (input.attach.slotType === ACTIVITY_PACKAGE_SLOT) {
       throw new AppError('Attach a package through the activity service', ErrorCodes.VALIDATION_ERROR, 400);
     }
+
+    await assertAttachTargetInOrg(orgId, input.attach);
 
     const assetValues = buildAssetValues(orgId, profileId, input.asset);
     const usageValues = {
@@ -857,6 +870,8 @@ export async function attachAssetService(orgId: string, assetId: string, profile
       throw new AppError('Attach a package through the activity service', ErrorCodes.VALIDATION_ERROR, 400);
     }
 
+    await assertAttachTargetInOrg(orgId, input);
+
     const alreadyAttached = await assetUsageExistsForTarget(assetId, orgId, input.targetType, input.targetId);
     if (alreadyAttached) {
       throw new AppError('Asset is already attached to this target', ErrorCodes.ASSET_ALREADY_ATTACHED, 409);
@@ -1119,7 +1134,9 @@ export async function verifyHlsToken(token: string): Promise<VerifiedHlsToken | 
   const signature = token.slice(dot + 1);
 
   const expected = await hmacSha256(secret, payload);
-  if (expected !== signature) return null;
+  const expectedBytes = Buffer.from(expected);
+  const signatureBytes = Buffer.from(signature);
+  if (expectedBytes.length !== signatureBytes.length || !timingSafeEqual(expectedBytes, signatureBytes)) return null;
 
   try {
     const decoded = JSON.parse(Buffer.from(payload.replaceAll('-', '+').replaceAll('_', '/'), 'base64').toString());
@@ -1458,11 +1475,11 @@ export async function finalizeHlsAssetService(
 
     const config = getStorageConfig();
     const prefix = `${assetId}/`;
-    if (!data.manifestKey.startsWith(prefix)) {
+    if (!data.manifestKey.startsWith(prefix) || !isWellFormedFileKey(data.manifestKey)) {
       throw new AppError('Manifest key must live under the asset prefix', ErrorCodes.VALIDATION_ERROR, 400);
     }
 
-    if (data.audioKey && !data.audioKey.startsWith(prefix)) {
+    if (data.audioKey && (!data.audioKey.startsWith(prefix) || !isWellFormedFileKey(data.audioKey))) {
       throw new AppError('Audio key must live under the asset prefix', ErrorCodes.VALIDATION_ERROR, 400);
     }
 

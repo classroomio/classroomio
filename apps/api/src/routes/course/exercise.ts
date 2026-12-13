@@ -126,10 +126,12 @@ export const exerciseRouter = new Hono()
     exerciseInCourseMiddleware,
     async (c) => {
       try {
+        const courseId = c.req.param('courseId')!;
+        const exerciseId = c.req.param('exerciseId')!;
         const jobId = c.req.param('jobId')!;
         const pollCount = Number.parseInt(c.req.query('pollCount') ?? '0', 10) || 0;
 
-        const envelope = await getNotifyCourseExerciseStatusService(jobId, pollCount);
+        const envelope = await getNotifyCourseExerciseStatusService(courseId, exerciseId, jobId, pollCount);
         return c.json({ success: true, data: envelope }, 200);
       } catch (error) {
         return handleError(c, error, 'Failed to fetch notification status');

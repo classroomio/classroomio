@@ -78,6 +78,7 @@ interface Env {
 // eliminating the "third-party cookie" Lighthouse Best Practices deduction.
 const POSTHOG_INGEST_PREFIX = '/ingest';
 const POSTHOG_UPSTREAM = 'eu.i.posthog.com';
+const POSTHOG_FORWARDED_HEADERS = ['accept', 'content-type', 'content-encoding', 'user-agent'] as const;
 
 const PROXY_PREFIX = '/proxy';
 const AUTH_PREFIX = '/api/auth';
@@ -403,11 +404,23 @@ export default {
       phUrl.protocol = 'https:';
       phUrl.host = POSTHOG_UPSTREAM;
       phUrl.pathname = url.pathname.slice(POSTHOG_INGEST_PREFIX.length) || '/';
-      return fetch(phUrl.toString(), {
+      const phHeaders = new Headers();
+      for (const name of POSTHOG_FORWARDED_HEADERS) {
+        const value = request.headers.get(name);
+        if (value) phHeaders.set(name, value);
+      }
+      const phClientIp = request.headers.get('cf-connecting-ip');
+      if (phClientIp) phHeaders.set('x-forwarded-for', phClientIp);
+
+      const phResponse = await fetch(phUrl.toString(), {
         method: request.method,
-        headers: request.headers,
+        headers: phHeaders,
         body: request.body
       });
+      const phSafeResponse = new Response(phResponse.body, phResponse);
+      phSafeResponse.headers.delete('set-cookie');
+
+      return phSafeResponse;
     }
 
     const isProxiedApiCall = url.pathname === PROXY_PREFIX || url.pathname.startsWith(`${PROXY_PREFIX}/`);

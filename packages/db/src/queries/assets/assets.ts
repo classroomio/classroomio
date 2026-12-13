@@ -1237,3 +1237,53 @@ async function getScormVersionBytesByOrg(
 
 export type AssetRow = InferSelectModel<typeof schema.asset>;
 export type AssetUsageRow = InferSelectModel<typeof schema.assetUsage>;
+
+/**
+ * Resolves the organization that owns an asset attach target (lesson, exercise, question or activity).
+ * Returns null when the target does not exist or has no organization.
+ */
+export async function getAssetTargetOrgId(
+  targetType: 'lesson' | 'exercise' | 'question' | 'activity',
+  targetId: string,
+  dbClient: DbOrTxClient = db
+): Promise<string | null> {
+  try {
+    const courseTable = {
+      lesson: schema.lesson,
+      exercise: schema.exercise,
+      activity: schema.courseActivity,
+      question: null
+    }[targetType];
+
+    if (targetType === 'question') {
+      const questionId = Number(targetId);
+      if (!Number.isSafeInteger(questionId)) return null;
+
+      const [row] = await dbClient
+        .select({ organizationId: schema.group.organizationId })
+        .from(schema.question)
+        .innerJoin(schema.exercise, eq(schema.exercise.id, schema.question.exerciseId))
+        .innerJoin(schema.course, eq(schema.course.id, schema.exercise.courseId))
+        .innerJoin(schema.group, eq(schema.group.id, schema.course.groupId))
+        .where(eq(schema.question.id, questionId))
+        .limit(1);
+
+      return row?.organizationId ?? null;
+    }
+
+    if (!courseTable || !/^[0-9a-f-]{36}$/i.test(targetId)) return null;
+
+    const [row] = await dbClient
+      .select({ organizationId: schema.group.organizationId })
+      .from(courseTable)
+      .innerJoin(schema.course, eq(schema.course.id, courseTable.courseId))
+      .innerJoin(schema.group, eq(schema.group.id, schema.course.groupId))
+      .where(eq(courseTable.id, targetId))
+      .limit(1);
+
+    return row?.organizationId ?? null;
+  } catch (error) {
+    console.error('getAssetTargetOrgId error:', error);
+    throw new Error('Failed to resolve asset target organization');
+  }
+}

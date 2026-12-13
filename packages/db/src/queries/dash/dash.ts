@@ -165,7 +165,7 @@ export function getDashOrgStats(orgId: string) {
  * "most active day," not raw login volume.
  */
 export function getOrgStudentLoginsByDayOfWeek(orgId: string, days: number) {
-  const since = sql`CURRENT_DATE - ${sql.raw(`${days}`)}::int`;
+  const since = sql`CURRENT_DATE - ${days}::int`;
 
   return db
     .select({

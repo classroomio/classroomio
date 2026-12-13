@@ -52,6 +52,8 @@ export const orgTeamMemberMiddleware = async (c: Context, next: Next): Promise<v
       );
     }
 
+    c.set('orgId', orgId);
+
     await next();
   } catch (error) {
     console.error('Error in orgTeamMemberMiddleware:', error);

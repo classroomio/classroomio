@@ -406,7 +406,7 @@ export const v1CourseRouter = new Hono()
   .get(
     '/:courseId',
     describeRoute({
-      description: `Get a course; ${COURSE_TEAM_RULE}.`,
+      description: `Get a course; ${COURSE_TEAM_RULE}. group.members is empty unless the key holds course:member:read or public_api:*.`,
       tags: ['Courses'],
       responses: {
         200: jsonResponse('Course returned successfully', itemResponse(ZPublicApiCourseDetailResponse)),
@@ -421,7 +421,11 @@ export const v1CourseRouter = new Hono()
         const orgId = c.get('orgId')!;
         const actorId = c.get('actorId');
         const params = c.req.valid('param');
-        const course = await getCourseService(orgId, actorId, params);
+        const keyScopes = c.get('automationKey')?.scopes ?? [];
+        const includeMembers =
+          organizationApiKeyHasScopes(keyScopes, ['public_api:*']) ||
+          organizationApiKeyHasScopes(keyScopes, ['course:member:read']);
+        const course = await getCourseService(orgId, actorId, params, { includeMembers });
 
         return c.json(
           {

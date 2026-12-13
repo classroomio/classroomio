@@ -318,6 +318,18 @@ export async function generateVideoUploadPresignedUrl(
   return generateUploadPresignedUrl(fileKey, config.bucketVideos, contentType, contentLength);
 }
 
+/**
+ * Presigned PUT for a video, with content-type and content-length signed so the stored object keeps the checked type
+ * and size.
+ */
+export async function generateTypedVideoUploadPresignedUrl(
+  fileKey: string,
+  contentType: string,
+  contentLength: number
+): Promise<string> {
+  return signTypedUpload(getStorageConfig().bucketVideos, fileKey, contentType, contentLength);
+}
+
 /** Remove a video object, used to drop an upload that broke its declared size. */
 export async function deleteVideoObject(key: string): Promise<void> {
   const config = getStorageConfig();

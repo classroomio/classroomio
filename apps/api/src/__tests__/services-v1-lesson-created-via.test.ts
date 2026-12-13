@@ -7,6 +7,11 @@ const mocks = vi.hoisted(() => ({
   getCourseOrganizationId: vi.fn()
 }));
 
+vi.mock('@cio/db/queries/group', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@cio/db/queries/group')>()),
+  isCourseTeamMemberOrOrgAdmin: vi.fn().mockResolvedValue(true)
+}));
+
 vi.mock('@cio/core/services/lesson/lesson', () => ({
   createLesson: mocks.createLesson,
   updateLessonService: mocks.updateLessonService
@@ -22,6 +27,7 @@ vi.mock('@cio/db/queries/lesson', () => ({ getLessonById: mocks.getLessonById })
 vi.mock('@cio/db/queries/tag', () => ({ getCourseOrganizationId: mocks.getCourseOrganizationId }));
 vi.mock('@api/services/v1/lessons/videos', () => ({ resolveLessonVideos: vi.fn() }));
 
+import { isCourseTeamMemberOrOrgAdmin } from '@cio/db/queries/group';
 import { createPublicApiLessonService, updatePublicApiLessonService } from '@api/services/v1/lessons/lesson';
 
 const ORG_ID = '3f2504e0-4f89-11d3-9a0c-0305e82c3301';
@@ -56,6 +62,15 @@ describe('public API lesson writes', () => {
       expect.anything(),
       expect.objectContaining({ createdVia: expected })
     );
+  });
+
+  it('rejects lesson writes from an actor outside the course team', async () => {
+    vi.mocked(isCourseTeamMemberOrOrgAdmin).mockResolvedValueOnce(false);
+
+    await expect(
+      createPublicApiLessonService(ORG_ID, ACTOR_ID, { courseId: COURSE_ID } as never, { title: 'Intro' } as never)
+    ).rejects.toMatchObject({ statusCode: 403 });
+    expect(mocks.createLesson).not.toHaveBeenCalled();
   });
 
   it('does not expose the channel in the lesson it returns', async () => {

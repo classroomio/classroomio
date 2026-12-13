@@ -14,7 +14,7 @@ import {
 } from '../../utils/storage';
 import { errorMessage, throwIfCancelRequested } from '../../utils/cancel';
 import { getStorageConfig } from '../../config/storage';
-import { ffmpegProbeLuma, ffmpegRun } from '../../utils/ffmpeg';
+import { LOCAL_INPUT_PROTOCOL_ARGS, ffmpegProbeLuma, ffmpegRun } from '../../utils/ffmpeg';
 import { log } from '../../utils/logger';
 
 const STEP_KEY = 'generate-thumbnail';
@@ -73,6 +73,7 @@ async function extractFrame(
 ): Promise<void> {
   await ffmpegRun([
     '-y',
+    ...LOCAL_INPUT_PROTOCOL_ARGS,
     '-i',
     localPath,
     '-ss',

@@ -52,12 +52,8 @@ export class GenericUploader {
   async getPresignedUrl(file: File) {
     const result =
       this.uploadType === 'document'
-        ? await presignApi.getDocumentUploadUrl(
-            file?.name ?? '',
-            file?.type ?? '',
-            file.size > 0 ? file.size : undefined
-          )
-        : await presignApi.getVideoUploadUrl(file?.name ?? '', file?.type ?? '', file.size > 0 ? file.size : undefined);
+        ? await presignApi.getDocumentUploadUrl(file?.name ?? '', file?.type ?? '', file.size)
+        : await presignApi.getVideoUploadUrl(file?.name ?? '', file?.type ?? '', file.size);
 
     if (!result) {
       throw new Error('Failed to get presigned upload URL');
@@ -74,7 +70,7 @@ export class GenericUploader {
   async uploadFile(params: { url: string; file: File }) {
     await axios.put(params.url, params.file, {
       headers: {
-        'Content-Type': params.file.type
+        'Content-Type': params.file.type || 'application/octet-stream'
       },
       maxContentLength: Infinity,
       maxBodyLength: Infinity,

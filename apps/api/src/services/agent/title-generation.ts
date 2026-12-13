@@ -1,6 +1,6 @@
 import { generateText, generateObject } from 'ai';
 import { z } from 'zod';
-import { AIProvider, type AIProviderConfig, createModel } from '@cio/ai-assistant';
+import { AIProvider, type AIProviderConfig, type TokenUsage, createModel } from '@cio/ai-assistant';
 
 /**
  * Cheap models used specifically for title generation to minimize token cost.
@@ -11,6 +11,19 @@ const TITLE_MODELS: Record<AIProvider, string> = {
   [AIProvider.GOOGLE]: 'gemini-3.1-flash-lite',
   [AIProvider.MOONSHOT]: 'kimi-k2.6'
 };
+
+export interface GeneratedWithUsage<T> {
+  value: T;
+  usage: TokenUsage;
+  modelName: string;
+}
+
+function toTokenUsage(usage: { inputTokens?: number; outputTokens?: number }): TokenUsage {
+  const promptTokens = usage.inputTokens ?? 0;
+  const completionTokens = usage.outputTokens ?? 0;
+
+  return { promptTokens, completionTokens, totalTokens: promptTokens + completionTokens };
+}
 
 function createTitleModel(config: AIProviderConfig) {
   return createModel({ ...config, model: TITLE_MODELS[config.provider] });
@@ -23,7 +36,7 @@ function createTitleModel(config: AIProviderConfig) {
 export async function generateConversationTitle(
   firstMessageText: string,
   providerConfig: AIProviderConfig
-): Promise<string> {
+): Promise<GeneratedWithUsage<string>> {
   const model = createTitleModel(providerConfig);
 
   const systemPrompt =
@@ -32,7 +45,7 @@ export async function generateConversationTitle(
   const truncatedMessage = firstMessageText.slice(0, 1000);
 
   // Gemini 3.x counts thinking toward maxOutputTokens; disable thinking and allow headroom for the title text.
-  const { text } = await generateText(
+  const { text, usage } = await generateText(
     providerConfig.provider === AIProvider.GOOGLE
       ? {
           model,
@@ -53,7 +66,11 @@ export async function generateConversationTitle(
         }
   );
 
-  return text.trim().slice(0, 80);
+  return {
+    value: text.trim().slice(0, 80),
+    usage: toTokenUsage(usage),
+    modelName: TITLE_MODELS[providerConfig.provider]
+  };
 }
 
 const CourseMeta = z.object({
@@ -64,10 +81,10 @@ const CourseMeta = z.object({
 export async function generateCourseMeta(
   prompt: string,
   providerConfig: AIProviderConfig
-): Promise<{ title: string; description: string }> {
+): Promise<GeneratedWithUsage<{ title: string; description: string }>> {
   const model = createTitleModel(providerConfig);
 
-  const { object } = await generateObject({
+  const { object, usage } = await generateObject({
     model,
     schema: CourseMeta,
     system:
@@ -76,8 +93,10 @@ export async function generateCourseMeta(
     maxRetries: 0
   });
 
-  return {
+  const meta = {
     title: object.title.trim().slice(0, 100),
     description: object.description.trim().slice(0, 300)
   };
+
+  return { value: meta, usage: toTokenUsage(usage), modelName: TITLE_MODELS[providerConfig.provider] };
 }

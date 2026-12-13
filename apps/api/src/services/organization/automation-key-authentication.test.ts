@@ -56,10 +56,18 @@ describe('authenticateOrganizationApiKeyService', () => {
     await expect(authenticateOrganizationApiKeyService('cio_api_secret')).rejects.toMatchObject({ statusCode: 403 });
   });
 
-  it('does not apply the public API plan gate to other key types', async () => {
-    mocks.getKey.mockResolvedValue({ ...baseKey, type: 'zapier' });
+  it('applies the public API plan gate to a legacy key that holds public_api scopes', async () => {
+    mocks.getKey.mockResolvedValue({ ...baseKey, type: 'zapier', scopes: ['public_api:*'] });
 
     await authenticateOrganizationApiKeyService('cio_zapier_secret');
+
+    expect(mocks.assertPublicApiAllowed).toHaveBeenCalledWith('org-1');
+  });
+
+  it('does not apply the public API plan gate to keys without public_api scopes', async () => {
+    mocks.getKey.mockResolvedValue({ ...baseKey, type: 'mcp', scopes: ['mcp:*'] });
+
+    await authenticateOrganizationApiKeyService('cio_mcp_secret');
 
     expect(mocks.assertPublicApiAllowed).not.toHaveBeenCalled();
   });

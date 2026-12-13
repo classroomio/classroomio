@@ -38,7 +38,7 @@ export async function uploadMediaFile(
 
 async function putToPresignedUrl(url: string, file: File, options: MediaFileTransferOptions): Promise<void> {
   await axios.put(url, file, {
-    headers: { 'Content-Type': file.type },
+    headers: { 'Content-Type': file.type || 'application/octet-stream' },
     maxContentLength: Infinity,
     maxBodyLength: Infinity,
     signal: options.signal,

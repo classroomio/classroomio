@@ -1,6 +1,7 @@
 import * as z from 'zod';
 
 import { defineEmail } from '../send';
+import { escapeHtml } from '../utils/functions/email-helpers';
 import { getDefaultTemplate } from '../templates';
 import { ZEmailBranding } from '../core/branding';
 
@@ -16,7 +17,7 @@ export const teacherStudentJoinedEmail = defineEmail({
   render: (fields) => {
     const content = `
       <p>Hi amazing tutor,</p>
-      <p>Congratulations 🎉, a new student: <strong>${fields.studentName} (${fields.studentEmail})</strong> has joined a course you are teaching: ${fields.courseName}</p>
+      <p>Congratulations 🎉, a new student: <strong>${escapeHtml(fields.studentName)} (${escapeHtml(fields.studentEmail)})</strong> has joined a course you are teaching: ${escapeHtml(fields.courseName)}</p>
       <p>We hope they have a great experience learning from the best (YOU).</p>
       <p>If you run into any issues, please don't fail to reach out to us, we'd love to make your teaching experience as easy as possible.</p>
     `;

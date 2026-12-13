@@ -4,8 +4,13 @@ import { AppError } from '@api/utils/errors';
 import { ErrorCodes } from '@cio/utils/constants';
 import { getChatConversation, saveChatMessages } from '@api/services/agent/chat-history';
 import { summarizeConversation, type SummarizeOptions } from '@cio/core/services/agent/summarize';
+import { assertAuxiliaryLlmAllowed, recordAuxiliaryLlmUsage } from '@api/services/agent/aux-usage';
 
-export async function compactConversation(conversationId: string, userId: string): Promise<{ messages: unknown[] }> {
+export async function compactConversation(
+  conversationId: string,
+  userId: string,
+  orgId: string
+): Promise<{ messages: unknown[] }> {
   const conversation = await getChatConversation(conversationId, userId);
 
   if (!conversation) {
@@ -18,7 +23,13 @@ export async function compactConversation(conversationId: string, userId: string
     throw new AppError('No messages to compact', ErrorCodes.NO_MESSAGES_TO_COMPACT, 400);
   }
 
-  const summary = await summarizeConversation({ messages: storedMessages as SummarizeOptions['messages'] });
+  await assertAuxiliaryLlmAllowed(orgId);
+
+  const summary = await summarizeConversation({
+    messages: storedMessages as SummarizeOptions['messages'],
+    onUsage: (usage, modelName) =>
+      recordAuxiliaryLlmUsage({ orgId, userId, courseId: conversation.courseId }, usage, modelName)
+  });
 
   const seed = {
     id: randomUUID(),

@@ -26,6 +26,16 @@ export function sanitizeHtml(html: string): string {
   return sanitized;
 }
 
+function hasScriptScheme(value: string): boolean {
+  const decoded = value
+    .replace(/&#x([0-9a-f]+);?/gi, (_, hex: string) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);?/g, (_, dec: string) => String.fromCodePoint(parseInt(dec, 10)))
+    .replace(/&(tab|newline|colon);?/gi, (_, entity: string) => (entity.toLowerCase() === 'colon' ? ':' : ''))
+    .replace(/[\u0000-\u0020]/g, '');
+
+  return /^(javascript|vbscript|data:text\/html)/i.test(decoded);
+}
+
 /**
  * Fallback sanitization for server-side rendering
  */
@@ -52,9 +62,13 @@ function fallbackSanitize(html: string): string {
   // unrelated text content, including closing tags, which produces unclosed
   // elements that the browser's adoption-agency parser then re-opens on every
   // sibling. See: lesson body containing `response = httpClient.fetch(url);`.
-  html = html.replace(/\s+on\w+\s*=\s*"[^"]*"/gi, '');
-  html = html.replace(/\s+on\w+\s*=\s*'[^']*'/gi, '');
-  html = html.replace(/\s+on\w+\s*=\s*[^\s"'>]+/gi, '');
+  html = html.replace(/[\s/]+on\w+\s*=\s*"[^"]*"/gi, '');
+  html = html.replace(/[\s/]+on\w+\s*=\s*'[^']*'/gi, '');
+  html = html.replace(/[\s/]+on\w+\s*=\s*[^\s"'>]+/gi, '');
+
+  html = html.replace(/\b(href|src|xlink:href|action|formaction)\s*=\s*(["'])(.*?)\2/gi, (match, name, quote, value) =>
+    hasScriptScheme(value) ? `${name}=${quote}${quote}` : match
+  );
 
   // Remove data: protocol for script execution
   html = html.replace(/\bdata:\s*text\/html/gi, 'data:text/plain');

@@ -7,6 +7,11 @@ const mocks = vi.hoisted(() => ({
   getCourseOrganizationId: vi.fn()
 }));
 
+vi.mock('@cio/db/queries/group', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@cio/db/queries/group')>()),
+  isCourseTeamMemberOrOrgAdmin: vi.fn().mockResolvedValue(true)
+}));
+
 vi.mock('@cio/core/services/lesson/lesson', () => ({
   createLesson: mocks.createLesson,
   updateLessonService: mocks.updateLessonService

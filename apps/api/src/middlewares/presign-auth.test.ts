@@ -164,6 +164,51 @@ describe('presign authorization helpers', () => {
       expect(response.status).toBe(403);
     });
 
+    it('rejects another organization HLS object keyed under a nested asset prefix', async () => {
+      mocks.assetOwners.mockResolvedValue(new Map([[ASSET_ID, OTHER_ORG_ID]]));
+      const app = buildApp({ [ORG_ID]: ROLE.ADMIN });
+      const response = await post(app, '/video/download', {
+        keys: [`${ASSET_ID}/hls/master.m3u8`, `${ASSET_ID}/p1080/seg_00001.ts`]
+      });
+
+      expect(response.status).toBe(403);
+    });
+
+    it('lets the owning organization download its nested HLS keys', async () => {
+      mocks.assetOwners.mockResolvedValue(new Map([[ASSET_ID, ORG_ID]]));
+      const app = buildApp({ [ORG_ID]: ROLE.STUDENT });
+      const response = await post(app, '/video/download', { keys: [`${ASSET_ID}/hls/master.m3u8`] });
+
+      expect(response.status).toBe(200);
+    });
+
+    it('rejects a nested key whose prefix is not an asset or an organization the caller is in', async () => {
+      const app = buildApp({ [ORG_ID]: ROLE.ADMIN });
+      const response = await post(app, '/video/download', { keys: [`${ASSET_ID}/hls/master.m3u8`] });
+
+      expect(response.status).toBe(403);
+    });
+
+    it('rejects nested keys that carry no owner prefix', async () => {
+      const app = buildApp({ [ORG_ID]: ROLE.ADMIN });
+      const response = await post(app, '/video/download', { keys: ['someone/hls/master.m3u8'] });
+
+      expect(response.status).toBe(403);
+    });
+
+    it.each([
+      `${ORG_ID}/../${OTHER_ORG_ID}/secret.mp4`,
+      `${ORG_ID}/./x.mp4`,
+      `${ORG_ID}//x.mp4`,
+      `${ORG_ID}\\..\\x.mp4`,
+      `/${ORG_ID}/x.mp4`
+    ])('rejects the normalization trick %s', async (key) => {
+      const app = buildApp({ [ORG_ID]: ROLE.ADMIN });
+      const response = await post(app, '/video/download', { keys: [key] });
+
+      expect(response.status).toBe(403);
+    });
+
     it('rejects an unclaimed prefixed key that names another organization', async () => {
       const app = buildApp({ [ORG_ID]: ROLE.ADMIN });
       const response = await post(app, '/video/download', { keys: [`${OTHER_ORG_ID}/unclaimed.mp4`] });

@@ -26,7 +26,6 @@ import {
   type TPublicApiCreateCourseExercise,
   type TPublicApiUpdateCourseExercise
 } from '@cio/utils/validation/public-api';
-import { JOB_NAMES, QUEUE_NAMES, getQueueJobMeta } from '@cio/jobs';
 import {
   getNotifyCourseExerciseStatusService,
   notifyCourseExerciseService
@@ -596,19 +595,6 @@ export async function notifyCourseExerciseStudentsService(
   return notifyCourseExerciseService(params.courseId, params.exerciseId);
 }
 
-/** Throws 404 unless the job is this exercise's notification. */
-async function assertNotifyJobBelongsToExercise(params: TPublicApiCourseExerciseNotifyParam) {
-  const job = await getQueueJobMeta(QUEUE_NAMES.notifications, params.jobId);
-  if (
-    !job ||
-    job.name !== JOB_NAMES.notifications.notifyCourseExercise ||
-    job.data.courseId !== params.courseId ||
-    job.data.exerciseId !== params.exerciseId
-  ) {
-    throw new AppError('Notification job not found', ErrorCodes.NOT_FOUND, 404);
-  }
-}
-
 export async function getCourseExerciseNotifyStatusService(
   orgId: string,
   actorId: string | null,
@@ -618,9 +604,12 @@ export async function getCourseExerciseNotifyStatusService(
   await assertCourseTeamAccess(orgId, actorId, params.courseId);
   await assertExerciseBelongsToCourse(params.courseId, params.exerciseId);
 
-  await assertNotifyJobBelongsToExercise(params);
-
-  const envelope = await getNotifyCourseExerciseStatusService(params.jobId, query.pollCount);
+  const envelope = await getNotifyCourseExerciseStatusService(
+    params.courseId,
+    params.exerciseId,
+    params.jobId,
+    query.pollCount
+  );
 
   return {
     jobId: envelope.job.id,

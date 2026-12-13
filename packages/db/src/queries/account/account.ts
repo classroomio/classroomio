@@ -164,6 +164,21 @@ export async function setSecondariesReadOnlyUntil(primaryOrgId: string, until: D
   }
 }
 
+export async function isOrganizationReadOnly(orgId: string): Promise<boolean> {
+  try {
+    const [row] = await db
+      .select({ readOnlyUntil: schema.organization.readOnlyUntil })
+      .from(schema.organization)
+      .where(eq(schema.organization.id, orgId))
+      .limit(1);
+
+    return !!row?.readOnlyUntil && new Date(row.readOnlyUntil) > new Date();
+  } catch (error) {
+    console.error('isOrganizationReadOnly error:', error);
+    throw new Error('Failed to read workspace read-only state');
+  }
+}
+
 export async function clearSecondariesReadOnly(primaryOrgId: string): Promise<number> {
   try {
     const result = await db

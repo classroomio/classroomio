@@ -228,7 +228,9 @@ export async function authenticateOrganizationApiKeyService(rawSecret: string): 
     throw new AppError('Organization API key owner is no longer an admin', ErrorCodes.UNAUTHORIZED, 401);
   }
 
-  if (key.type === 'api') {
+  const holdsPublicApiScope =
+    key.type === 'api' || key.type === 'zapier' || (key.scopes ?? []).some((scope) => scope.startsWith('public_api:'));
+  if (holdsPublicApiScope) {
     await assertPublicApiAllowed(key.organizationId);
   }
 

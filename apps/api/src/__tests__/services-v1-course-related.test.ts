@@ -6,7 +6,10 @@ vi.mock('@cio/db/queries/tag', () => ({
   getCourseTagsForOrganization: vi.fn(),
   getRelatedCourses: vi.fn()
 }));
-vi.mock('@cio/db/queries/organization', () => ({ getOrganizationMemberIdByOrgAndProfile: vi.fn() }));
+vi.mock('@cio/db/queries/organization', () => ({
+  getOrganizationMemberIdByOrgAndProfile: vi.fn(),
+  listActiveOrganizationRoles: vi.fn().mockResolvedValue([{}])
+}));
 vi.mock('@cio/db/queries/course', () => ({ getCourseById: vi.fn(), isCourseSlugTaken: vi.fn() }));
 vi.mock('@cio/db/queries/group', () => ({ isCourseTeamMemberOrOrgAdmin: vi.fn() }));
 vi.mock('@cio/core/services/course/course', () => ({ getCourse: vi.fn() }));
@@ -23,7 +26,7 @@ import {
   getCourseTagsForOrganization,
   getRelatedCourses
 } from '@cio/db/queries/tag';
-import { getOrganizationMemberIdByOrgAndProfile } from '@cio/db/queries/organization';
+import { getOrganizationMemberIdByOrgAndProfile, listActiveOrganizationRoles } from '@cio/db/queries/organization';
 import { getCourse } from '@cio/core/services/course/course';
 import { isCourseTeamMemberOrOrgAdmin } from '@cio/db/queries/group';
 import { getCourseService, listRelatedCoursesService } from '@api/services/v1/courses/course';
@@ -42,6 +45,7 @@ beforeEach(() => {
   vi.mocked(getCourseOrganizationId).mockResolvedValue(ORG_ID);
   vi.mocked(isCourseTeamMemberOrOrgAdmin).mockResolvedValue(true);
   vi.mocked(getOrganizationMemberIdByOrgAndProfile).mockResolvedValue('org-member-1' as never);
+  vi.mocked(listActiveOrganizationRoles).mockResolvedValue([{}] as never);
   vi.mocked(getCourseTagsForOrganization).mockResolvedValue([tag('a'), tag('b')] as never);
   vi.mocked(getRelatedCourses).mockResolvedValue([relatedRow('course-2')]);
   vi.mocked(getCourseTagsByCourseIdsForOrganization).mockResolvedValue({ 'course-2': [preview('a'), preview('z')] });

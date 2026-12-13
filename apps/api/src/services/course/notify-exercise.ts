@@ -3,7 +3,14 @@ import { getCourseById, getCourseWithOrgData } from '@cio/db/queries/course';
 import { getExerciseById } from '@cio/db/queries/exercise';
 import { getDashboardBaseUrl } from '@cio/core/config/dashboard-url';
 import { buildEmailFromName, buildEmailBranding } from '@cio/email';
-import { QUEUE_NAMES, enqueueNotifyCourseExercise, getQueueJobEnvelope, type JobEnvelope } from '@cio/jobs';
+import {
+  QUEUE_NAMES,
+  enqueueNotifyCourseExercise,
+  JOB_NAMES,
+  getQueueJobEnvelope,
+  getQueueJobMeta,
+  type JobEnvelope
+} from '@cio/jobs';
 
 const NOTIFY_DOMAIN = 'notify-course-exercise';
 
@@ -79,9 +86,24 @@ export async function notifyCourseExerciseService(courseId: string, exerciseId: 
 
 /**
  * Read the status of a notify job (BullMQ-backed envelope). Throws 404 if the
- * job is gone (retention swept it).
+ * job is gone (retention swept it) or was not queued for this course and exercise.
  */
-export async function getNotifyCourseExerciseStatusService(jobId: string, pollCount = 0): Promise<JobEnvelope> {
+export async function getNotifyCourseExerciseStatusService(
+  courseId: string,
+  exerciseId: string,
+  jobId: string,
+  pollCount = 0
+): Promise<JobEnvelope> {
+  const job = await getQueueJobMeta(QUEUE_NAMES.notifications, jobId);
+  const isOwnJob =
+    job?.name === JOB_NAMES.notifications.notifyCourseExercise &&
+    job.data.courseId === courseId &&
+    job.data.exerciseId === exerciseId;
+
+  if (!isOwnJob) {
+    throw new AppError('Notification job not found', ErrorCodes.NOT_FOUND, 404);
+  }
+
   const envelope = await getQueueJobEnvelope(QUEUE_NAMES.notifications, jobId, NOTIFY_DOMAIN, pollCount);
 
   if (!envelope) {

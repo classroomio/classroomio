@@ -1,6 +1,7 @@
 import * as z from 'zod';
 
 import { defineEmail } from '../send';
+import { escapeHtml } from '../utils/functions/email-helpers';
 import { getDefaultTemplate } from '../templates';
 import { ZEmailBranding } from '../core/branding';
 
@@ -21,10 +22,10 @@ export const studentLearningPathWelcomeEmail = defineEmail({
       ? fields.customMessage
       : `
       <p>Hi there,</p>
-      <p>You now have access to <strong>${fields.learningPathName}</strong> in <strong>${fields.orgName}</strong>.</p>
+      <p>You now have access to <strong>${escapeHtml(fields.learningPathName)}</strong> in <strong>${escapeHtml(fields.orgName)}</strong>.</p>
       <p>If you run into any issues, reach out to your instructor(s).</p>
       <p>Cheers,</p>
-      <p>${fields.orgName}</p>
+      <p>${escapeHtml(fields.orgName)}</p>
     `;
 
     const content = `

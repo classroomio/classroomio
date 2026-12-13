@@ -1,6 +1,6 @@
 import * as schema from '@db/schema';
 
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { db, type DbOrTxClient } from '@db/drizzle';
 import type { TInviteLink, TNewInviteLink } from '@db/types';
 
@@ -291,17 +291,5 @@ export async function incrementInviteLinkJoinCount(dbClient: DbOrTxClient, invit
     throw new Error(
       `Failed to increment invite link join count: ${error instanceof Error ? error.message : 'Unknown error'}`
     );
-  }
-}
-
-export async function listOrganizationInviteLinks(organizationId: string): Promise<TInviteLink[]> {
-  try {
-    return await db
-      .select()
-      .from(schema.inviteLink)
-      .where(and(eq(schema.inviteLink.organizationId, organizationId), isNull(schema.inviteLink.revokedAt)));
-  } catch (error) {
-    console.error('listOrganizationInviteLinks error:', error);
-    throw new Error(`Failed to list invite links: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }

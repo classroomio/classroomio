@@ -191,7 +191,62 @@ async function extractPdfText(buffer: Buffer): Promise<{ text: string; pageCount
   return { text: result.text, pageCount: result.numpages };
 }
 
+const MAX_ZIP_ENTRIES = 2_000;
+const MAX_ZIP_INFLATED_BYTES = 64 * 1024 * 1024;
+
+type ZipEntryStream = {
+  on(event: 'data', handler: (chunk: Uint8Array) => void): ZipEntryStream;
+  on(event: 'end', handler: () => void): ZipEntryStream;
+  on(event: 'error', handler: (error: Error) => void): ZipEntryStream;
+  pause(): ZipEntryStream;
+  resume(): ZipEntryStream;
+};
+
+/**
+ * Inflates every entry of a zip-based document as a stream, counting bytes without retaining them.
+ * Throws when the archive has too many entries or inflates past the total cap, so the later
+ * in-memory extraction only ever sees archives within bounds.
+ */
+export async function assertZipWithinBounds(buffer: Buffer): Promise<void> {
+  const JSZip = (await import('jszip')).default;
+  const zip = await JSZip.loadAsync(buffer);
+  const entries = Object.values(zip.files).filter((entry) => !entry.dir);
+
+  if (entries.length > MAX_ZIP_ENTRIES) {
+    throw new Error('Archive has too many entries');
+  }
+
+  let inflatedBytes = 0;
+
+  for (const entry of entries) {
+    await new Promise<void>((resolve, reject) => {
+      const stream = (entry as unknown as { internalStream(type: 'uint8array'): ZipEntryStream }).internalStream(
+        'uint8array'
+      );
+
+      stream
+        .on('data', (chunk) => {
+          inflatedBytes += chunk.length;
+
+          if (inflatedBytes > MAX_ZIP_INFLATED_BYTES) {
+            stream.pause();
+            reject(new Error('Archive inflates beyond the allowed size'));
+          }
+        })
+        .on('error', reject)
+        .on('end', resolve)
+        .resume();
+    });
+  }
+}
+
 async function extractDocxText(buffer: Buffer): Promise<string> {
+  try {
+    await assertZipWithinBounds(buffer);
+  } catch {
+    throw new AppError('Failed to parse DOCX file', 'DOCX_PARSE_ERROR', 422);
+  }
+
   const mammoth = await import('mammoth');
   const result = await mammoth.extractRawText({ buffer });
 
@@ -201,6 +256,8 @@ async function extractDocxText(buffer: Buffer): Promise<string> {
 async function extractOdtText(buffer: Buffer): Promise<string> {
   try {
     const JSZip = (await import('jszip')).default;
+    await assertZipWithinBounds(buffer);
+
     const zip = await JSZip.loadAsync(buffer);
 
     const contentFile = zip.files['content.xml'];
@@ -229,6 +286,8 @@ async function extractPptxText(buffer: Buffer): Promise<{ text: string; pageCoun
   // For now, try to use officegen or a basic XML extraction
   try {
     const JSZip = (await import('jszip')).default;
+    await assertZipWithinBounds(buffer);
+
     const zip = await JSZip.loadAsync(buffer);
 
     const slideTexts: string[] = [];

@@ -17,6 +17,8 @@ export const FFPROBE_BIN = process.env.FFPROBE_PATH ?? 'ffprobe';
 /** Cap subprocess stdout/stderr so a runaway log can't blow up the worker. */
 const MAX_OUTPUT_BYTES = 16 * 1024 * 1024;
 
+export const LOCAL_INPUT_PROTOCOL_ARGS = ['-protocol_whitelist', 'file'] as const;
+
 export interface FfprobeStream {
   codec_type?: 'video' | 'audio' | 'subtitle' | 'data';
   codec_name?: string;
@@ -42,7 +44,16 @@ export interface FfprobeData {
  * `fluent-ffmpeg.ffprobe()` but without the deprecated wrapper.
  */
 export async function ffprobeJson(localPath: string): Promise<FfprobeData> {
-  const args = ['-v', 'error', '-print_format', 'json', '-show_format', '-show_streams', localPath];
+  const args = [
+    ...LOCAL_INPUT_PROTOCOL_ARGS,
+    '-v',
+    'error',
+    '-print_format',
+    'json',
+    '-show_format',
+    '-show_streams',
+    localPath
+  ];
   try {
     const { stdout } = await execFileAsync(FFPROBE_BIN, args, { maxBuffer: MAX_OUTPUT_BYTES });
     return JSON.parse(stdout) as FfprobeData;
@@ -112,6 +123,7 @@ export async function ffmpegProbeLuma(filePath: string): Promise<number> {
   const args = [
     '-hide_banner',
     '-nostats',
+    ...LOCAL_INPUT_PROTOCOL_ARGS,
     '-i',
     filePath,
     '-vf',

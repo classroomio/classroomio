@@ -370,8 +370,9 @@ async function requireLinkedCourse(courseId: string, orgId: string, client: DbOr
 
   const [template] = await getCourseById(course.templateId, client);
   const templateOrgId = template ? await getCourseOrganizationId(template.id, client) : null;
-  if (template && templateOrgId) {
-    const allowed = canReadLinkedTemplate(template, templateOrgId, orgId, env.PLATFORM_TEMPLATES_ORG_ID);
+  if (template) {
+    const allowed =
+      !!templateOrgId && canReadLinkedTemplate(template, templateOrgId, orgId, env.PLATFORM_TEMPLATES_ORG_ID);
     if (!allowed) {
       throw new AppError('Template not found', ErrorCodes.COURSE_NOT_FOUND, 404);
     }

@@ -16,12 +16,14 @@ import { isCourseTeamMemberOrOrgAdmin } from '@cio/db/queries/group';
 import { getCourseOrganizationId } from '@cio/db/queries/tag';
 import type { TAiAgentRun, TAiAgentRunEvent, TAiAgentRunStatus, TAiAgentRunStep } from '@cio/db/types';
 import { QUEUE_NAMES, enqueueAgentCourseGenerationRun, getQueue, isRedisConfigured, toJobId } from '@cio/jobs';
+import { assertAgentRunSpendAllowed, resolveAgentModelId } from '@cio/core/services/agent/model-entitlement';
 import { AppError } from '@api/utils/errors';
 
 const ACTIVE_RUN_STATUSES = new Set<TAiAgentRunStatus>(['queued', 'running', 'waiting_for_input', 'paused']);
 const PAUSABLE_RUN_STATUSES: TAiAgentRunStatus[] = ['queued', 'running', 'waiting_for_input'];
 const RESUME_TRANSITION_STATUSES: TAiAgentRunStatus[] = ['paused', 'waiting_for_input'];
 const QUEUE_HEALTH_TIMEOUT_MS = 2_000;
+const RESERVED_CURSOR_KEYS = ['bullmq', 'bullmqJobId', 'workerRound', 'pauseReason', 'finishReason', 'finalText'];
 
 export interface CreateAgentRunStateInput {
   orgId: string;
@@ -102,6 +104,35 @@ async function getOwnedAgentRun(runId: string, userId: string, orgId: string): P
   }
 
   return run;
+}
+
+async function getAuthorizedAgentRun(runId: string, userId: string, orgId: string): Promise<TAiAgentRun> {
+  const run = await getOwnedAgentRun(runId, userId, orgId);
+
+  await assertCourseRunAccess(run.courseId, userId, orgId);
+
+  return run;
+}
+
+async function assertRunMaySpend(run: TAiAgentRun): Promise<void> {
+  const modelId = resolveAgentModelId(run.executionCursor.modelId);
+
+  await assertAgentRunSpendAllowed(run.orgId, modelId);
+}
+
+function buildClientExecutionCursor(
+  clientCursor: Record<string, unknown> | undefined,
+  modelId: string
+): Record<string, unknown> {
+  const cursor = { ...(clientCursor ?? {}) };
+
+  for (const key of RESERVED_CURSOR_KEYS) {
+    delete cursor[key];
+  }
+
+  cursor.modelId = modelId;
+
+  return cursor;
 }
 
 async function buildAgentRunDetail(run: TAiAgentRun): Promise<AgentRunDetail> {
@@ -368,10 +399,12 @@ export async function createAgentRunState(input: CreateAgentRunStateInput): Prom
   await assertCourseRunAccess(input.courseId, input.userId, input.orgId);
   await assertConversationBelongsToCourse(input.conversationId, input.courseId, input.userId);
 
-  const executionCursor = {
-    ...(input.executionCursor ?? {}),
-    ...(input.modelId ? { modelId: input.modelId } : {})
-  };
+  const requestedModelId = input.modelId ?? input.executionCursor?.modelId;
+  const modelId = resolveAgentModelId(requestedModelId);
+
+  await assertAgentRunSpendAllowed(input.orgId, modelId);
+
+  const executionCursor = buildClientExecutionCursor(input.executionCursor, modelId);
 
   const run = await createAgentRun({
     orgId: input.orgId,
@@ -493,13 +526,14 @@ export async function pauseAgentRunState(runId: string, userId: string, orgId: s
 }
 
 export async function resumeAgentRunState(runId: string, userId: string, orgId: string): Promise<AgentRunDetail> {
-  const run = await getOwnedAgentRun(runId, userId, orgId);
+  const run = await getAuthorizedAgentRun(runId, userId, orgId);
 
   if (run.status === 'running') {
     return buildAgentRunDetail(run);
   }
 
   if (run.status === 'queued') {
+    await assertRunMaySpend(run);
     await removeQueuedBullmqJob(run);
 
     const enqueuedRun = await enqueueAgentRun(run, 'resumed', getExecutionKey(run));
@@ -518,6 +552,8 @@ export async function resumeAgentRunState(runId: string, userId: string, orgId: 
   if (run.status === 'failed') {
     throw new AppError('Failed course generation must be retried', 'AGENT_RUN_RETRY_REQUIRED', 409);
   }
+
+  await assertRunMaySpend(run);
 
   const executionKey = randomUUID();
   const updatedRun = await updateAgentRun({
@@ -555,7 +591,7 @@ export async function resumeAgentRunState(runId: string, userId: string, orgId: 
 }
 
 export async function retryAgentRunState(runId: string, userId: string, orgId: string): Promise<AgentRunDetail> {
-  const run = await getOwnedAgentRun(runId, userId, orgId);
+  const run = await getAuthorizedAgentRun(runId, userId, orgId);
 
   if (ACTIVE_RUN_STATUSES.has(run.status)) {
     return buildAgentRunDetail(run);
@@ -568,6 +604,8 @@ export async function retryAgentRunState(runId: string, userId: string, orgId: s
   if (run.attempt >= run.maxAttempts) {
     throw new AppError('Course generation has reached its retry limit', 'AGENT_RUN_RETRY_LIMIT_REACHED', 409);
   }
+
+  await assertRunMaySpend(run);
 
   const executionKey = randomUUID();
   const updatedRun = await updateAgentRun({
@@ -612,7 +650,7 @@ export async function appendAgentRunInstructionState(
   orgId: string,
   text: string
 ): Promise<AgentRunDetail> {
-  const run = await getOwnedAgentRun(runId, userId, orgId);
+  const run = await getAuthorizedAgentRun(runId, userId, orgId);
 
   if (!ACTIVE_RUN_STATUSES.has(run.status) && run.status !== 'failed') {
     throw new AppError('Course generation is no longer accepting instructions', 'AGENT_RUN_NOT_ACCEPTING_INPUT', 409);

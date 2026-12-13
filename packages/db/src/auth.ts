@@ -1,7 +1,7 @@
 import * as CONSTANTS from './constants';
 import * as schema from '@db/schema';
 
-import { admin, anonymous } from 'better-auth/plugins';
+import { admin } from 'better-auth/plugins';
 import {
   sendChangeEmailConfirmation,
   retryPendingWelcomeEmail,
@@ -10,6 +10,7 @@ import {
 } from './auth/email-verification';
 
 import { betterAuth } from 'better-auth/minimal';
+import { emailPasswordSignInGuard, googleSignInGuard } from './auth/hooks/sign-in-method-guard';
 import { createProfileHook } from './auth/hooks/create-profile';
 import { customSession } from 'better-auth/plugins/custom-session';
 import { db } from '@db/drizzle';
@@ -114,6 +115,10 @@ const authInstance = betterAuth({
       maxAge: 60 * 60 // 1 hour
     }
   },
+  hooks: {
+    before: emailPasswordSignInGuard,
+    after: googleSignInGuard
+  },
   databaseHooks: {
     user: {
       create: {
@@ -148,7 +153,6 @@ const authInstance = betterAuth({
   },
   plugins: [
     admin(),
-    anonymous(),
     sso({
       // OIDC providers are registered dynamically per organization
       // via the admin API (auth.api.registerSSOProvider)
@@ -159,7 +163,6 @@ const authInstance = betterAuth({
     ...buildOAuthPlugins(),
     // Attaches the user's org memberships ({ [orgId]: roleId }) to the session
     // so org-scoped middlewares can authorize without a per-request DB query.
-    // Refreshes when the session cookie cache expires (see session.cookieCache.maxAge).
     customSession(async ({ user, session }) => {
       let orgRoles: Record<string, number> = {};
       try {

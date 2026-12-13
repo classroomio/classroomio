@@ -17,6 +17,7 @@ import {
 import { ensureProgramCourseAccess } from '@cio/core/services/course/course';
 import {
   getOrganizationMemberIdByOrgAndProfile,
+  listActiveOrganizationRoles,
   getOrganizationMemberRoleId,
   getOrganizationMembersByNormalizedEmails,
   getUserOrgRolesMap
@@ -122,6 +123,16 @@ export async function assertProfileBelongsToOrganization(orgId: string, profileI
   const memberId = await getOrganizationMemberIdByOrgAndProfile(orgId, profileId);
   if (!memberId) {
     throw new AppError('Profile not found', ErrorCodes.PROFILE_NOT_FOUND, 404);
+  }
+
+  const activeMembers = await listActiveOrganizationRoles(orgId, [profileId]);
+  if (activeMembers.length === 0) {
+    throw new AppError(
+      'This profile belongs to an archived organization member. Restore them in the dashboard before adding them to a course',
+      ErrorCodes.ORG_MEMBER_ARCHIVED,
+      409,
+      'profileId'
+    );
   }
 }
 

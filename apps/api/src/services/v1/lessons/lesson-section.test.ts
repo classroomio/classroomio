@@ -16,6 +16,7 @@ vi.mock('@cio/db/queries/lesson', () => ({ getLessonById: vi.fn() }));
 vi.mock('@cio/db/queries/tag', () => ({ getCourseOrganizationId: mocks.getCourseOrganizationId }));
 vi.mock('@api/services/v1/shared', () => ({
   assertAutomationActor: vi.fn(),
+  assertCourseTeamAccess: vi.fn(),
   assertSectionInCourse: mocks.assertSectionInCourse
 }));
 vi.mock('./videos', () => ({ resolveLessonVideos: vi.fn() }));

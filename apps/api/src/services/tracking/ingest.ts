@@ -1,4 +1,4 @@
-import { insertPageEvents } from '@cio/db/queries/tracking';
+import { insertPageEvents, selectTrackableScopes } from '@cio/db/queries/tracking';
 import type { TIngestBatch, TTrackEvent } from '@cio/utils/validation/dash';
 
 type EnrichmentContext = {
@@ -24,12 +24,23 @@ function clampCountry(raw: string | null): string | null {
 }
 
 export async function ingestEventBatch(batch: TIngestBatch, ctx: EnrichmentContext) {
-  const occurredAtFallback = new Date().toISOString();
+  const occurredAt = new Date().toISOString();
   const country = clampCountry(ctx.country);
   const deviceType = deriveDeviceType(ctx.userAgent);
 
-  const rows = batch.events.map((event: TTrackEvent) => ({
-    occurredAt: event.occurredAt ?? occurredAtFallback,
+  const orgIds = [...new Set(batch.events.map((event) => event.orgId).filter((id): id is string => !!id))];
+  const courseIds = [...new Set(batch.events.map((event) => event.courseId).filter((id): id is string => !!id))];
+  const scopes = await selectTrackableScopes(orgIds, courseIds);
+
+  const trackableEvents = batch.events.filter((event) => {
+    if (event.orgId && !scopes.orgIds.has(event.orgId)) return false;
+    if (!event.courseId) return true;
+
+    return !!event.orgId && scopes.courseOrgIds.get(event.courseId) === event.orgId;
+  });
+
+  const rows = trackableEvents.map((event: TTrackEvent) => ({
+    occurredAt,
     sessionId: batch.sessionId,
     eventType: event.eventType,
     orgId: event.orgId ?? null,

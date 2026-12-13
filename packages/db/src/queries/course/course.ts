@@ -346,59 +346,6 @@ export const reorderOrgCourses = async (orgId: string, orders: { id: string; ord
 };
 
 /**
- * Gets courses by organization orgId
- * @param orgId Organization orgId
- * @returns Array of courses with lesson counts and organization info
- */
-export const getCoursesById = async (orgId: string): Promise<TCourse[]> => {
-  try {
-    const result = await db
-      .select({
-        course: schema.course,
-        organization: {
-          id: schema.organization.id,
-          name: schema.organization.name,
-          siteName: schema.organization.siteName,
-          avatarUrl: schema.organization.avatarUrl
-        },
-        lessonCount: sql<number>`COUNT(${schema.lesson.id})`.as('lesson_count')
-      })
-      .from(schema.course)
-      .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
-      .innerJoin(schema.organization, eq(schema.group.organizationId, schema.organization.id))
-      .leftJoin(schema.lesson, eq(schema.course.id, schema.lesson.courseId))
-      .where(
-        and(
-          eq(schema.organization.id, orgId),
-          eq(schema.course.status, 'ACTIVE'),
-          eq(schema.course.isPublished, true),
-          eq(schema.course.isTemplate, false)
-        )
-      )
-      .groupBy(
-        schema.course.id,
-        schema.organization.id,
-        schema.organization.name,
-        schema.organization.siteName,
-        schema.organization.avatarUrl
-      );
-
-    return result.map((row) => ({
-      ...withResolvedCourseBannerImage(row.course),
-      lessons: [{ count: Number(row.lessonCount) }],
-      group: {
-        organization: row.organization
-      }
-    }));
-  } catch (error) {
-    console.error('getCoursesById error:', error);
-    throw new Error(
-      `Failed to get courses by org ID "${orgId}": ${error instanceof Error ? error.message : 'Unknown error'}`
-    );
-  }
-};
-
-/**
  * Gets lessons by organization siteName
  * @param siteName Organization site name
  * @returns Array of lessons
@@ -1424,7 +1371,7 @@ export const getEnrolledCourses = async ({
           WHERE ${eq(sql`l.course_id`, schema.course.id)}
           AND l.completion_policy != 'none'
           AND lc.is_complete = true
-          AND lc.profile_id = ${sql.raw(`'${profileId}'::uuid`)}
+          AND lc.profile_id = ${profileId}::uuid
         )`.as('progress_rate'),
         exerciseCount: sql<number>`(
           SELECT COUNT(*)::bigint

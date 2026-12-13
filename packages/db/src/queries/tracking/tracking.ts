@@ -1,6 +1,6 @@
 import * as schema from '@db/schema';
 
-import { and, eq, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 
 import { db } from '@db/drizzle';
 
@@ -26,6 +26,42 @@ export async function insertPageEvents(events: PageEventInsert[]) {
   } catch (error) {
     console.error('insertPageEvents error:', error);
     throw new Error('Failed to insert page events');
+  }
+}
+
+export type TrackableScopes = { orgIds: Set<string>; courseOrgIds: Map<string, string> };
+
+/**
+ * Looks up which of the given organizations exist and which organization owns each given course.
+ * Ids that match nothing are absent from the result.
+ */
+export async function selectTrackableScopes(orgIds: string[], courseIds: string[]): Promise<TrackableScopes> {
+  try {
+    const orgRows =
+      orgIds.length === 0
+        ? []
+        : await db
+            .select({ id: schema.organization.id })
+            .from(schema.organization)
+            .where(inArray(schema.organization.id, orgIds));
+    const courseRows =
+      courseIds.length === 0
+        ? []
+        : await db
+            .select({ courseId: schema.course.id, organizationId: schema.group.organizationId })
+            .from(schema.course)
+            .innerJoin(schema.group, eq(schema.group.id, schema.course.groupId))
+            .where(inArray(schema.course.id, courseIds));
+
+    const courseOrgIds = new Map<string, string>();
+    for (const row of courseRows) {
+      if (row.organizationId) courseOrgIds.set(row.courseId, row.organizationId);
+    }
+
+    return { orgIds: new Set(orgRows.map((row) => row.id)), courseOrgIds };
+  } catch (error) {
+    console.error('selectTrackableScopes error:', error);
+    throw new Error('Failed to resolve tracking scopes');
   }
 }
 

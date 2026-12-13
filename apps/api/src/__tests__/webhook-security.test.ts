@@ -113,12 +113,18 @@ describe('webhook url guard', () => {
     ['fe80::1', true],
     ['ff02::1', true],
     ['::', true],
-    ['2606:4700:4700::1111', false]
+    ['2606:4700:4700::1111', false],
+    ['198.51.100.7', true],
+    ['203.0.113.7', true],
+    ['2001::1', true],
+    ['2001:db8::1', true],
+    ['64:ff9b:1::1', true]
   ])('classifies %s as private=%s', (address, expected) => {
     expect(isPrivateAddress(address)).toBe(expected);
   });
 
   it.each([
+    'https://localhost./hook',
     'https://localhost/hook',
     'https://app.localhost/hook',
     'https://service.internal/hook',

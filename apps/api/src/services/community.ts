@@ -1,3 +1,4 @@
+import { sanitizeHtml } from '@cio/core/utils/sanitize-html';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { canProfileReachCourse } from '@api/services/course/access';
 import type { TNewCommunityQuestion } from '@db/types';
@@ -151,7 +152,7 @@ export async function createQuestion(question: TCreateCommunityQuestionInput, vi
 
     const result = await createCommunityQuestion({
       title: question.title,
-      body: question.body,
+      body: question.body ? sanitizeHtml(question.body) : question.body,
       courseId: question.courseId,
       slug: question.slug,
       organizationId: viewer.orgId,
@@ -196,7 +197,7 @@ export async function editQuestion({ id, title, body, courseId }: TEditCommunity
     await requireVisibleQuestion(question, editor);
     await assertCourseOpenToViewer(courseId, editor);
 
-    return await editCommunityQuestion({ id, title, body, courseId });
+    return await editCommunityQuestion({ id, title, body: sanitizeHtml(body), courseId });
   } catch (error) {
     console.error('Failed to update community question:', error);
     if (error instanceof AppError) throw error;
@@ -213,7 +214,12 @@ export async function createComment(questionId: number, body: string, viewer: TC
     const question = await getQuestionAuthorAndCourse(questionId);
     await requireVisibleQuestion(question, viewer);
 
-    const result = await submitComment({ body, questionId, authorProfileId: viewer.profileId, votes: 0 });
+    const result = await submitComment({
+      body: sanitizeHtml(body),
+      questionId,
+      authorProfileId: viewer.profileId,
+      votes: 0
+    });
 
     if (!result) {
       throw new AppError('Comment submission failed', ErrorCodes.COMMENT_SUBMISSION_FAILED, 404);

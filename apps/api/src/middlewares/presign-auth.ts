@@ -1,7 +1,11 @@
 import type { Context } from 'hono';
 
 import { getAssetOrganizationIdsByAssetIds, getAssetOrganizationIdsByStorageKeys } from '@cio/db/queries/assets';
-import { readOrganizationIdFromFileKey, resolveFileKeyOwnerOrganizationIds } from '@cio/core/utils/upload';
+import {
+  isWellFormedFileKey,
+  readOrganizationIdFromFileKey,
+  resolveFileKeyOwnerOrganizationIds
+} from '@cio/core/utils/upload';
 
 /**
  * Presign routes are session-only. Students presign uploads and downloads during
@@ -35,9 +39,11 @@ export function resolveUploadOrganizationId(c: Context): string | undefined {
  * public API created, the id of the asset itself; an existing asset with that
  * id decides the owner, otherwise the prefix is the organization. Callers can
  * register any key on their own assets, so asset claims on a key only decide
- * keys with no prefix. A key with neither has no determinable owner and is
- * allowed through, since exercise submission files are stored by key without
- * an asset row and would otherwise stop downloading.
+ * keys with no prefix. A flat key (no `/`) with no claim has no determinable
+ * owner and is allowed through, since exercise submission files are stored by
+ * key without an asset row and would otherwise stop downloading. Malformed keys
+ * (`..`, empty segments, backslashes) and nested keys without an owner prefix
+ * are refused.
  *
  * An unprefixed key registered by more than one organization is only allowed
  * when the caller belongs to all of them — the object behind it is shared, so
@@ -51,12 +57,16 @@ export async function findUnauthorizedDownloadKeys(c: Context, keys: string[]): 
   const claimingOwners = await getAssetOrganizationIdsByStorageKeys(unprefixedKeys);
 
   return keys.filter((key) => {
+    if (!isWellFormedFileKey(key)) return true;
+
     const prefix = readOrganizationIdFromFileKey(key);
     const ownerOrgIds = resolveFileKeyOwnerOrganizationIds(key, {
       prefixAssetOrganizationId: prefix ? prefixAssetOwners.get(prefix) : undefined,
       claimingOrganizationIds: claimingOwners.get(key)
     });
 
-    return ownerOrgIds.length > 0 && !ownerOrgIds.every((ownerOrgId) => allowedOrgIds.includes(ownerOrgId));
+    if (ownerOrgIds.length === 0) return key.includes('/');
+
+    return !ownerOrgIds.every((ownerOrgId) => allowedOrgIds.includes(ownerOrgId));
   });
 }

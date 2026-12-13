@@ -22,6 +22,7 @@ import { resolveTrustedBrowserOriginForCors } from '@api/utils/origins';
 import { getCookie } from 'hono/cookie';
 
 import { Hono } from '@api/utils/hono';
+import { canSessionStreamAsset } from '@api/services/course/access';
 
 export const transcriptsRouter = new Hono()
   .options('/:assetId/track.vtt', (c) => {
@@ -77,10 +78,10 @@ export const transcriptsRouter = new Hono()
     }
     if (!authorized) {
       const orgRoles = (c.get('orgRoles') as Record<string, number> | undefined) ?? {};
-      if (orgRoles[asset.organizationId]) authorized = true;
+      if (await canSessionStreamAsset(asset, c.get('user')?.id, orgRoles)) authorized = true;
     }
     if (!authorized) {
-      return withCors(null, 403);
+      return withCors(null, 404);
     }
 
     const transcript = await getMediaTranscriptByAsset(assetId, asset.organizationId);

@@ -3,6 +3,7 @@ import { Hono } from '@api/utils/hono';
 import { authMiddleware } from '@api/middlewares/auth';
 import { orgMemberMiddleware } from '@api/middlewares/org-member';
 import { orgAdminMiddleware } from '@api/middlewares/org-admin';
+import { orgTeamMemberMiddleware } from '@api/middlewares/org-team-member';
 import { b64EnvelopeRewrite } from '@api/middlewares/b64-envelope';
 import { agentCreditsPurchaseRouter } from '@api/routes/agent/credits-purchase';
 import { handleError, AppError } from '@api/utils/errors';
@@ -41,6 +42,7 @@ import { getStudentSubmissionReview } from '@api/services/submission/student-sub
 import { parseAndStoreDocument } from '@cio/core/services/agent/document';
 import { generateCourseMeta } from '@api/services/agent/title-generation';
 import { generateFieldText } from '@api/services/agent/text-generation';
+import { assertAuxiliaryLlmAllowed, assertCourseInOrg, recordAuxiliaryLlmUsage } from '@api/services/agent/aux-usage';
 import { isCourseTeamMemberOrOrgAdmin } from '@cio/db/queries/group';
 import { getChatConversation } from '@cio/db/queries/agent';
 import {
@@ -230,7 +232,7 @@ const agentCoreRouter = new Hono()
   .get(
     '/tutor-usage/leaderboard',
     authMiddleware,
-    orgMemberMiddleware,
+    orgAdminMiddleware,
     zValidator('query', ZTutorUsageQuery),
     async (c) => {
       try {
@@ -291,10 +293,12 @@ const agentCoreRouter = new Hono()
   .post(
     '/generate-course-title',
     authMiddleware,
-    orgMemberMiddleware,
+    orgTeamMemberMiddleware,
     zValidator('json', ZAgentGenerateCourseTitleBody),
     async (c) => {
       try {
+        const user = c.get('user')!;
+        const orgId = c.req.header('cio-org-id')!;
         const { prompt } = c.req.valid('json');
 
         const providerConfig = pickAnyConfiguredProvider();
@@ -303,9 +307,13 @@ const agentCoreRouter = new Hono()
           throw new AppError('AI assistant is not configured', 'AI_NOT_CONFIGURED', 503);
         }
 
-        const meta = await generateCourseMeta(prompt, providerConfig);
+        await assertAuxiliaryLlmAllowed(orgId);
 
-        return c.json({ success: true as const, data: meta });
+        const generated = await generateCourseMeta(prompt, providerConfig);
+
+        await recordAuxiliaryLlmUsage({ orgId, userId: user.id }, generated.usage, generated.modelName);
+
+        return c.json({ success: true as const, data: generated.value });
       } catch (error) {
         return handleError(c, error, 'Failed to generate course title');
       }
@@ -314,7 +322,7 @@ const agentCoreRouter = new Hono()
   .post(
     '/generate-text',
     authMiddleware,
-    orgMemberMiddleware,
+    orgTeamMemberMiddleware,
     zValidator('json', ZAgentGenerateTextBody),
     async (c) => {
       try {
@@ -328,13 +336,15 @@ const agentCoreRouter = new Hono()
           throw new AppError('AI assistant is not configured', 'AI_NOT_CONFIGURED', 503);
         }
 
-        await enforceTokenBalance(orgId);
+        if (courseId) {
+          await assertCourseInOrg(courseId, orgId);
+        }
+
+        await assertAuxiliaryLlmAllowed(orgId);
 
         const { text, usage, modelName } = await generateFieldText(prompt, tone, format, context, providerConfig);
 
-        if (courseId) {
-          await recordTokenUsage(orgId, user.id, courseId, usage, modelName);
-        }
+        await recordAuxiliaryLlmUsage({ orgId, userId: user.id, courseId }, usage, modelName);
 
         return c.json({ success: true as const, data: { text } });
       } catch (error) {
@@ -346,6 +356,7 @@ const agentCoreRouter = new Hono()
     try {
       const { messages, courseId } = c.req.valid('json');
       const user = c.get('user')!;
+      const orgId = c.req.header('cio-org-id')!;
 
       const isTeamMember = await isCourseTeamMemberOrOrgAdmin(courseId, user.id);
 
@@ -357,7 +368,13 @@ const agentCoreRouter = new Hono()
         );
       }
 
-      const summary = await summarizeConversation({ messages });
+      await assertCourseInOrg(courseId, orgId);
+      await assertAuxiliaryLlmAllowed(orgId);
+
+      const summary = await summarizeConversation({
+        messages,
+        onUsage: (usage, modelName) => recordAuxiliaryLlmUsage({ orgId, userId: user.id, courseId }, usage, modelName)
+      });
 
       return c.json({ success: true as const, data: { summary } });
     } catch (error) {
@@ -369,7 +386,16 @@ const agentCoreRouter = new Hono()
     const orgId = c.req.header('cio-org-id')!;
 
     try {
-      const { courseId, conversationId, messages, context, model: requestedModel } = c.req.valid('json');
+      const {
+        courseId,
+        conversationId,
+        messages: clientMessages,
+        context,
+        model: requestedModel
+      } = c.req.valid('json');
+      const messages = clientMessages.filter(
+        (message: { role?: string }) => message?.role === 'user' || message?.role === 'assistant'
+      );
 
       const isTeamMember = await isCourseTeamMemberOrOrgAdmin(courseId, user.id);
       const role = isTeamMember ? AgentRole.TEACHER : AgentRole.STUDENT;
@@ -713,6 +739,8 @@ const agentCoreRouter = new Hono()
           });
         }
       });
+
+      void result.consumeStream();
 
       return result.toUIMessageStreamResponse({
         messageMetadata: ({ part }) => {

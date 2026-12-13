@@ -31,30 +31,6 @@ export async function findCreditPurchaseByOrderId(providerOrderId: string) {
   }
 }
 
-export async function createCreditPurchase(input: CreditPurchaseInput) {
-  try {
-    const [row] = await db
-      .insert(schema.aiCreditPurchase)
-      .values({
-        orgId: input.orgId,
-        triggeredBy: input.triggeredBy ?? null,
-        provider: input.provider ?? 'polar',
-        providerOrderId: input.providerOrderId,
-        tokens: input.tokens,
-        quantity: input.quantity,
-        unitPriceCents: input.unitPriceCents,
-        currency: input.currency,
-        payload: input.payload ?? null
-      })
-      .returning();
-
-    return row;
-  } catch (error) {
-    console.error('createCreditPurchase error:', toLogSafeError(error));
-    throw new Error('Failed to create credit purchase');
-  }
-}
-
 export async function summarizePurchases(orgId: string) {
   try {
     const [row] = await db

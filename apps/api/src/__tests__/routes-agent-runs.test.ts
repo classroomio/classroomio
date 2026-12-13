@@ -10,7 +10,9 @@ const mocks = vi.hoisted(() => ({
   assertCourseRunAccess: vi.fn(),
   assertConversationBelongsToCourse: vi.fn(),
   isRedisConfigured: vi.fn().mockReturnValue(true),
-  getQueue: vi.fn()
+  getQueue: vi.fn(),
+  isCourseTeamMemberOrOrgAdmin: vi.fn().mockResolvedValue(true),
+  assertAgentRunSpendAllowed: vi.fn().mockResolvedValue(undefined)
 }));
 
 vi.mock('@cio/db/queries/agent', () => ({
@@ -26,7 +28,12 @@ vi.mock('@cio/db/queries/agent', () => ({
 }));
 
 vi.mock('@cio/db/queries/group', () => ({
-  isCourseTeamMemberOrOrgAdmin: vi.fn().mockResolvedValue(true)
+  isCourseTeamMemberOrOrgAdmin: mocks.isCourseTeamMemberOrOrgAdmin
+}));
+
+vi.mock('@cio/core/services/agent/model-entitlement', () => ({
+  resolveAgentModelId: (value: unknown) => (typeof value === 'string' ? value : 'default-model'),
+  assertAgentRunSpendAllowed: mocks.assertAgentRunSpendAllowed
 }));
 
 vi.mock('@cio/db/queries/tag', () => ({
@@ -55,7 +62,9 @@ vi.mock('@api/middlewares/org-member', () => ({
   orgMemberMiddleware: async (_c: Context, next: Next) => next()
 }));
 
+import { AppError } from '@api/utils/errors';
 import {
+  appendAgentRunInstructionState,
   getAgentRunState,
   pauseAgentRunState,
   retryAgentRunState,
@@ -448,6 +457,57 @@ describe('agent runs pause and resume state', () => {
 
       expect(result.queueHealth).toBeNull();
       expect(mocks.getQueue).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('authority and spend gates', () => {
+    it('rejects resume when the run owner left the course team', async () => {
+      mocks.getOwnedAgentRun.mockResolvedValueOnce(createMockRun('paused'));
+      mocks.isCourseTeamMemberOrOrgAdmin.mockResolvedValueOnce(false);
+
+      await expect(resumeAgentRunState(RUN_ID, USER_ID, ORG_ID)).rejects.toMatchObject({
+        code: 'NOT_COURSE_TEAM_MEMBER'
+      });
+      expect(mocks.updateOwnedAgentRun).not.toHaveBeenCalled();
+    });
+
+    it('rejects retry when the run owner left the course team', async () => {
+      mocks.getOwnedAgentRun.mockResolvedValueOnce(createMockRun('failed'));
+      mocks.isCourseTeamMemberOrOrgAdmin.mockResolvedValueOnce(false);
+
+      await expect(retryAgentRunState(RUN_ID, USER_ID, ORG_ID)).rejects.toMatchObject({
+        code: 'NOT_COURSE_TEAM_MEMBER'
+      });
+      expect(mocks.updateOwnedAgentRun).not.toHaveBeenCalled();
+    });
+
+    it('rejects queued instructions when the run owner left the course team', async () => {
+      mocks.getOwnedAgentRun.mockResolvedValueOnce(createMockRun('running'));
+      mocks.isCourseTeamMemberOrOrgAdmin.mockResolvedValueOnce(false);
+
+      await expect(appendAgentRunInstructionState(RUN_ID, USER_ID, ORG_ID, 'publish it')).rejects.toMatchObject({
+        code: 'NOT_COURSE_TEAM_MEMBER'
+      });
+    });
+
+    it('does not requeue a paused run when the spend gate rejects', async () => {
+      mocks.getOwnedAgentRun.mockResolvedValueOnce(createMockRun('paused'));
+      mocks.assertAgentRunSpendAllowed.mockRejectedValueOnce(
+        new AppError('Token limit reached', 'TOKEN_LIMIT_REACHED', 402)
+      );
+
+      await expect(resumeAgentRunState(RUN_ID, USER_ID, ORG_ID)).rejects.toMatchObject({
+        code: 'TOKEN_LIMIT_REACHED'
+      });
+      expect(mocks.updateOwnedAgentRun).not.toHaveBeenCalled();
+    });
+
+    it('does not requeue a failed run when the spend gate rejects', async () => {
+      mocks.getOwnedAgentRun.mockResolvedValueOnce(createMockRun('failed'));
+      mocks.assertAgentRunSpendAllowed.mockRejectedValueOnce(new AppError('Upgrade required', 'UPGRADE_REQUIRED', 403));
+
+      await expect(retryAgentRunState(RUN_ID, USER_ID, ORG_ID)).rejects.toMatchObject({ code: 'UPGRADE_REQUIRED' });
+      expect(mocks.updateOwnedAgentRun).not.toHaveBeenCalled();
     });
   });
 

@@ -12,12 +12,14 @@ import {
 import { getCourseById } from '@cio/db/queries/course';
 import type { TAiAgentRunStatus } from '@cio/db/types';
 import { getCourseOrganizationId } from '@cio/db/queries/tag';
+import { isCourseTeamMemberOrOrgAdmin } from '@cio/db/queries/group';
 import { AgentRole, AIProvider, MAX_STEPS_PER_ROUND, getCourseTemplate, type AgentContext } from '@cio/ai-assistant';
 import { createModel, getProviderConfigForProvider } from '@cio/ai-assistant/providers';
 import { buildContextMessage, buildSystemPrompt } from '@cio/ai-assistant/prompt';
-import { AGENT_MODELS, DEFAULT_PICKER_MODEL_ID, type AgentModelId } from '@cio/utils/agent-models';
+import { AGENT_MODELS, type AgentModelId } from '@cio/utils/agent-models';
 import { AppError } from '@cio/utils/errors';
 import { isOrgOnPaidPlan, recordTokenUsage } from './usage';
+import { assertAgentRunSpendAllowed, resolveAgentModelId } from './model-entitlement';
 import {
   collectDocumentIds,
   getActiveCourseTemplateId,
@@ -112,14 +114,17 @@ function getErrorPayload(error: unknown): { code: string; message: string; detai
   return { code: 'AGENT_RUN_FAILED', message: String(error) };
 }
 
-function isAgentModelId(value: unknown): value is AgentModelId {
-  return typeof value === 'string' && value in AGENT_MODELS;
-}
+async function assertRunOwnerMaySpend(
+  run: { orgId: string; courseId: string; userId: string },
+  modelId: AgentModelId
+): Promise<void> {
+  const hasCourseAccess = await isCourseTeamMemberOrOrgAdmin(run.courseId, run.userId);
 
-function getRunModelId(executionCursor: Record<string, unknown>): AgentModelId {
-  const modelId = executionCursor.modelId;
+  if (!hasCourseAccess) {
+    throw new AppError('You must be a course team member to manage course generation', 'NOT_COURSE_TEAM_MEMBER', 403);
+  }
 
-  return isAgentModelId(modelId) ? modelId : DEFAULT_PICKER_MODEL_ID;
+  await assertAgentRunSpendAllowed(run.orgId, modelId);
 }
 
 function buildRunStateMessage(input: {
@@ -246,13 +251,15 @@ export async function runAgentCourseGenerationJob(input: RunAgentCourseGeneratio
     ]);
     const existingSections = await listCourseSections(initialRun.courseId);
     const executionCursor = initialRun.executionCursor ?? {};
-    const modelId = getRunModelId(executionCursor);
+    const modelId = resolveAgentModelId(executionCursor.modelId);
     const modelDescriptor = AGENT_MODELS[modelId];
     const baseProviderConfig = getProviderConfigForProvider(modelDescriptor.provider as AIProvider);
 
     if (!baseProviderConfig) {
       throw new AppError(`AI assistant is not configured for model "${modelId}"`, 'AI_NOT_CONFIGURED', 503);
     }
+
+    await assertRunOwnerMaySpend(initialRun, modelId);
 
     const providerConfig = { ...baseProviderConfig, model: modelDescriptor.backendModelId };
     const agentContext: AgentContext = {
@@ -314,6 +321,9 @@ export async function runAgentCourseGenerationJob(input: RunAgentCourseGeneratio
 
     for (let roundIndex = 0; roundIndex < MAX_WORKER_ROUNDS; roundIndex += 1) {
       const latestRun = await assertRunCanContinue(initialRun.id, workerId);
+
+      await assertRunOwnerMaySpend(latestRun, modelId);
+
       const queuedInstructions = latestRun.queuedInstructions;
 
       if (queuedInstructions.length > 0) {

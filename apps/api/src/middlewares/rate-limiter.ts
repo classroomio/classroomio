@@ -149,6 +149,19 @@ export const createAuthenticationFailureRateLimiter = (options: RateLimiterOptio
         return createRateLimitResponse(c, opts.message, reservation, opts.standardHeaders);
       }
     } catch (error) {
+      if (opts.failClosed) {
+        logRedisUnavailableOnce('Redis authentication failure limiter unavailable, refusing request', error);
+
+        return c.json(
+          {
+            success: false,
+            error: 'Rate limit could not be checked. Please try again later.',
+            code: ErrorCodes.RATE_LIMIT_UNAVAILABLE
+          },
+          503
+        );
+      }
+
       logRedisUnavailableOnce('Redis authentication failure limiter unavailable, allowing request', error);
 
       return await next();
