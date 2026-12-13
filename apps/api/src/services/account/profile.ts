@@ -140,7 +140,7 @@ export async function getAccountData(userId: string): Promise<GetAccountDataResu
         org.paymentFailedAt = effectivePlan?.paymentFailedAt ?? null;
 
         const hasOwnActivePlan = org.plans.some((plan) => plan.isActive);
-        if (!hasOwnActivePlan && effectivePlan) org.plans = [withoutBillingIds(effectivePlan)];
+        if (!hasOwnActivePlan && effectivePlan) org.plans = [withoutBillingIds({ customerId: null, ...effectivePlan })];
       })
     );
   }
