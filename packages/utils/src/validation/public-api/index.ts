@@ -48,6 +48,8 @@ export * from './organization-customization';
 export * from './organization-responses';
 export * from './organization-domain';
 export * from './organization-domain-responses';
+export * from './organization-academies';
+export * from './organization-academies-responses';
 export * from './exercise-template';
 export * from './lesson';
 export * from './pagination';
