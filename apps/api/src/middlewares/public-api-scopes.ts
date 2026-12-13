@@ -41,6 +41,7 @@ const TAG_PATH = /^(?:\/public-api\/v1)?\/tags(?:\/|$)/;
 const COURSE_ITEM_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/?$/;
 const COURSE_LIST_PATH = /^(?:\/public-api\/v1)?\/courses\/?$/;
 const ENROLLED_PATH = /^(?:\/public-api\/v1)?\/enrolled\/?$/;
+const MIGRATION_PATH = /^(?:\/public-api\/v1)?\/migrations(?:\/|$)/;
 
 export function getPublicApiRouteScope(method: string, path: string): TOrganizationApiKeyScope | null {
   const isRead = method === 'GET' || method === 'HEAD';
@@ -67,6 +68,10 @@ export function getPublicApiRouteScope(method: string, path: string): TOrganizat
 
   if (AUDIENCE_PATH.test(path)) {
     return isRead ? 'audience:read' : 'audience:write';
+  }
+
+  if (MIGRATION_PATH.test(path)) {
+    return isRead ? 'migration:read' : 'migration:write';
   }
 
   if (TEAM_PATH.test(path)) {

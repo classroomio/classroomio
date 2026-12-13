@@ -290,13 +290,15 @@ export type TMigrationConvertedPackage = z.infer<typeof ZMigrationConvertedPacka
 
 export type TMigrationPackageIssue = { path: string; message: string };
 
-/** Zod issues as `courses[2].lessons[5].blocks[0].url`-style paths. */
-export function formatMigrationPackageIssues(error: z.ZodError): TMigrationPackageIssue[] {
+type TIssueLike = { message: string; path?: ReadonlyArray<PropertyKey | { key: PropertyKey }> };
+
+/** Validation issues as `courses[2].lessons[5].blocks[0].url`-style paths. */
+export function formatMigrationPackageIssues(error: { issues: ReadonlyArray<TIssueLike> }): TMigrationPackageIssue[] {
   return error.issues.map((issue) => ({
-    path: issue.path.reduce<string>(
-      (path, key) => (typeof key === 'number' ? `${path}[${key}]` : path ? `${path}.${String(key)}` : String(key)),
-      ''
-    ),
+    path: (issue.path ?? []).reduce<string>((path, segment) => {
+      const key = typeof segment === 'object' && segment !== null ? segment.key : segment;
+      return typeof key === 'number' ? `${path}[${key}]` : path ? `${path}.${String(key)}` : String(key);
+    }, ''),
     message: issue.message
   }));
 }

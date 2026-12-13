@@ -59,6 +59,8 @@ export * from './enrolled';
 export * from './learning-path';
 export * from './learning-path-responses';
 export * from './me';
+export * from './migration';
+export * from './migration-responses';
 export * from './webhook-subscription';
 export * from './course-enrollment';
 export * from './course-activity';

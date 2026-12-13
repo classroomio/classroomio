@@ -72,6 +72,13 @@ describe('presign authorization helpers', () => {
       await expect(response.json()).resolves.toEqual({ success: true, uploadOrgId: ORG_ID });
     });
 
+    it('never signs a migration package, even for an admin of its organization', async () => {
+      const app = buildApp({ [ORG_ID]: ROLE.ADMIN });
+      const response = await post(app, '/video/download', { keys: [`migrations/${ORG_ID}/${ASSET_ID}/package.json`] });
+
+      expect(response.status).toBe(403);
+    });
+
     it('lets a student download a key owned by their organization', async () => {
       const app = buildApp({ [ORG_ID]: ROLE.STUDENT });
       const response = await post(app, '/video/download', { keys: [`${ORG_ID}/abc-lesson.mp4`] });

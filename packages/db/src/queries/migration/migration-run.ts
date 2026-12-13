@@ -122,6 +122,20 @@ export async function listMigrationRuns(
   }
 }
 
+export async function countMigrationRuns(organizationId: string, dbClient: DbOrTxClient = db): Promise<number> {
+  try {
+    const [row] = await dbClient
+      .select({ total: sql<number>`count(*)::int` })
+      .from(schema.migrationRun)
+      .where(eq(schema.migrationRun.organizationId, organizationId));
+
+    return row?.total ?? 0;
+  } catch (error) {
+    logMigrationQueryFailure('countMigrationRuns', error);
+    throw new Error('Failed to count migration runs');
+  }
+}
+
 /**
  * Updates a run of the organization. With `from` or `fromLaunch`, only while the run is in one of those statuses,
  * so a status change cannot race another one. Returns null when no row matched.

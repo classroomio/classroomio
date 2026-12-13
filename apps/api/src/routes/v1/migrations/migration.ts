@@ -1,0 +1,205 @@
+import { formatMigrationPackageIssues } from '@cio/utils/validation/migration';
+import {
+  ZPublicApiCreateMigration,
+  ZPublicApiMigrationParam,
+  ZPublicApiMigrationPlanResponse,
+  ZPublicApiMigrationQueuedResponse,
+  ZPublicApiMigrationResponse,
+  ZPublicApiMigrationsQuery,
+  ZPublicApiMigrationSummaryResponse
+} from '@cio/utils/validation/public-api';
+import type { Context, Next } from 'hono';
+import { describeRoute, validator } from 'hono-openapi';
+
+import {
+  cancelMigrationService,
+  createMigrationService,
+  getMigrationService,
+  listMigrationsService
+} from '@api/services/v1/migrations';
+import { ErrorCodes, handlePublicApiError } from '@api/utils/errors';
+import { Hono } from '@api/utils/hono';
+import { errorResponses, itemResponse, jsonResponse, paginatedResponse } from '@api/utils/openapi/responses';
+import { MIGRATION_INLINE_MAX_BYTES, MIGRATION_RULE, MIGRATIONS_TAG, migrationForbidden } from './docs';
+
+const MAX_REPORTED_ISSUES = 50;
+
+const tooLarge = (c: Context) =>
+  c.json(
+    {
+      success: false,
+      error: 'The migration package is over 5 MB; upload it as a file instead',
+      code: ErrorCodes.PAYLOAD_TOO_LARGE
+    },
+    413
+  );
+
+/** Refuses bodies over the inline limit with 413, whether or not the client sent a Content-Length. */
+async function limitMigrationBody(c: Context, next: Next) {
+  const declared = Number(c.req.header('content-length'));
+  if (Number.isFinite(declared) && declared > MIGRATION_INLINE_MAX_BYTES) return tooLarge(c);
+  if (!c.req.raw.body) return next();
+
+  const reader = c.req.raw.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > MIGRATION_INLINE_MAX_BYTES) {
+      await reader.cancel();
+      return tooLarge(c);
+    }
+    chunks.push(value);
+  }
+  c.req.raw = new Request(c.req.raw, { body: Buffer.concat(chunks), duplex: 'half' } as RequestInit);
+
+  return next();
+}
+
+const notFound = { description: 'No migration with this id in your organization' };
+
+export const v1MigrationRunsRouter = new Hono()
+  .post(
+    '/',
+    describeRoute({
+      description: `Plan a migration package with dryRun, or queue a run that writes its courses as unpublished drafts and stages its students; ${MIGRATION_RULE}.`,
+      tags: [MIGRATIONS_TAG],
+      parameters: [
+        {
+          name: 'Idempotency-Key',
+          in: 'header',
+          required: false,
+          schema: { type: 'string' },
+          description: 'Same as idempotencyKey in the body; if both are sent they must match'
+        }
+      ],
+      responses: {
+        200: jsonResponse(
+          'dryRun: what a run would do; nothing was written',
+          itemResponse(ZPublicApiMigrationPlanResponse)
+        ),
+        202: jsonResponse(
+          'Run queued, or the run already queued with this idempotency key and package',
+          itemResponse(ZPublicApiMigrationQueuedResponse)
+        ),
+        400: { description: 'Invalid body; issues lists up to 50 problems with their paths in the package' },
+        401: errorResponses.unauthorized,
+        403: migrationForbidden('migration:write'),
+        409: {
+          description:
+            'IDEMPOTENCY_KEY_REUSED: the key was used with another package; MIGRATION_RUN_ACTIVE: a run for this source is active'
+        },
+        413: { description: 'The body is over 5 MB; upload larger packages as a file' },
+        503: { description: 'The run could not be started; post again with a new idempotency key' }
+      }
+    }),
+    limitMigrationBody,
+    validator('json', ZPublicApiCreateMigration, (result, c) => {
+      if (result.success) return;
+
+      return c.json(
+        {
+          success: false,
+          error: 'The migration request is not valid',
+          code: ErrorCodes.VALIDATION_ERROR,
+          issues: formatMigrationPackageIssues({ issues: result.error }).slice(0, MAX_REPORTED_ISSUES)
+        },
+        400
+      );
+    }),
+    async (c) => {
+      try {
+        const channel = c.get('automationKey')?.type === 'mcp' ? 'mcp' : 'public_api';
+        const result = await createMigrationService(
+          c.get('orgId')!,
+          c.get('actorId'),
+          channel,
+          c.req.valid('json'),
+          c.req.header('Idempotency-Key')
+        );
+        if (result.dryRun) return c.json({ success: true, data: result.plan }, 200);
+
+        return c.json({ success: true, data: result.migration }, 202);
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to create migration');
+      }
+    }
+  )
+  .get(
+    '/',
+    describeRoute({
+      description: `List your organization's migrations, newest first; ${MIGRATION_RULE}.`,
+      tags: [MIGRATIONS_TAG],
+      responses: {
+        200: jsonResponse('Migrations', paginatedResponse(ZPublicApiMigrationSummaryResponse)),
+        400: errorResponses.badRequest,
+        401: errorResponses.unauthorized,
+        403: migrationForbidden('migration:read')
+      }
+    }),
+    validator('query', ZPublicApiMigrationsQuery),
+    async (c) => {
+      try {
+        const { items, pagination } = await listMigrationsService(
+          c.get('orgId')!,
+          c.get('actorId'),
+          c.req.valid('query')
+        );
+
+        return c.json({ success: true, data: items, pagination }, 200);
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to list migrations');
+      }
+    }
+  )
+  .get(
+    '/:migrationId',
+    describeRoute({
+      description: `Get a migration's status, plan, report and launch status; ${MIGRATION_RULE}.`,
+      tags: [MIGRATIONS_TAG],
+      responses: {
+        200: jsonResponse('The migration', itemResponse(ZPublicApiMigrationResponse)),
+        400: errorResponses.badRequest,
+        401: errorResponses.unauthorized,
+        403: migrationForbidden('migration:read'),
+        404: notFound
+      }
+    }),
+    validator('param', ZPublicApiMigrationParam),
+    async (c) => {
+      try {
+        const migration = await getMigrationService(c.get('orgId')!, c.get('actorId'), c.req.valid('param'));
+
+        return c.json({ success: true, data: migration }, 200);
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to get migration');
+      }
+    }
+  )
+  .post(
+    '/:migrationId/cancel',
+    describeRoute({
+      description: `Stop a migration before its next course; what already landed stays; ${MIGRATION_RULE}.`,
+      tags: [MIGRATIONS_TAG],
+      responses: {
+        200: jsonResponse('Cancel requested', itemResponse(ZPublicApiMigrationResponse)),
+        400: errorResponses.badRequest,
+        401: errorResponses.unauthorized,
+        403: migrationForbidden('migration:write'),
+        404: notFound,
+        409: { description: 'The migration has finished or is already being cancelled' }
+      }
+    }),
+    validator('param', ZPublicApiMigrationParam),
+    async (c) => {
+      try {
+        const migration = await cancelMigrationService(c.get('orgId')!, c.get('actorId'), c.req.valid('param'));
+
+        return c.json({ success: true, data: migration }, 200);
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to cancel migration');
+      }
+    }
+  );

@@ -1,6 +1,6 @@
 import * as schema from '@db/schema';
 
-import { and, eq, inArray, sql } from '@db/drizzle';
+import { and, asc, eq, inArray, sql } from '@db/drizzle';
 import { db, type DbOrTxClient } from '@db/drizzle';
 import type { TMigrationSourceKind, TMigrationSourceMap, TMigrationTargetKind } from '@db/types';
 
@@ -118,5 +118,41 @@ export async function upsertMigrationSourceMap(
     if (error instanceof RunNotInOrganization) throw new Error('Migration run not found in this organization');
     logMigrationQueryFailure('upsertMigrationSourceMap', error);
     throw new Error('Failed to save migration source map');
+  }
+}
+
+/** One page of the organization's map rows for a source system, optionally of one kind, with the total. */
+export async function listMigrationSourceMaps(
+  organizationId: string,
+  filter: { sourceSystem: string; sourceKind?: TMigrationSourceKind; limit: number; offset: number },
+  dbClient: DbOrTxClient = db
+): Promise<{ rows: TMigrationSourceMap[]; total: number }> {
+  const where = and(
+    eq(schema.migrationSourceMap.organizationId, organizationId),
+    eq(schema.migrationSourceMap.sourceSystem, filter.sourceSystem),
+    filter.sourceKind ? eq(schema.migrationSourceMap.sourceKind, filter.sourceKind) : undefined
+  );
+
+  try {
+    const rows = await dbClient
+      .select()
+      .from(schema.migrationSourceMap)
+      .where(where)
+      .orderBy(
+        asc(schema.migrationSourceMap.sourceKind),
+        asc(schema.migrationSourceMap.sourceId),
+        asc(schema.migrationSourceMap.id)
+      )
+      .limit(filter.limit)
+      .offset(filter.offset);
+    const [count] = await dbClient
+      .select({ total: sql<number>`count(*)::int` })
+      .from(schema.migrationSourceMap)
+      .where(where);
+
+    return { rows, total: count?.total ?? 0 };
+  } catch (error) {
+    logMigrationQueryFailure('listMigrationSourceMaps', error);
+    throw new Error('Failed to list migration mappings');
   }
 }

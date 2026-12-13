@@ -25,7 +25,7 @@ import { assignCourseTagsByName } from '../tag/assign-by-name';
 import { sanitizeHtml, sanitizeOptionalHtml } from '../../utils/sanitize-html';
 import type { TJoinTransaction } from '../../utils/join-transaction';
 
-type TPackageCourse = TMigrationConvertedPackage['courses'][number];
+export type TPackageCourse = TMigrationConvertedPackage['courses'][number];
 type TPackageLesson = TPackageCourse['lessons'][number];
 type TPackageBlock = TPackageLesson['blocks'][number];
 type TPackageExercise = TPackageCourse['exercises'][number];
@@ -75,6 +75,20 @@ function stableStringify(value: unknown): string {
 /** Hash of normalised input, so key order or whitespace around values never makes a re-run count as a change. */
 export function hashMigrationContent(value: unknown): string {
   return createHash('sha256').update(stableStringify(value)).digest('hex');
+}
+
+/** Content hashes the run stores and the dry run compares, so both agree on what changed. */
+export const migrationHash = {
+  course: ({ sections: _s, lessons: _l, exercises: _e, ...fields }: TPackageCourse) => hashMigrationContent(fields),
+  section: (section: TPackageCourse['sections'][number]) => hashMigrationContent(section),
+  lesson: ({ blocks: _blocks, ...fields }: TPackageLesson) => hashMigrationContent(fields),
+  block: (block: TPackageBlock) => hashMigrationContent(block),
+  exercise: (exercise: TPackageExercise) => hashMigrationContent(exercise)
+};
+
+/** A block is matched by its sourceId; one without falls back to its position in the lesson. */
+export function migrationBlockKey(lesson: TPackageLesson, block: TPackageBlock, index: number) {
+  return block.sourceId ?? `${lesson.sourceId}#${index}`;
 }
 
 async function loadMaps(context: TWriteContext, sourceKind: TMigrationSourceKind, sourceIds: string[]) {
@@ -140,7 +154,9 @@ function mediaLink(media: { url?: string; archivePath?: string }) {
   return 'url' in media && media.url ? media.url : null;
 }
 
-function toBlockInput(block: TPackageBlock): { type: string; data: Record<string, unknown>; content?: string } | null {
+export function toBlockInput(
+  block: TPackageBlock
+): { type: string; data: Record<string, unknown>; content?: string } | null {
   switch (block.type) {
     case 'note':
       return { type: 'note', data: {}, content: block.html };
@@ -165,8 +181,7 @@ function toBlockInput(block: TPackageBlock): { type: string; data: Record<string
 
 async function writeCourseRow(context: TWriteContext, course: TPackageCourse): Promise<string> {
   const { tx } = context.join;
-  const { sections: _s, lessons: _l, exercises: _e, ...fields } = course;
-  const hash = hashMigrationContent(fields);
+  const hash = migrationHash.course(course);
   const mapped = (await loadMaps(context, 'course', [course.sourceId])).get(course.sourceId);
   const live = mapped
     ? await getLiveMigrationTargets(context.organizationId, { targetKind: 'course', targetIds: [mapped.targetId] }, tx)
@@ -253,7 +268,7 @@ async function writeSections(context: TWriteContext, courseId: string, course: T
   const ids = new Map<string, string>();
 
   for (const section of [...course.sections].sort((a, b) => a.order - b.order)) {
-    const hash = hashMigrationContent(section);
+    const hash = migrationHash.section(section);
     const existing = liveTarget(context, `Section "${section.title}"`, maps.get(section.sourceId), live);
     let sectionId: string;
     if (existing) {
@@ -292,7 +307,7 @@ async function writeSections(context: TWriteContext, courseId: string, course: T
 }
 
 async function writeBlocks(context: TWriteContext, lesson: TPackageLesson, lessonId: string) {
-  const keys = lesson.blocks.map((block, index) => block.sourceId ?? `${lesson.sourceId}#${index}`);
+  const keys = lesson.blocks.map((block, index) => migrationBlockKey(lesson, block, index));
   const maps = await loadMaps(context, 'block', keys);
   const live = await getMigrationLessonBlocks(
     context.organizationId,
@@ -317,7 +332,7 @@ async function writeBlocks(context: TWriteContext, lesson: TPackageLesson, lesso
       continue;
     }
 
-    const hash = hashMigrationContent(block);
+    const hash = migrationHash.block(block);
     const mapped = maps.get(key);
     const current = mapped ? live.get(mapped.targetId) : undefined;
     let blockId: string;
@@ -368,8 +383,7 @@ async function writeLessons(
   const ids = new Map<string, string>();
 
   for (const lesson of course.lessons) {
-    const { blocks: _blocks, ...fields } = lesson;
-    const hash = hashMigrationContent(fields);
+    const hash = migrationHash.lesson(lesson);
     const existing = liveTarget(context, `Lesson "${lesson.title}"`, maps.get(lesson.sourceId), live);
     let lessonId: string;
     if (existing) {
@@ -465,7 +479,7 @@ async function writeExercises(
   const ids = new Map<string, string>();
 
   for (const exercise of course.exercises) {
-    const hash = hashMigrationContent(exercise);
+    const hash = migrationHash.exercise(exercise);
     const existing = liveTarget(context, `Exercise "${exercise.title}"`, maps.get(exercise.sourceId), live);
     if (existing) ids.set(exercise.sourceId, existing.targetId);
     if (existing && existing.contentHash === hash) {
