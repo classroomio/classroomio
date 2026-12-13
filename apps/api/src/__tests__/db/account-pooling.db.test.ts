@@ -1,6 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { eq, inArray } from 'drizzle-orm';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@cio/core/services/learning-path/template-email', () => ({
+  enqueueWorkerTemplateEmail: async () => true
+}));
 
 import { reconcileAccountAcademyLocks } from '@api/services/account/grace';
 import { db } from '@cio/db/drizzle';
@@ -70,6 +74,7 @@ describe.skipIf(!shouldRun)('account pooling and academy student lock (database)
   });
 
   it('locks the newest excess child on a downgrade, keeps the date, and clears it after an upgrade', async () => {
+    await addMember(rootId, 'ada@example.com', ROLE.ADMIN);
     await db
       .update(schema.organizationPlan)
       .set({ planName: 'STARTER' })
