@@ -1,24 +1,20 @@
 ---
 title: 'Understand usage and plan limits'
 description: 'See how ClassroomIO counts students, AI credits, and organizations and what happens when your account reaches a limit.'
-last_reviewed: '2026-12-04'
+last_reviewed: '2026-11-09'
 ---
 
-ClassroomIO limits students, team members (admins and tutors), organizations (academies), course templates, media storage, and included monthly AI credits. Only included AI credits reset, on the first day of each calendar month; the other limits do not reset.
+ClassroomIO limits three account resources: students, included monthly AI credits, and organizations. Student and organization limits do not reset; included AI credits reset on the first day of each calendar month.
 
 ![AI credits settings with the included and purchased usage cards and the monthly usage panel](./images/understand-usage-and-plan-limits/ai-credits.webp)
 
 ## Current limits
 
-| Resource                                                            | Free / Basic |   Starter |    Growth |      Scale | Early Adopter (legacy) | Enterprise |
-| ------------------------------------------------------------------- | -----------: | --------: | --------: | ---------: | ---------------------: | ---------: |
-| Students                                                            |           20 |       200 |     1,000 |      5,000 |                 10,000 |  Unlimited |
-| Team members (admins and tutors combined)                           |            1 |         2 |         5 |         15 |              Unlimited |  Unlimited |
-| Organizations under one account, including the primary organization |            1 |         1 |         3 |          5 |                      1 |  Unlimited |
-| Media storage                                                       |         None |     25 GB |    250 GB |       1 TB |                  50 GB |  Unlimited |
-| Included AI credits each month                                      |      500,000 | 3,000,000 | 5,000,000 | 10,000,000 |              3,000,000 | 15,000,000 |
-
-**Settings → Billing** shows a **Usage** section with students, team members, academies, and storage used against the plan's limits.
+| Resource                                                            | Free / Basic | Early Adopter | Enterprise |
+| ------------------------------------------------------------------- | -----------: | ------------: | ---------: |
+| Students                                                            |           20 |        10,000 |  Unlimited |
+| Included AI credits each month                                      |      500,000 |     3,000,000 | 15,000,000 |
+| Organizations under one account, including the primary organization |            1 |             1 |          4 |
 
 For plan features and current prices, see [Compare plans and feature limits](/get-started/compare-plans-and-feature-limits).
 
@@ -46,15 +42,7 @@ If a failed payment isn't fixed within 2 days, imports add no new students and m
 
 Administrators receive a one-time notification when an addition crosses half of a finite student allowance and another when it reaches the allowance.
 
-On the Free, Starter, and Growth plans, the upgrade control in the organization sidebar (for example, **Upgrade to Scale** on Growth) shows the current student count and the plan's student limit. The count can change after you add, archive, or unarchive a student, or when a pending invitation is revoked or expires.
-
-## How the team member limit works
-
-Admins and tutors count together toward one team member limit, in any mix. The count includes you and pending team invitations. ClassroomIO blocks invitations, invite-link joins, and role changes that would take the organization past its limit. **Settings → Teams** shows how many seats are left.
-
-## How the storage limit works
-
-Uploaded videos and documents in the media library count toward the plan's storage. External videos, such as YouTube links, do not. Files you already uploaded stay when the organization is full, but a new upload that would exceed the limit is refused. Delete media you no longer need, or upgrade, to free up space.
+On the Free plan, the **Upgrade** control in the organization sidebar shows the current student count and the 20-student limit. The count can change after you add, archive, or unarchive a student, or when a pending invitation is revoked or expires.
 
 ## How AI credits work
 
@@ -80,14 +68,15 @@ The **AI credits** page shows the current model-cost weighting. A request made w
 
 The allowance includes the primary organization:
 
-- Free / Basic, Starter, and Early Adopter accounts have one organization.
-- Growth accounts can have up to 3 organizations, Scale up to 5, and Enterprise has no limit.
+- Free and Starter accounts have one organization. Early Adopter accounts also have one.
+- Growth accounts can have up to three organizations in total, and Scale accounts up to five.
+- Each **extra organization** add-on ($29 a month, billed monthly) adds one more.
 
-Growth, Scale, and Enterprise can create additional organizations. The limit does not reset, and deleting an additional organization permanently frees one organization slot.
+The limit does not reset, and deleting an additional organization frees one organization slot. Learners, storage, courses, and AI credits are pooled across the account, and team members are counted once per person.
 
 Primary and additional organizations share the account's subscription, but keep separate courses, people, academy settings, and addresses. The organization switcher groups organizations that belong to the same account.
 
-If a plan change leaves the account above its organization allowance, additional organizations can be marked **Read-only**. A read-only organization remains viewable, but changes are blocked. The primary organization is not locked by this overage rule.
+If a plan change leaves the account above its organization allowance, every organization keeps working and new ones cannot be created. The owner is emailed the most recently created organizations, as many as the excess, that become inaccessible to students after 14 days. The primary organization is never locked by this overage rule.
 
 See [Create and manage organizations](/get-started/create-and-manage-organizations) before adding or removing an organization.
 
@@ -100,7 +89,7 @@ When a paid subscription ends, Free plan limits apply:
 - existing students are not automatically deleted, but new additions above the limit are blocked;
 - the included monthly AI-credit allowance uses the Free amount;
 - paid feature controls become unavailable;
-- accounts above the one-organization allowance can have additional organizations placed in read-only mode.
+- accounts above their organization allowance keep every organization working but cannot create new ones, and the owner is emailed the most recently created organizations, as many as the excess, that become inaccessible to students after 14 days.
 
 Review usage before canceling or changing a subscription. See [Manage your subscription and billing](/get-started/manage-your-subscription-and-billing) for the billing flow.
 
@@ -110,11 +99,11 @@ Review usage before canceling or changing a subscription. See [Manage your subsc
 - **A student appears in several courses:** course enrollments do not create extra organization seats for the same person.
 - **AI usage is higher than raw token counts:** model-cost weighting is included in the credit total.
 - **AI credits did not roll over:** only purchased credits roll over. The plan's included allowance resets monthly.
-- **An organization is read-only:** switch to the primary organization and review the account plan and organization allowance.
+- **Students cannot open an organization:** review the account plan and organization allowance, and the downgrade email naming the affected organizations.
 
 ## Related guides
 
 - [Compare plans and feature limits](/get-started/compare-plans-and-feature-limits) — compare capacity and feature access
 - [Manage your subscription and billing](/get-started/manage-your-subscription-and-billing) — upgrade or review when a cancellation takes effect
-- [Create and manage organizations](/get-started/create-and-manage-organizations) — understand primary, additional, and read-only organizations
+- [Create and manage organizations](/get-started/create-and-manage-organizations) — understand primary and additional organizations
 - [Find and remove inactive students](/manage-students/find-and-remove-inactive-students) — review student activity before freeing seats
