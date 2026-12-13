@@ -2076,7 +2076,7 @@
         "card_warning": "You are on Early Adopter. Switching to any plan below ends Early Adopter for good, and some benefits do not carry over."
       },
       "per_month_billed": "per month, billed monthly",
-      "per_month_note": "{price}/mo billed yearly"
+      "per_month_note": "≈ {currency}{price}/mo billed yearly"
     }
   },
   "widgets": {
@@ -9337,7 +9337,8 @@
       "dashboard_failed": "Analytics couldn't load",
       "not_permitted": "You don't have access to these analytics",
       "no_exercises": "No exercises in this course",
-      "no_exercises_description": "Scores appear once exercises are added and students submit attempts."
+      "no_exercises_description": "Scores appear once exercises are added and students submit attempts.",
+      "no_growth_yet": "No learner growth recorded in this period yet."
     },
     "export": {
       "students_capped": "Student list limited to the first {limit} rows.",

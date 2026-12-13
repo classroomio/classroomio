@@ -4523,7 +4523,7 @@
         "card_warning": "Du er på Early Adopter. Skift til et af abonnementerne nedenfor afslutter Early Adopter for altid, og nogle fordele følger ikke med."
       },
       "per_month_billed": "om måneden, faktureret månedligt",
-      "per_month_note": "{price}/md. ved årlig betaling"
+      "per_month_note": "≈ {currency}{price}/md. ved årlig betaling"
     },
     "plan_names": {
       "free": "Gratis",
@@ -8288,7 +8288,8 @@
       "dashboard_failed": "Analytics kunne ikke indlæses",
       "not_permitted": "Du har ikke adgang til disse analyser",
       "no_exercises": "Ingen øvelser i dette kursus",
-      "no_exercises_description": "Resultater vises, når der tilføjes øvelser, og eleverne afleverer forsøg."
+      "no_exercises_description": "Resultater vises, når der tilføjes øvelser, og eleverne afleverer forsøg.",
+      "no_growth_yet": "Der er endnu ikke registreret vækst i kursister i denne periode."
     },
     "scope_empty": {
       "title": {

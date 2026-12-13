@@ -2076,7 +2076,7 @@
         "card_warning": "現在Early Adopterプランです。以下のいずれかのプランに切り替えるとEarly Adopterは完全に終了し、一部の特典は引き継がれません。"
       },
       "per_month_billed": "月額(毎月請求)",
-      "per_month_note": "年払いで月額{price}"
+      "per_month_note": "年払いで月額約 {currency}{price}"
     }
   },
   "widgets": {
@@ -9337,7 +9337,8 @@
       "dashboard_failed": "分析を読み込めませんでした",
       "not_permitted": "これらの分析にアクセスできません",
       "no_exercises": "このコースには演習はありません",
-      "no_exercises_description": "演習が追加され、学生が課題を提出すると、スコアが表示されます。"
+      "no_exercises_description": "演習が追加され、学生が課題を提出すると、スコアが表示されます。",
+      "no_growth_yet": "この期間の受講者増加はまだ記録されていません。"
     },
     "export": {
       "students_capped": "学生リストは最初の {limit} 行に制限されています。",

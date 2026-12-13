@@ -1929,7 +1929,7 @@
         "card_warning": "Early Adopter planındasınız. Aşağıdaki planlardan birine geçmek Early Adopter'ı kalıcı olarak sonlandırır ve bazı avantajlar devam etmez."
       },
       "per_month_billed": "aylık, aylık faturalandırılır",
-      "per_month_note": "yıllık ödemede ayda {price}"
+      "per_month_note": "yıllık ödemede ≈ {currency}{price}/ay"
     }
   },
   "widgets": {
@@ -8406,7 +8406,8 @@
       "dashboard_failed": "Analytics yüklenemedi",
       "not_permitted": "Bu analizlere erişiminiz yok",
       "no_exercises": "Bu kursta alıştırma yok",
-      "no_exercises_description": "Puanlar, alıştırmalar eklendiğinde ve öğrenciler denemeleri gönderdiğinde görünür."
+      "no_exercises_description": "Puanlar, alıştırmalar eklendiğinde ve öğrenciler denemeleri gönderdiğinde görünür.",
+      "no_growth_yet": "Bu dönemde henüz öğrenen artışı kaydedilmedi."
     },
     "scope_empty": {
       "title": {

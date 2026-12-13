@@ -15,6 +15,7 @@
     handleClick?: ((plan: PlanData, planName: string) => void) | (() => void);
     popularLabel?: string;
     perOrgLabel?: string;
+    priceLabel?: string;
     priceSuffix?: string;
     priceNote?: string;
     ctaLabel?: string;
@@ -32,6 +33,7 @@
     handleClick = () => {},
     popularLabel = 'Popular',
     perOrgLabel = 'Per Organization',
+    priceLabel = '',
     priceSuffix = '',
     priceNote = '',
     ctaLabel = plan.CTA.DASHBOARD_LABEL,
@@ -63,12 +65,12 @@
     </h3>
     <div class="ui:mb-1 ui:flex ui:flex-wrap ui:items-baseline ui:gap-x-1.5 ui:gap-y-0.5">
       <span class="ui:text-2xl ui:font-semibold ui:whitespace-nowrap ui:text-foreground">
-        {plan.PRICE.CURRENCY}{isYearlyPlan ? plan.PRICE.YEARLY : plan.PRICE.MONTHLY}
+        {priceLabel || `${plan.PRICE.CURRENCY}${isYearlyPlan ? plan.PRICE.YEARLY : plan.PRICE.MONTHLY}`}
       </span>
-      {#if priceSuffix}
+      {#if priceSuffix && !priceLabel && !plan.PRICE.IS_PREMIUM}
         <span class="ui:text-sm ui:font-medium ui:text-muted-foreground">{priceSuffix}</span>
       {/if}
-      {#if priceNote}
+      {#if priceNote && !priceLabel && !plan.PRICE.IS_PREMIUM}
         <span class="ui:w-full ui:text-xs ui:font-medium ui:text-muted-foreground">{priceNote}</span>
       {/if}
     </div>

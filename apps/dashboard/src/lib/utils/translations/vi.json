@@ -4523,7 +4523,7 @@
         "card_warning": "Bạn đang dùng Early Adopter. Chuyển sang bất kỳ gói nào bên dưới sẽ kết thúc Early Adopter vĩnh viễn và một số quyền lợi không được giữ lại."
       },
       "per_month_billed": "mỗi tháng, thanh toán hằng tháng",
-      "per_month_note": "{price}/tháng khi trả theo năm"
+      "per_month_note": "≈ {currency}{price}/tháng khi trả theo năm"
     },
     "plan_names": {
       "free": "miễn phí",
@@ -8288,7 +8288,8 @@
       "dashboard_failed": "Phân tích không thể tải",
       "not_permitted": "Bạn không có quyền truy cập vào những phân tích này",
       "no_exercises": "Không có bài tập nào trong khóa học này",
-      "no_exercises_description": "Điểm sẽ xuất hiện khi bài tập được thêm vào và học sinh nộp bài."
+      "no_exercises_description": "Điểm sẽ xuất hiện khi bài tập được thêm vào và học sinh nộp bài.",
+      "no_growth_yet": "Chưa ghi nhận tăng trưởng học viên trong kỳ này."
     },
     "scope_empty": {
       "title": {

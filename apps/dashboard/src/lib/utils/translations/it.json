@@ -1929,7 +1929,7 @@
         "card_warning": "Sei su Early Adopter. Passare a uno dei piani qui sotto chiude definitivamente Early Adopter e alcuni vantaggi non vengono mantenuti."
       },
       "per_month_billed": "al mese, fatturato mensilmente",
-      "per_month_note": "{price}/mese con pagamento annuale"
+      "per_month_note": "≈ {currency}{price}/mese con pagamento annuale"
     }
   },
   "widgets": {
@@ -8288,7 +8288,8 @@
       "dashboard_failed": "Impossibile caricare Analytics",
       "not_permitted": "Non hai accesso a questi dati analitici",
       "no_exercises": "Nessun esercizio in questo corso",
-      "no_exercises_description": "I punteggi compaiono quando vengono aggiunti gli esercizi e gli studenti inviano i tentativi."
+      "no_exercises_description": "I punteggi compaiono quando vengono aggiunti gli esercizi e gli studenti inviano i tentativi.",
+      "no_growth_yet": "Nessuna crescita di studenti registrata in questo periodo."
     },
     "scope_empty": {
       "title": {

@@ -4,7 +4,6 @@
   import { t } from '$lib/utils/functions/translations';
   import { openUpgradeModal } from '$lib/utils/store/upgrade-modal';
   import { PLAN_NAMES } from '@cio/utils/plans';
-  import { formatCompactCount } from '@cio/utils/functions';
   import { currentOrgMaxAudience, nextUpgradePlan, studentUsage } from '$lib/utils/store/org';
 
   const USAGE_WARNING_PERCENT = 80;
@@ -23,9 +22,9 @@
   const upgradeLabel = $derived(
     $nextUpgradePlan ? $t('org_navigation.upgrade_to_plan', { plan: nextPlanName }) : $t('org_navigation.plan_usage')
   );
-  const studentCountLabel = $derived(formatCompactCount(studentCount));
-  const studentLimitLabel = $derived(formatCompactCount(studentLimit));
-  const isUnlimited = $derived(!Number.isFinite(studentLimit));
+  const studentCountLabel = $derived(String(studentCount));
+  const studentLimitLabel = $derived(String(studentLimit));
+  const isUnlimited = $derived(!Number.isFinite(studentLimit) || studentLimit >= Number.MAX_SAFE_INTEGER);
   const upgradeCount = $derived(
     isUnlimited
       ? $t('org_navigation.unlimited_students', { studentCount: studentCountLabel })
@@ -54,7 +53,7 @@
         {progressClass}
         trackClass="stroke-black/15 dark:stroke-white/20"
       />
-      <span class="ui:group-data-[collapsible=icon]:hidden truncate font-medium">{upgradeLabel}</span>
+      <span class="ui:group-data-[collapsible=icon]:hidden font-medium">{upgradeLabel}</span>
       <span class={['ui:group-data-[collapsible=icon]:hidden ml-auto text-xs font-medium tabular-nums', countClass]}>
         {upgradeCount}
       </span>

@@ -4523,7 +4523,7 @@
         "card_warning": "Vous êtes sur Early Adopter. Passer à l'un des forfaits ci-dessous met fin à Early Adopter définitivement, et certains avantages ne sont pas repris."
       },
       "per_month_billed": "par mois, facturé mensuellement",
-      "per_month_note": "{price}/mois en paiement annuel"
+      "per_month_note": "≈ {currency}{price}/mois en paiement annuel"
     },
     "plan_names": {
       "free": "Gratuit",
@@ -8288,7 +8288,8 @@
       "dashboard_failed": "Impossible de charger les données analytiques",
       "not_permitted": "Vous n'avez pas accès à ces analyses.",
       "no_exercises": "Aucun exercice dans ce cours",
-      "no_exercises_description": "Les scores apparaissent lorsque des exercices sont ajoutés et que les étudiants soumettent des tentatives."
+      "no_exercises_description": "Les scores apparaissent lorsque des exercices sont ajoutés et que les étudiants soumettent des tentatives.",
+      "no_growth_yet": "Aucune progression d'apprenants enregistrée sur cette période."
     },
     "scope_empty": {
       "title": {

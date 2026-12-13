@@ -35,7 +35,9 @@
     showEarlyAdopterWarning?: boolean;
   }
 
-  const PURCHASABLE_PLAN_NAMES = Object.keys(CLOUD_PLANS).filter((planName) => planName !== PLAN.ENTERPRISE) as CloudPlanName[];
+  const PURCHASABLE_PLAN_NAMES = Object.keys(CLOUD_PLANS).filter(
+    (planName) => planName !== PLAN.ENTERPRISE
+  ) as CloudPlanName[];
 
   let { showFree = false, plans = PURCHASABLE_PLAN_NAMES, showEarlyAdopterWarning = true }: Props = $props();
 
@@ -59,7 +61,9 @@
 
     if (!yearlyPrice) return '';
 
-    return $t('pricing.modal.per_month_note', { price: Math.round(yearlyPrice / 12) });
+    const currency = CLOUD_PLANS[planName]?.PRICE.CURRENCY ?? '$';
+
+    return $t('pricing.modal.per_month_note', { currency, price: Math.round(yearlyPrice / 12) });
   }
   const orgContext = $derived({
     currentPlanName,
@@ -239,6 +243,7 @@
         planName={FREE_PLAN_KEY}
         {isYearlyPlan}
         ctaLabel={getFreeCtaLabel()}
+        priceLabel={$t('pricing.modal.cta.free')}
         isDisabled={true}
         className="w-full max-w-none!"
         perOrgLabel={$t('pricing.modal.per_org')}
