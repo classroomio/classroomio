@@ -3212,7 +3212,7 @@
           "activity_scorm_title_label": "Titre du module",
           "activity_scorm_title_placeholder": "Exemple : Formation à la sécurité au travail",
           "activity_scorm_gated": "Abonnements payants",
-          "activity_scorm_upgrade_notice": "Les modules SCORM sont inclus dans tous les abonnements payants. Passez à un abonnement supérieur pour ajouter des modules à vos cours.",
+          "activity_scorm_upgrade_notice": "Les packages SCORM sont inclus à partir du forfait Growth. Passez à un forfait supérieur pour ajouter des packages à vos cours.",
           "activity_scorm_upgrade_cta": "Voir les abonnements",
           "activity_scorm_license_notice": "Les modules SCORM nécessitent une licence Entreprise sur ce serveur. Les apprenants conservent l’accès aux modules existants.",
           "activity_scorm_default_title": "Paquetage SCORM"
@@ -4493,6 +4493,7 @@
       "annually": "Annuellement",
       "popular": "Populaire",
       "per_org": "Par organisation",
+      "per_year": "/an",
       "priced_low": {
         "eyebrow_open": "Tarif Early Adopter · {days, plural, one {# jour restant} other {# jours restants}}",
         "eyebrow_closing": "Tarif Early Adopter · Derniers {days} jours",
@@ -4518,7 +4519,8 @@
         "billing_change": "Votre abonnement actuel passe à {plan}, vous n'êtes donc facturé qu'une seule fois.",
         "billing_checkout": "Après votre souscription, annulez votre abonnement Early Adopter dans la facturation pour ne pas être facturé deux fois.",
         "cancel": "Garder Early Adopter",
-        "confirm": "Passer à {plan}"
+        "confirm": "Passer à {plan}",
+        "card_warning": "Vous êtes sur Early Adopter. Passer à l'un des forfaits ci-dessous met fin à Early Adopter définitivement, et certains avantages ne sont pas repris."
       }
     },
     "plan_names": {
@@ -4552,7 +4554,7 @@
     "upgrade_now": "Mettre à niveau maintenant",
     "upgrade_to_plan": "Passer à {plan}",
     "upgrade_count": "{studentCount}/{studentLimit}",
-    "upgrade_students": "{studentCount} sur {studentLimit} étudiants",
+    "upgrade_students": "{studentCount} apprenants sur {studentLimit}",
     "upgrade_left": "Il reste {count}",
     "back_to_app": "Retour à l'application",
     "create": "Créer",
@@ -4560,7 +4562,9 @@
     "tools": "Outils",
     "marketing": "Commercialisation",
     "org_analytics": "Académie",
-    "learning_paths": "Parcours d'apprentissage"
+    "learning_paths": "Parcours d'apprentissage",
+    "unlimited_students": "{studentCount} apprenants · Illimité",
+    "plan_usage": "Utilisation du forfait"
   },
   "media_manager": {
     "page_title": "Gestionnaire de médias - ClassroomIO",
@@ -5886,7 +5890,7 @@
     "scorm_course_label": "Importer un module SCORM",
     "scorm_course_subtitle": "Un module interactif constituant l'ensemble du cours",
     "scorm_gated": "Abonnements payants",
-    "scorm_upgrade_notice": "Les cours SCORM sont inclus dans tous les abonnements payants. Passez à un abonnement supérieur pour en créer un.",
+    "scorm_upgrade_notice": "Les cours SCORM sont inclus à partir du forfait Growth. Passez à un forfait supérieur pour en créer un.",
     "scorm_upgrade_cta": "Consulter les plans",
     "scorm_license_notice": "Les cours SCORM nécessitent une licence entreprise sur ce serveur.",
     "track_compliance_label": "Suivre comme formation de conformité",
@@ -7013,26 +7017,26 @@
   },
   "account": {
     "workspaces": {
-      "page_title": "Espaces de travail",
-      "page_description": "Gérez les espaces de travail sous votre compte. Les espaces de travail partagent un abonnement unique et une utilisation mutualisée.",
-      "create_cta": "Créer un espace de travail",
-      "create_cta_used": "{used} sur {allowance} utilisé",
-      "create_cta_disabled_limit": "Vous avez utilisé les {allowance} espaces de travail de votre forfait.",
-      "create_cta_disabled_upgrade": "Passez à un forfait supérieur pour ajouter d'autres espaces de travail.",
+      "page_title": "Organisations",
+      "page_description": "Gérez les organisations de votre compte. Elles partagent un seul abonnement et une consommation mutualisée.",
+      "create_cta": "Créer une organisation",
+      "create_cta_used": "{used} sur {allowance} utilisées",
+      "create_cta_disabled_limit": "Vous avez utilisé les {allowance} organisations de votre forfait.",
+      "create_cta_disabled_upgrade": "Passez à un forfait supérieur pour ajouter des organisations.",
       "upgrade_link": "Mettre à niveau",
-      "primary_badge": "Primaire",
+      "primary_badge": "Principale",
       "delete_action": "Supprimer",
-      "delete_confirm_title": "Supprimer cet espace de travail ?",
-      "delete_confirm_body": "Cela supprime définitivement l'espace de travail, ses membres et ses cours. Cela ne peut pas être annulé.",
-      "name_label": "Nom de l'espace de travail",
-      "site_name_label": "Sous-domaine Académie",
-      "create_modal_title": "Créer un nouvel espace de travail",
-      "create_modal_submit": "Créer un espace de travail",
+      "delete_confirm_title": "Supprimer cette organisation ?",
+      "delete_confirm_body": "Cela supprime définitivement l'organisation, ses membres, ses apprenants et ses cours. Cette action est irréversible.",
+      "name_label": "Nom de l'organisation",
+      "site_name_label": "Sous-domaine de l'académie",
+      "create_modal_title": "Créer une nouvelle organisation",
+      "create_modal_submit": "Créer l'organisation",
       "cancel": "Annuler",
       "read_only_badge": "Lecture seule",
-      "usage_banner": "{students} étudiants et {tokens} jetons d'IA utilisés dans {workspaces} espaces de travail ce mois-ci",
-      "secondary_billing_notice": "La facturation est gérée par votre espace de travail principal ({primaryName}).",
-      "go_to_primary": "Accéder à l'espace de travail principal"
+      "usage_banner": "{students} apprenants et {tokens} jetons IA utilisés dans {workspaces} organisations ce mois-ci",
+      "secondary_billing_notice": "La facturation est gérée par votre organisation principale ({primaryName}).",
+      "go_to_primary": "Aller à l'organisation principale"
     },
     "switcher": {
       "your_account": "Votre compte",

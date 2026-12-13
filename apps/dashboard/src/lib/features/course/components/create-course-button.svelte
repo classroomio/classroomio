@@ -2,12 +2,12 @@
   import { Button, type ButtonProps } from '@cio/ui/base/button';
   import { t } from '$lib/utils/functions/translations';
   import { currentOrgLimits, isOrgAdmin } from '$lib/utils/store/org';
-  import { isResourceLimitReached } from '@cio/utils/plans';
   import { openLimitReachedPrompt } from '$lib/utils/store/limit-reached';
   import PlusIcon from '@lucide/svelte/icons/plus';
   import { goto } from '$app/navigation';
   import { currentOrgPath } from '$lib/utils/store/org';
   import { isMobileStore } from '@cio/ui/hooks/is-mobile.svelte';
+  import { isCourseCreationBlocked } from '../utils/course-limit-utils';
 
   let {
     variant,
@@ -17,7 +17,7 @@
   } = $props();
 
   function onClick() {
-    if (isResourceLimitReached($currentOrgLimits.courses)) {
+    if (isCourseCreationBlocked($currentOrgLimits.courses)) {
       openLimitReachedPrompt('courses');
 
       return;

@@ -3220,7 +3220,7 @@
           "activity_scorm_title_label": "Название пакета",
           "activity_scorm_title_placeholder": "Например, вводный инструктаж по охране труда",
           "activity_scorm_upgrade_cta": "Смотреть тарифы",
-          "activity_scorm_upgrade_notice": "SCORM-пакеты включены во все платные тарифы. Обновите тариф, чтобы добавлять пакеты в курсы.",
+          "activity_scorm_upgrade_notice": "Пакеты SCORM доступны начиная с тарифа Growth. Улучшите тариф, чтобы добавить пакеты в курсы.",
           "activity_scorm_default_title": "SCORM-пакет"
         },
         "add_lesson": {
@@ -4493,6 +4493,7 @@
       "annually": "Ежегодно",
       "popular": "Популярный",
       "per_org": "За организацию",
+      "per_year": "/год",
       "priced_low": {
         "eyebrow_open": "Тариф Early Adopter · {days, plural, one {остался # день} few {осталось # дня} many {осталось # дней} other {осталось # дня}}",
         "eyebrow_closing": "Тариф Early Adopter · Последние {days} дн.",
@@ -4518,7 +4519,8 @@
         "billing_change": "Ваша текущая подписка переходит на {plan}, поэтому оплата спишется только один раз.",
         "billing_checkout": "После оформления подписки отмените подписку Early Adopter в разделе оплаты, чтобы не платить дважды.",
         "cancel": "Оставить Early Adopter",
-        "confirm": "Перейти на {plan}"
+        "confirm": "Перейти на {plan}",
+        "card_warning": "Вы на тарифе Early Adopter. Переход на любой тариф ниже навсегда завершает Early Adopter, и часть преимуществ не переносится."
       }
     },
     "plan_names": {
@@ -4552,7 +4554,7 @@
     "upgrade_now": "Обновите сейчас",
     "upgrade_to_plan": "Перейти на {plan}",
     "upgrade_count": "{studentCount}/{studentLimit}",
-    "upgrade_students": "{studentCount} из {studentLimit} студентов",
+    "upgrade_students": "{studentCount} из {studentLimit} учащихся",
     "upgrade_left": "{count} осталось",
     "back_to_app": "Вернуться в приложение",
     "create": "Создать",
@@ -4560,7 +4562,9 @@
     "tools": "Инструменты",
     "marketing": "Маркетинг",
     "org_analytics": "Академия",
-    "learning_paths": "Учебные треки"
+    "learning_paths": "Учебные треки",
+    "unlimited_students": "{studentCount} учащихся · Без ограничений",
+    "plan_usage": "Использование тарифа"
   },
   "media_manager": {
     "page_title": "Медиаменеджер — ClassroomIO",
@@ -5888,7 +5892,7 @@
     "scorm_gated": "Платные тарифы",
     "scorm_license_notice": "Для SCORM-курсов этому серверу нужна корпоративная лицензия.",
     "scorm_upgrade_cta": "Смотреть тарифы",
-    "scorm_upgrade_notice": "SCORM-курсы включены во все платные тарифы. Обновите тариф, чтобы создать курс.",
+    "scorm_upgrade_notice": "Курсы SCORM доступны начиная с тарифа Growth. Улучшите тариф, чтобы создать курс.",
     "track_compliance_label": "Учет прохождения обучения по вопросам соблюдения нормативных требований",
     "track_compliance_hint": "Добавляйте сроки выполнения, продления и напоминания."
   },
@@ -7013,26 +7017,26 @@
   },
   "account": {
     "workspaces": {
-      "page_title": "Рабочие пространства",
-      "page_description": "Управляйте рабочими пространствами под своей учетной записью. Рабочие области имеют единую подписку и объединенное использование.",
-      "create_cta": "Создать рабочую область",
-      "create_cta_used": "использовано {used} из {allowance}",
-      "create_cta_disabled_limit": "Вы использовали все {allowance} рабочих пространств вашего тарифа.",
-      "create_cta_disabled_upgrade": "Улучшите тариф, чтобы добавить больше рабочих пространств.",
-      "upgrade_link": "Обновить",
-      "primary_badge": "Первичный",
+      "page_title": "Организации",
+      "page_description": "Управляйте организациями своей учётной записи. Они используют одну подписку и общие лимиты.",
+      "create_cta": "Создать организацию",
+      "create_cta_used": "Использовано {used} из {allowance}",
+      "create_cta_disabled_limit": "Вы использовали все {allowance} организаций вашего тарифа.",
+      "create_cta_disabled_upgrade": "Улучшите тариф, чтобы добавить организации.",
+      "upgrade_link": "Улучшить",
+      "primary_badge": "Основная",
       "delete_action": "Удалить",
-      "delete_confirm_title": "Удалить это рабочее пространство?",
-      "delete_confirm_body": "При этом рабочая область, ее участники и курсы будут удалены без возможности восстановления. Это невозможно отменить.",
-      "name_label": "Имя рабочей области",
-      "site_name_label": "Поддомен Академии",
-      "create_modal_title": "Создать новое рабочее пространство",
-      "create_modal_submit": "Создать рабочую область",
+      "delete_confirm_title": "Удалить эту организацию?",
+      "delete_confirm_body": "Это навсегда удалит организацию, её участников, учащихся и курсы. Отменить нельзя.",
+      "name_label": "Название организации",
+      "site_name_label": "Субдомен академии",
+      "create_modal_title": "Создать новую организацию",
+      "create_modal_submit": "Создать организацию",
       "cancel": "Отмена",
       "read_only_badge": "Только чтение",
-      "usage_banner": "Учащиеся: {students} и токены искусственного интеллекта ({tokens}) использовались в рабочих пространствах {workspaces} в этом месяце.",
-      "secondary_billing_notice": "Платежи управляются вашим основным рабочим пространством ({primaryName}).",
-      "go_to_primary": "Перейти в основное рабочее пространство"
+      "usage_banner": "{students} учащихся и {tokens} ИИ-токенов использовано в {workspaces} организациях в этом месяце",
+      "secondary_billing_notice": "Оплатой управляет ваша основная организация ({primaryName}).",
+      "go_to_primary": "Перейти к основной организации"
     },
     "switcher": {
       "your_account": "Ваш аккаунт",

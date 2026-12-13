@@ -3212,7 +3212,7 @@
           "activity_scorm_title_label": "Pakketitel",
           "activity_scorm_title_placeholder": "f.eks. introduktion til arbejdspladssikkerhed",
           "activity_scorm_gated": "Betalte abonnementer",
-          "activity_scorm_upgrade_notice": "SCORM-pakker er inkluderet i alle betalte abonnementer. Opgrader for at tilføje pakker til dine kurser.",
+          "activity_scorm_upgrade_notice": "SCORM-pakker er inkluderet fra Growth-abonnementet. Opgrader for at tilføje pakker til dine kurser.",
           "activity_scorm_upgrade_cta": "Se abonnementer",
           "activity_scorm_license_notice": "SCORM-pakker kræver en virksomhedslicens på denne server. Eleverne beholder adgang til eksisterende pakker.",
           "activity_scorm_default_title": "SCORM-pakke"
@@ -4493,6 +4493,7 @@
       "annually": "Årligt",
       "popular": "Populært",
       "per_org": "Per organisation",
+      "per_year": "/år",
       "priced_low": {
         "eyebrow_open": "Early Adopter-pris · {days, plural, one {# dag tilbage} other {# dage tilbage}}",
         "eyebrow_closing": "Early Adopter-pris · Sidste {days} dage",
@@ -4518,7 +4519,8 @@
         "billing_change": "Dit nuværende abonnement flyttes til {plan}, så du kun bliver faktureret én gang.",
         "billing_checkout": "Når du har tilmeldt dig, skal du opsige dit Early Adopter-abonnement under fakturering, så du ikke bliver faktureret to gange.",
         "cancel": "Behold Early Adopter",
-        "confirm": "Skift til {plan}"
+        "confirm": "Skift til {plan}",
+        "card_warning": "Du er på Early Adopter. Skift til et af abonnementerne nedenfor afslutter Early Adopter for altid, og nogle fordele følger ikke med."
       }
     },
     "plan_names": {
@@ -4552,7 +4554,7 @@
     "upgrade_now": "Opgrader nu",
     "upgrade_to_plan": "Opgrader til {plan}",
     "upgrade_count": "{studentCount}/{studentLimit}",
-    "upgrade_students": "{studentCount} af {studentLimit} elever",
+    "upgrade_students": "{studentCount} af {studentLimit} kursister",
     "upgrade_left": "{count} tilbage",
     "back_to_app": "Tilbage til app",
     "create": "Opret",
@@ -4560,7 +4562,9 @@
     "tools": "Værktøjer",
     "marketing": "Markedsføring",
     "org_analytics": "Akademi",
-    "learning_paths": "Læringsforløb"
+    "learning_paths": "Læringsforløb",
+    "unlimited_students": "{studentCount} kursister · Ubegrænset",
+    "plan_usage": "Abonnementsforbrug"
   },
   "media_manager": {
     "page_title": "Medieadministrator - ClassroomIO",
@@ -5886,7 +5890,7 @@
     "scorm_course_label": "Upload en SCORM-pakke",
     "scorm_course_subtitle": "Én interaktiv pakke som hele kurset",
     "scorm_gated": "Betalte abonnementer",
-    "scorm_upgrade_notice": "SCORM-kurser er inkluderet i alle betalte abonnementer. Opgrader for at oprette et.",
+    "scorm_upgrade_notice": "SCORM-kurser er inkluderet fra Growth-abonnementet. Opgrader for at oprette et.",
     "scorm_upgrade_cta": "Se planer",
     "scorm_license_notice": "SCORM-kurser kræver en virksomhedslicens på denne server.",
     "track_compliance_label": "Spor som compliance-træning",
@@ -7013,26 +7017,26 @@
   },
   "account": {
     "workspaces": {
-      "page_title": "Arbejdsrum",
-      "page_description": "Administrer arbejdsområderne under din konto. Arbejdsområder deler et enkelt abonnement og samlet brug.",
-      "create_cta": "Skab arbejdsrum",
+      "page_title": "Organisationer",
+      "page_description": "Administrer organisationerne under din konto. De deler et enkelt abonnement og forbrug.",
+      "create_cta": "Opret organisation",
       "create_cta_used": "{used} af {allowance} brugt",
-      "create_cta_disabled_limit": "Du har brugt alle {allowance} arbejdsområder i dit abonnement.",
-      "create_cta_disabled_upgrade": "Opgrader dit abonnement for at tilføje flere arbejdsområder.",
+      "create_cta_disabled_limit": "Du har brugt alle {allowance} organisationer i dit abonnement.",
+      "create_cta_disabled_upgrade": "Opgrader dit abonnement for at tilføje flere organisationer.",
       "upgrade_link": "Opgrader",
       "primary_badge": "Primær",
       "delete_action": "Slet",
-      "delete_confirm_title": "Vil du slette dette arbejdsområde?",
-      "delete_confirm_body": "Dette fjerner permanent arbejdsområdet, dets medlemmer og dets kurser. Dette kan ikke fortrydes.",
-      "name_label": "Arbejdsområdets navn",
+      "delete_confirm_title": "Slet denne organisation?",
+      "delete_confirm_body": "Dette fjerner organisationen, dens medlemmer, dens kursister og dens kurser permanent. Det kan ikke fortrydes.",
+      "name_label": "Organisationens navn",
       "site_name_label": "Akademiets underdomæne",
-      "create_modal_title": "Opret et nyt arbejdsområde",
-      "create_modal_submit": "Skab arbejdsrum",
+      "create_modal_title": "Opret en ny organisation",
+      "create_modal_submit": "Opret organisation",
       "cancel": "Annuller",
       "read_only_badge": "Skrivebeskyttet",
-      "usage_banner": "{students} studerende og {tokens} AI-tokens brugt på tværs af {workspaces}-arbejdsområder denne måned",
-      "secondary_billing_notice": "Fakturering administreres af dit primære arbejdsområde ({primaryName}).",
-      "go_to_primary": "Gå til det primære arbejdsområde"
+      "usage_banner": "{students} kursister og {tokens} AI-tokens brugt på {workspaces} organisationer denne måned",
+      "secondary_billing_notice": "Fakturering administreres af din primære organisation ({primaryName}).",
+      "go_to_primary": "Gå til primær organisation"
     },
     "switcher": {
       "your_account": "Din konto",

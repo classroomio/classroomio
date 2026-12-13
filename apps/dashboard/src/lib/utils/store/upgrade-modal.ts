@@ -7,7 +7,7 @@ import { writable } from 'svelte/store';
 /** Params used by entry points outside the app: billing emails and the post-checkout return URL. */
 export const UPGRADE_PARAM = 'upgrade';
 export const UPGRADE_CONFIRMATION_PARAM = 'confirmation';
-export const UPGRADE_PLAN_PARAM = 'upgradedPlan';
+export const UPGRADE_PLAN_PARAM = 'upgrade_plan';
 
 /**
  * The modal lives in app state rather than in the URL. Opening it must never navigate:
@@ -64,6 +64,19 @@ export function openUpgradeModalOver(paramsToRemove: string[]) {
 
 export function closeUpgradeModal() {
   isUpgradeModalOpen.set(false);
+}
+
+export type UpgradeEntry = { isConfirming: boolean; requestedPlan: string | null };
+
+/**
+ * What an `?upgrade=true` URL asks for: a confirmation view for the plan the customer just bought, or a plain open.
+ * Read before the params are stripped, because the modal only sees the URL once.
+ */
+export function readUpgradeEntry(searchParams: URLSearchParams): UpgradeEntry {
+  return {
+    isConfirming: searchParams.get(UPGRADE_CONFIRMATION_PARAM) === 'true',
+    requestedPlan: searchParams.get(UPGRADE_PLAN_PARAM) || null
+  };
 }
 
 /**

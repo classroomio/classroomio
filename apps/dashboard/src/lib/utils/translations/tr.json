@@ -138,26 +138,26 @@
       "academies_used": "{used}/{allowance}"
     },
     "workspaces": {
-      "page_title": "Çalışma Alanları",
-      "page_description": "Hesabınız altındaki çalışma alanlarını yönetin. Çalışma alanları tek bir aboneliği ve havuzlanmış kullanımı paylaşır.",
-      "create_cta": "Çalışma alanı oluştur",
-      "create_cta_used": "{used} / {allowance} kullanıldı",
-      "create_cta_disabled_limit": "Planınızdaki tüm {allowance} çalışma alanını kullandınız.",
-      "create_cta_disabled_upgrade": "Daha fazla çalışma alanı eklemek için planınızı yükseltin.",
-      "upgrade_link": "Yükseltme",
-      "primary_badge": "Primary",
-      "delete_action": "Delete",
-      "delete_confirm_title": "Bu çalışma alanı silinsin mi?",
-      "delete_confirm_body": "Bu, çalışma alanını, üyelerini ve kurslarını kalıcı olarak kaldırır. Bu işlem geri alınamaz.",
-      "name_label": "Çalışma alanı adı",
+      "page_title": "Kuruluşlar",
+      "page_description": "Hesabınızdaki kuruluşları yönetin. Tek bir aboneliği ve ortak kullanımı paylaşırlar.",
+      "create_cta": "Kuruluş oluştur",
+      "create_cta_used": "{allowance} kuruluşun {used} tanesi kullanıldı",
+      "create_cta_disabled_limit": "Planınızdaki {allowance} kuruluşun tamamını kullandınız.",
+      "create_cta_disabled_upgrade": "Daha fazla kuruluş eklemek için planınızı yükseltin.",
+      "upgrade_link": "Yükselt",
+      "primary_badge": "Birincil",
+      "delete_action": "Sil",
+      "delete_confirm_title": "Bu kuruluş silinsin mi?",
+      "delete_confirm_body": "Bu, kuruluşu, üyelerini, öğrenenlerini ve kurslarını kalıcı olarak kaldırır. Geri alınamaz.",
+      "name_label": "Kuruluş adı",
       "site_name_label": "Akademi alt alan adı",
-      "create_modal_title": "Yeni bir çalışma alanı oluştur",
-      "create_modal_submit": "Çalışma alanı oluştur",
+      "create_modal_title": "Yeni kuruluş oluştur",
+      "create_modal_submit": "Kuruluş oluştur",
       "cancel": "İptal",
       "read_only_badge": "Salt okunur",
-      "usage_banner": "{students} öğrenciler ve Bu ay {workspaces} çalışma alanlarında {tokens} AI belirteçleri kullanıldı",
-      "secondary_billing_notice": "Faturalandırma, birincil çalışma alanınız ({primaryName}) tarafından yönetilmektedir.",
-      "go_to_primary": "Birincil çalışma alanına gidin"
+      "usage_banner": "Bu ay {workspaces} kuruluşta {students} öğrenen ve {tokens} yapay zeka jetonu kullanıldı",
+      "secondary_billing_notice": "Faturalandırma birincil kuruluşunuz ({primaryName}) tarafından yönetilir.",
+      "go_to_primary": "Birincil kuruluşa git"
     }
   },
   "verify_email_modal": {
@@ -236,7 +236,7 @@
     "scorm_course_label": "SCORM paketi yükle",
     "scorm_course_subtitle": "Tüm kurs olarak tek bir etkileşimli paket",
     "scorm_gated": "Ücretli planlar",
-    "scorm_upgrade_notice": "SCORM kursları her ücretli plana dahildir. Bir tane oluşturmak için yükseltme yapın.",
+    "scorm_upgrade_notice": "SCORM kursları Growth planından itibaren dahildir. Bir tane oluşturmak için planınızı yükseltin.",
     "scorm_upgrade_cta": "Planları görüntüle",
     "scorm_license_notice": "SCORM kursları için bu sunucuda kurumsal lisans gereklidir.",
     "track_compliance_label": "Uyumluluk eğitimi olarak izle",
@@ -1872,12 +1872,14 @@
     "upgrade_now": "Şimdi yükseltin",
     "upgrade_to_plan": "{plan} planına yükselt",
     "upgrade_count": "{studentCount}/{studentLimit}",
-    "upgrade_students": "{studentCount} {studentLimit} öğrenciden",
+    "upgrade_students": "{studentLimit} öğrenenden {studentCount}",
     "upgrade_left": "{count} kaldı",
     "cohorts": "Cohorts",
     "marketing": "Pazarlama",
     "org_analytics": "Akademi",
-    "learning_paths": "Öğrenme Yolları"
+    "learning_paths": "Öğrenme Yolları",
+    "unlimited_students": "{studentCount} öğrenen · Sınırsız",
+    "plan_usage": "Plan kullanımı"
   },
   "pricing": {
     "plan_names": {
@@ -1897,6 +1899,7 @@
       "annually": "Yıllık",
       "popular": "Popüler",
       "per_org": "Kuruluş Başına",
+      "per_year": "/yıl",
       "priced_low": {
         "eyebrow_open": "Early Adopter fiyatı · {days, plural, one {# gün kaldı} other {# gün kaldı}}",
         "eyebrow_closing": "Early Adopter fiyatı · Son {days} gün",
@@ -1922,7 +1925,8 @@
         "billing_change": "Mevcut aboneliğiniz {plan} planına taşınır, bu nedenle yalnızca bir kez ücretlendirilirsiniz.",
         "billing_checkout": "Abone olduktan sonra, iki kez ücretlendirilmemek için faturalandırma bölümünden Early Adopter aboneliğinizi iptal edin.",
         "cancel": "Early Adopter'ı koru",
-        "confirm": "{plan} planına geç"
+        "confirm": "{plan} planına geç",
+        "card_warning": "Early Adopter planındasınız. Aşağıdaki planlardan birine geçmek Early Adopter'ı kalıcı olarak sonlandırır ve bazı avantajlar devam etmez."
       }
     }
   },
@@ -3057,7 +3061,7 @@
           "activity_scorm_title_label": "Paket başlığı",
           "activity_scorm_title_placeholder": "Örneğin, İşyeri güvenliği oryantasyonu",
           "activity_scorm_gated": "Ücretli planlar",
-          "activity_scorm_upgrade_notice": "SCORM paketleri her ücretli plana dahildir. Kurslarınıza paket eklemek için yükseltme yapın.",
+          "activity_scorm_upgrade_notice": "SCORM paketleri Growth planından itibaren dahildir. Kurslarınıza paket eklemek için planınızı yükseltin.",
           "activity_scorm_upgrade_cta": "Planları görüntüle",
           "activity_scorm_license_notice": "Bu sunucuda SCORM paketleri için kurumsal lisans gereklidir. Öğrenciler mevcut paketlere erişimlerini korurlar.",
           "activity_scorm_default_title": "SCORM paketi"

@@ -3212,7 +3212,7 @@
           "activity_scorm_title_label": "Título do pacote",
           "activity_scorm_title_placeholder": "Ex.: Integração de segurança no trabalho",
           "activity_scorm_gated": "Planos pagos",
-          "activity_scorm_upgrade_notice": "Os pacotes SCORM estão incluídos em todos os planos pagos. Atualize para adicionar pacotes aos seus cursos.",
+          "activity_scorm_upgrade_notice": "Os pacotes SCORM estão incluídos a partir do plano Growth. Faça upgrade para adicionar pacotes aos seus cursos.",
           "activity_scorm_upgrade_cta": "Ver planos",
           "activity_scorm_license_notice": "Os pacotes SCORM precisam de uma licença corporativa neste servidor. Os alunos mantêm o acesso aos pacotes existentes.",
           "activity_scorm_default_title": "Pacote SCORM"
@@ -4493,6 +4493,7 @@
       "annually": "Anualmente",
       "popular": "Populares",
       "per_org": "Por organização",
+      "per_year": "/ano",
       "priced_low": {
         "eyebrow_open": "Preço Early Adopter · {days, plural, one {falta # dia} other {faltam # dias}}",
         "eyebrow_closing": "Preço Early Adopter · Últimos {days} dias",
@@ -4518,7 +4519,8 @@
         "billing_change": "Sua assinatura atual passa para o {plan}, então você só é cobrado uma vez.",
         "billing_checkout": "Depois de assinar, cancele sua assinatura Early Adopter no faturamento para não ser cobrado duas vezes.",
         "cancel": "Manter Early Adopter",
-        "confirm": "Mudar para {plan}"
+        "confirm": "Mudar para {plan}",
+        "card_warning": "Você está no Early Adopter. Mudar para qualquer plano abaixo encerra o Early Adopter definitivamente e alguns benefícios não são mantidos."
       }
     },
     "plan_names": {
@@ -4560,7 +4562,9 @@
     "tools": "Ferramentas",
     "marketing": "Marketing",
     "org_analytics": "Academia",
-    "learning_paths": "Trilhas de aprendizagem"
+    "learning_paths": "Trilhas de aprendizagem",
+    "unlimited_students": "{studentCount} alunos · Ilimitado",
+    "plan_usage": "Uso do plano"
   },
   "media_manager": {
     "page_title": "Gerenciador de mídia - ClassroomIO",
@@ -5886,7 +5890,7 @@
     "scorm_course_label": "Carregar um pacote SCORM",
     "scorm_course_subtitle": "Um pacote interativo como o curso completo",
     "scorm_gated": "Planos pagos",
-    "scorm_upgrade_notice": "Os cursos SCORM estão incluídos em todos os planos pagos. Atualize para criar um.",
+    "scorm_upgrade_notice": "Os cursos SCORM estão incluídos a partir do plano Growth. Faça upgrade para criar um.",
     "scorm_upgrade_cta": "Ver planos",
     "scorm_license_notice": "Os cursos SCORM exigem uma licença empresarial neste servidor.",
     "track_compliance_label": "Acompanhar como treinamento de conformidade",
@@ -7013,26 +7017,26 @@
   },
   "account": {
     "workspaces": {
-      "page_title": "Espaços de trabalho",
-      "page_description": "Gerencie os espaços de trabalho em sua conta. Os espaços de trabalho compartilham uma única assinatura e uso em pool.",
-      "create_cta": "Criar espaço de trabalho",
-      "create_cta_used": "{used} de {allowance} usado",
-      "create_cta_disabled_limit": "Você usou todos os {allowance} espaços de trabalho do seu plano.",
-      "create_cta_disabled_upgrade": "Faça upgrade do seu plano para adicionar mais espaços de trabalho.",
-      "upgrade_link": "Atualizar",
-      "primary_badge": "Primário",
+      "page_title": "Organizações",
+      "page_description": "Gerencie as organizações da sua conta. Elas compartilham uma única assinatura e uso agrupado.",
+      "create_cta": "Criar organização",
+      "create_cta_used": "{used} de {allowance} usadas",
+      "create_cta_disabled_limit": "Você usou todas as {allowance} organizações do seu plano.",
+      "create_cta_disabled_upgrade": "Faça upgrade do seu plano para adicionar mais organizações.",
+      "upgrade_link": "Fazer upgrade",
+      "primary_badge": "Principal",
       "delete_action": "Excluir",
-      "delete_confirm_title": "Excluir este espaço de trabalho?",
-      "delete_confirm_body": "Isso remove permanentemente o espaço de trabalho, seus membros e seus cursos. Isto não pode ser desfeito.",
-      "name_label": "Nome do espaço de trabalho",
-      "site_name_label": "Subdomínio da Academia",
-      "create_modal_title": "Crie um novo espaço de trabalho",
-      "create_modal_submit": "Criar espaço de trabalho",
+      "delete_confirm_title": "Excluir esta organização?",
+      "delete_confirm_body": "Isso remove permanentemente a organização, seus membros, seus alunos e seus cursos. Não pode ser desfeito.",
+      "name_label": "Nome da organização",
+      "site_name_label": "Subdomínio da academia",
+      "create_modal_title": "Criar uma nova organização",
+      "create_modal_submit": "Criar organização",
       "cancel": "Cancelar",
       "read_only_badge": "Somente leitura",
-      "usage_banner": "{students} alunos e {tokens} tokens de IA usados em {workspaces} espaços de trabalho este mês",
-      "secondary_billing_notice": "A cobrança é gerenciada pelo seu workspace principal ({primaryName}).",
-      "go_to_primary": "Ir para o espaço de trabalho principal"
+      "usage_banner": "{students} alunos e {tokens} tokens de IA usados em {workspaces} organizações neste mês",
+      "secondary_billing_notice": "O faturamento é gerenciado pela sua organização principal ({primaryName}).",
+      "go_to_primary": "Ir para a organização principal"
     },
     "switcher": {
       "your_account": "Sua conta",

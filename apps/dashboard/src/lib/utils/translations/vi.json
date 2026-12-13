@@ -3212,7 +3212,7 @@
           "activity_scorm_title_label": "Tiêu đề gói",
           "activity_scorm_title_placeholder": "Ví dụ: Giới thiệu về an toàn lao động",
           "activity_scorm_gated": "Gói trả phí",
-          "activity_scorm_upgrade_notice": "Gói SCORM được bao gồm trong mọi gói trả phí. Nâng cấp để thêm gói vào khóa học của bạn.",
+          "activity_scorm_upgrade_notice": "Gói SCORM được bao gồm từ gói Growth trở lên. Hãy nâng cấp để thêm gói vào khóa học.",
           "activity_scorm_upgrade_cta": "Xem các gói",
           "activity_scorm_license_notice": "Gói SCORM cần giấy phép doanh nghiệp trên máy chủ này. Người học vẫn có quyền truy cập vào các gói hiện có.",
           "activity_scorm_default_title": "Gói SCORM"
@@ -4493,6 +4493,7 @@
       "annually": "Hàng năm",
       "popular": "phổ biến",
       "per_org": "Mỗi tổ chức",
+      "per_year": "/năm",
       "priced_low": {
         "eyebrow_open": "Giá Early Adopter · Còn {days, plural, other {# ngày}}",
         "eyebrow_closing": "Giá Early Adopter · {days} ngày cuối",
@@ -4518,7 +4519,8 @@
         "billing_change": "Gói đăng ký hiện tại của bạn chuyển sang {plan}, nên bạn chỉ bị tính phí một lần.",
         "billing_checkout": "Sau khi đăng ký, hãy hủy gói đăng ký Early Adopter trong phần thanh toán để không bị tính phí hai lần.",
         "cancel": "Giữ Early Adopter",
-        "confirm": "Chuyển sang {plan}"
+        "confirm": "Chuyển sang {plan}",
+        "card_warning": "Bạn đang dùng Early Adopter. Chuyển sang bất kỳ gói nào bên dưới sẽ kết thúc Early Adopter vĩnh viễn và một số quyền lợi không được giữ lại."
       }
     },
     "plan_names": {
@@ -4552,7 +4554,7 @@
     "upgrade_now": "Nâng cấp ngay bây giờ",
     "upgrade_to_plan": "Nâng cấp lên {plan}",
     "upgrade_count": "{studentCount}/{studentLimit}",
-    "upgrade_students": "{studentCount} trong số {studentLimit} sinh viên",
+    "upgrade_students": "{studentCount} trên {studentLimit} học viên",
     "upgrade_left": "còn {count}",
     "back_to_app": "Quay lại ứng dụng",
     "create": "Tạo",
@@ -4560,7 +4562,9 @@
     "tools": "Công cụ",
     "marketing": "Tiếp thị",
     "org_analytics": "Học viện",
-    "learning_paths": "Lộ trình học tập"
+    "learning_paths": "Lộ trình học tập",
+    "unlimited_students": "{studentCount} học viên · Không giới hạn",
+    "plan_usage": "Mức sử dụng gói"
   },
   "media_manager": {
     "page_title": "Trình quản lý phương tiện - ClassroomIO",
@@ -5886,7 +5890,7 @@
     "scorm_course_label": "Tải lên gói SCORM",
     "scorm_course_subtitle": "Một gói tương tác duy nhất làm toàn bộ khóa học",
     "scorm_gated": "Gói trả phí",
-    "scorm_upgrade_notice": "Các khóa học SCORM được bao gồm trong mọi gói trả phí. Nâng cấp để tạo một khóa học.",
+    "scorm_upgrade_notice": "Khóa học SCORM được bao gồm từ gói Growth trở lên. Hãy nâng cấp để tạo một khóa học.",
     "scorm_upgrade_cta": "Xem các gói dịch vụ",
     "scorm_license_notice": "Các khóa học SCORM cần giấy phép doanh nghiệp trên máy chủ này.",
     "track_compliance_label": "Theo dõi như đào tạo tuân thủ",
@@ -7013,26 +7017,26 @@
   },
   "account": {
     "workspaces": {
-      "page_title": "Không gian làm việc",
-      "page_description": "Quản lý không gian làm việc trong tài khoản của bạn. Không gian làm việc chia sẻ một gói đăng ký và mức sử dụng chung.",
-      "create_cta": "Tạo không gian làm việc",
-      "create_cta_used": "{used} trong số {allowance} đã sử dụng",
-      "create_cta_disabled_limit": "Bạn đã dùng hết {allowance} không gian làm việc của gói.",
-      "create_cta_disabled_upgrade": "Hãy nâng cấp gói để thêm không gian làm việc.",
+      "page_title": "Tổ chức",
+      "page_description": "Quản lý các tổ chức trong tài khoản của bạn. Chúng dùng chung một gói đăng ký và mức sử dụng.",
+      "create_cta": "Tạo tổ chức",
+      "create_cta_used": "Đã dùng {used} trên {allowance}",
+      "create_cta_disabled_limit": "Bạn đã dùng hết {allowance} tổ chức trong gói của mình.",
+      "create_cta_disabled_upgrade": "Hãy nâng cấp gói để thêm tổ chức.",
       "upgrade_link": "Nâng cấp",
       "primary_badge": "Chính",
       "delete_action": "Xóa",
-      "delete_confirm_title": "Xóa không gian làm việc này?",
-      "delete_confirm_body": "Thao tác này sẽ xóa vĩnh viễn không gian làm việc, các thành viên và khóa học của không gian làm việc đó. Điều này không thể hoàn tác được.",
-      "name_label": "Tên không gian làm việc",
+      "delete_confirm_title": "Xóa tổ chức này?",
+      "delete_confirm_body": "Thao tác này xóa vĩnh viễn tổ chức, thành viên, học viên và khóa học của tổ chức. Không thể hoàn tác.",
+      "name_label": "Tên tổ chức",
       "site_name_label": "Tên miền phụ của học viện",
-      "create_modal_title": "Tạo không gian làm việc mới",
-      "create_modal_submit": "Tạo không gian làm việc",
-      "cancel": "Hủy bỏ",
+      "create_modal_title": "Tạo tổ chức mới",
+      "create_modal_submit": "Tạo tổ chức",
+      "cancel": "Hủy",
       "read_only_badge": "Chỉ đọc",
-      "usage_banner": "{students} sinh viên và {tokens} Mã thông báo AI được sử dụng trên các không gian làm việc của {workspaces} trong tháng này",
-      "secondary_billing_notice": "Việc thanh toán được quản lý bởi không gian làm việc chính của bạn ({primaryName}).",
-      "go_to_primary": "Chuyển đến không gian làm việc chính"
+      "usage_banner": "Đã dùng {students} học viên và {tokens} token AI trên {workspaces} tổ chức trong tháng này",
+      "secondary_billing_notice": "Thanh toán do tổ chức chính của bạn ({primaryName}) quản lý.",
+      "go_to_primary": "Đến tổ chức chính"
     },
     "switcher": {
       "your_account": "Tài khoản của bạn",

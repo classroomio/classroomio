@@ -3212,7 +3212,7 @@
           "activity_scorm_title_label": "Pakettitel",
           "activity_scorm_title_placeholder": "z. B. Arbeitssicherheitseinweisung",
           "activity_scorm_gated": "Kostenpflichtige Pakete",
-          "activity_scorm_upgrade_notice": "SCORM-Pakete sind in jedem kostenpflichtigen Paket enthalten. Mit einem Upgrade können Sie Pakete zu Ihren Kursen hinzufügen.",
+          "activity_scorm_upgrade_notice": "SCORM-Pakete sind ab dem Growth-Plan verfügbar. Upgraden Sie, um Pakete zu Ihren Kursen hinzuzufügen.",
           "activity_scorm_upgrade_cta": "Pakete ansehen",
           "activity_scorm_license_notice": "SCORM-Pakete benötigen auf diesem Server eine Enterprise-Lizenz. Lernende behalten Zugriff auf bestehende Pakete.",
           "activity_scorm_default_title": "SCORM-Paket"
@@ -4493,6 +4493,7 @@
       "annually": "Jährlich",
       "popular": "Beliebt",
       "per_org": "Pro Organisation",
+      "per_year": "/Jahr",
       "priced_low": {
         "eyebrow_open": "Early-Adopter-Preis · {days, plural, one {# Tag übrig} other {# Tage übrig}}",
         "eyebrow_closing": "Early-Adopter-Preis · Letzte {days} Tage",
@@ -4518,7 +4519,8 @@
         "billing_change": "Ihr aktuelles Abonnement wird auf {plan} umgestellt, sodass Ihnen nur einmal Kosten berechnet werden.",
         "billing_checkout": "Kündigen Sie nach dem Abschluss Ihr Early-Adopter-Abonnement unter Abrechnung, damit Ihnen nicht doppelt Kosten berechnet werden.",
         "cancel": "Early Adopter behalten",
-        "confirm": "Zu {plan} wechseln"
+        "confirm": "Zu {plan} wechseln",
+        "card_warning": "Sie sind im Early-Adopter-Plan. Ein Wechsel zu einem der Pläne unten beendet Early Adopter endgültig, und einige Vorteile entfallen."
       }
     },
     "plan_names": {
@@ -4552,7 +4554,7 @@
     "upgrade_now": "Jetzt upgraden",
     "upgrade_to_plan": "Upgrade auf {plan}",
     "upgrade_count": "{studentCount}/{studentLimit}",
-    "upgrade_students": "{studentCount} von {studentLimit} Studenten",
+    "upgrade_students": "{studentCount} von {studentLimit} Lernenden",
     "upgrade_left": "{count} übrig",
     "back_to_app": "Zurück zur App",
     "create": "Erstellen",
@@ -4560,7 +4562,9 @@
     "tools": "Werkzeuge",
     "marketing": "Marketing",
     "org_analytics": "Akademie",
-    "learning_paths": "Lernpfade"
+    "learning_paths": "Lernpfade",
+    "unlimited_students": "{studentCount} Lernende · Unbegrenzt",
+    "plan_usage": "Plannutzung"
   },
   "media_manager": {
     "page_title": "Medienverwaltung - ClassroomIO",
@@ -5886,7 +5890,7 @@
     "scorm_course_label": "SCORM-Paket hochladen",
     "scorm_course_subtitle": "Ein interaktives Paket als gesamter Kurs",
     "scorm_gated": "Kostenpflichtige Pakete",
-    "scorm_upgrade_notice": "SCORM-Kurse sind in jedem kostenpflichtigen Paket enthalten. Aktualisieren Sie Ihr Paket, um einen Kurs zu erstellen.",
+    "scorm_upgrade_notice": "SCORM ist ab dem Growth-Plan verfügbar. Upgraden Sie, um einen zu erstellen.",
     "scorm_upgrade_cta": "Pläne ansehen",
     "scorm_license_notice": "SCORM-Kurse benötigen auf diesem Server eine Enterprise-Lizenz.",
     "track_compliance_label": "Als Compliance-Schulung erfassen",
@@ -7013,26 +7017,26 @@
   },
   "account": {
     "workspaces": {
-      "page_title": "Arbeitsbereiche",
-      "page_description": "Verwalten Sie die Arbeitsbereiche unter Ihrem Konto. Arbeitsbereiche nutzen ein einziges Abonnement und eine gemeinsame Nutzung.",
-      "create_cta": "Arbeitsbereich erstellen",
+      "page_title": "Organisationen",
+      "page_description": "Verwalten Sie die Organisationen unter Ihrem Konto. Sie teilen sich ein Abonnement und eine gemeinsame Nutzung.",
+      "create_cta": "Organisation erstellen",
       "create_cta_used": "{used} von {allowance} verwendet",
-      "create_cta_disabled_limit": "Sie haben alle {allowance} Arbeitsbereiche Ihres Plans verwendet.",
-      "create_cta_disabled_upgrade": "Upgraden Sie Ihren Plan, um weitere Arbeitsbereiche hinzuzufügen.",
+      "create_cta_disabled_limit": "Sie haben alle {allowance} Organisationen Ihres Plans verwendet.",
+      "create_cta_disabled_upgrade": "Upgraden Sie Ihren Plan, um weitere Organisationen hinzuzufügen.",
       "upgrade_link": "Upgrade",
       "primary_badge": "Primär",
       "delete_action": "Löschen",
-      "delete_confirm_title": "Diesen Arbeitsbereich löschen?",
-      "delete_confirm_body": "Dadurch werden der Arbeitsbereich, seine Mitglieder und seine Kurse dauerhaft entfernt. Dies kann nicht rückgängig gemacht werden.",
-      "name_label": "Name des Arbeitsbereichs",
+      "delete_confirm_title": "Diese Organisation löschen?",
+      "delete_confirm_body": "Dadurch werden die Organisation, ihre Mitglieder, ihre Lernenden und ihre Kurse dauerhaft entfernt. Dies kann nicht rückgängig gemacht werden.",
+      "name_label": "Name der Organisation",
       "site_name_label": "Subdomain der Akademie",
-      "create_modal_title": "Erstellen Sie einen neuen Arbeitsbereich",
-      "create_modal_submit": "Arbeitsbereich erstellen",
+      "create_modal_title": "Neue Organisation erstellen",
+      "create_modal_submit": "Organisation erstellen",
       "cancel": "Abbrechen",
       "read_only_badge": "Schreibgeschützt",
-      "usage_banner": "{students} Studenten und {tokens} KI-Tokens, die diesen Monat in {workspaces} Arbeitsbereichen verwendet werden",
-      "secondary_billing_notice": "Die Abrechnung wird von Ihrem primären Arbeitsbereich ({primaryName}) verwaltet.",
-      "go_to_primary": "Gehen Sie zum primären Arbeitsbereich"
+      "usage_banner": "{students} Lernende und {tokens} KI-Tokens in {workspaces} Organisationen diesen Monat verwendet",
+      "secondary_billing_notice": "Die Abrechnung erfolgt über Ihre primäre Organisation ({primaryName}).",
+      "go_to_primary": "Zur primären Organisation"
     },
     "switcher": {
       "your_account": "Ihr Konto",

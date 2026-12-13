@@ -138,26 +138,26 @@
       "academies_used": "{used}/{allowance}"
     },
     "workspaces": {
-      "page_title": "Spazi di lavoro",
-      "page_description": "Gestisci gli spazi di lavoro con il tuo account. Le aree di lavoro condividono un singolo abbonamento e un utilizzo in pool.",
-      "create_cta": "Crea spazio di lavoro",
-      "create_cta_used": "{used} Di {allowance} usato",
-      "create_cta_disabled_limit": "Hai usato tutti i {allowance} spazi di lavoro del tuo piano.",
-      "create_cta_disabled_upgrade": "Passa a un piano superiore per aggiungere altri spazi di lavoro.",
-      "upgrade_link": "Aggiornamento",
-      "primary_badge": "Primario",
-      "delete_action": "Eliminare",
-      "delete_confirm_title": "Eliminare questa area di lavoro?",
-      "delete_confirm_body": "Ciò rimuove permanentemente l'area di lavoro, i suoi membri e i suoi corsi. Questa operazione non può essere annullata.",
-      "name_label": "Nome dell'area di lavoro",
-      "site_name_label": "Sottodominio dell'Accademia",
-      "create_modal_title": "Crea un nuovo spazio di lavoro",
-      "create_modal_submit": "Crea spazio di lavoro",
+      "page_title": "Organizzazioni",
+      "page_description": "Gestisci le organizzazioni del tuo account. Condividono un unico abbonamento e un utilizzo aggregato.",
+      "create_cta": "Crea organizzazione",
+      "create_cta_used": "{used} di {allowance} usate",
+      "create_cta_disabled_limit": "Hai usato tutte le {allowance} organizzazioni del tuo piano.",
+      "create_cta_disabled_upgrade": "Passa a un piano superiore per aggiungere altre organizzazioni.",
+      "upgrade_link": "Aggiorna",
+      "primary_badge": "Principale",
+      "delete_action": "Elimina",
+      "delete_confirm_title": "Eliminare questa organizzazione?",
+      "delete_confirm_body": "Questa operazione rimuove definitivamente l'organizzazione, i suoi membri, i suoi studenti e i suoi corsi. Non può essere annullata.",
+      "name_label": "Nome dell'organizzazione",
+      "site_name_label": "Sottodominio dell'accademia",
+      "create_modal_title": "Crea una nuova organizzazione",
+      "create_modal_submit": "Crea organizzazione",
       "cancel": "Annulla",
       "read_only_badge": "Sola lettura",
-      "usage_banner": "{students} studenti e {tokens} Token AI utilizzati in tutto {workspaces} spazi di lavoro questo mese",
-      "secondary_billing_notice": "La fatturazione è gestita dall'area di lavoro principale ({primaryName}).",
-      "go_to_primary": "Vai all'area di lavoro principale"
+      "usage_banner": "{students} studenti e {tokens} token IA usati in {workspaces} organizzazioni questo mese",
+      "secondary_billing_notice": "La fatturazione è gestita dalla tua organizzazione principale ({primaryName}).",
+      "go_to_primary": "Vai all'organizzazione principale"
     }
   },
   "verify_email_modal": {
@@ -236,7 +236,7 @@
     "scorm_course_label": "Carica un pacchetto SCORM",
     "scorm_course_subtitle": "Un unico pacchetto interattivo come corso completo",
     "scorm_gated": "Piani a pagamento",
-    "scorm_upgrade_notice": "I corsi SCORM sono inclusi in ogni piano a pagamento. Effettua l'upgrade per crearne uno.",
+    "scorm_upgrade_notice": "I corsi SCORM sono inclusi dal piano Growth. Passa a un piano superiore per crearne uno.",
     "scorm_upgrade_cta": "Visualizza i piani",
     "scorm_license_notice": "I corsi SCORM richiedono una licenza enterprise su questo server.",
     "track_compliance_label": "Traccia come formazione di conformità",
@@ -1872,12 +1872,14 @@
     "upgrade_now": "Aggiorna ora",
     "upgrade_to_plan": "Passa a {plan}",
     "upgrade_count": "{studentCount}/{studentLimit}",
-    "upgrade_students": "{studentCount} Di {studentLimit} studenti",
+    "upgrade_students": "{studentCount} studenti su {studentLimit}",
     "upgrade_left": "{count} Sinistra",
     "cohorts": "Coorti",
     "marketing": "Marketing",
     "org_analytics": "Accademia",
-    "learning_paths": "Learning Path"
+    "learning_paths": "Learning Path",
+    "unlimited_students": "{studentCount} studenti · Illimitato",
+    "plan_usage": "Utilizzo del piano"
   },
   "pricing": {
     "plan_names": {
@@ -1897,6 +1899,7 @@
       "annually": "Annualmente",
       "popular": "Popolare",
       "per_org": "Per organizzazione",
+      "per_year": "/anno",
       "priced_low": {
         "eyebrow_open": "Tariffa Early Adopter · {days, plural, one {# giorno rimasto} other {# giorni rimasti}}",
         "eyebrow_closing": "Tariffa Early Adopter · Ultimi {days} giorni",
@@ -1922,7 +1925,8 @@
         "billing_change": "Il tuo abbonamento attuale passa a {plan}, quindi ti verrà addebitato una sola volta.",
         "billing_checkout": "Dopo esserti abbonato, annulla il tuo abbonamento Early Adopter nella fatturazione per non ricevere un doppio addebito.",
         "cancel": "Mantieni Early Adopter",
-        "confirm": "Passa a {plan}"
+        "confirm": "Passa a {plan}",
+        "card_warning": "Sei su Early Adopter. Passare a uno dei piani qui sotto chiude definitivamente Early Adopter e alcuni vantaggi non vengono mantenuti."
       }
     }
   },
@@ -3059,7 +3063,7 @@
           "activity_scorm_title_label": "Titolo del pacchetto",
           "activity_scorm_title_placeholder": "Esempio: Introduzione alla sicurezza sul lavoro",
           "activity_scorm_gated": "Piani a pagamento",
-          "activity_scorm_upgrade_notice": "I pacchetti SCORM sono inclusi in ogni piano a pagamento. Esegui l'upgrade per aggiungere pacchetti ai tuoi corsi.",
+          "activity_scorm_upgrade_notice": "I pacchetti SCORM sono inclusi dal piano Growth. Passa a un piano superiore per aggiungere pacchetti ai tuoi corsi.",
           "activity_scorm_upgrade_cta": "Visualizza i piani",
           "activity_scorm_license_notice": "I pacchetti SCORM richiedono una licenza enterprise su questo server. Gli utenti mantengono l'accesso ai pacchetti esistenti.",
           "activity_scorm_default_title": "Pacchetto SCORM"

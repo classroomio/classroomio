@@ -3212,7 +3212,7 @@
           "activity_scorm_title_label": "पैकेज का टाइटल",
           "activity_scorm_title_placeholder": "जैसे, वर्कप्लेस सेफ्टी इंडक्शन",
           "activity_scorm_gated": "पेड प्लान",
-          "activity_scorm_upgrade_notice": "हर पेड प्लान में SCORM पैकेज शामिल होते हैं। अपने कोर्स में पैकेज जोड़ने के लिए अपग्रेड करें।",
+          "activity_scorm_upgrade_notice": "SCORM पैकेज Growth प्लान और उससे ऊपर शामिल हैं। अपने पाठ्यक्रमों में जोड़ने के लिए अपग्रेड करें।",
           "activity_scorm_upgrade_cta": "प्लान देखें",
           "activity_scorm_license_notice": "इस सर्वर पर SCORM पैकेज के लिए एंटरप्राइज़ लाइसेंस की ज़रूरत होती है। लर्नर्स के पास मौजूदा पैकेज का एक्सेस बना रहता है।",
           "activity_scorm_default_title": "SCORM पैकेज"
@@ -4493,6 +4493,7 @@
       "annually": "वार्षिक रूप से",
       "popular": "लोकप्रिय",
       "per_org": "प्रति संगठन",
+      "per_year": "/वर्ष",
       "priced_low": {
         "eyebrow_open": "Early Adopter दर · {days, plural, one {# दिन बचा} other {# दिन बचे}}",
         "eyebrow_closing": "Early Adopter दर · आख़िरी {days} दिन",
@@ -4518,7 +4519,8 @@
         "billing_change": "आपकी वर्तमान सदस्यता {plan} पर चली जाती है, इसलिए आपसे केवल एक बार शुल्क लिया जाता है।",
         "billing_checkout": "सदस्यता लेने के बाद, बिलिंग में अपनी Early Adopter सदस्यता रद्द करें ताकि आपसे दो बार शुल्क न लिया जाए।",
         "cancel": "Early Adopter बनाए रखें",
-        "confirm": "{plan} पर स्विच करें"
+        "confirm": "{plan} पर स्विच करें",
+        "card_warning": "आप Early Adopter पर हैं। नीचे किसी भी प्लान पर जाने से Early Adopter हमेशा के लिए समाप्त हो जाएगा और कुछ लाभ आगे नहीं आएंगे।"
       }
     },
     "plan_names": {
@@ -4552,7 +4554,7 @@
     "upgrade_now": "अभी अपग्रेड करें",
     "upgrade_to_plan": "{plan} में अपग्रेड करें",
     "upgrade_count": "{studentCount}/{studentLimit}",
-    "upgrade_students": "{studentLimit} छात्रों की {studentCount}",
+    "upgrade_students": "{studentLimit} में से {studentCount} शिक्षार्थी",
     "upgrade_left": "{count} शेष",
     "back_to_app": "ऐप पर वापस जाएं",
     "create": "बनाएँ",
@@ -4560,7 +4562,9 @@
     "tools": "उपकरण",
     "marketing": "विपणन",
     "org_analytics": "अकादमी",
-    "learning_paths": "लर्निंग पाथ"
+    "learning_paths": "लर्निंग पाथ",
+    "unlimited_students": "{studentCount} शिक्षार्थी · असीमित",
+    "plan_usage": "प्लान उपयोग"
   },
   "media_manager": {
     "page_title": "मीडिया मैनेजर - क्लासरूमआईओ",
@@ -5886,7 +5890,7 @@
     "scorm_course_label": "एक SCORM पैकेज अपलोड करें",
     "scorm_course_subtitle": "एक इंटरैक्टिव पैकेज ही पूरा कोर्स है",
     "scorm_gated": "भुगतान योजनाएँ",
-    "scorm_upgrade_notice": "SCORM कोर्स हर पेड प्लान में शामिल हैं। इसे बनाने के लिए अपग्रेड करें।",
+    "scorm_upgrade_notice": "SCORM पाठ्यक्रम Growth प्लान और उससे ऊपर शामिल हैं। बनाने के लिए अपग्रेड करें।",
     "scorm_upgrade_cta": "प्लान देखें",
     "scorm_license_notice": "इस सर्वर पर SCORM कोर्स के लिए एंटरप्राइज़ लाइसेंस की ज़रूरत होती है।",
     "track_compliance_label": "इसे कंप्लायंस ट्रेनिंग के तौर पर ट्रैक करें",
@@ -7013,26 +7017,26 @@
   },
   "account": {
     "workspaces": {
-      "page_title": "कार्यस्थान",
-      "page_description": "अपने खाते के अंतर्गत कार्यस्थान प्रबंधित करें. कार्यस्थान एकल सदस्यता और एकत्रित उपयोग साझा करते हैं।",
-      "create_cta": "कार्यक्षेत्र बनाएं",
-      "create_cta_used": "{used} का {allowance} उपयोग किया गया",
-      "create_cta_disabled_limit": "आप अपने प्लान के सभी {allowance} कार्यक्षेत्र उपयोग कर चुके हैं।",
-      "create_cta_disabled_upgrade": "अधिक कार्यक्षेत्र जोड़ने के लिए अपना प्लान अपग्रेड करें।",
-      "upgrade_link": "अपग्रेड करें",
+      "page_title": "संगठन",
+      "page_description": "अपने खाते के संगठनों को प्रबंधित करें। वे एक ही सदस्यता और साझा उपयोग साझा करते हैं।",
+      "create_cta": "संगठन बनाएँ",
+      "create_cta_used": "{allowance} में से {used} उपयोग",
+      "create_cta_disabled_limit": "आपने अपने प्लान के सभी {allowance} संगठन उपयोग कर लिए हैं।",
+      "create_cta_disabled_upgrade": "अधिक संगठन जोड़ने के लिए अपना प्लान अपग्रेड करें।",
+      "upgrade_link": "अपग्रेड",
       "primary_badge": "प्राथमिक",
       "delete_action": "हटाएँ",
-      "delete_confirm_title": "यह कार्यस्थान हटाएं?",
-      "delete_confirm_body": "यह कार्यक्षेत्र, उसके सदस्यों और उसके पाठ्यक्रमों को स्थायी रूप से हटा देता है। इसे असंपादित नहीं किया जा सकता है।",
-      "name_label": "कार्यस्थल का नाम",
-      "site_name_label": "अकादमी उपडोमेन",
-      "create_modal_title": "एक नया कार्यक्षेत्र बनाएं",
-      "create_modal_submit": "कार्यक्षेत्र बनाएं",
+      "delete_confirm_title": "क्या यह संगठन हटाएँ?",
+      "delete_confirm_body": "यह संगठन, उसके सदस्य, शिक्षार्थी और पाठ्यक्रम स्थायी रूप से हटा देता है। इसे पूर्ववत नहीं किया जा सकता।",
+      "name_label": "संगठन का नाम",
+      "site_name_label": "अकादमी सबडोमेन",
+      "create_modal_title": "नया संगठन बनाएँ",
+      "create_modal_submit": "संगठन बनाएँ",
       "cancel": "रद्द करें",
-      "read_only_badge": "केवल पढ़ने योग्य",
-      "usage_banner": "इस महीने {students} छात्र और {tokens} एआई टोकन {workspaces} कार्यस्थलों में उपयोग किए गए",
-      "secondary_billing_notice": "बिलिंग का प्रबंधन आपके प्राथमिक कार्यक्षेत्र ({primaryName}) द्वारा किया जाता है।",
-      "go_to_primary": "प्राथमिक कार्यक्षेत्र पर जाएँ"
+      "read_only_badge": "केवल पढ़ने के लिए",
+      "usage_banner": "इस महीने {workspaces} संगठनों में {students} शिक्षार्थियों और {tokens} AI टोकन का उपयोग",
+      "secondary_billing_notice": "बिलिंग आपके प्राथमिक संगठन ({primaryName}) द्वारा प्रबंधित की जाती है।",
+      "go_to_primary": "प्राथमिक संगठन पर जाएँ"
     },
     "switcher": {
       "your_account": "आपका खाता",
