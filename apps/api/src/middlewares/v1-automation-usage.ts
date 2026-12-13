@@ -9,13 +9,22 @@ import {
 import { type ApiErrorResponse, AppError, ErrorCodes } from '@api/utils/errors';
 import { ORG_ANALYTICS_PAGE, ORG_ANALYTICS_TOOLS } from '@cio/utils/constants/analytics-pages';
 import {
+  AUTOMATION_TYPE,
+  AUTOMATION_USAGE_CATEGORY,
   MCP_TOOL_CREDIT_COST,
   getMcpAutomationCategory,
   type TAutomationUsageCategory,
   type TMcpToolName
 } from '@cio/utils/plans';
+import type { TOrganizationApiKeyType } from '@db/types';
 
 type TRouteMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
+const METERED_AUTOMATION_TYPES: TOrganizationApiKeyType[] = [
+  AUTOMATION_TYPE.MCP,
+  AUTOMATION_TYPE.API,
+  AUTOMATION_TYPE.ZAPIER
+];
 
 export const MCP_V1_ROUTE_TOOL_MAP: Record<string, Partial<Record<TRouteMethod, TMcpToolName>>> = {
   '/public-api/v1/audience': { GET: 'list_audience_members', POST: 'add_audience_member' },
@@ -324,14 +333,25 @@ function resolveMcpAutomationCategory(method: string, path: string): TAutomation
   return method === 'GET' || method === 'HEAD' ? 'read' : 'write';
 }
 
-export const v1McpUsageMiddleware = async (c: Context, next: Next): Promise<void | ApiErrorResponse> => {
+function resolveAutomationCategory(
+  type: TOrganizationApiKeyType,
+  method: string,
+  path: string
+): TAutomationUsageCategory {
+  if (type === AUTOMATION_TYPE.MCP) return resolveMcpAutomationCategory(method, path);
+
+  return method === 'GET' || method === 'HEAD' ? AUTOMATION_USAGE_CATEGORY.READ : AUTOMATION_USAGE_CATEGORY.WRITE;
+}
+
+export const v1AutomationUsageMiddleware = async (c: Context, next: Next): Promise<void | ApiErrorResponse> => {
   const automationKey = c.get('automationKey');
 
-  if (automationKey?.type !== 'mcp') {
+  if (!automationKey || !METERED_AUTOMATION_TYPES.includes(automationKey.type)) {
     return next();
   }
 
-  const category = resolveMcpAutomationCategory(c.req.method, c.req.path);
+  const isMcpKey = automationKey.type === AUTOMATION_TYPE.MCP;
+  const category = resolveAutomationCategory(automationKey.type, c.req.method, c.req.path);
 
   let reservationId: string;
   try {
@@ -355,18 +375,18 @@ export const v1McpUsageMiddleware = async (c: Context, next: Next): Promise<void
     succeeded = c.res.status >= 200 && c.res.status < 300;
   } finally {
     if (succeeded) {
-      const toolName = resolveMcpToolName(c.req.method, c.req.routePath);
+      const toolName = isMcpKey ? resolveMcpToolName(c.req.method, c.req.routePath) : undefined;
       const action = toolName ?? `${c.req.method} ${c.req.routePath}`;
       const creditsConsumed = toolName ? MCP_TOOL_CREDIT_COST[toolName] : 0;
 
       // The slot is already counted, so a failure here only under-reports credits; the limit still holds.
       await completeMcpAutomationUsage(reservationId, action, creditsConsumed).catch((error) => {
-        console.error('v1McpUsageMiddleware: failed to complete automation usage', error);
+        console.error('v1AutomationUsageMiddleware: failed to complete automation usage', error);
       });
     } else {
       // Failed requests don't count. If the release fails the slot stays counted, which errs on the safe side.
       await releaseMcpAutomationUsage(reservationId).catch((error) => {
-        console.error('v1McpUsageMiddleware: failed to release automation usage', error);
+        console.error('v1AutomationUsageMiddleware: failed to release automation usage', error);
       });
     }
   }
