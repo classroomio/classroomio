@@ -38,6 +38,11 @@ const { createExercise, replaceExerciseService } = await import('@cio/core/servi
 const { runSideEffects } = await import('@cio/core/utils/join-transaction');
 type TJoinTransaction = import('@cio/core/utils/join-transaction').TJoinTransaction;
 
+type TExerciseView = { questions: Array<{ title: string; points: number; options: unknown[] }> };
+const questionsOf = (exercise: unknown) => (exercise as TExerciseView).questions;
+const blockTypesOf = (lesson: unknown) =>
+  (lesson as { blocks: Array<{ type: string }> }).blocks.map((block) => block.type);
+
 const BACKDATED = '2020-01-01T00:00:00.000Z';
 const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
 
@@ -84,7 +89,7 @@ describe.skipIf(!shouldRun)('core content create and update services (database)'
       .from(schema.course)
       .where(eq(schema.course.id, courseId));
 
-    return new Date(row!.updatedAt).getTime() === new Date(BACKDATED).getTime();
+    return new Date(row!.updatedAt!).getTime() === new Date(BACKDATED).getTime();
   }
 
   async function backdateCourse(courseId: string, client: DbOrTxClient = db) {
@@ -171,34 +176,44 @@ describe.skipIf(!shouldRun)('core content create and update services (database)'
 
   it('creates and updates a section and a lesson, with slugs, blocks and side effects', async () => {
     const { organizationId, profileId } = await createWorkspace();
-    const { course } = await createCourse(profileId, { title: 'Course', organizationId, type: 'SELF_PACED' });
+    const { course } = await createCourse(profileId, {
+      title: 'Course',
+      description: '',
+      organizationId,
+      type: 'SELF_PACED'
+    });
     vi.clearAllMocks();
 
-    const section = await createCourseSection(course.id, { title: 'Week 1', courseId: course.id, order: 1 }, 'api');
-    expect(section).toMatchObject({ title: 'Week 1', courseId: course.id, createdVia: 'api' });
+    const section = await createCourseSection(
+      course.id,
+      { title: 'Week 1', courseId: course.id, order: 1 },
+      'public_api'
+    );
+    expect(section).toMatchObject({ title: 'Week 1', courseId: course.id, createdVia: 'public_api' });
     expect(effects.invalidateAnalyticsCourseStructure).toHaveBeenCalledWith(course.id);
 
     await backdateCourse(course.id);
     const first = await createLesson(
       course.id,
       { title: 'Intro', courseId: course.id, sectionId: section.id, order: 1, note: '<p>Hello</p>' },
-      { createdVia: 'api', actorProfileId: profileId }
+      { createdVia: 'public_api', actorProfileId: profileId }
     );
     const second = await createLesson(
       course.id,
       { title: 'Intro', courseId: course.id, sectionId: section.id, order: 2 },
-      { createdVia: 'api' }
+      { createdVia: 'public_api' }
     );
 
-    expect(first).toMatchObject({ slug: 'intro', createdVia: 'api', sectionId: section.id });
+    expect(first).toMatchObject({ slug: 'intro', createdVia: 'public_api', sectionId: section.id });
     expect(second.slug).toBe('intro-2');
-    expect(first.blocks.map((block) => block.type)).toEqual(['note']);
+    expect(blockTypesOf(first)).toEqual(['note']);
     expect(first.note).toContain('Hello');
     expect(await isBackdated(course.id)).toBe(false);
     expect(effects.emitCourseWebhookEvent).not.toHaveBeenCalled();
 
     const { course: otherCourse } = await createCourse(profileId, {
       title: 'Other',
+      description: '',
       organizationId,
       type: 'SELF_PACED'
     });
@@ -223,7 +238,12 @@ describe.skipIf(!shouldRun)('core content create and update services (database)'
 
   it('emits the session webhook only for a lesson created with a session date', async () => {
     const { organizationId, profileId } = await createWorkspace();
-    const { course } = await createCourse(profileId, { title: 'Course', organizationId, type: 'LIVE_CLASS' });
+    const { course } = await createCourse(profileId, {
+      title: 'Course',
+      description: '',
+      organizationId,
+      type: 'LIVE_CLASS'
+    });
 
     const lesson = await createLesson(
       course.id,
@@ -240,7 +260,12 @@ describe.skipIf(!shouldRun)('core content create and update services (database)'
 
   it('adds image and flashcards blocks and updates one', async () => {
     const { organizationId, profileId } = await createWorkspace();
-    const { course } = await createCourse(profileId, { title: 'Course', organizationId, type: 'SELF_PACED' });
+    const { course } = await createCourse(profileId, {
+      title: 'Course',
+      description: '',
+      organizationId,
+      type: 'SELF_PACED'
+    });
     const lesson = await createLesson(course.id, { title: 'Lesson', courseId: course.id, order: 1 });
 
     await backdateCourse(course.id);
@@ -272,7 +297,12 @@ describe.skipIf(!shouldRun)('core content create and update services (database)'
 
   it('creates an exercise with questions and replaces them', async () => {
     const { organizationId, profileId } = await createWorkspace();
-    const { course } = await createCourse(profileId, { title: 'Course', organizationId, type: 'SELF_PACED' });
+    const { course } = await createCourse(profileId, {
+      title: 'Course',
+      description: '',
+      organizationId,
+      type: 'SELF_PACED'
+    });
     vi.clearAllMocks();
 
     await backdateCourse(course.id);
@@ -293,13 +323,13 @@ describe.skipIf(!shouldRun)('core content create and update services (database)'
           }
         ]
       },
-      'api'
+      'public_api'
     );
 
-    expect(exercise).toMatchObject({ title: 'Quiz', slug: 'quiz', createdVia: 'api', courseId: course.id });
-    expect(exercise.questions).toHaveLength(1);
-    expect(exercise.questions[0]).toMatchObject({ title: 'Pick one', points: 2 });
-    expect(exercise.questions[0].options).toHaveLength(2);
+    expect(exercise).toMatchObject({ title: 'Quiz', slug: 'quiz', createdVia: 'public_api', courseId: course.id });
+    expect(questionsOf(exercise)).toHaveLength(1);
+    expect(questionsOf(exercise)[0]).toMatchObject({ title: 'Pick one', points: 2 });
+    expect(questionsOf(exercise)[0].options).toHaveLength(2);
     expect(await isBackdated(course.id)).toBe(false);
     expect(effects.invalidateAnalyticsCourseStructure).toHaveBeenCalledWith(course.id);
 
@@ -307,13 +337,13 @@ describe.skipIf(!shouldRun)('core content create and update services (database)'
     const replaced = await replaceExerciseService(exercise.id, {
       title: 'Quiz v2',
       questions: [
-        { question: 'First', questionTypeId: 1, options: [{ label: 'Yes', isCorrect: true }] },
-        { question: 'Second', questionTypeId: 1, options: [{ label: 'No', isCorrect: true }] }
+        { question: 'First', questionTypeId: 1, points: 1, options: [{ label: 'Yes', isCorrect: true }] },
+        { question: 'Second', questionTypeId: 1, points: 1, options: [{ label: 'No', isCorrect: true }] }
       ]
     });
 
     expect(replaced.title).toBe('Quiz v2');
-    expect((replaced as typeof exercise).questions.map((question) => question.title)).toEqual(['First', 'Second']);
+    expect(questionsOf(replaced).map((question) => question.title)).toEqual(['First', 'Second']);
     expect(effects.invalidateAnalyticsCourseStructure).toHaveBeenCalledWith(course.id);
   });
 
@@ -323,12 +353,17 @@ describe.skipIf(!shouldRun)('core content create and update services (database)'
     async function buildCourse(join: TJoinTransaction, organizationId: string, profileId: string) {
       const { course } = await createCourse(
         profileId,
-        { title: 'Imported', organizationId, type: 'SELF_PACED' },
+        { title: 'Imported', description: '', organizationId, type: 'SELF_PACED' },
         'import',
         join
       );
       await backdateCourse(course.id, join.tx);
-      const section = await createCourseSection(course.id, { title: 'Week 1', courseId: course.id }, 'import', join);
+      const section = await createCourseSection(
+        course.id,
+        { title: 'Week 1', courseId: course.id, order: 1 },
+        'import',
+        join
+      );
       const first = await createLesson(
         course.id,
         { title: 'Intro', courseId: course.id, sectionId: section.id, order: 1, note: '<p>Hello</p>' },
@@ -355,7 +390,7 @@ describe.skipIf(!shouldRun)('core content create and update services (database)'
           courseId: course.id,
           sectionId: section.id,
           order: 3,
-          questions: [{ question: 'Pick', questionTypeId: 1, options: [{ label: 'Yes', isCorrect: true }] }]
+          questions: [{ question: 'Pick', questionTypeId: 1, points: 1, options: [{ label: 'Yes', isCorrect: true }] }]
         },
         'import',
         join
@@ -371,7 +406,7 @@ describe.skipIf(!shouldRun)('core content create and update services (database)'
       );
       await replaceExerciseService(
         exercise.id,
-        { title: 'Quiz v2', questions: [{ question: 'New', questionTypeId: 1 }] },
+        { title: 'Quiz v2', questions: [{ question: 'New', questionTypeId: 1, points: 1 }] },
         join
       );
 
@@ -392,7 +427,7 @@ describe.skipIf(!shouldRun)('core content create and update services (database)'
       ).rejects.toBeInstanceOf(Abort);
 
       expect(built?.second.slug).toBe('intro-2');
-      expect(built?.exercise.questions).toHaveLength(1);
+      expect(questionsOf(built?.exercise)).toHaveLength(1);
       const groups = await db.select().from(schema.group).where(eq(schema.group.organizationId, organizationId));
       expect(groups).toHaveLength(0);
       const courses = await db.select().from(schema.course).where(eq(schema.course.id, built!.course.id));
@@ -470,13 +505,13 @@ describe.skipIf(!shouldRun)('core content create and update services (database)'
         join.tx = tx;
         const { course } = await createCourse(
           profileId,
-          { title: 'Live', organizationId, type: 'LIVE_CLASS' },
+          { title: 'Live', description: '', organizationId, type: 'LIVE_CLASS' },
           'import',
           join
         );
         return createLesson(
           course.id,
-          { title: 'Live', courseId: course.id, lessonAt: '2030-01-01T10:00:00.000Z' },
+          { title: 'Live', courseId: course.id, order: 1, lessonAt: '2030-01-01T10:00:00.000Z' },
           { join }
         );
       });
