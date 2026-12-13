@@ -14,12 +14,16 @@
     MEDIA_UPLOAD_ACCEPT_ATTRIBUTE,
     MEDIA_UPLOAD_MAX_FILES,
     MEDIA_UPLOAD_MAX_FILE_BYTES,
-    resolveMediaUploadSizeLimits
+    isMediaUploadInFlight,
+    resolveMediaUploadSizeLimits,
+    splitFilesByStorage
   } from '$features/media/utils';
   import type { MediaUploadRejection } from '$features/media/utils';
   import { getResolvedUploadLimits } from '$lib/utils/config/upload-limits-context';
   import { t } from '$lib/utils/functions/translations';
-  import { isFreePlan } from '$lib/utils/store/org';
+  import { canUploadLessonMedia, currentOrgLimits } from '$lib/utils/store/org';
+  import { openUpgradeModal } from '$lib/utils/store/upgrade-modal';
+  import { formatStorageBytes } from '@cio/utils/plans';
 
   import MediaUploadList from './media-upload-list.svelte';
 
@@ -58,16 +62,28 @@
   }
 
   async function handleFilesPicked(files: File[]) {
-    if ($isFreePlan) {
+    if (!$canUploadLessonMedia) {
       snackbar.error($t('upgrade.required'));
       return;
     }
 
-    const rejections = mediaUploadManager.add(files, sizeLimits);
+    const pendingBytes = mediaUploadManager.items
+      .filter(isMediaUploadInFlight)
+      .reduce((total, item) => total + item.file.size, 0);
+    const storageUsage = $currentOrgLimits.storageBytes;
+    const { accepted, overLimit } = splitFilesByStorage(files, storageUsage, pendingBytes);
+
+    const rejections = accepted.length > 0 ? mediaUploadManager.add(accepted, sizeLimits) : [];
     const messages = rejections.map(rejectionMessage);
     const uniqueMessages = messages.filter((message, index) => messages.indexOf(message) === index);
 
     for (const message of uniqueMessages) snackbar.error(message);
+
+    if (overLimit.length === 0 || storageUsage?.limit == null) return;
+
+    snackbar.error($t('upgrade.storage_full', { limit: formatStorageBytes(storageUsage.limit) }));
+    mediaUploadManager.closeDialog();
+    openUpgradeModal();
   }
 
   function handleFileRejected(rejected: { reason: FileRejectedReason; file: File }) {
@@ -111,7 +127,7 @@
       {/if}
 
       {#if mediaUploadManager.remainingSlots > 0}
-        <div class={$isFreePlan ? 'pointer-events-none opacity-50' : ''}>
+        <div class={!$canUploadLessonMedia ? 'pointer-events-none opacity-50' : ''}>
           <FileDropZone.Root
             accept={MEDIA_UPLOAD_ACCEPT_ATTRIBUTE}
             maxFileSize={MEDIA_UPLOAD_MAX_FILE_BYTES}

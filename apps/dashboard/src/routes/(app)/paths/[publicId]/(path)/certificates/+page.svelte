@@ -8,7 +8,7 @@
   import { RefreshPageData, UnsavedChanges } from '$features/ui';
   import { PathCertificateEdit } from '$features/learning-path/components/certificate';
   import { snackbar } from '$features/ui/snackbar/store';
-  import { isFreePlan } from '$lib/utils/store/org';
+  import { canUseCertificates } from '$lib/utils/store/org';
   import { openUpgradeModal } from '$lib/utils/store/upgrade-modal';
 
   let errors = $state<Record<string, string>>({});
@@ -67,7 +67,7 @@
     const path = learningPathApi.currentPath;
     if (!path) return;
 
-    if ($isFreePlan) {
+    if (!$canUseCertificates) {
       errors = {};
       openUpgradeModal();
       return;

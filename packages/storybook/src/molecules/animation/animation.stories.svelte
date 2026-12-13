@@ -21,6 +21,7 @@
     MachineCertificatePress,
     MachineEventWire,
     MachineGlassBox,
+    MachineMigrationRing,
     MachineRepeater,
     MachineSpectrum,
     MachineTrainingLine,
@@ -328,6 +329,17 @@
   {/snippet}
 </Story>
 
+<Story name="MachineMigrationRing">
+  {#snippet template()}
+    <div class="ui:bg-muted mx-auto w-full max-w-xl rounded-xl border p-6">
+      <MachineMigrationRing
+        label="Course boxes ride a conveyor from an old platform through a ring marked 48 hours and into ClassroomIO"
+        class="h-96"
+      />
+    </div>
+  {/snippet}
+</Story>
+
 <Story name="MachineGlassBox with price">
   {#snippet template()}
     <div class="ui:bg-muted mx-auto w-full max-w-3xl rounded-xl border p-6">
@@ -457,6 +469,10 @@
       <MachineBrandStand label="A shop front changes branding for each customer" class="h-64" />
       <MachineEventWire label="Events travel from ClassroomIO to a CRM and a help desk" class="h-64" />
       <MachineGlassBox label="The same mechanism runs in plain sight inside a glass case" class="h-64" />
+      <MachineMigrationRing
+        label="Course boxes ride a conveyor from an old platform through a ring marked 48 hours and into ClassroomIO"
+        class="h-64"
+      />
       <MachineBrokenTrack
         label="A block rides up to a gap in the line, tips over the edge and cannot cross"
         class="h-64"

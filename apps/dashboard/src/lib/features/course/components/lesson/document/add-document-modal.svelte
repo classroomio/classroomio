@@ -4,7 +4,7 @@
   import { t } from '$lib/utils/functions/translations';
   import { Button } from '@cio/ui/base/button';
   import { UpgradeBanner } from '$features/ui';
-  import { isFreePlan } from '$lib/utils/store/org';
+  import { canUploadLessonMedia } from '$lib/utils/store/org';
   import * as Dialog from '@cio/ui/base/dialog';
   import * as UnderlineTabs from '@cio/ui/custom/underline-tabs';
   import LibraryIcon from '@lucide/svelte/icons/library';
@@ -35,7 +35,7 @@
 
   let currentTab = $state('upload');
 
-  let isDisabled = $derived($isFreePlan);
+  let isDisabled = $derived(!$canUploadLessonMedia);
 
   let cardLabels: UploadFileCardLabels = $derived({
     queued: $t(`${keyPrefix}.queued`),
@@ -65,7 +65,7 @@
   }
 
   async function handleFilesUpload(files: File[]) {
-    if ($isFreePlan) {
+    if (!$canUploadLessonMedia) {
       snackbar.error($t('upgrade.required'));
       return;
     }

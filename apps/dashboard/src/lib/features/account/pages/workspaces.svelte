@@ -1,18 +1,17 @@
 <script lang="ts">
   import { Badge } from '@cio/ui/base/badge';
   import { Button } from '@cio/ui/base/button';
-  import { Input } from '@cio/ui/base/input';
   import { CompactLoader } from '@cio/ui/custom/compact-loader';
   import * as Dialog from '@cio/ui/base/dialog';
   import * as Field from '@cio/ui/base/field';
 
   import { accountApi } from '$features/account/api/account.svelte';
+  import CreateWorkspaceDialog from '$features/account/components/create-workspace-dialog.svelte';
   import { currentOrg, isPrimaryWorkspace } from '$lib/utils/store/org';
+  import { openUpgradeModal } from '$lib/utils/store/upgrade-modal';
   import { t } from '$lib/utils/functions/translations';
 
   let isCreateOpen = $state(false);
-  let formName = $state('');
-  let formSiteName = $state('');
   let confirmDeleteId = $state<string | null>(null);
 
   $effect(() => {
@@ -40,16 +39,6 @@
     return { kind: 'create' as const, used: limits.used, allowance: limits.allowance };
   });
 
-  async function onCreate() {
-    await accountApi.createWorkspace({ name: formName, siteName: formSiteName });
-
-    if (accountApi.success) {
-      formName = '';
-      formSiteName = '';
-      isCreateOpen = false;
-    }
-  }
-
   async function onDelete(id: string) {
     await accountApi.deleteWorkspace(id);
     confirmDeleteId = null;
@@ -67,7 +56,7 @@
         <div class="rounded border p-4">
           <p class="text-sm">
             {$t('account.workspaces.usage_banner', {
-              learners: usage.learnerCount,
+              students: usage.learnerCount,
               tokens: usage.tokensUsedThisMonth,
               workspaces: usage.workspaceCount
             })}
@@ -84,16 +73,19 @@
         {#if ctaState.kind === 'create'}
           <Button onclick={() => (isCreateOpen = true)}>
             {$t('account.workspaces.create_cta')}
-            <span class="ui:text-muted-foreground ml-2">
-              {$t('account.workspaces.create_cta_used', { used: ctaState.used, allowance: ctaState.allowance })}
-            </span>
+            {#if Number.isFinite(ctaState.allowance)}
+              <span class="ui:text-muted-foreground ml-2">
+                {$t('account.workspaces.create_cta_used', { used: ctaState.used, allowance: ctaState.allowance })}
+              </span>
+            {/if}
           </Button>
         {:else if ctaState.kind === 'limit'}
-          <Button disabled variant="outline">
+          <Button variant="outline" onclick={openUpgradeModal}>
             {$t('account.workspaces.create_cta_disabled_limit', { allowance: ctaState.allowance })}
+            <span class="ml-2 underline">{$t('account.workspaces.upgrade_link')}</span>
           </Button>
         {:else if ctaState.kind === 'upgrade'}
-          <Button variant="outline" href="/pricing">
+          <Button variant="outline" onclick={openUpgradeModal}>
             {$t('account.workspaces.create_cta_disabled_upgrade')}
             <span class="ml-2 underline">{$t('account.workspaces.upgrade_link')}</span>
           </Button>
@@ -136,38 +128,7 @@
   </Field.Group>
 {/if}
 
-<Dialog.Root bind:open={isCreateOpen}>
-  <Dialog.Content>
-    <Dialog.Header>
-      <Dialog.Title>{$t('account.workspaces.create_modal_title')}</Dialog.Title>
-    </Dialog.Header>
-
-    <Field.Group>
-      <Field.Field>
-        <Field.Label>{$t('account.workspaces.name_label')}</Field.Label>
-        <Input bind:value={formName} oninput={() => accountApi.clearError('name')} />
-        {#if accountApi.errors.name}
-          <Field.Error>{accountApi.errors.name}</Field.Error>
-        {/if}
-      </Field.Field>
-
-      <Field.Field>
-        <Field.Label>{$t('account.workspaces.site_name_label')}</Field.Label>
-        <Input bind:value={formSiteName} oninput={() => accountApi.clearError('siteName')} />
-        {#if accountApi.errors.siteName}
-          <Field.Error>{accountApi.errors.siteName}</Field.Error>
-        {/if}
-      </Field.Field>
-    </Field.Group>
-
-    <Dialog.Footer>
-      <Button variant="outline" onclick={() => (isCreateOpen = false)}>{$t('account.workspaces.cancel')}</Button>
-      <Button onclick={onCreate} loading={accountApi.isLoading} disabled={accountApi.isLoading}>
-        {$t('account.workspaces.create_modal_submit')}
-      </Button>
-    </Dialog.Footer>
-  </Dialog.Content>
-</Dialog.Root>
+<CreateWorkspaceDialog bind:open={isCreateOpen} />
 
 <Dialog.Root open={confirmDeleteId !== null} onOpenChange={(open) => !open && (confirmDeleteId = null)}>
   <Dialog.Content>
