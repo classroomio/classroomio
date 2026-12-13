@@ -5,10 +5,17 @@
   import FaqSection from '$lib/components/homepage/faq-section.svelte';
   import CtaSection from '$lib/components/homepage/cta-section.svelte';
   import { loadPrototypeScripts } from '$lib/utils/load-prototype-scripts';
-  import { CLOUD_PLANS, SELF_HOSTED_PLANS, COMPARE_PLAN_HEADERS, COMPARE_TABLE } from '$lib/data/homepage-data';
+  import {
+    CLOUD_PLANS,
+    SELF_HOSTED_PLANS,
+    COMPARE_PLAN_HEADERS,
+    COMPARE_TABLE,
+    FREE_MIGRATION_PROMISE,
+    FREE_PRICING_PLAN,
+    PRICING_TESTIMONIAL
+  } from '$lib/data/homepage-data';
 
   let mainEl: HTMLElement;
-
   onMount(() => loadPrototypeScripts(['/home/pricing.js', '/home/stories.js', '/home/flow.js']));
 </script>
 
@@ -36,6 +43,17 @@
       <button type="button" role="radio" aria-checked="true" data-period="yearly">Yearly <em>50% off</em></button>
       <i class="pr-toggle-knob" aria-hidden="true"></i>
     </div>
+  </section>
+
+  <section class="pr-callout" aria-label="Free migration">
+    <aside class="pr-migrate" data-in>
+      <div class="pr-migrate-num"><b>{FREE_MIGRATION_PROMISE.hours}</b><span>hours</span></div>
+      <div class="pr-migrate-copy">
+        <h2>{FREE_MIGRATION_PROMISE.title}</h2>
+        <p>{FREE_MIGRATION_PROMISE.description}</p>
+      </div>
+      <a class="btn btn-blue" href={FREE_MIGRATION_PROMISE.href}>{FREE_MIGRATION_PROMISE.cta}</a>
+    </aside>
   </section>
 
   <section class="pr-plans" id="plans" aria-label="Cloud plans">
@@ -73,6 +91,36 @@
     {/each}
   </section>
 
+  <section class="pr-extras" aria-label="Free plan and migration">
+    <article class="pr-free" data-in>
+      <div class="pr-free-head">
+        <h2>{FREE_PRICING_PLAN.name}</h2>
+        <p class="pr-plan-d">{FREE_PRICING_PLAN.description}</p>
+        <span class="pr-chip">{FREE_PRICING_PLAN.learnersLabel}</span>
+      </div>
+      <ul class="pr-list pr-free-list">
+        {#each FREE_PRICING_PLAN.features as feature}
+          <li>{feature.text}</li>
+        {/each}
+      </ul>
+      <a class="btn btn-line" href="/signup">Start for free</a>
+    </article>
+  </section>
+
+  {#if PRICING_TESTIMONIAL}
+    <section class="ab-sec" id="customer-story" aria-label="Customer story">
+      <figure class="pr-story" data-in>
+        <img class="pr-story-photo" src={PRICING_TESTIMONIAL.photo} alt={PRICING_TESTIMONIAL.person} loading="lazy" />
+        <blockquote>“{PRICING_TESTIMONIAL.quote}”</blockquote>
+        <figcaption>
+          <b>{PRICING_TESTIMONIAL.person}</b>
+          <span>{PRICING_TESTIMONIAL.role}</span>
+          <span>{PRICING_TESTIMONIAL.credentials.join(' · ')}</span>
+        </figcaption>
+      </figure>
+    </section>
+  {/if}
+
   <section class="ab-sec" id="compare" aria-labelledby="cmp-title">
     <div class="ab-head">
       <span class="ab-pill" data-in>Compare plans</span>
@@ -102,7 +150,7 @@
         </thead>
         <tbody>
           {#each COMPARE_TABLE as section}
-            <tr class="cmp-group"><th scope="rowgroup" colspan="5">{section.title}</th></tr>
+            <tr class="cmp-group"><th scope="rowgroup" colspan="6">{section.title}</th></tr>
             {#each section.rows as row}
               <tr>
                 <th scope="row">
@@ -110,7 +158,7 @@
                   {#if row.badge}<span class="pr-draft">{row.badge}</span>{/if}
                 </th>
                 {#each row.values as value, index}
-                  <td class:cmp-main={index === 1}>
+                  <td class:cmp-main={index === 2}>
                     {#if typeof value === 'boolean'}
                       {#if value}
                         <i class="y">Included</i>
