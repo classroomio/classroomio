@@ -1,0 +1,147 @@
+import * as schema from '@db/schema';
+
+import { and, eq, inArray, ne, sql } from '@db/drizzle';
+import { db, type DbOrTxClient } from '@db/drizzle';
+
+import { logMigrationQueryFailure } from './migration-run';
+
+export type TMigrationContentTargetKind = 'course' | 'course_section' | 'lesson' | 'exercise' | 'block';
+
+/**
+ * Which of these targets still exist in the organization; for content inside a course, also in that course.
+ * A deleted course (status DELETED) does not count, so a re-run recreates it and everything in it.
+ */
+export async function getLiveMigrationTargets(
+  organizationId: string,
+  target: { targetKind: TMigrationContentTargetKind; targetIds: string[]; courseId?: string },
+  dbClient: DbOrTxClient = db
+): Promise<Set<string>> {
+  if (target.targetIds.length === 0) return new Set();
+
+  const liveCourse = and(
+    eq(schema.group.organizationId, organizationId),
+    ne(schema.course.status, 'DELETED'),
+    target.courseId ? eq(schema.course.id, target.courseId) : undefined
+  );
+
+  try {
+    let rows: { id: string }[];
+    switch (target.targetKind) {
+      case 'course':
+        rows = await dbClient
+          .select({ id: schema.course.id })
+          .from(schema.course)
+          .innerJoin(schema.group, eq(schema.group.id, schema.course.groupId))
+          .where(and(inArray(schema.course.id, target.targetIds), liveCourse));
+        break;
+      case 'course_section':
+        rows = await dbClient
+          .select({ id: schema.courseSection.id })
+          .from(schema.courseSection)
+          .innerJoin(schema.course, eq(schema.course.id, schema.courseSection.courseId))
+          .innerJoin(schema.group, eq(schema.group.id, schema.course.groupId))
+          .where(and(inArray(schema.courseSection.id, target.targetIds), liveCourse));
+        break;
+      case 'lesson':
+        rows = await dbClient
+          .select({ id: schema.lesson.id })
+          .from(schema.lesson)
+          .innerJoin(schema.course, eq(schema.course.id, schema.lesson.courseId))
+          .innerJoin(schema.group, eq(schema.group.id, schema.course.groupId))
+          .where(and(inArray(schema.lesson.id, target.targetIds), liveCourse));
+        break;
+      case 'exercise':
+        rows = await dbClient
+          .select({ id: schema.exercise.id })
+          .from(schema.exercise)
+          .innerJoin(schema.course, eq(schema.course.id, schema.exercise.courseId))
+          .innerJoin(schema.group, eq(schema.group.id, schema.course.groupId))
+          .where(and(inArray(schema.exercise.id, target.targetIds), liveCourse));
+        break;
+      case 'block':
+        rows = await dbClient
+          .select({ id: schema.block.id })
+          .from(schema.block)
+          .where(and(inArray(schema.block.id, target.targetIds), eq(schema.block.organizationId, organizationId)));
+        break;
+    }
+
+    return new Set(rows.map((row) => row.id));
+  } catch (error) {
+    logMigrationQueryFailure('getLiveMigrationTargets', error);
+    throw new Error('Failed to check migration targets');
+  }
+}
+
+/** Whether any student has submitted this exercise; a re-run never replaces questions students have answered. */
+export async function hasExerciseSubmissions(exerciseId: string, dbClient: DbOrTxClient = db): Promise<boolean> {
+  try {
+    const [row] = await dbClient
+      .select({ id: schema.submission.id })
+      .from(schema.submission)
+      .where(eq(schema.submission.exerciseId, exerciseId))
+      .limit(1);
+
+    return Boolean(row);
+  } catch (error) {
+    logMigrationQueryFailure('hasExerciseSubmissions', error);
+    throw new Error('Failed to check exercise submissions');
+  }
+}
+
+/**
+ * Gives an imported course the slug it had in the source, or that slug with the first free numeric suffix.
+ * Returns the slug it set.
+ */
+export async function setImportedCourseSlug(courseId: string, slug: string, dbClient: DbOrTxClient = db) {
+  try {
+    const taken = await dbClient
+      .select({ slug: schema.course.slug })
+      .from(schema.course)
+      .where(
+        and(
+          ne(schema.course.id, courseId),
+          sql`(${schema.course.slug} = ${slug} or ${schema.course.slug} ~ ${`^${slug}-[0-9]+$`})`
+        )
+      );
+    const used = new Set(taken.map((row) => row.slug));
+    let candidate = slug;
+    for (let suffix = 2; used.has(candidate); suffix += 1) candidate = `${slug}-${suffix}`;
+
+    await dbClient.update(schema.course).set({ slug: candidate }).where(eq(schema.course.id, courseId));
+
+    return candidate;
+  } catch (error) {
+    logMigrationQueryFailure('setImportedCourseSlug', error);
+    throw new Error('Failed to set course slug');
+  }
+}
+
+/** Blocks of this organization placed in this lesson, with the version an update must name. */
+export async function getMigrationLessonBlocks(
+  organizationId: string,
+  lessonId: string,
+  blockIds: string[],
+  dbClient: DbOrTxClient = db
+): Promise<Map<string, { type: string; version: number }>> {
+  if (blockIds.length === 0) return new Map();
+
+  try {
+    const rows = await dbClient
+      .select({ id: schema.block.id, type: schema.block.type, version: schema.block.version })
+      .from(schema.block)
+      .innerJoin(schema.blockPlacement, eq(schema.blockPlacement.blockId, schema.block.id))
+      .where(
+        and(
+          inArray(schema.block.id, blockIds),
+          eq(schema.block.organizationId, organizationId),
+          eq(schema.blockPlacement.lessonId, lessonId)
+        )
+      );
+
+    return new Map(rows.map((row) => [row.id, { type: row.type, version: row.version }]));
+  } catch (error) {
+    logMigrationQueryFailure('getMigrationLessonBlocks', error);
+    throw new Error('Failed to get lesson blocks');
+  }
+}

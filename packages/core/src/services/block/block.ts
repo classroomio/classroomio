@@ -483,9 +483,10 @@ export async function updateLessonBlockLocale(
     versionIntent?: TLessonVersionIntent;
     versionLabel?: string | null;
   },
-  options: BlockActor = {}
+  options: JoinableBlockActor = {}
 ): Promise<LessonBlock> {
-  const updated = await db.transaction(async (tx) => {
+  const client = joinClient(options.join);
+  const updated = await client.transaction(async (tx) => {
     const scope = await requireLessonScope(lessonId, tx);
     const row = await requireLessonBlockRow(lessonId, blockId, tx);
     if (!blockHasLocalizedContent(row.block.type)) {
@@ -516,9 +517,9 @@ export async function updateLessonBlockLocale(
     return { placement: row.placement, block, courseId: scope.courseId };
   });
 
-  await touchCourseUpdatedAt(updated.courseId);
+  await afterCommit(options.join, () => touchCourseUpdatedAt(updated.courseId));
 
-  return hydrateSingleBlock(updated.placement, updated.block);
+  return hydrateSingleBlock(updated.placement, updated.block, client);
 }
 
 /**

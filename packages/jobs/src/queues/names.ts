@@ -51,6 +51,9 @@ export const JOB_NAMES = {
   webhooks: {
     deliver: 'deliver'
   },
+  courseImports: {
+    runMigration: 'run-migration'
+  },
   agentCourseGeneration: {
     run: 'run'
   },

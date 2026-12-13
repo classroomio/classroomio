@@ -54,6 +54,7 @@ through this worker.
 | `media-transcribe` | `transcribe-audio`                                      | Same flow; only enqueued when `OPENAI_API_KEY` is set on the API                               |
 | `maintenance`      | `retention-compact`, `dead-letter-cleanup`              | Repeatable scheduled jobs                                                                     |
 | `audience`         | `bulk-action`                                           | `enqueueAudienceBulkAction` when a bulk lifecycle action exceeds the synchronous ceiling      |
+| `course-imports`   | `run-migration`                                         | `enqueueMigrationRun` when a data migration run starts                                        |
 
 ### Persisted state (Postgres)
 

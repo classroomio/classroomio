@@ -1,0 +1,14 @@
+import { JOB_NAMES, QUEUE_NAMES } from '../queues/names';
+import { QUEUE_DEFAULTS } from '../queues/defaults';
+import { getQueue } from '../queues/factories';
+import type { TMigrationRunPayload } from '../payloads/course-imports';
+
+/** Queues a migration run once: a second call while the job exists is a no-op. */
+export async function enqueueMigrationRun(input: TMigrationRunPayload): Promise<{ jobId: string }> {
+  const job = await getQueue(QUEUE_NAMES.courseImports).add(JOB_NAMES.courseImports.runMigration, input, {
+    ...QUEUE_DEFAULTS[QUEUE_NAMES.courseImports],
+    jobId: `migration-run-${input.runId}`
+  });
+
+  return { jobId: job.id ?? '' };
+}

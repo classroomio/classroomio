@@ -1,2 +1,3 @@
 export * from './migration-run';
 export * from './migration-source-map';
+export * from './migration-targets';
