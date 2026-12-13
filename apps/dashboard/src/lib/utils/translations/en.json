@@ -519,6 +519,10 @@
     "rate_limited": {
       "title": "Too many requests",
       "description": "Please wait {seconds} seconds, then try again."
+    },
+    "student_locked_page": {
+      "title": "This academy is temporarily unavailable",
+      "description": "Learners can't open this academy right now. Please check back later or contact the academy's team."
     }
   },
   "certificate": {
@@ -1554,7 +1558,8 @@
         "storage": "Storage",
         "of_limit": "{used} of {limit}",
         "unlimited": "{used} of unlimited"
-      }
+      },
+      "plans_heading": "Plans"
     },
     "ai_credits": {
       "sub_title": "AI credits",
@@ -2055,7 +2060,8 @@
         "current": "Current plan",
         "unavailable": "Available soon",
         "admin_only": "Only admins can change the plan",
-        "contact": "Contact us"
+        "contact": "Contact us",
+        "free": "Free"
       },
       "early_adopter_switch": {
         "title": "Leave the Early Adopter plan?",
@@ -9537,5 +9543,35 @@
     "remove": "Remove",
     "play": "Play video",
     "untitled": "Untitled video"
+  },
+  "limit_reached": {
+    "dismiss": "Not now",
+    "admin_only": "Ask an organization admin to make this change.",
+    "extra_organization_price": "An extra organization is ${price} a month, billed monthly.",
+    "cta": {
+      "upgrade": "Upgrade plan",
+      "buy_extra_organization": "Add an extra organization",
+      "contact_sales": "Talk to sales"
+    },
+    "title": {
+      "students": "Learner limit reached",
+      "teamMembers": "Team member limit reached",
+      "academies": "Organization limit reached",
+      "templates": "Template limit reached",
+      "courses": "Course limit reached",
+      "aiTokens": "AI credits used up",
+      "storageBytes": "Storage is full",
+      "feature": "Upgrade required"
+    },
+    "body": {
+      "students": "Your plan has no room for more learners. Remove or archive a learner to free a seat, or move to a plan with more learners.",
+      "teamMembers": "Every team member seat on your plan is taken, including pending invitations. Remove a member or invitation, or move to a plan with more seats.",
+      "academies": "You have reached the number of organizations your plan allows.",
+      "templates": "You have saved the most templates your plan allows.",
+      "courses": "Your plan includes a limited number of courses and you have reached it. Move to a paid plan for unlimited courses.",
+      "aiTokens": "This month's AI credits are used up on your plan.",
+      "storageBytes": "This file doesn't fit in the storage on your plan. Delete media to free up space, or move to a plan with more storage.",
+      "feature": "This is not included in your current plan."
+    }
   }
 }

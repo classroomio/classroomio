@@ -22,8 +22,7 @@
   import { getResolvedUploadLimits } from '$lib/utils/config/upload-limits-context';
   import { t } from '$lib/utils/functions/translations';
   import { canUploadLessonMedia, currentOrgLimits } from '$lib/utils/store/org';
-  import { openUpgradeModal } from '$lib/utils/store/upgrade-modal';
-  import { formatStorageBytes } from '@cio/utils/plans';
+  import { openLimitReachedPrompt } from '$lib/utils/store/limit-reached';
 
   import MediaUploadList from './media-upload-list.svelte';
 
@@ -63,7 +62,7 @@
 
   async function handleFilesPicked(files: File[]) {
     if (!$canUploadLessonMedia) {
-      snackbar.error($t('upgrade.required'));
+      openLimitReachedPrompt(null);
       return;
     }
 
@@ -81,9 +80,8 @@
 
     if (overLimit.length === 0 || storageUsage?.limit == null) return;
 
-    snackbar.error($t('upgrade.storage_full', { limit: formatStorageBytes(storageUsage.limit) }));
     mediaUploadManager.closeDialog();
-    openUpgradeModal();
+    openLimitReachedPrompt('storageBytes');
   }
 
   function handleFileRejected(rejected: { reason: FileRejectedReason; file: File }) {

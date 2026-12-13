@@ -3,20 +3,16 @@ import { describe, expect, it } from 'vitest';
 import { getRemainingTeamSeats, getTeamSeatUsage, hasFreeTeamSeat } from './team-seats-utils';
 
 describe('getTeamSeatUsage', () => {
-  it('counts the listed team once it has loaded', () => {
-    expect(getTeamSeatUsage({ used: 2, limit: 5 }, 3)).toEqual({ used: 3, limit: 5 });
-  });
-
-  it('falls back to the cached usage before the team list loads', () => {
-    expect(getTeamSeatUsage({ used: 2, limit: 5 }, 0)).toEqual({ used: 2, limit: 5 });
+  it('uses the server count, which already includes pending invitations', () => {
+    expect(getTeamSeatUsage({ used: 3, limit: 5 })).toEqual({ used: 3, limit: 5 });
   });
 
   it('keeps an unlimited plan unlimited', () => {
-    expect(getTeamSeatUsage({ used: 4, limit: null }, 6)).toEqual({ used: 6, limit: null });
+    expect(getTeamSeatUsage({ used: 4, limit: null })).toEqual({ used: 4, limit: null });
   });
 
   it('returns null when the org has no cached usage', () => {
-    expect(getTeamSeatUsage(undefined, 3)).toBeNull();
+    expect(getTeamSeatUsage(undefined)).toBeNull();
   });
 });
 

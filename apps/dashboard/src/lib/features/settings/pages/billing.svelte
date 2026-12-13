@@ -11,7 +11,7 @@
   } from '$lib/utils/store/org';
   import HourglassIcon from '@lucide/svelte/icons/hourglass';
   import BadgeCheckIcon from '@lucide/svelte/icons/badge-check';
-  import { openUpgradeModal } from '$lib/utils/store/upgrade-modal';
+  import PlanCards from '$features/ui/plan-cards.svelte';
   import ReceiptIcon from '@lucide/svelte/icons/receipt';
   import { Button } from '@cio/ui/base/button';
   import { Progress } from '@cio/ui/base/progress';
@@ -65,97 +65,94 @@
   }
 </script>
 
-<div class="flex w-full max-w-lg! flex-col gap-4 px-2">
-  <p class="text-md font-medium">{$t('settings.billing.manage')}</p>
+<div class="flex w-full flex-col gap-8 px-2">
+  <div class="flex w-full max-w-lg! flex-col gap-4">
+    <p class="text-md font-medium">{$t('settings.billing.manage')}</p>
 
-  {#if $isSecondaryWorkspace}
-    <Item.Root variant="outline">
-      <Item.Media variant="icon">
-        <ReceiptIcon />
-      </Item.Media>
-      <Item.Content>
-        <Item.Description>
-          {$t('account.workspaces.secondary_billing_notice', { primaryName: $currentOrg.name })}
-        </Item.Description>
-      </Item.Content>
-    </Item.Root>
-  {:else}
-    <Item.Root variant="outline">
-      <Item.Media variant="icon">
-        <BadgeCheckIcon />
-      </Item.Media>
-      <Item.Content>
-        <Item.Title>{$t('settings.billing.current_plan', { plan: planLabel })}</Item.Title>
-        {#if isLegacyPlan}
-          <Item.Description>{$t('settings.billing.legacy_plan')}</Item.Description>
-        {/if}
-      </Item.Content>
-      {#if $isOrgAdmin && !$isFreePlan}
-        <Item.Actions>
-          <Button size="sm" variant="outline" onclick={openUpgradeModal}>
-            {$t('settings.billing.change_plan')}
-          </Button>
-        </Item.Actions>
-      {/if}
-    </Item.Root>
-
-    {#if $isFreePlan}
-      <Item.Root variant="outline">
-        <Item.Media variant="icon">
-          <HourglassIcon />
-        </Item.Media>
-        <Item.Content>
-          <Item.Description>{$t('settings.billing.active')}</Item.Description>
-        </Item.Content>
-        <Item.Actions>
-          <Button size="sm" variant="outline" onclick={openUpgradeModal}>
-            {$t('settings.billing.upgrade')}
-          </Button>
-        </Item.Actions>
-      </Item.Root>
-    {:else}
+    {#if $isSecondaryWorkspace}
       <Item.Root variant="outline">
         <Item.Media variant="icon">
           <ReceiptIcon />
         </Item.Media>
         <Item.Content>
-          <Item.Description>{$t('settings.billing.provider')}</Item.Description>
-          {#if $isOrgAdmin === false}
-            <Item.Description>{$t('settings.billing.admin_only')}</Item.Description>
+          <Item.Description>
+            {$t('account.workspaces.secondary_billing_notice', { primaryName: $currentOrg.name })}
+          </Item.Description>
+        </Item.Content>
+      </Item.Root>
+    {:else}
+      <Item.Root variant="outline">
+        <Item.Media variant="icon">
+          <BadgeCheckIcon />
+        </Item.Media>
+        <Item.Content>
+          <Item.Title>{$t('settings.billing.current_plan', { plan: planLabel })}</Item.Title>
+          {#if isLegacyPlan}
+            <Item.Description>{$t('settings.billing.legacy_plan')}</Item.Description>
           {/if}
         </Item.Content>
-        {#if $isOrgAdmin && hasBillingPortal}
-          <Item.Actions>
-            <HoverableItem>
-              {#snippet children(isHovered)}
-                <Button size="sm" variant="outline" onclick={onOpenBilling} loading={isRedirecting}>
-                  <ExternalLinkIcon {isHovered} size={16} ariaHidden={true} />
-                  {$t('settings.billing.open_billing')}
-                </Button>
-              {/snippet}
-            </HoverableItem>
-          </Item.Actions>
-        {/if}
       </Item.Root>
-    {/if}
-  {/if}
 
-  {#if usageMeters.length > 0}
-    <div class="flex flex-col gap-3" data-testid="billing-usage">
-      <p class="text-md font-medium">{$t('settings.billing.usage.heading')}</p>
-      {#each usageMeters as meter (meter.resource)}
-        <div class="flex flex-col gap-1.5">
-          <div class="flex items-center justify-between text-sm">
-            <span>{$t(USAGE_LABEL_KEYS[meter.resource])}</span>
-            <span class="ui:text-muted-foreground tabular-nums">
-              {meter.limitLabel === null
-                ? $t('settings.billing.usage.unlimited', { used: meter.usedLabel })
-                : $t('settings.billing.usage.of_limit', { used: meter.usedLabel, limit: meter.limitLabel })}
-            </span>
+      {#if $isFreePlan}
+        <Item.Root variant="outline">
+          <Item.Media variant="icon">
+            <HourglassIcon />
+          </Item.Media>
+          <Item.Content>
+            <Item.Description>{$t('settings.billing.active')}</Item.Description>
+          </Item.Content>
+        </Item.Root>
+      {:else}
+        <Item.Root variant="outline">
+          <Item.Media variant="icon">
+            <ReceiptIcon />
+          </Item.Media>
+          <Item.Content>
+            <Item.Description>{$t('settings.billing.provider')}</Item.Description>
+            {#if $isOrgAdmin === false}
+              <Item.Description>{$t('settings.billing.admin_only')}</Item.Description>
+            {/if}
+          </Item.Content>
+          {#if $isOrgAdmin && hasBillingPortal}
+            <Item.Actions>
+              <HoverableItem>
+                {#snippet children(isHovered)}
+                  <Button size="sm" variant="outline" onclick={onOpenBilling} loading={isRedirecting}>
+                    <ExternalLinkIcon {isHovered} size={16} ariaHidden={true} />
+                    {$t('settings.billing.open_billing')}
+                  </Button>
+                {/snippet}
+              </HoverableItem>
+            </Item.Actions>
+          {/if}
+        </Item.Root>
+      {/if}
+    {/if}
+
+    {#if usageMeters.length > 0}
+      <div class="flex flex-col gap-3" data-testid="billing-usage">
+        <p class="text-md font-medium">{$t('settings.billing.usage.heading')}</p>
+        {#each usageMeters as meter (meter.resource)}
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between text-sm">
+              <span>{$t(USAGE_LABEL_KEYS[meter.resource])}</span>
+              <span class="ui:text-muted-foreground tabular-nums">
+                {meter.limitLabel === null
+                  ? $t('settings.billing.usage.unlimited', { used: meter.usedLabel })
+                  : $t('settings.billing.usage.of_limit', { used: meter.usedLabel, limit: meter.limitLabel })}
+              </span>
+            </div>
+            <Progress value={meter.percent} max={100} />
           </div>
-          <Progress value={meter.percent} max={100} />
-        </div>
-      {/each}
+        {/each}
+      </div>
+    {/if}
+  </div>
+
+  {#if $isOrgAdmin && !$isSecondaryWorkspace}
+    <div class="flex w-full flex-col gap-4" data-testid="billing-plans">
+      <p class="text-md font-medium">{$t('settings.billing.plans_heading')}</p>
+      <PlanCards showFree />
     </div>
   {/if}
 </div>

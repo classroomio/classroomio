@@ -8,7 +8,7 @@
   import { accountApi } from '$features/account/api/account.svelte';
   import CreateWorkspaceDialog from '$features/account/components/create-workspace-dialog.svelte';
   import { currentOrg, isPrimaryWorkspace } from '$lib/utils/store/org';
-  import { openUpgradeModal } from '$lib/utils/store/upgrade-modal';
+  import { openLimitReachedPrompt } from '$lib/utils/store/limit-reached';
   import { t } from '$lib/utils/functions/translations';
 
   let isCreateOpen = $state(false);
@@ -80,12 +80,12 @@
             {/if}
           </Button>
         {:else if ctaState.kind === 'limit'}
-          <Button variant="outline" onclick={openUpgradeModal}>
+          <Button variant="outline" onclick={() => openLimitReachedPrompt('academies')}>
             {$t('account.workspaces.create_cta_disabled_limit', { allowance: ctaState.allowance })}
             <span class="ml-2 underline">{$t('account.workspaces.upgrade_link')}</span>
           </Button>
         {:else if ctaState.kind === 'upgrade'}
-          <Button variant="outline" onclick={openUpgradeModal}>
+          <Button variant="outline" onclick={() => openLimitReachedPrompt('academies')}>
             {$t('account.workspaces.create_cta_disabled_upgrade')}
             <span class="ml-2 underline">{$t('account.workspaces.upgrade_link')}</span>
           </Button>

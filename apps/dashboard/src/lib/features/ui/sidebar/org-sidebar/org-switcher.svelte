@@ -16,7 +16,7 @@
   import CreateWorkspaceDialog from '$features/account/components/create-workspace-dialog.svelte';
   import type { AccountWorkspace } from '$features/account/utils/types';
   import { openCreatedWorkspace } from '$features/org/utils/org-navigation';
-  import { openUpgradeModal } from '$lib/utils/store/upgrade-modal';
+  import { openLimitReachedPrompt } from '$lib/utils/store/limit-reached';
   import OrgSwitcherMenu from './org-switcher-menu.svelte';
 
   const sidebar = useSidebar();
@@ -44,7 +44,7 @@
       return;
     }
 
-    openUpgradeModal();
+    openLimitReachedPrompt('academies');
   }
 
   function handleWorkspaceCreated(workspace: AccountWorkspace) {

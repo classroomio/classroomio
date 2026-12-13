@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { resolveBillingPortalAccess, resolvePlanChangeAccess } from './billing-portal-utils';
+import {
+  resolveAddonCheckoutAccess,
+  resolveBillingPortalAccess,
+  resolvePlanChangeAccess
+} from './billing-portal-utils';
 
 const ORG_ID = 'org-1';
 
@@ -92,5 +96,41 @@ describe('resolvePlanChangeAccess', () => {
     expect(resolvePlanChangeAccess([membership({ plans: [{ ...polarPlan, subscriptionId: null }] })], ORG_ID)).toEqual({
       status: 'no-subscription'
     });
+  });
+});
+
+describe('resolveAddonCheckoutAccess', () => {
+  function paidMembership(planName: string, overrides: Record<string, unknown> = {}) {
+    return membership({
+      siteName: 'acme',
+      memberId: 42,
+      plans: [{ planName, isActive: true, customerId: 'cus_123' }],
+      ...overrides
+    });
+  }
+
+  it('allows an admin on a plan that already allows several academies', () => {
+    expect(resolveAddonCheckoutAccess([paidMembership('GROWTH')], ORG_ID)).toEqual({
+      status: 'allowed',
+      orgId: ORG_ID,
+      orgSlug: 'acme',
+      memberId: 42
+    });
+  });
+
+  it('refuses a plan limited to one academy', () => {
+    expect(resolveAddonCheckoutAccess([paidMembership('STARTER')], ORG_ID)).toEqual({ status: 'not-eligible' });
+    expect(resolveAddonCheckoutAccess([paidMembership('BASIC')], ORG_ID)).toEqual({ status: 'not-eligible' });
+  });
+
+  it('forbids tutors, students, other orgs and a missing org id', () => {
+    expect(resolveAddonCheckoutAccess([paidMembership('GROWTH', { roleId: 2 })], ORG_ID)).toEqual({
+      status: 'forbidden'
+    });
+    expect(resolveAddonCheckoutAccess([paidMembership('GROWTH', { roleId: 3 })], ORG_ID)).toEqual({
+      status: 'forbidden'
+    });
+    expect(resolveAddonCheckoutAccess([paidMembership('GROWTH')], 'other')).toEqual({ status: 'forbidden' });
+    expect(resolveAddonCheckoutAccess([paidMembership('GROWTH')], null)).toEqual({ status: 'forbidden' });
   });
 });

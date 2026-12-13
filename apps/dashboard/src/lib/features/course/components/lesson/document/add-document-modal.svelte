@@ -1,6 +1,7 @@
 <script lang="ts">
   import { lessonDocUpload } from '../store';
   import { snackbar } from '$features/ui/snackbar/store';
+  import { openLimitReachedPrompt } from '$lib/utils/store/limit-reached';
   import { t } from '$lib/utils/functions/translations';
   import { Button } from '@cio/ui/base/button';
   import { UpgradeBanner } from '$features/ui';
@@ -66,7 +67,7 @@
 
   async function handleFilesUpload(files: File[]) {
     if (!$canUploadLessonMedia) {
-      snackbar.error($t('upgrade.required'));
+      openLimitReachedPrompt(null);
       return;
     }
 

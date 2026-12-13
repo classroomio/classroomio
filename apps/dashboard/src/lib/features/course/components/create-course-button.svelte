@@ -1,7 +1,9 @@
 <script lang="ts">
   import { Button, type ButtonProps } from '@cio/ui/base/button';
   import { t } from '$lib/utils/functions/translations';
-  import { isOrgAdmin } from '$lib/utils/store/org';
+  import { currentOrgLimits, isOrgAdmin } from '$lib/utils/store/org';
+  import { isResourceLimitReached } from '@cio/utils/plans';
+  import { openLimitReachedPrompt } from '$lib/utils/store/limit-reached';
   import PlusIcon from '@lucide/svelte/icons/plus';
   import { goto } from '$app/navigation';
   import { currentOrgPath } from '$lib/utils/store/org';
@@ -15,6 +17,12 @@
   } = $props();
 
   function onClick() {
+    if (isResourceLimitReached($currentOrgLimits.courses)) {
+      openLimitReachedPrompt('courses');
+
+      return;
+    }
+
     goto(`${$currentOrgPath}/courses?create=true`);
   }
 </script>
