@@ -3,7 +3,9 @@
   import { CircularProgress } from '@cio/ui/custom/circular-progress';
   import { t } from '$lib/utils/functions/translations';
   import { openUpgradeModal } from '$lib/utils/store/upgrade-modal';
-  import { currentOrgMaxAudience, isFreePlan, studentUsage } from '$lib/utils/store/org';
+  import { PLAN_NAMES } from '@cio/utils/plans';
+  import { formatCompactCount } from '@cio/utils/functions';
+  import { currentOrgMaxAudience, nextUpgradePlan, studentUsage } from '$lib/utils/store/org';
 
   const USAGE_WARNING_PERCENT = 80;
 
@@ -17,12 +19,17 @@
   const isNearLimit = $derived(usagePercent >= USAGE_WARNING_PERCENT);
   const progressClass = $derived(isNearLimit ? 'stroke-red-500' : 'stroke-black dark:stroke-white');
   const countClass = $derived(isNearLimit ? 'text-red-500' : 'text-black dark:text-white');
-  const upgradeLabel = $derived($t('org_navigation.upgrade_label'));
-  const upgradeCount = $derived($t('org_navigation.upgrade_count', { studentCount, studentLimit }));
+  const nextPlanName = $derived($nextUpgradePlan ? PLAN_NAMES[$nextUpgradePlan] : '');
+  const upgradeLabel = $derived($t('org_navigation.upgrade_to_plan', { plan: nextPlanName }));
+  const studentCountLabel = $derived(formatCompactCount(studentCount));
+  const studentLimitLabel = $derived(formatCompactCount(studentLimit));
+  const upgradeCount = $derived(
+    $t('org_navigation.upgrade_count', { studentCount: studentCountLabel, studentLimit: studentLimitLabel })
+  );
   const upgradeAccessibleLabel = $derived(`${upgradeLabel} ${upgradeCount}`);
 </script>
 
-{#if $isFreePlan}
+{#if $nextUpgradePlan}
   <Sidebar.Menu>
     <Sidebar.MenuItem>
       <Sidebar.MenuButton
