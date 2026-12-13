@@ -236,7 +236,7 @@
       {$t('account.workspaces.secondary_billing_notice', { primaryName: $currentOrg.name })}
     </p>
   {/if}
-  <div class="grid w-full grid-cols-1 gap-6 sm:grid-cols-[repeat(auto-fit,minmax(240px,1fr))]" data-testid="plan-cards">
+  <div class="grid w-full grid-cols-1 gap-6 sm:grid-cols-2 min-[1360px]:grid-cols-4" data-testid="plan-cards">
     {#if showFree}
       <PricingCard
         plan={freePlanCard}
