@@ -85,7 +85,7 @@ exports[`public API organization response contract > ZPublicApiOrganizationRespo
         },
         "storageBytes": {
           "additionalProperties": false,
-          "description": "Media library storage in bytes, pooled across the account: uploaded videos and documents. External embeds such as YouTube and student exercise recordings do not count",
+          "description": "Media library bytes pooled across the account: uploaded videos and documents. Embeds and student recordings do not count",
           "properties": {
             "limit": {
               "anyOf": [

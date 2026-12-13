@@ -79,21 +79,6 @@ export async function upsertOrganizationAddon(input: UpsertOrganizationAddonInpu
   return row ?? null;
 }
 
-/** Ends an add-on subscription. Returns null when the subscription is not a recorded add-on. */
-export async function deactivateOrganizationAddon(
-  subscriptionId: string,
-  payload: Record<string, unknown>,
-  dbClient: DbOrTxClient = db
-) {
-  const [row] = await dbClient
-    .update(schema.organizationAddon)
-    .set({ isActive: false, payload, updatedAt: sql`now()` })
-    .where(eq(schema.organizationAddon.subscriptionId, subscriptionId))
-    .returning();
-
-  return row ?? null;
-}
-
 export type InsertOrgEntitlementOverrideInput = {
   orgId: string;
   limitKey: string;
