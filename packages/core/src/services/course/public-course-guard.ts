@@ -22,7 +22,9 @@ export async function guardNonAutoGradableQuestionsForCourseType(params: {
   const hasDisallowed = typeIds.some((id) => !isAutoGradableQuestionTypeId(id));
   if (!hasDisallowed) return;
 
-  const rowType = await getCourseTypeById(params.courseId, params.dbClient);
+  const rowType = params.dbClient
+    ? await getCourseTypeById(params.courseId, params.dbClient)
+    : await getCourseTypeById(params.courseId);
 
   if (!rowType) return;
 
