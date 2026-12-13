@@ -3774,6 +3774,18 @@ export const migrationLaunchStatus = pgEnum('MIGRATION_LAUNCH_STATUS', [
   'PARTIAL',
   'FAILED'
 ]);
+/** What a source map row points at: the target table, stored as text so new kinds need no enum change. */
+export const MIGRATION_TARGET_KINDS = [
+  'course',
+  'course_section',
+  'lesson',
+  'block',
+  'exercise',
+  'question',
+  'organizationmember',
+  'asset'
+] as const;
+
 export const migrationSourceKind = pgEnum('MIGRATION_SOURCE_KIND', [
   'course',
   'section',
@@ -3843,7 +3855,7 @@ export const migrationSourceMap = pgTable(
     sourceSystem: varchar('source_system', { length: 64 }).notNull(),
     sourceKind: migrationSourceKind('source_kind').notNull(),
     sourceId: text('source_id').notNull(),
-    targetKind: varchar('target_kind', { length: 32 }).notNull(),
+    targetKind: varchar('target_kind', { length: 32 }).notNull().$type<(typeof MIGRATION_TARGET_KINDS)[number]>(),
     targetId: text('target_id').notNull(),
     contentHash: text('content_hash'),
     lastRunId: uuid('last_run_id').references(() => migrationRun.id, { onDelete: 'set null' }),
@@ -3857,7 +3869,11 @@ export const migrationSourceMap = pgTable(
       table.sourceKind,
       table.sourceId
     ),
-    index('idx_migration_source_map_target').on(table.organizationId, table.targetKind, table.targetId)
+    index('idx_migration_source_map_target').on(table.organizationId, table.targetKind, table.targetId),
+    check(
+      'migration_source_map_target_kind_check',
+      sql`${table.targetKind} IN (${sql.raw(MIGRATION_TARGET_KINDS.map((kind) => `'${kind}'`).join(', '))})`
+    )
   ]
 );
 

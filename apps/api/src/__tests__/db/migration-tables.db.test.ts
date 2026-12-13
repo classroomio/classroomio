@@ -95,7 +95,7 @@ describe.skipIf(!shouldRun)('migration tables (database)', () => {
       sourceSystem: `map-${runId}`,
       sourceKind: 'course' as const,
       sourceId: '42',
-      targetKind: 'course',
+      targetKind: 'course' as const,
       targetId: randomUUID(),
       lastRunId: run!.id
     };

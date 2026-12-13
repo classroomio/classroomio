@@ -43,7 +43,8 @@ CREATE TABLE "migration_source_map" (
 	"content_hash" text,
 	"last_run_id" uuid,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "migration_source_map_target_kind_check" CHECK ("migration_source_map"."target_kind" IN ('course', 'course_section', 'lesson', 'block', 'exercise', 'question', 'organizationmember', 'asset'))
 );
 --> statement-breakpoint
 ALTER TABLE "migration_run" ADD CONSTRAINT "migration_run_organization_id_organization_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint

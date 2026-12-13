@@ -282,6 +282,7 @@ export type TCourseImportDraftStatus = (typeof schema.courseImportDraftStatus.en
 export type TMigrationRunStatus = (typeof schema.migrationRunStatus.enumValues)[number];
 export type TMigrationLaunchStatus = (typeof schema.migrationLaunchStatus.enumValues)[number];
 export type TMigrationSourceKind = (typeof schema.migrationSourceKind.enumValues)[number];
+export type TMigrationTargetKind = (typeof schema.MIGRATION_TARGET_KINDS)[number];
 export type TWidgetStatus = (typeof schema.widgetStatus.enumValues)[number];
 export type TWidgetLayoutType = (typeof schema.widgetLayoutType.enumValues)[number];
 export type TWidgetSelectionMode = (typeof schema.widgetSelectionMode.enumValues)[number];
