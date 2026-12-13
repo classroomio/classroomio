@@ -2,7 +2,7 @@
   "name": "@cio/docs",
   "type": "module",
   "scripts": {
-    "prebuild": "node scripts/fetch-openapi.mjs",
+    "prebuild": "pnpm --filter @cio/utils build && node scripts/fetch-openapi.mjs",
     "dev": "node scripts/fetch-openapi.mjs && blume dev",
     "build": "blume build && node scripts/package-assets.mjs",
     "preview": "pnpm run build && wrangler dev --port 4173",
