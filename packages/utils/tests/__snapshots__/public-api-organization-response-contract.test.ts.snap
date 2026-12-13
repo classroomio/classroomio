@@ -244,7 +244,7 @@ exports[`public API organization response contract > ZPublicApiOrganizationRespo
           "type": "null",
         },
       ],
-      "description": "ISO timestamp from which learners lose access to this academy because the account has more academies than its plan allows; null when learners have access. Admins and tutors are never affected. Read-only.",
+      "description": "ISO timestamp from which learners lose access after a downgrade; null when they keep access. Admins and tutors are unaffected. Read-only.",
     },
     "theme": {
       "anyOf": [

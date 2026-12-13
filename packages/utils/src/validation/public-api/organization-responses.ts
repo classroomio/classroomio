@@ -25,7 +25,7 @@ export const ZPublicApiOrganizationResponse = z.object({
     .string()
     .nullable()
     .describe(
-      'ISO timestamp from which learners lose access to this academy because the account has more academies than its plan allows; null when learners have access. Admins and tutors are never affected. Read-only.'
+      'ISO timestamp from which learners lose access after a downgrade; null when they keep access. Admins and tutors are unaffected. Read-only.'
     ),
   limits: z
     .object({
