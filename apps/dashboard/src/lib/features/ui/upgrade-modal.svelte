@@ -8,7 +8,7 @@
   import { PricingCard } from '@cio/ui/custom/pricing-card';
   import { PricingToggle } from '@cio/ui/custom/pricing-toggle';
 
-  import { EARLY_ADOPTER_OFFER, PLANS } from '@cio/utils/plans';
+  import { CLOUD_PLANS as PLANS, EARLY_ADOPTER_OFFER } from '@cio/utils/plans';
   import { profile } from '$lib/utils/store/user';
   import { t } from '$lib/utils/functions/translations';
   import { snackbar } from '$features/ui/snackbar/store';
@@ -208,7 +208,7 @@
         <div class="grid w-full grid-cols-1 gap-4 md:grid-cols-3 md:gap-6">
           {#each planNames as planName}
             {@const plan = PLANS[planName]}
-            {@const isPopular = planName === 'EARLY_ADOPTER'}
+            {@const isPopular = planName === 'GROWTH'}
             <PricingCard
               {plan}
               {planName}

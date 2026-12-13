@@ -1,6 +1,9 @@
 import { AppError, ErrorCodes } from '@cio/utils/errors';
 import { assetReferencedByGlobalTemplate } from '@cio/db/queries/course';
 import { env } from '../../config/env';
+import { type DbOrTxClient, db } from '@cio/db/drizzle';
+import { lockAccountRoot } from '@cio/db/queries/limits';
+import { assertStorageCapacityOrThrow } from './storage-limit';
 import { startMediaJob, startTranscriptionOnlyMediaJob, startYoutubeCaptionsJob } from '../jobs/media-jobs';
 import type {
   TAssetAttach,
@@ -29,6 +32,7 @@ import {
   createAssetUsage,
   createHlsAssetPlaceholder,
   createOrGetAssetByStorageKey,
+  getMeteredBytesByStorageKey,
   deleteAsset,
   deleteAssetUsage,
   finalizeHlsAsset as finalizeHlsAssetQuery,
@@ -460,6 +464,25 @@ function buildAssetValues(orgId: string, profileId: string, data: TAssetCreateUp
   };
 }
 
+function getStoredUploadBytes(data: TAssetCreateUpload): number {
+  if (data.isExternal || data.provider !== 'upload') return 0;
+
+  return data.byteSize ?? 0;
+}
+
+async function reserveUploadCapacity(orgId: string, data: TAssetCreateUpload, dbClient: DbOrTxClient): Promise<void> {
+  const uploadBytes = getStoredUploadBytes(data);
+  if (uploadBytes <= 0) return;
+
+  await lockAccountRoot(orgId, dbClient);
+
+  const storedBytes = data.storageKey
+    ? await getMeteredBytesByStorageKey(orgId, data.provider, data.storageKey, dbClient)
+    : 0;
+
+  await assertStorageCapacityOrThrow(orgId, Math.max(0, uploadBytes - storedBytes), dbClient);
+}
+
 function scheduleAssetBackgroundWork(
   orgId: string,
   profileId: string,
@@ -509,11 +532,17 @@ export async function createAssetFromUploadService(
   options: CreateAssetFromUploadOptions = {}
 ) {
   try {
-    const asset = await createOrGetAssetByStorageKey(buildAssetValues(orgId, profileId, data));
+    const asset = await db.transaction(async (tx) => {
+      await reserveUploadCapacity(orgId, data, tx);
+
+      return createOrGetAssetByStorageKey(buildAssetValues(orgId, profileId, data), tx);
+    });
     scheduleAssetBackgroundWork(orgId, profileId, asset, options);
 
     return asset;
   } catch (error) {
+    if (error instanceof AppError) throw error;
+
     throw new AppError(
       error instanceof Error ? error.message : 'Failed to create asset',
       ErrorCodes.ASSET_CREATE_FAILED,
@@ -523,11 +552,11 @@ export async function createAssetFromUploadService(
 }
 
 export async function createAndAttachAssetService(orgId: string, profileId: string, input: TAssetCreateAndAttach) {
-  try {
-    if (input.attach.slotType === ACTIVITY_PACKAGE_SLOT) {
-      throw new AppError('Attach a package through the activity service', ErrorCodes.VALIDATION_ERROR, 400);
-    }
+  if (input.attach.slotType === ACTIVITY_PACKAGE_SLOT) {
+    throw new AppError('Attach a package through the activity service', ErrorCodes.VALIDATION_ERROR, 400);
+  }
 
+  try {
     const assetValues = buildAssetValues(orgId, profileId, input.asset);
     const usageValues = {
       organizationId: orgId,
@@ -538,7 +567,11 @@ export async function createAndAttachAssetService(orgId: string, profileId: stri
       position: input.attach.position ?? null,
       createdByProfileId: profileId
     };
-    const result = await createAssetAndUsage(assetValues, usageValues);
+    const result = await db.transaction(async (tx) => {
+      await reserveUploadCapacity(orgId, input.asset, tx);
+
+      return createAssetAndUsage(assetValues, usageValues, tx);
+    });
     scheduleAssetBackgroundWork(orgId, profileId, result.asset);
 
     return result;
@@ -1372,6 +1405,8 @@ function contentTypeFor(path: string, overrides?: Record<string, string>): strin
 }
 
 export async function initHlsAssetService(orgId: string, profileId: string, data: TInitHlsAsset) {
+  await assertStorageCapacityOrThrow(orgId, data.byteSize);
+
   try {
     const asset = await createHlsAssetPlaceholder({
       organizationId: orgId,

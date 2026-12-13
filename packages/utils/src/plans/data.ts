@@ -1,87 +1,48 @@
-export default {
-  BASIC: {
-    NAME: 'Basic',
-    DESCRIPTION: 'Free tier plan for personal use, no credit card required.',
+import { POLAR_PRODUCT_IDS, type PurchasablePlan } from './polar-products';
+import { CLOUD_PRICING_PLANS, getPlanFeatureLines, type CloudPricingPlan } from './pricing';
+
+const ENTERPRISE_SALES_LINK = 'https://cal.com/classroomio/enterprise';
+
+type CloudPlanKey = PurchasablePlan | 'ENTERPRISE';
+
+function toPriceLabel(amount: number | null, customPrice: string | undefined): string {
+  if (amount === null) return customPrice ?? '';
+
+  return amount.toLocaleString('en-US');
+}
+
+function toCloudPlanCard(plan: CloudPricingPlan) {
+  const isQuoted = plan.monthlyPrice === null;
+  const productIds = isQuoted ? null : POLAR_PRODUCT_IDS[plan.plan as PurchasablePlan];
+
+  return {
+    NAME: plan.name,
+    DESCRIPTION: plan.description,
     PRICE: {
-      CURRENCY: '$',
-      MONTHLY: '0',
-      YEARLY: '0',
-      IS_PREMIUM: false
+      CURRENCY: isQuoted ? '' : '$',
+      MONTHLY: toPriceLabel(plan.monthlyPrice, plan.customPrice),
+      YEARLY: toPriceLabel(plan.yearlyPrice, plan.customPrice),
+      IS_PREMIUM: isQuoted
     },
-    FEATURES: [
-      'Unlimited Courses',
-      'Unlimited Q/A',
-      'Unlimited Programs',
-      '20 Students',
-      'Advanced Course Builder (no video upload)',
-      '500K AI credits / month',
-      'MCP access',
-      'ClassroomIO branding'
-    ],
-    CTA: {
-      LABEL: 'Signup Now',
-      LINK: '/signup?plan=free',
-      DASHBOARD_LABEL: 'Downgrade',
-      DASHBOARD_LINK: '#disabled',
-      IS_DISABLED: true
-    }
-  },
-  EARLY_ADOPTER: {
-    NAME: 'Early Adopters',
-    DESCRIPTION: 'For fast growing teaching businesses that aim to scale.',
-    PRICE: {
-      CURRENCY: '$',
-      MONTHLY: '35',
-      YEARLY: '350',
-      IS_PREMIUM: false
-    },
-    FEATURES: [
-      'Everything in Basic',
-      'Unlimited Collaborators',
-      '10K Students',
-      'Course Builder with Video Upload & Certificate',
-      '3M AI credits / month',
-      'MCP access',
-      'Custom Branding',
-      'Custom Domain',
-      'API with limits',
-      'Zapier integration',
-      'Includes all upcoming features'
-    ],
-    CTA: {
-      LABEL: 'I want in',
-      LINK: '/signup?plan=early-adopter',
-      DASHBOARD_LABEL: 'Upgrade now',
-      DASHBOARD_LINK: '',
-      IS_DISABLED: false,
-      PRODUCT_ID: '1e11ad75-c422-41c1-a541-0e989281276c',
-      PRODUCT_ID_YEARLY: 'a84d3a82-3259-4300-b2bf-dccb7bd7814c'
-    }
-  },
-  ENTERPRISE: {
-    NAME: 'Enterprise',
-    DESCRIPTION: 'Best suited for larger businesses that need more control',
-    PRICE: {
-      CURRENCY: '',
-      MONTHLY: 'Request Pricing',
-      YEARLY: 'Request Pricing',
-      IS_PREMIUM: true
-    },
-    FEATURES: [
-      'Everything in Early Adopters plus:',
-      'Unlimited students',
-      '15M AI credits / month',
-      'Unlimited API requests',
-      'SSO',
-      '24/7 Support',
-      'Need on-prem deployment, SSO, or a commercial license? Contact us.'
-    ],
-    CTA: {
-      LABEL: 'Contact Us',
-      LINK: 'https://cal.com/classroomio/enterprise',
-      DASHBOARD_LABEL: 'Contact Us',
-      DASHBOARD_LINK: 'https://cal.com/classroomio/enterprise',
-      IS_DISABLED: false
-    }
-  }
-};
+    FEATURES: getPlanFeatureLines(plan),
+    CTA: productIds
+      ? {
+          DASHBOARD_LABEL: 'Upgrade',
+          IS_DISABLED: false,
+          PRODUCT_ID: productIds.monthly,
+          PRODUCT_ID_YEARLY: productIds.yearly
+        }
+      : {
+          DASHBOARD_LABEL: 'Contact us',
+          DASHBOARD_LINK: ENTERPRISE_SALES_LINK,
+          IS_DISABLED: false
+        }
+  };
+}
+
+export type CloudPlanCard = ReturnType<typeof toCloudPlanCard>;
+
+/** Plan cards for the dashboard upgrade dialog, in the order the website lists them. */
+export const CLOUD_PLANS = Object.fromEntries(
+  CLOUD_PRICING_PLANS.map((plan) => [plan.plan, toCloudPlanCard(plan)])
+) as Record<CloudPlanKey, CloudPlanCard>;

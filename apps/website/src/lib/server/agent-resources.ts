@@ -1,5 +1,12 @@
 import { PUBLIC_API_OPENAPI_URL } from '@cio/utils/openapi/public-api';
-import { PLANS } from '@cio/utils/plans';
+import {
+  CLOUD_PRICING_PLANS,
+  FREE_PRICING_PLAN,
+  PRICING_ADDONS,
+  formatUsd,
+  getPlanFeatureLines,
+  getYearlyPricePerMonth
+} from '@cio/utils/plans';
 import { STATIC_SITE_PAGES, type SitePage } from '$lib/data/site-pages';
 import { UI_FEATURE_AREAS } from '$lib/data/ui-feature-map';
 import { faqs } from '$lib/utils/faqs';
@@ -418,25 +425,33 @@ Use this index to find machine-readable documentation and product resources. It 
   return `${header}\n\n${sections.join('\n\n')}\n`;
 }
 
-function formatPlanPrice(plan: (typeof PLANS)[keyof typeof PLANS]): string {
-  const { CURRENCY, MONTHLY, YEARLY } = plan.PRICE;
-  if (Number.isNaN(Number(MONTHLY))) return MONTHLY;
-
-  return `${CURRENCY}${MONTHLY}/month or ${CURRENCY}${YEARLY}/year`;
-}
-
 export function buildPricingMarkdown(): string {
-  const planBlocks = Object.values(PLANS).map((plan) => {
-    const features = plan.FEATURES.map((feature) => `- ${feature}`).join('\n');
+  const freeBlock = `## ${FREE_PRICING_PLAN.name}\n\n${FREE_PRICING_PLAN.description}\n\n**Price:** $0\n\n- ${FREE_PRICING_PLAN.learnersLabel}\n${FREE_PRICING_PLAN.features.map((feature) => `- ${feature.text}`).join('\n')}`;
+  const planBlocks = CLOUD_PRICING_PLANS.map((plan) => {
+    const yearlyPerMonth = getYearlyPricePerMonth(plan);
+    const price =
+      plan.monthlyPrice === null || plan.yearlyPrice === null || yearlyPerMonth === null
+        ? `${plan.customPrice}, ${plan.customBill}`
+        : `${formatUsd(plan.monthlyPrice)}/month, or ${formatUsd(plan.yearlyPrice)}/year billed yearly`;
+    const features = getPlanFeatureLines(plan)
+      .map((line) => `- ${line}`)
+      .join('\n');
 
-    return `## ${plan.NAME}\n\n${plan.DESCRIPTION}\n\n**Price:** ${formatPlanPrice(plan)}\n\n${features}`;
+    return `## ${plan.name}\n\n${plan.description}\n\n**Price:** ${price}\n\n${features}`;
   });
+  const addons = PRICING_ADDONS.map((addon) => `- ${addon.name}, ${addon.price}. ${addon.description}`).join('\n');
 
   return `# ClassroomIO pricing
 
-> Basic is free. Upgrade for more students, higher AI limits, video upload and a custom domain. Canonical page: ${absolute('/pricing')}
+> Plans are sized by learners. Canonical page: ${absolute('/pricing')}
+
+${freeBlock}
 
 ${planBlocks.join('\n\n')}
+
+## Add-ons
+
+${addons}
 
 See also: [Answers](${absolute('/answers.md')}), [llms.txt](${absolute('/llms.txt')}).
 `;

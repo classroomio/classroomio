@@ -90,30 +90,46 @@ export type CreateSecondaryWorkspaceInput = {
   ownerRoleId: number;
 };
 
-export async function createSecondaryWorkspace(input: CreateSecondaryWorkspaceInput): Promise<TOrganization> {
+async function insertSecondaryWorkspace(
+  input: CreateSecondaryWorkspaceInput,
+  tx: DbOrTxClient
+): Promise<TOrganization> {
+  const insertValues: TNewOrganization = {
+    name: input.name,
+    siteName: input.siteName,
+    parentOrganizationId: input.parentOrganizationId
+  } as TNewOrganization;
+
+  const [created] = await tx.insert(schema.organization).values(insertValues).returning();
+
+  if (!created) {
+    throw new Error('Insert returned no rows');
+  }
+
+  await tx.insert(schema.organizationmember).values({
+    organizationId: created.id,
+    profileId: input.ownerProfileId,
+    roleId: input.ownerRoleId,
+    verified: true
+  });
+
+  return created as TOrganization;
+}
+
+/**
+ * Creates a secondary workspace and its owner membership. Runs in `dbClient` when given, otherwise in its own
+ * transaction.
+ */
+export async function createSecondaryWorkspace(
+  input: CreateSecondaryWorkspaceInput,
+  dbClient?: DbOrTxClient
+): Promise<TOrganization> {
   try {
-    return await db.transaction(async (tx) => {
-      const insertValues: TNewOrganization = {
-        name: input.name,
-        siteName: input.siteName,
-        parentOrganizationId: input.parentOrganizationId
-      } as TNewOrganization;
+    if (dbClient) {
+      return await insertSecondaryWorkspace(input, dbClient);
+    }
 
-      const [created] = await tx.insert(schema.organization).values(insertValues).returning();
-
-      if (!created) {
-        throw new Error('Insert returned no rows');
-      }
-
-      await tx.insert(schema.organizationmember).values({
-        organizationId: created.id,
-        profileId: input.ownerProfileId,
-        roleId: input.ownerRoleId,
-        verified: true
-      });
-
-      return created as TOrganization;
-    });
+    return await db.transaction((tx) => insertSecondaryWorkspace(input, tx));
   } catch (error) {
     console.error('createSecondaryWorkspace error:', error);
     throw new Error(

@@ -53,12 +53,13 @@ import { skipRemovedOffsetReminderDeliveries } from '@cio/db/queries/course/live
 import { updateExercise } from '@cio/db/queries/exercise/exercise';
 import { getProfileById } from '@cio/db/queries/auth';
 import {
-  countActiveStudents,
   getActiveOrganizationPlan,
   getOrganizationMemberIdByOrgAndProfile,
   insertOrganizationMembersOnConflictDoNothing
 } from '@cio/db/queries/organization';
-import { getStudentLimit, isPaymentBlocked } from '@cio/utils/plans';
+import { isPaymentBlocked } from '@cio/utils/plans';
+import { assertCourseCapacityOrThrow } from './course-limit';
+import { getStudentSeatState } from '../organization/effective-limits';
 import { createActivities } from '@cio/db/queries/activity';
 import { ACTIVITY_PROVIDERS } from '../activity/providers';
 import { resolveItemSlug } from './slug';
@@ -106,11 +107,10 @@ async function isStudentLimitReached(orgId: string): Promise<boolean> {
   const activePlan = await getActiveOrganizationPlan(orgId);
   if (isPaymentBlocked(activePlan)) return true;
 
-  const limit = getStudentLimit(activePlan?.planName);
+  const { limit, used } = await getStudentSeatState(orgId);
   if (!Number.isFinite(limit)) return false;
 
-  const currentCount = await countActiveStudents(orgId);
-  return currentCount + 1 > limit;
+  return used + 1 > limit;
 }
 
 export async function ensureProgramCourseAccess(courseId: string, profileId: string) {
@@ -421,6 +421,8 @@ export async function createCourse(
     }
 
     const result = await db.transaction(async (tx) => {
+      await assertCourseCapacityOrThrow(data.organizationId, 1, tx);
+
       const [newGroup] = await createGroup(
         {
           name: data.title,

@@ -1,7 +1,8 @@
 import { OrgPlanApiServer } from '$features/org/api/org-plan.server';
 import { summarizePlanForLog } from '$features/org/utils/org-plan-utils';
 import { CreditPurchaseApiServer } from '$features/agent/api/credit-purchase.server';
-import { EARLY_ADOPTER_CLAIM_CHECKOUT_KIND, PLAN, TOKEN_PACK } from '@cio/utils/plans';
+import { Polar } from '@polar-sh/sdk';
+import { EARLY_ADOPTER_CLAIM_CHECKOUT_KIND, PLAN, TOKEN_PACK, getPlanForPolarProductId } from '@cio/utils/plans';
 import type { TCreateOrgPlan, TEarlyAdopterSubscriptionEvent } from '@cio/utils/validation/organization';
 import type {
   PolarOrderWebhookData,
@@ -11,6 +12,7 @@ import type {
   SubscriptionData
 } from '$lib/utils/types/polar';
 import { readMetadataText, verifyPolarWebhook } from '$lib/utils/functions/polar-webhook.server';
+import { dev } from '$app/environment';
 import { env } from '$env/dynamic/private';
 import type { RequestHandler } from './$types';
 
@@ -147,6 +149,58 @@ function isFullyRefunded(order: PolarOrderWebhookData) {
   return order.status === 'refunded';
 }
 
+function readOrderSubscriptionId(order: PolarOrderWebhookData): string | null {
+  const value = order.subscriptionId ?? order.subscription_id;
+
+  return typeof value === 'string' && value ? value : null;
+}
+
+function readOrderProductId(order: PolarOrderWebhookData): string | null {
+  const nestedProduct = order.product as { id?: string } | null | undefined;
+  const value = order.productId ?? order.product_id ?? nestedProduct?.id;
+
+  return typeof value === 'string' && value ? value : null;
+}
+
+/**
+ * A refunded plan order ends the subscription it paid for: the local plan is deactivated through the same path a
+ * revocation uses, and Polar is told to revoke, so the two systems cannot disagree. Token packs are not touched here,
+ * and a repeat delivery finds no active plan row and changes nothing.
+ */
+async function refundPlanOrder(order: PolarOrderWebhookData) {
+  const subscriptionId = readOrderSubscriptionId(order);
+
+  if (!subscriptionId) return;
+  if (!getPlanForPolarProductId(readOrderProductId(order))) return;
+
+  const cancelled = await OrgPlanApiServer.cancelOrgPlan({
+    subscriptionId,
+    payload: order as unknown as Record<string, unknown>
+  });
+
+  if (cancelled) {
+    console.log('Refunded plan order cancelled the organization plan', subscriptionId);
+  }
+
+  await revokePolarSubscription(subscriptionId);
+}
+
+async function revokePolarSubscription(subscriptionId: string) {
+  if (!env.POLAR_ACCESS_TOKEN) {
+    console.error('Refund revocation skipped: POLAR_ACCESS_TOKEN is not configured', subscriptionId);
+
+    return;
+  }
+
+  const polar = new Polar({ accessToken: env.POLAR_ACCESS_TOKEN, server: dev ? 'sandbox' : 'production' });
+
+  try {
+    await polar.subscriptions.revoke({ id: subscriptionId });
+  } catch (error) {
+    console.error('Failed to revoke the refunded Polar subscription', subscriptionId, error);
+  }
+}
+
 async function onPayload(payload: PolarWebhookPayload) {
   console.log('Polar webhook', payload.type);
 
@@ -154,12 +208,20 @@ async function onPayload(payload: PolarWebhookPayload) {
     if (payload.type === 'order.refunded') {
       const refundedOrder = payload.data;
 
-      if (refundedOrder.metadata?.kind === 'token_pack' && isFullyRefunded(refundedOrder)) {
-        const refundResult = await CreditPurchaseApiServer.refundPurchase({ providerOrderId: refundedOrder.id });
+      if (refundedOrder.metadata?.kind === 'token_pack') {
+        if (isFullyRefunded(refundedOrder)) {
+          const refundResult = await CreditPurchaseApiServer.refundPurchase({ providerOrderId: refundedOrder.id });
 
-        if (!refundResult) {
-          throw new Error('Credit purchase refund request failed');
+          if (!refundResult) {
+            throw new Error('Credit purchase refund request failed');
+          }
         }
+
+        return;
+      }
+
+      if (isFullyRefunded(refundedOrder)) {
+        await refundPlanOrder(refundedOrder);
       }
 
       return;

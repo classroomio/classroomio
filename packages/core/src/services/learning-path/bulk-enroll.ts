@@ -2,12 +2,10 @@ import { type DbOrTxClient, db } from '@cio/db/drizzle';
 import {
   createOrganizationInviteAudits,
   createOrganizationMembers,
-  countActiveStudents,
-  getActiveOrganizationPlan,
   getOrganizationById,
-  getOrganizationMembersByNormalizedEmails,
-  lockOrganizationForStudentCapacity
+  getOrganizationMembersByNormalizedEmails
 } from '@cio/db/queries/organization';
+import { lockAccountRoot } from '@cio/db/queries/limits';
 import { getProfileById } from '@cio/db/queries/auth';
 import {
   getLinkedCourseIdsInPath,
@@ -23,7 +21,6 @@ import {
 import { buildEmailBranding, buildEmailFromName } from '@cio/email';
 import type { TPathBulkEnrollPayload } from '@cio/jobs';
 import type { PathBulkEnrollFailure, PathBulkEnrollOutcome } from '@cio/jobs/payloads/learning-path';
-import { getStudentLimit } from '@cio/utils/plans';
 import { ROLE } from '@cio/utils/constants';
 import type { TLearningPath, TLearningPathMember } from '@cio/db/types';
 
@@ -37,6 +34,7 @@ import {
   recordSupersedeAudits,
   supersedeStudentOrgInvites
 } from '../organization/supersede-invites';
+import { getStudentSeatState } from '../organization/effective-limits';
 import { getCrossedStudentMilestone, notifyStudentMilestone } from '../organization/student-milestone';
 import { EMAIL_FANOUT_CONCURRENCY, mapWithConcurrency } from './fanout';
 import { buildLearningPathLoginUrl, getInviteExpiryLabel, normalizeInviteEmails } from './path-invite-utils';
@@ -93,14 +91,11 @@ async function assertBulkStudentCapacity(
   if (additionalStudents <= 0) return;
   if (env.PUBLIC_IS_SELFHOSTED === 'true') return;
 
-  await lockOrganizationForStudentCapacity(organizationId, tx);
+  await lockAccountRoot(organizationId, tx);
 
-  const activePlan = await getActiveOrganizationPlan(organizationId, tx);
-  const limit = getStudentLimit(activePlan?.planName);
+  const { limit, used: currentCount } = await getStudentSeatState(organizationId, tx);
 
   if (!Number.isFinite(limit)) return;
-
-  const currentCount = await countActiveStudents(organizationId, tx);
 
   if (currentCount + additionalStudents > limit) {
     throw new PathBulkEnrollError('QUOTA_EXCEEDED', `This organization has reached its ${limit}-student limit`, {
@@ -146,14 +141,11 @@ async function assertBulkInviteCapacity(organizationId: string, newStudentCount:
     return;
   }
 
-  const activePlan = await getActiveOrganizationPlan(organizationId);
-  const limit = getStudentLimit(activePlan?.planName);
+  const { limit, used: currentCount } = await getStudentSeatState(organizationId);
 
   if (!Number.isFinite(limit)) {
     return;
   }
-
-  const currentCount = await countActiveStudents(organizationId);
 
   if (currentCount + newStudentCount > limit) {
     throw new PathBulkEnrollError('QUOTA_EXCEEDED', `This organization has reached its ${limit}-student limit`, {
@@ -173,16 +165,13 @@ async function getStudentSeatUsage(organizationId: string): Promise<{ count: num
     return null;
   }
 
-  const activePlan = await getActiveOrganizationPlan(organizationId);
-  const limit = getStudentLimit(activePlan?.planName);
+  const { limit, used } = await getStudentSeatState(organizationId);
 
   if (!Number.isFinite(limit)) {
     return null;
   }
 
-  const count = await countActiveStudents(organizationId);
-
-  return { count, limit };
+  return { count: used, limit };
 }
 
 /**
@@ -198,7 +187,7 @@ async function notifyRunStudentMilestone(
   }
 
   try {
-    const studentCountAfter = await countActiveStudents(organizationId);
+    const { used: studentCountAfter } = await getStudentSeatState(organizationId);
     const milestone = getCrossedStudentMilestone(
       organizationId,
       seatsBefore.count,
