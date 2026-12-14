@@ -111,6 +111,11 @@
           </div>
           <span class="ui:text-sm ui:leading-relaxed ui:text-muted-foreground">
             {feature}
+            {#if plan.FEATURE_NOTES?.[feature]}
+              <span class="ui:block ui:text-xs ui:leading-snug ui:text-muted-foreground/80">
+                {plan.FEATURE_NOTES[feature]}
+              </span>
+            {/if}
           </span>
         </li>
       {/each}

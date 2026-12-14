@@ -12,7 +12,6 @@
     COMPARE_TABLE,
     FREE_MIGRATION_PROMISE,
     FREE_PRICING_PLAN,
-    PRICING_ADDONS,
     PRICING_TESTIMONIAL
   } from '$lib/data/homepage-data';
 
@@ -84,14 +83,17 @@
         <a class="btn btn-{plan.cta.style}" href={plan.cta.href}>{plan.cta.text}</a>
         <ul class="pr-list">
           {#each plan.features as feature}
-            <li class:pr-plus={feature.isPlus}>{feature.text}</li>
+            <li class:pr-plus={feature.isPlus}>
+              {feature.text}
+              {#if feature.note}<small class="pr-note">{feature.note}</small>{/if}
+            </li>
           {/each}
         </ul>
       </article>
     {/each}
   </section>
 
-  <section class="pr-extras" aria-label="Free plan and migration">
+  <section class="pr-extras" aria-label="Free plan">
     <article class="pr-free" data-in>
       <div class="pr-free-head">
         <h2>{FREE_PRICING_PLAN.name}</h2>
@@ -105,17 +107,6 @@
       </ul>
       <a class="btn btn-line" href="/signup">Start for free</a>
     </article>
-    <aside class="pr-free" data-in aria-label="Add-ons">
-      <div class="pr-free-head">
-        <h2>Add-ons</h2>
-        <p class="pr-plan-d">Need more than your plan includes?</p>
-      </div>
-      <ul class="pr-list pr-free-list">
-        {#each PRICING_ADDONS as addon}
-          <li>{addon.name}, {addon.price}. {addon.description}</li>
-        {/each}
-      </ul>
-    </aside>
   </section>
 
   {#if PRICING_TESTIMONIAL}

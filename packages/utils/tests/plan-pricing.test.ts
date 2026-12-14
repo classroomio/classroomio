@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CLOUD_PLANS,
   CLOUD_PRICING_PLANS,
+  EXTRA_ORGANIZATION_ADDON,
   FREE_MIGRATION_PROMISE,
   FREE_PRICING_PLAN,
   PLAN,
@@ -66,6 +67,22 @@ describe('CLOUD_PRICING_PLANS', () => {
       );
     }
   });
+
+  it('prices extra organizations beneath the organization line on the plans that can buy them', () => {
+    const extraOrganizationNote = `then $${EXTRA_ORGANIZATION_ADDON.MONTHLY_PRICE_USD}/month per extra organization`;
+
+    for (const planName of [PLAN.GROWTH, PLAN.SCALE]) {
+      const academies = getPlanEntitlements(planName).academies;
+
+      expect(findPlan(planName).features).toContainEqual({
+        text: `Up to ${academies} organizations`,
+        note: extraOrganizationNote
+      });
+    }
+    for (const planName of [PLAN.STARTER, PLAN.ENTERPRISE]) {
+      expect(findPlan(planName).features.filter((feature) => feature.note)).toEqual([]);
+    }
+  });
 });
 
 describe('PRICING_COMPARE_TABLE', () => {
@@ -106,6 +123,14 @@ describe('CLOUD_PLANS dashboard cards', () => {
   it('lists the website features with the learner limit after the plan it builds on', () => {
     expect(CLOUD_PLANS.STARTER.FEATURES[0]).toBe('200 learners');
     expect(CLOUD_PLANS.GROWTH.FEATURES.slice(0, 2)).toEqual(['Everything in Starter, plus:', '1,000 learners']);
+  });
+
+  it('carries the extra organization price as a note on the organization line', () => {
+    expect(CLOUD_PLANS.GROWTH.FEATURE_NOTES).toEqual({
+      'Up to 3 organizations': `then $${EXTRA_ORGANIZATION_ADDON.MONTHLY_PRICE_USD}/month per extra organization`
+    });
+    expect(CLOUD_PLANS.SCALE.FEATURES).toContain('Up to 5 organizations');
+    expect(CLOUD_PLANS.STARTER.FEATURE_NOTES).toEqual({});
   });
 
   it('sends Enterprise to sales instead of checkout', () => {

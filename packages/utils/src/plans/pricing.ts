@@ -9,7 +9,12 @@ import {
 import { formatStorageBytes } from './limits';
 import { EXTRA_ORGANIZATION_ADDON } from './polar-products';
 
-export type PricingFeature = { text: string; isPlus?: boolean };
+export type PricingFeature = {
+  text: string;
+  /** Secondary line shown beneath the feature, such as what extra capacity costs. */
+  note?: string;
+  isPlus?: boolean;
+};
 
 export type CloudPricingPlan = {
   plan: string;
@@ -69,12 +74,15 @@ export function getYearlyPricePerMonth(plan: Pick<CloudPricingPlan, 'yearlyPrice
   return plan.yearlyPrice / 12;
 }
 
-/** A plan's features as plain lines, with its learner limit after the plan it builds on. */
-export function getPlanFeatureLines(plan: CloudPricingPlan): string[] {
-  const [first, ...rest] = plan.features;
-  if (first?.isPlus) return [first.text, plan.learnersLabel, ...rest.map((feature) => feature.text)];
+const EXTRA_ORGANIZATION_NOTE = `then ${formatUsd(EXTRA_ORGANIZATION_ADDON.MONTHLY_PRICE_USD)}/month per extra organization`;
 
-  return [plan.learnersLabel, ...plan.features.map((feature) => feature.text)];
+/** A plan's features, with its learner limit after the plan it builds on. */
+export function getPlanFeatureLines(plan: CloudPricingPlan): PricingFeature[] {
+  const learners = { text: plan.learnersLabel };
+  const [first, ...rest] = plan.features;
+  if (first?.isPlus) return [first, learners, ...rest];
+
+  return [learners, ...plan.features];
 }
 
 export const CLOUD_PRICING_PLANS: CloudPricingPlan[] = [
@@ -116,7 +124,7 @@ export const CLOUD_PRICING_PLANS: CloudPricingPlan[] = [
       { text: `API at ${formatRequestsPerMinute(GROWTH_API_REQUESTS_PER_MINUTE)}` },
       { text: 'Webhooks with a delivery log' },
       { text: 'Zapier integration' },
-      { text: `Up to ${formatCount(GROWTH.academies)} organizations` },
+      { text: `Up to ${formatCount(GROWTH.academies)} organizations`, note: EXTRA_ORGANIZATION_NOTE },
       { text: 'SCORM 1.2 and 2004 import' },
       { text: 'Verifiable certificates with expiry and renewal' },
       { text: 'Learning paths with prerequisites' },
@@ -138,7 +146,7 @@ export const CLOUD_PRICING_PLANS: CloudPricingPlan[] = [
       { text: 'Advanced certification programmes' },
       { text: `${formatStorageBytes(SCALE.storageBytes)} video storage` },
       { text: `API at ${formatRequestsPerMinute(SCALE_API_REQUESTS_PER_MINUTE)}` },
-      { text: `Up to ${formatCount(SCALE.academies)} organizations` },
+      { text: `Up to ${formatCount(SCALE.academies)} organizations`, note: EXTRA_ORGANIZATION_NOTE },
       { text: 'Sandbox environment (coming soon)' },
       { text: 'Named contact' }
     ]
@@ -182,14 +190,6 @@ export const FREE_PRICING_PLAN = {
     { text: 'Onboarding with ClassroomIO Academy courses' }
   ] satisfies PricingFeature[]
 };
-
-export const PRICING_ADDONS = [
-  {
-    name: 'Extra organization',
-    description: 'Add one more organization to your account. Learners, storage, courses and AI credits are shared.',
-    price: `${formatUsd(EXTRA_ORGANIZATION_ADDON.MONTHLY_PRICE_USD)} a month`
-  }
-];
 
 export const FREE_MIGRATION_PROMISE = {
   hours: 48,
