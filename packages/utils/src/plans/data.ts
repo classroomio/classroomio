@@ -14,6 +14,11 @@ function toPriceLabel(amount: number | null, customPrice: string | undefined): s
 function toCloudPlanCard(plan: CloudPricingPlan) {
   const isQuoted = plan.monthlyPrice === null;
   const productIds = isQuoted ? null : POLAR_PRODUCT_IDS[plan.plan as PurchasablePlan];
+  const featureLines = getPlanFeatureLines(plan);
+  const features = featureLines.map((feature) => feature.text);
+  const featureNotes: Record<string, string> = Object.fromEntries(
+    featureLines.flatMap((feature) => (feature.note ? [[feature.text, feature.note]] : []))
+  );
 
   return {
     NAME: plan.name,
@@ -24,7 +29,8 @@ function toCloudPlanCard(plan: CloudPricingPlan) {
       YEARLY: toPriceLabel(plan.yearlyPrice, plan.customPrice),
       IS_PREMIUM: isQuoted
     },
-    FEATURES: getPlanFeatureLines(plan),
+    FEATURES: features,
+    FEATURE_NOTES: featureNotes,
     CTA: productIds
       ? {
           DASHBOARD_LABEL: 'Upgrade',

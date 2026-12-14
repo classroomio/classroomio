@@ -2,7 +2,6 @@ import { PUBLIC_API_OPENAPI_URL } from '@cio/utils/openapi/public-api';
 import {
   CLOUD_PRICING_PLANS,
   FREE_PRICING_PLAN,
-  PRICING_ADDONS,
   formatUsd,
   getPlanFeatureLines,
   getYearlyPricePerMonth
@@ -434,12 +433,11 @@ export function buildPricingMarkdown(): string {
         ? `${plan.customPrice}, ${plan.customBill}`
         : `${formatUsd(plan.monthlyPrice)}/month, or ${formatUsd(plan.yearlyPrice)}/year billed yearly`;
     const features = getPlanFeatureLines(plan)
-      .map((line) => `- ${line}`)
+      .map((feature) => (feature.note ? `- ${feature.text}, ${feature.note}` : `- ${feature.text}`))
       .join('\n');
 
     return `## ${plan.name}\n\n${plan.description}\n\n**Price:** ${price}\n\n${features}`;
   });
-  const addons = PRICING_ADDONS.map((addon) => `- ${addon.name}, ${addon.price}. ${addon.description}`).join('\n');
 
   return `# ClassroomIO pricing
 
@@ -448,10 +446,6 @@ export function buildPricingMarkdown(): string {
 ${freeBlock}
 
 ${planBlocks.join('\n\n')}
-
-## Add-ons
-
-${addons}
 
 See also: [Answers](${absolute('/answers.md')}), [llms.txt](${absolute('/llms.txt')}).
 `;
