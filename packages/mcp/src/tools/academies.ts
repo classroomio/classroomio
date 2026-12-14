@@ -6,7 +6,7 @@ import type { ZodRawShapeCompat } from '@modelcontextprotocol/sdk/server/zod-com
 import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 
 const PRIMARY_RULE =
-  "the API key creator must be an admin of the account's primary academy, and the key must belong to that primary academy";
+  "the API key creator must be an admin of the account's primary organization, and the key must belong to that primary organization";
 
 const READ_ONLY: ToolAnnotations = { readOnlyHint: true, destructiveHint: false };
 const CREATE: ToolAnnotations = { readOnlyHint: false, destructiveHint: false, idempotentHint: false };
@@ -19,7 +19,7 @@ const asText = (data: unknown) => ({ content: [{ type: 'text' as const, text: JS
 export function registerAcademyTools(server: McpServer, apiClient: ClassroomIoApiClient) {
   server.tool(
     'list_academies',
-    `List the academies of the account (isPrimary marks the primary) and how many the plan allows (limits: used, allowance, canCreate, requiresUpgrade, limitReachedAction); ${PRIMARY_RULE}.`,
+    `List the organizations of the account (isPrimary marks the primary) and how many the plan allows (limits: used, allowance, canCreate, requiresUpgrade, limitReachedAction); ${PRIMARY_RULE}.`,
     NO_INPUT,
     READ_ONLY,
     async () => asText(await apiClient.listAcademies())
@@ -27,7 +27,7 @@ export function registerAcademyTools(server: McpServer, apiClient: ClassroomIoAp
 
   server.tool(
     'create_academy',
-    `Create an additional academy with the key creator as its admin; ${PRIMARY_RULE}. Fails with PLAN_UPGRADE_REQUIRED (402) when the plan allows one academy, and WORKSPACE_LIMIT_REACHED (409) at the limit; the user upgrades or buys an add-on in the dashboard billing page.`,
+    `Create an additional organization with the key creator as its admin; ${PRIMARY_RULE}. Fails with PLAN_UPGRADE_REQUIRED (402) when the plan allows one organization, and WORKSPACE_LIMIT_REACHED (409) at the limit; the user upgrades or buys an add-on in the dashboard billing page.`,
     ZPublicApiCreateAcademy.shape as unknown as ZodRawShapeCompat,
     CREATE,
     async (args) => asText(await apiClient.createAcademy(ZPublicApiCreateAcademy.parse(args)))
@@ -35,7 +35,7 @@ export function registerAcademyTools(server: McpServer, apiClient: ClassroomIoAp
 
   server.tool(
     'delete_academy',
-    `Permanently delete an additional academy and everything in it; ${PRIMARY_RULE}. The primary academy cannot be deleted. Confirm with the user first.`,
+    `Permanently delete an additional organization and everything in it; ${PRIMARY_RULE}. The primary organization cannot be deleted. Confirm with the user first.`,
     ZPublicApiAcademyIdParam.shape as unknown as ZodRawShapeCompat,
     DESTRUCTIVE,
     async (args) => asText(await apiClient.deleteAcademy(ZPublicApiAcademyIdParam.parse(args).academyId))

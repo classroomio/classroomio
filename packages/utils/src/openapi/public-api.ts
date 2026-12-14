@@ -255,9 +255,9 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'PUT /public-api/v1/organization/domain/custom': 'Connect a custom domain',
   'POST /public-api/v1/organization/domain/custom/refresh': 'Refresh custom domain status',
   'DELETE /public-api/v1/organization/domain/custom': 'Remove the custom domain',
-  'GET /public-api/v1/organization/academies': 'List academies',
-  'POST /public-api/v1/organization/academies': 'Create an academy',
-  'DELETE /public-api/v1/organization/academies/{academyId}': 'Delete an academy',
+  'GET /public-api/v1/organization/academies': 'List organizations in the account',
+  'POST /public-api/v1/organization/academies': 'Create an organization',
+  'DELETE /public-api/v1/organization/academies/{academyId}': 'Delete an organization',
   'GET /public-api/v1/courses': 'List courses',
   'POST /public-api/v1/courses': 'Create a course',
   'GET /public-api/v1/courses/{courseId}': 'Get a course',
@@ -468,7 +468,7 @@ const OPERATION_TAGS = [
   {
     name: 'Organization Academies',
     description:
-      "List, create and delete the academies of the account. Only the primary academy's key may call these, and the key creator must be an admin of it."
+      "List, create and delete the organizations of the account. Only the primary organization's key may call these, and the key creator must be an admin of it."
   },
   {
     name: 'Organization Domain',
