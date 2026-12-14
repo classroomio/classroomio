@@ -23,6 +23,7 @@ import {
   getOrganizationMembersByNormalizedEmails,
   getOrgMembersByProfileIds
 } from '@cio/db/queries/organization';
+import { getOrganizationCanRemoveBranding } from '@cio/db/queries/organization/branding';
 import { getProfileById } from '@cio/db/queries/auth';
 import type { TAddLearningPathMembersInput, TPathMembersQuery } from '@cio/utils/validation/learning-path';
 import { LEARNING_PATH_BULK_SYNC_MAX } from '@cio/utils/validation/learning-path';
@@ -206,6 +207,7 @@ async function inviteEmailsWithoutProfilesToPath(
   const inviteByEmail = new Map(createdInvites.map((invite) => [invite.email, invite]));
 
   const sendEmail = options.sendEmail ?? true;
+  const canRemoveBranding = await getOrganizationCanRemoveBranding(organizationId);
 
   await mapWithConcurrency(emailsToInvite, EMAIL_FANOUT_CONCURRENCY, async (email) => {
     const invite = inviteByEmail.get(email);
@@ -228,7 +230,8 @@ async function inviteEmailsWithoutProfilesToPath(
         email,
         inviteLink: buildPathInviteLink(invite.token, organization),
         expiresAt: getInviteExpiryLabel(invite.expiresAt),
-        idempotencyKey: `learning-path-manual-invite:${invite.inviteId}`
+        idempotencyKey: `learning-path-manual-invite:${invite.inviteId}`,
+        canRemoveBranding
       });
 
       await createOrganizationInviteAudits([
@@ -519,6 +522,8 @@ export async function addPathMembersService(
     const organization = await getOrganizationById(path.organizationId);
 
     if (organization) {
+      const canRemoveBranding = await getOrganizationCanRemoveBranding(organization.id);
+
       await mapWithConcurrency(welcomeCandidates, EMAIL_FANOUT_CONCURRENCY, async (candidate) => {
         try {
           let recipientEmail = candidate.email;
@@ -537,7 +542,8 @@ export async function addPathMembersService(
             learningPath: path,
             profileId: candidate.profileId,
             email: recipientEmail,
-            idempotencyKey: `learning-path-members-welcome:${path.id}:${candidate.profileId}`
+            idempotencyKey: `learning-path-members-welcome:${path.id}:${candidate.profileId}`,
+            canRemoveBranding
           });
         } catch (error) {
           console.error('addPathMembersService welcome email error', {
