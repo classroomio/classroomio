@@ -234,6 +234,27 @@ body {
   margin-block: 2.5rem;
 }
 
+.prose table {
+  width: 100%;
+  margin-block: 2rem;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.prose :is(th, td) {
+  padding: 10px 14px;
+  border: 1px solid #e5e7eb;
+  text-align: left;
+  vertical-align: top;
+  color: #374151;
+}
+
+.prose th {
+  background: #f3f6ff;
+  font-weight: 600;
+  color: #111827;
+}
+
 .hero-bg {
   background-image: url('https://assets.cdn.clsrio.com/www/hero-bg.svg');
 }
