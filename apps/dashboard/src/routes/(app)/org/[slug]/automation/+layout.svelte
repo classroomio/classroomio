@@ -5,6 +5,7 @@
   import * as UnderlineTabs from '@cio/ui/custom/underline-tabs';
   import { currentOrg } from '$lib/utils/store/org';
   import { t } from '$lib/utils/functions/translations';
+  import { snackbar } from '$features/ui/snackbar/store';
   import type { Snippet } from 'svelte';
 
   let { children }: { children?: Snippet } = $props();
@@ -31,7 +32,9 @@
     if (!nextTab || value === currentTab) return;
     const orgSlug = $currentOrg.siteName || page.params.slug;
     if (!orgSlug) return;
-    goto(resolve(nextTab.route, { slug: encodeURIComponent(orgSlug) }));
+    goto(resolve(nextTab.route, { slug: encodeURIComponent(orgSlug) })).catch(() => {
+      snackbar.error('snackbar.something');
+    });
   }
 </script>
 
