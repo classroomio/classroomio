@@ -5,6 +5,7 @@
   import { toPublicSidebarSections } from '$features/course/utils/public-course-mappers';
   import { type PublicCourseSidebarItem, type PublicCourseSidebarSection } from '@cio/ui/custom/public-course';
   import { t } from '$lib/utils/functions/translations';
+  import { canRemoveBranding } from '$lib/utils/store/org';
   import type { Snippet } from 'svelte';
 
   type PublicCourseTree = Parameters<typeof toPublicSidebarSections>[0];
@@ -55,6 +56,7 @@
     courseSlug={data.tree.course.slug}
     poweredByLabel={$t('public_course.powered_by.label')}
     poweredByBrand="ClassroomIO"
+    showPoweredBy={!$canRemoveBranding}
     onItemClick={navigateTo}
     onPrev={() => navigateTo(prevItem)}
     onNext={() => navigateTo(nextItem)}

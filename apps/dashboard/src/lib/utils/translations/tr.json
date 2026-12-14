@@ -141,7 +141,8 @@
         "body": "Kuruluşlar birincil kuruluşunuzdan eklenir. Sizi {primaryName} kuruluşuna geçirip yeni kuruluş formunu orada açacağız.",
         "cancel": "İptal",
         "confirm": "Geç ve devam et"
-      }
+      },
+      "new_badge": "Yeni"
     },
     "organizations": {
       "page_title": "Kuruluşlar",

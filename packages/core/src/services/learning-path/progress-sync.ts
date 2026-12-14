@@ -16,6 +16,7 @@ import {
   upsertMemberCourseProgress
 } from '@cio/db/queries/learning-path';
 import { getOrganizationById } from '@cio/db/queries/organization';
+import { getOrganizationCanRemoveBranding } from '@cio/db/queries/organization/branding';
 import type { TLearningPath, TLearningPathMember, TLearningPathMemberCourse } from '@cio/db/types';
 import { trackServerEvent, SERVER_EVENTS } from '@cio/tracking';
 import { buildEmailBranding, buildEmailFromName } from '@cio/email';
@@ -83,7 +84,8 @@ async function sendCompletionEmail(
     }
 
     const loginUrl = buildLearningPathLoginUrl(organization, path);
-    const branding = buildEmailBranding(organization);
+    const canRemoveBranding = await getOrganizationCanRemoveBranding(organization.id);
+    const branding = buildEmailBranding({ ...organization, canRemoveBranding });
     const from = buildEmailFromName(`${organization.name} (via ClassroomIO.com)`);
 
     await enqueueWorkerTemplateEmail('studentLearningPathCompletion', {

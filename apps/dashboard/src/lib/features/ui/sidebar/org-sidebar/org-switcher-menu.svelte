@@ -111,14 +111,19 @@
 
 <DropdownMenu.Separator />
 
-<DropdownMenu.Item onSelect={onAddOrganization} class="gap-2 p-2" data-testid="org-switcher-add-organization">
-  <div class="flex size-6 items-center justify-center rounded-md border bg-transparent">
-    <PlusIcon class="size-4" />
-  </div>
-  <div class="ui:text-muted-foreground flex-1 font-normal">{$t('account.switcher.add_organization')}</div>
+<DropdownMenu.Item
+  onSelect={onAddOrganization}
+  class="ui:bg-primary ui:text-primary-foreground ui:data-highlighted:bg-primary/90 ui:data-highlighted:text-primary-foreground ui:[&_svg]:text-primary-foreground! m-1 gap-2 rounded-md p-2"
+  data-testid="org-switcher-add-organization"
+>
+  <PlusIcon class="size-4" />
+  <div class="flex-1 font-medium">{$t('account.switcher.add_organization')}</div>
+  <span class="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] leading-none font-medium">
+    {$t('account.switcher.new_badge')}
+  </span>
 
   {#if organizationLimits && !organizationLimits.requiresUpgrade && Number.isFinite(organizationLimits.allowance)}
-    <span class="ui:text-muted-foreground text-xs">
+    <span class="text-xs opacity-80">
       {$t('account.switcher.academies_used', {
         used: organizationLimits.used,
         allowance: organizationLimits.allowance

@@ -4,6 +4,7 @@ import {
   listOrganizationStudentEmailTemplates,
   upsertOrganizationStudentEmailTemplate
 } from '@cio/db/queries/organization';
+import { getOrganizationCanRemoveBranding } from '@cio/db/queries/organization/branding';
 import {
   STUDENT_EMAIL_LINKS,
   getStudentEmailSampleValues,
@@ -109,7 +110,8 @@ export async function sendStudentEmailTemplateTest(input: {
 
   const sampleValues = getStudentEmailSampleValues(input.locale, organization.name);
   const context = { locale: input.locale, contentOverride: draftContent, subjectOverride: input.subject };
-  const branding = buildEmailBranding(organization);
+  const canRemoveBranding = await getOrganizationCanRemoveBranding(organization.id);
+  const branding = buildEmailBranding({ ...organization, canRemoveBranding });
   const content = renderStudentEmail({
     id: input.emailId,
     values: sampleValues,

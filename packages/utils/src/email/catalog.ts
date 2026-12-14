@@ -1,7 +1,13 @@
 import type { EmailLocale, StudentEmailLocaleCopy } from './index';
 
 const en: StudentEmailLocaleCopy = {
-  footer: { rightsReserved: 'All rights reserved.', website: 'Website', terms: 'Terms', privacy: 'Privacy' },
+  footer: {
+    rightsReserved: 'All rights reserved.',
+    website: 'Website',
+    terms: 'Terms',
+    privacy: 'Privacy',
+    poweredBy: 'Powered by ClassroomIO'
+  },
   templates: {
     studentCourseInvite: {
       subject: 'You are invited to join a course',
@@ -71,7 +77,8 @@ const fr: StudentEmailLocaleCopy = {
     rightsReserved: 'Tous droits réservés.',
     website: 'Site web',
     terms: 'Conditions',
-    privacy: 'Confidentialité'
+    privacy: 'Confidentialité',
+    poweredBy: 'Propulsé par ClassroomIO'
   },
   templates: {
     studentCourseInvite: {
@@ -142,7 +149,8 @@ const de: StudentEmailLocaleCopy = {
     rightsReserved: 'Alle Rechte vorbehalten.',
     website: 'Website',
     terms: 'Bedingungen',
-    privacy: 'Datenschutz'
+    privacy: 'Datenschutz',
+    poweredBy: 'Bereitgestellt von ClassroomIO'
   },
   templates: {
     studentCourseInvite: {
@@ -213,7 +221,8 @@ const es: StudentEmailLocaleCopy = {
     rightsReserved: 'Todos los derechos reservados.',
     website: 'Sitio web',
     terms: 'Términos',
-    privacy: 'Privacidad'
+    privacy: 'Privacidad',
+    poweredBy: 'Con la tecnología de ClassroomIO'
   },
   templates: {
     studentCourseInvite: {
@@ -280,7 +289,13 @@ const es: StudentEmailLocaleCopy = {
 };
 
 const pt: StudentEmailLocaleCopy = {
-  footer: { rightsReserved: 'Todos os direitos reservados.', website: 'Site', terms: 'Termos', privacy: 'Privacidade' },
+  footer: {
+    rightsReserved: 'Todos os direitos reservados.',
+    website: 'Site',
+    terms: 'Termos',
+    privacy: 'Privacidade',
+    poweredBy: 'Com tecnologia ClassroomIO'
+  },
   templates: {
     studentCourseInvite: {
       subject: 'Você foi convidado para participar de um curso',
@@ -346,7 +361,13 @@ const pt: StudentEmailLocaleCopy = {
 };
 
 const hi: StudentEmailLocaleCopy = {
-  footer: { rightsReserved: 'सर्वाधिकार सुरक्षित।', website: 'वेबसाइट', terms: 'शर्तें', privacy: 'गोपनीयता' },
+  footer: {
+    rightsReserved: 'सर्वाधिकार सुरक्षित।',
+    website: 'वेबसाइट',
+    terms: 'शर्तें',
+    privacy: 'गोपनीयता',
+    poweredBy: 'ClassroomIO द्वारा संचालित'
+  },
   templates: {
     studentCourseInvite: {
       subject: 'आपको एक कोर्स में शामिल होने के लिए आमंत्रित किया गया है',
@@ -416,7 +437,8 @@ const vi: StudentEmailLocaleCopy = {
     rightsReserved: 'Đã đăng ký bản quyền.',
     website: 'Trang web',
     terms: 'Điều khoản',
-    privacy: 'Quyền riêng tư'
+    privacy: 'Quyền riêng tư',
+    poweredBy: 'Được hỗ trợ bởi ClassroomIO'
   },
   templates: {
     studentCourseInvite: {
@@ -483,7 +505,13 @@ const vi: StudentEmailLocaleCopy = {
 };
 
 const ru: StudentEmailLocaleCopy = {
-  footer: { rightsReserved: 'Все права защищены.', website: 'Сайт', terms: 'Условия', privacy: 'Конфиденциальность' },
+  footer: {
+    rightsReserved: 'Все права защищены.',
+    website: 'Сайт',
+    terms: 'Условия',
+    privacy: 'Конфиденциальность',
+    poweredBy: 'Работает на ClassroomIO'
+  },
   templates: {
     studentCourseInvite: {
       subject: 'Вас пригласили на курс',
@@ -549,7 +577,13 @@ const ru: StudentEmailLocaleCopy = {
 };
 
 const pl: StudentEmailLocaleCopy = {
-  footer: { rightsReserved: 'Wszelkie prawa zastrzeżone.', website: 'Strona', terms: 'Warunki', privacy: 'Prywatność' },
+  footer: {
+    rightsReserved: 'Wszelkie prawa zastrzeżone.',
+    website: 'Strona',
+    terms: 'Warunki',
+    privacy: 'Prywatność',
+    poweredBy: 'Obsługiwane przez ClassroomIO'
+  },
   templates: {
     studentCourseInvite: {
       subject: 'Zaproszono Cię do kursu',
@@ -619,7 +653,8 @@ const da: StudentEmailLocaleCopy = {
     rightsReserved: 'Alle rettigheder forbeholdes.',
     website: 'Websted',
     terms: 'Vilkår',
-    privacy: 'Privatliv'
+    privacy: 'Privatliv',
+    poweredBy: 'Drevet af ClassroomIO'
   },
   templates: {
     studentCourseInvite: {
@@ -686,7 +721,13 @@ const da: StudentEmailLocaleCopy = {
 };
 
 const it: StudentEmailLocaleCopy = {
-  footer: { rightsReserved: 'Tutti i diritti riservati.', website: 'Sito web', terms: 'Termini', privacy: 'Privacy' },
+  footer: {
+    rightsReserved: 'Tutti i diritti riservati.',
+    website: 'Sito web',
+    terms: 'Termini',
+    privacy: 'Privacy',
+    poweredBy: 'Realizzato con ClassroomIO'
+  },
   templates: {
     studentCourseInvite: {
       subject: 'Sei invitato a iscriverti a un corso',
@@ -752,7 +793,13 @@ const it: StudentEmailLocaleCopy = {
 };
 
 const tr: StudentEmailLocaleCopy = {
-  footer: { rightsReserved: 'Tüm hakları saklıdır.', website: 'Web sitesi', terms: 'Koşullar', privacy: 'Gizlilik' },
+  footer: {
+    rightsReserved: 'Tüm hakları saklıdır.',
+    website: 'Web sitesi',
+    terms: 'Koşullar',
+    privacy: 'Gizlilik',
+    poweredBy: 'ClassroomIO tarafından desteklenmektedir'
+  },
   templates: {
     studentCourseInvite: {
       subject: 'Bir kursa katılmaya davet edildiniz',
@@ -822,7 +869,8 @@ const ja: StudentEmailLocaleCopy = {
     rightsReserved: '無断転載を禁じます。',
     website: 'ウェブサイト',
     terms: '利用規約',
-    privacy: 'プライバシー'
+    privacy: 'プライバシー',
+    poweredBy: 'ClassroomIO 提供'
   },
   templates: {
     studentCourseInvite: {
