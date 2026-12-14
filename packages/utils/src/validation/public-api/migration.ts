@@ -32,6 +32,22 @@ export const ZPublicApiMigrationParam = z.object({
 });
 export type TPublicApiMigrationParam = z.infer<typeof ZPublicApiMigrationParam>;
 
+export const ZPublicApiLaunchMigration = z.object({
+  courseSourceIds: z
+    .array(z.string().trim().min(1).max(255))
+    .min(1)
+    .max(1000)
+    .optional()
+    .describe('Courses to launch, by their id in the source; defaults to every course that landed'),
+  publish: z.boolean().default(true).describe('Publish the courses before enrolling their students'),
+  sendEmail: z.boolean().default(false).describe('Email students their welcome or invite; off by default'),
+  sendWebhooks: z
+    .boolean()
+    .default(true)
+    .describe('Send the usual member and publish webhooks; your automations may email students')
+});
+export type TPublicApiLaunchMigration = z.infer<typeof ZPublicApiLaunchMigration>;
+
 export const ZPublicApiMigrationsQuery = ZPublicApiPaginationQuery;
 export type TPublicApiMigrationsQuery = z.infer<typeof ZPublicApiMigrationsQuery>;
 

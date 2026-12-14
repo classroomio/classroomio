@@ -32,6 +32,8 @@ export interface TInviteEnrollmentParams {
   email: string;
   roleId: number;
   grantedByProfileId?: string;
+  /** Courses the invite labels as migrated; those still in `courseIds` are granted as MIGRATION. */
+  migrationCourseIds?: string[];
   assertCapacity?: (organizationId: string, additional: number, tx: DbOrTxClient) => Promise<unknown>;
   ensureCompliance?: (
     courseIds: string[],
@@ -120,16 +122,22 @@ export async function enrollOrganizationInviteUserCore(
       enrolledCount += courseMembers.length;
 
       if (params.roleId === ROLE.STUDENT) {
-        await bulkInsertDirectCourseGrants(
-          {
-            groupIds: courseGroupIds,
-            profileIds: [params.profileId],
-            courseIds: directCourseIds,
-            source: 'ORG_AUDIENCE',
-            grantedByProfileId: params.grantedByProfileId
-          },
-          tx
-        );
+        const migrated = new Set(params.migrationCourseIds ?? []);
+        for (const [source, courseIds] of [
+          ['MIGRATION', directCourseIds.filter((courseId) => migrated.has(courseId))],
+          ['ORG_AUDIENCE', directCourseIds.filter((courseId) => !migrated.has(courseId))]
+        ] as const) {
+          await bulkInsertDirectCourseGrants(
+            {
+              groupIds: courseGroupIds,
+              profileIds: [params.profileId],
+              courseIds,
+              source,
+              grantedByProfileId: params.grantedByProfileId
+            },
+            tx
+          );
+        }
       }
 
       if (ensureCompliance) {

@@ -4,10 +4,17 @@ import { readFile, rm } from 'node:fs/promises';
 
 import { UnrecoverableError, Worker } from 'bullmq';
 
+import { finishExhaustedMigrationLaunch, runMigrationLaunch } from '@cio/core/services/migration/launch';
 import { finishExhaustedMigrationRun, runMigration } from '@cio/core/services/migration/runner';
 import { recordDeadLetterJob } from '@cio/db/queries';
 import type { TMigrationRun } from '@cio/db/types';
-import { JOB_NAMES, QUEUE_NAMES, ZMigrationRunPayload, createRedisConnection } from '@cio/jobs';
+import {
+  JOB_NAMES,
+  QUEUE_NAMES,
+  ZMigrationLaunchPayload,
+  ZMigrationRunPayload,
+  createRedisConnection
+} from '@cio/jobs';
 
 import { getStorageConfig } from '../config/storage';
 import { env } from '../config/env';
@@ -47,6 +54,17 @@ const worker = new Worker(
 
         return { status: run?.status ?? null };
       }
+      case JOB_NAMES.courseImports.launchMigration: {
+        const payload = ZMigrationLaunchPayload.parse(job.data);
+        const run = await runMigrationLaunch(payload);
+        log.info('course-imports-job-done', {
+          bullmqJobId: job.id,
+          runId: payload.runId,
+          launchStatus: run?.launchStatus ?? null
+        });
+
+        return { launchStatus: run?.launchStatus ?? null };
+      }
       default:
         throw new UnrecoverableError(`Unknown course-imports job: ${job.name}`);
     }
@@ -68,8 +86,11 @@ worker.on('failed', async (job, err) => {
     const isFinalAttempt = err instanceof UnrecoverableError || job.attemptsMade >= (job.opts.attempts ?? 1);
     if (!isFinalAttempt) return;
 
+    const launch = ZMigrationLaunchPayload.safeParse(job.data);
     const payload = ZMigrationRunPayload.safeParse(job.data);
-    if (payload.success) {
+    if (job.name === JOB_NAMES.courseImports.launchMigration && launch.success) {
+      await finishExhaustedMigrationLaunch(launch.data.organizationId, launch.data.runId, launch.data.launchId);
+    } else if (payload.success) {
       await finishExhaustedMigrationRun(payload.data.organizationId, payload.data.runId);
     }
 

@@ -1,6 +1,7 @@
 import { formatMigrationPackageIssues } from '@cio/utils/validation/migration';
 import {
   ZPublicApiCreateMigration,
+  ZPublicApiLaunchMigration,
   ZPublicApiMigrationParam,
   ZPublicApiMigrationPlanResponse,
   ZPublicApiMigrationQueuedResponse,
@@ -15,8 +16,10 @@ import {
   cancelMigrationService,
   createMigrationService,
   getMigrationService,
+  launchMigrationService,
   listMigrationsService
 } from '@api/services/v1/migrations';
+import { organizationApiKeyHasScopes } from '@api/services/organization/automation-key';
 import { ErrorCodes, handlePublicApiError } from '@api/utils/errors';
 import { Hono } from '@api/utils/hono';
 import { errorResponses, itemResponse, jsonResponse, paginatedResponse } from '@api/utils/openapi/responses';
@@ -59,6 +62,32 @@ async function limitMigrationBody(c: Context, next: Next) {
 }
 
 const notFound = { description: 'No migration with this id in your organization' };
+
+/** Launching enrolls students, so the key also needs course:member:write unless it holds public_api:*. */
+async function memberWriteScopeMiddleware(c: Context, next: Next) {
+  const automationKey = c.get('automationKey');
+  const scopes = automationKey?.scopes ?? [];
+  if (
+    organizationApiKeyHasScopes(scopes, ['public_api:*']) ||
+    organizationApiKeyHasScopes(scopes, ['course:member:write'])
+  ) {
+    return next();
+  }
+
+  const isOAuthConnection = Boolean(automationKey?.oauthConsentId);
+
+  return c.json(
+    {
+      success: false,
+      error: isOAuthConnection
+        ? 'This connection was not granted the course:member:write permission'
+        : 'Automation key is missing required scopes',
+      code: isOAuthConnection ? ErrorCodes.INSUFFICIENT_SCOPE : ErrorCodes.FORBIDDEN,
+      requiredScope: 'course:member:write'
+    },
+    403
+  );
+}
 
 export const v1MigrationRunsRouter = new Hono()
   .post(
@@ -200,6 +229,47 @@ export const v1MigrationRunsRouter = new Hono()
         return c.json({ success: true, data: migration }, 200);
       } catch (error) {
         return handlePublicApiError(c, error, 'Failed to cancel migration');
+      }
+    }
+  )
+  .post(
+    '/:migrationId/launch',
+    memberWriteScopeMiddleware,
+    describeRoute({
+      description: `Publish a finished migration's courses and enroll its staged students, checking seats; ${MIGRATION_RULE}.`,
+      tags: [MIGRATIONS_TAG],
+      responses: {
+        202: jsonResponse(
+          'Launch queued; poll the migration for launchStatus',
+          itemResponse(ZPublicApiMigrationResponse)
+        ),
+        400: { description: 'Invalid body, or a course this migration did not import' },
+        401: errorResponses.unauthorized,
+        403: {
+          description: 'The key lacks migration:write or course:member:write, or its creator is not an org admin'
+        },
+        404: notFound,
+        409: {
+          description:
+            'MIGRATION_NOT_LAUNCHABLE: the run has not finished or imported no course; MIGRATION_LAUNCH_ACTIVE: a launch is running'
+        },
+        503: { description: 'The launch could not be started; try again' }
+      }
+    }),
+    validator('param', ZPublicApiMigrationParam),
+    validator('json', ZPublicApiLaunchMigration),
+    async (c) => {
+      try {
+        const migration = await launchMigrationService(
+          c.get('orgId')!,
+          c.get('actorId'),
+          c.req.valid('param'),
+          c.req.valid('json')
+        );
+
+        return c.json({ success: true, data: migration }, 202);
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to launch migration');
       }
     }
   );

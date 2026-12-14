@@ -18,6 +18,7 @@ import {
   mergeInviteIdLists,
   parseCohortIdsFromInviteMetadata,
   parseCourseIdsFromInviteMetadata,
+  parseMigrationCourseIdsFromInviteMetadata,
   parsePathIdsFromInviteMetadata
 } from '@cio/utils/functions/invite-metadata';
 
@@ -111,6 +112,8 @@ export type TSupersedeStudentOrgInvitesParams = {
   invitedByProfileId: string;
   fullnamesByEmail?: Map<string, string>;
   source?: string;
+  /** Courses to label as migrated on a new or reissued invite; labels already on the email's invites are always kept. */
+  migrationCourseIds?: string[];
   /** `always` issues a fresh token (an explicit send); `when-changed` keeps a live invite that already covers everything. */
   reissue?: 'always' | 'when-changed';
 };
@@ -179,6 +182,11 @@ export async function supersedeStudentOrgInvites(
       const latest = latestByEmail.get(email);
       const renewal = isExpiredRenewalSource(latest) ? [readResources(latest.metadata)] : [];
       const before = mergeResources([...live.map((invite) => readResources(invite.metadata)), ...renewal]);
+      const migrationCourseIds = mergeInviteIdLists(
+        ...live.map((invite) => parseMigrationCourseIdsFromInviteMetadata(invite.metadata)),
+        isExpiredRenewalSource(latest) ? parseMigrationCourseIdsFromInviteMetadata(latest?.metadata) : [],
+        uniqueIds(params.migrationCourseIds)
+      );
       const withAdded = mergeResources([before, add]);
       const merged: TInviteResources = {
         courseIds: withAdded.courseIds.filter((id) => !removeCourseIds.has(id)),
@@ -231,6 +239,7 @@ export async function supersedeStudentOrgInvites(
             courseIds: merged.courseIds.length > 0 ? merged.courseIds : undefined,
             cohortIds: merged.cohortIds.length > 0 ? merged.cohortIds : undefined,
             pathIds: merged.pathIds.length > 0 ? merged.pathIds : undefined,
+            migrationCourseIds: migrationCourseIds.length > 0 ? migrationCourseIds : undefined,
             fullname: params.fullnamesByEmail?.get(email) ?? readFullname(latest?.metadata)
           }
         }

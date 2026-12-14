@@ -237,3 +237,27 @@ export async function getMigrationAssetByStorageKey(
     throw new Error('Failed to read the asset');
   }
 }
+
+/** Organization member ids for these emails, matched like the student lookups: the profile email first. */
+export async function getMigrationMemberIdsByEmails(
+  organizationId: string,
+  emails: string[],
+  dbClient: DbOrTxClient = db
+): Promise<{ memberId: string; email: string }[]> {
+  const normalized = [...new Set(emails.map((email) => email.trim().toLowerCase()).filter(Boolean))];
+  if (normalized.length === 0) return [];
+
+  const matchEmail = sql<string>`lower(trim(coalesce(${schema.profile.email}, ${schema.organizationmember.email})))`;
+  try {
+    const rows = await dbClient
+      .select({ memberId: schema.organizationmember.id, email: matchEmail })
+      .from(schema.organizationmember)
+      .leftJoin(schema.profile, eq(schema.organizationmember.profileId, schema.profile.id))
+      .where(and(eq(schema.organizationmember.organizationId, organizationId), inArray(matchEmail, normalized)));
+
+    return rows.map((row) => ({ memberId: String(row.memberId), email: row.email }));
+  } catch (error) {
+    logMigrationQueryFailure('getMigrationMemberIdsByEmails', error);
+    throw new Error('Failed to read organization members');
+  }
+}

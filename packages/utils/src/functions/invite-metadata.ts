@@ -43,6 +43,11 @@ export function parsePathIdsFromInviteMetadata(metadata: unknown): string[] {
   return parseInviteIds(metadata, ['pathIds', 'path_ids', 'learningPathIds', 'learning_path_ids']);
 }
 
+/** Courses a data migration put on the invite; the accept flow records only these, and only while still on the invite, as MIGRATION. */
+export function parseMigrationCourseIdsFromInviteMetadata(metadata: unknown): string[] {
+  return parseInviteIds(metadata, ['migrationCourseIds']);
+}
+
 /** The full name an admin entered for this person at import time, trimmed, or undefined when none was stored. */
 export function parseFullnameFromInviteMetadata(metadata: unknown): string | undefined {
   const fullname = toMetadataObject(metadata)?.fullname;

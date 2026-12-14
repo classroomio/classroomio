@@ -9,3 +9,11 @@ export const ZMigrationRunPayload = z.object({
   runId: z.uuid()
 });
 export type TMigrationRunPayload = z.infer<typeof ZMigrationRunPayload>;
+
+/** A launch of a finished run; the worker skips the job unless launchId is still the run's current launch. */
+export const ZMigrationLaunchPayload = z.object({
+  organizationId: z.uuid(),
+  runId: z.uuid(),
+  launchId: z.uuid()
+});
+export type TMigrationLaunchPayload = z.infer<typeof ZMigrationLaunchPayload>;

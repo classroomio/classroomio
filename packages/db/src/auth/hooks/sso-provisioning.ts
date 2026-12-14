@@ -13,6 +13,7 @@ import { ROLE } from '@cio/utils/constants';
 import {
   parseCohortIdsFromInviteMetadata,
   parseCourseIdsFromInviteMetadata,
+  parseMigrationCourseIdsFromInviteMetadata,
   parsePathIdsFromInviteMetadata
 } from '@cio/utils/functions';
 
@@ -218,7 +219,8 @@ export async function ensureOrgMembership(
           profileId: userId,
           email: emailLower,
           roleId: invite.roleId,
-          grantedByProfileId: invite.createdByProfileId
+          grantedByProfileId: invite.createdByProfileId,
+          migrationCourseIds: parseMigrationCourseIdsFromInviteMetadata(invite.metadata)
         });
 
         return enrollment.complianceRecords;

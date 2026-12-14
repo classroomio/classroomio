@@ -213,6 +213,7 @@ async function enrollChunk(input: TCourseBulkEnrollInput, emails: string[]): Pro
         courseIds: [courseId],
         invitedByProfileId: actorProfileId,
         source: 'MIGRATION',
+        migrationCourseIds: [courseId],
         reissue: 'when-changed'
       });
       await recordSupersedeAudits(tx, { orgId: organizationId, actorProfileId }, invites);

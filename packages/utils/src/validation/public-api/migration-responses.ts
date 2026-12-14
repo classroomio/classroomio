@@ -64,6 +64,38 @@ const ZStagedStudent = z.object({
   reason: z.enum(['NO_IMPORTED_COURSE', 'STAFF_EMAIL', 'ARCHIVED_MEMBER']).optional()
 });
 
+const ZLaunchCourse = z.object({
+  sourceId: z.string(),
+  courseId: z.string().uuid(),
+  published: z.boolean(),
+  error: z.object({ code: z.string(), message: z.string() }).optional(),
+  enrolled: z.number(),
+  invited: z.number(),
+  alreadyEnrolled: z.number(),
+  alreadyInvited: z.number(),
+  failed: z.number()
+});
+
+const ZLaunchReport = z.object({
+  courses: z.array(ZLaunchCourse),
+  failedStudents: z.array(
+    z.object({
+      sourceId: z.string(),
+      email: z.string(),
+      courseSourceId: z.string(),
+      reason: z
+        .string()
+        .describe('QUOTA_EXCEEDED: the organization had no room for this batch of students or is not taking new ones')
+    })
+  ),
+  options: z.object({
+    courseSourceIds: z.array(z.string()),
+    publish: z.boolean(),
+    sendEmail: z.boolean(),
+    sendWebhooks: z.boolean()
+  })
+});
+
 export const ZPublicApiMigrationSummaryResponse = z.object({
   id: z.string().uuid(),
   sourceSystem: z.string(),
@@ -91,7 +123,8 @@ export const ZPublicApiMigrationResponse = ZPublicApiMigrationSummaryResponse.ex
     })
     .nullable()
     .describe('Set when the run has finished'),
-  error: z.object({ code: z.string(), message: z.string() }).nullable()
+  error: z.object({ code: z.string(), message: z.string() }).nullable(),
+  launch: ZLaunchReport.nullable().describe('The most recent finished launch')
 });
 
 export const ZPublicApiMigrationQueuedResponse = z.object({

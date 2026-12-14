@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   ZPublicApiCreateMigration,
+  ZPublicApiLaunchMigration,
   ZPublicApiMigrationMappingResponse,
   ZPublicApiMigrationMappingsQuery,
   ZPublicApiMigrationParam,
@@ -16,6 +17,7 @@ import {
 // The public API is versioned; a change to any of these shapes is a contract change and must be deliberate.
 const schemas = {
   ZPublicApiCreateMigration,
+  ZPublicApiLaunchMigration,
   ZPublicApiMigrationParam,
   ZPublicApiMigrationsQuery,
   ZPublicApiMigrationMappingsQuery,

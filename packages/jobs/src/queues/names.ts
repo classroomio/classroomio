@@ -52,7 +52,8 @@ export const JOB_NAMES = {
     deliver: 'deliver'
   },
   courseImports: {
-    runMigration: 'run-migration'
+    runMigration: 'run-migration',
+    launchMigration: 'launch-migration'
   },
   agentCourseGeneration: {
     run: 'run'

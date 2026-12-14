@@ -715,6 +715,47 @@ exports[`public API migration contract > ZPublicApiCreateMigration keeps its pub
 }
 `;
 
+exports[`public API migration contract > ZPublicApiLaunchMigration keeps its published shape > ZPublicApiLaunchMigration 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "courseSourceIds": {
+      "description": "Courses to launch, by their id in the source; defaults to every course that landed",
+      "items": {
+        "maxLength": 255,
+        "minLength": 1,
+        "type": "string",
+      },
+      "maxItems": 1000,
+      "minItems": 1,
+      "type": "array",
+    },
+    "publish": {
+      "default": true,
+      "description": "Publish the courses before enrolling their students",
+      "type": "boolean",
+    },
+    "sendEmail": {
+      "default": false,
+      "description": "Email students their welcome or invite; off by default",
+      "type": "boolean",
+    },
+    "sendWebhooks": {
+      "default": true,
+      "description": "Send the usual member and publish webhooks; your automations may email students",
+      "type": "boolean",
+    },
+  },
+  "required": [
+    "publish",
+    "sendEmail",
+    "sendWebhooks",
+  ],
+  "type": "object",
+}
+`;
+
 exports[`public API migration contract > ZPublicApiMigrationMappingResponse keeps its published shape > ZPublicApiMigrationMappingResponse 1`] = `
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1153,6 +1194,141 @@ exports[`public API migration contract > ZPublicApiMigrationResponse keeps its p
         "common_cartridge",
       ],
       "type": "string",
+    },
+    "launch": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "courses": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "alreadyEnrolled": {
+                    "type": "number",
+                  },
+                  "alreadyInvited": {
+                    "type": "number",
+                  },
+                  "courseId": {
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "type": "string",
+                  },
+                  "enrolled": {
+                    "type": "number",
+                  },
+                  "error": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "code": {
+                        "type": "string",
+                      },
+                      "message": {
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "code",
+                      "message",
+                    ],
+                    "type": "object",
+                  },
+                  "failed": {
+                    "type": "number",
+                  },
+                  "invited": {
+                    "type": "number",
+                  },
+                  "published": {
+                    "type": "boolean",
+                  },
+                  "sourceId": {
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "sourceId",
+                  "courseId",
+                  "published",
+                  "enrolled",
+                  "invited",
+                  "alreadyEnrolled",
+                  "alreadyInvited",
+                  "failed",
+                ],
+                "type": "object",
+              },
+              "type": "array",
+            },
+            "failedStudents": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "courseSourceId": {
+                    "type": "string",
+                  },
+                  "email": {
+                    "type": "string",
+                  },
+                  "reason": {
+                    "description": "QUOTA_EXCEEDED: the organization had no room for this batch of students or is not taking new ones",
+                    "type": "string",
+                  },
+                  "sourceId": {
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "sourceId",
+                  "email",
+                  "courseSourceId",
+                  "reason",
+                ],
+                "type": "object",
+              },
+              "type": "array",
+            },
+            "options": {
+              "additionalProperties": false,
+              "properties": {
+                "courseSourceIds": {
+                  "items": {
+                    "type": "string",
+                  },
+                  "type": "array",
+                },
+                "publish": {
+                  "type": "boolean",
+                },
+                "sendEmail": {
+                  "type": "boolean",
+                },
+                "sendWebhooks": {
+                  "type": "boolean",
+                },
+              },
+              "required": [
+                "courseSourceIds",
+                "publish",
+                "sendEmail",
+                "sendWebhooks",
+              ],
+              "type": "object",
+            },
+          },
+          "required": [
+            "courses",
+            "failedStudents",
+            "options",
+          ],
+          "type": "object",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "The most recent finished launch",
     },
     "launchStatus": {
       "enum": [
@@ -1628,6 +1804,7 @@ exports[`public API migration contract > ZPublicApiMigrationResponse keeps its p
     "plan",
     "report",
     "error",
+    "launch",
   ],
   "type": "object",
 }

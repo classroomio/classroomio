@@ -16,9 +16,10 @@ import {
 } from '@cio/db/queries/migration';
 import { OperationalQueryError } from '@cio/db/queries/query-errors';
 import type { TMigrationRun } from '@cio/db/types';
-import { enqueueMigrationRun } from '@cio/jobs';
+import { enqueueMigrationLaunch, enqueueMigrationRun } from '@cio/jobs';
 import type {
   TPublicApiCreateMigration,
+  TPublicApiLaunchMigration,
   TPublicApiMigrationMappingsQuery,
   TPublicApiMigrationParam,
   TPublicApiMigrationsQuery
@@ -29,6 +30,8 @@ import { AppError, ErrorCodes } from '@api/utils/errors';
 import { assertAutomationActor, assertOrgAdmin, toPublicApiPagination } from './shared';
 
 const CANCELLABLE_STATUSES = ['ANALYZING', 'ANALYZED', 'QUEUED', 'RUNNING'];
+const LAUNCHABLE_STATUSES = ['SUCCEEDED', 'PARTIAL', 'CANCELLED'] as const;
+const RELAUNCHABLE = ['NOT_LAUNCHED', 'SUCCEEDED', 'PARTIAL', 'FAILED'] as const;
 
 function toAppError(error: unknown): unknown {
   if (error instanceof OperationalQueryError) {
@@ -56,12 +59,15 @@ function toSummary(run: TMigrationRun) {
 }
 
 function toDetail(run: TMigrationRun) {
+  const { launch = null, ...report } = (run.report ?? {}) as Record<string, unknown> & { launch?: unknown };
+
   return {
     ...toSummary(run),
     idempotencyKey: run.idempotencyKey,
     plan: run.plan,
-    report: run.report,
-    error: run.error
+    report: run.report ? report : null,
+    error: run.error,
+    launch
   };
 }
 
@@ -236,4 +242,69 @@ export async function cancelMigrationService(orgId: string, actorId: string | nu
   }
 
   return toDetail(cancelled);
+}
+
+/**
+ * Queues a launch of a finished run: publish the chosen courses, then enroll their staged students. One launch per run
+ * at a time; a later launch, for example after adding seats, enrolls only the students still missing.
+ */
+export async function launchMigrationService(
+  orgId: string,
+  actorId: string | null,
+  params: TPublicApiMigrationParam,
+  body: TPublicApiLaunchMigration
+) {
+  assertAutomationActor(actorId);
+  await assertOrgAdmin(orgId, actorId);
+  const run = await getOwnedRun(orgId, params.migrationId);
+
+  if (!(LAUNCHABLE_STATUSES as readonly string[]).includes(run.status)) {
+    throw new AppError('Only a finished migration can be launched', ErrorCodes.MIGRATION_NOT_LAUNCHABLE, 409);
+  }
+
+  const landed = ((run.report as { courses?: { sourceId: string; status: string }[] } | null)?.courses ?? [])
+    .filter((course) => course.status === 'committed')
+    .map((course) => course.sourceId);
+  const courseSourceIds = body.courseSourceIds ? [...new Set(body.courseSourceIds)] : landed;
+  if (courseSourceIds.some((sourceId) => !landed.includes(sourceId))) {
+    throw new AppError(
+      'Every course must be one this migration imported',
+      ErrorCodes.VALIDATION_ERROR,
+      400,
+      'courseSourceIds'
+    );
+  }
+  if (courseSourceIds.length === 0) {
+    throw new AppError('This migration imported no courses to launch', ErrorCodes.MIGRATION_NOT_LAUNCHABLE, 409);
+  }
+
+  const launchId = randomUUID();
+  const queued = await updateMigrationRun(
+    orgId,
+    run.id,
+    {
+      launchStatus: 'QUEUED',
+      launchOptions: {
+        launchId,
+        launchedByProfileId: actorId,
+        courseSourceIds,
+        publish: body.publish,
+        sendEmail: body.sendEmail,
+        sendWebhooks: body.sendWebhooks
+      }
+    },
+    { from: [...LAUNCHABLE_STATUSES], fromLaunch: [...RELAUNCHABLE] }
+  );
+  if (!queued) {
+    throw new AppError('This migration is already being launched', ErrorCodes.MIGRATION_LAUNCH_ACTIVE, 409);
+  }
+
+  try {
+    await enqueueMigrationLaunch({ organizationId: orgId, runId: run.id, launchId });
+  } catch {
+    await updateMigrationRun(orgId, run.id, { launchStatus: 'FAILED' }, { fromLaunch: ['QUEUED'] });
+    throw new AppError('The launch could not be started; try again', ErrorCodes.INTERNAL_ERROR, 503);
+  }
+
+  return toDetail(queued);
 }
