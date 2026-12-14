@@ -4735,7 +4735,14 @@
       "internal_bytes": "Interner Speicher",
       "external_assets": "Externe Vermögenswerte",
       "bytes_by_kind": "Speicher nach Asset-Typ",
-      "scorm_bytes": "SCORM-Pakete"
+      "scorm_bytes": "SCORM-Pakete",
+      "limit_title": "Speicherlimit",
+      "limit_used": "{used} von {limit} belegt",
+      "limit_hint": "Deine Organisation kann bis zu {limit} an Videos und Dateien speichern. Neue Uploads stoppen beim Limit.",
+      "limit_not_included": "Dein Plan enthält keinen Medienspeicher. Führe ein Upgrade durch, um Videos und Dateien hochzuladen.",
+      "limit_unlimited": "{used} belegt",
+      "limit_unlimited_hint": "Dein Plan hat unbegrenzten Speicher.",
+      "limit_see_plans": "Pläne ansehen"
     },
     "common": {
       "not_available": "N/V"

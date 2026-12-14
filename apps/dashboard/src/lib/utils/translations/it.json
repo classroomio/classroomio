@@ -1618,7 +1618,14 @@
       "internal_bytes": "Archiviazione interna",
       "external_assets": "Risorse esterne",
       "bytes_by_kind": "Archiviazione per tipo di risorsa",
-      "scorm_bytes": "Pacchetti SCORM"
+      "scorm_bytes": "Pacchetti SCORM",
+      "limit_title": "Limite di spazio",
+      "limit_used": "{used} di {limit} utilizzati",
+      "limit_hint": "La tua organizzazione può archiviare fino a {limit} di video e file. I nuovi caricamenti si fermano al limite.",
+      "limit_not_included": "Il tuo piano non include lo spazio per i media. Passa a un piano superiore per caricare video e file.",
+      "limit_unlimited": "{used} utilizzati",
+      "limit_unlimited_hint": "Il tuo piano ha spazio illimitato.",
+      "limit_see_plans": "Vedi i piani"
     },
     "filters": {
       "search_placeholder": "Cerca risorse",

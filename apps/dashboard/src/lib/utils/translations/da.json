@@ -4735,7 +4735,14 @@
       "internal_bytes": "Intern opbevaring",
       "external_assets": "Eksterne aktiver",
       "bytes_by_kind": "Opbevaring efter aktivtype",
-      "scorm_bytes": "SCORM-pakker"
+      "scorm_bytes": "SCORM-pakker",
+      "limit_title": "Lagergrænse",
+      "limit_used": "{used} af {limit} brugt",
+      "limit_hint": "Din organisation kan gemme op til {limit} videoer og filer. Nye uploads stopper ved grænsen.",
+      "limit_not_included": "Din plan inkluderer ikke medielager. Opgrader for at uploade videoer og filer.",
+      "limit_unlimited": "{used} brugt",
+      "limit_unlimited_hint": "Din plan har ubegrænset lagerplads.",
+      "limit_see_plans": "Se planer"
     },
     "common": {
       "not_available": "N/A"

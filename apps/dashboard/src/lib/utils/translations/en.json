@@ -1696,7 +1696,14 @@
       "internal_bytes": "Internal Storage",
       "external_assets": "External Assets",
       "bytes_by_kind": "Storage by Asset Type",
-      "scorm_bytes": "SCORM packages"
+      "scorm_bytes": "SCORM packages",
+      "limit_title": "Storage limit",
+      "limit_used": "{used} of {limit} used",
+      "limit_hint": "Your organization can store up to {limit} of videos and files. New uploads stop at the limit.",
+      "limit_not_included": "Your plan doesn't include media storage. Upgrade to upload videos and files.",
+      "limit_unlimited": "{used} used",
+      "limit_unlimited_hint": "Your plan has unlimited storage.",
+      "limit_see_plans": "See plans"
     },
     "filters": {
       "search_placeholder": "Search assets",
