@@ -407,6 +407,8 @@ class Validator {
         throw invalidError(`${ref.name} cannot be in GROUP BY: it is an aggregate.`, ref.position);
       } else {
         groupedItems.add(index);
+        const aliased = output[index]!.expression;
+        if (aliased.kind === 'column') groupedColumns.add(key(aliased));
       }
     }
 

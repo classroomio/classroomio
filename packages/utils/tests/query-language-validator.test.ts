@@ -144,6 +144,12 @@ describe('CIOQL validator: accepted queries', () => {
     expect([...result.aliases.values()]).toEqual([0, 0]);
   });
 
+  it('treats the column behind a grouped alias as grouped in HAVING and ORDER BY', () => {
+    expect(() =>
+      validate("SELECT role AS r, count(*) AS n FROM people GROUP BY r HAVING role = 'STUDENT' ORDER BY people.role")
+    ).not.toThrow();
+  });
+
   it('accepts an aggregate over the whole dataset without GROUP BY', () => {
     expect(outputOf('SELECT count(*), max(cost) AS top FROM courses')).toEqual([
       ['count', 'integer'],
