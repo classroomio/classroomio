@@ -66,6 +66,7 @@ import {
   revokeActiveOrganizationInvitesByEmails,
   revokeOrganizationInvitesByIds
 } from '@cio/db/queries/organization';
+import { getOrganizationCanRemoveBranding } from '@cio/db/queries/organization/branding';
 import { recordOrganizationInviteAudits } from './invite';
 import {
   getCourseGroupIds,
@@ -312,6 +313,8 @@ async function enrollAudienceStudentProfilesInCourses(
   const loginUrl = getDashboardBaseUrl(organization);
 
   if (shouldSendEmail && toInsert.length > 0) {
+    const canRemoveBranding = await getOrganizationCanRemoveBranding(orgId);
+    const branding = buildEmailBranding({ ...organization, canRemoveBranding });
     const icsByGroupId = new Map(
       await Promise.all(courseGroups.map(async (cg) => [cg.groupId, await getWelcomeSessionIcs(cg.courseId)] as const))
     );
@@ -326,7 +329,7 @@ async function enrollAudienceStudentProfilesInCourses(
           courseName: courseTitleByGroupId.get(p.groupId) || 'Course',
           loginUrl,
           customMessage: welcomeMessageByGroupId.get(p.groupId) ?? undefined,
-          branding: buildEmailBranding(organization)
+          branding
         },
         from: buildEmailFromName(`${organization.name} (via ClassroomIO.com)`),
         idempotencyKey: `audience-course-welcome:${p.groupId}:${p.profileId}`,
@@ -472,6 +475,8 @@ async function enrollAudienceStudentProfilesInCohorts(
   let emailsSent = 0;
 
   if (shouldSendEmail && toInsert.length > 0) {
+    const canRemoveBranding = await getOrganizationCanRemoveBranding(orgId);
+    const branding = buildEmailBranding({ ...organization, canRemoveBranding });
     const welcomePairs = toInsert.filter((pair) => profileEmailMap.get(pair.profileId));
     const outcomes = await enqueueTransactionalEmails(
       'studentCohortWelcome',
@@ -481,7 +486,7 @@ async function enrollAudienceStudentProfilesInCohorts(
           orgName: organization.name,
           cohortName: cohortNameById.get(pair.cohortId) || 'Cohort',
           loginUrl,
-          branding: buildEmailBranding(organization)
+          branding
         },
         from: buildEmailFromName(`${organization.name} (via ClassroomIO.com)`),
         idempotencyKey: `audience-cohort-welcome:${pair.cohortId}:${pair.profileId}`,
@@ -569,6 +574,8 @@ async function enrollAudienceStudentProfilesInPaths(
   let emailsSent = 0;
 
   if (shouldSendEmail && toInsert.length > 0) {
+    const canRemoveBranding = await getOrganizationCanRemoveBranding(orgId);
+
     await Promise.all(
       toInsert
         .filter((pair) => profileEmailMap.get(pair.profileId))
@@ -587,7 +594,8 @@ async function enrollAudienceStudentProfilesInPaths(
               },
               profileId: pair.profileId,
               email,
-              idempotencyKey: `audience-path-welcome:${pair.learningPathId}:${pair.profileId}`
+              idempotencyKey: `audience-path-welcome:${pair.learningPathId}:${pair.profileId}`,
+              canRemoveBranding
             });
 
             if (sent) {
@@ -858,6 +866,8 @@ async function sendStudentOrgInvites(
   }
 
   const names = await resolveInviteAccessNames(orgId, issued);
+  const canRemoveBranding = await getOrganizationCanRemoveBranding(orgId);
+  const branding = buildEmailBranding({ ...organization, canRemoveBranding });
   const emailOutcomes = await mapWithConcurrency(issued, EMAIL_SEND_CONCURRENCY, async (invite) => {
     const email = (invite.email ?? '').toLowerCase();
     const token = invites.tokenByEmail.get(email)!;
@@ -870,7 +880,7 @@ async function sendStudentOrgInvites(
           inviteLink: buildOrgInviteLink(token, organization),
           expiresAt: getExpiryLabel(invite.expiresAt),
           courseNames: accessLabelForInvite(invite, names),
-          branding: buildEmailBranding(organization)
+          branding
         },
         from: buildEmailFromName(`${organization.name} (via ClassroomIO.com)`),
         organizationId: orgId,

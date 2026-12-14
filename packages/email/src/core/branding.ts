@@ -7,6 +7,9 @@ import * as z from 'zod';
  * `themeColor` is always a resolved hex (e.g. `#1d4ed8`) — named org themes are
  * resolved to a hex by `buildEmailBranding` so the template never has to know
  * about ClassroomIO's theme tokens.
+ *
+ * `canRemoveBranding` comes from the sending org's plan. Unless it is `true`, the
+ * footer keeps a "Powered by ClassroomIO" line.
  */
 export const ZEmailBranding = z
   .object({
@@ -15,7 +18,8 @@ export const ZEmailBranding = z
     themeColor: z
       .string()
       .regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/)
-      .optional()
+      .optional(),
+    canRemoveBranding: z.boolean().optional()
   })
   .optional();
 
@@ -69,6 +73,7 @@ export function buildEmailBranding(org?: {
   name?: string | null;
   avatarUrl?: string | null;
   theme?: string | null;
+  canRemoveBranding?: boolean;
 }): EmailBranding {
   if (!org) {
     return undefined;
@@ -78,9 +83,11 @@ export function buildEmailBranding(org?: {
   const logoUrl = org.avatarUrl?.trim() || undefined;
   const themeColor = resolveThemeColor(org.theme);
 
-  if (!orgName && !logoUrl && !themeColor) {
+  const canRemoveBranding = org.canRemoveBranding;
+
+  if (!orgName && !logoUrl && !themeColor && canRemoveBranding === undefined) {
     return undefined;
   }
 
-  return { orgName, logoUrl, themeColor };
+  return { orgName, logoUrl, themeColor, canRemoveBranding };
 }
