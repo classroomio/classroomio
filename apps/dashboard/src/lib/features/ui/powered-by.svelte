@@ -32,7 +32,7 @@
   const attributionOrgSlug = $derived(orgSlug ?? $currentOrg.siteName ?? null);
 </script>
 
-{#if variant === 'sidebar'}
+{#if !$canRemoveBranding && variant === 'sidebar'}
   <PublicCoursePoweredBy
     {courseSlug}
     orgSlug={attributionOrgSlug}

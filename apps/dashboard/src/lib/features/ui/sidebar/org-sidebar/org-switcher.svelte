@@ -18,6 +18,7 @@
     currentOrg,
     currentOrgPath,
     currentOrgPlan,
+    isOrgAdmin,
     isPrimaryWorkspace,
     isSecondaryWorkspace,
     managedOrgs
@@ -178,6 +179,13 @@
               <Avatar.Fallback class="rounded-md! text-xs">{shortenName($currentOrg.name)}</Avatar.Fallback>
             </Avatar.Root>
             <span class="hidden truncate text-sm font-medium md:block">{$currentOrg.name}</span>
+            {#if $isOrgAdmin}
+              <span
+                class="ui:bg-primary/10 ui:text-primary hidden rounded-full px-1.5 py-0.5 text-[10px] leading-none font-medium md:inline"
+              >
+                {$t('account.switcher.new_badge')}
+              </span>
+            {/if}
             <ChevronDownIcon class="ml-auto hidden size-4 md:block" />
           {:else}
             <Skeleton class="h-4 w-24" />
