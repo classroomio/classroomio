@@ -1,13 +1,13 @@
 <script lang="ts">
   import * as Dialog from '@cio/ui/base/dialog';
-  import { Button } from '@cio/ui/base/button';
-  import RocketIcon from '@lucide/svelte/icons/rocket';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { Confetti } from '$features/ui';
+  import UpgradeCompleteContent from '$features/ui/upgrade-complete-content.svelte';
   import { setConfetti } from '$features/ui/confetti/store';
   import { earlyAdopterClaimApi } from '$features/early-adopter-claim/api/early-adopter-claim.svelte';
+  import { PLAN, PLAN_NAMES } from '@cio/utils/plans';
   import { currentOrgPath } from '$lib/utils/store/org';
   import { profile } from '$lib/utils/store/user';
   import { t } from '$lib/utils/functions/translations';
@@ -17,7 +17,10 @@
   );
   const isPlanClaimed = $derived(earlyAdopterClaimApi.status === 'claimed');
   const isClaimPending = $derived(earlyAdopterClaimApi.status === 'pending');
-  const open = $derived(!isClaimPending && (isPlanClaimed || isWelcomeRequested));
+  let isClaimCelebrationDismissed = $state(false);
+  const open = $derived(!isClaimPending && !isClaimCelebrationDismissed && (isPlanClaimed || isWelcomeRequested));
+  const createCoursePath = $derived(resolve(`${$currentOrgPath}/courses?create=true`, {}));
+  const billingPlansPath = $derived(`${resolve(`${$currentOrgPath}/settings/billing`, {})}#plans`);
 
   $effect(() => {
     if (!isPlanClaimed) return;
@@ -27,6 +30,11 @@
 
     return () => clearTimeout(hideConfetti);
   });
+
+  function dismissClaimCelebration() {
+    isClaimCelebrationDismissed = true;
+    earlyAdopterClaimApi.acknowledge();
+  }
 
   function closeModal() {
     earlyAdopterClaimApi.acknowledge();
@@ -47,18 +55,15 @@
     if (!isOpen) closeModal();
   }}
 >
-  <Dialog.Content class="w-[700px]! max-w-none!">
-    {#if isPlanClaimed}
-      <Dialog.Header>
-        <Dialog.Title>{$t('early_adopter_claim.success.title')}</Dialog.Title>
-      </Dialog.Header>
-      <div class="flex w-full flex-col items-center justify-center gap-4 px-1 text-center">
-        <RocketIcon class="my-3 size-6" color="var(--primary)" />
-        <p class="text-lg">{$t('pricing.modal.thanks')}</p>
-        <p class="mb-4">{$t('early_adopter_claim.success.body')}</p>
-        <Button class="w-full sm:w-auto" onclick={closeModal}>{$t('early_adopter_claim.success.continue')}</Button>
-      </div>
-    {:else}
+  {#if isPlanClaimed}
+    <UpgradeCompleteContent
+      planLabel={PLAN_NAMES[PLAN.EARLY_ADOPTER]}
+      startHref={createCoursePath}
+      plansHref={billingPlansPath}
+      onClose={dismissClaimCelebration}
+    />
+  {:else}
+    <Dialog.Content class="w-[700px]! max-w-none!">
       <Dialog.Header>
         <Dialog.Title>Welcome</Dialog.Title>
       </Dialog.Header>
@@ -70,6 +75,6 @@
         {$t('welcome_modal.deeply_appreciate')}
       </p>
       <img src="/images/welcome-img.svg" alt="A welcome banner" class="my-6 w-full" />
-    {/if}
-  </Dialog.Content>
+    </Dialog.Content>
+  {/if}
 </Dialog.Root>
