@@ -30,12 +30,12 @@ export const ZPublicApiOrganizationResponse = z.object({
   limits: z
     .object({
       students: ZPublicApiResourceUsage.describe(
-        'Learners holding a seat, pooled across the parent organization and its academies'
+        'Learners holding a seat, pooled across all organizations in the account'
       ),
       teamMembers: ZPublicApiResourceUsage.describe(
         'Admins and tutors counted once per person across the account, including pending invites'
       ),
-      academies: ZPublicApiResourceUsage.describe('Academies in the account, counting the primary'),
+      academies: ZPublicApiResourceUsage.describe('Organizations in the account, counting the primary'),
       templates: ZPublicApiResourceUsage.describe('Course templates'),
       courses: ZPublicApiResourceUsage.describe('Courses across the account, excluding templates'),
       storageBytes: ZPublicApiResourceUsage.describe(
