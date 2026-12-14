@@ -9,6 +9,8 @@ import type {
   LoginLinkTokenRequest
 } from '../utils/types';
 import { BaseApiWithErrors, classroomio } from '$lib/utils/services/api';
+import { currentOrg } from '$lib/utils/store/org';
+import { get } from 'svelte/store';
 import { ZCreateWorkspace, type TCreateWorkspace } from '@cio/utils/validation/account';
 
 import { mapZodErrorsToTranslations } from '$lib/utils/validation';
@@ -18,17 +20,26 @@ import { showLimitReachedPromptForError } from '$features/ui/utils/limit-reached
 class AccountApi extends BaseApiWithErrors {
   workspaces = $state<AccountWorkspaceList>([]);
   limits = $state<AccountWorkspaceLimits | null>(null);
+  limitsOrgId = $state<string | null>(null);
   usage = $state<AccountUsage | null>(null);
 
   async listWorkspaces() {
+    const requestedOrgId = get(currentOrg).id;
+
     return this.execute<ListAccountWorkspacesRequest>({
       requestFn: () => classroomio.account.workspaces.$get(),
       logContext: 'fetching account workspaces',
       onSuccess: (response) => {
         this.workspaces = response.data.workspaces;
         this.limits = response.data.limits;
+        this.limitsOrgId = requestedOrgId;
       }
     });
+  }
+
+  /** Workspace limits loaded while `orgId` was the active org, or null when none were loaded for it. */
+  limitsFor(orgId: string): AccountWorkspaceLimits | null {
+    return this.limitsOrgId === orgId ? this.limits : null;
   }
 
   /**

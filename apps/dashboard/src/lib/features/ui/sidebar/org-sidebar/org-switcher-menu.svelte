@@ -11,7 +11,7 @@
   import { getOrgSiteHost, openLearnerOrg, switchToManagedOrg } from '$features/org/utils/org-navigation';
   import { shortenName } from '$lib/utils/functions/string';
   import { t } from '$lib/utils/functions/translations';
-  import { currentOrg, managedOrgs, orgs } from '$lib/utils/store/org';
+  import { currentOrg, isPrimaryWorkspace, managedOrgs, orgs } from '$lib/utils/store/org';
 
   interface Props {
     onAddOrganization: () => void;
@@ -27,10 +27,10 @@
   const accountWorkspaces = $derived($managedOrgs.filter((org) => rootIdFor(org) === accountRootId));
   const otherOrgs = $derived($managedOrgs.filter((org) => rootIdFor(org) !== accountRootId));
   const learningOrgs = $derived(groupOrgMemberships($orgs).learning);
-  const workspaceLimits = $derived(accountApi.limits);
+  const workspaceLimits = $derived(accountApi.limitsFor($currentOrg.id));
 
   $effect(() => {
-    if (!$currentOrg.id || accountApi.limits) return;
+    if (!$isPrimaryWorkspace || accountApi.limitsOrgId === $currentOrg.id) return;
 
     void accountApi.listWorkspaces();
   });
