@@ -20,7 +20,7 @@ import { ACADEMIES_TAG, ORG_ADMIN_RULE, organizationForbiddenResponse } from './
 
 const PRIMARY_RULE = `${ORG_ADMIN_RULE}, and the key must belong to the primary organization`;
 const academiesWriteForbidden = {
-  description: `${organizationForbiddenResponse('organization:write').description}, or the key's organization is not the primary organization (code NOT_PRIMARY_WORKSPACE)`
+  description: `${organizationForbiddenResponse('organization:write').description}, or the key's organization is not the primary one (code NOT_PRIMARY_WORKSPACE)`
 };
 
 export const v1AcademiesRouter = new Hono()
@@ -33,7 +33,7 @@ export const v1AcademiesRouter = new Hono()
         200: jsonResponse('Organizations and the plan allowance', itemResponse(ZPublicApiAcademyListResponse)),
         401: errorResponses.unauthorized,
         403: {
-          description: `${organizationForbiddenResponse('organization:read').description}, or the key's organization is not the primary organization (code NOT_PRIMARY_WORKSPACE)`
+          description: `${organizationForbiddenResponse('organization:read').description}, or the key's organization is not the primary one (code NOT_PRIMARY_WORKSPACE)`
         },
         429: mcpRateLimitResponse
       }
