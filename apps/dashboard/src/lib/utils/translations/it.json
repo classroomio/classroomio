@@ -141,7 +141,8 @@
         "body": "Le organizzazioni si aggiungono dalla tua organizzazione principale. Ti porteremo su {primaryName} e lì apriremo il modulo per la nuova organizzazione.",
         "cancel": "Annulla",
         "confirm": "Passa e continua"
-      }
+      },
+      "new_badge": "Nuovo"
     },
     "workspaces": {
       "page_title": "Organizzazioni",

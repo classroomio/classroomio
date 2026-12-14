@@ -7080,7 +7080,8 @@
         "body": "Tổ chức được thêm từ tổ chức chính của bạn. Chúng tôi sẽ chuyển bạn sang {primaryName} và mở biểu mẫu tổ chức mới ở đó.",
         "cancel": "Hủy",
         "confirm": "Chuyển và tiếp tục"
-      }
+      },
+      "new_badge": "Mới"
     }
   },
   "aiTutor": {

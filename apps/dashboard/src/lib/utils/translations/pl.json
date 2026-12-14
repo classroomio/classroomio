@@ -7080,7 +7080,8 @@
         "body": "Organizacje dodaje się z organizacji głównej. Przełączymy Cię na {primaryName} i otworzymy tam formularz nowej organizacji.",
         "cancel": "Anuluj",
         "confirm": "Przełącz i kontynuuj"
-      }
+      },
+      "new_badge": "Nowość"
     }
   },
   "aiTutor": {

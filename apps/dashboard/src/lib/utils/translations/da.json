@@ -7080,7 +7080,8 @@
         "body": "Organisationer tilføjes fra din primære organisation. Vi skifter dig til {primaryName} og åbner formularen til ny organisation der.",
         "cancel": "Annuller",
         "confirm": "Skift og fortsæt"
-      }
+      },
+      "new_badge": "Ny"
     }
   },
   "aiTutor": {

@@ -141,7 +141,8 @@
         "body": "組織はプライマリ組織から追加します。{primaryName} に切り替えて、そこで新しい組織のフォームを開きます。",
         "cancel": "キャンセル",
         "confirm": "切り替えて続行"
-      }
+      },
+      "new_badge": "新機能"
     },
     "workspaces": {
       "page_title": "組織",

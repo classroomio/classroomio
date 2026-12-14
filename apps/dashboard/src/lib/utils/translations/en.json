@@ -141,7 +141,8 @@
         "body": "Organizations are added from your primary organization. We'll switch you to {primaryName} and open the new-organization form there.",
         "cancel": "Cancel",
         "confirm": "Switch and continue"
-      }
+      },
+      "new_badge": "New"
     },
     "workspaces": {
       "page_title": "Organizations",
