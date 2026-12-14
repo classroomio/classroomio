@@ -29,7 +29,7 @@ async function resolvePrimaryOrThrow(activeOrgId: string): Promise<TOrganization
 
   if (primary.id !== activeOrgId) {
     throw new AppError(
-      'Account workspace operations must be performed from the primary workspace',
+      'Account organization operations must be performed from the primary organization',
       ErrorCodes.NOT_PRIMARY_WORKSPACE,
       403
     );
@@ -74,7 +74,7 @@ export async function createWorkspaceForAccount(
       const allowance = effective.limits.academies.limit;
 
       if (allowance <= 1) {
-        throw new AppError('Additional academies require an upgraded plan', ErrorCodes.PLAN_UPGRADE_REQUIRED, 402);
+        throw new AppError('Additional organizations require an upgraded plan', ErrorCodes.PLAN_UPGRADE_REQUIRED, 402);
       }
 
       const current = await countWorkspacesForAccount(primary.id, tx);
@@ -121,7 +121,7 @@ export async function createWorkspaceForAccount(
     });
 
     throw new AppError(
-      `Workspace limit reached (${outcome.allowance} per account)`,
+      `Organization limit reached (${outcome.allowance} per account)`,
       ErrorCodes.WORKSPACE_LIMIT_REACHED,
       409
     );
@@ -138,19 +138,19 @@ export async function deleteWorkspaceFromAccount(activeOrgId: string, targetWork
   const workspaces = await listWorkspacesForAccount(primary.id);
   const target = workspaces.find((row) => row.id === targetWorkspaceId);
   if (!target) {
-    throw new AppError('Workspace not found in account', ErrorCodes.WORKSPACE_NOT_FOUND, 404);
+    throw new AppError('Organization not found in account', ErrorCodes.WORKSPACE_NOT_FOUND, 404);
   }
 
   if (!target.parentOrganizationId) {
-    throw new AppError('Cannot delete the primary workspace', ErrorCodes.WORKSPACE_IS_PRIMARY, 400);
+    throw new AppError('Cannot delete the primary organization', ErrorCodes.WORKSPACE_IS_PRIMARY, 400);
   }
 
   const result = await deleteSecondaryWorkspace(targetWorkspaceId);
   if (!result.deleted) {
     if (result.reason === 'IS_PRIMARY') {
-      throw new AppError('Cannot delete the primary workspace', ErrorCodes.WORKSPACE_IS_PRIMARY, 400);
+      throw new AppError('Cannot delete the primary organization', ErrorCodes.WORKSPACE_IS_PRIMARY, 400);
     }
-    throw new AppError('Workspace not found', ErrorCodes.WORKSPACE_NOT_FOUND, 404);
+    throw new AppError('Organization not found', ErrorCodes.WORKSPACE_NOT_FOUND, 404);
   }
 }
 
