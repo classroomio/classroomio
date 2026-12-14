@@ -9,7 +9,7 @@ import { ZMigrationConvertedPackage, type TMigrationConvertedPackage } from '@ci
 import { isOrgOnPaidPlan } from '../agent/usage';
 import { runSideEffects, type TJoinTransaction } from '../../utils/join-transaction';
 import type { TRemoteMediaDeps } from '../assets/remote-media';
-import { copyMigrationCourseMedia } from './media';
+import { copyMigrationCourseMedia, MIGRATION_MEDIA_BUDGET_MS } from './media';
 import { writeMigrationCourse, type TMigrationFailedItem, type TMigrationItemCounts } from './write-course';
 
 export const MIGRATION_JOB_DOMAIN = 'course-import';
@@ -119,6 +119,7 @@ async function writeCourseStep(
       actorProfileId: actor.profileId,
       sourceSystem: run.sourceSystem,
       course,
+      deadline: Date.parse(run.startedAt ?? new Date().toISOString()) + MIGRATION_MEDIA_BUDGET_MS,
       deps: mediaDeps
     });
     const outcome = await db.transaction(async (tx) => {

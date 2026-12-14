@@ -58,7 +58,17 @@ describe('remote media fetcher', () => {
     ['localhost', 'https://localhost/a.png', 'HOST_NOT_ALLOWED'],
     ['internal name', 'https://metadata.google.internal/a.png', 'HOST_NOT_ALLOWED'],
     ['a non-default port', 'https://files.test:8443/a.png', 'URL_NOT_ALLOWED'],
-    ['credentials', 'https://user:pass@files.test/a.png', 'URL_NOT_ALLOWED']
+    ['credentials', 'https://user:pass@files.test/a.png', 'URL_NOT_ALLOWED'],
+    ['decimal IPv4', 'https://2130706433/a.png', 'HOST_NOT_ALLOWED'],
+    ['short IPv4', 'https://127.1/a.png', 'HOST_NOT_ALLOWED'],
+    ['hex IPv4', 'https://0x7f.0.0.1/a.png', 'HOST_NOT_ALLOWED'],
+    ['octal IPv4', 'https://0177.0.0.1/a.png', 'HOST_NOT_ALLOWED'],
+    ['one hex number', 'https://0x7f000001/a.png', 'HOST_NOT_ALLOWED'],
+    ['one octal number', 'https://017700000001/a.png', 'HOST_NOT_ALLOWED'],
+    ['short cloud metadata', 'https://169.254.43518/latest/meta-data', 'HOST_NOT_ALLOWED'],
+    ['IPv4-mapped cloud metadata', 'https://[::ffff:169.254.169.254]/latest/meta-data', 'HOST_NOT_ALLOWED'],
+    ['IPv6 unique-local', 'https://[fd00::1]/a.png', 'HOST_NOT_ALLOWED'],
+    ['IPv6 link-local', 'https://[fe80::1]/a.png', 'HOST_NOT_ALLOWED']
   ])('refuses %s before connecting', async (_label, url, code) => {
     const { deps, opened } = fakeNetwork({});
 
@@ -72,6 +82,50 @@ describe('remote media fetcher', () => {
 
     expect(await codeOf(fetchRemoteMedia('https://evil.test/a.png', image, deps))).toBe('HOST_NOT_ALLOWED');
     expect(opened).toEqual([]);
+  });
+
+  it.each([
+    ['IPv6 unique-local', 'fd00::1'],
+    ['IPv6 link-local', 'fe80::1'],
+    ['IPv4-mapped cloud metadata', '::ffff:a9fe:a9fe']
+  ])('refuses a DNS answer in the %s range', async (_label, address) => {
+    const { deps, opened } = fakeNetwork({}, { 'evil.test': [address] });
+
+    expect(await codeOf(fetchRemoteMedia('https://evil.test/a.png', image, deps))).toBe('HOST_NOT_ALLOWED');
+    expect(opened).toEqual([]);
+  });
+
+  it('gives up when the server does not answer within the connect limit', async () => {
+    let signal: AbortSignal | undefined;
+    const deps: TRemoteMediaDeps = {
+      resolve: async () => [{ address: PUBLIC, family: 4 }],
+      open: (_target, abort) => {
+        signal = abort;
+        return new Promise<never>(() => undefined);
+      }
+    };
+
+    const started = Date.now();
+    const error = await fetchRemoteMedia('https://files.test/a.png', { ...image, connectTimeoutMs: 50 }, deps).catch(
+      (caught: unknown) => caught
+    );
+
+    expect(error).toMatchObject({ code: 'TIMEOUT', message: 'the server did not answer in time' });
+    expect(Date.now() - started).toBeLessThan(2000);
+    expect(signal?.aborted).toBe(true);
+  });
+
+  it('gives up when the whole download takes longer than its time limit', async () => {
+    const deps: TRemoteMediaDeps = {
+      resolve: async () => [{ address: PUBLIC, family: 4 }],
+      open: async () => ({ status: 200, headers: {}, body: new Readable({ read() {} }) })
+    };
+
+    const error = await fetchRemoteMedia('https://files.test/a.png', { ...image, timeoutMs: 50 }, deps).catch(
+      (caught: unknown) => caught
+    );
+
+    expect(error).toMatchObject({ code: 'TIMEOUT', message: 'the download took too long' });
   });
 
   it('refuses a redirect to a private IP and to a name that resolves to one', async () => {

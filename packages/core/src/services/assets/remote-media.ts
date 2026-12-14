@@ -55,6 +55,7 @@ export type TFetchedRemoteMedia = {
 };
 
 const MAX_REDIRECTS = 5;
+const DEFAULT_CONNECT_TIMEOUT_MS = 15_000;
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 const BLOCKED_HOSTNAMES = new Set(['localhost', 'metadata.google.internal']);
 const BLOCKED_HOSTNAME_SUFFIXES = ['.localhost', '.local', '.internal'];
@@ -210,6 +211,26 @@ async function saveBody(
   }
 }
 
+/** DNS and the response headers must arrive within the connect limit; the body then has the total limit. */
+async function connectWithin(url: URL, deps: TRemoteMediaDeps, controller: AbortController, timeoutMs: number) {
+  let timer: NodeJS.Timeout | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new RemoteMediaError('TIMEOUT', 'the server did not answer in time'));
+    }, timeoutMs);
+  });
+
+  try {
+    return await Promise.race([
+      resolveTarget(url, deps).then((target) => deps.open(target, controller.signal)),
+      deadline
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Downloads one media file for a migration, the only way a migration reads a URL from the server.
  * https only; every hop's host is resolved and refused if any address is private, and the connection is
@@ -219,7 +240,7 @@ async function saveBody(
  */
 export async function fetchRemoteMedia(
   rawUrl: string,
-  options: { kind: TSniffMediaKind; maxBytes: number; sha256?: string; timeoutMs: number },
+  options: { kind: TSniffMediaKind; maxBytes: number; sha256?: string; timeoutMs: number; connectTimeoutMs?: number },
   deps: TRemoteMediaDeps = defaultRemoteMediaDeps
 ): Promise<TFetchedRemoteMedia> {
   const controller = new AbortController();
@@ -228,7 +249,12 @@ export async function fetchRemoteMedia(
   try {
     let url = parseRemoteMediaUrl(rawUrl);
     for (let hop = 0; ; hop += 1) {
-      const response = await deps.open(await resolveTarget(url, deps), controller.signal);
+      const response = await connectWithin(
+        url,
+        deps,
+        controller,
+        options.connectTimeoutMs ?? DEFAULT_CONNECT_TIMEOUT_MS
+      );
 
       if (REDIRECT_STATUSES.has(response.status)) {
         response.body.destroy();
