@@ -5,6 +5,7 @@ import {
   getOrganizationById,
   getOrganizationMembersByNormalizedEmails
 } from '@cio/db/queries/organization';
+import { getOrganizationCanRemoveBranding } from '@cio/db/queries/organization/branding';
 import { lockAccountRoot } from '@cio/db/queries/limits';
 import { getProfileById } from '@cio/db/queries/auth';
 import {
@@ -371,7 +372,8 @@ export async function runQueuedPathBulkEnroll(payload: {
     throw new PathBulkEnrollError('PATH_NOT_FOUND', 'Organization not found', { organizationId });
   }
 
-  const branding = buildEmailBranding(organization);
+  const canRemoveBranding = await getOrganizationCanRemoveBranding(organizationId);
+  const branding = buildEmailBranding({ ...organization, canRemoveBranding });
   const from = buildEmailFromName(`${organization.name} (via ClassroomIO.com)`);
   const loginUrl = buildLearningPathLoginUrl(organization, path);
   const seatsBefore = await getStudentSeatUsage(organizationId);
