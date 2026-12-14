@@ -135,7 +135,13 @@
       "learning": "Öğrenme",
       "add_organization": "Kuruluş ekle",
       "current": "Mevcut kuruluş",
-      "academies_used": "{used}/{allowance}"
+      "academies_used": "{used}/{allowance}",
+      "switch_to_primary": {
+        "title": "{primaryName} kuruluşuna geçilsin mi?",
+        "body": "Kuruluşlar birincil kuruluşunuzdan eklenir. Sizi {primaryName} kuruluşuna geçirip yeni kuruluş formunu orada açacağız.",
+        "cancel": "İptal",
+        "confirm": "Geç ve devam et"
+      }
     },
     "workspaces": {
       "page_title": "Kuruluşlar",
@@ -1363,9 +1369,6 @@
       "page_subtitle": "Planınız, faturalandırma portalınız ve Classroom için ödeme şeklinizIO.",
       "sub_title": "Faturalandırma ayrıntıları",
       "manage": "Faturalandırmanızı yönetin",
-      "active": "Yapmıyorsunuz etkin faturanız var",
-      "provider": "Faturalandırmanızı yönetmenize yardımcı olması için Polar'ı kullanıyoruz",
-      "open_billing": "Açık faturalandırma",
       "admin_only": "Faturalandırmayı yalnızca kuruluş yöneticileri yönetebilir.",
       "error": "Faturalandırmayı açarken bir hata oluştu",
       "payment_failed": {
@@ -1373,20 +1376,37 @@
         "blocked": "Son ödemeniz başarısız oldu, bu nedenle yeni öğrenciler kayıt olamıyor. Kayıtları yeniden başlatmak için ödeme yönteminizi güncelleyin.",
         "action": "Ödeme yöntemini güncelle"
       },
-      "current_plan": "Mevcut plan: {plan}",
-      "legacy_plan": "Early Adopter eski bir plandır. Aboneliğiniz aktif kaldığı sürece tüm avantajlarıyla birlikte bu planı korursunuz.",
       "change_plan": "Planı değiştir",
       "upgrade": "Yükselt",
       "usage": {
-        "heading": "Kullanım",
         "students": "Öğrenciler",
         "team_members": "Ekip üyeleri",
         "academies": "Kuruluşlar",
         "storage": "Depolama",
-        "of_limit": "{used} / {limit}",
-        "unlimited": "{used} / sınırsız"
+        "of_limit": "{used} / {limit}"
       },
-      "plans_heading": "Planlar"
+      "plans_heading": "Planlar",
+      "banner": {
+        "label": "Planınız",
+        "upgrade": "Planı yükselt",
+        "change_plan": "Planı değiştir",
+        "open_portal": "Faturalandırma portalını aç",
+        "contact": "Bize ulaşın",
+        "unlimited": "Sınırsız",
+        "footer_free": "İstediğiniz zaman yükseltin. Faturalandırmayı Polar yönetir.",
+        "footer_paid": "Ödemeleri ve faturaları Polar yönetir.",
+        "footer_contract": "Sözleşmenizi ve faturalarınızı ekibimiz yönetir.",
+        "price": {
+          "free": "Ücretsiz, kuruluş başına",
+          "monthly": "Aylık {price}, aylık faturalandırılır",
+          "yearly": "Yıllık {price}, yıllık faturalandırılır",
+          "per_month": "Aylık {price}",
+          "legacy": "Eski fiyat",
+          "legacy_monthly": "Eski fiyat, aylık faturalandırılır",
+          "legacy_yearly": "Eski fiyat, yıllık faturalandırılır",
+          "custom": "Sözleşmenize göre özel fiyat"
+        }
+      }
     },
     "ai_credits": {
       "sub_title": "AI kredileri",
@@ -1909,7 +1929,6 @@
         "body": "ClassroomIO’yu uygun fiyatlı tutuyoruz çünkü onu yalnızca müşterilerimiz için değil, müşterilerimizle birlikte geliştiriyoruz. Bugünkü fiyatı {date} tarihinden önce sabitleyin. Ardından Early Adopter planı kapanır ve yeni fiyatlar geçerli olur.",
         "link": "Bunu neden yaptığımızı okuyun"
       },
-      "plan_active": "Artık {plan} planındasınız.",
       "cta": {
         "upgrade": "Yükselt",
         "switch": "{plan} planına geç",
@@ -1929,7 +1948,15 @@
         "card_warning": "Early Adopter planındasınız. Aşağıdaki planlardan birine geçmek Early Adopter'ı kalıcı olarak sonlandırır ve bazı avantajlar devam etmez."
       },
       "per_month_billed": "aylık, aylık faturalandırılır",
-      "per_month_note": "yıllık ödemede ≈ {currency}{price}/ay"
+      "per_month_note": "yıllık ödemede ≈ {currency}{price}/ay",
+      "complete": {
+        "label": "Yükseltme tamamlandı",
+        "title": "Artık {plan} planındasınız. Ve hepimiz yanınızdayız.",
+        "body": "Müşteri eğitiminiz için bize güvendiğiniz için teşekkürler. Bunu sizinki gibi ekipler için geliştirdik ve yavaşlamıyoruz.",
+        "start": "Oluşturmaya başla",
+        "see_included": "Neler dahil, görün",
+        "photo_alt": "DevFest'te ClassroomIO ekibi"
+      }
     }
   },
   "widgets": {

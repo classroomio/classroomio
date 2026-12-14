@@ -4503,7 +4503,6 @@
         "body": "Nous gardons ClassroomIO abordable parce que nous le construisons avec nos clients, pas seulement pour eux. Verrouillez le tarif d’aujourd’hui avant le {date}. Après cette date, le plan Early Adopter ferme et de nouveaux prix s’appliquent.",
         "link": "Découvrez pourquoi nous le faisons"
       },
-      "plan_active": "Vous êtes maintenant sur le forfait {plan}.",
       "cta": {
         "upgrade": "Mettre à niveau",
         "switch": "Passer à {plan}",
@@ -4523,7 +4522,15 @@
         "card_warning": "Vous êtes sur Early Adopter. Passer à l'un des forfaits ci-dessous met fin à Early Adopter définitivement, et certains avantages ne sont pas repris."
       },
       "per_month_billed": "par mois, facturé mensuellement",
-      "per_month_note": "≈ {currency}{price}/mois en paiement annuel"
+      "per_month_note": "≈ {currency}{price}/mois en paiement annuel",
+      "complete": {
+        "label": "Mise à niveau terminée",
+        "title": "Vous êtes sur {plan}. Et vous nous avez tous à vos côtés.",
+        "body": "Merci de nous confier la formation de vos clients. Nous avons conçu cet outil pour des équipes comme la vôtre, et nous ne ralentissons pas.",
+        "start": "Commencer",
+        "see_included": "Voir ce qui est inclus",
+        "photo_alt": "L'équipe ClassroomIO au DevFest"
+      }
     },
     "plan_names": {
       "free": "Gratuit",
@@ -4798,9 +4805,6 @@
     "billing": {
       "sub_title": "Détails de facturation",
       "manage": "Gérez votre facturation",
-      "active": "Vous n'avez aucune facturation active",
-      "provider": "Nous utilisons Polar pour vous aider à gérer votre facturation",
-      "open_billing": "Facturation ouverte",
       "admin_only": "Seuls les administrateurs de l'organisation peuvent gérer la facturation.",
       "error": "Une erreur s'est produite lors de l'ouverture de la facturation",
       "payment_failed": {
@@ -4808,21 +4812,38 @@
         "blocked": "Votre dernier paiement a échoué, les nouveaux apprenants ne peuvent donc plus s'inscrire. Mettez à jour votre moyen de paiement pour reprendre les inscriptions.",
         "action": "Mettre à jour le moyen de paiement"
       },
-      "current_plan": "Forfait actuel : {plan}",
-      "legacy_plan": "Early Adopter est un ancien forfait. Vous le conservez, avec tous ses avantages, tant que votre abonnement reste actif.",
       "change_plan": "Changer de forfait",
       "upgrade": "Mettre à niveau",
       "usage": {
-        "heading": "Utilisation",
         "students": "Étudiants",
         "team_members": "Membres de l'équipe",
         "academies": "Organisations",
         "storage": "Stockage",
-        "of_limit": "{used} sur {limit}",
-        "unlimited": "{used} sur illimité"
+        "of_limit": "{used} sur {limit}"
       },
       "plans_heading": "Forfaits",
-      "page_subtitle": "Votre forfait, le portail de facturation et le mode de paiement de ClassroomIO."
+      "page_subtitle": "Votre forfait, le portail de facturation et le mode de paiement de ClassroomIO.",
+      "banner": {
+        "label": "Votre forfait",
+        "upgrade": "Améliorer le forfait",
+        "change_plan": "Changer de forfait",
+        "open_portal": "Ouvrir le portail de facturation",
+        "contact": "Nous contacter",
+        "unlimited": "Illimité",
+        "footer_free": "Passez à un forfait supérieur à tout moment. La facturation est gérée par Polar.",
+        "footer_paid": "Les paiements et les factures sont gérés par Polar.",
+        "footer_contract": "Votre contrat et vos factures sont gérés par notre équipe.",
+        "price": {
+          "free": "Gratuit, par organisation",
+          "monthly": "{price} par mois, facturé mensuellement",
+          "yearly": "{price} par an, facturé annuellement",
+          "per_month": "{price} par mois",
+          "legacy": "Tarif historique",
+          "legacy_monthly": "Tarif historique, facturé mensuellement",
+          "legacy_yearly": "Tarif historique, facturé annuellement",
+          "custom": "Tarif personnalisé selon votre contrat"
+        }
+      }
     },
     "integrations": {
       "heading": "Telegram",
@@ -7046,7 +7067,13 @@
       "learning": "Apprentissage",
       "add_organization": "Ajouter une organisation",
       "current": "Organisation actuelle",
-      "academies_used": "{used}/{allowance}"
+      "academies_used": "{used}/{allowance}",
+      "switch_to_primary": {
+        "title": "Passer à {primaryName} ?",
+        "body": "Les organisations s'ajoutent depuis votre organisation principale. Nous allons vous faire passer à {primaryName} et y ouvrir le formulaire de nouvelle organisation.",
+        "cancel": "Annuler",
+        "confirm": "Changer et continuer"
+      }
     }
   },
   "aiTutor": {

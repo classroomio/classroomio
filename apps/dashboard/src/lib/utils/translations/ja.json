@@ -135,7 +135,13 @@
       "learning": "学習",
       "add_organization": "組織の追加",
       "current": "現在の組織",
-      "academies_used": "{used}/{allowance}"
+      "academies_used": "{used}/{allowance}",
+      "switch_to_primary": {
+        "title": "{primaryName} に切り替えますか？",
+        "body": "組織はプライマリ組織から追加します。{primaryName} に切り替えて、そこで新しい組織のフォームを開きます。",
+        "cancel": "キャンセル",
+        "confirm": "切り替えて続行"
+      }
     },
     "workspaces": {
       "page_title": "組織",
@@ -1536,9 +1542,6 @@
       "page_subtitle": "プラン、請求ポータル、ClassroomIO の支払い方法。",
       "sub_title": "請求の詳細",
       "manage": "請求を管理する",
-      "active": "有効な請求はありません",
-      "provider": "請求管理には Polar を使用しています",
-      "open_billing": "オープン請求",
       "admin_only": "組織管理者のみが請求を管理できます。",
       "error": "請求書を開くときにエラーが発生しました",
       "payment_failed": {
@@ -1546,20 +1549,37 @@
         "blocked": "前回の支払いが失敗したため、新しい学生は登録できません。登録を再開するには、支払い方法を更新してください。",
         "action": "支払い方法を更新する"
       },
-      "current_plan": "現在のプラン: {plan}",
-      "legacy_plan": "Early Adopter は旧プランです。サブスクリプションが有効な限り、すべての特典とともにご利用いただけます。",
       "change_plan": "プランを変更",
       "upgrade": "アップグレード",
       "usage": {
-        "heading": "使用状況",
         "students": "学生",
         "team_members": "チームメンバー",
         "academies": "組織",
         "storage": "ストレージ",
-        "of_limit": "{used} / {limit}",
-        "unlimited": "{used} / 無制限"
+        "of_limit": "{used} / {limit}"
       },
-      "plans_heading": "プラン"
+      "plans_heading": "プラン",
+      "banner": {
+        "label": "ご利用中のプラン",
+        "upgrade": "プランをアップグレード",
+        "change_plan": "プランを変更",
+        "open_portal": "請求ポータルを開く",
+        "contact": "お問い合わせ",
+        "unlimited": "無制限",
+        "footer_free": "いつでもアップグレードできます。請求は Polar が管理します。",
+        "footer_paid": "支払いと請求書は Polar が管理します。",
+        "footer_contract": "契約と請求書は当社チームが管理します。",
+        "price": {
+          "free": "無料、組織ごと",
+          "monthly": "月額 {price}、毎月請求",
+          "yearly": "年額 {price}、毎年請求",
+          "per_month": "月額 {price}",
+          "legacy": "旧料金",
+          "legacy_monthly": "旧料金、毎月請求",
+          "legacy_yearly": "旧料金、毎年請求",
+          "custom": "契約に基づくカスタム料金"
+        }
+      }
     },
     "ai_credits": {
       "sub_title": "AIクレジット",
@@ -2056,7 +2076,6 @@
         "body": "ClassroomIO を手頃な価格に保っているのは、顧客のためではなく、顧客とともに構築しているためです。 {date} までに今日のレートを確定してください。その後、Early Adopter プランは終了し、新しい価格が適用されます。",
         "link": "なぜそれを行うのかをお読みください"
       },
-      "plan_active": "{plan} プランに変更されました。",
       "cta": {
         "upgrade": "アップグレード",
         "switch": "{plan} に切り替える",
@@ -2076,7 +2095,15 @@
         "card_warning": "現在Early Adopterプランです。以下のいずれかのプランに切り替えるとEarly Adopterは完全に終了し、一部の特典は引き継がれません。"
       },
       "per_month_billed": "月額(毎月請求)",
-      "per_month_note": "年払いで月額約 {currency}{price}"
+      "per_month_note": "年払いで月額約 {currency}{price}",
+      "complete": {
+        "label": "アップグレード完了",
+        "title": "{plan} プランになりました。私たち全員がついています。",
+        "body": "お客様向けトレーニングを私たちに任せていただきありがとうございます。あなたのようなチームのために作りました。これからも進み続けます。",
+        "start": "作成を始める",
+        "see_included": "含まれる内容を見る",
+        "photo_alt": "DevFest での ClassroomIO チーム"
+      }
     }
   },
   "widgets": {

@@ -4503,7 +4503,6 @@
         "body": "Chúng tôi giữ ClassroomIO ở mức giá phải chăng vì chúng tôi xây dựng nó cùng khách hàng, không chỉ dành cho họ. Hãy chốt mức giá hôm nay trước {date}. Sau đó, gói Early Adopter sẽ đóng và giá mới sẽ được áp dụng.",
         "link": "Đọc lý do chúng tôi làm vậy"
       },
-      "plan_active": "Bạn hiện đang dùng gói {plan}.",
       "cta": {
         "upgrade": "Nâng cấp",
         "switch": "Chuyển sang {plan}",
@@ -4523,7 +4522,15 @@
         "card_warning": "Bạn đang dùng Early Adopter. Chuyển sang bất kỳ gói nào bên dưới sẽ kết thúc Early Adopter vĩnh viễn và một số quyền lợi không được giữ lại."
       },
       "per_month_billed": "mỗi tháng, thanh toán hằng tháng",
-      "per_month_note": "≈ {currency}{price}/tháng khi trả theo năm"
+      "per_month_note": "≈ {currency}{price}/tháng khi trả theo năm",
+      "complete": {
+        "label": "Nâng cấp hoàn tất",
+        "title": "Bạn đang dùng gói {plan}. Và bạn có tất cả chúng tôi đồng hành.",
+        "body": "Cảm ơn bạn đã tin tưởng giao việc đào tạo khách hàng cho chúng tôi. Chúng tôi xây dựng sản phẩm này cho những đội như của bạn, và chúng tôi không chậm lại.",
+        "start": "Bắt đầu xây dựng",
+        "see_included": "Xem những gì được bao gồm",
+        "photo_alt": "Đội ngũ ClassroomIO tại DevFest"
+      }
     },
     "plan_names": {
       "free": "miễn phí",
@@ -4798,9 +4805,6 @@
     "billing": {
       "sub_title": "Chi tiết thanh toán",
       "manage": "Quản lý thanh toán của bạn",
-      "active": "Bạn không có bất kỳ thanh toán nào đang hoạt động",
-      "provider": "Chúng tôi sử dụng Polar để giúp quản lý việc thanh toán của bạn",
-      "open_billing": "Thanh toán mở",
       "admin_only": "Chỉ quản trị viên của tổ chức mới có thể quản lý việc thanh toán.",
       "error": "Đã xảy ra lỗi khi mở thanh toán",
       "payment_failed": {
@@ -4808,21 +4812,38 @@
         "blocked": "Thanh toán gần nhất của bạn đã thất bại nên học viên mới không thể ghi danh. Hãy cập nhật phương thức thanh toán để tiếp tục ghi danh.",
         "action": "Cập nhật phương thức thanh toán"
       },
-      "current_plan": "Gói hiện tại: {plan}",
-      "legacy_plan": "Early Adopter là gói cũ. Bạn vẫn giữ gói này cùng mọi quyền lợi miễn là gói đăng ký còn hoạt động.",
       "change_plan": "Đổi gói",
       "upgrade": "Nâng cấp",
       "usage": {
-        "heading": "Mức sử dụng",
         "students": "Học viên",
         "team_members": "Thành viên nhóm",
         "academies": "Tổ chức",
         "storage": "Dung lượng lưu trữ",
-        "of_limit": "{used} / {limit}",
-        "unlimited": "{used} / không giới hạn"
+        "of_limit": "{used} / {limit}"
       },
       "plans_heading": "Gói",
-      "page_subtitle": "Gói của bạn, cổng thanh toán và cách bạn thanh toán cho ClassroomIO."
+      "page_subtitle": "Gói của bạn, cổng thanh toán và cách bạn thanh toán cho ClassroomIO.",
+      "banner": {
+        "label": "Gói của bạn",
+        "upgrade": "Nâng cấp gói",
+        "change_plan": "Đổi gói",
+        "open_portal": "Mở cổng thanh toán",
+        "contact": "Liên hệ với chúng tôi",
+        "unlimited": "Không giới hạn",
+        "footer_free": "Nâng cấp bất cứ lúc nào. Polar xử lý việc thanh toán.",
+        "footer_paid": "Polar xử lý thanh toán và hóa đơn.",
+        "footer_contract": "Đội ngũ của chúng tôi xử lý hợp đồng và hóa đơn của bạn.",
+        "price": {
+          "free": "Miễn phí, mỗi tổ chức",
+          "monthly": "{price} mỗi tháng, thanh toán hằng tháng",
+          "yearly": "{price} mỗi năm, thanh toán hằng năm",
+          "per_month": "{price} mỗi tháng",
+          "legacy": "Giá cũ",
+          "legacy_monthly": "Giá cũ, thanh toán hằng tháng",
+          "legacy_yearly": "Giá cũ, thanh toán hằng năm",
+          "custom": "Giá tùy chỉnh theo hợp đồng của bạn"
+        }
+      }
     },
     "integrations": {
       "heading": "Telegram",
@@ -7046,7 +7067,13 @@
       "learning": "Học tập",
       "add_organization": "Thêm tổ chức",
       "current": "Tổ chức hiện tại",
-      "academies_used": "{used}/{allowance}"
+      "academies_used": "{used}/{allowance}",
+      "switch_to_primary": {
+        "title": "Chuyển sang {primaryName}?",
+        "body": "Tổ chức được thêm từ tổ chức chính của bạn. Chúng tôi sẽ chuyển bạn sang {primaryName} và mở biểu mẫu tổ chức mới ở đó.",
+        "cancel": "Hủy",
+        "confirm": "Chuyển và tiếp tục"
+      }
     }
   },
   "aiTutor": {

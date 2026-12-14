@@ -4503,7 +4503,6 @@
         "body": "Wir halten ClassroomIO bezahlbar, weil wir es gemeinsam mit unseren Kunden aufbauen, nicht nur für sie. Sichern Sie sich den heutigen Preis vor dem {date}. Danach wird der Early-Adopter-Tarif geschlossen und neue Preise gelten.",
         "link": "Warum wir das tun"
       },
-      "plan_active": "Sie nutzen jetzt den Plan {plan}.",
       "cta": {
         "upgrade": "Upgrade",
         "switch": "Zu {plan} wechseln",
@@ -4523,7 +4522,15 @@
         "card_warning": "Sie sind im Early-Adopter-Plan. Ein Wechsel zu einem der Pläne unten beendet Early Adopter endgültig, und einige Vorteile entfallen."
       },
       "per_month_billed": "pro Monat, monatlich abgerechnet",
-      "per_month_note": "≈ {currency}{price}/Monat bei jährlicher Zahlung"
+      "per_month_note": "≈ {currency}{price}/Monat bei jährlicher Zahlung",
+      "complete": {
+        "label": "Upgrade abgeschlossen",
+        "title": "Sie nutzen jetzt {plan}. Und Sie haben uns alle an Ihrer Seite.",
+        "body": "Danke, dass Sie uns Ihre Kundenschulung anvertrauen. Wir haben das für Teams wie Ihres gebaut, und wir werden nicht langsamer.",
+        "start": "Loslegen",
+        "see_included": "Enthaltene Leistungen ansehen",
+        "photo_alt": "Das ClassroomIO-Team auf der DevFest"
+      }
     },
     "plan_names": {
       "free": "Kostenlos",
@@ -4798,9 +4805,6 @@
     "billing": {
       "sub_title": "Rechnungsdetails",
       "manage": "Verwalten Sie Ihre Abrechnung",
-      "active": "Sie haben keine aktive Abrechnung",
-      "provider": "Wir verwenden Polar, um Ihre Abrechnung zu verwalten",
-      "open_billing": "Abrechnung öffnen",
       "admin_only": "Nur Organisationsadministratoren können die Abrechnung verwalten.",
       "error": "Beim Öffnen der Abrechnung ist ein Fehler aufgetreten",
       "payment_failed": {
@@ -4808,21 +4812,38 @@
         "blocked": "Ihre letzte Zahlung ist fehlgeschlagen, daher können sich keine neuen Lernenden anmelden. Aktualisieren Sie Ihre Zahlungsmethode, um die Anmeldung wieder zu ermöglichen.",
         "action": "Zahlungsmethode aktualisieren"
       },
-      "current_plan": "Aktueller Plan: {plan}",
-      "legacy_plan": "Early Adopter ist ein Legacy-Plan. Sie behalten ihn mit allen Vorteilen, solange Ihr Abonnement aktiv bleibt.",
       "change_plan": "Plan ändern",
       "upgrade": "Upgrade",
       "usage": {
-        "heading": "Nutzung",
         "students": "Studierende",
         "team_members": "Teammitglieder",
         "academies": "Organisationen",
         "storage": "Speicher",
-        "of_limit": "{used} von {limit}",
-        "unlimited": "{used} von unbegrenzt"
+        "of_limit": "{used} von {limit}"
       },
       "plans_heading": "Pläne",
-      "page_subtitle": "Ihr Plan, Abrechnungsportal und wie Sie ClassroomIO bezahlen."
+      "page_subtitle": "Ihr Plan, Abrechnungsportal und wie Sie ClassroomIO bezahlen.",
+      "banner": {
+        "label": "Ihr Tarif",
+        "upgrade": "Tarif upgraden",
+        "change_plan": "Tarif ändern",
+        "open_portal": "Abrechnungsportal öffnen",
+        "contact": "Kontakt aufnehmen",
+        "unlimited": "Unbegrenzt",
+        "footer_free": "Jederzeit upgraden. Die Abrechnung übernimmt Polar.",
+        "footer_paid": "Zahlungen und Rechnungen werden von Polar abgewickelt.",
+        "footer_contract": "Ihr Vertrag und Ihre Rechnungen werden von unserem Team betreut.",
+        "price": {
+          "free": "Kostenlos, pro Organisation",
+          "monthly": "{price} pro Monat, monatlich abgerechnet",
+          "yearly": "{price} pro Jahr, jährlich abgerechnet",
+          "per_month": "{price} pro Monat",
+          "legacy": "Bisheriger Preis",
+          "legacy_monthly": "Bisheriger Preis, monatlich abgerechnet",
+          "legacy_yearly": "Bisheriger Preis, jährlich abgerechnet",
+          "custom": "Individueller Preis laut Ihrem Vertrag"
+        }
+      }
     },
     "integrations": {
       "heading": "Telegram",
@@ -7046,7 +7067,13 @@
       "learning": "Lernen",
       "add_organization": "Organisation hinzufügen",
       "current": "Aktuelle Organisation",
-      "academies_used": "{used}/{allowance}"
+      "academies_used": "{used}/{allowance}",
+      "switch_to_primary": {
+        "title": "Zu {primaryName} wechseln?",
+        "body": "Organisationen werden über Ihre primäre Organisation hinzugefügt. Wir wechseln zu {primaryName} und öffnen dort das Formular für eine neue Organisation.",
+        "cancel": "Abbrechen",
+        "confirm": "Wechseln und fortfahren"
+      }
     }
   },
   "aiTutor": {

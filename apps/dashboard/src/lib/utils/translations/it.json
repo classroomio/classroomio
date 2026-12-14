@@ -135,7 +135,13 @@
       "learning": "Apprendimento",
       "add_organization": "Aggiungi organizzazione",
       "current": "Organizzazione corrente",
-      "academies_used": "{used}/{allowance}"
+      "academies_used": "{used}/{allowance}",
+      "switch_to_primary": {
+        "title": "Passare a {primaryName}?",
+        "body": "Le organizzazioni si aggiungono dalla tua organizzazione principale. Ti porteremo su {primaryName} e lì apriremo il modulo per la nuova organizzazione.",
+        "cancel": "Annulla",
+        "confirm": "Passa e continua"
+      }
     },
     "workspaces": {
       "page_title": "Organizzazioni",
@@ -1458,9 +1464,6 @@
       "page_subtitle": "Il tuo piano, il portale di fatturazione e la modalità di pagamento per ClassroomIO.",
       "sub_title": "Dettagli di fatturazione",
       "manage": "Gestisci la tua fatturazione",
-      "active": "Non hai alcuna fatturazione attiva",
-      "provider": "Usiamo Polar per aiutarti a gestire la tua fatturazione",
-      "open_billing": "Fatturazione aperta",
       "admin_only": "Solo gli amministratori dell'organizzazione possono gestire la fatturazione.",
       "error": "Si è verificato un errore durante l'apertura della fatturazione",
       "payment_failed": {
@@ -1468,20 +1471,37 @@
         "blocked": "L'ultimo pagamento non è andato a buon fine, quindi i nuovi studenti non possono iscriversi. Aggiorna il metodo di pagamento per riprendere le iscrizioni.",
         "action": "Aggiorna metodo di pagamento"
       },
-      "current_plan": "Piano attuale: {plan}",
-      "legacy_plan": "Early Adopter è un piano legacy. Lo mantieni, con tutti i suoi vantaggi, finché il tuo abbonamento resta attivo.",
       "change_plan": "Cambia piano",
       "upgrade": "Esegui l'upgrade",
       "usage": {
-        "heading": "Utilizzo",
         "students": "Studenti",
         "team_members": "Membri del team",
         "academies": "Organizzazioni",
         "storage": "Spazio di archiviazione",
-        "of_limit": "{used} di {limit}",
-        "unlimited": "{used} di illimitato"
+        "of_limit": "{used} di {limit}"
       },
-      "plans_heading": "Piani"
+      "plans_heading": "Piani",
+      "banner": {
+        "label": "Il tuo piano",
+        "upgrade": "Passa a un piano superiore",
+        "change_plan": "Cambia piano",
+        "open_portal": "Apri il portale di fatturazione",
+        "contact": "Contattaci",
+        "unlimited": "Illimitato",
+        "footer_free": "Passa a un piano superiore in qualsiasi momento. La fatturazione è gestita da Polar.",
+        "footer_paid": "Pagamenti e fatture sono gestiti da Polar.",
+        "footer_contract": "Il tuo contratto e le tue fatture sono gestiti dal nostro team.",
+        "price": {
+          "free": "Gratuito, per organizzazione",
+          "monthly": "{price} al mese, fatturato mensilmente",
+          "yearly": "{price} all'anno, fatturato annualmente",
+          "per_month": "{price} al mese",
+          "legacy": "Prezzo storico",
+          "legacy_monthly": "Prezzo storico, fatturato mensilmente",
+          "legacy_yearly": "Prezzo storico, fatturato annualmente",
+          "custom": "Prezzo personalizzato secondo il tuo contratto"
+        }
+      }
     },
     "ai_credits": {
       "sub_title": "Crediti IA",
@@ -1909,7 +1929,6 @@
         "body": "Manteniamo ClassroomIO accessibile perché lo costruiamo insieme ai nostri clienti, non solo per loro. Blocca la tariffa di oggi prima del {date}. Dopo quella data il piano Early Adopter chiude e si applicano i nuovi prezzi.",
         "link": "Scopri perché lo facciamo"
       },
-      "plan_active": "Ora sei sul piano {plan}.",
       "cta": {
         "upgrade": "Esegui l'upgrade",
         "switch": "Passa a {plan}",
@@ -1929,7 +1948,15 @@
         "card_warning": "Sei su Early Adopter. Passare a uno dei piani qui sotto chiude definitivamente Early Adopter e alcuni vantaggi non vengono mantenuti."
       },
       "per_month_billed": "al mese, fatturato mensilmente",
-      "per_month_note": "≈ {currency}{price}/mese con pagamento annuale"
+      "per_month_note": "≈ {currency}{price}/mese con pagamento annuale",
+      "complete": {
+        "label": "Upgrade completato",
+        "title": "Ora sei su {plan}. E hai tutti noi dalla tua parte.",
+        "body": "Grazie per averci affidato la formazione dei tuoi clienti. L'abbiamo creato per team come il tuo, e non rallenteremo.",
+        "start": "Inizia a creare",
+        "see_included": "Scopri cosa include",
+        "photo_alt": "Il team di ClassroomIO al DevFest"
+      }
     }
   },
   "widgets": {
