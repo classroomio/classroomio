@@ -27,7 +27,7 @@ exports[`public API organization response contract > ZPublicApiOrganizationRespo
       "properties": {
         "academies": {
           "additionalProperties": false,
-          "description": "Academies in the account, counting the primary",
+          "description": "Organizations in the account, counting the primary",
           "properties": {
             "limit": {
               "anyOf": [
@@ -114,7 +114,7 @@ exports[`public API organization response contract > ZPublicApiOrganizationRespo
         },
         "students": {
           "additionalProperties": false,
-          "description": "Learners holding a seat, pooled across the parent organization and its academies",
+          "description": "Learners holding a seat, pooled across all organizations in the account",
           "properties": {
             "limit": {
               "anyOf": [
