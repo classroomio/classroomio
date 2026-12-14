@@ -163,6 +163,9 @@ Current tools:
 - `remove_team_member`
 - `get_team_invite_link`
 - `set_team_invite_link`
+- `list_webhook_deliveries`
+- `get_webhook_delivery`
+- `redeliver_webhook_delivery`
 - `get_organization`
 - `update_organization`
 - `get_organization_customization`
