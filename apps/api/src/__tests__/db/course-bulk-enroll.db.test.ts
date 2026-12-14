@@ -275,8 +275,23 @@ describe('course bulk enroll and tag assignment in core (database)', () => {
       expect(templates.sort()).toEqual(['studentCourseWelcome', 'studentOrgInvite']);
     });
 
-    it('rolls a chunk back when the caller work inside it fails', async () => {
-      const inChunk = vi.fn(async () => {
+    it('runs the caller side effects only after the chunk commits', async () => {
+      let seenAtEffect: unknown[] = [];
+      const inChunk = vi.fn(async (join: { sideEffects: Array<() => Promise<void>> }) => {
+        join.sideEffects.push(async () => {
+          seenAtEffect = await liveInvites(orgId, email('after-commit'));
+        });
+      });
+
+      await enroll([email('after-commit')], { inChunk });
+
+      expect(seenAtEffect).toHaveLength(1);
+    });
+
+    it('rolls a chunk back, and drops its queued side effects, when the caller work inside it fails', async () => {
+      const effect = vi.fn(async () => {});
+      const inChunk = vi.fn(async (join: { sideEffects: Array<() => Promise<void>> }) => {
+        join.sideEffects.push(effect);
         throw new Error('map row write failed');
       });
 
@@ -286,6 +301,7 @@ describe('course bulk enroll and tag assignment in core (database)', () => {
       expect(outcome.results).toEqual([{ email: email('rollback'), status: 'failed', reason: 'CHUNK_FAILED' }]);
       expect(await orgMembersByEmail(orgId, email('rollback'))).toHaveLength(0);
       expect(await liveInvites(orgId, email('rollback'))).toHaveLength(0);
+      expect(effect).not.toHaveBeenCalled();
     });
 
     it('refuses a course from another organization and writes nothing', async () => {

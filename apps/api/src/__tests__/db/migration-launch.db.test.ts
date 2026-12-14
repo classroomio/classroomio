@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { and, eq, inArray } from 'drizzle-orm';
 import type { Context, Next } from 'hono';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -17,7 +17,8 @@ type TLaunchJob = { organizationId: string; runId: string; launchId: string };
 
 const state = vi.hoisted(() => ({
   auth: { orgId: '', actorId: '', scopes: ['public_api:*'] as string[], type: 'api' as string },
-  launches: [] as TLaunchJob[]
+  launches: [] as TLaunchJob[],
+  onEvents: null as null | ((events: any[]) => Promise<void>)
 }));
 
 const mocks = vi.hoisted(() => ({
@@ -26,7 +27,9 @@ const mocks = vi.hoisted(() => ({
   orgMemberAdded: vi.fn(async () => {}),
   courseEvent: vi.fn(async () => {}),
   publishWebhook: vi.fn(async () => {}),
-  events: vi.fn((_events: unknown[]) => {})
+  events: vi.fn(async (events: any[]) => {
+    await state.onEvents?.(events);
+  })
 }));
 
 vi.mock('@api/middlewares/automation-key-or-oauth', () => ({
@@ -93,6 +96,7 @@ const { v1Router } = await import('@api/routes/v1');
 const { Hono } = await import('@api/utils/hono');
 const { MIGRATION_JOB_DOMAIN, runMigration } = await import('@cio/core/services/migration/runner');
 const { finishExhaustedMigrationLaunch, runMigrationLaunch } = await import('@cio/core/services/migration/launch');
+const { acceptOrganizationInvite } = await import('@api/services/organization/invite');
 
 if (!process.env.TEST_DATABASE_URL) {
   throw new Error('TEST_DATABASE_URL is required: these tests guard isolation and must not skip');
@@ -215,8 +219,28 @@ describe('migration launch (database)', () => {
     return invite;
   };
 
+  const grantsOf = async (profileId: string) =>
+    (
+      await db
+        .select({ courseId: schema.courseEnrollmentGrant.courseId, source: schema.courseEnrollmentGrant.source })
+        .from(schema.courseEnrollmentGrant)
+        .where(eq(schema.courseEnrollmentGrant.profileId, profileId))
+    )
+      .map((grant) => [grant.courseId, grant.source])
+      .sort();
+
+  // Each captured learner_enrolled records whether its grant was already committed when the event ran.
+  let committedAtCapture: boolean[] = [];
+
   beforeEach(() => {
     vi.clearAllMocks();
+    committedAtCapture = [];
+    state.onEvents = async (events) => {
+      for (const event of events) {
+        const grants = await grantsOf(event.distinctId);
+        committedAtCapture.push(grants.some(([courseId]) => courseId === event.properties.course_id));
+      }
+    };
   });
 
   afterAll(async () => {
@@ -332,6 +356,7 @@ describe('migration launch (database)', () => {
         properties: expect.objectContaining({ course_id: courseIds.c1, source: 'migration', migration_run_id: runId })
       })
     ]);
+    expect(committedAtCapture).toEqual([true]);
 
     const maps = await db
       .select()
@@ -430,9 +455,9 @@ describe('migration launch (database)', () => {
     expect(await countActiveStudents(orgId)).toBe(20);
   });
 
-  it('needs a seat to renew a lapsed invite, but reuses a live one without a seat', async () => {
+  it('renews a lapsed invite only into a free seat, never past the limit, and reuses a live one without a seat', async () => {
     const { orgId, adminId } = await createOrg('renew');
-    await addHolders(orgId, 'renew', 19);
+    const holders = await addHolders(orgId, 'renew', 19);
     for (const [label, expiresAt] of [
       ['lapsed', new Date(Date.now() - 60_000)],
       ['live', new Date(Date.now() + 86_400_000)]
@@ -473,6 +498,92 @@ describe('migration launch (database)', () => {
     expect(report.failedStudents.map((row: any) => [row.sourceId, row.reason])).toEqual([['lapsed', 'QUOTA_EXCEEDED']]);
     expect(report.courses.find((row: any) => row.sourceId === 'c2')).toMatchObject({ invited: 1, failed: 0 });
     expect(await countActiveStudents(orgId)).toBe(20);
+
+    await db.delete(schema.organizationmember).where(eq(schema.organizationmember.id, holders[0]!.id));
+    expect(await countActiveStudents(orgId)).toBe(19);
+
+    await post(`/migrations/${runId}/launch`, {});
+    const renewed = await runLatestLaunch();
+    expect(renewed?.launchStatus).toBe('SUCCEEDED');
+    expect((renewed?.report as { launch: any }).launch.courses.find((row: any) => row.sourceId === 'c1')).toMatchObject(
+      {
+        invited: 1,
+        failed: 0
+      }
+    );
+    expect(await countActiveStudents(orgId)).toBe(20);
+  });
+
+  it('sends no learner_enrolled and grants nothing for a chunk that rolls back', async () => {
+    const { orgId, adminId } = await createOrg('rollback');
+    const joinedId = await createProfile('rollback-joined');
+    await db
+      .insert(schema.organizationmember)
+      .values({ organizationId: orgId, profileId: joinedId, roleId: ROLE.STUDENT, verified: true, status: 'ACTIVE' });
+    await addHolders(orgId, 'rollback', 19);
+    expect(await countActiveStudents(orgId)).toBe(20);
+
+    const runId = await importRun(
+      orgId,
+      adminId,
+      pkg(
+        'moodle',
+        ['c1'],
+        [
+          ['joined', email('rollback-joined'), ['c1']],
+          ['new', email('rollback-new'), ['c1']]
+        ]
+      )
+    );
+    await post(`/migrations/${runId}/launch`, {});
+    const launched = await runLatestLaunch();
+    const report = (launched?.report as { launch: any }).launch;
+
+    expect(launched?.launchStatus).toBe('PARTIAL');
+    expect(report.failedStudents.map((row: any) => [row.sourceId, row.reason]).sort()).toEqual([
+      ['joined', 'QUOTA_EXCEEDED'],
+      ['new', 'QUOTA_EXCEEDED']
+    ]);
+    expect(await grantsOf(joinedId)).toEqual([]);
+    expect(mocks.events).not.toHaveBeenCalled();
+  });
+
+  it('keeps a live invite that already covers the course: same token, its own source, one grant (first source wins)', async () => {
+    const { orgId, adminId } = await createOrg('first');
+    const runId = await importRun(orgId, adminId, pkg('moodle', ['c1'], [['kept', email('first-kept'), ['c1']]]));
+    const courseIds = await courseIdsOf(orgId, runId);
+
+    const token = randomUUID();
+    const tokenHash = createHash('sha256').update(token).digest('hex');
+    await db
+      .insert(schema.organizationmember)
+      .values({ organizationId: orgId, email: email('first-kept'), roleId: ROLE.STUDENT, verified: false });
+    const [before] = await db
+      .insert(schema.organizationInvite)
+      .values({
+        organizationId: orgId,
+        roleId: ROLE.STUDENT,
+        email: email('first-kept'),
+        tokenHash,
+        createdByProfileId: adminId,
+        expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+        isRevoked: false,
+        metadata: { source: 'AUDIENCE_IMPORT', courseIds: [courseIds.c1] }
+      })
+      .returning();
+
+    await post(`/migrations/${runId}/launch`, {});
+    const launched = await runLatestLaunch();
+    expect(launched?.launchStatus).toBe('SUCCEEDED');
+    expect((launched?.report as { launch: any }).launch.courses[0]).toMatchObject({ alreadyInvited: 1, invited: 0 });
+
+    const after = await liveInvite(orgId, email('first-kept'));
+    expect(after).toMatchObject({ id: before!.id, tokenHash, isRevoked: false });
+    expect(parseMigrationCourseIdsFromInviteMetadata(after?.metadata)).toEqual([]);
+
+    const profileId = await createProfile('first-kept');
+    await acceptOrganizationInvite(token, { id: profileId, email: email('first-kept'), emailVerified: true } as never);
+    expect(await grantsOf(profileId)).toEqual([[courseIds.c1, 'ORG_AUDIENCE']]);
   });
 
   it('ends a launch that ran out of retries FAILED when nothing landed and PARTIAL once a course was published', async () => {
@@ -512,7 +623,6 @@ describe('migration launch (database)', () => {
 
   it('allows one launch at a time and refuses runs and courses it cannot launch', async () => {
     const { orgId, adminId } = await createOrg('guard');
-    const other = await createOrg('guard-other');
     const runId = await importRun(orgId, adminId, pkg('moodle', ['c1'], [['u1', email('guard-1'), ['c1']]]));
 
     const responses = await Promise.all([
@@ -544,8 +654,60 @@ describe('migration launch (database)', () => {
     const unfinished = await post(`/migrations/${running!.id}/launch`, {});
     expect(unfinished.status).toBe(409);
     expect((await json(unfinished)).code).toBe('MIGRATION_NOT_LAUNCHABLE');
+  });
+
+  it('merges a new course into a live invite: the old link still works and the covered course keeps its source', async () => {
+    const { orgId, adminId } = await createOrg('merge');
+    const runId = await importRun(
+      orgId,
+      adminId,
+      pkg('moodle', ['c1', 'c2'], [['both', email('merge-both'), ['c1', 'c2']]])
+    );
+    const courseIds = await courseIdsOf(orgId, runId);
+
+    const token = randomUUID();
+    await db
+      .insert(schema.organizationmember)
+      .values({ organizationId: orgId, email: email('merge-both'), roleId: ROLE.STUDENT, verified: false });
+    await db.insert(schema.organizationInvite).values({
+      organizationId: orgId,
+      roleId: ROLE.STUDENT,
+      email: email('merge-both'),
+      tokenHash: createHash('sha256').update(token).digest('hex'),
+      createdByProfileId: adminId,
+      expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+      isRevoked: false,
+      metadata: { source: 'AUDIENCE_IMPORT', courseIds: [courseIds.c1] }
+    });
+
+    await post(`/migrations/${runId}/launch`, {});
+    expect((await runLatestLaunch())?.launchStatus).toBe('SUCCEEDED');
+
+    const merged = await liveInvite(orgId, email('merge-both'));
+    expect(parseCourseIdsFromInviteMetadata(merged?.metadata).sort()).toEqual([courseIds.c1, courseIds.c2].sort());
+    expect(parseMigrationCourseIdsFromInviteMetadata(merged?.metadata)).toEqual([courseIds.c2]);
+
+    const profileId = await createProfile('merge-both');
+    await acceptOrganizationInvite(token, { id: profileId, email: email('merge-both'), emailVerified: true } as never);
+    expect(await grantsOf(profileId)).toEqual(
+      [
+        [courseIds.c1, 'ORG_AUDIENCE'],
+        [courseIds.c2, 'MIGRATION']
+      ].sort()
+    );
+  });
+
+  it('refuses a key from another organization with 404 and leaves the run untouched', async () => {
+    const { orgId, adminId } = await createOrg('foreign');
+    const other = await createOrg('foreign-other');
+    const runId = await importRun(orgId, adminId, pkg('moodle', ['c1'], [['u1', email('foreign-1'), ['c1']]]));
 
     actAs(other.orgId, other.adminId);
-    expect((await post(`/migrations/${runId}/launch`, {})).status).toBe(404);
+    const response = await post(`/migrations/${runId}/launch`, {});
+    expect(response.status).toBe(404);
+
+    const [run] = await db.select().from(schema.migrationRun).where(eq(schema.migrationRun.id, runId));
+    expect(run).toMatchObject({ launchStatus: 'NOT_LAUNCHED', launchOptions: null });
+    expect(state.launches.some((job) => job.runId === runId)).toBe(false);
   });
 });

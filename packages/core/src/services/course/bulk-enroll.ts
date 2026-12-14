@@ -23,6 +23,7 @@ import {
 } from '@cio/utils/functions/invite-metadata';
 
 import { buildOrgInviteLink, getDashboardBaseUrl } from '../../config/dashboard-url';
+import { type TJoinTransaction, runSideEffects } from '../../utils/join-transaction';
 import { invalidateOrgStats } from '../../utils/redis/org-stats-cache';
 import { EMAIL_FANOUT_CONCURRENCY, mapWithConcurrency } from '../learning-path/fanout';
 import {
@@ -98,8 +99,11 @@ export type TCourseBulkEnrollInput = {
   sendEmail: boolean;
   sendWebhooks: boolean;
   memberSource?: { apiKeyId?: string | null; oauthClientId?: string | null };
-  /** Runs inside each chunk's transaction with that chunk's settled rows, so the caller's own rows commit with them. */
-  inChunk?: (tx: DbOrTxClient, results: TCourseBulkEnrollResult[]) => Promise<void>;
+  /**
+   * Runs inside each chunk's transaction with that chunk's settled rows, so the caller's own rows commit with them.
+   * Effects queued on `join.sideEffects` run only after that chunk commits.
+   */
+  inChunk?: (join: TJoinTransaction, results: TCourseBulkEnrollResult[]) => Promise<void>;
 };
 
 type TCourse = { courseId: string; groupId: string; courseTitle: string | null; welcomeEmailMessage: string | null };
@@ -109,6 +113,7 @@ type TChunkCommit = {
   addedMembers: TGroupmember[];
   createdOrgMembers: Awaited<ReturnType<typeof createOrganizationMembers>>;
   invites: TSupersedeStudentOrgInvitesResult | null;
+  sideEffects: TJoinTransaction['sideEffects'];
 };
 
 const ZEmail = z.string().email();
@@ -229,9 +234,10 @@ async function enrollChunk(input: TCourseBulkEnrollInput, emails: string[]): Pro
       }
     }
 
-    await input.inChunk?.(tx, results);
+    const sideEffects: TJoinTransaction['sideEffects'] = [];
+    await input.inChunk?.({ tx, sideEffects }, results);
 
-    return { results, addedMembers, createdOrgMembers, invites };
+    return { results, addedMembers, createdOrgMembers, invites, sideEffects };
   });
 }
 
@@ -403,6 +409,7 @@ export async function runCourseBulkEnroll(input: TCourseBulkEnrollInput): Promis
     }
 
     results.push(...chunk.results);
+    await runSideEffects(chunk.sideEffects);
     if (chunk.addedMembers.length > 0 || chunk.createdOrgMembers.length > 0) changedSeats = true;
 
     if (input.sendWebhooks) {

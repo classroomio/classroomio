@@ -1,6 +1,5 @@
 import * as z from 'zod';
 
-import type { DbOrTxClient } from '@cio/db/drizzle';
 import { getCourseById, getOrgCourseGroups } from '@cio/db/queries/course';
 import { getJobStep, listJobStepsByRun, upsertJobStep } from '@cio/db/queries/jobs';
 import {
@@ -12,7 +11,7 @@ import {
 import type { TMigrationLaunchStatus, TMigrationRun } from '@cio/db/types';
 
 import { AppError } from '@cio/utils/errors';
-import { runSideEffects } from '../../utils/join-transaction';
+import { type TJoinTransaction, afterCommit } from '../../utils/join-transaction';
 import { CourseBulkEnrollError, runCourseBulkEnroll, type TCourseBulkEnrollResult } from '../course/bulk-enroll';
 import { captureCoursePublished, updateCourse } from '../course/course';
 import { captureServerEvents } from '../posthog';
@@ -101,16 +100,41 @@ async function publishStep(
   return outcome;
 }
 
-/** Map rows for the students whose row in this chunk now exists, written in the chunk's transaction. */
-async function recordStudentMaps(
+/**
+ * Writes a map row for each student whose row in this chunk now exists, in the chunk's transaction, and queues
+ * `learner_enrolled` for the students it enrolled, which runs only once the chunk commits.
+ */
+async function recordChunk(
   run: TMigrationRun,
+  course: { courseId: string; isPaid: boolean },
   sourceIdByEmail: Map<string, string>,
   results: TCourseBulkEnrollResult[],
-  tx: DbOrTxClient
+  join: TJoinTransaction
 ) {
+  const enrolled = results.flatMap((result) => (result.status === 'enrolled' ? [result.profileId] : []));
+  if (enrolled.length > 0) {
+    await afterCommit(join, () =>
+      captureServerEvents(
+        enrolled.map((profileId) => ({
+          event: 'learner_enrolled',
+          distinctId: profileId,
+          orgId: run.organizationId,
+          properties: {
+            course_id: course.courseId,
+            is_paid: course.isPaid,
+            enroll_source: 'migration',
+            source: 'migration',
+            migration_run_id: run.id
+          }
+        }))
+      )
+    );
+  }
+
   const landed = results.filter((result) => result.status !== 'failed').map((result) => result.email);
   if (landed.length === 0) return;
 
+  const tx = join.tx;
   const members = await getMigrationMemberIdsByEmails(run.organizationId, landed, tx);
   for (const member of members) {
     const sourceId = sourceIdByEmail.get(member.email);
@@ -167,7 +191,7 @@ async function enrollStep(
         chunkSize: MIGRATION_LAUNCH_CHUNK_SIZE,
         sendEmail: options.sendEmail,
         sendWebhooks: options.sendWebhooks,
-        inChunk: (tx, results) => recordStudentMaps(run, sourceIdByEmail, results, tx)
+        inChunk: (join, results) => recordChunk(run, course, sourceIdByEmail, results, join)
       });
 
       summary.enrolled = outcome.enrolled;
@@ -184,25 +208,6 @@ async function enrollStep(
           reason: result.reason
         });
       }
-
-      const enrolled = outcome.results.flatMap((result) => (result.status === 'enrolled' ? [result.profileId] : []));
-      await runSideEffects([
-        async () =>
-          captureServerEvents(
-            enrolled.map((profileId) => ({
-              event: 'learner_enrolled',
-              distinctId: profileId,
-              orgId: run.organizationId,
-              properties: {
-                course_id: course.courseId,
-                is_paid: course.isPaid,
-                enroll_source: 'migration',
-                source: 'migration',
-                migration_run_id: run.id
-              }
-            }))
-          )
-      ]);
     } catch (error) {
       const reason = knownError(error).code;
       summary.failed = chosen.length;
