@@ -39,7 +39,8 @@ Older versions saved extracted audio and transcripts in the public `media` bucke
 move them to `videos` once (add `--dry-run` first to see the count):
 
 ```zsh title="Terminal"
-docker compose exec api pnpm --filter @cio/db db:move-private-media
+docker compose --env-file .env -p classroomio -f docker-compose.images.yaml \
+  exec api pnpm --filter @cio/db db:move-private-media
 ```
 
 This applies to external storage too.

@@ -4,16 +4,6 @@ import { sql } from 'drizzle-orm';
 import { db } from '../drizzle';
 import { resolveStorageEndpoint } from '../utils/seed/scorm-content';
 
-/**
- * Moves extracted lesson audio and transcript files out of the public media bucket into the private videos bucket,
- * then points stored references at the new bucket and deletes the public copies. Keys stay the same, so the script is
- * safe to re-run: each run only handles files still left in the media bucket.
- *
- * Usage:
- *   pnpm --filter @cio/db db:move-private-media --dry-run
- *   pnpm --filter @cio/db db:move-private-media
- */
-
 const PREFIXES = ['audio/', 'transcripts/'];
 const dryRun = process.argv.includes('--dry-run');
 
@@ -23,8 +13,11 @@ if (!storage) {
   process.exit(1);
 }
 
-// Match packages/core/src/config/storage.ts: custom bucket names apply only to the OBJECT_STORAGE_* setup.
-const customBuckets = Boolean(process.env.OBJECT_STORAGE_ENDPOINT);
+const customBuckets = Boolean(
+  process.env.OBJECT_STORAGE_ENDPOINT &&
+    process.env.OBJECT_STORAGE_ACCESS_KEY_ID &&
+    process.env.OBJECT_STORAGE_SECRET_ACCESS_KEY
+);
 const mediaBucket = (customBuckets && process.env.OBJECT_STORAGE_BUCKET_MEDIA) || 'media';
 const videosBucket = (customBuckets && process.env.OBJECT_STORAGE_BUCKET_VIDEOS) || 'videos';
 
@@ -54,10 +47,11 @@ async function listKeys(prefix: string): Promise<string[]> {
 async function deleteKeys(keys: string[]) {
   for (let index = 0; index < keys.length; index += 1000) {
     const batch = keys.slice(index, index + 1000);
+    const objects = batch.map((Key) => ({ Key }));
     const result = await client.send(
       new DeleteObjectsCommand({
         Bucket: mediaBucket,
-        Delete: { Objects: batch.map((Key) => ({ Key })), Quiet: true }
+        Delete: { Objects: objects, Quiet: true }
       })
     );
     if (result.Errors?.length) {
@@ -78,11 +72,12 @@ async function movePrivateMedia() {
     }
 
     for (const key of keys) {
+      const encodedKey = key.split('/').map(encodeURIComponent).join('/');
       await client.send(
         new CopyObjectCommand({
           Bucket: videosBucket,
           Key: key,
-          CopySource: `${mediaBucket}/${key.split('/').map(encodeURIComponent).join('/')}`
+          CopySource: `${mediaBucket}/${encodedKey}`
         })
       );
     }
