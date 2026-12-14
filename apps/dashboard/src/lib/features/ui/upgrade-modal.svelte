@@ -2,7 +2,8 @@
   import { onMount, untrack } from 'svelte';
   import { page } from '$app/state';
   import { Progress } from '@cio/ui/base/progress';
-  import RocketIcon from '@lucide/svelte/icons/rocket';
+  import XIcon from '@lucide/svelte/icons/x';
+  import { resolve } from '$app/paths';
   import * as Dialog from '@cio/ui/base/dialog';
   import { Button } from '@cio/ui/base/button';
 
@@ -32,6 +33,11 @@
   let openedFromLink = false;
 
   const currentPlanName = $derived($currentOrgPlan?.planName ?? null);
+  const completedPlanLabel = $derived(PLAN_NAMES[currentPlanName ?? ''] ?? '');
+  const orgDashboardPath = $derived(resolve('/org/[slug]', { slug: $currentOrg.siteName ?? '' }));
+  const billingPlansPath = $derived(
+    `${resolve('/org/[slug]/settings/billing', { slug: $currentOrg.siteName ?? '' })}#plans`
+  );
 
   let isMounted = $state(false);
 
@@ -123,35 +129,81 @@
 {/if}
 
 <Dialog.Root open={$isUpgradeModalOpen} onOpenChange={handleOpenChange}>
-  <Dialog.Content
-    overlayClass="ui:z-dialog-elevated!"
-    class="ui:z-dialog-elevated! top-[4dvh]! max-h-[92dvh] w-[96vw] translate-y-0! overflow-y-auto p-4 sm:top-[50%]! sm:max-h-[92dvh] sm:translate-y-[-50%]! sm:p-6 {upgraded ||
-    isConfirming
-      ? 'max-w-[min(600px,96vw)]!'
-      : 'max-w-6xl!'}"
-  >
-    <Dialog.Header>
-      <Dialog.Title>{$t('pricing.modal.heading')}</Dialog.Title>
-    </Dialog.Header>
-    {#if upgraded}
-      <div class="animate-icon flex w-full flex-col items-center justify-center gap-4 px-1">
-        <RocketIcon class="rocket-launch my-3 size-6" color="var(--primary)" />
-        <p class="text-center text-lg">{$t('pricing.modal.thanks')}</p>
-        <p class="mb-4 text-center">
-          {$t('pricing.modal.plan_active', { plan: PLAN_NAMES[currentPlanName ?? ''] ?? '' })}
-        </p>
-        <Button class="w-full sm:w-auto" variant="outline" onclick={handleClose}>
-          {$t('pricing.modal.close')}
+  {#if upgraded}
+    <Dialog.Content
+      overlayClass="ui:z-dialog-elevated!"
+      showCloseButton={false}
+      class="ui:z-dialog-elevated! flex! max-h-[96dvh] w-[min(520px,96vw)]! max-w-[520px]! min-w-0! flex-col gap-0! overflow-hidden overflow-y-auto rounded-2xl! border-0! bg-[#0233BD]! p-0! text-white sm:min-h-[600px]"
+      data-testid="upgrade-complete"
+    >
+      <div class="relative h-[200px] w-full shrink-0 sm:h-[260px]">
+        <img
+          src="/images/upgrade-team-devfest.webp"
+          alt={$t('pricing.modal.complete.photo_alt')}
+          class="block size-full object-cover object-[center_42%]"
+        />
+        <Button
+          variant="ghost"
+          size="icon"
+          class="absolute top-3.5 right-3.5 size-9 rounded-[10px] bg-[#FDFBF7] text-[#17140F] hover:bg-[#F1EEE7] hover:text-[#17140F]"
+          aria-label={$t('pricing.modal.close')}
+          onclick={handleClose}
+        >
+          <XIcon class="size-4" aria-hidden="true" />
         </Button>
       </div>
-    {:else if isConfirming}
-      <div class="items-center">
-        <div class="flex w-full flex-col items-center justify-center py-8">
-          <Progress />
+      <div class="flex grow flex-col gap-6 px-6 pt-7 pb-8 sm:px-9">
+        <div class="flex flex-col gap-3">
+          <p class="font-mono text-xs font-medium tracking-[0.12em] text-[#ADC3FF] uppercase">
+            {$t('pricing.modal.complete.label')}
+          </p>
+          <Dialog.Title class="text-[30px] leading-[1.12] font-bold tracking-[-0.03em] text-white">
+            {$t('pricing.modal.complete.title', { plan: completedPlanLabel })}
+          </Dialog.Title>
+          <Dialog.Description class="text-[15px] leading-[1.55] text-[#D6DEFF]">
+            {$t('pricing.modal.complete.body')}
+          </Dialog.Description>
+        </div>
+        <div class="mt-auto flex flex-wrap items-center gap-5">
+          <Button
+            size="lg"
+            variant="secondary"
+            class="bg-[#F4F4F5] text-[#17140F] hover:bg-[#E4E4E7]"
+            href={orgDashboardPath}
+            onclick={handleClose}
+          >
+            {$t('pricing.modal.complete.start')}
+          </Button>
+          <Button
+            variant="link"
+            class="h-auto p-0 text-sm font-medium text-white no-underline! transition-colors hover:text-[#ADC3FF]"
+            href={billingPlansPath}
+            onclick={handleClose}
+          >
+            {$t('pricing.modal.complete.see_included')}
+          </Button>
         </div>
       </div>
-    {:else}
-      <PlanCards />
-    {/if}
-  </Dialog.Content>
+    </Dialog.Content>
+  {:else}
+    <Dialog.Content
+      overlayClass="ui:z-dialog-elevated!"
+      class="ui:z-dialog-elevated! top-[4dvh]! max-h-[92dvh] w-[96vw] translate-y-0! overflow-y-auto p-4 sm:top-[50%]! sm:max-h-[92dvh] sm:translate-y-[-50%]! sm:p-6 {isConfirming
+        ? 'max-w-[min(600px,96vw)]!'
+        : 'max-w-6xl!'}"
+    >
+      <Dialog.Header>
+        <Dialog.Title>{$t('pricing.modal.heading')}</Dialog.Title>
+      </Dialog.Header>
+      {#if isConfirming}
+        <div class="items-center">
+          <div class="flex w-full flex-col items-center justify-center py-8">
+            <Progress />
+          </div>
+        </div>
+      {:else}
+        <PlanCards />
+      {/if}
+    </Dialog.Content>
+  {/if}
 </Dialog.Root>

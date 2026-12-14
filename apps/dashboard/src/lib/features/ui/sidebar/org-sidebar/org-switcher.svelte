@@ -5,9 +5,12 @@
   import { Skeleton } from '@cio/ui/base/skeleton';
   import { useSidebar } from '@cio/ui/base/sidebar';
   import * as DropdownMenu from '@cio/ui/base/dropdown-menu';
+  import * as Dialog from '@cio/ui/base/dialog';
+  import { Button } from '@cio/ui/base/button';
   import ChevronsUpDownIcon from '@lucide/svelte/icons/chevrons-up-down';
   import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
   import { shortenName } from '$lib/utils/functions/string';
+  import { t } from '$lib/utils/functions/translations';
 
   import { onMount, untrack } from 'svelte';
   import { page } from '$app/state';
@@ -24,6 +27,7 @@
   import { accountApi } from '$features/account/api/account.svelte';
   import CreateWorkspaceDialog from '$features/account/components/create-workspace-dialog.svelte';
   import type { AccountWorkspace } from '$features/account/utils/types';
+  import type { AccountOrg } from '$features/app/types';
   import {
     findPrimaryManagedOrg,
     getListWorkspacesErrorMessage,
@@ -52,6 +56,7 @@
   const currentPlanName = $derived($currentOrgPlan?.planName || 'Free');
 
   let isCreateWorkspaceOpen = $state(false);
+  let pendingPrimaryOrg = $state<AccountOrg | null>(null);
   let isMounted = $state(false);
   let hasHandledAddOrganizationRequest = false;
 
@@ -102,6 +107,23 @@
       return;
     }
 
+    pendingPrimaryOrg = primaryOrg;
+  }
+
+  function cancelSwitchToPrimary() {
+    pendingPrimaryOrg = null;
+  }
+
+  function handleSwitchDialogOpenChange(isOpen: boolean) {
+    if (!isOpen) cancelSwitchToPrimary();
+  }
+
+  function confirmSwitchToPrimary() {
+    if (!pendingPrimaryOrg) return;
+
+    const primaryOrg = pendingPrimaryOrg;
+
+    pendingPrimaryOrg = null;
     switchToPrimaryOrgToAddOrganization(primaryOrg);
   }
 
@@ -223,4 +245,25 @@
 
 {#if !isSelfHosted}
   <CreateWorkspaceDialog bind:open={isCreateWorkspaceOpen} onCreated={handleWorkspaceCreated} />
+
+  <Dialog.Root open={pendingPrimaryOrg !== null} onOpenChange={handleSwitchDialogOpenChange}>
+    <Dialog.Content class="max-w-[min(480px,96vw)]!" data-testid="switch-to-primary-dialog">
+      <Dialog.Header>
+        <Dialog.Title>
+          {$t('account.switcher.switch_to_primary.title', { primaryName: pendingPrimaryOrg?.name ?? '' })}
+        </Dialog.Title>
+        <Dialog.Description>
+          {$t('account.switcher.switch_to_primary.body', { primaryName: pendingPrimaryOrg?.name ?? '' })}
+        </Dialog.Description>
+      </Dialog.Header>
+      <Dialog.Footer>
+        <Button size="sm" variant="outline" onclick={cancelSwitchToPrimary}>
+          {$t('account.switcher.switch_to_primary.cancel')}
+        </Button>
+        <Button size="sm" onclick={confirmSwitchToPrimary}>
+          {$t('account.switcher.switch_to_primary.confirm')}
+        </Button>
+      </Dialog.Footer>
+    </Dialog.Content>
+  </Dialog.Root>
 {/if}

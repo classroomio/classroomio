@@ -4503,7 +4503,6 @@
         "body": "Vi holder ClassroomIO billig, fordi vi bygger det sammen med vores kunder, ikke kun til dem. Lås dagens pris inden {date}. Derefter lukker Early Adopter-planen, og nye priser træder i kraft.",
         "link": "Læs hvorfor vi gør det"
       },
-      "plan_active": "Du er nu på {plan}-planen.",
       "cta": {
         "upgrade": "Opgrader",
         "switch": "Skift til {plan}",
@@ -4523,7 +4522,15 @@
         "card_warning": "Du er på Early Adopter. Skift til et af abonnementerne nedenfor afslutter Early Adopter for altid, og nogle fordele følger ikke med."
       },
       "per_month_billed": "om måneden, faktureret månedligt",
-      "per_month_note": "≈ {currency}{price}/md. ved årlig betaling"
+      "per_month_note": "≈ {currency}{price}/md. ved årlig betaling",
+      "complete": {
+        "label": "Opgradering gennemført",
+        "title": "Du er på {plan}. Og du har os alle sammen i ryggen.",
+        "body": "Tak fordi du stoler på os med din kundetræning. Vi har bygget det her til teams som dit, og vi sætter ikke farten ned.",
+        "start": "Kom i gang",
+        "see_included": "Se hvad der er inkluderet",
+        "photo_alt": "ClassroomIO-teamet til DevFest"
+      }
     },
     "plan_names": {
       "free": "Gratis",
@@ -4798,9 +4805,6 @@
     "billing": {
       "sub_title": "Faktureringsoplysninger",
       "manage": "Administrer din fakturering",
-      "active": "Du har ingen aktiv fakturering",
-      "provider": "Vi bruger Polar til at hjælpe med at administrere din fakturering",
-      "open_billing": "Åben fakturering",
       "admin_only": "Kun organisationsadministratorer kan administrere fakturering.",
       "error": "Der opstod en fejl under åbning af fakturering",
       "payment_failed": {
@@ -4808,21 +4812,38 @@
         "blocked": "Din seneste betaling mislykkedes, så nye elever kan ikke tilmelde sig. Opdater din betalingsmetode for at genoptage tilmeldingen.",
         "action": "Opdater betalingsmetode"
       },
-      "current_plan": "Nuværende plan: {plan}",
-      "legacy_plan": "Early Adopter er en ældre plan. Du beholder den med alle dens fordele, så længe dit abonnement er aktivt.",
       "change_plan": "Skift plan",
       "upgrade": "Opgrader",
       "usage": {
-        "heading": "Forbrug",
         "students": "Studerende",
         "team_members": "Teammedlemmer",
         "academies": "Organisationer",
         "storage": "Lagerplads",
-        "of_limit": "{used} af {limit}",
-        "unlimited": "{used} af ubegrænset"
+        "of_limit": "{used} af {limit}"
       },
       "plans_heading": "Abonnementer",
-      "page_subtitle": "Din plan, faktureringsportal og hvordan du betaler for ClassroomIO."
+      "page_subtitle": "Din plan, faktureringsportal og hvordan du betaler for ClassroomIO.",
+      "banner": {
+        "label": "Din plan",
+        "upgrade": "Opgrader plan",
+        "change_plan": "Skift plan",
+        "open_portal": "Åbn betalingsportal",
+        "contact": "Kontakt os",
+        "unlimited": "Ubegrænset",
+        "footer_free": "Opgrader når som helst. Betaling håndteres af Polar.",
+        "footer_paid": "Betalinger og fakturaer håndteres af Polar.",
+        "footer_contract": "Din kontrakt og dine fakturaer håndteres af vores team.",
+        "price": {
+          "free": "Gratis, pr. organisation",
+          "monthly": "{price} pr. måned, faktureres månedligt",
+          "yearly": "{price} pr. år, faktureres årligt",
+          "per_month": "{price} pr. måned",
+          "legacy": "Ældre prisaftale",
+          "legacy_monthly": "Ældre prisaftale, faktureres månedligt",
+          "legacy_yearly": "Ældre prisaftale, faktureres årligt",
+          "custom": "Tilpasset pris i henhold til din kontrakt"
+        }
+      }
     },
     "integrations": {
       "heading": "Telegram",
@@ -7046,7 +7067,13 @@
       "learning": "Læring",
       "add_organization": "Tilføj organisation",
       "current": "Nuværende organisation",
-      "academies_used": "{used}/{allowance}"
+      "academies_used": "{used}/{allowance}",
+      "switch_to_primary": {
+        "title": "Skift til {primaryName}?",
+        "body": "Organisationer tilføjes fra din primære organisation. Vi skifter dig til {primaryName} og åbner formularen til ny organisation der.",
+        "cancel": "Annuller",
+        "confirm": "Skift og fortsæt"
+      }
     }
   },
   "aiTutor": {

@@ -135,7 +135,13 @@
       "learning": "Learning",
       "add_organization": "Add organization",
       "current": "Current organization",
-      "academies_used": "{used}/{allowance}"
+      "academies_used": "{used}/{allowance}",
+      "switch_to_primary": {
+        "title": "Switch to {primaryName}?",
+        "body": "Organizations are added from your primary organization. We'll switch you to {primaryName} and open the new-organization form there.",
+        "cancel": "Cancel",
+        "confirm": "Switch and continue"
+      }
     },
     "workspaces": {
       "page_title": "Organizations",
@@ -1536,9 +1542,6 @@
       "page_subtitle": "Your plan, billing portal, and how you pay for ClassroomIO.",
       "sub_title": "Billing details",
       "manage": "Manage your billing",
-      "active": "You don't have any active billing",
-      "provider": "We use Polar to help manage your billing",
-      "open_billing": "Open billing",
       "admin_only": "Only organization admins can manage billing.",
       "error": "An error occurred while opening billing",
       "payment_failed": {
@@ -1546,20 +1549,37 @@
         "blocked": "Your last payment failed, so new students can't enrol. Update your payment method to resume enrollment.",
         "action": "Update payment method"
       },
-      "current_plan": "Current plan: {plan}",
-      "legacy_plan": "Early Adopter is a legacy plan. You keep it, with all its benefits, for as long as your subscription stays active.",
       "change_plan": "Change plan",
       "upgrade": "Upgrade",
       "usage": {
-        "heading": "Usage",
         "students": "Students",
         "team_members": "Team members",
         "academies": "Organizations",
         "storage": "Storage",
-        "of_limit": "{used} of {limit}",
-        "unlimited": "{used} of unlimited"
+        "of_limit": "{used} of {limit}"
       },
-      "plans_heading": "Plans"
+      "plans_heading": "Plans",
+      "banner": {
+        "label": "Your plan",
+        "upgrade": "Upgrade plan",
+        "change_plan": "Change plan",
+        "open_portal": "Open billing portal",
+        "contact": "Contact us",
+        "unlimited": "Unlimited",
+        "footer_free": "Upgrade any time. Billing is handled by Polar.",
+        "footer_paid": "Payments and invoices are handled by Polar.",
+        "footer_contract": "Your contract and invoices are handled by our team.",
+        "price": {
+          "free": "Free, per organization",
+          "monthly": "{price} per month, billed monthly",
+          "yearly": "{price} per year, billed yearly",
+          "per_month": "{price} per month",
+          "legacy": "Legacy pricing",
+          "legacy_monthly": "Legacy pricing, billed monthly",
+          "legacy_yearly": "Legacy pricing, billed yearly",
+          "custom": "Custom pricing under your contract"
+        }
+      }
     },
     "ai_credits": {
       "sub_title": "AI credits",
@@ -2056,7 +2076,6 @@
         "body": "We keep ClassroomIO affordable because we build it with our customers, not for them. Lock in today’s rate before {date}. After that, the Early Adopter plan closes and new pricing applies.",
         "link": "Read why we do it"
       },
-      "plan_active": "You're now on the {plan} plan.",
       "cta": {
         "upgrade": "Upgrade",
         "switch": "Switch to {plan}",
@@ -2076,7 +2095,15 @@
         "card_warning": "You are on Early Adopter. Switching to any plan below ends Early Adopter for good, and some benefits do not carry over."
       },
       "per_month_billed": "per month, billed monthly",
-      "per_month_note": "≈ {currency}{price}/mo billed yearly"
+      "per_month_note": "≈ {currency}{price}/mo billed yearly",
+      "complete": {
+        "label": "Upgrade complete",
+        "title": "You're on {plan}. And you've got all of us.",
+        "body": "Thank you for trusting us with your customer training. We built this for teams like yours, and we're not slowing down.",
+        "start": "Start building",
+        "see_included": "See what's included",
+        "photo_alt": "The ClassroomIO team at DevFest"
+      }
     }
   },
   "widgets": {

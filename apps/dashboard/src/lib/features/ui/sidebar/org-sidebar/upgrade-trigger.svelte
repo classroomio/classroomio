@@ -3,10 +3,13 @@
   import { CircularProgress } from '@cio/ui/custom/circular-progress';
   import { t } from '$lib/utils/functions/translations';
   import { openUpgradeModal } from '$lib/utils/store/upgrade-modal';
-  import { PLAN_NAMES } from '@cio/utils/plans';
-  import { currentOrgMaxAudience, nextUpgradePlan, studentUsage } from '$lib/utils/store/org';
+  import { PLAN, PLAN_NAMES } from '@cio/utils/plans';
+  import { currentOrgMaxAudience, currentOrgPlan, nextUpgradePlan, studentUsage } from '$lib/utils/store/org';
 
   const USAGE_WARNING_PERCENT = 80;
+  const PLANS_WITHOUT_USAGE_CARD: string[] = [PLAN.SCALE, PLAN.ENTERPRISE];
+
+  const isHidden = $derived(PLANS_WITHOUT_USAGE_CARD.includes($currentOrgPlan?.planName ?? ''));
 
   const studentCount = $derived($studentUsage?.used ?? 0);
   const studentLimit = $derived($studentUsage?.limit ?? $currentOrgMaxAudience);
@@ -17,13 +20,13 @@
   });
   const isNearLimit = $derived(usagePercent >= USAGE_WARNING_PERCENT);
   const progressClass = $derived(isNearLimit ? 'stroke-red-500' : 'stroke-black dark:stroke-white');
-  const countClass = $derived(isNearLimit ? 'text-red-500' : 'text-black dark:text-white');
+  const countClass = $derived(isNearLimit ? 'text-red-500' : 'ui:text-muted-foreground');
   const nextPlanName = $derived($nextUpgradePlan ? PLAN_NAMES[$nextUpgradePlan] : '');
   const upgradeLabel = $derived(
     $nextUpgradePlan ? $t('org_navigation.upgrade_to_plan', { plan: nextPlanName }) : $t('org_navigation.plan_usage')
   );
-  const studentCountLabel = $derived(String(studentCount));
-  const studentLimitLabel = $derived(String(studentLimit));
+  const studentCountLabel = $derived(studentCount.toLocaleString('en-US'));
+  const studentLimitLabel = $derived(studentLimit.toLocaleString('en-US'));
   const isUnlimited = $derived(!Number.isFinite(studentLimit) || studentLimit >= Number.MAX_SAFE_INTEGER);
   const upgradeCount = $derived(
     isUnlimited
@@ -33,30 +36,32 @@
   const upgradeAccessibleLabel = $derived(`${upgradeLabel} ${upgradeCount}`);
 </script>
 
-<Sidebar.Menu>
-  <Sidebar.MenuItem>
-    <Sidebar.MenuButton
-      data-sidebar="upgrade-trigger"
-      data-slot="upgrade-trigger"
-      data-testid="org-sidebar-upgrade"
-      type="button"
-      aria-label={upgradeAccessibleLabel}
-      tooltipContent={upgradeAccessibleLabel}
-      class="ui:bg-background h-10 rounded-md px-3 text-black shadow-sm dark:text-white"
-      onclick={() => ($nextUpgradePlan ? openUpgradeModal() : undefined)}
-      disabled={!$nextUpgradePlan}
-    >
-      <CircularProgress
-        value={usagePercent}
-        size={16}
-        strokeWidth={2.5}
-        {progressClass}
-        trackClass="stroke-black/15 dark:stroke-white/20"
-      />
-      <span class="ui:group-data-[collapsible=icon]:hidden font-medium">{upgradeLabel}</span>
-      <span class={['ui:group-data-[collapsible=icon]:hidden ml-auto text-xs font-medium tabular-nums', countClass]}>
-        {upgradeCount}
-      </span>
-    </Sidebar.MenuButton>
-  </Sidebar.MenuItem>
-</Sidebar.Menu>
+{#if !isHidden}
+  <Sidebar.Menu>
+    <Sidebar.MenuItem>
+      <Sidebar.MenuButton
+        data-sidebar="upgrade-trigger"
+        data-slot="upgrade-trigger"
+        data-testid="org-sidebar-upgrade"
+        type="button"
+        aria-label={upgradeAccessibleLabel}
+        tooltipContent={upgradeAccessibleLabel}
+        class="ui:bg-background h-auto min-h-10 items-center gap-2.5 rounded-md px-3 py-2 text-black shadow-sm dark:text-white"
+        onclick={() => ($nextUpgradePlan ? openUpgradeModal() : undefined)}
+        disabled={!$nextUpgradePlan}
+      >
+        <CircularProgress
+          value={usagePercent}
+          size={16}
+          strokeWidth={2.5}
+          {progressClass}
+          trackClass="stroke-black/15 dark:stroke-white/20"
+        />
+        <div class="ui:group-data-[collapsible=icon]:hidden flex min-w-0 flex-col gap-0.5 leading-tight">
+          <span class="text-sm font-medium whitespace-nowrap">{upgradeLabel}</span>
+          <span class={['text-xs whitespace-nowrap tabular-nums', countClass]}>{upgradeCount}</span>
+        </div>
+      </Sidebar.MenuButton>
+    </Sidebar.MenuItem>
+  </Sidebar.Menu>
+{/if}
