@@ -46,7 +46,7 @@
         type="button"
         aria-label={upgradeAccessibleLabel}
         tooltipContent={upgradeAccessibleLabel}
-        class="ui:bg-background h-auto min-h-10 items-center gap-2.5 rounded-md px-3 py-2 text-black dark:text-white"
+        class="ui:bg-background ui:border-border h-auto min-h-10 items-center gap-2.5 rounded-md border px-3 py-2 text-black dark:text-white"
         onclick={() => ($nextUpgradePlan ? openUpgradeModal() : undefined)}
         disabled={!$nextUpgradePlan}
       >
