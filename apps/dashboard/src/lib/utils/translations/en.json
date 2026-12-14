@@ -411,10 +411,13 @@
     }
   },
   "welcome_modal": {
-    "we_at": "We at",
-    "small_team": "are a small team with a large mission to empower educators with great software to help them make an impact in people's lives. Education is the most powerful gift you can give anyone, and it makes perfect sense to provide you with all the tools you need to give this GIFT to more people.",
-    "thank_you": "Thank you for choosing us",
-    "deeply_appreciate": "we deeply appreciate it and are at your service."
+    "label": "You're in",
+    "title": "Welcome aboard. We're glad you're here.",
+    "body": "We're the team building ClassroomIO. We made it so your customers can learn your product without a call. Let's get your academy set up.",
+    "get_started": "Get started",
+    "academy_link": "Check out our academy",
+    "photo_alt": "The ClassroomIO team outside ClassroomIO HQ",
+    "close": "Close"
   },
   "app": {
     "cancel": "Cancel",

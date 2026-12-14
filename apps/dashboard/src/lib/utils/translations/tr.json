@@ -411,10 +411,13 @@
     }
   },
   "welcome_modal": {
-    "we_at": "Biz",
-    "small_team": "olarak eğitimcileri insanların yaşamlarında etki yaratmalarına yardımcı olacak harika yazılımlarla güçlendirmek gibi büyük bir misyona sahip küçük bir ekibiz. Eğitim, herkese verebileceğiniz en güçlü hediyedir ve bu HEDİYEYİ daha fazla kişiye vermek için ihtiyacınız olan tüm araçları size sağlamak son derece mantıklıdır.",
-    "thank_you": "Bizi seçtiğiniz için teşekkür ederiz",
-    "deeply_appreciate": "Bunu çok takdir ediyoruz ve hizmetinizdeyiz."
+    "label": "Aramızdasınız",
+    "title": "Hoş geldiniz. Burada olmanıza sevindik.",
+    "body": "Biz ClassroomIO'yu geliştiren ekibiz. Müşterileriniz ürününüzü bir görüşmeye gerek kalmadan öğrenebilsin diye yaptık. Haydi akademinizi kuralım.",
+    "get_started": "Başlayın",
+    "academy_link": "Akademimize göz atın",
+    "photo_alt": "ClassroomIO genel merkezinin önünde ClassroomIO ekibi",
+    "close": "Kapat"
   },
   "app": {
     "cancel": "İptal",

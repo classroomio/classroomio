@@ -411,10 +411,13 @@
     }
   },
   "welcome_modal": {
-    "we_at": "Noi di",
-    "small_team": "siamo un piccolo team con una grande missione: fornire agli insegnanti ottimi software per aiutarli ad avere un impatto nella vita delle persone. L’istruzione è il dono più potente che puoi fare a chiunque ed è perfettamente logico fornirti tutti gli strumenti necessari per offrire questo REGALO a più persone.",
-    "thank_you": "Grazie per averci scelto",
-    "deeply_appreciate": "lo apprezziamo profondamente e siamo al vostro servizio."
+    "label": "Ci sei",
+    "title": "Benvenuto a bordo. Siamo felici che tu sia qui.",
+    "body": "Siamo il team che costruisce ClassroomIO. L'abbiamo creato perché i tuoi clienti possano imparare il tuo prodotto senza una chiamata. Configuriamo la tua accademia.",
+    "get_started": "Inizia",
+    "academy_link": "Scopri la nostra accademia",
+    "photo_alt": "Il team di ClassroomIO davanti alla sede di ClassroomIO",
+    "close": "Chiudi"
   },
   "app": {
     "cancel": "Annulla",

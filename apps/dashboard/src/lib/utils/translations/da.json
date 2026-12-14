@@ -5791,10 +5791,13 @@
     "previous": "Forrige"
   },
   "welcome_modal": {
-    "we_at": "Vi kl",
-    "small_team": "er et lille team med en stor mission om at styrke undervisere med fantastisk software til at hjælpe dem med at få indflydelse i folks liv. Uddannelse er den mest kraftfulde gave, du kan give nogen, og det giver perfekt mening at give dig alle de værktøjer, du har brug for, for at give denne GAVE til flere mennesker.",
-    "thank_you": "Tak fordi du valgte os",
-    "deeply_appreciate": "vi sætter stor pris på det og står til din tjeneste."
+    "label": "Du er med",
+    "title": "Velkommen om bord. Vi er glade for, at du er her.",
+    "body": "Vi er teamet bag ClassroomIO. Vi har bygget det, så dine kunder kan lære dit produkt at kende uden et opkald. Lad os få dit akademi sat op.",
+    "get_started": "Kom i gang",
+    "academy_link": "Se vores akademi",
+    "photo_alt": "ClassroomIO-teamet foran ClassroomIO's hovedkontor",
+    "close": "Luk"
   },
   "onboarding": {
     "ai_select": "Vælg en AI-assistent",

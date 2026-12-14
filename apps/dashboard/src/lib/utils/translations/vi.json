@@ -5791,10 +5791,13 @@
     "previous": "trước đó"
   },
   "welcome_modal": {
-    "we_at": "Chúng tôi ở",
-    "small_team": "là một nhóm nhỏ có sứ mệnh lớn là trao quyền cho các nhà giáo dục bằng phần mềm tuyệt vời để giúp họ tạo ra tác động đến cuộc sống của mọi người. Giáo dục là món quà mạnh mẽ nhất mà bạn có thể tặng cho bất kỳ ai và thật ý nghĩa khi cung cấp cho bạn tất cả các công cụ bạn cần để tặng QUÀ TẶNG này cho nhiều người hơn.",
-    "thank_you": "Cảm ơn bạn đã chọn chúng tôi",
-    "deeply_appreciate": "chúng tôi đánh giá cao điều đó và sẵn sàng phục vụ bạn."
+    "label": "Bạn đã sẵn sàng",
+    "title": "Chào mừng bạn. Chúng tôi rất vui khi bạn ở đây.",
+    "body": "Chúng tôi là đội ngũ xây dựng ClassroomIO. Chúng tôi tạo ra nó để khách hàng của bạn có thể học sản phẩm của bạn mà không cần gọi điện. Hãy thiết lập học viện của bạn.",
+    "get_started": "Bắt đầu",
+    "academy_link": "Khám phá học viện của chúng tôi",
+    "photo_alt": "Đội ngũ ClassroomIO trước trụ sở ClassroomIO",
+    "close": "Đóng"
   },
   "onboarding": {
     "ai_select": "Chọn một trợ lý AI",
