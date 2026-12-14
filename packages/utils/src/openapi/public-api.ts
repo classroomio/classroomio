@@ -15,7 +15,8 @@ export const OAUTH_API_SCOPES = ZOrganizationApiKeyScope.options.filter(
 );
 
 const OAUTH_API_SCOPE_DESCRIPTIONS: Record<Exclude<TOrganizationApiKeyScope, 'public_api:*'>, string> = {
-  'course:read': 'Read course details and structure',
+  'course:read':
+    "Read course details and structure, and the connecting user's own unfinished courses and learning paths",
   'course:write': 'Create, clone, edit, publish and unpublish courses and their content',
   'course:tag:write': 'Manage course tags',
   'course:exercise:read': 'Read course exercises and questions',
@@ -223,6 +224,9 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'POST /public-api/v1/webhooks/subscriptions': 'Create a webhook subscription',
   'DELETE /public-api/v1/webhooks/subscriptions/{subscriptionId}': 'Delete a webhook subscription',
   'GET /public-api/v1/webhooks/samples': 'List sample events',
+  'GET /public-api/v1/webhooks/deliveries': 'List webhook deliveries',
+  'GET /public-api/v1/webhooks/deliveries/{deliveryId}': 'Get a webhook delivery',
+  'POST /public-api/v1/webhooks/deliveries/{deliveryId}/redeliver': 'Redeliver a webhook event',
   'POST /public-api/v1/courses/{courseId}/enrollments': 'Enroll a student by email',
   'GET /public-api/v1/audience': 'List audience members',
   'POST /public-api/v1/audience': 'Invite audience members',
@@ -249,6 +253,8 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'DELETE /public-api/v1/organization/email-templates/{emailId}/{locale}': 'Reset a student email template',
   'POST /public-api/v1/organization/email-templates/{emailId}/{locale}/test': 'Send a test student email',
   'PUT /public-api/v1/organization/landing-page/featured-courses': 'Set featured courses',
+  'PUT /public-api/v1/organization/landing-page/featured-learning-paths': 'Set featured learning paths',
+  'PUT /public-api/v1/organization/landing-page/hero-video': 'Set landing page hero video',
   'GET /public-api/v1/organization/domain': 'Get domain settings',
   'PATCH /public-api/v1/organization/domain': 'Update subdomain or favicon',
   'PUT /public-api/v1/organization/domain/custom': 'Connect a custom domain',
@@ -272,6 +278,7 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'GET /public-api/v1/courses/{courseId}/certificate': 'Get course certificate settings',
   'PATCH /public-api/v1/courses/{courseId}/certificate': 'Update course certificate settings',
   'GET /public-api/v1/courses/{courseId}/certificates': 'List issued course certificates',
+  'GET /public-api/v1/courses/{courseId}/certificate-requests': 'List course certificate requests',
   'GET /public-api/v1/courses/{courseId}/certificates/{memberId}/download': 'Download an issued course certificate',
   'GET /public-api/v1/courses/{courseId}/certificates/{certificateId}': 'Get certificate details',
   'POST /public-api/v1/courses/{courseId}/certificates/{certificateId}/revoke': 'Revoke a certificate',
@@ -357,6 +364,9 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'POST /public-api/v1/assets': 'Reserve an asset upload',
   'POST /public-api/v1/assets/images': 'Reserve an image upload',
   'POST /public-api/v1/assets/documents': 'Reserve a document upload',
+  'GET /public-api/v1/assets/{assetId}/thumbnails': 'Get video thumbnails',
+  'POST /public-api/v1/assets/{assetId}/thumbnails/regenerate': 'Regenerate video thumbnails',
+  'PUT /public-api/v1/assets/{assetId}/thumbnail': 'Set the video thumbnail',
   'GET /public-api/v1/cohorts': 'List cohorts',
   'POST /public-api/v1/cohorts': 'Create a cohort',
   'GET /public-api/v1/cohorts/{cohortId}': 'Get a cohort',
@@ -391,6 +401,7 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'GET /public-api/v1/cohorts/my/goals': 'List your cohort goal assignments',
   'GET /public-api/v1/cohorts/enrolled': 'List cohorts you are enrolled in',
   'POST /public-api/v1/cohorts/{cohortId}/invite': 'Invite students to a cohort by email',
+  'POST /public-api/v1/cohorts/{cohortId}/invite/revoke': 'Remove a cohort from a pending invitation',
   'POST /public-api/v1/cohorts/{cohortId}/invite/assign': 'Assign existing students to a cohort',
   'GET /public-api/v1/cohorts/{cohortId}/invite-link': 'Get the cohort join link',
   'POST /public-api/v1/cohorts/{cohortId}/invite-link': 'Create the cohort join link',
@@ -435,7 +446,7 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'GET /public-api/v1/learning-paths/{pathId}/analytics': "Get a learning path's analytics",
   'GET /public-api/v1/learning-paths/{pathId}/certificates': 'List issued learning path certificates',
   'GET /public-api/v1/learning-paths/{pathId}/certificates/{memberId}/download': "Download a member's path certificate",
-  'GET /public-api/v1/enrolled': "List the key creator's enrolled items",
+  'GET /public-api/v1/enrolled': "List the key creator's unfinished courses and learning paths",
   'GET /public-api/v1/data/schema': 'Get the data query schema',
   'POST /public-api/v1/data/query': 'Run a data query',
   'POST /public-api/v1/data/export': 'Export a data query as CSV',
@@ -448,6 +459,10 @@ const OPERATION_TAGS = [
   {
     name: 'Webhook Subscriptions',
     description: 'Let a connected app subscribe to events and receive them as they happen.'
+  },
+  {
+    name: 'Webhook Deliveries',
+    description: "Inspect the delivery log of your organization's webhook endpoints and redeliver events."
   },
   { name: 'Audience', description: 'Manage people in your organization.' },
   { name: 'Team', description: 'Manage the admins and tutors of your organization.' },
@@ -503,7 +518,10 @@ const OPERATION_TAGS = [
   { name: 'Exercise Sections', description: 'Manage the sections of a course exercise.' },
   { name: 'Exercise Templates', description: 'Browse built-in exercise templates.' },
   { name: 'Course Submissions', description: 'Review and grade exercise submissions and read the course gradebook.' },
-  { name: 'Course Certificates', description: 'Configure course certificates and list who earned them.' },
+  {
+    name: 'Course Certificates',
+    description: 'Configure course certificates, list who earned them and who asked for one.'
+  },
   {
     name: 'Course Templates',
     description:
@@ -558,7 +576,8 @@ const OPERATION_TAGS = [
   },
   {
     name: 'Enrolled',
-    description: "Read the API key creator's own enrolled courses and learning paths."
+    description:
+      "Read the API key creator's own unfinished courses and learning paths, the list on their My Learning page."
   }
 ];
 

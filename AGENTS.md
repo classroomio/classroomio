@@ -52,6 +52,15 @@ The `prototypes/` directory holds standalone HTML/CSS design mocks for explorati
 - Commit messages must follow the Conventional Commits 1.0.0 spec: https://www.conventionalcommits.org/en/v1.0.0/
 - Never include agent-provider attribution in commits or commit trailers. Do not add `Co-authored-by` lines for Cursor, Claude, Codex, or any other tool.
 
+## Pull request size
+
+**Open a PR with at most 135 changed files.** CodeRabbit reviews at most 150 files on our plan, so the other 15 leave room for review fixes. Count with `git diff --name-only origin/<base>...HEAD | wc -l` before you open a PR and before any push that adds files.
+
+- Split larger work into stacked PRs, each building on the one below it. Every PR in a stack must build and pass CI by itself, because the package build check runs on every PR that touches `apps/dashboard`, `apps/api`, `packages/**` or the root build files, whatever its base branch. A typical split puts the server side (`packages/db`, `packages/core`, `packages/jobs`, `apps/jobs`, `packages/email`, `packages/utils`, `apps/api`, `packages/mcp`) in the lowest PR and the dashboard, `packages/ui`, help center and e2e above it.
+- A stack still ships one migration, in its lowest PR (see Database migrations).
+- Keep every PR at or under 150 files while you fix review comments. When a fix would take a PR past that, put it in the PR above.
+- Only a PR that combines already-reviewed PRs for merging, such as folding a reviewed stack into one branch, may change any number of files.
+
 ## Verification before commit/PR
 
 Before committing or opening/updating a PR, run the build checks that match the areas you changed. Use Node 24 (the repo's `.nvmrc` version):
@@ -81,7 +90,7 @@ export PATH="$HOME/.nvm/versions/node/v24.22.1/bin:$PATH"
 
 Also run `pnpm format:check` (see Translation, Formatting, and Git Workflow above). Do not commit if any verification step fails.
 
-**Fact-check every commit against the docs.** Before each commit, spin up a sub agent to verify the commit's changes (`git diff --cached`) against our docs, help center, website and READMEs, and fix every inaccurate statement and stale screenshot it finds in the same commit. Procedure: [`skills/stage-and-commit/SKILL.md`](skills/stage-and-commit/SKILL.md), step 4.
+**Fact-check every commit against the docs.** Before each commit, spin up a sub agent to verify the commit's changes (`git diff --cached`) against our docs, help center, website and READMEs, and fix every inaccurate statement and stale screenshot it finds in the same commit. PRDs (`prd/`) and prototypes (`prototypes/`) are not fact-checked. Procedure: [`skills/stage-and-commit/SKILL.md`](skills/stage-and-commit/SKILL.md), step 4.
 
 ## Database migrations
 
@@ -355,6 +364,17 @@ For response shapes that need a small normalization (e.g. API returns `JSONValue
 ### API Class Pattern
 API classes handle all logic; components should be thin.
 
+### Reuse data the app already loads
+
+Before adding an endpoint, query, API method or store, find where the app already loads that data: a feature store in `api/*.svelte.ts`, a page `load`, or an existing route. When a page already loads the rows a new surface needs (a picker, switcher, dialog or widget), read that store. Do not fetch the same rows again into a second store.
+
+- **Fetch only when the store has nothing to reuse,** and fetch through the store's own loader so every reader benefits. Show a skeleton only for that first fetch; after that, render the store.
+- **A list store records what it holds.** A list that can hold filtered rows or another org's rows keeps a `ListScope` (`$lib/utils/functions/list-scope.ts`): the `orgId` and a query key, `''` for the unfiltered list. Set it everywhere the list is written: page `load` seeding and every loader. Readers check `canReuseList` or `isListFor`. Never treat a filtered or other-org list as complete.
+- **Search in a secondary surface stays local.** Searching inside a picker must not overwrite the store a page renders. Call the same endpoint with the same query shape, and keep the results in the surface.
+- **Extend, don't duplicate.** If an existing endpoint returns the right rows but lacks a field, add the field to that endpoint (with API and MCP parity) instead of adding a new endpoint.
+
+Example: the sidebar switchers read `coursesApi.orgCourses`, `coursesApi.enrolledCourses`, `learningPathApi.paths` and `cohortApi.cohorts`. They fetch only when the matching store is empty, or holds another org's list or a differently filtered list.
+
 ### Dashboard API error handling
 - `BaseApi.execute()` normalizes every failure (except aborted requests,
   which return silently) to `NormalizedApiError`
@@ -616,6 +636,15 @@ Use `.server.ts` files for server-side code to isolate API keys.
 {/if}
 ```
 
+### Deploys and stale tabs
+
+A tab opened before a deploy keeps running its old build, and the deploy removes that build's lazily loaded chunks. `apps/dashboard/src/lib/features/app/utils/stale-build.ts` owns this case. When a chunk fails to load it checks for a newer build. Once one is deployed, the reload toast shows, link preloading stops, and Sentry drops the chunk-load errors. SvelteKit itself turns a navigation whose chunks are gone into a full page load.
+
+A page can also start from old HTML, for example when the browser restores a tab or goes back from its cache. If a chunk fails to load, a newer build is deployed, and `app-version-notifier.svelte` has still not mounted when the version check answers, the page reloads, at most once a minute per tab. Nothing on it works yet, so no unsaved work is lost. After the app has started it never reloads on its own. If the old HTML's entry chunks are gone too, `hooks.client.ts` never runs and nothing can reload the page.
+
+- **Never call `preventDefault()` on Vite's `vite:preloadError` event.** Vite then resolves the failed `import()` to `undefined`, and the caller crashes on a property read such as `reading 'universal'` ([#1536](https://github.com/classroomio/classroomio/issues/1536)).
+- Add no other `vite:preloadError` listener. `stale-build.test.ts` fails if any other source file in `apps/dashboard/src` or `packages/ui/src` mentions `vite:preloadError`, even in a comment.
+
 ### UI Components
 
 - Add new UI components under `packages/ui/src` following existing folder patterns.
@@ -854,6 +883,7 @@ Certificate templates in `packages/certificates/src/templates/` render fixed-dim
 - Reset modal/form state in close/submit handlers or `onOpenChange`, not in `$effect` tied to a steady “closed” condition
 - Mutate bound `$state` object fields in place when clearing forms (don't reassign the whole object)
 - Load org-scoped page data in an `$effect` that waits for `$currentOrg.id` (see **Loading org-scoped page data**)
+- Read data another page already loads from its store, and fetch only when the store has nothing reusable (see **Reuse data the app already loads**)
 - Show skeleton cards until the first card payload arrives (see **Skeleton cards**)
 - Use `ScrollToTop` (`@cio/ui/custom/scroll-to-top`) on any page whose main column can overflow the viewport (see **Scroll to top**)
 - Add `testId` on `@cio/ui` wrappers or shell surfaces when Playwright needs a stable hook (see **E2E test hooks**)
@@ -875,6 +905,7 @@ Certificate templates in `packages/certificates/src/templates/` render fixed-dim
 - Use `new Set()`/`new Map()` for mutable reactive state — use `SvelteSet`/`SvelteMap` instead
 - Wrap `SvelteSet`/`SvelteMap` in `$state()` — they are already reactive
 - **Use `$effect` to reset form/modal state whenever a boolean is false** — use `onOpenChange` or explicit handlers on close instead
+- **Add an endpoint, API method or store for data the app already loads**: read the existing store, and keep search results in secondary surfaces local (see **Reuse data the app already loads**)
 - **Fetch org-scoped page data in `onMount`** — the org id is often still empty, so a full reload no-ops and the next client navigation is what finally loads (see **Loading org-scoped page data**)
 - **Leave a card row blank on first load** — show skeleton cards until cards exist, including the gap before the request starts (see **Skeleton cards**)
 - **Reassign whole bound state objects to clear forms** (e.g. `fields = {}`) — mutate properties in place

@@ -71,7 +71,11 @@
       "reward_description": "Mô tả phần thưởng",
       "placeholder_reward": "VD: buổi cố vấn 1-1, quà tặng hoặc quyền truy cập cộng đồng độc quyền"
     },
-    "dismiss": "Đóng"
+    "dismiss": "Đóng",
+    "rate_limited": {
+      "title": "Quá nhiều yêu cầu",
+      "description": "Vui lòng đợi {seconds} giây rồi thử lại."
+    }
   },
   "validations": {
     "generic": {
@@ -350,7 +354,8 @@
         "label": "Tải hình ảnh lên",
         "fetch_error": "Lỗi tìm nạp hình ảnh từ Unsplash",
         "upload_failed": "Không thể tải lên hình ảnh. Vui lòng thử lại.",
-        "courses_reorder_failed": "Không thể cập nhật thứ tự khóa học. Vui lòng thử lại."
+        "courses_reorder_failed": "Không thể cập nhật thứ tự khóa học. Vui lòng thử lại.",
+        "learning_paths_reorder_failed": "Không thể cập nhật thứ tự lộ trình học. Vui lòng thử lại."
       }
     },
     "team_members": {
@@ -601,7 +606,8 @@
       "learner_reset_failed": "Không thể đặt lại số lần thử",
       "courses_created": "Đã tạo các khóa học SCORM nháp",
       "courses_create_failed": "Không thể tạo khóa học từ các gói"
-    }
+    },
+    "course_fetch_failed": "Không thể tải khóa học"
   },
   "explore": {
     "heading": "Khám phá",
@@ -621,8 +627,11 @@
     "paths_browse_empty_title": "Chưa có lộ trình học nào",
     "paths_browse_empty_description": "Các lộ trình được tạo trong tổ chức này sẽ hiển thị ở đây.",
     "paths_all_enrolled_title": "Bạn đã ghi danh mọi lộ trình",
-    "paths_all_enrolled_description": "Bạn đã tham gia mọi lộ trình đã xuất bản. Tiếp tục học từ Học tập của tôi.",
-    "paths_all_enrolled_action": "Đến Học tập của tôi"
+    "paths_all_enrolled_description": "Bạn đã tham gia mọi lộ trình đã xuất bản. Tìm chúng trong Học tập của tôi, hoặc trong Chứng chỉ khi đã hoàn thành.",
+    "paths_all_enrolled_description_no_certificates": "Bạn đã tham gia mọi lộ trình đã xuất bản. Tìm những lộ trình bạn đang học trong Học tập của tôi.",
+    "paths_all_enrolled_action": "Đến Học tập của tôi",
+    "paths_load_error_title": "Không thể tải lộ trình học tập",
+    "paths_load_error_description": "Đã xảy ra lỗi khi tải lộ trình học tập."
   },
   "exercises": {
     "heading": "Bài tập",
@@ -655,18 +664,11 @@
   },
   "my_learning": {
     "heading": "Học tập của tôi",
-    "progress": "Đang tiến hành",
-    "complete": "Hoàn thành",
     "search": "Tìm kiếm khóa học",
-    "not_in_progress": "Không có khóa học nào đang diễn ra",
-    "any_progress": "Bất kỳ khóa học nào bạn bắt đầu sẽ được hiển thị ở đây",
-    "not_completed": "Không có khóa học nào hoàn thành",
-    "any_course": "Bất kỳ khóa học nào bạn hoàn thành sẽ được hiển thị ở đây",
-    "find_courses": "Tìm khóa học",
     "pending_invites": {
-      "title": "Bạn có lời mời khóa học đang chờ",
       "description": "Hãy chấp nhận để bắt đầu học.",
-      "review": "Xem lời mời"
+      "review": "Xem lời mời",
+      "title": "Bạn có lời mời đang chờ xử lý"
     }
   },
   "certificates": {
@@ -709,8 +711,7 @@
     "enterprise_required": "Tính năng này yêu cầu gói Enterprise.",
     "public_api_required": "Nâng cấp lên Early Adopter hoặc Enterprise để truy cập API công khai.",
     "unlock_field": "Nâng cấp để mở khóa cài đặt này",
-    "webhooks_required": "Nâng cấp lên Early Adopter hoặc Enterprise để sử dụng webhook.",
-    "zapier_required": "Zapier yêu cầu gói Early Adopter hoặc Enterprise."
+    "webhooks_required": "Nâng cấp lên Early Adopter hoặc Enterprise để sử dụng webhook."
   },
   "student_progress": {
     "courses": "Khóa học",
@@ -777,7 +778,8 @@
       "revoke": "Thu hồi lời mời đang chờ xử lý",
       "resend_snackbar_success": "Đã gửi email mời",
       "resend_snackbar_email_failed": "Lời mời đã được gia hạn nhưng không thể gửi email",
-      "revoke_snackbar_success": "Đã thu hồi lời mời đang chờ xử lý"
+      "revoke_snackbar_success": "Đã thu hồi lời mời đang chờ xử lý",
+      "revoke_course_snackbar_success": "Đã thu hồi quyền truy cập khóa học"
     },
     "assign": {
       "title": "Chỉ định cho các khóa học",
@@ -838,7 +840,9 @@
         "duplicate_in_file": "Trùng lặp trong tệp",
         "over_seat_limit": "Không còn chỗ trống",
         "missing_email": "Không có email",
-        "is_staff": "Nhân viên, không phải học viên"
+        "is_staff": "Nhân viên, không phải học viên",
+        "archived": "thành viên đã lưu trữ",
+        "already_invited": "Đã được mời"
       },
       "submit_count": "Nhập {count} học viên",
       "result_heading": "{count} học viên đã được nhập",
@@ -1318,7 +1322,8 @@
           "members_only": "Chỉ thành viên của tổ chức này mới có thể đăng ký. Hãy yêu cầu quản trị viên gửi lời mời.",
           "invite_restricted_email": "Lời mời này được gửi đến {inviteEmail}, nhưng bạn đang đăng nhập với {currentEmail}. Hãy đăng xuất và tiếp tục với email được mời.",
           "invite_restricted": "Lời mời này chỉ dành cho một tài khoản khác. Hãy đăng xuất và tiếp tục với tài khoản được mời.",
-          "switch_account": "Đăng xuất và đổi tài khoản"
+          "switch_account": "Đăng xuất và đổi tài khoản",
+          "invite_replaced": "Lời mời này đã được thay thế. Kiểm tra email mới nhất của bạn."
         },
         "pricing_section": {
           "free": "miễn phí",
@@ -1395,10 +1400,8 @@
           "header_form": {
             "title": "Tiêu đề",
             "description": "Mô tả",
-            "short_video": "Video ngắn",
             "replace_cover": "Thay thế ảnh bìa",
             "replace": "Thay thế",
-            "helper": "Nhập liên kết tới video youtube",
             "remove": "Xóa",
             "no_cover": "Chưa đặt ảnh bìa"
           },
@@ -1446,8 +1449,6 @@
         "unlocked_certificate": "Xin chúc mừng! 🎉 chứng chỉ của bạn đã sẵn sàng",
         "unlocked_certificate_subtitle": "Bạn đã hoàn thành khóa học này và sự cống hiến của bạn là điều hiển nhiên. Tải xuống chứng chỉ và chia sẻ với mạng của bạn như một bằng chứng về kỹ năng mới có được của bạn",
         "locked_certificate": "Chứng chỉ không có sẵn",
-        "instructor_unlock": "Người hướng dẫn của bạn cần mở khóa chứng chỉ của bạn.",
-        "contact_instructor": "Nếu bạn cần chứng chỉ của mình, vui lòng liên hệ với người hướng dẫn của bạn.",
         "download_certificate": "Tải xuống chứng chỉ",
         "complete_to_download_title": "Khóa học chưa hoàn thành 😔",
         "complete_to_download_subtitle": "Chứng chỉ của bạn sẽ có sau khi bạn hoàn thành tất cả bài học và bài tập trong khóa học này",
@@ -1519,7 +1520,28 @@
         },
         "revoked_title": "Chứng chỉ đã bị thu hồi",
         "revoked_message": "{org} đã thu hồi chứng chỉ này. Chứng chỉ không thể tải xuống nữa và trang công khai của nó hiển thị là đã bị thu hồi.",
-        "expired_message": "Chứng chỉ này đã hết hạn. Bạn vẫn có thể tải xuống. Hoàn tất gia hạn để nhận chứng chỉ mới với mã mới."
+        "expired_message": "Chứng chỉ này đã hết hạn. Bạn vẫn có thể tải xuống. Hoàn tất gia hạn để nhận chứng chỉ mới với mã mới.",
+        "request_description": "Chứng chỉ của khóa học này chưa có sẵn. Hãy gửi yêu cầu và chúng tôi sẽ báo cho giảng viên của bạn.",
+        "request_button": "Yêu cầu chứng chỉ",
+        "requested_button": "Đã yêu cầu",
+        "requested_description": "Bạn đã yêu cầu chứng chỉ này. Giảng viên của bạn đã được thông báo.",
+        "request_success": "Đã gửi yêu cầu chứng chỉ. Giảng viên của bạn đã được thông báo.",
+        "request_error": "Không thể gửi yêu cầu chứng chỉ. Vui lòng thử lại.",
+        "requests_load_error": "Không thể tải các yêu cầu chứng chỉ.",
+        "requests": {
+          "title": "Yêu cầu chứng chỉ",
+          "description": "Học viên đã yêu cầu chứng chỉ của khóa học này khi chứng chỉ chưa khả dụng.",
+          "view": "Xem yêu cầu",
+          "count": "{count} yêu cầu chứng chỉ",
+          "empty": "Chưa có học viên nào yêu cầu chứng chỉ.",
+          "reason_plan": "Gói miễn phí",
+          "reason_disabled": "Chứng chỉ đang tắt",
+          "columns": {
+            "student": "Học viên",
+            "reason": "Lý do",
+            "requested": "Thời gian yêu cầu"
+          }
+        }
       },
       "people": {
         "title": "mọi người",
@@ -1692,6 +1714,15 @@
             "custom": "tùy chỉnh"
           },
           "student_limit_reached": "Bạn đã đạt đến giới hạn sinh viên trong kế hoạch của mình. Nâng cấp để mời thêm sinh viên.",
+          "revoke_course_access": "Thu hồi quyền truy cập khóa học này",
+          "outcomes": {
+            "title": "Kết quả",
+            "enrolled": "Đã thêm vào khóa học",
+            "already_enrolled": "Đã tham gia khóa học này",
+            "invited": "Được mời",
+            "archived": "Thành viên đã lưu trữ",
+            "not_found": "Không tìm thấy thành viên"
+          },
           "members_added": "{count, plural, other {Đã thêm # thành viên thành công}}",
           "path_only_notice_title": "Học viên tham gia qua lộ trình học tập",
           "path_only_notice_description": "Khóa học này chỉ có thể đăng ký thông qua lộ trình học tập, nên không thể mời học viên tại đây. Bạn vẫn có thể mời gia sư bên dưới. Để cấp quyền truy cập cho học viên, hãy gán lộ trình học tập chứa khóa học — hoặc tắt 'Chỉ đăng ký qua Lộ trình học tập' trong cài đặt khóa học."
@@ -1720,11 +1751,15 @@
           "progress": "Tiến độ",
           "in_progress": "Đang tiến hành",
           "completed": "Đã hoàn thành",
+          "invited": "Được mời",
           "certificate": "Giấy chứng nhận",
           "earned": "kiếm được",
           "not_earned": "Không kiếm được",
           "no_login_since": "Không đăng nhập kể từ đó",
-          "joined_within": "Đã tham gia bên trong"
+          "joined_within": "Đã tham gia bên trong",
+          "status": "Trạng thái",
+          "all_statuses": "Tất cả",
+          "joined": "Đã tham gia"
         },
         "source": "Nguồn",
         "source_filter_all": "Tất cả nguồn",
@@ -2846,7 +2881,16 @@
               "alt_placeholder": "Mô tả hình ảnh cho người học sử dụng công nghệ hỗ trợ.",
               "fit": "Phù hợp",
               "fit_cover": "Đổ đầy",
-              "fit_contain": "Phù hợp"
+              "fit_contain": "Phù hợp",
+              "fit_natural": "Kích thước ban đầu",
+              "enlarge": "Bấm vào để phóng to",
+              "lightbox": {
+                "close": "Đóng",
+                "zoom_in": "Phóng to",
+                "zoom_out": "Thu nhỏ",
+                "previous": "Hình ảnh trước đó",
+                "next": "Hình ảnh tiếp theo"
+              }
             },
             "html": {
               "dialog_title": "Thêm HTML",
@@ -3085,7 +3129,8 @@
                 "body_2": "Mô tả điều gì diễn ra ở bước này của quy trình.",
                 "heading_3": "Áp dụng vào thực tế",
                 "body_3": "Cho thấy người học áp dụng những gì họ vừa xem như thế nào."
-              }
+              },
+              "step_count": "Bước {current} / {total}"
             },
             "all_blocks": "Tất cả khối",
             "search_blocks": "Tìm khối",
@@ -3330,6 +3375,9 @@
           "teacher_summary": "{required} bắt buộc · {optional} tùy chọn"
         },
         "content_progression_locked_description_activity": "Gói này sẽ được mở khóa sau khi bạn hoàn thành mục yêu cầu trước đó trong khóa học.",
+        "content_path_locked_title": "Hoàn thành khóa học trước đó trước",
+        "content_path_locked_description": "Khóa học này sẽ mở khóa sau khi bạn hoàn thành các khóa học trước nó trong “{path}”.",
+        "content_path_locked_description_named": "Hãy hoàn thành “{title}” trong “{path}” trước. Khóa học này sẽ mở khóa sau khi bạn hoàn thành tất cả các khóa học trước nó.",
         "activities": {
           "not_available_title": "Gói chưa khả dụng",
           "not_available_description": "Gói SCORM này vẫn đang được thiết lập. Vui lòng quay lại sau.",
@@ -3813,7 +3861,17 @@
       "compliance": {
         "title": "Tuân thủ",
         "due_date": "Hạn",
-        "valid_until": "Có hiệu lực cho đến khi"
+        "valid_until": "Có hiệu lực cho đến khi",
+        "line": {
+          "due": "Hạn {date}",
+          "valid_until": "Có hiệu lực đến {date}",
+          "days_left": "{count, plural, other {Còn # ngày}}",
+          "was_due": "Đã đến hạn vào {date}",
+          "grace_ends": "thời gian gia hạn kết thúc {date}",
+          "overdue_since": "Quá hạn từ {date}",
+          "waived": "Được miễn",
+          "waived_was_due": "Được miễn · đã đến hạn vào {date}"
+        }
       },
       "progress": {
         "title": "Tiến độ của bạn",
@@ -3827,7 +3885,17 @@
         "previous": "Trước",
         "next": "Tiếp"
       },
-      "back_to_path": "Quay lại lộ trình"
+      "back_to_path": "Quay lại lộ trình",
+      "back_to_cohort": "Quay lại nhóm học tập",
+      "identity": {
+        "label": "Khóa học",
+        "lessons": "{count, plural, other {# bài học}}",
+        "exercises": "{count, plural, other {# bài tập}}",
+        "activities": "{count, plural, other {# hoạt động}}",
+        "back_to_list": "Tất cả khóa học",
+        "switch": "Chuyển khóa học",
+        "search": "Tìm khóa học"
+      }
     },
     "navItems": {
       "nav_news_feed": "Nguồn cấp tin tức",
@@ -3956,6 +4024,12 @@
       "header": "Không tìm thấy khóa học",
       "body": "Khóa học bạn đang tìm không tồn tại hoặc có thể đã bị xóa.",
       "button": "Về trang chủ"
+    },
+    "load_failed": {
+      "header": "Không thể tải khóa học này",
+      "body": "Đã xảy ra lỗi khi tải khóa học này. Vui lòng thử lại.",
+      "rate_limited_body": "Đã gửi quá nhiều yêu cầu trong thời gian ngắn. Bạn có thể thử lại khi hết thời gian chờ.",
+      "retry": "Thử lại"
     }
   },
   "courses": {
@@ -4450,8 +4524,6 @@
     "analytics": "Phân tích",
     "compliance": "Tuân thủ",
     "cohorts": "Nhóm học tập",
-    "exit_course": "Thoát khóa học này",
-    "exit_cohort": "Thoát nhóm học tập này",
     "upgrade_now": "Nâng cấp ngay bây giờ",
     "upgrade_label": "Nâng cấp",
     "upgrade_count": "{studentCount}/{studentLimit}",
@@ -4641,6 +4713,7 @@
       "slot_middle": "giữa",
       "slot_end": "Kết thúc",
       "none_generated_warning": "Chưa có hình thu nhỏ nào được tạo. Hãy thử tạo lại hoặc tải lên một hình ảnh tùy chỉnh.",
+      "none_generated_upload_only": "Ảnh thu nhỏ chỉ được tạo cho video đã tải lên. Hãy tải lên ảnh tùy chỉnh thay thế.",
       "upload_custom": "Tải hình thu nhỏ tùy chỉnh lên",
       "custom_selected_hint": "Tải lên tùy chỉnh sẽ được lưu khi bạn lưu lựa chọn của mình.",
       "custom_preview_alt": "Xem trước hình thu nhỏ tùy chỉnh",
@@ -4940,7 +5013,9 @@
           "links": "Liên kết",
           "links_desc": "Khối liên kết bên ngoài tùy chọn (trung tâm trợ giúp, cộng đồng, hội thảo trên web) được hiển thị sau các khóa học.",
           "courses": "Các khóa học",
-          "courses_desc": "Kéo để thiết lập thứ tự các khóa học đã xuất bản trên trang chủ."
+          "courses_desc": "Kéo để thiết lập thứ tự các khóa học đã xuất bản trên trang chủ.",
+          "learning_paths": "Lộ trình học",
+          "learning_paths_desc": "Chọn tối đa bốn lộ trình học đã xuất bản để hiển thị đầu tiên trên trang chủ và kéo để sắp xếp thứ tự. Các lộ trình còn lại hiển thị sau, mới nhất trước."
         },
         "links": {
           "toggle": "Hiển thị phần liên kết",
@@ -4990,6 +5065,17 @@
           "search_placeholder": "Tìm khóa học...",
           "featured_toggle": "Hiển thị khóa học nổi bật",
           "featured_toggle_desc": "Làm nổi bật khóa học đầu tiên của bạn trong một khối lớn. Tắt để hiển thị khóa học này cùng với các khóa học khác."
+        },
+        "learning_paths": {
+          "drag_hint": "Kéo để sắp xếp lại các lộ trình học hiển thị trên trang chủ của bạn.",
+          "empty": "Chưa chọn lộ trình học nào. Các lộ trình đã xuất bản mới nhất của bạn sẽ được hiển thị.",
+          "load_failed": "Không thể tải lộ trình học.",
+          "add_button": "Thêm",
+          "popover_title": "Chọn lộ trình học",
+          "popover_empty": "Không có lộ trình học đã xuất bản.",
+          "search_no_results": "Không có lộ trình học nào khớp với tìm kiếm.",
+          "search_placeholder": "Tìm lộ trình học...",
+          "remove": "Xóa {name}"
         }
       },
       "content": {
@@ -5487,7 +5573,7 @@
         "newsfeedPost": "Bài đăng trên nguồn cấp tin tức của khóa học"
       },
       "descriptions": {
-        "studentCourseInvite": "Được gửi khi bạn mời ai đó tham gia một khóa học.",
+        "studentCourseInvite": "Không còn gửi nữa; lời mời qua email dùng Lời mời tổ chức.",
         "studentOrgInvite": "Được gửi khi bạn mời ai đó vào tổ chức của mình.",
         "studentCourseWelcome": "Được gửi khi một sinh viên nhận được quyền truy cập vào một khóa học.",
         "studentCohortWelcome": "Được gửi khi một học sinh nhận được quyền truy cập vào một nhóm.",
@@ -5970,22 +6056,32 @@
       "join_failed": "Không thể tham gia tổ chức",
       "joined": "Đã tham gia tổ chức"
     },
-    "course": {
+    "invitations": {
       "modal": {
-        "title": "Bạn đã được mời tham gia một khóa học",
-        "description": "Chấp nhận lời mời để thêm khóa học vào quá trình học của bạn.",
-        "accept": "Chấp nhận",
-        "later": "Để sau"
+        "title": "Bạn đã được mời",
+        "description": "Tham gia học viện để chấp nhận các khóa học và nhóm của học viện."
       },
+      "join_org": "Tham gia {orgName}",
+      "joined_button": "Đã tham gia",
+      "later": "Để sau",
+      "pending_courses": "Bạn đã được mời tham gia các khóa học tại {orgName}.",
+      "courses_count": "{count} khóa học",
+      "untitled_course": "Khóa học chưa có tiêu đề",
+      "joined_title": "Xong! Bắt đầu học:",
       "messages": {
-        "joined": "Bạn đã tham gia khóa học.",
-        "join_failed": "Không thể chấp nhận lời mời. Vui lòng thử lại."
-      }
+        "joined": "Bạn đã tham gia học viện.",
+        "join_failed": "Không thể tham gia học viện. Vui lòng thử lại.",
+        "refresh_failed": "Bạn đã tham gia, nhưng trang này không thể cập nhật. Hãy tải lại để xem học viện mới của bạn."
+      },
+      "invitation_team": "Bạn đã được mời tham gia {orgName} với tư cách là {role}.",
+      "verify_to_accept": "Xác minh địa chỉ email của bạn để chấp nhận lời mời này.",
+      "send_verification": "Gửi email xác minh",
+      "verification_sent": "Đã gửi email xác minh",
+      "untitled_cohort": "Nhóm thuần tập không có tiêu đề"
     }
   },
   "automation": {
     "title": "Tự động hóa",
-    "subtitle": "Kết nối các máy khách MCP ngay bây giờ, với Zapier và API công khai trên cùng một hệ thống khóa trong phạm vi tổ chức.",
     "coming_soon": "Sắp có",
     "read_docs": "Đọc tài liệu",
     "mcp": {
@@ -6105,589 +6201,14 @@
         "title": "Zapier có sẵn trên ClassroomIO Cloud",
         "description": "Trên bản cài đặt tự lưu trữ (self-hosted), hãy sử dụng Webhooks với trigger Webhooks by Zapier và khóa API cho các hành động."
       },
-      "catalog": {
-        "categories": {
-          "all": "Tất cả",
-          "crm": "CRM",
-          "marketing": "Tiếp thị",
-          "communication": "Giao tiếp",
-          "customer-support": "Hỗ trợ khách hàng",
-          "sales": "bán hàng",
-          "productivity": "Năng suất",
-          "forms": "Biểu mẫu & khảo sát",
-          "analytics": "Phân tích",
-          "community": "Cộng đồng"
-        }
-      },
-      "app_sheet": {
-        "title": "ClassroomIO + {app}",
-        "create_zap": "Tạo một {app} Zap"
-      },
-      "catalog_triggers": {
-        "new_course_enrollment": {
-          "label": "Đăng ký khóa học mới"
-        },
-        "course_member_removed": {
-          "label": "Học viên bị xóa khỏi khóa học"
-        },
-        "course_completed": {
-          "label": "Khóa học đã hoàn thành"
-        },
-        "new_certificate": {
-          "label": "Chứng chỉ mới"
-        },
-        "new_submission": {
-          "label": "Bài nộp bài tập mới"
-        },
-        "submission_status_changed": {
-          "label": "Trạng thái bài nộp đã thay đổi"
-        },
-        "lesson_completed": {
-          "label": "Bài học đã hoàn thành"
-        },
-        "course_invite_accepted": {
-          "label": "Lời mời tham gia khóa học đã được chấp nhận"
-        },
-        "new_payment_request": {
-          "label": "Yêu cầu thanh toán mới"
-        },
-        "new_organization_member": {
-          "label": "Thành viên tổ chức mới"
-        },
-        "compliance_status_changed": {
-          "label": "Trạng thái tuân thủ đã thay đổi"
-        },
-        "course_published": {
-          "label": "Khóa học đã được xuất bản"
-        },
-        "live_session_scheduled": {
-          "label": "Phiên học trực tiếp đã được lên lịch"
-        },
-        "new_cohort_member": {
-          "label": "Thành viên nhóm mới"
-        }
-      },
-      "catalog_actions": {
-        "enroll_student": {
-          "label": "Ghi danh học viên vào khóa học"
-        },
-        "add_student": {
-          "label": "Thêm học viên vào tổ chức"
-        },
-        "update_student": {
-          "label": "Cập nhật thông tin học viên"
-        },
-        "remove_student": {
-          "label": "Xóa học viên khỏi tổ chức"
-        },
-        "remove_course_member": {
-          "label": "Xóa học viên khỏi khóa học"
-        },
-        "send_course_invite": {
-          "label": "Gửi lời mời tham gia khóa học"
-        },
-        "revoke_course_invite": {
-          "label": "Thu hồi lời mời tham gia khóa học"
-        },
-        "reset_course_progress": {
-          "label": "Đặt lại tiến trình khóa học của học viên"
-        },
-        "mark_lesson_complete": {
-          "label": "Đánh dấu bài học đã hoàn thành"
-        },
-        "add_cohort_member": {
-          "label": "Thêm học viên vào nhóm"
-        },
-        "post_cohort_announcement": {
-          "label": "Đăng lên bảng tin của nhóm"
-        }
-      },
-      "apps": {
-        "hubspot": {
-          "description": "Nền tảng CRM và khách hàng"
-        },
-        "salesforce": {
-          "description": "CRM dành cho đội ngũ bán hàng và dịch vụ"
-        },
-        "mailchimp": {
-          "description": "Tiếp thị qua email và đối tượng người xem"
-        },
-        "customerio": {
-          "description": "Chiến dịch nhắn tin và vòng đời khách hàng"
-        },
-        "slack": {
-          "description": "Giao tiếp nhóm và cộng tác"
-        },
-        "teams": {
-          "description": "Trò chuyện và các kênh cho tổ chức của bạn"
-        },
-        "google_meet": {
-          "description": "Cuộc họp video trong Google Workspace"
-        },
-        "zoom": {
-          "description": "Họp video và hội thảo trực tuyến"
-        },
-        "zendesk": {
-          "description": "Hỗ trợ khách hàng và xử lý yêu cầu"
-        },
-        "intercom": {
-          "description": "Nền tảng nhắn tin khách hàng"
-        },
-        "calendly": {
-          "description": "Liên kết lên lịch và đặt lịch hẹn"
-        },
-        "calcom": {
-          "description": "Liên kết đặt lịch và hẹn mã nguồn mở"
-        },
-        "sheets": {
-          "description": "Bảng tính và quản lý dữ liệu"
-        },
-        "notion": {
-          "description": "Tài liệu, wiki và ghi chú dự án"
-        },
-        "confluence": {
-          "description": "Tài liệu và wiki cho các nhóm kỹ thuật"
-        },
-        "typeform": {
-          "description": "Biểu mẫu và khảo sát"
-        },
-        "jotform": {
-          "description": "Biểu mẫu và khảo sát"
-        },
-        "pendo": {
-          "description": "Tiếp nhận kỹ thuật số và sử dụng sản phẩm"
-        },
-        "mixpanel": {
-          "description": "Phân tích sản phẩm và phễu chuyển đổi"
-        },
-        "circle": {
-          "description": "Không gian cộng đồng và thảo luận"
-        }
-      },
-      "directory": {
-        "title": "Thư mục ứng dụng",
-        "subtitle": "Duyệt qua các ứng dụng bạn có thể kết nối với ClassroomIO thông qua Zapier.",
-        "create_zap": "Tạo Zap trong Zapier",
-        "back": "Quay lại Zaps",
-        "search_placeholder": "Tìm kiếm ứng dụng…",
-        "filters_title": "Bộ lọc",
-        "categories": "Danh mục",
-        "all_apps": "Tất cả ứng dụng",
-        "count": {
-          "all": "{count} ứng dụng",
-          "one": "1 ứng dụng",
-          "all_matching": "{count} ứng dụng phù hợp với “{query}”",
-          "one_matching": "1 ứng dụng phù hợp với “{query}”"
-        },
-        "empty": {
-          "title": "Không có ứng dụng nào phù hợp với tìm kiếm của bạn",
-          "description": "Hãy thử một tên khác hoặc duyệt qua mọi ứng dụng mà Zapier kết nối với ClassroomIO.",
-          "search_zapier": "Tìm kiếm ở Zapier"
-        },
-        "end": {
-          "title": "Đó là mọi ứng dụng chúng tôi đã chọn",
-          "description": "Zapier kết nối ClassroomIO với hàng nghìn người khác.",
-          "cta": "Tiếp tục ở Zapier"
-        }
-      },
       "page_title": "Zap",
       "zaps_empty": {
         "title": "Zapier chưa được kết nối"
       },
-      "invite": {
-        "title": "Kết nối ClassroomIO với Zapier",
-        "description": "Zapier cần bạn chấp nhận lời mời ClassroomIO một lần trước khi bạn có thể tạo Zaps.",
-        "step_1_title": "Chấp nhận lời mời ClassroomIO trên Zapier",
-        "step_1_description": "Zapier yêu cầu bạn chấp nhận một lần. Sau đó, ClassroomIO xuất hiện trong tài khoản Zapier của bạn.",
-        "step_1_button": "Mở lời mời trên Zapier",
-        "step_2_title": "Tiếp tục với Zap của bạn",
-        "step_2_description": "Zap của bạn sẽ mở trong một tab mới. Không có gì chạy cho đến khi bạn bật nó lên.",
-        "step_2_button": "Tiếp tục đến Zapier",
-        "already_accepted": "Tôi đã chấp nhận rồi",
-        "note": "ClassroomIO hiện chỉ dành cho người được mời trên Zapier. Chấp nhận lời mời một lần trước khi xây dựng Zap đầu tiên của bạn.",
-        "step_done": "Xong"
-      },
-      "recipes": {
-        "tabs_out": "Từ ClassroomIO",
-        "tabs_in": "Vào ClassroomIO",
-        "sentence_out": "Khi {trigger} trong ClassroomIO, {action} trong {app}.",
-        "sentence_in": "Khi {trigger} trong {app}, {action} trong ClassroomIO.",
-        "hubspot_deal_stage_enroll": {
-          "title": "Đăng ký khách hàng mới tham gia giới thiệu khi thỏa thuận đạt đến một giai đoạn"
-        },
-        "hubspot_list_enroll": {
-          "title": "Đăng ký liên hệ khi họ tham gia danh sách HubSpot"
-        },
-        "hubspot_form_invite": {
-          "title": "Mời biểu mẫu đăng ký tham gia khóa học"
-        },
-        "hubspot_completed_contact": {
-          "title": "Cập nhật liên hệ khi họ hoàn thành khóa học"
-        },
-        "hubspot_certificate_list": {
-          "title": "Thêm người học được chứng nhận vào danh sách HubSpot"
-        },
-        "hubspot_compliance_task": {
-          "title": "Tạo nhiệm vụ tiếp theo khi việc đào tạo trở nên quá hạn"
-        },
-        "salesforce_certificate_record": {
-          "title": "Ghi lại từng chứng chỉ trong Salesforce"
-        },
-        "salesforce_completed_contact": {
-          "title": "Cập nhật liên hệ khi họ hoàn thành khóa học"
-        },
-        "salesforce_payment_lead": {
-          "title": "Tạo khách hàng tiềm năng cho mỗi yêu cầu thanh toán"
-        },
-        "salesforce_contact_enroll": {
-          "title": "Đăng ký các liên hệ mới trong quá trình giới thiệu"
-        },
-        "salesforce_opportunity_enroll": {
-          "title": "Ghi danh khách hàng khi cơ hội kết thúc"
-        },
-        "mailchimp_enrollment_subscriber": {
-          "title": "Thêm lượt đăng ký mới vào đối tượng"
-        },
-        "mailchimp_completed_tag": {
-          "title": "Gắn thẻ những người đăng ký đã hoàn thành khóa học"
-        },
-        "mailchimp_removed_untag": {
-          "title": "Xóa thẻ khóa học khi học sinh rời đi"
-        },
-        "mailchimp_subscriber_student": {
-          "title": "Thêm người đăng ký mới là sinh viên"
-        },
-        "mailchimp_tag_enroll": {
-          "title": "Đăng ký người đăng ký khi họ nhận được thẻ"
-        },
-        "customerio_completed_event": {
-          "title": "Gửi kết quả hoàn thành khóa học dưới dạng sự kiện"
-        },
-        "customerio_enrollment_person": {
-          "title": "Tạo hoặc cập nhật người đó khi họ đăng ký"
-        },
-        "customerio_certificate_event": {
-          "title": "Gửi chứng chỉ dưới dạng sự kiện"
-        },
-        "customerio_compliance_event": {
-          "title": "Bắt đầu các chiến dịch nhắc nhở khi đào tạo quá hạn"
-        },
-        "customerio_lesson_event": {
-          "title": "Gửi tiến độ bài học dưới dạng sự kiện"
-        },
-        "slack_completed_channel": {
-          "title": "Đăng lên kênh khi khóa học hoàn thành"
-        },
-        "slack_submission_dm": {
-          "title": "Nhắn tin cho gia sư khi học sinh nộp bài tập"
-        },
-        "slack_payment_channel": {
-          "title": "Thông báo cho nhóm về yêu cầu thanh toán"
-        },
-        "slack_compliance_channel": {
-          "title": "Gắn cờ đào tạo quá hạn trong một kênh"
-        },
-        "slack_certificate_channel": {
-          "title": "Kỷ niệm các chứng chỉ mới"
-        },
-        "slack_member_enroll": {
-          "title": "Đăng ký thành viên không gian làm việc mới để giới thiệu"
-        },
-        "teams_completed_channel": {
-          "title": "Đăng lên kênh khi khóa học hoàn thành"
-        },
-        "teams_submission_chat": {
-          "title": "Nhắn tin cho gia sư khi học sinh nộp bài tập"
-        },
-        "teams_compliance_channel": {
-          "title": "Gắn cờ đào tạo quá hạn trong một kênh"
-        },
-        "teams_session_channel": {
-          "title": "Thông báo các phiên trực tiếp trong một kênh"
-        },
-        "teams_member_enroll": {
-          "title": "Đăng ký thành viên nhóm mới tham gia hội nhập"
-        },
-        "meet_session_meeting": {
-          "title": "Tạo Meet cho mỗi phiên trực tiếp"
-        },
-        "meet_completed_meeting": {
-          "title": "Đặt cuộc gọi đánh giá khi khóa học hoàn thành"
-        },
-        "zoom_enrollment_registrant": {
-          "title": "Đăng ký sinh viên mới cho hội thảo trên web"
-        },
-        "zoom_cohort_registrant": {
-          "title": "Đăng ký thành viên nhóm cho cuộc họp khởi động"
-        },
-        "zoom_session_meeting": {
-          "title": "Tạo cuộc họp Zoom cho mỗi phiên trực tiếp"
-        },
-        "zoom_registrant_enroll": {
-          "title": "Đăng ký người đăng ký hội thảo trên web trong tài liệu chuẩn bị"
-        },
-        "zoom_joiner_lesson": {
-          "title": "Đánh dấu bài học trực tiếp là hoàn thành khi người học tham gia"
-        },
-        "zendesk_tag_enroll": {
-          "title": "Đăng ký khách hàng khi đại lý gắn thẻ vé của họ"
-        },
-        "zendesk_compliance_ticket": {
-          "title": "Mở một vé khi đào tạo trở nên quá hạn"
-        },
-        "zendesk_payment_ticket": {
-          "title": "Mở một vé cho mỗi yêu cầu thanh toán"
-        },
-        "zendesk_completed_user": {
-          "title": "Ghi lại quá trình đào tạo đã hoàn thành của người dùng Zendesk"
-        },
-        "zendesk_user_enroll": {
-          "title": "Đăng ký người dùng Zendesk mới vào khóa học bắt đầu"
-        },
-        "intercom_completed_message": {
-          "title": "Nhắn tin cho người dùng khi họ hoàn thành khóa học"
-        },
-        "intercom_completed_tag": {
-          "title": "Gắn thẻ người dùng hoàn tất quá trình giới thiệu"
-        },
-        "intercom_lesson_event": {
-          "title": "Gửi tiến độ bài học dưới dạng sự kiện"
-        },
-        "intercom_user_enroll": {
-          "title": "Đăng ký người dùng mới vào quá trình giới thiệu"
-        },
-        "intercom_tag_enroll": {
-          "title": "Đăng ký người dùng khi họ được gắn thẻ"
-        },
-        "calendly_booking_enroll": {
-          "title": "Ghi danh người được mời vào tài liệu chuẩn bị khi họ đăng ký"
-        },
-        "calendly_noshow_invite": {
-          "title": "Gửi một khóa học theo nhịp độ riêng cho những người vắng mặt"
-        },
-        "calendly_form_student": {
-          "title": "Thêm khách hàng tiềm năng biểu mẫu định tuyến với tư cách là sinh viên"
-        },
-        "calendly_cancel_remove": {
-          "title": "Xóa khóa học dự bị khi hủy đặt chỗ"
-        },
-        "calcom_booking_enroll": {
-          "title": "Ghi danh người tham dự vào tài liệu chuẩn bị khi họ đăng ký"
-        },
-        "calcom_cancel_remove": {
-          "title": "Xóa khóa học dự bị khi hủy đặt chỗ"
-        },
-        "calcom_meeting_invite": {
-          "title": "Gửi khóa học tiếp theo sau cuộc gọi"
-        },
-        "sheets_completed_row": {
-          "title": "Đăng nhập hoàn thành trong một trang tính"
-        },
-        "sheets_certificate_row": {
-          "title": "Giữ một sổ đăng ký chứng chỉ"
-        },
-        "sheets_compliance_row": {
-          "title": "Ghi lại các thay đổi tuân thủ"
-        },
-        "sheets_payment_row": {
-          "title": "Theo dõi yêu cầu thanh toán"
-        },
-        "sheets_row_enroll": {
-          "title": "Đăng ký tất cả mọi người được thêm vào một trang tính"
-        },
-        "sheets_row_cohort": {
-          "title": "Thêm mọi người trong trang tính vào nhóm thuần tập"
-        },
-        "notion_completed_item": {
-          "title": "Theo dõi việc hoàn thành trong cơ sở dữ liệu"
-        },
-        "notion_submission_item": {
-          "title": "Xếp hàng gửi bài để xem xét"
-        },
-        "notion_course_page": {
-          "title": "Thêm một trang cho mỗi khóa học mới"
-        },
-        "notion_item_enroll": {
-          "title": "Đăng ký người được thêm vào cơ sở dữ liệu"
-        },
-        "confluence_course_page": {
-          "title": "Tạo một trang khi một khóa học được xuất bản"
-        },
-        "confluence_session_page": {
-          "title": "Tạo trang chương trình nghị sự cho mỗi phiên trực tiếp"
-        },
-        "confluence_page_announce": {
-          "title": "Thông báo tài liệu mới cho một nhóm thuần tập"
-        },
-        "typeform_entry_enroll": {
-          "title": "Ghi danh người trả lời vào một khóa học"
-        },
-        "typeform_entry_cohort": {
-          "title": "Thêm ứng viên vào nhóm thuần tập"
-        },
-        "typeform_entry_student": {
-          "title": "Thêm người trả lời là sinh viên"
-        },
-        "jotform_submission_enroll": {
-          "title": "Ghi danh những người gửi biểu mẫu"
-        },
-        "jotform_completed_form": {
-          "title": "Gửi mẫu phản hồi khi hoàn thành khóa học"
-        },
-        "jotform_submission_student": {
-          "title": "Thêm những người gửi biểu mẫu với tư cách là sinh viên"
-        },
-        "pendo_status_enroll": {
-          "title": "Đăng ký người yêu cầu vào một khóa học khi yêu cầu của họ được gửi đi"
-        },
-        "pendo_status_announce": {
-          "title": "Thông báo các yêu cầu đã chuyển đến một nhóm thuần tập"
-        },
-        "mixpanel_completed_event": {
-          "title": "Theo dõi việc hoàn thành khóa học"
-        },
-        "mixpanel_enrollment_event": {
-          "title": "Theo dõi tuyển sinh"
-        },
-        "mixpanel_lesson_event": {
-          "title": "Theo dõi tiến độ bài học"
-        },
-        "mixpanel_certificate_profile": {
-          "title": "Đánh dấu người dùng được chứng nhận trên hồ sơ của họ"
-        },
-        "circle_member_enroll": {
-          "title": "Đăng ký thành viên cộng đồng mới vào khóa học chào mừng"
-        },
-        "circle_certificate_space": {
-          "title": "Mở khóa không gian khi người học đạt được chứng chỉ"
-        },
-        "circle_completed_tag": {
-          "title": "Tag thành viên đã hoàn thành khóa học"
-        },
-        "circle_cohort_group": {
-          "title": "Cấp cho các thành viên trong nhóm quyền truy cập vào một nhóm không gian"
-        },
-        "circle_removed_student": {
-          "title": "Loại bỏ những sinh viên rời khỏi cộng đồng"
-        },
-        "use_zap": "Sử dụng Zap",
-        "ways_to_use": "{count} cách sử dụng"
-      },
-      "partner_steps": {
-        "hubspot": {
-          "add_to_list_v3": "Thêm liên hệ vào danh sách",
-          "create_engagement": "Tạo sự tương tác",
-          "form_submission_resthook_v3": "Gửi biểu mẫu mới",
-          "new_contact_in_list_resthook_v3": "Liên hệ mới trong danh sách",
-          "updated_deal_stage": "Giai đoạn giao dịch được cập nhật",
-          "upsert_contact": "Tạo hoặc cập nhật liên hệ"
-        },
-        "salesforce": {
-          "create_lead": "Tạo khách hàng tiềm năng",
-          "create_record": "Tạo bản ghi",
-          "new_contact": "Liên hệ mới",
-          "update_contact": "Cập nhật liên hệ",
-          "updated_field_on_record": "Trường đã cập nhật trên bản ghi"
-        },
-        "mailchimp": {
-          "memberCreate": "Thêm/Cập nhật người đăng ký",
-          "new_member": "Người đăng ký mới",
-          "remove_tag": "Xóa người đăng ký khỏi thẻ",
-          "subscriber_segment": "Thêm người đăng ký vào thẻ",
-          "subscriber_tag": "Người đăng ký mới trong Phân đoạn hoặc Thẻ"
-        },
-        "customerio": {
-          "create_customer": "Tạo hoặc cập nhật một người",
-          "track_event": "Tạo sự kiện"
-        },
-        "slack": {
-          "channel_message": "Gửi tin nhắn kênh",
-          "direct_message": "Gửi tin nhắn trực tiếp",
-          "team_join": "Người dùng mới"
-        },
-        "teams": {
-          "member": "Thành viên nhóm mới",
-          "send_channel_message_from_user": "Gửi tin nhắn kênh",
-          "send_chat_message": "Gửi tin nhắn trò chuyện"
-        },
-        "google_meet": {
-          "schedule_meeting": "Lên lịch một cuộc họp"
-        },
-        "zoom": {
-          "create_meeting": "Tạo cuộc họp",
-          "create_meeting_registrant": "Tạo người đăng ký cuộc họp",
-          "create_registrant": "Tạo người đăng ký hội thảo trên web",
-          "new_joiner": "Người tham gia mới đã tham gia hội thảo hoặc cuộc họp trên web",
-          "new_registrant": "Người đăng ký hội thảo trực tuyến mới"
-        },
-        "zendesk": {
-          "new_tag_ticket": "Thẻ mới được thêm vào vé",
-          "ticket": "Tạo vé",
-          "update_user": "Cập nhật người dùng",
-          "user_v2": "Người dùng mới"
-        },
-        "intercom": {
-          "add_tag_to_contact": "Thêm thẻ vào liên hệ",
-          "create_data_event": "Tạo sự kiện dữ liệu",
-          "new_user_created": "Người dùng mới",
-          "send_message_to_contact": "Gửi tin nhắn đến liên hệ",
-          "user_tag": "Thẻ đã được thêm vào người dùng"
-        },
-        "calendly": {
-          "invitee_canceled": "Người được mời đã bị hủy",
-          "invitee_created": "Người được mời đã được tạo hoặc lên lịch lại",
-          "invitee_no_show_created": "Người được mời vắng mặt đã được tạo",
-          "routing_form_submission": "Gửi biểu mẫu định tuyến mới"
-        },
-        "calcom": {
-          "booking_cancelled": "Đặt chỗ đã bị hủy",
-          "booking_created": "Đã tạo đặt chỗ",
-          "meeting_ended": "Cuộc họp đã kết thúc"
-        },
-        "sheets": {
-          "add_row": "Tạo hàng bảng tính",
-          "new_row_notify_hook": "Hàng bảng tính mới"
-        },
-        "notion": {
-          "create_database_item": "Tạo mục nguồn dữ liệu",
-          "create_page": "Tạo trang",
-          "new_data_source_item": "Mục nguồn dữ liệu mới"
-        },
-        "confluence": {
-          "pageCreate": "Tạo Trang hoặc Bài đăng trên Blog",
-          "pageList": "Trang mới hoặc bài đăng trên blog"
-        },
-        "typeform": {
-          "entries_resthook_v2": "Mục mới"
-        },
-        "jotform": {
-          "assign_prefilled_form": "Chỉ định biểu mẫu điền sẵn",
-          "new_submission": "Đệ trình mới"
-        },
-        "pendo": {
-          "feature_status_changed": "Trạng thái yêu cầu đã thay đổi"
-        },
-        "mixpanel": {
-          "engage": "Tạo hoặc cập nhật hồ sơ",
-          "track": "Theo dõi sự kiện"
-        },
-        "circle": {
-          "add_space_group_member": "Thêm thành viên vào nhóm không gian",
-          "add_space_member": "Thêm thành viên vào không gian",
-          "community_member_removed": "Thành viên đã bị xóa",
-          "new_member": "Đã thêm thành viên mới",
-          "tag_members": "Gắn thẻ thành viên"
-        }
-      },
-      "explore_apps": "Khám phá ứng dụng",
       "my_zaps": "Zap của tôi",
-      "see_all_apps": "Xem tất cả ứng dụng",
-      "popular_zaps": "Zap phổ biến",
-      "view_all": "Xem tất cả",
-      "app_page": {
-        "connected": "{organization} được kết nối với Zapier · {access}.",
-        "manage": "Quản lý",
-        "related_apps": "Ứng dụng liên quan"
+      "listing_card": {
+        "title": "Xem ClassroomIO trên Zapier",
+        "description": "Xem mọi trình kích hoạt và hành động, cùng các Zap dựng sẵn cho những ứng dụng bạn dùng."
       },
       "connection": {
         "title": "Kết nối",
@@ -7773,7 +7294,12 @@
         "students": "Sinh viên",
         "pending_invites": "Lời mời đang chờ xử lý",
         "never_logged_in": "Chưa bao giờ đăng nhập"
-      }
+      },
+      "invite_revoked": "Nhóm thuần tập đã bị xóa khỏi lời mời",
+      "resend_invite": "Gửi lại lời mời",
+      "revoke_invite": "Xóa khỏi lời mời",
+      "remove_member": "Xóa khỏi nhóm thuần tập",
+      "invite_new_students_description": "Mời những người mới vào tổ chức của bạn với nhóm thuần tập này trên lời mời của họ. Họ tạo một tài khoản, chấp nhận lời mời và tham gia nhóm cũng như các khóa học của nhóm."
     },
     "courses": {
       "add": "Thêm khóa học",
@@ -7841,7 +7367,15 @@
       "courses": "Khóa học",
       "people": "mọi người",
       "settings": "Cài đặt",
-      "analytics": "Phân tích"
+      "analytics": "Phân tích",
+      "identity": {
+        "label": "Nhóm học tập",
+        "students": "{count, plural, other {# sinh viên}}",
+        "courses": "{count, plural, other {# khóa học}}",
+        "back_to_list": "Tất cả nhóm học tập",
+        "switch": "Chuyển nhóm học tập",
+        "search": "Tìm nhóm học tập"
+      }
     },
     "status": {
       "active": "Đang hoạt động",
@@ -8073,6 +7607,12 @@
       "gallery_options": "Tùy chọn thư viện mẫu",
       "hide_gallery": "Ẩn thư viện",
       "show_gallery": "Hiện thư viện",
+      "hide_coach": {
+        "title": "🎉 Mới! Giờ bạn có thể ẩn thư viện mẫu.",
+        "description": "Chưa cần mẫu lúc này? Ẩn danh sách thư viện bên dưới từ menu này. Bạn có thể hiện lại bất cứ lúc nào.",
+        "close": "Đóng",
+        "hide": "Ẩn"
+      },
       "yours": "Các khóa học của bạn",
       "blank": "Khóa học trống",
       "blank_subtitle": "Bắt đầu lại từ đầu"
@@ -8450,6 +7990,7 @@
       "share_of_enrolled": "{percent} trong số đã đăng ký",
       "share_of_completions": "{percent} số lần hoàn thành",
       "avg_progress_hint": "bài học và bài tập bắt buộc đã hoàn thành / tổng số",
+      "avg_progress_hint_path": "khóa học trong lộ trình đã hoàn thành / tổng số khóa học đã xuất bản, 100% khi hoàn thành lộ trình",
       "avg_score_hint": "qua các bài tập đã thực hiện",
       "overdue_hint": "quá thời hạn của họ, chưa xong",
       "completed_certified": "{percent} của nhóm thuần tập · {count} được chứng nhận",
@@ -9062,10 +8603,6 @@
         "read": "Xem bài nộp và điểm",
         "write": "Chấm bài nộp và quản lý điểm"
       },
-      "cohorts": {
-        "read": "Xem các nhóm học",
-        "write": "Tạo và quản lý nhóm học"
-      },
       "audience": {
         "read": "Xem đối tượng của bạn",
         "write": "Thêm và quản lý đối tượng của bạn"
@@ -9097,6 +8634,14 @@
       "data_pii": {
         "read": "Đọc tên và email của mọi người trong không gian làm việc qua truy vấn dữ liệu",
         "write": "Đọc tên và email của mọi người trong không gian làm việc qua truy vấn dữ liệu"
+      },
+      "learning_paths": {
+        "read": "Xem lộ trình học tập và các thành viên của họ",
+        "write": "Tạo và quản lý lộ trình học tập cũng như các thành viên của họ"
+      },
+      "cohorts": {
+        "read": "Xem các nhóm học và các thành viên của họ",
+        "write": "Tạo và quản lý các nhóm học và các thành viên của họ"
       }
     },
     "connect": {
@@ -9268,7 +8813,9 @@
       "social_proof": "{students} đã ghi danh · {rating} ★ từ {reviews} đánh giá",
       "enroll_with_cost": "Ghi danh · {cost}",
       "series_heading_count": "{count} khóa học trong lộ trình này",
-      "series_course": "Khóa học {index}",
+      "series_course_of": "Khóa học {index}/{total}",
+      "series_start_here": "Bắt đầu tại đây",
+      "series_unlocks_after": "Mở khóa sau khóa học {index}",
       "series_lessons": "{count} bài học",
       "series_outcomes_heading": "Những gì bạn sẽ học",
       "show_outline": "Hiển thị đề cương bài học",
@@ -9294,6 +8841,8 @@
       "next_in_path": "TIẾP THEO TRONG ĐƯỜNG CỦA BẠN",
       "next_course_position": "Khóa học {position}",
       "unlocks_after_finish": "Mở khóa khi bạn hoàn thành khóa học này — còn có {lessons} bài học & {exercises} bài tập.",
+      "unlocks_after_finish_no_count": "Mở khóa khi bạn hoàn thành khóa học này.",
+      "unlocks_after_earlier": "Sẽ mở khóa khi bạn hoàn thành các khóa học trước đó.",
       "locked": "Đã khóa",
       "go_to_course": "Đến khóa học",
       "go_to_next_course": "Đến khóa học tiếp theo",
@@ -9397,14 +8946,23 @@
       "courses_title": "Các khóa học của tôi",
       "course_paths_title": "Các lộ trình khóa học",
       "course_paths_description": "Các khóa học thuộc một lộ trình học tập sẽ hiển thị lộ trình mà chúng thuộc về.",
-      "currently_learning": "Đang học"
+      "currently_learning": "Đang học",
+      "view_completed_courses": "Xem các khóa học đã hoàn thành",
+      "sort_recent": "Hoạt động gần đây",
+      "sort_enrolled": "Ngày đăng ký",
+      "load_error_title": "Không thể tải nội dung học tập của bạn",
+      "load_error_description": "Đã xảy ra lỗi khi tải các khóa học và lộ trình học tập của bạn.",
+      "load_more_error": "Không thể tải thêm mục.",
+      "filter_failed": "Không thể cập nhật danh sách. Vui lòng thử lại.",
+      "retry": "Thử lại"
     },
     "detail": {
       "course_heading": "Các khóa học theo lộ trình",
       "courses_complete": "các khóa học hoàn thành",
       "all_courses_complete": "Tất cả các khóa học đã hoàn thành",
+      "completed_with_unfinished_courses": "Bạn đã hoàn thành đường dẫn này. Các khóa học chưa hoàn thành không thay đổi điều đó.",
       "sequential": "Hoàn thành mỗi khóa học để mở khóa khóa học tiếp theo.",
-      "unlock_hint": "Mỗi khóa học sẽ được mở khóa sau khi bạn hoàn thành tất cả bài học và bài tập trong khóa học trước đó.",
+      "unlock_hint": "Mỗi khóa học sẽ được mở khi bạn hoàn thành tất cả các khóa học trước đó. Khóa học không có nội dung cần hoàn thành được tính là xong khi bạn đến lượt khóa học đó.",
       "unlocks_after": "Mở khóa sau",
       "lessons": "bài học",
       "exercises": "bài tập",
@@ -9445,7 +9003,6 @@
       "empty": "Chưa có khóa học nào — hãy thêm một khóa học để bắt đầu.",
       "drag_hint": "Kéo để sắp xếp lại",
       "sequential_label": "Mở khóa các khóa học theo thứ tự",
-      "sequential_description": "Mỗi khóa học sẽ bị khóa cho đến khi học viên hoàn thành các bài học và bài tập của khóa học trước đó.",
       "course_lessons": "bài học",
       "course_exercises": "bài tập",
       "move_up": "Di chuyển lên",
@@ -9478,7 +9035,7 @@
       "remove": {
         "title": "Xóa sinh viên",
         "title_non_student": "Xóa thành viên",
-        "confirm": "Bạn có chắc chắn muốn xóa {name} khỏi lộ trình học tập này không? Họ sẽ giữ quyền truy cập và tiến bộ khóa học của họ.",
+        "confirm": "Bạn có chắc muốn xóa {name} khỏi lộ trình học tập này không? Họ sẽ mất quyền truy cập khóa học mà lộ trình này cấp, nhưng vẫn giữ tiến độ của mình.",
         "confirm_non_student": "Bạn có chắc muốn xóa {name} khỏi lộ trình này? Người này sẽ mất quyền quản lý lộ trình.",
         "cancel": "Hủy bỏ",
         "yes": "Xóa"
@@ -9543,7 +9100,7 @@
         "subtitle": "Những bài học, bài tập gây cản trở cho học viên nhiều nhất hiện nay.",
         "badge": "{count} bị kẹt",
         "lesson_desc": "{count} {count, plural, =1 {học viên} other {học viên}} đã dừng lại ở bài học này.",
-        "exercise_desc": "{count} {count, plural, =1 {học viên} other {học viên}} đã thực hiện bài tập này được hơn 2 tuần.",
+        "exercise_desc": "{count} {count, plural, =1 {học viên} other {học viên}} đã dừng lại ở bài tập này.",
         "empty": "Hiện tại không có học sinh nào bị mắc kẹt. Tiến bộ lớn!",
         "empty_desc": "Khi học sinh gặp khó khăn, họ sẽ xuất hiện ở đây.",
         "lesson_prefix": "Bài học:",
@@ -9654,7 +9211,7 @@
       },
       "publishing": {
         "legend": "Xuất bản",
-        "desc": "Hiển thị lộ trình học tập này cho học viên. Lộ trình riêng tư không bao giờ xuất hiện trên trang đích của bạn.",
+        "desc": "Hiển thị lộ trình học tập này cho học viên. Lộ trình riêng tư không bao giờ xuất hiện trên trang đích của bạn. Khi chưa được xuất bản, học viên trong lộ trình cũng không thể xem nó. Xuất bản lộ trình cũng sẽ xuất bản các khóa học chưa xuất bản trong đó mà bạn giảng dạy hoặc quản trị. Mẫu khóa học, khóa học tuân thủ không có hạn chót và khóa học trả phí không có liên kết thanh toán vẫn chưa được xuất bản.",
         "published": "Đã xuất bản",
         "unpublished": "Chưa được xuất bản"
       },
@@ -9673,6 +9230,7 @@
     "listing": {
       "title": "Lộ trình học tập",
       "subtitle": "Tạo và quản lý trải nghiệm học tập có cấu trúc nhằm hướng dẫn sinh viên qua nhiều khóa học.",
+      "learn_more": "Tìm hiểu cách lộ trình học tập hoạt động",
       "create_path": "Tạo Lộ Trình Học Tập",
       "load_error_title": "Không tải được lộ trình học tập",
       "load_more": "Tải thêm",
@@ -9730,7 +9288,7 @@
       "empty_title": "Chưa có khóa học nào trong lộ trình học tập này",
       "empty_description": "Thêm các khóa học để hướng dẫn sinh viên theo một trình tự có cấu trúc. Bắt đầu bằng cách nhấp vào nút Thêm.",
       "unlock_rule_title": "Mở khóa các khóa học theo thứ tự",
-      "unlock_rule_desc": "Mỗi khóa học sẽ bị khóa cho đến khi học viên hoàn thành các bài học và bài tập của khóa học trước đó. Tắt tùy chọn này để cho phép bất kỳ thứ tự nào.",
+      "unlock_rule_desc": "Mỗi khóa học sẽ được mở khi học viên hoàn thành tất cả các khóa học đã xuất bản trước đó. Khóa học không có nội dung cần hoàn thành được tính là xong khi học viên đến lượt. Tắt tùy chọn này để cho phép học theo thứ tự bất kỳ.",
       "drag_hint": "Kéo để sắp xếp lại",
       "lessons_count": "{count} {count, plural, =1 {bài học} other {bài học}}",
       "exercises_count": "{count} {count, plural, =1 {bài tập} other {bài tập}}",
@@ -9738,12 +9296,23 @@
       "remove_course": "Xóa khỏi lộ trình",
       "add_course_button": "Thêm khóa học vào lộ trình",
       "start_reorder": "Sắp xếp lại",
-      "end_reorder": "Kết thúc sắp xếp lại"
+      "end_reorder": "Kết thúc sắp xếp lại",
+      "course_actions": "Thao tác khóa học",
+      "unpublish_course": "Hủy xuất bản khóa học",
+      "edit_landing_page": "Chỉnh sửa trang đích",
+      "course_people": "Quản lý thành viên",
+      "course_settings": "Cài đặt khóa học",
+      "unpublished_alert": {
+        "title": "Một số khóa học chưa được xuất bản",
+        "description": "Bạn có một hoặc nhiều khóa học chưa xuất bản. Học viên sẽ không thấy khóa học trong đường dẫn này cho đến khi bạn xuất bản nó.",
+        "publish_all": "Xuất bản tất cả khóa học"
+      }
     },
     "setup": {
       "title": "Thiết lập lộ trình của bạn",
       "subtitle": "Hãy hoàn tất các bước này để triển khai {name} cho học viên của bạn.",
       "summary": "Một lộ trình sẽ được kích hoạt khi các khóa học được đặt hàng, định giá và được đặt ở trạng thái Hoạt động.",
+      "learn_more": "Đọc hướng dẫn về lộ trình học tập",
       "progress": "{completed} trong số {total} khóa học đã hoàn thành",
       "done": "Xong",
       "launch_title": "{count} {count, plural, =1 {bước} other {bước}} còn lại để ra mắt",
@@ -9766,7 +9335,7 @@
       "step_landing_desc": "Mục tiêu, kỹ năng, giảng viên, đánh giá và Câu hỏi thường gặp trên trang khóa học công khai.",
       "step_landing_action": "Tùy chỉnh",
       "step_publish_title": "Xuất bản đường dẫn",
-      "step_publish_desc": "Xuất bản Đường dẫn để nó xuất hiện trên trang đích và LMS của bạn.",
+      "step_publish_desc": "Xuất bản lộ trình cùng các khóa học bạn quản lý trong đó để lộ trình xuất hiện trên trang đích và LMS của bạn.",
       "step_publish_action": "Xuất bản"
     },
     "view_path_site": {
@@ -9804,7 +9373,9 @@
         "title": "{tab} — Sắp ra mắt",
         "description": "Tab không gian làm việc này sẽ có sẵn trong Giai đoạn 3. Quản lý và thiết lập khóa học hoạt động đầy đủ trong bản phát hành này."
       },
-      "private_no_site": "Lộ trình riêng tư không có trang công khai."
+      "private_no_site": "Lộ trình riêng tư không có trang công khai.",
+      "refresh_failed_title": "Không thể làm mới lộ trình học tập này",
+      "refresh_failed_description": "Nội dung bạn thấy có thể chưa được cập nhật. Hãy kiểm tra kết nối và thử lại."
     },
     "context_menu": {
       "open": "Mở",
@@ -9857,7 +9428,10 @@
       "landing_save_failed": "Không thể lưu trang đích",
       "link_generated": "Đã tạo liên kết mời và sao chép vào bảng nhớ tạm",
       "settings_saved": "Đã cập nhật cài đặt lộ trình học tập",
-      "delete_failed": "Không xóa được lộ trình học tập"
+      "delete_failed": "Không xóa được lộ trình học tập",
+      "course_published": "Đã xuất bản khóa học",
+      "courses_published": "Đã xuất bản các khóa học",
+      "course_unpublished": "Đã hủy xuất bản khóa học"
     },
     "landing": {
       "page_builder": "Trình tạo trang",
@@ -9986,6 +9560,14 @@
     },
     "preview": {
       "courses_heading": "Các khóa học trong lộ trình này"
+    },
+    "sidebar": {
+      "label": "Lộ trình học tập",
+      "courses": "{count, plural, other {# khóa học}}",
+      "unlock_in_order": "mở khóa theo thứ tự",
+      "back_to_list": "Tất cả lộ trình học tập",
+      "switch": "Chuyển lộ trình học tập",
+      "search": "Tìm lộ trình học tập"
     }
   },
   "verify": {
@@ -10018,5 +9600,22 @@
     "title_valid": "chứng chỉ {status}",
     "title_not_found": "Không tìm thấy chứng chỉ",
     "title_verify": "Xác minh chứng chỉ"
+  },
+  "sidebar_switcher": {
+    "no_matches": "Không có kết quả phù hợp",
+    "load_failed": "Không thể tải danh sách này.",
+    "retry": "Thử lại",
+    "navigation_failed": "Không thể mở trang đó. Vui lòng thử lại.",
+    "current": "Hiện tại"
+  },
+  "landing_hero_video": {
+    "label": "Video đầu trang",
+    "description": "Phát ở đầu trang giới thiệu. Tải video lên, chọn từ thư viện hoặc thêm liên kết YouTube, Vimeo hay mã nhúng.",
+    "empty": "Chưa thêm video",
+    "add": "Thêm video",
+    "replace": "Thay video",
+    "remove": "Xóa",
+    "play": "Phát video",
+    "untitled": "Video chưa có tiêu đề"
   }
 }

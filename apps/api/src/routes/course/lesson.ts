@@ -63,7 +63,8 @@ export const lessonRouter = new Hono()
   .get('/', authMiddleware, courseMemberMiddleware, zValidator('query', ZLessonListQuery), async (c) => {
     try {
       const user = c.get('user')!;
-      const { courseId, sectionId } = c.req.valid('query');
+      const courseId = c.req.param('courseId')!;
+      const { sectionId } = c.req.valid('query');
 
       await assertEnrolledStudentCourseAccess({ courseId, profileId: user.id });
 
@@ -211,8 +212,12 @@ export const lessonRouter = new Hono()
     zValidator('query', ZLessonCommentsQuery),
     async (c) => {
       try {
+        const user = c.get('user')!;
+        const courseId = c.req.param('courseId')!;
         const { lessonId } = c.req.valid('param');
         const { cursor, limit = 10 } = c.req.valid('query');
+
+        await assertEnrolledStudentCourseAccess({ courseId, profileId: user.id });
 
         const result = await getLessonCommentsPaginated(lessonId, { cursor, limit });
 
@@ -236,6 +241,8 @@ export const lessonRouter = new Hono()
         const { lessonId } = c.req.valid('param');
         const { comment } = c.req.valid('json');
 
+        await assertEnrolledStudentCourseAccess({ courseId, profileId: user.id });
+
         const groupMemberId = await ensureCourseGroupMemberId(courseId, user.id);
         if (!groupMemberId) {
           return c.json({ success: false, error: 'User is not a member of this course' }, 403);
@@ -258,8 +265,13 @@ export const lessonRouter = new Hono()
     zValidator('json', ZLessonCommentUpdate),
     async (c) => {
       try {
+        const user = c.get('user')!;
+        const courseId = c.req.param('courseId')!;
         const { commentId } = c.req.valid('param');
         const { comment } = c.req.valid('json');
+
+        await assertEnrolledStudentCourseAccess({ courseId, profileId: user.id });
+
         const updated = await updateLessonCommentService(Number(commentId), comment);
 
         return c.json({ success: true, data: updated }, 200);
@@ -276,7 +288,12 @@ export const lessonRouter = new Hono()
     zValidator('param', ZLessonCommentGetParam),
     async (c) => {
       try {
+        const user = c.get('user')!;
+        const courseId = c.req.param('courseId')!;
         const { commentId } = c.req.valid('param');
+
+        await assertEnrolledStudentCourseAccess({ courseId, profileId: user.id });
+
         const comment = await deleteLessonCommentService(Number(commentId));
 
         return c.json({ success: true, data: comment }, 200);

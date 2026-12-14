@@ -13,7 +13,6 @@ import type {
   TDataQuerySchemaResponse
 } from '@cio/utils/validation/data-query';
 
-import type { TLandingPage } from '@cio/utils/validation/learning-path';
 import type { McpServerConfig } from './config';
 import type {
   TPublicApiAttachLessonBlock,
@@ -84,6 +83,8 @@ import type {
   TPublicApiRelatedCoursesQuery,
   TPublicApiRemindOverdueCohortGoals,
   TPublicApiSetFeaturedCourses,
+  TPublicApiSetFeaturedLearningPaths,
+  TPublicApiSetLandingHeroVideo,
   TPublicApiUpdateDomain,
   TPublicApiConnectCustomDomain,
   TPublicApiSetCourseLessonTranslation,
@@ -91,6 +92,9 @@ import type {
   TPublicApiUpdateCourseSettings,
   TPublicApiUpdateCourseLessonComment,
   TPublicApiUpdateCourseSection,
+  TPublicApiAssetThumbnails,
+  TPublicApiRegenerateThumbnailsResponse,
+  TPublicApiSelectAssetThumbnail,
   TPublicApiCreateAsset,
   TPublicApiCreateImageUpload,
   TPublicApiCreateDocumentUpload,
@@ -109,10 +113,13 @@ import type {
   TPublicApiCreateLesson,
   TPublicApiInviteStudentsToCohort,
   TPublicApiListCourseCertificatesQuery,
+  TPublicApiEnrolledQuery,
   TPublicApiPaginationQuery,
+  TPublicApiRevokeCohortInvite,
   TPublicApiSetCohortInviteLinkRevoked,
   TPublicApiSetCohortReaction,
   TPublicApiTeamQuery,
+  TPublicApiWebhookDeliveriesQuery,
   TPublicApiCreateTeamInviteLink,
   TPublicApiInviteTeamMembers,
   TPublicApiUpdateTeamInviteLink,
@@ -159,6 +166,7 @@ type ApiSuccess<T> = {
   meta?: unknown;
   summary?: unknown;
   enrolledTotal?: number;
+  counts?: unknown;
 };
 
 type ApiFailure = {
@@ -642,6 +650,13 @@ export class ClassroomIoApiClient {
     });
   }
 
+  async listCourseCertificateRequests(courseId: string, query: Partial<TPublicApiPaginationQuery> = {}) {
+    const querySuffix = toPageQuerySuffix(query);
+    return this.requestPaginated(`/public-api/v1/courses/${courseId}/certificate-requests${querySuffix}`, {
+      method: 'GET'
+    });
+  }
+
   async downloadCourseCertificate(courseId: string, memberId: string, format: TPublicApiCertificateFileFormat) {
     const response = await this.send(
       `/public-api/v1/courses/${courseId}/certificates/${memberId}/download?format=${format}`,
@@ -905,6 +920,17 @@ export class ClassroomIoApiClient {
     return this.request('/public-api/v1/organization/landing-page/featured-courses', { method: 'PUT', body: payload });
   }
 
+  async setFeaturedLearningPaths(payload: TPublicApiSetFeaturedLearningPaths) {
+    return this.request('/public-api/v1/organization/landing-page/featured-learning-paths', {
+      method: 'PUT',
+      body: payload
+    });
+  }
+
+  async setLandingHeroVideo(payload: TPublicApiSetLandingHeroVideo) {
+    return this.request('/public-api/v1/organization/landing-page/hero-video', { method: 'PUT', body: payload });
+  }
+
   async getDomain() {
     return this.request('/public-api/v1/organization/domain', { method: 'GET' });
   }
@@ -973,6 +999,22 @@ export class ClassroomIoApiClient {
 
   async removeAudienceMember(memberId: number) {
     return this.request(`/public-api/v1/audience/${memberId}`, { method: 'DELETE' });
+  }
+
+  // ─── Webhook deliveries (public API) ────────────────────────────────────
+
+  async listWebhookDeliveries(query: Partial<TPublicApiWebhookDeliveriesQuery> = {}) {
+    return this.request(`/public-api/v1/webhooks/deliveries${toQuerySuffix(query)}`, { method: 'GET' });
+  }
+
+  async getWebhookDelivery(deliveryId: string) {
+    return this.request(`/public-api/v1/webhooks/deliveries/${encodeURIComponent(deliveryId)}`, { method: 'GET' });
+  }
+
+  async redeliverWebhookDelivery(deliveryId: string) {
+    return this.request(`/public-api/v1/webhooks/deliveries/${encodeURIComponent(deliveryId)}/redeliver`, {
+      method: 'POST'
+    });
   }
 
   // ─── Team (public API) ──────────────────────────────────────────────────
@@ -1318,8 +1360,18 @@ export class ClassroomIoApiClient {
     return this.requestPaginated(`/public-api/v1/cohorts/my/goals${toPageQuerySuffix(query)}`, { method: 'GET' });
   }
 
+  async listMyEnrollments(query: Partial<TPublicApiEnrolledQuery> = {}) {
+    const json = await this.requestRaw(`/public-api/v1/enrolled${toQuerySuffix(query)}`, { method: 'GET' });
+
+    return { data: json.data, pagination: json.pagination, counts: json.counts };
+  }
+
   async inviteStudentsToCohort(cohortId: string, payload: TPublicApiInviteStudentsToCohort) {
     return this.request(`/public-api/v1/cohorts/${cohortId}/invite`, { method: 'POST', body: payload });
+  }
+
+  async revokeCohortInvite(cohortId: string, payload: TPublicApiRevokeCohortInvite) {
+    return this.request(`/public-api/v1/cohorts/${cohortId}/invite/revoke`, { method: 'POST', body: payload });
   }
 
   async assignStudentsToCohort(cohortId: string, payload: TPublicApiAssignStudentsToCohort) {
@@ -1468,7 +1520,10 @@ export class ClassroomIoApiClient {
     return this.request(learningPathPath(pathId), { method: 'PATCH', body: payload });
   }
 
-  async updateLearningPathLandingPage(pathId: string, payload: { landingPage: TLandingPage }) {
+  async updateLearningPathLandingPage(
+    pathId: string,
+    payload: Pick<TPublicApiUpdateLearningPath, 'landingPage' | 'heroVideo'>
+  ) {
     return this.request(learningPathPath(pathId), { method: 'PATCH', body: payload });
   }
 
@@ -1759,6 +1814,26 @@ export class ClassroomIoApiClient {
   async createImageUpload(payload: TPublicApiCreateImageUpload) {
     return this.request<{ url: string; uploadUrl: string; expiresAt: string }>('/public-api/v1/assets/images', {
       method: 'POST',
+      body: payload
+    });
+  }
+
+  async getAssetThumbnails(assetId: string) {
+    return this.request<TPublicApiAssetThumbnails>(`/public-api/v1/assets/${encodeURIComponent(assetId)}/thumbnails`, {
+      method: 'GET'
+    });
+  }
+
+  async regenerateAssetThumbnails(assetId: string) {
+    return this.request<TPublicApiRegenerateThumbnailsResponse>(
+      `/public-api/v1/assets/${encodeURIComponent(assetId)}/thumbnails/regenerate`,
+      { method: 'POST' }
+    );
+  }
+
+  async setAssetThumbnail(assetId: string, payload: TPublicApiSelectAssetThumbnail) {
+    return this.request<TPublicApiAssetThumbnails>(`/public-api/v1/assets/${encodeURIComponent(assetId)}/thumbnail`, {
+      method: 'PUT',
       body: payload
     });
   }

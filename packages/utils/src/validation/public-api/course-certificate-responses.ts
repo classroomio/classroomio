@@ -38,6 +38,19 @@ export const ZPublicApiIssuedCertificateListItemResponse = z.object({
   revokedAt: z.string().nullable().describe('When the certificate was revoked, null if not revoked.')
 });
 
+export const ZPublicApiCertificateRequestListItemResponse = z.object({
+  id: z.string(),
+  profileId: z.string(),
+  fullname: z.string().nullable(),
+  email: z.string().nullable(),
+  reason: z
+    .enum(['PLAN', 'DISABLED'])
+    .describe(
+      'Why it was unavailable: PLAN when the organization was on the Free plan, DISABLED when the course had certificates off.'
+    ),
+  requestedAt: z.string()
+});
+
 export const ZPublicApiVerifyResultResponse = z.object({
   status: z.enum(['valid', 'expired', 'revoked']),
   recipientName: z.string(),

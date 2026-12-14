@@ -71,7 +71,11 @@
       "reward_description": "पुरस्कार का विवरण",
       "placeholder_reward": "जैसे 1-on-1 मेंटरशिप सत्र, स्वैग या विशेष कम्युनिटी एक्सेस"
     },
-    "dismiss": "ख़ारिज करें"
+    "dismiss": "ख़ारिज करें",
+    "rate_limited": {
+      "title": "बहुत अधिक अनुरोध",
+      "description": "कृपया {seconds} सेकंड प्रतीक्षा करें, फिर दोबारा प्रयास करें।"
+    }
   },
   "validations": {
     "generic": {
@@ -350,7 +354,8 @@
         "label": "छवि अपलोड करें",
         "fetch_error": "अनस्प्लैश से छवियाँ लाने में त्रुटि",
         "upload_failed": "छवि अपलोड करने में विफल. कृपया पुन: प्रयास करें।",
-        "courses_reorder_failed": "कोर्स का क्रम अपडेट करने में विफल। कृपया पुनः प्रयास करें।"
+        "courses_reorder_failed": "कोर्स का क्रम अपडेट करने में विफल। कृपया पुनः प्रयास करें।",
+        "learning_paths_reorder_failed": "लर्निंग पाथ का क्रम अपडेट नहीं हो सका। कृपया फिर से कोशिश करें।"
       }
     },
     "team_members": {
@@ -601,7 +606,8 @@
       "learner_reset_failed": "प्रयास रीसेट नहीं किए जा सके",
       "courses_created": "ड्राफ़्ट SCORM कोर्स बनाए गए",
       "courses_create_failed": "पैकेज से कोर्स नहीं बन सके"
-    }
+    },
+    "course_fetch_failed": "कोर्स प्राप्त करने में विफल"
   },
   "explore": {
     "heading": "अन्वेषण करें",
@@ -621,8 +627,11 @@
     "paths_browse_empty_title": "अभी कोई लर्निंग पाथ नहीं",
     "paths_browse_empty_description": "इस संगठन में बनाए गए लर्निंग पाथ यहाँ दिखेंगे।",
     "paths_all_enrolled_title": "आप सभी पाथ में नामांकित हैं",
-    "paths_all_enrolled_description": "आप सभी प्रकाशित लर्निंग पाथ से जुड़ गए हैं। माई लर्निंग से सीखना जारी रखें।",
-    "paths_all_enrolled_action": "माई लर्निंग पर जाएं"
+    "paths_all_enrolled_description": "आप सभी प्रकाशित लर्निंग पाथ से जुड़ गए हैं। उन्हें माई लर्निंग में देखें, या पूरा होने के बाद प्रमाणपत्र में।",
+    "paths_all_enrolled_description_no_certificates": "आप सभी प्रकाशित लर्निंग पाथ से जुड़ गए हैं। जिन्हें आप अभी कर रहे हैं, उन्हें माई लर्निंग में देखें।",
+    "paths_all_enrolled_action": "माई लर्निंग पर जाएं",
+    "paths_load_error_title": "लर्निंग पाथ लोड नहीं हो सके",
+    "paths_load_error_description": "लर्निंग पाथ लोड करते समय कुछ गलत हो गया।"
   },
   "exercises": {
     "heading": "व्यायाम",
@@ -655,18 +664,11 @@
   },
   "my_learning": {
     "heading": "मेरी सीख",
-    "progress": "प्रगति पर है",
-    "complete": "पूर्ण",
     "search": "पाठ्यक्रम खोजें",
-    "not_in_progress": "कोई पाठ्यक्रम प्रगति पर नहीं है",
-    "any_progress": "आपके द्वारा शुरू किया गया कोई भी कोर्स यहां प्रदर्शित किया जाएगा",
-    "not_completed": "कोई कोर्स पूरा नहीं हुआ",
-    "any_course": "आपके द्वारा पूरा किया गया कोई भी पाठ्यक्रम यहां प्रदर्शित किया जाएगा",
-    "find_courses": "पाठ्यक्रम खोजें",
     "pending_invites": {
-      "title": "आपके कोर्स आमंत्रण लंबित हैं",
       "description": "सीखना शुरू करने के लिए उन्हें स्वीकार करें।",
-      "review": "आमंत्रण देखें"
+      "review": "आमंत्रण देखें",
+      "title": "आपके पास लंबित निमंत्रण हैं"
     }
   },
   "certificates": {
@@ -709,8 +711,7 @@
     "enterprise_required": "इस सुविधा के लिए एंटरप्राइज़ योजना की आवश्यकता है.",
     "public_api_required": "सार्वजनिक API तक पहुँचने के लिए Early Adopter या Enterprise में अपग्रेड करें।",
     "unlock_field": "इस सेटिंग को अनलॉक करने के लिए अपग्रेड करें",
-    "webhooks_required": "Webhooks का उपयोग करने के लिए Early Adopter या Enterprise में अपग्रेड करें।",
-    "zapier_required": "Zapier के लिए अर्ली एडॉप्टर या एंटरप्राइज प्लान आवश्यक है।"
+    "webhooks_required": "Webhooks का उपयोग करने के लिए Early Adopter या Enterprise में अपग्रेड करें।"
   },
   "student_progress": {
     "courses": "पाठ्यक्रम",
@@ -777,7 +778,8 @@
       "revoke": "लंबित आमंत्रण निरस्त करें",
       "resend_snackbar_success": "आमंत्रण ईमेल भेजा गया",
       "resend_snackbar_email_failed": "आमंत्रण नवीनीकृत किया गया लेकिन ईमेल नहीं भेजा जा सका",
-      "revoke_snackbar_success": "लंबित आमंत्रण निरस्त कर दिया गया"
+      "revoke_snackbar_success": "लंबित आमंत्रण निरस्त कर दिया गया",
+      "revoke_course_snackbar_success": "पाठ्यक्रम की पहुंच रद्द कर दी गई"
     },
     "assign": {
       "title": "पाठ्यक्रमों को असाइन करें",
@@ -838,7 +840,9 @@
         "duplicate_in_file": "फ़ाइल में डुप्लिकेट",
         "over_seat_limit": "कोई सीट शेष नहीं",
         "missing_email": "कोई ईमेल नहीं",
-        "is_staff": "कर्मचारी, छात्र नहीं"
+        "is_staff": "कर्मचारी, छात्र नहीं",
+        "archived": "संग्रहित सदस्य",
+        "already_invited": "पहले से ही आमंत्रित"
       },
       "submit_count": "{count} छात्रों को आयात करें",
       "result_heading": "{count} छात्रों को आयात किया गया",
@@ -1318,7 +1322,8 @@
           "members_only": "केवल इस संगठन के सदस्य ही नामांकन कर सकते हैं। किसी प्रशासक से आमंत्रण मांगें।",
           "invite_restricted_email": "यह आमंत्रण {inviteEmail} को भेजा गया था, लेकिन आप {currentEmail} के रूप में साइन इन हैं। साइन आउट करें और आमंत्रित ईमेल के साथ जारी रखें।",
           "invite_restricted": "यह आमंत्रण किसी दूसरे खाते तक सीमित है। साइन आउट करें और आमंत्रित खाते के साथ जारी रखें।",
-          "switch_account": "साइन आउट करें और खाता बदलें"
+          "switch_account": "साइन आउट करें और खाता बदलें",
+          "invite_replaced": "यह आमंत्रण प्रतिस्थापित कर दिया गया. अपना नवीनतम ईमेल जांचें."
         },
         "pricing_section": {
           "free": "निःशुल्क",
@@ -1395,10 +1400,8 @@
           "header_form": {
             "title": "शीर्षक",
             "description": "विवरण",
-            "short_video": "लघु वीडियो",
             "replace_cover": "कवर छवि बदलें",
             "replace": "बदलें",
-            "helper": "किसी यूट्यूब वीडियो का लिंक दर्ज करें",
             "remove": "हटाओ",
             "no_cover": "कोई कवर छवि सेट नहीं"
           },
@@ -1446,8 +1449,6 @@
         "unlocked_certificate": "बधाई हो! 🎉आपका सर्टिफिकेट तैयार है",
         "unlocked_certificate_subtitle": "आपने यह पाठ्यक्रम पूरा कर लिया है, और आपका समर्पण स्पष्ट है। प्रमाणपत्र डाउनलोड करें और अपने नए अर्जित कौशल के प्रमाण के रूप में अपने नेटवर्क के साथ साझा करें",
         "locked_certificate": "प्रमाणपत्र उपलब्ध नहीं हैं",
-        "instructor_unlock": "आपके प्रशिक्षक को आपका प्रमाणपत्र अनलॉक करना होगा।",
-        "contact_instructor": "यदि आपको अपने प्रमाणपत्र की आवश्यकता है, तो कृपया अपने प्रशिक्षक से संपर्क करें।",
         "download_certificate": "प्रमाणपत्र डाउनलोड करें",
         "complete_to_download_title": "कोर्स पूरा नहीं हुआ 😔",
         "complete_to_download_subtitle": "इस पाठ्यक्रम के सभी पाठ और अभ्यास पूरा करने के बाद आपका प्रमाणपत्र उपलब्ध हो जाएगा",
@@ -1519,7 +1520,28 @@
         },
         "revoked_title": "प्रमाणपत्र रद्द किया गया",
         "revoked_message": "{org} ने यह प्रमाणपत्र रद्द कर दिया है। इसे अब डाउनलोड नहीं किया जा सकता, और इसका सार्वजनिक पेज इसे रद्द के रूप में दिखाता है।",
-        "expired_message": "यह प्रमाणपत्र समाप्त हो गया है। आप अभी भी इसे डाउनलोड कर सकते हैं। नए कोड के साथ नया प्रमाणपत्र पाने के लिए नवीनीकरण पूरा करें।"
+        "expired_message": "यह प्रमाणपत्र समाप्त हो गया है। आप अभी भी इसे डाउनलोड कर सकते हैं। नए कोड के साथ नया प्रमाणपत्र पाने के लिए नवीनीकरण पूरा करें।",
+        "request_description": "इस कोर्स का प्रमाणपत्र अभी उपलब्ध नहीं है। इसका अनुरोध करें और हम आपके प्रशिक्षक को बता देंगे।",
+        "request_button": "प्रमाणपत्र का अनुरोध करें",
+        "requested_button": "अनुरोध किया गया",
+        "requested_description": "आपने इस प्रमाणपत्र का अनुरोध किया है। आपके प्रशिक्षक को सूचित कर दिया गया है।",
+        "request_success": "प्रमाणपत्र का अनुरोध किया गया। आपके प्रशिक्षक को सूचित कर दिया गया है।",
+        "request_error": "प्रमाणपत्र का अनुरोध नहीं किया जा सका। कृपया पुनः प्रयास करें।",
+        "requests_load_error": "प्रमाणपत्र अनुरोध लोड नहीं किए जा सके।",
+        "requests": {
+          "title": "प्रमाणपत्र अनुरोध",
+          "description": "वे छात्र जिन्होंने इस कोर्स का प्रमाणपत्र तब माँगा जब वह उपलब्ध नहीं था।",
+          "view": "अनुरोध देखें",
+          "count": "{count} प्रमाणपत्र अनुरोध",
+          "empty": "अभी तक किसी छात्र ने प्रमाणपत्र का अनुरोध नहीं किया है।",
+          "reason_plan": "मुफ़्त प्लान",
+          "reason_disabled": "प्रमाणपत्र बंद",
+          "columns": {
+            "student": "छात्र",
+            "reason": "कारण",
+            "requested": "अनुरोध किया गया"
+          }
+        }
       },
       "people": {
         "title": "लोग",
@@ -1692,6 +1714,15 @@
             "custom": "कस्टम"
           },
           "student_limit_reached": "आप अपनी योजना की छात्र सीमा तक पहुँच गए हैं। अधिक छात्रों को आमंत्रित करने के लिए अपग्रेड करें।",
+          "revoke_course_access": "इस पाठ्यक्रम की पहुंच रद्द करें",
+          "outcomes": {
+            "title": "परिणाम",
+            "enrolled": "पाठ्यक्रम में जोड़ा गया",
+            "already_enrolled": "पहले से इस पाठ्यक्रम में है",
+            "invited": "आमंत्रित",
+            "archived": "संग्रहीत सदस्य",
+            "not_found": "कोई मेल खाता सदस्य नहीं"
+          },
           "members_added": "{count, plural, one {# सदस्य सफलतापूर्वक जोड़ा गया} other {# सदस्य सफलतापूर्वक जोड़े गए}}",
           "path_only_notice_title": "छात्र लर्निंग पाथ के माध्यम से जुड़ते हैं",
           "path_only_notice_description": "इस कोर्स में केवल लर्निंग पाथ के माध्यम से नामांकन हो सकता है, इसलिए यहाँ छात्रों को आमंत्रित नहीं किया जा सकता। आप नीचे ट्यूटर्स को अब भी आमंत्रित कर सकते हैं। छात्रों को पहुँच देने के लिए, कोर्स वाला लर्निंग पाथ असाइन करें — या कोर्स सेटिंग्स में 'केवल लर्निंग पाथ में नामांकन' बंद करें।"
@@ -1720,11 +1751,15 @@
           "progress": "प्रगति",
           "in_progress": "प्रगति पर है",
           "completed": "पूरा हुआ",
+          "joined": "जुड़ा हुआ",
+          "invited": "आमंत्रित",
           "certificate": "प्रमाणपत्र",
           "earned": "कमाया",
           "not_earned": "अर्जित नहीं",
           "no_login_since": "तब से कोई लॉगिन नहीं",
-          "joined_within": "भीतर जुड़ गया"
+          "joined_within": "भीतर जुड़ गया",
+          "status": "स्थिति",
+          "all_statuses": "सभी"
         },
         "source": "स्रोत",
         "source_filter_all": "सभी स्रोत",
@@ -2846,7 +2881,16 @@
               "alt_placeholder": "सहायक तकनीक का उपयोग करने वाले शिक्षार्थियों के लिए चित्र का वर्णन करें।",
               "fit": "उपयुक्त",
               "fit_cover": "भरना",
-              "fit_contain": "उपयुक्त"
+              "fit_contain": "उपयुक्त",
+              "fit_natural": "मूल आकार",
+              "enlarge": "बड़ा करने के लिए क्लिक करें",
+              "lightbox": {
+                "close": "बंद करें",
+                "zoom_in": "ज़ूम इन करें",
+                "zoom_out": "ज़ूम आउट करें",
+                "previous": "पिछली छवि",
+                "next": "अगली छवि"
+              }
             },
             "html": {
               "dialog_title": "HTML जोड़ें",
@@ -3085,7 +3129,8 @@
                 "body_2": "बताएँ कि प्रक्रिया के इस चरण में क्या होता है।",
                 "heading_3": "इसका उपयोग करना",
                 "body_3": "दिखाएँ कि शिक्षार्थी अभी देखी गई बात को कैसे लागू करते हैं।"
-              }
+              },
+              "step_count": "चरण {current} / {total}"
             },
             "all_blocks": "सभी ब्लॉक",
             "search_blocks": "ब्लॉक खोजें",
@@ -3330,6 +3375,9 @@
           "teacher_summary": "{required} अनिवार्य · {optional} वैकल्पिक"
         },
         "content_progression_locked_description_activity": "यह पैकेज कोर्स में पिछली आवश्यक वस्तु पूरी करने के बाद अनलॉक होगा।",
+        "content_path_locked_title": "पहले पिछला कोर्स पूरा करें",
+        "content_path_locked_description": "“{path}” में इससे पहले के कोर्स पूरे करने के बाद यह कोर्स अनलॉक होगा।",
+        "content_path_locked_description_named": "पहले “{path}” में “{title}” पूरा करें। इससे पहले के सभी कोर्स पूरे करने के बाद यह कोर्स अनलॉक होगा।",
         "activities": {
           "not_available_title": "पैकेज अभी उपलब्ध नहीं है",
           "not_available_description": "यह SCORM पैकेज अभी सेटअप किया जा रहा है। कृपया कुछ देर बाद दोबारा देखें।",
@@ -3813,7 +3861,17 @@
       "compliance": {
         "title": "अनुपालन",
         "due_date": "देय",
-        "valid_until": "तक वैध है"
+        "valid_until": "तक वैध है",
+        "line": {
+          "due": "देय तिथि {date}",
+          "valid_until": "{date} तक मान्य",
+          "days_left": "{count, plural, one {# दिन शेष} other {# दिन शेष}}",
+          "was_due": "देय तिथि थी {date}",
+          "grace_ends": "छूट अवधि {date} को समाप्त होती है",
+          "overdue_since": "{date} से विलंबित",
+          "waived": "छूट प्राप्त",
+          "waived_was_due": "छूट प्राप्त · देय तिथि थी {date}"
+        }
       },
       "progress": {
         "title": "आपकी प्रगति",
@@ -3827,7 +3885,17 @@
         "previous": "पिछला",
         "next": "अगला"
       },
-      "back_to_path": "पथ पर वापस जाएं"
+      "back_to_path": "पथ पर वापस जाएं",
+      "back_to_cohort": "कोहोर्ट पर वापस जाएँ",
+      "identity": {
+        "label": "पाठ्यक्रम",
+        "lessons": "{count, plural, other {# पाठ}}",
+        "exercises": "{count, plural, other {# अभ्यास}}",
+        "activities": "{count, plural, one {# गतिविधि} other {# गतिविधियाँ}}",
+        "back_to_list": "सभी पाठ्यक्रम",
+        "switch": "पाठ्यक्रम बदलें",
+        "search": "पाठ्यक्रम खोजें"
+      }
     },
     "navItems": {
       "nav_news_feed": "समाचार फ़ीड",
@@ -3956,6 +4024,12 @@
       "header": "कोर्स नहीं मिला",
       "body": "आप जो कोर्स खोज रहे हैं वह मौजूद नहीं है या हटा दिया गया हो सकता है।",
       "button": "होम पर जाएँ"
+    },
+    "load_failed": {
+      "header": "यह कोर्स लोड नहीं हो सका",
+      "body": "इस कोर्स को लोड करते समय कुछ गलत हो गया। कृपया दोबारा प्रयास करें।",
+      "rate_limited_body": "कम समय में बहुत अधिक अनुरोध भेजे गए। प्रतीक्षा समाप्त होने के बाद आप दोबारा प्रयास कर सकते हैं।",
+      "retry": "दोबारा प्रयास करें"
     }
   },
   "courses": {
@@ -4450,8 +4524,6 @@
     "analytics": "विश्लेषिकी",
     "compliance": "अनुपालन",
     "cohorts": "कोहोर्ट",
-    "exit_course": "इस पाठ्यक्रम से बाहर निकलें",
-    "exit_cohort": "इस कोहोर्ट से बाहर निकलें",
     "upgrade_now": "अभी अपग्रेड करें",
     "upgrade_label": "अपग्रेड",
     "upgrade_count": "{studentCount}/{studentLimit}",
@@ -4641,6 +4713,7 @@
       "slot_middle": "मध्य",
       "slot_end": "ख़त्म",
       "none_generated_warning": "अभी तक कोई थंबनेल उत्पन्न नहीं हुआ. एक कस्टम छवि पुनः बनाने या अपलोड करने का प्रयास करें।",
+      "none_generated_upload_only": "थंबनेल केवल अपलोड किए गए वीडियो के लिए बनाए जाते हैं। इसके बजाय अपनी कस्टम इमेज अपलोड करें।",
       "upload_custom": "कस्टम थंबनेल अपलोड करें",
       "custom_selected_hint": "जब आप अपना चयन सहेजेंगे तो कस्टम अपलोड सहेजा जाएगा।",
       "custom_preview_alt": "कस्टम थंबनेल पूर्वावलोकन",
@@ -4940,7 +5013,9 @@
           "links": "कड़ियाँ",
           "links_desc": "पाठ्यक्रमों के बाद दिखाए गए बाहरी लिंक (सहायता केंद्र, समुदाय, वेबिनार) का वैकल्पिक ब्लॉक।",
           "courses": "कोर्स",
-          "courses_desc": "लैंडिंग पेज पर प्रकाशित कोर्सों का क्रम निर्धारित करने के लिए ड्रैग करें।"
+          "courses_desc": "लैंडिंग पेज पर प्रकाशित कोर्सों का क्रम निर्धारित करने के लिए ड्रैग करें।",
+          "learning_paths": "लर्निंग पाथ",
+          "learning_paths_desc": "लैंडिंग पेज पर सबसे पहले दिखाने के लिए अधिकतम चार प्रकाशित लर्निंग पाथ चुनें, और उनका क्रम तय करने के लिए खींचें। बाकी नवीनतम पहले के क्रम में दिखते हैं।"
         },
         "links": {
           "toggle": "लिंक अनुभाग दिखाएँ",
@@ -4990,6 +5065,17 @@
           "search_placeholder": "पाठ्यक्रम खोजें...",
           "featured_toggle": "फ़ीचर्ड कोर्स दिखाएँ",
           "featured_toggle_desc": "आपके पहले कोर्स को एक बड़े ब्लॉक में हाइलाइट करता है। इसे बंद करने पर वह आपके अन्य कोर्स के साथ सूचीबद्ध दिखेगा।"
+        },
+        "learning_paths": {
+          "drag_hint": "अपने लैंडिंग पेज पर दिखाए गए लर्निंग पाथ का क्रम बदलने के लिए खींचें।",
+          "empty": "कोई लर्निंग पाथ नहीं चुना गया। आपके नवीनतम प्रकाशित लर्निंग पाथ दिखाए जाते हैं।",
+          "load_failed": "लर्निंग पाथ लोड नहीं हो सके।",
+          "add_button": "जोड़ें",
+          "popover_title": "लर्निंग पाथ चुनें",
+          "popover_empty": "कोई प्रकाशित लर्निंग पाथ उपलब्ध नहीं है।",
+          "search_no_results": "आपकी खोज से कोई लर्निंग पाथ मेल नहीं खाता।",
+          "search_placeholder": "लर्निंग पाथ खोजें...",
+          "remove": "{name} हटाएँ"
         }
       },
       "content": {
@@ -5487,7 +5573,7 @@
         "newsfeedPost": "कोर्स न्यूज़फ़ीड पोस्ट"
       },
       "descriptions": {
-        "studentCourseInvite": "जब आप किसी को पाठ्यक्रम के लिए आमंत्रित करते हैं तो भेजा जाता है।",
+        "studentCourseInvite": "अब नहीं भेजा जाता; ईमेल निमंत्रण संगठन आमंत्रण का उपयोग करते हैं।",
         "studentOrgInvite": "जब आप किसी को अपने संगठन में आमंत्रित करते हैं तो भेजा जाता है।",
         "studentCourseWelcome": "जब कोई छात्र किसी पाठ्यक्रम तक पहुंच प्राप्त करता है तो भेजा जाता है।",
         "studentCohortWelcome": "तब भेजा जाता है जब किसी छात्र को समूह तक पहुंच प्राप्त होती है।",
@@ -5970,22 +6056,32 @@
       "join_failed": "संगठन में शामिल होने में विफल",
       "joined": "संगठन से जुड़े"
     },
-    "course": {
+    "invitations": {
       "modal": {
-        "title": "आपको एक कोर्स के लिए आमंत्रित किया गया है",
-        "description": "कोर्स को अपनी लर्निंग में जोड़ने के लिए आमंत्रण स्वीकार करें।",
-        "accept": "स्वीकार करें",
-        "later": "बाद में"
+        "title": "आपको आमंत्रित किया गया है",
+        "description": "इसके पाठ्यक्रम और समूह स्वीकार करने के लिए किसी अकादमी से जुड़ें।"
       },
+      "join_org": "{orgName} से जुड़ें",
+      "joined_button": "जुड़ गए",
+      "later": "बाद में",
+      "pending_courses": "आपको {orgName} के पाठ्यक्रमों में आमंत्रित किया गया है।",
+      "courses_count": "{count} पाठ्यक्रम",
+      "untitled_course": "शीर्षकहीन पाठ्यक्रम",
+      "joined_title": "आप शामिल हो गए! सीखना शुरू करें:",
       "messages": {
-        "joined": "आप कोर्स में शामिल हो गए हैं।",
-        "join_failed": "हम आमंत्रण स्वीकार नहीं कर सके। कृपया पुनः प्रयास करें।"
-      }
+        "joined": "आप अकादमी से जुड़ गए हैं।",
+        "join_failed": "अकादमी से जुड़ा नहीं जा सका। कृपया पुनः प्रयास करें।",
+        "refresh_failed": "आप जुड़ गए हैं, लेकिन यह पेज अपडेट नहीं हो सका। अपनी नई अकादमी देखने के लिए पेज रीलोड करें।"
+      },
+      "invitation_team": "आपको {orgName} में {role} के रूप में आमंत्रित किया गया है।",
+      "verify_to_accept": "इस निमंत्रण को स्वीकार करने के लिए अपना ईमेल पता सत्यापित करें।",
+      "send_verification": "सत्यापन ईमेल भेजें",
+      "verification_sent": "सत्यापन ईमेल भेजा गया",
+      "untitled_cohort": "शीर्षक रहित समूह"
     }
   },
   "automation": {
     "title": "स्वचालन",
-    "subtitle": "एक ही ऑर्ग-स्कोप्ड कुंजी सिस्टम पर जैपियर और सार्वजनिक एपीआई के साथ अब एमसीपी क्लाइंट को कनेक्ट करें।",
     "coming_soon": "जल्द आ रहा है",
     "read_docs": "दस्तावेज़ पढ़ें",
     "mcp": {
@@ -6105,589 +6201,14 @@
         "title": "Zapier ClassroomIO Cloud पर उपलब्ध है",
         "description": "सेल्फ-होस्टेड इंस्टॉलेशन पर, Webhooks by Zapier ट्रिगर के साथ वेबहुक और एक्शन के लिए API कुंजियों का उपयोग करें।"
       },
-      "catalog": {
-        "categories": {
-          "all": "सभी",
-          "crm": "CRM",
-          "marketing": "मार्केटिंग",
-          "communication": "संचार",
-          "customer-support": "ग्राहक सहायता",
-          "sales": "बिक्री",
-          "productivity": "उत्पादकता",
-          "forms": "प्रपत्र एवं सर्वेक्षण",
-          "analytics": "एनालिटिक्स",
-          "community": "समुदाय"
-        }
-      },
-      "app_sheet": {
-        "title": "ClassroomIO + {app}",
-        "create_zap": "एक {app} Zap बनाएं"
-      },
-      "catalog_triggers": {
-        "new_course_enrollment": {
-          "label": "नया कोर्स नामांकन"
-        },
-        "course_member_removed": {
-          "label": "छात्र को कोर्स से हटाया गया"
-        },
-        "course_completed": {
-          "label": "कोर्स पूरा हुआ"
-        },
-        "new_certificate": {
-          "label": "नया प्रमाणपत्र"
-        },
-        "new_submission": {
-          "label": "नया अभ्यास सबमिशन"
-        },
-        "submission_status_changed": {
-          "label": "सबमिशन स्थिति बदली"
-        },
-        "lesson_completed": {
-          "label": "पाठ पूरा हुआ"
-        },
-        "course_invite_accepted": {
-          "label": "कोर्स आमंत्रण स्वीकार किया गया"
-        },
-        "new_payment_request": {
-          "label": "नया भुगतान अनुरोध"
-        },
-        "new_organization_member": {
-          "label": "नया संगठन सदस्य"
-        },
-        "compliance_status_changed": {
-          "label": "अनुपालन स्थिति बदली"
-        },
-        "course_published": {
-          "label": "कोर्स प्रकाशित हुआ"
-        },
-        "live_session_scheduled": {
-          "label": "लाइव सत्र निर्धारित हुआ"
-        },
-        "new_cohort_member": {
-          "label": "नया समूह सदस्य"
-        }
-      },
-      "catalog_actions": {
-        "enroll_student": {
-          "label": "छात्र को कोर्स में नामांकित करें"
-        },
-        "add_student": {
-          "label": "छात्र को संगठन में जोड़ें"
-        },
-        "update_student": {
-          "label": "छात्र को अपडेट करें"
-        },
-        "remove_student": {
-          "label": "छात्र को संगठन से हटाएं"
-        },
-        "remove_course_member": {
-          "label": "छात्र को कोर्स से हटाएं"
-        },
-        "send_course_invite": {
-          "label": "कोर्स आमंत्रण भेजें"
-        },
-        "revoke_course_invite": {
-          "label": "कोर्स आमंत्रण रद्द करें"
-        },
-        "reset_course_progress": {
-          "label": "छात्र की कोर्स प्रगति रीसेट करें"
-        },
-        "mark_lesson_complete": {
-          "label": "पाठ को पूर्ण चिह्नित करें"
-        },
-        "add_cohort_member": {
-          "label": "छात्र को समूह में जोड़ें"
-        },
-        "post_cohort_announcement": {
-          "label": "समूह फ़ीड में पोस्ट करें"
-        }
-      },
-      "apps": {
-        "hubspot": {
-          "description": "CRM और ग्राहक प्लेटफ़ॉर्म"
-        },
-        "salesforce": {
-          "description": "बिक्री और सेवा टीमों के लिए CRM"
-        },
-        "mailchimp": {
-          "description": "ईमेल मार्केटिंग और ऑडियंस"
-        },
-        "customerio": {
-          "description": "मैसेजिंग और लाइफ़साइकिल अभियान"
-        },
-        "slack": {
-          "description": "टीम संचार और सहयोग"
-        },
-        "teams": {
-          "description": "आपके संगठन के लिए चैट और चैनल"
-        },
-        "google_meet": {
-          "description": "Google Workspace में वीडियो मीटिंग्स"
-        },
-        "zoom": {
-          "description": "वीडियो मीटिंग्स और वेबिनार"
-        },
-        "zendesk": {
-          "description": "ग्राहक सहायता और टिकटिंग"
-        },
-        "intercom": {
-          "description": "ग्राहक संदेश प्लेटफ़ॉर्म"
-        },
-        "calendly": {
-          "description": "शेड्यूलिंग और बुकिंग लिंक"
-        },
-        "calcom": {
-          "description": "ओपन-सोर्स शेड्यूलिंग और बुकिंग लिंक"
-        },
-        "sheets": {
-          "description": "स्प्रेडशीट और डेटा प्रबंधन"
-        },
-        "notion": {
-          "description": "दस्तावेज़, विकी और प्रोजेक्ट नोट्स"
-        },
-        "confluence": {
-          "description": "तकनीकी टीमों के लिए दस्तावेज़ और विकी"
-        },
-        "typeform": {
-          "description": "फ़ॉर्म और सर्वेक्षण"
-        },
-        "jotform": {
-          "description": "फ़ॉर्म और सर्वेक्षण"
-        },
-        "pendo": {
-          "description": "डिजिटल अनुकूलन और उत्पाद उपयोग"
-        },
-        "mixpanel": {
-          "description": "उत्पाद एनालिटिक्स और फ़नल"
-        },
-        "circle": {
-          "description": "सामुदायिक स्थान और चर्चा"
-        }
-      },
-      "directory": {
-        "title": "ऐप निर्देशिका",
-        "subtitle": "उन ऐप्स को ब्राउज़ करें जिन्हें आप जैपियर के माध्यम से ClassroomIO से कनेक्ट कर सकते हैं।",
-        "create_zap": "जैपियर में एक जैप बनाएं",
-        "back": "जैप्स को लौटें",
-        "search_placeholder": "ऐप्स खोजें…",
-        "filters_title": "फिल्टर",
-        "categories": "श्रेणियाँ",
-        "all_apps": "सभी ऐप्स",
-        "count": {
-          "all": "{count} ऐप्स",
-          "one": "1 ऐप",
-          "all_matching": "“{query}” से मेल खाने वाले {count} ऐप्स",
-          "one_matching": "“{query}” से मेल खाने वाला 1 ऐप"
-        },
-        "empty": {
-          "title": "कोई भी ऐप्स आपकी खोज से मेल नहीं खाता",
-          "description": "एक अलग नाम आज़माएं, या हर उस ऐप को ब्राउज़ करें जिससे Zapier ClassroomIO को जोड़ता है।",
-          "search_zapier": "जैपियर में खोजें"
-        },
-        "end": {
-          "title": "वह हर ऐप है जिसे हमने चुना है",
-          "description": "जैपियर ClassroomIO को हजारों अन्य लोगों से जोड़ता है।",
-          "cta": "जैपियर में जारी रखें"
-        }
-      },
       "page_title": "जैप्स",
       "zaps_empty": {
         "title": "Zapier अभी तक कनेक्ट नहीं है"
       },
-      "invite": {
-        "title": "क्लासरूमआईओ को जैपियर से कनेक्ट करें",
-        "description": "जैपियर को चाहिए कि आप जैप्स बनाने से पहले एक बार क्लासरूमआईओ आमंत्रण को स्वीकार करें।",
-        "step_1_title": "जैपियर पर ClassroomIO आमंत्रण स्वीकार करें",
-        "step_1_description": "जैपियर आपसे एक बार स्वीकार करने के लिए कहता है। उसके बाद, ClassroomIO आपके जैपियर खाते में दिखाई देता है।",
-        "step_1_button": "जैपियर पर आमंत्रण खोलें",
-        "step_2_title": "अपने जैप को जारी रखें",
-        "step_2_description": "आपका जैप एक नए टैब में खुलता है. जब तक आप इसे चालू नहीं करते तब तक कुछ भी नहीं चलता।",
-        "step_2_button": "जैपियर के लिए जारी रखें",
-        "already_accepted": "मैंने पहले ही स्वीकार कर लिया है",
-        "note": "ClassroomIO अभी Zapier पर केवल आमंत्रण से उपलब्ध है। अपना पहला Zap बनाने से पहले एक बार आमंत्रण स्वीकार करें।",
-        "step_done": "हो गया"
-      },
-      "recipes": {
-        "tabs_out": "क्लासरूमआईओ से",
-        "tabs_in": "क्लासरूमआईओ में",
-        "sentence_out": "जब ClassroomIO में {trigger}, {app} में {action}।",
-        "sentence_in": "जब {app} में {trigger}, ClassroomIO में {action}।",
-        "hubspot_deal_stage_enroll": {
-          "title": "जब कोई डील एक स्तर पर पहुंच जाए तो नए ग्राहकों को शामिल करें"
-        },
-        "hubspot_list_enroll": {
-          "title": "संपर्कों को तब नामांकित करें जब वे हबस्पॉट सूची में शामिल हों"
-        },
-        "hubspot_form_invite": {
-          "title": "किसी पाठ्यक्रम के लिए फॉर्म साइन-अप आमंत्रित करें"
-        },
-        "hubspot_completed_contact": {
-          "title": "जब वे कोई कोर्स पूरा कर लें तो संपर्क को अपडेट करें"
-        },
-        "hubspot_certificate_list": {
-          "title": "प्रमाणित शिक्षार्थियों को हबस्पॉट सूची में जोड़ें"
-        },
-        "hubspot_compliance_task": {
-          "title": "जब प्रशिक्षण अतिदेय हो जाए तो एक अनुवर्ती कार्य बनाएं"
-        },
-        "salesforce_certificate_record": {
-          "title": "सेल्सफोर्स में प्रत्येक प्रमाणपत्र को रिकॉर्ड करें"
-        },
-        "salesforce_completed_contact": {
-          "title": "जब वे कोई कोर्स पूरा कर लें तो संपर्क को अपडेट करें"
-        },
-        "salesforce_payment_lead": {
-          "title": "प्रत्येक भुगतान अनुरोध के लिए एक लीड बनाएं"
-        },
-        "salesforce_contact_enroll": {
-          "title": "ऑनबोर्डिंग में नए संपर्कों को नामांकित करें"
-        },
-        "salesforce_opportunity_enroll": {
-          "title": "अवसर समाप्त होने पर ग्राहकों का नामांकन करें"
-        },
-        "mailchimp_enrollment_subscriber": {
-          "title": "किसी ऑडियंस में नए नामांकन जोड़ें"
-        },
-        "mailchimp_completed_tag": {
-          "title": "उन सब्सक्राइबर्स को टैग करें जो कोर्स पूरा करते हैं"
-        },
-        "mailchimp_removed_untag": {
-          "title": "जब कोई छात्र चले तो पाठ्यक्रम टैग हटा दें"
-        },
-        "mailchimp_subscriber_student": {
-          "title": "छात्रों के रूप में नए ग्राहक जोड़ें"
-        },
-        "mailchimp_tag_enroll": {
-          "title": "टैग मिलने पर ग्राहकों को नामांकित करें"
-        },
-        "customerio_completed_event": {
-          "title": "पाठ्यक्रम पूर्णताएँ ईवेंट के रूप में भेजें"
-        },
-        "customerio_enrollment_person": {
-          "title": "जब व्यक्ति नामांकन करें तो उसे बनाएं या अपडेट करें"
-        },
-        "customerio_certificate_event": {
-          "title": "प्रमाणपत्रों को ईवेंट के रूप में भेजें"
-        },
-        "customerio_compliance_event": {
-          "title": "प्रशिक्षण समाप्त होने पर अनुस्मारक अभियान शुरू करें"
-        },
-        "customerio_lesson_event": {
-          "title": "पाठ की प्रगति को घटनाओं के रूप में भेजें"
-        },
-        "slack_completed_channel": {
-          "title": "कोर्स पूरा होने पर चैनल पर पोस्ट करें"
-        },
-        "slack_submission_dm": {
-          "title": "जब कोई छात्र अभ्यास प्रस्तुत करे तो शिक्षक को संदेश भेजें"
-        },
-        "slack_payment_channel": {
-          "title": "भुगतान अनुरोधों के बारे में टीम को सचेत करें"
-        },
-        "slack_compliance_channel": {
-          "title": "किसी चैनल में अतिदेय प्रशिक्षण को चिह्नित करें"
-        },
-        "slack_certificate_channel": {
-          "title": "नए प्रमाणपत्रों का जश्न मनाएं"
-        },
-        "slack_member_enroll": {
-          "title": "ऑनबोर्डिंग में नए कार्यक्षेत्र सदस्यों को नामांकित करें"
-        },
-        "teams_completed_channel": {
-          "title": "कोर्स पूरा होने पर चैनल पर पोस्ट करें"
-        },
-        "teams_submission_chat": {
-          "title": "जब कोई छात्र अभ्यास प्रस्तुत करे तो शिक्षक को संदेश भेजें"
-        },
-        "teams_compliance_channel": {
-          "title": "किसी चैनल में अतिदेय प्रशिक्षण को चिह्नित करें"
-        },
-        "teams_session_channel": {
-          "title": "किसी चैनल में लाइव सत्र की घोषणा करें"
-        },
-        "teams_member_enroll": {
-          "title": "ऑनबोर्डिंग में नए टीम सदस्यों को नामांकित करें"
-        },
-        "meet_session_meeting": {
-          "title": "प्रत्येक लाइव सत्र के लिए एक मीट बनाएं"
-        },
-        "meet_completed_meeting": {
-          "title": "पाठ्यक्रम पूरा होने पर समीक्षा कॉल बुक करें"
-        },
-        "zoom_enrollment_registrant": {
-          "title": "वेबिनार के लिए नए छात्रों का पंजीकरण करें"
-        },
-        "zoom_cohort_registrant": {
-          "title": "किकऑफ़ मीटिंग के लिए समूह सदस्यों को पंजीकृत करें"
-        },
-        "zoom_session_meeting": {
-          "title": "प्रत्येक लाइव सत्र के लिए एक ज़ूम मीटिंग बनाएं"
-        },
-        "zoom_registrant_enroll": {
-          "title": "वेबिनार पंजीकरणकर्ताओं को तैयारी सामग्री में नामांकित करें"
-        },
-        "zoom_joiner_lesson": {
-          "title": "जब कोई शिक्षार्थी शामिल हो तो लाइव पाठ को पूर्ण चिह्नित करें"
-        },
-        "zendesk_tag_enroll": {
-          "title": "जब कोई एजेंट उनके टिकट को टैग करता है तो ग्राहक को नामांकित करें"
-        },
-        "zendesk_compliance_ticket": {
-          "title": "प्रशिक्षण समाप्त होने पर टिकट खोलें"
-        },
-        "zendesk_payment_ticket": {
-          "title": "प्रत्येक भुगतान अनुरोध के लिए एक टिकट खोलें"
-        },
-        "zendesk_completed_user": {
-          "title": "Zendesk उपयोगकर्ता पर पूर्ण प्रशिक्षण रिकॉर्ड करें"
-        },
-        "zendesk_user_enroll": {
-          "title": "नए Zendesk उपयोगकर्ताओं को आरंभिक पाठ्यक्रम में नामांकित करें"
-        },
-        "intercom_completed_message": {
-          "title": "जब उपयोगकर्ता कोई पाठ्यक्रम पूरा कर लें तो उन्हें संदेश भेजें"
-        },
-        "intercom_completed_tag": {
-          "title": "उन उपयोगकर्ताओं को टैग करें जिन्होंने ऑनबोर्डिंग पूरी कर ली है"
-        },
-        "intercom_lesson_event": {
-          "title": "पाठ की प्रगति को घटनाओं के रूप में भेजें"
-        },
-        "intercom_user_enroll": {
-          "title": "ऑनबोर्डिंग में नए उपयोगकर्ताओं को नामांकित करें"
-        },
-        "intercom_tag_enroll": {
-          "title": "उपयोगकर्ताओं को टैग किए जाने पर उनका नामांकन करें"
-        },
-        "calendly_booking_enroll": {
-          "title": "जब आमंत्रित लोग बुकिंग करें तो उन्हें तैयारी सामग्री में नामांकित करें"
-        },
-        "calendly_noshow_invite": {
-          "title": "बिना किसी प्रदर्शन के स्व-गति वाला पाठ्यक्रम भेजें"
-        },
-        "calendly_form_student": {
-          "title": "छात्रों के रूप में रूटिंग फॉर्म लीड जोड़ें"
-        },
-        "calendly_cancel_remove": {
-          "title": "बुकिंग रद्द होने पर तैयारी पाठ्यक्रम हटा दें"
-        },
-        "calcom_booking_enroll": {
-          "title": "जब उपस्थित लोग बुकिंग करें तो उन्हें तैयारी सामग्री में नामांकित करें"
-        },
-        "calcom_cancel_remove": {
-          "title": "बुकिंग रद्द होने पर तैयारी पाठ्यक्रम हटा दें"
-        },
-        "calcom_meeting_invite": {
-          "title": "कॉल के बाद अनुवर्ती पाठ्यक्रम भेजें"
-        },
-        "sheets_completed_row": {
-          "title": "पूर्णताओं को एक शीट में लॉग करें"
-        },
-        "sheets_certificate_row": {
-          "title": "सर्टिफिकेट रजिस्टर रखें"
-        },
-        "sheets_compliance_row": {
-          "title": "लॉग अनुपालन परिवर्तन"
-        },
-        "sheets_payment_row": {
-          "title": "भुगतान अनुरोध ट्रैक करें"
-        },
-        "sheets_row_enroll": {
-          "title": "जोड़े गए सभी लोगों को एक शीट में नामांकित करें"
-        },
-        "sheets_row_cohort": {
-          "title": "सभी को एक शीट में एक समूह में जोड़ें"
-        },
-        "notion_completed_item": {
-          "title": "डेटाबेस में पूर्णताएँ ट्रैक करें"
-        },
-        "notion_submission_item": {
-          "title": "समीक्षा के लिए कतारबद्ध प्रस्तुतियाँ"
-        },
-        "notion_course_page": {
-          "title": "प्रत्येक नए पाठ्यक्रम के लिए एक पृष्ठ जोड़ें"
-        },
-        "notion_item_enroll": {
-          "title": "डेटाबेस में जोड़े गए लोगों का नामांकन करें"
-        },
-        "confluence_course_page": {
-          "title": "कोई पाठ्यक्रम प्रकाशित होने पर एक पेज बनाएं"
-        },
-        "confluence_session_page": {
-          "title": "प्रत्येक लाइव सत्र के लिए एक एजेंडा पृष्ठ बनाएं"
-        },
-        "confluence_page_announce": {
-          "title": "किसी समूह के लिए नए दस्तावेज़ों की घोषणा करें"
-        },
-        "typeform_entry_enroll": {
-          "title": "उत्तरदाताओं को एक पाठ्यक्रम में नामांकित करें"
-        },
-        "typeform_entry_cohort": {
-          "title": "आवेदकों को एक समूह में जोड़ें"
-        },
-        "typeform_entry_student": {
-          "title": "उत्तरदाताओं को छात्रों के रूप में जोड़ें"
-        },
-        "jotform_submission_enroll": {
-          "title": "फॉर्म जमा करने वाले लोगों का नामांकन करें"
-        },
-        "jotform_completed_form": {
-          "title": "कोर्स पूरा होने पर फीडबैक फॉर्म भेजें"
-        },
-        "jotform_submission_student": {
-          "title": "फॉर्म जमा करने वाले लोगों को छात्र के रूप में जोड़ें"
-        },
-        "pendo_status_enroll": {
-          "title": "अनुरोधकर्ताओं का अनुरोध भेजे जाने पर उन्हें किसी पाठ्यक्रम में नामांकित करें"
-        },
-        "pendo_status_announce": {
-          "title": "किसी समूह को भेजे गए अनुरोधों की घोषणा करें"
-        },
-        "mixpanel_completed_event": {
-          "title": "पाठ्यक्रम पूर्णता को ट्रैक करें"
-        },
-        "mixpanel_enrollment_event": {
-          "title": "नामांकन ट्रैक करें"
-        },
-        "mixpanel_lesson_event": {
-          "title": "पाठ की प्रगति को ट्रैक करें"
-        },
-        "mixpanel_certificate_profile": {
-          "title": "प्रमाणित उपयोगकर्ताओं को उनकी प्रोफ़ाइल पर चिह्नित करें"
-        },
-        "circle_member_enroll": {
-          "title": "स्वागत पाठ्यक्रम में समुदाय के नए सदस्यों का नामांकन करें"
-        },
-        "circle_certificate_space": {
-          "title": "जब कोई शिक्षार्थी प्रमाणपत्र अर्जित कर ले तो स्थान अनलॉक करें"
-        },
-        "circle_completed_tag": {
-          "title": "उन सदस्यों को टैग करें जो पाठ्यक्रम पूरा करते हैं"
-        },
-        "circle_cohort_group": {
-          "title": "समूह के सदस्यों को एक अंतरिक्ष समूह तक पहुंच प्रदान करें"
-        },
-        "circle_removed_student": {
-          "title": "समुदाय छोड़ने वाले छात्रों को हटा दें"
-        },
-        "use_zap": "जैप का प्रयोग करें",
-        "ways_to_use": "उपयोग करने के {count} तरीके"
-      },
-      "partner_steps": {
-        "hubspot": {
-          "add_to_list_v3": "सूची में संपर्क जोड़ें",
-          "create_engagement": "सहभागिता बनाएँ",
-          "form_submission_resthook_v3": "नया फॉर्म जमा करना",
-          "new_contact_in_list_resthook_v3": "सूची में नया संपर्क",
-          "updated_deal_stage": "अद्यतन डील चरण",
-          "upsert_contact": "संपर्क बनाएं या अपडेट करें"
-        },
-        "salesforce": {
-          "create_lead": "लीड बनाएं",
-          "create_record": "रिकॉर्ड बनाएं",
-          "new_contact": "नया संपर्क",
-          "update_contact": "संपर्क अद्यतन करें",
-          "updated_field_on_record": "रिकॉर्ड पर अद्यतन फ़ील्ड"
-        },
-        "mailchimp": {
-          "memberCreate": "सब्सक्राइबर जोड़ें/अपडेट करें",
-          "new_member": "नया सब्सक्राइबर",
-          "remove_tag": "सब्सक्राइबर को टैग से हटाएँ",
-          "subscriber_segment": "टैग में सब्सक्राइबर जोड़ें",
-          "subscriber_tag": "सेगमेंट या टैग में नया सब्सक्राइबर"
-        },
-        "customerio": {
-          "create_customer": "किसी व्यक्ति को बनाएं या अपडेट करें",
-          "track_event": "ईवेंट बनाएं"
-        },
-        "slack": {
-          "channel_message": "चैनल संदेश भेजें",
-          "direct_message": "सीधा संदेश भेजें",
-          "team_join": "नया उपयोगकर्ता"
-        },
-        "teams": {
-          "member": "नई टीम के सदस्य",
-          "send_channel_message_from_user": "चैनल संदेश भेजें",
-          "send_chat_message": "चैट संदेश भेजें"
-        },
-        "google_meet": {
-          "schedule_meeting": "एक मीटिंग शेड्यूल करें"
-        },
-        "zoom": {
-          "create_meeting": "मीटिंग बनाएं",
-          "create_meeting_registrant": "मीटिंग रजिस्ट्रार बनाएं",
-          "create_registrant": "वेबिनार पंजीकरणकर्ता बनाएँ",
-          "new_joiner": "नए प्रतिभागी वेबिनार या मीटिंग में शामिल हुए",
-          "new_registrant": "नया वेबिनार पंजीकरणकर्ता"
-        },
-        "zendesk": {
-          "new_tag_ticket": "टिकट में नया टैग जोड़ा गया",
-          "ticket": "टिकट बनाएं",
-          "update_user": "उपयोगकर्ता को अद्यतन करें",
-          "user_v2": "नया उपयोगकर्ता"
-        },
-        "intercom": {
-          "add_tag_to_contact": "संपर्क में टैग जोड़ें",
-          "create_data_event": "डेटा इवेंट बनाएं",
-          "new_user_created": "नया उपयोगकर्ता",
-          "send_message_to_contact": "संपर्क करने के लिए संदेश भेजें",
-          "user_tag": "उपयोगकर्ता में टैग जोड़ा गया"
-        },
-        "calendly": {
-          "invitee_canceled": "आमंत्रित रद्द कर दिया गया",
-          "invitee_created": "आमंत्रित व्यक्ति बनाया गया या पुनर्निर्धारित किया गया",
-          "invitee_no_show_created": "आमंत्रित कोई शो नहीं बनाया गया",
-          "routing_form_submission": "नया रूटिंग फॉर्म जमा करना"
-        },
-        "calcom": {
-          "booking_cancelled": "बुकिंग रद्द",
-          "booking_created": "बुकिंग बनाई गई",
-          "meeting_ended": "बैठक ख़त्म"
-        },
-        "sheets": {
-          "add_row": "स्प्रेडशीट पंक्ति बनाएँ",
-          "new_row_notify_hook": "नई स्प्रेडशीट पंक्ति"
-        },
-        "notion": {
-          "create_database_item": "डेटा स्रोत आइटम बनाएं",
-          "create_page": "पेज बनाएं",
-          "new_data_source_item": "नया डेटा स्रोत आइटम"
-        },
-        "confluence": {
-          "pageCreate": "पेज या ब्लॉग पोस्ट बनाएं",
-          "pageList": "नया पेज या ब्लॉग पोस्ट"
-        },
-        "typeform": {
-          "entries_resthook_v2": "नई प्रविष्टि"
-        },
-        "jotform": {
-          "assign_prefilled_form": "पहले से भरा हुआ फॉर्म असाइन करें",
-          "new_submission": "नया सबमिशन"
-        },
-        "pendo": {
-          "feature_status_changed": "अनुरोध स्थिति परिवर्तित"
-        },
-        "mixpanel": {
-          "engage": "प्रोफ़ाइल बनाएं या अपडेट करें",
-          "track": "ट्रैक इवेंट"
-        },
-        "circle": {
-          "add_space_group_member": "स्पेस ग्रुप में सदस्य जोड़ें",
-          "add_space_member": "सदस्य को स्पेस में जोड़ें",
-          "community_member_removed": "सदस्य हटाया गया",
-          "new_member": "नया सदस्य जोड़ा गया",
-          "tag_members": "टैग सदस्य"
-        }
-      },
-      "explore_apps": "ऐप्स एक्सप्लोर करें",
       "my_zaps": "मेरे जैप्स",
-      "see_all_apps": "सभी ऐप्स देखें",
-      "popular_zaps": "लोकप्रिय जैप्स",
-      "view_all": "सभी देखें",
-      "app_page": {
-        "connected": "{organization} जैपियर · {access} से जुड़ा है।",
-        "manage": "प्रबंधित करें",
-        "related_apps": "संबंधित ऐप्स"
+      "listing_card": {
+        "title": "Zapier पर ClassroomIO देखें",
+        "description": "सभी ट्रिगर और एक्शन देखें, और आपके इस्तेमाल किए जाने वाले ऐप्स के लिए तैयार Zaps पाएं।"
       },
       "connection": {
         "title": "कनेक्शन",
@@ -7773,7 +7294,12 @@
         "students": "छात्र",
         "pending_invites": "लंबित आमंत्रण",
         "never_logged_in": "कभी लॉग इन नहीं किया"
-      }
+      },
+      "invite_revoked": "समूह को आमंत्रण से हटा दिया गया",
+      "resend_invite": "आमंत्रण पुनः भेजें",
+      "revoke_invite": "आमंत्रण से हटाएँ",
+      "remove_member": "समूह से निकालें",
+      "invite_new_students_description": "इस समूह के साथ नए लोगों को उनके निमंत्रण पर अपने संगठन में आमंत्रित करें। वे एक खाता बनाते हैं, निमंत्रण स्वीकार करते हैं, और समूह और उसके पाठ्यक्रमों में शामिल होते हैं।"
     },
     "courses": {
       "add": "पाठ्यक्रम जोड़ें",
@@ -7841,7 +7367,15 @@
       "courses": "पाठ्यक्रम",
       "people": "लोग",
       "settings": "सेटिंग्स",
-      "analytics": "विश्लेषिकी"
+      "analytics": "विश्लेषिकी",
+      "identity": {
+        "label": "कोहोर्ट",
+        "students": "{count, plural, other {# छात्र}}",
+        "courses": "{count, plural, other {# पाठ्यक्रम}}",
+        "back_to_list": "सभी कोहोर्ट",
+        "switch": "कोहोर्ट बदलें",
+        "search": "कोहोर्ट खोजें"
+      }
     },
     "status": {
       "active": "सक्रिय",
@@ -8073,6 +7607,12 @@
       "gallery_options": "टेम्पलेट गैलरी विकल्प",
       "hide_gallery": "गैलरी छिपाएं",
       "show_gallery": "गैलरी दिखाएं",
+      "hide_coach": {
+        "title": "🎉 नया! अब आप टेम्पलेट गैलरी छिपा सकते हैं।",
+        "description": "अभी टेम्पलेट की ज़रूरत नहीं है? इस मेनू से नीचे की गैलरी सूची छिपाएँ। आप इसे कभी भी फिर से दिखा सकते हैं।",
+        "close": "बंद करें",
+        "hide": "छिपाएँ"
+      },
       "yours": "आपके पाठ्यक्रम",
       "blank": "रिक्त पाठ्यक्रम",
       "blank_subtitle": "शून्य से शुरू करें"
@@ -8450,6 +7990,7 @@
       "share_of_enrolled": "नामांकित का {percent}",
       "share_of_completions": "पूर्णता का {percent}",
       "avg_progress_hint": "आवश्यक पाठ और अभ्यास पूर्ण/कुल",
+      "avg_progress_hint_path": "पाथ के पूरे हुए कोर्स / कुल प्रकाशित कोर्स, पाथ पूरा होने पर 100%",
       "avg_score_hint": "पूरे अभ्यास में लिया गया",
       "overdue_hint": "उनकी समय सीमा समाप्त हो गई, पूरा नहीं हुआ",
       "completed_certified": "समूह का {percent} · {count} प्रमाणित",
@@ -9062,10 +8603,6 @@
         "read": "सबमिशन और अंक देखना",
         "write": "सबमिशन को ग्रेड देना और अंक प्रबंधित करना"
       },
-      "cohorts": {
-        "read": "कोहॉर्ट देखना",
-        "write": "कोहॉर्ट बनाना और प्रबंधित करना"
-      },
       "audience": {
         "read": "आपके दर्शक देखना",
         "write": "आपके दर्शकों को जोड़ना और प्रबंधित करना"
@@ -9097,6 +8634,14 @@
       "data_pii": {
         "read": "डेटा क्वेरी के ज़रिए अपने वर्कस्पेस के सभी लोगों के नाम और ईमेल पढ़ें",
         "write": "डेटा क्वेरी के ज़रिए अपने वर्कस्पेस के सभी लोगों के नाम और ईमेल पढ़ें"
+      },
+      "learning_paths": {
+        "read": "लर्निंग पाथ और उनके सदस्यों को देखें",
+        "write": "लर्निंग पाथ और उनके सदस्यों को बनाएं और प्रबंधित करें"
+      },
+      "cohorts": {
+        "read": "कोहॉर्ट और उनके सदस्यों को देखना",
+        "write": "कोहॉर्ट और उनके सदस्यों को बनाना और प्रबंधित करना"
       }
     },
     "connect": {
@@ -9268,7 +8813,9 @@
       "social_proof": "{students} पहले से नामांकित · {reviews} समीक्षाओं में से {rating} ★",
       "enroll_with_cost": "नामांकन · {cost}",
       "series_heading_count": "इस पाथ में {count} कोर्स",
-      "series_course": "कोर्स {index}",
+      "series_course_of": "कोर्स {index} / {total}",
+      "series_start_here": "यहाँ से शुरू करें",
+      "series_unlocks_after": "कोर्स {index} के बाद अनलॉक होगा",
       "series_lessons": "{count} पाठ",
       "series_outcomes_heading": "आप क्या सीखेंगे",
       "show_outline": "पाठ की रूपरेखा दिखाएं",
@@ -9294,6 +8841,8 @@
       "next_in_path": "आपके पथ में अगला",
       "next_course_position": "कोर्स {position}",
       "unlocks_after_finish": "जब आप इस कोर्स को पूरा कर लेंगे तो अनलॉक हो जाएगा - {lessons} पाठ और {exercises} अभ्यास।",
+      "unlocks_after_finish_no_count": "जब आप इस कोर्स को पूरा कर लेंगे तो अनलॉक हो जाएगा।",
+      "unlocks_after_earlier": "इससे पहले के कोर्स पूरे करने पर यह अनलॉक होगा।",
       "locked": "ताला लगा दिया",
       "go_to_course": "कोर्स पर जाएं",
       "go_to_next_course": "अगले कोर्स पर जाएं",
@@ -9397,14 +8946,23 @@
       "courses_title": "मेरे पाठ्यक्रम",
       "course_paths_title": "पाठ्यक्रम पथ",
       "course_paths_description": "किसी शिक्षण मार्ग का हिस्सा बनने वाले पाठ्यक्रम यह दर्शाते हैं कि वे किस मार्ग से संबंधित हैं।",
-      "currently_learning": "वर्तमान में सीख रहा हूँ"
+      "currently_learning": "वर्तमान में सीख रहा हूँ",
+      "view_completed_courses": "पूर्ण किए गए कोर्स देखें",
+      "sort_recent": "हाल की गतिविधि",
+      "sort_enrolled": "नामांकन की तारीख",
+      "load_error_title": "आपकी सीखने की सामग्री लोड नहीं हो सकी",
+      "load_error_description": "आपके कोर्स और लर्निंग पाथ लोड करते समय कुछ गड़बड़ हो गई।",
+      "load_more_error": "और आइटम लोड नहीं हो सके।",
+      "filter_failed": "सूची अपडेट नहीं हो सकी। कृपया फिर से प्रयास करें।",
+      "retry": "पुनः प्रयास करें"
     },
     "detail": {
       "course_heading": "पथ पाठ्यक्रम",
       "courses_complete": "पूर्ण पाठ्यक्रम",
       "all_courses_complete": "सभी पाठ्यक्रम पूर्ण",
+      "completed_with_unfinished_courses": "आपने यह पथ पूरा कर लिया है। अधूरे पाठ्यक्रम इसे नहीं बदलते।",
       "sequential": "अगला पाठ्यक्रम अनलॉक करने के लिए प्रत्येक पाठ्यक्रम को पूरा करें।",
-      "unlock_hint": "प्रत्येक पाठ्यक्रम तब अनलॉक होता है जब आप उससे पहले वाले पाठ्यक्रम के सभी पाठ और अभ्यास पूरे कर लेते हैं।",
+      "unlock_hint": "प्रत्येक पाठ्यक्रम तब अनलॉक होता है जब आप उससे पहले के सभी पाठ्यक्रम पूरे कर लेते हैं। जिन पाठ्यक्रमों में पूरा करने के लिए कुछ नहीं है, वे आपके पहुँचते ही पूरे गिने जाते हैं।",
       "unlocks_after": "इसके बाद अनलॉक होगा",
       "lessons": "पाठ",
       "exercises": "अभ्यास",
@@ -9445,7 +9003,6 @@
       "empty": "अभी कोई पाठ्यक्रम नहीं है - शुरू करने के लिए एक जोड़ें।",
       "drag_hint": "क्रम बदलने के लिए खींचें",
       "sequential_label": "क्रमानुसार पाठ्यक्रम अनलॉक करें",
-      "sequential_description": "प्रत्येक पाठ्यक्रम तब तक लॉक रहता है जब तक कोई छात्र पिछले पाठ्यक्रम के पाठ और अभ्यास पूरे नहीं कर लेता।",
       "course_lessons": "पाठ",
       "course_exercises": "अभ्यास",
       "move_up": "ऊपर ले जाएं",
@@ -9478,7 +9035,7 @@
       "remove": {
         "title": "विद्यार्थी को हटाओ",
         "title_non_student": "सदस्य हटाएं",
-        "confirm": "क्या आप वाकई इस शिक्षण पथ से {name} को हटाना चाहते हैं? वे अपने पाठ्यक्रम तक पहुंच और प्रगति बनाए रखेंगे।",
+        "confirm": "क्या आप वाकई {name} को इस सीखने के पथ से हटाना चाहते हैं? इस पथ से मिला कोर्स एक्सेस उनसे हट जाएगा, लेकिन उनकी प्रगति बनी रहेगी।",
         "confirm_non_student": "क्या आप वाकई {name} को इस पथ से हटाना चाहते हैं? उनकी इस पथ को प्रबंधित करने की पहुंच समाप्त हो जाएगी।",
         "cancel": "रद्द करें",
         "yes": "हटाओ"
@@ -9543,7 +9100,7 @@
         "subtitle": "पाठ और अभ्यास अभी अधिकांश विद्यार्थियों को रोक रहे हैं।",
         "badge": "{count} अटक गई",
         "lesson_desc": "{count} {count, plural, =1 {छात्र} other {छात्र}} इस पाठ पर रुक गए।",
-        "exercise_desc": "{count} {count, plural, =1 {छात्र} other {छात्र}} का यह अभ्यास 2 सप्ताह से अधिक समय से चल रहा है।",
+        "exercise_desc": "{count} {count, plural, =1 {छात्र} other {छात्र}} इस अभ्यास पर रुक गए।",
         "empty": "फिलहाल कोई भी छात्र फंसा नहीं है. जबरदस्त प्रगति!",
         "empty_desc": "जब छात्र फंस जाएंगे, तो वे यहां दिखेंगे।",
         "lesson_prefix": "पाठ:",
@@ -9654,7 +9211,7 @@
       },
       "publishing": {
         "legend": "प्रकाशन",
-        "desc": "इस लर्निंग पाथ को छात्रों के लिए दृश्यमान बनाएं। निजी शिक्षण मार्ग आपके लैंडिंग पेज पर कभी नहीं दिखते।",
+        "desc": "इस लर्निंग पाथ को छात्रों के लिए दृश्यमान बनाएं। निजी शिक्षण मार्ग आपके लैंडिंग पेज पर कभी नहीं दिखते। जब तक यह अप्रकाशित है, इसमें शामिल छात्र भी इसे नहीं देख सकते। पाथ प्रकाशित करने से उसके वे अप्रकाशित कोर्स भी प्रकाशित हो जाते हैं जिन्हें आप पढ़ाते या प्रबंधित करते हैं। टेम्पलेट, बिना समय-सीमा वाले अनुपालन कोर्स और बिना भुगतान लिंक वाले सशुल्क कोर्स अप्रकाशित रहते हैं।",
         "published": "प्रकाशित",
         "unpublished": "अप्रकाशित"
       },
@@ -9673,6 +9230,7 @@
     "listing": {
       "title": "सीखने के पथ",
       "subtitle": "संरचित शिक्षण अनुभव बनाएं और प्रबंधित करें जो छात्रों को कई पाठ्यक्रमों के माध्यम से मार्गदर्शन करता है।",
+      "learn_more": "जानें कि सीखने के पथ कैसे काम करते हैं",
       "create_path": "लर्निंग पाथ बनाएँ",
       "load_error_title": "सीखने के पथ लोड करने में विफल",
       "load_more": "और अधिक लोड करें",
@@ -9730,7 +9288,7 @@
       "empty_title": "इस शिक्षण पथ में अभी तक कोई पाठ्यक्रम नहीं है",
       "empty_description": "एक संरचित अनुक्रम के माध्यम से छात्रों का मार्गदर्शन करने के लिए पाठ्यक्रम जोड़ें। ऐड बटन पर क्लिक करके प्रारंभ करें।",
       "unlock_rule_title": "क्रम से पाठ्यक्रम अनलॉक करें",
-      "unlock_rule_desc": "प्रत्येक पाठ्यक्रम तब तक लॉक रहता है जब तक छात्र पिछले पाठ्यक्रम के पाठ और अभ्यास पूरे नहीं कर लेता। किसी भी क्रम में पढ़ने की अनुमति देने के लिए इसे बंद करें।",
+      "unlock_rule_desc": "प्रत्येक पाठ्यक्रम तब अनलॉक होता है जब छात्र उससे पहले के सभी प्रकाशित पाठ्यक्रम पूरे कर लेता है। जिन पाठ्यक्रमों में पूरा करने के लिए कुछ नहीं है, वे पहुँचते ही पूरे गिने जाते हैं। किसी भी क्रम की अनुमति देने के लिए इसे बंद करें।",
       "drag_hint": "क्रम बदलने के लिए खींचें",
       "lessons_count": "{count} {count, plural, =1 {पाठ} other {पाठ}}",
       "exercises_count": "{count} {count, plural, =1 {अभ्यास} other {अभ्यास}}",
@@ -9738,12 +9296,23 @@
       "remove_course": "पथ से हटाएं",
       "add_course_button": "पथ में पाठ्यक्रम जोड़ें",
       "start_reorder": "पुन: व्यवस्थित करें",
-      "end_reorder": "पुनः क्रम समाप्त करें"
+      "end_reorder": "पुनः क्रम समाप्त करें",
+      "course_actions": "कोर्स क्रियाएँ",
+      "unpublish_course": "कोर्स अप्रकाशित करें",
+      "edit_landing_page": "लैंडिंग पेज संपादित करें",
+      "course_people": "लोगों को प्रबंधित करें",
+      "course_settings": "कोर्स सेटिंग्स",
+      "unpublished_alert": {
+        "title": "कुछ कोर्स प्रकाशित नहीं हैं",
+        "description": "आपके एक या अधिक पाठ्यक्रम अप्रकाशित हैं। जब तक आप किसी पाठ्यक्रम को प्रकाशित नहीं करते, छात्र उसे इस पथ में नहीं देखेंगे।",
+        "publish_all": "सभी कोर्स प्रकाशित करें"
+      }
     },
     "setup": {
       "title": "अपना पथ सेट करें",
       "subtitle": "अपने विद्यार्थियों के लिए {name} लॉन्च करने के लिए इन चरणों को पूरा करें।",
       "summary": "पाठ्यक्रमों का ऑर्डर, मूल्य निर्धारण और सक्रिय होने पर पथ लाइव हो जाता है।",
+      "learn_more": "सीखने के पथ की गाइड पढ़ें",
       "progress": "{total} में से {completed} पूर्ण",
       "done": "हो गया",
       "launch_title": "लॉन्च करने के लिए {count} {count, plural, =1 {चरण} other {चरण}} शेष हैं",
@@ -9766,7 +9335,7 @@
       "step_landing_desc": "सार्वजनिक कोर्स पेज पर लक्ष्य, कौशल, प्रशिक्षक, समीक्षाएं और अक्सर पूछे जाने वाले प्रश्न देखें।",
       "step_landing_action": "अनुकूलित करें",
       "step_publish_title": "पथ प्रकाशित करें",
-      "step_publish_desc": "पथ प्रकाशित करें ताकि यह आपके लैंडिंग पृष्ठ और एलएमएस पर दिखाई दे।",
+      "step_publish_desc": "पाथ और उसके वे कोर्स प्रकाशित करें जिन्हें आप प्रबंधित करते हैं, ताकि यह आपके लैंडिंग पेज और LMS पर दिखाई दे।",
       "step_publish_action": "प्रकाशित करें"
     },
     "view_path_site": {
@@ -9804,7 +9373,9 @@
         "title": "{tab} — जल्द ही आ रहा है",
         "description": "यह वर्कस्पेस टैब चरण 3 में उपलब्ध होगा। इस रिलीज़ में कोर्स प्रबंधन और सेटअप पूरी तरह से काम कर रहे हैं।"
       },
-      "private_no_site": "निजी शिक्षण मार्ग का कोई सार्वजनिक पेज नहीं होता।"
+      "private_no_site": "निजी शिक्षण मार्ग का कोई सार्वजनिक पेज नहीं होता।",
+      "refresh_failed_title": "यह लर्निंग पाथ रीफ़्रेश नहीं हो सका",
+      "refresh_failed_description": "आप जो देख रहे हैं वह पुराना हो सकता है। अपना कनेक्शन जांचें और फिर से कोशिश करें।"
     },
     "context_menu": {
       "open": "खुला",
@@ -9857,7 +9428,10 @@
       "landing_save_failed": "लैंडिंग पेज सहेजने में विफल",
       "link_generated": "आमंत्रण लिंक बनाया गया और क्लिपबोर्ड पर कॉपी किया गया",
       "settings_saved": "लर्निंग पथ सेटिंग्स अपडेट की गईं",
-      "delete_failed": "सीखने का पथ हटाने में विफल"
+      "delete_failed": "सीखने का पथ हटाने में विफल",
+      "course_published": "कोर्स प्रकाशित हुआ",
+      "courses_published": "कोर्स प्रकाशित हुए",
+      "course_unpublished": "कोर्स अप्रकाशित हुआ"
     },
     "landing": {
       "page_builder": "पेज बिल्डर",
@@ -9986,6 +9560,14 @@
     },
     "preview": {
       "courses_heading": "इस पाथ के पाठ्यक्रम"
+    },
+    "sidebar": {
+      "label": "लर्निंग पाथ",
+      "courses": "{count, plural, other {# पाठ्यक्रम}}",
+      "unlock_in_order": "क्रम से अनलॉक",
+      "back_to_list": "सभी लर्निंग पाथ",
+      "switch": "लर्निंग पाथ बदलें",
+      "search": "लर्निंग पाथ खोजें"
     }
   },
   "verify": {
@@ -10018,5 +9600,22 @@
     "title_valid": "{status} प्रमाणपत्र",
     "title_not_found": "प्रमाणपत्र नहीं मिला",
     "title_verify": "प्रमाणपत्र सत्यापित करें"
+  },
+  "sidebar_switcher": {
+    "no_matches": "कोई मेल नहीं मिला",
+    "load_failed": "यह सूची लोड नहीं हो सकी।",
+    "retry": "फिर से कोशिश करें",
+    "navigation_failed": "वह पेज नहीं खुल सका। फिर से कोशिश करें।",
+    "current": "वर्तमान"
+  },
+  "landing_hero_video": {
+    "label": "हीरो वीडियो",
+    "description": "लैंडिंग पेज के ऊपर चलता है। वीडियो अपलोड करें, अपनी लाइब्रेरी से चुनें, या YouTube, Vimeo या एम्बेड लिंक जोड़ें।",
+    "empty": "कोई वीडियो नहीं जोड़ा गया",
+    "add": "वीडियो जोड़ें",
+    "replace": "वीडियो बदलें",
+    "remove": "हटाएँ",
+    "play": "वीडियो चलाएँ",
+    "untitled": "बिना शीर्षक का वीडियो"
   }
 }

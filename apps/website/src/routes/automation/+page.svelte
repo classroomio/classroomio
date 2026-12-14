@@ -3,6 +3,7 @@
   import { CtaButton, MachineCard, Section, SectionHeader } from '$lib/components/ui';
   import { Badge } from '@cio/ui/base/badge';
   import { MachineEventWire } from '@cio/ui/custom/animation/machines';
+  import { ZAPIER_LISTING_URL, ZAPIER_TEMPLATE_IDS, getZapierTemplateUrl } from '@cio/utils/constants/zapier';
   import Code2 from '@lucide/svelte/icons/code-2';
   import Github from '@lucide/svelte/icons/github';
 
@@ -169,15 +170,10 @@
         <li class="flex items-start gap-2">
           <span class="text-blue-700">→</span> Available on Early Adopter and Enterprise (ClassroomIO Cloud)
         </li>
-        <li class="flex items-start gap-2">
-          <span class="text-blue-700">→</span> Invite-only on Zapier until the public listing lands
-        </li>
       </ul>
 
       <div class="mt-9 flex flex-wrap items-center gap-3">
-        <CtaButton href="https://classroomio.com/help/integrations-and-automation/connect-classroomio-to-zapier"
-          >How to connect</CtaButton
-        >
+        <CtaButton href={ZAPIER_LISTING_URL} target="_blank" rel="noopener noreferrer">Connect on Zapier</CtaButton>
         <CtaButton
           href="https://classroomio.com/help/integrations-and-automation/zapier-triggers-and-actions"
           variant="secondary">See triggers and actions →</CtaButton
@@ -193,21 +189,36 @@
             class="flex h-6 min-w-9 shrink-0 items-center justify-center rounded-xs bg-blue-50 px-1.5 font-mono text-[10px] font-medium text-blue-700"
             >WHEN</span
           >
-          HubSpot deal won → Enroll Student in Course
+          <a
+            class="text-blue-700 hover:underline"
+            href={getZapierTemplateUrl(ZAPIER_TEMPLATE_IDS.hubspot_deal_stage_enroll)}
+            target="_blank"
+            rel="noopener noreferrer">HubSpot deal won → Enroll Student in Course</a
+          >
         </li>
         <li class="flex items-start gap-3">
           <span
             class="flex h-6 min-w-9 shrink-0 items-center justify-center rounded-xs bg-blue-50 px-1.5 font-mono text-[10px] font-medium text-blue-700"
             >WHEN</span
           >
-          New Certificate → Upload to HRIS / Drive
+          <a
+            class="text-blue-700 hover:underline"
+            href={getZapierTemplateUrl(ZAPIER_TEMPLATE_IDS.drive_certificate_upload)}
+            target="_blank"
+            rel="noopener noreferrer">New Certificate → Upload to Google Drive</a
+          >
         </li>
         <li class="flex items-start gap-3">
           <span
             class="flex h-6 min-w-9 shrink-0 items-center justify-center rounded-xs bg-blue-50 px-1.5 font-mono text-[10px] font-medium text-blue-700"
             >WHEN</span
           >
-          New Exercise Submission → Notify tutor in Slack
+          <a
+            class="text-blue-700 hover:underline"
+            href={getZapierTemplateUrl(ZAPIER_TEMPLATE_IDS.slack_submission_dm)}
+            target="_blank"
+            rel="noopener noreferrer">New Exercise Submission → Notify tutor in Slack</a
+          >
         </li>
       </ul>
     </div>

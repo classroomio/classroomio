@@ -52,6 +52,22 @@
   {/snippet}
 </Story>
 
+<Story name="NaturalFit">
+  {#snippet template(args)}
+    <div class="mx-auto w-full max-w-2xl">
+      <Block.Image {...args} fit="natural" editable={false} />
+    </div>
+  {/snippet}
+</Story>
+
+<Story name="EditNaturalFit">
+  {#snippet template(args)}
+    <div class="mx-auto w-full max-w-2xl">
+      <Block.Image {...args} fit="natural" editable={true} onChange={() => console.log('change image')} />
+    </div>
+  {/snippet}
+</Story>
+
 <Story name="Empty">
   {#snippet template(args)}
     <div class="mx-auto w-full max-w-2xl">

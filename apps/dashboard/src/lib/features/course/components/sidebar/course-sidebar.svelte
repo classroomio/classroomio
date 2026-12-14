@@ -6,7 +6,6 @@
   import { profile } from '$lib/utils/store/user';
   import { orgs } from '$lib/utils/store/org';
   import { isStudentExperience } from '$lib/utils/store/app';
-  import CourseSidebarLogo from './course-sidebar-logo.svelte';
   import Navigation from './course-sidebar-navigation.svelte';
   import SidebarSkeleton from '$features/ui/sidebar/sidebar-skeleton.svelte';
   import PoweredBy from '$features/ui/powered-by.svelte';
@@ -119,10 +118,6 @@
   <SidebarSkeleton />
 {:else}
   <Sidebar.Root collapsible="icon" class="ui:z-app-bar-elevated" mobileOverlayClass="ui:z-app-bar-elevated">
-    <Sidebar.Header>
-      <CourseSidebarLogo isStudent={$isStudentExperience} />
-    </Sidebar.Header>
-
     <Sidebar.Content>
       {#if isCourseReady}
         <Navigation path={currentPath} {id} isStudent={$isStudentExperience} />

@@ -12,6 +12,7 @@ const SCOPE_GROUP_PREFIXES: Array<[string, OAuthScopeGroupKey]> = [
   ['course:submission:', 'submissions'],
   ['course:', 'courses'],
   ['cohort:', 'cohorts'],
+  ['learning_path:', 'learning_paths'],
   ['audience:', 'audience'],
   ['team:', 'team'],
   ['organization:', 'organization'],

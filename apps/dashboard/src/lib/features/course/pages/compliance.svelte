@@ -86,6 +86,8 @@
     loadedCourseId = courseId;
 
     if (isStudent && currentMember?.profileId) {
+      if (courseApi.course.pathLock) return;
+
       void complianceApi.ensureLearnerHistory(courseId, currentMember.profileId, needsRefresh);
       return;
     }

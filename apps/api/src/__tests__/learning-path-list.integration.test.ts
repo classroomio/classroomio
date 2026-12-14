@@ -55,7 +55,7 @@ describeDb('learning path list filters', () => {
       const orgId = await insertOrganization(tx, 'private-filter-org');
       await insertPath(tx, orgId, 'Open path', { isPublished: true });
       await insertPath(tx, orgId, 'Private published', { isPublished: true, isPrivate: true });
-      await insertPath(tx, orgId, 'Private draft', { isPrivate: true });
+      await insertPath(tx, orgId, 'Private draft', { isPublished: false, isPrivate: true });
 
       const privateOnly = await listLearningPaths(orgId, { status: 'private' }, tx);
       const privateNames = privateOnly.data.map((path) => path.name).sort();
@@ -161,8 +161,15 @@ describeDb('learning path list filters', () => {
   });
 
   /** Creates a path with `students` STUDENT members, the first `completed` of them COMPLETED. */
-  async function pathWithRate(tx: DbOrTxClient, orgId: string, name: string, students: number, completed: number) {
-    const { pathId } = await insertPath(tx, orgId, name);
+  async function pathWithRate(
+    tx: DbOrTxClient,
+    orgId: string,
+    name: string,
+    students: number,
+    completed: number,
+    options: { isPublished?: boolean } = {}
+  ) {
+    const { pathId } = await insertPath(tx, orgId, name, options);
 
     for (let i = 0; i < students; i++) {
       const profileId = await insertProfile(tx, `${name}-${i}`);
@@ -217,13 +224,9 @@ describeDb('learning path list filters', () => {
   it('status filter and combined filters agree with the total', async () => {
     await withRollback(async (tx) => {
       const orgId = await insertOrganization(tx, 'status-org');
-      const published = await pathWithRate(tx, orgId, 'Published react', 2, 2);
-      await pathWithRate(tx, orgId, 'Draft react', 2, 2);
+      await pathWithRate(tx, orgId, 'Published react', 2, 2);
+      await pathWithRate(tx, orgId, 'Draft react', 2, 2, { isPublished: false });
       await pathWithRate(tx, orgId, 'Published vue', 2, 0);
-      await tx.execute(sql`UPDATE learning_path SET is_published = true WHERE id = ${published}`);
-      await tx.execute(
-        sql`UPDATE learning_path SET is_published = true WHERE name = 'Published vue' AND organization_id = ${orgId}`
-      );
 
       const unpublished = await listLearningPaths(orgId, { status: 'unpublished' }, tx);
       expect(unpublished.data.map((p) => p.name)).toEqual(['Draft react']);
@@ -239,13 +242,12 @@ describeDb('learning path list filters', () => {
     await withRollback(async (tx) => {
       const orgId = await insertOrganization(tx, 'sort-org');
       const { pathId: one } = await insertPath(tx, orgId, 'One course');
-      const { pathId: two } = await insertPath(tx, orgId, 'Two courses');
-      const { pathId: none } = await insertPath(tx, orgId, 'No courses');
+      const { pathId: two } = await insertPath(tx, orgId, 'Two courses', { isPublished: false });
+      const { pathId: none } = await insertPath(tx, orgId, 'No courses', { isPublished: false });
       const { courseId: c1 } = await insertCourse(tx, orgId, 'C1', { lessons: 0 });
       const { courseId: c2 } = await insertCourse(tx, orgId, 'C2', { lessons: 0 });
       await addPathCourses(tx, one, [c1]);
       await addPathCourses(tx, two, [c1, c2]);
-      await tx.execute(sql`UPDATE learning_path SET is_published = true WHERE id = ${one}`);
       await tx.execute(sql`UPDATE learning_path SET updated_at = '2026-05-01T00:00:00Z' WHERE id = ${none}`);
       await tx.execute(sql`UPDATE learning_path SET updated_at = '2026-03-01T00:00:00Z' WHERE id = ${two}`);
       await tx.execute(sql`UPDATE learning_path SET updated_at = '2026-02-01T00:00:00Z' WHERE id = ${one}`);

@@ -1,6 +1,7 @@
 <script lang="ts" generics="T extends { id: string }">
   import { onMount, tick, type Component, type Snippet } from 'svelte';
   import { flip } from 'svelte/animate';
+  import type { TransitionConfig } from 'svelte/transition';
   import { dragHandleZone } from 'svelte-dnd-action';
   import GripVerticalIcon from '@lucide/svelte/icons/grip-vertical';
   import XIcon from '@lucide/svelte/icons/x';
@@ -86,9 +87,13 @@
   const TICK_BASE_PX = 10;
   const TICK_ACTIVE_PX = 16;
   const TICK_MAGNIFIED_PX = [28, 20, 14];
+  const TICK_ROW_PX = 10;
+  const RAIL_PADDING_Y_PX = 4;
   const HIGHLIGHT_MS = 1600;
   const DRAG_END_GRACE_MS = 250;
   const flipDurationMs = 180;
+  const TOOLTIP_TEXT_FADE_MS = 120;
+  const TOOLTIP_TEXT_START_OPACITY = 0.4;
 
   let orderedItems = $state<T[]>([]);
   let dragging = $state(false);
@@ -98,11 +103,26 @@
   let dragHintDismissed = $state(true);
   let activeMenuGapIndex = $state<number | null>(null);
   let railTooltipDismissed = $state(false);
-  let hoveredTickIndex = $state<number | null>(null);
+  let hoveredItemId = $state<string | null>(null);
+  let focusedItemId = $state<string | null>(null);
+  let tooltipItemId = $state('');
+  let slideTooltip = $state(false);
   let suppressAutoActiveUntil = 0;
   let scrollFrame: number | undefined;
 
   const showRail = $derived(railEnabled && orderedItems.length > 0);
+  const hasTooltipTrigger = $derived(
+    orderedItems.some((item) => item.id === hoveredItemId || item.id === focusedItemId)
+  );
+  const tooltipIndex = $derived(orderedItems.findIndex((item) => item.id === tooltipItemId));
+  const targetTickIndex = $derived(hasTooltipTrigger && tooltipIndex !== -1 ? tooltipIndex : null);
+  const tooltipVisible = $derived(targetTickIndex !== null && !railTooltipDismissed);
+  const tooltipTopPx = $derived(RAIL_PADDING_Y_PX + Math.max(0, tooltipIndex) * TICK_ROW_PX + TICK_ROW_PX / 2);
+  const tooltipItem = $derived(tooltipIndex === -1 ? undefined : orderedItems[tooltipIndex]);
+  const tooltipTitle = $derived(
+    tooltipItem ? (itemTitle?.(tooltipItem, tooltipIndex) ?? goToBlockLabel(tooltipIndex + 1)) : ''
+  );
+  const tooltipDescription = $derived(tooltipItem ? itemDescription?.(tooltipItem, tooltipIndex) : undefined);
   const showDragHint = $derived(editable && !dragHintDismissed && orderedItems.length > 1);
 
   onMount(() => {
@@ -281,11 +301,66 @@
 
   function getTickWidthPx(index: number, active: boolean) {
     const baseWidth = active ? TICK_ACTIVE_PX : TICK_BASE_PX;
-    if (hoveredTickIndex === null) return baseWidth;
+    if (targetTickIndex === null) return baseWidth;
 
-    const magnifiedWidth = TICK_MAGNIFIED_PX[Math.abs(index - hoveredTickIndex)] ?? 0;
+    const magnifiedWidth = TICK_MAGNIFIED_PX[Math.abs(index - targetTickIndex)] ?? 0;
 
     return Math.max(baseWidth, magnifiedWidth);
+  }
+
+  function tooltipTextIn(): TransitionConfig {
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    return {
+      duration: prefersReducedMotion ? 0 : TOOLTIP_TEXT_FADE_MS,
+      css: (progress) => `opacity: ${TOOLTIP_TEXT_START_OPACITY + (1 - TOOLTIP_TEXT_START_OPACITY) * progress}`
+    };
+  }
+
+  function moveTooltipTo(itemId: string) {
+    slideTooltip = tooltipVisible;
+    tooltipItemId = itemId;
+  }
+
+  function handleTickPointerEnter(itemId: string) {
+    moveTooltipTo(itemId);
+    railTooltipDismissed = false;
+    hoveredItemId = itemId;
+  }
+
+  function releaseKeyboardTrigger() {
+    focusedItemId = null;
+    if (hoveredItemId) moveTooltipTo(hoveredItemId);
+  }
+
+  function handleTickPointerDown(itemId: string) {
+    hoveredItemId = itemId;
+    releaseKeyboardTrigger();
+  }
+
+  function handleTickFocus(itemId: string, event: FocusEvent & { currentTarget: HTMLElement }) {
+    if (!event.currentTarget.matches(':focus-visible')) {
+      releaseKeyboardTrigger();
+      return;
+    }
+
+    moveTooltipTo(itemId);
+    railTooltipDismissed = false;
+    focusedItemId = itemId;
+  }
+
+  function handleTickBlur(itemId: string, event: FocusEvent & { currentTarget: HTMLElement }) {
+    const nextFocus = event.relatedTarget;
+    const focusStaysOnRail =
+      nextFocus instanceof Node && Boolean(event.currentTarget.parentElement?.contains(nextFocus));
+    if (focusStaysOnRail || focusedItemId !== itemId) return;
+
+    releaseKeyboardTrigger();
+  }
+
+  function handleRailPointerLeave() {
+    hoveredItemId = null;
+    if (focusedItemId) moveTooltipTo(focusedItemId);
   }
 
   function scrollToItem(itemId: string) {
@@ -359,12 +434,9 @@
     <div class="ui:relative ui:flex ui:items-start ui:gap-2">
       {#if showRail}
         <aside
-          data-dismissed={railTooltipDismissed}
-          onpointerleave={() => {
-            railTooltipDismissed = false;
-            hoveredTickIndex = null;
-          }}
-          class="ui:group/rail ui:fixed ui:top-1/2 ui:z-20 ui:hidden ui:shrink-0 ui:-translate-y-1/2 ui:flex-col ui:items-start ui:py-1 ui:lg:-ml-10 ui:lg:flex"
+          onpointerleave={handleRailPointerLeave}
+          style:padding-block="{RAIL_PADDING_Y_PX}px"
+          class="ui:fixed ui:top-1/2 ui:z-20 ui:hidden ui:shrink-0 ui:-translate-y-1/2 ui:flex-col ui:items-start ui:lg:-ml-10 ui:lg:flex"
           aria-label={scrollRailLabel}
         >
           {#each orderedItems as item, index (item.id)}
@@ -377,45 +449,48 @@
               aria-label={description
                 ? `${goToBlockLabel(index + 1)}: ${title} — ${description}`
                 : `${goToBlockLabel(index + 1)}: ${title}`}
-              onpointerenter={() => {
-                railTooltipDismissed = false;
-                hoveredTickIndex = index;
-              }}
-              onfocus={() => {
-                railTooltipDismissed = false;
-                hoveredTickIndex = index;
-              }}
-              onblur={() => {
-                if (hoveredTickIndex === index) hoveredTickIndex = null;
-              }}
+              onpointerenter={() => handleTickPointerEnter(item.id)}
+              onpointerdown={() => handleTickPointerDown(item.id)}
+              onfocus={(event) => handleTickFocus(item.id, event)}
+              onblur={(event) => handleTickBlur(item.id, event)}
               aria-current={active ? 'true' : undefined}
-              class="ui:group/tick ui:relative ui:flex ui:h-2.5 ui:w-8 ui:cursor-pointer ui:items-center ui:pl-1"
+              style:height="{TICK_ROW_PX}px"
+              class="ui:group/tick ui:relative ui:flex ui:w-8 ui:cursor-pointer ui:items-center ui:pl-1"
             >
               <span
                 style:width="{getTickWidthPx(index, active)}px"
-                style:height="{active || hoveredTickIndex === index ? 2 : 1}px"
+                style:height="{active || targetTickIndex === index ? 2 : 1}px"
                 class="ui:block ui:rounded-full ui:transition-all {active
                   ? 'ui:bg-primary'
                   : 'ui:bg-muted-foreground/40 ui:group-hover/tick:bg-muted-foreground ui:group-focus-visible/tick:bg-muted-foreground'}"
               ></span>
-
-              <span
-                aria-hidden="true"
-                class="ui:group-data-[dismissed=true]/rail:hidden ui:invisible ui:absolute ui:top-1/2 ui:left-full ui:-translate-y-1/2 ui:pl-2 ui:opacity-0 ui:transition-opacity ui:group-hover/tick:visible ui:group-hover/tick:opacity-100 ui:group-focus-visible/tick:visible ui:group-focus-visible/tick:opacity-100"
-              >
-                <span
-                  class="ui:bg-popover ui:text-popover-foreground ui:block ui:w-64 ui:rounded-lg ui:border ui:px-3 ui:py-2 ui:text-left ui:shadow-md"
-                >
-                  <span class="ui:block ui:truncate ui:text-sm ui:font-medium">{title}</span>
-                  {#if description}
-                    <span class="ui:text-muted-foreground ui:mt-0.5 ui:line-clamp-3 ui:block ui:text-sm">
-                      {description}
-                    </span>
-                  {/if}
-                </span>
-              </span>
             </button>
           {/each}
+
+          <div
+            aria-hidden="true"
+            style:transform="translateY(calc({tooltipTopPx}px - 50%))"
+            class={cn(
+              'ui:absolute ui:top-0 ui:left-full ui:pl-2 ui:duration-200 ui:ease-out ui:motion-reduce:transition-none',
+              slideTooltip ? 'ui:transition-[opacity,transform]' : 'ui:transition-opacity',
+              tooltipVisible ? 'ui:opacity-100' : 'ui:pointer-events-none ui:opacity-0'
+            )}
+          >
+            <div
+              class="ui:bg-popover ui:text-popover-foreground ui:w-64 ui:rounded-lg ui:border ui:px-3 ui:py-2 ui:text-left ui:shadow-md"
+            >
+              {#key tooltipItemId}
+                <div in:tooltipTextIn>
+                  <span class="ui:block ui:truncate ui:text-sm ui:font-medium">{tooltipTitle}</span>
+                  {#if tooltipDescription}
+                    <span class="ui:text-muted-foreground ui:mt-0.5 ui:line-clamp-3 ui:block ui:text-sm">
+                      {tooltipDescription}
+                    </span>
+                  {/if}
+                </div>
+              {/key}
+            </div>
+          </div>
         </aside>
       {/if}
 

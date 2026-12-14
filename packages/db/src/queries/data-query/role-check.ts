@@ -6,7 +6,7 @@ import type { DataQueryDb } from './client';
 type Executor = Pick<DataQueryDb, 'execute'>;
 
 /**
- * What makes `cio_query` unsafe or unusable for customer queries, read from the catalogs: the checks migration 0065 makes,
+ * What makes `cio_query` unsafe or unusable for customer queries, read from the catalogs: the checks migration 0070 makes,
  * repeated at runtime because a role can be changed after the migration ran. An empty list means it is safe.
  */
 export async function findDataQueryRoleProblems(executor: Executor): Promise<string[]> {
@@ -17,7 +17,7 @@ export async function findDataQueryRoleProblems(executor: Executor): Promise<str
       SELECT 'does not exist' AS problem
       WHERE NOT EXISTS (SELECT 1 FROM target)
 
-      -- A new database login, e.g. after a password rotation, does not inherit the grant migration 0065 made.
+      -- A new database login, e.g. after a password rotation, does not inherit the grant migration 0070 made.
       UNION ALL
       SELECT format('cannot be used by the database user %1$s (run GRANT %2$I TO %1$s)', quote_ident(current_user), rolname)
       FROM target
@@ -97,7 +97,7 @@ export async function getDataQueryRoleProblems(client: DataQueryDb, now = Date.n
         if (problems.length > 0) {
           console.error(
             `DATA QUERY DISABLED: the database role ${DATA_QUERY_ROLE} ` +
-              `${problems.join('; ')}. Every data query fails until it is fixed; see migration 0065 for what the role may hold.`
+              `${problems.join('; ')}. Every data query fails until it is fixed; see migration 0070 for what the role may hold.`
           );
         }
 

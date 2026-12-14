@@ -30,7 +30,7 @@ The same document is also served at `/.well-known/openid-configuration` and unde
 
 Clients register themselves with [Dynamic Client Registration](https://datatracker.ietf.org/doc/html/rfc7591) at `registration_endpoint`. Registration is rate limited, and every registered client is untrusted: it cannot call the public API until an administrator grants it access.
 
-Trusted clients, such as ClassroomIO's native Zapier integration, are pre-registered confidential clients configured by ClassroomIO.
+Trusted clients, such as [ClassroomIO's native Zapier integration](https://zapier.com/apps/classroomio/integrations), are pre-registered confidential clients configured by ClassroomIO.
 
 ### Trusted clients
 
@@ -119,7 +119,21 @@ Tokens carry the same scopes as automation keys. `public_api:*` is never granted
 
 `analytics:read` covers everything under Analytics in the dashboard (Academy, Marketing, Compliance), the organization overview, and course, cohort, learning path and student analytics. Which of those a caller can read still depends on their role in the workspace.
 
-`data:read` runs data queries over ids and non-personal columns; `data:read:pii` adds names, emails and avatars. Data queries need these scopes even on a key with `public_api:*`.
+`data:read` runs data queries over ids and non-personal columns; `data:read:pii` adds names, emails and avatars. Data queries need these scopes even on a key with `public_api:*`. Existing connections never receive them automatically; reconnect to grant them.
+
+`course:read` also opens `GET /enrolled`, the connecting user's own unfinished courses and learning paths in the workspace.
+
+### New permissions
+
+Starting with learning paths, when ClassroomIO adds a new area, existing connections are updated according to how they were approved:
+
+- Connections approved with changes allowed receive the new area's permissions.
+- Read-only connections receive the new area's read permission only.
+- Connections whose app requested a narrower list of permissions are unchanged. To grant more, reconnect from an app that requests them.
+
+Dynamic registration stores every scope ClassroomIO supports and ignores any `scope` the registration request sends. When ClassroomIO adds an area, a migration adds its scopes to those clients, so they can request them. A client created while signed in through `/api/auth/oauth2/create-client` with a `scope` list keeps that list and can request only those scopes; asking for any other fails with `invalid_scope`. Before reconnecting such a client, add the new scopes with `/api/auth/oauth2/update-client`, signed in as the account that created it, or register a new client through dynamic registration.
+
+Connections approved before `organization:domain:write` and the `webhook:subscription:*` scopes were added don't hold them; reconnect to grant them. A connection picks up new scopes when its access token is next refreshed, but only if its refresh token already holds them. When ClassroomIO adds an area, a database migration adds that area's scopes to the refresh tokens of connections whose consent already covered the area's baseline permissions, so an eligible connection keeps them through a refresh that asks for no scope or the same list. If the refresh request narrows the scope list to the old scopes, the new ones are dropped; if the refresh token lacks them, was narrowed by an earlier refresh, or has expired or been revoked, connect again instead, as long as its app requests them. App developers should omit `scope` from refresh requests, or include the new scopes, so refreshed access tokens keep them.
 
 ## Receive events (REST hooks)
 

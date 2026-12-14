@@ -84,7 +84,7 @@ import { dataQueryRouter } from '@api/routes/data-query';
 import { publicCourseRouter, orgSiteOgRouter, verifyRouter } from '@api/routes/org-site';
 import { publicWidgetsRouter } from '@api/routes/widgets';
 import { reportRouter } from '@api/routes/report';
-import rateLimiter from '@api/middlewares/rate-limiter';
+import rateLimiter, { signOutRateLimiter } from '@api/middlewares/rate-limiter';
 import { orgLoginActivity } from '@api/middlewares/org-login-activity';
 import { activityContentHostGate, isContentHostRequest } from '@api/middlewares/activity-content-host';
 import { apiSecureHeadersMiddleware } from '@api/middlewares/secure-headers';
@@ -97,6 +97,24 @@ import { v1Router } from '@api/routes/v1';
 import { dataExportDownloadRouter } from '@api/routes/data-exports/download';
 import { DATA_EXPORT_DOWNLOAD_PATH } from '@api/services/data-query/export-link';
 import { redactSecretPaths } from '@api/utils/log-redaction';
+import { setInviteBindingHandler } from '@cio/db/auth';
+import { bindProfileInOrg, runBindingSideEffects } from '@api/services/organization/invite-binding';
+
+setInviteBindingHandler(async (tx, params) => {
+  const result = await bindProfileInOrg(tx, params);
+  const sideEffectInput = {
+    orgId: params.orgId,
+    profileId: params.profileId,
+    email: params.email,
+    trigger: params.trigger
+  };
+
+  return {
+    member: result.member,
+    createdMember: result.createdMember,
+    sideEffects: [() => runBindingSideEffects(result, sideEffectInput)]
+  };
+});
 
 // Create Hono app with chaining for RPC support
 export const app = new Hono()
@@ -185,6 +203,7 @@ export const app = new Hono()
     })
   )
   .use('/api/auth/sign-up/*', signupGuard)
+  .use('/api/auth/sign-out', signOutRateLimiter)
   .on(['POST', 'GET'], '/api/auth/*', async (c) => {
     if (c.req.method === 'GET' && isAuthServerDiscoveryPath(c.req.path)) {
       return c.json(buildAuthorizationServerMetadata());

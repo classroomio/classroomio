@@ -70,6 +70,28 @@ export async function assertStudentCapacityOrThrow(
 
   if (!check) return null;
 
+  const notification = buildStudentMilestoneNotification(orgId, check);
+
+  if (notification && !options.deferNotification) {
+    notifyStudentMilestone(notification).catch((error) => {
+      console.error('notifyStudentMilestone error:', error);
+    });
+  }
+
+  return notification;
+}
+
+/**
+ * Converts a seat check into the deferred admin milestone email, if a 50%-of-limit
+ * or at-limit milestone was crossed. Lets identity-binding accept paths build the
+ * same notification from the check the binding already ran.
+ */
+export function buildStudentMilestoneNotification(
+  orgId: string,
+  check: StudentCapacityCheck | null
+): StudentMilestoneNotification | null {
+  if (!check) return null;
+
   const { planName, limit, currentCount, newCount } = check;
   const notification = getCrossedStudentMilestone(orgId, currentCount, newCount, limit);
 
@@ -81,12 +103,6 @@ export async function assertStudentCapacityOrThrow(
       limit,
       current: newCount,
       blocked: false
-    });
-  }
-
-  if (notification && !options.deferNotification) {
-    notifyStudentMilestone(notification).catch((error) => {
-      console.error('notifyStudentMilestone error:', error);
     });
   }
 

@@ -269,7 +269,11 @@ export const learningPathRouter = new Hono()
         const user = c.get('user')!;
         const { pathId } = c.req.valid('param');
         c.req.valid('json');
-        const member = await enrollInLearningPath(pathId, user.id);
+        const member = await enrollInLearningPath(
+          pathId,
+          { id: user.id, email: user.email, emailVerified: user.emailVerified },
+          { ipAddress: extractClientIp(c), userAgent: c.req.header('user-agent') || null }
+        );
 
         return c.json({ success: true, data: member }, 200);
       } catch (error) {

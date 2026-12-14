@@ -2,7 +2,7 @@
 
 ## Status
 
-- In progress (built; the Zapier app is not published yet, so the private invite has not gone out)
+- Public beta on Zapier since 2026-12-03 ([listing](https://zapier.com/apps/classroomio/integrations))
 
 **Prototype:** [`prototypes/zapier-integration`](../../prototypes/zapier-integration) in this repo. Run it locally (`python3 -m http.server 4748` from that folder) and open `index.html?returning=1`. · **Demo video:** [watch the walkthrough](https://www.awesomescreenshot.com/video/57929349?key=6d5fe60a45237a8c6e4051cec3ca9777)
 
@@ -75,14 +75,14 @@ ClassroomIO exposes a versioned public REST API at `/public-api/v1/*`, an MCP se
 
 | Area | Decision |
 | --- | --- |
-| Distribution | Private Zapier app via an invite link first (early access), public Zapier listing once v1 is stable and the directory review is approved. |
+| Distribution | Public Zapier listing ([approved](https://zapier.com/apps/classroomio/integrations); in Zapier's 90-day beta). |
 | Plans | Early Adopter and above. Basic sees an upgrade prompt. Access is binary: no monthly task credits and no plan-specific usage caps. |
 | Plan downgrade | Zapier pauses. Every call returns `403 UPGRADE_REQUIRED`, trigger deliveries stop, and the dashboard explains why. Connections and subscriptions stay in place, so upgrading resumes every Zap without reconnecting. |
 | Auth | OAuth 2.0 with admin consent. No API-key paste. Admins can grant read-only access on the consent screen. |
 | Triggers | Instant. Every trigger is a REST Hook delivered by the webhooks platform. No polling triggers in v1. |
 | Trigger scope | Org-wide by default, with optional `Course` / `Cohort` / `Source` / `Role` filters. No separate per-course trigger duplicates. |
 | Scope | ClassroomIO does not build Zaps. Building, mapping, testing and publishing stay on zapier.com. |
-| App Directory | A curated list of 20 apps inside ClassroomIO, for discovery only. |
+| App Directory | Zapier's Workflow Element, embedded on the Zaps page: app search, ClassroomIO's published Zap templates, the Zap editor and the admin's Zaps. Without an embed client ID, a card links to the public listing. |
 | Code | The Zapier app lives in `apps/zapier`. It only packages the existing public API and the generic subscription endpoint. Nothing else in the monorepo imports from it. |
 | iPaaS parity | The public REST API plus webhooks is the integration surface. No Zapier-specific payloads. The subscription endpoint is generic so other iPaaS vendors can use it. |
 | Revoke UX | Per-connection revoke in the dashboard for the safety-net case (compromised Zapier account, employee offboarding). No bulk "Disconnect Zapier" button. |
@@ -130,16 +130,15 @@ ClassroomIO exposes a versioned public REST API at `/public-api/v1/*`, an MCP se
 ```mermaid
 flowchart TD
     subgraph New["Not connected yet"]
-        N1[Automation, Zapier: not connected yet] -->|Explore apps| N2[App Directory]
-        N2 -->|click an app| N3[ClassroomIO + App page]
-        N3 -->|Use Zap / Create a Zap| N4[Zapier]
-        N1 -->|Create a Zap / Use Zap| N4
+        N1[Automation, Zapier: Workflow Element] -->|Create a Zap| N4[Zapier editor, new tab]
+        N1 -->|search an app / Use this workflow| N3[Workflow Element: Zap editor in a modal]
+        N3 -->|sign in to ClassroomIO| N5
         N4 -->|add ClassroomIO, sign in| N5[ClassroomIO: choose workspace, consent]
-        N5 -->|Allow access| N6[Back in Zapier, connected]
+        N5 -->|Allow access| N6[Back in Zapier, connected; Zaps page shows the connection]
     end
     subgraph Connected["Already connected"]
-        C1[Automation, Zapier: connection, popular Zaps] -->|Create a Zap / Use Zap| C2[Zapier editor]
-        C1 -->|Explore apps| N2
+        C1[Automation, Zapier: connection, Workflow Element] -->|Create a Zap| C2[Zapier editor, new tab]
+        C1 -->|Use this workflow / edit a Zap| N3
         C1 -->|My Zaps| C3[Zapier: My Zaps]
         C1 -->|Disconnect| C4[Disconnect dialog]
     end
@@ -147,34 +146,40 @@ flowchart TD
 
 **Not connected**
 
-1. The admin opens Automation, Zapier and sees "Zapier isn't connected yet" with **Create a Zap** and **Explore apps**, followed by popular Zaps with a **View All** link beside the heading that opens the App Directory.
-2. **Explore apps** opens the App Directory. Search or pick a category, then click an app.
-3. The ClassroomIO + {App} page lists ready-made Zaps for the pairing. **Use Zap** opens Zapier with both apps already chosen.
-4. **Create a Zap** opens the Zapier editor directly.
-5. While the Zapier app is private, the first **Create a Zap** or **Use Zap** opens a two-step dialog: accept the ClassroomIO invite on Zapier once, then continue to the Zap. Until the admin has a connection, the Zaps page also shows a short note with a link to the invite, so an admin who skipped it can get back to it. Closing the note hides it for that organization in that browser.
-6. When the admin adds ClassroomIO to a Zap, Zapier sends them to ClassroomIO to sign in, choose a workspace and allow access, then returns them to Zapier.
+1. The admin opens Automation, Zapier and sees Zapier's Workflow Element, with **Create a Zap** in the page header. ClassroomIO adds no status of its own until a connection exists, so nothing on the page contradicts the element's Zapier sign-in.
+2. The Workflow Element shows Zapier's introduction, an app search, ClassroomIO's published Zap templates with **Use this workflow**, and a sign-in to Zapier. A template or a search result opens Zapier's Zap editor in a modal. An admin without a Zapier account sees Zapier's consent page with their name and email filled in; accepting it creates the account (quick account creation).
+3. **Create a Zap** opens Zapier's plain Zap editor in a new tab, where the admin adds ClassroomIO as the trigger or action. Zapier needs a trigger event chosen before a Zap can be published, so the editor is not pre-filled with ClassroomIO alone.
+4. When the admin adds ClassroomIO to a Zap, Zapier sends them to ClassroomIO to sign in, choose a workspace and allow access, then returns them to Zapier. Signing in to Zapier alone connects nothing: the connection is the grant saved when the admin selects **Allow access**.
+5. **Allow access** tells every open Zaps page for that workspace in the same browser to reload its connections (a same-origin `BroadcastChannel`). The connection list appears above the Workflow Element without a page reload, and the element, with any Zap editor open in it, stays where it is. The page also reloads connections when it opens and when its tab becomes visible again.
+6. When `PUBLIC_ZAPIER_EMBED_CLIENT_ID` is unset, or Zapier's script cannot load, the page shows "Zapier isn't connected yet" with **Create a Zap**, and a card linking to ClassroomIO's [page on Zapier](https://zapier.com/apps/classroomio/integrations), instead of the Workflow Element.
 
 **Already connected**
 
 1. The **Connection** section shows each Zapier connection: its access (Read and write or Read only), who connected it and when, and a **Disconnect** button.
 2. When events from the last 24 hours failed to reach Zapier while the trigger is still active, a warning offers **Resend failed events**.
 3. When repeated failures have turned a trigger off, a separate warning explains there is nothing to resend: the admin fixes the receiving end in Zapier and turns the Zap off and back on to resubscribe it.
-4. **Popular Zaps** stay on the page, with an **Explore apps** link beside the heading that opens the App Directory.
+4. The Workflow Element follows the connection list. Once the admin signs in to Zapier there, it also lists their ClassroomIO Zaps and lets them edit one in place.
 5. **My Zaps** opens the admin's Zaps on Zapier ([zapier.com/app/zaps](https://zapier.com/app/zaps)), where Zaps and their run history are managed.
 
 > [!NOTE]
-> Zapier's connections page and its "Add new connection" modal are hosted by Zapier. The prototype simulates them to show the intended redirect back to the ClassroomIO + {App} page. See Open Questions.
+> Zapier hosts its directory, templates, Zap editor and Zap manager inside the Workflow Element, plus its connections page and "Add new connection" modal. ClassroomIO keeps its own Zaps page for connections and failed deliveries.
 
 ## Screens ClassroomIO Builds
 
-- **Zaps page** (`/org/[slug]/automation/zapier`): header actions **Create a Zap**, **My Zaps** (once connected) and **Read docs**. Not connected: a full-width empty state with **Create a Zap** and **Explore apps**, then popular Zaps with a **View All** link. Connected: the connection list with **Disconnect**, a failed-events or disabled-triggers warning when needed, and popular Zaps with an **Explore apps** link. While the app is private, a dismissible invite note sits above both. Plans without Zapier get an upgrade empty state; non-admins, a paused plan and self-hosted installs get callouts.
-- **App Directory** (`.../zapier/apps`): a sidebar with search and categories with counts (All apps first); every curated app in one A–Z grid with its logo, description and ways to use; and a closing card linking to Zapier.
-- **ClassroomIO + {App} page** (`.../zapier/apps/[app]`): a header with both logos, **Create a {App} Zap** and **My Zaps**; a one-line connected status; popular Zaps grouped "From ClassroomIO" and "Into ClassroomIO"; and related apps.
+- **Zaps page** (`/org/[slug]/automation/zapier`): header actions **Read docs** (the ClassroomIO help article), **My Zaps** (once connected) and **Create a Zap** (plans with Zapier only), each in a new tab. Not connected: only Zapier's Workflow Element, with a placeholder while Zapier's script loads. Connected: the connection list with **Disconnect**, a failed-events or disabled-triggers warning when needed, then the Workflow Element, which stays mounted when the first connection appears. Without `PUBLIC_ZAPIER_EMBED_CLIENT_ID`, or when Zapier's script fails to load, the Workflow Element is replaced by a card linking to the public listing, preceded by a "Zapier isn't connected yet" empty state with **Create a Zap** while nothing is connected. A failed background reload keeps the connections already shown. Plans without Zapier get an upgrade empty state; non-admins, a paused plan and self-hosted installs get callouts.
 - **Workspace picker** (the **Workspace** dropdown on `/oauth/consent`): every workspace where the admin is an admin is listed, and one whose plan excludes Zapier is shown but can't be chosen. A single eligible workspace is preselected, and when none qualifies the page shows **No eligible workspace**.
 - **OAuth consent screen** (`/oauth/consent`): shown when Zapier starts the connection. Shows the app (with a Verified badge for Zapier), the workspace, what the app will be able to do, the redirect host, and Allow / Deny. Admins can turn off "Allow Zapier to make changes" to connect read-only.
 - **Disconnect dialog** on the Zaps page.
 
-App logos are bundled with the dashboard, so no logo is loaded from a third-party site. The MCP tab lists other connected apps and leaves Zapier to the Zapier tab.
+Only the Zapier logo is bundled with the dashboard. App logos inside the Workflow Element come from Zapier's CDN. The MCP tab lists other connected apps and leaves Zapier to the Zapier tab.
+
+### Workflow Element
+
+- Loaded from `https://cdn.zapier.com/packages/partner-sdk/v0/zapier-elements/` (`zapier-elements.esm.js` and `.css`) once per page, and rendered as `<zapier-workflow>` with `client-id`, the dashboard theme, intro copy, app search, Zap manager, the AI Zap guesser and the **Use this workflow** button on, and every published template (`template-ids`, `template-limit`). `zap-create-from-scratch-display` is left out: the element ignores it once `template-ids` is set.
+- The SaaS CSP allows `https://cdn.zapier.com` for scripts and styles, `https://zapier.com` for frames, and `https://zapier.com` and `https://api.zapier.com` for requests. Self-hosted builds add none of them, since Zapier is cloud-only.
+- Zapier recommends the `strict-origin-when-cross-origin` referrer policy. The dashboard sends no `Referrer-Policy` header, so browsers apply that default.
+- Zapier serves the element only on domains listed under **Embed → Settings → Embedding Domains** in the Developer Platform, never on `localhost`.
+- Quick account creation: the embed passes the admin's email and name from their profile (`sign-up-email`, `sign-up-first-name`, `sign-up-last-name`), splitting the full name at its first space. Zapier needs all three, so an admin with a one-word name signs up on Zapier's own page instead. Zapier creates the account only after the admin accepts its consent page. The privacy policy lists Zapier as a subprocessor for this.
 
 ## Consent and Workspace Selection
 
@@ -248,65 +253,65 @@ Zapier is available on the Early Adopter and Enterprise plans. Basic sees an upg
 | Validation (`packages/utils`) | Subscription, enrollment and `/me` schemas; `?email=`, `?slug=` and `?title=` filters; the trigger and action catalog; read-only scope rules. |
 | Queries (`packages/db`) | Managed webhook endpoints bound to an OAuth grant (deleted with the grant); connection and trigger listings; failed-delivery lookups. |
 | API (`apps/api`) | `GET /public-api/v1/me`; `POST /public-api/v1/courses/:courseId/enrollments`; `POST` and `DELETE /public-api/v1/webhooks/subscriptions`; `GET /public-api/v1/webhooks/samples`; `GET /organization/automation/zapier` and `POST /organization/automation/zapier/triggers/redeliver` (one batch of trigger ids, one rate-limit slot) for the dashboard; connected apps listed by kind so the MCP tab excludes Zapier. |
-| Dashboard (`apps/dashboard`) | The Zaps page, App Directory and ClassroomIO + {App} page under the Automation → Zapier tab; workspace picker and consent changes. |
+| Dashboard (`apps/dashboard`) | The Zaps page under the Automation → Zapier tab, with Zapier's Workflow Element (`PUBLIC_ZAPIER_EMBED_CLIENT_ID`) or a card linking to the public listing; workspace picker and consent changes. |
 | Zapier app (`apps/zapier`) | Zapier Platform CLI app with OAuth, 14 REST Hook triggers, 11 actions, course and cohort dropdowns, and error mapping (plan, read-only, rate limit, validation). Built, tested and validated in CI; pushed manually. |
 
 ## API and Docs
 
 1. Annotate every new route with `describeRoute`; run `pnpm --filter @cio/api upload:openapi`.
 2. Add Zapier guides to the help center: connect your account, read-only connections, trigger catalog with sample payloads, action catalog with required fields, managing connections, and troubleshooting (connection removed, read-only, plan paused, rate limited).
-3. Name Zapier alongside REST API, Webhooks and MCP on the website's automation pages (done: Zapier section with the canonical Zaps as copy on `apps/website/src/routes/automation/+page.svelte`, fourth Zapier lane in the home page automation band, SEO meta; `automate-section.svelte` left untouched — it is exported but unrendered. The section CTA reads "How to connect" → help guide until the listing is live, then "Connect on Zapier" → directory URL). Does not gate the integration itself.
+3. Name Zapier alongside REST API, Webhooks and MCP on the website's automation pages (done: Zapier section with the canonical Zaps as copy on `apps/website/src/routes/automation/+page.svelte`, fourth Zapier lane in the home page automation band, SEO meta; `automate-section.svelte` left untouched — it is exported but unrendered. The section CTA reads "Connect on Zapier" → the public listing). Does not gate the integration itself.
 
 ## Rollout Plan
 
-1. **Authorization**: OAuth server, consent and workspace picker, plan and admin checks, read-only consent.
-2. **Public API and subscriptions**: `/me`, filters, enrollment endpoint, subscription and samples routes, OpenAPI upload.
-3. **Dashboard**: Zaps page, App Directory, ClassroomIO + {App} page, translations.
-4. **Zapier app**: 14 triggers, 11 actions, dropdowns, `zapier push`. The reconnect and read-only-narrowing behavior in the help center assumes the pushed app version containing `prompt=consent`; do not publish those doc updates until that push is live.
-5. **Early access (pre-listing)**: share the invite link with early orgs until the listing is approved, watch usage and delivery logs, iterate, update docs.
-6. **Public listing**: submit for directory review, promote, announce.
-7. **Later**: deferred triggers and actions, other iPaaS clients.
+1. **Authorization**: done. OAuth server, consent and workspace picker, plan and admin checks, read-only consent.
+2. **Public API and subscriptions**: done. `/me`, filters, enrollment endpoint, subscription and samples routes, OpenAPI upload.
+3. **Dashboard**: done. Zaps page, translations, and links to the public listing.
+4. **Zapier app**: done. 14 triggers, 11 actions, dropdowns, `zapier push`. The live version sends `prompt=consent`, so every connect and reconnect shows the consent screen.
+5. **Early access**: skipped. The listing was approved first.
+6. **Public listing**: approved 2026-12-03 and in Zapier's 90-day beta. Twelve Zap templates are published and listed in [`zap-templates.md`](./zap-templates.md); the Workflow Element and the website's automation page show them.
+7. **Workflow Element**: embedded on the Zaps page. Early beta exit needs one Zapier signup from a ClassroomIO embed (the Workflow Element, or a Zap template in a launch post); a signup through the listing alone does not count.
+8. **Later**: deferred triggers and actions, other iPaaS clients.
 
-### Going public
+### Public beta
 
-The dashboard has no public mode. Everything it does works the same for a private and a public integration, except the invite, and pre-filled Zaps open Zapier's `webintent` editor in both: Zapier's documented embed URL for a public app redirects there. Plan these together when the listing is approved:
+**Create a Zap** opens Zapier's plain editor: pre-filling only the ClassroomIO app, with no trigger event, left a Zap that could not be published, so the editor is not pre-filled. Zapier's Workflow Element carries the templates, app search and Zap manager.
 
-1. Clear `PUBLIC_ZAPIER_CONNECT_URL`. The invite dialog and the invite note on the Zaps page only appear while it is set.
-2. Point the Zapier docs and help articles at the public listing instead of the private invite.
-3. Decide which Workflow API features to build, since they all need the published integration, Embed credentials and a per-admin Zapier link: listing an admin's Zaps, detecting connections deleted in Zapier, and removing the Zapier-side connection on **Disconnect**.
-4. Swap the bundled app logos for Zapier's `/v2/apps` images, if wanted.
+| Going-public item | Outcome |
+| --- | --- |
+| Clear `PUBLIC_ZAPIER_CONNECT_URL` | Done. The invite dialog and the invite note are deleted, and the env var is removed from `.env.example`. |
+| Point docs and help at the public listing | Done. The help center, docs, website, READMEs and pricing link the public listing. |
+| Decide Workflow API features | The Workflow Element's **Manage** section lists an admin's Zaps without API work. Detecting connections deleted in Zapier and removing the Zapier-side connection on **Disconnect** are not built: disconnection already surfaces through the refresh token, and our Disconnect revokes the grant. |
+| Swap the bundled app logos | Not needed. Only `zapier.svg` remains, for the connection list; the Workflow Element loads app logos from Zapier. |
 
 ## Success Metrics
 
-1. At least 5 orgs connect via OAuth within 30 days of the private invite.
+1. At least 5 orgs connect via OAuth within 30 days of the public listing.
 2. Orgs with at least one connected Zap, and Zaps created per connected org.
 3. At least 100 Zap runs per week within 60 days.
 4. p95 event-to-Zap latency under 30 seconds.
 5. Under 2% of Zap runs fail on API errors (excluding misconfiguration).
 6. At least 80% of connected orgs use one trigger and one action.
-7. Share of connections started from the App Directory vs Zapier.
+7. Share of connections started from ClassroomIO (Create a Zap, the Workflow Element) vs Zapier.
 8. Zero security incidents involving OAuth tokens.
 
 ## Risks and Mitigations
 
-1. **The OAuth server is an attack surface.** Short-lived JWT access tokens, rotating refresh tokens, PKCE, server-side scope checks, per-request admin and plan checks, and a security review before public listing.
+1. **The OAuth server is an attack surface.** Short-lived JWT access tokens, rotating refresh tokens, PKCE, server-side scope checks, per-request admin and plan checks, and a security review.
 2. **Subscription volume.** Each Zap trigger is one subscription. Keep them separate from the 20-endpoint webhook limit, delete on Zap-off and on revoke, and show counts in the dashboard.
 3. **A Zapier outage longer than the retry window loses events.** Retry for about 2.6 hours, show failed deliveries on the Zaps page, and let admins resend the last 24 hours.
 4. **Auto-disable.** Failing endpoints are degraded or disabled by the webhook health logic. Show failures on the Zaps page; a new subscribe recovers the trigger.
 5. **Plan mismatch.** Zapier and webhook entitlement drifting apart. Both derive from the same public API plan check.
 6. **Downgrade breaks live Zaps.** Zaps pause rather than disconnect, the dashboard explains the pause, and upgrading resumes everything without reconnecting.
-7. **Directory review rejects the listing.** Stay private until sample data, errors, dropdowns and OAuth edge cases are polished.
-8. **Invite link leaks.** Plan and admin checks apply during authorization regardless of who clicks Connect.
-9. **Schema drift between the Zapier app and the API.** `apps/zapier` imports `@cio/utils` types and catalog.
-10. **Zapier may not let us influence its connection modal.** Keep the App Directory and ClassroomIO + {App} page as the entry points inside ClassroomIO.
-11. **App logos are third-party trademarks.** The 20 logos ship as files in the dashboard, taken from the CC0 `@iconify-json/logos` set where it has a clean mark and from vendor files otherwise. A logo that fails to load falls back to a monogram. Swap in Zapier's `/v2/apps` images once the integration is public.
+7. **Schema drift between the Zapier app and the API.** `apps/zapier` imports `@cio/utils` types, scopes and the trigger list (`ZAPIER_TRIGGERS`).
+8. **App logos are third-party trademarks.** Only `zapier.svg` ships in the dashboard, for the connection list. A logo that fails to load falls back to a monogram.
+9. **The embed is blocked or fails to load.** An unlisted domain, a CSP gap or a blocked CDN leaves the Workflow Element empty. A failed script load swaps in the listing card; a domain Zapier has not allowlisted shows Zapier's own "This embed is blocked" message, so add every admin domain under Embedding Domains.
 
 ## Open Questions
 
-1. **Redirect from Zapier's connections page.** Can picking an app in Zapier's "Add new connection" modal redirect to our ClassroomIO + {App} page? Confirm with Zapier, and agree a fallback if not.
-2. **Your Zaps inside ClassroomIO.** Listing an admin's Zaps and the apps they use needs Zapier's Workflow API: the integration must be published, Embed credentials configured on the API server, and each admin must link their Zapier account. Until then **My Zaps** opens Zapier.
-3. **Catalog ownership.** Who maintains the 20-app list and its brand assets?
-4. **Cohort and compliance triggers.** Keep both in v1, or hold them until a customer asks?
+1. **Redirect from Zapier's connections page.** Resolved: not needed. The Workflow Element is the in-app directory.
+2. **Your Zaps inside ClassroomIO.** Resolved: the Workflow Element's **Manage** section lists an admin's Zaps inside ClassroomIO, with no Workflow API work on our side. **My Zaps** still opens Zapier.
+3. **Cohort and compliance triggers.** Keep both in v1, or hold them until a customer asks?
 
 ## Build and Verification Commands
 
@@ -319,7 +324,7 @@ The dashboard has no public mode. Everything it does works the same for a privat
 
 Manual verification:
 
-1. Install via the invite link while logged out; Zapier prompts for ClassroomIO login.
+1. Start from the public listing while logged out; Zapier prompts for ClassroomIO login.
 2. Complete OAuth as an Early Adopter admin; the Test step shows the org name from `/me`.
 3. Try OAuth as a non-admin; no workspace can be chosen and access is not granted.
 4. Try OAuth on a Basic org; the workspace is marked as needing an upgrade and can't be chosen.
