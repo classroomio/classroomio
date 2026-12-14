@@ -25,7 +25,7 @@
     {
       Icon: Coins,
       title: 'No per-seat fees',
-      description: 'Pricing scales with workspaces, not headcount.'
+      description: 'Pricing scales with organizations, not headcount.'
     }
   ];
 </script>

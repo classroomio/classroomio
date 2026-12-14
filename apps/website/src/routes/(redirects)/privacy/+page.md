@@ -51,7 +51,7 @@ This Policy applies when you interact with us by doing any of the following:
 When you create an account, use ClassroomIO, or contact us, we collect the Personal Data needed to provide the service. This may include:
 
 - Account information such as your name, email address, password or authentication method, organization membership, and role
-- Course and workspace content that you or your organization create, upload, submit, or manage in ClassroomIO
+- Course and organization content that you or your organization create, upload, submit, or manage in ClassroomIO
 - AI feature inputs and outputs, such as prompts, chat messages, generated content, selected course context, documents you choose to reference, video audio sent for transcription, transcripts, and AI usage records
 - Communications, support requests, feedback, and preferences that you choose to share with us
 - Billing, subscription, and transaction records where you or your organization purchase paid services. Payment card details are processed by our payment providers and are not stored by ClassroomIO.
