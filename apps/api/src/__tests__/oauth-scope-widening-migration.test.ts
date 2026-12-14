@@ -80,7 +80,7 @@ const OAUTH_SCOPE_WIDENINGS = [
     fullBaseline: OAUTH_FULL_BASELINE
   },
   {
-    tag: '0070_data_migration',
+    tag: '0071_data_migration',
     added: MIGRATION_SCOPES,
     catalogue: KEY_SCOPE_CATALOGUE,
     fullBaseline: [...OAUTH_FULL_BASELINE, ...LEARNING_PATH_SCOPES]
