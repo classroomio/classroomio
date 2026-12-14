@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { and, eq, inArray } from 'drizzle-orm';
 import type { Context, Next } from 'hono';
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { db } from '@cio/db/drizzle';
 import { upsertJobStep } from '@cio/db/queries/jobs';
@@ -231,6 +231,17 @@ describe('migration launch (database)', () => {
 
   // Each captured learner_enrolled records whether its grant was already committed when the event ran.
   let committedAtCapture: boolean[] = [];
+
+  beforeAll(async () => {
+    await db
+      .insert(schema.role)
+      .values([
+        { id: ROLE.ADMIN, type: 'admin' },
+        { id: ROLE.TUTOR, type: 'tutor' },
+        { id: ROLE.STUDENT, type: 'student' }
+      ])
+      .onConflictDoNothing();
+  });
 
   beforeEach(() => {
     vi.clearAllMocks();

@@ -139,6 +139,14 @@ describe('course bulk enroll and tag assignment in core (database)', () => {
       );
 
   beforeAll(async () => {
+    await db
+      .insert(schema.role)
+      .values([
+        { id: ROLE.ADMIN, type: 'admin' },
+        { id: ROLE.TUTOR, type: 'tutor' },
+        { id: ROLE.STUDENT, type: 'student' }
+      ])
+      .onConflictDoNothing();
     orgId = await createOrg('bulk-enroll');
     otherOrgId = await createOrg('bulk-enroll-other');
     seatOrgId = await createOrg('bulk-enroll-seats');

@@ -105,6 +105,14 @@ describe('migrated courses on organization invites (database)', () => {
   };
 
   beforeAll(async () => {
+    await db
+      .insert(schema.role)
+      .values([
+        { id: ROLE.ADMIN, type: 'admin' },
+        { id: ROLE.TUTOR, type: 'tutor' },
+        { id: ROLE.STUDENT, type: 'student' }
+      ])
+      .onConflictDoNothing();
     orgId = randomUUID();
     await db
       .insert(schema.organization)
