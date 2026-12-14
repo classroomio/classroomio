@@ -32,7 +32,7 @@
     planName,
     handleClick = () => {},
     popularLabel = 'Popular',
-    perOrgLabel = 'Per Organization',
+    perOrgLabel = 'Per organization',
     priceLabel = '',
     priceSuffix = '',
     priceNote = '',

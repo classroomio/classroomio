@@ -18,11 +18,11 @@
     "page": {
       "org": {
         "title": "AI Tutor settings",
-        "description": "Defaults for every course in this workspace. Courses can inherit these or override them."
+        "description": "Defaults for every course in this organization. Courses can inherit these or override them."
       },
       "course": {
         "title": "AI Tutor for this course",
-        "description": "Inherit your workspace AI Tutor defaults, or override how the tutor behaves in this course."
+        "description": "Inherit your organization AI Tutor defaults, or override how the tutor behaves in this course."
       }
     },
     "action": {
@@ -37,7 +37,7 @@
     },
     "section": {
       "availability": "Availability",
-      "availability_description": "Turn the AI tutor on or off for students in this workspace.",
+      "availability_description": "Turn the AI tutor on or off for students in this organization.",
       "personality": "Personality",
       "personality_description": "How the tutor introduces itself and how long its replies are.",
       "guidance": "Things to say · things not to say",
@@ -49,7 +49,7 @@
       "escalation": "Escalation",
       "escalation_description": "Where to point students when they need a real human.",
       "inheritance": "Course inheritance",
-      "inheritance_description": "Inherit workspace defaults or set per-course overrides."
+      "inheritance_description": "Inherit organization defaults or set per-course overrides."
     },
     "field": {
       "enabled": "AI tutor enabled",
@@ -78,7 +78,7 @@
       "requireCitations": "Require citations to course material",
       "escalationEnabled": "Offer human escalation",
       "escalationEmail": "Instructor contact email",
-      "inheritFromOrg": "Use workspace defaults"
+      "inheritFromOrg": "Use organization defaults"
     },
     "persona": {
       "encouraging": "Encouraging",
@@ -105,13 +105,13 @@
     "groundingScope": {
       "course": "Whole course",
       "lesson": "Current lesson only",
-      "workspace": "Whole workspace"
+      "workspace": "Whole organization"
     },
     "takeABreak": {
       "title": "Your AI tutor is taking a break",
       "learnerCap": "You've hit this month's tutor message limit. Your messages reset on the 1st of next month.",
-      "poolExhausted": "Your workspace has run out of AI tutor capacity for this month. Please check back later or contact your instructor.",
-      "disabled": "AI tutor isn't enabled for this workspace."
+      "poolExhausted": "This academy has run out of AI tutor capacity for this month. Please check back later or contact your instructor.",
+      "disabled": "AI tutor isn't enabled for this academy."
     },
     "creditsPage": {
       "tutorSummaryTitle": "AI tutor fair-use",
@@ -422,7 +422,7 @@
         "placeholder": "Search courses, cohorts, learning paths, widgets, students, tags, settings...",
         "org_placeholder": "Search courses, cohorts, learning paths, widgets, students, tags, settings...",
         "lms_placeholder": "Search your courses, cohorts, learning paths, and learning pages...",
-        "lms_description": "Search and navigate your learning workspace",
+        "lms_description": "Search and navigate your academy",
         "empty": "No results found",
         "loading": "Searching...",
         "clear_recents": "Clear recents",
@@ -714,7 +714,7 @@
   "settings": {
     "heading": "Settings",
     "sidebar": {
-      "workspace": "Workspace",
+      "workspace": "Organization",
       "personal": "Personal",
       "product": "Product",
       "extensions": "Extensions",
@@ -1554,7 +1554,7 @@
         "heading": "Usage",
         "students": "Students",
         "team_members": "Team members",
-        "academies": "Academies",
+        "academies": "Organizations",
         "storage": "Storage",
         "of_limit": "{used} of {limit}",
         "unlimited": "{used} of unlimited"
@@ -2045,7 +2045,7 @@
       "monthly": "Monthly",
       "annually": "Annually",
       "popular": "Popular",
-      "per_org": "Per Organization",
+      "per_org": "Per organization",
       "per_year": "per year",
       "priced_low": {
         "eyebrow_open": "Early Adopter rate · {days, plural, one {# day left} other {# days left}}",
@@ -2384,8 +2384,8 @@
   },
   "org_chooser": {
     "page_title": "Your organizations",
-    "title": "Pick an academy to continue",
-    "subtitle": "You have access to {count, plural, one {# academy} other {# academies}}. Choose where you want to land.",
+    "title": "Pick an organization to continue",
+    "subtitle": "You have access to {count, plural, one {# organization} other {# organizations}}. Choose where you want to land.",
     "managed_heading": "Organizations you manage",
     "learning_heading": "Learning in",
     "invites_heading": "Pending invitations",
@@ -2399,7 +2399,7 @@
     "create_description": "Create an organization, publish courses and invite your own learners.",
     "create_cta": "Create organization",
     "for_teams": "For teams",
-    "different_account": "Not seeing your academy?",
+    "different_account": "Not seeing your organization?",
     "different_account_cta": "Try a different email"
   },
   "navigation": {
@@ -2783,10 +2783,10 @@
       "placeholder": "Ask ClassroomIO to create a course for you...",
       "drafting": {
         "heading": "Drafting your course idea",
-        "subtext": "We're turning your prompt into a course title and workspace.",
+        "subtext": "We're turning your prompt into a course title and outline.",
         "step_reading": "Reading your prompt",
         "step_naming": "Naming your course",
-        "step_building": "Creating your workspace"
+        "step_building": "Creating your course"
       },
       "untitled_course": "Untitled course",
       "untitled_course_description": "Course details will be filled in by the assistant after setup.",
@@ -4682,8 +4682,8 @@
               "external_launch": "This package opens content from another website, which cannot save progress here.",
               "assets_only": "Nothing in this package reports progress.",
               "not_a_zip": "This file is not a valid ZIP file.",
-              "file_too_large": "This file is larger than the workspace limit.",
-              "total_too_large": "The unpacked package is larger than the workspace limit.",
+              "file_too_large": "This file is larger than the upload limit.",
+              "total_too_large": "The unpacked package is larger than the upload limit.",
               "too_many_entries": "This package holds too many files.",
               "compression_bomb": "This package failed a safety check.",
               "unsafe_path": "This package holds unsafe file paths.",
@@ -6581,13 +6581,13 @@
       "checkout_failed": "Could not start checkout. Please try again."
     },
     "account": {
-      "workspaceCreated": "Workspace created",
-      "workspaceDeleted": "Workspace deleted",
-      "workspace_limit_reached": "You've reached your workspace limit. Contact us to expand.",
-      "plan_upgrade_required": "Multi-workspace is an Enterprise feature. Upgrade to add more workspaces.",
-      "workspace_is_primary": "You can't delete the primary workspace.",
-      "workspace_not_found": "Workspace not found.",
-      "not_primary_workspace": "Switch to your primary workspace to manage account workspaces."
+      "workspaceCreated": "Organization created",
+      "workspaceDeleted": "Organization deleted",
+      "workspace_limit_reached": "You've reached your organization limit. Contact us to expand.",
+      "plan_upgrade_required": "Your plan includes one organization. Upgrade to add more organizations.",
+      "workspace_is_primary": "You can't delete the primary organization.",
+      "workspace_not_found": "Organization not found.",
+      "not_primary_workspace": "Switch to your primary organization to manage your account's organizations."
     },
     "report": {
       "success": "Thanks. We’ll review this report.",
@@ -8298,7 +8298,7 @@
       },
       "coming_soon": {
         "title": "{tab} — Coming Soon",
-        "description": "This workspace tab will be available in Phase 3. Course management and setup are fully functional in this release."
+        "description": "This tab will be available in Phase 3. Course management and setup are fully functional in this release."
       },
       "private_no_site": "Private paths have no public page.",
       "refresh_failed_title": "Couldn't refresh this learning path",
@@ -8678,21 +8678,21 @@
   "early_adopter_claim": {
     "page": {
       "title": "Payment received. One step left.",
-      "body": "Create your account, or log in, and we connect your Early Adopter plan to your academy automatically.",
+      "body": "Create your account, or log in, and we connect your Early Adopter plan to your organization automatically.",
       "sign_up": "Create my account",
       "log_in": "Log in",
-      "continue": "Continue to my academy"
+      "continue": "Continue to my organization"
     },
     "success": {
       "title": "Your Early Adopter plan is active",
-      "body": "Your rate is locked in and every Early Adopter feature is now unlocked for your academy.",
+      "body": "Your rate is locked in and every Early Adopter feature is now unlocked for your organization.",
       "continue": "Start building"
     },
     "errors": {
       "invalid": "This link is not valid. Check the email we sent you, or contact support.",
       "expired": "This link has expired. Contact support and we will help you connect your plan.",
       "unavailable": "This plan link has already been used or is no longer active. Contact support if this is a mistake.",
-      "conflict": "This academy already has a paid plan, so we could not connect this one. Contact support and we will help."
+      "conflict": "This organization already has a paid plan, so we could not connect this one. Contact support and we will help."
     }
   },
   "video_guide": {
@@ -8732,7 +8732,7 @@
         "cohort": "Analytics fill in as students open lessons and submit exercises.",
         "cohort_no_courses": "Add courses, then invite students. Analytics fill in as they open lessons and submit exercises.",
         "course": "Analytics fill in as students open lessons and submit exercises.",
-        "org": "Add students to your academy, then enrol them in courses or cohorts.",
+        "org": "Add students to your organization, then enrol them in courses or cohorts.",
         "path": "Analytics fill in as students open lessons and submit exercises."
       },
       "pending": "{count, plural, one {# invitation is} other {# invitations are}} waiting to be accepted. Analytics fill in once students join.",
@@ -9405,13 +9405,13 @@
     "consent": {
       "page_title": "Connect an app to ClassroomIO",
       "title": "Connect {client} to ClassroomIO",
-      "subtitle": "Pick the workspace {client} can access.",
-      "workspace_label": "Workspace",
-      "no_workspaces_title": "No workspace available",
-      "no_workspaces_description": "Only workspace admins can connect apps. Ask an admin or sign in with an admin account.",
+      "subtitle": "Pick the organization {client} can access.",
+      "workspace_label": "Organization",
+      "no_workspaces_title": "No organization available",
+      "no_workspaces_description": "Only organization admins can connect apps. Ask an admin or sign in with an admin account.",
       "permissions_heading": "{client} will be able to:",
       "stay_connected": "Stay connected until you remove access",
-      "admin_note": "Only workspace admins can connect apps. Access follows your admin permissions and ends if you lose them.",
+      "admin_note": "Only organization admins can connect apps. Access follows your admin permissions and ends if you lose them.",
       "redirect_note": "After you approve, you will be sent to {host}.",
       "allow": "Allow access",
       "deny": "Deny",
@@ -9424,8 +9424,8 @@
         "description": "Turn this off for read-only access. {client} can still read data and run triggers, but can't add, change or remove anything."
       },
       "plan_required": "Upgrade to connect this app",
-      "no_eligible_title": "No eligible workspace",
-      "no_eligible_description": "None of your workspaces has a plan that includes this app. Upgrade a workspace and try again."
+      "no_eligible_title": "No eligible organization",
+      "no_eligible_description": "None of your organizations has a plan that includes this app. Upgrade an organization and try again."
     },
     "error": {
       "generic": "Something went wrong. Please try again.",
@@ -9469,8 +9469,8 @@
         "write": "Manage team members"
       },
       "organization": {
-        "read": "View workspace settings",
-        "write": "Edit workspace settings, landing page and email templates"
+        "read": "View organization settings",
+        "write": "Edit organization settings, landing page and email templates"
       },
       "analytics": {
         "read": "View analytics",
@@ -9481,8 +9481,8 @@
         "write": "Upload media"
       },
       "webhooks": {
-        "read": "See recent events in your workspace",
-        "write": "Receive events as they happen in your workspace"
+        "read": "See recent events in your organization",
+        "write": "Receive events as they happen in your organization"
       }
     },
     "connect": {
@@ -9490,11 +9490,11 @@
       "description": "Add ClassroomIO as a custom connector in your AI app using this URL, then sign in and approve access.",
       "step_1": "In your AI app, open the connectors or integrations settings and add a custom connector.",
       "step_2": "Paste the URL above and start the connection.",
-      "step_3": "Sign in to ClassroomIO, choose this workspace and approve the permissions."
+      "step_3": "Sign in to ClassroomIO, choose this organization and approve the permissions."
     },
     "connected_apps": {
       "title": "Connected apps",
-      "description": "Apps you approved to act on this workspace. Remove an app to cut off its access immediately.",
+      "description": "Apps you approved to act on this organization. Remove an app to cut off its access immediately.",
       "table_app": "App",
       "table_authorized_by": "Authorized by",
       "table_permissions": "Permissions",

@@ -509,13 +509,13 @@
       "url_copy_failed": "Nie można skopiować adresu URL"
     },
     "account": {
-      "workspaceCreated": "Utworzono obszar roboczy",
-      "workspaceDeleted": "Obszar roboczy został usunięty",
-      "workspace_limit_reached": "Osiągnąłeś limit obszaru roboczego. Skontaktuj się z nami, aby rozwinąć.",
-      "plan_upgrade_required": "Wieloprzestrzeń robocza to funkcja korporacyjna. Uaktualnij, aby dodać więcej obszarów roboczych.",
-      "workspace_is_primary": "Nie można usunąć podstawowego obszaru roboczego.",
-      "workspace_not_found": "Nie znaleziono obszaru roboczego.",
-      "not_primary_workspace": "Przejdź do podstawowego obszaru roboczego, aby zarządzać obszarami roboczymi konta."
+      "workspaceCreated": "Organizacja utworzona",
+      "workspaceDeleted": "Organizacja usunięta",
+      "workspace_limit_reached": "Osiągnięto limit organizacji. Skontaktuj się z nami, aby go zwiększyć.",
+      "plan_upgrade_required": "Twój plan obejmuje jedną organizację. Przejdź na wyższy plan, aby dodać więcej organizacji.",
+      "workspace_is_primary": "Nie możesz usunąć głównej organizacji.",
+      "workspace_not_found": "Nie znaleziono organizacji.",
+      "not_primary_workspace": "Przełącz się na swoją główną organizację, aby zarządzać organizacjami konta."
     },
     "link_invite": {
       "generated": "Wygenerowano zaproszenie do linku",
@@ -3461,8 +3461,8 @@
               "external_launch": "Ten pakiet otwiera zawartość z innej witryny, która nie może zapisywać tutaj postępów.",
               "assets_only": "Żaden element tego pakietu nie raportuje postępów.",
               "not_a_zip": "Ten plik nie jest poprawnym plikiem ZIP.",
-              "file_too_large": "Ten plik przekracza limit rozmiaru dla obszaru roboczego.",
-              "total_too_large": "Rozpakowany pakiet przekracza limit rozmiaru dla obszaru roboczego.",
+              "file_too_large": "Ten plik przekracza limit przesyłania.",
+              "total_too_large": "Rozpakowany pakiet przekracza limit przesyłania.",
               "too_many_entries": "Ten pakiet zawiera zbyt wiele plików.",
               "compression_bomb": "Ten pakiet nie przeszedł kontroli bezpieczeństwa.",
               "unsafe_path": "Ten pakiet zawiera niebezpieczne ścieżki plików.",
@@ -3977,10 +3977,10 @@
       },
       "drafting": {
         "heading": "Opracowanie pomysłu na kurs",
-        "subtext": "Zamieniamy Twój monit w tytuł kursu i obszar roboczy.",
+        "subtext": "Zamieniamy Twój prompt w tytuł kursu i jego konspekt.",
         "step_reading": "Czytanie Twojego monitu",
         "step_naming": "Nazywanie kursu",
-        "step_building": "Tworzenie przestrzeni roboczej"
+        "step_building": "Tworzenie Twojego kursu"
       },
       "untitled_course": "Kurs bez tytułu",
       "untitled_course_description": "Szczegóły kursu zostaną wypełnione przez asystenta po konfiguracji.",
@@ -4423,8 +4423,8 @@
   },
   "org_chooser": {
     "page_title": "Twoje organizacje",
-    "title": "Wybierz akademię, aby kontynuować",
-    "subtitle": "Masz dostęp do {count, plural, one {# akademii} few {# akademii} many {# akademii} other {# akademii}}. Wybierz, dokąd chcesz przejść.",
+    "title": "Wybierz organizację, aby kontynuować",
+    "subtitle": "Masz dostęp do {count, plural, one {# organizacji} other {# organizacji}}. Wybierz, dokąd chcesz przejść.",
     "managed_heading": "Organizacje, którymi zarządzasz",
     "learning_heading": "Uczysz się w",
     "invites_heading": "Oczekujące zaproszenia",
@@ -4438,7 +4438,7 @@
     "create_description": "Utwórz organizację, publikuj kursy i zapraszaj własnych kursantów.",
     "create_cta": "Utwórz organizację",
     "for_teams": "Dla zespołów",
-    "different_account": "Nie widzisz swojej akademii?",
+    "different_account": "Nie widzisz swojej organizacji?",
     "different_account_cta": "Spróbuj użyć innego adresu e-mail"
   },
   "setup": {
@@ -4783,7 +4783,7 @@
   },
   "settings": {
     "sidebar": {
-      "workspace": "Obszar roboczy",
+      "workspace": "Organizacja",
       "personal": "Osobiste",
       "product": "Produkt",
       "security": "Bezpieczeństwo",
@@ -4816,7 +4816,7 @@
         "heading": "Wykorzystanie",
         "students": "Studenci",
         "team_members": "Członkowie zespołu",
-        "academies": "Akademie",
+        "academies": "Organizacje",
         "storage": "Miejsce na dane",
         "of_limit": "{used} z {limit}",
         "unlimited": "{used} / bez limitu"
@@ -5737,7 +5737,7 @@
         "placeholder": "Przeszukuj kursy, kohorty, ścieżki edukacyjne, widżety, uczniów, tagi, ustawienia...",
         "org_placeholder": "Przeszukuj kursy, kohorty, ścieżki edukacyjne, widżety, uczniów, tagi, ustawienia...",
         "lms_placeholder": "Przeszukuj swoje kursy, kohorty, ścieżki edukacyjne i strony edukacyjne...",
-        "lms_description": "Wyszukuj i poruszaj się po swoim obszarze roboczym do nauki",
+        "lms_description": "Przeszukuj swoją akademię i poruszaj się po niej",
         "empty": "Nie znaleziono żadnych wyników",
         "loading": "Wyszukiwanie...",
         "clear_recents": "Wyczyść ostatnie",
@@ -7067,13 +7067,13 @@
     "takeABreak": {
       "title": "Twój nauczyciel AI ma przerwę",
       "learnerCap": "Osiągnąłeś limit wiadomości dla korepetytora w tym miesiącu. Twoje wiadomości zostaną zresetowane 1. dnia następnego miesiąca.",
-      "poolExhausted": "W tym miesiącu w Twoim obszarze roboczym wyczerpała się liczba nauczycieli AI. Sprawdź ponownie później lub skontaktuj się ze swoim instruktorem.",
-      "disabled": "Nauczyciel AI nie jest włączony w tym obszarze roboczym."
+      "poolExhausted": "W tej akademii wyczerpano limit tutora AI na ten miesiąc. Sprawdź ponownie później lub skontaktuj się z instruktorem.",
+      "disabled": "Tutor AI nie jest włączony w tej akademii."
     },
     "groundingScope": {
       "course": "Cały kurs",
       "lesson": "Tylko bieżąca lekcja",
-      "workspace": "Cały obszar roboczy"
+      "workspace": "Cała organizacja"
     },
     "codePolicy": {
       "hints_only": "Tylko wskazówki",
@@ -7124,11 +7124,11 @@
       "requireCitations": "Wymagaj cytatów z materiałów szkoleniowych",
       "escalationEnabled": "Zaoferuj ludzką eskalację",
       "escalationEmail": "Adres e-mail do kontaktu z instruktorem",
-      "inheritFromOrg": "Użyj ustawień domyślnych obszaru roboczego"
+      "inheritFromOrg": "Użyj ustawień domyślnych organizacji"
     },
     "section": {
       "availability": "Dostępność",
-      "availability_description": "Włącz lub wyłącz nauczyciela AI dla uczniów w tym obszarze roboczym.",
+      "availability_description": "Włącz lub wyłącz tutora AI dla uczniów w tej organizacji.",
       "personality": "Osobowość",
       "personality_description": "Jak nauczyciel się przedstawia i jak długie są jego odpowiedzi.",
       "guidance": "Rzeczy do powiedzenia · Rzeczy, których nie należy mówić",
@@ -7140,7 +7140,7 @@
       "escalation": "Eskalacja",
       "escalation_description": "Gdzie wskazać uczniom, kiedy potrzebują prawdziwego człowieka.",
       "inheritance": "Dziedziczenie kursu",
-      "inheritance_description": "Dziedzicz ustawienia domyślne obszaru roboczego lub ustawiaj zastąpienia dla poszczególnych kursów."
+      "inheritance_description": "Dziedzicz ustawienia domyślne organizacji lub ustaw nadpisania dla poszczególnych kursów."
     },
     "snackbar": {
       "saved": "Ustawienia nauczyciela AI zostały zapisane",
@@ -7155,11 +7155,11 @@
     "page": {
       "course": {
         "title": "Nauczyciel AI dla tego kursu",
-        "description": "Odziedzicz ustawienia domyślne AI Tutora swojego obszaru roboczego lub zastąp sposób, w jaki nauczyciel zachowuje się w tym kursie."
+        "description": "Dziedzicz ustawienia domyślne AI Tutora swojej organizacji lub zmień zachowanie tutora w tym kursie."
       },
       "org": {
         "title": "Ustawienia AI Tutora",
-        "description": "Wartości domyślne dla każdego kursu w tym obszarze roboczym. Kursy mogą je dziedziczyć lub zastępować."
+        "description": "Ustawienia domyślne dla każdego kursu w tej organizacji. Kursy mogą je dziedziczyć lub nadpisywać."
       }
     }
   },
@@ -7721,21 +7721,21 @@
   "early_adopter_claim": {
     "page": {
       "title": "Płatność otrzymana. Został jeden krok.",
-      "body": "Utwórz konto lub zaloguj się, a automatycznie połączymy Twój plan Early Adopter z Twoją akademią.",
+      "body": "Utwórz konto lub zaloguj się, a automatycznie połączymy Twój plan Early Adopter z Twoją organizacją.",
       "sign_up": "Utwórz konto",
       "log_in": "Zaloguj się",
-      "continue": "Przejdź do mojej akademii"
+      "continue": "Przejdź do mojej organizacji"
     },
     "success": {
       "title": "Twój plan Early Adopter jest aktywny",
-      "body": "Twoja cena jest zablokowana, a wszystkie funkcje Early Adopter są teraz odblokowane dla Twojej akademii.",
+      "body": "Twoja stawka jest zablokowana, a wszystkie funkcje Early Adopter są teraz odblokowane dla Twojej organizacji.",
       "continue": "Zacznij tworzyć"
     },
     "errors": {
       "invalid": "Ten link jest nieprawidłowy. Sprawdź e-mail, który wysłaliśmy, lub skontaktuj się z pomocą.",
       "expired": "Ten link wygasł. Skontaktuj się z pomocą, a pomożemy połączyć Twój plan.",
       "unavailable": "Ten link do planu został już użyty lub nie jest już aktywny. Skontaktuj się z pomocą, jeśli to pomyłka.",
-      "conflict": "Ta akademia ma już płatny plan, więc nie mogliśmy połączyć tego. Skontaktuj się z pomocą, a pomożemy."
+      "conflict": "Ta organizacja ma już płatny plan, więc nie mogliśmy połączyć tego. Skontaktuj się z pomocą techniczną, a pomożemy."
     }
   },
   "whats_new": {
@@ -8302,7 +8302,7 @@
         "cohort": "Analizy uzupełniają się, gdy studenci otwierają lekcje i przesyłają ćwiczenia.",
         "cohort_no_courses": "Dodaj kursy, a następnie zaproś studentów. Analizy uzupełniają się, gdy otwierają lekcje i przesyłają ćwiczenia.",
         "course": "Analizy uzupełniają się, gdy studenci otwierają lekcje i przesyłają ćwiczenia.",
-        "org": "Dodaj studentów do swojej akademii, a następnie zapisz ich na kursy lub do kohort.",
+        "org": "Dodaj uczniów do swojej organizacji, a następnie zapisz ich na kursy lub do kohort.",
         "path": "Analityka uzupełnia się, gdy uczniowie otwierają lekcje i przesyłają ćwiczenia."
       },
       "pending": "{count, plural, one {# zaproszenie czeka} few {# zaproszenia czekają} many {# zaproszeń czeka} other {# zaproszenia czekają}} na zaakceptowanie. Analizy uzupełnią się, gdy studenci dołączą.",
@@ -8497,13 +8497,13 @@
     "consent": {
       "page_title": "Połącz aplikację z ClassroomIO",
       "title": "Połącz {client} z ClassroomIO",
-      "subtitle": "Wybierz przestrzeń roboczą, do której {client} ma mieć dostęp.",
-      "workspace_label": "Przestrzeń robocza",
-      "no_workspaces_title": "Brak dostępnych przestrzeni roboczych",
-      "no_workspaces_description": "Tylko administratorzy przestrzeni roboczej mogą łączyć aplikacje. Poproś administratora lub zaloguj się na konto administratora.",
+      "subtitle": "Wybierz organizację, do której {client} może mieć dostęp.",
+      "workspace_label": "Organizacja",
+      "no_workspaces_title": "Brak dostępnej organizacji",
+      "no_workspaces_description": "Tylko administratorzy organizacji mogą łączyć aplikacje. Poproś administratora lub zaloguj się na konto administratora.",
       "permissions_heading": "{client} będzie mógł:",
       "stay_connected": "Pozostań połączony, dopóki nie usuniesz dostępu",
-      "admin_note": "Tylko administratorzy przestrzeni roboczej mogą łączyć aplikacje. Dostęp wynika z Twoich uprawnień administratora i wygasa, jeśli je utracisz.",
+      "admin_note": "Tylko administratorzy organizacji mogą łączyć aplikacje. Dostęp zależy od Twoich uprawnień administratora i wygasa, jeśli je utracisz.",
       "redirect_note": "Po zatwierdzeniu zostaniesz przekierowany do {host}.",
       "allow": "Zezwól na dostęp",
       "deny": "Odmów",
@@ -8516,8 +8516,8 @@
         "description": "Wyłącz tę opcję, aby uzyskać dostęp tylko do odczytu. {client} może nadal czytać dane i uruchamiać wyzwalacze, ale nie może niczego dodawać, zmieniać ani usuwać."
       },
       "plan_required": "Wymagane ulepszenie planu, aby połączyć tę aplikację",
-      "no_eligible_title": "Brak kwalifikującej się przestrzeni roboczej",
-      "no_eligible_description": "Żadna z Twoich przestrzeni roboczych nie ma planu obejmującego tę aplikację. Ulepsz przestrzeń roboczą i spróbuj ponownie."
+      "no_eligible_title": "Brak kwalifikującej się organizacji",
+      "no_eligible_description": "Żadna z Twoich organizacji nie ma planu obejmującego tę aplikację. Ulepsz plan organizacji i spróbuj ponownie."
     },
     "error": {
       "generic": "Coś poszło nie tak. Spróbuj ponownie.",
@@ -8553,8 +8553,8 @@
         "write": "Zarządzać członkami zespołu"
       },
       "organization": {
-        "read": "Przeglądać ustawienia przestrzeni roboczej",
-        "write": "Edytować ustawienia, stronę docelową i szablony e-maili"
+        "read": "Wyświetlanie ustawień organizacji",
+        "write": "Edytowanie ustawień organizacji, strony docelowej i szablonów e-maili"
       },
       "analytics": {
         "read": "Przeglądać statystyki",
@@ -8565,8 +8565,8 @@
         "write": "Przesyłać multimedia"
       },
       "webhooks": {
-        "read": "Wyświetlaj ostatnie zdarzenia w Twoim obszarze roboczym",
-        "write": "Odbieraj zdarzenia w Twoim obszarze roboczym w czasie rzeczywistym"
+        "read": "Wyświetlanie ostatnich zdarzeń w Twojej organizacji",
+        "write": "Odbieranie zdarzeń w Twojej organizacji na bieżąco"
       },
       "learning_paths": {
         "read": "Przeglądać ścieżki nauki i ich członków",
@@ -8582,11 +8582,11 @@
       "description": "Dodaj ClassroomIO jako własny konektor w aplikacji AI za pomocą tego adresu URL, a następnie zaloguj się i zatwierdź dostęp.",
       "step_1": "W aplikacji AI otwórz ustawienia konektorów lub integracji i dodaj własny konektor.",
       "step_2": "Wklej powyższy adres URL i rozpocznij połączenie.",
-      "step_3": "Zaloguj się do ClassroomIO, wybierz tę przestrzeń roboczą i zatwierdź uprawnienia."
+      "step_3": "Zaloguj się do ClassroomIO, wybierz tę organizację i zatwierdź uprawnienia."
     },
     "connected_apps": {
       "title": "Połączone aplikacje",
-      "description": "Aplikacje, którym zezwoliłeś na działanie w tej przestrzeni roboczej. Usuń aplikację, aby natychmiast odciąć jej dostęp.",
+      "description": "Aplikacje, którym zezwolono na działanie w tej organizacji. Usuń aplikację, aby natychmiast odciąć jej dostęp.",
       "table_app": "Aplikacja",
       "table_authorized_by": "Autoryzowana przez",
       "table_permissions": "Uprawnienia",
@@ -9304,7 +9304,7 @@
       },
       "coming_soon": {
         "title": "{tab} — Wkrótce",
-        "description": "Ta karta obszaru roboczego będzie dostępna w Fazie 3. Zarządzanie kursami i ich konfiguracja są w pełni funkcjonalne w tej wersji."
+        "description": "Ta karta będzie dostępna w fazie 3. Zarządzanie kursami i ich konfiguracja w pełni działają w tej wersji."
       },
       "private_no_site": "Prywatne ścieżki nie mają strony publicznej.",
       "refresh_failed_title": "Nie udało się odświeżyć tej ścieżki nauki",

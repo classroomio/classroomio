@@ -509,13 +509,13 @@
       "url_copy_failed": "Không thể sao chép URL"
     },
     "account": {
-      "workspaceCreated": "Đã tạo không gian làm việc",
-      "workspaceDeleted": "Đã xóa không gian làm việc",
-      "workspace_limit_reached": "Bạn đã đạt đến giới hạn không gian làm việc của mình. Liên hệ với chúng tôi để mở rộng.",
-      "plan_upgrade_required": "Đa không gian làm việc là một tính năng của Doanh nghiệp. Nâng cấp để thêm nhiều không gian làm việc hơn.",
-      "workspace_is_primary": "Bạn không thể xóa không gian làm việc chính.",
-      "workspace_not_found": "Không tìm thấy không gian làm việc.",
-      "not_primary_workspace": "Chuyển sang không gian làm việc chính của bạn để quản lý không gian làm việc của tài khoản."
+      "workspaceCreated": "Đã tạo tổ chức",
+      "workspaceDeleted": "Đã xóa tổ chức",
+      "workspace_limit_reached": "Bạn đã đạt giới hạn tổ chức. Hãy liên hệ với chúng tôi để mở rộng.",
+      "plan_upgrade_required": "Gói của bạn bao gồm một tổ chức. Nâng cấp để thêm tổ chức.",
+      "workspace_is_primary": "Bạn không thể xóa tổ chức chính.",
+      "workspace_not_found": "Không tìm thấy tổ chức.",
+      "not_primary_workspace": "Chuyển sang tổ chức chính để quản lý các tổ chức trong tài khoản."
     },
     "link_invite": {
       "generated": "Đã tạo liên kết lời mời",
@@ -3461,8 +3461,8 @@
               "external_launch": "Gói này mở nội dung từ một trang web khác, nơi không thể lưu lại tiến trình học tập tại đây.",
               "assets_only": "Không có thành phần nào trong gói này báo cáo tiến trình học tập.",
               "not_a_zip": "Tệp này không phải là tệp ZIP hợp lệ.",
-              "file_too_large": "Tệp này vượt quá giới hạn dung lượng của không gian làm việc.",
-              "total_too_large": "Gói dữ liệu sau khi giải nén vượt quá giới hạn dung lượng của không gian làm việc.",
+              "file_too_large": "Tệp này vượt quá giới hạn tải lên.",
+              "total_too_large": "Gói sau khi giải nén vượt quá giới hạn tải lên.",
               "too_many_entries": "Gói này chứa quá nhiều tệp.",
               "compression_bomb": "Gói này không vượt qua được bước kiểm tra an toàn.",
               "unsafe_path": "Gói này chứa các đường dẫn tệp không an toàn.",
@@ -3977,10 +3977,10 @@
       },
       "drafting": {
         "heading": "Soạn thảo ý tưởng khóa học của bạn",
-        "subtext": "Chúng tôi đang biến lời nhắc của bạn thành tiêu đề khóa học và không gian làm việc.",
+        "subtext": "Chúng tôi đang biến lời nhắc của bạn thành tiêu đề và dàn ý khóa học.",
         "step_reading": "Đọc lời nhắc của bạn",
         "step_naming": "Đặt tên cho khóa học của bạn",
-        "step_building": "Tạo không gian làm việc của bạn"
+        "step_building": "Đang tạo khóa học của bạn"
       },
       "untitled_course": "Khóa học không có tiêu đề",
       "untitled_course_description": "Chi tiết khóa học sẽ được trợ lý điền vào sau khi thiết lập.",
@@ -4423,8 +4423,8 @@
   },
   "org_chooser": {
     "page_title": "Các tổ chức của bạn",
-    "title": "Chọn một học viện để tiếp tục",
-    "subtitle": "Bạn có quyền truy cập vào {count, plural, other {# học viện}}. Chọn nơi bạn muốn đến.",
+    "title": "Chọn một tổ chức để tiếp tục",
+    "subtitle": "Bạn có quyền truy cập {count, plural, one {# tổ chức} other {# tổ chức}}. Chọn nơi bạn muốn đến.",
     "managed_heading": "Tổ chức bạn quản lý",
     "learning_heading": "Nơi bạn học",
     "invites_heading": "Lời mời đang chờ",
@@ -4438,7 +4438,7 @@
     "create_description": "Tạo tổ chức, xuất bản khóa học và mời học viên của riêng bạn.",
     "create_cta": "Tạo tổ chức",
     "for_teams": "Dành cho nhóm",
-    "different_account": "Không thấy học viện của bạn?",
+    "different_account": "Không thấy tổ chức của bạn?",
     "different_account_cta": "Thử email khác"
   },
   "setup": {
@@ -4783,7 +4783,7 @@
   },
   "settings": {
     "sidebar": {
-      "workspace": "Không gian làm việc",
+      "workspace": "Tổ chức",
       "personal": "Cá nhân",
       "product": "Sản phẩm",
       "security": "Bảo mật",
@@ -4816,7 +4816,7 @@
         "heading": "Mức sử dụng",
         "students": "Học viên",
         "team_members": "Thành viên nhóm",
-        "academies": "Học viện",
+        "academies": "Tổ chức",
         "storage": "Dung lượng lưu trữ",
         "of_limit": "{used} / {limit}",
         "unlimited": "{used} / không giới hạn"
@@ -5737,7 +5737,7 @@
         "placeholder": "Tìm kiếm các khóa học, nhóm thuần tập, lộ trình học tập, tiện ích, sinh viên, thẻ, cài đặt...",
         "org_placeholder": "Tìm kiếm các khóa học, nhóm thuần tập, lộ trình học tập, tiện ích, sinh viên, thẻ, cài đặt...",
         "lms_placeholder": "Tìm kiếm các khóa học, nhóm thuần tập, lộ trình học tập và trang học tập của bạn...",
-        "lms_description": "Tìm kiếm và điều hướng không gian học tập của bạn",
+        "lms_description": "Tìm kiếm và điều hướng trong học viện của bạn",
         "empty": "Không tìm thấy kết quả nào",
         "loading": "Đang tìm kiếm...",
         "clear_recents": "Xóa gần đây",
@@ -7067,13 +7067,13 @@
     "takeABreak": {
       "title": "Gia sư AI của bạn đang nghỉ ngơi",
       "learnerCap": "Bạn đã đạt đến giới hạn tin nhắn của gia sư trong tháng này. Tin nhắn của bạn sẽ được đặt lại vào ngày 1 tháng sau.",
-      "poolExhausted": "Không gian làm việc của bạn đã hết chỗ làm gia sư AI cho tháng này. Vui lòng kiểm tra lại sau hoặc liên hệ với người hướng dẫn của bạn.",
-      "disabled": "Gia sư AI chưa được bật cho không gian làm việc này."
+      "poolExhausted": "Học viện này đã hết dung lượng gia sư AI trong tháng này. Vui lòng quay lại sau hoặc liên hệ với giảng viên của bạn.",
+      "disabled": "Gia sư AI chưa được bật cho học viện này."
     },
     "groundingScope": {
       "course": "Toàn bộ khóa học",
       "lesson": "Chỉ bài học hiện tại",
-      "workspace": "Toàn bộ không gian làm việc"
+      "workspace": "Toàn bộ tổ chức"
     },
     "codePolicy": {
       "hints_only": "Chỉ gợi ý",
@@ -7124,11 +7124,11 @@
       "requireCitations": "Yêu cầu trích dẫn tài liệu khóa học",
       "escalationEnabled": "Cung cấp sự leo thang của con người",
       "escalationEmail": "Email liên hệ của giảng viên",
-      "inheritFromOrg": "Sử dụng mặc định của không gian làm việc"
+      "inheritFromOrg": "Dùng mặc định của tổ chức"
     },
     "section": {
       "availability": "sẵn có",
-      "availability_description": "Bật hoặc tắt gia sư AI cho học sinh trong không gian làm việc này.",
+      "availability_description": "Bật hoặc tắt gia sư AI cho học viên trong tổ chức này.",
       "personality": "Tính cách",
       "personality_description": "Gia sư giới thiệu bản thân như thế nào và trả lời trong bao lâu.",
       "guidance": "Điều nên nói · điều không nên nói",
@@ -7140,7 +7140,7 @@
       "escalation": "Leo thang",
       "escalation_description": "Nơi chỉ điểm cho học sinh khi họ cần một con người thực sự.",
       "inheritance": "Kế thừa khóa học",
-      "inheritance_description": "Kế thừa các giá trị mặc định của không gian làm việc hoặc đặt phần ghi đè cho mỗi khóa học."
+      "inheritance_description": "Kế thừa mặc định của tổ chức hoặc đặt ghi đè cho từng khóa học."
     },
     "snackbar": {
       "saved": "Đã lưu cài đặt gia sư AI",
@@ -7155,11 +7155,11 @@
     "page": {
       "course": {
         "title": "Gia sư AI cho khóa học này",
-        "description": "Kế thừa các giá trị mặc định của AI Tutor trong không gian làm việc của bạn hoặc ghi đè cách hành xử của gia sư trong khóa học này."
+        "description": "Kế thừa mặc định AI Tutor của tổ chức hoặc ghi đè cách gia sư hoạt động trong khóa học này."
       },
       "org": {
         "title": "Cài đặt AI Tutor",
-        "description": "Mặc định cho mọi khóa học trong không gian làm việc này. Các khóa học có thể kế thừa hoặc ghi đè chúng."
+        "description": "Mặc định cho mọi khóa học trong tổ chức này. Các khóa học có thể kế thừa hoặc ghi đè các thiết lập này."
       }
     }
   },
@@ -7721,21 +7721,21 @@
   "early_adopter_claim": {
     "page": {
       "title": "Đã nhận thanh toán. Còn một bước nữa.",
-      "body": "Tạo tài khoản hoặc đăng nhập, và chúng tôi sẽ tự động kết nối gói Early Adopter với học viện của bạn.",
+      "body": "Tạo tài khoản hoặc đăng nhập, và chúng tôi sẽ tự động kết nối gói Early Adopter với tổ chức của bạn.",
       "sign_up": "Tạo tài khoản",
       "log_in": "Đăng nhập",
-      "continue": "Tiếp tục đến học viện của tôi"
+      "continue": "Tiếp tục đến tổ chức của tôi"
     },
     "success": {
       "title": "Gói Early Adopter của bạn đã được kích hoạt",
-      "body": "Mức giá của bạn đã được giữ cố định và mọi tính năng Early Adopter đã được mở cho học viện của bạn.",
+      "body": "Mức giá của bạn đã được giữ và mọi tính năng Early Adopter giờ đã được mở cho tổ chức của bạn.",
       "continue": "Bắt đầu xây dựng"
     },
     "errors": {
       "invalid": "Liên kết này không hợp lệ. Hãy kiểm tra email chúng tôi đã gửi hoặc liên hệ hỗ trợ.",
       "expired": "Liên kết này đã hết hạn. Hãy liên hệ hỗ trợ và chúng tôi sẽ giúp bạn kết nối gói.",
       "unavailable": "Liên kết gói này đã được dùng hoặc không còn hiệu lực. Hãy liên hệ hỗ trợ nếu đây là nhầm lẫn.",
-      "conflict": "Học viện này đã có gói trả phí nên chúng tôi không thể kết nối gói này. Hãy liên hệ hỗ trợ và chúng tôi sẽ giúp."
+      "conflict": "Tổ chức này đã có gói trả phí nên chúng tôi không thể kết nối gói này. Hãy liên hệ bộ phận hỗ trợ và chúng tôi sẽ giúp bạn."
     }
   },
   "whats_new": {
@@ -8302,7 +8302,7 @@
         "cohort": "Phân tích sẽ được điền khi học viên mở bài học và nộp bài tập.",
         "cohort_no_courses": "Thêm khóa học, sau đó mời học viên. Phân tích sẽ được điền khi họ mở bài học và nộp bài tập.",
         "course": "Phân tích sẽ được điền khi học viên mở bài học và nộp bài tập.",
-        "org": "Thêm học viên vào học viện của bạn, sau đó ghi danh họ vào khóa học hoặc nhóm.",
+        "org": "Thêm học viên vào tổ chức của bạn, sau đó ghi danh họ vào khóa học hoặc nhóm.",
         "path": "Số liệu sẽ được cập nhật khi học viên mở bài học và nộp bài tập."
       },
       "pending": "{count, plural, one {# lời mời đang} other {# lời mời đang}} chờ được chấp nhận. Phân tích sẽ được điền khi học viên tham gia.",
@@ -8497,13 +8497,13 @@
     "consent": {
       "page_title": "Kết nối ứng dụng với ClassroomIO",
       "title": "Kết nối {client} với ClassroomIO",
-      "subtitle": "Chọn không gian làm việc mà {client} có thể truy cập.",
-      "workspace_label": "Không gian làm việc",
-      "no_workspaces_title": "Không có không gian làm việc nào",
-      "no_workspaces_description": "Chỉ quản trị viên không gian làm việc mới có thể kết nối ứng dụng. Hãy nhờ quản trị viên hoặc đăng nhập bằng tài khoản quản trị.",
+      "subtitle": "Chọn tổ chức mà {client} có thể truy cập.",
+      "workspace_label": "Tổ chức",
+      "no_workspaces_title": "Không có tổ chức nào",
+      "no_workspaces_description": "Chỉ quản trị viên tổ chức mới có thể kết nối ứng dụng. Hãy hỏi quản trị viên hoặc đăng nhập bằng tài khoản quản trị.",
       "permissions_heading": "{client} sẽ có thể:",
       "stay_connected": "Giữ kết nối cho đến khi bạn gỡ quyền truy cập",
-      "admin_note": "Chỉ quản trị viên không gian làm việc mới có thể kết nối ứng dụng. Quyền truy cập theo quyền quản trị của bạn và sẽ kết thúc nếu bạn mất quyền đó.",
+      "admin_note": "Chỉ quản trị viên tổ chức mới có thể kết nối ứng dụng. Quyền truy cập theo quyền quản trị của bạn và kết thúc nếu bạn mất quyền đó.",
       "redirect_note": "Sau khi phê duyệt, bạn sẽ được chuyển đến {host}.",
       "allow": "Cho phép truy cập",
       "deny": "Từ chối",
@@ -8516,8 +8516,8 @@
         "description": "Tắt tính năng này để truy cập chỉ đọc. {client} vẫn có thể đọc dữ liệu và chạy trình kích hoạt nhưng không thể thêm, thay đổi hoặc xóa bất kỳ nội dung nào."
       },
       "plan_required": "Cần nâng cấp để kết nối ứng dụng này",
-      "no_eligible_title": "Không có không gian làm việc đủ điều kiện",
-      "no_eligible_description": "Không có không gian làm việc nào của bạn có gói bao gồm ứng dụng này. Hãy nâng cấp một không gian làm việc và thử lại."
+      "no_eligible_title": "Không có tổ chức đủ điều kiện",
+      "no_eligible_description": "Không tổ chức nào của bạn có gói bao gồm ứng dụng này. Hãy nâng cấp một tổ chức và thử lại."
     },
     "error": {
       "generic": "Đã xảy ra lỗi. Vui lòng thử lại.",
@@ -8553,8 +8553,8 @@
         "write": "Quản lý thành viên nhóm"
       },
       "organization": {
-        "read": "Xem cài đặt không gian làm việc",
-        "write": "Chỉnh sửa cài đặt, trang đích và mẫu email"
+        "read": "Xem cài đặt tổ chức",
+        "write": "Chỉnh sửa cài đặt tổ chức, trang đích và mẫu email"
       },
       "analytics": {
         "read": "Xem phân tích",
@@ -8565,8 +8565,8 @@
         "write": "Tải lên phương tiện"
       },
       "webhooks": {
-        "read": "Xem các sự kiện gần đây trong không gian làm việc của bạn",
-        "write": "Nhận các sự kiện theo thời gian thực trong không gian làm việc của bạn"
+        "read": "Xem các sự kiện gần đây trong tổ chức của bạn",
+        "write": "Nhận sự kiện ngay khi chúng xảy ra trong tổ chức của bạn"
       },
       "learning_paths": {
         "read": "Xem lộ trình học tập và các thành viên của họ",
@@ -8582,11 +8582,11 @@
       "description": "Thêm ClassroomIO làm trình kết nối tùy chỉnh trong ứng dụng AI của bạn bằng URL này, sau đó đăng nhập và phê duyệt quyền truy cập.",
       "step_1": "Trong ứng dụng AI, mở cài đặt trình kết nối hoặc tích hợp và thêm một trình kết nối tùy chỉnh.",
       "step_2": "Dán URL ở trên và bắt đầu kết nối.",
-      "step_3": "Đăng nhập ClassroomIO, chọn không gian làm việc này và phê duyệt các quyền."
+      "step_3": "Đăng nhập vào ClassroomIO, chọn tổ chức này và phê duyệt các quyền."
     },
     "connected_apps": {
       "title": "Ứng dụng đã kết nối",
-      "description": "Các ứng dụng bạn đã cho phép hoạt động trong không gian làm việc này. Gỡ một ứng dụng để cắt quyền truy cập ngay lập tức.",
+      "description": "Các ứng dụng bạn đã cho phép hoạt động trên tổ chức này. Xóa một ứng dụng để chặn quyền truy cập ngay lập tức.",
       "table_app": "Ứng dụng",
       "table_authorized_by": "Được ủy quyền bởi",
       "table_permissions": "Quyền",
@@ -9304,7 +9304,7 @@
       },
       "coming_soon": {
         "title": "{tab} — Sắp ra mắt",
-        "description": "Tab không gian làm việc này sẽ có sẵn trong Giai đoạn 3. Quản lý và thiết lập khóa học hoạt động đầy đủ trong bản phát hành này."
+        "description": "Tab này sẽ có trong Giai đoạn 3. Tính năng quản lý và thiết lập khóa học đã hoạt động đầy đủ trong bản phát hành này."
       },
       "private_no_site": "Lộ trình riêng tư không có trang công khai.",
       "refresh_failed_title": "Không thể làm mới lộ trình học tập này",
