@@ -29,12 +29,13 @@ const fakeRedis = vi.hoisted(() => {
       return value;
     },
     multi() {
+      const results: number[] = [];
       const chain = {
-        zRemRangeByScore: () => chain,
-        zAdd: () => chain,
-        zCard: () => chain,
-        pExpire: () => chain,
-        exec: async () => [0, 1, state.running + 1, 1]
+        zRemRangeByScore: () => (results.push(0), chain),
+        zAdd: () => (results.push(1), chain),
+        zCard: () => (results.push(state.running + 1), chain),
+        pExpire: () => (results.push(1), chain),
+        exec: async () => results
       };
       return chain;
     },
@@ -579,7 +580,7 @@ describe.skipIf(!shouldRun)('data query API (database)', () => {
       }
     });
 
-    it('answers unknown, malformed, used, expired, revoked, demoted and descoped links identically', async () => {
+    it('answers unknown, malformed, used, expired, revoked, demoted, descoped and downgraded links identically', async () => {
       const responses: Response[] = [];
 
       responses.push(await download(randomBytes(32).toString('base64url')));
@@ -615,6 +616,14 @@ describe.skipIf(!shouldRun)('data query API (database)', () => {
       const descoped = await createLink('descoped', TEXT);
       await setScopes('descoped', []);
       responses.push(await download(descoped));
+
+      const downgraded = await createLink('read', TEXT);
+      await db.update(schema.organizationPlan).set({ isActive: false }).where(eq(schema.organizationPlan.orgId, orgA));
+      try {
+        responses.push(await download(downgraded));
+      } finally {
+        await db.update(schema.organizationPlan).set({ isActive: true }).where(eq(schema.organizationPlan.orgId, orgA));
+      }
 
       const shapes = await Promise.all(
         responses.map(async (response) => ({

@@ -1003,6 +1003,53 @@ describe.skipIf(!shouldRun)('data query isolation (database)', () => {
         await holder;
       }
     }, 30_000);
+
+    it('does not start the statement when its signal aborted before the statement began', async () => {
+      let releaseLock!: () => void;
+      let reportPid!: (pid: number) => void;
+      const lockReleased = new Promise<void>((resolve) => (releaseLock = resolve));
+      const lockHeld = new Promise<number>((resolve) => (reportPid = resolve));
+      const holder = db.transaction(async (tx) => {
+        await tx.execute(sql`LOCK TABLE course IN ACCESS EXCLUSIVE MODE`);
+        const [row] = Array.from(await tx.execute(sql`SELECT pg_backend_pid() AS pid`)) as Array<{ pid: number }>;
+        reportPid(Number(row.pid));
+        await lockReleased;
+      });
+
+      try {
+        await lockHeld;
+        const controller = new AbortController();
+        const started = Date.now();
+        const error = await rejectionOf(
+          runDataQuery(orgIds.A, sql`SELECT * FROM query_api.courses`, {
+            statementTimeoutMs: 20_000,
+            signal: controller.signal,
+            onConnected: async () => controller.abort()
+          })
+        );
+
+        expect((error as Error).name).toBe('AbortError');
+        expect(Date.now() - started).toBeLessThan(5_000);
+      } finally {
+        releaseLock();
+        await holder;
+      }
+    }, 30_000);
+
+    it('does not start the statement when onConnected refuses', async () => {
+      const busy = new DataQueryError('QUERY_BUSY', 'busy');
+      let statementRan = false;
+      const error = await rejectionOf(
+        runDataQuery(orgIds.A, sql`SELECT * FROM query_api.courses`, {
+          onConnected: async () => {
+            throw busy;
+          }
+        }).then(() => (statementRan = true))
+      );
+
+      expect(error).toBe(busy);
+      expect(statementRan).toBe(false);
+    });
   });
 
   it('drops the rows of a view that leaks them, through the anchor join', async () => {

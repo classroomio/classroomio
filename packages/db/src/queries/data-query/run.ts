@@ -20,8 +20,15 @@ export class DataQueryError extends Error {
   }
 }
 
-/** `signal` cancels the running statement on the server when it aborts, for example when the client disconnects. */
-export type DataQueryRunOptions = { statementTimeoutMs?: number; signal?: AbortSignal };
+/**
+ * `signal` cancels the running statement on the server when it aborts, for example when the client disconnects.
+ * `onConnected` runs once a connection is held, before the statement starts; throwing stops the query.
+ */
+export type DataQueryRunOptions = {
+  statementTimeoutMs?: number;
+  signal?: AbortSignal;
+  onConnected?: () => Promise<void>;
+};
 
 export type DataQueryResult = {
   columns: string[];
@@ -65,6 +72,8 @@ export async function runDataQuery(
     const compiled = dialect.sqlToQuery(query);
 
     return await client.$client.begin('read only', async (tx) => {
+      await options.onConnected?.();
+
       // `set_config('role', …, true)` is `SET LOCAL ROLE`. It goes first, so the rest runs as `cio_query`.
       // JIT is off: the anchor joins inflate row estimates, and compiling then costs seconds on a query of milliseconds.
       await tx`
@@ -77,6 +86,7 @@ export async function runDataQuery(
           set_config('jit', 'off', true)
       `;
 
+      options.signal?.throwIfAborted();
       const pending = tx.unsafe(compiled.sql, compiled.params as never[]);
       const cancel = () => void pending.cancel();
       options.signal?.addEventListener('abort', cancel, { once: true });
@@ -101,6 +111,7 @@ export async function runDataQuery(
         'The query took too long. Add a date filter or aggregate, then try again.'
       );
     }
+    if (options.signal?.aborted) throw error;
 
     console.error('runDataQuery error:', error);
     throw Object.assign(new Error('Data query failed'), { cause: error });

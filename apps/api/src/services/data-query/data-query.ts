@@ -32,21 +32,16 @@ type QueryRun = {
 export async function getDataQuerySchemaService(principal: DataQueryPrincipal): Promise<TDataQuerySchemaResponse> {
   await assertOrgAdmin(principal.orgId, principal.actorId);
 
-  return {
-    catalogVersion: DATA_QUERY_CATALOG_VERSION,
-    datasets: DATA_QUERY_CATALOG.map((dataset) => ({
-      name: dataset.name,
-      columns: dataset.columns.map((column) => ({
-        name: column.name,
-        type: column.type,
-        class: column.class,
-        readable: canReadColumn(column, principal.scopes),
-        deprecated: false
-      })),
-      joinKeys: dataset.columns.map((column) => column.name).filter(isJoinKey),
-      deprecated: false
-    }))
-  };
+  const datasets = DATA_QUERY_CATALOG.map((dataset) => {
+    const columns = dataset.columns.map((column) => {
+      const readable = canReadColumn(column, principal.scopes);
+      return { name: column.name, type: column.type, class: column.class, readable, deprecated: false };
+    });
+    const joinKeys = dataset.columns.map((column) => column.name).filter(isJoinKey);
+    return { name: dataset.name, columns, joinKeys, deprecated: false };
+  });
+
+  return { catalogVersion: DATA_QUERY_CATALOG_VERSION, datasets };
 }
 
 /** Parses and checks a query for the principal, so its errors surface before anything runs. */
@@ -77,13 +72,17 @@ async function runQuery(
   const compiled = compileDataQuery(validated, { maxRows, fetchOneMore: true });
 
   signal?.throwIfAborted();
-  const release = await acquireDataQuerySlot(principal.orgId, statementTimeoutMs);
+  const slot = await acquireDataQuerySlot(principal.orgId, statementTimeoutMs);
   const started = performance.now();
   let result: Awaited<ReturnType<typeof runDataQuery>>;
   try {
-    result = await runDataQuery(principal.orgId, compiled.query, { statementTimeoutMs, signal });
+    result = await runDataQuery(principal.orgId, compiled.query, {
+      statementTimeoutMs,
+      signal,
+      onConnected: slot.renew
+    });
   } finally {
-    await release();
+    await slot.release();
   }
   const durationMs = Math.round(performance.now() - started);
 

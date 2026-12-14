@@ -25,9 +25,10 @@ function slotStore() {
           });
           return chain;
         },
-        zAdd(key: string, entry: { score: number; value: string }) {
+        zAdd(key: string, entry: { score: number; value: string }, options?: { XX?: boolean }) {
           ops.push(() => {
             const set = sets.get(key) ?? new Map();
+            if (options?.XX && !set.has(entry.value)) return 0;
             set.set(entry.value, entry.score);
             sets.set(key, set);
             return 1;
@@ -69,8 +70,8 @@ describe('data query slots', () => {
     expect(refused.code).toBe('QUERY_BUSY');
 
     await acquireDataQuerySlot('other-org', 5_000, store);
-    await first();
-    await expect(acquireDataQuerySlot('org', 5_000, store)).resolves.toBeTypeOf('function');
+    await first.release();
+    await expect(acquireDataQuerySlot('org', 5_000, store)).resolves.toHaveProperty('release');
   });
 
   it('does not keep a refused request in the set', async () => {
@@ -90,15 +91,51 @@ describe('data query slots', () => {
       await acquireDataQuerySlot('org', 5_000, store);
       vi.setSystemTime(Date.now() + 11_000);
 
-      await expect(acquireDataQuerySlot('org', 5_000, store)).resolves.toBeTypeOf('function');
+      await expect(acquireDataQuerySlot('org', 5_000, store)).resolves.toHaveProperty('release');
     } finally {
       vi.useRealTimers();
     }
   });
 
   it('lets the query run without Redis outside production', async () => {
-    const release = await acquireDataQuerySlot('org', 5_000, { isReady: false } as DataQuerySlotStore);
-    await expect(release()).resolves.toBeUndefined();
+    const slot = await acquireDataQuerySlot('org', 5_000, { isReady: false } as DataQuerySlotStore);
+    await expect(slot.renew()).resolves.toBeUndefined();
+    await expect(slot.release()).resolves.toBeUndefined();
+  });
+
+  it('keeps a slot renewed when its query starts, so a late start still counts toward the limit', async () => {
+    const { store } = slotStore();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const waiting = await acquireDataQuerySlot('org', 5_000, store);
+      await acquireDataQuerySlot('org', 5_000, store);
+      vi.setSystemTime(Date.now() + 4_000);
+      await waiting.renew();
+      vi.setSystemTime(Date.now() + 8_000);
+
+      await acquireDataQuerySlot('org', 5_000, store);
+      const refused = await acquireDataQuerySlot('org', 5_000, store).catch((error) => error);
+      expect(refused.code).toBe('QUERY_BUSY');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('refuses to start a query whose slot expired and was taken while it waited', async () => {
+    const { store } = slotStore();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const waiting = await acquireDataQuerySlot('org', 5_000, store);
+      await acquireDataQuerySlot('org', 5_000, store);
+      vi.setSystemTime(Date.now() + 11_000);
+      await acquireDataQuerySlot('org', 5_000, store);
+
+      const refused = await waiting.renew().catch((error) => error);
+      expect(refused).toBeInstanceOf(DataQueryError);
+      expect(refused.code).toBe('QUERY_BUSY');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

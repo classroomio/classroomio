@@ -8,6 +8,7 @@ import { DATA_QUERY_CATALOG_VERSION, DATA_QUERY_LIMITS } from '@cio/utils/consta
 import type { TDataQueryExportLinkResponse } from '@cio/utils/validation/data-query';
 
 import { API_SERVER_URL } from '@api/constants';
+import { assertPublicApiAllowed } from '@api/services/organization/automation-usage';
 import { assertOrgAdmin } from '@api/services/v1/shared';
 import { AppError } from '@api/utils/errors';
 import { validateDataQuery } from './data-query';
@@ -78,8 +79,9 @@ export async function consumeDataExportLink(token: string, store: ExportLinkStor
 }
 
 /**
- * Who a used link exports for, checked again now: null when its key was revoked or expired, lost data:read, or its
- * creator is no longer an org admin. The link holder is not the key owner, so every reason looks the same.
+ * Who a used link exports for, checked again now: null when its key was revoked or expired, lost data:read, its
+ * creator is no longer an org admin, or the plan lost public API access. The link holder is not the key owner, so
+ * every reason looks the same.
  */
 export async function authorizeDataExportLink(
   link: DataExportLink
@@ -90,6 +92,7 @@ export async function authorizeDataExportLink(
   try {
     const principal = getKeyDataQueryPrincipal(key);
     await assertOrgAdmin(principal.orgId, principal.actorId);
+    if (key.type === 'api') await assertPublicApiAllowed(key.organizationId);
     return { key, principal };
   } catch (error) {
     // Only an authorization refusal means the link no longer works; anything else is a server fault.

@@ -10,7 +10,8 @@ const SLOT_MARGIN_MS = 5_000;
 const SLOT_KEY_TTL_MS = DATA_QUERY_LIMITS.exportStatementTimeoutMs + SLOT_MARGIN_MS;
 
 export type DataQuerySlotStore = Pick<RedisClient, 'multi' | 'zRem' | 'isReady'>;
-export type ReleaseDataQuerySlot = () => Promise<void>;
+/** `renew` restarts the slot's lifetime when the query starts, or throws QUERY_BUSY if the slot already expired. */
+export type DataQuerySlot = { renew: () => Promise<void>; release: () => Promise<void> };
 
 const busy = () =>
   new DataQueryError(
@@ -29,8 +30,8 @@ export async function acquireDataQuerySlot(
   orgId: string,
   statementTimeoutMs: number,
   store: DataQuerySlotStore = redis
-): Promise<ReleaseDataQuerySlot> {
-  const open = async () => {};
+): Promise<DataQuerySlot> {
+  const open: DataQuerySlot = { renew: async () => {}, release: async () => {} };
 
   if (!store.isReady) {
     if (env.NODE_ENV === 'production') throw unavailable();
@@ -67,5 +68,22 @@ export async function acquireDataQuerySlot(
     throw busy();
   }
 
-  return release;
+  const renew = async () => {
+    let renewed: number;
+    try {
+      const results = await store
+        .multi()
+        .zAdd(key, { score: Date.now() + statementTimeoutMs + SLOT_MARGIN_MS, value: slot }, { XX: true, CH: true })
+        .pExpire(key, SLOT_KEY_TTL_MS)
+        .exec();
+      renewed = Number(results?.[0]);
+    } catch (error) {
+      logRedisUnavailableOnce('Redis data query slot renewal failed', error);
+      if (env.NODE_ENV === 'production') throw unavailable();
+      return;
+    }
+    if (renewed !== 1) throw busy();
+  };
+
+  return { renew, release };
 }
