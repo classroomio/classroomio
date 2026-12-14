@@ -1,3 +1,6 @@
+import { page } from '$app/state';
+import { replaceState } from '$app/navigation';
+import { resolve } from '$app/paths';
 import { accountApi } from '$features/account/api/account.svelte';
 import type { AccountOrg } from '$features/app/types';
 import { mediaUploadManager } from '$features/media/api';
@@ -12,6 +15,7 @@ import {
   mergeAccountOrgFromServer
 } from '$lib/utils/store/org';
 import { STUDENT_HOME_ENTRY_PATH } from '@cio/utils/lms';
+import { buildAddOrganizationPath, stripAddOrganizationParam } from './add-organization-utils';
 
 const LAST_ORG_SITENAME_KEY = 'classroomio_org_sitename';
 
@@ -42,6 +46,18 @@ function cancelUploads(): void {
  * keeps their in-progress uploads instead.
  */
 export function switchToManagedOrg(org: AccountOrg): boolean {
+  return enterManagedOrg(org, (siteName) => `/org/${siteName}`);
+}
+
+/**
+ * Makes `primaryOrg` the active admin org and reloads into its dashboard with the create-organization
+ * dialog requested. Returns false when the user keeps their in-progress uploads instead.
+ */
+export function switchToPrimaryOrgToAddOrganization(primaryOrg: AccountOrg): boolean {
+  return enterManagedOrg(primaryOrg, buildAddOrganizationPath);
+}
+
+function enterManagedOrg(org: AccountOrg, pathFor: (siteName: string) => string): boolean {
   if (!org.siteName || !confirmLeavingUploads()) {
     return false;
   }
@@ -51,9 +67,26 @@ export function switchToManagedOrg(org: AccountOrg): boolean {
   localStorage.setItem(LAST_ORG_SITENAME_KEY, org.siteName);
   currentOrg.set(mergeAccountOrgFromServer(org));
   setTheme(org.theme || 'blue');
-  window.location.href = `/org/${org.siteName}`;
+  window.location.href = pathFor(org.siteName);
 
   return true;
+}
+
+/**
+ * Removes the add-organization request from the address bar so a refresh doesn't reopen the dialog.
+ * Falls back to `history.replaceState` while SvelteKit's router is not ready yet on a cold load.
+ */
+export function clearAddOrganizationParam(): void {
+  if (typeof window === 'undefined') return;
+
+  const nextPath = stripAddOrganizationParam(new URL(page.url));
+  if (!nextPath) return;
+
+  try {
+    replaceState(resolve(nextPath, {}), page.state);
+  } catch {
+    window.history.replaceState(window.history.state, '', nextPath);
+  }
 }
 
 /** Reloads into the dashboard of an academy that was just created, so the account's org list includes it. */

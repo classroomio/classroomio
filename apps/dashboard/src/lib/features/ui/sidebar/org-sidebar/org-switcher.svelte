@@ -9,13 +9,32 @@
   import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
   import { shortenName } from '$lib/utils/functions/string';
 
-  import { currentOrg, currentOrgPath, currentOrgPlan } from '$lib/utils/store/org';
+  import { onMount, untrack } from 'svelte';
+  import { page } from '$app/state';
+  import {
+    currentOrg,
+    currentOrgPath,
+    currentOrgPlan,
+    isPrimaryWorkspace,
+    isSecondaryWorkspace,
+    managedOrgs
+  } from '$lib/utils/store/org';
 
   import { PUBLIC_IS_SELFHOSTED } from '$env/static/public';
   import { accountApi } from '$features/account/api/account.svelte';
   import CreateWorkspaceDialog from '$features/account/components/create-workspace-dialog.svelte';
   import type { AccountWorkspace } from '$features/account/utils/types';
-  import { openCreatedWorkspace } from '$features/org/utils/org-navigation';
+  import {
+    findPrimaryManagedOrg,
+    getListWorkspacesErrorMessage,
+    hasAddOrganizationRequest
+  } from '$features/org/utils/add-organization-utils';
+  import {
+    clearAddOrganizationParam,
+    openCreatedWorkspace,
+    switchToPrimaryOrgToAddOrganization
+  } from '$features/org/utils/org-navigation';
+  import { snackbar } from '$features/ui/snackbar/store';
   import { openLimitReachedPrompt } from '$lib/utils/store/limit-reached';
   import OrgSwitcherMenu from './org-switcher-menu.svelte';
 
@@ -33,18 +52,57 @@
   const currentPlanName = $derived($currentOrgPlan?.planName || 'Free');
 
   let isCreateWorkspaceOpen = $state(false);
+  let isMounted = $state(false);
+  let hasHandledAddOrganizationRequest = false;
 
-  async function handleAddOrganization() {
-    if (!accountApi.limits) {
-      await accountApi.listWorkspaces();
+  onMount(() => {
+    isMounted = true;
+  });
+
+  $effect(() => {
+    if (isSelfHosted || !isMounted || !$currentOrg.id || $currentOrg.siteName !== page.params.slug) return;
+    if (!hasAddOrganizationRequest(page.url.searchParams)) return;
+
+    untrack(() => {
+      if (hasHandledAddOrganizationRequest) return;
+
+      hasHandledAddOrganizationRequest = true;
+      clearAddOrganizationParam();
+
+      if ($isPrimaryWorkspace) {
+        void openCreateWorkspaceOrLimitPrompt();
+      }
+    });
+  });
+
+  async function openCreateWorkspaceOrLimitPrompt() {
+    const result = await accountApi.listWorkspaces();
+    if (!result) {
+      snackbar.error(getListWorkspacesErrorMessage(accountApi.lastError));
+      return;
     }
 
-    if (accountApi.limits?.canCreate) {
+    if (result.data.limits.canCreate) {
       isCreateWorkspaceOpen = true;
       return;
     }
 
     openLimitReachedPrompt('academies');
+  }
+
+  async function handleAddOrganization() {
+    if (!$isSecondaryWorkspace) {
+      await openCreateWorkspaceOrLimitPrompt();
+      return;
+    }
+
+    const primaryOrg = findPrimaryManagedOrg($currentOrg, $managedOrgs);
+    if (!primaryOrg) {
+      snackbar.error('snackbar.account.not_primary_workspace');
+      return;
+    }
+
+    switchToPrimaryOrgToAddOrganization(primaryOrg);
   }
 
   function handleWorkspaceCreated(workspace: AccountWorkspace) {
