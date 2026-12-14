@@ -186,7 +186,7 @@ const LLMS_SECTIONS: ResourceSection[] = [
       {
         title: 'OAuth for integrations',
         path: '/docs/developers/oauth.md',
-        description: 'Let a third-party platform act on a workspace with admin approval.'
+        description: 'Let a third-party platform act on an organization with admin approval.'
       },
       {
         title: 'Webhooks',

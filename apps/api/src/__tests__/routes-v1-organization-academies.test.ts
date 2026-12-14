@@ -174,13 +174,16 @@ describe('public API organization academies', () => {
     };
     const tags = ['Organization Academies'];
 
-    expect(spec.paths['/public-api/v1/organization/academies'].get).toMatchObject({ summary: 'List academies', tags });
+    expect(spec.paths['/public-api/v1/organization/academies'].get).toMatchObject({
+      summary: 'List organizations in the account',
+      tags
+    });
     expect(spec.paths['/public-api/v1/organization/academies'].post).toMatchObject({
-      summary: 'Create an academy',
+      summary: 'Create an organization',
       tags
     });
     expect(spec.paths['/public-api/v1/organization/academies/{academyId}'].delete).toMatchObject({
-      summary: 'Delete an academy',
+      summary: 'Delete an organization',
       tags
     });
   });

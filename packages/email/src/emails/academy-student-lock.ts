@@ -17,7 +17,7 @@ function escapeHtml(value: string): string {
 
 export const academyStudentLockEmail = defineEmail({
   id: 'academyStudentLock',
-  subject: 'Some of your academies will close to students',
+  subject: 'Some of your organizations will close to students',
   schema: z.object({
     orgName: z.string().min(1),
     academyNames: z.array(z.string().min(1)).min(1),
@@ -26,11 +26,11 @@ export const academyStudentLockEmail = defineEmail({
   }),
   render: (fields) => {
     const academyItems = fields.academyNames.map((name) => `<li>${escapeHtml(name)}</li>`).join('');
-    const countLabel = fields.academyNames.length === 1 ? 'this academy' : 'these academies';
+    const countLabel = fields.academyNames.length === 1 ? 'this organization' : 'these organizations';
 
     const content = `
       <p>Hi there,</p>
-      <p>Your plan for <strong>${escapeHtml(fields.orgName)}</strong> includes fewer academies than your account has now. All of your academies keep working for you and your team, and you can't create new ones until you are within your plan again.</p>
+      <p>Your plan for <strong>${escapeHtml(fields.orgName)}</strong> includes fewer organizations than your account has now. All of your organizations keep working for you and your team, and you can't create new ones until you are within your plan again.</p>
       <p>Students will lose access to ${countLabel} on <strong>${escapeHtml(fields.lockDate)}</strong>:</p>
       <ul>${academyItems}</ul>
       <p>Upgrade your plan or add an extra organization before then and nothing changes for students.</p>
