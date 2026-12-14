@@ -5794,7 +5794,7 @@
     "label": "C'est parti",
     "title": "Bienvenue à bord. Nous sommes ravis de vous compter parmi nous.",
     "body": "Nous sommes l'équipe qui construit ClassroomIO. Nous l'avons conçu pour que vos clients apprennent votre produit sans avoir besoin d'un appel. Configurons votre académie.",
-    "get_started": "Commencer",
+    "create_course": "Créer un cours",
     "academy_link": "Découvrir notre académie",
     "photo_alt": "L'équipe ClassroomIO devant le siège de ClassroomIO",
     "close": "Fermer"

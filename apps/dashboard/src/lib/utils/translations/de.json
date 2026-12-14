@@ -5794,7 +5794,7 @@
     "label": "Du bist dabei",
     "title": "Willkommen an Bord. Schön, dass du da bist.",
     "body": "Wir sind das Team hinter ClassroomIO. Wir haben es gebaut, damit deine Kunden dein Produkt ohne Anruf kennenlernen können. Lass uns deine Akademie einrichten.",
-    "get_started": "Los geht's",
+    "create_course": "Kurs erstellen",
     "academy_link": "Zu unserer Akademie",
     "photo_alt": "Das ClassroomIO-Team vor der ClassroomIO-Zentrale",
     "close": "Schließen"

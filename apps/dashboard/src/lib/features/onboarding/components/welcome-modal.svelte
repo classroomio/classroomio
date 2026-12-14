@@ -107,7 +107,7 @@
           {$t('welcome_modal.body')}
         </Dialog.Description>
         <div class="mt-auto flex flex-wrap items-center gap-5 pt-3">
-          <Button size="lg" onclick={closeModal}>{$t('welcome_modal.get_started')}</Button>
+          <Button size="lg" onclick={closeModal}>{$t('welcome_modal.create_course')}</Button>
           <a
             href={ACADEMY_URL}
             target="_blank"
