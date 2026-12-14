@@ -16,7 +16,7 @@ import { Placeholder } from '@tiptap/extensions';
 import { Markdown } from '@tiptap/markdown';
 import MathMatics from '@tiptap/extension-mathematics';
 
-import AutoJoiner from 'tiptap-extension-auto-joiner';
+import { AutoJoiner } from './extensions/auto-joiner';
 import 'katex/dist/katex.min.css';
 import { InlineMathReplacer } from './extensions/InlineMathReplacer';
 
