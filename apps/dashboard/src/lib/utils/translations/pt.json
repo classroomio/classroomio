@@ -509,13 +509,13 @@
       "url_copy_failed": "Não foi possível copiar a URL"
     },
     "account": {
-      "workspaceCreated": "Espaço de trabalho criado",
-      "workspaceDeleted": "Espaço de trabalho excluído",
-      "workspace_limit_reached": "Você atingiu o limite do seu espaço de trabalho. Entre em contato conosco para expandir.",
-      "plan_upgrade_required": "Multi-espaço de trabalho é um recurso empresarial. Atualize para adicionar mais espaços de trabalho.",
-      "workspace_is_primary": "Você não pode excluir o espaço de trabalho principal.",
-      "workspace_not_found": "Espaço de trabalho não encontrado.",
-      "not_primary_workspace": "Mude para seu espaço de trabalho principal para gerenciar os espaços de trabalho da conta."
+      "workspaceCreated": "Organização criada",
+      "workspaceDeleted": "Organização eliminada",
+      "workspace_limit_reached": "Atingiu o limite de organizações. Contacte-nos para o aumentar.",
+      "plan_upgrade_required": "O seu plano inclui uma organização. Faça upgrade para adicionar mais organizações.",
+      "workspace_is_primary": "Não pode eliminar a organização principal.",
+      "workspace_not_found": "Organização não encontrada.",
+      "not_primary_workspace": "Mude para a sua organização principal para gerir as organizações da sua conta."
     },
     "link_invite": {
       "generated": "Convite de link gerado",
@@ -3461,8 +3461,8 @@
               "external_launch": "Este pacote abre conteúdo de outro site, o qual não pode salvar o progresso aqui.",
               "assets_only": "Nada neste pacote relata progresso.",
               "not_a_zip": "Este arquivo não é um arquivo ZIP válido.",
-              "file_too_large": "Este arquivo é maior que o limite do espaço de trabalho.",
-              "total_too_large": "O pacote descompactado é maior que o limite do espaço de trabalho.",
+              "file_too_large": "Este ficheiro excede o limite de envio.",
+              "total_too_large": "O pacote descompactado excede o limite de envio.",
               "too_many_entries": "Este pacote contém arquivos em excesso.",
               "compression_bomb": "Este pacote falhou em uma verificação de segurança.",
               "unsafe_path": "Este pacote contém caminhos de arquivo inseguros.",
@@ -3977,10 +3977,10 @@
       },
       "drafting": {
         "heading": "Elaborando sua ideia de curso",
-        "subtext": "Estamos transformando seu prompt em um título de curso e espaço de trabalho.",
+        "subtext": "Estamos a transformar o seu pedido num título de curso e num esboço.",
         "step_reading": "Lendo seu prompt",
         "step_naming": "Nomeando seu curso",
-        "step_building": "Criando seu espaço de trabalho"
+        "step_building": "A criar o seu curso"
       },
       "untitled_course": "Curso sem título",
       "untitled_course_description": "Os detalhes do curso serão preenchidos pelo assistente após a configuração.",
@@ -4423,8 +4423,8 @@
   },
   "org_chooser": {
     "page_title": "As suas organizações",
-    "title": "Escolha uma academia para continuar",
-    "subtitle": "Tem acesso a {count, plural, one {# academia} other {# academias}}. Escolha onde quer entrar.",
+    "title": "Escolha uma organização para continuar",
+    "subtitle": "Tem acesso a {count, plural, one {# organização} other {# organizações}}. Escolha onde quer entrar.",
     "managed_heading": "Organizações que gere",
     "learning_heading": "Onde aprende",
     "invites_heading": "Convites pendentes",
@@ -4438,7 +4438,7 @@
     "create_description": "Crie uma organização, publique cursos e convide os seus próprios alunos.",
     "create_cta": "Criar organização",
     "for_teams": "Para equipas",
-    "different_account": "Não vê a sua academia?",
+    "different_account": "Não encontra a sua organização?",
     "different_account_cta": "Tente outro e-mail"
   },
   "setup": {
@@ -4783,7 +4783,7 @@
   },
   "settings": {
     "sidebar": {
-      "workspace": "Espaço de trabalho",
+      "workspace": "Organização",
       "personal": "Pessoal",
       "product": "Produto",
       "security": "Segurança",
@@ -4816,7 +4816,7 @@
         "heading": "Uso",
         "students": "Alunos",
         "team_members": "Membros da equipe",
-        "academies": "Academias",
+        "academies": "Organizações",
         "storage": "Armazenamento",
         "of_limit": "{used} de {limit}",
         "unlimited": "{used} de ilimitado"
@@ -5737,7 +5737,7 @@
         "placeholder": "Pesquise cursos, grupos, caminhos de aprendizagem, widgets, alunos, tags, configurações...",
         "org_placeholder": "Pesquise cursos, grupos, caminhos de aprendizagem, widgets, alunos, tags, configurações...",
         "lms_placeholder": "Pesquise seus cursos, coortes, caminhos de aprendizagem e páginas de aprendizagem...",
-        "lms_description": "Pesquise e navegue no seu espaço de trabalho de aprendizagem",
+        "lms_description": "Pesquise e navegue pela sua academia",
         "empty": "Nenhum resultado encontrado",
         "loading": "Procurando...",
         "clear_recents": "Limpar recentes",
@@ -7067,13 +7067,13 @@
     "takeABreak": {
       "title": "Seu tutor de IA está fazendo uma pausa",
       "learnerCap": "Você atingiu o limite de mensagens do tutor deste mês. Suas mensagens serão redefinidas no dia 1º do próximo mês.",
-      "poolExhausted": "Seu espaço de trabalho ficou sem capacidade de tutor de IA neste mês. Por favor, volte mais tarde ou entre em contato com seu instrutor.",
-      "disabled": "O tutor de IA não está habilitado para este workspace."
+      "poolExhausted": "Esta academia esgotou a capacidade do tutor de IA neste mês. Volte mais tarde ou contacte o seu instrutor.",
+      "disabled": "O tutor de IA não está habilitado para esta academia."
     },
     "groundingScope": {
       "course": "Curso inteiro",
       "lesson": "Somente lição atual",
-      "workspace": "Espaço de trabalho inteiro"
+      "workspace": "Toda a organização"
     },
     "codePolicy": {
       "hints_only": "Apenas dicas",
@@ -7124,11 +7124,11 @@
       "requireCitations": "Exigir citações do material do curso",
       "escalationEnabled": "Ofereça escalação humana",
       "escalationEmail": "E-mail de contato do instrutor",
-      "inheritFromOrg": "Usar padrões de espaço de trabalho"
+      "inheritFromOrg": "Usar os padrões da organização"
     },
     "section": {
       "availability": "Disponibilidade",
-      "availability_description": "Ative ou desative o tutor de IA para os alunos neste espaço de trabalho.",
+      "availability_description": "Ative ou desative o tutor de IA para os alunos desta organização.",
       "personality": "Personalidade",
       "personality_description": "Como o tutor se apresenta e qual a duração das suas respostas.",
       "guidance": "Coisas para dizer · coisas para não dizer",
@@ -7140,7 +7140,7 @@
       "escalation": "Escalada",
       "escalation_description": "Onde indicar os alunos quando eles precisam de um ser humano real.",
       "inheritance": "Herança do curso",
-      "inheritance_description": "Herde os padrões do espaço de trabalho ou defina substituições por curso."
+      "inheritance_description": "Herde os padrões da organização ou defina substituições por curso."
     },
     "snackbar": {
       "saved": "Configurações do tutor de IA salvas",
@@ -7155,11 +7155,11 @@
     "page": {
       "course": {
         "title": "Tutor de IA para este curso",
-        "description": "Herde os padrões do AI Tutor do seu espaço de trabalho ou substitua o comportamento do tutor neste curso."
+        "description": "Herde os padrões do AI Tutor da sua organização ou substitua o comportamento do tutor neste curso."
       },
       "org": {
         "title": "Configurações do tutor de IA",
-        "description": "Padrões para cada curso neste espaço de trabalho. Os cursos podem herdá-los ou substituí-los."
+        "description": "Padrões para todos os cursos desta organização. Os cursos podem herdá-los ou substituí-los."
       }
     }
   },
@@ -7721,21 +7721,21 @@
   "early_adopter_claim": {
     "page": {
       "title": "Pagamento recebido. Falta um passo.",
-      "body": "Crie a sua conta ou inicie sessão e ligamos o seu plano Early Adopter à sua academia automaticamente.",
+      "body": "Crie a sua conta ou inicie sessão, e ligamos automaticamente o seu plano Early Adopter à sua organização.",
       "sign_up": "Criar a minha conta",
       "log_in": "Iniciar sessão",
-      "continue": "Continuar para a minha academia"
+      "continue": "Continuar para a minha organização"
     },
     "success": {
       "title": "O seu plano Early Adopter está ativo",
-      "body": "O seu preço está garantido e todas as funcionalidades Early Adopter já estão desbloqueadas para a sua academia.",
+      "body": "A sua tarifa está garantida e todas as funcionalidades Early Adopter estão agora desbloqueadas para a sua organização.",
       "continue": "Começar a criar"
     },
     "errors": {
       "invalid": "Este link não é válido. Verifique o e-mail que lhe enviámos ou contacte o suporte.",
       "expired": "Este link expirou. Contacte o suporte e ajudamos a ligar o seu plano.",
       "unavailable": "Este link de plano já foi usado ou já não está ativo. Contacte o suporte se for um engano.",
-      "conflict": "Esta academia já tem um plano pago, por isso não foi possível ligar este. Contacte o suporte e ajudamos."
+      "conflict": "Esta organização já tem um plano pago, por isso não conseguimos ligar este. Contacte o suporte e nós ajudamos."
     }
   },
   "whats_new": {
@@ -8302,7 +8302,7 @@
         "cohort": "As análises são preenchidas à medida que os alunos abrem lições e enviam exercícios.",
         "cohort_no_courses": "Adicione cursos e depois convide alunos. As análises são preenchidas à medida que eles abrem lições e enviam exercícios.",
         "course": "As análises são preenchidas à medida que os alunos abrem lições e enviam exercícios.",
-        "org": "Adicione alunos à sua academia e depois inscreva-os em cursos ou coortes.",
+        "org": "Adicione alunos à sua organização e depois inscreva-os em cursos ou coortes.",
         "path": "As análises são preenchidas à medida que os alunos abrem aulas e enviam exercícios."
       },
       "pending": "{count, plural, one {# convite está aguardando aceitação} other {# convites estão aguardando aceitação}}. As análises são preenchidas quando os alunos entrarem.",
@@ -8497,13 +8497,13 @@
     "consent": {
       "page_title": "Conecte um app ao ClassroomIO",
       "title": "Conectar {client} ao ClassroomIO",
-      "subtitle": "Escolha o espaço de trabalho ao qual {client} pode ter acesso.",
-      "workspace_label": "Espaço de trabalho",
-      "no_workspaces_title": "Nenhum espaço de trabalho disponível",
-      "no_workspaces_description": "Somente administradores do espaço de trabalho podem conectar apps. Peça a um administrador ou entre com uma conta de administrador.",
+      "subtitle": "Escolha a organização a que {client} pode aceder.",
+      "workspace_label": "Organização",
+      "no_workspaces_title": "Nenhuma organização disponível",
+      "no_workspaces_description": "Apenas os administradores da organização podem ligar aplicações. Peça a um administrador ou inicie sessão com uma conta de administrador.",
       "permissions_heading": "{client} poderá:",
       "stay_connected": "Manter conectado até você remover o acesso",
-      "admin_note": "Somente administradores do espaço de trabalho podem conectar apps. O acesso segue suas permissões de administrador e termina se você as perder.",
+      "admin_note": "Apenas os administradores da organização podem ligar aplicações. O acesso segue as suas permissões de administrador e termina se as perder.",
       "redirect_note": "Após aprovar, você será enviado para {host}.",
       "allow": "Permitir acesso",
       "deny": "Negar",
@@ -8516,8 +8516,8 @@
         "description": "Desligue isso para acesso somente leitura. {client} ainda pode ler dados e executar gatilhos, mas não pode adicionar, alterar ou remover nada."
       },
       "plan_required": "Faça upgrade para conectar este app",
-      "no_eligible_title": "Nenhum espaço de trabalho elegível",
-      "no_eligible_description": "Nenhum dos seus espaços de trabalho tem um plano que inclua este app. Faça upgrade de um espaço de trabalho e tente novamente."
+      "no_eligible_title": "Nenhuma organização elegível",
+      "no_eligible_description": "Nenhuma das suas organizações tem um plano que inclua esta aplicação. Faça upgrade de uma organização e tente novamente."
     },
     "error": {
       "generic": "Algo deu errado. Tente novamente.",
@@ -8553,8 +8553,8 @@
         "write": "Gerenciar membros da equipe"
       },
       "organization": {
-        "read": "Ver as configurações do espaço de trabalho",
-        "write": "Editar configurações, página inicial e modelos de e-mail"
+        "read": "Ver as definições da organização",
+        "write": "Editar as definições da organização, a página inicial e os modelos de email"
       },
       "analytics": {
         "read": "Ver análises",
@@ -8565,8 +8565,8 @@
         "write": "Enviar mídia"
       },
       "webhooks": {
-        "read": "Ver eventos recentes no seu espaço de trabalho",
-        "write": "Receber eventos em tempo real no seu espaço de trabalho"
+        "read": "Ver os eventos recentes da sua organização",
+        "write": "Receber eventos da sua organização assim que acontecem"
       },
       "learning_paths": {
         "read": "Ver trilhas de aprendizagem e seus membros",
@@ -8582,11 +8582,11 @@
       "description": "Adicione o ClassroomIO como conector personalizado no seu app de IA usando este URL, depois entre e aprove o acesso.",
       "step_1": "No seu app de IA, abra as configurações de conectores ou integrações e adicione um conector personalizado.",
       "step_2": "Cole o URL acima e inicie a conexão.",
-      "step_3": "Entre no ClassroomIO, escolha este espaço de trabalho e aprove as permissões."
+      "step_3": "Inicie sessão no ClassroomIO, escolha esta organização e aprove as permissões."
     },
     "connected_apps": {
       "title": "Apps conectados",
-      "description": "Apps que você aprovou para atuar neste espaço de trabalho. Remova um app para cortar o acesso dele imediatamente.",
+      "description": "Aplicações que aprovou para atuar nesta organização. Remova uma aplicação para cortar o acesso de imediato.",
       "table_app": "App",
       "table_authorized_by": "Autorizado por",
       "table_permissions": "Permissões",
@@ -9304,7 +9304,7 @@
       },
       "coming_soon": {
         "title": "{tab} — Em breve",
-        "description": "Esta aba do espaço de trabalho estará disponível na Fase 3. O gerenciamento e a configuração do curso estão totalmente funcionais nesta versão."
+        "description": "Este separador estará disponível na Fase 3. A gestão e a configuração de cursos estão totalmente funcionais nesta versão."
       },
       "private_no_site": "Caminhos privados não têm página pública.",
       "refresh_failed_title": "Não foi possível atualizar esta trilha de aprendizagem",

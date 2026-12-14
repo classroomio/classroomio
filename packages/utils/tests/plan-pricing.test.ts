@@ -72,7 +72,7 @@ describe('PRICING_COMPARE_TABLE', () => {
   it('takes usage limits from the plan entitlements', () => {
     const entitlements = [PLAN.BASIC, ...SELF_SERVE_PLANS].map(getPlanEntitlements);
 
-    expect(findCompareRow('Number of academies').values.slice(0, 4)).toEqual(
+    expect(findCompareRow('Number of organizations').values.slice(0, 4)).toEqual(
       entitlements.map((plan) => String(plan.academies))
     );
     expect(findCompareRow('Video storage').values.slice(0, 4)).toEqual(

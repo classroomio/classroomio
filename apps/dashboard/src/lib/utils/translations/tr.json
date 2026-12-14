@@ -18,11 +18,11 @@
     "page": {
       "org": {
         "title": "AI Öğretmen ayarları",
-        "description": "Bu çalışma alanındaki her kurs için varsayılanlar. Kurslar bunları devralabilir veya geçersiz kılabilir."
+        "description": "Bu kuruluştaki her kurs için varsayılanlar. Kurslar bunları devralabilir veya geçersiz kılabilir."
       },
       "course": {
         "title": "AI Bu kurs için öğretmen",
-        "description": "Çalışma alanı AI Öğretmeni varsayılanlarını devralın veya öğretmenin bu kursta nasıl davrandığını geçersiz kılın."
+        "description": "Kuruluşunuzun AI Tutor varsayılanlarını devralın veya öğretmenin bu kurstaki davranışını geçersiz kılın."
       }
     },
     "action": {
@@ -37,7 +37,7 @@
     },
     "section": {
       "availability": "Kullanılabilirlik",
-      "availability_description": "Bu çalışma alanındaki öğrenciler için yapay zeka öğretmenini açın veya kapatın.",
+      "availability_description": "Bu kuruluştaki öğrenciler için AI öğretmenini açın veya kapatın.",
       "personality": "Kişilik",
       "personality_description": "Öğretmen kendisini nasıl tanıtıyor ve yanıtlarının uzunluğu.",
       "guidance": "Yapılacaklar söylenmemesi gerekenler",
@@ -49,7 +49,7 @@
       "escalation": "Yükseltme",
       "escalation_description": "Öğrencileri gerçek bir insana ihtiyaç duyduklarında nereye yönlendirecekler.",
       "inheritance": "Ders devralma",
-      "inheritance_description": "Çalışma alanı varsayılanlarını devralın veya kurs başına geçersiz kılmaları ayarlayın."
+      "inheritance_description": "Kuruluş varsayılanlarını devralın veya kurs bazında geçersiz kılmalar belirleyin."
     },
     "field": {
       "enabled": "AI öğretmen etkin",
@@ -78,7 +78,7 @@
       "requireCitations": "Kurs materyalinden alıntı yapılmasını zorunlu kılın",
       "escalationEnabled": "İnsanlar tarafından üst kademeye iletilmesini teklif edin",
       "escalationEmail": "Eğitmen iletişim e-postası",
-      "inheritFromOrg": "Çalışma alanı varsayılanlarını kullan"
+      "inheritFromOrg": "Kuruluş varsayılanlarını kullan"
     },
     "persona": {
       "encouraging": "Cesaretlendirici",
@@ -105,13 +105,13 @@
     "groundingScope": {
       "course": "Tüm kurs",
       "lesson": "Yalnızca mevcut ders",
-      "workspace": "Tüm çalışma alanı"
+      "workspace": "Tüm kuruluş"
     },
     "takeABreak": {
       "title": "Yapay zeka eğitmeniniz ara veriyor",
       "learnerCap": "Bu ayın öğretmen mesaj sınırına ulaştınız. Mesajlarınız gelecek ayın 1'inde sıfırlanacak.",
-      "poolExhausted": "Çalışma alanınızın bu ay için yapay zeka eğitmen kapasitesi tükendi. Lütfen daha sonra tekrar kontrol edin veya eğitmeninizle iletişime geçin.",
-      "disabled": "AI öğretmeni bu çalışma alanı için etkin değil."
+      "poolExhausted": "Bu akademinin bu ayki AI öğretmen kapasitesi doldu. Lütfen daha sonra tekrar deneyin veya eğitmeninizle iletişime geçin.",
+      "disabled": "AI öğretmeni bu akademi için etkin değil."
     },
     "creditsPage": {
       "tutorSummaryTitle": "AI öğretmeni adil kullanım",
@@ -422,7 +422,7 @@
         "placeholder": "Kursları, grupları, widget'ları, öğrencileri, etiketleri, ayarları arayın...",
         "org_placeholder": "Kursları, grupları, widget'ları, öğrencileri, etiketleri, ayarları arayın...",
         "lms_placeholder": "Kurslarınızda, gruplarınızda ve öğrenme sayfalarınızda arama yapın...",
-        "lms_description": "Öğrenim çalışma alanınızda arama yapın ve gezinin",
+        "lms_description": "Akademinizde arama yapın ve gezinin",
         "empty": "Sonuç bulunamadı",
         "loading": "Aranıyor...",
         "clear_recents": "Son kullanılanları temizle",
@@ -636,7 +636,7 @@
   "settings": {
     "heading": "Ayarlar",
     "sidebar": {
-      "workspace": "Workspace",
+      "workspace": "Kuruluş",
       "personal": "Kişisel",
       "product": "Ürün",
       "extensions": "Uzantılar",
@@ -1381,7 +1381,7 @@
         "heading": "Kullanım",
         "students": "Öğrenciler",
         "team_members": "Ekip üyeleri",
-        "academies": "Akademiler",
+        "academies": "Kuruluşlar",
         "storage": "Depolama",
         "of_limit": "{used} / {limit}",
         "unlimited": "{used} / sınırsız"
@@ -1898,7 +1898,7 @@
       "monthly": "Aylık",
       "annually": "Yıllık",
       "popular": "Popüler",
-      "per_org": "Kuruluş Başına",
+      "per_org": "Kuruluş başına",
       "per_year": "yıllık",
       "priced_low": {
         "eyebrow_open": "Early Adopter fiyatı · {days, plural, one {# gün kaldı} other {# gün kaldı}}",
@@ -2237,8 +2237,8 @@
   },
   "org_chooser": {
     "page_title": "Kuruluşlarınız",
-    "title": "Devam etmek için bir akademi seçin",
-    "subtitle": "{count, plural, one {# akademiye} other {# akademiye}} erişiminiz var. Nereye gitmek istediğinizi seçin.",
+    "title": "Devam etmek için bir kuruluş seçin",
+    "subtitle": "{count, plural, one {# kuruluşa} other {# kuruluşa}} erişiminiz var. Nereye gitmek istediğinizi seçin.",
     "managed_heading": "Yönettiğiniz kuruluşlar",
     "learning_heading": "Öğrenim yaptığınız",
     "invites_heading": "Bekleyen davetler",
@@ -2252,7 +2252,7 @@
     "create_description": "Bir kuruluş oluşturun, kurs yayınlayın ve kendi öğrencilerinizi davet edin.",
     "create_cta": "Kuruluş oluştur",
     "for_teams": "Ekipler için",
-    "different_account": "Akademinizi göremiyor musunuz?",
+    "different_account": "Kuruluşunuzu göremiyor musunuz?",
     "different_account_cta": "Farklı bir e-posta deneyin"
   },
   "navigation": {
@@ -2636,10 +2636,10 @@
       "placeholder": "ClassroomIO'dan sizin için bir kurs oluşturmasını isteyin...",
       "drafting": {
         "heading": "Kurs fikrinizin taslağını oluşturma",
-        "subtext": "İsteminizi ders başlığına ve çalışma alanına dönüştürüyoruz.",
+        "subtext": "İsteminizi bir kurs başlığına ve taslağa dönüştürüyoruz.",
         "step_reading": "İsteminizi okuma",
         "step_naming": "Kursunuzu adlandırma",
-        "step_building": "Çalışma alanınızı oluşturma"
+        "step_building": "Kursunuz oluşturuluyor"
       },
       "untitled_course": "Başlıksız kurs",
       "untitled_course_description": "Kurs ayrıntıları kurulumdan sonra asistan tarafından doldurulacaktır.",
@@ -4438,8 +4438,8 @@
               "external_launch": "Bu paket, ilerleme durumunu burada kaydedemeyen başka bir web sitesindeki içeriği açıyor.",
               "assets_only": "Bu pakette ilerleme durumunu bildiren herhangi bir öğe yok.",
               "not_a_zip": "Bu dosya geçerli bir ZIP dosyası değil.",
-              "file_too_large": "Bu dosya, çalışma alanı sınırından daha büyük.",
-              "total_too_large": "Paketin sıkıştırılmış halden çıkarılmış boyutu, çalışma alanı sınırını aşıyor.",
+              "file_too_large": "Bu dosya yükleme sınırını aşıyor.",
+              "total_too_large": "Açılmış paket yükleme sınırını aşıyor.",
               "too_many_entries": "Bu paket çok fazla dosya içeriyor.",
               "compression_bomb": "Bu paket güvenlik kontrolünden geçemedi.",
               "unsafe_path": "Bu paket güvenli olmayan dosya yolları içeriyor.",
@@ -6358,13 +6358,13 @@
       "checkout_failed": "Ödeme başlatılamadı. Lütfen tekrar deneyin."
     },
     "account": {
-      "workspaceCreated": "Çalışma alanı oluşturuldu",
-      "workspaceDeleted": "Çalışma alanı silindi",
-      "workspace_limit_reached": "Çalışma alanı sınırınıza ulaştınız. Genişletmek için bizimle iletişime geçin.",
-      "plan_upgrade_required": "Çoklu çalışma alanı bir Kurumsal özelliktir. Daha fazla çalışma alanı eklemek için yükseltme yapın.",
-      "workspace_is_primary": "Birincil çalışma alanını silemezsiniz.",
-      "workspace_not_found": "Çalışma alanı bulunamadı.",
-      "not_primary_workspace": "Hesap çalışma alanlarını yönetmek için birincil çalışma alanınıza geçin."
+      "workspaceCreated": "Kuruluş oluşturuldu",
+      "workspaceDeleted": "Kuruluş silindi",
+      "workspace_limit_reached": "Kuruluş sınırınıza ulaştınız. Artırmak için bizimle iletişime geçin.",
+      "plan_upgrade_required": "Planınız bir kuruluş içerir. Daha fazla kuruluş eklemek için planınızı yükseltin.",
+      "workspace_is_primary": "Birincil kuruluşu silemezsiniz.",
+      "workspace_not_found": "Kuruluş bulunamadı.",
+      "not_primary_workspace": "Hesabınızın kuruluşlarını yönetmek için birincil kuruluşunuza geçin."
     },
     "report": {
       "success": "Teşekkürler. Bu raporu inceleyeceğiz.",
@@ -7721,21 +7721,21 @@
   "early_adopter_claim": {
     "page": {
       "title": "Ödeme alındı. Bir adım kaldı.",
-      "body": "Hesabınızı oluşturun veya giriş yapın, Early Adopter planınızı akademinize otomatik olarak bağlayalım.",
+      "body": "Hesabınızı oluşturun veya giriş yapın; Early Adopter planınızı kuruluşunuza otomatik olarak bağlayalım.",
       "sign_up": "Hesabımı oluştur",
       "log_in": "Giriş yap",
-      "continue": "Akademime devam et"
+      "continue": "Kuruluşuma devam et"
     },
     "success": {
       "title": "Early Adopter planınız etkin",
-      "body": "Fiyatınız sabitlendi ve tüm Early Adopter özellikleri artık akademiniz için açık.",
+      "body": "Fiyatınız sabitlendi ve tüm Early Adopter özellikleri artık kuruluşunuz için açık.",
       "continue": "Oluşturmaya başla"
     },
     "errors": {
       "invalid": "Bu bağlantı geçerli değil. Size gönderdiğimiz e-postayı kontrol edin veya destekle iletişime geçin.",
       "expired": "Bu bağlantının süresi doldu. Destekle iletişime geçin, planınızı bağlamanıza yardım edelim.",
       "unavailable": "Bu plan bağlantısı daha önce kullanıldı veya artık etkin değil. Bir hata olduğunu düşünüyorsanız destekle iletişime geçin.",
-      "conflict": "Bu akademinin zaten ücretli bir planı var, bu yüzden bunu bağlayamadık. Destekle iletişime geçin, yardımcı olalım."
+      "conflict": "Bu kuruluşun zaten ücretli bir planı var, bu yüzden bunu bağlayamadık. Destek ekibiyle iletişime geçin, yardımcı olalım."
     }
   },
   "whats_new": {
@@ -7747,13 +7747,13 @@
     "consent": {
       "page_title": "ClassroomIO'ya bir uygulama bağla",
       "title": "{client} uygulamasını ClassroomIO'ya bağla",
-      "subtitle": "{client} uygulamasının erişebileceği çalışma alanını seçin.",
-      "workspace_label": "Çalışma alanı",
-      "no_workspaces_title": "Kullanılabilir çalışma alanı yok",
-      "no_workspaces_description": "Uygulamaları yalnızca çalışma alanı yöneticileri bağlayabilir. Bir yöneticiden yardım isteyin veya yönetici hesabıyla giriş yapın.",
+      "subtitle": "{client} uygulamasının erişebileceği kuruluşu seçin.",
+      "workspace_label": "Kuruluş",
+      "no_workspaces_title": "Kullanılabilir kuruluş yok",
+      "no_workspaces_description": "Yalnızca kuruluş yöneticileri uygulama bağlayabilir. Bir yöneticiye sorun veya bir yönetici hesabıyla giriş yapın.",
       "permissions_heading": "{client} şunları yapabilecek:",
       "stay_connected": "Erişimi kaldırana kadar bağlı kal",
-      "admin_note": "Uygulamaları yalnızca çalışma alanı yöneticileri bağlayabilir. Erişim yönetici izinlerinizi izler ve onları kaybederseniz sona erer.",
+      "admin_note": "Yalnızca kuruluş yöneticileri uygulama bağlayabilir. Erişim yönetici izinlerinize bağlıdır ve bunları kaybederseniz sona erer.",
       "redirect_note": "Onayladıktan sonra {host} adresine yönlendirileceksiniz.",
       "allow": "Erişime izin ver",
       "deny": "Reddet",
@@ -7766,8 +7766,8 @@
         "description": "Salt okunur erişim için bunu kapatın. {client} hâlâ verileri okuyabilir ve tetikleyicileri çalıştırabilir ancak herhangi bir şey ekleyemez, değiştiremez veya kaldıramaz."
       },
       "plan_required": "Bu uygulamayı bağlamak için yükseltme gerekli",
-      "no_eligible_title": "Uygun çalışma alanı yok",
-      "no_eligible_description": "Çalışma alanlarınızın hiçbirinde bu uygulamayı içeren bir plan yok. Bir çalışma alanını yükseltin ve tekrar deneyin."
+      "no_eligible_title": "Uygun kuruluş yok",
+      "no_eligible_description": "Kuruluşlarınızın hiçbirinde bu uygulamayı içeren bir plan yok. Bir kuruluşun planını yükseltip tekrar deneyin."
     },
     "error": {
       "generic": "Bir şeyler ters gitti. Lütfen tekrar deneyin.",
@@ -7803,8 +7803,8 @@
         "write": "Ekip üyelerini yönet"
       },
       "organization": {
-        "read": "Çalışma alanı ayarlarını görüntüle",
-        "write": "Ayarları, açılış sayfasını ve e-posta şablonlarını düzenle"
+        "read": "Kuruluş ayarlarını görüntüleme",
+        "write": "Kuruluş ayarlarını, açılış sayfasını ve e-posta şablonlarını düzenleme"
       },
       "analytics": {
         "read": "Analizleri görüntüle",
@@ -7815,8 +7815,8 @@
         "write": "Medya yükle"
       },
       "webhooks": {
-        "read": "Çalışma alanınızdaki son etkinlikleri görüntüleyin",
-        "write": "Çalışma alanınızda meydana gelen etkinlikleri anında alın"
+        "read": "Kuruluşunuzdaki son olayları görme",
+        "write": "Kuruluşunuzdaki olayları gerçekleştikleri anda alma"
       },
       "learning_paths": {
         "read": "Öğrenme yollarını ve üyelerini görüntüleyin",
@@ -7832,11 +7832,11 @@
       "description": "Bu URL ile ClassroomIO'yu yapay zeka uygulamanıza özel bağlayıcı olarak ekleyin, ardından giriş yapıp erişimi onaylayın.",
       "step_1": "Yapay zeka uygulamanızda bağlayıcılar veya entegrasyonlar ayarlarını açın ve özel bir bağlayıcı ekleyin.",
       "step_2": "Yukarıdaki URL'yi yapıştırın ve bağlantıyı başlatın.",
-      "step_3": "ClassroomIO'ya giriş yapın, bu çalışma alanını seçin ve izinleri onaylayın."
+      "step_3": "ClassroomIO'ya giriş yapın, bu kuruluşu seçin ve izinleri onaylayın."
     },
     "connected_apps": {
       "title": "Bağlı uygulamalar",
-      "description": "Bu çalışma alanında işlem yapması için onayladığınız uygulamalar. Erişimini hemen kesmek için bir uygulamayı kaldırın.",
+      "description": "Bu kuruluşta işlem yapmasına izin verdiğiniz uygulamalar. Erişimini hemen kesmek için bir uygulamayı kaldırın.",
       "table_app": "Uygulama",
       "table_authorized_by": "Yetkilendiren",
       "table_permissions": "İzinler",
@@ -8420,7 +8420,7 @@
         "cohort": "Öğrenciler dersleri açıp alıştırmaları gönderdikçe analizler dolar.",
         "cohort_no_courses": "Kurs ekleyin, ardından öğrencileri davet edin. Dersleri açıp alıştırmaları gönderdikçe analizler dolar.",
         "course": "Öğrenciler dersleri açıp alıştırmaları gönderdikçe analizler dolar.",
-        "org": "Akademinize öğrenci ekleyin, ardından onları kurslara veya kohortlara kaydedin.",
+        "org": "Kuruluşunuza öğrenci ekleyin, ardından onları kurslara veya kohortlara kaydedin.",
         "path": "Öğrenciler dersleri açtıkça ve alıştırma gönderdikçe analizler dolar."
       },
       "pending": "{count, plural, one {# davet} other {# davet}} kabul edilmeyi bekliyor. Öğrenciler katıldığında analizler dolar.",
@@ -9304,7 +9304,7 @@
       },
       "coming_soon": {
         "title": "{tab} — Yakında",
-        "description": "Bu çalışma alanı sekmesi Aşama 3'te kullanıma sunulacak. Kurs yönetimi ve kurulum bu sürümde tamamen işlevseldir."
+        "description": "Bu sekme Aşama 3'te kullanılabilir olacak. Kurs yönetimi ve kurulumu bu sürümde tamamen çalışır durumda."
       },
       "private_no_site": "Özel yolların herkese açık sayfası yoktur.",
       "refresh_failed_title": "Bu öğrenme yolu yenilenemedi",

@@ -509,13 +509,13 @@
       "url_copy_failed": "Kunne ikke kopiere URL"
     },
     "account": {
-      "workspaceCreated": "Arbejdsrum oprettet",
-      "workspaceDeleted": "Arbejdsområdet er slettet",
-      "workspace_limit_reached": "Du har nået grænsen for dit arbejdsområde. Kontakt os for at udvide.",
-      "plan_upgrade_required": "Multi-arbejdsområde er en Enterprise-funktion. Opgrader for at tilføje flere arbejdsområder.",
-      "workspace_is_primary": "Du kan ikke slette det primære arbejdsområde.",
-      "workspace_not_found": "Arbejdsområdet blev ikke fundet.",
-      "not_primary_workspace": "Skift til dit primære arbejdsområde for at administrere kontoarbejdsområder."
+      "workspaceCreated": "Organisation oprettet",
+      "workspaceDeleted": "Organisation slettet",
+      "workspace_limit_reached": "Du har nået din grænse for organisationer. Kontakt os for at udvide den.",
+      "plan_upgrade_required": "Din plan omfatter én organisation. Opgrader for at tilføje flere organisationer.",
+      "workspace_is_primary": "Du kan ikke slette den primære organisation.",
+      "workspace_not_found": "Organisationen blev ikke fundet.",
+      "not_primary_workspace": "Skift til din primære organisation for at administrere kontoens organisationer."
     },
     "link_invite": {
       "generated": "Linkinvitation genereret",
@@ -3461,8 +3461,8 @@
               "external_launch": "Denne pakke åbner indhold fra et andet websted, som ikke kan gemme fremskridt her.",
               "assets_only": "Intet i denne pakke rapporterer fremskridt.",
               "not_a_zip": "Denne fil er ikke en gyldig ZIP-fil.",
-              "file_too_large": "Denne fil er større end grænsen for arbejdsområdet.",
-              "total_too_large": "Den udpakkede pakke er større end grænsen for arbejdsområdet.",
+              "file_too_large": "Denne fil overskrider uploadgrænsen.",
+              "total_too_large": "Den udpakkede pakke overskrider uploadgrænsen.",
               "too_many_entries": "Denne pakke indeholder for mange filer.",
               "compression_bomb": "Denne pakke bestod ikke sikkerhedstjekket.",
               "unsafe_path": "Denne pakke indeholder usikre filstier.",
@@ -3977,10 +3977,10 @@
       },
       "drafting": {
         "heading": "Udarbejdelse af din kursusidé",
-        "subtext": "Vi forvandler din prompt til en kursustitel og et arbejdsområde.",
+        "subtext": "Vi gør din prompt til en kursustitel og en disposition.",
         "step_reading": "Læser din prompt",
         "step_naming": "Navngiv dit kursus",
-        "step_building": "Oprettelse af dit arbejdsområde"
+        "step_building": "Opretter dit kursus"
       },
       "untitled_course": "Unavngivet kursus",
       "untitled_course_description": "Kursusdetaljer vil blive udfyldt af assistenten efter opsætning.",
@@ -4423,8 +4423,8 @@
   },
   "org_chooser": {
     "page_title": "Dine organisationer",
-    "title": "Vælg et akademi for at fortsætte",
-    "subtitle": "Du har adgang til {count, plural, one {# akademi} other {# akademier}}. Vælg, hvor du vil lande.",
+    "title": "Vælg en organisation for at fortsætte",
+    "subtitle": "Du har adgang til {count, plural, one {# organisation} other {# organisationer}}. Vælg, hvor du vil hen.",
     "managed_heading": "Organisationer, du administrerer",
     "learning_heading": "Lærer i",
     "invites_heading": "Ventende invitationer",
@@ -4438,7 +4438,7 @@
     "create_description": "Opret en organisation, udgiv kurser og inviter dine egne elever.",
     "create_cta": "Opret organisation",
     "for_teams": "For teams",
-    "different_account": "Kan du ikke finde dit akademi?",
+    "different_account": "Kan du ikke se din organisation?",
     "different_account_cta": "Prøv en anden e-mailadresse"
   },
   "setup": {
@@ -4783,7 +4783,7 @@
   },
   "settings": {
     "sidebar": {
-      "workspace": "Arbejdsområde",
+      "workspace": "Organisation",
       "personal": "Personlig",
       "product": "Produkt",
       "security": "Sikkerhed",
@@ -4816,7 +4816,7 @@
         "heading": "Forbrug",
         "students": "Studerende",
         "team_members": "Teammedlemmer",
-        "academies": "Akademier",
+        "academies": "Organisationer",
         "storage": "Lagerplads",
         "of_limit": "{used} af {limit}",
         "unlimited": "{used} af ubegrænset"
@@ -5737,7 +5737,7 @@
         "placeholder": "Søg i kurser, kohorter, læringsstier, widgets, studerende, tags, indstillinger...",
         "org_placeholder": "Søg i kurser, kohorter, læringsstier, widgets, studerende, tags, indstillinger...",
         "lms_placeholder": "Søg i dine kurser, kohorter, læringsstier og læringssider...",
-        "lms_description": "Søg og naviger dit læringsarbejdsområde",
+        "lms_description": "Søg og naviger i dit akademi",
         "empty": "Ingen resultater fundet",
         "loading": "Søger...",
         "clear_recents": "Ryd seneste",
@@ -7067,13 +7067,13 @@
     "takeABreak": {
       "title": "Din AI-vejleder holder en pause",
       "learnerCap": "Du har nået denne måneds grænse for vejlederbeskeder. Dine beskeder nulstilles den 1. i næste måned.",
-      "poolExhausted": "Dit arbejdsområde er løbet tør for AI-vejlederkapacitet for denne måned. Kom venligst tilbage senere eller kontakt din instruktør.",
-      "disabled": "AI-vejleder er ikke aktiveret for dette arbejdsområde."
+      "poolExhausted": "Dette akademi har brugt sin AI-vejlederkapacitet for denne måned. Prøv igen senere, eller kontakt din underviser.",
+      "disabled": "AI-vejleder er ikke aktiveret for dette akademi."
     },
     "groundingScope": {
       "course": "Hele forløbet",
       "lesson": "Kun nuværende lektion",
-      "workspace": "Hele arbejdsområdet"
+      "workspace": "Hele organisationen"
     },
     "codePolicy": {
       "hints_only": "Kun tip",
@@ -7124,11 +7124,11 @@
       "requireCitations": "Kræv citater til kursusmateriale",
       "escalationEnabled": "Tilbyd menneskelig eskalering",
       "escalationEmail": "E-mail til underviserens kontakt",
-      "inheritFromOrg": "Brug standardindstillinger for arbejdsområde"
+      "inheritFromOrg": "Brug organisationens standarder"
     },
     "section": {
       "availability": "Tilgængelighed",
-      "availability_description": "Slå AI-vejlederen til eller fra for elever i dette arbejdsområde.",
+      "availability_description": "Slå AI-vejlederen til eller fra for studerende i denne organisation.",
       "personality": "Personlighed",
       "personality_description": "Hvordan vejlederen præsenterer sig selv, og hvor lange dens svar er.",
       "guidance": "Ting at sige · ting man ikke skal sige",
@@ -7140,7 +7140,7 @@
       "escalation": "Eskalering",
       "escalation_description": "Hvor de skal pege eleverne, når de har brug for et rigtigt menneske.",
       "inheritance": "Kursus arv",
-      "inheritance_description": "Nedarv arbejdsområdestandarder eller sæt tilsidesættelser pr. kursus."
+      "inheritance_description": "Arv organisationens standarder, eller angiv tilsidesættelser pr. kursus."
     },
     "snackbar": {
       "saved": "AI-vejlederindstillinger gemt",
@@ -7155,11 +7155,11 @@
     "page": {
       "course": {
         "title": "AI Tutor for dette kursus",
-        "description": "Nedarv dine arbejdsområde AI Tutor standarder, eller tilsidesæt hvordan vejlederen opfører sig i dette kursus."
+        "description": "Arv din organisations AI Tutor-standarder, eller tilsidesæt vejlederens adfærd i dette kursus."
       },
       "org": {
         "title": "AI Tutor-indstillinger",
-        "description": "Standarder for hvert kursus i dette arbejdsområde. Kurser kan arve disse eller tilsidesætte dem."
+        "description": "Standarder for alle kurser i denne organisation. Kurser kan arve dem eller tilsidesætte dem."
       }
     }
   },
@@ -7721,21 +7721,21 @@
   "early_adopter_claim": {
     "page": {
       "title": "Betaling modtaget. Ét trin tilbage.",
-      "body": "Opret din konto eller log ind, så forbinder vi automatisk din Early Adopter-plan med dit akademi.",
+      "body": "Opret din konto, eller log ind, så forbinder vi automatisk din Early Adopter-plan med din organisation.",
       "sign_up": "Opret min konto",
       "log_in": "Log ind",
-      "continue": "Fortsæt til mit akademi"
+      "continue": "Fortsæt til min organisation"
     },
     "success": {
       "title": "Din Early Adopter-plan er aktiv",
-      "body": "Din pris er låst, og alle Early Adopter-funktioner er nu låst op for dit akademi.",
+      "body": "Din pris er låst, og alle Early Adopter-funktioner er nu låst op for din organisation.",
       "continue": "Kom i gang"
     },
     "errors": {
       "invalid": "Dette link er ikke gyldigt. Tjek den e-mail, vi sendte dig, eller kontakt support.",
       "expired": "Dette link er udløbet. Kontakt support, så hjælper vi dig med at forbinde din plan.",
       "unavailable": "Dette planlink er allerede brugt eller er ikke længere aktivt. Kontakt support, hvis det er en fejl.",
-      "conflict": "Dette akademi har allerede en betalt plan, så vi kunne ikke forbinde denne. Kontakt support, så hjælper vi dig."
+      "conflict": "Denne organisation har allerede en betalt plan, så vi kunne ikke forbinde denne. Kontakt support, så hjælper vi."
     }
   },
   "whats_new": {
@@ -8302,7 +8302,7 @@
         "cohort": "Analyserne udfyldes, når eleverne åbner lektioner og indsender øvelser.",
         "cohort_no_courses": "Tilføj kurser, og invitér derefter elever. Analyserne udfyldes, når de åbner lektioner og indsender øvelser.",
         "course": "Analyserne udfyldes, når eleverne åbner lektioner og indsender øvelser.",
-        "org": "Tilføj elever til din academy, og tilmeld dem derefter til kurser eller kohorter.",
+        "org": "Tilføj studerende til din organisation, og tilmeld dem derefter kurser eller kohorter.",
         "path": "Analysen fyldes ud, når de studerende åbner lektioner og afleverer øvelser."
       },
       "pending": "{count, plural, one {# invitation venter} other {# invitationer venter}} på at blive accepteret. Analyserne udfyldes, når eleverne tilmelder sig.",
@@ -8497,13 +8497,13 @@
     "consent": {
       "page_title": "Forbind en app til ClassroomIO",
       "title": "Forbind {client} til ClassroomIO",
-      "subtitle": "Vælg det arbejdsområde, {client} må have adgang til.",
-      "workspace_label": "Arbejdsområde",
-      "no_workspaces_title": "Intet arbejdsområde tilgængeligt",
-      "no_workspaces_description": "Kun administratorer af arbejdsområdet kan forbinde apps. Spørg en administrator, eller log ind med en administratorkonto.",
+      "subtitle": "Vælg den organisation, {client} må få adgang til.",
+      "workspace_label": "Organisation",
+      "no_workspaces_title": "Ingen organisation tilgængelig",
+      "no_workspaces_description": "Kun organisationsadministratorer kan forbinde apps. Spørg en administrator, eller log ind med en administratorkonto.",
       "permissions_heading": "{client} vil kunne:",
       "stay_connected": "Forbliv forbundet, indtil du fjerner adgangen",
-      "admin_note": "Kun administratorer af arbejdsområdet kan forbinde apps. Adgangen følger dine administratorrettigheder og ophører, hvis du mister dem.",
+      "admin_note": "Kun organisationsadministratorer kan forbinde apps. Adgangen følger dine administratorrettigheder og ophører, hvis du mister dem.",
       "redirect_note": "Når du godkender, bliver du sendt til {host}.",
       "allow": "Tillad adgang",
       "deny": "Afvis",
@@ -8516,8 +8516,8 @@
         "description": "Slå dette fra for skrivebeskyttet adgang. {client} kan stadig læse data og køre triggere, men kan ikke tilføje, ændre eller fjerne noget."
       },
       "plan_required": "Opgradering påkrævet for at forbinde denne app",
-      "no_eligible_title": "Ingen egnet arbejdsplads",
-      "no_eligible_description": "Ingen af dine arbejdsområder har et abonnement, der inkluderer denne app. Opgrader et arbejdsområde, og prøv igen."
+      "no_eligible_title": "Ingen kvalificeret organisation",
+      "no_eligible_description": "Ingen af dine organisationer har en plan, der omfatter denne app. Opgrader en organisation, og prøv igen."
     },
     "error": {
       "generic": "Noget gik galt. Prøv igen.",
@@ -8553,8 +8553,8 @@
         "write": "Administrere teammedlemmer"
       },
       "organization": {
-        "read": "Se indstillinger for arbejdsområdet",
-        "write": "Redigere indstillinger, landingsside og e-mailskabeloner"
+        "read": "Se organisationsindstillinger",
+        "write": "Rediger organisationsindstillinger, landingsside og e-mailskabeloner"
       },
       "analytics": {
         "read": "Se analyser",
@@ -8565,8 +8565,8 @@
         "write": "Uploade medier"
       },
       "webhooks": {
-        "read": "Se seneste hændelser i dit arbejdsområde",
-        "write": "Modtag hændelser i realtid i dit arbejdsområde"
+        "read": "Se seneste hændelser i din organisation",
+        "write": "Modtag hændelser i din organisation, efterhånden som de sker"
       },
       "learning_paths": {
         "read": "Se læringsforløb og deres medlemmer",
@@ -8582,11 +8582,11 @@
       "description": "Tilføj ClassroomIO som en brugerdefineret connector i din AI-app med denne URL, log derefter ind og godkend adgangen.",
       "step_1": "Åbn indstillingerne for connectors eller integrationer i din AI-app, og tilføj en brugerdefineret connector.",
       "step_2": "Indsæt URL'en ovenfor, og start forbindelsen.",
-      "step_3": "Log ind på ClassroomIO, vælg dette arbejdsområde, og godkend tilladelserne."
+      "step_3": "Log ind på ClassroomIO, vælg denne organisation, og godkend tilladelserne."
     },
     "connected_apps": {
       "title": "Forbundne apps",
-      "description": "Apps, du har godkendt til at handle i dette arbejdsområde. Fjern en app for at afbryde dens adgang med det samme.",
+      "description": "Apps, du har godkendt til at handle på denne organisation. Fjern en app for at afskære dens adgang med det samme.",
       "table_app": "App",
       "table_authorized_by": "Godkendt af",
       "table_permissions": "Tilladelser",
@@ -9304,7 +9304,7 @@
       },
       "coming_soon": {
         "title": "{tab} — Kommer snart",
-        "description": "Denne arbejdsområdefane vil være tilgængelig i fase 3. Kursusadministration og opsætning er fuldt funktionel i denne udgivelse."
+        "description": "Denne fane bliver tilgængelig i fase 3. Kursusadministration og opsætning fungerer fuldt ud i denne version."
       },
       "private_no_site": "Private stier har ingen offentlig side.",
       "refresh_failed_title": "Læringsforløbet kunne ikke opdateres",

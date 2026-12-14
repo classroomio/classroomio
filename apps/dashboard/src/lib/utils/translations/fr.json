@@ -509,13 +509,13 @@
       "url_copy_failed": "Impossible de copier l’URL"
     },
     "account": {
-      "workspaceCreated": "Espace de travail créé",
-      "workspaceDeleted": "Espace de travail supprimé",
-      "workspace_limit_reached": "Vous avez atteint la limite de votre espace de travail. Contactez-nous pour vous développer.",
-      "plan_upgrade_required": "Le multi-espace de travail est une fonctionnalité d'entreprise. Effectuez une mise à niveau pour ajouter plus d'espaces de travail.",
-      "workspace_is_primary": "Vous ne pouvez pas supprimer l'espace de travail principal.",
-      "workspace_not_found": "Espace de travail introuvable.",
-      "not_primary_workspace": "Basculez vers votre espace de travail principal pour gérer les espaces de travail de compte."
+      "workspaceCreated": "Organisation créée",
+      "workspaceDeleted": "Organisation supprimée",
+      "workspace_limit_reached": "Vous avez atteint votre limite d'organisations. Contactez-nous pour l'augmenter.",
+      "plan_upgrade_required": "Votre forfait inclut une organisation. Effectuez une mise à niveau pour ajouter d'autres organisations.",
+      "workspace_is_primary": "Vous ne pouvez pas supprimer l'organisation principale.",
+      "workspace_not_found": "Organisation introuvable.",
+      "not_primary_workspace": "Basculez vers votre organisation principale pour gérer les organisations de votre compte."
     },
     "link_invite": {
       "generated": "Invitation de lien générée",
@@ -3461,8 +3461,8 @@
               "external_launch": "Ce package ouvre du contenu provenant d'un autre site web, lequel ne peut pas enregistrer la progression ici.",
               "assets_only": "Aucun élément de ce package ne signale la progression.",
               "not_a_zip": "Ce fichier n'est pas un fichier ZIP valide.",
-              "file_too_large": "Ce fichier dépasse la limite de taille de l'espace de travail.",
-              "total_too_large": "Le package décompressé dépasse la limite de taille de l'espace de travail.",
+              "file_too_large": "Ce fichier dépasse la limite de téléversement.",
+              "total_too_large": "Le package décompressé dépasse la limite de téléversement.",
               "too_many_entries": "Ce package contient trop de fichiers.",
               "compression_bomb": "Ce package a échoué à une vérification de sécurité.",
               "unsafe_path": "Ce package contient des chemins de fichiers non sécurisés.",
@@ -3977,10 +3977,10 @@
       },
       "drafting": {
         "heading": "Rédiger votre idée de cours",
-        "subtext": "Nous transformons votre invite en titre de cours et en espace de travail.",
+        "subtext": "Nous transformons votre invite en titre de cours et en plan.",
         "step_reading": "Lire votre invite",
         "step_naming": "Nommer votre cours",
-        "step_building": "Création de votre espace de travail"
+        "step_building": "Création de votre cours"
       },
       "untitled_course": "Cours sans titre",
       "untitled_course_description": "Les détails du cours seront renseignés par l'assistant après la configuration.",
@@ -4423,8 +4423,8 @@
   },
   "org_chooser": {
     "page_title": "Vos organisations",
-    "title": "Choisissez une académie pour continuer",
-    "subtitle": "Vous avez accès à {count, plural, one {# académie} other {# académies}}. Choisissez où vous souhaitez aller.",
+    "title": "Choisissez une organisation pour continuer",
+    "subtitle": "Vous avez accès à {count, plural, one {# organisation} other {# organisations}}. Choisissez où vous souhaitez aller.",
     "managed_heading": "Organisations que vous gérez",
     "learning_heading": "Où vous apprenez",
     "invites_heading": "Invitations en attente",
@@ -4438,7 +4438,7 @@
     "create_description": "Créez une organisation, publiez des cours et invitez vos propres apprenants.",
     "create_cta": "Créer une organisation",
     "for_teams": "Pour les équipes",
-    "different_account": "Votre académie n'apparaît pas ?",
+    "different_account": "Votre organisation n'apparaît pas ?",
     "different_account_cta": "Essayez une autre adresse e-mail"
   },
   "setup": {
@@ -4783,7 +4783,7 @@
   },
   "settings": {
     "sidebar": {
-      "workspace": "Espace de travail",
+      "workspace": "Organisation",
       "personal": "Personnel",
       "product": "Produit",
       "security": "Sécurité",
@@ -4816,7 +4816,7 @@
         "heading": "Utilisation",
         "students": "Étudiants",
         "team_members": "Membres de l'équipe",
-        "academies": "Académies",
+        "academies": "Organisations",
         "storage": "Stockage",
         "of_limit": "{used} sur {limit}",
         "unlimited": "{used} sur illimité"
@@ -5737,7 +5737,7 @@
         "placeholder": "Recherchez des cours, des cohortes, des parcours d'apprentissage, des widgets, des étudiants, des tags, des paramètres...",
         "org_placeholder": "Recherchez des cours, des cohortes, des parcours d'apprentissage, des widgets, des étudiants, des tags, des paramètres...",
         "lms_placeholder": "Recherchez vos cours, cohortes, parcours d'apprentissage et pages d'apprentissage...",
-        "lms_description": "Recherchez et parcourez votre espace de travail d'apprentissage",
+        "lms_description": "Recherchez et parcourez votre académie",
         "empty": "Aucun résultat trouvé",
         "loading": "Recherche...",
         "clear_recents": "Effacer les récents",
@@ -7067,13 +7067,13 @@
     "takeABreak": {
       "title": "Votre tuteur en IA fait une pause",
       "learnerCap": "Vous avez atteint la limite de messages du tuteur pour ce mois-ci. Vos messages sont réinitialisés le 1er du mois prochain.",
-      "poolExhausted": "Votre espace de travail n’a plus de capacité de tuteur IA pour ce mois-ci. Veuillez revenir plus tard ou contacter votre instructeur.",
-      "disabled": "Le tuteur IA n'est pas activé pour cet espace de travail."
+      "poolExhausted": "Cette académie n’a plus de capacité de tuteur IA pour ce mois-ci. Veuillez revenir plus tard ou contacter votre instructeur.",
+      "disabled": "Le tuteur IA n'est pas activé pour cette académie."
     },
     "groundingScope": {
       "course": "Cours entier",
       "lesson": "Leçon en cours uniquement",
-      "workspace": "Espace de travail entier"
+      "workspace": "Organisation entière"
     },
     "codePolicy": {
       "hints_only": "Conseils uniquement",
@@ -7124,11 +7124,11 @@
       "requireCitations": "Exiger des citations du matériel de cours",
       "escalationEnabled": "Proposer une escalade humaine",
       "escalationEmail": "E-mail de contact de l'instructeur",
-      "inheritFromOrg": "Utiliser les valeurs par défaut de l'espace de travail"
+      "inheritFromOrg": "Utiliser les valeurs par défaut de l'organisation"
     },
     "section": {
       "availability": "Disponibilité",
-      "availability_description": "Activez ou désactivez le tuteur IA pour les étudiants de cet espace de travail.",
+      "availability_description": "Activez ou désactivez le tuteur IA pour les étudiants de cette organisation.",
       "personality": "Personnalité",
       "personality_description": "Comment le tuteur se présente et combien de temps durent ses réponses.",
       "guidance": "Choses à dire · choses à ne pas dire",
@@ -7140,7 +7140,7 @@
       "escalation": "Escalade",
       "escalation_description": "Où diriger les étudiants lorsqu'ils ont besoin d'un véritable humain.",
       "inheritance": "Héritage de cours",
-      "inheritance_description": "Héritez des valeurs par défaut de l'espace de travail ou définissez des remplacements par cours."
+      "inheritance_description": "Héritez des valeurs par défaut de l'organisation ou définissez des remplacements par cours."
     },
     "snackbar": {
       "saved": "Paramètres du tuteur IA enregistrés",
@@ -7155,11 +7155,11 @@
     "page": {
       "course": {
         "title": "Tuteur IA pour ce cours",
-        "description": "Héritez des valeurs par défaut de votre espace de travail AI Tutor ou remplacez le comportement du tuteur dans ce cours."
+        "description": "Héritez des valeurs par défaut AI Tutor de votre organisation ou remplacez le comportement du tuteur dans ce cours."
       },
       "org": {
         "title": "Paramètres du tuteur AI",
-        "description": "Valeurs par défaut pour chaque cours de cet espace de travail. Les cours peuvent en hériter ou les remplacer."
+        "description": "Valeurs par défaut pour chaque cours de cette organisation. Les cours peuvent en hériter ou les remplacer."
       }
     }
   },
@@ -7721,21 +7721,21 @@
   "early_adopter_claim": {
     "page": {
       "title": "Paiement reçu. Plus qu’une étape.",
-      "body": "Créez votre compte ou connectez-vous, et nous relions automatiquement votre plan Early Adopter à votre académie.",
+      "body": "Créez votre compte ou connectez-vous, et nous relions automatiquement votre plan Early Adopter à votre organisation.",
       "sign_up": "Créer mon compte",
       "log_in": "Se connecter",
-      "continue": "Continuer vers mon académie"
+      "continue": "Continuer vers mon organisation"
     },
     "success": {
       "title": "Votre plan Early Adopter est actif",
-      "body": "Votre tarif est verrouillé et toutes les fonctionnalités Early Adopter sont désormais débloquées pour votre académie.",
+      "body": "Votre tarif est verrouillé et toutes les fonctionnalités Early Adopter sont désormais débloquées pour votre organisation.",
       "continue": "Commencer à créer"
     },
     "errors": {
       "invalid": "Ce lien n’est pas valide. Vérifiez l’e-mail que nous vous avons envoyé ou contactez le support.",
       "expired": "Ce lien a expiré. Contactez le support et nous vous aiderons à connecter votre plan.",
       "unavailable": "Ce lien de plan a déjà été utilisé ou n’est plus actif. Contactez le support s’il s’agit d’une erreur.",
-      "conflict": "Cette académie a déjà un plan payant, nous n’avons donc pas pu connecter celui-ci. Contactez le support et nous vous aiderons."
+      "conflict": "Cette organisation a déjà un plan payant, nous n’avons donc pas pu connecter celui-ci. Contactez le support et nous vous aiderons."
     }
   },
   "whats_new": {
@@ -8302,7 +8302,7 @@
         "cohort": "Les analyses se remplissent à mesure que les étudiants ouvrent des leçons et soumettent des exercices.",
         "cohort_no_courses": "Ajoutez des cours, puis invitez des étudiants. Les analyses se remplissent à mesure qu'ils ouvrent des leçons et soumettent des exercices.",
         "course": "Les analyses se remplissent à mesure que les étudiants ouvrent des leçons et soumettent des exercices.",
-        "org": "Ajoutez des étudiants à votre académie, puis inscrivez-les à des cours ou des cohortes.",
+        "org": "Ajoutez des étudiants à votre organisation, puis inscrivez-les à des cours ou des cohortes.",
         "path": "Les statistiques se remplissent à mesure que les apprenants ouvrent des leçons et soumettent des exercices."
       },
       "pending": "{count, plural, one {# invitation est} other {# invitations sont}} en attente d'acceptation. Les analyses se remplissent dès que les étudiants rejoignent.",
@@ -8497,13 +8497,13 @@
     "consent": {
       "page_title": "Connecter une application à ClassroomIO",
       "title": "Connecter {client} à ClassroomIO",
-      "subtitle": "Choisissez l'espace de travail auquel {client} peut accéder.",
-      "workspace_label": "Espace de travail",
-      "no_workspaces_title": "Aucun espace de travail disponible",
-      "no_workspaces_description": "Seuls les administrateurs de l'espace de travail peuvent connecter des applications. Demandez à un administrateur ou connectez-vous avec un compte administrateur.",
+      "subtitle": "Choisissez l'organisation à laquelle {client} peut accéder.",
+      "workspace_label": "Organisation",
+      "no_workspaces_title": "Aucune organisation disponible",
+      "no_workspaces_description": "Seuls les administrateurs de l'organisation peuvent connecter des applications. Demandez à un administrateur ou connectez-vous avec un compte administrateur.",
       "permissions_heading": "{client} pourra :",
       "stay_connected": "Rester connecté jusqu'à ce que vous retiriez l'accès",
-      "admin_note": "Seuls les administrateurs de l'espace de travail peuvent connecter des applications. L'accès suit vos autorisations d'administrateur et prend fin si vous les perdez.",
+      "admin_note": "Seuls les administrateurs de l'organisation peuvent connecter des applications. L'accès suit vos autorisations d'administrateur et prend fin si vous les perdez.",
       "redirect_note": "Après votre approbation, vous serez redirigé vers {host}.",
       "allow": "Autoriser l'accès",
       "deny": "Refuser",
@@ -8516,8 +8516,8 @@
         "description": "Désactivez cette option pour un accès en lecture seule. {client} peut toujours lire les données et exécuter des déclencheurs, mais ne peut rien ajouter, modifier ou supprimer."
       },
       "plan_required": "Mise à niveau requise pour connecter cette application",
-      "no_eligible_title": "Aucun espace de travail éligible",
-      "no_eligible_description": "Aucun de vos espaces de travail n'a de forfait incluant cette application. Mettez un espace de travail à niveau et réessayez."
+      "no_eligible_title": "Aucune organisation éligible",
+      "no_eligible_description": "Aucune de vos organisations n'a de forfait incluant cette application. Mettez une organisation à niveau et réessayez."
     },
     "error": {
       "generic": "Une erreur s'est produite. Veuillez réessayer.",
@@ -8553,8 +8553,8 @@
         "write": "Gérer les membres de l'équipe"
       },
       "organization": {
-        "read": "Consulter les paramètres de l'espace de travail",
-        "write": "Modifier les paramètres, la page d'accueil et les modèles d'e-mail"
+        "read": "Consulter les paramètres de l'organisation",
+        "write": "Modifier les paramètres de l'organisation, la page d'accueil et les modèles d'e-mail"
       },
       "analytics": {
         "read": "Consulter les statistiques",
@@ -8565,8 +8565,8 @@
         "write": "Téléverser des médias"
       },
       "webhooks": {
-        "read": "Consulter les événements récents dans votre espace de travail",
-        "write": "Recevoir des événements en temps réel dans votre espace de travail"
+        "read": "Consulter les événements récents dans votre organisation",
+        "write": "Recevoir des événements en temps réel dans votre organisation"
       },
       "learning_paths": {
         "read": "Consulter les parcours d'apprentissage et leurs membres",
@@ -8582,11 +8582,11 @@
       "description": "Ajoutez ClassroomIO comme connecteur personnalisé dans votre application d'IA avec cette URL, puis connectez-vous et approuvez l'accès.",
       "step_1": "Dans votre application d'IA, ouvrez les paramètres des connecteurs ou des intégrations et ajoutez un connecteur personnalisé.",
       "step_2": "Collez l'URL ci-dessus et lancez la connexion.",
-      "step_3": "Connectez-vous à ClassroomIO, choisissez cet espace de travail et approuvez les autorisations."
+      "step_3": "Connectez-vous à ClassroomIO, choisissez cette organisation et approuvez les autorisations."
     },
     "connected_apps": {
       "title": "Applications connectées",
-      "description": "Applications que vous avez autorisées à agir sur cet espace de travail. Retirez une application pour couper son accès immédiatement.",
+      "description": "Applications que vous avez autorisées à agir sur cette organisation. Retirez une application pour couper son accès immédiatement.",
       "table_app": "Application",
       "table_authorized_by": "Autorisée par",
       "table_permissions": "Autorisations",
@@ -9304,7 +9304,7 @@
       },
       "coming_soon": {
         "title": "{tab} — Prochainement",
-        "description": "Cet onglet d'espace de travail sera disponible dans la phase 3. La gestion et la configuration des cours sont entièrement fonctionnelles dans cette version."
+        "description": "Cet onglet sera disponible dans la phase 3. La gestion et la configuration des cours sont entièrement fonctionnelles dans cette version."
       },
       "private_no_site": "Les parcours privés n'ont pas de page publique.",
       "refresh_failed_title": "Impossible d'actualiser ce parcours d'apprentissage",

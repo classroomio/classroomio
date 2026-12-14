@@ -116,7 +116,7 @@ export const CLOUD_PRICING_PLANS: CloudPricingPlan[] = [
       { text: `API at ${formatRequestsPerMinute(GROWTH_API_REQUESTS_PER_MINUTE)}` },
       { text: 'Webhooks with a delivery log' },
       { text: 'Zapier integration' },
-      { text: `Up to ${formatCount(GROWTH.academies)} academies` },
+      { text: `Up to ${formatCount(GROWTH.academies)} organizations` },
       { text: 'SCORM 1.2 and 2004 import' },
       { text: 'Verifiable certificates with expiry and renewal' },
       { text: 'Learning paths with prerequisites' },
@@ -127,7 +127,7 @@ export const CLOUD_PRICING_PLANS: CloudPricingPlan[] = [
   {
     plan: PLAN.SCALE,
     name: 'Scale',
-    description: 'For larger programmes running several academies.',
+    description: 'For larger programmes running several organizations.',
     monthlyPrice: 380,
     yearlyPrice: 2280,
     learnersLabel: `${formatCount(SCALE.students)} learners`,
@@ -138,7 +138,7 @@ export const CLOUD_PRICING_PLANS: CloudPricingPlan[] = [
       { text: 'Advanced certification programmes' },
       { text: `${formatStorageBytes(SCALE.storageBytes)} video storage` },
       { text: `API at ${formatRequestsPerMinute(SCALE_API_REQUESTS_PER_MINUTE)}` },
-      { text: `Up to ${formatCount(SCALE.academies)} academies` },
+      { text: `Up to ${formatCount(SCALE.academies)} organizations` },
       { text: 'Sandbox environment (coming soon)' },
       { text: 'Named contact' }
     ]
@@ -172,7 +172,7 @@ export const FREE_PRICING_PLAN = {
   learnersLabel: `${formatCount(FREE.students)} learners`,
   features: [
     { text: `${formatCount(FREE.teamMembers)} team member` },
-    { text: `${formatCount(FREE.academies)} academy` },
+    { text: `${formatCount(FREE.academies)} organization` },
     { text: `Up to ${formatCount(FREE.courses)} courses` },
     { text: 'Video embeds only, no uploads' },
     { text: 'Student AI assistant' },
@@ -186,7 +186,7 @@ export const FREE_PRICING_PLAN = {
 export const PRICING_ADDONS = [
   {
     name: 'Extra organization',
-    description: 'Add one more academy to your account. Learners, storage, courses and AI credits are shared.',
+    description: 'Add one more organization to your account. Learners, storage, courses and AI credits are shared.',
     price: `${formatUsd(EXTRA_ORGANIZATION_ADDON.MONTHLY_PRICE_USD)} a month`
   }
 ];
@@ -252,7 +252,7 @@ export const PRICING_COMPARE_TABLE: PricingCompareSection[] = [
     rows: [
       compareLimitRow('Maximum learners', (plan) => formatCount(plan.students), `Above ${formatCount(SCALE.students)}`),
       compareLimitRow('Team members', (plan) => formatCount(plan.teamMembers), 'Unlimited'),
-      compareLimitRow('Number of academies', (plan) => formatCount(plan.academies), 'Unlimited'),
+      compareLimitRow('Number of organizations', (plan) => formatCount(plan.academies), 'Unlimited'),
       compareLimitRow('Courses', (plan) => formatCount(plan.courses), 'Unlimited'),
       { feature: 'Video bandwidth', values: ['Unlimited', 'Unlimited', 'Unlimited', 'Unlimited', 'Unlimited'] },
       compareLimitRow(

@@ -135,7 +135,7 @@
   <section class="ab-sec" id="compare" aria-labelledby="cmp-title">
     <div class="ab-head">
       <span class="ab-pill" data-in>Compare plans</span>
-      <h2 class="h2 ab-h" id="cmp-title" data-split>Find the right plan for your academy</h2>
+      <h2 class="h2 ab-h" id="cmp-title" data-split>Find the right plan for your organization</h2>
       <p class="sub" data-in>Every plan includes unlimited video bandwidth and 0% transaction fees.</p>
     </div>
     <div class="cmp-wrap" data-in>
