@@ -124,7 +124,15 @@ function buildPackageSchema(allowArchivePaths: boolean) {
   return z
     .strictObject({
       formatVersion: z.literal(MIGRATION_PACKAGE_FORMAT_VERSION),
-      source: z.strictObject({ system: z.string().trim().min(1).max(64), label: z.string().max(255).optional() }),
+      source: z.strictObject({
+        system: z
+          .string()
+          .trim()
+          .min(1)
+          .max(64)
+          .refine((system) => system !== 'upload', 'upload is reserved for files still being analyzed'),
+        label: z.string().max(255).optional()
+      }),
       courses: z.array(ZCourse),
       students: z.array(ZStudent).default([]),
       skipped: z.array(ZSkipped).default([])

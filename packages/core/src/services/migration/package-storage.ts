@@ -26,3 +26,8 @@ export async function storeMigrationPackage(organizationId: string, runId: strin
 
   return key;
 }
+
+/** Where an organization's uploaded migration file is stored; the upload id is random and never reused. */
+export function migrationUploadKey(organizationId: string, uploadId: string) {
+  return `${MIGRATION_STORAGE_PREFIX}${organizationId}/uploads/${uploadId}`;
+}

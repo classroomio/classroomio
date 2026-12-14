@@ -17,7 +17,8 @@ import {
   createMigrationService,
   getMigrationService,
   launchMigrationService,
-  listMigrationsService
+  listMigrationsService,
+  startMigrationService
 } from '@api/services/v1/migrations';
 import { organizationApiKeyHasScopes } from '@api/services/organization/automation-key';
 import { ErrorCodes, handlePublicApiError } from '@api/utils/errors';
@@ -93,7 +94,7 @@ export const v1MigrationRunsRouter = new Hono()
   .post(
     '/',
     describeRoute({
-      description: `Plan a migration package with dryRun, or queue a run that writes its courses as unpublished drafts and stages its students; ${MIGRATION_RULE}.`,
+      description: `Plan a package with dryRun, queue a run that writes unpublished drafts and stages students, or analyze an uploaded file; ${MIGRATION_RULE}.`,
       tags: [MIGRATIONS_TAG],
       parameters: [
         {
@@ -110,17 +111,18 @@ export const v1MigrationRunsRouter = new Hono()
           itemResponse(ZPublicApiMigrationPlanResponse)
         ),
         202: jsonResponse(
-          'Run queued, or the run already queued with this idempotency key and package',
+          'Run queued or, for an uploadId, ANALYZING; a repeated idempotency key returns its run',
           itemResponse(ZPublicApiMigrationQueuedResponse)
         ),
         400: { description: 'Invalid body; issues lists up to 50 problems with their paths in the package' },
         401: errorResponses.unauthorized,
         403: migrationForbidden('migration:write'),
+        404: { description: 'No uploaded file with this uploadId' },
         409: {
           description:
             'IDEMPOTENCY_KEY_REUSED: the key was used with another package; MIGRATION_RUN_ACTIVE: a run for this source is active'
         },
-        413: { description: 'The body is over 5 MB; upload larger packages as a file' },
+        413: { description: 'The body is over 5 MB, or the uploaded file is over the upload limit' },
         503: { description: 'The run could not be started; post again with a new idempotency key' }
       }
     }),
@@ -229,6 +231,35 @@ export const v1MigrationRunsRouter = new Hono()
         return c.json({ success: true, data: migration }, 200);
       } catch (error) {
         return handlePublicApiError(c, error, 'Failed to cancel migration');
+      }
+    }
+  )
+  .post(
+    '/:migrationId/start',
+    describeRoute({
+      description: `Start an analyzed upload: its courses are written as unpublished drafts and its students staged; ${MIGRATION_RULE}.`,
+      tags: [MIGRATIONS_TAG],
+      responses: {
+        202: jsonResponse('Run queued', itemResponse(ZPublicApiMigrationResponse)),
+        400: errorResponses.badRequest,
+        401: errorResponses.unauthorized,
+        403: migrationForbidden('migration:write'),
+        404: notFound,
+        409: {
+          description:
+            'CONFLICT: the migration is not ANALYZED or is being cancelled; MIGRATION_RUN_ACTIVE: a run for this source is active'
+        },
+        503: { description: 'The run could not be started; post the upload again with a new key' }
+      }
+    }),
+    validator('param', ZPublicApiMigrationParam),
+    async (c) => {
+      try {
+        const migration = await startMigrationService(c.get('orgId')!, c.get('actorId'), c.req.valid('param'));
+
+        return c.json({ success: true, data: migration }, 202);
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to start migration');
       }
     }
   )

@@ -14,7 +14,6 @@ import {
   checkMigrationExercise,
   migrationBlockKey,
   migrationHash,
-  toBlockInput,
   type TMigrationFailedItem,
   type TMigrationItemCounts,
   type TPackageCourse
@@ -148,18 +147,8 @@ async function planCourse(context: TPlanContext, course: TPackageCourse): Promis
 
     for (const [index, block] of lesson.blocks.entries()) {
       if (!block.sourceId) positional += 1;
-      const input = toBlockInput(block);
-      if (!input) {
-        tally.failedItems.push({
-          kind: 'block',
-          sourceId: keys[index]!,
-          title: lesson.title,
-          reason: `A ${block.type} file inside an archive cannot be imported yet`
-        });
-        continue;
-      }
       const mapped = blockMaps.get(keys[index]!);
-      const sameType = mapped && current.get(mapped.targetId)?.type === input.type;
+      const sameType = mapped && current.get(mapped.targetId)?.type === block.type;
       tallyItem(tally, sameType ? mapped : undefined, migrationHash.block(block));
     }
   }

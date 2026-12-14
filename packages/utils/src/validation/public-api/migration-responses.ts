@@ -98,7 +98,9 @@ const ZLaunchReport = z.object({
 
 export const ZPublicApiMigrationSummaryResponse = z.object({
   id: z.string().uuid(),
-  sourceSystem: z.string(),
+  sourceSystem: z
+    .string()
+    .describe("From the package; 'upload' until an uploaded file is analyzed, and if its analysis fails"),
   channel: z.enum(['dashboard', 'public_api', 'mcp']),
   inputKind: z.enum(['package_json', 'package_file', 'moodle', 'common_cartridge']),
   status: z.enum(['ANALYZING', 'ANALYZED', 'QUEUED', 'RUNNING', 'SUCCEEDED', 'PARTIAL', 'FAILED', 'CANCELLED']),
@@ -123,13 +125,27 @@ export const ZPublicApiMigrationResponse = ZPublicApiMigrationSummaryResponse.ex
     })
     .nullable()
     .describe('Set when the run has finished'),
-  error: z.object({ code: z.string(), message: z.string() }).nullable(),
+  error: z
+    .object({
+      code: z.string(),
+      message: z.string(),
+      issues: z
+        .array(z.object({ path: z.string(), message: z.string() }))
+        .optional()
+        .describe('Up to 50 problems found in an uploaded package file')
+    })
+    .nullable(),
   launch: ZLaunchReport.nullable().describe('The most recent finished launch')
 });
 
 export const ZPublicApiMigrationQueuedResponse = z.object({
   migrationId: z.string().uuid(),
-  status: z.enum(['QUEUED', 'RUNNING', 'SUCCEEDED', 'PARTIAL', 'FAILED', 'CANCELLED'])
+  status: z.enum(['ANALYZING', 'ANALYZED', 'QUEUED', 'RUNNING', 'SUCCEEDED', 'PARTIAL', 'FAILED', 'CANCELLED'])
+});
+
+export const ZPublicApiMigrationUploadResponse = z.object({
+  uploadId: z.string().uuid().describe('Send it as uploadId to POST /migrations once the file is uploaded'),
+  uploadUrl: z.string().describe('PUT the file here with Content-Type application/octet-stream and its exact size')
 });
 
 export const ZPublicApiMigrationMappingResponse = z.object({

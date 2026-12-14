@@ -1,4 +1,7 @@
 import { randomUUID } from 'node:crypto';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { and, eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -8,6 +11,9 @@ import { createMigrationRun } from '@cio/db/queries/migration';
 import * as schema from '@cio/db/schema';
 import { ROLE } from '@cio/utils/constants';
 import type { TRemoteMediaDeps } from '@cio/core/services/assets/remote-media';
+import type { TMigrationArchive } from '@cio/core/services/migration/archive';
+
+import { zip } from '../fixtures/migration-archives';
 
 const state = vi.hoisted(() => ({
   uploads: [] as Array<{ Bucket: string; Key: string; ContentType: string }>,
@@ -70,6 +76,7 @@ vi.mock('@cio/core/services/jobs/media-jobs', async (importOriginal) => ({
 }));
 
 const { runMigration } = await import('@cio/core/services/migration/runner');
+const { openMigrationArchive } = await import('@cio/core/services/migration/archive');
 
 if (!process.env.TEST_DATABASE_URL) {
   throw new Error('TEST_DATABASE_URL is required: these tests guard isolation and must not skip');
@@ -134,7 +141,12 @@ describe('migration media copy (database)', () => {
     { sourceId: 'b-broken', type: 'image', media: { url: 'https://files.test/broken.png', kind: 'image' } }
   ];
 
-  const run = async (system: string, blocks: unknown[], organizationId = orgId) => {
+  const run = async (
+    system: string,
+    blocks: unknown[],
+    organizationId = orgId,
+    openArchive?: () => Promise<TMigrationArchive>
+  ) => {
     const created = await createMigrationRun({
       organizationId,
       createdByProfileId: actorId,
@@ -148,10 +160,19 @@ describe('migration media copy (database)', () => {
       organizationId,
       runId: created.id,
       loadPackage: async () => pkg,
-      mediaDeps: deps
+      mediaDeps: deps,
+      openArchive
     });
 
-    return (finished!.report as { courses: Array<{ counts: Record<string, number>; warnings: string[] }> }).courses[0]!;
+    return (
+      finished!.report as {
+        courses: Array<{
+          counts: Record<string, number>;
+          warnings: string[];
+          failedItems: Array<{ sourceId: string; reason: string }>;
+        }>;
+      }
+    ).courses[0]!;
   };
 
   const blocksBySource = async (organizationId: string, system: string) => {
@@ -383,5 +404,80 @@ describe('migration media copy (database)', () => {
     const [theirs] = await assetsOf(otherOrg);
     expect(theirs!.storageKey!.startsWith(`${otherOrg}/`)).toBe(true);
     expect(theirs!.id).not.toBe(mine!.id);
+  });
+
+  it('copies files from the upload within the size limits, proves their type, and fails the blocks it cannot copy', async () => {
+    const system = `archive-${runId}`;
+    const dir = await mkdtemp(join(tmpdir(), 'migration-media-archive-'));
+    const archivePath = join(dir, 'export.zip');
+    await writeFile(
+      archivePath,
+      zip([
+        { name: 'media/lecture.mp4', data: MP4 },
+        { name: 'media/notes.pdf', data: PDF },
+        { name: 'media/cover.png', data: PNG },
+        { name: 'media/fake.png', data: HTML },
+        { name: 'media/big.pdf', data: Buffer.concat([PDF, Buffer.alloc(6 * 1024 * 1024)]) }
+      ])
+    );
+    let opened = 0;
+    let closed = 0;
+    const openArchive = async () => {
+      opened += 1;
+      const archive = await openMigrationArchive(archivePath, 'zip');
+      return {
+        ...archive,
+        close: async () => {
+          closed += 1;
+          await archive.close();
+        }
+      };
+    };
+    const media = (path: string, kind: string) => ({ archivePath: path, kind });
+
+    try {
+      const outcome = await run(
+        system,
+        [
+          { sourceId: 'a-video', type: 'video', media: media('media/lecture.mp4', 'video') },
+          { sourceId: 'a-doc', type: 'document', name: 'Notes', media: media('media/notes.pdf', 'document') },
+          { sourceId: 'a-image', type: 'image', media: media('media/cover.png', 'image') },
+          { sourceId: 'a-fake', type: 'image', media: media('media/fake.png', 'image') },
+          { sourceId: 'a-big', type: 'document', name: 'Big', media: media('media/big.pdf', 'document') },
+          { sourceId: 'a-gone', type: 'document', name: 'Gone', media: media('media/gone.pdf', 'document') }
+        ],
+        orgId,
+        openArchive
+      );
+      const blocks = await blocksBySource(orgId, system);
+      const assets = new Map((await assetsOf(orgId)).map((asset) => [asset.id, asset]));
+      const video = blocks.get('a-video')!.data as { assetId: string; type: string };
+      const document = blocks.get('a-doc')!.data as { assetId: string };
+
+      expect(video.type).toBe('upload');
+      expect(assets.get(video.assetId)).toMatchObject({ mimeType: 'video/mp4', status: 'active' });
+      expect(assets.get(video.assetId)!.storageKey).toMatch(
+        new RegExp(`^${orgId}/migration-[0-9a-f]{32}-lecture\\.mp4$`)
+      );
+      expect(assets.get(document.assetId)).toMatchObject({ mimeType: 'application/pdf' });
+      expect((blocks.get('a-image')!.data as { url: string }).url).toMatch(/^https:\/\/media\.test\/.*-cover\.png$/);
+      expect(['a-fake', 'a-big', 'a-gone'].map((key) => blocks.has(key))).toEqual([false, false, false]);
+      expect(outcome.failedItems.map((item) => [item.sourceId, item.reason])).toEqual([
+        ['a-fake', 'An image file from the upload could not be copied'],
+        ['a-big', 'A document file from the upload could not be copied'],
+        ['a-gone', 'A document file from the upload could not be copied']
+      ]);
+      expect(outcome.warnings).toEqual([
+        'An image from the upload was not copied (the file is not a supported image)',
+        'A document from the upload was not copied (the file is larger than 5 MB)',
+        'A document from the upload was not copied (the file is not in the upload)'
+      ]);
+      expect([opened, closed]).toEqual([1, 1]);
+
+      await run(`archive-links-${runId}`, allBlocks.slice(0, 1), orgId, openArchive);
+      expect(opened).toBe(1);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });

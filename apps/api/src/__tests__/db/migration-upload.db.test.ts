@@ -1,0 +1,450 @@
+import { randomUUID } from 'node:crypto';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { eq, inArray } from 'drizzle-orm';
+import type { Context, Next } from 'hono';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { db } from '@cio/db/drizzle';
+import { getMigrationRun } from '@cio/db/queries/migration';
+import * as schema from '@cio/db/schema';
+import { ROLE } from '@cio/utils/constants';
+
+import { zip } from '../fixtures/migration-archives';
+
+const state = vi.hoisted(() => ({
+  auth: { orgId: '', actorId: '', scopes: ['public_api:*'] as string[], type: 'api' as string },
+  objects: new Map<string, Buffer>(),
+  presigned: [] as Array<{ key: string; bucket: string; contentType: string; contentLength?: number }>,
+  analyses: [] as Array<{ organizationId: string; runId: string }>,
+  runs: [] as Array<{ organizationId: string; runId: string }>
+}));
+
+vi.mock('@api/middlewares/automation-key-or-oauth', () => ({
+  automationKeyOrOAuthMiddleware: async (c: Context, next: Next) => {
+    c.set('automationKey', {
+      id: 'key',
+      organizationId: state.auth.orgId,
+      createdByProfileId: state.auth.actorId,
+      scopes: state.auth.scopes,
+      type: state.auth.type
+    } as never);
+    c.set('orgId', state.auth.orgId);
+    c.set('actorId', state.auth.actorId);
+    await next();
+  }
+}));
+vi.mock('@api/middlewares/rate-limiter', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  createRateLimiter: () => async (_c: Context, next: Next) => next(),
+  createAuthenticationFailureRateLimiter: () => async (_c: Context, next: Next) => next()
+}));
+vi.mock('@cio/core/config/storage', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  getStorageConfig: () => ({ bucketDocuments: 'private-documents' })
+}));
+vi.mock('@cio/core/utils/s3', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  uploadToS3: async (params: { Bucket: string; Key: string; Body: string }) => {
+    state.objects.set(`${params.Bucket}/${params.Key}`, Buffer.from(params.Body));
+    return { success: true };
+  },
+  headS3ObjectSize: async (bucket: string, key: string) => state.objects.get(`${bucket}/${key}`)?.length ?? null,
+  generateUploadPresignedUrl: async (key: string, bucket: string, contentType: string, contentLength?: number) => {
+    state.presigned.push({ key, bucket, contentType, contentLength });
+    return `https://storage.test/${bucket}/${key}?signed`;
+  }
+}));
+vi.mock('@cio/jobs', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  enqueueMigrationAnalysis: async (input: { organizationId: string; runId: string }) => {
+    state.analyses.push(input);
+    return { jobId: `migration-analysis-${input.runId}` };
+  },
+  enqueueMigrationRun: async (input: { organizationId: string; runId: string }) => {
+    state.runs.push(input);
+    return { jobId: `migration-run-${input.runId}` };
+  }
+}));
+vi.mock('@cio/core/utils/redis/analytics-cache', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  invalidateAnalyticsCourseStructure: async () => undefined
+}));
+vi.mock('@cio/core/utils/redis/org-stats-cache', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  invalidateOrgStats: async () => undefined
+}));
+
+const { v1Router } = await import('@api/routes/v1');
+const { Hono } = await import('@api/utils/hono');
+const { runMigration } = await import('@cio/core/services/migration/runner');
+const { analyzeMigrationUpload, finishExhaustedMigrationAnalysis } = await import(
+  '@cio/core/services/migration/analyze'
+);
+
+if (!process.env.TEST_DATABASE_URL) {
+  throw new Error('TEST_DATABASE_URL is required: these tests guard isolation and must not skip');
+}
+
+const app = new Hono().route('/public-api/v1', v1Router);
+
+type TBody = { success: boolean; data?: any; code?: string; error?: string };
+
+describe('migration uploads (database)', () => {
+  const suffix = randomUUID().slice(0, 8);
+  const orgIds: string[] = [];
+  const userIds: string[] = [];
+  let dir = '';
+  let orgId = '';
+  let otherOrgId = '';
+  let adminId = '';
+  let tutorId = '';
+
+  const pkg = (system: string, lessons = 1, noteBytes = 10) => ({
+    formatVersion: 1,
+    source: { system },
+    courses: [
+      {
+        sourceId: 'c1',
+        title: 'Uploaded',
+        description: 'About',
+        sections: [],
+        lessons: Array.from({ length: lessons }, (_, index) => ({
+          sourceId: `l${index + 1}`,
+          title: `Lesson ${index + 1}`,
+          order: index + 1,
+          blocks: [{ sourceId: `b${index + 1}`, type: 'note', html: `<p>${'a'.repeat(noteBytes)}</p>` }]
+        })),
+        exercises: []
+      }
+    ],
+    students: [{ sourceId: 'u1', email: `grace-${suffix}@upload.test`, enrollments: [{ courseSourceId: 'c1' }] }]
+  });
+
+  const post = (path: string, body: unknown) =>
+    app.request(`/public-api/v1${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+  const json = async (response: Response) => (await response.json()) as TBody;
+
+  /** Reserves an upload and puts the bytes where the presigned PUT would. */
+  const upload = async (bytes: Buffer | string, fileName = 'export.json') => {
+    const content = Buffer.from(bytes);
+    const response = await post('/migrations/uploads', { fileName, fileSize: content.length });
+    expect(response.status).toBe(201);
+    const { data } = await json(response);
+    state.objects.set(`private-documents/${state.presigned.at(-1)!.key}`, content);
+
+    return data.uploadId as string;
+  };
+
+  const downloadUpload = async (run: { uploadStorageKey: string | null }) => {
+    const filePath = join(dir, randomUUID());
+    await writeFile(filePath, state.objects.get(`private-documents/${run.uploadStorageKey}`)!);
+
+    return { filePath, dispose: () => rm(filePath, { force: true }) };
+  };
+
+  const createRun = async (uploadId: string, extra: Record<string, unknown> = {}) => {
+    const response = await post('/migrations', { uploadId, ...extra });
+    expect(response.status).toBe(202);
+
+    return (await json(response)).data.migrationId as string;
+  };
+
+  const analyze = (runId: string, organizationId = orgId) =>
+    analyzeMigrationUpload({ organizationId, runId, downloadUpload });
+
+  const createProfile = async (label: string) => {
+    const id = randomUUID();
+    userIds.push(id);
+    const email = `${label}-${suffix}@upload.test`;
+    await db.insert(schema.user).values({ id, name: label, email });
+    await db.insert(schema.profile).values({ id, fullname: label, username: `${label}-${suffix}`, email });
+
+    return id;
+  };
+
+  const createOrg = async (label: string) => {
+    const id = randomUUID();
+    await db.insert(schema.organization).values({ id, name: label, siteName: `${label}-${suffix}` });
+    orgIds.push(id);
+
+    return id;
+  };
+
+  beforeAll(async () => {
+    dir = await mkdtemp(join(tmpdir(), 'migration-upload-test-'));
+    await db
+      .insert(schema.role)
+      .values([
+        { id: ROLE.ADMIN, type: 'admin' },
+        { id: ROLE.TUTOR, type: 'tutor' },
+        { id: ROLE.STUDENT, type: 'student' }
+      ])
+      .onConflictDoNothing();
+
+    adminId = await createProfile('admin');
+    tutorId = await createProfile('tutor');
+    orgId = await createOrg('uploads');
+    otherOrgId = await createOrg('uploads-other');
+    await db.insert(schema.organizationmember).values([
+      { organizationId: orgId, profileId: adminId, roleId: ROLE.ADMIN, verified: true },
+      { organizationId: orgId, profileId: tutorId, roleId: ROLE.TUTOR, verified: true },
+      { organizationId: otherOrgId, profileId: adminId, roleId: ROLE.ADMIN, verified: true }
+    ]);
+  });
+
+  beforeEach(() => {
+    state.auth = { orgId, actorId: adminId, scopes: ['public_api:*'], type: 'api' };
+    state.presigned.length = 0;
+    state.analyses.length = 0;
+    state.runs.length = 0;
+  });
+
+  afterAll(async () => {
+    await rm(dir, { recursive: true, force: true });
+    const groupIds = (
+      await db.select({ id: schema.group.id }).from(schema.group).where(inArray(schema.group.organizationId, orgIds))
+    ).map((row) => row.id);
+    const courseIds = groupIds.length
+      ? (
+          await db.select({ id: schema.course.id }).from(schema.course).where(inArray(schema.course.groupId, groupIds))
+        ).map((row) => row.id)
+      : [];
+    if (courseIds.length) {
+      const lessonIds = (
+        await db.select({ id: schema.lesson.id }).from(schema.lesson).where(inArray(schema.lesson.courseId, courseIds))
+      ).map((row) => row.id);
+      if (lessonIds.length) {
+        await db.delete(schema.lessonRevision).where(inArray(schema.lessonRevision.lessonId, lessonIds));
+        await db.delete(schema.blockPlacement).where(inArray(schema.blockPlacement.lessonId, lessonIds));
+      }
+      await db.delete(schema.lesson).where(inArray(schema.lesson.courseId, courseIds));
+      await db.delete(schema.courseSection).where(inArray(schema.courseSection.courseId, courseIds));
+      await db.delete(schema.courseNewsfeed).where(inArray(schema.courseNewsfeed.courseId, courseIds));
+      await db.delete(schema.course).where(inArray(schema.course.id, courseIds));
+    }
+    if (groupIds.length) {
+      await db.delete(schema.groupmember).where(inArray(schema.groupmember.groupId, groupIds));
+      await db.delete(schema.group).where(inArray(schema.group.id, groupIds));
+    }
+    await db.delete(schema.block).where(inArray(schema.block.organizationId, orgIds));
+    await db.delete(schema.organizationmember).where(inArray(schema.organizationmember.organizationId, orgIds));
+    await db.delete(schema.organization).where(inArray(schema.organization.id, orgIds));
+    await db.delete(schema.profile).where(inArray(schema.profile.id, userIds));
+    await db.delete(schema.user).where(inArray(schema.user.id, userIds));
+  });
+
+  it('reserves a private upload only for an admin, a migration file name and a size within the limit', async () => {
+    const response = await post('/migrations/uploads', { fileName: 'Course Export.IMSCC', fileSize: 1234 });
+
+    expect(response.status).toBe(201);
+    const { data } = await json(response);
+    expect(state.presigned).toEqual([
+      {
+        key: `migrations/${orgId}/uploads/${data.uploadId}`,
+        bucket: 'private-documents',
+        contentType: 'application/octet-stream',
+        contentLength: 1234
+      }
+    ]);
+    expect(data.uploadUrl).toContain(data.uploadId);
+
+    expect((await post('/migrations/uploads', { fileName: 'course.zip', fileSize: 10 })).status).toBe(400);
+    const tooBig = await post('/migrations/uploads', { fileName: 'site.mbz', fileSize: 500 * 1024 * 1024 + 1 });
+    expect(tooBig.status).toBe(413);
+    expect(await json(tooBig)).toMatchObject({ code: 'PAYLOAD_TOO_LARGE', error: expect.stringContaining('500 MB') });
+
+    state.auth.actorId = tutorId;
+    expect((await post('/migrations/uploads', { fileName: 'course.json', fileSize: 10 })).status).toBe(403);
+    state.auth = { orgId, actorId: adminId, scopes: ['course:read'], type: 'api' };
+    expect((await post('/migrations/uploads', { fileName: 'course.json', fileSize: 10 })).status).toBe(403);
+    expect(state.presigned).toHaveLength(1);
+  });
+
+  it('analyzes a package file larger than the inline limit, then runs it once started', async () => {
+    const system = `large-${suffix}`;
+    const body = JSON.stringify(pkg(system, 6, 1024 * 1024));
+    expect(Buffer.byteLength(body)).toBeGreaterThan(5 * 1024 * 1024);
+    const runId = await createRun(await upload(body, 'export.json'));
+
+    expect(state.analyses).toEqual([{ organizationId: orgId, runId }]);
+    expect(await getMigrationRun(orgId, runId)).toMatchObject({
+      status: 'ANALYZING',
+      sourceSystem: 'upload',
+      inputKind: 'package_file',
+      plan: null
+    });
+
+    const analyzed = await analyze(runId);
+    expect(analyzed).toMatchObject({ status: 'ANALYZED', sourceSystem: system });
+    expect((analyzed!.plan as any).courses[0]).toMatchObject({ action: 'create', counts: { created: 13 } });
+    expect(analyzed!.packageStorageKey).toMatch(new RegExp(`^migrations/${orgId}/${runId}/`));
+    expect(state.runs).toEqual([]);
+
+    const started = await post(`/migrations/${runId}/start`, {});
+    expect(started.status).toBe(202);
+    expect((await json(started)).data).toMatchObject({ id: runId, status: 'QUEUED' });
+    expect(state.runs).toEqual([{ organizationId: orgId, runId }]);
+
+    const finished = await runMigration({
+      organizationId: orgId,
+      runId,
+      loadPackage: async (run) =>
+        JSON.parse(state.objects.get(`private-documents/${run.packageStorageKey}`)!.toString('utf8'))
+    });
+    expect(finished?.status).toBe('SUCCEEDED');
+    const lessons = await db
+      .select()
+      .from(schema.lesson)
+      .where(eq(schema.lesson.courseId, (finished!.report as any).courses[0].courseId));
+    expect(lessons).toHaveLength(6);
+  });
+
+  it('starts only an ANALYZED run that is not being cancelled', async () => {
+    const runId = await createRun(await upload(JSON.stringify(pkg(`start-${suffix}`))));
+    expect((await post(`/migrations/${runId}/start`, {})).status).toBe(409);
+
+    await analyze(runId);
+    const statuses = (await Promise.all([1, 2].map(() => post(`/migrations/${runId}/start`, {})))).map(
+      (response) => response.status
+    );
+    expect(statuses.sort()).toEqual([202, 409]);
+    const again = await post(`/migrations/${runId}/start`, {});
+    expect(again.status).toBe(409);
+    expect((await json(again)).code).toBe('CONFLICT');
+    expect(state.runs).toHaveLength(1);
+
+    const cancelledId = await createRun(await upload(JSON.stringify(pkg(`cancel-${suffix}`))));
+    await analyze(cancelledId);
+    const cancelled = await post(`/migrations/${cancelledId}/cancel`, {});
+    expect((await json(cancelled)).data).toMatchObject({ status: 'CANCELLED' });
+    expect((await post(`/migrations/${cancelledId}/start`, {})).status).toBe(409);
+    expect(state.runs).toHaveLength(1);
+  });
+
+  it('refuses to queue a second run of the same source while one is active', async () => {
+    const system = `active-${suffix}`;
+    const first = await createRun(await upload(JSON.stringify(pkg(system))));
+    await analyze(first);
+    const second = await createRun(await upload(JSON.stringify(pkg(system))));
+    await analyze(second);
+
+    expect((await post(`/migrations/${first}/start`, {})).status).toBe(202);
+    const blocked = await post(`/migrations/${second}/start`, {});
+    expect(blocked.status).toBe(409);
+    expect((await json(blocked)).code).toBe('MIGRATION_RUN_ACTIVE');
+    expect((await getMigrationRun(orgId, second))?.status).toBe('ANALYZED');
+  });
+
+  it('reads the format from the bytes, not the file name', async () => {
+    const jsonAsMoodle = await createRun(await upload(JSON.stringify(pkg(`named-${suffix}`)), 'backup.mbz'));
+    expect((await analyze(jsonAsMoodle))?.status).toBe('ANALYZED');
+
+    const zipAsJson = await createRun(
+      await upload(zip([{ name: 'imsmanifest.xml', data: Buffer.from('<manifest/>') }]), 'export.json')
+    );
+    expect(await analyze(zipAsJson)).toMatchObject({ status: 'FAILED', error: { code: 'UNSUPPORTED_FORMAT' } });
+
+    const html = await createRun(await upload('<html>a web page</html>', 'export.json'));
+    expect(await analyze(html)).toMatchObject({ status: 'FAILED', error: { code: 'UNSUPPORTED_FORMAT' } });
+  });
+
+  it('fails an unsafe archive before extracting anything', async () => {
+    const bomb = await createRun(
+      await upload(zip([{ name: 'big.xml', data: Buffer.alloc(5 * 1024 * 1024), deflate: true }]), 'export.imscc')
+    );
+    expect(await analyze(bomb)).toMatchObject({ status: 'FAILED', error: { code: 'UNSAFE_ARCHIVE' } });
+
+    const traversal = await createRun(
+      await upload(zip([{ name: '../outside.xml', data: Buffer.from('x') }]), 'export.imscc')
+    );
+    expect(await analyze(traversal)).toMatchObject({ status: 'FAILED', error: { code: 'UNSAFE_ARCHIVE' } });
+  });
+
+  it('fails an invalid package file with the problems it found, including archive paths', async () => {
+    const bad = pkg(`bad-${suffix}`) as any;
+    bad.courses[0].lessons[0].blocks = [
+      { type: 'document', name: 'Notes', media: { archivePath: 'a.pdf', kind: 'document' } }
+    ];
+    const runId = await createRun(await upload(JSON.stringify(bad)));
+
+    const failed = await analyze(runId);
+    expect(failed).toMatchObject({ status: 'FAILED', error: { code: 'INVALID_PACKAGE' } });
+    expect((failed!.error as any).issues.map((issue: { path: string }) => issue.path)).toContain(
+      'courses[0].lessons[0].blocks[0].media'
+    );
+
+    const notJson = await createRun(await upload('{"formatVersion": 1,'));
+    expect(await analyze(notJson)).toMatchObject({ status: 'FAILED', error: { code: 'INVALID_PACKAGE' } });
+  });
+
+  it('only uses uploads of the caller organization', async () => {
+    state.auth.orgId = otherOrgId;
+    const theirs = await upload(JSON.stringify(pkg(`theirs-${suffix}`)));
+    const theirRun = await createRun(theirs);
+
+    state.auth.orgId = orgId;
+    const response = await post('/migrations', { uploadId: theirs });
+    expect(response.status).toBe(404);
+    expect((await json(response)).code).toBe('NOT_FOUND');
+    expect((await post(`/migrations/${theirRun}/start`, {})).status).toBe(404);
+    expect(await analyze(theirRun)).toBeNull();
+    expect((await getMigrationRun(otherOrgId, theirRun))?.status).toBe('ANALYZING');
+  });
+
+  it('replays an idempotency key for the same upload and refuses it for another', async () => {
+    const uploadId = await upload(JSON.stringify(pkg(`idem-${suffix}`)));
+    const key = `upload-${suffix}`;
+    const first = await createRun(uploadId, { idempotencyKey: key });
+    expect(await createRun(uploadId, { idempotencyKey: key })).toBe(first);
+    expect(state.analyses).toHaveLength(1);
+
+    const other = await upload(JSON.stringify(pkg(`idem-other-${suffix}`)));
+    const reused = await post('/migrations', { uploadId: other, idempotencyKey: key });
+    expect(reused.status).toBe(409);
+    expect((await json(reused)).code).toBe('IDEMPOTENCY_KEY_REUSED');
+    await analyze(first);
+  });
+
+  it('analyzes one uploaded file at a time per organization', async () => {
+    const first = await createRun(await upload(JSON.stringify(pkg(`one-${suffix}`))));
+
+    const second = await post('/migrations', { uploadId: await upload(JSON.stringify(pkg(`two-${suffix}`))) });
+    expect(second.status).toBe(409);
+    expect(await json(second)).toMatchObject({
+      code: 'MIGRATION_RUN_ACTIVE',
+      error: expect.stringContaining('still being analyzed')
+    });
+
+    await analyze(first);
+    expect((await post('/migrations', { uploadId: await upload(JSON.stringify(pkg(`two-${suffix}`))) })).status).toBe(
+      202
+    );
+    await finishExhaustedMigrationAnalysis(orgId, state.analyses.at(-1)!.runId);
+  });
+
+  it('takes exactly one of package and uploadId, and no dryRun for an upload', async () => {
+    const uploadId = await upload(JSON.stringify(pkg(`body-${suffix}`)));
+
+    expect((await post('/migrations', { package: pkg(`body-${suffix}`), uploadId })).status).toBe(400);
+    expect((await post('/migrations', {})).status).toBe(400);
+    expect((await post('/migrations', { uploadId, dryRun: true })).status).toBe(400);
+    expect(state.analyses).toEqual([]);
+  });
+
+  it('fails an analysis that ran out of retries and leaves finished runs alone', async () => {
+    const runId = await createRun(await upload(JSON.stringify(pkg(`retries-${suffix}`))));
+
+    expect(await finishExhaustedMigrationAnalysis(orgId, runId)).toMatchObject({
+      status: 'FAILED',
+      error: { code: 'ANALYSIS_FAILED' }
+    });
+    expect(await finishExhaustedMigrationAnalysis(orgId, runId)).toMatchObject({ status: 'FAILED' });
+    expect(await analyze(runId)).toMatchObject({ status: 'FAILED', error: { code: 'ANALYSIS_FAILED' } });
+  });
+});

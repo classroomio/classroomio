@@ -1,6 +1,9 @@
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
+import { open } from 'node:fs/promises';
+import { pipeline } from 'node:stream/promises';
 
+import { normalizeZipPath, PackageError } from '@cio/activity-packages';
 import { getMigrationAssetByStorageKey } from '@cio/db/queries/migration';
 import type { TAsset } from '@cio/db/types';
 import type { TMigrationConvertedPackage } from '@cio/utils/validation/migration';
@@ -13,8 +16,11 @@ import {
   defaultRemoteMediaDeps,
   fetchRemoteMedia,
   RemoteMediaError,
+  type TFetchedRemoteMedia,
   type TRemoteMediaDeps
 } from '../assets/remote-media';
+import { MEDIA_SNIFF_BYTES, sniffMediaType } from '../assets/media-sniff';
+import type { TMigrationArchive } from './archive';
 
 type TPackageCourse = TMigrationConvertedPackage['courses'][number];
 type TMediaKind = 'video' | 'document' | 'image';
@@ -43,21 +49,24 @@ export function migrationVideoType(link: string) {
   return 'generic';
 }
 
-/** Identity of a remote file: the same URL (and checksum, when given) is copied once per organization. */
-export function migrationMediaKey(media: { url?: string; kind: string; sha256?: string }) {
-  return media.url ? `${media.kind}|${media.url}|${media.sha256 ?? ''}` : null;
+/** Identity of a file: the same URL or upload path (and checksum, when given) is copied once per organization. */
+export function migrationMediaKey(media: { url?: string; archivePath?: string; kind: string; sha256?: string }) {
+  const location = media.url ?? (media.archivePath ? `archive:${media.archivePath}` : null);
+
+  return location ? `${media.kind}|${location}|${media.sha256 ?? ''}` : null;
 }
 
-/** Media the run copies: https files, except YouTube and Vimeo videos, which stay links. */
-function copyableMedia(course: TPackageCourse): Array<TMediaRef & { url: string }> {
+/** Media the run copies: https files, except YouTube and Vimeo videos, which stay links, and files from the upload. */
+function copyableMedia(course: TPackageCourse): TMediaRef[] {
   const refs: Array<TMediaRef | undefined> = [
     course.bannerImage,
     ...course.lessons.flatMap((lesson) => lesson.blocks.map((block) => ('media' in block ? block.media : undefined)))
   ];
 
   return refs.filter(
-    (ref): ref is TMediaRef & { url: string } =>
-      Boolean(ref?.url) && !(ref!.kind === 'video' && migrationVideoType(ref!.url!) !== 'generic')
+    (ref): ref is TMediaRef =>
+      Boolean(ref?.archivePath) ||
+      (Boolean(ref?.url) && !(ref!.kind === 'video' && migrationVideoType(ref!.url!) !== 'generic'))
   );
 }
 
@@ -76,9 +85,9 @@ function maxBytesFor(kind: TMediaKind) {
 }
 
 /** A fixed key per organization, source system and file, so a re-run or a retried job finds the copy. */
-function storageKeyFor(organizationId: string, sourceSystem: string, key: string, url: string) {
+function storageKeyFor(organizationId: string, sourceSystem: string, key: string, media: TMediaRef) {
   const digest = createHash('sha256').update(`${organizationId}\n${sourceSystem}\n${key}`).digest('hex').slice(0, 32);
-  const last = new URL(url).pathname.split('/').filter(Boolean).pop() ?? '';
+  const last = fileNameOf(media);
   const name = last
     .replace(/[^a-zA-Z0-9._-]+/g, '-')
     .replace(/^[-.]+/, '')
@@ -87,36 +96,62 @@ function storageKeyFor(organizationId: string, sourceSystem: string, key: string
   return { digest, storageKey: `${organizationId}/migration-${digest}${name ? `-${name}` : ''}` };
 }
 
-async function copyOne(
-  input: {
-    organizationId: string;
-    actorProfileId: string;
-    sourceSystem: string;
-    deps: TRemoteMediaDeps;
-    deadline: number;
-  },
-  media: TMediaRef & { url: string },
-  key: string
-): Promise<TResolvedMigrationMedia> {
-  const { digest, storageKey } = storageKeyFor(input.organizationId, input.sourceSystem, key, media.url);
-  const sourceId = media.sourceId ?? `url:${digest}`;
-  const mediaBase = getStorageConfig().mediaPublicBaseUrl?.replace(/\/$/, '');
+function fileNameOf(media: TMediaRef) {
+  const path = media.url ? new URL(media.url).pathname : (media.archivePath ?? '');
 
-  if (media.kind === 'image') {
-    if (!mediaBase) throw new RemoteMediaError('URL_NOT_ALLOWED', 'image storage has no public address');
-    if ((await headS3ObjectSize(bucketFor('image'), storageKey)) !== null) {
-      return { kind: 'image', url: `${mediaBase}/${storageKey}` };
-    }
-  } else {
-    const existing = await getMigrationAssetByStorageKey(input.organizationId, storageKey);
-    if (existing?.status === 'active') return { kind: media.kind, asset: existing, sourceId };
-    if (existing) throw new RemoteMediaError('URL_NOT_ALLOWED', 'its copy was archived in ClassroomIO');
+  return path.split('/').filter(Boolean).pop() ?? '';
+}
+
+function megabytes(bytes: number) {
+  return `${Math.round(bytes / 1024 / 1024)} MB`;
+}
+
+/** Copies one file out of the upload; its type is proven from the bytes, like a downloaded file. */
+async function readArchiveMedia(archive: TMigrationArchive, media: TMediaRef): Promise<TFetchedRemoteMedia> {
+  const maxBytes = maxBytesFor(media.kind);
+  let file: Awaited<ReturnType<TMigrationArchive['extract']>>;
+  try {
+    file = await archive.extract(normalizeZipPath(media.archivePath!), maxBytes);
+  } catch (error) {
+    if (!(error instanceof PackageError)) throw error;
+    if (error.code === 'file_too_large')
+      throw new RemoteMediaError('TOO_LARGE', `the file is larger than ${megabytes(maxBytes)}`);
+    if (error.code === 'upload_missing') throw new RemoteMediaError('URL_NOT_ALLOWED', 'the file is not in the upload');
+    throw new RemoteMediaError('URL_NOT_ALLOWED', 'the file could not be read from the upload');
   }
 
+  try {
+    const head = Buffer.alloc(MEDIA_SNIFF_BYTES);
+    const handle = await open(file.filePath, 'r');
+    const { bytesRead } = await handle.read(head, 0, MEDIA_SNIFF_BYTES, 0).finally(() => handle.close());
+    const fileName =
+      fileNameOf(media)
+        .replace(/[^a-zA-Z0-9._-]+/g, '-')
+        .replace(/^[-.]+/, '')
+        .slice(-100) || media.kind;
+    const mimeType = sniffMediaType(head.subarray(0, bytesRead), media.kind, { fileName });
+    if (!mimeType) throw new RemoteMediaError('WRONG_TYPE', `the file is not a supported ${media.kind}`);
+
+    const hash = createHash('sha256');
+    await pipeline(createReadStream(file.filePath), hash);
+    const sha256 = hash.digest('hex');
+    if (media.sha256 && media.sha256 !== sha256) {
+      throw new RemoteMediaError('CHECKSUM_MISMATCH', 'the file does not match its sha256');
+    }
+
+    return { filePath: file.filePath, fileName, mimeType, byteSize: file.byteSize, sha256, dispose: file.dispose };
+  } catch (error) {
+    await file.dispose();
+    throw error;
+  }
+}
+
+async function download(input: { deps: TRemoteMediaDeps; deadline: number }, media: TMediaRef) {
   const remaining = input.deadline - Date.now();
   if (remaining <= 0) throw new RemoteMediaError('TIMEOUT', BUDGET_SPENT);
-  const fetched = await fetchRemoteMedia(
-    media.url,
+
+  return fetchRemoteMedia(
+    media.url!,
     {
       kind: media.kind,
       maxBytes: maxBytesFor(media.kind),
@@ -130,6 +165,37 @@ async function copyOne(
     }
     throw error;
   });
+}
+
+async function copyOne(
+  input: {
+    organizationId: string;
+    actorProfileId: string;
+    sourceSystem: string;
+    deps: TRemoteMediaDeps;
+    deadline: number;
+    archive?: TMigrationArchive;
+  },
+  media: TMediaRef,
+  key: string
+): Promise<TResolvedMigrationMedia> {
+  const { digest, storageKey } = storageKeyFor(input.organizationId, input.sourceSystem, key, media);
+  const sourceId = media.sourceId ?? `${media.url ? 'url' : 'file'}:${digest}`;
+  const mediaBase = getStorageConfig().mediaPublicBaseUrl?.replace(/\/$/, '');
+
+  if (media.kind === 'image') {
+    if (!mediaBase) throw new RemoteMediaError('URL_NOT_ALLOWED', 'image storage has no public address');
+    if ((await headS3ObjectSize(bucketFor('image'), storageKey)) !== null) {
+      return { kind: 'image', url: `${mediaBase}/${storageKey}` };
+    }
+  } else {
+    const existing = await getMigrationAssetByStorageKey(input.organizationId, storageKey);
+    if (existing?.status === 'active') return { kind: media.kind, asset: existing, sourceId };
+    if (existing) throw new RemoteMediaError('URL_NOT_ALLOWED', 'its copy was archived in ClassroomIO');
+  }
+
+  if (!media.url && !input.archive) throw new RemoteMediaError('URL_NOT_ALLOWED', 'the run has no uploaded file');
+  const fetched = media.url ? await download(input, media) : await readArchiveMedia(input.archive!, media);
   try {
     const uploaded = await uploadToS3({
       Bucket: bucketFor(media.kind),
@@ -160,6 +226,10 @@ async function copyOne(
   } finally {
     await fetched.dispose();
   }
+}
+
+function sourceOf(ref: TMediaRef) {
+  return ref.url ? new URL(ref.url).hostname : 'the upload';
 }
 
 /** Runs every item, never more than `total` at once nor more than `perHost` against one host. */
@@ -198,9 +268,10 @@ async function runLimited<T>(
 }
 
 /**
- * Copies a course's remote media into storage before its transaction opens, so no download holds a
- * transaction. A file that cannot be copied stays a link to the original URL and adds a warning (Q1);
- * the warning names only the host, never the full URL.
+ * Copies a course's remote media and files from the upload into storage before its transaction opens, so no
+ * download holds a transaction. A remote file that cannot be copied stays a link to the original URL and adds a
+ * warning (Q1); the warning names only the host, never the full URL. A file from the upload has no link to fall
+ * back to: its block fails, and a banner is left out with a warning.
  */
 export async function copyMigrationCourseMedia(input: {
   organizationId: string;
@@ -210,11 +281,13 @@ export async function copyMigrationCourseMedia(input: {
   /** Epoch ms after which nothing more is downloaded; see MIGRATION_MEDIA_BUDGET_MS. */
   deadline?: number;
   deps?: TRemoteMediaDeps;
+  /** The run's checked upload, for media with an archivePath. */
+  archive?: TMigrationArchive;
 }): Promise<{ media: TMigrationCourseMedia; warnings: string[] }> {
   const media: TMigrationCourseMedia = new Map();
   const deps = input.deps ?? defaultRemoteMediaDeps;
   const deadline = input.deadline ?? Date.now() + MIGRATION_MEDIA_BUDGET_MS;
-  const unique = new Map<string, TMediaRef & { url: string }>();
+  const unique = new Map<string, TMediaRef>();
   for (const ref of copyableMedia(input.course)) {
     const key = migrationMediaKey(ref)!;
     if (!unique.has(key)) unique.set(key, ref);
@@ -223,7 +296,7 @@ export async function copyMigrationCourseMedia(input: {
   const failures: Array<string | undefined> = [];
   await runLimited(
     [...unique].map(([key, ref], index) => ({ key, ref, index })),
-    (item) => new URL(item.ref.url).hostname,
+    (item) => sourceOf(item.ref),
     MIGRATION_MEDIA_CONCURRENCY,
     async ({ key, ref, index }) => {
       try {
@@ -232,8 +305,8 @@ export async function copyMigrationCourseMedia(input: {
         const reason = error instanceof RemoteMediaError ? error.message : 'the file could not be stored';
         if (!(error instanceof RemoteMediaError))
           console.error('Migration media copy failed', { kind: ref.kind, error });
-        failures[index] =
-          `${ref.kind === 'image' ? 'An' : 'A'} ${ref.kind} from ${new URL(ref.url).hostname} was not copied (${reason}); it links to the original`;
+        const what = `${ref.kind === 'image' ? 'An' : 'A'} ${ref.kind} from ${sourceOf(ref)} was not copied (${reason})`;
+        failures[index] = ref.url ? `${what}; it links to the original` : what;
       }
     }
   );

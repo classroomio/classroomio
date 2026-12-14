@@ -1,9 +1,12 @@
 import { randomUUID } from 'node:crypto';
 
+import { getStorageConfig } from '@cio/core/config/storage';
+import { getUploadLimits } from '@cio/core/config/upload-limits';
 import { isOrgOnPaidPlan } from '@cio/core/services/agent/usage';
-import { storeMigrationPackage } from '@cio/core/services/migration/package-storage';
+import { migrationUploadKey, storeMigrationPackage } from '@cio/core/services/migration/package-storage';
 import { planMigration } from '@cio/core/services/migration/plan';
 import { hashMigrationContent } from '@cio/core/services/migration/write-course';
+import { generateUploadPresignedUrl, headS3ObjectSize } from '@cio/core/utils/s3';
 import {
   countMigrationRuns,
   createMigrationRun,
@@ -16,9 +19,11 @@ import {
 } from '@cio/db/queries/migration';
 import { OperationalQueryError } from '@cio/db/queries/query-errors';
 import type { TMigrationRun } from '@cio/db/types';
-import { enqueueMigrationLaunch, enqueueMigrationRun } from '@cio/jobs';
+import { enqueueMigrationAnalysis, enqueueMigrationLaunch, enqueueMigrationRun } from '@cio/jobs';
+import type { TMigrationPackage } from '@cio/utils/validation/migration';
 import type {
   TPublicApiCreateMigration,
+  TPublicApiCreateMigrationUpload,
   TPublicApiLaunchMigration,
   TPublicApiMigrationMappingsQuery,
   TPublicApiMigrationParam,
@@ -32,6 +37,21 @@ import { assertAutomationActor, assertOrgAdmin, toPublicApiPagination } from './
 const CANCELLABLE_STATUSES = ['ANALYZING', 'ANALYZED', 'QUEUED', 'RUNNING'];
 const LAUNCHABLE_STATUSES = ['SUCCEEDED', 'PARTIAL', 'CANCELLED'] as const;
 const RELAUNCHABLE = ['NOT_LAUNCHED', 'SUCCEEDED', 'PARTIAL', 'FAILED'] as const;
+const UPLOAD_CONTENT_TYPE = 'application/octet-stream';
+/** An uploaded file's run holds this source system until analysis reads the real one from the package. */
+const UPLOAD_SOURCE_SYSTEM = 'upload';
+
+function assertUploadSize(size: number, field: string) {
+  const { migrationBytes, migrationMb } = getUploadLimits();
+  if (size > migrationBytes) {
+    throw new AppError(
+      `The file is over ${migrationMb} MB; export fewer courses at a time and upload each file`,
+      ErrorCodes.PAYLOAD_TOO_LARGE,
+      413,
+      field
+    );
+  }
+}
 
 function toAppError(error: unknown): unknown {
   if (error instanceof OperationalQueryError) {
@@ -91,16 +111,116 @@ async function getOwnedRun(orgId: string, migrationId: string) {
   return run;
 }
 
-async function planFor(orgId: string, payload: TPublicApiCreateMigration) {
+async function planFor(orgId: string, pkg: TMigrationPackage) {
   const [isPaidPlan, remainingSeats] = await Promise.all([isOrgOnPaidPlan(orgId), getRemainingStudentSeats(orgId)]);
 
   return planMigration({
     organizationId: orgId,
-    sourceSystem: payload.package.source.system,
+    sourceSystem: pkg.source.system,
     isPaidPlan,
     remainingSeats,
-    package: payload.package
+    package: pkg
   });
+}
+
+/** Reserves a presigned upload for a migration file. The file is only read later, by the analysis job. */
+export async function createMigrationUploadService(
+  orgId: string,
+  actorId: string | null,
+  body: TPublicApiCreateMigrationUpload
+) {
+  assertAutomationActor(actorId);
+  await assertOrgAdmin(orgId, actorId);
+  assertUploadSize(body.fileSize, 'fileSize');
+
+  const uploadId = randomUUID();
+  const uploadUrl = await generateUploadPresignedUrl(
+    migrationUploadKey(orgId, uploadId),
+    getStorageConfig().bucketDocuments,
+    UPLOAD_CONTENT_TYPE,
+    body.fileSize
+  );
+
+  return { uploadId, uploadUrl };
+}
+
+async function insertRun(
+  orgId: string,
+  idempotencyKey: string | undefined,
+  packageHash: string,
+  values: Omit<Parameters<typeof createMigrationRun>[0], 'organizationId' | 'idempotencyKey' | 'packageHash'>
+) {
+  try {
+    await createMigrationRun({ ...values, organizationId: orgId, idempotencyKey: idempotencyKey ?? null, packageHash });
+    return null;
+  } catch (error) {
+    const appError = toAppError(error);
+    if (idempotencyKey && appError instanceof AppError && appError.code === ErrorCodes.IDEMPOTENCY_KEY_REUSED) {
+      const existing = await getMigrationRunByIdempotencyKey(orgId, idempotencyKey);
+      if (existing) return replay(existing, packageHash);
+    }
+    throw appError;
+  }
+}
+
+/** Creates an ANALYZING run for an uploaded file and queues its analysis. */
+async function createFromUpload(
+  orgId: string,
+  actorId: string,
+  channel: 'public_api' | 'mcp',
+  uploadId: string,
+  idempotencyKey: string | undefined
+) {
+  const packageHash = hashMigrationContent({ uploadId });
+  if (idempotencyKey) {
+    const existing = await getMigrationRunByIdempotencyKey(orgId, idempotencyKey);
+    if (existing) return replay(existing, packageHash);
+  }
+
+  const uploadStorageKey = migrationUploadKey(orgId, uploadId);
+  const size = await headS3ObjectSize(getStorageConfig().bucketDocuments, uploadStorageKey);
+  if (size === null) throw new AppError('No uploaded file with this id', ErrorCodes.NOT_FOUND, 404, 'uploadId');
+  assertUploadSize(size, 'uploadId');
+
+  const runId = randomUUID();
+  const replayed = await insertRun(orgId, idempotencyKey, packageHash, {
+    id: runId,
+    createdByProfileId: actorId,
+    channel,
+    sourceSystem: UPLOAD_SOURCE_SYSTEM,
+    inputKind: 'package_file',
+    status: 'ANALYZING',
+    uploadStorageKey
+  }).catch((error) => {
+    if (error instanceof AppError && error.code === ErrorCodes.MIGRATION_RUN_ACTIVE) {
+      throw new AppError(
+        'Another uploaded file is still being analyzed; try again once it finishes',
+        ErrorCodes.MIGRATION_RUN_ACTIVE,
+        409,
+        'uploadId'
+      );
+    }
+    throw error;
+  });
+  if (replayed) return replayed;
+
+  try {
+    await enqueueMigrationAnalysis({ organizationId: orgId, runId });
+  } catch {
+    await updateMigrationRun(
+      orgId,
+      runId,
+      {
+        status: 'FAILED',
+        finishedAt: new Date().toISOString(),
+        error: { code: 'START_FAILED', message: 'The file could not be analyzed; post it again with a new key' }
+      },
+      { from: ['ANALYZING'] }
+    );
+    throw new AppError('The migration could not be started; try again', ErrorCodes.INTERNAL_ERROR, 503);
+  }
+
+  return { created: true, migration: { migrationId: runId, status: 'ANALYZING' as const } };
 }
 
 /**
@@ -128,40 +248,37 @@ export async function createMigrationService(
     );
   }
 
-  if (payload.dryRun) return { dryRun: true as const, plan: await planFor(orgId, payload) };
+  if (payload.uploadId) {
+    return {
+      dryRun: false as const,
+      ...(await createFromUpload(orgId, actorId, channel, payload.uploadId, idempotencyKey))
+    };
+  }
 
-  const packageHash = hashMigrationContent(payload.package);
+  const pkg = payload.package!;
+  if (payload.dryRun) return { dryRun: true as const, plan: await planFor(orgId, pkg) };
+
+  const packageHash = hashMigrationContent(pkg);
   if (idempotencyKey) {
     const existing = await getMigrationRunByIdempotencyKey(orgId, idempotencyKey);
     if (existing) return { dryRun: false as const, ...replay(existing, packageHash) };
   }
 
-  const plan = await planFor(orgId, payload);
+  const plan = await planFor(orgId, pkg);
   const runId = randomUUID();
-  try {
-    await createMigrationRun({
-      id: runId,
-      organizationId: orgId,
-      createdByProfileId: actorId,
-      channel,
-      sourceSystem: payload.package.source.system,
-      inputKind: 'package_json',
-      status: 'QUEUED',
-      idempotencyKey: idempotencyKey ?? null,
-      packageHash,
-      plan
-    });
-  } catch (error) {
-    const appError = toAppError(error);
-    if (idempotencyKey && appError instanceof AppError && appError.code === ErrorCodes.IDEMPOTENCY_KEY_REUSED) {
-      const existing = await getMigrationRunByIdempotencyKey(orgId, idempotencyKey);
-      if (existing) return { dryRun: false as const, ...replay(existing, packageHash) };
-    }
-    throw appError;
-  }
+  const replayed = await insertRun(orgId, idempotencyKey, packageHash, {
+    id: runId,
+    createdByProfileId: actorId,
+    channel,
+    sourceSystem: pkg.source.system,
+    inputKind: 'package_json',
+    status: 'QUEUED',
+    plan
+  });
+  if (replayed) return { dryRun: false as const, ...replayed };
 
   try {
-    const packageStorageKey = await storeMigrationPackage(orgId, runId, payload.package);
+    const packageStorageKey = await storeMigrationPackage(orgId, runId, pkg);
     await updateMigrationRun(orgId, runId, { packageStorageKey }, { from: ['QUEUED'] });
     await enqueueMigrationRun({ organizationId: orgId, runId });
   } catch {
@@ -240,8 +357,57 @@ export async function cancelMigrationService(orgId: string, actorId: string | nu
     const reason = CANCELLABLE_STATUSES.includes(run.status) ? 'is already being cancelled' : 'has already finished';
     throw new AppError(`This migration ${reason}`, ErrorCodes.CONFLICT, 409);
   }
+  if (cancelled.status === 'ANALYZED') {
+    const ended = await updateMigrationRun(
+      orgId,
+      run.id,
+      { status: 'CANCELLED', finishedAt: new Date().toISOString() },
+      { from: ['ANALYZED'] }
+    );
+    if (ended) return toDetail(ended);
+  }
 
   return toDetail(cancelled);
+}
+
+/** Starts an analyzed upload: the run is queued with the package the analysis stored. */
+export async function startMigrationService(orgId: string, actorId: string | null, params: TPublicApiMigrationParam) {
+  assertAutomationActor(actorId);
+  await assertOrgAdmin(orgId, actorId);
+  const run = await getOwnedRun(orgId, params.migrationId);
+  if (run.cancelRequestedAt) {
+    throw new AppError('Only an analyzed migration can be started', ErrorCodes.CONFLICT, 409);
+  }
+
+  let queued: TMigrationRun | null;
+  try {
+    queued = await updateMigrationRun(orgId, run.id, { status: 'QUEUED' }, { from: ['ANALYZED'] });
+  } catch (error) {
+    throw toAppError(error);
+  }
+  if (!queued) throw new AppError('Only an analyzed migration can be started', ErrorCodes.CONFLICT, 409);
+
+  try {
+    await enqueueMigrationRun({ organizationId: orgId, runId: run.id });
+  } catch {
+    await updateMigrationRun(
+      orgId,
+      run.id,
+      {
+        status: 'FAILED',
+        finishedAt: new Date().toISOString(),
+        error: { code: 'START_FAILED', message: 'The run could not be started; post the upload again with a new key' }
+      },
+      { from: ['QUEUED'] }
+    );
+    throw new AppError(
+      'The run could not be started; post the upload again with a new key',
+      ErrorCodes.INTERNAL_ERROR,
+      503
+    );
+  }
+
+  return toDetail(queued);
 }
 
 /**

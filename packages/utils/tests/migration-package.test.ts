@@ -148,6 +148,10 @@ describe('migration package schema', () => {
     expectIssue({ ...buildPackage(), formatVersion: 2 }, 'formatVersion');
   });
 
+  it('reserves the upload source system for files still being analyzed', () => {
+    expectIssue({ ...buildPackage(), source: { system: ' upload ' } }, 'source.system');
+  });
+
   describe('media', () => {
     const archiveImage = (archivePath: string) => ({ archivePath, kind: 'image' });
 

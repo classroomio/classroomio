@@ -22,3 +22,13 @@ export async function enqueueMigrationLaunch(input: TMigrationLaunchPayload): Pr
 
   return { jobId: job.id ?? '' };
 }
+
+/** Queues the analysis of an uploaded file once per run. */
+export async function enqueueMigrationAnalysis(input: TMigrationRunPayload): Promise<{ jobId: string }> {
+  const job = await getQueue(QUEUE_NAMES.courseImports).add(JOB_NAMES.courseImports.analyzeMigration, input, {
+    ...QUEUE_DEFAULTS[QUEUE_NAMES.courseImports],
+    jobId: `migration-analysis-${input.runId}`
+  });
+
+  return { jobId: job.id ?? '' };
+}

@@ -23,6 +23,7 @@ export type UploadLimits = {
   landingImageMb: number;
   thumbnailMb: number;
   scormMb: number;
+  migrationMb: number;
   documentBytes: number;
   imageBytes: number;
   videoBytes: number;
@@ -31,6 +32,7 @@ export type UploadLimits = {
   landingImageBytes: number;
   thumbnailBytes: number;
   scormBytes: number;
+  migrationBytes: number;
 };
 
 export type UploadLimitEnv = {
@@ -42,9 +44,11 @@ export type UploadLimitEnv = {
   UPLOAD_MAX_LANDING_IMAGE_MB?: string;
   UPLOAD_MAX_THUMBNAIL_MB?: string;
   UPLOAD_MAX_SCORM_MB?: string;
+  UPLOAD_MAX_MIGRATION_MB?: string;
 };
 
 export const UPLOAD_DEFAULT_SCORM_MB = 500;
+export const UPLOAD_DEFAULT_MIGRATION_MB = 500;
 
 export function resolveUploadLimits(env: UploadLimitEnv): UploadLimits {
   const documentMb = parseUploadLimitMb(env.UPLOAD_MAX_DOCUMENT_MB, 5);
@@ -55,6 +59,7 @@ export function resolveUploadLimits(env: UploadLimitEnv): UploadLimits {
   const landingImageMb = parseUploadLimitMb(env.UPLOAD_MAX_LANDING_IMAGE_MB, 0.5);
   const thumbnailMb = parseUploadLimitMb(env.UPLOAD_MAX_THUMBNAIL_MB, 5);
   const scormMb = parseUploadLimitMb(env.UPLOAD_MAX_SCORM_MB, UPLOAD_DEFAULT_SCORM_MB);
+  const migrationMb = parseUploadLimitMb(env.UPLOAD_MAX_MIGRATION_MB, UPLOAD_DEFAULT_MIGRATION_MB);
 
   return {
     documentMb,
@@ -65,6 +70,7 @@ export function resolveUploadLimits(env: UploadLimitEnv): UploadLimits {
     landingImageMb,
     thumbnailMb,
     scormMb,
+    migrationMb,
     documentBytes: documentMb * BYTES_PER_MB,
     imageBytes: imageMb * BYTES_PER_MB,
     videoBytes: videoMb * BYTES_PER_MB,
@@ -72,7 +78,8 @@ export function resolveUploadLimits(env: UploadLimitEnv): UploadLimits {
     agentDocumentBytes: agentDocumentMb * BYTES_PER_MB,
     landingImageBytes: landingImageMb * BYTES_PER_MB,
     thumbnailBytes: thumbnailMb * BYTES_PER_MB,
-    scormBytes: scormMb * BYTES_PER_MB
+    scormBytes: scormMb * BYTES_PER_MB,
+    migrationBytes: migrationMb * BYTES_PER_MB
   };
 }
 

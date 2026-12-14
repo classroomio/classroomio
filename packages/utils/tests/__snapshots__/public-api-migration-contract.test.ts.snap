@@ -7,7 +7,7 @@ exports[`public API migration contract > ZPublicApiCreateMigration keeps its pub
   "properties": {
     "dryRun": {
       "default": false,
-      "description": "When true, return the plan and write nothing",
+      "description": "When true, return the plan and write nothing; package only",
       "type": "boolean",
     },
     "idempotencyKey": {
@@ -706,10 +706,41 @@ exports[`public API migration contract > ZPublicApiCreateMigration keeps its pub
       ],
       "type": "object",
     },
+    "uploadId": {
+      "description": "From POST /migrations/uploads, once the file is PUT to its uploadUrl; instead of package",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      "type": "string",
+    },
   },
   "required": [
-    "package",
     "dryRun",
+  ],
+  "type": "object",
+}
+`;
+
+exports[`public API migration contract > ZPublicApiCreateMigrationUpload keeps its published shape > ZPublicApiCreateMigrationUpload 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "fileName": {
+      "description": "Name of the file: a .json package, .mbz Moodle backup or .imscc Common Cartridge export",
+      "maxLength": 255,
+      "minLength": 1,
+      "type": "string",
+    },
+    "fileSize": {
+      "description": "Size in bytes; at most UPLOAD_MAX_MIGRATION_MB (500 MB by default), and 100 MB for a .json package",
+      "maximum": 9007199254740991,
+      "minimum": 1,
+      "type": "integer",
+    },
+  },
+  "required": [
+    "fileName",
+    "fileSize",
   ],
   "type": "object",
 }
@@ -1085,6 +1116,8 @@ exports[`public API migration contract > ZPublicApiMigrationQueuedResponse keeps
     },
     "status": {
       "enum": [
+        "ANALYZING",
+        "ANALYZED",
         "QUEUED",
         "RUNNING",
         "SUCCEEDED",
@@ -1145,6 +1178,26 @@ exports[`public API migration contract > ZPublicApiMigrationResponse keeps its p
           "properties": {
             "code": {
               "type": "string",
+            },
+            "issues": {
+              "description": "Up to 50 problems found in an uploaded package file",
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "message": {
+                    "type": "string",
+                  },
+                  "path": {
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "path",
+                  "message",
+                ],
+                "type": "object",
+              },
+              "type": "array",
             },
             "message": {
               "type": "string",
@@ -1761,6 +1814,7 @@ exports[`public API migration contract > ZPublicApiMigrationResponse keeps its p
       "description": "Set when the run has finished",
     },
     "sourceSystem": {
+      "description": "From the package; 'upload' until an uploaded file is analyzed, and if its analysis fails",
       "type": "string",
     },
     "startedAt": {
@@ -1891,6 +1945,7 @@ exports[`public API migration contract > ZPublicApiMigrationSummaryResponse keep
       ],
     },
     "sourceSystem": {
+      "description": "From the package; 'upload' until an uploaded file is analyzed, and if its analysis fails",
       "type": "string",
     },
     "startedAt": {
@@ -1930,6 +1985,30 @@ exports[`public API migration contract > ZPublicApiMigrationSummaryResponse keep
     "finishedAt",
     "launchedAt",
     "cancelRequestedAt",
+  ],
+  "type": "object",
+}
+`;
+
+exports[`public API migration contract > ZPublicApiMigrationUploadResponse keeps its published shape > ZPublicApiMigrationUploadResponse 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "uploadId": {
+      "description": "Send it as uploadId to POST /migrations once the file is uploaded",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      "type": "string",
+    },
+    "uploadUrl": {
+      "description": "PUT the file here with Content-Type application/octet-stream and its exact size",
+      "type": "string",
+    },
+  },
+  "required": [
+    "uploadId",
+    "uploadUrl",
   ],
   "type": "object",
 }

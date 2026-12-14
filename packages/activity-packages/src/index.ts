@@ -73,3 +73,4 @@ export {
   type ExpectedContentToken
 } from './token/index.js';
 export { contentTypeForFile } from './content-types.js';
+export { parseUntrustedXml } from './xml/index.js';

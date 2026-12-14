@@ -9,6 +9,7 @@ import { ZMigrationConvertedPackage, type TMigrationConvertedPackage } from '@ci
 import { isOrgOnPaidPlan } from '../agent/usage';
 import { runSideEffects, type TJoinTransaction } from '../../utils/join-transaction';
 import type { TRemoteMediaDeps } from '../assets/remote-media';
+import type { TMigrationArchive } from './archive';
 import { copyMigrationCourseMedia, MIGRATION_MEDIA_BUDGET_MS } from './media';
 import { writeMigrationCourse, type TMigrationFailedItem, type TMigrationItemCounts } from './write-course';
 
@@ -48,6 +49,8 @@ export type TRunMigrationInput = {
   loadPackage: (run: TMigrationRun) => Promise<unknown>;
   /** Tests replace DNS and the network; production uses the SSRF-guarded defaults. */
   mediaDeps?: TRemoteMediaDeps;
+  /** Opens the run's checked upload; called only when the package has files from it. */
+  openArchive?: (run: TMigrationRun) => Promise<TMigrationArchive>;
 };
 
 class MigrationCancelled extends Error {}
@@ -72,10 +75,7 @@ async function assertNotCancelled(organizationId: string, runId: string) {
   if (!run || run.cancelRequestedAt) throw new MigrationCancelled();
 }
 
-async function stageMedia(run: TMigrationRun, pkg: TMigrationConvertedPackage) {
-  const existing = await getJobStep(MIGRATION_JOB_DOMAIN, run.id, stepKey.media);
-  if (existing?.status === 'completed') return;
-
+function countMedia(pkg: TMigrationConvertedPackage) {
   let links = 0;
   let archived = 0;
   for (const course of pkg.courses) {
@@ -89,6 +89,15 @@ async function stageMedia(run: TMigrationRun, pkg: TMigrationConvertedPackage) {
       else archived += 1;
     }
   }
+
+  return { links, archived };
+}
+
+async function stageMedia(run: TMigrationRun, pkg: TMigrationConvertedPackage) {
+  const existing = await getJobStep(MIGRATION_JOB_DOMAIN, run.id, stepKey.media);
+  if (existing?.status === 'completed') return;
+
+  const { links, archived } = countMedia(pkg);
 
   await upsertJobStep({
     domain: MIGRATION_JOB_DOMAIN,
@@ -104,7 +113,7 @@ async function writeCourseStep(
   run: TMigrationRun,
   actor: { profileId: string; isPaidPlan: boolean },
   course: TMigrationConvertedPackage['courses'][number],
-  mediaDeps?: TRemoteMediaDeps
+  media: { deps?: TRemoteMediaDeps; archive?: TMigrationArchive }
 ): Promise<TMigrationCourseOutcome> {
   const key = stepKey.course(course.sourceId);
   const done = await getJobStep(MIGRATION_JOB_DOMAIN, run.id, key);
@@ -114,13 +123,14 @@ async function writeCourseStep(
 
   const sideEffects: TJoinTransaction['sideEffects'] = [];
   try {
-    const media = await copyMigrationCourseMedia({
+    const copied = await copyMigrationCourseMedia({
       organizationId: run.organizationId,
       actorProfileId: actor.profileId,
       sourceSystem: run.sourceSystem,
       course,
       deadline: Date.parse(run.startedAt ?? new Date().toISOString()) + MIGRATION_MEDIA_BUDGET_MS,
-      deps: mediaDeps
+      deps: media.deps,
+      archive: media.archive
     });
     const outcome = await db.transaction(async (tx) => {
       const result = await writeMigrationCourse({
@@ -131,7 +141,7 @@ async function writeCourseStep(
         isPaidPlan: actor.isPaidPlan,
         course,
         join: { tx, sideEffects },
-        media
+        media: copied
       });
       const committed: TMigrationCourseOutcome = {
         sourceId: course.sourceId,
@@ -297,14 +307,17 @@ export async function runMigration(input: TRunMigrationInput): Promise<TMigratio
 
   const pkg = parsed.data;
   const courses: TMigrationCourseOutcome[] = [];
+  let archive: TMigrationArchive | undefined;
   try {
     await assertNotCancelled(run.organizationId, run.id);
     await stageMedia(run, pkg);
+    if (input.openArchive && countMedia(pkg).archived > 0) archive = await input.openArchive(run);
+    const media = { deps: input.mediaDeps, archive };
 
     const actor = { profileId: run.createdByProfileId, isPaidPlan: await isOrgOnPaidPlan(run.organizationId) };
     for (const course of pkg.courses) {
       await assertNotCancelled(run.organizationId, run.id);
-      courses.push(await writeCourseStep(run, actor, course, input.mediaDeps));
+      courses.push(await writeCourseStep(run, actor, course, media));
     }
 
     await assertNotCancelled(run.organizationId, run.id);
@@ -321,6 +334,8 @@ export async function runMigration(input: TRunMigrationInput): Promise<TMigratio
     const report: TMigrationRunReport = { courses, students: [], warnings: [], skipped: pkg.skipped };
 
     return finish(run, 'CANCELLED', { report, counts: countsOf(report) });
+  } finally {
+    await archive?.close();
   }
 }
 

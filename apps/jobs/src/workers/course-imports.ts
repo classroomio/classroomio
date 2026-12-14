@@ -4,6 +4,13 @@ import { readFile, rm } from 'node:fs/promises';
 
 import { UnrecoverableError, Worker } from 'bullmq';
 
+import { analyzeMigrationUpload, finishExhaustedMigrationAnalysis } from '@cio/core/services/migration/analyze';
+import {
+  detectMigrationFileFormat,
+  MIGRATION_ARCHIVE_LIMITS,
+  openMigrationArchive,
+  type TMigrationArchive
+} from '@cio/core/services/migration/archive';
 import { finishExhaustedMigrationLaunch, runMigrationLaunch } from '@cio/core/services/migration/launch';
 import { finishExhaustedMigrationRun, runMigration } from '@cio/core/services/migration/runner';
 import { recordDeadLetterJob } from '@cio/db/queries';
@@ -41,15 +48,51 @@ async function loadPackage(run: TMigrationRun): Promise<unknown> {
   }
 }
 
+async function downloadUpload(run: TMigrationRun) {
+  if (!run.uploadStorageKey) throw new UnrecoverableError('The run has no uploaded file');
+
+  const filePath = await downloadObjectToTempFile(getStorageConfig().bucketDocuments, run.uploadStorageKey, 'upload');
+
+  return { filePath, dispose: () => rm(filePath, { force: true }) };
+}
+
+/** The run's upload, checked again before any file is read from it. */
+async function openArchive(run: TMigrationRun): Promise<TMigrationArchive> {
+  const file = await downloadUpload(run);
+  try {
+    const format = await detectMigrationFileFormat(file.filePath);
+    if (format !== 'zip' && format !== 'tar_gz') throw new UnrecoverableError('The upload is not an archive');
+    const archive = await openMigrationArchive(file.filePath, format, MIGRATION_ARCHIVE_LIMITS);
+
+    return {
+      ...archive,
+      close: async () => {
+        await archive.close();
+        await file.dispose();
+      }
+    };
+  } catch (error) {
+    await file.dispose();
+    throw error;
+  }
+}
+
 const worker = new Worker(
   QUEUE_NAMES.courseImports,
   async (job) => {
     log.info('course-imports-job-start', { jobName: job.name, bullmqJobId: job.id, attempt: job.attemptsMade + 1 });
 
     switch (job.name) {
+      case JOB_NAMES.courseImports.analyzeMigration: {
+        const payload = ZMigrationRunPayload.parse(job.data);
+        const run = await analyzeMigrationUpload({ ...payload, downloadUpload });
+        log.info('course-imports-job-done', { bullmqJobId: job.id, runId: payload.runId, status: run?.status ?? null });
+
+        return { status: run?.status ?? null };
+      }
       case JOB_NAMES.courseImports.runMigration: {
         const payload = ZMigrationRunPayload.parse(job.data);
-        const run = await runMigration({ ...payload, loadPackage });
+        const run = await runMigration({ ...payload, loadPackage, openArchive });
         log.info('course-imports-job-done', { bullmqJobId: job.id, runId: payload.runId, status: run?.status ?? null });
 
         return { status: run?.status ?? null };
@@ -90,6 +133,8 @@ worker.on('failed', async (job, err) => {
     const payload = ZMigrationRunPayload.safeParse(job.data);
     if (job.name === JOB_NAMES.courseImports.launchMigration && launch.success) {
       await finishExhaustedMigrationLaunch(launch.data.organizationId, launch.data.runId, launch.data.launchId);
+    } else if (job.name === JOB_NAMES.courseImports.analyzeMigration && payload.success) {
+      await finishExhaustedMigrationAnalysis(payload.data.organizationId, payload.data.runId);
     } else if (payload.success) {
       await finishExhaustedMigrationRun(payload.data.organizationId, payload.data.runId);
     }

@@ -14,17 +14,54 @@ export const PUBLIC_API_MIGRATION_SOURCE_KINDS = [
   'media'
 ] as const;
 
-export const ZPublicApiCreateMigration = z.object({
-  package: ZMigrationPackage.describe('Courses, students and skipped items to import, each with its id in the source'),
-  dryRun: z.boolean().default(false).describe('When true, return the plan and write nothing'),
-  idempotencyKey: z
+export const MIGRATION_UPLOAD_EXTENSIONS = ['.json', '.mbz', '.imscc'] as const;
+
+export const ZPublicApiCreateMigrationUpload = z.object({
+  fileName: z
     .string()
     .trim()
     .min(1)
     .max(255)
-    .optional()
-    .describe('Repeating it returns the same run; reusing it with a different package returns 409')
+    .refine(
+      (name) => MIGRATION_UPLOAD_EXTENSIONS.some((extension) => name.toLowerCase().endsWith(extension)),
+      'Must be a .json, .mbz or .imscc file'
+    )
+    .describe('Name of the file: a .json package, .mbz Moodle backup or .imscc Common Cartridge export'),
+  fileSize: z
+    .number()
+    .int()
+    .min(1)
+    .describe('Size in bytes; at most UPLOAD_MAX_MIGRATION_MB (500 MB by default), and 100 MB for a .json package')
 });
+export type TPublicApiCreateMigrationUpload = z.infer<typeof ZPublicApiCreateMigrationUpload>;
+
+export const ZPublicApiCreateMigration = z
+  .object({
+    package: ZMigrationPackage.optional().describe(
+      'Courses, students and skipped items to import, each with its id in the source'
+    ),
+    uploadId: z
+      .string()
+      .uuid()
+      .optional()
+      .describe('From POST /migrations/uploads, once the file is PUT to its uploadUrl; instead of package'),
+    dryRun: z.boolean().default(false).describe('When true, return the plan and write nothing; package only'),
+    idempotencyKey: z
+      .string()
+      .trim()
+      .min(1)
+      .max(255)
+      .optional()
+      .describe('Repeating it returns the same run; reusing it with a different package returns 409')
+  })
+  .refine((body) => (body.package === undefined) !== (body.uploadId === undefined), {
+    message: 'Send either package or uploadId',
+    path: ['package']
+  })
+  .refine((body) => !(body.dryRun && body.uploadId), {
+    message: 'An uploaded file is always analyzed first; read its plan from the migration',
+    path: ['dryRun']
+  });
 export type TPublicApiCreateMigration = z.infer<typeof ZPublicApiCreateMigration>;
 
 export const ZPublicApiMigrationParam = z.object({

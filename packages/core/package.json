@@ -68,11 +68,14 @@
     "nanoid": "^5.1.5",
     "pdf-parse": "^1.1.1",
     "redis": "^4.7.0",
+    "tar": "7.5.20",
+    "yauzl": "3.4.0",
     "zod": "^4.2.1"
   },
   "devDependencies": {
     "@types/node": "^24.10.1",
     "@types/pdf-parse": "^1.1.5",
+    "@types/yauzl": "3.4.0",
     "tsc-alias": "^1.8.16",
     "tsx": "^4.7.1",
     "typescript": "^5.5.2"

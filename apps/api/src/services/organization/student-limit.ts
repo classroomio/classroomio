@@ -4,42 +4,17 @@ import {
   notifyStudentMilestone,
   type StudentMilestoneNotification
 } from '@cio/core/services/organization/student-milestone';
-import { getStudentLimit, isPaymentBlocked } from '@cio/utils/plans';
-import { env } from '@cio/core/config/env';
 import { capturePlanLimitReached } from '@cio/core/services/posthog';
 import {
   type StudentCapacityCheck,
   StudentCapacityError,
-  checkStudentCapacity
+  checkStudentCapacity,
+  getRemainingStudentSeats
 } from '@cio/core/services/organization/student-capacity';
 import { type DbOrTxClient, db } from '@cio/db/drizzle';
-import { countActiveStudents, getActiveOrganizationPlan } from '@cio/db/queries/organization';
 
-export { notifyStudentMilestone };
+export { getRemainingStudentSeats, notifyStudentMilestone };
 export type { StudentMilestoneNotification };
-
-/**
- * How many more students the org can take, or `Infinity` when unlimited.
- *
- * The counterpart to `assertStudentCapacityOrThrow` for callers that must
- * partially succeed: an import of 900 learners with 300 seats left should add
- * 300 and report the rest, not reject the file.
- */
-export async function getRemainingStudentSeats(orgId: string, dbClient: DbOrTxClient = db): Promise<number> {
-  if (env.PUBLIC_IS_SELFHOSTED === 'true') return Number.POSITIVE_INFINITY;
-
-  const activePlan = await getActiveOrganizationPlan(orgId, dbClient);
-
-  if (isPaymentBlocked(activePlan)) return 0;
-
-  const limit = getStudentLimit(activePlan?.planName);
-
-  if (!Number.isFinite(limit)) return Number.POSITIVE_INFINITY;
-
-  const currentCount = await countActiveStudents(orgId, dbClient);
-
-  return Math.max(0, limit - currentCount);
-}
 
 /**
  * Throws `UPGRADE_REQUIRED` when adding `additionalStudents` new student-role

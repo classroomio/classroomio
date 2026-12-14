@@ -145,14 +145,14 @@ function documentType(name: string) {
   return name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'application/octet-stream';
 }
 
-/** Files inside an archive cannot be shown yet. */
+/** A file from the upload has no link to fall back to. */
 function mediaLink(media: { url?: string; archivePath?: string }) {
   return 'url' in media && media.url ? media.url : null;
 }
 
 function resolvedMedia(
   media: TMigrationCourseMedia | undefined,
-  ref: { url?: string; kind: string; sha256?: string } | undefined
+  ref: { url?: string; archivePath?: string; kind: string; sha256?: string } | undefined
 ) {
   const key = ref ? migrationMediaKey(ref) : null;
 
@@ -162,7 +162,7 @@ function resolvedMedia(
 /** A remote file that should have been copied but stays a link; its hash differs so a later run retries it. */
 function isLinkFallback(
   media: TMigrationCourseMedia,
-  ref: { url?: string; kind: string; sha256?: string } | undefined
+  ref: { url?: string; archivePath?: string; kind: string; sha256?: string } | undefined
 ) {
   if (!ref?.url || resolvedMedia(media, ref)) return false;
 
@@ -364,7 +364,7 @@ async function writeBlocks(context: TWriteContext, lesson: TPackageLesson, lesso
         kind: 'block',
         sourceId: key,
         title: lesson.title,
-        reason: `A ${block.type} file inside an archive cannot be imported yet`
+        reason: `${block.type === 'image' ? 'An' : 'A'} ${block.type} file from the upload could not be copied`
       });
       continue;
     }
