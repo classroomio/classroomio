@@ -9,7 +9,7 @@
 
 <Block.Note editable={false} contentHtml={block.content}>
   {#snippet view()}
-    <HTMLRender disableMaxWidth>
+    <HTMLRender disableMaxWidth className="lesson-note">
       <SafeHtmlContent content={block.content} />
     </HTMLRender>
   {/snippet}

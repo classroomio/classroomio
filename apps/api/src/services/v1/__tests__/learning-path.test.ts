@@ -213,7 +213,8 @@ describe('v1 learning path services', () => {
       { name: 'X' },
       {
         [ORG_ID]: ROLE.ADMIN
-      }
+      },
+      { eventSource: 'public_api', publishCourses: true }
     );
   });
 
@@ -290,14 +291,16 @@ describe('v1 learning path services', () => {
       ORG_ID,
       'actor-1',
       { pathId: PATH_ID },
-      { name: 'Renamed' }
+      { name: 'Renamed' },
+      { eventSource: 'mcp', publishCourses: false }
     );
 
     expect(mocks.updateLearningPathService).toHaveBeenCalledWith(
       PATH_ID,
       'actor-1',
       { name: 'Renamed' },
-      { [ORG_ID]: ROLE.ADMIN }
+      { [ORG_ID]: ROLE.ADMIN },
+      { eventSource: 'mcp', publishCourses: false }
     );
     expect(result).toMatchObject({ name: 'Renamed' });
   });
@@ -430,6 +433,22 @@ describe('v1 learning path services', () => {
         updatePublicApiLearningPathService(ORG_ID, 'student-1', { pathId: PATH_ID }, { name: 'X' })
       ).rejects.toMatchObject({ statusCode: 403 });
       expect(mocks.updateLearningPathService).not.toHaveBeenCalled();
+    });
+
+    it('a student member of an unpublished path gets the 404 the path detail raises', async () => {
+      const { AppError } = await import('@api/utils/errors');
+      mocks.getOrganizationMemberRoleId.mockResolvedValue(ROLE.STUDENT);
+      mocks.resolveLearningPath.mockResolvedValue({ id: PATH_ID, organizationId: ORG_ID, isPublished: false });
+      mocks.getMemberByPathAndProfile.mockResolvedValue({ id: 'm-student', roleId: ROLE.STUDENT, removedAt: null });
+      mocks.getLearningPathDetail.mockRejectedValue(
+        new AppError('Learning path not found', ErrorCodes.LEARNING_PATH_NOT_FOUND, 404)
+      );
+
+      await expect(getLearningPathService(ORG_ID, 'student-1', { pathId: PATH_ID })).rejects.toMatchObject({
+        code: ErrorCodes.LEARNING_PATH_NOT_FOUND,
+        statusCode: 404
+      });
+      expect(mocks.getLearningPathDetail).toHaveBeenCalledWith(PATH_ID, 'student-1', { [ORG_ID]: ROLE.STUDENT });
     });
 
     it('an outsider reads nothing and writes nothing', async () => {

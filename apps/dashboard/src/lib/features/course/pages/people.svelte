@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { SvelteSet } from 'svelte/reactivity';
   import { page } from '$app/state';
   import { afterNavigate, goto } from '$app/navigation';
   import { Button } from '@cio/ui/base/button';
@@ -7,6 +8,7 @@
   import CopyIcon from '@lucide/svelte/icons/copy';
   import TrashIcon from '@lucide/svelte/icons/trash';
   import CheckIcon from '@lucide/svelte/icons/check';
+  import MailOpenIcon from '@lucide/svelte/icons/mail-open';
   import AwardIcon from '@lucide/svelte/icons/award';
   import EllipsisVerticalIcon from '@lucide/svelte/icons/ellipsis-vertical';
   import EyeIcon from '@lucide/svelte/icons/eye';
@@ -63,6 +65,7 @@
   } from '$features/course/utils/people-query-utils';
   import PeopleFilterPopover from '$features/course/components/people/people-filter-popover.svelte';
   import PeopleViewSwitcher from '$features/course/components/people/people-view-switcher.svelte';
+  import { canRevokeAudienceInvite, statusBadgeVariant, statusLabelKey } from '$features/audience/utils/audience-utils';
   import * as Sheet from '@cio/ui/base/sheet';
   import * as Dialog from '@cio/ui/base/dialog';
   import { Input } from '@cio/ui/base/input';
@@ -82,10 +85,7 @@
   import RotateCcwIcon from '@lucide/svelte/icons/rotate-ccw';
   import { CloseIcon, HoverableItem } from '@cio/ui/custom/moving-icons';
 
-  /** Fields the delete dialog reads from the row it targets. */
-  type MemberDeleteTarget = Partial<Pick<CourseMember, 'id' | 'email' | 'profile'>>;
-
-  let member = $state<MemberDeleteTarget>({});
+  let member: { id?: string; email?: string | null; profile?: { email: string | null } | null } = $state({});
   let copiedEmail = $state<string | null>(null);
   let copiedVerifyCode = $state(false);
   let memberRows = $state<CourseMembers>([]);
@@ -145,7 +145,7 @@
     try {
       await goto(`${page.url.pathname}?${nextSearch}`, { keepFocus: true, noScroll: true });
     } catch (error) {
-      console.error('Failed to update the people roster URL:', error);
+      console.error('navigation failed:', error);
     }
   }
 
@@ -421,6 +421,57 @@
     }
   }
 
+  const resendingEmails = new SvelteSet<string>();
+
+  async function resendInvitation(person: CourseMember) {
+    const courseId = courseApi.course?.id;
+    const email = getEmail(person);
+    if (!courseId || !email || resendingEmails.has(email)) return;
+
+    resendingEmails.add(email);
+    try {
+      const resent = await peopleApi.resendCourseInvite(courseId, email);
+      if (resent && page.params.id === courseId) {
+        await loadMembers(courseId, query);
+      }
+    } finally {
+      resendingEmails.delete(email);
+    }
+  }
+
+  async function revokeInvitation(person: CourseMember) {
+    const courseId = courseApi.course?.id;
+    const inviteId = person.invitation?.orgInviteId ?? person.invitation?.courseInviteId;
+    if (!courseId || !inviteId) return;
+
+    const originCourseId = courseId;
+    const originQuery = { ...query };
+    const originRowCount = memberRows.length;
+
+    const revoked = await peopleApi.revokePersonInvitation(courseId, inviteId);
+    if (!revoked) return;
+
+    try {
+      const contextUnchanged =
+        page.params.id === originCourseId && JSON.stringify(query) === JSON.stringify(originQuery);
+      const emptiedLastPage = originRowCount === 1 && originQuery.page > 1;
+      if (emptiedLastPage && contextUnchanged) {
+        await navigatePeople({ ...originQuery, page: originQuery.page - 1, search: search.takePending() || undefined });
+        return;
+      }
+
+      if (contextUnchanged) {
+        await loadMembers(originCourseId, query);
+      }
+    } catch (error) {
+      console.error('Failed to refresh after revoking invitation:', error);
+    }
+  }
+
+  function getInvitedStatus(person: CourseMember) {
+    return person.invitation?.status ?? 'pending';
+  }
+
   function getEmail(person: CourseMember) {
     const { profile, email } = person;
 
@@ -658,7 +709,9 @@
                           </Button>
                         </RoleBasedSecurity>
 
-                        <Chip value={$t('course.navItem.people.pending')} className="bg-yellow-200 text-yellow-700" />
+                        <Badge variant={statusBadgeVariant(getInvitedStatus(person))}>
+                          {$t(statusLabelKey(getInvitedStatus(person)))}
+                        </Badge>
                       </div>
                     </div>
                   {/if}
@@ -827,29 +880,74 @@
                               <EyeIcon class="mr-2 size-4" />
                               {$t('course.navItem.people.view')}
                             </DropdownMenu.Item>
-                          {/if}
-                          {#if person.profileId && person.stage?.kind === 'certificate_earned'}
+                            {#if person.profileId && person.stage?.kind === 'certificate_earned'}
+                              <DropdownMenu.Item
+                                onclick={(event) => {
+                                  event.stopPropagation();
+                                  void openCertificateDrawer(person);
+                                }}
+                              >
+                                <AwardIcon class="mr-2 size-4" />
+                                {$t('course.navItem.people.certificate_drawer.dropdown_certificate')}
+                              </DropdownMenu.Item>
+                            {/if}
                             <DropdownMenu.Item
+                              class="text-red-600"
                               onclick={(event) => {
                                 event.stopPropagation();
-                                void openCertificateDrawer(person);
+                                member = person;
+                                $deleteMemberModal.open = true;
                               }}
                             >
-                              <AwardIcon class="mr-2 size-4" />
-                              {$t('course.navItem.people.certificate_drawer.dropdown_certificate')}
+                              <TrashIcon class="mr-2 size-4" />
+                              {$t('course.navItem.people.delete_profile')}
                             </DropdownMenu.Item>
+                          {:else}
+                            <DropdownMenu.Item
+                              disabled={resendingEmails.has(getEmail(person) ?? '')}
+                              onclick={(event) => {
+                                event.stopPropagation();
+                                void resendInvitation(person);
+                              }}
+                            >
+                              <MailOpenIcon class="mr-2 size-4" />
+                              {$t('audience.invite.resend')}
+                            </DropdownMenu.Item>
+                            {#if person.invitation?.kind === 'org_invite' && person.invitation.courseIds.includes(courseApi.course?.id ?? '') && canRevokeAudienceInvite(getInvitedStatus(person))}
+                              <DropdownMenu.Item
+                                onclick={(event) => {
+                                  event.stopPropagation();
+                                  void revokeInvitation(person);
+                                }}
+                              >
+                                <TrashIcon class="mr-2 size-4" />
+                                {$t('course.navItem.people.invite_modal.revoke_course_access')}
+                              </DropdownMenu.Item>
+                            {:else if person.invitation?.kind === 'course_invite' && canRevokeAudienceInvite(getInvitedStatus(person))}
+                              <DropdownMenu.Item
+                                class="text-red-600"
+                                onclick={(event) => {
+                                  event.stopPropagation();
+                                  void revokeInvitation(person);
+                                }}
+                              >
+                                <TrashIcon class="mr-2 size-4" />
+                                {$t('audience.invite.revoke')}
+                              </DropdownMenu.Item>
+                            {:else if person.invitation?.kind !== 'org_invite' && person.invitation?.kind !== 'course_invite'}
+                              <DropdownMenu.Item
+                                class="text-red-600"
+                                onclick={(event) => {
+                                  event.stopPropagation();
+                                  member = person;
+                                  $deleteMemberModal.open = true;
+                                }}
+                              >
+                                <TrashIcon class="mr-2 size-4" />
+                                {$t('course.navItem.people.delete_profile')}
+                              </DropdownMenu.Item>
+                            {/if}
                           {/if}
-                          <DropdownMenu.Item
-                            class="text-red-600"
-                            onclick={(event) => {
-                              event.stopPropagation();
-                              member = person;
-                              $deleteMemberModal.open = true;
-                            }}
-                          >
-                            <TrashIcon class="mr-2 size-4" />
-                            {$t('course.navItem.people.delete_profile')}
-                          </DropdownMenu.Item>
                         </DropdownMenu.Content>
                       </DropdownMenu.Root>
                     {/if}

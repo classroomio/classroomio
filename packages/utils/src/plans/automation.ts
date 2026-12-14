@@ -28,6 +28,8 @@ export const MCP_TOOL_CREDIT_COST = {
   reorder_course_content: 1,
   clone_course: 1,
   set_featured_courses: 1,
+  set_featured_learning_paths: 1,
+  set_landing_page_hero_video: 1,
   update_course_landing_page: 1,
   tag_courses: 1,
   create_course_exercise: 1,
@@ -101,7 +103,9 @@ export const MCP_TOOL_CREDIT_COST = {
   get_org_goals_overview: 0,
   list_my_enrolled_cohorts: 0,
   list_my_cohort_goals: 0,
+  list_my_enrollments: 0,
   invite_students_to_cohort: 1,
+  revoke_cohort_invite: 1,
   assign_students_to_cohort: 1,
   get_cohort_invite_link: 0,
   create_cohort_invite_link: 1,
@@ -119,6 +123,7 @@ export const MCP_TOOL_CREDIT_COST = {
   revoke_course_invite: 1,
   get_course_certificate: 0,
   list_course_certificates: 0,
+  list_course_certificate_requests: 0,
   download_course_certificate: 0,
   update_course_certificate: 1,
   verify_certificate: 0,
@@ -146,6 +151,9 @@ export const MCP_TOOL_CREDIT_COST = {
   add_lesson_block: 1,
   create_image_upload: 1,
   create_document_upload: 1,
+  get_asset_thumbnails: 0,
+  regenerate_asset_thumbnails: 1,
+  set_asset_thumbnail: 1,
   attach_lesson_block: 1,
   update_lesson_block: 1,
   set_lesson_block_content: 1,
@@ -183,6 +191,9 @@ export const MCP_TOOL_CREDIT_COST = {
   update_audience_member: 1,
   remove_audience_member: 1,
   set_audience_status: 1,
+  list_webhook_deliveries: 0,
+  get_webhook_delivery: 0,
+  redeliver_webhook_delivery: 1,
   list_team_members: 0,
   get_team_member: 0,
   update_team_member: 1,
@@ -318,6 +329,7 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'get_org_goals_overview' ||
     toolName === 'list_my_enrolled_cohorts' ||
     toolName === 'list_my_cohort_goals' ||
+    toolName === 'list_my_enrollments' ||
     toolName === 'get_cohort_invite_link' ||
     toolName === 'list_course_members' ||
     toolName === 'get_course_member' ||
@@ -325,6 +337,7 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'list_course_invites' ||
     toolName === 'get_course_certificate' ||
     toolName === 'list_course_certificates' ||
+    toolName === 'list_course_certificate_requests' ||
     toolName === 'download_course_certificate' ||
     toolName === 'verify_certificate' ||
     toolName === 'get_course_certificate_details' ||
@@ -343,6 +356,7 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'list_course_lesson_comments' ||
     toolName === 'list_lesson_blocks' ||
     toolName === 'get_lesson_html_page' ||
+    toolName === 'get_asset_thumbnails' ||
     toolName === 'get_course_exercise_notify_status' ||
     toolName === 'list_exercise_templates' ||
     toolName === 'get_exercise_template' ||
@@ -367,6 +381,8 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'get_student_analytics' ||
     toolName === 'list_audience_members' ||
     toolName === 'get_audience_member' ||
+    toolName === 'list_webhook_deliveries' ||
+    toolName === 'get_webhook_delivery' ||
     toolName === 'list_team_members' ||
     toolName === 'get_team_member' ||
     toolName === 'get_team_invite_link' ||

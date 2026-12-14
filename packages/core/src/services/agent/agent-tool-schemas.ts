@@ -191,7 +191,12 @@ export const addLessonImageBlockParam = z
       .url({ protocol: /^https$/ })
       .describe('https URL of the image, exactly as the teacher or a tool result gave it. Never invent one.'),
     alt: z.string().max(300).optional().describe('Short description of the image for screen readers.'),
-    fit: z.enum(IMAGE_BLOCK_FITS).optional().describe('cover crops to fill the frame; contain shows the whole image.'),
+    fit: z
+      .enum(IMAGE_BLOCK_FITS)
+      .optional()
+      .describe(
+        'cover crops to fill a 16:9 frame; contain shows the whole image inside that frame; natural shows the whole image at its own shape, no wider than the column or the file. Omitted means cover.'
+      ),
     ...blockAnchorFields
   })
   .refine(singleAnchor, singleAnchorMessage);

@@ -90,7 +90,9 @@ export async function activateOrganizationStudent(
   }
 
   const { userId } = await findOrCreateUserByEmail(email);
-  await ensureOrgMembership(userId, email, orgId, ROLE.STUDENT, { markEmailVerified: false });
+  await ensureOrgMembership(userId, email, orgId, ROLE.STUDENT, 'admin-activation', true, {
+    markEmailVerified: false
+  });
 
   const activatedProfileId = await getStudentProfileId(orgId, email);
   if (activatedProfileId !== userId) {

@@ -100,8 +100,7 @@
     "db:migrate-course-logo-to-banner-image": "tsx src/scripts/migrate-course-logo-to-banner-image.ts",
     "db:remove-landing-contact": "tsx src/scripts/remove-landing-page-contact-nav.ts",
     "db:migrate-landing-primary-action": "tsx src/scripts/migrate-landing-page-primary-action.ts",
-    "db:backfill-course-enrollment-grants": "tsx src/scripts/backfill-course-enrollment-grants.ts",
-    "db:backfill-mcp-key-learning-path-scopes": "tsx src/scripts/backfill-mcp-key-learning-path-scopes.ts"
+    "db:backfill-course-enrollment-grants": "tsx src/scripts/backfill-course-enrollment-grants.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.388.0",

@@ -681,6 +681,7 @@
     courseApi.group.students.map((student) => student.profileId).filter((profileId): profileId is string => !!profileId)
   );
   const isCourseContentReady = $derived(courseApi.course?.id != null);
+  const isExercisePathLocked = $derived(exerciseContentItem?.lockReason === 'path_locked');
   const isExerciseTeacherLocked = $derived((exerciseContentItem?.isUnlocked ?? true) === false);
   const isExerciseProgressionLocked = $derived(
     $isOrgStudent && exerciseContentItem?.accessible === false && !isExerciseTeacherLocked
@@ -953,7 +954,11 @@
           <ViewMode {preview} {exerciseId} isFetchingExercise={isFetching} {mySubmissions} />
         {:else}
           <StudentContentLockedNotice
-            reason={isExerciseProgressionLocked ? 'progression_locked' : 'teacher_locked'}
+            reason={isExercisePathLocked
+              ? 'path_locked'
+              : isExerciseProgressionLocked
+                ? 'progression_locked'
+                : 'teacher_locked'}
             contentType={ContentType.Exercise}
             blockingItemTitle={progressionBlockingItemTitle}
           />

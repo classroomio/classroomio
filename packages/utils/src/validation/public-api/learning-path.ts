@@ -4,6 +4,7 @@ import { ROLE } from '@cio/utils/constants';
 
 import { isAllowedHref } from '../shared';
 import { ZLandingPage } from '../learning-path/landing-page';
+import { ZHeroVideoInput } from '../media/hero-video';
 import { ZLearningPathCertificateConfig } from '../learning-path/certificate';
 import {
   LEARNING_PATH_BULK_SYNC_MAX,
@@ -85,7 +86,9 @@ export const ZPublicApiUpdateLearningPath = z
     isPublished: z
       .boolean()
       .optional()
-      .describe('Publishing a path with no slug gives it one generated from its name.'),
+      .describe(
+        'Adds a missing slug. If newly published, course:write also publishes courses you manage, except templates, compliance with no deadline, paid with no link.'
+      ),
     isPrivate: z
       .boolean()
       .optional()
@@ -109,7 +112,12 @@ export const ZPublicApiUpdateLearningPath = z
     certificate: ZLearningPathCertificateConfig.optional().describe(
       'Replaces the stored certificate settings whole. Needs a plan with certificates.'
     ),
-    landingPage: ZLandingPage.optional()
+    landingPage: ZLandingPage.optional().describe(
+      'Replaces the stored landing page whole. Leaving out heroVideo keeps the current hero video.'
+    ),
+    heroVideo: ZHeroVideoInput.optional().describe(
+      'Hero video: { "url": "https://..." } for a video link, { "assetId": "<uuid>" } for a media library video, or null to remove it'
+    )
   })
   .refine((data) => Object.values(data).some((value) => value !== undefined), {
     message: 'No fields to update'

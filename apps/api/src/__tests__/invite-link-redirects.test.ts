@@ -163,6 +163,18 @@ describe('invite link redirects', () => {
 
     expect(getInviteLinkHandler('LEARNING_PATH').redirectTo(context)).toBe('/paths/Ab3dE6gH');
   });
+
+  it('falls back to the learning portal for a student joining an unpublished learning path', () => {
+    const context = buildContext({ learningPath: { ...learningPathFixture, isPublished: false } });
+
+    expect(getInviteLinkHandler('LEARNING_PATH').redirectTo(context)).toBe('/lms');
+  });
+
+  it('still opens an unpublished learning path on the path admin page for staff invite links', () => {
+    const context = buildContext({ learningPath: { ...learningPathFixture, isPublished: false } }, ROLE.TUTOR);
+
+    expect(getInviteLinkHandler('LEARNING_PATH').redirectTo(context)).toBe('/paths/Ab3dE6gH');
+  });
 });
 
 describe('invite link webhooks', () => {

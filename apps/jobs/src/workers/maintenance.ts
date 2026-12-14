@@ -8,7 +8,7 @@ import { sendInstanceTelemetry } from '@cio/core/services/instance-telemetry';
 import { reconcileCourseRolesToOrgRole } from '@cio/core/services/organization/course-roles';
 import {
   reconcileLearningPathProgress,
-  syncLearningPathMembersProgress
+  runLearningPathProgressSyncJob
 } from '@cio/core/services/learning-path/progress-sync';
 import { pruneDeadLetterJobsOlderThan, reapStuckHlsEncodes, reapStuckMediaJobs } from '@cio/db/queries';
 import { deleteExpiredWebhookEvents, listWebhookIdsWithDueDeliveries } from '@cio/db/queries/webhook';
@@ -23,6 +23,7 @@ import { purgeExpiredDeletedBlocks, pruneLessonRevisions } from '@cio/db/queries
 import { runScormRetention } from '@cio/core/services/activity/retention';
 import {
   JOB_NAMES,
+  LEARNING_PATH_SYNC_RETRY_DELAY_MS,
   QUEUE_NAMES,
   ZAnalyticsDailyRollupPayload,
   ZAssetStorageCleanupPayload,
@@ -39,12 +40,33 @@ import {
   ZScormRetentionPayload,
   createRedisConnection,
   enqueueEmailSend,
+  enqueueLearningPathProgressSync,
   enqueueWebhookDelivery
 } from '@cio/jobs';
 
 import { errorMessage } from '../utils/cancel';
 import { log } from '../utils/logger';
 import { registerWorkerShutdown } from '../utils/shutdown';
+
+/** How long a job waits to enqueue its follow-up before it fails and its own retry takes over. */
+const RETRY_ENQUEUE_DEADLINE_MS = 10_000;
+
+/**
+ * Rejects when `promise` has not settled within `deadlineMs`. The shared producer queues commands
+ * while Redis is unreachable instead of rejecting them, and this worker runs one job at a time.
+ */
+async function withDeadline<T>(promise: Promise<T>, deadlineMs: number, label: string): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${label} timed out after ${deadlineMs}ms`)), deadlineMs);
+  });
+
+  try {
+    return await Promise.race([promise, deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 const connection = createRedisConnection();
 
@@ -159,7 +181,15 @@ const worker = new Worker(
 
     if (job.name === JOB_NAMES.maintenance.learningPathProgressSync) {
       const data = ZLearningPathProgressSyncPayload.parse(job.data ?? {});
-      const result = await syncLearningPathMembersProgress(data);
+      const retryFailedMembers = async (profileIds: string[]) => {
+        log.warn('learning-path-progress-sync-partial', { pathId: data.pathId, failedProfileIds: profileIds });
+        const retryEnqueue = enqueueLearningPathProgressSync(
+          { pathId: data.pathId, profileIds },
+          { delay: LEARNING_PATH_SYNC_RETRY_DELAY_MS }
+        );
+        await withDeadline(retryEnqueue, RETRY_ENQUEUE_DEADLINE_MS, 'learning-path-progress-sync retry enqueue');
+      };
+      const result = await runLearningPathProgressSyncJob(data, retryFailedMembers);
       log.info('learning-path-progress-sync-done', { pathId: data.pathId, ...result });
       return result;
     }

@@ -1,7 +1,7 @@
 ---
 title: Introduction
 description: A REST API for managing your ClassroomIO organization's audience, team, courses, cohorts, and learning paths from your own code.
-last_reviewed: '2026-10-23'
+last_reviewed: '2026-12-13'
 ---
 
 ## Overview
@@ -14,9 +14,21 @@ Base URL:
 https://api.classroomio.com/public-api/v1
 ```
 
+## OpenAPI specification
+
+The machine-readable OpenAPI description of this API, including every learning path endpoint under `/learning-paths`, is published at:
+
+```text
+https://api.cdn.clsrio.com/openapi/public-api/openapi-latest.json
+```
+
+Import it into a client generator, an API tool such as Postman, or an AI agent. It is the same spec the [API reference](/api/reference) is built from.
+
+`https://classroomio.com/docs/openapi.json` is a different file: it describes the documentation site's own page-retrieval endpoints (page JSON, navigation and Markdown copies), not the ClassroomIO product API.
+
 ## Getting started
 
-1. [Generate an API key](/api/authentication#get-your-api-key) in your organization's dashboard, or [authenticate with OAuth](/api/authentication#authenticate-with-oauth-instead) as the ClassroomIO Zapier integration does.
+1. [Generate an API key](/api/authentication#get-your-api-key) in your organization's dashboard, or [authenticate with OAuth](/api/authentication#authenticate-with-oauth-instead) as the ClassroomIO [Zapier integration](https://zapier.com/apps/classroomio/integrations) does.
 2. Send the credential in the `Authorization` header as a Bearer token.
 3. Make your first request from your server, with the key in an environment variable. Never put the key in browser code.
 
@@ -39,14 +51,16 @@ const { data } = await res.json();
 ## Available resources
 
 - **[Organization](/api/reference#audience)**: your audience (students) and your team.
-- **[Courses](/api/reference#courses)**: courses and their settings, sections, lessons, exercises, members, invites, submissions, and certificates.
+- **[Courses](/api/reference#courses)**: courses and their settings, sections, lessons, exercises, members, invites, submissions, certificates, and certificate requests.
 - **[Cohorts](/api/reference#cohorts)**: cohorts and their members, courses, invites, goals, and newsfeed.
-- **[Learning paths](/api/reference#learning-paths)**: learning paths and their settings, courses, members, invite link, and issued certificates (path analytics is under [Analytics](/api/analytics)). Certificate previews, self-enrollment and a learner's own certificate download stay in the app; `GET /enrolled?kind=learning_path` returns the paths the key creator is enrolled in.
+- **[Learning paths](/api/reference#learning-paths)**: learning paths and their settings, courses, members, invite link, and issued certificates (path analytics is under [Analytics](/api/analytics)). Certificate previews, self-enrollment and a learner's own certificate download stay in the app. Like an unpublished course, an unpublished path is hidden from its students: `GET /learning-paths/{pathId}` returns `404` (`LEARNING_PATH_NOT_FOUND`) when the key creator is one of its student members, while org admins and the path's tutors still read it.
+- **[Enrolled](/api/reference#enrolled)**: `GET /enrolled` returns the key creator's own unfinished courses and learning paths, the list on their My Learning page. Unpublished learning paths are left out, and so are courses the creator reaches only through them. Filter with `status`, `kind` and `search`, and order with `sort` (`recent`, `name`, `progress` or `enrolled`) and `order`. It needs the `course:read` scope.
 - **[SCORM](/api/scorm)**: SCORM packages, activities, completion rules and learner results.
 - **[Analytics](/api/analytics)**: Academy, Marketing, and Compliance, plus course, cohort, learning path, and student analytics, queries, dashboard snapshots, and students paging.
 - **[Media](/api/reference#public-api-assets)**: video, document and image uploads for lessons, exercises, courses and the organization.
 - **[Connection](/api/reference#connection)**: identify the organization, connection, and acting admin behind any key or OAuth token with `GET /me`.
 - **[Webhook subscriptions](/api/reference#webhook-subscriptions)**: register instant trigger subscriptions for an OAuth-connected app and preview sample events.
+- **[Webhook deliveries](/api/reference#webhook-deliveries)**: list your webhook delivery log, inspect a delivery, and redeliver an event. See [Webhooks](/developers/webhooks#delivery-log-api).
 
 ## Playing uploaded videos
 

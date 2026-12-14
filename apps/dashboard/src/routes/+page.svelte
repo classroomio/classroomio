@@ -8,6 +8,7 @@
   import { Empty } from '@cio/ui/custom/empty';
   import { SimpleLogoNav } from '@cio/ui/custom/simple-logo-nav';
   import { buildOrgLandingPageProps, normalizeLandingPageSettings } from '$features/org/utils/landing-page';
+  import { toLandingHeroVideo } from '$features/ui/hero-video/utils';
   import { user, profile } from '$lib/utils/store/user';
   import { t } from '$lib/utils/functions/translations';
   import { resolveOrgLandingAuthAction } from '$features/org/utils/org-landing-auth-action';
@@ -51,7 +52,8 @@
       hasMoreCourses: data.hasMoreCourses,
       hasMoreLearningPaths: data.hasMoreLearningPaths,
       authAction,
-      learnerAccount
+      learnerAccount,
+      heroVideo: toLandingHeroVideo(data.heroVideo)
     });
   });
 

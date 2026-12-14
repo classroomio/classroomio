@@ -103,7 +103,7 @@ async function resolveChangelog(kv: ChangelogKvNamespace | null | undefined, now
  * shape of an entry or its source changes. A new entry therefore shows up within about 3 hours. Deleting the KV
  * key helps only Workers whose in-memory copy has already expired, so it is not an instant refresh.
  *
- * Who calls it: `routes/api/changelog/+server.ts` (`?limit=1..30`) for the home page section, the blog page and
+ * Who calls it: the `/blog` page's server load directly, `routes/api/changelog/+server.ts` (`?limit=1..30`) for
  * the dashboard, plus the changelog feed, markdown, `llms.txt` and sitemap routes. The dashboard never calls this
  * endpoint from the browser: its server route `/api/whats-new` fetches `/api/changelog?limit=5` (localhost:5174 in
  * dev, classroomio.com in production) and returns the entries to the sidebar card, which the browser may reuse for

@@ -19,7 +19,16 @@ const mocks = vi.hoisted(() => ({
   selectCourseInviteAcceptBundleByTokenHash: vi.fn(),
   countInviteDistinctPreviewIps: vi.fn(),
   createCourseInviteAudit: vi.fn(),
-  markUserAndProfileEmailVerified: vi.fn()
+  markUserAndProfileEmailVerified: vi.fn(),
+  bindProfileInOrg: vi.fn(),
+  runBindingSideEffects: vi.fn(),
+  buildFulfilledSummary: vi.fn()
+}));
+
+vi.mock('@api/services/organization/invite-binding', () => ({
+  bindProfileInOrg: mocks.bindProfileInOrg,
+  runBindingSideEffects: mocks.runBindingSideEffects,
+  buildFulfilledSummary: mocks.buildFulfilledSummary
 }));
 
 vi.mock('@cio/db/queries/course/invite', () => ({
@@ -117,6 +126,8 @@ describe('enrollInCourse re-join restores grant', () => {
     mocks.getOrganizationMemberIdByOrgAndProfile.mockResolvedValue('org-m-1');
     mocks.ensureComplianceEnrollmentRecordsForProfiles.mockResolvedValue({ createdCount: 0 });
     mocks.invalidateOrgStats.mockResolvedValue(undefined);
+    mocks.bindProfileInOrg.mockResolvedValue({ seatCheck: null });
+    mocks.buildFulfilledSummary.mockResolvedValue({ courses: [], cohorts: [] });
   });
 
   it('existing STUDENT with revoked grant gets a new SELF_ENROLL grant and alreadyJoined', async () => {
@@ -143,29 +154,30 @@ describe('enrollInCourse re-join restores grant', () => {
   });
 
   it('defers the student milestone email until the enrollment commits', async () => {
-    const milestone = { orgId: 'org-1', milestone: 'half' };
+    const bindResult = { seatCheck: { orgId: 'org-1', milestone: 'half' } };
     mocks.getOrganizationMemberIdByOrgAndProfile.mockResolvedValue(null);
     mocks.getGroupMemberByGroupAndProfile.mockResolvedValue(null);
-    mocks.assertStudentCapacityOrThrow.mockResolvedValue(milestone);
+    mocks.bindProfileInOrg.mockResolvedValue(bindResult);
     mocks.addGroupMember.mockResolvedValue([{ id: 'gm-new' }]);
-    mocks.notifyStudentMilestone.mockResolvedValue(undefined);
 
     await enrollInCourse('c-1', { id: 'p-3', email: 'n@test.dev' }, {});
 
-    expect(mocks.assertStudentCapacityOrThrow).toHaveBeenCalledWith('org-1', 1, transactionClient, {
-      deferNotification: true
-    });
-    expect(mocks.notifyStudentMilestone).toHaveBeenCalledWith(milestone);
+    expect(mocks.bindProfileInOrg).toHaveBeenCalledWith(
+      transactionClient,
+      expect.objectContaining({ orgId: 'org-1', profileId: 'p-3', trigger: 'self-enroll' })
+    );
+    expect(mocks.runBindingSideEffects).toHaveBeenCalledWith(bindResult, expect.anything());
   });
 
   it('sends no milestone email when the enrollment rolls back', async () => {
     mocks.getOrganizationMemberIdByOrgAndProfile.mockResolvedValue(null);
     mocks.getGroupMemberByGroupAndProfile.mockResolvedValue(null);
-    mocks.assertStudentCapacityOrThrow.mockResolvedValue({ orgId: 'org-1', milestone: 'reached' });
+    mocks.bindProfileInOrg.mockResolvedValue({ seatCheck: { orgId: 'org-1', milestone: 'reached' } });
     mocks.addGroupMember.mockRejectedValue(new Error('insert failed'));
 
     await expect(enrollInCourse('c-1', { id: 'p-4', email: 'r@test.dev' }, {})).rejects.toThrow('insert failed');
 
+    expect(mocks.runBindingSideEffects).not.toHaveBeenCalled();
     expect(mocks.notifyStudentMilestone).not.toHaveBeenCalled();
   });
 });
@@ -202,6 +214,8 @@ describe('acceptStudentInvite re-join restores grant', () => {
     mocks.countInviteDistinctPreviewIps.mockResolvedValue(0);
     mocks.createCourseInviteAudit.mockResolvedValue(undefined);
     mocks.markUserAndProfileEmailVerified.mockResolvedValue(undefined);
+    mocks.bindProfileInOrg.mockResolvedValue({ seatCheck: null });
+    mocks.buildFulfilledSummary.mockResolvedValue({ courses: [], cohorts: [] });
   });
 
   it('existing STUDENT whose grant was revoked gets an INVITE grant from the inviter, without consuming the invite', async () => {

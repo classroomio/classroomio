@@ -10,6 +10,7 @@ import {
   ZPublicApiCreateCohort,
   ZPublicApiInviteStudentsToCohort,
   ZPublicApiPaginationQuery,
+  ZPublicApiRevokeCohortInvite,
   ZPublicApiSetCohortInviteLinkRevoked,
   ZPublicApiUpdateCohort,
   ZPublicApiUpdateCohortMember
@@ -57,6 +58,10 @@ export const ZInviteStudentsToCohortToolInput = ZPublicApiInviteStudentsToCohort
   cohortId: ZPublicApiCohortParam.shape.cohortId
 });
 
+export const ZRevokeCohortInviteToolInput = ZPublicApiRevokeCohortInvite.extend({
+  cohortId: ZPublicApiCohortParam.shape.cohortId
+});
+
 export const ZAssignStudentsToCohortToolInput = ZPublicApiAssignStudentsToCohort.extend({
   cohortId: ZPublicApiCohortParam.shape.cohortId
 });
@@ -82,6 +87,7 @@ const listCohortCoursesShape = ZListCohortCoursesToolInput.shape as unknown as Z
 const addCohortCourseShape = ZAddCohortCourseToolInput.shape as unknown as ZodRawShapeCompat;
 const removeCohortCourseShape = ZRemoveCohortCourseToolInput.shape as unknown as ZodRawShapeCompat;
 const inviteStudentsToCohortShape = ZInviteStudentsToCohortToolInput.shape as unknown as ZodRawShapeCompat;
+const revokeCohortInviteShape = ZRevokeCohortInviteToolInput.shape as unknown as ZodRawShapeCompat;
 const assignStudentsToCohortShape = ZAssignStudentsToCohortToolInput.shape as unknown as ZodRawShapeCompat;
 const cohortInviteLinkShape = ZCohortInviteLinkToolInput.shape as unknown as ZodRawShapeCompat;
 const setCohortInviteLinkRevokedShape = ZSetCohortInviteLinkRevokedToolInput.shape as unknown as ZodRawShapeCompat;
@@ -144,7 +150,7 @@ export function registerCohortTools(server: McpServer, apiClient: ClassroomIoApi
 
   server.tool(
     'list_cohort_members',
-    `List the members of a cohort; ${COHORT_MEMBER_RULE}.`,
+    `List a cohort's members, then people invited who have not joined (cohort team only); ${COHORT_MEMBER_RULE}.`,
     listCohortMembersShape,
     READ_ONLY,
     async (args) => {
@@ -156,7 +162,7 @@ export function registerCohortTools(server: McpServer, apiClient: ClassroomIoApi
 
   server.tool(
     'add_cohort_members',
-    `Add people to a cohort directly, each with a role and no invitation email (invite_students_to_cohort sends one); ${COHORT_TEAM_RULE}. Returns { added, errors }; retrying is safe.`,
+    `Add people to a cohort, each with a role; ${COHORT_TEAM_RULE}. Tutors and students who already joined the organization are added directly; any other student is sent an organization invite carrying the cohort and joins on accepting. A student entry for an admin or tutor fails with STAFF_CANNOT_ENROLL. Returns { added, invited, errors }, and retrying is safe because existing members fail with code MEMBER_ALREADY_IN_COHORT and repeated invites report already_invited.`,
     addCohortMembersShape,
     WRITE,
     async (args) => {
@@ -245,6 +251,18 @@ export function registerCohortTools(server: McpServer, apiClient: ClassroomIoApi
     async (args) => {
       const { cohortId, ...payload } = ZInviteStudentsToCohortToolInput.parse(args);
       const result = await apiClient.inviteStudentsToCohort(cohortId, payload);
+      return jsonContent(result);
+    }
+  );
+
+  server.tool(
+    'revoke_cohort_invite',
+    `Remove a cohort from a pending student's organization invite, like the dashboard's Remove from invitation action; ${COHORT_TEAM_RULE}. The invite keeps its other courses and cohorts and is revoked only when nothing is left on it. Cannot be undone.`,
+    revokeCohortInviteShape,
+    DESTRUCTIVE,
+    async (args) => {
+      const { cohortId, ...payload } = ZRevokeCohortInviteToolInput.parse(args);
+      const result = await apiClient.revokeCohortInvite(cohortId, payload);
       return jsonContent(result);
     }
   );

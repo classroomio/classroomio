@@ -456,6 +456,41 @@
       "when": 1796808244568,
       "tag": "0064_learning_path_is_private",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1796892186327,
+      "tag": "0065_learning_path_scope_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1796918399364,
+      "tag": "0066_learning_path_display_order",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1797014906872,
+      "tag": "0067_course_completion_waived_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1797073300265,
+      "tag": "0068_strip_block_video_thumbnail",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1797089172134,
+      "tag": "0069_course_certificate_request",
+      "breakpoints": true
     }
   ]
 }

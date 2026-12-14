@@ -71,7 +71,11 @@
       "reward_description": "Beskrivelse af belønning",
       "placeholder_reward": "f.eks. 1-til-1 mentorsession, merchandise eller eksklusiv adgang til fællesskabet"
     },
-    "dismiss": "Luk"
+    "dismiss": "Luk",
+    "rate_limited": {
+      "title": "For mange anmodninger",
+      "description": "Vent {seconds} sekunder, og prøv derefter igen."
+    }
   },
   "validations": {
     "generic": {
@@ -350,7 +354,8 @@
         "label": "Upload billede",
         "fetch_error": "Fejl ved hentning af billeder fra Unsplash",
         "upload_failed": "Kunne ikke uploade billede. Prøv venligst igen.",
-        "courses_reorder_failed": "Kunne ikke opdatere kursusrækkefølgen. Prøv igen."
+        "courses_reorder_failed": "Kunne ikke opdatere kursusrækkefølgen. Prøv igen.",
+        "learning_paths_reorder_failed": "Kunne ikke opdatere rækkefølgen af læringsforløb. Prøv igen."
       }
     },
     "team_members": {
@@ -601,7 +606,8 @@
       "learner_reset_failed": "Kunne ikke nulstille forsøg",
       "courses_created": "SCORM-kursuskladder oprettet",
       "courses_create_failed": "Kunne ikke oprette kurser ud fra pakker"
-    }
+    },
+    "course_fetch_failed": "Kunne ikke hente kursus"
   },
   "explore": {
     "heading": "Udforsk",
@@ -621,8 +627,11 @@
     "paths_browse_empty_title": "Ingen læringsstier endnu",
     "paths_browse_empty_description": "Læringsstier, der oprettes i denne organisation, vises her.",
     "paths_all_enrolled_title": "Du er tilmeldt alle stier",
-    "paths_all_enrolled_description": "Du har tilmeldt dig alle offentliggjorte læringsstier. Fortsæt med at lære fra Min læring.",
-    "paths_all_enrolled_action": "Gå til Min læring"
+    "paths_all_enrolled_description": "Du har tilmeldt dig alle offentliggjorte læringsstier. Find dem i Min læring, eller under Certifikater når de er fuldført.",
+    "paths_all_enrolled_description_no_certificates": "Du har tilmeldt dig alle offentliggjorte læringsstier. Find dem, du er i gang med, i Min læring.",
+    "paths_all_enrolled_action": "Gå til Min læring",
+    "paths_load_error_title": "Læringsforløb kunne ikke indlæses",
+    "paths_load_error_description": "Noget gik galt under indlæsningen af læringsforløb."
   },
   "exercises": {
     "heading": "Øvelser",
@@ -655,18 +664,11 @@
   },
   "my_learning": {
     "heading": "Min Læring",
-    "progress": "I gang",
-    "complete": "Komplet",
     "search": "Søg efter kurser",
-    "not_in_progress": "Intet kursus i gang",
-    "any_progress": "Ethvert kursus, du starter, vil blive vist her",
-    "not_completed": "Intet kursus gennemført",
-    "any_course": "Ethvert kursus, du gennemfører, vil blive vist her",
-    "find_courses": "Find kurser",
     "pending_invites": {
-      "title": "Du har afventende kursusinvitationer",
       "description": "Accepter dem for at begynde at lære.",
-      "review": "Gennemse invitationer"
+      "review": "Gennemse invitationer",
+      "title": "Du har afventende invitationer"
     }
   },
   "certificates": {
@@ -709,8 +711,7 @@
     "enterprise_required": "Denne funktion kræver en Enterprise-plan.",
     "public_api_required": "Opgrader til Early Adopter eller Enterprise for at få adgang til det offentlige API.",
     "unlock_field": "Opgrader for at låse denne indstilling op",
-    "webhooks_required": "Opgrader til Early Adopter eller Enterprise for at bruge webhooks.",
-    "zapier_required": "Zapier kræver Early Adopter- eller Enterprise-abonnementet."
+    "webhooks_required": "Opgrader til Early Adopter eller Enterprise for at bruge webhooks."
   },
   "student_progress": {
     "courses": "Kurser",
@@ -777,7 +778,8 @@
       "revoke": "Tilbagekald afventende invitation",
       "resend_snackbar_success": "Invitationsmail sendt",
       "resend_snackbar_email_failed": "Invitationen blev fornyet, men e-mailen kunne ikke sendes",
-      "revoke_snackbar_success": "Afventende invitation tilbagekaldt"
+      "revoke_snackbar_success": "Afventende invitation tilbagekaldt",
+      "revoke_course_snackbar_success": "Adgang til kurset er fjernet"
     },
     "assign": {
       "title": "Tildel til kurser",
@@ -838,7 +840,9 @@
         "duplicate_in_file": "Duplikat i filen",
         "over_seat_limit": "Ingen pladser tilbage",
         "missing_email": "Ingen e-mail",
-        "is_staff": "Personal, ikke en studerende"
+        "is_staff": "Personal, ikke en studerende",
+        "archived": "Arkiveret medlem",
+        "already_invited": "Allerede inviteret"
       },
       "submit_count": "Importer {count} studerende",
       "result_heading": "{count} studerende importeret",
@@ -1318,7 +1322,8 @@
           "members_only": "Kun medlemmer af denne organisation kan tilmelde sig. Bed en administrator om en invitation.",
           "invite_restricted_email": "Denne invitation blev sendt til {inviteEmail}, men du er logget ind som {currentEmail}. Log ud, og fortsæt med den inviterede e-mailadresse.",
           "invite_restricted": "Denne invitation er begrænset til en anden konto. Log ud, og fortsæt med den inviterede konto.",
-          "switch_account": "Log ud og skift konto"
+          "switch_account": "Log ud og skift konto",
+          "invite_replaced": "Denne invitation blev erstattet. Tjek din seneste e-mail."
         },
         "pricing_section": {
           "free": "Gratis",
@@ -1395,10 +1400,8 @@
           "header_form": {
             "title": "Titel",
             "description": "Beskrivelse",
-            "short_video": "Kort video",
             "replace_cover": "Udskift forsidebillede",
             "replace": "Udskift",
-            "helper": "Indtast et link til en youtube-video",
             "remove": "Fjern",
             "no_cover": "Intet forsidebillede indstillet"
           },
@@ -1446,8 +1449,6 @@
         "unlocked_certificate": "Tillykke! 🎉 dit certifikat er klar",
         "unlocked_certificate_subtitle": "Du har gennemført dette kursus, og din dedikation er tydelig. Download certifikat og del med dit netværk som et bevis på dine nyerhvervede færdigheder",
         "locked_certificate": "Certifikater ikke tilgængelige",
-        "instructor_unlock": "Din instruktør skal låse dit certifikat op.",
-        "contact_instructor": "Hvis du har brug for dit certifikat, skal du kontakte din instruktør.",
         "download_certificate": "Download certifikat",
         "complete_to_download_title": "Kurset ikke afsluttet 😔",
         "complete_to_download_subtitle": "Dit certifikat vil være tilgængeligt, når du har gennemført alle lektioner og øvelser i dette kursus",
@@ -1519,7 +1520,28 @@
         },
         "revoked_title": "Certifikat tilbagekaldt",
         "revoked_message": "{org} har tilbagekaldt dette certifikat. Det kan ikke længere downloades, og dets offentlige side viser det som tilbagekaldt.",
-        "expired_message": "Dette certifikat er udløbet. Du kan stadig downloade det. Gennemfør fornyelsen for at få et nyt certifikat med en ny kode."
+        "expired_message": "Dette certifikat er udløbet. Du kan stadig downloade det. Gennemfør fornyelsen for at få et nyt certifikat med en ny kode.",
+        "request_description": "Certifikatet for dette kursus er ikke tilgængeligt endnu. Anmod om det, så giver vi din underviser besked.",
+        "request_button": "Anmod om certifikat",
+        "requested_button": "Anmodet",
+        "requested_description": "Du har anmodet om dette certifikat. Din underviser har fået besked.",
+        "request_success": "Certifikat anmodet. Din underviser har fået besked.",
+        "request_error": "Kunne ikke anmode om certifikatet. Prøv igen.",
+        "requests_load_error": "Kunne ikke indlæse certifikatanmodninger.",
+        "requests": {
+          "title": "Certifikatanmodninger",
+          "description": "Studerende, der bad om dette kursus' certifikat, mens det ikke var tilgængeligt.",
+          "view": "Se anmodninger",
+          "count": "{count} certifikatanmodninger",
+          "empty": "Ingen studerende har anmodet om et certifikat endnu.",
+          "reason_plan": "Gratisplan",
+          "reason_disabled": "Certifikater slået fra",
+          "columns": {
+            "student": "Studerende",
+            "reason": "Årsag",
+            "requested": "Anmodet"
+          }
+        }
       },
       "people": {
         "title": "Mennesker",
@@ -1692,6 +1714,15 @@
             "custom": "Brugerdefineret"
           },
           "student_limit_reached": "Du har nået din plans elevgrænse. Opgrader for at invitere flere elever.",
+          "revoke_course_access": "Fjern adgang til dette kursus",
+          "outcomes": {
+            "title": "Resultater",
+            "enrolled": "Tilføjet til kurset",
+            "already_enrolled": "Er allerede på dette kursus",
+            "invited": "Inviteret",
+            "archived": "Arkiveret medlem",
+            "not_found": "Ingen matchende medlem"
+          },
           "members_added": "{count, plural, one {# medlem tilføjet} other {# medlemmer tilføjet}}",
           "path_only_notice_title": "Kursister tilmelder sig via et læringsforløb",
           "path_only_notice_description": "Dette kursus kan kun tilmeldes via et læringsforløb, så kursister kan ikke inviteres her. Du kan stadig invitere undervisere nedenfor. For at give kursister adgang skal du tildele det læringsforløb, der indeholder kurset — eller slå 'Tilmeld kun via læringsforløb' fra i kursusindstillingerne."
@@ -1720,11 +1751,15 @@
           "progress": "Fremskridt",
           "in_progress": "I gang",
           "completed": "Afsluttet",
+          "joined": "Tilmeldt",
+          "invited": "Inviteret",
           "certificate": "Certifikat",
           "earned": "Optjent",
           "not_earned": "Ikke tjent",
           "no_login_since": "Intet login siden",
-          "joined_within": "Tiltrådte indenfor"
+          "joined_within": "Tiltrådte indenfor",
+          "status": "Status",
+          "all_statuses": "Alle"
         },
         "source": "Kilde",
         "source_filter_all": "Alle kilder",
@@ -2846,7 +2881,16 @@
               "alt_placeholder": "Beskriv billedet for elever, der bruger hjælpemidler",
               "fit": "Passe",
               "fit_cover": "Fylde",
-              "fit_contain": "Passe"
+              "fit_contain": "Passe",
+              "fit_natural": "Original størrelse",
+              "enlarge": "Klik for at forstørre",
+              "lightbox": {
+                "close": "Luk",
+                "zoom_in": "Zoom ind",
+                "zoom_out": "Zoom ud",
+                "previous": "Forrige billede",
+                "next": "Næste billede"
+              }
             },
             "html": {
               "dialog_title": "Tilføj HTML",
@@ -3085,7 +3129,8 @@
                 "body_2": "Beskriv, hvad der sker i dette trin af processen.",
                 "heading_3": "Brug det i praksis",
                 "body_3": "Vis, hvordan deltagerne anvender det, de lige har set."
-              }
+              },
+              "step_count": "Trin {current} af {total}"
             },
             "all_blocks": "Alle blokke",
             "search_blocks": "Søg i blokke",
@@ -3330,6 +3375,9 @@
           "teacher_summary": "{required} påkrævede · {optional} valgfrie"
         },
         "content_progression_locked_description_activity": "Denne pakke låses op, når du er færdig med det forrige obligatoriske element i kurset.",
+        "content_path_locked_title": "Fuldfør det forrige kursus først",
+        "content_path_locked_description": "Dette kursus låses op, når du har gjort kurserne før det i “{path}” færdige.",
+        "content_path_locked_description_named": "Gør “{title}” i “{path}” færdigt først. Dette kursus låses op, når du har gjort alle kurser før det færdige.",
         "activities": {
           "not_available_title": "Pakken er endnu ikke tilgængelig",
           "not_available_description": "Denne SCORM-pakke er stadig under opsætning. Tjek venligst igen snart.",
@@ -3813,7 +3861,17 @@
       "compliance": {
         "title": "Overholdelse",
         "due_date": "Forfalder",
-        "valid_until": "Gælder indtil kl"
+        "valid_until": "Gælder indtil kl",
+        "line": {
+          "due": "Frist {date}",
+          "valid_until": "Gyldig til {date}",
+          "days_left": "{count, plural, one {# dag tilbage} other {# dage tilbage}}",
+          "was_due": "Havde frist {date}",
+          "grace_ends": "henstand slutter {date}",
+          "overdue_since": "Forfalden siden {date}",
+          "waived": "Fritaget",
+          "waived_was_due": "Fritaget · havde frist {date}"
+        }
       },
       "progress": {
         "title": "Dine fremskridt",
@@ -3827,7 +3885,17 @@
         "previous": "Forrige",
         "next": "Næste"
       },
-      "back_to_path": "Tilbage til stien"
+      "back_to_path": "Tilbage til stien",
+      "back_to_cohort": "Tilbage til kohorte",
+      "identity": {
+        "label": "Kursus",
+        "lessons": "{count, plural, one {# lektion} other {# lektioner}}",
+        "exercises": "{count, plural, one {# øvelse} other {# øvelser}}",
+        "activities": "{count, plural, one {# aktivitet} other {# aktiviteter}}",
+        "back_to_list": "Alle kurser",
+        "switch": "Skift kursus",
+        "search": "Find et kursus"
+      }
     },
     "navItems": {
       "nav_news_feed": "Nyhedsfeed",
@@ -3956,6 +4024,12 @@
       "header": "Kursus ikke fundet",
       "body": "Det kursus, du leder efter, findes ikke eller er muligvis blevet slettet.",
       "button": "Gå til forsiden"
+    },
+    "load_failed": {
+      "header": "Kunne ikke indlæse dette kursus",
+      "body": "Noget gik galt under indlæsningen af dette kursus. Prøv igen.",
+      "rate_limited_body": "Der blev sendt for mange anmodninger på kort tid. Du kan prøve igen, når ventetiden er forbi.",
+      "retry": "Prøv igen"
     }
   },
   "courses": {
@@ -4450,8 +4524,6 @@
     "analytics": "Analyse",
     "compliance": "Overholdelse",
     "cohorts": "Kohorter",
-    "exit_course": "Forlad dette kursus",
-    "exit_cohort": "Forlad denne kohorte",
     "upgrade_now": "Opgrader nu",
     "upgrade_label": "Opgrader",
     "upgrade_count": "{studentCount}/{studentLimit}",
@@ -4641,6 +4713,7 @@
       "slot_middle": "Midten",
       "slot_end": "Slut",
       "none_generated_warning": "Der er endnu ikke genereret miniaturebilleder. Prøv at genskabe eller uploade et brugerdefineret billede.",
+      "none_generated_upload_only": "Miniaturer genereres kun for uploadede videoer. Upload i stedet et brugerdefineret billede.",
       "upload_custom": "Upload tilpasset miniaturebillede",
       "custom_selected_hint": "Tilpasset upload vil blive gemt, når du gemmer dit valg.",
       "custom_preview_alt": "Forhåndsvisning af tilpasset miniaturebillede",
@@ -4940,7 +5013,9 @@
           "links": "Links",
           "links_desc": "Valgfri blok af eksterne links (hjælpecenter, fællesskab, webinarer) vist efter kurser.",
           "courses": "Kurser",
-          "courses_desc": "Træk for at indstille rækkefølgen af ​​offentliggjorte kurser på landingssiden."
+          "courses_desc": "Træk for at indstille rækkefølgen af ​​offentliggjorte kurser på landingssiden.",
+          "learning_paths": "Læringsforløb",
+          "learning_paths_desc": "Vælg op til fire publicerede læringsforløb, der vises først på landingssiden, og træk for at bestemme rækkefølgen. Resten følger, nyeste først."
         },
         "links": {
           "toggle": "Vis linksafsnittet",
@@ -4990,6 +5065,17 @@
           "search_placeholder": "Søg efter kurser...",
           "featured_toggle": "Vis fremhævet kursus",
           "featured_toggle_desc": "Fremhæver dit første kursus i en stor blok. Slå fra for i stedet at vise det sammen med dine andre kurser."
+        },
+        "learning_paths": {
+          "drag_hint": "Træk for at ændre rækkefølgen af de læringsforløb, der vises på din landingsside.",
+          "empty": "Ingen læringsforløb valgt. Dine nyeste publicerede læringsforløb vises.",
+          "load_failed": "Kunne ikke indlæse læringsforløb.",
+          "add_button": "Tilføj",
+          "popover_title": "Vælg læringsforløb",
+          "popover_empty": "Ingen publicerede læringsforløb tilgængelige.",
+          "search_no_results": "Ingen læringsforløb matcher din søgning.",
+          "search_placeholder": "Søg i læringsforløb...",
+          "remove": "Fjern {name}"
         }
       },
       "content": {
@@ -5487,7 +5573,7 @@
         "newsfeedPost": "Kursus nyhedsfeed indlæg"
       },
       "descriptions": {
-        "studentCourseInvite": "Sendes, når du inviterer nogen til et kursus.",
+        "studentCourseInvite": "Sendes ikke længere; e-mailinvitationer bruger Organisation invitation.",
         "studentOrgInvite": "Sendes, når du inviterer nogen til din organisation.",
         "studentCourseWelcome": "Sendes når en elev får adgang til et kursus.",
         "studentCohortWelcome": "Sendes når en elev får adgang til en kohorte.",
@@ -5970,22 +6056,32 @@
       "join_failed": "Kunne ikke deltage i organisationen",
       "joined": "Tilsluttet organisation"
     },
-    "course": {
+    "invitations": {
       "modal": {
-        "title": "Du er blevet inviteret til et kursus",
-        "description": "Accepter en invitation for at tilføje kurset til din læring.",
-        "accept": "Accepter",
-        "later": "Senere"
+        "title": "Du er blevet inviteret",
+        "description": "Bliv medlem af et akademi for at acceptere dets kurser og kohorter."
       },
+      "join_org": "Bliv medlem af {orgName}",
+      "joined_button": "Medlem",
+      "later": "Senere",
+      "pending_courses": "Du er blevet inviteret til kurser hos {orgName}.",
+      "courses_count": "{count, plural, one {# kursus} other {# kurser}}",
+      "untitled_course": "Unavngivet kursus",
+      "joined_title": "Du er med! Start med at lære:",
       "messages": {
-        "joined": "Du er tilmeldt kurset.",
-        "join_failed": "Invitationen kunne ikke accepteres. Prøv igen."
-      }
+        "joined": "Du er blevet medlem af akademiet.",
+        "join_failed": "Kunne ikke blive medlem af akademiet. Prøv igen.",
+        "refresh_failed": "Du er blevet medlem, men siden kunne ikke opdateres. Genindlæs for at se dit nye akademi."
+      },
+      "invitation_team": "Du er blevet inviteret til {orgName} som {role}.",
+      "verify_to_accept": "Bekræft din e-mailadresse for at acceptere denne invitation.",
+      "send_verification": "Send bekræftelses-e-mail",
+      "verification_sent": "Bekræftelsesmail sendt",
+      "untitled_cohort": "Unavngivet kohorte"
     }
   },
   "automation": {
     "title": "Automatisering",
-    "subtitle": "Forbind MCP-klienter nu, med Zapier og den offentlige API, der følger på det samme nøglesystem med organisationsomfang.",
     "coming_soon": "Kommer snart",
     "read_docs": "Læs dokumentation",
     "mcp": {
@@ -6089,589 +6185,14 @@
         "title": "Zapier er tilgængelig på ClassroomIO Cloud",
         "description": "På en selvhostet installation kan du bruge Webhooks med Zapier's Webhooks by Zapier-udløser og API-nøgler til handlinger."
       },
-      "catalog": {
-        "categories": {
-          "all": "Alle",
-          "crm": "CRM",
-          "marketing": "Marketing",
-          "communication": "Kommunikation",
-          "customer-support": "Kundesupport",
-          "sales": "Salg",
-          "productivity": "Produktivitet",
-          "forms": "Formularer og undersøgelser",
-          "analytics": "Analyse",
-          "community": "Fællesskab"
-        }
-      },
-      "app_sheet": {
-        "title": "ClassroomIO + {app}",
-        "create_zap": "Opret en {app}-Zap"
-      },
-      "catalog_triggers": {
-        "new_course_enrollment": {
-          "label": "Ny kurstilmelding"
-        },
-        "course_member_removed": {
-          "label": "Studerende fjernet fra kursus"
-        },
-        "course_completed": {
-          "label": "Kursus fuldført"
-        },
-        "new_certificate": {
-          "label": "Nyt certifikat"
-        },
-        "new_submission": {
-          "label": "Ny opgaveaflevering"
-        },
-        "submission_status_changed": {
-          "label": "Afleveringsstatus ændret"
-        },
-        "lesson_completed": {
-          "label": "Lektion fuldført"
-        },
-        "course_invite_accepted": {
-          "label": "Kursusinvitation accepteret"
-        },
-        "new_payment_request": {
-          "label": "Ny betalingsanmodning"
-        },
-        "new_organization_member": {
-          "label": "Nyt organisationsmedlem"
-        },
-        "compliance_status_changed": {
-          "label": "Overholdelsesstatus ændret"
-        },
-        "course_published": {
-          "label": "Kursus udgivet"
-        },
-        "live_session_scheduled": {
-          "label": "Live-session planlagt"
-        },
-        "new_cohort_member": {
-          "label": "Nyt holdmedlem"
-        }
-      },
-      "catalog_actions": {
-        "enroll_student": {
-          "label": "Tilmeld studerende til kursus"
-        },
-        "add_student": {
-          "label": "Føj studerende til organisation"
-        },
-        "update_student": {
-          "label": "Opdater studerende"
-        },
-        "remove_student": {
-          "label": "Fjern studerende fra organisation"
-        },
-        "remove_course_member": {
-          "label": "Fjern studerende fra kursus"
-        },
-        "send_course_invite": {
-          "label": "Send kursusinvitation"
-        },
-        "revoke_course_invite": {
-          "label": "Tilbagekald kursusinvitation"
-        },
-        "reset_course_progress": {
-          "label": "Nulstil studerendes kursusfremskridt"
-        },
-        "mark_lesson_complete": {
-          "label": "Marker lektion som fuldført"
-        },
-        "add_cohort_member": {
-          "label": "Føj studerende til hold"
-        },
-        "post_cohort_announcement": {
-          "label": "Slå op i holdets feed"
-        }
-      },
-      "apps": {
-        "hubspot": {
-          "description": "CRM- og kundeplatform"
-        },
-        "salesforce": {
-          "description": "CRM til salgs- og serviceteams"
-        },
-        "mailchimp": {
-          "description": "E-mailmarketing og målgrupper"
-        },
-        "customerio": {
-          "description": "Besked- og livscykluskampagner"
-        },
-        "slack": {
-          "description": "Teamkommunikation og samarbejde"
-        },
-        "teams": {
-          "description": "Chat og kanaler til din organisation"
-        },
-        "google_meet": {
-          "description": "Videomøder i Google Workspace"
-        },
-        "zoom": {
-          "description": "Videomøder og webinarer"
-        },
-        "zendesk": {
-          "description": "Kundesupport og sagsstyring"
-        },
-        "intercom": {
-          "description": "Kundebeskedplatform"
-        },
-        "calendly": {
-          "description": "Planlægnings- og bookinglinks"
-        },
-        "calcom": {
-          "description": "Open source-planlægning og bookinglinks"
-        },
-        "sheets": {
-          "description": "Regneark og datastyring"
-        },
-        "notion": {
-          "description": "Dokumenter, wikier og projektnoter"
-        },
-        "confluence": {
-          "description": "Dokumenter og wikier til tekniske teams"
-        },
-        "typeform": {
-          "description": "Formularer og undersøgelser"
-        },
-        "jotform": {
-          "description": "Formularer og undersøgelser"
-        },
-        "pendo": {
-          "description": "Digital implementering og produktforbrug"
-        },
-        "mixpanel": {
-          "description": "Produktanalyse og tragte"
-        },
-        "circle": {
-          "description": "Fællesskabsrum og diskussion"
-        }
-      },
-      "directory": {
-        "title": "App Directory",
-        "subtitle": "Gennemse de apps, du kan oprette forbindelse til ClassroomIO gennem Zapier.",
-        "create_zap": "Opret en Zap i Zapier",
-        "back": "Tilbage til Zaps",
-        "search_placeholder": "Søg i apps...",
-        "filters_title": "Filtre",
-        "categories": "Kategorier",
-        "all_apps": "Alle apps",
-        "count": {
-          "all": "{count} apps",
-          "one": "1 app",
-          "all_matching": "{count} apps matcher \"{query}\"",
-          "one_matching": "1 app matcher \"{query}\""
-        },
-        "empty": {
-          "title": "Ingen apps matcher din søgning",
-          "description": "Prøv et andet navn, eller gennemse hver app Zapier forbinder ClassroomIO med.",
-          "search_zapier": "Søg i Zapier"
-        },
-        "end": {
-          "title": "Det er hver eneste app, vi har valgt",
-          "description": "Zapier forbinder ClassroomIO med tusinder andre.",
-          "cta": "Fortsæt i Zapier"
-        }
-      },
       "page_title": "Zaps",
       "zaps_empty": {
         "title": "Zapier er ikke forbundet endnu"
       },
-      "invite": {
-        "title": "Forbind ClassroomIO til Zapier",
-        "description": "Zapier har brug for, at du accepterer ClassroomIO-invitationen én gang, før du kan bygge Zaps.",
-        "step_1_title": "Accepter ClassroomIO-invitationen på Zapier",
-        "step_1_description": "Zapier beder dig om at acceptere én gang. Derefter vises ClassroomIO på din Zapier-konto.",
-        "step_1_button": "Åbn invitationen på Zapier",
-        "step_2_title": "Fortsæt til din Zap",
-        "step_2_description": "Din Zap åbner i en ny fane. Intet kører, før du tænder den.",
-        "step_2_button": "Fortsæt til Zapier",
-        "already_accepted": "Jeg har allerede accepteret",
-        "note": "ClassroomIO er kun for invitationer på Zapier indtil videre. Accepter invitationen én gang, før du bygger din første Zap.",
-        "step_done": "Færdig"
-      },
-      "recipes": {
-        "tabs_out": "Fra ClassroomIO",
-        "tabs_in": "Ind i ClassroomIO",
-        "sentence_out": "Når {trigger} i ClassroomIO, {action} i {app}.",
-        "sentence_in": "Når {trigger} i {app}, {action} i ClassroomIO.",
-        "hubspot_deal_stage_enroll": {
-          "title": "Tilmeld nye kunder til onboarding, når en aftale når et stadie"
-        },
-        "hubspot_list_enroll": {
-          "title": "Tilmeld kontakter, når de tilmelder sig en HubSpot-liste"
-        },
-        "hubspot_form_invite": {
-          "title": "Inviter formulartilmeldinger til et kursus"
-        },
-        "hubspot_completed_contact": {
-          "title": "Opdater kontakten, når de gennemfører et kursus"
-        },
-        "hubspot_certificate_list": {
-          "title": "Tilføj certificerede elever til en HubSpot-liste"
-        },
-        "hubspot_compliance_task": {
-          "title": "Opret en opfølgende opgave, når træningen er forsinket"
-        },
-        "salesforce_certificate_record": {
-          "title": "Registrer hvert certifikat i Salesforce"
-        },
-        "salesforce_completed_contact": {
-          "title": "Opdater kontakten, når de gennemfører et kursus"
-        },
-        "salesforce_payment_lead": {
-          "title": "Opret et kundeemne for hver betalingsanmodning"
-        },
-        "salesforce_contact_enroll": {
-          "title": "Tilmeld nye kontakter i onboarding"
-        },
-        "salesforce_opportunity_enroll": {
-          "title": "Tilmeld kunder, når en mulighed lukkes"
-        },
-        "mailchimp_enrollment_subscriber": {
-          "title": "Tilføj nye tilmeldinger til et publikum"
-        },
-        "mailchimp_completed_tag": {
-          "title": "Tag abonnenter, der gennemfører et kursus"
-        },
-        "mailchimp_removed_untag": {
-          "title": "Fjern kursusmærket, når en elev forlader"
-        },
-        "mailchimp_subscriber_student": {
-          "title": "Tilføj nye abonnenter som studerende"
-        },
-        "mailchimp_tag_enroll": {
-          "title": "Tilmeld abonnenter, når de får et tag"
-        },
-        "customerio_completed_event": {
-          "title": "Send kursusafslutninger som begivenheder"
-        },
-        "customerio_enrollment_person": {
-          "title": "Opret eller opdater personen, når vedkommende tilmelder sig"
-        },
-        "customerio_certificate_event": {
-          "title": "Send certifikater som begivenheder"
-        },
-        "customerio_compliance_event": {
-          "title": "Start påmindelseskampagner, når træningen er forsinket"
-        },
-        "customerio_lesson_event": {
-          "title": "Send lektionsforløb som begivenheder"
-        },
-        "slack_completed_channel": {
-          "title": "Send til en kanal, når et kursus er afsluttet"
-        },
-        "slack_submission_dm": {
-          "title": "Send besked til vejlederen, når en elev afleverer en øvelse"
-        },
-        "slack_payment_channel": {
-          "title": "Underret teamet om betalingsanmodninger"
-        },
-        "slack_compliance_channel": {
-          "title": "Marker forsinket træning i en kanal"
-        },
-        "slack_certificate_channel": {
-          "title": "Fejr nye certifikater"
-        },
-        "slack_member_enroll": {
-          "title": "Tilmeld nye arbejdsområdemedlemmer til onboarding"
-        },
-        "teams_completed_channel": {
-          "title": "Send til en kanal, når et kursus er afsluttet"
-        },
-        "teams_submission_chat": {
-          "title": "Send besked til vejlederen, når en elev afleverer en øvelse"
-        },
-        "teams_compliance_channel": {
-          "title": "Marker forsinket træning i en kanal"
-        },
-        "teams_session_channel": {
-          "title": "Annoncer livesessioner på en kanal"
-        },
-        "teams_member_enroll": {
-          "title": "Tilmeld nye teammedlemmer til onboarding"
-        },
-        "meet_session_meeting": {
-          "title": "Opret et Meet for hver livesession"
-        },
-        "meet_completed_meeting": {
-          "title": "Book et anmeldelsesopkald, når et kursus er afsluttet"
-        },
-        "zoom_enrollment_registrant": {
-          "title": "Tilmeld nye studerende til et webinar"
-        },
-        "zoom_cohort_registrant": {
-          "title": "Tilmeld årgangmedlemmer til kickoff-mødet"
-        },
-        "zoom_session_meeting": {
-          "title": "Opret et Zoom-møde for hver livesession"
-        },
-        "zoom_registrant_enroll": {
-          "title": "Tilmeld webinarregistranter i forberedelsesmateriale"
-        },
-        "zoom_joiner_lesson": {
-          "title": "Marker den levende lektion som afsluttet, når en elev deltager"
-        },
-        "zendesk_tag_enroll": {
-          "title": "Tilmeld en kunde, når en agent mærker deres billet"
-        },
-        "zendesk_compliance_ticket": {
-          "title": "Åbn en billet, når træningen er forsinket"
-        },
-        "zendesk_payment_ticket": {
-          "title": "Åbn en billet for hver betalingsanmodning"
-        },
-        "zendesk_completed_user": {
-          "title": "Registrer gennemført træning på Zendesk-brugeren"
-        },
-        "zendesk_user_enroll": {
-          "title": "Tilmeld nye Zendesk-brugere i et kom-i-gang-kursus"
-        },
-        "intercom_completed_message": {
-          "title": "Send besked til brugere, når de gennemfører et kursus"
-        },
-        "intercom_completed_tag": {
-          "title": "Tag brugere, der afslutter onboarding"
-        },
-        "intercom_lesson_event": {
-          "title": "Send lektionsforløb som begivenheder"
-        },
-        "intercom_user_enroll": {
-          "title": "Tilmeld nye brugere til onboarding"
-        },
-        "intercom_tag_enroll": {
-          "title": "Tilmeld brugere, når de er tagget"
-        },
-        "calendly_booking_enroll": {
-          "title": "Tilmeld inviterede i forberedelsesmateriale, når de booker"
-        },
-        "calendly_noshow_invite": {
-          "title": "Send et kursus i eget tempo til no-shows"
-        },
-        "calendly_form_student": {
-          "title": "Tilføj routingformularemner som elever"
-        },
-        "calendly_cancel_remove": {
-          "title": "Fjern forberedelseskurset, når en reservation aflyses"
-        },
-        "calcom_booking_enroll": {
-          "title": "Tilmeld deltagere i forberedelsesmateriale, når de booker"
-        },
-        "calcom_cancel_remove": {
-          "title": "Fjern forberedelseskurset, når en reservation aflyses"
-        },
-        "calcom_meeting_invite": {
-          "title": "Send opfølgningskurset efter opkaldet"
-        },
-        "sheets_completed_row": {
-          "title": "Log afslutninger i et ark"
-        },
-        "sheets_certificate_row": {
-          "title": "Før et certifikatregister"
-        },
-        "sheets_compliance_row": {
-          "title": "Log overholdelsesændringer"
-        },
-        "sheets_payment_row": {
-          "title": "Spor betalingsanmodninger"
-        },
-        "sheets_row_enroll": {
-          "title": "Tilmeld alle, der er føjet til et ark"
-        },
-        "sheets_row_cohort": {
-          "title": "Føj alle i et ark til en kohorte"
-        },
-        "notion_completed_item": {
-          "title": "Spor fuldførelser i en database"
-        },
-        "notion_submission_item": {
-          "title": "Stil indsendelser i kø til gennemgang"
-        },
-        "notion_course_page": {
-          "title": "Tilføj en side for hvert nyt kursus"
-        },
-        "notion_item_enroll": {
-          "title": "Tilmeld personer tilføjet til en database"
-        },
-        "confluence_course_page": {
-          "title": "Opret en side, når et kursus udgives"
-        },
-        "confluence_session_page": {
-          "title": "Opret en dagsordenside for hver livesession"
-        },
-        "confluence_page_announce": {
-          "title": "Annoncer nye dokumenter til en kohorte"
-        },
-        "typeform_entry_enroll": {
-          "title": "Tilmeld respondenter i et kursus"
-        },
-        "typeform_entry_cohort": {
-          "title": "Tilføj ansøgere til en kohorte"
-        },
-        "typeform_entry_student": {
-          "title": "Tilføj respondenter som elever"
-        },
-        "jotform_submission_enroll": {
-          "title": "Tilmeld personer, der indsender en formular"
-        },
-        "jotform_completed_form": {
-          "title": "Send en feedbackformular, når et kursus er afsluttet"
-        },
-        "jotform_submission_student": {
-          "title": "Tilføj personer, der indsender en formular som studerende"
-        },
-        "pendo_status_enroll": {
-          "title": "Tilmeld rekvirenter til et kursus, når deres anmodning sendes"
-        },
-        "pendo_status_announce": {
-          "title": "Annoncer afsendte anmodninger til en kohorte"
-        },
-        "mixpanel_completed_event": {
-          "title": "Spor kursusafslutninger"
-        },
-        "mixpanel_enrollment_event": {
-          "title": "Spor tilmeldinger"
-        },
-        "mixpanel_lesson_event": {
-          "title": "Spor lektionens fremskridt"
-        },
-        "mixpanel_certificate_profile": {
-          "title": "Marker certificerede brugere på deres profil"
-        },
-        "circle_member_enroll": {
-          "title": "Tilmeld nye fællesskabsmedlemmer til et velkomstkursus"
-        },
-        "circle_certificate_space": {
-          "title": "Lås op for en plads, når en elev opnår et certifikat"
-        },
-        "circle_completed_tag": {
-          "title": "Tag medlemmer, der gennemfører et kursus"
-        },
-        "circle_cohort_group": {
-          "title": "Giv kohortemedlemmer adgang til en rumgruppe"
-        },
-        "circle_removed_student": {
-          "title": "Fjern elever, der forlader fællesskabet"
-        },
-        "use_zap": "Brug Zap",
-        "ways_to_use": "{count} måder at bruge"
-      },
-      "partner_steps": {
-        "hubspot": {
-          "add_to_list_v3": "Føj kontakt til listen",
-          "create_engagement": "Skab engagement",
-          "form_submission_resthook_v3": "Ny formularindsendelse",
-          "new_contact_in_list_resthook_v3": "Ny kontakt på listen",
-          "updated_deal_stage": "Opdateret Deal Stage",
-          "upsert_contact": "Opret eller opdater kontakt"
-        },
-        "salesforce": {
-          "create_lead": "Opret lead",
-          "create_record": "Opret post",
-          "new_contact": "Ny kontakt",
-          "update_contact": "Opdater kontakt",
-          "updated_field_on_record": "Opdateret felt på registrering"
-        },
-        "mailchimp": {
-          "memberCreate": "Tilføj/opdater abonnent",
-          "new_member": "Ny abonnent",
-          "remove_tag": "Fjern abonnent fra tag",
-          "subscriber_segment": "Tilføj abonnent til tag",
-          "subscriber_tag": "Ny abonnent i segment eller tag"
-        },
-        "customerio": {
-          "create_customer": "Opret eller opdater en person",
-          "track_event": "Opret begivenhed"
-        },
-        "slack": {
-          "channel_message": "Send kanalbesked",
-          "direct_message": "Send direkte besked",
-          "team_join": "Ny bruger"
-        },
-        "teams": {
-          "member": "Nyt teammedlem",
-          "send_channel_message_from_user": "Send kanalbesked",
-          "send_chat_message": "Send chatbesked"
-        },
-        "google_meet": {
-          "schedule_meeting": "Planlæg et møde"
-        },
-        "zoom": {
-          "create_meeting": "Opret møde",
-          "create_meeting_registrant": "Opret møderegistrant",
-          "create_registrant": "Opret webinarregistrant",
-          "new_joiner": "Ny deltager tilmeldte sig webinar eller møde",
-          "new_registrant": "Ny webinarregistrant"
-        },
-        "zendesk": {
-          "new_tag_ticket": "Nyt tag tilføjet til billet",
-          "ticket": "Opret billet",
-          "update_user": "Opdater bruger",
-          "user_v2": "Ny bruger"
-        },
-        "intercom": {
-          "add_tag_to_contact": "Tilføj tag til kontakt",
-          "create_data_event": "Opret datahændelse",
-          "new_user_created": "Ny bruger",
-          "send_message_to_contact": "Send besked til kontakt",
-          "user_tag": "Tag tilføjet til bruger"
-        },
-        "calendly": {
-          "invitee_canceled": "Inviteret annulleret",
-          "invitee_created": "Inviteret oprettet eller omlagt",
-          "invitee_no_show_created": "Inviteret udeblevet",
-          "routing_form_submission": "Indsendelse af ny ruteformular"
-        },
-        "calcom": {
-          "booking_cancelled": "Booking annulleret",
-          "booking_created": "Booking oprettet",
-          "meeting_ended": "Møde afsluttet"
-        },
-        "sheets": {
-          "add_row": "Opret regnearksrække",
-          "new_row_notify_hook": "Ny regnearksrække"
-        },
-        "notion": {
-          "create_database_item": "Opret datakildeelement",
-          "create_page": "Opret side",
-          "new_data_source_item": "Nyt datakildeelement"
-        },
-        "confluence": {
-          "pageCreate": "Opret side eller blogindlæg",
-          "pageList": "Ny side eller blogindlæg"
-        },
-        "typeform": {
-          "entries_resthook_v2": "Ny indgang"
-        },
-        "jotform": {
-          "assign_prefilled_form": "Tildel forududfyldt formular",
-          "new_submission": "Ny indsendelse"
-        },
-        "pendo": {
-          "feature_status_changed": "Forespørgselsstatus ændret"
-        },
-        "mixpanel": {
-          "engage": "Opret eller opdater profil",
-          "track": "Spor begivenhed"
-        },
-        "circle": {
-          "add_space_group_member": "Tilføj medlem til Space Group",
-          "add_space_member": "Føj medlem til Space",
-          "community_member_removed": "Medlem fjernet",
-          "new_member": "Nyt medlem tilføjet",
-          "tag_members": "Tag medlem"
-        }
-      },
-      "explore_apps": "Udforsk apps",
       "my_zaps": "Mine Zaps",
-      "see_all_apps": "Se alle apps",
-      "popular_zaps": "Populære Zaps",
-      "view_all": "Vis alle",
-      "app_page": {
-        "connected": "{organization} er forbundet til Zapier · {access}.",
-        "manage": "Administrer",
-        "related_apps": "Relaterede apps"
+      "listing_card": {
+        "title": "Se ClassroomIO på Zapier",
+        "description": "Se alle triggere og handlinger samt færdige Zaps til de apps, du bruger."
       },
       "connection": {
         "title": "Forbindelse",
@@ -7665,7 +7186,12 @@
         "students": "studerende",
         "pending_invites": "Afventende invitationer",
         "never_logged_in": "Aldrig logget ind"
-      }
+      },
+      "invite_revoked": "Kohorte fjernet fra invitationen",
+      "resend_invite": "Send invitationen igen",
+      "revoke_invite": "Fjern fra invitationen",
+      "remove_member": "Fjern fra kohorte",
+      "invite_new_students_description": "Inviter nye mennesker til din organisation med denne kohorte på deres invitation. De opretter en konto, accepterer invitationen og deltager i kohorten og dens kurser."
     },
     "courses": {
       "add": "Tilføj kursus",
@@ -7733,7 +7259,15 @@
       "courses": "Kurser",
       "people": "Mennesker",
       "settings": "Indstillinger",
-      "analytics": "Analyse"
+      "analytics": "Analyse",
+      "identity": {
+        "label": "Kohorte",
+        "students": "{count, plural, one {# studerende} other {# studerende}}",
+        "courses": "{count, plural, one {# kursus} other {# kurser}}",
+        "back_to_list": "Alle kohorter",
+        "switch": "Skift kohorte",
+        "search": "Find en kohorte"
+      }
     },
     "status": {
       "active": "Aktiv",
@@ -7965,6 +7499,12 @@
       "gallery_options": "Indstillinger for skabelongalleri",
       "hide_gallery": "Skjul galleri",
       "show_gallery": "Vis galleri",
+      "hide_coach": {
+        "title": "🎉 Nyt! Du kan nu skjule skabelongalleriet.",
+        "description": "Har du ikke brug for skabeloner lige nu? Skjul gallerilisten nedenfor fra denne menu. Du kan vise den igen når som helst.",
+        "close": "Luk",
+        "hide": "Skjul"
+      },
       "yours": "Dine kurser",
       "blank": "Blank bane",
       "blank_subtitle": "Start fra bunden"
@@ -8342,6 +7882,7 @@
       "share_of_enrolled": "{percent} af tilmeldte",
       "share_of_completions": "{percent} af fuldførelser",
       "avg_progress_hint": "obligatoriske lektioner og øvelser gennemført / i alt",
+      "avg_progress_hint_path": "gennemførte kurser i forløbet / publicerede kurser i alt, 100 % når forløbet er gennemført",
       "avg_score_hint": "på tværs af øvelser",
       "overdue_hint": "forbi deres deadline, ikke gjort",
       "completed_certified": "{percent} af kohorten · {count} certificeret",
@@ -8954,10 +8495,6 @@
         "read": "Se afleveringer og karakterer",
         "write": "Bedømme afleveringer og administrere karakterer"
       },
-      "cohorts": {
-        "read": "Se kohorter",
-        "write": "Oprette og administrere kohorter"
-      },
       "audience": {
         "read": "Se din målgruppe",
         "write": "Tilføje og administrere din målgruppe"
@@ -8981,6 +8518,14 @@
       "webhooks": {
         "read": "Se seneste hændelser i dit arbejdsområde",
         "write": "Modtag hændelser i realtid i dit arbejdsområde"
+      },
+      "learning_paths": {
+        "read": "Se læringsforløb og deres medlemmer",
+        "write": "Oprette og administrere læringsforløb og deres medlemmer"
+      },
+      "cohorts": {
+        "read": "Se kohorter og deres medlemmer",
+        "write": "Oprette og administrere kohorter og deres medlemmer"
       }
     },
     "connect": {
@@ -9152,7 +8697,9 @@
       "social_proof": "{students} allerede tilmeldt · {rating} ★ fra {reviews} anmeldelser",
       "enroll_with_cost": "Tilmeld · {cost}",
       "series_heading_count": "{count} kurser i denne sti",
-      "series_course": "Kursus {index}",
+      "series_course_of": "Kursus {index} af {total}",
+      "series_start_here": "Start her",
+      "series_unlocks_after": "Låses op efter kursus {index}",
       "series_lessons": "{count} lektioner",
       "series_outcomes_heading": "Hvad du lærer",
       "show_outline": "Vis lektionsoversigt",
@@ -9178,6 +8725,8 @@
       "next_in_path": "NÆSTE PÅ DIN VEJ",
       "next_course_position": "Kursus {position}",
       "unlocks_after_finish": "Låser op, når du er færdig med dette kursus — {lessons} lektioner og {exercises} øvelser tilbage.",
+      "unlocks_after_finish_no_count": "Låser op, når du er færdig med dette kursus.",
+      "unlocks_after_earlier": "Låser op, når du er færdig med kurserne før det.",
       "locked": "Låst",
       "go_to_course": "Gå til kursus",
       "go_to_next_course": "Gå til næste kursus",
@@ -9281,14 +8830,23 @@
       "courses_title": "Mine kurser",
       "course_paths_title": "Kursusstier",
       "course_paths_description": "Kurser, der er en del af et læringssti, viser, hvilket sti de tilhører.",
-      "currently_learning": "Lærer i øjeblikket"
+      "currently_learning": "Lærer i øjeblikket",
+      "view_completed_courses": "Se gennemførte kurser",
+      "sort_recent": "Seneste aktivitet",
+      "sort_enrolled": "Tilmeldingsdato",
+      "load_error_title": "Din læring kunne ikke indlæses",
+      "load_error_description": "Noget gik galt under indlæsning af dine kurser og læringsforløb.",
+      "load_more_error": "Kunne ikke indlæse flere elementer.",
+      "filter_failed": "Listen kunne ikke opdateres. Prøv igen.",
+      "retry": "Prøv igen"
     },
     "detail": {
       "course_heading": "Stikurser",
       "courses_complete": "kurser fuldførte",
       "all_courses_complete": "Alle kurser fuldførte",
+      "completed_with_unfinished_courses": "Du har fuldført denne sti. Kurser, du ikke har afsluttet, ændrer ikke på det.",
       "sequential": "Fuldfør hvert kursus for at låse det næste op.",
-      "unlock_hint": "Hvert kursus låses op, når du har afsluttet hver lektion og øvelse i det foregående.",
+      "unlock_hint": "Hvert kursus låses op, når du har gennemført alle kurser før det. Kurser uden noget at gennemføre tæller, når du når dem.",
       "unlocks_after": "Låser op efter",
       "lessons": "lektioner",
       "exercises": "øvelser",
@@ -9329,7 +8887,6 @@
       "empty": "Ingen kurser endnu — tilføj et for at komme i gang.",
       "drag_hint": "Træk for at ændre rækkefølgen",
       "sequential_label": "Lås kurser op i rækkefølge",
-      "sequential_description": "Hvert kursus forbliver låst, indtil en elev gennemfører det forrige kursuss lektioner og øvelser.",
       "course_lessons": "lektioner",
       "course_exercises": "øvelser",
       "move_up": "Flyt op",
@@ -9362,7 +8919,7 @@
       "remove": {
         "title": "Fjern eleven",
         "title_non_student": "Fjern medlem",
-        "confirm": "Er du sikker på, at du vil fjerne {name} fra denne læringssti? De vil beholde deres kursusadgang og fremskridt.",
+        "confirm": "Er du sikker på, at du vil fjerne {name} fra denne læringssti? Personen mister den kursusadgang, som stien gav, men beholder sine fremskridt.",
         "confirm_non_student": "Er du sikker på, at du vil fjerne {name} fra dette forløb? Vedkommende mister adgangen til at administrere forløbet.",
         "cancel": "Annuller",
         "yes": "Fjern"
@@ -9427,7 +8984,7 @@
         "subtitle": "Lektioner og øvelser blokerer for flest elever lige nu.",
         "badge": "{count} sidder fast",
         "lesson_desc": "{count} {count, plural, =1 {elev} other {elever}} stoppede ved denne lektion.",
-        "exercise_desc": "{count} {count, plural, =1 {elev} other {elever}} har haft denne øvelse i gang i over 2 uger.",
+        "exercise_desc": "{count} {count, plural, =1 {elev} other {elever}} stoppede ved denne øvelse.",
         "empty": "Ingen elever sidder fast i øjeblikket. Store fremskridt!",
         "empty_desc": "Når elever sidder fast, vises de her.",
         "lesson_prefix": "Lektion:",
@@ -9538,7 +9095,7 @@
       },
       "publishing": {
         "legend": "Udgiv sti",
-        "desc": "Dette afgør, om din sti vises på din landingsside. Private stier vises aldrig der.",
+        "desc": "Dette afgør, om din sti vises på din landingsside. Private stier vises aldrig der. Mens den ikke er udgivet, kan de studerende i den heller ikke se den. Når du udgiver stien, udgives de ikke-udgivne kurser i den, som du underviser i eller administrerer, også. Skabeloner, compliance-kurser uden en deadline og betalte kurser uden et betalingslink forbliver upublicerede.",
         "published": "Udgivet",
         "unpublished": "Upubliceret"
       },
@@ -9557,6 +9114,7 @@
     "listing": {
       "title": "Læringsstier",
       "subtitle": "Opret og administrer strukturerede læringsoplevelser, der guider eleverne gennem flere kurser.",
+      "learn_more": "Se, hvordan læringsstier fungerer",
       "create_path": "Opret læringssti",
       "load_error_title": "Kunne ikke indlæse læringsstier",
       "load_more": "Indlæs mere",
@@ -9614,7 +9172,7 @@
       "empty_title": "Ingen kurser i denne læringsvej endnu",
       "empty_description": "Tilføj kurser for at guide eleverne gennem en struktureret sekvens. Start med at klikke på knappen Tilføj.",
       "unlock_rule_title": "Lås kurser op i rækkefølge",
-      "unlock_rule_desc": "Hvert kursus forbliver låst, indtil en elev gennemfører det forrige kursuss lektioner og øvelser. Slå fra for at tillade enhver rækkefølge.",
+      "unlock_rule_desc": "Hvert kursus låses op, når en elev har gennemført alle publicerede kurser før det. Kurser uden noget at gennemføre tæller, når eleven når dem. Slå fra for at tillade enhver rækkefølge.",
       "drag_hint": "Træk for at ændre rækkefølgen",
       "lessons_count": "{count} {count, plural, =1 {lektion} other {lektioner}}",
       "exercises_count": "{count} {count, plural, =1 {øvelse} other {øvelser}}",
@@ -9622,12 +9180,23 @@
       "remove_course": "Fjern fra sti",
       "add_course_button": "Tilføj kursus til sti",
       "start_reorder": "Genbestil",
-      "end_reorder": "Afslut genbestilling"
+      "end_reorder": "Afslut genbestilling",
+      "course_actions": "Kursushandlinger",
+      "unpublish_course": "Fjern udgivelse af kursus",
+      "edit_landing_page": "Rediger landingsside",
+      "course_people": "Administrer personer",
+      "course_settings": "Kursusindstillinger",
+      "unpublished_alert": {
+        "title": "Nogle kurser er ikke udgivet",
+        "description": "Du har et eller flere kurser, der ikke er udgivet. Studerende kan ikke se et kursus i denne sti, før du udgiver det.",
+        "publish_all": "Udgiv alle kurser"
+      }
     },
     "setup": {
       "title": "Opsæt din sti",
       "subtitle": "Færdiggør disse trin for at lancere {name} til dine elever.",
       "summary": "En sti går live, når dens kurser er bestilt, prissat og indstillet til Aktiv.",
+      "learn_more": "Læs guiden til læringsstier",
       "progress": "{completed} af {total} fuldført",
       "done": "Udført",
       "launch_title": "{count} {count, plural, =1 {trin} other {trin}} tilbage til lancering",
@@ -9650,7 +9219,7 @@
       "step_landing_desc": "Mål, færdigheder, instruktører, anmeldelser og ofte stillede spørgsmål på den offentlige stiside.",
       "step_landing_action": "Tilpas",
       "step_publish_title": "Udgiv stien",
-      "step_publish_desc": "Udgiv stien, så den vises på din landingsside og dit LMS.",
+      "step_publish_desc": "Udgiv stien og de kurser i den, som du administrerer, så den vises på din landingsside og i LMS'et.",
       "step_publish_action": "Udgiv"
     },
     "view_path_site": {
@@ -9688,7 +9257,9 @@
         "title": "{tab} — Kommer snart",
         "description": "Denne arbejdsområdefane vil være tilgængelig i fase 3. Kursusadministration og opsætning er fuldt funktionel i denne udgivelse."
       },
-      "private_no_site": "Private stier har ingen offentlig side."
+      "private_no_site": "Private stier har ingen offentlig side.",
+      "refresh_failed_title": "Læringsforløbet kunne ikke opdateres",
+      "refresh_failed_description": "Det, du ser, er muligvis ikke opdateret. Tjek din forbindelse, og prøv igen."
     },
     "context_menu": {
       "open": "Åbn",
@@ -9741,7 +9312,10 @@
       "landing_save_failed": "Kunne ikke gemme landingssiden",
       "link_generated": "Invitationslink genereret og kopieret til udklipsholder",
       "settings_saved": "Læringsstiens indstillinger er opdateret",
-      "delete_failed": "Kunne ikke slette læringsstien"
+      "delete_failed": "Kunne ikke slette læringsstien",
+      "course_published": "Kursus udgivet",
+      "courses_published": "Kurser udgivet",
+      "course_unpublished": "Udgivelse af kursus fjernet"
     },
     "landing": {
       "page_builder": "Sidebygger",
@@ -9870,6 +9444,14 @@
     },
     "preview": {
       "courses_heading": "Kurser i denne sti"
+    },
+    "sidebar": {
+      "label": "Læringsforløb",
+      "courses": "{count, plural, one {# kursus} other {# kurser}}",
+      "unlock_in_order": "låses op i rækkefølge",
+      "back_to_list": "Alle læringsforløb",
+      "switch": "Skift læringsforløb",
+      "search": "Find et læringsforløb"
     }
   },
   "verify": {
@@ -9902,5 +9484,22 @@
     "title_valid": "{status} certifikat",
     "title_not_found": "Certifikatet ikke fundet",
     "title_verify": "Bekræft et certifikat"
+  },
+  "sidebar_switcher": {
+    "no_matches": "Ingen resultater",
+    "load_failed": "Listen kunne ikke indlæses.",
+    "retry": "Prøv igen",
+    "navigation_failed": "Siden kunne ikke åbnes. Prøv igen.",
+    "current": "Nuværende"
+  },
+  "landing_hero_video": {
+    "label": "Herovideo",
+    "description": "Afspilles øverst på landingssiden. Upload en video, vælg en fra dit bibliotek, eller tilføj et YouTube-, Vimeo- eller embed-link.",
+    "empty": "Ingen video tilføjet",
+    "add": "Tilføj video",
+    "replace": "Erstat video",
+    "remove": "Fjern",
+    "play": "Afspil video",
+    "untitled": "Video uden titel"
   }
 }

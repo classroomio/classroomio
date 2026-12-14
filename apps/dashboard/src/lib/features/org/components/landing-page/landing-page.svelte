@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { previewLandingHeroVideo } from '$features/ui/hero-video/utils';
   import { onMount } from 'svelte';
   import type { Component } from 'svelte';
 
@@ -46,15 +47,17 @@
     })
   );
 
+  const landingSettings = $derived(normalizeLandingPageSettings(org.landingpage));
   const landingPageProps = $derived(
-    buildOrgLandingPageProps(org, normalizeLandingPageSettings(org.landingpage), {
+    buildOrgLandingPageProps(org, landingSettings, {
       courses: orgApi.publicCourses,
       learningPaths: orgApi.publicLearningPaths,
       hasMoreCourses: orgApi.hasMorePublicCourses,
       hasMoreLearningPaths: orgApi.hasMorePublicLearningPaths,
       coursesLoaded: hasLoadedCourses,
       authAction,
-      learnerAccount
+      learnerAccount,
+      heroVideo: previewLandingHeroVideo(landingSettings.hero.video)
     })
   );
 

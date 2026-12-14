@@ -1,8 +1,8 @@
 # Sveltia CMS config for the ClassroomIO Help Center (apps/help).
 # Docs: https://github.com/sveltia/sveltia-cms#configuration
 #
-# Adding a page here does NOT add it to the sidebar — that's the separate
-# navigation.sidebar array in apps/help/blume.config.ts. See apps/help/CMS_GUIDE.md.
+# Adding a collection here does not add a sidebar section (navigation.sidebar in apps/help/blume.config.ts).
+# scripts/register-sidebar-pages.mjs appends a new page to the section listing the most pages from its folder. See apps/help/CMS_GUIDE.md.
 
 backend:
   name: github
@@ -42,6 +42,27 @@ collections:
   - name: create_and_deliver
     label: 'Create & Deliver Learning'
     folder: apps/help/content/help/create-and-deliver
+    extension: mdx
+    format: frontmatter
+    create: true
+    slug: '{{slug}}'
+    fields:
+      - { label: Title, name: title, widget: string }
+      - { label: Description, name: description, widget: text }
+      - label: Sidebar
+        name: sidebar
+        widget: object
+        required: false
+        collapsed: true
+        fields:
+          - { label: 'Label override', name: label, widget: string, required: false }
+      - { label: 'Last reviewed', name: last_reviewed, widget: string, required: false, hint: 'YYYY-MM-DD' }
+      - { label: Draft, name: draft, widget: boolean, required: false, default: false }
+      - { label: Body, name: body, widget: markdown }
+
+  - name: learning_paths
+    label: 'Learning Paths'
+    folder: apps/help/content/help/learning-paths
     extension: mdx
     format: frontmatter
     create: true
@@ -189,6 +210,27 @@ collections:
   - name: reference
     label: 'Reference'
     folder: apps/help/content/help/reference
+    extension: mdx
+    format: frontmatter
+    create: true
+    slug: '{{slug}}'
+    fields:
+      - { label: Title, name: title, widget: string }
+      - { label: Description, name: description, widget: text }
+      - label: Sidebar
+        name: sidebar
+        widget: object
+        required: false
+        collapsed: true
+        fields:
+          - { label: 'Label override', name: label, widget: string, required: false }
+      - { label: 'Last reviewed', name: last_reviewed, widget: string, required: false, hint: 'YYYY-MM-DD' }
+      - { label: Draft, name: draft, widget: boolean, required: false, default: false }
+      - { label: Body, name: body, widget: markdown }
+
+  - name: learner_guides
+    label: 'Learner Guides'
+    folder: apps/help/content/help/learner-guides
     extension: mdx
     format: frontmatter
     create: true

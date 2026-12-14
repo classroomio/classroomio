@@ -4,7 +4,9 @@
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import * as Page from '@cio/ui/base/page';
+  import * as Alert from '@cio/ui/base/alert';
   import { Button } from '@cio/ui/base/button';
+  import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
   import { RefreshPageData } from '$features/ui';
   import { PathBuilder } from '$features/learning-path';
   import { learningPathApi, pathCoursesApi } from '$features/learning-path/api';
@@ -29,6 +31,9 @@
   });
 
   const activePath = $derived(learningPathApi.currentPath);
+  const unpublishedCourses = $derived(activePath?.courses?.filter((course) => !course.isPublished) ?? []);
+  const showUnpublishedAlert = $derived(Boolean(activePath?.isPublished) && unpublishedCourses.length > 0);
+  const isPublishingCourses = $derived(pathCoursesApi.publishingCourseIds.size > 0);
 
   $effect(() => {
     if (reorderRequested && activePath?.courses) {
@@ -38,6 +43,12 @@
       reorderRequested = false;
     }
   });
+
+  function handlePublishUnpublishedCourses() {
+    if (!activePath) return;
+
+    void pathCoursesApi.publishCourses(unpublishedCourses);
+  }
 
   function handleRefresh() {
     if (publicId) {
@@ -89,6 +100,27 @@
 
   <Page.Body>
     {#snippet child()}
+      {#if showUnpublishedAlert}
+        <Alert.Root variant="warning" class="mb-5" data-testid="path-unpublished-courses-alert">
+          <TriangleAlertIcon />
+          <Alert.Title>{$t('learningPath.builder.unpublished_alert.title')}</Alert.Title>
+          <Alert.Description>
+            <p>{$t('learningPath.builder.unpublished_alert.description')}</p>
+            <Button
+              variant="outline"
+              size="sm"
+              class="mt-2"
+              loading={isPublishingCourses}
+              disabled={isPublishingCourses}
+              onclick={handlePublishUnpublishedCourses}
+              testId="path-publish-unpublished-courses"
+            >
+              {$t('learningPath.builder.unpublished_alert.publish_all')}
+            </Button>
+          </Alert.Description>
+        </Alert.Root>
+      {/if}
+
       {#if activePath}
         <PathBuilder path={activePath} bind:reorder bind:showAddDialog />
       {/if}

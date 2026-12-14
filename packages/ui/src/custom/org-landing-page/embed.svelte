@@ -19,7 +19,7 @@
   <EditableLandingSection sectionKey="embed">
     {#if variant === 'terminal'}
       <section class="ui:py-24 ui:px-6" style="border-top: 1px solid #1c1f28; background: #06070a;">
-        <div class="ui:mx-auto ui:max-w-[1120px]">
+        <div class="ui:mx-auto ui:max-w-[1320px]">
           <p
             class="ui:font-mono ui:text-[11px] ui:tracking-[0.12em] ui:uppercase ui:mb-3 ui:inline-flex ui:items-center ui:gap-2"
             style="color: var(--landing-accent);"
@@ -60,7 +60,7 @@
       </section>
     {:else if variant === 'editorial'}
       <section class="ui:py-24 ui:md:py-28 ui:px-6 ui:md:px-8 ui:bg-[#f4f3ed]">
-        <div class="ui:mx-auto ui:max-w-[1240px] ui:flex ui:flex-col ui:items-center ui:gap-6 ui:text-center">
+        <div class="ui:mx-auto ui:max-w-[1320px] ui:flex ui:flex-col ui:items-center ui:gap-6 ui:text-center">
           <h3
             class="ui:text-3xl ui:md:text-[40px] ui:font-medium ui:tracking-tight ui:m-0 ui:text-[#1a1a1a]"
             style="line-height: 1.1; letter-spacing: -0.025em;"
