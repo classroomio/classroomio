@@ -95,12 +95,9 @@ class Compiler {
     }
     parts.push(sql` LIMIT ${options.fetchOneMore ? limit + 1 : limit} OFFSET ${offset}`);
 
-    return {
-      query: sql.join(parts),
-      columns: output.map((column) => ({ name: column.name, type: column.type })),
-      limit,
-      offset
-    };
+    const query = sql.join(parts);
+    const columns = output.map((column) => ({ name: column.name, type: column.type }));
+    return { query, columns, limit, offset };
   }
 
   /** A GROUP BY or ORDER BY target: a select alias becomes its position, so a bound value is never repeated. */

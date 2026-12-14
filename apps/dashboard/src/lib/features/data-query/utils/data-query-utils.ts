@@ -181,10 +181,9 @@ export function applyCompletion(
   item: CompletionItem
 ): { text: string; caret: number } {
   const insert = item.kind === 'function' ? `${item.label}(` : item.label;
-  return {
-    text: text.slice(0, context.from) + insert + text.slice(context.to),
-    caret: context.from + insert.length
-  };
+  const before = text.slice(0, context.from);
+  const after = text.slice(context.to);
+  return { text: before + insert + after, caret: context.from + insert.length };
 }
 
 /** Inserts text at the selection, as clicking a schema column does. */
