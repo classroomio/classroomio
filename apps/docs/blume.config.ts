@@ -34,7 +34,11 @@ const API_SECTIONS: Array<{ label: string; tags: TagPlacement[] }> = [
   },
   {
     label: 'Automation',
-    tags: [{ tag: 'Connection', flat: true }, { tag: 'Webhook Subscriptions', label: 'Webhook Subscriptions' }]
+    tags: [
+      { tag: 'Connection', flat: true },
+      { tag: 'Webhook Subscriptions', label: 'Webhook Subscriptions' },
+      { tag: 'Webhook Deliveries', label: 'Webhook Deliveries' }
+    ]
   },
   {
     label: 'Courses',
