@@ -4735,7 +4735,14 @@
       "internal_bytes": "आंतरिक भंडारण",
       "external_assets": "बाहरी संपत्ति",
       "bytes_by_kind": "परिसंपत्ति प्रकार के अनुसार भंडारण",
-      "scorm_bytes": "SCORM पैकेज"
+      "scorm_bytes": "SCORM पैकेज",
+      "limit_title": "स्टोरेज सीमा",
+      "limit_used": "{limit} में से {used} उपयोग किया गया",
+      "limit_hint": "आपका संगठन {limit} तक वीडियो और फ़ाइलें स्टोर कर सकता है। सीमा पर पहुँचने पर नए अपलोड रुक जाते हैं।",
+      "limit_not_included": "आपके प्लान में मीडिया स्टोरेज शामिल नहीं है। वीडियो और फ़ाइलें अपलोड करने के लिए अपग्रेड करें।",
+      "limit_unlimited": "{used} उपयोग किया गया",
+      "limit_unlimited_hint": "आपके प्लान में असीमित स्टोरेज है।",
+      "limit_see_plans": "प्लान देखें"
     },
     "common": {
       "not_available": "एन/ए"

@@ -1696,7 +1696,14 @@
       "internal_bytes": "内部ストレージ",
       "external_assets": "外部資産",
       "bytes_by_kind": "資産タイプ別のストレージ",
-      "scorm_bytes": "SCORMパッケージ"
+      "scorm_bytes": "SCORMパッケージ",
+      "limit_title": "ストレージ上限",
+      "limit_used": "{limit} 中 {used} 使用",
+      "limit_hint": "組織では最大 {limit} の動画とファイルを保存できます。上限に達すると新しいアップロードは停止します。",
+      "limit_not_included": "現在のプランにはメディアストレージが含まれていません。動画やファイルをアップロードするにはアップグレードしてください。",
+      "limit_unlimited": "{used} 使用",
+      "limit_unlimited_hint": "現在のプランはストレージ無制限です。",
+      "limit_see_plans": "プランを見る"
     },
     "filters": {
       "search_placeholder": "アセットの検索",

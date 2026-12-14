@@ -4735,7 +4735,14 @@
       "internal_bytes": "Pamięć wewnętrzna",
       "external_assets": "Aktywa zewnętrzne",
       "bytes_by_kind": "Przechowywanie według typu zasobu",
-      "scorm_bytes": "Pakiety SCORM"
+      "scorm_bytes": "Pakiety SCORM",
+      "limit_title": "Limit miejsca",
+      "limit_used": "Wykorzystano {used} z {limit}",
+      "limit_hint": "Twoja organizacja może przechowywać do {limit} filmów i plików. Nowe przesyłanie zatrzymuje się po osiągnięciu limitu.",
+      "limit_not_included": "Twój plan nie obejmuje miejsca na multimedia. Przejdź na wyższy plan, aby przesyłać filmy i pliki.",
+      "limit_unlimited": "Wykorzystano {used}",
+      "limit_unlimited_hint": "Twój plan ma nielimitowane miejsce.",
+      "limit_see_plans": "Zobacz plany"
     },
     "common": {
       "not_available": "N/D"

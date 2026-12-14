@@ -4735,7 +4735,14 @@
       "internal_bytes": "Stockage interne",
       "external_assets": "Actifs externes",
       "bytes_by_kind": "Stockage par type d'actif",
-      "scorm_bytes": "Packages SCORM"
+      "scorm_bytes": "Packages SCORM",
+      "limit_title": "Limite de stockage",
+      "limit_used": "{used} sur {limit} utilisés",
+      "limit_hint": "Votre organisation peut stocker jusqu'à {limit} de vidéos et de fichiers. Les nouveaux envois s'arrêtent à la limite.",
+      "limit_not_included": "Votre forfait n'inclut pas de stockage de médias. Passez à un forfait supérieur pour envoyer des vidéos et des fichiers.",
+      "limit_unlimited": "{used} utilisés",
+      "limit_unlimited_hint": "Votre forfait offre un stockage illimité.",
+      "limit_see_plans": "Voir les forfaits"
     },
     "common": {
       "not_available": "N/D"

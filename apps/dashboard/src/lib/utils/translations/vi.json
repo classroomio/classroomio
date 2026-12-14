@@ -4735,7 +4735,14 @@
       "internal_bytes": "Bộ nhớ trong",
       "external_assets": "Tài sản bên ngoài",
       "bytes_by_kind": "Lưu trữ theo loại nội dung",
-      "scorm_bytes": "Các gói SCORM"
+      "scorm_bytes": "Các gói SCORM",
+      "limit_title": "Giới hạn lưu trữ",
+      "limit_used": "Đã dùng {used} / {limit}",
+      "limit_hint": "Tổ chức của bạn có thể lưu tối đa {limit} video và tệp. Việc tải lên mới sẽ dừng khi đạt giới hạn.",
+      "limit_not_included": "Gói của bạn không bao gồm lưu trữ media. Hãy nâng cấp để tải lên video và tệp.",
+      "limit_unlimited": "Đã dùng {used}",
+      "limit_unlimited_hint": "Gói của bạn có dung lượng lưu trữ không giới hạn.",
+      "limit_see_plans": "Xem các gói"
     },
     "common": {
       "not_available": "N/A"

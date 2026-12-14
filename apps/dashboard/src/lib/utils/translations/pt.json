@@ -4735,7 +4735,14 @@
       "internal_bytes": "Armazenamento Interno",
       "external_assets": "Ativos Externos",
       "bytes_by_kind": "Armazenamento por tipo de ativo",
-      "scorm_bytes": "Pacotes SCORM"
+      "scorm_bytes": "Pacotes SCORM",
+      "limit_title": "Limite de armazenamento",
+      "limit_used": "{used} de {limit} usados",
+      "limit_hint": "Sua organização pode armazenar até {limit} de vídeos e arquivos. Novos envios param ao atingir o limite.",
+      "limit_not_included": "Seu plano não inclui armazenamento de mídia. Faça upgrade para enviar vídeos e arquivos.",
+      "limit_unlimited": "{used} usados",
+      "limit_unlimited_hint": "Seu plano tem armazenamento ilimitado.",
+      "limit_see_plans": "Ver planos"
     },
     "common": {
       "not_available": "N/D"

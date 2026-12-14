@@ -1618,7 +1618,14 @@
       "internal_bytes": "Dahili Depolama",
       "external_assets": "Harici Varlıklar",
       "bytes_by_kind": "Varlık Türüne Göre Depolama",
-      "scorm_bytes": "SCORM paketleri"
+      "scorm_bytes": "SCORM paketleri",
+      "limit_title": "Depolama sınırı",
+      "limit_used": "{limit} alanın {used} kadarı kullanıldı",
+      "limit_hint": "Kuruluşunuz {limit} boyutuna kadar video ve dosya depolayabilir. Sınıra ulaşıldığında yeni yüklemeler durur.",
+      "limit_not_included": "Planınız medya depolama alanı içermiyor. Video ve dosya yüklemek için planınızı yükseltin.",
+      "limit_unlimited": "{used} kullanıldı",
+      "limit_unlimited_hint": "Planınızda sınırsız depolama var.",
+      "limit_see_plans": "Planları gör"
     },
     "filters": {
       "search_placeholder": "Varlıklarda ara",
