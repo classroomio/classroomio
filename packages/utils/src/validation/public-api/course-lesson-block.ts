@@ -89,7 +89,7 @@ const ZPublicApiHtmlPage = z.object({
     .string()
     .min(1)
     .describe(
-      'A complete self-contained HTML document of up to 2 MB. Inline scripts and styles only; it runs sandboxed with no network.'
+      'A complete self-contained HTML document of up to 2 MB. Inline scripts and styles only; it runs sandboxed with no network, except that embed code for a ClassroomIO course widget works.'
     ),
   width: z
     .number()

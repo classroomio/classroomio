@@ -4,7 +4,9 @@ import { readHtmlPage } from '@cio/core/services/block/html-page';
 import { isHtmlContentHost, verifyHtmlContentSignature } from '@cio/core/utils/html-content';
 import { zValidator } from '@hono/zod-validator';
 
+import { API_SERVER_URL } from '@api/constants';
 import { Hono } from '@api/utils/hono';
+import { resolveEmbedBaseUrl } from '@api/utils/widget-embed';
 
 const ZHtmlContentParam = z.object({ assetId: z.uuid() });
 const ZHtmlContentQuery = z.object({
@@ -13,15 +15,19 @@ const ZHtmlContentQuery = z.object({
   download: z.literal('1').optional()
 });
 
+const WIDGET_SCRIPT_SOURCE = `${resolveEmbedBaseUrl()}/`;
+const WIDGET_PAYLOAD_SOURCE = `${API_SERVER_URL.replace(/\/+$/, '')}/widgets/`;
+const WIDGET_FONT_STYLESHEET_SOURCE = 'https://fonts.googleapis.com/';
+
 const CONTENT_SECURITY_POLICY = [
-  'sandbox allow-scripts allow-modals allow-popups',
+  'sandbox allow-scripts allow-modals allow-popups allow-popups-to-escape-sandbox',
   "default-src 'none'",
-  "script-src 'unsafe-inline' 'unsafe-eval'",
-  "style-src 'unsafe-inline'",
+  `script-src 'unsafe-inline' 'unsafe-eval' ${WIDGET_SCRIPT_SOURCE}`,
+  `style-src 'unsafe-inline' ${WIDGET_FONT_STYLESHEET_SOURCE}`,
   'img-src data: blob: https:',
   'font-src data: https:',
   'media-src data: blob: https:',
-  "connect-src 'none'",
+  `connect-src ${WIDGET_PAYLOAD_SOURCE}`,
   "form-action 'none'",
   "base-uri 'none'",
   'frame-ancestors https: http://localhost:* http://*.localhost:*'
@@ -42,8 +48,8 @@ function notFound() {
 }
 
 /**
- * Serves stored HTML pages behind a signed URL, with a CSP that sandboxes the page and blocks script network requests,
- * form posts and framing outside https pages.
+ * Serves stored HTML pages behind a signed URL, with a CSP that sandboxes the page and blocks form posts, framing
+ * outside https pages, and external scripts and script network requests other than those of the course widget.
  */
 export const htmlContentRouter = new Hono().get(
   '/:assetId',

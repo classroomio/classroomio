@@ -139,12 +139,14 @@ The course widget uses three different URL concerns:
 - production script URL: `https://embed.classroomio.com/course-widget`
 - production hosted iframe: `https://embed.classroomio.com/course-widget?key=<public-key>`
 - configured on the API side with `PUBLIC_EMBED_BASE_URL`
+- HTML lesson block pages allow scripts from this host, so a widget pasted into a lesson can load
 
 2. **Payload API host**
 
 - this is where the widget fetches `GET /widgets/:publicKey/payload`
 - production: tenant-router injects `window.CIO.apiBaseUrl` from its `API_URL` env when serving embed assets
 - local dev: `@cio/embeds` Vite injects the same global from `API_URL` (defaults to `http://localhost:3002`)
+- for widgets inside HTML lesson blocks, it must match the API's `PUBLIC_SERVER_URL`: those pages may fetch only from its `/widgets/` path
 
 3. **Course destination host**
 
