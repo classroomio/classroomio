@@ -1,12 +1,12 @@
 import * as z from 'zod';
 
-import { ZCreateWorkspace } from '../account/workspaces';
+import { ZCreateAccountOrganization } from '../account/organizations';
 
 export const ZPublicApiCreateAcademy = z.object({
-  name: ZCreateWorkspace.shape.name.describe(
+  name: ZCreateAccountOrganization.shape.name.describe(
     'Organization name: at least 5 characters, not starting or ending with a hyphen'
   ),
-  siteName: ZCreateWorkspace.shape.siteName
+  siteName: ZCreateAccountOrganization.shape.siteName
     .refine((value) => /^[a-z0-9-]{5,63}$/.test(value), {
       message: 'Site name must be 5 to 63 lowercase letters, numbers or hyphens'
     })

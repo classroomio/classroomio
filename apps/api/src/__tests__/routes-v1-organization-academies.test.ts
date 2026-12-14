@@ -144,7 +144,11 @@ describe('public API organization academies', () => {
   });
 
   it.each([
-    ['WORKSPACE_LIMIT_REACHED', new AppError('Workspace limit reached', ErrorCodes.WORKSPACE_LIMIT_REACHED, 409), 409],
+    [
+      'ORGANIZATION_LIMIT_REACHED',
+      new AppError('Organization limit reached', ErrorCodes.ORGANIZATION_LIMIT_REACHED, 409),
+      409
+    ],
     ['PLAN_UPGRADE_REQUIRED', new AppError('Upgrade', ErrorCodes.PLAN_UPGRADE_REQUIRED, 402), 402],
     ['SITENAME_EXISTS', new AppError('Taken', ErrorCodes.SITENAME_EXISTS, 409), 409]
   ])('surfaces %s from create', async (code, error, status) => {
@@ -159,13 +163,13 @@ describe('public API organization academies', () => {
 
   it('returns 403 when the key creator is not an org admin or the key is a child academy', async () => {
     mocks.academies.listAcademiesService.mockRejectedValue(
-      new AppError('Not primary', ErrorCodes.NOT_PRIMARY_WORKSPACE, 403)
+      new AppError('Not primary', ErrorCodes.NOT_PRIMARY_ORGANIZATION, 403)
     );
 
     const response = await request('GET', '/organization/academies');
 
     expect(response.status).toBe(403);
-    expect(await response.json()).toMatchObject({ code: ErrorCodes.NOT_PRIMARY_WORKSPACE });
+    expect(await response.json()).toMatchObject({ code: ErrorCodes.NOT_PRIMARY_ORGANIZATION });
   });
 
   it('documents every route under the Organization Academies tag', async () => {

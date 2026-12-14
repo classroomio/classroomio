@@ -53,7 +53,7 @@ export interface TutorPolicyResult {
 
 /**
  * Order of checks (matches PRD §"Enforcement"):
- *   1. Workspace AI tutor toggle  (settings.enabled)
+ *   1. Organization AI tutor toggle  (settings.enabled)
  *   2. Org pooled quota           (enforceTokenBalance)
  *   3. Per-learner monthly cap    (STUDENT_TUTOR_MONTHLY_CAP)
  *

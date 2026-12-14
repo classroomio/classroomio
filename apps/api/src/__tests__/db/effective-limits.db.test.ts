@@ -3,7 +3,7 @@ import { eq, inArray, or } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { syncOrganizationAddon } from '@api/services/organization/addon';
-import { createWorkspaceForAccount, getWorkspaceLimits } from '@api/services/account/workspaces';
+import { createOrganizationForAccount, getAccountOrganizationLimits } from '@api/services/account/organizations';
 import { assertTeamMemberCapacityOrThrow } from '@api/services/organization/team-limit';
 import { getOrganizationUsageLimits } from '@api/services/organization/usage-limits';
 import { getEffectiveOrgLimits } from '@cio/core/services/organization/effective-limits';
@@ -142,21 +142,21 @@ describe.skipIf(!shouldRun)('effective limits (database)', () => {
       parentOrganizationId: parentId
     });
 
-    expect((await getWorkspaceLimits(parentId)).canCreate).toBe(false);
+    expect((await getAccountOrganizationLimits(parentId)).canCreate).toBe(false);
 
     await syncOrganizationAddon(addonEvent('active', 2));
 
-    const withAddon = await getWorkspaceLimits(parentId);
+    const withAddon = await getAccountOrganizationLimits(parentId);
     expect(withAddon.allowance).toBe(5);
     expect(withAddon.canCreate).toBe(true);
 
     await syncOrganizationAddon(addonEvent('canceled', 2));
 
-    const afterEnd = await getWorkspaceLimits(parentId);
+    const afterEnd = await getAccountOrganizationLimits(parentId);
     expect(afterEnd.allowance).toBe(3);
     expect(afterEnd.canCreate).toBe(false);
     await expect(
-      createWorkspaceForAccount(parentId, ownerId, { name: 'Fourth', siteName: `fourth-${parentId.slice(0, 8)}` })
+      createOrganizationForAccount(parentId, ownerId, { name: 'Fourth', siteName: `fourth-${parentId.slice(0, 8)}` })
     ).rejects.toMatchObject({ statusCode: 409 });
 
     await db.delete(schema.organization).where(eq(schema.organization.siteName, `third-${parentId.slice(0, 8)}`));
@@ -168,11 +168,11 @@ describe.skipIf(!shouldRun)('effective limits (database)', () => {
     await syncOrganizationAddon(addonEvent('active', 1));
     await syncOrganizationAddon({ ...addonEvent('active', 1), subscriptionId: `sub-second-${parentId}` });
 
-    expect((await getWorkspaceLimits(parentId)).allowance).toBe(5);
+    expect((await getAccountOrganizationLimits(parentId)).allowance).toBe(5);
 
     await syncOrganizationAddon({ ...addonEvent('canceled', 1), subscriptionId: `sub-second-${parentId}` });
 
-    expect((await getWorkspaceLimits(parentId)).allowance).toBe(4);
+    expect((await getAccountOrganizationLimits(parentId)).allowance).toBe(4);
   });
 
   it('adds an unexpired override to the plan limit and ignores an expired one', async () => {

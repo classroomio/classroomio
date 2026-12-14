@@ -291,7 +291,7 @@ export const TEAM_MEMBER_LIMITS: Record<string, number> = Object.fromEntries(
   Object.entries(PLAN_ENTITLEMENTS).map(([planName, entitlements]) => [planName, entitlements.teamMembers])
 );
 
-export const WORKSPACES_INCLUDED: Record<string, number> = Object.fromEntries(
+export const ORGANIZATIONS_INCLUDED: Record<string, number> = Object.fromEntries(
   Object.entries(PLAN_ENTITLEMENTS).map(([planName, entitlements]) => [planName, entitlements.academies])
 );
 
@@ -311,10 +311,10 @@ export function getTeamMemberLimit(planName: string | null | undefined): number 
   return getPlanEntitlements(planName).teamMembers;
 }
 
-export function getWorkspaceAllowance(planName: string | null | undefined): number {
+export function getOrganizationAllowance(planName: string | null | undefined): number {
   return getPlanEntitlements(planName).academies;
 }
 
-export function canCreateWorkspaces(planName: string | null | undefined): boolean {
-  return getWorkspaceAllowance(planName) > 1;
+export function canCreateOrganizations(planName: string | null | undefined): boolean {
+  return getOrganizationAllowance(planName) > 1;
 }

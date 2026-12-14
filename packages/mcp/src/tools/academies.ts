@@ -27,7 +27,7 @@ export function registerAcademyTools(server: McpServer, apiClient: ClassroomIoAp
 
   server.tool(
     'create_academy',
-    `Create an additional organization with the key creator as its admin; ${PRIMARY_RULE}. Fails with PLAN_UPGRADE_REQUIRED (402) when the plan allows one organization, and WORKSPACE_LIMIT_REACHED (409) at the limit; the user upgrades or buys an add-on in the dashboard billing page.`,
+    `Create an additional organization with the key creator as its admin; ${PRIMARY_RULE}. Fails with PLAN_UPGRADE_REQUIRED (402) when the plan allows one organization, and ORGANIZATION_LIMIT_REACHED (409) at the limit; the user upgrades or buys an add-on in the dashboard billing page.`,
     ZPublicApiCreateAcademy.shape as unknown as ZodRawShapeCompat,
     CREATE,
     async (args) => asText(await apiClient.createAcademy(ZPublicApiCreateAcademy.parse(args)))

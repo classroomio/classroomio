@@ -194,7 +194,7 @@ Course certificate tools:
 - `reinstate_course_certificate`
 - `update_certificate_metadata`
 
-Certificate tools call the public API certificate endpoints. MCP keys get the `course:certificate:read` and `course:certificate:write` scopes by default. Existing MCP keys that still have the default scope set were given them too; a key created with a narrower scope list is left unchanged, so connect the client by signing in to the hosted server to use these tools. Signing in must be completed by an active workspace admin; a tutor or other non-admin key holder needs an admin to do it. These scopes open only the certificate endpoints.
+Certificate tools call the public API certificate endpoints. MCP keys get the `course:certificate:read` and `course:certificate:write` scopes by default. Existing MCP keys that still have the default scope set were given them too; a key created with a narrower scope list is left unchanged, so connect the client by signing in to the hosted server to use these tools. Signing in must be completed by an active organization admin; a tutor or other non-admin key holder needs an admin to do it. These scopes open only the certificate endpoints.
 
 The tools act as the person who created the key, with the same permissions that person has in the dashboard. That role is checked on every call, so if the creator loses access, the key loses it too:
 
@@ -310,7 +310,7 @@ Submission and marks tools:
 - `delete_course_submission`
 - `get_course_marks`
 
-Exercise and template tools call the public API (`/public-api/v1/courses/:id/exercises` and `/public-api/v1/exercise-templates`) with the `course:exercise:read` / `course:exercise:write` scopes. Submission and marks tools call `/public-api/v1/courses/:id/submissions` and `/public-api/v1/courses/:id/marks` with the `course:submission:read` / `course:submission:write` scopes. MCP keys get all four by default. Existing MCP keys that still have the default scope set were given the submission scopes too; a key created with a narrower scope list is left unchanged, so connect the client by signing in to the hosted server to use the submission tools. Signing in must be completed by an active workspace admin; a tutor or other non-admin key holder needs an admin to do it.
+Exercise and template tools call the public API (`/public-api/v1/courses/:id/exercises` and `/public-api/v1/exercise-templates`) with the `course:exercise:read` / `course:exercise:write` scopes. Submission and marks tools call `/public-api/v1/courses/:id/submissions` and `/public-api/v1/courses/:id/marks` with the `course:submission:read` / `course:submission:write` scopes. MCP keys get all four by default. Existing MCP keys that still have the default scope set were given the submission scopes too; a key created with a narrower scope list is left unchanged, so connect the client by signing in to the hosted server to use the submission tools. Signing in must be completed by an active organization admin; a tutor or other non-admin key holder needs an admin to do it.
 
 These tools act as the person who created the key:
 
@@ -427,7 +427,7 @@ Not covered, on purpose: certificate previews (UI-only), and a learner's own act
 
 ## Auth Model
 
-The package expects an existing org-scoped ClassroomIO automation key. New MCP keys can no longer be created, so use the hosted server at `https://mcp.classroomio.com` unless you already have a key. The hosted server uses the permissions you approve when you sign in and your role in the workspace instead of key scopes.
+The package expects an existing org-scoped ClassroomIO automation key. New MCP keys can no longer be created, so use the hosted server at `https://mcp.classroomio.com` unless you already have a key. The hosted server uses the permissions you approve when you sign in and your role in the organization instead of key scopes.
 
 The MCP process sends the key as a bearer token on every request.
 
@@ -494,10 +494,10 @@ Email template tools act as the key creator, who must be an org admin, the same 
 - `send_test_email_template` sends up to 5 addresses a test with sample values. Without `content` or `subject` it tests the current template. The organization gets 5 test sends per 15 minutes, shared with the dashboard.
 - Saving, resetting and test sends need a paid plan (403 `UPGRADE_REQUIRED` otherwise). Students only get a saved template on a paid plan, and a non-English one only when the organization enforces that language.
 
-Academy tools call `/public-api/v1/organization/academies` with the `organization:read` (list) and `organization:write` (create, delete) scopes, the same as the dashboard's Add organization action. The key must belong to the account's primary academy (403 `NOT_PRIMARY_WORKSPACE` for a child academy's key) and its creator must be an admin of it:
+Academy tools call `/public-api/v1/organization/academies` with the `organization:read` (list) and `organization:write` (create, delete) scopes, the same as the dashboard's Add organization action. The key must belong to the account's primary academy (403 `NOT_PRIMARY_ORGANIZATION` for a child academy's key) and its creator must be an admin of it:
 
 - `list_academies` returns every academy of the account (`id`, `name`, `siteName`, `avatarUrl`, `studentLockAt`, `isPrimary`) and `limits` (`used`, `allowance`, `canCreate`, `requiresUpgrade`, `limitReachedAction`).
-- `create_academy` takes `name` and `siteName`, and makes the key creator an admin of the new academy. A plan that allows one academy returns 402 `PLAN_UPGRADE_REQUIRED`; reaching the allowance returns 409 `WORKSPACE_LIMIT_REACHED`. Changing plan or buying an add-on needs a hosted checkout, so do it in the dashboard billing page; there is no tool for it.
+- `create_academy` takes `name` and `siteName`, and makes the key creator an admin of the new academy. A plan that allows one academy returns 402 `PLAN_UPGRADE_REQUIRED`; reaching the allowance returns 409 `ORGANIZATION_LIMIT_REACHED`. Changing plan or buying an add-on needs a hosted checkout, so do it in the dashboard billing page; there is no tool for it.
 - `delete_academy` takes `academyId` and permanently deletes an additional academy. The primary can't be deleted.
 
 Domain tools act as the key creator, who must be an org admin, the same as the dashboard's Domains settings page:

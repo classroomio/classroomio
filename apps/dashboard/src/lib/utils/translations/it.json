@@ -143,7 +143,7 @@
         "confirm": "Passa e continua"
       }
     },
-    "workspaces": {
+    "organizations": {
       "page_title": "Organizzazioni",
       "page_description": "Gestisci le organizzazioni del tuo account. Condividono un unico abbonamento e un utilizzo aggregato.",
       "create_cta": "Crea organizzazione",
@@ -161,7 +161,7 @@
       "create_modal_submit": "Crea organizzazione",
       "cancel": "Annulla",
       "read_only_badge": "Sola lettura",
-      "usage_banner": "{students} studenti e {tokens} token IA usati in {workspaces} organizzazioni questo mese",
+      "usage_banner": "{students} studenti e {tokens} token IA usati in {organizations} organizzazioni questo mese",
       "secondary_billing_notice": "La fatturazione è gestita dalla tua organizzazione principale ({primaryName}).",
       "go_to_primary": "Vai all'organizzazione principale"
     }
@@ -642,7 +642,7 @@
   "settings": {
     "heading": "Impostazioni",
     "sidebar": {
-      "workspace": "Organizzazione",
+      "organization": "Organizzazione",
       "personal": "Personale",
       "product": "Prodotto",
       "extensions": "Estensioni",
@@ -6392,13 +6392,13 @@
       "checkout_failed": "Impossibile avviare il pagamento. Per favore riprova."
     },
     "account": {
-      "workspaceCreated": "Organizzazione creata",
-      "workspaceDeleted": "Organizzazione eliminata",
-      "workspace_limit_reached": "Hai raggiunto il limite di organizzazioni. Contattaci per aumentarlo.",
+      "organizationCreated": "Organizzazione creata",
+      "organizationDeleted": "Organizzazione eliminata",
+      "organization_limit_reached": "Hai raggiunto il limite di organizzazioni. Contattaci per aumentarlo.",
       "plan_upgrade_required": "Il tuo piano include un'organizzazione. Passa a un piano superiore per aggiungere altre organizzazioni.",
-      "workspace_is_primary": "Non puoi eliminare l'organizzazione principale.",
-      "workspace_not_found": "Organizzazione non trovata.",
-      "not_primary_workspace": "Passa alla tua organizzazione principale per gestire le organizzazioni del tuo account."
+      "organization_is_primary": "Non puoi eliminare l'organizzazione principale.",
+      "organization_not_found": "Organizzazione non trovata.",
+      "not_primary_organization": "Passa alla tua organizzazione principale per gestire le organizzazioni del tuo account."
     },
     "report": {
       "success": "Grazie. Esamineremo questo rapporto.",
@@ -8532,9 +8532,9 @@
       "page_title": "Collega un'app a ClassroomIO",
       "title": "Collega {client} a ClassroomIO",
       "subtitle": "Scegli l'organizzazione a cui {client} può accedere.",
-      "workspace_label": "Organizzazione",
-      "no_workspaces_title": "Nessuna organizzazione disponibile",
-      "no_workspaces_description": "Solo gli amministratori dell'organizzazione possono collegare app. Chiedi a un amministratore o accedi con un account amministratore.",
+      "organization_label": "Organizzazione",
+      "no_organizations_title": "Nessuna organizzazione disponibile",
+      "no_organizations_description": "Solo gli amministratori dell'organizzazione possono collegare app. Chiedi a un amministratore o accedi con un account amministratore.",
       "permissions_heading": "{client} potrà:",
       "stay_connected": "Rimani connesso finché non rimuovi l'accesso",
       "admin_note": "Solo gli amministratori dell'organizzazione possono collegare app. L'accesso segue i tuoi permessi di amministratore e termina se li perdi.",

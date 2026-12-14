@@ -509,13 +509,13 @@
       "url_copy_failed": "URL कॉपी नहीं किया जा सका"
     },
     "account": {
-      "workspaceCreated": "संगठन बनाया गया",
-      "workspaceDeleted": "संगठन हटाया गया",
-      "workspace_limit_reached": "आप अपनी संगठन सीमा तक पहुँच गए हैं। सीमा बढ़ाने के लिए हमसे संपर्क करें।",
+      "organizationCreated": "संगठन बनाया गया",
+      "organizationDeleted": "संगठन हटाया गया",
+      "organization_limit_reached": "आप अपनी संगठन सीमा तक पहुँच गए हैं। सीमा बढ़ाने के लिए हमसे संपर्क करें।",
       "plan_upgrade_required": "आपके प्लान में एक संगठन शामिल है। और संगठन जोड़ने के लिए अपग्रेड करें।",
-      "workspace_is_primary": "आप प्राथमिक संगठन को नहीं हटा सकते।",
-      "workspace_not_found": "संगठन नहीं मिला।",
-      "not_primary_workspace": "अपने खाते के संगठनों को प्रबंधित करने के लिए अपने प्राथमिक संगठन पर जाएँ।"
+      "organization_is_primary": "आप प्राथमिक संगठन को नहीं हटा सकते।",
+      "organization_not_found": "संगठन नहीं मिला।",
+      "not_primary_organization": "अपने खाते के संगठनों को प्रबंधित करने के लिए अपने प्राथमिक संगठन पर जाएँ।"
     },
     "link_invite": {
       "generated": "लिंक आमंत्रण जनरेट हुआ",
@@ -4797,7 +4797,7 @@
   },
   "settings": {
     "sidebar": {
-      "workspace": "संगठन",
+      "organization": "संगठन",
       "personal": "व्यक्तिगत",
       "product": "उत्पाद",
       "security": "सुरक्षा",
@@ -7046,7 +7046,7 @@
     }
   },
   "account": {
-    "workspaces": {
+    "organizations": {
       "page_title": "संगठन",
       "page_description": "अपने खाते के संगठनों को प्रबंधित करें। वे एक ही सदस्यता और साझा उपयोग साझा करते हैं।",
       "create_cta": "संगठन बनाएँ",
@@ -7064,7 +7064,7 @@
       "create_modal_submit": "संगठन बनाएँ",
       "cancel": "रद्द करें",
       "read_only_badge": "केवल पढ़ने के लिए",
-      "usage_banner": "इस महीने {workspaces} संगठनों में {students} शिक्षार्थियों और {tokens} AI टोकन का उपयोग",
+      "usage_banner": "इस महीने {organizations} संगठनों में {students} शिक्षार्थियों और {tokens} AI टोकन का उपयोग",
       "secondary_billing_notice": "बिलिंग आपके प्राथमिक संगठन ({primaryName}) द्वारा प्रबंधित की जाती है।",
       "go_to_primary": "प्राथमिक संगठन पर जाएँ"
     },
@@ -8532,9 +8532,9 @@
       "page_title": "ClassroomIO से कोई ऐप कनेक्ट करें",
       "title": "{client} को ClassroomIO से कनेक्ट करें",
       "subtitle": "वह संगठन चुनें जिस तक {client} पहुँच सकता है।",
-      "workspace_label": "संगठन",
-      "no_workspaces_title": "कोई संगठन उपलब्ध नहीं",
-      "no_workspaces_description": "केवल संगठन एडमिन ऐप कनेक्ट कर सकते हैं। किसी एडमिन से पूछें या एडमिन खाते से साइन इन करें।",
+      "organization_label": "संगठन",
+      "no_organizations_title": "कोई संगठन उपलब्ध नहीं",
+      "no_organizations_description": "केवल संगठन एडमिन ऐप कनेक्ट कर सकते हैं। किसी एडमिन से पूछें या एडमिन खाते से साइन इन करें।",
       "permissions_heading": "{client} यह कर सकेगा:",
       "stay_connected": "जब तक आप एक्सेस न हटाएँ, कनेक्टेड रहें",
       "admin_note": "केवल संगठन एडमिन ऐप कनेक्ट कर सकते हैं। पहुँच आपकी एडमिन अनुमतियों पर निर्भर है और उन्हें खोने पर समाप्त हो जाती है।",

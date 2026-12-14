@@ -509,13 +509,13 @@
       "url_copy_failed": "Nie można skopiować adresu URL"
     },
     "account": {
-      "workspaceCreated": "Organizacja utworzona",
-      "workspaceDeleted": "Organizacja usunięta",
-      "workspace_limit_reached": "Osiągnięto limit organizacji. Skontaktuj się z nami, aby go zwiększyć.",
+      "organizationCreated": "Organizacja utworzona",
+      "organizationDeleted": "Organizacja usunięta",
+      "organization_limit_reached": "Osiągnięto limit organizacji. Skontaktuj się z nami, aby go zwiększyć.",
       "plan_upgrade_required": "Twój plan obejmuje jedną organizację. Przejdź na wyższy plan, aby dodać więcej organizacji.",
-      "workspace_is_primary": "Nie możesz usunąć głównej organizacji.",
-      "workspace_not_found": "Nie znaleziono organizacji.",
-      "not_primary_workspace": "Przełącz się na swoją główną organizację, aby zarządzać organizacjami konta."
+      "organization_is_primary": "Nie możesz usunąć głównej organizacji.",
+      "organization_not_found": "Nie znaleziono organizacji.",
+      "not_primary_organization": "Przełącz się na swoją główną organizację, aby zarządzać organizacjami konta."
     },
     "link_invite": {
       "generated": "Wygenerowano zaproszenie do linku",
@@ -4797,7 +4797,7 @@
   },
   "settings": {
     "sidebar": {
-      "workspace": "Organizacja",
+      "organization": "Organizacja",
       "personal": "Osobiste",
       "product": "Produkt",
       "security": "Bezpieczeństwo",
@@ -7046,7 +7046,7 @@
     }
   },
   "account": {
-    "workspaces": {
+    "organizations": {
       "page_title": "Organizacje",
       "page_description": "Zarządzaj organizacjami na swoim koncie. Dzielą one jedną subskrypcję i wspólne limity.",
       "create_cta": "Utwórz organizację",
@@ -7064,7 +7064,7 @@
       "create_modal_submit": "Utwórz organizację",
       "cancel": "Anuluj",
       "read_only_badge": "Tylko do odczytu",
-      "usage_banner": "{students} uczących się i {tokens} tokenów AI wykorzystanych w {workspaces} organizacjach w tym miesiącu",
+      "usage_banner": "{students} uczących się i {tokens} tokenów AI wykorzystanych w {organizations} organizacjach w tym miesiącu",
       "secondary_billing_notice": "Rozliczeniami zarządza Twoja główna organizacja ({primaryName}).",
       "go_to_primary": "Przejdź do głównej organizacji"
     },
@@ -8532,9 +8532,9 @@
       "page_title": "Połącz aplikację z ClassroomIO",
       "title": "Połącz {client} z ClassroomIO",
       "subtitle": "Wybierz organizację, do której {client} może mieć dostęp.",
-      "workspace_label": "Organizacja",
-      "no_workspaces_title": "Brak dostępnej organizacji",
-      "no_workspaces_description": "Tylko administratorzy organizacji mogą łączyć aplikacje. Poproś administratora lub zaloguj się na konto administratora.",
+      "organization_label": "Organizacja",
+      "no_organizations_title": "Brak dostępnej organizacji",
+      "no_organizations_description": "Tylko administratorzy organizacji mogą łączyć aplikacje. Poproś administratora lub zaloguj się na konto administratora.",
       "permissions_heading": "{client} będzie mógł:",
       "stay_connected": "Pozostań połączony, dopóki nie usuniesz dostępu",
       "admin_note": "Tylko administratorzy organizacji mogą łączyć aplikacje. Dostęp zależy od Twoich uprawnień administratora i wygasa, jeśli je utracisz.",

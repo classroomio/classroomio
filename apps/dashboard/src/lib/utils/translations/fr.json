@@ -509,13 +509,13 @@
       "url_copy_failed": "Impossible de copier l’URL"
     },
     "account": {
-      "workspaceCreated": "Organisation créée",
-      "workspaceDeleted": "Organisation supprimée",
-      "workspace_limit_reached": "Vous avez atteint votre limite d'organisations. Contactez-nous pour l'augmenter.",
+      "organizationCreated": "Organisation créée",
+      "organizationDeleted": "Organisation supprimée",
+      "organization_limit_reached": "Vous avez atteint votre limite d'organisations. Contactez-nous pour l'augmenter.",
       "plan_upgrade_required": "Votre forfait inclut une organisation. Effectuez une mise à niveau pour ajouter d'autres organisations.",
-      "workspace_is_primary": "Vous ne pouvez pas supprimer l'organisation principale.",
-      "workspace_not_found": "Organisation introuvable.",
-      "not_primary_workspace": "Basculez vers votre organisation principale pour gérer les organisations de votre compte."
+      "organization_is_primary": "Vous ne pouvez pas supprimer l'organisation principale.",
+      "organization_not_found": "Organisation introuvable.",
+      "not_primary_organization": "Basculez vers votre organisation principale pour gérer les organisations de votre compte."
     },
     "link_invite": {
       "generated": "Invitation de lien générée",
@@ -4797,7 +4797,7 @@
   },
   "settings": {
     "sidebar": {
-      "workspace": "Organisation",
+      "organization": "Organisation",
       "personal": "Personnel",
       "product": "Produit",
       "security": "Sécurité",
@@ -7046,7 +7046,7 @@
     }
   },
   "account": {
-    "workspaces": {
+    "organizations": {
       "page_title": "Organisations",
       "page_description": "Gérez les organisations de votre compte. Elles partagent un seul abonnement et une consommation mutualisée.",
       "create_cta": "Créer une organisation",
@@ -7064,7 +7064,7 @@
       "create_modal_submit": "Créer l'organisation",
       "cancel": "Annuler",
       "read_only_badge": "Lecture seule",
-      "usage_banner": "{students} apprenants et {tokens} jetons IA utilisés dans {workspaces} organisations ce mois-ci",
+      "usage_banner": "{students} apprenants et {tokens} jetons IA utilisés dans {organizations} organisations ce mois-ci",
       "secondary_billing_notice": "La facturation est gérée par votre organisation principale ({primaryName}).",
       "go_to_primary": "Aller à l'organisation principale"
     },
@@ -8532,9 +8532,9 @@
       "page_title": "Connecter une application à ClassroomIO",
       "title": "Connecter {client} à ClassroomIO",
       "subtitle": "Choisissez l'organisation à laquelle {client} peut accéder.",
-      "workspace_label": "Organisation",
-      "no_workspaces_title": "Aucune organisation disponible",
-      "no_workspaces_description": "Seuls les administrateurs de l'organisation peuvent connecter des applications. Demandez à un administrateur ou connectez-vous avec un compte administrateur.",
+      "organization_label": "Organisation",
+      "no_organizations_title": "Aucune organisation disponible",
+      "no_organizations_description": "Seuls les administrateurs de l'organisation peuvent connecter des applications. Demandez à un administrateur ou connectez-vous avec un compte administrateur.",
       "permissions_heading": "{client} pourra :",
       "stay_connected": "Rester connecté jusqu'à ce que vous retiriez l'accès",
       "admin_note": "Seuls les administrateurs de l'organisation peuvent connecter des applications. L'accès suit vos autorisations d'administrateur et prend fin si vous les perdez.",

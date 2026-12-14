@@ -1,11 +1,11 @@
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import {
-  countWorkspacesForAccount,
-  createSecondaryWorkspace,
-  deleteSecondaryWorkspace,
+  countOrganizationsForAccount,
+  createSecondaryOrganization,
+  deleteSecondaryOrganization,
   getAccountPrimary,
   getActivePlanForPrimary,
-  listWorkspacesForAccount
+  listOrganizationsForAccount
 } from '@cio/db/queries/account';
 import { getEffectiveOrgLimits } from '@cio/core/services/organization/effective-limits';
 import { getLimitReachedAction } from '@cio/utils/plans';
@@ -17,7 +17,7 @@ import { db } from '@cio/db/drizzle';
 import { captureOrganizationCreated } from '@api/services/product-events';
 import { capturePlanLimitReached } from '@cio/core/services/posthog';
 
-export type AccountWorkspace = TOrganization & {
+export type AccountOrganization = TOrganization & {
   isPrimary: boolean;
 };
 
@@ -30,7 +30,7 @@ async function resolvePrimaryOrThrow(activeOrgId: string): Promise<TOrganization
   if (primary.id !== activeOrgId) {
     throw new AppError(
       'Account organization operations must be performed from the primary organization',
-      ErrorCodes.NOT_PRIMARY_WORKSPACE,
+      ErrorCodes.NOT_PRIMARY_ORGANIZATION,
       403
     );
   }
@@ -38,9 +38,9 @@ async function resolvePrimaryOrThrow(activeOrgId: string): Promise<TOrganization
   return primary;
 }
 
-export async function listAccountWorkspaces(activeOrgId: string): Promise<AccountWorkspace[]> {
+export async function listAccountOrganizations(activeOrgId: string): Promise<AccountOrganization[]> {
   const primary = await resolvePrimaryOrThrow(activeOrgId);
-  const rows = await listWorkspacesForAccount(primary.id);
+  const rows = await listOrganizationsForAccount(primary.id);
 
   return rows.map((row) => ({
     ...row,
@@ -48,7 +48,7 @@ export async function listAccountWorkspaces(activeOrgId: string): Promise<Accoun
   }));
 }
 
-type CreateWorkspaceOutcome =
+type CreateOrganizationOutcome =
   | { kind: 'created'; created: TOrganization; planName: string | null }
   | { kind: 'limit_reached'; planName: string | null; allowance: number; current: number };
 
@@ -56,17 +56,17 @@ type CreateWorkspaceOutcome =
  * Creates a secondary academy for the account if its plan allows one more. Locks the primary org while it counts,
  * so two concurrent requests cannot both pass the academy limit.
  */
-export async function createWorkspaceForAccount(
+export async function createOrganizationForAccount(
   activeOrgId: string,
   ownerProfileId: string,
   input: { name: string; siteName: string }
-): Promise<AccountWorkspace> {
+): Promise<AccountOrganization> {
   const primary = await resolvePrimaryOrThrow(activeOrgId);
 
-  let outcome: CreateWorkspaceOutcome;
+  let outcome: CreateOrganizationOutcome;
 
   try {
-    outcome = await db.transaction(async (tx): Promise<CreateWorkspaceOutcome> => {
+    outcome = await db.transaction(async (tx): Promise<CreateOrganizationOutcome> => {
       await lockOrganizationForUpdate(primary.id, tx);
 
       const planName = await getActivePlanForPrimary(primary.id, tx);
@@ -77,7 +77,7 @@ export async function createWorkspaceForAccount(
         throw new AppError('Additional organizations require an upgraded plan', ErrorCodes.PLAN_UPGRADE_REQUIRED, 402);
       }
 
-      const current = await countWorkspacesForAccount(primary.id, tx);
+      const current = await countOrganizationsForAccount(primary.id, tx);
 
       if (current >= allowance) {
         return { kind: 'limit_reached', planName, allowance, current };
@@ -88,7 +88,7 @@ export async function createWorkspaceForAccount(
         throw new AppError(`Site name '${input.siteName}' already exists`, ErrorCodes.SITENAME_EXISTS, 409);
       }
 
-      const created = await createSecondaryWorkspace(
+      const created = await createSecondaryOrganization(
         {
           parentOrganizationId: primary.id,
           name: input.name,
@@ -122,7 +122,7 @@ export async function createWorkspaceForAccount(
 
     throw new AppError(
       `Organization limit reached (${outcome.allowance} per account)`,
-      ErrorCodes.WORKSPACE_LIMIT_REACHED,
+      ErrorCodes.ORGANIZATION_LIMIT_REACHED,
       409
     );
   }
@@ -132,32 +132,32 @@ export async function createWorkspaceForAccount(
   return { ...outcome.created, isPrimary: false };
 }
 
-export async function deleteWorkspaceFromAccount(activeOrgId: string, targetWorkspaceId: string): Promise<void> {
+export async function deleteOrganizationFromAccount(activeOrgId: string, targetOrganizationId: string): Promise<void> {
   const primary = await resolvePrimaryOrThrow(activeOrgId);
 
-  const workspaces = await listWorkspacesForAccount(primary.id);
-  const target = workspaces.find((row) => row.id === targetWorkspaceId);
+  const organizations = await listOrganizationsForAccount(primary.id);
+  const target = organizations.find((row) => row.id === targetOrganizationId);
   if (!target) {
-    throw new AppError('Organization not found in account', ErrorCodes.WORKSPACE_NOT_FOUND, 404);
+    throw new AppError('Organization not found in account', ErrorCodes.ORGANIZATION_NOT_FOUND, 404);
   }
 
   if (!target.parentOrganizationId) {
-    throw new AppError('Cannot delete the primary organization', ErrorCodes.WORKSPACE_IS_PRIMARY, 400);
+    throw new AppError('Cannot delete the primary organization', ErrorCodes.ORGANIZATION_IS_PRIMARY, 400);
   }
 
-  const result = await deleteSecondaryWorkspace(targetWorkspaceId);
+  const result = await deleteSecondaryOrganization(targetOrganizationId);
   if (!result.deleted) {
     if (result.reason === 'IS_PRIMARY') {
-      throw new AppError('Cannot delete the primary organization', ErrorCodes.WORKSPACE_IS_PRIMARY, 400);
+      throw new AppError('Cannot delete the primary organization', ErrorCodes.ORGANIZATION_IS_PRIMARY, 400);
     }
-    throw new AppError('Organization not found', ErrorCodes.WORKSPACE_NOT_FOUND, 404);
+    throw new AppError('Organization not found', ErrorCodes.ORGANIZATION_NOT_FOUND, 404);
   }
 }
 
-export async function getWorkspaceLimits(activeOrgId: string) {
+export async function getAccountOrganizationLimits(activeOrgId: string) {
   const primary = await resolvePrimaryOrThrow(activeOrgId);
   const planName = await getActivePlanForPrimary(primary.id);
-  const used = await countWorkspacesForAccount(primary.id);
+  const used = await countOrganizationsForAccount(primary.id);
   const effective = await getEffectiveOrgLimits(primary.id);
   const allowance = effective.limits.academies.limit;
 

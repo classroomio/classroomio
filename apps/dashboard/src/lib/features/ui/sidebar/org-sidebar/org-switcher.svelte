@@ -18,24 +18,24 @@
     currentOrg,
     currentOrgPath,
     currentOrgPlan,
-    isPrimaryWorkspace,
-    isSecondaryWorkspace,
+    isPrimaryOrganization,
+    isSecondaryOrganization,
     managedOrgs
   } from '$lib/utils/store/org';
 
   import { PUBLIC_IS_SELFHOSTED } from '$env/static/public';
   import { accountApi } from '$features/account/api/account.svelte';
-  import CreateWorkspaceDialog from '$features/account/components/create-workspace-dialog.svelte';
-  import type { AccountWorkspace } from '$features/account/utils/types';
+  import CreateOrganizationDialog from '$features/account/components/create-organization-dialog.svelte';
+  import type { AccountOrganization } from '$features/account/utils/types';
   import type { AccountOrg } from '$features/app/types';
   import {
     findPrimaryManagedOrg,
-    getListWorkspacesErrorMessage,
+    getListOrganizationsErrorMessage,
     hasAddOrganizationRequest
   } from '$features/org/utils/add-organization-utils';
   import {
     clearAddOrganizationParam,
-    openCreatedWorkspace,
+    openCreatedOrganization,
     switchToPrimaryOrgToAddOrganization
   } from '$features/org/utils/org-navigation';
   import { snackbar } from '$features/ui/snackbar/store';
@@ -55,7 +55,7 @@
 
   const currentPlanName = $derived($currentOrgPlan?.planName || 'Free');
 
-  let isCreateWorkspaceOpen = $state(false);
+  let isCreateOrganizationOpen = $state(false);
   let pendingPrimaryOrg = $state<AccountOrg | null>(null);
   let isMounted = $state(false);
   let hasHandledAddOrganizationRequest = false;
@@ -74,21 +74,21 @@
       hasHandledAddOrganizationRequest = true;
       clearAddOrganizationParam();
 
-      if ($isPrimaryWorkspace) {
-        void openCreateWorkspaceOrLimitPrompt();
+      if ($isPrimaryOrganization) {
+        void openCreateOrganizationOrLimitPrompt();
       }
     });
   });
 
-  async function openCreateWorkspaceOrLimitPrompt() {
-    const result = await accountApi.listWorkspaces();
+  async function openCreateOrganizationOrLimitPrompt() {
+    const result = await accountApi.listOrganizations();
     if (!result) {
-      snackbar.error(getListWorkspacesErrorMessage(accountApi.lastError));
+      snackbar.error(getListOrganizationsErrorMessage(accountApi.lastError));
       return;
     }
 
     if (result.data.limits.canCreate) {
-      isCreateWorkspaceOpen = true;
+      isCreateOrganizationOpen = true;
       return;
     }
 
@@ -96,14 +96,14 @@
   }
 
   async function handleAddOrganization() {
-    if (!$isSecondaryWorkspace) {
-      await openCreateWorkspaceOrLimitPrompt();
+    if (!$isSecondaryOrganization) {
+      await openCreateOrganizationOrLimitPrompt();
       return;
     }
 
     const primaryOrg = findPrimaryManagedOrg($currentOrg, $managedOrgs);
     if (!primaryOrg) {
-      snackbar.error('snackbar.account.not_primary_workspace');
+      snackbar.error('snackbar.account.not_primary_organization');
       return;
     }
 
@@ -127,8 +127,8 @@
     switchToPrimaryOrgToAddOrganization(primaryOrg);
   }
 
-  function handleWorkspaceCreated(workspace: AccountWorkspace) {
-    openCreatedWorkspace(workspace.siteName);
+  function handleOrganizationCreated(organization: AccountOrganization) {
+    openCreatedOrganization(organization.siteName);
   }
 </script>
 
@@ -244,7 +244,7 @@
 {/if}
 
 {#if !isSelfHosted}
-  <CreateWorkspaceDialog bind:open={isCreateWorkspaceOpen} onCreated={handleWorkspaceCreated} />
+  <CreateOrganizationDialog bind:open={isCreateOrganizationOpen} onCreated={handleOrganizationCreated} />
 
   <Dialog.Root open={pendingPrimaryOrg !== null} onOpenChange={handleSwitchDialogOpenChange}>
     <Dialog.Content class="max-w-[min(480px,96vw)]!" data-testid="switch-to-primary-dialog">

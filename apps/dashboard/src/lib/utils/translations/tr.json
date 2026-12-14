@@ -143,7 +143,7 @@
         "confirm": "Geç ve devam et"
       }
     },
-    "workspaces": {
+    "organizations": {
       "page_title": "Kuruluşlar",
       "page_description": "Hesabınızdaki kuruluşları yönetin. Tek bir aboneliği ve ortak kullanımı paylaşırlar.",
       "create_cta": "Kuruluş oluştur",
@@ -161,7 +161,7 @@
       "create_modal_submit": "Kuruluş oluştur",
       "cancel": "İptal",
       "read_only_badge": "Salt okunur",
-      "usage_banner": "Bu ay {workspaces} kuruluşta {students} öğrenen ve {tokens} yapay zeka jetonu kullanıldı",
+      "usage_banner": "Bu ay {organizations} kuruluşta {students} öğrenen ve {tokens} yapay zeka jetonu kullanıldı",
       "secondary_billing_notice": "Faturalandırma birincil kuruluşunuz ({primaryName}) tarafından yönetilir.",
       "go_to_primary": "Birincil kuruluşa git"
     }
@@ -642,7 +642,7 @@
   "settings": {
     "heading": "Ayarlar",
     "sidebar": {
-      "workspace": "Kuruluş",
+      "organization": "Kuruluş",
       "personal": "Kişisel",
       "product": "Ürün",
       "extensions": "Uzantılar",
@@ -6392,13 +6392,13 @@
       "checkout_failed": "Ödeme başlatılamadı. Lütfen tekrar deneyin."
     },
     "account": {
-      "workspaceCreated": "Kuruluş oluşturuldu",
-      "workspaceDeleted": "Kuruluş silindi",
-      "workspace_limit_reached": "Kuruluş sınırınıza ulaştınız. Artırmak için bizimle iletişime geçin.",
+      "organizationCreated": "Kuruluş oluşturuldu",
+      "organizationDeleted": "Kuruluş silindi",
+      "organization_limit_reached": "Kuruluş sınırınıza ulaştınız. Artırmak için bizimle iletişime geçin.",
       "plan_upgrade_required": "Planınız bir kuruluş içerir. Daha fazla kuruluş eklemek için planınızı yükseltin.",
-      "workspace_is_primary": "Birincil kuruluşu silemezsiniz.",
-      "workspace_not_found": "Kuruluş bulunamadı.",
-      "not_primary_workspace": "Hesabınızın kuruluşlarını yönetmek için birincil kuruluşunuza geçin."
+      "organization_is_primary": "Birincil kuruluşu silemezsiniz.",
+      "organization_not_found": "Kuruluş bulunamadı.",
+      "not_primary_organization": "Hesabınızın kuruluşlarını yönetmek için birincil kuruluşunuza geçin."
     },
     "report": {
       "success": "Teşekkürler. Bu raporu inceleyeceğiz.",
@@ -7782,9 +7782,9 @@
       "page_title": "ClassroomIO'ya bir uygulama bağla",
       "title": "{client} uygulamasını ClassroomIO'ya bağla",
       "subtitle": "{client} uygulamasının erişebileceği kuruluşu seçin.",
-      "workspace_label": "Kuruluş",
-      "no_workspaces_title": "Kullanılabilir kuruluş yok",
-      "no_workspaces_description": "Yalnızca kuruluş yöneticileri uygulama bağlayabilir. Bir yöneticiye sorun veya bir yönetici hesabıyla giriş yapın.",
+      "organization_label": "Kuruluş",
+      "no_organizations_title": "Kullanılabilir kuruluş yok",
+      "no_organizations_description": "Yalnızca kuruluş yöneticileri uygulama bağlayabilir. Bir yöneticiye sorun veya bir yönetici hesabıyla giriş yapın.",
       "permissions_heading": "{client} şunları yapabilecek:",
       "stay_connected": "Erişimi kaldırana kadar bağlı kal",
       "admin_note": "Yalnızca kuruluş yöneticileri uygulama bağlayabilir. Erişim yönetici izinlerinize bağlıdır ve bunları kaybederseniz sona erer.",

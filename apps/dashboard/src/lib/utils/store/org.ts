@@ -82,9 +82,9 @@ export const currentOrg: Writable<AccountOrg> = writable({
   theme: ''
 });
 
-export const isSecondaryWorkspace = derived(currentOrg, ($currentOrg) => Boolean($currentOrg.parentOrganizationId));
+export const isSecondaryOrganization = derived(currentOrg, ($currentOrg) => Boolean($currentOrg.parentOrganizationId));
 
-export const isPrimaryWorkspace = derived(
+export const isPrimaryOrganization = derived(
   currentOrg,
   ($currentOrg) => Boolean($currentOrg.id) && !$currentOrg.parentOrganizationId
 );

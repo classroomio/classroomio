@@ -28,7 +28,7 @@ export async function getAccountPrimary(orgId: string, dbClient: DbOrTxClient = 
   }
 }
 
-export async function listWorkspacesForAccount(
+export async function listOrganizationsForAccount(
   primaryOrgId: string,
   dbClient: DbOrTxClient = db
 ): Promise<TOrganization[]> {
@@ -40,12 +40,14 @@ export async function listWorkspacesForAccount(
 
     return rows as TOrganization[];
   } catch (error) {
-    console.error('listWorkspacesForAccount error:', error);
-    throw new Error(`Failed to list account workspaces: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    console.error('listOrganizationsForAccount error:', error);
+    throw new Error(
+      `Failed to list account organizations: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
   }
 }
 
-export async function countWorkspacesForAccount(primaryOrgId: string, dbClient: DbOrTxClient = db): Promise<number> {
+export async function countOrganizationsForAccount(primaryOrgId: string, dbClient: DbOrTxClient = db): Promise<number> {
   try {
     const [row] = await dbClient
       .select({ count: count() })
@@ -54,13 +56,15 @@ export async function countWorkspacesForAccount(primaryOrgId: string, dbClient: 
 
     return row?.count ?? 0;
   } catch (error) {
-    console.error('countWorkspacesForAccount error:', error);
-    throw new Error(`Failed to count account workspaces: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    console.error('countOrganizationsForAccount error:', error);
+    throw new Error(
+      `Failed to count account organizations: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
   }
 }
 
 export async function listAccountOrgIds(primaryOrgId: string, dbClient: DbOrTxClient = db): Promise<string[]> {
-  const rows = await listWorkspacesForAccount(primaryOrgId, dbClient);
+  const rows = await listOrganizationsForAccount(primaryOrgId, dbClient);
   return rows.map((row) => row.id);
 }
 
@@ -82,7 +86,7 @@ export async function getActivePlanForPrimary(
   }
 }
 
-export type CreateSecondaryWorkspaceInput = {
+export type CreateSecondaryOrganizationInput = {
   parentOrganizationId: string;
   name: string;
   siteName: string;
@@ -90,8 +94,8 @@ export type CreateSecondaryWorkspaceInput = {
   ownerRoleId: number;
 };
 
-async function insertSecondaryWorkspace(
-  input: CreateSecondaryWorkspaceInput,
+async function insertSecondaryOrganization(
+  input: CreateSecondaryOrganizationInput,
   tx: DbOrTxClient
 ): Promise<TOrganization> {
   const insertValues: TNewOrganization = {
@@ -117,28 +121,28 @@ async function insertSecondaryWorkspace(
 }
 
 /**
- * Creates a secondary workspace and its owner membership. Runs in `dbClient` when given, otherwise in its own
+ * Creates a secondary organization and its owner membership. Runs in `dbClient` when given, otherwise in its own
  * transaction.
  */
-export async function createSecondaryWorkspace(
-  input: CreateSecondaryWorkspaceInput,
+export async function createSecondaryOrganization(
+  input: CreateSecondaryOrganizationInput,
   dbClient?: DbOrTxClient
 ): Promise<TOrganization> {
   try {
     if (dbClient) {
-      return await insertSecondaryWorkspace(input, dbClient);
+      return await insertSecondaryOrganization(input, dbClient);
     }
 
-    return await db.transaction((tx) => insertSecondaryWorkspace(input, tx));
+    return await db.transaction((tx) => insertSecondaryOrganization(input, tx));
   } catch (error) {
-    console.error('createSecondaryWorkspace error:', error);
+    console.error('createSecondaryOrganization error:', error);
     throw new Error(
-      `Failed to create secondary workspace: ${error instanceof Error ? error.message : 'Unknown error'}`
+      `Failed to create secondary organization: ${error instanceof Error ? error.message : 'Unknown error'}`
     );
   }
 }
 
-export async function deleteSecondaryWorkspace(orgId: string): Promise<{ deleted: boolean; reason?: string }> {
+export async function deleteSecondaryOrganization(orgId: string): Promise<{ deleted: boolean; reason?: string }> {
   try {
     const [row] = await db
       .select({
@@ -160,7 +164,7 @@ export async function deleteSecondaryWorkspace(orgId: string): Promise<{ deleted
     await db.delete(schema.organization).where(eq(schema.organization.id, orgId));
     return { deleted: true };
   } catch (error) {
-    console.error('deleteSecondaryWorkspace error:', error);
-    throw new Error(`Failed to delete workspace: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    console.error('deleteSecondaryOrganization error:', error);
+    throw new Error(`Failed to delete organization: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }

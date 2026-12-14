@@ -20,7 +20,7 @@ import { ACADEMIES_TAG, ORG_ADMIN_RULE, organizationForbiddenResponse } from './
 
 const PRIMARY_RULE = `${ORG_ADMIN_RULE}, and the key must belong to the primary organization`;
 const academiesWriteForbidden = {
-  description: `${organizationForbiddenResponse('organization:write').description}, or the key's organization is not the primary one (code NOT_PRIMARY_WORKSPACE)`
+  description: `${organizationForbiddenResponse('organization:write').description}, or the key's organization is not the primary one (code NOT_PRIMARY_ORGANIZATION)`
 };
 
 export const v1AcademiesRouter = new Hono()
@@ -33,7 +33,7 @@ export const v1AcademiesRouter = new Hono()
         200: jsonResponse('Organizations and the plan allowance', itemResponse(ZPublicApiAcademyListResponse)),
         401: errorResponses.unauthorized,
         403: {
-          description: `${organizationForbiddenResponse('organization:read').description}, or the key's organization is not the primary one (code NOT_PRIMARY_WORKSPACE)`
+          description: `${organizationForbiddenResponse('organization:read').description}, or the key's organization is not the primary one (code NOT_PRIMARY_ORGANIZATION)`
         },
         429: mcpRateLimitResponse
       }
@@ -62,7 +62,7 @@ export const v1AcademiesRouter = new Hono()
         403: academiesWriteForbidden,
         409: {
           description:
-            'The account reached its organization limit (code WORKSPACE_LIMIT_REACHED) or the site name is taken (code SITENAME_EXISTS)'
+            'The account reached its organization limit (code ORGANIZATION_LIMIT_REACHED) or the site name is taken (code SITENAME_EXISTS)'
         },
         429: mcpRateLimitResponse
       }
@@ -85,10 +85,10 @@ export const v1AcademiesRouter = new Hono()
       tags: [ACADEMIES_TAG],
       responses: {
         200: jsonResponse('Organization deleted', itemResponse(ZPublicApiDeletedAcademyResponse)),
-        400: { description: 'The organization is the primary one (code WORKSPACE_IS_PRIMARY)' },
+        400: { description: 'The organization is the primary one (code ORGANIZATION_IS_PRIMARY)' },
         401: errorResponses.unauthorized,
         403: academiesWriteForbidden,
-        404: { description: 'No such organization in this account (code WORKSPACE_NOT_FOUND)' },
+        404: { description: 'No such organization in this account (code ORGANIZATION_NOT_FOUND)' },
         429: mcpRateLimitResponse
       }
     }),

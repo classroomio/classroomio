@@ -8,7 +8,7 @@
   import { profile } from '$lib/utils/store/user';
   import { t } from '$lib/utils/functions/translations';
   import { snackbar } from '$features/ui/snackbar/store';
-  import { currentOrg, currentOrgPlan, isOrgAdmin, isSecondaryWorkspace } from '$lib/utils/store/org';
+  import { currentOrg, currentOrgPlan, isOrgAdmin, isSecondaryOrganization } from '$lib/utils/store/org';
   import { capturePosthogEvent } from '$lib/utils/services/posthog';
   import {
     UPGRADE_CONFIRMATION_PARAM,
@@ -69,7 +69,7 @@
     currentPlanName,
     hasPolarSubscription: $currentOrgPlan?.provider === 'polar' && Boolean($currentOrgPlan?.subscriptionId),
     isAdmin: $isOrgAdmin === true,
-    isSecondaryWorkspace: $isSecondaryWorkspace
+    isSecondaryOrganization: $isSecondaryOrganization
   });
   const pendingPlanLabel = $derived(pendingSwitch ? PLAN_NAMES[pendingSwitch.planName] : '');
   const freePlanAction = $derived(getUpgradePlanAction(FREE_PLAN_KEY, freePlanCard, billingInterval, orgContext));
@@ -231,9 +231,9 @@
       {$t('pricing.modal.early_adopter_switch.card_warning')}
     </p>
   {/if}
-  {#if $isSecondaryWorkspace}
+  {#if $isSecondaryOrganization}
     <p class="ui:text-muted-foreground mb-4 text-center text-sm sm:mb-6">
-      {$t('account.workspaces.secondary_billing_notice', { primaryName: $currentOrg.name })}
+      {$t('account.organizations.secondary_billing_notice', { primaryName: $currentOrg.name })}
     </p>
   {/if}
   <div class="plan-grid-wrap w-full">

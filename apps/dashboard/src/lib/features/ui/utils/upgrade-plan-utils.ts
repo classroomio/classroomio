@@ -13,7 +13,7 @@ export type UpgradeOrgContext = {
   currentPlanName: string | null;
   hasPolarSubscription: boolean;
   isAdmin: boolean;
-  isSecondaryWorkspace: boolean;
+  isSecondaryOrganization: boolean;
 };
 
 export type UpgradePlanAction =
@@ -48,7 +48,7 @@ export function getUpgradePlanAction(
 
   const productId = getPlanProductId(plan, interval);
 
-  if (plan.CTA.IS_DISABLED || !productId || org.isSecondaryWorkspace) return { kind: 'unavailable' };
+  if (plan.CTA.IS_DISABLED || !productId || org.isSecondaryOrganization) return { kind: 'unavailable' };
 
   if (!org.hasPolarSubscription) return { kind: 'checkout', productId };
 

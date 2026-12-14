@@ -509,13 +509,13 @@
       "url_copy_failed": "Không thể sao chép URL"
     },
     "account": {
-      "workspaceCreated": "Đã tạo tổ chức",
-      "workspaceDeleted": "Đã xóa tổ chức",
-      "workspace_limit_reached": "Bạn đã đạt giới hạn tổ chức. Hãy liên hệ với chúng tôi để mở rộng.",
+      "organizationCreated": "Đã tạo tổ chức",
+      "organizationDeleted": "Đã xóa tổ chức",
+      "organization_limit_reached": "Bạn đã đạt giới hạn tổ chức. Hãy liên hệ với chúng tôi để mở rộng.",
       "plan_upgrade_required": "Gói của bạn bao gồm một tổ chức. Nâng cấp để thêm tổ chức.",
-      "workspace_is_primary": "Bạn không thể xóa tổ chức chính.",
-      "workspace_not_found": "Không tìm thấy tổ chức.",
-      "not_primary_workspace": "Chuyển sang tổ chức chính để quản lý các tổ chức trong tài khoản."
+      "organization_is_primary": "Bạn không thể xóa tổ chức chính.",
+      "organization_not_found": "Không tìm thấy tổ chức.",
+      "not_primary_organization": "Chuyển sang tổ chức chính để quản lý các tổ chức trong tài khoản."
     },
     "link_invite": {
       "generated": "Đã tạo liên kết lời mời",
@@ -4797,7 +4797,7 @@
   },
   "settings": {
     "sidebar": {
-      "workspace": "Tổ chức",
+      "organization": "Tổ chức",
       "personal": "Cá nhân",
       "product": "Sản phẩm",
       "security": "Bảo mật",
@@ -7046,7 +7046,7 @@
     }
   },
   "account": {
-    "workspaces": {
+    "organizations": {
       "page_title": "Tổ chức",
       "page_description": "Quản lý các tổ chức trong tài khoản của bạn. Chúng dùng chung một gói đăng ký và mức sử dụng.",
       "create_cta": "Tạo tổ chức",
@@ -7064,7 +7064,7 @@
       "create_modal_submit": "Tạo tổ chức",
       "cancel": "Hủy",
       "read_only_badge": "Chỉ đọc",
-      "usage_banner": "Đã dùng {students} học viên và {tokens} token AI trên {workspaces} tổ chức trong tháng này",
+      "usage_banner": "Đã dùng {students} học viên và {tokens} token AI trên {organizations} tổ chức trong tháng này",
       "secondary_billing_notice": "Thanh toán do tổ chức chính của bạn ({primaryName}) quản lý.",
       "go_to_primary": "Đến tổ chức chính"
     },
@@ -8532,9 +8532,9 @@
       "page_title": "Kết nối ứng dụng với ClassroomIO",
       "title": "Kết nối {client} với ClassroomIO",
       "subtitle": "Chọn tổ chức mà {client} có thể truy cập.",
-      "workspace_label": "Tổ chức",
-      "no_workspaces_title": "Không có tổ chức nào",
-      "no_workspaces_description": "Chỉ quản trị viên tổ chức mới có thể kết nối ứng dụng. Hãy hỏi quản trị viên hoặc đăng nhập bằng tài khoản quản trị.",
+      "organization_label": "Tổ chức",
+      "no_organizations_title": "Không có tổ chức nào",
+      "no_organizations_description": "Chỉ quản trị viên tổ chức mới có thể kết nối ứng dụng. Hãy hỏi quản trị viên hoặc đăng nhập bằng tài khoản quản trị.",
       "permissions_heading": "{client} sẽ có thể:",
       "stay_connected": "Giữ kết nối cho đến khi bạn gỡ quyền truy cập",
       "admin_note": "Chỉ quản trị viên tổ chức mới có thể kết nối ứng dụng. Quyền truy cập theo quyền quản trị của bạn và kết thúc nếu bạn mất quyền đó.",

@@ -206,7 +206,7 @@ Status `403`, with `code` `UPGRADE_REQUIRED`, from `POST /courses/{courseId}/enr
 
 ### Academy closed to learners
 
-Status `403`, with `code` `WORKSPACE_STUDENT_LOCKED`, when a learner opens an additional organization whose `studentLockAt` date has passed. This happens when the account has more organizations than its plan allows: the most recently created organizations beyond the limit close to learners 14 days after the downgrade. Admins and tutors keep full access, and the primary organization is never closed. `GET /organization` returns `studentLockAt` (null while learners have access).
+Status `403`, with `code` `ORGANIZATION_STUDENT_LOCKED`, when a learner opens an additional organization whose `studentLockAt` date has passed. This happens when the account has more organizations than its plan allows: the most recently created organizations beyond the limit close to learners 14 days after the downgrade. Admins and tutors keep full access, and the primary organization is never closed. `GET /organization` returns `studentLockAt` (null while learners have access).
 
 **Fix:** Upgrade the plan or add an extra organization. Learners get access back within a day.
 

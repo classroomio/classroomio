@@ -12,7 +12,7 @@
     currentOrgLimits,
     currentOrgPlan,
     isOrgAdmin,
-    isSecondaryWorkspace,
+    isSecondaryOrganization,
     managedOrgs
   } from '$lib/utils/store/org';
   import {
@@ -50,13 +50,13 @@
       planName,
       provider: $currentOrgPlan?.provider,
       subscriptionId: $currentOrgPlan?.subscriptionId,
-      canPurchase: $isOrgAdmin === true && !$isSecondaryWorkspace
+      canPurchase: $isOrgAdmin === true && !$isSecondaryOrganization
     })
   );
   const primaryOrgName = $derived(findPrimaryManagedOrg($currentOrg, $managedOrgs)?.name ?? $currentOrg.name);
   const footnote = $derived.by(() => {
-    if ($isSecondaryWorkspace)
-      return $t('account.workspaces.secondary_billing_notice', { primaryName: primaryOrgName });
+    if ($isSecondaryOrganization)
+      return $t('account.organizations.secondary_billing_notice', { primaryName: primaryOrgName });
     if ($isOrgAdmin === false) return $t('settings.billing.admin_only');
     if (planName === PLAN.BASIC) return $t('settings.billing.banner.footer_free');
     if (action === 'contact') return $t('settings.billing.banner.footer_contract');
