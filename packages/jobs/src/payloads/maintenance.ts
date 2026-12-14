@@ -1,4 +1,5 @@
 import * as z from 'zod';
+import { WEBHOOK_RETENTION_DAYS } from '@cio/utils/constants/webhook';
 
 export const ZRetentionCompactPayload = z.object({
   /** Override default retention windows (in days). Optional. */
@@ -135,6 +136,6 @@ export const ZEarlyAdopterClaimReminderPayload = z.object({
 export type TEarlyAdopterClaimReminderPayload = z.infer<typeof ZEarlyAdopterClaimReminderPayload>;
 
 export const ZWebhookRetentionPayload = z.object({
-  olderThanDays: z.number().int().positive().default(30)
+  olderThanDays: z.number().int().positive().default(WEBHOOK_RETENTION_DAYS)
 });
 export type TWebhookRetentionPayload = z.infer<typeof ZWebhookRetentionPayload>;
