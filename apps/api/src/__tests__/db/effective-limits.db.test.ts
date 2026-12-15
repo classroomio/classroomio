@@ -197,6 +197,31 @@ describe.skipIf(!shouldRun)('effective limits (database)', () => {
     expect(effective.limits.students).toMatchObject({ planLimit: 20, overrideAmount: 100, limit: 120 });
   });
 
+  it('counts an override without an expiry only while the account has an active paid plan', async () => {
+    await setPlan('BASIC');
+    await insertOrgEntitlementOverride({
+      orgId: parentId,
+      limitKey: 'storageBytes',
+      amount: 1000,
+      expiresAt: null,
+      note: 'storage deal'
+    });
+
+    const onFree = await getEffectiveOrgLimits(childId);
+
+    expect(onFree.limits.storageBytes).toMatchObject({ overrideAmount: 0 });
+
+    await db
+      .update(schema.organizationPlan)
+      .set({ isActive: false })
+      .where(eq(schema.organizationPlan.orgId, parentId));
+    await setPlan('STARTER');
+
+    const onStarter = await getEffectiveOrgLimits(childId);
+
+    expect(onStarter.limits.storageBytes).toMatchObject({ overrideAmount: 1000 });
+  });
+
   it('refuses a second add-on subscription id that belongs to another account', async () => {
     await syncOrganizationAddon(addonEvent('active'));
 
