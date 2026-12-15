@@ -24,6 +24,23 @@ export interface UpdateMediaJobInput {
   warnings?: string[];
 }
 
+/**
+ * Transaction-scoped advisory lock serializing media job creation for one
+ * organization. Without it, two concurrent uploads can both read the
+ * per-org concurrency count before either's row commits, each conclude the
+ * org is under the cap, and both proceed — exactly the burst-upload
+ * scenario the cap exists to stop. Salted separately from any per-asset
+ * advisory lock so the two lock domains never collide.
+ */
+export async function lockOrgMediaJobs(organizationId: string, dbClient: DbOrTxClient): Promise<void> {
+  try {
+    await dbClient.execute(sql`select pg_advisory_xact_lock(hashtextextended(${organizationId}, 1))`);
+  } catch (error) {
+    console.error('lockOrgMediaJobs error:', error);
+    throw new Error('Failed to lock organization media jobs');
+  }
+}
+
 export async function createMediaJob(values: TNewMediaJob, dbClient: DbOrTxClient = db): Promise<TMediaJob> {
   try {
     const [created] = await dbClient.insert(schema.mediaJob).values(values).returning();

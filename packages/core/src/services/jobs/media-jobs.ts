@@ -6,11 +6,13 @@ import {
   listJobStepsByRun,
   listLatestMediaJobsByAsset,
   listMediaJobsByIds,
+  lockOrgMediaJobs,
   requestMediaJobCancel,
   updateMediaJob,
   hasActiveMediaJobForAsset,
   countActiveMediaJobsForOrg
 } from '@cio/db/queries';
+import { db } from '@cio/db/drizzle';
 import { getAssetById } from '@cio/db/queries/assets';
 import {
   enqueueGenerateThumbnailOnly,
@@ -217,22 +219,29 @@ export const MAX_CONCURRENT_MEDIA_JOBS_PER_ORG = 1;
  * around so an operator can replay it).
  */
 export async function startMediaJob(input: StartMediaJobInput): Promise<TMediaJob> {
-  const activeOrgJobs = await countActiveMediaJobsForOrg(input.organizationId);
-  if (activeOrgJobs >= MAX_CONCURRENT_MEDIA_JOBS_PER_ORG) {
-    throw new AppError(
-      `Organization already has ${activeOrgJobs} media jobs in progress (limit ${MAX_CONCURRENT_MEDIA_JOBS_PER_ORG})`,
-      ErrorCodes.ORG_MEDIA_JOB_LIMIT_REACHED,
-      429
-    );
-  }
+  const job = await db.transaction(async (tx) => {
+    await lockOrgMediaJobs(input.organizationId, tx);
 
-  const job = await createMediaJob({
-    organizationId: input.organizationId,
-    assetId: input.assetId,
-    triggeredByProfileId: input.triggeredByProfileId,
-    status: 'queued',
-    stage: 'queued',
-    progressPercent: 0
+    const activeOrgJobs = await countActiveMediaJobsForOrg(input.organizationId, { dbClient: tx });
+    if (activeOrgJobs >= MAX_CONCURRENT_MEDIA_JOBS_PER_ORG) {
+      throw new AppError(
+        `Organization already has ${activeOrgJobs} media jobs in progress (limit ${MAX_CONCURRENT_MEDIA_JOBS_PER_ORG})`,
+        ErrorCodes.ORG_MEDIA_JOB_LIMIT_REACHED,
+        429
+      );
+    }
+
+    return createMediaJob(
+      {
+        organizationId: input.organizationId,
+        assetId: input.assetId,
+        triggeredByProfileId: input.triggeredByProfileId,
+        status: 'queued',
+        stage: 'queued',
+        progressPercent: 0
+      },
+      tx
+    );
   });
 
   if (!isRedisConfigured()) {
