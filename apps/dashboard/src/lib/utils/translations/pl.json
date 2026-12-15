@@ -2926,6 +2926,8 @@
               "more": "Więcej działań",
               "change": "Zastąp HTML",
               "download": "Pobierz HTML",
+              "immediate_interaction": "Włącz natychmiastową interakcję",
+              "immediate_interaction_hint": "Uczniowie mogą od razu klikać, pisać i przewijać stronę bez wcześniejszego wybierania opcji Interakcja. Przewijanie nad stroną przewija stronę zamiast lekcji.",
               "resize_width": "Przeciągnij, aby zmienić szerokość",
               "resize_height": "Przeciągnij, aby zmienić wysokość",
               "edit_with_ai": "Edytuj z AI",

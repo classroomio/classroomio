@@ -2,6 +2,7 @@
   import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
   import DownloadIcon from '@lucide/svelte/icons/download';
   import HandIcon from '@lucide/svelte/icons/hand';
+  import InfoIcon from '@lucide/svelte/icons/info';
   import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
   import Maximize2Icon from '@lucide/svelte/icons/maximize-2';
   import MoreHorizontalIcon from '@lucide/svelte/icons/more-horizontal';
@@ -10,6 +11,8 @@
   import * as DialogPrimitives from '../../base/dialog';
   import * as DropdownMenu from '../../base/dropdown-menu';
   import * as Popover from '../../base/popover';
+  import * as Tooltip from '../../base/tooltip';
+  import { Switch } from '../../base/switch';
   import { Button } from '../../base/button';
   import { Textarea } from '../../base/textarea';
   import { IconButton } from '../icon-button';
@@ -28,9 +31,11 @@
     maxHeight?: number;
     editable?: boolean;
     generating?: boolean;
+    immediateInteraction?: boolean;
     labels: HtmlBlockLabels;
     onResize?: (size: HtmlBlockSize) => void;
     onChange?: () => void;
+    onImmediateInteractionChange?: (enabled: boolean) => void;
     onEditWithAi?: (prompt: string) => Promise<boolean>;
   }
 
@@ -45,9 +50,11 @@
     maxHeight = 2000,
     editable = false,
     generating = false,
+    immediateInteraction = false,
     labels,
     onResize,
     onChange,
+    onImmediateInteractionChange,
     onEditWithAi
   }: Props = $props();
 
@@ -75,6 +82,7 @@
   let interactive = $state(false);
   let fullScreen = $state(false);
   let aiOpen = $state(false);
+  let menuOpen = $state(false);
   let aiPrompt = $state('');
   let drag = $state<ResizeDrag | null>(null);
   let draftWidth = $state<number | null>(null);
@@ -83,13 +91,14 @@
   const shownWidth = $derived(draftWidth ?? width);
   const shownHeight = $derived(draftHeight ?? height);
   const resizable = $derived(editable && !!onResize);
+  const usable = $derived(interactive || immediateInteraction);
 
   function clamp(value: number, min: number, max: number) {
     return Math.min(Math.max(value, min), max);
   }
 
   function handleWindowPointerDown(event: PointerEvent) {
-    if (!interactive || !surface || surface.contains(event.target as Node)) return;
+    if (!interactive || immediateInteraction || !surface || surface.contains(event.target as Node)) return;
 
     interactive = false;
   }
@@ -180,8 +189,8 @@
 
     <div
       class={cn(
-        'ui:flex ui:shrink-0 ui:items-center ui:gap-1 ui:opacity-100 ui:transition ui:focus-within:opacity-100 ui:sm:opacity-0 ui:sm:group-hover/html:opacity-100',
-        aiOpen && 'ui:sm:opacity-100'
+        'ui:flex ui:shrink-0 ui:items-center ui:gap-1 ui:opacity-100 ui:transition ui:has-[:focus-visible]:opacity-100 ui:sm:opacity-0 ui:sm:group-hover/html:opacity-100',
+        (aiOpen || menuOpen) && 'ui:sm:opacity-100'
       )}
     >
       {#if editable && onEditWithAi}
@@ -235,7 +244,7 @@
       </IconButton>
 
       {#if editable}
-        <DropdownMenu.Root>
+        <DropdownMenu.Root bind:open={menuOpen}>
           <DropdownMenu.Trigger>
             {#snippet child({ props })}
               <Button {...props} variant="secondary" size="icon-sm" aria-label={labels.more} title={labels.more}>
@@ -256,6 +265,39 @@
                 {labels.download}
               </DropdownMenu.Item>
             {/if}
+            {#if onImmediateInteractionChange}
+              <DropdownMenu.Separator />
+              <DropdownMenu.Item
+                closeOnSelect={false}
+                data-testid="html-block-immediate-interaction"
+                aria-checked={immediateInteraction}
+                onSelect={() => onImmediateInteractionChange(!immediateInteraction)}
+              >
+                <Switch
+                  checked={immediateInteraction}
+                  tabindex={-1}
+                  aria-hidden="true"
+                  class="ui:pointer-events-none"
+                />
+                <span class="ui:flex-1">{labels.immediateInteraction}</span>
+                <Tooltip.Provider delayDuration={200}>
+                  <Tooltip.Root>
+                    <Tooltip.Trigger
+                      tabindex={-1}
+                      aria-label={labels.immediateInteractionHint}
+                      class="ui:text-muted-foreground ui:flex ui:items-center"
+                      onclick={(event) => event.stopPropagation()}
+                      onpointerup={(event) => event.stopPropagation()}
+                    >
+                      <InfoIcon size={14} />
+                    </Tooltip.Trigger>
+                    <Tooltip.Content side="bottom" align="end" sideOffset={10} class="ui:max-w-64">
+                      {labels.immediateInteractionHint}
+                    </Tooltip.Content>
+                  </Tooltip.Root>
+                </Tooltip.Provider>
+              </DropdownMenu.Item>
+            {/if}
           </DropdownMenu.Content>
         </DropdownMenu.Root>
       {/if}
@@ -266,15 +308,15 @@
     bind:this={surface}
     class={cn(
       'ui:border-border ui:relative ui:w-full ui:overflow-hidden ui:rounded-lg ui:border ui:bg-white',
-      interactive && 'ui:ring-primary/40 ui:ring-2'
+      interactive && !immediateInteraction && 'ui:ring-primary/40 ui:ring-2'
     )}
     style:height="{shownHeight}px"
   >
     {#if src}
-      <HtmlFrame {src} title={labels.frameTitle} interactive={interactive && !drag} />
+      <HtmlFrame {src} title={labels.frameTitle} interactive={usable && !drag} />
     {/if}
 
-    {#if !interactive && !generating}
+    {#if !usable && !generating}
       <button
         type="button"
         class="ui:absolute ui:inset-0 ui:flex ui:cursor-pointer ui:items-center ui:justify-center ui:bg-transparent ui:transition-colors ui:hover:bg-black/10 ui:focus-visible:bg-black/10 ui:focus-visible:outline-none"

@@ -212,7 +212,7 @@ An ordered list of steps, each a heading, a body and an optional image.
 
 ## HTML
 
-A self-contained HTML page embedded in the lesson, such as an interactive quiz. `url` is a signed link to the page source. External scripts and background requests are blocked, except to ClassroomIO (`*.classroomio.com`) addresses, so a course widget's embed code works.
+A self-contained HTML page embedded in the lesson, such as an interactive quiz. `url` is a signed link to the page source. External scripts and background requests are blocked, except to ClassroomIO (`*.classroomio.com`) addresses, so a course widget's embed code works. With `immediateInteraction` set to `true`, students can use the page right away instead of selecting **Interact** first; it is off when unset, and an update that leaves it out keeps the current value.
 
 ```json
 {
@@ -223,6 +223,7 @@ A self-contained HTML page embedded in the lesson, such as an interactive quiz. 
     "size": 18204,
     "width": 100,
     "height": 480,
+    "immediateInteraction": false,
     "url": "https://content.example.com/html/b3c8e9f4/leaf-quiz.html?token=…"
   }
 }

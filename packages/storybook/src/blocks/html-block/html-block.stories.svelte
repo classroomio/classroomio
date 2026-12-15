@@ -17,6 +17,9 @@
     more: 'More actions',
     change: 'Replace HTML',
     download: 'Download HTML',
+    immediateInteraction: 'Enable immediate interaction',
+    immediateInteractionHint:
+      'Students can click, type and scroll inside the page right away, without selecting Interact first. Scrolling over the page scrolls the page instead of the lesson.',
     resizeWidth: 'Drag to resize the width',
     resizeHeight: 'Drag to resize the height',
     editWithAi: 'Edit with AI',
@@ -81,11 +84,13 @@
       height: 420,
       editable: false,
       generating: false,
+      immediateInteraction: false,
       labels: LABELS
     },
     argTypes: {
       onResize: { control: false },
       onChange: { control: false },
+      onImmediateInteractionChange: { control: false },
       onEditWithAi: { control: false }
     },
     parameters: {
@@ -99,6 +104,7 @@
 
 <script lang="ts">
   let editableSize = $state({ width: 80, height: 420 });
+  let immediateInteraction = $state(false);
   let dialogOpen = $state(true);
 </script>
 
@@ -112,6 +118,8 @@
       height={editableSize.height}
       editable
       onResize={(size) => (editableSize = size)}
+      {immediateInteraction}
+      onImmediateInteractionChange={(enabled) => (immediateInteraction = enabled)}
       onChange={() => {}}
       onEditWithAi={async () => true}
     />
@@ -125,6 +133,8 @@
 </Story>
 
 <Story name="Narrow" args={{ width: 50, height: 300 }} />
+
+<Story name="Immediate interaction" args={{ immediateInteraction: true }} />
 
 <Story name="Source dialog">
   {#snippet template()}
