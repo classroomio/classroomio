@@ -35,7 +35,7 @@ export function registerAcademyTools(server: McpServer, apiClient: ClassroomIoAp
 
   server.tool(
     'delete_academy',
-    `Permanently delete an additional organization and everything in it; ${PRIMARY_RULE}. The primary organization cannot be deleted. Confirm with the user first.`,
+    `Permanently delete an additional organization and everything in it; ${PRIMARY_RULE}. The primary organization cannot be deleted. Fails with ORGANIZATION_HAS_COURSES (409) while the organization still has courses that are not deleted; delete them first. Confirm with the user first.`,
     ZPublicApiAcademyIdParam.shape as unknown as ZodRawShapeCompat,
     DESTRUCTIVE,
     async (args) => asText(await apiClient.deleteAcademy(ZPublicApiAcademyIdParam.parse(args).academyId))
