@@ -53,7 +53,7 @@ Keep the path short and practical:
 - **Make the order matter.** Sequential progression means a customer cannot jump to the exam before finishing the lessons it covers.
 - **Use a mix of formats.** Short videos for how a screen works, written steps for settings, and small quizzes along the way so the exam is not the first time anyone checks their understanding.
 
-In ClassroomIO, this is a [learning path](https://classroomio.com/help/learning-paths/create-your-first-learning-path) with [sequential progression](https://classroomio.com/help/deliver-and-engage/choose-free-or-sequential-progression) switched on. You can attach a certificate to a single course or to [the whole path](https://classroomio.com/help/learning-paths/set-up-a-learning-path-certificate); Step 4 covers which one to choose.
+In ClassroomIO, this is a [learning path](https://classroomio.com/help/learning-paths/create-your-first-learning-path) that [unlocks its courses in order](https://classroomio.com/help/learning-paths/add-and-reorder-courses-in-a-learning-path), which is the default, with [sequential progression](https://classroomio.com/help/deliver-and-engage/choose-free-or-sequential-progression) switched on in each course so its lessons open in order too. You can attach a certificate to a single course or to [the whole path](https://classroomio.com/help/learning-paths/set-up-a-learning-path-certificate); Step 4 covers which one to choose.
 
 ## Step 3: Design the exam, pass mark and retries
 
@@ -67,7 +67,7 @@ The exam is what turns a course into a certification. It should test whether som
 
 **Prefer questions that grade automatically.** If a person has to mark answers by hand, the customer waits for them before they can be certified, and the program stops running itself. Keep hand-marked questions for the few skills that really need them.
 
-In ClassroomIO, set the exam's [completion rule](https://classroomio.com/help/deliver-and-engage/set-exercise-completion-rules) to Passed with a pass threshold, decide whether to allow multiple attempts, and choose from the [question types](https://classroomio.com/help/build-courses/choose-an-exercise-question-type) that grade automatically. You can also set a completion deadline for the course.
+In ClassroomIO, set the exam's [completion rule](https://classroomio.com/help/deliver-and-engage/set-exercise-completion-rules) to Passed with a pass threshold, decide whether to allow multiple attempts, and choose from the [question types](https://classroomio.com/help/build-courses/choose-an-exercise-question-type) that grade automatically. You can also set a completion deadline for the course, but it is one cut-off date for everyone, so leave it empty for a certification new customers can take at any time.
 
 ## Step 4: Issue certificates anyone can verify
 
@@ -84,7 +84,7 @@ What a good certificate includes:
 
 **And keep the power to take it back.** If a certificate was issued by mistake or someone leaves the customer's company, you should be able to revoke it, and reinstate it if needed.
 
-In ClassroomIO, you [design the certificate](https://classroomio.com/help/deliver-and-engage/design-a-course-certificate) once with your branding and signatories, and it is issued automatically when a learner meets the [eligibility rules](https://classroomio.com/help/deliver-and-engage/set-certificate-eligibility-rules). Course certificates carry a link anyone can use to verify them, and you can revoke or reinstate them from the course. A learning path certificate is issued when someone finishes every course in the path, but it has no verify link. If the credential needs to be checkable, put the exam and the certificate on a course, such as the last one in the path. The organization dashboard [shows how many certificates you have issued](https://classroomio.com/help/deliver-and-engage/review-certificate-reports) and the latest awards.
+In ClassroomIO, you [design the certificate](https://classroomio.com/help/deliver-and-engage/design-a-course-certificate) once with your branding and signatories, and it is issued automatically when a learner meets the [eligibility rules](https://classroomio.com/help/deliver-and-engage/set-certificate-eligibility-rules). Course certificates carry a link anyone can use to verify them, and you can revoke or reinstate them from the course. A learning path certificate is issued when someone finishes every course in the path, but it has no verify link. If the credential needs to be checkable, put the exam and the certificate on a course, such as the last one in the path. The certificate carries the course's name, so name that course after the role, for example "Certified Administrator". The organization dashboard [shows how many certificates you have issued](https://classroomio.com/help/deliver-and-engage/review-certificate-reports) and the latest awards.
 
 ## Step 5: Send certification status to your CRM
 
@@ -99,15 +99,15 @@ The loop has two halves:
 
 In your CRM, add a few fields to each contact: the certification they hold, the date they earned it, and its status. Then your team can build views like "accounts renewing next quarter with no certified admin", which is the list your customer success team should be calling.
 
-In ClassroomIO, you can do this without code through [Zapier](https://classroomio.com/help/integrations-and-automation/zapier-triggers-and-actions). Use the Enroll Student in Course action when a deal closes: anyone new to your academy gets an invite and is enrolled once they accept it, and anyone already in your academy is enrolled straight away. Then use the New Certificate trigger, which fires when a course certificate is issued, to update the contact. Zapier enrolls people one course at a time; to add them to a whole learning path, use the API. Teams that prefer to build the loop themselves can use [signed webhooks](https://classroomio.com/help/integrations-and-automation/create-and-manage-webhooks) or the API. See [integrations](/integrations) for the full list.
+In ClassroomIO, you can do this without code through [Zapier](https://classroomio.com/help/integrations-and-automation/zapier-triggers-and-actions). Use the Enroll Student in Course action when a deal closes: anyone new to your academy gets an invite and is enrolled once they accept it, and anyone already in your academy is enrolled straight away. Then use the New Certificate trigger, which fires when a course certificate is issued, to update the contact. Zapier has no learning path action: it enrolls people in one course, or adds them to a cohort that carries several courses. To add them to a whole learning path, use the API, and enroll them in the path rather than straight into the exam course so the course order still applies. Teams that prefer to build the loop themselves can use [signed webhooks](https://classroomio.com/help/integrations-and-automation/create-and-manage-webhooks) or the API. See [integrations](/integrations) for the full list.
 
 ## Step 6: Keep it running
 
 Once the first certification is live, three habits keep it useful without turning it back into manual work.
 
-**Decide when people renew.** Pick a rule and stick to it: once a year, or when you ship a change big enough to make the old exam wrong. In ClassroomIO, a course can [repeat on a yearly cycle](https://classroomio.com/help/deliver-and-engage/configure-recurring-compliance-training), so each learner gets a "valid until" date and can take it again when it comes up.
+**Decide when people renew.** Pick a rule and stick to it: once a year, or when you ship a change big enough to make the old exam wrong. In ClassroomIO, a [compliance course](https://classroomio.com/help/deliver-and-engage/configure-recurring-compliance-training) repeats on a yearly cycle, so each learner gets a "valid until" date and a new cycle opens when it passes. For a standard course, you can instead [make certificates expire](https://classroomio.com/help/create-and-deliver/certificates) after a set number of months.
 
-**Nudge people who stall.** Some customers start the path and stop halfway. Automatic reminders bring many of them back; your team only needs to step in for accounts that stay stuck.
+**Nudge people who stall.** Some customers start the path and stop halfway. In ClassroomIO, put new users in a cohort and give it a [learning goal with a deadline](https://classroomio.com/help/manage-learners/configure-cohort-goals-and-settings): the cohort emails reminders on the days you choose before the goal is due, and you can remind everyone who is overdue in one click. Your team only needs to step in for accounts that stay stuck.
 
 **Read the results.** Three numbers tell you whether the program works:
 
@@ -153,7 +153,7 @@ Usually the customer's admins. They set the product up for everyone else, and th
 
 You do not need the whole program on day one. Take your most repeated onboarding call, turn it into a short learning path for admins, add an exam with a pass mark, and connect the certificate to your CRM. That one certification replaces the "Certified?" column in your tracker for good.
 
-ClassroomIO is the [customer education platform](/customer-education) built to end manual training and manual credentialing. Learning paths, auto-graded exams, course certificates anyone can verify and CRM sync work together, so your certification program runs without anyone updating a sheet.
+ClassroomIO is the [customer education platform](/customer-education) built to end manual training and manual credentialing. Learning paths, auto-graded exams, course certificates anyone can verify and CRM sync through Zapier or webhooks work together, so your certification program runs without anyone updating a sheet.
 
 [Start for free](/signup) or [book a demo](/demo).
 
