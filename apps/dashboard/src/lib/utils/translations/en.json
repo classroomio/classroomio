@@ -6624,6 +6624,7 @@
       "workspace_limit_reached": "You've reached your organization limit. Contact us to expand.",
       "plan_upgrade_required": "Your plan includes one organization. Upgrade to add more organizations.",
       "workspace_is_primary": "You can't delete the primary organization.",
+      "organization_has_courses": "Delete every course in this organization before deleting it.",
       "workspace_not_found": "Organization not found.",
       "not_primary_workspace": "Switch to your primary organization to manage your account's organizations."
     },

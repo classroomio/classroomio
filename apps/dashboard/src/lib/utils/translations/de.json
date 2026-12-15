@@ -514,6 +514,7 @@
       "workspace_limit_reached": "Sie haben Ihr Organisationslimit erreicht. Kontaktieren Sie uns, um es zu erweitern.",
       "plan_upgrade_required": "Ihr Tarif umfasst eine Organisation. Führen Sie ein Upgrade durch, um weitere Organisationen hinzuzufügen.",
       "workspace_is_primary": "Sie können die primäre Organisation nicht löschen.",
+      "organization_has_courses": "Lösche alle Kurse in dieser Organisation, bevor du sie löschst.",
       "workspace_not_found": "Organisation nicht gefunden.",
       "not_primary_workspace": "Wechseln Sie zu Ihrer primären Organisation, um die Organisationen Ihres Kontos zu verwalten."
     },

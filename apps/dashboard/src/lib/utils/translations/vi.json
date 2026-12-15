@@ -514,6 +514,7 @@
       "workspace_limit_reached": "Bạn đã đạt giới hạn tổ chức. Hãy liên hệ với chúng tôi để mở rộng.",
       "plan_upgrade_required": "Gói của bạn bao gồm một tổ chức. Nâng cấp để thêm tổ chức.",
       "workspace_is_primary": "Bạn không thể xóa tổ chức chính.",
+      "organization_has_courses": "Hãy xóa tất cả khóa học trong tổ chức này trước khi xóa tổ chức.",
       "workspace_not_found": "Không tìm thấy tổ chức.",
       "not_primary_workspace": "Chuyển sang tổ chức chính để quản lý các tổ chức trong tài khoản."
     },

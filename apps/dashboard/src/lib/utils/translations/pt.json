@@ -514,6 +514,7 @@
       "workspace_limit_reached": "Atingiu o limite de organizações. Contacte-nos para o aumentar.",
       "plan_upgrade_required": "O seu plano inclui uma organização. Faça upgrade para adicionar mais organizações.",
       "workspace_is_primary": "Não pode eliminar a organização principal.",
+      "organization_has_courses": "Exclua todos os cursos desta organização antes de excluí-la.",
       "workspace_not_found": "Organização não encontrada.",
       "not_primary_workspace": "Mude para a sua organização principal para gerir as organizações da sua conta."
     },

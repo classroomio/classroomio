@@ -514,6 +514,7 @@
       "workspace_limit_reached": "Du har nået din grænse for organisationer. Kontakt os for at udvide den.",
       "plan_upgrade_required": "Din plan omfatter én organisation. Opgrader for at tilføje flere organisationer.",
       "workspace_is_primary": "Du kan ikke slette den primære organisation.",
+      "organization_has_courses": "Slet alle kurser i denne organisation, før du sletter den.",
       "workspace_not_found": "Organisationen blev ikke fundet.",
       "not_primary_workspace": "Skift til din primære organisation for at administrere kontoens organisationer."
     },
