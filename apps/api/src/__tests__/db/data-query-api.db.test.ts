@@ -54,6 +54,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { ClassroomIoApiClient, createMcpServer, DATA_QUERY_EXAMPLES } from '@classroomio/mcp/server';
 import { db } from '@cio/db/drizzle';
+import { getOrCreateOAuthGrantKey } from '@cio/db/queries/auth';
 import { DATA_QUERY_CATALOG } from '@cio/db/queries/data-query';
 import * as schema from '@cio/db/schema';
 import { ROLE } from '@cio/utils/constants';
@@ -64,7 +65,7 @@ import { dataQueryRouter } from '@api/routes/data-query';
 import { v1Router } from '@api/routes/v1';
 import { v1DataRouter } from '@api/routes/v1/data';
 import { dataExportDownloadRouter } from '@api/routes/data-exports/download';
-import { DATA_EXPORT_DOWNLOAD_PATH } from '@api/services/data-query/export-link';
+import { createDataExportLinkService, DATA_EXPORT_DOWNLOAD_PATH } from '@api/services/data-query/export-link';
 import { Hono } from '@api/utils/hono';
 import { insertStandardSeedRows } from './seed-rows';
 
@@ -577,6 +578,42 @@ describe.skipIf(!shouldRun)('data query API (database)', () => {
         expect(await response.json()).toMatchObject({ code: 'QUERY_COLUMN_FORBIDDEN', requiredScope: 'data:read:pii' });
       } finally {
         await setScopes('pii', ['data:read', 'data:read:pii']);
+      }
+    });
+
+    it('works for an OAuth connection, whose scopes are on the token, until the grant loses data:read', async () => {
+      const clientId = `dq-api-client-${suffix}`;
+      await db
+        .insert(schema.oauthClient)
+        .values({ clientId, name: 'dq-api client', redirectUris: ['https://client.test/callback'] });
+      const [consent] = await db
+        .insert(schema.oauthConsent)
+        .values({ clientId, userId: people.adminA, referenceId: orgA, scopes: ['public_api:*', 'data:read'] })
+        .returning();
+      try {
+        const grantKey = await getOrCreateOAuthGrantKey({
+          consentId: consent.id,
+          organizationId: orgA,
+          userId: people.adminA,
+          type: 'mcp',
+          label: 'OAuth connection'
+        });
+        const tokenKey = { ...grantKey, scopes: ['public_api:*', 'data:read'] };
+        const linkToken = async () =>
+          new URL((await createDataExportLinkService(tokenKey, TEXT)).url).pathname.split('/').pop()!;
+
+        const allowed = await download(await linkToken());
+        expect(allowed.status).toBe(200);
+        expect(await allowed.text()).toBe('"title"\r\n"Only A"\r\n');
+
+        const narrowed = await linkToken();
+        await db
+          .update(schema.oauthConsent)
+          .set({ scopes: ['public_api:*'] })
+          .where(eq(schema.oauthConsent.id, consent.id));
+        expect((await download(narrowed)).status).toBe(404);
+      } finally {
+        await db.delete(schema.oauthClient).where(eq(schema.oauthClient.clientId, clientId));
       }
     });
 

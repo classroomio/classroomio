@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 
 import { redis, type RedisClient } from '@cio/core/utils/redis/redis';
+import { getOAuthConsentScopes } from '@cio/db/queries/auth';
 import { DataQueryError } from '@cio/db/queries/data-query';
 import { getUnrevokedOrganizationApiKeyById } from '@cio/db/queries/organization';
 import type { TOrganizationApiKey } from '@cio/db/types';
@@ -20,8 +21,11 @@ export const DATA_EXPORT_DOWNLOAD_PATH = '/public-api/data-exports';
 const TOKEN_BYTES = 32;
 export const DATA_EXPORT_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
-/** What a link stands for. The query runs only when the link is used, so no exported data is ever stored. */
-export type DataExportLink = { orgId: string; keyId: string; query: string };
+/**
+ * What a link stands for. The query runs only when the link is used, so no exported data is ever stored. `scopes` are
+ * the credential's when the link was made, because an OAuth token's scopes live only on the token.
+ */
+export type DataExportLink = { orgId: string; keyId: string; query: string; scopes?: string[] };
 
 export type ExportLinkStore = Pick<RedisClient, 'set' | 'get' | 'getDel' | 'isReady'>;
 
@@ -52,7 +56,7 @@ export async function createDataExportLinkService(
   if (!store.isReady) throw linksUnavailable();
 
   const token = randomBytes(TOKEN_BYTES).toString('base64url');
-  const link: DataExportLink = { orgId: key.organizationId, keyId: key.id, query };
+  const link: DataExportLink = { orgId: key.organizationId, keyId: key.id, query, scopes: key.scopes ?? [] };
   const ttlSeconds = DATA_QUERY_LIMITS.exportLinkTtlSeconds;
   await store.set(linkKey(token), JSON.stringify(link), { EX: ttlSeconds });
 
@@ -64,7 +68,10 @@ export async function createDataExportLinkService(
 }
 
 /** The link a token stands for, without using it up; null when it is malformed, unknown, used or expired. */
-export async function peekDataExportLink(token: string, store: ExportLinkStore = redis): Promise<DataExportLink | null> {
+export async function peekDataExportLink(
+  token: string,
+  store: ExportLinkStore = redis
+): Promise<DataExportLink | null> {
   if (!DATA_EXPORT_TOKEN_PATTERN.test(token)) return null;
   if (!store.isReady) throw linksUnavailable();
 
@@ -72,7 +79,10 @@ export async function peekDataExportLink(token: string, store: ExportLinkStore =
 }
 
 /** Uses the link up in one step, so of two concurrent downloads only one gets it; null when another got there first. */
-export async function consumeDataExportLink(token: string, store: ExportLinkStore = redis): Promise<DataExportLink | null> {
+export async function consumeDataExportLink(
+  token: string,
+  store: ExportLinkStore = redis
+): Promise<DataExportLink | null> {
   if (!store.isReady) throw linksUnavailable();
 
   return parseLink(await store.getDel(linkKey(token)));
@@ -89,14 +99,26 @@ export async function authorizeDataExportLink(
   const key = await getUnrevokedOrganizationApiKeyById(link.orgId, link.keyId);
   if (!key || (key.expiresAt && new Date(key.expiresAt).getTime() <= Date.now())) return null;
 
+  const scopes = await scopesAtDownload(key, link);
+  if (!scopes) return null;
+
   try {
-    const principal = getKeyDataQueryPrincipal(key);
+    const principal = getKeyDataQueryPrincipal({ ...key, scopes });
     await assertOrgAdmin(principal.orgId, principal.actorId);
     if (key.type === 'api') await assertPublicApiAllowed(key.organizationId);
-    return { key, principal };
+    return { key: { ...key, scopes }, principal };
   } catch (error) {
     // Only an authorization refusal means the link no longer works; anything else is a server fault.
     if (error instanceof AppError) return null;
     throw error;
   }
+}
+
+/** An API key's scopes as stored now; an OAuth grant's are the link's, limited to what the grant still holds. */
+async function scopesAtDownload(key: TOrganizationApiKey, link: DataExportLink): Promise<string[] | null> {
+  if (!key.oauthConsentId) return key.scopes ?? [];
+
+  const granted = await getOAuthConsentScopes(key.oauthConsentId);
+  if (!granted) return null;
+  return (link.scopes ?? []).filter((scope) => granted.includes(scope));
 }
