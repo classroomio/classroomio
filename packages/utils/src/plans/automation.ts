@@ -191,6 +191,9 @@ export const MCP_TOOL_CREDIT_COST = {
   update_audience_member: 1,
   remove_audience_member: 1,
   set_audience_status: 1,
+  list_webhook_deliveries: 0,
+  get_webhook_delivery: 0,
+  redeliver_webhook_delivery: 1,
   list_team_members: 0,
   get_team_member: 0,
   update_team_member: 1,
@@ -329,6 +332,8 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'get_student_analytics' ||
     toolName === 'list_audience_members' ||
     toolName === 'get_audience_member' ||
+    toolName === 'list_webhook_deliveries' ||
+    toolName === 'get_webhook_delivery' ||
     toolName === 'list_team_members' ||
     toolName === 'get_team_member' ||
     toolName === 'get_team_invite_link' ||

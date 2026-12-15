@@ -174,6 +174,12 @@ describe('Free plan on the pricing page', () => {
     expect(FREE_PRICING_PLAN.features.map((feature) => feature.text)).toContain('Up to 5 courses');
   });
 
+  it('offers certificate verification on Starter and certificate expiry from Growth', () => {
+    expect(findCompareRow('Certificate verification codes').values).toEqual([false, true, true, true, true]);
+    expect(findCompareRow('Certificate expiry dates').values).toEqual([false, false, true, true, true]);
+    expect(findCompareRow('Learning path certificates').values).toEqual([false, false, true, true, true]);
+  });
+
   it('keeps every compare row to one value per plan column', () => {
     const rows = PRICING_COMPARE_TABLE.flatMap((section) => section.rows);
 

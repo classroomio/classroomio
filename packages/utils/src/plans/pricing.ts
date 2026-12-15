@@ -103,7 +103,7 @@ export const CLOUD_PRICING_PLANS: CloudPricingPlan[] = [
         note: EXTRA_STORAGE_NOTE
       },
       { text: 'Custom branding and branded certificates' },
-      { text: 'Learning path certificates' },
+      { text: 'Verifiable certificates with a public verification code' },
       { text: 'All quiz question types' },
       { text: 'Multi-language courses' },
       { text: 'Video transcription and AI assistant' },
@@ -131,8 +131,8 @@ export const CLOUD_PRICING_PLANS: CloudPricingPlan[] = [
       { text: 'Zapier integration' },
       { text: `Up to ${formatCount(GROWTH.academies)} organizations`, note: EXTRA_ORGANIZATION_NOTE },
       { text: 'SCORM 1.2 and 2004 import' },
-      { text: 'Verifiable certificates with expiry and renewal' },
-      { text: 'Learning paths with prerequisites' },
+      { text: 'Certificate expiry dates' },
+      { text: 'Learning paths with prerequisites and path certificates' },
       { text: 'Organisation-level enrolment' },
       { text: 'Advanced analytics and priority email support' }
     ]
@@ -291,10 +291,14 @@ export const PRICING_COMPARE_TABLE: PricingCompareSection[] = [
       },
       {
         feature: 'Learning path certificates',
+        values: [hasPlanFeature(PLAN.BASIC, PLAN_FEATURE.LEARNING_PATHS), false, true, true, true]
+      },
+      {
+        feature: 'Certificate verification codes',
         values: [hasPlanFeature(PLAN.BASIC, PLAN_FEATURE.CERTIFICATES), true, true, true, true]
       },
       {
-        feature: 'Verifiable certificates',
+        feature: 'Certificate expiry dates',
         values: [hasPlanFeature(PLAN.BASIC, PLAN_FEATURE.VERIFIABLE_CERTIFICATES), false, true, true, true]
       },
       {
