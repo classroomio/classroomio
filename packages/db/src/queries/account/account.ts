@@ -1,7 +1,7 @@
 import * as schema from '@db/schema';
 
 import type { TNewOrganization, TOrganization } from '@db/types';
-import { and, count, eq, inArray, isNull, or } from 'drizzle-orm';
+import { and, count, eq, inArray, isNull, ne, or, type SQLWrapper } from 'drizzle-orm';
 
 import { db, type DbOrTxClient } from '@db/drizzle';
 
@@ -138,6 +138,35 @@ export async function createSecondaryWorkspace(
   }
 }
 
+async function purgeDeletedCourses(orgGroupIds: SQLWrapper, tx: DbOrTxClient): Promise<void> {
+  const courseIds = tx
+    .select({ id: schema.course.id })
+    .from(schema.course)
+    .where(inArray(schema.course.groupId, orgGroupIds));
+  const courseQuestionIds = tx
+    .select({ id: schema.communityQuestion.id })
+    .from(schema.communityQuestion)
+    .where(inArray(schema.communityQuestion.courseId, courseIds));
+  const courseNewsfeedIds = tx
+    .select({ id: schema.courseNewsfeed.id })
+    .from(schema.courseNewsfeed)
+    .where(inArray(schema.courseNewsfeed.courseId, courseIds));
+
+  await tx.delete(schema.communityAnswer).where(inArray(schema.communityAnswer.questionId, courseQuestionIds));
+  await tx.delete(schema.communityQuestion).where(inArray(schema.communityQuestion.courseId, courseIds));
+  await tx
+    .delete(schema.courseNewsfeedComment)
+    .where(inArray(schema.courseNewsfeedComment.courseNewsfeedId, courseNewsfeedIds));
+  await tx.delete(schema.courseNewsfeed).where(inArray(schema.courseNewsfeed.courseId, courseIds));
+  await tx.delete(schema.groupAttendance).where(inArray(schema.groupAttendance.courseId, courseIds));
+  await tx.delete(schema.aiChatModelContext).where(inArray(schema.aiChatModelContext.courseId, courseIds));
+  await tx.delete(schema.aiChatConversation).where(inArray(schema.aiChatConversation.courseId, courseIds));
+  await tx.delete(schema.courseActivity).where(inArray(schema.courseActivity.courseId, courseIds));
+  await tx.delete(schema.exercise).where(inArray(schema.exercise.courseId, courseIds));
+  await tx.delete(schema.lesson).where(inArray(schema.lesson.courseId, courseIds));
+  await tx.delete(schema.course).where(inArray(schema.course.groupId, orgGroupIds));
+}
+
 async function removeSecondaryWorkspaceRows(orgId: string, tx: DbOrTxClient): Promise<void> {
   const orgGroupIds = tx
     .select({ id: schema.group.id })
@@ -168,6 +197,7 @@ async function removeSecondaryWorkspaceRows(orgId: string, tx: DbOrTxClient): Pr
     .where(
       or(eq(schema.communityQuestion.organizationId, orgId), inArray(schema.communityQuestion.authorId, orgMemberIds))
     );
+  await purgeDeletedCourses(orgGroupIds, tx);
   await tx.delete(schema.quizPlay).where(inArray(schema.quizPlay.quizId, orgQuizIds));
   await tx.delete(schema.quiz).where(eq(schema.quiz.organizationId, orgId));
   await tx.delete(schema.groupmember).where(inArray(schema.groupmember.groupId, orgGroupIds));
@@ -194,8 +224,9 @@ async function removeSecondaryWorkspaceRows(orgId: string, tx: DbOrTxClient): Pr
 }
 
 /**
- * Deletes a child organization with every row that references it, in one transaction. Refuses the primary
- * organization and any organization that still has courses, deleted ones included.
+ * Deletes a child organization with every row that references it, in one transaction, including the courses its
+ * admins already deleted. Refuses the primary organization and any organization that still has a course that is not
+ * deleted.
  */
 export async function deleteSecondaryWorkspace(
   orgId: string
@@ -224,7 +255,7 @@ export async function deleteSecondaryWorkspace(
         .select({ id: schema.course.id })
         .from(schema.course)
         .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
-        .where(eq(schema.group.organizationId, orgId))
+        .where(and(eq(schema.group.organizationId, orgId), ne(schema.course.status, 'DELETED')))
         .limit(1);
 
       if (courseRow) {
