@@ -112,6 +112,7 @@ import type {
   TPublicApiSetCohortInviteLinkRevoked,
   TPublicApiSetCohortReaction,
   TPublicApiTeamQuery,
+  TPublicApiWebhookDeliveriesQuery,
   TPublicApiCreateTeamInviteLink,
   TPublicApiInviteTeamMembers,
   TPublicApiUpdateTeamInviteLink,
@@ -980,6 +981,22 @@ export class ClassroomIoApiClient {
 
   async removeAudienceMember(memberId: number) {
     return this.request(`/public-api/v1/audience/${memberId}`, { method: 'DELETE' });
+  }
+
+  // ─── Webhook deliveries (public API) ────────────────────────────────────
+
+  async listWebhookDeliveries(query: Partial<TPublicApiWebhookDeliveriesQuery> = {}) {
+    return this.request(`/public-api/v1/webhooks/deliveries${toQuerySuffix(query)}`, { method: 'GET' });
+  }
+
+  async getWebhookDelivery(deliveryId: string) {
+    return this.request(`/public-api/v1/webhooks/deliveries/${encodeURIComponent(deliveryId)}`, { method: 'GET' });
+  }
+
+  async redeliverWebhookDelivery(deliveryId: string) {
+    return this.request(`/public-api/v1/webhooks/deliveries/${encodeURIComponent(deliveryId)}/redeliver`, {
+      method: 'POST'
+    });
   }
 
   // ─── Team (public API) ──────────────────────────────────────────────────
