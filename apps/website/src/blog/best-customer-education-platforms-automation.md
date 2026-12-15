@@ -14,7 +14,7 @@ published: true
 
 ## The short answer
 
-> **Most automated overall:** ClassroomIO. Learning paths, automatic certificates, webhooks, Zapier, a REST API and an MCP server for AI agents, with published pricing from $39/month. Webhooks, Zapier, the REST API, verifiable certificates and learning paths start on the $79/month Growth plan.
+> **Most automated overall:** ClassroomIO. Learning paths, automatic certificates, webhooks, Zapier, a REST API and an MCP server for AI agents, with published pricing from $39/month. Webhooks, Zapier, the REST API, certificate expiry dates and learning paths start on the $79/month Growth plan.
 
 > **Most automated for large enterprise:** Skilljar, if you have the budget and a Salesforce-heavy stack.
 
@@ -78,7 +78,7 @@ ClassroomIO is built for companies whose customers need guided training to get v
 - SSO is on the Enterprise plan only, and xAPI and cmi5 packages are not supported yet. SCORM 1.2 and 2004 import requires a paid cloud plan or an Enterprise license for self-hosted installations.
 - It has far fewer public reviews than the older platforms on this list.
 
-**Pricing:** Starter $39/month, Growth $79/month, Scale $190/month, billed yearly. Webhooks, Zapier, the API, verifiable certificates and learning paths start on Growth. All plans include unlimited courses and video streaming.
+**Pricing:** Starter $39/month, Growth $79/month, Scale $190/month, billed yearly. Webhooks, Zapier, the API, certificate expiry dates and learning paths start on Growth. All plans include unlimited courses and video streaming.
 
 **Choose ClassroomIO if** you want onboarding, certification and CRM updates to run on their own, and you want to set it up yourself this week.
 

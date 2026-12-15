@@ -1,7 +1,7 @@
 ---
 title: 'Create and manage webhooks'
 description: 'Send signed ClassroomIO events to Slack, your CRM, or your own server, and check which deliveries failed.'
-last_reviewed: '2026-10-31'
+last_reviewed: '2026-12-13'
 ---
 
 Create a webhook to have ClassroomIO send an HTTP request to a URL you control whenever something happens in your organization, such as a student finishing a course or a submission being created. Only organization administrators can create, edit, or delete webhooks.
@@ -89,6 +89,8 @@ Select a row to see its HTTP status, response time, the error, the request heade
 Select **Redeliver** to send the same event again after you fix your server. The resent event keeps its original event ID, so your server can recognize it.
 
 ![Delivery detail with the Redeliver button](./images/create-and-manage-webhooks/delivery-detail.webp)
+
+Developers can do the same without the dashboard: the [delivery log API and MCP tools](https://classroomio.com/docs/developers/webhooks#delivery-log-api) list deliveries, show one in detail, and redeliver it.
 
 ## How failed deliveries are retried
 

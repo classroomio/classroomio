@@ -46,6 +46,16 @@
 
   function dismissWelcome() {
     isWelcomeDismissed = true;
+
+    const url = new URL(page.url);
+    if (!url.searchParams.has('welcomePopup')) return;
+
+    url.searchParams.delete('welcomePopup');
+    goto(resolve(`${url.pathname}${url.search}${url.hash}`, {}), {
+      replaceState: true,
+      keepFocus: true,
+      noScroll: true
+    });
   }
 
   function closeModal() {
