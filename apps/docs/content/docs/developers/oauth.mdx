@@ -87,7 +87,7 @@ curl https://api.classroomio.com/public-api/v1/team \
   -H "Authorization: Bearer <access_token>"
 ```
 
-OAuth tokens use the same public API routes and the same scopes as automation keys, and they require the same plan access. They are subject to the same rate limit as API keys, with one budget per OAuth connection: 100 reads and 100 writes per minute on Growth, 1,000 of each on Scale and Enterprise, and 60 reads and 20 writes per minute on Early Adopter, plus the shared organization budget described in [Rate limits](/api/rate-limits). MCP connections also have a publish budget of 3 per minute on Early Adopter. The ClassroomIO Zapier integration follows the same rule, so each of its connections gets the limit of the plan it acts on. A request fails with `401` when the token is expired or revoked, and with `403` and code `INSUFFICIENT_SCOPE` when the token does not carry the scope the route needs; `requiredScope` names the missing scope.
+OAuth tokens use the same public API routes and the same scopes as automation keys, and they require the same plan access. They are subject to the same rate limit as API keys, with one budget per OAuth connection: 100 reads and 100 writes per minute on Growth, 1,000 of each on Scale and Enterprise, and 60 reads and 20 writes per minute on Early Adopter, plus the shared organization budget described in [Rate limits](/api/rate-limits). The ClassroomIO Zapier integration follows the same rule, so each of its connections gets the limit of the plan it acts on. A request fails with `401` when the token is expired or revoked, and with `403` and code `INSUFFICIENT_SCOPE` when the token does not carry the scope the route needs; `requiredScope` names the missing scope.
 
 ## Token lifetime
 

@@ -31,15 +31,15 @@ Deleting a section also deletes its lessons and exercises. Deleting an exercise 
 
 ## Limits
 
-Requests are limited per minute, separately for reads, writes, and publishes. The limits depend on your plan and apply to each connected app or MCP key and to your whole organization. The dashboard does not show them. Going over a limit returns a `429`; wait up to a minute, then retry.
+Requests are limited per minute, separately for reads and writes; publishing or unpublishing a course counts as a write. The limits depend on your plan and apply to each connected app or MCP key and to your whole organization. The dashboard does not show them. Going over a limit returns a `429`; wait up to a minute, then retry.
 
 Analytics tools add fixed per-key budgets on top of the plan limits: **60 Academy analytics queries per minute** and **20 analytics snapshots per minute** for each key, plus **20 overdue-goal reminders per minute**. These limiters are fail-closed: when Redis is unavailable, the request fails with `503` and code `RATE_LIMIT_UNAVAILABLE` instead of going through. See [Rate limits](/api/rate-limits) and [API errors](/api/errors).
 
-| Plan | Each app or key (read / write / publish) | Whole organization (read / write / publish) |
+| Plan | Each app or key (read / write) | Whole organization (read / write) |
 | --- | --- | --- |
-| Free | 30 / 10 / 1 | 60 / 20 / 2 |
-| Starter and Early Adopter | 60 / 20 / 3 | 120 / 40 / 5 |
-| Growth | 100 / 100 / 100 | 100 / 100 / 100 |
-| Scale and Enterprise | 1,000 / 1,000 / 1,000 | 1,000 / 1,000 / 1,000 |
+| Free | 30 / 10 | 60 / 20 |
+| Starter and Early Adopter | 60 / 20 | 120 / 40 |
+| Growth | 100 / 100 | 100 / 100 |
+| Scale and Enterprise | 1,000 / 1,000 | 1,000 / 1,000 |
 
 On ClassroomIO Cloud, some actions, such as changing certificate settings, saving email templates or connecting a custom domain, require a paid plan. Self-hosted instances have no plan limits. If a request fails, see [API errors](/api/errors) and [rate limits](/api/rate-limits).
