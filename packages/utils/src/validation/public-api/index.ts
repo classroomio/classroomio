@@ -67,3 +67,4 @@ export * from './course-activity';
 export * from './course-activity-responses';
 export * from './scorm-package';
 export * from './scorm-package-responses';
+export * from './webhook-delivery';

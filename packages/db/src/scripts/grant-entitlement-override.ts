@@ -38,8 +38,9 @@ async function main() {
   const orgRef = readArg('--org');
   const limitKey = readArg('--limit');
   const amount = Number(readArg('--amount'));
+  const hasExpiresFlag = process.argv.includes('--expires');
   const expiresArg = readArg('--expires');
-  const expiresAt = expiresArg ? new Date(expiresArg) : null;
+  const expiresAt = hasExpiresFlag ? new Date(expiresArg) : null;
   const note = readArg('--note');
   const shouldExecute = process.argv.includes('--execute');
 
@@ -54,6 +55,9 @@ async function main() {
   }
 
   if (!Number.isSafeInteger(amount) || amount <= 0) fail('--amount must be a positive integer');
+  if (hasExpiresFlag && (!expiresArg || expiresArg.startsWith('--'))) {
+    fail('--expires needs a date. Omit the flag to keep the grant while the organization has an active paid plan.');
+  }
   if (expiresAt && (Number.isNaN(expiresAt.getTime()) || expiresAt <= new Date())) {
     fail('--expires must be a date in the future');
   }
