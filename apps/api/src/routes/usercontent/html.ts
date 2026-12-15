@@ -17,17 +17,18 @@ const ZHtmlContentQuery = z.object({
 
 const WIDGET_SCRIPT_SOURCE = `${resolveEmbedBaseUrl()}/`;
 const WIDGET_PAYLOAD_SOURCE = `${API_SERVER_URL.replace(/\/+$/, '')}/widgets/`;
+const CLASSROOMIO_SOURCE = 'https://*.classroomio.com';
 const WIDGET_FONT_STYLESHEET_SOURCE = 'https://fonts.googleapis.com/';
 
 const CONTENT_SECURITY_POLICY = [
   'sandbox allow-scripts allow-modals allow-popups allow-popups-to-escape-sandbox',
   "default-src 'none'",
-  `script-src 'unsafe-inline' 'unsafe-eval' ${WIDGET_SCRIPT_SOURCE}`,
+  `script-src 'unsafe-inline' 'unsafe-eval' ${CLASSROOMIO_SOURCE} ${WIDGET_SCRIPT_SOURCE}`,
   `style-src 'unsafe-inline' ${WIDGET_FONT_STYLESHEET_SOURCE}`,
   'img-src data: blob: https:',
   'font-src data: https:',
   'media-src data: blob: https:',
-  `connect-src ${WIDGET_PAYLOAD_SOURCE}`,
+  `connect-src ${CLASSROOMIO_SOURCE} ${WIDGET_PAYLOAD_SOURCE}`,
   "form-action 'none'",
   "base-uri 'none'",
   'frame-ancestors https: http://localhost:* http://*.localhost:*'
@@ -49,7 +50,7 @@ function notFound() {
 
 /**
  * Serves stored HTML pages behind a signed URL, with a CSP that sandboxes the page and blocks form posts, framing
- * outside https pages, and external scripts and script network requests other than those of the course widget.
+ * outside https pages, and external scripts and script network requests other than to ClassroomIO hosts.
  */
 export const htmlContentRouter = new Hono().get(
   '/:assetId',

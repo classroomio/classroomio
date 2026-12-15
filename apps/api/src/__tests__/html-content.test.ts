@@ -77,13 +77,15 @@ describe('html content urls', () => {
     expect(policy).toContain("form-action 'none'");
   });
 
-  it('allows only the course widget to load an external script and fetch data', async () => {
+  it('allows only ClassroomIO hosts to serve external scripts and data', async () => {
     const url = signHtmlContentUrl(ASSET_ID)!;
     const response = await htmlContentRouter.request(pathOf(url), { headers: { host: 'content.example.com' } });
     const directives = (response.headers.get('content-security-policy') ?? '').split('; ');
 
-    expect(directives).toContain(`script-src 'unsafe-inline' 'unsafe-eval' ${resolveEmbedBaseUrl()}/`);
-    expect(directives).toContain(`connect-src ${API_SERVER_URL}/widgets/`);
+    expect(directives).toContain(
+      `script-src 'unsafe-inline' 'unsafe-eval' https://*.classroomio.com ${resolveEmbedBaseUrl()}/`
+    );
+    expect(directives).toContain(`connect-src https://*.classroomio.com ${API_SERVER_URL}/widgets/`);
     expect(directives).toContain("style-src 'unsafe-inline' https://fonts.googleapis.com/");
   });
 
