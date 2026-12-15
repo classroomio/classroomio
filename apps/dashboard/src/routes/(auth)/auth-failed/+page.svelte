@@ -5,6 +5,7 @@
   import * as Card from '@cio/ui/base/card';
   import { currentOrg } from '$lib/utils/store/org';
 
+  const org = $derived($currentOrg.id ? $currentOrg : (page.data.org ?? $currentOrg));
   const errorCode = $derived(new URLSearchParams(page.url.search).get('error'));
 
   function goHome() {
@@ -18,7 +19,7 @@
 
 <AuthUI isLogin={false} showOnlyContent={true}>
   <div class="flex flex-col items-center gap-4">
-    <BrandLogo src={$currentOrg.avatarUrl} alt={$currentOrg.name ? $currentOrg.name : 'ClassroomIO'} />
+    <BrandLogo src={org.avatarUrl} alt={org.name ? org.name : 'ClassroomIO'} />
 
     <p class="text-xl font-semibold">Something went wrong</p>
 
