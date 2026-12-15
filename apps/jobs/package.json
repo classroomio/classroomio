@@ -31,7 +31,8 @@
     "lint": "eslint . --ext .ts",
     "format": "prettier --write .",
     "dev:media-hls": "tsx watch src/workers/media-hls.ts",
-    "start:media-hls": "node dist/workers/media-hls.js"
+    "start:media-hls": "node dist/workers/media-hls.js",
+    "backfill:hls-retry": "node dist/scripts/backfill-hls-retry.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.388.0",
