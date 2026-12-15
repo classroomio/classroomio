@@ -44,7 +44,8 @@ export async function countAccountStudents(orgIds: string[], dbClient: DbOrTxCli
 
 /**
  * Distinct people holding an admin or tutor seat anywhere in the account, plus distinct pending team invitations for
- * addresses that do not already hold a seat. One person in several academies is one seat.
+ * addresses that do not already hold a seat. One person in several academies is one seat. A member row is keyed by its
+ * profile, or by the profile that owns its email; an invite to the member's own or profile email is not a second seat.
  */
 export async function countAccountTeamSeats(
   orgIds: string[],
@@ -52,41 +53,60 @@ export async function countAccountTeamSeats(
   dbClient: DbOrTxClient = db
 ): Promise<number> {
   const includePending = options.includePendingInvites !== false;
+  const orgIdList = sql.join(
+    orgIds.map((id) => sql`${id}`),
+    sql`, `
+  );
 
   const rows = await dbClient.execute(sql`
-    SELECT COUNT(*)::int AS count FROM (
-      SELECT COALESCE(m.profile_id::text, lower(m.email)) AS person
+    WITH team_members AS (
+      SELECT m.profile_id, lower(m.email) AS member_email
       FROM organizationmember m
-      WHERE m.organization_id IN (${sql.join(
-        orgIds.map((id) => sql`${id}`),
-        sql`, `
-      )})
+      WHERE m.organization_id IN (${orgIdList})
         AND m.role_id IN (${ROLE.ADMIN}, ${ROLE.TUTOR})
         AND m.status <> 'ARCHIVED'
-        AND COALESCE(m.profile_id::text, lower(m.email)) IS NOT NULL
-      UNION
-      SELECT lower(i.email) AS person
+    ),
+    pending_invites AS (
+      SELECT DISTINCT lower(i.email) AS invite_email
       FROM organization_invite i
-      WHERE ${includePending ? sql`TRUE` : sql`FALSE`} AND i.organization_id IN (${sql.join(
-        orgIds.map((id) => sql`${id}`),
-        sql`, `
-      )})
+      WHERE ${includePending ? sql`TRUE` : sql`FALSE`}
+        AND i.organization_id IN (${orgIdList})
         AND i.role_id IN (${ROLE.ADMIN}, ${ROLE.TUTOR})
         AND i.accepted_at IS NULL
         AND i.is_revoked = false
         AND i.expires_at > now()
         AND i.email IS NOT NULL
-        AND NOT EXISTS (
-          SELECT 1
-          FROM organizationmember m2
-          WHERE m2.organization_id IN (${sql.join(
-            orgIds.map((id) => sql`${id}`),
-            sql`, `
-          )})
-            AND m2.role_id IN (${ROLE.ADMIN}, ${ROLE.TUTOR})
-            AND m2.status <> 'ARCHIVED'
-            AND lower(m2.email) = lower(i.email)
-        )
+    ),
+    email_profiles AS (
+      SELECT lower(p.email) AS email, min(p.id::text) AS profile_key
+      FROM profile p
+      WHERE lower(p.email) IN (
+        SELECT member_email FROM team_members WHERE profile_id IS NULL AND member_email IS NOT NULL
+        UNION
+        SELECT invite_email FROM pending_invites
+      )
+      GROUP BY lower(p.email)
+    ),
+    seat_members AS (
+      SELECT
+        COALESCE(tm.profile_id::text, ep.profile_key, tm.member_email) AS person,
+        tm.member_email,
+        lower(p.email) AS profile_email
+      FROM team_members tm
+      LEFT JOIN profile p ON p.id = tm.profile_id
+      LEFT JOIN email_profiles ep ON tm.profile_id IS NULL AND ep.email = tm.member_email
+    )
+    SELECT COUNT(*)::int AS count FROM (
+      SELECT s.person FROM seat_members s WHERE s.person IS NOT NULL
+      UNION
+      SELECT COALESCE(ep.profile_key, pi.invite_email) AS person
+      FROM pending_invites pi
+      LEFT JOIN email_profiles ep ON ep.email = pi.invite_email
+      WHERE NOT EXISTS (
+        SELECT 1
+        FROM seat_members s2
+        WHERE s2.member_email = pi.invite_email OR s2.profile_email = pi.invite_email
+      )
     ) seats
   `);
   const [row] = rows as unknown as Array<{ count: number | string }>;
@@ -147,12 +167,13 @@ export async function lockAccountRoot(orgId: string, dbClient: DbOrTxClient = db
   return rootId;
 }
 
-/** Lower-cased emails of people holding an admin or tutor seat in any academy of the account. */
+/** Lower-cased member and profile emails of people holding an admin or tutor seat in any academy of the account. */
 export async function listAccountTeamSeatEmails(orgId: string, dbClient: DbOrTxClient = db): Promise<string[]> {
   const orgIds = await listAccountOrgIdsFor(orgId, dbClient);
   const rows = await dbClient
-    .select({ email: schema.organizationmember.email })
+    .select({ email: schema.organizationmember.email, profileEmail: schema.profile.email })
     .from(schema.organizationmember)
+    .leftJoin(schema.profile, eq(schema.profile.id, schema.organizationmember.profileId))
     .where(
       and(
         inArray(schema.organizationmember.organizationId, orgIds),
@@ -161,5 +182,9 @@ export async function listAccountTeamSeatEmails(orgId: string, dbClient: DbOrTxC
       )
     );
 
-  return [...new Set(rows.flatMap((row) => (row.email ? [row.email.toLowerCase()] : [])))];
+  const emails = rows
+    .flatMap((row) => [row.email, row.profileEmail])
+    .filter((email): email is string => Boolean(email));
+
+  return [...new Set(emails.map((email) => email.toLowerCase()))];
 }
