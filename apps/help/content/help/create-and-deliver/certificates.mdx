@@ -95,7 +95,7 @@ Set a **Certificate ID format** so every issued certificate carries a unique, ve
 
 ### 4. Verification and expiry
 
-Course certificates on every paid plan carry a printed verification code (`XXXX-XXXX`) and a QR code that opens `https://<your domain>/verify?code=XXXX-XXXX`. Growth, Scale, Enterprise, and Early Adopter add an expiration rule. On Starter the **Certificates expire** control can be switched on, but saving a new expiry returns an upgrade prompt.
+Course certificates on every paid plan carry a printed verification code (`XXXX-XXXX`) and a QR code that opens `https://<your domain>/verify?code=XXXX-XXXX`. Growth, Scale, Enterprise, and Early Adopter add an expiration rule. On Starter the **Certificates expire** control can be switched on, but saving a new expiry fails with an error message saying that expiry requires the Growth plan or higher.
 
 - In **Customize design**, use **QR Code position** to pick the corner for the QR block; each template keeps its own position. The **Preview as** bar under the certificate shows the **Valid**, **Expired** and **Revoked** states.
 - In **Certificates > Settings → Validity**, turn on **Certificates expire** and set how many months after issue they expire (1–120, default 12). Leave it off for certificates that never expire. Certificates issued from then on use the new rule; existing certificates are not changed. Compliance courses use the retake interval instead and show a note in place of this control. Expiry flips the public status the moment `expiresAt` passes, with no job lag.

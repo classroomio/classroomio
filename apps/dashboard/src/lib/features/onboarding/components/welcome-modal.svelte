@@ -42,11 +42,15 @@
   function dismissClaimCelebration() {
     isClaimCelebrationDismissed = true;
     earlyAdopterClaimApi.acknowledge();
+    removeWelcomeParam();
   }
 
   function dismissWelcome() {
     isWelcomeDismissed = true;
+    removeWelcomeParam();
+  }
 
+  function removeWelcomeParam() {
     const url = new URL(page.url);
     if (!url.searchParams.has('welcomePopup')) return;
 
