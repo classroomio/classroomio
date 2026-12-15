@@ -5791,10 +5791,13 @@
     "previous": "Zurück"
   },
   "welcome_modal": {
-    "we_at": "Wir bei",
-    "small_team": "sind ein kleines Team mit der großen Mission, Pädagogen mit großartiger Software auszustatten, damit sie im Leben der Menschen etwas bewirken können. Bildung ist das größte Geschenk, das Sie jemandem machen können, und es ist absolut sinnvoll, Ihnen alle Werkzeuge zur Verfügung zu stellen, die Sie benötigen, um dieses GESCHENK noch mehr Menschen zu machen.",
-    "thank_you": "Vielen Dank, dass Sie sich für uns entschieden haben",
-    "deeply_appreciate": "Wir wissen das sehr zu schätzen und stehen Ihnen gerne zur Verfügung."
+    "label": "Du bist dabei",
+    "title": "Willkommen an Bord. Schön, dass du da bist.",
+    "body": "Wir sind das Team hinter ClassroomIO. Wir haben es gebaut, damit deine Kunden dein Produkt ohne Anruf kennenlernen können. Lass uns deine Akademie einrichten.",
+    "create_course": "Kurs erstellen",
+    "crash_course_link": "Zum Crashkurs",
+    "photo_alt": "Das ClassroomIO-Team vor der ClassroomIO-Zentrale",
+    "close": "Schließen"
   },
   "onboarding": {
     "ai_select": "Wählen Sie einen KI-Assistenten",

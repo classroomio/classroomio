@@ -5791,10 +5791,13 @@
     "previous": "Anterior"
   },
   "welcome_modal": {
-    "we_at": "Nós em",
-    "small_team": "somos uma pequena equipe com a grande missão de capacitar educadores com ótimos softwares para ajudá-los a causar impacto na vida das pessoas. A educação é o presente mais poderoso que você pode dar a alguém e faz todo o sentido fornecer todas as ferramentas necessárias para dar esse PRESENTE a mais pessoas.",
-    "thank_you": "Obrigado por nos escolher",
-    "deeply_appreciate": "agradecemos profundamente e estamos ao seu serviço."
+    "label": "Você está dentro",
+    "title": "Boas-vindas a bordo. Que bom ter você aqui.",
+    "body": "Somos a equipe que constrói o ClassroomIO. Criamos para que seus clientes aprendam seu produto sem precisar de uma chamada. Vamos configurar sua academia.",
+    "create_course": "Criar um curso",
+    "crash_course_link": "Faça o curso intensivo",
+    "photo_alt": "A equipe do ClassroomIO em frente à sede do ClassroomIO",
+    "close": "Fechar"
   },
   "onboarding": {
     "ai_select": "Selecione um assistente de IA",

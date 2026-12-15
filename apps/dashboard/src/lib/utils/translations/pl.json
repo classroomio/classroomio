@@ -5791,10 +5791,13 @@
     "previous": "Poprzedni"
   },
   "welcome_modal": {
-    "we_at": "My o",
-    "small_team": "to mały zespół z wielką misją zapewnienia nauczycielom wspaniałego oprogramowania, które pomoże im wywrzeć wpływ na życie ludzi. Edukacja to najpotężniejszy prezent, jaki możesz dać komukolwiek, więc zapewnienie sobie wszystkich narzędzi potrzebnych do przekazania tego PREZENTU większej liczbie osób ma sens.",
-    "thank_you": "Dziękujemy, że nas wybraliście",
-    "deeply_appreciate": "bardzo to doceniamy i jesteśmy do Twojej dyspozycji."
+    "label": "Jesteś z nami",
+    "title": "Witamy na pokładzie. Cieszymy się, że tu jesteś.",
+    "body": "Jesteśmy zespołem, który tworzy ClassroomIO. Zbudowaliśmy go, aby Twoi klienci mogli poznać Twój produkt bez rozmowy telefonicznej. Skonfigurujmy Twoją akademię.",
+    "create_course": "Utwórz kurs",
+    "crash_course_link": "Weź udział w kursie przyspieszonym",
+    "photo_alt": "Zespół ClassroomIO przed siedzibą ClassroomIO",
+    "close": "Zamknij"
   },
   "onboarding": {
     "ai_select": "Wybierz asystenta AI",
