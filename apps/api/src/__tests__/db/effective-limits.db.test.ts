@@ -10,6 +10,7 @@ import {
 } from '@api/services/account/workspaces';
 import { assertTeamMemberCapacityOrThrow } from '@api/services/organization/team-limit';
 import { getOrganizationUsageLimits } from '@api/services/organization/usage-limits';
+import { assertStorageCapacityOrThrow } from '@cio/core/services/assets/storage-limit';
 import { getEffectiveOrgLimits } from '@cio/core/services/organization/effective-limits';
 import { checkStudentCapacity } from '@cio/core/services/organization/student-capacity';
 import { db } from '@cio/db/drizzle';
@@ -178,6 +179,49 @@ describe.skipIf(!shouldRun)('effective limits (database)', () => {
     await syncOrganizationAddon({ ...addonEvent('canceled', 1), subscriptionId: `sub-second-${parentId}` });
 
     expect((await getWorkspaceLimits(parentId)).allowance).toBe(4);
+  });
+
+  it('adds every active 1 TB storage add-on to the pooled storage limit and drops it when it ends', async () => {
+    await setPlan('STARTER');
+    const oneTerabyte = 1024 ** 4;
+    const starterStorage = (await getEffectiveOrgLimits(parentId)).limits.storageBytes.planLimit;
+    const storageEvent = (subscriptionId: string, status: string, seats: number | null) => ({
+      ...addonEvent(status, seats),
+      subscriptionId,
+      productId: 'product-extra-storage',
+      productMetadata: { feature: 'storageBytes', amount: String(oneTerabyte) }
+    });
+
+    const synced = await syncOrganizationAddon(storageEvent(`sub-storage-a-${parentId}`, 'active', 2));
+    await syncOrganizationAddon(storageEvent(`sub-storage-b-${parentId}`, 'active', null));
+
+    expect(synced).toEqual({ isActive: true, limitKey: 'storageBytes', quantity: 2 });
+
+    const [row] = await db
+      .select({ orgId: schema.organizationAddon.orgId, amountPerUnit: schema.organizationAddon.amountPerUnit })
+      .from(schema.organizationAddon)
+      .where(eq(schema.organizationAddon.subscriptionId, `sub-storage-a-${parentId}`));
+
+    expect(row).toEqual({ orgId: parentId, amountPerUnit: oneTerabyte });
+
+    const withAddons = await getEffectiveOrgLimits(childId);
+
+    expect(withAddons.limits.storageBytes).toMatchObject({
+      planLimit: starterStorage,
+      addonAmount: 3 * oneTerabyte,
+      limit: starterStorage + 3 * oneTerabyte
+    });
+    expect((await getOrganizationUsageLimits({ id: childId })).storageBytes.limit).toBe(
+      starterStorage + 3 * oneTerabyte
+    );
+    await expect(assertStorageCapacityOrThrow(childId, starterStorage + oneTerabyte)).resolves.toBeUndefined();
+
+    await syncOrganizationAddon(storageEvent(`sub-storage-a-${parentId}`, 'canceled', 2));
+
+    expect((await getEffectiveOrgLimits(parentId)).limits.storageBytes.addonAmount).toBe(oneTerabyte);
+    await expect(assertStorageCapacityOrThrow(childId, starterStorage + 2 * oneTerabyte)).rejects.toMatchObject({
+      statusCode: 403
+    });
   });
 
   it('adds an unexpired override to the plan limit and ignores an expired one', async () => {

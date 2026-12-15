@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { PLAN, computeEffectiveLimit, getLimitReachedAction, getPlanLimit, readAddonProductGrant } from '../src/plans';
+import {
+  EXTRA_STORAGE_ADDON,
+  PLAN,
+  canBuyExtraStorage,
+  computeEffectiveLimit,
+  getLimitReachedAction,
+  getPlanLimit,
+  readAddonProductGrant
+} from '../src/plans';
 
 describe('computeEffectiveLimit', () => {
   it('returns the plan limit when nothing else is granted', () => {
@@ -30,6 +38,14 @@ describe('computeEffectiveLimit', () => {
       Number.POSITIVE_INFINITY
     );
     expect(computeEffectiveLimit('students', PLAN.BASIC, [{ limitKey: 'students', amount: -10 }], []).limit).toBe(20);
+  });
+
+  it('adds every active storage add-on to the plan storage', () => {
+    const storageAddon = { limitKey: 'storageBytes', amount: EXTRA_STORAGE_ADDON.AMOUNT * 2 };
+    const result = computeEffectiveLimit('storageBytes', PLAN.GROWTH, [storageAddon], []);
+
+    expect(result.addonAmount).toBe(2 * 1024 ** 4);
+    expect(result.limit).toBe(getPlanLimit('storageBytes', PLAN.GROWTH) + 2 * 1024 ** 4);
   });
 
   it('gives Free five courses and everyone else unlimited', () => {
@@ -64,10 +80,28 @@ describe('readAddonProductGrant', () => {
     });
   });
 
+  it('reads a 1 TB storage grant without losing precision', () => {
+    expect(readAddonProductGrant({ feature: 'storageBytes', amount: '1099511627776' })).toEqual({
+      limitKey: 'storageBytes',
+      amountPerUnit: EXTRA_STORAGE_ADDON.AMOUNT
+    });
+  });
+
   it('refuses a product without a usable feature and amount', () => {
     expect(readAddonProductGrant({ feature: 'academies' })).toBeNull();
     expect(readAddonProductGrant({ amount: '1' })).toBeNull();
     expect(readAddonProductGrant({ feature: 'academies', amount: '-3' })).toBeNull();
     expect(readAddonProductGrant(null)).toBeNull();
+  });
+});
+
+describe('canBuyExtraStorage', () => {
+  it('sells extra storage on Starter, Growth and Scale only', () => {
+    for (const planName of [PLAN.STARTER, PLAN.GROWTH, PLAN.SCALE]) {
+      expect(canBuyExtraStorage(planName)).toBe(true);
+    }
+    for (const planName of [PLAN.BASIC, PLAN.EARLY_ADOPTER, PLAN.ENTERPRISE, null, undefined]) {
+      expect(canBuyExtraStorage(planName)).toBe(false);
+    }
   });
 });

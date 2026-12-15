@@ -1,3 +1,5 @@
+import { PLAN } from './constants';
+
 export type BillingInterval = 'monthly' | 'yearly';
 
 export type PolarSubscriptionPlan = 'EARLY_ADOPTER' | 'STARTER' | 'GROWTH' | 'SCALE';
@@ -76,6 +78,22 @@ export const EXTRA_ORGANIZATION_ADDON = {
 /** Polar product for the extra-organization add-on. Monthly only, fixed price: each purchase is its own subscription. */
 export const EXTRA_ORGANIZATION_ADDON_PRODUCT_ID = '6c01f761-dba2-4c97-8609-e467ac88c7b9';
 
+export const EXTRA_STORAGE_ADDON = {
+  FEATURE: 'storageBytes',
+  AMOUNT: 1024 ** 4,
+  MONTHLY_PRICE_USD: 50
+} as const;
+
+/** Polar product for the extra-storage add-on, 1 TB per unit. Monthly only: each purchase is its own subscription. */
+export const EXTRA_STORAGE_ADDON_PRODUCT_ID = '83ffd0d3-ed5c-418a-b41c-315c23013d05';
+
+/** Plans that may buy the extra-storage add-on. */
+export const EXTRA_STORAGE_ADDON_PLANS: readonly string[] = [PLAN.STARTER, PLAN.GROWTH, PLAN.SCALE];
+
+export function canBuyExtraStorage(planName: string | null | undefined): boolean {
+  return typeof planName === 'string' && EXTRA_STORAGE_ADDON_PLANS.includes(planName);
+}
+
 export type AddonProductGrant = {
   limitKey: string;
   amountPerUnit: number;
@@ -90,7 +108,7 @@ export function readAddonProductGrant(metadata: Record<string, unknown> | null |
   const amount = Number(metadata?.[EXTRA_ORGANIZATION_ADDON.METADATA_AMOUNT_KEY]);
 
   if (typeof limitKey !== 'string' || !limitKey) return null;
-  if (!Number.isInteger(amount) || amount <= 0) return null;
+  if (!Number.isSafeInteger(amount) || amount <= 0) return null;
 
   return { limitKey, amountPerUnit: amount };
 }

@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS "organization_addon" (
 	"subscription_id" text NOT NULL,
 	"product_id" text NOT NULL,
 	"limit_key" text NOT NULL,
-	"amount_per_unit" integer NOT NULL,
+	"amount_per_unit" bigint NOT NULL,
 	"quantity" integer DEFAULT 1 NOT NULL,
 	"is_active" boolean DEFAULT true NOT NULL,
 	"current_period_end" timestamp with time zone,
