@@ -60,10 +60,10 @@ A spreadsheet records education after it happens. It cannot deliver it, check it
 
 |                         | In a tracker                                     | With a customer academy                                                                   |
 | ----------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| New customer signs      | Someone adds a row and books a call              | With your CRM connected through Zapier or the API, the customer is enrolled when the deal closes |
+| New customer signs      | Someone adds a row and books a call              | With your CRM connected through Zapier or the API, the customer is invited or enrolled when the deal closes |
 | Onboarding              | The same training call, every week, for every account | Set up once; every customer learns on their own schedule                             |
 | Progress                | Whatever the last person typed                   | Live progress by learner and by account                                                   |
-| Certificates            | A PDF made from a template and emailed           | Issued automatically on a pass, with a link anyone can verify                             |
+| Certificates            | A PDF made from a template and emailed           | Issued automatically on a pass; course certificates carry a link anyone can verify        |
 | Stalled customers       | Noticed at renewal, if at all                    | Flagged as at risk in analytics, with automatic reminders before goals are due            |
 | Sales and CS visibility | Ask whoever owns the file                        | Status shows up in the CRM                                                                |
 | When the owner leaves   | The file stops being updated                     | Progress keeps recording on its own                                                       |
@@ -90,10 +90,10 @@ The replacement is not a better spreadsheet. It is a [customer academy](/custome
 
 ![Five steps from a closed deal to certified customers, with the CRM updated automatically](/blog/customer-education-tracker-signed-deal-to-certified.png)
 
-1. A deal closes. With your CRM connected through Zapier or the API, the account's users are added to your academy and enrolled in the right course or learning path.
+1. A deal closes. With your CRM connected through Zapier or the API, the account's users are added to the right course, or through the API to a learning path. Through Zapier, anyone who hasn't joined your academy yet gets an invite and is enrolled once they accept it; anyone who has already joined is enrolled straight away.
 2. Customers learn on their own schedule. Courses are set up once, by role, and every new customer goes through the same path. Live sessions are still there for accounts that need a person in the room.
 3. They take the assessment inside the academy. No form tool, no export.
-4. They pass and get a certificate. It is issued automatically, carries your brand, and has a link anyone can use to check it is real.
+4. They pass and get a certificate. It is issued automatically and carries your brand, and a course certificate has a link anyone can use to check it is real.
 5. Your CRM updates. Sales and customer success see who has finished onboarding and who is certified, without asking.
 6. Anyone who stalls gets noticed. Analytics flag learners at risk, reminders go out on their own before each goal is due, and your team sees which accounts need a person to step in.
 
@@ -125,7 +125,7 @@ Set a clear finish line, such as completing a learning path and passing an asses
 
 ## Start 2027 without it
 
-ClassroomIO is the [customer education platform](/customer-education) built to end manual training and manual credentialing. You set up your customer education once, customers are enrolled when they sign, they earn verifiable certificates, and your CRM knows who is certified through Zapier, webhooks or the API. See [integrations](/integrations) and [analytics](/analytics) for how it connects.
+ClassroomIO is the [customer education platform](/customer-education) built to end manual training and manual credentialing. You set up your customer education once, customers are invited or enrolled when they sign, they earn course certificates anyone can verify, and your CRM knows who is certified through Zapier, webhooks or the API. See [integrations](/integrations) and [analytics](/analytics) for how it connects.
 
 You do not need to rebuild everything before January. Turn your most repeated onboarding call into one course, add an assessment and a certificate, and connect it to your CRM. That alone retires most of the tracker.
 
