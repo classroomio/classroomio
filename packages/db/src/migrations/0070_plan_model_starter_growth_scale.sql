@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS "org_entitlement_override" (
 	"org_id" uuid NOT NULL,
 	"limit_key" text NOT NULL,
 	"amount" bigint NOT NULL,
-	"expires_at" timestamp with time zone NOT NULL,
+	"expires_at" timestamp with time zone,
 	"note" text NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "org_entitlement_override_amount_positive" CHECK ("org_entitlement_override"."amount" > 0)
