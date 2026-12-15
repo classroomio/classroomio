@@ -202,8 +202,12 @@ export interface StartMediaJobInput {
  * Hard cap on concurrent media jobs per organization. A single bulk upload
  * must not be able to monopolize the shared worker and drown out every other
  * organization's processing on it.
+ *
+ * Deliberately 1 for every organization today; raise this per-plan (a higher
+ * limit for paid tiers) once there's a reason to let some organizations
+ * process more than one upload at a time.
  */
-export const MAX_CONCURRENT_MEDIA_JOBS_PER_ORG = 5;
+export const MAX_CONCURRENT_MEDIA_JOBS_PER_ORG = 1;
 
 /**
  * Create a `media_job` row and enqueue the BullMQ flow. Falls back to a
