@@ -45,6 +45,13 @@ describe('summarizeOAuthScopes', () => {
     ]);
   });
 
+  it('lists data queries, and personal data as its own line', () => {
+    expect(summarizeOAuthScopes(['data:read', 'data:read:pii'])).toEqual([
+      { group: 'data', access: 'read' },
+      { group: 'data_pii', access: 'read' }
+    ]);
+  });
+
   it('reports learning path access as its own area', () => {
     expect(summarizeOAuthScopes(['learning_path:read'])).toEqual([{ group: 'learning_paths', access: 'read' }]);
     expect(summarizeOAuthScopes(['learning_path:read', 'learning_path:write'])).toEqual([

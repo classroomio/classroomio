@@ -1,13 +1,19 @@
 <script lang="ts">
   import { automationApi } from '$features/automation/api/automation.svelte';
   import {
+    DEFAULT_API_KEY_SCOPE_SELECTION,
+    getApiKeyAccessBadges,
+    getApiKeyScopes,
     getMaskedAutomationSecret,
     getPublicApiCurlSnippet,
     getPublicApiGoSnippet,
     getPublicApiJavaScriptSnippet,
     getPublicApiPythonSnippet,
-    PUBLIC_API_DOCS_URL
+    PUBLIC_API_DOCS_URL,
+    setDataPiiScope,
+    setDataReadScope
   } from '$features/automation/utils/automation-utils';
+  import type { ApiKeyScopeSelection } from '$features/automation/utils/types';
   import KeySecretDialog from '$features/automation/components/key-secret-dialog.svelte';
   import { hasPublicApiAccess, isOrgAdmin } from '$lib/utils/store/org';
   import { t } from '$lib/utils/functions/translations';
@@ -16,6 +22,7 @@
   import * as Alert from '@cio/ui/base/alert';
   import { Badge } from '@cio/ui/base/badge';
   import { Button } from '@cio/ui/base/button';
+  import { Checkbox } from '@cio/ui/base/checkbox';
   import * as Code from '@cio/ui/custom/code';
   import { Empty } from '@cio/ui/custom/empty';
   import * as Dialog from '@cio/ui/base/dialog';
@@ -36,15 +43,26 @@
   let isCreateKeyModalOpen = $state(false);
   let isSecretDialogOpen = $state(false);
   let keyLabel = $state('');
+  const scopeSelection = $state<ApiKeyScopeSelection>({ ...DEFAULT_API_KEY_SCOPE_SELECTION });
 
-  const canCreateKey = $derived(keyLabel.trim().length > 0 && !automationApi.isLoading);
+  const selectedScopes = $derived(getApiKeyScopes(scopeSelection));
+  const canCreateKey = $derived(keyLabel.trim().length > 0 && selectedScopes.length > 0 && !automationApi.isLoading);
   const upgradeMessageKey = $derived(
     PUBLIC_IS_SELFHOSTED === 'true' ? 'upgrade.enterprise_required' : 'upgrade.public_api_required'
   );
 
   function resetCreateKeyModal() {
     keyLabel = '';
+    Object.assign(scopeSelection, DEFAULT_API_KEY_SCOPE_SELECTION);
     automationApi.resetErrors();
+  }
+
+  function onDataReadChange(checked: boolean) {
+    Object.assign(scopeSelection, setDataReadScope(scopeSelection, checked));
+  }
+
+  function onDataPiiChange(checked: boolean) {
+    Object.assign(scopeSelection, setDataPiiScope(scopeSelection, checked));
   }
 
   function openCreateKeyModal() {
@@ -58,7 +76,7 @@
 
   async function onGenerateKey() {
     if (!$hasPublicApiAccess) return;
-    const result = await automationApi.createKey('api', keyLabel);
+    const result = await automationApi.createKey('api', keyLabel, selectedScopes);
     if (!result) return;
 
     generatedSecret = automationApi.generatedSecret;
@@ -138,6 +156,11 @@
                     <p class="ui:text-muted-foreground text-xs">
                       {getMaskedAutomationSecret(key.secretPrefix)}
                     </p>
+                    <div class="mt-1 flex flex-wrap gap-1">
+                      {#each getApiKeyAccessBadges(key.scopes) as badge (badge)}
+                        <Badge variant="outline">{$t(`automation.api.keys.badges.${badge}`)}</Badge>
+                      {/each}
+                    </div>
                   </div>
                 </Table.Cell>
                 <Table.Cell>
@@ -252,7 +275,7 @@
     }
   }}
 >
-  <Dialog.Content class="sm:max-w-md">
+  <Dialog.Content class="sm:max-w-lg">
     <Dialog.Header>
       <Dialog.Title>{$t('automation.api.keys.modal.title')}</Dialog.Title>
       <Dialog.Description>{$t('automation.api.keys.modal.description')}</Dialog.Description>
@@ -268,6 +291,59 @@
         autoFocus
       />
     </div>
+
+    <Field.Set>
+      <Field.Legend variant="label">{$t('automation.api.keys.modal.access_legend')}</Field.Legend>
+      <Field.Group class="gap-3">
+        <Field.Field orientation="horizontal">
+          <Checkbox id="api-key-full-access" bind:checked={scopeSelection.fullAccess} />
+          <Field.Content>
+            <Field.Label for="api-key-full-access">{$t('automation.api.keys.modal.full_access_label')}</Field.Label>
+            <Field.Description>{$t('automation.api.keys.modal.full_access_description')}</Field.Description>
+          </Field.Content>
+        </Field.Field>
+
+        <Field.Title class="flex items-center gap-2">
+          {$t('automation.api.keys.modal.data_legend')}
+          <Badge variant="secondary">{$t('automation.tabs.new_badge')}</Badge>
+        </Field.Title>
+        <Field.Field orientation="horizontal">
+          <Checkbox
+            id="api-key-data-read"
+            checked={scopeSelection.dataRead}
+            onCheckedChange={(checked) => onDataReadChange(checked === true)}
+          />
+          <Field.Content>
+            <Field.Label for="api-key-data-read" class="font-mono">data:read</Field.Label>
+            <Field.Description>{$t('automation.api.keys.modal.data_read_description')}</Field.Description>
+          </Field.Content>
+        </Field.Field>
+        <Field.Field orientation="horizontal">
+          <Checkbox
+            id="api-key-data-pii"
+            checked={scopeSelection.dataPii}
+            onCheckedChange={(checked) => onDataPiiChange(checked === true)}
+          />
+          <Field.Content>
+            <Field.Label for="api-key-data-pii" class="font-mono">data:read:pii</Field.Label>
+            <Field.Description>{$t('automation.api.keys.modal.data_pii_description')}</Field.Description>
+          </Field.Content>
+        </Field.Field>
+      </Field.Group>
+
+      {#if scopeSelection.dataPii}
+        <Alert.Callout
+          variant="warning"
+          title={$t('automation.api.keys.modal.data_pii_warning_title')}
+          description={$t('automation.api.keys.modal.data_pii_warning')}
+        />
+      {/if}
+      {#if selectedScopes.length === 0}
+        <Field.Error>{$t('automation.api.keys.modal.no_scope_error')}</Field.Error>
+      {:else}
+        <Field.Description>{$t('automation.api.keys.modal.data_not_in_full_access')}</Field.Description>
+      {/if}
+    </Field.Set>
 
     <Dialog.Footer>
       <Button variant="outline" onclick={() => (isCreateKeyModalOpen = false)}>

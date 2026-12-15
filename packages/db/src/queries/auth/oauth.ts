@@ -153,6 +153,24 @@ export async function findActiveOAuthConsent(
 }
 
 /**
+ * The scopes an OAuth grant holds now; null when it no longer exists.
+ */
+export async function getOAuthConsentScopes(consentId: string): Promise<string[] | null> {
+  try {
+    const [row] = await db
+      .select({ scopes: schema.oauthConsent.scopes })
+      .from(schema.oauthConsent)
+      .where(eq(schema.oauthConsent.id, consentId))
+      .limit(1);
+
+    return row?.scopes ?? null;
+  } catch (error) {
+    console.error('getOAuthConsentScopes error:', error);
+    throw new Error('Failed to check OAuth grant');
+  }
+}
+
+/**
  * Deletes the grant's access and refresh tokens that carry a scope outside
  * `grantedScopes`, so a refresh token cannot outlive a narrowed grant.
  * Returns how many tokens were deleted.

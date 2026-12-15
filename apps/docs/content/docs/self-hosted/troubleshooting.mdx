@@ -25,6 +25,8 @@ docker ps                      # anything restarting or exited?
 | `No space left on device`, uploads failing | Disk full (images, build cache, uploads) | [details](#no-space-left-on-device) |
 | Pull fails on `minio/minio` or `minio/mc` | Install predates the switch to SeaweedFS | [Migrating from MinIO](/self-hosted/migrating-from-minio) |
 | API container exits immediately at boot | Database migration failed | [details](#api-container-exits-at-boot) |
+| Migration fails with `Data Query needs the database role cio_query` | The database user cannot create roles | [details](#migration-needs-the-data-query-roles) |
+| Data queries fail with `QUERY_UNAVAILABLE` after changing the database user | The new user was not granted `cio_query` | [details](#migration-needs-the-data-query-roles) |
 | No signup / invite / reset emails, logs show `ECONNREFUSED` | SMTP not configured or wrong host/port | Check [Email settings](/self-hosted/configuration/email) |
 | Uploaded videos never get captions; no transcription | `OPENAI_API_KEY` not set | [details](#transcription-never-happens) |
 | Crash loops with `read ECONNABORTED` during managed-Redis maintenance | A bug fixed upstream | Upgrade — [details](#crash-loops-during-redis-maintenance) |
@@ -103,6 +105,40 @@ exits rather than serve a half-migrated database. That's deliberate.
 
 Common causes: wrong `DATABASE_URL`/`POSTGRES_*` credentials after an edit, or Postgres not yet
 healthy. Fix the cause and `./classroomio.sh start` again. Migrations are safe to re-run.
+
+## Migration needs the Data Query roles
+
+Data Query runs customer queries as a database role, `cio_query`, that can read only a set of
+reporting views. A second role, `cio_query_owner`, owns those views. The migration creates both
+roles when the database user is allowed to. The bundled Postgres user is; on a managed database it
+depends on the provider. If yours is not, the migration stops with this error and the SQL to run.
+
+Ask whoever administers the database to run this once, as a superuser, replacing `classroomio` with
+the user in your `DATABASE_URL`:
+
+```sql title="psql"
+CREATE ROLE cio_query NOLOGIN;
+CREATE ROLE cio_query_owner NOLOGIN;
+GRANT cio_query, cio_query_owner TO classroomio;
+```
+
+Then start the API again. If the API connects with a different user from the one that runs
+migrations, grant `cio_query` to that user too.
+
+If the roles already exist, the migration checks them first. It stops if either role can log in,
+has an attribute such as `SUPERUSER` or `BYPASSRLS`, is a member of another role, owns anything, or
+holds a privilege the migration can't revoke. The error names the problem and the hint gives the
+SQL to fix it.
+
+If you change the database user later, for example by rotating its password into a new login,
+grant the role to the new user, replacing `new_user`:
+
+```sql title="psql"
+GRANT cio_query TO new_user;
+```
+
+Until you do, every data query fails with `QUERY_UNAVAILABLE`, and the API log shows
+`DATA QUERY DISABLED` with the same SQL.
 
 ## Transcription never happens
 

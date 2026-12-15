@@ -233,7 +233,8 @@ export const baseNavConfig: NavItemConfig[] = [
     nestedRoutes: [
       { path: 'mcp', titleKey: 'automation.tabs.mcp' },
       { path: 'api', titleKey: 'automation.tabs.api' },
-      { path: 'zapier', titleKey: 'automation.tabs.zapier' }
+      { path: 'zapier', titleKey: 'automation.tabs.zapier' },
+      { path: 'data', titleKey: 'automation.tabs.data' }
     ]
   },
   {

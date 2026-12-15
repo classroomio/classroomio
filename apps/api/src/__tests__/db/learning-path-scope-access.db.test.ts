@@ -20,6 +20,8 @@ const RETIRED_SCOPES = [
   'course_import:draft:update',
   'course_import:draft:publish'
 ];
+const SCOPES_ADDED_AFTER_0065 = ['data:read', 'data:read:pii'];
+const OAUTH_SCOPES_OF_0065 = OAUTH_SCOPES.filter((scope) => !SCOPES_ADDED_AFTER_0065.includes(scope));
 const KEY_REQUIRED = DEFAULT_SCOPES.mcp.filter((scope: string) => !LEARNING_PATH_SCOPES.includes(scope));
 const OAUTH_LAUNCH_API_SCOPES = [
   ...RETIRED_SCOPES,
@@ -258,10 +260,10 @@ describe.skipIf(!shouldRun)('0065 learning path scope access (database)', () => 
   });
 
   describe('OAuth clients', () => {
-    it('raises a dynamically registered client to the current catalogue and keeps its retired scopes', async () => {
+    it('raises a dynamically registered client to the catalogue of its day and keeps its retired scopes', async () => {
       const scopes = await clientScopes(clients.dynamic);
 
-      expect(new Set(scopes)).toEqual(new Set([...OAUTH_SCOPES, ...RETIRED_SCOPES]));
+      expect(new Set(scopes)).toEqual(new Set([...OAUTH_SCOPES_OF_0065, ...RETIRED_SCOPES]));
     });
 
     it('leaves the Zapier client alone', async () => {
