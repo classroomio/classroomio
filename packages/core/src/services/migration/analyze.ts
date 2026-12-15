@@ -8,7 +8,7 @@ import { formatMigrationPackageIssues, ZMigrationPackage } from '@cio/utils/vali
 import { isOrgOnPaidPlan } from '../agent/usage';
 import { getRemainingStudentSeats } from '../organization/student-capacity';
 import { detectMigrationFileFormat, MIGRATION_ARCHIVE_LIMITS, openMigrationArchive } from './archive';
-import { storeMigrationPackage } from './package-storage';
+import { pinMigrationUpload, storeMigrationPackage } from './package-storage';
 import { planMigration } from './plan';
 
 /** A package file is parsed in memory, so it has its own cap below the upload limit. */
@@ -138,11 +138,19 @@ export async function analyzeMigrationUpload(input: TAnalyzeMigrationInput): Pro
       package: pkg
     });
     const packageStorageKey = await storeMigrationPackage(run.organizationId, run.id, pkg);
+    const pinned = await pinMigrationUpload(run.organizationId, run.id, file.filePath);
 
     return await updateMigrationRun(
       run.organizationId,
       run.id,
-      { status: 'ANALYZED', sourceSystem, packageStorageKey, plan },
+      {
+        status: 'ANALYZED',
+        sourceSystem,
+        packageStorageKey,
+        plan,
+        uploadStorageKey: pinned.key,
+        uploadSha256: pinned.sha256
+      },
       { from: ['ANALYZING'] }
     );
   } catch (error) {

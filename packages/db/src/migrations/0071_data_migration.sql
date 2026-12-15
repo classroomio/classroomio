@@ -19,6 +19,7 @@ CREATE TABLE "migration_run" (
 	"package_hash" text,
 	"package_storage_key" text,
 	"upload_storage_key" text,
+	"upload_sha256" text,
 	"plan" jsonb,
 	"options" jsonb DEFAULT '{}'::jsonb NOT NULL,
 	"counts" jsonb DEFAULT '{}'::jsonb NOT NULL,

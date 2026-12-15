@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -46,8 +46,11 @@ vi.mock('@cio/core/config/storage', async (importOriginal) => ({
 }));
 vi.mock('@cio/core/utils/s3', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  uploadToS3: async (params: { Bucket: string; Key: string; Body: string }) => {
-    state.objects.set(`${params.Bucket}/${params.Key}`, Buffer.from(params.Body));
+  uploadToS3: async (params: { Bucket: string; Key: string; Body: string | AsyncIterable<Buffer> }) => {
+    const chunks: Buffer[] = [];
+    if (typeof params.Body === 'string') chunks.push(Buffer.from(params.Body));
+    else for await (const chunk of params.Body) chunks.push(chunk);
+    state.objects.set(`${params.Bucket}/${params.Key}`, Buffer.concat(chunks));
     return { success: true };
   },
   headS3ObjectSize: async (bucket: string, key: string) => state.objects.get(`${bucket}/${key}`)?.length ?? null,
@@ -303,6 +306,24 @@ describe('migration uploads (database)', () => {
       .from(schema.lesson)
       .where(eq(schema.lesson.courseId, (finished!.report as any).courses[0].courseId));
     expect(lessons).toHaveLength(6);
+  });
+
+  it('keeps its own copy of the analyzed file, with its sha256, outside the folder upload links are signed for', async () => {
+    const bytes = Buffer.from(JSON.stringify(pkg(`pinned-${suffix}`)));
+    const uploadId = await upload(bytes);
+    const runId = await createRun(uploadId);
+    const uploadKey = `migrations/${orgId}/uploads/${uploadId}`;
+    expect((await getMigrationRun(orgId, runId))!.uploadStorageKey).toBe(uploadKey);
+
+    const analyzed = (await analyze(runId))!;
+    expect(analyzed.status).toBe('ANALYZED');
+    expect(analyzed.uploadStorageKey).toMatch(new RegExp(`^migrations/${orgId}/${runId}/[0-9a-f-]{36}\\.upload$`));
+    expect(analyzed.uploadSha256).toBe(createHash('sha256').update(bytes).digest('hex'));
+    expect(state.objects.get(`private-documents/${analyzed.uploadStorageKey}`)).toEqual(bytes);
+    expect(state.presigned.map((signed) => signed.key)).toEqual([uploadKey]);
+
+    state.objects.set(`private-documents/${uploadKey}`, Buffer.from('replaced'));
+    expect(state.objects.get(`private-documents/${analyzed.uploadStorageKey}`)).toEqual(bytes);
   });
 
   it('starts only an ANALYZED run that is not being cancelled', async () => {

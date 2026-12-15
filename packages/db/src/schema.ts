@@ -3819,6 +3819,7 @@ export const migrationRun = pgTable(
     packageHash: text('package_hash'),
     packageStorageKey: text('package_storage_key'),
     uploadStorageKey: text('upload_storage_key'),
+    uploadSha256: text('upload_sha256'),
     plan: jsonb().$type<Record<string, unknown> | null>(),
     options: jsonb().default({}).notNull().$type<Record<string, unknown>>(),
     counts: jsonb().default({}).notNull().$type<Record<string, unknown>>(),

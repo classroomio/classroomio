@@ -10,6 +10,8 @@ import { PackageError, checkZipEntries, normalizeZipPath, type ZipEntryInfo } fr
 import { Parser, type ReadEntry } from 'tar';
 import yauzl, { type Entry } from 'yauzl';
 
+import { fileSha256 } from './package-storage';
+
 export type TMigrationFileFormat = 'json' | 'zip' | 'tar_gz';
 
 /** Limits for an uploaded export, checked before anything is extracted. */
@@ -254,4 +256,52 @@ export async function openMigrationArchive(
   limits = MIGRATION_ARCHIVE_LIMITS
 ): Promise<TMigrationArchive> {
   return format === 'zip' ? openZip(filePath, limits) : openTarGz(filePath, limits);
+}
+
+/** An upload that is not the file analyzed for its run. */
+export class MigrationUploadRefused extends Error {
+  constructor(
+    readonly code: 'UPLOAD_CHANGED' | 'UPLOAD_NOT_ANALYZED' | 'UPLOAD_NOT_ARCHIVE',
+    message: string
+  ) {
+    super(message);
+  }
+}
+
+type TPinnedUpload = { uploadStorageKey: string | null; uploadSha256: string | null };
+
+/** Opens a run's upload only while its bytes match the sha256 saved at analysis; the safety checks run again. */
+export async function openMigrationUpload<TRun extends TPinnedUpload>(
+  run: TRun,
+  download: (run: TRun) => Promise<{ filePath: string; dispose: () => Promise<void> }>
+): Promise<TMigrationArchive> {
+  const changed = () =>
+    new MigrationUploadRefused('UPLOAD_CHANGED', 'The uploaded file changed after it was analyzed; upload it again');
+  if (!run.uploadStorageKey || !run.uploadSha256) {
+    throw new MigrationUploadRefused('UPLOAD_NOT_ANALYZED', 'The run has no analyzed upload to read files from');
+  }
+
+  const file = await download(run);
+  try {
+    if ((await fileSha256(file.filePath)) !== run.uploadSha256) throw changed();
+    const format = await detectMigrationFileFormat(file.filePath);
+    if (format !== 'zip' && format !== 'tar_gz') {
+      throw new MigrationUploadRefused(
+        'UPLOAD_NOT_ARCHIVE',
+        'The package refers to files in an archive, but the upload is not one'
+      );
+    }
+    const archive = await openMigrationArchive(file.filePath, format);
+
+    return {
+      ...archive,
+      close: async () => {
+        await archive.close();
+        await file.dispose();
+      }
+    };
+  } catch (error) {
+    await file.dispose();
+    throw error;
+  }
 }

@@ -1,4 +1,7 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { createReadStream } from 'node:fs';
+import { stat } from 'node:fs/promises';
+import { pipeline } from 'node:stream/promises';
 
 import { getStorageConfig } from '../../config/storage';
 import { uploadToS3 } from '../../utils/s3';
@@ -30,4 +33,27 @@ export async function storeMigrationPackage(organizationId: string, runId: strin
 /** Where an organization's uploaded migration file is stored; the upload id is random and never reused. */
 export function migrationUploadKey(organizationId: string, uploadId: string) {
   return `${MIGRATION_STORAGE_PREFIX}${organizationId}/uploads/${uploadId}`;
+}
+
+export async function fileSha256(filePath: string): Promise<string> {
+  const hash = createHash('sha256');
+  await pipeline(createReadStream(filePath), hash);
+
+  return hash.digest('hex');
+}
+
+/** Copies an analyzed upload to a key of its run, which no upload link can write to, and returns its sha256. */
+export async function pinMigrationUpload(organizationId: string, runId: string, filePath: string) {
+  const [sha256, { size }] = await Promise.all([fileSha256(filePath), stat(filePath)]);
+  const key = `${MIGRATION_STORAGE_PREFIX}${organizationId}/${runId}/${randomUUID()}.upload`;
+  const result = await uploadToS3({
+    Bucket: getStorageConfig().bucketDocuments,
+    Key: key,
+    Body: createReadStream(filePath),
+    ContentLength: size,
+    ContentType: 'application/octet-stream'
+  });
+  if (!result.success) throw new Error('Failed to store the migration upload');
+
+  return { key, sha256 };
 }

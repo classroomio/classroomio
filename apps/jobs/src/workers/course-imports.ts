@@ -5,12 +5,7 @@ import { readFile, rm } from 'node:fs/promises';
 import { UnrecoverableError, Worker } from 'bullmq';
 
 import { analyzeMigrationUpload, finishExhaustedMigrationAnalysis } from '@cio/core/services/migration/analyze';
-import {
-  detectMigrationFileFormat,
-  MIGRATION_ARCHIVE_LIMITS,
-  openMigrationArchive,
-  type TMigrationArchive
-} from '@cio/core/services/migration/archive';
+import { openMigrationUpload } from '@cio/core/services/migration/archive';
 import { finishExhaustedMigrationLaunch, runMigrationLaunch } from '@cio/core/services/migration/launch';
 import { finishExhaustedMigrationRun, runMigration } from '@cio/core/services/migration/runner';
 import { recordDeadLetterJob } from '@cio/db/queries';
@@ -56,27 +51,6 @@ async function downloadUpload(run: TMigrationRun) {
   return { filePath, dispose: () => rm(filePath, { force: true }) };
 }
 
-/** The run's upload, checked again before any file is read from it. */
-async function openArchive(run: TMigrationRun): Promise<TMigrationArchive> {
-  const file = await downloadUpload(run);
-  try {
-    const format = await detectMigrationFileFormat(file.filePath);
-    if (format !== 'zip' && format !== 'tar_gz') throw new UnrecoverableError('The upload is not an archive');
-    const archive = await openMigrationArchive(file.filePath, format, MIGRATION_ARCHIVE_LIMITS);
-
-    return {
-      ...archive,
-      close: async () => {
-        await archive.close();
-        await file.dispose();
-      }
-    };
-  } catch (error) {
-    await file.dispose();
-    throw error;
-  }
-}
-
 const worker = new Worker(
   QUEUE_NAMES.courseImports,
   async (job) => {
@@ -92,7 +66,11 @@ const worker = new Worker(
       }
       case JOB_NAMES.courseImports.runMigration: {
         const payload = ZMigrationRunPayload.parse(job.data);
-        const run = await runMigration({ ...payload, loadPackage, openArchive });
+        const run = await runMigration({
+          ...payload,
+          loadPackage,
+          openArchive: (run) => openMigrationUpload(run, downloadUpload)
+        });
         log.info('course-imports-job-done', { bullmqJobId: job.id, runId: payload.runId, status: run?.status ?? null });
 
         return { status: run?.status ?? null };

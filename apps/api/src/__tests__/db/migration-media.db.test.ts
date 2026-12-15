@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,6 +12,7 @@ import * as schema from '@cio/db/schema';
 import { ROLE } from '@cio/utils/constants';
 import type { TRemoteMediaDeps } from '@cio/core/services/assets/remote-media';
 import type { TMigrationArchive } from '@cio/core/services/migration/archive';
+import type { TMigrationRun } from '@cio/db/types';
 
 import { zip } from '../fixtures/migration-archives';
 
@@ -76,7 +77,7 @@ vi.mock('@cio/core/services/jobs/media-jobs', async (importOriginal) => ({
 }));
 
 const { runMigration } = await import('@cio/core/services/migration/runner');
-const { openMigrationArchive } = await import('@cio/core/services/migration/archive');
+const { openMigrationUpload } = await import('@cio/core/services/migration/archive');
 
 if (!process.env.TEST_DATABASE_URL) {
   throw new Error('TEST_DATABASE_URL is required: these tests guard isolation and must not skip');
@@ -141,31 +142,42 @@ describe('migration media copy (database)', () => {
     { sourceId: 'b-broken', type: 'image', media: { url: 'https://files.test/broken.png', kind: 'image' } }
   ];
 
-  const run = async (
+  /** Runs a package; with `analyzed`, the run carries the sha256 those bytes had at analysis. */
+  const runPackage = async (
     system: string,
     blocks: unknown[],
     organizationId = orgId,
-    openArchive?: () => Promise<TMigrationArchive>
+    openArchive?: (run: TMigrationRun) => Promise<TMigrationArchive>,
+    analyzed?: Buffer
   ) => {
     const created = await createMigrationRun({
       organizationId,
       createdByProfileId: actorId,
       channel: 'public_api',
       sourceSystem: system,
-      inputKind: 'package_json',
-      status: 'QUEUED'
+      inputKind: analyzed ? 'package_file' : 'package_json',
+      status: 'QUEUED',
+      ...(analyzed && {
+        uploadStorageKey: `migrations/${organizationId}/${system}.upload`,
+        uploadSha256: createHash('sha256').update(analyzed).digest('hex')
+      })
     });
     const pkg = { formatVersion: 1, source: { system }, courses: [course(blocks)], students: [], skipped: [] };
-    const finished = await runMigration({
+
+    return (await runMigration({
       organizationId,
       runId: created.id,
       loadPackage: async () => pkg,
       mediaDeps: deps,
       openArchive
-    });
+    }))!;
+  };
+
+  const run = async (...args: Parameters<typeof runPackage>) => {
+    const finished = await runPackage(...args);
 
     return (
-      finished!.report as {
+      finished.report as {
         courses: Array<{
           counts: Record<string, number>;
           warnings: string[];
@@ -198,6 +210,26 @@ describe('migration media copy (database)', () => {
     const byId = new Map(rows.map((row) => [row.id, row]));
 
     return new Map(maps.map((row) => [row.sourceId, byId.get(row.targetId)!]));
+  };
+
+  /** Serves `stored` as the run's upload through the same check the worker uses. */
+  const uploadOpener = (dir: string, stored: Buffer) => {
+    const calls = { downloaded: 0, disposed: 0 };
+    const download = async () => {
+      calls.downloaded += 1;
+      const filePath = join(dir, randomUUID());
+      await writeFile(filePath, stored);
+
+      return {
+        filePath,
+        dispose: async () => {
+          calls.disposed += 1;
+          await rm(filePath, { force: true });
+        }
+      };
+    };
+
+    return { calls, openArchive: (run: TMigrationRun) => openMigrationUpload(run, download) };
   };
 
   const assetsOf = (organizationId: string) =>
@@ -409,30 +441,14 @@ describe('migration media copy (database)', () => {
   it('copies files from the upload within the size limits, proves their type, and fails the blocks it cannot copy', async () => {
     const system = `archive-${runId}`;
     const dir = await mkdtemp(join(tmpdir(), 'migration-media-archive-'));
-    const archivePath = join(dir, 'export.zip');
-    await writeFile(
-      archivePath,
-      zip([
-        { name: 'media/lecture.mp4', data: MP4 },
-        { name: 'media/notes.pdf', data: PDF },
-        { name: 'media/cover.png', data: PNG },
-        { name: 'media/fake.png', data: HTML },
-        { name: 'media/big.pdf', data: Buffer.concat([PDF, Buffer.alloc(6 * 1024 * 1024)]) }
-      ])
-    );
-    let opened = 0;
-    let closed = 0;
-    const openArchive = async () => {
-      opened += 1;
-      const archive = await openMigrationArchive(archivePath, 'zip');
-      return {
-        ...archive,
-        close: async () => {
-          closed += 1;
-          await archive.close();
-        }
-      };
-    };
+    const exported = zip([
+      { name: 'media/lecture.mp4', data: MP4 },
+      { name: 'media/notes.pdf', data: PDF },
+      { name: 'media/cover.png', data: PNG },
+      { name: 'media/fake.png', data: HTML },
+      { name: 'media/big.pdf', data: Buffer.concat([PDF, Buffer.alloc(6 * 1024 * 1024)]) }
+    ]);
+    const { openArchive, calls } = uploadOpener(dir, exported);
     const media = (path: string, kind: string) => ({ archivePath: path, kind });
 
     try {
@@ -447,7 +463,8 @@ describe('migration media copy (database)', () => {
           { sourceId: 'a-gone', type: 'document', name: 'Gone', media: media('media/gone.pdf', 'document') }
         ],
         orgId,
-        openArchive
+        openArchive,
+        exported
       );
       const blocks = await blocksBySource(orgId, system);
       const assets = new Map((await assetsOf(orgId)).map((asset) => [asset.id, asset]));
@@ -472,10 +489,49 @@ describe('migration media copy (database)', () => {
         'A document from the upload was not copied (the file is larger than 5 MB)',
         'A document from the upload was not copied (the file is not in the upload)'
       ]);
-      expect([opened, closed]).toEqual([1, 1]);
+      expect(calls).toEqual({ downloaded: 1, disposed: 1 });
 
       await run(`archive-links-${runId}`, allBlocks.slice(0, 1), orgId, openArchive);
-      expect(opened).toBe(1);
+      expect(calls.downloaded).toBe(1);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('refuses an upload that changed after analysis and copies nothing from it', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'migration-media-replaced-'));
+    const analyzed = zip([{ name: 'media/notes.pdf', data: PDF }]);
+    const replaced = zip([{ name: '../media/notes.pdf', data: PDF }]);
+    const block = {
+      sourceId: 'r-doc',
+      type: 'document',
+      name: 'Notes',
+      media: { archivePath: 'media/notes.pdf', kind: 'document' }
+    };
+    const assetsBefore = (await assetsOf(orgId)).length;
+
+    try {
+      const { openArchive, calls } = uploadOpener(dir, replaced);
+      const refused = await runPackage(`replaced-${runId}`, [block], orgId, openArchive, analyzed);
+      expect(refused).toMatchObject({
+        status: 'FAILED',
+        error: { code: 'UPLOAD_CHANGED', message: 'The uploaded file changed after it was analyzed; upload it again' }
+      });
+      expect(calls).toEqual({ downloaded: 1, disposed: 1 });
+
+      const unpinned = await runPackage(`unpinned-${runId}`, [block], orgId, openArchive);
+      expect(unpinned).toMatchObject({ status: 'FAILED', error: { code: 'UPLOAD_NOT_ANALYZED' } });
+      expect(calls.downloaded).toBe(1);
+
+      expect((await blocksBySource(orgId, `replaced-${runId}`)).size).toBe(0);
+      expect((await blocksBySource(orgId, `unpinned-${runId}`)).size).toBe(0);
+      expect(state.uploads.some((upload) => upload.Key.includes('notes'))).toBe(false);
+      expect((await assetsOf(orgId)).length).toBe(assetsBefore);
+
+      const unchanged = uploadOpener(dir, analyzed);
+      const ran = await runPackage(`unchanged-${runId}`, [block], orgId, unchanged.openArchive, analyzed);
+      expect(ran.status).toBe('SUCCEEDED');
+      expect((await blocksBySource(orgId, `unchanged-${runId}`)).has('r-doc')).toBe(true);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

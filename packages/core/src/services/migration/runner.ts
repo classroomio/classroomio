@@ -9,7 +9,7 @@ import { ZMigrationConvertedPackage, type TMigrationConvertedPackage } from '@ci
 import { isOrgOnPaidPlan } from '../agent/usage';
 import { runSideEffects, type TJoinTransaction } from '../../utils/join-transaction';
 import type { TRemoteMediaDeps } from '../assets/remote-media';
-import type { TMigrationArchive } from './archive';
+import { MigrationUploadRefused, type TMigrationArchive } from './archive';
 import { copyMigrationCourseMedia, MIGRATION_MEDIA_BUDGET_MS } from './media';
 import { writeMigrationCourse, type TMigrationFailedItem, type TMigrationItemCounts } from './write-course';
 
@@ -330,6 +330,9 @@ export async function runMigration(input: TRunMigrationInput): Promise<TMigratio
 
     return finish(run, migrationRunStatus(courses, students), { report, counts: countsOf(report) });
   } catch (error) {
+    if (error instanceof MigrationUploadRefused) {
+      return finish(run, 'FAILED', { error: { code: error.code, message: error.message } });
+    }
     if (!(error instanceof MigrationCancelled)) throw error;
     const report: TMigrationRunReport = { courses, students: [], warnings: [], skipped: pkg.skipped };
 
