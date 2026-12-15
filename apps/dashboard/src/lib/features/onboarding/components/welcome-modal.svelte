@@ -4,6 +4,7 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { Button } from '@cio/ui/base/button';
+  import SquareArrowOutUpRightIcon from '@lucide/svelte/icons/square-arrow-out-up-right';
   import XIcon from '@lucide/svelte/icons/x';
   import { Confetti } from '$features/ui';
   import UpgradeCompleteContent from '$features/ui/upgrade-complete-content.svelte';
@@ -112,9 +113,10 @@
             href={ACADEMY_URL}
             target="_blank"
             rel="noopener noreferrer"
-            class="text-sm font-medium text-[#17140F] no-underline transition-colors hover:text-[#0233BD] hover:no-underline"
+            class="inline-flex items-center gap-1.5 text-sm font-medium text-[#17140F] no-underline transition-colors hover:text-[#0233BD] hover:no-underline"
           >
-            {$t('welcome_modal.academy_link')}
+            {$t('welcome_modal.crash_course_link')}
+            <SquareArrowOutUpRightIcon class="size-4" aria-hidden="true" />
           </a>
         </div>
       </div>
