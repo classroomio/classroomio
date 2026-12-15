@@ -13,6 +13,8 @@ import {
   sessionCors
 } from '@api/middlewares/cors';
 import { randomBytes } from 'crypto';
+import { HTTPException } from 'hono/http-exception';
+import type { ContentfulStatusCode } from 'hono/utils/http-status';
 
 import { API_SERVER_URL } from '@api/constants';
 import {
@@ -370,6 +372,10 @@ export const app = new Hono()
 
   // Error handling
   .onError((err, c) => {
+    if (err instanceof HTTPException && err.status < 500) {
+      return c.json({ success: false, error: err.message, code: ErrorCodes.VALIDATION_ERROR }, err.status as ContentfulStatusCode);
+    }
+
     Sentry.captureException(err);
     console.error('Error:', err);
 
