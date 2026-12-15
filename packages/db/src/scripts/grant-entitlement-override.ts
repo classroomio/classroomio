@@ -1,10 +1,11 @@
 /**
- * Grants an organization extra limit on top of its plan until a date. The grant adds to the plan limit and to any
- * active add-on, and stops counting at its expiry; media already stored stays, new uploads are refused again.
+ * Grants an organization extra limit on top of its plan. The grant adds to the plan limit and to any active add-on.
+ * With --expires it stops counting at that date; without it, it counts for as long as the organization has an active
+ * paid plan. When a grant stops counting, media already stored stays and new uploads are refused again.
  * This script is the only writer of org_entitlement_override: there is no API route for it.
  *
  * Usage:
- *   pnpm db:grant-entitlement -- --org <orgId|siteName> --limit storageBytes --amount 1099511627776 --expires 2027-06-30 --note "Pilot with Acme"           # dry run (default)
+ *   pnpm db:grant-entitlement -- --org <orgId|siteName> --limit storageBytes --amount 1099511627776 --note "Acme storage deal"           # dry run (default)
  *   pnpm db:grant-entitlement -- --org <orgId|siteName> --limit students --amount 500 --expires 2027-06-30 --note "Pilot with Acme" --execute
  *
  * Limit keys: students, teamMembers, academies, templates, courses, aiTokens, storageBytes.
@@ -37,13 +38,14 @@ async function main() {
   const orgRef = readArg('--org');
   const limitKey = readArg('--limit');
   const amount = Number(readArg('--amount'));
-  const expiresAt = new Date(readArg('--expires'));
+  const expiresArg = readArg('--expires');
+  const expiresAt = expiresArg ? new Date(expiresArg) : null;
   const note = readArg('--note');
   const shouldExecute = process.argv.includes('--execute');
 
-  if (!orgRef || !limitKey || !note || !readArg('--amount') || !readArg('--expires')) {
+  if (!orgRef || !limitKey || !note || !readArg('--amount')) {
     fail(
-      'Usage: pnpm db:grant-entitlement -- --org <orgId|siteName> --limit <key> --amount <n> --expires <date> --note <text> [--execute]'
+      'Usage: pnpm db:grant-entitlement -- --org <orgId|siteName> --limit <key> --amount <n> [--expires <date>] --note <text> [--execute]'
     );
   }
 
@@ -52,7 +54,9 @@ async function main() {
   }
 
   if (!Number.isSafeInteger(amount) || amount <= 0) fail('--amount must be a positive integer');
-  if (Number.isNaN(expiresAt.getTime()) || expiresAt <= new Date()) fail('--expires must be a date in the future');
+  if (expiresAt && (Number.isNaN(expiresAt.getTime()) || expiresAt <= new Date())) {
+    fail('--expires must be a date in the future');
+  }
 
   const matchOrg = UUID_PATTERN.test(orgRef)
     ? or(eq(schema.organization.id, orgRef), eq(schema.organization.siteName, orgRef))
@@ -71,8 +75,10 @@ async function main() {
   if (org.parentOrganizationId)
     fail(`"${org.name}" is a child academy. Grant to its parent ${org.parentOrganizationId}.`);
 
+  const grantPeriod = expiresAt ? `until ${expiresAt.toISOString()}` : 'while it has an active paid plan';
+
   console.log(
-    `${shouldExecute ? 'Granting' : 'Would grant'} ${amount} ${limitKey} to ${org.name} (${org.id}) until ${expiresAt.toISOString()}`
+    `${shouldExecute ? 'Granting' : 'Would grant'} ${amount} ${limitKey} to ${org.name} (${org.id}) ${grantPeriod}`
   );
 
   if (!shouldExecute) {
@@ -84,7 +90,7 @@ async function main() {
     orgId: org.id,
     limitKey,
     amount,
-    expiresAt: expiresAt.toISOString(),
+    expiresAt: expiresAt?.toISOString() ?? null,
     note
   });
 
