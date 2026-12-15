@@ -1579,7 +1579,9 @@
           "legacy_monthly": "旧料金、毎月請求",
           "legacy_yearly": "旧料金、毎年請求",
           "custom": "契約に基づくカスタム料金"
-        }
+        },
+        "add_storage": "{amount} のストレージを追加 — ${price}/月",
+        "add_storage_hint": "容量が足りませんか？追加ストレージはすべての組織で共有され、{amount} ごとに個別の月額サブスクリプションになります。"
       }
     },
     "ai_credits": {
@@ -1704,7 +1706,8 @@
       "limit_not_included": "現在のプランにはメディアストレージが含まれていません。動画やファイルをアップロードするにはアップグレードしてください。",
       "limit_unlimited": "{used} 使用",
       "limit_unlimited_hint": "現在のプランはストレージ無制限です。",
-      "limit_see_plans": "プランを見る"
+      "limit_see_plans": "プランを見る",
+      "add_storage": "${price}/月で {amount} を追加"
     },
     "filters": {
       "search_placeholder": "アセットの検索",
@@ -9614,6 +9617,8 @@
       "aiTokens": "ご利用のプランの今月分のAIクレジットを使い切りました。",
       "storageBytes": "このファイルはご利用のプランのストレージに収まりません。メディアを削除して空きを作るか、ストレージの大きいプランに変更してください。",
       "feature": "これは現在のプランには含まれていません。"
-    }
+    },
+    "extra_storage_cta": "{amount} のストレージを追加",
+    "extra_storage_price": "ストレージを追加することもできます：追加 {amount} ごとに月額 ${price}、毎月請求されます。"
   }
 }

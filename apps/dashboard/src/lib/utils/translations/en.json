@@ -1579,7 +1579,9 @@
           "legacy_monthly": "Legacy pricing, billed monthly",
           "legacy_yearly": "Legacy pricing, billed yearly",
           "custom": "Custom pricing under your contract"
-        }
+        },
+        "add_storage": "Add {amount} storage — ${price}/month",
+        "add_storage_hint": "Need more room? Extra storage is shared by all your organizations, and each {amount} is its own monthly subscription."
       }
     },
     "ai_credits": {
@@ -1704,7 +1706,8 @@
       "limit_not_included": "Your plan doesn't include media storage. Upgrade to upload videos and files.",
       "limit_unlimited": "{used} used",
       "limit_unlimited_hint": "Your plan has unlimited storage.",
-      "limit_see_plans": "See plans"
+      "limit_see_plans": "See plans",
+      "add_storage": "Add {amount} for ${price}/month"
     },
     "filters": {
       "search_placeholder": "Search assets",
@@ -9614,6 +9617,8 @@
       "aiTokens": "This month's AI credits are used up on your plan.",
       "storageBytes": "This file doesn't fit in the storage on your plan. Delete media to free up space, or move to a plan with more storage.",
       "feature": "This is not included in your current plan."
-    }
+    },
+    "extra_storage_cta": "Add {amount} storage",
+    "extra_storage_price": "You can also add storage: each extra {amount} is ${price} a month, billed monthly."
   }
 }

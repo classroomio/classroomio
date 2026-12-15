@@ -4742,7 +4742,8 @@
       "limit_not_included": "Twój plan nie obejmuje miejsca na multimedia. Przejdź na wyższy plan, aby przesyłać filmy i pliki.",
       "limit_unlimited": "Wykorzystano {used}",
       "limit_unlimited_hint": "Twój plan ma nielimitowane miejsce.",
-      "limit_see_plans": "Zobacz plany"
+      "limit_see_plans": "Zobacz plany",
+      "add_storage": "Dodaj {amount} za ${price}/mies."
     },
     "common": {
       "not_available": "N/D"
@@ -4849,7 +4850,9 @@
           "legacy_monthly": "Dotychczasowa cena, rozliczane co miesiąc",
           "legacy_yearly": "Dotychczasowa cena, rozliczane co rok",
           "custom": "Indywidualna cena zgodnie z umową"
-        }
+        },
+        "add_storage": "Dodaj {amount} miejsca — ${price}/mies.",
+        "add_storage_hint": "Potrzebujesz więcej miejsca? Dodatkowe miejsce jest wspólne dla wszystkich Twoich organizacji, a każdy {amount} to osobna miesięczna subskrypcja."
       }
     },
     "integrations": {
@@ -9614,6 +9617,8 @@
       "aiTokens": "Kredyty AI na ten miesiąc zostały wykorzystane w Twoim planie.",
       "storageBytes": "Ten plik nie mieści się w pamięci Twojego planu. Usuń multimedia, aby zwolnić miejsce, albo przejdź na plan z większą pamięcią.",
       "feature": "To nie jest uwzględnione w Twoim obecnym planie."
-    }
+    },
+    "extra_storage_cta": "Dodaj {amount} miejsca",
+    "extra_storage_price": "Możesz też dodać miejsce: każdy dodatkowy {amount} kosztuje ${price} miesięcznie, z rozliczeniem miesięcznym."
   }
 }

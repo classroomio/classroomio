@@ -227,6 +227,27 @@ describe('POST /api/polar/webhook add-on subscriptions', () => {
     expect(mocks.updateOrgPlan).not.toHaveBeenCalled();
   });
 
+  it('syncs a 1 TB storage add-on subscription with the storage product metadata', async () => {
+    const storageMetadata = { feature: 'storageBytes', amount: '1099511627776' };
+
+    const response = await deliver(
+      addonEvent('subscription.created', { productId: 'storage-product', seats: 1 }, storageMetadata)
+    );
+
+    expect(response.status).toBe(200);
+    expect(mocks.syncAddon).toHaveBeenCalledWith(
+      expect.objectContaining({
+        orgId: 'org_1',
+        productId: 'storage-product',
+        productMetadata: storageMetadata,
+        seats: 1,
+        status: 'active'
+      })
+    );
+    expect(mocks.createOrgPlan).not.toHaveBeenCalled();
+    expect(mocks.activateOrgPlan).not.toHaveBeenCalled();
+  });
+
   it.each(['subscription.updated', 'subscription.canceled', 'subscription.past_due', 'subscription.uncanceled'])(
     'syncs %s for an add-on',
     async (type) => {

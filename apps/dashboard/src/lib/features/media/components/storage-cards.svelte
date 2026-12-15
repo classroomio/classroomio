@@ -5,10 +5,24 @@
   import PackageIcon from '@lucide/svelte/icons/package';
   import { resolve } from '$app/paths';
   import { Progress } from '@cio/ui/base/progress';
-  import { formatStorageBytes } from '@cio/utils/plans';
+  import { Button } from '@cio/ui/base/button';
+  import {
+    EXTRA_STORAGE_ADDON,
+    EXTRA_STORAGE_ADDON_PRODUCT_ID,
+    canBuyExtraStorage,
+    formatStorageBytes
+  } from '@cio/utils/plans';
 
   import { ActivityCard } from '$features/ui';
-  import { currentOrgLimits, currentOrgPath, isOrgAdmin } from '$lib/utils/store/org';
+  import { buildAddonCheckoutUrl } from '$features/settings/utils/billing-portal-utils';
+  import {
+    currentOrg,
+    currentOrgLimits,
+    currentOrgPath,
+    currentOrgPlan,
+    isOrgAdmin,
+    isSecondaryWorkspace
+  } from '$lib/utils/store/org';
   import { formatBytes, formatBytesSecondary } from '$features/media/utils';
   import type { AssetStorageSummary } from '$features/media/utils';
   import { t } from '$lib/utils/functions/translations';
@@ -32,6 +46,20 @@
 
     return Math.min(100, Math.round((storageUsage.used / storageUsage.limit) * 100));
   });
+
+  const canBuyStorage = $derived(
+    $isOrgAdmin === true &&
+      !$isSecondaryWorkspace &&
+      canBuyExtraStorage($currentOrgPlan?.planName) &&
+      Boolean(EXTRA_STORAGE_ADDON_PRODUCT_ID)
+  );
+  const extraStorageAmount = formatStorageBytes(EXTRA_STORAGE_ADDON.AMOUNT);
+
+  function buyExtraStorage() {
+    const returnTo = `${window.location.pathname}${window.location.search}`;
+
+    window.location.href = buildAddonCheckoutUrl('extra-storage', $currentOrg.id, returnTo, window.location.origin);
+  }
 
   const scormBytes = $derived(storageSummary?.bytesByKind?.['scorm'] ?? 0);
 
@@ -75,15 +103,25 @@
   <div class="mb-4 flex w-full flex-col gap-2 rounded-xl border p-4 md:px-5" data-testid="media-storage-limit">
     <div class="flex flex-wrap items-baseline justify-between gap-2">
       <p class="text-sm font-medium text-gray-600 dark:text-gray-200">{$t('media_manager.storage.limit_title')}</p>
-      {#if storageUsage.limit !== 0}
-        <p class="text-sm tabular-nums">
-          {#if storageLimitLabel === null}
-            {$t('media_manager.storage.limit_unlimited', { used: storageUsedLabel })}
-          {:else}
-            {$t('media_manager.storage.limit_used', { used: storageUsedLabel, limit: storageLimitLabel })}
-          {/if}
-        </p>
-      {/if}
+      <div class="flex flex-wrap items-center gap-3">
+        {#if storageUsage.limit !== 0}
+          <p class="text-sm tabular-nums">
+            {#if storageLimitLabel === null}
+              {$t('media_manager.storage.limit_unlimited', { used: storageUsedLabel })}
+            {:else}
+              {$t('media_manager.storage.limit_used', { used: storageUsedLabel, limit: storageLimitLabel })}
+            {/if}
+          </p>
+        {/if}
+        {#if canBuyStorage}
+          <Button size="sm" variant="outline" testId="media-add-storage" onclick={buyExtraStorage}>
+            {$t('media_manager.storage.add_storage', {
+              amount: extraStorageAmount,
+              price: EXTRA_STORAGE_ADDON.MONTHLY_PRICE_USD
+            })}
+          </Button>
+        {/if}
+      </div>
     </div>
     {#if storageLimitLabel !== null && storageUsage.limit !== 0}
       <Progress value={storagePercent} aria-label={$t('media_manager.storage.limit_title')} />

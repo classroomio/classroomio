@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   checkoutsCreate: vi.fn(),
   getAccountOrganizations: vi.fn(),
   addonProductId: { value: 'addon-product' },
+  storageProductId: { value: 'storage-product' },
   env: { POLAR_ACCESS_TOKEN: 'token' as string | undefined }
 }));
 
@@ -24,6 +25,9 @@ vi.mock('@cio/utils/plans', async () => {
     ...actual,
     get EXTRA_ORGANIZATION_ADDON_PRODUCT_ID() {
       return mocks.addonProductId.value;
+    },
+    get EXTRA_STORAGE_ADDON_PRODUCT_ID() {
+      return mocks.storageProductId.value;
     }
   };
 });
@@ -55,6 +59,7 @@ describe('GET /api/polar/addon', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.addonProductId.value = 'addon-product';
+    mocks.storageProductId.value = 'storage-product';
     mocks.env.POLAR_ACCESS_TOKEN = 'token';
     mocks.getAccountOrganizations.mockResolvedValue([organization()]);
     mocks.checkoutsCreate.mockResolvedValue({ url: 'https://polar.example/checkout/1' });
@@ -104,5 +109,70 @@ describe('GET /api/polar/addon', () => {
 
     expect((await buyAddon({ addon: 'extra-organization', orgId: ORG_ID })).status).toBe(409);
     expect(mocks.checkoutsCreate).not.toHaveBeenCalled();
+  });
+
+  describe('extra storage', () => {
+    it('opens a storage checkout for an admin of a primary org on Starter, Growth or Scale', async () => {
+      for (const planName of ['STARTER', 'GROWTH', 'SCALE']) {
+        mocks.checkoutsCreate.mockClear();
+        mocks.getAccountOrganizations.mockResolvedValue([
+          organization({ plans: [{ planName, isActive: true, provider: 'polar', subscriptionId: 'sub_1' }] })
+        ]);
+
+        const response = await buyAddon({ addon: 'extra-storage', orgId: ORG_ID, returnTo: '/org/acme/media' });
+
+        expect(response.status).toBe(303);
+        expect(mocks.checkoutsCreate).toHaveBeenCalledWith(
+          expect.objectContaining({
+            products: ['storage-product'],
+            successUrl: 'https://app.classroomio.com/org/acme/media',
+            metadata: { orgId: ORG_ID, orgSlug: 'acme', triggeredBy: '42', kind: 'addon' }
+          })
+        );
+      }
+    });
+
+    it('refuses Free, Early Adopter, Enterprise and an org under a primary', async () => {
+      for (const planName of ['BASIC', 'EARLY_ADOPTER', 'ENTERPRISE']) {
+        mocks.getAccountOrganizations.mockResolvedValue([organization({ plans: [{ planName, isActive: true }] })]);
+
+        expect((await buyAddon({ addon: 'extra-storage', orgId: ORG_ID })).status).toBe(409);
+      }
+
+      mocks.getAccountOrganizations.mockResolvedValue([organization({ parentOrganizationId: 'parent-org' })]);
+
+      expect((await buyAddon({ addon: 'extra-storage', orgId: ORG_ID })).status).toBe(409);
+      expect(mocks.checkoutsCreate).not.toHaveBeenCalled();
+    });
+
+    it('rejects a member, a signed-out caller and an admin of another org', async () => {
+      mocks.getAccountOrganizations.mockResolvedValue([organization({ roleId: 2 })]);
+      expect((await buyAddon({ addon: 'extra-storage', orgId: ORG_ID })).status).toBe(403);
+
+      mocks.getAccountOrganizations.mockResolvedValue([organization({ roleId: 3 })]);
+      expect((await buyAddon({ addon: 'extra-storage', orgId: ORG_ID })).status).toBe(403);
+
+      mocks.getAccountOrganizations.mockResolvedValue([organization({ id: 'my-own-org' })]);
+      expect((await buyAddon({ addon: 'extra-storage', orgId: ORG_ID })).status).toBe(403);
+
+      expect((await buyAddon({ addon: 'extra-storage', orgId: ORG_ID }, null)).status).toBe(401);
+      expect(mocks.checkoutsCreate).not.toHaveBeenCalled();
+    });
+
+    it('returns a clear error while the storage product does not exist', async () => {
+      mocks.storageProductId.value = '';
+
+      expect((await buyAddon({ addon: 'extra-storage', orgId: ORG_ID })).status).toBe(503);
+      expect(mocks.checkoutsCreate).not.toHaveBeenCalled();
+    });
+
+    it('keeps the extra organization rules for the organization add-on', async () => {
+      mocks.getAccountOrganizations.mockResolvedValue([
+        organization({ plans: [{ planName: 'STARTER', isActive: true }] })
+      ]);
+
+      expect((await buyAddon({ addon: 'extra-organization', orgId: ORG_ID })).status).toBe(409);
+      expect((await buyAddon({ addon: 'extra-storage', orgId: ORG_ID })).status).toBe(303);
+    });
   });
 });

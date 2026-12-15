@@ -4742,7 +4742,8 @@
       "limit_not_included": "Gói của bạn không bao gồm lưu trữ media. Hãy nâng cấp để tải lên video và tệp.",
       "limit_unlimited": "Đã dùng {used}",
       "limit_unlimited_hint": "Gói của bạn có dung lượng lưu trữ không giới hạn.",
-      "limit_see_plans": "Xem các gói"
+      "limit_see_plans": "Xem các gói",
+      "add_storage": "Thêm {amount} với ${price}/tháng"
     },
     "common": {
       "not_available": "N/A"
@@ -4849,7 +4850,9 @@
           "legacy_monthly": "Giá cũ, thanh toán hằng tháng",
           "legacy_yearly": "Giá cũ, thanh toán hằng năm",
           "custom": "Giá tùy chỉnh theo hợp đồng của bạn"
-        }
+        },
+        "add_storage": "Thêm {amount} dung lượng — ${price}/tháng",
+        "add_storage_hint": "Cần thêm dung lượng? Dung lượng bổ sung được dùng chung cho tất cả tổ chức của bạn, và mỗi {amount} là một gói đăng ký hàng tháng riêng."
       }
     },
     "integrations": {
@@ -9614,6 +9617,8 @@
       "aiTokens": "Tín dụng AI của tháng này đã hết trong gói của bạn.",
       "storageBytes": "Tệp này không vừa với dung lượng lưu trữ của gói. Hãy xóa phương tiện để giải phóng dung lượng, hoặc chuyển sang gói có nhiều dung lượng hơn.",
       "feature": "Mục này không có trong gói hiện tại của bạn."
-    }
+    },
+    "extra_storage_cta": "Thêm {amount} dung lượng",
+    "extra_storage_price": "Bạn cũng có thể thêm dung lượng: mỗi {amount} bổ sung có giá ${price} mỗi tháng, thanh toán hàng tháng."
   }
 }

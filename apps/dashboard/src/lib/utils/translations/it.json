@@ -1501,7 +1501,9 @@
           "legacy_monthly": "Prezzo storico, fatturato mensilmente",
           "legacy_yearly": "Prezzo storico, fatturato annualmente",
           "custom": "Prezzo personalizzato secondo il tuo contratto"
-        }
+        },
+        "add_storage": "Aggiungi {amount} di spazio — ${price}/mese",
+        "add_storage_hint": "Ti serve più spazio? Lo spazio aggiuntivo è condiviso tra tutte le tue organizzazioni e ogni {amount} è un abbonamento mensile a sé."
       }
     },
     "ai_credits": {
@@ -1626,7 +1628,8 @@
       "limit_not_included": "Il tuo piano non include lo spazio per i media. Passa a un piano superiore per caricare video e file.",
       "limit_unlimited": "{used} utilizzati",
       "limit_unlimited_hint": "Il tuo piano ha spazio illimitato.",
-      "limit_see_plans": "Vedi i piani"
+      "limit_see_plans": "Vedi i piani",
+      "add_storage": "Aggiungi {amount} a ${price}/mese"
     },
     "filters": {
       "search_placeholder": "Cerca risorse",
@@ -9614,6 +9617,8 @@
       "aiTokens": "I crediti IA di questo mese sono esauriti nel tuo piano.",
       "storageBytes": "Questo file non entra nello spazio di archiviazione del tuo piano. Elimina dei contenuti multimediali per liberare spazio, oppure passa a un piano con più spazio.",
       "feature": "Questo non è incluso nel tuo piano attuale."
-    }
+    },
+    "extra_storage_cta": "Aggiungi {amount} di spazio",
+    "extra_storage_price": "Puoi anche aggiungere spazio: ogni {amount} in più costa ${price} al mese, con fatturazione mensile."
   }
 }

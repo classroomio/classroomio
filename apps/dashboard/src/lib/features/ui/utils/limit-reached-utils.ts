@@ -1,5 +1,6 @@
 import { ErrorCodes } from '@cio/utils/constants';
 import {
+  canBuyExtraStorage,
   getLimitReachedAction,
   isPlanLimitResource,
   type LimitReachedAction,
@@ -40,6 +41,11 @@ export function getLimitPromptAction(
   planName: string | null | undefined
 ): LimitReachedAction {
   return getLimitReachedAction(resource ?? 'students', planName);
+}
+
+/** Whether the prompt also offers the extra-storage add-on: only for the storage limit on a plan that sells it. */
+export function canOfferExtraStorage(resource: PlanLimitResource | null, planName: string | null | undefined): boolean {
+  return resource === 'storageBytes' && canBuyExtraStorage(planName);
 }
 
 /**

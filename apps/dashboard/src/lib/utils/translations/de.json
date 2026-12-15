@@ -4742,7 +4742,8 @@
       "limit_not_included": "Dein Plan enthält keinen Medienspeicher. Führe ein Upgrade durch, um Videos und Dateien hochzuladen.",
       "limit_unlimited": "{used} belegt",
       "limit_unlimited_hint": "Dein Plan hat unbegrenzten Speicher.",
-      "limit_see_plans": "Pläne ansehen"
+      "limit_see_plans": "Pläne ansehen",
+      "add_storage": "{amount} für ${price}/Monat hinzufügen"
     },
     "common": {
       "not_available": "N/V"
@@ -4849,7 +4850,9 @@
           "legacy_monthly": "Bisheriger Preis, monatlich abgerechnet",
           "legacy_yearly": "Bisheriger Preis, jährlich abgerechnet",
           "custom": "Individueller Preis laut Ihrem Vertrag"
-        }
+        },
+        "add_storage": "{amount} Speicher hinzufügen — ${price}/Monat",
+        "add_storage_hint": "Mehr Platz nötig? Zusätzlicher Speicher wird von allen deinen Organisationen geteilt, und jedes {amount} ist ein eigenes Monatsabo."
       }
     },
     "integrations": {
@@ -9614,6 +9617,8 @@
       "aiTokens": "Die KI-Credits dieses Monats sind in Ihrem Plan aufgebraucht.",
       "storageBytes": "Diese Datei passt nicht in den Speicher Ihres Plans. Löschen Sie Medien, um Platz zu schaffen, oder wechseln Sie zu einem Plan mit mehr Speicher.",
       "feature": "Dies ist in Ihrem aktuellen Plan nicht enthalten."
-    }
+    },
+    "extra_storage_cta": "{amount} Speicher hinzufügen",
+    "extra_storage_price": "Du kannst auch Speicher hinzufügen: Jedes zusätzliche {amount} kostet ${price} pro Monat, monatlich abgerechnet."
   }
 }
