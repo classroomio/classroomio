@@ -157,6 +157,17 @@ describe('public API organization academies', () => {
     expect(mocks.complete).not.toHaveBeenCalled();
   });
 
+  it('surfaces ORGANIZATION_HAS_COURSES from delete', async () => {
+    mocks.academies.deleteAcademyService.mockRejectedValue(
+      new AppError('Has courses', ErrorCodes.ORGANIZATION_HAS_COURSES, 409)
+    );
+
+    const response = await request('DELETE', `/organization/academies/${ACADEMY_ID}`);
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ success: false, code: ErrorCodes.ORGANIZATION_HAS_COURSES });
+  });
+
   it('returns 403 when the key creator is not an org admin or the key is a child academy', async () => {
     mocks.academies.listAcademiesService.mockRejectedValue(
       new AppError('Not primary', ErrorCodes.NOT_PRIMARY_WORKSPACE, 403)
