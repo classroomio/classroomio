@@ -10,7 +10,8 @@ import {
   requestMediaJobCancel,
   updateMediaJob,
   hasActiveMediaJobForAsset,
-  lockAssetMediaJobs
+  lockAssetMediaJobs,
+  countActiveMediaJobsForOrg
 } from '@cio/db/queries';
 import { db } from '@cio/db/drizzle';
 import { getAssetById } from '@cio/db/queries/assets';
@@ -214,6 +215,13 @@ export interface StartMediaJobInput {
 }
 
 /**
+ * Hard cap on concurrent media jobs per organization. A single bulk upload
+ * must not be able to monopolize the shared worker and drown out every other
+ * organization's processing on it.
+ */
+export const MAX_CONCURRENT_MEDIA_JOBS_PER_ORG = 5;
+
+/**
  * Create a `media_job` row and enqueue the BullMQ flow. Falls back to a
  * persisted `queued` row with no BullMQ job id when Redis is unavailable so
  * the API returns a stable status envelope and a follow-up `start` worker
@@ -221,6 +229,15 @@ export interface StartMediaJobInput {
  * around so an operator can replay it).
  */
 export async function startMediaJob(input: StartMediaJobInput): Promise<TMediaJob> {
+  const activeOrgJobs = await countActiveMediaJobsForOrg(input.organizationId);
+  if (activeOrgJobs >= MAX_CONCURRENT_MEDIA_JOBS_PER_ORG) {
+    throw new AppError(
+      `Organization already has ${activeOrgJobs} media jobs in progress (limit ${MAX_CONCURRENT_MEDIA_JOBS_PER_ORG})`,
+      ErrorCodes.ORG_MEDIA_JOB_LIMIT_REACHED,
+      429
+    );
+  }
+
   const plannedJobIds: Record<string, string> = input.withTranscription === false ? {} : { 'transcribe-audio': '' };
   const job = await createMediaJob({
     organizationId: input.organizationId,

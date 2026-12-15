@@ -108,10 +108,16 @@ export async function updateMediaJob(
   patch: UpdateMediaJobInput,
   dbClient: DbOrTxClient = db
 ): Promise<TMediaJob | null> {
+  // A completion write that doesn't say otherwise must clear any error left by
+  // an earlier attempt or a reap that raced this same run — otherwise a job
+  // that completes right after being reaped keeps showing the reaper's stale
+  // STUCK_AFTER_RESTART error despite having succeeded.
+  const errorPatch = patch.status === 'completed' && patch.error === undefined ? { error: null } : {};
+
   try {
     const [updated] = await dbClient
       .update(schema.mediaJob)
-      .set({ ...patch, updatedAt: new Date().toISOString() })
+      .set({ ...patch, ...errorPatch, updatedAt: new Date().toISOString() })
       .where(eq(schema.mediaJob.id, jobId))
       .returning();
 
@@ -133,7 +139,7 @@ export async function updateMediaJob(
 export async function reapStuckMediaJobs(
   staleBeforeIso: string,
   dbClient: DbOrTxClient = db
-): Promise<Pick<TMediaJob, 'id' | 'organizationId' | 'assetId'>[]> {
+): Promise<Pick<TMediaJob, 'id' | 'organizationId' | 'assetId' | 'rootJobId' | 'jobIds'>[]> {
   try {
     return await dbClient
       .update(schema.mediaJob)
@@ -147,7 +153,9 @@ export async function reapStuckMediaJobs(
       .returning({
         id: schema.mediaJob.id,
         organizationId: schema.mediaJob.organizationId,
-        assetId: schema.mediaJob.assetId
+        assetId: schema.mediaJob.assetId,
+        rootJobId: schema.mediaJob.rootJobId,
+        jobIds: schema.mediaJob.jobIds
       });
   } catch (error) {
     console.error('reapStuckMediaJobs error:', error);

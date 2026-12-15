@@ -7,6 +7,10 @@ import { startMediaJob } from '@cio/core/services/jobs/media-jobs';
 import { MAX_FILE_SIZE } from '@api/constants/upload';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 
+function isOrgMediaJobLimitError(error: unknown): error is AppError {
+  return error instanceof AppError && error.code === ErrorCodes.ORG_MEDIA_JOB_LIMIT_REACHED;
+}
+
 /** Shape persisted on `lesson.videos`, which the internal readers already expect. */
 export interface ResolvedLessonVideo {
   type: 'upload' | 'youtube' | 'vimeo' | 'generic';
@@ -146,6 +150,13 @@ async function queuePostUploadWork(orgId: string, actorId: string, assetId: stri
       withTranscription: Boolean(process.env.OPENAI_API_KEY)
     });
   } catch (error) {
+    // The per-organization concurrency cap is a deliberate rejection, not an
+    // infra hiccup: let it fail the attach so the uploader gets a clear 429
+    // instead of a silently unprocessed video.
+    if (isOrgMediaJobLimitError(error)) {
+      throw error;
+    }
+
     console.error('Failed to queue media post-processing', { assetId, error });
   }
 

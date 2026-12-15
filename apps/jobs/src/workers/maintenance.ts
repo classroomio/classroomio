@@ -124,6 +124,8 @@ const worker = new Worker(
       const reaped = await reapStuckMediaJobs(cutoffIso);
 
       if (reaped.length > 0) {
+        await Promise.all(reaped.map((row) => cancelReapedMediaJobBullMqJobs(row)));
+
         log.warn('media-job-reap-done', {
           reaped: reaped.length,
           cutoffIso,
@@ -285,6 +287,54 @@ const ANALYTICS_ROLLUP_CRON_PATTERN = '0 */2 * * *';
 // so the scheduler upsert doesn't piggyback on the worker's blocking client.
 const schedulerConnection = createRedisConnection();
 const maintenanceQueue = new Queue(QUEUE_NAMES.maintenance, { connection: schedulerConnection });
+
+// Queues the reaper can remove a stuck job's BullMQ entry from, keyed by the
+// BullMQ job name `jobIds` is itself keyed by (see `collectFlowJobIds`).
+const mediaQueue = new Queue(QUEUE_NAMES.media, { connection: schedulerConnection });
+const mediaTranscribeQueue = new Queue(QUEUE_NAMES.mediaTranscribe, { connection: schedulerConnection });
+const QUEUE_BY_JOB_NAME = new Map<string, Queue>([
+  [JOB_NAMES.media.probeMetadata, mediaQueue],
+  [JOB_NAMES.media.generateThumbnail, mediaQueue],
+  [JOB_NAMES.media.extractAudio, mediaQueue],
+  [JOB_NAMES.media.compressVideo, mediaQueue],
+  [JOB_NAMES.mediaTranscribe.transcribeAudio, mediaTranscribeQueue]
+]);
+
+/**
+ * Marking a `media_job` row `failed` in Postgres never touched BullMQ/Redis,
+ * so a reaped job kept sitting in its queue — able to be picked up and
+ * completed by a worker well after the row said it had failed, racing the
+ * reaper's own write. Remove each surviving BullMQ job so a reap is final.
+ *
+ * Best-effort: a job already active (locked by a worker) or already gone is
+ * left alone rather than failing the whole reap run.
+ */
+async function cancelReapedMediaJobBullMqJobs(
+  row: Pick<Awaited<ReturnType<typeof reapStuckMediaJobs>>[number], 'id' | 'jobIds'>
+): Promise<void> {
+  const jobIds = row.jobIds ?? {};
+
+  await Promise.all(
+    Object.entries(jobIds).map(async ([jobName, bullJobId]) => {
+      const queue = QUEUE_BY_JOB_NAME.get(jobName);
+      if (!queue || !bullJobId) {
+        return;
+      }
+
+      try {
+        const bullJob = await queue.getJob(bullJobId);
+        await bullJob?.remove();
+      } catch (error) {
+        log.warn('media-job-reap-cancel-failed', {
+          mediaJobId: row.id,
+          jobName,
+          bullJobId,
+          message: errorMessage(error)
+        });
+      }
+    })
+  );
+}
 
 async function registerSchedulers(): Promise<void> {
   try {
