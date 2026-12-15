@@ -1,6 +1,6 @@
 import * as schema from '@db/schema';
 
-import { and, eq, gt, sql } from 'drizzle-orm';
+import { and, eq, exists, gt, isNull, ne, or, sql } from 'drizzle-orm';
 
 import { db, type DbOrTxClient } from '@db/drizzle';
 
@@ -11,7 +11,8 @@ export type ActiveLimitGrants = {
 
 /**
  * Active limit grants for an account root: every Polar add-on subscription that is still active (amount per unit
- * times quantity) and every entitlement override that has not expired. Ended grants are simply absent.
+ * times quantity) and every entitlement override that is in force. An override with an expiry counts until that date;
+ * one without counts while the account root has an active paid plan. Ended grants are simply absent.
  */
 export async function listActiveLimitGrants(
   accountRootId: string,
@@ -32,7 +33,24 @@ export async function listActiveLimitGrants(
       .where(
         and(
           eq(schema.orgEntitlementOverride.orgId, accountRootId),
-          gt(schema.orgEntitlementOverride.expiresAt, sql`now()`)
+          or(
+            gt(schema.orgEntitlementOverride.expiresAt, sql`now()`),
+            and(
+              isNull(schema.orgEntitlementOverride.expiresAt),
+              exists(
+                dbClient
+                  .select({ id: schema.organizationPlan.id })
+                  .from(schema.organizationPlan)
+                  .where(
+                    and(
+                      eq(schema.organizationPlan.orgId, accountRootId),
+                      eq(schema.organizationPlan.isActive, true),
+                      ne(schema.organizationPlan.planName, 'BASIC')
+                    )
+                  )
+              )
+            )
+          )
         )
       )
   ]);
@@ -83,7 +101,7 @@ export type InsertOrgEntitlementOverrideInput = {
   orgId: string;
   limitKey: string;
   amount: number;
-  expiresAt: string;
+  expiresAt: string | null;
   note: string;
 };
 

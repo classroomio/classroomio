@@ -2351,7 +2351,7 @@ export const orgEntitlementOverride = pgTable(
     orgId: uuid('org_id').notNull(),
     limitKey: text('limit_key').notNull(),
     amount: bigint({ mode: 'number' }).notNull(),
-    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'string' }).notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'string' }),
     note: text().notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
   },
