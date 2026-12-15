@@ -8,6 +8,7 @@
   import MoreHorizontalIcon from '@lucide/svelte/icons/more-horizontal';
   import PencilLineIcon from '@lucide/svelte/icons/pencil-line';
   import SparklesIcon from '@lucide/svelte/icons/sparkles';
+  import { DropdownMenu as DropdownMenuPrimitive } from 'bits-ui';
   import * as DialogPrimitives from '../../base/dialog';
   import * as DropdownMenu from '../../base/dropdown-menu';
   import * as Popover from '../../base/popover';
@@ -267,11 +268,12 @@
             {/if}
             {#if onImmediateInteractionChange}
               <DropdownMenu.Separator />
-              <DropdownMenu.Item
+              <DropdownMenuPrimitive.CheckboxItem
+                checked={immediateInteraction}
+                onCheckedChange={onImmediateInteractionChange}
                 closeOnSelect={false}
                 data-testid="html-block-immediate-interaction"
-                aria-checked={immediateInteraction}
-                onSelect={() => onImmediateInteractionChange(!immediateInteraction)}
+                class="ui:data-highlighted:bg-accent ui:data-highlighted:text-accent-foreground ui:outline-hidden ui:relative ui:flex ui:cursor-default ui:select-none ui:items-center ui:gap-2 ui:rounded-sm ui:px-2 ui:py-1.5 ui:text-sm"
               >
                 <Switch
                   checked={immediateInteraction}
@@ -296,7 +298,7 @@
                     </Tooltip.Content>
                   </Tooltip.Root>
                 </Tooltip.Provider>
-              </DropdownMenu.Item>
+              </DropdownMenuPrimitive.CheckboxItem>
             {/if}
           </DropdownMenu.Content>
         </DropdownMenu.Root>

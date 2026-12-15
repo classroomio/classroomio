@@ -110,7 +110,7 @@
 
 <Story name="Read only" />
 
-<Story name="Editable">
+<Story name="Editable" parameters={{ controls: { exclude: ['immediateInteraction'] } }}>
   {#snippet template(args)}
     <HtmlBlock
       {...args}

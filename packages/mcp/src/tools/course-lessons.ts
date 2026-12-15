@@ -115,7 +115,7 @@ export function registerCourseLessonTools(server: McpServer, apiClient: Classroo
 
   server.tool(
     'add_lesson_block',
-    `Add a block to a lesson, at the end unless beforePlacementId or afterPlacementId is set. Set type and put the content under the key with the same name, except a note, which takes HTML content in one locale. A video takes the same input as create_lesson videos; an image takes an http(s) url, such as one from create_image_upload; a document takes an assetId from upload_document; an html block takes a file name and one complete self-contained HTML document with inline scripts and styles only, which runs sandboxed with no storage or forms; chart, flashcards, tabs, multiple_choice and process take their content as described in the schema; ${COURSE_TEAM_RULE}.`,
+    `Add a block to a lesson, at the end unless beforePlacementId or afterPlacementId is set. Set type and put the content under the key with the same name, except a note, which takes HTML content in one locale. A video takes the same input as create_lesson videos; an image takes an http(s) url, such as one from create_image_upload; a document takes an assetId from upload_document; an html block takes a file name and one complete self-contained HTML document, which runs sandboxed with no storage or forms and loads scripts only inline or from ClassroomIO and stylesheets only inline or from Google Fonts; chart, flashcards, tabs, multiple_choice and process take their content as described in the schema; ${COURSE_TEAM_RULE}.`,
     shape(ZCreateLessonBlockToolInput),
     CREATE,
     async (args) => {
