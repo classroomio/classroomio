@@ -4743,7 +4743,8 @@
       "limit_not_included": "Votre forfait n'inclut pas de stockage de médias. Passez à un forfait supérieur pour envoyer des vidéos et des fichiers.",
       "limit_unlimited": "{used} utilisés",
       "limit_unlimited_hint": "Votre forfait offre un stockage illimité.",
-      "limit_see_plans": "Voir les forfaits"
+      "limit_see_plans": "Voir les forfaits",
+      "add_storage": "Ajouter {amount} pour ${price}/mois"
     },
     "common": {
       "not_available": "N/D"
@@ -4850,7 +4851,9 @@
           "legacy_monthly": "Tarif historique, facturé mensuellement",
           "legacy_yearly": "Tarif historique, facturé annuellement",
           "custom": "Tarif personnalisé selon votre contrat"
-        }
+        },
+        "add_storage": "Ajouter {amount} de stockage — ${price}/mois",
+        "add_storage_hint": "Besoin de plus d'espace ? Le stockage supplémentaire est partagé entre toutes vos organisations, et chaque {amount} est un abonnement mensuel distinct."
       }
     },
     "integrations": {
@@ -9618,6 +9621,8 @@
       "aiTokens": "Les crédits IA de ce mois sont épuisés sur votre forfait.",
       "storageBytes": "Ce fichier ne tient pas dans le stockage de votre forfait. Supprimez des médias pour libérer de l'espace, ou passez à un forfait avec plus de stockage.",
       "feature": "Ceci n'est pas inclus dans votre forfait actuel."
-    }
+    },
+    "extra_storage_cta": "Ajouter {amount} de stockage",
+    "extra_storage_price": "Vous pouvez aussi ajouter du stockage : chaque {amount} supplémentaire coûte ${price} par mois, facturé mensuellement."
   }
 }

@@ -93,7 +93,7 @@ Status `403`
 
 Uploaded videos and documents count toward the plan's storage: no uploads on Free, 100 GB on Starter, 50 GB on Early Adopter, 500 GB on Growth, 2 TB on Scale, and unlimited on Enterprise. `POST /assets` and `POST /assets/documents` check the declared `byteSize` before reserving anything. On Free, which has no storage, the message is "Uploading videos and documents requires a paid plan. Embed videos from YouTube or Vimeo instead." External videos such as YouTube links don't count.
 
-**Fix:** Delete media the organization no longer uses, or upgrade the plan. `GET /organization` returns `limits.storageBytes` with the bytes used and the limit.
+**Fix:** Delete media the organization no longer uses, upgrade the plan, or, on Starter, Growth and Scale, have an admin buy the extra storage add-on in the dashboard (1 TB for $50 a month each). `GET /organization` returns `limits.storageBytes` with the bytes used and the limit, which includes active add-ons.
 
 ### Feature not on the plan
 

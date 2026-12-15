@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  buildAddonCheckoutUrl,
   resolveAddonCheckoutAccess,
   resolveBillingPortalAccess,
+  resolveExtraStorageCheckoutAccess,
   resolvePlanChangeAccess
 } from './billing-portal-utils';
 
@@ -132,5 +134,63 @@ describe('resolveAddonCheckoutAccess', () => {
     });
     expect(resolveAddonCheckoutAccess([paidMembership('GROWTH')], 'other')).toEqual({ status: 'forbidden' });
     expect(resolveAddonCheckoutAccess([paidMembership('GROWTH')], null)).toEqual({ status: 'forbidden' });
+  });
+});
+
+describe('resolveExtraStorageCheckoutAccess', () => {
+  function primaryMembership(planName: string, overrides: Record<string, unknown> = {}) {
+    return membership({
+      siteName: 'acme',
+      memberId: 42,
+      parentOrganizationId: null,
+      plans: [{ planName, isActive: true, customerId: 'cus_123' }],
+      ...overrides
+    });
+  }
+
+  it('allows an admin of a primary organization on Starter, Growth or Scale', () => {
+    for (const planName of ['STARTER', 'GROWTH', 'SCALE']) {
+      expect(resolveExtraStorageCheckoutAccess([primaryMembership(planName)], ORG_ID)).toEqual({
+        status: 'allowed',
+        orgId: ORG_ID,
+        orgSlug: 'acme',
+        memberId: 42
+      });
+    }
+  });
+
+  it('refuses Free, Early Adopter, Enterprise and an organization under a primary', () => {
+    for (const planName of ['BASIC', 'EARLY_ADOPTER', 'ENTERPRISE']) {
+      expect(resolveExtraStorageCheckoutAccess([primaryMembership(planName)], ORG_ID)).toEqual({
+        status: 'not-eligible'
+      });
+    }
+    expect(
+      resolveExtraStorageCheckoutAccess([primaryMembership('GROWTH', { parentOrganizationId: 'parent-1' })], ORG_ID)
+    ).toEqual({ status: 'not-eligible' });
+  });
+
+  it('forbids tutors, students, other orgs and a missing org id', () => {
+    expect(resolveExtraStorageCheckoutAccess([primaryMembership('GROWTH', { roleId: 2 })], ORG_ID)).toEqual({
+      status: 'forbidden'
+    });
+    expect(resolveExtraStorageCheckoutAccess([primaryMembership('GROWTH', { roleId: 3 })], ORG_ID)).toEqual({
+      status: 'forbidden'
+    });
+    expect(resolveExtraStorageCheckoutAccess([primaryMembership('GROWTH')], 'other')).toEqual({ status: 'forbidden' });
+    expect(resolveExtraStorageCheckoutAccess([primaryMembership('GROWTH')], null)).toEqual({ status: 'forbidden' });
+  });
+});
+
+describe('buildAddonCheckoutUrl', () => {
+  it('names the add-on, the org and where to return', () => {
+    const url = new URL(buildAddonCheckoutUrl('extra-storage', ORG_ID, '/org/acme/media', 'https://app.test'));
+
+    expect(url.pathname).toBe('/api/polar/addon');
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      orgId: ORG_ID,
+      addon: 'extra-storage',
+      returnTo: '/org/acme/media'
+    });
   });
 });

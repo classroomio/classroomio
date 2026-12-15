@@ -1,14 +1,22 @@
 <script lang="ts">
   import * as Dialog from '@cio/ui/base/dialog';
   import { Button } from '@cio/ui/base/button';
-  import { EXTRA_ORGANIZATION_ADDON, EXTRA_ORGANIZATION_ADDON_PRODUCT_ID } from '@cio/utils/plans';
+  import {
+    EXTRA_ORGANIZATION_ADDON,
+    EXTRA_ORGANIZATION_ADDON_PRODUCT_ID,
+    EXTRA_STORAGE_ADDON,
+    EXTRA_STORAGE_ADDON_PRODUCT_ID,
+    formatStorageBytes
+  } from '@cio/utils/plans';
 
   import { t } from '$lib/utils/functions/translations';
-  import { currentOrg, currentOrgPlan, isOrgAdmin } from '$lib/utils/store/org';
+  import { currentOrg, currentOrgPlan, isOrgAdmin, isSecondaryWorkspace } from '$lib/utils/store/org';
   import { closeLimitReachedPrompt, limitReachedPrompt } from '$lib/utils/store/limit-reached';
   import { openUpgradeModal } from '$lib/utils/store/upgrade-modal';
   import { capturePosthogEvent } from '$lib/utils/services/posthog';
-  import { ENTERPRISE_SALES_LINK, getLimitPromptAction } from './utils/limit-reached-utils';
+  import type { AddonCheckoutKey } from '$features/settings/utils/types';
+  import { buildAddonCheckoutUrl } from '$features/settings/utils/billing-portal-utils';
+  import { ENTERPRISE_SALES_LINK, canOfferExtraStorage, getLimitPromptAction } from './utils/limit-reached-utils';
 
   const prompt = $derived($limitReachedPrompt);
   const resource = $derived(prompt?.resource ?? null);
@@ -18,15 +26,24 @@
     action !== 'buy_extra_organization' || Boolean(EXTRA_ORGANIZATION_ADDON_PRODUCT_ID)
   );
   const canAct = $derived(isAddonAvailable && (action === 'contact_sales' || $isOrgAdmin === true));
+  const canBuyStorage = $derived(
+    canOfferExtraStorage(resource, $currentOrgPlan?.planName) &&
+      Boolean(EXTRA_STORAGE_ADDON_PRODUCT_ID) &&
+      $isOrgAdmin === true &&
+      !$isSecondaryWorkspace
+  );
+  const extraStorageAmount = formatStorageBytes(EXTRA_STORAGE_ADDON.AMOUNT);
 
-  function startExtraOrganizationCheckout() {
-    const checkoutURL = new URL('/api/polar/addon', window.location.origin);
+  function startAddonCheckout(addon: AddonCheckoutKey) {
+    const returnTo = `${window.location.pathname}${window.location.search}`;
 
-    checkoutURL.searchParams.set('orgId', $currentOrg.id);
-    checkoutURL.searchParams.set('addon', 'extra-organization');
-    checkoutURL.searchParams.set('returnTo', `${window.location.pathname}${window.location.search}`);
+    window.location.href = buildAddonCheckoutUrl(addon, $currentOrg.id, returnTo, window.location.origin);
+  }
 
-    window.location.href = checkoutURL.toString();
+  function handleExtraStorage() {
+    capturePosthogEvent('limit_reached_prompt_action', { resource: resourceKey, action: 'buy_extra_storage' });
+    closeLimitReachedPrompt();
+    startAddonCheckout('extra-storage');
   }
 
   function handleAction() {
@@ -42,7 +59,7 @@
     }
 
     if (selectedAction === 'buy_extra_organization') {
-      startExtraOrganizationCheckout();
+      startAddonCheckout('extra-organization');
 
       return;
     }
@@ -68,11 +85,25 @@
       </p>
     {/if}
 
+    {#if canBuyStorage}
+      <p class="ui:text-muted-foreground text-sm">
+        {$t('limit_reached.extra_storage_price', {
+          price: EXTRA_STORAGE_ADDON.MONTHLY_PRICE_USD,
+          amount: extraStorageAmount
+        })}
+      </p>
+    {/if}
+
     {#if !canAct}
       <p class="ui:text-muted-foreground text-sm">{$t('limit_reached.admin_only')}</p>
     {/if}
 
     <Dialog.Footer>
+      {#if canBuyStorage}
+        <Button size="sm" variant="secondary" testId="limit-reached-add-storage" onclick={handleExtraStorage}>
+          {$t('limit_reached.extra_storage_cta', { amount: extraStorageAmount })}
+        </Button>
+      {/if}
       <Button size="sm" variant="outline" onclick={closeLimitReachedPrompt}>{$t('limit_reached.dismiss')}</Button>
       {#if canAct}
         <Button size="sm" onclick={handleAction}>{$t(`limit_reached.cta.${action}`)}</Button>

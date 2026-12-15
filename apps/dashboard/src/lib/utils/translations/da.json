@@ -4743,7 +4743,8 @@
       "limit_not_included": "Din plan inkluderer ikke medielager. Opgrader for at uploade videoer og filer.",
       "limit_unlimited": "{used} brugt",
       "limit_unlimited_hint": "Din plan har ubegrænset lagerplads.",
-      "limit_see_plans": "Se planer"
+      "limit_see_plans": "Se planer",
+      "add_storage": "Tilføj {amount} for ${price}/måned"
     },
     "common": {
       "not_available": "N/A"
@@ -4850,7 +4851,9 @@
           "legacy_monthly": "Ældre prisaftale, faktureres månedligt",
           "legacy_yearly": "Ældre prisaftale, faktureres årligt",
           "custom": "Tilpasset pris i henhold til din kontrakt"
-        }
+        },
+        "add_storage": "Tilføj {amount} lagerplads — ${price}/måned",
+        "add_storage_hint": "Brug for mere plads? Ekstra lagerplads deles af alle dine organisationer, og hver {amount} er sit eget månedlige abonnement."
       }
     },
     "integrations": {
@@ -9618,6 +9621,8 @@
       "aiTokens": "Denne måneds AI-kreditter er opbrugt i dit abonnement.",
       "storageBytes": "Denne fil kan ikke være i dit abonnements lager. Slet medier for at frigøre plads, eller skift til et abonnement med mere lager.",
       "feature": "Dette er ikke inkluderet i dit nuværende abonnement."
-    }
+    },
+    "extra_storage_cta": "Tilføj {amount} lagerplads",
+    "extra_storage_price": "Du kan også tilføje lagerplads: hver ekstra {amount} koster ${price} om måneden, faktureret månedligt."
   }
 }

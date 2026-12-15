@@ -2,11 +2,21 @@
   import { Button } from '@cio/ui/base/button';
   import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
   import LockIcon from '@lucide/svelte/icons/lock';
-  import { CLOUD_PLANS, PLAN, PLAN_NAMES } from '@cio/utils/plans';
+  import HardDriveIcon from '@lucide/svelte/icons/hard-drive';
+  import {
+    CLOUD_PLANS,
+    EXTRA_STORAGE_ADDON,
+    EXTRA_STORAGE_ADDON_PRODUCT_ID,
+    PLAN,
+    PLAN_NAMES,
+    canBuyExtraStorage,
+    formatStorageBytes
+  } from '@cio/utils/plans';
 
   import { t } from '$lib/utils/functions/translations';
   import { snackbar } from '$features/ui/snackbar/store';
   import { findPrimaryManagedOrg } from '$features/org/utils/add-organization-utils';
+  import { buildAddonCheckoutUrl } from '../utils/billing-portal-utils';
   import {
     currentOrg,
     currentOrgLimits,
@@ -53,6 +63,13 @@
       canPurchase: $isOrgAdmin === true && !$isSecondaryOrganization
     })
   );
+  const canBuyStorage = $derived(
+    $isOrgAdmin === true &&
+      !$isSecondaryWorkspace &&
+      canBuyExtraStorage(planName) &&
+      Boolean(EXTRA_STORAGE_ADDON_PRODUCT_ID)
+  );
+  const extraStorageAmount = formatStorageBytes(EXTRA_STORAGE_ADDON.AMOUNT);
   const primaryOrgName = $derived(findPrimaryManagedOrg($currentOrg, $managedOrgs)?.name ?? $currentOrg.name);
   const footnote = $derived.by(() => {
     if ($isSecondaryOrganization)
@@ -74,6 +91,12 @@
       `--banner-rule: ${theme.rule}`
     ].join('; ')
   );
+
+  function buyExtraStorage() {
+    const returnTo = `${window.location.pathname}${window.location.search}`;
+
+    window.location.href = buildAddonCheckoutUrl('extra-storage', $currentOrg.id, returnTo, window.location.origin);
+  }
 
   async function openBillingPortal() {
     try {
@@ -176,6 +199,21 @@
           </div>
         </div>
       {/each}
+    </div>
+  {/if}
+
+  {#if canBuyStorage}
+    <div class="flex flex-wrap items-center justify-between gap-3" data-testid="billing-extra-storage">
+      <p class="plan-banner-muted text-[13px]">
+        {$t('settings.billing.banner.add_storage_hint', { amount: extraStorageAmount })}
+      </p>
+      <Button size="sm" variant="secondary" testId="billing-add-storage" onclick={buyExtraStorage}>
+        <HardDriveIcon class="size-3.5!" aria-hidden="true" />
+        {$t('settings.billing.banner.add_storage', {
+          amount: extraStorageAmount,
+          price: EXTRA_STORAGE_ADDON.MONTHLY_PRICE_USD
+        })}
+      </Button>
     </div>
   {/if}
 

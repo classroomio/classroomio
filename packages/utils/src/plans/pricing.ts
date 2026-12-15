@@ -7,7 +7,7 @@ import {
   hasPlanFeature
 } from './entitlements';
 import { formatStorageBytes } from './limits';
-import { EXTRA_ORGANIZATION_ADDON } from './polar-products';
+import { EXTRA_ORGANIZATION_ADDON, EXTRA_STORAGE_ADDON } from './polar-products';
 
 export type PricingFeature = {
   text: string;
@@ -76,6 +76,8 @@ export function getYearlyPricePerMonth(plan: Pick<CloudPricingPlan, 'yearlyPrice
 
 const EXTRA_ORGANIZATION_NOTE = `then ${formatUsd(EXTRA_ORGANIZATION_ADDON.MONTHLY_PRICE_USD)}/month per extra organization`;
 
+const EXTRA_STORAGE_NOTE = `then ${formatUsd(EXTRA_STORAGE_ADDON.MONTHLY_PRICE_USD)}/month per extra ${formatStorageBytes(EXTRA_STORAGE_ADDON.AMOUNT)}`;
+
 /** A plan's features, with its learner limit after the plan it builds on. */
 export function getPlanFeatureLines(plan: CloudPricingPlan): PricingFeature[] {
   const learners = { text: plan.learnersLabel };
@@ -96,7 +98,10 @@ export const CLOUD_PRICING_PLANS: CloudPricingPlan[] = [
     features: [
       { text: `${formatCount(STARTER.teamMembers)} team members` },
       { text: 'Unlimited courses' },
-      { text: `${formatStorageBytes(STARTER.storageBytes)} video storage and unlimited video bandwidth` },
+      {
+        text: `${formatStorageBytes(STARTER.storageBytes)} video storage and unlimited video bandwidth`,
+        note: EXTRA_STORAGE_NOTE
+      },
       { text: 'Custom branding and branded certificates' },
       { text: 'Learning path certificates' },
       { text: 'All quiz question types' },
@@ -120,7 +125,7 @@ export const CLOUD_PRICING_PLANS: CloudPricingPlan[] = [
       { text: `${formatCount(GROWTH.teamMembers)} team members` },
       { text: 'Custom domain with SSL' },
       { text: 'Remove ClassroomIO branding' },
-      { text: `${formatStorageBytes(GROWTH.storageBytes)} video storage` },
+      { text: `${formatStorageBytes(GROWTH.storageBytes)} video storage`, note: EXTRA_STORAGE_NOTE },
       { text: `API at ${formatRequestsPerMinute(GROWTH_API_REQUESTS_PER_MINUTE)}` },
       { text: 'Webhooks with a delivery log' },
       { text: 'Zapier integration' },
@@ -144,7 +149,7 @@ export const CLOUD_PRICING_PLANS: CloudPricingPlan[] = [
       { text: `${formatCount(SCALE.teamMembers)} team members` },
       { text: `${formatTokens(SCALE.aiTokens)} AI tokens a month` },
       { text: 'Advanced certification programmes' },
-      { text: `${formatStorageBytes(SCALE.storageBytes)} video storage` },
+      { text: `${formatStorageBytes(SCALE.storageBytes)} video storage`, note: EXTRA_STORAGE_NOTE },
       { text: `API at ${formatRequestsPerMinute(SCALE_API_REQUESTS_PER_MINUTE)}` },
       { text: `Up to ${formatCount(SCALE.academies)} organizations`, note: EXTRA_ORGANIZATION_NOTE },
       { text: 'Sandbox environment (coming soon)' },
