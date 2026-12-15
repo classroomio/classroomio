@@ -38,6 +38,8 @@ export type PlanChangeAccess =
   | { status: 'forbidden' }
   | { status: 'no-subscription' };
 
+export type AddonCheckoutKey = 'extra-organization' | 'extra-storage';
+
 export type AddonCheckoutAccess =
   | { status: 'allowed'; orgId: string; orgSlug: string; memberId: number }
   | { status: 'forbidden' }

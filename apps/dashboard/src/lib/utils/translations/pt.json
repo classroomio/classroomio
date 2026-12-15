@@ -4743,7 +4743,8 @@
       "limit_not_included": "Seu plano não inclui armazenamento de mídia. Faça upgrade para enviar vídeos e arquivos.",
       "limit_unlimited": "{used} usados",
       "limit_unlimited_hint": "Seu plano tem armazenamento ilimitado.",
-      "limit_see_plans": "Ver planos"
+      "limit_see_plans": "Ver planos",
+      "add_storage": "Adicionar {amount} por ${price}/mês"
     },
     "common": {
       "not_available": "N/D"
@@ -4850,7 +4851,9 @@
           "legacy_monthly": "Preço legado, cobrado mensalmente",
           "legacy_yearly": "Preço legado, cobrado anualmente",
           "custom": "Preço personalizado conforme seu contrato"
-        }
+        },
+        "add_storage": "Adicionar {amount} de armazenamento — ${price}/mês",
+        "add_storage_hint": "Precisa de mais espaço? O armazenamento extra é partilhado por todas as suas organizações, e cada {amount} é uma assinatura mensal própria."
       }
     },
     "integrations": {
@@ -9618,6 +9621,8 @@
       "aiTokens": "Os créditos de IA deste mês acabaram no seu plano.",
       "storageBytes": "Este arquivo não cabe no armazenamento do seu plano. Exclua mídias para liberar espaço ou mude para um plano com mais armazenamento.",
       "feature": "Isso não está incluído no seu plano atual."
-    }
+    },
+    "extra_storage_cta": "Adicionar {amount} de armazenamento",
+    "extra_storage_price": "Também pode adicionar armazenamento: cada {amount} extra custa ${price} por mês, faturado mensalmente."
   }
 }

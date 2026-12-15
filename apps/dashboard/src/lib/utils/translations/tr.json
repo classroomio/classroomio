@@ -1409,7 +1409,9 @@
           "legacy_monthly": "Eski fiyat, aylık faturalandırılır",
           "legacy_yearly": "Eski fiyat, yıllık faturalandırılır",
           "custom": "Sözleşmenize göre özel fiyat"
-        }
+        },
+        "add_storage": "{amount} depolama ekle — ${price}/ay",
+        "add_storage_hint": "Daha fazla alana mı ihtiyacınız var? Ek depolama tüm organizasyonlarınız arasında paylaşılır ve her {amount} ayrı bir aylık aboneliktir."
       }
     },
     "ai_credits": {
@@ -1629,7 +1631,8 @@
       "limit_not_included": "Planınız medya depolama alanı içermiyor. Video ve dosya yüklemek için planınızı yükseltin.",
       "limit_unlimited": "{used} kullanıldı",
       "limit_unlimited_hint": "Planınızda sınırsız depolama var.",
-      "limit_see_plans": "Planları gör"
+      "limit_see_plans": "Planları gör",
+      "add_storage": "${price}/ay karşılığında {amount} ekle"
     },
     "filters": {
       "search_placeholder": "Varlıklarda ara",
@@ -9618,6 +9621,8 @@
       "aiTokens": "Planınızdaki bu ayın yapay zeka kredileri tükendi.",
       "storageBytes": "Bu dosya planınızın depolama alanına sığmıyor. Yer açmak için medya silin ya da daha fazla depolama içeren bir plana geçin.",
       "feature": "Bu, mevcut planınıza dahil değildir."
-    }
+    },
+    "extra_storage_cta": "{amount} depolama ekle",
+    "extra_storage_price": "Depolama da ekleyebilirsiniz: her ek {amount} aylık ${price}, aylık faturalandırılır."
   }
 }

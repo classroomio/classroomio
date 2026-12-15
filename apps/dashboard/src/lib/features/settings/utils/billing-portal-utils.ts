@@ -1,10 +1,11 @@
 import { ROLE } from '@cio/utils/constants';
-import { getActiveOrgPlan, getPlanLimit, type OrgPlanLike } from '@cio/utils/plans';
-import type { AddonCheckoutAccess, BillingPortalAccess, PlanChangeAccess } from './types';
+import { canBuyExtraStorage, getActiveOrgPlan, getPlanLimit, type OrgPlanLike } from '@cio/utils/plans';
+import type { AddonCheckoutAccess, AddonCheckoutKey, BillingPortalAccess, PlanChangeAccess } from './types';
 
 type BillingPortalOrganization = {
   id: string;
   siteName?: string | null;
+  parentOrganizationId?: string | null;
   memberId?: number | null;
   roleId?: number | null;
   plans?: Array<
@@ -86,4 +87,42 @@ export function resolveAddonCheckoutAccess(
   }
 
   return { status: 'allowed', orgId: organization.id, orgSlug: organization.siteName, memberId: organization.memberId };
+}
+
+/**
+ * Decides whether the signed-in user may buy the extra-storage add-on for `orgId`: only admins of a primary
+ * organization whose active plan is Starter, Growth or Scale, because storage is pooled on the account's primary.
+ */
+export function resolveExtraStorageCheckoutAccess(
+  organizations: BillingPortalOrganization[],
+  orgId: string | null
+): AddonCheckoutAccess {
+  const organization = findAdminOrganization(organizations, orgId);
+  if (!organization) {
+    return { status: 'forbidden' };
+  }
+
+  const activePlan = getActiveOrgPlan(organization.plans);
+  const isPrimary = !organization.parentOrganizationId;
+  if (!isPrimary || !canBuyExtraStorage(activePlan?.planName) || !organization.siteName || !organization.memberId) {
+    return { status: 'not-eligible' };
+  }
+
+  return { status: 'allowed', orgId: organization.id, orgSlug: organization.siteName, memberId: organization.memberId };
+}
+
+/** Checkout URL for an add-on, returning the buyer to `returnTo` once Polar is done. */
+export function buildAddonCheckoutUrl(
+  addon: AddonCheckoutKey,
+  orgId: string,
+  returnTo: string,
+  origin: string
+): string {
+  const checkoutUrl = new URL('/api/polar/addon', origin);
+
+  checkoutUrl.searchParams.set('orgId', orgId);
+  checkoutUrl.searchParams.set('addon', addon);
+  checkoutUrl.searchParams.set('returnTo', returnTo);
+
+  return checkoutUrl.toString();
 }

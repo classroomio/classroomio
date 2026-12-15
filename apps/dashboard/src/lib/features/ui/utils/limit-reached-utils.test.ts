@@ -3,6 +3,7 @@ import { get } from 'svelte/store';
 
 import { limitReachedPrompt, closeLimitReachedPrompt } from '$lib/utils/store/limit-reached';
 import {
+  canOfferExtraStorage,
   getLimitPromptAction,
   getLimitReachedResource,
   isLimitReachedError,
@@ -51,6 +52,22 @@ describe('getLimitPromptAction', () => {
 
   it('sends the top plan to sales', () => {
     expect(getLimitPromptAction('students', 'SCALE')).toBe('contact_sales');
+  });
+});
+
+describe('canOfferExtraStorage', () => {
+  it('offers extra storage for the storage limit on Starter, Growth and Scale', () => {
+    for (const planName of ['STARTER', 'GROWTH', 'SCALE']) {
+      expect(canOfferExtraStorage('storageBytes', planName)).toBe(true);
+    }
+  });
+
+  it('never offers it for another limit or on Free, Early Adopter and Enterprise', () => {
+    expect(canOfferExtraStorage('students', 'GROWTH')).toBe(false);
+    expect(canOfferExtraStorage(null, 'GROWTH')).toBe(false);
+    for (const planName of ['BASIC', 'EARLY_ADOPTER', 'ENTERPRISE', null]) {
+      expect(canOfferExtraStorage('storageBytes', planName)).toBe(false);
+    }
   });
 });
 
