@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte';
   import { mergeProps } from 'bits-ui';
   import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
+  import LibraryBigIcon from '@lucide/svelte/icons/library-big';
   import * as Collapsible from '../../base/collapsible';
   import * as Tooltip from '../../base/tooltip';
   import { cn } from '../../tools';
@@ -119,6 +120,7 @@
                 <ChevronRightIcon
                   class="ui:size-3.5 ui:shrink-0 ui:text-muted-foreground ui:transition-transform ui:group-data-[state=open]/section:rotate-90"
                 />
+                <LibraryBigIcon class="ui:size-3.5 ui:shrink-0 ui:text-muted-foreground" />
                 <span class="ui:truncate ui:font-medium ui:uppercase ui:text-[11px] ui:text-muted-foreground">
                   {section.title}
                 </span>
@@ -138,13 +140,14 @@
                       {...mergeProps(
                         {
                           class: cn(
-                            'ui:block ui:w-full ui:min-w-0 ui:truncate ui:px-3 ui:font-medium ui:uppercase ui:text-[11px] ui:text-muted-foreground ui:transition-colors'
+                            'ui:flex ui:w-full ui:min-w-0 ui:items-center ui:gap-1.5 ui:px-3 ui:font-medium ui:uppercase ui:text-[11px] ui:text-muted-foreground ui:transition-colors'
                           )
                         },
                         props
                       )}
                     >
-                      {section.title}
+                      <LibraryBigIcon class="ui:size-3.5 ui:shrink-0" />
+                      <span class="ui:truncate">{section.title}</span>
                     </span>
                   {/snippet}
                 </Tooltip.Trigger>
