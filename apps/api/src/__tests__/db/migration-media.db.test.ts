@@ -11,8 +11,7 @@ import { createMigrationRun } from '@cio/db/queries/migration';
 import * as schema from '@cio/db/schema';
 import { ROLE } from '@cio/utils/constants';
 import type { TRemoteMediaDeps } from '@cio/core/services/assets/remote-media';
-import type { TMigrationArchive } from '@cio/core/services/migration/archive';
-import type { TMigrationRun } from '@cio/db/types';
+import type { TMigrationArchive, TPinnedUpload } from '@cio/core/services/migration/archive';
 
 import { zip } from '../fixtures/migration-archives';
 
@@ -142,12 +141,12 @@ describe('migration media copy (database)', () => {
     { sourceId: 'b-broken', type: 'image', media: { url: 'https://files.test/broken.png', kind: 'image' } }
   ];
 
-  /** Runs a package; with `analyzed`, the run carries the sha256 those bytes had at analysis. */
+  /** Runs a package; with `analyzed`, the run has an analyzed file whose saved sha256 is that of those bytes. */
   const runPackage = async (
     system: string,
     blocks: unknown[],
     organizationId = orgId,
-    openArchive?: (run: TMigrationRun) => Promise<TMigrationArchive>,
+    openArchive?: (upload: TPinnedUpload) => Promise<TMigrationArchive>,
     analyzed?: Buffer
   ) => {
     const created = await createMigrationRun({
@@ -156,12 +155,29 @@ describe('migration media copy (database)', () => {
       channel: 'public_api',
       sourceSystem: system,
       inputKind: analyzed ? 'package_file' : 'package_json',
-      status: 'QUEUED',
-      ...(analyzed && {
-        uploadStorageKey: `migrations/${organizationId}/${system}.upload`,
-        uploadSha256: createHash('sha256').update(analyzed).digest('hex')
-      })
+      status: 'QUEUED'
     });
+    if (analyzed) {
+      await db.insert(schema.migrationUpload).values({
+        organizationId,
+        runId: created.id,
+        position: 0,
+        fileName: 'notes.json',
+        byteSize: 1,
+        status: 'FAILED',
+        error: { code: 'UNSUPPORTED_FORMAT', message: 'Not a migration file' }
+      });
+      await db.insert(schema.migrationUpload).values({
+        organizationId,
+        runId: created.id,
+        position: 1,
+        fileName: 'export.zip',
+        byteSize: analyzed.length,
+        status: 'ANALYZED',
+        storageKey: `migrations/${organizationId}/${created.id}/copy.upload`,
+        sha256: createHash('sha256').update(analyzed).digest('hex')
+      });
+    }
     const pkg = { formatVersion: 1, source: { system }, courses: [course(blocks)], students: [], skipped: [] };
 
     return (await runMigration({
@@ -229,7 +245,7 @@ describe('migration media copy (database)', () => {
       };
     };
 
-    return { calls, openArchive: (run: TMigrationRun) => openMigrationUpload(run, download) };
+    return { calls, openArchive: (upload: TPinnedUpload) => openMigrationUpload(upload, download) };
   };
 
   const assetsOf = (organizationId: string) =>
@@ -521,6 +537,10 @@ describe('migration media copy (database)', () => {
 
       const unpinned = await runPackage(`unpinned-${runId}`, [block], orgId, openArchive);
       expect(unpinned).toMatchObject({ status: 'FAILED', error: { code: 'UPLOAD_NOT_ANALYZED' } });
+      expect(calls.downloaded).toBe(1);
+      await expect(openArchive({ storageKey: 'migrations/copy.upload', sha256: null })).rejects.toMatchObject({
+        code: 'UPLOAD_NOT_ANALYZED'
+      });
       expect(calls.downloaded).toBe(1);
 
       expect((await blocksBySource(orgId, `replaced-${runId}`)).size).toBe(0);

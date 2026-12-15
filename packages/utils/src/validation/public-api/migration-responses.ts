@@ -20,6 +20,33 @@ const ZSkippedItem = z.object({
   title: z.string().optional()
 });
 
+const ZFailedFile = z.object({
+  uploadId: z.string().uuid(),
+  fileName: z.string(),
+  code: z.string(),
+  message: z.string()
+});
+
+export const ZPublicApiMigrationFileResponse = z.object({
+  uploadId: z.string().uuid(),
+  fileName: z.string(),
+  byteSize: z.number(),
+  status: z.enum(['PENDING', 'ANALYZED', 'FAILED']),
+  format: z.enum(['json', 'zip', 'tar_gz']).nullable().describe('Read from the bytes, not the file name'),
+  sourceSystem: z.string().nullable(),
+  courseCount: z.number().nullable(),
+  error: z
+    .object({
+      code: z.string(),
+      message: z.string(),
+      issues: z
+        .array(z.object({ path: z.string(), message: z.string() }))
+        .optional()
+        .describe('Up to 50 problems found in a package file')
+    })
+    .nullable()
+});
+
 export const ZPublicApiMigrationPlanResponse = z.object({
   courses: z.array(
     z.object({
@@ -41,7 +68,11 @@ export const ZPublicApiMigrationPlanResponse = z.object({
     seatsAvailable: z.number().nullable().describe('Free seats today; null when the plan has no limit')
   }),
   warnings: z.array(z.string()),
-  skipped: z.array(ZSkippedItem)
+  skipped: z.array(ZSkippedItem),
+  failedFiles: z
+    .array(ZFailedFile)
+    .optional()
+    .describe('Uploaded files that could not be used; upload them again, fixed if needed, for a new migration')
 });
 
 const ZCourseOutcome = z.object({
@@ -100,7 +131,7 @@ export const ZPublicApiMigrationSummaryResponse = z.object({
   id: z.string().uuid(),
   sourceSystem: z
     .string()
-    .describe("From the package; 'upload' until an uploaded file is analyzed, and if its analysis fails"),
+    .describe("From the package; 'upload' while uploaded files are analyzed, and if no package was read from them"),
   channel: z.enum(['dashboard', 'public_api', 'mcp']),
   inputKind: z.enum(['package_json', 'package_file', 'moodle', 'common_cartridge']),
   status: z.enum(['ANALYZING', 'ANALYZED', 'QUEUED', 'RUNNING', 'SUCCEEDED', 'PARTIAL', 'FAILED', 'CANCELLED']),
@@ -121,20 +152,15 @@ export const ZPublicApiMigrationResponse = ZPublicApiMigrationSummaryResponse.ex
       courses: z.array(ZCourseOutcome),
       students: z.array(ZStagedStudent),
       warnings: z.array(z.string()),
-      skipped: z.array(ZSkippedItem)
+      skipped: z.array(ZSkippedItem),
+      failedFiles: z.array(ZFailedFile).optional()
     })
     .nullable()
     .describe('Set when the run has finished'),
-  error: z
-    .object({
-      code: z.string(),
-      message: z.string(),
-      issues: z
-        .array(z.object({ path: z.string(), message: z.string() }))
-        .optional()
-        .describe('Up to 50 problems found in an uploaded package file')
-    })
-    .nullable(),
+  error: z.object({ code: z.string(), message: z.string() }).nullable(),
+  files: z
+    .array(ZPublicApiMigrationFileResponse)
+    .describe('Uploaded files in import order; empty for a package in the body'),
   launch: ZLaunchReport.nullable().describe('The most recent finished launch')
 });
 
@@ -144,7 +170,7 @@ export const ZPublicApiMigrationQueuedResponse = z.object({
 });
 
 export const ZPublicApiMigrationUploadResponse = z.object({
-  uploadId: z.string().uuid().describe('Send it as uploadId to POST /migrations once the file is uploaded'),
+  uploadId: z.string().uuid().describe('Send it in uploadIds to POST /migrations once the file is uploaded'),
   uploadUrl: z.string().describe('PUT the file here with Content-Type application/octet-stream and its exact size')
 });
 

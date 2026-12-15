@@ -706,11 +706,15 @@ exports[`public API migration contract > ZPublicApiCreateMigration keeps its pub
       ],
       "type": "object",
     },
-    "uploadId": {
-      "description": "From POST /migrations/uploads, once the file is PUT to its uploadUrl; instead of package",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-      "type": "string",
+    "uploadIds": {
+      "description": "From POST /migrations/uploads, in import order, once each file is PUT; at most UPLOAD_MAX_MIGRATION_FILES (50 by default)",
+      "items": {
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+        "type": "string",
+      },
+      "minItems": 1,
+      "type": "array",
     },
   },
   "required": [
@@ -998,6 +1002,36 @@ exports[`public API migration contract > ZPublicApiMigrationPlanResponse keeps i
       },
       "type": "array",
     },
+    "failedFiles": {
+      "description": "Uploaded files that could not be used; upload them again, fixed if needed, for a new migration",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string",
+          },
+          "fileName": {
+            "type": "string",
+          },
+          "message": {
+            "type": "string",
+          },
+          "uploadId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string",
+          },
+        },
+        "required": [
+          "uploadId",
+          "fileName",
+          "code",
+          "message",
+        ],
+        "type": "object",
+      },
+      "type": "array",
+    },
     "skipped": {
       "items": {
         "additionalProperties": false,
@@ -1179,26 +1213,6 @@ exports[`public API migration contract > ZPublicApiMigrationResponse keeps its p
             "code": {
               "type": "string",
             },
-            "issues": {
-              "description": "Up to 50 problems found in an uploaded package file",
-              "items": {
-                "additionalProperties": false,
-                "properties": {
-                  "message": {
-                    "type": "string",
-                  },
-                  "path": {
-                    "type": "string",
-                  },
-                },
-                "required": [
-                  "path",
-                  "message",
-                ],
-                "type": "object",
-              },
-              "type": "array",
-            },
             "message": {
               "type": "string",
             },
@@ -1213,6 +1227,124 @@ exports[`public API migration contract > ZPublicApiMigrationResponse keeps its p
           "type": "null",
         },
       ],
+    },
+    "files": {
+      "description": "Uploaded files in import order; empty for a package in the body",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "byteSize": {
+            "type": "number",
+          },
+          "courseCount": {
+            "anyOf": [
+              {
+                "type": "number",
+              },
+              {
+                "type": "null",
+              },
+            ],
+          },
+          "error": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "code": {
+                    "type": "string",
+                  },
+                  "issues": {
+                    "description": "Up to 50 problems found in a package file",
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "message": {
+                          "type": "string",
+                        },
+                        "path": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "path",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                    "type": "array",
+                  },
+                  "message": {
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "code",
+                  "message",
+                ],
+                "type": "object",
+              },
+              {
+                "type": "null",
+              },
+            ],
+          },
+          "fileName": {
+            "type": "string",
+          },
+          "format": {
+            "anyOf": [
+              {
+                "enum": [
+                  "json",
+                  "zip",
+                  "tar_gz",
+                ],
+                "type": "string",
+              },
+              {
+                "type": "null",
+              },
+            ],
+            "description": "Read from the bytes, not the file name",
+          },
+          "sourceSystem": {
+            "anyOf": [
+              {
+                "type": "string",
+              },
+              {
+                "type": "null",
+              },
+            ],
+          },
+          "status": {
+            "enum": [
+              "PENDING",
+              "ANALYZED",
+              "FAILED",
+            ],
+            "type": "string",
+          },
+          "uploadId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string",
+          },
+        },
+        "required": [
+          "uploadId",
+          "fileName",
+          "byteSize",
+          "status",
+          "format",
+          "sourceSystem",
+          "courseCount",
+          "error",
+        ],
+        "type": "object",
+      },
+      "type": "array",
     },
     "finishedAt": {
       "anyOf": [
@@ -1499,6 +1631,36 @@ exports[`public API migration contract > ZPublicApiMigrationResponse keeps its p
               },
               "type": "array",
             },
+            "failedFiles": {
+              "description": "Uploaded files that could not be used; upload them again, fixed if needed, for a new migration",
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "code": {
+                    "type": "string",
+                  },
+                  "fileName": {
+                    "type": "string",
+                  },
+                  "message": {
+                    "type": "string",
+                  },
+                  "uploadId": {
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "uploadId",
+                  "fileName",
+                  "code",
+                  "message",
+                ],
+                "type": "object",
+              },
+              "type": "array",
+            },
             "skipped": {
               "items": {
                 "additionalProperties": false,
@@ -1719,6 +1881,35 @@ exports[`public API migration contract > ZPublicApiMigrationResponse keeps its p
               },
               "type": "array",
             },
+            "failedFiles": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "code": {
+                    "type": "string",
+                  },
+                  "fileName": {
+                    "type": "string",
+                  },
+                  "message": {
+                    "type": "string",
+                  },
+                  "uploadId": {
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "uploadId",
+                  "fileName",
+                  "code",
+                  "message",
+                ],
+                "type": "object",
+              },
+              "type": "array",
+            },
             "skipped": {
               "items": {
                 "additionalProperties": false,
@@ -1814,7 +2005,7 @@ exports[`public API migration contract > ZPublicApiMigrationResponse keeps its p
       "description": "Set when the run has finished",
     },
     "sourceSystem": {
-      "description": "From the package; 'upload' until an uploaded file is analyzed, and if its analysis fails",
+      "description": "From the package; 'upload' while uploaded files are analyzed, and if no package was read from them",
       "type": "string",
     },
     "startedAt": {
@@ -1858,6 +2049,7 @@ exports[`public API migration contract > ZPublicApiMigrationResponse keeps its p
     "plan",
     "report",
     "error",
+    "files",
     "launch",
   ],
   "type": "object",
@@ -1945,7 +2137,7 @@ exports[`public API migration contract > ZPublicApiMigrationSummaryResponse keep
       ],
     },
     "sourceSystem": {
-      "description": "From the package; 'upload' until an uploaded file is analyzed, and if its analysis fails",
+      "description": "From the package; 'upload' while uploaded files are analyzed, and if no package was read from them",
       "type": "string",
     },
     "startedAt": {
@@ -1996,7 +2188,7 @@ exports[`public API migration contract > ZPublicApiMigrationUploadResponse keeps
   "additionalProperties": false,
   "properties": {
     "uploadId": {
-      "description": "Send it as uploadId to POST /migrations once the file is uploaded",
+      "description": "Send it in uploadIds to POST /migrations once the file is uploaded",
       "format": "uuid",
       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
       "type": "string",

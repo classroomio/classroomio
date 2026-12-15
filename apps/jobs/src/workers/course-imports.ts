@@ -43,10 +43,8 @@ async function loadPackage(run: TMigrationRun): Promise<unknown> {
   }
 }
 
-async function downloadUpload(run: TMigrationRun) {
-  if (!run.uploadStorageKey) throw new UnrecoverableError('The run has no uploaded file');
-
-  const filePath = await downloadObjectToTempFile(getStorageConfig().bucketDocuments, run.uploadStorageKey, 'upload');
+async function download(key: string) {
+  const filePath = await downloadObjectToTempFile(getStorageConfig().bucketDocuments, key, 'upload');
 
   return { filePath, dispose: () => rm(filePath, { force: true }) };
 }
@@ -59,7 +57,7 @@ const worker = new Worker(
     switch (job.name) {
       case JOB_NAMES.courseImports.analyzeMigration: {
         const payload = ZMigrationRunPayload.parse(job.data);
-        const run = await analyzeMigrationUpload({ ...payload, downloadUpload });
+        const run = await analyzeMigrationUpload({ ...payload, download });
         log.info('course-imports-job-done', { bullmqJobId: job.id, runId: payload.runId, status: run?.status ?? null });
 
         return { status: run?.status ?? null };
@@ -69,7 +67,7 @@ const worker = new Worker(
         const run = await runMigration({
           ...payload,
           loadPackage,
-          openArchive: (run) => openMigrationUpload(run, downloadUpload)
+          openArchive: (upload) => openMigrationUpload(upload, download)
         });
         log.info('course-imports-job-done', { bullmqJobId: job.id, runId: payload.runId, status: run?.status ?? null });
 

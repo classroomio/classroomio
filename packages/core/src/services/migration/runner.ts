@@ -1,6 +1,11 @@
 import { db } from '@cio/db/drizzle';
 import { getJobStep, listJobStepsByRun, upsertJobStep } from '@cio/db/queries/jobs';
-import { getMigrationRun, logMigrationQueryFailure, updateMigrationRun } from '@cio/db/queries/migration';
+import {
+  getMigrationRun,
+  listMigrationRunUploads,
+  logMigrationQueryFailure,
+  updateMigrationRun
+} from '@cio/db/queries/migration';
 import { getOrganizationMembersByNormalizedEmails } from '@cio/db/queries/organization';
 import type { TMigrationRun, TMigrationRunStatus } from '@cio/db/types';
 import { ROLE } from '@cio/utils/constants';
@@ -9,7 +14,7 @@ import { ZMigrationConvertedPackage, type TMigrationConvertedPackage } from '@ci
 import { isOrgOnPaidPlan } from '../agent/usage';
 import { runSideEffects, type TJoinTransaction } from '../../utils/join-transaction';
 import type { TRemoteMediaDeps } from '../assets/remote-media';
-import { MigrationUploadRefused, type TMigrationArchive } from './archive';
+import { MigrationUploadRefused, type TMigrationArchive, type TPinnedUpload } from './archive';
 import { copyMigrationCourseMedia, MIGRATION_MEDIA_BUDGET_MS } from './media';
 import { writeMigrationCourse, type TMigrationFailedItem, type TMigrationItemCounts } from './write-course';
 
@@ -41,7 +46,11 @@ export type TMigrationRunReport = {
   students: TStagedStudent[];
   warnings: string[];
   skipped: TMigrationConvertedPackage['skipped'];
+  /** Uploaded files that analysis could not use. */
+  failedFiles?: TMigrationFailedFile[];
 };
+
+export type TMigrationFailedFile = { uploadId: string; fileName: string; code: string; message: string };
 
 export type TRunMigrationInput = {
   organizationId: string;
@@ -49,8 +58,8 @@ export type TRunMigrationInput = {
   loadPackage: (run: TMigrationRun) => Promise<unknown>;
   /** Tests replace DNS and the network; production uses the SSRF-guarded defaults. */
   mediaDeps?: TRemoteMediaDeps;
-  /** Opens the run's checked upload; called only when the package has files from it. */
-  openArchive?: (run: TMigrationRun) => Promise<TMigrationArchive>;
+  /** Opens the copy of an analyzed upload; called only when the package has files from it. */
+  openArchive?: (upload: TPinnedUpload) => Promise<TMigrationArchive>;
 };
 
 class MigrationCancelled extends Error {}
@@ -278,6 +287,19 @@ async function finish(run: TMigrationRun, status: TMigrationRunStatus, patch: Pa
   );
 }
 
+function failedFilesOf(run: TMigrationRun): TMigrationFailedFile[] {
+  return ((run.plan as { failedFiles?: TMigrationFailedFile[] } | null)?.failedFiles ?? []).map(
+    ({ uploadId, fileName, code, message }) => ({ uploadId, fileName, code, message })
+  );
+}
+
+/** Analysis gives each run one package, from its first analyzed file, so that file is the one opened. */
+async function openRunUpload(run: TMigrationRun, open: NonNullable<TRunMigrationInput['openArchive']>) {
+  const upload = (await listMigrationRunUploads(run.organizationId, run.id)).find((row) => row.status === 'ANALYZED');
+
+  return open(upload ?? { storageKey: null, sha256: null });
+}
+
 /**
  * Runs a queued migration: each course's remote media copied, then the course in its own transaction, students staged,
  * then the report. Each step is checkpointed in `job_step`, so a retried job skips what already committed.
@@ -311,7 +333,7 @@ export async function runMigration(input: TRunMigrationInput): Promise<TMigratio
   try {
     await assertNotCancelled(run.organizationId, run.id);
     await stageMedia(run, pkg);
-    if (input.openArchive && countMedia(pkg).archived > 0) archive = await input.openArchive(run);
+    if (input.openArchive && countMedia(pkg).archived > 0) archive = await openRunUpload(run, input.openArchive);
     const media = { deps: input.mediaDeps, archive };
 
     const actor = { profileId: run.createdByProfileId, isPaidPlan: await isOrgOnPaidPlan(run.organizationId) };
@@ -326,7 +348,13 @@ export async function runMigration(input: TRunMigrationInput): Promise<TMigratio
     );
     const students = await stageStudents(run, pkg, committed);
 
-    const report: TMigrationRunReport = { courses, students, warnings: [], skipped: pkg.skipped };
+    const report: TMigrationRunReport = {
+      courses,
+      students,
+      warnings: [],
+      skipped: pkg.skipped,
+      failedFiles: failedFilesOf(run)
+    };
 
     return finish(run, migrationRunStatus(courses, students), { report, counts: countsOf(report) });
   } catch (error) {
@@ -334,7 +362,13 @@ export async function runMigration(input: TRunMigrationInput): Promise<TMigratio
       return finish(run, 'FAILED', { error: { code: error.code, message: error.message } });
     }
     if (!(error instanceof MigrationCancelled)) throw error;
-    const report: TMigrationRunReport = { courses, students: [], warnings: [], skipped: pkg.skipped };
+    const report: TMigrationRunReport = {
+      courses,
+      students: [],
+      warnings: [],
+      skipped: pkg.skipped,
+      failedFiles: failedFilesOf(run)
+    };
 
     return finish(run, 'CANCELLED', { report, counts: countsOf(report) });
   } finally {
@@ -358,7 +392,8 @@ export async function finishExhaustedMigrationRun(organizationId: string, runId:
     courses,
     students: [],
     warnings: ['The run stopped after its retries ran out'],
-    skipped: []
+    skipped: [],
+    failedFiles: failedFilesOf(run)
   };
 
   return finish(run, landed ? 'PARTIAL' : 'FAILED', {

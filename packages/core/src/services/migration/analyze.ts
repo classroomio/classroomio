@@ -1,14 +1,31 @@
 import { readFile, stat } from 'node:fs/promises';
 
 import { PackageError } from '@cio/activity-packages';
-import { getMigrationRun, updateMigrationRun } from '@cio/db/queries/migration';
-import type { TMigrationRun } from '@cio/db/types';
-import { formatMigrationPackageIssues, ZMigrationPackage } from '@cio/utils/validation/migration';
+import { db } from '@cio/db/drizzle';
+import {
+  getMigrationRun,
+  listMigrationRunUploads,
+  updateMigrationRun,
+  updateMigrationUpload,
+  type TMigrationRunPatch,
+  type TMigrationUploadPatch
+} from '@cio/db/queries/migration';
+import type { TMigrationRun, TMigrationUpload } from '@cio/db/types';
+import {
+  formatMigrationPackageIssues,
+  ZMigrationPackage,
+  type TMigrationPackage
+} from '@cio/utils/validation/migration';
 
 import { isOrgOnPaidPlan } from '../agent/usage';
 import { getRemainingStudentSeats } from '../organization/student-capacity';
-import { detectMigrationFileFormat, MIGRATION_ARCHIVE_LIMITS, openMigrationArchive } from './archive';
-import { pinMigrationUpload, storeMigrationPackage } from './package-storage';
+import {
+  detectMigrationFileFormat,
+  MIGRATION_ARCHIVE_LIMITS,
+  openMigrationArchive,
+  type TMigrationFileFormat
+} from './archive';
+import { migrationUploadKey, pinMigrationUpload, storeMigrationPackage } from './package-storage';
 import { planMigration } from './plan';
 
 /** A package file is parsed in memory, so it has its own cap below the upload limit. */
@@ -17,8 +34,8 @@ export const MIGRATION_JSON_MAX_BYTES = 100 * 1024 * 1024;
 export type TAnalyzeMigrationInput = {
   organizationId: string;
   runId: string;
-  /** Downloads the run's upload to a temporary file the caller cleans up with `dispose`. */
-  downloadUpload: (run: TMigrationRun) => Promise<{ filePath: string; dispose: () => Promise<void> }>;
+  /** Downloads a stored object to a temporary file the caller cleans up with `dispose`. */
+  download: (key: string) => Promise<{ filePath: string; dispose: () => Promise<void> }>;
 };
 
 type TAnalysisError = { code: string; message: string; issues?: Array<{ path: string; message: string }> };
@@ -94,28 +111,28 @@ async function fail(run: TMigrationRun, error: TAnalysisError) {
   );
 }
 
-/**
- * Analyzes an uploaded file: the format is read from its bytes and a package file is validated, stored and planned.
- * Archives pass the safety checks before anything is extracted, then fail because no converter reads them yet.
- * The run ends ANALYZED, or FAILED with the reason.
- * A download or storage error is thrown so the job retries.
- */
-export async function analyzeMigrationUpload(input: TAnalyzeMigrationInput): Promise<TMigrationRun | null> {
-  const run = await getMigrationRun(input.organizationId, input.runId);
-  if (!run || run.status !== 'ANALYZING') return run;
-  if (run.cancelRequestedAt) {
-    return updateMigrationRun(
-      run.organizationId,
-      run.id,
-      { status: 'CANCELLED', finishedAt: new Date().toISOString() },
-      { from: ['ANALYZING'] }
-    );
-  }
-  if (!run.uploadStorageKey) return fail(run, { code: 'UPLOAD_MISSING', message: 'The run has no uploaded file' });
+async function cancel(run: TMigrationRun) {
+  return updateMigrationRun(
+    run.organizationId,
+    run.id,
+    { status: 'CANCELLED', finishedAt: new Date().toISOString() },
+    { from: ['ANALYZING'] }
+  );
+}
 
-  const file = await input.downloadUpload(run);
+type TFileOutcome = { upload: TMigrationUpload; patch: TMigrationUploadPatch; pkg?: TMigrationPackage };
+
+/** Checks one file; the run's first valid package is kept as a copy of its bytes where no upload link can write. */
+async function analyzeFile(
+  run: TMigrationRun,
+  upload: TMigrationUpload,
+  download: TAnalyzeMigrationInput['download'],
+  hasPackage: boolean
+): Promise<TFileOutcome> {
+  const file = await download(migrationUploadKey(run.organizationId, upload.id));
+  let format: TMigrationFileFormat | null = null;
   try {
-    const format = await detectMigrationFileFormat(file.filePath);
+    format = await detectMigrationFileFormat(file.filePath);
     if (!format) {
       throw new AnalysisFailed({
         code: 'UNSUPPORTED_FORMAT',
@@ -125,40 +142,102 @@ export async function analyzeMigrationUpload(input: TAnalyzeMigrationInput): Pro
     if (format !== 'json') await checkArchive(file.filePath, format);
 
     const pkg = await readPackage(file.filePath);
-    const sourceSystem = pkg.source.system;
+    if (hasPackage) {
+      throw new AnalysisFailed({
+        code: 'MERGE_NOT_SUPPORTED',
+        message: 'Only one package per migration can be imported for now; upload this file again for its own migration'
+      });
+    }
+    const pinned = await pinMigrationUpload(run.organizationId, run.id, file.filePath);
+
+    return {
+      upload,
+      pkg,
+      patch: {
+        status: 'ANALYZED',
+        format,
+        storageKey: pinned.key,
+        sha256: pinned.sha256,
+        sourceSystem: pkg.source.system,
+        courseCount: pkg.courses.length,
+        error: null
+      }
+    };
+  } catch (error) {
+    if (error instanceof AnalysisFailed) return { upload, patch: { status: 'FAILED', format, error: error.error } };
+    throw error;
+  } finally {
+    await file.dispose();
+  }
+}
+
+/**
+ * Analyzes a run's uploaded files in order: each file's format is read from its bytes, archives pass the safety
+ * checks before anything is extracted (then fail, as no converter reads them yet), and a package file is validated.
+ * The run is ANALYZED when a file gives a package, with the files that failed listed in its plan; FAILED when none
+ * does. A download or storage error is thrown so the job retries.
+ */
+export async function analyzeMigrationUpload(input: TAnalyzeMigrationInput): Promise<TMigrationRun | null> {
+  const run = await getMigrationRun(input.organizationId, input.runId);
+  if (!run || run.status !== 'ANALYZING') return run;
+  if (run.cancelRequestedAt) return cancel(run);
+
+  const uploads = await listMigrationRunUploads(run.organizationId, run.id);
+  if (uploads.length === 0) return fail(run, { code: 'UPLOAD_MISSING', message: 'The run has no uploaded file' });
+
+  const outcomes: TFileOutcome[] = [];
+  for (const upload of uploads) {
+    const current = await getMigrationRun(run.organizationId, run.id);
+    if (!current || current.status !== 'ANALYZING') return current;
+    if (current.cancelRequestedAt) return cancel(current);
+    outcomes.push(
+      await analyzeFile(
+        run,
+        upload,
+        input.download,
+        outcomes.some((outcome) => outcome.pkg)
+      )
+    );
+  }
+
+  const pkg = outcomes.find((outcome) => outcome.pkg)?.pkg;
+  const failedFiles = outcomes
+    .filter((outcome) => outcome.patch.status === 'FAILED')
+    .map(({ upload, patch }) => ({ uploadId: upload.id, fileName: upload.fileName, ...patch.error! }));
+
+  let runPatch: TMigrationRunPatch;
+  if (pkg) {
     const [isPaidPlan, remainingSeats] = await Promise.all([
       isOrgOnPaidPlan(run.organizationId),
       getRemainingStudentSeats(run.organizationId)
     ]);
     const plan = await planMigration({
       organizationId: run.organizationId,
-      sourceSystem,
+      sourceSystem: pkg.source.system,
       isPaidPlan,
       remainingSeats,
       package: pkg
     });
     const packageStorageKey = await storeMigrationPackage(run.organizationId, run.id, pkg);
-    const pinned = await pinMigrationUpload(run.organizationId, run.id, file.filePath);
-
-    return await updateMigrationRun(
-      run.organizationId,
-      run.id,
-      {
-        status: 'ANALYZED',
-        sourceSystem,
-        packageStorageKey,
-        plan,
-        uploadStorageKey: pinned.key,
-        uploadSha256: pinned.sha256
-      },
-      { from: ['ANALYZING'] }
-    );
-  } catch (error) {
-    if (error instanceof AnalysisFailed) return fail(run, error.error);
-    throw error;
-  } finally {
-    await file.dispose();
+    runPatch = {
+      status: 'ANALYZED',
+      sourceSystem: pkg.source.system,
+      packageStorageKey,
+      plan: { ...plan, failedFiles }
+    };
+  } else {
+    runPatch = {
+      status: 'FAILED',
+      finishedAt: new Date().toISOString(),
+      error: { code: 'NO_FILE_ANALYZED', message: 'None of the files could be analyzed; each file lists its reason' }
+    };
   }
+
+  return db.transaction(async (tx) => {
+    for (const { upload, patch } of outcomes) await updateMigrationUpload(run.organizationId, upload.id, patch, tx);
+
+    return updateMigrationRun(run.organizationId, run.id, runPatch, { from: ['ANALYZING'] }, tx);
+  });
 }
 
 /** Called when the analysis job has used all its retries. */

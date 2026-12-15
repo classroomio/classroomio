@@ -7,18 +7,23 @@ import { migrationUploadKey, storeMigrationPackage } from '@cio/core/services/mi
 import { planMigration } from '@cio/core/services/migration/plan';
 import { hashMigrationContent } from '@cio/core/services/migration/write-course';
 import { generateUploadPresignedUrl, headS3ObjectSize } from '@cio/core/utils/s3';
+import { db } from '@cio/db/drizzle';
 import {
+  claimMigrationUploads,
   countMigrationRuns,
   createMigrationRun,
+  createMigrationUpload,
   getMigrationRun,
   getMigrationRunByIdempotencyKey,
+  getMigrationUploads,
+  listMigrationRunUploads,
   listMigrationRuns,
   listMigrationSourceMaps,
   requestMigrationRunCancel,
   updateMigrationRun
 } from '@cio/db/queries/migration';
 import { OperationalQueryError } from '@cio/db/queries/query-errors';
-import type { TMigrationRun } from '@cio/db/types';
+import type { TMigrationRun, TMigrationUpload } from '@cio/db/types';
 import { enqueueMigrationAnalysis, enqueueMigrationLaunch, enqueueMigrationRun } from '@cio/jobs';
 import type { TMigrationPackage } from '@cio/utils/validation/migration';
 import type {
@@ -38,7 +43,7 @@ const CANCELLABLE_STATUSES = ['ANALYZING', 'ANALYZED', 'QUEUED', 'RUNNING'];
 const LAUNCHABLE_STATUSES = ['SUCCEEDED', 'PARTIAL', 'CANCELLED'] as const;
 const RELAUNCHABLE = ['NOT_LAUNCHED', 'SUCCEEDED', 'PARTIAL', 'FAILED'] as const;
 const UPLOAD_CONTENT_TYPE = 'application/octet-stream';
-/** An uploaded file's run holds this source system until analysis reads the real one from the package. */
+/** A run of uploaded files holds this source system until analysis reads the real one from a package. */
 const UPLOAD_SOURCE_SYSTEM = 'upload';
 
 function assertUploadSize(size: number, field: string) {
@@ -78,8 +83,22 @@ function toSummary(run: TMigrationRun) {
   };
 }
 
-function toDetail(run: TMigrationRun) {
+function toFile(upload: TMigrationUpload) {
+  return {
+    uploadId: upload.id,
+    fileName: upload.fileName,
+    byteSize: upload.byteSize,
+    status: upload.status,
+    format: upload.format,
+    sourceSystem: upload.sourceSystem,
+    courseCount: upload.courseCount,
+    error: upload.error
+  };
+}
+
+async function toDetail(run: TMigrationRun) {
   const { launch = null, ...report } = (run.report ?? {}) as Record<string, unknown> & { launch?: unknown };
+  const files = await listMigrationRunUploads(run.organizationId, run.id);
 
   return {
     ...toSummary(run),
@@ -87,6 +106,7 @@ function toDetail(run: TMigrationRun) {
     plan: run.plan,
     report: run.report ? report : null,
     error: run.error,
+    files: files.map(toFile),
     launch
   };
 }
@@ -134,6 +154,12 @@ export async function createMigrationUploadService(
   assertUploadSize(body.fileSize, 'fileSize');
 
   const uploadId = randomUUID();
+  await createMigrationUpload({
+    id: uploadId,
+    organizationId: orgId,
+    fileName: body.fileName,
+    byteSize: body.fileSize
+  });
   const uploadUrl = await generateUploadPresignedUrl(
     migrationUploadKey(orgId, uploadId),
     getStorageConfig().bucketDocuments,
@@ -148,10 +174,19 @@ async function insertRun(
   orgId: string,
   idempotencyKey: string | undefined,
   packageHash: string,
-  values: Omit<Parameters<typeof createMigrationRun>[0], 'organizationId' | 'idempotencyKey' | 'packageHash'>
+  values: Omit<Parameters<typeof createMigrationRun>[0], 'organizationId' | 'idempotencyKey' | 'packageHash'> & {
+    id: string;
+  },
+  uploadIds: string[] = []
 ) {
   try {
-    await createMigrationRun({ ...values, organizationId: orgId, idempotencyKey: idempotencyKey ?? null, packageHash });
+    await db.transaction(async (tx) => {
+      await createMigrationRun(
+        { ...values, organizationId: orgId, idempotencyKey: idempotencyKey ?? null, packageHash },
+        tx
+      );
+      if (uploadIds.length) await claimMigrationUploads(orgId, values.id, uploadIds, tx);
+    });
     return null;
   } catch (error) {
     const appError = toAppError(error);
@@ -163,41 +198,83 @@ async function insertRun(
   }
 }
 
-/** Creates an ANALYZING run for an uploaded file and queues its analysis. */
-async function createFromUpload(
+/** Creates an ANALYZING run for uploaded files of the organization, in order, and queues their analysis. */
+async function createFromUploads(
   orgId: string,
   actorId: string,
   channel: 'public_api' | 'mcp',
-  uploadId: string,
+  uploadIds: string[],
   idempotencyKey: string | undefined
 ) {
-  const packageHash = hashMigrationContent({ uploadId });
+  const packageHash = hashMigrationContent({ uploadIds });
   if (idempotencyKey) {
     const existing = await getMigrationRunByIdempotencyKey(orgId, idempotencyKey);
     if (existing) return replay(existing, packageHash);
   }
 
-  const uploadStorageKey = migrationUploadKey(orgId, uploadId);
-  const size = await headS3ObjectSize(getStorageConfig().bucketDocuments, uploadStorageKey);
-  if (size === null) throw new AppError('No uploaded file with this id', ErrorCodes.NOT_FOUND, 404, 'uploadId');
-  assertUploadSize(size, 'uploadId');
+  const { migrationFiles, migrationRunBytes, migrationRunMb } = getUploadLimits();
+  if (uploadIds.length > migrationFiles) {
+    throw new AppError(
+      `A migration can have at most ${migrationFiles} files; split them into several migrations`,
+      ErrorCodes.VALIDATION_ERROR,
+      400,
+      'uploadIds'
+    );
+  }
+
+  const uploads = new Map((await getMigrationUploads(orgId, uploadIds)).map((upload) => [upload.id, upload]));
+  for (const id of uploadIds) {
+    const upload = uploads.get(id);
+    if (!upload) throw new AppError(`No uploaded file with id ${id}`, ErrorCodes.NOT_FOUND, 404, 'uploadIds');
+    if (upload.runId) {
+      throw new AppError(
+        `${upload.fileName} was already used by another migration; upload it again`,
+        ErrorCodes.CONFLICT,
+        409,
+        'uploadIds'
+      );
+    }
+  }
+  const sizes = await Promise.all(
+    uploadIds.map((id) => headS3ObjectSize(getStorageConfig().bucketDocuments, migrationUploadKey(orgId, id)))
+  );
+  sizes.forEach((size, index) => {
+    if (size === null) {
+      const { fileName } = uploads.get(uploadIds[index]!)!;
+      throw new AppError(`${fileName} has not been uploaded yet`, ErrorCodes.NOT_FOUND, 404, 'uploadIds');
+    }
+    assertUploadSize(size, 'uploadIds');
+  });
+  if (sizes.reduce<number>((total, size) => total + size!, 0) > migrationRunBytes) {
+    throw new AppError(
+      `The files add up to more than ${migrationRunMb} MB; split them into several migrations`,
+      ErrorCodes.PAYLOAD_TOO_LARGE,
+      413,
+      'uploadIds'
+    );
+  }
 
   const runId = randomUUID();
-  const replayed = await insertRun(orgId, idempotencyKey, packageHash, {
-    id: runId,
-    createdByProfileId: actorId,
-    channel,
-    sourceSystem: UPLOAD_SOURCE_SYSTEM,
-    inputKind: 'package_file',
-    status: 'ANALYZING',
-    uploadStorageKey
-  }).catch((error) => {
+  const replayed = await insertRun(
+    orgId,
+    idempotencyKey,
+    packageHash,
+    {
+      id: runId,
+      createdByProfileId: actorId,
+      channel,
+      sourceSystem: UPLOAD_SOURCE_SYSTEM,
+      inputKind: 'package_file',
+      status: 'ANALYZING'
+    },
+    uploadIds
+  ).catch((error) => {
     if (error instanceof AppError && error.code === ErrorCodes.MIGRATION_RUN_ACTIVE) {
       throw new AppError(
-        'Another uploaded file is still being analyzed; try again once it finishes',
+        'Other uploaded files are still being analyzed; try again once they finish',
         ErrorCodes.MIGRATION_RUN_ACTIVE,
         409,
-        'uploadId'
+        'uploadIds'
       );
     }
     throw error;
@@ -213,11 +290,11 @@ async function createFromUpload(
       {
         status: 'FAILED',
         finishedAt: new Date().toISOString(),
-        error: { code: 'START_FAILED', message: 'The file could not be analyzed; post it again with a new key' }
+        error: { code: 'START_FAILED', message: 'The files could not be analyzed; upload them again' }
       },
       { from: ['ANALYZING'] }
     );
-    throw new AppError('The migration could not be started; try again', ErrorCodes.INTERNAL_ERROR, 503);
+    throw new AppError('The migration could not be started; upload the files again', ErrorCodes.INTERNAL_ERROR, 503);
   }
 
   return { created: true, migration: { migrationId: runId, status: 'ANALYZING' as const } };
@@ -248,10 +325,10 @@ export async function createMigrationService(
     );
   }
 
-  if (payload.uploadId) {
+  if (payload.uploadIds) {
     return {
       dryRun: false as const,
-      ...(await createFromUpload(orgId, actorId, channel, payload.uploadId, idempotencyKey))
+      ...(await createFromUploads(orgId, actorId, channel, payload.uploadIds, idempotencyKey))
     };
   }
 
@@ -396,12 +473,15 @@ export async function startMigrationService(orgId: string, actorId: string | nul
       {
         status: 'FAILED',
         finishedAt: new Date().toISOString(),
-        error: { code: 'START_FAILED', message: 'The run could not be started; post the upload again with a new key' }
+        error: {
+          code: 'START_FAILED',
+          message: 'The run could not be started; upload the files again for a new migration'
+        }
       },
       { from: ['QUEUED'] }
     );
     throw new AppError(
-      'The run could not be started; post the upload again with a new key',
+      'The run could not be started; upload the files again for a new migration',
       ErrorCodes.INTERNAL_ERROR,
       503
     );

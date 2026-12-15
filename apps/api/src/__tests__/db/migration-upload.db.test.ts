@@ -7,9 +7,15 @@ import type { Context, Next } from 'hono';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { db } from '@cio/db/drizzle';
-import { getMigrationRun } from '@cio/db/queries/migration';
+import {
+  claimMigrationUploads,
+  getMigrationRun,
+  getMigrationUploads,
+  listMigrationRunUploads
+} from '@cio/db/queries/migration';
 import * as schema from '@cio/db/schema';
 import { ROLE } from '@cio/utils/constants';
+import { resolveUploadLimits } from '@cio/utils/config/upload-limits';
 
 import { zip } from '../fixtures/migration-archives';
 
@@ -18,7 +24,8 @@ const state = vi.hoisted(() => ({
   objects: new Map<string, Buffer>(),
   presigned: [] as Array<{ key: string; bucket: string; contentType: string; contentLength?: number }>,
   analyses: [] as Array<{ organizationId: string; runId: string }>,
-  runs: [] as Array<{ organizationId: string; runId: string }>
+  runs: [] as Array<{ organizationId: string; runId: string }>,
+  limitEnv: {} as Record<string, string>
 }));
 
 vi.mock('@api/middlewares/automation-key-or-oauth', () => ({
@@ -40,6 +47,11 @@ vi.mock('@api/middlewares/rate-limiter', async (importOriginal) => ({
   createRateLimiter: () => async (_c: Context, next: Next) => next(),
   createAuthenticationFailureRateLimiter: () => async (_c: Context, next: Next) => next()
 }));
+vi.mock('@cio/core/config/upload-limits', async () => {
+  const { resolveUploadLimits } = await import('@cio/utils/config/upload-limits');
+
+  return { getUploadLimits: () => resolveUploadLimits(state.limitEnv) };
+});
 vi.mock('@cio/core/config/storage', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   getStorageConfig: () => ({ bucketDocuments: 'private-documents' })
@@ -144,22 +156,33 @@ describe('migration uploads (database)', () => {
     return data.uploadId as string;
   };
 
-  const downloadUpload = async (run: { uploadStorageKey: string | null }) => {
+  const download = async (key: string) => {
     const filePath = join(dir, randomUUID());
-    await writeFile(filePath, state.objects.get(`private-documents/${run.uploadStorageKey}`)!);
+    await writeFile(filePath, state.objects.get(`private-documents/${key}`)!);
 
     return { filePath, dispose: () => rm(filePath, { force: true }) };
   };
 
-  const createRun = async (uploadId: string, extra: Record<string, unknown> = {}) => {
-    const response = await post('/migrations', { uploadId, ...extra });
+  const createRun = async (uploads: string | string[], extra: Record<string, unknown> = {}) => {
+    const response = await post('/migrations', { uploadIds: ([] as string[]).concat(uploads), ...extra });
     expect(response.status).toBe(202);
 
     return (await json(response)).data.migrationId as string;
   };
 
   const analyze = (runId: string, organizationId = orgId) =>
-    analyzeMigrationUpload({ organizationId, runId, downloadUpload });
+    analyzeMigrationUpload({ organizationId, runId, download });
+
+  const detail = async (runId: string) => (await json(await app.request(`/public-api/v1/migrations/${runId}`))).data;
+
+  /** Analyzes a one-file run that cannot be used and returns that file as GET shows it. */
+  const analyzeFailedFile = async (runId: string, code: string) => {
+    expect(await analyze(runId)).toMatchObject({ status: 'FAILED', error: { code: 'NO_FILE_ANALYZED' } });
+    const { files } = await detail(runId);
+    expect(files.map((file: any) => [file.status, file.error?.code])).toEqual([['FAILED', code]]);
+
+    return files[0];
+  };
 
   const createProfile = async (label: string) => {
     const id = randomUUID();
@@ -206,6 +229,7 @@ describe('migration uploads (database)', () => {
     state.presigned.length = 0;
     state.analyses.length = 0;
     state.runs.length = 0;
+    state.limitEnv = {};
   });
 
   afterAll(async () => {
@@ -256,6 +280,9 @@ describe('migration uploads (database)', () => {
       }
     ]);
     expect(data.uploadUrl).toContain(data.uploadId);
+    expect(await getMigrationUploads(orgId, [data.uploadId])).toMatchObject([
+      { fileName: 'Course Export.IMSCC', byteSize: 1234, status: 'RESERVED', runId: null }
+    ]);
 
     expect((await post('/migrations/uploads', { fileName: 'course.zip', fileSize: 10 })).status).toBe(400);
     const tooBig = await post('/migrations/uploads', { fileName: 'site.mbz', fileSize: 500 * 1024 * 1024 + 1 });
@@ -287,6 +314,16 @@ describe('migration uploads (database)', () => {
     expect(analyzed).toMatchObject({ status: 'ANALYZED', sourceSystem: system });
     expect((analyzed!.plan as any).courses[0]).toMatchObject({ action: 'create', counts: { created: 13 } });
     expect(analyzed!.packageStorageKey).toMatch(new RegExp(`^migrations/${orgId}/${runId}/`));
+    expect((await detail(runId)).files).toEqual([
+      expect.objectContaining({
+        fileName: 'export.json',
+        status: 'ANALYZED',
+        format: 'json',
+        sourceSystem: system,
+        courseCount: 1,
+        error: null
+      })
+    ]);
     expect(state.runs).toEqual([]);
 
     const started = await post(`/migrations/${runId}/start`, {});
@@ -313,17 +350,20 @@ describe('migration uploads (database)', () => {
     const uploadId = await upload(bytes);
     const runId = await createRun(uploadId);
     const uploadKey = `migrations/${orgId}/uploads/${uploadId}`;
-    expect((await getMigrationRun(orgId, runId))!.uploadStorageKey).toBe(uploadKey);
+    expect(await listMigrationRunUploads(orgId, runId)).toMatchObject([
+      { id: uploadId, status: 'PENDING', storageKey: null, sha256: null }
+    ]);
 
-    const analyzed = (await analyze(runId))!;
-    expect(analyzed.status).toBe('ANALYZED');
-    expect(analyzed.uploadStorageKey).toMatch(new RegExp(`^migrations/${orgId}/${runId}/[0-9a-f-]{36}\\.upload$`));
-    expect(analyzed.uploadSha256).toBe(createHash('sha256').update(bytes).digest('hex'));
-    expect(state.objects.get(`private-documents/${analyzed.uploadStorageKey}`)).toEqual(bytes);
+    expect((await analyze(runId))!.status).toBe('ANALYZED');
+    const [file] = await listMigrationRunUploads(orgId, runId);
+    expect(file!.storageKey).toMatch(new RegExp(`^migrations/${orgId}/${runId}/[0-9a-f-]{36}\\.upload$`));
+    expect(file!.sha256).toBe(createHash('sha256').update(bytes).digest('hex'));
+    expect(state.objects.get(`private-documents/${file!.storageKey}`)).toEqual(bytes);
     expect(state.presigned.map((signed) => signed.key)).toEqual([uploadKey]);
+    expect(Object.keys((await detail(runId)).files[0])).not.toEqual(expect.arrayContaining(['storageKey']));
 
     state.objects.set(`private-documents/${uploadKey}`, Buffer.from('replaced'));
-    expect(state.objects.get(`private-documents/${analyzed.uploadStorageKey}`)).toEqual(bytes);
+    expect(state.objects.get(`private-documents/${file!.storageKey}`)).toEqual(bytes);
   });
 
   it('starts only an ANALYZED run that is not being cancelled', async () => {
@@ -369,22 +409,22 @@ describe('migration uploads (database)', () => {
     const zipAsJson = await createRun(
       await upload(zip([{ name: 'imsmanifest.xml', data: Buffer.from('<manifest/>') }]), 'export.json')
     );
-    expect(await analyze(zipAsJson)).toMatchObject({ status: 'FAILED', error: { code: 'UNSUPPORTED_FORMAT' } });
+    expect(await analyzeFailedFile(zipAsJson, 'UNSUPPORTED_FORMAT')).toMatchObject({ format: 'zip' });
 
     const html = await createRun(await upload('<html>a web page</html>', 'export.json'));
-    expect(await analyze(html)).toMatchObject({ status: 'FAILED', error: { code: 'UNSUPPORTED_FORMAT' } });
+    expect(await analyzeFailedFile(html, 'UNSUPPORTED_FORMAT')).toMatchObject({ format: null });
   });
 
   it('fails an unsafe archive before extracting anything', async () => {
     const bomb = await createRun(
       await upload(zip([{ name: 'big.xml', data: Buffer.alloc(5 * 1024 * 1024), deflate: true }]), 'export.imscc')
     );
-    expect(await analyze(bomb)).toMatchObject({ status: 'FAILED', error: { code: 'UNSAFE_ARCHIVE' } });
+    await analyzeFailedFile(bomb, 'UNSAFE_ARCHIVE');
 
     const traversal = await createRun(
       await upload(zip([{ name: '../outside.xml', data: Buffer.from('x') }]), 'export.imscc')
     );
-    expect(await analyze(traversal)).toMatchObject({ status: 'FAILED', error: { code: 'UNSAFE_ARCHIVE' } });
+    await analyzeFailedFile(traversal, 'UNSAFE_ARCHIVE');
   });
 
   it('fails an invalid package file with the problems it found, including archive paths', async () => {
@@ -394,14 +434,13 @@ describe('migration uploads (database)', () => {
     ];
     const runId = await createRun(await upload(JSON.stringify(bad)));
 
-    const failed = await analyze(runId);
-    expect(failed).toMatchObject({ status: 'FAILED', error: { code: 'INVALID_PACKAGE' } });
-    expect((failed!.error as any).issues.map((issue: { path: string }) => issue.path)).toContain(
+    const failed = await analyzeFailedFile(runId, 'INVALID_PACKAGE');
+    expect(failed.error.issues.map((issue: { path: string }) => issue.path)).toContain(
       'courses[0].lessons[0].blocks[0].media'
     );
 
     const notJson = await createRun(await upload('{"formatVersion": 1,'));
-    expect(await analyze(notJson)).toMatchObject({ status: 'FAILED', error: { code: 'INVALID_PACKAGE' } });
+    await analyzeFailedFile(notJson, 'INVALID_PACKAGE');
   });
 
   it('only uses uploads of the caller organization', async () => {
@@ -410,9 +449,14 @@ describe('migration uploads (database)', () => {
     const theirRun = await createRun(theirs);
 
     state.auth.orgId = orgId;
-    const response = await post('/migrations', { uploadId: theirs });
+    const response = await post('/migrations', { uploadIds: [theirs] });
     expect(response.status).toBe(404);
     expect((await json(response)).code).toBe('NOT_FOUND');
+    const mine = await upload(JSON.stringify(pkg(`mine-${suffix}`)));
+    expect((await post('/migrations', { uploadIds: [mine, theirs] })).status).toBe(404);
+    expect(await getMigrationUploads(orgId, [mine, theirs])).toMatchObject([
+      { id: mine, status: 'RESERVED', runId: null }
+    ]);
     expect((await post(`/migrations/${theirRun}/start`, {})).status).toBe(404);
     expect(await analyze(theirRun)).toBeNull();
     expect((await getMigrationRun(otherOrgId, theirRun))?.status).toBe('ANALYZING');
@@ -426,7 +470,7 @@ describe('migration uploads (database)', () => {
     expect(state.analyses).toHaveLength(1);
 
     const other = await upload(JSON.stringify(pkg(`idem-other-${suffix}`)));
-    const reused = await post('/migrations', { uploadId: other, idempotencyKey: key });
+    const reused = await post('/migrations', { uploadIds: [other], idempotencyKey: key });
     expect(reused.status).toBe(409);
     expect((await json(reused)).code).toBe('IDEMPOTENCY_KEY_REUSED');
     await analyze(first);
@@ -435,27 +479,128 @@ describe('migration uploads (database)', () => {
   it('analyzes one uploaded file at a time per organization', async () => {
     const first = await createRun(await upload(JSON.stringify(pkg(`one-${suffix}`))));
 
-    const second = await post('/migrations', { uploadId: await upload(JSON.stringify(pkg(`two-${suffix}`))) });
+    const waiting = await upload(JSON.stringify(pkg(`two-${suffix}`)));
+    const second = await post('/migrations', { uploadIds: [waiting] });
     expect(second.status).toBe(409);
     expect(await json(second)).toMatchObject({
       code: 'MIGRATION_RUN_ACTIVE',
       error: expect.stringContaining('still being analyzed')
     });
+    expect(await getMigrationUploads(orgId, [waiting])).toMatchObject([{ status: 'RESERVED', runId: null }]);
 
     await analyze(first);
-    expect((await post('/migrations', { uploadId: await upload(JSON.stringify(pkg(`two-${suffix}`))) })).status).toBe(
-      202
-    );
+    expect(
+      (await post('/migrations', { uploadIds: [await upload(JSON.stringify(pkg(`two-${suffix}`)))] })).status
+    ).toBe(202);
     await finishExhaustedMigrationAnalysis(orgId, state.analyses.at(-1)!.runId);
   });
 
-  it('takes exactly one of package and uploadId, and no dryRun for an upload', async () => {
+  it('takes exactly one of package and uploadIds, each file once, and no dryRun for uploads', async () => {
     const uploadId = await upload(JSON.stringify(pkg(`body-${suffix}`)));
 
-    expect((await post('/migrations', { package: pkg(`body-${suffix}`), uploadId })).status).toBe(400);
+    expect((await post('/migrations', { package: pkg(`body-${suffix}`), uploadIds: [uploadId] })).status).toBe(400);
     expect((await post('/migrations', {})).status).toBe(400);
-    expect((await post('/migrations', { uploadId, dryRun: true })).status).toBe(400);
+    expect((await post('/migrations', { uploadIds: [] })).status).toBe(400);
+    expect((await post('/migrations', { uploadIds: [uploadId, uploadId] })).status).toBe(400);
+    expect((await post('/migrations', { uploadIds: [uploadId], dryRun: true })).status).toBe(400);
     expect(state.analyses).toEqual([]);
+  });
+
+  it('analyzes several files in order, imports the package and lists the files it could not use', async () => {
+    const system = `several-${suffix}`;
+    const ids = [
+      await upload('<html>not an export</html>', 'notes.json'),
+      await upload(JSON.stringify(pkg(system)), 'first.json'),
+      await upload(zip([{ name: '../outside.xml', data: Buffer.from('x') }]), 'unsafe.imscc'),
+      await upload(JSON.stringify(pkg(`second-${suffix}`)), 'second.json')
+    ];
+    const runId = await createRun(ids);
+    expect((await listMigrationRunUploads(orgId, runId)).map((file) => file.id)).toEqual(ids);
+
+    expect(await analyze(runId)).toMatchObject({ status: 'ANALYZED', sourceSystem: system });
+    const { files, plan } = await detail(runId);
+    expect(files.map((file: any) => [file.fileName, file.status, file.error?.code ?? null])).toEqual([
+      ['notes.json', 'FAILED', 'UNSUPPORTED_FORMAT'],
+      ['first.json', 'ANALYZED', null],
+      ['unsafe.imscc', 'FAILED', 'UNSAFE_ARCHIVE'],
+      ['second.json', 'FAILED', 'MERGE_NOT_SUPPORTED']
+    ]);
+    const failedFiles = plan.failedFiles.map((file: any) => [file.uploadId, file.fileName, file.code]);
+    expect(failedFiles).toEqual([
+      [ids[0], 'notes.json', 'UNSUPPORTED_FORMAT'],
+      [ids[2], 'unsafe.imscc', 'UNSAFE_ARCHIVE'],
+      [ids[3], 'second.json', 'MERGE_NOT_SUPPORTED']
+    ]);
+    expect(plan.courses).toHaveLength(1);
+
+    expect((await post(`/migrations/${runId}/start`, {})).status).toBe(202);
+    const finished = await runMigration({
+      organizationId: orgId,
+      runId,
+      loadPackage: async (run) =>
+        JSON.parse(state.objects.get(`private-documents/${run.packageStorageKey}`)!.toString('utf8'))
+    });
+    expect(finished?.status).toBe('SUCCEEDED');
+    expect((finished!.report as any).failedFiles.map((file: any) => [file.uploadId, file.fileName, file.code])).toEqual(
+      failedFiles
+    );
+  });
+
+  it('refuses more files, or more bytes, than the settings allow and claims none of them', async () => {
+    expect(resolveUploadLimits({})).toMatchObject({ migrationFiles: 50, migrationRunMb: 10240 });
+    expect(resolveUploadLimits({ UPLOAD_MAX_MIGRATION_FILES: '2.7', UPLOAD_MAX_MIGRATION_RUN_MB: '0' })).toMatchObject({
+      migrationFiles: 2,
+      migrationRunMb: 10240
+    });
+    const ids = [
+      await upload(JSON.stringify(pkg(`limit-a-${suffix}`))),
+      await upload(JSON.stringify(pkg(`limit-b-${suffix}`)))
+    ];
+
+    state.limitEnv = { UPLOAD_MAX_MIGRATION_FILES: '1' };
+    const tooMany = await post('/migrations', { uploadIds: ids });
+    expect(tooMany.status).toBe(400);
+    expect(await json(tooMany)).toMatchObject({
+      code: 'VALIDATION_ERROR',
+      error: expect.stringContaining('at most 1 files')
+    });
+
+    const total = ids.reduce(
+      (sum, id) => sum + state.objects.get(`private-documents/migrations/${orgId}/uploads/${id}`)!.length,
+      0
+    );
+    state.limitEnv = { UPLOAD_MAX_MIGRATION_RUN_MB: String((total - 1) / 1024 / 1024) };
+    const tooLarge = await post('/migrations', { uploadIds: ids });
+    expect(tooLarge.status).toBe(413);
+    expect((await json(tooLarge)).code).toBe('PAYLOAD_TOO_LARGE');
+
+    expect((await getMigrationUploads(orgId, ids)).map((file) => file.status)).toEqual(['RESERVED', 'RESERVED']);
+    expect(state.analyses).toEqual([]);
+
+    state.limitEnv = { UPLOAD_MAX_MIGRATION_RUN_MB: String(total / 1024 / 1024) };
+    await finishExhaustedMigrationAnalysis(orgId, await createRun(ids));
+  });
+
+  it('uses each uploaded file in one migration only', async () => {
+    const uploadId = await upload(JSON.stringify(pkg(`once-${suffix}`)));
+    const first = await createRun(uploadId);
+    await analyze(first);
+
+    const again = await post('/migrations', { uploadIds: [uploadId] });
+    expect(again.status).toBe(409);
+    expect(await json(again)).toMatchObject({
+      code: 'CONFLICT',
+      error: 'export.json was already used by another migration; upload it again'
+    });
+
+    const notUploaded = (await json(await post('/migrations/uploads', { fileName: 'late.json', fileSize: 10 }))).data
+      .uploadId;
+    const missing = await post('/migrations', { uploadIds: [notUploaded] });
+    expect(missing.status).toBe(404);
+    expect((await json(missing)).error).toContain('late.json has not been uploaded yet');
+
+    await expect(claimMigrationUploads(orgId, randomUUID(), [uploadId])).rejects.toMatchObject({ statusCode: 409 });
+    expect((await listMigrationRunUploads(orgId, first)).map((file) => file.id)).toEqual([uploadId]);
   });
 
   it('fails an analysis that ran out of retries and leaves finished runs alone', async () => {

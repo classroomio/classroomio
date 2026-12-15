@@ -257,6 +257,9 @@ export type TCourseImportDraft = typeof schema.courseImportDraft.$inferSelect;
 export type TNewCourseImportDraft = typeof schema.courseImportDraft.$inferInsert;
 export type TMigrationRun = typeof schema.migrationRun.$inferSelect;
 export type TNewMigrationRun = typeof schema.migrationRun.$inferInsert;
+export type TMigrationUpload = typeof schema.migrationUpload.$inferSelect;
+export type TNewMigrationUpload = typeof schema.migrationUpload.$inferInsert;
+export type TMigrationUploadStatus = (typeof schema.migrationUploadStatus.enumValues)[number];
 export type TMigrationSourceMap = typeof schema.migrationSourceMap.$inferSelect;
 export type TNewMigrationSourceMap = typeof schema.migrationSourceMap.$inferInsert;
 

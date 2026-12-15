@@ -40,11 +40,14 @@ export const ZPublicApiCreateMigration = z
     package: ZMigrationPackage.optional().describe(
       'Courses, students and skipped items to import, each with its id in the source'
     ),
-    uploadId: z
-      .string()
-      .uuid()
+    uploadIds: z
+      .array(z.string().uuid())
+      .min(1)
+      .refine((ids) => new Set(ids).size === ids.length, 'List each file once')
       .optional()
-      .describe('From POST /migrations/uploads, once the file is PUT to its uploadUrl; instead of package'),
+      .describe(
+        'From POST /migrations/uploads, in import order, once each file is PUT; at most UPLOAD_MAX_MIGRATION_FILES (50 by default)'
+      ),
     dryRun: z.boolean().default(false).describe('When true, return the plan and write nothing; package only'),
     idempotencyKey: z
       .string()
@@ -54,12 +57,12 @@ export const ZPublicApiCreateMigration = z
       .optional()
       .describe('Repeating it returns the same run; reusing it with a different package returns 409')
   })
-  .refine((body) => (body.package === undefined) !== (body.uploadId === undefined), {
-    message: 'Send either package or uploadId',
+  .refine((body) => (body.package === undefined) !== (body.uploadIds === undefined), {
+    message: 'Send either package or uploadIds',
     path: ['package']
   })
-  .refine((body) => !(body.dryRun && body.uploadId), {
-    message: 'An uploaded file is always analyzed first; read its plan from the migration',
+  .refine((body) => !(body.dryRun && body.uploadIds), {
+    message: 'Uploaded files are always analyzed first; read the plan from the migration',
     path: ['dryRun']
   });
 export type TPublicApiCreateMigration = z.infer<typeof ZPublicApiCreateMigration>;

@@ -3766,6 +3766,7 @@ export const migrationRunStatus = pgEnum('MIGRATION_RUN_STATUS', [
   'FAILED',
   'CANCELLED'
 ]);
+export const migrationUploadStatus = pgEnum('MIGRATION_UPLOAD_STATUS', ['RESERVED', 'PENDING', 'ANALYZED', 'FAILED']);
 export const migrationLaunchStatus = pgEnum('MIGRATION_LAUNCH_STATUS', [
   'NOT_LAUNCHED',
   'QUEUED',
@@ -3818,8 +3819,6 @@ export const migrationRun = pgTable(
     idempotencyKey: varchar('idempotency_key'),
     packageHash: text('package_hash'),
     packageStorageKey: text('package_storage_key'),
-    uploadStorageKey: text('upload_storage_key'),
-    uploadSha256: text('upload_sha256'),
     plan: jsonb().$type<Record<string, unknown> | null>(),
     options: jsonb().default({}).notNull().$type<Record<string, unknown>>(),
     counts: jsonb().default({}).notNull().$type<Record<string, unknown>>(),
@@ -3840,6 +3839,42 @@ export const migrationRun = pgTable(
     uniqueIndex('migration_run_org_source_active')
       .on(table.organizationId, table.sourceSystem)
       .where(sql`${table.status} IN ('ANALYZING', 'QUEUED', 'RUNNING')`)
+  ]
+);
+
+/**
+ * One uploaded file. It is reserved when its upload link is made, then claimed by one run, which keeps a copy of the
+ * analyzed bytes and their sha256 that the upload link cannot overwrite. The row id is the uploadId.
+ */
+export const migrationUpload = pgTable(
+  'migration_upload',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    organizationId: uuid('organization_id')
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    runId: uuid('run_id').references(() => migrationRun.id, { onDelete: 'cascade' }),
+    position: integer(),
+    fileName: varchar('file_name', { length: 255 }).notNull(),
+    byteSize: bigint('byte_size', { mode: 'number' }).notNull(),
+    status: migrationUploadStatus('status').default('RESERVED').notNull(),
+    format: varchar({ length: 16 }).$type<'json' | 'zip' | 'tar_gz'>(),
+    storageKey: text('storage_key'),
+    sha256: text(),
+    sourceSystem: varchar('source_system', { length: 64 }),
+    courseCount: integer('course_count'),
+    error: jsonb().$type<{ code: string; message: string; issues?: Array<{ path: string; message: string }> } | null>(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    index('idx_migration_upload_org').on(table.organizationId),
+    uniqueIndex('migration_upload_run_position')
+      .on(table.runId, table.position)
+      .where(sql`${table.runId} IS NOT NULL`)
   ]
 );
 

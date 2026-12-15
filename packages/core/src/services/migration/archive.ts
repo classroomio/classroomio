@@ -268,22 +268,25 @@ export class MigrationUploadRefused extends Error {
   }
 }
 
-type TPinnedUpload = { uploadStorageKey: string | null; uploadSha256: string | null };
+export type TPinnedUpload = { storageKey: string | null; sha256: string | null };
 
-/** Opens a run's upload only while its bytes match the sha256 saved at analysis; the safety checks run again. */
-export async function openMigrationUpload<TRun extends TPinnedUpload>(
-  run: TRun,
-  download: (run: TRun) => Promise<{ filePath: string; dispose: () => Promise<void> }>
+/** Opens an uploaded file's copy only while its bytes match the sha256 saved at analysis; the safety checks run again. */
+export async function openMigrationUpload(
+  upload: TPinnedUpload,
+  download: (key: string) => Promise<{ filePath: string; dispose: () => Promise<void> }>
 ): Promise<TMigrationArchive> {
-  const changed = () =>
-    new MigrationUploadRefused('UPLOAD_CHANGED', 'The uploaded file changed after it was analyzed; upload it again');
-  if (!run.uploadStorageKey || !run.uploadSha256) {
+  if (!upload.storageKey || !upload.sha256) {
     throw new MigrationUploadRefused('UPLOAD_NOT_ANALYZED', 'The run has no analyzed upload to read files from');
   }
 
-  const file = await download(run);
+  const file = await download(upload.storageKey);
   try {
-    if ((await fileSha256(file.filePath)) !== run.uploadSha256) throw changed();
+    if ((await fileSha256(file.filePath)) !== upload.sha256) {
+      throw new MigrationUploadRefused(
+        'UPLOAD_CHANGED',
+        'The uploaded file changed after it was analyzed; upload it again'
+      );
+    }
     const format = await detectMigrationFileFormat(file.filePath);
     if (format !== 'zip' && format !== 'tar_gz') {
       throw new MigrationUploadRefused(

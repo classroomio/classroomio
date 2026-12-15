@@ -94,7 +94,7 @@ export const v1MigrationRunsRouter = new Hono()
   .post(
     '/',
     describeRoute({
-      description: `Plan a package with dryRun, queue a run that writes unpublished drafts and stages students, or analyze an uploaded file; ${MIGRATION_RULE}.`,
+      description: `Plan a package with dryRun, queue a run that writes unpublished drafts and stages students, or analyze uploaded files; ${MIGRATION_RULE}.`,
       tags: [MIGRATIONS_TAG],
       parameters: [
         {
@@ -111,19 +111,22 @@ export const v1MigrationRunsRouter = new Hono()
           itemResponse(ZPublicApiMigrationPlanResponse)
         ),
         202: jsonResponse(
-          'Run queued or, for an uploadId, ANALYZING; a repeated idempotency key returns its run',
+          'Run queued or, for uploadIds, ANALYZING; a repeated idempotency key returns its run',
           itemResponse(ZPublicApiMigrationQueuedResponse)
         ),
-        400: { description: 'Invalid body; issues lists up to 50 problems with their paths in the package' },
+        400: {
+          description:
+            'Invalid body, or more files than UPLOAD_MAX_MIGRATION_FILES; issues lists problems with their paths'
+        },
         401: errorResponses.unauthorized,
         403: migrationForbidden('migration:write'),
-        404: { description: 'No uploaded file with this uploadId' },
+        404: { description: 'An uploadId is unknown, or its file has not been uploaded' },
         409: {
           description:
-            'IDEMPOTENCY_KEY_REUSED: the key was used with another package; MIGRATION_RUN_ACTIVE: a run for this source is active'
+            'IDEMPOTENCY_KEY_REUSED: key used with another package; MIGRATION_RUN_ACTIVE: a run for this source is active; CONFLICT: a file is in another migration'
         },
-        413: { description: 'The body is over 5 MB, or the uploaded file is over the upload limit' },
-        503: { description: 'The run could not be started; post again with a new idempotency key' }
+        413: { description: 'The body is over 5 MB, or a file, or all the files together, are over the upload limits' },
+        503: { description: 'Not started; post a package again with a new idempotency key, or upload the files again' }
       }
     }),
     limitMigrationBody,
@@ -249,7 +252,7 @@ export const v1MigrationRunsRouter = new Hono()
           description:
             'CONFLICT: the migration is not ANALYZED or is being cancelled; MIGRATION_RUN_ACTIVE: a run for this source is active'
         },
-        503: { description: 'The run could not be started; post the upload again with a new key' }
+        503: { description: 'The run could not be started; upload the files again for a new migration' }
       }
     }),
     validator('param', ZPublicApiMigrationParam),

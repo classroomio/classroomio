@@ -10,7 +10,7 @@ import * as schema from '@cio/db/schema';
  * Indexes and constraints are rebuilt from schema.ts inside a rolled-back transaction, so Postgres prints both
  * definitions the same way.
  */
-const TABLES: PgTable[] = [schema.migrationRun, schema.migrationSourceMap];
+const TABLES: PgTable[] = [schema.migrationRun, schema.migrationUpload, schema.migrationSourceMap];
 
 if (!process.env.TEST_DATABASE_URL) {
   throw new Error('TEST_DATABASE_URL is required: these tests guard isolation and must not skip');
