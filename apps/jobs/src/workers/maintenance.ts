@@ -138,6 +138,8 @@ const worker = new Worker(
       // plays. Sweep those to `failed` on the same cutoff.
       const strandedEncodes = await reapStuckHlsEncodes(cutoffIso);
       if (strandedEncodes.length > 0) {
+        await Promise.all(strandedEncodes.map((row) => cancelReapedHlsEncodeBullMqJob(row.id)));
+
         log.warn('hls-encode-reap-done', {
           reaped: strandedEncodes.length,
           cutoffIso,
@@ -292,6 +294,7 @@ const maintenanceQueue = new Queue(QUEUE_NAMES.maintenance, { connection: schedu
 // BullMQ job name `jobIds` is itself keyed by (see `collectFlowJobIds`).
 const mediaQueue = new Queue(QUEUE_NAMES.media, { connection: schedulerConnection });
 const mediaTranscribeQueue = new Queue(QUEUE_NAMES.mediaTranscribe, { connection: schedulerConnection });
+const mediaHlsQueue = new Queue(QUEUE_NAMES.mediaHls, { connection: schedulerConnection });
 const QUEUE_BY_JOB_NAME = new Map<string, Queue>([
   [JOB_NAMES.media.probeMetadata, mediaQueue],
   [JOB_NAMES.media.generateThumbnail, mediaQueue],
@@ -334,6 +337,23 @@ async function cancelReapedMediaJobBullMqJobs(
       }
     })
   );
+}
+
+/**
+ * Mirrors `cancelReapedMediaJobBullMqJobs` for the HLS encode step, which runs
+ * outside the `media_job` flow tree: `enqueueHlsEncode` gives it a
+ * deterministic `hls-encode-${assetId}` id specifically so a duplicate enqueue
+ * is dropped rather than re-encoding, but that same dedup means a stranded
+ * encode's BullMQ job must be removed before any retry (the backfill script
+ * included) can actually dispatch a fresh one.
+ */
+async function cancelReapedHlsEncodeBullMqJob(assetId: string): Promise<void> {
+  try {
+    const bullJob = await mediaHlsQueue.getJob(`hls-encode-${assetId}`);
+    await bullJob?.remove();
+  } catch (error) {
+    log.warn('hls-encode-reap-cancel-failed', { assetId, message: errorMessage(error) });
+  }
 }
 
 async function registerSchedulers(): Promise<void> {
@@ -461,6 +481,9 @@ registerWorkerShutdown('maintenance', async () => {
   log.info('maintenance-worker-shutdown');
   await worker.close();
   await maintenanceQueue.close();
+  await mediaQueue.close();
+  await mediaTranscribeQueue.close();
+  await mediaHlsQueue.close();
   await schedulerConnection.quit();
   await connection.quit();
 });

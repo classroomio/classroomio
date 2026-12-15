@@ -7,6 +7,7 @@ import {
   listJobStepsByRun,
   listLatestMediaJobsByAsset,
   listMediaJobsByIds,
+  lockOrgMediaJobs,
   requestMediaJobCancel,
   updateMediaJob,
   hasActiveMediaJobForAsset,
@@ -233,24 +234,32 @@ export const MAX_CONCURRENT_MEDIA_JOBS_PER_ORG = 1;
  * around so an operator can replay it).
  */
 export async function startMediaJob(input: StartMediaJobInput): Promise<TMediaJob> {
-  const activeOrgJobs = await countActiveMediaJobsForOrg(input.organizationId);
-  if (activeOrgJobs >= MAX_CONCURRENT_MEDIA_JOBS_PER_ORG) {
-    throw new AppError(
-      `Organization already has ${activeOrgJobs} media jobs in progress (limit ${MAX_CONCURRENT_MEDIA_JOBS_PER_ORG})`,
-      ErrorCodes.ORG_MEDIA_JOB_LIMIT_REACHED,
-      429
-    );
-  }
+  const job = await db.transaction(async (tx) => {
+    await lockOrgMediaJobs(input.organizationId, tx);
 
-  const plannedJobIds: Record<string, string> = input.withTranscription === false ? {} : { 'transcribe-audio': '' };
-  const job = await createMediaJob({
-    organizationId: input.organizationId,
-    assetId: input.assetId,
-    triggeredByProfileId: input.triggeredByProfileId,
-    status: 'queued',
-    stage: 'queued',
-    progressPercent: 0,
-    jobIds: plannedJobIds
+    const activeOrgJobs = await countActiveMediaJobsForOrg(input.organizationId, { dbClient: tx });
+    if (activeOrgJobs >= MAX_CONCURRENT_MEDIA_JOBS_PER_ORG) {
+      throw new AppError(
+        `Organization already has ${activeOrgJobs} media jobs in progress (limit ${MAX_CONCURRENT_MEDIA_JOBS_PER_ORG})`,
+        ErrorCodes.ORG_MEDIA_JOB_LIMIT_REACHED,
+        429
+      );
+    }
+
+    const plannedJobIds: Record<string, string> = input.withTranscription === false ? {} : { 'transcribe-audio': '' };
+
+    return createMediaJob(
+      {
+        organizationId: input.organizationId,
+        assetId: input.assetId,
+        triggeredByProfileId: input.triggeredByProfileId,
+        status: 'queued',
+        stage: 'queued',
+        progressPercent: 0,
+        jobIds: plannedJobIds
+      },
+      tx
+    );
   });
 
   if (!isRedisConfigured()) {

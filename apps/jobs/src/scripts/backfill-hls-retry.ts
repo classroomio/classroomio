@@ -1,6 +1,6 @@
 import './../bootstrap';
 
-import { closeAllQueues, enqueueHlsEncode } from '@cio/jobs';
+import { QUEUE_NAMES, closeAllQueues, enqueueHlsEncode, getQueue } from '@cio/jobs';
 
 import { log } from '../utils/logger';
 
@@ -10,8 +10,19 @@ import { log } from '../utils/logger';
  * fixed alongside this script. Not a worker, not wired into any queue —
  * run manually once, after that fix has shipped, then delete this file.
  *
+ * `enqueueHlsEncode` gives every encode a deterministic `hls-encode-${assetId}`
+ * job id specifically so a duplicate enqueue is dropped rather than
+ * re-encoding — which means the original, still-stuck job for each of these
+ * assets must be removed first, or this script's "retry" silently reuses that
+ * same dead job and never dispatches anything.
+ *
  * Usage: node dist/scripts/backfill-hls-retry.js
  */
+
+async function removeExistingHlsEncodeJob(assetId: string): Promise<void> {
+  const bullJob = await getQueue(QUEUE_NAMES.mediaHls).getJob(`hls-encode-${assetId}`);
+  await bullJob?.remove();
+}
 
 const ORGANIZATION_ID = '106bd18a-9466-4ae8-ae1c-7f4c91427779';
 
@@ -154,13 +165,15 @@ async function main(): Promise<void> {
 
   for (const [batchIndex, batch] of batches.entries()) {
     const results = await Promise.allSettled(
-      batch.map((asset) =>
-        enqueueHlsEncode({
+      batch.map(async (asset) => {
+        await removeExistingHlsEncodeJob(asset.assetId);
+
+        return enqueueHlsEncode({
           assetId: asset.assetId,
           storageKey: asset.storageKey,
           actorContext: { userId: null, organizationId: ORGANIZATION_ID }
-        })
-      )
+        });
+      })
     );
 
     for (const [index, result] of results.entries()) {
