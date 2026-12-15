@@ -13,8 +13,6 @@ import {
   sessionCors
 } from '@api/middlewares/cors';
 import { randomBytes } from 'crypto';
-import { HTTPException } from 'hono/http-exception';
-import type { ContentfulStatusCode } from 'hono/utils/http-status';
 
 import { API_SERVER_URL } from '@api/constants';
 import {
@@ -26,7 +24,8 @@ import {
 } from '@api/utils/oauth-proxy-redirect';
 import { Hono } from '@api/utils/hono';
 import { setInternalDispatch } from '@api/utils/internal-dispatch';
-import { ErrorCodes, handlePublicApiError } from '@api/utils/errors';
+import { handleAppError } from '@api/utils/app-error-handler';
+import { ErrorCodes } from '@api/utils/errors';
 import { accountRouter } from '@api/routes/account';
 import { activityRouter } from '@api/routes/activity';
 import { agentRouter } from '@api/routes/agent';
@@ -371,20 +370,7 @@ export const app = new Hono()
   .route('/oauth', oauthRouter)
 
   // Error handling
-  .onError((err, c) => {
-    if (err instanceof HTTPException && err.status < 500) {
-      return c.json({ success: false, error: err.message, code: ErrorCodes.VALIDATION_ERROR }, err.status as ContentfulStatusCode);
-    }
-
-    Sentry.captureException(err);
-    console.error('Error:', err);
-
-    if (c.req.path.startsWith('/public-api/v1/')) {
-      return handlePublicApiError(c, err, 'Internal Server Error', ErrorCodes.INTERNAL_ERROR);
-    }
-
-    return c.json({ error: 'Internal Server Error' }, 500);
-  });
+  .onError(handleAppError);
 
 // The public API is called over plain HTTP, never through the typed client. Mounted after the
 // typed RPC chain so its routes stay out of the client type, which tsc can no longer serialize
