@@ -202,6 +202,9 @@ describe('CIOQL validator: accepted queries', () => {
     expect(
       integers('SELECT * FROM submissions WHERE score < 9223372036854775808 OR score > -9223372036854775808')
     ).toEqual([]);
+    expect(integers('SELECT * FROM submissions WHERE score IN (-9223372036854775809, -9223372036854775808)')).toEqual([
+      '-9223372036854775808'
+    ]);
   });
 
   it('accepts string literals as ids and dates when they are written as ones', () => {

@@ -71,6 +71,7 @@ const TIMESTAMP =
 const INTERVAL = new RegExp(`^(\\d{1,6}) (${INTERVAL_UNITS.join('|')})s?$`);
 
 const INT8_MAX = 2n ** 63n - 1n;
+const INT8_MIN = -(2n ** 63n);
 
 const isNumber = (type: Type): type is 'integer' | 'numeric' => type === 'integer' || type === 'numeric';
 
@@ -694,7 +695,8 @@ class Validator {
   private markInteger(expression: Expression): void {
     const literal = expression.kind === 'negate' ? expression.operand : expression;
     if (literal.kind !== 'number' || literal.value.includes('.')) return;
-    if (BigInt(literal.value) <= INT8_MAX) this.integerLiterals.add(literal);
+    const value = BigInt(literal.value);
+    if (value >= INT8_MIN && value <= INT8_MAX) this.integerLiterals.add(literal);
   }
 
   /** A string literal can stand for text, an id or a timestamp, if it is written as one. */
