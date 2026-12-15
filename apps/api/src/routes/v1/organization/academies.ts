@@ -81,7 +81,7 @@ export const v1AcademiesRouter = new Hono()
   .delete(
     '/:academyId',
     describeRoute({
-      description: `Delete an additional organization with its members, groups, quizzes, contacts and deleted courses in one step; ${PRIMARY_RULE}. The primary organization cannot be deleted, and an organization that still has courses must have them deleted first.`,
+      description: `Delete an additional organization; ${PRIMARY_RULE}. Returns 409 while it has courses.`,
       tags: [ACADEMIES_TAG],
       responses: {
         200: jsonResponse('Organization deleted', itemResponse(ZPublicApiDeletedAcademyResponse)),
