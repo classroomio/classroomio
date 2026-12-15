@@ -1,5 +1,5 @@
 <script lang="ts">
-  import BookOpenTextIcon from '@lucide/svelte/icons/book-open-text';
+  import NotebookTextIcon from '@lucide/svelte/icons/notebook-text';
   import ListChecksIcon from '@lucide/svelte/icons/list-checks';
   import NumberBadge from '$src/base/number-badge/number-badge.svelte';
   import { cn } from '../../tools';
@@ -75,7 +75,7 @@
       {#if kind === 'exercise'}
         <ListChecksIcon class="ui:size-3.5 custom" />
       {:else}
-        <BookOpenTextIcon class="ui:size-3.5 custom" />
+        <NotebookTextIcon class="ui:size-3.5 custom" />
       {/if}
     </NumberBadge>
   {:else}
