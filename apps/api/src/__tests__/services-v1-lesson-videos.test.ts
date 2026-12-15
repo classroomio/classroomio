@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   getAssetById: vi.fn(),
   markAssetUploadComplete: vi.fn(),
   setAssetHlsStatus: vi.fn(),
+  listLatestMediaJobsByAsset: vi.fn(),
   headVideoObject: vi.fn(),
   deleteVideoObject: vi.fn(),
   startMediaJob: vi.fn(),
@@ -15,6 +16,10 @@ vi.mock('@cio/db/queries/assets', () => ({
   getAssetById: mocks.getAssetById,
   markAssetUploadComplete: mocks.markAssetUploadComplete,
   setAssetHlsStatus: mocks.setAssetHlsStatus
+}));
+
+vi.mock('@cio/db/queries', () => ({
+  listLatestMediaJobsByAsset: mocks.listLatestMediaJobsByAsset
 }));
 
 vi.mock('@cio/core/utils/s3', () => ({
@@ -60,6 +65,7 @@ describe('resolveLessonVideos', () => {
     mocks.deleteVideoObject.mockResolvedValue(undefined);
     mocks.startMediaJob.mockResolvedValue(undefined);
     mocks.enqueueHlsEncode.mockResolvedValue(undefined);
+    mocks.listLatestMediaJobsByAsset.mockResolvedValue([{ id: 'job-1' }]);
     headOnlyMp4(10 * 1024 * 1024);
   });
 
@@ -121,6 +127,23 @@ describe('resolveLessonVideos', () => {
     expect(resolved).toEqual([{ type: 'upload', link: '', key: SOURCE_KEY, assetId: ASSET_ID }]);
     expect(mocks.headVideoObject).not.toHaveBeenCalled();
     expect(mocks.enqueueHlsEncode).not.toHaveBeenCalled();
+  });
+
+  it('retries post-upload work on a completed asset that no media_job was ever created for', async () => {
+    mocks.getAssetById.mockResolvedValue({
+      id: ASSET_ID,
+      kind: 'video',
+      provider: 'upload',
+      storageKey: SOURCE_KEY
+    });
+    mocks.listLatestMediaJobsByAsset.mockResolvedValue([]);
+
+    const resolved = await resolveLessonVideos(ORG_ID, ACTOR_ID, uploadVideo);
+
+    expect(resolved).toEqual([{ type: 'upload', link: '', key: SOURCE_KEY, assetId: ASSET_ID }]);
+    expect(mocks.headVideoObject).not.toHaveBeenCalled();
+    expect(mocks.startMediaJob).toHaveBeenCalledOnce();
+    expect(mocks.enqueueHlsEncode).toHaveBeenCalledOnce();
   });
 
   it('tells the caller to upload the bytes when no object exists', async () => {

@@ -1,6 +1,7 @@
 import type { TPublicApiLessonVideo } from '@cio/utils/validation/public-api';
 
 import { getAssetById, markAssetUploadComplete, setAssetHlsStatus } from '@cio/db/queries/assets';
+import { listLatestMediaJobsByAsset } from '@cio/db/queries';
 import { enqueueHlsEncode, isRedisConfigured } from '@cio/jobs';
 import { deleteVideoObject, headVideoObject } from '@cio/core/utils/s3';
 import { startMediaJob } from '@cio/core/services/jobs/media-jobs';
@@ -58,8 +59,19 @@ async function completeUploadedVideo(orgId: string, actorId: string, assetId: st
     throw new AppError('Asset is not an uploaded video', ErrorCodes.VALIDATION_ERROR, 400);
   }
 
-  // Already completed by an earlier attach; reuse it rather than re-queueing.
+  // Already completed by an earlier attach; reuse it rather than re-queueing
+  // — unless that attach's post-upload work was rejected by the
+  // per-organization concurrency cap before any media_job row got created, in
+  // which case retry it now instead of leaving the asset silently
+  // unprocessed forever.
   if (asset.storageKey) {
+    const existingJobs = await listLatestMediaJobsByAsset(assetId, orgId);
+    if (existingJobs.length > 0) {
+      return { type: 'upload', link: '', key: asset.storageKey, assetId };
+    }
+
+    await queuePostUploadWork(orgId, actorId, assetId, asset.storageKey);
+
     return { type: 'upload', link: '', key: asset.storageKey, assetId };
   }
 

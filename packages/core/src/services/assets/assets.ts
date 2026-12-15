@@ -45,6 +45,7 @@ import {
   getActivityNavInfoByIds,
   getLessonNavInfoByIds,
   getMediaTranscriptByAsset,
+  recordDeadLetterJob,
   updateMediaTranscriptContent
 } from '@cio/db/queries';
 
@@ -572,6 +573,28 @@ async function enqueueMediaPostProcessingForAsset(input: {
     });
   } catch (error) {
     console.error('enqueueMediaPostProcessingForAsset failed:', error);
+
+    // This caller is fire-and-forget by design (never block the asset
+    // response), so the per-organization concurrency cap can't be surfaced to
+    // the uploader the way the public API does. Record it instead of just
+    // logging it, so the asset isn't left silently unprocessed with nothing
+    // pointing back at it: the existing dead-letter ledger already covers
+    // replay/triage for every other worker's dropped jobs.
+    await recordDeadLetterJob({
+      organizationId: input.organizationId,
+      domain: 'media',
+      runId: null,
+      queueName: 'org-media-job-cap',
+      jobName: 'enqueue-media-post-processing',
+      bullmqJobId: null,
+      payload: input as unknown as Record<string, unknown>,
+      error: {
+        code: error instanceof AppError ? error.code : ErrorCodes.INTERNAL_ERROR,
+        message: error instanceof Error ? error.message : 'Failed to enqueue media post-processing'
+      }
+    }).catch((dlqError) => {
+      console.error('enqueueMediaPostProcessingForAsset dead-letter write failed:', dlqError);
+    });
   }
 }
 
