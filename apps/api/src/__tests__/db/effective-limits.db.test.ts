@@ -3,12 +3,17 @@ import { eq, inArray, or } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { syncOrganizationAddon } from '@api/services/organization/addon';
-import { createWorkspaceForAccount, getWorkspaceLimits } from '@api/services/account/workspaces';
+import {
+  createWorkspaceForAccount,
+  deleteWorkspaceFromAccount,
+  getWorkspaceLimits
+} from '@api/services/account/workspaces';
 import { assertTeamMemberCapacityOrThrow } from '@api/services/organization/team-limit';
 import { getOrganizationUsageLimits } from '@api/services/organization/usage-limits';
 import { getEffectiveOrgLimits } from '@cio/core/services/organization/effective-limits';
 import { checkStudentCapacity } from '@cio/core/services/organization/student-capacity';
 import { db } from '@cio/db/drizzle';
+import { deleteSecondaryWorkspace } from '@cio/db/queries/account';
 import { insertOrgEntitlementOverride } from '@cio/db/queries/limits';
 import * as schema from '@cio/db/schema';
 import { ROLE } from '@cio/utils/constants';
@@ -226,5 +231,129 @@ describe.skipIf(!shouldRun)('effective limits (database)', () => {
     await syncOrganizationAddon(addonEvent('active'));
 
     await expect(syncOrganizationAddon({ ...addonEvent('active'), orgId: randomUUID() })).rejects.toBeDefined();
+  });
+
+  it('counts a pending invite to a seat holder whose member row has no email once', async () => {
+    await setPlan('STARTER');
+    await db
+      .insert(schema.organizationmember)
+      .values({ organizationId: childId, profileId: ownerId, email: null, roleId: ROLE.ADMIN, verified: true });
+    await db.insert(schema.organizationInvite).values({
+      organizationId: parentId,
+      roleId: ROLE.TUTOR,
+      email: `${ownerId}@EXAMPLE.com`,
+      tokenHash: randomUUID(),
+      createdByProfileId: ownerId,
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
+    });
+    await db.insert(schema.organizationmember).values({
+      organizationId: parentId,
+      email: `${ownerId}@example.com`,
+      roleId: ROLE.TUTOR,
+      verified: false
+    });
+
+    const usage = await getOrganizationUsageLimits({ id: parentId });
+
+    expect(usage.teamMembers.used).toBe(1);
+  });
+
+  it('deletes an additional organization with its members, plans, quizzes, groups and contacts', async () => {
+    const [childMember] = await db
+      .insert(schema.organizationmember)
+      .values({ organizationId: childId, profileId: ownerId, roleId: ROLE.ADMIN, verified: true })
+      .returning({ id: schema.organizationmember.id });
+    await db.insert(schema.organizationPlan).values([
+      { orgId: childId, planName: 'BASIC', isActive: true },
+      { orgId: parentId, planName: 'STARTER', isActive: true, triggeredBy: childMember!.id }
+    ]);
+    const [quiz] = await db
+      .insert(schema.quiz)
+      .values({ organizationId: childId, title: 'Quiz' })
+      .returning({ id: schema.quiz.id });
+    await db.insert(schema.quizPlay).values({ quizId: quiz!.id });
+    const [group] = await db
+      .insert(schema.group)
+      .values({ name: 'Group', organizationId: childId })
+      .returning({ id: schema.group.id });
+    await db.insert(schema.groupmember).values({ groupId: group!.id, roleId: ROLE.TUTOR, profileId: ownerId });
+    await db.insert(schema.organizationContacts).values({ organizationId: childId, email: 'lead@example.com' });
+    await db.insert(schema.organizationEmaillist).values({ organizationId: childId, email: 'news@example.com' });
+    await db.insert(schema.earlyAdopterClaim).values({
+      tokenHash: randomUUID(),
+      polarSubscriptionId: `sub-${childId}`,
+      email: `${ownerId}@example.com`,
+      claimedOrgId: childId,
+      expiresAt: new Date(Date.now() + 60_000).toISOString()
+    });
+
+    await expect(deleteWorkspaceFromAccount(parentId, childId)).resolves.toBeUndefined();
+
+    const remainingOrgs = await db
+      .select({ id: schema.organization.id })
+      .from(schema.organization)
+      .where(eq(schema.organization.id, childId));
+    const [parentPlan] = await db
+      .select({ triggeredBy: schema.organizationPlan.triggeredBy })
+      .from(schema.organizationPlan)
+      .where(eq(schema.organizationPlan.orgId, parentId));
+    const [claim] = await db
+      .select({ id: schema.earlyAdopterClaim.id, claimedOrgId: schema.earlyAdopterClaim.claimedOrgId })
+      .from(schema.earlyAdopterClaim)
+      .where(eq(schema.earlyAdopterClaim.polarSubscriptionId, `sub-${childId}`));
+
+    expect(remainingOrgs).toHaveLength(0);
+    expect(parentPlan?.triggeredBy).toBeNull();
+    expect(claim?.claimedOrgId).toBeNull();
+
+    await db.delete(schema.earlyAdopterClaim).where(eq(schema.earlyAdopterClaim.id, claim!.id));
+  });
+
+  it('refuses to delete an additional organization that still has a course and deletes nothing', async () => {
+    await db
+      .insert(schema.organizationmember)
+      .values({ organizationId: childId, profileId: ownerId, roleId: ROLE.ADMIN, verified: true });
+    const [group] = await db
+      .insert(schema.group)
+      .values({ name: 'Group', organizationId: childId })
+      .returning({ id: schema.group.id });
+    const [course] = await db
+      .insert(schema.course)
+      .values({ title: 'Course', description: 'Course', groupId: group!.id, status: 'DELETED' })
+      .returning({ id: schema.course.id });
+
+    await expect(deleteWorkspaceFromAccount(parentId, childId)).rejects.toMatchObject({
+      statusCode: 409,
+      code: 'ORGANIZATION_HAS_COURSES'
+    });
+
+    const remainingOrgs = await db
+      .select({ id: schema.organization.id })
+      .from(schema.organization)
+      .where(eq(schema.organization.id, childId));
+    const remainingMembers = await db
+      .select({ id: schema.organizationmember.id })
+      .from(schema.organizationmember)
+      .where(eq(schema.organizationmember.organizationId, childId));
+    const remainingGroups = await db
+      .select({ id: schema.group.id })
+      .from(schema.group)
+      .where(eq(schema.group.organizationId, childId));
+
+    expect(remainingOrgs).toHaveLength(1);
+    expect(remainingMembers).toHaveLength(1);
+    expect(remainingGroups).toHaveLength(1);
+
+    await db.delete(schema.course).where(eq(schema.course.id, course!.id));
+
+    await expect(deleteWorkspaceFromAccount(parentId, childId)).resolves.toBeUndefined();
+  });
+
+  it('refuses to delete the primary organization', async () => {
+    await expect(deleteWorkspaceFromAccount(parentId, parentId)).rejects.toMatchObject({
+      statusCode: 400,
+      code: 'WORKSPACE_IS_PRIMARY'
+    });
+    await expect(deleteSecondaryWorkspace(parentId)).resolves.toEqual({ deleted: false, reason: 'IS_PRIMARY' });
   });
 });
