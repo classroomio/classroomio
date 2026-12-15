@@ -157,7 +157,6 @@
               <tr>
                 <th scope="row">
                   {row.feature}
-                  {#if row.badge}<span class="pr-draft">{row.badge}</span>{/if}
                 </th>
                 {#each row.values as value, index}
                   <td class:cmp-main={index === 2}>

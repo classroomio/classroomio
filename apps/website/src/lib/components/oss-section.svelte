@@ -25,7 +25,7 @@
     {
       Icon: Coins,
       title: 'No per-seat fees',
-      description: 'Pricing scales with organizations, not headcount.'
+      description: 'Plans are priced by learners and organizations, not per team member.'
     }
   ];
 </script>

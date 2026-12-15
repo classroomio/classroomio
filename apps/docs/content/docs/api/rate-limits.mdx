@@ -8,7 +8,9 @@ The API limits how many requests each API key or OAuth connection can make, so o
 
 ## The limit
 
-Each API key or OAuth connection can make **100 requests per minute** on Growth and **1,000 requests per minute** on Scale and Enterprise. Early Adopter keys make **60 read**, **20 write**, and **3 publish** requests per minute. Every key and connection has its own budget, so traffic on one doesn't use up another's.
+Each API key or OAuth connection can make **100 reads and 100 writes per minute** on Growth and **1,000 reads and 1,000 writes per minute** on Scale and Enterprise. Early Adopter keys make **60 reads** and **20 writes** per minute. `GET` and `HEAD` requests count as reads, and every other method counts as a write, including publishing a course. Only MCP connections have a separate publish budget: **3 publishes per minute** per connection on Early Adopter.
+
+Keys and connections of the same kind also share an organization budget: **100 reads and 100 writes per minute** on Growth, **1,000** of each on Scale and Enterprise, and **120 reads, 40 writes and 5 MCP publishes** on Early Adopter. A key can receive a `429` before it reaches its own budget when other keys in the organization have used the shared one.
 
 Analytics snapshot, Academy query, and reminder endpoints have stricter per-minute budgets on top of the plan limit: **60 Academy analytics queries per minute**, **20 analytics snapshots per minute**, and **20 overdue-goal reminders per minute**. Going over an analytics or reminder budget returns a `429` until capacity frees up again, at most a minute later. Sending a test email is capped separately at **5 per organization per 15 minutes**.
 
@@ -22,7 +24,7 @@ Every response tells you where you stand:
 | `X-RateLimit-Remaining` | Requests left in the current minute                        |
 | `X-RateLimit-Reset`     | Sixty seconds after this request, as an ISO 8601 timestamp |
 
-These headers describe the per-key ceiling the API applies before it checks the plan allowance, which is why the limit they report is higher than the plan's 100 or 1,000 requests per minute. On the Academy query, analytics snapshot and overdue-goal reminder endpoints, the headers report that endpoint's stricter per-key budget instead.
+These headers describe the per-key ceiling the API applies before it checks the plan allowance, which is why the limit they report is higher than the plan's 100 or 1,000 requests per minute. When a request reaches the stricter limiter of the Academy query, analytics snapshot, overdue-goal reminder or test-email endpoint, the headers report that endpoint's budget instead; for test email that is the organization's 5 per 15 minutes. A request the plan allowance refuses first still reports the per-key ceiling.
 
 ```http
 X-RateLimit-Limit: 2000
