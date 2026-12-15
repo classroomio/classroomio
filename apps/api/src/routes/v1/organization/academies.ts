@@ -81,7 +81,7 @@ export const v1AcademiesRouter = new Hono()
   .delete(
     '/:academyId',
     describeRoute({
-      description: `Delete an additional organization; ${PRIMARY_RULE}. The primary organization cannot be deleted.`,
+      description: `Delete an additional organization with its members, groups, quizzes, contacts and deleted courses in one step; ${PRIMARY_RULE}. The primary organization cannot be deleted, and an organization that still has courses must have them deleted first.`,
       tags: [ACADEMIES_TAG],
       responses: {
         200: jsonResponse('Organization deleted', itemResponse(ZPublicApiDeletedAcademyResponse)),
@@ -89,6 +89,7 @@ export const v1AcademiesRouter = new Hono()
         401: errorResponses.unauthorized,
         403: academiesWriteForbidden,
         404: { description: 'No such organization in this account (code ORGANIZATION_NOT_FOUND)' },
+        409: { description: 'The organization still has courses (code ORGANIZATION_HAS_COURSES)' },
         429: mcpRateLimitResponse
       }
     }),

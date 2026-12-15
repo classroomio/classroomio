@@ -178,6 +178,15 @@ describe('deleteAcademyService', () => {
     });
   });
 
+  it('returns ORGANIZATION_HAS_COURSES 409 while the academy still has courses', async () => {
+    vi.mocked(deleteSecondaryOrganization).mockResolvedValue({ deleted: false, reason: 'HAS_COURSES' });
+
+    await expect(deleteAcademyService(PRIMARY_ID, ACTOR_ID, ACADEMY_ID)).rejects.toMatchObject({
+      statusCode: 409,
+      code: 'ORGANIZATION_HAS_COURSES'
+    });
+  });
+
   it('returns 404 for an academy outside the account', async () => {
     await expect(
       deleteAcademyService(PRIMARY_ID, ACTOR_ID, '9f1d0b8e-1c1c-4b6e-9a0a-5d0f6f0f6f0f')

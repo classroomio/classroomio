@@ -204,6 +204,12 @@ Status `403`, with `code` `UPGRADE_REQUIRED`, from `POST /courses/{courseId}/enr
 
 **Fix:** Free a seat by revoking unused invitations or archiving students, or upgrade the plan. See [Understand usage and plan limits](https://classroomio.com/help/get-started/understand-usage-and-plan-limits).
 
+### Organization still has courses
+
+Status `409`, with `code` `ORGANIZATION_HAS_COURSES`, from `DELETE /organization/academies/{academyId}` when the additional organization still has courses, course templates included. Nothing is deleted.
+
+**Fix:** Delete every course in that organization, then delete the organization again. Its members, groups, quizzes, contacts and deleted courses are removed with it.
+
 ### Academy closed to learners
 
 Status `403`, with `code` `ORGANIZATION_STUDENT_LOCKED`, when a learner opens an additional organization whose `studentLockAt` date has passed. This happens when the account has more organizations than its plan allows: the most recently created organizations beyond the limit close to learners 14 days after the downgrade. Admins and tutors keep full access, and the primary organization is never closed. `GET /organization` returns `studentLockAt` (null while learners have access).

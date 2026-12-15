@@ -150,6 +150,13 @@ export async function deleteOrganizationFromAccount(activeOrgId: string, targetO
     if (result.reason === 'IS_PRIMARY') {
       throw new AppError('Cannot delete the primary organization', ErrorCodes.ORGANIZATION_IS_PRIMARY, 400);
     }
+    if (result.reason === 'HAS_COURSES') {
+      throw new AppError(
+        'Delete every course in this organization before deleting the organization',
+        ErrorCodes.ORGANIZATION_HAS_COURSES,
+        409
+      );
+    }
     throw new AppError('Organization not found', ErrorCodes.ORGANIZATION_NOT_FOUND, 404);
   }
 }

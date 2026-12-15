@@ -498,7 +498,7 @@ Academy tools call `/public-api/v1/organization/academies` with the `organizatio
 
 - `list_academies` returns every academy of the account (`id`, `name`, `siteName`, `avatarUrl`, `studentLockAt`, `isPrimary`) and `limits` (`used`, `allowance`, `canCreate`, `requiresUpgrade`, `limitReachedAction`).
 - `create_academy` takes `name` and `siteName`, and makes the key creator an admin of the new academy. A plan that allows one academy returns 402 `PLAN_UPGRADE_REQUIRED`; reaching the allowance returns 409 `ORGANIZATION_LIMIT_REACHED`. Changing plan or buying an add-on needs a hosted checkout, so do it in the dashboard billing page; there is no tool for it.
-- `delete_academy` takes `academyId` and permanently deletes an additional academy. The primary can't be deleted.
+- `delete_academy` takes `academyId` and permanently deletes an additional academy with its members, groups, quizzes, contacts and deleted courses. The primary can't be deleted. An academy that still has courses fails with 409 `ORGANIZATION_HAS_COURSES`; delete its courses first.
 
 Domain tools act as the key creator, who must be an org admin, the same as the dashboard's Domains settings page:
 

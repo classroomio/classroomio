@@ -6624,6 +6624,7 @@
       "organization_limit_reached": "組織の上限に達しました。上限を増やすにはお問い合わせください。",
       "plan_upgrade_required": "現在のプランに含まれる組織は 1 つです。組織を追加するにはアップグレードしてください。",
       "organization_is_primary": "プライマリ組織は削除できません。",
+      "organization_has_courses": "この組織を削除する前に、組織内のすべてのコースを削除してください。",
       "organization_not_found": "組織が見つかりません。",
       "not_primary_organization": "アカウントの組織を管理するには、プライマリ組織に切り替えてください。"
     },

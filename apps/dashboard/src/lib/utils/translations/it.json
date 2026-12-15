@@ -6401,6 +6401,7 @@
       "organization_limit_reached": "Hai raggiunto il limite di organizzazioni. Contattaci per aumentarlo.",
       "plan_upgrade_required": "Il tuo piano include un'organizzazione. Passa a un piano superiore per aggiungere altre organizzazioni.",
       "organization_is_primary": "Non puoi eliminare l'organizzazione principale.",
+      "organization_has_courses": "Elimina tutti i corsi di questa organizzazione prima di eliminarla.",
       "organization_not_found": "Organizzazione non trovata.",
       "not_primary_organization": "Passa alla tua organizzazione principale per gestire le organizzazioni del tuo account."
     },

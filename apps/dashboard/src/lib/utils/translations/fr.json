@@ -514,6 +514,7 @@
       "organization_limit_reached": "Vous avez atteint votre limite d'organisations. Contactez-nous pour l'augmenter.",
       "plan_upgrade_required": "Votre forfait inclut une organisation. Effectuez une mise à niveau pour ajouter d'autres organisations.",
       "organization_is_primary": "Vous ne pouvez pas supprimer l'organisation principale.",
+      "organization_has_courses": "Supprimez tous les cours de cette organisation avant de la supprimer.",
       "organization_not_found": "Organisation introuvable.",
       "not_primary_organization": "Basculez vers votre organisation principale pour gérer les organisations de votre compte."
     },

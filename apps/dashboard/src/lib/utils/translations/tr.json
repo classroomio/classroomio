@@ -6401,6 +6401,7 @@
       "organization_limit_reached": "Kuruluş sınırınıza ulaştınız. Artırmak için bizimle iletişime geçin.",
       "plan_upgrade_required": "Planınız bir kuruluş içerir. Daha fazla kuruluş eklemek için planınızı yükseltin.",
       "organization_is_primary": "Birincil kuruluşu silemezsiniz.",
+      "organization_has_courses": "Bu kuruluşu silmeden önce içindeki tüm kursları silin.",
       "organization_not_found": "Kuruluş bulunamadı.",
       "not_primary_organization": "Hesabınızın kuruluşlarını yönetmek için birincil kuruluşunuza geçin."
     },
