@@ -10,9 +10,9 @@ The API limits how many requests each API key or OAuth connection can make, so o
 
 Each API key or OAuth connection can make **100 reads and 100 writes per minute** on Growth and **1,000 reads and 1,000 writes per minute** on Scale and Enterprise. Early Adopter keys make **60 reads** and **20 writes** per minute. For API keys and Zapier connections, `GET` and `HEAD` requests count as reads, and every other method counts as a write, including publishing a course. MCP keys (`cio_mcp_...`) count each request by the category of the MCP tool it serves instead, so a read-only tool that sends `POST`, such as an Academy analytics query, uses the read budget; a request that matches no MCP tool falls back to the method rule.
 
-Keys and connections of the same kind also share an organization budget: **100 reads and 100 writes per minute** on Growth, **1,000** of each on Scale and Enterprise, and **120 reads and 40 writes** on Early Adopter. A key can receive a `429` before it reaches its own budget when other keys in the organization have used the shared one.
+Keys and connections also share an organization budget per kind: API keys, Zapier connections and other connected apps share one, and MCP keys and MCP connections share another. Each budget is **100 reads and 100 writes per minute** on Growth, **1,000** of each on Scale and Enterprise, and **120 reads and 40 writes** on Early Adopter. A key can receive a `429` before it reaches its own budget when other keys or connections of its kind have used the shared one; for example, API key reads on Growth count against the same 100 reads as Zapier.
 
-Analytics snapshot, Academy query, and reminder endpoints have stricter per-minute budgets on top of the plan limit: **60 Academy analytics queries per minute**, **20 analytics snapshots per minute**, and **20 overdue-goal reminders per minute**. Going over an analytics or reminder budget returns a `429` until capacity frees up again, at most a minute later. Sending a test email is capped separately at **5 per organization per 15 minutes**.
+Analytics snapshot, Academy query, and reminder endpoints have stricter per-minute budgets on top of the plan limit: **60 Academy analytics queries per minute**, **20 analytics snapshots per minute**, and **20 overdue-goal reminders per minute**. Going over an analytics or reminder budget returns a `429` until capacity frees up again, at most a minute later. Sending a test email is capped separately at **5 per organization per 15 minutes**, and refused attempts count toward that cap, so wait the full `Retry-After` before trying again.
 
 ## Rate limit headers
 
@@ -22,7 +22,7 @@ Every response tells you where you stand:
 | ----------------------- | ---------------------------------------------------------- |
 | `X-RateLimit-Limit`     | The per-key ceiling for requests per minute                |
 | `X-RateLimit-Remaining` | Requests left in the current minute                        |
-| `X-RateLimit-Reset`     | Sixty seconds after this request, as an ISO 8601 timestamp |
+| `X-RateLimit-Reset`     | When this budget's window ends: sixty seconds after this request, or fifteen minutes for test emails |
 
 These headers describe the per-key ceiling the API applies before it checks the plan allowance, which is why the limit they report is higher than the plan's separate read and write budgets. When a request reaches the stricter limiter of the Academy query, analytics snapshot, overdue-goal reminder or test-email endpoint, the headers report that endpoint's budget instead; for test email that is the organization's 5 per 15 minutes. A request the plan allowance refuses first still reports the per-key ceiling.
 
@@ -34,7 +34,7 @@ X-RateLimit-Reset: 2026-10-23T14:05:00.000Z
 
 ## Exceeding the limit
 
-Once you go over the limit, requests fail with `429 Too Many Requests` until capacity frees up again, at most a minute later. The `Retry-After` header and the `retryAfter` field both give the number of seconds to wait, as an upper bound. The response also carries `X-RateLimit-Scope: route`.
+Once you go over the limit, requests fail with `429 Too Many Requests` until capacity frees up again, at most a minute later (up to 15 minutes for test emails). The `Retry-After` header and the `retryAfter` field both give the number of seconds to wait, as an upper bound. The response also carries `X-RateLimit-Scope: route`.
 
 ```json
 {
@@ -62,7 +62,7 @@ Wait up to a minute, because the limit counts the last 60 seconds, then retry.
 
 ### Zapier connections
 
-Requests from the ClassroomIO Zapier app use the same limits as every other public API client, with separate read and write budgets for each connection: **100 reads and 100 writes per minute** on Growth and **1,000 reads and 1,000 writes per minute** on Scale and Enterprise. All Zapier connections in the organization also share the organization budget described above. Over that plan limit the API returns the plan-limit `429` shown above, and over the per-key ceiling it returns `429` with `Retry-After`, which Zapier retries.
+Requests from the ClassroomIO Zapier app use the same limits as every other public API client, with separate read and write budgets for each connection: **100 reads and 100 writes per minute** on Growth and **1,000 reads and 1,000 writes per minute** on Scale and Enterprise. Zapier connections also share the organization's API budget with API keys and other connected apps, as described above. Over that plan limit the API returns the plan-limit `429` shown above, and over the per-key ceiling it returns `429` with `Retry-After`, which Zapier retries.
 
 ### Course invites
 
