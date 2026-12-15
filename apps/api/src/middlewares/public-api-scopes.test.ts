@@ -400,3 +400,17 @@ describe('certificate verification scope', () => {
     expect(getPublicApiRouteScope('POST', '/public-api/v1/certificates/verify/7KQM-4XH2')).toBeNull();
   });
 });
+
+describe('webhook delivery log scopes', () => {
+  it('reads deliveries with the organization read scope and redelivers with the organization write scope', () => {
+    expect(getPublicApiRouteScope('GET', '/public-api/v1/webhooks/deliveries')).toBe('organization:read');
+    expect(getPublicApiRouteScope('GET', '/public-api/v1/webhooks/deliveries/whd_1')).toBe('organization:read');
+    expect(getPublicApiRouteScope('POST', '/public-api/v1/webhooks/deliveries/whd_1/redeliver')).toBe(
+      'organization:write'
+    );
+  });
+
+  it('keeps the subscription-only scopes of a connected app out of the delivery log', () => {
+    expect(getPublicApiRouteScope('GET', '/public-api/v1/webhooks/samples')).toBe('webhook:subscription:read');
+  });
+});
