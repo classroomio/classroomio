@@ -65,7 +65,7 @@
   );
   const canBuyStorage = $derived(
     $isOrgAdmin === true &&
-      !$isSecondaryWorkspace &&
+      !$isSecondaryOrganization &&
       canBuyExtraStorage(planName) &&
       Boolean(EXTRA_STORAGE_ADDON_PRODUCT_ID)
   );
