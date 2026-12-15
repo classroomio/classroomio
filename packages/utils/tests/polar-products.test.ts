@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  EXTRA_ORGANIZATION_ADDON_PRODUCT_ID,
+  EXTRA_STORAGE_ADDON,
+  EXTRA_STORAGE_ADDON_PRODUCT_ID,
   LEGACY_POLAR_PRODUCT_IDS,
   POLAR_PRODUCT_IDS,
   SUBSCRIPTION_PRODUCT_IDS,
@@ -62,5 +65,21 @@ describe('polar products', () => {
     expect(productPlans.get('growth-m')).toEqual({ plan: 'GROWTH', interval: 'monthly' });
     expect(productPlans.has('')).toBe(false);
     expect(productPlans.size).toBe(3);
+  });
+});
+
+describe('extra storage add-on', () => {
+  it('grants 1 TB of storage per unit for $50 a month', () => {
+    expect(EXTRA_STORAGE_ADDON).toMatchObject({
+      FEATURE: 'storageBytes',
+      AMOUNT: 1099511627776,
+      MONTHLY_PRICE_USD: 50
+    });
+  });
+
+  it('is its own product, never a plan', () => {
+    expect(EXTRA_STORAGE_ADDON_PRODUCT_ID).not.toBe(EXTRA_ORGANIZATION_ADDON_PRODUCT_ID);
+    expect(getPlanForPolarProductId(EXTRA_STORAGE_ADDON_PRODUCT_ID)).toBeNull();
+    expect(isPurchasableProductId(EXTRA_STORAGE_ADDON_PRODUCT_ID)).toBe(false);
   });
 });

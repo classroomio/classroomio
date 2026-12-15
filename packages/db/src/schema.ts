@@ -2317,7 +2317,7 @@ export const organizationAddon = pgTable(
     subscriptionId: text('subscription_id').notNull(),
     productId: text('product_id').notNull(),
     limitKey: text('limit_key').notNull(),
-    amountPerUnit: integer('amount_per_unit').notNull(),
+    amountPerUnit: bigint('amount_per_unit', { mode: 'number' }).notNull(),
     quantity: integer().default(1).notNull(),
     isActive: boolean('is_active').default(true).notNull(),
     currentPeriodEnd: timestamp('current_period_end', { withTimezone: true, mode: 'string' }),
