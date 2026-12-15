@@ -258,7 +258,7 @@ describe.skipIf(!shouldRun)('effective limits (database)', () => {
     expect(usage.teamMembers.used).toBe(1);
   });
 
-  it('deletes an additional organization with its members, plans, quizzes, groups and contacts', async () => {
+  it('deletes an additional organization with its members, plans, quizzes, groups, contacts and deleted courses', async () => {
     const [childMember] = await db
       .insert(schema.organizationmember)
       .values({ organizationId: childId, profileId: ownerId, roleId: ROLE.ADMIN, verified: true })
@@ -277,6 +277,24 @@ describe.skipIf(!shouldRun)('effective limits (database)', () => {
       .values({ name: 'Group', organizationId: childId })
       .returning({ id: schema.group.id });
     await db.insert(schema.groupmember).values({ groupId: group!.id, roleId: ROLE.TUTOR, profileId: ownerId });
+    const [deletedCourse] = await db
+      .insert(schema.course)
+      .values({ title: 'Old course', description: 'Old course', groupId: group!.id, status: 'DELETED' })
+      .returning({ id: schema.course.id });
+    await db.insert(schema.lesson).values({ courseId: deletedCourse!.id, title: 'Lesson', order: 1, slug: 'lesson' });
+    await db
+      .insert(schema.exercise)
+      .values({ courseId: deletedCourse!.id, title: 'Exercise', order: 1, slug: 'exercise' });
+    const [question] = await db
+      .insert(schema.communityQuestion)
+      .values({ courseId: deletedCourse!.id, organizationId: childId, authorId: childMember!.id, title: 'Question' })
+      .returning({ id: schema.communityQuestion.id });
+    await db.insert(schema.communityAnswer).values({ questionId: question!.id, authorId: childMember!.id });
+    const [post] = await db
+      .insert(schema.courseNewsfeed)
+      .values({ courseId: deletedCourse!.id, content: 'Post' })
+      .returning({ id: schema.courseNewsfeed.id });
+    await db.insert(schema.courseNewsfeedComment).values({ courseNewsfeedId: post!.id, content: 'Comment' });
     await db.insert(schema.organizationContacts).values({ organizationId: childId, email: 'lead@example.com' });
     await db.insert(schema.organizationEmaillist).values({ organizationId: childId, email: 'news@example.com' });
     await db.insert(schema.earlyAdopterClaim).values({
@@ -302,14 +320,20 @@ describe.skipIf(!shouldRun)('effective limits (database)', () => {
       .from(schema.earlyAdopterClaim)
       .where(eq(schema.earlyAdopterClaim.polarSubscriptionId, `sub-${childId}`));
 
+    const remainingCourses = await db
+      .select({ id: schema.course.id })
+      .from(schema.course)
+      .where(eq(schema.course.id, deletedCourse!.id));
+
     expect(remainingOrgs).toHaveLength(0);
+    expect(remainingCourses).toHaveLength(0);
     expect(parentPlan?.triggeredBy).toBeNull();
     expect(claim?.claimedOrgId).toBeNull();
 
     await db.delete(schema.earlyAdopterClaim).where(eq(schema.earlyAdopterClaim.id, claim!.id));
   });
 
-  it('refuses to delete an additional organization that still has a course and deletes nothing', async () => {
+  it('refuses to delete an additional organization until its courses are deleted', async () => {
     await db
       .insert(schema.organizationmember)
       .values({ organizationId: childId, profileId: ownerId, roleId: ROLE.ADMIN, verified: true });
@@ -319,7 +343,7 @@ describe.skipIf(!shouldRun)('effective limits (database)', () => {
       .returning({ id: schema.group.id });
     const [course] = await db
       .insert(schema.course)
-      .values({ title: 'Course', description: 'Course', groupId: group!.id, status: 'DELETED' })
+      .values({ title: 'Course', description: 'Course', groupId: group!.id })
       .returning({ id: schema.course.id });
 
     await expect(deleteWorkspaceFromAccount(parentId, childId)).rejects.toMatchObject({
@@ -344,7 +368,7 @@ describe.skipIf(!shouldRun)('effective limits (database)', () => {
     expect(remainingMembers).toHaveLength(1);
     expect(remainingGroups).toHaveLength(1);
 
-    await db.delete(schema.course).where(eq(schema.course.id, course!.id));
+    await db.update(schema.course).set({ status: 'DELETED' }).where(eq(schema.course.id, course!.id));
 
     await expect(deleteWorkspaceFromAccount(parentId, childId)).resolves.toBeUndefined();
   });
