@@ -27,7 +27,7 @@
     "api:dev": "pnpm concurrently -n api,core,jobs -c blue,red,yellow \"pnpm --filter=@cio/api run dev\" \"pnpm --filter=@cio/core run dev\" \"pnpm --filter=@cio/jobs-worker run dev\"",
     "jobs:dev": "pnpm --filter=@cio/jobs-worker run dev",
     "docs:dev": "pnpm --filter @cio/docs dev",
-    "docs:build": "pnpm --filter @cio/docs build",
+    "docs:build": "pnpm --filter \"@cio/docs^...\" build && pnpm --filter @cio/docs build",
     "docs:validate": "pnpm --filter @cio/docs validate",
     "docs:check-stale": "pnpm --filter @cio/docs check-stale",
     "help:dev": "pnpm --filter @cio/help dev",

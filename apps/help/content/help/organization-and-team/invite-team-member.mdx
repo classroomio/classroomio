@@ -40,7 +40,7 @@ Choose **Admin** or **Tutor** in the role selector.
 
 Click **Copy invite link**, beside the role selector, and share the link however you prefer. Anyone who opens it and signs in (or signs up) joins your org at the selected role. If their email already has a pending invitation in your org, they need a verified email address to join through the link.
 
-The Teams page has no separate generate or on/off control for the link. Each role has its own link: selecting the other role and copying again does not revoke the link you shared earlier, and anyone holding that earlier link can still join at its role. To invalidate a shared link, turn its role's link off with the organization API, `PATCH /organization/link-invite` with the `roleId` and `isRevoked: true`, then copy a fresh link from the Teams page when you need one again.
+The Teams page has no separate generate or on/off control for the link. Each role has its own link: selecting the other role and copying again does not revoke the link you shared earlier, and anyone holding that earlier link can still join at its role. To invalidate a shared link, contact [ClassroomIO support](mailto:help@classroomio.com). After that, copy a fresh link from the Teams page. **Copy invite link** is disabled while every team seat is taken, even for someone whose pending invitation already reserves a seat, so free a seat first by removing a team member or revoking a pending invitation, or upgrade for more seats.
 
 ## Related guides
 
