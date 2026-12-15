@@ -98,6 +98,28 @@ describe('POST /internal/addons/sync', () => {
     });
   });
 
+  it('records a 1 TB storage add-on as a storageBytes grant on the account root', async () => {
+    const response = await syncRequest(
+      { Authorization: 'Bearer server-key' },
+      {
+        ...validBody,
+        productId: 'storage-product',
+        productMetadata: { feature: 'storageBytes', amount: '1099511627776' }
+      }
+    );
+
+    expect(response.status).toBe(200);
+    expect(mocks.upsertOrganizationAddon).toHaveBeenCalledWith(
+      expect.objectContaining({
+        orgId: PARENT_ID,
+        limitKey: 'storageBytes',
+        amountPerUnit: 1099511627776,
+        quantity: 2,
+        isActive: true
+      })
+    );
+  });
+
   it('defaults to one unit and treats a non-active subscription as ended', async () => {
     const response = await syncRequest(
       { Authorization: 'Bearer server-key' },

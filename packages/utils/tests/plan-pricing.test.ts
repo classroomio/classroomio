@@ -4,6 +4,7 @@ import {
   CLOUD_PLANS,
   CLOUD_PRICING_PLANS,
   EXTRA_ORGANIZATION_ADDON,
+  EXTRA_STORAGE_ADDON,
   FREE_MIGRATION_PROMISE,
   FREE_PRICING_PLAN,
   PLAN,
@@ -79,8 +80,19 @@ describe('CLOUD_PRICING_PLANS', () => {
         note: extraOrganizationNote
       });
     }
-    for (const planName of [PLAN.STARTER, PLAN.ENTERPRISE]) {
-      expect(findPlan(planName).features.filter((feature) => feature.note)).toEqual([]);
+    expect(findPlan(PLAN.STARTER).features.map((feature) => feature.note)).not.toContain(
+      expect.stringContaining('per extra organization')
+    );
+    expect(findPlan(PLAN.ENTERPRISE).features.filter((feature) => feature.note)).toEqual([]);
+  });
+
+  it('prices extra storage beneath the storage line on every self-serve plan', () => {
+    const extraStorageNote = `then $${EXTRA_STORAGE_ADDON.MONTHLY_PRICE_USD}/month per extra 1 TB`;
+
+    for (const planName of SELF_SERVE_PLANS) {
+      const storageLine = findPlan(planName).features.find((feature) => feature.text.includes('video storage'));
+
+      expect(storageLine?.note).toBe(extraStorageNote);
     }
   });
 });
@@ -126,11 +138,24 @@ describe('CLOUD_PLANS dashboard cards', () => {
   });
 
   it('carries the extra organization price as a note on the organization line', () => {
-    expect(CLOUD_PLANS.GROWTH.FEATURE_NOTES).toEqual({
+    expect(CLOUD_PLANS.GROWTH.FEATURE_NOTES).toMatchObject({
       'Up to 3 organizations': `then $${EXTRA_ORGANIZATION_ADDON.MONTHLY_PRICE_USD}/month per extra organization`
     });
     expect(CLOUD_PLANS.SCALE.FEATURES).toContain('Up to 5 organizations');
-    expect(CLOUD_PLANS.STARTER.FEATURE_NOTES).toEqual({});
+    expect(Object.values(CLOUD_PLANS.STARTER.FEATURE_NOTES)).not.toContain(
+      `then $${EXTRA_ORGANIZATION_ADDON.MONTHLY_PRICE_USD}/month per extra organization`
+    );
+  });
+
+  it('carries the extra storage price as a note on the storage line', () => {
+    const extraStorageNote = `then $${EXTRA_STORAGE_ADDON.MONTHLY_PRICE_USD}/month per extra 1 TB`;
+
+    expect(CLOUD_PLANS.STARTER.FEATURE_NOTES).toEqual({
+      '100 GB video storage and unlimited video bandwidth': extraStorageNote
+    });
+    expect(CLOUD_PLANS.GROWTH.FEATURE_NOTES['500 GB video storage']).toBe(extraStorageNote);
+    expect(CLOUD_PLANS.SCALE.FEATURE_NOTES['2 TB video storage']).toBe(extraStorageNote);
+    expect(CLOUD_PLANS.ENTERPRISE.FEATURE_NOTES).toEqual({});
   });
 
   it('sends Enterprise to sales instead of checkout', () => {
