@@ -6,11 +6,17 @@ import { runTrackingRollupDaily, runTrackingRollupRecent } from '@cio/tracking';
 import { purgeAssetStorage } from '@cio/core/services/assets/assets';
 import { sendInstanceTelemetry } from '@cio/core/services/instance-telemetry';
 import { reconcileCourseRolesToOrgRole } from '@cio/core/services/organization/course-roles';
+import { startMediaJob } from '@cio/core/services/jobs/media-jobs';
 import {
   reconcileLearningPathProgress,
   runLearningPathProgressSyncJob
 } from '@cio/core/services/learning-path/progress-sync';
-import { pruneDeadLetterJobsOlderThan, reapStuckHlsEncodes, reapStuckMediaJobs } from '@cio/db/queries';
+import {
+  pruneDeadLetterJobsOlderThan,
+  reapStuckHlsEncodes,
+  reapStuckMediaJobs,
+  recordDeadLetterJob
+} from '@cio/db/queries';
 import { deleteExpiredWebhookEvents, listWebhookIdsWithDueDeliveries } from '@cio/db/queries/webhook';
 import {
   listEarlyAdopterClaimsDueForReminder,
@@ -25,6 +31,8 @@ import {
   JOB_NAMES,
   LEARNING_PATH_SYNC_RETRY_DELAY_MS,
   QUEUE_NAMES,
+  type TAdmitMediaJobPayload,
+  ZAdmitMediaJobPayload,
   ZAnalyticsDailyRollupPayload,
   ZAssetStorageCleanupPayload,
   ZCourseRoleReconcilePayload,
@@ -79,6 +87,24 @@ const worker = new Worker(
       const deleted = await pruneDeadLetterJobsOlderThan(cutoff);
       log.info('dead-letter-cleanup-done', { deleted, cutoff });
       return { deleted };
+    }
+
+    if (job.name === JOB_NAMES.maintenance.admitMediaJob) {
+      const data = ZAdmitMediaJobPayload.parse(job.data ?? {});
+      const mediaJob = await startMediaJob({
+        organizationId: data.organizationId,
+        assetId: data.assetId,
+        storageKey: data.storageKey,
+        triggeredByProfileId: data.triggeredByProfileId,
+        withTranscription: data.withTranscription
+      });
+      log.info('admit-media-job-done', {
+        assetId: data.assetId,
+        organizationId: data.organizationId,
+        mediaJobId: mediaJob.id,
+        attempt: job.attemptsMade + 1
+      });
+      return { mediaJobId: mediaJob.id };
     }
 
     if (job.name === JOB_NAMES.maintenance.retentionCompact) {
@@ -472,9 +498,32 @@ async function registerSchedulers(): Promise<void> {
 void registerSchedulers();
 
 worker.on('ready', () => log.info('maintenance-worker-ready'));
-worker.on('failed', (job, err) =>
-  log.error('maintenance-job-failed', { jobName: job?.name, error: errorMessage(err) })
-);
+worker.on('failed', async (job, err) => {
+  log.error('maintenance-job-failed', { jobName: job?.name, error: errorMessage(err) });
+
+  // Every other maintenance job is a recurring sweep where a failure just
+  // means "try again next schedule" — only admit-media-job is asset-specific
+  // work that needs a dead-letter trail once its retries (an organization's
+  // concurrent-job slot taking unusually long to free up) are exhausted, the
+  // same safety net every other per-asset media job queue already has.
+  if (!job || job.name !== JOB_NAMES.maintenance.admitMediaJob) return;
+
+  const isFinalAttempt = job.attemptsMade >= (job.opts.attempts ?? 1);
+  if (!isFinalAttempt) return;
+
+  const data = job.data as TAdmitMediaJobPayload;
+  await recordDeadLetterJob({
+    organizationId: data.organizationId,
+    domain: 'media',
+    runId: null,
+    queueName: QUEUE_NAMES.maintenance,
+    jobName: job.name,
+    bullmqJobId: job.id ?? null,
+    payload: job.data as Record<string, unknown>,
+    error: { code: 'WORKER_EXHAUSTED_RETRIES', message: errorMessage(err), stack: err.stack },
+    attempts: job.attemptsMade
+  });
+});
 worker.on('error', (err) => log.error('maintenance-worker-error', { error: errorMessage(err) }));
 
 registerWorkerShutdown('maintenance', async () => {

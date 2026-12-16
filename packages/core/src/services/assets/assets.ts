@@ -57,7 +57,12 @@ import {
 } from '../../utils/s3';
 import { extractVimeoDetails, toCanonicalVimeoUrl, getYoutubeVideoId } from '@cio/utils';
 import { getS3Client, getStorageConfig } from '../../config/storage';
-import { enqueueAssetStorageCleanup, isRedisConfigured, type TAssetStorageCleanupPayload } from '@cio/jobs';
+import {
+  enqueueAdmitMediaJob,
+  enqueueAssetStorageCleanup,
+  isRedisConfigured,
+  type TAssetStorageCleanupPayload
+} from '@cio/jobs';
 import type { TAsset } from '@cio/db/types';
 
 type YouTubeOEmbedResponse = {
@@ -557,29 +562,38 @@ export async function createAndAttachAssetService(orgId: string, profileId: stri
   }
 }
 
-async function enqueueMediaPostProcessingForAsset(input: {
+export async function enqueueMediaPostProcessingForAsset(input: {
   organizationId: string;
   assetId: string;
   storageKey: string;
   triggeredByProfileId: string;
 }): Promise<void> {
   try {
-    await startMediaJob({
-      organizationId: input.organizationId,
-      assetId: input.assetId,
-      storageKey: input.storageKey,
-      triggeredByProfileId: input.triggeredByProfileId,
-      withTranscription: Boolean(process.env.OPENAI_API_KEY)
-    });
+    const withTranscription = Boolean(process.env.OPENAI_API_KEY);
+
+    if (!isRedisConfigured()) {
+      // No queue to retry admission through without Redis — fall back to the
+      // direct call, same as before. startMediaJob still creates the
+      // media_job row and just skips the BullMQ enqueue in that case.
+      await startMediaJob({ ...input, withTranscription });
+      return;
+    }
+
+    // Goes through the maintenance queue's admit-media-job retry (not a
+    // direct startMediaJob call) so a bulk upload — e.g. the dashboard Media
+    // Manager's 5-at-once picker — gets every asset processed, one at a time,
+    // instead of only the first upload winning the organization's single
+    // concurrent-job slot and the rest being dropped. Each enqueue here is
+    // independent and near-instant; ordering and retries while the slot is
+    // busy are handled entirely by that job's own backoff.
+    await enqueueAdmitMediaJob({ ...input, withTranscription });
   } catch (error) {
     console.error('enqueueMediaPostProcessingForAsset failed:', error);
 
-    // This caller is fire-and-forget by design (never block the asset
-    // response), so the per-organization concurrency cap can't be surfaced to
-    // the uploader the way the public API does. Record it instead of just
-    // logging it, so the asset isn't left silently unprocessed with nothing
-    // pointing back at it: the existing dead-letter ledger already covers
-    // replay/triage for every other worker's dropped jobs.
+    // Only reached when enqueueing itself fails (e.g. Redis unreachable), not
+    // when the organization is merely at capacity — that case retries via the
+    // admit-media-job queue instead. Record it so the asset isn't left
+    // silently unprocessed with nothing pointing back at it.
     await recordDeadLetterJob({
       organizationId: input.organizationId,
       domain: 'media',
