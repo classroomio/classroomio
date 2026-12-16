@@ -41,7 +41,9 @@
         <div class={t.pricingHeader}>
           <span class={t.pricingEyebrow}>{labels?.pricingEyebrow ?? 'Enrol'}</span>
           {#if isFree}
-            <span class={t.pricingAmount}>{labels?.freeLabel ?? 'Free'}</span>
+            {#if labels?.freeLabel !== ''}
+              <span class={t.pricingAmount}>{labels?.freeLabel ?? 'Free'}</span>
+            {/if}
           {:else}
             <div class="ui:flex ui:items-baseline ui:gap-3">
               <span class={t.pricingAmount}>{formattedDisplayAmount}</span>

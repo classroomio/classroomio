@@ -33,6 +33,8 @@ export function getHtmlBlockLabels(): HtmlBlockLabels {
     more: t.get(`${KEY}.more`),
     change: t.get(`${KEY}.change`),
     download: t.get(`${KEY}.download`),
+    immediateInteraction: t.get(`${KEY}.immediate_interaction`),
+    immediateInteractionHint: t.get(`${KEY}.immediate_interaction_hint`),
     resizeWidth: t.get(`${KEY}.resize_width`),
     resizeHeight: t.get(`${KEY}.resize_height`),
     editWithAi: t.get(`${KEY}.edit_with_ai`),

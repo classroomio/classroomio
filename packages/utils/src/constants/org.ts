@@ -53,5 +53,6 @@ export const DEFAULT_ORG_CUSTOMIZATION = {
   apps: { comments: true },
   course: { grading: true, newsfeed: true },
   dashboard: { exercise: true, community: true, bannerText: '', bannerImage: '' },
-  auth: { backgroundImage: '' }
+  auth: { backgroundImage: '' },
+  catalog: { hideFreePrice: false }
 };

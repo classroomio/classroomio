@@ -38,7 +38,6 @@ export const IFramePlaceholder = (content: Component<NodeViewProps>) =>
     group: 'block',
     draggable: true,
     atom: true,
-    content: 'inline*',
     isolating: true,
 
     addNodeView() {
