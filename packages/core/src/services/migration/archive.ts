@@ -26,7 +26,12 @@ const RATIO_FLOOR_BYTES = 10 * 1024 * 1024;
 
 const TAR_FILE_TYPES = new Set(['File', 'OldFile', 'ContiguousFile']);
 
-/** Reads the format from the first bytes, never from the file name. */
+/** gzip and zstd magic numbers: a tar inside the gzip must not be compressed again. */
+const COMPRESSED_MAGIC = [Buffer.from([0x1f, 0x8b]), Buffer.from([0x28, 0xb5, 0x2f, 0xfd])];
+
+const WHITESPACE = new Set([0x20, 0x09, 0x0a, 0x0d]);
+
+/** Reads the format from the bytes, never from the file name; a JSON file may start with a BOM and any JSON whitespace. */
 export async function detectMigrationFileFormat(filePath: string): Promise<TMigrationFileFormat | null> {
   const handle = await open(filePath, 'r');
   try {
@@ -37,8 +42,18 @@ export async function detectMigrationFileFormat(filePath: string): Promise<TMigr
     if (bytes[0] === 0x50 && bytes[1] === 0x4b && (bytes[2] === 0x03 || bytes[2] === 0x05)) return 'zip';
     if (bytes[0] === 0x1f && bytes[1] === 0x8b) return 'tar_gz';
 
-    const text = bytes.toString('utf8').replace(/^﻿/, '').trimStart();
-    return text.startsWith('{') ? 'json' : null;
+    let offset = bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf ? 3 : 0;
+    let chunk = bytes;
+    for (let position = 0; ; ) {
+      while (offset < chunk.length && WHITESPACE.has(chunk[offset]!)) offset += 1;
+      if (offset < chunk.length) return chunk[offset] === 0x7b ? 'json' : null;
+      position += chunk.length;
+      const next = Buffer.alloc(64 * 1024);
+      const read = await handle.read(next, 0, next.length, position);
+      if (read.bytesRead === 0) return null;
+      chunk = next.subarray(0, read.bytesRead);
+      offset = 0;
+    }
   } finally {
     await handle.close();
   }
@@ -135,7 +150,8 @@ async function openZip(filePath: string, limits: typeof MIGRATION_ARCHIVE_LIMITS
 
 /**
  * Streams a tar.gz through gunzip and the tar parser, handing each entry to `onEntry`. Output is capped at the total
- * limit plus header room, and judged against the compressed size once past the ratio floor.
+ * limit plus header room, and judged against the compressed size once past the ratio floor. Content compressed again
+ * inside the gzip is refused, and the parser never decompresses anything itself.
  */
 async function readTarGz(
   filePath: string,
@@ -145,9 +161,10 @@ async function readTarGz(
   const compressed = (await stat(filePath)).size;
   const maxOutput = limits.maxTotalBytes + limits.maxEntries * 1024 + 1024 * 1024;
   let output = 0;
+  let head = Buffer.alloc(0);
   let failure: Error | null = null;
 
-  const parser = new Parser({ strict: true });
+  const parser = new Parser({ strict: true, zstd: false });
   const pending: Promise<void>[] = [];
   parser.on('entry', (entry: ReadEntry) => {
     const work = Promise.resolve()
@@ -165,6 +182,14 @@ async function readTarGz(
 
   const meter = new Transform({
     transform(chunk: Buffer, _encoding, callback) {
+      if (head.length < 4) {
+        head = Buffer.concat([head, chunk]).subarray(0, 4);
+        if (
+          COMPRESSED_MAGIC.some((magic) => head.length >= magic.length && head.subarray(0, magic.length).equals(magic))
+        ) {
+          return callback(new PackageError('compression_bomb', { nested: true }));
+        }
+      }
       output += chunk.length;
       if (output > maxOutput) return callback(new PackageError('total_too_large', { max: limits.maxTotalBytes }));
       if (output > RATIO_FLOOR_BYTES && output > compressed * limits.maxRatio) {
@@ -214,11 +239,12 @@ async function openTarGz(filePath: string, limits: typeof MIGRATION_ARCHIVE_LIMI
   const files = infos.filter((info) => !info.isDirectory).map((info) => normalizeZipPath(info.name));
   const dir = await mkdtemp(join(tmpdir(), 'cio-migration-archive-'));
   const extracted = new Map<string, { filePath: string; byteSize: number }>();
+  let nextFile = 0;
   try {
     await readTarGz(filePath, limits, async (entry) => {
       if (!TAR_FILE_TYPES.has(entry.type)) return void entry.resume();
 
-      const target = join(dir, String(extracted.size));
+      const target = join(dir, String(nextFile++));
       await pipeline(
         entry,
         capBytes(entry.size, () => new PackageError('total_too_large')),
@@ -247,8 +273,8 @@ async function openTarGz(filePath: string, limits: typeof MIGRATION_ARCHIVE_LIMI
 
 /**
  * Opens an uploaded zip or tar.gz after its safety checks pass: entry count, compression ratio, total size, no
- * absolute or `..` paths, no links, no encrypted entries. Nothing is written to disk before the checks pass, and
- * nothing from the archive is ever executed.
+ * absolute or `..` paths, no links, devices or other special entries, no encrypted entries, and no tar.gz compressed
+ * twice. Nothing is written to disk before the checks pass, and nothing from the archive is ever executed.
  */
 export async function openMigrationArchive(
   filePath: string,
@@ -299,8 +325,11 @@ export async function openMigrationUpload(
     return {
       ...archive,
       close: async () => {
-        await archive.close();
-        await file.dispose();
+        try {
+          await archive.close();
+        } finally {
+          await file.dispose();
+        }
       }
     };
   } catch (error) {

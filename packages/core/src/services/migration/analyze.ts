@@ -65,7 +65,7 @@ async function readPackage(filePath: string) {
 
   let json: unknown;
   try {
-    json = JSON.parse(await readFile(filePath, 'utf8'));
+    json = JSON.parse((await readFile(filePath, 'utf8')).replace(/^\uFEFF/, ''));
   } catch {
     throw new AnalysisFailed({ code: 'INVALID_PACKAGE', message: 'The file is not valid JSON' });
   }
@@ -91,7 +91,9 @@ async function checkArchive(filePath: string, format: 'zip' | 'tar_gz') {
     if (!(error instanceof PackageError)) throw error;
     throw new AnalysisFailed({
       code: 'UNSAFE_ARCHIVE',
-      message: ARCHIVE_MESSAGES[error.code] ?? 'The archive could not be opened'
+      message: error.details.nested
+        ? 'The archive is compressed twice; decompress it once and upload it again'
+        : (ARCHIVE_MESSAGES[error.code] ?? 'The archive could not be opened')
     });
   }
 

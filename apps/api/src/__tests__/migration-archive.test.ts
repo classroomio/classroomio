@@ -1,8 +1,31 @@
-import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { gzipSync } from 'node:zlib';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { gunzipSync, gzipSync, zstdCompressSync } from 'node:zlib';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const writes = vi.hoisted(() => ({ paths: [] as string[] }));
+
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:fs/promises')>();
+  return {
+    ...actual,
+    mkdtemp: async (prefix: string) => {
+      writes.paths.push(prefix);
+      return actual.mkdtemp(prefix);
+    }
+  };
+});
+vi.mock('node:fs', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:fs')>();
+  return {
+    ...actual,
+    createWriteStream: ((path: string, ...rest: unknown[]) => {
+      writes.paths.push(String(path));
+      return (actual.createWriteStream as (...args: unknown[]) => unknown)(path, ...rest);
+    }) as typeof actual.createWriteStream
+  };
+});
 
 import {
   MIGRATION_ARCHIVE_LIMITS,
@@ -19,8 +42,7 @@ describe('migration archives', () => {
     await writeFile(path, bytes);
     return path;
   };
-  const extractedDirs = async () =>
-    (await readdir(tmpdir())).filter((name) => name.startsWith('cio-migration-archive-'));
+  const extractionWrites = () => writes.paths.filter((path) => path.includes('cio-migration-'));
   const small = { ...MIGRATION_ARCHIVE_LIMITS, maxEntries: 3, maxTotalBytes: 1024 };
 
   beforeAll(async () => {
@@ -29,12 +51,53 @@ describe('migration archives', () => {
   afterAll(async () => {
     await rm(dir, { recursive: true, force: true });
   });
+  beforeEach(() => {
+    writes.paths.length = 0;
+  });
 
   it('detects the format from the content, whatever the extension says', async () => {
     expect(await detectMigrationFileFormat(await file('course.json', zip([{ name: 'a.txt' }])))).toBe('zip');
     expect(await detectMigrationFileFormat(await file('backup.imscc', tarGz([{ name: 'a.txt' }])))).toBe('tar_gz');
     expect(await detectMigrationFileFormat(await file('backup.mbz', '﻿  {"formatVersion":1}'))).toBe('json');
     expect(await detectMigrationFileFormat(await file('package.json', '<html>not a package</html>'))).toBeNull();
+  });
+
+  it('finds a package whose opening brace comes after more than one read of whitespace', async () => {
+    const padded = `\uFEFF${' '.repeat(70_000)}\n{"formatVersion":1}`;
+    expect(await detectMigrationFileFormat(await file('padded.json', padded))).toBe('json');
+    expect(await detectMigrationFileFormat(await file('blank.json', ' '.repeat(70_000)))).toBeNull();
+  });
+
+  it('starts extraction for a safe archive, so the checks below can see one', async () => {
+    const zipArchive = await openMigrationArchive(
+      await file('w.zip', zip([{ name: 'a', data: Buffer.from('a') }])),
+      'zip'
+    );
+    await (await zipArchive.extract('a', 10)).dispose();
+    await zipArchive.close();
+    const tarArchive = await openMigrationArchive(
+      await file('w.tgz', tarGz([{ name: 'a', data: Buffer.from('a') }])),
+      'tar_gz'
+    );
+    await tarArchive.close();
+
+    expect(extractionWrites().some((path) => path.includes('cio-migration-entry-'))).toBe(true);
+    expect(extractionWrites().some((path) => path.includes('cio-migration-archive-'))).toBe(true);
+  });
+
+  it('keeps each tar.gz file in its own copy', async () => {
+    const names = ['a.txt', 'b.txt', 'c.txt', 'd.txt'];
+    const archive = await openMigrationArchive(
+      await file('several.tgz', tarGz(names.map((name) => ({ name, data: Buffer.from(name.toUpperCase()) })))),
+      'tar_gz'
+    );
+    try {
+      for (const name of names) {
+        expect(await readFile((await archive.extract(name, 100)).filePath, 'utf8')).toBe(name.toUpperCase());
+      }
+    } finally {
+      await archive.close();
+    }
   });
 
   it('opens a safe zip and copies a file out, capped', async () => {
@@ -86,9 +149,8 @@ describe('migration archives', () => {
     ['a symlink', zip([{ name: 'link', data: Buffer.from('/etc/passwd'), unixMode: 0o120777 }]), 'symlink_rejected'],
     ['an encrypted entry', zip([{ name: 'secret', data: Buffer.from('x'), encrypted: true }]), 'encrypted_entry']
   ])('rejects %s in a zip before extracting anything', async (_label, bytes, code) => {
-    const before = await extractedDirs();
     await expect(openMigrationArchive(await file('bad.zip', bytes), 'zip')).rejects.toThrow(code);
-    expect(await extractedDirs()).toEqual(before);
+    expect(extractionWrites()).toEqual([]);
   });
 
   it('rejects a zip over the entry or size limit', async () => {
@@ -98,11 +160,11 @@ describe('migration archives', () => {
     await expect(openMigrationArchive(await file('big.zip', big), 'zip', small)).rejects.toThrow('total_too_large');
   });
 
-  it('stops a zip entry that inflates past its declared size', async () => {
+  it('stops a zip entry that inflates past its declared size, even under the copy cap', async () => {
     const lying = zip([{ name: 'small', data: Buffer.alloc(5 * 1024 * 1024, 7), deflate: true, declaredSize: 10 }]);
     const archive = await openMigrationArchive(await file('lying.zip', lying), 'zip');
     try {
-      await expect(archive.extract('small', 1024)).rejects.toThrow();
+      await expect(archive.extract('small', 100 * 1024 * 1024)).rejects.toThrow('compression_bomb');
     } finally {
       await archive.close();
     }
@@ -114,11 +176,16 @@ describe('migration archives', () => {
     ['an absolute path', tarGz([{ name: '/etc/evil', data: Buffer.from('x') }]), 'unsafe_path'],
     ['a symlink', tarGz([{ name: 'link', type: '2', linkname: '/etc/passwd' }]), 'symlink_rejected'],
     ['a hard link', tarGz([{ name: 'hard', type: '1', linkname: '/etc/passwd' }]), 'symlink_rejected'],
-    ['a device file', tarGz([{ name: 'dev', type: '3' }]), 'unsafe_path']
+    ['a device file', tarGz([{ name: 'dev', type: '3' }]), 'unsafe_path'],
+    ['a gzip inside the gzip', gzipSync(tarGz([{ name: 'a', data: Buffer.from('a') }])), 'compression_bomb'],
+    [
+      'zstd inside the gzip',
+      gzipSync(zstdCompressSync(gunzipSync(tarGz([{ name: 'a', data: Buffer.from('a') }])))),
+      'compression_bomb'
+    ]
   ])('rejects %s in a tar.gz before extracting anything', async (_label, bytes, code) => {
-    const before = await extractedDirs();
     await expect(openMigrationArchive(await file('bad.tgz', bytes), 'tar_gz')).rejects.toThrow(code);
-    expect(await extractedDirs()).toEqual(before);
+    expect(extractionWrites()).toEqual([]);
   });
 
   it('rejects a tar.gz over the entry or size limit', async () => {

@@ -17,7 +17,9 @@ import * as schema from '@cio/db/schema';
 import { ROLE } from '@cio/utils/constants';
 import { resolveUploadLimits } from '@cio/utils/config/upload-limits';
 
-import { zip } from '../fixtures/migration-archives';
+import { gzipSync } from 'node:zlib';
+
+import { tarGz, zip } from '../fixtures/migration-archives';
 
 const state = vi.hoisted(() => ({
   auth: { orgId: '', actorId: '', scopes: ['public_api:*'] as string[], type: 'api' as string },
@@ -406,6 +408,9 @@ describe('migration uploads (database)', () => {
     const jsonAsMoodle = await createRun(await upload(JSON.stringify(pkg(`named-${suffix}`)), 'backup.mbz'));
     expect((await analyze(jsonAsMoodle))?.status).toBe('ANALYZED');
 
+    const withBom = await createRun(await upload(`﻿${JSON.stringify(pkg(`bom-${suffix}`))}`));
+    expect((await analyze(withBom))?.status).toBe('ANALYZED');
+
     const zipAsJson = await createRun(
       await upload(zip([{ name: 'imsmanifest.xml', data: Buffer.from('<manifest/>') }]), 'export.json')
     );
@@ -425,6 +430,13 @@ describe('migration uploads (database)', () => {
       await upload(zip([{ name: '../outside.xml', data: Buffer.from('x') }]), 'export.imscc')
     );
     await analyzeFailedFile(traversal, 'UNSAFE_ARCHIVE');
+
+    const twice = await createRun(
+      await upload(gzipSync(tarGz([{ name: 'a.xml', data: Buffer.from('<a/>') }])), 'backup.mbz')
+    );
+    expect((await analyzeFailedFile(twice, 'UNSAFE_ARCHIVE')).error.message).toBe(
+      'The archive is compressed twice; decompress it once and upload it again'
+    );
   });
 
   it('fails an invalid package file with the problems it found, including archive paths', async () => {
