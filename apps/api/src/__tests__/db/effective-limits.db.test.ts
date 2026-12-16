@@ -25,6 +25,7 @@ describe.skipIf(!shouldRun)('effective limits (database)', () => {
   let parentId: string;
   let childId: string;
   let ownerId: string;
+  let learnerProfileIds: string[];
 
   async function setPlan(planName: 'BASIC' | 'STARTER' | 'GROWTH' | 'SCALE') {
     await db.insert(schema.organizationPlan).values({ orgId: parentId, planName, isActive: true });
@@ -38,6 +39,16 @@ describe.skipIf(!shouldRun)('effective limits (database)', () => {
       verified: true
     }));
     await db.insert(schema.organizationmember).values(rows);
+  }
+
+  async function createLearnerProfile(): Promise<{ id: string; email: string }> {
+    const id = randomUUID();
+    const email = `${id}@example.com`;
+    await db.insert(schema.user).values({ id, name: 'Learner', email });
+    await db.insert(schema.profile).values({ id, fullname: 'Learner', username: `learner-${id.slice(0, 8)}`, email });
+    learnerProfileIds.push(id);
+
+    return { id, email };
   }
 
   function addonEvent(status: string, seats: number | null = null) {
@@ -57,6 +68,7 @@ describe.skipIf(!shouldRun)('effective limits (database)', () => {
     parentId = randomUUID();
     childId = randomUUID();
     ownerId = randomUUID();
+    learnerProfileIds = [];
     await db
       .insert(schema.organization)
       .values({ id: parentId, name: 'Parent', siteName: `parent-${parentId.slice(0, 8)}` });
@@ -83,8 +95,8 @@ describe.skipIf(!shouldRun)('effective limits (database)', () => {
     await db.delete(schema.organizationmember).where(inArray(schema.organizationmember.organizationId, ids));
     await db.delete(schema.organization).where(eq(schema.organization.id, childId));
     await db.delete(schema.organization).where(eq(schema.organization.id, parentId));
-    await db.delete(schema.profile).where(eq(schema.profile.id, ownerId));
-    await db.delete(schema.user).where(eq(schema.user.id, ownerId));
+    await db.delete(schema.profile).where(inArray(schema.profile.id, [ownerId, ...learnerProfileIds]));
+    await db.delete(schema.user).where(inArray(schema.user.id, [ownerId, ...learnerProfileIds]));
   });
 
   it('pools learners across the parent and its academies against the parent plan', async () => {
@@ -137,6 +149,58 @@ describe.skipIf(!shouldRun)('effective limits (database)', () => {
     expect(usage.teamMembers.used).toBe(1);
     await expect(assertTeamMemberCapacityOrThrow(parentId, 1)).resolves.toBeUndefined();
     await expect(assertTeamMemberCapacityOrThrow(parentId, 2)).rejects.toMatchObject({ statusCode: 403 });
+  });
+
+  it('counts a learner enrolled in the parent and an academy as one seat', async () => {
+    await setPlan('BASIC');
+    const learner = await createLearnerProfile();
+    await db.insert(schema.organizationmember).values([
+      { organizationId: parentId, profileId: learner.id, email: learner.email, roleId: ROLE.STUDENT, verified: true },
+      { organizationId: childId, profileId: learner.id, email: learner.email, roleId: ROLE.STUDENT, verified: true }
+    ]);
+
+    const usage = await getOrganizationUsageLimits({ id: childId });
+
+    expect(usage.students.used).toBe(1);
+    await expect(checkStudentCapacity(parentId, 1)).resolves.toMatchObject({ currentCount: 1, newCount: 2 });
+  });
+
+  it('counts two different learners across the parent and an academy as two seats', async () => {
+    await setPlan('BASIC');
+    const first = await createLearnerProfile();
+    const second = await createLearnerProfile();
+    await db.insert(schema.organizationmember).values([
+      { organizationId: parentId, profileId: first.id, email: first.email, roleId: ROLE.STUDENT, verified: true },
+      { organizationId: childId, profileId: second.id, email: second.email, roleId: ROLE.STUDENT, verified: true }
+    ]);
+
+    const usage = await getOrganizationUsageLimits({ id: parentId });
+
+    expect(usage.students.used).toBe(2);
+  });
+
+  it('does not count a pending learner invite to an email already counted in the account', async () => {
+    await setPlan('BASIC');
+    const learner = await createLearnerProfile();
+    const newcomerEmail = `${randomUUID()}@example.com`;
+    await db.insert(schema.organizationmember).values([
+      { organizationId: parentId, profileId: learner.id, email: learner.email, roleId: ROLE.STUDENT, verified: true },
+      { organizationId: childId, email: learner.email.toUpperCase(), roleId: ROLE.STUDENT, verified: false },
+      { organizationId: parentId, email: newcomerEmail, roleId: ROLE.STUDENT, verified: false },
+      { organizationId: childId, email: newcomerEmail.toUpperCase(), roleId: ROLE.STUDENT, verified: false }
+    ]);
+    await db.insert(schema.organizationInvite).values({
+      organizationId: childId,
+      roleId: ROLE.STUDENT,
+      email: learner.email,
+      tokenHash: randomUUID(),
+      createdByProfileId: ownerId,
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
+    });
+
+    const usage = await getOrganizationUsageLimits({ id: childId });
+
+    expect(usage.students.used).toBe(2);
   });
 
   it('raises the academy limit while an extra-organization add-on is active and drops it when it ends', async () => {
