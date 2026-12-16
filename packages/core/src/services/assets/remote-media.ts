@@ -211,23 +211,35 @@ async function saveBody(
   }
 }
 
-/** DNS and the response headers must arrive within the connect limit; the body then has the total limit. */
+/**
+ * DNS and the response headers must arrive within the connect limit, and before the total limit ends; the body
+ * then has what is left of the total limit.
+ */
 async function connectWithin(url: URL, deps: TRemoteMediaDeps, controller: AbortController, timeoutMs: number) {
+  const tookTooLong = () => new RemoteMediaError('TIMEOUT', 'the download took too long');
   let timer: NodeJS.Timeout | undefined;
+  let onAbort = () => {};
   const deadline = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
-      controller.abort();
       reject(new RemoteMediaError('TIMEOUT', 'the server did not answer in time'));
+      controller.abort();
     }, timeoutMs);
+    onAbort = () => reject(tookTooLong());
+    if (controller.signal.aborted) onAbort();
+    else controller.signal.addEventListener('abort', onAbort, { once: true });
   });
 
   try {
     return await Promise.race([
-      resolveTarget(url, deps).then((target) => deps.open(target, controller.signal)),
+      resolveTarget(url, deps).then((target) => {
+        if (controller.signal.aborted) throw tookTooLong();
+        return deps.open(target, controller.signal);
+      }),
       deadline
     ]);
   } finally {
     clearTimeout(timer);
+    controller.signal.removeEventListener('abort', onAbort);
   }
 }
 

@@ -28,7 +28,7 @@ type TMediaRef = { url?: string; archivePath?: string; kind: TMediaKind; sourceI
 
 /** Where a copied file now lives. Videos and documents are assets; images sit in the public media bucket. */
 export type TResolvedMigrationMedia =
-  | { kind: 'video' | 'document'; asset: TAsset; sourceId: string }
+  | { kind: 'video' | 'document'; asset: TAsset; sourceIds: string[] }
   | { kind: 'image'; url: string };
 
 export type TMigrationCourseMedia = Map<string, TResolvedMigrationMedia>;
@@ -176,11 +176,13 @@ async function copyOne(
     deadline: number;
     archive?: TMigrationArchive;
   },
-  media: TMediaRef,
+  refs: TMediaRef[],
   key: string
 ): Promise<TResolvedMigrationMedia> {
+  const media = refs[0]!;
   const { digest, storageKey } = storageKeyFor(input.organizationId, input.sourceSystem, key, media);
-  const sourceId = media.sourceId ?? `${media.url ? 'url' : 'file'}:${digest}`;
+  const named = [...new Set(refs.flatMap((ref) => (ref.sourceId ? [ref.sourceId] : [])))];
+  const sourceIds = named.length > 0 ? named : [`${media.url ? 'url' : 'file'}:${digest}`];
   const mediaBase = getStorageConfig().mediaPublicBaseUrl?.replace(/\/$/, '');
 
   if (media.kind === 'image') {
@@ -190,7 +192,7 @@ async function copyOne(
     }
   } else {
     const existing = await getMigrationAssetByStorageKey(input.organizationId, storageKey);
-    if (existing?.status === 'active') return { kind: media.kind, asset: existing, sourceId };
+    if (existing?.status === 'active') return { kind: media.kind, asset: existing, sourceIds };
     if (existing) throw new RemoteMediaError('URL_NOT_ALLOWED', 'its copy was archived in ClassroomIO');
   }
 
@@ -222,9 +224,9 @@ async function copyOne(
       metadata: { fileName: fetched.fileName, importedFrom: input.sourceSystem }
     });
 
-    return { kind: media.kind, asset, sourceId };
+    return { kind: media.kind, asset, sourceIds };
   } finally {
-    await fetched.dispose();
+    await fetched.dispose().catch((error) => console.error('Migration media temp file cleanup failed', { error }));
   }
 }
 
@@ -287,20 +289,20 @@ export async function copyMigrationCourseMedia(input: {
   const media: TMigrationCourseMedia = new Map();
   const deps = input.deps ?? defaultRemoteMediaDeps;
   const deadline = input.deadline ?? Date.now() + MIGRATION_MEDIA_BUDGET_MS;
-  const unique = new Map<string, TMediaRef>();
+  const unique = new Map<string, TMediaRef[]>();
   for (const ref of copyableMedia(input.course)) {
     const key = migrationMediaKey(ref)!;
-    if (!unique.has(key)) unique.set(key, ref);
+    unique.set(key, [...(unique.get(key) ?? []), ref]);
   }
 
   const failures: Array<string | undefined> = [];
   await runLimited(
-    [...unique].map(([key, ref], index) => ({ key, ref, index })),
+    [...unique].map(([key, refs], index) => ({ key, refs, ref: refs[0]!, index })),
     (item) => sourceOf(item.ref),
     MIGRATION_MEDIA_CONCURRENCY,
-    async ({ key, ref, index }) => {
+    async ({ key, refs, ref, index }) => {
       try {
-        media.set(key, await copyOne({ ...input, deps, deadline }, ref, key));
+        media.set(key, await copyOne({ ...input, deps, deadline }, refs, key));
       } catch (error) {
         const reason = error instanceof RemoteMediaError ? error.message : 'the file could not be stored';
         if (!(error instanceof RemoteMediaError))

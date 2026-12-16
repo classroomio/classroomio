@@ -236,7 +236,10 @@ async function hydrateSingleBlock(
     contents[locale.locale] = locale.content;
   }
 
-  const [enriched] = await enrichBlocksMedia([toLessonBlock(placement, block, contents, counts.get(block.id) ?? 1)]);
+  const [enriched] = await enrichBlocksMedia(
+    [toLessonBlock(placement, block, contents, counts.get(block.id) ?? 1)],
+    dbClient
+  );
 
   return enriched;
 }

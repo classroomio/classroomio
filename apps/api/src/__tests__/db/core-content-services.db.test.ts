@@ -413,6 +413,40 @@ describe.skipIf(!shouldRun)('core content create and update services (database)'
       return { course, section, first, second, image, exercise };
     }
 
+    it("reads a new block's video asset through the caller's transaction", async () => {
+      const { organizationId, profileId } = await createWorkspace();
+
+      const title = await db
+        .transaction(async (tx) => {
+          const join: TJoinTransaction = { tx, sideEffects: [] };
+          const { course } = await createCourse(
+            profileId,
+            { title: 'Imported', description: '', organizationId, type: 'SELF_PACED' },
+            'import',
+            join
+          );
+          const lesson = await createLesson(
+            course.id,
+            { title: 'Watch', courseId: course.id, order: 1 },
+            { createdVia: 'import', join }
+          );
+          const [asset] = await tx
+            .insert(schema.asset)
+            .values({ organizationId, title: 'Lecture from the asset' })
+            .returning();
+          const video = await createLessonBlock(
+            lesson.id,
+            { type: 'video', data: { type: 'upload', link: '', assetId: asset.id } },
+            { join }
+          );
+
+          throw new Abort((video.data as { metadata?: { title?: string } }).metadata?.title);
+        })
+        .catch((error: unknown) => (error instanceof Abort ? error.message : Promise.reject(error)));
+
+      expect(title).toBe('Lecture from the asset');
+    });
+
     it('rolls back every create and update when the caller throws, and runs no side effects', async () => {
       const { organizationId, profileId } = await createWorkspace();
       const join: TJoinTransaction = { tx: db, sideEffects: [] };

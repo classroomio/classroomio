@@ -46,14 +46,19 @@ export async function fileSha256(filePath: string): Promise<string> {
 export async function pinMigrationUpload(organizationId: string, runId: string, filePath: string) {
   const [sha256, { size }] = await Promise.all([fileSha256(filePath), stat(filePath)]);
   const key = `${MIGRATION_STORAGE_PREFIX}${organizationId}/${runId}/${randomUUID()}.upload`;
-  const result = await uploadToS3({
-    Bucket: getStorageConfig().bucketDocuments,
-    Key: key,
-    Body: createReadStream(filePath),
-    ContentLength: size,
-    ContentType: 'application/octet-stream'
-  });
-  if (!result.success) throw new Error('Failed to store the migration upload');
+  const body = createReadStream(filePath);
+  try {
+    const result = await uploadToS3({
+      Bucket: getStorageConfig().bucketDocuments,
+      Key: key,
+      Body: body,
+      ContentLength: size,
+      ContentType: 'application/octet-stream'
+    });
+    if (!result.success) throw new Error('Failed to store the migration upload');
+  } finally {
+    body.destroy();
+  }
 
   return { key, sha256 };
 }

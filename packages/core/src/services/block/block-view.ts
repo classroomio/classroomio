@@ -106,17 +106,20 @@ export function withHtmlContentUrl(data: Record<string, unknown>): Record<string
  * including videos kept inside a block such as a tab, and a signed URL to every HTML page.
  * @returns blocks in the same order; blocks without media pass through untouched.
  */
-export async function enrichBlocksMedia(blocks: LessonBlock[]): Promise<LessonBlock[]> {
+export async function enrichBlocksMedia(blocks: LessonBlock[], dbClient?: DbOrTxClient): Promise<LessonBlock[]> {
   const mediaByBlock = blocks.map((block) => listBlockMedia(block.type, block.data));
   const videos = mediaByBlock.flat().filter((item) => item.media === 'video');
   const documents = mediaByBlock.flat().filter((item) => item.media === 'document');
   const hasHtml = mediaByBlock.flat().some((item) => item.media === 'html');
   if (videos.length === 0 && documents.length === 0 && !hasHtml) return blocks;
 
-  const enriched = await enrichLessonMedia({
-    videos: videos.map((item) => item.data as LessonVideo),
-    documents: documents.map((item) => item.data as LessonDocument)
-  });
+  const enriched = await enrichLessonMedia(
+    {
+      videos: videos.map((item) => item.data as LessonVideo),
+      documents: documents.map((item) => item.data as LessonDocument)
+    },
+    dbClient
+  );
 
   let nextVideo = 0;
   let nextDocument = 0;

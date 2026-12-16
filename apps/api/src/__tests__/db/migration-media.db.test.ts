@@ -68,6 +68,11 @@ vi.mock('@cio/core/utils/s3', async (importOriginal) => ({
   generateDocumentDownloadPresignedUrls: async (keys: string[]) =>
     Object.fromEntries(keys.map((key) => [key, `https://signed.test/${key}`]))
 }));
+vi.mock('@cio/core/config/upload-limits', async () => {
+  const { resolveUploadLimits } = await import('@cio/utils/config/upload-limits');
+
+  return { getUploadLimits: () => resolveUploadLimits({}) };
+});
 vi.mock('@cio/core/services/jobs/media-jobs', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   startMediaJob: async (input: { assetId: string }) => {
@@ -438,6 +443,32 @@ describe('migration media copy (database)', () => {
     expect(outcome.warnings).toEqual([
       'A document from internal.files.test was not copied (the host resolves to a private network address); it links to the original'
     ]);
+  });
+
+  it('copies a file named by two blocks once and maps both of their media ids to it', async () => {
+    const system = `shared-ids-${runId}`;
+    const notes = (sourceId: string, mediaId: string) => ({
+      sourceId,
+      type: 'document',
+      name: 'Notes',
+      media: { url: 'https://files.test/notes.pdf', kind: 'document', sourceId: mediaId }
+    });
+    state.opened.length = 0;
+    await run(system, [notes('b-one', 'm-one'), notes('b-two', 'm-two')]);
+
+    const maps = await db
+      .select()
+      .from(schema.migrationSourceMap)
+      .where(
+        and(
+          eq(schema.migrationSourceMap.organizationId, orgId),
+          eq(schema.migrationSourceMap.sourceSystem, system),
+          eq(schema.migrationSourceMap.sourceKind, 'media')
+        )
+      );
+    expect(state.opened.filter((path) => path === '/notes.pdf')).toHaveLength(1);
+    expect(maps.map((row) => row.sourceId).sort()).toEqual(['m-one', 'm-two']);
+    expect(new Set(maps.map((row) => row.targetId)).size).toBe(1);
   });
 
   it('copies the same URL separately for another organization', async () => {

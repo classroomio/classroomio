@@ -714,13 +714,15 @@ export async function writeMigrationCourse(input: {
   const courseId = await writeCourseRow(context, input.course);
   for (const copied of context.media.values()) {
     if (copied.kind === 'image') continue;
-    await record(context, {
-      sourceKind: 'media',
-      sourceId: copied.sourceId,
-      targetKind: 'asset',
-      targetId: copied.asset.id,
-      hash: copied.asset.checksum ?? copied.asset.id
-    });
+    for (const sourceId of copied.sourceIds) {
+      await record(context, {
+        sourceKind: 'media',
+        sourceId,
+        targetKind: 'asset',
+        targetId: copied.asset.id,
+        hash: copied.asset.checksum ?? copied.asset.id
+      });
+    }
   }
   const sections = await writeSections(context, courseId, input.course);
   const lessons = await writeLessons(context, courseId, input.course, sections);

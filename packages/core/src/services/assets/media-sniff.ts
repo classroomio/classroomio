@@ -9,6 +9,9 @@ const OOXML_TYPES: Record<string, string> = {
 };
 const OLE_TYPES: Record<string, string> = { doc: 'application/msword', xls: 'application/vnd.ms-excel' };
 const TEXT_TYPES: Record<string, string> = { csv: 'text/csv', py: 'text/x-python', ipynb: 'application/x-ipynb+json' };
+const MP4_BRANDS = new Set(['isom', 'iso2', 'iso4', 'iso5', 'iso6', 'mp41', 'mp42', 'avc1', 'M4V ', 'dash', 'mmp4']);
+const IMAGE_BRANDS = new Set(['avif', 'avis', 'heic', 'heix', 'hevc', 'mif1', 'msf1']);
+const MARKUP = /^\s*<[a-z!?/]/i;
 
 function startsWith(head: Buffer, bytes: number[], offset = 0) {
   return head.length >= offset + bytes.length && bytes.every((byte, index) => head[offset + index] === byte);
@@ -49,8 +52,21 @@ function sniffImage(head: Buffer) {
   return null;
 }
 
+/** An ISO media file is a video only when its brands say MP4 or QuickTime; AVIF and HEIC images share the box. */
+function sniffFtyp(head: Buffer) {
+  const major = ascii(head, 8, 12);
+  if (IMAGE_BRANDS.has(major)) return null;
+  if (major === 'qt  ') return 'video/quicktime';
+
+  const boxEnd = Math.min(head.readUInt32BE(0), head.length);
+  const brands = [major];
+  for (let at = 16; at + 4 <= boxEnd; at += 4) brands.push(ascii(head, at, at + 4));
+
+  return brands.some((brand) => MP4_BRANDS.has(brand)) ? 'video/mp4' : null;
+}
+
 function sniffVideo(head: Buffer) {
-  if (ascii(head, 4, 8) === 'ftyp') return ascii(head, 8, 12) === 'qt  ' ? 'video/quicktime' : 'video/mp4';
+  if (ascii(head, 4, 8) === 'ftyp') return sniffFtyp(head);
   if (startsWith(head, [0x1a, 0x45, 0xdf, 0xa3])) return 'video/x-matroska';
   if (ascii(head, 0, 4) === 'RIFF' && ascii(head, 8, 12) === 'AVI ') return 'video/x-msvideo';
 
@@ -69,7 +85,7 @@ function sniffDocument(head: Buffer, hint: { declaredType?: string; fileName?: s
   }
 
   const extension = extensionHint(hint, TEXT_TYPES);
-  if (!extension || !isPlainText(head)) return null;
+  if (!extension || !isPlainText(head) || MARKUP.test(head.toString('utf8').replace(/^\uFEFF/, ''))) return null;
   if (extension === 'ipynb' && !head.toString('utf8').trimStart().startsWith('{')) return null;
 
   return TEXT_TYPES[extension]!;

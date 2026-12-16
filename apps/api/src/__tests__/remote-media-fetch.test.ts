@@ -115,6 +115,44 @@ describe('remote media fetcher', () => {
     expect(signal?.aborted).toBe(true);
   });
 
+  it('gives up on a DNS lookup still pending when the whole time limit ends', async () => {
+    let opened = false;
+    const deps: TRemoteMediaDeps = {
+      resolve: () => new Promise(() => undefined),
+      open: async () => {
+        opened = true;
+        return { status: 200, headers: {}, body: Readable.from([PNG]) };
+      }
+    };
+
+    const started = Date.now();
+    const error = await fetchRemoteMedia(
+      'https://files.test/a.png',
+      { ...image, timeoutMs: 50, connectTimeoutMs: 15_000 },
+      deps
+    ).catch((caught: unknown) => caught);
+
+    expect(error).toMatchObject({ code: 'TIMEOUT', message: 'the download took too long' });
+    expect(Date.now() - started).toBeLessThan(2000);
+    expect(opened).toBe(false);
+  });
+
+  it('does not connect when DNS answers after the time limit ended', async () => {
+    let opened = false;
+    const deps: TRemoteMediaDeps = {
+      resolve: () => new Promise((resolve) => setTimeout(() => resolve([{ address: PUBLIC, family: 4 }]), 100)),
+      open: async () => {
+        opened = true;
+        return { status: 200, headers: {}, body: Readable.from([PNG]) };
+      }
+    };
+
+    await fetchRemoteMedia('https://files.test/a.png', { ...image, timeoutMs: 20 }, deps).catch(() => undefined);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+
+    expect(opened).toBe(false);
+  });
+
   it('gives up when the whole download takes longer than its time limit', async () => {
     const deps: TRemoteMediaDeps = {
       resolve: async () => [{ address: PUBLIC, family: 4 }],
@@ -243,7 +281,44 @@ describe('media type sniffing', () => {
     ['csv text', Buffer.from('a,b\n1,2\n'), 'document', { fileName: 'data.csv' }, 'text/csv'],
     ['binary named csv', Buffer.from([0x61, 0x00, 0x62]), 'document', { fileName: 'data.csv' }, null],
     ['html named pdf', Buffer.from('<html></html>'), 'document', { fileName: 'notes.pdf' }, null],
-    ['a video given as an image', Buffer.from('%PDF-1.7'), 'image', {}, null]
+    ['a video given as an image', Buffer.from('%PDF-1.7'), 'image', {}, null],
+    [
+      'an AVIF image given as a video',
+      Buffer.concat([Buffer.from([0, 0, 0, 0x1c]), Buffer.from('ftypavif\0\0\0\0avifmif1miaf')]),
+      'video',
+      {},
+      null
+    ],
+    [
+      'an ftyp box with no video brand',
+      Buffer.concat([Buffer.from([0, 0, 0, 0x14]), Buffer.from('ftypcrx \0\0\0\0crx ')]),
+      'video',
+      {},
+      null
+    ],
+    [
+      'mp4 by compatible brand',
+      Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from('ftypXAVC\0\0\0\0XAVCmp42')]),
+      'video',
+      {},
+      'video/mp4'
+    ],
+    [
+      'an HTML error page named csv',
+      Buffer.from('\n<!DOCTYPE html><html><body>Not found</body></html>'),
+      'document',
+      { fileName: 'data.csv' },
+      null
+    ],
+    [
+      'an SVG named csv',
+      Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'),
+      'document',
+      { fileName: 'data.csv' },
+      null
+    ],
+    ['an HTML fragment named py', Buffer.from('<iframe src="x"></iframe>'), 'document', { fileName: 'a.py' }, null],
+    ['python with a comparison', Buffer.from('print(1 < 2)\n'), 'document', { fileName: 'a.py' }, 'text/x-python']
   ])('%s', (_label, head, kind, hint, expected) => {
     expect(sniffMediaType(head as Buffer, kind as 'video' | 'document' | 'image', hint)).toBe(expected);
   });
