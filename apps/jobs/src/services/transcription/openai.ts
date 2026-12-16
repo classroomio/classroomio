@@ -8,6 +8,9 @@ import { normalizeWhisperLanguage } from '@cio/utils/functions';
 /** OpenAI audio transcription file size limit (bytes). */
 export const WHISPER_MAX_FILE_BYTES = 25 * 1024 * 1024;
 
+/** Client-side wait for one Whisper request; long enough for a near-limit lecture recording. */
+export const WHISPER_REQUEST_TIMEOUT_MS = 45 * 60 * 1000;
+
 export class AudioFileTooLargeError extends Error {
   readonly code = 'AUDIO_TOO_LARGE';
 
@@ -44,7 +47,8 @@ export async function transcribeAudioFile(params: {
     throw new AudioFileTooLargeError(fileStat.size);
   }
 
-  const client = new OpenAI({ apiKey: params.apiKey });
+  // Whisper bills every request it processes, even one the client gave up on, so the SDK must not retry; BullMQ owns retries.
+  const client = new OpenAI({ apiKey: params.apiKey, timeout: WHISPER_REQUEST_TIMEOUT_MS, maxRetries: 0 });
 
   const response = await client.audio.transcriptions.create({
     file: createReadStream(params.localPath),
