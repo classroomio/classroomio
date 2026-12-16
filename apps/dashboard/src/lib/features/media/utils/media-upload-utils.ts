@@ -1,4 +1,5 @@
 import {
+  FILE_UPLOAD_SUPPORTED_TYPES,
   LESSON_DOCUMENT_ACCEPTED_TYPES,
   getFileUploadAcceptAttribute,
   resolveFileUploadMimeType
@@ -10,12 +11,44 @@ import {
   MEDIA_UPLOAD_MAX_FILE_BYTES,
   MEDIA_UPLOAD_VIDEO_TYPES
 } from './constants';
-import type { MediaUploadItem, MediaUploadKind, MediaUploadSizeLimits } from './types';
+import type { MediaUploadItem, MediaUploadKind, MediaUploadSizeLimits, MediaUploadSummary } from './types';
 
-export const MEDIA_UPLOAD_ACCEPT_ATTRIBUTE = getFileUploadAcceptAttribute([
-  ...MEDIA_UPLOAD_VIDEO_TYPES,
-  ...LESSON_DOCUMENT_ACCEPTED_TYPES
-]);
+export const MEDIA_UPLOAD_TYPES_BY_KIND: Record<MediaUploadKind, readonly string[]> = {
+  video: MEDIA_UPLOAD_VIDEO_TYPES,
+  document: LESSON_DOCUMENT_ACCEPTED_TYPES
+};
+
+export function getMediaUploadAcceptAttribute(kind: MediaUploadKind): string {
+  return getFileUploadAcceptAttribute(MEDIA_UPLOAD_TYPES_BY_KIND[kind]);
+}
+
+/** The file extensions a kind accepts, upper-cased and without the dot, such as `['MP4', 'MOV']`. */
+export function getMediaUploadExtensions(kind: MediaUploadKind): string[] {
+  return MEDIA_UPLOAD_TYPES_BY_KIND[kind].flatMap((mimeType) => {
+    const supportedType = FILE_UPLOAD_SUPPORTED_TYPES.find((entry) => entry.value === mimeType);
+    const extension = supportedType?.aliases.find((alias) => alias.startsWith('.'));
+
+    return extension ? [extension.slice(1).toUpperCase()] : [];
+  });
+}
+
+/** The translation key and values that sum up the upload list, as the tray and the dialog show it. */
+export function getMediaUploadSummary(counts: {
+  isUploading: boolean;
+  doneCount: number;
+  failedCount: number;
+  total: number;
+}): MediaUploadSummary {
+  if (counts.isUploading) {
+    return { key: 'media_manager.upload.summary.uploading', values: { done: counts.doneCount, total: counts.total } };
+  }
+
+  if (counts.failedCount > 0) {
+    return { key: 'media_manager.upload.summary.failed', values: { count: counts.failedCount, total: counts.total } };
+  }
+
+  return { key: 'media_manager.upload.summary.completed', values: { count: counts.total } };
+}
 
 /**
  * Sorts a picked file into the kind of asset it becomes and the MIME type it uploads with.

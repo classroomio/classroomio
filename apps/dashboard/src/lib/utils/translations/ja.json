@@ -1613,14 +1613,8 @@
     },
     "upload": {
       "files": "ファイルをアップロードする",
-      "add_video_link": "ビデオリンクを追加する",
-      "more_options": "その他のアップロード オプション",
       "dialog_title": "ファイルをアップロードする",
-      "drag_drop": "ここにファイルをドラッグ アンド ドロップするか、クリックして参照します",
-      "limits": "ビデオとドキュメント。一度に最大 {count} ファイル、それぞれ {size} 個まで。",
-      "limits_by_kind": "一度に最大 {count} ファイルまで。動画は最大 {videoSize}、ドキュメントは最大 {documentSize}。",
       "add_more": "さらにファイルを追加する",
-      "minimize": "最小化する",
       "maximize": "アップロードウィンドウを開く",
       "expand": "ファイルを表示する",
       "collapse": "ファイルを隠す",
@@ -1643,12 +1637,82 @@
         "failed": "{total} 回中 {count} 回のアップロードに失敗しました"
       },
       "errors": {
-        "unsupported_type": "{name} はサポートされているビデオまたはドキュメントではありません。",
+        "unsupported_video": "{name} はサポートされていない動画です。",
+        "unsupported_document": "{name} はサポートされていないドキュメントです。",
         "too_large": "{name} は {size} より大きいです。",
         "too_many": "一度に最大 {count} ファイルをアップロードできます。",
         "generic": "アップロードに失敗しました"
       },
-      "switch_organization_confirm": "組織を切り替えると、進行中のアップロードがキャンセルされます。とにかく切り替えますか？"
+      "switch_organization_confirm": "組織を切り替えると、進行中のアップロードがキャンセルされます。とにかく切り替えますか？",
+      "add_media": {
+        "title": "メディアを追加",
+        "description": "ライブラリに追加するメディアの種類を選択してください。",
+        "types_label": "メディアの種類",
+        "search_placeholder": "メディアの種類を検索",
+        "no_results": "検索に一致するメディアの種類はありません",
+        "video": {
+          "label": "動画",
+          "description": "パソコンからアップロード、または YouTube、Vimeo、その他のサイトのリンクを追加"
+        },
+        "document": {
+          "label": "ドキュメント",
+          "description": "PDF、Word、Excel、CSV、ノートブック、Python · ファイルをアップロード"
+        },
+        "tabs": {
+          "upload": "アップロード",
+          "youtube": "YouTube",
+          "vimeo": "Vimeo",
+          "embed": "リンクを埋め込む"
+        },
+        "storage": {
+          "label": "内部ストレージ",
+          "used": "{size} 使用中"
+        },
+        "drop": {
+          "video": "ここに動画をドラッグ＆ドロップ、またはクリックして選択",
+          "document": "ここにドキュメントをドラッグ＆ドロップ、またはクリックして選択"
+        },
+        "drop_limits": "{formats} · 最大 {count} ファイル、各 {size} まで",
+        "help": {
+          "upload": "動画アップロードのしくみ"
+        },
+        "notes": {
+          "video": "ファイルを選ぶとすぐにアップロードが始まります。アップロードした動画はストリーミング用に準備され、レッスンで各受講者の視聴量を記録できます。リンクした動画では視聴時間を記録できません。",
+          "document": "アップロード後、ドキュメントブロックで任意のドキュメントをレッスンに追加できます。"
+        },
+        "links": {
+          "add": "動画を追加",
+          "preview": "プレビュー",
+          "found": "動画が見つかりました",
+          "missing": "この動画が見つかりませんでした。リンクを確認してください。",
+          "fetched": "{host} · タイトルとサムネイルを自動取得しました",
+          "rename": "名前を変更",
+          "rename_label": "動画のタイトル",
+          "rename_save": "保存",
+          "youtube": {
+            "subtitle": "YouTube · 共有 → リンクをコピー",
+            "label": "YouTube リンク",
+            "help": "YouTube 動画の追加方法",
+            "step_1": "YouTube で動画を開き、共有を選択します。",
+            "step_2": "コピーを選択して動画のリンクをコピーします。",
+            "step_3": "下に貼り付けます。複数のリンクは改行して追加します。"
+          },
+          "vimeo": {
+            "subtitle": "Vimeo · 動画のリンクをコピー",
+            "label": "Vimeo リンク",
+            "help": "Vimeo 動画の追加方法",
+            "step_1": "Vimeo で動画を開き、リンクをコピーします。",
+            "step_2": "下に貼り付けます。複数のリンクは改行して追加します。"
+          },
+          "embed": {
+            "subtitle": "動画リンクや埋め込みコードを提供するあらゆるサイト",
+            "label": "動画リンク",
+            "help": "動画リンクの追加方法",
+            "step_1": "動画をホストしているサイトから、リンクまたは埋め込みコードをコピーします。",
+            "step_2": "下に貼り付けます。複数のリンクは改行して追加します。"
+          }
+        }
+      }
     },
     "storage": {
       "total_bytes": "合計ストレージ",

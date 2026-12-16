@@ -26,6 +26,7 @@ export class MediaUploadManager {
   view = $state<MediaUploadView>('closed');
   isTrayExpanded = $state(true);
   completedCount = $state(0);
+  addedLinkCount = $state(0);
 
   private abortControllers = new SvelteMap<string, AbortController>();
   private stopping = $state<MediaUploadItem[]>([]);
@@ -37,6 +38,7 @@ export class MediaUploadManager {
   allDone = $derived(this.items.length > 0 && this.doneCount === this.items.length);
   overallProgress = $derived(getMediaUploadOverallProgress(this.items));
   remainingSlots = $derived(Math.max(MEDIA_UPLOAD_MAX_FILES - this.inFlightCount, 0));
+  libraryChangeCount = $derived(this.completedCount + this.addedLinkCount);
 
   constructor(
     private readonly transfer: (
@@ -77,17 +79,21 @@ export class MediaUploadManager {
     this.isTrayExpanded = !this.isTrayExpanded;
   }
 
+  recordAddedLink() {
+    this.addedLinkCount += 1;
+  }
+
   /**
-   * Queues the files and starts uploading.
+   * Queues the files and starts uploading. When `onlyKind` is given, files of any other kind are rejected as unsupported.
    * @returns the files that were skipped, each with the reason
    */
-  add(files: File[], sizeLimits: MediaUploadSizeLimits): MediaUploadRejection[] {
+  add(files: File[], sizeLimits: MediaUploadSizeLimits, onlyKind?: MediaUploadKind): MediaUploadRejection[] {
     const rejections: MediaUploadRejection[] = [];
     let remainingSlots = this.remainingSlots;
 
     for (const file of files) {
       const resolved = resolveMediaUpload(file);
-      if (!resolved) {
+      if (!resolved || (onlyKind && resolved.kind !== onlyKind)) {
         rejections.push({ file, reason: 'unsupported_type' });
         continue;
       }

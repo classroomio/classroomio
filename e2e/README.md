@@ -66,15 +66,16 @@ Naming: kebab-case, feature-scoped — `{area}-{element}` or `{area}-{element}-{
 | `team-member-pending-{memberId}` | **Pending** badge beside the email in a Teams members row |
 | `lesson-video-edit` | **Edit** item in a lesson video block's options menu |
 | `media-upload` | Media page **Upload files** button |
-| `media-upload-menu` | Media page upload-options menu (**Add a video link**) |
-| `media-upload-dialog` | Media upload dialog |
-| `media-upload-minimize` | Minimize button in the media upload dialog |
-| `media-upload-done` | **Done** button in the media upload dialog |
-| `media-upload-list` | List of files in the media upload dialog and the minimized uploader |
+| `media-upload-dialog` | **Add media** dialog opened by **Upload files** |
+| `media-upload-minimize` | **Continue in background** button under the file list in the **Add media** dialog |
+| `media-upload-done` | **Done** button under the file list in the **Add media** dialog |
+| `media-link-input-{youtube\|vimeo\|embed}` | Links box on the **YouTube**, **Vimeo** or **Embed link** tab of the **Add media** dialog |
+| `media-link-add-{youtube\|vimeo\|embed}` | **Add video** button on that tab |
+| `media-upload-list` | List of files in the **Add media** dialog and the minimized uploader |
 | `media-upload-tray` | Minimized media uploader (bottom-right, every `(app)` route) |
 | `media-upload-tray-title` | Minimized uploader status line |
 | `media-upload-tray-toggle` | Show or hide the files in the minimized uploader |
-| `media-upload-tray-maximize` | Reopen the upload dialog from the minimized uploader |
+| `media-upload-tray-maximize` | Reopen the **Add media** dialog from the minimized uploader |
 | `media-upload-tray-close` | Dismiss the minimized uploader once nothing is uploading |
 
 ## Helpers

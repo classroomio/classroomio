@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import { MEDIA_UPLOAD_MAX_FILE_BYTES } from './constants';
 import {
+  getMediaUploadAcceptAttribute,
+  getMediaUploadExtensions,
   getMediaUploadOverallProgress,
+  getMediaUploadSummary,
   pickUploadsToStart,
   resolveMediaUpload,
   resolveMediaUploadSizeLimits
@@ -129,5 +132,60 @@ describe('pickUploadsToStart', () => {
     const items = [queuedVideo(), queuedVideo(), queuedVideo(), queuedVideo(), queuedVideo()];
 
     expect(pickUploadsToStart(items, () => false)).toEqual(items);
+  });
+});
+
+describe('getMediaUploadAcceptAttribute', () => {
+  it('accepts only video types for videos', () => {
+    const accept = getMediaUploadAcceptAttribute('video').split(',');
+
+    expect(accept).toContain('video/mp4');
+    expect(accept).toContain('.mkv');
+    expect(accept).not.toContain('application/pdf');
+  });
+
+  it('accepts only document types for documents', () => {
+    const accept = getMediaUploadAcceptAttribute('document').split(',');
+
+    expect(accept).toContain('application/pdf');
+    expect(accept).toContain('.ipynb');
+    expect(accept).not.toContain('video/mp4');
+  });
+});
+
+describe('getMediaUploadExtensions', () => {
+  it('lists the video extensions', () => {
+    expect(getMediaUploadExtensions('video')).toEqual(['MP4', 'MOV', 'AVI', 'MKV']);
+  });
+
+  it('lists the document extensions without video extensions', () => {
+    const extensions = getMediaUploadExtensions('document');
+
+    expect(extensions).toContain('PDF');
+    expect(extensions).toContain('DOCX');
+    expect(extensions).not.toContain('MP4');
+  });
+});
+
+describe('getMediaUploadSummary', () => {
+  it('counts finished files while uploads run', () => {
+    expect(getMediaUploadSummary({ isUploading: true, doneCount: 1, failedCount: 1, total: 3 })).toEqual({
+      key: 'media_manager.upload.summary.uploading',
+      values: { done: 1, total: 3 }
+    });
+  });
+
+  it('reports failures once uploads stop', () => {
+    expect(getMediaUploadSummary({ isUploading: false, doneCount: 2, failedCount: 1, total: 3 })).toEqual({
+      key: 'media_manager.upload.summary.failed',
+      values: { count: 1, total: 3 }
+    });
+  });
+
+  it('reports completion when every file finished', () => {
+    expect(getMediaUploadSummary({ isUploading: false, doneCount: 3, failedCount: 0, total: 3 })).toEqual({
+      key: 'media_manager.upload.summary.completed',
+      values: { count: 3 }
+    });
   });
 });

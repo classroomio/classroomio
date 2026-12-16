@@ -4655,14 +4655,8 @@
     },
     "upload": {
       "files": "Dateien hochladen",
-      "add_video_link": "Videolink hinzufügen",
-      "more_options": "Weitere Upload-Optionen",
       "dialog_title": "Dateien hochladen",
-      "drag_drop": "Dateien hierher ziehen oder zum Durchsuchen klicken",
-      "limits": "Videos und Dokumente. Bis zu {count} Dateien gleichzeitig, je {size}.",
-      "limits_by_kind": "Bis zu {count} Dateien gleichzeitig. Videos bis {videoSize}, Dokumente bis {documentSize}.",
       "add_more": "Weitere Dateien hinzufügen",
-      "minimize": "Minimieren",
       "maximize": "Upload-Fenster öffnen",
       "expand": "Dateien anzeigen",
       "collapse": "Dateien ausblenden",
@@ -4680,17 +4674,87 @@
         "size_progress": "{uploaded} von {total}"
       },
       "summary": {
-        "uploading": "{done} von {total} Dateien hochgeladen",
-        "completed": "{count} Uploads abgeschlossen",
-        "failed": "{count} von {total} Uploads fehlgeschlagen"
+        "uploading": "{done} von {total, plural, one {# Datei} other {# Dateien}} hochgeladen",
+        "completed": "{count, plural, one {# Upload abgeschlossen} other {# Uploads abgeschlossen}}",
+        "failed": "{count} von {total, plural, one {# Upload} other {# Uploads}} fehlgeschlagen"
       },
       "errors": {
-        "unsupported_type": "{name} ist kein unterstütztes Video oder Dokument.",
+        "unsupported_video": "{name} ist kein unterstütztes Video.",
+        "unsupported_document": "{name} ist kein unterstütztes Dokument.",
         "too_large": "{name} ist größer als {size}.",
         "too_many": "Du kannst bis zu {count} Dateien gleichzeitig hochladen.",
         "generic": "Upload fehlgeschlagen"
       },
-      "switch_organization_confirm": "Beim Wechsel der Organisation werden laufende Uploads abgebrochen. Trotzdem wechseln?"
+      "switch_organization_confirm": "Beim Wechsel der Organisation werden laufende Uploads abgebrochen. Trotzdem wechseln?",
+      "add_media": {
+        "title": "Medien hinzufügen",
+        "description": "Wähle aus, welche Art von Medien du deiner Bibliothek hinzufügen möchtest.",
+        "types_label": "Medientypen",
+        "search_placeholder": "Medientypen durchsuchen",
+        "no_results": "Keine Medientypen entsprechen deiner Suche",
+        "video": {
+          "label": "Video",
+          "description": "Von deinem Computer hochladen oder von YouTube, Vimeo oder einer anderen Website verlinken"
+        },
+        "document": {
+          "label": "Dokument",
+          "description": "PDF, Word, Excel, CSV, Notebook oder Python · Datei hochladen"
+        },
+        "tabs": {
+          "upload": "Hochladen",
+          "youtube": "YouTube",
+          "vimeo": "Vimeo",
+          "embed": "Link einbetten"
+        },
+        "storage": {
+          "label": "Interner Speicher",
+          "used": "{size} belegt"
+        },
+        "drop": {
+          "video": "Videos hierher ziehen und ablegen oder zum Durchsuchen klicken",
+          "document": "Dokumente hierher ziehen und ablegen oder zum Durchsuchen klicken"
+        },
+        "drop_limits": "{formats} · bis zu {count} Dateien, je {size}",
+        "help": {
+          "upload": "So funktionieren Video-Uploads"
+        },
+        "notes": {
+          "video": "Uploads starten, sobald du Dateien auswählst. Hochgeladene Videos werden für das Streaming vorbereitet, und Lektionen können erfassen, wie viel jeder Lernende davon angesehen hat. Bei verlinkten Videos lässt sich die Wiedergabezeit nicht erfassen.",
+          "document": "Nach dem Hochladen kannst du jedes Dokument mit dem Dokument-Block zu einer Lektion hinzufügen."
+        },
+        "links": {
+          "add": "Video hinzufügen",
+          "preview": "Vorschau",
+          "found": "Video gefunden",
+          "missing": "Dieses Video wurde nicht gefunden. Prüfe den Link.",
+          "fetched": "{host} · Titel und Vorschaubild automatisch abgerufen",
+          "rename": "Umbenennen",
+          "rename_label": "Videotitel",
+          "rename_save": "Speichern",
+          "youtube": {
+            "subtitle": "YouTube · Teilen → Link kopieren",
+            "label": "YouTube-Links",
+            "help": "So fügst du YouTube-Videos hinzu",
+            "step_1": "Öffne das Video auf YouTube und wähle Teilen.",
+            "step_2": "Wähle Kopieren, um den Videolink zu kopieren.",
+            "step_3": "Füge ihn unten ein. Weitere Links kommen in neue Zeilen."
+          },
+          "vimeo": {
+            "subtitle": "Vimeo · Link des Videos kopieren",
+            "label": "Vimeo-Links",
+            "help": "So fügst du Vimeo-Videos hinzu",
+            "step_1": "Öffne das Video auf Vimeo und kopiere seinen Link.",
+            "step_2": "Füge ihn unten ein. Weitere Links kommen in neue Zeilen."
+          },
+          "embed": {
+            "subtitle": "Jede Website, die einen Videolink oder Einbettungscode bereitstellt",
+            "label": "Videolinks",
+            "help": "So fügst du Videolinks hinzu",
+            "step_1": "Kopiere den Link oder Einbettungscode des Videos von der Website, auf der es gehostet wird.",
+            "step_2": "Füge ihn unten ein. Weitere Links kommen in neue Zeilen."
+          }
+        }
+      }
     },
     "storage": {
       "total_bytes": "Gesamtspeicher",

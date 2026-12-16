@@ -4655,14 +4655,8 @@
     },
     "upload": {
       "files": "Subir archivos",
-      "add_video_link": "Añadir un enlace de video",
-      "more_options": "Más opciones de subida",
       "dialog_title": "Subir archivos",
-      "drag_drop": "Arrastra y suelta archivos aquí, o haz clic para buscar",
-      "limits": "Videos y documentos. Hasta {count} archivos a la vez, {size} cada uno.",
-      "limits_by_kind": "Hasta {count} archivos a la vez. Videos de hasta {videoSize}, documentos de hasta {documentSize}.",
       "add_more": "Añadir más archivos",
-      "minimize": "Minimizar",
       "maximize": "Abrir la ventana de subida",
       "expand": "Mostrar archivos",
       "collapse": "Ocultar archivos",
@@ -4680,17 +4674,87 @@
         "size_progress": "{uploaded} de {total}"
       },
       "summary": {
-        "uploading": "{done} de {total} archivos subidos",
-        "completed": "{count} subidas completadas",
-        "failed": "{count} de {total} subidas fallaron"
+        "uploading": "{done} de {total, plural, one {# archivo subido} other {# archivos subidos}}",
+        "completed": "{count, plural, one {# subida completada} other {# subidas completadas}}",
+        "failed": "Subidas con error: {count} de {total}"
       },
       "errors": {
-        "unsupported_type": "{name} no es un video o documento compatible.",
+        "unsupported_video": "{name} no es un video compatible.",
+        "unsupported_document": "{name} no es un documento compatible.",
         "too_large": "{name} supera los {size}.",
         "too_many": "Puedes subir hasta {count} archivos a la vez.",
         "generic": "La subida falló"
       },
-      "switch_organization_confirm": "Cambiar de organización cancela las subidas en curso. ¿Cambiar de todos modos?"
+      "switch_organization_confirm": "Cambiar de organización cancela las subidas en curso. ¿Cambiar de todos modos?",
+      "add_media": {
+        "title": "Añadir contenido multimedia",
+        "description": "Elige el tipo de contenido que quieres añadir a tu biblioteca.",
+        "types_label": "Tipos de contenido",
+        "search_placeholder": "Buscar tipos de contenido",
+        "no_results": "Ningún tipo de contenido coincide con tu búsqueda",
+        "video": {
+          "label": "Video",
+          "description": "Sube desde tu computadora o enlaza desde YouTube, Vimeo u otro sitio"
+        },
+        "document": {
+          "label": "Documento",
+          "description": "PDF, Word, Excel, CSV, notebook o Python · sube un archivo"
+        },
+        "tabs": {
+          "upload": "Subir",
+          "youtube": "YouTube",
+          "vimeo": "Vimeo",
+          "embed": "Insertar enlace"
+        },
+        "storage": {
+          "label": "Almacenamiento interno",
+          "used": "{size} usados"
+        },
+        "drop": {
+          "video": "Arrastra y suelta videos aquí, o haz clic para buscar",
+          "document": "Arrastra y suelta documentos aquí, o haz clic para buscar"
+        },
+        "drop_limits": "{formats} · hasta {count} archivos, {size} cada uno",
+        "help": {
+          "upload": "Cómo funcionan las subidas de video"
+        },
+        "notes": {
+          "video": "Las subidas empiezan en cuanto eliges los archivos. Los videos subidos se preparan para streaming, y las lecciones pueden registrar cuánto vio cada estudiante. Los videos enlazados no pueden registrar el tiempo de visualización.",
+          "document": "Después de subirlo, añade cualquier documento a una lección con el bloque Documento."
+        },
+        "links": {
+          "add": "Añadir video",
+          "preview": "Vista previa",
+          "found": "Video encontrado",
+          "missing": "No encontramos este video. Revisa el enlace.",
+          "fetched": "{host} · título y miniatura obtenidos automáticamente",
+          "rename": "Cambiar nombre",
+          "rename_label": "Título del video",
+          "rename_save": "Guardar",
+          "youtube": {
+            "subtitle": "YouTube · Compartir → Copiar enlace",
+            "label": "Enlaces de YouTube",
+            "help": "Cómo añadir videos de YouTube",
+            "step_1": "Abre el video en YouTube y selecciona Compartir.",
+            "step_2": "Selecciona Copiar para copiar el enlace del video.",
+            "step_3": "Pégalo abajo. Añade más enlaces en líneas nuevas."
+          },
+          "vimeo": {
+            "subtitle": "Vimeo · copia el enlace del video",
+            "label": "Enlaces de Vimeo",
+            "help": "Cómo añadir videos de Vimeo",
+            "step_1": "Abre el video en Vimeo y copia su enlace.",
+            "step_2": "Pégalo abajo. Añade más enlaces en líneas nuevas."
+          },
+          "embed": {
+            "subtitle": "Cualquier sitio que ofrezca un enlace de video o código para insertar",
+            "label": "Enlaces de video",
+            "help": "Cómo añadir enlaces de video",
+            "step_1": "Copia el enlace o el código para insertar del video desde el sitio donde está alojado.",
+            "step_2": "Pégalo abajo. Añade más enlaces en líneas nuevas."
+          }
+        }
+      }
     },
     "storage": {
       "total_bytes": "Almacenamiento total",

@@ -87,6 +87,21 @@ export type AssetStatusFilter = 'all' | 'active' | 'archived';
 
 export type MediaUploadKind = 'video' | 'document';
 
+export type AddMediaVideoTab = 'upload' | 'youtube' | 'vimeo' | 'embed';
+
+export type AddMediaLinkProvider = Exclude<AddMediaVideoTab, 'upload'>;
+
+export interface AddMediaLinkPreview {
+  status: 'loading' | 'found' | 'missing';
+  title: string;
+  thumbnailUrl: string | null;
+}
+
+export interface MediaUploadSummary {
+  key: string;
+  values: Record<string, number>;
+}
+
 export type MediaUploadStatus = 'queued' | 'uploading' | 'done' | 'error';
 
 export type MediaUploadItem = {

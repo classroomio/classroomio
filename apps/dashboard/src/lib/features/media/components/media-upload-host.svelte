@@ -2,7 +2,7 @@
   import { mediaUploadManager } from '$features/media/api';
   import { currentOrg } from '$lib/utils/store/org';
 
-  import MediaUploadDialog from './media-upload-dialog.svelte';
+  import AddMediaModal from './add-media-modal.svelte';
   import MediaUploadTray from './media-upload-tray.svelte';
 
   let uploadOrganizationId = '';
@@ -26,7 +26,7 @@
 
 <svelte:window onbeforeunload={warnBeforeLeaving} />
 
-<MediaUploadDialog />
+<AddMediaModal />
 
 {#if mediaUploadManager.view === 'minimized'}
   <MediaUploadTray />

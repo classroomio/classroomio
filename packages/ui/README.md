@@ -475,6 +475,26 @@ Each item owns its own handler, so the component carries no behaviour: the consu
 
 See `Molecules/ComboButton` in Storybook.
 
+### List panel (`src/custom/list-panel/`)
+
+A two-column picker inside a dashed frame: a searchable list on the left and the selected item's panel on the right, with an optional footer pinned under the list. Each list row shows the item's icon in a tile, filled when the row is selected, and its label. It stacks into one column on small screens. Give it a height (for example `h-full` in a fixed-height dialog) and, from the `md` breakpoint, the panel scrolls on its own while the list and footer stay put. Import as `import { ListPanel, type ListPanelItem } from '@cio/ui/custom/list-panel'`.
+
+The list is a vertical tab list, so arrow keys move between items and select them. Search matches each item's `label`, `description` and `keywords`, ignoring case. The list does not show `description`; it is there for the search and for the panel to use. When the search hides the selected item, its panel stays open. Copy comes from props, so dashboard callers pass translated strings.
+
+| Prop                | Description                                                                         |
+| ------------------- | ----------------------------------------------------------------------------------- |
+| `items`             | `ListPanelItem[]`: `value`, `label`, and optional `description`, `icon`, `keywords` |
+| `value`             | Bindable selected `value`; when it matches no item the first item's panel shows, but `value` is left unchanged until a row is picked |
+| `query`             | Bindable search text                                                                |
+| `listLabel`         | Accessible name for the list                                                        |
+| `searchPlaceholder` | Placeholder for the search input                                                    |
+| `emptyLabel`        | Shown in place of the list when the search matches nothing                          |
+| `panel`             | Snippet `(item: ListPanelItem)` rendering the selected item's panel                 |
+| `footer`            | Optional snippet pinned under the list                                              |
+| `class`             | Classes for the framed grid container                                               |
+
+See `Molecules/ListPanel` in Storybook.
+
 ### Course card (`src/custom/course-card/`)
 
 Presentational course card used across the dashboard (LMS, explore, admin, certificate, and org landing surfaces). Import as `import { CourseCard, DEFAULT_COURSE_BANNER_IMAGE, type CourseCardLabels } from '@cio/ui'` (or from `@cio/ui/custom/course-card`).

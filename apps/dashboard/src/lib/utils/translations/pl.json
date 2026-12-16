@@ -4655,14 +4655,8 @@
     },
     "upload": {
       "files": "Prześlij pliki",
-      "add_video_link": "Dodaj link do wideo",
-      "more_options": "Więcej opcji przesyłania",
       "dialog_title": "Prześlij pliki",
-      "drag_drop": "Przeciągnij i upuść pliki tutaj lub kliknij, aby wybrać",
-      "limits": "Wideo i dokumenty. Do {count} plików naraz, każdy do {size}.",
-      "limits_by_kind": "Do {count} plików naraz. Wideo do {videoSize}, dokumenty do {documentSize}.",
       "add_more": "Dodaj więcej plików",
-      "minimize": "Minimalizuj",
       "maximize": "Otwórz okno przesyłania",
       "expand": "Pokaż pliki",
       "collapse": "Ukryj pliki",
@@ -4680,17 +4674,87 @@
         "size_progress": "{uploaded} z {total}"
       },
       "summary": {
-        "uploading": "Przesłano {done} z {total} plików",
+        "uploading": "Przesłano {done} z {total, plural, one {# pliku} few {# plików} many {# plików} other {# pliku}}",
         "completed": "Ukończone przesyłania: {count}",
         "failed": "Nieudane przesyłania: {count} z {total}"
       },
       "errors": {
-        "unsupported_type": "{name} nie jest obsługiwanym wideo ani dokumentem.",
+        "unsupported_video": "{name} nie jest obsługiwanym filmem.",
+        "unsupported_document": "{name} nie jest obsługiwanym dokumentem.",
         "too_large": "{name} przekracza {size}.",
         "too_many": "Możesz przesłać do {count} plików naraz.",
         "generic": "Przesyłanie nie powiodło się"
       },
-      "switch_organization_confirm": "Zmiana organizacji anuluje trwające przesyłania. Zmienić mimo to?"
+      "switch_organization_confirm": "Zmiana organizacji anuluje trwające przesyłania. Zmienić mimo to?",
+      "add_media": {
+        "title": "Dodaj multimedia",
+        "description": "Wybierz rodzaj multimediów, które chcesz dodać do biblioteki.",
+        "types_label": "Rodzaje multimediów",
+        "search_placeholder": "Szukaj rodzajów multimediów",
+        "no_results": "Żaden rodzaj multimediów nie pasuje do wyszukiwania",
+        "video": {
+          "label": "Film",
+          "description": "Prześlij z komputera lub dodaj link z YouTube, Vimeo albo innej witryny"
+        },
+        "document": {
+          "label": "Dokument",
+          "description": "PDF, Word, Excel, CSV, notatnik lub Python · prześlij plik"
+        },
+        "tabs": {
+          "upload": "Prześlij",
+          "youtube": "YouTube",
+          "vimeo": "Vimeo",
+          "embed": "Osadź łącze"
+        },
+        "storage": {
+          "label": "Pamięć wewnętrzna",
+          "used": "Wykorzystano {size}"
+        },
+        "drop": {
+          "video": "Przeciągnij i upuść tu filmy lub kliknij, aby przeglądać",
+          "document": "Przeciągnij i upuść tu dokumenty lub kliknij, aby przeglądać"
+        },
+        "drop_limits": "{formats} · do {count} plików, maksymalnie {size} każdy",
+        "help": {
+          "upload": "Jak działa przesyłanie filmów"
+        },
+        "notes": {
+          "video": "Przesyłanie zaczyna się od razu po wybraniu plików. Przesłane filmy są przygotowywane do streamingu, a lekcje mogą śledzić, ile obejrzał każdy uczestnik. W przypadku filmów z linków nie da się śledzić czasu oglądania.",
+          "document": "Po przesłaniu dodaj dowolny dokument do lekcji za pomocą bloku Dokument."
+        },
+        "links": {
+          "add": "Dodaj film",
+          "preview": "Podgląd",
+          "found": "Znaleziono film",
+          "missing": "Nie znaleźliśmy tego filmu. Sprawdź link.",
+          "fetched": "{host} · tytuł i miniatura pobrane automatycznie",
+          "rename": "Zmień nazwę",
+          "rename_label": "Tytuł filmu",
+          "rename_save": "Zapisz",
+          "youtube": {
+            "subtitle": "YouTube · Udostępnij → Kopiuj link",
+            "label": "Linki YouTube",
+            "help": "Jak dodać filmy z YouTube",
+            "step_1": "Otwórz film w YouTube i wybierz Udostępnij.",
+            "step_2": "Wybierz Kopiuj, aby skopiować link do filmu.",
+            "step_3": "Wklej go poniżej. Kolejne linki dodawaj w nowych wierszach."
+          },
+          "vimeo": {
+            "subtitle": "Vimeo · skopiuj link do filmu",
+            "label": "Linki Vimeo",
+            "help": "Jak dodać filmy z Vimeo",
+            "step_1": "Otwórz film w Vimeo i skopiuj jego link.",
+            "step_2": "Wklej go poniżej. Kolejne linki dodawaj w nowych wierszach."
+          },
+          "embed": {
+            "subtitle": "Dowolna witryna, która udostępnia link do filmu lub kod do osadzenia",
+            "label": "Linki do filmów",
+            "help": "Jak dodać linki do filmów",
+            "step_1": "Skopiuj link lub kod do osadzenia filmu z witryny, na której jest hostowany.",
+            "step_2": "Wklej go poniżej. Kolejne linki dodawaj w nowych wierszach."
+          }
+        }
+      }
     },
     "storage": {
       "total_bytes": "Całkowita pamięć",

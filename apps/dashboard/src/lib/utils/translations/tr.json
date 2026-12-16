@@ -1535,14 +1535,8 @@
     },
     "upload": {
       "files": "Dosya yükle",
-      "add_video_link": "Video bağlantısı ekle",
-      "more_options": "Diğer yükleme seçenekleri",
       "dialog_title": "Dosya yükle",
-      "drag_drop": "Dosyaları buraya sürükleyip bırakın veya göz atmak için tıklayın",
-      "limits": "Videolar ve belgeler. Aynı anda en fazla {count} dosya, her biri {size}.",
-      "limits_by_kind": "Aynı anda en fazla {count} dosya. Videolar en fazla {videoSize}, belgeler en fazla {documentSize}.",
       "add_more": "Daha fazla dosya ekle",
-      "minimize": "Küçült",
       "maximize": "Yükleme penceresini aç",
       "expand": "Dosyaları göster",
       "collapse": "Dosyaları gizle",
@@ -1565,12 +1559,82 @@
         "failed": "{total} yüklemeden {count} tanesi başarısız"
       },
       "errors": {
-        "unsupported_type": "{name} desteklenen bir video veya belge değil.",
+        "unsupported_video": "{name} desteklenen bir video değil.",
+        "unsupported_document": "{name} desteklenen bir belge değil.",
         "too_large": "{name}, {size} sınırını aşıyor.",
         "too_many": "Aynı anda en fazla {count} dosya yükleyebilirsiniz.",
         "generic": "Yükleme başarısız"
       },
-      "switch_organization_confirm": "Kuruluş değiştirmek devam eden yüklemeleri iptal eder. Yine de değiştirilsin mi?"
+      "switch_organization_confirm": "Kuruluş değiştirmek devam eden yüklemeleri iptal eder. Yine de değiştirilsin mi?",
+      "add_media": {
+        "title": "Medya ekle",
+        "description": "Kitaplığınıza eklemek istediğiniz medya türünü seçin.",
+        "types_label": "Medya türleri",
+        "search_placeholder": "Medya türlerinde ara",
+        "no_results": "Aramanızla eşleşen medya türü yok",
+        "video": {
+          "label": "Video",
+          "description": "Bilgisayarınızdan yükleyin veya YouTube, Vimeo ya da başka bir siteden bağlantı ekleyin"
+        },
+        "document": {
+          "label": "Belge",
+          "description": "PDF, Word, Excel, CSV, notebook veya Python · dosya yükleyin"
+        },
+        "tabs": {
+          "upload": "Yükle",
+          "youtube": "YouTube",
+          "vimeo": "Vimeo",
+          "embed": "Gömülü bağlantı"
+        },
+        "storage": {
+          "label": "Dahili depolama",
+          "used": "{size} kullanıldı"
+        },
+        "drop": {
+          "video": "Videoları buraya sürükleyip bırakın veya göz atmak için tıklayın",
+          "document": "Belgeleri buraya sürükleyip bırakın veya göz atmak için tıklayın"
+        },
+        "drop_limits": "{formats} · en fazla {count} dosya, her biri {size}",
+        "help": {
+          "upload": "Video yükleme nasıl çalışır"
+        },
+        "notes": {
+          "video": "Dosyaları seçtiğiniz anda yükleme başlar. Yüklenen videolar akış için hazırlanır ve dersler her öğrencinin ne kadar izlediğini takip edebilir. Bağlantılı videolarda izleme süresi takip edilemez.",
+          "document": "Yüklemeden sonra Belge bloğuyla herhangi bir belgeyi derse ekleyin."
+        },
+        "links": {
+          "add": "Video ekle",
+          "preview": "Önizleme",
+          "found": "Video bulundu",
+          "missing": "Bu video bulunamadı. Bağlantıyı kontrol edin.",
+          "fetched": "{host} · başlık ve küçük resim sizin için getirildi",
+          "rename": "Yeniden adlandır",
+          "rename_label": "Video başlığı",
+          "rename_save": "Kaydet",
+          "youtube": {
+            "subtitle": "YouTube · Paylaş → Bağlantıyı kopyala",
+            "label": "YouTube bağlantıları",
+            "help": "YouTube videoları nasıl eklenir",
+            "step_1": "Videoyu YouTube'da açın ve Paylaş'ı seçin.",
+            "step_2": "Video bağlantısını kopyalamak için Kopyala'yı seçin.",
+            "step_3": "Aşağıya yapıştırın. Diğer bağlantıları yeni satırlara ekleyin."
+          },
+          "vimeo": {
+            "subtitle": "Vimeo · videonun bağlantısını kopyalayın",
+            "label": "Vimeo bağlantıları",
+            "help": "Vimeo videoları nasıl eklenir",
+            "step_1": "Videoyu Vimeo'da açın ve bağlantısını kopyalayın.",
+            "step_2": "Aşağıya yapıştırın. Diğer bağlantıları yeni satırlara ekleyin."
+          },
+          "embed": {
+            "subtitle": "Video bağlantısı veya yerleştirme kodu sunan herhangi bir site",
+            "label": "Video bağlantıları",
+            "help": "Video bağlantıları nasıl eklenir",
+            "step_1": "Videonun bağlantısını veya yerleştirme kodunu barındıran siteden kopyalayın.",
+            "step_2": "Aşağıya yapıştırın. Diğer bağlantıları yeni satırlara ekleyin."
+          }
+        }
+      }
     },
     "storage": {
       "total_bytes": "Toplam Depolama",

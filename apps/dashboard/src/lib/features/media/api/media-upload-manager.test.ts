@@ -51,3 +51,42 @@ describe('MediaUploadManager encode cap', () => {
     await vi.waitFor(() => expect(transfer).toHaveBeenCalledTimes(3));
   });
 });
+
+describe('MediaUploadManager kind filter', () => {
+  it('rejects files of another kind as unsupported when a kind is given', () => {
+    const { transfer } = controlledTransfer();
+    const manager = new MediaUploadManager(transfer);
+    const documentFile = new File(['x'], 'notes.pdf', { type: 'application/pdf' });
+
+    const rejections = manager.add([videoFile('a.mp4'), documentFile], LIMITS, 'video');
+
+    expect(rejections).toEqual([{ file: documentFile, reason: 'unsupported_type' }]);
+    expect(manager.items.map((item) => item.kind)).toEqual(['video']);
+  });
+
+  it('accepts videos and documents together when no kind is given', () => {
+    const { transfer } = controlledTransfer();
+    const manager = new MediaUploadManager(transfer);
+    const documentFile = new File(['x'], 'notes.pdf', { type: 'application/pdf' });
+
+    const rejections = manager.add([videoFile('a.mp4'), documentFile], LIMITS);
+
+    expect(rejections).toEqual([]);
+    expect(manager.items.map((item) => item.kind)).toEqual(['video', 'document']);
+  });
+});
+
+describe('MediaUploadManager library changes', () => {
+  it('counts added links and finished uploads as library changes', async () => {
+    const { transfer, resolvers } = controlledTransfer();
+    const manager = new MediaUploadManager(transfer);
+
+    manager.recordAddedLink();
+    expect(manager.libraryChangeCount).toBe(1);
+
+    manager.add([videoFile('a.mp4')], LIMITS);
+    resolvers[0]();
+
+    await vi.waitFor(() => expect(manager.libraryChangeCount).toBe(2));
+  });
+});

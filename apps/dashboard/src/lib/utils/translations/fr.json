@@ -4655,14 +4655,8 @@
     },
     "upload": {
       "files": "Téléverser des fichiers",
-      "add_video_link": "Ajouter un lien vidéo",
-      "more_options": "Plus d'options de téléversement",
       "dialog_title": "Téléverser des fichiers",
-      "drag_drop": "Glissez-déposez des fichiers ici, ou cliquez pour parcourir",
-      "limits": "Vidéos et documents. Jusqu'à {count} fichiers à la fois, {size} chacun.",
-      "limits_by_kind": "Jusqu'à {count} fichiers à la fois. Vidéos jusqu'à {videoSize}, documents jusqu'à {documentSize}.",
       "add_more": "Ajouter d'autres fichiers",
-      "minimize": "Réduire",
       "maximize": "Ouvrir la fenêtre de téléversement",
       "expand": "Afficher les fichiers",
       "collapse": "Masquer les fichiers",
@@ -4680,17 +4674,87 @@
         "size_progress": "{uploaded} sur {total}"
       },
       "summary": {
-        "uploading": "{done} fichiers sur {total} téléversés",
-        "completed": "{count} téléversements terminés",
-        "failed": "{count} téléversements sur {total} ont échoué"
+        "uploading": "{done} sur {total, plural, one {# fichier téléversé} other {# fichiers téléversés}}",
+        "completed": "{count, plural, one {# téléversement terminé} other {# téléversements terminés}}",
+        "failed": "Échecs : {count} sur {total}"
       },
       "errors": {
-        "unsupported_type": "{name} n'est pas une vidéo ou un document pris en charge.",
+        "unsupported_video": "{name} n'est pas une vidéo prise en charge.",
+        "unsupported_document": "{name} n'est pas un document pris en charge.",
         "too_large": "{name} dépasse {size}.",
         "too_many": "Vous pouvez téléverser jusqu'à {count} fichiers à la fois.",
         "generic": "Échec du téléversement"
       },
-      "switch_organization_confirm": "Changer d'organisation annule les téléversements en cours. Changer quand même ?"
+      "switch_organization_confirm": "Changer d'organisation annule les téléversements en cours. Changer quand même ?",
+      "add_media": {
+        "title": "Ajouter des médias",
+        "description": "Choisissez le type de média à ajouter à votre bibliothèque.",
+        "types_label": "Types de médias",
+        "search_placeholder": "Rechercher un type de média",
+        "no_results": "Aucun type de média ne correspond à votre recherche",
+        "video": {
+          "label": "Vidéo",
+          "description": "Téléversez depuis votre ordinateur, ou ajoutez un lien YouTube, Vimeo ou d'un autre site"
+        },
+        "document": {
+          "label": "Document",
+          "description": "PDF, Word, Excel, CSV, notebook ou Python · téléversez un fichier"
+        },
+        "tabs": {
+          "upload": "Téléverser",
+          "youtube": "YouTube",
+          "vimeo": "Vimeo",
+          "embed": "Intégrer le lien"
+        },
+        "storage": {
+          "label": "Stockage interne",
+          "used": "{size} utilisés"
+        },
+        "drop": {
+          "video": "Glissez-déposez des vidéos ici, ou cliquez pour parcourir",
+          "document": "Glissez-déposez des documents ici, ou cliquez pour parcourir"
+        },
+        "drop_limits": "{formats} · jusqu'à {count} fichiers, {size} chacun",
+        "help": {
+          "upload": "Fonctionnement du téléversement de vidéos"
+        },
+        "notes": {
+          "video": "Le téléversement démarre dès que vous choisissez des fichiers. Les vidéos téléversées sont préparées pour le streaming, et les leçons peuvent suivre la part regardée par chaque étudiant. Les vidéos liées ne permettent pas de suivre le temps de visionnage.",
+          "document": "Après le téléversement, ajoutez n'importe quel document à une leçon avec le bloc Document."
+        },
+        "links": {
+          "add": "Ajouter la vidéo",
+          "preview": "Aperçu",
+          "found": "Vidéo trouvée",
+          "missing": "Nous n'avons pas trouvé cette vidéo. Vérifiez le lien.",
+          "fetched": "{host} · titre et miniature récupérés pour vous",
+          "rename": "Renommer",
+          "rename_label": "Titre de la vidéo",
+          "rename_save": "Enregistrer",
+          "youtube": {
+            "subtitle": "YouTube · Partager → Copier le lien",
+            "label": "Liens YouTube",
+            "help": "Comment ajouter des vidéos YouTube",
+            "step_1": "Ouvrez la vidéo sur YouTube et sélectionnez Partager.",
+            "step_2": "Sélectionnez Copier pour copier le lien de la vidéo.",
+            "step_3": "Collez-le ci-dessous. Ajoutez d'autres liens sur de nouvelles lignes."
+          },
+          "vimeo": {
+            "subtitle": "Vimeo · copiez le lien de la vidéo",
+            "label": "Liens Vimeo",
+            "help": "Comment ajouter des vidéos Vimeo",
+            "step_1": "Ouvrez la vidéo sur Vimeo et copiez son lien.",
+            "step_2": "Collez-le ci-dessous. Ajoutez d'autres liens sur de nouvelles lignes."
+          },
+          "embed": {
+            "subtitle": "Tout site qui fournit un lien vidéo ou un code d'intégration",
+            "label": "Liens vidéo",
+            "help": "Comment ajouter des liens vidéo",
+            "step_1": "Copiez le lien ou le code d'intégration de la vidéo depuis le site qui l'héberge.",
+            "step_2": "Collez-le ci-dessous. Ajoutez d'autres liens sur de nouvelles lignes."
+          }
+        }
+      }
     },
     "storage": {
       "total_bytes": "Stockage total",
