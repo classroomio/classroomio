@@ -4,7 +4,7 @@
   import CaptionsIcon from '@lucide/svelte/icons/captions';
   import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
   import type { HlsCookieGrant, MediaPlayerOptions, VideoTextTrack } from '../types';
-  import { getYoutubeVideoId, isYoutubeUrl } from '../utils';
+  import { getYoutubeVideoId, isHlsPathTokenUrl, isYoutubeUrl } from '../utils';
   import { syncPictureInPictureControls, togglePictureInPicture } from '../picture-in-picture';
   import { PLYR_DEFAULT_CONTROLS } from './constants';
   import { Button } from '../../../base/button';
@@ -788,7 +788,7 @@
       // FetchLoader respects standard Fetch API credentials.
       loader: FetchLoader,
       fetchSetup: (context, initParams) => {
-        initParams.credentials = 'include';
+        initParams.credentials = isHlsPathTokenUrl(context.url) ? 'omit' : 'include';
         return new Request(context.url, initParams);
       }
     });

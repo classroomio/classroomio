@@ -10,7 +10,8 @@ export const ZIntegrityRecheckExercisePayload = z.object({
   exerciseId: z.string().uuid(),
   organizationId: z.string().uuid(),
   trigger: z.enum(['recheck', 'due_date']),
-  requestedBy: z.string().uuid().nullable()
+  requestedBy: z.string().uuid().nullable(),
+  dueBy: z.string().nullable().default(null)
 });
 export type TIntegrityRecheckExercisePayload = z.infer<typeof ZIntegrityRecheckExercisePayload>;
 

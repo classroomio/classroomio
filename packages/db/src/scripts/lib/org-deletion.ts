@@ -336,7 +336,6 @@ export async function deleteOrganization(sql: postgres.Sql, orgId: string) {
     await tx`DELETE FROM integrity_match WHERE org_id = ${orgId}`;
     await tx`DELETE FROM integrity_check WHERE org_id = ${orgId}`;
     await tx`DELETE FROM integrity_document WHERE org_id = ${orgId}`;
-    await tx`DELETE FROM integrity_engine_removal WHERE org_id = ${orgId}`;
     if (exerciseIds.length > 0) {
       await tx`DELETE FROM integrity_exercise_settings WHERE exercise_id IN ${tx(exerciseIds)}`;
     }
@@ -479,14 +478,15 @@ export async function deleteOrganization(sql: postgres.Sql, orgId: string) {
     await tx`DELETE FROM organization WHERE id = ${orgId}`;
   });
 
-  await purgeIntegrityEngineTenant(orgId);
+  await purgeIntegrityEngineTenant(sql, orgId);
 }
 
 /**
- * Purges the organization's corpus on the integrity engine when one is configured. A failure is reported
- * but does not undo the deletion; rerun the purge with the same org id.
+ * Purges the organization's corpus on the integrity engine when one is configured. The engine removals
+ * recorded while deleting its documents are cleared only once the engine confirms the purge; otherwise
+ * the jobs worker's maintenance removes those documents from the engine one batch at a time.
  */
-async function purgeIntegrityEngineTenant(orgId: string): Promise<void> {
+async function purgeIntegrityEngineTenant(sql: postgres.Sql, orgId: string): Promise<void> {
   const engineUrl = process.env.INTEGRITY_ENGINE_URL?.trim().replace(/\/+$/, '');
   const engineKey = process.env.INTEGRITY_ENGINE_KEY?.trim();
   if (!engineUrl || !engineKey) return;
@@ -499,7 +499,10 @@ async function purgeIntegrityEngineTenant(orgId: string): Promise<void> {
 
     if (!response.ok) {
       console.error(`Integrity engine purge for ${orgId} failed with ${response.status}`);
+      return;
     }
+
+    await sql`DELETE FROM integrity_engine_removal WHERE org_id = ${orgId}`;
   } catch (error) {
     console.error(`Integrity engine purge for ${orgId} failed:`, error);
   }

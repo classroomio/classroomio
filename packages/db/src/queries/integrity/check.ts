@@ -1,6 +1,6 @@
 import * as schema from '@db/schema';
 
-import { and, asc, desc, eq, inArray, lt, ne, sql } from '@db/drizzle';
+import { and, asc, desc, eq, inArray, isNull, lt, ne, notInArray, sql } from '@db/drizzle';
 import { db, type DbOrTxClient } from '@db/drizzle';
 import type { TIntegrityCheck, TNewIntegrityCheck, TNewIntegrityMatch } from '@db/types';
 
@@ -11,14 +11,19 @@ export type TQueueIntegrityCheckInput = Pick<
 
 /**
  * Creates the submission's check, or resets an existing one to `queued` for a new run. Review state and
- * the previous result are kept until the new run completes.
+ * the previous result are kept until the new run completes. With `onlyWhenIdle`, a check that is already
+ * queued or processing is left alone and null is returned.
  */
 export async function queueIntegrityCheck(
   input: TQueueIntegrityCheckInput,
+  options: { onlyWhenIdle?: boolean } = {},
   dbClient: DbOrTxClient = db
-): Promise<TIntegrityCheck> {
+): Promise<TIntegrityCheck | null> {
   try {
     const now = new Date().toISOString();
+    const idleOnly = options.onlyWhenIdle
+      ? notInArray(schema.integrityCheck.status, ['queued', 'processing'])
+      : undefined;
     const [row] = await dbClient
       .insert(schema.integrityCheck)
       .values({ ...input, status: 'queued', queuedAt: now, createdAt: now, updatedAt: now })
@@ -33,11 +38,12 @@ export async function queueIntegrityCheck(
           runId: null,
           queuedAt: now,
           updatedAt: now
-        }
+        },
+        setWhere: idleOnly
       })
       .returning();
 
-    return row;
+    return row ?? null;
   } catch (error) {
     console.error('queueIntegrityCheck error:', error);
     throw new Error('Failed to queue integrity check');
@@ -82,15 +88,19 @@ export async function getIntegrityCheckBySubmissionId(
 
 export type TIntegrityDispatchWeb = Pick<TNewIntegrityCheck, 'webStatus' | 'webMaxQueries'>;
 
+/**
+ * Claims a queued check for run `runId`. Returns false, writing nothing, when the check is no longer
+ * queued or another dispatch already claimed it.
+ */
 export async function markIntegrityCheckDispatched(
   checkId: string,
   runId: string,
-  web: TIntegrityDispatchWeb,
+  web: TIntegrityDispatchWeb = {},
   dbClient: DbOrTxClient = db
-): Promise<void> {
+): Promise<boolean> {
   try {
     const now = new Date().toISOString();
-    await dbClient
+    const rows = await dbClient
       .update(schema.integrityCheck)
       .set({
         status: 'processing',
@@ -102,41 +112,73 @@ export async function markIntegrityCheckDispatched(
         webQueries: 0,
         updatedAt: now
       })
-      .where(eq(schema.integrityCheck.id, checkId));
+      .where(
+        and(
+          eq(schema.integrityCheck.id, checkId),
+          eq(schema.integrityCheck.status, 'queued'),
+          isNull(schema.integrityCheck.runId)
+        )
+      )
+      .returning({ id: schema.integrityCheck.id });
+
+    return rows.length > 0;
   } catch (error) {
     console.error('markIntegrityCheckDispatched error:', error);
     throw new Error('Failed to mark integrity check dispatched');
   }
 }
 
+/**
+ * Marks a queued, unclaimed check skipped. Returns false when the check has moved on.
+ */
 export async function markIntegrityCheckSkipped(
   checkId: string,
   skipReason: string,
   dbClient: DbOrTxClient = db
-): Promise<void> {
+): Promise<boolean> {
   try {
     const now = new Date().toISOString();
-    await dbClient
+    const rows = await dbClient
       .update(schema.integrityCheck)
       .set({ status: 'skipped', skipReason, completedAt: now, updatedAt: now })
-      .where(eq(schema.integrityCheck.id, checkId));
+      .where(
+        and(
+          eq(schema.integrityCheck.id, checkId),
+          eq(schema.integrityCheck.status, 'queued'),
+          isNull(schema.integrityCheck.runId)
+        )
+      )
+      .returning({ id: schema.integrityCheck.id });
+
+    return rows.length > 0;
   } catch (error) {
     console.error('markIntegrityCheckSkipped error:', error);
     throw new Error('Failed to mark integrity check skipped');
   }
 }
 
+/**
+ * Marks a check failed, only while it is in the state the caller owns: processing run `runId`, or queued
+ * and unclaimed when `runId` is null. Returns false when a newer run has taken the check over.
+ */
 export async function markIntegrityCheckFailed(
   checkId: string,
   errorCode: string,
+  runId: string | null,
   dbClient: DbOrTxClient = db
-): Promise<void> {
+): Promise<boolean> {
   try {
     const now = new Date().toISOString();
-    await dbClient
+    const ownership = runId
+      ? and(eq(schema.integrityCheck.status, 'processing'), eq(schema.integrityCheck.runId, runId))
+      : and(eq(schema.integrityCheck.status, 'queued'), isNull(schema.integrityCheck.runId));
+    const rows = await dbClient
       .update(schema.integrityCheck)
       .set({ status: 'failed', errorCode, completedAt: now, updatedAt: now })
-      .where(eq(schema.integrityCheck.id, checkId));
+      .where(and(eq(schema.integrityCheck.id, checkId), ownership))
+      .returning({ id: schema.integrityCheck.id });
+
+    return rows.length > 0;
   } catch (error) {
     console.error('markIntegrityCheckFailed error:', error);
     throw new Error('Failed to mark integrity check failed');
@@ -419,18 +461,29 @@ export async function listStaleQueuedIntegrityChecks(
 }
 
 /**
- * Puts a check that could not be handed to the engine back to `queued` so the next attempt dispatches it.
+ * Puts a check whose run `runId` could not be handed to the engine back to `queued` so the next attempt
+ * dispatches it. Returns false, writing nothing, when the run is no longer processing, for example because
+ * its callback already stored the result.
  */
 export async function requeueIntegrityCheckRun(
   checkId: string,
   runId: string,
   dbClient: DbOrTxClient = db
-): Promise<void> {
+): Promise<boolean> {
   try {
-    await dbClient
+    const rows = await dbClient
       .update(schema.integrityCheck)
       .set({ status: 'queued', runId: null, updatedAt: new Date().toISOString() })
-      .where(and(eq(schema.integrityCheck.id, checkId), eq(schema.integrityCheck.runId, runId)));
+      .where(
+        and(
+          eq(schema.integrityCheck.id, checkId),
+          eq(schema.integrityCheck.runId, runId),
+          eq(schema.integrityCheck.status, 'processing')
+        )
+      )
+      .returning({ id: schema.integrityCheck.id });
+
+    return rows.length > 0;
   } catch (error) {
     console.error('requeueIntegrityCheckRun error:', error);
     throw new Error('Failed to requeue integrity check');

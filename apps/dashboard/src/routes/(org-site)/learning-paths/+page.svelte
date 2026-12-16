@@ -10,6 +10,7 @@
 
   import { PoweredBy } from '$features/ui';
   import { appInitApi } from '$features/app/init.svelte';
+  import { resolveFreeLabel } from '$features/org/utils/free-price';
   import { resolveOrgLandingAuthAction } from '$features/org/utils/org-landing-auth-action';
   import { resolveOrgLandingLearnerAccount } from '$features/org/utils/org-landing-learner-account';
   import {
@@ -71,11 +72,13 @@
     image: ''
   });
 
+  const freeLabel = $derived(resolveFreeLabel(data.org, $t('public_learning_paths.free_label')));
+
   const cardLabels = $derived({
     learningPathLabel: t.get('public_learning_paths.label'),
     learningPathCertificateLabel: t.get('public_learning_paths.certificate_label'),
     learningPathMoreCoursesLabel: t.get('learningPath.card.more_courses'),
-    freeLabel: t.get('public_learning_paths.free_label'),
+    freeLabel,
     learningPathCourseCountLabel: (count: number) => t.get('public_learning_paths.course_count_label', { count }),
     enrolledLabel: (count: number) => t.get('public_learning_paths.enrolled_label', { count })
   });
