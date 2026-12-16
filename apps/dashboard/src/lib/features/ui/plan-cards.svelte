@@ -334,7 +334,7 @@
 </div>
 
 <Dialog.Root open={pendingSwitch !== null} onOpenChange={handleSwitchOpenChange}>
-  <Dialog.Content class="max-w-[min(600px,96vw)]!">
+  <Dialog.Content overlayClass="ui:z-dialog-elevated!" class="ui:z-dialog-elevated! max-w-[min(600px,96vw)]!">
     <Dialog.Header>
       <Dialog.Title>{$t('pricing.modal.early_adopter_switch.title')}</Dialog.Title>
     </Dialog.Header>

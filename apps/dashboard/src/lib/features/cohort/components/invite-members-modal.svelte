@@ -22,7 +22,11 @@
   import { buildResourceInviteLink } from '$features/people/utils/invite-link-utils';
   import type { OrgTeamMember } from '$lib/utils/types/org';
   import InviteOutcomeList from '$features/course/components/people/invite-outcome-list.svelte';
-  import { getImportOutcomeLabelKey, type InviteOutcomeRow } from '$features/course/components/people/invite-utils';
+  import {
+    getImportOutcomeLabelKey,
+    hasAcceptedImportRow,
+    type InviteOutcomeRow
+  } from '$features/course/components/people/invite-utils';
   import { cohortApi } from '../api';
 
   interface Props {
@@ -204,7 +208,7 @@
     }));
     onMembersChanged?.();
 
-    return true;
+    return hasAcceptedImportRow(result.rows);
   }
 
   async function generateInviteLink() {

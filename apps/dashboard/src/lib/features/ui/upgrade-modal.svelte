@@ -21,6 +21,8 @@
   import PlanCards from './plan-cards.svelte';
   import Confetti from './confetti/confetti.svelte';
   import UpgradeCompleteContent from './upgrade-complete-content.svelte';
+  import { appInitApi } from '$features/app/init.svelte';
+  import { UPGRADE_CONFIRMATION_POLL_MS, shouldPollUpgradeConfirmation } from './utils/upgrade-plan-utils';
 
   const PURCHASABLE_PLAN_NAMES: string[] = [PLAN.STARTER, PLAN.GROWTH, PLAN.SCALE];
 
@@ -109,6 +111,23 @@
       onUpgrade();
     }
   }
+
+  $effect(() => {
+    if (!isConfirming || !$isUpgradeModalOpen || upgraded) return;
+
+    let pollsDone = 0;
+    const pollTimer = setInterval(() => {
+      if (!shouldPollUpgradeConfirmation(pollsDone)) {
+        clearInterval(pollTimer);
+        return;
+      }
+
+      pollsDone += 1;
+      void appInitApi.refreshAccountData();
+    }, UPGRADE_CONFIRMATION_POLL_MS);
+
+    return () => clearInterval(pollTimer);
+  });
 
   $effect(() => {
     handleUpgradeSuccess(

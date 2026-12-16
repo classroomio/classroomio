@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  UPGRADE_CONFIRMATION_MAX_POLLS,
   getUpgradePlanAction,
   needsEarlyAdopterSwitchConfirmation,
+  shouldPollUpgradeConfirmation,
   type UpgradeOrgContext
 } from './upgrade-plan-utils';
 
@@ -134,5 +136,16 @@ describe('needsEarlyAdopterSwitchConfirmation', () => {
     expect(needsEarlyAdopterSwitchConfirmation({ kind: 'checkout', productId: 'growth-m' }, null)).toBe(false);
     expect(needsEarlyAdopterSwitchConfirmation({ kind: 'contact', link: 'x' }, 'EARLY_ADOPTER')).toBe(false);
     expect(needsEarlyAdopterSwitchConfirmation({ kind: 'unavailable' }, 'EARLY_ADOPTER')).toBe(false);
+  });
+});
+
+describe('shouldPollUpgradeConfirmation', () => {
+  it('keeps polling until the bound is reached', () => {
+    expect(shouldPollUpgradeConfirmation(0)).toBe(true);
+    expect(shouldPollUpgradeConfirmation(UPGRADE_CONFIRMATION_MAX_POLLS - 1)).toBe(true);
+  });
+
+  it('stops once the bound is reached', () => {
+    expect(shouldPollUpgradeConfirmation(UPGRADE_CONFIRMATION_MAX_POLLS)).toBe(false);
   });
 });
