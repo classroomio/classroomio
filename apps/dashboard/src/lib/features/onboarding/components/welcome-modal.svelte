@@ -80,7 +80,7 @@
   onOpenChange={(isOpen) => {
     if (isOpen) return;
 
-    if (isPlanClaimed) closeModal();
+    if (isPlanClaimed) dismissClaimCelebration();
     else dismissWelcome();
   }}
 >

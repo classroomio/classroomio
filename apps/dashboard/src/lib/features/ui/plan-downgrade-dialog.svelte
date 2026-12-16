@@ -48,7 +48,7 @@
 </script>
 
 <Dialog.Root {open} onOpenChange={handleOpenChange}>
-  <Dialog.Content class="max-w-[min(600px,96vw)]!" data-testid="plan-downgrade-dialog">
+  <Dialog.Content class="max-h-[90dvh] max-w-[min(600px,96vw)]! overflow-y-auto" data-testid="plan-downgrade-dialog">
     <Dialog.Header>
       <Dialog.Title>{$t('pricing.modal.downgrade.title', { plan: targetLabel })}</Dialog.Title>
       <Dialog.Description>
