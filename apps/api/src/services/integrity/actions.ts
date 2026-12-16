@@ -3,6 +3,7 @@ import {
   getIntegrityCheckBySubmissionId,
   getIntegrityExerciseSettings,
   getIntegrityOrgSettings,
+  releaseIntegrityExerciseRecheck,
   updateIntegrityCheckReview,
   upsertIntegrityExerciseSettings,
   upsertIntegrityOrgSettings
@@ -106,16 +107,15 @@ export async function recheckSubmissionOriginality(courseId: string, submissionI
   const orgId = await requireCourseOrgId(courseId);
   await assertChecksCanRun(orgId);
 
-  const existing = await getIntegrityCheckBySubmissionId(submissionId);
-  if (existing && (existing.status === 'queued' || existing.status === 'processing')) {
-    throw new AppError('A check of this submission is already running', ErrorCodes.INTEGRITY_CHECK_IN_PROGRESS, 409);
-  }
-
   const check = await queueSubmissionIntegrityCheck(
     { orgId, courseId, exerciseId: submission.exerciseId, submissionId },
     'recheck',
-    actorProfileId
+    actorProfileId,
+    { onlyWhenIdle: true }
   );
+  if (!check) {
+    throw new AppError('A check of this submission is already running', ErrorCodes.INTEGRITY_CHECK_IN_PROGRESS, 409);
+  }
 
   return { checkId: check.id, status: check.status, trigger: check.trigger, queuedAt: check.queuedAt };
 }
@@ -128,8 +128,8 @@ export async function recheckExerciseOriginality(courseId: string, exerciseId: s
   await assertChecksCanRun(orgId);
 
   const cutoffIso = new Date(Date.now() - EXERCISE_RECHECK_INTERVAL_MS).toISOString();
-  const claimed = await claimIntegrityExerciseRecheck(exerciseId, cutoffIso);
-  if (!claimed) {
+  const claimedAt = await claimIntegrityExerciseRecheck(exerciseId, cutoffIso);
+  if (!claimedAt) {
     throw new AppError(
       'This exercise was rechecked less than five minutes ago',
       ErrorCodes.INTEGRITY_RECHECK_RATE_LIMITED,
@@ -137,12 +137,18 @@ export async function recheckExerciseOriginality(courseId: string, exerciseId: s
     );
   }
 
-  await enqueueIntegrityExerciseRecheck({
-    exerciseId,
-    organizationId: orgId,
-    trigger: 'recheck',
-    requestedBy: actorProfileId
-  });
+  try {
+    await enqueueIntegrityExerciseRecheck({
+      exerciseId,
+      organizationId: orgId,
+      trigger: 'recheck',
+      requestedBy: actorProfileId,
+      dueBy: null
+    });
+  } catch (error) {
+    await releaseIntegrityExerciseRecheck(exerciseId, claimedAt);
+    throw error;
+  }
 
   return { exerciseId, queued: true };
 }

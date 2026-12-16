@@ -78,15 +78,29 @@ async function queuePeerUpdates(check: TIntegrityCheck, sourceDocumentIds: strin
 
     await queueSubmissionIntegrityCheck(
       { orgId: peer.orgId, courseId: peer.courseId, exerciseId: peer.exerciseId, submissionId: peer.submissionId },
-      'peer_update'
+      'peer_update',
+      null,
+      { onlyWhenIdle: true }
     );
   }
 }
 
 /**
+ * The check when run `runId` already stored a `status` result: a retried callback whose earlier attempt
+ * committed the result but failed before finishing the work that follows it.
+ */
+async function findStoredRun(checkId: string, runId: string, status: 'completed' | 'failed') {
+  const current = await getIntegrityCheckById(checkId);
+
+  return current?.runId === runId && current.status === status ? current : null;
+}
+
+/**
  * Applies an engine result to the check named by the job token. Only the run the token names is applied;
  * results of a superseded run are acknowledged and dropped. Documents and sources outside the check's
- * submission or organization are discarded.
+ * submission or organization are discarded. A retry of a run whose result is already stored runs the
+ * follow-up work again (engine cleanup, peer updates and the webhook), so a failure after the result was
+ * committed is recovered by the engine's callback retry.
  */
 export async function applyIntegrityCallback(
   checkId: string,
@@ -106,11 +120,12 @@ export async function applyIntegrityCallback(
   if (check.runId !== runId) return { applied: false, reason: 'stale_run' };
 
   if (body.status === 'failed' || !body.result) {
-    const failed = await completeIntegrityCheckRun(checkId, orgId, runId, {
+    const stored = await completeIntegrityCheckRun(checkId, orgId, runId, {
       status: 'failed',
       errorCode: body.errorCode ?? 'engine_failed',
       engineVersion: body.engineVersion
     });
+    const failed = stored ?? (await findStoredRun(checkId, runId, 'failed'));
     if (!failed) return { applied: false, reason: 'stale_run' };
 
     await emitOriginalityCompleted(failed);
@@ -145,7 +160,7 @@ export async function applyIntegrityCallback(
     })
     .filter((match) => match.spans.length > 0);
 
-  const completed = await db.transaction(async (tx) => {
+  const stored = await db.transaction(async (tx) => {
     const updated = await completeIntegrityCheckRun(
       checkId,
       orgId,
@@ -167,6 +182,7 @@ export async function applyIntegrityCallback(
     return updated;
   });
 
+  const completed = stored ?? (await findStoredRun(checkId, runId, 'completed'));
   if (!completed) return { applied: false, reason: 'stale_run' };
 
   if (orphanSourceIds.length > 0) {

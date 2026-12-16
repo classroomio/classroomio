@@ -6087,7 +6087,7 @@ export const integrityMatch = pgTable(
       columns: [table.sourceDocumentId],
       foreignColumns: [integrityDocument.id],
       name: 'integrity_match_source_document_id_fkey'
-    }).onDelete('cascade'),
+    }).onDelete('set null'),
     index('idx_integrity_match_check_id').on(table.checkId),
     index('idx_integrity_match_source_document_id').on(table.sourceDocumentId)
   ]

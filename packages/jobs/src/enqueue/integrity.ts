@@ -20,14 +20,17 @@ export async function enqueueIntegrityCheck(payload: TIntegrityCheckSubmissionPa
 }
 
 /**
- * Enqueue a recheck of every submission of an exercise.
+ * Enqueue a recheck of every submission of an exercise. A due-date recheck is deduplicated on the
+ * exercise, so repeated due-date scans do not queue it again while it waits or runs.
  */
 export async function enqueueIntegrityExerciseRecheck(payload: TIntegrityRecheckExercisePayload): Promise<void> {
-  await getQueue(QUEUE_NAMES.integrity).add(
-    JOB_NAMES.integrity.recheckExercise,
-    payload,
-    QUEUE_DEFAULTS[QUEUE_NAMES.integrity]
-  );
+  const deduplication =
+    payload.trigger === 'due_date' ? { id: `integrity-due-recheck-${payload.exerciseId}` } : undefined;
+
+  await getQueue(QUEUE_NAMES.integrity).add(JOB_NAMES.integrity.recheckExercise, payload, {
+    ...QUEUE_DEFAULTS[QUEUE_NAMES.integrity],
+    deduplication
+  });
 }
 
 /**

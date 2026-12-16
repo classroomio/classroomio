@@ -100,14 +100,14 @@ export async function upsertIntegrityExerciseSettings(
 }
 
 /**
- * Records an exercise-wide recheck unless one was recorded after `cutoffIso`. Returns false when the
- * exercise was rechecked too recently.
+ * Records an exercise-wide recheck unless one was recorded after `cutoffIso`. Returns the recorded time,
+ * or null when the exercise was rechecked too recently.
  */
 export async function claimIntegrityExerciseRecheck(
   exerciseId: string,
   cutoffIso: string,
   dbClient: DbOrTxClient = db
-): Promise<boolean> {
+): Promise<string | null> {
   try {
     const now = new Date().toISOString();
     const rows = await dbClient
@@ -123,10 +123,35 @@ export async function claimIntegrityExerciseRecheck(
       })
       .returning({ exerciseId: schema.integrityExerciseSettings.exerciseId });
 
-    return rows.length > 0;
+    return rows.length > 0 ? now : null;
   } catch (error) {
     console.error('claimIntegrityExerciseRecheck error:', error);
     throw new Error('Failed to claim integrity exercise recheck');
+  }
+}
+
+/**
+ * Clears the recheck recorded at `claimedAt`, so a recheck that was never scheduled does not hold the
+ * cooldown. A newer claim is left alone.
+ */
+export async function releaseIntegrityExerciseRecheck(
+  exerciseId: string,
+  claimedAt: string,
+  dbClient: DbOrTxClient = db
+): Promise<void> {
+  try {
+    await dbClient
+      .update(schema.integrityExerciseSettings)
+      .set({ lastRecheckAt: null, updatedAt: new Date().toISOString() })
+      .where(
+        and(
+          eq(schema.integrityExerciseSettings.exerciseId, exerciseId),
+          eq(schema.integrityExerciseSettings.lastRecheckAt, claimedAt)
+        )
+      );
+  } catch (error) {
+    console.error('releaseIntegrityExerciseRecheck error:', error);
+    throw new Error('Failed to release integrity exercise recheck');
   }
 }
 

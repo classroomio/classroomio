@@ -344,7 +344,7 @@ const worker = new Worker(
 
     if (job.name === JOB_NAMES.maintenance.integrityRetention) {
       const data = ZIntegrityRetentionPayload.parse(job.data ?? {});
-      const result = await runIntegrityRetention(data.batchSize);
+      const result = await runIntegrityRetention(data.batchSize, INTEGRITY_RETENTION_MAX_BATCHES);
       log.info('integrity-retention-done', result);
 
       return result;
@@ -364,6 +364,7 @@ const MEDIA_JOB_REAP_INTERVAL_MS = 5 * 60 * 1_000;
 const INSTANCE_TELEMETRY_INTERVAL_MS = 7 * 86_400_000;
 const INTEGRITY_DUE_RECHECK_INTERVAL_MS = 15 * 60 * 1_000;
 const INTEGRITY_ENGINE_CLEANUP_BATCH_SIZE = 2_000;
+const INTEGRITY_RETENTION_MAX_BATCHES = 100;
 const ANALYTICS_ROLLUP_CRON_PATTERN = '0 */2 * * *';
 // BullMQ requires a dedicated connection per Worker; give the Queue its own
 // so the scheduler upsert doesn't piggyback on the worker's blocking client.
