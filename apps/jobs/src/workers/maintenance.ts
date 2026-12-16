@@ -21,6 +21,7 @@ import { buildEarlyAdopterClaimUrl, deriveEarlyAdopterClaimToken } from '@cio/co
 import { capAutoBlockVersionsPerLocale, pruneAutoBlockVersions } from '@cio/db/queries/block/version';
 import { purgeExpiredDeletedBlocks, pruneLessonRevisions } from '@cio/db/queries/block';
 import { runScormRetention } from '@cio/core/services/activity/retention';
+import { reapStalledMigrationRuns } from '@cio/core/services/migration/runner';
 import {
   JOB_NAMES,
   LEARNING_PATH_SYNC_RETRY_DELAY_MS,
@@ -35,6 +36,7 @@ import {
   ZLessonVersionRetentionPayload,
   ZMediaJobReapPayload,
   ZMemberActivityReconcilePayload,
+  ZMigrationRunReapPayload,
   ZRetentionCompactPayload,
   ZWebhookRetentionPayload,
   ZScormRetentionPayload,
@@ -144,6 +146,18 @@ const worker = new Worker(
       }
 
       return { reaped: reaped.length, strandedEncodes: strandedEncodes.length };
+    }
+
+    if (job.name === JOB_NAMES.maintenance.migrationRunReap) {
+      const data = ZMigrationRunReapPayload.parse(job.data ?? {});
+      const cutoffIso = new Date(Date.now() - data.staleAfterMinutes * 60 * 1_000).toISOString();
+      const reaped = await reapStalledMigrationRuns(cutoffIso);
+
+      if (reaped.length > 0) {
+        log.warn('migration-run-reap-done', { reaped: reaped.length, cutoffIso, ids: reaped.map((run) => run.id) });
+      }
+
+      return { reaped: reaped.length };
     }
 
     if (job.name === JOB_NAMES.maintenance.assetStorageCleanup) {
@@ -274,7 +288,7 @@ const worker = new Worker(
 );
 
 /**
- * BullMQ repeatable scheduler for the media-job reaper. `upsertJobScheduler`
+ * BullMQ repeatable scheduler for the media-job reaper and the other 5-minute sweeps. `upsertJobScheduler`
  * is idempotent on the scheduler id, so it's safe to call on every worker
  * boot. Without this, stuck `media_job` rows would never get cleaned up.
  */
@@ -295,6 +309,16 @@ async function registerSchedulers(): Promise<void> {
     );
     log.info('maintenance-scheduler-registered', {
       name: JOB_NAMES.maintenance.mediaJobReap,
+      everyMs: MEDIA_JOB_REAP_INTERVAL_MS
+    });
+
+    await maintenanceQueue.upsertJobScheduler(
+      'migration-run-reap-scheduler',
+      { every: MEDIA_JOB_REAP_INTERVAL_MS },
+      { name: JOB_NAMES.maintenance.migrationRunReap, data: {} }
+    );
+    log.info('maintenance-scheduler-registered', {
+      name: JOB_NAMES.maintenance.migrationRunReap,
       everyMs: MEDIA_JOB_REAP_INTERVAL_MS
     });
 

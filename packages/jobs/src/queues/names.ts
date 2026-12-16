@@ -71,6 +71,7 @@ export const JOB_NAMES = {
     lessonVersionRetention: 'lesson-version-retention',
     deadLetterCleanup: 'dead-letter-cleanup',
     mediaJobReap: 'media-job-reap',
+    migrationRunReap: 'migration-run-reap',
     analyticsDailyRollup: 'analytics-daily-rollup',
     assetStorageCleanup: 'asset-storage-cleanup',
     courseRoleReconcile: 'course-role-reconcile',

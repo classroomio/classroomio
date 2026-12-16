@@ -12,7 +12,13 @@ const spies = vi.hoisted(() => ({
   webhookCalls: [] as string[],
   createCourseCalls: 0,
   courseWrites: 0,
-  crashStudentsOnce: false
+  crashStudentsOnce: false,
+  jobStates: {} as Record<string, string>
+}));
+
+vi.mock('@cio/jobs', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  getMigrationJobState: async (runId: string) => spies.jobStates[runId] ?? null
 }));
 
 vi.mock('@cio/core/utils/redis/analytics-cache', async (importOriginal) => ({
@@ -91,7 +97,9 @@ vi.mock('@cio/db/queries/organization', async (importOriginal) => {
   };
 });
 
-const { runMigration, finishExhaustedMigrationRun } = await import('@cio/core/services/migration/runner');
+const { runMigration, finishExhaustedMigrationRun, reapStalledMigrationRuns } = await import(
+  '@cio/core/services/migration/runner'
+);
 
 if (!process.env.TEST_DATABASE_URL) {
   throw new Error('TEST_DATABASE_URL is required: these tests guard isolation and must not skip');
@@ -584,6 +592,47 @@ describe('migration runner (database)', () => {
 
     expect(finished).toMatchObject({ status: 'CANCELLED', error: null });
     await expect(startRun(system, buildPackage(system))).resolves.toBeDefined();
+  });
+
+  it('ends runs left QUEUED or ANALYZING with no live job, which frees their source', async () => {
+    const hourAgo = new Date(Date.now() - 60 * 60_000).toISOString();
+    const cutoff = new Date(Date.now() - 30 * 60_000).toISOString();
+    const lost = await startRun(sourceSystem('reap-lost'), buildPackage(sourceSystem('reap-lost')));
+    const failedJob = await startRun(sourceSystem('reap-failed'), buildPackage(sourceSystem('reap-failed')));
+    const waiting = await startRun(sourceSystem('reap-waiting'), buildPackage(sourceSystem('reap-waiting')));
+    const recent = await startRun(sourceSystem('reap-recent'), buildPackage(sourceSystem('reap-recent')));
+    const analyzing = await createMigrationRun({
+      organizationId: orgId,
+      createdByProfileId: actorId,
+      channel: 'public_api',
+      sourceSystem: sourceSystem('reap-analyzing'),
+      inputKind: 'package_json'
+    });
+    await requestMigrationRunCancel(orgId, analyzing.id);
+    await db
+      .update(schema.migrationRun)
+      .set({ updatedAt: hourAgo })
+      .where(inArray(schema.migrationRun.id, [lost.run.id, failedJob.run.id, waiting.run.id, analyzing.id]));
+    spies.jobStates = { [failedJob.run.id]: 'failed', [waiting.run.id]: 'waiting' };
+
+    const reaped = await reapStalledMigrationRuns(cutoff);
+
+    const ours = [lost.run.id, failedJob.run.id, waiting.run.id, recent.run.id, analyzing.id];
+    expect(
+      reaped
+        .map((run) => run.id)
+        .filter((id) => ours.includes(id))
+        .sort()
+    ).toEqual([lost.run.id, failedJob.run.id, analyzing.id].sort());
+    expect(await getMigrationRun(orgId, lost.run.id)).toMatchObject({
+      status: 'FAILED',
+      error: { code: 'RUN_STALLED' }
+    });
+    expect((await getMigrationRun(orgId, failedJob.run.id))?.status).toBe('FAILED');
+    expect((await getMigrationRun(orgId, analyzing.id))?.status).toBe('CANCELLED');
+    expect((await getMigrationRun(orgId, waiting.run.id))?.status).toBe('QUEUED');
+    expect((await getMigrationRun(orgId, recent.run.id))?.status).toBe('QUEUED');
+    await expect(startRun(sourceSystem('reap-lost'), buildPackage(sourceSystem('reap-lost')))).resolves.toBeDefined();
   });
 
   it('does nothing for a run of another organization', async () => {

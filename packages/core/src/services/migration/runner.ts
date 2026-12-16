@@ -1,10 +1,12 @@
 import { createHash } from 'node:crypto';
 
 import { db } from '@cio/db/drizzle';
+import { getMigrationJobState } from '@cio/jobs';
 import { getJobStep, listJobStepsByRun, upsertJobStep } from '@cio/db/queries/jobs';
 import {
   getMigrationRun,
   listMigrationRunUploads,
+  listStaleMigrationRuns,
   logMigrationQueryFailure,
   updateMigrationRun
 } from '@cio/db/queries/migration';
@@ -423,4 +425,36 @@ export async function finishExhaustedMigrationRun(organizationId: string, runId:
     counts: countsOf(report),
     error: { code: 'RETRIES_EXHAUSTED', message: 'The run stopped after its retries ran out' }
   });
+}
+
+const FINISHED_JOB_STATES = new Set(['completed', 'failed', 'unknown']);
+
+/**
+ * Ends runs left QUEUED or ANALYZING since before `staleBeforeIso` whose job is gone or finished, which frees their
+ * source: FAILED, or CANCELLED when a cancel was accepted. A run whose job is still queued, delayed or running is left alone.
+ */
+export async function reapStalledMigrationRuns(staleBeforeIso: string): Promise<TMigrationRun[]> {
+  const reaped: TMigrationRun[] = [];
+  for (const run of await listStaleMigrationRuns(staleBeforeIso)) {
+    const status = run.status as 'QUEUED' | 'ANALYZING';
+    const state = await getMigrationJobState(run.id, status);
+    if (state && !FINISHED_JOB_STATES.has(state)) continue;
+
+    const finishedAt = new Date().toISOString();
+    const ended =
+      (await updateMigrationRun(
+        run.organizationId,
+        run.id,
+        {
+          status: 'FAILED',
+          finishedAt,
+          error: { code: 'RUN_STALLED', message: 'The migration stopped without finishing; start a new one' }
+        },
+        { from: [status], notCancelled: true }
+      )) ??
+      (await updateMigrationRun(run.organizationId, run.id, { status: 'CANCELLED', finishedAt }, { from: [status] }));
+    if (ended) reaped.push(ended);
+  }
+
+  return reaped;
 }

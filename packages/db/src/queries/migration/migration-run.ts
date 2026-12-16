@@ -1,6 +1,6 @@
 import * as schema from '@db/schema';
 
-import { and, desc, eq, inArray, isNull, sql } from '@db/drizzle';
+import { and, asc, desc, eq, inArray, isNull, lt, sql } from '@db/drizzle';
 import { db, type DbOrTxClient } from '@db/drizzle';
 import type { TMigrationLaunchStatus, TMigrationRun, TMigrationRunStatus, TNewMigrationRun } from '@db/types';
 import { getPostgresError } from '@cio/utils/errors';
@@ -175,6 +175,31 @@ export async function updateMigrationRun(
     }
     logMigrationQueryFailure('updateMigrationRun', error);
     throw new Error('Failed to update migration run');
+  }
+}
+
+/**
+ * Runs of every organization left QUEUED or ANALYZING since before `staleBeforeIso`, oldest first; for the maintenance
+ * sweep. Unbounded: the active-run index allows one such run per organization and source.
+ */
+export async function listStaleMigrationRuns(
+  staleBeforeIso: string,
+  dbClient: DbOrTxClient = db
+): Promise<TMigrationRun[]> {
+  try {
+    return await dbClient
+      .select()
+      .from(schema.migrationRun)
+      .where(
+        and(
+          inArray(schema.migrationRun.status, ['QUEUED', 'ANALYZING']),
+          lt(schema.migrationRun.updatedAt, staleBeforeIso)
+        )
+      )
+      .orderBy(asc(schema.migrationRun.updatedAt));
+  } catch (error) {
+    logMigrationQueryFailure('listStaleMigrationRuns', error);
+    throw new Error('Failed to list stale migration runs');
   }
 }
 
