@@ -35,6 +35,8 @@ import {
   finalizeHls1080Rendition,
   assetLocationsReferencedElsewhere,
   getAssetById,
+  getAssetOrganizationIdsByAssetIds,
+  getAssetOrganizationIdsByStorageKeys,
   getAssetStorageSummaryByOrg,
   listAssetsByOrg,
   listAssetsForExport,
@@ -56,6 +58,7 @@ import {
   TRANSCRIPT_VTT_PRESIGN_SECONDS
 } from '../../utils/s3';
 import { extractVimeoDetails, toCanonicalVimeoUrl, getYoutubeVideoId } from '@cio/utils';
+import { readOrganizationIdFromFileKey, resolveFileKeyOwnerOrganizationIds } from '../../utils/upload';
 import { getS3Client, getStorageConfig } from '../../config/storage';
 import {
   enqueueAdmitMediaJob,
@@ -443,6 +446,33 @@ export interface CreateAssetFromUploadOptions {
   skipYoutubeCaptionPrefetch?: boolean;
 }
 
+/**
+ * A caller-supplied `storageKey` for an upload asset must not resolve to an
+ * object another organization owns — otherwise an org member could register
+ * an asset over another tenant's known object key and have it processed
+ * (media pipeline, HLS encode) under their own asset. Mirrors the ownership
+ * check `findUnauthorizedDownloadKeys` already applies to download presigns:
+ * a `<uuid>/` prefix is either an organization id or the id of an asset the
+ * public API created, and a bare key an existing asset already claims is
+ * scoped to that asset's organization too.
+ */
+async function assertStorageKeyOwnedByOrg(orgId: string, storageKey: string): Promise<void> {
+  const prefix = readOrganizationIdFromFileKey(storageKey);
+  const [prefixAssetOwners, claimingOwners] = await Promise.all([
+    prefix ? getAssetOrganizationIdsByAssetIds([prefix]) : Promise.resolve(new Map<string, string>()),
+    prefix ? Promise.resolve(new Map<string, string[]>()) : getAssetOrganizationIdsByStorageKeys([storageKey])
+  ]);
+
+  const ownerOrgIds = resolveFileKeyOwnerOrganizationIds(storageKey, {
+    prefixAssetOrganizationId: prefix ? prefixAssetOwners.get(prefix) : undefined,
+    claimingOrganizationIds: claimingOwners.get(storageKey)
+  });
+
+  if (ownerOrgIds.length > 0 && !ownerOrgIds.includes(orgId)) {
+    throw new AppError('Storage key does not belong to this organization', ErrorCodes.FORBIDDEN, 403);
+  }
+}
+
 function buildAssetValues(orgId: string, profileId: string, data: TAssetCreateUpload) {
   return {
     organizationId: orgId,
@@ -515,11 +545,19 @@ export async function createAssetFromUploadService(
   options: CreateAssetFromUploadOptions = {}
 ) {
   try {
+    if (data.provider === 'upload' && data.storageKey) {
+      await assertStorageKeyOwnedByOrg(orgId, data.storageKey);
+    }
+
     const asset = await createOrGetAssetByStorageKey(buildAssetValues(orgId, profileId, data));
     scheduleAssetBackgroundWork(orgId, profileId, asset, options);
 
     return asset;
   } catch (error) {
+    if (error instanceof AppError) {
+      throw error;
+    }
+
     throw new AppError(
       error instanceof Error ? error.message : 'Failed to create asset',
       ErrorCodes.ASSET_CREATE_FAILED,
@@ -532,6 +570,10 @@ export async function createAndAttachAssetService(orgId: string, profileId: stri
   try {
     if (input.attach.slotType === ACTIVITY_PACKAGE_SLOT) {
       throw new AppError('Attach a package through the activity service', ErrorCodes.VALIDATION_ERROR, 400);
+    }
+
+    if (input.asset.provider === 'upload' && input.asset.storageKey) {
+      await assertStorageKeyOwnedByOrg(orgId, input.asset.storageKey);
     }
 
     const assetValues = buildAssetValues(orgId, profileId, input.asset);
