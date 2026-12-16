@@ -2,6 +2,7 @@
   import ShieldCheckIcon from '@lucide/svelte/icons/shield-check';
   import * as Select from '@cio/ui/base/select';
   import * as Field from '@cio/ui/base/field';
+  import { Switch } from '@cio/ui/base/switch';
   import { TextareaField } from '@cio/ui/custom/textarea-field';
   import {
     INTEGRITY_REFERENCE_TEXT_MAX_LENGTH,
@@ -160,6 +161,43 @@
             </Select.Content>
           </Select.Root>
           <Field.Description>{$t('originality.exercise.index_help')}</Field.Description>
+        </Field.Field>
+
+        <Field.Field orientation="horizontal">
+          <Switch
+            id="exercise-originality-web-sources"
+            checked={settings.organization.webSourcesEnabled && overrides.webSourcesEnabled !== false}
+            disabled={isLocked || !settings.organization.webSourcesEnabled}
+            onCheckedChange={(checked) => setOverride('webSourcesEnabled', checked ? null : false)}
+          />
+          <Field.Content>
+            <Field.Label for="exercise-originality-web-sources">{$t('originality.exercise.web')}</Field.Label>
+            <Field.Description>
+              {settings.organization.webSourcesEnabled
+                ? $t('originality.exercise.web_help')
+                : $t('originality.exercise.web_org_off')}
+            </Field.Description>
+          </Field.Content>
+        </Field.Field>
+
+        <Field.Field orientation="horizontal">
+          <Switch
+            id="exercise-originality-writing-process"
+            checked={settings.organization.processEvidenceEnabled && Boolean(overrides.processEvidenceEnabled)}
+            disabled={isLocked || !settings.organization.processEvidenceEnabled}
+            onCheckedChange={(checked) => setOverride('processEvidenceEnabled', checked)}
+            data-testid="exercise-originality-writing-process"
+          />
+          <Field.Content>
+            <Field.Label for="exercise-originality-writing-process">
+              {$t('originality.exercise.writing_process')}
+            </Field.Label>
+            <Field.Description>
+              {settings.organization.processEvidenceEnabled
+                ? $t('originality.exercise.writing_process_help')
+                : $t('originality.exercise.writing_process_org_off')}
+            </Field.Description>
+          </Field.Content>
         </Field.Field>
 
         <TextareaField

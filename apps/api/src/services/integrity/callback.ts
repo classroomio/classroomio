@@ -268,7 +268,7 @@ export async function applyIntegrityCallback(
         engineVersion: body.engineVersion,
         webStatus,
         webQueries,
-        costUnits: webQueries * INTEGRITY_WEB_QUERY_COST_UNITS
+        addedCostUnits: webQueries * INTEGRITY_WEB_QUERY_COST_UNITS
       },
       tx
     );

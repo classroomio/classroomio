@@ -10,6 +10,10 @@ export type SourceListItem = {
   percent: number;
   matchedWords: number;
   matchType?: SourceMatchType;
+  /** Short extra fact shown with the match type, e.g. that the passages were translated. */
+  note?: string | null;
+  /** An external page for this source (http or https only), opened in a new tab. */
+  href?: string | null;
   /** The viewer may not open this source. */
   locked?: boolean;
   /** Left out of the score by the viewer. */
@@ -24,4 +28,6 @@ export type SourceListLabels = {
   excluded: string;
   empty: string;
   words: (count: number) => string;
+  /** Accessible name of the link to a source's external page. */
+  openLink?: string;
 };

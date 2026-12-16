@@ -12,7 +12,7 @@ export type MatchHighlight = {
   muted?: boolean;
 };
 
-export type TextMarkerVariant = 'flag' | 'excluded';
+export type TextMarkerVariant = 'flag' | 'excluded' | 'paste' | 'paste_match';
 
 export type TextMarker = {
   start: number;

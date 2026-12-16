@@ -93,7 +93,18 @@
     if (!id || id === loadedSubmissionId) return;
 
     loadedSubmissionId = id;
-    void originalityApi.fetchStudentReport(courseId, exerciseId, id);
+    void loadStudentReport(id);
+  });
+
+  async function loadStudentReport(id: string) {
+    await originalityApi.fetchStudentReport(courseId, exerciseId, id);
+    if (id !== submissionId) return;
+
+    void originalityApi.pollStudentReportUntilSettled(courseId, exerciseId, id);
+  }
+
+  $effect(() => {
+    return () => originalityApi.stopStudentPolling();
   });
 </script>
 
@@ -102,7 +113,11 @@
     <div class="flex flex-wrap items-center gap-3 px-4 py-3">
       <ShieldCheckIcon class="ui:text-muted-foreground size-4" />
       <span class="text-sm font-medium">{$t('originality.student.heading')}</span>
-      <OriginalityScoreChip status={check.status} percent={check.similarityPercent} />
+      <OriginalityScoreChip
+        status={check.status}
+        percent={check.similarityPercent}
+        testId="student-originality-score"
+      />
       {#if isFullReport}
         <Button
           variant="ghost"

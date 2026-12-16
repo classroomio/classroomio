@@ -68,7 +68,12 @@
     return cn(
       segment.markers.includes('excluded') && 'ui:text-muted-foreground',
       segment.markers.includes('flag') &&
-        'ui:underline ui:decoration-rose-500 ui:decoration-wavy ui:decoration-1 ui:underline-offset-[3px] ui:bg-rose-50 ui:dark:bg-rose-950/60'
+        'ui:underline ui:decoration-rose-500 ui:decoration-wavy ui:decoration-1 ui:underline-offset-[3px] ui:bg-rose-50 ui:dark:bg-rose-950/60',
+      segment.markers.includes('paste') &&
+        !segment.markers.includes('paste_match') &&
+        'ui:border-b-2 ui:border-dashed ui:border-indigo-500 ui:box-decoration-clone',
+      segment.markers.includes('paste_match') &&
+        'ui:border-b-2 ui:border-solid ui:border-rose-600 ui:box-decoration-clone'
     );
   }
 

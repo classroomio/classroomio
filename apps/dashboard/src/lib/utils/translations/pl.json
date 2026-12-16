@@ -5230,6 +5230,7 @@
       "customize_lms_tab": "Dostosuj LMS-a",
       "domains_tab": "Domeny",
       "teams_tab": "Zespoły",
+      "originality_tab": "Oryginalność",
       "ai_credits_tab": "Kredyty AI",
       "ai_tutor_tab": "Nauczyciel AI",
       "notifications_tab": "Powiadomienia",
@@ -9502,5 +9503,351 @@
     "remove": "Usuń",
     "play": "Odtwórz wideo",
     "untitled": "Wideo bez tytułu"
+  },
+  "originality": {
+    "chip": {
+      "similarity": "Podobieństwo",
+      "pending": "Sprawdzanie",
+      "failed": "Błąd sprawdzania",
+      "skipped": "Nie sprawdzono",
+      "flags": "Ostrzeżenia"
+    },
+    "board": {
+      "open_report": "Otwórz raport oryginalności"
+    },
+    "summary": {
+      "heading": "Oryginalność",
+      "sources": "{count, plural, one {# dopasowane źródło} few {# dopasowane źródła} many {# dopasowanych źródeł} other {# dopasowanego źródła}}",
+      "open_report": "Otwórz raport",
+      "not_checked": "Ta praca nie została jeszcze sprawdzona.",
+      "reworded": "Przeredagowane {percent}"
+    },
+    "settings": {
+      "title": "Oryginalność",
+      "subtitle": "Sprawdzaj prace pisemne pod kątem podobieństwa do innych prac w Twojej organizacji. Wyniki pomagają w podjęciu decyzji, ale nigdy nie zmieniają oceny.",
+      "upgrade": "Sprawdzanie oryginalności jest częścią planu Enterprise. Uaktualnij plan, aby je włączyć.",
+      "engine_missing_title": "Sprawdzanie nie jest skonfigurowane w tej instancji",
+      "engine_missing_description": "Ustawienia zostały zapisane, ale sprawdzanie nie ruszy, dopóki usługa Oryginalność nie zostanie skonfigurowana w tej instalacji.",
+      "checks": {
+        "heading": "Sprawdzanie oryginalności",
+        "description": "Odpowiedzi tekstowe i przesłane dokumenty są porównywane po każdym przesłaniu i ponownie po terminie.",
+        "enabled": "Sprawdzaj prace pod kątem podobieństwa",
+        "enabled_help": "Włącza sprawdzanie w Twojej organizacji. Poszczególne ćwiczenia mogą je wyłączyć.",
+        "default_on": "Domyślnie sprawdzaj ćwiczenia",
+        "default_on_help": "Dotyczy każdego ćwiczenia z ustawieniem domyślnym organizacji. Gdy wyłączone, nauczyciele włączają sprawdzanie osobno dla każdego ćwiczenia."
+      },
+      "visibility": {
+        "heading": "Co widzą uczniowie",
+        "description": "Nauczyciele mogą to zmienić dla każdego ćwiczenia.",
+        "hidden": {
+          "title": "Nic",
+          "description": "Wyniki widzą tylko nauczyciele."
+        },
+        "score_only": {
+          "title": "Wynik podobieństwa",
+          "description": "Uczniowie widzą swój wynik procentowy."
+        },
+        "full_report": {
+          "title": "Wynik i zaznaczenia",
+          "description": "Uczniowie widzą zaznaczone fragmenty i typ każdego źródła, ale nigdy pracy ani nazwiska innego ucznia."
+        }
+      },
+      "comparison": {
+        "heading": "Biblioteka porównawcza",
+        "description": "Wybierz, z czym porównywana jest każda praca. Prace nigdy nie są porównywane między organizacjami.",
+        "scope": "Porównuj z",
+        "scope_option": {
+          "exercise_lineage": "Tym samym ćwiczeniem, także z wcześniejszych edycji kursu",
+          "org": "Wszystkimi ćwiczeniami w Twojej organizacji"
+        },
+        "scope_help": "Wcześniejsze edycje to kursy skopiowane z tego samego kursu źródłowego.",
+        "index": "Zachowuj prace do przyszłych porównań",
+        "index_help": "Gdy wyłączone, prace są sprawdzane, ale nie trafiają do biblioteki."
+      },
+      "matching": {
+        "heading": "Dopasowywanie",
+        "description": "Ustawienia domyślne dla nowych sprawdzeń. Nauczyciele mogą dostosować te filtry podczas przeglądania raportu.",
+        "exclude_quotes": "Nie wliczaj cytowanych fragmentów do wyniku",
+        "exclude_bibliography": "Nie wliczaj bibliografii do wyniku",
+        "min_words": "Najkrótszy dopasowany fragment (słowa)",
+        "min_words_help": "Krótsze fragmenty są ignorowane. Od 5 do 200.",
+        "paraphrase": "Znajduj fragmenty przeredagowane i przetłumaczone",
+        "paraphrase_help": "Zgłaszaj także przeredagowane fragmenty, w tym przetłumaczone z innego języka. Są pokazywane osobno i nigdy nie zwiększają wyniku podobieństwa."
+      },
+      "retention": {
+        "heading": "Przechowywanie",
+        "description": "Sprawdzony tekst jest usuwany z biblioteki porównawczej po podanej liczbie miesięcy.",
+        "months": "Przechowuj sprawdzony tekst przez (miesiące)"
+      },
+      "web": {
+        "heading": "Źródła internetowe",
+        "description": "Porównuj prace z publicznymi stronami internetowymi oraz z innymi pracami w organizacji.",
+        "enabled": "Porównuj ze stronami internetowymi",
+        "enabled_help": "Każde sprawdzenie używa do 8 wyszukiwań w sieci, rozliczanych w kredytach AI. Gdy organizacja nie ma wystarczającej liczby kredytów, sprawdzenie odbywa się bez stron internetowych."
+      },
+      "writing_process": {
+        "heading": "Dowody procesu pisania",
+        "description": "Pozwól nauczycielom rejestrować, jak uczniowie piszą odpowiedzi opisowe w ćwiczeniach.",
+        "enabled": "Zezwalaj ćwiczeniom na rejestrowanie procesu pisania",
+        "enabled_help": "Nauczyciele włączają to w każdym ćwiczeniu. Uczniowie widzą komunikat przed rozpoczęciem pisania. Zapisywane są tylko podsumowanie i pozycje wklejeń, nigdy naciśnięcia klawiszy."
+      }
+    },
+    "exercise": {
+      "heading": "Oryginalność",
+      "description": "Sprawdzaj odpowiedzi tekstowe i przesłane pliki w tym ćwiczeniu pod kątem podobieństwa.",
+      "enabled": "Sprawdzanie podobieństwa",
+      "use_org_default": "Użyj ustawienia domyślnego organizacji",
+      "on": "Włączone",
+      "off": "Wyłączone",
+      "status_on": "Sprawdzanie jest obecnie włączone dla tego ćwiczenia.",
+      "status_off": "Sprawdzanie jest obecnie wyłączone dla tego ćwiczenia.",
+      "org_settings_link": "Ustawienia organizacji",
+      "visibility": "Co widzą uczniowie",
+      "index": "Biblioteka porównawcza",
+      "index_keep": "Zachowuj prace do przyszłych porównań",
+      "index_skip": "Nie zachowuj tych prac",
+      "index_help": "Prace, które nie są zachowywane, nadal są sprawdzane.",
+      "reference_text": "Tekst do pominięcia",
+      "reference_text_help": "Wklej polecenie, szablon lub inny tekst, który każdy uczeń ma wykorzystać. Dopasowania do niego nie są liczone.",
+      "reference_text_placeholder": "Wklej tekst, który nie powinien być liczony jako dopasowanie",
+      "web": "Porównuj ze stronami internetowymi",
+      "web_help": "Każde sprawdzenie używa do 8 wyszukiwań w sieci, rozliczanych w kredytach AI.",
+      "web_org_off": "Źródła internetowe są wyłączone w Twojej organizacji.",
+      "writing_process": "Rejestruj proces pisania",
+      "writing_process_help": "Uczniowie widzą komunikat przed rozpoczęciem pisania. Oceniający widzą, jak każda odpowiedź opisowa była wpisywana i wklejana.",
+      "writing_process_org_off": "Twoja organizacja nie zezwala na dowody procesu pisania."
+    },
+    "overview": {
+      "tab": "Oryginalność",
+      "checked": "Sprawdzone",
+      "average": "Średnie podobieństwo",
+      "high": "50% lub więcej",
+      "flagged": "Z ostrzeżeniami",
+      "distribution": "Rozkład podobieństwa",
+      "recheck_all": "Sprawdź wszystkie ponownie",
+      "student": "Uczeń",
+      "submitted": "Przesłano",
+      "similarity": "Podobieństwo",
+      "review": "Weryfikacja",
+      "open": "Otwórz raport",
+      "not_checked": "Nie sprawdzono",
+      "disabled": "Sprawdzanie jest wyłączone dla tego ćwiczenia, więc nowe prace nie są sprawdzane.",
+      "locked_title": "Oryginalność nie jest włączona w Twojej organizacji",
+      "locked_description": "Dzięki Oryginalności każda praca pisemna jest porównywana z pracami innych uczniów i wcześniejszymi edycjami kursu.",
+      "reworded": "Przeredagowane"
+    },
+    "report": {
+      "title": "Raport oryginalności",
+      "subtitle": "Podobieństwo tej pracy do innych prac w Twojej organizacji",
+      "subtitle_with_student": "Podobieństwo pracy ucznia {student} do innych prac w Twojej organizacji",
+      "back": "Wstecz",
+      "position": "{current} z {total}",
+      "previous": "Poprzednia praca",
+      "next": "Następna praca",
+      "similarity": "Podobieństwo",
+      "score_hint": "Odsetek tekstu zgodnego z innymi źródłami",
+      "filtered_score": "Z Twoimi filtrami. Wynik raportu to {score}.",
+      "sources_count": "{count, plural, one {# źródło} few {# źródła} many {# źródeł} other {# źródła}}",
+      "flags_count": "{count, plural, one {# ostrzeżenie} few {# ostrzeżenia} many {# ostrzeżeń} other {# ostrzeżenia}}",
+      "checked_on": "Sprawdzono {date}",
+      "recheck": "Sprawdź ponownie",
+      "run_check": "Sprawdź teraz",
+      "in_progress_title": "Sprawdzanie tej pracy",
+      "in_progress_description": "Wyniki zwykle pojawiają się w ciągu minuty. Ta strona odświeży się automatycznie.",
+      "failed_title": "Nie udało się dokończyć sprawdzania",
+      "failed_description": "Z pracą wszystko w porządku. Spróbuj sprawdzić ją ponownie.",
+      "skipped_title": "Ta praca nie została sprawdzona",
+      "skip_reason": {
+        "no_text": "W tej pracy nie ma tekstu do sprawdzenia.",
+        "not_entitled": "Oryginalność nie była dostępna w Twoim planie w chwili przesłania tej pracy.",
+        "disabled": "Sprawdzanie było wyłączone dla tego ćwiczenia w chwili przesłania tej pracy.",
+        "engine_not_configured": "Sprawdzanie nie było skonfigurowane w tej instancji w chwili przesłania tej pracy."
+      },
+      "read_only": "Twój plan nie obejmuje już Oryginalności. Istniejące raporty pozostają dostępne, ale nie możesz ponownie sprawdzać prac ani zapisywać weryfikacji.",
+      "empty": {
+        "title": "Brak raportu",
+        "description": "Ta praca nie została sprawdzona pod kątem podobieństwa."
+      },
+      "submission_heading": "Przesłany tekst",
+      "submission_hint": "Wybierz zaznaczenie, aby zobaczyć, z czym się pokrywa",
+      "document_answer": "Odpowiedź {number}",
+      "document_file": "Plik {number}",
+      "no_text": "Nie wyodrębniono tekstu z tej pracy.",
+      "excluded_legend": "Szary tekst nie jest wliczany do wyniku: cytaty, bibliografia lub tekst podany przez nauczyciela.",
+      "words": "{count, plural, one {# słowo} few {# słowa} many {# słów} other {# słowa}}",
+      "match_type": {
+        "identical": "Identyczne",
+        "minor": "Drobne zmiany",
+        "paraphrase": "Parafraza"
+      },
+      "source": {
+        "heading": "Dopasowane źródło",
+        "select": "Wybierz źródło, aby porównać teksty obok siebie.",
+        "removed": "To źródło zostało usunięte po sprawdzeniu.",
+        "removed_title": "Usunięte źródło",
+        "locked_title": "Nie możesz otworzyć tego źródła",
+        "locked_description": "Dopasowano je do pracy z kursu {course}, którego nie oceniasz. Może je otworzyć administrator organizacji.",
+        "load_failed": "Nie udało się wczytać tego źródła. Spróbuj ponownie później.",
+        "other_submission": "Inna praca",
+        "web": "Strona internetowa",
+        "subtitle": "{place} · przesłano {date}",
+        "text_label": "Tekst dopasowanego źródła",
+        "web_open": "Otwórz stronę w nowej karcie",
+        "web_description": "Strony internetowe nie są zapisywane. Otwórz stronę, aby porównać pasujące fragmenty."
+      },
+      "sources": {
+        "heading": "Źródła",
+        "exclude": "Nie wliczaj tego źródła do wyniku",
+        "include": "Wliczaj to źródło ponownie",
+        "excluded": "Pominięte",
+        "empty": "Nie znaleziono pasujących źródeł."
+      },
+      "filters": {
+        "heading": "Filtry",
+        "include_quotes": "Wliczaj cytowane fragmenty",
+        "include_bibliography": "Wliczaj bibliografię",
+        "min_words": "Ignoruj fragmenty krótsze niż",
+        "min_words_off": "Pokaż wszystkie fragmenty",
+        "min_words_option": "{count} słów",
+        "excluded_sources": "{count, plural, one {# pominięte źródło} few {# pominięte źródła} many {# pominiętych źródeł} other {# pominiętego źródła}}",
+        "reset": "Resetuj filtry"
+      },
+      "categories": {
+        "heading": "Kategorie dopasowań",
+        "empty": "Brak dopasowanych fragmentów.",
+        "not_cited_or_quoted": "Bez przypisu i cudzysłowu",
+        "missing_quotation_marks": "Brak cudzysłowu",
+        "missing_citation": "Brak przypisu",
+        "cited_and_quoted": "Z przypisem i w cudzysłowie"
+      },
+      "flags": {
+        "heading": "Ostrzeżenia",
+        "note": "Ostrzeżenia wskazują nietypowe znaki. Nie wpływają na wynik.",
+        "none": "Nie znaleziono nietypowych znaków.",
+        "show_in_text": "Pokaż w tekście",
+        "hiddenCharacters": {
+          "title": "Ukryte znaki",
+          "description": "Niewidoczne znaki wewnątrz słów."
+        },
+        "homoglyphs": {
+          "title": "Podmienione znaki",
+          "description": "Litery z innego alfabetu, które wyglądają jak litery łacińskie."
+        },
+        "spacing": {
+          "title": "Nietypowe odstępy",
+          "description": "Znaki odstępu, które mogą rozdzielać słowa."
+        }
+      },
+      "reworded": "Przeredagowane",
+      "reworded_hint": "Przeredagowane fragmenty, w tym przetłumaczone z innego języka. Nie wliczają się do podobieństwa.",
+      "translated": "Przetłumaczone · {source} → {target}",
+      "web_searches": "{count, plural, one {# wyszukiwanie w sieci} few {# wyszukiwania w sieci} many {# wyszukiwań w sieci} other {# wyszukiwania w sieci}}",
+      "web_status": {
+        "unavailable": "Wyszukiwanie w sieci było niedostępne, więc to sprawdzenie nie porównało stron internetowych.",
+        "error": "Wyszukiwanie w sieci nie powiodło się, więc to sprawdzenie nie porównało stron internetowych.",
+        "insufficient_credits": "Pominięto wyszukiwanie w sieci: za mało kredytów AI."
+      }
+    },
+    "review": {
+      "heading": "Weryfikacja",
+      "save": "Zapisz weryfikację",
+      "note_label": "Prywatna notatka",
+      "note_placeholder": "Co zauważyłeś i jakie są dalsze kroki?",
+      "note_helper": "Tę notatkę widzą tylko nauczyciele tego kursu i administratorzy organizacji.",
+      "reviewed_on": "Zweryfikowano {date}",
+      "grade_note": "Weryfikacja nigdy nie zmienia oceny.",
+      "status": {
+        "unreviewed": "Niezweryfikowane",
+        "no_concern": "Bez zastrzeżeń",
+        "needs_follow_up": "Wymaga wyjaśnienia",
+        "confirmed_concern": "Zastrzeżenia potwierdzone"
+      },
+      "hint": {
+        "no_concern": "Podobieństwo jest oczekiwane lub źródło zostało prawidłowo wskazane.",
+        "needs_follow_up": "Porozmawiaj z uczniem przed podjęciem decyzji.",
+        "confirmed_concern": "Dopasowania zostały przejrzane i budzą zastrzeżenia."
+      }
+    },
+    "student": {
+      "heading": "Sprawdzanie podobieństwa",
+      "explainer": "Pokazuje, jaka część Twojej pracy pokrywa się z innymi pracami. Nauczyciel weryfikuje każdy wynik; dopasowanie nie jest wyrokiem.",
+      "show_details": "Pokaż szczegóły",
+      "hide_details": "Ukryj szczegóły",
+      "your_text": "Twoja praca",
+      "no_sources": "Brak pasujących źródeł.",
+      "source": {
+        "same_course_submission": "Inna praca w tym kursie",
+        "other_course_submission": "Praca w innym kursie",
+        "web": "Strona internetowa",
+        "removed": "Usunięte źródło"
+      }
+    },
+    "snackbar": {
+      "settings_saved": "Zapisano ustawienia Oryginalności",
+      "load_error": "Nie udało się wczytać Oryginalności",
+      "upgrade_required": "Oryginalność jest częścią planu Enterprise",
+      "recheck_queued": "Ponowne sprawdzanie w toku",
+      "exercise_recheck_queued": "Wszystkie prace w tym ćwiczeniu zostaną sprawdzone ponownie",
+      "recheck_rate_limited": "To ćwiczenie było sprawdzane mniej niż pięć minut temu. Spróbuj ponownie za chwilę.",
+      "check_in_progress": "Sprawdzanie tej pracy już trwa",
+      "disabled": "Oryginalność jest wyłączona w Twojej organizacji",
+      "engine_not_configured": "Sprawdzanie nie jest skonfigurowane w tej instancji",
+      "review_saved": "Zapisano weryfikację",
+      "generic_error": "Coś poszło nie tak. Spróbuj ponownie."
+    },
+    "clusters": {
+      "heading": "Wspólne fragmenty między uczniami",
+      "description": "Grupy prac, które mają ze sobą wspólne pasujące fragmenty, także przeredagowane. Grubsze linie oznaczają więcej wspólnych słów.",
+      "refresh": "Odśwież",
+      "empty": "W tym ćwiczeniu żaden uczeń nie dzieli fragmentów z innymi.",
+      "status": {
+        "not_entitled": "Grupy wspólnych fragmentów są częścią planu Enterprise.",
+        "engine_not_configured": "Grupy wspólnych fragmentów wymagają skonfigurowania sprawdzeń w tej instancji.",
+        "engine_unavailable": "Nie udało się teraz wczytać grup wspólnych fragmentów. Spróbuj ponownie później."
+      },
+      "group_title": "Grupa {number}",
+      "group_meta": "{count, plural, one {# uczeń} few {# uczniów} many {# uczniów} other {# ucznia}} · wspólne słowa: {words}",
+      "graph_label": "Uczniowie w grupie {number} i słowa, które ich łączą",
+      "edge_hint": "Liczby na liniach to wspólne słowa",
+      "unknown_student": "Uczeń",
+      "reworded_short": "{percent} przeredagowane",
+      "open_report": "Otwórz raport: {student}"
+    },
+    "writing_process": {
+      "notice_title": "To ćwiczenie rejestruje, jak piszesz",
+      "notice_description": "W odpowiedziach opisowych nauczyciel widzi podsumowanie tego, jak powstała każda odpowiedź: czas pisania i czas aktywny, wklejenia, ich długość i miejsce w odpowiedzi oraz to, jak często opuszczasz tę stronę. Naciśnięcia klawiszy nie są rejestrowane, a wklejony tekst nie jest zapisywany.",
+      "heading": "Proces pisania",
+      "description": "Zarejestrowane, gdy uczeń pisał tę odpowiedź. Te fakty opisują, jak tekst został wprowadzony, a nie kto go napisał.",
+      "sentence": {
+        "typed": "Cały końcowy tekst został wpisany; nie zarejestrowano wklejeń.",
+        "pasted": "{percent}% końcowego tekstu pochodzi z wklejeń ({count, plural, one {# wklejenie} few {# wklejenia} many {# wklejeń} other {# wklejenia}}); największe miało {largest} znaków, {time} przed oddaniem.",
+        "pasted_removed": "Wklejenia ({count, plural, one {# wklejenie} few {# wklejenia} many {# wklejeń} other {# wklejenia}}) dodały {chars} znaków, ale nic z tego tekstu nie pozostało bez zmian w końcowej odpowiedzi."
+      },
+      "duration": {
+        "seconds": "{count, plural, one {# sekunda} few {# sekundy} many {# sekund} other {# sekundy}}",
+        "minutes": "{count, plural, one {# minuta} few {# minuty} many {# minut} other {# minuty}}",
+        "hours": "{count, plural, one {# godzina} few {# godziny} many {# godzin} other {# godziny}}"
+      },
+      "facts": {
+        "active": "Aktywny czas pisania",
+        "elapsed": "Od pierwszej edycji do oddania",
+        "sessions": "Sesje pisania",
+        "typed": "Wpisane znaki",
+        "pasted": "Wklejone znaki",
+        "deleted": "Usunięte znaki",
+        "revisions": "Serie poprawek",
+        "away": "Opuszczenie strony",
+        "away_value": "{count, plural, one {# raz} few {# razy} many {# razy} other {# razy}}, {time}"
+      },
+      "chart_label": "Długość odpowiedzi w czasie z zaznaczonymi wklejeniami",
+      "chart_max": "Znaki: {count}",
+      "chart_start": "Pierwsza edycja",
+      "chart_end": "Oddano po {time}",
+      "paste_tooltip": "Wklejenie {chars} znaków, {time} po pierwszej edycji",
+      "paste_tooltip_match": "Wklejenie {chars} znaków, {time} po pierwszej edycji. Nakłada się na pasujący fragment.",
+      "show_pastes": "Pokaż wklejenia w tekście",
+      "legend_paste": "Wklejony tekst",
+      "legend_paste_match": "Wklejony tekst nakładający się na dopasowanie"
+    }
   }
 }

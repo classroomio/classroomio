@@ -5230,6 +5230,7 @@
       "customize_lms_tab": "Tilpas LMS",
       "domains_tab": "Domæner",
       "teams_tab": "Hold",
+      "originality_tab": "Originalitet",
       "ai_credits_tab": "AI-credits",
       "ai_tutor_tab": "AI underviser",
       "notifications_tab": "Notifikationer",
@@ -9502,5 +9503,351 @@
     "remove": "Fjern",
     "play": "Afspil video",
     "untitled": "Video uden titel"
+  },
+  "originality": {
+    "chip": {
+      "similarity": "Lighed",
+      "pending": "Kontrolleres",
+      "failed": "Kontrol mislykkedes",
+      "skipped": "Ikke kontrolleret",
+      "flags": "Markeringer"
+    },
+    "board": {
+      "open_report": "Åbn Originalitet-rapporten"
+    },
+    "summary": {
+      "heading": "Originalitet",
+      "sources": "{count, plural, one {# matchende kilde} other {# matchende kilder}}",
+      "open_report": "Åbn rapport",
+      "not_checked": "Denne aflevering er ikke kontrolleret endnu.",
+      "reworded": "Omformuleret {percent}"
+    },
+    "settings": {
+      "title": "Originalitet",
+      "subtitle": "Kontrollér skriftlige afleveringer for lighed med andet arbejde i din organisation. Resultaterne understøtter din vurdering; de ændrer aldrig en karakter.",
+      "upgrade": "Originalitetskontrol er en del af Enterprise-planen. Opgrader for at slå den til.",
+      "engine_missing_title": "Kontrol er ikke sat op på denne instans",
+      "engine_missing_description": "Dine indstillinger er gemt, men der køres ingen kontrol, før Originalitet-tjenesten er konfigureret til denne installation.",
+      "checks": {
+        "heading": "Originalitetskontrol",
+        "description": "Tekstsvar og uploadede dokumenter sammenlignes efter hver aflevering og igen efter forfaldsdatoen.",
+        "enabled": "Kontrollér afleveringer for lighed",
+        "enabled_help": "Slår kontrol til for din organisation. Enkelte øvelser kan fravælge det.",
+        "default_on": "Kontrollér øvelser som standard",
+        "default_on_help": "Gælder for alle øvelser, der bruger organisationens standard. Når det er slået fra, slår lærere kontrol til for hver øvelse."
+      },
+      "visibility": {
+        "heading": "Hvad studerende ser",
+        "description": "Lærere kan ændre dette for hver øvelse.",
+        "hidden": {
+          "title": "Intet",
+          "description": "Kun lærere ser resultaterne."
+        },
+        "score_only": {
+          "title": "Lighedsscore",
+          "description": "Studerende ser deres egen procentdel."
+        },
+        "full_report": {
+          "title": "Score og fremhævninger",
+          "description": "Studerende ser fremhævede passager og typen af hver kilde, aldrig en anden studerendes arbejde eller navn."
+        }
+      },
+      "comparison": {
+        "heading": "Sammenligningsbibliotek",
+        "description": "Vælg, hvad hver aflevering sammenlignes med. Arbejde sammenlignes aldrig på tværs af organisationer.",
+        "scope": "Sammenlign med",
+        "scope_option": {
+          "exercise_lineage": "Den samme øvelse, inklusive tidligere forløb af kurset",
+          "org": "Alle øvelser i din organisation"
+        },
+        "scope_help": "Tidligere forløb er kurser, der er kopieret fra det samme oprindelige kursus.",
+        "index": "Gem afleveringer til fremtidige sammenligninger",
+        "index_help": "Når det er slået fra, kontrolleres afleveringer, men de føjes ikke til biblioteket."
+      },
+      "matching": {
+        "heading": "Matchning",
+        "description": "Standarder for nye kontroller. Lærere kan justere disse filtre, mens de læser en rapport.",
+        "exclude_quotes": "Udelad citerede passager fra scoren",
+        "exclude_bibliography": "Udelad litteraturlister fra scoren",
+        "min_words": "Korteste matchende passage (ord)",
+        "min_words_help": "Kortere passager ignoreres. Mellem 5 og 200.",
+        "paraphrase": "Find omformulerede og oversatte passager",
+        "paraphrase_help": "Rapportér også omformulerede passager, herunder passager oversat fra et andet sprog. De vises for sig og lægges aldrig til lighedsscoren."
+      },
+      "retention": {
+        "heading": "Opbevaring",
+        "description": "Kontrolleret tekst slettes fra sammenligningsbiblioteket efter dette antal måneder.",
+        "months": "Gem kontrolleret tekst i (måneder)"
+      },
+      "web": {
+        "heading": "Webkilder",
+        "description": "Sammenlign afleveringer med offentlige websider samt andet arbejde i din organisation.",
+        "enabled": "Sammenlign med websider",
+        "enabled_help": "Hver kontrol bruger op til 8 websøgninger, der faktureres i AI-kreditter. Når din organisation ikke har nok kreditter, kører kontrollen uden websider."
+      },
+      "writing_process": {
+        "heading": "Dokumentation af skriveprocessen",
+        "description": "Lad undervisere registrere, hvordan studerende skriver essaysvar i opgaver.",
+        "enabled": "Tillad opgaver at registrere skriveprocessen",
+        "enabled_help": "Undervisere slår det til for hver opgave. Studerende ser en meddelelse, før de skriver. Kun et resumé og placeringen af indsættelser gemmes, aldrig tastetryk."
+      }
+    },
+    "exercise": {
+      "heading": "Originalitet",
+      "description": "Kontrollér denne øvelses tekstsvar og uploads for lighed.",
+      "enabled": "Lighedskontrol",
+      "use_org_default": "Brug organisationens standard",
+      "on": "Til",
+      "off": "Fra",
+      "status_on": "Der køres i øjeblikket kontrol for denne øvelse.",
+      "status_off": "Der køres i øjeblikket ikke kontrol for denne øvelse.",
+      "org_settings_link": "Organisationsindstillinger",
+      "visibility": "Hvad studerende ser",
+      "index": "Sammenligningsbibliotek",
+      "index_keep": "Gem afleveringer til fremtidige sammenligninger",
+      "index_skip": "Gem ikke disse afleveringer",
+      "index_help": "Afleveringer, der ikke gemmes, kontrolleres stadig.",
+      "reference_text": "Tekst, der skal ignoreres",
+      "reference_text_help": "Indsæt opgaveteksten, en skabelon eller anden tekst, som alle studerende forventes at genbruge. Match med den tæller ikke.",
+      "reference_text_placeholder": "Indsæt tekst, der ikke skal tælle som et match",
+      "web": "Sammenlign med websider",
+      "web_help": "Hver kontrol bruger op til 8 websøgninger, der faktureres i AI-kreditter.",
+      "web_org_off": "Webkilder er slået fra for din organisation.",
+      "writing_process": "Registrer skriveprocessen",
+      "writing_process_help": "Studerende ser en meddelelse, før de skriver. Bedømmere ser, hvordan hvert essaysvar blev tastet og indsat.",
+      "writing_process_org_off": "Din organisation tillader ikke dokumentation af skriveprocessen."
+    },
+    "overview": {
+      "tab": "Originalitet",
+      "checked": "Kontrolleret",
+      "average": "Gennemsnitlig lighed",
+      "high": "50 % eller mere",
+      "flagged": "Med markeringer",
+      "distribution": "Fordeling af lighed",
+      "recheck_all": "Kontrollér alle igen",
+      "student": "Studerende",
+      "submitted": "Afleveret",
+      "similarity": "Lighed",
+      "review": "Gennemgang",
+      "open": "Åbn rapport",
+      "not_checked": "Ikke kontrolleret",
+      "disabled": "Kontrol er slået fra for denne øvelse, så nye afleveringer kontrolleres ikke.",
+      "locked_title": "Originalitet er ikke slået til for din organisation",
+      "locked_description": "Med Originalitet sammenlignes hver skriftlig aflevering med medstuderendes arbejde og tidligere forløb af kurset.",
+      "reworded": "Omformuleret"
+    },
+    "report": {
+      "title": "Originalitetsrapport",
+      "subtitle": "Lighed mellem denne aflevering og andet arbejde i din organisation",
+      "subtitle_with_student": "Lighed mellem {student}s aflevering og andet arbejde i din organisation",
+      "back": "Tilbage",
+      "position": "{current} af {total}",
+      "previous": "Forrige aflevering",
+      "next": "Næste aflevering",
+      "similarity": "Lighed",
+      "score_hint": "Andel af teksten, der matcher andre kilder",
+      "filtered_score": "Med dine filtre. Rapportens score er {score}.",
+      "sources_count": "{count, plural, one {# kilde} other {# kilder}}",
+      "flags_count": "{count, plural, one {# markering} other {# markeringer}}",
+      "checked_on": "Kontrolleret {date}",
+      "recheck": "Kontrollér igen",
+      "run_check": "Kontrollér nu",
+      "in_progress_title": "Kontrollerer denne aflevering",
+      "in_progress_description": "Resultaterne kommer som regel inden for et minut. Siden opdateres automatisk.",
+      "failed_title": "Kontrollen kunne ikke gennemføres",
+      "failed_description": "Der er intet galt med afleveringen. Prøv at kontrollere den igen.",
+      "skipped_title": "Denne aflevering blev ikke kontrolleret",
+      "skip_reason": {
+        "no_text": "Der er ingen tekst at kontrollere i denne aflevering.",
+        "not_entitled": "Originalitet var ikke tilgængelig i din plan, da dette blev afleveret.",
+        "disabled": "Kontrol var slået fra for denne øvelse, da dette blev afleveret.",
+        "engine_not_configured": "Kontrol var ikke sat op på denne instans, da dette blev afleveret."
+      },
+      "read_only": "Din plan omfatter ikke længere Originalitet. Eksisterende rapporter kan stadig læses, men du kan ikke kontrollere igen eller registrere en gennemgang.",
+      "empty": {
+        "title": "Ingen rapport endnu",
+        "description": "Denne aflevering er ikke blevet kontrolleret for lighed."
+      },
+      "submission_heading": "Afleveret tekst",
+      "submission_hint": "Vælg en fremhævning for at se, hvor den matcher",
+      "document_answer": "Svar {number}",
+      "document_file": "Fil {number}",
+      "no_text": "Der blev ikke udtrukket tekst fra denne aflevering.",
+      "excluded_legend": "Grå tekst tæller ikke med i scoren: citater, litteraturliste eller tekst fra læreren.",
+      "words": "{count, plural, one {# ord} other {# ord}}",
+      "match_type": {
+        "identical": "Identisk",
+        "minor": "Mindre ændringer",
+        "paraphrase": "Omskrevet"
+      },
+      "source": {
+        "heading": "Matchende kilde",
+        "select": "Vælg en kilde for at sammenligne side om side.",
+        "removed": "Denne kilde blev slettet efter kontrollen.",
+        "removed_title": "Slettet kilde",
+        "locked_title": "Du kan ikke åbne denne kilde",
+        "locked_description": "Den matchede en aflevering i {course}, som du ikke bedømmer. En organisationsadministrator kan åbne den.",
+        "load_failed": "Denne kilde kunne ikke indlæses. Prøv igen senere.",
+        "other_submission": "En anden aflevering",
+        "web": "Webside",
+        "subtitle": "{place} · afleveret {date}",
+        "text_label": "Tekst fra matchende kilde",
+        "web_open": "Åbn siden i en ny fane",
+        "web_description": "Websider gemmes ikke. Åbn siden for at sammenligne de matchende passager."
+      },
+      "sources": {
+        "heading": "Kilder",
+        "exclude": "Udelad denne kilde fra scoren",
+        "include": "Medregn denne kilde igen",
+        "excluded": "Udeladt",
+        "empty": "Der blev ikke fundet nogen matchende kilder."
+      },
+      "filters": {
+        "heading": "Filtre",
+        "include_quotes": "Medregn citerede passager",
+        "include_bibliography": "Medregn litteraturliste",
+        "min_words": "Ignorer passager kortere end",
+        "min_words_off": "Vis alle passager",
+        "min_words_option": "{count} ord",
+        "excluded_sources": "{count, plural, one {# kilde udeladt} other {# kilder udeladt}}",
+        "reset": "Nulstil filtre"
+      },
+      "categories": {
+        "heading": "Matchkategorier",
+        "empty": "Ingen matchende passager.",
+        "not_cited_or_quoted": "Hverken kildeangivet eller citeret",
+        "missing_quotation_marks": "Manglende anførselstegn",
+        "missing_citation": "Manglende kildeangivelse",
+        "cited_and_quoted": "Kildeangivet og citeret"
+      },
+      "flags": {
+        "heading": "Markeringer",
+        "note": "Markeringer peger på usædvanlige tegn. De ændrer ikke scoren.",
+        "none": "Der blev ikke fundet usædvanlige tegn.",
+        "show_in_text": "Vis i teksten",
+        "hiddenCharacters": {
+          "title": "Skjulte tegn",
+          "description": "Usynlige tegn inde i ord."
+        },
+        "homoglyphs": {
+          "title": "Erstattede tegn",
+          "description": "Bogstaver fra et andet alfabet, der ligner latinske bogstaver."
+        },
+        "spacing": {
+          "title": "Usædvanlig afstand",
+          "description": "Mellemrumstegn, der kan dele ord."
+        }
+      },
+      "reworded": "Omformuleret",
+      "reworded_hint": "Omformulerede passager, også passager oversat fra et andet sprog. Ikke en del af ligheden.",
+      "translated": "Oversat · {source} → {target}",
+      "web_searches": "{count, plural, one {# websøgning} other {# websøgninger}}",
+      "web_status": {
+        "unavailable": "Websøgning var ikke tilgængelig, så denne kontrol sammenlignede ikke med websider.",
+        "error": "Websøgning mislykkedes, så denne kontrol sammenlignede ikke med websider.",
+        "insufficient_credits": "Websøgning sprunget over: ikke nok AI-kreditter."
+      }
+    },
+    "review": {
+      "heading": "Gennemgang",
+      "save": "Gem gennemgang",
+      "note_label": "Privat note",
+      "note_placeholder": "Hvad lagde du mærke til, og hvad er de næste skridt?",
+      "note_helper": "Kun lærere på dette kursus og organisationens administratorer kan se denne note.",
+      "reviewed_on": "Gennemgået {date}",
+      "grade_note": "En gennemgang ændrer aldrig karakteren.",
+      "status": {
+        "unreviewed": "Ikke gennemgået",
+        "no_concern": "Ingen bekymring",
+        "needs_follow_up": "Kræver opfølgning",
+        "confirmed_concern": "Bekymring bekræftet"
+      },
+      "hint": {
+        "no_concern": "Ligheden er forventet eller korrekt kildeangivet.",
+        "needs_follow_up": "Tal med den studerende, før du beslutter dig.",
+        "confirmed_concern": "Du har gennemgået matchene og har en bekymring."
+      }
+    },
+    "student": {
+      "heading": "Lighedskontrol",
+      "explainer": "Her kan du se, hvor meget af din aflevering der matcher andet arbejde. Din lærer gennemgår hvert resultat; et match er ikke en dom.",
+      "show_details": "Vis detaljer",
+      "hide_details": "Skjul detaljer",
+      "your_text": "Din aflevering",
+      "no_sources": "Ingen matchende kilder.",
+      "source": {
+        "same_course_submission": "En anden aflevering på dette kursus",
+        "other_course_submission": "En aflevering på et andet kursus",
+        "web": "En webside",
+        "removed": "En kilde, der er blevet slettet"
+      }
+    },
+    "snackbar": {
+      "settings_saved": "Indstillinger for Originalitet gemt",
+      "load_error": "Originalitet kunne ikke indlæses",
+      "upgrade_required": "Originalitet er en del af Enterprise-planen",
+      "recheck_queued": "Kontrollerer igen",
+      "exercise_recheck_queued": "Alle afleveringer til denne øvelse bliver kontrolleret igen",
+      "recheck_rate_limited": "Denne øvelse blev kontrolleret for mindre end fem minutter siden. Prøv igen om lidt.",
+      "check_in_progress": "En kontrol af denne aflevering kører allerede",
+      "disabled": "Originalitet er slået fra for din organisation",
+      "engine_not_configured": "Kontrol er ikke sat op på denne instans",
+      "review_saved": "Gennemgang gemt",
+      "generic_error": "Noget gik galt. Prøv igen."
+    },
+    "clusters": {
+      "heading": "Delte passager mellem studerende",
+      "description": "Grupper af afleveringer, der deler matchende passager med hinanden, også omformulerede. Tykkere linjer betyder flere delte ord.",
+      "refresh": "Opdater",
+      "empty": "Ingen studerende deler passager i denne opgave.",
+      "status": {
+        "not_entitled": "Grupper af delte passager er en del af Enterprise-planen.",
+        "engine_not_configured": "Grupper af delte passager kræver, at kontroller er sat op på denne instans.",
+        "engine_unavailable": "Grupper af delte passager kunne ikke indlæses lige nu. Prøv igen senere."
+      },
+      "group_title": "Gruppe {number}",
+      "group_meta": "{count, plural, one {# studerende} other {# studerende}} · {words} delte ord",
+      "graph_label": "Studerende i gruppe {number} og de ord, de deler",
+      "edge_hint": "Tallene på linjerne er delte ord",
+      "unknown_student": "Studerende",
+      "reworded_short": "{percent} omformuleret",
+      "open_report": "Åbn rapporten for {student}"
+    },
+    "writing_process": {
+      "notice_title": "Denne opgave registrerer, hvordan du skriver",
+      "notice_description": "For essaysvar ser din underviser et resumé af, hvordan hvert svar blev skrevet: skrive- og aktiv tid, indsættelser, deres længde og hvor de står i dit svar, og hvor ofte du forlod denne side. Dine tastetryk registreres ikke, og indsat tekst gemmes ikke.",
+      "heading": "Skriveproces",
+      "description": "Registreret, mens den studerende skrev dette svar. Fakta beskriver, hvordan teksten blev indtastet, ikke hvem der skrev den.",
+      "sentence": {
+        "typed": "Hele den endelige tekst blev tastet; der blev ikke registreret nogen indsættelser.",
+        "pasted": "{percent} % af den endelige tekst kom fra {count, plural, one {# indsættelse} other {# indsættelser}}; den største var på {largest} tegn, {time} før afleveringen.",
+        "pasted_removed": "{count, plural, one {# indsættelse tilføjede} other {# indsættelser tilføjede}} {chars} tegn, men intet af den tekst er uændret i det endelige svar."
+      },
+      "duration": {
+        "seconds": "{count, plural, one {# sekund} other {# sekunder}}",
+        "minutes": "{count, plural, one {# minut} other {# minutter}}",
+        "hours": "{count, plural, one {# time} other {# timer}}"
+      },
+      "facts": {
+        "active": "Aktiv skrivetid",
+        "elapsed": "Første redigering til aflevering",
+        "sessions": "Skrivesessioner",
+        "typed": "Tastede tegn",
+        "pasted": "Indsatte tegn",
+        "deleted": "Slettede tegn",
+        "revisions": "Revisionsrunder",
+        "away": "Forlod siden",
+        "away_value": "{count, plural, one {# gang} other {# gange}}, {time}"
+      },
+      "chart_label": "Svarets længde over tid med markerede indsættelser",
+      "chart_max": "{count} tegn",
+      "chart_start": "Første redigering",
+      "chart_end": "Afleveret efter {time}",
+      "paste_tooltip": "Indsættelse på {chars} tegn, {time} efter første redigering",
+      "paste_tooltip_match": "Indsættelse på {chars} tegn, {time} efter første redigering. Den overlapper en matchende passage.",
+      "show_pastes": "Vis indsættelser i teksten",
+      "legend_paste": "Indsat tekst",
+      "legend_paste_match": "Indsat tekst, der overlapper et match"
+    }
   }
 }

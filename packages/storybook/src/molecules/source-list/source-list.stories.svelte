@@ -6,13 +6,14 @@
   import { FIELDS } from './fields';
 
   const LABELS = {
-    matchTypes: { identical: 'Identical', minor: 'Minor changes', paraphrase: 'Paraphrased' },
+    matchTypes: { identical: 'Identical', minor: 'Minor changes', paraphrase: 'Reworded' },
     locked: 'You cannot open this source',
     exclude: 'Leave out of the score',
     include: 'Count in the score',
     excluded: 'Left out',
     empty: 'No matching sources',
-    words: (count: number) => `${count} words`
+    words: (count: number) => `${count} words`,
+    openLink: 'Open the page in a new tab'
   };
 
   const SOURCES: SourceListItem[] = [
@@ -37,11 +38,22 @@
     {
       key: 'c',
       tone: 2,
-      title: 'Web page',
+      title: 'Privacy in clinical practice',
       subtitle: 'example.org',
+      percent: 9,
+      matchedWords: 18,
+      matchType: 'identical',
+      href: 'https://example.org/privacy'
+    },
+    {
+      key: 'd',
+      tone: 3,
+      title: 'Student in another course',
+      subtitle: 'Ensayo de reflexión',
       percent: 6,
       matchedWords: 12,
       matchType: 'paraphrase',
+      note: 'Translated · ES → EN',
       locked: true
     }
   ];

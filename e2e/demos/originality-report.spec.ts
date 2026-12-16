@@ -82,6 +82,11 @@ test('teacher enables originality, opens a report and records a review', async (
     await loginAsStudent(studentPage);
     const submissionId = await submitEssay(studentPage.request, exercise.id, questionId!);
 
+    await studentPage.goto(`/courses/${COURSE_ID}/exercises/${exercise.id}?org=${ORG_SITE_NAME}`);
+    await expect(studentPage.getByTestId('student-originality-score')).toContainText('%', {
+      timeout: CHECK_TIMEOUT_MS
+    });
+
     await page.goto(`/courses/${COURSE_ID}/submissions/${submissionId}/originality?exercise=${exercise.id}`);
     await expect(page.getByTestId('originality-report')).toBeVisible({ timeout: 60_000 });
     await expect(page.getByTestId('originality-overall-score')).toBeVisible({ timeout: CHECK_TIMEOUT_MS });
@@ -96,7 +101,7 @@ test('teacher enables originality, opens a report and records a review', async (
       timeout: 60_000
     });
 
-    await studentPage.goto(`/courses/${COURSE_ID}/exercises/${exercise.id}?org=${ORG_SITE_NAME}`);
+    await studentPage.reload();
     await expect(studentPage.getByTestId('student-originality-card')).toBeVisible({ timeout: 60_000 });
     await expect(studentPage.getByTestId('student-originality-card')).not.toContainText(DEMO_STUDENT.email);
 
