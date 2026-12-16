@@ -881,13 +881,15 @@ export function mapPublicLearningPathsToLandingPagePaths(
 }
 
 export function buildOrgLandingPageLabels(org: FreePriceOrg): OrgLandingPageProps['labels'] {
+  const freeLabel = resolveFreeLabel(org, t.get('course.navItem.landing_page.pricing_section.free'));
+
   return {
     catalogEyebrow: t.get('public_courses.heading'),
     catalogHeading: t.get('public_courses.heading'),
     catalogDescription: t.get('public_courses.subtitle'),
     browseCoursesLabel: t.get('dashboard.view_more'),
     enrollLabel: t.get('courses.course_card.learn_more'),
-    freeLabel: resolveFreeLabel(org, t.get('course.navItem.landing_page.pricing_section.free')),
+    freeLabel,
     featuredLabel: t.get('public_courses.heading'),
     filterAllLabel: t.get('audience.import.all_courses'),
     startCourseLabel: t.get('course.navItem.landing_page.start_course'),

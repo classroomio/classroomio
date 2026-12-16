@@ -72,11 +72,13 @@
     image: ''
   });
 
+  const freeLabel = $derived(resolveFreeLabel(data.org, t.get('public_learning_paths.free_label')));
+
   const cardLabels = $derived({
     learningPathLabel: t.get('public_learning_paths.label'),
     learningPathCertificateLabel: t.get('public_learning_paths.certificate_label'),
     learningPathMoreCoursesLabel: t.get('learningPath.card.more_courses'),
-    freeLabel: resolveFreeLabel(data.org, t.get('public_learning_paths.free_label')),
+    freeLabel,
     learningPathCourseCountLabel: (count: number) => t.get('public_learning_paths.course_count_label', { count }),
     enrolledLabel: (count: number) => t.get('public_learning_paths.enrolled_label', { count })
   });

@@ -23,6 +23,8 @@ function ratingLabel(rating: number): string {
 }
 
 function buildLabels(org: FreePriceOrg): LearningPathLandingPageLabels {
+  const enrollFreeLabel = resolveFreeLabel(org, t.get('public_learning_paths.detail.enroll_free'));
+
   return {
     aboutHeading: t.get('public_learning_paths.detail.about_heading') || "What you'll learn",
     aboutLead: t.get('public_learning_paths.detail.about_lead'),
@@ -45,7 +47,7 @@ function buildLabels(org: FreePriceOrg): LearningPathLandingPageLabels {
     ratingLabel,
     courseCountLabel,
     enrolledLabel,
-    enrollFreeLabel: resolveFreeLabel(org, t.get('public_learning_paths.detail.enroll_free')),
+    enrollFreeLabel,
     enrollLabel: (cost: number, currency: string) =>
       t.get('public_learning_paths.detail.enroll_label', { cost, currency }),
     viewAllLabel: t.get('public_learning_paths.detail.view_all'),

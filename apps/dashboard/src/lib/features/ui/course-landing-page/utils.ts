@@ -403,6 +403,7 @@ export function buildCourseLandingPageProps(
   const paidEnrollClick = !isFree && !options.enrollDisabled ? options.onPaidEnrollClick : undefined;
   const curriculumSections = sections.map(toCurriculumSection);
   const reviewItems = includeReviews ? reviewsVisible.map(toLandingPageReview) : [];
+  const freeLabel = resolveFreeLabel(org, t.get('course.navItem.landing_page.pricing_section.free'));
 
   return {
     theme: landing.theme as OrgLandingPageTheme,
@@ -497,7 +498,7 @@ export function buildCourseLandingPageProps(
       reviewsEyebrow: t.get('course.navItem.landing_page.reviews'),
       reviewsHeading: t.get('course.navItem.landing_page.reviews'),
       pricingEyebrow: t.get('course.navItem.landing_page.pricing_section.enroll'),
-      freeLabel: resolveFreeLabel(org, t.get('course.navItem.landing_page.pricing_section.free')),
+      freeLabel,
       navAboutLabel: t.get('course.navItem.landing_page.editor.title.description'),
       navCurriculumLabel: t.get('course.navItem.landing_page.editor.title.curriculum'),
       navSkillsLabel: t.get('course.navItem.landing_page.editor.title.skills'),
