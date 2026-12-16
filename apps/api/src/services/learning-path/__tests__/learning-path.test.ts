@@ -1627,7 +1627,11 @@ describe('learning-path services', () => {
         transactionClient as never
       );
 
-      expect(mocks.assertStudentCapacityOrThrow).toHaveBeenCalledWith('org-1', 1, transactionClient);
+      expect(mocks.assertStudentCapacityOrThrow).toHaveBeenCalledWith(
+        'org-1',
+        [{ profileId: 'profile-11' }],
+        transactionClient
+      );
       expect(mocks.createOrganizationMember).toHaveBeenCalledWith(
         expect.objectContaining({ organizationId: 'org-1', profileId: 'profile-11', roleId: ROLE.STUDENT }),
         transactionClient
@@ -1671,7 +1675,11 @@ describe('learning-path services', () => {
           transactionClient as never
         );
 
-        expect(mocks.assertStudentCapacityOrThrow).toHaveBeenCalledWith('org-1', 1, transactionClient);
+        expect(mocks.assertStudentCapacityOrThrow).toHaveBeenCalledWith(
+          'org-1',
+          [{ profileId: 'profile-14' }],
+          transactionClient
+        );
         expect(mocks.createOrganizationMember).toHaveBeenCalledWith(
           expect.objectContaining({ organizationId: 'org-1', profileId: 'profile-14', roleId: ROLE.STUDENT }),
           transactionClient

@@ -14,6 +14,14 @@ import {
 import { ROLE } from '@cio/utils/constants';
 import type { TLearningPathMember } from '@cio/db/types';
 import { env } from '../../config/env';
+import type { StudentSeatRequest } from '../organization/student-capacity';
+
+/** Seat check run before a student joins the org; people already holding a learner seat in the account take none. */
+export type AssertStudentCapacity = (
+  organizationId: string,
+  request: StudentSeatRequest,
+  tx: DbOrTxClient
+) => Promise<unknown>;
 
 /**
  * True on a self-hosted install when the profile is an admin or tutor of some organization. Single-org
@@ -55,20 +63,20 @@ export async function enrollProfileCore(
   path: EnrollCorePath,
   input: EnrollCoreInput,
   tx: DbOrTxClient,
-  assertCapacity: (organizationId: string, additionalStudents: number, tx: DbOrTxClient) => Promise<unknown>
+  assertCapacity: AssertStudentCapacity
 ): Promise<TLearningPathMember>;
 export async function enrollProfileCore(
   path: EnrollCorePath,
   input: EnrollCoreInput,
   tx: DbOrTxClient,
-  assertCapacity: (organizationId: string, additionalStudents: number, tx: DbOrTxClient) => Promise<unknown>,
+  assertCapacity: AssertStudentCapacity,
   options: { enqueuedAt: string }
 ): Promise<TLearningPathMember | null>;
 export async function enrollProfileCore(
   path: EnrollCorePath,
   input: EnrollCoreInput,
   tx: DbOrTxClient,
-  assertCapacity: (organizationId: string, additionalStudents: number, tx: DbOrTxClient) => Promise<unknown>,
+  assertCapacity: AssertStudentCapacity,
   options?: { enqueuedAt?: string }
 ): Promise<TLearningPathMember | null> {
   const member = options?.enqueuedAt
@@ -106,7 +114,8 @@ export async function enrollProfileCore(
       const isTeamMemberElsewhere = await isSelfHostedTeamMemberElsewhere(input.profileId, tx);
 
       if (!isTeamMemberElsewhere) {
-        await assertCapacity(path.organizationId, 1, tx);
+        const seatCandidates = [{ profileId: input.profileId, email: input.email }];
+        await assertCapacity(path.organizationId, seatCandidates, tx);
         await createOrganizationMember(
           {
             organizationId: path.organizationId,

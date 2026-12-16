@@ -482,9 +482,12 @@ describe('updateCohortMemberService role changes', () => {
 
     await updateCohortMemberService('cohort-1', 'cm-1', { roleId: ROLE.STUDENT });
 
-    expect(mocks.assertStudentCapacityOrThrow).toHaveBeenCalledWith('org-1', 1, transactionClient, {
-      deferNotification: true
-    });
+    expect(mocks.assertStudentCapacityOrThrow).toHaveBeenCalledWith(
+      'org-1',
+      [expect.objectContaining({ profileId: 'p-1' })],
+      transactionClient,
+      { deferNotification: true }
+    );
     expect(mocks.insertOrganizationMembersOnConflictDoNothing).toHaveBeenCalledWith(
       [expect.objectContaining({ organizationId: 'org-1', profileId: 'p-1', roleId: ROLE.STUDENT })],
       transactionClient

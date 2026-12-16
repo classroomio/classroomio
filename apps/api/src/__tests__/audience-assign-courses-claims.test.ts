@@ -85,6 +85,7 @@ vi.mock('@cio/db/queries/auth', () => ({ getProfilesByEmails: vi.fn() }));
 vi.mock('@api/services/organization/invite', () => ({ recordOrganizationInviteAudits: vi.fn() }));
 vi.mock('@api/services/organization/student-limit', () => ({
   assertStudentCapacityOrThrow: vi.fn(),
+  findCountedStudentCandidates: vi.fn(async (_orgId: string, candidates: unknown[]) => candidates.map(() => false)),
   getRemainingStudentSeats: vi.fn(),
   notifyStudentMilestone: vi.fn()
 }));

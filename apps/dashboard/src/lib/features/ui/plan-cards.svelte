@@ -32,7 +32,8 @@
 
   type PendingDowngrade =
     | { confirmKind: 'change'; planName: CloudPlanName; action: UpgradePlanAction }
-    | { confirmKind: 'portal' | 'contact_support'; planName: typeof FREE_PLAN_KEY };
+    | { confirmKind: 'portal'; planName: typeof FREE_PLAN_KEY }
+    | { confirmKind: 'contact_support'; planName: typeof FREE_PLAN_KEY | CloudPlanName };
 
   interface Props {
     showFree?: boolean;
@@ -106,6 +107,7 @@
       case 'admin_only':
         return $t('pricing.modal.cta.admin_only');
       case 'change':
+      case 'downgrade_support':
         return $t('pricing.modal.cta.switch', { plan: PLAN_NAMES[planName] });
       case 'checkout':
         return $t('pricing.modal.cta.upgrade');
@@ -210,6 +212,12 @@
         checkout_type: 'contact_sales'
       });
       window.open(action.link, '_blank');
+
+      return;
+    }
+
+    if (action.kind === 'downgrade_support') {
+      pendingDowngrade = { confirmKind: 'contact_support', planName: cloudPlanName };
 
       return;
     }

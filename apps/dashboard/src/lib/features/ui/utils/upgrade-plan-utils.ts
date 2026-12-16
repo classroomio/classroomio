@@ -1,5 +1,7 @@
 import { PLAN, type BillingInterval } from '@cio/utils/plans';
 
+import { isPlanDowngrade } from './plan-downgrade-utils';
+
 export type UpgradePlanCard = {
   CTA: {
     DASHBOARD_LINK?: string;
@@ -21,6 +23,7 @@ export type UpgradePlanAction =
   | { kind: 'contact'; link: string }
   | { kind: 'unavailable' }
   | { kind: 'admin_only' }
+  | { kind: 'downgrade_support' }
   | { kind: 'checkout'; productId: string }
   | { kind: 'change'; productId: string };
 
@@ -32,7 +35,8 @@ export function getPlanProductId(plan: UpgradePlanCard, interval: BillingInterva
 
 /**
  * What a plan card's button does for this org. Orgs that already pay through Polar change their subscription
- * instead of buying a second one; plans without a Polar product cannot be bought yet.
+ * instead of buying a second one; plans without a Polar product cannot be bought yet. A plan below one granted by hand
+ * (no Polar subscription) is a downgrade support makes, never a checkout.
  */
 export function getUpgradePlanAction(
   planName: string,
@@ -41,6 +45,13 @@ export function getUpgradePlanAction(
   org: UpgradeOrgContext
 ): UpgradePlanAction {
   if (planName === org.currentPlanName) return { kind: 'current' };
+
+  if (!org.hasPolarSubscription && isPlanDowngrade(org.currentPlanName, planName)) {
+    if (org.isSecondaryOrganization) return { kind: 'unavailable' };
+    if (!org.isAdmin) return { kind: 'admin_only' };
+
+    return { kind: 'downgrade_support' };
+  }
 
   const hasProduct = Boolean(plan.CTA.PRODUCT_ID || plan.CTA.PRODUCT_ID_YEARLY);
 
