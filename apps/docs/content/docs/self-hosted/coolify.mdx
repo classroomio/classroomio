@@ -232,7 +232,7 @@ won't work correctly without them. Set them all.
 | `OPENAI_API_KEY` | Uploaded-video transcription (API and jobs worker) + AI course generation. |
 | `UNSPLASH_API_KEY` | Unsplash image search. |
 | `LICENSE_KEY` | Enterprise features — SSO, token auth, no-tracking, SCORM, and Originality require a license ([book a call](http://cal.com/classroomio/enterprise)). |
-| `INTEGRITY_ENGINE_URL` / `INTEGRITY_ENGINE_KEY` / `INTEGRITY_CALLBACK_SECRET` | Originality checks (Enterprise). Set on `api` and `jobs`; without all three, no checks run. See [Originality checks](/self-hosted/configuration/integrations#originality-checks-enterprise). |
+| `INTEGRITY_ENGINE_URL` / `INTEGRITY_ENGINE_KEY` / `INTEGRITY_CALLBACK_SECRET` | Originality checks (Enterprise). The compose file passes them to `api` and `jobs`; without all three, no checks run. See [Originality checks](/self-hosted/configuration/integrations#originality-checks-enterprise). |
 | `INTEGRITY_CALLBACK_API_URL` | API URL the Originality check service sends results to. Defaults to `PUBLIC_SERVER_URL`. |
 | `SCORM_CONTENT_ORIGIN` | SCORM content hostname, e.g. `https://content.yourdomain.com`. Needs one DNS record routed to the `api` service. Without it, SCORM stays off. See [SCORM packages](/self-hosted/scorm). |
 | `ACTIVITY_SIGNING_SECRET` | HMAC secret signing SCORM launch and content tokens. Generate with `openssl rand -hex 32`. |
