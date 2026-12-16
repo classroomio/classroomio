@@ -1,6 +1,7 @@
 import type { AccountOrg, PublicOrg } from '$features/app/types';
 import { normalizeLandingPageSettings, withLearningPathsNavItem } from '$features/org/utils/landing-page';
 import { t } from '$lib/utils/functions/translations';
+import { resolveFreeLabel, type FreePriceOrg } from '$features/org/utils/free-price';
 import { resolveCourseNavHref } from '../course-landing-page/utils';
 import { isPathPaid } from '@cio/utils/validation/learning-path';
 import type {
@@ -21,7 +22,9 @@ function ratingLabel(rating: number): string {
   return t.get('public_learning_paths.detail.rating_label', { rating });
 }
 
-function buildLabels(): LearningPathLandingPageLabels {
+function buildLabels(org: FreePriceOrg): LearningPathLandingPageLabels {
+  const enrollFreeLabel = resolveFreeLabel(org, t.get('public_learning_paths.detail.enroll_free'));
+
   return {
     aboutHeading: t.get('public_learning_paths.detail.about_heading') || "What you'll learn",
     aboutLead: t.get('public_learning_paths.detail.about_lead'),
@@ -44,7 +47,7 @@ function buildLabels(): LearningPathLandingPageLabels {
     ratingLabel,
     courseCountLabel,
     enrolledLabel,
-    enrollFreeLabel: t.get('public_learning_paths.detail.enroll_free'),
+    enrollFreeLabel,
     enrollLabel: (cost: number, currency: string) =>
       t.get('public_learning_paths.detail.enroll_label', { cost, currency }),
     viewAllLabel: t.get('public_learning_paths.detail.view_all'),
@@ -179,6 +182,6 @@ export function buildLearningPathLandingPageProps(
         }
       : undefined,
     footer: landing.footer,
-    labels: buildLabels()
+    labels: buildLabels(org)
   };
 }

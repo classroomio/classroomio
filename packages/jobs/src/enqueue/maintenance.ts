@@ -1,7 +1,11 @@
 import { JOB_NAMES, QUEUE_NAMES } from '../queues/names';
 import { QUEUE_DEFAULTS } from '../queues/defaults';
 import { getQueue } from '../queues/factories';
-import type { TAssetStorageCleanupPayload, TCourseRoleReconcilePayload } from '../payloads/maintenance';
+import type {
+  TAdmitMediaJobPayload,
+  TAssetStorageCleanupPayload,
+  TCourseRoleReconcilePayload
+} from '../payloads/maintenance';
 
 /**
  * Enqueue a background sweep of a deleted asset's object-storage files. The
@@ -27,6 +31,78 @@ export async function enqueueCourseRoleReconcile(payload: TCourseRoleReconcilePa
     payload,
     QUEUE_DEFAULTS[QUEUE_NAMES.maintenance]
   );
+
+  return job.id ?? '';
+}
+
+/**
+ * Governs *genuine* processing failures only (an enqueue error, a bad
+ * payload, an unexpected exception from `startMediaJob`) — not a capacity
+ * rejection, which the worker reschedules via `job.moveToDelayed` instead of
+ * throwing, so it never consumes this budget. Tuned like the `webhooks`
+ * queue's retry policy for the same reason: a handful of attempts with
+ * backoff is enough to ride out a transient infra blip, and anything more
+ * than that is a real failure worth dead-lettering.
+ */
+export const ADMIT_MEDIA_JOB_RETRY_OPTS = {
+  attempts: 8,
+  backoff: { type: 'exponential' as const, delay: 30_000 },
+  removeOnComplete: { age: 86_400, count: 1_000 },
+  removeOnFail: { age: 7 * 86_400 }
+};
+
+/** Fixed poll interval while only waiting for the organization's single concurrent-job slot to free up. */
+export const ADMIT_MEDIA_JOB_CAPACITY_RETRY_DELAY_MS = 30_000;
+
+/**
+ * Upper bound on capacity-wait retries, tracked separately from
+ * `ADMIT_MEDIA_JOB_RETRY_OPTS.attempts` so a deep queue of legitimate
+ * same-organization uploads (each possibly a long transcription job) can't
+ * exhaust the genuine-failure budget just by waiting its turn. Comfortably
+ * longer than the media-job reaper's own worst case (5-minute sweep interval
+ * + 30-minute staleness cutoff) for freeing a stuck slot, so a wait this long
+ * only happens from real, serialized work ahead of it.
+ */
+export const ADMIT_MEDIA_JOB_MAX_CAPACITY_RETRIES = 240;
+
+/**
+ * Decides, from a raw `admit-media-job` processing failure, whether it was a
+ * capacity rejection that should be waited out instead of counted as a
+ * genuine failure. Pure and Redis-free so the capacity-wait-budget logic can
+ * be tested without a BullMQ `Job`/`Worker`; the caller performs the actual
+ * `job.updateData`/`job.moveToDelayed`/`DelayedError` side effects.
+ */
+export function decideAdmitMediaJobCapacityRetry(
+  isCapacityRejection: boolean,
+  capacityRetries: number
+): { shouldRetry: boolean; nextCapacityRetries: number } {
+  const shouldRetry = isCapacityRejection && capacityRetries < ADMIT_MEDIA_JOB_MAX_CAPACITY_RETRIES;
+
+  return { shouldRetry, nextCapacityRetries: capacityRetries + 1 };
+}
+
+/**
+ * Enqueue the start of a lesson-video media job for an asset. A duplicate
+ * enqueue for the same asset (e.g. a retried request) while an earlier one is
+ * still waiting, running, or already succeeded is dropped rather than
+ * admitted twice. A *failed* earlier admission (retries exhausted) is removed
+ * first so the deterministic job id doesn't block a fresh attempt — BullMQ
+ * ignores `.add()` with an id that already exists in any state, terminal or
+ * not.
+ */
+export async function enqueueAdmitMediaJob(payload: TAdmitMediaJobPayload): Promise<string> {
+  const queue = getQueue(QUEUE_NAMES.maintenance);
+  const jobId = `admit-media-job-${payload.assetId}`;
+
+  const existing = await queue.getJob(jobId);
+  if (existing && (await existing.isFailed())) {
+    await existing.remove();
+  }
+
+  const job = await queue.add(JOB_NAMES.maintenance.admitMediaJob, payload, {
+    ...ADMIT_MEDIA_JOB_RETRY_OPTS,
+    jobId
+  });
 
   return job.id ?? '';
 }

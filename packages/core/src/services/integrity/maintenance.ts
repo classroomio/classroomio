@@ -23,25 +23,41 @@ const STALE_QUEUED_MINUTES = 15;
 
 /**
  * Queues a check of every submission of an exercise. A due-date recheck runs only while automatic checks
- * are on for the exercise; a teacher recheck only needs the organization to be entitled.
+ * are on for the exercise; a teacher recheck only needs the organization to be entitled. A due-date
+ * recheck records `dueBy` as done once it has run, unless no engine was configured, so the next scan
+ * retries it.
  */
 export async function recheckExerciseSubmissions(input: {
   exerciseId: string;
   organizationId: string;
   trigger: 'recheck' | 'due_date';
   requestedBy: string | null;
+  dueBy: string | null;
 }): Promise<{ queued: number }> {
   const context = await getIntegrityExerciseContext(input.exerciseId);
   if (!context || context.orgId !== input.organizationId) return { queued: 0 };
 
-  if (input.trigger === 'due_date') {
-    const isOn = await isAutomaticIntegrityCheckOn(context.orgId, context.exerciseId);
-    if (!isOn) return { queued: 0 };
-  } else {
-    const entitlement = await getIntegrityEntitlement(context.orgId);
-    if (!entitlement.entitled || !entitlement.engineConfigured) return { queued: 0 };
+  const entitlement = await getIntegrityEntitlement(context.orgId);
+  if (!entitlement.engineConfigured) return { queued: 0 };
+
+  const canRun =
+    input.trigger === 'due_date'
+      ? await isAutomaticIntegrityCheckOn(context.orgId, context.exerciseId)
+      : entitlement.entitled;
+  const queued = canRun ? await queueExerciseSubmissions(context, input.trigger, input.requestedBy) : 0;
+
+  if (input.trigger === 'due_date' && input.dueBy) {
+    await markIntegrityExerciseDueRechecked(context.exerciseId, input.dueBy);
   }
 
+  return { queued };
+}
+
+async function queueExerciseSubmissions(
+  context: { orgId: string; courseId: string; exerciseId: string },
+  trigger: 'recheck' | 'due_date',
+  requestedBy: string | null
+): Promise<number> {
   let queued = 0;
   let afterId: string | null = null;
 
@@ -51,8 +67,8 @@ export async function recheckExerciseSubmissions(input: {
     for (const submissionId of submissionIds) {
       await queueSubmissionIntegrityCheck(
         { orgId: context.orgId, courseId: context.courseId, exerciseId: context.exerciseId, submissionId },
-        input.trigger,
-        input.requestedBy
+        trigger,
+        requestedBy
       );
     }
 
@@ -62,7 +78,7 @@ export async function recheckExerciseSubmissions(input: {
     afterId = submissionIds[submissionIds.length - 1];
   }
 
-  return { queued };
+  return queued;
 }
 
 /**
@@ -82,16 +98,18 @@ export async function runIntegrityDueRecheck(input: {
 
   for (const exercise of due) {
     const context = await getIntegrityExerciseContext(exercise.exerciseId);
-    if (context) {
-      await enqueueIntegrityExerciseRecheck({
-        exerciseId: exercise.exerciseId,
-        organizationId: context.orgId,
-        trigger: 'due_date',
-        requestedBy: null
-      });
+    if (!context) {
+      await markIntegrityExerciseDueRechecked(exercise.exerciseId, exercise.dueBy);
+      continue;
     }
 
-    await markIntegrityExerciseDueRechecked(exercise.exerciseId, exercise.dueBy);
+    await enqueueIntegrityExerciseRecheck({
+      exerciseId: exercise.exerciseId,
+      organizationId: context.orgId,
+      trigger: 'due_date',
+      requestedBy: null,
+      dueBy: exercise.dueBy
+    });
   }
 
   const queuedCutoffIso = new Date(now - STALE_QUEUED_MINUTES * 60_000).toISOString();
@@ -133,22 +151,27 @@ export async function runIntegrityEngineCleanup(batchSize: number): Promise<{ re
 }
 
 /**
- * Deletes documents older than their organization's retention period. Their engine copies are removed by
- * `runIntegrityEngineCleanup`.
+ * Deletes documents older than their organization's retention period, `batchSize` at a time until none
+ * are left or `maxBatches` ran. Their engine copies are removed by `runIntegrityEngineCleanup`.
  */
-export async function runIntegrityRetention(batchSize: number): Promise<{ deleted: number }> {
-  const expired = await listExpiredIntegrityDocuments(batchSize);
-  const idsByOrg = new Map<string, string[]>();
-
-  for (const document of expired) {
-    const ids = idsByOrg.get(document.orgId) ?? [];
-    ids.push(document.id);
-    idsByOrg.set(document.orgId, ids);
-  }
-
+export async function runIntegrityRetention(batchSize: number, maxBatches: number): Promise<{ deleted: number }> {
   let deleted = 0;
-  for (const [organizationId, documentIds] of idsByOrg) {
-    deleted += await deleteIntegrityDocuments(organizationId, documentIds);
+
+  for (let batch = 0; batch < maxBatches; batch++) {
+    const expired = await listExpiredIntegrityDocuments(batchSize);
+    const idsByOrg = new Map<string, string[]>();
+
+    for (const document of expired) {
+      const ids = idsByOrg.get(document.orgId) ?? [];
+      ids.push(document.id);
+      idsByOrg.set(document.orgId, ids);
+    }
+
+    for (const [organizationId, documentIds] of idsByOrg) {
+      deleted += await deleteIntegrityDocuments(organizationId, documentIds);
+    }
+
+    if (expired.length < batchSize) break;
   }
 
   return { deleted };

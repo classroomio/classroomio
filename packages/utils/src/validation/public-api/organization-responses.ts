@@ -25,5 +25,8 @@ export const ZPublicApiOrganizationCustomizationResponse = z.object({
   }),
   auth: z.object({
     backgroundImage: z.string().nullable().describe('null when the login page uses the default background')
+  }),
+  catalog: z.object({
+    hideFreePrice: z.boolean().describe('true when free courses and learning paths show no price on the academy site')
   })
 });

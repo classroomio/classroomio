@@ -114,7 +114,7 @@ ALTER TABLE "integrity_check" ADD CONSTRAINT "integrity_check_reviewed_by_fkey" 
 ALTER TABLE "integrity_match" ADD CONSTRAINT "integrity_match_check_id_fkey" FOREIGN KEY ("check_id") REFERENCES "public"."integrity_check"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "integrity_match" ADD CONSTRAINT "integrity_match_org_id_fkey" FOREIGN KEY ("org_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "integrity_match" ADD CONSTRAINT "integrity_match_document_id_fkey" FOREIGN KEY ("document_id") REFERENCES "public"."integrity_document"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "integrity_match" ADD CONSTRAINT "integrity_match_source_document_id_fkey" FOREIGN KEY ("source_document_id") REFERENCES "public"."integrity_document"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "integrity_match" ADD CONSTRAINT "integrity_match_source_document_id_fkey" FOREIGN KEY ("source_document_id") REFERENCES "public"."integrity_document"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "idx_integrity_document_org_created" ON "integrity_document" USING btree ("org_id","created_at");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "idx_integrity_check_exercise_id" ON "integrity_check" USING btree ("exercise_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "idx_integrity_check_org_status" ON "integrity_check" USING btree ("org_id","status");--> statement-breakpoint
@@ -134,3 +134,15 @@ END;
 $$ LANGUAGE plpgsql;
 --> statement-breakpoint
 CREATE TRIGGER "integrity_document_record_engine_removal" AFTER DELETE ON "integrity_document" FOR EACH ROW EXECUTE FUNCTION "integrity_document_record_engine_removal"();
+--> statement-breakpoint
+WITH RECURSIVE "chain" AS (
+  SELECT "id" AS "exercise_id", "source_id" AS "ancestor_id", 1 AS "depth" FROM "exercise" WHERE "source_id" IS NOT NULL
+  UNION ALL
+  SELECT "chain"."exercise_id", "exercise"."source_id", "chain"."depth" + 1
+  FROM "chain"
+  JOIN "exercise" ON "exercise"."id" = "chain"."ancestor_id"
+  WHERE "exercise"."source_id" IS NOT NULL AND "chain"."depth" < 50
+)
+INSERT INTO "integrity_exercise_lineage" ("exercise_id", "root_exercise_id")
+SELECT DISTINCT ON ("exercise_id") "exercise_id", "ancestor_id" FROM "chain" ORDER BY "exercise_id", "depth" DESC
+ON CONFLICT DO NOTHING;

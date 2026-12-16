@@ -62,6 +62,8 @@ const { data } = await res.json();
 - **[Webhook subscriptions](/api/reference#webhook-subscriptions)**: register instant trigger subscriptions for an OAuth-connected app and preview sample events.
 - **[Webhook deliveries](/api/reference#webhook-deliveries)**: list your webhook delivery log, inspect a delivery, and redeliver an event. See [Webhooks](/developers/webhooks#delivery-log-api).
 
+Originality (Enterprise) reports, settings, rechecks and reviews are not part of the public API or the MCP server yet. They are coming in a later release; until then, the `course.submission.originality_completed` [webhook](/developers/webhooks) tells you when a check finishes.
+
 ## Playing uploaded videos
 
 `GET /courses/{courseId}/lessons/{lessonId}` and the list-blocks endpoint return a `playbackUrl` on every uploaded video that has finished encoding, with `playbackUrlExpiresAt` beside it. The URL is an HLS manifest that plays in any HLS player (hls.js, Safari, video.js) without cookies or an API key, and stops working after 4 hours. A browser on any origin can load it directly, and requests to it don't count against your API key's rate limit.

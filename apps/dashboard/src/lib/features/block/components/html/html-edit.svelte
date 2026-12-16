@@ -18,6 +18,10 @@
     onDataChange({ ...block.data, width: size.width, height: size.height });
   }
 
+  function handleImmediateInteractionChange(enabled: boolean) {
+    onDataChange({ ...block.data, immediateInteraction: enabled });
+  }
+
   async function handleEditWithAi(prompt: string): Promise<boolean> {
     const page = await htmlPageApi.generate(host, { prompt, assetId: block.data.assetId });
     if (!page) return false;
@@ -39,8 +43,10 @@
   maxHeight={HTML_BLOCK_MAX_HEIGHT}
   editable
   generating={htmlPageApi.isLoading}
+  immediateInteraction={block.data.immediateInteraction}
   labels={getHtmlBlockLabels()}
   onResize={handleResize}
   onChange={onRequestSource}
+  onImmediateInteractionChange={handleImmediateInteractionChange}
   onEditWithAi={handleEditWithAi}
 />
