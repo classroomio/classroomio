@@ -52,7 +52,7 @@ These variables configure first-party OAuth clients, the role the Zapier client 
 
 ## Originality checks (Enterprise)
 
-Originality compares exercise submissions with other submissions in the same organization. It needs
+Originality compares exercise submissions with other submissions in the same organization and, when web sources are on, with public web pages. It needs
 an Enterprise license that includes Originality and access to the Originality check service. Set
 these on both the **API** and **jobs** services: the API queues checks and receives results, and
 the jobs worker sends submissions for checking, re-sends checks left waiting, and removes the copies of

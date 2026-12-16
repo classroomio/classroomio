@@ -493,6 +493,12 @@ export class ClassroomIoApiClient {
     return this.request(`/public-api/v1/courses/${courseId}/exercises/${exerciseId}/originality`, { method: 'GET' });
   }
 
+  async getExerciseOriginalityClusters(courseId: string, exerciseId: string) {
+    return this.request(`/public-api/v1/courses/${courseId}/exercises/${exerciseId}/originality/clusters`, {
+      method: 'GET'
+    });
+  }
+
   async recheckExerciseOriginality(courseId: string, exerciseId: string) {
     return this.request(`/public-api/v1/courses/${courseId}/exercises/${exerciseId}/originality/checks`, {
       method: 'POST'

@@ -4,16 +4,18 @@ description: Read similarity reports of exercise submissions, recheck and review
 last_reviewed: '2026-12-16'
 ---
 
-Originality compares a student's written work with other submissions in your organization and reports how much of it matches. Everything an admin or tutor does with Originality in the dashboard has an endpoint and an MCP tool. Only the side-by-side viewer is UI-only: the report returns the text and offsets it draws from.
+Originality compares a student's written work with other submissions in your organization, and optionally with public web pages, and reports how much of it matches. Everything an admin or tutor does with Originality in the dashboard has an endpoint and an MCP tool. Only the side-by-side viewer is UI-only: the report returns the text and offsets it draws from, and the clusters endpoint returns the groups of submissions that share passages.
 
-Originality needs the Enterprise plan on cloud, or a self-hosted licence that includes it. Every write (settings, rechecks, reviews) returns `403` with `code` `UPGRADE_REQUIRED` without it. Reads keep working, so reports made before a downgrade stay readable.
+Originality needs the Enterprise plan on cloud, or a self-hosted licence that includes it. Every write (settings, rechecks, reviews) returns `403` with `code` `UPGRADE_REQUIRED` without it. Reads keep working, so reports made before a downgrade stay readable. Clusters are computed on request, so without the plan they come back empty with `status` `not_entitled`.
 
 ## What a report means
 
 A report measures **similarity, not misconduct**. Read the matched passages before drawing a conclusion.
 
-- `similarityPercent` is the share of the checked words that match other submissions, from `0` to `100`, after the exclusions you set. Quoted passages and a references section can be left out of the score, and so can text you give an exercise as `referenceText` (a template or prompt students are expected to reuse). The exercise's own title, description and question text are always left out.
-- Matches only come from submissions in your own organization: other submissions of the same exercise, and of copies of that exercise in other runs of the course. With `corpusScope: "org"`, every exercise in the organization is compared. Submissions are never compared across organizations.
+- `similarityPercent` is the share of the checked words that match other submissions or web pages word for word or with minor edits, from `0` to `100`, after the exclusions you set. Quoted passages and a references section can be left out of the score, and so can text you give an exercise as `referenceText` (a template or prompt students are expected to reuse). The exercise's own title, description and question text are always left out.
+- Matches between submissions only come from your own organization: other submissions of the same exercise, and of copies of that exercise in other runs of the course. With `corpusScope: "org"`, every exercise in the organization is compared. Submissions are never compared across organizations.
+- With `paraphraseEnabled` (on by default), Originality also finds reworded passages, including passages translated from another language. They are reported as `paraphrase` matches and counted in `paraphrasePercent`, never in `similarityPercent`.
+- With web sources on, Originality also compares the text with public web pages. Web matches have `sourceKind: "web"` and name the page in `web`. See [Web sources and AI credits](#web-sources-and-ai-credits).
 - A student's own earlier attempts never match their new one.
 - Flags count hidden characters, letters replaced with look-alikes from another alphabet, and unusual spacing. They are reported next to the score, never inside it.
 - The first student to submit has nothing to match yet. When a later submission matches theirs, their report is checked again, and the whole exercise is checked again after its due date.
@@ -36,26 +38,60 @@ A course grader is a course tutor/admin, an org tutor mentoring a cohort that in
 ## Turn it on
 
 1. `GET /organization/originality-settings`. `entitlement.entitled` says whether the plan includes Originality, and `entitlement.engineConfigured` whether checks can run on this instance.
-2. `PATCH /organization/originality-settings` with `{ "enabled": true }`. Omitted fields keep their values. The other settings are `defaultOn` (check exercises that have no setting of their own), `studentVisibility`, `corpusScope`, `indexSubmissions` (keep checked submissions so later ones are compared with them), `retentionMonths`, `minMatchWords`, `excludeQuotes` and `excludeBibliography`.
-3. Optionally, `PATCH /courses/{courseId}/exercises/{exerciseId}/originality-settings` to override `enabled`, `studentVisibility` or `indexSubmissions` for one exercise, or to set its `referenceText`. `null` removes the exercise's own value so the organization setting applies. The response's `effective` object shows what applies.
+2. `PATCH /organization/originality-settings` with `{ "enabled": true }`. Omitted fields keep their values. The other settings are `defaultOn` (check exercises that have no setting of their own), `studentVisibility`, `corpusScope`, `indexSubmissions` (keep checked submissions so later ones are compared with them), `retentionMonths`, `minMatchWords`, `excludeQuotes`, `excludeBibliography`, `paraphraseEnabled` (find reworded passages, on by default), `webSourcesEnabled` (compare with public web pages, off by default) and `processEvidenceEnabled` (let exercises record how students write, off by default).
+3. Optionally, `PATCH /courses/{courseId}/exercises/{exerciseId}/originality-settings` to override `enabled`, `studentVisibility` or `indexSubmissions` for one exercise, or to set its `referenceText`. `null` removes the exercise's own value so the organization setting applies. An exercise can also turn web sources off with `webSourcesEnabled: false` (`true` or `null` follows the organization), and opt in to recording the writing process with `processEvidenceEnabled: true`. The response's `effective` object shows what applies, and `organization` shows whether the organization allows web sources and writing-process recording at all.
 
 New settings apply to checks that start after the change. Once Originality is on, each new submission of an enabled exercise is checked automatically.
 
 ## Read results
 
-- `GET /courses/{courseId}/submissions` and `GET /courses/{courseId}/submissions/{submissionId}` include an `originality` summary on each submission (`status`, `similarityPercent`, `flagCount`, `reviewStatus`), or `null` when it was never checked.
-- `GET /courses/{courseId}/exercises/{exerciseId}/originality` lists every submission of an exercise with its score and review status, plus counts and a score distribution.
-- `GET /courses/{courseId}/submissions/{submissionId}/originality` returns the full report: the check, each checked text in `documents`, and every match with its passages in `spans`.
+- `GET /courses/{courseId}/submissions` and `GET /courses/{courseId}/submissions/{submissionId}` include an `originality` summary on each submission (`status`, `similarityPercent`, `paraphrasePercent`, `flagCount`, `reviewStatus`), or `null` when it was never checked.
+- `GET /courses/{courseId}/exercises/{exerciseId}/originality` lists every submission of an exercise with its scores and review status, plus counts and a score distribution.
+- `GET /courses/{courseId}/exercises/{exerciseId}/originality/clusters` groups the exercise's submissions that share passages. See [Clusters](#clusters).
+- `GET /courses/{courseId}/submissions/{submissionId}/originality` returns the full report: the check, each checked text in `documents`, every match with its passages in `spans`, and the `writingTraces` of its essay answers.
 
 A check's `status` is `queued`, `processing`, `completed`, `failed` (`errorCode` says why) or `skipped` (`skipReason` says why, for example `no_text` when nothing in the submission could be checked).
 
-Offsets in `spans`, `excludedSpans` and flag `positions` are UTF-16 code-unit indexes (JavaScript string indexes) into the `text` of the same document, `start` inclusive and `end` exclusive. `sourceStart` and `sourceEnd` index into the matched submission's text.
+Offsets in `spans`, `excludedSpans` and flag `positions` are UTF-16 code-unit indexes (JavaScript string indexes) into the `text` of the same document, `start` inclusive and `end` exclusive. `sourceStart` and `sourceEnd` index into the matched submission's text; they are `0` for web matches.
+
+Each match has a `matchType`: `identical`, `minor` (lightly edited) or `paraphrase` (reworded). `crossLanguage` is `true` when the source is in another language than the checked text, and `sourceLanguage` names it when known. Each document's `paraphraseWords` and `paraphrasePercent` count its reworded passages, and `language` is its detected language.
 
 ### Matched submissions
 
-Each match names the submission it came from in `source`. `source.canView` is `true` when the key creator can grade that submission's course; otherwise `studentName` is `null`. `source` is `null` when the matched submission was deleted.
+Each submission match (`sourceKind: "submission"`) names the submission it came from in `source`. `source.canView` is `true` when the key creator can grade that submission's course; otherwise `studentName` is `null`. `source` is `null` when the matched submission was deleted, and for web matches.
 
-`GET /courses/{courseId}/submissions/{submissionId}/originality/sources/{matchId}` returns the matched submission's text, student and the matched passages in it. It returns `403` with `code` `INTEGRITY_SOURCE_FORBIDDEN` unless the key creator can grade the matched submission's course too.
+`GET /courses/{courseId}/submissions/{submissionId}/originality/sources/{matchId}` returns the matched submission's text, student and the matched passages in it. It returns `403` with `code` `INTEGRITY_SOURCE_FORBIDDEN` unless the key creator can grade the matched submission's course too, and `404` with `INTEGRITY_SOURCE_NOT_FOUND` for a web match.
+
+### Web sources and AI credits
+
+Web sources are off until an admin sets `webSourcesEnabled: true` on the organization. An exercise can turn them off for itself. Web search is billed in [AI credits](https://classroomio.com/help/get-started/understand-usage-and-plan-limits): each search costs 3,000 credits, and a check runs at most 8 searches. A check that starts while the organization has fewer than 24,000 credits left skips the web and still compares submissions.
+
+A web match has `sourceKind: "web"`, `source: null` and `web: { url, title }`. Only the page's address, its title and the matched offsets in the student's text are kept, never the page itself. The check's `webQueries` counts the searches it ran and billed, and `webStatus` says how the web search went:
+
+| `webStatus` | Meaning |
+| --- | --- |
+| `null` | Web sources were off for this check, or the check has not completed |
+| `ok` | The web was searched |
+| `insufficient_credits` | Skipped because the organization had too few AI credits |
+| `disabled` | Web search is turned off on the checking service |
+| `unavailable` | Web search is not set up on this instance, or did not report back |
+| `error` | Web search failed; the rest of the check completed |
+
+### Writing traces
+
+When an exercise has `processEvidenceEnabled` and the organization allows it (`effective.processEvidenceEnabled`), students are told before they write, and the exercise view sends a trace of how each essay answer was written with the submission. The report's `writingTraces` holds one entry per recorded answer:
+
+- `summary`: totals such as `typedChars`, `pastedChars`, `pasteCount`, `largestPasteChars`, `focusLossCount` and `activeMs`. Durations are in milliseconds and sizes in characters.
+- `pasteSpans`: each paste with its time (`atMs`), length, and `start`/`end` where the pasted text still sits in the document's `text` (`null` when it was edited away). `overlapsMatch` is `true` when it overlaps a matched passage.
+- `timeline`: the answer's length over time.
+
+Traces are facts about how the text arrived, not keystrokes, and never the pasted text itself. They are recorded only while the student writes in the dashboard, so the public API has no endpoint to submit them. `documentId` links a trace to its checked document, or is `null` when the answer was not checked.
+
+### Clusters
+
+`GET /courses/{courseId}/exercises/{exerciseId}/originality/clusters` returns groups of two or more submissions of the exercise that share passages. Each cluster lists its `members` with their scores and review status, and `edges` between pairs of members with the `sharedWords` and `matchTypes` they share. Clusters are computed on each request and never cross organizations.
+
+`status` is `ok` when the request succeeded; `clusters` is then empty when fewer than two submissions have been sent for checking or none share passages. Otherwise `clusters` is empty and `status` says why: `not_entitled` (the plan has no Originality), `engine_not_configured` (checks are not set up on this instance) or `engine_unavailable` (the checking service did not answer; try again).
 
 ## Recheck
 
@@ -78,5 +114,6 @@ Both return `409` with `INTEGRITY_DISABLED` while Originality is off for the org
 | `get_submission_originality_source` | `GET .../originality/sources/{matchId}` |
 | `recheck_submission_originality` | `POST .../submissions/{submissionId}/originality/checks` |
 | `get_exercise_originality_overview`, `recheck_exercise_originality` | `GET .../exercises/{exerciseId}/originality`, `POST .../originality/checks` |
+| `get_exercise_originality_clusters` | `GET .../exercises/{exerciseId}/originality/clusters` |
 
 `list_course_submissions` and `get_course_submission` return the `originality` summary too.

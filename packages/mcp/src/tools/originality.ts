@@ -11,6 +11,7 @@ import type { ClassroomIoApiClient } from '../api-client';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 import type { ZodRawShapeCompat } from '@modelcontextprotocol/sdk/server/zod-compat.js';
+import { withNotes } from './tool-text';
 
 const READ_ONLY: ToolAnnotations = { readOnlyHint: true, destructiveHint: false };
 const UPDATE: ToolAnnotations = { readOnlyHint: false, destructiveHint: false, idempotentHint: true };
@@ -21,6 +22,8 @@ const GRADER_RULE =
 const COURSE_TEAM_RULE = 'the API key creator must be a course tutor/admin or an org admin';
 const ORG_ADMIN_RULE = 'the API key creator must be an org admin';
 const PLAN_NOTE = 'Needs the Enterprise plan, otherwise 403 UPGRADE_REQUIRED.';
+const WEB_CREDITS_NOTE =
+  'Each web search costs 3,000 AI credits and a check runs at most 8; a check starting with fewer than 24,000 credits left skips web sources (webStatus insufficient_credits).';
 
 export const ZGetSubmissionOriginalityToolInput = ZPublicApiCourseSubmissionParam;
 export const ZGetSubmissionOriginalitySourceToolInput = ZPublicApiSubmissionOriginalitySourceParam;
@@ -34,7 +37,25 @@ export const ZGetExerciseOriginalitySettingsToolInput = ZPublicApiCourseExercise
 export const ZUpdateExerciseOriginalitySettingsToolInput = ZPublicApiUpdateExerciseOriginalitySettings.safeExtend(
   ZPublicApiCourseExerciseParam.shape
 );
+export const ZGetExerciseOriginalityClustersToolInput = ZPublicApiCourseExerciseParam;
 export const ZUpdateOriginalitySettingsToolInput = ZPublicApiUpdateOriginalitySettings;
+
+const exerciseSettingsShape = {
+  ...ZUpdateExerciseOriginalitySettingsToolInput.shape,
+  webSourcesEnabled: withNotes(ZUpdateExerciseOriginalitySettingsToolInput.shape.webSourcesEnabled, [
+    'An exercise can only turn web sources off; the organization setting must be on for them to run.'
+  ]),
+  processEvidenceEnabled: withNotes(ZUpdateExerciseOriginalitySettingsToolInput.shape.processEvidenceEnabled, [
+    'Students see a notice before writing. The report then returns writingTraces for essay answers.'
+  ])
+};
+const orgSettingsShape = {
+  ...ZUpdateOriginalitySettingsToolInput.shape,
+  webSourcesEnabled: withNotes(ZUpdateOriginalitySettingsToolInput.shape.webSourcesEnabled, [WEB_CREDITS_NOTE]),
+  processEvidenceEnabled: withNotes(ZUpdateOriginalitySettingsToolInput.shape.processEvidenceEnabled, [
+    'Each exercise must also opt in with update_exercise_originality_settings.'
+  ])
+};
 
 const shape = (schema: { shape: unknown }) => schema.shape as unknown as ZodRawShapeCompat;
 
@@ -50,7 +71,7 @@ export function registerOriginalityTools(server: McpServer, apiClient: Classroom
   server.tool(
     'update_originality_settings',
     `Change the organization's Originality settings; omitted fields keep their values; ${ORG_ADMIN_RULE}. ${PLAN_NOTE}`,
-    shape(ZUpdateOriginalitySettingsToolInput),
+    orgSettingsShape as unknown as ZodRawShapeCompat,
     UPDATE,
     async (args) =>
       jsonContent(await apiClient.updateOriginalitySettings(ZUpdateOriginalitySettingsToolInput.parse(args)))
@@ -70,7 +91,7 @@ export function registerOriginalityTools(server: McpServer, apiClient: Classroom
   server.tool(
     'update_exercise_originality_settings',
     `Change an exercise's Originality overrides; null follows the organization setting; ${COURSE_TEAM_RULE}. ${PLAN_NOTE}`,
-    shape(ZUpdateExerciseOriginalitySettingsToolInput),
+    exerciseSettingsShape as unknown as ZodRawShapeCompat,
     UPDATE,
     async (args) => {
       const { courseId, exerciseId, ...fields } = ZUpdateExerciseOriginalitySettingsToolInput.parse(args);
@@ -81,7 +102,7 @@ export function registerOriginalityTools(server: McpServer, apiClient: Classroom
 
   server.tool(
     'get_submission_originality',
-    `Get a submission's Originality report: similarity score, flags, checked text and matches with offsets; ${GRADER_RULE}. Use get_submission_originality_source with a match id to read the matched text.`,
+    `Get a submission's Originality report: similarity and reworded-passage scores, flags, checked text, matches with offsets (other submissions and web pages) and writing traces; ${GRADER_RULE}. Use get_submission_originality_source with a submission match id to read the matched text.`,
     shape(ZGetSubmissionOriginalityToolInput),
     READ_ONLY,
     async (args) => {
@@ -125,12 +146,23 @@ export function registerOriginalityTools(server: McpServer, apiClient: Classroom
 
   server.tool(
     'get_exercise_originality_overview',
-    `Get every submission of an exercise with its Originality score and review status, plus the score distribution; ${GRADER_RULE}.`,
+    `Get every submission of an exercise with its Originality scores and review status, plus the score distribution; ${GRADER_RULE}.`,
     shape(ZGetExerciseOriginalityToolInput),
     READ_ONLY,
     async (args) => {
       const { courseId, exerciseId } = ZGetExerciseOriginalityToolInput.parse(args);
       return jsonContent(await apiClient.getExerciseOriginalityOverview(courseId, exerciseId));
+    }
+  );
+
+  server.tool(
+    'get_exercise_originality_clusters',
+    `Get groups of an exercise's submissions that share passages, with the shared words between each pair; ${GRADER_RULE}. An empty list with a status other than ok says why no groups were computed.`,
+    shape(ZGetExerciseOriginalityClustersToolInput),
+    READ_ONLY,
+    async (args) => {
+      const { courseId, exerciseId } = ZGetExerciseOriginalityClustersToolInput.parse(args);
+      return jsonContent(await apiClient.getExerciseOriginalityClusters(courseId, exerciseId));
     }
   );
 

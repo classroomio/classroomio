@@ -349,6 +349,8 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'GET /public-api/v1/courses/{courseId}/submissions/{submissionId}/originality/sources/{matchId}':
     'Get a matched source',
   'GET /public-api/v1/courses/{courseId}/exercises/{exerciseId}/originality': 'Get an exercise Originality overview',
+  'GET /public-api/v1/courses/{courseId}/exercises/{exerciseId}/originality/clusters':
+    'Get groups of submissions that share passages',
   'POST /public-api/v1/courses/{courseId}/exercises/{exerciseId}/originality/checks': 'Recheck an exercise',
   'GET /public-api/v1/courses/{courseId}/exercises/{exerciseId}/originality-settings':
     'Get exercise Originality settings',

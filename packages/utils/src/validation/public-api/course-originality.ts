@@ -40,7 +40,19 @@ export const ZPublicApiUpdateOriginalitySettings = z
       .optional()
       .describe('Shortest matching passage, in words, that counts toward the score (5 to 200)'),
     excludeQuotes: z.boolean().optional().describe('Leave quoted passages out of the score'),
-    excludeBibliography: z.boolean().optional().describe('Leave a references or bibliography section out of the score')
+    excludeBibliography: z.boolean().optional().describe('Leave a references or bibliography section out of the score'),
+    paraphraseEnabled: z
+      .boolean()
+      .optional()
+      .describe('Also find reworded passages, including passages translated from another language'),
+    webSourcesEnabled: z
+      .boolean()
+      .optional()
+      .describe('Also compare with public web pages; each web search is billed in AI credits'),
+    processEvidenceEnabled: z
+      .boolean()
+      .optional()
+      .describe('Let exercises that opt in record how students write their essay answers')
   })
   .strict()
   .refine(hasAnyField, { message: 'No fields to update' });
@@ -66,7 +78,16 @@ export const ZPublicApiUpdateExerciseOriginalitySettings = z
       .max(INTEGRITY_REFERENCE_TEXT_MAX_LENGTH)
       .nullable()
       .optional()
-      .describe('Text students are expected to reuse, such as a template, left out of the score; null clears it')
+      .describe('Text students are expected to reuse, such as a template, left out of the score; null clears it'),
+    webSourcesEnabled: z
+      .boolean()
+      .nullable()
+      .optional()
+      .describe("false turns web sources off for this exercise; true or null follows the organization's setting"),
+    processEvidenceEnabled: z
+      .boolean()
+      .optional()
+      .describe('Record how students write their essay answers; needs the organization setting on too')
   })
   .strict()
   .refine(hasAnyField, { message: 'No fields to update' });
