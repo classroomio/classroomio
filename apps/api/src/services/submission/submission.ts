@@ -52,8 +52,10 @@ import { QUESTION_TYPE_ID_TO_KEY } from '@cio/question-types';
 import { getDashboardBaseUrl } from '@cio/core/config/dashboard-url';
 import { emitCourseWebhookEvent } from '@cio/core/services/webhook/emit';
 import { queueAutomaticIntegrityCheck } from '@cio/core/services/integrity/queue';
-import { listIntegrityCheckSummariesBySubmissionIds } from '@cio/db/queries/integrity';
-import { countIntegrityFlags } from '@cio/core/services/integrity/flags';
+import {
+  getOriginalitySummariesBySubmissionId,
+  type TSubmissionOriginalitySummary
+} from '@api/services/integrity/summary';
 import { generateDocumentDownloadPresignedUrls, generateVideoDownloadPresignedUrls } from '@cio/core/utils/s3';
 import { syncComplianceProgressFromSubmission } from '@api/services/course/compliance';
 import { evaluateCourseCertification } from '@api/services/course/completion';
@@ -447,34 +449,6 @@ export async function listExerciseSubmissionsOverview(
  * @param courseId Course ID
  * @returns Processed submissions organized by status sections
  */
-type TSubmissionOriginalitySummary = {
-  status: string;
-  similarityPercent: number | null;
-  flagCount: number;
-  reviewStatus: string;
-};
-
-/**
- * The Originality summary of each listed submission that has a check, keyed by submission id.
- */
-async function getOriginalitySummariesBySubmissionId(
-  submissionIds: string[]
-): Promise<Map<string, TSubmissionOriginalitySummary>> {
-  const checks = await listIntegrityCheckSummariesBySubmissionIds(submissionIds);
-
-  return new Map(
-    checks.map((check) => {
-      const flagCount = countIntegrityFlags(check.flags);
-      const similarityPercent = check.status === 'completed' ? check.similarityPercent : null;
-
-      return [
-        check.submissionId,
-        { status: check.status, similarityPercent, flagCount, reviewStatus: check.reviewStatus }
-      ];
-    })
-  );
-}
-
 export async function listSubmissionsForGrading(courseId: string) {
   try {
     const rawSubmissions = await getSubmissionsForGrading(courseId);
