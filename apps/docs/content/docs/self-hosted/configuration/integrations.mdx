@@ -64,7 +64,7 @@ removed from the check service until they are set.
 |----------|-------------|
 | `INTEGRITY_ENGINE_URL` | Base URL of the Originality check service |
 | `INTEGRITY_ENGINE_KEY` | API key for the Originality check service |
-| `INTEGRITY_CALLBACK_SECRET` | Secret that signs the one-time tokens the check service uses to return results |
+| `INTEGRITY_CALLBACK_SECRET` | Secret that signs the tokens the check service uses to return results. Each token is tied to one check and expires after 24 hours |
 | `INTEGRITY_CALLBACK_API_URL` | API URL the check service sends results to. Defaults to `PUBLIC_SERVER_URL` |
 
 ## Branding & routing

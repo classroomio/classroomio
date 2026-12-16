@@ -15,7 +15,7 @@ everything else still works, so leave `LICENSE_KEY` unset until you need one of 
 | **Token auth** | Issue signed tokens to log users in from your own app. Setup: [Token Auth](/developers/token-auth). |
 | **No-tracking** | Disables product analytics in the dashboard (PostHog, Umami), third-party embeds, and the [anonymous usage ping](/self-hosted/101#self-hosted-vs-cloud). Without this feature, self-hosted mode already disables error reporting and the feedback widget, but not product analytics. |
 | **SCORM** | Upload and run SCORM 1.2 and 2004 packages as course items or SCORM courses. Setup: [SCORM packages](/self-hosted/scorm). Only authoring is gated — playback, results, export, reset, and delete keep working without it. |
-| **Originality** | Similarity checks of exercise submissions against other submissions in the organization. Needs the Originality check service: see [Originality checks](/self-hosted/configuration/integrations#originality-checks-enterprise). Without the feature, checks are skipped and settings, rechecks and reviews return `403 UPGRADE_REQUIRED`; reports already made stay readable. |
+| **Originality** | Similarity checks of exercise submissions against other submissions in the organization. Needs the Originality check service: see [Originality checks](/self-hosted/configuration/integrations#originality-checks-enterprise). Without the feature, checks are skipped and settings changes, rechecks and reviews return `403 UPGRADE_REQUIRED`. Settings, reports and exercise overviews stay readable. |
 
 Without a valid license, the SSO and token-auth APIs return `403 FEATURE_REQUIRES_LICENSE` and
 their settings are hidden in the dashboard UI. SCORM authoring routes return `403` with

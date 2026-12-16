@@ -3,7 +3,7 @@
 BullMQ worker process for ClassroomIO. Runs every background job the
 `@cio/api` enqueues — emails, notifications, webhooks, lesson video post-processing
 (probe / thumbnail / extract-audio / transcribe), YouTube captions, AI course generation,
-large audience bulk actions, and maintenance tasks.
+large audience bulk actions, Originality checks, and maintenance tasks.
 
 The worker is a separate Node process from the API. They communicate **only**
 through Redis. Stop the worker, restart the worker, redeploy the worker — the
@@ -52,15 +52,17 @@ through this worker.
 | `emails`           | `send`                                                  | `enqueueTransactionalEmail` / `enqueueRawEmail` in `apps/api/src/services/jobs/email-jobs.ts` |
 | `media`            | `probe-metadata`, `generate-thumbnail`, `extract-audio` | `startMediaJob` after a video asset upload                                                    |
 | `media-transcribe` | `transcribe-audio`                                      | Same flow; only enqueued when `OPENAI_API_KEY` is set on the API                               |
-| `maintenance`      | `retention-compact`, `dead-letter-cleanup`              | Repeatable scheduled jobs                                                                     |
+| `integrity`        | `check-submission`, `recheck-exercise`, `delete-engine-documents`, `purge-engine-tenant` | Originality checks queued after an exercise submission, teacher rechecks, and removals from the check service |
+| `maintenance`      | `retention-compact`, `dead-letter-cleanup`, `integrity-due-recheck`, `integrity-retention`, and other scheduled jobs | Repeatable scheduled jobs                                                                     |
 | `audience`         | `bulk-action`                                           | `enqueueAudienceBulkAction` when a bulk lifecycle action exceeds the synchronous ceiling      |
 
 ### Persisted state (Postgres)
 
-The worker writes to three tables:
+The worker writes to these tables:
 
 - `media_job` — user-visible processing state. Without transcription, it completes after probing and thumbnailing; with transcription, audio extraction and transcription follow. Surfaces as the upload progress bar in the dashboard.
 - `job_step` — per-step idempotency ledger so retries skip already-finished work (e.g. don't re-upload a thumbnail).
+- `integrity_check` and `integrity_document` — Originality check state and the submission text sent to the check service (the API writes the results when the service calls back). `integrity-due-recheck` (every 15 minutes) rechecks exercises past their due date, re-sends checks left waiting, and drains `integrity_engine_removal`, which records documents to remove from the check service. `integrity-retention` (daily) deletes documents past the organization's retention period.
 - `dead_letter_job` — terminal failures after BullMQ exhausts retries (not `audience` or `maintenance` jobs). Used for operator triage.
 
 Email jobs intentionally don't have a parallel DB ledger - BullMQ's own job
@@ -114,6 +116,7 @@ cd apps/jobs
 pnpm dev:emails        # just the emails queue
 pnpm dev:media         # just the media queue
 pnpm dev:maintenance   # just retention / dead-letter cleanup
+pnpm dev:integrity     # just the Originality checks queue
 ```
 
 The worker prints `email-worker-ready`, `media-worker-ready`, etc. once it
