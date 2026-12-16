@@ -1584,7 +1584,8 @@
           "custom": "Custom pricing under your contract"
         },
         "add_storage": "Add {amount} storage — ${price}/month",
-        "add_storage_hint": "Need more room? Extra storage is shared by all your organizations, and each {amount} is its own monthly subscription."
+        "add_storage_hint": "Need more room? Extra storage is shared by all your organizations, and each {amount} is its own monthly subscription.",
+        "downgrade_free": "Downgrade to Free"
       }
     },
     "ai_credits": {
@@ -2117,6 +2118,52 @@
         "start": "Start building",
         "see_included": "See what's included",
         "photo_alt": "The ClassroomIO team at DevFest"
+      },
+      "downgrade": {
+        "cta_free": "Downgrade to Free",
+        "title": "Move to {plan}?",
+        "intro": "{plan} includes less than {current}. Review what changes before you continue.",
+        "overages_heading": "Above the {plan} limits",
+        "overage": "{used} in use, {plan} allows {limit}",
+        "no_overages": "Your current usage fits within the {plan} limits.",
+        "resource": {
+          "students": "Learners",
+          "team_members": "Team members",
+          "courses": "Courses",
+          "organizations": "Organizations",
+          "storage": "Storage"
+        },
+        "features_heading": "Features you'll lose",
+        "feature": {
+          "customDomain": "Custom domain",
+          "removeBranding": "Removing ClassroomIO branding",
+          "customBranding": "Custom branding",
+          "certificates": "Certificates",
+          "verifiableCertificates": "Certificate expiry dates",
+          "advancedCertification": "Advanced certification programmes",
+          "scorm": "SCORM packages",
+          "learningPaths": "Learning paths",
+          "publicApi": "API access",
+          "advancedAnalytics": "Advanced analytics",
+          "videoUpload": "Video uploads",
+          "customStudentEmails": "Custom student emails",
+          "paidAiModels": "Premium AI models",
+          "crmIntegration": "CRM integration",
+          "sso": "Single sign-on (SSO)",
+          "auditLogs": "Audit logs",
+          "scim": "SCIM provisioning"
+        },
+        "what_happens_heading": "What happens next",
+        "keep_data": "Nothing is deleted. Learners, team members, courses and files above the new limits stay, but adding more is blocked until usage is back within the limit.",
+        "organization_lock": "The account has more organizations than {plan} allows. A daily check gives the newest extra organizations a date 14 days out, and on that date their learners lose access; admins and tutors keep it. Delete organizations or upgrade before then to keep them open.",
+        "features_off": "Features {plan} doesn't include are locked once the plan changes, so you can't turn them on or change their settings.",
+        "addons_note": "Limits shown are what {plan} includes. Active add-ons and granted extras still apply on top.",
+        "portal_note": "Cancel your subscription in the billing portal, which opens in a new tab. You keep {current} until the cancellation takes effect, then the account moves to Free.",
+        "support_note": "Your plan was set up manually, so it has no billing portal. Contact ClassroomIO support to downgrade.",
+        "cancel": "Keep {current}",
+        "confirm_change": "Switch to {plan}",
+        "confirm_portal": "Open billing portal",
+        "confirm_support": "Contact support"
       }
     }
   },

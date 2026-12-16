@@ -4531,6 +4531,52 @@
         "start": "Bắt đầu xây dựng",
         "see_included": "Xem những gì được bao gồm",
         "photo_alt": "Đội ngũ ClassroomIO tại DevFest"
+      },
+      "downgrade": {
+        "cta_free": "Hạ xuống gói Free",
+        "title": "Chuyển sang {plan}?",
+        "intro": "{plan} bao gồm ít hơn {current}. Hãy xem những gì thay đổi trước khi tiếp tục.",
+        "overages_heading": "Vượt quá giới hạn của {plan}",
+        "overage": "Đang dùng {used}, {plan} cho phép {limit}",
+        "no_overages": "Mức sử dụng hiện tại của bạn nằm trong giới hạn của {plan}.",
+        "resource": {
+          "students": "Học viên",
+          "team_members": "Thành viên nhóm",
+          "courses": "Khóa học",
+          "organizations": "Tổ chức",
+          "storage": "Dung lượng lưu trữ"
+        },
+        "features_heading": "Tính năng bạn sẽ mất",
+        "feature": {
+          "customDomain": "Tên miền tùy chỉnh",
+          "removeBranding": "Gỡ thương hiệu ClassroomIO",
+          "customBranding": "Thương hiệu tùy chỉnh",
+          "certificates": "Chứng chỉ",
+          "verifiableCertificates": "Ngày hết hạn chứng chỉ",
+          "advancedCertification": "Chương trình chứng nhận nâng cao",
+          "scorm": "Gói SCORM",
+          "learningPaths": "Lộ trình học tập",
+          "publicApi": "Truy cập API",
+          "advancedAnalytics": "Phân tích nâng cao",
+          "videoUpload": "Tải lên video",
+          "customStudentEmails": "Email tùy chỉnh cho học viên",
+          "paidAiModels": "Mô hình AI cao cấp",
+          "crmIntegration": "Tích hợp CRM",
+          "sso": "Đăng nhập một lần (SSO)",
+          "auditLogs": "Nhật ký kiểm tra",
+          "scim": "Cấp phát SCIM"
+        },
+        "what_happens_heading": "Điều gì xảy ra tiếp theo",
+        "keep_data": "Không có gì bị xóa. Học viên, thành viên nhóm, khóa học và tệp vượt giới hạn mới vẫn được giữ lại, nhưng bạn không thể thêm mới cho đến khi mức sử dụng trở lại trong giới hạn.",
+        "organization_lock": "Tài khoản có nhiều tổ chức hơn mức {plan} cho phép. Một lượt kiểm tra hằng ngày sẽ đặt cho các tổ chức bổ sung mới nhất một ngày sau 14 ngày, và vào ngày đó học viên của họ mất quyền truy cập; quản trị viên và gia sư vẫn giữ quyền truy cập. Hãy xóa bớt tổ chức hoặc nâng cấp trước ngày đó để giữ chúng mở.",
+        "features_off": "Các tính năng mà {plan} không bao gồm sẽ bị khóa ngay khi đổi gói, nên bạn không thể bật chúng hoặc thay đổi cài đặt của chúng.",
+        "addons_note": "Giới hạn hiển thị là mức {plan} bao gồm. Các tiện ích bổ sung đang hoạt động và phần bổ sung được cấp vẫn được cộng thêm.",
+        "portal_note": "Hủy gói đăng ký trong cổng thanh toán, cổng này sẽ mở trong tab mới. Bạn vẫn giữ {current} cho đến khi việc hủy có hiệu lực, sau đó tài khoản chuyển sang gói Free.",
+        "support_note": "Gói của bạn được thiết lập thủ công nên không có cổng thanh toán. Hãy liên hệ bộ phận hỗ trợ ClassroomIO để hạ gói.",
+        "cancel": "Giữ {current}",
+        "confirm_change": "Chuyển sang {plan}",
+        "confirm_portal": "Mở cổng thanh toán",
+        "confirm_support": "Liên hệ hỗ trợ"
       }
     },
     "plan_names": {
@@ -4853,7 +4899,8 @@
           "custom": "Giá tùy chỉnh theo hợp đồng của bạn"
         },
         "add_storage": "Thêm {amount} dung lượng — ${price}/tháng",
-        "add_storage_hint": "Cần thêm dung lượng? Dung lượng bổ sung được dùng chung cho tất cả tổ chức của bạn, và mỗi {amount} là một gói đăng ký hàng tháng riêng."
+        "add_storage_hint": "Cần thêm dung lượng? Dung lượng bổ sung được dùng chung cho tất cả tổ chức của bạn, và mỗi {amount} là một gói đăng ký hàng tháng riêng.",
+        "downgrade_free": "Hạ xuống gói Free"
       }
     },
     "integrations": {

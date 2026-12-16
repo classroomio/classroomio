@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   buildAddonCheckoutUrl,
+  buildPolarPortalUrl,
   resolveAddonCheckoutAccess,
   resolveBillingPortalAccess,
   resolveExtraStorageCheckoutAccess,
@@ -192,5 +193,15 @@ describe('buildAddonCheckoutUrl', () => {
       addon: 'extra-storage',
       returnTo: '/org/acme/media'
     });
+  });
+});
+
+describe('buildPolarPortalUrl', () => {
+  it('points at the Polar portal route for the org', () => {
+    const url = new URL(buildPolarPortalUrl(ORG_ID, 'https://app.test'));
+
+    expect(url.origin).toBe('https://app.test');
+    expect(url.pathname).toBe('/api/polar/portal');
+    expect(Object.fromEntries(url.searchParams)).toEqual({ orgId: ORG_ID });
   });
 });

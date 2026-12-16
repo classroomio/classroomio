@@ -19,8 +19,8 @@ export type OrganizationUsageLimits = {
 
 /**
  * Current usage and effective limit (plan plus active add-ons and overrides) for each metered resource. Learners,
- * team seats, courses and storage are pooled across the parent organization and its academies, with team members
- * counted once per person and including pending invites. Storage is in bytes. A `limit` of `null` means unlimited.
+ * team seats, courses and storage are pooled across the parent organization and its academies, with learners and team
+ * members counted once per person and including pending invites. Storage is in bytes. A `limit` of `null` means unlimited.
  */
 export async function getOrganizationUsageLimits(organization: { id: string }): Promise<OrganizationUsageLimits> {
   const effective = await getEffectiveOrgLimits(organization.id);

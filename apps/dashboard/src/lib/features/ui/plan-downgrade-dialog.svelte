@@ -1,0 +1,129 @@
+<script lang="ts">
+  import { Button } from '@cio/ui/base/button';
+  import * as Dialog from '@cio/ui/base/dialog';
+  import { PLAN_NAMES } from '@cio/utils/plans';
+
+  import { t } from '$lib/utils/functions/translations';
+  import { currentOrgLimits } from '$lib/utils/store/org';
+  import {
+    SUPPORT_EMAIL_LINK,
+    getPlanDowngradeImpact,
+    type DowngradeLimitResource
+  } from './utils/plan-downgrade-utils';
+
+  type ConfirmKind = 'change' | 'portal' | 'contact_support';
+
+  interface Props {
+    open: boolean;
+    currentPlanName: string;
+    targetPlanName: string;
+    confirmKind: ConfirmKind;
+    onConfirm: () => void;
+    onCancel: () => void;
+  }
+
+  let { open, currentPlanName, targetPlanName, confirmKind, onConfirm, onCancel }: Props = $props();
+
+  const RESOURCE_LABEL_KEYS: Record<DowngradeLimitResource, string> = {
+    students: 'pricing.modal.downgrade.resource.students',
+    teamMembers: 'pricing.modal.downgrade.resource.team_members',
+    courses: 'pricing.modal.downgrade.resource.courses',
+    academies: 'pricing.modal.downgrade.resource.organizations',
+    storageBytes: 'pricing.modal.downgrade.resource.storage'
+  };
+
+  const CONFIRM_LABEL_KEYS: Record<ConfirmKind, string> = {
+    change: 'pricing.modal.downgrade.confirm_change',
+    portal: 'pricing.modal.downgrade.confirm_portal',
+    contact_support: 'pricing.modal.downgrade.confirm_support'
+  };
+
+  const impact = $derived(getPlanDowngradeImpact(currentPlanName, targetPlanName, $currentOrgLimits));
+  const targetLabel = $derived(PLAN_NAMES[targetPlanName] ?? targetPlanName);
+  const currentLabel = $derived(PLAN_NAMES[currentPlanName] ?? currentPlanName);
+
+  function handleOpenChange(isOpen: boolean) {
+    if (!isOpen) onCancel();
+  }
+</script>
+
+<Dialog.Root {open} onOpenChange={handleOpenChange}>
+  <Dialog.Content class="max-w-[min(600px,96vw)]!" data-testid="plan-downgrade-dialog">
+    <Dialog.Header>
+      <Dialog.Title>{$t('pricing.modal.downgrade.title', { plan: targetLabel })}</Dialog.Title>
+      <Dialog.Description>
+        {$t('pricing.modal.downgrade.intro', { plan: targetLabel, current: currentLabel })}
+      </Dialog.Description>
+    </Dialog.Header>
+
+    <div class="flex flex-col gap-4 text-sm">
+      {#if impact.overages.length > 0}
+        <div class="flex flex-col gap-2">
+          <p class="font-medium">{$t('pricing.modal.downgrade.overages_heading', { plan: targetLabel })}</p>
+          <ul class="flex flex-col gap-1" data-testid="plan-downgrade-overages">
+            {#each impact.overages as overage (overage.resource)}
+              <li class="flex justify-between gap-3">
+                <span>{$t(RESOURCE_LABEL_KEYS[overage.resource])}</span>
+                <span class="ui:text-muted-foreground tabular-nums">
+                  {$t('pricing.modal.downgrade.overage', {
+                    used: overage.usedLabel,
+                    limit: overage.newLimitLabel,
+                    plan: targetLabel
+                  })}
+                </span>
+              </li>
+            {/each}
+          </ul>
+        </div>
+      {:else}
+        <p>{$t('pricing.modal.downgrade.no_overages', { plan: targetLabel })}</p>
+      {/if}
+
+      {#if impact.lostFeatures.length > 0}
+        <div class="flex flex-col gap-2">
+          <p class="font-medium">{$t('pricing.modal.downgrade.features_heading')}</p>
+          <ul class="list-disc pl-5" data-testid="plan-downgrade-features">
+            {#each impact.lostFeatures as feature (feature)}
+              <li>{$t(`pricing.modal.downgrade.feature.${feature}`)}</li>
+            {/each}
+          </ul>
+        </div>
+      {/if}
+
+      <div class="flex flex-col gap-2">
+        <p class="font-medium">{$t('pricing.modal.downgrade.what_happens_heading')}</p>
+        <ul class="ui:text-muted-foreground list-disc pl-5">
+          <li>{$t('pricing.modal.downgrade.keep_data')}</li>
+          {#if impact.locksOrganizations}
+            <li>{$t('pricing.modal.downgrade.organization_lock', { plan: targetLabel })}</li>
+          {/if}
+          {#if impact.lostFeatures.length > 0}
+            <li>{$t('pricing.modal.downgrade.features_off', { plan: targetLabel })}</li>
+          {/if}
+          <li>{$t('pricing.modal.downgrade.addons_note', { plan: targetLabel })}</li>
+        </ul>
+      </div>
+
+      {#if confirmKind === 'portal'}
+        <p>{$t('pricing.modal.downgrade.portal_note', { current: currentLabel })}</p>
+      {:else if confirmKind === 'contact_support'}
+        <p>{$t('pricing.modal.downgrade.support_note')}</p>
+      {/if}
+    </div>
+
+    <Dialog.Footer>
+      <Button size="sm" variant="outline" onclick={onCancel}>
+        {$t('pricing.modal.downgrade.cancel', { current: currentLabel })}
+      </Button>
+      {#if confirmKind === 'contact_support'}
+        <Button size="sm" href={SUPPORT_EMAIL_LINK} onclick={onConfirm}>
+          {$t(CONFIRM_LABEL_KEYS[confirmKind])}
+        </Button>
+      {:else}
+        <Button size="sm" variant="destructive" onclick={onConfirm} testId="plan-downgrade-confirm">
+          {$t(CONFIRM_LABEL_KEYS[confirmKind], { plan: targetLabel })}
+        </Button>
+      {/if}
+    </Dialog.Footer>
+  </Dialog.Content>
+</Dialog.Root>

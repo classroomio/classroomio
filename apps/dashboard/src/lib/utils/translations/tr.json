@@ -1411,7 +1411,8 @@
           "custom": "Sözleşmenize göre özel fiyat"
         },
         "add_storage": "{amount} depolama ekle — ${price}/ay",
-        "add_storage_hint": "Daha fazla alana mı ihtiyacınız var? Ek depolama tüm organizasyonlarınız arasında paylaşılır ve her {amount} ayrı bir aylık aboneliktir."
+        "add_storage_hint": "Daha fazla alana mı ihtiyacınız var? Ek depolama tüm organizasyonlarınız arasında paylaşılır ve her {amount} ayrı bir aylık aboneliktir.",
+        "downgrade_free": "Free'ye düşür"
       }
     },
     "ai_credits": {
@@ -1970,6 +1971,52 @@
         "start": "Oluşturmaya başla",
         "see_included": "Neler dahil, görün",
         "photo_alt": "DevFest'te ClassroomIO ekibi"
+      },
+      "downgrade": {
+        "cta_free": "Free'ye düşür",
+        "title": "{plan} planına geçilsin mi?",
+        "intro": "{plan}, {current} planından daha azını içerir. Devam etmeden önce nelerin değişeceğini inceleyin.",
+        "overages_heading": "{plan} sınırlarının üzerinde",
+        "overage": "{used} kullanımda, {plan} {limit} izin verir",
+        "no_overages": "Mevcut kullanımınız {plan} sınırları içinde.",
+        "resource": {
+          "students": "Öğrenciler",
+          "team_members": "Ekip üyeleri",
+          "courses": "Kurslar",
+          "organizations": "Organizasyonlar",
+          "storage": "Depolama"
+        },
+        "features_heading": "Kaybedeceğiniz özellikler",
+        "feature": {
+          "customDomain": "Özel alan adı",
+          "removeBranding": "ClassroomIO markasını kaldırma",
+          "customBranding": "Özel marka",
+          "certificates": "Sertifikalar",
+          "verifiableCertificates": "Sertifika geçerlilik tarihleri",
+          "advancedCertification": "Gelişmiş sertifika programları",
+          "scorm": "SCORM paketleri",
+          "learningPaths": "Öğrenme yolları",
+          "publicApi": "API erişimi",
+          "advancedAnalytics": "Gelişmiş analizler",
+          "videoUpload": "Video yükleme",
+          "customStudentEmails": "Öğrencilere özel e-postalar",
+          "paidAiModels": "Premium yapay zekâ modelleri",
+          "crmIntegration": "CRM entegrasyonu",
+          "sso": "Çoklu oturum açma (SSO)",
+          "auditLogs": "Denetim kayıtları",
+          "scim": "SCIM ile kullanıcı sağlama"
+        },
+        "what_happens_heading": "Bundan sonra ne olur",
+        "keep_data": "Hiçbir şey silinmez. Yeni sınırların üzerindeki öğrenciler, ekip üyeleri, kurslar ve dosyalar kalır, ancak kullanım tekrar sınırın içine dönene kadar yenilerini eklemek engellenir.",
+        "organization_lock": "Hesapta {plan} planının izin verdiğinden daha fazla organizasyon var. Günlük bir kontrol, en yeni ek organizasyonlara 14 gün sonrası için bir tarih verir ve o tarihte bu organizasyonların öğrencileri erişimini kaybeder; yöneticiler ve eğitmenler erişimini korur. Açık kalmaları için o tarihten önce organizasyonları silin veya planınızı yükseltin.",
+        "features_off": "{plan} planının içermediği özellikler plan değiştiğinde kilitlenir; bunları açamaz veya ayarlarını değiştiremezsiniz.",
+        "addons_note": "Gösterilen sınırlar {plan} planına dahil olanlardır. Etkin eklentiler ve tanımlanan ek haklar bunlara eklenmeye devam eder.",
+        "portal_note": "Aboneliğinizi yeni sekmede açılan fatura portalından iptal edin. İptal geçerli olana kadar {current} planınız devam eder, ardından hesap Free'ye geçer.",
+        "support_note": "Planınız manuel olarak ayarlandığı için fatura portalı yok. Planınızı düşürmek için ClassroomIO destek ekibiyle iletişime geçin.",
+        "cancel": "{current} planında kal",
+        "confirm_change": "{plan} planına geç",
+        "confirm_portal": "Fatura portalını aç",
+        "confirm_support": "Destekle iletişime geç"
       }
     }
   },
