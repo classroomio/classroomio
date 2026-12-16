@@ -85,6 +85,7 @@ export async function startTranscriptionOnlyMediaJob(input: StartTranscriptionOn
     organizationId: input.organizationId,
     assetId: input.assetId,
     triggeredByProfileId: input.triggeredByProfileId,
+    kind: 'transcription',
     status: 'queued',
     stage: 'transcribing',
     progressPercent: 0,

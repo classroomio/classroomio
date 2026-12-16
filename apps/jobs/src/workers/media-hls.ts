@@ -2,7 +2,12 @@ import './../bootstrap';
 
 import { Worker } from 'bullmq';
 
-import { claimAssetForHlsEncode, recordDeadLetterJob, setAssetHlsStatus } from '@cio/db/queries';
+import {
+  claimAssetForHlsEncode,
+  recordDeadLetterJob,
+  releaseConvertingClaim,
+  setAssetHlsStatus
+} from '@cio/db/queries';
 import { JOB_NAMES, QUEUE_NAMES, createRedisConnection } from '@cio/jobs';
 import { ZHlsEncodePayload } from '@cio/jobs/payloads/media';
 import { generateVideoDownloadPresignedUrls } from '@cio/core/utils/s3';
@@ -55,7 +60,7 @@ const worker = new Worker(
     // finds the asset still `converting`, reports `skipped` and *succeeds* —
     // which also means the final-attempt handler never marks it failed.
     try {
-      const token = mintEncoderJobToken({ assetId, organizationId: orgId });
+      const token = mintEncoderJobToken({ assetId, organizationId: orgId, attempt: claimed.hlsAttempt });
       if (!token) {
         throw new Error('HLS_SIGNING_SECRET is not set, so no job token could be minted');
       }
@@ -69,13 +74,14 @@ const worker = new Worker(
       const machineId = await startEncoderMachine({
         CIO_ASSET_ID: assetId,
         CIO_JOB_TOKEN: token.token,
+        CIO_JOB_ATTEMPT: String(claimed.hlsAttempt),
         CIO_SOURCE_URL: sourceUrl,
         CIO_API_URL: env.ENCODER_CALLBACK_API_URL!
       });
 
       return { status: 'dispatched' as const, machineId };
     } catch (error) {
-      await setAssetHlsStatus(assetId, orgId, 'pending').catch((releaseError) => {
+      await releaseConvertingClaim(assetId, orgId, claimed.hlsAttempt).catch((releaseError) => {
         log.error('hls-dispatch-claim-release-failed', { assetId, error: errorMessage(releaseError) });
       });
 
