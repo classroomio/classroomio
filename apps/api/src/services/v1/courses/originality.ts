@@ -6,6 +6,7 @@ import type {
   TPublicApiUpdateExerciseOriginalitySettings
 } from '@cio/utils/validation/public-api';
 import {
+  getExerciseOriginalityClusters,
   getExerciseOriginalityOverview,
   getExerciseOriginalitySettings,
   getSubmissionOriginalityReport,
@@ -85,6 +86,17 @@ export async function getExerciseOriginalityService(
   await assertExerciseBelongsToCourse(params.courseId, params.exerciseId);
 
   return getExerciseOriginalityOverview(params.courseId, params.exerciseId);
+}
+
+export async function getExerciseOriginalityClustersService(
+  orgId: string,
+  actorId: string | null,
+  params: TPublicApiCourseExerciseParam
+) {
+  await assertGraderOfCourse(orgId, actorId, params.courseId);
+  await assertExerciseBelongsToCourse(params.courseId, params.exerciseId);
+
+  return getExerciseOriginalityClusters(params.courseId, params.exerciseId);
 }
 
 export async function recheckExerciseOriginalityService(

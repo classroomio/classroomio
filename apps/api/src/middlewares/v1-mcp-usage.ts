@@ -207,6 +207,9 @@ export const MCP_V1_ROUTE_TOOL_MAP: Record<string, Partial<Record<TRouteMethod, 
     GET: 'get_submission_originality_source'
   },
   '/public-api/v1/courses/:courseId/exercises/:exerciseId/originality': { GET: 'get_exercise_originality_overview' },
+  '/public-api/v1/courses/:courseId/exercises/:exerciseId/originality/clusters': {
+    GET: 'get_exercise_originality_clusters'
+  },
   '/public-api/v1/courses/:courseId/exercises/:exerciseId/originality/checks': {
     POST: 'recheck_exercise_originality'
   },

@@ -1,6 +1,7 @@
 import {
   ZPublicApiCourseExerciseParam,
   ZPublicApiCourseSubmissionParam,
+  ZPublicApiExerciseOriginalityClustersResponse,
   ZPublicApiExerciseOriginalityRecheckResponse,
   ZPublicApiExerciseOriginalityResponse,
   ZPublicApiExerciseOriginalitySettingsResponse,
@@ -13,6 +14,7 @@ import {
   ZPublicApiUpdateExerciseOriginalitySettings
 } from '@cio/utils/validation/public-api';
 import {
+  getExerciseOriginalityClustersService,
   getExerciseOriginalityService,
   getExerciseOriginalitySettingsService,
   getSubmissionOriginalityService,
@@ -196,6 +198,36 @@ export const v1CourseExerciseOriginalityRouter = new Hono()
         return c.json({ success: true, data: overview }, 200);
       } catch (error) {
         return handlePublicApiError(c, error, 'Failed to fetch exercise originality');
+      }
+    }
+  )
+  .get(
+    '/originality/clusters',
+    describeRoute({
+      description: `Group an exercise's submissions that share passages, with the shared words between each pair; ${COURSE_GRADER_RULE}.`,
+      tags: [TAG],
+      responses: {
+        200: jsonResponse(
+          'Groups of two or more submissions, computed on request; status says why the list is empty',
+          itemResponse(ZPublicApiExerciseOriginalityClustersResponse)
+        ),
+        400: errorResponses.badRequest,
+        401: errorResponses.unauthorized,
+        403: originalityForbiddenResponses.read,
+        404: { description: 'Course or exercise not found' },
+        429: mcpRateLimitResponse
+      }
+    }),
+    validator('param', ZPublicApiCourseExerciseParam),
+    async (c) => {
+      try {
+        const orgId = c.get('orgId')!;
+        const actorId = c.get('actorId');
+        const clusters = await getExerciseOriginalityClustersService(orgId, actorId, c.req.valid('param'));
+
+        return c.json({ success: true, data: clusters }, 200);
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to fetch exercise originality clusters');
       }
     }
   )

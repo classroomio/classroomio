@@ -57,7 +57,8 @@ describe('Originality MCP tools', () => {
       'get_exercise_originality_settings',
       'get_submission_originality',
       'get_submission_originality_source',
-      'get_exercise_originality_overview'
+      'get_exercise_originality_overview',
+      'get_exercise_originality_clusters'
     ]) {
       expect(byName.get(name)?.annotations, name).toMatchObject({ readOnlyHint: true });
     }
@@ -106,6 +107,21 @@ describe('Originality MCP tools', () => {
       { reviewStatus: 'needs_follow_up', reviewNote: 'Talk to the student' }
     ],
     ['get_exercise_originality_overview', exercise, 'GET', `${exercisePath}/originality`, undefined],
+    ['get_exercise_originality_clusters', exercise, 'GET', `${exercisePath}/originality/clusters`, undefined],
+    [
+      'update_originality_settings',
+      { paraphraseEnabled: false, webSourcesEnabled: true, processEvidenceEnabled: true },
+      'PATCH',
+      '/organization/originality-settings',
+      { paraphraseEnabled: false, webSourcesEnabled: true, processEvidenceEnabled: true }
+    ],
+    [
+      'update_exercise_originality_settings',
+      { ...exercise, webSourcesEnabled: false, processEvidenceEnabled: true },
+      'PATCH',
+      `${exercisePath}/originality-settings`,
+      { webSourcesEnabled: false, processEvidenceEnabled: true }
+    ],
     ['recheck_exercise_originality', exercise, 'POST', `${exercisePath}/originality/checks`, undefined]
   ])('%s sends the matching public API request', async (name, args, method, route, body) => {
     const { client, requests } = await connect();
@@ -116,10 +132,31 @@ describe('Originality MCP tools', () => {
     expect(requests).toEqual([{ url: `${BASE}${route}`, method, body }]);
   });
 
+  it('tells agents what web sources cost and that exercises opt in to writing traces', async () => {
+    const { tools } = await (await connect()).client.listTools();
+    const byName = new Map(tools.map((tool) => [tool.name, tool]));
+    const orgFields = byName.get('update_originality_settings')?.inputSchema.properties as Record<
+      string,
+      { description?: string }
+    >;
+    const exerciseFields = byName.get('update_exercise_originality_settings')?.inputSchema.properties as Record<
+      string,
+      { description?: string }
+    >;
+
+    expect(orgFields.webSourcesEnabled.description).toContain('3,000 AI credits');
+    expect(orgFields.processEvidenceEnabled.description).toContain('update_exercise_originality_settings');
+    expect(exerciseFields.webSourcesEnabled.description).toContain('only turn web sources off');
+    expect(exerciseFields.courseId).toBeDefined();
+  });
+
   it.each([
     ['update_originality_settings', {}],
     ['update_originality_settings', { retentionMonths: 0 }],
     ['update_exercise_originality_settings', exercise],
+    ['update_exercise_originality_settings', { ...exercise, processEvidenceEnabled: null }],
+    ['update_originality_settings', { webSourcesEnabled: null }],
+    ['get_exercise_originality_clusters', { ...course, exerciseId: 'not-a-uuid' }],
     ['review_submission_originality', { ...submission, reviewStatus: 'plagiarised' }],
     ['get_submission_originality', { ...course, submissionId: 'not-a-uuid' }]
   ])('%s rejects %j before calling the API', async (name, args) => {

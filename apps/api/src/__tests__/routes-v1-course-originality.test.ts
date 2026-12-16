@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@api/services/v1/courses/originality', () => ({
+  getExerciseOriginalityClustersService: vi.fn(),
   getExerciseOriginalityService: vi.fn(),
   getExerciseOriginalitySettingsService: vi.fn(),
   getSubmissionOriginalityService: vi.fn(),
@@ -18,6 +19,7 @@ vi.mock('@api/services/v1/organization/originality', () => ({
 import { Hono } from '@api/utils/hono';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import {
+  getExerciseOriginalityClustersService,
   getExerciseOriginalityService,
   getExerciseOriginalitySettingsService,
   getSubmissionOriginalityService,
@@ -130,6 +132,24 @@ describe('v1 Originality routes', () => {
     expect(recheckExerciseOriginalityService).toHaveBeenCalledWith('org-1', 'actor-1', exerciseParams);
   });
 
+  it('returns the exercise clusters', async () => {
+    const clusters = { status: 'engine_unavailable', clusters: [] };
+    vi.mocked(getExerciseOriginalityClustersService).mockResolvedValue(clusters as never);
+
+    const response = await app.request(`${exercisePath}/originality/clusters`);
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ success: true, data: clusters });
+    expect(getExerciseOriginalityClustersService).toHaveBeenCalledWith('org-1', 'actor-1', exerciseParams);
+  });
+
+  it('rejects a clusters request for an exercise id that is not a uuid', async () => {
+    const response = await app.request(`/courses/${COURSE_ID}/exercises/not-a-uuid/originality/clusters`);
+
+    expect(response.status).toBe(400);
+    expect(getExerciseOriginalityClustersService).not.toHaveBeenCalled();
+  });
+
   it('answers 429 when the exercise was rechecked moments ago', async () => {
     vi.mocked(recheckExerciseOriginalityService).mockRejectedValue(
       new AppError('Too soon', ErrorCodes.INTEGRITY_RECHECK_RATE_LIMITED, 429)
@@ -159,15 +179,42 @@ describe('v1 Originality routes', () => {
     });
   });
 
-  it.each([{}, { enabled: 'yes' }, { studentVisibility: 'everyone' }, { unknown: true }])(
-    'rejects the exercise settings %j with 400',
-    async (body) => {
-      const response = await app.request(`${exercisePath}/originality-settings`, jsonRequest('PATCH', body));
+  it('passes the web source and writing process overrides of an exercise', async () => {
+    vi.mocked(updateExerciseOriginalitySettingsService).mockResolvedValue({ overrides: {} } as never);
 
-      expect(response.status).toBe(400);
-      expect(updateExerciseOriginalitySettingsService).not.toHaveBeenCalled();
-    }
-  );
+    const write = await app.request(
+      `${exercisePath}/originality-settings`,
+      jsonRequest('PATCH', { webSourcesEnabled: false, processEvidenceEnabled: true })
+    );
+    const clear = await app.request(
+      `${exercisePath}/originality-settings`,
+      jsonRequest('PATCH', { webSourcesEnabled: null })
+    );
+
+    expect(write.status).toBe(200);
+    expect(clear.status).toBe(200);
+    expect(updateExerciseOriginalitySettingsService).toHaveBeenNthCalledWith(1, 'org-1', 'actor-1', exerciseParams, {
+      webSourcesEnabled: false,
+      processEvidenceEnabled: true
+    });
+    expect(updateExerciseOriginalitySettingsService).toHaveBeenNthCalledWith(2, 'org-1', 'actor-1', exerciseParams, {
+      webSourcesEnabled: null
+    });
+  });
+
+  it.each([
+    {},
+    { enabled: 'yes' },
+    { studentVisibility: 'everyone' },
+    { unknown: true },
+    { processEvidenceEnabled: null },
+    { webSourcesEnabled: 'off' }
+  ])('rejects the exercise settings %j with 400', async (body) => {
+    const response = await app.request(`${exercisePath}/originality-settings`, jsonRequest('PATCH', body));
+
+    expect(response.status).toBe(400);
+    expect(updateExerciseOriginalitySettingsService).not.toHaveBeenCalled();
+  });
 
   it('reads and updates the organization settings', async () => {
     vi.mocked(getPublicApiOriginalitySettingsService).mockResolvedValue({ settings: {} } as never);
@@ -187,15 +234,30 @@ describe('v1 Originality routes', () => {
     });
   });
 
-  it.each([{}, { retentionMonths: 0 }, { minMatchWords: 4 }, { corpusScope: 'global' }, { aiIndicator: true }])(
-    'rejects the organization settings %j with 400',
-    async (body) => {
-      const response = await app.request('/organization/originality-settings', jsonRequest('PATCH', body));
+  it('passes the paraphrase, web source and writing process switches of the organization', async () => {
+    vi.mocked(updatePublicApiOriginalitySettingsService).mockResolvedValue({ settings: {} } as never);
+    const body = { paraphraseEnabled: false, webSourcesEnabled: true, processEvidenceEnabled: true };
 
-      expect(response.status).toBe(400);
-      expect(updatePublicApiOriginalitySettingsService).not.toHaveBeenCalled();
-    }
-  );
+    const response = await app.request('/organization/originality-settings', jsonRequest('PATCH', body));
+
+    expect(response.status).toBe(200);
+    expect(updatePublicApiOriginalitySettingsService).toHaveBeenCalledWith('org-1', 'actor-1', body);
+  });
+
+  it.each([
+    {},
+    { retentionMonths: 0 },
+    { minMatchWords: 4 },
+    { corpusScope: 'global' },
+    { aiIndicator: true },
+    { webSourcesEnabled: null },
+    { paraphraseEnabled: 'yes' }
+  ])('rejects the organization settings %j with 400', async (body) => {
+    const response = await app.request('/organization/originality-settings', jsonRequest('PATCH', body));
+
+    expect(response.status).toBe(400);
+    expect(updatePublicApiOriginalitySettingsService).not.toHaveBeenCalled();
+  });
 
   it('passes UPGRADE_REQUIRED through as 403', async () => {
     vi.mocked(updatePublicApiOriginalitySettingsService).mockRejectedValue(
@@ -218,6 +280,7 @@ describe('v1 Originality scopes and MCP tools', () => {
     ['POST', `${submissionPath}/checks`, 'course:submission:write', 'recheck_submission_originality'],
     ['GET', `${submissionPath}/sources/${MATCH_ID}`, 'course:submission:read', 'get_submission_originality_source'],
     ['GET', `${exercisePath}/originality`, 'course:submission:read', 'get_exercise_originality_overview'],
+    ['GET', `${exercisePath}/originality/clusters`, 'course:submission:read', 'get_exercise_originality_clusters'],
     ['POST', `${exercisePath}/originality/checks`, 'course:submission:write', 'recheck_exercise_originality'],
     ['GET', `${exercisePath}/originality-settings`, 'course:exercise:read', 'get_exercise_originality_settings'],
     ['PATCH', `${exercisePath}/originality-settings`, 'course:exercise:write', 'update_exercise_originality_settings'],

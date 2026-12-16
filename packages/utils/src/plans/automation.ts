@@ -174,6 +174,7 @@ export const MCP_TOOL_CREDIT_COST = {
   recheck_submission_originality: 1,
   review_submission_originality: 1,
   get_exercise_originality_overview: 0,
+  get_exercise_originality_clusters: 0,
   recheck_exercise_originality: 1,
   get_exercise_originality_settings: 0,
   update_exercise_originality_settings: 1,
@@ -378,6 +379,7 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'get_submission_originality' ||
     toolName === 'get_submission_originality_source' ||
     toolName === 'get_exercise_originality_overview' ||
+    toolName === 'get_exercise_originality_clusters' ||
     toolName === 'get_exercise_originality_settings' ||
     toolName === 'get_originality_settings' ||
     toolName === ORG_ANALYTICS_TOOLS.snapshot ||

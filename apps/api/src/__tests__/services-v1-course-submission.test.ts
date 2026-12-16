@@ -170,7 +170,13 @@ describe('listCourseSubmissionsService', () => {
   });
 
   it('adds the originality summary of each checked submission and null for the others', async () => {
-    const summary = { status: 'completed', similarityPercent: 42.5, flagCount: 2, reviewStatus: 'unreviewed' };
+    const summary = {
+      status: 'completed',
+      similarityPercent: 42.5,
+      paraphrasePercent: 7.5,
+      flagCount: 2,
+      reviewStatus: 'unreviewed'
+    };
     vi.mocked(getOriginalitySummariesBySubmissionId).mockResolvedValueOnce(new Map([['s-2', summary]]));
 
     const result = await listCourseSubmissionsService(ORG_ID, ACTOR_ID, params, { page: 2, limit: 20 });
@@ -288,7 +294,13 @@ describe('getCourseSubmissionService', () => {
   });
 
   it('adds the originality summary when the submission was checked', async () => {
-    const summary = { status: 'failed', similarityPercent: null, flagCount: 0, reviewStatus: 'unreviewed' };
+    const summary = {
+      status: 'failed',
+      similarityPercent: null,
+      paraphrasePercent: null,
+      flagCount: 0,
+      reviewStatus: 'unreviewed'
+    };
     vi.mocked(getSubmission).mockResolvedValue({ ...(submissionRow() as object), answers: [] } as never);
     vi.mocked(getOriginalitySummariesBySubmissionId).mockResolvedValueOnce(new Map([[SUBMISSION_ID, summary]]));
 
