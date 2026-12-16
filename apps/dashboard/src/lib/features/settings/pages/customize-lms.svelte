@@ -317,8 +317,10 @@
     <Field.Legend>{$t('components.settings.customize_lms.catalog.title')}</Field.Legend>
     <Field.Group>
       <Field.Field orientation="horizontal">
-        <Field.Label>{$t('components.settings.customize_lms.catalog.hide_free_price')}</Field.Label>
-        <Switch bind:checked={customization.catalog.hideFreePrice} />
+        <Field.Label for="customize-lms-hide-free-price">
+          {$t('components.settings.customize_lms.catalog.hide_free_price')}
+        </Field.Label>
+        <Switch id="customize-lms-hide-free-price" bind:checked={customization.catalog.hideFreePrice} />
         <Field.Description class="text-gray-600">
           {$t('components.settings.customize_lms.catalog.hide_free_price_description')}
         </Field.Description>
