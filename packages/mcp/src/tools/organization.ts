@@ -59,7 +59,7 @@ export function registerOrganizationTools(server: McpServer, apiClient: Classroo
 
   server.tool(
     'get_organization_customization',
-    `Get the LMS customization students see: Community and Exercises in the dashboard, the dashboard banner, the course News Feed and marks, lesson comments, and the login background. Defaults are filled in; ${ORG_ADMIN_RULE}.`,
+    `Get the LMS customization students see: Community and Exercises in the dashboard, the dashboard banner, the course News Feed and marks, lesson comments, the login background, and whether free courses show a price. Defaults are filled in; ${ORG_ADMIN_RULE}.`,
     {},
     READ_ONLY,
     async () => jsonContent(await apiClient.getOrganizationCustomization())

@@ -35,6 +35,7 @@
   const navFrame = $derived(NAV_FRAMES[variant]);
 
   const isFree = $derived(hero.cost === 0);
+  const isPriceHidden = $derived(isFree && labels?.enrollFreeLabel === '');
   const costDisplay = $derived(
     isFree
       ? (labels?.enrollFreeLabel ?? 'Free')
@@ -170,7 +171,10 @@
             onclick={hero.primaryAction?.onclick}
             disabled={hero.primaryAction?.disabled}
           >
-            {hero.primaryAction?.label ?? labels?.enrollWithCostLabel?.(costDisplay) ?? `Enroll · ${costDisplay}`}
+            {hero.primaryAction?.label ??
+              (isPriceHidden
+                ? (labels?.enrollPathLabel ?? 'Enroll')
+                : (labels?.enrollWithCostLabel?.(costDisplay) ?? `Enroll · ${costDisplay}`))}
           </LandingButton>
           {#if savingsAmount && savingsDisplay}
             <span
@@ -241,9 +245,11 @@
               {labels?.fullPathLabel ?? 'Full path'}
             </span>
             <div class="ui:flex ui:items-baseline ui:gap-3 ui:mt-2">
-              <span class={t.pricingAmount}>
-                {costDisplay}
-              </span>
+              {#if !isPriceHidden}
+                <span class={t.pricingAmount}>
+                  {costDisplay}
+                </span>
+              {/if}
               {#if originalCostDisplay && savingsPercent}
                 <span class="ui:text-sm ui:text-[var(--landing-fg-muted)] ui:line-through">
                   {originalCostDisplay}

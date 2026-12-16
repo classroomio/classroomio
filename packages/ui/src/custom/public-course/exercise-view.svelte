@@ -15,6 +15,7 @@
   import { cn } from '../../tools';
   import { slugifyHeading } from '../page-outline/heading-utils';
   import Callout from './callout.svelte';
+  import ContentFooterNav from './content-footer-nav.svelte';
   import { SafeHtmlContent } from '../safe-html-content';
   import type { PublicCourseCalloutAnimation, PublicCourseCalloutData, PublicExerciseViewData } from './types';
   import type { PublicExerciseStoredAttempt } from './public-exercise-attempts-storage';
@@ -479,6 +480,8 @@
         <Callout variant="inline" {callout} animation={resolvedCalloutAnimation} />
       {/if}
     </div>
+
+    <ContentFooterNav />
   </div>
 
   {#if outlineActions}

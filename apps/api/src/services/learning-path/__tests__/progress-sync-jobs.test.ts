@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   queueAdd: vi.fn()
 }));
 
-vi.mock('../../../../../../packages/jobs/dist/queues/factories.js', () => ({
+vi.mock('../../../../../../packages/jobs/src/queues/factories.ts', () => ({
   getQueue: () => ({ add: mocks.queueAdd })
 }));
 
