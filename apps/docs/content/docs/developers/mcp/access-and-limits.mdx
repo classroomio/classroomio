@@ -42,4 +42,6 @@ Analytics tools add fixed per-key budgets on top of the plan limits: **60 Academ
 | Growth | 100 / 100 | 100 / 100 |
 | Scale and Enterprise | 1,000 / 1,000 | 1,000 / 1,000 |
 
+On ClassroomIO Cloud, remote MCP requests also count toward a separate limit of **100 HTTP requests per minute** for each client, whatever the plan. It is checked before the plan limits, so a single client can't send more than 100 MCP requests a minute even on Scale or Enterprise. Going over it returns a `429` with `Retry-After` and `X-RateLimit-Scope: global`; wait for `Retry-After`, then retry.
+
 On ClassroomIO Cloud, some actions, such as changing certificate settings, saving email templates or connecting a custom domain, require a paid plan. Self-hosted instances have no plan limits. If a request fails, see [API errors](/api/errors) and [rate limits](/api/rate-limits).
