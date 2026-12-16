@@ -289,12 +289,13 @@
             />
           {/if}
           {#if $isStudentLimitReached}
-            <UpgradeBanner removeParams={['add']}>{$t(`${INVITE_MODAL}.student_limit_reached`)}</UpgradeBanner>
+            <UpgradeBanner removeParams={['add']}
+              >{$t(`${INVITE_MODAL}.student_limit_existing_seats_only`)}</UpgradeBanner
+            >
           {/if}
           <BulkEmailSection
             onInvite={inviteNewStudents}
             descriptionKey="cohorts.people.invite_new_students_description"
-            disabled={$isStudentLimitReached}
           />
           <InviteOutcomeList titleKey="course.navItem.people.invite_modal.outcomes.title" items={inviteOutcomes} />
         </div>

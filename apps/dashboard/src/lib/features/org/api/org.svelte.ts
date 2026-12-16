@@ -890,6 +890,8 @@ class OrgApi extends BaseApiWithErrors {
         void orgNavCountsApi.refresh();
       },
       onError: (result) => {
+        if (showLimitReachedPromptForError(result)) return;
+
         if (result.field) {
           this.errors[result.field] = result.message;
         } else {

@@ -342,11 +342,11 @@
       });
 
       if (!response) {
-        return;
+        return false;
       }
 
       onMembersChanged?.();
-      return;
+      return true;
     }
 
     inviteOutcomes = [];
@@ -558,12 +558,13 @@
           {/if}
 
           {#if $isStudentLimitReached}
-            <UpgradeBanner removeParams={['add']}>{$t(`${INVITE_MODAL}.student_limit_reached`)}</UpgradeBanner>
+            <UpgradeBanner removeParams={['add']}
+              >{$t(`${INVITE_MODAL}.student_limit_existing_seats_only`)}</UpgradeBanner
+            >
           {/if}
 
           <BulkEmailSection
             onInvite={inviteNewStudents}
-            disabled={$isStudentLimitReached}
             titleKey={bulkTitleKey}
             descriptionKey={bulkDescriptionKey}
             submitKey={bulkSubmitKey}

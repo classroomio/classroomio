@@ -4940,6 +4940,7 @@
           "go_to": "go organizasyon ayarlarına gidin",
           "invite_students": "Öğrenci Ekle",
           "student_limit_reached": "Planınızın öğrenci sınırına ulaştınız. Daha fazla öğrenci davet etmek için yükseltme yapın.",
+          "student_limit_existing_seats_only": "Planınızın öğrenci sınırına ulaştınız. Bu hesapta zaten öğrenci koltuğu olan kişileri yine de ekleyebilirsiniz.",
           "via_link": "Öğrencileri bir davet bağlantısı aracılığıyla davet edebilirsiniz",
           "via_qr": "You can invite students via QR",
           "download_qr": "QR kodunu indirin",

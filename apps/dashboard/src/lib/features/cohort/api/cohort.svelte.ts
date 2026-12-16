@@ -24,6 +24,7 @@ import type {
   TAssignExistingStudentsToCohort
 } from '@cio/utils/validation/cohort';
 import { currentOrg } from '$lib/utils/store/org';
+import { showLimitReachedPromptForError } from '$features/ui/utils/limit-reached-utils';
 import { orgNavCountsApi } from '$features/ui/sidebar/org-sidebar/org-nav-counts.svelte';
 import { get } from 'svelte/store';
 import { untrack } from 'svelte';
@@ -396,7 +397,11 @@ class CohortApi extends BaseApiWithErrors {
         await this.listMembers(cohortId, true);
         snackbar.success(t.get('cohorts.invite_sent') || 'Invites sent');
       },
-      onError: (error) => snackbar.error(error.message || 'snackbar.something'),
+      onError: (error) => {
+        if (showLimitReachedPromptForError(error)) return;
+
+        snackbar.error(error.message || 'snackbar.something');
+      },
       logContext: 'inviteStudentsToCohort'
     });
 

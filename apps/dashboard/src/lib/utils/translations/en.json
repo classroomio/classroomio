@@ -5093,6 +5093,7 @@
           "go_to": "go to organization settings",
           "invite_students": "Add Students",
           "student_limit_reached": "You've reached your plan's student limit. Upgrade to invite more students.",
+          "student_limit_existing_seats_only": "You've reached your plan's learner limit. You can still add people who already have a learner seat in this account.",
           "via_link": "You can invite students via an invite link",
           "via_qr": "You can invite students via QR",
           "download_qr": "Download QR code",

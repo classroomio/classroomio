@@ -25,6 +25,7 @@ describe('getLimitReachedResource', () => {
   it('uses the limit key the server sent in `field`', () => {
     expect(getLimitReachedResource({ code: 'UPGRADE_REQUIRED', field: 'courses' })).toBe('courses');
     expect(getLimitReachedResource({ code: 'UPGRADE_REQUIRED', field: 'teamMembers' })).toBe('teamMembers');
+    expect(getLimitReachedResource({ code: 'UPGRADE_REQUIRED', field: 'students' })).toBe('students');
   });
 
   it('falls back to the limit the code implies', () => {
@@ -79,6 +80,11 @@ describe('showLimitReachedPromptForError', () => {
   it('opens the prompt for a limit-reached error and reports it handled', () => {
     expect(showLimitReachedPromptForError({ code: 'UPGRADE_REQUIRED', field: 'courses' })).toBe(true);
     expect(get(limitReachedPrompt)).toEqual({ resource: 'courses' });
+  });
+
+  it('opens the learner prompt when the server rejects an invite at the student limit', () => {
+    expect(showLimitReachedPromptForError({ code: 'UPGRADE_REQUIRED', field: 'students' })).toBe(true);
+    expect(get(limitReachedPrompt)).toEqual({ resource: 'students' });
   });
 
   it('leaves other errors to the caller', () => {

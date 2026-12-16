@@ -1723,6 +1723,7 @@
             "custom": "tùy chỉnh"
           },
           "student_limit_reached": "Bạn đã đạt đến giới hạn sinh viên trong kế hoạch của mình. Nâng cấp để mời thêm sinh viên.",
+          "student_limit_existing_seats_only": "Bạn đã đạt giới hạn học viên của gói. Bạn vẫn có thể thêm những người đã có chỗ học viên trong tài khoản này.",
           "revoke_course_access": "Thu hồi quyền truy cập khóa học này",
           "outcomes": {
             "title": "Kết quả",

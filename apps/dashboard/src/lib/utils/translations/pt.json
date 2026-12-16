@@ -1723,6 +1723,7 @@
             "custom": "Personalizado"
           },
           "student_limit_reached": "Você atingiu o limite de alunos do seu plano. Atualize para convidar mais alunos.",
+          "student_limit_existing_seats_only": "Você atingiu o limite de alunos do seu plano. Ainda pode adicionar pessoas que já têm uma vaga de aluno nesta conta.",
           "revoke_course_access": "Revogar o acesso a este curso",
           "outcomes": {
             "title": "Resultados",

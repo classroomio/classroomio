@@ -13,7 +13,6 @@
     descriptionKey?: string;
     submitKey?: string;
     noEmailsKey?: string;
-    disabled?: boolean;
   }
 
   let {
@@ -21,8 +20,7 @@
     titleKey = 'course.navItem.people.invite_modal.invite_new_students_title',
     descriptionKey = 'course.navItem.people.invite_modal.invite_new_students_description',
     submitKey = 'course.navItem.people.invite_modal.invite_new_students',
-    noEmailsKey = 'audience.import.snackbar_no_emails',
-    disabled = false
+    noEmailsKey = 'audience.import.snackbar_no_emails'
   }: Props = $props();
 
   let recipientCsv = $state('');
@@ -58,18 +56,12 @@
       bind:value={recipientCsv}
       rows={4}
       className="w-full"
-      {disabled}
       placeholder={$t('audience.import.emails_placeholder')}
     />
-    <CheckboxField
-      name="send-invite-emails"
-      label={$t('audience.import.send_email')}
-      bind:checked={sendInviteEmails}
-      {disabled}
-    />
+    <CheckboxField name="send-invite-emails" label={$t('audience.import.send_email')} bind:checked={sendInviteEmails} />
   </Field.Group>
 
-  <Button variant="secondary" onclick={inviteStudents} loading={isSubmitting} {disabled}>
+  <Button variant="secondary" onclick={inviteStudents} loading={isSubmitting}>
     {$t(submitKey)}
   </Button>
 </Field.Set>
