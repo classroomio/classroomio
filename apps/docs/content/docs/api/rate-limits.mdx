@@ -34,7 +34,7 @@ X-RateLimit-Reset: 2026-10-23T14:05:00.000Z
 
 ## Exceeding the limit
 
-Once you go over the limit, requests fail with `429 Too Many Requests` until capacity frees up again, at most a minute later (up to 15 minutes for test emails). The `Retry-After` header and the `retryAfter` field both give the number of seconds to wait, as an upper bound. The response also carries `X-RateLimit-Scope: route`.
+Once you go over the limit, requests fail with `429 Too Many Requests` until capacity frees up again, at most a minute later (up to 15 minutes for test emails). For this per-route limit, the `Retry-After` header and the `retryAfter` field both give the number of seconds to wait, as an upper bound, and the response carries `X-RateLimit-Scope: route`. A `429` from the [plan limits](#plan-limits) below has neither header, so don't rely on them being present.
 
 ```json
 {
