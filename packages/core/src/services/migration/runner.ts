@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 import { db } from '@cio/db/drizzle';
 import { getJobStep, listJobStepsByRun, upsertJobStep } from '@cio/db/queries/jobs';
 import {
@@ -64,9 +66,12 @@ export type TRunMigrationInput = {
 
 class MigrationCancelled extends Error {}
 
+/** Keeps a step key within job_step.step_key's 96 characters whatever the source id. */
+export const sourceIdDigest = (sourceId: string) => createHash('sha256').update(sourceId).digest('hex').slice(0, 32);
+
 const stepKey = {
   media: 'media',
-  course: (sourceId: string) => `course:${sourceId}`,
+  course: (sourceId: string) => `course:${sourceIdDigest(sourceId)}`,
   students: 'students'
 };
 
@@ -377,10 +382,27 @@ export async function runMigration(input: TRunMigrationInput): Promise<TMigratio
 }
 
 /**
- * Called when the job has used all its retries: the run is PARTIAL if any course committed, otherwise FAILED.
+ * Called when the job has used all its retries: the run is PARTIAL if any course committed, otherwise FAILED. A run
+ * that never started is FAILED, or CANCELLED when a cancel was accepted, which frees its source for a new run.
  */
 export async function finishExhaustedMigrationRun(organizationId: string, runId: string) {
   const run = await getMigrationRun(organizationId, runId);
+  if (run?.status === 'QUEUED') {
+    const finishedAt = new Date().toISOString();
+    const failed = await updateMigrationRun(
+      organizationId,
+      runId,
+      {
+        status: 'FAILED',
+        finishedAt,
+        error: { code: 'RETRIES_EXHAUSTED', message: 'The run could not start before its retries ran out' }
+      },
+      { from: ['QUEUED'], notCancelled: true }
+    );
+    return (
+      failed ?? updateMigrationRun(organizationId, runId, { status: 'CANCELLED', finishedAt }, { from: ['QUEUED'] })
+    );
+  }
   if (!run || run.status !== 'RUNNING') return run;
 
   const steps = await listJobStepsByRun(MIGRATION_JOB_DOMAIN, runId);

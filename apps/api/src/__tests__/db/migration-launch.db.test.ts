@@ -401,6 +401,19 @@ describe('migration launch (database)', () => {
     expect(mocks.publishWebhook).not.toHaveBeenCalled();
   });
 
+  it('imports and launches a course whose source id is longer than a checkpoint key', async () => {
+    const { orgId, adminId } = await createOrg('long-id');
+    const longId = 'c'.repeat(200);
+    const runId = await importRun(orgId, adminId, pkg('moodle', [longId], [['u1', email('long-1'), [longId]]]));
+    expect((await courseIdsOf(orgId, runId))[longId]).toBeDefined();
+
+    expect((await post(`/migrations/${runId}/launch`, {})).status).toBe(202);
+    const launched = await runLatestLaunch();
+
+    expect(launched?.launchStatus).toBe('SUCCEEDED');
+    expect((launched?.report as { launch: any }).launch.courses[0]).toMatchObject({ published: true, invited: 1 });
+  });
+
   it('enrolls without publishing when publish is false', async () => {
     const { orgId, adminId } = await createOrg('draft');
     const runId = await importRun(orgId, adminId, pkg('moodle', ['c1'], [['u1', email('draft-1'), ['c1']]]));

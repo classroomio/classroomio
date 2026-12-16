@@ -16,7 +16,7 @@ import { CourseBulkEnrollError, runCourseBulkEnroll, type TCourseBulkEnrollResul
 import { captureCoursePublished, updateCourse } from '../course/course';
 import { captureServerEvents } from '../posthog';
 import { emitCoursePublishWebhookEvent } from '../webhook/emit';
-import { MIGRATION_JOB_DOMAIN, type TMigrationRunReport } from './runner';
+import { MIGRATION_JOB_DOMAIN, sourceIdDigest, type TMigrationRunReport } from './runner';
 
 export const MIGRATION_LAUNCH_CHUNK_SIZE = 100;
 
@@ -68,7 +68,7 @@ async function publishStep(
   courseId: string,
   sourceId: string
 ): Promise<{ published: boolean; error?: { code: string; message: string } }> {
-  const key = stepKey(options.launchId, `publish:${sourceId}`);
+  const key = stepKey(options.launchId, `publish:${sourceIdDigest(sourceId)}`);
   const done = await getJobStep(MIGRATION_JOB_DOMAIN, run.id, key);
   if (done?.result) return done.result as { published: boolean };
 
@@ -161,7 +161,7 @@ async function enrollStep(
   course: { sourceId: string; courseId: string; isPaid: boolean },
   students: TMigrationRunReport['students']
 ): Promise<TCourseStep> {
-  const key = stepKey(options.launchId, `course:${course.sourceId}`);
+  const key = stepKey(options.launchId, `course:${sourceIdDigest(course.sourceId)}`);
   const done = await getJobStep(MIGRATION_JOB_DOMAIN, run.id, key);
   if (done?.status === 'completed' && done.result) return done.result as unknown as TCourseStep;
 

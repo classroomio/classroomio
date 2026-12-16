@@ -2,7 +2,7 @@ import './../bootstrap';
 
 import { readFile, rm } from 'node:fs/promises';
 
-import { UnrecoverableError, Worker } from 'bullmq';
+import { type Job, UnrecoverableError, Worker } from 'bullmq';
 
 import { analyzeMigrationUpload, finishExhaustedMigrationAnalysis } from '@cio/core/services/migration/analyze';
 import { openMigrationUpload } from '@cio/core/services/migration/archive';
@@ -22,6 +22,7 @@ import { getStorageConfig } from '../config/storage';
 import { env } from '../config/env';
 import { errorMessage } from '../utils/cancel';
 import { log } from '../utils/logger';
+import { registerWorkerShutdown } from '../utils/shutdown';
 import { downloadObjectToTempFile } from '../utils/storage';
 
 const concurrency = Number.parseInt(env.COURSE_IMPORTS_WORKER_CONCURRENCY ?? '1', 10) || 1;
@@ -91,9 +92,17 @@ const worker = new Worker(
   { connection, concurrency }
 );
 
-worker.on('failed', async (job, err) => {
+/** BullMQ does not wait for failure handlers, so shutdown waits for the ones still saving a final status. */
+const pendingFailureHandlers = new Set<Promise<void>>();
+
+worker.on('failed', (job, err) => {
   if (!job) return;
 
+  const handled = handleFailedJob(job, err).finally(() => pendingFailureHandlers.delete(handled));
+  pendingFailureHandlers.add(handled);
+});
+
+async function handleFailedJob(job: Job, err: Error) {
   try {
     log.error('course-imports-job-failed', {
       jobName: job.name,
@@ -133,17 +142,14 @@ worker.on('failed', async (job, err) => {
       error: errorMessage(handlerError)
     });
   }
-});
+}
 
 worker.on('ready', () => log.info('course-imports-worker-ready', { concurrency, queue: QUEUE_NAMES.courseImports }));
 worker.on('error', (err) => log.error('course-imports-worker-error', { error: errorMessage(err) }));
 
-const shutdown = async (signal: string) => {
-  log.info('course-imports-worker-shutdown', { signal });
+registerWorkerShutdown('course-imports', async () => {
+  log.info('course-imports-worker-shutdown');
   await worker.close();
+  await Promise.allSettled(pendingFailureHandlers);
   await connection.quit();
-  process.exit(0);
-};
-
-process.on('SIGTERM', () => void shutdown('SIGTERM'));
-process.on('SIGINT', () => void shutdown('SIGINT'));
+});

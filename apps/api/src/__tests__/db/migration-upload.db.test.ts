@@ -390,6 +390,26 @@ describe('migration uploads (database)', () => {
     expect(state.runs).toHaveLength(1);
   });
 
+  it('ends CANCELLED when a cancel is accepted while the files are being analyzed', async () => {
+    const cancelDuring = (runId: string) => async (key: string) => {
+      expect((await post(`/migrations/${runId}/cancel`, {})).status).toBe(200);
+      return download(key);
+    };
+
+    const good = await createRun(await upload(JSON.stringify(pkg(`cancel-good-${suffix}`))));
+    expect(
+      await analyzeMigrationUpload({ organizationId: orgId, runId: good, download: cancelDuring(good) })
+    ).toMatchObject({ status: 'CANCELLED' });
+    expect((await post(`/migrations/${good}/start`, {})).status).toBe(409);
+
+    const bad = await createRun(await upload('<html>a web page</html>'));
+    expect(
+      await analyzeMigrationUpload({ organizationId: orgId, runId: bad, download: cancelDuring(bad) })
+    ).toMatchObject({
+      status: 'CANCELLED'
+    });
+  });
+
   it('refuses to queue a second run of the same source while one is active', async () => {
     const system = `active-${suffix}`;
     const first = await createRun(await upload(JSON.stringify(pkg(system))));

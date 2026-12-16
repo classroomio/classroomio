@@ -215,7 +215,7 @@ export const v1MigrationRunsRouter = new Hono()
   .post(
     '/:migrationId/cancel',
     describeRoute({
-      description: `Stop a migration before its next course; what already landed stays; ${MIGRATION_RULE}.`,
+      description: `Stop a migration before its next file or course; what already landed stays; ${MIGRATION_RULE}.`,
       tags: [MIGRATIONS_TAG],
       responses: {
         200: jsonResponse('Cancel requested', itemResponse(ZPublicApiMigrationResponse)),

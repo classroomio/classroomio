@@ -1,7 +1,7 @@
 import { readFile, stat } from 'node:fs/promises';
 
 import { PackageError } from '@cio/activity-packages';
-import { db } from '@cio/db/drizzle';
+import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import {
   getMigrationRun,
   listMigrationRunUploads,
@@ -104,22 +104,31 @@ async function checkArchive(filePath: string, format: 'zip' | 'tar_gz') {
   });
 }
 
-async function fail(run: TMigrationRun, error: TAnalysisError) {
-  return updateMigrationRun(
-    run.organizationId,
-    run.id,
-    { status: 'FAILED', finishedAt: new Date().toISOString(), error },
-    { from: ['ANALYZING'] }
-  );
-}
-
-async function cancel(run: TMigrationRun) {
+async function cancel(run: TMigrationRun, dbClient?: DbOrTxClient) {
   return updateMigrationRun(
     run.organizationId,
     run.id,
     { status: 'CANCELLED', finishedAt: new Date().toISOString() },
-    { from: ['ANALYZING'] }
+    { from: ['ANALYZING'] },
+    dbClient
   );
+}
+
+/** Writes the analysis result, or CANCELLED when a cancel was accepted first. */
+async function settle(run: TMigrationRun, patch: TMigrationRunPatch, dbClient?: DbOrTxClient) {
+  const settled = await updateMigrationRun(
+    run.organizationId,
+    run.id,
+    patch,
+    { from: ['ANALYZING'], notCancelled: true },
+    dbClient
+  );
+
+  return settled ?? cancel(run, dbClient);
+}
+
+async function fail(run: TMigrationRun, error: TAnalysisError) {
+  return settle(run, { status: 'FAILED', finishedAt: new Date().toISOString(), error });
 }
 
 type TFileOutcome = { upload: TMigrationUpload; patch: TMigrationUploadPatch; pkg?: TMigrationPackage };
@@ -177,7 +186,7 @@ async function analyzeFile(
  * Analyzes a run's uploaded files in order: each file's format is read from its bytes, archives pass the safety
  * checks before anything is extracted (then fail, as no converter reads them yet), and a package file is validated.
  * The run is ANALYZED when a file gives a package, with the files that failed listed in its plan; FAILED when none
- * does. A download or storage error is thrown so the job retries.
+ * does; CANCELLED when a cancel was accepted first. A download or storage error is thrown so the job retries.
  */
 export async function analyzeMigrationUpload(input: TAnalyzeMigrationInput): Promise<TMigrationRun | null> {
   const run = await getMigrationRun(input.organizationId, input.runId);
@@ -238,11 +247,11 @@ export async function analyzeMigrationUpload(input: TAnalyzeMigrationInput): Pro
   return db.transaction(async (tx) => {
     for (const { upload, patch } of outcomes) await updateMigrationUpload(run.organizationId, upload.id, patch, tx);
 
-    return updateMigrationRun(run.organizationId, run.id, runPatch, { from: ['ANALYZING'] }, tx);
+    return settle(run, runPatch, tx);
   });
 }
 
-/** Called when the analysis job has used all its retries. */
+/** Called when the analysis job has used all its retries: the run is FAILED, or CANCELLED when a cancel was accepted. */
 export async function finishExhaustedMigrationAnalysis(organizationId: string, runId: string) {
   const run = await getMigrationRun(organizationId, runId);
   if (!run || run.status !== 'ANALYZING') return run;

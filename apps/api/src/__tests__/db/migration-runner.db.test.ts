@@ -565,6 +565,27 @@ describe('migration runner (database)', () => {
     expect(finished?.status).toBe('PARTIAL');
   });
 
+  it('fails a run that never started once its retries ran out, which frees its source', async () => {
+    const system = sourceSystem('never-started');
+    const { run } = await startRun(system, buildPackage(system, [course('n1', 'Never')]));
+
+    const finished = await finishExhaustedMigrationRun(orgId, run.id);
+
+    expect(finished).toMatchObject({ status: 'FAILED', error: { code: 'RETRIES_EXHAUSTED' } });
+    await expect(startRun(system, buildPackage(system))).resolves.toBeDefined();
+  });
+
+  it('cancels a run that never started when its cancel was accepted before its retries ran out', async () => {
+    const system = sourceSystem('never-started-cancelled');
+    const { run } = await startRun(system, buildPackage(system, [course('c1', 'Cancelled')]));
+    await requestMigrationRunCancel(orgId, run.id);
+
+    const finished = await finishExhaustedMigrationRun(orgId, run.id);
+
+    expect(finished).toMatchObject({ status: 'CANCELLED', error: null });
+    await expect(startRun(system, buildPackage(system))).resolves.toBeDefined();
+  });
+
   it('does nothing for a run of another organization', async () => {
     const system = sourceSystem('isolation');
     const { run } = await startRun(system, buildPackage(system, [course('i1', 'Isolated')]));
