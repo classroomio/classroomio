@@ -41,6 +41,7 @@ describe.skipIf(!shouldRun)('learner seats when joining another organization of 
     parentId = randomUUID();
     childId = randomUUID();
     profileIds = [];
+    await db.insert(schema.role).values({ id: ROLE.STUDENT, type: 'STUDENT' }).onConflictDoNothing();
     await db
       .insert(schema.organization)
       .values({ id: parentId, name: 'Parent', siteName: `seat-parent-${parentId.slice(0, 8)}` });

@@ -1728,6 +1728,7 @@
           "outcomes": {
             "title": "Wyniki",
             "enrolled": "Dodano do kursu",
+            "added": "Dodano",
             "already_enrolled": "Już na tym kursie",
             "invited": "Zaproszony",
             "archived": "Zarchiwizowany uczestnik",
@@ -4582,6 +4583,8 @@
         "addons_note": "Pokazane limity to te, które obejmuje {plan}. Aktywne dodatki i przyznane dodatkowe limity mogą je zwiększyć, ale przyznane limity bez daty końcowej obowiązują tylko w planie płatnym.",
         "portal_note": "Anuluj subskrypcję w portalu rozliczeniowym, który otworzy się w nowej karcie. Zachowujesz {current}, dopóki anulowanie nie wejdzie w życie, a potem konto przechodzi na plan Free. Każdy dodatek, np. dodatkowe miejsce na dane lub dodatkowa organizacja, to osobna subskrypcja: anuluj go również w portalu, inaczej nadal będzie naliczany.",
         "portal_note_plan": "Wprowadź zmianę na {plan} w portalu rozliczeniowym, który otworzy się w nowej karcie. Zachowujesz {current}, dopóki zmiana nie wejdzie w życie. Każdy dodatek, np. dodatkowe miejsce na dane lub dodatkowa organizacja, to osobna subskrypcja naliczana do czasu, aż anulujesz ją w portalu.",
+        "portal_note_manual": "Portal rozliczeń zarządza Twoimi subskrypcjami Polar, takimi jak dodatki. Plan {current} został przyznany przez ClassroomIO, więc to ClassroomIO zmienia go na {plan}.",
+        "portal_support_link": "Napisz do pomocy ClassroomIO, aby zmienić plan",
         "support_note": "Twoim planem zarządza ClassroomIO, dlatego nie ma on portalu rozliczeniowego. Napisz do pomocy technicznej ClassroomIO, aby przejść na {plan}.",
         "cancel": "Zachowaj {current}",
         "confirm_portal": "Otwórz portal rozliczeń",

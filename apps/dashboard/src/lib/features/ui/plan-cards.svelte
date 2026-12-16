@@ -365,6 +365,7 @@
     {currentPlanName}
     targetPlanName={pendingDowngrade.planName}
     confirmKind={pendingDowngrade.confirmKind}
+    isPlanBilledByPolar={$currentOrgPlan?.provider === 'polar'}
     onConfirm={confirmDowngrade}
     onCancel={cancelDowngrade}
   />

@@ -2014,6 +2014,8 @@
         "addons_note": "I limiti mostrati sono quelli inclusi in {plan}. I componenti aggiuntivi attivi e gli extra concessi possono aumentarli, ma gli extra concessi senza data di fine valgono solo con un piano a pagamento.",
         "portal_note": "Annulla l'abbonamento nel portale di fatturazione, che si apre in una nuova scheda. Mantieni {current} finché l'annullamento non diventa effettivo, poi l'account passa a Free. Ogni componente aggiuntivo, come spazio di archiviazione o un'organizzazione in più, è un abbonamento separato: annullalo anche nel portale, altrimenti continua a essere addebitato.",
         "portal_note_plan": "Effettua il passaggio a {plan} nel portale di fatturazione, che si apre in una nuova scheda. Mantieni {current} finché la modifica non diventa effettiva. Ogni componente aggiuntivo, come spazio di archiviazione o un'organizzazione in più, è un abbonamento separato e continua a essere addebitato finché non lo annulli nel portale.",
+        "portal_note_manual": "Il portale di fatturazione gestisce i tuoi abbonamenti Polar, come i componenti aggiuntivi. Il tuo piano {current} è stato concesso da ClassroomIO, quindi è ClassroomIO a cambiarlo in {plan}.",
+        "portal_support_link": "Scrivi al supporto ClassroomIO per cambiare piano",
         "support_note": "Il tuo piano è gestito da ClassroomIO, quindi non ha un portale di fatturazione. Scrivi al supporto ClassroomIO per passare a {plan}.",
         "cancel": "Mantieni {current}",
         "confirm_portal": "Apri il portale di fatturazione",
@@ -5034,6 +5036,7 @@
           "outcomes": {
             "title": "Risultati",
             "enrolled": "Aggiunto al corso",
+            "added": "Aggiunto",
             "already_enrolled": "Già in questo corso",
             "invited": "Invitato",
             "archived": "Membro archiviato",

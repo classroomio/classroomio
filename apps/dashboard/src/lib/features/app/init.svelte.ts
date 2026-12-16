@@ -524,6 +524,34 @@ class AppInitApi extends BaseApi {
   }
 
   /**
+   * Re-fetches the account for a background poll, such as the post-checkout plan confirmation. Unlike
+   * `refreshAccountData`, only an authentication failure (401 or 403) signs the user out; any other failure leaves the
+   * stores as they are so the next poll retries.
+   */
+  async refreshAccountDataInBackground(): Promise<void> {
+    if (!this.session) return;
+
+    const generationAtRequest = this.accountGeneration;
+
+    try {
+      const response = await classroomio.account.$get();
+      const result = (await response.json()) as AccountResponse;
+
+      if (!result?.success || generationAtRequest !== this.accountGeneration) return;
+
+      this.data = result;
+      this.setupStores();
+    } catch (error) {
+      if (isApiError(error) && (error.status === 401 || error.status === 403)) {
+        logout();
+        return;
+      }
+
+      console.error('Background account refresh failed:', error);
+    }
+  }
+
+  /**
    * Refreshes the session and account after a join from the invitations modal, keeping the URL's tenant as the
    * current org. Joins do not reload the page, so the session's org roles and the org list are stale until refetched.
    * Returns false, after telling the user to reload, when the account could not be refetched.

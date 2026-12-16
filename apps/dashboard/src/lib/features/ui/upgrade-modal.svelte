@@ -124,7 +124,7 @@
         pollsDone += 1;
 
         try {
-          await appInitApi.refreshAccountData();
+          await appInitApi.refreshAccountDataInBackground();
         } finally {
           if (!isPollingStopped) scheduleNextPoll();
         }

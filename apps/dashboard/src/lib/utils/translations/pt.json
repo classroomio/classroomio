@@ -1728,6 +1728,7 @@
           "outcomes": {
             "title": "Resultados",
             "enrolled": "Adicionado ao curso",
+            "added": "Adicionado",
             "already_enrolled": "Já está neste curso",
             "invited": "Convidado",
             "archived": "Membro arquivado",
@@ -4582,6 +4583,8 @@
         "addons_note": "Os limites mostrados são os incluídos no {plan}. Complementos ativos e extras concedidos podem aumentá-los, mas extras concedidos sem data de término só valem em um plano pago.",
         "portal_note": "Cancele sua assinatura no portal de cobrança, que abre em uma nova aba. Você mantém o {current} até o cancelamento entrar em vigor, depois a conta passa para o Free. Cada complemento, como armazenamento extra ou uma organização extra, é uma assinatura separada: cancele-o também no portal, ou ele continuará sendo cobrado.",
         "portal_note_plan": "Faça a mudança para o {plan} no portal de cobrança, que abre em uma nova aba. Você mantém o {current} até a mudança entrar em vigor. Cada complemento, como armazenamento extra ou uma organização extra, é uma assinatura separada e continua sendo cobrado até você cancelá-lo no portal.",
+        "portal_note_manual": "O portal de faturação gere as suas assinaturas Polar, como os complementos. O seu plano {current} foi concedido pela ClassroomIO, por isso é a ClassroomIO que o muda para {plan}.",
+        "portal_support_link": "Envie um email ao suporte da ClassroomIO para mudar de plano",
         "support_note": "Seu plano é gerenciado pela ClassroomIO, por isso não tem portal de cobrança. Envie um e-mail ao suporte da ClassroomIO para mudar para o {plan}.",
         "cancel": "Manter {current}",
         "confirm_portal": "Abrir portal de cobrança",

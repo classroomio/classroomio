@@ -2014,6 +2014,8 @@
         "addons_note": "Gösterilen sınırlar {plan} planına dahil olanlardır. Etkin eklentiler ve tanımlanan ek haklar bunları artırabilir, ancak bitiş tarihi olmayan ek haklar yalnızca ücretli bir planda geçerlidir.",
         "portal_note": "Aboneliğinizi yeni sekmede açılan faturalandırma portalında iptal edin. İptal geçerli olana kadar {current} planınız devam eder, ardından hesap Free planına geçer. Ek depolama veya ek kuruluş gibi her eklenti ayrı bir aboneliktir: Onu da portalda iptal edin, aksi halde faturalandırılmaya devam eder.",
         "portal_note_plan": "{plan} planına geçişi yeni sekmede açılan faturalandırma portalında yapın. Değişiklik geçerli olana kadar {current} planınız devam eder. Ek depolama veya ek kuruluş gibi her eklenti ayrı bir aboneliktir ve portalda iptal edene kadar faturalandırılmaya devam eder.",
+        "portal_note_manual": "Fatura portalı, eklentiler gibi Polar aboneliklerinizi yönetir. {current} planınız ClassroomIO tarafından verildi, bu yüzden onu {plan} planına ClassroomIO değiştirir.",
+        "portal_support_link": "Planı değiştirmek için ClassroomIO desteğine e-posta gönderin",
         "support_note": "Planınız ClassroomIO tarafından yönetildiği için faturalandırma portalı yoktur. {plan} planına geçmek için ClassroomIO desteğine e-posta gönderin.",
         "cancel": "{current} planında kal",
         "confirm_portal": "Fatura portalını aç",
@@ -5034,6 +5036,7 @@
           "outcomes": {
             "title": "Sonuçlar",
             "enrolled": "Kursa eklendi",
+            "added": "Eklendi",
             "already_enrolled": "Zaten bu kursta",
             "invited": "Davetli",
             "archived": "Arşivlenmiş üye",

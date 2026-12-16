@@ -1728,6 +1728,7 @@
           "outcomes": {
             "title": "Ergebnisse",
             "enrolled": "Zum Kurs hinzugefügt",
+            "added": "Hinzugefügt",
             "already_enrolled": "Bereits in diesem Kurs",
             "invited": "Eingeladen",
             "archived": "Archiviertes Mitglied",
@@ -4582,6 +4583,8 @@
         "addons_note": "Die angezeigten Limits sind das, was {plan} enthält. Aktive Add-ons und gewährte Extras können sie erhöhen, aber gewährte Extras ohne Enddatum gelten nur in einem kostenpflichtigen Plan.",
         "portal_note": "Kündigen Sie Ihr Abonnement im Abrechnungsportal, das sich in einem neuen Tab öffnet. Sie behalten {current}, bis die Kündigung wirksam wird; danach wechselt das Konto zu Free. Jedes Add-on, etwa zusätzlicher Speicher oder eine zusätzliche Organisation, ist ein eigenes Abonnement: Kündigen Sie es ebenfalls im Portal, sonst wird es weiter abgerechnet.",
         "portal_note_plan": "Nehmen Sie den Wechsel zu {plan} im Abrechnungsportal vor, das sich in einem neuen Tab öffnet. Sie behalten {current}, bis die Änderung wirksam wird. Jedes Add-on, etwa zusätzlicher Speicher oder eine zusätzliche Organisation, ist ein eigenes Abonnement und wird weiter abgerechnet, bis Sie es im Portal kündigen.",
+        "portal_note_manual": "Das Abrechnungsportal verwaltet Ihre Polar-Abonnements, etwa Add-ons. Ihr {current}-Plan wurde von ClassroomIO gewährt, daher stellt ClassroomIO ihn auf {plan} um.",
+        "portal_support_link": "ClassroomIO-Support schreiben, um den Plan zu ändern",
         "support_note": "Ihr Plan wird von ClassroomIO verwaltet und hat daher kein Abrechnungsportal. Schreiben Sie dem ClassroomIO-Support, um zu {plan} zu wechseln.",
         "cancel": "{current} behalten",
         "confirm_portal": "Abrechnungsportal öffnen",

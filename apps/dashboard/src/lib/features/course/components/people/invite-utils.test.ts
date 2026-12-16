@@ -21,4 +21,19 @@ describe('getImportOutcomeLabelKey', () => {
   it('labels a row rejected at the learner limit', () => {
     expect(getImportOutcomeLabelKey({ status: 'over_seat_limit' })).toBe('audience.import.status.over_seat_limit');
   });
+
+  it('labels an existing member by their course or cohort enrollment outcome', () => {
+    expect(getImportOutcomeLabelKey({ status: 'already_member', enrollment: 'enrolled' })).toBe(
+      'course.navItem.people.invite_modal.outcomes.enrolled'
+    );
+    expect(getImportOutcomeLabelKey({ status: 'already_member', enrollment: 'already_enrolled' })).toBe(
+      'course.navItem.people.invite_modal.outcomes.already_enrolled'
+    );
+  });
+
+  it('labels an existing member without an enrollment outcome as added, not as already enrolled', () => {
+    expect(getImportOutcomeLabelKey({ status: 'already_member' })).toBe(
+      'course.navItem.people.invite_modal.outcomes.added'
+    );
+  });
 });

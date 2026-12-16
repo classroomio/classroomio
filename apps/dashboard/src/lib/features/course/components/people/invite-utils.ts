@@ -106,9 +106,10 @@ export function getImportOutcomeLabelKey(row: {
 }): string {
   if (row.status === 'ready') return COURSE_INVITE_OUTCOME_LABEL_KEYS.invited;
   if (row.status === 'already_member') {
-    return row.enrollment === 'enrolled'
-      ? COURSE_INVITE_OUTCOME_LABEL_KEYS.enrolled
-      : COURSE_INVITE_OUTCOME_LABEL_KEYS.already_enrolled;
+    if (row.enrollment === 'enrolled') return COURSE_INVITE_OUTCOME_LABEL_KEYS.enrolled;
+    if (row.enrollment === 'already_enrolled') return COURSE_INVITE_OUTCOME_LABEL_KEYS.already_enrolled;
+
+    return 'course.navItem.people.invite_modal.outcomes.added';
   }
 
   return `audience.import.status.${row.status}`;
