@@ -101,6 +101,14 @@ const submissionStatusChangedInput = submissionInput.extend({
   actorProfileId: z.string().nullable()
 });
 
+const submissionOriginalityCompletedInput = submissionInput.extend({
+  checkId: z.string(),
+  originalityStatus: z.enum(['completed', 'failed']),
+  similarityPercent: z.number().nullable(),
+  flagCount: z.number(),
+  trigger: z.enum(['submission', 'recheck', 'due_date', 'peer_update'])
+});
+
 const lessonCompletionInput = z
   .object({
     courseId: z.string(),
@@ -214,6 +222,7 @@ export const ZWebhookEventInput = {
   'course.certificate.issued': certificateIssuedInput,
   'course.submission.created': submissionInput,
   'course.submission.status_changed': submissionStatusChangedInput,
+  'course.submission.originality_completed': submissionOriginalityCompletedInput,
   'lesson.completion.updated': lessonCompletionInput,
   'exercise.completion.updated': exerciseCompletionInput,
   'compliance.record.status_changed': complianceStatusChangedInput,
@@ -370,6 +379,8 @@ const submissionStatusChangedData = submissionStatusChangedInput.extend({
   actor: personRef.nullable()
 });
 
+const submissionOriginalityCompletedData = submissionOriginalityCompletedInput.extend(submissionDetails);
+
 const lessonCompletionData = lessonCompletionInput.extend({
   course: courseRef,
   lesson: lessonExerciseRef,
@@ -461,6 +472,7 @@ export const ZWebhookEventData = {
   'course.certificate.issued': certificateIssuedData,
   'course.submission.created': submissionData,
   'course.submission.status_changed': submissionStatusChangedData,
+  'course.submission.originality_completed': submissionOriginalityCompletedData,
   'lesson.completion.updated': lessonCompletionData,
   'exercise.completion.updated': exerciseCompletionData,
   'compliance.record.status_changed': complianceStatusChangedData,

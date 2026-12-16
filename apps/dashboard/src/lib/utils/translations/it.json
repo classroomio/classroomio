@@ -6152,6 +6152,7 @@
         "course_certificate_issued": "Viene ottenuto un certificato",
         "course_submission_created": "Viene creata la consegna di un esercizio",
         "course_submission_status_changed": "Lo stato di una consegna cambia, ad esempio quando viene valutata",
+        "course_submission_originality_completed": "Termina un controllo di originalità di una consegna",
         "lesson_completion_updated": "Una lezione viene segnata come completata o reimpostata",
         "exercise_completion_updated": "Un esercizio viene completato o reimpostato",
         "compliance_record_status_changed": "Lo stato di conformità di uno studente cambia",

@@ -6315,6 +6315,7 @@
         "course_certificate_issued": "Zdobyto certyfikat",
         "course_submission_created": "Utworzono zgłoszenie ćwiczenia",
         "course_submission_status_changed": "Zmienia się status zgłoszenia, na przykład po jego ocenieniu",
+        "course_submission_originality_completed": "Kończy się sprawdzanie oryginalności zgłoszenia",
         "lesson_completion_updated": "Lekcja została oznaczona jako ukończona lub zresetowana",
         "exercise_completion_updated": "Ćwiczenie zostało ukończone lub zresetowane",
         "compliance_record_status_changed": "Zmienia się status zgodności studenta",

@@ -6315,6 +6315,7 @@
         "course_certificate_issued": "Một chứng chỉ được cấp",
         "course_submission_created": "Một bài nộp bài tập được tạo",
         "course_submission_status_changed": "Trạng thái bài nộp thay đổi, chẳng hạn khi được chấm điểm",
+        "course_submission_originality_completed": "Một lần kiểm tra tính nguyên bản của bài nộp hoàn tất",
         "lesson_completion_updated": "Một bài học được đánh dấu hoàn thành hoặc đặt lại",
         "exercise_completion_updated": "Một bài tập được hoàn thành hoặc đặt lại",
         "compliance_record_status_changed": "Trạng thái tuân thủ của một học viên thay đổi",

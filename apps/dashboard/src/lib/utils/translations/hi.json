@@ -6315,6 +6315,7 @@
         "course_certificate_issued": "प्रमाणपत्र अर्जित किया जाता है",
         "course_submission_created": "अभ्यास सबमिशन बनाया जाता है",
         "course_submission_status_changed": "सबमिशन की स्थिति बदलती है, जैसे ग्रेड किए जाने पर",
+        "course_submission_originality_completed": "किसी सबमिशन की मौलिकता जाँच पूरी होती है",
         "lesson_completion_updated": "पाठ को पूर्ण चिह्नित किया जाता है या रीसेट किया जाता है",
         "exercise_completion_updated": "अभ्यास पूरा किया जाता है या रीसेट किया जाता है",
         "compliance_record_status_changed": "किसी विद्यार्थी की अनुपालन स्थिति बदलती है",

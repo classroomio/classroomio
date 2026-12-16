@@ -348,3 +348,14 @@ export type TWebhookEvent = typeof schema.webhookEvent.$inferSelect;
 export type TNewWebhookEvent = typeof schema.webhookEvent.$inferInsert;
 export type TWebhookDelivery = typeof schema.webhookDelivery.$inferSelect;
 export type TNewWebhookDelivery = typeof schema.webhookDelivery.$inferInsert;
+
+export type TIntegrityOrgSettings = typeof schema.integrityOrgSettings.$inferSelect;
+export type TNewIntegrityOrgSettings = typeof schema.integrityOrgSettings.$inferInsert;
+export type TIntegrityExerciseSettings = typeof schema.integrityExerciseSettings.$inferSelect;
+export type TNewIntegrityExerciseSettings = typeof schema.integrityExerciseSettings.$inferInsert;
+export type TIntegrityDocument = typeof schema.integrityDocument.$inferSelect;
+export type TNewIntegrityDocument = typeof schema.integrityDocument.$inferInsert;
+export type TIntegrityCheck = typeof schema.integrityCheck.$inferSelect;
+export type TNewIntegrityCheck = typeof schema.integrityCheck.$inferInsert;
+export type TIntegrityMatch = typeof schema.integrityMatch.$inferSelect;
+export type TNewIntegrityMatch = typeof schema.integrityMatch.$inferInsert;

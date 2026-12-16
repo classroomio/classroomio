@@ -29,6 +29,11 @@ import { capAutoBlockVersionsPerLocale, pruneAutoBlockVersions } from '@cio/db/q
 import { purgeExpiredDeletedBlocks, pruneLessonRevisions } from '@cio/db/queries/block';
 import { runScormRetention } from '@cio/core/services/activity/retention';
 import {
+  runIntegrityDueRecheck,
+  runIntegrityEngineCleanup,
+  runIntegrityRetention
+} from '@cio/core/services/integrity/maintenance';
+import {
   ADMIT_MEDIA_JOB_CAPACITY_RETRY_DELAY_MS,
   decideAdmitMediaJobCapacityRetry,
   JOB_NAMES,
@@ -49,6 +54,8 @@ import {
   ZRetentionCompactPayload,
   ZWebhookRetentionPayload,
   ZScormRetentionPayload,
+  ZIntegrityDueRecheckPayload,
+  ZIntegrityRetentionPayload,
   createRedisConnection,
   enqueueEmailSend,
   enqueueLearningPathProgressSync,
@@ -323,6 +330,26 @@ const worker = new Worker(
       return { requeued: webhookIds.length };
     }
 
+    if (job.name === JOB_NAMES.maintenance.integrityDueRecheck) {
+      const data = ZIntegrityDueRecheckPayload.parse(job.data ?? {});
+      const recheck = await runIntegrityDueRecheck(data);
+      const cleanup = await runIntegrityEngineCleanup(INTEGRITY_ENGINE_CLEANUP_BATCH_SIZE);
+      const result = { ...recheck, ...cleanup };
+      if (result.exercises > 0 || result.requeuedChecks > 0 || result.staleChecks > 0 || result.removed > 0) {
+        log.info('integrity-due-recheck-done', result);
+      }
+
+      return result;
+    }
+
+    if (job.name === JOB_NAMES.maintenance.integrityRetention) {
+      const data = ZIntegrityRetentionPayload.parse(job.data ?? {});
+      const result = await runIntegrityRetention(data.batchSize, INTEGRITY_RETENTION_MAX_BATCHES);
+      log.info('integrity-retention-done', result);
+
+      return result;
+    }
+
     throw new Error(`Unknown maintenance job: ${job.name}`);
   },
   { connection, concurrency: 1 }
@@ -335,6 +362,9 @@ const worker = new Worker(
  */
 const MEDIA_JOB_REAP_INTERVAL_MS = 5 * 60 * 1_000;
 const INSTANCE_TELEMETRY_INTERVAL_MS = 7 * 86_400_000;
+const INTEGRITY_DUE_RECHECK_INTERVAL_MS = 15 * 60 * 1_000;
+const INTEGRITY_ENGINE_CLEANUP_BATCH_SIZE = 2_000;
+const INTEGRITY_RETENTION_MAX_BATCHES = 100;
 const ANALYTICS_ROLLUP_CRON_PATTERN = '0 */2 * * *';
 // BullMQ requires a dedicated connection per Worker; give the Queue its own
 // so the scheduler upsert doesn't piggyback on the worker's blocking client.
@@ -513,6 +543,26 @@ async function registerSchedulers(): Promise<void> {
     );
     log.info('scorm-retention-scheduler-registered', {
       name: JOB_NAMES.maintenance.scormRetention,
+      everyMs: 86_400_000
+    });
+
+    await maintenanceQueue.upsertJobScheduler(
+      'integrity-due-recheck-scheduler',
+      { every: INTEGRITY_DUE_RECHECK_INTERVAL_MS },
+      { name: JOB_NAMES.maintenance.integrityDueRecheck, data: {} }
+    );
+    log.info('integrity-due-recheck-scheduler-registered', {
+      name: JOB_NAMES.maintenance.integrityDueRecheck,
+      everyMs: INTEGRITY_DUE_RECHECK_INTERVAL_MS
+    });
+
+    await maintenanceQueue.upsertJobScheduler(
+      'integrity-retention-scheduler',
+      { every: 86_400_000 },
+      { name: JOB_NAMES.maintenance.integrityRetention, data: {} }
+    );
+    log.info('integrity-retention-scheduler-registered', {
+      name: JOB_NAMES.maintenance.integrityRetention,
       everyMs: 86_400_000
     });
   } catch (err) {

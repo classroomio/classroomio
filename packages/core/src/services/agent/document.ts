@@ -11,6 +11,7 @@ import { generateFileKey } from '../../utils/upload';
 import { uploadToS3 } from '../../utils/s3';
 import { getStorageConfig } from '../../config/storage';
 import { createAssetFromUploadService } from '../assets/assets';
+import { extractDocxText, extractOdtText, extractPdfText } from '../../utils/document-text';
 
 /**
  * Parse an uploaded document, store extracted text in Redis (hot cache) and Postgres
@@ -183,46 +184,6 @@ export async function getDocumentText(documentId: string, userId: string, redis:
 }
 
 // ─── Extraction Helpers ──────────────────────────────────────────────────────
-
-async function extractPdfText(buffer: Buffer): Promise<{ text: string; pageCount: number }> {
-  const pdfParse = (await import('pdf-parse')).default;
-  const result = await pdfParse(buffer);
-
-  return { text: result.text, pageCount: result.numpages };
-}
-
-async function extractDocxText(buffer: Buffer): Promise<string> {
-  const mammoth = await import('mammoth');
-  const result = await mammoth.extractRawText({ buffer });
-
-  return result.value;
-}
-
-async function extractOdtText(buffer: Buffer): Promise<string> {
-  try {
-    const JSZip = (await import('jszip')).default;
-    const zip = await JSZip.loadAsync(buffer);
-
-    const contentFile = zip.files['content.xml'];
-
-    if (!contentFile) {
-      throw new Error('content.xml not found in ODT archive');
-    }
-
-    const xml = await contentFile.async('text');
-    const text = xml
-      .replace(/<text:line-break[^>]*\/?>/g, '\n')
-      .replace(/<\/text:p>/g, '\n')
-      .replace(/<\/text:h>/g, '\n')
-      .replace(/<[^>]+>/g, '')
-      .replace(/\n{3,}/g, '\n\n')
-      .trim();
-
-    return text;
-  } catch {
-    throw new AppError('Failed to parse ODT file', 'ODT_PARSE_ERROR', 422);
-  }
-}
 
 async function extractPptxText(buffer: Buffer): Promise<{ text: string; pageCount: number }> {
   // pptx-parser may not be available yet — use a simpler approach

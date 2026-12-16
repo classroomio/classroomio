@@ -39,6 +39,8 @@
     "start:media-hls": "node dist/workers/media-hls.js",
     "dev:youtube-captions": "tsx watch src/workers/youtube-captions.ts",
     "start:youtube-captions": "node dist/workers/youtube-captions.js",
+    "dev:integrity": "tsx watch src/workers/integrity.ts",
+    "start:integrity": "node dist/workers/integrity.js",
     "backfill:hls-retry": "node dist/scripts/backfill-hls-retry.js"
   },
   "dependencies": {

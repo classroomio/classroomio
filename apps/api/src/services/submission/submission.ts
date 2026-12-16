@@ -42,7 +42,7 @@ import {
   getQuestionTypeByTypename,
   requiresManualGrading
 } from '@cio/question-types';
-import { getCourseById, getCourseWithOrgData } from '@cio/db/queries/course';
+import { getCourseById, getCourseWithOrgData, getOrgIdByCourseId } from '@cio/db/queries/course';
 import { getCourseTeachers, getProfileByGroupMemberId } from '@cio/db/queries/course/people';
 import { getExerciseById, getExerciseWithRelationsOptimized } from '@cio/db/queries/exercise';
 import { canAccessCourseSubmissions, getGroupMemberIdByCourseAndProfile } from '@cio/db/queries/group';
@@ -51,6 +51,11 @@ import { QUESTION_TYPE_ID_TO_KEY } from '@cio/question-types';
 
 import { getDashboardBaseUrl } from '@cio/core/config/dashboard-url';
 import { emitCourseWebhookEvent } from '@cio/core/services/webhook/emit';
+import { queueAutomaticIntegrityCheck } from '@cio/core/services/integrity/queue';
+import {
+  getOriginalitySummariesBySubmissionId,
+  type TSubmissionOriginalitySummary
+} from '@api/services/integrity/summary';
 import { generateDocumentDownloadPresignedUrls, generateVideoDownloadPresignedUrls } from '@cio/core/utils/s3';
 import { syncComplianceProgressFromSubmission } from '@api/services/course/compliance';
 import { evaluateCourseCertification } from '@api/services/course/completion';
@@ -448,6 +453,9 @@ export async function listSubmissionsForGrading(courseId: string) {
   try {
     const rawSubmissions = await getSubmissionsForGrading(courseId);
     const course = await getCourseById(courseId);
+    const originalityBySubmissionId = await getOriginalitySummariesBySubmissionId(
+      rawSubmissions.map((submission) => submission.id)
+    );
 
     type SubmissionItem = {
       id: string;
@@ -470,6 +478,7 @@ export async function listSubmissionsForGrading(courseId: string) {
         id: string;
         title: string;
       } | null;
+      originality: TSubmissionOriginalitySummary | null;
     };
 
     const sections: Array<{ id: number; title: string; value: number; items: SubmissionItem[] }> = [
@@ -546,7 +555,8 @@ export async function listSubmissionsForGrading(courseId: string) {
               id: submission.lesson.id,
               title: submission.lesson.title
             }
-          : null
+          : null,
+        originality: originalityBySubmissionId.get(submission.id) ?? null
       };
 
       // Add to appropriate section
@@ -755,7 +765,7 @@ function decodeSubmissionAnswers(
  * Creates a submission with its answers, saving nothing if an answer is invalid. Throws 409 for a second attempt on a
  * one-attempt exercise. Returns the submission, with `answers` when auto-graded.
  */
-async function buildSubmissionWebhookData(
+export async function buildSubmissionWebhookData(
   submission: TSubmission & { courseId: string },
   overrides: { statusId?: number | null; gradingState?: string | null } = {}
 ) {
@@ -821,6 +831,23 @@ async function emitExerciseCompletionIfReached(submission: TSubmission, wasCompl
     profileId: profile?.id ?? null,
     isComplete: true
   });
+}
+
+/**
+ * Queues the automatic Originality check of a new submission. Never throws, so a missing plan, a
+ * disabled exercise or an engine outage never blocks submitting.
+ */
+function scheduleIntegrityCheck(courseId: string, exerciseId: string, submissionId: string) {
+  void queueIntegrityCheckForCourse(courseId, exerciseId, submissionId).catch((error) => {
+    console.error('Failed to queue originality check:', error);
+  });
+}
+
+async function queueIntegrityCheckForCourse(courseId: string, exerciseId: string, submissionId: string) {
+  const orgId = await getOrgIdByCourseId(courseId);
+  if (!orgId) return;
+
+  await queueAutomaticIntegrityCheck({ orgId, courseId, exerciseId, submissionId });
 }
 
 export async function createSubmissionService(
@@ -893,6 +920,8 @@ export async function createSubmissionService(
 
       return { submission: createdSubmission, insertedAnswers: insertedRows };
     });
+
+    scheduleIntegrityCheck(courseId, exerciseId, created.submission.id);
 
     captureExerciseSubmitted({
       courseId,

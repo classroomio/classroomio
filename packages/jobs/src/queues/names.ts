@@ -15,6 +15,7 @@ export const QUEUE_NAMES = {
   onboardingBootstrap: 'onboarding-bootstrap',
   audience: 'audience',
   activityPackage: 'activity-package',
+  integrity: 'integrity',
   maintenance: 'maintenance'
 } as const;
 
@@ -61,6 +62,12 @@ export const JOB_NAMES = {
   activityPackage: {
     processPackage: 'process-package'
   },
+  integrity: {
+    checkSubmission: 'check-submission',
+    recheckExercise: 'recheck-exercise',
+    deleteEngineDocuments: 'delete-engine-documents',
+    purgeEngineTenant: 'purge-engine-tenant'
+  },
   maintenance: {
     retentionCompact: 'retention-compact',
     lessonVersionRetention: 'lesson-version-retention',
@@ -77,6 +84,8 @@ export const JOB_NAMES = {
     instanceTelemetry: 'instance-telemetry',
     webhookRetention: 'webhook-retention',
     webhookSweep: 'webhook-sweep',
-    scormRetention: 'scorm-retention'
+    scormRetention: 'scorm-retention',
+    integrityDueRecheck: 'integrity-due-recheck',
+    integrityRetention: 'integrity-retention'
   }
 } as const;

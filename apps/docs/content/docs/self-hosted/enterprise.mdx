@@ -1,6 +1,6 @@
 ---
 title: Enterprise & licensing
-description: What a ClassroomIO enterprise license unlocks on self-hosted — SSO, token auth, no-tracking, SCORM — and how LICENSE_KEY validation works.
+description: What a ClassroomIO enterprise license unlocks on self-hosted — SSO, token auth, no-tracking, SCORM, Originality — and how LICENSE_KEY validation works.
 ---
 
 ClassroomIO is [open core](/self-hosted/101#how-licensing-works): the complete LMS is free to
@@ -15,6 +15,7 @@ everything else still works, so leave `LICENSE_KEY` unset until you need one of 
 | **Token auth** | Issue signed tokens to log users in from your own app. Setup: [Token Auth](/developers/token-auth). |
 | **No-tracking** | Disables product analytics in the dashboard (PostHog, Umami), third-party embeds, and the [anonymous usage ping](/self-hosted/101#self-hosted-vs-cloud). Without this feature, self-hosted mode already disables error reporting and the feedback widget, but not product analytics. |
 | **SCORM** | Upload and run SCORM 1.2 and 2004 packages as course items or SCORM courses. Setup: [SCORM packages](/self-hosted/scorm). Only authoring is gated — playback, results, export, reset, and delete keep working without it. |
+| **Originality** | Similarity checks of exercise submissions against other submissions in the organization. Needs the Originality check service: see [Originality checks](/self-hosted/configuration/integrations#originality-checks-enterprise). Without the feature, checks are skipped and settings changes, rechecks and reviews return `403 UPGRADE_REQUIRED`. Settings, reports and exercise overviews stay readable. |
 
 Without a valid license, the SSO and token-auth APIs return `403 FEATURE_REQUIRES_LICENSE` and
 their settings are hidden in the dashboard UI. SCORM authoring routes return `403` with
@@ -23,14 +24,14 @@ and report.
 
 ## Setting `LICENSE_KEY`
 
-`LICENSE_KEY` is read by the **api** service, and by the **jobs** service to honour no-tracking. Set it wherever those services take their environment:
+`LICENSE_KEY` is read by the **api** service, and by the **jobs** service to honour no-tracking and to check Originality entitlement before sending a submission for checking. Set it wherever those services take their environment:
 
 | Deployment | Where to set it |
 |------------|-----------------|
 | Docker | repository root `.env` |
 | Railway | the `cio-api` and `cio-jobs` service environments |
 | Coolify / Dokploy | the resource's environment variables |
-| Local development | `apps/api/.env` |
+| Local development | `apps/api/.env` (and `apps/jobs/.env` for Originality checks) |
 
 ```zsh title=".env"
 LICENSE_KEY=<your enterprise license key>
@@ -42,17 +43,17 @@ does **not**, since it doesn't recreate the container).
 
 ## How validation works
 
-The api service validates the key against ClassroomIO's license server
+The api and jobs services validate the key against ClassroomIO's license server
 (`enterprise-api.classroomio.dev`) and caches the result in memory for **one hour**.
 
 What that means operationally:
 
-- **The api container needs outbound HTTPS** to that host. In an air-gapped or egress-restricted
+- **The api container needs outbound HTTPS** to that host, and so does the jobs container when you use Originality: without it, checks are skipped. In an air-gapped or egress-restricted
   network, licensed features can't activate. Contact ClassroomIO about your environment before
   buying.
 - If a check fails (network blip, license server unreachable), licensed features switch off and
   the failure is also cached, so it can take **up to an hour** (or an api restart) after
-  connectivity returns before they come back.
+  connectivity returns before they come back. Each service keeps its own cache.
 - Everything outside the licensed feature list is unaffected by license-server reachability.
 
 ## Getting a license

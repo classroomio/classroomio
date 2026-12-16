@@ -6315,6 +6315,7 @@
         "course_certificate_issued": "Ein Zertifikat wird erworben",
         "course_submission_created": "Eine Übungseinreichung wird erstellt",
         "course_submission_status_changed": "Der Status einer Einreichung ändert sich, z. B. bei der Bewertung",
+        "course_submission_originality_completed": "Eine Originalitätsprüfung einer Einreichung ist abgeschlossen",
         "lesson_completion_updated": "Eine Lektion wird als abgeschlossen markiert oder zurückgesetzt",
         "exercise_completion_updated": "Eine Übung wird abgeschlossen oder zurückgesetzt",
         "compliance_record_status_changed": "Der Compliance-Status eines Studenten ändert sich",

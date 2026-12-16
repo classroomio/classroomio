@@ -8,6 +8,7 @@ export * from './payment-status';
 export * from './utils';
 export * from './token-packs';
 export * from './early-adopter-offer';
+export * from './integrity';
 
 import PLANS from './data';
 

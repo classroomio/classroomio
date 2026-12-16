@@ -167,6 +167,17 @@ const inputs: Record<TWebhookEventType, Record<string, unknown>> = {
     previousGradingState: 'awaiting_manual',
     actorProfileId: ids.actor
   },
+  'course.submission.originality_completed': {
+    ...submissionInput,
+    statusId: 1,
+    gradingState: 'awaiting_manual',
+    total: 0,
+    checkId: ids.record,
+    originalityStatus: 'completed',
+    similarityPercent: 42.5,
+    flagCount: 2,
+    trigger: 'submission'
+  },
   'lesson.completion.updated': { courseId: ids.course, lessonId: ids.lesson, profileId: ids.profile, isComplete: true },
   'exercise.completion.updated': {
     courseId: ids.course,

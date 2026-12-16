@@ -15,6 +15,8 @@ export type AuthSession = {
     orgRoles: Record<string, number>;
     /** Asset an encoder job token authorizes, set by `encoderJobMiddleware`. */
     encoderAssetId: string | undefined;
+    /** Check and run an integrity engine job token authorizes, set by `integrityJobMiddleware`. */
+    integrityJob: { checkId: string; runId: string } | undefined;
     /** Launch a SCORM run-time token authorizes, set by `verifyRuntimeLaunchToken`. */
     runtimeClaims: ActivityLaunchClaims | undefined;
     session: typeof auth.$Infer.Session.session | null;

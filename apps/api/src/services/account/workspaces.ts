@@ -14,6 +14,7 @@ import type { TOrganization } from '@cio/db/types';
 import { checkSiteNameExists } from '@cio/db/queries/organization';
 import { captureOrganizationCreated } from '@api/services/product-events';
 import { capturePlanLimitReached } from '@cio/core/services/posthog';
+import { enqueueIntegrityEngineTenantPurge } from '@cio/jobs';
 
 export type AccountWorkspace = TOrganization & {
   isPrimary: boolean;
@@ -123,6 +124,10 @@ export async function deleteWorkspaceFromAccount(activeOrgId: string, targetWork
     }
     throw new AppError('Workspace not found', ErrorCodes.WORKSPACE_NOT_FOUND, 404);
   }
+
+  void enqueueIntegrityEngineTenantPurge({ organizationId: targetWorkspaceId }).catch((error) => {
+    console.error('Failed to queue originality tenant purge:', error);
+  });
 }
 
 export async function getWorkspaceLimits(activeOrgId: string) {

@@ -170,7 +170,11 @@ GOOGLE_CLIENT_ID=           # Google OAuth sign-in
 GOOGLE_CLIENT_SECRET=
 OPENAI_API_KEY=             # transcription + AI course generation
 UNSPLASH_API_KEY=           # Unsplash image search
-LICENSE_KEY=                # enterprise features (SSO, token auth, no-tracking, SCORM)
+LICENSE_KEY=                # enterprise features (SSO, token auth, no-tracking, SCORM, Originality)
+INTEGRITY_ENGINE_URL=       # Originality check service URL (Enterprise)
+INTEGRITY_ENGINE_KEY=       # Originality check service API key
+INTEGRITY_CALLBACK_SECRET=  # signs the tokens the check service returns results with
+INTEGRITY_CALLBACK_API_URL= # public URL of the api service the check service sends results to
 CIO_DEPLOYMENT_METHOD=coolify  # reported in the anonymous usage ping
 CIO_TELEMETRY_DISABLED=     # true turns off the anonymous usage ping
 SCORM_CONTENT_ORIGIN=       # SCORM content hostname, e.g. https://content.yourdomain.com (needs one DNS record)
@@ -227,7 +231,9 @@ won't work correctly without them. Set them all.
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google OAuth sign-in. |
 | `OPENAI_API_KEY` | Uploaded-video transcription (API and jobs worker) + AI course generation. |
 | `UNSPLASH_API_KEY` | Unsplash image search. |
-| `LICENSE_KEY` | Enterprise features — SSO, token auth, no-tracking, and SCORM require a license ([book a call](http://cal.com/classroomio/enterprise)). |
+| `LICENSE_KEY` | Enterprise features — SSO, token auth, no-tracking, SCORM, and Originality require a license ([book a call](http://cal.com/classroomio/enterprise)). |
+| `INTEGRITY_ENGINE_URL` / `INTEGRITY_ENGINE_KEY` / `INTEGRITY_CALLBACK_SECRET` | Originality checks (Enterprise). The compose file passes them to `api` and `jobs`; without all three, no checks run. See [Originality checks](/self-hosted/configuration/integrations#originality-checks-enterprise). |
+| `INTEGRITY_CALLBACK_API_URL` | **Required for Originality.** Public URL of the `api` service that the Originality check service sends results to. Give the `api` service its own domain, as for `HTML_CONTENT_ORIGIN`; the dashboard domain in `PUBLIC_SERVER_URL` does not forward these results, so checks fail with `callback_url_missing` when this is unset. |
 | `SCORM_CONTENT_ORIGIN` | SCORM content hostname, e.g. `https://content.yourdomain.com`. Needs one DNS record routed to the `api` service. Without it, SCORM stays off. See [SCORM packages](/self-hosted/scorm). |
 | `ACTIVITY_SIGNING_SECRET` | HMAC secret signing SCORM launch and content tokens. Generate with `openssl rand -hex 32`. |
 | `OBJECT_STORAGE_BUCKET_SCORM` | Private bucket for SCORM package files. Default `scorm`. |

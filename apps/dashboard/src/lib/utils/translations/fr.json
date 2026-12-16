@@ -6315,6 +6315,7 @@
         "course_certificate_issued": "Un certificat est obtenu",
         "course_submission_created": "Une soumission d'exercice est créée",
         "course_submission_status_changed": "Le statut d'une soumission change, par exemple lorsqu'elle est notée",
+        "course_submission_originality_completed": "Une vérification d'originalité d'une soumission se termine",
         "lesson_completion_updated": "Une leçon est marquée comme terminée ou réinitialisée",
         "exercise_completion_updated": "Un exercice est terminé ou réinitialisé",
         "compliance_record_status_changed": "Le statut de conformité d'un étudiant change",

@@ -94,6 +94,7 @@ import { apiKeyMiddleware } from '@api/middlewares/api-key';
 import { authOrAutomationKeyMiddleware } from '@api/middlewares/auth-or-automation-key';
 import { automationRouter } from '@api/routes/organization/automation';
 import { webhooksRouter } from '@api/routes/organization/webhooks';
+import { organizationOriginalityRouter } from '@api/routes/organization/originality';
 import {
   claimEarlyAdopterPlan,
   recordEarlyAdopterSubscriptionEvent
@@ -1226,6 +1227,7 @@ export const organizationRouter = new Hono()
   )
   .route('/automation', automationRouter)
   .route('/webhooks', webhooksRouter)
+  .route('/originality', organizationOriginalityRouter)
   .route('/email-templates', studentEmailTemplatesRouter)
   .route('/search', searchRouter)
   .route('/tags', tagsRouter)

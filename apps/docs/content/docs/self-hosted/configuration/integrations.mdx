@@ -50,6 +50,23 @@ These variables configure first-party OAuth clients, the role the Zapier client 
 | `ZAPIER_OAUTH_REDIRECT_URIS` | Redirect URIs from the Zapier developer platform, comma-separated — required before running the registration script |
 | `OAUTH_TRUSTED_CLIENT_IDS` | Comma-separated client IDs treated as first-party OAuth clients; they cannot be edited through the client management endpoints |
 
+## Originality checks (Enterprise)
+
+Originality compares exercise submissions with other submissions in the same organization. It needs
+an Enterprise license that includes Originality and access to the Originality check service. Set
+these on both the **API** and **jobs** services: the API queues checks and receives results, and
+the jobs worker sends submissions for checking, re-sends checks left waiting, and removes the copies of
+deleted submissions from the check service every 15 minutes. Without `INTEGRITY_ENGINE_URL`,
+`INTEGRITY_ENGINE_KEY` and `INTEGRITY_CALLBACK_SECRET`, no checks run and deleted submissions are not
+removed from the check service until they are set.
+
+| Variable | Description |
+|----------|-------------|
+| `INTEGRITY_ENGINE_URL` | Base URL of the Originality check service. Use `https://` unless the service runs on your private network, since requests carry the API key and submission text |
+| `INTEGRITY_ENGINE_KEY` | API key for the Originality check service |
+| `INTEGRITY_CALLBACK_SECRET` | Secret that signs the tokens the check service uses to return results. Each token is tied to one check and expires after 24 hours |
+| `INTEGRITY_CALLBACK_API_URL` | Public URL of the API service that the check service sends results to. Required: `PUBLIC_SERVER_URL` is usually the dashboard, which does not forward these results, so checks fail with `callback_url_missing` without it |
+
 ## Branding & routing
 
 | Variable | Description |

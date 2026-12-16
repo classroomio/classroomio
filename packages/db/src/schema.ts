@@ -25,6 +25,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import type { AnswerData } from '@cio/question-types';
+import type { TIntegrityDocumentResult, TIntegrityFlags, TIntegritySpan } from '@cio/utils/validation/integrity';
 import type { CertificateTemplateId } from '@cio/certificates';
 import type { THeroVideo } from '@cio/utils/validation/media';
 import { COURSE_FORMAT_VALUES } from '@cio/utils/constants/course-format';
@@ -5850,5 +5851,244 @@ export const scormSessionEvent = pgTable(
     }).onDelete('cascade'),
     index('idx_scorm_session_event_sco_attempt_created').on(table.scoAttemptId, table.createdAt),
     index('idx_scorm_session_event_created_at').on(table.createdAt)
+  ]
+);
+
+export const integrityOrgSettings = pgTable(
+  'integrity_org_settings',
+  {
+    orgId: uuid('org_id').primaryKey().notNull(),
+    enabled: boolean().default(false).notNull(),
+    defaultOn: boolean('default_on').default(true).notNull(),
+    studentVisibility: varchar('student_visibility', { length: 20 }).default('hidden').notNull(),
+    corpusScope: varchar('corpus_scope', { length: 20 }).default('exercise_lineage').notNull(),
+    indexSubmissions: boolean('index_submissions').default(true).notNull(),
+    retentionMonths: integer('retention_months').default(36).notNull(),
+    minMatchWords: integer('min_match_words').default(8).notNull(),
+    excludeQuotes: boolean('exclude_quotes').default(true).notNull(),
+    excludeBibliography: boolean('exclude_bibliography').default(true).notNull(),
+    webSourcesEnabled: boolean('web_sources_enabled').default(false).notNull(),
+    aiIndicatorEnabled: boolean('ai_indicator_enabled').default(false).notNull(),
+    processEvidenceEnabled: boolean('process_evidence_enabled').default(false).notNull(),
+    updatedBy: uuid('updated_by'),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.orgId],
+      foreignColumns: [organization.id],
+      name: 'integrity_org_settings_org_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.updatedBy],
+      foreignColumns: [profile.id],
+      name: 'integrity_org_settings_updated_by_fkey'
+    }).onDelete('set null')
+  ]
+);
+
+export const integrityExerciseSettings = pgTable(
+  'integrity_exercise_settings',
+  {
+    exerciseId: uuid('exercise_id').primaryKey().notNull(),
+    enabled: boolean(),
+    studentVisibility: varchar('student_visibility', { length: 20 }),
+    indexSubmissions: boolean('index_submissions'),
+    referenceText: text('reference_text'),
+    draftChecksEnabled: boolean('draft_checks_enabled').default(false).notNull(),
+    lastRecheckAt: timestamp('last_recheck_at', { withTimezone: true, mode: 'string' }),
+    dueRecheckedFor: timestamp('due_rechecked_for', { mode: 'string' }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.exerciseId],
+      foreignColumns: [exercise.id],
+      name: 'integrity_exercise_settings_exercise_id_fkey'
+    }).onDelete('cascade')
+  ]
+);
+
+export const integrityExerciseLineage = pgTable(
+  'integrity_exercise_lineage',
+  {
+    exerciseId: uuid('exercise_id').primaryKey().notNull(),
+    rootExerciseId: uuid('root_exercise_id').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.exerciseId],
+      foreignColumns: [exercise.id],
+      name: 'integrity_exercise_lineage_exercise_id_fkey'
+    }).onDelete('cascade')
+  ]
+);
+
+export const integrityEngineRemoval = pgTable('integrity_engine_removal', {
+  documentId: uuid('document_id').primaryKey().notNull(),
+  orgId: uuid('org_id').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+});
+
+export const integrityDocument = pgTable(
+  'integrity_document',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    orgId: uuid('org_id').notNull(),
+    submissionId: uuid('submission_id').notNull(),
+    questionId: bigint('question_id', { mode: 'number' }).notNull(),
+    sourceKind: varchar('source_kind', { length: 10 }).notNull(),
+    text: text().notNull(),
+    wordCount: integer('word_count').notNull(),
+    language: varchar({ length: 16 }),
+    contentHash: varchar('content_hash', { length: 64 }).notNull(),
+    indexed: boolean().default(true).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.orgId],
+      foreignColumns: [organization.id],
+      name: 'integrity_document_org_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.submissionId],
+      foreignColumns: [submission.id],
+      name: 'integrity_document_submission_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.questionId],
+      foreignColumns: [question.id],
+      name: 'integrity_document_question_id_fkey'
+    }).onDelete('cascade'),
+    unique('integrity_document_submission_question_kind_key').on(
+      table.submissionId,
+      table.questionId,
+      table.sourceKind
+    ),
+    index('idx_integrity_document_org_created').on(table.orgId, table.createdAt)
+  ]
+);
+
+export const integrityCheck = pgTable(
+  'integrity_check',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    orgId: uuid('org_id').notNull(),
+    courseId: uuid('course_id').notNull(),
+    exerciseId: uuid('exercise_id').notNull(),
+    submissionId: uuid('submission_id').notNull(),
+    status: varchar({ length: 20 }).default('queued').notNull(),
+    trigger: varchar({ length: 20 }).default('submission').notNull(),
+    runId: uuid('run_id'),
+    skipReason: varchar('skip_reason', { length: 40 }),
+    errorCode: varchar('error_code', { length: 64 }),
+    similarityPercent: doublePrecision('similarity_percent'),
+    paraphrasePercent: doublePrecision('paraphrase_percent'),
+    aiIndicator: jsonb('ai_indicator'),
+    flags: jsonb().$type<TIntegrityFlags | null>(),
+    documentResults: jsonb('document_results').$type<TIntegrityDocumentResult[] | null>(),
+    engineVersion: varchar('engine_version', { length: 64 }),
+    costUnits: integer('cost_units').default(0).notNull(),
+    requestedBy: uuid('requested_by'),
+    reviewStatus: varchar('review_status', { length: 20 }).default('unreviewed').notNull(),
+    reviewNote: text('review_note'),
+    reviewedBy: uuid('reviewed_by'),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true, mode: 'string' }),
+    queuedAt: timestamp('queued_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    startedAt: timestamp('started_at', { withTimezone: true, mode: 'string' }),
+    completedAt: timestamp('completed_at', { withTimezone: true, mode: 'string' }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.orgId],
+      foreignColumns: [organization.id],
+      name: 'integrity_check_org_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.courseId],
+      foreignColumns: [course.id],
+      name: 'integrity_check_course_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.exerciseId],
+      foreignColumns: [exercise.id],
+      name: 'integrity_check_exercise_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.submissionId],
+      foreignColumns: [submission.id],
+      name: 'integrity_check_submission_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.requestedBy],
+      foreignColumns: [profile.id],
+      name: 'integrity_check_requested_by_fkey'
+    }).onDelete('set null'),
+    foreignKey({
+      columns: [table.reviewedBy],
+      foreignColumns: [profile.id],
+      name: 'integrity_check_reviewed_by_fkey'
+    }).onDelete('set null'),
+    unique('integrity_check_submission_id_key').on(table.submissionId),
+    index('idx_integrity_check_exercise_id').on(table.exerciseId),
+    index('idx_integrity_check_org_status').on(table.orgId, table.status)
+  ]
+);
+
+export const integrityMatch = pgTable(
+  'integrity_match',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    checkId: uuid('check_id').notNull(),
+    orgId: uuid('org_id').notNull(),
+    documentId: uuid('document_id').notNull(),
+    sourceKind: varchar('source_kind', { length: 20 }).notNull(),
+    sourceDocumentId: uuid('source_document_id'),
+    sourceUrl: text('source_url'),
+    sourceTitle: text('source_title'),
+    matchType: varchar('match_type', { length: 20 }).notNull(),
+    matchedWords: integer('matched_words').notNull(),
+    spans: jsonb().$type<TIntegritySpan[]>().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.checkId],
+      foreignColumns: [integrityCheck.id],
+      name: 'integrity_match_check_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.orgId],
+      foreignColumns: [organization.id],
+      name: 'integrity_match_org_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.documentId],
+      foreignColumns: [integrityDocument.id],
+      name: 'integrity_match_document_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.sourceDocumentId],
+      foreignColumns: [integrityDocument.id],
+      name: 'integrity_match_source_document_id_fkey'
+    }).onDelete('set null'),
+    index('idx_integrity_match_check_id').on(table.checkId),
+    index('idx_integrity_match_source_document_id').on(table.sourceDocumentId)
   ]
 );

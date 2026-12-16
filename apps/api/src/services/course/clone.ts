@@ -33,6 +33,7 @@ import {
 
 import { ROLE } from '@cio/utils/constants';
 import { copyLessonBlocks } from '@cio/core/services/block/copy';
+import { linkIntegrityExerciseCopies } from '@db/queries/integrity';
 import { listBlockMedia } from '@cio/utils/validation/block';
 import { listBlockRowsForLessons } from '@db/queries/block/placement';
 import type { TActivityKind } from '@cio/utils/constants/activity';
@@ -496,6 +497,12 @@ async function cloneCourseWithClient(
     const created = newExercises[index];
     if (created) exerciseMap.set(exercise.id, created.id);
   });
+
+  const exerciseLineageCopies = [...exerciseMap].map(([sourceExerciseId, exerciseId]) => ({
+    sourceExerciseId,
+    exerciseId
+  }));
+  await linkIntegrityExerciseCopies(exerciseLineageCopies, tx);
 
   const exerciseSectionMap = new Map<string, string>();
   if (oldExerciseSections.length > 0) {
