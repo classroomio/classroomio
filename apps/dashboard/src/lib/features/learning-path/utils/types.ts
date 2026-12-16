@@ -187,6 +187,19 @@ export type PathInviteLink = GetPathInviteLinkSuccess['data'];
 export type CreateLearningPathInput = Omit<TCreateLearningPath, 'organizationId'> & { organizationId?: string };
 export type UpdateLearningPathInput = TUpdateLearningPath;
 
+/** Values the path Settings form edits, in the shape the form holds them. */
+export type PathSettingsFields = {
+  name: string;
+  description: string;
+  coverImage: string;
+  welcomeEmailMessage: string;
+  slug: string;
+  selfEnrollment: boolean;
+  sequentialUnlock: boolean;
+  isPublished: boolean;
+  isPrivate: boolean;
+};
+
 // UI & Filter Types
 /** View mode for `/paths/[publicId]`: staff builder vs learner hub (`loading` while the org role resolves). */
 export type PathViewMode = 'loading' | 'staff' | 'learner';

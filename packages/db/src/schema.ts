@@ -3069,6 +3069,9 @@ export const organization = pgTable(
         auth?: {
           backgroundImage: string;
         };
+        catalog?: {
+          hideFreePrice: boolean;
+        };
       }>()
       .notNull(),
     isRestricted: boolean('is_restricted').default(false).notNull(),
