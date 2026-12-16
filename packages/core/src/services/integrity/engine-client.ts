@@ -40,11 +40,11 @@ export function isIntegrityEngineConfigured(): boolean {
 }
 
 /**
- * The URL the engine posts results to. Null when neither `INTEGRITY_CALLBACK_API_URL` nor
- * `PUBLIC_SERVER_URL` is set.
+ * The URL the engine posts results to, on the API origin in `INTEGRITY_CALLBACK_API_URL`. Null when it is
+ * not set: `PUBLIC_SERVER_URL` is often the dashboard, which does not forward the callback route.
  */
 export function getIntegrityCallbackUrl(): string | null {
-  const origin = (process.env.INTEGRITY_CALLBACK_API_URL || process.env.PUBLIC_SERVER_URL || '').trim();
+  const origin = (process.env.INTEGRITY_CALLBACK_API_URL ?? '').trim();
   if (!origin) return null;
 
   return `${origin.replace(/\/+$/, '')}${CALLBACK_PATH}`;

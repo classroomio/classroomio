@@ -1,6 +1,7 @@
 import { canAccessCourseSubmissions } from '@cio/db/queries/group';
 import {
   getIntegrityCheckBySubmissionId,
+  getIntegrityCheckResultBySubmissionId,
   getIntegrityExerciseSettings,
   getIntegrityMatch,
   getIntegrityOrgSettings,
@@ -125,23 +126,20 @@ export async function getSubmissionOriginalityReport(courseId: string, submissio
   await requireCourseSubmission(courseId, submissionId);
   const orgId = await requireCourseOrgId(courseId);
 
-  const [check, entitlement] = await Promise.all([
-    getIntegrityCheckBySubmissionId(submissionId),
+  const [result, entitlement] = await Promise.all([
+    getIntegrityCheckResultBySubmissionId(submissionId),
     getIntegrityEntitlement(orgId)
   ]);
 
   const traces = await listIntegrityWritingTracesBySubmission(orgId, submissionId);
 
-  if (!check || check.orgId !== orgId) {
+  if (!result || result.check.orgId !== orgId) {
     const writingTraces = buildWritingTraceReports(traces, [], []);
 
     return { entitlement, check: null, documents: [], matches: [], writingTraces };
   }
 
-  const [documents, matches] = await Promise.all([
-    listIntegrityDocumentsBySubmission(submissionId),
-    listIntegrityMatchesByCheck(check.id)
-  ]);
+  const { check, documents, matches } = result;
   const writingTraces = buildWritingTraceReports(traces, documents, matches);
   const resultByDocumentId = new Map((check.documentResults ?? []).map((result) => [result.documentId, result]));
   const sourceIds = [...new Set(matches.flatMap((match) => (match.sourceDocumentId ? [match.sourceDocumentId] : [])))];
