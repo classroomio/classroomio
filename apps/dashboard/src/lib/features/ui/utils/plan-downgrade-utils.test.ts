@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PLAN, PLAN_FEATURE } from '@cio/utils/plans';
 
-import { getFreeDowngradePath, getPlanDowngradeImpact, isPlanDowngrade } from './plan-downgrade-utils';
+import { getDowngradePath, getPlanDowngradeImpact, isPlanDowngrade } from './plan-downgrade-utils';
 
 const GIGABYTE = 1024 ** 3;
 
@@ -28,6 +28,7 @@ describe('getPlanDowngradeImpact', () => {
       students: { used: 1200, limit: 1000 },
       teamMembers: { used: 4, limit: 5 },
       courses: { used: 12, limit: null },
+      templates: { used: 2, limit: 25 },
       academies: { used: 2, limit: 3 },
       storageBytes: { used: 2 * GIGABYTE, limit: 500 * GIGABYTE }
     });
@@ -36,6 +37,7 @@ describe('getPlanDowngradeImpact', () => {
       'students',
       'teamMembers',
       'courses',
+      'templates',
       'academies',
       'storageBytes'
     ]);
@@ -73,30 +75,39 @@ describe('getPlanDowngradeImpact', () => {
   });
 });
 
-describe('getFreeDowngradePath', () => {
+describe('getDowngradePath', () => {
   const admin = { isAdmin: true, isSecondaryWorkspace: false };
 
   it('sends a Polar subscription to the billing portal', () => {
+    expect(getDowngradePath({ ...admin, currentPlanName: PLAN.SCALE, provider: 'polar', customerId: 'cus_1' })).toBe(
+      'portal'
+    );
+  });
+
+  it('sends a plan granted by hand to the billing portal when the org bought an add-on', () => {
+    expect(getDowngradePath({ ...admin, currentPlanName: PLAN.GROWTH, provider: null, customerId: 'cus_2' })).toBe(
+      'portal'
+    );
     expect(
-      getFreeDowngradePath({ ...admin, currentPlanName: PLAN.GROWTH, provider: 'polar', subscriptionId: 'sub_1' })
+      getDowngradePath({ ...admin, currentPlanName: PLAN.ENTERPRISE, provider: 'manual', customerId: 'cus_3' })
     ).toBe('portal');
   });
 
-  it('sends a manually granted plan to support', () => {
-    expect(getFreeDowngradePath({ ...admin, currentPlanName: PLAN.GROWTH, provider: null, subscriptionId: null })).toBe(
+  it('sends an org with no Polar customer to support', () => {
+    expect(getDowngradePath({ ...admin, currentPlanName: PLAN.GROWTH, provider: null, customerId: null })).toBe(
       'contact_support'
     );
-    expect(
-      getFreeDowngradePath({ ...admin, currentPlanName: PLAN.STARTER, provider: 'polar', subscriptionId: null })
-    ).toBe('contact_support');
+    expect(getDowngradePath({ ...admin, currentPlanName: PLAN.STARTER, provider: 'lmz', customerId: 'lmz_1' })).toBe(
+      'contact_support'
+    );
   });
 
   it('offers nothing on Free, to non-admins or in an additional organization', () => {
-    const paid = { currentPlanName: PLAN.GROWTH, provider: 'polar', subscriptionId: 'sub_1' };
+    const paid = { currentPlanName: PLAN.GROWTH, provider: 'polar', customerId: 'cus_1' };
 
-    expect(getFreeDowngradePath({ ...admin, ...paid, currentPlanName: PLAN.BASIC })).toBe('none');
-    expect(getFreeDowngradePath({ ...admin, ...paid, currentPlanName: null })).toBe('none');
-    expect(getFreeDowngradePath({ ...paid, isAdmin: false, isSecondaryWorkspace: false })).toBe('none');
-    expect(getFreeDowngradePath({ ...paid, isAdmin: true, isSecondaryWorkspace: true })).toBe('none');
+    expect(getDowngradePath({ ...admin, ...paid, currentPlanName: PLAN.BASIC })).toBe('none');
+    expect(getDowngradePath({ ...admin, ...paid, currentPlanName: null })).toBe('none');
+    expect(getDowngradePath({ ...paid, isAdmin: false, isSecondaryWorkspace: false })).toBe('none');
+    expect(getDowngradePath({ ...paid, isAdmin: true, isSecondaryWorkspace: true })).toBe('none');
   });
 });

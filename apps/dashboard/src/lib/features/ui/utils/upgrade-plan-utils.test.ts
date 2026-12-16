@@ -69,15 +69,15 @@ describe('getUpgradePlanAction', () => {
     });
   });
 
-  describe('on a plan granted by hand, without a Polar subscription', () => {
+  describe('lower plans', () => {
     const starter = { CTA: { IS_DISABLED: false, PRODUCT_ID: 'starter-m', PRODUCT_ID_YEARLY: 'starter-y' } };
     const scale = { CTA: { IS_DISABLED: false, PRODUCT_ID: 'scale-m', PRODUCT_ID_YEARLY: 'scale-y' } };
     const manualGrowthOrg: UpgradeOrgContext = { ...freeOrg, currentPlanName: 'GROWTH' };
     const manualEnterpriseOrg: UpgradeOrgContext = { ...freeOrg, currentPlanName: 'ENTERPRISE' };
 
-    it('offers a lower plan as a downgrade through support, not a checkout', () => {
+    it('offers a lower plan on a plan granted by hand as a downgrade, not a checkout', () => {
       expect(getUpgradePlanAction('STARTER', starter, 'monthly', manualGrowthOrg)).toEqual({
-        kind: 'downgrade_support'
+        kind: 'downgrade'
       });
     });
 
@@ -88,15 +88,15 @@ describe('getUpgradePlanAction', () => {
       });
     });
 
-    it('offers every lower plan on Enterprise as a downgrade through support', () => {
+    it('offers every lower plan on Enterprise as a downgrade', () => {
       expect(getUpgradePlanAction('STARTER', starter, 'monthly', manualEnterpriseOrg)).toEqual({
-        kind: 'downgrade_support'
+        kind: 'downgrade'
       });
       expect(getUpgradePlanAction('GROWTH', growth, 'monthly', manualEnterpriseOrg)).toEqual({
-        kind: 'downgrade_support'
+        kind: 'downgrade'
       });
       expect(getUpgradePlanAction('SCALE', scale, 'monthly', manualEnterpriseOrg)).toEqual({
-        kind: 'downgrade_support'
+        kind: 'downgrade'
       });
     });
 
@@ -109,12 +109,13 @@ describe('getUpgradePlanAction', () => {
       ).toEqual({ kind: 'unavailable' });
     });
 
-    it('keeps the Polar subscription change for Polar-billed orgs', () => {
+    it('offers a lower plan on a Polar subscription as a downgrade, not an in-app plan change', () => {
       const polarGrowthOrg: UpgradeOrgContext = { ...manualGrowthOrg, hasPolarSubscription: true };
 
-      expect(getUpgradePlanAction('STARTER', starter, 'monthly', polarGrowthOrg)).toEqual({
+      expect(getUpgradePlanAction('STARTER', starter, 'monthly', polarGrowthOrg)).toEqual({ kind: 'downgrade' });
+      expect(getUpgradePlanAction('SCALE', scale, 'monthly', polarGrowthOrg)).toEqual({
         kind: 'change',
-        productId: 'starter-m'
+        productId: 'scale-m'
       });
     });
   });

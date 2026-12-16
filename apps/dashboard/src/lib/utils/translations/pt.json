@@ -4543,6 +4543,7 @@
           "students": "Alunos",
           "team_members": "Membros da equipe",
           "courses": "Cursos",
+          "templates": "Modelos de curso",
           "organizations": "Organizações",
           "storage": "Armazenamento"
         },
@@ -4571,10 +4572,10 @@
         "organization_lock": "Se a conta ainda tiver mais organizações do que o {plan} permite, contando complementos e extras concedidos, uma verificação diária dá às organizações adicionais mais recentes uma data daqui a 14 dias; uma organização que já tem uma data a mantém. Nessa data, os alunos delas perdem o acesso; administradores e tutores mantêm o acesso. Volte ao limite pelo menos um dia antes da data, porque é a próxima verificação diária que a remove.",
         "features_off": "Os recursos que o {plan} não inclui ficam bloqueados quando o plano muda, então você não pode ativá-los nem alterar as configurações deles.",
         "addons_note": "Os limites mostrados são os incluídos no {plan}. Complementos ativos e extras concedidos podem aumentá-los, mas extras concedidos sem data de término só valem em um plano pago.",
-        "portal_note": "Cancele a sua assinatura no portal de cobrança, que abre em uma nova aba. Você mantém o {current} até o cancelamento entrar em vigor e depois a conta passa para o Free.",
-        "support_note": "O seu plano foi configurado manualmente, por isso não tem portal de cobrança. Entre em contato com o suporte da ClassroomIO para fazer o downgrade.",
+        "portal_note": "Cancele sua assinatura no portal de cobrança, que abre em uma nova aba. Você mantém o {current} até o cancelamento entrar em vigor, depois a conta passa para o Free. Cada complemento, como armazenamento extra ou uma organização extra, é uma assinatura separada: cancele-o também no portal, ou ele continuará sendo cobrado.",
+        "portal_note_plan": "Faça a mudança para o {plan} no portal de cobrança, que abre em uma nova aba. Você mantém o {current} até a mudança entrar em vigor. Cada complemento, como armazenamento extra ou uma organização extra, é uma assinatura separada e continua sendo cobrado até você cancelá-lo no portal.",
+        "support_note": "Seu plano é gerenciado pela ClassroomIO, por isso não tem portal de cobrança. Envie um e-mail ao suporte da ClassroomIO para mudar para o {plan}.",
         "cancel": "Manter {current}",
-        "confirm_change": "Mudar para {plan}",
         "confirm_portal": "Abrir portal de cobrança",
         "confirm_support": "Falar com o suporte"
       }

@@ -4543,6 +4543,7 @@
           "students": "Kursister",
           "team_members": "Teammedlemmer",
           "courses": "Kurser",
+          "templates": "Kursusskabeloner",
           "organizations": "Organisationer",
           "storage": "Lagerplads"
         },
@@ -4571,10 +4572,10 @@
         "organization_lock": "Hvis kontoen stadig har flere organisationer, end {plan} tillader, når tilføjelser og tildelte ekstra er talt med, giver en daglig kontrol de nyeste ekstra organisationer en dato 14 dage frem; en organisation, der allerede har en dato, beholder den. På den dato mister deres kursister adgangen; administratorer og undervisere beholder den. Kom inden for grænsen mindst en dag før datoen, for det er den næste daglige kontrol, der fjerner den.",
         "features_off": "Funktioner, som {plan} ikke indeholder, bliver låst, når planen skifter, så du ikke kan slå dem til eller ændre deres indstillinger.",
         "addons_note": "De viste grænser er det, {plan} indeholder. Aktive tilføjelser og tildelte ekstra kan øge dem, men tildelte ekstra uden slutdato gælder kun på en betalt plan.",
-        "portal_note": "Opsig dit abonnement i faktureringsportalen, som åbner i en ny fane. Du beholder {current}, indtil opsigelsen træder i kraft, og derefter skifter kontoen til Free.",
-        "support_note": "Din plan blev oprettet manuelt, så den har ingen faktureringsportal. Kontakt ClassroomIO-support for at nedgradere.",
+        "portal_note": "Opsig dit abonnement i faktureringsportalen, som åbner i en ny fane. Du beholder {current}, indtil opsigelsen træder i kraft, og derefter skifter kontoen til Free. Hvert tilføjelsesprodukt, fx ekstra lagerplads eller en ekstra organisation, er et separat abonnement: Opsig det også i portalen, ellers bliver det ved med at blive faktureret.",
+        "portal_note_plan": "Foretag skiftet til {plan} i faktureringsportalen, som åbner i en ny fane. Du beholder {current}, indtil ændringen træder i kraft. Hvert tilføjelsesprodukt, fx ekstra lagerplads eller en ekstra organisation, er et separat abonnement og bliver faktureret, indtil du opsiger det i portalen.",
+        "support_note": "Din plan administreres af ClassroomIO, så den har ingen faktureringsportal. Skriv til ClassroomIO-support for at skifte til {plan}.",
         "cancel": "Behold {current}",
-        "confirm_change": "Skift til {plan}",
         "confirm_portal": "Åbn faktureringsportal",
         "confirm_support": "Kontakt support"
       }

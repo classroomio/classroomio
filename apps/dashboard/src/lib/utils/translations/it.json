@@ -1983,6 +1983,7 @@
           "students": "Studenti",
           "team_members": "Membri del team",
           "courses": "Corsi",
+          "templates": "Modelli di corso",
           "organizations": "Organizzazioni",
           "storage": "Spazio di archiviazione"
         },
@@ -2011,10 +2012,10 @@
         "organization_lock": "Se l'account ha ancora più organizzazioni di quante ne consenta {plan} contando componenti aggiuntivi ed extra concessi, un controllo giornaliero assegna alle organizzazioni aggiuntive più recenti una data tra 14 giorni; un'organizzazione che ha già una data la mantiene. In quella data i loro studenti perdono l'accesso; amministratori e tutor lo mantengono. Rientra nel limite almeno un giorno prima della data, perché è il controllo giornaliero successivo a rimuoverla.",
         "features_off": "Le funzionalità che {plan} non include vengono bloccate al cambio di piano, quindi non potrai attivarle né modificarne le impostazioni.",
         "addons_note": "I limiti mostrati sono quelli inclusi in {plan}. I componenti aggiuntivi attivi e gli extra concessi possono aumentarli, ma gli extra concessi senza data di fine valgono solo con un piano a pagamento.",
-        "portal_note": "Annulla l'abbonamento nel portale di fatturazione, che si apre in una nuova scheda. Mantieni {current} finché l'annullamento non diventa effettivo, poi l'account passa a Free.",
-        "support_note": "Il tuo piano è stato configurato manualmente, quindi non ha un portale di fatturazione. Contatta il supporto ClassroomIO per passare a un piano inferiore.",
+        "portal_note": "Annulla l'abbonamento nel portale di fatturazione, che si apre in una nuova scheda. Mantieni {current} finché l'annullamento non diventa effettivo, poi l'account passa a Free. Ogni componente aggiuntivo, come spazio di archiviazione o un'organizzazione in più, è un abbonamento separato: annullalo anche nel portale, altrimenti continua a essere addebitato.",
+        "portal_note_plan": "Effettua il passaggio a {plan} nel portale di fatturazione, che si apre in una nuova scheda. Mantieni {current} finché la modifica non diventa effettiva. Ogni componente aggiuntivo, come spazio di archiviazione o un'organizzazione in più, è un abbonamento separato e continua a essere addebitato finché non lo annulli nel portale.",
+        "support_note": "Il tuo piano è gestito da ClassroomIO, quindi non ha un portale di fatturazione. Scrivi al supporto ClassroomIO per passare a {plan}.",
         "cancel": "Mantieni {current}",
-        "confirm_change": "Passa a {plan}",
         "confirm_portal": "Apri il portale di fatturazione",
         "confirm_support": "Contatta il supporto"
       }

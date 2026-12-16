@@ -17,7 +17,7 @@
   import { snackbar } from '$features/ui/snackbar/store';
   import { findPrimaryManagedOrg } from '$features/org/utils/add-organization-utils';
   import PlanDowngradeDialog from '$features/ui/plan-downgrade-dialog.svelte';
-  import { getFreeDowngradePath } from '$features/ui/utils/plan-downgrade-utils';
+  import { getDowngradePath } from '$features/ui/utils/plan-downgrade-utils';
   import { buildAddonCheckoutUrl, buildPolarPortalUrl } from '../utils/billing-portal-utils';
   import {
     currentOrg,
@@ -67,10 +67,10 @@
     })
   );
   const freeDowngradePath = $derived(
-    getFreeDowngradePath({
+    getDowngradePath({
       currentPlanName: planName,
       provider: $currentOrgPlan?.provider,
-      subscriptionId: $currentOrgPlan?.subscriptionId,
+      customerId: $currentOrgPlan?.customerId,
       isAdmin: $isOrgAdmin === true,
       isSecondaryWorkspace: $isSecondaryWorkspace
     })

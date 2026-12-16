@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Button } from '@cio/ui/base/button';
   import * as Dialog from '@cio/ui/base/dialog';
-  import { PLAN_NAMES } from '@cio/utils/plans';
+  import { PLAN, PLAN_NAMES } from '@cio/utils/plans';
 
   import { t } from '$lib/utils/functions/translations';
   import { currentOrgLimits } from '$lib/utils/store/org';
@@ -11,7 +11,7 @@
     type DowngradeLimitResource
   } from './utils/plan-downgrade-utils';
 
-  type ConfirmKind = 'change' | 'portal' | 'contact_support';
+  type ConfirmKind = 'portal' | 'contact_support';
 
   interface Props {
     open: boolean;
@@ -28,19 +28,15 @@
     students: 'pricing.modal.downgrade.resource.students',
     teamMembers: 'pricing.modal.downgrade.resource.team_members',
     courses: 'pricing.modal.downgrade.resource.courses',
+    templates: 'pricing.modal.downgrade.resource.templates',
     academies: 'pricing.modal.downgrade.resource.organizations',
     storageBytes: 'pricing.modal.downgrade.resource.storage'
-  };
-
-  const CONFIRM_LABEL_KEYS: Record<ConfirmKind, string> = {
-    change: 'pricing.modal.downgrade.confirm_change',
-    portal: 'pricing.modal.downgrade.confirm_portal',
-    contact_support: 'pricing.modal.downgrade.confirm_support'
   };
 
   const impact = $derived(getPlanDowngradeImpact(currentPlanName, targetPlanName, $currentOrgLimits));
   const targetLabel = $derived(PLAN_NAMES[targetPlanName] ?? targetPlanName);
   const currentLabel = $derived(PLAN_NAMES[currentPlanName] ?? currentPlanName);
+  const isMoveToFree = $derived(targetPlanName === PLAN.BASIC);
 
   function handleOpenChange(isOpen: boolean) {
     if (!isOpen) onCancel();
@@ -105,9 +101,13 @@
       </div>
 
       {#if confirmKind === 'portal'}
-        <p>{$t('pricing.modal.downgrade.portal_note', { current: currentLabel })}</p>
-      {:else if confirmKind === 'contact_support'}
-        <p>{$t('pricing.modal.downgrade.support_note')}</p>
+        <p>
+          {isMoveToFree
+            ? $t('pricing.modal.downgrade.portal_note', { current: currentLabel })
+            : $t('pricing.modal.downgrade.portal_note_plan', { plan: targetLabel, current: currentLabel })}
+        </p>
+      {:else}
+        <p>{$t('pricing.modal.downgrade.support_note', { plan: targetLabel })}</p>
       {/if}
     </div>
 
@@ -115,13 +115,13 @@
       <Button size="sm" variant="outline" onclick={onCancel}>
         {$t('pricing.modal.downgrade.cancel', { current: currentLabel })}
       </Button>
-      {#if confirmKind === 'contact_support'}
-        <Button size="sm" href={SUPPORT_EMAIL_LINK} onclick={onConfirm}>
-          {$t(CONFIRM_LABEL_KEYS[confirmKind])}
+      {#if confirmKind === 'portal'}
+        <Button size="sm" onclick={onConfirm} testId="plan-downgrade-confirm">
+          {$t('pricing.modal.downgrade.confirm_portal')}
         </Button>
       {:else}
-        <Button size="sm" variant="destructive" onclick={onConfirm} testId="plan-downgrade-confirm">
-          {$t(CONFIRM_LABEL_KEYS[confirmKind], { plan: targetLabel })}
+        <Button size="sm" href={SUPPORT_EMAIL_LINK} onclick={onConfirm} testId="plan-downgrade-confirm">
+          {$t('pricing.modal.downgrade.confirm_support')}
         </Button>
       {/if}
     </Dialog.Footer>
