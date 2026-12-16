@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   getMediaJobById: vi.fn(),
   hasActiveMediaJobForAsset: vi.fn(),
   lockOrgMediaJobs: vi.fn(),
+  lockAssetMediaJobs: vi.fn(),
   countActiveMediaJobsForOrg: vi.fn(),
   transaction: vi.fn(),
   isRedisConfigured: vi.fn(() => false),
@@ -17,6 +18,7 @@ vi.mock('@cio/db/queries', () => ({
   getMediaJobById: mocks.getMediaJobById,
   hasActiveMediaJobForAsset: mocks.hasActiveMediaJobForAsset,
   lockOrgMediaJobs: mocks.lockOrgMediaJobs,
+  lockAssetMediaJobs: mocks.lockAssetMediaJobs,
   countActiveMediaJobsForOrg: mocks.countActiveMediaJobsForOrg
 }));
 

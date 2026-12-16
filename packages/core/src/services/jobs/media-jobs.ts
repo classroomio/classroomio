@@ -14,7 +14,7 @@ import {
   lockAssetMediaJobs,
   countActiveMediaJobsForOrg
 } from '@cio/db/queries';
-import { db } from '@cio/db/drizzle';
+import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import { getAssetById } from '@cio/db/queries/assets';
 import {
   enqueueGenerateThumbnailOnly,
@@ -34,8 +34,38 @@ export interface StartTranscriptionOnlyMediaJobInput {
 }
 
 /**
+ * Hard cap on concurrent media jobs per organization. A single bulk upload
+ * (or bulk thumbnail-regen/transcription call through the public API) must
+ * not be able to monopolize the shared worker and drown out every other
+ * organization's processing on it.
+ *
+ * Deliberately 1 for every organization today; raise this per-plan (a higher
+ * limit for paid tiers) once there's a reason to let some organizations
+ * process more than one upload at a time.
+ */
+export const MAX_CONCURRENT_MEDIA_JOBS_PER_ORG = 1;
+
+/**
+ * Throws `ORG_MEDIA_JOB_LIMIT_REACHED` when the organization already has
+ * `MAX_CONCURRENT_MEDIA_JOBS_PER_ORG` active media jobs. The caller must
+ * already hold `lockOrgMediaJobs(organizationId, tx)` in the same
+ * transaction so the count-then-create is race-free.
+ */
+async function assertOrgMediaJobCapacity(organizationId: string, tx: DbOrTxClient): Promise<void> {
+  const activeOrgJobs = await countActiveMediaJobsForOrg(organizationId, { dbClient: tx });
+  if (activeOrgJobs >= MAX_CONCURRENT_MEDIA_JOBS_PER_ORG) {
+    throw new AppError(
+      `Organization already has ${activeOrgJobs} media jobs in progress (limit ${MAX_CONCURRENT_MEDIA_JOBS_PER_ORG})`,
+      ErrorCodes.ORG_MEDIA_JOB_LIMIT_REACHED,
+      429
+    );
+  }
+}
+
+/**
  * Manual transcription: new `media_job` + extract-audio → transcribe-audio only.
- * Requires OpenAI key, upload video asset, and no other active media_job for the asset.
+ * Requires OpenAI key, upload video asset, no other active media_job for the
+ * asset, and the organization to be under its concurrent media-job cap.
  */
 export async function startTranscriptionOnlyMediaJob(input: StartTranscriptionOnlyMediaJobInput): Promise<TMediaJob> {
   if (!process.env.OPENAI_API_KEY) {
@@ -56,19 +86,29 @@ export async function startTranscriptionOnlyMediaJob(input: StartTranscriptionOn
     throw new AppError('Asset cannot be transcribed', ErrorCodes.ASSET_NOT_TRANSCRIBABLE, 400);
   }
 
-  const hasActive = await hasActiveMediaJobForAsset(input.assetId, input.organizationId);
-  if (hasActive) {
-    throw new AppError('A media job is already running for this asset', ErrorCodes.CONFLICT, 409);
-  }
+  const job = await db.transaction(async (tx) => {
+    await lockOrgMediaJobs(input.organizationId, tx);
+    await assertOrgMediaJobCapacity(input.organizationId, tx);
 
-  const job = await createMediaJob({
-    organizationId: input.organizationId,
-    assetId: input.assetId,
-    triggeredByProfileId: input.triggeredByProfileId,
-    status: 'queued',
-    stage: 'transcribing',
-    progressPercent: 0,
-    jobIds: { 'transcribe-audio': '' }
+    await lockAssetMediaJobs(input.assetId, tx);
+
+    const hasActive = await hasActiveMediaJobForAsset(input.assetId, input.organizationId, { dbClient: tx });
+    if (hasActive) {
+      throw new AppError('A media job is already running for this asset', ErrorCodes.CONFLICT, 409);
+    }
+
+    return createMediaJob(
+      {
+        organizationId: input.organizationId,
+        assetId: input.assetId,
+        triggeredByProfileId: input.triggeredByProfileId,
+        status: 'queued',
+        stage: 'transcribing',
+        progressPercent: 0,
+        jobIds: { 'transcribe-audio': '' }
+      },
+      tx
+    );
   });
 
   if (!isRedisConfigured()) {
@@ -124,7 +164,8 @@ export interface StartThumbnailRegenInput {
 /**
  * Manual thumbnail regeneration: create a new `media_job` row and enqueue only
  * the `generate-thumbnail` step. Rejects when the asset has no usable storage
- * key or when another media job is already running for it.
+ * key, when another media job is already running for it, or when the
+ * organization is at its concurrent media-job cap.
  */
 export async function startThumbnailRegenJob(input: StartThumbnailRegenInput): Promise<TMediaJob> {
   const asset = await getAssetById(input.assetId);
@@ -142,6 +183,9 @@ export async function startThumbnailRegenJob(input: StartThumbnailRegenInput): P
   }
 
   const job = await db.transaction(async (tx) => {
+    await lockOrgMediaJobs(input.organizationId, tx);
+    await assertOrgMediaJobCapacity(input.organizationId, tx);
+
     await lockAssetMediaJobs(input.assetId, tx);
 
     const hasActive = await hasActiveMediaJobForAsset(input.assetId, input.organizationId, { dbClient: tx });
@@ -216,17 +260,6 @@ export interface StartMediaJobInput {
 }
 
 /**
- * Hard cap on concurrent media jobs per organization. A single bulk upload
- * must not be able to monopolize the shared worker and drown out every other
- * organization's processing on it.
- *
- * Deliberately 1 for every organization today; raise this per-plan (a higher
- * limit for paid tiers) once there's a reason to let some organizations
- * process more than one upload at a time.
- */
-export const MAX_CONCURRENT_MEDIA_JOBS_PER_ORG = 1;
-
-/**
  * Create a `media_job` row and enqueue the BullMQ flow. Falls back to a
  * persisted `queued` row with no BullMQ job id when Redis is unavailable so
  * the API returns a stable status envelope and a follow-up `start` worker
@@ -236,15 +269,7 @@ export const MAX_CONCURRENT_MEDIA_JOBS_PER_ORG = 1;
 export async function startMediaJob(input: StartMediaJobInput): Promise<TMediaJob> {
   const job = await db.transaction(async (tx) => {
     await lockOrgMediaJobs(input.organizationId, tx);
-
-    const activeOrgJobs = await countActiveMediaJobsForOrg(input.organizationId, { dbClient: tx });
-    if (activeOrgJobs >= MAX_CONCURRENT_MEDIA_JOBS_PER_ORG) {
-      throw new AppError(
-        `Organization already has ${activeOrgJobs} media jobs in progress (limit ${MAX_CONCURRENT_MEDIA_JOBS_PER_ORG})`,
-        ErrorCodes.ORG_MEDIA_JOB_LIMIT_REACHED,
-        429
-      );
-    }
+    await assertOrgMediaJobCapacity(input.organizationId, tx);
 
     const plannedJobIds: Record<string, string> = input.withTranscription === false ? {} : { 'transcribe-audio': '' };
 
