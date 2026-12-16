@@ -6,7 +6,14 @@ import { db } from '@cio/db/drizzle';
 import { countActiveStudents } from '@cio/db/queries/organization';
 import * as schema from '@cio/db/schema';
 import { ROLE } from '@cio/utils/constants';
-import { parseCourseIdsFromInviteMetadata } from '@cio/utils/functions/invite-metadata';
+import {
+  parseCourseIdsFromInviteMetadata,
+  parseMigrationCourseIdsFromInviteMetadata
+} from '@cio/utils/functions/invite-metadata';
+
+vi.hoisted(() => {
+  process.env.PUBLIC_IS_SELFHOSTED = 'false';
+});
 
 const mocks = vi.hoisted(() => ({
   enqueueEmail: vi.fn(async (_template: string, _input: unknown) => true),
@@ -49,13 +56,8 @@ describe('course bulk enroll and tag assignment in core (database)', () => {
   const userIds: string[] = [];
   let orgId = '';
   let otherOrgId = '';
-  let seatOrgId = '';
   let adminId = '';
-  let courseId = '';
-  let webhookCourseId = '';
-  let pathOnlyCourseId = '';
   let otherCourseId = '';
-  let seatCourseId = '';
 
   const email = (label: string) => `${label}-${runId}@bulk-enroll.test`;
 
@@ -67,12 +69,16 @@ describe('course bulk enroll and tag assignment in core (database)', () => {
     return id;
   };
 
-  const createCourse = async (organizationId: string, title: string, enrollOnlyInLearningPath = false) => {
+  const createCourse = async (
+    organizationId: string,
+    title: string,
+    extra: Partial<typeof schema.course.$inferInsert> = {}
+  ) => {
     const [group] = await db.insert(schema.group).values({ name: title, organizationId }).returning();
     groupIds.push(group.id);
     const [course] = await db
       .insert(schema.course)
-      .values({ title, description: '', groupId: group.id, slug: `${title}-${runId}`, enrollOnlyInLearningPath })
+      .values({ title, description: '', groupId: group.id, slug: `${title}-${runId}`, ...extra })
       .returning();
     courseIds.push(course.id);
 
@@ -96,7 +102,30 @@ describe('course bulk enroll and tag assignment in core (database)', () => {
     return user.id;
   };
 
-  const enroll = (emails: string[], overrides: Partial<Parameters<typeof runCourseBulkEnroll>[0]> = {}) =>
+  const createSeatOrg = async (label: string, holders: number) => {
+    const seatOrgId = await createOrg(label);
+    await db
+      .insert(schema.organizationmember)
+      .values({ organizationId: seatOrgId, profileId: adminId, roleId: ROLE.ADMIN, verified: true, status: 'ACTIVE' });
+    if (holders > 0) {
+      await db.insert(schema.organizationmember).values(
+        Array.from({ length: holders }, (_, index) => ({
+          organizationId: seatOrgId,
+          email: email(`${label}-holder-${index}`),
+          roleId: ROLE.STUDENT,
+          verified: false
+        }))
+      );
+    }
+
+    return { seatOrgId, seatCourseId: await createCourse(seatOrgId, label) };
+  };
+
+  const enroll = (
+    courseId: string,
+    emails: string[],
+    overrides: Partial<Parameters<typeof runCourseBulkEnroll>[0]> = {}
+  ) =>
     runCourseBulkEnroll({
       organizationId: orgId,
       actorProfileId: adminId,
@@ -126,6 +155,22 @@ describe('course bulk enroll and tag assignment in core (database)', () => {
         and(eq(schema.organizationmember.organizationId, organizationId), eq(schema.organizationmember.email, address))
       );
 
+  const allInvites = (organizationId: string, address: string) =>
+    db
+      .select()
+      .from(schema.organizationInvite)
+      .where(
+        and(eq(schema.organizationInvite.organizationId, organizationId), eq(schema.organizationInvite.email, address))
+      );
+
+  const expireInvite = (organizationId: string, address: string) =>
+    db
+      .update(schema.organizationInvite)
+      .set({ expiresAt: new Date(Date.now() - 60_000).toISOString() })
+      .where(
+        and(eq(schema.organizationInvite.organizationId, organizationId), eq(schema.organizationInvite.email, address))
+      );
+
   const liveInvites = (organizationId: string, address: string) =>
     db
       .select()
@@ -149,16 +194,8 @@ describe('course bulk enroll and tag assignment in core (database)', () => {
       .onConflictDoNothing();
     orgId = await createOrg('bulk-enroll');
     otherOrgId = await createOrg('bulk-enroll-other');
-    seatOrgId = await createOrg('bulk-enroll-seats');
     adminId = await createMember(orgId, 'admin', ROLE.ADMIN);
-    await db
-      .insert(schema.organizationmember)
-      .values({ organizationId: seatOrgId, profileId: adminId, roleId: ROLE.ADMIN, verified: true, status: 'ACTIVE' });
-    courseId = await createCourse(orgId, 'imported');
-    webhookCourseId = await createCourse(orgId, 'imported-webhooks');
-    pathOnlyCourseId = await createCourse(orgId, 'path-only', true);
     otherCourseId = await createCourse(otherOrgId, 'other-org');
-    seatCourseId = await createCourse(seatOrgId, 'seats');
   });
 
   beforeEach(() => {
@@ -167,6 +204,7 @@ describe('course bulk enroll and tag assignment in core (database)', () => {
 
   afterAll(async () => {
     if (courseIds.length > 0) {
+      await db.delete(schema.courseCompletionRecord).where(inArray(schema.courseCompletionRecord.courseId, courseIds));
       await db.delete(schema.courseEnrollmentGrant).where(inArray(schema.courseEnrollmentGrant.courseId, courseIds));
       await db.delete(schema.tagAssignment).where(inArray(schema.tagAssignment.courseId, courseIds));
       await db.delete(schema.course).where(inArray(schema.course.id, courseIds));
@@ -193,11 +231,12 @@ describe('course bulk enroll and tag assignment in core (database)', () => {
 
   describe('runCourseBulkEnroll', () => {
     it('adds joined students with a MIGRATION grant, invites unknown emails onto the course, and refuses the rest', async () => {
+      const courseId = await createCourse(orgId, 'imported');
       const joinedId = await createMember(orgId, 'joined', ROLE.STUDENT);
       await createMember(orgId, 'tutor', ROLE.TUTOR);
       await createMember(orgId, 'archived', ROLE.STUDENT, 'ARCHIVED');
 
-      const outcome = await enroll([
+      const outcome = await enroll(courseId, [
         email('joined').toUpperCase(),
         email('joined'),
         email('new'),
@@ -233,39 +272,39 @@ describe('course bulk enroll and tag assignment in core (database)', () => {
     });
 
     it('changes nothing on a second run', async () => {
-      const [inviteBefore] = await liveInvites(orgId, email('new'));
+      const courseId = await createCourse(orgId, 'rerun');
+      await createMember(orgId, 'rerun-joined', ROLE.STUDENT);
+      await enroll(courseId, [email('rerun-joined'), email('rerun-new')]);
+      const [inviteBefore] = await liveInvites(orgId, email('rerun-new'));
 
-      const outcome = await enroll([email('joined'), email('new')]);
+      const outcome = await enroll(courseId, [email('rerun-joined'), email('rerun-new')]);
 
       expect(outcome).toMatchObject({ enrolled: 0, alreadyEnrolled: 1, invited: 0, alreadyInvited: 1 });
       expect(outcome.results).toContainEqual({
-        email: email('new'),
+        email: email('rerun-new'),
         status: 'already_invited',
         inviteId: inviteBefore.id
       });
       expect(await courseMembers(courseId)).toHaveLength(1);
       expect(await grantsFor(courseId)).toHaveLength(1);
-      expect(await orgMembersByEmail(orgId, email('new'))).toHaveLength(1);
-      expect((await liveInvites(orgId, email('new'))).map((invite) => invite.id)).toEqual([inviteBefore.id]);
+      expect(await orgMembersByEmail(orgId, email('rerun-new'))).toHaveLength(1);
+      expect((await liveInvites(orgId, email('rerun-new'))).map((invite) => invite.id)).toEqual([inviteBefore.id]);
     });
 
     it('sends webhooks marked as an import and emails only when each switch is on', async () => {
+      const courseId = await createCourse(orgId, 'imported-webhooks');
+      await createMember(orgId, 'webhook-joined', ROLE.STUDENT);
       const apiKeyId = randomUUID();
 
-      await runCourseBulkEnroll({
-        organizationId: orgId,
-        actorProfileId: adminId,
-        courseId: webhookCourseId,
-        emails: [email('joined'), email('webhook-new')],
-        chunkSize: 50,
+      await enroll(courseId, [email('webhook-joined'), email('webhook-new')], {
         sendEmail: true,
         sendWebhooks: true,
         memberSource: { apiKeyId }
       });
 
       expect(mocks.memberAdded).toHaveBeenCalledWith(
-        webhookCourseId,
-        expect.objectContaining({ email: email('joined') }),
+        courseId,
+        expect.objectContaining({ email: email('webhook-joined') }),
         expect.objectContaining({ source: expect.objectContaining({ method: 'import', apiKeyId }) })
       );
       expect(mocks.orgMemberAdded).toHaveBeenCalledWith(
@@ -275,7 +314,7 @@ describe('course bulk enroll and tag assignment in core (database)', () => {
         adminId
       );
       expect(mocks.courseEvent).toHaveBeenCalledWith(
-        webhookCourseId,
+        courseId,
         'course.invite.created',
         expect.objectContaining({ email: email('webhook-new') })
       );
@@ -283,7 +322,40 @@ describe('course bulk enroll and tag assignment in core (database)', () => {
       expect(templates.sort()).toEqual(['studentCourseWelcome', 'studentOrgInvite']);
     });
 
+    it('adds a course to a live invite in place, keeping its link', async () => {
+      const first = await createCourse(orgId, 'in-place-1');
+      const second = await createCourse(orgId, 'in-place-2');
+      await enroll(first, [email('in-place')]);
+      const [before] = await liveInvites(orgId, email('in-place'));
+
+      const outcome = await enroll(second, [email('in-place')]);
+
+      expect(outcome.results).toEqual([{ email: email('in-place'), status: 'invited', inviteId: before.id }]);
+      const invites = await allInvites(orgId, email('in-place'));
+      expect(invites).toHaveLength(1);
+      expect(invites[0]).toMatchObject({ id: before.id, tokenHash: before.tokenHash, isRevoked: false });
+      expect(parseCourseIdsFromInviteMetadata(invites[0].metadata).sort()).toEqual([first, second].sort());
+      expect(parseMigrationCourseIdsFromInviteMetadata(invites[0].metadata).sort()).toEqual([first, second].sort());
+    });
+
+    it('reissues a live invite with every course, and emails it, when emails are on', async () => {
+      const first = await createCourse(orgId, 'reissue-1');
+      const second = await createCourse(orgId, 'reissue-2');
+      await enroll(first, [email('reissue')]);
+      const [before] = await liveInvites(orgId, email('reissue'));
+      vi.clearAllMocks();
+
+      const outcome = await enroll(second, [email('reissue')], { sendEmail: true });
+
+      const [after] = await liveInvites(orgId, email('reissue'));
+      expect(after.id).not.toBe(before.id);
+      expect(outcome.results).toEqual([{ email: email('reissue'), status: 'invited', inviteId: after.id }]);
+      expect(parseCourseIdsFromInviteMetadata(after.metadata).sort()).toEqual([first, second].sort());
+      expect(mocks.enqueueEmail).toHaveBeenCalledWith('studentOrgInvite', expect.anything());
+    });
+
     it('runs the caller side effects only after the chunk commits', async () => {
+      const courseId = await createCourse(orgId, 'after-commit');
       let seenAtEffect: unknown[] = [];
       const inChunk = vi.fn(async (join: { sideEffects: Array<() => Promise<void>> }) => {
         join.sideEffects.push(async () => {
@@ -291,21 +363,22 @@ describe('course bulk enroll and tag assignment in core (database)', () => {
         });
       });
 
-      await enroll([email('after-commit')], { inChunk });
+      await enroll(courseId, [email('after-commit')], { inChunk });
 
       expect(seenAtEffect).toHaveLength(1);
     });
 
     it('rolls a chunk back, and drops its queued side effects, when the caller work inside it fails', async () => {
+      const courseId = await createCourse(orgId, 'rollback');
       const effect = vi.fn(async () => {});
       const inChunk = vi.fn(async (join: { sideEffects: Array<() => Promise<void>> }) => {
         join.sideEffects.push(effect);
         throw new Error('map row write failed');
       });
 
-      const outcome = await enroll([email('rollback')], { inChunk });
+      const outcome = await enroll(courseId, [email('rollback')], { inChunk });
 
-      expect(inChunk).toHaveBeenCalledWith(expect.anything(), [expect.objectContaining({ status: 'invited' })]);
+      expect(inChunk).toHaveBeenCalledWith(expect.anything(), [expect.objectContaining({ status: 'invited' })], 0);
       expect(outcome.results).toEqual([{ email: email('rollback'), status: 'failed', reason: 'CHUNK_FAILED' }]);
       expect(await orgMembersByEmail(orgId, email('rollback'))).toHaveLength(0);
       expect(await liveInvites(orgId, email('rollback'))).toHaveLength(0);
@@ -313,67 +386,126 @@ describe('course bulk enroll and tag assignment in core (database)', () => {
     });
 
     it('refuses a course from another organization and writes nothing', async () => {
-      await expect(enroll([email('cross-org')], { courseId: otherCourseId })).rejects.toMatchObject({
-        code: 'COURSE_NOT_FOUND'
-      });
+      await expect(enroll(otherCourseId, [email('cross-org')])).rejects.toMatchObject({ code: 'COURSE_NOT_FOUND' });
 
       expect(await orgMembersByEmail(orgId, email('cross-org'))).toHaveLength(0);
       expect(await orgMembersByEmail(otherOrgId, email('cross-org'))).toHaveLength(0);
     });
 
     it('refuses a course students can only join through a learning path', async () => {
-      await expect(enroll([email('joined')], { courseId: pathOnlyCourseId })).rejects.toMatchObject({
-        code: 'PATH_ONLY_COURSE'
-      });
-      expect(await courseMembers(pathOnlyCourseId)).toHaveLength(0);
+      const courseId = await createCourse(orgId, 'path-only', { enrollOnlyInLearningPath: true });
+      await createMember(orgId, 'path-only-joined', ROLE.STUDENT);
+
+      await expect(enroll(courseId, [email('path-only-joined')])).rejects.toMatchObject({ code: 'PATH_ONLY_COURSE' });
+      expect(await courseMembers(courseId)).toHaveLength(0);
     });
 
-    it('checks seats in every chunk and fails the rest of the run once the limit is reached', async () => {
-      await db.insert(schema.organizationmember).values(
-        Array.from({ length: 19 }, (_, index) => ({
-          organizationId: seatOrgId,
-          email: email(`holder-${index}`),
-          roleId: ROLE.STUDENT,
-          verified: false
-        }))
-      );
+    it('keeps what committed chunks enrolled when a later chunk is refused', async () => {
+      const courseId = await createCourse(orgId, 'refused-later');
+      const firstId = await createMember(orgId, 'refused-later-1', ROLE.STUDENT);
+      await createMember(orgId, 'refused-later-2', ROLE.STUDENT);
+      const inChunk = async (join: { tx: typeof db }, _results: unknown, index: number) => {
+        if (index === 0) {
+          await join.tx
+            .update(schema.course)
+            .set({ enrollOnlyInLearningPath: true })
+            .where(eq(schema.course.id, courseId));
+        }
+      };
+
+      const outcome = await enroll(courseId, [email('refused-later-1'), email('refused-later-2')], {
+        chunkSize: 1,
+        inChunk: inChunk as never
+      });
+
+      expect(outcome.results).toEqual([
+        expect.objectContaining({ email: email('refused-later-1'), status: 'enrolled', profileId: firstId }),
+        { email: email('refused-later-2'), status: 'failed', reason: 'PATH_ONLY_COURSE' }
+      ]);
+      expect((await courseMembers(courseId)).map((member) => member.profileId)).toEqual([firstId]);
+    });
+
+    it('fails a chunk over the seat limit and still enrolls a later student who needs no seat', async () => {
+      const { seatOrgId, seatCourseId } = await createSeatOrg('seats', 18);
+      const joinedId = await createMember(seatOrgId, 'seats-joined', ROLE.STUDENT);
       expect(await countActiveStudents(seatOrgId)).toBe(19);
 
-      const outcome = await enroll([email('seat-1'), email('seat-2'), email('seat-3')], {
+      const outcome = await enroll(seatCourseId, [email('seat-1'), email('seat-2'), email('seats-joined')], {
         organizationId: seatOrgId,
-        courseId: seatCourseId,
         chunkSize: 1
       });
 
-      expect(outcome.results.map((result) => result.status)).toEqual(['invited', 'failed', 'failed']);
-      expect(outcome.results.slice(1)).toEqual([
+      expect(outcome.results).toEqual([
+        expect.objectContaining({ email: email('seat-1'), status: 'invited' }),
         { email: email('seat-2'), status: 'failed', reason: 'QUOTA_EXCEEDED' },
-        { email: email('seat-3'), status: 'failed', reason: 'QUOTA_EXCEEDED' }
+        expect.objectContaining({ email: email('seats-joined'), status: 'enrolled', profileId: joinedId })
       ]);
       expect(await countActiveStudents(seatOrgId)).toBe(20);
       expect(await orgMembersByEmail(seatOrgId, email('seat-2'))).toHaveLength(0);
     });
 
     it('needs a seat to renew a lapsed invite', async () => {
-      await db
-        .update(schema.organizationInvite)
-        .set({ expiresAt: new Date(Date.now() - 60_000).toISOString() })
-        .where(
-          and(
-            eq(schema.organizationInvite.organizationId, seatOrgId),
-            eq(schema.organizationInvite.email, email('seat-1'))
-          )
-        );
+      const { seatOrgId, seatCourseId } = await createSeatOrg('lapsed-full', 19);
+      await enroll(seatCourseId, [email('lapsed-full')], { organizationId: seatOrgId });
+      await expireInvite(seatOrgId, email('lapsed-full'));
       await db
         .insert(schema.organizationmember)
-        .values({ organizationId: seatOrgId, email: email('holder-20'), roleId: ROLE.STUDENT, verified: false });
+        .values({
+          organizationId: seatOrgId,
+          email: email('lapsed-full-holder'),
+          roleId: ROLE.STUDENT,
+          verified: false
+        });
       expect(await countActiveStudents(seatOrgId)).toBe(20);
 
-      const outcome = await enroll([email('seat-1')], { organizationId: seatOrgId, courseId: seatCourseId });
+      const outcome = await enroll(seatCourseId, [email('lapsed-full')], { organizationId: seatOrgId });
 
-      expect(outcome.results).toEqual([{ email: email('seat-1'), status: 'failed', reason: 'QUOTA_EXCEEDED' }]);
-      expect(await liveInvites(seatOrgId, email('seat-1'))).toHaveLength(1);
+      expect(outcome.results).toEqual([{ email: email('lapsed-full'), status: 'failed', reason: 'QUOTA_EXCEEDED' }]);
+      expect(await liveInvites(seatOrgId, email('lapsed-full'))).toHaveLength(1);
       expect(await countActiveStudents(seatOrgId)).toBe(20);
+    });
+
+    it('refreshes seat stats after renewing a lapsed invite, but not for a live invite left as it was', async () => {
+      const { seatOrgId, seatCourseId } = await createSeatOrg('lapsed-renew', 0);
+      await enroll(seatCourseId, [email('lapsed-renew')], { organizationId: seatOrgId });
+      await expireInvite(seatOrgId, email('lapsed-renew'));
+      vi.clearAllMocks();
+
+      const renewed = await enroll(seatCourseId, [email('lapsed-renew')], { organizationId: seatOrgId });
+
+      expect(renewed.results).toEqual([expect.objectContaining({ status: 'invited' })]);
+      expect(mocks.invalidateOrgStats).toHaveBeenCalledWith(seatOrgId);
+      vi.clearAllMocks();
+
+      const unchanged = await enroll(seatCourseId, [email('lapsed-renew')], { organizationId: seatOrgId });
+
+      expect(unchanged.results).toEqual([expect.objectContaining({ status: 'already_invited' })]);
+      expect(mocks.invalidateOrgStats).not.toHaveBeenCalled();
+    });
+
+    it('creates the missing compliance record of a student who was already enrolled', async () => {
+      const courseId = await createCourse(orgId, 'compliance', {
+        type: 'COMPLIANCE',
+        compliance: { retakeIntervalMonths: 12 },
+        certificate: { deadline: new Date(Date.now() + 30 * 86_400_000).toISOString() }
+      });
+      const profileId = await createMember(orgId, 'compliance-joined', ROLE.STUDENT);
+      const [course] = await db.select().from(schema.course).where(eq(schema.course.id, courseId));
+      await db.insert(schema.groupmember).values({
+        groupId: course!.groupId!,
+        profileId,
+        roleId: ROLE.STUDENT,
+        email: email('compliance-joined')
+      });
+
+      const outcome = await enroll(courseId, [email('compliance-joined')]);
+
+      expect(outcome.results).toEqual([expect.objectContaining({ status: 'already_enrolled', profileId })]);
+      const records = await db
+        .select()
+        .from(schema.courseCompletionRecord)
+        .where(eq(schema.courseCompletionRecord.courseId, courseId));
+      expect(records.map((record) => record.profileId)).toEqual([profileId]);
     });
   });
 
@@ -393,40 +525,45 @@ describe('course bulk enroll and tag assignment in core (database)', () => {
       (await db.select().from(schema.tag).where(eq(schema.tag.organizationId, organizationId))).length;
 
     it('creates missing tags once, merges or replaces, and reuses tags on a second call', async () => {
+      const courseId = await createCourse(orgId, 'tagged');
+      const tagsBefore = await orgTagCount(orgId);
       await assignCourseTagsByName(orgId, courseId, { tagNames: ['Safety', 'Onboarding'], mode: 'replace' });
       expect(await tagNames(courseId)).toEqual(['Onboarding', 'Safety']);
 
       await assignCourseTagsByName(orgId, courseId, { tagNames: [' safety ', 'Compliance'], mode: 'merge' });
       expect(await tagNames(courseId)).toEqual(['Compliance', 'Onboarding', 'Safety']);
-      expect(await orgTagCount(orgId)).toBe(3);
+      expect(await orgTagCount(orgId)).toBe(tagsBefore + 3);
 
       const replaced = await assignCourseTagsByName(orgId, courseId, { tagNames: ['Compliance'], mode: 'replace' });
       expect(replaced.map((tag) => tag.name)).toEqual(['Compliance']);
       expect(await tagNames(courseId)).toEqual(['Compliance']);
-      expect(await orgTagCount(orgId)).toBe(3);
+      expect(await orgTagCount(orgId)).toBe(tagsBefore + 3);
     });
 
     it("refuses another organization's course and leaves no new tags behind", async () => {
+      const tagsBefore = await orgTagCount(orgId);
       await expect(
         assignCourseTagsByName(orgId, otherCourseId, { tagNames: ['Stray'], mode: 'replace' })
       ).rejects.toMatchObject({ statusCode: 403 });
 
-      expect(await orgTagCount(orgId)).toBe(3);
+      expect(await orgTagCount(orgId)).toBe(tagsBefore);
       expect(await tagNames(otherCourseId)).toEqual([]);
     });
 
     it("joins a caller's transaction and rolls back with it", async () => {
+      const courseId = await createCourse(orgId, 'tag-rollback');
+      const tagsBefore = await orgTagCount(orgId);
       await expect(
         db.transaction(async (tx) => {
           const join = { tx, sideEffects: [] };
-          await assignCourseTagsByName(orgId, webhookCourseId, { tagNames: ['Joined'], mode: 'replace' }, join);
+          await assignCourseTagsByName(orgId, courseId, { tagNames: ['Joined'], mode: 'replace' }, join);
           await runSideEffects(join.sideEffects);
           throw new Error('caller failed');
         })
       ).rejects.toThrow('caller failed');
 
-      expect(await tagNames(webhookCourseId)).toEqual([]);
-      expect(await orgTagCount(orgId)).toBe(3);
+      expect(await tagNames(courseId)).toEqual([]);
+      expect(await orgTagCount(orgId)).toBe(tagsBefore);
     });
   });
 });

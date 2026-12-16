@@ -52,7 +52,76 @@ export type TMigrationLaunchReport = {
 
 type TCourseStep = { course: TMigrationLaunchCourse; failures: TMigrationLaunchFailure[] };
 
+type TStudentResult = TCourseBulkEnrollResult | { email: string; status: 'failed'; reason: string };
+
 const stepKey = (launchId: string, part: string) => `launch:${launchId}:${part}`;
+const publishKey = (launchId: string, sourceId: string) => stepKey(launchId, `publish:${sourceIdDigest(sourceId)}`);
+const courseKey = (launchId: string, sourceId: string) => stepKey(launchId, `course:${sourceIdDigest(sourceId)}`);
+const chunkKeyPrefix = (launchId: string, sourceId: string) => stepKey(launchId, `chunk:${sourceIdDigest(sourceId)}:`);
+
+const stagedFor = (report: TMigrationRunReport, sourceId: string) =>
+  report.students.filter((student) => student.status === 'staged' && student.courseSourceIds.includes(sourceId));
+
+function courseStepFrom(
+  course: { sourceId: string; courseId: string },
+  results: TStudentResult[],
+  sourceIdByEmail: Map<string, string>
+): TCourseStep {
+  const count = (status: TStudentResult['status']) => results.filter((result) => result.status === status).length;
+
+  return {
+    course: {
+      sourceId: course.sourceId,
+      courseId: course.courseId,
+      published: false,
+      enrolled: count('enrolled'),
+      invited: count('invited'),
+      alreadyEnrolled: count('already_enrolled'),
+      alreadyInvited: count('already_invited'),
+      failed: count('failed')
+    },
+    failures: results.flatMap((result) =>
+      result.status === 'failed'
+        ? [
+            {
+              sourceId: sourceIdByEmail.get(result.email) ?? '',
+              email: result.email,
+              courseSourceId: course.sourceId,
+              reason: result.reason
+            }
+          ]
+        : []
+    )
+  };
+}
+
+/** A course's report from the chunks this launch committed; every other staged student failed with `reason`. */
+function reportFromChunks(
+  course: { sourceId: string; courseId: string },
+  staged: TMigrationRunReport['students'],
+  steps: Awaited<ReturnType<typeof listJobStepsByRun>>,
+  launchId: string,
+  reason: string
+) {
+  const saved = new Map(savedChunkResults(steps, launchId, course.sourceId).map((result) => [result.email, result]));
+
+  return courseStepFrom(
+    course,
+    staged.map((student) => saved.get(student.email) ?? { email: student.email, status: 'failed' as const, reason }),
+    new Map(staged.map((student) => [student.email, student.sourceId]))
+  );
+}
+
+/** The student results of the chunks this launch committed for a course, from their checkpoints. */
+function savedChunkResults(steps: Awaited<ReturnType<typeof listJobStepsByRun>>, launchId: string, sourceId: string) {
+  const prefix = chunkKeyPrefix(launchId, sourceId);
+
+  return steps.flatMap((step) =>
+    step.stepKey.startsWith(prefix) && step.result
+      ? (step.result as unknown as { results: TCourseBulkEnrollResult[] }).results
+      : []
+  );
+}
 
 /** A known refusal becomes a reported error; anything else is rethrown so the job retries. */
 function knownError(error: unknown) {
@@ -62,15 +131,25 @@ function knownError(error: unknown) {
   throw error;
 }
 
+/** Publishes once per launch; a course unpublished since this launch published it is refused, never published again. */
 async function publishStep(
   run: TMigrationRun,
   options: TMigrationLaunchOptions,
-  courseId: string,
-  sourceId: string
+  course: { courseId: string; sourceId: string; isPublished: boolean }
 ): Promise<{ published: boolean; error?: { code: string; message: string } }> {
-  const key = stepKey(options.launchId, `publish:${sourceIdDigest(sourceId)}`);
+  const { courseId } = course;
+  const key = publishKey(options.launchId, course.sourceId);
   const done = await getJobStep(MIGRATION_JOB_DOMAIN, run.id, key);
-  if (done?.result) return done.result as { published: boolean };
+  if (done?.result) {
+    const saved = done.result as { published: boolean; error?: { code: string; message: string } };
+    if (saved.published && !course.isPublished) {
+      return {
+        published: false,
+        error: { code: 'COURSE_UNPUBLISHED', message: 'The course was unpublished after this launch published it' }
+      };
+    }
+    return saved;
+  }
 
   let outcome: { published: boolean; error?: { code: string; message: string } };
   try {
@@ -101,16 +180,34 @@ async function publishStep(
 }
 
 /**
- * Writes a map row for each student whose row in this chunk now exists, in the chunk's transaction, and queues
- * `learner_enrolled` for the students it enrolled, which runs only once the chunk commits.
+ * In the chunk's transaction: checkpoints the chunk's results the first time it commits for this launch, writes a map
+ * row for each student whose row now exists, and queues `learner_enrolled` for the students it enrolled, which runs
+ * only once the chunk commits.
  */
 async function recordChunk(
   run: TMigrationRun,
-  course: { courseId: string; isPaid: boolean },
+  launchId: string,
+  course: { sourceId: string; courseId: string; isPaid: boolean },
   sourceIdByEmail: Map<string, string>,
-  results: TCourseBulkEnrollResult[],
+  chunk: { results: TCourseBulkEnrollResult[]; index: number },
   join: TJoinTransaction
 ) {
+  const { results } = chunk;
+  const chunkKey = `${chunkKeyPrefix(launchId, course.sourceId)}${chunk.index}`;
+  if (!(await getJobStep(MIGRATION_JOB_DOMAIN, run.id, chunkKey, join.tx))) {
+    await upsertJobStep(
+      {
+        domain: MIGRATION_JOB_DOMAIN,
+        runId: run.id,
+        stepKey: chunkKey,
+        status: 'completed',
+        result: { results } as unknown as Record<string, unknown>,
+        finishedAt: new Date().toISOString()
+      },
+      join.tx
+    );
+  }
+
   const enrolled = results.flatMap((result) => (result.status === 'enrolled' ? [result.profileId] : []));
   if (enrolled.length > 0) {
     await afterCommit(join, () =>
@@ -155,32 +252,29 @@ async function recordChunk(
   }
 }
 
+/**
+ * Enrolls a course's staged students once per launch. A retry keeps what this launch's committed chunks reported, so
+ * a student it enrolled is not reported as already enrolled.
+ */
 async function enrollStep(
   run: TMigrationRun,
   options: TMigrationLaunchOptions,
   course: { sourceId: string; courseId: string; isPaid: boolean },
-  students: TMigrationRunReport['students']
+  report: TMigrationRunReport
 ): Promise<TCourseStep> {
-  const key = stepKey(options.launchId, `course:${sourceIdDigest(course.sourceId)}`);
+  const key = courseKey(options.launchId, course.sourceId);
   const done = await getJobStep(MIGRATION_JOB_DOMAIN, run.id, key);
   if (done?.status === 'completed' && done.result) return done.result as unknown as TCourseStep;
 
-  const chosen = students.filter(
-    (student) => student.status === 'staged' && student.courseSourceIds.includes(course.sourceId)
-  );
+  const chosen = stagedFor(report, course.sourceId);
   const sourceIdByEmail = new Map(chosen.map((student) => [student.email, student.sourceId]));
-  const summary: TMigrationLaunchCourse = {
-    sourceId: course.sourceId,
-    courseId: course.courseId,
-    published: false,
-    enrolled: 0,
-    invited: 0,
-    alreadyEnrolled: 0,
-    alreadyInvited: 0,
-    failed: 0
-  };
-  const failures: TMigrationLaunchFailure[] = [];
+  const saved = new Map(
+    savedChunkResults(await listJobStepsByRun(MIGRATION_JOB_DOMAIN, run.id), options.launchId, course.sourceId).map(
+      (result) => [result.email, result]
+    )
+  );
 
+  let results: TStudentResult[] = [];
   if (chosen.length > 0) {
     try {
       const outcome = await runCourseBulkEnroll({
@@ -191,38 +285,21 @@ async function enrollStep(
         chunkSize: MIGRATION_LAUNCH_CHUNK_SIZE,
         sendEmail: options.sendEmail,
         sendWebhooks: options.sendWebhooks,
-        inChunk: (join, results) => recordChunk(run, course, sourceIdByEmail, results, join)
+        inChunk: (join, chunkResults, index) =>
+          recordChunk(run, options.launchId, course, sourceIdByEmail, { results: chunkResults, index }, join)
       });
-
-      summary.enrolled = outcome.enrolled;
-      summary.invited = outcome.invited;
-      summary.alreadyEnrolled = outcome.alreadyEnrolled;
-      summary.alreadyInvited = outcome.alreadyInvited;
-      summary.failed = outcome.failed;
-      for (const result of outcome.results) {
-        if (result.status !== 'failed') continue;
-        failures.push({
-          sourceId: sourceIdByEmail.get(result.email) ?? '',
-          email: result.email,
-          courseSourceId: course.sourceId,
-          reason: result.reason
-        });
-      }
+      results = outcome.results;
     } catch (error) {
       const reason = knownError(error).code;
-      summary.failed = chosen.length;
-      failures.push(
-        ...chosen.map((student) => ({
-          sourceId: student.sourceId,
-          email: student.email,
-          courseSourceId: course.sourceId,
-          reason
-        }))
-      );
+      results = chosen.map((student) => ({ email: student.email, status: 'failed' as const, reason }));
     }
   }
 
-  const result: TCourseStep = { course: summary, failures };
+  const result = courseStepFrom(
+    course,
+    results.map((entry) => saved.get(entry.email) ?? entry),
+    sourceIdByEmail
+  );
   await upsertJobStep({
     domain: MIGRATION_JOB_DOMAIN,
     runId: run.id,
@@ -267,9 +344,9 @@ function launchReport(run: TMigrationRun, options: TMigrationLaunchOptions, step
 
 /**
  * Launches a finished run: publishes each chosen course when asked, then enrolls its staged students through the core bulk
- * enroll in chunks, with the seat check and a student map row in each chunk's transaction. Every course is a
- * checkpointed step under the launch's own id, so a retried job skips what already ran. A course that cannot be
- * published enrolls nobody.
+ * enroll in chunks, with the seat check, a student map row and a chunk checkpoint in each chunk's transaction. Every
+ * course is a checkpointed step under the launch's own id, so a retried job skips what already ran. A course that
+ * cannot be published enrolls no more students.
  */
 export async function runMigrationLaunch(input: { organizationId: string; runId: string; launchId: string }) {
   const queued = await getMigrationRun(input.organizationId, input.runId);
@@ -304,9 +381,7 @@ export async function runMigrationLaunch(input: { organizationId: string; runId:
     const [row] = owned.has(course.courseId) ? await getCourseById(course.courseId) : [];
     if (!row || row.status === 'DELETED') {
       const error = { code: 'COURSE_NOT_FOUND', message: 'The course no longer exists' };
-      const students = report.students.filter(
-        (student) => student.status === 'staged' && student.courseSourceIds.includes(course.sourceId)
-      );
+      const students = stagedFor(report, course.sourceId);
       steps.push({
         course: {
           sourceId: course.sourceId,
@@ -330,31 +405,21 @@ export async function runMigrationLaunch(input: { organizationId: string; runId:
     }
 
     const publish = options.publish
-      ? await publishStep(run, options, course.courseId, course.sourceId)
+      ? await publishStep(run, options, {
+          courseId: course.courseId,
+          sourceId: course.sourceId,
+          isPublished: Boolean(row.isPublished)
+        })
       : { published: Boolean(row.isPublished) };
     if (publish.error) {
-      const students = report.students.filter(
-        (student) => student.status === 'staged' && student.courseSourceIds.includes(course.sourceId)
+      const step = reportFromChunks(
+        course,
+        stagedFor(report, course.sourceId),
+        await listJobStepsByRun(MIGRATION_JOB_DOMAIN, run.id),
+        options.launchId,
+        'COURSE_NOT_PUBLISHED'
       );
-      steps.push({
-        course: {
-          sourceId: course.sourceId,
-          courseId: course.courseId,
-          published: false,
-          error: publish.error,
-          enrolled: 0,
-          invited: 0,
-          alreadyEnrolled: 0,
-          alreadyInvited: 0,
-          failed: students.length
-        },
-        failures: students.map((student) => ({
-          sourceId: student.sourceId,
-          email: student.email,
-          courseSourceId: course.sourceId,
-          reason: 'COURSE_NOT_PUBLISHED'
-        }))
-      });
+      steps.push({ ...step, course: { ...step.course, error: publish.error } });
       continue;
     }
 
@@ -362,7 +427,7 @@ export async function runMigrationLaunch(input: { organizationId: string; runId:
       run,
       options,
       { sourceId: course.sourceId, courseId: course.courseId, isPaid: Number(row.cost ?? 0) > 0 },
-      report.students
+      report
     );
     steps.push({ ...step, course: { ...step.course, published: publish.published } });
   }
@@ -377,7 +442,11 @@ export async function runMigrationLaunch(input: { organizationId: string; runId:
   );
 }
 
-/** Called when a launch job has used all its retries: PARTIAL if any course was published or enrolled, else FAILED. */
+/**
+ * Called when a launch job has used all its retries. Each course is reported from its checkpoints: its finished step,
+ * or else the chunks this launch committed, with every other staged student failed, and whether it was published.
+ * PARTIAL if any course was published or enrolled, else FAILED.
+ */
 export async function finishExhaustedMigrationLaunch(organizationId: string, runId: string, launchId: string) {
   const run = await getMigrationRun(organizationId, runId);
   const parsed = ZMigrationLaunchOptions.safeParse(run?.launchOptions);
@@ -385,15 +454,26 @@ export async function finishExhaustedMigrationLaunch(organizationId: string, run
   if (run.launchStatus !== 'QUEUED' && run.launchStatus !== 'RUNNING') return run;
 
   const all = await listJobStepsByRun(MIGRATION_JOB_DOMAIN, runId);
-  const steps = all
-    .filter((step) => step.stepKey.startsWith(stepKey(launchId, 'course:')) && step.result)
-    .map((step) => step.result as unknown as TCourseStep);
-  const published = all.some(
-    (step) =>
-      step.stepKey.startsWith(stepKey(launchId, 'publish:')) && (step.result as { published?: boolean })?.published
-  );
+  const byKey = new Map(all.map((step) => [step.stepKey, step]));
+  const report = (run.report ?? { courses: [], students: [] }) as TMigrationRunReport;
+  const steps: TCourseStep[] = [];
+  for (const course of report.courses) {
+    if (course.status !== 'committed' || !parsed.data.courseSourceIds.includes(course.sourceId)) continue;
+
+    const published = Boolean(
+      (byKey.get(publishKey(launchId, course.sourceId))?.result as { published?: boolean } | null)?.published
+    );
+    const done = byKey.get(courseKey(launchId, course.sourceId));
+    const step =
+      done?.status === 'completed' && done.result
+        ? (done.result as unknown as TCourseStep)
+        : published || savedChunkResults(all, launchId, course.sourceId).length > 0
+          ? reportFromChunks(course, stagedFor(report, course.sourceId), all, launchId, 'RETRIES_EXHAUSTED')
+          : null;
+    if (step) steps.push({ ...step, course: { ...step.course, published } });
+  }
   const { report: launch, runReport } = launchReport(run, parsed.data, steps);
-  const landed = published || hasLanded(launch.courses);
+  const landed = hasLanded(launch.courses);
 
   return updateMigrationRun(
     organizationId,

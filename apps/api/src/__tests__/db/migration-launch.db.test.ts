@@ -94,7 +94,7 @@ vi.mock('@cio/core/services/organization/student-milestone', async (importOrigin
 
 const { v1Router } = await import('@api/routes/v1');
 const { Hono } = await import('@api/utils/hono');
-const { MIGRATION_JOB_DOMAIN, runMigration } = await import('@cio/core/services/migration/runner');
+const { MIGRATION_JOB_DOMAIN, runMigration, sourceIdDigest } = await import('@cio/core/services/migration/runner');
 const { finishExhaustedMigrationLaunch, runMigrationLaunch } = await import('@cio/core/services/migration/launch');
 const { acceptOrganizationInvite } = await import('@api/services/organization/invite');
 
@@ -188,6 +188,19 @@ describe('migration launch (database)', () => {
   };
 
   const runLatestLaunch = () => runMigrationLaunch(state.launches.at(-1)!);
+
+  /** Drops a launch's finished course step and puts it back to RUNNING, as when its job died before saving the step. */
+  const interruptLaunch = async (runId: string, launchId: string, sourceId: string) => {
+    await db
+      .delete(schema.jobStep)
+      .where(
+        and(
+          eq(schema.jobStep.runId, runId),
+          eq(schema.jobStep.stepKey, `launch:${launchId}:course:${sourceIdDigest(sourceId)}`)
+        )
+      );
+    await db.update(schema.migrationRun).set({ launchStatus: 'RUNNING' }).where(eq(schema.migrationRun.id, runId));
+  };
 
   const courseIdsOf = async (orgId: string, runId: string) => {
     const [run] = await db.select().from(schema.migrationRun).where(eq(schema.migrationRun.id, runId));
@@ -635,14 +648,71 @@ describe('migration launch (database)', () => {
 
     await post(`/migrations/${runId}/launch`, { publish: false });
     const first = state.launches.at(-1)!;
-    await step(first.launchId, 'course:c1', { course: empty, failures: [] });
+    await step(first.launchId, `course:${sourceIdDigest('c1')}`, { course: empty, failures: [] });
     expect((await finishExhaustedMigrationLaunch(orgId, runId, first.launchId))?.launchStatus).toBe('FAILED');
 
     expect((await post(`/migrations/${runId}/launch`, {})).status).toBe(202);
     const second = state.launches.at(-1)!;
-    await step(second.launchId, 'publish:c1', { published: true });
+    await step(second.launchId, `publish:${sourceIdDigest('c1')}`, { published: true });
     expect((await finishExhaustedMigrationLaunch(orgId, runId, second.launchId))?.launchStatus).toBe('PARTIAL');
     expect((await finishExhaustedMigrationLaunch(orgId, runId, first.launchId))?.launchStatus).toBe('PARTIAL');
+  });
+
+  it('reports what its committed chunks did when a launch is retried or runs out of retries', async () => {
+    const { orgId, adminId } = await createOrg('chunks');
+    const runId = await importRun(orgId, adminId, pkg('moodle', ['c1'], [['u1', email('chunks-1'), ['c1']]]));
+    await post(`/migrations/${runId}/launch`, {});
+    const launch = state.launches.at(-1)!;
+    expect((await runLatestLaunch())?.launchStatus).toBe('SUCCEEDED');
+
+    await interruptLaunch(runId, launch.launchId, 'c1');
+    const retried = await runMigrationLaunch(launch);
+    expect(retried?.launchStatus).toBe('SUCCEEDED');
+    expect((retried?.report as { launch: any }).launch.courses[0]).toMatchObject({ invited: 1, alreadyInvited: 0 });
+
+    await interruptLaunch(runId, launch.launchId, 'c1');
+    const exhausted = await finishExhaustedMigrationLaunch(orgId, runId, launch.launchId);
+    expect(exhausted?.launchStatus).toBe('PARTIAL');
+    expect((exhausted?.report as { launch: any }).launch.courses[0]).toMatchObject({
+      sourceId: 'c1',
+      published: true,
+      invited: 1
+    });
+
+    await db.update(schema.migrationRun).set({ launchStatus: 'RUNNING' }).where(eq(schema.migrationRun.id, runId));
+    await db
+      .delete(schema.jobStep)
+      .where(
+        and(
+          eq(schema.jobStep.runId, runId),
+          eq(schema.jobStep.stepKey, `launch:${launch.launchId}:chunk:${sourceIdDigest('c1')}:0`)
+        )
+      );
+    const unrecorded = await finishExhaustedMigrationLaunch(orgId, runId, launch.launchId);
+    expect((unrecorded?.report as { launch: any }).launch).toMatchObject({
+      courses: [{ published: true, invited: 0, failed: 1 }],
+      failedStudents: [{ sourceId: 'u1', reason: 'RETRIES_EXHAUSTED' }]
+    });
+  });
+
+  it('refuses, and never publishes again, a course unpublished after its launch published it', async () => {
+    const { orgId, adminId } = await createOrg('unpublished');
+    const runId = await importRun(orgId, adminId, pkg('moodle', ['c1'], [['u1', email('unpublished-1'), ['c1']]]));
+    const courseIds = await courseIdsOf(orgId, runId);
+    await post(`/migrations/${runId}/launch`, {});
+    const launch = state.launches.at(-1)!;
+    await runLatestLaunch();
+
+    await interruptLaunch(runId, launch.launchId, 'c1');
+    await db.update(schema.course).set({ isPublished: false }).where(eq(schema.course.id, courseIds.c1!));
+    const retried = await runMigrationLaunch(launch);
+
+    expect((retried?.report as { launch: any }).launch).toMatchObject({
+      courses: [{ published: false, error: { code: 'COURSE_UNPUBLISHED' }, invited: 1, failed: 0 }],
+      failedStudents: []
+    });
+    const [row] = await db.select().from(schema.course).where(eq(schema.course.id, courseIds.c1!));
+    expect(row!.isPublished).toBe(false);
   });
 
   it('allows one launch at a time and refuses runs and courses it cannot launch', async () => {

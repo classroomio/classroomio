@@ -52,9 +52,11 @@ import {
  * Enrolls students into one course by email, in chunks, for the data migration launch. Worker-safe, so it lives in
  * core. Mirrors the course audience import: joined students of the organization are added directly, unknown emails
  * become pending members with an organization invite carrying the course, and staff and archived members are
- * refused. Each chunk is one transaction that checks seats under the organization lock; once a chunk goes over the
- * limit the rest of the run fails. Webhooks and emails go out after each chunk commits, each behind its own switch.
- * With `sendEmail: false` invited students are never told; they find the course when they next join.
+ * refused. Each chunk is one transaction that checks the seats it needs under the organization lock; a chunk that
+ * would go over the limit fails as a whole, and later chunks are still tried. A course refused after a chunk committed
+ * fails only the students not yet enrolled. Webhooks and emails go out after each chunk commits, each behind its own
+ * switch. With `sendEmail: false` invited students are never told; they find the course when they next join, and a
+ * single live invite gets the course added in place so its link keeps working.
  */
 
 export class CourseBulkEnrollError extends Error {
@@ -73,7 +75,8 @@ export type TCourseBulkEnrollFailureReason =
   | 'ARCHIVED'
   | 'STAFF_INVITE'
   | 'QUOTA_EXCEEDED'
-  | 'CHUNK_FAILED';
+  | 'CHUNK_FAILED'
+  | CourseBulkEnrollError['code'];
 
 export type TCourseBulkEnrollResult =
   | { email: string; status: 'enrolled' | 'already_enrolled'; profileId: string; groupmemberId: string }
@@ -100,10 +103,10 @@ export type TCourseBulkEnrollInput = {
   sendWebhooks: boolean;
   memberSource?: { apiKeyId?: string | null; oauthClientId?: string | null };
   /**
-   * Runs inside each chunk's transaction with that chunk's settled rows, so the caller's own rows commit with them.
-   * Effects queued on `join.sideEffects` run only after that chunk commits.
+   * Runs inside each chunk's transaction with that chunk's settled rows and its index, so the caller's own rows commit
+   * with them. Effects queued on `join.sideEffects` run only after that chunk commits.
    */
-  inChunk?: (join: TJoinTransaction, results: TCourseBulkEnrollResult[]) => Promise<void>;
+  inChunk?: (join: TJoinTransaction, results: TCourseBulkEnrollResult[], chunkIndex: number) => Promise<void>;
 };
 
 type TCourse = { courseId: string; groupId: string; courseTitle: string | null; welcomeEmailMessage: string | null };
@@ -113,6 +116,7 @@ type TChunkCommit = {
   addedMembers: TGroupmember[];
   createdOrgMembers: Awaited<ReturnType<typeof createOrganizationMembers>>;
   invites: TSupersedeStudentOrgInvitesResult | null;
+  renewedInvites: number;
   sideEffects: TJoinTransaction['sideEffects'];
 };
 
@@ -144,7 +148,7 @@ async function getCourseInOrganization(organizationId: string, courseId: string,
   return { ...course, groupId: course.groupId } satisfies TCourse;
 }
 
-async function enrollChunk(input: TCourseBulkEnrollInput, emails: string[]): Promise<TChunkCommit> {
+async function enrollChunk(input: TCourseBulkEnrollInput, emails: string[], chunkIndex: number): Promise<TChunkCommit> {
   const { organizationId, actorProfileId, courseId } = input;
 
   return db.transaction(async (tx) => {
@@ -163,6 +167,7 @@ async function enrollChunk(input: TCourseBulkEnrollInput, emails: string[]): Pro
     const direct: { email: string; profileId: string }[] = [];
     const newEmails: string[] = [];
     const pendingEmails: string[] = [];
+    const lapsedEmails = new Set<string>();
     let seatsNeeded = 0;
 
     for (const email of emails) {
@@ -183,7 +188,10 @@ async function enrollChunk(input: TCourseBulkEnrollInput, emails: string[]): Pro
         direct.push({ email, profileId: member.profileId });
       } else {
         pendingEmails.push(email);
-        if (member.hasLapsedInvite) seatsNeeded += 1;
+        if (member.hasLapsedInvite) {
+          lapsedEmails.add(email);
+          seatsNeeded += 1;
+        }
       }
     }
 
@@ -210,6 +218,7 @@ async function enrollChunk(input: TCourseBulkEnrollInput, emails: string[]): Pro
     );
 
     let invites: TSupersedeStudentOrgInvitesResult | null = null;
+    let renewedInvites = 0;
     const inviteEmails = [...newEmails, ...pendingEmails];
     if (inviteEmails.length > 0) {
       invites = await supersedeStudentOrgInvites(tx, {
@@ -219,13 +228,14 @@ async function enrollChunk(input: TCourseBulkEnrollInput, emails: string[]): Pro
         invitedByProfileId: actorProfileId,
         source: 'MIGRATION',
         migrationCourseIds: [courseId],
-        reissue: 'when-changed'
+        reissue: input.sendEmail ? 'when-changed' : 'expand'
       });
       await recordSupersedeAudits(tx, { orgId: organizationId, actorProfileId }, invites);
 
       const unchanged = new Set(invites.unchanged.map((invite) => invite.id));
       for (const email of inviteEmails) {
         const invite = invites.inviteByEmail.get(email);
+        if (invite && lapsedEmails.has(email) && !unchanged.has(invite.id)) renewedInvites += 1;
         results.push(
           invite
             ? { email, status: unchanged.has(invite.id) ? 'already_invited' : 'invited', inviteId: invite.id }
@@ -235,9 +245,9 @@ async function enrollChunk(input: TCourseBulkEnrollInput, emails: string[]): Pro
     }
 
     const sideEffects: TJoinTransaction['sideEffects'] = [];
-    await input.inChunk?.({ tx, sideEffects }, results);
+    await input.inChunk?.({ tx, sideEffects }, results, chunkIndex);
 
-    return { results, addedMembers, createdOrgMembers, invites, sideEffects };
+    return { results, addedMembers, createdOrgMembers, invites, renewedInvites, sideEffects };
   });
 }
 
@@ -382,35 +392,36 @@ export async function runCourseBulkEnroll(input: TCourseBulkEnrollInput): Promis
     else results.push({ email, status: 'failed', reason: 'INVALID_EMAIL' });
   }
 
-  let quotaExceeded = false;
+  let committed = false;
   let changedSeats = false;
 
   for (let index = 0; index < valid.length; index += chunkSize) {
     const emails = valid.slice(index, index + chunkSize);
 
-    if (quotaExceeded) {
-      results.push(...emails.map((email) => ({ email, status: 'failed' as const, reason: 'QUOTA_EXCEEDED' as const })));
-      continue;
-    }
-
     let chunk: TChunkCommit;
     try {
-      chunk = await enrollChunk(input, emails);
+      chunk = await enrollChunk(input, emails, index / chunkSize);
     } catch (error) {
-      if (error instanceof CourseBulkEnrollError) throw error;
+      if (error instanceof CourseBulkEnrollError) {
+        if (!committed) throw error;
+        results.push(...valid.slice(index).map((email) => ({ email, status: 'failed' as const, reason: error.code })));
+        break;
+      }
 
       const reason: TCourseBulkEnrollFailureReason =
         error instanceof StudentCapacityError ? 'QUOTA_EXCEEDED' : 'CHUNK_FAILED';
-      if (reason === 'QUOTA_EXCEEDED') quotaExceeded = true;
-      else logFailure('chunk failed', courseId, error);
+      if (reason === 'CHUNK_FAILED') logFailure('chunk failed', courseId, error);
 
       results.push(...emails.map((email) => ({ email, status: 'failed' as const, reason })));
       continue;
     }
 
+    committed = true;
     results.push(...chunk.results);
     await runSideEffects(chunk.sideEffects);
-    if (chunk.addedMembers.length > 0 || chunk.createdOrgMembers.length > 0) changedSeats = true;
+    if (chunk.addedMembers.length > 0 || chunk.createdOrgMembers.length > 0 || chunk.renewedInvites > 0) {
+      changedSeats = true;
+    }
 
     if (input.sendWebhooks) {
       await emitChunkWebhooks(input, chunk).catch((error) => logFailure('webhook error', courseId, error));
@@ -423,15 +434,17 @@ export async function runCourseBulkEnroll(input: TCourseBulkEnrollInput): Promis
     }
   }
 
-  const enrolledProfileIds = results.flatMap((result) => (result.status === 'enrolled' ? [result.profileId] : []));
+  const courseProfileIds = results.flatMap((result) =>
+    result.status === 'enrolled' || result.status === 'already_enrolled' ? [result.profileId] : []
+  );
 
   if (changedSeats) {
     void invalidateOrgStats(organizationId).catch(() => {});
     await notifyRunStudentMilestone(organizationId, seatsBefore);
   }
 
-  if (enrolledProfileIds.length > 0) {
-    await ensureBulkComplianceRecords([courseId], enrolledProfileIds).catch((error) =>
+  if (courseProfileIds.length > 0) {
+    await ensureBulkComplianceRecords([courseId], courseProfileIds).catch((error) =>
       logFailure('compliance error', courseId, error)
     );
   }

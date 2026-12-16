@@ -951,6 +951,35 @@ export async function markOrganizationInvitesSuperseded(
   }
 }
 
+/** Replaces the metadata of an organization's invite that is still live, keeping its token. Null when none matched. */
+export async function updateLiveOrganizationInviteMetadata(
+  dbClient: DbOrTxClient,
+  organizationId: string,
+  inviteId: string,
+  metadata: Record<string, unknown>
+): Promise<TOrganizationInvite | null> {
+  try {
+    const [invite] = await dbClient
+      .update(schema.organizationInvite)
+      .set({ metadata, updatedAt: new Date().toISOString() })
+      .where(
+        and(
+          eq(schema.organizationInvite.organizationId, organizationId),
+          eq(schema.organizationInvite.id, inviteId),
+          eq(schema.organizationInvite.isRevoked, false),
+          isNull(schema.organizationInvite.acceptedAt),
+          gt(schema.organizationInvite.expiresAt, sql`NOW()`)
+        )
+      )
+      .returning();
+
+    return invite ?? null;
+  } catch (error) {
+    console.error('updateLiveOrganizationInviteMetadata error:', error);
+    throw new Error('Failed to update organization invite');
+  }
+}
+
 /**
  * The newest live STUDENT invite for (organization, email), or null.
  */

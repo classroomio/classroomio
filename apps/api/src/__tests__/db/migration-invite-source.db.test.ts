@@ -156,7 +156,7 @@ describe('migrated courses on organization invites (database)', () => {
     expect(await accept('bob', token)).toEqual(rows({ [course.b]: 'ORG_AUDIENCE' }));
   });
 
-  it('keeps every migrated course through merges and ignores one the admin removed from the invite', async () => {
+  it('keeps every migrated course through merges and drops the label of one the admin removed', async () => {
     await invite('cy', { courseIds: [course.a], migrated: true });
     await invite('cy', { courseIds: [course.c], migrated: true });
     await invite('cy', { courseIds: [course.b] });
@@ -165,8 +165,22 @@ describe('migrated courses on organization invites (database)', () => {
     const token = await invite('cy', { removeCourseIds: [course.a] });
     const metadata = (await liveInvite('cy')).metadata;
     expect(parseCourseIdsFromInviteMetadata(metadata).sort()).toEqual([course.b, course.c].sort());
-    expect(parseMigrationCourseIdsFromInviteMetadata(metadata)).toEqual([course.a, course.c]);
+    expect((metadata as { migrationCourseIds?: string[] }).migrationCourseIds).toEqual([course.c]);
 
     expect(await accept('cy', token)).toEqual(rows({ [course.c]: 'MIGRATION', [course.b]: 'ORG_AUDIENCE' }));
+  });
+
+  it('grants a migrated course the admin removed and then added back normally as ORG_AUDIENCE', async () => {
+    await invite('dee', { courseIds: [course.a, course.c], migrated: true });
+    await invite('dee', { removeCourseIds: [course.a] });
+    const token = await invite('dee', { courseIds: [course.a] });
+
+    expect(await accept('dee', token)).toEqual(rows({ [course.a]: 'ORG_AUDIENCE', [course.c]: 'MIGRATION' }));
+  });
+
+  it('reads a migration label only while its course is still on the invite', () => {
+    const metadata = { courseIds: [course.b], migrationCourseIds: [course.a, course.b] };
+
+    expect(parseMigrationCourseIdsFromInviteMetadata(metadata)).toEqual([course.b]);
   });
 });
