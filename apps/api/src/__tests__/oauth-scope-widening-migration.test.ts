@@ -15,7 +15,8 @@ import { findStatement, findStatements, readMigrationStatements, textArrayScopes
  * connection unless a migration widens it. These checks recompute every scope list in that SQL from the
  * TypeScript sources, and fail when a new OAuth scope ships with neither a widening nor a recorded exemption.
  *
- * `db/learning-path-scope-access.db.test.ts` runs the 0065 SQL against a real database.
+ * `db/learning-path-scope-access.db.test.ts` runs the 0065 SQL against a real database, and
+ * `db/data-migration-oauth-clients.db.test.ts` the 0071 client statement.
  */
 const OAUTH_LAUNCH_SCOPES = Object.freeze([
   'course_import:draft:create',
@@ -70,27 +71,29 @@ const KEY_SCOPE_CATALOGUE: string[] = [
   OFFLINE_ACCESS_SCOPE
 ];
 
-// In migration order. A new widening goes at the end. `catalogue` is the client ceiling it raises to and
-// `fullBaseline` what a full-access grant held before it.
+// In migration order. A new widening goes at the end. `catalogue` is the client ceiling after it, `fullBaseline`
+// what a full-access grant held before it, and `clientRule` which clients it widens.
 const OAUTH_SCOPE_WIDENINGS = [
   {
     tag: '0065_learning_path_scope_access',
     added: LEARNING_PATH_SCOPES,
     catalogue: KEY_SCOPE_CATALOGUE.filter((scope) => !MIGRATION_SCOPES.includes(scope)),
-    fullBaseline: OAUTH_FULL_BASELINE
+    fullBaseline: OAUTH_FULL_BASELINE,
+    clientRule: 'raises dynamically registered clients to the full current scope catalogue'
   },
   {
     tag: '0071_data_migration',
     added: MIGRATION_SCOPES,
     catalogue: KEY_SCOPE_CATALOGUE,
-    fullBaseline: [...OAUTH_FULL_BASELINE, ...LEARNING_PATH_SCOPES]
+    fullBaseline: [...OAUTH_FULL_BASELINE, ...LEARNING_PATH_SCOPES],
+    clientRule: 'widens only clients holding exactly the previous catalogue, so an explicit scope list is kept'
   }
 ];
 
 const dataChangeScopes = (catalogue: string[]) =>
   [...catalogue, ...RETIRED_SCOPES].filter((scope) => scope !== OFFLINE_ACCESS_SCOPE && isOAuthDataChangeScope(scope));
 
-describe.each(OAUTH_SCOPE_WIDENINGS)('$tag', ({ tag, added, catalogue, fullBaseline }) => {
+describe.each(OAUTH_SCOPE_WIDENINGS)('$tag', ({ tag, added, catalogue, fullBaseline, clientRule }) => {
   const readBaseline = getReadOnlyOAuthScopes(fullBaseline);
   const dataChange = dataChangeScopes(catalogue);
   const statements = readMigrationStatements(tag);
@@ -104,10 +107,18 @@ describe.each(OAUTH_SCOPE_WIDENINGS)('$tag', ({ tag, added, catalogue, fullBasel
     expect(findStatements(statements, 'UPDATE "oauth_refresh_token"')).toHaveLength(2);
   });
 
-  it('raises dynamically registered clients to the full current scope catalogue', () => {
-    expect(textArrayScopesAfter(clientStatement, 'unnest(')).toEqual(catalogue);
-    expect(textArrayScopesAfter(clientStatement, 'WHERE "scopes" @>')).toEqual(OAUTH_FULL_BASELINE);
-    expect(textArrayScopesAfter(clientStatement, 'AND NOT "scopes" @>')).toEqual(catalogue);
+  it(clientRule, () => {
+    if (tag === '0065_learning_path_scope_access') {
+      expect(textArrayScopesAfter(clientStatement, 'unnest(')).toEqual(catalogue);
+      expect(textArrayScopesAfter(clientStatement, 'WHERE "scopes" @>')).toEqual(OAUTH_FULL_BASELINE);
+      expect(textArrayScopesAfter(clientStatement, 'AND NOT "scopes" @>')).toEqual(catalogue);
+    } else {
+      const previous = catalogue.filter((scope) => !added.includes(scope));
+
+      expect(textArrayScopesAfter(clientStatement, 'SET "scopes" = "scopes" ||')).toEqual(added);
+      expect(textArrayScopesAfter(clientStatement, 'WHERE "scopes" @>')).toEqual(previous);
+      expect(textArrayScopesAfter(clientStatement, 'AND "scopes" <@')).toEqual([...previous, ...RETIRED_SCOPES]);
+    }
   });
 
   it('gives full-access consents every new scope, only where the client allows them', () => {

@@ -82,9 +82,11 @@ CREATE INDEX "idx_migration_source_map_target" ON "migration_source_map" USING b
 -->   - MCP keys holding the full current default gain migration:read and migration:write.
 -->   - OAuth connections approved with full access gain both; read-only connections gain migration:read.
 -->   - Keys and connections on a narrower custom list, or already holding either migration scope, are left alone.
---> Dynamically registered OAuth clients are raised to today's catalogue plus the migration scopes, so the ceiling
---> never blocks a refresh. The migration scopes stay out of the OAuth scope list until the MCP tools ship, so an
---> OAuth token carries them unused until then. Statements run client, then consent, then refresh token.
+--> Dynamically registered OAuth clients gain the migration scopes, so the ceiling never blocks a refresh. Dynamic
+--> registration stores the whole catalogue, so only clients holding exactly today's catalogue (plus the retired
+--> course import scopes) are widened; a client created with any other list keeps it. The migration scopes stay
+--> out of the OAuth scope list until the MCP tools ship, so an OAuth token carries them unused until then.
+--> Statements run client, then consent, then refresh token.
 UPDATE "organization_api_key"
 SET "scopes" = "scopes" || COALESCE((
   SELECT jsonb_agg(scope)
@@ -96,12 +98,9 @@ WHERE "type" = 'mcp'
   AND NOT "scopes" @> '["migration:read", "migration:write"]'::jsonb
   AND NOT "scopes" ?| ARRAY['migration:read', 'migration:write']::text[];--> statement-breakpoint
 UPDATE "oauth_client"
-SET "scopes" = "scopes" || ARRAY(
-  SELECT scope FROM unnest(ARRAY['course:read', 'course:write', 'course:tag:write', 'course:exercise:read', 'course:exercise:write', 'cohort:read', 'cohort:write', 'course:member:read', 'course:member:write', 'course:certificate:read', 'course:certificate:write', 'analytics:read', 'media:write', 'course:submission:read', 'course:submission:write', 'course:student:write', 'audience:read', 'audience:write', 'team:read', 'team:write', 'organization:read', 'organization:write', 'organization:domain:write', 'learning_path:read', 'learning_path:write', 'webhook:subscription:read', 'webhook:subscription:write', 'migration:read', 'migration:write', 'offline_access']::text[]) AS scope
-  WHERE NOT scope = ANY("oauth_client"."scopes")
-)
-WHERE "scopes" @> ARRAY['course:read', 'course:write', 'course:tag:write', 'course:exercise:read', 'course:exercise:write', 'cohort:read', 'cohort:write', 'course:member:read', 'course:member:write', 'course:certificate:read', 'course:certificate:write', 'analytics:read', 'media:write', 'course:submission:read', 'course:submission:write', 'course:student:write', 'audience:read', 'audience:write', 'team:read', 'team:write', 'organization:read', 'organization:write']::text[]
-  AND NOT "scopes" @> ARRAY['course:read', 'course:write', 'course:tag:write', 'course:exercise:read', 'course:exercise:write', 'cohort:read', 'cohort:write', 'course:member:read', 'course:member:write', 'course:certificate:read', 'course:certificate:write', 'analytics:read', 'media:write', 'course:submission:read', 'course:submission:write', 'course:student:write', 'audience:read', 'audience:write', 'team:read', 'team:write', 'organization:read', 'organization:write', 'organization:domain:write', 'learning_path:read', 'learning_path:write', 'webhook:subscription:read', 'webhook:subscription:write', 'migration:read', 'migration:write', 'offline_access']::text[];--> statement-breakpoint
+SET "scopes" = "scopes" || ARRAY['migration:read', 'migration:write']::text[]
+WHERE "scopes" @> ARRAY['course:read', 'course:write', 'course:tag:write', 'course:exercise:read', 'course:exercise:write', 'cohort:read', 'cohort:write', 'course:member:read', 'course:member:write', 'course:certificate:read', 'course:certificate:write', 'analytics:read', 'media:write', 'course:submission:read', 'course:submission:write', 'course:student:write', 'audience:read', 'audience:write', 'team:read', 'team:write', 'organization:read', 'organization:write', 'organization:domain:write', 'learning_path:read', 'learning_path:write', 'webhook:subscription:read', 'webhook:subscription:write', 'offline_access']::text[]
+  AND "scopes" <@ ARRAY['course:read', 'course:write', 'course:tag:write', 'course:exercise:read', 'course:exercise:write', 'cohort:read', 'cohort:write', 'course:member:read', 'course:member:write', 'course:certificate:read', 'course:certificate:write', 'analytics:read', 'media:write', 'course:submission:read', 'course:submission:write', 'course:student:write', 'audience:read', 'audience:write', 'team:read', 'team:write', 'organization:read', 'organization:write', 'organization:domain:write', 'learning_path:read', 'learning_path:write', 'webhook:subscription:read', 'webhook:subscription:write', 'offline_access', 'course_import:draft:create', 'course_import:draft:read', 'course_import:draft:update', 'course_import:draft:publish']::text[];--> statement-breakpoint
 UPDATE "oauth_consent" AS consent
 SET "scopes" = consent."scopes" || ARRAY(
   SELECT scope FROM unnest(ARRAY['migration:read', 'migration:write']::text[]) AS scope
