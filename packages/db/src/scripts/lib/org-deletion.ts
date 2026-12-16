@@ -332,6 +332,7 @@ export async function deleteOrganization(sql: postgres.Sql, orgId: string) {
     }
 
     // Phase 13b: Originality reports, documents and settings
+    await tx`DELETE FROM integrity_writing_trace WHERE org_id = ${orgId}`;
     await tx`DELETE FROM integrity_match WHERE org_id = ${orgId}`;
     await tx`DELETE FROM integrity_check WHERE org_id = ${orgId}`;
     await tx`DELETE FROM integrity_document WHERE org_id = ${orgId}`;

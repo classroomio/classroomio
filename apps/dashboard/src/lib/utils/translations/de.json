@@ -9526,7 +9526,8 @@
       "heading": "Originalität",
       "sources": "{count, plural, one {# übereinstimmende Quelle} other {# übereinstimmende Quellen}}",
       "open_report": "Bericht öffnen",
-      "not_checked": "Diese Abgabe wurde noch nicht geprüft."
+      "not_checked": "Diese Abgabe wurde noch nicht geprüft.",
+      "reworded": "Umformuliert {percent}"
     },
     "settings": {
       "title": "Originalität",
@@ -9576,12 +9577,26 @@
         "exclude_quotes": "Zitierte Passagen nicht in den Wert einbeziehen",
         "exclude_bibliography": "Literaturverzeichnisse nicht in den Wert einbeziehen",
         "min_words": "Kürzeste übereinstimmende Passage (Wörter)",
-        "min_words_help": "Kürzere Passagen werden ignoriert. Zwischen 5 und 200."
+        "min_words_help": "Kürzere Passagen werden ignoriert. Zwischen 5 und 200.",
+        "paraphrase": "Umformulierte und übersetzte Passagen finden",
+        "paraphrase_help": "Meldet auch umformulierte Passagen, einschließlich aus einer anderen Sprache übersetzter. Sie werden separat angezeigt und erhöhen nie den Ähnlichkeitswert."
       },
       "retention": {
         "heading": "Aufbewahrung",
         "description": "Geprüfter Text wird nach dieser Anzahl von Monaten aus der Vergleichsbibliothek gelöscht.",
         "months": "Geprüften Text aufbewahren für (Monate)"
+      },
+      "web": {
+        "heading": "Webquellen",
+        "description": "Vergleiche Abgaben mit öffentlichen Webseiten und mit anderen Arbeiten in deiner Organisation.",
+        "enabled": "Mit Webseiten vergleichen",
+        "enabled_help": "Jede Prüfung nutzt bis zu 8 Websuchen, abgerechnet in KI-Credits. Wenn deine Organisation nicht genug Credits hat, läuft die Prüfung ohne Webseiten."
+      },
+      "writing_process": {
+        "heading": "Nachweise zum Schreibprozess",
+        "description": "Lehrkräfte können aufzeichnen lassen, wie Lernende Aufsatzantworten in Übungen schreiben.",
+        "enabled": "Übungen erlauben, den Schreibprozess aufzuzeichnen",
+        "enabled_help": "Lehrkräfte aktivieren es pro Übung. Lernende sehen vor dem Schreiben einen Hinweis. Gespeichert werden nur eine Zusammenfassung und die Position von Einfügungen, nie Tastenanschläge."
       }
     },
     "exercise": {
@@ -9601,7 +9616,13 @@
       "index_help": "Abgaben, die nicht aufbewahrt werden, werden trotzdem geprüft.",
       "reference_text": "Zu ignorierender Text",
       "reference_text_help": "Fügen Sie die Aufgabenstellung, eine Vorlage oder einen Text ein, den alle Schüler wiederverwenden sollen. Übereinstimmungen damit zählen nicht.",
-      "reference_text_placeholder": "Text einfügen, der nicht als Übereinstimmung zählen soll"
+      "reference_text_placeholder": "Text einfügen, der nicht als Übereinstimmung zählen soll",
+      "web": "Mit Webseiten vergleichen",
+      "web_help": "Jede Prüfung nutzt bis zu 8 Websuchen, abgerechnet in KI-Credits.",
+      "web_org_off": "Webquellen sind für deine Organisation deaktiviert.",
+      "writing_process": "Schreibprozess aufzeichnen",
+      "writing_process_help": "Lernende sehen vor dem Schreiben einen Hinweis. Bewertende sehen, wie jede Aufsatzantwort getippt und eingefügt wurde.",
+      "writing_process_org_off": "Deine Organisation erlaubt keine Nachweise zum Schreibprozess."
     },
     "overview": {
       "tab": "Originalität",
@@ -9619,7 +9640,8 @@
       "not_checked": "Nicht geprüft",
       "disabled": "Prüfungen sind für diese Übung deaktiviert, daher werden neue Abgaben nicht geprüft.",
       "locked_title": "Originalität ist für Ihre Organisation nicht aktiviert",
-      "locked_description": "Mit Originalität wird jede schriftliche Abgabe mit den Arbeiten der Mitschüler und früheren Durchläufen des Kurses verglichen."
+      "locked_description": "Mit Originalität wird jede schriftliche Abgabe mit den Arbeiten der Mitschüler und früheren Durchläufen des Kurses verglichen.",
+      "reworded": "Umformuliert"
     },
     "report": {
       "title": "Originalitätsbericht",
@@ -9676,7 +9698,9 @@
         "other_submission": "Eine andere Abgabe",
         "web": "Webseite",
         "subtitle": "{place} · abgegeben am {date}",
-        "text_label": "Text der übereinstimmenden Quelle"
+        "text_label": "Text der übereinstimmenden Quelle",
+        "web_open": "Seite in einem neuen Tab öffnen",
+        "web_description": "Webseiten werden nicht gespeichert. Öffne die Seite, um die übereinstimmenden Passagen zu vergleichen."
       },
       "sources": {
         "heading": "Quellen",
@@ -9720,6 +9744,15 @@
           "title": "Ungewöhnliche Abstände",
           "description": "Leerzeichen, die Wörter trennen können."
         }
+      },
+      "reworded": "Umformuliert",
+      "reworded_hint": "Umformulierte Passagen, auch aus einer anderen Sprache übersetzte. Nicht Teil der Ähnlichkeit.",
+      "translated": "Übersetzt · {source} → {target}",
+      "web_searches": "{count, plural, one {# Websuche} other {# Websuchen}}",
+      "web_status": {
+        "unavailable": "Die Websuche war nicht verfügbar, daher hat diese Prüfung keine Webseiten verglichen.",
+        "error": "Die Websuche ist fehlgeschlagen, daher hat diese Prüfung keine Webseiten verglichen.",
+        "insufficient_credits": "Websuche übersprungen: nicht genug KI-Credits."
       }
     },
     "review": {
@@ -9768,6 +9801,60 @@
       "engine_not_configured": "Prüfungen sind auf dieser Instanz nicht eingerichtet",
       "review_saved": "Überprüfung gespeichert",
       "generic_error": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut."
+    },
+    "clusters": {
+      "heading": "Gemeinsame Passagen zwischen Lernenden",
+      "description": "Gruppen von Abgaben, die übereinstimmende Passagen miteinander teilen, auch umformulierte. Dickere Linien bedeuten mehr gemeinsame Wörter.",
+      "refresh": "Aktualisieren",
+      "empty": "In dieser Übung teilen keine Lernenden Passagen.",
+      "status": {
+        "not_entitled": "Gruppen gemeinsamer Passagen sind Teil des Enterprise-Tarifs.",
+        "engine_not_configured": "Für Gruppen gemeinsamer Passagen müssen die Prüfungen auf dieser Instanz eingerichtet sein.",
+        "engine_unavailable": "Gruppen gemeinsamer Passagen konnten gerade nicht geladen werden. Versuche es später erneut."
+      },
+      "group_title": "Gruppe {number}",
+      "group_meta": "{count, plural, one {# Lernende Person} other {# Lernende}} · {words} gemeinsame Wörter",
+      "graph_label": "Lernende in Gruppe {number} und die Wörter, die sie teilen",
+      "edge_hint": "Die Zahlen an den Linien sind gemeinsame Wörter",
+      "unknown_student": "Lernende Person",
+      "reworded_short": "{percent} umformuliert",
+      "open_report": "Bericht von {student} öffnen"
+    },
+    "writing_process": {
+      "notice_title": "Diese Übung zeichnet auf, wie du schreibst",
+      "notice_description": "Bei Aufsatzantworten sieht deine Lehrkraft eine Zusammenfassung, wie jede Antwort entstanden ist: Tipp- und aktive Zeit, Einfügungen, ihre Länge und wo sie in deiner Antwort stehen sowie wie oft du diese Seite verlassen hast. Deine Tastenanschläge werden nicht aufgezeichnet, und eingefügter Text wird nicht gespeichert.",
+      "heading": "Schreibprozess",
+      "description": "Aufgezeichnet, während die lernende Person diese Antwort geschrieben hat. Diese Fakten beschreiben, wie der Text eingegeben wurde, nicht wer ihn geschrieben hat.",
+      "sentence": {
+        "typed": "Der gesamte endgültige Text wurde getippt; es wurden keine Einfügungen aufgezeichnet.",
+        "pasted": "{percent} % des endgültigen Textes kamen durch {count, plural, one {# Einfügung} other {# Einfügungen}}; die größte hatte {largest} Zeichen, {time} vor der Abgabe.",
+        "pasted_removed": "{count, plural, one {# Einfügung fügte} other {# Einfügungen fügten}} {chars} Zeichen hinzu, aber nichts davon ist unverändert in der endgültigen Antwort enthalten."
+      },
+      "duration": {
+        "seconds": "{count, plural, one {# Sekunde} other {# Sekunden}}",
+        "minutes": "{count, plural, one {# Minute} other {# Minuten}}",
+        "hours": "{count, plural, one {# Stunde} other {# Stunden}}"
+      },
+      "facts": {
+        "active": "Aktive Schreibzeit",
+        "elapsed": "Erste Bearbeitung bis Abgabe",
+        "sessions": "Schreibsitzungen",
+        "typed": "Getippte Zeichen",
+        "pasted": "Eingefügte Zeichen",
+        "deleted": "Gelöschte Zeichen",
+        "revisions": "Überarbeitungsphasen",
+        "away": "Seite verlassen",
+        "away_value": "{count, plural, one {# Mal} other {# Mal}}, {time}"
+      },
+      "chart_label": "Länge der Antwort im Zeitverlauf, mit markierten Einfügungen",
+      "chart_max": "{count} Zeichen",
+      "chart_start": "Erste Bearbeitung",
+      "chart_end": "Abgegeben nach {time}",
+      "paste_tooltip": "Einfügung von {chars} Zeichen, {time} nach der ersten Bearbeitung",
+      "paste_tooltip_match": "Einfügung von {chars} Zeichen, {time} nach der ersten Bearbeitung. Sie überschneidet sich mit einer übereinstimmenden Passage.",
+      "show_pastes": "Einfügungen im Text anzeigen",
+      "legend_paste": "Eingefügter Text",
+      "legend_paste_match": "Eingefügter Text, der sich mit einer Übereinstimmung überschneidet"
     }
   }
 }

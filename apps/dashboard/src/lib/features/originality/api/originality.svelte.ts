@@ -14,9 +14,12 @@ import {
 } from '@cio/utils/validation/integrity';
 
 import type {
+  ExerciseOriginalityClusters,
   ExerciseOriginalityOverview,
   ExerciseOriginalitySettings,
+  GetExerciseOriginalityClustersRequest,
   GetExerciseOriginalityRequest,
+  GetExerciseWritingProcessRequest,
   GetExerciseOriginalitySettingsRequest,
   GetOrgOriginalityRequest,
   GetOriginalitySourceRequest,
@@ -87,6 +90,12 @@ class OriginalityApi extends BaseApiWithErrors {
   overviewExerciseId = $state<string | null>(null);
   overviewLoading = $state(false);
   exerciseRechecking = $state(false);
+
+  clusters = $state<ExerciseOriginalityClusters | null>(null);
+  clustersExerciseId = $state<string | null>(null);
+  clustersLoading = $state(false);
+
+  writingProcessByExerciseId = new SvelteMap<string, boolean>();
 
   exerciseSettings = $state<ExerciseOriginalitySettings | null>(null);
   exerciseSettingsId = $state<string | null>(null);
@@ -358,6 +367,49 @@ class OriginalityApi extends BaseApiWithErrors {
     if (!this.success) return;
 
     void this.pollOverviewUntilSettled(courseId, exerciseId, { awaitQueued: true });
+  }
+
+  async fetchClusters(courseId: string, exerciseId: string) {
+    if (this.clustersExerciseId !== exerciseId) this.clusters = null;
+
+    this.clustersExerciseId = exerciseId;
+    this.clustersLoading = true;
+
+    try {
+      await this.execute<GetExerciseOriginalityClustersRequest>({
+        requestFn: () =>
+          classroomio.course[':courseId'].exercise[':exerciseId'].originality.clusters.$get({
+            param: { courseId, exerciseId }
+          }),
+        logContext: 'fetching exercise originality clusters',
+        onSuccess: (response) => {
+          if (this.clustersExerciseId !== exerciseId) return;
+
+          this.clusters = response.data;
+        }
+      });
+    } finally {
+      this.clustersLoading = false;
+    }
+  }
+
+  /**
+   * Whether the exercise records writing-process evidence. Stays unknown (and recording off) when the
+   * request fails.
+   */
+  async fetchWritingProcessStatus(courseId: string, exerciseId: string) {
+    if (this.writingProcessByExerciseId.has(exerciseId)) return;
+
+    await this.execute<GetExerciseWritingProcessRequest>({
+      requestFn: () =>
+        classroomio.course[':courseId'].exercise[':exerciseId'].originality['writing-process'].$get({
+          param: { courseId, exerciseId }
+        }),
+      logContext: 'fetching writing process status',
+      onSuccess: (response) => {
+        this.writingProcessByExerciseId.set(exerciseId, response.data.enabled);
+      }
+    });
   }
 
   async fetchExerciseSettings(courseId: string, exerciseId: string) {

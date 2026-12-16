@@ -13,7 +13,15 @@ export type TIntegrityOrgSettingsValues = Partial<
   Omit<TNewIntegrityOrgSettings, 'orgId' | 'createdAt' | 'updatedAt' | 'updatedBy'>
 >;
 export type TIntegrityExerciseSettingsValues = Partial<
-  Pick<TNewIntegrityExerciseSettings, 'enabled' | 'studentVisibility' | 'indexSubmissions' | 'referenceText'>
+  Pick<
+    TNewIntegrityExerciseSettings,
+    | 'enabled'
+    | 'studentVisibility'
+    | 'indexSubmissions'
+    | 'referenceText'
+    | 'webSourcesEnabled'
+    | 'processEvidenceEnabled'
+  >
 >;
 
 export async function getIntegrityOrgSettings(

@@ -25,6 +25,7 @@ export type OriginalityCheck = NonNullable<OriginalityReport['check']>;
 export type OriginalityDocument = OriginalityReport['documents'][number];
 export type OriginalityMatch = OriginalityReport['matches'][number];
 export type OriginalitySpan = OriginalityMatch['spans'][number];
+export type OriginalityWritingTrace = OriginalityReport['writingTraces'][number];
 export type OriginalityFlags = NonNullable<OriginalityDocument['flags']>;
 
 export type GetOriginalitySourceSuccess = Extract<InferResponseType<GetOriginalitySourceRequest>, { success: true }>;
@@ -38,6 +39,8 @@ export type OriginalityReviewResult = ReviewSubmissionOriginalitySuccess['data']
 
 export type GetExerciseOriginalityRequest = ExerciseOriginalityRoutes['$get'];
 export type RecheckExerciseOriginalityRequest = ExerciseOriginalityRoutes['checks']['$post'];
+export type GetExerciseWritingProcessRequest = ExerciseOriginalityRoutes['writing-process']['$get'];
+export type GetExerciseOriginalityClustersRequest = ExerciseOriginalityRoutes['clusters']['$get'];
 export type GetExerciseOriginalitySettingsRequest = ExerciseOriginalityRoutes['settings']['$get'];
 export type UpdateExerciseOriginalitySettingsRequest = ExerciseOriginalityRoutes['settings']['$put'];
 
@@ -47,6 +50,13 @@ export type GetExerciseOriginalitySuccess = Extract<
 >;
 export type ExerciseOriginalityOverview = GetExerciseOriginalitySuccess['data'];
 export type ExerciseOriginalityRow = ExerciseOriginalityOverview['submissions'][number];
+
+export type GetExerciseOriginalityClustersSuccess = Extract<
+  InferResponseType<GetExerciseOriginalityClustersRequest>,
+  { success: true }
+>;
+export type ExerciseOriginalityClusters = GetExerciseOriginalityClustersSuccess['data'];
+export type ExerciseOriginalityCluster = ExerciseOriginalityClusters['clusters'][number];
 
 export type GetExerciseOriginalitySettingsSuccess = Extract<
   InferResponseType<GetExerciseOriginalitySettingsRequest>,

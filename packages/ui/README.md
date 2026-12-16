@@ -746,6 +746,38 @@ One row of a checklist: media, title, optional description and an action. A comp
 </ChecklistItem>
 ```
 
+### Writing timeline (`src/custom/writing-timeline/`)
+
+`WritingTimeline` draws how long an answer was over time as a small SVG line chart, with a marker at each paste. A paste that overlaps a matched passage gets a solid rose marker; other pastes are dashed indigo. No chart library is used, so it renders on the server too. The host passes translated text.
+
+| Prop         | Type                                     | Default     | Description                                         |
+| ------------ | ---------------------------------------- | ----------- | --------------------------------------------------- |
+| `points`     | `{ atMs: number; chars: number }[]`      | required    | Answer length at moments since the first edit       |
+| `pastes`     | `{ atMs; chars; overlapsMatch? }[]`      | `[]`        | Pastes to mark                                      |
+| `durationMs` | `number`                                 | last point  | Time the x axis covers                              |
+| `label`      | `string`                                 | required    | Accessible name of the chart                        |
+| `maxLabel`   | `string`                                 | `undefined` | Text above the chart, e.g. the final length         |
+| `startLabel` | `string`                                 | `undefined` | Text under the left edge                            |
+| `endLabel`   | `string`                                 | `undefined` | Text under the right edge                           |
+| `pasteLabel` | `(paste) => string`                      | `undefined` | Tooltip of a paste marker                           |
+
+### Cluster graph (`src/custom/cluster-graph/`)
+
+`ClusterGraph` draws a small group of nodes on a circle with weighted lines between them, for example students who share matched passages. Line width grows with `weight`. Nodes are buttons when `onSelect` is set; the active node and its lines use the primary color.
+
+| Prop             | Type                                                | Default         | Description                       |
+| ---------------- | --------------------------------------------------- | --------------- | --------------------------------- |
+| `nodes`          | `{ id; label; initials? }[]`                        | required        | Nodes; initials come from `label` |
+| `edges`          | `{ source; target; weight; label? }[]`              | required        | Lines between node ids            |
+| `label`          | `string`                                            | required        | Accessible name of the graph      |
+| `activeId`       | `string \| null`                                    | `null`          | Highlighted node                  |
+| `onSelect`       | `(node) => void`                                    | `undefined`     | Node click or Enter/Space         |
+| `showEdgeLabels` | `boolean`                                           | up to six nodes | Text on each line                 |
+
+### Writing-process recorder (`src/custom/writing-process/`)
+
+`WritingProcessRecorder` implements the `writingRecorder` contract of `@cio/question-types`: the essay take renderer attaches it to its editor and reports the character count after each edit. It keeps aggregate counts (typed, pasted and deleted characters, active time with gaps over 30 seconds left out, sessions split by 10 minutes of inactivity, time away from the page, revision bursts) and a character-count timeline of at most 240 points. It records no keystrokes; paste text stays in memory until `finish()` returns the recording for the submission. `finish()` returns `null` when the student never pressed a key or edited in that answer.
+
 ### Alert dismiss (`src/base/alert/`)
 
 `Alert.Root` and `Alert.Callout` take an optional `onDismiss`. With it, the alert shows a close button in its top-right corner that calls the handler; pass `dismissLabel` as the button's accessible name. Remembering the dismissal is the host's job.

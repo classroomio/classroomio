@@ -9526,7 +9526,8 @@
       "heading": "Oryginalność",
       "sources": "{count, plural, one {# dopasowane źródło} few {# dopasowane źródła} many {# dopasowanych źródeł} other {# dopasowanego źródła}}",
       "open_report": "Otwórz raport",
-      "not_checked": "Ta praca nie została jeszcze sprawdzona."
+      "not_checked": "Ta praca nie została jeszcze sprawdzona.",
+      "reworded": "Przeredagowane {percent}"
     },
     "settings": {
       "title": "Oryginalność",
@@ -9576,12 +9577,26 @@
         "exclude_quotes": "Nie wliczaj cytowanych fragmentów do wyniku",
         "exclude_bibliography": "Nie wliczaj bibliografii do wyniku",
         "min_words": "Najkrótszy dopasowany fragment (słowa)",
-        "min_words_help": "Krótsze fragmenty są ignorowane. Od 5 do 200."
+        "min_words_help": "Krótsze fragmenty są ignorowane. Od 5 do 200.",
+        "paraphrase": "Znajduj fragmenty przeredagowane i przetłumaczone",
+        "paraphrase_help": "Zgłaszaj także przeredagowane fragmenty, w tym przetłumaczone z innego języka. Są pokazywane osobno i nigdy nie zwiększają wyniku podobieństwa."
       },
       "retention": {
         "heading": "Przechowywanie",
         "description": "Sprawdzony tekst jest usuwany z biblioteki porównawczej po podanej liczbie miesięcy.",
         "months": "Przechowuj sprawdzony tekst przez (miesiące)"
+      },
+      "web": {
+        "heading": "Źródła internetowe",
+        "description": "Porównuj prace z publicznymi stronami internetowymi oraz z innymi pracami w organizacji.",
+        "enabled": "Porównuj ze stronami internetowymi",
+        "enabled_help": "Każde sprawdzenie używa do 8 wyszukiwań w sieci, rozliczanych w kredytach AI. Gdy organizacja nie ma wystarczającej liczby kredytów, sprawdzenie odbywa się bez stron internetowych."
+      },
+      "writing_process": {
+        "heading": "Dowody procesu pisania",
+        "description": "Pozwól nauczycielom rejestrować, jak uczniowie piszą odpowiedzi opisowe w ćwiczeniach.",
+        "enabled": "Zezwalaj ćwiczeniom na rejestrowanie procesu pisania",
+        "enabled_help": "Nauczyciele włączają to w każdym ćwiczeniu. Uczniowie widzą komunikat przed rozpoczęciem pisania. Zapisywane są tylko podsumowanie i pozycje wklejeń, nigdy naciśnięcia klawiszy."
       }
     },
     "exercise": {
@@ -9601,7 +9616,13 @@
       "index_help": "Prace, które nie są zachowywane, nadal są sprawdzane.",
       "reference_text": "Tekst do pominięcia",
       "reference_text_help": "Wklej polecenie, szablon lub inny tekst, który każdy uczeń ma wykorzystać. Dopasowania do niego nie są liczone.",
-      "reference_text_placeholder": "Wklej tekst, który nie powinien być liczony jako dopasowanie"
+      "reference_text_placeholder": "Wklej tekst, który nie powinien być liczony jako dopasowanie",
+      "web": "Porównuj ze stronami internetowymi",
+      "web_help": "Każde sprawdzenie używa do 8 wyszukiwań w sieci, rozliczanych w kredytach AI.",
+      "web_org_off": "Źródła internetowe są wyłączone w Twojej organizacji.",
+      "writing_process": "Rejestruj proces pisania",
+      "writing_process_help": "Uczniowie widzą komunikat przed rozpoczęciem pisania. Oceniający widzą, jak każda odpowiedź opisowa była wpisywana i wklejana.",
+      "writing_process_org_off": "Twoja organizacja nie zezwala na dowody procesu pisania."
     },
     "overview": {
       "tab": "Oryginalność",
@@ -9619,7 +9640,8 @@
       "not_checked": "Nie sprawdzono",
       "disabled": "Sprawdzanie jest wyłączone dla tego ćwiczenia, więc nowe prace nie są sprawdzane.",
       "locked_title": "Oryginalność nie jest włączona w Twojej organizacji",
-      "locked_description": "Dzięki Oryginalności każda praca pisemna jest porównywana z pracami innych uczniów i wcześniejszymi edycjami kursu."
+      "locked_description": "Dzięki Oryginalności każda praca pisemna jest porównywana z pracami innych uczniów i wcześniejszymi edycjami kursu.",
+      "reworded": "Przeredagowane"
     },
     "report": {
       "title": "Raport oryginalności",
@@ -9676,7 +9698,9 @@
         "other_submission": "Inna praca",
         "web": "Strona internetowa",
         "subtitle": "{place} · przesłano {date}",
-        "text_label": "Tekst dopasowanego źródła"
+        "text_label": "Tekst dopasowanego źródła",
+        "web_open": "Otwórz stronę w nowej karcie",
+        "web_description": "Strony internetowe nie są zapisywane. Otwórz stronę, aby porównać pasujące fragmenty."
       },
       "sources": {
         "heading": "Źródła",
@@ -9720,6 +9744,15 @@
           "title": "Nietypowe odstępy",
           "description": "Znaki odstępu, które mogą rozdzielać słowa."
         }
+      },
+      "reworded": "Przeredagowane",
+      "reworded_hint": "Przeredagowane fragmenty, w tym przetłumaczone z innego języka. Nie wliczają się do podobieństwa.",
+      "translated": "Przetłumaczone · {source} → {target}",
+      "web_searches": "{count, plural, one {# wyszukiwanie w sieci} few {# wyszukiwania w sieci} many {# wyszukiwań w sieci} other {# wyszukiwania w sieci}}",
+      "web_status": {
+        "unavailable": "Wyszukiwanie w sieci było niedostępne, więc to sprawdzenie nie porównało stron internetowych.",
+        "error": "Wyszukiwanie w sieci nie powiodło się, więc to sprawdzenie nie porównało stron internetowych.",
+        "insufficient_credits": "Pominięto wyszukiwanie w sieci: za mało kredytów AI."
       }
     },
     "review": {
@@ -9768,6 +9801,60 @@
       "engine_not_configured": "Sprawdzanie nie jest skonfigurowane w tej instancji",
       "review_saved": "Zapisano weryfikację",
       "generic_error": "Coś poszło nie tak. Spróbuj ponownie."
+    },
+    "clusters": {
+      "heading": "Wspólne fragmenty między uczniami",
+      "description": "Grupy prac, które mają ze sobą wspólne pasujące fragmenty, także przeredagowane. Grubsze linie oznaczają więcej wspólnych słów.",
+      "refresh": "Odśwież",
+      "empty": "W tym ćwiczeniu żaden uczeń nie dzieli fragmentów z innymi.",
+      "status": {
+        "not_entitled": "Grupy wspólnych fragmentów są częścią planu Enterprise.",
+        "engine_not_configured": "Grupy wspólnych fragmentów wymagają skonfigurowania sprawdzeń w tej instancji.",
+        "engine_unavailable": "Nie udało się teraz wczytać grup wspólnych fragmentów. Spróbuj ponownie później."
+      },
+      "group_title": "Grupa {number}",
+      "group_meta": "{count, plural, one {# uczeń} few {# uczniów} many {# uczniów} other {# ucznia}} · wspólne słowa: {words}",
+      "graph_label": "Uczniowie w grupie {number} i słowa, które ich łączą",
+      "edge_hint": "Liczby na liniach to wspólne słowa",
+      "unknown_student": "Uczeń",
+      "reworded_short": "{percent} przeredagowane",
+      "open_report": "Otwórz raport: {student}"
+    },
+    "writing_process": {
+      "notice_title": "To ćwiczenie rejestruje, jak piszesz",
+      "notice_description": "W odpowiedziach opisowych nauczyciel widzi podsumowanie tego, jak powstała każda odpowiedź: czas pisania i czas aktywny, wklejenia, ich długość i miejsce w odpowiedzi oraz to, jak często opuszczasz tę stronę. Naciśnięcia klawiszy nie są rejestrowane, a wklejony tekst nie jest zapisywany.",
+      "heading": "Proces pisania",
+      "description": "Zarejestrowane, gdy uczeń pisał tę odpowiedź. Te fakty opisują, jak tekst został wprowadzony, a nie kto go napisał.",
+      "sentence": {
+        "typed": "Cały końcowy tekst został wpisany; nie zarejestrowano wklejeń.",
+        "pasted": "{percent}% końcowego tekstu pochodzi z wklejeń ({count, plural, one {# wklejenie} few {# wklejenia} many {# wklejeń} other {# wklejenia}}); największe miało {largest} znaków, {time} przed oddaniem.",
+        "pasted_removed": "Wklejenia ({count, plural, one {# wklejenie} few {# wklejenia} many {# wklejeń} other {# wklejenia}}) dodały {chars} znaków, ale nic z tego tekstu nie pozostało bez zmian w końcowej odpowiedzi."
+      },
+      "duration": {
+        "seconds": "{count, plural, one {# sekunda} few {# sekundy} many {# sekund} other {# sekundy}}",
+        "minutes": "{count, plural, one {# minuta} few {# minuty} many {# minut} other {# minuty}}",
+        "hours": "{count, plural, one {# godzina} few {# godziny} many {# godzin} other {# godziny}}"
+      },
+      "facts": {
+        "active": "Aktywny czas pisania",
+        "elapsed": "Od pierwszej edycji do oddania",
+        "sessions": "Sesje pisania",
+        "typed": "Wpisane znaki",
+        "pasted": "Wklejone znaki",
+        "deleted": "Usunięte znaki",
+        "revisions": "Serie poprawek",
+        "away": "Opuszczenie strony",
+        "away_value": "{count, plural, one {# raz} few {# razy} many {# razy} other {# razy}}, {time}"
+      },
+      "chart_label": "Długość odpowiedzi w czasie z zaznaczonymi wklejeniami",
+      "chart_max": "Znaki: {count}",
+      "chart_start": "Pierwsza edycja",
+      "chart_end": "Oddano po {time}",
+      "paste_tooltip": "Wklejenie {chars} znaków, {time} po pierwszej edycji",
+      "paste_tooltip_match": "Wklejenie {chars} znaków, {time} po pierwszej edycji. Nakłada się na pasujący fragment.",
+      "show_pastes": "Pokaż wklejenia w tekście",
+      "legend_paste": "Wklejony tekst",
+      "legend_paste_match": "Wklejony tekst nakładający się na dopasowanie"
     }
   }
 }

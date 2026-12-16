@@ -1,7 +1,10 @@
 import {
   ZIntegrityEngineCheckAccepted,
+  ZIntegrityEngineClusterResponse,
   type TIntegrityEngineCheckAccepted,
-  type TIntegrityEngineCheckRequest
+  type TIntegrityEngineCheckRequest,
+  type TIntegrityEngineClusterRequest,
+  type TIntegrityEngineClusterResponse
 } from '@cio/utils/validation/integrity';
 
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -89,6 +92,21 @@ export async function submitIntegrityCheck(
   await assertOk(response, 'check submission');
 
   const parsed = ZIntegrityEngineCheckAccepted.safeParse(await response.json().catch(() => null));
+  if (!parsed.success) throw new IntegrityEngineError('Integrity engine returned an invalid response', 502, true);
+
+  return parsed.data;
+}
+
+/**
+ * Asks the engine which members of one exercise share passages. Throws `IntegrityEngineError`.
+ */
+export async function requestIntegrityClusters(
+  request: TIntegrityEngineClusterRequest
+): Promise<TIntegrityEngineClusterResponse> {
+  const response = await engineFetch('/v1/clusters', { method: 'POST', body: JSON.stringify(request) });
+  await assertOk(response, 'cluster request');
+
+  const parsed = ZIntegrityEngineClusterResponse.safeParse(await response.json().catch(() => null));
   if (!parsed.success) throw new IntegrityEngineError('Integrity engine returned an invalid response', 502, true);
 
   return parsed.data;

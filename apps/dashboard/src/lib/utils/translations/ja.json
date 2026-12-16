@@ -9542,7 +9542,8 @@
       "heading": "オリジナリティ",
       "sources": "{count, plural, other {一致したソース #件}}",
       "open_report": "レポートを開く",
-      "not_checked": "この提出物はまだチェックされていません。"
+      "not_checked": "この提出物はまだチェックされていません。",
+      "reworded": "言い換え {percent}"
     },
     "settings": {
       "title": "オリジナリティ",
@@ -9592,12 +9593,26 @@
         "exclude_quotes": "引用箇所をスコアから除外する",
         "exclude_bibliography": "参考文献をスコアから除外する",
         "min_words": "一致箇所の最小語数",
-        "min_words_help": "これより短い箇所は無視されます。5〜200 の範囲です。"
+        "min_words_help": "これより短い箇所は無視されます。5〜200 の範囲です。",
+        "paraphrase": "言い換えや翻訳された箇所を検出する",
+        "paraphrase_help": "言い換えられた箇所(他の言語から翻訳された箇所を含む)も報告します。これらは別に表示され、類似度スコアに加算されることはありません。"
       },
       "retention": {
         "heading": "保持期間",
         "description": "チェック済みのテキストは、この月数が経過すると比較ライブラリから削除されます。",
         "months": "チェック済みテキストの保持期間（月）"
+      },
+      "web": {
+        "heading": "ウェブソース",
+        "description": "組織内の他の課題に加えて、公開されているウェブページとも提出物を比較します。",
+        "enabled": "ウェブページと比較する",
+        "enabled_help": "各チェックでは最大8回のウェブ検索を使用し、AIクレジットで請求されます。組織のクレジットが不足している場合、チェックはウェブページなしで実行されます。"
+      },
+      "writing_process": {
+        "heading": "執筆プロセスの記録",
+        "description": "演習で学習者が記述式の回答をどのように書いたかを、教師が記録できるようにします。",
+        "enabled": "演習で執筆プロセスの記録を許可する",
+        "enabled_help": "教師が演習ごとにオンにします。学習者には書き始める前に通知が表示されます。保存されるのは概要と貼り付けの位置のみで、キー入力は保存されません。"
       }
     },
     "exercise": {
@@ -9617,7 +9632,13 @@
       "index_help": "保持しない提出物もチェックされます。",
       "reference_text": "無視するテキスト",
       "reference_text_help": "設問文、テンプレート、またはすべての学生が再利用することが想定されるテキストを貼り付けてください。これとの一致はカウントされません。",
-      "reference_text_placeholder": "一致としてカウントしないテキストを貼り付け"
+      "reference_text_placeholder": "一致としてカウントしないテキストを貼り付け",
+      "web": "ウェブページと比較する",
+      "web_help": "各チェックでは最大8回のウェブ検索を使用し、AIクレジットで請求されます。",
+      "web_org_off": "組織でウェブソースがオフになっています。",
+      "writing_process": "執筆プロセスを記録する",
+      "writing_process_help": "学習者には書き始める前に通知が表示されます。採点者は各記述式回答がどのように入力・貼り付けされたかを確認できます。",
+      "writing_process_org_off": "組織が執筆プロセスの記録を許可していません。"
     },
     "overview": {
       "tab": "オリジナリティ",
@@ -9635,7 +9656,8 @@
       "not_checked": "未チェック",
       "disabled": "この演習ではチェックがオフのため、新しい提出物はチェックされません。",
       "locked_title": "組織でオリジナリティが有効になっていません",
-      "locked_description": "オリジナリティを使うと、すべての記述式の提出物がクラスメートの課題やコースの過去の開講分と比較されます。"
+      "locked_description": "オリジナリティを使うと、すべての記述式の提出物がクラスメートの課題やコースの過去の開講分と比較されます。",
+      "reworded": "言い換え"
     },
     "report": {
       "title": "オリジナリティレポート",
@@ -9692,7 +9714,9 @@
         "other_submission": "他の提出物",
         "web": "ウェブページ",
         "subtitle": "{place} · {date} に提出",
-        "text_label": "一致したソースのテキスト"
+        "text_label": "一致したソースのテキスト",
+        "web_open": "新しいタブでページを開く",
+        "web_description": "ウェブページは保存されません。ページを開いて一致した箇所を比較してください。"
       },
       "sources": {
         "heading": "ソース",
@@ -9736,6 +9760,15 @@
           "title": "通常とは異なる空白",
           "description": "単語を分割する可能性がある空白文字。"
         }
+      },
+      "reworded": "言い換え",
+      "reworded_hint": "言い換えられた箇所(他の言語から翻訳された箇所を含む)。類似度には含まれません。",
+      "translated": "翻訳 · {source} → {target}",
+      "web_searches": "{count, plural, other {#回のウェブ検索}}",
+      "web_status": {
+        "unavailable": "ウェブ検索を利用できなかったため、このチェックではウェブページと比較していません。",
+        "error": "ウェブ検索に失敗したため、このチェックではウェブページと比較していません。",
+        "insufficient_credits": "ウェブ検索をスキップしました:AIクレジットが不足しています。"
       }
     },
     "review": {
@@ -9784,6 +9817,60 @@
       "engine_not_configured": "このインスタンスではチェックが設定されていません",
       "review_saved": "レビューを保存しました",
       "generic_error": "問題が発生しました。もう一度お試しください。"
+    },
+    "clusters": {
+      "heading": "学習者間で共有された箇所",
+      "description": "互いに一致する箇所(言い換えを含む)を共有している提出物のグループです。線が太いほど共有する単語が多いことを示します。",
+      "refresh": "更新",
+      "empty": "この演習では箇所を共有している学習者はいません。",
+      "status": {
+        "not_entitled": "共有箇所のグループはEnterpriseプランの機能です。",
+        "engine_not_configured": "共有箇所のグループを表示するには、このインスタンスでチェックを設定する必要があります。",
+        "engine_unavailable": "現在、共有箇所のグループを読み込めませんでした。しばらくしてからもう一度お試しください。"
+      },
+      "group_title": "グループ {number}",
+      "group_meta": "{count, plural, other {#人の学習者}} · 共有単語 {words}",
+      "graph_label": "グループ {number} の学習者と共有している単語",
+      "edge_hint": "線上の数字は共有している単語数です",
+      "unknown_student": "学習者",
+      "reworded_short": "言い換え {percent}",
+      "open_report": "{student} のレポートを開く"
+    },
+    "writing_process": {
+      "notice_title": "この演習では書き方が記録されます",
+      "notice_description": "記述式の回答について、教師には各回答がどのように書かれたかの概要が表示されます:入力時間とアクティブな時間、貼り付けとその長さ、回答内での位置、このページを離れた回数です。キー入力は記録されず、貼り付けたテキストは保存されません。",
+      "heading": "執筆プロセス",
+      "description": "学習者がこの回答を書いている間に記録されました。これらの事実はテキストがどのように入力されたかを示すもので、誰が書いたかを示すものではありません。",
+      "sentence": {
+        "typed": "最終的なテキストはすべて入力されたものです。貼り付けは記録されていません。",
+        "pasted": "最終テキストの{percent}%は{count, plural, other {#回の貼り付け}}によるものです。最大のものは{largest}文字で、提出の{time}前でした。",
+        "pasted_removed": "{count, plural, other {#回の貼り付け}}で{chars}文字が追加されましたが、そのテキストは最終回答にそのままの形では残っていません。"
+      },
+      "duration": {
+        "seconds": "{count, plural, other {#秒}}",
+        "minutes": "{count, plural, other {#分}}",
+        "hours": "{count, plural, other {#時間}}"
+      },
+      "facts": {
+        "active": "アクティブな執筆時間",
+        "elapsed": "最初の編集から提出まで",
+        "sessions": "執筆セッション",
+        "typed": "入力した文字数",
+        "pasted": "貼り付けた文字数",
+        "deleted": "削除した文字数",
+        "revisions": "修正のまとまり",
+        "away": "ページを離れた回数",
+        "away_value": "{count, plural, other {#回}}、{time}"
+      },
+      "chart_label": "回答の長さの推移(貼り付けを表示)",
+      "chart_max": "{count}文字",
+      "chart_start": "最初の編集",
+      "chart_end": "{time}後に提出",
+      "paste_tooltip": "{chars}文字の貼り付け(最初の編集から{time}後)",
+      "paste_tooltip_match": "{chars}文字の貼り付け(最初の編集から{time}後)。一致した箇所と重なっています。",
+      "show_pastes": "テキスト内に貼り付けを表示",
+      "legend_paste": "貼り付けたテキスト",
+      "legend_paste_match": "一致箇所と重なる貼り付けたテキスト"
     }
   }
 }

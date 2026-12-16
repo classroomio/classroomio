@@ -16,6 +16,9 @@ export type TIntegrityOrgPolicy = {
   minMatchWords: number;
   excludeQuotes: boolean;
   excludeBibliography: boolean;
+  paraphraseEnabled: boolean;
+  webSourcesEnabled: boolean;
+  processEvidenceEnabled: boolean;
 };
 
 export type TIntegrityExercisePolicy = {
@@ -23,6 +26,8 @@ export type TIntegrityExercisePolicy = {
   studentVisibility: TIntegrityStudentVisibility;
   indexSubmissions: boolean;
   referenceText: string | null;
+  webSourcesEnabled: boolean;
+  processEvidenceEnabled: boolean;
 };
 
 export const DEFAULT_INTEGRITY_ORG_POLICY: TIntegrityOrgPolicy = {
@@ -34,7 +39,10 @@ export const DEFAULT_INTEGRITY_ORG_POLICY: TIntegrityOrgPolicy = {
   retentionMonths: INTEGRITY_DEFAULT_RETENTION_MONTHS,
   minMatchWords: INTEGRITY_DEFAULT_MIN_MATCH_WORDS,
   excludeQuotes: true,
-  excludeBibliography: true
+  excludeBibliography: true,
+  paraphraseEnabled: true,
+  webSourcesEnabled: false,
+  processEvidenceEnabled: false
 };
 
 export function resolveIntegrityOrgPolicy(settings: TIntegrityOrgSettings | null): TIntegrityOrgPolicy {
@@ -49,13 +57,18 @@ export function resolveIntegrityOrgPolicy(settings: TIntegrityOrgSettings | null
     retentionMonths: settings.retentionMonths,
     minMatchWords: settings.minMatchWords,
     excludeQuotes: settings.excludeQuotes,
-    excludeBibliography: settings.excludeBibliography
+    excludeBibliography: settings.excludeBibliography,
+    paraphraseEnabled: settings.paraphraseEnabled,
+    webSourcesEnabled: settings.webSourcesEnabled,
+    processEvidenceEnabled: settings.processEvidenceEnabled
   };
 }
 
 /**
  * Applies an exercise's overrides to its organization's policy. An exercise is checked only when the
  * organization has Originality on and the exercise is on (its own toggle, or the organization default).
+ * Web sources need the organization switch; an exercise can only turn them off. Writing-process evidence
+ * is recorded only when the organization allows it and the exercise opts in.
  */
 export function resolveIntegrityExercisePolicy(
   orgPolicy: TIntegrityOrgPolicy,
@@ -68,6 +81,9 @@ export function resolveIntegrityExercisePolicy(
     studentVisibility:
       (settings?.studentVisibility as TIntegrityStudentVisibility | null) ?? orgPolicy.studentVisibility,
     indexSubmissions: settings?.indexSubmissions ?? orgPolicy.indexSubmissions,
-    referenceText: settings?.referenceText ?? null
+    referenceText: settings?.referenceText ?? null,
+    webSourcesEnabled: orgPolicy.webSourcesEnabled && (settings?.webSourcesEnabled ?? true),
+    processEvidenceEnabled:
+      orgPolicy.enabled && orgPolicy.processEvidenceEnabled && (settings?.processEvidenceEnabled ?? false)
   };
 }

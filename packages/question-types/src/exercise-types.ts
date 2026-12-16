@@ -265,6 +265,15 @@ export type ExerciseQuestionVideoRecordingUploader = (input: {
   retakeCount: number;
 }) => Promise<VideoRecordingAnswerData>;
 
+/**
+ * Listens to an essay answer editor to record how the answer is written. `attach` returns a function that
+ * stops listening.
+ */
+export interface ExerciseQuestionWritingRecorder {
+  attach(element: HTMLElement, characterCount: number): () => void;
+  recordCharacterCount(characterCount: number): void;
+}
+
 export interface ExerciseRendererDefinition<TRenderer = unknown> {
   edit: TRenderer;
   take: TRenderer;
@@ -288,4 +297,6 @@ export interface ExerciseQuestionRendererProps {
   onImageUpload?: ExerciseQuestionImageUploader;
   onFileUpload?: ExerciseQuestionFileUploader;
   onVideoRecordingUpload?: ExerciseQuestionVideoRecordingUploader;
+  /** Set only when the exercise records writing-process evidence; essay answers attach to it. */
+  writingRecorder?: ExerciseQuestionWritingRecorder;
 }

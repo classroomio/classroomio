@@ -8,6 +8,10 @@ import {
   countWordsInRanges,
   getDefaultFilters,
   getMatchCategory,
+  getMatchLanguages,
+  getSafeWebUrl,
+  getWebHost,
+  getWebStatusNote,
   isSpanCounted,
   type OriginalityDocumentInput,
   type OriginalityFilters,
@@ -101,6 +105,73 @@ describe('computeFilteredScore', () => {
     const score = computeFilteredScore([{ ...DOCUMENT, text: '' }], matches, ALL_FILTERS);
 
     expect(score.overallPercent).toBe(0);
+  });
+
+  it('keeps reworded passages out of similarity and counts them only where no other passage covers them', () => {
+    const withReworded: OriginalityMatchInput[] = [
+      { id: 'a', documentId: 'doc-1', matchedWords: 3, spans: [span(0, 13)] },
+      { id: 'c', documentId: 'doc-1', matchedWords: 4, spans: [span(8, 27, { type: 'paraphrase' })] }
+    ];
+
+    const score = computeFilteredScore([DOCUMENT], withReworded, ALL_FILTERS);
+
+    expect(score.overallPercent).toBe(30);
+    expect(score.paraphrasePercent).toBe(30);
+    expect(score.percentBySource.c).toBe(40);
+  });
+});
+
+describe('getMatchLanguages', () => {
+  it('returns null for a same-language match', () => {
+    expect(getMatchLanguages({ crossLanguage: false, sourceLanguage: 'fr' }, 'en')).toBeNull();
+  });
+
+  it('returns upper-case codes for a translated match', () => {
+    expect(getMatchLanguages({ crossLanguage: true, sourceLanguage: 'fr' }, 'en')).toEqual({
+      source: 'FR',
+      target: 'EN'
+    });
+  });
+
+  it('marks unknown languages', () => {
+    expect(getMatchLanguages({ crossLanguage: true, sourceLanguage: null }, null)).toEqual({
+      source: '?',
+      target: '?'
+    });
+  });
+});
+
+describe('getSafeWebUrl', () => {
+  it('accepts http and https addresses', () => {
+    expect(getSafeWebUrl('https://www.example.com/page')?.href).toBe('https://www.example.com/page');
+    expect(getSafeWebUrl('http://example.com')?.hostname).toBe('example.com');
+  });
+
+  it('rejects other protocols and invalid values', () => {
+    expect(getSafeWebUrl('javascript:alert(1)')).toBeNull();
+    expect(getSafeWebUrl('data:text/html,hi')).toBeNull();
+    expect(getSafeWebUrl('not a url')).toBeNull();
+    expect(getSafeWebUrl(null)).toBeNull();
+  });
+});
+
+describe('getWebHost', () => {
+  it('drops a leading www', () => {
+    expect(getWebHost(new URL('https://www.example.com/a'))).toBe('example.com');
+    expect(getWebHost(new URL('https://docs.example.com/a'))).toBe('docs.example.com');
+  });
+});
+
+describe('getWebStatusNote', () => {
+  it('returns skipped or failed web searches', () => {
+    expect(getWebStatusNote('unavailable')).toBe('unavailable');
+    expect(getWebStatusNote('error')).toBe('error');
+    expect(getWebStatusNote('insufficient_credits')).toBe('insufficient_credits');
+  });
+
+  it('returns null when web search ran or was not requested', () => {
+    expect(getWebStatusNote('completed')).toBeNull();
+    expect(getWebStatusNote(null)).toBeNull();
   });
 });
 

@@ -9526,7 +9526,8 @@
       "heading": "Originalitet",
       "sources": "{count, plural, one {# matchende kilde} other {# matchende kilder}}",
       "open_report": "Åbn rapport",
-      "not_checked": "Denne aflevering er ikke kontrolleret endnu."
+      "not_checked": "Denne aflevering er ikke kontrolleret endnu.",
+      "reworded": "Omformuleret {percent}"
     },
     "settings": {
       "title": "Originalitet",
@@ -9576,12 +9577,26 @@
         "exclude_quotes": "Udelad citerede passager fra scoren",
         "exclude_bibliography": "Udelad litteraturlister fra scoren",
         "min_words": "Korteste matchende passage (ord)",
-        "min_words_help": "Kortere passager ignoreres. Mellem 5 og 200."
+        "min_words_help": "Kortere passager ignoreres. Mellem 5 og 200.",
+        "paraphrase": "Find omformulerede og oversatte passager",
+        "paraphrase_help": "Rapportér også omformulerede passager, herunder passager oversat fra et andet sprog. De vises for sig og lægges aldrig til lighedsscoren."
       },
       "retention": {
         "heading": "Opbevaring",
         "description": "Kontrolleret tekst slettes fra sammenligningsbiblioteket efter dette antal måneder.",
         "months": "Gem kontrolleret tekst i (måneder)"
+      },
+      "web": {
+        "heading": "Webkilder",
+        "description": "Sammenlign afleveringer med offentlige websider samt andet arbejde i din organisation.",
+        "enabled": "Sammenlign med websider",
+        "enabled_help": "Hver kontrol bruger op til 8 websøgninger, der faktureres i AI-kreditter. Når din organisation ikke har nok kreditter, kører kontrollen uden websider."
+      },
+      "writing_process": {
+        "heading": "Dokumentation af skriveprocessen",
+        "description": "Lad undervisere registrere, hvordan studerende skriver essaysvar i opgaver.",
+        "enabled": "Tillad opgaver at registrere skriveprocessen",
+        "enabled_help": "Undervisere slår det til for hver opgave. Studerende ser en meddelelse, før de skriver. Kun et resumé og placeringen af indsættelser gemmes, aldrig tastetryk."
       }
     },
     "exercise": {
@@ -9601,7 +9616,13 @@
       "index_help": "Afleveringer, der ikke gemmes, kontrolleres stadig.",
       "reference_text": "Tekst, der skal ignoreres",
       "reference_text_help": "Indsæt opgaveteksten, en skabelon eller anden tekst, som alle studerende forventes at genbruge. Match med den tæller ikke.",
-      "reference_text_placeholder": "Indsæt tekst, der ikke skal tælle som et match"
+      "reference_text_placeholder": "Indsæt tekst, der ikke skal tælle som et match",
+      "web": "Sammenlign med websider",
+      "web_help": "Hver kontrol bruger op til 8 websøgninger, der faktureres i AI-kreditter.",
+      "web_org_off": "Webkilder er slået fra for din organisation.",
+      "writing_process": "Registrer skriveprocessen",
+      "writing_process_help": "Studerende ser en meddelelse, før de skriver. Bedømmere ser, hvordan hvert essaysvar blev tastet og indsat.",
+      "writing_process_org_off": "Din organisation tillader ikke dokumentation af skriveprocessen."
     },
     "overview": {
       "tab": "Originalitet",
@@ -9619,7 +9640,8 @@
       "not_checked": "Ikke kontrolleret",
       "disabled": "Kontrol er slået fra for denne øvelse, så nye afleveringer kontrolleres ikke.",
       "locked_title": "Originalitet er ikke slået til for din organisation",
-      "locked_description": "Med Originalitet sammenlignes hver skriftlig aflevering med medstuderendes arbejde og tidligere forløb af kurset."
+      "locked_description": "Med Originalitet sammenlignes hver skriftlig aflevering med medstuderendes arbejde og tidligere forløb af kurset.",
+      "reworded": "Omformuleret"
     },
     "report": {
       "title": "Originalitetsrapport",
@@ -9676,7 +9698,9 @@
         "other_submission": "En anden aflevering",
         "web": "Webside",
         "subtitle": "{place} · afleveret {date}",
-        "text_label": "Tekst fra matchende kilde"
+        "text_label": "Tekst fra matchende kilde",
+        "web_open": "Åbn siden i en ny fane",
+        "web_description": "Websider gemmes ikke. Åbn siden for at sammenligne de matchende passager."
       },
       "sources": {
         "heading": "Kilder",
@@ -9720,6 +9744,15 @@
           "title": "Usædvanlig afstand",
           "description": "Mellemrumstegn, der kan dele ord."
         }
+      },
+      "reworded": "Omformuleret",
+      "reworded_hint": "Omformulerede passager, også passager oversat fra et andet sprog. Ikke en del af ligheden.",
+      "translated": "Oversat · {source} → {target}",
+      "web_searches": "{count, plural, one {# websøgning} other {# websøgninger}}",
+      "web_status": {
+        "unavailable": "Websøgning var ikke tilgængelig, så denne kontrol sammenlignede ikke med websider.",
+        "error": "Websøgning mislykkedes, så denne kontrol sammenlignede ikke med websider.",
+        "insufficient_credits": "Websøgning sprunget over: ikke nok AI-kreditter."
       }
     },
     "review": {
@@ -9768,6 +9801,60 @@
       "engine_not_configured": "Kontrol er ikke sat op på denne instans",
       "review_saved": "Gennemgang gemt",
       "generic_error": "Noget gik galt. Prøv igen."
+    },
+    "clusters": {
+      "heading": "Delte passager mellem studerende",
+      "description": "Grupper af afleveringer, der deler matchende passager med hinanden, også omformulerede. Tykkere linjer betyder flere delte ord.",
+      "refresh": "Opdater",
+      "empty": "Ingen studerende deler passager i denne opgave.",
+      "status": {
+        "not_entitled": "Grupper af delte passager er en del af Enterprise-planen.",
+        "engine_not_configured": "Grupper af delte passager kræver, at kontroller er sat op på denne instans.",
+        "engine_unavailable": "Grupper af delte passager kunne ikke indlæses lige nu. Prøv igen senere."
+      },
+      "group_title": "Gruppe {number}",
+      "group_meta": "{count, plural, one {# studerende} other {# studerende}} · {words} delte ord",
+      "graph_label": "Studerende i gruppe {number} og de ord, de deler",
+      "edge_hint": "Tallene på linjerne er delte ord",
+      "unknown_student": "Studerende",
+      "reworded_short": "{percent} omformuleret",
+      "open_report": "Åbn rapporten for {student}"
+    },
+    "writing_process": {
+      "notice_title": "Denne opgave registrerer, hvordan du skriver",
+      "notice_description": "For essaysvar ser din underviser et resumé af, hvordan hvert svar blev skrevet: skrive- og aktiv tid, indsættelser, deres længde og hvor de står i dit svar, og hvor ofte du forlod denne side. Dine tastetryk registreres ikke, og indsat tekst gemmes ikke.",
+      "heading": "Skriveproces",
+      "description": "Registreret, mens den studerende skrev dette svar. Fakta beskriver, hvordan teksten blev indtastet, ikke hvem der skrev den.",
+      "sentence": {
+        "typed": "Hele den endelige tekst blev tastet; der blev ikke registreret nogen indsættelser.",
+        "pasted": "{percent} % af den endelige tekst kom fra {count, plural, one {# indsættelse} other {# indsættelser}}; den største var på {largest} tegn, {time} før afleveringen.",
+        "pasted_removed": "{count, plural, one {# indsættelse tilføjede} other {# indsættelser tilføjede}} {chars} tegn, men intet af den tekst er uændret i det endelige svar."
+      },
+      "duration": {
+        "seconds": "{count, plural, one {# sekund} other {# sekunder}}",
+        "minutes": "{count, plural, one {# minut} other {# minutter}}",
+        "hours": "{count, plural, one {# time} other {# timer}}"
+      },
+      "facts": {
+        "active": "Aktiv skrivetid",
+        "elapsed": "Første redigering til aflevering",
+        "sessions": "Skrivesessioner",
+        "typed": "Tastede tegn",
+        "pasted": "Indsatte tegn",
+        "deleted": "Slettede tegn",
+        "revisions": "Revisionsrunder",
+        "away": "Forlod siden",
+        "away_value": "{count, plural, one {# gang} other {# gange}}, {time}"
+      },
+      "chart_label": "Svarets længde over tid med markerede indsættelser",
+      "chart_max": "{count} tegn",
+      "chart_start": "Første redigering",
+      "chart_end": "Afleveret efter {time}",
+      "paste_tooltip": "Indsættelse på {chars} tegn, {time} efter første redigering",
+      "paste_tooltip_match": "Indsættelse på {chars} tegn, {time} efter første redigering. Den overlapper en matchende passage.",
+      "show_pastes": "Vis indsættelser i teksten",
+      "legend_paste": "Indsat tekst",
+      "legend_paste_match": "Indsat tekst, der overlapper et match"
     }
   }
 }

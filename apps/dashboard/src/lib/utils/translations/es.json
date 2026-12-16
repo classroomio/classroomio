@@ -9526,7 +9526,8 @@
       "heading": "Originalidad",
       "sources": "{count, plural, one {# fuente coincidente} other {# fuentes coincidentes}}",
       "open_report": "Abrir informe",
-      "not_checked": "Esta entrega aún no se ha comprobado."
+      "not_checked": "Esta entrega aún no se ha comprobado.",
+      "reworded": "Reformulado {percent}"
     },
     "settings": {
       "title": "Originalidad",
@@ -9576,12 +9577,26 @@
         "exclude_quotes": "Excluir las citas de la puntuación",
         "exclude_bibliography": "Excluir las bibliografías de la puntuación",
         "min_words": "Pasaje coincidente más corto (palabras)",
-        "min_words_help": "Los pasajes más cortos se ignoran. Entre 5 y 200."
+        "min_words_help": "Los pasajes más cortos se ignoran. Entre 5 y 200.",
+        "paraphrase": "Encontrar pasajes reformulados y traducidos",
+        "paraphrase_help": "También informa de pasajes reformulados, incluidos los traducidos de otro idioma. Se muestran por separado y nunca suman a la puntuación de similitud."
       },
       "retention": {
         "heading": "Retención",
         "description": "El texto comprobado se elimina de la biblioteca de comparación después de este número de meses.",
         "months": "Conservar el texto comprobado durante (meses)"
+      },
+      "web": {
+        "heading": "Fuentes web",
+        "description": "Compara las entregas con páginas web públicas además de con otros trabajos de tu organización.",
+        "enabled": "Comparar con páginas web",
+        "enabled_help": "Cada revisión usa hasta 8 búsquedas web, facturadas en créditos de IA. Si tu organización no tiene créditos suficientes, la revisión se hace sin páginas web."
+      },
+      "writing_process": {
+        "heading": "Evidencia del proceso de escritura",
+        "description": "Permite que los docentes registren cómo escriben los estudiantes las respuestas de redacción en los ejercicios.",
+        "enabled": "Permitir que los ejercicios registren el proceso de escritura",
+        "enabled_help": "Los docentes lo activan en cada ejercicio. Los estudiantes ven un aviso antes de escribir. Solo se guardan un resumen y la posición de los pegados, nunca las pulsaciones de teclas."
       }
     },
     "exercise": {
@@ -9601,7 +9616,13 @@
       "index_help": "Las entregas que no se conservan también se comprueban.",
       "reference_text": "Texto que se ignora",
       "reference_text_help": "Pega el enunciado, una plantilla o cualquier texto que todos los estudiantes deban reutilizar. Las coincidencias con él no cuentan.",
-      "reference_text_placeholder": "Pega el texto que no debe contar como coincidencia"
+      "reference_text_placeholder": "Pega el texto que no debe contar como coincidencia",
+      "web": "Comparar con páginas web",
+      "web_help": "Cada revisión usa hasta 8 búsquedas web, facturadas en créditos de IA.",
+      "web_org_off": "Las fuentes web están desactivadas en tu organización.",
+      "writing_process": "Registrar el proceso de escritura",
+      "writing_process_help": "Los estudiantes ven un aviso antes de escribir. Quienes califican ven cómo se escribió y pegó cada respuesta de redacción.",
+      "writing_process_org_off": "Tu organización no permite la evidencia del proceso de escritura."
     },
     "overview": {
       "tab": "Originalidad",
@@ -9619,7 +9640,8 @@
       "not_checked": "No comprobado",
       "disabled": "Las comprobaciones están desactivadas para este ejercicio, así que las nuevas entregas no se comprueban.",
       "locked_title": "Originalidad no está activada en tu organización",
-      "locked_description": "Con Originalidad, cada entrega escrita se compara con los trabajos de los compañeros y con ediciones anteriores del curso."
+      "locked_description": "Con Originalidad, cada entrega escrita se compara con los trabajos de los compañeros y con ediciones anteriores del curso.",
+      "reworded": "Reformulado"
     },
     "report": {
       "title": "Informe de Originalidad",
@@ -9676,7 +9698,9 @@
         "other_submission": "Otra entrega",
         "web": "Página web",
         "subtitle": "{place} · entregado el {date}",
-        "text_label": "Texto de la fuente coincidente"
+        "text_label": "Texto de la fuente coincidente",
+        "web_open": "Abrir la página en una pestaña nueva",
+        "web_description": "Las páginas web no se guardan. Abre la página para comparar los pasajes coincidentes."
       },
       "sources": {
         "heading": "Fuentes",
@@ -9720,6 +9744,15 @@
           "title": "Espaciado inusual",
           "description": "Caracteres de espaciado que pueden dividir palabras."
         }
+      },
+      "reworded": "Reformulado",
+      "reworded_hint": "Pasajes reformulados, incluidos los traducidos de otro idioma. No forman parte de la similitud.",
+      "translated": "Traducido · {source} → {target}",
+      "web_searches": "{count, plural, one {# búsqueda web} other {# búsquedas web}}",
+      "web_status": {
+        "unavailable": "La búsqueda web no estaba disponible, así que esta revisión no comparó páginas web.",
+        "error": "La búsqueda web falló, así que esta revisión no comparó páginas web.",
+        "insufficient_credits": "Búsqueda web omitida: no hay suficientes créditos de IA."
       }
     },
     "review": {
@@ -9768,6 +9801,60 @@
       "engine_not_configured": "Las comprobaciones no están configuradas en esta instancia",
       "review_saved": "Revisión guardada",
       "generic_error": "Algo salió mal. Inténtalo de nuevo."
+    },
+    "clusters": {
+      "heading": "Pasajes compartidos entre estudiantes",
+      "description": "Grupos de entregas que comparten pasajes coincidentes entre sí, incluidos los reformulados. Las líneas más gruesas indican más palabras compartidas.",
+      "refresh": "Actualizar",
+      "empty": "Ningún estudiante comparte pasajes en este ejercicio.",
+      "status": {
+        "not_entitled": "Los grupos de pasajes compartidos forman parte del plan Enterprise.",
+        "engine_not_configured": "Los grupos de pasajes compartidos requieren que las revisiones estén configuradas en esta instancia.",
+        "engine_unavailable": "No se pudieron cargar los grupos de pasajes compartidos. Inténtalo de nuevo más tarde."
+      },
+      "group_title": "Grupo {number}",
+      "group_meta": "{count, plural, one {# estudiante} other {# estudiantes}} · {words} palabras compartidas",
+      "graph_label": "Estudiantes del grupo {number} y las palabras que comparten",
+      "edge_hint": "Los números de las líneas son palabras compartidas",
+      "unknown_student": "Estudiante",
+      "reworded_short": "{percent} reformulado",
+      "open_report": "Abrir el informe de {student}"
+    },
+    "writing_process": {
+      "notice_title": "Este ejercicio registra cómo escribes",
+      "notice_description": "En las respuestas de redacción, tu docente ve un resumen de cómo se escribió cada respuesta: tiempo de escritura y tiempo activo, los pegados, su longitud y dónde aparecen en tu respuesta, y cuántas veces saliste de esta página. No se registran tus pulsaciones de teclas y el texto pegado no se guarda.",
+      "heading": "Proceso de escritura",
+      "description": "Registrado mientras el estudiante escribía esta respuesta. Estos datos describen cómo se introdujo el texto, no quién lo escribió.",
+      "sentence": {
+        "typed": "Todo el texto final se escribió a mano; no se registraron pegados.",
+        "pasted": "El {percent} % del texto final llegó en {count, plural, one {# pegado} other {# pegados}}; el mayor tenía {largest} caracteres, {time} antes de entregar.",
+        "pasted_removed": "{count, plural, one {# pegado añadió} other {# pegados añadieron}} {chars} caracteres, pero nada de ese texto sigue sin cambios en la respuesta final."
+      },
+      "duration": {
+        "seconds": "{count, plural, one {# segundo} other {# segundos}}",
+        "minutes": "{count, plural, one {# minuto} other {# minutos}}",
+        "hours": "{count, plural, one {# hora} other {# horas}}"
+      },
+      "facts": {
+        "active": "Tiempo activo de escritura",
+        "elapsed": "De la primera edición a la entrega",
+        "sessions": "Sesiones de escritura",
+        "typed": "Caracteres escritos",
+        "pasted": "Caracteres pegados",
+        "deleted": "Caracteres borrados",
+        "revisions": "Rondas de revisión",
+        "away": "Salió de la página",
+        "away_value": "{count, plural, one {# vez} other {# veces}}, {time}"
+      },
+      "chart_label": "Longitud de la respuesta a lo largo del tiempo, con los pegados marcados",
+      "chart_max": "{count} caracteres",
+      "chart_start": "Primera edición",
+      "chart_end": "Entregado tras {time}",
+      "paste_tooltip": "Pegado de {chars} caracteres, {time} después de la primera edición",
+      "paste_tooltip_match": "Pegado de {chars} caracteres, {time} después de la primera edición. Se superpone con un pasaje coincidente.",
+      "show_pastes": "Mostrar los pegados en el texto",
+      "legend_paste": "Texto pegado",
+      "legend_paste_match": "Texto pegado que se superpone con una coincidencia"
     }
   }
 }

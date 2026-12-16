@@ -9526,7 +9526,8 @@
       "heading": "Tính nguyên bản",
       "sources": "{count, plural, other {# nguồn trùng khớp}}",
       "open_report": "Mở báo cáo",
-      "not_checked": "Bài nộp này chưa được kiểm tra."
+      "not_checked": "Bài nộp này chưa được kiểm tra.",
+      "reworded": "Diễn đạt lại {percent}"
     },
     "settings": {
       "title": "Tính nguyên bản",
@@ -9576,12 +9577,26 @@
         "exclude_quotes": "Loại đoạn trích dẫn khỏi điểm",
         "exclude_bibliography": "Loại danh mục tài liệu tham khảo khỏi điểm",
         "min_words": "Đoạn trùng khớp ngắn nhất (số từ)",
-        "min_words_help": "Các đoạn ngắn hơn sẽ bị bỏ qua. Từ 5 đến 200."
+        "min_words_help": "Các đoạn ngắn hơn sẽ bị bỏ qua. Từ 5 đến 200.",
+        "paraphrase": "Tìm các đoạn được diễn đạt lại và đã dịch",
+        "paraphrase_help": "Báo cáo cả các đoạn được diễn đạt lại, gồm cả đoạn dịch từ ngôn ngữ khác. Chúng được hiển thị riêng và không bao giờ cộng vào điểm tương đồng."
       },
       "retention": {
         "heading": "Thời gian lưu giữ",
         "description": "Văn bản đã kiểm tra sẽ bị xóa khỏi thư viện so sánh sau số tháng này.",
         "months": "Lưu giữ văn bản đã kiểm tra trong (tháng)"
+      },
+      "web": {
+        "heading": "Nguồn web",
+        "description": "So sánh bài nộp với các trang web công khai ngoài các bài làm khác trong tổ chức của bạn.",
+        "enabled": "So sánh với trang web",
+        "enabled_help": "Mỗi lần kiểm tra dùng tối đa 8 lượt tìm kiếm web, tính phí bằng tín dụng AI. Khi tổ chức không đủ tín dụng, lần kiểm tra sẽ chạy mà không có trang web."
+      },
+      "writing_process": {
+        "heading": "Bằng chứng quá trình viết",
+        "description": "Cho phép giáo viên ghi lại cách học viên viết câu trả lời tự luận trong bài tập.",
+        "enabled": "Cho phép bài tập ghi lại quá trình viết",
+        "enabled_help": "Giáo viên bật tính năng cho từng bài tập. Học viên thấy thông báo trước khi viết. Chỉ lưu bản tóm tắt và vị trí các lần dán, không bao giờ lưu thao tác gõ phím."
       }
     },
     "exercise": {
@@ -9601,7 +9616,13 @@
       "index_help": "Bài nộp không được lưu giữ vẫn được kiểm tra.",
       "reference_text": "Văn bản bỏ qua",
       "reference_text_help": "Dán đề bài, mẫu hoặc bất kỳ văn bản nào mà mọi học viên được dự kiến sử dụng lại. Phần trùng khớp với văn bản này không được tính.",
-      "reference_text_placeholder": "Dán văn bản không tính là trùng khớp"
+      "reference_text_placeholder": "Dán văn bản không tính là trùng khớp",
+      "web": "So sánh với trang web",
+      "web_help": "Mỗi lần kiểm tra dùng tối đa 8 lượt tìm kiếm web, tính phí bằng tín dụng AI.",
+      "web_org_off": "Nguồn web đang tắt trong tổ chức của bạn.",
+      "writing_process": "Ghi lại quá trình viết",
+      "writing_process_help": "Học viên thấy thông báo trước khi viết. Người chấm thấy mỗi câu trả lời tự luận được gõ và dán như thế nào.",
+      "writing_process_org_off": "Tổ chức của bạn không cho phép bằng chứng quá trình viết."
     },
     "overview": {
       "tab": "Tính nguyên bản",
@@ -9619,7 +9640,8 @@
       "not_checked": "Chưa kiểm tra",
       "disabled": "Kiểm tra đang tắt cho bài tập này nên bài nộp mới sẽ không được kiểm tra.",
       "locked_title": "Tính nguyên bản chưa được bật cho tổ chức của bạn",
-      "locked_description": "Với Tính nguyên bản, mọi bài nộp dạng viết đều được so sánh với bài của bạn cùng lớp và các đợt trước của khóa học."
+      "locked_description": "Với Tính nguyên bản, mọi bài nộp dạng viết đều được so sánh với bài của bạn cùng lớp và các đợt trước của khóa học.",
+      "reworded": "Diễn đạt lại"
     },
     "report": {
       "title": "Báo cáo Tính nguyên bản",
@@ -9676,7 +9698,9 @@
         "other_submission": "Bài nộp khác",
         "web": "Trang web",
         "subtitle": "{place} · nộp {date}",
-        "text_label": "Văn bản nguồn trùng khớp"
+        "text_label": "Văn bản nguồn trùng khớp",
+        "web_open": "Mở trang trong thẻ mới",
+        "web_description": "Trang web không được lưu trữ. Hãy mở trang để so sánh các đoạn trùng khớp."
       },
       "sources": {
         "heading": "Nguồn",
@@ -9720,6 +9744,15 @@
           "title": "Khoảng trắng bất thường",
           "description": "Ký tự khoảng trắng có thể tách từ."
         }
+      },
+      "reworded": "Diễn đạt lại",
+      "reworded_hint": "Các đoạn được diễn đạt lại, gồm cả đoạn dịch từ ngôn ngữ khác. Không tính vào độ tương đồng.",
+      "translated": "Đã dịch · {source} → {target}",
+      "web_searches": "{count, plural, other {# lượt tìm kiếm web}}",
+      "web_status": {
+        "unavailable": "Tìm kiếm web không khả dụng, nên lần kiểm tra này không so sánh với trang web.",
+        "error": "Tìm kiếm web bị lỗi, nên lần kiểm tra này không so sánh với trang web.",
+        "insufficient_credits": "Đã bỏ qua tìm kiếm web: không đủ tín dụng AI."
       }
     },
     "review": {
@@ -9768,6 +9801,60 @@
       "engine_not_configured": "Tính năng kiểm tra chưa được thiết lập trên phiên bản này",
       "review_saved": "Đã lưu đánh giá",
       "generic_error": "Đã xảy ra lỗi. Vui lòng thử lại."
+    },
+    "clusters": {
+      "heading": "Đoạn văn chung giữa các học viên",
+      "description": "Các nhóm bài nộp có chung đoạn trùng khớp với nhau, kể cả đoạn diễn đạt lại. Đường càng dày nghĩa là càng nhiều từ chung.",
+      "refresh": "Làm mới",
+      "empty": "Không có học viên nào có đoạn văn chung trong bài tập này.",
+      "status": {
+        "not_entitled": "Nhóm đoạn văn chung thuộc gói Enterprise.",
+        "engine_not_configured": "Nhóm đoạn văn chung cần thiết lập tính năng kiểm tra trên phiên bản này.",
+        "engine_unavailable": "Hiện không thể tải nhóm đoạn văn chung. Vui lòng thử lại sau."
+      },
+      "group_title": "Nhóm {number}",
+      "group_meta": "{count, plural, other {# học viên}} · {words} từ chung",
+      "graph_label": "Học viên trong nhóm {number} và các từ họ dùng chung",
+      "edge_hint": "Số trên đường nối là số từ chung",
+      "unknown_student": "Học viên",
+      "reworded_short": "{percent} diễn đạt lại",
+      "open_report": "Mở báo cáo của {student}"
+    },
+    "writing_process": {
+      "notice_title": "Bài tập này ghi lại cách bạn viết",
+      "notice_description": "Với câu trả lời tự luận, giáo viên sẽ thấy bản tóm tắt cách mỗi câu trả lời được viết: thời gian gõ và thời gian hoạt động, các lần dán, độ dài và vị trí của chúng trong câu trả lời, cũng như số lần bạn rời khỏi trang này. Các lần gõ phím của bạn không được ghi lại và văn bản đã dán không được lưu.",
+      "heading": "Quá trình viết",
+      "description": "Được ghi lại khi học viên viết câu trả lời này. Các dữ kiện mô tả cách văn bản được nhập, không phải ai đã viết.",
+      "sentence": {
+        "typed": "Toàn bộ văn bản cuối cùng được gõ; không ghi nhận lần dán nào.",
+        "pasted": "{percent}% văn bản cuối cùng đến từ {count, plural, other {# lần dán}}; lần lớn nhất có {largest} ký tự, {time} trước khi nộp.",
+        "pasted_removed": "{count, plural, other {# lần dán}} đã thêm {chars} ký tự, nhưng không phần nào của văn bản đó còn nguyên trong câu trả lời cuối cùng."
+      },
+      "duration": {
+        "seconds": "{count, plural, other {# giây}}",
+        "minutes": "{count, plural, other {# phút}}",
+        "hours": "{count, plural, other {# giờ}}"
+      },
+      "facts": {
+        "active": "Thời gian viết thực tế",
+        "elapsed": "Từ lần sửa đầu tiên đến khi nộp",
+        "sessions": "Phiên viết",
+        "typed": "Ký tự đã gõ",
+        "pasted": "Ký tự đã dán",
+        "deleted": "Ký tự đã xóa",
+        "revisions": "Đợt chỉnh sửa",
+        "away": "Rời khỏi trang",
+        "away_value": "{count, plural, other {# lần}}, {time}"
+      },
+      "chart_label": "Độ dài câu trả lời theo thời gian, có đánh dấu các lần dán",
+      "chart_max": "{count} ký tự",
+      "chart_start": "Lần sửa đầu tiên",
+      "chart_end": "Nộp sau {time}",
+      "paste_tooltip": "Dán {chars} ký tự, {time} sau lần sửa đầu tiên",
+      "paste_tooltip_match": "Dán {chars} ký tự, {time} sau lần sửa đầu tiên. Đoạn này chồng lên một đoạn trùng khớp.",
+      "show_pastes": "Hiển thị các lần dán trong văn bản",
+      "legend_paste": "Văn bản đã dán",
+      "legend_paste_match": "Văn bản đã dán chồng lên một đoạn trùng khớp"
     }
   }
 }

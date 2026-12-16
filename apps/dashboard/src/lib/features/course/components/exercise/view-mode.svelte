@@ -5,7 +5,8 @@
   import { fly } from 'svelte/transition';
   import { cubicInOut } from 'svelte/easing';
   import { courseApi } from '$features/course/api';
-  import { StudentOriginalityCard } from '$features/originality';
+  import { StudentOriginalityCard, originalityApi } from '$features/originality';
+  import { WritingTraceSession } from '$features/originality/utils/writing-trace-session';
   import {
     getQuestionsForSection,
     hasSections,
@@ -53,6 +54,7 @@
   import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
   import InfoIcon from '@lucide/svelte/icons/info';
   import XIcon from '@lucide/svelte/icons/x';
+  import NotebookPenIcon from '@lucide/svelte/icons/notebook-pen';
   import type { Question } from '$features/course/types';
   import { getResolvedUploadLimits } from '$lib/utils/config/upload-limits-context';
 
@@ -66,6 +68,7 @@
 
   let { preview = false, exerciseId = '', isFetchingExercise = false, mySubmissions = [] }: Props = $props();
 
+  const writingTraceSession = new WritingTraceSession();
   const uploadLimits = getResolvedUploadLimits();
   const platformMaxFileSizeMb = uploadLimits.exerciseFileMb;
 
@@ -116,6 +119,32 @@
   const showInstructions = $derived(isTakingQuestions && hasInstructions && isInstructionsOpen);
   const isInstructionsDocked = $derived(showInstructions && isWideScreen.current);
   const isInstructionsSheetOpen = $derived(showInstructions && !isWideScreen.current);
+
+  const isWritingProcessOn = $derived(
+    !preview && Boolean(exerciseId && originalityApi.writingProcessByExerciseId.get(exerciseId))
+  );
+  const showWritingProcessNotice = $derived(
+    isWritingProcessOn && $questionnaire.questions.length > 0 && !$questionnaireMetaData.isFinished
+  );
+
+  function getWritingRecorder(question: Question) {
+    const questionId = Number(question.id);
+    if (!isWritingProcessOn || Number.isNaN(questionId)) return undefined;
+    if (toExerciseQuestionModel(question).questionType !== 'TEXTAREA') return undefined;
+
+    return writingTraceSession.recorderFor(questionId);
+  }
+
+  let writingProcessCheckedFor = '';
+
+  $effect(() => {
+    const courseId = courseApi.course?.id;
+    const key = `${courseId}:${exerciseId}`;
+    if (preview || !courseId || !exerciseId || key === writingProcessCheckedFor) return;
+
+    writingProcessCheckedFor = key;
+    void originalityApi.fetchWritingProcessStatus(courseId, exerciseId);
+  });
 
   function toggleInstructions() {
     isInstructionsOpen = !isInstructionsOpen;
@@ -175,9 +204,18 @@
       return;
     }
 
-    const submitResult = await exerciseApi.submit(courseApi.course.id, exerciseId, answersForApi);
+    const writingTraces = isWritingProcessOn
+      ? writingTraceSession.collect(answersForApi.map((answer) => answer.questionId))
+      : [];
+    const submitResult = await exerciseApi.submit(
+      courseApi.course.id,
+      exerciseId,
+      answersForApi,
+      writingTraces.length > 0 ? writingTraces : undefined
+    );
 
     if (exerciseApi.success && submitResult?.data) {
+      writingTraceSession.reset();
       skipHydrateFromSubmissions = false;
       const sub = submitResult.data as unknown as SubmissionListItem & { gradingState?: string };
       localSubmissions = [...localSubmissions, sub];
@@ -740,6 +778,7 @@
     localStorage.removeItem(`autosave-exercise-${exerciseId}`);
     selectedTryIndex = -1;
     skipHydrateFromSubmissions = true;
+    writingTraceSession.reset();
     resetStudentExerciseTake();
   }
 
@@ -783,6 +822,7 @@
       selectedTryIndex = -1;
       localSubmissions = [];
       isInstructionsOpen = false;
+      writingTraceSession.reset();
     }
     prevExerciseId = exerciseId;
   });
@@ -820,6 +860,13 @@
 
 <div class={isInstructionsDocked ? 'grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]' : ''}>
   <div class="min-w-0">
+    {#if showWritingProcessNotice}
+      <Alert.Root variant="information" class="mb-4" data-testid="writing-process-notice">
+        <NotebookPenIcon />
+        <Alert.Title>{$t('originality.writing_process.notice_title')}</Alert.Title>
+        <Alert.Description>{$t('originality.writing_process.notice_description')}</Alert.Description>
+      </Alert.Root>
+    {/if}
     {#if preview}
       <RoleBasedSecurity allowedRoles={[1, 2]}>
         <Preview
@@ -1101,7 +1148,8 @@
                 disabled: isSubmitting,
                 platformMaxFileSizeMb,
                 onFileUpload: handleFileUpload,
-                onVideoRecordingUpload: handleVideoRecordingUpload
+                onVideoRecordingUpload: handleVideoRecordingUpload,
+                writingRecorder: getWritingRecorder(sectionQuestion)
               }}
               questionNumber={sectionQuestionIndex + 1}
               questionNumberActive={false}
@@ -1158,7 +1206,8 @@
                       disabled: isSubmitting,
                       platformMaxFileSizeMb,
                       onFileUpload: handleFileUpload,
-                      onVideoRecordingUpload: handleVideoRecordingUpload
+                      onVideoRecordingUpload: handleVideoRecordingUpload,
+                      writingRecorder: getWritingRecorder(currentQuestion)
                     }}
                     questionNumber={$questionnaireMetaData.currentQuestionIndex}
                     onAnswerChange={onSharedAnswerChange}

@@ -14,6 +14,7 @@
   import { getOriginalityReportPath } from '../utils/routes';
   import OriginalityScoreChip from './originality-score-chip.svelte';
   import ReviewStatusBadge from './review-status-badge.svelte';
+  import CollusionClusters from './collusion-clusters.svelte';
 
   interface Props {
     courseId: string;
@@ -156,6 +157,7 @@
             <Table.Head>{$t('originality.overview.student')}</Table.Head>
             <Table.Head>{$t('originality.overview.submitted')}</Table.Head>
             <Table.Head>{$t('originality.overview.similarity')}</Table.Head>
+            <Table.Head>{$t('originality.overview.reworded')}</Table.Head>
             <Table.Head>{$t('originality.overview.review')}</Table.Head>
             <Table.Head class="text-right"><span class="sr-only">{$t('originality.overview.open')}</span></Table.Head>
           </Table.Row>
@@ -177,6 +179,15 @@
                   />
                 {:else}
                   <span class="ui:text-muted-foreground text-sm">{$t('originality.overview.not_checked')}</span>
+                {/if}
+              </Table.Cell>
+              <Table.Cell class="tabular-nums">
+                {#if row.status === 'completed' && row.paraphrasePercent !== null}
+                  <span class="text-sm text-indigo-700 dark:text-indigo-300">
+                    {formatSimilarityPercent(row.paraphrasePercent)}
+                  </span>
+                {:else}
+                  <span class="ui:text-muted-foreground text-sm">—</span>
                 {/if}
               </Table.Cell>
               <Table.Cell>
@@ -201,5 +212,9 @@
         </Table.Body>
       </Table.Root>
     </div>
+
+    {#if isEntitled}
+      <CollusionClusters {courseId} {exerciseId} {returnTo} />
+    {/if}
   </div>
 {/if}

@@ -1,6 +1,6 @@
 import * as schema from '@db/schema';
 
-import { and, asc, desc, eq, inArray, isNull, lt, ne, notInArray } from '@db/drizzle';
+import { and, asc, desc, eq, inArray, isNull, lt, ne, notInArray, sql } from '@db/drizzle';
 import { db, type DbOrTxClient } from '@db/drizzle';
 import type { TIntegrityCheck, TNewIntegrityCheck, TNewIntegrityMatch } from '@db/types';
 
@@ -86,6 +86,8 @@ export async function getIntegrityCheckBySubmissionId(
   }
 }
 
+export type TIntegrityDispatchWeb = Pick<TNewIntegrityCheck, 'webStatus' | 'webMaxQueries'>;
+
 /**
  * Claims a queued check for run `runId`. Returns false, writing nothing, when the check is no longer
  * queued or another dispatch already claimed it.
@@ -93,13 +95,23 @@ export async function getIntegrityCheckBySubmissionId(
 export async function markIntegrityCheckDispatched(
   checkId: string,
   runId: string,
+  web: TIntegrityDispatchWeb = {},
   dbClient: DbOrTxClient = db
 ): Promise<boolean> {
   try {
     const now = new Date().toISOString();
     const rows = await dbClient
       .update(schema.integrityCheck)
-      .set({ status: 'processing', runId, startedAt: now, errorCode: null, updatedAt: now })
+      .set({
+        status: 'processing',
+        runId,
+        startedAt: now,
+        errorCode: null,
+        webStatus: web.webStatus ?? null,
+        webMaxQueries: web.webMaxQueries ?? null,
+        webQueries: 0,
+        updatedAt: now
+      })
       .where(
         and(
           eq(schema.integrityCheck.id, checkId),
@@ -176,7 +188,8 @@ export async function markIntegrityCheckFailed(
 export type TIntegrityRunResult = Pick<
   TNewIntegrityCheck,
   'status' | 'errorCode' | 'similarityPercent' | 'flags' | 'documentResults' | 'engineVersion'
->;
+> &
+  Partial<Pick<TNewIntegrityCheck, 'paraphrasePercent' | 'webStatus' | 'webQueries'>> & { addedCostUnits?: number };
 
 /**
  * Stores the result of run `runId` once and returns the updated check. Returns null, writing nothing, when
@@ -191,9 +204,15 @@ export async function completeIntegrityCheckRun(
 ): Promise<TIntegrityCheck | null> {
   try {
     const now = new Date().toISOString();
+    const { addedCostUnits = 0, ...values } = result;
     const [row] = await dbClient
       .update(schema.integrityCheck)
-      .set({ ...result, completedAt: now, updatedAt: now })
+      .set({
+        ...values,
+        costUnits: sql`${schema.integrityCheck.costUnits} + ${addedCostUnits}`,
+        completedAt: now,
+        updatedAt: now
+      })
       .where(
         and(
           eq(schema.integrityCheck.id, checkId),
@@ -319,6 +338,7 @@ export type TIntegrityExerciseCheckRow = {
   status: string | null;
   trigger: string | null;
   similarityPercent: number | null;
+  paraphrasePercent: number | null;
   flags: TIntegrityCheck['flags'];
   reviewStatus: string | null;
   completedAt: string | null;
@@ -342,6 +362,7 @@ export async function listIntegrityChecksForExercise(
         status: schema.integrityCheck.status,
         trigger: schema.integrityCheck.trigger,
         similarityPercent: schema.integrityCheck.similarityPercent,
+        paraphrasePercent: schema.integrityCheck.paraphrasePercent,
         flags: schema.integrityCheck.flags,
         reviewStatus: schema.integrityCheck.reviewStatus,
         completedAt: schema.integrityCheck.completedAt
@@ -360,7 +381,14 @@ export async function listIntegrityChecksForExercise(
 
 export type TIntegrityCheckSummaryRow = Pick<
   TIntegrityCheck,
-  'id' | 'submissionId' | 'status' | 'similarityPercent' | 'flags' | 'reviewStatus' | 'completedAt'
+  | 'id'
+  | 'submissionId'
+  | 'status'
+  | 'similarityPercent'
+  | 'paraphrasePercent'
+  | 'flags'
+  | 'reviewStatus'
+  | 'completedAt'
 >;
 
 export async function listIntegrityCheckSummariesBySubmissionIds(
@@ -376,6 +404,7 @@ export async function listIntegrityCheckSummariesBySubmissionIds(
         submissionId: schema.integrityCheck.submissionId,
         status: schema.integrityCheck.status,
         similarityPercent: schema.integrityCheck.similarityPercent,
+        paraphrasePercent: schema.integrityCheck.paraphrasePercent,
         flags: schema.integrityCheck.flags,
         reviewStatus: schema.integrityCheck.reviewStatus,
         completedAt: schema.integrityCheck.completedAt

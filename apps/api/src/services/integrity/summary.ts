@@ -4,13 +4,14 @@ import { countIntegrityFlags } from '@cio/core/services/integrity/flags';
 export type TSubmissionOriginalitySummary = {
   status: string;
   similarityPercent: number | null;
+  paraphrasePercent: number | null;
   flagCount: number;
   reviewStatus: string;
 };
 
 /**
  * The Originality summary of each given submission that has a check, keyed by submission id.
- * `similarityPercent` is null unless the check completed.
+ * `similarityPercent` and `paraphrasePercent` are null unless the check completed.
  */
 export async function getOriginalitySummariesBySubmissionId(
   submissionIds: string[]
@@ -20,11 +21,13 @@ export async function getOriginalitySummariesBySubmissionId(
   return new Map(
     checks.map((check) => {
       const flagCount = countIntegrityFlags(check.flags);
-      const similarityPercent = check.status === 'completed' ? check.similarityPercent : null;
+      const isCompleted = check.status === 'completed';
+      const similarityPercent = isCompleted ? check.similarityPercent : null;
+      const paraphrasePercent = isCompleted ? check.paraphrasePercent : null;
 
       return [
         check.submissionId,
-        { status: check.status, similarityPercent, flagCount, reviewStatus: check.reviewStatus }
+        { status: check.status, similarityPercent, paraphrasePercent, flagCount, reviewStatus: check.reviewStatus }
       ];
     })
   );
