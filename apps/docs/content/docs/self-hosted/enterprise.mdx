@@ -24,14 +24,14 @@ and report.
 
 ## Setting `LICENSE_KEY`
 
-`LICENSE_KEY` is read by the **api** service, and by the **jobs** service to honour no-tracking. Set it wherever those services take their environment:
+`LICENSE_KEY` is read by the **api** service, and by the **jobs** service to honour no-tracking and to check Originality entitlement before sending a submission for checking. Set it wherever those services take their environment:
 
 | Deployment | Where to set it |
 |------------|-----------------|
 | Docker | repository root `.env` |
 | Railway | the `cio-api` and `cio-jobs` service environments |
 | Coolify / Dokploy | the resource's environment variables |
-| Local development | `apps/api/.env` |
+| Local development | `apps/api/.env` (and `apps/jobs/.env` for Originality checks) |
 
 ```zsh title=".env"
 LICENSE_KEY=<your enterprise license key>
@@ -43,17 +43,17 @@ does **not**, since it doesn't recreate the container).
 
 ## How validation works
 
-The api service validates the key against ClassroomIO's license server
+The api and jobs services validate the key against ClassroomIO's license server
 (`enterprise-api.classroomio.dev`) and caches the result in memory for **one hour**.
 
 What that means operationally:
 
-- **The api container needs outbound HTTPS** to that host. In an air-gapped or egress-restricted
+- **The api container needs outbound HTTPS** to that host, and so does the jobs container when you use Originality: without it, checks are skipped. In an air-gapped or egress-restricted
   network, licensed features can't activate. Contact ClassroomIO about your environment before
   buying.
 - If a check fails (network blip, license server unreachable), licensed features switch off and
   the failure is also cached, so it can take **up to an hour** (or an api restart) after
-  connectivity returns before they come back.
+  connectivity returns before they come back. Each service keeps its own cache.
 - Everything outside the licensed feature list is unaffected by license-server reachability.
 
 ## Getting a license
