@@ -25,6 +25,7 @@ import type {
 } from '@cio/utils/validation/cohort';
 import { currentOrg } from '$lib/utils/store/org';
 import { showLimitReachedPromptForError } from '$features/ui/utils/limit-reached-utils';
+import { hasAcceptedImportRow } from '$features/course/components/people/invite-utils';
 import { orgNavCountsApi } from '$features/ui/sidebar/org-sidebar/org-nav-counts.svelte';
 import { get } from 'svelte/store';
 import { untrack } from 'svelte';
@@ -393,9 +394,12 @@ class CohortApi extends BaseApiWithErrors {
   async inviteStudentsToCohort(cohortId: string, data: TInviteStudentsToCohort) {
     const result = await this.execute<(typeof classroomio.cohort)[':cohortId']['invite']['$post']>({
       requestFn: () => classroomio.cohort[':cohortId'].invite.$post({ param: { cohortId }, json: data }),
-      onSuccess: async () => {
+      onSuccess: async (response) => {
         await this.listMembers(cohortId, true);
-        snackbar.success(t.get('cohorts.invite_sent') || 'Invites sent');
+
+        if (hasAcceptedImportRow(response.data.rows)) {
+          snackbar.success(t.get('cohorts.invite_sent') || 'Invites sent');
+        }
       },
       onError: (error) => {
         if (showLimitReachedPromptForError(error)) return;

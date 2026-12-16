@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import {
   UPGRADE_CONFIRMATION_MAX_POLLS,
+  UPGRADE_CONFIRMATION_POLL_MS,
+  UPGRADE_CONFIRMATION_SLOW_POLL_MS,
+  getUpgradeConfirmationPollDelay,
   getUpgradePlanAction,
   needsEarlyAdopterSwitchConfirmation,
-  shouldPollUpgradeConfirmation,
   type UpgradeOrgContext
 } from './upgrade-plan-utils';
 
@@ -139,13 +141,16 @@ describe('needsEarlyAdopterSwitchConfirmation', () => {
   });
 });
 
-describe('shouldPollUpgradeConfirmation', () => {
-  it('keeps polling until the bound is reached', () => {
-    expect(shouldPollUpgradeConfirmation(0)).toBe(true);
-    expect(shouldPollUpgradeConfirmation(UPGRADE_CONFIRMATION_MAX_POLLS - 1)).toBe(true);
+describe('getUpgradeConfirmationPollDelay', () => {
+  it('polls quickly until the bound is reached', () => {
+    expect(getUpgradeConfirmationPollDelay(0)).toBe(UPGRADE_CONFIRMATION_POLL_MS);
+    expect(getUpgradeConfirmationPollDelay(UPGRADE_CONFIRMATION_MAX_POLLS - 1)).toBe(UPGRADE_CONFIRMATION_POLL_MS);
   });
 
-  it('stops once the bound is reached', () => {
-    expect(shouldPollUpgradeConfirmation(UPGRADE_CONFIRMATION_MAX_POLLS)).toBe(false);
+  it('keeps polling at the slower pace once the bound is reached', () => {
+    expect(getUpgradeConfirmationPollDelay(UPGRADE_CONFIRMATION_MAX_POLLS)).toBe(UPGRADE_CONFIRMATION_SLOW_POLL_MS);
+    expect(getUpgradeConfirmationPollDelay(UPGRADE_CONFIRMATION_MAX_POLLS * 10)).toBe(
+      UPGRADE_CONFIRMATION_SLOW_POLL_MS
+    );
   });
 });

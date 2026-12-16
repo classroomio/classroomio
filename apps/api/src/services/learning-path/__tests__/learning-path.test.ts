@@ -1638,6 +1638,25 @@ describe('learning-path services', () => {
       );
     });
 
+    it('checks the quota for the profile it stores, not a submitted email', async () => {
+      mocks.getOrganizationMemberIdByOrgAndProfile.mockResolvedValue(null);
+      mocks.getUserOrgRolesMap.mockResolvedValue({});
+      mocks.listLearningPathCourses.mockResolvedValue([]);
+      mocks.enrollMember.mockResolvedValue({ id: 'm-15', roleId: ROLE.STUDENT });
+
+      await enrollProfileInLearningPath(
+        alwaysGrantPath,
+        { profileId: 'profile-15', email: 'pending-seat@example.com', roleId: ROLE.STUDENT },
+        transactionClient as never
+      );
+
+      expect(mocks.assertStudentCapacityOrThrow).toHaveBeenCalledWith(
+        'org-1',
+        [{ profileId: 'profile-15' }],
+        transactionClient
+      );
+    });
+
     it('self-hosted skips STUDENT org membership when the profile is already an org team member', async () => {
       mocks.env.PUBLIC_IS_SELFHOSTED = 'true';
       mocks.getOrganizationMemberIdByOrgAndProfile.mockResolvedValue(null);

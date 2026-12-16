@@ -121,22 +121,22 @@ export function getPlanDowngradeImpact(
 }
 
 /**
- * Whether the org has a Polar customer the billing portal can sign in as: the plan's own subscription, or an add-on
- * bought on a plan granted by hand. A Lemon Squeezy plan's customer belongs to another provider.
+ * Whether the plan itself is a Polar subscription the billing portal can change or cancel. A plan granted by hand may
+ * still have a Polar customer from an add-on, but cancelling that add-on in the portal leaves the plan unchanged.
  */
-export function hasPolarBillingCustomer(context: Pick<DowngradeContext, 'provider' | 'customerId'>): boolean {
-  return Boolean(context.customerId) && context.provider !== 'lmz';
+export function hasPolarPlanSubscription(context: Pick<DowngradeContext, 'provider' | 'customerId'>): boolean {
+  return context.provider === 'polar' && Boolean(context.customerId);
 }
 
 /**
- * How an admin of a paid primary organization moves to a lower plan or to Free: always through the Polar billing
- * portal when the org has a Polar customer, even on a plan granted by hand. Only an org with no Polar customer at all
- * is managed by ClassroomIO, so support makes the change. `none` means there is nothing to offer: the org is already
+ * How an admin of a paid primary organization moves to a lower plan or to Free: through the Polar billing portal when
+ * the plan is a Polar subscription. A plan granted by hand, or billed by another provider, is changed by ClassroomIO
+ * support, even when the account bought add-ons in Polar. `none` means there is nothing to offer: the org is already
  * on Free, or the viewer cannot manage billing here.
  */
 export function getDowngradePath(context: DowngradeContext): DowngradePath {
   if (!context.isAdmin || context.isSecondaryOrganization) return 'none';
   if (!context.currentPlanName || context.currentPlanName === PLAN.BASIC) return 'none';
 
-  return hasPolarBillingCustomer(context) ? 'portal' : 'contact_support';
+  return hasPolarPlanSubscription(context) ? 'portal' : 'contact_support';
 }
