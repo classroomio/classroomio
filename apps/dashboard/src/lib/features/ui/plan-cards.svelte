@@ -16,7 +16,10 @@
     UPGRADE_PARAM,
     runUpgradeCheckoutHandoffs
   } from '$lib/utils/store/upgrade-modal';
+  import { buildPolarPortalUrl } from '$features/settings/utils/billing-portal-utils';
+  import PlanDowngradeDialog from './plan-downgrade-dialog.svelte';
   import { FREE_PLAN_KEY, getFreePlanCard } from './utils/plan-cards-utils';
+  import { getFreeDowngradePath, isPlanDowngrade } from './utils/plan-downgrade-utils';
   import {
     getUpgradePlanAction,
     needsEarlyAdopterSwitchConfirmation,
@@ -26,6 +29,10 @@
   type CloudPlanName = keyof typeof CLOUD_PLANS;
 
   type PendingSwitch = { planName: CloudPlanName; action: UpgradePlanAction };
+
+  type PendingDowngrade =
+    | { confirmKind: 'change'; planName: CloudPlanName; action: UpgradePlanAction }
+    | { confirmKind: 'portal' | 'contact_support'; planName: typeof FREE_PLAN_KEY };
 
   interface Props {
     showFree?: boolean;
@@ -47,6 +54,7 @@
   let isLoadingPlan: string | null = $state(null);
   let isYearlyPlan = $state(false);
   let pendingSwitch = $state<PendingSwitch | null>(null);
+  let pendingDowngrade = $state<PendingDowngrade | null>(null);
 
   const billingInterval: BillingInterval = $derived(isYearlyPlan ? 'yearly' : 'monthly');
   const currentPlanName = $derived($currentOrgPlan?.planName ?? FREE_PLAN_KEY);
@@ -73,6 +81,15 @@
   });
   const pendingPlanLabel = $derived(pendingSwitch ? PLAN_NAMES[pendingSwitch.planName] : '');
   const freePlanAction = $derived(getUpgradePlanAction(FREE_PLAN_KEY, freePlanCard, billingInterval, orgContext));
+  const freeDowngradePath = $derived(
+    getFreeDowngradePath({
+      currentPlanName,
+      provider: $currentOrgPlan?.provider,
+      subscriptionId: $currentOrgPlan?.subscriptionId,
+      isAdmin: orgContext.isAdmin,
+      isSecondaryWorkspace: orgContext.isSecondaryWorkspace
+    })
+  );
 
   function getAction(planName: CloudPlanName) {
     return getUpgradePlanAction(planName, CLOUD_PLANS[planName], billingInterval, orgContext);
@@ -96,7 +113,10 @@
   }
 
   function getFreeCtaLabel() {
-    return freePlanAction.kind === 'current' ? $t('pricing.modal.cta.current') : $t('pricing.modal.cta.free');
+    if (freePlanAction.kind === 'current') return $t('pricing.modal.cta.current');
+    if (freeDowngradePath !== 'none') return $t('pricing.modal.downgrade.cta_free');
+
+    return $t('pricing.modal.cta.free');
   }
 
   function isActionDisabled(action: UpgradePlanAction) {
@@ -174,6 +194,12 @@
   function handleClick(_plan: unknown, planName: string) {
     if (!$profile.id || !$profile.email || !$currentOrg.memberId) return;
 
+    if (planName === FREE_PLAN_KEY) {
+      if (freeDowngradePath !== 'none') pendingDowngrade = { confirmKind: freeDowngradePath, planName: FREE_PLAN_KEY };
+
+      return;
+    }
+
     const cloudPlanName = planName as CloudPlanName;
     const action = getAction(cloudPlanName);
 
@@ -188,13 +214,45 @@
       return;
     }
 
-    if (needsEarlyAdopterSwitchConfirmation(action, currentPlanName)) {
-      pendingSwitch = { planName: cloudPlanName, action };
+    if ((action.kind === 'change' || action.kind === 'checkout') && isPlanDowngrade(currentPlanName, cloudPlanName)) {
+      pendingDowngrade = { confirmKind: 'change', planName: cloudPlanName, action };
 
       return;
     }
 
-    void runPlanAction(cloudPlanName, action);
+    proceedWithPlanAction(cloudPlanName, action);
+  }
+
+  function proceedWithPlanAction(planName: CloudPlanName, action: UpgradePlanAction) {
+    if (needsEarlyAdopterSwitchConfirmation(action, currentPlanName)) {
+      pendingSwitch = { planName, action };
+
+      return;
+    }
+
+    void runPlanAction(planName, action);
+  }
+
+  function confirmDowngrade() {
+    if (!pendingDowngrade) return;
+
+    const downgrade = pendingDowngrade;
+
+    pendingDowngrade = null;
+
+    if (downgrade.confirmKind === 'change') {
+      proceedWithPlanAction(downgrade.planName, downgrade.action);
+
+      return;
+    }
+
+    if (downgrade.confirmKind === 'portal') {
+      window.open(buildPolarPortalUrl($currentOrg.id, window.location.origin), '_blank');
+    }
+  }
+
+  function cancelDowngrade() {
+    pendingDowngrade = null;
   }
 
   function confirmSwitch() {
@@ -247,9 +305,10 @@
           plan={freePlanCard}
           planName={FREE_PLAN_KEY}
           {isYearlyPlan}
+          {handleClick}
           ctaLabel={getFreeCtaLabel()}
           priceLabel={$t('pricing.modal.cta.free')}
-          isDisabled={true}
+          isDisabled={freeDowngradePath === 'none'}
           className="w-full max-w-none!"
           perOrgLabel={$t('pricing.modal.per_org')}
           {priceSuffix}
@@ -303,6 +362,17 @@
     </Dialog.Footer>
   </Dialog.Content>
 </Dialog.Root>
+
+{#if pendingDowngrade}
+  <PlanDowngradeDialog
+    open
+    {currentPlanName}
+    targetPlanName={pendingDowngrade.planName}
+    confirmKind={pendingDowngrade.confirmKind}
+    onConfirm={confirmDowngrade}
+    onCancel={cancelDowngrade}
+  />
+{/if}
 
 <style>
   .plan-grid-wrap {

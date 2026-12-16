@@ -1,7 +1,7 @@
 ---
 title: 'Manage your subscription and billing'
-description: 'Upgrade your ClassroomIO plan or open the billing portal to manage an existing subscription, invoices, and payment details.'
-last_reviewed: '2026-12-14'
+description: 'Upgrade or downgrade your ClassroomIO plan, or open the billing portal to manage an existing subscription, invoices, and payment details.'
+last_reviewed: '2026-12-16'
 ---
 
 Only organization admins can start checkout or open billing. Open **Settings → Billing** from the admin dashboard to upgrade a Free organization or manage an active paid subscription. Billing belongs to the account's primary organization, so an additional organization directs you back to the primary one.
@@ -25,7 +25,7 @@ From the admin dashboard, open the account menu and select **Settings**.
 In Settings, select **Billing**. The **Billing details** page opens with a plan banner, coloured by plan, that shows **Your plan** with the plan name and its price, such as **$158 per month, billed monthly** or **$948 per year, billed yearly**. For organization admins of a primary organization, the banner offers one of these actions:
 
 - A Free or Early Adopter organization shows **Upgrade plan**, which scrolls to the **Plans** cards.
-- A paid organization shows **Change plan**, which scrolls to the **Plans** cards. When the plan is billed through ClassroomIO's billing provider, admins also get **Open billing portal**. Manually granted plans have no billing portal, so that button doesn't appear.
+- A paid organization shows **Change plan**, which scrolls to the **Plans** cards. When the plan is billed through ClassroomIO's billing provider, admins also get **Open billing portal**. Manually granted plans have no billing portal, so that button doesn't appear. Admins of any paid plan also see **Downgrade to Free**; see [Move to a lower plan or Free](#move-to-a-lower-plan-or-free).
 - An Enterprise organization shows **Open billing portal** when it pays through Polar, and **Contact us** otherwise.
 
 Non-admin members see the banner without actions and a note that only organization admins can manage billing. An additional organization shows the account's plan with a note that billing is managed by the primary organization.
@@ -73,6 +73,28 @@ The portal is the authoritative place to review the subscription and the actions
 - resume a cancellation before it takes effect, when the portal offers that option.
 
 Return to ClassroomIO after saving a change. Provider updates can take a short time to appear in the admin dashboard.
+
+## Move to a lower plan or Free
+
+### 1. Choose the lower plan
+
+On **Settings → Billing**, select the button on a lower plan card, such as **Switch to Starter** on Growth, or select **Downgrade to Free** on the Free card or in the plan banner.
+
+### 2. Review the confirmation
+
+Before anything changes, ClassroomIO shows what the lower plan takes away:
+
+- each limit your current usage is above on the new plan (learners, team members, courses, organizations, and storage), with how many are in use and what the new plan allows;
+- the features the new plan doesn't include, such as a custom domain, removing ClassroomIO branding, certificate expiry dates, or SCORM packages;
+- what happens next: nothing is deleted, but adding learners, team members, courses, or files above the new limits is blocked until usage is back within them, and features the new plan doesn't include are locked.
+
+The limits shown are what the new plan includes; active add-ons and granted extras still apply on top. When the account has more organizations than the new plan allows, the confirmation also explains the 14-day organization lock described [below](#what-happens-after-cancellation-or-a-failed-renewal). Select **Keep** followed by your current plan name to close without changing anything.
+
+### 3. Confirm
+
+- **A lower paid plan:** select **Switch to** followed by the plan name. A subscription billed through Polar changes at once, the same way as switching to a higher plan. Early Adopter organizations then see the Early Adopter confirmation as well.
+- **Free, on a plan billed through Polar:** select **Open billing portal** and cancel the subscription in the portal, which opens in a new tab. The paid plan stays active until the cancellation takes effect, then the account moves to Free.
+- **Free, on a manually granted plan:** these plans have no billing portal, so the confirmation asks you to contact [ClassroomIO support](mailto:help@classroomio.com). **Contact support** opens an email to support.
 
 ## What happens after cancellation or a failed renewal
 

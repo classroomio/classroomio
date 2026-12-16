@@ -4531,6 +4531,52 @@
         "start": "Empezar a crear",
         "see_included": "Ver qué incluye",
         "photo_alt": "El equipo de ClassroomIO en DevFest"
+      },
+      "downgrade": {
+        "cta_free": "Bajar a Free",
+        "title": "¿Cambiar a {plan}?",
+        "intro": "{plan} incluye menos que {current}. Revisa qué cambia antes de continuar.",
+        "overages_heading": "Por encima de los límites de {plan}",
+        "overage": "{used} en uso, {plan} permite {limit}",
+        "no_overages": "Tu uso actual está dentro de los límites de {plan}.",
+        "resource": {
+          "students": "Estudiantes",
+          "team_members": "Miembros del equipo",
+          "courses": "Cursos",
+          "organizations": "Organizaciones",
+          "storage": "Almacenamiento"
+        },
+        "features_heading": "Funciones que perderás",
+        "feature": {
+          "customDomain": "Dominio personalizado",
+          "removeBranding": "Quitar la marca de ClassroomIO",
+          "customBranding": "Marca personalizada",
+          "certificates": "Certificados",
+          "verifiableCertificates": "Fechas de vencimiento de certificados",
+          "advancedCertification": "Programas de certificación avanzados",
+          "scorm": "Paquetes SCORM",
+          "learningPaths": "Rutas de aprendizaje",
+          "publicApi": "Acceso a la API",
+          "advancedAnalytics": "Analíticas avanzadas",
+          "videoUpload": "Subida de videos",
+          "customStudentEmails": "Correos personalizados para estudiantes",
+          "paidAiModels": "Modelos de IA premium",
+          "crmIntegration": "Integración con CRM",
+          "sso": "Inicio de sesión único (SSO)",
+          "auditLogs": "Registros de auditoría",
+          "scim": "Aprovisionamiento SCIM"
+        },
+        "what_happens_heading": "Qué pasa después",
+        "keep_data": "No se elimina nada. Los estudiantes, miembros del equipo, cursos y archivos por encima de los nuevos límites se conservan, pero no podrás añadir más hasta que el uso vuelva a estar dentro del límite.",
+        "organization_lock": "La cuenta tiene más organizaciones de las que permite {plan}. Una revisión diaria asigna a las organizaciones adicionales más recientes una fecha dentro de 14 días, y en esa fecha sus estudiantes pierden el acceso; los administradores y tutores lo conservan. Elimina organizaciones o mejora tu plan antes de esa fecha para mantenerlas abiertas.",
+        "features_off": "Las funciones que {plan} no incluye se bloquean cuando cambia el plan, así que no podrás activarlas ni cambiar su configuración.",
+        "addons_note": "Los límites mostrados son los que incluye {plan}. Los complementos activos y los extras concedidos se siguen sumando.",
+        "portal_note": "Cancela tu suscripción en el portal de facturación, que se abre en una pestaña nueva. Conservas {current} hasta que la cancelación entre en vigor y después la cuenta pasa a Free.",
+        "support_note": "Tu plan se configuró manualmente, así que no tiene portal de facturación. Contacta con el soporte de ClassroomIO para bajar de plan.",
+        "cancel": "Mantener {current}",
+        "confirm_change": "Cambiar a {plan}",
+        "confirm_portal": "Abrir portal de facturación",
+        "confirm_support": "Contactar con soporte"
       }
     },
     "plan_names": {
@@ -4853,7 +4899,8 @@
           "custom": "Precio personalizado según tu contrato"
         },
         "add_storage": "Añadir {amount} de almacenamiento — ${price}/mes",
-        "add_storage_hint": "¿Necesitas más espacio? El almacenamiento extra se comparte entre todas tus organizaciones y cada {amount} es una suscripción mensual independiente."
+        "add_storage_hint": "¿Necesitas más espacio? El almacenamiento extra se comparte entre todas tus organizaciones y cada {amount} es una suscripción mensual independiente.",
+        "downgrade_free": "Bajar a Free"
       }
     },
     "integrations": {

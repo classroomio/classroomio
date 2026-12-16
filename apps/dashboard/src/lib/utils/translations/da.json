@@ -4531,6 +4531,52 @@
         "start": "Kom i gang",
         "see_included": "Se hvad der er inkluderet",
         "photo_alt": "ClassroomIO-teamet til DevFest"
+      },
+      "downgrade": {
+        "cta_free": "Nedgrader til Free",
+        "title": "Skift til {plan}?",
+        "intro": "{plan} indeholder mindre end {current}. Gennemgå, hvad der ændres, før du fortsætter.",
+        "overages_heading": "Over grænserne for {plan}",
+        "overage": "{used} i brug, {plan} tillader {limit}",
+        "no_overages": "Dit nuværende forbrug ligger inden for grænserne for {plan}.",
+        "resource": {
+          "students": "Kursister",
+          "team_members": "Teammedlemmer",
+          "courses": "Kurser",
+          "organizations": "Organisationer",
+          "storage": "Lagerplads"
+        },
+        "features_heading": "Funktioner, du mister",
+        "feature": {
+          "customDomain": "Eget domæne",
+          "removeBranding": "Fjernelse af ClassroomIO-branding",
+          "customBranding": "Eget branding",
+          "certificates": "Certifikater",
+          "verifiableCertificates": "Udløbsdatoer for certifikater",
+          "advancedCertification": "Avancerede certificeringsprogrammer",
+          "scorm": "SCORM-pakker",
+          "learningPaths": "Læringsforløb",
+          "publicApi": "API-adgang",
+          "advancedAnalytics": "Avancerede analyser",
+          "videoUpload": "Upload af video",
+          "customStudentEmails": "Egne e-mails til kursister",
+          "paidAiModels": "Premium AI-modeller",
+          "crmIntegration": "CRM-integration",
+          "sso": "Single sign-on (SSO)",
+          "auditLogs": "Revisionslogge",
+          "scim": "SCIM-provisionering"
+        },
+        "what_happens_heading": "Hvad der sker nu",
+        "keep_data": "Intet bliver slettet. Kursister, teammedlemmer, kurser og filer over de nye grænser bliver, men det er blokeret at tilføje flere, indtil forbruget igen er inden for grænsen.",
+        "organization_lock": "Kontoen har flere organisationer, end {plan} tillader. En daglig kontrol giver de nyeste ekstra organisationer en dato 14 dage frem, og på den dato mister deres kursister adgangen; administratorer og undervisere beholder den. Slet organisationer eller opgrader inden da for at holde dem åbne.",
+        "features_off": "Funktioner, som {plan} ikke indeholder, bliver låst, når planen skifter, så du ikke kan slå dem til eller ændre deres indstillinger.",
+        "addons_note": "De viste grænser er det, {plan} indeholder. Aktive tilføjelser og tildelte ekstra gælder stadig oveni.",
+        "portal_note": "Opsig dit abonnement i faktureringsportalen, som åbner i en ny fane. Du beholder {current}, indtil opsigelsen træder i kraft, og derefter skifter kontoen til Free.",
+        "support_note": "Din plan blev oprettet manuelt, så den har ingen faktureringsportal. Kontakt ClassroomIO-support for at nedgradere.",
+        "cancel": "Behold {current}",
+        "confirm_change": "Skift til {plan}",
+        "confirm_portal": "Åbn faktureringsportal",
+        "confirm_support": "Kontakt support"
       }
     },
     "plan_names": {
@@ -4853,7 +4899,8 @@
           "custom": "Tilpasset pris i henhold til din kontrakt"
         },
         "add_storage": "Tilføj {amount} lagerplads — ${price}/måned",
-        "add_storage_hint": "Brug for mere plads? Ekstra lagerplads deles af alle dine organisationer, og hver {amount} er sit eget månedlige abonnement."
+        "add_storage_hint": "Brug for mere plads? Ekstra lagerplads deles af alle dine organisationer, og hver {amount} er sit eget månedlige abonnement.",
+        "downgrade_free": "Nedgrader til Free"
       }
     },
     "integrations": {

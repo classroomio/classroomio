@@ -25,7 +25,7 @@ For plan features and current prices, see [Compare plans and feature limits](/ge
 
 ## How the student limit works
 
-ClassroomIO counts every non-archived organization member whose role is **Student**, except people who never joined and whose latest invitation was revoked or has expired. The count is organization-wide rather than the sum of course enrollments, so the same student in several courses occupies one plan seat.
+ClassroomIO counts every non-archived organization member whose role is **Student**, except people who never joined and whose latest invitation was revoked or has expired. The count covers the whole account rather than summing course enrollments or organizations: each person is counted once, so the same student in several courses, or in the primary organization and an additional organization, occupies one plan seat. A pending invitation to an email address that already belongs to a counted student in any organization of the account does not take a second seat.
 
 Pending invitations count too. Anyone invited by email, from **Audience → Import Users**, a course's **People** page, a cohort, the API, or MCP, holds a seat from the moment the invitation is created. The seat is freed when the invitation is revoked or expires, 7 days after it was created or last renewed. One exception: a reusable course invite link takes a seat only when someone outside the organization joins through it, and joining is blocked if no seat is free. Email invitations sent through the API or MCP hold a seat from the moment they are sent, like every other email invitation. An org admin's API or MCP enrollment with `activate: true` needs no invitation to be accepted: a student who doesn't already hold a seat takes one at once, and the call fails if none is free. Once activated, the student keeps their seat until archived, even if their invitation later expires.
 
@@ -77,7 +77,7 @@ The allowance includes the primary organization:
 - Growth accounts can have up to three organizations in total, and Scale accounts up to five.
 - Each **extra organization** add-on ($29 a month, billed monthly) adds one more.
 
-The limit does not reset, and deleting an additional organization frees one organization slot. Learners, storage, courses, and AI credits are pooled across the account, and team members are counted once per person: a pending team invitation to someone who already holds a seat in any organization of the account does not take another seat.
+The limit does not reset, and deleting an additional organization frees one organization slot. Learners, storage, courses, and AI credits are pooled across the account, and learners and team members are counted once per person: a pending invitation to someone who already holds a learner or team seat in any organization of the account does not take another seat of that kind.
 
 Primary and additional organizations share the account's subscription, but keep separate courses, people, academy settings, and addresses. The organization switcher groups organizations that belong to the same account.
 

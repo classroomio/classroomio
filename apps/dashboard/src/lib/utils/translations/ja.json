@@ -1584,7 +1584,8 @@
           "custom": "契約に基づくカスタム料金"
         },
         "add_storage": "{amount} のストレージを追加 — ${price}/月",
-        "add_storage_hint": "容量が足りませんか？追加ストレージはすべての組織で共有され、{amount} ごとに個別の月額サブスクリプションになります。"
+        "add_storage_hint": "容量が足りませんか？追加ストレージはすべての組織で共有され、{amount} ごとに個別の月額サブスクリプションになります。",
+        "downgrade_free": "Free にダウングレード"
       }
     },
     "ai_credits": {
@@ -2117,6 +2118,52 @@
         "start": "作成を始める",
         "see_included": "含まれる内容を見る",
         "photo_alt": "DevFest での ClassroomIO チーム"
+      },
+      "downgrade": {
+        "cta_free": "Free にダウングレード",
+        "title": "{plan} に変更しますか？",
+        "intro": "{plan} は {current} より含まれる内容が少なくなります。続行する前に変更点を確認してください。",
+        "overages_heading": "{plan} の上限を超えている項目",
+        "overage": "使用中 {used}、{plan} の上限 {limit}",
+        "no_overages": "現在の使用量は {plan} の上限内です。",
+        "resource": {
+          "students": "受講者",
+          "team_members": "チームメンバー",
+          "courses": "コース",
+          "organizations": "組織",
+          "storage": "ストレージ"
+        },
+        "features_heading": "利用できなくなる機能",
+        "feature": {
+          "customDomain": "カスタムドメイン",
+          "removeBranding": "ClassroomIO ブランディングの削除",
+          "customBranding": "カスタムブランディング",
+          "certificates": "修了証",
+          "verifiableCertificates": "修了証の有効期限",
+          "advancedCertification": "高度な認定プログラム",
+          "scorm": "SCORM パッケージ",
+          "learningPaths": "ラーニングパス",
+          "publicApi": "API アクセス",
+          "advancedAnalytics": "高度な分析",
+          "videoUpload": "動画のアップロード",
+          "customStudentEmails": "受講者向けカスタムメール",
+          "paidAiModels": "プレミアム AI モデル",
+          "crmIntegration": "CRM 連携",
+          "sso": "シングルサインオン (SSO)",
+          "auditLogs": "監査ログ",
+          "scim": "SCIM プロビジョニング"
+        },
+        "what_happens_heading": "この後どうなるか",
+        "keep_data": "何も削除されません。新しい上限を超える受講者、チームメンバー、コース、ファイルはそのまま残りますが、使用量が上限内に戻るまで追加はできません。",
+        "organization_lock": "このアカウントには {plan} で許可されている数より多くの組織があります。毎日のチェックで、最も新しい追加組織に 14 日後の日付が設定され、その日に受講者はアクセスできなくなります。管理者とチューターは引き続きアクセスできます。組織を開いたままにするには、それまでに組織を削除するかアップグレードしてください。",
+        "features_off": "{plan} に含まれない機能はプラン変更時にロックされ、有効にしたり設定を変更したりできなくなります。",
+        "addons_note": "表示されている上限は {plan} に含まれる分です。有効なアドオンや付与された追加分は引き続き上乗せされます。",
+        "portal_note": "新しいタブで開く請求ポータルでサブスクリプションをキャンセルしてください。キャンセルが有効になるまで {current} を利用でき、その後アカウントは Free に移行します。",
+        "support_note": "このプランは手動で設定されているため、請求ポータルがありません。ダウングレードするには ClassroomIO サポートにお問い合わせください。",
+        "cancel": "{current} を維持する",
+        "confirm_change": "{plan} に切り替える",
+        "confirm_portal": "請求ポータルを開く",
+        "confirm_support": "サポートに問い合わせる"
       }
     }
   },

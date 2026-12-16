@@ -4531,6 +4531,52 @@
         "start": "Commencer",
         "see_included": "Voir ce qui est inclus",
         "photo_alt": "L'équipe ClassroomIO au DevFest"
+      },
+      "downgrade": {
+        "cta_free": "Passer au plan Free",
+        "title": "Passer à {plan} ?",
+        "intro": "{plan} inclut moins que {current}. Vérifiez ce qui change avant de continuer.",
+        "overages_heading": "Au-dessus des limites de {plan}",
+        "overage": "{used} utilisés, {plan} autorise {limit}",
+        "no_overages": "Votre utilisation actuelle respecte les limites de {plan}.",
+        "resource": {
+          "students": "Apprenants",
+          "team_members": "Membres de l'équipe",
+          "courses": "Cours",
+          "organizations": "Organisations",
+          "storage": "Stockage"
+        },
+        "features_heading": "Fonctionnalités que vous perdrez",
+        "feature": {
+          "customDomain": "Domaine personnalisé",
+          "removeBranding": "Suppression de la marque ClassroomIO",
+          "customBranding": "Image de marque personnalisée",
+          "certificates": "Certificats",
+          "verifiableCertificates": "Dates d'expiration des certificats",
+          "advancedCertification": "Programmes de certification avancés",
+          "scorm": "Paquets SCORM",
+          "learningPaths": "Parcours d'apprentissage",
+          "publicApi": "Accès à l'API",
+          "advancedAnalytics": "Analyses avancées",
+          "videoUpload": "Envoi de vidéos",
+          "customStudentEmails": "E-mails personnalisés aux apprenants",
+          "paidAiModels": "Modèles d'IA premium",
+          "crmIntegration": "Intégration CRM",
+          "sso": "Authentification unique (SSO)",
+          "auditLogs": "Journaux d'audit",
+          "scim": "Provisionnement SCIM"
+        },
+        "what_happens_heading": "Ce qui se passe ensuite",
+        "keep_data": "Rien n'est supprimé. Les apprenants, membres de l'équipe, cours et fichiers au-delà des nouvelles limites sont conservés, mais vous ne pourrez plus en ajouter tant que l'utilisation ne sera pas revenue dans la limite.",
+        "organization_lock": "Le compte a plus d'organisations que {plan} n'en autorise. Une vérification quotidienne attribue aux organisations supplémentaires les plus récentes une date dans 14 jours, et à cette date leurs apprenants perdent l'accès ; les administrateurs et tuteurs le conservent. Supprimez des organisations ou passez à un plan supérieur avant cette date pour les garder ouvertes.",
+        "features_off": "Les fonctionnalités que {plan} n'inclut pas sont verrouillées dès le changement de plan : vous ne pouvez plus les activer ni modifier leurs paramètres.",
+        "addons_note": "Les limites affichées sont celles incluses dans {plan}. Les modules complémentaires actifs et les extras accordés s'y ajoutent toujours.",
+        "portal_note": "Résiliez votre abonnement dans le portail de facturation, qui s'ouvre dans un nouvel onglet. Vous conservez {current} jusqu'à la prise d'effet de la résiliation, puis le compte passe au plan Free.",
+        "support_note": "Votre plan a été configuré manuellement, il n'a donc pas de portail de facturation. Contactez le support ClassroomIO pour changer de plan.",
+        "cancel": "Garder {current}",
+        "confirm_change": "Passer à {plan}",
+        "confirm_portal": "Ouvrir le portail de facturation",
+        "confirm_support": "Contacter le support"
       }
     },
     "plan_names": {
@@ -4853,7 +4899,8 @@
           "custom": "Tarif personnalisé selon votre contrat"
         },
         "add_storage": "Ajouter {amount} de stockage — ${price}/mois",
-        "add_storage_hint": "Besoin de plus d'espace ? Le stockage supplémentaire est partagé entre toutes vos organisations, et chaque {amount} est un abonnement mensuel distinct."
+        "add_storage_hint": "Besoin de plus d'espace ? Le stockage supplémentaire est partagé entre toutes vos organisations, et chaque {amount} est un abonnement mensuel distinct.",
+        "downgrade_free": "Passer au plan Free"
       }
     },
     "integrations": {
