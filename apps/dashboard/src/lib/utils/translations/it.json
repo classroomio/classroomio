@@ -661,7 +661,8 @@
       "customize_lms_tab": "Personalizza l'LMS",
       "emails_tab": "E-mail",
       "domains_tab": "Domini",
-      "teams_tab": "Squadre"
+      "teams_tab": "Squadre",
+      "originality_tab": "Originalità"
     },
     "emails": {
       "page_title": "Modelli di posta elettronica",
@@ -9502,5 +9503,264 @@
     "remove": "Rimuovi",
     "play": "Riproduci video",
     "untitled": "Video senza titolo"
+  },
+  "originality": {
+    "chip": {
+      "similarity": "Somiglianza",
+      "pending": "Verifica in corso",
+      "failed": "Verifica non riuscita",
+      "skipped": "Non verificato",
+      "flags": "Segnalazioni"
+    },
+    "board": {
+      "open_report": "Apri il report di Originalità"
+    },
+    "summary": {
+      "heading": "Originalità",
+      "sources": "{count, plural, one {# fonte corrispondente} other {# fonti corrispondenti}}",
+      "open_report": "Apri report",
+      "not_checked": "Questa consegna non è ancora stata verificata."
+    },
+    "settings": {
+      "title": "Originalità",
+      "subtitle": "Verifica la somiglianza delle consegne scritte con altri lavori della tua organizzazione. I risultati supportano il tuo giudizio; non modificano mai un voto.",
+      "upgrade": "Le verifiche di Originalità fanno parte del piano Enterprise. Esegui l'upgrade per attivarle.",
+      "engine_missing_title": "Le verifiche non sono configurate su questa istanza",
+      "engine_missing_description": "Le impostazioni sono salvate, ma nessuna verifica verrà eseguita finché il servizio Originalità non sarà configurato per questa installazione.",
+      "checks": {
+        "heading": "Verifiche di Originalità",
+        "description": "Le risposte di testo e i documenti caricati vengono confrontati dopo ogni consegna e di nuovo dopo la scadenza.",
+        "enabled": "Verifica la somiglianza delle consegne",
+        "enabled_help": "Attiva le verifiche per la tua organizzazione. I singoli esercizi possono escluderle.",
+        "default_on": "Verifica gli esercizi per impostazione predefinita",
+        "default_on_help": "Si applica a ogni esercizio che usa l'impostazione predefinita dell'organizzazione. Se disattivato, gli insegnanti attivano le verifiche per ciascun esercizio."
+      },
+      "visibility": {
+        "heading": "Cosa vedono gli studenti",
+        "description": "Gli insegnanti possono modificarlo per ogni esercizio.",
+        "hidden": {
+          "title": "Niente",
+          "description": "Solo gli insegnanti vedono i risultati."
+        },
+        "score_only": {
+          "title": "Punteggio di somiglianza",
+          "description": "Gli studenti vedono la propria percentuale."
+        },
+        "full_report": {
+          "title": "Punteggio ed evidenziazioni",
+          "description": "Gli studenti vedono i passaggi evidenziati e il tipo di ogni fonte, mai il lavoro o il nome di un altro studente."
+        }
+      },
+      "comparison": {
+        "heading": "Archivio di confronto",
+        "description": "Scegli con cosa confrontare ogni consegna. I lavori non vengono mai confrontati tra organizzazioni diverse.",
+        "scope": "Confronta con",
+        "scope_option": {
+          "exercise_lineage": "Lo stesso esercizio, comprese le edizioni precedenti del corso",
+          "org": "Tutti gli esercizi della tua organizzazione"
+        },
+        "scope_help": "Le edizioni precedenti sono corsi copiati dallo stesso corso originale.",
+        "index": "Conserva le consegne per confronti futuri",
+        "index_help": "Se disattivato, le consegne vengono verificate ma non aggiunte all'archivio."
+      },
+      "matching": {
+        "heading": "Corrispondenze",
+        "description": "Valori predefiniti per le nuove verifiche. Gli insegnanti possono regolare questi filtri durante la lettura di un report.",
+        "exclude_quotes": "Escludi i passaggi citati dal punteggio",
+        "exclude_bibliography": "Escludi le bibliografie dal punteggio",
+        "min_words": "Passaggio corrispondente più breve (parole)",
+        "min_words_help": "I passaggi più brevi vengono ignorati. Tra 5 e 200."
+      },
+      "retention": {
+        "heading": "Conservazione",
+        "description": "Il testo verificato viene eliminato dall'archivio di confronto dopo questo numero di mesi.",
+        "months": "Conserva il testo verificato per (mesi)"
+      }
+    },
+    "exercise": {
+      "heading": "Originalità",
+      "description": "Verifica la somiglianza delle risposte di testo e dei file caricati in questo esercizio.",
+      "enabled": "Verifiche di somiglianza",
+      "use_org_default": "Usa l'impostazione predefinita dell'organizzazione",
+      "on": "Attivo",
+      "off": "Disattivo",
+      "status_on": "Le verifiche sono attualmente attive per questo esercizio.",
+      "status_off": "Le verifiche non sono attualmente attive per questo esercizio.",
+      "org_settings_link": "Impostazioni dell'organizzazione",
+      "visibility": "Cosa vedono gli studenti",
+      "index": "Archivio di confronto",
+      "index_keep": "Conserva le consegne per confronti futuri",
+      "index_skip": "Non conservare queste consegne",
+      "index_help": "Le consegne non conservate vengono comunque verificate.",
+      "reference_text": "Testo da ignorare",
+      "reference_text_help": "Incolla la traccia, un modello o qualsiasi testo che ogni studente deve riutilizzare. Le corrispondenze con questo testo non contano.",
+      "reference_text_placeholder": "Incolla il testo che non deve contare come corrispondenza"
+    },
+    "overview": {
+      "tab": "Originalità",
+      "checked": "Verificate",
+      "average": "Somiglianza media",
+      "high": "50% o più",
+      "flagged": "Con segnalazioni",
+      "distribution": "Distribuzione della somiglianza",
+      "recheck_all": "Verifica di nuovo tutte",
+      "student": "Studente",
+      "submitted": "Consegnato",
+      "similarity": "Somiglianza",
+      "review": "Revisione",
+      "open": "Apri report",
+      "not_checked": "Non verificato",
+      "disabled": "Le verifiche sono disattivate per questo esercizio, quindi le nuove consegne non vengono verificate.",
+      "locked_title": "Originalità non è attiva per la tua organizzazione",
+      "locked_description": "Con Originalità, ogni consegna scritta viene confrontata con i lavori dei compagni e con le edizioni precedenti del corso."
+    },
+    "report": {
+      "title": "Report di Originalità",
+      "subtitle": "Somiglianza di questa consegna con altri lavori della tua organizzazione",
+      "subtitle_with_student": "Somiglianza della consegna di {student} con altri lavori della tua organizzazione",
+      "back": "Indietro",
+      "position": "{current} di {total}",
+      "previous": "Consegna precedente",
+      "next": "Consegna successiva",
+      "similarity": "Somiglianza",
+      "score_hint": "Quota del testo che corrisponde ad altre fonti",
+      "filtered_score": "Con i tuoi filtri. Il punteggio del report è {score}.",
+      "sources_count": "{count, plural, one {# fonte} other {# fonti}}",
+      "flags_count": "{count, plural, one {# segnalazione} other {# segnalazioni}}",
+      "checked_on": "Verificato il {date}",
+      "recheck": "Verifica di nuovo",
+      "run_check": "Verifica ora",
+      "in_progress_title": "Verifica di questa consegna in corso",
+      "in_progress_description": "I risultati arrivano di solito entro un minuto. Questa pagina si aggiorna automaticamente.",
+      "failed_title": "Impossibile completare la verifica",
+      "failed_description": "La consegna non ha problemi. Prova a verificarla di nuovo.",
+      "skipped_title": "Questa consegna non è stata verificata",
+      "skip_reason": {
+        "no_text": "Questa consegna non contiene testo da verificare.",
+        "not_entitled": "Originalità non era disponibile nel tuo piano al momento della consegna.",
+        "disabled": "Le verifiche erano disattivate per questo esercizio al momento della consegna.",
+        "engine_not_configured": "Le verifiche non erano configurate su questa istanza al momento della consegna."
+      },
+      "read_only": "Il tuo piano non include più Originalità. I report esistenti restano consultabili, ma non puoi verificare di nuovo né registrare una revisione.",
+      "empty": {
+        "title": "Ancora nessun report",
+        "description": "La somiglianza di questa consegna non è stata verificata."
+      },
+      "submission_heading": "Testo consegnato",
+      "submission_hint": "Seleziona un'evidenziazione per vedere dove corrisponde",
+      "document_answer": "Risposta {number}",
+      "document_file": "File {number}",
+      "no_text": "Non è stato estratto alcun testo da questa consegna.",
+      "excluded_legend": "Il testo grigio è escluso dal punteggio: citazioni, bibliografia o testo fornito dall'insegnante.",
+      "words": "{count, plural, one {# parola} other {# parole}}",
+      "match_type": {
+        "identical": "Identico",
+        "minor": "Modifiche minori",
+        "paraphrase": "Parafrasato"
+      },
+      "source": {
+        "heading": "Fonte corrispondente",
+        "select": "Seleziona una fonte per confrontarla affiancata.",
+        "removed": "Questa fonte è stata eliminata dopo la verifica.",
+        "removed_title": "Fonte eliminata",
+        "locked_title": "Non puoi aprire questa fonte",
+        "locked_description": "Corrisponde a una consegna in {course}, che non valuti tu. Un amministratore dell'organizzazione può aprirla.",
+        "load_failed": "Impossibile caricare questa fonte. Riprova più tardi.",
+        "other_submission": "Un'altra consegna",
+        "web": "Pagina web",
+        "subtitle": "{place} · consegnato il {date}",
+        "text_label": "Testo della fonte corrispondente"
+      },
+      "sources": {
+        "heading": "Fonti",
+        "exclude": "Escludi questa fonte dal punteggio",
+        "include": "Includi di nuovo questa fonte",
+        "excluded": "Esclusa",
+        "empty": "Nessuna fonte corrispondente trovata."
+      },
+      "filters": {
+        "heading": "Filtri",
+        "include_quotes": "Includi i passaggi citati",
+        "include_bibliography": "Includi la bibliografia",
+        "min_words": "Ignora i passaggi più brevi di",
+        "min_words_off": "Mostra tutti i passaggi",
+        "min_words_option": "{count} parole",
+        "excluded_sources": "{count, plural, one {# fonte esclusa} other {# fonti escluse}}",
+        "reset": "Reimposta filtri"
+      },
+      "categories": {
+        "heading": "Categorie di corrispondenza",
+        "empty": "Nessun passaggio corrispondente.",
+        "not_cited_or_quoted": "Non citato né virgolettato",
+        "missing_quotation_marks": "Virgolette mancanti",
+        "missing_citation": "Citazione della fonte mancante",
+        "cited_and_quoted": "Citato e virgolettato"
+      },
+      "flags": {
+        "heading": "Segnalazioni",
+        "note": "Le segnalazioni indicano caratteri insoliti. Non modificano il punteggio.",
+        "none": "Nessun carattere insolito trovato.",
+        "show_in_text": "Mostra nel testo",
+        "hiddenCharacters": {
+          "title": "Caratteri nascosti",
+          "description": "Caratteri invisibili all'interno delle parole."
+        },
+        "homoglyphs": {
+          "title": "Caratteri sostituiti",
+          "description": "Lettere di un altro alfabeto che sembrano lettere latine."
+        },
+        "spacing": {
+          "title": "Spaziatura insolita",
+          "description": "Caratteri di spaziatura che possono dividere le parole."
+        }
+      }
+    },
+    "review": {
+      "heading": "Revisione",
+      "save": "Salva revisione",
+      "note_label": "Nota privata",
+      "note_placeholder": "Cosa hai notato e quali sono i prossimi passi?",
+      "note_helper": "Solo gli insegnanti di questo corso e gli amministratori dell'organizzazione vedono questa nota.",
+      "reviewed_on": "Revisionato il {date}",
+      "grade_note": "Una revisione non modifica mai il voto.",
+      "status": {
+        "unreviewed": "Non revisionato",
+        "no_concern": "Nessun problema",
+        "needs_follow_up": "Da approfondire",
+        "confirmed_concern": "Problema confermato"
+      },
+      "hint": {
+        "no_concern": "La somiglianza è prevista o correttamente attribuita.",
+        "needs_follow_up": "Parla con lo studente prima di decidere.",
+        "confirmed_concern": "Hai esaminato le corrispondenze e hai riscontrato un problema."
+      }
+    },
+    "student": {
+      "heading": "Verifica della somiglianza",
+      "explainer": "Qui vedi quanta parte della tua consegna corrisponde ad altri lavori. L'insegnante esamina ogni risultato; una corrispondenza non è un giudizio.",
+      "show_details": "Mostra dettagli",
+      "hide_details": "Nascondi dettagli",
+      "your_text": "La tua consegna",
+      "no_sources": "Nessuna fonte corrispondente.",
+      "source": {
+        "same_course_submission": "Un'altra consegna in questo corso",
+        "other_course_submission": "Una consegna in un altro corso",
+        "web": "Una pagina web",
+        "removed": "Una fonte eliminata"
+      }
+    },
+    "snackbar": {
+      "settings_saved": "Impostazioni di Originalità salvate",
+      "load_error": "Impossibile caricare Originalità",
+      "upgrade_required": "Originalità fa parte del piano Enterprise",
+      "recheck_queued": "Nuova verifica in corso",
+      "exercise_recheck_queued": "Tutte le consegne di questo esercizio verranno verificate di nuovo",
+      "recheck_rate_limited": "Questo esercizio è stato verificato meno di cinque minuti fa. Riprova tra poco.",
+      "check_in_progress": "È già in corso una verifica di questa consegna",
+      "disabled": "Originalità è disattivata per la tua organizzazione",
+      "engine_not_configured": "Le verifiche non sono configurate su questa istanza",
+      "review_saved": "Revisione salvata",
+      "generic_error": "Qualcosa è andato storto. Riprova."
+    }
   }
 }

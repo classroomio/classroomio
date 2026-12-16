@@ -5230,6 +5230,7 @@
       "customize_lms_tab": "Tùy chỉnh LMS",
       "domains_tab": "Tên miền",
       "teams_tab": "Đội",
+      "originality_tab": "Tính nguyên bản",
       "ai_credits_tab": "Tín dụng AI",
       "ai_tutor_tab": "Gia sư AI",
       "notifications_tab": "Thông báo",
@@ -9502,5 +9503,264 @@
     "remove": "Xóa",
     "play": "Phát video",
     "untitled": "Video chưa có tiêu đề"
+  },
+  "originality": {
+    "chip": {
+      "similarity": "Độ tương đồng",
+      "pending": "Đang kiểm tra",
+      "failed": "Kiểm tra thất bại",
+      "skipped": "Chưa kiểm tra",
+      "flags": "Cờ"
+    },
+    "board": {
+      "open_report": "Mở báo cáo Tính nguyên bản"
+    },
+    "summary": {
+      "heading": "Tính nguyên bản",
+      "sources": "{count, plural, other {# nguồn trùng khớp}}",
+      "open_report": "Mở báo cáo",
+      "not_checked": "Bài nộp này chưa được kiểm tra."
+    },
+    "settings": {
+      "title": "Tính nguyên bản",
+      "subtitle": "Kiểm tra độ tương đồng của bài nộp dạng viết với các bài khác trong tổ chức của bạn. Kết quả hỗ trợ bạn đánh giá; chúng không bao giờ thay đổi điểm.",
+      "upgrade": "Kiểm tra tính nguyên bản thuộc gói Enterprise. Hãy nâng cấp để bật tính năng này.",
+      "engine_missing_title": "Tính năng kiểm tra chưa được thiết lập trên phiên bản này",
+      "engine_missing_description": "Cài đặt của bạn đã được lưu, nhưng sẽ không có lượt kiểm tra nào chạy cho đến khi dịch vụ Tính nguyên bản được cấu hình cho bản cài đặt này.",
+      "checks": {
+        "heading": "Kiểm tra tính nguyên bản",
+        "description": "Câu trả lời dạng văn bản và tài liệu tải lên được so sánh sau mỗi lần nộp và một lần nữa sau ngày đến hạn.",
+        "enabled": "Kiểm tra độ tương đồng của bài nộp",
+        "enabled_help": "Bật kiểm tra cho tổ chức của bạn. Từng bài tập có thể tắt riêng.",
+        "default_on": "Kiểm tra bài tập theo mặc định",
+        "default_on_help": "Áp dụng cho mọi bài tập giữ mặc định của tổ chức. Khi tắt, giáo viên bật kiểm tra cho từng bài tập."
+      },
+      "visibility": {
+        "heading": "Học viên thấy gì",
+        "description": "Giáo viên có thể thay đổi điều này cho từng bài tập.",
+        "hidden": {
+          "title": "Không hiển thị",
+          "description": "Chỉ giáo viên xem được kết quả."
+        },
+        "score_only": {
+          "title": "Điểm tương đồng",
+          "description": "Học viên thấy tỷ lệ phần trăm của chính mình."
+        },
+        "full_report": {
+          "title": "Điểm và phần đánh dấu",
+          "description": "Học viên thấy các đoạn được đánh dấu và loại của từng nguồn, nhưng không bao giờ thấy bài hay tên của học viên khác."
+        }
+      },
+      "comparison": {
+        "heading": "Thư viện so sánh",
+        "description": "Chọn đối tượng để so sánh với mỗi bài nộp. Bài làm không bao giờ được so sánh giữa các tổ chức.",
+        "scope": "So sánh với",
+        "scope_option": {
+          "exercise_lineage": "Cùng bài tập, bao gồm các đợt trước của khóa học",
+          "org": "Mọi bài tập trong tổ chức của bạn"
+        },
+        "scope_help": "Các đợt trước là những khóa học được sao chép từ cùng một khóa học gốc.",
+        "index": "Lưu giữ bài nộp cho các lần so sánh sau",
+        "index_help": "Khi tắt, bài nộp vẫn được kiểm tra nhưng không được thêm vào thư viện."
+      },
+      "matching": {
+        "heading": "Đối chiếu",
+        "description": "Mặc định cho các lượt kiểm tra mới. Giáo viên có thể điều chỉnh các bộ lọc này khi xem báo cáo.",
+        "exclude_quotes": "Loại đoạn trích dẫn khỏi điểm",
+        "exclude_bibliography": "Loại danh mục tài liệu tham khảo khỏi điểm",
+        "min_words": "Đoạn trùng khớp ngắn nhất (số từ)",
+        "min_words_help": "Các đoạn ngắn hơn sẽ bị bỏ qua. Từ 5 đến 200."
+      },
+      "retention": {
+        "heading": "Thời gian lưu giữ",
+        "description": "Văn bản đã kiểm tra sẽ bị xóa khỏi thư viện so sánh sau số tháng này.",
+        "months": "Lưu giữ văn bản đã kiểm tra trong (tháng)"
+      }
+    },
+    "exercise": {
+      "heading": "Tính nguyên bản",
+      "description": "Kiểm tra độ tương đồng của câu trả lời dạng văn bản và tệp tải lên trong bài tập này.",
+      "enabled": "Kiểm tra độ tương đồng",
+      "use_org_default": "Dùng mặc định của tổ chức",
+      "on": "Bật",
+      "off": "Tắt",
+      "status_on": "Hiện đang chạy kiểm tra cho bài tập này.",
+      "status_off": "Hiện không chạy kiểm tra cho bài tập này.",
+      "org_settings_link": "Cài đặt tổ chức",
+      "visibility": "Học viên thấy gì",
+      "index": "Thư viện so sánh",
+      "index_keep": "Lưu giữ bài nộp cho các lần so sánh sau",
+      "index_skip": "Không lưu giữ các bài nộp này",
+      "index_help": "Bài nộp không được lưu giữ vẫn được kiểm tra.",
+      "reference_text": "Văn bản bỏ qua",
+      "reference_text_help": "Dán đề bài, mẫu hoặc bất kỳ văn bản nào mà mọi học viên được dự kiến sử dụng lại. Phần trùng khớp với văn bản này không được tính.",
+      "reference_text_placeholder": "Dán văn bản không tính là trùng khớp"
+    },
+    "overview": {
+      "tab": "Tính nguyên bản",
+      "checked": "Đã kiểm tra",
+      "average": "Độ tương đồng trung bình",
+      "high": "Từ 50% trở lên",
+      "flagged": "Có cờ",
+      "distribution": "Phân bố độ tương đồng",
+      "recheck_all": "Kiểm tra lại tất cả",
+      "student": "Học viên",
+      "submitted": "Đã nộp",
+      "similarity": "Độ tương đồng",
+      "review": "Đánh giá",
+      "open": "Mở báo cáo",
+      "not_checked": "Chưa kiểm tra",
+      "disabled": "Kiểm tra đang tắt cho bài tập này nên bài nộp mới sẽ không được kiểm tra.",
+      "locked_title": "Tính nguyên bản chưa được bật cho tổ chức của bạn",
+      "locked_description": "Với Tính nguyên bản, mọi bài nộp dạng viết đều được so sánh với bài của bạn cùng lớp và các đợt trước của khóa học."
+    },
+    "report": {
+      "title": "Báo cáo Tính nguyên bản",
+      "subtitle": "Độ tương đồng của bài nộp này với các bài khác trong tổ chức của bạn",
+      "subtitle_with_student": "Độ tương đồng của bài nộp của {student} với các bài khác trong tổ chức của bạn",
+      "back": "Quay lại",
+      "position": "{current} / {total}",
+      "previous": "Bài nộp trước",
+      "next": "Bài nộp tiếp theo",
+      "similarity": "Độ tương đồng",
+      "score_hint": "Tỷ lệ văn bản trùng khớp với các nguồn khác",
+      "filtered_score": "Theo bộ lọc của bạn. Điểm của báo cáo là {score}.",
+      "sources_count": "{count, plural, other {# nguồn}}",
+      "flags_count": "{count, plural, other {# cờ}}",
+      "checked_on": "Đã kiểm tra {date}",
+      "recheck": "Kiểm tra lại",
+      "run_check": "Kiểm tra ngay",
+      "in_progress_title": "Đang kiểm tra bài nộp này",
+      "in_progress_description": "Kết quả thường có trong vòng một phút. Trang này sẽ tự cập nhật.",
+      "failed_title": "Không thể hoàn tất kiểm tra",
+      "failed_description": "Bài nộp không có vấn đề gì. Hãy thử kiểm tra lại.",
+      "skipped_title": "Bài nộp này chưa được kiểm tra",
+      "skip_reason": {
+        "no_text": "Bài nộp này không có văn bản để kiểm tra.",
+        "not_entitled": "Gói của bạn chưa có Tính nguyên bản vào thời điểm bài này được nộp.",
+        "disabled": "Kiểm tra đang tắt cho bài tập này vào thời điểm bài được nộp.",
+        "engine_not_configured": "Tính năng kiểm tra chưa được thiết lập trên phiên bản này vào thời điểm bài được nộp."
+      },
+      "read_only": "Gói của bạn không còn bao gồm Tính nguyên bản. Các báo cáo hiện có vẫn xem được, nhưng bạn không thể kiểm tra lại hoặc ghi nhận đánh giá.",
+      "empty": {
+        "title": "Chưa có báo cáo",
+        "description": "Bài nộp này chưa được kiểm tra độ tương đồng."
+      },
+      "submission_heading": "Văn bản đã nộp",
+      "submission_hint": "Chọn một phần đánh dấu để xem nội dung trùng khớp ở đâu",
+      "document_answer": "Câu trả lời {number}",
+      "document_file": "Tệp {number}",
+      "no_text": "Không trích xuất được văn bản nào từ bài nộp này.",
+      "excluded_legend": "Văn bản màu xám không được tính vào điểm: trích dẫn, tài liệu tham khảo hoặc văn bản do giáo viên cung cấp.",
+      "words": "{count, plural, other {# từ}}",
+      "match_type": {
+        "identical": "Giống hệt",
+        "minor": "Thay đổi nhỏ",
+        "paraphrase": "Diễn đạt lại"
+      },
+      "source": {
+        "heading": "Nguồn trùng khớp",
+        "select": "Chọn một nguồn để so sánh song song.",
+        "removed": "Nguồn này đã bị xóa sau khi kiểm tra.",
+        "removed_title": "Nguồn đã xóa",
+        "locked_title": "Bạn không thể mở nguồn này",
+        "locked_description": "Nguồn này trùng khớp với một bài nộp trong {course}, khóa học bạn không chấm điểm. Quản trị viên tổ chức có thể mở nguồn này.",
+        "load_failed": "Không thể tải nguồn này. Vui lòng thử lại sau.",
+        "other_submission": "Bài nộp khác",
+        "web": "Trang web",
+        "subtitle": "{place} · nộp {date}",
+        "text_label": "Văn bản nguồn trùng khớp"
+      },
+      "sources": {
+        "heading": "Nguồn",
+        "exclude": "Loại nguồn này khỏi điểm",
+        "include": "Tính lại nguồn này",
+        "excluded": "Đã loại",
+        "empty": "Không tìm thấy nguồn trùng khớp nào."
+      },
+      "filters": {
+        "heading": "Bộ lọc",
+        "include_quotes": "Tính các đoạn trích dẫn",
+        "include_bibliography": "Tính tài liệu tham khảo",
+        "min_words": "Bỏ qua các đoạn ngắn hơn",
+        "min_words_off": "Hiển thị tất cả các đoạn",
+        "min_words_option": "{count} từ",
+        "excluded_sources": "{count, plural, other {Đã loại # nguồn}}",
+        "reset": "Đặt lại bộ lọc"
+      },
+      "categories": {
+        "heading": "Loại trùng khớp",
+        "empty": "Không có đoạn trùng khớp.",
+        "not_cited_or_quoted": "Không trích nguồn hoặc trích dẫn",
+        "missing_quotation_marks": "Thiếu dấu ngoặc kép",
+        "missing_citation": "Thiếu trích nguồn",
+        "cited_and_quoted": "Đã trích nguồn và trích dẫn"
+      },
+      "flags": {
+        "heading": "Cờ",
+        "note": "Cờ chỉ ra các ký tự bất thường. Chúng không thay đổi điểm.",
+        "none": "Không tìm thấy ký tự bất thường.",
+        "show_in_text": "Hiển thị trong văn bản",
+        "hiddenCharacters": {
+          "title": "Ký tự ẩn",
+          "description": "Ký tự vô hình bên trong từ."
+        },
+        "homoglyphs": {
+          "title": "Ký tự bị thay thế",
+          "description": "Chữ cái từ bảng chữ cái khác trông giống chữ Latinh."
+        },
+        "spacing": {
+          "title": "Khoảng trắng bất thường",
+          "description": "Ký tự khoảng trắng có thể tách từ."
+        }
+      }
+    },
+    "review": {
+      "heading": "Đánh giá",
+      "save": "Lưu đánh giá",
+      "note_label": "Ghi chú riêng",
+      "note_placeholder": "Bạn nhận thấy điều gì và bước tiếp theo là gì?",
+      "note_helper": "Chỉ giáo viên của khóa học này và quản trị viên tổ chức xem được ghi chú này.",
+      "reviewed_on": "Đã đánh giá {date}",
+      "grade_note": "Đánh giá không bao giờ thay đổi điểm.",
+      "status": {
+        "unreviewed": "Chưa đánh giá",
+        "no_concern": "Không có vấn đề",
+        "needs_follow_up": "Cần theo dõi",
+        "confirmed_concern": "Đã xác nhận vấn đề"
+      },
+      "hint": {
+        "no_concern": "Sự tương đồng là dự kiến hoặc đã được ghi nguồn đúng cách.",
+        "needs_follow_up": "Trao đổi với học viên trước khi quyết định.",
+        "confirmed_concern": "Bạn đã xem xét các phần trùng khớp và có lo ngại."
+      }
+    },
+    "student": {
+      "heading": "Kiểm tra độ tương đồng",
+      "explainer": "Phần này cho biết bao nhiêu phần trong bài nộp của bạn trùng khớp với các bài khác. Giáo viên xem xét mọi kết quả; trùng khớp không phải là một kết luận.",
+      "show_details": "Hiện chi tiết",
+      "hide_details": "Ẩn chi tiết",
+      "your_text": "Bài nộp của bạn",
+      "no_sources": "Không có nguồn trùng khớp.",
+      "source": {
+        "same_course_submission": "Một bài nộp khác trong khóa học này",
+        "other_course_submission": "Một bài nộp trong khóa học khác",
+        "web": "Một trang web",
+        "removed": "Một nguồn đã bị xóa"
+      }
+    },
+    "snackbar": {
+      "settings_saved": "Đã lưu cài đặt Tính nguyên bản",
+      "load_error": "Không thể tải Tính nguyên bản",
+      "upgrade_required": "Tính nguyên bản thuộc gói Enterprise",
+      "recheck_queued": "Đang kiểm tra lại",
+      "exercise_recheck_queued": "Mọi bài nộp của bài tập này sẽ được kiểm tra lại",
+      "recheck_rate_limited": "Bài tập này vừa được kiểm tra chưa đầy năm phút trước. Vui lòng thử lại sau ít phút.",
+      "check_in_progress": "Bài nộp này đang được kiểm tra",
+      "disabled": "Tính nguyên bản đang tắt cho tổ chức của bạn",
+      "engine_not_configured": "Tính năng kiểm tra chưa được thiết lập trên phiên bản này",
+      "review_saved": "Đã lưu đánh giá",
+      "generic_error": "Đã xảy ra lỗi. Vui lòng thử lại."
+    }
   }
 }

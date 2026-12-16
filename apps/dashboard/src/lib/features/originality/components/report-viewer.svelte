@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
   import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
@@ -95,7 +95,9 @@
   const toneByMatchId = $derived(Object.fromEntries(sortedMatches.map((match, index) => [match.id, index])));
   const matchById = $derived(new Map(matches.map((match) => [match.id, match])));
 
-  const selectedMatchId = $derived(activeMatchId ?? sortedMatches[0]?.id ?? null);
+  const selectedMatchId = $derived(
+    activeMatchId && matchById.has(activeMatchId) ? activeMatchId : (sortedMatches[0]?.id ?? null)
+  );
   const selectedMatch = $derived(selectedMatchId ? (matchById.get(selectedMatchId) ?? null) : null);
   const selectedDocumentId = $derived(activeDocumentId ?? selectedMatch?.documentId ?? documents[0]?.id ?? null);
   const selectedDocument = $derived(documents.find((document) => document.id === selectedDocumentId) ?? documents[0]);
@@ -240,7 +242,7 @@
   }
 
   function handleReview(status: TIntegrityReviewStatus, note: string | null) {
-    void originalityApi.review(courseId, submissionId, { reviewStatus: status, reviewNote: note });
+    return originalityApi.review(courseId, submissionId, { reviewStatus: status, reviewNote: note });
   }
 
   let loadedSubmissionId = '';
@@ -257,11 +259,13 @@
     await originalityApi.fetchReport(courseId, id);
     if (id !== submissionId) return;
 
-    const firstMatchId = sortedMatches[0]?.id;
-    if (firstMatchId) void loadSource(firstMatchId);
-
     void originalityApi.pollReportUntilSettled(courseId, id);
   }
+
+  $effect(() => {
+    const matchId = selectedMatchId;
+    if (matchId) untrack(() => loadSource(matchId));
+  });
 
   $effect(() => {
     return () => originalityApi.stopPolling();
