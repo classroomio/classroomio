@@ -6,6 +6,8 @@ const mocks = vi.hoisted(() => ({
   createAssetAndUsage: vi.fn(),
   getAssetOrganizationIdsByAssetIds: vi.fn(),
   getAssetOrganizationIdsByStorageKeys: vi.fn(),
+  getMeteredBytesByStorageKey: vi.fn(),
+  assertStorageCapacityOrThrow: vi.fn(),
   isRedisConfigured: vi.fn(),
   enqueueMediaPostProcessingSpy: vi.fn()
 }));
@@ -17,9 +19,27 @@ vi.mock('@cio/db/queries/assets', async (importOriginal) => {
     createOrGetAssetByStorageKey: mocks.createOrGetAssetByStorageKey,
     createAssetAndUsage: mocks.createAssetAndUsage,
     getAssetOrganizationIdsByAssetIds: mocks.getAssetOrganizationIdsByAssetIds,
-    getAssetOrganizationIdsByStorageKeys: mocks.getAssetOrganizationIdsByStorageKeys
+    getAssetOrganizationIdsByStorageKeys: mocks.getAssetOrganizationIdsByStorageKeys,
+    getMeteredBytesByStorageKey: mocks.getMeteredBytesByStorageKey
   };
 });
+
+vi.mock('@cio/db/drizzle', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return {
+    ...actual,
+    db: { transaction: async (run: (tx: unknown) => unknown) => run({ __tx: true }) }
+  };
+});
+
+vi.mock('@cio/db/queries/limits', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return { ...actual, lockAccountRoot: vi.fn() };
+});
+
+vi.mock('@cio/core/services/assets/storage-limit', () => ({
+  assertStorageCapacityOrThrow: mocks.assertStorageCapacityOrThrow
+}));
 
 vi.mock('@cio/jobs', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
@@ -56,6 +76,8 @@ describe('asset storage key ownership', () => {
     mocks.isRedisConfigured.mockReturnValue(false);
     mocks.getAssetOrganizationIdsByAssetIds.mockResolvedValue(new Map());
     mocks.getAssetOrganizationIdsByStorageKeys.mockResolvedValue(new Map());
+    mocks.getMeteredBytesByStorageKey.mockResolvedValue(0);
+    mocks.assertStorageCapacityOrThrow.mockResolvedValue(undefined);
     mocks.createOrGetAssetByStorageKey.mockResolvedValue({
       id: 'asset-1',
       organizationId: callerOrgId,
@@ -88,6 +110,7 @@ describe('asset storage key ownership', () => {
       ).rejects.toMatchObject({ code: ErrorCodes.FORBIDDEN });
 
       expect(mocks.createOrGetAssetByStorageKey).not.toHaveBeenCalled();
+      expect(mocks.assertStorageCapacityOrThrow).not.toHaveBeenCalled();
     });
 
     it('rejects a storage key scoped to another organization asset id', async () => {
@@ -119,6 +142,7 @@ describe('asset storage key ownership', () => {
         createAssetFromUploadService(callerOrgId, profileId, uploadAsset({ storageKey }))
       ).resolves.toBeDefined();
 
+      expect(mocks.assertStorageCapacityOrThrow).toHaveBeenCalledWith(callerOrgId, 1000, { __tx: true });
       expect(mocks.createOrGetAssetByStorageKey).toHaveBeenCalledOnce();
     });
 
