@@ -6308,6 +6308,7 @@
         "course_certificate_issued": "Se obtiene un certificado",
         "course_submission_created": "Se crea una entrega de ejercicio",
         "course_submission_status_changed": "Cambia el estado de una entrega, por ejemplo al calificarla",
+        "course_submission_originality_completed": "Termina una comprobación de originalidad de una entrega",
         "lesson_completion_updated": "Una lección se marca como completada o se restablece",
         "exercise_completion_updated": "Un ejercicio se completa o se restablece",
         "compliance_record_status_changed": "Cambia el estado de cumplimiento de un estudiante",

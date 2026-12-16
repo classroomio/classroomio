@@ -6308,6 +6308,7 @@
         "course_certificate_issued": "Et certifikat opnås",
         "course_submission_created": "En opgaveaflevering oprettes",
         "course_submission_status_changed": "Status for en aflevering ændres, f.eks. når den bedømmes",
+        "course_submission_originality_completed": "En originalitetskontrol af en aflevering er færdig",
         "lesson_completion_updated": "En lektion markeres som fuldført eller nulstilles",
         "exercise_completion_updated": "En opgave fuldføres eller nulstilles",
         "compliance_record_status_changed": "En studerendes overholdelsesstatus ændres",

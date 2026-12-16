@@ -465,6 +465,60 @@ export const WEBHOOK_EVENT_DATA_EXAMPLES: { [TEvent in TWebhookEventType]: TWebh
       externalId: null
     }
   },
+  'course.submission.originality_completed': {
+    courseId: '000000c1-0000-4000-8000-0000000000c1',
+    submissionId: '000000f1-0000-4000-8000-0000000000f1',
+    exerciseId: '000000f2-0000-4000-8000-0000000000f2',
+    memberId: '000000d1-0000-4000-8000-0000000000d1',
+    profileId: '000000b1-0000-4000-8000-0000000000b1',
+    statusId: 1,
+    status: 'Submitted',
+    gradingState: 'awaiting_manual',
+    total: 0,
+    checkId: '000000e9-0000-4000-8000-0000000000e9',
+    originalityStatus: 'completed',
+    similarityPercent: 42.5,
+    flagCount: 3,
+    trigger: 'submission',
+    course: {
+      id: '000000c1-0000-4000-8000-0000000000c1',
+      title: 'Intro to Data Science',
+      slug: 'intro-to-data-science',
+      type: 'SELF_PACED',
+      isPublished: true,
+      cost: 0,
+      currency: 'USD',
+      tags: ['data']
+    },
+    exercise: {
+      id: '000000f2-0000-4000-8000-0000000000f2',
+      title: 'Week 1 essay',
+      maxScore: 10,
+      passThreshold: 70,
+      dueBy: '2026-10-15T23:59:00.000Z',
+      allowMultipleAttempts: false
+    },
+    student: {
+      id: '000000b1-0000-4000-8000-0000000000b1',
+      name: 'Alex Johnson',
+      email: 'student@example.com',
+      externalId: 'EMP-10482'
+    },
+    percentage: null,
+    passed: null,
+    attemptNumber: 1,
+    overallStatus: 'manual_required',
+    submittedAt: '2026-10-13T11:58:02.000Z',
+    gradedAt: null,
+    isLate: false,
+    links: {
+      dashboard:
+        'https://app.classroomio.com/courses/000000c1-0000-4000-8000-0000000000c1/submissions?id=000000f1-0000-4000-8000-0000000000f1',
+      student: 'https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1',
+      landing: 'https://acme.myclassroomio.com/course/intro-to-data-science'
+    },
+    reviewer: null
+  },
   'lesson.completion.updated': {
     courseId: '000000c1-0000-4000-8000-0000000000c1',
     lessonId: '000000f3-0000-4000-8000-0000000000f3',

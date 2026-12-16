@@ -6230,6 +6230,7 @@
         "course_certificate_issued": "A certificate is earned",
         "course_submission_created": "An exercise submission is created",
         "course_submission_status_changed": "A submission status changes, such as when it is graded",
+        "course_submission_originality_completed": "An Originality check of a submission finishes",
         "lesson_completion_updated": "A lesson is marked complete or reset",
         "exercise_completion_updated": "An exercise is completed or reset",
         "compliance_record_status_changed": "A student's compliance status changes",

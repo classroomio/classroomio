@@ -50,6 +50,20 @@ These variables configure first-party OAuth clients, the role the Zapier client 
 | `ZAPIER_OAUTH_REDIRECT_URIS` | Redirect URIs from the Zapier developer platform, comma-separated — required before running the registration script |
 | `OAUTH_TRUSTED_CLIENT_IDS` | Comma-separated client IDs treated as first-party OAuth clients; they cannot be edited through the client management endpoints |
 
+## Originality checks (Enterprise)
+
+Originality compares exercise submissions with other submissions in the same organization. It needs
+an Enterprise license that includes Originality and access to the Originality check service. Set
+these on both the **API** and **jobs** services: the API queues checks and receives results, and
+the jobs worker sends submissions for checking. Without `INTEGRITY_ENGINE_URL`, no checks run.
+
+| Variable | Description |
+|----------|-------------|
+| `INTEGRITY_ENGINE_URL` | Base URL of the Originality check service |
+| `INTEGRITY_ENGINE_KEY` | API key for the Originality check service |
+| `INTEGRITY_CALLBACK_SECRET` | Secret that signs the one-time tokens the check service uses to return results |
+| `INTEGRITY_CALLBACK_API_URL` | API URL the check service sends results to. Defaults to `PUBLIC_SERVER_URL` |
+
 ## Branding & routing
 
 | Variable | Description |

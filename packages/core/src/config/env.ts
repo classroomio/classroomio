@@ -134,7 +134,15 @@ const envSchema = z.object({
   /** YouTube caption provider identifier (default 'supadata'). */
   YOUTUBE_CAPTION_PROVIDER: z.string().optional(),
   /** OAuth client ID assigned to the official Zapier integration. Identifies Zapier grants for the dashboard tab, /me, and webhook subscriptions. */
-  ZAPIER_OAUTH_CLIENT_ID: z.string().optional()
+  ZAPIER_OAUTH_CLIENT_ID: z.string().optional(),
+  /** Base URL of the integrity engine that runs Originality checks. Unset turns Originality checks off. */
+  INTEGRITY_ENGINE_URL: z.string().optional(),
+  /** Bearer key the API and jobs send to the integrity engine. */
+  INTEGRITY_ENGINE_KEY: z.string().optional(),
+  /** HMAC secret for the per-check job tokens the engine calls back with. */
+  INTEGRITY_CALLBACK_SECRET: z.string().optional(),
+  /** Origin of this API as the engine reaches it, e.g. https://api.example.com. Defaults to PUBLIC_SERVER_URL. */
+  INTEGRITY_CALLBACK_API_URL: z.string().optional()
 });
 
 export const env = envSchema.parse(process.env);

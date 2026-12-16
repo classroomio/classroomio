@@ -10,7 +10,8 @@ export const LICENSE_FEATURE = {
   NO_TRACKING: 'no-tracking',
   CUSTOM_DOMAIN: 'custom-domain',
   CUSTOM_BRANDING: 'custom-branding',
-  SCORM: 'scorm'
+  SCORM: 'scorm',
+  PLAGIARISM: 'plagiarism'
 } as const;
 
 export type LicenseFeatureId = (typeof LICENSE_FEATURE)[keyof typeof LICENSE_FEATURE];

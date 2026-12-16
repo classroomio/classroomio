@@ -1,0 +1,168 @@
+import {
+  ZIntegrityExerciseSettingsUpdate,
+  ZIntegrityMatchParam,
+  ZIntegrityReviewUpdate,
+  ZIntegritySubmissionParam
+} from '@cio/utils/validation/integrity';
+import {
+  getExerciseOriginalityOverview,
+  getExerciseOriginalitySettings,
+  getSubmissionOriginalityReport,
+  getSubmissionOriginalitySource,
+  recheckExerciseOriginality,
+  recheckSubmissionOriginality,
+  reviewSubmissionOriginality,
+  updateExerciseOriginalitySettings
+} from '@api/services/integrity';
+
+import { Hono } from '@api/utils/hono';
+import { authMiddleware } from '@api/middlewares/auth';
+import { courseGraderMiddleware } from '@api/middlewares/course-grader';
+import { courseTeamMemberMiddleware } from '@api/middlewares/course-team-member';
+import { exerciseInCourseMiddleware } from '@api/middlewares/exercise-in-course';
+import { handleError } from '@api/utils/errors';
+import { zValidator } from '@hono/zod-validator';
+
+/**
+ * Originality (similarity) reports and actions for a course's graders. Reads stay open after an
+ * organization leaves Enterprise; every write checks the plan in its service.
+ */
+export const originalityRouter = new Hono()
+  .get(
+    '/submission/:submissionId/originality',
+    authMiddleware,
+    courseGraderMiddleware,
+    zValidator('param', ZIntegritySubmissionParam),
+    async (c) => {
+      try {
+        const courseId = c.req.param('courseId')!;
+        const { submissionId } = c.req.valid('param');
+        const data = await getSubmissionOriginalityReport(courseId, submissionId, c.get('user')!.id);
+
+        return c.json({ success: true, data }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to load originality report');
+      }
+    }
+  )
+  .get(
+    '/submission/:submissionId/originality/sources/:matchId',
+    authMiddleware,
+    courseGraderMiddleware,
+    zValidator('param', ZIntegrityMatchParam),
+    async (c) => {
+      try {
+        const courseId = c.req.param('courseId')!;
+        const { submissionId, matchId } = c.req.valid('param');
+        const data = await getSubmissionOriginalitySource(courseId, submissionId, matchId, c.get('user')!.id);
+
+        return c.json({ success: true, data }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to load matched source');
+      }
+    }
+  )
+  .post(
+    '/submission/:submissionId/originality/checks',
+    authMiddleware,
+    courseGraderMiddleware,
+    zValidator('param', ZIntegritySubmissionParam),
+    async (c) => {
+      try {
+        const courseId = c.req.param('courseId')!;
+        const { submissionId } = c.req.valid('param');
+        const data = await recheckSubmissionOriginality(courseId, submissionId, c.get('user')!.id);
+
+        return c.json({ success: true, data }, 202);
+      } catch (error) {
+        return handleError(c, error, 'Failed to queue originality check');
+      }
+    }
+  )
+  .patch(
+    '/submission/:submissionId/originality',
+    authMiddleware,
+    courseGraderMiddleware,
+    zValidator('param', ZIntegritySubmissionParam),
+    zValidator('json', ZIntegrityReviewUpdate),
+    async (c) => {
+      try {
+        const courseId = c.req.param('courseId')!;
+        const { submissionId } = c.req.valid('param');
+        const data = await reviewSubmissionOriginality(courseId, submissionId, c.req.valid('json'), c.get('user')!.id);
+
+        return c.json({ success: true, data }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to save originality review');
+      }
+    }
+  )
+  .get(
+    '/exercise/:exerciseId/originality',
+    authMiddleware,
+    courseGraderMiddleware,
+    exerciseInCourseMiddleware,
+    async (c) => {
+      try {
+        const courseId = c.req.param('courseId')!;
+        const exerciseId = c.req.param('exerciseId')!;
+        const data = await getExerciseOriginalityOverview(courseId, exerciseId);
+
+        return c.json({ success: true, data }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to load exercise originality');
+      }
+    }
+  )
+  .post(
+    '/exercise/:exerciseId/originality/checks',
+    authMiddleware,
+    courseGraderMiddleware,
+    exerciseInCourseMiddleware,
+    async (c) => {
+      try {
+        const courseId = c.req.param('courseId')!;
+        const exerciseId = c.req.param('exerciseId')!;
+        const data = await recheckExerciseOriginality(courseId, exerciseId, c.get('user')!.id);
+
+        return c.json({ success: true, data }, 202);
+      } catch (error) {
+        return handleError(c, error, 'Failed to queue exercise recheck');
+      }
+    }
+  )
+  .get(
+    '/exercise/:exerciseId/originality/settings',
+    authMiddleware,
+    courseGraderMiddleware,
+    exerciseInCourseMiddleware,
+    async (c) => {
+      try {
+        const courseId = c.req.param('courseId')!;
+        const exerciseId = c.req.param('exerciseId')!;
+        const data = await getExerciseOriginalitySettings(courseId, exerciseId);
+
+        return c.json({ success: true, data }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to load exercise originality settings');
+      }
+    }
+  )
+  .put(
+    '/exercise/:exerciseId/originality/settings',
+    authMiddleware,
+    courseTeamMemberMiddleware,
+    exerciseInCourseMiddleware,
+    zValidator('json', ZIntegrityExerciseSettingsUpdate),
+    async (c) => {
+      try {
+        const courseId = c.req.param('courseId')!;
+        const exerciseId = c.req.param('exerciseId')!;
+        const data = await updateExerciseOriginalitySettings(courseId, exerciseId, c.req.valid('json'));
+
+        return c.json({ success: true, data }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to save exercise originality settings');
+      }
+    }
+  );

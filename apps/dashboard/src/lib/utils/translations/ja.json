@@ -6233,6 +6233,7 @@
         "course_certificate_issued": "証明書が取得されます",
         "course_submission_created": "演習の提出物が作成されます",
         "course_submission_status_changed": "採点などで提出ステータスが変化する",
+        "course_submission_originality_completed": "提出物のオリジナリティチェックが完了する",
         "lesson_completion_updated": "レッスンは完了またはリセットとしてマークされます",
         "exercise_completion_updated": "エクササイズが完了またはリセットされました",
         "compliance_record_status_changed": "生徒のコンプライアンス状況が変化する",

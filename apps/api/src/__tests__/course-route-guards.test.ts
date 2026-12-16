@@ -64,7 +64,8 @@ const SERVICE_BOUND_ID_PARAMS: Record<string, string> = {
   profileId: 'compliance history requires the learner to be a member of the course',
   userId: 'getUserCourseAnalytics requires the user to be a member of the course',
   certificateId: 'certificate manage services reject a certificate whose course_id is not the course in the URL',
-  activityId: 'activity services load the activity with getActivity(courseId, activityId)'
+  activityId: 'activity services load the activity with getActivity(courseId, activityId)',
+  matchId: 'originality services load the match through the check of a submission in the course'
 };
 
 function listCourseRoutes(): TRoute[] {

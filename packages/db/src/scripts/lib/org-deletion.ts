@@ -331,6 +331,15 @@ export async function deleteOrganization(sql: postgres.Sql, orgId: string) {
       await tx`DELETE FROM group_attendance WHERE course_id IN ${tx(courseIds)}`;
     }
 
+    // Phase 13b: Originality reports, documents and settings
+    await tx`DELETE FROM integrity_match WHERE org_id = ${orgId}`;
+    await tx`DELETE FROM integrity_check WHERE org_id = ${orgId}`;
+    await tx`DELETE FROM integrity_document WHERE org_id = ${orgId}`;
+    if (exerciseIds.length > 0) {
+      await tx`DELETE FROM integrity_exercise_settings WHERE exercise_id IN ${tx(exerciseIds)}`;
+    }
+    await tx`DELETE FROM integrity_org_settings WHERE org_id = ${orgId}`;
+
     // Phase 14: Questions, options, answers (before submissions)
     if (questionIds.length > 0) {
       await tx`DELETE FROM question_answer WHERE question_id IN ${tx(questionIds)}`;
@@ -467,4 +476,29 @@ export async function deleteOrganization(sql: postgres.Sql, orgId: string) {
     // Phase 29: The organization itself
     await tx`DELETE FROM organization WHERE id = ${orgId}`;
   });
+
+  await purgeIntegrityEngineTenant(orgId);
+}
+
+/**
+ * Purges the organization's corpus on the integrity engine when one is configured. A failure is reported
+ * but does not undo the deletion; rerun the purge with the same org id.
+ */
+async function purgeIntegrityEngineTenant(orgId: string): Promise<void> {
+  const engineUrl = process.env.INTEGRITY_ENGINE_URL?.trim().replace(/\/+$/, '');
+  const engineKey = process.env.INTEGRITY_ENGINE_KEY?.trim();
+  if (!engineUrl || !engineKey) return;
+
+  try {
+    const response = await fetch(`${engineUrl}/v1/tenants/${encodeURIComponent(orgId)}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${engineKey}` }
+    });
+
+    if (!response.ok) {
+      console.error(`Integrity engine purge for ${orgId} failed with ${response.status}`);
+    }
+  } catch (error) {
+    console.error(`Integrity engine purge for ${orgId} failed:`, error);
+  }
 }

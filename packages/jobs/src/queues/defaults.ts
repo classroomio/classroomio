@@ -86,6 +86,12 @@ export const QUEUE_DEFAULTS: Record<QueueName, JobsOptions> = {
     removeOnComplete: { age: 86_400, count: 1_000 },
     removeOnFail: { age: 7 * 86_400 }
   },
+  [QUEUE_NAMES.integrity]: {
+    attempts: 5,
+    backoff: { type: 'exponential', delay: 30_000 },
+    removeOnComplete: true,
+    removeOnFail: { age: 7 * 86_400 }
+  },
   [QUEUE_NAMES.maintenance]: {
     attempts: 2,
     backoff: { type: 'exponential', delay: 60_000 },

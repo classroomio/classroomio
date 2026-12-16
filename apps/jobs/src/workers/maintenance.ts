@@ -21,6 +21,7 @@ import { buildEarlyAdopterClaimUrl, deriveEarlyAdopterClaimToken } from '@cio/co
 import { capAutoBlockVersionsPerLocale, pruneAutoBlockVersions } from '@cio/db/queries/block/version';
 import { purgeExpiredDeletedBlocks, pruneLessonRevisions } from '@cio/db/queries/block';
 import { runScormRetention } from '@cio/core/services/activity/retention';
+import { runIntegrityDueRecheck, runIntegrityRetention } from '@cio/core/services/integrity/maintenance';
 import {
   JOB_NAMES,
   LEARNING_PATH_SYNC_RETRY_DELAY_MS,
@@ -38,6 +39,8 @@ import {
   ZRetentionCompactPayload,
   ZWebhookRetentionPayload,
   ZScormRetentionPayload,
+  ZIntegrityDueRecheckPayload,
+  ZIntegrityRetentionPayload,
   createRedisConnection,
   enqueueEmailSend,
   enqueueLearningPathProgressSync,
@@ -268,6 +271,24 @@ const worker = new Worker(
       return { requeued: webhookIds.length };
     }
 
+    if (job.name === JOB_NAMES.maintenance.integrityDueRecheck) {
+      const data = ZIntegrityDueRecheckPayload.parse(job.data ?? {});
+      const result = await runIntegrityDueRecheck(data);
+      if (result.exercises > 0 || result.staleChecks > 0) {
+        log.info('integrity-due-recheck-done', result);
+      }
+
+      return result;
+    }
+
+    if (job.name === JOB_NAMES.maintenance.integrityRetention) {
+      const data = ZIntegrityRetentionPayload.parse(job.data ?? {});
+      const result = await runIntegrityRetention(data.batchSize);
+      log.info('integrity-retention-done', result);
+
+      return result;
+    }
+
     throw new Error(`Unknown maintenance job: ${job.name}`);
   },
   { connection, concurrency: 1 }
@@ -280,6 +301,7 @@ const worker = new Worker(
  */
 const MEDIA_JOB_REAP_INTERVAL_MS = 5 * 60 * 1_000;
 const INSTANCE_TELEMETRY_INTERVAL_MS = 7 * 86_400_000;
+const INTEGRITY_DUE_RECHECK_INTERVAL_MS = 15 * 60 * 1_000;
 const ANALYTICS_ROLLUP_CRON_PATTERN = '0 */2 * * *';
 // BullMQ requires a dedicated connection per Worker; give the Queue its own
 // so the scheduler upsert doesn't piggyback on the worker's blocking client.
@@ -392,6 +414,26 @@ async function registerSchedulers(): Promise<void> {
     );
     log.info('scorm-retention-scheduler-registered', {
       name: JOB_NAMES.maintenance.scormRetention,
+      everyMs: 86_400_000
+    });
+
+    await maintenanceQueue.upsertJobScheduler(
+      'integrity-due-recheck-scheduler',
+      { every: INTEGRITY_DUE_RECHECK_INTERVAL_MS },
+      { name: JOB_NAMES.maintenance.integrityDueRecheck, data: {} }
+    );
+    log.info('integrity-due-recheck-scheduler-registered', {
+      name: JOB_NAMES.maintenance.integrityDueRecheck,
+      everyMs: INTEGRITY_DUE_RECHECK_INTERVAL_MS
+    });
+
+    await maintenanceQueue.upsertJobScheduler(
+      'integrity-retention-scheduler',
+      { every: 86_400_000 },
+      { name: JOB_NAMES.maintenance.integrityRetention, data: {} }
+    );
+    log.info('integrity-retention-scheduler-registered', {
+      name: JOB_NAMES.maintenance.integrityRetention,
       everyMs: 86_400_000
     });
   } catch (err) {

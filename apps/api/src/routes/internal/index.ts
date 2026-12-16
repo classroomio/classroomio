@@ -4,10 +4,12 @@ import { internalTrackingRouter } from './tracking';
 import { internalComplianceRouter } from './compliance';
 import { internalEncoderRouter } from './encoder';
 import { internalModerationRouter } from './moderation';
+import { internalIntegrityRouter } from './integrity';
 
 export const internalRouter = new Hono()
   .route('/compliance', internalComplianceRouter)
   .route('/analytics', internalTrackingRouter)
   .route('/account', internalAccountRouter)
   .route('/moderation', internalModerationRouter)
-  .route('/encoder', internalEncoderRouter);
+  .route('/encoder', internalEncoderRouter)
+  .route('/integrity', internalIntegrityRouter);

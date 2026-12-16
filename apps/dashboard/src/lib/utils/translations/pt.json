@@ -6308,6 +6308,7 @@
         "course_certificate_issued": "Um certificado é conquistado",
         "course_submission_created": "Um envio de exercício é criado",
         "course_submission_status_changed": "O status de um envio muda, por exemplo, quando ele é avaliado",
+        "course_submission_originality_completed": "Uma verificação de originalidade de um envio é concluída",
         "lesson_completion_updated": "Uma aula é marcada como concluída ou redefinida",
         "exercise_completion_updated": "Um exercício é concluído ou redefinido",
         "compliance_record_status_changed": "O status de conformidade de um aluno muda",

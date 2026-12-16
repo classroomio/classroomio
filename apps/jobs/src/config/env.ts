@@ -33,6 +33,7 @@ const envSchema = z.object({
   WEBHOOK_WORKER_CONCURRENCY: z.string().optional(),
   AGENT_COURSE_GENERATION_WORKER_CONCURRENCY: z.string().optional(),
   HLS_DISPATCH_CONCURRENCY: z.string().optional(),
+  INTEGRITY_WORKER_CONCURRENCY: z.string().optional(),
 
   /**
    * Fly.io machine that runs the HLS encoder. Unset disables dispatch, so the

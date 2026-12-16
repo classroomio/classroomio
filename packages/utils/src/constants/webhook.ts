@@ -11,6 +11,7 @@ export const WEBHOOK_EVENT_TYPES = [
   'course.certificate.issued',
   'course.submission.created',
   'course.submission.status_changed',
+  'course.submission.originality_completed',
   'lesson.completion.updated',
   'exercise.completion.updated',
   'compliance.record.status_changed',
