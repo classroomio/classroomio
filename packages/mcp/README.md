@@ -333,6 +333,27 @@ What the tools cover compared with the dashboard:
 - Not covered, on purpose: student actions (submitting an exercise, recording video answers). A key acts as its creator, an admin or tutor, and must not submit on a student's behalf.
 - Covered by other tools: moving or reordering exercises (`reorder_course_content`) and releasing or holding one back (`isUnlocked` on `update_course_exercise`).
 
+Originality tools (similarity checks of exercise submissions, Enterprise plan):
+
+- `get_originality_settings`
+- `update_originality_settings`
+- `get_exercise_originality_settings`
+- `update_exercise_originality_settings`
+- `get_submission_originality`
+- `get_submission_originality_source`
+- `recheck_submission_originality`
+- `review_submission_originality`
+- `get_exercise_originality_overview`
+- `recheck_exercise_originality`
+
+These tools call the public API with existing scopes, so default MCP keys can use them without changes:
+
+- `get_originality_settings` and `update_originality_settings` call `/public-api/v1/organization/originality-settings` with `organization:read` / `organization:write`. The key creator must be an org admin.
+- `get_exercise_originality_settings` and `update_exercise_originality_settings` call `/public-api/v1/courses/:id/exercises/:exerciseId/originality-settings` with `course:exercise:read` / `course:exercise:write`. Reading needs a course grader (a course tutor/admin, an org tutor mentoring a cohort with the course, or an org admin); changing needs a course tutor/admin or an org admin. A `null` value removes the exercise's own setting so the organization setting applies.
+- The report, source, review and recheck tools call `/public-api/v1/courses/:id/submissions/:submissionId/originality` and the exercise overview and recheck call `/public-api/v1/courses/:id/exercises/:exerciseId/originality`, all with `course:submission:read` / `course:submission:write`. The key creator must be a course grader. `get_submission_originality_source` also needs them to grade the course of the matched submission (403 `INTEGRITY_SOURCE_FORBIDDEN` otherwise); the report shows such a match with `canView: false` and no student name.
+
+Every write (settings, rechecks and reviews) needs the Enterprise plan and returns 403 `UPGRADE_REQUIRED` otherwise. Reports stay readable after an organization leaves Enterprise. Rechecks run in the background: `recheck_submission_originality` returns the queued check and `recheck_exercise_originality` returns `{ exerciseId, queued: true }`; the report updates when each check finishes. `recheck_submission_originality` returns 409 `INTEGRITY_CHECK_IN_PROGRESS` while a check of that submission is running, `recheck_exercise_originality` runs at most once every five minutes per exercise (429 `INTEGRITY_RECHECK_RATE_LIMITED`), and both return 503 `INTEGRITY_ENGINE_NOT_CONFIGURED` on an instance where checks are not set up. A review records a conclusion and a private note and never changes the grade. `list_course_submissions` and `get_course_submission` also return each submission's `originality` summary.
+
 Course template tools:
 
 - `list_course_templates`

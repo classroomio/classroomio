@@ -13,6 +13,7 @@ import type {
   TPublicApiGradeCourseSubmission,
   TPublicApiUpdateCourseSubmission
 } from '@cio/utils/validation/public-api';
+import { getOriginalitySummariesBySubmissionId } from '@api/services/integrity/summary';
 import {
   deleteSubmissionService,
   getSubmission,
@@ -77,6 +78,9 @@ export async function listCourseSubmissionsService(
   const questionTypeIdsByExerciseId = await getQuestionTypeIdsByExerciseId(
     items.map((item) => item.submission.exerciseId)
   );
+  const originalityBySubmissionId = await getOriginalitySummariesBySubmissionId(
+    items.map((item) => item.submission.id)
+  );
 
   return {
     items: items.map(({ submission, exerciseTitle, exerciseDueBy, student }) => ({
@@ -100,7 +104,8 @@ export async function listCourseSubmissionsService(
       total: submission.total ?? null,
       feedback: submission.feedback,
       isEarly: isSubmittedEarly(submission.createdAt, exerciseDueBy),
-      submittedAt: submission.createdAt ?? null
+      submittedAt: submission.createdAt ?? null,
+      originality: originalityBySubmissionId.get(submission.id) ?? null
     })),
     pagination: toPublicApiPagination(query.page, query.limit, total)
   };
@@ -136,6 +141,7 @@ export async function getCourseSubmissionService(
   await assertSubmissionBelongsToCourse(params.courseId, params.submissionId);
 
   const submission = await getSubmission(params.submissionId);
+  const originalityBySubmissionId = await getOriginalitySummariesBySubmissionId([params.submissionId]);
 
   return {
     ...toPublicSubmission(submission),
@@ -143,7 +149,8 @@ export async function getCourseSubmissionService(
       questionId: answer.questionId,
       points: answer.point ?? null,
       answerData: answer.answerData ?? null
-    }))
+    })),
+    originality: originalityBySubmissionId.get(params.submissionId) ?? null
   };
 }
 
