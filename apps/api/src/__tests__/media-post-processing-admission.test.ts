@@ -38,6 +38,9 @@ const input = { organizationId, assetId, storageKey, triggeredByProfileId };
 describe('enqueueMediaPostProcessingForAsset', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // Pin an absent-key baseline so a developer's local OPENAI_API_KEY can't
+    // flip `withTranscription` to true on the tests that expect false.
+    vi.stubEnv('OPENAI_API_KEY', '');
     mocks.startMediaJob.mockResolvedValue({ id: 'job-1' });
     mocks.enqueueAdmitMediaJob.mockResolvedValue('bullmq-job-1');
     mocks.recordDeadLetterJob.mockResolvedValue({ id: 'dlq-1' });

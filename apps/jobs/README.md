@@ -52,7 +52,7 @@ through this worker.
 | `emails`           | `send`                                                  | `enqueueTransactionalEmail` / `enqueueRawEmail` in `apps/api/src/services/jobs/email-jobs.ts` |
 | `media`            | `probe-metadata`, `generate-thumbnail`, `extract-audio` | `startMediaJob` after a video asset upload                                                    |
 | `media-transcribe` | `transcribe-audio`                                      | Same flow; only enqueued when `OPENAI_API_KEY` is set on the API                               |
-| `maintenance`      | `retention-compact`, `dead-letter-cleanup`              | Repeatable scheduled jobs                                                                     |
+| `maintenance`      | `retention-compact`, `dead-letter-cleanup`, `admit-media-job` | Repeatable scheduled jobs, plus `admit-media-job`: retries admitting a media job past the organization's one-concurrent-job cap |
 | `audience`         | `bulk-action`                                           | `enqueueAudienceBulkAction` when a bulk lifecycle action exceeds the synchronous ceiling      |
 
 ### Persisted state (Postgres)
@@ -61,11 +61,18 @@ The worker writes to three tables:
 
 - `media_job` — user-visible processing state. Without transcription, it completes after probing and thumbnailing; with transcription, audio extraction and transcription follow. Surfaces as the upload progress bar in the dashboard.
 - `job_step` — per-step idempotency ledger so retries skip already-finished work (e.g. don't re-upload a thumbnail).
-- `dead_letter_job` — terminal failures after BullMQ exhausts retries (not `audience` or `maintenance` jobs). Used for operator triage.
+- `dead_letter_job` — terminal failures after BullMQ exhausts retries (not `audience` or `maintenance` jobs, except `maintenance`'s own `admit-media-job`, which dead-letters once its capacity-wait retries are exhausted). Used for operator triage.
 
 Email jobs intentionally don't have a parallel DB ledger - BullMQ's own job
 state (visible via bull-board, see below) is the source of truth for "did this
 email send?", and `dead_letter_job` captures final failures.
+
+`dead_letter_job` isn't only written by the worker on retry exhaustion: the
+API/core asset service writes it too, directly and synchronously, when the
+fire-and-forget enqueue of an upload's post-processing itself fails to reach
+Redis — including the org-media-job-cap path where, with Redis unreachable,
+the direct (no-queue) fallback call is rejected because the organization is
+already at its concurrent-job cap.
 
 ## Running locally
 
@@ -171,7 +178,7 @@ in `apps/api` at `/admin/queues`.
 | Worker stopped, Redis up | API enqueues normally, returns success                                                                | Sits in `waiting`. Drains as soon as the worker starts, except `audience` actions older than 24 hours, which fail. |
 | Worker + Redis both down | Email helper logs once, returns empty result; media falls back to a `media_job` row with no BullMQ id | Domain action still succeeds; work is dropped (email) or stuck in `queued` (media). |
 | Worker crashes or is killed mid-job | Another worker, or the next worker to start, runs the job again (not counted as a retry) | Once the job's lock expires (about 30s), BullMQ moves it back to `waiting`. A job that stalls twice is marked failed. A normal stop (SIGTERM or SIGINT) waits for every running job to finish; Docker kills the container after its stop grace period (10s by default). |
-| Job exhausts all retries | API unaffected                                                                                        | Row in `dead_letter_job` for triage, except `audience` and `maintenance` jobs, which stay in BullMQ's `failed` set for 7 days.                                                |
+| Job exhausts all retries | API unaffected                                                                                        | Row in `dead_letter_job` for triage, except `audience` and `maintenance` jobs (other than `admit-media-job`, which still dead-letters), which stay in BullMQ's `failed` set for 7 days.                                                |
 
 ## Production
 

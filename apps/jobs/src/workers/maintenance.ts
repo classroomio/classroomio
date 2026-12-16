@@ -1,6 +1,7 @@
 import './../bootstrap';
 
-import { Queue, Worker } from 'bullmq';
+import { DelayedError, Queue, Worker } from 'bullmq';
+import { AppError, ErrorCodes } from '@cio/utils/errors';
 
 import { runTrackingRollupDaily, runTrackingRollupRecent } from '@cio/tracking';
 import { purgeAssetStorage } from '@cio/core/services/assets/assets';
@@ -28,6 +29,8 @@ import { capAutoBlockVersionsPerLocale, pruneAutoBlockVersions } from '@cio/db/q
 import { purgeExpiredDeletedBlocks, pruneLessonRevisions } from '@cio/db/queries/block';
 import { runScormRetention } from '@cio/core/services/activity/retention';
 import {
+  ADMIT_MEDIA_JOB_CAPACITY_RETRY_DELAY_MS,
+  decideAdmitMediaJobCapacityRetry,
   JOB_NAMES,
   LEARNING_PATH_SYNC_RETRY_DELAY_MS,
   QUEUE_NAMES,
@@ -80,7 +83,7 @@ const connection = createRedisConnection();
 
 const worker = new Worker(
   QUEUE_NAMES.maintenance,
-  async (job) => {
+  async (job, token) => {
     if (job.name === JOB_NAMES.maintenance.deadLetterCleanup) {
       const data = ZDeadLetterCleanupPayload.parse(job.data ?? {});
       const cutoff = new Date(Date.now() - data.olderThanDays * 86_400 * 1_000).toISOString();
@@ -91,20 +94,42 @@ const worker = new Worker(
 
     if (job.name === JOB_NAMES.maintenance.admitMediaJob) {
       const data = ZAdmitMediaJobPayload.parse(job.data ?? {});
-      const mediaJob = await startMediaJob({
-        organizationId: data.organizationId,
-        assetId: data.assetId,
-        storageKey: data.storageKey,
-        triggeredByProfileId: data.triggeredByProfileId,
-        withTranscription: data.withTranscription
-      });
-      log.info('admit-media-job-done', {
-        assetId: data.assetId,
-        organizationId: data.organizationId,
-        mediaJobId: mediaJob.id,
-        attempt: job.attemptsMade + 1
-      });
-      return { mediaJobId: mediaJob.id };
+
+      try {
+        const mediaJob = await startMediaJob({
+          organizationId: data.organizationId,
+          assetId: data.assetId,
+          storageKey: data.storageKey,
+          triggeredByProfileId: data.triggeredByProfileId,
+          withTranscription: data.withTranscription
+        });
+        log.info('admit-media-job-done', {
+          assetId: data.assetId,
+          organizationId: data.organizationId,
+          mediaJobId: mediaJob.id,
+          attempt: job.attemptsMade + 1
+        });
+        return { mediaJobId: mediaJob.id };
+      } catch (error) {
+        const isCapacityRejection = error instanceof AppError && error.code === ErrorCodes.ORG_MEDIA_JOB_LIMIT_REACHED;
+        const capacityRetries = (job.data as { capacityRetries?: number }).capacityRetries ?? 0;
+        const decision = decideAdmitMediaJobCapacityRetry(isCapacityRejection, capacityRetries);
+
+        // Waiting for another upload in the same organization to finish is the
+        // expected, common case this job exists to ride out — not a failure.
+        // Reschedule it via `moveToDelayed`/`DelayedError` instead of
+        // rethrowing, so a deep queue of legitimate same-organization uploads
+        // can't exhaust the genuine-failure attempt budget just by waiting
+        // its turn. Once the capacity-wait budget is exhausted too, fall
+        // through and let it fail for real so it still gets dead-lettered.
+        if (decision.shouldRetry) {
+          await job.updateData({ ...data, capacityRetries: decision.nextCapacityRetries });
+          await job.moveToDelayed(Date.now() + ADMIT_MEDIA_JOB_CAPACITY_RETRY_DELAY_MS, token);
+          throw new DelayedError();
+        }
+
+        throw error;
+      }
     }
 
     if (job.name === JOB_NAMES.maintenance.retentionCompact) {
