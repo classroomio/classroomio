@@ -2155,7 +2155,7 @@
           "scim": "SCIM provisioning"
         },
         "what_happens_heading": "What happens next",
-        "keep_data": "Nothing is deleted. Learners, team members, courses and files above the new limits stay, but adding more is blocked until usage is back within the limit.",
+        "keep_data": "Nothing is deleted. Learners, team members, courses and files above the new limits stay, but adding more is blocked until usage is back within the limit. Learners who already hold a seat elsewhere in the account can still be added.",
         "organization_lock": "If the account still has more organizations than {plan} allows once add-ons and granted extras are counted, a daily check gives the newest extra organizations a date 14 days out, and an organization that already has a date keeps it. On that date their learners lose access; admins and tutors keep it. Get back within the allowance at least a day before the date, because the next daily check is what clears it.",
         "features_off": "Features {plan} doesn't include are locked once the plan changes, so you can't turn them on or change their settings.",
         "addons_note": "Limits shown are what {plan} includes. Active add-ons and granted extras can add to them, but granted extras without an end date apply only on a paid plan.",

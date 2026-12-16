@@ -4568,7 +4568,7 @@
           "scim": "Cấp phát SCIM"
         },
         "what_happens_heading": "Điều gì xảy ra tiếp theo",
-        "keep_data": "Không có gì bị xóa. Học viên, thành viên nhóm, khóa học và tệp vượt giới hạn mới vẫn được giữ lại, nhưng bạn không thể thêm mới cho đến khi mức sử dụng trở lại trong giới hạn.",
+        "keep_data": "Không có gì bị xóa. Học viên, thành viên nhóm, khóa học và tệp vượt giới hạn mới vẫn được giữ lại, nhưng bạn không thể thêm mới cho đến khi mức sử dụng trở lại trong giới hạn. Bạn vẫn có thể thêm những học viên đã chiếm một suất ở nơi khác trong tài khoản.",
         "organization_lock": "Nếu sau khi tính cả tiện ích bổ sung và phần bổ sung được cấp, tài khoản vẫn có nhiều tổ chức hơn mức {plan} cho phép, một lượt kiểm tra hằng ngày sẽ đặt cho các tổ chức bổ sung mới nhất một ngày sau 14 ngày; tổ chức đã có ngày thì giữ nguyên ngày đó. Vào ngày đó học viên của họ mất quyền truy cập; quản trị viên và gia sư vẫn giữ quyền truy cập. Hãy quay lại trong giới hạn ít nhất một ngày trước ngày đó, vì chính lượt kiểm tra hằng ngày tiếp theo mới xóa ngày này.",
         "features_off": "Các tính năng mà {plan} không bao gồm sẽ bị khóa ngay khi đổi gói, nên bạn không thể bật chúng hoặc thay đổi cài đặt của chúng.",
         "addons_note": "Giới hạn hiển thị là mức {plan} bao gồm. Các tiện ích bổ sung đang hoạt động và phần bổ sung được cấp có thể tăng thêm, nhưng phần bổ sung được cấp không có ngày kết thúc chỉ áp dụng với gói trả phí.",
