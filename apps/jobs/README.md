@@ -52,9 +52,9 @@ through this worker.
 | `emails`           | `send`                                                  | `enqueueTransactionalEmail` / `enqueueRawEmail` in `apps/api/src/services/jobs/email-jobs.ts` |
 | `media`            | `probe-metadata`, `generate-thumbnail`, `extract-audio` | `startMediaJob` after a video asset upload                                                    |
 | `media-transcribe` | `transcribe-audio`                                      | Same flow; only enqueued when `OPENAI_API_KEY` is set on the API                               |
-| `maintenance`      | `retention-compact`, `dead-letter-cleanup`              | Repeatable scheduled jobs                                                                     |
+| `maintenance` | `retention-compact`, `dead-letter-cleanup`, `migration-run-reap` and other sweeps | Mostly repeatable scheduled jobs; `migration-run-reap` ends stale queued or analyzing migration runs whose job is gone |
 | `audience`         | `bulk-action`                                           | `enqueueAudienceBulkAction` when a bulk lifecycle action exceeds the synchronous ceiling      |
-| `course-imports`   | `run-migration`, `launch-migration`                     | `enqueueMigrationRun` when a data migration run starts; `enqueueMigrationLaunch` when it is launched |
+| `course-imports` | `analyze-migration`, `run-migration`, `launch-migration` | `enqueueMigrationAnalysis` when uploaded migration files are submitted; `enqueueMigrationRun` when a run starts; `enqueueMigrationLaunch` when it is launched |
 
 ### Persisted state (Postgres)
 
@@ -114,7 +114,7 @@ Or run a single worker directly:
 cd apps/jobs
 pnpm dev:emails        # just the emails queue
 pnpm dev:media         # just the media queue
-pnpm dev:maintenance   # just retention / dead-letter cleanup
+pnpm dev:maintenance   # just the maintenance sweeps
 ```
 
 The worker prints `email-worker-ready`, `media-worker-ready`, etc. once it

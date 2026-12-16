@@ -34,7 +34,7 @@ When a request fails, the API returns an HTTP error status and a JSON body that 
 | `413`         | The request body, or the declared upload size, is over the limit                                                                                                                   |
 | `429`         | Too many requests. See [Rate limits](/api/rate-limits)                                                                                                       |
 | `500`         | Something went wrong on our side                                                                                                                             |
-| `503`         | A safety check, such as a rate limit, couldn't run. A fail-closed analytics, reminder, email-template test, or course-invite request is refused; retry later. Also returned when a learning path member add of more than 50 can't be queued in time, or a migration run can't be started (post again with a new idempotency key) |
+| `503`         | A safety check, such as a rate limit, couldn't run. A fail-closed analytics, reminder, email-template test, or course-invite request is refused; retry later. Also returned when a learning path member add of more than 50 can't be queued in time, or a migration run can't be started (post a package again with a new idempotency key; a migration from uploaded files ends `FAILED`, so upload the files again for a new migration), or a migration launch can't be queued (retry the launch) |
 
 ## Common errors
 
