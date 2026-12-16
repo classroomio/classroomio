@@ -25,19 +25,70 @@ export async function listAccountOrgIdsFor(orgId: string, dbClient: DbOrTxClient
   return [rootId, ...rows.map((row) => row.id).filter((id) => id !== rootId)];
 }
 
-/** Student memberships holding a seat across the account. Archived and revoked or expired invitees do not count. */
+/**
+ * Distinct people holding a learner seat anywhere in the account. One person enrolled in several academies is one
+ * seat. A joined member is keyed by its profile. A member who has not joined yet is keyed by the counted learner or
+ * profile that owns its email, else by the lower-cased email, so a pending invite to someone already counted is not a
+ * second seat. Archived members and invitees whose latest invite was revoked or expired do not count.
+ */
 export async function countAccountStudents(orgIds: string[], dbClient: DbOrTxClient = db): Promise<number> {
-  const [row] = await dbClient
-    .select({ count: count(schema.organizationmember.id) })
-    .from(schema.organizationmember)
-    .where(
-      and(
-        inArray(schema.organizationmember.organizationId, orgIds),
-        eq(schema.organizationmember.roleId, ROLE.STUDENT),
-        ne(schema.organizationmember.status, 'ARCHIVED'),
-        inviteHoldsSeatSql
-      )
-    );
+  if (!orgIds.length) return 0;
+
+  const orgIdList = sql.join(
+    orgIds.map((id) => sql`${id}`),
+    sql`, `
+  );
+
+  const rows = await dbClient.execute(sql`
+    WITH students AS (
+      SELECT
+        ${schema.organizationmember.id} AS member_id,
+        ${schema.organizationmember.profileId} AS profile_id,
+        lower(${schema.organizationmember.email}) AS member_email
+      FROM ${schema.organizationmember}
+      WHERE ${schema.organizationmember.organizationId} IN (${orgIdList})
+        AND ${schema.organizationmember.roleId} = ${ROLE.STUDENT}
+        AND ${schema.organizationmember.status} <> 'ARCHIVED'
+        AND ${inviteHoldsSeatSql}
+    ),
+    joined_learners AS (
+      SELECT s.profile_id::text AS person, s.member_email, lower(p.email) AS profile_email
+      FROM students s
+      LEFT JOIN profile p ON p.id = s.profile_id
+      WHERE s.profile_id IS NOT NULL
+    ),
+    pending_emails AS (
+      SELECT DISTINCT s.member_email
+      FROM students s
+      WHERE s.profile_id IS NULL AND s.member_email IS NOT NULL
+    ),
+    email_profiles AS (
+      SELECT lower(p.email) AS email, min(p.id::text) AS profile_key
+      FROM profile p
+      WHERE lower(p.email) IN (SELECT member_email FROM pending_emails)
+      GROUP BY lower(p.email)
+    )
+    SELECT COUNT(*)::int AS count FROM (
+      SELECT jl.person FROM joined_learners jl
+      UNION
+      SELECT COALESCE(
+        (
+          SELECT min(jl2.person)
+          FROM joined_learners jl2
+          WHERE jl2.member_email = pe.member_email OR jl2.profile_email = pe.member_email
+        ),
+        ep.profile_key,
+        pe.member_email
+      ) AS person
+      FROM pending_emails pe
+      LEFT JOIN email_profiles ep ON ep.email = pe.member_email
+      UNION
+      SELECT 'member:' || s.member_id::text AS person
+      FROM students s
+      WHERE s.profile_id IS NULL AND s.member_email IS NULL
+    ) learners
+  `);
+  const [row] = rows as unknown as Array<{ count: number | string }>;
 
   return Number(row?.count ?? 0);
 }
