@@ -82,7 +82,9 @@
       "miniflare>zod": "3.22.3",
       "blume>zod": "^4.3.6",
       "vite-plugin-mkcert>undici": "^7.24.8",
-      "strnum": "2.1.2"
+      "strnum": "2.1.2",
+      "prosemirror-model": "1.25.9",
+      "prosemirror-view": "1.41.7"
     },
     "patchedDependencies": {
       "blume@1.6.3": "patches/blume@1.6.3.patch"
