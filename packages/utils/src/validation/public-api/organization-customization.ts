@@ -38,7 +38,7 @@ export const ZPublicApiUpdateOrganizationCustomization = z
           .boolean()
           .optional()
           .describe(
-            'Hide the price of free courses and learning paths on the academy site, and the price line in the enrol box on the course page. Paid items still show their price.'
+            'Hide the price of free courses and learning paths on the academy site, including the enrol box on the course page. Paid items still show their price.'
           )
       })
       .optional()
