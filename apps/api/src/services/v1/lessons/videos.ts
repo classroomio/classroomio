@@ -65,14 +65,7 @@ async function completeUploadedVideo(orgId: string, actorId: string, assetId: st
   // which case retry it now instead of leaving the asset silently
   // unprocessed forever.
   if (asset.storageKey) {
-    const existingJobs = await listLatestMediaJobsByAsset(assetId, orgId);
-    if (existingJobs.length > 0) {
-      return { type: 'upload', link: '', key: asset.storageKey, assetId };
-    }
-
-    await queuePostUploadWork(orgId, actorId, assetId, asset.storageKey);
-
-    return { type: 'upload', link: '', key: asset.storageKey, assetId };
+    return reuseOrQueueWork(orgId, actorId, assetId, asset.storageKey);
   }
 
   const storageKey = await findUploadedObjectKey(assetId);
@@ -87,16 +80,37 @@ async function completeUploadedVideo(orgId: string, actorId: string, assetId: st
   const completed = await markAssetUploadComplete(assetId, orgId, storageKey);
   if (!completed) {
     // Another attach won the conditional update. Reuse its key rather than
-    // failing, matching the already-completed branch above.
+    // failing, matching the already-completed branch above — including the
+    // same retry-if-never-queued check, since the winner's own attach may be
+    // the one that got capped.
     const winner = await getAssetById(assetId, orgId);
     if (!winner?.storageKey) {
       throw new AppError('Asset upload could not be completed', ErrorCodes.CONFLICT, 409);
     }
 
-    return { type: 'upload', link: '', key: winner.storageKey, assetId };
+    return reuseOrQueueWork(orgId, actorId, assetId, winner.storageKey);
   }
 
   await queuePostUploadWork(orgId, actorId, assetId, storageKey);
+
+  return { type: 'upload', link: '', key: storageKey, assetId };
+}
+
+/**
+ * Shared by both "someone already completed this upload" branches: reuse the
+ * existing post-upload work if a media_job was ever created for it, otherwise
+ * queue it now rather than leaving the asset silently unprocessed.
+ */
+async function reuseOrQueueWork(
+  orgId: string,
+  actorId: string,
+  assetId: string,
+  storageKey: string
+): Promise<ResolvedLessonVideo> {
+  const existingJobs = await listLatestMediaJobsByAsset(assetId, orgId);
+  if (existingJobs.length === 0) {
+    await queuePostUploadWork(orgId, actorId, assetId, storageKey);
+  }
 
   return { type: 'upload', link: '', key: storageKey, assetId };
 }

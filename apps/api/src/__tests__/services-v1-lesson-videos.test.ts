@@ -108,6 +108,20 @@ describe('resolveLessonVideos', () => {
     expect(mocks.enqueueHlsEncode).not.toHaveBeenCalled();
   });
 
+  it('retries post-upload work when the concurrent winner itself was never queued', async () => {
+    mocks.markAssetUploadComplete.mockResolvedValue(null);
+    mocks.getAssetById
+      .mockResolvedValueOnce({ id: ASSET_ID, kind: 'video', provider: 'upload', storageKey: null })
+      .mockResolvedValueOnce({ id: ASSET_ID, kind: 'video', provider: 'upload', storageKey: SOURCE_KEY });
+    mocks.listLatestMediaJobsByAsset.mockResolvedValue([]);
+
+    const resolved = await resolveLessonVideos(ORG_ID, ACTOR_ID, uploadVideo);
+
+    expect(resolved).toEqual([{ type: 'upload', link: '', key: SOURCE_KEY, assetId: ASSET_ID }]);
+    expect(mocks.startMediaJob).toHaveBeenCalledOnce();
+    expect(mocks.enqueueHlsEncode).toHaveBeenCalledOnce();
+  });
+
   it('conflicts when the completion is lost and no key turns up', async () => {
     mocks.markAssetUploadComplete.mockResolvedValue(null);
 
