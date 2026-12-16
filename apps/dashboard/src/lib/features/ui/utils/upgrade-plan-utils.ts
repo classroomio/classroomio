@@ -29,13 +29,15 @@ export type UpgradePlanAction =
 
 export const UPGRADE_CONFIRMATION_POLL_MS = 3000;
 export const UPGRADE_CONFIRMATION_MAX_POLLS = 20;
+export const UPGRADE_CONFIRMATION_SLOW_POLL_MS = 30000;
 
 /**
- * Whether the post-checkout confirmation refetches the account again. The purchased plan arrives by webhook, so the
- * confirmation polls for about a minute instead of waiting for the next periodic account refresh.
+ * Milliseconds before the post-checkout confirmation refetches the account again. The purchased plan arrives by
+ * webhook, so the confirmation polls quickly for about a minute, then keeps checking at a slower pace so a late webhook
+ * still confirms the plan instead of leaving the modal waiting for the next periodic account refresh.
  */
-export function shouldPollUpgradeConfirmation(pollsDone: number): boolean {
-  return pollsDone < UPGRADE_CONFIRMATION_MAX_POLLS;
+export function getUpgradeConfirmationPollDelay(pollsDone: number): number {
+  return pollsDone < UPGRADE_CONFIRMATION_MAX_POLLS ? UPGRADE_CONFIRMATION_POLL_MS : UPGRADE_CONFIRMATION_SLOW_POLL_MS;
 }
 
 export function getPlanProductId(plan: UpgradePlanCard, interval: BillingInterval): string | null {

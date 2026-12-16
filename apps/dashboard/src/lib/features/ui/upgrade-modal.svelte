@@ -22,7 +22,7 @@
   import Confetti from './confetti/confetti.svelte';
   import UpgradeCompleteContent from './upgrade-complete-content.svelte';
   import { appInitApi } from '$features/app/init.svelte';
-  import { UPGRADE_CONFIRMATION_POLL_MS, shouldPollUpgradeConfirmation } from './utils/upgrade-plan-utils';
+  import { getUpgradeConfirmationPollDelay } from './utils/upgrade-plan-utils';
 
   const PURCHASABLE_PLAN_NAMES: string[] = [PLAN.STARTER, PLAN.GROWTH, PLAN.SCALE];
 
@@ -116,17 +116,27 @@
     if (!isConfirming || !$isUpgradeModalOpen || upgraded) return;
 
     let pollsDone = 0;
-    const pollTimer = setInterval(() => {
-      if (!shouldPollUpgradeConfirmation(pollsDone)) {
-        clearInterval(pollTimer);
-        return;
-      }
+    let isPollingStopped = false;
+    let pollTimer: ReturnType<typeof setTimeout> | undefined;
 
-      pollsDone += 1;
-      void appInitApi.refreshAccountData();
-    }, UPGRADE_CONFIRMATION_POLL_MS);
+    const scheduleNextPoll = () => {
+      pollTimer = setTimeout(async () => {
+        pollsDone += 1;
 
-    return () => clearInterval(pollTimer);
+        try {
+          await appInitApi.refreshAccountData();
+        } finally {
+          if (!isPollingStopped) scheduleNextPoll();
+        }
+      }, getUpgradeConfirmationPollDelay(pollsDone));
+    };
+
+    scheduleNextPoll();
+
+    return () => {
+      isPollingStopped = true;
+      clearTimeout(pollTimer);
+    };
   });
 
   $effect(() => {
