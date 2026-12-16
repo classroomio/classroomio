@@ -196,6 +196,28 @@ export const MCP_V1_ROUTE_TOOL_MAP: Record<string, Partial<Record<TRouteMethod, 
     DELETE: 'delete_course_submission'
   },
   '/public-api/v1/courses/:courseId/submissions/:submissionId/grades': { PUT: 'grade_course_submission' },
+  '/public-api/v1/courses/:courseId/submissions/:submissionId/originality': {
+    GET: 'get_submission_originality',
+    PATCH: 'review_submission_originality'
+  },
+  '/public-api/v1/courses/:courseId/submissions/:submissionId/originality/checks': {
+    POST: 'recheck_submission_originality'
+  },
+  '/public-api/v1/courses/:courseId/submissions/:submissionId/originality/sources/:matchId': {
+    GET: 'get_submission_originality_source'
+  },
+  '/public-api/v1/courses/:courseId/exercises/:exerciseId/originality': { GET: 'get_exercise_originality_overview' },
+  '/public-api/v1/courses/:courseId/exercises/:exerciseId/originality/checks': {
+    POST: 'recheck_exercise_originality'
+  },
+  '/public-api/v1/courses/:courseId/exercises/:exerciseId/originality-settings': {
+    GET: 'get_exercise_originality_settings',
+    PATCH: 'update_exercise_originality_settings'
+  },
+  '/public-api/v1/organization/originality-settings': {
+    GET: 'get_originality_settings',
+    PATCH: 'update_originality_settings'
+  },
   '/public-api/v1/courses/:courseId/marks': { GET: 'get_course_marks' },
   '/public-api/v1/cohorts': { GET: 'list_org_cohorts', POST: 'create_cohort' },
   '/public-api/v1/cohorts/enrolled': { GET: 'list_my_enrolled_cohorts' },

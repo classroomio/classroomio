@@ -342,6 +342,20 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'PUT /public-api/v1/courses/{courseId}/submissions/{submissionId}/grades': 'Grade a submission',
   'PATCH /public-api/v1/courses/{courseId}/submissions/{submissionId}': 'Update a submission',
   'DELETE /public-api/v1/courses/{courseId}/submissions/{submissionId}': 'Delete a submission',
+  'GET /public-api/v1/courses/{courseId}/submissions/{submissionId}/originality': 'Get a submission Originality report',
+  'PATCH /public-api/v1/courses/{courseId}/submissions/{submissionId}/originality':
+    'Review a submission Originality report',
+  'POST /public-api/v1/courses/{courseId}/submissions/{submissionId}/originality/checks': 'Recheck a submission',
+  'GET /public-api/v1/courses/{courseId}/submissions/{submissionId}/originality/sources/{matchId}':
+    'Get a matched source',
+  'GET /public-api/v1/courses/{courseId}/exercises/{exerciseId}/originality': 'Get an exercise Originality overview',
+  'POST /public-api/v1/courses/{courseId}/exercises/{exerciseId}/originality/checks': 'Recheck an exercise',
+  'GET /public-api/v1/courses/{courseId}/exercises/{exerciseId}/originality-settings':
+    'Get exercise Originality settings',
+  'PATCH /public-api/v1/courses/{courseId}/exercises/{exerciseId}/originality-settings':
+    'Update exercise Originality settings',
+  'GET /public-api/v1/organization/originality-settings': 'Get Originality settings',
+  'PATCH /public-api/v1/organization/originality-settings': 'Update Originality settings',
   'PUT /public-api/v1/courses/{courseId}/members/{memberId}/lessons/{lessonId}/completion':
     'Set lesson completion for a student',
   'POST /public-api/v1/courses/{courseId}/members/{memberId}/exercises/{exerciseId}/submissions':
@@ -477,6 +491,11 @@ const OPERATION_TAGS = [
     name: 'Organization Customization',
     description: 'Turn LMS features on or off for students, and set the dashboard banner and login background.'
   },
+  {
+    name: 'Organization Originality',
+    description:
+      'Set up Originality, the Enterprise similarity check of exercise submissions. See [Originality](https://classroomio.com/docs/api/originality).'
+  },
   { name: 'Courses', description: 'Create, update, delete, and clone courses.' },
   { name: 'Course Structure', description: 'Export, read, and sync a course structure snapshot.' },
   {
@@ -512,6 +531,11 @@ const OPERATION_TAGS = [
   { name: 'Exercise Sections', description: 'Manage the sections of a course exercise.' },
   { name: 'Exercise Templates', description: 'Browse built-in exercise templates.' },
   { name: 'Course Submissions', description: 'Review and grade exercise submissions and read the course gradebook.' },
+  {
+    name: 'Course Originality',
+    description:
+      'Read similarity reports of submissions, recheck and review them, and set Originality per exercise. Enterprise only for writes.'
+  },
   {
     name: 'Course Certificates',
     description: 'Configure course certificates, list who earned them and who asked for one.'

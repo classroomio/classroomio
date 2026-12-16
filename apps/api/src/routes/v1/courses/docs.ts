@@ -65,6 +65,24 @@ export const submissionForbiddenResponses = {
   marks: forbidden('course:submission:read', MEMBER_FORBIDDEN)
 };
 
+export const COURSE_GRADER_RULE =
+  'the key creator must grade the course: a course tutor/admin, a cohort mentor or an org admin';
+
+const GRADER_FORBIDDEN = 'the key creator cannot grade this course';
+const ORIGINALITY_PLAN = 'the plan has no Originality (UPGRADE_REQUIRED)';
+
+export const originalityForbiddenResponses = {
+  read: forbidden('course:submission:read', GRADER_FORBIDDEN),
+  write: forbidden('course:submission:write', `${GRADER_FORBIDDEN}, or ${ORIGINALITY_PLAN}`),
+  source: forbidden('course:submission:read', `${GRADER_FORBIDDEN} or the matched one (INTEGRITY_SOURCE_FORBIDDEN)`),
+  settingsRead: forbidden('course:exercise:read', GRADER_FORBIDDEN),
+  settingsWrite: forbidden('course:exercise:write', `${TEAM_FORBIDDEN}, or ${ORIGINALITY_PLAN}`)
+};
+
+export const originalityUnavailableResponse = {
+  description: 'Originality checks are not set up on this instance (INTEGRITY_ENGINE_NOT_CONFIGURED)'
+};
+
 export const studentForbiddenResponse = forbidden(
   'course:student:write',
   `${TEAM_FORBIDDEN}, or the content is locked for the student`

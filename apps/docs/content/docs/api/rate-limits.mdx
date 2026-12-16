@@ -68,6 +68,10 @@ Creating course invites has a separate limit: each person can create invites for
 
 Over the limit, `/invites` answers with the per-key body shown above, with `Retry-After`. `/enrollments` answers in the [standard error format](/api/errors#error-format) with `code` `COURSE_INVITE_RATE_LIMIT_EXCEEDED` and no `Retry-After`. Wait and retry later.
 
+### Originality exercise rechecks
+
+`POST /courses/{courseId}/exercises/{exerciseId}/originality/checks` runs at most once every five minutes per exercise. The dashboard, the API and the `recheck_exercise_originality` MCP tool share this limit. A repeat within the window answers `429` in the [standard error format](/api/errors#error-format) with `code` `INTEGRITY_RECHECK_RATE_LIMITED` and no `Retry-After`. Rechecking a single submission has no limit of its own, but returns `409` with `INTEGRITY_CHECK_IN_PROGRESS` while a check of it is still running. See [Originality](/api/originality#recheck).
+
 ## Handle a 429
 
 Wait for `Retry-After` seconds, then retry. When the header is missing, as it is for MCP usage limits, this waits 60 seconds:

@@ -1,6 +1,7 @@
 import * as z from 'zod';
 
 import { ZPublicApiExerciseSectionAfterBehavior, ZPublicApiQuestionTypeId } from './course-exercise';
+import { ZPublicApiOriginalitySummaryResponse } from './course-originality-responses';
 import { ZPublicApiSubmissionGradingState } from './course-submission';
 
 // Response shapes for OpenAPI docs only; handlers don't validate against them. Timestamps are Postgres text, not strict ISO.
@@ -124,7 +125,8 @@ export const ZPublicApiCourseSubmissionListItemResponse = z.object({
     .describe(
       'Submitted on or before the exercise due date. true when there is no due date; null when there is one but the submission time is missing'
     ),
-  submittedAt: nullableTimestamp
+  submittedAt: nullableTimestamp,
+  originality: ZPublicApiOriginalitySummaryResponse
 });
 
 export const ZPublicApiCourseSubmissionResponse = z.object({
@@ -150,7 +152,8 @@ export const ZPublicApiCourseSubmissionDetailResponse = ZPublicApiCourseSubmissi
         .nullable()
         .describe('Typed answer. File and video answers include a short-lived fileUrl / playbackUrl')
     })
-  )
+  ),
+  originality: ZPublicApiOriginalitySummaryResponse
 });
 
 export const ZPublicApiCourseMarksRowResponse = z.object({

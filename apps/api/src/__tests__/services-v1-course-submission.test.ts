@@ -28,6 +28,9 @@ vi.mock('@api/services/submission', () => ({
   updateSubmissionService: vi.fn()
 }));
 vi.mock('@api/services/mark/gradebook', () => ({ getGradebook: vi.fn() }));
+vi.mock('@api/services/integrity/summary', () => ({
+  getOriginalitySummariesBySubmissionId: vi.fn()
+}));
 
 import { getCourseOrganizationId } from '@cio/db/queries/tag';
 import { isCourseTeamMemberOrOrgAdmin, isUserCourseMemberOrOrgAdmin } from '@cio/db/queries/group';
@@ -46,6 +49,7 @@ import {
   updateSubmissionService
 } from '@api/services/submission';
 import { getGradebook } from '@api/services/mark/gradebook';
+import { getOriginalitySummariesBySubmissionId } from '@api/services/integrity/summary';
 import {
   deleteCourseSubmissionService,
   getCourseSubmissionService,
@@ -87,6 +91,7 @@ const pageRow = (id: string, createdAt: string, overrides: Record<string, unknow
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(getCourseOrganizationId).mockResolvedValue(ORG_ID);
+  vi.mocked(getOriginalitySummariesBySubmissionId).mockResolvedValue(new Map());
   vi.mocked(isCourseTeamMemberOrOrgAdmin).mockResolvedValue(true);
   vi.mocked(getSubmissionById).mockResolvedValue(submissionRow());
 });
@@ -162,6 +167,16 @@ describe('listCourseSubmissionsService', () => {
       submittedAt: '2026-01-03'
     });
     expect(result.pagination).toEqual({ page: 2, limit: 20, total: 41, totalPages: 3 });
+  });
+
+  it('adds the originality summary of each checked submission and null for the others', async () => {
+    const summary = { status: 'completed', similarityPercent: 42.5, flagCount: 2, reviewStatus: 'unreviewed' };
+    vi.mocked(getOriginalitySummariesBySubmissionId).mockResolvedValueOnce(new Map([['s-2', summary]]));
+
+    const result = await listCourseSubmissionsService(ORG_ID, ACTOR_ID, params, { page: 2, limit: 20 });
+
+    expect(getOriginalitySummariesBySubmissionId).toHaveBeenCalledWith(['s-2', 's-3']);
+    expect(result.items.map((item) => item.originality)).toEqual([summary, null]);
   });
 
   it('does not load answers or sign file URLs', async () => {
@@ -267,8 +282,20 @@ describe('getCourseSubmissionService', () => {
       id: SUBMISSION_ID,
       memberId: 'member-1',
       gradingState: 'awaiting_manual',
-      answers: [{ questionId: 7, points: 2, answerData: { type: 'TEXTAREA', value: 'hi' } }]
+      answers: [{ questionId: 7, points: 2, answerData: { type: 'TEXTAREA', value: 'hi' } }],
+      originality: null
     });
+  });
+
+  it('adds the originality summary when the submission was checked', async () => {
+    const summary = { status: 'failed', similarityPercent: null, flagCount: 0, reviewStatus: 'unreviewed' };
+    vi.mocked(getSubmission).mockResolvedValue({ ...(submissionRow() as object), answers: [] } as never);
+    vi.mocked(getOriginalitySummariesBySubmissionId).mockResolvedValueOnce(new Map([[SUBMISSION_ID, summary]]));
+
+    const result = await getCourseSubmissionService(ORG_ID, ACTOR_ID, submissionParams);
+
+    expect(getOriginalitySummariesBySubmissionId).toHaveBeenCalledWith([SUBMISSION_ID]);
+    expect(result.originality).toEqual(summary);
   });
 });
 

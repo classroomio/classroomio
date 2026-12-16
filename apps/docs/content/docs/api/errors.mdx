@@ -34,7 +34,7 @@ When a request fails, the API returns an HTTP error status and a JSON body that 
 | `413`         | The declared upload size is over the limit                                                                                                                   |
 | `429`         | Too many requests (see [Rate limits](/api/rate-limits)), or a per-organization concurrency cap such as `ORG_MEDIA_JOB_LIMIT_REACHED` — not a rate limit, so wait rather than retry faster |
 | `500`         | Something went wrong on our side                                                                                                                             |
-| `503`         | A safety check, such as a rate limit, couldn't run. A fail-closed analytics, reminder, email-template test, or course-invite request is refused; retry later. Also returned when a learning path member add of more than 50 can't be queued in time |
+| `503`         | A safety check, such as a rate limit, couldn't run. A fail-closed analytics, reminder, email-template test, or course-invite request is refused; retry later. Also returned when a learning path member add of more than 50 can't be queued in time, and by Originality rechecks (`INTEGRITY_ENGINE_NOT_CONFIGURED`) on an instance where checks are not set up |
 
 ## Common errors
 
@@ -110,7 +110,7 @@ Status `400`
 
 ### Rate limit exceeded
 
-Status `429`. The body depends on which limit you hit. The per-key request limit uses its own shape with `retryAfter`. The MCP usage limit uses the standard format with `code` `AUTOMATION_RATE_LIMIT_EXCEEDED`, and the course invite limit on `POST /courses/{courseId}/enrollments` uses it with `code` `COURSE_INVITE_RATE_LIMIT_EXCEEDED`. See [Exceeding the limit](/api/rate-limits#exceeding-the-limit) and [Course invites](/api/rate-limits#course-invites).
+Status `429`. The body depends on which limit you hit. The per-key request limit uses its own shape with `retryAfter`. The MCP usage limit uses the standard format with `code` `AUTOMATION_RATE_LIMIT_EXCEEDED`, and the course invite limit on `POST /courses/{courseId}/enrollments` uses it with `code` `COURSE_INVITE_RATE_LIMIT_EXCEEDED`, and `POST /courses/{courseId}/exercises/{exerciseId}/originality/checks` uses it with `code` `INTEGRITY_RECHECK_RATE_LIMITED` when the exercise was rechecked less than five minutes ago. See [Exceeding the limit](/api/rate-limits#exceeding-the-limit), [Course invites](/api/rate-limits#course-invites) and [Originality exercise rechecks](/api/rate-limits#originality-exercise-rechecks).
 
 ### Rate limit unavailable
 
@@ -175,6 +175,12 @@ Status `409`, with `code` `ORG_MEMBER_EMAIL_LINKED_TO_OTHER_ACCOUNT` and `field:
 Status `403`, with `code` `UPGRADE_REQUIRED`, from `POST /courses/{courseId}/enrollments` when inviting a new student would pass your plan's student limit. `POST /cohorts/{cohortId}/members` reports the same code for that person in its `errors[]` list instead of failing the whole request.
 
 **Fix:** Free a seat by revoking unused invitations or archiving students, or upgrade the plan. See [Understand usage and plan limits](https://classroomio.com/help/get-started/understand-usage-and-plan-limits).
+
+### Originality is not on your plan
+
+Status `403`, with `code` `UPGRADE_REQUIRED`, from every Originality write: the settings `PATCH` routes, rechecks and reviews. Originality needs the Enterprise plan; reading existing reports keeps working. See [Originality](/api/originality).
+
+**Fix:** Upgrade to Enterprise, or only read existing reports.
 
 ## Next steps
 

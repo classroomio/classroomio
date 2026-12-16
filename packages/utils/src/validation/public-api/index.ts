@@ -30,6 +30,8 @@ export * from './course-lesson-block';
 export * from './course-lesson-comment';
 export * from './course-lesson-translation';
 export * from './course-member';
+export * from './course-originality';
+export * from './course-originality-responses';
 export * from './course-member-responses';
 export * from './course-responses';
 export * from './course-section';

@@ -56,13 +56,14 @@ const { data } = await res.json();
 - **[Learning paths](/api/reference#learning-paths)**: learning paths and their settings, courses, members, invite link, and issued certificates (path analytics is under [Analytics](/api/analytics)). Certificate previews, self-enrollment and a learner's own certificate download stay in the app. Like an unpublished course, an unpublished path is hidden from its students: `GET /learning-paths/{pathId}` returns `404` (`LEARNING_PATH_NOT_FOUND`) when the key creator is one of its student members, while org admins and the path's tutors still read it.
 - **[Enrolled](/api/reference#enrolled)**: `GET /enrolled` returns the key creator's own unfinished courses and learning paths, the list on their My Learning page. Unpublished learning paths are left out, and so are courses the creator reaches only through them. Filter with `status`, `kind` and `search`, and order with `sort` (`recent`, `name`, `progress` or `enrolled`) and `order`. It needs the `course:read` scope.
 - **[SCORM](/api/scorm)**: SCORM packages, activities, completion rules and learner results.
+- **[Originality](/api/originality)**: similarity reports of exercise submissions, rechecks, reviews and Originality settings (Enterprise).
 - **[Analytics](/api/analytics)**: Academy, Marketing, and Compliance, plus course, cohort, learning path, and student analytics, queries, dashboard snapshots, and students paging.
 - **[Media](/api/reference#public-api-assets)**: video, document and image uploads for lessons, exercises, courses and the organization.
 - **[Connection](/api/reference#connection)**: identify the organization, connection, and acting admin behind any key or OAuth token with `GET /me`.
 - **[Webhook subscriptions](/api/reference#webhook-subscriptions)**: register instant trigger subscriptions for an OAuth-connected app and preview sample events.
 - **[Webhook deliveries](/api/reference#webhook-deliveries)**: list your webhook delivery log, inspect a delivery, and redeliver an event. See [Webhooks](/developers/webhooks#delivery-log-api).
 
-Originality (Enterprise) reports, settings, rechecks and reviews are not part of the public API or the MCP server yet. They are coming in a later release; until then, the `course.submission.originality_completed` [webhook](/developers/webhooks) tells you when a check finishes.
+Originality (Enterprise) reports, settings, rechecks and reviews are available through the API and the MCP server: see [Originality](/api/originality). To hear when a check finishes, subscribe to the `course.submission.originality_completed` [webhook](/developers/webhooks#submissions).
 
 ## Playing uploaded videos
 
