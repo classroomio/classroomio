@@ -25,6 +25,7 @@ import {
 import { isAllowedHref } from '@cio/utils/validation/shared';
 import { ZHeroVideo, type THeroVideo } from '@cio/utils/validation/media';
 import { t } from '$lib/utils/functions/translations';
+import { resolveFreeLabel, type FreePriceOrg } from './free-price';
 import { resolveCourseBannerImage } from '@cio/utils/functions';
 
 export const landingPageThemes = [
@@ -879,14 +880,16 @@ export function mapPublicLearningPathsToLandingPagePaths(
   });
 }
 
-export function buildOrgLandingPageLabels(): OrgLandingPageProps['labels'] {
+export function buildOrgLandingPageLabels(org: FreePriceOrg): OrgLandingPageProps['labels'] {
+  const freeLabel = resolveFreeLabel(org, t.get('course.navItem.landing_page.pricing_section.free'));
+
   return {
     catalogEyebrow: t.get('public_courses.heading'),
     catalogHeading: t.get('public_courses.heading'),
     catalogDescription: t.get('public_courses.subtitle'),
     browseCoursesLabel: t.get('dashboard.view_more'),
     enrollLabel: t.get('courses.course_card.learn_more'),
-    freeLabel: t.get('course.navItem.landing_page.pricing_section.free'),
+    freeLabel,
     featuredLabel: t.get('public_courses.heading'),
     filterAllLabel: t.get('audience.import.all_courses'),
     startCourseLabel: t.get('course.navItem.landing_page.start_course'),
@@ -970,7 +973,7 @@ export function buildOrgLandingPageProps(
     coursesLoaded,
     learningPaths: mapPublicLearningPathsToLandingPagePaths(learningPaths),
     hasMoreLearningPaths,
-    labels: buildOrgLandingPageLabels()
+    labels: buildOrgLandingPageLabels(org)
   };
 }
 
