@@ -4251,6 +4251,11 @@
         "disabled": "Discapacitado",
         "enabled": "Habilitado",
         "save": "Guardar cambios",
+        "catalog": {
+          "title": "Visualización de precios",
+          "hide_free_price": "Ocultar el precio en los cursos gratuitos",
+          "hide_free_price_description": "Los cursos y las rutas de aprendizaje gratuitos no muestran precio en tu catálogo ni en sus páginas. El botón de inscripción se mantiene."
+        },
         "apps": {
           "title": "Aplicaciones",
           "live_comment": "Comentarios en vivo"

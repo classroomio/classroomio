@@ -2484,6 +2484,11 @@
           "newsfeed": "Newsfeed",
           "grading": "Grading"
         },
+        "catalog": {
+          "title": "Pricing display",
+          "hide_free_price": "Hide the price on free courses",
+          "hide_free_price_description": "Free courses and learning paths show no price on your catalog and on their pages. The enrol button stays."
+        },
         "apps": {
           "title": "Apps",
           "live_comment": "Live comments"

@@ -4251,6 +4251,11 @@
         "disabled": "Niepełnosprawny",
         "enabled": "Włączone",
         "save": "Zapisz zmiany",
+        "catalog": {
+          "title": "Wyświetlanie cen",
+          "hide_free_price": "Ukryj cenę bezpłatnych kursów",
+          "hide_free_price_description": "Bezpłatne kursy i ścieżki nauki nie pokazują ceny w katalogu ani na swoich stronach. Przycisk zapisu pozostaje widoczny."
+        },
         "apps": {
           "title": "Aplikacje",
           "live_comment": "Komentarze na żywo"

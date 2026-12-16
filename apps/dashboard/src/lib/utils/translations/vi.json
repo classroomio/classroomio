@@ -4251,6 +4251,11 @@
         "disabled": "Đã tắt",
         "enabled": "Đã bật",
         "save": "Lưu thay đổi",
+        "catalog": {
+          "title": "Hiển thị giá",
+          "hide_free_price": "Ẩn giá của các khóa học miễn phí",
+          "hide_free_price_description": "Các khóa học và lộ trình học miễn phí không hiển thị giá trong danh mục và trên trang của chúng. Nút đăng ký vẫn được giữ lại."
+        },
         "apps": {
           "title": "Ứng dụng",
           "live_comment": "Bình luận trực tiếp"

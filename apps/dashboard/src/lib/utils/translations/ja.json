@@ -2484,6 +2484,11 @@
           "newsfeed": "ニュースフィード",
           "grading": "採点"
         },
+        "catalog": {
+          "title": "価格の表示",
+          "hide_free_price": "無料コースの価格を非表示にする",
+          "hide_free_price_description": "無料のコースとラーニングパスは、カタログと各ページに価格を表示しません。登録ボタンは表示されたままです。"
+        },
         "apps": {
           "title": "アプリ",
           "live_comment": "ライブコメント"
