@@ -348,9 +348,12 @@
         return false;
       }
 
+      const failedEmails = new Set((response.data.emailFailures ?? []).map((failure) => failure.email.toLowerCase()));
       inviteOutcomes = response.data.rows.map((row) => ({
         email: row.email,
-        labelKey: getImportOutcomeLabelKey(row)
+        labelKey: failedEmails.has(row.email.toLowerCase())
+          ? 'course.navItem.people.invite_modal.email_failed'
+          : getImportOutcomeLabelKey(row)
       }));
       onMembersChanged?.();
 
