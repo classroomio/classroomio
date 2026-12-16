@@ -1,6 +1,6 @@
 import * as schema from '@db/schema';
 
-import { and, asc, desc, eq, inArray, lt, ne } from '@db/drizzle';
+import { and, asc, desc, eq, inArray, lt, ne, sql } from '@db/drizzle';
 import { db, type DbOrTxClient } from '@db/drizzle';
 import type { TIntegrityCheck, TNewIntegrityCheck, TNewIntegrityMatch } from '@db/types';
 
@@ -147,7 +147,7 @@ export type TIntegrityRunResult = Pick<
   TNewIntegrityCheck,
   'status' | 'errorCode' | 'similarityPercent' | 'flags' | 'documentResults' | 'engineVersion'
 > &
-  Partial<Pick<TNewIntegrityCheck, 'paraphrasePercent' | 'webStatus' | 'webQueries' | 'costUnits'>>;
+  Partial<Pick<TNewIntegrityCheck, 'paraphrasePercent' | 'webStatus' | 'webQueries'>> & { addedCostUnits?: number };
 
 /**
  * Stores the result of run `runId` once and returns the updated check. Returns null, writing nothing, when
@@ -162,9 +162,15 @@ export async function completeIntegrityCheckRun(
 ): Promise<TIntegrityCheck | null> {
   try {
     const now = new Date().toISOString();
+    const { addedCostUnits = 0, ...values } = result;
     const [row] = await dbClient
       .update(schema.integrityCheck)
-      .set({ ...result, completedAt: now, updatedAt: now })
+      .set({
+        ...values,
+        costUnits: sql`${schema.integrityCheck.costUnits} + ${addedCostUnits}`,
+        completedAt: now,
+        updatedAt: now
+      })
       .where(
         and(
           eq(schema.integrityCheck.id, checkId),
