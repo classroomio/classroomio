@@ -4251,6 +4251,11 @@
         "disabled": "Deaktiveret",
         "enabled": "Aktiveret",
         "save": "Gem ændringer",
+        "catalog": {
+          "title": "Prisvisning",
+          "hide_free_price": "Skjul prisen på gratis kurser",
+          "hide_free_price_description": "Gratis kurser og læringsforløb viser ingen pris i dit katalog og på deres sider. Tilmeldingsknappen forbliver."
+        },
         "apps": {
           "title": "Apps",
           "live_comment": "Live kommentarer"

@@ -9,6 +9,7 @@ import type { AccountOrg, PublicOrg } from '$features/app/types';
 import { normalizeLandingPageSettings, withLearningPathsNavItem } from '$features/org/utils/landing-page';
 import type { CourseLandingPageProps, LandingHeroVideo, OrgLandingPageTheme } from '@cio/ui/custom/org-landing-page';
 import { calcCourseCost, isCourseFree } from '$lib/utils/functions/course';
+import { resolveFreeLabel } from '$features/org/utils/free-price';
 import { toFiniteNumber } from '@cio/utils/functions';
 import { t } from '$lib/utils/functions/translations';
 import { processErrors } from '$lib/utils/functions/validator';
@@ -496,7 +497,7 @@ export function buildCourseLandingPageProps(
       reviewsEyebrow: t.get('course.navItem.landing_page.reviews'),
       reviewsHeading: t.get('course.navItem.landing_page.reviews'),
       pricingEyebrow: t.get('course.navItem.landing_page.pricing_section.enroll'),
-      freeLabel: t.get('course.navItem.landing_page.pricing_section.free'),
+      freeLabel: resolveFreeLabel(org, t.get('course.navItem.landing_page.pricing_section.free')),
       navAboutLabel: t.get('course.navItem.landing_page.editor.title.description'),
       navCurriculumLabel: t.get('course.navItem.landing_page.editor.title.curriculum'),
       navSkillsLabel: t.get('course.navItem.landing_page.editor.title.skills'),

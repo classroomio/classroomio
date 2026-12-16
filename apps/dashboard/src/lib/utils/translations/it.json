@@ -2337,6 +2337,11 @@
           "newsfeed": "Feed di notizie",
           "grading": "Classificazione"
         },
+        "catalog": {
+          "title": "Visualizzazione dei prezzi",
+          "hide_free_price": "Nascondi il prezzo dei corsi gratuiti",
+          "hide_free_price_description": "I corsi e i percorsi di apprendimento gratuiti non mostrano alcun prezzo nel tuo catalogo e nelle loro pagine. Il pulsante di iscrizione resta visibile."
+        },
         "apps": {
           "title": "App",
           "live_comment": "Commenti dal vivo"

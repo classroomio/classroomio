@@ -4251,6 +4251,11 @@
         "disabled": "Désactivé",
         "enabled": "Activé",
         "save": "Enregistrer les modifications",
+        "catalog": {
+          "title": "Affichage des prix",
+          "hide_free_price": "Masquer le prix des cours gratuits",
+          "hide_free_price_description": "Les cours et parcours gratuits n'affichent aucun prix dans votre catalogue et sur leurs pages. Le bouton d'inscription reste affiché."
+        },
         "apps": {
           "title": "Applications",
           "live_comment": "Commentaires en direct"

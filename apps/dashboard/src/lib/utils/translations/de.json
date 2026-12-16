@@ -4251,6 +4251,11 @@
         "disabled": "Deaktiviert",
         "enabled": "Aktiviert",
         "save": "Änderungen speichern",
+        "catalog": {
+          "title": "Preisanzeige",
+          "hide_free_price": "Preis bei kostenlosen Kursen ausblenden",
+          "hide_free_price_description": "Kostenlose Kurse und Lernpfade zeigen in deinem Katalog und auf ihren Seiten keinen Preis an. Die Schaltfläche zur Anmeldung bleibt erhalten."
+        },
         "apps": {
           "title": "Apps",
           "live_comment": "Live-Kommentare"

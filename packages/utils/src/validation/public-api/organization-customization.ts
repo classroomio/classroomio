@@ -31,6 +31,16 @@ export const ZPublicApiUpdateOrganizationCustomization = z
           'Public http(s) URL of the login and signup page background; null restores the default. Setting one needs a paid plan or a self-hosted install.'
         )
       })
+      .optional(),
+    catalog: z
+      .object({
+        hideFreePrice: z
+          .boolean()
+          .optional()
+          .describe(
+            'Hide the price of free courses and learning paths on the academy site, and the price line in the enrol box on the course page. Paid items still show their price.'
+          )
+      })
       .optional()
   })
   .refine((data) => Object.values(data).some((section) => section && Object.keys(section).length > 0), {
