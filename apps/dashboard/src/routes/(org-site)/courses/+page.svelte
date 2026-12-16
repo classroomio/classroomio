@@ -116,7 +116,7 @@
   const HeroComponent = $derived(data.theme.Hero);
   const CourseCardComponent = $derived(data.theme.CourseCard);
 
-  const freeLabel = $derived(resolveFreeLabel(data.org, t.get('course.navItem.landing_page.pricing_section.free')));
+  const freeLabel = $derived(resolveFreeLabel(data.org, $t('course.navItem.landing_page.pricing_section.free')));
   const cardLabels = $derived({ freeLabel });
   const courseGridClass = $derived(data.theme.coursesGridClass);
 

@@ -72,7 +72,7 @@
     image: ''
   });
 
-  const freeLabel = $derived(resolveFreeLabel(data.org, t.get('public_learning_paths.free_label')));
+  const freeLabel = $derived(resolveFreeLabel(data.org, $t('public_learning_paths.free_label')));
 
   const cardLabels = $derived({
     learningPathLabel: t.get('public_learning_paths.label'),
