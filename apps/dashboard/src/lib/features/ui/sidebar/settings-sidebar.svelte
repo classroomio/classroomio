@@ -36,7 +36,8 @@
               { key: 'settings.tabs.ai_credits_tab', path: '/settings/ai-credits' }
             ]
           : []),
-        { key: 'settings.tabs.auth_tab', path: '/settings/auth' }
+        { key: 'settings.tabs.auth_tab', path: '/settings/auth' },
+        { key: 'settings.tabs.originality_tab', path: '/settings/originality', isNew: true }
       ]
     }
   ];

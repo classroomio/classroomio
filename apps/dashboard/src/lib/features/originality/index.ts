@@ -1,0 +1,10 @@
+export { originalityApi } from './api/originality.svelte';
+export { default as OriginalityReportPage } from './pages/report.svelte';
+export { default as OrgOriginalitySettingsPage } from './pages/org-settings.svelte';
+export { default as OriginalityScoreChip } from './components/originality-score-chip.svelte';
+export { default as OriginalityReviewStatusBadge } from './components/review-status-badge.svelte';
+export { default as OriginalitySummaryCard } from './components/originality-summary-card.svelte';
+export { default as ExerciseOriginalityOverview } from './components/exercise-overview.svelte';
+export { default as ExerciseOriginalitySettings } from './components/exercise-originality-settings.svelte';
+export { default as StudentOriginalityCard } from './components/student-originality-card.svelte';
+export { getOriginalityReportPath } from './utils/routes';

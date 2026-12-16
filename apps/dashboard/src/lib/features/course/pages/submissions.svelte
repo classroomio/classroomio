@@ -25,6 +25,12 @@
   import MarkExerciseModal from '$features/course/components/exercise/mark-exercise-modal.svelte';
   import SubmissionFilterBar from '$features/course/components/submissions/submission-filter-bar.svelte';
   import { STATUS } from '$features/course/components/exercise/constants';
+  import {
+    OriginalityReviewStatusBadge,
+    OriginalityScoreChip,
+    OriginalitySummaryCard,
+    getOriginalityReportPath
+  } from '$features/originality';
 
   interface Props {
     courseId: string;
@@ -55,6 +61,9 @@
 
   const submissionId = $derived(new URLSearchParams(page.url.search).get('submissionId') ?? '');
   let openExercise = $state(false);
+  const openSubmissionItem = $derived(
+    sections.flatMap((section) => section.items).find((item) => item.id === submissionId) ?? null
+  );
 
   $effect(() => {
     const id = submissionId;
@@ -204,6 +213,13 @@
   function resetFilters() {
     selectedStudentIds.clear();
     selectedExerciseIds.clear();
+  }
+
+  function originalityHref(item: SubmissionItem): string {
+    return getOriginalityReportPath(courseId, item.id, {
+      exerciseId: item.exercise.id,
+      returnTo: `${page.url.pathname}${page.url.search}`
+    });
   }
 
   function gradingHref(submissionItemId: string): string {
@@ -358,7 +374,20 @@
   deleteSubmission={handleDeleteSubmission}
   bind:isGradeWithAI
   {isSaving}
+  summary={openSubmissionItem?.originality ? originalitySummary : undefined}
 />
+
+{#snippet originalitySummary()}
+  {#if openSubmissionItem}
+    <OriginalitySummaryCard
+      {courseId}
+      submissionId={openSubmissionItem.id}
+      exerciseId={openSubmissionItem.exercise.id}
+      returnTo={`${page.url.pathname}${page.url.search}`}
+      class="mb-4"
+    />
+  {/if}
+{/snippet}
 
 <SubmissionFilterBar
   {studentOptions}
@@ -415,6 +444,24 @@
             </a>
             {#if item.lesson}
               <p class="ui:text-muted-foreground my-2 text-sm">#{item.lesson.title}</p>
+            {/if}
+            {#if item.originality}
+              <a
+                class="my-2 flex w-fit items-center gap-2 rounded-full"
+                href={originalityHref(item)}
+                title={$t('originality.board.open_report')}
+                data-testid="submissions-board-originality"
+              >
+                <OriginalityScoreChip
+                  size="sm"
+                  status={item.originality.status}
+                  percent={item.originality.similarityPercent}
+                  flagCount={item.originality.flagCount}
+                />
+                {#if item.originality.reviewStatus !== 'unreviewed'}
+                  <OriginalityReviewStatusBadge status={item.originality.reviewStatus} />
+                {/if}
+              </a>
             {/if}
             {#if getWorkflowHintKey(item)}
               <p class="ui:text-muted-foreground text-xs">

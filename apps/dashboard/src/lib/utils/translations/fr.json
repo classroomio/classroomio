@@ -5237,6 +5237,7 @@
       "customize_lms_tab": "Personnaliser le LMS",
       "domains_tab": "Domaines",
       "teams_tab": "Équipes",
+      "originality_tab": "Originalité",
       "ai_credits_tab": "Crédits IA",
       "ai_tutor_tab": "Tuteur IA",
       "notifications_tab": "Notifications",
@@ -9509,5 +9510,264 @@
     "remove": "Retirer",
     "play": "Lire la vidéo",
     "untitled": "Vidéo sans titre"
+  },
+  "originality": {
+    "chip": {
+      "similarity": "Similarité",
+      "pending": "Vérification",
+      "failed": "Échec de la vérification",
+      "skipped": "Non vérifié",
+      "flags": "Alertes"
+    },
+    "board": {
+      "open_report": "Ouvrir le rapport d'Originalité"
+    },
+    "summary": {
+      "heading": "Originalité",
+      "sources": "{count, plural, one {# source correspondante} other {# sources correspondantes}}",
+      "open_report": "Ouvrir le rapport",
+      "not_checked": "Cette soumission n'a pas encore été vérifiée."
+    },
+    "settings": {
+      "title": "Originalité",
+      "subtitle": "Vérifiez la similarité des soumissions écrites avec les autres travaux de votre organisation. Les résultats éclairent votre jugement ; ils ne modifient jamais une note.",
+      "upgrade": "Les vérifications d'Originalité font partie du forfait Enterprise. Mettez à niveau pour les activer.",
+      "engine_missing_title": "Les vérifications ne sont pas configurées sur cette instance",
+      "engine_missing_description": "Vos paramètres sont enregistrés, mais aucune vérification ne s'exécute tant que le service Originalité n'est pas configuré pour cette installation.",
+      "checks": {
+        "heading": "Vérifications d'Originalité",
+        "description": "Les réponses texte et les documents déposés sont comparés après chaque soumission, puis à nouveau après la date d'échéance.",
+        "enabled": "Vérifier la similarité des soumissions",
+        "enabled_help": "Active les vérifications pour votre organisation. Chaque exercice peut s'en exclure.",
+        "default_on": "Vérifier les exercices par défaut",
+        "default_on_help": "S'applique à chaque exercice qui suit le réglage par défaut de l'organisation. Si désactivé, les enseignants activent les vérifications exercice par exercice."
+      },
+      "visibility": {
+        "heading": "Ce que voient les étudiants",
+        "description": "Les enseignants peuvent modifier ce réglage pour chaque exercice.",
+        "hidden": {
+          "title": "Rien",
+          "description": "Seuls les enseignants voient les résultats."
+        },
+        "score_only": {
+          "title": "Score de similarité",
+          "description": "Les étudiants voient leur propre pourcentage."
+        },
+        "full_report": {
+          "title": "Score et passages surlignés",
+          "description": "Les étudiants voient les passages surlignés et le type de chaque source, jamais le travail ni le nom d'un autre étudiant."
+        }
+      },
+      "comparison": {
+        "heading": "Bibliothèque de comparaison",
+        "description": "Choisissez avec quoi chaque soumission est comparée. Les travaux ne sont jamais comparés entre organisations.",
+        "scope": "Comparer avec",
+        "scope_option": {
+          "exercise_lineage": "Le même exercice, y compris les sessions précédentes du cours",
+          "org": "Tous les exercices de votre organisation"
+        },
+        "scope_help": "Les sessions précédentes sont des cours copiés à partir du même cours d'origine.",
+        "index": "Conserver les soumissions pour les comparaisons futures",
+        "index_help": "Si désactivé, les soumissions sont vérifiées mais pas ajoutées à la bibliothèque."
+      },
+      "matching": {
+        "heading": "Correspondances",
+        "description": "Valeurs par défaut des nouvelles vérifications. Les enseignants peuvent ajuster ces filtres en consultant un rapport.",
+        "exclude_quotes": "Exclure les citations du score",
+        "exclude_bibliography": "Exclure les bibliographies du score",
+        "min_words": "Passage correspondant le plus court (mots)",
+        "min_words_help": "Les passages plus courts sont ignorés. Entre 5 et 200."
+      },
+      "retention": {
+        "heading": "Conservation",
+        "description": "Le texte vérifié est supprimé de la bibliothèque de comparaison après ce nombre de mois.",
+        "months": "Conserver le texte vérifié pendant (mois)"
+      }
+    },
+    "exercise": {
+      "heading": "Originalité",
+      "description": "Vérifier la similarité des réponses texte et des fichiers déposés de cet exercice.",
+      "enabled": "Vérifications de similarité",
+      "use_org_default": "Utiliser le réglage par défaut de l'organisation",
+      "on": "Activé",
+      "off": "Désactivé",
+      "status_on": "Les vérifications sont actuellement actives pour cet exercice.",
+      "status_off": "Les vérifications ne sont actuellement pas actives pour cet exercice.",
+      "org_settings_link": "Paramètres de l'organisation",
+      "visibility": "Ce que voient les étudiants",
+      "index": "Bibliothèque de comparaison",
+      "index_keep": "Conserver les soumissions pour les comparaisons futures",
+      "index_skip": "Ne pas conserver ces soumissions",
+      "index_help": "Les soumissions non conservées sont tout de même vérifiées.",
+      "reference_text": "Texte à ignorer",
+      "reference_text_help": "Collez la consigne, un modèle ou tout texte que chaque étudiant est censé réutiliser. Les correspondances avec ce texte ne comptent pas.",
+      "reference_text_placeholder": "Collez le texte qui ne doit pas compter comme correspondance"
+    },
+    "overview": {
+      "tab": "Originalité",
+      "checked": "Vérifiées",
+      "average": "Similarité moyenne",
+      "high": "50 % ou plus",
+      "flagged": "Avec alertes",
+      "distribution": "Répartition de la similarité",
+      "recheck_all": "Tout revérifier",
+      "student": "Étudiant",
+      "submitted": "Soumis",
+      "similarity": "Similarité",
+      "review": "Examen",
+      "open": "Ouvrir le rapport",
+      "not_checked": "Non vérifié",
+      "disabled": "Les vérifications sont désactivées pour cet exercice : les nouvelles soumissions ne sont pas vérifiées.",
+      "locked_title": "Originalité n'est pas activé pour votre organisation",
+      "locked_description": "Avec Originalité, chaque soumission écrite est comparée aux travaux des camarades et aux sessions précédentes du cours."
+    },
+    "report": {
+      "title": "Rapport d'Originalité",
+      "subtitle": "Similarité de cette soumission avec les autres travaux de votre organisation",
+      "subtitle_with_student": "Similarité de la soumission de {student} avec les autres travaux de votre organisation",
+      "back": "Retour",
+      "position": "{current} sur {total}",
+      "previous": "Soumission précédente",
+      "next": "Soumission suivante",
+      "similarity": "Similarité",
+      "score_hint": "Part du texte correspondant à d'autres sources",
+      "filtered_score": "Avec vos filtres. Le score du rapport est de {score}.",
+      "sources_count": "{count, plural, one {# source} other {# sources}}",
+      "flags_count": "{count, plural, one {# alerte} other {# alertes}}",
+      "checked_on": "Vérifié le {date}",
+      "recheck": "Revérifier",
+      "run_check": "Vérifier maintenant",
+      "in_progress_title": "Vérification de cette soumission",
+      "in_progress_description": "Les résultats arrivent généralement en moins d'une minute. Cette page se met à jour automatiquement.",
+      "failed_title": "La vérification n'a pas pu aboutir",
+      "failed_description": "La soumission n'est pas en cause. Essayez de la revérifier.",
+      "skipped_title": "Cette soumission n'a pas été vérifiée",
+      "skip_reason": {
+        "no_text": "Cette soumission ne contient aucun texte à vérifier.",
+        "not_entitled": "Originalité n'était pas disponible dans votre forfait au moment de cette soumission.",
+        "disabled": "Les vérifications étaient désactivées pour cet exercice au moment de cette soumission.",
+        "engine_not_configured": "Les vérifications n'étaient pas configurées sur cette instance au moment de cette soumission."
+      },
+      "read_only": "Votre forfait n'inclut plus Originalité. Les rapports existants restent consultables, mais vous ne pouvez plus revérifier ni enregistrer d'examen.",
+      "empty": {
+        "title": "Aucun rapport pour l'instant",
+        "description": "La similarité de cette soumission n'a pas été vérifiée."
+      },
+      "submission_heading": "Texte soumis",
+      "submission_hint": "Sélectionnez un passage surligné pour voir sa correspondance",
+      "document_answer": "Réponse {number}",
+      "document_file": "Fichier {number}",
+      "no_text": "Aucun texte n'a été extrait de cette soumission.",
+      "excluded_legend": "Le texte en gris est exclu du score : citations, bibliographie ou texte fourni par l'enseignant.",
+      "words": "{count, plural, one {# mot} other {# mots}}",
+      "match_type": {
+        "identical": "Identique",
+        "minor": "Modifications mineures",
+        "paraphrase": "Paraphrasé"
+      },
+      "source": {
+        "heading": "Source correspondante",
+        "select": "Sélectionnez une source pour la comparer côte à côte.",
+        "removed": "Cette source a été supprimée après la vérification.",
+        "removed_title": "Source supprimée",
+        "locked_title": "Vous ne pouvez pas ouvrir cette source",
+        "locked_description": "Elle correspond à une soumission dans {course}, que vous ne notez pas. Un administrateur de l'organisation peut l'ouvrir.",
+        "load_failed": "Impossible de charger cette source. Réessayez plus tard.",
+        "other_submission": "Une autre soumission",
+        "web": "Page web",
+        "subtitle": "{place} · soumis le {date}",
+        "text_label": "Texte de la source correspondante"
+      },
+      "sources": {
+        "heading": "Sources",
+        "exclude": "Exclure cette source du score",
+        "include": "Compter à nouveau cette source",
+        "excluded": "Exclue",
+        "empty": "Aucune source correspondante trouvée."
+      },
+      "filters": {
+        "heading": "Filtres",
+        "include_quotes": "Compter les citations",
+        "include_bibliography": "Compter la bibliographie",
+        "min_words": "Ignorer les passages de moins de",
+        "min_words_off": "Afficher tous les passages",
+        "min_words_option": "{count} mots",
+        "excluded_sources": "{count, plural, one {# source exclue} other {# sources exclues}}",
+        "reset": "Réinitialiser les filtres"
+      },
+      "categories": {
+        "heading": "Catégories de correspondance",
+        "empty": "Aucun passage correspondant.",
+        "not_cited_or_quoted": "Ni cité ni entre guillemets",
+        "missing_quotation_marks": "Guillemets manquants",
+        "missing_citation": "Référence manquante",
+        "cited_and_quoted": "Cité et entre guillemets"
+      },
+      "flags": {
+        "heading": "Alertes",
+        "note": "Les alertes signalent des caractères inhabituels. Elles ne modifient pas le score.",
+        "none": "Aucun caractère inhabituel trouvé.",
+        "show_in_text": "Afficher dans le texte",
+        "hiddenCharacters": {
+          "title": "Caractères masqués",
+          "description": "Caractères invisibles à l'intérieur des mots."
+        },
+        "homoglyphs": {
+          "title": "Caractères remplacés",
+          "description": "Lettres d'un autre alphabet qui ressemblent à des lettres latines."
+        },
+        "spacing": {
+          "title": "Espacement inhabituel",
+          "description": "Caractères d'espacement pouvant scinder des mots."
+        }
+      }
+    },
+    "review": {
+      "heading": "Examen",
+      "save": "Enregistrer l'examen",
+      "note_label": "Note privée",
+      "note_placeholder": "Qu'avez-vous remarqué et quelles sont les prochaines étapes ?",
+      "note_helper": "Seuls les enseignants de ce cours et les administrateurs de l'organisation voient cette note.",
+      "reviewed_on": "Examiné le {date}",
+      "grade_note": "Un examen ne modifie jamais la note.",
+      "status": {
+        "unreviewed": "Non examiné",
+        "no_concern": "Aucune inquiétude",
+        "needs_follow_up": "Suivi nécessaire",
+        "confirmed_concern": "Inquiétude confirmée"
+      },
+      "hint": {
+        "no_concern": "La similarité est attendue ou correctement attribuée.",
+        "needs_follow_up": "Parlez à l'étudiant avant de décider.",
+        "confirmed_concern": "Vous avez examiné les correspondances et avez une inquiétude."
+      }
+    },
+    "student": {
+      "heading": "Vérification de similarité",
+      "explainer": "Ceci indique quelle part de votre soumission correspond à d'autres travaux. Votre enseignant examine chaque résultat ; une correspondance n'est pas un jugement.",
+      "show_details": "Afficher les détails",
+      "hide_details": "Masquer les détails",
+      "your_text": "Votre soumission",
+      "no_sources": "Aucune source correspondante.",
+      "source": {
+        "same_course_submission": "Une autre soumission de ce cours",
+        "other_course_submission": "Une soumission d'un autre cours",
+        "web": "Une page web",
+        "removed": "Une source supprimée"
+      }
+    },
+    "snackbar": {
+      "settings_saved": "Paramètres d'Originalité enregistrés",
+      "load_error": "Impossible de charger Originalité",
+      "upgrade_required": "Originalité fait partie du forfait Enterprise",
+      "recheck_queued": "Nouvelle vérification en cours",
+      "exercise_recheck_queued": "Toutes les soumissions de cet exercice seront revérifiées",
+      "recheck_rate_limited": "Cet exercice a été vérifié il y a moins de cinq minutes. Réessayez dans un instant.",
+      "check_in_progress": "Une vérification de cette soumission est déjà en cours",
+      "disabled": "Originalité est désactivé pour votre organisation",
+      "engine_not_configured": "Les vérifications ne sont pas configurées sur cette instance",
+      "review_saved": "Examen enregistré",
+      "generic_error": "Un problème est survenu. Veuillez réessayer."
+    }
   }
 }

@@ -11,6 +11,8 @@
   import { snackbar } from '$features/ui/snackbar/store';
   import { slugifyTitle } from '@cio/utils/validation';
   import * as Select from '@cio/ui/base/select';
+  import type { TIntegrityExerciseSettingsUpdate } from '@cio/utils/validation/integrity';
+  import { ExerciseOriginalitySettings, originalityApi } from '$features/originality';
 
   type Props = {
     exerciseId: string;
@@ -21,6 +23,7 @@
   let { exerciseId, onBeforeSave = () => true, totalSubmissions = 0 }: Props = $props();
 
   let saving = $state(false);
+  let originalityChanges = $state<TIntegrityExerciseSettingsUpdate | null>(null);
   let slug = $state($questionnaire.slug ?? '');
 
   $effect(() => {
@@ -47,9 +50,15 @@
       passThreshold,
       slug: slugPayload
     });
+    const exerciseSaved = exerciseApi.success;
+    const originalitySaved = originalityChanges
+      ? await originalityApi.updateExerciseSettings(courseApi.course.id, exerciseId, originalityChanges)
+      : true;
     saving = false;
 
-    if (exerciseApi.success) {
+    if (originalitySaved) originalityChanges = null;
+
+    if (exerciseSaved && originalitySaved) {
       snackbar.success('snackbar.exercise.success');
     }
   }
@@ -162,6 +171,10 @@
         errorMessage={exerciseApi.errors.slug}
       />
     </div>
+  {/if}
+
+  {#if courseApi.course?.id}
+    <ExerciseOriginalitySettings courseId={courseApi.course.id} {exerciseId} bind:pendingChanges={originalityChanges} />
   {/if}
 
   <Button onclick={saveSettings} loading={saving} disabled={!courseApi.course?.id}>

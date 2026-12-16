@@ -4,6 +4,7 @@
   import ClipboardListIcon from '@lucide/svelte/icons/clipboard-list';
   import Summary from './summary.svelte';
   import Individual from './individual.svelte';
+  import { ExerciseOriginalityOverview } from '$features/originality';
   import { submissions } from './store';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
@@ -21,11 +22,11 @@
 
   let { exerciseId = $bindable(''), submissions: submissionsData, enrolledStudentKeys = [] }: Props = $props();
 
-  type SubmissionTab = 'summary' | 'individual';
+  type SubmissionTab = 'summary' | 'individual' | 'originality';
 
   function normalizeSubmissionTab(tabParam: string | null): SubmissionTab {
-    if (tabParam === 'individual') {
-      return 'individual';
+    if (tabParam === 'individual' || tabParam === 'originality') {
+      return tabParam;
     }
 
     return 'summary';
@@ -91,12 +92,15 @@
 
 {#if $submissions.length > 0}
   <Tabs.Root bind:value={currentTab} class="w-full">
-    <Tabs.List class="grid w-full max-w-sm grid-cols-2">
+    <Tabs.List class="grid w-full max-w-md grid-cols-3">
       <Tabs.Trigger value="summary">
         {$t('course.navItem.lessons.exercises.all_exercises.analytics.summary.heading')}
       </Tabs.Trigger>
       <Tabs.Trigger value="individual">
         {$t('course.navItem.lessons.exercises.all_exercises.analytics.individual.heading')}
+      </Tabs.Trigger>
+      <Tabs.Trigger value="originality" data-testid="exercise-submissions-originality-tab">
+        {$t('originality.overview.tab')}
       </Tabs.Trigger>
     </Tabs.List>
 
@@ -106,6 +110,16 @@
 
     <Tabs.Content value="individual" class="pt-2">
       <Individual isLoading={false} {submissionGroups} {enrolledStudentKeys} />
+    </Tabs.Content>
+
+    <Tabs.Content value="originality" class="pt-2">
+      {#if page.params.id && exerciseId}
+        <ExerciseOriginalityOverview
+          courseId={page.params.id}
+          {exerciseId}
+          returnTo={`${page.url.pathname}${page.url.search}`}
+        />
+      {/if}
     </Tabs.Content>
   </Tabs.Root>
 {:else}

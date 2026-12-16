@@ -278,6 +278,10 @@ export const baseNavConfig: NavItemConfig[] = [
       {
         path: 'auth/token-auth',
         titleKey: 'settings.tabs.token_auth_tab'
+      },
+      {
+        path: 'originality',
+        titleKey: 'settings.tabs.originality_tab'
       }
     ]
   }

@@ -5237,6 +5237,7 @@
       "customize_lms_tab": "Personalizar LMS",
       "domains_tab": "Dominios",
       "teams_tab": "equipos",
+      "originality_tab": "Originalidad",
       "ai_credits_tab": "Créditos de IA",
       "ai_tutor_tab": "Tutor de IA",
       "notifications_tab": "Notificaciones",
@@ -9509,5 +9510,264 @@
     "remove": "Quitar",
     "play": "Reproducir video",
     "untitled": "Video sin título"
+  },
+  "originality": {
+    "chip": {
+      "similarity": "Similitud",
+      "pending": "Comprobando",
+      "failed": "Error en la comprobación",
+      "skipped": "No comprobado",
+      "flags": "Alertas"
+    },
+    "board": {
+      "open_report": "Abrir el informe de Originalidad"
+    },
+    "summary": {
+      "heading": "Originalidad",
+      "sources": "{count, plural, one {# fuente coincidente} other {# fuentes coincidentes}}",
+      "open_report": "Abrir informe",
+      "not_checked": "Esta entrega aún no se ha comprobado."
+    },
+    "settings": {
+      "title": "Originalidad",
+      "subtitle": "Comprueba la similitud de las entregas escritas con otros trabajos de tu organización. Los resultados apoyan tu criterio; nunca cambian una calificación.",
+      "upgrade": "Las comprobaciones de Originalidad forman parte del plan Enterprise. Actualiza para activarlas.",
+      "engine_missing_title": "Las comprobaciones no están configuradas en esta instancia",
+      "engine_missing_description": "Tu configuración se ha guardado, pero no se ejecutará ninguna comprobación hasta que el servicio de Originalidad esté configurado en esta instalación.",
+      "checks": {
+        "heading": "Comprobaciones de Originalidad",
+        "description": "Las respuestas de texto y los documentos subidos se comparan después de cada entrega y de nuevo tras la fecha de vencimiento.",
+        "enabled": "Comprobar la similitud de las entregas",
+        "enabled_help": "Activa las comprobaciones para tu organización. Cada ejercicio puede excluirse.",
+        "default_on": "Comprobar los ejercicios por defecto",
+        "default_on_help": "Se aplica a todos los ejercicios que usan el valor predeterminado de la organización. Si está desactivado, los profesores activan las comprobaciones en cada ejercicio."
+      },
+      "visibility": {
+        "heading": "Qué ven los estudiantes",
+        "description": "Los profesores pueden cambiarlo en cada ejercicio.",
+        "hidden": {
+          "title": "Nada",
+          "description": "Solo los profesores ven los resultados."
+        },
+        "score_only": {
+          "title": "Puntuación de similitud",
+          "description": "Los estudiantes ven su propio porcentaje."
+        },
+        "full_report": {
+          "title": "Puntuación y resaltados",
+          "description": "Los estudiantes ven los pasajes resaltados y el tipo de cada fuente, nunca el trabajo ni el nombre de otro estudiante."
+        }
+      },
+      "comparison": {
+        "heading": "Biblioteca de comparación",
+        "description": "Elige con qué se compara cada entrega. Los trabajos nunca se comparan entre organizaciones.",
+        "scope": "Comparar con",
+        "scope_option": {
+          "exercise_lineage": "El mismo ejercicio, incluidas ediciones anteriores del curso",
+          "org": "Todos los ejercicios de tu organización"
+        },
+        "scope_help": "Las ediciones anteriores son cursos copiados del mismo curso original.",
+        "index": "Conservar las entregas para futuras comparaciones",
+        "index_help": "Si está desactivado, las entregas se comprueban pero no se añaden a la biblioteca."
+      },
+      "matching": {
+        "heading": "Coincidencias",
+        "description": "Valores predeterminados para nuevas comprobaciones. Los profesores pueden ajustar estos filtros al leer un informe.",
+        "exclude_quotes": "Excluir las citas de la puntuación",
+        "exclude_bibliography": "Excluir las bibliografías de la puntuación",
+        "min_words": "Pasaje coincidente más corto (palabras)",
+        "min_words_help": "Los pasajes más cortos se ignoran. Entre 5 y 200."
+      },
+      "retention": {
+        "heading": "Retención",
+        "description": "El texto comprobado se elimina de la biblioteca de comparación después de este número de meses.",
+        "months": "Conservar el texto comprobado durante (meses)"
+      }
+    },
+    "exercise": {
+      "heading": "Originalidad",
+      "description": "Comprueba la similitud de las respuestas de texto y los archivos subidos de este ejercicio.",
+      "enabled": "Comprobaciones de similitud",
+      "use_org_default": "Usar el valor predeterminado de la organización",
+      "on": "Activado",
+      "off": "Desactivado",
+      "status_on": "Las comprobaciones están activas para este ejercicio.",
+      "status_off": "Las comprobaciones no están activas para este ejercicio.",
+      "org_settings_link": "Configuración de la organización",
+      "visibility": "Qué ven los estudiantes",
+      "index": "Biblioteca de comparación",
+      "index_keep": "Conservar las entregas para futuras comparaciones",
+      "index_skip": "No conservar estas entregas",
+      "index_help": "Las entregas que no se conservan también se comprueban.",
+      "reference_text": "Texto que se ignora",
+      "reference_text_help": "Pega el enunciado, una plantilla o cualquier texto que todos los estudiantes deban reutilizar. Las coincidencias con él no cuentan.",
+      "reference_text_placeholder": "Pega el texto que no debe contar como coincidencia"
+    },
+    "overview": {
+      "tab": "Originalidad",
+      "checked": "Comprobadas",
+      "average": "Similitud media",
+      "high": "50 % o más",
+      "flagged": "Con alertas",
+      "distribution": "Distribución de la similitud",
+      "recheck_all": "Volver a comprobar todo",
+      "student": "Estudiante",
+      "submitted": "Entregado",
+      "similarity": "Similitud",
+      "review": "Revisión",
+      "open": "Abrir informe",
+      "not_checked": "No comprobado",
+      "disabled": "Las comprobaciones están desactivadas para este ejercicio, así que las nuevas entregas no se comprueban.",
+      "locked_title": "Originalidad no está activada en tu organización",
+      "locked_description": "Con Originalidad, cada entrega escrita se compara con los trabajos de los compañeros y con ediciones anteriores del curso."
+    },
+    "report": {
+      "title": "Informe de Originalidad",
+      "subtitle": "Similitud de esta entrega con otros trabajos de tu organización",
+      "subtitle_with_student": "Similitud de la entrega de {student} con otros trabajos de tu organización",
+      "back": "Atrás",
+      "position": "{current} de {total}",
+      "previous": "Entrega anterior",
+      "next": "Entrega siguiente",
+      "similarity": "Similitud",
+      "score_hint": "Proporción del texto que coincide con otras fuentes",
+      "filtered_score": "Con tus filtros. La puntuación del informe es {score}.",
+      "sources_count": "{count, plural, one {# fuente} other {# fuentes}}",
+      "flags_count": "{count, plural, one {# alerta} other {# alertas}}",
+      "checked_on": "Comprobado el {date}",
+      "recheck": "Volver a comprobar",
+      "run_check": "Comprobar ahora",
+      "in_progress_title": "Comprobando esta entrega",
+      "in_progress_description": "Los resultados suelen llegar en menos de un minuto. Esta página se actualiza sola.",
+      "failed_title": "No se pudo completar la comprobación",
+      "failed_description": "La entrega no tiene ningún problema. Intenta comprobarla de nuevo.",
+      "skipped_title": "Esta entrega no se comprobó",
+      "skip_reason": {
+        "no_text": "Esta entrega no contiene texto que comprobar.",
+        "not_entitled": "Originalidad no estaba disponible en tu plan cuando se hizo esta entrega.",
+        "disabled": "Las comprobaciones estaban desactivadas para este ejercicio cuando se hizo esta entrega.",
+        "engine_not_configured": "Las comprobaciones no estaban configuradas en esta instancia cuando se hizo esta entrega."
+      },
+      "read_only": "Tu plan ya no incluye Originalidad. Los informes existentes siguen disponibles, pero no puedes volver a comprobar ni registrar una revisión.",
+      "empty": {
+        "title": "Aún no hay informe",
+        "description": "No se ha comprobado la similitud de esta entrega."
+      },
+      "submission_heading": "Texto entregado",
+      "submission_hint": "Selecciona un resaltado para ver dónde coincide",
+      "document_answer": "Respuesta {number}",
+      "document_file": "Archivo {number}",
+      "no_text": "No se extrajo texto de esta entrega.",
+      "excluded_legend": "El texto en gris queda fuera de la puntuación: citas, bibliografía o texto proporcionado por el profesor.",
+      "words": "{count, plural, one {# palabra} other {# palabras}}",
+      "match_type": {
+        "identical": "Idéntico",
+        "minor": "Cambios menores",
+        "paraphrase": "Parafraseado"
+      },
+      "source": {
+        "heading": "Fuente coincidente",
+        "select": "Selecciona una fuente para compararla en paralelo.",
+        "removed": "Esta fuente se eliminó después de la comprobación.",
+        "removed_title": "Fuente eliminada",
+        "locked_title": "No puedes abrir esta fuente",
+        "locked_description": "Coincidió con una entrega de {course}, que tú no calificas. Un administrador de la organización puede abrirla.",
+        "load_failed": "No se pudo cargar esta fuente. Inténtalo más tarde.",
+        "other_submission": "Otra entrega",
+        "web": "Página web",
+        "subtitle": "{place} · entregado el {date}",
+        "text_label": "Texto de la fuente coincidente"
+      },
+      "sources": {
+        "heading": "Fuentes",
+        "exclude": "Excluir esta fuente de la puntuación",
+        "include": "Volver a contar esta fuente",
+        "excluded": "Excluida",
+        "empty": "No se encontraron fuentes coincidentes."
+      },
+      "filters": {
+        "heading": "Filtros",
+        "include_quotes": "Contar las citas",
+        "include_bibliography": "Contar la bibliografía",
+        "min_words": "Ignorar pasajes de menos de",
+        "min_words_off": "Mostrar todos los pasajes",
+        "min_words_option": "{count} palabras",
+        "excluded_sources": "{count, plural, one {# fuente excluida} other {# fuentes excluidas}}",
+        "reset": "Restablecer filtros"
+      },
+      "categories": {
+        "heading": "Categorías de coincidencia",
+        "empty": "No hay pasajes coincidentes.",
+        "not_cited_or_quoted": "Sin cita ni comillas",
+        "missing_quotation_marks": "Faltan comillas",
+        "missing_citation": "Falta la cita",
+        "cited_and_quoted": "Citado y entre comillas"
+      },
+      "flags": {
+        "heading": "Alertas",
+        "note": "Las alertas señalan caracteres inusuales. No cambian la puntuación.",
+        "none": "No se encontraron caracteres inusuales.",
+        "show_in_text": "Mostrar en el texto",
+        "hiddenCharacters": {
+          "title": "Caracteres ocultos",
+          "description": "Caracteres invisibles dentro de las palabras."
+        },
+        "homoglyphs": {
+          "title": "Caracteres sustituidos",
+          "description": "Letras de otro alfabeto que parecen letras latinas."
+        },
+        "spacing": {
+          "title": "Espaciado inusual",
+          "description": "Caracteres de espaciado que pueden dividir palabras."
+        }
+      }
+    },
+    "review": {
+      "heading": "Revisión",
+      "save": "Guardar revisión",
+      "note_label": "Nota privada",
+      "note_placeholder": "¿Qué has observado y cuáles son los próximos pasos?",
+      "note_helper": "Solo los profesores de este curso y los administradores de la organización ven esta nota.",
+      "reviewed_on": "Revisado el {date}",
+      "grade_note": "Una revisión nunca cambia la calificación.",
+      "status": {
+        "unreviewed": "Sin revisar",
+        "no_concern": "Sin problemas",
+        "needs_follow_up": "Requiere seguimiento",
+        "confirmed_concern": "Problema confirmado"
+      },
+      "hint": {
+        "no_concern": "La similitud es esperada o está correctamente atribuida.",
+        "needs_follow_up": "Habla con el estudiante antes de decidir.",
+        "confirmed_concern": "Has revisado las coincidencias y tienes una inquietud."
+      }
+    },
+    "student": {
+      "heading": "Comprobación de similitud",
+      "explainer": "Muestra qué parte de tu entrega coincide con otros trabajos. Tu profesor revisa cada resultado; una coincidencia no es un juicio.",
+      "show_details": "Mostrar detalles",
+      "hide_details": "Ocultar detalles",
+      "your_text": "Tu entrega",
+      "no_sources": "No hay fuentes coincidentes.",
+      "source": {
+        "same_course_submission": "Otra entrega de este curso",
+        "other_course_submission": "Una entrega de otro curso",
+        "web": "Una página web",
+        "removed": "Una fuente eliminada"
+      }
+    },
+    "snackbar": {
+      "settings_saved": "Configuración de Originalidad guardada",
+      "load_error": "No se pudo cargar Originalidad",
+      "upgrade_required": "Originalidad forma parte del plan Enterprise",
+      "recheck_queued": "Volviendo a comprobar",
+      "exercise_recheck_queued": "Todas las entregas de este ejercicio se volverán a comprobar",
+      "recheck_rate_limited": "Este ejercicio se comprobó hace menos de cinco minutos. Inténtalo de nuevo en breve.",
+      "check_in_progress": "Ya hay una comprobación de esta entrega en curso",
+      "disabled": "Originalidad está desactivada en tu organización",
+      "engine_not_configured": "Las comprobaciones no están configuradas en esta instancia",
+      "review_saved": "Revisión guardada",
+      "generic_error": "Algo salió mal. Inténtalo de nuevo."
+    }
   }
 }

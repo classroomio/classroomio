@@ -88,6 +88,9 @@ export { AIGeneratePopover } from './custom/ai-generate-popover';
 export { YoutubeLinkForm } from './custom/youtube-link-form';
 export { VimeoLinkForm } from './custom/vimeo-link-form';
 export { BackButton } from './custom/back-button';
+export * from './custom/similarity-score-chip';
+export * from './custom/match-highlighter';
+export * from './custom/source-list';
 export {
   CourseCard,
   CourseCardLegacy,
