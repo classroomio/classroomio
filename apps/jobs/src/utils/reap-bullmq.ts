@@ -10,7 +10,7 @@ export interface BullQueueHandle {
   getJob(jobId: string): Promise<BullJobHandle | undefined | null>;
 }
 
-const WAITING_STATES = new Set(['waiting', 'delayed', 'prioritized', 'waiting-children']);
+const WAITING_STATES = new Set(['waiting', 'delayed', 'prioritized']);
 
 async function isWaitingInQueue(queue: BullQueueHandle, bullJobId: string): Promise<boolean> {
   const bullJob = await queue.getJob(bullJobId);
@@ -22,7 +22,7 @@ async function isWaitingInQueue(queue: BullQueueHandle, bullJobId: string): Prom
 /**
  * Splits stale `media_job` rows into those that are still legitimately waiting
  * in BullMQ (queued behind worker limits, not crashed) and those that are stuck.
- * A lookup that throws counts as waiting, so an unreachable queue never causes
+ * A parent parked in `waiting-children` is not evidence of health: its active child may be hung, so only a step that has not started counts. A lookup that throws counts as waiting, so an unreachable queue never causes
  * work it could not inspect to be discarded.
  */
 export async function partitionStaleMediaJobs(

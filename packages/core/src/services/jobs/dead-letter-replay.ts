@@ -46,8 +46,11 @@ async function replayHlsEncode(row: TDeadLetterJob): Promise<string> {
   }
 
   const existing = await getQueue(QUEUE_NAMES.mediaHls).getJob(`hls-encode-${assetId}`);
-  if (existing && (await existing.isFailed())) {
-    await existing.remove();
+  if (existing) {
+    const state = await existing.getState();
+    if (state === 'failed' || state === 'completed') {
+      await existing.remove();
+    }
   }
 
   return enqueueHlsEncode(payload);

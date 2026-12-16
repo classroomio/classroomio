@@ -98,7 +98,7 @@ describe('replayDeadLetterJobService', () => {
 
   it('rebuilds an HLS encode from the asset when the row only stored the asset id, clearing a failed job first', async () => {
     const remove = vi.fn();
-    mocks.getJob.mockResolvedValue({ isFailed: async () => true, remove });
+    mocks.getJob.mockResolvedValue({ getState: async () => 'completed', remove });
     mocks.getAssetById.mockResolvedValue({ storageKey: `${ASSET_ID}/source.mp4` });
     mocks.getDeadLetterJobById.mockResolvedValue({
       id: ROW_ID,
@@ -117,6 +117,27 @@ describe('replayDeadLetterJobService', () => {
       storageKey: `${ASSET_ID}/source.mp4`,
       actorContext: { userId: null, organizationId: ORG_ID }
     });
+  });
+
+  it('keeps a live replacement encode job instead of removing it', async () => {
+    const remove = vi.fn();
+    mocks.getJob.mockResolvedValue({ getState: async () => 'waiting', remove });
+    mocks.getDeadLetterJobById.mockResolvedValue({
+      id: ROW_ID,
+      organizationId: ORG_ID,
+      queueName: 'media-hls',
+      jobName: 'hls-encode',
+      payload: {
+        assetId: ASSET_ID,
+        storageKey: `${ASSET_ID}/source.mp4`,
+        actorContext: { userId: null, organizationId: ORG_ID }
+      },
+      replayedAt: null
+    });
+
+    await replayDeadLetterJobService(ROW_ID);
+
+    expect(remove).not.toHaveBeenCalled();
   });
 
   it('rejects a row that was already replayed without enqueueing again', async () => {

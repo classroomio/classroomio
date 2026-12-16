@@ -36,7 +36,7 @@ describe('partitionStaleMediaJobs', () => {
     expect(stuck).toEqual([]);
   });
 
-  it.each(['delayed', 'prioritized', 'waiting-children'])('treats %s as still waiting', async (state) => {
+  it.each(['delayed', 'prioritized'])('treats %s as still waiting', async (state) => {
     const { queue } = queueOf({ 'bull-1': { state } });
 
     const { waiting } = await partitionStaleMediaJobs(
@@ -45,6 +45,24 @@ describe('partitionStaleMediaJobs', () => {
     );
 
     expect(waiting).toHaveLength(1);
+  });
+
+  it('reaps a row whose only unfinished steps are parents parked in waiting-children behind a hung child', async () => {
+    const { queue } = queueOf({
+      'bull-parent': { state: 'waiting-children' },
+      'bull-child': { state: 'active' }
+    });
+
+    const { waiting, stuck } = await partitionStaleMediaJobs(
+      [row('a', { 'transcribe-audio': 'bull-parent', 'probe-metadata': 'bull-child' })],
+      new Map([
+        ['transcribe-audio', queue],
+        ['probe-metadata', queue]
+      ])
+    );
+
+    expect(waiting).toEqual([]);
+    expect(stuck).toHaveLength(1);
   });
 
   it('reaps a row whose BullMQ job is gone, failed, or active but unresponsive', async () => {
