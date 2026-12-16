@@ -41,7 +41,18 @@
     if (!id || id === loadedExerciseId) return;
 
     loadedExerciseId = id;
-    void originalityApi.fetchOverview(courseId, id);
+    void loadOverview(id);
+  });
+
+  async function loadOverview(id: string) {
+    await originalityApi.fetchOverview(courseId, id);
+    if (id !== exerciseId) return;
+
+    void originalityApi.pollOverviewUntilSettled(courseId, id);
+  }
+
+  $effect(() => {
+    return () => originalityApi.stopOverviewPolling();
   });
 </script>
 

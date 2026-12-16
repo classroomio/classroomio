@@ -739,7 +739,8 @@
       "customize_lms_tab": "LMSのカスタマイズ",
       "emails_tab": "メール",
       "domains_tab": "ドメイン",
-      "teams_tab": "チーム"
+      "teams_tab": "チーム",
+      "originality_tab": "オリジナリティ"
     },
     "emails": {
       "page_title": "電子メールテンプレート",
@@ -9518,5 +9519,264 @@
     "remove": "削除",
     "play": "動画を再生",
     "untitled": "無題の動画"
+  },
+  "originality": {
+    "chip": {
+      "similarity": "類似度",
+      "pending": "チェック中",
+      "failed": "チェック失敗",
+      "skipped": "未チェック",
+      "flags": "フラグ"
+    },
+    "board": {
+      "open_report": "オリジナリティレポートを開く"
+    },
+    "summary": {
+      "heading": "オリジナリティ",
+      "sources": "{count, plural, other {一致したソース #件}}",
+      "open_report": "レポートを開く",
+      "not_checked": "この提出物はまだチェックされていません。"
+    },
+    "settings": {
+      "title": "オリジナリティ",
+      "subtitle": "記述式の提出物と組織内の他の課題との類似度をチェックします。結果は判断の参考であり、成績を変更することはありません。",
+      "upgrade": "オリジナリティチェックは Enterprise プランに含まれます。有効にするにはアップグレードしてください。",
+      "engine_missing_title": "このインスタンスではチェックが設定されていません",
+      "engine_missing_description": "設定は保存されましたが、このインストール環境でオリジナリティサービスが構成されるまでチェックは実行されません。",
+      "checks": {
+        "heading": "オリジナリティチェック",
+        "description": "テキストの回答とアップロードされた文書は、提出のたびに比較され、期限後にもう一度比較されます。",
+        "enabled": "提出物の類似度をチェックする",
+        "enabled_help": "組織全体でチェックを有効にします。演習ごとに除外できます。",
+        "default_on": "デフォルトで演習をチェックする",
+        "default_on_help": "組織のデフォルト設定のままの演習すべてに適用されます。オフの場合、教師が演習ごとにチェックを有効にします。"
+      },
+      "visibility": {
+        "heading": "学生に表示される内容",
+        "description": "教師は演習ごとに変更できます。",
+        "hidden": {
+          "title": "表示しない",
+          "description": "結果は教師にのみ表示されます。"
+        },
+        "score_only": {
+          "title": "類似度スコア",
+          "description": "学生には自分の割合が表示されます。"
+        },
+        "full_report": {
+          "title": "スコアとハイライト",
+          "description": "学生にはハイライトされた箇所と各ソースの種類が表示されます。他の学生の課題や名前は表示されません。"
+        }
+      },
+      "comparison": {
+        "heading": "比較ライブラリ",
+        "description": "各提出物の比較対象を選択します。組織をまたいで比較されることはありません。",
+        "scope": "比較対象",
+        "scope_option": {
+          "exercise_lineage": "同じ演習（コースの過去の開講分を含む）",
+          "org": "組織内のすべての演習"
+        },
+        "scope_help": "過去の開講分とは、同じ元のコースからコピーされたコースです。",
+        "index": "今後の比較のために提出物を保持する",
+        "index_help": "オフの場合、提出物はチェックされますがライブラリには追加されません。"
+      },
+      "matching": {
+        "heading": "一致判定",
+        "description": "新しいチェックのデフォルトです。教師はレポートを閲覧しながらこれらのフィルターを調整できます。",
+        "exclude_quotes": "引用箇所をスコアから除外する",
+        "exclude_bibliography": "参考文献をスコアから除外する",
+        "min_words": "一致箇所の最小語数",
+        "min_words_help": "これより短い箇所は無視されます。5〜200 の範囲です。"
+      },
+      "retention": {
+        "heading": "保持期間",
+        "description": "チェック済みのテキストは、この月数が経過すると比較ライブラリから削除されます。",
+        "months": "チェック済みテキストの保持期間（月）"
+      }
+    },
+    "exercise": {
+      "heading": "オリジナリティ",
+      "description": "この演習のテキスト回答とアップロードの類似度をチェックします。",
+      "enabled": "類似度チェック",
+      "use_org_default": "組織のデフォルトを使用",
+      "on": "オン",
+      "off": "オフ",
+      "status_on": "現在、この演習ではチェックが実行されます。",
+      "status_off": "現在、この演習ではチェックは実行されません。",
+      "org_settings_link": "組織の設定",
+      "visibility": "学生に表示される内容",
+      "index": "比較ライブラリ",
+      "index_keep": "今後の比較のために提出物を保持する",
+      "index_skip": "これらの提出物を保持しない",
+      "index_help": "保持しない提出物もチェックされます。",
+      "reference_text": "無視するテキスト",
+      "reference_text_help": "設問文、テンプレート、またはすべての学生が再利用することが想定されるテキストを貼り付けてください。これとの一致はカウントされません。",
+      "reference_text_placeholder": "一致としてカウントしないテキストを貼り付け"
+    },
+    "overview": {
+      "tab": "オリジナリティ",
+      "checked": "チェック済み",
+      "average": "平均類似度",
+      "high": "50% 以上",
+      "flagged": "フラグあり",
+      "distribution": "類似度の分布",
+      "recheck_all": "すべて再チェック",
+      "student": "学生",
+      "submitted": "提出日",
+      "similarity": "類似度",
+      "review": "レビュー",
+      "open": "レポートを開く",
+      "not_checked": "未チェック",
+      "disabled": "この演習ではチェックがオフのため、新しい提出物はチェックされません。",
+      "locked_title": "組織でオリジナリティが有効になっていません",
+      "locked_description": "オリジナリティを使うと、すべての記述式の提出物がクラスメートの課題やコースの過去の開講分と比較されます。"
+    },
+    "report": {
+      "title": "オリジナリティレポート",
+      "subtitle": "この提出物と組織内の他の課題との類似度",
+      "subtitle_with_student": "{student} さんの提出物と組織内の他の課題との類似度",
+      "back": "戻る",
+      "position": "{current} / {total}",
+      "previous": "前の提出物",
+      "next": "次の提出物",
+      "similarity": "類似度",
+      "score_hint": "他のソースと一致するテキストの割合",
+      "filtered_score": "フィルター適用後の値です。レポートのスコアは {score} です。",
+      "sources_count": "{count, plural, other {#件のソース}}",
+      "flags_count": "{count, plural, other {#件のフラグ}}",
+      "checked_on": "{date} にチェック",
+      "recheck": "再チェック",
+      "run_check": "今すぐチェック",
+      "in_progress_title": "この提出物をチェックしています",
+      "in_progress_description": "通常、結果は1分以内に表示されます。このページは自動的に更新されます。",
+      "failed_title": "チェックを完了できませんでした",
+      "failed_description": "提出物に問題はありません。もう一度チェックしてください。",
+      "skipped_title": "この提出物はチェックされませんでした",
+      "skip_reason": {
+        "no_text": "この提出物にはチェックするテキストがありません。",
+        "not_entitled": "提出時、ご利用のプランではオリジナリティを利用できませんでした。",
+        "disabled": "提出時、この演習ではチェックがオフでした。",
+        "engine_not_configured": "提出時、このインスタンスではチェックが設定されていませんでした。"
+      },
+      "read_only": "ご利用のプランにはオリジナリティが含まれなくなりました。既存のレポートは閲覧できますが、再チェックやレビューの記録はできません。",
+      "empty": {
+        "title": "レポートはまだありません",
+        "description": "この提出物は類似度チェックされていません。"
+      },
+      "submission_heading": "提出されたテキスト",
+      "submission_hint": "ハイライトを選択すると一致箇所を確認できます",
+      "document_answer": "回答 {number}",
+      "document_file": "ファイル {number}",
+      "no_text": "この提出物からテキストを抽出できませんでした。",
+      "excluded_legend": "グレーのテキストはスコアから除外されています：引用、参考文献、または教師が指定したテキスト。",
+      "words": "{count, plural, other {#語}}",
+      "match_type": {
+        "identical": "完全一致",
+        "minor": "軽微な変更",
+        "paraphrase": "言い換え"
+      },
+      "source": {
+        "heading": "一致したソース",
+        "select": "ソースを選択して並べて比較します。",
+        "removed": "このソースはチェック後に削除されました。",
+        "removed_title": "削除されたソース",
+        "locked_title": "このソースは開けません",
+        "locked_description": "あなたが採点を担当していない {course} の提出物と一致しました。組織の管理者は開くことができます。",
+        "load_failed": "このソースを読み込めませんでした。後でもう一度お試しください。",
+        "other_submission": "他の提出物",
+        "web": "ウェブページ",
+        "subtitle": "{place} · {date} に提出",
+        "text_label": "一致したソースのテキスト"
+      },
+      "sources": {
+        "heading": "ソース",
+        "exclude": "このソースをスコアから除外",
+        "include": "このソースを再びカウント",
+        "excluded": "除外済み",
+        "empty": "一致するソースは見つかりませんでした。"
+      },
+      "filters": {
+        "heading": "フィルター",
+        "include_quotes": "引用箇所をカウント",
+        "include_bibliography": "参考文献をカウント",
+        "min_words": "次より短い箇所を無視",
+        "min_words_off": "すべての箇所を表示",
+        "min_words_option": "{count} 語",
+        "excluded_sources": "{count, plural, other {#件のソースを除外}}",
+        "reset": "フィルターをリセット"
+      },
+      "categories": {
+        "heading": "一致のカテゴリ",
+        "empty": "一致する箇所はありません。",
+        "not_cited_or_quoted": "出典・引用なし",
+        "missing_quotation_marks": "引用符なし",
+        "missing_citation": "出典なし",
+        "cited_and_quoted": "出典・引用あり"
+      },
+      "flags": {
+        "heading": "フラグ",
+        "note": "フラグは通常とは異なる文字を示します。スコアには影響しません。",
+        "none": "通常とは異なる文字は見つかりませんでした。",
+        "show_in_text": "テキスト内で表示",
+        "hiddenCharacters": {
+          "title": "隠し文字",
+          "description": "単語の中にある不可視文字。"
+        },
+        "homoglyphs": {
+          "title": "置き換えられた文字",
+          "description": "ラテン文字に見える別のアルファベットの文字。"
+        },
+        "spacing": {
+          "title": "通常とは異なる空白",
+          "description": "単語を分割する可能性がある空白文字。"
+        }
+      }
+    },
+    "review": {
+      "heading": "レビュー",
+      "save": "レビューを保存",
+      "note_label": "非公開メモ",
+      "note_placeholder": "気づいた点と次のステップは何ですか？",
+      "note_helper": "このメモは、このコースの教師と組織の管理者にのみ表示されます。",
+      "reviewed_on": "{date} にレビュー",
+      "grade_note": "レビューによって成績が変わることはありません。",
+      "status": {
+        "unreviewed": "未レビュー",
+        "no_concern": "懸念なし",
+        "needs_follow_up": "要フォローアップ",
+        "confirmed_concern": "懸念あり（確認済み）"
+      },
+      "hint": {
+        "no_concern": "類似は想定内か、適切に出典が示されています。",
+        "needs_follow_up": "判断する前に学生と話し合ってください。",
+        "confirmed_concern": "一致箇所を確認し、懸念があります。"
+      }
+    },
+    "student": {
+      "heading": "類似度チェック",
+      "explainer": "提出物のうち、他の課題と一致する部分の割合を示しています。すべての結果は教師が確認します。一致があっても、それ自体が評価を意味するわけではありません。",
+      "show_details": "詳細を表示",
+      "hide_details": "詳細を非表示",
+      "your_text": "あなたの提出物",
+      "no_sources": "一致するソースはありません。",
+      "source": {
+        "same_course_submission": "このコースの他の提出物",
+        "other_course_submission": "別のコースの提出物",
+        "web": "ウェブページ",
+        "removed": "削除されたソース"
+      }
+    },
+    "snackbar": {
+      "settings_saved": "オリジナリティの設定を保存しました",
+      "load_error": "オリジナリティを読み込めませんでした",
+      "upgrade_required": "オリジナリティは Enterprise プランに含まれます",
+      "recheck_queued": "再チェックしています",
+      "exercise_recheck_queued": "この演習のすべての提出物が再チェックされます",
+      "recheck_rate_limited": "この演習は5分以内にチェックされています。しばらくしてからもう一度お試しください。",
+      "check_in_progress": "この提出物のチェックはすでに実行中です",
+      "disabled": "組織でオリジナリティがオフになっています",
+      "engine_not_configured": "このインスタンスではチェックが設定されていません",
+      "review_saved": "レビューを保存しました",
+      "generic_error": "問題が発生しました。もう一度お試しください。"
+    }
   }
 }
