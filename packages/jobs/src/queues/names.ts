@@ -65,6 +65,7 @@ export const JOB_NAMES = {
     retentionCompact: 'retention-compact',
     lessonVersionRetention: 'lesson-version-retention',
     deadLetterCleanup: 'dead-letter-cleanup',
+    admitMediaJob: 'admit-media-job',
     mediaJobReap: 'media-job-reap',
     analyticsDailyRollup: 'analytics-daily-rollup',
     assetStorageCleanup: 'asset-storage-cleanup',

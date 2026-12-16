@@ -2568,6 +2568,11 @@
           "newsfeed": "ニュースフィード",
           "grading": "採点"
         },
+        "catalog": {
+          "title": "価格の表示",
+          "hide_free_price": "無料コースの価格を非表示にする",
+          "hide_free_price_description": "無料のコースとラーニングパスは、カタログと各ページに価格を表示しません。登録ボタンは表示されたままです。"
+        },
         "apps": {
           "title": "アプリ",
           "live_comment": "ライブコメント"
@@ -3632,6 +3637,8 @@
               "more": "さらなるアクション",
               "change": "HTMLを置き換える",
               "download": "HTMLをダウンロード",
+              "immediate_interaction": "すぐに操作できるようにする",
+              "immediate_interaction_hint": "受講者は先にインタラクションを選択しなくても、すぐにページ内でクリック、入力、スクロールができます。ページの上でスクロールすると、レッスンではなくページがスクロールします。",
               "resize_width": "ドラッグして幅を変更します",
               "resize_height": "ドラッグして高さを変更します",
               "edit_with_ai": "AIで編集する",

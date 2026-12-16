@@ -14,7 +14,7 @@
 <iframe
   {src}
   {title}
-  sandbox="allow-scripts allow-modals allow-popups"
+  sandbox="allow-scripts allow-modals allow-popups allow-popups-to-escape-sandbox"
   referrerpolicy="no-referrer"
   loading="lazy"
   tabindex={interactive ? 0 : -1}

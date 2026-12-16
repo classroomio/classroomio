@@ -210,7 +210,7 @@ export interface OrgLandingPageLabels {
   browseCoursesLabel?: string;
   /** Per-card CTA on a course card. Default: "Enroll" (Bold defaults to "Details"). */
   enrollLabel?: string;
-  /** Displayed in place of the price when cost is 0. Default: "Free". */
+  /** Displayed in place of the price when cost is 0. Default: "Free". An empty string hides the price of free items. */
   freeLabel?: string;
   /** Tag/badge prefix for a featured course (editorial hero, vibrant featured panel). Default: "Featured". */
   featuredLabel?: string;
@@ -425,6 +425,7 @@ export interface CourseLandingPageLabels {
   reviewsHeading?: string;
   reviewsAverageLabel?: (count: number) => string;
   pricingEyebrow?: string;
+  /** Shown as the amount for a free course. An empty string leaves the amount out of the enrol box. */
   freeLabel?: string;
   pricingRewardLabel?: string;
   chipsSkillsEyebrow?: string;
@@ -552,6 +553,7 @@ export interface LearningPathLandingPageLabels {
   ratingLabel?: (rating: number) => string;
   courseCountLabel?: (count: number) => string;
   enrolledLabel?: (count: number) => string;
+  /** Shown as the amount for a free path. An empty string leaves the amount out and the enrol button without a price. */
   enrollFreeLabel?: string;
   enrollLabel?: (cost: number, currency: string) => string;
   viewAllLabel?: string;

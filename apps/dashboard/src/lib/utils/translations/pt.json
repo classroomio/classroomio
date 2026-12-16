@@ -2934,6 +2934,8 @@
               "more": "Mais ações",
               "change": "Substituir HTML",
               "download": "Baixar HTML",
+              "immediate_interaction": "Ativar interação imediata",
+              "immediate_interaction_hint": "Os alunos podem clicar, digitar e rolar a página imediatamente, sem selecionar Interagir primeiro. Rolar sobre a página rola a página em vez da lição.",
               "resize_width": "Arraste para redimensionar a largura",
               "resize_height": "Arraste para redimensionar a altura",
               "edit_with_ai": "Editar com IA",
@@ -4257,6 +4259,11 @@
         "disabled": "Desativado",
         "enabled": "Habilitado",
         "save": "Salvar alterações",
+        "catalog": {
+          "title": "Exibição de preços",
+          "hide_free_price": "Ocultar o preço em cursos gratuitos",
+          "hide_free_price_description": "Cursos e trilhas de aprendizagem gratuitos não mostram preço no seu catálogo nem nas suas páginas. O botão de inscrição continua visível."
+        },
         "apps": {
           "title": "Aplicativos",
           "live_comment": "Comentários ao vivo"

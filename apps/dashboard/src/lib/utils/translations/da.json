@@ -2934,6 +2934,8 @@
               "more": "Flere handlinger",
               "change": "Erstat HTML",
               "download": "Download HTML",
+              "immediate_interaction": "Aktivér øjeblikkelig interaktion",
+              "immediate_interaction_hint": "Eleverne kan klikke, skrive og rulle på siden med det samme uden først at vælge Interager. Når man ruller over siden, ruller siden i stedet for lektionen.",
               "resize_width": "Træk for at ændre bredden",
               "resize_height": "Træk for at ændre højden",
               "edit_with_ai": "Redigér med AI",
@@ -4257,6 +4259,11 @@
         "disabled": "Deaktiveret",
         "enabled": "Aktiveret",
         "save": "Gem ændringer",
+        "catalog": {
+          "title": "Prisvisning",
+          "hide_free_price": "Skjul prisen på gratis kurser",
+          "hide_free_price_description": "Gratis kurser og læringsforløb viser ingen pris i dit katalog og på deres sider. Tilmeldingsknappen forbliver."
+        },
         "apps": {
           "title": "Apps",
           "live_comment": "Live kommentarer"

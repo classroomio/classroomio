@@ -32,7 +32,7 @@ When a request fails, the API returns an HTTP error status and a JSON body that 
 | `404`         | The resource doesn't exist, or belongs to another organization                                                                                               |
 | `409`         | The request conflicts with the resource's current state                                                                                                      |
 | `413`         | The declared upload size is over the limit                                                                                                                   |
-| `429`         | Too many requests. See [Rate limits](/api/rate-limits)                                                                                                       |
+| `429`         | Too many requests (see [Rate limits](/api/rate-limits)), or a per-organization concurrency cap such as `ORG_MEDIA_JOB_LIMIT_REACHED` — not a rate limit, so wait rather than retry faster |
 | `500`         | Something went wrong on our side                                                                                                                             |
 | `503`         | A safety check, such as a rate limit, couldn't run. A fail-closed analytics, reminder, email-template test, or course-invite request is refused; retry later. Also returned when a learning path member add of more than 50 can't be queued in time |
 
@@ -161,6 +161,12 @@ Status `409`, with `code` `STAFF_CANNOT_ENROLL`, from `POST /courses/{courseId}/
 ### Rate limit unavailable
 
 Status `503` with `code` `RATE_LIMIT_UNAVAILABLE`. The Academy analytics query, analytics snapshot, overdue-goal reminder, email-template test-email, and course-invite limiters are fail-closed: when Redis cannot be reached to check the budget, the request is refused instead of going through. Retry once Redis is reachable again. See [Fail-closed limits](/api/rate-limits#fail-closed-limits).
+
+### Media job already in progress
+
+Status `429`, with `code` `ORG_MEDIA_JOB_LIMIT_REACHED`, from thumbnail regeneration and lesson video attach when your organization already has a media job (video processing, thumbnail generation, or transcription) in progress. Each organization may run one media job at a time, whatever asset it is for.
+
+**Fix:** Wait for the active media job to finish, then call the endpoint again. This is a concurrency cap, not a rate limit: retrying faster will not help.
 
 ### Student seat limit reached
 
