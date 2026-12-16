@@ -2926,6 +2926,8 @@
               "more": "Thao tác khác",
               "change": "Thay HTML",
               "download": "Tải xuống HTML",
+              "immediate_interaction": "Bật tương tác ngay lập tức",
+              "immediate_interaction_hint": "Học viên có thể nhấp, nhập và cuộn trong trang ngay lập tức mà không cần chọn Tương tác trước. Khi cuộn trên trang, trang sẽ cuộn thay vì bài học.",
               "resize_width": "Kéo để đổi chiều rộng",
               "resize_height": "Kéo để đổi chiều cao",
               "edit_with_ai": "Chỉnh sửa bằng AI",

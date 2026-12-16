@@ -20,7 +20,8 @@ export type THtmlPage = z.infer<typeof ZHtmlPage>;
 
 export const ZHtmlBlockData = ZHtmlPage.extend({
   width: z.number().int().min(HTML_BLOCK_MIN_WIDTH).max(HTML_BLOCK_MAX_WIDTH).optional(),
-  height: z.number().int().min(HTML_BLOCK_MIN_HEIGHT).max(HTML_BLOCK_MAX_HEIGHT).optional()
+  height: z.number().int().min(HTML_BLOCK_MIN_HEIGHT).max(HTML_BLOCK_MAX_HEIGHT).optional(),
+  immediateInteraction: z.boolean().optional()
 });
 export type THtmlBlockData = z.infer<typeof ZHtmlBlockData>;
 

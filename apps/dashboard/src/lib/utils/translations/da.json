@@ -2926,6 +2926,8 @@
               "more": "Flere handlinger",
               "change": "Erstat HTML",
               "download": "Download HTML",
+              "immediate_interaction": "Aktivér øjeblikkelig interaktion",
+              "immediate_interaction_hint": "Eleverne kan klikke, skrive og rulle på siden med det samme uden først at vælge Interager. Når man ruller over siden, ruller siden i stedet for lektionen.",
               "resize_width": "Træk for at ændre bredden",
               "resize_height": "Træk for at ændre højden",
               "edit_with_ai": "Redigér med AI",

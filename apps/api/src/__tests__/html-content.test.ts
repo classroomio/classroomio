@@ -9,7 +9,9 @@ import {
   signHtmlContentUrl,
   verifyHtmlContentSignature
 } from '@cio/core/utils/html-content';
+import { API_SERVER_URL } from '@api/constants';
 import { htmlContentRouter } from '@api/routes/usercontent/html';
+import { resolveEmbedBaseUrl } from '@api/utils/widget-embed';
 
 const ASSET_ID = '7f3c6c2e-3a7b-4d5e-9f10-1a2b3c4d5e6f';
 const OTHER_ASSET_ID = '0b6f3f8e-5a2d-4c1e-8f7a-9d8c7b6a5f4e';
@@ -71,8 +73,27 @@ describe('html content urls', () => {
     expect(response.headers.get('x-content-type-options')).toBe('nosniff');
     expect(policy).toContain('sandbox allow-scripts allow-modals allow-popups');
     expect(policy).not.toContain('allow-same-origin');
-    expect(policy).toContain("connect-src 'none'");
+    expect(policy).toContain("default-src 'none'");
     expect(policy).toContain("form-action 'none'");
+  });
+
+  it('allows only ClassroomIO hosts to serve external scripts and data', async () => {
+    const url = signHtmlContentUrl(ASSET_ID)!;
+    const response = await htmlContentRouter.request(pathOf(url), { headers: { host: 'content.example.com' } });
+    const directives = (response.headers.get('content-security-policy') ?? '').split('; ');
+
+    expect(directives).toContain(
+      `script-src 'unsafe-inline' 'unsafe-eval' https://*.classroomio.com ${resolveEmbedBaseUrl()}/`
+    );
+    expect(directives).toContain(`connect-src https://*.classroomio.com ${API_SERVER_URL}/widgets/`);
+    expect(directives).toContain("style-src 'unsafe-inline' https://fonts.googleapis.com/");
+  });
+
+  it('opens links from the page outside the sandbox so course pages keep their login', async () => {
+    const url = signHtmlContentUrl(ASSET_ID)!;
+    const response = await htmlContentRouter.request(pathOf(url), { headers: { host: 'content.example.com' } });
+
+    expect(response.headers.get('content-security-policy')).toContain('allow-popups-to-escape-sandbox');
   });
 
   it('refuses a tampered signature and any host other than the content origin', async () => {
