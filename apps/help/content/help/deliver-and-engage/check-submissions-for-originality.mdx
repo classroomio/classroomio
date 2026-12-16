@@ -1,6 +1,6 @@
 ---
 title: Check submissions for originality
-description: Turn on similarity checks, read an Originality report and record your review of a submission.
+description: Turn on similarity checks, read an Originality report with reworded passages, web sources and writing-process evidence, and record your review.
 last_reviewed: '2026-12-16'
 ---
 
@@ -21,28 +21,59 @@ Originality compares each written submission with other work in your organizatio
 2. Turn on **Check submissions for similarity**. Turn on **Check exercises by default** to check every exercise left on **Use organization default**, including existing ones; when it is off, teachers turn checks on for each exercise.
 3. Under **What students see**, choose **Nothing**, **Similarity score** or **Score and highlights**. Students only ever see their own submission. With **Score and highlights** they see the type of each source, never another student's work or name.
 4. Under **Comparison library**, choose what each submission is compared with: **The same exercise, including earlier runs of the course** or **Every exercise in your organization**. Earlier runs are courses copied from the same original course.
-5. Review **Matching** and **Retention**, then select **Save changes**.
+5. Under **Matching**, **Find reworded and translated passages** is on by default. It also reports reworded passages, including passages translated from another language. They get their own **Reworded** percentage and never add to the similarity score.
+6. Under **Web sources** and **Writing-process evidence**, turn on the switches you want; see the next sections.
+7. Review **Retention**, then select **Save changes**.
 
 Submissions are checked after they are sent and again after the exercise's due date, if it has one, so early submissions are compared with later ones too.
 
 ![Originality settings with checks turned on](./images/check-submissions-for-originality/settings.webp)
 
+### Compare with web pages
+
+Under **Web sources**, turn on **Compare with web pages** to compare submissions with public web pages as well as with work in your organization. Each check uses up to 8 web searches, billed in [AI credits](/account-team-security/view-and-manage-ai-credits). When your organization doesn't have enough credits for a check, the check still runs, without web pages, and its report says **Web search skipped: not enough AI credits**. Web pages are not stored; a report links to the page instead.
+
+### Allow writing-process evidence
+
+Under **Writing-process evidence**, turn on **Allow exercises to record the writing process**. This does not record anything by itself: teachers turn it on for each exercise. When an exercise records the writing process, ClassroomIO keeps a summary of how each essay answer was written (typed, pasted and deleted characters, active writing time, writing sessions, how often the student left the page) and where pastes landed in the answer. It never records keystrokes, and pasted text is used only to find the paste in the submitted answer, then discarded.
+
 ## Adjust checks for one exercise
 
-Open the exercise and select **Settings**. Under **Originality**, set **Similarity checks** to **Use organization default**, **On** or **Off**, and choose what students see and whether these submissions join the comparison library. Paste the prompt or a template into **Text to ignore** so text every student is expected to reuse does not count as a match. Select **Save settings** to apply the changes.
+Open the exercise and select **Settings**. Under **Originality**, set **Similarity checks** to **Use organization default**, **On** or **Off**, and choose what students see and whether these submissions join the comparison library. Paste the prompt or a template into **Text to ignore** so text every student is expected to reuse does not count as a match.
+
+- **Compare with web pages** is on when your organization compares with web pages. Turn it off to skip web searches for this exercise. It can't be turned on when web sources are off for the organization.
+- **Record the writing process** is off by default. Turn it on to record how students write essay answers in this exercise. It is available only when the organization allows writing-process evidence.
+
+Select **Save settings** to apply the changes.
 
 ## Read a report
 
 On the **Submissions** board, each checked submission shows its similarity below the exercise title. Select it to open the **Originality report**. The grading view also shows a summary with **Open report**.
 
-- **Sources** lists every matching source with its share of the submission. Select a source to show its text beside the submission, or leave it out of the score.
+- **Reworded** appears next to **Similarity** when the check looked for reworded passages. It is the share of the submission that matches only as reworded passages, including passages translated from another language, and it is never added to the similarity score.
+- **Sources** lists every matching source with its share of the submission and how it matches: **Identical**, **Minor changes** or **Reworded**. A passage matched across languages also shows the languages, for example **Translated · ES → EN**. Select a source to show its text beside the submission, or leave it out of the score.
+- A web page source shows the page title and site. Select it to see a link to the page, or use the link icon in the list; pages open in a new tab. When web search could not run, a note above the report says so, for example **Web search skipped: not enough AI credits**.
 - **Filters** recompute the score while you read: count or ignore quoted passages and bibliographies, or ignore passages shorter than a number of words.
 - **Match categories** separate passages that are cited and quoted from ones missing a citation or quotation marks.
 - **Flags** point to unusual characters, such as hidden characters inside words or letters from another alphabet that look like Latin letters. Turn on the switch beside a flag to mark those characters in the text. Flags do not change the score.
 
 Select **Check again** to queue a new check, for example after changing the exercise's settings.
 
-To compare every submission of an exercise, open the exercise, select **Submissions**, then the **Originality** tab. It shows the average similarity, the distribution of scores and each student's review status. Select **Check all again** to queue a new check of every submission; the tab updates as the checks finish.
+### Writing process
+
+When the exercise recorded the writing process, **Writing process** appears below the report for the selected answer. It starts with a plain summary, such as "62% of the final text arrived in 3 pastes; the largest was 1,240 characters, 4 minutes before submitting." A chart shows the answer's length over time with each paste marked, followed by the active writing time, the time from first edit to submission, writing sessions, typed, pasted and deleted characters, revision bursts and how often the student left the page.
+
+Pasted text that is still in the answer is underlined, and pasted text that overlaps a matched passage has its own underline. **Show pastes in the text** is on by default; turn it off to hide the underlines. These facts describe how the text was entered, not who wrote it: read them together with the matches and talk to the student before drawing conclusions.
+
+## Compare all submissions of an exercise
+
+To compare every submission of an exercise, open the exercise, select **Submissions**, then the **Originality** tab. It shows the average similarity, the distribution of scores and each student's similarity, reworded share and review status. Select **Check all again** to queue a new check of every submission; the tab updates as the checks finish.
+
+**Shared passages between students** groups submissions that share matched passages with each other, including reworded ones. Each group shows its number of students and shared words, and a small graph where a thicker line means more shared words. Beside the graph, each student shows their similarity, their reworded share when there is one, and their review status once reviewed. Select a student to highlight them in the graph, or the arrow beside them to open their report.
+
+## What students see
+
+When an exercise records the writing process, students see a notice above the questions before they start writing: **This exercise records how you write**. It explains what their teacher sees and that keystrokes and pasted text are not stored. Students never see the writing-process summary. What they see of the similarity check follows **What students see**.
 
 ## Record your review
 

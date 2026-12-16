@@ -2,6 +2,7 @@
   import EyeIcon from '@lucide/svelte/icons/eye';
   import EyeOffIcon from '@lucide/svelte/icons/eye-off';
   import LockIcon from '@lucide/svelte/icons/lock';
+  import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
   import { cn } from '../../tools';
   import { formatSimilarityPercent } from '../similarity-score-chip/similarity-band';
   import { getHighlightTone } from '../match-highlighter/tones';
@@ -21,6 +22,18 @@
   let { sources, activeKey = null, labels, onSelect, onToggleExclude, class: className, testId }: Props = $props();
 
   const sortedSources = $derived(sortSourcesByShare(sources));
+
+  function getExternalHref(href: string | null | undefined): string | null {
+    if (!href) return null;
+
+    try {
+      const url = new URL(href);
+
+      return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
+    } catch {
+      return null;
+    }
+  }
 </script>
 
 {#if sortedSources.length === 0}
@@ -32,6 +45,7 @@
     {#each sortedSources as source, index (source.key)}
       {@const tone = getHighlightTone(source.tone)}
       {@const isActive = source.key === activeKey}
+      {@const externalHref = getExternalHref(source.href)}
       <li
         class={cn(
           'ui:group ui:relative ui:flex ui:items-stretch ui:rounded-lg ui:border ui:transition-colors',
@@ -73,6 +87,13 @@
                   {labels.matchTypes[source.matchType]}
                 </span>
               {/if}
+              {#if source.note}
+                <span
+                  class="ui:rounded ui:bg-indigo-50 ui:px-1.5 ui:py-px ui:text-indigo-800 ui:dark:bg-indigo-950 ui:dark:text-indigo-200"
+                >
+                  {source.note}
+                </span>
+              {/if}
               <span>{labels.words(source.matchedWords)}</span>
               {#if source.excluded}
                 <span class="ui:font-medium">{labels.excluded}</span>
@@ -83,6 +104,18 @@
             {formatSimilarityPercent(source.percent)}
           </span>
         </button>
+        {#if externalHref}
+          <a
+            href={externalHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="ui:text-muted-foreground ui:hover:text-foreground ui:focus-visible:ring-ring ui:flex ui:w-9 ui:shrink-0 ui:items-center ui:justify-center ui:border-l ui:focus-visible:ring-2 ui:focus-visible:outline-none"
+            title={labels.openLink}
+            aria-label={labels.openLink}
+          >
+            <ExternalLinkIcon class="ui:size-4" />
+          </a>
+        {/if}
         {#if onToggleExclude}
           <button
             type="button"

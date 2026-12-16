@@ -92,6 +92,13 @@ export function isSpanCounted(span: OriginalitySpanInput, sourceKey: string, fil
   return span.words >= filters.minWords;
 }
 
+/**
+ * Whether a passage counts toward similarity. Reworded passages are reported on their own and never add to it.
+ */
+export function isSimilaritySpan(span: Pick<OriginalitySpanInput, 'type'>): boolean {
+  return span.type !== 'paraphrase';
+}
+
 export function getMatchCategory(span: Pick<OriginalitySpanInput, 'quoted' | 'cited'>): MatchCategory {
   if (span.quoted && span.cited) return 'cited_and_quoted';
   if (span.quoted) return 'missing_citation';
@@ -147,13 +154,15 @@ function roundPercent(value: number): number {
 
 export type FilteredScore = {
   overallPercent: number;
+  paraphrasePercent: number;
   percentBySource: Record<string, number>;
   wordsBySource: Record<string, number>;
 };
 
 /**
  * Recomputes the overall and per-source similarity from the stored passages under `filters`. Overlapping
- * passages from different sources count once toward the overall score.
+ * passages from different sources count once toward the overall score. Reworded passages count toward
+ * `paraphrasePercent` only, and only where no identical or near-identical passage already covers them.
  */
 export function computeFilteredScore(
   documents: OriginalityDocumentInput[],
@@ -165,26 +174,41 @@ export function computeFilteredScore(
   const percentBySource: Record<string, number> = {};
   const wordsBySource: Record<string, number> = {};
   const coveredByDocument = new Map<string, Array<[number, number]>>();
+  const rewordedByDocument = new Map<string, Array<[number, number]>>();
 
   for (const match of matches) {
     const text = textById.get(match.documentId) ?? '';
-    const ranges = match.spans
-      .filter((span) => isSpanCounted(span, match.id, filters))
+    const countedSpans = match.spans.filter((span) => isSpanCounted(span, match.id, filters));
+    const ranges = countedSpans.map((span): [number, number] => [span.start, span.end]);
+    const similarityRanges = countedSpans
+      .filter((span) => isSimilaritySpan(span))
+      .map((span): [number, number] => [span.start, span.end]);
+    const rewordedRanges = countedSpans
+      .filter((span) => !isSimilaritySpan(span))
       .map((span): [number, number] => [span.start, span.end]);
     const words = countWordsInRanges(text, ranges);
 
     wordsBySource[match.id] = words;
     percentBySource[match.id] = totalWords === 0 ? 0 : roundPercent((words / totalWords) * 100);
-    coveredByDocument.set(match.documentId, [...(coveredByDocument.get(match.documentId) ?? []), ...ranges]);
+    coveredByDocument.set(match.documentId, [...(coveredByDocument.get(match.documentId) ?? []), ...similarityRanges]);
+    rewordedByDocument.set(match.documentId, [...(rewordedByDocument.get(match.documentId) ?? []), ...rewordedRanges]);
   }
 
   const coveredWords = documents.reduce(
     (sum, document) => sum + countWordsInRanges(document.text, coveredByDocument.get(document.id) ?? []),
     0
   );
+  const rewordedWords = documents.reduce((sum, document) => {
+    const covered = coveredByDocument.get(document.id) ?? [];
+    const reworded = rewordedByDocument.get(document.id) ?? [];
+    const allWords = countWordsInRanges(document.text, [...covered, ...reworded]);
+
+    return sum + allWords - countWordsInRanges(document.text, covered);
+  }, 0);
 
   return {
     overallPercent: totalWords === 0 ? 0 : roundPercent((coveredWords / totalWords) * 100),
+    paraphrasePercent: totalWords === 0 ? 0 : roundPercent((rewordedWords / totalWords) * 100),
     percentBySource,
     wordsBySource
   };
@@ -294,4 +318,54 @@ export function sumFlagCounts(flags: FlagsInput | null | undefined): Record<Flag
     homoglyphs: flags?.homoglyphs.count ?? 0,
     spacing: flags?.spacing.count ?? 0
   };
+}
+
+export type MatchLanguages = { source: string; target: string };
+
+/**
+ * Source and checked-text languages of a passage matched across languages, as upper-case codes, or null
+ * when both texts are in the same language.
+ */
+export function getMatchLanguages(
+  match: { crossLanguage: boolean; sourceLanguage: string | null },
+  documentLanguage: string | null
+): MatchLanguages | null {
+  if (!match.crossLanguage) return null;
+
+  const unknown = '?';
+  const source = match.sourceLanguage?.trim().toUpperCase() || unknown;
+  const target = documentLanguage?.trim().toUpperCase() || unknown;
+
+  return { source, target };
+}
+
+/**
+ * The URL of a matched web page when it is a plain http or https address, otherwise null.
+ */
+export function getSafeWebUrl(url: string | null | undefined): URL | null {
+  if (!url) return null;
+
+  try {
+    const parsedUrl = new URL(url);
+    if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') return null;
+
+    return parsedUrl;
+  } catch {
+    return null;
+  }
+}
+
+export function getWebHost(url: URL): string {
+  return url.hostname.replace(/^www\./, '');
+}
+
+export const WEB_STATUS_NOTES = ['unavailable', 'error', 'insufficient_credits'] as const;
+export type WebStatusNote = (typeof WEB_STATUS_NOTES)[number];
+
+/**
+ * The web search outcome worth telling the grader about: skipped or failed searches. Null when web search
+ * ran, was off, or was not requested.
+ */
+export function getWebStatusNote(webStatus: string | null | undefined): WebStatusNote | null {
+  return WEB_STATUS_NOTES.find((status) => status === webStatus) ?? null;
 }

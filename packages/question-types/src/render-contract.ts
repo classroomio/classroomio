@@ -2,6 +2,7 @@ import type {
   ExerciseQuestionFileUploader,
   ExerciseQuestionImageUploader,
   ExerciseQuestionVideoRecordingUploader,
+  ExerciseQuestionWritingRecorder,
   ExerciseQuestionLabelKey,
   ExerciseQuestionLabels,
   ExerciseQuestionModel,
@@ -23,6 +24,7 @@ export interface ExerciseQuestionRenderContract {
   onImageUpload?: ExerciseQuestionImageUploader;
   onFileUpload?: ExerciseQuestionFileUploader;
   onVideoRecordingUpload?: ExerciseQuestionVideoRecordingUploader;
+  writingRecorder?: ExerciseQuestionWritingRecorder;
 }
 
 export interface ExerciseQuestionListRenderContract {

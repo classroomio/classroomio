@@ -34,6 +34,22 @@
 
 <Story name="Default" />
 
+<Story name="Pasted passages">
+  {#snippet template()}
+    <MatchHighlighter
+      class="max-w-xl"
+      text={TEXT}
+      highlights={HIGHLIGHTS}
+      markers={[
+        { start: 0, end: 89, variant: 'paste_match' },
+        { start: 167, end: 227, variant: 'paste' }
+      ]}
+      idPrefix="story-pastes"
+      label="Submitted text"
+    />
+  {/snippet}
+</Story>
+
 <Story name="Interactive">
   {#snippet template()}
     <MatchHighlighter

@@ -9519,7 +9519,8 @@
       "heading": "Özgünlük",
       "sources": "{count, plural, one {# eşleşen kaynak} other {# eşleşen kaynak}}",
       "open_report": "Raporu aç",
-      "not_checked": "Bu gönderim henüz kontrol edilmedi."
+      "not_checked": "Bu gönderim henüz kontrol edilmedi.",
+      "reworded": "Başka sözcüklerle ifade {percent}"
     },
     "settings": {
       "title": "Özgünlük",
@@ -9569,12 +9570,26 @@
         "exclude_quotes": "Alıntılanan bölümleri orana katma",
         "exclude_bibliography": "Kaynakçaları orana katma",
         "min_words": "En kısa eşleşen bölüm (kelime)",
-        "min_words_help": "Daha kısa bölümler yok sayılır. 5 ile 200 arasında."
+        "min_words_help": "Daha kısa bölümler yok sayılır. 5 ile 200 arasında.",
+        "paraphrase": "Başka sözcüklerle ifade edilmiş ve çevrilmiş bölümleri bul",
+        "paraphrase_help": "Başka sözcüklerle ifade edilmiş bölümleri de bildirir; başka bir dilden çevrilenler dahil. Ayrı gösterilir ve benzerlik puanına asla eklenmez."
       },
       "retention": {
         "heading": "Saklama",
         "description": "Kontrol edilen metin bu kadar ay sonra karşılaştırma kitaplığından silinir.",
         "months": "Kontrol edilen metni saklama süresi (ay)"
+      },
+      "web": {
+        "heading": "Web kaynakları",
+        "description": "Gönderimleri kuruluşunuzdaki diğer çalışmaların yanı sıra herkese açık web sayfalarıyla da karşılaştırın.",
+        "enabled": "Web sayfalarıyla karşılaştır",
+        "enabled_help": "Her kontrol, yapay zekâ kredisiyle faturalanan en fazla 8 web araması kullanır. Kuruluşunuzun yeterli kredisi yoksa kontrol web sayfaları olmadan yapılır."
+      },
+      "writing_process": {
+        "heading": "Yazma süreci kanıtı",
+        "description": "Öğretmenlerin, öğrencilerin alıştırmalardaki uzun yanıtları nasıl yazdığını kaydetmesine izin verin.",
+        "enabled": "Alıştırmaların yazma sürecini kaydetmesine izin ver",
+        "enabled_help": "Öğretmenler bunu her alıştırma için açar. Öğrenciler yazmadan önce bir bildirim görür. Yalnızca bir özet ve yapıştırmaların konumu saklanır, tuş vuruşları asla saklanmaz."
       }
     },
     "exercise": {
@@ -9594,7 +9609,13 @@
       "index_help": "Saklanmayan gönderimler yine de kontrol edilir.",
       "reference_text": "Yok sayılacak metin",
       "reference_text_help": "Soru metnini, bir şablonu veya her öğrencinin kullanması beklenen herhangi bir metni yapıştırın. Bu metinle eşleşmeler sayılmaz.",
-      "reference_text_placeholder": "Eşleşme sayılmaması gereken metni yapıştırın"
+      "reference_text_placeholder": "Eşleşme sayılmaması gereken metni yapıştırın",
+      "web": "Web sayfalarıyla karşılaştır",
+      "web_help": "Her kontrol, yapay zekâ kredisiyle faturalanan en fazla 8 web araması kullanır.",
+      "web_org_off": "Web kaynakları kuruluşunuzda kapalı.",
+      "writing_process": "Yazma sürecini kaydet",
+      "writing_process_help": "Öğrenciler yazmadan önce bir bildirim görür. Değerlendirenler her uzun yanıtın nasıl yazıldığını ve yapıştırıldığını görür.",
+      "writing_process_org_off": "Kuruluşunuz yazma süreci kanıtına izin vermiyor."
     },
     "overview": {
       "tab": "Özgünlük",
@@ -9612,7 +9633,8 @@
       "not_checked": "Kontrol edilmedi",
       "disabled": "Bu alıştırma için kontroller kapalı, bu nedenle yeni gönderimler kontrol edilmiyor.",
       "locked_title": "Özgünlük kuruluşunuz için açık değil",
-      "locked_description": "Özgünlük ile her yazılı gönderim, sınıf arkadaşlarının çalışmaları ve kursun önceki dönemleriyle karşılaştırılır."
+      "locked_description": "Özgünlük ile her yazılı gönderim, sınıf arkadaşlarının çalışmaları ve kursun önceki dönemleriyle karşılaştırılır.",
+      "reworded": "Başka sözcüklerle ifade"
     },
     "report": {
       "title": "Özgünlük raporu",
@@ -9669,7 +9691,9 @@
         "other_submission": "Başka bir gönderim",
         "web": "Web sayfası",
         "subtitle": "{place} · gönderim tarihi {date}",
-        "text_label": "Eşleşen kaynak metni"
+        "text_label": "Eşleşen kaynak metni",
+        "web_open": "Sayfayı yeni sekmede aç",
+        "web_description": "Web sayfaları saklanmaz. Eşleşen bölümleri karşılaştırmak için sayfayı açın."
       },
       "sources": {
         "heading": "Kaynaklar",
@@ -9713,6 +9737,15 @@
           "title": "Alışılmadık boşluklar",
           "description": "Kelimeleri bölebilen boşluk karakterleri."
         }
+      },
+      "reworded": "Başka sözcüklerle ifade",
+      "reworded_hint": "Başka sözcüklerle ifade edilmiş bölümler; başka bir dilden çevrilenler dahil. Benzerliğe dahil değildir.",
+      "translated": "Çevrildi · {source} → {target}",
+      "web_searches": "{count, plural, one {# web araması} other {# web araması}}",
+      "web_status": {
+        "unavailable": "Web araması kullanılamadı, bu yüzden bu kontrol web sayfalarıyla karşılaştırma yapmadı.",
+        "error": "Web araması başarısız oldu, bu yüzden bu kontrol web sayfalarıyla karşılaştırma yapmadı.",
+        "insufficient_credits": "Web araması atlandı: yeterli yapay zekâ kredisi yok."
       }
     },
     "review": {
@@ -9761,6 +9794,60 @@
       "engine_not_configured": "Bu kurulumda kontroller yapılandırılmamış",
       "review_saved": "İnceleme kaydedildi",
       "generic_error": "Bir şeyler ters gitti. Lütfen tekrar deneyin."
+    },
+    "clusters": {
+      "heading": "Öğrenciler arasında ortak bölümler",
+      "description": "Birbirleriyle eşleşen bölümleri paylaşan gönderim grupları; başka sözcüklerle ifade edilenler dahil. Kalın çizgiler daha fazla ortak sözcük anlamına gelir.",
+      "refresh": "Yenile",
+      "empty": "Bu alıştırmada bölüm paylaşan öğrenci yok.",
+      "status": {
+        "not_entitled": "Ortak bölüm grupları Enterprise planının parçasıdır.",
+        "engine_not_configured": "Ortak bölüm grupları için bu kurulumda kontrollerin ayarlanmış olması gerekir.",
+        "engine_unavailable": "Ortak bölüm grupları şu anda yüklenemedi. Daha sonra tekrar deneyin."
+      },
+      "group_title": "Grup {number}",
+      "group_meta": "{count, plural, one {# öğrenci} other {# öğrenci}} · {words} ortak sözcük",
+      "graph_label": "Grup {number} içindeki öğrenciler ve paylaştıkları sözcükler",
+      "edge_hint": "Çizgilerdeki sayılar ortak sözcüklerdir",
+      "unknown_student": "Öğrenci",
+      "reworded_short": "{percent} başka sözcüklerle",
+      "open_report": "{student} raporunu aç"
+    },
+    "writing_process": {
+      "notice_title": "Bu alıştırma nasıl yazdığınızı kaydeder",
+      "notice_description": "Uzun yanıtlarda öğretmeniniz her yanıtın nasıl yazıldığına dair bir özet görür: yazma ve etkin süre, yapıştırmalar, uzunlukları ve yanıtınızdaki yerleri ve bu sayfadan kaç kez ayrıldığınız. Tuş vuruşlarınız kaydedilmez ve yapıştırılan metin saklanmaz.",
+      "heading": "Yazma süreci",
+      "description": "Öğrenci bu yanıtı yazarken kaydedildi. Bu bilgiler metnin nasıl girildiğini anlatır, kimin yazdığını değil.",
+      "sentence": {
+        "typed": "Son metnin tamamı yazıldı; yapıştırma kaydedilmedi.",
+        "pasted": "Son metnin %{percent} kadarı {count, plural, one {# yapıştırmayla} other {# yapıştırmayla}} geldi; en büyüğü {largest} karakterdi ve gönderimden {time} önceydi.",
+        "pasted_removed": "{count, plural, one {# yapıştırma} other {# yapıştırma}} {chars} karakter ekledi, ancak bu metnin hiçbir kısmı son yanıtta değişmeden kalmadı."
+      },
+      "duration": {
+        "seconds": "{count, plural, one {# saniye} other {# saniye}}",
+        "minutes": "{count, plural, one {# dakika} other {# dakika}}",
+        "hours": "{count, plural, one {# saat} other {# saat}}"
+      },
+      "facts": {
+        "active": "Etkin yazma süresi",
+        "elapsed": "İlk düzenlemeden gönderime",
+        "sessions": "Yazma oturumları",
+        "typed": "Yazılan karakterler",
+        "pasted": "Yapıştırılan karakterler",
+        "deleted": "Silinen karakterler",
+        "revisions": "Düzeltme turları",
+        "away": "Sayfadan ayrıldı",
+        "away_value": "{count, plural, one {# kez} other {# kez}}, {time}"
+      },
+      "chart_label": "Yanıt uzunluğunun zaman içindeki değişimi, yapıştırmalar işaretli",
+      "chart_max": "{count} karakter",
+      "chart_start": "İlk düzenleme",
+      "chart_end": "{time} sonra gönderildi",
+      "paste_tooltip": "{chars} karakterlik yapıştırma, ilk düzenlemeden {time} sonra",
+      "paste_tooltip_match": "{chars} karakterlik yapıştırma, ilk düzenlemeden {time} sonra. Eşleşen bir bölümle çakışıyor.",
+      "show_pastes": "Yapıştırmaları metinde göster",
+      "legend_paste": "Yapıştırılan metin",
+      "legend_paste_match": "Bir eşleşmeyle çakışan yapıştırılan metin"
     }
   }
 }

@@ -9517,7 +9517,8 @@
       "heading": "Originality",
       "sources": "{count, plural, one {# matched source} other {# matched sources}}",
       "open_report": "Open report",
-      "not_checked": "This submission has not been checked yet."
+      "not_checked": "This submission has not been checked yet.",
+      "reworded": "Reworded {percent}"
     },
     "settings": {
       "title": "Originality",
@@ -9567,12 +9568,26 @@
         "exclude_quotes": "Leave quoted passages out of the score",
         "exclude_bibliography": "Leave bibliographies out of the score",
         "min_words": "Shortest matching passage (words)",
-        "min_words_help": "Shorter passages are ignored. Between 5 and 200."
+        "min_words_help": "Shorter passages are ignored. Between 5 and 200.",
+        "paraphrase": "Find reworded and translated passages",
+        "paraphrase_help": "Also report reworded passages, including passages translated from another language. They are shown on their own and never add to the similarity score."
       },
       "retention": {
         "heading": "Retention",
         "description": "Checked text is deleted from the comparison library after this many months.",
         "months": "Keep checked text for (months)"
+      },
+      "web": {
+        "heading": "Web sources",
+        "description": "Compare submissions with public web pages as well as other work in your organization.",
+        "enabled": "Compare with web pages",
+        "enabled_help": "Each check uses up to 8 web searches, billed in AI credits. When your organization doesn't have enough credits, the check runs without web pages."
+      },
+      "writing_process": {
+        "heading": "Writing-process evidence",
+        "description": "Let teachers record how students write essay answers in exercises.",
+        "enabled": "Allow exercises to record the writing process",
+        "enabled_help": "Teachers turn it on for each exercise. Students see a notice before they write. Only a summary and the position of pastes are kept, never keystrokes."
       }
     },
     "exercise": {
@@ -9592,7 +9607,13 @@
       "index_help": "Submissions that are not kept are still checked.",
       "reference_text": "Text to ignore",
       "reference_text_help": "Paste the prompt, a template or any text every student is expected to reuse. Matches with it don't count.",
-      "reference_text_placeholder": "Paste text that should not count as a match"
+      "reference_text_placeholder": "Paste text that should not count as a match",
+      "web": "Compare with web pages",
+      "web_help": "Each check uses up to 8 web searches, billed in AI credits.",
+      "web_org_off": "Web sources are off for your organization.",
+      "writing_process": "Record the writing process",
+      "writing_process_help": "Students see a notice before they write. Graders see how each essay answer was typed and pasted.",
+      "writing_process_org_off": "Your organization does not allow writing-process evidence."
     },
     "overview": {
       "tab": "Originality",
@@ -9610,7 +9631,8 @@
       "not_checked": "Not checked",
       "disabled": "Checks are off for this exercise, so new submissions are not checked.",
       "locked_title": "Originality is not on for your organization",
-      "locked_description": "With Originality, every written submission is compared with classmates' work and earlier runs of the course."
+      "locked_description": "With Originality, every written submission is compared with classmates' work and earlier runs of the course.",
+      "reworded": "Reworded"
     },
     "report": {
       "title": "Originality report",
@@ -9654,7 +9676,7 @@
       "match_type": {
         "identical": "Identical",
         "minor": "Minor changes",
-        "paraphrase": "Paraphrased"
+        "paraphrase": "Reworded"
       },
       "source": {
         "heading": "Matched source",
@@ -9667,7 +9689,9 @@
         "other_submission": "Another submission",
         "web": "Web page",
         "subtitle": "{place} · submitted {date}",
-        "text_label": "Matched source text"
+        "text_label": "Matched source text",
+        "web_open": "Open the page in a new tab",
+        "web_description": "Web pages are not stored. Open the page to compare the matched passages."
       },
       "sources": {
         "heading": "Sources",
@@ -9711,6 +9735,15 @@
           "title": "Unusual spacing",
           "description": "Spacing characters that can split words."
         }
+      },
+      "reworded": "Reworded",
+      "reworded_hint": "Reworded passages, including passages translated from another language. Not part of similarity.",
+      "translated": "Translated · {source} → {target}",
+      "web_searches": "{count, plural, one {# web search} other {# web searches}}",
+      "web_status": {
+        "unavailable": "Web search was unavailable, so this check did not compare web pages.",
+        "error": "Web search failed, so this check did not compare web pages.",
+        "insufficient_credits": "Web search skipped: not enough AI credits."
       }
     },
     "review": {
@@ -9759,6 +9792,60 @@
       "engine_not_configured": "Checks are not set up on this instance",
       "review_saved": "Review saved",
       "generic_error": "Something went wrong. Please try again."
+    },
+    "clusters": {
+      "heading": "Shared passages between students",
+      "description": "Groups of submissions that share matched passages with each other, including reworded ones. Thicker lines mean more shared words.",
+      "refresh": "Refresh",
+      "empty": "No students share passages in this exercise.",
+      "status": {
+        "not_entitled": "Shared-passage groups are part of the Enterprise plan.",
+        "engine_not_configured": "Shared-passage groups need checks to be set up on this instance.",
+        "engine_unavailable": "Shared-passage groups could not be loaded right now. Try again later."
+      },
+      "group_title": "Group {number}",
+      "group_meta": "{count, plural, one {# student} other {# students}} · {words} shared words",
+      "graph_label": "Students in group {number} and the words they share",
+      "edge_hint": "Numbers on the lines are shared words",
+      "unknown_student": "Student",
+      "reworded_short": "{percent} reworded",
+      "open_report": "Open the report of {student}"
+    },
+    "writing_process": {
+      "notice_title": "This exercise records how you write",
+      "notice_description": "For essay answers, your teacher sees a summary of how each answer was written: typing and active time, pastes, their length and where they appear in your answer, and how often you left this page. Your keystrokes are not recorded, and pasted text is not stored.",
+      "heading": "Writing process",
+      "description": "Recorded while the student wrote this answer. These facts describe how the text was entered, not who wrote it.",
+      "sentence": {
+        "typed": "All of the final text was typed; no pastes were recorded.",
+        "pasted": "{percent}% of the final text arrived in {count, plural, one {# paste} other {# pastes}}; the largest was {largest} characters, {time} before submitting.",
+        "pasted_removed": "{count, plural, one {# paste} other {# pastes}} added {chars} characters, but none of that text remains unchanged in the final answer."
+      },
+      "duration": {
+        "seconds": "{count, plural, one {# second} other {# seconds}}",
+        "minutes": "{count, plural, one {# minute} other {# minutes}}",
+        "hours": "{count, plural, one {# hour} other {# hours}}"
+      },
+      "facts": {
+        "active": "Active writing time",
+        "elapsed": "First edit to submission",
+        "sessions": "Writing sessions",
+        "typed": "Typed characters",
+        "pasted": "Pasted characters",
+        "deleted": "Deleted characters",
+        "revisions": "Revision bursts",
+        "away": "Left the page",
+        "away_value": "{count, plural, one {# time} other {# times}}, {time}"
+      },
+      "chart_label": "Answer length over time, with pastes marked",
+      "chart_max": "{count} characters",
+      "chart_start": "First edit",
+      "chart_end": "Submitted after {time}",
+      "paste_tooltip": "Paste of {chars} characters, {time} after the first edit",
+      "paste_tooltip_match": "Paste of {chars} characters, {time} after the first edit. It overlaps a matched passage.",
+      "show_pastes": "Show pastes in the text",
+      "legend_paste": "Pasted text",
+      "legend_paste_match": "Pasted text that overlaps a match"
     }
   }
 }

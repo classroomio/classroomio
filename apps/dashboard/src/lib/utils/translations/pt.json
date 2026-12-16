@@ -9519,7 +9519,8 @@
       "heading": "Originalidade",
       "sources": "{count, plural, one {# fonte correspondente} other {# fontes correspondentes}}",
       "open_report": "Abrir relatório",
-      "not_checked": "Este envio ainda não foi verificado."
+      "not_checked": "Este envio ainda não foi verificado.",
+      "reworded": "Reformulado {percent}"
     },
     "settings": {
       "title": "Originalidade",
@@ -9569,12 +9570,26 @@
         "exclude_quotes": "Excluir citações da pontuação",
         "exclude_bibliography": "Excluir bibliografias da pontuação",
         "min_words": "Menor trecho correspondente (palavras)",
-        "min_words_help": "Trechos mais curtos são ignorados. Entre 5 e 200."
+        "min_words_help": "Trechos mais curtos são ignorados. Entre 5 e 200.",
+        "paraphrase": "Encontrar trechos reformulados e traduzidos",
+        "paraphrase_help": "Também indica trechos reformulados, incluindo os traduzidos de outro idioma. São mostrados à parte e nunca somam à pontuação de similaridade."
       },
       "retention": {
         "heading": "Retenção",
         "description": "O texto verificado é excluído da biblioteca de comparação após este número de meses.",
         "months": "Manter o texto verificado por (meses)"
+      },
+      "web": {
+        "heading": "Fontes da web",
+        "description": "Compare as entregas com páginas web públicas, além de outros trabalhos da sua organização.",
+        "enabled": "Comparar com páginas web",
+        "enabled_help": "Cada verificação usa até 8 pesquisas na web, cobradas em créditos de IA. Se a sua organização não tiver créditos suficientes, a verificação é feita sem páginas web."
+      },
+      "writing_process": {
+        "heading": "Evidências do processo de escrita",
+        "description": "Permita que os professores registem como os alunos escrevem respostas dissertativas nos exercícios.",
+        "enabled": "Permitir que os exercícios registem o processo de escrita",
+        "enabled_help": "Os professores ativam-no em cada exercício. Os alunos veem um aviso antes de escrever. Só são guardados um resumo e a posição das colagens, nunca as teclas."
       }
     },
     "exercise": {
@@ -9594,7 +9609,13 @@
       "index_help": "Os envios não mantidos ainda são verificados.",
       "reference_text": "Texto a ignorar",
       "reference_text_help": "Cole o enunciado, um modelo ou qualquer texto que todos os alunos devam reutilizar. Correspondências com ele não contam.",
-      "reference_text_placeholder": "Cole o texto que não deve contar como correspondência"
+      "reference_text_placeholder": "Cole o texto que não deve contar como correspondência",
+      "web": "Comparar com páginas web",
+      "web_help": "Cada verificação usa até 8 pesquisas na web, cobradas em créditos de IA.",
+      "web_org_off": "As fontes da web estão desativadas na sua organização.",
+      "writing_process": "Registar o processo de escrita",
+      "writing_process_help": "Os alunos veem um aviso antes de escrever. Quem avalia vê como cada resposta dissertativa foi digitada e colada.",
+      "writing_process_org_off": "A sua organização não permite evidências do processo de escrita."
     },
     "overview": {
       "tab": "Originalidade",
@@ -9612,7 +9633,8 @@
       "not_checked": "Não verificado",
       "disabled": "As verificações estão desativadas para este exercício, então novos envios não são verificados.",
       "locked_title": "Originalidade não está ativada na sua organização",
-      "locked_description": "Com Originalidade, cada envio escrito é comparado com os trabalhos dos colegas e com edições anteriores do curso."
+      "locked_description": "Com Originalidade, cada envio escrito é comparado com os trabalhos dos colegas e com edições anteriores do curso.",
+      "reworded": "Reformulado"
     },
     "report": {
       "title": "Relatório de Originalidade",
@@ -9669,7 +9691,9 @@
         "other_submission": "Outro envio",
         "web": "Página da web",
         "subtitle": "{place} · enviado em {date}",
-        "text_label": "Texto da fonte correspondente"
+        "text_label": "Texto da fonte correspondente",
+        "web_open": "Abrir a página numa nova aba",
+        "web_description": "As páginas web não são armazenadas. Abra a página para comparar os trechos correspondentes."
       },
       "sources": {
         "heading": "Fontes",
@@ -9713,6 +9737,15 @@
           "title": "Espaçamento incomum",
           "description": "Caracteres de espaçamento que podem dividir palavras."
         }
+      },
+      "reworded": "Reformulado",
+      "reworded_hint": "Trechos reformulados, incluindo os traduzidos de outro idioma. Não fazem parte da similaridade.",
+      "translated": "Traduzido · {source} → {target}",
+      "web_searches": "{count, plural, one {# pesquisa na web} other {# pesquisas na web}}",
+      "web_status": {
+        "unavailable": "A pesquisa na web estava indisponível, por isso esta verificação não comparou páginas web.",
+        "error": "A pesquisa na web falhou, por isso esta verificação não comparou páginas web.",
+        "insufficient_credits": "Pesquisa na web ignorada: créditos de IA insuficientes."
       }
     },
     "review": {
@@ -9761,6 +9794,60 @@
       "engine_not_configured": "As verificações não estão configuradas nesta instância",
       "review_saved": "Revisão salva",
       "generic_error": "Algo deu errado. Tente novamente."
+    },
+    "clusters": {
+      "heading": "Trechos partilhados entre alunos",
+      "description": "Grupos de entregas que partilham trechos correspondentes entre si, incluindo reformulados. Linhas mais grossas indicam mais palavras partilhadas.",
+      "refresh": "Atualizar",
+      "empty": "Nenhum aluno partilha trechos neste exercício.",
+      "status": {
+        "not_entitled": "Os grupos de trechos partilhados fazem parte do plano Enterprise.",
+        "engine_not_configured": "Os grupos de trechos partilhados exigem que as verificações estejam configuradas nesta instância.",
+        "engine_unavailable": "Não foi possível carregar os grupos de trechos partilhados agora. Tente novamente mais tarde."
+      },
+      "group_title": "Grupo {number}",
+      "group_meta": "{count, plural, one {# aluno} other {# alunos}} · {words} palavras partilhadas",
+      "graph_label": "Alunos do grupo {number} e as palavras que partilham",
+      "edge_hint": "Os números nas linhas são palavras partilhadas",
+      "unknown_student": "Aluno",
+      "reworded_short": "{percent} reformulado",
+      "open_report": "Abrir o relatório de {student}"
+    },
+    "writing_process": {
+      "notice_title": "Este exercício regista como escreve",
+      "notice_description": "Nas respostas dissertativas, o seu professor vê um resumo de como cada resposta foi escrita: tempo de digitação e tempo ativo, colagens, o seu tamanho e onde aparecem na sua resposta, e quantas vezes saiu desta página. As suas teclas não são registadas e o texto colado não é armazenado.",
+      "heading": "Processo de escrita",
+      "description": "Registado enquanto o aluno escrevia esta resposta. Estes factos descrevem como o texto foi introduzido, não quem o escreveu.",
+      "sentence": {
+        "typed": "Todo o texto final foi digitado; não foram registadas colagens.",
+        "pasted": "{percent}% do texto final chegou em {count, plural, one {# colagem} other {# colagens}}; a maior tinha {largest} caracteres, {time} antes da entrega.",
+        "pasted_removed": "{count, plural, one {# colagem adicionou} other {# colagens adicionaram}} {chars} caracteres, mas nada desse texto permanece inalterado na resposta final."
+      },
+      "duration": {
+        "seconds": "{count, plural, one {# segundo} other {# segundos}}",
+        "minutes": "{count, plural, one {# minuto} other {# minutos}}",
+        "hours": "{count, plural, one {# hora} other {# horas}}"
+      },
+      "facts": {
+        "active": "Tempo ativo de escrita",
+        "elapsed": "Da primeira edição à entrega",
+        "sessions": "Sessões de escrita",
+        "typed": "Caracteres digitados",
+        "pasted": "Caracteres colados",
+        "deleted": "Caracteres apagados",
+        "revisions": "Fases de revisão",
+        "away": "Saiu da página",
+        "away_value": "{count, plural, one {# vez} other {# vezes}}, {time}"
+      },
+      "chart_label": "Tamanho da resposta ao longo do tempo, com as colagens marcadas",
+      "chart_max": "{count} caracteres",
+      "chart_start": "Primeira edição",
+      "chart_end": "Entregue após {time}",
+      "paste_tooltip": "Colagem de {chars} caracteres, {time} após a primeira edição",
+      "paste_tooltip_match": "Colagem de {chars} caracteres, {time} após a primeira edição. Sobrepõe-se a um trecho correspondente.",
+      "show_pastes": "Mostrar colagens no texto",
+      "legend_paste": "Texto colado",
+      "legend_paste_match": "Texto colado que se sobrepõe a uma correspondência"
     }
   }
 }

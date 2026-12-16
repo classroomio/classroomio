@@ -9519,7 +9519,8 @@
       "heading": "Originalité",
       "sources": "{count, plural, one {# source correspondante} other {# sources correspondantes}}",
       "open_report": "Ouvrir le rapport",
-      "not_checked": "Cette soumission n'a pas encore été vérifiée."
+      "not_checked": "Cette soumission n'a pas encore été vérifiée.",
+      "reworded": "Reformulé {percent}"
     },
     "settings": {
       "title": "Originalité",
@@ -9569,12 +9570,26 @@
         "exclude_quotes": "Exclure les citations du score",
         "exclude_bibliography": "Exclure les bibliographies du score",
         "min_words": "Passage correspondant le plus court (mots)",
-        "min_words_help": "Les passages plus courts sont ignorés. Entre 5 et 200."
+        "min_words_help": "Les passages plus courts sont ignorés. Entre 5 et 200.",
+        "paraphrase": "Trouver les passages reformulés et traduits",
+        "paraphrase_help": "Signale aussi les passages reformulés, y compris ceux traduits d'une autre langue. Ils sont affichés à part et n'augmentent jamais le score de similarité."
       },
       "retention": {
         "heading": "Conservation",
         "description": "Le texte vérifié est supprimé de la bibliothèque de comparaison après ce nombre de mois.",
         "months": "Conserver le texte vérifié pendant (mois)"
+      },
+      "web": {
+        "heading": "Sources web",
+        "description": "Comparez les rendus avec des pages web publiques en plus des autres travaux de votre organisation.",
+        "enabled": "Comparer avec des pages web",
+        "enabled_help": "Chaque vérification utilise jusqu'à 8 recherches web, facturées en crédits IA. Si votre organisation n'a pas assez de crédits, la vérification s'effectue sans pages web."
+      },
+      "writing_process": {
+        "heading": "Preuves du processus d'écriture",
+        "description": "Permet aux enseignants d'enregistrer comment les étudiants rédigent leurs réponses dans les exercices.",
+        "enabled": "Autoriser les exercices à enregistrer le processus d'écriture",
+        "enabled_help": "Les enseignants l'activent pour chaque exercice. Les étudiants voient un avis avant d'écrire. Seuls un résumé et la position des collages sont conservés, jamais les frappes au clavier."
       }
     },
     "exercise": {
@@ -9594,7 +9609,13 @@
       "index_help": "Les soumissions non conservées sont tout de même vérifiées.",
       "reference_text": "Texte à ignorer",
       "reference_text_help": "Collez la consigne, un modèle ou tout texte que chaque étudiant est censé réutiliser. Les correspondances avec ce texte ne comptent pas.",
-      "reference_text_placeholder": "Collez le texte qui ne doit pas compter comme correspondance"
+      "reference_text_placeholder": "Collez le texte qui ne doit pas compter comme correspondance",
+      "web": "Comparer avec des pages web",
+      "web_help": "Chaque vérification utilise jusqu'à 8 recherches web, facturées en crédits IA.",
+      "web_org_off": "Les sources web sont désactivées pour votre organisation.",
+      "writing_process": "Enregistrer le processus d'écriture",
+      "writing_process_help": "Les étudiants voient un avis avant d'écrire. Les correcteurs voient comment chaque réponse rédigée a été tapée et collée.",
+      "writing_process_org_off": "Votre organisation n'autorise pas les preuves du processus d'écriture."
     },
     "overview": {
       "tab": "Originalité",
@@ -9612,7 +9633,8 @@
       "not_checked": "Non vérifié",
       "disabled": "Les vérifications sont désactivées pour cet exercice : les nouvelles soumissions ne sont pas vérifiées.",
       "locked_title": "Originalité n'est pas activé pour votre organisation",
-      "locked_description": "Avec Originalité, chaque soumission écrite est comparée aux travaux des camarades et aux sessions précédentes du cours."
+      "locked_description": "Avec Originalité, chaque soumission écrite est comparée aux travaux des camarades et aux sessions précédentes du cours.",
+      "reworded": "Reformulé"
     },
     "report": {
       "title": "Rapport d'Originalité",
@@ -9669,7 +9691,9 @@
         "other_submission": "Une autre soumission",
         "web": "Page web",
         "subtitle": "{place} · soumis le {date}",
-        "text_label": "Texte de la source correspondante"
+        "text_label": "Texte de la source correspondante",
+        "web_open": "Ouvrir la page dans un nouvel onglet",
+        "web_description": "Les pages web ne sont pas enregistrées. Ouvrez la page pour comparer les passages correspondants."
       },
       "sources": {
         "heading": "Sources",
@@ -9713,6 +9737,15 @@
           "title": "Espacement inhabituel",
           "description": "Caractères d'espacement pouvant scinder des mots."
         }
+      },
+      "reworded": "Reformulé",
+      "reworded_hint": "Passages reformulés, y compris ceux traduits d'une autre langue. Hors similarité.",
+      "translated": "Traduit · {source} → {target}",
+      "web_searches": "{count, plural, one {# recherche web} other {# recherches web}}",
+      "web_status": {
+        "unavailable": "La recherche web n'était pas disponible : cette vérification n'a donc comparé aucune page web.",
+        "error": "La recherche web a échoué : cette vérification n'a donc comparé aucune page web.",
+        "insufficient_credits": "Recherche web ignorée : crédits IA insuffisants."
       }
     },
     "review": {
@@ -9761,6 +9794,60 @@
       "engine_not_configured": "Les vérifications ne sont pas configurées sur cette instance",
       "review_saved": "Examen enregistré",
       "generic_error": "Un problème est survenu. Veuillez réessayer."
+    },
+    "clusters": {
+      "heading": "Passages partagés entre étudiants",
+      "description": "Groupes de rendus qui partagent des passages correspondants entre eux, y compris reformulés. Plus une ligne est épaisse, plus les mots partagés sont nombreux.",
+      "refresh": "Actualiser",
+      "empty": "Aucun étudiant ne partage de passages dans cet exercice.",
+      "status": {
+        "not_entitled": "Les groupes de passages partagés font partie de l'offre Enterprise.",
+        "engine_not_configured": "Les groupes de passages partagés nécessitent que les vérifications soient configurées sur cette instance.",
+        "engine_unavailable": "Impossible de charger les groupes de passages partagés pour le moment. Réessayez plus tard."
+      },
+      "group_title": "Groupe {number}",
+      "group_meta": "{count, plural, one {# étudiant} other {# étudiants}} · {words} mots partagés",
+      "graph_label": "Étudiants du groupe {number} et les mots qu'ils partagent",
+      "edge_hint": "Les nombres sur les lignes sont des mots partagés",
+      "unknown_student": "Étudiant",
+      "reworded_short": "{percent} reformulé",
+      "open_report": "Ouvrir le rapport de {student}"
+    },
+    "writing_process": {
+      "notice_title": "Cet exercice enregistre votre façon d'écrire",
+      "notice_description": "Pour les réponses rédigées, votre enseignant voit un résumé de la façon dont chaque réponse a été écrite : temps de frappe et temps actif, collages, leur longueur et leur emplacement dans votre réponse, et combien de fois vous avez quitté cette page. Vos frappes au clavier ne sont pas enregistrées et le texte collé n'est pas conservé.",
+      "heading": "Processus d'écriture",
+      "description": "Enregistré pendant que l'étudiant écrivait cette réponse. Ces faits décrivent comment le texte a été saisi, pas qui l'a écrit.",
+      "sentence": {
+        "typed": "Tout le texte final a été tapé ; aucun collage n'a été enregistré.",
+        "pasted": "{percent} % du texte final provient de {count, plural, one {# collage} other {# collages}} ; le plus grand faisait {largest} caractères, {time} avant le rendu.",
+        "pasted_removed": "{count, plural, one {# collage a ajouté} other {# collages ont ajouté}} {chars} caractères, mais aucune partie de ce texte ne reste inchangée dans la réponse finale."
+      },
+      "duration": {
+        "seconds": "{count, plural, one {# seconde} other {# secondes}}",
+        "minutes": "{count, plural, one {# minute} other {# minutes}}",
+        "hours": "{count, plural, one {# heure} other {# heures}}"
+      },
+      "facts": {
+        "active": "Temps d'écriture actif",
+        "elapsed": "De la première modification au rendu",
+        "sessions": "Sessions d'écriture",
+        "typed": "Caractères tapés",
+        "pasted": "Caractères collés",
+        "deleted": "Caractères supprimés",
+        "revisions": "Phases de révision",
+        "away": "A quitté la page",
+        "away_value": "{count, plural, one {# fois} other {# fois}}, {time}"
+      },
+      "chart_label": "Longueur de la réponse au fil du temps, avec les collages indiqués",
+      "chart_max": "{count} caractères",
+      "chart_start": "Première modification",
+      "chart_end": "Rendu après {time}",
+      "paste_tooltip": "Collage de {chars} caractères, {time} après la première modification",
+      "paste_tooltip_match": "Collage de {chars} caractères, {time} après la première modification. Il chevauche un passage correspondant.",
+      "show_pastes": "Afficher les collages dans le texte",
+      "legend_paste": "Texte collé",
+      "legend_paste_match": "Texte collé qui chevauche une correspondance"
     }
   }
 }
