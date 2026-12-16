@@ -130,7 +130,7 @@ Status `503` with `code` `RATE_LIMIT_UNAVAILABLE`. The Academy analytics query, 
 
 ### Media job already in progress
 
-Status `429`, with `code` `ORG_MEDIA_JOB_LIMIT_REACHED`, from thumbnail regeneration and lesson video attach when your organization already has a media job (video processing, thumbnail generation, or transcription) in progress. Each organization may run one media job at a time, whatever asset it is for.
+Status `429`, with `code` `ORG_MEDIA_JOB_LIMIT_REACHED`, from thumbnail regeneration and lesson video attach when your organization already has a media job (video processing, thumbnail generation, or transcription) in progress. Each organization may run one media job at a time, whatever asset it is for. If the same asset already has an active media job, thumbnail regeneration returns `409` with `code` `CONFLICT` instead.
 
 **Fix:** Wait for the active media job to finish, then call the endpoint again. This is a concurrency cap, not a rate limit: retrying faster will not help.
 

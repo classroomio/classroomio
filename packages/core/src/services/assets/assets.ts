@@ -64,6 +64,8 @@ import {
   enqueueAdmitMediaJob,
   enqueueAssetStorageCleanup,
   isRedisConfigured,
+  JOB_NAMES,
+  QUEUE_NAMES,
   type TAssetStorageCleanupPayload
 } from '@cio/jobs';
 import type { TAsset } from '@cio/db/types';
@@ -1766,20 +1768,49 @@ export async function finalizeHls1080Service(orgId: string, assetId: string, dat
  * into a video rendition). The transcription pipeline demuxes those segments
  * server-side before calling Whisper.
  */
-async function enqueueAudioTranscriptionForAsset(input: {
+export async function enqueueAudioTranscriptionForAsset(input: {
   organizationId: string;
   assetId: string;
   audioKey: string;
   triggeredByProfileId: string;
 }): Promise<void> {
+  const admission = {
+    organizationId: input.organizationId,
+    assetId: input.assetId,
+    storageKey: input.audioKey,
+    triggeredByProfileId: input.triggeredByProfileId,
+    kind: 'transcription' as const
+  };
+
   try {
-    await startTranscriptionOnlyMediaJob({
-      organizationId: input.organizationId,
-      assetId: input.assetId,
-      triggeredByProfileId: input.triggeredByProfileId
-    });
+    if (!isRedisConfigured()) {
+      await startTranscriptionOnlyMediaJob({
+        organizationId: input.organizationId,
+        assetId: input.assetId,
+        triggeredByProfileId: input.triggeredByProfileId
+      });
+      return;
+    }
+
+    await enqueueAdmitMediaJob(admission);
   } catch (error) {
     console.error('enqueueAudioTranscriptionForAsset failed:', error);
+
+    await recordDeadLetterJob({
+      organizationId: input.organizationId,
+      domain: 'media',
+      runId: null,
+      queueName: QUEUE_NAMES.maintenance,
+      jobName: JOB_NAMES.maintenance.admitMediaJob,
+      bullmqJobId: null,
+      payload: admission,
+      error: {
+        code: error instanceof AppError ? error.code : ErrorCodes.INTERNAL_ERROR,
+        message: error instanceof Error ? error.message : 'Failed to enqueue audio transcription'
+      }
+    }).catch((dlqError) => {
+      console.error('enqueueAudioTranscriptionForAsset dead-letter write failed:', dlqError);
+    });
   }
 }
 

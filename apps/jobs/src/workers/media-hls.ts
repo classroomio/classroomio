@@ -55,7 +55,7 @@ const worker = new Worker(
     // finds the asset still `converting`, reports `skipped` and *succeeds* —
     // which also means the final-attempt handler never marks it failed.
     try {
-      const token = mintEncoderJobToken({ assetId, organizationId: orgId });
+      const token = mintEncoderJobToken({ assetId, organizationId: orgId, attempt: claimed.hlsAttempt });
       if (!token) {
         throw new Error('HLS_SIGNING_SECRET is not set, so no job token could be minted');
       }

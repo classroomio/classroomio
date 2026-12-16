@@ -145,7 +145,6 @@ describe('startThumbnailRegenJob', () => {
       statusCode: 429,
       code: 'ORG_MEDIA_JOB_LIMIT_REACHED'
     });
-    expect(mocks.lockAssetMediaJobs).not.toHaveBeenCalled();
     expect(mocks.createMediaJob).not.toHaveBeenCalled();
     expect(mocks.enqueueGenerateThumbnailOnly).not.toHaveBeenCalled();
   });

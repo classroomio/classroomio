@@ -36,9 +36,12 @@ mock.module('../queues/factories', {
   }
 });
 
-const { decideAdmitMediaJobCapacityRetry, ADMIT_MEDIA_JOB_MAX_CAPACITY_RETRIES, enqueueAdmitMediaJob } = await import(
-  './maintenance'
-);
+const {
+  decideAdmitMediaJobCapacityRetry,
+  ADMIT_MEDIA_JOB_MAX_CAPACITY_RETRIES,
+  enqueueAdmitMediaJob,
+  isAdmitMediaJobWaitCode
+} = await import('./maintenance');
 
 describe('decideAdmitMediaJobCapacityRetry', () => {
   test('retries a capacity rejection under the cap, counting up from the current value', () => {
@@ -97,5 +100,33 @@ describe('enqueueAdmitMediaJob', () => {
     // BullMQ itself ignores `.add()` with an id that already exists; this
     // only asserts the dedup check didn't remove a non-failed job first.
     assert.equal(add.mock.callCount(), 1);
+  });
+});
+
+describe('isAdmitMediaJobWaitCode', () => {
+  test('waits out capacity rejections for every kind', () => {
+    assert.equal(isAdmitMediaJobWaitCode('pipeline', 'ORG_MEDIA_JOB_LIMIT_REACHED'), true);
+    assert.equal(isAdmitMediaJobWaitCode('transcription', 'ORG_MEDIA_JOB_LIMIT_REACHED'), true);
+  });
+
+  test('also waits out an own-asset conflict, but only for transcription', () => {
+    assert.equal(isAdmitMediaJobWaitCode('transcription', 'CONFLICT'), true);
+    assert.equal(isAdmitMediaJobWaitCode('pipeline', 'CONFLICT'), false);
+    assert.equal(isAdmitMediaJobWaitCode('pipeline', null), false);
+  });
+});
+
+describe('enqueueAdmitMediaJob job ids', () => {
+  test('keeps a transcription admission from colliding with the pipeline admission for the same asset', async () => {
+    failedExistingJob = false;
+    const base = { organizationId: 'org-1', assetId: 'asset-9', storageKey: 'k', triggeredByProfileId: 'p' };
+
+    const pipelineId = await enqueueAdmitMediaJob({ ...base });
+    const transcriptionId = await enqueueAdmitMediaJob({ ...base, kind: 'transcription' });
+
+    assert.equal(pipelineId, 'new-job-id');
+    const ids = add.mock.calls.slice(-2).map((call) => (call.arguments[2] as { jobId: string }).jobId);
+    assert.deepEqual(ids, ['admit-media-job-asset-9', 'admit-transcription-job-asset-9']);
+    assert.equal(transcriptionId, 'new-job-id');
   });
 });

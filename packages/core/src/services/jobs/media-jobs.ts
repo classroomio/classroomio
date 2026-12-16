@@ -88,8 +88,6 @@ export async function startTranscriptionOnlyMediaJob(input: StartTranscriptionOn
 
   const job = await db.transaction(async (tx) => {
     await lockOrgMediaJobs(input.organizationId, tx);
-    await assertOrgMediaJobCapacity(input.organizationId, tx);
-
     await lockAssetMediaJobs(input.assetId, tx);
 
     const hasActive = await hasActiveMediaJobForAsset(input.assetId, input.organizationId, { dbClient: tx });
@@ -97,11 +95,14 @@ export async function startTranscriptionOnlyMediaJob(input: StartTranscriptionOn
       throw new AppError('A media job is already running for this asset', ErrorCodes.CONFLICT, 409);
     }
 
+    await assertOrgMediaJobCapacity(input.organizationId, tx);
+
     return createMediaJob(
       {
         organizationId: input.organizationId,
         assetId: input.assetId,
         triggeredByProfileId: input.triggeredByProfileId,
+        kind: 'transcription',
         status: 'queued',
         stage: 'transcribing',
         progressPercent: 0,
@@ -184,8 +185,6 @@ export async function startThumbnailRegenJob(input: StartThumbnailRegenInput): P
 
   const job = await db.transaction(async (tx) => {
     await lockOrgMediaJobs(input.organizationId, tx);
-    await assertOrgMediaJobCapacity(input.organizationId, tx);
-
     await lockAssetMediaJobs(input.assetId, tx);
 
     const hasActive = await hasActiveMediaJobForAsset(input.assetId, input.organizationId, { dbClient: tx });
@@ -193,11 +192,14 @@ export async function startThumbnailRegenJob(input: StartThumbnailRegenInput): P
       throw new AppError('A media job is already running for this asset', ErrorCodes.CONFLICT, 409);
     }
 
+    await assertOrgMediaJobCapacity(input.organizationId, tx);
+
     return createMediaJob(
       {
         organizationId: input.organizationId,
         assetId: input.assetId,
         triggeredByProfileId: input.triggeredByProfileId,
+        kind: 'thumbnail',
         status: 'queued',
         stage: 'thumbnailing',
         progressPercent: 0
@@ -449,6 +451,7 @@ export async function startYoutubeCaptionsJob(input: StartYoutubeCaptionsJobInpu
     organizationId: input.organizationId,
     assetId: input.assetId,
     triggeredByProfileId: input.triggeredByProfileId,
+    kind: 'captions',
     status: 'queued',
     stage: 'queued',
     progressPercent: 0

@@ -577,6 +577,8 @@ export async function setAssetHlsStatus(
  * Claim an asset for conversion, so two dispatchers cannot encode the same one.
  * A claim older than 30 minutes is reclaimable: the encoder is a disposable
  * machine, so a lost claim means the machine died rather than that it is busy.
+ * Every claim bumps `hlsAttempt`, which scopes the encoder's callback token to
+ * this attempt alone.
  */
 export async function claimAssetForHlsEncode(
   assetId: string,
@@ -586,7 +588,11 @@ export async function claimAssetForHlsEncode(
   try {
     const [claimed] = await dbClient
       .update(schema.asset)
-      .set({ hlsStatus: 'converting', updatedAt: new Date().toISOString() })
+      .set({
+        hlsStatus: 'converting',
+        hlsAttempt: sql`${schema.asset.hlsAttempt} + 1`,
+        updatedAt: new Date().toISOString()
+      })
       .where(
         and(
           eq(schema.asset.id, assetId),
@@ -609,11 +615,12 @@ export async function claimAssetForHlsEncode(
 /**
  * Refresh a converting asset's `updatedAt` so a long encode is not reclaimed by
  * the stale-claim window, without being able to move a finished or failed asset
- * back to `converting`. Returns false when the job no longer owns the asset.
+ * back to `converting`. Returns false when the job's attempt no longer owns the asset.
  */
 export async function touchConvertingAsset(
   assetId: string,
   orgId: string,
+  attempt: number,
   dbClient: DbOrTxClient = db
 ): Promise<boolean> {
   try {
@@ -624,7 +631,8 @@ export async function touchConvertingAsset(
         and(
           eq(schema.asset.id, assetId),
           eq(schema.asset.organizationId, orgId),
-          eq(schema.asset.hlsStatus, 'converting')
+          eq(schema.asset.hlsStatus, 'converting'),
+          eq(schema.asset.hlsAttempt, attempt)
         )
       )
       .returning();
@@ -638,11 +646,13 @@ export async function touchConvertingAsset(
 
 /**
  * Mark a conversion failed, conditional on the asset still being `converting`,
- * so a superseded job's failure cannot un-ready an asset another job finalized.
+ * so a superseded job's failure cannot un-ready an asset another job finalized, and on
+ * the attempt still being current, so an earlier attempt cannot fail a re-queued one.
  */
 export async function failConvertingAsset(
   assetId: string,
   orgId: string,
+  attempt: number,
   dbClient: DbOrTxClient = db
 ): Promise<boolean> {
   try {
@@ -653,7 +663,8 @@ export async function failConvertingAsset(
         and(
           eq(schema.asset.id, assetId),
           eq(schema.asset.organizationId, orgId),
-          eq(schema.asset.hlsStatus, 'converting')
+          eq(schema.asset.hlsStatus, 'converting'),
+          eq(schema.asset.hlsAttempt, attempt)
         )
       )
       .returning();
@@ -702,12 +713,14 @@ export interface FinalizeServerHlsInput {
 }
 
 /**
- * Record the finished ladder. Conditional on the asset still being `converting`,
- * so a superseded or reclaimed job cannot overwrite a newer result.
+ * Record the finished ladder. Conditional on the asset still being `converting`
+ * under the same attempt, so a superseded or reclaimed job cannot overwrite a
+ * newer result.
  */
 export async function finalizeServerHls(
   assetId: string,
   orgId: string,
+  attempt: number,
   input: FinalizeServerHlsInput,
   dbClient: DbOrTxClient = db
 ): Promise<TAsset | null> {
@@ -726,7 +739,8 @@ export async function finalizeServerHls(
         and(
           eq(schema.asset.id, assetId),
           eq(schema.asset.organizationId, orgId),
-          eq(schema.asset.hlsStatus, 'converting')
+          eq(schema.asset.hlsStatus, 'converting'),
+          eq(schema.asset.hlsAttempt, attempt)
         )
       )
       .returning();

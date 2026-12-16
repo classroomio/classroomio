@@ -52,7 +52,7 @@ through this worker.
 | `emails`           | `send`                                                  | `enqueueTransactionalEmail` / `enqueueRawEmail` in `apps/api/src/services/jobs/email-jobs.ts` |
 | `media`            | `probe-metadata`, `generate-thumbnail`, `extract-audio` | `startMediaJob` after a video asset upload                                                    |
 | `media-transcribe` | `transcribe-audio`                                      | Same flow; only enqueued when `OPENAI_API_KEY` is set on the API                               |
-| `maintenance`      | `retention-compact`, `dead-letter-cleanup`, `admit-media-job` | Repeatable scheduled jobs, plus `admit-media-job`: retries admitting a media job past the organization's one-concurrent-job cap |
+| `maintenance`      | `retention-compact`, `dead-letter-cleanup`, `admit-media-job` | Repeatable scheduled jobs, plus `admit-media-job`: retries admitting a media job (or, with `kind: 'transcription'`, a transcription-only job) rejected by the organization's one-concurrent-job cap; a transcription admission also waits out a `CONFLICT` while the asset's own job finishes |
 | `audience`         | `bulk-action`                                           | `enqueueAudienceBulkAction` when a bulk lifecycle action exceeds the synchronous ceiling      |
 
 ### Persisted state (Postgres)
@@ -72,7 +72,15 @@ API/core asset service writes it too, directly and synchronously, when the
 fire-and-forget enqueue of an upload's post-processing itself fails to reach
 Redis — including the org-media-job-cap path where, with Redis unreachable,
 the direct (no-queue) fallback call is rejected because the organization is
-already at its concurrent-job cap.
+already at its concurrent-job cap. The audio transcription queued after an HLS
+finalize is a writer too, when its admission cannot be enqueued.
+
+Rows can be listed with `GET /internal/dead-letter` and re-enqueued with
+`POST /internal/dead-letter/:id/replay` (server API key required). Replay covers
+`admit-media-job`, `enqueue-media-post-processing` and `hls-encode` rows; any other
+job returns 422. A row replays once (409 afterwards), and if the re-enqueue fails
+the row stays replayable. The media reaper logs `dead-letter-awaiting-replay` for
+unreplayed rows older than an hour.
 
 ## Running locally
 
