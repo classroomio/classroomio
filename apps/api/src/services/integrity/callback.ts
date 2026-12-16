@@ -297,7 +297,7 @@ export async function applyIntegrityCallback(
   const completed = stored ?? (await findStoredRun(checkId, runId, 'completed'));
   if (!completed) return { applied: false, reason: 'stale_run' };
 
-  await meterWebQueries(completed, webQueries);
+  if (stored) await meterWebQueries(completed, webQueries);
 
   if (orphanSourceIds.length > 0) {
     await enqueueIntegrityEngineDocumentDelete({ organizationId: orgId, documentIds: orphanSourceIds });
