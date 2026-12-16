@@ -123,7 +123,9 @@ export type StudentSeatCandidateStatus = {
 /**
  * Resolves each candidate to a person with the keying `countAccountStudents` uses and reports whether that person
  * already holds a learner seat in the account. A candidate is counted when their profile is a counted learner, or when
- * their email belongs to one: a counted member's email, a counted learner's profile email, or a pending invite's email.
+ * their email holds a seat that would fold into them: a pending invite's email, or, for a candidate without a profile,
+ * a counted learner's member or profile email. An email that belongs to another profile never makes a profile counted,
+ * so a stale member email cannot borrow someone else's seat.
  * Statuses come back in candidate order, with the account's current learner count.
  */
 export async function getStudentSeatCandidateStatuses(
@@ -163,6 +165,7 @@ export async function getStudentSeatCandidateStatuses(
       SELECT
         cr.idx,
         cr.profile_key,
+        cr.email,
         CASE WHEN cr.email IS NULL THEN NULL ELSE COALESCE(
           (
             SELECT min(jl.person)
@@ -178,7 +181,13 @@ export async function getStudentSeatCandidateStatuses(
       ck.idx,
       COALESCE(ck.profile_key, ck.email_key, 'candidate:' || ck.idx::text) AS person_key,
       EXISTS (
-        SELECT 1 FROM learners l WHERE l.person = ck.profile_key OR l.person = ck.email_key
+        SELECT 1
+        FROM learners l
+        WHERE l.person = ck.profile_key
+          OR (
+            l.person = ck.email_key
+            AND (ck.profile_key IS NULL OR ck.email_key = ck.profile_key OR ck.email_key = ck.email)
+          )
       ) AS counted,
       (SELECT COUNT(*)::int FROM learners) AS current_count
     FROM candidate_keys ck

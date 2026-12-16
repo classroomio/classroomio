@@ -2008,7 +2008,7 @@
           "scim": "Provisioning SCIM"
         },
         "what_happens_heading": "Cosa succede dopo",
-        "keep_data": "Non viene eliminato nulla. Studenti, membri del team, corsi e file oltre i nuovi limiti restano, ma non potrai aggiungerne altri finché l'utilizzo non rientra nel limite.",
+        "keep_data": "Non viene eliminato nulla. Studenti, membri del team, corsi e file oltre i nuovi limiti restano, ma non potrai aggiungerne altri finché l'utilizzo non rientra nel limite. Gli studenti che occupano già un posto altrove nell'account possono comunque essere aggiunti.",
         "organization_lock": "Se l'account ha ancora più organizzazioni di quante ne consenta {plan} contando componenti aggiuntivi ed extra concessi, un controllo giornaliero assegna alle organizzazioni aggiuntive più recenti una data tra 14 giorni; un'organizzazione che ha già una data la mantiene. In quella data i loro studenti perdono l'accesso; amministratori e tutor lo mantengono. Rientra nel limite almeno un giorno prima della data, perché è il controllo giornaliero successivo a rimuoverla.",
         "features_off": "Le funzionalità che {plan} non include vengono bloccate al cambio di piano, quindi non potrai attivarle né modificarne le impostazioni.",
         "addons_note": "I limiti mostrati sono quelli inclusi in {plan}. I componenti aggiuntivi attivi e gli extra concessi possono aumentarli, ma gli extra concessi senza data di fine valgono solo con un piano a pagamento.",

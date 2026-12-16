@@ -284,6 +284,30 @@ describe.skipIf(!shouldRun)('effective limits (database)', () => {
       ).resolves.toEqual([true, false]);
     });
 
+    it('does not let a stale member email borrow the seat of the learner who now owns it', async () => {
+      const learner = await fillParentToLimit();
+      const renamed = await createLearnerProfile();
+
+      await expect(checkStudentCapacity(childId, [{ profileId: renamed.id, email: learner.email }])).rejects.toThrow(
+        /20-student limit/
+      );
+    });
+
+    it('folds a pending invite email into the profile joining with it', async () => {
+      await setPlan('BASIC');
+      const invitee = await createLearnerProfile();
+      const workEmail = `${randomUUID()}@work.example.com`;
+      await db.insert(schema.organizationmember).values({
+        organizationId: parentId,
+        email: workEmail,
+        roleId: ROLE.STUDENT,
+        verified: false
+      });
+      await addStudents(parentId, 19);
+
+      await expect(checkStudentCapacity(childId, [{ profileId: invitee.id, email: workEmail }])).resolves.toBeNull();
+    });
+
     it('takes a seat again for an archived learner who holds no other seat in the account', async () => {
       const learner = await fillParentToLimit();
       await db

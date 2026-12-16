@@ -4568,7 +4568,7 @@
           "scim": "Provisioning SCIM"
         },
         "what_happens_heading": "Co stanie się dalej",
-        "keep_data": "Nic nie zostanie usunięte. Uczestnicy, członkowie zespołu, kursy i pliki powyżej nowych limitów pozostaną, ale dodawanie kolejnych będzie zablokowane, dopóki wykorzystanie nie wróci do limitu.",
+        "keep_data": "Nic nie zostanie usunięte. Uczestnicy, członkowie zespołu, kursy i pliki powyżej nowych limitów pozostaną, ale dodawanie kolejnych będzie zablokowane, dopóki wykorzystanie nie wróci do limitu. Uczniów, którzy już zajmują miejsce w innej części konta, nadal można dodawać.",
         "organization_lock": "Jeśli po uwzględnieniu dodatków i przyznanych limitów konto nadal ma więcej organizacji, niż pozwala {plan}, codzienna kontrola nadaje najnowszym dodatkowym organizacjom datę za 14 dni; organizacja, która ma już datę, zachowuje ją. W tym dniu ich uczestnicy tracą dostęp; administratorzy i tutorzy go zachowują. Wróć do limitu co najmniej dzień przed tą datą, bo usuwa ją dopiero następna codzienna kontrola.",
         "features_off": "Funkcje, których {plan} nie obejmuje, zostaną zablokowane po zmianie planu, więc nie będzie można ich włączyć ani zmienić ich ustawień.",
         "addons_note": "Pokazane limity to te, które obejmuje {plan}. Aktywne dodatki i przyznane dodatkowe limity mogą je zwiększyć, ale przyznane limity bez daty końcowej obowiązują tylko w planie płatnym.",

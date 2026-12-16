@@ -2008,7 +2008,7 @@
           "scim": "SCIM ile kullanıcı sağlama"
         },
         "what_happens_heading": "Bundan sonra ne olur",
-        "keep_data": "Hiçbir şey silinmez. Yeni sınırların üzerindeki öğrenciler, ekip üyeleri, kurslar ve dosyalar kalır, ancak kullanım tekrar sınırın içine dönene kadar yenilerini eklemek engellenir.",
+        "keep_data": "Hiçbir şey silinmez. Yeni sınırların üzerindeki öğrenciler, ekip üyeleri, kurslar ve dosyalar kalır, ancak kullanım tekrar sınırın içine dönene kadar yenilerini eklemek engellenir. Hesabın başka bir yerinde zaten bir koltuğu olan öğrenciler yine de eklenebilir.",
         "organization_lock": "Eklentiler ve tanımlanan ek haklar sayıldıktan sonra da hesapta {plan} planının izin verdiğinden fazla organizasyon varsa, günlük bir kontrol en yeni ek organizasyonlara 14 gün sonrası için bir tarih verir; zaten tarihi olan bir organizasyon bu tarihi korur. O tarihte öğrencileri erişimini kaybeder; yöneticiler ve eğitmenler erişimini korur. Tarihi kaldıran bir sonraki günlük kontrol olduğundan, tarihten en az bir gün önce sınırın içine dönün.",
         "features_off": "{plan} planının içermediği özellikler plan değiştiğinde kilitlenir; bunları açamaz veya ayarlarını değiştiremezsiniz.",
         "addons_note": "Gösterilen sınırlar {plan} planına dahil olanlardır. Etkin eklentiler ve tanımlanan ek haklar bunları artırabilir, ancak bitiş tarihi olmayan ek haklar yalnızca ücretli bir planda geçerlidir.",
