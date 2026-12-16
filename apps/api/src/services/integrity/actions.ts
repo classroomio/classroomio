@@ -73,6 +73,7 @@ export async function getExerciseOriginalitySettings(courseId: string, exerciseI
     getIntegrityExerciseSettings(exerciseId),
     getIntegrityEntitlement(orgId)
   ]);
+  const orgPolicy = resolveIntegrityOrgPolicy(orgSettings);
 
   return {
     entitlement,
@@ -84,7 +85,11 @@ export async function getExerciseOriginalitySettings(courseId: string, exerciseI
       webSourcesEnabled: exerciseSettings?.webSourcesEnabled ?? null,
       processEvidenceEnabled: exerciseSettings?.processEvidenceEnabled ?? false
     },
-    effective: resolveIntegrityExercisePolicy(resolveIntegrityOrgPolicy(orgSettings), exerciseSettings)
+    effective: resolveIntegrityExercisePolicy(orgPolicy, exerciseSettings),
+    organization: {
+      webSourcesEnabled: orgPolicy.enabled && orgPolicy.webSourcesEnabled,
+      processEvidenceEnabled: orgPolicy.enabled && orgPolicy.processEvidenceEnabled
+    }
   };
 }
 
