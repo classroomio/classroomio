@@ -1,6 +1,7 @@
 import type { TCourse, TCourseActivity, TCourseSection, TExercise, TLesson, TLessonLanguage } from '@db/types';
 import type { DbOrTxClient, TxClient } from '@db/drizzle';
 import { db } from '@db/drizzle';
+import { linkIntegrityExerciseCopies } from '@db/queries/integrity';
 import {
   closeOpenAttemptsForActivity,
   countSubmissionsByExerciseIds,
@@ -938,6 +939,7 @@ export async function pullCourseTemplateUpdates(
         const created = createdExercises[0];
         if (!created) throw new AppError('Failed to pull exercise', ErrorCodes.INTERNAL_ERROR, 500);
 
+        await linkIntegrityExerciseCopies([{ sourceExerciseId: exercise.id, exerciseId: created.id }], tx);
         courseGraph.exercises.push(created);
         await copyExerciseBody(exercise.id, created.id, templateGraph, templateOrgId, courseOrgId, userId, tx);
         stamped.exerciseIds.push(created.id);

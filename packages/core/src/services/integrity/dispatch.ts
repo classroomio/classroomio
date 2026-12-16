@@ -150,7 +150,7 @@ export async function dispatchIntegrityCheck(
 
   const callbackUrl = getIntegrityCallbackUrl();
   if (!callbackUrl) {
-    await markIntegrityCheckFailed(check.id, 'callback_url_missing');
+    await markIntegrityCheckFailed(check.id, 'callback_url_missing', null);
     return { status: 'failed', errorCode: 'callback_url_missing' };
   }
 
@@ -181,7 +181,7 @@ export async function dispatchIntegrityCheck(
   const runId = randomUUID();
   const token = mintIntegrityJobToken({ checkId: check.id, organizationId: check.orgId, runId });
   if (!token) {
-    await markIntegrityCheckFailed(check.id, 'callback_secret_missing');
+    await markIntegrityCheckFailed(check.id, 'callback_secret_missing', null);
     return { status: 'failed', errorCode: 'callback_secret_missing' };
   }
 
@@ -200,10 +200,11 @@ export async function dispatchIntegrityCheck(
   const webPlan = await planWebSources(check.orgId, exercisePolicy);
   const webSources = webPlan.maxQueries === null ? null : { maxQueries: webPlan.maxQueries };
 
-  await markIntegrityCheckDispatched(check.id, runId, {
+  const claimed = await markIntegrityCheckDispatched(check.id, runId, {
     webStatus: webPlan.status,
     webMaxQueries: webPlan.maxQueries
   });
+  if (!claimed) return { status: 'ignored', reason: 'check_claimed' };
 
   try {
     await submitIntegrityCheck({
@@ -223,11 +224,13 @@ export async function dispatchIntegrityCheck(
     });
   } catch (error) {
     if (error instanceof IntegrityEngineError && !error.retryable) {
-      await markIntegrityCheckFailed(check.id, 'engine_rejected');
+      await markIntegrityCheckFailed(check.id, 'engine_rejected', runId);
       return { status: 'failed', errorCode: 'engine_rejected' };
     }
 
-    await requeueIntegrityCheckRun(check.id, runId);
+    const requeued = await requeueIntegrityCheckRun(check.id, runId);
+    if (!requeued) return { status: 'dispatched', runId, documents: documents.length };
+
     throw error;
   }
 

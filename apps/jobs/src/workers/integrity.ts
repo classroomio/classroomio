@@ -90,7 +90,7 @@ worker.on('failed', async (job, err) => {
   const data = job.data as { checkId?: string; organizationId?: string };
 
   if (job.name === JOB_NAMES.integrity.checkSubmission && data.checkId) {
-    await markIntegrityCheckFailed(data.checkId, 'engine_unavailable').catch((markError) => {
+    await markIntegrityCheckFailed(data.checkId, 'engine_unavailable', null).catch((markError) => {
       log.error('integrity-check-mark-failed-error', { checkId: data.checkId, error: errorMessage(markError) });
     });
   }

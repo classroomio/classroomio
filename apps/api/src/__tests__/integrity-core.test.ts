@@ -1,9 +1,11 @@
+import { deflateRawSync } from 'node:zlib';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { mintIntegrityJobToken, verifyIntegrityJobToken } from '@cio/core/services/integrity/engine-token';
 import { FakeIntegrityEngine } from '@cio/core/services/integrity/fake-engine';
 import { extractIntegrityAnswerText, htmlToIntegrityText } from '@cio/core/services/integrity/answer-text';
 import { DEFAULT_INTEGRITY_ORG_POLICY, resolveIntegrityExercisePolicy } from '@cio/core/services/integrity/policy';
+import { assertZipExpandsWithin } from '@cio/core/utils/zip-budget';
 import { canUseIntegrity } from '@cio/utils/plans';
 import type { TIntegrityEngineCheckRequest } from '@cio/utils/validation/integrity';
 
@@ -30,6 +32,45 @@ function checkRequest(tenantId: string, documentId: string, groupKey: string): T
     exclusions: { referenceTexts: [], excludeQuotes: true, excludeBibliography: true, minMatchWords: 8 },
     callback: { url: 'http://api.test/internal/integrity/checks/result', token: 'token' }
   };
+}
+
+function zipOf(entries: Array<{ name: string; content: Buffer }>): Buffer {
+  const locals: Buffer[] = [];
+  const centrals: Buffer[] = [];
+  let offset = 0;
+
+  for (const entry of entries) {
+    const name = Buffer.from(entry.name);
+    const data = deflateRawSync(entry.content);
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(8, 8);
+    local.writeUInt32LE(data.length, 18);
+    local.writeUInt32LE(entry.content.length, 22);
+    local.writeUInt16LE(name.length, 26);
+
+    const central = Buffer.alloc(46);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt16LE(8, 10);
+    central.writeUInt32LE(data.length, 20);
+    central.writeUInt32LE(entry.content.length, 24);
+    central.writeUInt16LE(name.length, 28);
+    central.writeUInt32LE(offset, 42);
+
+    locals.push(local, name, data);
+    centrals.push(central, name);
+    offset += local.length + name.length + data.length;
+  }
+
+  const directory = Buffer.concat(centrals);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(entries.length, 8);
+  end.writeUInt16LE(entries.length, 10);
+  end.writeUInt32LE(directory.length, 12);
+  end.writeUInt32LE(offset, 16);
+
+  return Buffer.concat([...locals, directory, end]);
 }
 
 describe('integrity job token', () => {
@@ -127,6 +168,16 @@ describe('answer text extraction', () => {
 
     expect(extracted).toBeNull();
     expect(unscoped).toBeNull();
+  });
+
+  it('rejects an archive that expands past the budget before parsing it', () => {
+    const essay = zipOf([{ name: 'word/document.xml', content: Buffer.from(`<w:t>${ESSAY}</w:t>`) }]);
+    const bomb = zipOf([{ name: 'word/document.xml', content: Buffer.alloc(8 * 1024 * 1024) }]);
+
+    expect(bomb.length).toBeLessThan(64 * 1024);
+    expect(() => assertZipExpandsWithin(essay, 1024 * 1024)).not.toThrow();
+    expect(() => assertZipExpandsWithin(bomb, 1024 * 1024)).toThrow(/size limit/);
+    expect(() => assertZipExpandsWithin(Buffer.from('not a zip archive at all, just text'), 1024)).toThrow();
   });
 });
 

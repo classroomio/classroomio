@@ -618,7 +618,7 @@ describe.skipIf(!shouldRun)('originality trust boundaries (database)', () => {
       expect(stale.json?.data).toEqual({ applied: false, reason: 'stale_run' });
     });
 
-    it('accepts the token minted for the run and stores the result', async () => {
+    it('accepts the token minted for the run, stores the result once and acknowledges a retry', async () => {
       const { getIntegrityCheckById } = await import('@cio/db/queries/integrity');
       const runId = await freshRun(otherEnterprise);
       const token = await tokenFor(otherEnterprise.checkId, otherEnterprise.orgId, runId);
@@ -638,8 +638,112 @@ describe.skipIf(!shouldRun)('originality trust boundaries (database)', () => {
         body: callbackBody(otherEnterprise, runId, enterprise.documentId)
       });
 
+      const afterRepeat = await getIntegrityCheckById(otherEnterprise.checkId);
+
       expect(repeated.status).toBe(200);
-      expect(repeated.json?.data).toEqual({ applied: false, reason: 'stale_run' });
+      expect(repeated.json?.data).toEqual({ applied: true });
+      expect(afterRepeat?.status).toBe('completed');
+      expect(afterRepeat?.completedAt).toBe(check?.completedAt);
+    });
+  });
+
+  describe('run fencing', () => {
+    async function seedCheck(label: string) {
+      const { db, schema } = await modules();
+      const [exercise] = await db
+        .insert(schema.exercise)
+        .values({ title: 'Essay', order: 0, slug: `essay-${label}-${suffix}`, courseId: enterprise.courseId })
+        .returning();
+      const [question] = await db
+        .insert(schema.question)
+        .values({ exerciseId: exercise.id, questionTypeId: 3, title: 'Write an essay', order: 0 })
+        .returning();
+      const [submission] = await db
+        .insert(schema.submission)
+        .values({ exerciseId: exercise.id, courseId: enterprise.courseId })
+        .returning();
+      const [document] = await db
+        .insert(schema.integrityDocument)
+        .values({
+          orgId: enterprise.orgId,
+          submissionId: submission.id,
+          questionId: question.id,
+          sourceKind: 'answer',
+          text: `An essay for ${label}.`,
+          wordCount: 4,
+          contentHash: `hash-${label}`
+        })
+        .returning();
+      const [check] = await db
+        .insert(schema.integrityCheck)
+        .values({
+          orgId: enterprise.orgId,
+          courseId: enterprise.courseId,
+          exerciseId: exercise.id,
+          submissionId: submission.id
+        })
+        .returning();
+
+      return { exerciseId: exercise.id, submissionId: submission.id, documentId: document.id, checkId: check.id };
+    }
+
+    it('lets only the run that owns a check change it', async () => {
+      const integrity = await import('@cio/db/queries/integrity');
+      const seeded = await seedCheck('fence');
+      const target = {
+        orgId: enterprise.orgId,
+        courseId: enterprise.courseId,
+        exerciseId: seeded.exerciseId,
+        submissionId: seeded.submissionId
+      };
+      const oldRun = randomUUID();
+
+      expect(await integrity.markIntegrityCheckDispatched(seeded.checkId, oldRun)).toBe(true);
+      expect(await integrity.markIntegrityCheckDispatched(seeded.checkId, randomUUID())).toBe(false);
+      expect(await integrity.queueIntegrityCheck({ ...target, trigger: 'recheck' }, { onlyWhenIdle: true })).toBeNull();
+
+      await integrity.queueIntegrityCheck({ ...target, trigger: 'recheck' });
+      expect(await integrity.markIntegrityCheckFailed(seeded.checkId, 'engine_rejected', oldRun)).toBe(false);
+      expect(await integrity.requeueIntegrityCheckRun(seeded.checkId, oldRun)).toBe(false);
+      expect((await integrity.getIntegrityCheckById(seeded.checkId))?.status).toBe('queued');
+
+      const newRun = randomUUID();
+      await integrity.markIntegrityCheckDispatched(seeded.checkId, newRun);
+      await integrity.completeIntegrityCheckRun(seeded.checkId, enterprise.orgId, newRun, {
+        status: 'completed',
+        errorCode: null,
+        similarityPercent: 0,
+        flags: null,
+        documentResults: [],
+        engineVersion: 'test'
+      });
+
+      expect(await integrity.requeueIntegrityCheckRun(seeded.checkId, newRun)).toBe(false);
+      expect((await integrity.getIntegrityCheckById(seeded.checkId))?.status).toBe('completed');
+    });
+
+    it('keeps a match when only its source document is deleted', async () => {
+      const { db, schema } = await modules();
+      const { eq } = await import('drizzle-orm');
+      const { listIntegrityMatchesByCheck } = await import('@cio/db/queries/integrity');
+      const checked = await seedCheck('kept-match');
+      const source = await seedCheck('deleted-source');
+      await db.insert(schema.integrityMatch).values({
+        checkId: checked.checkId,
+        orgId: enterprise.orgId,
+        documentId: checked.documentId,
+        sourceKind: 'submission',
+        sourceDocumentId: source.documentId,
+        matchType: 'identical',
+        matchedWords: 4,
+        spans: []
+      });
+
+      await db.delete(schema.integrityDocument).where(eq(schema.integrityDocument.id, source.documentId));
+      const matches = await listIntegrityMatchesByCheck(checked.checkId);
+
+      expect(matches).toHaveLength(1);
+      expect(matches[0].sourceDocumentId).toBeNull();
     });
   });
 

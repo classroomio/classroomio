@@ -3,9 +3,9 @@ import {
   getIntegrityCheckBySubmissionId,
   getIntegrityExerciseSettings,
   getIntegrityOrgSettings,
+  getIntegrityCheckResultBySubmissionId,
   getIntegritySourceDocuments,
-  listIntegrityDocumentsBySubmission,
-  listIntegrityMatchesByCheck
+  type TIntegrityCheckResult
 } from '@cio/db/queries/integrity';
 import { getOrgIdByCourseId } from '@cio/db/queries/course';
 import { getSubmissionById } from '@cio/db/queries/submission';
@@ -70,14 +70,10 @@ async function requireOwnSubmission(courseId: string, exerciseId: string, submis
 }
 
 async function buildFullReport(
-  check: TIntegrityCheck,
-  courseId: string,
-  submissionId: string
-): Promise<Pick<TStudentOriginalityReport, 'documents' | 'sources'>> {
-  const [documents, matches] = await Promise.all([
-    listIntegrityDocumentsBySubmission(submissionId),
-    listIntegrityMatchesByCheck(check.id)
-  ]);
+  result: TIntegrityCheckResult,
+  courseId: string
+): Promise<Pick<TStudentOriginalityReport, 'check' | 'documents' | 'sources'>> {
+  const { check, documents, matches } = result;
   const sourceIds = [...new Set(matches.flatMap((match) => (match.sourceDocumentId ? [match.sourceDocumentId] : [])))];
   const sourceDocuments = await getIntegritySourceDocuments(check.orgId, sourceIds);
   const courseIdBySourceId = new Map(sourceDocuments.map((source) => [source.id, source.courseId]));
@@ -125,7 +121,7 @@ async function buildFullReport(
     };
   });
 
-  return { documents: studentDocuments, sources };
+  return { check: toStudentCheck(check), documents: studentDocuments, sources };
 }
 
 /**
@@ -162,7 +158,12 @@ export async function getStudentOriginalityReport(
     return { visibility: studentVisibility, check: studentCheck, documents: [], sources: [] };
   }
 
-  const fullReport = await buildFullReport(ownCheck, courseId, submissionId);
+  const result = await getIntegrityCheckResultBySubmissionId(submissionId);
+  if (result?.check.orgId !== orgId || result.check.status !== 'completed') {
+    return { visibility: studentVisibility, check: toStudentCheck(result?.check ?? null), documents: [], sources: [] };
+  }
 
-  return { visibility: studentVisibility, check: studentCheck, ...fullReport };
+  const fullReport = await buildFullReport(result, courseId);
+
+  return { visibility: studentVisibility, ...fullReport };
 }
