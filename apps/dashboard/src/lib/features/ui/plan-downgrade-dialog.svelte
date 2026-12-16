@@ -18,11 +18,13 @@
     currentPlanName: string;
     targetPlanName: string;
     confirmKind: ConfirmKind;
+    isPlanBilledByPolar: boolean;
     onConfirm: () => void;
     onCancel: () => void;
   }
 
-  let { open, currentPlanName, targetPlanName, confirmKind, onConfirm, onCancel }: Props = $props();
+  let { open, currentPlanName, targetPlanName, confirmKind, isPlanBilledByPolar, onConfirm, onCancel }: Props =
+    $props();
 
   const RESOURCE_LABEL_KEYS: Record<DowngradeLimitResource, string> = {
     students: 'pricing.modal.downgrade.resource.students',
@@ -104,7 +106,14 @@
         </ul>
       </div>
 
-      {#if confirmKind === 'portal'}
+      {#if confirmKind === 'portal' && !isPlanBilledByPolar}
+        <div class="flex flex-col gap-1" data-testid="plan-downgrade-manual-note">
+          <p>{$t('pricing.modal.downgrade.portal_note_manual', { plan: targetLabel, current: currentLabel })}</p>
+          <Button size="sm" variant="link" class="h-auto! w-fit p-0!" href={SUPPORT_EMAIL_LINK}>
+            {$t('pricing.modal.downgrade.portal_support_link')}
+          </Button>
+        </div>
+      {:else if confirmKind === 'portal'}
         <p>
           {isMoveToFree
             ? $t('pricing.modal.downgrade.portal_note', { current: currentLabel })

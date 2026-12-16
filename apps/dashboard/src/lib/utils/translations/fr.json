@@ -1728,6 +1728,7 @@
           "outcomes": {
             "title": "Résultats",
             "enrolled": "Ajouté au cours",
+            "added": "Ajouté",
             "already_enrolled": "Déjà dans ce cours",
             "invited": "Invité",
             "archived": "Membre archivé",
@@ -4582,6 +4583,8 @@
         "addons_note": "Les limites affichées sont celles incluses dans {plan}. Les modules complémentaires actifs et les extras accordés peuvent les augmenter, mais les extras accordés sans date de fin ne s'appliquent qu'avec un plan payant.",
         "portal_note": "Résiliez votre abonnement dans le portail de facturation, qui s'ouvre dans un nouvel onglet. Vous conservez {current} jusqu'à la prise d'effet de la résiliation, puis le compte passe au plan Free. Chaque module complémentaire, comme du stockage ou une organisation supplémentaire, est un abonnement distinct : résiliez-le aussi dans le portail, sinon il continue d'être facturé.",
         "portal_note_plan": "Effectuez le passage à {plan} dans le portail de facturation, qui s'ouvre dans un nouvel onglet. Vous conservez {current} jusqu'à la prise d'effet du changement. Chaque module complémentaire, comme du stockage ou une organisation supplémentaire, est un abonnement distinct et reste facturé jusqu'à ce que vous le résiliiez dans le portail.",
+        "portal_note_manual": "Le portail de facturation gère vos abonnements Polar, comme les modules complémentaires. Votre forfait {current} a été attribué par ClassroomIO, c'est donc ClassroomIO qui le passe à {plan}.",
+        "portal_support_link": "Écrire au support ClassroomIO pour changer de forfait",
         "support_note": "Votre plan est géré par ClassroomIO, il n'a donc pas de portail de facturation. Écrivez au support ClassroomIO pour passer au plan {plan}.",
         "cancel": "Garder {current}",
         "confirm_portal": "Ouvrir le portail de facturation",

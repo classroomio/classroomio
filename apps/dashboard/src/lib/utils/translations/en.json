@@ -2161,6 +2161,8 @@
         "addons_note": "Limits shown are what {plan} includes. Active add-ons and granted extras can add to them, but granted extras without an end date apply only on a paid plan.",
         "portal_note": "Cancel your subscription in the billing portal, which opens in a new tab. You keep {current} until the cancellation takes effect, then the account moves to Free. Each add-on, such as extra storage or an extra organization, is a separate subscription: cancel it in the portal too, or it keeps billing.",
         "portal_note_plan": "Make the change to {plan} in the billing portal, which opens in a new tab. You keep {current} until the change takes effect. Each add-on, such as extra storage or an extra organization, is a separate subscription and keeps billing until you cancel it in the portal.",
+        "portal_note_manual": "The billing portal manages your Polar subscriptions, such as add-ons. Your {current} plan was granted by ClassroomIO, so ClassroomIO changes it to {plan}.",
+        "portal_support_link": "Email ClassroomIO support to change the plan",
         "support_note": "Your plan is managed by ClassroomIO, so it has no billing portal. Email ClassroomIO support to move to {plan}.",
         "cancel": "Keep {current}",
         "confirm_portal": "Open billing portal",
@@ -5190,6 +5192,7 @@
           "outcomes": {
             "title": "Results",
             "enrolled": "Added to course",
+            "added": "Added",
             "already_enrolled": "Already in this course",
             "invited": "Invited",
             "archived": "Archived member",

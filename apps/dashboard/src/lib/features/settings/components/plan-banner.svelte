@@ -264,6 +264,7 @@
     currentPlanName={planName}
     targetPlanName={PLAN.BASIC}
     confirmKind={freeDowngradePath}
+    isPlanBilledByPolar={$currentOrgPlan?.provider === 'polar'}
     onConfirm={confirmDowngrade}
     onCancel={closeDowngrade}
   />

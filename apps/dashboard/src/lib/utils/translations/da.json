@@ -1728,6 +1728,7 @@
           "outcomes": {
             "title": "Resultater",
             "enrolled": "Tilføjet til kurset",
+            "added": "Tilføjet",
             "already_enrolled": "Er allerede på dette kursus",
             "invited": "Inviteret",
             "archived": "Arkiveret medlem",
@@ -4582,6 +4583,8 @@
         "addons_note": "De viste grænser er det, {plan} indeholder. Aktive tilføjelser og tildelte ekstra kan øge dem, men tildelte ekstra uden slutdato gælder kun på en betalt plan.",
         "portal_note": "Opsig dit abonnement i faktureringsportalen, som åbner i en ny fane. Du beholder {current}, indtil opsigelsen træder i kraft, og derefter skifter kontoen til Free. Hvert tilføjelsesprodukt, fx ekstra lagerplads eller en ekstra organisation, er et separat abonnement: Opsig det også i portalen, ellers bliver det ved med at blive faktureret.",
         "portal_note_plan": "Foretag skiftet til {plan} i faktureringsportalen, som åbner i en ny fane. Du beholder {current}, indtil ændringen træder i kraft. Hvert tilføjelsesprodukt, fx ekstra lagerplads eller en ekstra organisation, er et separat abonnement og bliver faktureret, indtil du opsiger det i portalen.",
+        "portal_note_manual": "Faktureringsportalen administrerer dine Polar-abonnementer, f.eks. tilføjelser. Din {current}-plan er tildelt af ClassroomIO, så ClassroomIO ændrer den til {plan}.",
+        "portal_support_link": "Skriv til ClassroomIO-support for at ændre planen",
         "support_note": "Din plan administreres af ClassroomIO, så den har ingen faktureringsportal. Skriv til ClassroomIO-support for at skifte til {plan}.",
         "cancel": "Behold {current}",
         "confirm_portal": "Åbn faktureringsportal",
