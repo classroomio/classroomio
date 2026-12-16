@@ -67,58 +67,61 @@ export async function getMigrationSourceMapsByTarget(
 
 /**
  * Records where a source item landed. Call it in the transaction that writes the target, so both commit together.
- * The run is re-checked against the organization in the same statement; a run from another organization fails and
- * nothing is written.
+ * The row is written only when the run belongs to the organization, in the same statement; otherwise nothing is
+ * written and it throws.
  */
 export async function upsertMigrationSourceMap(
   organizationId: string,
   entry: TMigrationSourceMapEntry,
   dbClient: DbOrTxClient = db
 ): Promise<TMigrationSourceMap> {
-  const runInOrganization = sql`(select ${schema.migrationRun.id} from ${schema.migrationRun}
-    where ${schema.migrationRun.id} = ${entry.runId} and ${schema.migrationRun.organizationId} = ${organizationId})`;
-
-  class RunNotInOrganization extends Error {}
-
+  let row: TMigrationSourceMap | undefined;
   try {
-    return await dbClient.transaction(async (tx) => {
-      const [row] = await tx
-        .insert(schema.migrationSourceMap)
-        .values({
-          organizationId,
-          sourceSystem: entry.sourceSystem,
-          sourceKind: entry.sourceKind,
-          sourceId: entry.sourceId,
+    [row] = await dbClient
+      .insert(schema.migrationSourceMap)
+      .select(
+        dbClient
+          .select({
+            id: sql<string>`gen_random_uuid()`.as('id'),
+            organizationId: schema.migrationRun.organizationId,
+            sourceSystem: sql<string>`${entry.sourceSystem}`.as('source_system'),
+            sourceKind: sql<TMigrationSourceMap['sourceKind']>`${entry.sourceKind}::"MIGRATION_SOURCE_KIND"`.as(
+              'source_kind'
+            ),
+            sourceId: sql<string>`${entry.sourceId}`.as('source_id'),
+            targetKind: sql<TMigrationSourceMap['targetKind']>`${entry.targetKind}`.as('target_kind'),
+            targetId: sql<string>`${entry.targetId}`.as('target_id'),
+            contentHash: sql<string | null>`${entry.contentHash ?? null}::text`.as('content_hash'),
+            lastRunId: schema.migrationRun.id,
+            createdAt: sql<string>`now()`.as('created_at'),
+            updatedAt: sql<string>`now()`.as('updated_at')
+          })
+          .from(schema.migrationRun)
+          .where(and(eq(schema.migrationRun.id, entry.runId), eq(schema.migrationRun.organizationId, organizationId)))
+      )
+      .onConflictDoUpdate({
+        target: [
+          schema.migrationSourceMap.organizationId,
+          schema.migrationSourceMap.sourceSystem,
+          schema.migrationSourceMap.sourceKind,
+          schema.migrationSourceMap.sourceId
+        ],
+        set: {
           targetKind: entry.targetKind,
           targetId: entry.targetId,
           contentHash: entry.contentHash ?? null,
-          lastRunId: runInOrganization
-        })
-        .onConflictDoUpdate({
-          target: [
-            schema.migrationSourceMap.organizationId,
-            schema.migrationSourceMap.sourceSystem,
-            schema.migrationSourceMap.sourceKind,
-            schema.migrationSourceMap.sourceId
-          ],
-          set: {
-            targetKind: entry.targetKind,
-            targetId: entry.targetId,
-            contentHash: entry.contentHash ?? null,
-            lastRunId: runInOrganization,
-            updatedAt: sql`now()`
-          }
-        })
-        .returning();
-      if (!row || row.lastRunId !== entry.runId) throw new RunNotInOrganization();
-
-      return row;
-    });
+          lastRunId: entry.runId,
+          updatedAt: sql`now()`
+        }
+      })
+      .returning();
   } catch (error) {
-    if (error instanceof RunNotInOrganization) throw new Error('Migration run not found in this organization');
     logMigrationQueryFailure('upsertMigrationSourceMap', error);
     throw new Error('Failed to save migration source map');
   }
+  if (!row) throw new Error('Migration run not found in this organization');
+
+  return row;
 }
 
 /** One page of the organization's map rows for a source system, optionally of one kind, with the total. */

@@ -32,7 +32,7 @@ export type TMigrationPlanStudents = {
   total: number;
   staged: number;
   invalid: Array<{ sourceId: string; email: string; reason: 'STAFF_EMAIL' | 'ARCHIVED_MEMBER' }>;
-  /** Staged students who are not yet students of the organization, so each takes a seat at launch. */
+  /** Staged students with a course to launch who need a new seat: new here, or pending with an expired or revoked invite. */
   newSeats: number;
   /** Free seats today, or null when the plan has no limit. */
   seatsAvailable: number | null;
@@ -209,7 +209,7 @@ async function planStudents(
       invalid.push({ sourceId: student.sourceId, email, reason: 'STAFF_EMAIL' });
     } else if (member?.status === 'ARCHIVED') {
       invalid.push({ sourceId: student.sourceId, email, reason: 'ARCHIVED_MEMBER' });
-    } else if (!member) {
+    } else if (student.enrollments.length > 0 && (!member || (!member.profileId && member.hasLapsedInvite))) {
       newSeats += 1;
     }
   }

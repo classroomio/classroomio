@@ -64,7 +64,11 @@ export const ZPublicApiMigrationPlanResponse = z.object({
     invalid: z.array(
       z.object({ sourceId: z.string(), email: z.string(), reason: z.enum(['STAFF_EMAIL', 'ARCHIVED_MEMBER']) })
     ),
-    newSeats: z.number().describe('Staged students who are not students here yet, so each takes a seat at launch'),
+    newSeats: z
+      .number()
+      .describe(
+        'Staged students with a course to launch who need a new seat: new here, or pending with an expired or revoked invite'
+      ),
     seatsAvailable: z.number().nullable().describe('Free seats today; null when the plan has no limit')
   }),
   warnings: z.array(z.string()),

@@ -494,6 +494,49 @@ describe('migration runner (database)', () => {
     );
   });
 
+  it('reports a changed order across top-level lessons and exercises', async () => {
+    const rootOrg = await createOrg('runner-root-order');
+    const system = sourceSystem('root-order');
+    const pkg = buildPackage(system, [course('r1', 'Root')]);
+    const root = pkg.courses[0]!;
+    root.sections = [];
+    root.lessons.forEach((lesson, index) => {
+      delete (lesson as { sectionSourceId?: string }).sectionSourceId;
+      lesson.order = index === 0 ? 1 : 3;
+    });
+    delete (root.exercises[0] as { sectionSourceId?: string }).sectionSourceId;
+    root.exercises[0]!.order = 2;
+    await (await startRun(system, pkg, rootOrg)).execute();
+
+    const edited = structuredClone(pkg);
+    edited.courses[0]!.exercises[0]!.order = 1;
+    edited.courses[0]!.lessons[0]!.order = 2;
+    const run = await (await startRun(system, edited, rootOrg)).execute();
+
+    expect(run?.status).toBe('SUCCEEDED');
+    expect(outcomeOf(run).warnings).toContain(
+      'Top-level items of "Root" are in a different order than in the source; re-runs never change order'
+    );
+  });
+
+  it('leaves the course unchanged and warns when only its slug changes on a re-run', async () => {
+    const slugOrg = await createOrg('runner-slug');
+    const system = sourceSystem('slug');
+    const pkg = buildPackage(system, [course('g1', 'Slugged')]);
+    pkg.courses[0]!.slug = `first-${runId}`;
+    await (await startRun(system, pkg, slugOrg)).execute();
+
+    const edited = structuredClone(pkg);
+    edited.courses[0]!.slug = `second-${runId}`;
+    const run = await (await startRun(system, edited, slugOrg)).execute();
+
+    expect(run?.status).toBe('SUCCEEDED');
+    expect(outcomeOf(run).counts).toMatchObject({ created: 0, updated: 0 });
+    expect(outcomeOf(run).warnings).toContain(
+      `Slug "second-${runId}" was not applied; re-runs keep the course at "first-${runId}"`
+    );
+  });
+
   it('counts an exercise that cannot be imported as a failed item and ends PARTIAL', async () => {
     const quizOrg = await createOrg('runner-quiz');
     const system = sourceSystem('quiz');

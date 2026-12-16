@@ -1,8 +1,8 @@
 import * as z from 'zod';
 
-import { ZFlashcardsBlockData } from '../block/definitions/flashcards';
+import { FLASHCARDS_MAX_CARDS, FLASHCARDS_MIN_CARDS, ZFlashcard } from '../block/definitions/flashcards';
 import { IMAGE_BLOCK_FITS } from '../block/definitions/image';
-import { getDraftRootEntries, ZCourseImportDraftExerciseQuestion } from '../course-import/course-import';
+import { ZCourseImportDraftExerciseOption, ZCourseImportDraftExerciseQuestion } from '../course-import/course-import';
 import { isAllowedHref } from '../shared/safe-href';
 
 /**
@@ -15,6 +15,13 @@ export const MIGRATION_PACKAGE_FORMAT_VERSION = 1;
 export const MIGRATION_MEDIA_KINDS = ['video', 'document', 'image'] as const;
 
 const ZSourceId = z.string().trim().min(1).max(255);
+/** Capped so orders stay exact integers when later runs append after them. */
+const ZOrder = z.number().int().min(1).max(100_000);
+const ZCards = z
+  .array(ZFlashcard.strict())
+  .min(FLASHCARDS_MIN_CARDS)
+  .max(FLASHCARDS_MAX_CARDS)
+  .refine((cards) => new Set(cards.map((card) => card.id)).size === cards.length, 'Card ids must be unique');
 const ZSha256 = z.string().regex(/^[a-f0-9]{64}$/, 'Must be a lowercase hex SHA-256');
 const ZHttpsUrl = z.url({ protocol: /^https$/ });
 const ZSlug = z
@@ -66,20 +73,24 @@ function buildPackageSchema(allowArchivePaths: boolean) {
       fit: z.enum(IMAGE_BLOCK_FITS).optional(),
       ...blockFields
     }),
-    z.strictObject({ type: z.literal('flashcards'), cards: ZFlashcardsBlockData.shape.cards, ...blockFields })
+    z.strictObject({ type: z.literal('flashcards'), cards: ZCards, ...blockFields })
   ]);
 
-  const ZSection = z.strictObject({ sourceId: ZSourceId, title: z.string().min(1), order: z.number().int().min(1) });
+  const ZSection = z.strictObject({ sourceId: ZSourceId, title: z.string().min(1), order: ZOrder });
 
   const ZLesson = z.strictObject({
     sourceId: ZSourceId,
     sectionSourceId: ZSourceId.optional(),
     title: z.string().min(1),
-    order: z.number().int().min(1),
+    order: ZOrder,
     blocks: z.array(ZBlock)
   });
 
-  const ZQuestion = ZCourseImportDraftExerciseQuestion.extend({ sourceId: ZSourceId }).strict();
+  const ZQuestion = ZCourseImportDraftExerciseQuestion.extend({
+    sourceId: ZSourceId,
+    order: ZOrder.optional(),
+    options: z.array(ZCourseImportDraftExerciseOption.strict()).optional()
+  }).strict();
 
   const ZExercise = z.strictObject({
     sourceId: ZSourceId,
@@ -87,7 +98,7 @@ function buildPackageSchema(allowArchivePaths: boolean) {
     lessonSourceId: ZSourceId.optional(),
     title: z.string().min(1),
     description: z.string().optional(),
-    order: z.number().int().min(1),
+    order: ZOrder,
     questions: z.array(ZQuestion)
   });
 
@@ -174,6 +185,7 @@ function checkPackageReferences(value: TPackageShape, ctx: z.RefinementCtx) {
     ids.add(id);
     seen.set(kind, ids);
   };
+  const lessonIds = new Set(value.courses.flatMap((course) => course.lessons.map((lesson) => lesson.sourceId)));
   const mediaLocations = new Map<string, string>();
   const checkMedia = (media: TMediaShape | undefined, path: (string | number)[]) => {
     if (!media?.sourceId) return;
@@ -217,7 +229,14 @@ function checkPackageReferences(value: TPackageShape, ctx: z.RefinementCtx) {
         uniqueOrder(`section-lessons:${lesson.sectionSourceId}`, lesson.order, at('lessons', index, 'order'));
       }
       lesson.blocks.forEach((block, blockIndex) => {
-        if (block.sourceId) unique('block', block.sourceId, at('lessons', index, 'blocks', blockIndex, 'sourceId'));
+        if (block.sourceId) {
+          const path = at('lessons', index, 'blocks', blockIndex, 'sourceId');
+          unique('block', block.sourceId, path);
+          const positional = /^(.*)#\d+$/.exec(block.sourceId);
+          if (positional && lessonIds.has(positional[1]!)) {
+            issue(path, 'Must not be a lesson sourceId followed by #number, which names blocks without a sourceId');
+          }
+        }
         checkMedia(block.media, at('lessons', index, 'blocks', blockIndex, 'media'));
       });
     });
@@ -246,23 +265,14 @@ function checkPackageReferences(value: TPackageShape, ctx: z.RefinementCtx) {
       );
     });
 
-    const outline = {
-      sections: course.sections.map((section) => ({ externalId: section.sourceId, title: '', order: section.order })),
-      lessons: course.lessons.map((lesson) => ({
-        externalId: lesson.sourceId,
-        sectionExternalId: lesson.sectionSourceId,
-        title: '',
-        order: lesson.order
-      })),
-      exercises: course.exercises.map((exercise) => ({
-        externalId: exercise.sourceId,
-        sectionExternalId: exercise.sectionSourceId,
-        lessonExternalId: exercise.lessonSourceId,
-        title: '',
-        order: exercise.order
-      }))
-    };
-    if (!getDraftRootEntries(outline)) {
+    const rootOrders = [
+      ...course.sections.map((section) => section.order),
+      ...course.lessons.filter((lesson) => !lesson.sectionSourceId).map((lesson) => lesson.order),
+      ...course.exercises
+        .filter((exercise) => !exercise.sectionSourceId && !exercise.lessonSourceId)
+        .map((exercise) => exercise.order)
+    ].sort((left, right) => left - right);
+    if (rootOrders.some((order, index) => order !== index + 1)) {
       issue(
         at('sections'),
         'Top-level orders (sections, lessons without a section, and exercises with neither) must be 1, 2, 3, ...'

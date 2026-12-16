@@ -16,6 +16,7 @@ import type { TMigrationConvertedPackage } from '@cio/utils/validation/migration
 
 import { createLessonBlock, updateLessonBlock, updateLessonBlockLocale } from '../block/block';
 import { toDocumentBlockData } from '../block/document-block';
+import { getCourseById } from '@cio/db/queries/course';
 import { createCourse, updateCourse } from '../course/course';
 import { getAppendOrder } from '../course/root-order';
 import { createCourseSection, updateCourseSectionService } from '../course/section';
@@ -83,7 +84,8 @@ export function hashMigrationContent(value: unknown): string {
 
 /** Content hashes the run stores and the dry run compares, so both agree on what changed. */
 export const migrationHash = {
-  course: ({ sections: _s, lessons: _l, exercises: _e, ...fields }: TPackageCourse) => hashMigrationContent(fields),
+  course: ({ sections: _s, lessons: _l, exercises: _e, slug: _slug, ...fields }: TPackageCourse) =>
+    hashMigrationContent(fields),
   section: (section: TPackageCourse['sections'][number]) => hashMigrationContent(section),
   lesson: ({ blocks: _blocks, ...fields }: TPackageLesson) => hashMigrationContent(fields),
   block: (block: TPackageBlock) => hashMigrationContent(block),
@@ -233,6 +235,12 @@ async function writeCourseRow(context: TWriteContext, course: TPackageCourse): P
   let courseId: string;
   if (existing) {
     courseId = existing.targetId;
+    if (course.slug) {
+      const [row] = await getCourseById(courseId, tx);
+      if (row && row.slug !== course.slug) {
+        context.warnings.push(`Slug "${course.slug}" was not applied; re-runs keep the course at "${row.slug}"`);
+      }
+    }
     if (existing.contentHash === hash) {
       context.counts.unchanged += 1;
     } else {
@@ -629,17 +637,30 @@ async function warnAboutOrder(
   const sectionTitle = new Map(course.sections.map((section) => [section.sourceId, section.title]));
   const lessonTitle = new Map(course.lessons.map((lesson) => [lesson.sourceId, lesson.title]));
 
-  const sectionOrder = orderOf(outline.sections);
-  const sections = [...course.sections].sort(byOrder).map((section) => ids.sections.get(section.sourceId));
-  if (outOfOrder(sections, sectionOrder)) note(`Sections of "${course.title}"`);
+  const rootOrder = orderOf([
+    ...outline.sections,
+    ...outline.lessons.filter((row) => !row.sectionId),
+    ...outline.exercises.filter((row) => !row.sectionId && !row.lessonId)
+  ]);
+  const rootIds = [
+    ...course.sections.map((section) => ({ order: section.order, id: ids.sections.get(section.sourceId) })),
+    ...course.lessons
+      .filter((lesson) => !lesson.sectionSourceId)
+      .map((lesson) => ({ order: lesson.order, id: ids.lessons.get(lesson.sourceId) })),
+    ...course.exercises
+      .filter((exercise) => !exercise.sectionSourceId && !exercise.lessonSourceId)
+      .map((exercise) => ({ order: exercise.order, id: ids.exercises.get(exercise.sourceId) }))
+  ]
+    .sort(byOrder)
+    .map((entry) => entry.id);
+  if (outOfOrder(rootIds, rootOrder)) note(`Top-level items of "${course.title}"`);
 
   const lessonRows = new Map(outline.lessons.map((row) => [row.id, row]));
   const lessonOrder = orderOf(outline.lessons);
   for (const [sectionSourceId, lessons] of groupBy(course.lessons, (lesson) => lesson.sectionSourceId ?? '')) {
     const lessonIds = [...lessons].sort(byOrder).map((lesson) => ids.lessons.get(lesson.sourceId));
-    if (outOfOrder(lessonIds, lessonOrder)) {
-      note(sectionSourceId ? `Lessons in "${sectionTitle.get(sectionSourceId)}"` : 'Lessons outside sections');
-    }
+    if (sectionSourceId && outOfOrder(lessonIds, lessonOrder))
+      note(`Lessons in "${sectionTitle.get(sectionSourceId)}"`);
     for (const lesson of lessons) {
       const row = lessonRows.get(ids.lessons.get(lesson.sourceId) ?? '');
       const expected = lesson.sectionSourceId ? (ids.sections.get(lesson.sectionSourceId) ?? null) : null;
@@ -656,9 +677,8 @@ async function warnAboutOrder(
   const parentOf = (exercise: TPackageExercise) => exercise.lessonSourceId ?? exercise.sectionSourceId ?? '';
   for (const [parent, exercises] of groupBy(course.exercises, parentOf)) {
     const exerciseIds = [...exercises].sort(byOrder).map((exercise) => ids.exercises.get(exercise.sourceId));
-    if (outOfOrder(exerciseIds, exerciseOrder)) {
-      const where = lessonTitle.get(parent) ?? sectionTitle.get(parent);
-      note(where ? `Exercises in "${where}"` : 'Exercises outside sections');
+    if (parent && outOfOrder(exerciseIds, exerciseOrder)) {
+      note(`Exercises in "${lessonTitle.get(parent) ?? sectionTitle.get(parent)}"`);
     }
     for (const exercise of exercises) {
       const row = exerciseRows.get(ids.exercises.get(exercise.sourceId) ?? '');

@@ -91,10 +91,11 @@ export async function hasExerciseSubmissions(exerciseId: string, dbClient: DbOrT
 
 /**
  * Gives an imported course the slug it had in the source, or that slug with the first free numeric suffix.
- * Returns the slug it set.
+ * Imports of the same slug wait for each other inside the transaction that writes the course. Returns the slug it set.
  */
 export async function setImportedCourseSlug(courseId: string, slug: string, dbClient: DbOrTxClient = db) {
   try {
+    await dbClient.execute(sql`select pg_advisory_xact_lock(hashtext(${`course-slug:${slug}`}))`);
     const taken = await dbClient
       .select({ slug: schema.course.slug })
       .from(schema.course)

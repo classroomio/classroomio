@@ -256,6 +256,49 @@ describe('migration package schema', () => {
 
       expectIssue(pkg, 'courses[0].lessons[0].blocks[5].cards');
     });
+
+    it('rejects duplicate card ids and unknown fields on cards and options', () => {
+      expectIssue(
+        withPackage((value) => {
+          lessonBlocks(value)[5] = {
+            type: 'flashcards',
+            cards: [
+              { id: 'a', question: 'One?', answer: '1' },
+              { id: 'a', question: 'Two?', answer: '2' }
+            ]
+          };
+        }),
+        'courses[0].lessons[0].blocks[5].cards'
+      );
+      expectIssue(
+        withPackage((value) => {
+          lessonBlocks(value)[5] = { type: 'flashcards', cards: [{ id: 'a', question: 'Q?', answer: 'A', extra: 1 }] };
+        }),
+        'courses[0].lessons[0].blocks[5].cards[0]'
+      );
+      expectIssue(
+        withPackage((value) => {
+          (value.courses[0]!.exercises[0]!.questions[0]!.options[0] as Record<string, unknown>).extra = 1;
+        }),
+        'courses[0].exercises[0].questions[0].options[0]'
+      );
+    });
+
+    it('rejects a block sourceId that looks like a generated block id', () => {
+      expectIssue(
+        withPackage((value) => {
+          lessonBlocks(value)[0] = { type: 'note', html: '<p>Hi</p>', sourceId: 'l1#3' };
+        }),
+        'courses[0].lessons[0].blocks[0].sourceId'
+      );
+      expect(
+        issuesFor(
+          withPackage((value) => {
+            lessonBlocks(value)[0] = { type: 'note', html: '<p>Hi</p>', sourceId: 'other#3' };
+          })
+        )
+      ).toEqual([]);
+    });
   });
 
   describe('course fields', () => {
@@ -353,6 +396,28 @@ describe('migration package schema', () => {
           value.courses[0]!.sections[0]!.order = 2;
         }),
         'courses[0].sections'
+      );
+    });
+
+    it('rejects top-level items numbered separately instead of as one sequence', () => {
+      const pkg = withPackage((value) => {
+        const course = value.courses[0]!;
+        course.lessons[0]!.sectionSourceId = undefined as unknown as string;
+        course.lessons[0]!.order = 2;
+        course.exercises[0]!.sectionSourceId = undefined as unknown as string;
+        course.exercises[0]!.lessonSourceId = undefined as unknown as string;
+        course.exercises[0]!.order = 1;
+      });
+
+      expectIssue(pkg, 'courses[0].sections');
+    });
+
+    it('rejects an order above the limit', () => {
+      expectIssue(
+        withPackage((value) => {
+          value.courses[0]!.lessons[0]!.order = 100_001;
+        }),
+        'courses[0].lessons[0].order'
       );
     });
 

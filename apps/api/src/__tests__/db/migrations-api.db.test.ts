@@ -222,6 +222,34 @@ describe('migrations API (database)', () => {
     expect(state.enqueued).toEqual([]);
   });
 
+  it('counts a new seat only for students with a course who are new or have a lapsed invite', async () => {
+    const pendingEmail = `pending-${suffix}@api.test`;
+    await db
+      .insert(schema.organizationmember)
+      .values({ organizationId: orgId, email: pendingEmail, roleId: ROLE.STUDENT, verified: false });
+    await db.insert(schema.organizationInvite).values({
+      organizationId: orgId,
+      email: pendingEmail,
+      roleId: ROLE.STUDENT,
+      tokenHash: `expired-${suffix}`,
+      createdByProfileId: adminId,
+      expiresAt: new Date(Date.now() - 60_000).toISOString()
+    });
+    const body = pkg(`seats-${suffix}`, {
+      students: [
+        { sourceId: 'u1', email: `new-${suffix}@api.test`, enrollments: [{ courseSourceId: 'c1' }] },
+        { sourceId: 'u2', email: `idle-${suffix}@api.test`, enrollments: [] },
+        { sourceId: 'u3', email: pendingEmail, enrollments: [{ courseSourceId: 'c1' }] }
+      ]
+    });
+
+    const response = await post('/migrations', { package: body, dryRun: true });
+
+    expect(response.status).toBe(200);
+    expect((await json(response)).data.students).toMatchObject({ total: 3, staged: 3, newSeats: 2 });
+    await db.delete(schema.organizationInvite).where(eq(schema.organizationInvite.tokenHash, `expired-${suffix}`));
+  });
+
   it.each([
     ['a missing format version', { formatVersion: undefined }, 'package.formatVersion'],
     ['a lesson in a section the course lacks', 'bad-section', 'package.courses[0].lessons[0].sectionSourceId'],

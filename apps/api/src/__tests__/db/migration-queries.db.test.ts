@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { db } from '@cio/db/drizzle';
 import * as schema from '@cio/db/schema';
 import {
+  setImportedCourseSlug,
   createMigrationRun,
   getMigrationRun,
   getMigrationRunByIdempotencyKey,
@@ -64,6 +65,7 @@ describe('migration queries (database)', () => {
   });
 
   afterAll(async () => {
+    await db.delete(schema.course).where(eq(schema.course.description, `migration-queries-${runId}`));
     await db.delete(schema.organization).where(inArray(schema.organization.id, [orgId, otherOrgId]));
   });
 
@@ -157,6 +159,48 @@ describe('migration queries (database)', () => {
         .from(schema.migrationSourceMap)
         .where(eq(schema.migrationSourceMap.organizationId, orgId));
       expect(rows.map((row) => [row.sourceId, row.targetId, row.lastRunId])).toEqual([['42', targetId, run.id]]);
+    });
+
+    it("refuses a run from another organization inside the caller's transaction, which stays usable", async () => {
+      const written = await db.transaction(async (tx) => {
+        await expect(
+          upsertMigrationSourceMap(orgId, mapEntry({ sourceId: '44', runId: otherRun.id }), tx)
+        ).rejects.toThrow('Migration run not found in this organization');
+
+        return upsertMigrationSourceMap(orgId, mapEntry({ sourceId: '45' }), tx);
+      });
+
+      expect(written).toMatchObject({ sourceId: '45', lastRunId: run.id });
+      const ids = (
+        await db.select().from(schema.migrationSourceMap).where(eq(schema.migrationSourceMap.organizationId, orgId))
+      ).map((row) => row.sourceId);
+      expect(ids).toContain('45');
+      expect(ids).not.toContain('44');
+    });
+
+    it('gives two courses importing the same slug at once different slugs', async () => {
+      const slug = `same-${runId}`;
+      const [first, second] = await db
+        .insert(schema.course)
+        .values([
+          { title: 'A', description: `migration-queries-${runId}` },
+          { title: 'B', description: `migration-queries-${runId}` }
+        ])
+        .returning({ id: schema.course.id });
+      let release = () => {};
+      const held = new Promise<void>((resolve) => (release = resolve));
+
+      const firstTx = db.transaction(async (tx) => {
+        const set = await setImportedCourseSlug(first!.id, slug, tx);
+        await held;
+        return set;
+      });
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      const secondTx = db.transaction((tx) => setImportedCourseSlug(second!.id, slug, tx));
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      release();
+
+      expect(await Promise.all([firstTx, secondTx])).toEqual([slug, `${slug}-2`]);
     });
 
     it('keeps the same source id in another organization separate', async () => {
