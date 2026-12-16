@@ -12,7 +12,11 @@ vi.mock('@cio/db/queries/limits', async () => {
     listAccountOrgIdsFor: async (orgId: string) => [orgId],
     listActiveLimitGrants: async () => ({ addons: [], overrides: [] }),
     countAccountStudents: async (orgIds: string[], client: unknown) =>
-      organization.countActiveStudents(orgIds[0], client as never)
+      organization.countActiveStudents(orgIds[0], client as never),
+    countNewAccountStudents: async (orgIds: string[], candidates: unknown[], client: unknown) => ({
+      currentCount: await organization.countActiveStudents(orgIds[0], client as never),
+      newStudents: candidates.length
+    })
   };
 });
 
@@ -346,7 +350,15 @@ describe('applyBulkAudienceAction — plan seats', () => {
 
     await applyBulkAudienceAction(ORG, { target: { mode: 'ids', memberIds: [1, 2, 3] }, action: 'unarchive' }, ACTOR);
 
-    expect(assertStudentCapacityOrThrow).toHaveBeenCalledWith(ORG, 2, {}, DEFER);
+    expect(assertStudentCapacityOrThrow).toHaveBeenCalledWith(
+      ORG,
+      [
+        { profileId: 'profile-1', email: 'l1@test.dev' },
+        { profileId: 'profile-3', email: 'l3@test.dev' }
+      ],
+      {},
+      DEFER
+    );
   });
 
   it('changes nobody when bringing archived members back would go over the limit', async () => {
@@ -426,7 +438,12 @@ describe('applyBulkAudienceAction — plan seats', () => {
         ACTOR
       )
     ).rejects.toMatchObject({ code: ErrorCodes.UPGRADE_REQUIRED });
-    expect(assertStudentCapacityOrThrow).toHaveBeenCalledWith(ORG, 5_000, expect.anything(), DEFER);
+    expect(assertStudentCapacityOrThrow).toHaveBeenCalledWith(
+      ORG,
+      many.map((memberId) => ({ memberId })),
+      expect.anything(),
+      DEFER
+    );
     expect(enqueueAudienceBulkAction).not.toHaveBeenCalled();
     expect(getBulkAudienceMembersByIds).not.toHaveBeenCalled();
   });
@@ -450,7 +467,12 @@ describe('applyBulkAudienceAction — plan seats', () => {
     await expect(undoBulkAudienceAction(ORG, token, ACTOR)).rejects.toMatchObject({
       code: ErrorCodes.UPGRADE_REQUIRED
     });
-    expect(assertStudentCapacityOrThrow).toHaveBeenCalledWith(ORG, 1, {}, DEFER);
+    expect(assertStudentCapacityOrThrow).toHaveBeenCalledWith(
+      ORG,
+      [{ profileId: 'profile-1', email: 'l1@test.dev' }],
+      {},
+      DEFER
+    );
     expect(bulkUpdateOrganizationMemberStatus).not.toHaveBeenCalled();
 
     vi.mocked(bulkUpdateOrganizationMemberStatus).mockResolvedValue([1]);
