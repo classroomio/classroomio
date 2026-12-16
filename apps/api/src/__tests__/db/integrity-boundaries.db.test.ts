@@ -228,6 +228,7 @@ describe.skipIf(!shouldRun)('originality trust boundaries (database)', () => {
   afterAll(async () => {
     const { db, schema } = await modules();
     if (orgIds.length > 0) {
+      await db.delete(schema.integrityMatch).where(inArray(schema.integrityMatch.orgId, orgIds));
       await db.delete(schema.integrityCheck).where(inArray(schema.integrityCheck.orgId, orgIds));
       await db.delete(schema.integrityDocument).where(inArray(schema.integrityDocument.orgId, orgIds));
       await db.delete(schema.integrityOrgSettings).where(inArray(schema.integrityOrgSettings.orgId, orgIds));
@@ -391,6 +392,97 @@ describe.skipIf(!shouldRun)('originality trust boundaries (database)', () => {
         checkId: enterprise.checkId,
         organizationId: enterprise.orgId
       });
+    });
+  });
+
+  describe('student report', () => {
+    function studentPath(world: TWorld) {
+      return `/course/${world.courseId}/exercise/${world.exerciseId}/submission/${world.submissionId}/originality`;
+    }
+
+    async function setStudentVisibility(world: TWorld, studentVisibility: 'hidden' | 'score_only' | 'full_report') {
+      const { db, schema } = await modules();
+      await db
+        .insert(schema.integrityExerciseSettings)
+        .values({ exerciseId: world.exerciseId, studentVisibility })
+        .onConflictDoUpdate({ target: schema.integrityExerciseSettings.exerciseId, set: { studentVisibility } });
+    }
+
+    beforeAll(async () => {
+      const { db, schema } = await modules();
+      const { eq } = await import('drizzle-orm');
+      await db
+        .update(schema.integrityCheck)
+        .set({ status: 'completed', similarityPercent: 42.5, completedAt: new Date().toISOString() })
+        .where(eq(schema.integrityCheck.id, downgraded.checkId));
+      await db.update(schema.course).set({ isPublished: true }).where(eq(schema.course.id, downgraded.courseId));
+      await db.insert(schema.integrityMatch).values({
+        checkId: downgraded.checkId,
+        orgId: downgraded.orgId,
+        documentId: downgraded.documentId,
+        sourceKind: 'submission',
+        sourceDocumentId: downgraded.documentId,
+        matchType: 'identical',
+        matchedWords: 5,
+        spans: [
+          {
+            start: 0,
+            end: 20,
+            sourceStart: 0,
+            sourceEnd: 20,
+            words: 5,
+            type: 'identical',
+            quoted: false,
+            cited: false,
+            inBibliography: false
+          }
+        ]
+      });
+    });
+
+    it('answers only the student who submitted', async () => {
+      const asTutor = await call('GET', studentPath(downgraded), { headers: sessionFor(downgraded.tutorId) });
+      const asOtherOrgStudent = await call('GET', studentPath(downgraded), {
+        headers: sessionFor(enterprise.studentId)
+      });
+      const asOwner = await call('GET', studentPath(downgraded), { headers: sessionFor(downgraded.studentId) });
+
+      expect(asTutor.status).toBe(404);
+      expect(asOtherOrgStudent.status).not.toBe(200);
+      expect(asOwner.status).toBe(200);
+    });
+
+    it('hides the score unless the exercise shares it', async () => {
+      await setStudentVisibility(downgraded, 'hidden');
+      const hidden = await call('GET', studentPath(downgraded), { headers: sessionFor(downgraded.studentId) });
+
+      await setStudentVisibility(downgraded, 'score_only');
+      const scoreOnly = await call('GET', studentPath(downgraded), { headers: sessionFor(downgraded.studentId) });
+
+      expect(hidden.json?.data).toEqual({ visibility: 'hidden', check: null, documents: [], sources: [] });
+      expect(scoreOnly.json?.data).toMatchObject({
+        visibility: 'score_only',
+        check: { status: 'completed', similarityPercent: 42.5 },
+        documents: [],
+        sources: []
+      });
+    });
+
+    it('shows the full report with source types only, never another submission', async () => {
+      await setStudentVisibility(downgraded, 'full_report');
+      const full = await call('GET', studentPath(downgraded), { headers: sessionFor(downgraded.studentId) });
+      const data = full.json?.data as {
+        documents: Array<{ text: string; spans: Array<{ sourceKey: string }> }>;
+        sources: Array<Record<string, unknown>>;
+      };
+
+      expect(full.status).toBe(200);
+      expect(data.documents).toHaveLength(1);
+      expect(data.documents[0].spans).toHaveLength(1);
+      expect(data.sources).toHaveLength(1);
+      expect(Object.keys(data.sources[0]).sort()).toEqual(['key', 'kind', 'matchedWords', 'title', 'url']);
+      expect(data.sources[0].kind).toBe('same_course_submission');
+      expect(data.documents[0].spans[0].sourceKey).toBe(data.sources[0].key);
     });
   });
 

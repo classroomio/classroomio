@@ -2,11 +2,13 @@ import {
   ZIntegrityExerciseSettingsUpdate,
   ZIntegrityMatchParam,
   ZIntegrityReviewUpdate,
+  ZIntegrityStudentReportParam,
   ZIntegritySubmissionParam
 } from '@cio/utils/validation/integrity';
 import {
   getExerciseOriginalityOverview,
   getExerciseOriginalitySettings,
+  getStudentOriginalityReport,
   getSubmissionOriginalityReport,
   getSubmissionOriginalitySource,
   recheckExerciseOriginality,
@@ -18,16 +20,40 @@ import {
 import { Hono } from '@api/utils/hono';
 import { authMiddleware } from '@api/middlewares/auth';
 import { courseGraderMiddleware } from '@api/middlewares/course-grader';
+import { courseMemberMiddleware } from '@api/middlewares/course-member';
 import { courseTeamMemberMiddleware } from '@api/middlewares/course-team-member';
 import { exerciseInCourseMiddleware } from '@api/middlewares/exercise-in-course';
 import { handleError } from '@api/utils/errors';
 import { zValidator } from '@hono/zod-validator';
 
 /**
- * Originality (similarity) reports and actions for a course's graders. Reads stay open after an
- * organization leaves Enterprise; every write checks the plan in its service.
+ * Originality (similarity) reports and actions for a course's graders, and each student's own report.
+ * Reads stay open after an organization leaves Enterprise; every write checks the plan in its service.
  */
 export const originalityRouter = new Hono()
+  /**
+   * GET /course/:courseId/exercise/:exerciseId/submission/:submissionId/originality
+   * The caller's own Originality report, filtered by the exercise's student visibility. A course member
+   * asking for a submission that is not theirs gets 404.
+   */
+  .get(
+    '/exercise/:exerciseId/submission/:submissionId/originality',
+    authMiddleware,
+    courseMemberMiddleware,
+    exerciseInCourseMiddleware,
+    zValidator('param', ZIntegrityStudentReportParam),
+    async (c) => {
+      try {
+        const courseId = c.req.param('courseId')!;
+        const { exerciseId, submissionId } = c.req.valid('param');
+        const data = await getStudentOriginalityReport(courseId, exerciseId, submissionId, c.get('user')!.id);
+
+        return c.json({ success: true, data }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to load originality report');
+      }
+    }
+  )
   .get(
     '/submission/:submissionId/originality',
     authMiddleware,

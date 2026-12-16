@@ -279,6 +279,7 @@
   "course/newsfeed.ts PUT /comment/:commentId": "authMiddleware,newsfeedCommentAuthorOnlyMiddleware",
   "course/originality.ts GET /exercise/:exerciseId/originality": "authMiddleware,courseGraderMiddleware,exerciseInCourseMiddleware",
   "course/originality.ts GET /exercise/:exerciseId/originality/settings": "authMiddleware,courseGraderMiddleware,exerciseInCourseMiddleware",
+  "course/originality.ts GET /exercise/:exerciseId/submission/:submissionId/originality": "authMiddleware,courseMemberMiddleware,exerciseInCourseMiddleware",
   "course/originality.ts GET /submission/:submissionId/originality": "authMiddleware,courseGraderMiddleware",
   "course/originality.ts GET /submission/:submissionId/originality/sources/:matchId": "authMiddleware,courseGraderMiddleware",
   "course/originality.ts PATCH /submission/:submissionId/originality": "authMiddleware,courseGraderMiddleware",

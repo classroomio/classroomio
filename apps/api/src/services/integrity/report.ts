@@ -14,10 +14,10 @@ import { getOrgIdByCourseId } from '@cio/db/queries/course';
 import { getSubmissionById } from '@cio/db/queries/submission';
 import type { TIntegrityCheck } from '@cio/db/types';
 import { getIntegrityEntitlement } from '@cio/core/services/integrity/entitlement';
+import { countIntegrityFlags } from '@cio/core/services/integrity/flags';
 import { resolveIntegrityExercisePolicy, resolveIntegrityOrgPolicy } from '@cio/core/services/integrity/policy';
 
 import { AppError, ErrorCodes } from '@api/utils/errors';
-import { countIntegrityFlags } from './callback';
 
 const SIMILARITY_BUCKETS = [
   { label: '0-9', min: 0, max: 10 },

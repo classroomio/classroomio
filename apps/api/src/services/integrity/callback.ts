@@ -17,6 +17,7 @@ import type {
 } from '@cio/utils/validation/integrity';
 import { enqueueIntegrityEngineDocumentDelete } from '@cio/jobs';
 import { emitCourseWebhookEvent } from '@cio/core/services/webhook/emit';
+import { countIntegrityFlags } from '@cio/core/services/integrity/flags';
 import { isAutomaticIntegrityCheckOn, queueSubmissionIntegrityCheck } from '@cio/core/services/integrity/queue';
 
 import { AppError, ErrorCodes } from '@api/utils/errors';
@@ -39,12 +40,6 @@ function sumFlags(documents: TIntegrityDocumentResult[]): TIntegrityFlags {
     homoglyphs: { count: homoglyphCount, positions: [] },
     spacing: { count: spacingCount, positions: [] }
   };
-}
-
-export function countIntegrityFlags(flags: TIntegrityFlags | null): number {
-  if (!flags) return 0;
-
-  return flags.hiddenCharacters.count + flags.homoglyphs.count + flags.spacing.count;
 }
 
 function isSpanInside(span: TIntegritySpan, textLength: number): boolean {

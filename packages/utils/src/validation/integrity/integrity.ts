@@ -72,6 +72,12 @@ export const ZIntegritySubmissionParam = z.object({
 });
 export type TIntegritySubmissionParam = z.infer<typeof ZIntegritySubmissionParam>;
 
+export const ZIntegrityStudentReportParam = z.object({
+  exerciseId: z.string().uuid(),
+  submissionId: z.string().uuid()
+});
+export type TIntegrityStudentReportParam = z.infer<typeof ZIntegrityStudentReportParam>;
+
 export const ZIntegrityMatchParam = z.object({
   submissionId: z.string().uuid(),
   matchId: z.string().uuid()
