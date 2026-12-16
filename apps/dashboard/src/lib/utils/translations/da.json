@@ -1723,6 +1723,7 @@
             "custom": "Brugerdefineret"
           },
           "student_limit_reached": "Du har nået din plans elevgrænse. Opgrader for at invitere flere elever.",
+          "student_limit_existing_seats_only": "Du har nået din plans grænse for elever. Du kan stadig tilføje personer, der allerede har en elevplads på denne konto.",
           "revoke_course_access": "Fjern adgang til dette kursus",
           "outcomes": {
             "title": "Resultater",

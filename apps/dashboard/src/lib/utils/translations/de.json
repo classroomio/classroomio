@@ -1723,6 +1723,7 @@
             "custom": "Benutzerdefiniert"
           },
           "student_limit_reached": "Sie haben das Studentenlimit Ihres Plans erreicht. Führen Sie ein Upgrade durch, um weitere Schüler einzuladen.",
+          "student_limit_existing_seats_only": "Sie haben das Lernendenlimit Ihres Plans erreicht. Sie können weiterhin Personen hinzufügen, die in diesem Konto bereits einen Lernendenplatz haben.",
           "revoke_course_access": "Zugriff auf diesen Kurs entziehen",
           "outcomes": {
             "title": "Ergebnisse",

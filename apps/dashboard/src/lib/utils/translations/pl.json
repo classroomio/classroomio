@@ -1723,6 +1723,7 @@
             "custom": "Niestandardowe"
           },
           "student_limit_reached": "Osiągnąłeś limit studentów w swoim planie. Uaktualnij, aby zaprosić więcej uczniów.",
+          "student_limit_existing_seats_only": "Osiągnięto limit uczniów w Twoim planie. Nadal możesz dodawać osoby, które mają już miejsce ucznia na tym koncie.",
           "revoke_course_access": "Cofnij dostęp do tego kursu",
           "outcomes": {
             "title": "Wyniki",

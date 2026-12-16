@@ -4940,6 +4940,7 @@
           "go_to": "vai alle impostazioni dell'organizzazione",
           "invite_students": "Aggiungi studenti",
           "student_limit_reached": "Hai raggiunto il limite di studenti del tuo piano. Esegui l'upgrade per invitare più studenti.",
+          "student_limit_existing_seats_only": "Hai raggiunto il limite di studenti del tuo piano. Puoi comunque aggiungere persone che hanno già un posto da studente in questo account.",
           "via_link": "Puoi invitare gli studenti tramite un collegamento di invito",
           "via_qr": "Puoi invitare gli studenti tramite QR",
           "download_qr": "Scarica il codice QR",

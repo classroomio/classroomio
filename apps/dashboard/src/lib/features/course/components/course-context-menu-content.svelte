@@ -15,8 +15,6 @@
   import { t } from '$lib/utils/functions/translations';
   import { goAndHighlight } from '$lib/routing/go-and-highlight';
   import { ROUTE_NAME, ROUTE_SECTIONS } from '$lib/routing/routes';
-  import { isStudentLimitReached } from '$lib/utils/store/org';
-  import { openLimitReachedPrompt } from '$lib/utils/store/limit-reached';
 
   interface Props {
     id: string;
@@ -75,12 +73,6 @@
   }
 
   function handleInvite() {
-    if ($isStudentLimitReached) {
-      openLimitReachedPrompt('students');
-
-      return;
-    }
-
     redirect(`/courses/${id}/people?add=true`);
   }
 

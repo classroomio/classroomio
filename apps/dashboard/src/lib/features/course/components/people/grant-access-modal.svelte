@@ -43,7 +43,7 @@
   }
 
   async function handleSendInvite() {
-    if (!courseId || !studentEmail || $isStudentLimitReached) {
+    if (!courseId || !studentEmail) {
       return;
     }
 
@@ -98,7 +98,7 @@
 
     {#if $isStudentLimitReached}
       <UpgradeBanner removeParams={[GRANT_ACCESS_PARAM]}>
-        {$t('course.navItem.people.invite_modal.student_limit_reached')}
+        {$t('course.navItem.people.invite_modal.student_limit_existing_seats_only')}
       </UpgradeBanner>
     {/if}
 
@@ -123,7 +123,7 @@
         variant="secondary"
         onclick={handleSendInvite}
         loading={isSubmitting}
-        disabled={$isStudentLimitReached || !studentEmail || isPathGated}
+        disabled={!studentEmail || isPathGated}
       >
         {$t('course.navItem.people.invite_modal.grant_access_modal.send_invite')}
       </Button>
