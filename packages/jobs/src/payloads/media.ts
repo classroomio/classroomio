@@ -74,3 +74,12 @@ export const ZHlsEncodePayload = z.object({
   actorContext: ZActorContext
 });
 export type THlsEncodePayload = z.infer<typeof ZHlsEncodePayload>;
+
+export const ZVideoImportPayload = z.object({
+  assetId: z.string().uuid(),
+  organizationId: z.string().uuid(),
+  actorId: z.string().uuid(),
+  /** The resolved download link. Never logged: it opens the video without signing in. */
+  sourceUrl: z.string().url()
+});
+export type TVideoImportPayload = z.infer<typeof ZVideoImportPayload>;

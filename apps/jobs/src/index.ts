@@ -3,6 +3,7 @@ import './bootstrap';
 import './workers/media';
 import './workers/media-transcribe';
 import './workers/media-hls';
+import './workers/media-import';
 import './workers/activity-package';
 import './workers/youtube-captions';
 import './workers/emails';
@@ -19,6 +20,7 @@ log.info('all-workers-running', {
     'media',
     'media-transcribe',
     'media-hls',
+    'media-import',
     'activity-package',
     'youtube-captions',
     'emails',

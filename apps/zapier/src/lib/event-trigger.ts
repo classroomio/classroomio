@@ -2,7 +2,7 @@ import { defineInputFields, defineTrigger, type Bundle, type ZObject } from 'zap
 import type { TZapierTrigger } from '@cio/utils/constants/zapier';
 import { buildWebhookExampleEnvelope } from '@cio/utils/validation/webhook';
 
-import { apiUrl } from './config';
+import { apiRoute } from './api';
 import { readString, toEventRecord, type EventEnvelope, type EventRecord } from './records';
 import { throwApiErrors } from './http';
 import { isValidWebhookSignature } from './signature';
@@ -13,9 +13,12 @@ type InputFields = ReturnType<typeof defineInputFields>;
 export type EventMatcher = (data: Record<string, unknown>, inputData: Record<string, unknown>) => boolean;
 export type EventTransform = (z: ZObject, record: EventRecord) => EventRecord;
 
+export type EventOutputField = { key: string; label: string; type?: 'file' };
+
 export type EventTriggerOptions = {
   trigger: TZapierTrigger;
   inputFields?: InputFields;
+  outputFields?: EventOutputField[];
   matches?: EventMatcher;
   transform?: EventTransform;
 };
@@ -66,11 +69,10 @@ export function createEventTrigger(options: EventTriggerOptions) {
     operation: {
       type: 'hook',
       inputFields: options.inputFields ?? [],
-      outputFields: buildLinksOutputFields(trigger.eventType),
+      outputFields: [...buildLinksOutputFields(trigger.eventType), ...(options.outputFields ?? [])],
       performSubscribe: async (z, bundle: Bundle<Record<string, any>>) => {
         const response = await z.request({
-          url: apiUrl('/webhooks/subscriptions'),
-          method: 'POST',
+          ...apiRoute('subscribeWebhook'),
           body: {
             targetUrl: bundle.targetUrl,
             eventType: trigger.eventType,
@@ -84,8 +86,7 @@ export function createEventTrigger(options: EventTriggerOptions) {
       },
       performUnsubscribe: async (z, bundle) => {
         const response = await z.request({
-          url: apiUrl(`/webhooks/subscriptions/${bundle.subscribeData?.id}`),
-          method: 'DELETE',
+          ...apiRoute('unsubscribeWebhook', { subscriptionId: String(bundle.subscribeData?.id) }),
           skipThrowForStatus: true
         });
 
@@ -103,7 +104,7 @@ export function createEventTrigger(options: EventTriggerOptions) {
       },
       performList: async (z, bundle: Bundle<Record<string, any>>) => {
         const response = await z.request({
-          url: apiUrl('/webhooks/samples'),
+          ...apiRoute('listWebhookSamples'),
           params: {
             eventType: trigger.eventType,
             ...(readString(bundle.inputData.courseId) ? { courseId: String(bundle.inputData.courseId) } : {}),

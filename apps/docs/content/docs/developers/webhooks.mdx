@@ -47,7 +47,7 @@ Leave the secret blank to have ClassroomIO generate one. Every delivery is signe
 | `course.unpublished` | A course is unpublished |
 | `cohort.member.added` | A person is added to a cohort |
 | `cohort.member.removed` | A person is removed from a cohort |
-| `lesson.session.scheduled` | A live session is scheduled or moved |
+| `lesson.session.scheduled` | A live session is scheduled, moved or removed, or its call link or length changes |
 | `course.payment_request.created` | A student asks to pay for a paid course |
 
 Recommended defaults: `course.invite.accepted`, `course.member.added`, `course.completed`, `course.certificate.issued`, and `course.submission.created`.
@@ -1076,7 +1076,7 @@ A course is unpublished.
 
 #### `course.payment_request.created`
 
-A student asks to pay for a paid course. `student.id` is set only when the requester is already a member of your organization, otherwise it is `null`.
+A student asks to pay for a paid course. `student.id` is set only when the requester is already a member of your organization, otherwise it is `null`. `studentName` and `email` are what the requester typed. `student.name` is the requester's profile name when they are already a member, otherwise the name they typed, and `student.email` is always the email they typed.
 
 ```json
 {
@@ -1193,7 +1193,7 @@ A person is removed from a cohort. Not sent when the membership goes because the
 
 #### `lesson.session.scheduled`
 
-A live session is scheduled or moved, or its call link changes.
+A live session is scheduled or moved, or its call link or length changes. It is also sent when a session's time is removed, with `startsAt` and `endsAt` set to `null`.
 
 ```json
 {
@@ -1201,6 +1201,8 @@ A live session is scheduled or moved, or its call link changes.
   "lessonId": "000000f3-0000-4000-8000-0000000000f3",
   "startsAt": "2026-11-01T10:00:00.000Z",
   "previousStartsAt": "2026-10-25T10:00:00.000Z",
+  "durationMinutes": 60,
+  "endsAt": "2026-11-01T11:00:00.000Z",
   "callUrl": "https://meet.example.com/abc",
   "actorProfileId": "000000b2-0000-4000-8000-0000000000b2",
   "course": {
@@ -1233,7 +1235,7 @@ A live session is scheduled or moved, or its call link changes.
 }
 ```
 
-`startsAt` and `previousStartsAt` are ISO 8601 times in UTC.
+`startsAt`, `previousStartsAt` and `endsAt` are ISO 8601 times in UTC. `durationMinutes` is the session's length, 60 (one hour) when none is set, and `endsAt` is `startsAt` plus that length (`null` when the session has no start). When only the length changes, `previousStartsAt` equals `startsAt`.
 
 
 ## Verify the signature
@@ -1283,6 +1285,10 @@ If a Standard Webhooks receiver rejects the signature for a webhook created befo
 - Self-hosted installs can allow private-network and plain `http` destinations by setting `WEBHOOK_ALLOW_PRIVATE_NETWORKS=true` on the API and jobs services.
 
 ## Changelog
+
+### 2026-12-14
+
+- `lesson.session.scheduled`: Added `durationMinutes` and `endsAt`, and the event is now also sent when a session's length changes. `startsAt` and `previousStartsAt` are now ISO 8601 times in UTC, as documented; before, they came in the database's text format, such as `2026-11-01 10:00:00+00`.
 
 ### 2026-12-13
 

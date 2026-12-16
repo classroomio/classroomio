@@ -59,7 +59,7 @@ These variables configure first-party OAuth clients, the role the Zapier client 
 
 | Variable | Description |
 |----------|-------------|
-| `ZAPIER_OAUTH_CLIENT_ID` | Client ID of the registered Zapier OAuth client — recognizes Zapier grants and restricts their webhook subscription hosts |
+| `ZAPIER_OAUTH_CLIENT_ID` | Client ID of the registered Zapier OAuth client — recognizes Zapier grants, restricts their webhook subscription hosts, and limits their tokens to the public API routes the ClassroomIO Zapier app calls |
 | `ZAPIER_OAUTH_REDIRECT_URIS` | Redirect URIs from the Zapier developer platform, comma-separated — required before running the registration script |
 | `OAUTH_TRUSTED_CLIENT_IDS` | Comma-separated client IDs treated as first-party OAuth clients; they cannot be edited through the client management endpoints |
 

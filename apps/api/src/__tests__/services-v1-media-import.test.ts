@@ -1,0 +1,180 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const mocks = vi.hoisted(() => ({
+  countPendingVideoImports: vi.fn(),
+  createHlsAssetPlaceholder: vi.fn(),
+  lockOrgVideoImports: vi.fn(),
+  findPendingVideoImportBySource: vi.fn(),
+  enqueueVideoImport: vi.fn(),
+  isRedisConfigured: vi.fn(),
+  probeVideoImportSource: vi.fn(),
+  discardVideoImport: vi.fn()
+}));
+
+vi.mock('@cio/db/queries/assets', () => ({
+  countPendingVideoImports: mocks.countPendingVideoImports,
+  createHlsAssetPlaceholder: mocks.createHlsAssetPlaceholder,
+  lockOrgVideoImports: mocks.lockOrgVideoImports,
+  findPendingVideoImportBySource: mocks.findPendingVideoImportBySource
+}));
+vi.mock('@cio/db/drizzle', () => ({ db: { transaction: (run: (tx: string) => unknown) => run('tx') } }));
+vi.mock('@cio/jobs', () => ({
+  enqueueVideoImport: mocks.enqueueVideoImport,
+  isRedisConfigured: mocks.isRedisConfigured
+}));
+vi.mock('@cio/core/services/assets/video-import', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@cio/core/services/assets/video-import')>();
+
+  return {
+    MAX_PENDING_VIDEO_IMPORTS: original.MAX_PENDING_VIDEO_IMPORTS,
+    buildVideoImportMetadata: original.buildVideoImportMetadata,
+    hashVideoImportSource: original.hashVideoImportSource,
+    readVideoImportHost: original.readVideoImportHost,
+    resolveVideoImportSource: original.resolveVideoImportSource,
+    probeVideoImportSource: mocks.probeVideoImportSource,
+    discardVideoImport: mocks.discardVideoImport
+  };
+});
+
+import { AppError } from '@api/utils/errors';
+import { importPublicApiVideoService } from '@api/services/v1/media/import';
+
+const ORG_ID = 'org-1';
+const ACTOR_ID = 'profile-1';
+const ASSET_ID = '000000a1-0000-4000-8000-0000000000a1';
+const DRIVE_LINK = 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOp/view?usp=sharing';
+const DRIVE_DOWNLOAD = 'https://drive.usercontent.google.com/download?id=1AbCdEfGhIjKlMnOp&export=download&confirm=t';
+
+describe('importPublicApiVideoService', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.isRedisConfigured.mockReturnValue(true);
+    mocks.countPendingVideoImports.mockResolvedValue(0);
+    mocks.probeVideoImportSource.mockResolvedValue({ mimeType: 'video/mp4', fileName: 'Final.mp4', byteSize: 2048 });
+    mocks.findPendingVideoImportBySource.mockResolvedValue(null);
+    mocks.createHlsAssetPlaceholder.mockImplementation(async ({ title }) => ({
+      id: ASSET_ID,
+      title,
+      status: 'processing',
+      hlsStatus: 'none'
+    }));
+    mocks.enqueueVideoImport.mockResolvedValue(undefined);
+    mocks.discardVideoImport.mockResolvedValue(true);
+  });
+
+  it('checks the link, reserves the asset and queues the download', async () => {
+    const result = await importPublicApiVideoService(ORG_ID, ACTOR_ID, { url: DRIVE_LINK });
+
+    expect(result).toEqual({ assetId: ASSET_ID, title: 'Final.mp4', status: 'processing', hlsStatus: 'none' });
+    expect(mocks.probeVideoImportSource).toHaveBeenCalledWith(DRIVE_DOWNLOAD);
+    expect(mocks.createHlsAssetPlaceholder).toHaveBeenCalledWith(
+      {
+        organizationId: ORG_ID,
+        createdByProfileId: ACTOR_ID,
+        title: 'Final.mp4',
+        byteSize: 2048,
+        mimeType: 'video/mp4',
+        metadata: { import: expect.objectContaining({ state: 'queued', sourceHost: 'drive.usercontent.google.com' }) }
+      },
+      'tx'
+    );
+    expect(mocks.enqueueVideoImport).toHaveBeenCalledWith({
+      assetId: ASSET_ID,
+      organizationId: ORG_ID,
+      actorId: ACTOR_ID,
+      sourceUrl: DRIVE_DOWNLOAD
+    });
+  });
+
+  it('prefers the given title and falls back to a default name', async () => {
+    await expect(
+      importPublicApiVideoService(ORG_ID, ACTOR_ID, { url: DRIVE_LINK, title: 'Weekly class' })
+    ).resolves.toMatchObject({ title: 'Weekly class' });
+
+    mocks.probeVideoImportSource.mockResolvedValue({ mimeType: 'video/mp4', fileName: null, byteSize: null });
+    await expect(importPublicApiVideoService(ORG_ID, ACTOR_ID, { url: DRIVE_LINK })).resolves.toMatchObject({
+      title: 'video.mp4'
+    });
+  });
+
+  it('refuses a session without an automation actor', async () => {
+    await expect(importPublicApiVideoService(ORG_ID, null, { url: DRIVE_LINK })).rejects.toBeInstanceOf(AppError);
+    expect(mocks.probeVideoImportSource).not.toHaveBeenCalled();
+  });
+
+  it('refuses when the organization already has the maximum imports running', async () => {
+    mocks.countPendingVideoImports.mockResolvedValue(5);
+
+    await expect(importPublicApiVideoService(ORG_ID, ACTOR_ID, { url: DRIVE_LINK })).rejects.toMatchObject({
+      statusCode: 429,
+      code: 'IMPORT_LIMIT_REACHED'
+    });
+    expect(mocks.probeVideoImportSource).not.toHaveBeenCalled();
+  });
+
+  it('returns the unfinished import when the same link is sent again, even at the limit', async () => {
+    const pending = { id: ASSET_ID, title: 'Weekly class', status: 'processing', hlsStatus: 'none' };
+    mocks.findPendingVideoImportBySource.mockResolvedValue(pending);
+    mocks.countPendingVideoImports.mockResolvedValue(5);
+
+    const result = await importPublicApiVideoService(ORG_ID, ACTOR_ID, { url: DRIVE_LINK, title: 'Weekly class' });
+
+    expect(result).toEqual({ assetId: ASSET_ID, title: 'Weekly class', status: 'processing', hlsStatus: 'none' });
+    expect(mocks.createHlsAssetPlaceholder).not.toHaveBeenCalled();
+    expect(mocks.enqueueVideoImport).toHaveBeenCalledOnce();
+  });
+
+  it('reserves one asset when the same link is sent twice at once, and never discards the first on failure', async () => {
+    const pending = { id: ASSET_ID, title: 'First', status: 'processing', hlsStatus: 'none' };
+    mocks.findPendingVideoImportBySource.mockResolvedValueOnce(null).mockResolvedValueOnce(pending);
+    mocks.enqueueVideoImport.mockRejectedValue(new Error('redis down'));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    await expect(importPublicApiVideoService(ORG_ID, ACTOR_ID, { url: DRIVE_LINK })).rejects.toMatchObject({
+      statusCode: 503
+    });
+    expect(mocks.createHlsAssetPlaceholder).not.toHaveBeenCalled();
+    expect(mocks.discardVideoImport).not.toHaveBeenCalled();
+  });
+
+  it('counts again under the lock, so requests sent together cannot pass the limit', async () => {
+    mocks.countPendingVideoImports.mockResolvedValueOnce(4).mockResolvedValueOnce(5);
+
+    await expect(importPublicApiVideoService(ORG_ID, ACTOR_ID, { url: DRIVE_LINK })).rejects.toMatchObject({
+      statusCode: 429
+    });
+    expect(mocks.lockOrgVideoImports).toHaveBeenCalledWith(ORG_ID, 'tx');
+    expect(mocks.countPendingVideoImports).toHaveBeenLastCalledWith(ORG_ID, 'tx');
+    expect(mocks.createHlsAssetPlaceholder).not.toHaveBeenCalled();
+    expect(mocks.enqueueVideoImport).not.toHaveBeenCalled();
+  });
+
+  it('fails with 503 before checking the link when the job queue is not configured', async () => {
+    mocks.isRedisConfigured.mockReturnValue(false);
+
+    await expect(importPublicApiVideoService(ORG_ID, ACTOR_ID, { url: DRIVE_LINK })).rejects.toMatchObject({
+      statusCode: 503
+    });
+    expect(mocks.probeVideoImportSource).not.toHaveBeenCalled();
+  });
+
+  it('reserves nothing when the link check fails', async () => {
+    mocks.probeVideoImportSource.mockRejectedValue(new AppError('web page', 'IMPORT_SOURCE_NOT_VIDEO', 422));
+
+    await expect(importPublicApiVideoService(ORG_ID, ACTOR_ID, { url: DRIVE_LINK })).rejects.toMatchObject({
+      statusCode: 422,
+      code: 'IMPORT_SOURCE_NOT_VIDEO'
+    });
+    expect(mocks.createHlsAssetPlaceholder).not.toHaveBeenCalled();
+  });
+
+  it('removes the reserved asset when the download cannot be queued', async () => {
+    mocks.enqueueVideoImport.mockRejectedValue(new Error('redis down'));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    await expect(importPublicApiVideoService(ORG_ID, ACTOR_ID, { url: DRIVE_LINK })).rejects.toMatchObject({
+      statusCode: 503
+    });
+    expect(mocks.discardVideoImport).toHaveBeenCalledWith(ASSET_ID, ORG_ID);
+  });
+});

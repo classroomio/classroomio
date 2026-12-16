@@ -29,6 +29,10 @@ export const ZCreateDocumentUploadToolInput = ZPublicApiCreateDocumentUpload;
 
 export const ZUpdateAssetToolInput = ZPublicApiAssetParam.extend(ZPublicApiUpdateAsset.shape);
 
+export const ZCompleteVideoUploadToolInput = z.object({
+  assetId: z.string().uuid().describe('The assetId returned when the video upload was reserved.')
+});
+
 export const ZAssetThumbnailsToolInput = z.object({
   assetId: z.string().uuid().describe('The video asset id, as on a video block.')
 });
@@ -98,6 +102,17 @@ export function registerImageUploadTools(server: McpServer, apiClient: Classroom
     async (args) => {
       const { assetId } = ZPublicApiAssetParam.parse(args);
       return jsonContent(await apiClient.deleteAsset(assetId));
+    }
+  );
+
+  server.tool(
+    'complete_video_upload',
+    'Start processing a reserved video once its bytes are uploaded: thumbnails, adaptive-bitrate encoding, and transcription when the server has it configured. The video then appears in the media library whether or not a lesson uses it. upload_video already does this; call it again only when a completion failed. Safe to repeat.',
+    ZCompleteVideoUploadToolInput.shape as unknown as ZodRawShapeCompat,
+    CREATE,
+    async (args) => {
+      const { assetId } = ZCompleteVideoUploadToolInput.parse(args);
+      return jsonContent(await apiClient.completeAssetUpload(assetId));
     }
   );
 

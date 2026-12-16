@@ -50,13 +50,14 @@ When you authorize Zapier, it requests access to the following areas of your org
 | Permission area           | Access         | What it allows                                                                               |
 | ------------------------- | -------------- | -------------------------------------------------------------------------------------------- |
 | **Audience**              | Read and write | View learners in your organization, invite new students, and update student names or emails. |
-| **Courses**               | Read only      | Read course titles, IDs, and metadata to populate course selection dropdowns in Zaps.        |
+| **Courses**               | Read and write | Read course titles, sections and lessons for dropdowns, and add lessons with their content.  |
 | **Course members**        | Read and write | Enroll students, send or revoke course invites, reset progress, and mark lessons complete.   |
 | **Certificates**          | Read only      | Read issued certificate details, including certificate numbers and download links.           |
 | **Cohorts**               | Read and write | List cohorts, add students to cohorts, and post announcements to cohort discussion feeds.    |
+| **Media**                 | Write          | Upload videos to your media library, on their own or with a new lesson.                      |
 | **Webhook subscriptions** | Read and write | Register and manage instant trigger subscriptions so your Zaps run in real time.             |
 
-Zapier is never granted administrative permissions: it cannot delete courses, view billing information, modify workspace settings, or manage your team administrators.
+Zapier is never granted administrative permissions: it cannot delete courses, view billing information, modify workspace settings, or manage your team administrators. ClassroomIO also refuses any request from a Zapier connection that the ClassroomIO Zapier app doesn't make, so the write access to courses can add lessons but can't edit, publish or delete your content.
 
 ## Next steps
 

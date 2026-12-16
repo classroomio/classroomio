@@ -11,15 +11,107 @@ export const ZAPIER_OAUTH_SCOPES = [
   'audience:read',
   'audience:write',
   'course:read',
+  'course:write',
   'course:member:read',
   'course:member:write',
   'course:student:write',
   'course:certificate:read',
   'cohort:read',
   'cohort:write',
+  'media:write',
   'webhook:subscription:read',
   'webhook:subscription:write'
 ] as const satisfies readonly (TOrganizationApiKeyScope | typeof OFFLINE_ACCESS_SCOPE)[];
+
+type TZapierRouteMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
+
+/**
+ * Every public API route the ClassroomIO Zapier app calls, relative to `/public-api/v1`. The app can only build
+ * request URLs from these entries, and the API refuses a Zapier connection on any other route, whatever its scopes.
+ */
+export const ZAPIER_PUBLIC_API_ROUTES = {
+  getIdentity: { method: 'GET', path: '/me' },
+  findStudents: { method: 'GET', path: '/audience' },
+  addStudent: { method: 'POST', path: '/audience' },
+  updateStudent: { method: 'PUT', path: '/audience/:memberId' },
+  removeStudent: { method: 'DELETE', path: '/audience/:memberId' },
+  listCourses: { method: 'GET', path: '/courses' },
+  enrollStudent: { method: 'POST', path: '/courses/:courseId/enrollments' },
+  findCourseMembers: { method: 'GET', path: '/courses/:courseId/members' },
+  removeCourseMember: { method: 'DELETE', path: '/courses/:courseId/members/:memberId' },
+  resetCourseProgress: { method: 'POST', path: '/courses/:courseId/members/:memberId/reset-progress' },
+  setLessonCompletion: { method: 'PUT', path: '/courses/:courseId/members/:memberId/lessons/:lessonId/completion' },
+  listCourseInvites: { method: 'GET', path: '/courses/:courseId/invites' },
+  sendCourseInvite: { method: 'POST', path: '/courses/:courseId/invites' },
+  revokeCourseInvite: { method: 'POST', path: '/courses/:courseId/invites/:inviteId/revoke' },
+  downloadCertificate: { method: 'GET', path: '/courses/:courseId/certificates/:memberId/download' },
+  listSections: { method: 'GET', path: '/courses/:courseId/sections' },
+  listLessons: { method: 'GET', path: '/courses/:courseId/lessons' },
+  createLesson: { method: 'POST', path: '/courses/:courseId/lessons' },
+  addLessonBlock: { method: 'POST', path: '/courses/:courseId/lessons/:lessonId/blocks' },
+  listCohorts: { method: 'GET', path: '/cohorts' },
+  addCohortMembers: { method: 'POST', path: '/cohorts/:cohortId/members' },
+  postCohortAnnouncement: { method: 'POST', path: '/cohorts/:cohortId/newsfeed' },
+  reserveVideoUpload: { method: 'POST', path: '/assets' },
+  completeVideoUpload: { method: 'POST', path: '/assets/:assetId/complete' },
+  importVideo: { method: 'POST', path: '/assets/import' },
+  listWebhookSamples: { method: 'GET', path: '/webhooks/samples' },
+  subscribeWebhook: { method: 'POST', path: '/webhooks/subscriptions' },
+  unsubscribeWebhook: { method: 'DELETE', path: '/webhooks/subscriptions/:subscriptionId' }
+} as const satisfies Record<string, { method: TZapierRouteMethod; path: string }>;
+
+export type TZapierPublicApiRouteKey = keyof typeof ZAPIER_PUBLIC_API_ROUTES;
+
+type TRouteParamNames<TPath extends string> = TPath extends `${string}:${infer Param}/${infer Rest}`
+  ? Param | TRouteParamNames<`/${Rest}`>
+  : TPath extends `${string}:${infer Param}`
+    ? Param
+    : never;
+
+export type TZapierRouteParamNames<TKey extends TZapierPublicApiRouteKey> = TRouteParamNames<
+  (typeof ZAPIER_PUBLIC_API_ROUTES)[TKey]['path']
+>;
+
+export type TZapierRouteParams<TKey extends TZapierPublicApiRouteKey> = Record<TZapierRouteParamNames<TKey>, string>;
+
+/**
+ * The route's path with each `:param` replaced by its URL-encoded value. Throws when a value is empty.
+ */
+export function buildZapierRoutePath<TKey extends TZapierPublicApiRouteKey>(
+  key: TKey,
+  params: TZapierRouteParams<TKey>
+): string {
+  const values = params as Record<string, string>;
+
+  return ZAPIER_PUBLIC_API_ROUTES[key].path.replace(/:([A-Za-z]+)/g, (_match, name: string) => {
+    const value = values[name];
+
+    if (!value) {
+      throw new Error(`Missing ${name} for the ${key} route`);
+    }
+
+    return encodeURIComponent(value);
+  });
+}
+
+const ZAPIER_PUBLIC_API_PATH_PREFIX = /^\/public-api\/v1(?=\/)/;
+
+const ZAPIER_ROUTE_MATCHERS = Object.values(ZAPIER_PUBLIC_API_ROUTES).map((route) => ({
+  method: route.method as string,
+  regex: new RegExp(`^${route.path.replace(/:[A-Za-z]+/g, '[^/]+')}/?$`)
+}));
+
+/**
+ * Whether the ClassroomIO Zapier app calls this route. `path` may include the `/public-api/v1` prefix; HEAD counts as GET.
+ */
+export function isZapierPublicApiRoute(method: string, path: string): boolean {
+  const normalizedMethod = method.toUpperCase() === 'HEAD' ? 'GET' : method.toUpperCase();
+  const relativePath = path.replace(ZAPIER_PUBLIC_API_PATH_PREFIX, '');
+
+  return ZAPIER_ROUTE_MATCHERS.some(
+    (matcher) => matcher.method === normalizedMethod && matcher.regex.test(relativePath)
+  );
+}
 
 export type TZapierTrigger = {
   key: string;
@@ -105,7 +197,7 @@ export const ZAPIER_TRIGGERS = [
     eventType: 'compliance.record.status_changed',
     noun: 'Compliance Record',
     label: 'Compliance Status Changed',
-    description: "Triggers when a learner's compliance status changes, for example to overdue or expired."
+    description: "Triggers when a learner's compliance status changes, for example to in grace period or non-compliant."
   },
   {
     key: 'course_published',

@@ -9,7 +9,9 @@ const mocks = vi.hoisted(() => ({
   deleteVideoObject: vi.fn(),
   startMediaJob: vi.fn(),
   enqueueHlsEncode: vi.fn(),
-  isRedisConfigured: vi.fn()
+  isRedisConfigured: vi.fn(),
+  isMediaJobAdmissionPending: vi.fn(),
+  enqueueMediaPostProcessingForAsset: vi.fn()
 }));
 
 vi.mock('@cio/db/queries/assets', () => ({
@@ -31,15 +33,25 @@ vi.mock('@cio/core/services/jobs/media-jobs', () => ({
   startMediaJob: mocks.startMediaJob
 }));
 
+vi.mock('@cio/core/services/assets/assets', () => ({
+  enqueueMediaPostProcessingForAsset: mocks.enqueueMediaPostProcessingForAsset
+}));
+
 vi.mock('@cio/jobs', () => ({
   enqueueHlsEncode: mocks.enqueueHlsEncode,
-  isRedisConfigured: mocks.isRedisConfigured
+  isRedisConfigured: mocks.isRedisConfigured,
+  isMediaJobAdmissionPending: mocks.isMediaJobAdmissionPending
 }));
 
 vi.mock('@api/constants/upload', () => ({
   MAX_FILE_SIZE: 800 * 1024 * 1024
 }));
 
+vi.mock('@cio/core/config/upload-limits', () => ({
+  getUploadLimits: () => ({ videoBytes: 800 * 1024 * 1024 })
+}));
+
+import { AppError, ErrorCodes } from '@api/utils/errors';
 import { resolveLessonVideos } from '@api/services/v1/lessons/videos';
 
 const ORG_ID = '3f2504e0-4f89-11d3-9a0c-0305e82c3301';
@@ -61,6 +73,7 @@ describe('resolveLessonVideos', () => {
     mocks.getAssetById.mockResolvedValue({ id: ASSET_ID, kind: 'video', provider: 'upload', storageKey: null });
     mocks.markAssetUploadComplete.mockResolvedValue({ id: ASSET_ID, storageKey: SOURCE_KEY });
     mocks.isRedisConfigured.mockReturnValue(true);
+    mocks.isMediaJobAdmissionPending.mockResolvedValue(false);
     mocks.setAssetHlsStatus.mockResolvedValue(undefined);
     mocks.deleteVideoObject.mockResolvedValue(undefined);
     mocks.startMediaJob.mockResolvedValue(undefined);
@@ -190,6 +203,33 @@ describe('resolveLessonVideos', () => {
     expect(mocks.headVideoObject).not.toHaveBeenCalled();
     expect(mocks.startMediaJob).toHaveBeenCalledOnce();
     expect(mocks.enqueueHlsEncode).toHaveBeenCalledOnce();
+  });
+
+  it('rejects the attach when the organization is already processing another video', async () => {
+    mocks.startMediaJob.mockRejectedValue(new AppError('busy', ErrorCodes.ORG_MEDIA_JOB_LIMIT_REACHED, 429));
+
+    await expect(resolveLessonVideos(ORG_ID, ACTOR_ID, uploadVideo)).rejects.toMatchObject({
+      code: ErrorCodes.ORG_MEDIA_JOB_LIMIT_REACHED,
+      statusCode: 429
+    });
+    expect(mocks.enqueueHlsEncode).not.toHaveBeenCalled();
+  });
+
+  it('attaches an upload whose processing is waiting for its turn', async () => {
+    mocks.getAssetById.mockResolvedValue({
+      id: ASSET_ID,
+      kind: 'video',
+      provider: 'upload',
+      storageKey: SOURCE_KEY
+    });
+    mocks.listLatestMediaJobsByAsset.mockResolvedValue([]);
+    mocks.isMediaJobAdmissionPending.mockResolvedValue(true);
+
+    const resolved = await resolveLessonVideos(ORG_ID, ACTOR_ID, uploadVideo);
+
+    expect(resolved[0].key).toBe(SOURCE_KEY);
+    expect(mocks.startMediaJob).not.toHaveBeenCalled();
+    expect(mocks.enqueueHlsEncode).not.toHaveBeenCalled();
   });
 
   it('tells the caller to upload the bytes when no object exists', async () => {

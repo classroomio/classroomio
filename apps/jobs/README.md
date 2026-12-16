@@ -2,7 +2,7 @@
 
 BullMQ worker process for ClassroomIO. Runs every background job the
 `@cio/api` enqueues — emails, notifications, webhooks, lesson video post-processing
-(probe / thumbnail / extract-audio / transcribe), YouTube captions, AI course generation,
+(probe / thumbnail / extract-audio / transcribe), video imports from a link, YouTube captions, AI course generation,
 large audience bulk actions, and maintenance tasks.
 
 The worker is a separate Node process from the API. They communicate **only**
@@ -53,7 +53,8 @@ through this worker.
 | `media`            | `probe-metadata`, `generate-thumbnail`, `extract-audio` | `startMediaJob` after a video asset upload                                                    |
 | `media-transcribe` | `transcribe-audio`                                      | Same flow; only enqueued when `ASSEMBLYAI_API_KEY` is set on the API                               |
 | `media-hls`        | `hls-encode`                                            | `enqueueHlsEncode` after a video asset upload or lesson video attach. Capped at one concurrent encode per organization (`countConvertingHlsEncodesForOrg`); an encode past the cap is left `moveToDelayed` until a slot frees, not rejected to the caller. The wait is bounded (24 hours at a 30-second poll, `HLS_ENCODE_MAX_CAPACITY_RETRIES`): if the organization is still at capacity when that budget runs out, the job fails for real and lands in `dead_letter_job` — an operator must replay it, it does not resume on its own. The only remaining organization-wide media concurrency limit — thumbnailing and transcription have none. |
-| `maintenance`      | `retention-compact`, `dead-letter-cleanup`, `admit-media-job` | Repeatable scheduled jobs, plus `admit-media-job`: creates a media job (or, with `kind: 'transcription'`, a transcription-only job) off the request path for bulk uploads. Any admission, pipeline or transcription, waits out a `CONFLICT` while the asset's own job finishes; job creation itself has no organization-wide cap |
+| `media-import` | `import-video` | `POST /public-api/v1/assets/import`: downloads a video from a link into the videos bucket, then completes it like an upload. Failed imports remove their asset and dead-letter without the link |
+| `maintenance`      | `retention-compact`, `dead-letter-cleanup`, `admit-media-job`, `video-import-reap` | Repeatable scheduled jobs (`video-import-reap` removes imports whose job was lost), plus `admit-media-job`: creates a media job (or, with `kind: 'transcription'`, a transcription-only job) off the request path for bulk uploads. Any admission, pipeline or transcription, waits out a `CONFLICT` while the asset's own job finishes; job creation itself has no organization-wide cap |
 | `audience`         | `bulk-action`                                           | `enqueueAudienceBulkAction` when a bulk lifecycle action exceeds the synchronous ceiling      |
 
 ### Persisted state (Postgres)
@@ -213,7 +214,7 @@ in `apps/api` at `/admin/queues`.
 | ------------------------ | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | Worker stopped, Redis up | API enqueues normally, returns success                                                                | Sits in `waiting`. Drains as soon as the worker starts, except `audience` actions older than 24 hours, which fail. |
 | Worker + Redis both down | Email helper logs once, returns empty result; media falls back to a `media_job` row with no BullMQ id | Domain action still succeeds; work is dropped (email) or stuck in `queued` (media). |
-| Worker crashes or is killed mid-job | Another worker, or the next worker to start, runs the job again (not counted as a retry) | Once the job's lock expires (about 30s), BullMQ moves it back to `waiting`. A job that stalls twice is marked failed. A normal stop (SIGTERM or SIGINT) waits for every running job to finish; Docker kills the container after its stop grace period (10s by default). |
+| Worker crashes or is killed mid-job | Another worker, or the next worker to start, runs the job again (not counted as a retry) | Once the job's lock expires (about 30s), BullMQ moves it back to `waiting`. A job that stalls twice is marked failed; `media-import` uses a 5-minute lock and allows 3 stalls, since its downloads are long. A normal stop (SIGTERM or SIGINT) waits for every running job to finish; Docker kills the container after its stop grace period (10s by default). |
 | Job exhausts all retries | API unaffected                                                                                        | Row in `dead_letter_job` for triage, except `audience` and `maintenance` jobs (other than `admit-media-job`, which still dead-letters), which stay in BullMQ's `failed` set for 7 days.                                                |
 
 ## Production

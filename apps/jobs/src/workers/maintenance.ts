@@ -5,6 +5,7 @@ import { AppError, ErrorCodes } from '@cio/utils/errors';
 
 import { runTrackingRollupDaily, runTrackingRollupRecent } from '@cio/tracking';
 import { purgeAssetStorage } from '@cio/core/services/assets/assets';
+import { reapStaleVideoImports } from '@cio/core/services/assets/video-import';
 import { sendInstanceTelemetry } from '@cio/core/services/instance-telemetry';
 import { reconcileCourseRolesToOrgRole } from '@cio/core/services/organization/course-roles';
 import { startMediaJob, startTranscriptionOnlyMediaJob } from '@cio/core/services/jobs/media-jobs';
@@ -405,6 +406,16 @@ const worker = new Worker(
       return { requeued: webhookIds.length };
     }
 
+    if (job.name === JOB_NAMES.maintenance.videoImportReap) {
+      const removed = await reapStaleVideoImports();
+
+      if (removed.length > 0) {
+        log.warn('video-import-reap-done', { removed: removed.length, ids: removed });
+      }
+
+      return { removed: removed.length };
+    }
+
     throw new Error(`Unknown maintenance job: ${job.name}`);
   },
   { connection, concurrency: 1 }
@@ -551,6 +562,16 @@ async function registerSchedulers(): Promise<void> {
     );
     log.info('webhook-sweep-scheduler-registered', {
       name: JOB_NAMES.maintenance.webhookSweep,
+      everyMs: MEDIA_JOB_REAP_INTERVAL_MS
+    });
+
+    await maintenanceQueue.upsertJobScheduler(
+      'video-import-reap-scheduler',
+      { every: MEDIA_JOB_REAP_INTERVAL_MS },
+      { name: JOB_NAMES.maintenance.videoImportReap, data: {} }
+    );
+    log.info('video-import-reap-scheduler-registered', {
+      name: JOB_NAMES.maintenance.videoImportReap,
       everyMs: MEDIA_JOB_REAP_INTERVAL_MS
     });
 

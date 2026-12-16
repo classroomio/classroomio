@@ -230,6 +230,30 @@ describe('event triggers', () => {
     expect(forged).toEqual([]);
   });
 
+  it('only delivers compliance changes to the chosen statuses', async () => {
+    const envelope = {
+      id: 'evt_test',
+      type: 'compliance.record.status_changed',
+      createdAt: '2026-10-30T00:00:00.000Z',
+      apiVersion: '2026-10-21',
+      organization: { id: 'org-1', name: 'Acme', siteName: 'acme' },
+      data: { ...WEBHOOK_EVENT_DATA_EXAMPLES['compliance.record.status_changed'], status: 'in_grace_period' }
+    };
+    const body = JSON.stringify(envelope);
+    const perform = (App.triggers.compliance_status_changed.operation as any).perform;
+    const deliver = (status: string[]) =>
+      appTester(perform, {
+        cleanedRequest: envelope,
+        rawRequest: signedDelivery(body),
+        subscribeData: { id: 'sub-1', secret: SECRET } as any,
+        inputData: { status }
+      }) as Promise<any[]>;
+
+    expect(await deliver(['in_grace_period', 'non_compliant'])).toHaveLength(1);
+    expect(await deliver([])).toHaveLength(1);
+    expect(await deliver(['not_started', 'compliant'])).toEqual([]);
+  });
+
   it.each(ZAPIER_TRIGGERS.map((trigger) => [trigger.key, trigger.eventType] as const))(
     '%s ships a sample that matches the %s schema',
     (key, eventType) => {
@@ -247,5 +271,29 @@ describe('event triggers', () => {
     expect(courseFields).toContainEqual({ key: 'links__student', label: 'Student Course URL' });
     expect(courseFields).toContainEqual({ key: 'links__landing', label: 'Course Landing Page URL' });
     expect(organizationFields).toContainEqual({ key: 'links__dashboard', label: 'Admin URL' });
+  });
+
+  it('declares the certificate PDF as a file output only on New Certificate', () => {
+    const certificateFields = (App.triggers.new_certificate.operation as any).outputFields;
+    const completionFields = (App.triggers.course_completed.operation as any).outputFields;
+
+    expect(certificateFields).toContainEqual({ key: 'certificate_file', label: 'Certificate File', type: 'file' });
+    expect(certificateFields).toContainEqual({ key: 'certificate__verifyUrl', label: 'Certificate Verify URL' });
+    expect(certificateFields).toContainEqual({ key: 'certificate__downloadUrl', label: 'Certificate Page URL' });
+    expect(App.triggers.new_certificate.operation.sample).toMatchObject({
+      certificate: { verifyUrl: expect.stringContaining('/verify?code=') }
+    });
+    expect(completionFields).not.toContainEqual(expect.objectContaining({ key: 'certificate_file' }));
+  });
+
+  it('labels the typed name and email apart from the student on New Payment Request', () => {
+    const paymentFields = (App.triggers.new_payment_request.operation as any).outputFields;
+    const labels = paymentFields.map((field: { label: string }) => field.label);
+
+    expect(paymentFields).toContainEqual({ key: 'studentName', label: 'Name on Request' });
+    expect(paymentFields).toContainEqual({ key: 'email', label: 'Email on Request' });
+    expect(paymentFields).toContainEqual({ key: 'student__name', label: 'Student Name' });
+    expect(paymentFields).toContainEqual({ key: 'student__email', label: 'Student Email' });
+    expect(new Set(labels).size).toBe(labels.length);
   });
 });

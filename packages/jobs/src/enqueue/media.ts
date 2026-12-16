@@ -1,7 +1,7 @@
 import { JOB_NAMES, QUEUE_NAMES } from '../queues/names';
 import { QUEUE_DEFAULTS } from '../queues/defaults';
 import { getFlowProducer, getQueue } from '../queues/factories';
-import type { TActorContext } from '../payloads/media';
+import type { TActorContext, TVideoImportPayload } from '../payloads/media';
 
 export interface EnqueueLessonVideoPipelineInput {
   mediaJobId: string;
@@ -246,3 +246,29 @@ export function decideHlsEncodeCapacityRetry(
 
   return { shouldRetry, nextCapacityRetries: capacityRetries + 1 };
 }
+
+function videoImportJobId(assetId: string): string {
+  return `video-import-${assetId}`;
+}
+
+/** True while an import's job is queued, waiting for its next attempt or running, so it has not been lost. */
+export async function isVideoImportJobLive(assetId: string): Promise<boolean> {
+  const job = await getQueue(QUEUE_NAMES.mediaImport).getJob(videoImportJobId(assetId));
+  if (!job) return false;
+
+  const state = await job.getState();
+
+  return state === 'waiting' || state === 'delayed' || state === 'prioritized' || state === 'active';
+}
+
+/**
+ * Queue a video import from a link. The job id is derived from the asset so a duplicate enqueue is
+ * dropped rather than downloading the same video twice.
+ */
+export async function enqueueVideoImport(input: TVideoImportPayload): Promise<string> {
+  const job = await getQueue(QUEUE_NAMES.mediaImport).add(JOB_NAMES.mediaImport.importVideo, input, {
+    ...QUEUE_DEFAULTS[QUEUE_NAMES.mediaImport],
+    jobId: videoImportJobId(input.assetId)
+  });
+
+  return job.id ?? '';

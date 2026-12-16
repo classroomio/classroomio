@@ -3,6 +3,7 @@ import type {
   TPublicApiAssetParam,
   TPublicApiAssetUploadResponse,
   TPublicApiAssetsQuery,
+  TPublicApiCompleteAssetUploadResponse,
   TPublicApiCreateAsset,
   TPublicApiCreateDocumentUpload,
   TPublicApiUpdateAsset
@@ -11,7 +12,7 @@ import type { TAsset } from '@cio/db/types';
 
 import { randomUUID } from 'node:crypto';
 
-import { createAsset, createHlsAssetPlaceholder, deleteAsset } from '@cio/db/queries/assets';
+import { createAsset, createHlsAssetPlaceholder, deleteAsset, getAssetById } from '@cio/db/queries/assets';
 import {
   deleteAssetService,
   getAssetService,
@@ -29,6 +30,7 @@ import {
   toPublicApiPagination
 } from '@api/services/v1/shared';
 import { AppError, ErrorCodes } from '@api/utils/errors';
+import { completeVideoUpload } from '@cio/core/services/assets/video-upload';
 
 const EXTENSION_BY_MIME_TYPE: Record<TPublicApiCreateAsset['mimeType'], string> = {
   'video/mp4': 'mp4',
@@ -206,4 +208,26 @@ export async function deletePublicApiAssetService(orgId: string, actorId: string
   await assertOrgAdmin(orgId, actorId);
 
   return toPublicAsset(await deleteAssetService(orgId, params.assetId));
+}
+
+/**
+ * Completes a reserved video upload and starts its processing, so the video is ready in the media library
+ * whether or not a lesson uses it. While the organization is processing another video, this one waits its
+ * turn. Safe to repeat.
+ * @throws AppError 404, 400, 409 or 413 as `completeVideoUpload` does.
+ */
+export async function completePublicApiVideoUploadService(
+  orgId: string,
+  actorId: string | null,
+  assetId: string
+): Promise<TPublicApiCompleteAssetUploadResponse> {
+  assertAutomationActor(actorId);
+  await completeVideoUpload(orgId, actorId, assetId, 'queued');
+
+  const asset = await getAssetById(assetId, orgId);
+  if (!asset) {
+    throw new AppError('Asset not found', ErrorCodes.NOT_FOUND, 404);
+  }
+
+  return { assetId, status: asset.status, hlsStatus: asset.hlsStatus };
 }

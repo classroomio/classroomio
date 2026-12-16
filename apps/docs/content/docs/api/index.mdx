@@ -62,6 +62,24 @@ const { data } = await res.json();
 - **[Webhook subscriptions](/api/reference#webhook-subscriptions)**: register instant trigger subscriptions for an OAuth-connected app and preview sample events.
 - **[Webhook deliveries](/api/reference#webhook-deliveries)**: list your webhook delivery log, inspect a delivery, and redeliver an event. See [Webhooks](/developers/webhooks#delivery-log-api).
 
+## Uploading videos
+
+`POST /assets` reserves a video and returns an `uploadUrl`. `PUT` the file there with no authorization header, then call `POST /assets/{assetId}/complete`. That starts the thumbnail, the HLS encode and, where transcription is on, the transcript, and the video appears in your media library whether or not a lesson uses it. Adding an uploaded video to a lesson also completes it, so calling `complete` first is optional when you attach it straight away. Calling it again on a video that is already complete is safe. Thumbnails and transcripts are made for one video at a time in each organization, so a completed upload may wait its turn for those. Adding a video that was never completed to a lesson while another is processing gets `429` with `ORG_MEDIA_JOB_LIMIT_REACHED`; call `complete` first to avoid it.
+
+## Importing videos from a link
+
+`POST /assets/import` takes a `url` and an optional `title`. ClassroomIO checks the link, returns `202` with the new `assetId`, and downloads the file on its own servers in the background, then processes it like an upload. Use it for recordings too large or slow to send through your own server, such as Zoom cloud recordings or Google Drive files.
+
+- The link must download the video without signing in. For Zoom, turn on cloud recording sharing and turn off the authentication and passcode requirements for shared recordings. For Google Drive, share the file with **Anyone with the link**; a Drive file link is turned into Drive's direct download link for you.
+- The file must be an MP4, MOV, AVI or MKV video within your instance's maximum video file size. A link that returns a sign-in page, a web page or another kind of file is refused with `422` before anything is created.
+- Each organization can have 5 imports queued or downloading at once. A request for another link gets `429` with `IMPORT_LIMIT_REACHED`.
+- Sending the same link again while its import is queued or downloading returns the same `assetId` instead of a second video, even at the limit, so it is safe to retry when a response is lost. Once the download has finished, the same link imports a new video.
+- The asset is `processing` while the video downloads and encodes, then `active`. If the download later fails, the asset is removed, so a missing asset means the import failed. A dropped connection is tried 3 times first.
+- To check progress, call `POST /assets/{assetId}/complete`. It answers `409` while the video is still downloading, `200` with `status` and `hlsStatus` once it has downloaded, and `404` when the import failed and the asset was removed. Add the video to a lesson after the `200`.
+- The link is held in the job queue only until the import succeeds or fails for good. Until then the asset keeps the link's host and a one-way hash of the link, which is how a repeated request is recognized. The logs keep just the host, so access tokens in Zoom links are not kept.
+
+There is no MCP tool or dashboard button for imports. This was a deliberate decision: imports exist for automations such as Zapier, and the dashboard uploads files directly.
+
 ## Playing uploaded videos
 
 `GET /courses/{courseId}/lessons/{lessonId}` and the list-blocks endpoint return a `playbackUrl` on every uploaded video that has finished encoding, with `playbackUrlExpiresAt` beside it. The URL is an HLS manifest that plays in any HLS player (hls.js, Safari, video.js) without cookies or an API key, and stops working after 4 hours. A browser on any origin can load it directly, and requests to it don't count against your API key's rate limit.

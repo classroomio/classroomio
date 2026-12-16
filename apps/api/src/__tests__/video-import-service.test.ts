@@ -1,0 +1,411 @@
+import http, { type IncomingMessage, type ServerResponse } from 'node:http';
+import type { AddressInfo } from 'node:net';
+
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const mocks = vi.hoisted(() => ({
+  env: { PUBLIC_IS_SELFHOSTED: 'true', MEDIA_IMPORT_ALLOW_PRIVATE_NETWORKS: 'true' } as Record<string, string>,
+  getAssetById: vi.fn(),
+  mergeAssetMetadata: vi.fn(),
+  updateAsset: vi.fn(),
+  removeAssetMetadataKey: vi.fn(),
+  deletePendingVideoImport: vi.fn(),
+  listStaleVideoImports: vi.fn(),
+  uploadStreamToVideoBucket: vi.fn(),
+  deleteVideoObject: vi.fn(),
+  abortUnfinishedVideoUploads: vi.fn(),
+  completeVideoUpload: vi.fn(),
+  isVideoImportJobLive: vi.fn()
+}));
+
+vi.mock('@cio/core/config/env', () => ({ env: mocks.env }));
+vi.mock('@cio/core/config/upload-limits', () => ({ getUploadLimits: () => ({ videoBytes: 64 }) }));
+vi.mock('@cio/db/queries/assets', () => ({
+  getAssetById: mocks.getAssetById,
+  mergeAssetMetadata: mocks.mergeAssetMetadata,
+  updateAsset: mocks.updateAsset,
+  removeAssetMetadataKey: mocks.removeAssetMetadataKey,
+  deletePendingVideoImport: mocks.deletePendingVideoImport,
+  listStaleVideoImports: mocks.listStaleVideoImports
+}));
+vi.mock('@cio/core/utils/s3', () => ({
+  uploadStreamToVideoBucket: mocks.uploadStreamToVideoBucket,
+  deleteVideoObject: mocks.deleteVideoObject,
+  abortUnfinishedVideoUploads: mocks.abortUnfinishedVideoUploads
+}));
+vi.mock('@cio/core/services/assets/video-upload', () => ({
+  VIDEO_IMPORT_METADATA_KEY: 'import',
+  completeVideoUpload: mocks.completeVideoUpload
+}));
+vi.mock('@cio/jobs', () => ({ isVideoImportJobLive: mocks.isVideoImportJobLive }));
+
+import {
+  buildVideoImportMetadata,
+  discardVideoImport,
+  getVideoImportUrlPolicy,
+  probeVideoImportSource,
+  reapStaleVideoImports,
+  resolveVideoImportSource,
+  runVideoImport,
+  VIDEO_IMPORT_STALE_AFTER_MS
+} from '@cio/core/services/assets/video-import';
+
+type Handler = (request: IncomingMessage, response: ServerResponse) => void;
+
+const ORG_ID = 'org-1';
+const ASSET_ID = 'asset-1';
+const routes = new Map<string, Handler>();
+let server: http.Server;
+let origin = '';
+
+function pendingAsset(overrides: Record<string, unknown> = {}) {
+  return {
+    id: ASSET_ID,
+    organizationId: ORG_ID,
+    status: 'processing',
+    storageKey: null,
+    metadata: { import: { state: 'queued', sourceHost: '127.0.0.1', startedAt: '2026-12-16T00:00:00.000Z' } },
+    ...overrides
+  };
+}
+
+function importInput(path: string) {
+  return { assetId: ASSET_ID, organizationId: ORG_ID, actorId: 'profile-1', sourceUrl: `${origin}${path}` };
+}
+
+beforeAll(async () => {
+  server = http.createServer((request, response) => {
+    const handler = routes.get(request.url ?? '');
+    if (!handler) {
+      response.statusCode = 404;
+      response.end('missing');
+      return;
+    }
+
+    handler(request, response);
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address() as AddressInfo;
+  origin = `http://127.0.0.1:${port}`;
+
+  routes.set('/download?id=1', (_request, response) => {
+    response.setHeader('content-type', 'application/octet-stream');
+    response.setHeader('content-disposition', 'attachment; filename="Weekly class.mov"');
+    response.setHeader('content-length', '12');
+    response.end('video-bytes!');
+  });
+  routes.set('/recording.mp4', (_request, response) => {
+    response.setHeader('content-type', 'video/mp4');
+    response.end('video-bytes!');
+  });
+  routes.set('/sign-in', (_request, response) => {
+    response.setHeader('content-type', 'text/html; charset=utf-8');
+    response.end('<html>Sign in</html>');
+  });
+  routes.set('/busy.mp4', (_request, response) => {
+    response.statusCode = 503;
+    response.end();
+  });
+  routes.set('/declared-huge.mp4', (_request, response) => {
+    response.setHeader('content-type', 'video/mp4');
+    response.setHeader('content-length', '1000');
+    response.end('x'.repeat(1000));
+  });
+  routes.set('/streamed-huge.mp4', (_request, response) => {
+    response.setHeader('content-type', 'video/mp4');
+    response.write('x'.repeat(50));
+    response.end('x'.repeat(50));
+  });
+  routes.set('/empty.mp4', (_request, response) => {
+    response.setHeader('content-type', 'video/mp4');
+    response.flushHeaders();
+    response.end();
+  });
+  routes.set('/declared-empty.mp4', (_request, response) => {
+    response.setHeader('content-type', 'video/mp4');
+    response.setHeader('content-length', '0');
+    response.end();
+  });
+  routes.set('/page.mp4', (_request, response) => {
+    response.setHeader('content-type', 'text/html');
+    response.end('<html>Preview</html>');
+  });
+  routes.set(`/${'n'.repeat(300)}.mp4`, (_request, response) => {
+    response.setHeader('content-type', 'video/mp4');
+    response.end('video-bytes!');
+  });
+  routes.set('/drops.mp4', (_request, response) => {
+    response.setHeader('content-type', 'video/mp4');
+    response.setHeader('content-length', '40');
+    response.write('first');
+    setTimeout(() => response.destroy(), 20);
+  });
+});
+
+afterAll(async () => {
+  await new Promise<void>((resolve) => server.close(() => resolve()));
+});
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.env.PUBLIC_IS_SELFHOSTED = 'true';
+  mocks.env.MEDIA_IMPORT_ALLOW_PRIVATE_NETWORKS = 'true';
+  mocks.getAssetById.mockResolvedValue(pendingAsset());
+  mocks.deleteVideoObject.mockResolvedValue(undefined);
+  mocks.abortUnfinishedVideoUploads.mockResolvedValue(undefined);
+  mocks.updateAsset.mockResolvedValue(pendingAsset());
+  mocks.completeVideoUpload.mockResolvedValue({ assetId: ASSET_ID, storageKey: `${ASSET_ID}/source.mp4` });
+  mocks.isVideoImportJobLive.mockResolvedValue(false);
+  mocks.uploadStreamToVideoBucket.mockImplementation(async (_key: string, body: AsyncIterable<Buffer>) => {
+    let bytes = 0;
+    for await (const chunk of body) bytes += chunk.length;
+
+    return bytes;
+  });
+});
+
+describe('resolveVideoImportSource', () => {
+  it("rewrites a Google Drive file link to Drive's direct download", () => {
+    expect(resolveVideoImportSource('https://drive.google.com/file/d/1AbCdEfGhIjKlMnOp/view?usp=sharing')).toBe(
+      'https://drive.usercontent.google.com/download?id=1AbCdEfGhIjKlMnOp&export=download&confirm=t'
+    );
+  });
+
+  it('leaves every other link as given', () => {
+    expect(resolveVideoImportSource(' https://zoom.us/rec/download/abc?access_token=t ')).toBe(
+      'https://zoom.us/rec/download/abc?access_token=t'
+    );
+  });
+});
+
+describe('getVideoImportUrlPolicy', () => {
+  it('allows private networks only on a self-hosted install that opts in', () => {
+    expect(getVideoImportUrlPolicy()).toEqual({ allowPrivateNetworks: true });
+
+    mocks.env.PUBLIC_IS_SELFHOSTED = 'false';
+    expect(getVideoImportUrlPolicy()).toEqual({ allowPrivateNetworks: false });
+
+    mocks.env.PUBLIC_IS_SELFHOSTED = 'true';
+    mocks.env.MEDIA_IMPORT_ALLOW_PRIVATE_NETWORKS = 'false';
+    expect(getVideoImportUrlPolicy()).toEqual({ allowPrivateNetworks: false });
+  });
+});
+
+describe('buildVideoImportMetadata', () => {
+  it('records the host but never the link', () => {
+    const metadata = buildVideoImportMetadata('https://zoom.us/rec/download/abc?access_token=secret');
+
+    expect(metadata.import).toMatchObject({ state: 'queued', sourceHost: 'zoom.us' });
+    expect(JSON.stringify(metadata)).not.toContain('secret');
+  });
+});
+
+describe('probeVideoImportSource', () => {
+  it('reads the type and name from the download headers', async () => {
+    await expect(probeVideoImportSource(`${origin}/download?id=1`)).resolves.toEqual({
+      mimeType: 'video/quicktime',
+      fileName: 'Weekly class.mov',
+      byteSize: 12
+    });
+  });
+
+  it('reports a sign-in page as not a video', async () => {
+    await expect(probeVideoImportSource(`${origin}/sign-in`)).rejects.toMatchObject({
+      code: 'IMPORT_SOURCE_NOT_VIDEO',
+      statusCode: 422,
+      retryable: false,
+      message: expect.stringContaining('returned a web page instead of the video')
+    });
+  });
+
+  it('marks a busy source as retryable and a missing one as not', async () => {
+    await expect(probeVideoImportSource(`${origin}/busy.mp4`)).rejects.toMatchObject({
+      code: 'IMPORT_SOURCE_UNAVAILABLE',
+      retryable: true
+    });
+    await expect(probeVideoImportSource(`${origin}/gone.mp4`)).rejects.toMatchObject({
+      code: 'IMPORT_SOURCE_UNAVAILABLE',
+      retryable: false
+    });
+  });
+
+  it('refuses a declared size over the limit', async () => {
+    await expect(probeVideoImportSource(`${origin}/declared-huge.mp4`)).rejects.toMatchObject({
+      statusCode: 413,
+      code: 'VALIDATION_ERROR'
+    });
+  });
+
+  it('reports a web page at a link that ends in .mp4 as not a video', async () => {
+    await expect(probeVideoImportSource(`${origin}/page.mp4`)).rejects.toMatchObject({
+      code: 'IMPORT_SOURCE_NOT_VIDEO',
+      message: expect.stringContaining('returned a web page instead of the video')
+    });
+  });
+
+  it('refuses a file the source declares empty', async () => {
+    await expect(probeVideoImportSource(`${origin}/declared-empty.mp4`)).rejects.toMatchObject({
+      code: 'IMPORT_SOURCE_NOT_VIDEO',
+      retryable: false
+    });
+  });
+
+  it('shortens a file name too long to be a title', async () => {
+    const source = await probeVideoImportSource(`${origin}/${'n'.repeat(300)}.mp4`);
+
+    expect(source.fileName).toHaveLength(255);
+  });
+
+  it('refuses private addresses unless the install opts in', async () => {
+    mocks.env.PUBLIC_IS_SELFHOSTED = 'false';
+
+    await expect(probeVideoImportSource(`${origin}/recording.mp4`)).rejects.toMatchObject({
+      code: 'IMPORT_URL_NOT_ALLOWED',
+      statusCode: 422,
+      retryable: false
+    });
+  });
+});
+
+describe('runVideoImport', () => {
+  it('streams the file into storage and completes it like an upload', async () => {
+    const result = await runVideoImport(importInput('/recording.mp4'));
+
+    expect(result).toEqual({ status: 'imported' });
+    expect(mocks.mergeAssetMetadata).toHaveBeenCalledWith(ASSET_ID, ORG_ID, {
+      import: expect.objectContaining({ state: 'downloading' })
+    });
+    expect(mocks.uploadStreamToVideoBucket).toHaveBeenCalledWith(
+      `${ASSET_ID}/source.mp4`,
+      expect.anything(),
+      'video/mp4',
+      expect.any(AbortSignal)
+    );
+    expect(mocks.updateAsset).toHaveBeenCalledWith(ASSET_ID, ORG_ID, { byteSize: 12, mimeType: 'video/mp4' });
+    expect(mocks.completeVideoUpload).toHaveBeenCalledWith(ORG_ID, 'profile-1', ASSET_ID, 'queued');
+    expect(mocks.removeAssetMetadataKey).toHaveBeenCalledWith(ASSET_ID, ORG_ID, 'import');
+  });
+
+  it('skips an asset that is no longer a pending import', async () => {
+    mocks.getAssetById.mockResolvedValue(pendingAsset({ status: 'archived' }));
+    await expect(runVideoImport(importInput('/recording.mp4'))).resolves.toEqual({ status: 'skipped' });
+
+    mocks.getAssetById.mockResolvedValue(pendingAsset({ metadata: {} }));
+    await expect(runVideoImport(importInput('/recording.mp4'))).resolves.toEqual({ status: 'skipped' });
+
+    mocks.getAssetById.mockResolvedValue(null);
+    await expect(runVideoImport(importInput('/recording.mp4'))).resolves.toEqual({ status: 'skipped' });
+
+    expect(mocks.uploadStreamToVideoBucket).not.toHaveBeenCalled();
+  });
+
+  it('stops a download that passes the limit without declaring its size, and removes the partial file', async () => {
+    await expect(runVideoImport(importInput('/streamed-huge.mp4'))).rejects.toMatchObject({
+      statusCode: 413,
+      retryable: false
+    });
+    expect(mocks.deleteVideoObject).toHaveBeenCalledWith(`${ASSET_ID}/source.mp4`);
+    expect(mocks.completeVideoUpload).not.toHaveBeenCalled();
+  });
+
+  it('finishes a video an interrupted run had already stored without downloading it again', async () => {
+    mocks.getAssetById.mockResolvedValue(pendingAsset({ storageKey: `${ASSET_ID}/source.mp4` }));
+
+    await expect(runVideoImport(importInput('/recording.mp4'))).resolves.toEqual({ status: 'imported' });
+    expect(mocks.uploadStreamToVideoBucket).not.toHaveBeenCalled();
+    expect(mocks.completeVideoUpload).toHaveBeenCalledWith(ORG_ID, 'profile-1', ASSET_ID, 'queued');
+    expect(mocks.removeAssetMetadataKey).toHaveBeenCalledWith(ASSET_ID, ORG_ID, 'import');
+  });
+
+  it('clears the half-finished upload of a run that was stopped, then starts again', async () => {
+    mocks.getAssetById.mockResolvedValue(pendingAsset({ metadata: { import: { state: 'downloading' } } }));
+    mocks.abortUnfinishedVideoUploads.mockRejectedValue(new Error('storage busy'));
+    vi.spyOn(console, 'error').mockImplementationOnce(() => undefined);
+
+    await expect(runVideoImport(importInput('/recording.mp4'))).resolves.toEqual({ status: 'imported' });
+    expect(mocks.abortUnfinishedVideoUploads).toHaveBeenCalledWith(`${ASSET_ID}/`);
+  });
+
+  it('has nothing to clear on a first run', async () => {
+    await runVideoImport(importInput('/recording.mp4'));
+
+    expect(mocks.abortUnfinishedVideoUploads).not.toHaveBeenCalled();
+  });
+
+  it('leaves no file behind when the video was deleted during the download', async () => {
+    mocks.updateAsset.mockResolvedValue(null);
+
+    await expect(runVideoImport(importInput('/recording.mp4'))).resolves.toEqual({ status: 'skipped' });
+    expect(mocks.deleteVideoObject).toHaveBeenCalledWith(`${ASSET_ID}/source.mp4`);
+    expect(mocks.completeVideoUpload).not.toHaveBeenCalled();
+  });
+
+  it('retries a download whose connection dropped part way', async () => {
+    await expect(runVideoImport(importInput('/drops.mp4'))).rejects.toMatchObject({
+      code: 'IMPORT_SOURCE_UNAVAILABLE',
+      retryable: true
+    });
+    expect(mocks.deleteVideoObject).toHaveBeenCalledWith(`${ASSET_ID}/source.mp4`);
+  });
+
+  it('refuses an empty file', async () => {
+    await expect(runVideoImport(importInput('/empty.mp4'))).rejects.toMatchObject({
+      code: 'IMPORT_SOURCE_NOT_VIDEO',
+      retryable: false
+    });
+    expect(mocks.deleteVideoObject).toHaveBeenCalledWith(`${ASSET_ID}/source.mp4`);
+    expect(mocks.updateAsset).not.toHaveBeenCalled();
+  });
+});
+
+describe('discardVideoImport', () => {
+  it('removes the row and every file the import could have written', async () => {
+    mocks.deletePendingVideoImport.mockResolvedValue(true);
+
+    await expect(discardVideoImport(ASSET_ID, ORG_ID)).resolves.toBe(true);
+    expect(mocks.deleteVideoObject.mock.calls.map(([key]) => key).sort()).toEqual([
+      `${ASSET_ID}/source.avi`,
+      `${ASSET_ID}/source.mkv`,
+      `${ASSET_ID}/source.mov`,
+      `${ASSET_ID}/source.mp4`
+    ]);
+    expect(mocks.abortUnfinishedVideoUploads).toHaveBeenCalledWith(`${ASSET_ID}/`);
+  });
+
+  it('leaves files alone when the asset is no longer a pending import', async () => {
+    mocks.deletePendingVideoImport.mockResolvedValue(false);
+
+    await expect(discardVideoImport(ASSET_ID, ORG_ID)).resolves.toBe(false);
+    expect(mocks.deleteVideoObject).not.toHaveBeenCalled();
+  });
+});
+
+describe('reapStaleVideoImports', () => {
+  it('removes imports untouched for longer than the stale window', async () => {
+    const now = Date.parse('2026-12-16T12:00:00.000Z');
+    mocks.listStaleVideoImports.mockResolvedValue([
+      { id: 'asset-a', organizationId: ORG_ID },
+      { id: 'asset-b', organizationId: ORG_ID }
+    ]);
+    mocks.deletePendingVideoImport.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+
+    await expect(reapStaleVideoImports(now)).resolves.toEqual(['asset-a']);
+    expect(mocks.deletePendingVideoImport).toHaveBeenCalledWith(
+      'asset-a',
+      ORG_ID,
+      new Date(now - VIDEO_IMPORT_STALE_AFTER_MS).toISOString()
+    );
+    expect(mocks.listStaleVideoImports).toHaveBeenCalledWith(
+      new Date(now - VIDEO_IMPORT_STALE_AFTER_MS).toISOString(),
+      100
+    );
+  });
+
+  it('keeps an import whose job is still queued or running, however old', async () => {
+    mocks.listStaleVideoImports.mockResolvedValue([{ id: 'asset-a', organizationId: ORG_ID }]);
+    mocks.isVideoImportJobLive.mockResolvedValue(true);
+
+    await expect(reapStaleVideoImports()).resolves.toEqual([]);
+    expect(mocks.deletePendingVideoImport).not.toHaveBeenCalled();
+  });
+});

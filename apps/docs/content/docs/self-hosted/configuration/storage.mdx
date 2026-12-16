@@ -107,14 +107,16 @@ and CORS setup, see the [Cloudflare Setup](/contributing/cloudflare-setup) guide
 ## Upload file size limits
 
 Set these to raise or lower upload caps (values are in **megabytes**). Compose passes them through to
-the `api` and `dashboard` containers. Unset = built-in defaults. On [Railway](/self-hosted/railway) or
-[Coolify](/self-hosted/coolify), set the **same** values on both the API and dashboard services.
+the `api` and `dashboard` containers, and `UPLOAD_MAX_SCORM_MB` and `UPLOAD_MAX_VIDEO_MB` to the `jobs`
+container too. Unset = built-in defaults. On [Railway](/self-hosted/railway) or
+[Coolify](/self-hosted/coolify), set the **same** values on both the API and dashboard services, and the
+SCORM and video values on the jobs service.
 
 | Variable | Default | Applies to |
 |----------|---------|------------|
 | `UPLOAD_MAX_DOCUMENT_MB` | 5 | Course lesson documents, Media page document uploads and public API document uploads (`POST /public-api/v1/assets/documents`, used by the MCP) |
 | `UPLOAD_MAX_IMAGE_MB` | 5 | Avatars, media library, editor images, and public API image uploads (the `content` purpose, and the ceiling for `cover` and `avatar`) |
-| `UPLOAD_MAX_VIDEO_MB` | 1024 | Lesson video uploads, Media page video uploads (never more than 1 GB per file there), and public API video uploads |
+| `UPLOAD_MAX_VIDEO_MB` | 1024 | Lesson video uploads, Media page video uploads (never more than 1 GB per file there), public API video uploads, and videos imported from a link (`POST /public-api/v1/assets/import`) |
 | `UPLOAD_MAX_EXERCISE_FILE_MB` | 2 | Student assignment file-upload questions |
 | `UPLOAD_MAX_AGENT_DOCUMENT_MB` | 5 | AI assistant document uploads |
 | `UPLOAD_MAX_LANDING_IMAGE_MB` | 0.5 | Course and dashboard banners, login background, favicon, org landing page cover images, and public API `cover` image uploads |
@@ -125,3 +127,19 @@ The default video limit is 1 GB. Make sure your reverse proxy body-size limit (e
 `client_max_body_size`), including on the storage domain, allows uploads that large, and raise it
 further if you raise these values.
 :::
+
+## Importing videos from a link
+
+`POST /public-api/v1/assets/import` has the
+jobs worker download a video from a link straight into the videos bucket. The `media-import` worker runs in
+the jobs container with the others. Downloads never go through your reverse proxy, so its body-size limit
+does not apply; `UPLOAD_MAX_VIDEO_MB` does.
+
+| Variable | Default | Effect |
+|----------|---------|--------|
+| `MEDIA_IMPORT_ALLOW_PRIVATE_NETWORKS` | `false` | Set to `true` on the API and jobs services to allow links to private-network addresses, plain `http` and any port, for example a file server on your LAN. Only read on self-hosted installs. |
+| `MEDIA_IMPORT_WORKER_CONCURRENCY` | `2` | How many imports one jobs container downloads at once. |
+
+Each organization can have at most 5 imports queued or downloading at once. A single download may take up to
+2 hours. An import that fails, or whose job is lost, is removed from the media library. A download cut off by a
+restart of the jobs container starts again by itself within a few minutes.

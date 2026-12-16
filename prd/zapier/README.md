@@ -39,9 +39,9 @@ ClassroomIO exposes a versioned public REST API at `/public-api/v1/*`, an MCP se
 | 8 | Course Invite Accepted | Fires when a student accepts a course invite or joins through a course invite link. | `course.invite.accepted` | Course |
 | 9 | New Payment Request | Fires when a learner submits a payment request for a course. | `course.payment_request.created` | Course |
 | 10 | New Organization Member | Fires when someone joins the organization (student, tutor, or admin). | `organization.member.added` | Role |
-| 11 | Compliance Status Changed | Fires when a learner's compliance record changes (compliant, overdue, expired, and so on). Includes due date and valid-until. | `compliance.record.status_changed` | Course |
+| 11 | Compliance Status Changed | Fires when a learner's compliance record changes (compliant, in grace period, non-compliant, and so on), including `not_started` when they enroll. Includes due date and valid-until. | `compliance.record.status_changed` | Course, Status |
 | 12 | Course Published | Fires when a course is published. | `course.published` | — |
-| 13 | Live Session Scheduled | Fires when a lesson session is scheduled or rescheduled. Includes start time and call URL. | `lesson.session.scheduled` | Course |
+| 13 | Live Session Scheduled | Fires when a lesson session is scheduled or rescheduled, or its call link or length changes. Includes start time, length, end time and call URL. | `lesson.session.scheduled` | Course |
 | 14 | New Cohort Member | Fires when a student is added to a cohort. | `cohort.member.added` | Cohort |
 
 `Course` and `Cohort` filters are applied by ClassroomIO when the event is sent, so filtered-out events never reach Zapier. `Source` and `Role` filters are applied in the Zapier app.
@@ -54,20 +54,22 @@ ClassroomIO exposes a versioned public REST API at `/public-api/v1/*`, an MCP se
 | 2 | Add Student to Organization | Invites a student to the organization without enrolling them in a course. | `POST /audience` |
 | 3 | Update Student | Updates a student's name, or the email of an invite that hasn't been accepted. | `PUT /audience/:memberId` |
 | 4 | Remove Student From Organization | Removes a student from the organization. | `DELETE /audience/:memberId` |
-| 5 | Remove Student From Course | Removes a student from one course and keeps them in the organization. | `DELETE /courses/:courseId/members/:memberId` |
+| 5 | Remove Student From Course | Removes a student from one course and keeps them in the organization. Since 1.1.0 it cancels a pending invite for the course instead, and succeeds with `outcome: not_enrolled` when there is nothing to remove. | `GET /courses/:courseId/members?email=`, then `DELETE /courses/:courseId/members/:memberId` or `POST /courses/:courseId/invites/:inviteId/revoke` |
 | 6 | Send Course Invite | Emails an invite to join a course. | `POST /courses/:courseId/invites` |
 | 7 | Revoke Course Invite | Cancels a pending invite so its link stops working. | `POST /courses/:courseId/invites/:inviteId/revoke` |
 | 8 | Reset Student Course Progress | Clears a student's progress in a course and keeps them enrolled. | `POST /courses/:courseId/members/:memberId/reset-progress` |
 | 9 | Mark Lesson Complete | Marks a lesson complete on a student's behalf. | `PUT /courses/:courseId/members/:memberId/lessons/:lessonId/completion` |
 | 10 | Add Student to Cohort | Adds a student to a cohort. | `POST /cohorts/:cohortId/members` |
 | 11 | Post to Cohort Feed | Posts an announcement to a cohort's newsfeed. | `POST /cohorts/:cohortId/newsfeed` |
+| 12 | Create Lesson | Adds a lesson to the end of a course (or the chosen section), with an optional note and video. Added in 1.1.0. | With a video: `POST /assets`, `PUT` to the upload URL and `POST /assets/:assetId/complete` first. Then `POST /courses/:courseId/lessons`, and `POST /courses/:courseId/lessons/:lessonId/blocks` for the note |
+| 13 | Upload Video to Media Library | Uploads a video to the media library and starts its processing (thumbnail, streaming versions, transcript). Added in 1.1.0. | `POST /assets`, `PUT` to the upload URL, then `POST /assets/:assetId/complete` |
 
 ### Deferred (not in v1)
 
 - Triggers: `exercise.completion.updated`, invite created/revoked (course and organization), `organization.member.removed`, `organization.member.updated`, `compliance.record.waived`, `course.unpublished`, `cohort.member.removed`, `program_completed` (no webhook event yet).
 - **Tag Student.** Tags attach to courses today, not to students. The action ships once student tags exist.
 - **Grade Submission.** Grading takes a per-question answers payload that a Zapier form can't collect sensibly. It needs an overall-score endpoint first.
-- **Clone Course.** It would need the `course:write` scope, which also allows editing course content.
+- **Clone Course.** Zapier holds `course:write` since 1.1.0, but the clone route isn't in `ZAPIER_PUBLIC_API_ROUTES` until the action ships.
 - **Issue Certificate and Create Payment Request.** No public API route yet.
 - Create Course, Update Course, Publish Course.
 
@@ -232,9 +234,13 @@ Zapier requests exactly:
 | `course:student:write` | Mark Lesson Complete |
 | `course:certificate:read` | Certificate payloads |
 | `cohort:read`, `cohort:write` | Cohort dropdowns, Add Student to Cohort, Post to Cohort Feed |
+| `course:write` | Create Lesson (1.1.0) |
+| `media:write` | Upload Video to Media Library and Create Lesson's video upload (1.1.0) |
 | `webhook:subscription:read`, `webhook:subscription:write` | Trigger subscribe, unsubscribe and samples |
 
-No `course:write`, team or organization scopes.
+No team or organization scopes. Version 1.0.0 also requested no `course:write`; 1.1.0 adds it for the lesson actions, so more course actions can follow without another scope. The API limits Zapier tokens to the routes the app calls (`ZAPIER_PUBLIC_API_ROUTES` in `packages/utils/src/constants/zapier.ts`) and refuses any other with `403 FORBIDDEN`, so `course:write` reaches lesson creation and lesson blocks only, not publishing, cloning, settings or content deletion. The app builds every public API URL from that list through `apiRoute`, so it can't call an unlisted route; a test fails when an entry is unused or not a real route, or when app code builds a public API URL another way.
+
+Migration `0072_zapier_lesson_scopes` raised the Zapier client's scope ceiling and gave `course:write` and `media:write` to connections approved with changes allowed, on their consent and live refresh token. Read-only connections gained nothing, because both scopes change data.
 
 A read-only connection keeps every `:read` scope plus `webhook:subscription:read` and `webhook:subscription:write`, so triggers work. An action on a read-only connection returns `403 INSUFFICIENT_SCOPE` naming the missing scope, and the Zapier app explains that the connection is read-only and how to reconnect with changes allowed.
 

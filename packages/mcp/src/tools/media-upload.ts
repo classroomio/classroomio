@@ -66,7 +66,7 @@ export const ZUploadDocumentToolInput = z.object({
 export function registerMediaUploadTools(server: McpServer, apiClient: ClassroomIoApiClient) {
   server.tool(
     'upload_video',
-    'Upload a local video file (mp4, mov, avi, mkv) to ClassroomIO and return its assetId. Always attach it with create_lesson or update_lesson as { "type": "upload", "assetId": "..." } in videos[], which starts thumbnailing and adaptive-bitrate encoding, plus transcription when the server has it configured.',
+    'Upload a local video file (mp4, mov, avi, mkv) to the ClassroomIO media library and start processing it: thumbnails, adaptive-bitrate encoding, plus transcription when the server has it configured. Returns its assetId. To show it in a lesson, attach it with create_lesson or update_lesson as { "type": "upload", "assetId": "..." } in videos[].',
     uploadVideoShape,
     async (args) => {
       const { filePath } = ZUploadVideoToolInput.parse(args);
@@ -87,8 +87,22 @@ export function registerMediaUploadTools(server: McpServer, apiClient: Classroom
       // Streamed rather than read into a Buffer: a large video would otherwise
       // sit in this process in full, and concurrent uploads would multiply that.
       await apiClient.putToPresignedUrl(uploadUrl, createReadStream(filePath), mimeType, byteSize);
+      const processing = await apiClient.completeAssetUpload(assetId).catch((error: unknown) => {
+        const reason = error instanceof Error ? error.message : String(error);
 
-      return jsonContent({ assetId, fileName, mimeType, byteSize });
+        throw new Error(
+          `The file was uploaded as assetId ${assetId}, but its processing could not be started: ${reason}. Do not upload it again: call complete_video_upload with this assetId.`
+        );
+      });
+
+      return jsonContent({
+        assetId,
+        fileName,
+        mimeType,
+        byteSize,
+        status: processing.status,
+        hlsStatus: processing.hlsStatus
+      });
     }
   );
 

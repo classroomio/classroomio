@@ -6,6 +6,7 @@ export const QUEUE_NAMES = {
   media: 'media',
   mediaTranscribe: 'media-transcribe',
   mediaHls: 'media-hls',
+  mediaImport: 'media-import',
   youtubeCaptions: 'youtube-captions',
   emails: 'emails',
   notifications: 'notifications',
@@ -36,6 +37,9 @@ export const JOB_NAMES = {
   },
   mediaHls: {
     hlsEncode: 'hls-encode'
+  },
+  mediaImport: {
+    importVideo: 'import-video'
   },
   youtubeCaptions: {
     fetchCaptions: 'fetch-captions'
@@ -77,6 +81,7 @@ export const JOB_NAMES = {
     instanceTelemetry: 'instance-telemetry',
     webhookRetention: 'webhook-retention',
     webhookSweep: 'webhook-sweep',
+    videoImportReap: 'video-import-reap',
     scormRetention: 'scorm-retention'
   }
 } as const;
