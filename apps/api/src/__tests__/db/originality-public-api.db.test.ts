@@ -19,7 +19,11 @@ const jobs = vi.hoisted(() => ({
   enqueueIntegrityEngineTenantPurge: vi.fn(async () => undefined)
 }));
 
-vi.mock('@cio/jobs', async (importOriginal) => ({ ...(await importOriginal<object>()), ...jobs }));
+vi.mock('@cio/jobs', async (importOriginal) => {
+  const originalModule = await importOriginal<object>();
+
+  return { ...originalModule, ...jobs };
+});
 vi.mock('@cio/core/services/webhook/emit', () => ({ emitCourseWebhookEvent: vi.fn(async () => undefined) }));
 
 process.env.INTEGRITY_ENGINE_URL = 'http://engine.test';
