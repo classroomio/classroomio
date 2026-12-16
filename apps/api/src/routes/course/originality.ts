@@ -6,7 +6,9 @@ import {
   ZIntegritySubmissionParam
 } from '@cio/utils/validation/integrity';
 import {
+  getExerciseOriginalityClusters,
   getExerciseOriginalityOverview,
+  getExerciseWritingProcessStatus,
   getExerciseOriginalitySettings,
   getStudentOriginalityReport,
   getSubmissionOriginalityReport,
@@ -137,6 +139,44 @@ export const originalityRouter = new Hono()
         return c.json({ success: true, data }, 200);
       } catch (error) {
         return handleError(c, error, 'Failed to load exercise originality');
+      }
+    }
+  )
+  .get(
+    '/exercise/:exerciseId/originality/clusters',
+    authMiddleware,
+    courseGraderMiddleware,
+    exerciseInCourseMiddleware,
+    async (c) => {
+      try {
+        const courseId = c.req.param('courseId')!;
+        const exerciseId = c.req.param('exerciseId')!;
+        const data = await getExerciseOriginalityClusters(courseId, exerciseId);
+
+        return c.json({ success: true, data }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to load exercise originality clusters');
+      }
+    }
+  )
+  /**
+   * GET /course/:courseId/exercise/:exerciseId/originality/writing-process
+   * Whether the exercise records writing-process evidence, for the notice students see before writing.
+   */
+  .get(
+    '/exercise/:exerciseId/originality/writing-process',
+    authMiddleware,
+    courseMemberMiddleware,
+    exerciseInCourseMiddleware,
+    async (c) => {
+      try {
+        const courseId = c.req.param('courseId')!;
+        const exerciseId = c.req.param('exerciseId')!;
+        const data = await getExerciseWritingProcessStatus(courseId, exerciseId);
+
+        return c.json({ success: true, data }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to load writing process status');
       }
     }
   )

@@ -27,6 +27,9 @@ export type TIntegrityMatchType = z.infer<typeof ZIntegrityMatchType>;
 export const INTEGRITY_SKIP_REASONS = ['no_text', 'not_entitled', 'disabled', 'engine_not_configured'] as const;
 export type TIntegritySkipReason = (typeof INTEGRITY_SKIP_REASONS)[number];
 
+export const INTEGRITY_CHECK_WEB_STATUSES = ['ok', 'disabled', 'unavailable', 'error', 'insufficient_credits'] as const;
+export type TIntegrityCheckWebStatus = (typeof INTEGRITY_CHECK_WEB_STATUSES)[number];
+
 export const INTEGRITY_DEFAULT_RETENTION_MONTHS = 36;
 export const INTEGRITY_DEFAULT_MIN_MATCH_WORDS = 8;
 export const INTEGRITY_REFERENCE_TEXT_MAX_LENGTH = 20_000;
@@ -42,7 +45,10 @@ export const ZIntegrityOrgSettingsUpdate = z
     retentionMonths: z.number().int().min(1).max(120),
     minMatchWords: z.number().int().min(5).max(200),
     excludeQuotes: z.boolean(),
-    excludeBibliography: z.boolean()
+    excludeBibliography: z.boolean(),
+    paraphraseEnabled: z.boolean(),
+    webSourcesEnabled: z.boolean(),
+    processEvidenceEnabled: z.boolean()
   })
   .partial()
   .strict();
@@ -53,7 +59,9 @@ export const ZIntegrityExerciseSettingsUpdate = z
     enabled: z.boolean().nullable(),
     studentVisibility: ZIntegrityStudentVisibility.nullable(),
     indexSubmissions: z.boolean().nullable(),
-    referenceText: z.string().max(INTEGRITY_REFERENCE_TEXT_MAX_LENGTH).nullable()
+    referenceText: z.string().max(INTEGRITY_REFERENCE_TEXT_MAX_LENGTH).nullable(),
+    webSourcesEnabled: z.boolean().nullable(),
+    processEvidenceEnabled: z.boolean()
   })
   .partial()
   .strict();

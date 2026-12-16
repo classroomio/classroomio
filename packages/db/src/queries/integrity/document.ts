@@ -239,3 +239,29 @@ export async function clearIntegrityEngineRemovals(documentIds: string[], dbClie
     throw new Error('Failed to clear integrity engine removals');
   }
 }
+
+export type TIntegrityExerciseDocumentRef = {
+  submissionId: string;
+  documentId: string;
+};
+
+/**
+ * The integrity documents of every submission of an exercise inside one organization.
+ */
+export async function listIntegrityDocumentRefsForExercise(
+  orgId: string,
+  exerciseId: string,
+  dbClient: DbOrTxClient = db
+): Promise<TIntegrityExerciseDocumentRef[]> {
+  try {
+    return await dbClient
+      .select({ submissionId: schema.integrityDocument.submissionId, documentId: schema.integrityDocument.id })
+      .from(schema.integrityDocument)
+      .innerJoin(schema.submission, eq(schema.submission.id, schema.integrityDocument.submissionId))
+      .where(and(eq(schema.integrityDocument.orgId, orgId), eq(schema.submission.exerciseId, exerciseId)))
+      .orderBy(asc(schema.integrityDocument.submissionId), asc(schema.integrityDocument.questionId));
+  } catch (error) {
+    console.error('listIntegrityDocumentRefsForExercise error:', error);
+    throw new Error('Failed to list integrity documents for exercise');
+  }
+}

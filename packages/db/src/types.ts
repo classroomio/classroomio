@@ -359,3 +359,5 @@ export type TIntegrityCheck = typeof schema.integrityCheck.$inferSelect;
 export type TNewIntegrityCheck = typeof schema.integrityCheck.$inferInsert;
 export type TIntegrityMatch = typeof schema.integrityMatch.$inferSelect;
 export type TNewIntegrityMatch = typeof schema.integrityMatch.$inferInsert;
+export type TIntegrityWritingTrace = typeof schema.integrityWritingTrace.$inferSelect;
+export type TNewIntegrityWritingTrace = typeof schema.integrityWritingTrace.$inferInsert;

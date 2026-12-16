@@ -80,16 +80,28 @@ export async function getIntegrityCheckBySubmissionId(
   }
 }
 
+export type TIntegrityDispatchWeb = Pick<TNewIntegrityCheck, 'webStatus' | 'webMaxQueries'>;
+
 export async function markIntegrityCheckDispatched(
   checkId: string,
   runId: string,
+  web: TIntegrityDispatchWeb,
   dbClient: DbOrTxClient = db
 ): Promise<void> {
   try {
     const now = new Date().toISOString();
     await dbClient
       .update(schema.integrityCheck)
-      .set({ status: 'processing', runId, startedAt: now, errorCode: null, updatedAt: now })
+      .set({
+        status: 'processing',
+        runId,
+        startedAt: now,
+        errorCode: null,
+        webStatus: web.webStatus ?? null,
+        webMaxQueries: web.webMaxQueries ?? null,
+        webQueries: 0,
+        updatedAt: now
+      })
       .where(eq(schema.integrityCheck.id, checkId));
   } catch (error) {
     console.error('markIntegrityCheckDispatched error:', error);
@@ -134,7 +146,8 @@ export async function markIntegrityCheckFailed(
 export type TIntegrityRunResult = Pick<
   TNewIntegrityCheck,
   'status' | 'errorCode' | 'similarityPercent' | 'flags' | 'documentResults' | 'engineVersion'
->;
+> &
+  Partial<Pick<TNewIntegrityCheck, 'paraphrasePercent' | 'webStatus' | 'webQueries' | 'costUnits'>>;
 
 /**
  * Stores the result of run `runId` once and returns the updated check. Returns null, writing nothing, when
@@ -277,6 +290,7 @@ export type TIntegrityExerciseCheckRow = {
   status: string | null;
   trigger: string | null;
   similarityPercent: number | null;
+  paraphrasePercent: number | null;
   flags: TIntegrityCheck['flags'];
   reviewStatus: string | null;
   completedAt: string | null;
@@ -300,6 +314,7 @@ export async function listIntegrityChecksForExercise(
         status: schema.integrityCheck.status,
         trigger: schema.integrityCheck.trigger,
         similarityPercent: schema.integrityCheck.similarityPercent,
+        paraphrasePercent: schema.integrityCheck.paraphrasePercent,
         flags: schema.integrityCheck.flags,
         reviewStatus: schema.integrityCheck.reviewStatus,
         completedAt: schema.integrityCheck.completedAt
@@ -318,7 +333,14 @@ export async function listIntegrityChecksForExercise(
 
 export type TIntegrityCheckSummaryRow = Pick<
   TIntegrityCheck,
-  'id' | 'submissionId' | 'status' | 'similarityPercent' | 'flags' | 'reviewStatus' | 'completedAt'
+  | 'id'
+  | 'submissionId'
+  | 'status'
+  | 'similarityPercent'
+  | 'paraphrasePercent'
+  | 'flags'
+  | 'reviewStatus'
+  | 'completedAt'
 >;
 
 export async function listIntegrityCheckSummariesBySubmissionIds(
@@ -334,6 +356,7 @@ export async function listIntegrityCheckSummariesBySubmissionIds(
         submissionId: schema.integrityCheck.submissionId,
         status: schema.integrityCheck.status,
         similarityPercent: schema.integrityCheck.similarityPercent,
+        paraphrasePercent: schema.integrityCheck.paraphrasePercent,
         flags: schema.integrityCheck.flags,
         reviewStatus: schema.integrityCheck.reviewStatus,
         completedAt: schema.integrityCheck.completedAt

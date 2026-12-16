@@ -80,7 +80,9 @@ export async function getExerciseOriginalitySettings(courseId: string, exerciseI
       enabled: exerciseSettings?.enabled ?? null,
       studentVisibility: exerciseSettings?.studentVisibility ?? null,
       indexSubmissions: exerciseSettings?.indexSubmissions ?? null,
-      referenceText: exerciseSettings?.referenceText ?? null
+      referenceText: exerciseSettings?.referenceText ?? null,
+      webSourcesEnabled: exerciseSettings?.webSourcesEnabled ?? null,
+      processEvidenceEnabled: exerciseSettings?.processEvidenceEnabled ?? false
     },
     effective: resolveIntegrityExercisePolicy(resolveIntegrityOrgPolicy(orgSettings), exerciseSettings)
   };

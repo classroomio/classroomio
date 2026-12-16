@@ -15,17 +15,27 @@ import {
   type TIntegritySubmissionContext
 } from '@cio/db/queries/integrity';
 import {
+  INTEGRITY_ENGINE_CONTRACT_VERSION,
   INTEGRITY_ENGINE_MAX_DOCUMENTS,
   INTEGRITY_ENGINE_MAX_TEXT_LENGTH,
+  type TIntegrityCheckWebStatus,
   type TIntegrityEngineDocument
 } from '@cio/utils/validation/integrity';
+import { INTEGRITY_WEB_MAX_QUERIES_PER_CHECK, INTEGRITY_WEB_QUERY_COST_UNITS } from '@cio/utils/plans';
 import { QUESTION_TYPE_IDS } from '@cio/question-types';
+
+import { getTokenBalance } from '../agent/usage';
 
 import { countIntegrityWords, extractIntegrityAnswerText, htmlToIntegrityText } from './answer-text';
 import { IntegrityEngineError, getIntegrityCallbackUrl, submitIntegrityCheck } from './engine-client';
 import { mintIntegrityJobToken } from './engine-token';
 import { getIntegrityEntitlement } from './entitlement';
-import { resolveIntegrityExercisePolicy, resolveIntegrityOrgPolicy, type TIntegrityOrgPolicy } from './policy';
+import {
+  resolveIntegrityExercisePolicy,
+  resolveIntegrityOrgPolicy,
+  type TIntegrityExercisePolicy,
+  type TIntegrityOrgPolicy
+} from './policy';
 
 const MIN_WORDS_SHORT_ANSWER = 25;
 const MIN_WORDS_OTHER = 8;
@@ -96,6 +106,22 @@ function buildCorpusKeys(rootExerciseId: string, policy: TIntegrityOrgPolicy) {
     corpusKeys: [lineageKey, 'org'],
     searchKeys: policy.corpusScope === 'org' ? ['org'] : [lineageKey]
   };
+}
+
+type TWebPlan = { maxQueries: number | null; status: TIntegrityCheckWebStatus | null };
+
+/**
+ * Web sources run only when the exercise allows them and the organization holds enough AI credits for
+ * the most queries one check may make; otherwise the check runs without them.
+ */
+async function planWebSources(orgId: string, policy: TIntegrityExercisePolicy): Promise<TWebPlan> {
+  if (!policy.webSourcesEnabled) return { maxQueries: null, status: null };
+
+  const balance = await getTokenBalance(orgId);
+  const neededUnits = INTEGRITY_WEB_MAX_QUERIES_PER_CHECK * INTEGRITY_WEB_QUERY_COST_UNITS;
+  if (balance.remaining < neededUnits) return { maxQueries: null, status: 'insufficient_credits' };
+
+  return { maxQueries: INTEGRITY_WEB_MAX_QUERIES_PER_CHECK, status: null };
 }
 
 /**
@@ -171,7 +197,13 @@ export async function dispatchIntegrityCheck(
     index: exercisePolicy.indexSubmissions
   }));
 
-  await markIntegrityCheckDispatched(check.id, runId);
+  const webPlan = await planWebSources(check.orgId, exercisePolicy);
+  const webSources = webPlan.maxQueries === null ? null : { maxQueries: webPlan.maxQueries };
+
+  await markIntegrityCheckDispatched(check.id, runId, {
+    webStatus: webPlan.status,
+    webMaxQueries: webPlan.maxQueries
+  });
 
   try {
     await submitIntegrityCheck({
@@ -185,7 +217,9 @@ export async function dispatchIntegrityCheck(
         excludeBibliography: orgPolicy.excludeBibliography,
         minMatchWords: orgPolicy.minMatchWords
       },
-      callback: { url: callbackUrl, token }
+      callback: { url: callbackUrl, token },
+      contractVersion: INTEGRITY_ENGINE_CONTRACT_VERSION,
+      options: { paraphrase: orgPolicy.paraphraseEnabled, webSources }
     });
   } catch (error) {
     if (error instanceof IntegrityEngineError && !error.retryable) {

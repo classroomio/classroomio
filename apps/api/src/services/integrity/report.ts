@@ -8,11 +8,12 @@ import {
   listIntegrityChecksForExercise,
   listIntegrityDocumentsBySubmission,
   listIntegrityMatchesByCheck,
+  listIntegrityWritingTracesBySubmission,
   type TIntegritySourceDocument
 } from '@cio/db/queries/integrity';
 import { getOrgIdByCourseId } from '@cio/db/queries/course';
 import { getSubmissionById } from '@cio/db/queries/submission';
-import type { TIntegrityCheck } from '@cio/db/types';
+import type { TIntegrityCheck, TIntegrityDocument, TIntegrityMatch, TIntegrityWritingTrace } from '@cio/db/types';
 import { getIntegrityEntitlement } from '@cio/core/services/integrity/entitlement';
 import { countIntegrityFlags } from '@cio/core/services/integrity/flags';
 import { resolveIntegrityExercisePolicy, resolveIntegrityOrgPolicy } from '@cio/core/services/integrity/policy';
@@ -46,6 +47,41 @@ export async function requireCourseSubmission(courseId: string, submissionId: st
   return submission;
 }
 
+function spansOverlap(start: number, end: number, spans: TIntegrityMatch['spans']): boolean {
+  return spans.some((span) => span.start < end && start < span.end);
+}
+
+/**
+ * Writing traces of a submission's essays with each located paste marked when a match overlaps it.
+ */
+function buildWritingTraceReports(
+  traces: TIntegrityWritingTrace[],
+  documents: Pick<TIntegrityDocument, 'id' | 'questionId' | 'sourceKind'>[],
+  matches: Pick<TIntegrityMatch, 'documentId' | 'spans'>[]
+) {
+  return traces.map((trace) => {
+    const document = documents.find((item) => item.questionId === trace.questionId && item.sourceKind === 'answer');
+    const documentSpans = document
+      ? matches.filter((match) => match.documentId === document.id).flatMap((match) => match.spans)
+      : [];
+    const pasteSpans = trace.pasteSpans.map((paste) => {
+      const isLocated = paste.start !== null && paste.end !== null;
+      const overlapsMatch = isLocated && spansOverlap(paste.start!, paste.end!, documentSpans);
+
+      return { ...paste, overlapsMatch };
+    });
+
+    return {
+      questionId: trace.questionId,
+      documentId: document?.id ?? null,
+      summary: trace.summary,
+      pasteSpans,
+      timeline: trace.timeline,
+      recordedAt: trace.createdAt
+    };
+  });
+}
+
 function toCheckSummary(check: TIntegrityCheck) {
   return {
     id: check.id,
@@ -54,9 +90,12 @@ function toCheckSummary(check: TIntegrityCheck) {
     skipReason: check.skipReason,
     errorCode: check.errorCode,
     similarityPercent: check.similarityPercent,
+    paraphrasePercent: check.paraphrasePercent,
     flags: check.flags,
     flagCount: countIntegrityFlags(check.flags),
     engineVersion: check.engineVersion,
+    webStatus: check.webStatus,
+    webQueries: check.webQueries,
     reviewStatus: check.reviewStatus,
     reviewNote: check.reviewNote,
     reviewedBy: check.reviewedBy,
@@ -91,14 +130,19 @@ export async function getSubmissionOriginalityReport(courseId: string, submissio
     getIntegrityEntitlement(orgId)
   ]);
 
+  const traces = await listIntegrityWritingTracesBySubmission(orgId, submissionId);
+
   if (!check || check.orgId !== orgId) {
-    return { entitlement, check: null, documents: [], matches: [] };
+    const writingTraces = buildWritingTraceReports(traces, [], []);
+
+    return { entitlement, check: null, documents: [], matches: [], writingTraces };
   }
 
   const [documents, matches] = await Promise.all([
     listIntegrityDocumentsBySubmission(submissionId),
     listIntegrityMatchesByCheck(check.id)
   ]);
+  const writingTraces = buildWritingTraceReports(traces, documents, matches);
   const resultByDocumentId = new Map((check.documentResults ?? []).map((result) => [result.documentId, result]));
   const sourceIds = [...new Set(matches.flatMap((match) => (match.sourceDocumentId ? [match.sourceDocumentId] : [])))];
   const sources = await getIntegritySourceDocuments(orgId, sourceIds);
@@ -120,7 +164,10 @@ export async function getSubmissionOriginalityReport(courseId: string, submissio
         matchedWords: result?.matchedWords ?? null,
         similarityPercent: result?.similarityPercent ?? null,
         excludedSpans: result?.excludedSpans ?? [],
-        flags: result?.flags ?? null
+        flags: result?.flags ?? null,
+        paraphraseWords: result?.paraphraseWords ?? null,
+        paraphrasePercent: result?.paraphrasePercent ?? null,
+        language: result?.language ?? document.language ?? null
       };
     }),
     matches: matches.map((match) => {
@@ -134,6 +181,9 @@ export async function getSubmissionOriginalityReport(courseId: string, submissio
         matchType: match.matchType,
         matchedWords: match.matchedWords,
         spans: match.spans,
+        crossLanguage: match.crossLanguage,
+        sourceLanguage: match.sourceLanguage,
+        web: match.sourceKind === 'web' ? { url: match.sourceUrl, title: match.sourceTitle } : null,
         source: source
           ? {
               documentId: source.id,
@@ -148,7 +198,8 @@ export async function getSubmissionOriginalityReport(courseId: string, submissio
             }
           : null
       };
-    })
+    }),
+    writingTraces
   };
 }
 
@@ -242,6 +293,7 @@ export async function getExerciseOriginalityOverview(courseId: string, exerciseI
       status: row.status,
       trigger: row.trigger,
       similarityPercent: row.similarityPercent,
+      paraphrasePercent: row.paraphrasePercent,
       flagCount: countIntegrityFlags(row.flags),
       reviewStatus: row.reviewStatus,
       completedAt: row.completedAt

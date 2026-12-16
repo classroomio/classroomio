@@ -89,6 +89,8 @@ describe('integrity policy', () => {
         indexSubmissions: false,
         referenceText: null,
         draftChecksEnabled: false,
+        webSourcesEnabled: null,
+        processEvidenceEnabled: false,
         lastRecheckAt: null,
         dueRecheckedFor: null,
         createdAt: '',

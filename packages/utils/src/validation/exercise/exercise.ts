@@ -9,6 +9,7 @@ import {
 import { QUESTION_TYPE } from '../constants';
 import { ZSlug } from '../shared/slug';
 import { ZExerciseSection } from './exercise-section';
+import { WRITING_TRACE_MAX_TRACES, ZWritingTraceInput } from '../integrity/writing-trace';
 
 const EXERCISE_QUESTION_TYPE_ID_LITERALS = [
   z.literal(QUESTION_TYPE.RADIO),
@@ -270,7 +271,8 @@ export const ZExerciseSubmissionCreate = z.object({
         answer: z.string().optional()
       })
     )
-    .min(1)
+    .min(1),
+  writingTraces: z.array(ZWritingTraceInput).max(WRITING_TRACE_MAX_TRACES).optional()
 });
 export type TExerciseSubmissionCreate = z.infer<typeof ZExerciseSubmissionCreate>;
 

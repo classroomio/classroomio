@@ -1,6 +1,8 @@
 import type {
   TIntegrityEngineCallback,
   TIntegrityEngineCheckRequest,
+  TIntegrityEngineClusterRequest,
+  TIntegrityEngineClusterResponse,
   TIntegrityEngineDocument,
   TIntegrityEngineMatch,
   TIntegritySpan
@@ -95,6 +97,7 @@ export class FakeIntegrityEngine {
         matchedWords = Math.max(matchedWords, words);
         matches.push({
           documentId: document.id,
+          sourceKind: 'submission',
           sourceDocumentId: source.id,
           matchType: 'identical',
           matchedWords: words,
@@ -137,6 +140,55 @@ export class FakeIntegrityEngine {
       },
       usage: { webQueries: 0, aiWords: 0 }
     };
+  }
+
+  /** Groups members whose stored documents share at least one copied sentence. */
+  clusters(request: TIntegrityEngineClusterRequest): TIntegrityEngineClusterResponse {
+    const sentenceWordsByMember = new Map(
+      request.members.map((member) => {
+        const sentences = member.documentIds.flatMap((documentId) => {
+          const stored = this.documents.get(this.storageKey(request.tenantId, documentId));
+
+          return stored ? splitSentences(stored.text) : [];
+        });
+        const qualifying = sentences.filter((sentence) => sentence.words >= request.minMatchWords);
+
+        return [member.key, new Map(qualifying.map((sentence) => [sentence.key, sentence.words]))];
+      })
+    );
+    const keys = request.members.map((member) => member.key);
+    const edges: TIntegrityEngineClusterResponse['clusters'][number]['edges'] = [];
+
+    for (let left = 0; left < keys.length; left += 1) {
+      for (let right = left + 1; right < keys.length; right += 1) {
+        const leftSentences = sentenceWordsByMember.get(keys[left])!;
+        const rightSentences = sentenceWordsByMember.get(keys[right])!;
+        let sharedWords = 0;
+        for (const [key, words] of leftSentences) {
+          if (rightSentences.has(key)) sharedWords += words;
+        }
+        if (sharedWords > 0) edges.push({ a: keys[left], b: keys[right], sharedWords, matchTypes: ['identical'] });
+      }
+    }
+
+    const parent = new Map(keys.map((key) => [key, key]));
+    const find = (key: string): string => (parent.get(key) === key ? key : find(parent.get(key)!));
+    for (const edge of edges) parent.set(find(edge.a), find(edge.b));
+
+    const membersByRoot = new Map<string, string[]>();
+    for (const key of keys) membersByRoot.set(find(key), [...(membersByRoot.get(find(key)) ?? []), key]);
+
+    const clusters = [...membersByRoot.values()]
+      .filter((members) => members.length > 1)
+      .map((members) => {
+        const clusterEdges = edges.filter((edge) => members.includes(edge.a));
+        const sharedWords = clusterEdges.reduce((sum, edge) => sum + edge.sharedWords, 0);
+
+        return { members, sharedWords, edges: clusterEdges };
+      })
+      .sort((left, right) => right.sharedWords - left.sharedWords);
+
+    return { engineVersion: 'fake-1', clusters };
   }
 
   deleteDocuments(tenantId: string, documentIds: string[]): void {

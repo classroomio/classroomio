@@ -3,18 +3,24 @@ import {
   completeIntegrityCheckRun,
   filterIntegrityDocumentIdsInOrg,
   getIntegrityCheckById,
+  getIntegritySubmissionContext,
   listCompletedChecksOwningDocuments,
   listIntegrityDocumentsBySubmission,
   replaceIntegrityMatches
 } from '@cio/db/queries/integrity';
 import { getSubmissionById } from '@cio/db/queries/submission';
 import type { TIntegrityCheck, TNewIntegrityMatch } from '@cio/db/types';
-import type {
-  TIntegrityDocumentResult,
-  TIntegrityEngineCallback,
-  TIntegrityFlags,
-  TIntegritySpan
+import {
+  INTEGRITY_SOURCE_TITLE_MAX_LENGTH,
+  type TIntegrityCheckWebStatus,
+  type TIntegrityDocumentResult,
+  type TIntegrityEngineCallback,
+  type TIntegrityEngineMatch,
+  type TIntegrityFlags,
+  type TIntegritySpan
 } from '@cio/utils/validation/integrity';
+import { INTEGRITY_WEB_QUERY_COST_UNITS, INTEGRITY_WEB_SEARCH_COST_LABEL } from '@cio/utils/plans';
+import { recordFlatCostUnits } from '@cio/core/services/agent/usage';
 import { enqueueIntegrityEngineDocumentDelete } from '@cio/jobs';
 import { emitCourseWebhookEvent } from '@cio/core/services/webhook/emit';
 import { countIntegrityFlags } from '@cio/core/services/integrity/flags';
@@ -44,6 +50,96 @@ function sumFlags(documents: TIntegrityDocumentResult[]): TIntegrityFlags {
 
 function isSpanInside(span: TIntegritySpan, textLength: number): boolean {
   return span.start < span.end && span.end <= textLength && span.sourceStart < span.sourceEnd;
+}
+
+function isWebSpanInside(span: TIntegritySpan, textLength: number): boolean {
+  return span.start < span.end && span.end <= textLength;
+}
+
+function toWebSourceUrl(value: string | null | undefined): string | null {
+  if (!value) return null;
+
+  try {
+    const url = new URL(value);
+
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+function toMatchLanguage(match: TIntegrityEngineMatch) {
+  return { crossLanguage: match.crossLanguage ?? false, sourceLanguage: match.sourceLanguage ?? null };
+}
+
+function buildWebMatchRows(
+  orgId: string,
+  matches: TIntegrityEngineMatch[],
+  textLengthById: Map<string, number>
+): Omit<TNewIntegrityMatch, 'checkId'>[] {
+  return matches.flatMap((match) => {
+    const sourceUrl = toWebSourceUrl(match.sourceUrl);
+    if (!sourceUrl) return [];
+
+    const textLength = textLengthById.get(match.documentId) ?? 0;
+    const spans = match.spans
+      .filter((span) => isWebSpanInside(span, textLength))
+      .map((span) => ({ ...span, sourceStart: 0, sourceEnd: 0 }));
+    if (spans.length === 0) return [];
+
+    const sourceTitle = match.sourceTitle?.slice(0, INTEGRITY_SOURCE_TITLE_MAX_LENGTH) ?? null;
+
+    return [
+      {
+        orgId,
+        documentId: match.documentId,
+        sourceKind: 'web',
+        sourceDocumentId: null,
+        sourceUrl,
+        sourceTitle,
+        matchType: match.matchType,
+        matchedWords: match.matchedWords,
+        spans,
+        ...toMatchLanguage(match)
+      }
+    ];
+  });
+}
+
+/**
+ * Web search calls this run may bill: what the engine reports, never more than the check allowed.
+ */
+function billableWebQueries(check: TIntegrityCheck, body: TIntegrityEngineCallback): number {
+  const allowed = check.webMaxQueries ?? 0;
+
+  return Math.max(0, Math.min(body.usage.webQueries, allowed));
+}
+
+function resolveWebStatus(check: TIntegrityCheck, body: TIntegrityEngineCallback): TIntegrityCheckWebStatus | null {
+  if (check.webStatus === 'insufficient_credits') return 'insufficient_credits';
+  if (check.webMaxQueries === null) return null;
+
+  return body.webStatus ?? 'unavailable';
+}
+
+async function meterWebQueries(check: TIntegrityCheck, webQueries: number): Promise<void> {
+  if (webQueries === 0) return;
+
+  const context = check.requestedBy ? null : await getIntegritySubmissionContext(check.submissionId);
+  const billedUserId = check.requestedBy ?? context?.studentProfileId;
+  if (!billedUserId) return;
+
+  try {
+    await recordFlatCostUnits(
+      check.orgId,
+      billedUserId,
+      check.courseId,
+      webQueries * INTEGRITY_WEB_QUERY_COST_UNITS,
+      INTEGRITY_WEB_SEARCH_COST_LABEL
+    );
+  } catch (error) {
+    console.error('meterWebQueries error:', error);
+  }
 }
 
 async function emitOriginalityCompleted(check: TIntegrityCheck): Promise<void> {
@@ -121,14 +217,21 @@ export async function applyIntegrityCallback(
   const textLengthById = new Map(ownDocuments.map((document) => [document.id, document.text.length]));
   const documentResults = body.result.documents.filter((document) => textLengthById.has(document.documentId));
   const ownMatches = body.result.matches.filter(
-    (match) => textLengthById.has(match.documentId) && !textLengthById.has(match.sourceDocumentId)
+    (match): match is TIntegrityEngineMatch & { sourceDocumentId: string } =>
+      match.sourceKind === 'submission' &&
+      match.sourceDocumentId !== null &&
+      textLengthById.has(match.documentId) &&
+      !textLengthById.has(match.sourceDocumentId)
+  );
+  const webMatches = body.result.matches.filter(
+    (match) => match.sourceKind === 'web' && textLengthById.has(match.documentId)
   );
 
   const sourceIds = [...new Set(ownMatches.map((match) => match.sourceDocumentId))];
   const knownSourceIds = new Set(await filterIntegrityDocumentIdsInOrg(orgId, sourceIds));
   const orphanSourceIds = sourceIds.filter((id) => !knownSourceIds.has(id));
 
-  const matchRows: Omit<TNewIntegrityMatch, 'checkId'>[] = ownMatches
+  const submissionMatchRows: Omit<TNewIntegrityMatch, 'checkId'>[] = ownMatches
     .filter((match) => knownSourceIds.has(match.sourceDocumentId))
     .map((match) => {
       const textLength = textLengthById.get(match.documentId) ?? 0;
@@ -140,10 +243,15 @@ export async function applyIntegrityCallback(
         sourceDocumentId: match.sourceDocumentId,
         matchType: match.matchType,
         matchedWords: match.matchedWords,
-        spans: match.spans.filter((span) => isSpanInside(span, textLength))
+        spans: match.spans.filter((span) => isSpanInside(span, textLength)),
+        ...toMatchLanguage(match)
       };
     })
     .filter((match) => match.spans.length > 0);
+  const matchRows = submissionMatchRows.concat(buildWebMatchRows(orgId, webMatches, textLengthById));
+
+  const webQueries = billableWebQueries(check, body);
+  const webStatus = resolveWebStatus(check, body);
 
   const completed = await db.transaction(async (tx) => {
     const updated = await completeIntegrityCheckRun(
@@ -154,9 +262,13 @@ export async function applyIntegrityCallback(
         status: 'completed',
         errorCode: null,
         similarityPercent: body.result!.similarityPercent,
+        paraphrasePercent: body.result!.paraphrasePercent ?? null,
         flags: sumFlags(documentResults),
         documentResults,
-        engineVersion: body.engineVersion
+        engineVersion: body.engineVersion,
+        webStatus,
+        webQueries,
+        costUnits: webQueries * INTEGRITY_WEB_QUERY_COST_UNITS
       },
       tx
     );
@@ -168,6 +280,8 @@ export async function applyIntegrityCallback(
   });
 
   if (!completed) return { applied: false, reason: 'stale_run' };
+
+  await meterWebQueries(completed, webQueries);
 
   if (orphanSourceIds.length > 0) {
     await enqueueIntegrityEngineDocumentDelete({ organizationId: orgId, documentIds: orphanSourceIds });

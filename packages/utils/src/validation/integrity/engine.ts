@@ -1,10 +1,13 @@
 import * as z from 'zod';
 
 /**
- * Wire contract between ClassroomIO and the integrity engine (v1). Offsets are UTF-16 indexes into the
- * exact text sent for a document, `start` inclusive and `end` exclusive.
+ * Wire contract between ClassroomIO and the integrity engine (v1.1, additive over v1). Offsets are UTF-16
+ * indexes into the exact text sent for a document, `start` inclusive and `end` exclusive.
  */
+export const INTEGRITY_ENGINE_CONTRACT_VERSION = '1.1';
 export const INTEGRITY_ENGINE_MAX_DOCUMENTS = 20;
+export const INTEGRITY_ENGINE_MAX_WEB_QUERIES = 20;
+export const INTEGRITY_ENGINE_MAX_CLUSTER_MEMBERS = 500;
 export const INTEGRITY_ENGINE_MAX_TEXT_LENGTH = 400_000;
 export const INTEGRITY_ENGINE_MAX_REFERENCE_TEXTS = 50;
 
@@ -34,7 +37,18 @@ export const ZIntegrityEngineCheckRequest = z.object({
   callback: z.object({
     url: z.string().url(),
     token: z.string().min(1)
-  })
+  }),
+  contractVersion: z.literal(INTEGRITY_ENGINE_CONTRACT_VERSION).optional(),
+  options: z
+    .object({
+      paraphrase: z.boolean(),
+      webSources: z
+        .object({
+          maxQueries: z.number().int().min(1).max(INTEGRITY_ENGINE_MAX_WEB_QUERIES)
+        })
+        .nullable()
+    })
+    .optional()
 });
 export type TIntegrityEngineCheckRequest = z.infer<typeof ZIntegrityEngineCheckRequest>;
 
@@ -89,18 +103,32 @@ export const ZIntegrityDocumentResult = z.object({
   matchedWords: z.number().int().min(0),
   similarityPercent: z.number().min(0).max(100),
   excludedSpans: z.array(ZIntegrityExcludedSpan).max(500),
-  flags: ZIntegrityFlags
+  flags: ZIntegrityFlags,
+  paraphraseWords: z.number().int().min(0).optional(),
+  paraphrasePercent: z.number().min(0).max(100).optional(),
+  language: z.string().max(16).nullable().optional()
 });
 export type TIntegrityDocumentResult = z.infer<typeof ZIntegrityDocumentResult>;
 
+export const INTEGRITY_MATCH_SOURCE_KINDS = ['submission', 'web'] as const;
+export const INTEGRITY_SOURCE_TITLE_MAX_LENGTH = 300;
+export const INTEGRITY_SOURCE_URL_MAX_LENGTH = 2_048;
+
 export const ZIntegrityEngineMatch = z.object({
   documentId: z.string(),
-  sourceDocumentId: z.string(),
+  sourceKind: z.enum(INTEGRITY_MATCH_SOURCE_KINDS).default('submission'),
+  sourceDocumentId: z.string().nullable(),
+  sourceUrl: z.string().max(INTEGRITY_SOURCE_URL_MAX_LENGTH).nullable().optional(),
+  sourceTitle: z.string().nullable().optional(),
+  crossLanguage: z.boolean().optional(),
+  sourceLanguage: z.string().max(16).nullable().optional(),
   matchType: z.enum(['identical', 'minor', 'paraphrase']),
   matchedWords: z.number().int().min(0),
   spans: z.array(ZIntegritySpan).max(500)
 });
 export type TIntegrityEngineMatch = z.infer<typeof ZIntegrityEngineMatch>;
+
+export const INTEGRITY_WEB_STATUSES = ['ok', 'disabled', 'unavailable', 'error'] as const;
 
 export const ZIntegrityEngineCallback = z.object({
   checkId: z.string(),
@@ -111,13 +139,56 @@ export const ZIntegrityEngineCallback = z.object({
   result: z
     .object({
       similarityPercent: z.number().min(0).max(100),
+      paraphrasePercent: z.number().min(0).max(100).optional(),
       documents: z.array(ZIntegrityDocumentResult).max(INTEGRITY_ENGINE_MAX_DOCUMENTS),
       matches: z.array(ZIntegrityEngineMatch).max(1_000)
     })
     .nullable(),
   usage: z.object({
     webQueries: z.number().int().min(0),
-    aiWords: z.number().int().min(0)
-  })
+    aiWords: z.number().int().min(0),
+    webFetches: z.number().int().min(0).optional()
+  }),
+  contractVersion: z.string().max(16).optional(),
+  webStatus: z.enum(INTEGRITY_WEB_STATUSES).optional()
 });
 export type TIntegrityEngineCallback = z.infer<typeof ZIntegrityEngineCallback>;
+
+export const ZIntegrityEngineClusterRequest = z.object({
+  tenantId: z.string().min(1),
+  members: z
+    .array(
+      z.object({
+        key: z.string().min(1),
+        documentIds: z.array(z.string().min(1)).min(1).max(INTEGRITY_ENGINE_MAX_DOCUMENTS)
+      })
+    )
+    .min(2)
+    .max(INTEGRITY_ENGINE_MAX_CLUSTER_MEMBERS),
+  minMatchWords: z.number().int().min(5).max(200),
+  paraphrase: z.boolean()
+});
+export type TIntegrityEngineClusterRequest = z.infer<typeof ZIntegrityEngineClusterRequest>;
+
+export const ZIntegrityEngineClusterResponse = z.object({
+  engineVersion: z.string().max(64),
+  clusters: z
+    .array(
+      z.object({
+        members: z.array(z.string()).min(2).max(INTEGRITY_ENGINE_MAX_CLUSTER_MEMBERS),
+        sharedWords: z.number().int().min(0),
+        edges: z
+          .array(
+            z.object({
+              a: z.string(),
+              b: z.string(),
+              sharedWords: z.number().int().min(0),
+              matchTypes: z.array(z.enum(['identical', 'minor', 'paraphrase'])).max(3)
+            })
+          )
+          .max(500)
+      })
+    )
+    .max(100)
+});
+export type TIntegrityEngineClusterResponse = z.infer<typeof ZIntegrityEngineClusterResponse>;

@@ -25,7 +25,14 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import type { AnswerData } from '@cio/question-types';
-import type { TIntegrityDocumentResult, TIntegrityFlags, TIntegritySpan } from '@cio/utils/validation/integrity';
+import type {
+  TIntegrityDocumentResult,
+  TIntegrityFlags,
+  TIntegritySpan,
+  TWritingTracePoint,
+  TWritingTraceStoredPaste,
+  TWritingTraceSummary
+} from '@cio/utils/validation/integrity';
 import type { CertificateTemplateId } from '@cio/certificates';
 import type { THeroVideo } from '@cio/utils/validation/media';
 import { COURSE_FORMAT_VALUES } from '@cio/utils/constants/course-format';
@@ -5867,6 +5874,7 @@ export const integrityOrgSettings = pgTable(
     webSourcesEnabled: boolean('web_sources_enabled').default(false).notNull(),
     aiIndicatorEnabled: boolean('ai_indicator_enabled').default(false).notNull(),
     processEvidenceEnabled: boolean('process_evidence_enabled').default(false).notNull(),
+    paraphraseEnabled: boolean('paraphrase_enabled').default(true).notNull(),
     updatedBy: uuid('updated_by'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
@@ -5894,6 +5902,8 @@ export const integrityExerciseSettings = pgTable(
     indexSubmissions: boolean('index_submissions'),
     referenceText: text('reference_text'),
     draftChecksEnabled: boolean('draft_checks_enabled').default(false).notNull(),
+    webSourcesEnabled: boolean('web_sources_enabled'),
+    processEvidenceEnabled: boolean('process_evidence_enabled').default(false).notNull(),
     lastRecheckAt: timestamp('last_recheck_at', { withTimezone: true, mode: 'string' }),
     dueRecheckedFor: timestamp('due_rechecked_for', { mode: 'string' }),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
@@ -5997,6 +6007,9 @@ export const integrityCheck = pgTable(
     documentResults: jsonb('document_results').$type<TIntegrityDocumentResult[] | null>(),
     engineVersion: varchar('engine_version', { length: 64 }),
     costUnits: integer('cost_units').default(0).notNull(),
+    webStatus: varchar('web_status', { length: 30 }),
+    webMaxQueries: integer('web_max_queries'),
+    webQueries: integer('web_queries').default(0).notNull(),
     requestedBy: uuid('requested_by'),
     reviewStatus: varchar('review_status', { length: 20 }).default('unreviewed').notNull(),
     reviewNote: text('review_note'),
@@ -6062,6 +6075,8 @@ export const integrityMatch = pgTable(
     matchType: varchar('match_type', { length: 20 }).notNull(),
     matchedWords: integer('matched_words').notNull(),
     spans: jsonb().$type<TIntegritySpan[]>().notNull(),
+    crossLanguage: boolean('cross_language').default(false).notNull(),
+    sourceLanguage: varchar('source_language', { length: 16 }),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
   },
   (table) => [
@@ -6087,5 +6102,48 @@ export const integrityMatch = pgTable(
     }).onDelete('cascade'),
     index('idx_integrity_match_check_id').on(table.checkId),
     index('idx_integrity_match_source_document_id').on(table.sourceDocumentId)
+  ]
+);
+
+export const integrityWritingTrace = pgTable(
+  'integrity_writing_trace',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    orgId: uuid('org_id').notNull(),
+    submissionId: uuid('submission_id').notNull(),
+    questionAnswerId: bigint('question_answer_id', { mode: 'number' }).notNull(),
+    questionId: bigint('question_id', { mode: 'number' }).notNull(),
+    summary: jsonb().$type<TWritingTraceSummary>().notNull(),
+    pasteSpans: jsonb('paste_spans').$type<TWritingTraceStoredPaste[]>().notNull(),
+    timeline: jsonb().$type<TWritingTracePoint[]>().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.orgId],
+      foreignColumns: [organization.id],
+      name: 'integrity_writing_trace_org_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.submissionId],
+      foreignColumns: [submission.id],
+      name: 'integrity_writing_trace_submission_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.questionAnswerId],
+      foreignColumns: [questionAnswer.id],
+      name: 'integrity_writing_trace_question_answer_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.questionId],
+      foreignColumns: [question.id],
+      name: 'integrity_writing_trace_question_id_fkey'
+    }).onDelete('cascade'),
+    unique('integrity_writing_trace_question_answer_id_key').on(table.questionAnswerId),
+    index('idx_integrity_writing_trace_submission_id').on(table.submissionId),
+    index('idx_integrity_writing_trace_org_created').on(table.orgId, table.createdAt)
   ]
 );

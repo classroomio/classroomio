@@ -49,6 +49,7 @@ import { assertPlacementBelongsToCourse } from '@api/services/course/content-sco
 import { courseMemberOrAutomationKeyMiddleware } from '@api/middlewares/course-member-or-automation-key';
 import { assertMcpAutomationUsageAllowed, recordMcpAutomationUsage } from '@api/services/organization/automation-usage';
 import { createSubmissionService, listExerciseSubmissionsOverview } from '@api/services/submission';
+import { recordSubmissionWritingTraces } from '@api/services/integrity';
 import { assertEnrolledStudentContentAccess, assertEnrolledStudentCourseAccess } from '@api/services/course/access';
 import { ContentType } from '@cio/utils/constants';
 import { zValidator } from '@hono/zod-validator';
@@ -325,7 +326,7 @@ export const exerciseRouter = new Hono()
         const user = c.get('user')!;
         const courseId = c.req.param('courseId')!;
         const { exerciseId } = c.req.valid('param');
-        const { answers } = c.req.valid('json');
+        const { answers, writingTraces } = c.req.valid('json');
 
         const groupMemberId = await getGroupMemberIdByCourseAndProfile(courseId, user.id);
         if (!groupMemberId) {
@@ -340,6 +341,7 @@ export const exerciseRouter = new Hono()
         });
 
         const submission = await createSubmissionService(courseId, exerciseId, groupMemberId, answers);
+        await recordSubmissionWritingTraces(courseId, exerciseId, submission.id, writingTraces);
 
         return c.json({ success: true, data: submission }, 201);
       } catch (error) {
