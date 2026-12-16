@@ -107,6 +107,10 @@
         <div class="ui:mt-14 ui:pt-10 ui:border-t ui:border-[var(--landing-border)]">
           <LandingHeroVideo video={hero.video} class="ui:max-w-5xl ui:rounded-none ui:shadow-none" />
         </div>
+      {:else if hero.image}
+        <div class="ui:mt-14 ui:pt-10 ui:border-t ui:border-[var(--landing-border)]">
+          <img src={hero.image} alt="" class="ui:w-full ui:max-w-5xl ui:h-auto ui:rounded-none" />
+        </div>
       {/if}
     </div>
   </section>

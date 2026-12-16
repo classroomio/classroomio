@@ -64,6 +64,14 @@
         <div class="ui:max-w-5xl ui:mx-auto ui:text-left {compact ? 'ui:mt-10' : 'ui:mt-16'}">
           <LandingHeroVideo video={hero.video} class="ui:rounded-2xl ui:shadow-[0_40px_100px_-40px_rgba(0,0,0,0.45)]" />
         </div>
+      {:else if hero.image}
+        <div class="ui:max-w-5xl ui:mx-auto {compact ? 'ui:mt-10' : 'ui:mt-16'}">
+          <img
+            src={hero.image}
+            alt=""
+            class="ui:w-full ui:h-auto ui:rounded-2xl ui:shadow-[0_40px_100px_-40px_rgba(0,0,0,0.45)]"
+          />
+        </div>
       {/if}
     </div>
   </section>

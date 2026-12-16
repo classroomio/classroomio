@@ -30,7 +30,7 @@
   }: Props = $props();
 
   const featured = $derived(showFeaturedCourse && !hero.video ? courses[0] : undefined);
-  const hasAside = $derived(Boolean(hero.video || featured));
+  const hasAside = $derived(Boolean(hero.video || featured || hero.image));
   const featuredTypeMeta = $derived(featured ? getCourseTypeLandingMeta(featured) : undefined);
   const syllabusItems = $derived(
     featured
@@ -116,27 +116,32 @@
         {:else if featured}
           {@const cost = featured.cost ?? 0}
           {@const seats = featured.totalStudents ?? 0}
-          <div
-            class="ui:relative ui:overflow-hidden ui:rounded-xl"
-            style="
-              height: 480px;
-              background:
-                radial-gradient(60% 80% at 20% 30%, #b8a877 0%, transparent 60%),
-                radial-gradient(50% 60% at 80% 70%, #6b7a4a 0%, transparent 65%),
-                radial-gradient(40% 50% at 50% 50%, #d4c89a 0%, transparent 70%),
-                linear-gradient(135deg, #8a9460 0%, #c4a878 50%, #8b7a4f 100%);
-            "
-          >
-            <div
-              class="ui:pointer-events-none ui:absolute ui:inset-0"
-              style="
-                background-image:
-                  repeating-linear-gradient(45deg, rgba(0,0,0,0.06) 0px, rgba(0,0,0,0.06) 1px, transparent 1px, transparent 4px),
-                  repeating-linear-gradient(-45deg, rgba(255,255,255,0.05) 0px, rgba(255,255,255,0.05) 1px, transparent 1px, transparent 6px);
-                mix-blend-mode: overlay;
-              "
-              aria-hidden="true"
-            ></div>
+          <div class="ui:relative ui:overflow-hidden ui:rounded-xl" style="height: 480px;">
+            {#if hero.image}
+              <img src={hero.image} alt="" class="ui:absolute ui:inset-0 ui:w-full ui:h-full ui:object-cover" />
+            {:else}
+              <div
+                class="ui:absolute ui:inset-0"
+                style="
+                  background:
+                    radial-gradient(60% 80% at 20% 30%, #b8a877 0%, transparent 60%),
+                    radial-gradient(50% 60% at 80% 70%, #6b7a4a 0%, transparent 65%),
+                    radial-gradient(40% 50% at 50% 50%, #d4c89a 0%, transparent 70%),
+                    linear-gradient(135deg, #8a9460 0%, #c4a878 50%, #8b7a4f 100%);
+                "
+                aria-hidden="true"
+              ></div>
+              <div
+                class="ui:pointer-events-none ui:absolute ui:inset-0"
+                style="
+                  background-image:
+                    repeating-linear-gradient(45deg, rgba(0,0,0,0.06) 0px, rgba(0,0,0,0.06) 1px, transparent 1px, transparent 4px),
+                    repeating-linear-gradient(-45deg, rgba(255,255,255,0.05) 0px, rgba(255,255,255,0.05) 1px, transparent 1px, transparent 6px);
+                  mix-blend-mode: overlay;
+                "
+                aria-hidden="true"
+              ></div>
+            {/if}
 
             <div
               class="ui:absolute ui:left-1/2 ui:top-1/2 ui:-translate-x-1/2 ui:-translate-y-1/2 ui:w-[84%] ui:overflow-hidden ui:rounded-[10px] ui:bg-[var(--landing-card)]"
@@ -201,6 +206,8 @@
               </div>
             </div>
           </div>
+        {:else if hero.image}
+          <img src={hero.image} alt="" class="ui:w-full ui:h-auto ui:rounded-xl" />
         {/if}
       </div>
     </div>
