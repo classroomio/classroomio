@@ -1,5 +1,7 @@
 <script lang="ts">
   import ShieldCheckIcon from '@lucide/svelte/icons/shield-check';
+  import GlobeIcon from '@lucide/svelte/icons/globe';
+  import NotebookPenIcon from '@lucide/svelte/icons/notebook-pen';
   import InfoIcon from '@lucide/svelte/icons/info';
   import * as Page from '@cio/ui/base/page';
   import * as Field from '@cio/ui/base/field';
@@ -55,7 +57,10 @@
       retentionMonths: values.retentionMonths,
       minMatchWords: values.minMatchWords,
       excludeQuotes: values.excludeQuotes,
-      excludeBibliography: values.excludeBibliography
+      excludeBibliography: values.excludeBibliography,
+      paraphraseEnabled: values.paraphraseEnabled,
+      webSourcesEnabled: values.webSourcesEnabled,
+      processEvidenceEnabled: values.processEvidenceEnabled
     };
   }
 
@@ -247,6 +252,21 @@
                   </Field.Label>
                 </Field.Field>
 
+                <Field.Field orientation="horizontal">
+                  <Switch
+                    id="originality-paraphrase"
+                    checked={settings.paraphraseEnabled}
+                    disabled={controlsDisabled}
+                    onCheckedChange={(checked) => update('paraphraseEnabled', checked)}
+                  />
+                  <Field.Content>
+                    <Field.Label for="originality-paraphrase">
+                      {$t('originality.settings.matching.paraphrase')}
+                    </Field.Label>
+                    <Field.Description>{$t('originality.settings.matching.paraphrase_help')}</Field.Description>
+                  </Field.Content>
+                </Field.Field>
+
                 <NumberField
                   integer
                   min={5}
@@ -259,6 +279,58 @@
                     if (value !== null) update('minMatchWords', value);
                   }}
                 />
+              </Field.Group>
+            </Field.Set>
+
+            <Field.Separator />
+
+            <Field.Set>
+              <Field.Legend class="flex items-center gap-2">
+                <GlobeIcon class="size-5" />
+                {$t('originality.settings.web.heading')}
+              </Field.Legend>
+              <Field.Description>{$t('originality.settings.web.description')}</Field.Description>
+
+              <Field.Group>
+                <Field.Field orientation="horizontal">
+                  <Switch
+                    id="originality-web-sources"
+                    checked={settings.webSourcesEnabled}
+                    disabled={controlsDisabled}
+                    onCheckedChange={(checked) => update('webSourcesEnabled', checked)}
+                  />
+                  <Field.Content>
+                    <Field.Label for="originality-web-sources">{$t('originality.settings.web.enabled')}</Field.Label>
+                    <Field.Description>{$t('originality.settings.web.enabled_help')}</Field.Description>
+                  </Field.Content>
+                </Field.Field>
+              </Field.Group>
+            </Field.Set>
+
+            <Field.Separator />
+
+            <Field.Set>
+              <Field.Legend class="flex items-center gap-2">
+                <NotebookPenIcon class="size-5" />
+                {$t('originality.settings.writing_process.heading')}
+              </Field.Legend>
+              <Field.Description>{$t('originality.settings.writing_process.description')}</Field.Description>
+
+              <Field.Group>
+                <Field.Field orientation="horizontal">
+                  <Switch
+                    id="originality-writing-process"
+                    checked={settings.processEvidenceEnabled}
+                    disabled={controlsDisabled}
+                    onCheckedChange={(checked) => update('processEvidenceEnabled', checked)}
+                  />
+                  <Field.Content>
+                    <Field.Label for="originality-writing-process">
+                      {$t('originality.settings.writing_process.enabled')}
+                    </Field.Label>
+                    <Field.Description>{$t('originality.settings.writing_process.enabled_help')}</Field.Description>
+                  </Field.Content>
+                </Field.Field>
               </Field.Group>
             </Field.Set>
 

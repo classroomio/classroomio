@@ -1,11 +1,12 @@
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
   import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
   import FileSearchIcon from '@lucide/svelte/icons/file-search';
   import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
   import InfoIcon from '@lucide/svelte/icons/info';
+  import GlobeIcon from '@lucide/svelte/icons/globe';
   import * as Alert from '@cio/ui/base/alert';
   import * as Tabs from '@cio/ui/base/tabs';
   import { Button } from '@cio/ui/base/button';
@@ -27,13 +28,19 @@
     computeReportedShares,
     getDefaultFilters,
     getHighlightId,
+    getMatchLanguages,
+    getSafeWebUrl,
+    getWebHost,
+    getWebStatusNote,
     isCheckInFlight,
     isSpanCounted,
     sumFlagCounts,
     type FlagKind,
     type OriginalityFilters
   } from '../utils/report-utils';
-  import type { OriginalityMatch } from '../utils/types';
+  import type { OriginalityMatch, OriginalityWritingTrace } from '../utils/types';
+  import { buildPasteMarkers } from '../utils/writing-process-utils';
+  import WritingProcessPanel from './writing-process-panel.svelte';
   import OriginalityScoreChip from './originality-score-chip.svelte';
   import ReportFilters from './report-filters.svelte';
   import CategoryBreakdown from './category-breakdown.svelte';
@@ -55,12 +62,14 @@
   let activeDocumentId = $state<string | null>(null);
   let documentHighlighter = $state<MatchHighlighter | null>(null);
   let sourceHighlighter = $state<MatchHighlighter | null>(null);
+  let showPastes = $state(true);
   const visibleFlags = new SvelteSet<FlagKind>();
 
   const report = $derived(originalityApi.reportSubmissionId === submissionId ? originalityApi.report : null);
   const check = $derived(report?.check ?? null);
   const documents = $derived(report?.documents ?? []);
   const matches = $derived(report?.matches ?? []);
+  const writingTraces = $derived(report?.writingTraces ?? []);
   const canWrite = $derived(Boolean(report?.entitlement.entitled));
   const canRecheck = $derived(canWrite && Boolean(report?.entitlement.engineConfigured));
 
@@ -70,6 +79,13 @@
   const reportedShares = $derived(computeReportedShares(documents, matches));
   const filteredScore = $derived(computeFilteredScore(documents, matches, filters));
   const overallPercent = $derived(isFiltered ? filteredScore.overallPercent : (check?.similarityPercent ?? 0));
+  const rewordedPercent = $derived.by(() => {
+    if (check?.paraphrasePercent === null || check?.paraphrasePercent === undefined) return null;
+
+    return isFiltered ? filteredScore.paraphrasePercent : check.paraphrasePercent;
+  });
+  const webStatusNote = $derived(getWebStatusNote(check?.webStatus));
+  const languageByDocumentId = $derived(new Map(documents.map((document) => [document.id, document.language])));
   const breakdown = $derived(computeCategoryBreakdown(matches, filters));
   const flagCounts = $derived(
     documents.reduce(
@@ -95,7 +111,9 @@
   const toneByMatchId = $derived(Object.fromEntries(sortedMatches.map((match, index) => [match.id, index])));
   const matchById = $derived(new Map(matches.map((match) => [match.id, match])));
 
-  const selectedMatchId = $derived(activeMatchId ?? sortedMatches[0]?.id ?? null);
+  const selectedMatchId = $derived(
+    activeMatchId && matchById.has(activeMatchId) ? activeMatchId : (sortedMatches[0]?.id ?? null)
+  );
   const selectedMatch = $derived(selectedMatchId ? (matchById.get(selectedMatchId) ?? null) : null);
   const selectedDocumentId = $derived(activeDocumentId ?? selectedMatch?.documentId ?? documents[0]?.id ?? null);
   const selectedDocument = $derived(documents.find((document) => document.id === selectedDocumentId) ?? documents[0]);
@@ -103,7 +121,15 @@
   const documentHighlights = $derived(
     selectedDocument ? buildDocumentHighlights(selectedDocument.id, matches, toneByMatchId, filters) : []
   );
-  const documentMarkers = $derived(selectedDocument ? buildDocumentMarkers(selectedDocument, [...visibleFlags]) : []);
+  const selectedTrace = $derived(
+    selectedDocument ? (writingTraces.find((trace) => trace.documentId === selectedDocument.id) ?? null) : null
+  );
+  const unplacedTraces = $derived(writingTraces.filter((trace) => trace.documentId === null));
+  const visibleTraces = $derived<OriginalityWritingTrace[]>(selectedTrace ? [selectedTrace] : unplacedTraces);
+  const pasteMarkers = $derived(showPastes && selectedTrace ? buildPasteMarkers(selectedTrace.pasteSpans) : []);
+  const documentMarkers = $derived(
+    selectedDocument ? [...buildDocumentMarkers(selectedDocument, [...visibleFlags]), ...pasteMarkers] : []
+  );
 
   const selectedSource = $derived(selectedMatchId ? (originalityApi.sources.get(selectedMatchId) ?? null) : null);
   const selectedSourceFailure = $derived(
@@ -134,10 +160,12 @@
           tone: toneByMatchId[match.id] ?? 0,
           title: getSourceTitle(match),
           subtitle: getSourceSubtitle(match),
+          note: getLanguageNote(match),
+          href: match.sourceKind === 'web' ? (getSafeWebUrl(match.web?.url)?.href ?? null) : null,
           percent: isFiltered ? (filteredScore.percentBySource[match.id] ?? 0) : (reportedShares[match.id] ?? 0),
           matchedWords: isFiltered ? (filteredScore.wordsBySource[match.id] ?? 0) : match.matchedWords,
           matchType: match.matchType === 'minor' || match.matchType === 'paraphrase' ? match.matchType : 'identical',
-          locked: Boolean(match.source && !match.source.canView),
+          locked: match.sourceKind !== 'web' && Boolean(match.source && !match.source.canView),
           excluded: filters.excludedSourceKeys.includes(match.id)
         })
       )
@@ -155,6 +183,7 @@
     include: $t('originality.report.sources.include'),
     excluded: $t('originality.report.sources.excluded'),
     empty: $t('originality.report.sources.empty'),
+    openLink: $t('originality.report.source.web_open'),
     words: (count: number) => $t('originality.report.words', { count })
   });
 
@@ -167,14 +196,30 @@
   };
 
   function getSourceTitle(match: OriginalityMatch): string {
-    if (match.sourceKind === 'web') return $t('originality.report.source.web');
+    if (match.sourceKind === 'web') {
+      const webUrl = getSafeWebUrl(match.web?.url);
+
+      return match.web?.title || (webUrl ? getWebHost(webUrl) : $t('originality.report.source.web'));
+    }
     if (!match.source) return $t('originality.report.source.removed_title');
     if (!match.source.canView) return $t('originality.report.source.other_submission');
 
     return match.source.studentName ?? $t('originality.report.source.other_submission');
   }
 
+  function getLanguageNote(match: OriginalityMatch): string | null {
+    const languages = getMatchLanguages(match, languageByDocumentId.get(match.documentId) ?? null);
+    if (!languages) return null;
+
+    return $t('originality.report.translated', languages);
+  }
+
   function getSourceSubtitle(match: OriginalityMatch): string | null {
+    if (match.sourceKind === 'web') {
+      const webUrl = getSafeWebUrl(match.web?.url);
+
+      return webUrl ? getWebHost(webUrl) : null;
+    }
     if (!match.source) return null;
 
     const sameCourse = match.source.courseId === courseId;
@@ -240,7 +285,7 @@
   }
 
   function handleReview(status: TIntegrityReviewStatus, note: string | null) {
-    void originalityApi.review(courseId, submissionId, { reviewStatus: status, reviewNote: note });
+    return originalityApi.review(courseId, submissionId, { reviewStatus: status, reviewNote: note });
   }
 
   let loadedSubmissionId = '';
@@ -257,11 +302,13 @@
     await originalityApi.fetchReport(courseId, id);
     if (id !== submissionId) return;
 
-    const firstMatchId = sortedMatches[0]?.id;
-    if (firstMatchId) void loadSource(firstMatchId);
-
     void originalityApi.pollReportUntilSettled(courseId, id);
   }
+
+  $effect(() => {
+    const matchId = selectedMatchId;
+    if (matchId) untrack(() => loadSource(matchId));
+  });
 
   $effect(() => {
     return () => originalityApi.stopPolling();
@@ -291,6 +338,9 @@
       </Button>
     {/if}
   </Empty>
+  {#if writingTraces.length > 0}
+    {@render writingProcessSection(writingTraces)}
+  {/if}
 {:else}
   <div class="flex flex-col gap-4" data-testid="originality-report">
     <div class="ui:border-border ui:bg-card flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border px-5 py-4">
@@ -317,11 +367,29 @@
         {/if}
       </div>
 
+      {#if check.status === 'completed' && rewordedPercent !== null}
+        <div class="ui:border-border flex items-baseline gap-3 border-l pl-6" data-testid="originality-reworded-score">
+          <span class="text-2xl font-semibold tracking-tight text-indigo-700 tabular-nums dark:text-indigo-300">
+            {formatSimilarityPercent(rewordedPercent)}
+          </span>
+          <span class="flex flex-col">
+            <span class="text-sm font-medium">{$t('originality.report.reworded')}</span>
+            <span class="ui:text-muted-foreground max-w-64 text-xs">{$t('originality.report.reworded_hint')}</span>
+          </span>
+        </div>
+      {/if}
+
       <div class="ui:text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
         <span>{$t('originality.report.sources_count', { count: matches.length })}</span>
         {#if check.flagCount > 0}
           <span class="text-rose-700 dark:text-rose-300">
             {$t('originality.report.flags_count', { count: check.flagCount })}
+          </span>
+        {/if}
+        {#if check.webStatus === 'ok' && check.webQueries > 0}
+          <span class="flex items-center gap-1">
+            <GlobeIcon class="size-3.5" />
+            {$t('originality.report.web_searches', { count: check.webQueries })}
           </span>
         {/if}
         {#if check.completedAt}
@@ -364,6 +432,13 @@
         <Alert.Description>
           {$t(`originality.report.skip_reason.${check.skipReason ?? 'disabled'}`)}
         </Alert.Description>
+      </Alert.Root>
+    {/if}
+
+    {#if check.status === 'completed' && webStatusNote}
+      <Alert.Root data-testid="originality-web-status">
+        <GlobeIcon />
+        <Alert.Description>{$t(`originality.report.web_status.${webStatusNote}`)}</Alert.Description>
       </Alert.Root>
     {/if}
 
@@ -494,5 +569,22 @@
         </ReportSection>
       </aside>
     </div>
+
+    {#if visibleTraces.length > 0}
+      {@render writingProcessSection(visibleTraces)}
+    {/if}
   </div>
 {/if}
+
+{#snippet writingProcessSection(traces: OriginalityWritingTrace[])}
+  <ReportSection title={$t('originality.writing_process.heading')} testId="originality-writing-process-section">
+    {#each traces as trace (trace.questionId)}
+      <WritingProcessPanel
+        {trace}
+        {showPastes}
+        canShowPastes={trace.documentId !== null && trace.documentId === selectedDocument?.id}
+        onShowPastesChange={(visible) => (showPastes = visible)}
+      />
+    {/each}
+  </ReportSection>
+{/snippet}

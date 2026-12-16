@@ -2,6 +2,7 @@
   import ArrowUpRightIcon from '@lucide/svelte/icons/arrow-up-right';
   import ShieldCheckIcon from '@lucide/svelte/icons/shield-check';
   import { Button } from '@cio/ui/base/button';
+  import { formatSimilarityPercent } from '@cio/ui/custom/similarity-score-chip';
   import { t } from '$lib/utils/functions/translations';
   import { originalityApi } from '../api/originality.svelte';
   import { getOriginalityReportPath } from '../utils/routes';
@@ -44,6 +45,14 @@
       <span class="text-sm font-medium">{$t('originality.summary.heading')}</span>
     </div>
     <OriginalityScoreChip status={check.status} percent={check.similarityPercent} flagCount={check.flagCount} />
+    {#if check.status === 'completed' && check.paraphrasePercent !== null && check.paraphrasePercent > 0}
+      <span
+        class="text-sm text-indigo-700 tabular-nums dark:text-indigo-300"
+        data-testid="originality-summary-reworded"
+      >
+        {$t('originality.summary.reworded', { percent: formatSimilarityPercent(check.paraphrasePercent) })}
+      </span>
+    {/if}
     {#if check.status === 'completed' && report && report.matches.length > 0}
       <span class="ui:text-muted-foreground text-sm">
         {$t('originality.summary.sources', { count: report.matches.length })}

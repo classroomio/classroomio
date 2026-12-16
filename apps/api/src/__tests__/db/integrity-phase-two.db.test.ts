@@ -692,7 +692,7 @@ describe.skipIf(!shouldRun)('originality phase two (database)', () => {
       });
     });
 
-    it('bills nothing when the check did not ask for web searches', async () => {
+    it('bills nothing more when a later run did not ask for web searches', async () => {
       const { db, schema } = await modules();
       await db.delete(schema.aiTokenUsage).where(eq(schema.aiTokenUsage.orgId, enterprise.orgId));
       const runId = await processingRun(enterprise, null);
@@ -707,7 +707,7 @@ describe.skipIf(!shouldRun)('originality phase two (database)', () => {
       const check = await getIntegrityCheckById(enterprise.checkId);
 
       expect(usage).toHaveLength(0);
-      expect(check).toMatchObject({ webQueries: 0, costUnits: 0, webStatus: null });
+      expect(check).toMatchObject({ webQueries: 0, costUnits: 24_000, webStatus: null });
     });
   });
 

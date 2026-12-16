@@ -561,6 +561,7 @@
     onImageUpload={contract.onImageUpload}
     onFileUpload={contract.onFileUpload}
     onVideoRecordingUpload={contract.onVideoRecordingUpload}
+    writingRecorder={contract.writingRecorder}
     {onAnswerChange}
     {onQuestionChange}
   />

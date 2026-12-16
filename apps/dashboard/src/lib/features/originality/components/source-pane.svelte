@@ -2,11 +2,14 @@
   import LockIcon from '@lucide/svelte/icons/lock';
   import FileXIcon from '@lucide/svelte/icons/file-x';
   import MousePointerClickIcon from '@lucide/svelte/icons/mouse-pointer-click';
+  import GlobeIcon from '@lucide/svelte/icons/globe';
+  import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
   import { MatchHighlighter, type MatchHighlight } from '@cio/ui/custom/match-highlighter';
   import { Skeleton } from '@cio/ui/base/skeleton';
   import { t } from '$lib/utils/functions/translations';
   import type { OriginalityMatch, OriginalitySourceDocument } from '../utils/types';
   import type { OriginalitySourceFailure } from '../api/originality.svelte';
+  import { getSafeWebUrl, getWebHost } from '../utils/report-utils';
 
   interface Props {
     match: OriginalityMatch | null;
@@ -30,11 +33,35 @@
     highlighter = $bindable(null)
   }: Props = $props();
 
+  const isWeb = $derived(match?.sourceKind === 'web');
+  const webUrl = $derived(isWeb ? getSafeWebUrl(match?.web?.url) : null);
   const isLocked = $derived(Boolean(match?.source && !match.source.canView) || failure === 'forbidden');
   const isRemoved = $derived(Boolean(match && !match.source) || failure === 'removed');
 </script>
 
-{#if !match}
+{#if match && isWeb}
+  <div
+    class="flex h-full flex-col items-center justify-center gap-3 p-8 text-center"
+    data-testid="originality-web-source"
+  >
+    <GlobeIcon class="ui:text-muted-foreground size-5" />
+    {#if webUrl}
+      <p class="max-w-sm text-sm font-medium break-words">{match.web?.title || getWebHost(webUrl)}</p>
+      <a
+        href={webUrl.href}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="ui:text-primary inline-flex max-w-full items-center gap-1.5 text-sm break-all underline"
+      >
+        {getWebHost(webUrl)}
+        <ExternalLinkIcon class="size-3.5 shrink-0" />
+      </a>
+    {:else}
+      <p class="text-sm font-medium">{$t('originality.report.source.web')}</p>
+    {/if}
+    <p class="ui:text-muted-foreground max-w-sm text-sm">{$t('originality.report.source.web_description')}</p>
+  </div>
+{:else if !match}
   <div class="ui:text-muted-foreground flex h-full flex-col items-center justify-center gap-2 p-8 text-center text-sm">
     <MousePointerClickIcon class="size-5" />
     {$t('originality.report.source.select')}

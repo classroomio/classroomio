@@ -5230,6 +5230,7 @@
       "customize_lms_tab": "Personalizar LMS",
       "domains_tab": "Domínios",
       "teams_tab": "Equipes",
+      "originality_tab": "Originalidade",
       "ai_credits_tab": "Créditos de IA",
       "ai_tutor_tab": "Tutor de IA",
       "notifications_tab": "Notificações",
@@ -9502,5 +9503,351 @@
     "remove": "Remover",
     "play": "Reproduzir vídeo",
     "untitled": "Vídeo sem título"
+  },
+  "originality": {
+    "chip": {
+      "similarity": "Similaridade",
+      "pending": "Verificando",
+      "failed": "Falha na verificação",
+      "skipped": "Não verificado",
+      "flags": "Alertas"
+    },
+    "board": {
+      "open_report": "Abrir o relatório de Originalidade"
+    },
+    "summary": {
+      "heading": "Originalidade",
+      "sources": "{count, plural, one {# fonte correspondente} other {# fontes correspondentes}}",
+      "open_report": "Abrir relatório",
+      "not_checked": "Este envio ainda não foi verificado.",
+      "reworded": "Reformulado {percent}"
+    },
+    "settings": {
+      "title": "Originalidade",
+      "subtitle": "Verifique a similaridade dos envios escritos com outros trabalhos da sua organização. Os resultados apoiam o seu julgamento; nunca alteram uma nota.",
+      "upgrade": "As verificações de Originalidade fazem parte do plano Enterprise. Atualize para ativá-las.",
+      "engine_missing_title": "As verificações não estão configuradas nesta instância",
+      "engine_missing_description": "Suas configurações foram salvas, mas nenhuma verificação será executada até que o serviço de Originalidade seja configurado nesta instalação.",
+      "checks": {
+        "heading": "Verificações de Originalidade",
+        "description": "As respostas em texto e os documentos enviados são comparados após cada envio e novamente após a data de entrega.",
+        "enabled": "Verificar a similaridade dos envios",
+        "enabled_help": "Ativa as verificações para sua organização. Cada exercício pode optar por não participar.",
+        "default_on": "Verificar exercícios por padrão",
+        "default_on_help": "Aplica-se a todos os exercícios que seguem o padrão da organização. Quando desativado, os professores ativam as verificações em cada exercício."
+      },
+      "visibility": {
+        "heading": "O que os alunos veem",
+        "description": "Os professores podem alterar isso em cada exercício.",
+        "hidden": {
+          "title": "Nada",
+          "description": "Somente os professores veem os resultados."
+        },
+        "score_only": {
+          "title": "Pontuação de similaridade",
+          "description": "Os alunos veem a própria porcentagem."
+        },
+        "full_report": {
+          "title": "Pontuação e destaques",
+          "description": "Os alunos veem os trechos destacados e o tipo de cada fonte, nunca o trabalho ou o nome de outro aluno."
+        }
+      },
+      "comparison": {
+        "heading": "Biblioteca de comparação",
+        "description": "Escolha com o que cada envio é comparado. Os trabalhos nunca são comparados entre organizações.",
+        "scope": "Comparar com",
+        "scope_option": {
+          "exercise_lineage": "O mesmo exercício, incluindo edições anteriores do curso",
+          "org": "Todos os exercícios da sua organização"
+        },
+        "scope_help": "Edições anteriores são cursos copiados do mesmo curso original.",
+        "index": "Manter os envios para comparações futuras",
+        "index_help": "Quando desativado, os envios são verificados, mas não são adicionados à biblioteca."
+      },
+      "matching": {
+        "heading": "Correspondências",
+        "description": "Padrões para novas verificações. Os professores podem ajustar esses filtros ao ler um relatório.",
+        "exclude_quotes": "Excluir citações da pontuação",
+        "exclude_bibliography": "Excluir bibliografias da pontuação",
+        "min_words": "Menor trecho correspondente (palavras)",
+        "min_words_help": "Trechos mais curtos são ignorados. Entre 5 e 200.",
+        "paraphrase": "Encontrar trechos reformulados e traduzidos",
+        "paraphrase_help": "Também indica trechos reformulados, incluindo os traduzidos de outro idioma. São mostrados à parte e nunca somam à pontuação de similaridade."
+      },
+      "retention": {
+        "heading": "Retenção",
+        "description": "O texto verificado é excluído da biblioteca de comparação após este número de meses.",
+        "months": "Manter o texto verificado por (meses)"
+      },
+      "web": {
+        "heading": "Fontes da web",
+        "description": "Compare as entregas com páginas web públicas, além de outros trabalhos da sua organização.",
+        "enabled": "Comparar com páginas web",
+        "enabled_help": "Cada verificação usa até 8 pesquisas na web, cobradas em créditos de IA. Se a sua organização não tiver créditos suficientes, a verificação é feita sem páginas web."
+      },
+      "writing_process": {
+        "heading": "Evidências do processo de escrita",
+        "description": "Permita que os professores registem como os alunos escrevem respostas dissertativas nos exercícios.",
+        "enabled": "Permitir que os exercícios registem o processo de escrita",
+        "enabled_help": "Os professores ativam-no em cada exercício. Os alunos veem um aviso antes de escrever. Só são guardados um resumo e a posição das colagens, nunca as teclas."
+      }
+    },
+    "exercise": {
+      "heading": "Originalidade",
+      "description": "Verifique a similaridade das respostas em texto e dos arquivos enviados neste exercício.",
+      "enabled": "Verificações de similaridade",
+      "use_org_default": "Usar o padrão da organização",
+      "on": "Ativado",
+      "off": "Desativado",
+      "status_on": "As verificações estão ativas para este exercício.",
+      "status_off": "As verificações não estão ativas para este exercício.",
+      "org_settings_link": "Configurações da organização",
+      "visibility": "O que os alunos veem",
+      "index": "Biblioteca de comparação",
+      "index_keep": "Manter os envios para comparações futuras",
+      "index_skip": "Não manter estes envios",
+      "index_help": "Os envios não mantidos ainda são verificados.",
+      "reference_text": "Texto a ignorar",
+      "reference_text_help": "Cole o enunciado, um modelo ou qualquer texto que todos os alunos devam reutilizar. Correspondências com ele não contam.",
+      "reference_text_placeholder": "Cole o texto que não deve contar como correspondência",
+      "web": "Comparar com páginas web",
+      "web_help": "Cada verificação usa até 8 pesquisas na web, cobradas em créditos de IA.",
+      "web_org_off": "As fontes da web estão desativadas na sua organização.",
+      "writing_process": "Registar o processo de escrita",
+      "writing_process_help": "Os alunos veem um aviso antes de escrever. Quem avalia vê como cada resposta dissertativa foi digitada e colada.",
+      "writing_process_org_off": "A sua organização não permite evidências do processo de escrita."
+    },
+    "overview": {
+      "tab": "Originalidade",
+      "checked": "Verificados",
+      "average": "Similaridade média",
+      "high": "50% ou mais",
+      "flagged": "Com alertas",
+      "distribution": "Distribuição da similaridade",
+      "recheck_all": "Verificar todos novamente",
+      "student": "Aluno",
+      "submitted": "Enviado",
+      "similarity": "Similaridade",
+      "review": "Revisão",
+      "open": "Abrir relatório",
+      "not_checked": "Não verificado",
+      "disabled": "As verificações estão desativadas para este exercício, então novos envios não são verificados.",
+      "locked_title": "Originalidade não está ativada na sua organização",
+      "locked_description": "Com Originalidade, cada envio escrito é comparado com os trabalhos dos colegas e com edições anteriores do curso.",
+      "reworded": "Reformulado"
+    },
+    "report": {
+      "title": "Relatório de Originalidade",
+      "subtitle": "Similaridade deste envio com outros trabalhos da sua organização",
+      "subtitle_with_student": "Similaridade do envio de {student} com outros trabalhos da sua organização",
+      "back": "Voltar",
+      "position": "{current} de {total}",
+      "previous": "Envio anterior",
+      "next": "Próximo envio",
+      "similarity": "Similaridade",
+      "score_hint": "Parte do texto que corresponde a outras fontes",
+      "filtered_score": "Com seus filtros. A pontuação do relatório é {score}.",
+      "sources_count": "{count, plural, one {# fonte} other {# fontes}}",
+      "flags_count": "{count, plural, one {# alerta} other {# alertas}}",
+      "checked_on": "Verificado em {date}",
+      "recheck": "Verificar novamente",
+      "run_check": "Verificar agora",
+      "in_progress_title": "Verificando este envio",
+      "in_progress_description": "Os resultados costumam chegar em menos de um minuto. Esta página é atualizada automaticamente.",
+      "failed_title": "Não foi possível concluir a verificação",
+      "failed_description": "Não há nada de errado com o envio. Tente verificá-lo novamente.",
+      "skipped_title": "Este envio não foi verificado",
+      "skip_reason": {
+        "no_text": "Não há texto para verificar neste envio.",
+        "not_entitled": "Originalidade não estava disponível no seu plano quando este envio foi feito.",
+        "disabled": "As verificações estavam desativadas para este exercício quando este envio foi feito.",
+        "engine_not_configured": "As verificações não estavam configuradas nesta instância quando este envio foi feito."
+      },
+      "read_only": "Seu plano não inclui mais Originalidade. Os relatórios existentes continuam disponíveis, mas não é possível verificar novamente nem registrar uma revisão.",
+      "empty": {
+        "title": "Ainda não há relatório",
+        "description": "A similaridade deste envio não foi verificada."
+      },
+      "submission_heading": "Texto enviado",
+      "submission_hint": "Selecione um destaque para ver onde ele corresponde",
+      "document_answer": "Resposta {number}",
+      "document_file": "Arquivo {number}",
+      "no_text": "Nenhum texto foi extraído deste envio.",
+      "excluded_legend": "O texto em cinza fica fora da pontuação: citações, bibliografia ou texto fornecido pelo professor.",
+      "words": "{count, plural, one {# palavra} other {# palavras}}",
+      "match_type": {
+        "identical": "Idêntico",
+        "minor": "Pequenas alterações",
+        "paraphrase": "Parafraseado"
+      },
+      "source": {
+        "heading": "Fonte correspondente",
+        "select": "Selecione uma fonte para comparar lado a lado.",
+        "removed": "Esta fonte foi excluída após a verificação.",
+        "removed_title": "Fonte excluída",
+        "locked_title": "Você não pode abrir esta fonte",
+        "locked_description": "Ela correspondeu a um envio em {course}, que você não avalia. Um administrador da organização pode abri-la.",
+        "load_failed": "Não foi possível carregar esta fonte. Tente novamente mais tarde.",
+        "other_submission": "Outro envio",
+        "web": "Página da web",
+        "subtitle": "{place} · enviado em {date}",
+        "text_label": "Texto da fonte correspondente",
+        "web_open": "Abrir a página numa nova aba",
+        "web_description": "As páginas web não são armazenadas. Abra a página para comparar os trechos correspondentes."
+      },
+      "sources": {
+        "heading": "Fontes",
+        "exclude": "Excluir esta fonte da pontuação",
+        "include": "Contar esta fonte novamente",
+        "excluded": "Excluída",
+        "empty": "Nenhuma fonte correspondente encontrada."
+      },
+      "filters": {
+        "heading": "Filtros",
+        "include_quotes": "Contar citações",
+        "include_bibliography": "Contar bibliografia",
+        "min_words": "Ignorar trechos com menos de",
+        "min_words_off": "Mostrar todos os trechos",
+        "min_words_option": "{count} palavras",
+        "excluded_sources": "{count, plural, one {# fonte excluída} other {# fontes excluídas}}",
+        "reset": "Redefinir filtros"
+      },
+      "categories": {
+        "heading": "Categorias de correspondência",
+        "empty": "Nenhum trecho correspondente.",
+        "not_cited_or_quoted": "Sem citação nem aspas",
+        "missing_quotation_marks": "Aspas ausentes",
+        "missing_citation": "Citação ausente",
+        "cited_and_quoted": "Citado e entre aspas"
+      },
+      "flags": {
+        "heading": "Alertas",
+        "note": "Os alertas apontam caracteres incomuns. Eles não alteram a pontuação.",
+        "none": "Nenhum caractere incomum encontrado.",
+        "show_in_text": "Mostrar no texto",
+        "hiddenCharacters": {
+          "title": "Caracteres ocultos",
+          "description": "Caracteres invisíveis dentro das palavras."
+        },
+        "homoglyphs": {
+          "title": "Caracteres substituídos",
+          "description": "Letras de outro alfabeto que se parecem com letras latinas."
+        },
+        "spacing": {
+          "title": "Espaçamento incomum",
+          "description": "Caracteres de espaçamento que podem dividir palavras."
+        }
+      },
+      "reworded": "Reformulado",
+      "reworded_hint": "Trechos reformulados, incluindo os traduzidos de outro idioma. Não fazem parte da similaridade.",
+      "translated": "Traduzido · {source} → {target}",
+      "web_searches": "{count, plural, one {# pesquisa na web} other {# pesquisas na web}}",
+      "web_status": {
+        "unavailable": "A pesquisa na web estava indisponível, por isso esta verificação não comparou páginas web.",
+        "error": "A pesquisa na web falhou, por isso esta verificação não comparou páginas web.",
+        "insufficient_credits": "Pesquisa na web ignorada: créditos de IA insuficientes."
+      }
+    },
+    "review": {
+      "heading": "Revisão",
+      "save": "Salvar revisão",
+      "note_label": "Nota privada",
+      "note_placeholder": "O que você notou e quais são os próximos passos?",
+      "note_helper": "Somente os professores deste curso e os administradores da organização veem esta nota.",
+      "reviewed_on": "Revisado em {date}",
+      "grade_note": "Uma revisão nunca altera a nota.",
+      "status": {
+        "unreviewed": "Não revisado",
+        "no_concern": "Sem preocupação",
+        "needs_follow_up": "Requer acompanhamento",
+        "confirmed_concern": "Preocupação confirmada"
+      },
+      "hint": {
+        "no_concern": "A similaridade é esperada ou devidamente creditada.",
+        "needs_follow_up": "Converse com o aluno antes de decidir.",
+        "confirmed_concern": "Você revisou as correspondências e tem uma preocupação."
+      }
+    },
+    "student": {
+      "heading": "Verificação de similaridade",
+      "explainer": "Mostra quanto do seu envio corresponde a outros trabalhos. Seu professor revisa cada resultado; uma correspondência não é um julgamento.",
+      "show_details": "Mostrar detalhes",
+      "hide_details": "Ocultar detalhes",
+      "your_text": "Seu envio",
+      "no_sources": "Nenhuma fonte correspondente.",
+      "source": {
+        "same_course_submission": "Outro envio deste curso",
+        "other_course_submission": "Um envio de outro curso",
+        "web": "Uma página da web",
+        "removed": "Uma fonte que foi excluída"
+      }
+    },
+    "snackbar": {
+      "settings_saved": "Configurações de Originalidade salvas",
+      "load_error": "Não foi possível carregar Originalidade",
+      "upgrade_required": "Originalidade faz parte do plano Enterprise",
+      "recheck_queued": "Verificando novamente",
+      "exercise_recheck_queued": "Todos os envios deste exercício serão verificados novamente",
+      "recheck_rate_limited": "Este exercício foi verificado há menos de cinco minutos. Tente novamente em breve.",
+      "check_in_progress": "Já há uma verificação deste envio em andamento",
+      "disabled": "Originalidade está desativada na sua organização",
+      "engine_not_configured": "As verificações não estão configuradas nesta instância",
+      "review_saved": "Revisão salva",
+      "generic_error": "Algo deu errado. Tente novamente."
+    },
+    "clusters": {
+      "heading": "Trechos partilhados entre alunos",
+      "description": "Grupos de entregas que partilham trechos correspondentes entre si, incluindo reformulados. Linhas mais grossas indicam mais palavras partilhadas.",
+      "refresh": "Atualizar",
+      "empty": "Nenhum aluno partilha trechos neste exercício.",
+      "status": {
+        "not_entitled": "Os grupos de trechos partilhados fazem parte do plano Enterprise.",
+        "engine_not_configured": "Os grupos de trechos partilhados exigem que as verificações estejam configuradas nesta instância.",
+        "engine_unavailable": "Não foi possível carregar os grupos de trechos partilhados agora. Tente novamente mais tarde."
+      },
+      "group_title": "Grupo {number}",
+      "group_meta": "{count, plural, one {# aluno} other {# alunos}} · {words} palavras partilhadas",
+      "graph_label": "Alunos do grupo {number} e as palavras que partilham",
+      "edge_hint": "Os números nas linhas são palavras partilhadas",
+      "unknown_student": "Aluno",
+      "reworded_short": "{percent} reformulado",
+      "open_report": "Abrir o relatório de {student}"
+    },
+    "writing_process": {
+      "notice_title": "Este exercício regista como escreve",
+      "notice_description": "Nas respostas dissertativas, o seu professor vê um resumo de como cada resposta foi escrita: tempo de digitação e tempo ativo, colagens, o seu tamanho e onde aparecem na sua resposta, e quantas vezes saiu desta página. As suas teclas não são registadas e o texto colado não é armazenado.",
+      "heading": "Processo de escrita",
+      "description": "Registado enquanto o aluno escrevia esta resposta. Estes factos descrevem como o texto foi introduzido, não quem o escreveu.",
+      "sentence": {
+        "typed": "Todo o texto final foi digitado; não foram registadas colagens.",
+        "pasted": "{percent}% do texto final chegou em {count, plural, one {# colagem} other {# colagens}}; a maior tinha {largest} caracteres, {time} antes da entrega.",
+        "pasted_removed": "{count, plural, one {# colagem adicionou} other {# colagens adicionaram}} {chars} caracteres, mas nada desse texto permanece inalterado na resposta final."
+      },
+      "duration": {
+        "seconds": "{count, plural, one {# segundo} other {# segundos}}",
+        "minutes": "{count, plural, one {# minuto} other {# minutos}}",
+        "hours": "{count, plural, one {# hora} other {# horas}}"
+      },
+      "facts": {
+        "active": "Tempo ativo de escrita",
+        "elapsed": "Da primeira edição à entrega",
+        "sessions": "Sessões de escrita",
+        "typed": "Caracteres digitados",
+        "pasted": "Caracteres colados",
+        "deleted": "Caracteres apagados",
+        "revisions": "Fases de revisão",
+        "away": "Saiu da página",
+        "away_value": "{count, plural, one {# vez} other {# vezes}}, {time}"
+      },
+      "chart_label": "Tamanho da resposta ao longo do tempo, com as colagens marcadas",
+      "chart_max": "{count} caracteres",
+      "chart_start": "Primeira edição",
+      "chart_end": "Entregue após {time}",
+      "paste_tooltip": "Colagem de {chars} caracteres, {time} após a primeira edição",
+      "paste_tooltip_match": "Colagem de {chars} caracteres, {time} após a primeira edição. Sobrepõe-se a um trecho correspondente.",
+      "show_pastes": "Mostrar colagens no texto",
+      "legend_paste": "Texto colado",
+      "legend_paste_match": "Texto colado que se sobrepõe a uma correspondência"
+    }
   }
 }

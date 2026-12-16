@@ -21,6 +21,7 @@
     answer,
     disabled = false,
     labels,
+    writingRecorder,
     onAnswerChange = () => {}
   }: ExerciseQuestionRendererProps = $props();
 
@@ -50,6 +51,11 @@
 
   function updateAnswer(value: string | null | undefined) {
     onAnswerChange({ type: 'TEXTAREA', text: normalizeAnswerHtml(value) });
+  }
+
+  function handleContentChange(value: string | null | undefined) {
+    writingRecorder?.recordCharacterCount(getTextareaAnswerCharacterCount(value));
+    updateAnswer(value);
   }
 
   function getEditorDom(editor: Editor): HTMLElement | null {
@@ -125,11 +131,13 @@
     editorDom.addEventListener('blur', blurHandler);
     editorDom.addEventListener('beforeinput', beforeInputHandler);
     editorDom.addEventListener('paste', pasteHandler);
+    const detachWritingRecorder = writingRecorder?.attach(editorDom, getCurrentCharacterCount(editor));
 
     detachEditorListeners = () => {
       editorDom.removeEventListener('blur', blurHandler);
       editorDom.removeEventListener('beforeinput', beforeInputHandler);
       editorDom.removeEventListener('paste', pasteHandler);
+      detachWritingRecorder?.();
     };
   }
 </script>
@@ -144,7 +152,7 @@
       showToolBar={!disabled}
       placeholder={label('textarea.take.placeholder')}
       editorClass="ui:h-40"
-      onContentChange={updateAnswer}
+      onContentChange={handleContentChange}
       onEditorReady={handleEditorReady}
     />
   {/await}

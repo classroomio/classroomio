@@ -14,9 +14,12 @@ import {
 } from '@cio/utils/validation/integrity';
 
 import type {
+  ExerciseOriginalityClusters,
   ExerciseOriginalityOverview,
   ExerciseOriginalitySettings,
+  GetExerciseOriginalityClustersRequest,
   GetExerciseOriginalityRequest,
+  GetExerciseWritingProcessRequest,
   GetExerciseOriginalitySettingsRequest,
   GetOrgOriginalityRequest,
   GetOriginalitySourceRequest,
@@ -36,6 +39,7 @@ import { isCheckInFlight } from '../utils/report-utils';
 
 const POLL_INTERVAL_MS = 3_000;
 const POLL_MAX_ATTEMPTS = 60;
+const POLL_UNQUEUED_GRACE_ATTEMPTS = 3;
 
 export type OriginalitySourceFailure = 'forbidden' | 'removed' | 'failed';
 
@@ -87,12 +91,20 @@ class OriginalityApi extends BaseApiWithErrors {
   overviewLoading = $state(false);
   exerciseRechecking = $state(false);
 
+  clusters = $state<ExerciseOriginalityClusters | null>(null);
+  clustersExerciseId = $state<string | null>(null);
+  clustersLoading = $state(false);
+
+  writingProcessByExerciseId = new SvelteMap<string, boolean>();
+
   exerciseSettings = $state<ExerciseOriginalitySettings | null>(null);
   exerciseSettingsId = $state<string | null>(null);
 
   studentReports = new SvelteMap<string, StudentOriginalityReport>();
 
   private pollToken = 0;
+  private overviewPollToken = 0;
+  private studentPollToken = 0;
 
   async fetchOrgSettings() {
     this.orgSettingsLoading = true;
@@ -172,7 +184,7 @@ class OriginalityApi extends BaseApiWithErrors {
   }
 
   async fetchSource(courseId: string, submissionId: string, matchId: string) {
-    if (this.sources.has(matchId) || this.sourceFailures.has(matchId)) return;
+    if (this.sources.has(matchId) || this.sourceFailures.has(matchId) || this.sourceLoadingId === matchId) return;
 
     this.sourceLoadingId = matchId;
 
@@ -242,8 +254,6 @@ class OriginalityApi extends BaseApiWithErrors {
       await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
       if (token !== this.pollToken || this.reportSubmissionId !== submissionId) return;
 
-      this.sources.clear();
-      this.sourceFailures.clear();
       await this.fetchReport(courseId, submissionId, { silent: true });
     }
   }
@@ -256,7 +266,7 @@ class OriginalityApi extends BaseApiWithErrors {
     const result = ZIntegrityReviewUpdate.safeParse(review);
     if (!result.success) {
       this.errors = mapZodErrorsToTranslations(result.error);
-      return;
+      return false;
     }
 
     this.reviewing = true;
@@ -282,16 +292,17 @@ class OriginalityApi extends BaseApiWithErrors {
         },
         onError: (error) => notifyWriteError(error)
       });
+      return this.success;
     } finally {
       this.reviewing = false;
     }
   }
 
-  async fetchOverview(courseId: string, exerciseId: string) {
+  async fetchOverview(courseId: string, exerciseId: string, options: { silent?: boolean } = {}) {
     if (this.overviewExerciseId !== exerciseId) this.overview = null;
 
     this.overviewExerciseId = exerciseId;
-    this.overviewLoading = true;
+    if (!options.silent) this.overviewLoading = true;
 
     try {
       await this.execute<GetExerciseOriginalityRequest>({
@@ -307,8 +318,31 @@ class OriginalityApi extends BaseApiWithErrors {
         }
       });
     } finally {
-      this.overviewLoading = false;
+      if (!options.silent) this.overviewLoading = false;
     }
+  }
+
+  /**
+   * Re-reads the exercise overview every few seconds while any of its checks is queued or running.
+   * With `awaitQueued`, it also keeps polling for a few attempts before the queued checks appear.
+   */
+  async pollOverviewUntilSettled(courseId: string, exerciseId: string, options: { awaitQueued?: boolean } = {}) {
+    const token = ++this.overviewPollToken;
+
+    for (let attempt = 0; attempt < POLL_MAX_ATTEMPTS; attempt++) {
+      const hasCheckInFlight = this.overview?.submissions.some((row) => row.status && isCheckInFlight(row.status));
+      const isAwaitingQueue = options.awaitQueued && attempt < POLL_UNQUEUED_GRACE_ATTEMPTS;
+      if (!hasCheckInFlight && !isAwaitingQueue) return;
+
+      await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
+      if (token !== this.overviewPollToken || this.overviewExerciseId !== exerciseId) return;
+
+      await this.fetchOverview(courseId, exerciseId, { silent: true });
+    }
+  }
+
+  stopOverviewPolling() {
+    this.overviewPollToken++;
   }
 
   async recheckExercise(courseId: string, exerciseId: string) {
@@ -329,6 +363,53 @@ class OriginalityApi extends BaseApiWithErrors {
     } finally {
       this.exerciseRechecking = false;
     }
+
+    if (!this.success) return;
+
+    void this.pollOverviewUntilSettled(courseId, exerciseId, { awaitQueued: true });
+  }
+
+  async fetchClusters(courseId: string, exerciseId: string) {
+    if (this.clustersExerciseId !== exerciseId) this.clusters = null;
+
+    this.clustersExerciseId = exerciseId;
+    this.clustersLoading = true;
+
+    try {
+      await this.execute<GetExerciseOriginalityClustersRequest>({
+        requestFn: () =>
+          classroomio.course[':courseId'].exercise[':exerciseId'].originality.clusters.$get({
+            param: { courseId, exerciseId }
+          }),
+        logContext: 'fetching exercise originality clusters',
+        onSuccess: (response) => {
+          if (this.clustersExerciseId !== exerciseId) return;
+
+          this.clusters = response.data;
+        }
+      });
+    } finally {
+      this.clustersLoading = false;
+    }
+  }
+
+  /**
+   * Whether the exercise records writing-process evidence. Stays unknown (and recording off) when the
+   * request fails.
+   */
+  async fetchWritingProcessStatus(courseId: string, exerciseId: string) {
+    if (this.writingProcessByExerciseId.has(exerciseId)) return;
+
+    await this.execute<GetExerciseWritingProcessRequest>({
+      requestFn: () =>
+        classroomio.course[':courseId'].exercise[':exerciseId'].originality['writing-process'].$get({
+          param: { courseId, exerciseId }
+        }),
+      logContext: 'fetching writing process status',
+      onSuccess: (response) => {
+        this.writingProcessByExerciseId.set(exerciseId, response.data.enabled);
+      }
+    });
   }
 
   async fetchExerciseSettings(courseId: string, exerciseId: string) {
@@ -375,8 +456,6 @@ class OriginalityApi extends BaseApiWithErrors {
   }
 
   async fetchStudentReport(courseId: string, exerciseId: string, submissionId: string) {
-    if (this.studentReports.has(submissionId)) return;
-
     await this.execute<GetStudentOriginalityRequest>({
       requestFn: () =>
         classroomio.course[':courseId'].exercise[':exerciseId'].submission[':submissionId'].originality.$get({
@@ -387,6 +466,31 @@ class OriginalityApi extends BaseApiWithErrors {
         this.studentReports.set(submissionId, response.data);
       }
     });
+  }
+
+  /**
+   * Re-reads a student's own report every few seconds until its check is no longer queued or running.
+   * A visible report with no check yet is polled for a few attempts, since checks are queued after submission.
+   */
+  async pollStudentReportUntilSettled(courseId: string, exerciseId: string, submissionId: string) {
+    const token = ++this.studentPollToken;
+
+    for (let attempt = 0; attempt < POLL_MAX_ATTEMPTS; attempt++) {
+      const report = this.studentReports.get(submissionId);
+      const status = report?.check?.status;
+      const isAwaitingQueue = Boolean(report) && !status && report!.visibility !== 'hidden';
+      const shouldPoll = status ? isCheckInFlight(status) : isAwaitingQueue && attempt < POLL_UNQUEUED_GRACE_ATTEMPTS;
+      if (!shouldPoll) return;
+
+      await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
+      if (token !== this.studentPollToken) return;
+
+      await this.fetchStudentReport(courseId, exerciseId, submissionId);
+    }
+  }
+
+  stopStudentPolling() {
+    this.studentPollToken++;
   }
 }
 

@@ -84,11 +84,13 @@ export async function getExerciseOriginalityClusters(courseId: string, exerciseI
         matchTypes: edge.matchTypes
       }));
 
+    const sharedWords = edges.reduce((sum, edge) => sum + edge.sharedWords, 0);
+
     return [
       {
         id: `cluster-${index + 1}`,
         size: clusterMembers.length,
-        sharedWords: cluster.sharedWords,
+        sharedWords,
         members: clusterMembers.map((submissionId) => {
           const row = rowBySubmissionId.get(submissionId);
 

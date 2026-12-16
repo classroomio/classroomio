@@ -14,7 +14,7 @@
     reviewedAt: string | null;
     canReview: boolean;
     saving: boolean;
-    onSave: (status: TIntegrityReviewStatus, note: string | null) => void;
+    onSave: (status: TIntegrityReviewStatus, note: string | null) => Promise<boolean>;
   }
 
   let { reviewStatus, reviewNote, reviewedAt, canReview, saving, onSave }: Props = $props();
@@ -28,9 +28,11 @@
   const noteValue = $derived(draftNote ?? reviewNote ?? '');
   const hasChanges = $derived(selectedStatus !== reviewStatus || noteValue !== (reviewNote ?? ''));
 
-  function handleSave() {
+  async function handleSave() {
     const trimmedNote = noteValue.trim();
-    onSave(selectedStatus, trimmedNote ? trimmedNote : null);
+    const saved = await onSave(selectedStatus, trimmedNote ? trimmedNote : null);
+    if (!saved) return;
+
     draftStatus = null;
     draftNote = null;
   }

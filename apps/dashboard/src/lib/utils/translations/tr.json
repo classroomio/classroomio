@@ -661,6 +661,7 @@
       "customize_lms_tab": "Customize LMS",
       "domains_tab": "Domains",
       "teams_tab": "Teams",
+      "originality_tab": "Özgünlük",
       "emails_tab": "E-postalar"
     },
     "profile": {
@@ -9502,5 +9503,351 @@
     "remove": "Kaldır",
     "play": "Videoyu oynat",
     "untitled": "Başlıksız video"
+  },
+  "originality": {
+    "chip": {
+      "similarity": "Benzerlik",
+      "pending": "Kontrol ediliyor",
+      "failed": "Kontrol başarısız",
+      "skipped": "Kontrol edilmedi",
+      "flags": "Uyarılar"
+    },
+    "board": {
+      "open_report": "Özgünlük raporunu aç"
+    },
+    "summary": {
+      "heading": "Özgünlük",
+      "sources": "{count, plural, one {# eşleşen kaynak} other {# eşleşen kaynak}}",
+      "open_report": "Raporu aç",
+      "not_checked": "Bu gönderim henüz kontrol edilmedi.",
+      "reworded": "Başka sözcüklerle ifade {percent}"
+    },
+    "settings": {
+      "title": "Özgünlük",
+      "subtitle": "Yazılı gönderimlerin kuruluşunuzdaki diğer çalışmalarla benzerliğini kontrol edin. Sonuçlar değerlendirmenize destek olur; notu asla değiştirmez.",
+      "upgrade": "Özgünlük kontrolleri Enterprise planına dahildir. Açmak için planınızı yükseltin.",
+      "engine_missing_title": "Bu kurulumda kontroller yapılandırılmamış",
+      "engine_missing_description": "Ayarlarınız kaydedildi, ancak Özgünlük hizmeti bu kurulum için yapılandırılana kadar kontrol çalışmaz.",
+      "checks": {
+        "heading": "Özgünlük kontrolleri",
+        "description": "Metin yanıtları ve yüklenen belgeler her gönderimden sonra ve son tarihten sonra yeniden karşılaştırılır.",
+        "enabled": "Gönderimlerde benzerlik kontrolü yap",
+        "enabled_help": "Kuruluşunuz için kontrolleri açar. Alıştırmalar bu kontrolden çıkabilir.",
+        "default_on": "Alıştırmaları varsayılan olarak kontrol et",
+        "default_on_help": "Kuruluş varsayılanını kullanan tüm alıştırmalara uygulanır. Kapalıyken öğretmenler kontrolleri her alıştırma için ayrı açar."
+      },
+      "visibility": {
+        "heading": "Öğrenciler ne görür",
+        "description": "Öğretmenler bunu her alıştırma için değiştirebilir.",
+        "hidden": {
+          "title": "Hiçbir şey",
+          "description": "Sonuçları yalnızca öğretmenler görür."
+        },
+        "score_only": {
+          "title": "Benzerlik oranı",
+          "description": "Öğrenciler kendi yüzdelerini görür."
+        },
+        "full_report": {
+          "title": "Oran ve vurgular",
+          "description": "Öğrenciler vurgulanan bölümleri ve her kaynağın türünü görür; başka bir öğrencinin çalışmasını veya adını asla görmez."
+        }
+      },
+      "comparison": {
+        "heading": "Karşılaştırma kitaplığı",
+        "description": "Her gönderimin neyle karşılaştırılacağını seçin. Çalışmalar kuruluşlar arasında asla karşılaştırılmaz.",
+        "scope": "Şununla karşılaştır",
+        "scope_option": {
+          "exercise_lineage": "Aynı alıştırma, kursun önceki dönemleri dahil",
+          "org": "Kuruluşunuzdaki tüm alıştırmalar"
+        },
+        "scope_help": "Önceki dönemler, aynı orijinal kurstan kopyalanan kurslardır.",
+        "index": "Gönderimleri gelecekteki karşılaştırmalar için sakla",
+        "index_help": "Kapalıyken gönderimler kontrol edilir ancak kitaplığa eklenmez."
+      },
+      "matching": {
+        "heading": "Eşleştirme",
+        "description": "Yeni kontroller için varsayılanlar. Öğretmenler rapor okurken bu filtreleri değiştirebilir.",
+        "exclude_quotes": "Alıntılanan bölümleri orana katma",
+        "exclude_bibliography": "Kaynakçaları orana katma",
+        "min_words": "En kısa eşleşen bölüm (kelime)",
+        "min_words_help": "Daha kısa bölümler yok sayılır. 5 ile 200 arasında.",
+        "paraphrase": "Başka sözcüklerle ifade edilmiş ve çevrilmiş bölümleri bul",
+        "paraphrase_help": "Başka sözcüklerle ifade edilmiş bölümleri de bildirir; başka bir dilden çevrilenler dahil. Ayrı gösterilir ve benzerlik puanına asla eklenmez."
+      },
+      "retention": {
+        "heading": "Saklama",
+        "description": "Kontrol edilen metin bu kadar ay sonra karşılaştırma kitaplığından silinir.",
+        "months": "Kontrol edilen metni saklama süresi (ay)"
+      },
+      "web": {
+        "heading": "Web kaynakları",
+        "description": "Gönderimleri kuruluşunuzdaki diğer çalışmaların yanı sıra herkese açık web sayfalarıyla da karşılaştırın.",
+        "enabled": "Web sayfalarıyla karşılaştır",
+        "enabled_help": "Her kontrol, yapay zekâ kredisiyle faturalanan en fazla 8 web araması kullanır. Kuruluşunuzun yeterli kredisi yoksa kontrol web sayfaları olmadan yapılır."
+      },
+      "writing_process": {
+        "heading": "Yazma süreci kanıtı",
+        "description": "Öğretmenlerin, öğrencilerin alıştırmalardaki uzun yanıtları nasıl yazdığını kaydetmesine izin verin.",
+        "enabled": "Alıştırmaların yazma sürecini kaydetmesine izin ver",
+        "enabled_help": "Öğretmenler bunu her alıştırma için açar. Öğrenciler yazmadan önce bir bildirim görür. Yalnızca bir özet ve yapıştırmaların konumu saklanır, tuş vuruşları asla saklanmaz."
+      }
+    },
+    "exercise": {
+      "heading": "Özgünlük",
+      "description": "Bu alıştırmanın metin yanıtlarını ve yüklemelerini benzerlik açısından kontrol edin.",
+      "enabled": "Benzerlik kontrolleri",
+      "use_org_default": "Kuruluş varsayılanını kullan",
+      "on": "Açık",
+      "off": "Kapalı",
+      "status_on": "Bu alıştırma için kontroller şu anda çalışıyor.",
+      "status_off": "Bu alıştırma için kontroller şu anda çalışmıyor.",
+      "org_settings_link": "Kuruluş ayarları",
+      "visibility": "Öğrenciler ne görür",
+      "index": "Karşılaştırma kitaplığı",
+      "index_keep": "Gönderimleri gelecekteki karşılaştırmalar için sakla",
+      "index_skip": "Bu gönderimleri saklama",
+      "index_help": "Saklanmayan gönderimler yine de kontrol edilir.",
+      "reference_text": "Yok sayılacak metin",
+      "reference_text_help": "Soru metnini, bir şablonu veya her öğrencinin kullanması beklenen herhangi bir metni yapıştırın. Bu metinle eşleşmeler sayılmaz.",
+      "reference_text_placeholder": "Eşleşme sayılmaması gereken metni yapıştırın",
+      "web": "Web sayfalarıyla karşılaştır",
+      "web_help": "Her kontrol, yapay zekâ kredisiyle faturalanan en fazla 8 web araması kullanır.",
+      "web_org_off": "Web kaynakları kuruluşunuzda kapalı.",
+      "writing_process": "Yazma sürecini kaydet",
+      "writing_process_help": "Öğrenciler yazmadan önce bir bildirim görür. Değerlendirenler her uzun yanıtın nasıl yazıldığını ve yapıştırıldığını görür.",
+      "writing_process_org_off": "Kuruluşunuz yazma süreci kanıtına izin vermiyor."
+    },
+    "overview": {
+      "tab": "Özgünlük",
+      "checked": "Kontrol edilen",
+      "average": "Ortalama benzerlik",
+      "high": "%50 veya üzeri",
+      "flagged": "Uyarılı",
+      "distribution": "Benzerlik dağılımı",
+      "recheck_all": "Tümünü yeniden kontrol et",
+      "student": "Öğrenci",
+      "submitted": "Gönderildi",
+      "similarity": "Benzerlik",
+      "review": "İnceleme",
+      "open": "Raporu aç",
+      "not_checked": "Kontrol edilmedi",
+      "disabled": "Bu alıştırma için kontroller kapalı, bu nedenle yeni gönderimler kontrol edilmiyor.",
+      "locked_title": "Özgünlük kuruluşunuz için açık değil",
+      "locked_description": "Özgünlük ile her yazılı gönderim, sınıf arkadaşlarının çalışmaları ve kursun önceki dönemleriyle karşılaştırılır.",
+      "reworded": "Başka sözcüklerle ifade"
+    },
+    "report": {
+      "title": "Özgünlük raporu",
+      "subtitle": "Bu gönderimin kuruluşunuzdaki diğer çalışmalarla benzerliği",
+      "subtitle_with_student": "{student} adlı öğrencinin gönderiminin kuruluşunuzdaki diğer çalışmalarla benzerliği",
+      "back": "Geri",
+      "position": "{current} / {total}",
+      "previous": "Önceki gönderim",
+      "next": "Sonraki gönderim",
+      "similarity": "Benzerlik",
+      "score_hint": "Metnin diğer kaynaklarla eşleşen kısmının oranı",
+      "filtered_score": "Filtrelerinizle. Rapordaki oran {score}.",
+      "sources_count": "{count, plural, one {# kaynak} other {# kaynak}}",
+      "flags_count": "{count, plural, one {# uyarı} other {# uyarı}}",
+      "checked_on": "Kontrol tarihi: {date}",
+      "recheck": "Yeniden kontrol et",
+      "run_check": "Şimdi kontrol et",
+      "in_progress_title": "Bu gönderim kontrol ediliyor",
+      "in_progress_description": "Sonuçlar genellikle bir dakika içinde gelir. Bu sayfa kendiliğinden güncellenir.",
+      "failed_title": "Kontrol tamamlanamadı",
+      "failed_description": "Gönderimde bir sorun yok. Yeniden kontrol etmeyi deneyin.",
+      "skipped_title": "Bu gönderim kontrol edilmedi",
+      "skip_reason": {
+        "no_text": "Bu gönderimde kontrol edilecek metin yok.",
+        "not_entitled": "Bu gönderim yapıldığında Özgünlük planınızda mevcut değildi.",
+        "disabled": "Bu gönderim yapıldığında bu alıştırma için kontroller kapalıydı.",
+        "engine_not_configured": "Bu gönderim yapıldığında bu kurulumda kontroller yapılandırılmamıştı."
+      },
+      "read_only": "Planınız artık Özgünlük içermiyor. Mevcut raporlar okunabilir kalır, ancak yeniden kontrol edemez veya inceleme kaydedemezsiniz.",
+      "empty": {
+        "title": "Henüz rapor yok",
+        "description": "Bu gönderim benzerlik açısından kontrol edilmedi."
+      },
+      "submission_heading": "Gönderilen metin",
+      "submission_hint": "Nerede eşleştiğini görmek için bir vurgu seçin",
+      "document_answer": "Yanıt {number}",
+      "document_file": "Dosya {number}",
+      "no_text": "Bu gönderimden metin çıkarılamadı.",
+      "excluded_legend": "Gri metin orana katılmaz: alıntılar, kaynakça veya öğretmenin sağladığı metin.",
+      "words": "{count, plural, one {# kelime} other {# kelime}}",
+      "match_type": {
+        "identical": "Birebir aynı",
+        "minor": "Küçük değişiklikler",
+        "paraphrase": "Başka sözcüklerle ifade"
+      },
+      "source": {
+        "heading": "Eşleşen kaynak",
+        "select": "Yan yana karşılaştırmak için bir kaynak seçin.",
+        "removed": "Bu kaynak kontrolden sonra silindi.",
+        "removed_title": "Silinen kaynak",
+        "locked_title": "Bu kaynağı açamazsınız",
+        "locked_description": "Not vermediğiniz {course} kursundaki bir gönderimle eşleşti. Bir kuruluş yöneticisi bunu açabilir.",
+        "load_failed": "Bu kaynak yüklenemedi. Daha sonra tekrar deneyin.",
+        "other_submission": "Başka bir gönderim",
+        "web": "Web sayfası",
+        "subtitle": "{place} · gönderim tarihi {date}",
+        "text_label": "Eşleşen kaynak metni",
+        "web_open": "Sayfayı yeni sekmede aç",
+        "web_description": "Web sayfaları saklanmaz. Eşleşen bölümleri karşılaştırmak için sayfayı açın."
+      },
+      "sources": {
+        "heading": "Kaynaklar",
+        "exclude": "Bu kaynağı orana katma",
+        "include": "Bu kaynağı yeniden say",
+        "excluded": "Hariç tutuldu",
+        "empty": "Eşleşen kaynak bulunamadı."
+      },
+      "filters": {
+        "heading": "Filtreler",
+        "include_quotes": "Alıntılanan bölümleri say",
+        "include_bibliography": "Kaynakçayı say",
+        "min_words": "Şundan kısa bölümleri yok say",
+        "min_words_off": "Tüm bölümleri göster",
+        "min_words_option": "{count} kelime",
+        "excluded_sources": "{count, plural, one {# kaynak hariç tutuldu} other {# kaynak hariç tutuldu}}",
+        "reset": "Filtreleri sıfırla"
+      },
+      "categories": {
+        "heading": "Eşleşme kategorileri",
+        "empty": "Eşleşen bölüm yok.",
+        "not_cited_or_quoted": "Kaynak gösterilmemiş veya alıntılanmamış",
+        "missing_quotation_marks": "Tırnak işareti eksik",
+        "missing_citation": "Kaynak gösterimi eksik",
+        "cited_and_quoted": "Kaynak gösterilmiş ve alıntılanmış"
+      },
+      "flags": {
+        "heading": "Uyarılar",
+        "note": "Uyarılar alışılmadık karakterlere işaret eder. Oranı değiştirmez.",
+        "none": "Alışılmadık karakter bulunamadı.",
+        "show_in_text": "Metinde göster",
+        "hiddenCharacters": {
+          "title": "Gizli karakterler",
+          "description": "Kelimelerin içindeki görünmez karakterler."
+        },
+        "homoglyphs": {
+          "title": "Değiştirilmiş karakterler",
+          "description": "Latin harflerine benzeyen başka bir alfabeden harfler."
+        },
+        "spacing": {
+          "title": "Alışılmadık boşluklar",
+          "description": "Kelimeleri bölebilen boşluk karakterleri."
+        }
+      },
+      "reworded": "Başka sözcüklerle ifade",
+      "reworded_hint": "Başka sözcüklerle ifade edilmiş bölümler; başka bir dilden çevrilenler dahil. Benzerliğe dahil değildir.",
+      "translated": "Çevrildi · {source} → {target}",
+      "web_searches": "{count, plural, one {# web araması} other {# web araması}}",
+      "web_status": {
+        "unavailable": "Web araması kullanılamadı, bu yüzden bu kontrol web sayfalarıyla karşılaştırma yapmadı.",
+        "error": "Web araması başarısız oldu, bu yüzden bu kontrol web sayfalarıyla karşılaştırma yapmadı.",
+        "insufficient_credits": "Web araması atlandı: yeterli yapay zekâ kredisi yok."
+      }
+    },
+    "review": {
+      "heading": "İnceleme",
+      "save": "İncelemeyi kaydet",
+      "note_label": "Özel not",
+      "note_placeholder": "Neyi fark ettiniz ve sonraki adımlar neler?",
+      "note_helper": "Bu notu yalnızca bu kursun öğretmenleri ve kuruluş yöneticileri görür.",
+      "reviewed_on": "İnceleme tarihi: {date}",
+      "grade_note": "İnceleme notu asla değiştirmez.",
+      "status": {
+        "unreviewed": "İncelenmedi",
+        "no_concern": "Sorun yok",
+        "needs_follow_up": "Takip gerekiyor",
+        "confirmed_concern": "Sorun doğrulandı"
+      },
+      "hint": {
+        "no_concern": "Benzerlik beklenen bir durum veya kaynak doğru şekilde gösterilmiş.",
+        "needs_follow_up": "Karar vermeden önce öğrenciyle konuşun.",
+        "confirmed_concern": "Eşleşmeleri incelediniz ve bir sorun görüyorsunuz."
+      }
+    },
+    "student": {
+      "heading": "Benzerlik kontrolü",
+      "explainer": "Bu, gönderiminizin ne kadarının diğer çalışmalarla eşleştiğini gösterir. Öğretmeniniz her sonucu inceler; bir eşleşme bir yargı değildir.",
+      "show_details": "Ayrıntıları göster",
+      "hide_details": "Ayrıntıları gizle",
+      "your_text": "Gönderiminiz",
+      "no_sources": "Eşleşen kaynak yok.",
+      "source": {
+        "same_course_submission": "Bu kurstaki başka bir gönderim",
+        "other_course_submission": "Başka bir kurstaki bir gönderim",
+        "web": "Bir web sayfası",
+        "removed": "Silinmiş bir kaynak"
+      }
+    },
+    "snackbar": {
+      "settings_saved": "Özgünlük ayarları kaydedildi",
+      "load_error": "Özgünlük yüklenemedi",
+      "upgrade_required": "Özgünlük Enterprise planına dahildir",
+      "recheck_queued": "Yeniden kontrol ediliyor",
+      "exercise_recheck_queued": "Bu alıştırmanın tüm gönderimleri yeniden kontrol edilecek",
+      "recheck_rate_limited": "Bu alıştırma beş dakikadan kısa süre önce kontrol edildi. Biraz sonra tekrar deneyin.",
+      "check_in_progress": "Bu gönderimin kontrolü zaten devam ediyor",
+      "disabled": "Özgünlük kuruluşunuz için kapalı",
+      "engine_not_configured": "Bu kurulumda kontroller yapılandırılmamış",
+      "review_saved": "İnceleme kaydedildi",
+      "generic_error": "Bir şeyler ters gitti. Lütfen tekrar deneyin."
+    },
+    "clusters": {
+      "heading": "Öğrenciler arasında ortak bölümler",
+      "description": "Birbirleriyle eşleşen bölümleri paylaşan gönderim grupları; başka sözcüklerle ifade edilenler dahil. Kalın çizgiler daha fazla ortak sözcük anlamına gelir.",
+      "refresh": "Yenile",
+      "empty": "Bu alıştırmada bölüm paylaşan öğrenci yok.",
+      "status": {
+        "not_entitled": "Ortak bölüm grupları Enterprise planının parçasıdır.",
+        "engine_not_configured": "Ortak bölüm grupları için bu kurulumda kontrollerin ayarlanmış olması gerekir.",
+        "engine_unavailable": "Ortak bölüm grupları şu anda yüklenemedi. Daha sonra tekrar deneyin."
+      },
+      "group_title": "Grup {number}",
+      "group_meta": "{count, plural, one {# öğrenci} other {# öğrenci}} · {words} ortak sözcük",
+      "graph_label": "Grup {number} içindeki öğrenciler ve paylaştıkları sözcükler",
+      "edge_hint": "Çizgilerdeki sayılar ortak sözcüklerdir",
+      "unknown_student": "Öğrenci",
+      "reworded_short": "{percent} başka sözcüklerle",
+      "open_report": "{student} raporunu aç"
+    },
+    "writing_process": {
+      "notice_title": "Bu alıştırma nasıl yazdığınızı kaydeder",
+      "notice_description": "Uzun yanıtlarda öğretmeniniz her yanıtın nasıl yazıldığına dair bir özet görür: yazma ve etkin süre, yapıştırmalar, uzunlukları ve yanıtınızdaki yerleri ve bu sayfadan kaç kez ayrıldığınız. Tuş vuruşlarınız kaydedilmez ve yapıştırılan metin saklanmaz.",
+      "heading": "Yazma süreci",
+      "description": "Öğrenci bu yanıtı yazarken kaydedildi. Bu bilgiler metnin nasıl girildiğini anlatır, kimin yazdığını değil.",
+      "sentence": {
+        "typed": "Son metnin tamamı yazıldı; yapıştırma kaydedilmedi.",
+        "pasted": "Son metnin %{percent} kadarı {count, plural, one {# yapıştırmayla} other {# yapıştırmayla}} geldi; en büyüğü {largest} karakterdi ve gönderimden {time} önceydi.",
+        "pasted_removed": "{count, plural, one {# yapıştırma} other {# yapıştırma}} {chars} karakter ekledi, ancak bu metnin hiçbir kısmı son yanıtta değişmeden kalmadı."
+      },
+      "duration": {
+        "seconds": "{count, plural, one {# saniye} other {# saniye}}",
+        "minutes": "{count, plural, one {# dakika} other {# dakika}}",
+        "hours": "{count, plural, one {# saat} other {# saat}}"
+      },
+      "facts": {
+        "active": "Etkin yazma süresi",
+        "elapsed": "İlk düzenlemeden gönderime",
+        "sessions": "Yazma oturumları",
+        "typed": "Yazılan karakterler",
+        "pasted": "Yapıştırılan karakterler",
+        "deleted": "Silinen karakterler",
+        "revisions": "Düzeltme turları",
+        "away": "Sayfadan ayrıldı",
+        "away_value": "{count, plural, one {# kez} other {# kez}}, {time}"
+      },
+      "chart_label": "Yanıt uzunluğunun zaman içindeki değişimi, yapıştırmalar işaretli",
+      "chart_max": "{count} karakter",
+      "chart_start": "İlk düzenleme",
+      "chart_end": "{time} sonra gönderildi",
+      "paste_tooltip": "{chars} karakterlik yapıştırma, ilk düzenlemeden {time} sonra",
+      "paste_tooltip_match": "{chars} karakterlik yapıştırma, ilk düzenlemeden {time} sonra. Eşleşen bir bölümle çakışıyor.",
+      "show_pastes": "Yapıştırmaları metinde göster",
+      "legend_paste": "Yapıştırılan metin",
+      "legend_paste_match": "Bir eşleşmeyle çakışan yapıştırılan metin"
+    }
   }
 }

@@ -68,6 +68,7 @@ Naming: kebab-case, feature-scoped — `{area}-{element}` or `{area}-{element}-{
 | `originality-summary` | Originality summary card in the grading view |
 | `exercise-submissions-originality-tab` | **Originality** tab of an exercise's **Submissions** |
 | `student-originality-card` | **Similarity check** card a student sees on their submitted exercise |
+| `student-originality-score` | Similarity score chip on the student's **Similarity check** card |
 | `team-members-tab-{all\|active\|pending}` | Status tabs (with counts) above the Settings → Teams members table |
 | `team-member-row-{memberId}` | A row in the Settings → Teams members table |
 | `team-member-actions-{memberId}` | Row `⋮` menu trigger (**Remove** / **Revoke invite**) in the Teams members table |
