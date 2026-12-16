@@ -114,7 +114,7 @@ export async function enrollProfileCore(
       const isTeamMemberElsewhere = await isSelfHostedTeamMemberElsewhere(input.profileId, tx);
 
       if (!isTeamMemberElsewhere) {
-        const seatCandidates = [{ profileId: input.profileId, email: input.email }];
+        const seatCandidates = [{ profileId: input.profileId }];
         await assertCapacity(path.organizationId, seatCandidates, tx);
         await createOrganizationMember(
           {
