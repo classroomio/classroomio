@@ -70,33 +70,21 @@ export async function getDeadLetterJobById(deadLetterId: string): Promise<TDeadL
 }
 
 /**
- * Atomically claims a dead-letter row for replay. Returns false when another
- * caller already replayed it, so two operators cannot enqueue the same job twice.
+ * Records that a dead-letter row was replayed. Conditional on the row not being
+ * replayed yet, so a concurrent replay keeps the first timestamp.
  */
 export async function markDeadLetterReplayed(deadLetterId: string, dbClient: DbOrTxClient = db): Promise<boolean> {
   try {
-    const claimed = await dbClient
+    const marked = await dbClient
       .update(schema.deadLetterJob)
       .set({ replayedAt: new Date().toISOString() })
       .where(and(eq(schema.deadLetterJob.id, deadLetterId), isNull(schema.deadLetterJob.replayedAt)))
       .returning({ id: schema.deadLetterJob.id });
 
-    return claimed.length > 0;
+    return marked.length > 0;
   } catch (error) {
     console.error('markDeadLetterReplayed error:', error);
     throw new Error('Failed to mark dead-letter job replayed');
-  }
-}
-
-export async function clearDeadLetterReplayed(deadLetterId: string, dbClient: DbOrTxClient = db): Promise<void> {
-  try {
-    await dbClient
-      .update(schema.deadLetterJob)
-      .set({ replayedAt: null })
-      .where(eq(schema.deadLetterJob.id, deadLetterId));
-  } catch (error) {
-    console.error('clearDeadLetterReplayed error:', error);
-    throw new Error('Failed to clear dead-letter replay claim');
   }
 }
 

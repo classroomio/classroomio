@@ -14,6 +14,7 @@ import { startEncoderMachine } from './fly-machines';
 const JOB_ENV = {
   CIO_ASSET_ID: 'asset-1',
   CIO_JOB_TOKEN: 'token-new',
+  CIO_JOB_ATTEMPT: '2',
   CIO_SOURCE_URL: 'https://storage.example.com/source',
   CIO_API_URL: 'https://api.example.com'
 };
@@ -74,7 +75,12 @@ describe('startEncoderMachine on a 409 name collision', () => {
       .mockResolvedValueOnce(json(409, { error: 'already_exists' }))
       .mockResolvedValueOnce(
         json(200, [
-          { id: 'm-old', name: 'encode-asset-1', state: 'started', config: { env: { CIO_JOB_TOKEN: 'token-old' } } }
+          {
+            id: 'm-old',
+            name: 'encode-asset-1',
+            state: 'started',
+            config: { env: { CIO_JOB_TOKEN: 'token-old', CIO_JOB_ATTEMPT: '1' } }
+          }
         ])
       )
       .mockResolvedValueOnce(json(200, {}))
@@ -83,6 +89,22 @@ describe('startEncoderMachine on a 409 name collision', () => {
 
     await expect(startEncoderMachine(JOB_ENV)).resolves.toBe('m-fresh');
     expect(callsTo(fetchMock, 'DELETE')).toHaveLength(1);
+  });
+
+  it('keeps a running machine started by a newer attempt than this dispatch', async () => {
+    fetchMock.mockResolvedValueOnce(json(409, { error: 'already_exists' })).mockResolvedValueOnce(
+      json(200, [
+        {
+          id: 'm-newer',
+          name: 'encode-asset-1',
+          state: 'started',
+          config: { env: { CIO_JOB_TOKEN: 'token-newer', CIO_JOB_ATTEMPT: '3' } }
+        }
+      ])
+    );
+
+    await expect(startEncoderMachine(JOB_ENV)).resolves.toBe('m-newer');
+    expect(callsTo(fetchMock, 'DELETE')).toEqual([]);
   });
 
   it('fails the dispatch when the replacement create is also rejected', async () => {

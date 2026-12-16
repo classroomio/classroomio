@@ -69,6 +69,7 @@ const worker = new Worker(
       const machineId = await startEncoderMachine({
         CIO_ASSET_ID: assetId,
         CIO_JOB_TOKEN: token.token,
+        CIO_JOB_ATTEMPT: String(claimed.hlsAttempt),
         CIO_SOURCE_URL: sourceUrl,
         CIO_API_URL: env.ENCODER_CALLBACK_API_URL!
       });

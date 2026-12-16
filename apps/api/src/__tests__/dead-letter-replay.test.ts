@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   getDeadLetterJobById: vi.fn(),
   markDeadLetterReplayed: vi.fn(),
-  clearDeadLetterReplayed: vi.fn(),
   listDeadLetterJobs: vi.fn(),
   getAssetById: vi.fn(),
   enqueueAdmitMediaJob: vi.fn(),
@@ -20,7 +19,6 @@ vi.mock('@cio/db/queries', async (importOriginal) => {
     ...actual,
     getDeadLetterJobById: mocks.getDeadLetterJobById,
     markDeadLetterReplayed: mocks.markDeadLetterReplayed,
-    clearDeadLetterReplayed: mocks.clearDeadLetterReplayed,
     listDeadLetterJobs: mocks.listDeadLetterJobs
   };
 });
@@ -71,7 +69,6 @@ describe('replayDeadLetterJobService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.markDeadLetterReplayed.mockResolvedValue(true);
-    mocks.clearDeadLetterReplayed.mockResolvedValue(undefined);
     mocks.enqueueAdmitMediaJob.mockResolvedValue('admit-1');
     mocks.enqueueHlsEncode.mockResolvedValue('hls-1');
   });
@@ -142,10 +139,10 @@ describe('replayDeadLetterJobService', () => {
 
   it('rejects a row that was already replayed without enqueueing again', async () => {
     mocks.getDeadLetterJobById.mockResolvedValue({ ...admitRow, replayedAt: '2026-12-01T00:00:00.000Z' });
-    mocks.markDeadLetterReplayed.mockResolvedValue(false);
 
     await expect(replayDeadLetterJobService(ROW_ID)).rejects.toMatchObject({ statusCode: 409 });
     expect(mocks.enqueueAdmitMediaJob).not.toHaveBeenCalled();
+    expect(mocks.markDeadLetterReplayed).not.toHaveBeenCalled();
   });
 
   it('reports a missing row and an unsupported queue', async () => {
@@ -157,12 +154,12 @@ describe('replayDeadLetterJobService', () => {
     expect(mocks.markDeadLetterReplayed).not.toHaveBeenCalled();
   });
 
-  it('releases the claim when the re-enqueue fails so the row stays replayable', async () => {
+  it('leaves the row unreplayed when the re-enqueue fails so it can be retried', async () => {
     mocks.getDeadLetterJobById.mockResolvedValue(admitRow);
     mocks.enqueueAdmitMediaJob.mockRejectedValue(new Error('redis down'));
 
     await expect(replayDeadLetterJobService(ROW_ID)).rejects.toThrow('redis down');
-    expect(mocks.clearDeadLetterReplayed).toHaveBeenCalledWith(ROW_ID);
+    expect(mocks.markDeadLetterReplayed).not.toHaveBeenCalled();
   });
 });
 

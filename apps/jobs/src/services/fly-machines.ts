@@ -18,6 +18,7 @@ const ROOT_FS_SIZE_GB = 16;
 export interface EncoderJobEnvironment {
   CIO_ASSET_ID: string;
   CIO_JOB_TOKEN: string;
+  CIO_JOB_ATTEMPT: string;
   CIO_SOURCE_URL: string;
   CIO_API_URL: string;
 }
@@ -147,7 +148,10 @@ export async function startEncoderMachine(jobEnv: EncoderJobEnvironment): Promis
       const isRunning = RUNNING_MACHINE_STATES.has(existing.state ?? '');
       const holdsThisRequest = existing.config?.env?.CIO_JOB_TOKEN === jobEnv.CIO_JOB_TOKEN;
 
-      if (isRunning && holdsThisRequest) {
+      const existingAttempt = Number(existing.config?.env?.CIO_JOB_ATTEMPT);
+      const isSuperseded = isRunning && existingAttempt > Number(jobEnv.CIO_JOB_ATTEMPT);
+
+      if (isRunning && (holdsThisRequest || isSuperseded)) {
         log.info('encoder-machine-already-exists', { machineId: existing.id, assetId: jobEnv.CIO_ASSET_ID });
 
         return existing.id;

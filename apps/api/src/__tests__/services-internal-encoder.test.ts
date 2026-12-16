@@ -112,7 +112,11 @@ describe('internal encoder callbacks', () => {
     });
 
     it('refuses to overwrite an asset that already has a manifest', async () => {
-      mocks.getAssetById.mockResolvedValue({ id: ASSET_ID, hlsManifestKey: `${ASSET_ID}/master.m3u8` });
+      mocks.getAssetById.mockResolvedValue({
+        id: ASSET_ID,
+        hlsAttempt: ATTEMPT,
+        hlsManifestKey: `${ASSET_ID}/master.m3u8`
+      });
 
       await expect(finalizeEncoderOutputService(ASSET_ID, ORG_ID, ATTEMPT, finalizePayload)).rejects.toMatchObject({
         statusCode: 409

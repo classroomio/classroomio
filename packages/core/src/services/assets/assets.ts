@@ -612,9 +612,9 @@ export async function enqueueMediaPostProcessingForAsset(input: {
   storageKey: string;
   triggeredByProfileId: string;
 }): Promise<void> {
-  try {
-    const withTranscription = Boolean(process.env.OPENAI_API_KEY);
+  const withTranscription = Boolean(process.env.OPENAI_API_KEY);
 
+  try {
     if (!isRedisConfigured()) {
       // No queue to retry admission through without Redis — fall back to the
       // direct call, same as before. startMediaJob still creates the
@@ -645,7 +645,7 @@ export async function enqueueMediaPostProcessingForAsset(input: {
       queueName: 'org-media-job-cap',
       jobName: 'enqueue-media-post-processing',
       bullmqJobId: null,
-      payload: input as unknown as Record<string, unknown>,
+      payload: { ...input, withTranscription } as unknown as Record<string, unknown>,
       error: {
         code: error instanceof AppError ? error.code : ErrorCodes.INTERNAL_ERROR,
         message: error instanceof Error ? error.message : 'Failed to enqueue media post-processing'

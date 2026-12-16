@@ -1,10 +1,5 @@
 import { AppError, ErrorCodes } from '@cio/utils/errors';
-import {
-  clearDeadLetterReplayed,
-  getDeadLetterJobById,
-  listDeadLetterJobs,
-  markDeadLetterReplayed
-} from '@cio/db/queries';
+import { getDeadLetterJobById, listDeadLetterJobs, markDeadLetterReplayed } from '@cio/db/queries';
 import { getAssetById } from '@cio/db/queries/assets';
 import type { TDeadLetterJob } from '@cio/db/types';
 import {
@@ -78,9 +73,11 @@ export async function listPendingDeadLetterJobs(options: { domain?: string; limi
 
 /**
  * Re-enqueues a dead-letter row's original job from its stored payload and
- * records the replay. Throws 404 for a missing row, 409 when it was already
- * replayed, and 422 for a queue/job pair with no registered replayer. The claim
- * is released again if the re-enqueue fails, so the row stays replayable.
+ * records the replay only after the queue accepted it. Throws 404 for a missing
+ * row, 409 when it was already replayed, and 422 for a queue/job pair with no
+ * registered replayer. Every replayer enqueues under a deterministic job id, so
+ * a crash between enqueueing and recording leaves the row replayable and a
+ * repeat replay cannot duplicate the job.
  */
 export async function replayDeadLetterJobService(deadLetterId: string): Promise<{ jobId: string }> {
   const row = await getDeadLetterJobById(deadLetterId);
@@ -97,20 +94,12 @@ export async function replayDeadLetterJobService(deadLetterId: string): Promise<
     );
   }
 
-  const claimed = await markDeadLetterReplayed(deadLetterId);
-  if (!claimed) {
+  if (row.replayedAt) {
     throw new AppError('Dead-letter job was already replayed', ErrorCodes.CONFLICT, 409);
   }
 
-  try {
-    const jobId = await replayer(row);
+  const jobId = await replayer(row);
+  await markDeadLetterReplayed(deadLetterId);
 
-    return { jobId };
-  } catch (error) {
-    await clearDeadLetterReplayed(deadLetterId).catch((releaseError) => {
-      console.error('replayDeadLetterJobService claim release failed:', releaseError);
-    });
-
-    throw error;
-  }
+  return { jobId };
 }
