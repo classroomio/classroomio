@@ -17,7 +17,7 @@ type Replayer = (row: TDeadLetterJob) => Promise<string>;
 async function replayAdmitMediaJob(row: TDeadLetterJob): Promise<string> {
   const payload = ZAdmitMediaJobPayload.parse(row.payload ?? {});
 
-  return enqueueAdmitMediaJob(payload);
+  return enqueueAdmitMediaJob({ ...payload, withTranscription: payload.withTranscription ?? false });
 }
 
 async function replayHlsEncode(row: TDeadLetterJob): Promise<string> {

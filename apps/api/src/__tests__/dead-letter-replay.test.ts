@@ -93,6 +93,20 @@ describe('replayDeadLetterJobService', () => {
     expect(mocks.enqueueAdmitMediaJob).toHaveBeenCalledOnce();
   });
 
+  it('replays a legacy enqueue-failure row with transcription off when it never recorded the choice', async () => {
+    const { withTranscription: _omitted, ...legacyPayload } = admitRow.payload;
+    mocks.getDeadLetterJobById.mockResolvedValue({
+      ...admitRow,
+      queueName: 'org-media-job-cap',
+      jobName: 'enqueue-media-post-processing',
+      payload: legacyPayload
+    });
+
+    await replayDeadLetterJobService(ROW_ID);
+
+    expect(mocks.enqueueAdmitMediaJob).toHaveBeenCalledWith(expect.objectContaining({ withTranscription: false }));
+  });
+
   it('rebuilds an HLS encode from the asset when the row only stored the asset id, clearing a failed job first', async () => {
     const remove = vi.fn();
     mocks.getJob.mockResolvedValue({ getState: async () => 'completed', remove });

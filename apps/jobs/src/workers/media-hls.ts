@@ -2,7 +2,12 @@ import './../bootstrap';
 
 import { Worker } from 'bullmq';
 
-import { claimAssetForHlsEncode, recordDeadLetterJob, setAssetHlsStatus } from '@cio/db/queries';
+import {
+  claimAssetForHlsEncode,
+  recordDeadLetterJob,
+  releaseConvertingClaim,
+  setAssetHlsStatus
+} from '@cio/db/queries';
 import { JOB_NAMES, QUEUE_NAMES, createRedisConnection } from '@cio/jobs';
 import { ZHlsEncodePayload } from '@cio/jobs/payloads/media';
 import { generateVideoDownloadPresignedUrls } from '@cio/core/utils/s3';
@@ -76,7 +81,7 @@ const worker = new Worker(
 
       return { status: 'dispatched' as const, machineId };
     } catch (error) {
-      await setAssetHlsStatus(assetId, orgId, 'pending').catch((releaseError) => {
+      await releaseConvertingClaim(assetId, orgId, claimed.hlsAttempt).catch((releaseError) => {
         log.error('hls-dispatch-claim-release-failed', { assetId, error: errorMessage(releaseError) });
       });
 

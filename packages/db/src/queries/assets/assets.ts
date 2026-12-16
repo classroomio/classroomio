@@ -574,6 +574,35 @@ export async function setAssetHlsStatus(
 }
 
 /**
+ * Puts a `converting` asset back to `pending`, but only while `attempt` is still
+ * the one that claimed it, so a dispatch that lost its claim cannot reset the
+ * attempt that replaced it.
+ */
+export async function releaseConvertingClaim(
+  assetId: string,
+  orgId: string,
+  attempt: number,
+  dbClient: DbOrTxClient = db
+): Promise<void> {
+  try {
+    await dbClient
+      .update(schema.asset)
+      .set({ hlsStatus: 'pending', updatedAt: new Date().toISOString() })
+      .where(
+        and(
+          eq(schema.asset.id, assetId),
+          eq(schema.asset.organizationId, orgId),
+          eq(schema.asset.hlsStatus, 'converting'),
+          eq(schema.asset.hlsAttempt, attempt)
+        )
+      );
+  } catch (error) {
+    console.error('releaseConvertingClaim error:', error);
+    throw new Error(`Failed to release HLS claim: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/**
  * Claim an asset for conversion, so two dispatchers cannot encode the same one.
  * A claim older than 30 minutes is reclaimable: the encoder is a disposable
  * machine, so a lost claim means the machine died rather than that it is busy.
