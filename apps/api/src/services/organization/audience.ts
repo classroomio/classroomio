@@ -90,7 +90,12 @@ import { updateOrganizationAudienceMember } from '@cio/db/queries/organization';
 
 import { ROLE } from '@cio/utils/constants';
 import { buildOrgInviteLink, getDashboardBaseUrl } from '@cio/core/config/dashboard-url';
-import { assertStudentCapacityOrThrow, getRemainingStudentSeats, notifyStudentMilestone } from './student-limit';
+import {
+  assertStudentCapacityOrThrow,
+  findCountedStudentCandidates,
+  getRemainingStudentSeats,
+  notifyStudentMilestone
+} from './student-limit';
 import type { StudentMilestoneNotification } from './student-limit';
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import { getProfilesByEmails } from '@cio/db/queries/auth';
@@ -741,13 +746,13 @@ async function recheckPendingRecipients(
   pendingStudentEmails: string[]
 ): Promise<{
   stillPending: string[];
-  seatsNeeded: number;
+  seatEmails: string[];
   joined: { email: string; profileId: string }[];
   blocked: { email: string; status: 'archived' | 'is_staff' }[];
 }> {
   const rechecked = {
     stillPending: [] as string[],
-    seatsNeeded: 0,
+    seatEmails: [] as string[],
     joined: [] as { email: string; profileId: string }[],
     blocked: [] as { email: string; status: 'archived' | 'is_staff' }[]
   };
@@ -764,7 +769,7 @@ async function recheckPendingRecipients(
     const refreshed = refreshedByEmail.get(email);
     if (refreshed === undefined) {
       rechecked.stillPending.push(email);
-      rechecked.seatsNeeded += 1;
+      rechecked.seatEmails.push(email);
       continue;
     }
     const classification = classifyRacedMember(refreshed);
@@ -774,7 +779,7 @@ async function recheckPendingRecipients(
       rechecked.blocked.push({ email, status: classification });
     } else {
       rechecked.stillPending.push(email);
-      if (refreshed.hasLapsedInvite) rechecked.seatsNeeded += 1;
+      if (refreshed.hasLapsedInvite) rechecked.seatEmails.push(email);
     }
   }
 
@@ -1019,7 +1024,13 @@ export async function importAudienceMembers(
   const pendingStudentEmails: string[] = [];
 
   let seatsLeft = await getRemainingStudentSeats(orgId);
-  const takeSeat = () => {
+  const countedFlags = await findCountedStudentCandidates(
+    orgId,
+    candidateEmails.map((email) => ({ email }))
+  );
+  const countedEmails = new Set(candidateEmails.filter((_, index) => countedFlags[index]));
+  const takeSeat = (email: string) => {
+    if (countedEmails.has(email)) return true;
     if (seatsLeft <= 0) return false;
 
     seatsLeft -= 1;
@@ -1037,7 +1048,7 @@ export async function importAudienceMembers(
     const m = memberByEmail.get(row.email);
 
     if (!m) {
-      if (takeSeat()) {
+      if (takeSeat(row.email)) {
         newEmails.push(row.email);
       } else {
         row.status = 'over_seat_limit';
@@ -1057,7 +1068,7 @@ export async function importAudienceMembers(
 
     if (!m.profileId) {
       if (m.hasLapsedInvite) {
-        if (!takeSeat()) {
+        if (!takeSeat(row.email)) {
           row.status = 'over_seat_limit';
           continue;
         }
@@ -1113,9 +1124,9 @@ export async function importAudienceMembers(
         blockedBeforeInvite.push(...rechecked.blocked);
         stillPendingStudentEmails = rechecked.stillPending;
 
-        const seatsNeeded = newEmails.length + rechecked.seatsNeeded;
-        if (seatsNeeded > 0) {
-          studentMilestoneNotification = await assertStudentCapacityOrThrow(orgId, seatsNeeded, tx, {
+        const seatCandidates = [...newEmails, ...rechecked.seatEmails].map((email) => ({ email }));
+        if (seatCandidates.length > 0) {
+          studentMilestoneNotification = await assertStudentCapacityOrThrow(orgId, seatCandidates, tx, {
             deferNotification: true
           });
         }
@@ -1439,7 +1450,10 @@ export async function resendAudienceInvite(orgId: string, data: TAudienceInviteB
   const invites = await db.transaction(async (tx) => {
     const needsSeat = await hasLapsedStudentInvite(orgId, member.id, tx);
     if (needsSeat) {
-      studentMilestoneNotification = await assertStudentCapacityOrThrow(orgId, 1, tx, { deferNotification: true });
+      const seatCandidates = [{ email: emailToUse }];
+      studentMilestoneNotification = await assertStudentCapacityOrThrow(orgId, seatCandidates, tx, {
+        deferNotification: true
+      });
     }
 
     return createStudentOrgInvites(inviteInput, tx);
@@ -1854,10 +1868,14 @@ async function invitePendingAssignAudienceLearners(
   }
 
   let seatsLeft = await getRemainingStudentSeats(orgId);
+  const countedFlags = await findCountedStudentCandidates(
+    orgId,
+    pendingEmails.map((pending) => ({ email: pending.email }))
+  );
   const takers: typeof pendingEmails = [];
   const skipped: typeof pendingEmails = [];
-  for (const pending of pendingEmails) {
-    if (pending.hasLapsedInvite) {
+  for (const [index, pending] of pendingEmails.entries()) {
+    if (pending.hasLapsedInvite && !countedFlags[index]) {
       if (seatsLeft <= 0) {
         skipped.push(pending);
         continue;
@@ -1869,9 +1887,9 @@ async function invitePendingAssignAudienceLearners(
 
   let studentMilestoneNotification: StudentMilestoneNotification | null = null;
   const created = await db.transaction(async (tx) => {
-    const lapsedCount = takers.filter((taker) => taker.hasLapsedInvite).length;
-    if (lapsedCount > 0) {
-      studentMilestoneNotification = await assertStudentCapacityOrThrow(orgId, lapsedCount, tx, {
+    const lapsedCandidates = takers.filter((taker) => taker.hasLapsedInvite).map((taker) => ({ email: taker.email }));
+    if (lapsedCandidates.length > 0) {
+      studentMilestoneNotification = await assertStudentCapacityOrThrow(orgId, lapsedCandidates, tx, {
         deferNotification: true
       });
     }
@@ -1990,7 +2008,10 @@ export async function updatePendingAudienceMemberEmail(
       }
 
       if (await hasLapsedStudentInvite(orgId, memberId, tx)) {
-        studentMilestoneNotification = await assertStudentCapacityOrThrow(orgId, 1, tx, { deferNotification: true });
+        const seatCandidates = [{ email: normalizedEmail }];
+        studentMilestoneNotification = await assertStudentCapacityOrThrow(orgId, seatCandidates, tx, {
+          deferNotification: true
+        });
       }
 
       const activeInvites = await getActiveOrganizationInvitesByEmails(orgId, [currentEmail, normalizedEmail], tx);
