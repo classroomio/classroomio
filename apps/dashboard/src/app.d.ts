@@ -11,6 +11,7 @@ declare global {
       session: TSession | null;
       orgRoles: Record<string, number>;
       fromSessions?: boolean;
+      orgTheme?: string;
       // getAccount: () =>
     }
     // interface PageData {}
