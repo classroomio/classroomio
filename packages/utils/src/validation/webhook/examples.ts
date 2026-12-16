@@ -504,8 +504,8 @@ export const WEBHOOK_EVENT_DATA_EXAMPLES: { [TEvent in TWebhookEventType]: TWebh
       email: 'student@example.com',
       externalId: 'EMP-10482'
     },
-    percentage: null,
-    passed: null,
+    percentage: 0,
+    passed: false,
     attemptNumber: 1,
     overallStatus: 'manual_required',
     submittedAt: '2026-10-13T11:58:02.000Z',

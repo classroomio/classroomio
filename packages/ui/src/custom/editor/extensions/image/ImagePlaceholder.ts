@@ -46,7 +46,6 @@ export const ImagePlaceholder = (component: Component<NodeViewProps>): Node<Imag
     group: 'block',
     draggable: true,
     atom: true,
-    content: 'inline*',
     isolating: true,
 
     addNodeView() {

@@ -1,16 +1,23 @@
 import './../bootstrap';
 
-import { Queue, Worker } from 'bullmq';
+import { DelayedError, Queue, Worker } from 'bullmq';
+import { AppError, ErrorCodes } from '@cio/utils/errors';
 
 import { runTrackingRollupDaily, runTrackingRollupRecent } from '@cio/tracking';
 import { purgeAssetStorage } from '@cio/core/services/assets/assets';
 import { sendInstanceTelemetry } from '@cio/core/services/instance-telemetry';
 import { reconcileCourseRolesToOrgRole } from '@cio/core/services/organization/course-roles';
+import { startMediaJob } from '@cio/core/services/jobs/media-jobs';
 import {
   reconcileLearningPathProgress,
   runLearningPathProgressSyncJob
 } from '@cio/core/services/learning-path/progress-sync';
-import { pruneDeadLetterJobsOlderThan, reapStuckHlsEncodes, reapStuckMediaJobs } from '@cio/db/queries';
+import {
+  pruneDeadLetterJobsOlderThan,
+  reapStuckHlsEncodes,
+  reapStuckMediaJobs,
+  recordDeadLetterJob
+} from '@cio/db/queries';
 import { deleteExpiredWebhookEvents, listWebhookIdsWithDueDeliveries } from '@cio/db/queries/webhook';
 import {
   listEarlyAdopterClaimsDueForReminder,
@@ -27,9 +34,13 @@ import {
   runIntegrityRetention
 } from '@cio/core/services/integrity/maintenance';
 import {
+  ADMIT_MEDIA_JOB_CAPACITY_RETRY_DELAY_MS,
+  decideAdmitMediaJobCapacityRetry,
   JOB_NAMES,
   LEARNING_PATH_SYNC_RETRY_DELAY_MS,
   QUEUE_NAMES,
+  type TAdmitMediaJobPayload,
+  ZAdmitMediaJobPayload,
   ZAnalyticsDailyRollupPayload,
   ZAssetStorageCleanupPayload,
   ZCourseRoleReconcilePayload,
@@ -79,13 +90,53 @@ const connection = createRedisConnection();
 
 const worker = new Worker(
   QUEUE_NAMES.maintenance,
-  async (job) => {
+  async (job, token) => {
     if (job.name === JOB_NAMES.maintenance.deadLetterCleanup) {
       const data = ZDeadLetterCleanupPayload.parse(job.data ?? {});
       const cutoff = new Date(Date.now() - data.olderThanDays * 86_400 * 1_000).toISOString();
       const deleted = await pruneDeadLetterJobsOlderThan(cutoff);
       log.info('dead-letter-cleanup-done', { deleted, cutoff });
       return { deleted };
+    }
+
+    if (job.name === JOB_NAMES.maintenance.admitMediaJob) {
+      const data = ZAdmitMediaJobPayload.parse(job.data ?? {});
+
+      try {
+        const mediaJob = await startMediaJob({
+          organizationId: data.organizationId,
+          assetId: data.assetId,
+          storageKey: data.storageKey,
+          triggeredByProfileId: data.triggeredByProfileId,
+          withTranscription: data.withTranscription
+        });
+        log.info('admit-media-job-done', {
+          assetId: data.assetId,
+          organizationId: data.organizationId,
+          mediaJobId: mediaJob.id,
+          attempt: job.attemptsMade + 1
+        });
+        return { mediaJobId: mediaJob.id };
+      } catch (error) {
+        const isCapacityRejection = error instanceof AppError && error.code === ErrorCodes.ORG_MEDIA_JOB_LIMIT_REACHED;
+        const capacityRetries = (job.data as { capacityRetries?: number }).capacityRetries ?? 0;
+        const decision = decideAdmitMediaJobCapacityRetry(isCapacityRejection, capacityRetries);
+
+        // Waiting for another upload in the same organization to finish is the
+        // expected, common case this job exists to ride out — not a failure.
+        // Reschedule it via `moveToDelayed`/`DelayedError` instead of
+        // rethrowing, so a deep queue of legitimate same-organization uploads
+        // can't exhaust the genuine-failure attempt budget just by waiting
+        // its turn. Once the capacity-wait budget is exhausted too, fall
+        // through and let it fail for real so it still gets dead-lettered.
+        if (decision.shouldRetry) {
+          await job.updateData({ ...data, capacityRetries: decision.nextCapacityRetries });
+          await job.moveToDelayed(Date.now() + ADMIT_MEDIA_JOB_CAPACITY_RETRY_DELAY_MS, token);
+          throw new DelayedError();
+        }
+
+        throw error;
+      }
     }
 
     if (job.name === JOB_NAMES.maintenance.retentionCompact) {
@@ -131,6 +182,8 @@ const worker = new Worker(
       const reaped = await reapStuckMediaJobs(cutoffIso);
 
       if (reaped.length > 0) {
+        await Promise.all(reaped.map((row) => cancelReapedMediaJobBullMqJobs(row)));
+
         log.warn('media-job-reap-done', {
           reaped: reaped.length,
           cutoffIso,
@@ -143,6 +196,8 @@ const worker = new Worker(
       // plays. Sweep those to `failed` on the same cutoff.
       const strandedEncodes = await reapStuckHlsEncodes(cutoffIso);
       if (strandedEncodes.length > 0) {
+        await Promise.all(strandedEncodes.map((row) => cancelReapedHlsEncodeBullMqJob(row.id)));
+
         log.warn('hls-encode-reap-done', {
           reaped: strandedEncodes.length,
           cutoffIso,
@@ -289,7 +344,7 @@ const worker = new Worker(
 
     if (job.name === JOB_NAMES.maintenance.integrityRetention) {
       const data = ZIntegrityRetentionPayload.parse(job.data ?? {});
-      const result = await runIntegrityRetention(data.batchSize);
+      const result = await runIntegrityRetention(data.batchSize, INTEGRITY_RETENTION_MAX_BATCHES);
       log.info('integrity-retention-done', result);
 
       return result;
@@ -309,11 +364,78 @@ const MEDIA_JOB_REAP_INTERVAL_MS = 5 * 60 * 1_000;
 const INSTANCE_TELEMETRY_INTERVAL_MS = 7 * 86_400_000;
 const INTEGRITY_DUE_RECHECK_INTERVAL_MS = 15 * 60 * 1_000;
 const INTEGRITY_ENGINE_CLEANUP_BATCH_SIZE = 2_000;
+const INTEGRITY_RETENTION_MAX_BATCHES = 100;
 const ANALYTICS_ROLLUP_CRON_PATTERN = '0 */2 * * *';
 // BullMQ requires a dedicated connection per Worker; give the Queue its own
 // so the scheduler upsert doesn't piggyback on the worker's blocking client.
 const schedulerConnection = createRedisConnection();
 const maintenanceQueue = new Queue(QUEUE_NAMES.maintenance, { connection: schedulerConnection });
+
+// Queues the reaper can remove a stuck job's BullMQ entry from, keyed by the
+// BullMQ job name `jobIds` is itself keyed by (see `collectFlowJobIds`).
+const mediaQueue = new Queue(QUEUE_NAMES.media, { connection: schedulerConnection });
+const mediaTranscribeQueue = new Queue(QUEUE_NAMES.mediaTranscribe, { connection: schedulerConnection });
+const mediaHlsQueue = new Queue(QUEUE_NAMES.mediaHls, { connection: schedulerConnection });
+const QUEUE_BY_JOB_NAME = new Map<string, Queue>([
+  [JOB_NAMES.media.probeMetadata, mediaQueue],
+  [JOB_NAMES.media.generateThumbnail, mediaQueue],
+  [JOB_NAMES.media.extractAudio, mediaQueue],
+  [JOB_NAMES.media.compressVideo, mediaQueue],
+  [JOB_NAMES.mediaTranscribe.transcribeAudio, mediaTranscribeQueue]
+]);
+
+/**
+ * Marking a `media_job` row `failed` in Postgres never touched BullMQ/Redis,
+ * so a reaped job kept sitting in its queue — able to be picked up and
+ * completed by a worker well after the row said it had failed, racing the
+ * reaper's own write. Remove each surviving BullMQ job so a reap is final.
+ *
+ * Best-effort: a job already active (locked by a worker) or already gone is
+ * left alone rather than failing the whole reap run.
+ */
+async function cancelReapedMediaJobBullMqJobs(
+  row: Pick<Awaited<ReturnType<typeof reapStuckMediaJobs>>[number], 'id' | 'jobIds'>
+): Promise<void> {
+  const jobIds = row.jobIds ?? {};
+
+  await Promise.all(
+    Object.entries(jobIds).map(async ([jobName, bullJobId]) => {
+      const queue = QUEUE_BY_JOB_NAME.get(jobName);
+      if (!queue || !bullJobId) {
+        return;
+      }
+
+      try {
+        const bullJob = await queue.getJob(bullJobId);
+        await bullJob?.remove();
+      } catch (error) {
+        log.warn('media-job-reap-cancel-failed', {
+          mediaJobId: row.id,
+          jobName,
+          bullJobId,
+          message: errorMessage(error)
+        });
+      }
+    })
+  );
+}
+
+/**
+ * Mirrors `cancelReapedMediaJobBullMqJobs` for the HLS encode step, which runs
+ * outside the `media_job` flow tree: `enqueueHlsEncode` gives it a
+ * deterministic `hls-encode-${assetId}` id specifically so a duplicate enqueue
+ * is dropped rather than re-encoding, but that same dedup means a stranded
+ * encode's BullMQ job must be removed before any retry (the backfill script
+ * included) can actually dispatch a fresh one.
+ */
+async function cancelReapedHlsEncodeBullMqJob(assetId: string): Promise<void> {
+  try {
+    const bullJob = await mediaHlsQueue.getJob(`hls-encode-${assetId}`);
+    await bullJob?.remove();
+  } catch (error) {
+    log.warn('hls-encode-reap-cancel-failed', { assetId, message: errorMessage(error) });
+  }
+}
 
 async function registerSchedulers(): Promise<void> {
   try {
@@ -451,15 +573,41 @@ async function registerSchedulers(): Promise<void> {
 void registerSchedulers();
 
 worker.on('ready', () => log.info('maintenance-worker-ready'));
-worker.on('failed', (job, err) =>
-  log.error('maintenance-job-failed', { jobName: job?.name, error: errorMessage(err) })
-);
+worker.on('failed', async (job, err) => {
+  log.error('maintenance-job-failed', { jobName: job?.name, error: errorMessage(err) });
+
+  // Every other maintenance job is a recurring sweep where a failure just
+  // means "try again next schedule" — only admit-media-job is asset-specific
+  // work that needs a dead-letter trail once its retries (an organization's
+  // concurrent-job slot taking unusually long to free up) are exhausted, the
+  // same safety net every other per-asset media job queue already has.
+  if (!job || job.name !== JOB_NAMES.maintenance.admitMediaJob) return;
+
+  const isFinalAttempt = job.attemptsMade >= (job.opts.attempts ?? 1);
+  if (!isFinalAttempt) return;
+
+  const data = job.data as TAdmitMediaJobPayload;
+  await recordDeadLetterJob({
+    organizationId: data.organizationId,
+    domain: 'media',
+    runId: null,
+    queueName: QUEUE_NAMES.maintenance,
+    jobName: job.name,
+    bullmqJobId: job.id ?? null,
+    payload: job.data as Record<string, unknown>,
+    error: { code: 'WORKER_EXHAUSTED_RETRIES', message: errorMessage(err), stack: err.stack },
+    attempts: job.attemptsMade
+  });
+});
 worker.on('error', (err) => log.error('maintenance-worker-error', { error: errorMessage(err) }));
 
 registerWorkerShutdown('maintenance', async () => {
   log.info('maintenance-worker-shutdown');
   await worker.close();
   await maintenanceQueue.close();
+  await mediaQueue.close();
+  await mediaTranscribeQueue.close();
+  await mediaHlsQueue.close();
   await schedulerConnection.quit();
   await connection.quit();
 });

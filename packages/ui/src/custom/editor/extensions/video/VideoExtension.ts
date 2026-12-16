@@ -29,7 +29,6 @@ const VIDEO_INPUT_REGEX = /!\[(.+|:?)]\((\S+)(?:(?:\s+)["'](\S+)["'])?\)/;
 export const Video = Node.create<VideoOptions>({
   name: 'video',
   group: 'block',
-  content: 'inline*',
   draggable: true,
   isolating: true,
   addOptions() {

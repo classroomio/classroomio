@@ -3,9 +3,11 @@ import type { AnswerData } from '@cio/question-types';
 import { getStorageConfig } from '../../config/storage';
 import { extractDocxText, extractOdtText, extractPdfText } from '../../utils/document-text';
 import { getS3ObjectStream } from '../../utils/s3';
+import { assertZipExpandsWithin, ZipBudgetError } from '../../utils/zip-budget';
 import { readOrganizationIdFromFileKey } from '../../utils/upload';
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
+const MAX_EXPANDED_ARCHIVE_BYTES = 64 * 1024 * 1024;
 
 const NAMED_ENTITIES: Record<string, string> = {
   amp: '&',
@@ -94,6 +96,19 @@ async function readObject(key: string): Promise<Buffer> {
   return Buffer.concat(chunks);
 }
 
+async function readArchive(key: string): Promise<Buffer | null> {
+  const buffer = await readObject(key);
+
+  try {
+    assertZipExpandsWithin(buffer, MAX_EXPANDED_ARCHIVE_BYTES);
+  } catch (error) {
+    if (error instanceof ZipBudgetError) return null;
+    throw error;
+  }
+
+  return buffer;
+}
+
 async function extractFileText(
   fileKey: string,
   fileName: string,
@@ -107,11 +122,15 @@ async function extractFileText(
   }
 
   if (type.includes('wordprocessingml') || extension === 'docx') {
-    return extractDocxText(await readObject(fileKey));
+    const archive = await readArchive(fileKey);
+
+    return archive ? extractDocxText(archive) : null;
   }
 
   if (type === 'application/vnd.oasis.opendocument.text' || extension === 'odt') {
-    return extractOdtText(await readObject(fileKey));
+    const archive = await readArchive(fileKey);
+
+    return archive ? extractOdtText(archive) : null;
   }
 
   if (type.startsWith('text/plain') || extension === 'txt' || extension === 'md') {

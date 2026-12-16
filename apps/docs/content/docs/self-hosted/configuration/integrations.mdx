@@ -62,10 +62,10 @@ removed from the check service until they are set.
 
 | Variable | Description |
 |----------|-------------|
-| `INTEGRITY_ENGINE_URL` | Base URL of the Originality check service |
+| `INTEGRITY_ENGINE_URL` | Base URL of the Originality check service. Use `https://` unless the service runs on your private network, since requests carry the API key and submission text |
 | `INTEGRITY_ENGINE_KEY` | API key for the Originality check service |
 | `INTEGRITY_CALLBACK_SECRET` | Secret that signs the tokens the check service uses to return results. Each token is tied to one check and expires after 24 hours |
-| `INTEGRITY_CALLBACK_API_URL` | API URL the check service sends results to. Defaults to `PUBLIC_SERVER_URL` |
+| `INTEGRITY_CALLBACK_API_URL` | Public URL of the API service that the check service sends results to. Required: `PUBLIC_SERVER_URL` is usually the dashboard, which does not forward these results, so checks fail with `callback_url_missing` without it |
 
 ## Branding & routing
 
