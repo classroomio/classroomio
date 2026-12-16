@@ -169,6 +169,16 @@ export const MCP_TOOL_CREDIT_COST = {
   update_course_submission: 1,
   delete_course_submission: 1,
   get_course_marks: 0,
+  get_submission_originality: 0,
+  get_submission_originality_source: 0,
+  recheck_submission_originality: 1,
+  review_submission_originality: 1,
+  get_exercise_originality_overview: 0,
+  recheck_exercise_originality: 1,
+  get_exercise_originality_settings: 0,
+  update_exercise_originality_settings: 1,
+  get_originality_settings: 0,
+  update_originality_settings: 1,
   [ORG_ANALYTICS_TOOLS.snapshot]: 0,
   [ORG_ANALYTICS_TOOLS.students]: 0,
   [ORG_ANALYTICS_TOOLS.catalog]: 0,
@@ -365,6 +375,11 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'list_course_submissions' ||
     toolName === 'get_course_submission' ||
     toolName === 'get_course_marks' ||
+    toolName === 'get_submission_originality' ||
+    toolName === 'get_submission_originality_source' ||
+    toolName === 'get_exercise_originality_overview' ||
+    toolName === 'get_exercise_originality_settings' ||
+    toolName === 'get_originality_settings' ||
     toolName === ORG_ANALYTICS_TOOLS.snapshot ||
     toolName === ORG_ANALYTICS_TOOLS.students ||
     toolName === ORG_ANALYTICS_TOOLS.catalog ||

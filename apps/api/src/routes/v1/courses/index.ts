@@ -20,6 +20,7 @@ import { v1CourseLessonHistoryRouter, v1CourseLessonTranslationsRouter } from '.
 import { v1CourseLessonsRouter } from './lessons';
 import { v1CourseMarksRouter } from './marks';
 import { v1CourseMembersRouter } from './members';
+import { v1CourseExerciseOriginalityRouter, v1CourseSubmissionOriginalityRouter } from './originality';
 import { v1CourseSectionsRouter } from './sections';
 import { v1CourseSettingsRouter } from './settings';
 import { v1CourseStudentRouter } from './student';
@@ -47,7 +48,9 @@ export const v1CoursesRouter = new Hono()
   .route('/:courseId/convert-to-standard', v1CourseConvertRouter)
   .route('/:courseId/exercises/:exerciseId/questions', v1CourseExerciseQuestionsRouter)
   .route('/:courseId/exercises/:exerciseId/sections', v1CourseExerciseSectionsRouter)
+  .route('/:courseId/exercises/:exerciseId', v1CourseExerciseOriginalityRouter)
   .route('/:courseId/exercises', v1CourseExercisesRouter)
+  .route('/:courseId/submissions/:submissionId/originality', v1CourseSubmissionOriginalityRouter)
   .route('/:courseId/submissions', v1CourseSubmissionsRouter)
   .route('/:courseId/marks', v1CourseMarksRouter)
   .route('/:courseId/template', v1CourseSaveTemplateRouter);

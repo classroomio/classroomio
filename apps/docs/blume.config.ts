@@ -29,7 +29,8 @@ const API_SECTIONS: Array<{ label: string; tags: TagPlacement[] }> = [
       { tag: 'Organization Landing Page', label: 'Landing Page' },
       { tag: 'Tags' },
       { tag: 'Organization Domain', label: 'Domain' },
-      { tag: 'Organization Customization', label: 'Customization' }
+      { tag: 'Organization Customization', label: 'Customization' },
+      { tag: 'Organization Originality', label: 'Originality' }
     ]
   },
   {
@@ -61,6 +62,7 @@ const API_SECTIONS: Array<{ label: string; tags: TagPlacement[] }> = [
       { tag: 'Exercise Sections', label: 'Exercise Sections' },
       { tag: 'Exercise Templates', label: 'Templates' },
       { tag: 'Course Submissions', label: 'Submissions' },
+      { tag: 'Course Originality', label: 'Originality' },
       { tag: 'Course Certificates', label: 'Certificates' },
       { tag: 'Course Templates', label: 'Course Templates' }
     ]
@@ -362,7 +364,8 @@ export default defineConfig({
               '/api/question-types',
               '/api/block-types',
               '/api/analytics',
-              '/api/scorm'
+              '/api/scorm',
+              '/api/originality'
             ]
           },
           { label: 'Reference', display: 'flat', items: [API_REFERENCE_ROUTE] },

@@ -32,6 +32,9 @@ import type {
   TPublicApiGradeCourseSubmission,
   TPublicApiUpdateCourseExercise,
   TPublicApiUpdateCourseSubmission,
+  TPublicApiReviewSubmissionOriginality,
+  TPublicApiUpdateExerciseOriginalitySettings,
+  TPublicApiUpdateOriginalitySettings,
   TPublicApiAddCohortMembers,
   TPublicApiAddCourseMember,
   TPublicApiAddCourseToCohort,
@@ -454,6 +457,71 @@ export class ClassroomIoApiClient {
 
   async deleteCourseSubmission(courseId: string, submissionId: string) {
     return this.request(`/public-api/v1/courses/${courseId}/submissions/${submissionId}`, { method: 'DELETE' });
+  }
+
+  async getSubmissionOriginality(courseId: string, submissionId: string) {
+    return this.request(`/public-api/v1/courses/${courseId}/submissions/${submissionId}/originality`, {
+      method: 'GET'
+    });
+  }
+
+  async getSubmissionOriginalitySource(courseId: string, submissionId: string, matchId: string) {
+    return this.request(
+      `/public-api/v1/courses/${courseId}/submissions/${submissionId}/originality/sources/${matchId}`,
+      { method: 'GET' }
+    );
+  }
+
+  async recheckSubmissionOriginality(courseId: string, submissionId: string) {
+    return this.request(`/public-api/v1/courses/${courseId}/submissions/${submissionId}/originality/checks`, {
+      method: 'POST'
+    });
+  }
+
+  async reviewSubmissionOriginality(
+    courseId: string,
+    submissionId: string,
+    payload: TPublicApiReviewSubmissionOriginality
+  ) {
+    return this.request(`/public-api/v1/courses/${courseId}/submissions/${submissionId}/originality`, {
+      method: 'PATCH',
+      body: payload
+    });
+  }
+
+  async getExerciseOriginalityOverview(courseId: string, exerciseId: string) {
+    return this.request(`/public-api/v1/courses/${courseId}/exercises/${exerciseId}/originality`, { method: 'GET' });
+  }
+
+  async recheckExerciseOriginality(courseId: string, exerciseId: string) {
+    return this.request(`/public-api/v1/courses/${courseId}/exercises/${exerciseId}/originality/checks`, {
+      method: 'POST'
+    });
+  }
+
+  async getExerciseOriginalitySettings(courseId: string, exerciseId: string) {
+    return this.request(`/public-api/v1/courses/${courseId}/exercises/${exerciseId}/originality-settings`, {
+      method: 'GET'
+    });
+  }
+
+  async updateExerciseOriginalitySettings(
+    courseId: string,
+    exerciseId: string,
+    payload: TPublicApiUpdateExerciseOriginalitySettings
+  ) {
+    return this.request(`/public-api/v1/courses/${courseId}/exercises/${exerciseId}/originality-settings`, {
+      method: 'PATCH',
+      body: payload
+    });
+  }
+
+  async getOriginalitySettings() {
+    return this.request('/public-api/v1/organization/originality-settings', { method: 'GET' });
+  }
+
+  async updateOriginalitySettings(payload: TPublicApiUpdateOriginalitySettings) {
+    return this.request('/public-api/v1/organization/originality-settings', { method: 'PATCH', body: payload });
   }
 
   async getCourseMarks(courseId: string, query: Partial<TPublicApiCourseMarksQuery> = {}) {

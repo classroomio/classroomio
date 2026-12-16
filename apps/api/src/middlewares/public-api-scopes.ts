@@ -26,6 +26,8 @@ const COURSE_CLONE_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/clone\/?$/;
 const COURSE_STRUCTURE_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/structure\/?$/;
 const COURSE_PUBLISH_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/(?:publish|unpublish|convert-to-standard)\/?$/;
 const COURSE_RELATED_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/related\/?$/;
+const COURSE_EXERCISE_ORIGINALITY_PATH =
+  /^(?:\/public-api\/v1)?\/courses\/[^/]+\/exercises\/[^/]+\/originality(?:\/|$)/;
 const COURSE_EXERCISE_PATH = /^(?:\/public-api\/v1)?\/(?:courses\/[^/]+\/exercises|exercise-templates)(?:\/|$)/;
 const COURSE_SUBMISSION_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/(?:submissions|marks)(?:\/|$)/;
 const COURSE_TEMPLATE_PATH = /^(?:\/public-api\/v1)?(?:\/course-templates|\/courses\/[^/]+\/template)(?:\/|$)/;
@@ -142,6 +144,12 @@ export function getPublicApiRouteScope(method: string, path: string): TOrganizat
     if (isRead) return MEDIA_THUMBNAILS_PATH.test(path) ? 'media:write' : null;
 
     return 'media:write';
+  }
+
+  // An exercise's Originality overview and rechecks expose and act on its submissions, so they take the submission
+  // scopes; this rule must run before the exercise rule, which would otherwise claim the path.
+  if (COURSE_EXERCISE_ORIGINALITY_PATH.test(path)) {
+    return isRead ? 'course:submission:read' : 'course:submission:write';
   }
 
   if (COURSE_EXERCISE_PATH.test(path)) {

@@ -10,6 +10,7 @@ import {
   isOrgAdminByCohortId
 } from '@cio/db/queries/cohort';
 import {
+  canAccessCourseSubmissions,
   getGroupMemberIdByCourseAndProfile,
   isCourseTeamMemberOrOrgAdmin,
   isUserCourseMemberOrOrgAdmin
@@ -307,6 +308,23 @@ export async function assertCourseTeamMemberOrOrgAdmin(courseId: string, actorId
   if (!isAllowed) {
     throw new AppError(
       'Automation actor must be a course tutor/admin or an organization admin',
+      ErrorCodes.FORBIDDEN,
+      403
+    );
+  }
+}
+
+/**
+ * Mirrors `courseGraderMiddleware` for the key's creator: the actor must be a course tutor/admin, an org admin, or an
+ * org tutor mentoring a cohort that includes the course. Throws 401 without an actor and 403 otherwise.
+ */
+export async function assertCourseGrader(courseId: string, actorId: string | null): Promise<void> {
+  assertAutomationActor(actorId);
+
+  const isAllowed = await canAccessCourseSubmissions(courseId, actorId);
+  if (!isAllowed) {
+    throw new AppError(
+      'Automation actor must be able to grade this course: a course tutor/admin, a cohort mentor or an organization admin',
       ErrorCodes.FORBIDDEN,
       403
     );

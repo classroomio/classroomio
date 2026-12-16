@@ -1,0 +1,82 @@
+---
+title: Originality
+description: Read similarity reports of exercise submissions, recheck and review them, and configure Originality through the API and MCP.
+last_reviewed: '2026-12-16'
+---
+
+Originality compares a student's written work with other submissions in your organization and reports how much of it matches. Everything an admin or tutor does with Originality in the dashboard has an endpoint and an MCP tool. Only the side-by-side viewer is UI-only: the report returns the text and offsets it draws from.
+
+Originality needs the Enterprise plan on cloud, or a self-hosted licence that includes it. Every write (settings, rechecks, reviews) returns `403` with `code` `UPGRADE_REQUIRED` without it. Reads keep working, so reports made before a downgrade stay readable.
+
+## What a report means
+
+A report measures **similarity, not misconduct**. Read the matched passages before drawing a conclusion.
+
+- `similarityPercent` is the share of the checked words that match other submissions, from `0` to `100`, after the exclusions you set. Quoted passages and a references section can be left out of the score, and so can text you give an exercise as `referenceText` (a template or prompt students are expected to reuse). The exercise's own title, description and question text are always left out.
+- Matches only come from submissions in your own organization: other submissions of the same exercise, and of copies of that exercise in other runs of the course. With `corpusScope: "org"`, every exercise in the organization is compared. Submissions are never compared across organizations.
+- A student's own earlier attempts never match their new one.
+- Flags count hidden characters, letters replaced with look-alikes from another alphabet, and unusual spacing. They are reported next to the score, never inside it.
+- The first student to submit has nothing to match yet. When a later submission matches theirs, their report is checked again, and the whole exercise is checked again after its due date.
+- Originality does not detect AI-written text.
+
+Essays, short answers and uploaded PDF, DOCX, ODT and plain-text (`.txt`, `.md`) files up to 20 MB are checked. Other question types and file formats are skipped, and so are answers too short to compare. A submission with nothing left to check is `skipped` with `no_text`.
+
+## Scopes and who can call
+
+| Endpoints | Scope | Key creator must be |
+| --- | --- | --- |
+| `GET` / `PATCH /organization/originality-settings` | `organization:read` / `organization:write` | an org admin |
+| `GET /courses/{courseId}/exercises/{exerciseId}/originality-settings` | `course:exercise:read` | a course grader |
+| `PATCH /courses/{courseId}/exercises/{exerciseId}/originality-settings` | `course:exercise:write` | a course tutor/admin or an org admin |
+| `/courses/{courseId}/submissions/{submissionId}/originality/**` | `course:submission:read` / `course:submission:write` | a course grader |
+| `/courses/{courseId}/exercises/{exerciseId}/originality/**` | `course:submission:read` / `course:submission:write` | a course grader |
+
+A course grader is a course tutor/admin, an org tutor mentoring a cohort that includes the course, or an org admin, as on the dashboard's submissions page. Default MCP keys and `public_api:*` keys have every scope above. The role is checked on every request. API and MCP keys also only work while their creator is an org admin, so in practice a key can reach every course in the organization; the grader rules match the dashboard's.
+
+## Turn it on
+
+1. `GET /organization/originality-settings`. `entitlement.entitled` says whether the plan includes Originality, and `entitlement.engineConfigured` whether checks can run on this instance.
+2. `PATCH /organization/originality-settings` with `{ "enabled": true }`. Omitted fields keep their values. The other settings are `defaultOn` (check exercises that have no setting of their own), `studentVisibility`, `corpusScope`, `indexSubmissions` (keep checked submissions so later ones are compared with them), `retentionMonths`, `minMatchWords`, `excludeQuotes` and `excludeBibliography`.
+3. Optionally, `PATCH /courses/{courseId}/exercises/{exerciseId}/originality-settings` to override `enabled`, `studentVisibility` or `indexSubmissions` for one exercise, or to set its `referenceText`. `null` removes the exercise's own value so the organization setting applies. The response's `effective` object shows what applies.
+
+New settings apply to checks that start after the change. Once Originality is on, each new submission of an enabled exercise is checked automatically.
+
+## Read results
+
+- `GET /courses/{courseId}/submissions` and `GET /courses/{courseId}/submissions/{submissionId}` include an `originality` summary on each submission (`status`, `similarityPercent`, `flagCount`, `reviewStatus`), or `null` when it was never checked.
+- `GET /courses/{courseId}/exercises/{exerciseId}/originality` lists every submission of an exercise with its score and review status, plus counts and a score distribution.
+- `GET /courses/{courseId}/submissions/{submissionId}/originality` returns the full report: the check, each checked text in `documents`, and every match with its passages in `spans`.
+
+A check's `status` is `queued`, `processing`, `completed`, `failed` (`errorCode` says why) or `skipped` (`skipReason` says why, for example `no_text` when nothing in the submission could be checked).
+
+Offsets in `spans`, `excludedSpans` and flag `positions` are UTF-16 code-unit indexes (JavaScript string indexes) into the `text` of the same document, `start` inclusive and `end` exclusive. `sourceStart` and `sourceEnd` index into the matched submission's text.
+
+### Matched submissions
+
+Each match names the submission it came from in `source`. `source.canView` is `true` when the key creator can grade that submission's course; otherwise `studentName` is `null`. `source` is `null` when the matched submission was deleted.
+
+`GET /courses/{courseId}/submissions/{submissionId}/originality/sources/{matchId}` returns the matched submission's text, student and the matched passages in it. It returns `403` with `code` `INTEGRITY_SOURCE_FORBIDDEN` unless the key creator can grade the matched submission's course too.
+
+## Recheck
+
+- `POST /courses/{courseId}/submissions/{submissionId}/originality/checks` queues a new check of one submission and answers `202`. It returns `409` with `INTEGRITY_CHECK_IN_PROGRESS` while a check of that submission is still queued or running.
+- `POST /courses/{courseId}/exercises/{exerciseId}/originality/checks` queues a check of every submission of the exercise, at most once every five minutes per exercise (`429` with `INTEGRITY_RECHECK_RATE_LIMITED`).
+
+Both return `409` with `INTEGRITY_DISABLED` while Originality is off for the organization, and `503` with `INTEGRITY_ENGINE_NOT_CONFIGURED` on an instance where checks are not set up. Checks finish in the background: poll the report, or subscribe to the [`course.submission.originality_completed`](/developers/webhooks#submissions) webhook, which carries the score and flag count but never the text.
+
+## Review
+
+`PATCH /courses/{courseId}/submissions/{submissionId}/originality` with `reviewStatus` (`unreviewed`, `no_concern`, `needs_follow_up` or `confirmed_concern`) and an optional private `reviewNote` records your conclusion as the key creator. Leaving `reviewNote` out clears it. A review never changes the grade. It returns `404` with `INTEGRITY_CHECK_NOT_FOUND` when the submission was never checked.
+
+## MCP tools
+
+| Tool | Endpoint |
+| --- | --- |
+| `get_originality_settings`, `update_originality_settings` | `GET` / `PATCH /organization/originality-settings` |
+| `get_exercise_originality_settings`, `update_exercise_originality_settings` | `GET` / `PATCH .../exercises/{exerciseId}/originality-settings` |
+| `get_submission_originality`, `review_submission_originality` | `GET` / `PATCH .../submissions/{submissionId}/originality` |
+| `get_submission_originality_source` | `GET .../originality/sources/{matchId}` |
+| `recheck_submission_originality` | `POST .../submissions/{submissionId}/originality/checks` |
+| `get_exercise_originality_overview`, `recheck_exercise_originality` | `GET .../exercises/{exerciseId}/originality`, `POST .../originality/checks` |
+
+`list_course_submissions` and `get_course_submission` return the `originality` summary too.
