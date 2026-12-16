@@ -1,8 +1,6 @@
 import './../bootstrap';
 
 import { QUEUE_NAMES, closeAllQueues, enqueueHlsEncode, getQueue } from '@cio/jobs';
-import { and, count, db, eq, gt } from '@cio/db/drizzle';
-import * as schema from '@cio/db/schema';
 
 import { log } from '../utils/logger';
 
@@ -18,51 +16,8 @@ import { log } from '../utils/logger';
  * assets must be removed first, or this script's "retry" silently reuses that
  * same dead job and never dispatches anything.
  *
- * There is no production-side cap on how many of these can run on Fly at
- * once (see classroomio/classroomio#1873), so this script enforces its own
- * ceiling locally: before dispatching each batch it polls how many assets in
- * the organization currently have `hls_status = 'converting'` and waits for
- * that to drop below MAX_CONCURRENT_HLS_ENCODES, using the same 30-minute
- * staleness window `claimAssetForHlsEncode` already uses so a crashed
- * machine can't wedge this script's wait loop forever.
- *
- * Requires a database connection string (DATABASE_URL, or the
- * PRIVATE_DATABASE_URL/PGBOUNCER_DATABASE_URL fallbacks) in addition to
- * REDIS_URL.
- *
  * Usage: node dist/scripts/backfill-hls-retry.js
  */
-
-const MAX_CONCURRENT_HLS_ENCODES = 3;
-const CAPACITY_POLL_INTERVAL_MS = 20_000;
-const HLS_STALE_AFTER_MINUTES = 30;
-
-async function countConvertingForOrg(organizationId: string): Promise<number> {
-  const staleCutoff = new Date(Date.now() - HLS_STALE_AFTER_MINUTES * 60_000).toISOString();
-
-  const [row] = await db
-    .select({ value: count() })
-    .from(schema.asset)
-    .where(
-      and(
-        eq(schema.asset.organizationId, organizationId),
-        eq(schema.asset.hlsStatus, 'converting'),
-        gt(schema.asset.updatedAt, staleCutoff)
-      )
-    );
-
-  return row?.value ?? 0;
-}
-
-async function waitForHlsCapacity(organizationId: string): Promise<void> {
-  for (;;) {
-    const converting = await countConvertingForOrg(organizationId);
-    if (converting < MAX_CONCURRENT_HLS_ENCODES) return;
-
-    log.info('hls-backfill-waiting-for-capacity', { converting, max: MAX_CONCURRENT_HLS_ENCODES });
-    await sleep(CAPACITY_POLL_INTERVAL_MS);
-  }
-}
 
 async function removeExistingHlsEncodeJob(assetId: string): Promise<void> {
   const bullJob = await getQueue(QUEUE_NAMES.mediaHls).getJob(`hls-encode-${assetId}`);
@@ -209,8 +164,6 @@ async function main(): Promise<void> {
   log.info('hls-backfill-start', { total: STUCK_ASSETS.length, batches: batches.length, batchSize: BATCH_SIZE });
 
   for (const [batchIndex, batch] of batches.entries()) {
-    await waitForHlsCapacity(ORGANIZATION_ID);
-
     const results = await Promise.allSettled(
       batch.map(async (asset) => {
         await removeExistingHlsEncodeJob(asset.assetId);
