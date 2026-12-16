@@ -27,6 +27,17 @@ export type UpgradePlanAction =
   | { kind: 'checkout'; productId: string }
   | { kind: 'change'; productId: string };
 
+export const UPGRADE_CONFIRMATION_POLL_MS = 3000;
+export const UPGRADE_CONFIRMATION_MAX_POLLS = 20;
+
+/**
+ * Whether the post-checkout confirmation refetches the account again. The purchased plan arrives by webhook, so the
+ * confirmation polls for about a minute instead of waiting for the next periodic account refresh.
+ */
+export function shouldPollUpgradeConfirmation(pollsDone: number): boolean {
+  return pollsDone < UPGRADE_CONFIRMATION_MAX_POLLS;
+}
+
 export function getPlanProductId(plan: UpgradePlanCard, interval: BillingInterval): string | null {
   const productId = interval === 'yearly' ? plan.CTA.PRODUCT_ID_YEARLY : plan.CTA.PRODUCT_ID;
 

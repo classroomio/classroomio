@@ -36,6 +36,8 @@
     COURSE_INVITE_OUTCOME_LABEL_KEYS,
     getCourseInviteOutcomeLabelKey,
     getFailedDeliveryEmails,
+    getImportOutcomeLabelKey,
+    hasAcceptedImportRow,
     type InviteOutcomeRow
   } from '$features/course/components/people/invite-utils';
   import { UpgradeBanner } from '$features/ui';
@@ -335,18 +337,24 @@
 
   async function inviteNewStudents(recipientCsv: string, sendEmail: boolean) {
     if (isLearningPath) {
+      inviteOutcomes = [];
       const response = await orgApi.importAudienceMembers({
         recipientCsv,
         pathIds: [resourceName],
         sendEmail
       });
 
-      if (!response) {
+      if (!response?.data) {
         return false;
       }
 
+      inviteOutcomes = response.data.rows.map((row) => ({
+        email: row.email,
+        labelKey: getImportOutcomeLabelKey(row)
+      }));
       onMembersChanged?.();
-      return true;
+
+      return hasAcceptedImportRow(response.data.rows);
     }
 
     inviteOutcomes = [];
