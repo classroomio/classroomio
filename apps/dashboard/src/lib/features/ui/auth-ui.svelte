@@ -78,9 +78,10 @@
     }
   }
 
-  const authBackgroundUrl = $derived($currentOrg.customization.auth?.backgroundImage?.trim() ?? '');
-  const brandName = $derived(logoName ?? $currentOrg.name);
-  const brandAvatarUrl = $derived(logoName !== undefined ? logoUrl : $currentOrg.avatarUrl);
+  const org = $derived($currentOrg.id ? $currentOrg : (page.data.org ?? $currentOrg));
+  const authBackgroundUrl = $derived(org.customization.auth?.backgroundImage?.trim() ?? '');
+  const brandName = $derived(logoName ?? org.name);
+  const brandAvatarUrl = $derived(logoName !== undefined ? logoUrl : org.avatarUrl);
   const showBlockFooter = $derived(page.data.isOrgSite === false);
 </script>
 
