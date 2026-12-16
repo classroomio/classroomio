@@ -100,7 +100,11 @@ vi.mock('@cio/db/queries/limits', async () => {
     listAccountOrgIdsFor: async (orgId: string) => [orgId],
     listActiveLimitGrants: async () => ({ addons: [], overrides: [] }),
     countAccountStudents: async (orgIds: string[], client: unknown) =>
-      organization.countActiveStudents(orgIds[0], client as never)
+      organization.countActiveStudents(orgIds[0], client as never),
+    countNewAccountStudents: async (orgIds: string[], candidates: unknown[], client: unknown) => ({
+      currentCount: await organization.countActiveStudents(orgIds[0], client as never),
+      newStudents: candidates.length
+    })
   };
 });
 
