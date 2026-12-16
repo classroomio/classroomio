@@ -4543,6 +4543,7 @@
           "students": "Lernende",
           "team_members": "Teammitglieder",
           "courses": "Kurse",
+          "templates": "Kursvorlagen",
           "organizations": "Organisationen",
           "storage": "Speicher"
         },
@@ -4571,10 +4572,10 @@
         "organization_lock": "Wenn das Konto auch mit Add-ons und gewährten Extras mehr Organisationen hat, als {plan} erlaubt, gibt eine tägliche Prüfung den neuesten zusätzlichen Organisationen ein Datum in 14 Tagen; eine Organisation, die bereits ein Datum hat, behält es. An diesem Datum verlieren ihre Lernenden den Zugriff; Admins und Tutoren behalten ihn. Bringen Sie das Konto mindestens einen Tag vor dem Datum wieder in das Kontingent, denn erst die nächste tägliche Prüfung hebt das Datum auf.",
         "features_off": "Funktionen, die {plan} nicht enthält, werden nach dem Planwechsel gesperrt, sodass Sie sie nicht aktivieren oder ihre Einstellungen ändern können.",
         "addons_note": "Die angezeigten Limits sind das, was {plan} enthält. Aktive Add-ons und gewährte Extras können sie erhöhen, aber gewährte Extras ohne Enddatum gelten nur in einem kostenpflichtigen Plan.",
-        "portal_note": "Kündigen Sie Ihr Abonnement im Abrechnungsportal, das sich in einem neuen Tab öffnet. Sie behalten {current}, bis die Kündigung wirksam wird; danach wechselt das Konto zu Free.",
-        "support_note": "Ihr Plan wurde manuell eingerichtet und hat daher kein Abrechnungsportal. Wenden Sie sich für eine Herabstufung an den ClassroomIO-Support.",
+        "portal_note": "Kündigen Sie Ihr Abonnement im Abrechnungsportal, das sich in einem neuen Tab öffnet. Sie behalten {current}, bis die Kündigung wirksam wird; danach wechselt das Konto zu Free. Jedes Add-on, etwa zusätzlicher Speicher oder eine zusätzliche Organisation, ist ein eigenes Abonnement: Kündigen Sie es ebenfalls im Portal, sonst wird es weiter abgerechnet.",
+        "portal_note_plan": "Nehmen Sie den Wechsel zu {plan} im Abrechnungsportal vor, das sich in einem neuen Tab öffnet. Sie behalten {current}, bis die Änderung wirksam wird. Jedes Add-on, etwa zusätzlicher Speicher oder eine zusätzliche Organisation, ist ein eigenes Abonnement und wird weiter abgerechnet, bis Sie es im Portal kündigen.",
+        "support_note": "Ihr Plan wird von ClassroomIO verwaltet und hat daher kein Abrechnungsportal. Schreiben Sie dem ClassroomIO-Support, um zu {plan} zu wechseln.",
         "cancel": "{current} behalten",
-        "confirm_change": "Zu {plan} wechseln",
         "confirm_portal": "Abrechnungsportal öffnen",
         "confirm_support": "Support kontaktieren"
       }

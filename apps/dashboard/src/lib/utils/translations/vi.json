@@ -4543,6 +4543,7 @@
           "students": "Học viên",
           "team_members": "Thành viên nhóm",
           "courses": "Khóa học",
+          "templates": "Mẫu khóa học",
           "organizations": "Tổ chức",
           "storage": "Dung lượng lưu trữ"
         },
@@ -4571,10 +4572,10 @@
         "organization_lock": "Nếu sau khi tính cả tiện ích bổ sung và phần bổ sung được cấp, tài khoản vẫn có nhiều tổ chức hơn mức {plan} cho phép, một lượt kiểm tra hằng ngày sẽ đặt cho các tổ chức bổ sung mới nhất một ngày sau 14 ngày; tổ chức đã có ngày thì giữ nguyên ngày đó. Vào ngày đó học viên của họ mất quyền truy cập; quản trị viên và gia sư vẫn giữ quyền truy cập. Hãy quay lại trong giới hạn ít nhất một ngày trước ngày đó, vì chính lượt kiểm tra hằng ngày tiếp theo mới xóa ngày này.",
         "features_off": "Các tính năng mà {plan} không bao gồm sẽ bị khóa ngay khi đổi gói, nên bạn không thể bật chúng hoặc thay đổi cài đặt của chúng.",
         "addons_note": "Giới hạn hiển thị là mức {plan} bao gồm. Các tiện ích bổ sung đang hoạt động và phần bổ sung được cấp có thể tăng thêm, nhưng phần bổ sung được cấp không có ngày kết thúc chỉ áp dụng với gói trả phí.",
-        "portal_note": "Hủy gói đăng ký trong cổng thanh toán, cổng này sẽ mở trong tab mới. Bạn vẫn giữ {current} cho đến khi việc hủy có hiệu lực, sau đó tài khoản chuyển sang gói Free.",
-        "support_note": "Gói của bạn được thiết lập thủ công nên không có cổng thanh toán. Hãy liên hệ bộ phận hỗ trợ ClassroomIO để hạ gói.",
+        "portal_note": "Hủy gói đăng ký của bạn trong cổng thanh toán, cổng này mở trong tab mới. Bạn vẫn dùng {current} cho đến khi việc hủy có hiệu lực, sau đó tài khoản chuyển sang Free. Mỗi tiện ích bổ sung, như dung lượng lưu trữ thêm hoặc tổ chức bổ sung, là một gói đăng ký riêng: hãy hủy cả nó trong cổng, nếu không nó vẫn tiếp tục bị tính phí.",
+        "portal_note_plan": "Thực hiện việc chuyển sang {plan} trong cổng thanh toán, cổng này mở trong tab mới. Bạn vẫn dùng {current} cho đến khi thay đổi có hiệu lực. Mỗi tiện ích bổ sung, như dung lượng lưu trữ thêm hoặc tổ chức bổ sung, là một gói đăng ký riêng và vẫn bị tính phí cho đến khi bạn hủy nó trong cổng.",
+        "support_note": "Gói của bạn do ClassroomIO quản lý nên không có cổng thanh toán. Hãy gửi email cho bộ phận hỗ trợ ClassroomIO để chuyển sang {plan}.",
         "cancel": "Giữ {current}",
-        "confirm_change": "Chuyển sang {plan}",
         "confirm_portal": "Mở cổng thanh toán",
         "confirm_support": "Liên hệ hỗ trợ"
       }

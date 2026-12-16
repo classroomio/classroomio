@@ -23,7 +23,7 @@ export type UpgradePlanAction =
   | { kind: 'contact'; link: string }
   | { kind: 'unavailable' }
   | { kind: 'admin_only' }
-  | { kind: 'downgrade_support' }
+  | { kind: 'downgrade' }
   | { kind: 'checkout'; productId: string }
   | { kind: 'change'; productId: string };
 
@@ -35,8 +35,9 @@ export function getPlanProductId(plan: UpgradePlanCard, interval: BillingInterva
 
 /**
  * What a plan card's button does for this org. Orgs that already pay through Polar change their subscription
- * instead of buying a second one; plans without a Polar product cannot be bought yet. A plan below one granted by hand
- * (no Polar subscription) is a downgrade support makes, never a checkout.
+ * instead of buying a second one; plans without a Polar product cannot be bought yet. A plan below the current one is
+ * a downgrade, made in the billing portal or by support, never a checkout or an in-app plan change. Free has its own
+ * downgrade path (`getDowngradePath`), so its card is never bought here.
  */
 export function getUpgradePlanAction(
   planName: string,
@@ -46,11 +47,11 @@ export function getUpgradePlanAction(
 ): UpgradePlanAction {
   if (planName === org.currentPlanName) return { kind: 'current' };
 
-  if (!org.hasPolarSubscription && isPlanDowngrade(org.currentPlanName, planName)) {
+  if (planName !== PLAN.BASIC && isPlanDowngrade(org.currentPlanName, planName)) {
     if (org.isSecondaryOrganization) return { kind: 'unavailable' };
     if (!org.isAdmin) return { kind: 'admin_only' };
 
-    return { kind: 'downgrade_support' };
+    return { kind: 'downgrade' };
   }
 
   const hasProduct = Boolean(plan.CTA.PRODUCT_ID || plan.CTA.PRODUCT_ID_YEARLY);

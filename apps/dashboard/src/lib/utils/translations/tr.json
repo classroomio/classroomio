@@ -1983,6 +1983,7 @@
           "students": "Öğrenciler",
           "team_members": "Ekip üyeleri",
           "courses": "Kurslar",
+          "templates": "Kurs şablonları",
           "organizations": "Organizasyonlar",
           "storage": "Depolama"
         },
@@ -2011,10 +2012,10 @@
         "organization_lock": "Eklentiler ve tanımlanan ek haklar sayıldıktan sonra da hesapta {plan} planının izin verdiğinden fazla organizasyon varsa, günlük bir kontrol en yeni ek organizasyonlara 14 gün sonrası için bir tarih verir; zaten tarihi olan bir organizasyon bu tarihi korur. O tarihte öğrencileri erişimini kaybeder; yöneticiler ve eğitmenler erişimini korur. Tarihi kaldıran bir sonraki günlük kontrol olduğundan, tarihten en az bir gün önce sınırın içine dönün.",
         "features_off": "{plan} planının içermediği özellikler plan değiştiğinde kilitlenir; bunları açamaz veya ayarlarını değiştiremezsiniz.",
         "addons_note": "Gösterilen sınırlar {plan} planına dahil olanlardır. Etkin eklentiler ve tanımlanan ek haklar bunları artırabilir, ancak bitiş tarihi olmayan ek haklar yalnızca ücretli bir planda geçerlidir.",
-        "portal_note": "Aboneliğinizi yeni sekmede açılan fatura portalından iptal edin. İptal geçerli olana kadar {current} planınız devam eder, ardından hesap Free'ye geçer.",
-        "support_note": "Planınız manuel olarak ayarlandığı için fatura portalı yok. Planınızı düşürmek için ClassroomIO destek ekibiyle iletişime geçin.",
+        "portal_note": "Aboneliğinizi yeni sekmede açılan faturalandırma portalında iptal edin. İptal geçerli olana kadar {current} planınız devam eder, ardından hesap Free planına geçer. Ek depolama veya ek kuruluş gibi her eklenti ayrı bir aboneliktir: Onu da portalda iptal edin, aksi halde faturalandırılmaya devam eder.",
+        "portal_note_plan": "{plan} planına geçişi yeni sekmede açılan faturalandırma portalında yapın. Değişiklik geçerli olana kadar {current} planınız devam eder. Ek depolama veya ek kuruluş gibi her eklenti ayrı bir aboneliktir ve portalda iptal edene kadar faturalandırılmaya devam eder.",
+        "support_note": "Planınız ClassroomIO tarafından yönetildiği için faturalandırma portalı yoktur. {plan} planına geçmek için ClassroomIO desteğine e-posta gönderin.",
         "cancel": "{current} planında kal",
-        "confirm_change": "{plan} planına geç",
         "confirm_portal": "Fatura portalını aç",
         "confirm_support": "Destekle iletişime geç"
       }

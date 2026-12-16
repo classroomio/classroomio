@@ -8,7 +8,14 @@ import {
   type PlanFeature
 } from '@cio/utils/plans';
 
-export const DOWNGRADE_LIMIT_RESOURCES = ['students', 'teamMembers', 'courses', 'academies', 'storageBytes'] as const;
+export const DOWNGRADE_LIMIT_RESOURCES = [
+  'students',
+  'teamMembers',
+  'courses',
+  'templates',
+  'academies',
+  'storageBytes'
+] as const;
 
 export type DowngradeLimitResource = (typeof DOWNGRADE_LIMIT_RESOURCES)[number];
 
@@ -56,15 +63,15 @@ export type PlanDowngradeImpact = {
   locksOrganizations: boolean;
 };
 
-export type FreeDowngradeContext = {
+export type DowngradeContext = {
   currentPlanName: string | null | undefined;
   provider: string | null | undefined;
-  subscriptionId: string | null | undefined;
+  customerId: string | null | undefined;
   isAdmin: boolean;
   isSecondaryOrganization: boolean;
 };
 
-export type FreeDowngradePath = 'none' | 'portal' | 'contact_support';
+export type DowngradePath = 'none' | 'portal' | 'contact_support';
 
 export const SUPPORT_EMAIL_LINK = 'mailto:help@classroomio.com';
 
@@ -114,14 +121,22 @@ export function getPlanDowngradeImpact(
 }
 
 /**
- * How an admin of a paid primary organization moves to Free: a Polar subscription is cancelled in the Polar billing
- * portal, and any other paid plan was granted by hand, so support makes the change. `none` means there is nothing to
- * offer: the org is already on Free, or the viewer cannot manage billing here.
+ * Whether the org has a Polar customer the billing portal can sign in as: the plan's own subscription, or an add-on
+ * bought on a plan granted by hand. A Lemon Squeezy plan's customer belongs to another provider.
  */
-export function getFreeDowngradePath(context: FreeDowngradeContext): FreeDowngradePath {
+export function hasPolarBillingCustomer(context: Pick<DowngradeContext, 'provider' | 'customerId'>): boolean {
+  return Boolean(context.customerId) && context.provider !== 'lmz';
+}
+
+/**
+ * How an admin of a paid primary organization moves to a lower plan or to Free: always through the Polar billing
+ * portal when the org has a Polar customer, even on a plan granted by hand. Only an org with no Polar customer at all
+ * is managed by ClassroomIO, so support makes the change. `none` means there is nothing to offer: the org is already
+ * on Free, or the viewer cannot manage billing here.
+ */
+export function getDowngradePath(context: DowngradeContext): DowngradePath {
   if (!context.isAdmin || context.isSecondaryOrganization) return 'none';
   if (!context.currentPlanName || context.currentPlanName === PLAN.BASIC) return 'none';
-  if (context.provider === 'polar' && context.subscriptionId) return 'portal';
 
-  return 'contact_support';
+  return hasPolarBillingCustomer(context) ? 'portal' : 'contact_support';
 }

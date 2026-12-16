@@ -19,7 +19,7 @@
   import { buildPolarPortalUrl } from '$features/settings/utils/billing-portal-utils';
   import PlanDowngradeDialog from './plan-downgrade-dialog.svelte';
   import { FREE_PLAN_KEY, getFreePlanCard } from './utils/plan-cards-utils';
-  import { getFreeDowngradePath, isPlanDowngrade } from './utils/plan-downgrade-utils';
+  import { getDowngradePath } from './utils/plan-downgrade-utils';
   import {
     getUpgradePlanAction,
     needsEarlyAdopterSwitchConfirmation,
@@ -30,10 +30,10 @@
 
   type PendingSwitch = { planName: CloudPlanName; action: UpgradePlanAction };
 
-  type PendingDowngrade =
-    | { confirmKind: 'change'; planName: CloudPlanName; action: UpgradePlanAction }
-    | { confirmKind: 'portal'; planName: typeof FREE_PLAN_KEY }
-    | { confirmKind: 'contact_support'; planName: typeof FREE_PLAN_KEY | CloudPlanName };
+  type PendingDowngrade = {
+    confirmKind: 'portal' | 'contact_support';
+    planName: typeof FREE_PLAN_KEY | CloudPlanName;
+  };
 
   interface Props {
     showFree?: boolean;
@@ -82,11 +82,11 @@
   });
   const pendingPlanLabel = $derived(pendingSwitch ? PLAN_NAMES[pendingSwitch.planName] : '');
   const freePlanAction = $derived(getUpgradePlanAction(FREE_PLAN_KEY, freePlanCard, billingInterval, orgContext));
-  const freeDowngradePath = $derived(
-    getFreeDowngradePath({
+  const downgradePath = $derived(
+    getDowngradePath({
       currentPlanName,
       provider: $currentOrgPlan?.provider,
-      subscriptionId: $currentOrgPlan?.subscriptionId,
+      customerId: $currentOrgPlan?.customerId,
       isAdmin: orgContext.isAdmin,
       isSecondaryOrganization: orgContext.isSecondaryOrganization
     })
@@ -107,7 +107,7 @@
       case 'admin_only':
         return $t('pricing.modal.cta.admin_only');
       case 'change':
-      case 'downgrade_support':
+      case 'downgrade':
         return $t('pricing.modal.cta.switch', { plan: PLAN_NAMES[planName] });
       case 'checkout':
         return $t('pricing.modal.cta.upgrade');
@@ -116,7 +116,7 @@
 
   function getFreeCtaLabel() {
     if (freePlanAction.kind === 'current') return $t('pricing.modal.cta.current');
-    if (freeDowngradePath !== 'none') return $t('pricing.modal.downgrade.cta_free');
+    if (downgradePath !== 'none') return $t('pricing.modal.downgrade.cta_free');
 
     return $t('pricing.modal.cta.free');
   }
@@ -197,7 +197,7 @@
     if (!$profile.id || !$profile.email || !$currentOrg.memberId) return;
 
     if (planName === FREE_PLAN_KEY) {
-      if (freeDowngradePath !== 'none') pendingDowngrade = { confirmKind: freeDowngradePath, planName: FREE_PLAN_KEY };
+      if (downgradePath !== 'none') pendingDowngrade = { confirmKind: downgradePath, planName: FREE_PLAN_KEY };
 
       return;
     }
@@ -216,14 +216,8 @@
       return;
     }
 
-    if (action.kind === 'downgrade_support') {
-      pendingDowngrade = { confirmKind: 'contact_support', planName: cloudPlanName };
-
-      return;
-    }
-
-    if ((action.kind === 'change' || action.kind === 'checkout') && isPlanDowngrade(currentPlanName, cloudPlanName)) {
-      pendingDowngrade = { confirmKind: 'change', planName: cloudPlanName, action };
+    if (action.kind === 'downgrade') {
+      if (downgradePath !== 'none') pendingDowngrade = { confirmKind: downgradePath, planName: cloudPlanName };
 
       return;
     }
@@ -247,12 +241,6 @@
     const downgrade = pendingDowngrade;
 
     pendingDowngrade = null;
-
-    if (downgrade.confirmKind === 'change') {
-      proceedWithPlanAction(downgrade.planName, downgrade.action);
-
-      return;
-    }
 
     if (downgrade.confirmKind === 'portal') {
       window.open(buildPolarPortalUrl($currentOrg.id, window.location.origin), '_blank');
@@ -316,7 +304,7 @@
           {handleClick}
           ctaLabel={getFreeCtaLabel()}
           priceLabel={$t('pricing.modal.cta.free')}
-          isDisabled={freeDowngradePath === 'none'}
+          isDisabled={downgradePath === 'none'}
           className="w-full max-w-none!"
           perOrgLabel={$t('pricing.modal.per_org')}
           {priceSuffix}

@@ -2130,6 +2130,7 @@
           "students": "Learners",
           "team_members": "Team members",
           "courses": "Courses",
+          "templates": "Course templates",
           "organizations": "Organizations",
           "storage": "Storage"
         },
@@ -2158,10 +2159,10 @@
         "organization_lock": "If the account still has more organizations than {plan} allows once add-ons and granted extras are counted, a daily check gives the newest extra organizations a date 14 days out, and an organization that already has a date keeps it. On that date their learners lose access; admins and tutors keep it. Get back within the allowance at least a day before the date, because the next daily check is what clears it.",
         "features_off": "Features {plan} doesn't include are locked once the plan changes, so you can't turn them on or change their settings.",
         "addons_note": "Limits shown are what {plan} includes. Active add-ons and granted extras can add to them, but granted extras without an end date apply only on a paid plan.",
-        "portal_note": "Cancel your subscription in the billing portal, which opens in a new tab. You keep {current} until the cancellation takes effect, then the account moves to Free.",
-        "support_note": "Your plan was set up manually, so it has no billing portal. Contact ClassroomIO support to downgrade.",
+        "portal_note": "Cancel your subscription in the billing portal, which opens in a new tab. You keep {current} until the cancellation takes effect, then the account moves to Free. Each add-on, such as extra storage or an extra organization, is a separate subscription: cancel it in the portal too, or it keeps billing.",
+        "portal_note_plan": "Make the change to {plan} in the billing portal, which opens in a new tab. You keep {current} until the change takes effect. Each add-on, such as extra storage or an extra organization, is a separate subscription and keeps billing until you cancel it in the portal.",
+        "support_note": "Your plan is managed by ClassroomIO, so it has no billing portal. Email ClassroomIO support to move to {plan}.",
         "cancel": "Keep {current}",
-        "confirm_change": "Switch to {plan}",
         "confirm_portal": "Open billing portal",
         "confirm_support": "Contact support"
       }
