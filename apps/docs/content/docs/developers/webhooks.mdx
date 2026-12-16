@@ -685,7 +685,7 @@ A submission status or grading state changes, for example when it is graded.
 
 #### `course.submission.originality_completed`
 
-An Originality check of a submission finishes. Sent only for organizations on the Enterprise plan (self-hosted instances also need a license that includes Originality) with Originality turned on, after every check of a submission: the automatic check, a teacher's recheck, the recheck after the due date, and the recheck when a later submission matches it.
+An Originality check of a submission finishes. Sent only for organizations on the Enterprise plan (self-hosted instances also need a license that includes Originality) with Originality turned on for the organization. It is sent after every check of a submission: the automatic check, the recheck after the due date and the recheck when a later submission matches it (these three run only while Originality is on for the exercise), and a teacher's recheck.
 
 ```json
 {

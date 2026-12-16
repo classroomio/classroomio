@@ -1,6 +1,6 @@
 import * as schema from '@db/schema';
 
-import { and, eq, inArray, lt, notInArray, sql } from '@db/drizzle';
+import { and, asc, eq, inArray, lt, notInArray, sql } from '@db/drizzle';
 import { db, type DbOrTxClient } from '@db/drizzle';
 import type { TIntegrityDocument, TNewIntegrityDocument } from '@db/types';
 
@@ -83,23 +83,6 @@ export async function listIntegrityDocumentsBySubmission(
   } catch (error) {
     console.error('listIntegrityDocumentsBySubmission error:', error);
     throw new Error('Failed to list integrity documents');
-  }
-}
-
-export async function listIntegrityDocumentIdsBySubmissions(
-  submissionIds: string[],
-  dbClient: DbOrTxClient = db
-): Promise<Array<{ id: string; orgId: string }>> {
-  if (submissionIds.length === 0) return [];
-
-  try {
-    return await dbClient
-      .select({ id: schema.integrityDocument.id, orgId: schema.integrityDocument.orgId })
-      .from(schema.integrityDocument)
-      .where(inArray(schema.integrityDocument.submissionId, submissionIds));
-  } catch (error) {
-    console.error('listIntegrityDocumentIdsBySubmissions error:', error);
-    throw new Error('Failed to list integrity document ids');
   }
 }
 
@@ -221,5 +204,38 @@ export async function deleteIntegrityDocuments(
   } catch (error) {
     console.error('deleteIntegrityDocuments error:', error);
     throw new Error('Failed to delete integrity documents');
+  }
+}
+
+/**
+ * Documents deleted here whose engine copies still need removing, oldest first. A database trigger records
+ * every deleted document, whatever deleted it (a submission, exercise, question or course delete, retention).
+ */
+export async function listPendingIntegrityEngineRemovals(
+  limit: number,
+  dbClient: DbOrTxClient = db
+): Promise<Array<{ documentId: string; orgId: string }>> {
+  try {
+    return await dbClient
+      .select({ documentId: schema.integrityEngineRemoval.documentId, orgId: schema.integrityEngineRemoval.orgId })
+      .from(schema.integrityEngineRemoval)
+      .orderBy(asc(schema.integrityEngineRemoval.createdAt))
+      .limit(limit);
+  } catch (error) {
+    console.error('listPendingIntegrityEngineRemovals error:', error);
+    throw new Error('Failed to list pending integrity engine removals');
+  }
+}
+
+export async function clearIntegrityEngineRemovals(documentIds: string[], dbClient: DbOrTxClient = db): Promise<void> {
+  if (documentIds.length === 0) return;
+
+  try {
+    await dbClient
+      .delete(schema.integrityEngineRemoval)
+      .where(inArray(schema.integrityEngineRemoval.documentId, documentIds));
+  } catch (error) {
+    console.error('clearIntegrityEngineRemovals error:', error);
+    throw new Error('Failed to clear integrity engine removals');
   }
 }

@@ -1,6 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
 
-import { enqueueIntegrityEngineDocumentDelete } from '@cio/jobs';
 import {
   deleteIntegrityDocumentsExcept,
   getExerciseLineageRootId,
@@ -63,7 +62,7 @@ async function collectDocuments(context: TIntegritySubmissionContext, indexed: b
   for (const answer of context.answers) {
     if (documents.length >= INTEGRITY_ENGINE_MAX_DOCUMENTS) break;
 
-    const extracted = await extractIntegrityAnswerText(answer.answerData);
+    const extracted = await extractIntegrityAnswerText(answer.answerData, context.orgId);
     if (!extracted) continue;
 
     const text = extracted.text.slice(0, INTEGRITY_ENGINE_MAX_TEXT_LENGTH);
@@ -139,15 +138,14 @@ export async function dispatchIntegrityCheck(
   ]);
   const orgPolicy = resolveIntegrityOrgPolicy(orgSettings);
   const exercisePolicy = resolveIntegrityExercisePolicy(orgPolicy, exerciseSettings);
+  if (check.trigger !== 'recheck' && !exercisePolicy.enabled) {
+    await markIntegrityCheckSkipped(check.id, 'disabled');
+    return { status: 'skipped', reason: 'disabled' };
+  }
 
   const documents = await collectDocuments(context, exercisePolicy.indexSubmissions);
-  const removedIds = await deleteIntegrityDocumentsExcept(
-    context.submissionId,
-    documents.map((document) => document.id)
-  );
-  if (removedIds.length > 0) {
-    await enqueueIntegrityEngineDocumentDelete({ organizationId: check.orgId, documentIds: removedIds });
-  }
+  const keptDocumentIds = documents.map((document) => document.id);
+  await deleteIntegrityDocumentsExcept(context.submissionId, keptDocumentIds);
 
   if (documents.length === 0) {
     await markIntegrityCheckSkipped(check.id, 'no_text');

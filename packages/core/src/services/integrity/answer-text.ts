@@ -3,6 +3,7 @@ import type { AnswerData } from '@cio/question-types';
 import { getStorageConfig } from '../../config/storage';
 import { extractDocxText, extractOdtText, extractPdfText } from '../../utils/document-text';
 import { getS3ObjectStream } from '../../utils/s3';
+import { readOrganizationIdFromFileKey } from '../../utils/upload';
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
@@ -124,23 +125,36 @@ export type TIntegrityAnswerText = { sourceKind: 'answer' | 'file'; text: string
 
 /**
  * Plain text of an answer that Originality can check: essays, short answers and PDF, DOCX, ODT or text
- * uploads. Returns null for other question types and unsupported files.
+ * uploads. Only reads uploads stored under the submission's organization. Returns null for other question
+ * types, unsupported files and files of another organization.
  */
-export async function extractIntegrityAnswerText(answerData: AnswerData | null): Promise<TIntegrityAnswerText | null> {
+export async function extractIntegrityAnswerText(
+  answerData: AnswerData | null,
+  organizationId: string
+): Promise<TIntegrityAnswerText | null> {
   if (!answerData) return null;
 
   if (answerData.type === 'TEXTAREA') {
-    return { sourceKind: 'answer', text: htmlToIntegrityText(answerData.text ?? '') };
+    const essayText = htmlToIntegrityText(answerData.text ?? '');
+
+    return { sourceKind: 'answer', text: essayText };
   }
 
   if (answerData.type === 'SHORT_ANSWER') {
-    return { sourceKind: 'answer', text: (answerData.text ?? '').trim() };
+    const shortText = (answerData.text ?? '').trim();
+
+    return { sourceKind: 'answer', text: shortText };
   }
 
   if (answerData.type === 'FILE_UPLOAD' && answerData.fileKey) {
-    const text = await extractFileText(answerData.fileKey, answerData.fileName ?? '', answerData.mimeType);
+    if (readOrganizationIdFromFileKey(answerData.fileKey) !== organizationId) return null;
 
-    return text === null ? null : { sourceKind: 'file', text: text.replace(/\r\n?/g, '\n').trim() };
+    const text = await extractFileText(answerData.fileKey, answerData.fileName ?? '', answerData.mimeType);
+    if (text === null) return null;
+
+    const normalizedText = text.replace(/\r\n?/g, '\n').trim();
+
+    return { sourceKind: 'file', text: normalizedText };
   }
 
   return null;

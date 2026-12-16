@@ -335,6 +335,7 @@ export async function deleteOrganization(sql: postgres.Sql, orgId: string) {
     await tx`DELETE FROM integrity_match WHERE org_id = ${orgId}`;
     await tx`DELETE FROM integrity_check WHERE org_id = ${orgId}`;
     await tx`DELETE FROM integrity_document WHERE org_id = ${orgId}`;
+    await tx`DELETE FROM integrity_engine_removal WHERE org_id = ${orgId}`;
     if (exerciseIds.length > 0) {
       await tx`DELETE FROM integrity_exercise_settings WHERE exercise_id IN ${tx(exerciseIds)}`;
     }

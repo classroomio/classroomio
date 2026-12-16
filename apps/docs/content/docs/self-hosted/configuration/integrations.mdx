@@ -55,7 +55,10 @@ These variables configure first-party OAuth clients, the role the Zapier client 
 Originality compares exercise submissions with other submissions in the same organization. It needs
 an Enterprise license that includes Originality and access to the Originality check service. Set
 these on both the **API** and **jobs** services: the API queues checks and receives results, and
-the jobs worker sends submissions for checking. Without `INTEGRITY_ENGINE_URL`, no checks run.
+the jobs worker sends submissions for checking, re-sends checks left waiting, and removes the copies of
+deleted submissions from the check service every 15 minutes. Without `INTEGRITY_ENGINE_URL`,
+`INTEGRITY_ENGINE_KEY` and `INTEGRITY_CALLBACK_SECRET`, no checks run and deleted submissions are not
+removed from the check service until they are set.
 
 | Variable | Description |
 |----------|-------------|

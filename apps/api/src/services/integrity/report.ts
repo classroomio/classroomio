@@ -217,6 +217,12 @@ export async function getExerciseOriginalityOverview(courseId: string, exerciseI
   );
   const averageSimilarity =
     scores.length === 0 ? null : Math.round((scores.reduce((sum, score) => sum + score, 0) / scores.length) * 10) / 10;
+  const flaggedCount = rows.filter((row) => countIntegrityFlags(row.flags) > 0).length;
+  const distribution = SIMILARITY_BUCKETS.map((bucket) => {
+    const bucketCount = scores.filter((score) => score >= bucket.min && score < bucket.max).length;
+
+    return { label: bucket.label, count: bucketCount };
+  });
 
   return {
     entitlement,
@@ -224,12 +230,9 @@ export async function getExerciseOriginalityOverview(courseId: string, exerciseI
     summary: {
       submissions: rows.length,
       checked: scores.length,
-      flagged: rows.filter((row) => countIntegrityFlags(row.flags) > 0).length,
+      flagged: flaggedCount,
       averageSimilarity,
-      distribution: SIMILARITY_BUCKETS.map((bucket) => ({
-        label: bucket.label,
-        count: scores.filter((score) => score >= bucket.min && score < bucket.max).length
-      }))
+      distribution
     },
     submissions: rows.map((row) => ({
       submissionId: row.submissionId,

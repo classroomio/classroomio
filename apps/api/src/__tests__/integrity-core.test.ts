@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { mintIntegrityJobToken, verifyIntegrityJobToken } from '@cio/core/services/integrity/engine-token';
 import { FakeIntegrityEngine } from '@cio/core/services/integrity/fake-engine';
-import { htmlToIntegrityText } from '@cio/core/services/integrity/answer-text';
+import { extractIntegrityAnswerText, htmlToIntegrityText } from '@cio/core/services/integrity/answer-text';
 import { DEFAULT_INTEGRITY_ORG_POLICY, resolveIntegrityExercisePolicy } from '@cio/core/services/integrity/policy';
 import { canUseIntegrity } from '@cio/utils/plans';
 import type { TIntegrityEngineCheckRequest } from '@cio/utils/validation/integrity';
@@ -109,6 +109,22 @@ describe('answer text extraction', () => {
     );
 
     expect(text).toBe('First & second\n> Quoted line\nLast one');
+  });
+
+  it('never reads an upload stored under another organization', async () => {
+    const ownOrgId = '11111111-1111-4111-8111-111111111111';
+    const otherOrgId = '22222222-2222-4222-8222-222222222222';
+    const extracted = await extractIntegrityAnswerText(
+      { type: 'FILE_UPLOAD', fileKey: `${otherOrgId}/abc-essay.pdf`, fileName: 'essay.pdf' },
+      ownOrgId
+    );
+    const unscoped = await extractIntegrityAnswerText(
+      { type: 'FILE_UPLOAD', fileKey: 'abc-essay.pdf', fileName: 'essay.pdf' },
+      ownOrgId
+    );
+
+    expect(extracted).toBeNull();
+    expect(unscoped).toBeNull();
   });
 });
 

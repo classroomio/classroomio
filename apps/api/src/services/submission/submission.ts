@@ -52,8 +52,6 @@ import { QUESTION_TYPE_ID_TO_KEY } from '@cio/question-types';
 import { getDashboardBaseUrl } from '@cio/core/config/dashboard-url';
 import { emitCourseWebhookEvent } from '@cio/core/services/webhook/emit';
 import { queueAutomaticIntegrityCheck } from '@cio/core/services/integrity/queue';
-import { enqueueIntegrityEngineDocumentDelete } from '@cio/jobs';
-import { listIntegrityDocumentIdsBySubmissions } from '@cio/db/queries/integrity';
 import { generateDocumentDownloadPresignedUrls, generateVideoDownloadPresignedUrls } from '@cio/core/utils/s3';
 import { syncComplianceProgressFromSubmission } from '@api/services/course/compliance';
 import { evaluateCourseCertification } from '@api/services/course/completion';
@@ -1222,25 +1220,6 @@ export async function updateSubmissionGradesBatch(
   }
 }
 
-async function listIntegrityDocumentsForEngineRemoval(submissionId: string) {
-  try {
-    return await listIntegrityDocumentIdsBySubmissions([submissionId]);
-  } catch (error) {
-    console.error('Failed to list originality documents of a deleted submission:', error);
-    return [];
-  }
-}
-
-function removeIntegrityDocumentsFromEngine(documents: Array<{ id: string; orgId: string }>) {
-  const organizationId = documents[0]?.orgId;
-  if (!organizationId) return;
-
-  void enqueueIntegrityEngineDocumentDelete({
-    organizationId,
-    documentIds: documents.map((document) => document.id)
-  }).catch((error) => console.error('Failed to queue originality document removal:', error));
-}
-
 /**
  * Deletes a submission
  * @param submissionId Submission ID
@@ -1256,13 +1235,10 @@ export async function deleteSubmissionService(submissionId: string, courseId: st
 
     assertSubmissionBelongsToCourse(submission, courseId);
 
-    const integrityDocuments = await listIntegrityDocumentsForEngineRemoval(submissionId);
     const deleted = await deleteSubmission(submissionId);
     if (!deleted) {
       throw new AppError('Failed to delete submission', ErrorCodes.INTERNAL_ERROR, 500);
     }
-
-    removeIntegrityDocumentsFromEngine(integrityDocuments);
 
     if (deleted.courseId && deleted.submittedBy) {
       syncLearningPathsAfterSubmissionChange(deleted.courseId, deleted.submittedBy);

@@ -21,7 +21,11 @@ import { buildEarlyAdopterClaimUrl, deriveEarlyAdopterClaimToken } from '@cio/co
 import { capAutoBlockVersionsPerLocale, pruneAutoBlockVersions } from '@cio/db/queries/block/version';
 import { purgeExpiredDeletedBlocks, pruneLessonRevisions } from '@cio/db/queries/block';
 import { runScormRetention } from '@cio/core/services/activity/retention';
-import { runIntegrityDueRecheck, runIntegrityRetention } from '@cio/core/services/integrity/maintenance';
+import {
+  runIntegrityDueRecheck,
+  runIntegrityEngineCleanup,
+  runIntegrityRetention
+} from '@cio/core/services/integrity/maintenance';
 import {
   JOB_NAMES,
   LEARNING_PATH_SYNC_RETRY_DELAY_MS,
@@ -273,8 +277,10 @@ const worker = new Worker(
 
     if (job.name === JOB_NAMES.maintenance.integrityDueRecheck) {
       const data = ZIntegrityDueRecheckPayload.parse(job.data ?? {});
-      const result = await runIntegrityDueRecheck(data);
-      if (result.exercises > 0 || result.staleChecks > 0) {
+      const recheck = await runIntegrityDueRecheck(data);
+      const cleanup = await runIntegrityEngineCleanup(INTEGRITY_ENGINE_CLEANUP_BATCH_SIZE);
+      const result = { ...recheck, ...cleanup };
+      if (result.exercises > 0 || result.requeuedChecks > 0 || result.staleChecks > 0 || result.removed > 0) {
         log.info('integrity-due-recheck-done', result);
       }
 
@@ -302,6 +308,7 @@ const worker = new Worker(
 const MEDIA_JOB_REAP_INTERVAL_MS = 5 * 60 * 1_000;
 const INSTANCE_TELEMETRY_INTERVAL_MS = 7 * 86_400_000;
 const INTEGRITY_DUE_RECHECK_INTERVAL_MS = 15 * 60 * 1_000;
+const INTEGRITY_ENGINE_CLEANUP_BATCH_SIZE = 2_000;
 const ANALYTICS_ROLLUP_CRON_PATTERN = '0 */2 * * *';
 // BullMQ requires a dedicated connection per Worker; give the Queue its own
 // so the scheduler upsert doesn't piggyback on the worker's blocking client.

@@ -5924,6 +5924,12 @@ export const integrityExerciseLineage = pgTable(
   ]
 );
 
+export const integrityEngineRemoval = pgTable('integrity_engine_removal', {
+  documentId: uuid('document_id').primaryKey().notNull(),
+  orgId: uuid('org_id').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+});
+
 export const integrityDocument = pgTable(
   'integrity_document',
   {

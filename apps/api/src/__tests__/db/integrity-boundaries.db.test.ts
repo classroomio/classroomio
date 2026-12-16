@@ -540,8 +540,54 @@ describe.skipIf(!shouldRun)('originality trust boundaries (database)', () => {
       expect(response.status).toBe(200);
       expect(check?.status).toBe('completed');
       expect(check?.similarityPercent).toBe(100);
+
+      const repeated = await call('POST', '/internal/integrity/checks/result', {
+        headers: { Authorization: `Bearer ${token}` },
+        body: callbackBody(otherEnterprise, runId, enterprise.documentId)
+      });
+
+      expect(repeated.status).toBe(200);
+      expect(repeated.json?.data).toEqual({ applied: false, reason: 'stale_run' });
     });
   });
+
+  describe('engine cleanup', () => {
+    it('records the engine copy of every document a cascade deletes', async () => {
+      const { db, schema } = await modules();
+      const { eq } = await import('drizzle-orm');
+      const { listPendingIntegrityEngineRemovals } = await import('@cio/db/queries/integrity');
+      const [exercise] = await db
+        .insert(schema.exercise)
+        .values({ title: 'Essay', order: 0, slug: `essay-removed-${suffix}`, courseId: enterprise.courseId })
+        .returning();
+      const [question] = await db
+        .insert(schema.question)
+        .values({ exerciseId: exercise.id, questionTypeId: 3, title: 'Write an essay', order: 0 })
+        .returning();
+      const [submission] = await db
+        .insert(schema.submission)
+        .values({ exerciseId: exercise.id, courseId: enterprise.courseId })
+        .returning();
+      const [document] = await db
+        .insert(schema.integrityDocument)
+        .values({
+          orgId: enterprise.orgId,
+          submissionId: submission.id,
+          questionId: question.id,
+          sourceKind: 'answer',
+          text: 'An essay whose exercise is deleted.',
+          wordCount: 6,
+          contentHash: 'hash'
+        })
+        .returning();
+
+      await db.delete(schema.exercise).where(eq(schema.exercise.id, exercise.id));
+      const pending = await listPendingIntegrityEngineRemovals(10_000);
+
+      expect(pending).toContainEqual({ documentId: document.id, orgId: enterprise.orgId });
+    });
+  });
+
   describe('exercise lineage', () => {
     it('keeps every clone of an assignment on the first run of it', async () => {
       const { db, schema } = await modules();

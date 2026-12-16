@@ -1,6 +1,6 @@
 import * as schema from '@db/schema';
 
-import { asc, eq, sql } from '@db/drizzle';
+import { and, asc, eq, gt, sql } from '@db/drizzle';
 import { db, type DbOrTxClient } from '@db/drizzle';
 import type { AnswerData } from '@cio/question-types';
 
@@ -172,17 +172,22 @@ export async function getIntegrityExerciseContext(
   }
 }
 
+/**
+ * One page of an exercise's submission ids in id order, starting after `afterId`.
+ */
 export async function listSubmissionIdsForExercise(
   exerciseId: string,
   limit: number,
+  afterId: string | null = null,
   dbClient: DbOrTxClient = db
 ): Promise<string[]> {
   try {
+    const afterCondition = afterId ? gt(schema.submission.id, afterId) : undefined;
     const rows = await dbClient
       .select({ id: schema.submission.id })
       .from(schema.submission)
-      .where(eq(schema.submission.exerciseId, exerciseId))
-      .orderBy(asc(schema.submission.createdAt))
+      .where(and(eq(schema.submission.exerciseId, exerciseId), afterCondition))
+      .orderBy(asc(schema.submission.id))
       .limit(limit);
 
     return rows.map((row) => row.id);

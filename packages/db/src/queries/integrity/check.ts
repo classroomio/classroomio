@@ -1,6 +1,6 @@
 import * as schema from '@db/schema';
 
-import { and, desc, eq, inArray, lt, ne } from '@db/drizzle';
+import { and, asc, desc, eq, inArray, lt, ne } from '@db/drizzle';
 import { db, type DbOrTxClient } from '@db/drizzle';
 import type { TIntegrityCheck, TNewIntegrityCheck, TNewIntegrityMatch } from '@db/types';
 
@@ -137,8 +137,8 @@ export type TIntegrityRunResult = Pick<
 >;
 
 /**
- * Stores the result of run `runId` and returns the updated check, or null when the check has since been
- * re-queued for a newer run (the result is stale and nothing is written).
+ * Stores the result of run `runId` once and returns the updated check. Returns null, writing nothing, when
+ * the check has since been re-queued for a newer run or this run's result was already stored.
  */
 export async function completeIntegrityCheckRun(
   checkId: string,
@@ -156,7 +156,8 @@ export async function completeIntegrityCheckRun(
         and(
           eq(schema.integrityCheck.id, checkId),
           eq(schema.integrityCheck.orgId, orgId),
-          eq(schema.integrityCheck.runId, runId)
+          eq(schema.integrityCheck.runId, runId),
+          eq(schema.integrityCheck.status, 'processing')
         )
       )
       .returning();
@@ -363,6 +364,28 @@ export async function failStaleIntegrityChecks(
   } catch (error) {
     console.error('failStaleIntegrityChecks error:', error);
     throw new Error('Failed to fail stale integrity checks');
+  }
+}
+
+/**
+ * Checks still `queued` since before `cutoffIso`, oldest first. A check whose dispatch job was never
+ * enqueued stays here until it is enqueued again.
+ */
+export async function listStaleQueuedIntegrityChecks(
+  cutoffIso: string,
+  limit: number,
+  dbClient: DbOrTxClient = db
+): Promise<Array<{ id: string; orgId: string }>> {
+  try {
+    return await dbClient
+      .select({ id: schema.integrityCheck.id, orgId: schema.integrityCheck.orgId })
+      .from(schema.integrityCheck)
+      .where(and(eq(schema.integrityCheck.status, 'queued'), lt(schema.integrityCheck.queuedAt, cutoffIso)))
+      .orderBy(asc(schema.integrityCheck.queuedAt))
+      .limit(limit);
+  } catch (error) {
+    console.error('listStaleQueuedIntegrityChecks error:', error);
+    throw new Error('Failed to list stale queued integrity checks');
   }
 }
 

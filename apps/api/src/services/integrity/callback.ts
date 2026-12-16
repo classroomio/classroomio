@@ -17,7 +17,7 @@ import type {
 } from '@cio/utils/validation/integrity';
 import { enqueueIntegrityEngineDocumentDelete } from '@cio/jobs';
 import { emitCourseWebhookEvent } from '@cio/core/services/webhook/emit';
-import { queueSubmissionIntegrityCheck } from '@cio/core/services/integrity/queue';
+import { isAutomaticIntegrityCheckOn, queueSubmissionIntegrityCheck } from '@cio/core/services/integrity/queue';
 
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { buildSubmissionWebhookData } from '@api/services/submission/submission';
@@ -30,10 +30,14 @@ function sumFlags(documents: TIntegrityDocumentResult[]): TIntegrityFlags {
   const total = (pick: (flags: TIntegrityFlags) => { count: number }) =>
     documents.reduce((sum, document) => sum + pick(document.flags).count, 0);
 
+  const hiddenCharacterCount = total((flags) => flags.hiddenCharacters);
+  const homoglyphCount = total((flags) => flags.homoglyphs);
+  const spacingCount = total((flags) => flags.spacing);
+
   return {
-    hiddenCharacters: { count: total((flags) => flags.hiddenCharacters), positions: [] },
-    homoglyphs: { count: total((flags) => flags.homoglyphs), positions: [] },
-    spacing: { count: total((flags) => flags.spacing), positions: [] }
+    hiddenCharacters: { count: hiddenCharacterCount, positions: [] },
+    homoglyphs: { count: homoglyphCount, positions: [] },
+    spacing: { count: spacingCount, positions: [] }
   };
 }
 
@@ -53,21 +57,30 @@ async function emitOriginalityCompleted(check: TIntegrityCheck): Promise<void> {
 
   const base = await buildSubmissionWebhookData({ ...submission, courseId: submission.courseId });
   const originalityStatus = check.status === 'completed' ? 'completed' : 'failed';
+  const similarityPercent = originalityStatus === 'completed' ? check.similarityPercent : null;
+  const flagCount = countIntegrityFlags(check.flags);
 
   await emitCourseWebhookEvent(submission.courseId, 'course.submission.originality_completed', {
     ...base,
     checkId: check.id,
     originalityStatus,
-    similarityPercent: originalityStatus === 'completed' ? check.similarityPercent : null,
-    flagCount: countIntegrityFlags(check.flags),
+    similarityPercent,
+    flagCount,
     trigger: check.trigger as 'submission' | 'recheck' | 'due_date' | 'peer_update'
   });
 }
 
 async function queuePeerUpdates(check: TIntegrityCheck, sourceDocumentIds: string[]): Promise<void> {
   const peers = await listCompletedChecksOwningDocuments(check.orgId, sourceDocumentIds, check.id);
+  const isOnByExerciseId = new Map<string, boolean>();
 
   for (const peer of peers.slice(0, MAX_PEER_UPDATES)) {
+    if (!isOnByExerciseId.has(peer.exerciseId)) {
+      const isOn = await isAutomaticIntegrityCheckOn(peer.orgId, peer.exerciseId);
+      isOnByExerciseId.set(peer.exerciseId, isOn);
+    }
+    if (!isOnByExerciseId.get(peer.exerciseId)) continue;
+
     await queueSubmissionIntegrityCheck(
       { orgId: peer.orgId, courseId: peer.courseId, exerciseId: peer.exerciseId, submissionId: peer.submissionId },
       'peer_update'

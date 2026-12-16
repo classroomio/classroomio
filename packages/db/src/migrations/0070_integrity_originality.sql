@@ -119,4 +119,18 @@ CREATE INDEX IF NOT EXISTS "idx_integrity_document_org_created" ON "integrity_do
 CREATE INDEX IF NOT EXISTS "idx_integrity_check_exercise_id" ON "integrity_check" USING btree ("exercise_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "idx_integrity_check_org_status" ON "integrity_check" USING btree ("org_id","status");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "idx_integrity_match_check_id" ON "integrity_match" USING btree ("check_id");--> statement-breakpoint
-CREATE INDEX IF NOT EXISTS "idx_integrity_match_source_document_id" ON "integrity_match" USING btree ("source_document_id");
+CREATE INDEX IF NOT EXISTS "idx_integrity_match_source_document_id" ON "integrity_match" USING btree ("source_document_id");--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "integrity_engine_removal" (
+	"document_id" uuid PRIMARY KEY NOT NULL,
+	"org_id" uuid NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE OR REPLACE FUNCTION "integrity_document_record_engine_removal"() RETURNS trigger AS $$
+BEGIN
+  INSERT INTO "integrity_engine_removal" ("document_id", "org_id") VALUES (OLD."id", OLD."org_id") ON CONFLICT DO NOTHING;
+  RETURN OLD;
+END;
+$$ LANGUAGE plpgsql;
+--> statement-breakpoint
+CREATE TRIGGER "integrity_document_record_engine_removal" AFTER DELETE ON "integrity_document" FOR EACH ROW EXECUTE FUNCTION "integrity_document_record_engine_removal"();
