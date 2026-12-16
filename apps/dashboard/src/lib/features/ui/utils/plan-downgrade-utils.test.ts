@@ -84,13 +84,13 @@ describe('getDowngradePath', () => {
     );
   });
 
-  it('sends a plan granted by hand to support even when the org bought an add-on', () => {
+  it('sends a plan granted by hand to the billing portal when the org bought an add-on', () => {
     expect(getDowngradePath({ ...admin, currentPlanName: PLAN.GROWTH, provider: null, customerId: 'cus_2' })).toBe(
-      'contact_support'
+      'portal'
     );
     expect(
       getDowngradePath({ ...admin, currentPlanName: PLAN.ENTERPRISE, provider: 'manual', customerId: 'cus_3' })
-    ).toBe('contact_support');
+    ).toBe('portal');
   });
 
   it('sends an org with no Polar customer to support', () => {
