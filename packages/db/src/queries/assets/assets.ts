@@ -642,6 +642,35 @@ export async function claimAssetForHlsEncode(
 }
 
 /**
+ * Counts this organization's assets currently claimed for HLS encoding
+ * (`hls_status = 'converting'`), using the same 30-minute staleness window
+ * `claimAssetForHlsEncode` already uses so a crashed encoder machine can't
+ * wedge the organization's slot open forever. Used by the `media-hls`
+ * dispatcher to cap concurrent Fly machines per organization.
+ */
+export async function countConvertingHlsEncodesForOrg(orgId: string, dbClient: DbOrTxClient = db): Promise<number> {
+  try {
+    const [row] = await dbClient
+      .select({ value: count() })
+      .from(schema.asset)
+      .where(
+        and(
+          eq(schema.asset.organizationId, orgId),
+          eq(schema.asset.hlsStatus, 'converting'),
+          sql`${schema.asset.updatedAt} >= now() - interval '30 minutes'`
+        )
+      );
+
+    return row?.value ?? 0;
+  } catch (error) {
+    console.error('countConvertingHlsEncodesForOrg error:', error);
+    throw new Error(
+      `Failed to count converting HLS encodes for organization: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/**
  * Refresh a converting asset's `updatedAt` so a long encode is not reclaimed by
  * the stale-claim window, without being able to move a finished or failed asset
  * back to `converting`. Returns false when the job's attempt no longer owns the asset.

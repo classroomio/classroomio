@@ -204,3 +204,41 @@ export async function enqueueHlsEncode(input: {
 
   return job.id ?? '';
 }
+
+/**
+ * Per-organization cap on concurrent Fly HLS-encode machines — the one step
+ * in the media pipeline that spins up a billed Fly machine per job, so it's
+ * the only one with an org-wide cap (see classroomio/classroomio#1873).
+ * Raise this per-plan once there's a reason to let some organizations run
+ * more than one concurrent encode.
+ */
+export const MAX_CONCURRENT_HLS_ENCODES_PER_ORG = 1;
+
+/** Fixed poll interval while only waiting for the organization's HLS-encode slot to free up. */
+export const HLS_ENCODE_CAPACITY_RETRY_DELAY_MS = 30_000;
+
+/**
+ * Upper bound on capacity-wait retries, tracked separately from the queue's
+ * genuine-failure `attempts` budget so a deep queue of legitimate
+ * same-organization encodes can't exhaust it just by waiting its turn.
+ * Comfortably longer than the HLS reaper's own worst case (5-minute sweep
+ * interval + 30-minute staleness cutoff) for freeing a stuck slot, so a wait
+ * this long only happens from real, serialized encodes ahead of it.
+ */
+export const HLS_ENCODE_MAX_CAPACITY_RETRIES = 240;
+
+/**
+ * Decides, from "is the organization already at its HLS-encode cap", whether
+ * to wait for the slot to free up instead of dispatching now. Pure so the
+ * capacity-wait-budget logic can be tested without a BullMQ `Job`/`Worker`;
+ * the caller performs the actual
+ * `job.updateData`/`job.moveToDelayed`/`DelayedError` side effects.
+ */
+export function decideHlsEncodeCapacityRetry(
+  atCapacity: boolean,
+  capacityRetries: number
+): { shouldRetry: boolean; nextCapacityRetries: number } {
+  const shouldRetry = atCapacity && capacityRetries < HLS_ENCODE_MAX_CAPACITY_RETRIES;
+
+  return { shouldRetry, nextCapacityRetries: capacityRetries + 1 };
+}

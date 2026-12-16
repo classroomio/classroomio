@@ -1,14 +1,22 @@
 import './../bootstrap';
 
-import { Worker } from 'bullmq';
+import { DelayedError, Worker } from 'bullmq';
 
 import {
   claimAssetForHlsEncode,
+  countConvertingHlsEncodesForOrg,
   recordDeadLetterJob,
   releaseConvertingClaim,
   setAssetHlsStatus
 } from '@cio/db/queries';
-import { JOB_NAMES, QUEUE_NAMES, createRedisConnection } from '@cio/jobs';
+import {
+  decideHlsEncodeCapacityRetry,
+  HLS_ENCODE_CAPACITY_RETRY_DELAY_MS,
+  JOB_NAMES,
+  MAX_CONCURRENT_HLS_ENCODES_PER_ORG,
+  QUEUE_NAMES,
+  createRedisConnection
+} from '@cio/jobs';
 import { ZHlsEncodePayload } from '@cio/jobs/payloads/media';
 import { generateVideoDownloadPresignedUrls } from '@cio/core/utils/s3';
 import { mintEncoderJobToken } from '@cio/core/services/assets/encoder-token';
@@ -33,7 +41,7 @@ const connection = createRedisConnection();
 
 const worker = new Worker(
   QUEUE_NAMES.mediaHls,
-  async (job) => {
+  async (job, token) => {
     if (job.name !== JOB_NAMES.mediaHls.hlsEncode) {
       throw new Error(`Unknown hls job: ${job.name}`);
     }
@@ -45,6 +53,33 @@ const worker = new Worker(
       log.warn('hls-dispatch-skipped', { assetId, reason: 'encoder not configured' });
       await setAssetHlsStatus(assetId, orgId, 'skipped');
       return { status: 'skipped' as const };
+    }
+
+    // The one org-wide cap in this pipeline: encoding is the only step that
+    // spins up a billed Fly machine, so it's the only one rate-limited per
+    // organization. Checked right before claiming so a busy org waits its
+    // turn instead of piling up concurrent machines (classroomio/classroomio#1873).
+    const converting = await countConvertingHlsEncodesForOrg(orgId);
+    const atCapacity = converting >= MAX_CONCURRENT_HLS_ENCODES_PER_ORG;
+    const capacityRetries = (job.data as { capacityRetries?: number }).capacityRetries ?? 0;
+    const decision = decideHlsEncodeCapacityRetry(atCapacity, capacityRetries);
+
+    if (decision.shouldRetry) {
+      log.info('hls-dispatch-waiting-for-capacity', {
+        assetId,
+        orgId,
+        converting,
+        capacityRetries: decision.nextCapacityRetries
+      });
+      await job.updateData({ ...job.data, capacityRetries: decision.nextCapacityRetries });
+      await job.moveToDelayed(Date.now() + HLS_ENCODE_CAPACITY_RETRY_DELAY_MS, token);
+      throw new DelayedError();
+    }
+
+    if (atCapacity) {
+      // Capacity-wait budget exhausted and the org is still at its cap — let
+      // this fail for real so it gets dead-lettered rather than wait forever.
+      throw new Error(`Organization ${orgId} is still at its HLS-encode cap after ${capacityRetries} retries`);
     }
 
     // Claiming here rather than in the encoder keeps the only writer of this
