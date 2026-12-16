@@ -5,6 +5,10 @@ const mocks = vi.hoisted(() => ({
   getAssetById: vi.fn(),
   getMediaJobById: vi.fn(),
   hasActiveMediaJobForAsset: vi.fn(),
+  lockOrgMediaJobs: vi.fn(),
+  lockAssetMediaJobs: vi.fn(),
+  countActiveMediaJobsForOrg: vi.fn(),
+  transaction: vi.fn(),
   isRedisConfigured: vi.fn(() => false),
   logRedisUnavailableOnce: vi.fn()
 }));
@@ -12,7 +16,14 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@cio/db/queries', () => ({
   createMediaJob: mocks.createMediaJob,
   getMediaJobById: mocks.getMediaJobById,
-  hasActiveMediaJobForAsset: mocks.hasActiveMediaJobForAsset
+  hasActiveMediaJobForAsset: mocks.hasActiveMediaJobForAsset,
+  lockOrgMediaJobs: mocks.lockOrgMediaJobs,
+  lockAssetMediaJobs: mocks.lockAssetMediaJobs,
+  countActiveMediaJobsForOrg: mocks.countActiveMediaJobsForOrg
+}));
+
+vi.mock('@cio/db/drizzle', () => ({
+  db: { transaction: mocks.transaction }
 }));
 
 vi.mock('@cio/db/queries/assets', () => ({
@@ -53,6 +64,9 @@ describe.each([
 ])('$name media job transcription intent', ({ start, startTranscriptionOnly, getEnvelope }) => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.transaction.mockImplementation(async (run: (tx: object) => unknown) => run({ id: 'tx' }));
+    mocks.lockOrgMediaJobs.mockResolvedValue(undefined);
+    mocks.countActiveMediaJobsForOrg.mockResolvedValue(0);
     mocks.createMediaJob.mockImplementation(async (values: Record<string, unknown>) => ({
       ...values,
       id: 'job-1',

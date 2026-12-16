@@ -1,6 +1,6 @@
 import * as schema from '@db/schema';
 
-import { and, eq, gte, inArray } from '@db/drizzle';
+import { and, count, eq, gte, inArray } from '@db/drizzle';
 import { db, type DbOrTxClient } from '@db/drizzle';
 import type { TMediaTranscript, TNewMediaTranscript } from '@db/types';
 
@@ -170,5 +170,37 @@ export async function hasActiveMediaJobForAsset(
   } catch (error) {
     console.error('hasActiveMediaJobForAsset error:', error);
     throw new Error('Failed to check active media job');
+  }
+}
+
+/**
+ * Counts this organization's media_job rows that are still queued or running
+ * and have been touched within `staleAfterMinutes` (default 30), matching
+ * `hasActiveMediaJobForAsset`'s staleness window so one reaped backlog can't
+ * keep counting against the organization's cap after it's been marked failed.
+ */
+export async function countActiveMediaJobsForOrg(
+  organizationId: string,
+  options: { staleAfterMinutes?: number; dbClient?: DbOrTxClient } = {}
+): Promise<number> {
+  const { staleAfterMinutes = MEDIA_JOB_STALE_AFTER_MINUTES, dbClient = db } = options;
+
+  try {
+    const freshSinceIso = new Date(Date.now() - staleAfterMinutes * 60 * 1_000).toISOString();
+    const [row] = await dbClient
+      .select({ value: count() })
+      .from(schema.mediaJob)
+      .where(
+        and(
+          eq(schema.mediaJob.organizationId, organizationId),
+          inArray(schema.mediaJob.status, ['queued', 'running']),
+          gte(schema.mediaJob.updatedAt, freshSinceIso)
+        )
+      );
+
+    return row?.value ?? 0;
+  } catch (error) {
+    console.error('countActiveMediaJobsForOrg error:', error);
+    throw new Error('Failed to count active media jobs for organization');
   }
 }

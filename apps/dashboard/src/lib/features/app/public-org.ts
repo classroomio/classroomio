@@ -4,6 +4,9 @@ type OrganizationCustomization = AccountOrg['customization'] & {
   auth?: {
     backgroundImage?: string;
   };
+  catalog?: {
+    hideFreePrice?: boolean;
+  };
 };
 
 /**
@@ -16,6 +19,7 @@ export function toPublicOrg(org: AccountOrg): PublicOrg {
   const signupSettings = org.settings?.signup;
   const languageSettings = org.settings?.language;
   const authBackgroundImage = customization.auth?.backgroundImage;
+  const hideFreePrice = customization.catalog?.hideFreePrice === true;
 
   return {
     id: org.id,
@@ -36,13 +40,10 @@ export function toPublicOrg(org: AccountOrg): PublicOrg {
       ...(signupSettings ? { signup: { inviteOnly: signupSettings.inviteOnly } } : {}),
       ...(languageSettings ? { language: languageSettings } : {})
     },
-    customization: authBackgroundImage
-      ? {
-          auth: {
-            backgroundImage: authBackgroundImage
-          }
-        }
-      : {},
+    customization: {
+      ...(authBackgroundImage ? { auth: { backgroundImage: authBackgroundImage } } : {}),
+      ...(hideFreePrice ? { catalog: { hideFreePrice } } : {})
+    },
     plans: org.plans.map((plan) => ({
       planName: plan.planName,
       isActive: plan.isActive
