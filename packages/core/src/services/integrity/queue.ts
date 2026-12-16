@@ -15,14 +15,18 @@ export type TIntegrityCheckTarget = {
 
 /**
  * Queues a check of one submission and enqueues its dispatch. Callers decide whether the organization
- * may run it; this only records and schedules the run.
+ * may run it; this only records and schedules the run. With `onlyWhenIdle`, a check already queued or
+ * processing is left alone and null is returned.
  */
 export async function queueSubmissionIntegrityCheck(
   target: TIntegrityCheckTarget,
   trigger: TIntegrityCheckTrigger,
-  requestedBy: string | null = null
-): Promise<TIntegrityCheck> {
-  const check = await queueIntegrityCheck({ ...target, trigger, requestedBy });
+  requestedBy: string | null = null,
+  options: { onlyWhenIdle?: boolean } = {}
+): Promise<TIntegrityCheck | null> {
+  const check = await queueIntegrityCheck({ ...target, trigger, requestedBy }, options);
+  if (!check) return null;
+
   await enqueueIntegrityCheck({ checkId: check.id, organizationId: target.orgId });
 
   return check;

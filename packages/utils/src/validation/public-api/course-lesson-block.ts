@@ -89,7 +89,7 @@ const ZPublicApiHtmlPage = z.object({
     .string()
     .min(1)
     .describe(
-      'A complete self-contained HTML document of up to 2 MB. Inline scripts and styles only; it runs sandboxed with no network.'
+      'A complete self-contained HTML document, up to 2 MB. Runs sandboxed: scripts load only inline or from ClassroomIO, stylesheets only inline or from Google Fonts.'
     ),
   width: z
     .number()
@@ -104,7 +104,13 @@ const ZPublicApiHtmlPage = z.object({
     .min(HTML_BLOCK_MIN_HEIGHT)
     .max(HTML_BLOCK_MAX_HEIGHT)
     .optional()
-    .describe('Height in pixels; a default height when unset.')
+    .describe('Height in pixels; a default height when unset.'),
+  immediateInteraction: z
+    .boolean()
+    .optional()
+    .describe(
+      'When true, students use the page without selecting Interact first. Off when unset on a new block; an update without it keeps the current value.'
+    )
 });
 export type TPublicApiHtmlPage = z.infer<typeof ZPublicApiHtmlPage>;
 
@@ -179,7 +185,9 @@ export const ZPublicApiUpdateLessonBlock = z
     slides: ZSlidesBlockData.optional().describe('New slide embed, for a slides block.'),
     image: ZPublicApiImageBlockData.optional().describe('New image, for an image block.'),
     document: ZPublicApiDocumentBlockSource.optional().describe('New document, for a document block.'),
-    html: ZPublicApiHtmlPage.optional().describe('New page, for an HTML block; replaces the page and its size.'),
+    html: ZPublicApiHtmlPage.optional().describe(
+      'New page, for an HTML block; replaces the page and keeps its width, height and immediateInteraction unless set.'
+    ),
     chart: authoredBlockSource.chart.optional().describe('New content, for a chart block.'),
     flashcards: authoredBlockSource.flashcards.optional().describe('New cards, for a flashcards block.'),
     tabs: authoredBlockSource.tabs.optional().describe('New tabs, for a tabs block.'),

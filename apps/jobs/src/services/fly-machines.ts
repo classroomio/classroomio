@@ -45,6 +45,33 @@ export function isFlyEncoderConfigured(): boolean {
   return Boolean(env.FLY_API_TOKEN && env.FLY_APP_NAME && env.ENCODER_CALLBACK_API_URL);
 }
 
+interface FlyMachineSummary {
+  id: string;
+  name?: string;
+}
+
+/**
+ * Look up an existing machine by its deterministic name.
+ *
+ * Used to recover from a create whose response raced the client's own abort:
+ * the machine can exist on Fly's side even though the caller never saw a
+ * successful response for it.
+ */
+async function findMachineByName(name: string): Promise<string | null> {
+  const response = await fetch(`${FLY_API}/apps/${env.FLY_APP_NAME}/machines`, {
+    signal: AbortSignal.timeout(FLY_API_TIMEOUT_MS),
+    headers: { Authorization: `Bearer ${env.FLY_API_TOKEN}` }
+  });
+
+  if (!response.ok) {
+    return null;
+  }
+
+  const machines = (await response.json().catch(() => null)) as FlyMachineSummary[] | null;
+
+  return machines?.find((machine) => machine.name === name)?.id ?? null;
+}
+
 /**
  * Start one machine per encode and let it exit when finished.
  *
@@ -60,6 +87,8 @@ export async function startEncoderMachine(jobEnv: EncoderJobEnvironment): Promis
     throw new Error('Fly encoder is not configured');
   }
 
+  const machineName = `encode-${jobEnv.CIO_ASSET_ID}`.slice(0, 63);
+
   const response = await fetch(`${FLY_API}/apps/${env.FLY_APP_NAME}/machines`, {
     method: 'POST',
     signal: AbortSignal.timeout(FLY_API_TIMEOUT_MS),
@@ -68,7 +97,7 @@ export async function startEncoderMachine(jobEnv: EncoderJobEnvironment): Promis
       'content-type': 'application/json'
     },
     body: JSON.stringify({
-      name: `encode-${jobEnv.CIO_ASSET_ID}`.slice(0, 63),
+      name: machineName,
       region: env.FLY_ENCODER_REGION || undefined,
       config: {
         image: encoderImage(),
@@ -86,6 +115,19 @@ export async function startEncoderMachine(jobEnv: EncoderJobEnvironment): Promis
   });
 
   const body = (await response.json().catch(() => null)) as { id?: string; error?: string } | null;
+
+  if (response.status === 409) {
+    // A client-side timeout can land after Fly already created the machine; a
+    // BullMQ retry then re-POSTs the same deterministic name and collides with
+    // itself. Reuse the machine that already exists instead of failing the job.
+    const existingMachineId = await findMachineByName(machineName);
+
+    if (existingMachineId) {
+      log.info('encoder-machine-already-exists', { machineId: existingMachineId, assetId: jobEnv.CIO_ASSET_ID });
+
+      return existingMachineId;
+    }
+  }
 
   if (!response.ok || !body?.id) {
     throw new Error(`Fly machine create failed (${response.status}): ${body?.error ?? 'no machine id returned'}`);

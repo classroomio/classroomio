@@ -2485,6 +2485,11 @@
           "newsfeed": "Newsfeed",
           "grading": "Grading"
         },
+        "catalog": {
+          "title": "Pricing display",
+          "hide_free_price": "Hide the price on free courses",
+          "hide_free_price_description": "Free courses and learning paths show no price on your catalog and on their pages. The enrol button stays."
+        },
         "apps": {
           "title": "Apps",
           "live_comment": "Live comments"
@@ -3549,6 +3554,8 @@
               "more": "More actions",
               "change": "Replace HTML",
               "download": "Download HTML",
+              "immediate_interaction": "Enable immediate interaction",
+              "immediate_interaction_hint": "Students can click, type and scroll inside the page right away, without selecting Interact first. Scrolling over the page scrolls the page instead of the lesson.",
               "resize_width": "Drag to resize the width",
               "resize_height": "Drag to resize the height",
               "edit_with_ai": "Edit with AI",
