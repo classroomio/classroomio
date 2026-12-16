@@ -448,14 +448,12 @@ describe('course bulk enroll and tag assignment in core (database)', () => {
       const { seatOrgId, seatCourseId } = await createSeatOrg('lapsed-full', 19);
       await enroll(seatCourseId, [email('lapsed-full')], { organizationId: seatOrgId });
       await expireInvite(seatOrgId, email('lapsed-full'));
-      await db
-        .insert(schema.organizationmember)
-        .values({
-          organizationId: seatOrgId,
-          email: email('lapsed-full-holder'),
-          roleId: ROLE.STUDENT,
-          verified: false
-        });
+      await db.insert(schema.organizationmember).values({
+        organizationId: seatOrgId,
+        email: email('lapsed-full-holder'),
+        roleId: ROLE.STUDENT,
+        verified: false
+      });
       expect(await countActiveStudents(seatOrgId)).toBe(20);
 
       const outcome = await enroll(seatCourseId, [email('lapsed-full')], { organizationId: seatOrgId });
