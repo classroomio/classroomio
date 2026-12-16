@@ -218,7 +218,9 @@ body {
 }
 
 .prose table {
+  display: block;
   width: 100%;
+  overflow-x: auto;
   border-collapse: collapse;
   margin-block: 1.5rem;
   font-size: 15px;
