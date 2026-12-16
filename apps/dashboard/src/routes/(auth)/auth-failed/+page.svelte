@@ -14,7 +14,7 @@
 </script>
 
 <svelte:head>
-  <title>Reset Password - ClassroomIO</title>
+  <title>Reset Password - {org.name || 'ClassroomIO'}</title>
 </svelte:head>
 
 <AuthUI isLogin={false} showOnlyContent={true}>
