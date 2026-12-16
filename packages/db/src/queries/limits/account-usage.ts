@@ -26,21 +26,18 @@ export async function listAccountOrgIdsFor(orgId: string, dbClient: DbOrTxClient
 }
 
 /**
- * Distinct people holding a learner seat anywhere in the account. One person enrolled in several academies is one
- * seat. A joined member is keyed by its profile. A member who has not joined yet is keyed by the counted learner or
- * profile that owns its email, else by the lower-cased email, so a pending invite to someone already counted is not a
- * second seat. Archived members and invitees whose latest invite was revoked or expired do not count.
+ * The CTEs that key every learner seat in the account to one person, ending in `learners(person)`. A joined member is
+ * keyed by its profile. A member who has not joined yet is keyed by the counted learner or profile that owns its email,
+ * else by the lower-cased email. Archived members and invitees whose latest invite was revoked or expired hold no seat.
  */
-export async function countAccountStudents(orgIds: string[], dbClient: DbOrTxClient = db): Promise<number> {
-  if (!orgIds.length) return 0;
-
+function accountLearnersCte(orgIds: string[]) {
   const orgIdList = sql.join(
     orgIds.map((id) => sql`${id}`),
     sql`, `
   );
 
-  const rows = await dbClient.execute(sql`
-    WITH students AS (
+  return sql`
+    students AS (
       SELECT
         ${schema.organizationmember.id} AS member_id,
         ${schema.organizationmember.profileId} AS profile_id,
@@ -67,8 +64,8 @@ export async function countAccountStudents(orgIds: string[], dbClient: DbOrTxCli
       FROM profile p
       WHERE lower(p.email) IN (SELECT member_email FROM pending_emails)
       GROUP BY lower(p.email)
-    )
-    SELECT COUNT(*)::int AS count FROM (
+    ),
+    learners AS (
       SELECT jl.person FROM joined_learners jl
       UNION
       SELECT COALESCE(
@@ -86,11 +83,133 @@ export async function countAccountStudents(orgIds: string[], dbClient: DbOrTxCli
       SELECT 'member:' || s.member_id::text AS person
       FROM students s
       WHERE s.profile_id IS NULL AND s.member_email IS NULL
-    ) learners
+    )
+  `;
+}
+
+/**
+ * Distinct people holding a learner seat anywhere in the account. One person enrolled in several academies is one
+ * seat, and a pending invite to someone already counted is not a second seat.
+ */
+export async function countAccountStudents(orgIds: string[], dbClient: DbOrTxClient = db): Promise<number> {
+  if (!orgIds.length) return 0;
+
+  const rows = await dbClient.execute(sql`
+    WITH ${accountLearnersCte(orgIds)}
+    SELECT COUNT(*)::int AS count FROM learners
   `);
   const [row] = rows as unknown as Array<{ count: number | string }>;
 
   return Number(row?.count ?? 0);
+}
+
+/**
+ * A person about to take a learner seat: a profile, an email, or an existing member row whose profile and email are
+ * read from the database. Fields given override the member row's.
+ */
+export type StudentSeatCandidate = {
+  profileId?: string | null;
+  email?: string | null;
+  memberId?: number | null;
+};
+
+export type StudentSeatCandidateStatus = {
+  /** The person this candidate resolves to, shared by candidates who are the same person. */
+  personKey: string;
+  /** Already holds a learner seat somewhere in the account, so adding them takes no new seat. */
+  counted: boolean;
+};
+
+/**
+ * Resolves each candidate to a person with the keying `countAccountStudents` uses and reports whether that person
+ * already holds a learner seat in the account. A candidate is counted when their profile is a counted learner, or when
+ * their email belongs to one: a counted member's email, a counted learner's profile email, or a pending invite's email.
+ * Statuses come back in candidate order, with the account's current learner count.
+ */
+export async function getStudentSeatCandidateStatuses(
+  orgIds: string[],
+  candidates: StudentSeatCandidate[],
+  dbClient: DbOrTxClient = db
+): Promise<{ currentCount: number; statuses: StudentSeatCandidateStatus[] }> {
+  if (!orgIds.length || !candidates.length) {
+    const currentCount = await countAccountStudents(orgIds, dbClient);
+    const statuses = candidates.map((candidate, index) => ({
+      personKey: candidate.profileId ?? candidate.email?.trim().toLowerCase() ?? `candidate:${index}`,
+      counted: false
+    }));
+
+    return { currentCount, statuses };
+  }
+
+  const candidateRows = candidates.map((candidate, index) => ({
+    idx: index,
+    member_id: candidate.memberId ?? null,
+    profile_id: candidate.profileId ?? null,
+    email: candidate.email?.trim() || null
+  }));
+  const candidatesJson = JSON.stringify(candidateRows);
+
+  const rows = await dbClient.execute(sql`
+    WITH ${accountLearnersCte(orgIds)},
+    candidate_rows AS (
+      SELECT
+        c.idx,
+        COALESCE(c.profile_id, m.profile_id)::text AS profile_key,
+        lower(COALESCE(c.email, m.email)) AS email
+      FROM jsonb_to_recordset(${candidatesJson}::jsonb) AS c(idx int, member_id bigint, profile_id uuid, email text)
+      LEFT JOIN organizationmember m ON m.id = c.member_id
+    ),
+    candidate_keys AS (
+      SELECT
+        cr.idx,
+        cr.profile_key,
+        CASE WHEN cr.email IS NULL THEN NULL ELSE COALESCE(
+          (
+            SELECT min(jl.person)
+            FROM joined_learners jl
+            WHERE jl.member_email = cr.email OR jl.profile_email = cr.email
+          ),
+          (SELECT min(p.id::text) FROM profile p WHERE lower(p.email) = cr.email),
+          cr.email
+        ) END AS email_key
+      FROM candidate_rows cr
+    )
+    SELECT
+      ck.idx,
+      COALESCE(ck.profile_key, ck.email_key, 'candidate:' || ck.idx::text) AS person_key,
+      EXISTS (
+        SELECT 1 FROM learners l WHERE l.person = ck.profile_key OR l.person = ck.email_key
+      ) AS counted,
+      (SELECT COUNT(*)::int FROM learners) AS current_count
+    FROM candidate_keys ck
+    ORDER BY ck.idx
+  `);
+  const resultRows = rows as unknown as Array<{
+    idx: number;
+    person_key: string;
+    counted: boolean;
+    current_count: number | string;
+  }>;
+
+  const currentCount = Number(resultRows[0]?.current_count ?? 0);
+  const statuses = resultRows.map((row) => ({ personKey: row.person_key, counted: Boolean(row.counted) }));
+
+  return { currentCount, statuses };
+}
+
+/**
+ * How many distinct people among `candidates` would take a new learner seat in the account: candidates already
+ * counted take none, and candidates who resolve to the same person take one.
+ */
+export async function countNewAccountStudents(
+  orgIds: string[],
+  candidates: StudentSeatCandidate[],
+  dbClient: DbOrTxClient = db
+): Promise<{ currentCount: number; newStudents: number }> {
+  const { currentCount, statuses } = await getStudentSeatCandidateStatuses(orgIds, candidates, dbClient);
+  const newPeople = new Set(statuses.filter((status) => !status.counted).map((status) => status.personKey));
+
+  return { currentCount, newStudents: newPeople.size };
 }
 
 /**

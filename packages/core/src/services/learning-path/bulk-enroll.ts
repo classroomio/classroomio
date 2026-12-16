@@ -34,7 +34,12 @@ import {
   recordSupersedeAudits,
   supersedeStudentOrgInvites
 } from '../organization/supersede-invites';
-import { getStudentSeatState } from '../organization/effective-limits';
+import { getEffectiveOrgLimits, getStudentSeatState } from '../organization/effective-limits';
+import {
+  type StudentSeatRequest,
+  countStudentSeatRequest,
+  isEmptyStudentSeatRequest
+} from '../organization/student-capacity';
 import { getCrossedStudentMilestone, notifyStudentMilestone } from '../organization/student-milestone';
 import { EMAIL_FANOUT_CONCURRENCY, mapWithConcurrency } from './fanout';
 import { buildLearningPathLoginUrl, getInviteExpiryLabel, normalizeInviteEmails } from './path-invite-utils';
@@ -85,19 +90,26 @@ type TResolvedChunkMember = { profileId: string; email: string | null; roleId: n
  */
 async function assertBulkStudentCapacity(
   organizationId: string,
-  additionalStudents: number,
+  request: StudentSeatRequest,
   tx: DbOrTxClient
 ): Promise<void> {
-  if (additionalStudents <= 0) return;
+  if (isEmptyStudentSeatRequest(request)) return;
   if (env.PUBLIC_IS_SELFHOSTED === 'true') return;
 
   await lockAccountRoot(organizationId, tx);
+  await assertSeatsWithinLimit(organizationId, request, tx);
+}
 
-  const { limit, used: currentCount } = await getStudentSeatState(organizationId, tx);
+/** Throws QUOTA_EXCEEDED when the people in `request` who are new to the account would pass the plan limit. */
+async function assertSeatsWithinLimit(organizationId: string, request: StudentSeatRequest, dbClient: DbOrTxClient) {
+  const effective = await getEffectiveOrgLimits(organizationId, dbClient);
+  const limit = effective.limits.students.limit;
 
   if (!Number.isFinite(limit)) return;
 
-  if (currentCount + additionalStudents > limit) {
+  const { currentCount, newStudents } = await countStudentSeatRequest(effective.accountOrgIds, request, dbClient);
+
+  if (currentCount + newStudents > limit) {
     throw new PathBulkEnrollError('QUOTA_EXCEEDED', `This organization has reached its ${limit}-student limit`, {
       organizationId,
       currentCount,
@@ -135,25 +147,15 @@ async function resolveBulkChunkMembers(
   return resolveBulkMembers(members);
 }
 
-/** Throws QUOTA_EXCEEDED when `newStudentCount` more students would pass the plan limit. */
-async function assertBulkInviteCapacity(organizationId: string, newStudentCount: number) {
+/** Unlocked pre-check: throws QUOTA_EXCEEDED when the invitees who are new to the account would pass the plan limit. */
+async function assertBulkInviteCapacity(organizationId: string, emails: string[]) {
   if (env.PUBLIC_IS_SELFHOSTED === 'true') {
     return;
   }
 
-  const { limit, used: currentCount } = await getStudentSeatState(organizationId);
+  const candidates = emails.map((email) => ({ email }));
 
-  if (!Number.isFinite(limit)) {
-    return;
-  }
-
-  if (currentCount + newStudentCount > limit) {
-    throw new PathBulkEnrollError('QUOTA_EXCEEDED', `This organization has reached its ${limit}-student limit`, {
-      organizationId,
-      currentCount,
-      limit
-    });
-  }
+  await assertSeatsWithinLimit(organizationId, candidates, db);
 }
 
 /**
@@ -237,7 +239,7 @@ async function createBulkPathInvites(
     if (newEmails.length > 0) {
       // Unlocked pre-check before writing invites. The strict locked check
       // still runs per enrollment inside the chunk transaction.
-      await assertBulkInviteCapacity(path.organizationId, newEmails.length);
+      await assertBulkInviteCapacity(path.organizationId, newEmails);
 
       await createOrganizationMembers(
         newEmails.map((email) => ({
