@@ -1,0 +1,55 @@
+---
+title: Check submissions for originality
+description: Turn on similarity checks, read an Originality report and record your review of a submission.
+last_reviewed: '2026-12-16'
+---
+
+Originality compares each written submission with other work in your organization and shows how much of it matches. Open a submission's report from the **Submissions** board to see the matching passages side by side, then record your review. A similarity score supports your judgement; it never changes a grade.
+
+![Originality report with the submitted text, a matched source and the list of sources](./images/check-submissions-for-originality/overview.webp)
+
+## Before you start
+
+- Originality is part of the Enterprise plan. On other plans the settings page shows an upgrade prompt.
+- You need to be an admin to change organization settings. Admins and the course's teachers can read its reports.
+- Only text answers and uploaded documents are checked. Submissions are never compared across organizations.
+- On a self-hosted installation, you also need an Enterprise license that includes Originality and the Originality check service; see [Originality checks](https://classroomio.com/docs/self-hosted/configuration/integrations#originality-checks-enterprise).
+
+## Turn on checks for your organization
+
+1. Open **Settings**, then **Originality**.
+2. Turn on **Check submissions for similarity**. Turn on **Check exercises by default** to check every exercise left on **Use organization default**, including existing ones; when it is off, teachers turn checks on for each exercise.
+3. Under **What students see**, choose **Nothing**, **Similarity score** or **Score and highlights**. Students only ever see their own submission. With **Score and highlights** they see the type of each source, never another student's work or name.
+4. Under **Comparison library**, choose what each submission is compared with: **The same exercise, including earlier runs of the course** or **Every exercise in your organization**. Earlier runs are courses copied from the same original course.
+5. Review **Matching** and **Retention**, then select **Save changes**.
+
+Submissions are checked after they are sent and again after the exercise's due date, if it has one, so early submissions are compared with later ones too.
+
+![Originality settings with checks turned on](./images/check-submissions-for-originality/settings.webp)
+
+## Adjust checks for one exercise
+
+Open the exercise and select **Settings**. Under **Originality**, set **Similarity checks** to **Use organization default**, **On** or **Off**, and choose what students see and whether these submissions join the comparison library. Paste the prompt or a template into **Text to ignore** so text every student is expected to reuse does not count as a match. Select **Save settings** to apply the changes.
+
+## Read a report
+
+On the **Submissions** board, each checked submission shows its similarity below the exercise title. Select it to open the **Originality report**. The grading view also shows a summary with **Open report**.
+
+- **Sources** lists every matching source with its share of the submission. Select a source to show its text beside the submission, or leave it out of the score.
+- **Filters** recompute the score while you read: count or ignore quoted passages and bibliographies, or ignore passages shorter than a number of words.
+- **Match categories** separate passages that are cited and quoted from ones missing a citation or quotation marks.
+- **Flags** point to unusual characters, such as hidden characters inside words or letters from another alphabet that look like Latin letters. Turn on **Show in text** to mark them. Flags do not change the score.
+
+Select **Check again** to queue a new check, for example after changing the exercise's settings.
+
+To compare every submission of an exercise, open the exercise, select **Submissions**, then the **Originality** tab. It shows the average similarity, the distribution of scores and each student's review status.
+
+## Record your review
+
+In **Review**, choose **No concern**, **Needs follow-up** or **Concern confirmed**, add a **Private note** if it helps, and select **Save review**. Only the course's teachers and organization admins see the note. The review status appears on the submission's card on the board. A review never changes the grade.
+
+## Related guides
+
+- [Grade an exercise](/create-and-deliver/grade-exercise) — score the answers after reading the report
+- [Understand the submission workflow](/deliver-and-engage/understand-the-submission-workflow) — see when a grade becomes final
+- [View marks and instructor feedback](/learner-guides/view-marks-and-instructor-feedback) — what students see of their own check

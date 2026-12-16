@@ -739,7 +739,8 @@
       "customize_lms_tab": "Customize LMS",
       "emails_tab": "Emails",
       "domains_tab": "Domains",
-      "teams_tab": "Teams"
+      "teams_tab": "Teams",
+      "originality_tab": "Originality"
     },
     "emails": {
       "page_title": "Email templates",
@@ -9500,5 +9501,264 @@
     "remove": "Remove",
     "play": "Play video",
     "untitled": "Untitled video"
+  },
+  "originality": {
+    "chip": {
+      "similarity": "Similarity",
+      "pending": "Checking",
+      "failed": "Check failed",
+      "skipped": "Not checked",
+      "flags": "Flags"
+    },
+    "board": {
+      "open_report": "Open the Originality report"
+    },
+    "summary": {
+      "heading": "Originality",
+      "sources": "{count, plural, one {# matched source} other {# matched sources}}",
+      "open_report": "Open report",
+      "not_checked": "This submission has not been checked yet."
+    },
+    "settings": {
+      "title": "Originality",
+      "subtitle": "Check written submissions for similarity with other work in your organization. Results support your judgement; they never change a grade.",
+      "upgrade": "Originality checks are part of the Enterprise plan. Upgrade to turn them on.",
+      "engine_missing_title": "Checks are not set up on this instance",
+      "engine_missing_description": "Your settings are saved, but no checks run until the Originality service is configured for this installation.",
+      "checks": {
+        "heading": "Originality checks",
+        "description": "Text answers and uploaded documents are compared after each submission and again after the due date.",
+        "enabled": "Check submissions for similarity",
+        "enabled_help": "Turns checks on for your organization. Exercises can opt out.",
+        "default_on": "Check exercises by default",
+        "default_on_help": "Applies to every exercise left on the organization default. When off, teachers turn checks on for each exercise."
+      },
+      "visibility": {
+        "heading": "What students see",
+        "description": "Teachers can change this for each exercise.",
+        "hidden": {
+          "title": "Nothing",
+          "description": "Only teachers see results."
+        },
+        "score_only": {
+          "title": "Similarity score",
+          "description": "Students see their own percentage."
+        },
+        "full_report": {
+          "title": "Score and highlights",
+          "description": "Students see highlighted passages and the type of each source, never another student's work or name."
+        }
+      },
+      "comparison": {
+        "heading": "Comparison library",
+        "description": "Choose what each submission is compared with. Work is never compared across organizations.",
+        "scope": "Compare with",
+        "scope_option": {
+          "exercise_lineage": "The same exercise, including earlier runs of the course",
+          "org": "Every exercise in your organization"
+        },
+        "scope_help": "Earlier runs are courses copied from the same original course.",
+        "index": "Keep submissions for future comparisons",
+        "index_help": "When off, submissions are checked but not added to the library."
+      },
+      "matching": {
+        "heading": "Matching",
+        "description": "Defaults for new checks. Teachers can adjust these filters while reading a report.",
+        "exclude_quotes": "Leave quoted passages out of the score",
+        "exclude_bibliography": "Leave bibliographies out of the score",
+        "min_words": "Shortest matching passage (words)",
+        "min_words_help": "Shorter passages are ignored. Between 5 and 200."
+      },
+      "retention": {
+        "heading": "Retention",
+        "description": "Checked text is deleted from the comparison library after this many months.",
+        "months": "Keep checked text for (months)"
+      }
+    },
+    "exercise": {
+      "heading": "Originality",
+      "description": "Check this exercise's text answers and uploads for similarity.",
+      "enabled": "Similarity checks",
+      "use_org_default": "Use organization default",
+      "on": "On",
+      "off": "Off",
+      "status_on": "Checks currently run for this exercise.",
+      "status_off": "Checks do not currently run for this exercise.",
+      "org_settings_link": "Organization settings",
+      "visibility": "What students see",
+      "index": "Comparison library",
+      "index_keep": "Keep submissions for future comparisons",
+      "index_skip": "Don't keep these submissions",
+      "index_help": "Submissions that are not kept are still checked.",
+      "reference_text": "Text to ignore",
+      "reference_text_help": "Paste the prompt, a template or any text every student is expected to reuse. Matches with it don't count.",
+      "reference_text_placeholder": "Paste text that should not count as a match"
+    },
+    "overview": {
+      "tab": "Originality",
+      "checked": "Checked",
+      "average": "Average similarity",
+      "high": "50% or more",
+      "flagged": "With flags",
+      "distribution": "Similarity distribution",
+      "recheck_all": "Check all again",
+      "student": "Student",
+      "submitted": "Submitted",
+      "similarity": "Similarity",
+      "review": "Review",
+      "open": "Open report",
+      "not_checked": "Not checked",
+      "disabled": "Checks are off for this exercise, so new submissions are not checked.",
+      "locked_title": "Originality is not on for your organization",
+      "locked_description": "With Originality, every written submission is compared with classmates' work and earlier runs of the course."
+    },
+    "report": {
+      "title": "Originality report",
+      "subtitle": "Similarity of this submission with other work in your organization",
+      "subtitle_with_student": "Similarity of {student}'s submission with other work in your organization",
+      "back": "Back",
+      "position": "{current} of {total}",
+      "previous": "Previous submission",
+      "next": "Next submission",
+      "similarity": "Similarity",
+      "score_hint": "Share of the text that matches other sources",
+      "filtered_score": "With your filters. The report score is {score}.",
+      "sources_count": "{count, plural, one {# source} other {# sources}}",
+      "flags_count": "{count, plural, one {# flag} other {# flags}}",
+      "checked_on": "Checked {date}",
+      "recheck": "Check again",
+      "run_check": "Check now",
+      "in_progress_title": "Checking this submission",
+      "in_progress_description": "Results usually arrive within a minute. This page updates on its own.",
+      "failed_title": "The check could not finish",
+      "failed_description": "Nothing is wrong with the submission. Try checking it again.",
+      "skipped_title": "This submission was not checked",
+      "skip_reason": {
+        "no_text": "There is no text to check in this submission.",
+        "not_entitled": "Originality was not available on your plan when this was submitted.",
+        "disabled": "Checks were off for this exercise when this was submitted.",
+        "engine_not_configured": "Checks were not set up on this instance when this was submitted."
+      },
+      "read_only": "Your plan no longer includes Originality. Existing reports stay readable, but you can't check again or record a review.",
+      "empty": {
+        "title": "No report yet",
+        "description": "This submission has not been checked for similarity."
+      },
+      "submission_heading": "Submitted text",
+      "submission_hint": "Select a highlight to see where it matches",
+      "document_answer": "Answer {number}",
+      "document_file": "File {number}",
+      "no_text": "No text was extracted from this submission.",
+      "excluded_legend": "Grey text is left out of the score: quotes, bibliography or text the teacher provided.",
+      "words": "{count, plural, one {# word} other {# words}}",
+      "match_type": {
+        "identical": "Identical",
+        "minor": "Minor changes",
+        "paraphrase": "Paraphrased"
+      },
+      "source": {
+        "heading": "Matched source",
+        "select": "Select a source to compare side by side.",
+        "removed": "This source was deleted after the check.",
+        "removed_title": "Deleted source",
+        "locked_title": "You can't open this source",
+        "locked_description": "It matched a submission in {course}, which you don't grade. An organization admin can open it.",
+        "load_failed": "This source could not be loaded. Try again later.",
+        "other_submission": "Another submission",
+        "web": "Web page",
+        "subtitle": "{place} · submitted {date}",
+        "text_label": "Matched source text"
+      },
+      "sources": {
+        "heading": "Sources",
+        "exclude": "Leave this source out of the score",
+        "include": "Count this source again",
+        "excluded": "Left out",
+        "empty": "No matching sources were found."
+      },
+      "filters": {
+        "heading": "Filters",
+        "include_quotes": "Count quoted passages",
+        "include_bibliography": "Count bibliography",
+        "min_words": "Ignore passages shorter than",
+        "min_words_off": "Show all passages",
+        "min_words_option": "{count} words",
+        "excluded_sources": "{count, plural, one {# source left out} other {# sources left out}}",
+        "reset": "Reset filters"
+      },
+      "categories": {
+        "heading": "Match categories",
+        "empty": "No matching passages.",
+        "not_cited_or_quoted": "Not cited or quoted",
+        "missing_quotation_marks": "Missing quotation marks",
+        "missing_citation": "Missing citation",
+        "cited_and_quoted": "Cited and quoted"
+      },
+      "flags": {
+        "heading": "Flags",
+        "note": "Flags point to unusual characters. They do not change the score.",
+        "none": "No unusual characters found.",
+        "show_in_text": "Show in text",
+        "hiddenCharacters": {
+          "title": "Hidden characters",
+          "description": "Invisible characters inside words."
+        },
+        "homoglyphs": {
+          "title": "Replaced characters",
+          "description": "Letters from another alphabet that look like Latin letters."
+        },
+        "spacing": {
+          "title": "Unusual spacing",
+          "description": "Spacing characters that can split words."
+        }
+      }
+    },
+    "review": {
+      "heading": "Review",
+      "save": "Save review",
+      "note_label": "Private note",
+      "note_placeholder": "What did you notice, and what are the next steps?",
+      "note_helper": "Only teachers of this course and organization admins see this note.",
+      "reviewed_on": "Reviewed {date}",
+      "grade_note": "A review never changes the grade.",
+      "status": {
+        "unreviewed": "Not reviewed",
+        "no_concern": "No concern",
+        "needs_follow_up": "Needs follow-up",
+        "confirmed_concern": "Concern confirmed"
+      },
+      "hint": {
+        "no_concern": "The similarity is expected or properly credited.",
+        "needs_follow_up": "Talk to the student before deciding.",
+        "confirmed_concern": "You reviewed the matches and have a concern."
+      }
+    },
+    "student": {
+      "heading": "Similarity check",
+      "explainer": "This shows how much of your submission matches other work. Your teacher reviews every result; a match is not a judgement.",
+      "show_details": "Show details",
+      "hide_details": "Hide details",
+      "your_text": "Your submission",
+      "no_sources": "No matching sources.",
+      "source": {
+        "same_course_submission": "Another submission in this course",
+        "other_course_submission": "A submission in another course",
+        "web": "A web page",
+        "removed": "A source that was deleted"
+      }
+    },
+    "snackbar": {
+      "settings_saved": "Originality settings saved",
+      "load_error": "Could not load Originality",
+      "upgrade_required": "Originality is part of the Enterprise plan",
+      "recheck_queued": "Checking again",
+      "exercise_recheck_queued": "Every submission of this exercise will be checked again",
+      "recheck_rate_limited": "This exercise was checked less than five minutes ago. Try again shortly.",
+      "check_in_progress": "A check of this submission is already running",
+      "disabled": "Originality is turned off for your organization",
+      "engine_not_configured": "Checks are not set up on this instance",
+      "review_saved": "Review saved",
+      "generic_error": "Something went wrong. Please try again."
+    }
   }
 }

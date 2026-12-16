@@ -22,6 +22,7 @@
     type ExerciseSubmissionStudentGroup
   } from '$features/course/utils/exercise-progression-utils';
   import type { SubmissionListItem } from '$features/course/utils/types';
+  import { OriginalitySummaryCard } from '$features/originality';
 
   interface Props {
     isLoading?: boolean;
@@ -370,6 +371,16 @@
           {getAttemptPassLabel(selectedSubmission)}
         </Badge>
       </div>
+
+      {#if page.params.id && page.params.exerciseId}
+        <OriginalitySummaryCard
+          courseId={page.params.id}
+          submissionId={selectedSubmission.id}
+          exerciseId={page.params.exerciseId}
+          returnTo={`${page.url.pathname}${page.url.search}`}
+          class="mb-4"
+        />
+      {/if}
 
       {#if hasSectionGroups}
         <div class="space-y-8">

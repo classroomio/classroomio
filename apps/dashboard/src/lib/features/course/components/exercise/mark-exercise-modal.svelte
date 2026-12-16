@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
   import { Badge } from '@cio/ui/base/badge';
   import * as Select from '@cio/ui/base/select';
   import * as DropdownMenu from '@cio/ui/base/dropdown-menu';
@@ -27,6 +27,7 @@
     data: SubmissionIdData;
     deleteSubmission?: any;
     isSaving?: boolean;
+    summary?: Snippet;
   }
 
   let {
@@ -36,7 +37,8 @@
     isGradeWithAI = $bindable(false),
     data = $bindable(),
     deleteSubmission = async (_id: string, _statusId: number) => {},
-    isSaving = false
+    isSaving = false,
+    summary
   }: Props = $props();
 
   const SELECTABLE_STATUS = [
@@ -257,6 +259,7 @@
             </div>
           </div>
         {:else}
+          {@render summary?.()}
           <Preview
             questions={sortedQuestions}
             questionnaireMetaData={{

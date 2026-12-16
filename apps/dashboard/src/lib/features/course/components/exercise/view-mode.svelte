@@ -5,6 +5,7 @@
   import { fly } from 'svelte/transition';
   import { cubicInOut } from 'svelte/easing';
   import { courseApi } from '$features/course/api';
+  import { StudentOriginalityCard } from '$features/originality';
   import {
     getQuestionsForSection,
     hasSections,
@@ -1017,6 +1018,17 @@
               <ChevronRightIcon class="h-4 w-4" />
             </IconButton>
           </div>
+        {/if}
+
+        {#if courseApi.course?.id && submissionList[viewedAttemptIndex]?.id}
+          <RoleBasedSecurity allowedRoles={[3]}>
+            <StudentOriginalityCard
+              courseId={courseApi.course.id}
+              {exerciseId}
+              submissionId={submissionList[viewedAttemptIndex].id}
+              class="mb-4"
+            />
+          </RoleBasedSecurity>
         {/if}
 
         <Preview

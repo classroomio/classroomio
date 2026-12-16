@@ -58,6 +58,16 @@ Naming: kebab-case, feature-scoped — `{area}-{element}` or `{area}-{element}-{
 | `lessons-requirement-summary` | One-line required/optional counts (teacher) or required progress (student) above the Content list |
 | `sidebar-optional-marker` | Muted dot beside an optional item in the course sidebar; hover shows **Optional** |
 | `team-members-role-filter` | **All roles** filter above the Settings → Teams members table |
+| `originality-settings` | Settings → **Originality** form, rendered once the settings load |
+| `submissions-board-originality` | Similarity chip link on a Submissions board card |
+| `originality-report` | Originality report body |
+| `originality-overall-score` | Overall similarity in the report header, shown once a check completed |
+| `originality-document-text` | Submitted text column of the report |
+| `originality-sources` | **Sources** panel of the report |
+| `originality-review-save` | **Save review** button of the report's **Review** panel |
+| `originality-summary` | Originality summary card in the grading view |
+| `exercise-submissions-originality-tab` | **Originality** tab of an exercise's **Submissions** |
+| `student-originality-card` | **Similarity check** card a student sees on their submitted exercise |
 | `team-members-tab-{all\|active\|pending}` | Status tabs (with counts) above the Settings → Teams members table |
 | `team-member-row-{memberId}` | A row in the Settings → Teams members table |
 | `team-member-actions-{memberId}` | Row `⋮` menu trigger (**Remove** / **Revoke invite**) in the Teams members table |

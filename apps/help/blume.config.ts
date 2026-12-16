@@ -591,6 +591,10 @@ export default defineConfig({
                 root: '/deliver-and-engage/grade-an-exercise-with-ai'
               },
               {
+                label: 'Check submissions for originality',
+                root: '/deliver-and-engage/check-submissions-for-originality'
+              },
+              {
                 label: 'View and export marks',
                 root: '/deliver-and-engage/view-and-export-marks'
               },
