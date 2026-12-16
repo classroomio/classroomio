@@ -8,11 +8,12 @@ import {
   deleteWorkspaceFromAccount,
   getWorkspaceLimits
 } from '@api/services/account/workspaces';
+import { assertStudentCapacityOrThrow } from '@api/services/organization/student-limit';
 import { assertTeamMemberCapacityOrThrow } from '@api/services/organization/team-limit';
 import { getOrganizationUsageLimits } from '@api/services/organization/usage-limits';
 import { assertStorageCapacityOrThrow } from '@cio/core/services/assets/storage-limit';
 import { getEffectiveOrgLimits } from '@cio/core/services/organization/effective-limits';
-import { checkStudentCapacity } from '@cio/core/services/organization/student-capacity';
+import { checkStudentCapacity, findCountedStudentCandidates } from '@cio/core/services/organization/student-capacity';
 import { db } from '@cio/db/drizzle';
 import { deleteSecondaryWorkspace } from '@cio/db/queries/account';
 import { insertOrgEntitlementOverride } from '@cio/db/queries/limits';
@@ -201,6 +202,102 @@ describe.skipIf(!shouldRun)('effective limits (database)', () => {
     const usage = await getOrganizationUsageLimits({ id: childId });
 
     expect(usage.students.used).toBe(2);
+  });
+
+  describe('seat checks count only people new to the account', () => {
+    async function fillParentToLimit() {
+      await setPlan('BASIC');
+      const learner = await createLearnerProfile();
+      await db.insert(schema.organizationmember).values({
+        organizationId: parentId,
+        profileId: learner.id,
+        email: learner.email,
+        roleId: ROLE.STUDENT,
+        verified: true
+      });
+      await addStudents(parentId, 19);
+
+      return learner;
+    }
+
+    it('lets a learner of the parent join an academy at the limit and blocks a new person', async () => {
+      const learner = await fillParentToLimit();
+      const newcomer = await createLearnerProfile();
+
+      await expect(checkStudentCapacity(childId, [{ profileId: learner.id }])).resolves.toBeNull();
+      await expect(checkStudentCapacity(childId, [{ email: learner.email.toUpperCase() }])).resolves.toBeNull();
+      await expect(checkStudentCapacity(childId, [{ profileId: newcomer.id }])).rejects.toThrow(/20-student limit/);
+      await expect(assertStudentCapacityOrThrow(childId, [{ email: 'someone-new@example.com' }])).rejects.toMatchObject(
+        { statusCode: 403, code: 'UPGRADE_REQUIRED' }
+      );
+    });
+
+    it('lets an existing learner join another course in the same organization at the limit', async () => {
+      const learner = await fillParentToLimit();
+
+      await expect(
+        assertStudentCapacityOrThrow(parentId, [{ profileId: learner.id, email: learner.email }])
+      ).resolves.toBeNull();
+    });
+
+    it('requires seats only for the new people in a mixed bulk add', async () => {
+      await setPlan('BASIC');
+      const learner = await createLearnerProfile();
+      const firstNewcomer = await createLearnerProfile();
+      const secondNewcomer = await createLearnerProfile();
+      await db.insert(schema.organizationmember).values({
+        organizationId: childId,
+        profileId: learner.id,
+        email: learner.email,
+        roleId: ROLE.STUDENT,
+        verified: true
+      });
+      await addStudents(parentId, 17);
+
+      const batch = [
+        { profileId: learner.id },
+        { email: learner.email },
+        { profileId: firstNewcomer.id },
+        { email: firstNewcomer.email },
+        { email: 'brand-new@example.com' }
+      ];
+
+      await expect(checkStudentCapacity(parentId, batch)).resolves.toMatchObject({ currentCount: 18, newCount: 20 });
+      await expect(checkStudentCapacity(parentId, [...batch, { profileId: secondNewcomer.id }])).rejects.toThrow(
+        /20-student limit/
+      );
+    });
+
+    it('allows a pending invite for an email already counted in the account at the limit', async () => {
+      const learner = await fillParentToLimit();
+      const [pendingMember] = await db
+        .select({ id: schema.organizationmember.id, email: schema.organizationmember.email })
+        .from(schema.organizationmember)
+        .where(eq(schema.organizationmember.organizationId, parentId))
+        .limit(1);
+
+      await expect(checkStudentCapacity(childId, [{ email: learner.email }])).resolves.toBeNull();
+      await expect(checkStudentCapacity(childId, [{ email: pendingMember!.email }])).resolves.toBeNull();
+      await expect(checkStudentCapacity(childId, [{ memberId: pendingMember!.id }])).resolves.toBeNull();
+      await expect(
+        findCountedStudentCandidates(childId, [{ email: learner.email }, { email: 'x@example.com' }])
+      ).resolves.toEqual([true, false]);
+    });
+
+    it('takes a seat again for an archived learner who holds no other seat in the account', async () => {
+      const learner = await fillParentToLimit();
+      await db
+        .update(schema.organizationmember)
+        .set({ status: 'ARCHIVED' })
+        .where(eq(schema.organizationmember.profileId, learner.id));
+      await addStudents(parentId, 1);
+      const [archived] = await db
+        .select({ id: schema.organizationmember.id })
+        .from(schema.organizationmember)
+        .where(eq(schema.organizationmember.profileId, learner.id));
+
+      await expect(checkStudentCapacity(parentId, [{ memberId: archived!.id }])).rejects.toThrow(/20-student limit/);
+    });
   });
 
   it('raises the academy limit while an extra-organization add-on is active and drops it when it ends', async () => {
