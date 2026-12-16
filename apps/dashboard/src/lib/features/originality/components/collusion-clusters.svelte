@@ -135,22 +135,24 @@
                     ? 'ui:bg-primary/5'
                     : ''}"
                 >
-                  <button
-                    type="button"
-                    class="min-w-0 flex-1 truncate text-left font-medium"
-                    aria-pressed={member.submissionId === activeId}
-                    onclick={() => toggleMember(cluster.id, member.submissionId)}
-                  >
-                    {getMemberName(member)}
-                  </button>
-                  <span class="ui:text-muted-foreground shrink-0 text-xs tabular-nums">
-                    {member.similarityPercent === null ? '—' : formatSimilarityPercent(member.similarityPercent)}
-                    {#if member.paraphrasePercent !== null && member.paraphrasePercent > 0}
-                      · {$t('originality.clusters.reworded_short', {
-                        percent: formatSimilarityPercent(member.paraphrasePercent)
-                      })}
-                    {/if}
-                  </span>
+                  <div class="flex min-w-0 flex-1 flex-col">
+                    <button
+                      type="button"
+                      class="truncate text-left font-medium"
+                      aria-pressed={member.submissionId === activeId}
+                      onclick={() => toggleMember(cluster.id, member.submissionId)}
+                    >
+                      {getMemberName(member)}
+                    </button>
+                    <span class="ui:text-muted-foreground text-xs tabular-nums">
+                      {member.similarityPercent === null ? '—' : formatSimilarityPercent(member.similarityPercent)}
+                      {#if member.paraphrasePercent !== null && member.paraphrasePercent > 0}
+                        · {$t('originality.clusters.reworded_short', {
+                          percent: formatSimilarityPercent(member.paraphrasePercent)
+                        })}
+                      {/if}
+                    </span>
+                  </div>
                   {#if member.reviewStatus && member.reviewStatus !== 'unreviewed'}
                     <ReviewStatusBadge status={member.reviewStatus} />
                   {/if}
