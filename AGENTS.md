@@ -2,6 +2,15 @@
 
 This document collects implementation rules and workflow conventions for code changes.
 
+## Answering questions
+
+Answer the question that was asked, and nothing else.
+
+- Cover only what the question names. "How do I create blocks in different languages" gets the endpoints for languages, not every endpoint on the same route.
+- Do not list neighbouring endpoints, features, caveats or follow-up offers the user did not ask about. If something adjacent matters, mention it in one line at most.
+- Keep it short. When the user says the answer will be sent to someone else, give only what that person needs: links and one line per item.
+- When the user says an answer was too broad, cut it to the question. Do not reformat the same extra content.
+
 ## Writing Code
 
 **Read [`skills/writing-code/SKILL.md`](skills/writing-code/SKILL.md) before writing or editing any code.** The comment policy there is mandatory: default to no comments, use JSDoc only for function contracts, and never add an inline comment to explain a design choice — refactor the code instead. The only allowed inline comments record an external constraint the code cannot express.
