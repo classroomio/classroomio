@@ -113,6 +113,10 @@ when `SENTRY_DSN` is set.
    - macOS: `brew install ffmpeg`
    - Debian/Ubuntu: `apt install ffmpeg`
    - Override with `FFMPEG_PATH` / `FFPROBE_PATH` for non-standard locations.
+   - Probing and thumbnailing read source videos from object storage over HTTP(S) through presigned URLs, so the
+     build needs `http`/`https` support (the Homebrew and Debian packages have it). On an `https` endpoint
+     ffmpeg verifies the certificate against the system certificate store (the `ca-certificates` package), not
+     `NODE_EXTRA_CA_CERTS`, so a storage endpoint behind a private CA needs that CA installed system-wide.
 
 ### Env
 
@@ -125,7 +129,12 @@ ln -s ../api/.env .env
 
 Or copy `.env.example` and fill in the values. The bare minimum to boot is
 `REDIS_URL`. Add `DATABASE_URL` + `SMTP_*` for emails to actually send, and
-`OBJECT_STORAGE_*` for media jobs to read source video files.
+`OBJECT_STORAGE_*` for media jobs to read source video files. ffmpeg reads from the storage endpoint itself:
+`OBJECT_STORAGE_ENDPOINT`, or `https://<CLOUDFLARE_ACCOUNT_ID>.r2.cloudflarestorage.com` when the `CLOUDFLARE_*`
+R2 variables are set instead. Presigned URLs put the bucket in the hostname (always with the `CLOUDFLARE_*`
+setup, for example `videos.<CLOUDFLARE_ACCOUNT_ID>.r2.cloudflarestorage.com`; with `OBJECT_STORAGE_*` unless
+`OBJECT_STORAGE_FORCE_PATH_STYLE` is on), so that host must be reachable from the worker, support HTTP range
+requests and, on `https`, present a certificate valid for it.
 
 See [`.env.example`](./.env.example) for the full list with comments.
 
@@ -218,5 +227,5 @@ Use `node dist/index.js` to run all queues in one process, or
 `node dist/workers/<name>.js` to run them as separate services (recommended for
 prod so a slow media job can't starve email throughput).
 
-The included `Dockerfile` installs `ffmpeg` and ships the all-in-one entry
-point.
+The image built from [`docker/Dockerfile.jobs`](../../docker/Dockerfile.jobs) installs `ffmpeg` and
+`ca-certificates` and ships the all-in-one entry point.
