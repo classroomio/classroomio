@@ -111,6 +111,7 @@ describe('PRICING_COMPARE_TABLE', () => {
     expect(findCompareRow('Courses').values).toEqual(['5', 'Unlimited', 'Unlimited', 'Unlimited', 'Unlimited']);
     expect(findCompareRow('Video bandwidth').values).toEqual(Array(5).fill('Unlimited'));
     expect(findCompareRow('SCORM 1.2 and 2004 import').values).toEqual([false, false, true, true, true]);
+    expect(findCompareRow('Video thumbnail regeneration').values).toEqual([false, false, true, true, true]);
     expect(findCompareRow('API').values).toEqual([
       false,
       false,
@@ -135,6 +136,12 @@ describe('CLOUD_PLANS dashboard cards', () => {
   it('lists the website features with the learner limit after the plan it builds on', () => {
     expect(CLOUD_PLANS.STARTER.FEATURES[0]).toBe('200 learners');
     expect(CLOUD_PLANS.GROWTH.FEATURES.slice(0, 2)).toEqual(['Everything in Starter, plus:', '1,000 learners']);
+  });
+
+  it('lists video thumbnail regeneration on the Growth card and not on Starter', () => {
+    expect(CLOUD_PLANS.GROWTH.FEATURES).toContain('Video thumbnail regeneration');
+    expect(CLOUD_PLANS.STARTER.FEATURES).not.toContain('Video thumbnail regeneration');
+    expect(CLOUD_PLANS.SCALE.FEATURES).toContain('Everything in Growth, plus:');
   });
 
   it('carries the extra organization price as a note on the organization line', () => {

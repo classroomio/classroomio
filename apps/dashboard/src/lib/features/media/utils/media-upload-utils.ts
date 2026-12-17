@@ -114,3 +114,26 @@ export function splitFilesByStorage(
 
   return { accepted, overLimit };
 }
+
+export const THUMBNAIL_REGENERATE_ACCESS = {
+  UNAVAILABLE: 'unavailable',
+  LOCKED: 'locked',
+  AVAILABLE: 'available'
+} as const;
+
+export type ThumbnailRegenerateAccess = (typeof THUMBNAIL_REGENERATE_ACCESS)[keyof typeof THUMBNAIL_REGENERATE_ACCESS];
+
+/**
+ * How the Manage thumbnails dialog offers regeneration: unavailable for videos with no uploaded file to cut frames
+ * from, locked behind an upgrade when the plan lacks the feature, otherwise available.
+ */
+export function getThumbnailRegenerateAccess(
+  hasSourceFile: boolean,
+  planAllowsRegeneration: boolean
+): ThumbnailRegenerateAccess {
+  if (!hasSourceFile) return THUMBNAIL_REGENERATE_ACCESS.UNAVAILABLE;
+
+  if (!planAllowsRegeneration) return THUMBNAIL_REGENERATE_ACCESS.LOCKED;
+
+  return THUMBNAIL_REGENERATE_ACCESS.AVAILABLE;
+}

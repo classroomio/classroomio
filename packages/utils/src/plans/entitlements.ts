@@ -28,6 +28,7 @@ export const PLAN_FEATURE = {
   CRM_INTEGRATION: 'crmIntegration',
   SANDBOX: 'sandbox',
   SCORM: 'scorm',
+  VIDEO_THUMBNAIL_REGENERATION: 'videoThumbnailRegeneration',
   CUSTOM_DATA_RESIDENCY: 'customDataResidency'
 } as const;
 
@@ -140,6 +141,7 @@ const STARTER_FEATURES = features({
 const GROWTH_FEATURES = features({
   ...STARTER_FEATURES,
   [PLAN_FEATURE.SCORM]: true,
+  [PLAN_FEATURE.VIDEO_THUMBNAIL_REGENERATION]: true,
   [PLAN_FEATURE.CUSTOM_DOMAIN]: true,
   [PLAN_FEATURE.REMOVE_BRANDING]: true,
   [PLAN_FEATURE.PUBLIC_API]: true,

@@ -109,7 +109,7 @@ Status `403`
 
 The organization's plan doesn't include the feature. For example, learning paths are on Early Adopter, Growth, Scale and Enterprise: on Free and Starter, creating a path, editing it, and adding or reordering its courses fail. Listing, reading, deleting a path and removing a course still work.
 
-Other gates use the same error with `field` set to the feature: `scorm` (creating or changing SCORM packages and activities, and creating courses from packages, need Growth or above), `verifiableCertificates` (setting a certificate expiry needs Growth or above), `orgEnrollment` (turning on organization-only enrollment needs Growth or above) and `customBranding` (a favicon or login background image needs Starter or above). Content and settings already saved keep working after a downgrade.
+Other gates use the same error with `field` set to the feature: `scorm` (creating or changing SCORM packages and activities, and creating courses from packages, need Growth or above), `verifiableCertificates` (setting a certificate expiry needs Growth or above), `orgEnrollment` (turning on organization-only enrollment needs Growth or above), `videoThumbnailRegeneration` (`POST /assets/{assetId}/thumbnails/regenerate` needs Growth or above; Early Adopter does not include it) and `customBranding` (a favicon or login background image needs Starter or above). Content and settings already saved keep working after a downgrade.
 
 **Fix:** Upgrade the plan. `GET /organization` returns `planName`.
 

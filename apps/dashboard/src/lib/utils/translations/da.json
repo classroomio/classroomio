@@ -4823,6 +4823,8 @@
       "custom_selected_hint": "Tilpasset upload vil blive gemt, når du gemmer dit valg.",
       "custom_preview_alt": "Forhåndsvisning af tilpasset miniaturebillede",
       "regenerate": "Regenerer",
+      "regenerate_locked": "Regenerering af miniaturer er tilgængelig på Growth-planen og opefter. Du kan stadig vælge et genereret billede eller uploade dit eget.",
+      "regenerate_upgrade": "Opgrader",
       "save_selection": "Gem thumbnail"
     },
     "delete": {

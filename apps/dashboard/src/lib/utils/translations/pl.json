@@ -4823,6 +4823,8 @@
       "custom_selected_hint": "Przesyłanie niestandardowe zostanie zapisane po zapisaniu wyboru.",
       "custom_preview_alt": "Niestandardowy podgląd miniatur",
       "regenerate": "Zregeneruj się",
+      "regenerate_locked": "Ponowne generowanie miniatur jest dostępne w planie Growth i wyższych. Nadal możesz wybrać wygenerowaną klatkę lub przesłać własny obraz.",
+      "regenerate_upgrade": "Ulepsz plan",
       "save_selection": "Zapisz miniaturę"
     },
     "delete": {

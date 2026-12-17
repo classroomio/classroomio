@@ -4823,6 +4823,8 @@
       "custom_selected_hint": "La carga personalizada se guardará cuando guarde su selección.",
       "custom_preview_alt": "Vista previa en miniatura personalizada",
       "regenerate": "regenerar",
+      "regenerate_locked": "La regeneración de miniaturas está disponible en el plan Growth y superiores. Puedes seguir eligiendo un fotograma generado o subir el tuyo.",
+      "regenerate_upgrade": "Mejorar plan",
       "save_selection": "Guardar miniatura"
     },
     "delete": {
