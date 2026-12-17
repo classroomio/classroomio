@@ -78,7 +78,7 @@ Before you connect an assistant, read [MCP limits and permissions](https://class
 
 Here is how the three fit together for a single new customer:
 
-1. **The deal closes.** A Zapier rule adds the customer's 14 users to a [cohort](https://classroomio.com/help/manage-learners/assign-learners-to-a-cohort) you prepared earlier and enrolls each one in an existing course for their role.
+1. **The deal closes.** A Zapier rule adds the customer's 14 users to a [cohort](https://classroomio.com/help/manage-learners/assign-learners-to-a-cohort) you prepared earlier and enrolls each one in an existing course for their role. Anyone who hasn't joined your academy yet gets an invite first and is enrolled once they accept it.
 2. **Welcome emails go out** the same day, sent through ClassroomIO with your organization's name in the message. You can [customize student emails](https://classroomio.com/help/publish-and-brand/customize-student-emails), and run your academy on a [custom domain](https://classroomio.com/help/publish-and-brand/custom-domain).
 3. **Users work through the basics.** As each one finishes a course, a webhook updates their record in your CRM.
 4. **A learner earns a certificate.** Another webhook shows a "certified" badge on their support profile.

@@ -467,6 +467,7 @@
       "thumbnail_update_failed": "Échec de la mise à jour de la vignette",
       "thumbnail_regen_started": "Régénération des vignettes…",
       "thumbnail_regen_failed": "Échec de la régénération des miniatures",
+      "thumbnail_regen_already_running": "Les miniatures sont déjà en cours de génération pour cette vidéo",
       "transcript_saved": "Transcription mise à jour",
       "transcript_save_failed": "Impossible d'enregistrer la transcription",
       "transcription_already_running": "Un travail de transcription est déjà en cours pour cette vidéo",
@@ -1339,6 +1340,7 @@
           "not_accepting": "Ce cours n'accepte actuellement pas de nouveaux étudiants.",
           "discount": "Remise",
           "enroll": "Inscrivez-vous maintenant",
+          "get_started": "Commencer",
           "buy": "Acheter maintenant",
           "bird": "Offre pour inscription anticipée. Achetez dès que possible"
         },
@@ -2901,7 +2903,10 @@
                 "zoom_out": "Zoom arrière",
                 "previous": "Image précédente",
                 "next": "Image suivante"
-              }
+              },
+              "library_tab": "Bibliothèque",
+              "library_empty": "Aucune image dans votre bibliothèque pour le moment.",
+              "library_search": "Rechercher des images"
             },
             "html": {
               "dialog_title": "Ajouter du HTML",
@@ -2973,7 +2978,12 @@
                   "label": "Jeu",
                   "prompt": "Crée un jeu soigné et jouable qui aide les apprenants à s'exercer sur le sujet de cette leçon. Inclus des instructions claires, des commandes intuitives, une boucle de jeu complète, un score et un moyen de recommencer."
                 }
-              }
+              },
+              "library_tab": "Bibliothèque",
+              "library_empty": "Aucune page HTML dans votre bibliothèque pour le moment.",
+              "library_search": "Rechercher des pages HTML",
+              "rename": "Renommer la page HTML",
+              "rename_error": "Impossible de renommer la page HTML."
             },
             "settings": {
               "title": "Paramètres de la leçon",
@@ -4730,7 +4740,8 @@
       "image": "Images",
       "audio": "Audio",
       "other": "Autre",
-      "scorm": "Package SCORM"
+      "scorm": "Package SCORM",
+      "html": "HTML"
     },
     "filters": {
       "search_placeholder": "Rechercher des ressources",
@@ -4746,7 +4757,8 @@
         "image": "Images",
         "audio": "Audio",
         "other": "Autre",
-        "scorm": "Package SCORM"
+        "scorm": "Package SCORM",
+        "html": "HTML"
       },
       "refresh": "Rafraîchir"
     },
@@ -4811,21 +4823,28 @@
     "page_subtitle": "Conservez fichiers, vidéos et liens pour vos cours dans une seule bibliothèque.",
     "thumbnails": {
       "manage_title": "Gérer les vignettes",
-      "manage_description": "Prévisualisez la vidéo, choisissez l'une des images générées automatiquement ou téléchargez la vôtre.",
+      "manage_description": "Prévisualisez la vidéo, puis téléversez votre propre miniature ou choisissez une image de la vidéo.",
       "preview_unavailable": "Aperçu indisponible",
-      "generated": "Miniatures générées",
       "slot_start": "Début",
       "slot_middle": "Milieu",
       "slot_end": "Fin",
       "none_generated_warning": "Aucune vignette générée pour l'instant. Essayez de régénérer ou de télécharger une image personnalisée.",
       "none_generated_upload_only": "Les miniatures ne sont générées que pour les vidéos importées. Importez plutôt une image personnalisée.",
-      "upload_custom": "Télécharger une miniature personnalisée",
-      "custom_selected_hint": "Le téléchargement personnalisé sera enregistré lorsque vous enregistrerez votre sélection.",
       "custom_preview_alt": "Aperçu miniature personnalisé",
       "regenerate": "Régénérer",
       "regenerate_locked": "La régénération des miniatures est disponible à partir du forfait Growth. Vous pouvez toujours choisir une image générée ou importer la vôtre.",
       "regenerate_upgrade": "Mettre à niveau",
-      "save_selection": "Enregistrer la vignette"
+      "save_selection": "Enregistrer la vignette",
+      "generating_title": "Génération des miniatures",
+      "job_failed": "La génération des miniatures a échoué. Réessayez.",
+      "save_selection": "Enregistrer la vignette",
+      "thumbnail_heading": "Miniature",
+      "upload_file": "Téléverser un fichier",
+      "select_from_video": "Choisir dans la vidéo",
+      "change": "Modifier",
+      "remove": "Supprimer",
+      "frame_title": "Sélectionnez une image de votre vidéo",
+      "frame_done": "Terminé"
     },
     "delete": {
       "title": "Supprimer la vidéo",

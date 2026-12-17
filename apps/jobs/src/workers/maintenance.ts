@@ -7,16 +7,20 @@ import { runTrackingRollupDaily, runTrackingRollupRecent } from '@cio/tracking';
 import { purgeAssetStorage } from '@cio/core/services/assets/assets';
 import { sendInstanceTelemetry } from '@cio/core/services/instance-telemetry';
 import { reconcileCourseRolesToOrgRole } from '@cio/core/services/organization/course-roles';
-import { startMediaJob } from '@cio/core/services/jobs/media-jobs';
+import { startMediaJob, startTranscriptionOnlyMediaJob } from '@cio/core/services/jobs/media-jobs';
 import {
   reconcileLearningPathProgress,
   runLearningPathProgressSyncJob
 } from '@cio/core/services/learning-path/progress-sync';
 import {
+  countUnreplayedDeadLetterJobsOlderThan,
+  listStaleMediaJobs,
   pruneDeadLetterJobsOlderThan,
   reapStuckHlsEncodes,
   reapStuckMediaJobs,
-  recordDeadLetterJob
+  recordDeadLetterJob,
+  touchMediaJobs,
+  type StaleMediaJobRow
 } from '@cio/db/queries';
 import { deleteExpiredWebhookEvents, listWebhookIdsWithDueDeliveries } from '@cio/db/queries/webhook';
 import {
@@ -31,6 +35,7 @@ import { runScormRetention } from '@cio/core/services/activity/retention';
 import {
   ADMIT_MEDIA_JOB_CAPACITY_RETRY_DELAY_MS,
   decideAdmitMediaJobCapacityRetry,
+  isAdmitMediaJobWaitCode,
   JOB_NAMES,
   LEARNING_PATH_SYNC_RETRY_DELAY_MS,
   QUEUE_NAMES,
@@ -56,11 +61,21 @@ import {
 } from '@cio/jobs';
 
 import { errorMessage } from '../utils/cancel';
+import { raiseAlert } from '../utils/alert';
+import { buildMediaQueueByJobName } from '../utils/media-queues';
+import {
+  overdueRows,
+  partitionStaleMediaJobs,
+  removeReapedHlsEncodeJob,
+  removeStuckMediaJobSteps
+} from '../utils/reap-bullmq';
 import { log } from '../utils/logger';
 import { registerWorkerShutdown } from '../utils/shutdown';
 
 /** How long a job waits to enqueue its follow-up before it fails and its own retry takes over. */
 const RETRY_ENQUEUE_DEADLINE_MS = 10_000;
+
+const DEAD_LETTER_ALERT_AFTER_MS = 60 * 60 * 1_000;
 
 /**
  * Rejects when `promise` has not settled within `deadlineMs`. The shared producer queues commands
@@ -96,13 +111,20 @@ const worker = new Worker(
       const data = ZAdmitMediaJobPayload.parse(job.data ?? {});
 
       try {
-        const mediaJob = await startMediaJob({
-          organizationId: data.organizationId,
-          assetId: data.assetId,
-          storageKey: data.storageKey,
-          triggeredByProfileId: data.triggeredByProfileId,
-          withTranscription: data.withTranscription
-        });
+        const mediaJob =
+          data.kind === 'transcription'
+            ? await startTranscriptionOnlyMediaJob({
+                organizationId: data.organizationId,
+                assetId: data.assetId,
+                triggeredByProfileId: data.triggeredByProfileId
+              })
+            : await startMediaJob({
+                organizationId: data.organizationId,
+                assetId: data.assetId,
+                storageKey: data.storageKey,
+                triggeredByProfileId: data.triggeredByProfileId,
+                withTranscription: data.withTranscription
+              });
         log.info('admit-media-job-done', {
           assetId: data.assetId,
           organizationId: data.organizationId,
@@ -111,7 +133,8 @@ const worker = new Worker(
         });
         return { mediaJobId: mediaJob.id };
       } catch (error) {
-        const isCapacityRejection = error instanceof AppError && error.code === ErrorCodes.ORG_MEDIA_JOB_LIMIT_REACHED;
+        const errorCode = error instanceof AppError ? error.code : null;
+        const isCapacityRejection = isAdmitMediaJobWaitCode(data.kind, errorCode);
         const capacityRetries = (job.data as { capacityRetries?: number }).capacityRetries ?? 0;
         const decision = decideAdmitMediaJobCapacityRetry(isCapacityRejection, capacityRetries);
 
@@ -171,12 +194,58 @@ const worker = new Worker(
 
     if (job.name === JOB_NAMES.maintenance.mediaJobReap) {
       const data = ZMediaJobReapPayload.parse(job.data ?? {});
-      const cutoffIso = new Date(Date.now() - data.staleAfterMinutes * 60 * 1_000).toISOString();
-      const reaped = await reapStuckMediaJobs(cutoffIso);
+      const nowMs = Date.now();
+      const cutoffIso = new Date(nowMs - data.staleAfterMinutes * 60 * 1_000).toISOString();
+      const staleRows = await listStaleMediaJobs(cutoffIso);
+      const { active, waiting, stuck } = await partitionStaleMediaJobs(staleRows, QUEUE_BY_JOB_NAME);
+
+      const removals = await Promise.all(
+        stuck.map(async (row) => ({ row, result: await removeStuckMediaJobSteps(row, QUEUE_BY_JOB_NAME) }))
+      );
+      const removedIds = removals.filter(({ result }) => result.outcome === 'removed').map(({ row }) => row.id);
+      const keptRows = removals.filter(({ result }) => result.outcome !== 'removed');
+
+      const liveIds = [...active, ...waiting, ...keptRows.map(({ row }) => row)].map((row) => row.id);
+      await touchMediaJobs(liveIds);
+
+      if (active.length > 0 || waiting.length > 0) {
+        log.info('media-job-reap-skipped-live', {
+          active: active.length,
+          waiting: waiting.length,
+          activeIds: active.map((row) => row.id),
+          waitingIds: waiting.map((row) => row.id)
+        });
+      }
+
+      for (const { row, result } of keptRows) {
+        const fields = { mediaJobId: row.id, assetId: row.assetId, organizationId: row.organizationId };
+
+        if (result.outcome === 'blocked') {
+          log.info('media-job-reap-deferred-live', { ...fields, liveSteps: result.liveSteps });
+        } else if (result.outcome === 'failed') {
+          raiseAlert('media-job-reap-remove-failed', { ...fields, status: row.status, failures: result.failures });
+        }
+      }
+
+      const waitingOverdue = overdueRows(waiting, nowMs - data.waitingAlertAfterMinutes * 60 * 1_000);
+      if (waitingOverdue.length > 0) {
+        raiseAlert('media-job-waiting-too-long', {
+          thresholdMinutes: data.waitingAlertAfterMinutes,
+          rows: waitingOverdue.map(describeOverdueRow)
+        });
+      }
+
+      const activeOverdue = overdueRows(active, nowMs - data.activeAlertAfterMinutes * 60 * 1_000);
+      if (activeOverdue.length > 0) {
+        raiseAlert('media-job-active-too-long', {
+          thresholdMinutes: data.activeAlertAfterMinutes,
+          rows: activeOverdue.map(describeOverdueRow)
+        });
+      }
+
+      const reaped = await reapStuckMediaJobs(cutoffIso, removedIds);
 
       if (reaped.length > 0) {
-        await Promise.all(reaped.map((row) => cancelReapedMediaJobBullMqJobs(row)));
-
         log.warn('media-job-reap-done', {
           reaped: reaped.length,
           cutoffIso,
@@ -187,9 +256,10 @@ const worker = new Worker(
       // A dead encoder machine never calls /fail, so the asset would stay
       // `converting` forever — and stay invisible, because the raw upload still
       // plays. Sweep those to `failed` on the same cutoff.
+      const hlsReapStartedAtMs = Date.now();
       const strandedEncodes = await reapStuckHlsEncodes(cutoffIso);
       if (strandedEncodes.length > 0) {
-        await Promise.all(strandedEncodes.map((row) => cancelReapedHlsEncodeBullMqJob(row.id)));
+        await Promise.all(strandedEncodes.map((row) => cancelReapedHlsEncodeBullMqJob(row.id, hlsReapStartedAtMs)));
 
         log.warn('hls-encode-reap-done', {
           reaped: strandedEncodes.length,
@@ -198,7 +268,19 @@ const worker = new Worker(
         });
       }
 
-      return { reaped: reaped.length, strandedEncodes: strandedEncodes.length };
+      const deadLetterCutoffIso = new Date(Date.now() - DEAD_LETTER_ALERT_AFTER_MS).toISOString();
+      const unreplayedDeadLetters = await countUnreplayedDeadLetterJobsOlderThan(deadLetterCutoffIso);
+      if (unreplayedDeadLetters.length > 0) {
+        log.warn('dead-letter-awaiting-replay', { groups: unreplayedDeadLetters });
+      }
+
+      return {
+        reaped: reaped.length,
+        active: active.length,
+        waiting: waiting.length,
+        blocked: keptRows.length,
+        strandedEncodes: strandedEncodes.length
+      };
     }
 
     if (job.name === JOB_NAMES.maintenance.assetStorageCleanup) {
@@ -341,67 +423,33 @@ const ANALYTICS_ROLLUP_CRON_PATTERN = '0 */2 * * *';
 const schedulerConnection = createRedisConnection();
 const maintenanceQueue = new Queue(QUEUE_NAMES.maintenance, { connection: schedulerConnection });
 
-// Queues the reaper can remove a stuck job's BullMQ entry from, keyed by the
-// BullMQ job name `jobIds` is itself keyed by (see `collectFlowJobIds`).
-const mediaQueue = new Queue(QUEUE_NAMES.media, { connection: schedulerConnection });
-const mediaTranscribeQueue = new Queue(QUEUE_NAMES.mediaTranscribe, { connection: schedulerConnection });
 const mediaHlsQueue = new Queue(QUEUE_NAMES.mediaHls, { connection: schedulerConnection });
-const QUEUE_BY_JOB_NAME = new Map<string, Queue>([
-  [JOB_NAMES.media.probeMetadata, mediaQueue],
-  [JOB_NAMES.media.generateThumbnail, mediaQueue],
-  [JOB_NAMES.media.extractAudio, mediaQueue],
-  [JOB_NAMES.media.compressVideo, mediaQueue],
-  [JOB_NAMES.mediaTranscribe.transcribeAudio, mediaTranscribeQueue]
-]);
+const QUEUE_BY_JOB_NAME = buildMediaQueueByJobName(
+  (queueName) => new Queue(queueName, { connection: schedulerConnection })
+);
 
-/**
- * Marking a `media_job` row `failed` in Postgres never touched BullMQ/Redis,
- * so a reaped job kept sitting in its queue — able to be picked up and
- * completed by a worker well after the row said it had failed, racing the
- * reaper's own write. Remove each surviving BullMQ job so a reap is final.
- *
- * Best-effort: a job already active (locked by a worker) or already gone is
- * left alone rather than failing the whole reap run.
- */
-async function cancelReapedMediaJobBullMqJobs(
-  row: Pick<Awaited<ReturnType<typeof reapStuckMediaJobs>>[number], 'id' | 'jobIds'>
-): Promise<void> {
-  const jobIds = row.jobIds ?? {};
-
-  await Promise.all(
-    Object.entries(jobIds).map(async ([jobName, bullJobId]) => {
-      const queue = QUEUE_BY_JOB_NAME.get(jobName);
-      if (!queue || !bullJobId) {
-        return;
-      }
-
-      try {
-        const bullJob = await queue.getJob(bullJobId);
-        await bullJob?.remove();
-      } catch (error) {
-        log.warn('media-job-reap-cancel-failed', {
-          mediaJobId: row.id,
-          jobName,
-          bullJobId,
-          message: errorMessage(error)
-        });
-      }
-    })
-  );
+function describeOverdueRow(row: StaleMediaJobRow) {
+  return {
+    mediaJobId: row.id,
+    assetId: row.assetId,
+    organizationId: row.organizationId,
+    status: row.status,
+    createdAt: row.createdAt
+  };
 }
 
 /**
- * Mirrors `cancelReapedMediaJobBullMqJobs` for the HLS encode step, which runs
- * outside the `media_job` flow tree: `enqueueHlsEncode` gives it a
+ * Removes a stranded HLS encode's BullMQ job. The encode runs outside the
+ * `media_job` flow tree: `enqueueHlsEncode` gives it a
  * deterministic `hls-encode-${assetId}` id specifically so a duplicate enqueue
  * is dropped rather than re-encoding, but that same dedup means a stranded
  * encode's BullMQ job must be removed before any retry (the backfill script
- * included) can actually dispatch a fresh one.
+ * included) can actually dispatch a fresh one. A job created after
+ * `reapedAtMs` is such a replacement and is never removed.
  */
-async function cancelReapedHlsEncodeBullMqJob(assetId: string): Promise<void> {
+async function cancelReapedHlsEncodeBullMqJob(assetId: string, reapedAtMs: number): Promise<void> {
   try {
-    const bullJob = await mediaHlsQueue.getJob(`hls-encode-${assetId}`);
-    await bullJob?.remove();
+    await removeReapedHlsEncodeJob(mediaHlsQueue, assetId, reapedAtMs);
   } catch (error) {
     log.warn('hls-encode-reap-cancel-failed', { assetId, message: errorMessage(error) });
   }
@@ -555,8 +603,7 @@ registerWorkerShutdown('maintenance', async () => {
   log.info('maintenance-worker-shutdown');
   await worker.close();
   await maintenanceQueue.close();
-  await mediaQueue.close();
-  await mediaTranscribeQueue.close();
+  await Promise.all([...new Set(QUEUE_BY_JOB_NAME.values())].map((queue) => queue.close()));
   await mediaHlsQueue.close();
   await schedulerConnection.quit();
   await connection.quit();

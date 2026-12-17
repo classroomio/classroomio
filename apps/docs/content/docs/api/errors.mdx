@@ -32,7 +32,7 @@ When a request fails, the API returns an HTTP error status and a JSON body that 
 | `404`         | The resource doesn't exist, or belongs to another organization                                                                                               |
 | `409`         | The request conflicts with the resource's current state                                                                                                      |
 | `413`         | The declared upload size is over the limit                                                                                                                   |
-| `429`         | Too many requests (see [Rate limits](/api/rate-limits)), or a per-organization concurrency cap such as `ORG_MEDIA_JOB_LIMIT_REACHED` — not a rate limit, so wait rather than retry faster |
+| `429`         | Too many requests (see [Rate limits](/api/rate-limits))                                                                                                      |
 | `500`         | Something went wrong on our side                                                                                                                             |
 | `503`         | A safety check, such as a rate limit, couldn't run. A fail-closed analytics, reminder, email-template test, or course-invite request is refused; retry later. Also returned when a learning path member add of more than 50 can't be queued in time |
 
@@ -91,7 +91,7 @@ Status `403`
 }
 ```
 
-Uploaded videos and documents count toward the plan's storage: no uploads on Free, 100 GB on Starter, 50 GB on Early Adopter, 500 GB on Growth, 2 TB on Scale, and unlimited on Enterprise. `POST /assets` and `POST /assets/documents` check the declared `byteSize` before reserving anything. On Free, which has no storage, the message is "Uploading videos and documents requires a paid plan. Embed videos from YouTube or Vimeo instead." External videos such as YouTube links don't count.
+Uploaded videos and documents count toward the plan's storage: no uploads on Free, 100 GB on Starter, 50 GB on Early Adopter, 500 GB on Growth, 2 TB on Scale, and unlimited on Enterprise. `POST /assets` and `POST /assets/documents` check the declared `byteSize` before reserving anything, and `PATCH /assets/{assetId}` checks the asset's size before restoring an archived upload, since archived media doesn't count. On Free, which has no storage, the message is "Uploading videos and documents requires a paid plan. Embed videos from YouTube or Vimeo instead." External videos such as YouTube links don't count.
 
 **Fix:** Delete media the organization no longer uses, upgrade the plan, or, on Starter, Growth and Scale, have an admin of the primary organization buy the extra storage add-on in the dashboard (1 TB for $50 a month each). `GET /organization` returns the bytes used and the limit, which includes active add-ons, in `data.limits.storageBytes` (`used` and `limit`, where `null` means unlimited).
 
@@ -164,9 +164,11 @@ Status `503` with `code` `RATE_LIMIT_UNAVAILABLE`. The Academy analytics query, 
 
 ### Media job already in progress
 
-Status `429`, with `code` `ORG_MEDIA_JOB_LIMIT_REACHED`, from thumbnail regeneration and lesson video attach when your organization already has a media job (video processing, thumbnail generation, or transcription) in progress. Each organization may run one media job at a time, whatever asset it is for.
+Status `409`, with `code` `CONFLICT`, from thumbnail regeneration when the same asset already has an active media job (video processing, thumbnail generation, or transcription). Thumbnailing and transcription have no organization-wide cap — regenerating a video's thumbnails, or transcribing it, succeeds even while other assets in the organization are mid-pipeline.
 
-**Fix:** Wait for the active media job to finish, then call the endpoint again. This is a concurrency cap, not a rate limit: retrying faster will not help.
+HLS encoding (the ladder a lesson video upload triggers) is the only concurrency-limited step: each organization encodes one video at a time. That limit lives in the background job pipeline, not at the API — queuing an upload or regenerating thumbnails never fails because of it. An HLS encode past the cap waits in the queue and normally runs automatically once the organization's slot frees up. The wait is bounded, not indefinite: under sustained saturation (a deep same-organization backlog) it can exhaust its retry budget — about 24 hours, polled every 30 seconds — and the asset is marked failed and written to the dead-letter table rather than waiting forever.
+
+**Fix:** On `409`, wait for the asset's own active job to finish and call the endpoint again. The HLS cap itself needs no client action while it's draining normally. If an encode is dead-lettered after exhausting its wait budget, it needs an operator replay (re-enqueue the `hls-encode` job for that asset) — it does not resume on its own.
 
 ### Student seat limit reached
 

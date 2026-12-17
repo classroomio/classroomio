@@ -25,12 +25,14 @@
     editWithAi: 'Edit with AI',
     aiPlaceholder: 'Describe what to change',
     aiSubmit: 'Apply',
-    generating: 'Generating your page…'
+    generating: 'Generating your page…',
+    rename: 'Rename HTML page'
   };
 
   const DIALOG_LABELS: HtmlSourceDialogLabels = {
     title: 'Add HTML',
     addTab: 'Add',
+    libraryTab: 'Library',
     codeTab: 'Paste code',
     upload: 'Upload HTML file',
     uploadHint: 'Or drag and drop here',
@@ -106,6 +108,7 @@
   let editableSize = $state({ width: 80, height: 420 });
   let immediateInteraction = $state(false);
   let dialogOpen = $state(true);
+  let editableName = $state('quiz.html');
 </script>
 
 <Story name="Read only" />
@@ -121,6 +124,8 @@
       {immediateInteraction}
       onImmediateInteractionChange={(enabled) => (immediateInteraction = enabled)}
       onChange={() => {}}
+      onRename={(name) => (editableName = name)}
+      name={editableName}
       onEditWithAi={async () => true}
     />
   {/snippet}
@@ -146,6 +151,23 @@
       onGenerate={() => {}}
       onCode={() => {}}
     />
+  {/snippet}
+</Story>
+
+<Story name="Source dialog with library">
+  {#snippet template()}
+    <HtmlBlockSourceDialog
+      open
+      templates={TEMPLATES}
+      labels={DIALOG_LABELS}
+      onFile={() => {}}
+      onGenerate={() => {}}
+      onCode={() => {}}
+    >
+      {#snippet library()}
+        <p class="text-sm">Library pages appear here.</p>
+      {/snippet}
+    </HtmlBlockSourceDialog>
   {/snippet}
 </Story>
 

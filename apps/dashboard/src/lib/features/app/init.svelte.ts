@@ -5,6 +5,7 @@ import { defaultProfileState, defaultUserState, profile, user } from '$lib/utils
 
 import type { AccountResponse, AccountSuccess } from './types';
 import { type AppOrgParams } from './resolve-app-org-params';
+import { pickCurrentOrg } from './utils/pick-current-org';
 import { ORG_CHOOSER_PATH, shouldShowOrgChooser } from './utils/post-auth-destination';
 import type { PendingOrgInvite } from '$features/lms/utils/types';
 import { PUBLIC_IS_SELFHOSTED } from '$env/static/public';
@@ -57,6 +58,7 @@ class AppInitApi extends BaseApi {
   pendingOrgInvite = $state<PendingOrgInvite | null>(null);
   isRateLimited = $state(false);
   private syncedTenantKey: string | null = null;
+  private orgParams: AppSetupParams | undefined;
   private rateLimitTimer: ReturnType<typeof setTimeout> | undefined;
   private accountGeneration = 0;
   private accountRefreshSequence = 0;
@@ -282,9 +284,18 @@ class AppInitApi extends BaseApi {
       return;
     }
 
+    if (params) {
+      this.orgParams = params;
+    }
+
     orgs.set(this.data.organizations.map((org) => mergeAccountOrgFromServer(org)));
 
-    const nextOrg = this.pickCurrentOrg(params);
+    const nextOrg = pickCurrentOrg({
+      organizations: this.data.organizations,
+      params: this.orgParams,
+      urlResolvedOrg: get(currentOrg),
+      lastOrgSiteName: localStorage.getItem('classroomio_org_sitename')
+    });
     if (!nextOrg) {
       return;
     }
@@ -298,58 +309,7 @@ class AppInitApi extends BaseApi {
     const theme = get(currentOrg)?.theme;
 
     setTheme(theme || 'blue');
-    this.syncedTenantKey = tenantSyncKey(params ?? { isOrgSite: false, orgSiteName: '' });
-  }
-
-  /**
-   * Prefer the tenant from the current URL on org sites. Only fall back to
-   * localStorage / the first account org on the admin host (`app.*`).
-   */
-  private pickCurrentOrg(params?: AppSetupParams) {
-    const organizations = this.data?.success ? this.data.organizations : [];
-    const urlResolvedOrg = get(currentOrg);
-
-    if (params?.orgSiteName) {
-      const membership = organizations.find((org) => org.siteName === params.orgSiteName);
-      if (membership) {
-        return membership;
-      }
-
-      if (params.isOrgSite) {
-        if (PUBLIC_IS_SELFHOSTED === 'true') {
-          const managedOrganizations = organizations.filter((org) => isOrgManagerRole(org.roleId));
-          const accountOrganization = managedOrganizations[0] ?? organizations[0];
-          if (accountOrganization) {
-            return accountOrganization;
-          }
-        }
-
-        // Keep the server-resolved tenant org (set from URL in +layout.svelte) instead
-        // of switching to another membership from /account.
-        if (urlResolvedOrg.siteName === params.orgSiteName && urlResolvedOrg.id) {
-          return urlResolvedOrg;
-        }
-
-        if (params.orgId && urlResolvedOrg.id === params.orgId) {
-          return urlResolvedOrg;
-        }
-
-        return undefined;
-      }
-    }
-
-    if (!organizations.length) {
-      return undefined;
-    }
-
-    const managedOrganizations = organizations.filter((org) => isOrgManagerRole(org.roleId));
-    const lastOrgSiteName = localStorage.getItem('classroomio_org_sitename');
-
-    return (
-      managedOrganizations.find((org) => org.siteName === lastOrgSiteName) ??
-      managedOrganizations[0] ??
-      organizations[0]
-    );
+    this.syncedTenantKey = tenantSyncKey(this.orgParams ?? { isOrgSite: false, orgSiteName: '' });
   }
 
   async routeUserToNextPage(params: AppSetupParams): Promise<void> {
@@ -592,6 +552,7 @@ class AppInitApi extends BaseApi {
     this.isRateLimited = false;
     this.data = null;
     this.syncedTenantKey = null;
+    this.orgParams = undefined;
     this.pendingOrgInvite = null;
     licenseApi.reset();
 

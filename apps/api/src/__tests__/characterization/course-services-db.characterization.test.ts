@@ -658,6 +658,34 @@ describe.skipIf(!hasDatabase)('characterization: assets (zero activities)', () =
     }
   });
 
+  it('deletes an image asset that only an image block uses, leaving no usage behind', async () => {
+    const fixture = await createServiceFixture(suffix());
+    try {
+      const { db } = await import('@db/drizzle');
+      const schema = await import('@db/schema');
+      const { deleteAssetService } = await import('@cio/core/services/assets/assets');
+
+      const [asset] = await db
+        .insert(schema.asset)
+        .values({ organizationId: fixture.orgId, kind: 'image', title: 'Block image' })
+        .returning();
+      await db.insert(schema.assetUsage).values({
+        organizationId: fixture.orgId,
+        assetId: asset.id,
+        targetType: 'lesson',
+        targetId: fixture.lessonOneId,
+        slotType: 'lesson_image'
+      });
+
+      await expect(deleteAssetService(fixture.orgId, asset.id)).resolves.toMatchObject({ id: asset.id });
+
+      const leftover = await db.select().from(schema.assetUsage).where(eq(schema.assetUsage.assetId, asset.id));
+      expect(leftover).toHaveLength(0);
+    } finally {
+      await cleanupServiceFixture(fixture);
+    }
+  });
+
   it('refuses to delete an asset attached to a lesson', async () => {
     const fixture = await createServiceFixture(suffix());
     try {
