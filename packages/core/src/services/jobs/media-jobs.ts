@@ -7,16 +7,15 @@ import {
   listJobStepsByRun,
   listLatestMediaJobsByAsset,
   listMediaJobsByIds,
-  lockOrgMediaJobs,
   requestMediaJobCancel,
   updateMediaJob,
   hasActiveMediaJobForAsset,
-  lockAssetMediaJobs,
-  countActiveMediaJobsForOrg
+  lockAssetMediaJobs
 } from '@cio/db/queries';
-import { db, type DbOrTxClient } from '@cio/db/drizzle';
+import { db } from '@cio/db/drizzle';
 import { getAssetById } from '@cio/db/queries/assets';
 import {
+  JOB_NAMES,
   enqueueGenerateThumbnailOnly,
   enqueueLessonVideoPipeline,
   enqueueTranscriptionOnly,
@@ -34,38 +33,10 @@ export interface StartTranscriptionOnlyMediaJobInput {
 }
 
 /**
- * Hard cap on concurrent media jobs per organization. A single bulk upload
- * (or bulk thumbnail-regen/transcription call through the public API) must
- * not be able to monopolize the shared worker and drown out every other
- * organization's processing on it.
- *
- * Deliberately 1 for every organization today; raise this per-plan (a higher
- * limit for paid tiers) once there's a reason to let some organizations
- * process more than one upload at a time.
- */
-export const MAX_CONCURRENT_MEDIA_JOBS_PER_ORG = 1;
-
-/**
- * Throws `ORG_MEDIA_JOB_LIMIT_REACHED` when the organization already has
- * `MAX_CONCURRENT_MEDIA_JOBS_PER_ORG` active media jobs. The caller must
- * already hold `lockOrgMediaJobs(organizationId, tx)` in the same
- * transaction so the count-then-create is race-free.
- */
-async function assertOrgMediaJobCapacity(organizationId: string, tx: DbOrTxClient): Promise<void> {
-  const activeOrgJobs = await countActiveMediaJobsForOrg(organizationId, { dbClient: tx });
-  if (activeOrgJobs >= MAX_CONCURRENT_MEDIA_JOBS_PER_ORG) {
-    throw new AppError(
-      `Organization already has ${activeOrgJobs} media jobs in progress (limit ${MAX_CONCURRENT_MEDIA_JOBS_PER_ORG})`,
-      ErrorCodes.ORG_MEDIA_JOB_LIMIT_REACHED,
-      429
-    );
-  }
-}
-
-/**
  * Manual transcription: new `media_job` + extract-audio → transcribe-audio only.
- * Requires OpenAI key, upload video asset, no other active media_job for the
- * asset, and the organization to be under its concurrent media-job cap.
+ * Requires OpenAI key, upload video asset, and no other active media_job for
+ * the asset. Transcription never spins up a Fly machine, so it isn't gated by
+ * an organization-wide cap — only HLS encoding is (see `media-hls.ts`).
  */
 export async function startTranscriptionOnlyMediaJob(input: StartTranscriptionOnlyMediaJobInput): Promise<TMediaJob> {
   if (!process.env.OPENAI_API_KEY) {
@@ -87,9 +58,6 @@ export async function startTranscriptionOnlyMediaJob(input: StartTranscriptionOn
   }
 
   const job = await db.transaction(async (tx) => {
-    await lockOrgMediaJobs(input.organizationId, tx);
-    await assertOrgMediaJobCapacity(input.organizationId, tx);
-
     await lockAssetMediaJobs(input.assetId, tx);
 
     const hasActive = await hasActiveMediaJobForAsset(input.assetId, input.organizationId, { dbClient: tx });
@@ -102,6 +70,7 @@ export async function startTranscriptionOnlyMediaJob(input: StartTranscriptionOn
         organizationId: input.organizationId,
         assetId: input.assetId,
         triggeredByProfileId: input.triggeredByProfileId,
+        kind: 'transcription',
         status: 'queued',
         stage: 'transcribing',
         progressPercent: 0,
@@ -164,8 +133,8 @@ export interface StartThumbnailRegenInput {
 /**
  * Manual thumbnail regeneration: create a new `media_job` row and enqueue only
  * the `generate-thumbnail` step. Rejects when the asset has no usable storage
- * key, when another media job is already running for it, or when the
- * organization is at its concurrent media-job cap.
+ * key or when another media job is already running for it. Thumbnailing
+ * never spins up a Fly machine, so it isn't gated by an organization-wide cap.
  */
 export async function startThumbnailRegenJob(input: StartThumbnailRegenInput): Promise<TMediaJob> {
   const asset = await getAssetById(input.assetId);
@@ -183,9 +152,6 @@ export async function startThumbnailRegenJob(input: StartThumbnailRegenInput): P
   }
 
   const job = await db.transaction(async (tx) => {
-    await lockOrgMediaJobs(input.organizationId, tx);
-    await assertOrgMediaJobCapacity(input.organizationId, tx);
-
     await lockAssetMediaJobs(input.assetId, tx);
 
     const hasActive = await hasActiveMediaJobForAsset(input.assetId, input.organizationId, { dbClient: tx });
@@ -198,6 +164,7 @@ export async function startThumbnailRegenJob(input: StartThumbnailRegenInput): P
         organizationId: input.organizationId,
         assetId: input.assetId,
         triggeredByProfileId: input.triggeredByProfileId,
+        kind: 'thumbnail',
         status: 'queued',
         stage: 'thumbnailing',
         progressPercent: 0
@@ -265,13 +232,26 @@ export interface StartMediaJobInput {
  * the API returns a stable status envelope and a follow-up `start` worker
  * can pick it up later. The enqueue itself fails loudly (the DB row stays
  * around so an operator can replay it).
+ *
+ * The pipeline's probe/thumbnail/audio-extract/transcribe legs start
+ * immediately regardless of what else is running in the organization; only
+ * its HLS encode leg is capped, and that cap is enforced inside the
+ * `media-hls` dispatcher worker right before it starts a Fly machine.
+ *
+ * Still per-asset exclusive, same as thumbnail regen and transcription-only:
+ * two concurrent attach/upload-completion calls for the same asset must not
+ * both create a pipeline row and run probe/thumbnail/audio-extract twice.
  */
 export async function startMediaJob(input: StartMediaJobInput): Promise<TMediaJob> {
-  const job = await db.transaction(async (tx) => {
-    await lockOrgMediaJobs(input.organizationId, tx);
-    await assertOrgMediaJobCapacity(input.organizationId, tx);
+  const plannedJobIds: Record<string, string> = input.withTranscription === false ? {} : { 'transcribe-audio': '' };
 
-    const plannedJobIds: Record<string, string> = input.withTranscription === false ? {} : { 'transcribe-audio': '' };
+  const job = await db.transaction(async (tx) => {
+    await lockAssetMediaJobs(input.assetId, tx);
+
+    const hasActive = await hasActiveMediaJobForAsset(input.assetId, input.organizationId, { dbClient: tx });
+    if (hasActive) {
+      throw new AppError('A media job is already running for this asset', ErrorCodes.CONFLICT, 409);
+    }
 
     return createMediaJob(
       {
@@ -326,6 +306,44 @@ export async function startMediaJob(input: StartMediaJobInput): Promise<TMediaJo
 
     throw new AppError(error instanceof Error ? error : 'Failed to enqueue media job', ErrorCodes.INTERNAL_ERROR, 500);
   }
+}
+
+export interface RestartMediaJobInput {
+  organizationId: string;
+  assetId: string;
+  kind: TMediaJob['kind'];
+  jobIds: Record<string, string> | null;
+  triggeredByProfileId: string | null;
+}
+
+/**
+ * Starts a fresh run of the same kind as an earlier `media_job` row, through
+ * the same start function and guards as the original. Captions runs are not
+ * restartable. Throws `AppError` when the asset is gone, has no source, or
+ * already has an active run.
+ */
+export async function restartMediaJob(input: RestartMediaJobInput): Promise<TMediaJob> {
+  const base = {
+    organizationId: input.organizationId,
+    assetId: input.assetId,
+    triggeredByProfileId: input.triggeredByProfileId
+  };
+
+  if (input.kind === 'thumbnail') return startThumbnailRegenJob(base);
+  if (input.kind === 'transcription') return startTranscriptionOnlyMediaJob(base);
+  if (input.kind === 'captions') {
+    throw new AppError('Captions runs cannot be restarted', ErrorCodes.VALIDATION_ERROR, 400);
+  }
+
+  const asset = await getAssetById(input.assetId);
+  const sourceKey = asset && asset.organizationId === input.organizationId ? getThumbnailSourceKey(asset) : null;
+  if (!sourceKey) {
+    throw new AppError('Asset has no uploaded source to process', ErrorCodes.NOT_FOUND, 404);
+  }
+
+  const withTranscription = Object.hasOwn(input.jobIds ?? {}, JOB_NAMES.mediaTranscribe.transcribeAudio);
+
+  return startMediaJob({ ...base, storageKey: sourceKey, withTranscription });
 }
 
 export interface GetMediaJobEnvelopeOptions {
@@ -449,6 +467,7 @@ export async function startYoutubeCaptionsJob(input: StartYoutubeCaptionsJobInpu
     organizationId: input.organizationId,
     assetId: input.assetId,
     triggeredByProfileId: input.triggeredByProfileId,
+    kind: 'captions',
     status: 'queued',
     stage: 'queued',
     progressPercent: 0

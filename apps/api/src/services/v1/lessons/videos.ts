@@ -98,8 +98,9 @@ async function completeUploadedVideo(orgId: string, actorId: string, assetId: st
 
 /**
  * Shared by both "someone already completed this upload" branches: reuse the
- * existing post-upload work if a media_job was ever created for it, otherwise
- * queue it now rather than leaving the asset silently unprocessed.
+ * existing post-upload work if a full-pipeline media_job was ever created for
+ * it, otherwise queue it now. A thumbnail-only or transcription-only job does
+ * not count: it never queued the rest of the pipeline.
  */
 async function reuseOrQueueWork(
   orgId: string,
@@ -108,7 +109,8 @@ async function reuseOrQueueWork(
   storageKey: string
 ): Promise<ResolvedLessonVideo> {
   const existingJobs = await listLatestMediaJobsByAsset(assetId, orgId);
-  if (existingJobs.length === 0) {
+  const hasPipelineJob = existingJobs.some((job) => job.kind === 'pipeline');
+  if (!hasPipelineJob) {
     await queuePostUploadWork(orgId, actorId, assetId, storageKey);
   }
 

@@ -1457,6 +1457,7 @@ export const asset = pgTable(
     isExternal: boolean('is_external').default(false).notNull(),
     status: varchar().default('active').notNull(),
     hlsStatus: varchar('hls_status').default('none').notNull(),
+    hlsAttempt: integer('hls_attempt').default(0).notNull(),
     metadata: jsonb().default({}),
     createdByProfileId: uuid('created_by_profile_id'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
@@ -5188,6 +5189,10 @@ export const mediaJob = pgTable(
     /** Snapshot of who started this run; never re-derived inside the worker. */
     triggeredByProfileId: uuid('triggered_by_profile_id'),
     status: jobStatus().default('queued').notNull(),
+    kind: varchar({ length: 32 })
+      .$type<'pipeline' | 'thumbnail' | 'transcription' | 'captions'>()
+      .default('pipeline')
+      .notNull(),
     stage: varchar({ length: 64 }),
     progressPercent: integer('progress_percent').default(0),
     /** Latest BullMQ root job id from the FlowProducer tree. Operational only. */

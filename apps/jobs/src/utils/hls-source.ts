@@ -23,6 +23,54 @@ export function resolveHlsSegmentKey(playlistKey: string, segmentLine: string): 
   return segmentKey;
 }
 
+export interface HlsSegment {
+  key: string;
+  startSeconds: number;
+  durationSeconds: number;
+}
+
+/**
+ * The segments a media playlist lists, each with its start time on the playlist's timeline.
+ *
+ * @throws Error when a segment points outside the playlist's asset folder (see `resolveHlsSegmentKey`).
+ */
+export function parseHlsSegments(playlistKey: string, playlist: string): HlsSegment[] {
+  const segments: HlsSegment[] = [];
+  let startSeconds = 0;
+  let pendingDuration = 0;
+
+  for (const line of playlist.split('\n')) {
+    const trimmed = line.trim();
+    if (trimmed.startsWith('#EXTINF:')) {
+      const duration = Number.parseFloat(trimmed.slice('#EXTINF:'.length));
+      pendingDuration = Number.isFinite(duration) && duration > 0 ? duration : 0;
+      continue;
+    }
+    if (!trimmed || trimmed.startsWith('#')) continue;
+
+    segments.push({ key: resolveHlsSegmentKey(playlistKey, trimmed), startSeconds, durationSeconds: pendingDuration });
+    startSeconds += pendingDuration;
+    pendingDuration = 0;
+  }
+
+  return segments;
+}
+
+/**
+ * The segment playing at `seconds` in a non-empty segment list: the first segment before the start, the last
+ * one past the end.
+ */
+export function hlsSegmentAt(segments: HlsSegment[], seconds: number): HlsSegment {
+  let match = segments[0];
+  for (const segment of segments) {
+    if (segment.startSeconds > seconds) break;
+
+    match = segment;
+  }
+
+  return match;
+}
+
 /**
  * Download an HLS media playlist and its segment objects from the videos
  * bucket into a temp directory so ffmpeg can read the stream. Segments must

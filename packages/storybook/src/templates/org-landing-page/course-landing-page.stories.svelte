@@ -49,8 +49,8 @@
   const mixedProps = { ...mockProps, curriculum: mixedCurriculum };
   const freePriceHiddenProps = {
     ...mockProps,
-    pricing: { ...mockProps.pricing, cost: 0, discount: undefined, showDiscount: false },
-    labels: { ...mockProps.labels, freeLabel: '' }
+    pricing: { ...mockProps.pricing, cost: 0, discount: undefined, showDiscount: false, features: undefined },
+    labels: { ...mockProps.labels, freeLabel: '', pricingEyebrow: 'Get started' }
   };
 
   const { Story } = defineMeta({

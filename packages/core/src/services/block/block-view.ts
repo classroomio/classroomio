@@ -7,6 +7,7 @@ import {
   listLessonBlockRows,
   type LessonBlockRow
 } from '@cio/db/queries/block';
+import { getAssetsByIds } from '@cio/db/queries/assets';
 import { signHtmlContentUrl } from '../../utils/html-content';
 import { enrichLessonMedia, type LessonDocument, type LessonVideo } from '../../utils/lesson-media';
 
@@ -94,10 +95,11 @@ export async function loadBlocksForLessons(lessonIds: string[]): Promise<Map<str
 /**
  * Adds a signed `url` to an HTML page item so the sandboxed content route serves it.
  */
-export function withHtmlContentUrl(data: Record<string, unknown>): Record<string, unknown> {
+export function withHtmlContentUrl(data: Record<string, unknown>, name?: string | null): Record<string, unknown> {
   const url = typeof data.assetId === 'string' ? signHtmlContentUrl(data.assetId) : null;
+  const named = name ? { ...data, name } : data;
 
-  return url ? { ...data, url } : data;
+  return url ? { ...named, url } : named;
 }
 
 /**
@@ -109,8 +111,14 @@ export async function enrichBlocksMedia(blocks: LessonBlock[]): Promise<LessonBl
   const mediaByBlock = blocks.map((block) => listBlockMedia(block.type, block.data));
   const videos = mediaByBlock.flat().filter((item) => item.media === 'video');
   const documents = mediaByBlock.flat().filter((item) => item.media === 'document');
-  const hasHtml = mediaByBlock.flat().some((item) => item.media === 'html');
-  if (videos.length === 0 && documents.length === 0 && !hasHtml) return blocks;
+  const htmlAssetIds = mediaByBlock
+    .flat()
+    .filter((item) => item.media === 'html')
+    .map((item) => item.data.assetId)
+    .filter((assetId): assetId is string => typeof assetId === 'string');
+  if (videos.length === 0 && documents.length === 0 && htmlAssetIds.length === 0) return blocks;
+
+  const htmlTitles = new Map((await getAssetsByIds(htmlAssetIds)).map((asset) => [asset.id, asset.title]));
 
   const enriched = await enrichLessonMedia({
     videos: videos.map((item) => item.data as LessonVideo),
@@ -125,7 +133,7 @@ export async function enrichBlocksMedia(blocks: LessonBlock[]): Promise<LessonBl
     if (items.length === 0) return block;
 
     const signed = items.map((item) => {
-      if (item.media === 'html') return withHtmlContentUrl(item.data);
+      if (item.media === 'html') return withHtmlContentUrl(item.data, htmlTitles.get(String(item.data.assetId)));
 
       return item.media === 'video' ? enriched.videos[nextVideo++] : enriched.documents[nextDocument++];
     }) as Record<string, unknown>[];
