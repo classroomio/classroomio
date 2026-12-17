@@ -7,17 +7,18 @@ import type {
   TCourseRoleReconcilePayload
 } from '../payloads/maintenance';
 
+/** Deletes are idempotent and usually nothing else remembers these files, so a storage outage of about two hours is ridden out. */
+const ASSET_STORAGE_CLEANUP_ATTEMPTS = 8;
+
 /**
- * Enqueue a background sweep of a deleted asset's object-storage files. The
- * payload carries the concrete buckets/keys/prefixes because the asset row is
- * already deleted by the time this runs.
+ * Enqueue the removal of object-storage files no asset needs any more. The payload carries the concrete
+ * buckets/keys/prefixes because the database may no longer record them by the time this runs.
  */
 export async function enqueueAssetStorageCleanup(payload: TAssetStorageCleanupPayload): Promise<string> {
-  const job = await getQueue(QUEUE_NAMES.maintenance).add(
-    JOB_NAMES.maintenance.assetStorageCleanup,
-    payload,
-    QUEUE_DEFAULTS[QUEUE_NAMES.maintenance]
-  );
+  const job = await getQueue(QUEUE_NAMES.maintenance).add(JOB_NAMES.maintenance.assetStorageCleanup, payload, {
+    ...QUEUE_DEFAULTS[QUEUE_NAMES.maintenance],
+    attempts: ASSET_STORAGE_CLEANUP_ATTEMPTS
+  });
 
   return job.id ?? '';
 }

@@ -54,7 +54,7 @@ through this worker.
 | `media-transcribe` | `transcribe-audio`                                      | Same flow; only enqueued when `ASSEMBLYAI_API_KEY` is set on the API                               |
 | `media-hls`        | `hls-encode`                                            | `enqueueHlsEncode` after a video asset upload or lesson video attach. Capped at one concurrent encode per organization (`countConvertingHlsEncodesForOrg`); an encode past the cap is left `moveToDelayed` until a slot frees, not rejected to the caller. The wait is bounded (24 hours at a 30-second poll, `HLS_ENCODE_MAX_CAPACITY_RETRIES`): if the organization is still at capacity when that budget runs out, the job fails for real and lands in `dead_letter_job` — an operator must replay it, it does not resume on its own. The only remaining organization-wide media concurrency limit — thumbnailing and transcription have none. |
 | `media-import` | `import-video` | `POST /public-api/v1/assets/import`: downloads a video from a link into the videos bucket, then completes it like an upload. Failed downloads remove their asset and dead-letter without the link. If the download succeeds but processing still cannot be queued after retries, the asset and its file are kept: call `POST /public-api/v1/assets/{assetId}/complete` to retry, or `video-import-reap` tries to queue the processing again after 3 hours untouched |
-| `maintenance`      | `retention-compact`, `dead-letter-cleanup`, `admit-media-job`, `video-import-reap` | Repeatable scheduled jobs (`video-import-reap` settles imports with no live job: it removes one that never finished downloading and tries to queue processing again for one that did), plus `admit-media-job`: creates a media job (or, with `kind: 'transcription'`, a transcription-only job) off the request path for bulk uploads. Any admission, pipeline or transcription, waits out a `CONFLICT` while the asset's own job finishes; job creation itself has no organization-wide cap |
+| `maintenance`      | `retention-compact`, `dead-letter-cleanup`, `admit-media-job`, `asset-storage-cleanup`, `video-import-reap`, among others | Repeatable scheduled jobs (`video-import-reap` settles imports with no live job: it removes one that never finished downloading and tries to queue processing again for one that did), plus `admit-media-job`: creates a media job (or, with `kind: 'transcription'`, a transcription-only job) off the request path for bulk uploads. Any admission, pipeline or transcription, waits out a `CONFLICT` while the asset's own job finishes; job creation itself has no organization-wide cap. `asset-storage-cleanup` deletes the stored files of a deleted asset, and files or unfinished uploads a video import could not remove at the time; it is tried up to 8 times over about two hours |
 | `audience`         | `bulk-action`                                           | `enqueueAudienceBulkAction` when a bulk lifecycle action exceeds the synchronous ceiling      |
 
 ### Persisted state (Postgres)
@@ -130,7 +130,7 @@ ln -s ../api/.env .env
 
 Or copy `.env.example` and fill in the values. The bare minimum to boot is
 `REDIS_URL`. Add `DATABASE_URL` + `SMTP_*` for emails to actually send, and
-`OBJECT_STORAGE_*` for media jobs to read source video files. ffmpeg reads from the storage endpoint itself:
+`OBJECT_STORAGE_*` for the workers that read, write or delete stored files, such as media jobs, video imports and storage cleanup. ffmpeg reads from the storage endpoint itself:
 `OBJECT_STORAGE_ENDPOINT`, or `https://<CLOUDFLARE_ACCOUNT_ID>.r2.cloudflarestorage.com` when the `CLOUDFLARE_*`
 R2 variables are set instead. Presigned URLs put the bucket in the hostname (always with the `CLOUDFLARE_*`
 setup, for example `videos.<CLOUDFLARE_ACCOUNT_ID>.r2.cloudflarestorage.com`; with `OBJECT_STORAGE_*` unless
@@ -157,7 +157,7 @@ Or run a single worker directly:
 cd apps/jobs
 pnpm dev:emails        # just the emails queue
 pnpm dev:media         # just the media queue
-pnpm dev:maintenance   # just retention / dead-letter cleanup
+pnpm dev:maintenance   # just the maintenance queue (scheduled sweeps, storage cleanup, media job admission)
 ```
 
 The worker prints `email-worker-ready`, `media-worker-ready`, etc. once it

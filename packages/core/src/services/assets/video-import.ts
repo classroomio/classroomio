@@ -10,7 +10,7 @@ import {
   recordVideoImportSource,
   type TVideoImportCursor
 } from '@cio/db/queries/assets';
-import { isVideoImportJobLive } from '@cio/jobs';
+import { enqueueAssetStorageCleanup, isVideoImportJobLive } from '@cio/jobs';
 import { AppError, ErrorCodes, type AppErrorStatusCode } from '@cio/utils/errors';
 import {
   buildGoogleDriveDownloadUrl,
@@ -23,6 +23,7 @@ import {
 } from '@cio/utils/functions';
 
 import { env } from '../../config/env';
+import { getStorageConfig } from '../../config/storage';
 import { getUploadLimits } from '../../config/upload-limits';
 import { abortUnfinishedVideoUploads, deleteVideoObject, uploadStreamToVideoBucket } from '../../utils/s3';
 import {
@@ -341,26 +342,59 @@ function importFilePrefix(assetId: string, executionId: string): string {
   return `${assetId}/import-${executionId}`;
 }
 
-async function deleteUnpublishedFile(storageKey: string): Promise<void> {
-  await deleteVideoObject(storageKey).catch((error) => {
-    console.error('deleteUnpublishedFile error:', { storageKey, error });
+type TVideoImportOwner = { assetId: string; organizationId: string };
+
+/**
+ * Deletes files no run can publish any more and aborts unfinished uploads under `unfinishedUploadPrefix`. Whatever
+ * storage refuses is handed to the storage cleanup job, since the import may not remember it later. A failure
+ * never stops the import.
+ */
+async function freeVideoImportStorage(
+  owner: TVideoImportOwner,
+  storageKeys: string[],
+  unfinishedUploadPrefix?: string
+): Promise<void> {
+  const failedKeys: string[] = [];
+  const failedPrefixes: string[] = [];
+
+  if (unfinishedUploadPrefix) {
+    await abortUnfinishedVideoUploads(unfinishedUploadPrefix).catch((error) => {
+      console.error('freeVideoImportStorage error:', { unfinishedUploadPrefix, error });
+      failedPrefixes.push(unfinishedUploadPrefix);
+    });
+  }
+
+  await Promise.all(
+    storageKeys.map((storageKey) =>
+      deleteVideoObject(storageKey).catch((error) => {
+        console.error('freeVideoImportStorage error:', { storageKey, error });
+        failedKeys.push(storageKey);
+      })
+    )
+  );
+
+  if (failedKeys.length === 0 && failedPrefixes.length === 0) return;
+
+  const bucket = getStorageConfig().bucketVideos;
+
+  await enqueueAssetStorageCleanup({
+    ...owner,
+    prefixes: [],
+    keys: failedKeys.map((key) => ({ bucket, key })),
+    unfinishedVideoUploadPrefixes: failedPrefixes
+  }).catch((error) => {
+    console.error('freeVideoImportStorage enqueue error:', { ...owner, failedKeys, failedPrefixes, error });
   });
 }
 
-/**
- * Frees what one run of an import left in storage, or only the unfinished uploads when the run is not known.
- * A failure is logged and never stops the import.
- */
-async function clearVideoImportStorage(assetId: string, executionId?: string): Promise<void> {
-  const prefix = executionId ? importFilePrefix(assetId, executionId) : `${assetId}/`;
+/** Frees what one run of an import left in storage, or only the unfinished uploads when the run is not known. */
+async function clearVideoImportStorage(owner: TVideoImportOwner, executionId?: string): Promise<void> {
+  if (!executionId) return freeVideoImportStorage(owner, [], `${owner.assetId}/`);
 
-  await abortUnfinishedVideoUploads(prefix).catch((error) => {
-    console.error('clearVideoImportStorage error:', { assetId, error });
-  });
+  const prefix = importFilePrefix(owner.assetId, executionId);
+  const storageKeys = SOURCE_EXTENSIONS.map((extension) => `${prefix}.${extension}`);
 
-  if (!executionId) return;
-
-  await Promise.all(SOURCE_EXTENSIONS.map((extension) => deleteUnpublishedFile(`${prefix}.${extension}`)));
+  await freeVideoImportStorage(owner, storageKeys, prefix);
 }
 
 /**
@@ -378,7 +412,7 @@ export async function runVideoImport(input: TRunVideoImportInput): Promise<{ sta
   const importMetadata = readImportMetadata(asset?.metadata);
 
   if (!asset) {
-    await clearVideoImportStorage(assetId);
+    await clearVideoImportStorage({ assetId, organizationId });
 
     return { status: 'skipped' };
   }
@@ -403,7 +437,7 @@ export async function runVideoImport(input: TRunVideoImportInput): Promise<{ sta
   if (claimed.storageKey) return finishVideoImport(input);
 
   if (importMetadata.executionId) {
-    await clearVideoImportStorage(assetId, importMetadata.executionId);
+    await clearVideoImportStorage({ assetId, organizationId }, importMetadata.executionId);
   }
 
   const { download, source } = await openVideoImportSource(sourceUrl, DOWNLOAD_TIMEOUTS);
@@ -414,7 +448,7 @@ export async function runVideoImport(input: TRunVideoImportInput): Promise<{ sta
     byteSize = await streamSourceToStorage(download, storageKey, source.mimeType);
     if (byteSize === 0) throw createEmptyFileError(sourceUrl);
   } catch (error) {
-    await deleteUnpublishedFile(storageKey);
+    await freeVideoImportStorage({ assetId, organizationId }, [storageKey]);
 
     if (!(await isCurrentImportExecution(assetId, organizationId, executionId))) {
       return { status: 'skipped' };
@@ -429,7 +463,7 @@ export async function runVideoImport(input: TRunVideoImportInput): Promise<{ sta
     mimeType: source.mimeType
   });
   if (!recorded) {
-    await deleteUnpublishedFile(storageKey);
+    await freeVideoImportStorage({ assetId, organizationId }, [storageKey]);
 
     return { status: 'skipped' };
   }
@@ -486,7 +520,7 @@ export async function discardVideoImport(
   const deleted = await deletePendingVideoImport(assetId, organizationId, untouchedSince, undefined, expectedAttemptId);
   if (!deleted) return false;
 
-  await clearVideoImportStorage(assetId, readImportMetadata(deleted.metadata)?.executionId);
+  await clearVideoImportStorage({ assetId, organizationId }, readImportMetadata(deleted.metadata)?.executionId);
 
   return true;
 }
@@ -548,7 +582,7 @@ async function settleStaleVideoImport(
   if (downloaded) return resumeDownloadedVideoImport(assetId, organizationId, downloaded.createdByProfileId);
   if (!removed) return 'kept';
 
-  await clearVideoImportStorage(assetId, readImportMetadata(removed.metadata)?.executionId);
+  await clearVideoImportStorage({ assetId, organizationId }, readImportMetadata(removed.metadata)?.executionId);
 
   return 'removed';
 }

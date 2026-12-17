@@ -6,7 +6,9 @@ const mocks = vi.hoisted(() => ({
   startTranscriptionOnlyMediaJob: vi.fn(),
   enqueueAdmitMediaJob: vi.fn(),
   isRedisConfigured: vi.fn(),
-  recordDeadLetterJob: vi.fn()
+  recordDeadLetterJob: vi.fn(),
+  deleteFromS3: vi.fn(),
+  abortUnfinishedVideoUploads: vi.fn()
 }));
 
 vi.mock('@cio/core/services/jobs/media-jobs', async (importOriginal) => {
@@ -25,6 +27,16 @@ vi.mock('@cio/jobs', async (importOriginal) => {
   return { ...actual, enqueueAdmitMediaJob: mocks.enqueueAdmitMediaJob, isRedisConfigured: mocks.isRedisConfigured };
 });
 
+vi.mock('@cio/core/utils/s3', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+
+  return {
+    ...actual,
+    deleteFromS3: mocks.deleteFromS3,
+    abortUnfinishedVideoUploads: mocks.abortUnfinishedVideoUploads
+  };
+});
+
 vi.mock('@cio/db/queries', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
 
@@ -33,7 +45,8 @@ vi.mock('@cio/db/queries', async (importOriginal) => {
 
 import {
   enqueueAudioTranscriptionForAsset,
-  enqueueMediaPostProcessingForAsset
+  enqueueMediaPostProcessingForAsset,
+  purgeAssetStorage
 } from '@cio/core/services/assets/assets';
 
 const organizationId = 'a0ed903e-5fc2-4426-a5f3-8573bd36d154';
@@ -155,5 +168,36 @@ describe('enqueueAudioTranscriptionForAsset', () => {
 
     expect(mocks.startTranscriptionOnlyMediaJob).toHaveBeenCalledOnce();
     expect(mocks.enqueueAdmitMediaJob).not.toHaveBeenCalled();
+  });
+});
+
+describe('purgeAssetStorage', () => {
+  const leftovers = {
+    organizationId,
+    assetId,
+    prefixes: [],
+    keys: [{ bucket: 'videos', key: `${assetId}/import-run-1.mp4` }],
+    unfinishedVideoUploadPrefixes: [`${assetId}/import-run-1`]
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.deleteFromS3.mockResolvedValue({ success: true });
+    mocks.abortUnfinishedVideoUploads.mockResolvedValue(undefined);
+  });
+
+  it('deletes the files an import left and aborts its unfinished uploads', async () => {
+    await purgeAssetStorage(leftovers);
+
+    expect(mocks.deleteFromS3).toHaveBeenCalledWith({ Bucket: 'videos', Key: `${assetId}/import-run-1.mp4` });
+    expect(mocks.abortUnfinishedVideoUploads).toHaveBeenCalledWith(`${assetId}/import-run-1`);
+  });
+
+  it('fails when storage refuses either, so the job is retried', async () => {
+    mocks.deleteFromS3.mockResolvedValueOnce({ success: false, error: 'storage busy' });
+    await expect(purgeAssetStorage(leftovers)).rejects.toThrow('storage busy');
+
+    mocks.abortUnfinishedVideoUploads.mockRejectedValueOnce(new Error('still busy'));
+    await expect(purgeAssetStorage(leftovers)).rejects.toThrow('still busy');
   });
 });

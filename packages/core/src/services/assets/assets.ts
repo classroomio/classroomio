@@ -55,6 +55,7 @@ import {
 } from '@cio/db/queries';
 
 import {
+  abortUnfinishedVideoUploads,
   deleteFromS3,
   generateTranscriptVttPresignedUrl,
   generateUploadPresignedUrl,
@@ -729,8 +730,9 @@ async function buildAssetStorageCleanupPayload(asset: TAsset): Promise<TAssetSto
 }
 
 /**
- * Purge an asset's object-storage files. Idempotent — missing objects are
- * fine. Runs in the maintenance worker after the asset row is already gone.
+ * Purge object-storage files no asset needs any more, and abort the unfinished video uploads the payload names.
+ * Idempotent — missing objects are fine.
+ * @throws when storage refuses any of it, so the cleanup job retries.
  */
 export async function purgeAssetStorage(payload: TAssetStorageCleanupPayload): Promise<void> {
   for (const { bucket, prefix } of payload.prefixes) {
@@ -742,6 +744,10 @@ export async function purgeAssetStorage(payload: TAssetStorageCleanupPayload): P
     if (!result.success) {
       throw new Error(`Failed to delete ${bucket}/${key}: ${result.error ?? 'unknown error'}`);
     }
+  }
+
+  for (const uploadPrefix of payload.unfinishedVideoUploadPrefixes ?? []) {
+    await abortUnfinishedVideoUploads(uploadPrefix);
   }
 }
 
@@ -828,7 +834,7 @@ export async function deleteAssetService(orgId: string, assetId: string) {
       try {
         await enqueueAssetStorageCleanup(cleanupPayload);
       } catch (error) {
-        console.error('deleteAssetService: failed to enqueue storage cleanup', { assetId, error });
+        console.error('deleteAssetService: failed to enqueue storage cleanup', { assetId, cleanupPayload, error });
       }
     } else {
       console.warn('deleteAssetService: Redis not configured, skipping storage cleanup enqueue', {

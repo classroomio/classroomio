@@ -346,7 +346,7 @@ function cleanupAbortSignal(): AbortSignal {
 /**
  * Streams a body of unknown length into the videos bucket as a multipart upload, holding at most one
  * part in memory. Every part but the last is exactly {@link MULTIPART_PART_BYTES}, which R2 requires.
- * Aborts the multipart upload when the body or a part fails, so no parts are left behind. `signal` stops
+ * Tries to abort the multipart upload when the body or a part fails, and logs an abort that fails. `signal` stops
  * a request to storage that never answers. Cleanup requests use their own bounded signal.
  * Returns the number of bytes written.
  */
@@ -495,7 +495,7 @@ export async function abortUnfinishedVideoUploads(keyPrefix: string): Promise<vo
   }
 }
 
-/** Remove a video object, used to drop an upload that broke its declared size. Throws when storage does not confirm the delete. */
+/** Remove a video object no asset uses, such as an oversized upload or a file an import left. Throws when storage does not confirm the delete. */
 export async function deleteVideoObject(key: string): Promise<void> {
   const config = getStorageConfig();
   const result = await deleteFromS3({ Bucket: config.bucketVideos, Key: key }, cleanupAbortSignal());

@@ -595,11 +595,9 @@ worker.on('ready', () => log.info('maintenance-worker-ready'));
 worker.on('failed', async (job, err) => {
   log.error('maintenance-job-failed', { jobName: job?.name, error: errorMessage(err) });
 
-  // Every other maintenance job is a recurring sweep where a failure just
-  // means "try again next schedule" — only admit-media-job is asset-specific
-  // work that needs a dead-letter trail once its retries (an organization's
-  // concurrent-job slot taking unusually long to free up) are exhausted, the
-  // same safety net every other per-asset media job queue already has.
+  // Only admit-media-job leaves a dead letter once its retries are exhausted.
+  // The other jobs are recurring sweeps, or one-off jobs such as
+  // asset-storage-cleanup that stay in BullMQ's failed set for 7 days.
   if (!job || job.name !== JOB_NAMES.maintenance.admitMediaJob) return;
 
   const isFinalAttempt = job.attemptsMade >= (job.opts.attempts ?? 1);
