@@ -11,7 +11,7 @@ import { ROLE } from '@cio/utils/constants';
 
 import { Hono } from '@api/utils/hono';
 import { AppError, ErrorCodes, handleError } from '@api/utils/errors';
-import { invalidCourseIdHook } from '@api/utils/id-validation';
+import { invalidCourseIdHook, invalidIdParamHook } from '@api/utils/id-validation';
 import { authMiddleware } from '@api/middlewares/auth';
 import { orgAdminMiddleware } from '@api/middlewares/org-admin';
 import { orgMemberMiddleware } from '@api/middlewares/org-member';
@@ -61,7 +61,7 @@ export const courseTemplateRouter = new Hono()
     '/:templateId/preview',
     authMiddleware,
     orgMemberMiddleware,
-    zValidator('param', ZTemplatePreviewParam),
+    zValidator('param', ZTemplatePreviewParam, invalidIdParamHook),
     zValidator('query', ZTemplatePreviewQuery),
     async (c) => {
       try {
@@ -84,7 +84,7 @@ export const courseTemplateRouter = new Hono()
     '/:templateId/course',
     authMiddleware,
     orgAdminMiddleware,
-    zValidator('param', ZTemplatePreviewParam),
+    zValidator('param', ZTemplatePreviewParam, invalidIdParamHook),
     zValidator('json', ZCreateCourseFromTemplate),
     async (c) => {
       try {
@@ -107,7 +107,7 @@ export const courseTemplateRouter = new Hono()
     '/:templateId/duplicate',
     authMiddleware,
     orgAdminMiddleware,
-    zValidator('param', ZTemplatePreviewParam),
+    zValidator('param', ZTemplatePreviewParam, invalidIdParamHook),
     async (c) => {
       try {
         const orgId = orgIdFromHeader(c.req.header('cio-org-id'));

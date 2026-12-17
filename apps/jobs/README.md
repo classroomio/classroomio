@@ -82,6 +82,26 @@ job returns 422. A row replays once (409 afterwards), and if the re-enqueue fail
 the row stays replayable. The media reaper logs `dead-letter-awaiting-replay` for
 unreplayed rows older than an hour.
 
+### Media reaper
+
+`media-job-reap` runs on the `maintenance` queue every five minutes and checks
+`queued` / `running` `media_job` rows untouched for `staleAfterMinutes` (30)
+against BullMQ:
+
+- A row with a step a worker is processing (`active`) or one still queued
+  (`waiting`, `delayed`, `prioritized`) is left alone and its `updated_at` is
+  refreshed. A row waiting longer than `waitingAlertAfterMinutes` (60) after it
+  was created raises a `media-job-waiting-too-long` alert; one held by a worker
+  longer than `activeAlertAfterMinutes` (240) raises `media-job-active-too-long`.
+- Any other row is stuck. The reaper removes its BullMQ jobs first and marks it
+  `failed` with `STUCK_AFTER_RESTART` only once they are all gone. If a step
+  turned live in the meantime the row is left alone; if BullMQ refuses a removal
+  (for example a lock held by another worker) the row is left alone and a
+  `media-job-reap-remove-failed` alert is raised.
+
+Alerts are logged at `error` level with `alert: true`, and reported to Sentry
+when `SENTRY_DSN` is set.
+
 ## Running locally
 
 ### Prerequisites
@@ -94,6 +114,10 @@ unreplayed rows older than an hour.
    - macOS: `brew install ffmpeg`
    - Debian/Ubuntu: `apt install ffmpeg`
    - Override with `FFMPEG_PATH` / `FFPROBE_PATH` for non-standard locations.
+   - Probing and thumbnailing read source videos from object storage over HTTP(S) through presigned URLs, so the
+     build needs `http`/`https` support (the Homebrew and Debian packages have it). On an `https` endpoint
+     ffmpeg verifies the certificate against the system certificate store (the `ca-certificates` package), not
+     `NODE_EXTRA_CA_CERTS`, so a storage endpoint behind a private CA needs that CA installed system-wide.
 
 ### Env
 
@@ -106,7 +130,12 @@ ln -s ../api/.env .env
 
 Or copy `.env.example` and fill in the values. The bare minimum to boot is
 `REDIS_URL`. Add `DATABASE_URL` + `SMTP_*` for emails to actually send, and
-`OBJECT_STORAGE_*` for media jobs to read source video files.
+`OBJECT_STORAGE_*` for media jobs to read source video files. ffmpeg reads from the storage endpoint itself:
+`OBJECT_STORAGE_ENDPOINT`, or `https://<CLOUDFLARE_ACCOUNT_ID>.r2.cloudflarestorage.com` when the `CLOUDFLARE_*`
+R2 variables are set instead. Presigned URLs put the bucket in the hostname (always with the `CLOUDFLARE_*`
+setup, for example `videos.<CLOUDFLARE_ACCOUNT_ID>.r2.cloudflarestorage.com`; with `OBJECT_STORAGE_*` unless
+`OBJECT_STORAGE_FORCE_PATH_STYLE` is on), so that host must be reachable from the worker, support HTTP range
+requests and, on `https`, present a certificate valid for it.
 
 See [`.env.example`](./.env.example) for the full list with comments.
 
@@ -199,5 +228,5 @@ Use `node dist/index.js` to run all queues in one process, or
 `node dist/workers/<name>.js` to run them as separate services (recommended for
 prod so a slow media job can't starve email throughput).
 
-The included `Dockerfile` installs `ffmpeg` and ships the all-in-one entry
-point.
+The image built from [`docker/Dockerfile.jobs`](../../docker/Dockerfile.jobs) installs `ffmpeg` and
+`ca-certificates` and ships the all-in-one entry point.

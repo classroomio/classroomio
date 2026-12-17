@@ -16,7 +16,7 @@ import { findStatement, findStatements, readMigrationStatements, textArrayScopes
  * TypeScript sources, and fail when a new OAuth scope ships with neither a widening nor a recorded exemption.
  *
  * `db/learning-path-scope-access.db.test.ts` runs the 0065 SQL against a real database, and
- * `db/data-migration-oauth-clients.db.test.ts` the 0071 client statement.
+ * `db/data-migration-oauth-clients.db.test.ts` the 0072 client statement.
  */
 const OAUTH_LAUNCH_SCOPES = Object.freeze([
   'course_import:draft:create',
@@ -82,7 +82,7 @@ const OAUTH_SCOPE_WIDENINGS = [
     clientRule: 'raises dynamically registered clients to the full current scope catalogue'
   },
   {
-    tag: '0071_data_migration',
+    tag: '0072_data_migration',
     added: MIGRATION_SCOPES,
     catalogue: KEY_SCOPE_CATALOGUE,
     fullBaseline: [...OAUTH_FULL_BASELINE, ...LEARNING_PATH_SCOPES],

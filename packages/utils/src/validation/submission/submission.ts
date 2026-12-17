@@ -1,5 +1,7 @@
 import * as z from 'zod';
 
+import { ZUuid } from '../shared/id';
+
 export const ZSubmissionGradingState = z.enum(['queued', 'processing', 'awaiting_manual', 'completed', 'failed']);
 export type TSubmissionGradingState = z.infer<typeof ZSubmissionGradingState>;
 
@@ -7,7 +9,7 @@ export const ZSubmissionOverallStatus = z.enum(['auto_graded', 'manual_required'
 export type TSubmissionOverallStatus = z.infer<typeof ZSubmissionOverallStatus>;
 
 export const ZSubmissionGetParam = z.object({
-  submissionId: z.string().min(1)
+  submissionId: ZUuid
 });
 export type TSubmissionGetParam = z.infer<typeof ZSubmissionGetParam>;
 

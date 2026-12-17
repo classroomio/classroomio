@@ -1,13 +1,18 @@
 <script lang="ts">
   import * as Block from '@cio/ui/custom/block';
-  import { HTML_BLOCK_MAX_HEIGHT, HTML_BLOCK_MIN_HEIGHT, HTML_BLOCK_MIN_WIDTH } from '@cio/utils/validation/block';
+  import {
+    HTML_BLOCK_MAX_HEIGHT,
+    HTML_BLOCK_MIN_HEIGHT,
+    HTML_BLOCK_MIN_WIDTH,
+    HTML_BLOCK_NAME_MAX_LENGTH
+  } from '@cio/utils/validation/block';
   import { HtmlPageApi } from '../../api/html-page.svelte';
   import { getBlockEditHost } from '../../utils/block-host';
   import type { BlockEditProps } from '../../utils/types';
   import { getHtmlBlockLabels } from './html-labels';
   import { getHtmlContentUrl, getHtmlDownloadHref } from './html-utils';
 
-  let { block, onDataChange, onRequestSource }: BlockEditProps<'html'> = $props();
+  let { block, onDataChange, onDataCommit, onRequestSource }: BlockEditProps<'html'> = $props();
 
   const host = getBlockEditHost();
   const htmlPageApi = new HtmlPageApi();
@@ -20,6 +25,17 @@
 
   function handleImmediateInteractionChange(enabled: boolean) {
     onDataChange({ ...block.data, immediateInteraction: enabled });
+  }
+
+  async function handleRename(name: string) {
+    const previous = block.data;
+    const saved = await onDataCommit({ ...previous, name });
+    if (!saved) return;
+
+    const page = await htmlPageApi.rename(host, previous.assetId, { name });
+    if (page) return;
+
+    onDataChange(previous);
   }
 
   async function handleEditWithAi(prompt: string): Promise<boolean> {
@@ -46,7 +62,9 @@
   immediateInteraction={block.data.immediateInteraction}
   labels={getHtmlBlockLabels()}
   onResize={handleResize}
+  nameMaxLength={HTML_BLOCK_NAME_MAX_LENGTH}
   onChange={onRequestSource}
+  onRename={handleRename}
   onImmediateInteractionChange={handleImmediateInteractionChange}
   onEditWithAi={handleEditWithAi}
 />
