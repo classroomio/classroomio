@@ -85,6 +85,10 @@ function decodeFileName(encoded: string): string | undefined {
   }
 }
 
+function decodeQuotedPairs(value: string): string {
+  return value.replace(/\\(.)/g, '$1');
+}
+
 /**
  * The file name a Content-Disposition header names, or undefined when it names none. Prefers the encoded
  * `filename*` form, and falls back to the plain one when the encoded name cannot be decoded.
@@ -92,12 +96,14 @@ function decodeFileName(encoded: string): string | undefined {
 export function readContentDispositionFileName(header: string | null | undefined): string | undefined {
   if (!header) return undefined;
 
-  const encoded = /filename\*=(?:[^';]*'[^';]*')?([^;]+)/i.exec(header)?.[1];
+  const encoded = /filename\*\s*=\s*(?:[^';]*'[^';]*')?([^;]+)/i.exec(header)?.[1];
   const decoded = encoded ? decodeFileName(encoded) : undefined;
   if (decoded) return decoded;
 
-  const quoted = /filename="([^"]+)"/i.exec(header)?.[1];
-  const plain = quoted ?? /filename=([^";]+)/i.exec(header)?.[1];
+  const quoted = /filename\s*=\s*"((?:[^"\\]|\\.)*)"/i.exec(header)?.[1];
+  if (quoted !== undefined) return decodeQuotedPairs(quoted);
+
+  const plain = /filename\s*=\s*([^";]+)/i.exec(header)?.[1];
 
   return plain?.trim() ?? encoded?.trim();
 }

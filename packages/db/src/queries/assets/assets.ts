@@ -7,6 +7,7 @@ import {
   desc,
   eq,
   inArray,
+  gt,
   like,
   lt,
   ne,
@@ -1011,18 +1012,60 @@ export async function findPendingVideoImportBySource(
   }
 }
 
-/** Video imports from a link last touched before `updatedBefore`, oldest first. */
+/**
+ * Marks an unfinished import of the link as freshly queued and returns it, or null when none is waiting.
+ * Callers hold the organization's video import lock so a stale sweep cannot remove it while it is requeued.
+ */
+export async function touchPendingVideoImportBySource(
+  orgId: string,
+  sourceHash: string,
+  dbClient: DbOrTxClient = db
+): Promise<TAsset | null> {
+  try {
+    const updatedAt = new Date().toISOString();
+    const [pending] = await dbClient
+      .update(schema.asset)
+      .set({ updatedAt })
+      .where(
+        and(
+          eq(schema.asset.organizationId, orgId),
+          pendingVideoImportCondition(),
+          sql`${schema.asset.metadata} -> 'import' ->> 'sourceHash' = ${sourceHash}`
+        )
+      )
+      .returning();
+
+    return pending ?? null;
+  } catch (error) {
+    console.error('touchPendingVideoImportBySource error:', error);
+    throw new Error(
+      `Failed to mark pending video import as queued: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+export type TVideoImportCursor = { updatedAt: string; id: string };
+
+/** Video imports from a link last touched before `updatedBefore`, oldest first, optionally after a cursor. */
 export async function listStaleVideoImports(
   updatedBefore: string,
   limit: number,
+  cursor?: TVideoImportCursor,
   dbClient: DbOrTxClient = db
-): Promise<Array<{ id: string; organizationId: string }>> {
+): Promise<Array<{ id: string; organizationId: string; updatedAt: string | null }>> {
   try {
+    const cursorCondition = cursor
+      ? or(
+          gt(schema.asset.updatedAt, cursor.updatedAt),
+          and(eq(schema.asset.updatedAt, cursor.updatedAt), gt(schema.asset.id, cursor.id))
+        )
+      : undefined;
+
     return await dbClient
-      .select({ id: schema.asset.id, organizationId: schema.asset.organizationId })
+      .select({ id: schema.asset.id, organizationId: schema.asset.organizationId, updatedAt: schema.asset.updatedAt })
       .from(schema.asset)
-      .where(and(pendingVideoImportCondition(), lt(schema.asset.updatedAt, updatedBefore)))
-      .orderBy(schema.asset.updatedAt)
+      .where(and(pendingVideoImportCondition(), lt(schema.asset.updatedAt, updatedBefore), cursorCondition))
+      .orderBy(asc(schema.asset.updatedAt), asc(schema.asset.id))
       .limit(limit);
   } catch (error) {
     console.error('listStaleVideoImports error:', error);

@@ -76,7 +76,7 @@ describe('resolveLessonVideos', () => {
     mocks.isMediaJobAdmissionPending.mockResolvedValue(false);
     mocks.setAssetHlsStatus.mockResolvedValue(undefined);
     mocks.deleteVideoObject.mockResolvedValue(undefined);
-    mocks.startMediaJob.mockResolvedValue(undefined);
+    mocks.startMediaJob.mockResolvedValue({ id: 'job-1' });
     mocks.enqueueHlsEncode.mockResolvedValue(undefined);
     mocks.listLatestMediaJobsByAsset.mockResolvedValue([{ id: 'job-1', kind: 'pipeline' }]);
     headOnlyMp4(10 * 1024 * 1024);
@@ -256,13 +256,14 @@ describe('resolveLessonVideos', () => {
     await expect(resolveLessonVideos(ORG_ID, ACTOR_ID, uploadVideo)).rejects.toMatchObject({ statusCode: 400 });
   });
 
-  it('marks the encode failed when queueing it throws, without failing the attach', async () => {
+  it('keeps the encode retryable when queueing it throws, without failing the attach', async () => {
     mocks.enqueueHlsEncode.mockRejectedValue(new Error('redis down'));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     const resolved = await resolveLessonVideos(ORG_ID, ACTOR_ID, uploadVideo);
 
     expect(resolved[0].key).toBe(SOURCE_KEY);
-    expect(mocks.setAssetHlsStatus).toHaveBeenCalledWith(ASSET_ID, ORG_ID, 'failed');
+    expect(mocks.setAssetHlsStatus).not.toHaveBeenCalled();
   });
 
   it('skips queueing entirely when Redis is not configured', async () => {

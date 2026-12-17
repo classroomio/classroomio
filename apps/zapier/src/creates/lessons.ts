@@ -21,13 +21,14 @@ const LESSON_SAMPLE = {
 };
 
 async function findLastSectionId(z: ZObject, courseId: string): Promise<string | undefined> {
-  const first = await z.request({ ...apiRoute('listSections', { courseId }), params: { limit: '1' } });
+  const route = apiRoute('listSections', { courseId });
+  const first = await z.request({ ...route, params: { limit: '1' } });
   const sectionCount = (first.data as PaginatedBody<{ id: string }>).pagination.total;
 
   if (sectionCount === 0) return undefined;
 
   const last = await z.request({
-    ...apiRoute('listSections', { courseId }),
+    ...route,
     params: { limit: '1', page: String(sectionCount) }
   });
 
@@ -35,18 +36,16 @@ async function findLastSectionId(z: ZObject, courseId: string): Promise<string |
 }
 
 async function addLessonNote(z: ZObject, courseId: string, lesson: TPublicApiLessonResponse, content: string) {
+  const route = apiRoute('addLessonBlock', { courseId, lessonId: lesson.id });
+  const body = { type: 'note', content };
+
   try {
-    await z.request({
-      ...apiRoute('addLessonBlock', { courseId, lessonId: lesson.id }),
-      body: { type: 'note', content }
-    });
+    await z.request({ ...route, body });
   } catch (error) {
     const reason = readErrorReason(error);
 
-    throw new z.errors.Error(
-      `The lesson "${lesson.title}" was created, but its content could not be saved: ${reason}. Add the content in ClassroomIO, or delete the lesson before replaying this step.`,
-      'LessonContentNotSaved',
-      400
+    throw new z.errors.HaltedError(
+      `The lesson "${lesson.title}" was created, but its content could not be saved: ${reason}. Add the content in ClassroomIO.`
     );
   }
 }
@@ -91,15 +90,12 @@ export const createLesson = defineCreate({
       const sectionId = readString(bundle.inputData.sectionId) ?? (await findLastSectionId(z, courseId));
       const videoFile = readString(bundle.inputData.videoFile);
       const video = videoFile ? await uploadVideoFromFile(z, videoFile) : undefined;
-      const response = await z.request({
-        ...apiRoute('createLesson', { courseId }),
-        body: {
-          title: String(bundle.inputData.title).trim(),
-          sectionId,
-          isUnlocked: bundle.inputData.isUnlocked === true,
-          videos: video ? [{ type: 'upload', assetId: video.assetId }] : undefined
-        }
-      });
+      const route = apiRoute('createLesson', { courseId });
+      const title = String(bundle.inputData.title).trim();
+      const isUnlocked = bundle.inputData.isUnlocked === true;
+      const videos = video ? [{ type: 'upload', assetId: video.assetId }] : undefined;
+      const body = { title, sectionId, isUnlocked, videos };
+      const response = await z.request({ ...route, body });
       const lesson = response.data.data as TPublicApiLessonResponse;
       const content = readString(bundle.inputData.content);
 

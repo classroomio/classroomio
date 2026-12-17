@@ -37,12 +37,21 @@ const worker = new Worker(
   { connection, concurrency, lockDuration: LOCK_DURATION_MS, maxStalledCount: MAX_STALLED_COUNT }
 );
 
-worker.on('failed', async (job, err) => {
+const pendingFailureHandlers = new Set<Promise<void>>();
+
+worker.on('failed', (job, err) => {
   if (!job) return;
 
-  await handleFailedVideoImport(job, err).catch((handlerError) => {
-    log.error('media-import-failure-handler-error', { bullmqJobId: job.id, error: errorMessage(handlerError) });
-  });
+  const handler = handleFailedVideoImport(job, err)
+    .catch((handlerError) => {
+      const error = errorMessage(handlerError);
+      log.error('media-import-failure-handler-error', { bullmqJobId: job.id, error });
+    })
+    .finally(() => {
+      pendingFailureHandlers.delete(handler);
+    });
+
+  pendingFailureHandlers.add(handler);
 });
 
 worker.on('ready', () => log.info('media-import-ready', { concurrency, queue: QUEUE_NAMES.mediaImport }));
@@ -51,5 +60,10 @@ worker.on('error', (err) => log.error('media-import-error', { error: errorMessag
 registerWorkerShutdown('media-import', async () => {
   log.info('media-import-shutdown');
   await worker.close();
+
+  while (pendingFailureHandlers.size > 0) {
+    await Promise.allSettled([...pendingFailureHandlers]);
+  }
+
   await connection.quit();
 });

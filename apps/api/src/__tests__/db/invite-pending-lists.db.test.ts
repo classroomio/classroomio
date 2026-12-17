@@ -423,6 +423,15 @@ describe.skipIf(!shouldRun)('email-only claims and invited lists (database)', ()
       expect(fromOffset.items).toHaveLength(1);
       expect(countOnly).toMatchObject({ total: 3, items: [] });
       expect(tutorsOnly.total).toBe(0);
+
+      const exactEmail = await getPaginatedInvitedCourseMembers(courseId, {
+        page: 1,
+        limit: 20,
+        email: `  BETA-${suffix}@LISTS.TEST  `
+      });
+
+      expect(exactEmail.total).toBe(1);
+      expect(exactEmail.items.map((item) => item.email)).toEqual([`beta-${suffix}@lists.test`]);
     });
   });
 

@@ -1,12 +1,15 @@
 import { createHash } from 'node:crypto';
 
+import { db } from '@cio/db/drizzle';
 import {
   deletePendingVideoImport,
   getAssetById,
   listStaleVideoImports,
+  lockOrgVideoImports,
   mergeAssetMetadata,
   removeAssetMetadataKey,
-  updateAsset
+  updateAsset,
+  type TVideoImportCursor
 } from '@cio/db/queries/assets';
 import { isVideoImportJobLive } from '@cio/jobs';
 import { AppError, ErrorCodes, type AppErrorStatusCode } from '@cio/utils/errors';
@@ -32,13 +35,16 @@ import {
   type TGuardedDownloadOptions
 } from '../../utils/outbound-url/download';
 import type { TOutboundUrlPolicy } from '../../utils/outbound-url/guard';
-import { completeVideoUpload, VIDEO_IMPORT_METADATA_KEY } from './video-upload';
+import { completeVideoUpload, describeUnacceptedVideoStages, VIDEO_IMPORT_METADATA_KEY } from './video-upload';
 
 /** Imports an organization may have queued or downloading at once. */
 export const MAX_PENDING_VIDEO_IMPORTS = 5;
 
 /** An import untouched for this long is removed, unless its job is still queued or running. */
 export const VIDEO_IMPORT_STALE_AFTER_MS = 3 * 60 * 60 * 1000;
+
+/** How many stale-import pages one sweep examines, bounding its work when live imports fill the oldest rows. */
+export const VIDEO_IMPORT_REAP_MAX_PAGES = 10;
 
 /** The longest a single download may take before it is abandoned. */
 export const VIDEO_IMPORT_MAX_DURATION_MS = 2 * 60 * 60 * 1000;
@@ -264,12 +270,16 @@ export function hashVideoImportSource(sourceUrl: string): string {
 
 /** The metadata that marks a newly reserved asset as a queued import. */
 export function buildVideoImportMetadata(sourceUrl: string): Record<string, TVideoImportMetadata> {
+  const sourceHost = readVideoImportHost(sourceUrl);
+  const sourceHash = hashVideoImportSource(sourceUrl);
+  const startedAt = new Date().toISOString();
+
   return {
     [VIDEO_IMPORT_METADATA_KEY]: {
       state: 'queued',
-      sourceHost: readVideoImportHost(sourceUrl),
-      sourceHash: hashVideoImportSource(sourceUrl),
-      startedAt: new Date().toISOString()
+      sourceHost,
+      sourceHash,
+      startedAt
     }
   };
 }
@@ -320,11 +330,19 @@ export type TRunVideoImportInput = {
   sourceUrl: string;
 };
 
-/** Frees what a worker stopped mid download left in storage. A failure is logged and never stops the import. */
-async function clearUnfinishedUploads(assetId: string): Promise<void> {
+/** Frees what an unfinished or discarded import left in storage. A failure is logged and never stops the import. */
+async function clearVideoImportStorage(assetId: string): Promise<void> {
   await abortUnfinishedVideoUploads(`${assetId}/`).catch((error) => {
     console.error('clearUnfinishedUploads error:', { assetId, error });
   });
+
+  await Promise.all(
+    SOURCE_EXTENSIONS.map((extension) =>
+      deleteVideoObject(`${assetId}/source.${extension}`).catch((error) => {
+        console.error('clearUnfinishedUploads delete error:', { assetId, extension, error });
+      })
+    )
+  );
 }
 
 /**
@@ -340,7 +358,7 @@ export async function runVideoImport(input: TRunVideoImportInput): Promise<{ sta
   const importMetadata = readImportMetadata(asset?.metadata);
 
   if (!asset) {
-    await clearUnfinishedUploads(assetId);
+    await clearVideoImportStorage(assetId);
 
     return { status: 'skipped' };
   }
@@ -358,7 +376,7 @@ export async function runVideoImport(input: TRunVideoImportInput): Promise<{ sta
   }
 
   if (importMetadata.state === 'downloading') {
-    await clearUnfinishedUploads(assetId);
+    await clearVideoImportStorage(assetId);
   }
 
   await mergeAssetMetadata(assetId, organizationId, {
@@ -381,7 +399,11 @@ export async function runVideoImport(input: TRunVideoImportInput): Promise<{ sta
     throw createEmptyFileError(sourceUrl);
   }
 
-  const updated = await updateAsset(assetId, organizationId, { byteSize, mimeType: source.mimeType });
+  const updated = await updateAsset(assetId, organizationId, {
+    storageKey,
+    byteSize,
+    mimeType: source.mimeType
+  });
   if (!updated) {
     await deleteVideoObject(storageKey);
 
@@ -394,10 +416,22 @@ export async function runVideoImport(input: TRunVideoImportInput): Promise<{ sta
 async function finishVideoImport(input: TRunVideoImportInput): Promise<{ status: 'imported' }> {
   const { assetId, organizationId, actorId } = input;
 
+  let completion;
   try {
-    await completeVideoUpload(organizationId, actorId, assetId, 'queued');
+    completion = await completeVideoUpload(organizationId, actorId, assetId, 'queued');
   } catch (error) {
     throw toVideoImportError(error);
+  }
+
+  if (completion.unacceptedStages.length > 0) {
+    const stages = describeUnacceptedVideoStages(completion.unacceptedStages);
+
+    throw new VideoImportError(
+      `The video was imported, but its ${stages} could not be queued. It will be retried.`,
+      ErrorCodes.MEDIA_PROCESSING_NOT_QUEUED,
+      503,
+      true
+    );
   }
 
   await removeAssetMetadataKey(assetId, organizationId, VIDEO_IMPORT_METADATA_KEY);
@@ -418,34 +452,74 @@ export async function discardVideoImport(
   const deleted = await deletePendingVideoImport(assetId, organizationId, untouchedSince);
   if (!deleted) return false;
 
-  await clearUnfinishedUploads(assetId);
-  await Promise.all(
-    SOURCE_EXTENSIONS.map((extension) =>
-      deleteVideoObject(`${assetId}/source.${extension}`).catch((error) => {
-        console.error('discardVideoImport delete error:', { assetId, extension, error });
-      })
-    )
-  );
+  await clearVideoImportStorage(assetId);
 
   return true;
+}
+
+function isUnfinishedVideoImport(asset: Awaited<ReturnType<typeof getAssetById>>): boolean {
+  if (!asset) return false;
+
+  return (
+    asset.kind === 'video' &&
+    asset.status === 'processing' &&
+    asset.storageKey === null &&
+    readImportMetadata(asset.metadata) !== null
+  );
+}
+
+async function removeStaleVideoImport(assetId: string, organizationId: string, cutoffIso: string): Promise<boolean> {
+  const deleted = await db.transaction(async (tx) => {
+    await lockOrgVideoImports(organizationId, tx);
+
+    const asset = await getAssetById(assetId, organizationId, tx);
+    if (!isUnfinishedVideoImport(asset) || !asset?.updatedAt) return false;
+    if (Date.parse(asset.updatedAt) >= Date.parse(cutoffIso)) return false;
+
+    if (await isVideoImportJobLive(assetId)) return false;
+
+    const removed = await deletePendingVideoImport(assetId, organizationId, cutoffIso, tx);
+
+    return Boolean(removed);
+  });
+
+  if (deleted) await clearVideoImportStorage(assetId);
+
+  return deleted;
 }
 
 /**
  * Removes imports untouched for longer than {@link VIDEO_IMPORT_STALE_AFTER_MS} whose job is lost,
  * since those never reach the worker's failure handler. An import whose job is queued, waiting to retry or
- * running is kept, however old it is. Returns the ids it removed.
+ * running is kept, however old it is. Pages past live imports up to {@link VIDEO_IMPORT_REAP_MAX_PAGES} pages,
+ * revalidating each removal under the organization's import lock. Returns the ids it removed.
  */
-export async function reapStaleVideoImports(now: number = Date.now(), limit = 100): Promise<string[]> {
+export async function reapStaleVideoImports(
+  now: number = Date.now(),
+  limit = 100,
+  maxPages: number = VIDEO_IMPORT_REAP_MAX_PAGES
+): Promise<string[]> {
   const cutoffIso = new Date(now - VIDEO_IMPORT_STALE_AFTER_MS).toISOString();
-  const stale = await listStaleVideoImports(cutoffIso, limit);
   const removed: string[] = [];
+  let cursor: TVideoImportCursor | undefined;
 
-  for (const asset of stale) {
-    if (await isVideoImportJobLive(asset.id)) continue;
+  for (let page = 0; page < maxPages; page++) {
+    const stale = cursor
+      ? await listStaleVideoImports(cutoffIso, limit, cursor)
+      : await listStaleVideoImports(cutoffIso, limit);
 
-    if (await discardVideoImport(asset.id, asset.organizationId, cutoffIso)) {
-      removed.push(asset.id);
+    for (const asset of stale) {
+      if (await removeStaleVideoImport(asset.id, asset.organizationId, cutoffIso)) {
+        removed.push(asset.id);
+      }
     }
+
+    if (stale.length < limit) break;
+
+    const last = stale[stale.length - 1];
+    if (!last.updatedAt) break;
+
+    cursor = { updatedAt: last.updatedAt, id: last.id };
   }
 
   return removed;

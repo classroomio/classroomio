@@ -35,16 +35,24 @@ function numberTitle(title: string | undefined, index: number, total: number): s
 }
 
 async function importVideo(z: ZObject, url: string, title: string | undefined): Promise<TPublicApiImportVideoResponse> {
-  const response = await z.request({ ...apiRoute('importVideo'), body: { url, title } });
+  const route = apiRoute('importVideo');
+  const body = { url, title };
+  const response = await z.request({ ...route, body });
 
   return response.data.data as TPublicApiImportVideoResponse;
 }
 
+function joinPositions(positions: number[]): string {
+  if (positions.length <= 1) return positions.join('');
+
+  return `${positions.slice(0, -1).join(', ')} and ${positions[positions.length - 1]}`;
+}
+
 /**
- * Asks ClassroomIO to download each linked video into the media library. Each link is checked before it is
- * queued, so a link that needs a sign-in or is not a video fails the step. Once a link has been queued, a later
- * failure halts the step instead: Zapier replays a failed step by itself, which would import the earlier
- * videos again, and never replays a halted one.
+ * Asks ClassroomIO to download each linked video into the media library. Links are checked at the same time so a
+ * batch stays inside Zapier's 30-second step limit. A link that needs a sign-in or is not a video fails the step
+ * when none was queued. Once any link has been queued, a failure halts the step instead: Zapier replays a failed
+ * step by itself, which would import the queued videos again, and never replays a halted one.
  * Throws when there are no links or more than MAX_VIDEO_LINKS.
  */
 export async function importVideosFromLinks(z: ZObject, rawLinks: string, title?: string): Promise<ImportedVideos> {
@@ -62,32 +70,48 @@ export async function importVideosFromLinks(z: ZObject, rawLinks: string, title?
     );
   }
 
-  const imported: TPublicApiImportVideoResponse[] = [];
+  const results = await Promise.allSettled(
+    links.map((url, index) => {
+      const numberedTitle = numberTitle(title?.trim() || undefined, index, links.length);
 
-  for (const [index, url] of links.entries()) {
-    const numberedTitle = numberTitle(title?.trim() || undefined, index, links.length);
+      return importVideo(z, url, numberedTitle);
+    })
+  );
 
-    try {
-      imported.push(await importVideo(z, url, numberedTitle));
-    } catch (error) {
-      if (imported.length === 0) throw error;
+  const failed = results.flatMap((result, index) =>
+    result.status === 'rejected' ? [{ position: index + 1, reason: result.reason }] : []
+  );
 
-      const reason = readErrorReason(error).replace(/\.?$/, '.');
-      const earlier = imported.length === 1 ? 'The link before it is' : `The ${imported.length} links before it are`;
+  if (failed.length === 0) {
+    const imported = results.map((result) => (result as PromiseFulfilledResult<TPublicApiImportVideoResponse>).value);
+    const [first] = imported;
 
-      throw new z.errors.HaltedError(
-        `Link ${index + 1} of ${links.length} could not be imported: ${reason} ${earlier} already importing, so run this step again with only the remaining links.`
-      );
-    }
+    return {
+      assetId: first.assetId,
+      assetIds: imported.map((video) => video.assetId),
+      status: first.status,
+      hlsStatus: first.hlsStatus,
+      fileName: first.title
+    };
   }
 
-  const [first] = imported;
+  if (failed.length === results.length) throw failed[0].reason;
 
-  return {
-    assetId: first.assetId,
-    assetIds: imported.map((video) => video.assetId),
-    status: first.status,
-    hlsStatus: first.hlsStatus,
-    fileName: first.title
-  };
+  const started = results.flatMap((result, index) => (result.status === 'fulfilled' ? [index + 1] : []));
+  const failedLabel =
+    failed.length === 1
+      ? `Link ${failed[0].position}`
+      : `Links ${joinPositions(failed.map(({ position }) => position))}`;
+  const startedLabel = started.length === 1 ? `Link ${started[0]}` : `Links ${joinPositions(started)}`;
+  const startedVerb = started.length === 1 ? 'is' : 'are';
+  const reasons =
+    failed.length === 1
+      ? readErrorReason(failed[0].reason).replace(/\.?$/, '.')
+      : failed
+          .map(({ position, reason }) => `Link ${position}: ${readErrorReason(reason).replace(/\.?$/, '.')}`)
+          .join(' ');
+
+  throw new z.errors.HaltedError(
+    `${failedLabel} of ${links.length} could not be imported: ${reasons} ${startedLabel} ${startedVerb} already importing, so run this step again with only the links that failed.`
+  );
 }

@@ -28,18 +28,22 @@ const ZAPIER_1_0_SCOPES = [
 const ZAPIER_1_0_READ_ONLY = getReadOnlyOAuthScopes(ZAPIER_1_0_SCOPES);
 const LESSON_SCOPES = ['course:write', 'media:write'];
 
-async function runMigration(): Promise<number> {
+async function runMigration(clientId: string): Promise<number> {
   let changedRows = 0;
 
-  for (const statement of readMigrationStatements('0072_zapier_lesson_scopes')) {
-    const result = await db.execute(sql.raw(statement));
-    changedRows += result.count ?? 0;
-  }
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT set_config('app.zapier_oauth_client_id', ${clientId}, true)`);
+
+    for (const statement of readMigrationStatements('0072_zapier_lesson_scopes')) {
+      const result = await tx.execute(sql.raw(statement));
+      changedRows += result.count ?? 0;
+    }
+  });
 
   return changedRows;
 }
 
-describe.skipIf(!shouldRun)('0070 Zapier lesson scopes (database)', () => {
+describe.skipIf(!shouldRun)('0071 Zapier lesson scopes (database)', () => {
   const runId = randomUUID().slice(0, 8);
   const organizationId = randomUUID();
   const userIds: string[] = [];
@@ -124,7 +128,7 @@ describe.skipIf(!shouldRun)('0070 Zapier lesson scopes (database)', () => {
 
   beforeAll(async () => {
     await createClient('zapier', 'Zapier', ZAPIER_1_0_SCOPES);
-    await createClient('other', 'Other app', ZAPIER_1_0_SCOPES);
+    await createClient('other', 'Zapier', ZAPIER_1_0_SCOPES);
 
     const fullUser = await createUser('full');
     const readOnlyUser = await createUser('read-only');
@@ -140,12 +144,12 @@ describe.skipIf(!shouldRun)('0070 Zapier lesson scopes (database)', () => {
     await createRefreshToken('revoked', clients.zapier, fullUser, ZAPIER_1_0_SCOPES, { revoked: new Date() });
     await createRefreshToken('readOnly', clients.zapier, readOnlyUser, ZAPIER_1_0_READ_ONLY);
     await createRefreshToken('expired', clients.zapier, expiredUser, ZAPIER_1_0_SCOPES, {
-      expiresAt: new Date(Date.now() - 60_000)
+      expiresAt: new Date(Date.now() - 24 * 60 * 60 * 1000)
     });
     await createRefreshToken('other', clients.other, otherUser, ZAPIER_1_0_SCOPES);
 
-    await runMigration();
-    secondRunChangedRows = await runMigration();
+    await runMigration(clients.zapier);
+    secondRunChangedRows = await runMigration(clients.zapier);
   });
 
   afterAll(async () => {
@@ -178,7 +182,7 @@ describe.skipIf(!shouldRun)('0070 Zapier lesson scopes (database)', () => {
     expect((await consentRow('expired')).scopes).toEqual(expect.arrayContaining(LESSON_SCOPES));
   });
 
-  it('leaves other OAuth clients and their connections alone', async () => {
+  it('leaves another OAuth client named Zapier and its connections alone', async () => {
     expect(await clientScopes('other')).toEqual(ZAPIER_1_0_SCOPES);
     expect((await consentRow('other')).scopes).toEqual(ZAPIER_1_0_SCOPES);
     expect(await tokenScopes('other')).toEqual(ZAPIER_1_0_SCOPES);

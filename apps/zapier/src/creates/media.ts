@@ -38,8 +38,9 @@ export const uploadVideo = defineCreate({
 
       if (videoUrl) {
         const imported = await importVideosFromLinks(z, videoUrl, title);
+        const assetIds = imported.assetIds;
 
-        return { ...imported, mimeType: null, byteSize: null };
+        return { ...imported, assetIds, mimeType: null, byteSize: null };
       }
 
       if (!videoFile) {
@@ -47,8 +48,9 @@ export const uploadVideo = defineCreate({
       }
 
       const uploaded = await uploadVideoFromFile(z, videoFile, title);
+      const assetIds = [uploaded.assetId];
 
-      return { ...uploaded, assetIds: [uploaded.assetId] };
+      return { ...uploaded, assetIds };
     },
     sample: {
       assetId: '000000a1-0000-4000-8000-0000000000a1',

@@ -129,11 +129,12 @@ describe('create_lesson', () => {
       .post(`${API}/courses/course-1/lessons/lesson-9/blocks`)
       .reply(400, { success: false, error: 'Invalid note', code: 'VALIDATION_ERROR' });
 
-    await expect(
-      appTester(createLesson, {
-        inputData: { courseId: 'course-1', sectionId: 'section-1', title: 'Week 1', content: 'Hello' }
-      })
-    ).rejects.toThrow(/Week 1\\?" was created, but its content could not be saved: Invalid note\./);
+    const run = appTester(createLesson, {
+      inputData: { courseId: 'course-1', sectionId: 'section-1', title: 'Week 1', content: 'Hello' }
+    });
+
+    await expect(run).rejects.toMatchObject({ name: 'HaltedError' });
+    await expect(run).rejects.toThrow(/Week 1\\?" was created, but its content could not be saved: Invalid note\./);
     expect(api.isDone()).toBe(true);
   });
 

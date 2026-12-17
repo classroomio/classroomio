@@ -16,6 +16,8 @@ function isPrivateIpv4(parts: number[]): boolean {
   if (first === 192 && second === 168) return true;
   if (first === 192 && second === 0 && (third === 0 || third === 2)) return true;
   if (first === 198 && (second === 18 || second === 19)) return true;
+  if (first === 198 && second === 51 && third === 100) return true;
+  if (first === 203 && second === 0 && third === 113) return true;
 
   return first >= 224;
 }
@@ -94,8 +96,10 @@ export function isPrivateAddress(address: string): boolean {
       (groups.slice(0, 7).every((group) => group === 0) && groups[7] === 1) ||
       (groups[0] === 0x64 && groups[1] === 0xff9b && groups[2] === 1) ||
       (groups[0] & 0xfe00) === 0xfc00 ||
+      (groups[0] & 0xffc0) === 0xfec0 ||
       (groups[0] & 0xffc0) === 0xfe80 ||
-      (groups[0] & 0xff00) === 0xff00
+      (groups[0] & 0xff00) === 0xff00 ||
+      (groups[0] === 0x2001 && groups[1] === 0x0db8)
     );
   }
 

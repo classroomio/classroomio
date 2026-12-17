@@ -575,7 +575,7 @@ export async function enqueueMediaPostProcessingForAsset(input: {
   assetId: string;
   storageKey: string;
   triggeredByProfileId: string;
-}): Promise<void> {
+}): Promise<boolean> {
   const withTranscription = isTranscriptionConfigured(process.env);
 
   try {
@@ -584,7 +584,7 @@ export async function enqueueMediaPostProcessingForAsset(input: {
       // direct call, same as before. startMediaJob still creates the
       // media_job row and just skips the BullMQ enqueue in that case.
       await startMediaJob({ ...input, withTranscription });
-      return;
+      return true;
     }
 
     // Goes through the maintenance queue's admit-media-job retry (not a
@@ -595,6 +595,7 @@ export async function enqueueMediaPostProcessingForAsset(input: {
     // independent and near-instant; ordering and retries while the slot is
     // busy are handled entirely by that job's own backoff.
     await enqueueAdmitMediaJob({ ...input, withTranscription });
+    return true;
   } catch (error) {
     console.error('enqueueMediaPostProcessingForAsset failed:', error);
 
@@ -617,6 +618,8 @@ export async function enqueueMediaPostProcessingForAsset(input: {
     }).catch((dlqError) => {
       console.error('enqueueMediaPostProcessingForAsset dead-letter write failed:', dlqError);
     });
+
+    return false;
   }
 }
 

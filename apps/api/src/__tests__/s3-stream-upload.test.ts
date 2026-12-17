@@ -1,18 +1,30 @@
+import { PassThrough } from 'node:stream';
+
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({
-  sent: [] as Array<{ command: string; input: Record<string, unknown> }>,
-  failOnPart: 0
+  sent: [] as Array<{ command: string; input: Record<string, unknown>; abortSignal?: AbortSignal }>,
+  failOnPart: 0,
+  createPending: null as Promise<{ UploadId: string }> | null,
+  createError: null as Error | null
 }));
 
 vi.mock('@cio/core/config/storage', () => ({
   getStorageConfig: () => ({ bucketVideos: 'videos' }),
   getPresignS3Client: () => ({}),
   getS3Client: () => ({
-    send: async (command: { constructor: { name: string }; input: Record<string, unknown> }) => {
-      state.sent.push({ command: command.constructor.name, input: command.input });
+    send: async (
+      command: { constructor: { name: string }; input: Record<string, unknown> },
+      options?: { abortSignal?: AbortSignal }
+    ) => {
+      state.sent.push({ command: command.constructor.name, input: command.input, abortSignal: options?.abortSignal });
 
-      if (command.constructor.name === 'CreateMultipartUploadCommand') return { UploadId: 'upload-1' };
+      if (command.constructor.name === 'CreateMultipartUploadCommand') {
+        if (state.createError) throw state.createError;
+        if (state.createPending) return await state.createPending;
+
+        return { UploadId: 'upload-1' };
+      }
       if (command.constructor.name === 'UploadPartCommand') {
         if (command.input.PartNumber === state.failOnPart) throw new Error('part failed');
 
@@ -50,6 +62,8 @@ function partSizes() {
 beforeEach(() => {
   state.sent = [];
   state.failOnPart = 0;
+  state.createPending = null;
+  state.createError = null;
 });
 
 describe('uploadStreamToVideoBucket', () => {
@@ -81,16 +95,29 @@ describe('uploadStreamToVideoBucket', () => {
     expect(partSizes()).toEqual([0]);
   });
 
-  it('aborts the multipart upload when a part fails', async () => {
+  it('aborts the multipart upload with a separate bounded signal when a part fails', async () => {
     state.failOnPart = 2;
+    const controller = new AbortController();
 
     await expect(
-      uploadStreamToVideoBucket('asset-1/source.mp4', chunks([MULTIPART_PART_BYTES * 2 + 1]), 'video/mp4')
+      uploadStreamToVideoBucket(
+        'asset-1/source.mp4',
+        chunks([MULTIPART_PART_BYTES * 2 + 1]),
+        'video/mp4',
+        controller.signal
+      )
     ).rejects.toThrow('part failed');
-    expect(state.sent.at(-1)).toMatchObject({
+
+    const create = state.sent[0];
+    const abort = state.sent.at(-1)!;
+    expect(abort).toMatchObject({
       command: 'AbortMultipartUploadCommand',
       input: { UploadId: 'upload-1' }
     });
+    expect(create.abortSignal).toBe(controller.signal);
+    expect(abort.abortSignal).toBeInstanceOf(AbortSignal);
+    expect(abort.abortSignal).not.toBe(controller.signal);
+    expect(abort.abortSignal?.aborted).toBe(false);
   });
 
   it('aborts the multipart upload when the body fails', async () => {
@@ -107,6 +134,35 @@ describe('uploadStreamToVideoBucket', () => {
       'AbortMultipartUploadCommand'
     ]);
   });
+
+  it('handles a body error that arrives while multipart creation is pending', async () => {
+    let resolveCreate!: (value: { UploadId: string }) => void;
+    state.createPending = new Promise((resolve) => {
+      resolveCreate = resolve;
+    });
+    const body = new PassThrough();
+    const upload = uploadStreamToVideoBucket('asset-1/source.mp4', body, 'video/mp4');
+
+    body.destroy(new Error('source dropped'));
+    await new Promise((resolve) => setImmediate(resolve));
+    resolveCreate({ UploadId: 'upload-1' });
+
+    await expect(upload).rejects.toThrow('source dropped');
+    expect(state.sent.map((entry) => entry.command)).toEqual([
+      'CreateMultipartUploadCommand',
+      'AbortMultipartUploadCommand'
+    ]);
+  });
+
+  it('releases the body when multipart creation fails', async () => {
+    state.createError = new Error('storage down');
+    const body = new PassThrough();
+    const upload = uploadStreamToVideoBucket('asset-1/source.mp4', body, 'video/mp4');
+
+    await expect(upload).rejects.toThrow('storage down');
+    expect(body.destroyed).toBe(true);
+    expect(state.sent.map((entry) => entry.command)).toEqual(['CreateMultipartUploadCommand']);
+  });
 });
 
 describe('abortUnfinishedVideoUploads', () => {
@@ -121,5 +177,8 @@ describe('abortUnfinishedVideoUploads', () => {
       { Bucket: 'videos', Prefix: 'asset-1/', KeyMarker: 'asset-1/source.mp4', UploadIdMarker: 'old-1' }
     ]);
     expect(aborted.map((entry) => entry.input.UploadId)).toEqual(['old-1', 'old-2']);
+    expect(state.sent.every((entry) => entry.abortSignal instanceof AbortSignal && !entry.abortSignal.aborted)).toBe(
+      true
+    );
   });
 });

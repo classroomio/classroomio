@@ -4,18 +4,17 @@ const mocks = vi.hoisted(() => ({
   countPendingVideoImports: vi.fn(),
   createHlsAssetPlaceholder: vi.fn(),
   lockOrgVideoImports: vi.fn(),
-  findPendingVideoImportBySource: vi.fn(),
+  touchPendingVideoImportBySource: vi.fn(),
   enqueueVideoImport: vi.fn(),
   isRedisConfigured: vi.fn(),
-  probeVideoImportSource: vi.fn(),
-  discardVideoImport: vi.fn()
+  probeVideoImportSource: vi.fn()
 }));
 
 vi.mock('@cio/db/queries/assets', () => ({
   countPendingVideoImports: mocks.countPendingVideoImports,
   createHlsAssetPlaceholder: mocks.createHlsAssetPlaceholder,
   lockOrgVideoImports: mocks.lockOrgVideoImports,
-  findPendingVideoImportBySource: mocks.findPendingVideoImportBySource
+  touchPendingVideoImportBySource: mocks.touchPendingVideoImportBySource
 }));
 vi.mock('@cio/db/drizzle', () => ({ db: { transaction: (run: (tx: string) => unknown) => run('tx') } }));
 vi.mock('@cio/jobs', () => ({
@@ -31,8 +30,7 @@ vi.mock('@cio/core/services/assets/video-import', async (importOriginal) => {
     hashVideoImportSource: original.hashVideoImportSource,
     readVideoImportHost: original.readVideoImportHost,
     resolveVideoImportSource: original.resolveVideoImportSource,
-    probeVideoImportSource: mocks.probeVideoImportSource,
-    discardVideoImport: mocks.discardVideoImport
+    probeVideoImportSource: mocks.probeVideoImportSource
   };
 });
 
@@ -51,7 +49,7 @@ describe('importPublicApiVideoService', () => {
     mocks.isRedisConfigured.mockReturnValue(true);
     mocks.countPendingVideoImports.mockResolvedValue(0);
     mocks.probeVideoImportSource.mockResolvedValue({ mimeType: 'video/mp4', fileName: 'Final.mp4', byteSize: 2048 });
-    mocks.findPendingVideoImportBySource.mockResolvedValue(null);
+    mocks.touchPendingVideoImportBySource.mockResolvedValue(null);
     mocks.createHlsAssetPlaceholder.mockImplementation(async ({ title }) => ({
       id: ASSET_ID,
       title,
@@ -59,7 +57,6 @@ describe('importPublicApiVideoService', () => {
       hlsStatus: 'none'
     }));
     mocks.enqueueVideoImport.mockResolvedValue(undefined);
-    mocks.discardVideoImport.mockResolvedValue(true);
   });
 
   it('checks the link, reserves the asset and queues the download', async () => {
@@ -114,19 +111,20 @@ describe('importPublicApiVideoService', () => {
 
   it('returns the unfinished import when the same link is sent again, even at the limit', async () => {
     const pending = { id: ASSET_ID, title: 'Weekly class', status: 'processing', hlsStatus: 'none' };
-    mocks.findPendingVideoImportBySource.mockResolvedValue(pending);
+    mocks.touchPendingVideoImportBySource.mockResolvedValue(pending);
     mocks.countPendingVideoImports.mockResolvedValue(5);
 
     const result = await importPublicApiVideoService(ORG_ID, ACTOR_ID, { url: DRIVE_LINK, title: 'Weekly class' });
 
     expect(result).toEqual({ assetId: ASSET_ID, title: 'Weekly class', status: 'processing', hlsStatus: 'none' });
+    expect(mocks.lockOrgVideoImports).toHaveBeenCalledWith(ORG_ID, 'tx');
     expect(mocks.createHlsAssetPlaceholder).not.toHaveBeenCalled();
     expect(mocks.enqueueVideoImport).toHaveBeenCalledOnce();
   });
 
-  it('reserves one asset when the same link is sent twice at once, and never discards the first on failure', async () => {
+  it('reserves one asset when the same link is sent twice at once', async () => {
     const pending = { id: ASSET_ID, title: 'First', status: 'processing', hlsStatus: 'none' };
-    mocks.findPendingVideoImportBySource.mockResolvedValueOnce(null).mockResolvedValueOnce(pending);
+    mocks.touchPendingVideoImportBySource.mockResolvedValueOnce(null).mockResolvedValueOnce(pending);
     mocks.enqueueVideoImport.mockRejectedValue(new Error('redis down'));
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
@@ -134,7 +132,6 @@ describe('importPublicApiVideoService', () => {
       statusCode: 503
     });
     expect(mocks.createHlsAssetPlaceholder).not.toHaveBeenCalled();
-    expect(mocks.discardVideoImport).not.toHaveBeenCalled();
   });
 
   it('counts again under the lock, so requests sent together cannot pass the limit', async () => {
@@ -168,13 +165,14 @@ describe('importPublicApiVideoService', () => {
     expect(mocks.createHlsAssetPlaceholder).not.toHaveBeenCalled();
   });
 
-  it('removes the reserved asset when the download cannot be queued', async () => {
+  it('keeps the reserved asset for a repeated call when the download cannot be queued', async () => {
     mocks.enqueueVideoImport.mockRejectedValue(new Error('redis down'));
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     await expect(importPublicApiVideoService(ORG_ID, ACTOR_ID, { url: DRIVE_LINK })).rejects.toMatchObject({
       statusCode: 503
     });
-    expect(mocks.discardVideoImport).toHaveBeenCalledWith(ASSET_ID, ORG_ID);
+    expect(mocks.createHlsAssetPlaceholder).toHaveBeenCalledOnce();
+    expect(mocks.enqueueVideoImport).toHaveBeenCalledOnce();
   });
 });

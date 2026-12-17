@@ -114,14 +114,29 @@ function requestOnce(
 }
 
 /**
- * Fails the body when the source sends nothing for `idleTimeoutMs`. Unread data means the reader is the
- * slow side, such as while a part uploads to storage, so the wait starts again.
+ * Fails the body when the source sends nothing for `idleTimeoutMs`. Unread data or a paused reader means the
+ * reader is the slow side, such as while a part uploads to storage, so that time is not counted as silence.
  */
 function failWhenIdle(response: IncomingMessage, options: TGuardedDownloadOptions): void {
   const { socket } = response;
+  let readerPaused = false;
+  const onPause = () => {
+    readerPaused = true;
+    socket.setTimeout(0);
+  };
+  const onResume = () => {
+    readerPaused = false;
+    if (!response.destroyed) socket.setTimeout(options.idleTimeoutMs);
+  };
+
+  response.on('pause', onPause);
+  response.on('resume', onResume);
+  response.on('close', () => socket.setTimeout(0));
 
   socket.setTimeout(options.idleTimeoutMs);
   socket.on('timeout', () => {
+    if (readerPaused) return;
+
     if (response.readableLength > 0) {
       socket.setTimeout(options.idleTimeoutMs);
       return;

@@ -5,13 +5,12 @@ import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import {
   countPendingVideoImports,
   createHlsAssetPlaceholder,
-  findPendingVideoImportBySource,
-  lockOrgVideoImports
+  lockOrgVideoImports,
+  touchPendingVideoImportBySource
 } from '@cio/db/queries/assets';
 import { enqueueVideoImport, isRedisConfigured } from '@cio/jobs';
 import {
   buildVideoImportMetadata,
-  discardVideoImport,
   hashVideoImportSource,
   MAX_PENDING_VIDEO_IMPORTS,
   probeVideoImportSource,
@@ -40,9 +39,11 @@ async function assertImportCapacity(orgId: string, dbClient?: DbOrTxClient): Pro
  * background, and a download that fails later removes the asset. The limit is checked before the link, so a
  * full organization is refused quickly, and again under a lock when the asset is reserved. Asking again for a
  * link whose import is unfinished returns that import, so a caller that lost the response can repeat the call.
+ * A failed queue attempt leaves the reserved import in place so a repeated call queues it again; the stale
+ * import sweep removes it after three hours if no call succeeds.
  * @throws AppError 422 when the link is not allowed, unreachable or not a video, 413 when it is over
  * the size limit, 429 when the organization already has the maximum number of imports running, 503
- * when the job queue is not configured.
+ * when the job queue is not configured or unavailable.
  */
 export async function importPublicApiVideoService(
   orgId: string,
@@ -61,7 +62,12 @@ export async function importPublicApiVideoService(
 
   const sourceUrl = resolveVideoImportSource(payload.url);
   const sourceHash = hashVideoImportSource(sourceUrl);
-  const alreadyPending = await findPendingVideoImportBySource(orgId, sourceHash);
+  const alreadyPending = await db.transaction(async (tx) => {
+    await lockOrgVideoImports(orgId, tx);
+
+    return touchPendingVideoImportBySource(orgId, sourceHash, tx);
+  });
+
   if (alreadyPending) {
     await queueDownload(alreadyPending.id, orgId, actorId, sourceUrl);
 
@@ -74,15 +80,15 @@ export async function importPublicApiVideoService(
   const title = payload.title ?? source.fileName ?? DEFAULT_TITLE;
   const metadata = buildVideoImportMetadata(sourceUrl);
 
-  const { asset, isNew } = await db.transaction(async (tx) => {
+  const asset = await db.transaction(async (tx) => {
     await lockOrgVideoImports(orgId, tx);
 
-    const pending = await findPendingVideoImportBySource(orgId, sourceHash, tx);
-    if (pending) return { asset: pending, isNew: false };
+    const pending = await touchPendingVideoImportBySource(orgId, sourceHash, tx);
+    if (pending) return pending;
 
     await assertImportCapacity(orgId, tx);
 
-    const created = await createHlsAssetPlaceholder(
+    return createHlsAssetPlaceholder(
       {
         organizationId: orgId,
         createdByProfileId: actorId,
@@ -93,17 +99,9 @@ export async function importPublicApiVideoService(
       },
       tx
     );
-
-    return { asset: created, isNew: true };
   });
 
-  try {
-    await queueDownload(asset.id, orgId, actorId, sourceUrl);
-  } catch (error) {
-    if (isNew) await discardVideoImport(asset.id, orgId).catch(() => undefined);
-
-    throw error;
-  }
+  await queueDownload(asset.id, orgId, actorId, sourceUrl);
 
   return toImportResponse(asset);
 }

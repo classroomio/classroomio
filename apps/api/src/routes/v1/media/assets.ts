@@ -133,7 +133,7 @@ export const v1AssetsRouter = new Hono()
   .post(
     '/:assetId/complete',
     describeRoute({
-      description: `Mark a reserved video uploaded so it is processed for streaming and shown in the media library. Safe to repeat; ${MEDIA_WRITE_RULE}.`,
+      description: `Mark a reserved video uploaded so it is processed for streaming and shown in the media library. Safe to repeat, and calling it again retries processing that could not be queued; ${MEDIA_WRITE_RULE}.`,
       tags: ['Public API Assets'],
       responses: {
         200: jsonResponse('Upload completed and processing queued', CompleteAssetUploadResponse),
@@ -141,8 +141,12 @@ export const v1AssetsRouter = new Hono()
         401: errorResponses.unauthorized,
         403: { description: 'Automation key is missing the media:write scope' },
         404: { description: 'No asset with this id in the organization' },
-        409: { description: 'No file has been uploaded to the asset yet' },
-        413: { description: 'The uploaded file exceeds the upload limit' }
+        409: { description: 'No file has been uploaded to the asset yet, or the video is still being imported' },
+        413: { description: 'The uploaded file exceeds the upload limit' },
+        503: {
+          description:
+            'The upload was recorded but media processing or the encode could not be queued; call complete again with the same assetId'
+        }
       }
     }),
     validator('param', ZPublicApiAssetParam),

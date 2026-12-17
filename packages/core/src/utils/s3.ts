@@ -327,11 +327,24 @@ export async function generateVideoUploadPresignedUrl(
 /** S3 parts must be at least 5 MiB except the last; 16 MiB keeps memory per upload small. */
 export const MULTIPART_PART_BYTES = 16 * 1024 * 1024;
 
+/** How long a cleanup request may take before it is abandoned, so it never holds a worker past its deadline. */
+const STORAGE_CLEANUP_TIMEOUT_MS = 15_000;
+
+type TErrorAwareBody = AsyncIterable<Buffer> & {
+  on?: (event: 'error', listener: (error: unknown) => void) => unknown;
+  removeListener?: (event: 'error', listener: (error: unknown) => void) => unknown;
+  destroy?: () => void;
+};
+
+function cleanupAbortSignal(): AbortSignal {
+  return AbortSignal.timeout(STORAGE_CLEANUP_TIMEOUT_MS);
+}
+
 /**
  * Streams a body of unknown length into the videos bucket as a multipart upload, holding at most one
  * part in memory. Every part but the last is exactly {@link MULTIPART_PART_BYTES}, which R2 requires.
  * Aborts the multipart upload when the body or a part fails, so no parts are left behind. `signal` stops
- * a request to storage that never answers.
+ * a request to storage that never answers. Cleanup requests use their own bounded signal.
  * Returns the number of bytes written.
  */
 export async function uploadStreamToVideoBucket(
@@ -343,14 +356,49 @@ export async function uploadStreamToVideoBucket(
   const config = getStorageConfig();
   const client = getS3Client();
   const bucket = config.bucketVideos;
-  const created = await client.send(
-    new CreateMultipartUploadCommand({ Bucket: bucket, Key: key, ContentType: contentType }),
-    { abortSignal: signal }
-  );
+  const errorAwareBody = body as TErrorAwareBody;
+  let bodyError: unknown;
+  let hasBodyError = false;
+  const recordBodyError = (error: unknown) => {
+    if (!hasBodyError) {
+      hasBodyError = true;
+      bodyError = error;
+    }
+  };
+  const releaseBody = () => {
+    if (typeof errorAwareBody.destroy === 'function') {
+      errorAwareBody.destroy();
+    }
+  };
+  const detachBodyListener = () => {
+    if (typeof errorAwareBody.removeListener === 'function') {
+      errorAwareBody.removeListener('error', recordBodyError);
+    }
+  };
+
+  if (typeof errorAwareBody.on === 'function') {
+    errorAwareBody.on('error', recordBodyError);
+  }
+
+  let created: { UploadId?: string };
+
+  try {
+    created = await client.send(
+      new CreateMultipartUploadCommand({ Bucket: bucket, Key: key, ContentType: contentType }),
+      { abortSignal: signal }
+    );
+  } catch (error) {
+    releaseBody();
+    detachBodyListener();
+    throw hasBodyError ? bodyError : error;
+  }
+
   const uploadId = created.UploadId;
 
   if (!uploadId) {
-    throw new Error(`Storage did not start a multipart upload for ${key}`);
+    releaseBody();
+    detachBodyListener();
+    throw hasBodyError ? bodyError : new Error(`Storage did not start a multipart upload for ${key}`);
   }
 
   const parts: CompletedPart[] = [];
@@ -368,6 +416,8 @@ export async function uploadStreamToVideoBucket(
   };
 
   try {
+    if (hasBodyError) throw bodyError;
+
     for await (const chunk of body) {
       pending.push(chunk);
       pendingBytes += chunk.length;
@@ -397,11 +447,14 @@ export async function uploadStreamToVideoBucket(
 
     return totalBytes;
   } catch (error) {
+    const abortSignal = cleanupAbortSignal();
     await client
-      .send(new AbortMultipartUploadCommand({ Bucket: bucket, Key: key, UploadId: uploadId }))
+      .send(new AbortMultipartUploadCommand({ Bucket: bucket, Key: key, UploadId: uploadId }), { abortSignal })
       .catch((abortError) => console.error('uploadStreamToVideoBucket abort error:', { key, error: abortError }));
 
     throw error;
+  } finally {
+    detachBodyListener();
   }
 }
 
@@ -417,17 +470,20 @@ export async function abortUnfinishedVideoUploads(keyPrefix: string): Promise<vo
   let hasMore = true;
 
   while (hasMore) {
+    const listAbortSignal = cleanupAbortSignal();
     const page = await client.send(
       new ListMultipartUploadsCommand({
         Bucket: bucket,
         Prefix: keyPrefix,
         KeyMarker: keyMarker,
         UploadIdMarker: uploadIdMarker
-      })
+      }),
+      { abortSignal: listAbortSignal }
     );
 
     for (const { Key, UploadId } of page.Uploads ?? []) {
-      await client.send(new AbortMultipartUploadCommand({ Bucket: bucket, Key, UploadId }));
+      const abortSignal = cleanupAbortSignal();
+      await client.send(new AbortMultipartUploadCommand({ Bucket: bucket, Key, UploadId }), { abortSignal });
     }
 
     keyMarker = page.NextKeyMarker;

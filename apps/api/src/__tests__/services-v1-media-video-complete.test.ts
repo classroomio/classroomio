@@ -76,7 +76,7 @@ describe('completePublicApiVideoUploadService', () => {
     mocks.isRedisConfigured.mockReturnValue(true);
     mocks.isMediaJobAdmissionPending.mockResolvedValue(false);
     mocks.listLatestMediaJobsByAsset.mockResolvedValue([{ id: 'job-1' }]);
-    mocks.enqueueMediaPostProcessingForAsset.mockResolvedValue(undefined);
+    mocks.enqueueMediaPostProcessingForAsset.mockResolvedValue(true);
     mocks.enqueueHlsEncode.mockResolvedValue(undefined);
     mocks.markAssetUploadComplete.mockResolvedValue(completed);
     mocks.headVideoObject.mockImplementation(async (key: string) =>
@@ -135,6 +135,19 @@ describe('completePublicApiVideoUploadService', () => {
     });
   });
 
+  it('does not adopt a still-importing object the worker has not recorded yet', async () => {
+    mocks.getAssetById.mockResolvedValue({ ...reserved, metadata: { import: { state: 'downloading' } } });
+    mocks.headVideoObject.mockResolvedValue({ exists: true, byteSize: 4096 });
+
+    await expect(completePublicApiVideoUploadService(ORG_ID, ACTOR_ID, ASSET_ID)).rejects.toMatchObject({
+      statusCode: 409,
+      message: expect.stringContaining('still being imported')
+    });
+    expect(mocks.markAssetUploadComplete).not.toHaveBeenCalled();
+    expect(mocks.enqueueMediaPostProcessingForAsset).not.toHaveBeenCalled();
+    expect(mocks.enqueueHlsEncode).not.toHaveBeenCalled();
+  });
+
   it('does not queue a second time while the first is waiting for its turn', async () => {
     mocks.getAssetById.mockResolvedValue(completed);
     mocks.listLatestMediaJobsByAsset.mockResolvedValue([]);
@@ -148,6 +161,15 @@ describe('completePublicApiVideoUploadService', () => {
   it('queues an encode that was cut off after the media job was created', async () => {
     mocks.getAssetById.mockResolvedValue(completed);
     mocks.listLatestMediaJobsByAsset.mockResolvedValue([{ id: 'job-1' }]);
+
+    await completePublicApiVideoUploadService(ORG_ID, ACTOR_ID, ASSET_ID);
+
+    expect(mocks.enqueueMediaPostProcessingForAsset).not.toHaveBeenCalled();
+    expect(mocks.enqueueHlsEncode).toHaveBeenCalledWith(expect.objectContaining({ assetId: ASSET_ID }));
+  });
+
+  it('queues an encode left unstarted for an imported video that already has a media job', async () => {
+    mocks.getAssetById.mockResolvedValue({ ...completed, hlsStatus: 'none' });
 
     await completePublicApiVideoUploadService(ORG_ID, ACTOR_ID, ASSET_ID);
 
@@ -189,6 +211,51 @@ describe('completePublicApiVideoUploadService', () => {
     await expect(completePublicApiVideoUploadService(ORG_ID, ACTOR_ID, ASSET_ID)).rejects.toMatchObject({
       statusCode: 400
     });
+  });
+
+  it('reports media processing that could not be queued and keeps the upload recorded for a retry', async () => {
+    mocks.getAssetById.mockResolvedValueOnce(reserved).mockResolvedValueOnce(completed);
+    mocks.enqueueMediaPostProcessingForAsset.mockResolvedValue(false);
+
+    await expect(completePublicApiVideoUploadService(ORG_ID, ACTOR_ID, ASSET_ID)).rejects.toMatchObject({
+      statusCode: 503,
+      code: 'MEDIA_PROCESSING_NOT_QUEUED',
+      message: expect.stringContaining('media processing')
+    });
+    expect(mocks.markAssetUploadComplete).toHaveBeenCalledWith(ASSET_ID, ORG_ID, SOURCE_KEY);
+    expect(mocks.enqueueHlsEncode).toHaveBeenCalledOnce();
+  });
+
+  it('reports an encode that could not be queued and retries it on the next completion', async () => {
+    mocks.getAssetById.mockResolvedValue(completed);
+    mocks.enqueueHlsEncode.mockRejectedValueOnce(new Error('redis down'));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    await expect(completePublicApiVideoUploadService(ORG_ID, ACTOR_ID, ASSET_ID)).rejects.toMatchObject({
+      statusCode: 503,
+      code: 'MEDIA_PROCESSING_NOT_QUEUED',
+      message: expect.stringContaining('adaptive-bitrate encoding')
+    });
+
+    await expect(completePublicApiVideoUploadService(ORG_ID, ACTOR_ID, ASSET_ID)).resolves.toEqual({
+      assetId: ASSET_ID,
+      status: 'processing',
+      hlsStatus: 'pending'
+    });
+    expect(mocks.enqueueHlsEncode).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not treat a failed enqueue attempt as accepted media work', async () => {
+    const ready = { ...completed, status: 'active', hlsStatus: 'ready' };
+    mocks.getAssetById.mockResolvedValue(ready);
+    mocks.listLatestMediaJobsByAsset.mockResolvedValue([
+      { id: 'job-1', status: 'failed', error: { code: 'ENQUEUE_FAILED' } }
+    ]);
+
+    await completePublicApiVideoUploadService(ORG_ID, ACTOR_ID, ASSET_ID);
+
+    expect(mocks.enqueueMediaPostProcessingForAsset).toHaveBeenCalledOnce();
+    expect(mocks.enqueueHlsEncode).not.toHaveBeenCalled();
   });
 
   it('requires an automation actor', async () => {

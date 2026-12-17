@@ -79,6 +79,10 @@ describe('file names from a download', () => {
     );
     expect(readContentDispositionFileName('attachment; filename="week 1; intro.mp4"')).toBe('week 1; intro.mp4');
     expect(readContentDispositionFileName('attachment; filename=class.mp4')).toBe('class.mp4');
+    expect(readContentDispositionFileName('attachment; filename = "lesson.mp4"')).toBe('lesson.mp4');
+    expect(readContentDispositionFileName("attachment; filename* = UTF-8''Caf%C3%A9.mp4")).toBe('Café.mp4');
+    expect(readContentDispositionFileName('attachment; filename="class\\"1.mp4"')).toBe('class"1.mp4');
+    expect(resolveVideoFileType('application/octet-stream', 'class"1.mp4')).toBe('video/mp4');
     expect(readContentDispositionFileName(undefined)).toBeUndefined();
   });
 

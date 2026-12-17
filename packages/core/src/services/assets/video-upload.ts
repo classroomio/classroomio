@@ -1,5 +1,5 @@
 import type { TAsset } from '@cio/db/types';
-import { getAssetById, markAssetUploadComplete, setAssetHlsStatus } from '@cio/db/queries/assets';
+import { getAssetById, markAssetUploadComplete } from '@cio/db/queries/assets';
 import { listLatestMediaJobsByAsset } from '@cio/db/queries';
 import { enqueueHlsEncode, isMediaJobAdmissionPending, isRedisConfigured } from '@cio/jobs';
 import { AppError, ErrorCodes } from '@cio/utils/errors';
@@ -13,7 +13,21 @@ import { enqueueMediaPostProcessingForAsset } from './assets';
 /** The `assets.metadata` key that marks a video still being imported from a link. */
 export const VIDEO_IMPORT_METADATA_KEY = 'import';
 
-export type TCompletedVideoUpload = { assetId: string; storageKey: string };
+export type TVideoProcessingStage = 'media' | 'hls';
+
+export type TCompletedVideoUpload = {
+  assetId: string;
+  storageKey: string;
+  unacceptedStages: TVideoProcessingStage[];
+};
+
+/** Names the processing stages that could not be queued, for an error message. */
+export function describeUnacceptedVideoStages(stages: TVideoProcessingStage[]): string {
+  const labels = stages.map((stage) => (stage === 'media' ? 'media processing' : 'adaptive-bitrate encoding'));
+  if (labels.length <= 1) return labels.join('');
+
+  return `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}`;
+}
 
 /**
  * What happens when the organization is already processing another video, since only one media job runs
@@ -24,11 +38,12 @@ export type TMediaJobAdmission = 'immediate' | 'queued';
 /**
  * Confirms a reserved video's bytes are in storage, records its key, and queues probing, thumbnails,
  * transcription and the HLS encode. A video completed earlier returns its key, and its processing is
- * queued again only when it never was.
+ * queued again only when it never was. Stages that could not be queued are reported in `unacceptedStages`
+ * and stay retryable through another completion call.
  * @throws AppError 404 when the asset is not in the organization, 400 when it is not an uploaded video,
- * 409 when no file was uploaded, 413 when the file is over the upload limit, and 429
- * `ORG_MEDIA_JOB_LIMIT_REACHED` with `immediate` admission. After a 429 the upload stays recorded, so a
- * repeated call picks it up.
+ * 409 when no file was uploaded or it is still being imported, 413 when the file is over the upload limit,
+ * and 429 `ORG_MEDIA_JOB_LIMIT_REACHED` with `immediate` admission. After a 429 the upload stays recorded,
+ * so a repeated call picks it up.
  */
 export async function completeVideoUpload(
   orgId: string,
@@ -46,18 +61,31 @@ export async function completeVideoUpload(
   }
 
   if (asset.storageKey) {
-    await queueMissingWork(orgId, actorId, { ...asset, storageKey: asset.storageKey }, admission);
+    const unacceptedStages = await queueMissingWork(
+      orgId,
+      actorId,
+      { ...asset, storageKey: asset.storageKey },
+      admission
+    );
 
-    return { assetId, storageKey: asset.storageKey };
+    return { assetId, storageKey: asset.storageKey, unacceptedStages };
+  }
+
+  if (isImporting(asset.metadata)) {
+    throw new AppError(
+      'This video is still being imported from its link. Try again once the download finishes.',
+      ErrorCodes.VALIDATION_ERROR,
+      409
+    );
   }
 
   const storageKey = await findUploadedObjectKey(assetId);
   if (!storageKey) {
-    const message = isImporting(asset.metadata)
-      ? 'This video is still being imported from its link. Try again once the download finishes.'
-      : 'No uploaded file found for this asset. Send the bytes to its uploadUrl first.';
-
-    throw new AppError(message, ErrorCodes.VALIDATION_ERROR, 409);
+    throw new AppError(
+      'No uploaded file found for this asset. Send the bytes to its uploadUrl first.',
+      ErrorCodes.VALIDATION_ERROR,
+      409
+    );
   }
 
   const completed = await markAssetUploadComplete(assetId, orgId, storageKey);
@@ -67,42 +95,69 @@ export async function completeVideoUpload(
       throw new AppError('Asset upload could not be completed', ErrorCodes.CONFLICT, 409);
     }
 
-    await queueMissingWork(orgId, actorId, { ...winner, storageKey: winner.storageKey }, admission);
+    const unacceptedStages = await queueMissingWork(
+      orgId,
+      actorId,
+      { ...winner, storageKey: winner.storageKey },
+      admission
+    );
 
-    return { assetId, storageKey: winner.storageKey };
+    return { assetId, storageKey: winner.storageKey, unacceptedStages };
   }
 
-  await queuePostUploadWork(orgId, actorId, assetId, storageKey, admission);
+  const unacceptedStages = await queuePostUploadWork(
+    orgId,
+    actorId,
+    assetId,
+    storageKey,
+    admission,
+    shouldQueueHls(completed.hlsStatus)
+  );
 
-  return { assetId, storageKey };
+  return { assetId, storageKey, unacceptedStages };
 }
 
 /**
  * Queues whatever an earlier call that recorded this upload did not: it may have been rejected by the
- * per-organization limit, or cut off before or between the media job and the HLS encode. An encode still
- * `pending` is queued again even when the media job exists; its job id drops a duplicate.
+ * per-organization limit, or cut off before or between the media job and the HLS encode. An encode not yet
+ * started is queued again even when the media job exists; its job id drops a duplicate.
  */
 async function queueMissingWork(
   orgId: string,
   actorId: string,
   asset: Pick<TAsset, 'id' | 'hlsStatus'> & { storageKey: string },
   admission: TMediaJobAdmission
-): Promise<void> {
+): Promise<TVideoProcessingStage[]> {
   const { id: assetId, storageKey } = asset;
 
   if (!(await hasMediaJob(orgId, assetId))) {
-    await queuePostUploadWork(orgId, actorId, assetId, storageKey, admission);
-    return;
+    const queueHls = shouldQueueHls(asset.hlsStatus);
+    return queuePostUploadWork(orgId, actorId, assetId, storageKey, admission, queueHls);
   }
 
-  if (asset.hlsStatus === 'pending' && isRedisConfigured()) {
-    await queueHlsEncode(orgId, actorId, assetId, storageKey);
+  if (asset.hlsStatus != null && shouldQueueHls(asset.hlsStatus) && isRedisConfigured()) {
+    const admitted = await queueHlsEncode(orgId, actorId, assetId, storageKey);
+
+    return admitted ? [] : ['hls'];
   }
+
+  return [];
+}
+
+function shouldQueueHls(hlsStatus: string | null | undefined): boolean {
+  return hlsStatus == null || hlsStatus === 'none' || hlsStatus === 'pending';
+}
+
+function isFailedEnqueueAttempt(job: { status?: string; error?: unknown }): boolean {
+  if (job.status !== 'failed' || !job.error || typeof job.error !== 'object') return false;
+
+  return (job.error as { code?: unknown }).code === 'ENQUEUE_FAILED';
 }
 
 /**
  * True when the asset has a media job or one is waiting to be admitted. The wait is checked first: an admission
- * that finishes between the two checks has already created the job the second one finds.
+ * that finishes between the two checks has already created the job the second one finds. A job that failed while
+ * enqueueing was never accepted, so it does not count as work and can be submitted again.
  */
 async function hasMediaJob(orgId: string, assetId: string): Promise<boolean> {
   const isWaiting = isRedisConfigured() && (await isMediaJobAdmissionPending(assetId));
@@ -110,7 +165,7 @@ async function hasMediaJob(orgId: string, assetId: string): Promise<boolean> {
 
   const existingJobs = await listLatestMediaJobsByAsset(assetId, orgId);
 
-  return existingJobs.length > 0;
+  return existingJobs.some((job) => !isFailedEnqueueAttempt(job));
 }
 
 function isOrgMediaJobLimitError(error: unknown): boolean {
@@ -174,47 +229,63 @@ async function queuePostUploadWork(
   actorId: string,
   assetId: string,
   storageKey: string,
-  admission: TMediaJobAdmission
-): Promise<void> {
+  admission: TMediaJobAdmission,
+  queueHls: boolean
+): Promise<TVideoProcessingStage[]> {
   if (!isRedisConfigured()) {
     console.warn('Redis not configured: uploaded video will not be processed', { assetId });
-    return;
+    return [];
   }
 
   const mediaJob = { organizationId: orgId, assetId, storageKey, triggeredByProfileId: actorId };
+  const unacceptedStages: TVideoProcessingStage[] = [];
 
   if (admission === 'queued') {
-    await enqueueMediaPostProcessingForAsset(mediaJob);
+    const admitted = await enqueueMediaPostProcessingForAsset(mediaJob);
+    if (!admitted) unacceptedStages.push('media');
   } else {
-    await startMediaJobNow(mediaJob);
+    const admitted = await startMediaJobNow(mediaJob);
+    if (!admitted) unacceptedStages.push('media');
   }
 
-  await queueHlsEncode(orgId, actorId, assetId, storageKey);
+  if (queueHls) {
+    const admitted = await queueHlsEncode(orgId, actorId, assetId, storageKey);
+    if (!admitted) unacceptedStages.push('hls');
+  }
+
+  return unacceptedStages;
 }
 
-async function queueHlsEncode(orgId: string, actorId: string, assetId: string, storageKey: string): Promise<void> {
+async function queueHlsEncode(orgId: string, actorId: string, assetId: string, storageKey: string): Promise<boolean> {
   try {
     await enqueueHlsEncode({
       assetId,
       storageKey,
       actorContext: { userId: actorId, organizationId: orgId }
     });
+
+    return true;
   } catch (error) {
     console.error('Failed to queue HLS encode', { assetId, error });
-    await setAssetHlsStatus(assetId, orgId, 'failed').catch(() => undefined);
+
+    return false;
   }
 }
 
 async function startMediaJobNow(
   mediaJob: Omit<Parameters<typeof startMediaJob>[0], 'withTranscription'>
-): Promise<void> {
+): Promise<boolean> {
   const withTranscription = isTranscriptionConfigured(process.env);
 
   try {
     await startMediaJob({ ...mediaJob, withTranscription });
+
+    return true;
   } catch (error) {
     if (isOrgMediaJobLimitError(error)) throw error;
 
     console.error('Failed to queue media post-processing', { assetId: mediaJob.assetId, error });
+
+    return false;
   }
 }

@@ -38,15 +38,17 @@ describe('0072_zapier_lesson_scopes', () => {
     expect(getReadOnlyOAuthScopes(ADDED_IN_1_1)).toEqual([]);
   });
 
-  it('raises only the Zapier client that still holds the 1.0.0 list', () => {
-    expect(clientStatement).toContain(`"name" = 'Zapier'`);
+  it('raises only the configured Zapier client that still holds the 1.0.0 list', () => {
+    expect(clientStatement).toContain(`"client_id" = current_setting('app.zapier_oauth_client_id', true)`);
+    expect(clientStatement).not.toContain(`"name" = 'Zapier'`);
     expect(textArrayScopesAfter(clientStatement, 'SET "scopes" =')).toEqual(ADDED_IN_1_1);
     expect(textArrayScopesAfter(clientStatement, 'AND "scopes" @>')).toEqual(ZAPIER_1_0_SCOPES);
     expect(textArrayScopesAfter(clientStatement, 'AND NOT "scopes" &&')).toEqual(ADDED_IN_1_1);
   });
 
   it('gives full-access Zapier consents the new scopes once the client allows them', () => {
-    expect(consentStatement).toContain(`client."name" = 'Zapier'`);
+    expect(consentStatement).toContain(`client."client_id" = current_setting('app.zapier_oauth_client_id', true)`);
+    expect(consentStatement).not.toContain(`"name" = 'Zapier'`);
     expect(textArrayScopesAfter(consentStatement, 'SET "scopes" =')).toEqual(ADDED_IN_1_1);
     expect(textArrayScopesAfter(consentStatement, 'client."scopes" @>')).toEqual(ADDED_IN_1_1);
     expect(textArrayScopesAfter(consentStatement, 'AND consent."scopes" @>')).toEqual(ZAPIER_1_0_SCOPES);
@@ -54,7 +56,8 @@ describe('0072_zapier_lesson_scopes', () => {
   });
 
   it('gives live full-access refresh tokens what their consent now holds', () => {
-    expect(tokenStatement).toContain(`client."name" = 'Zapier'`);
+    expect(tokenStatement).toContain(`client."client_id" = current_setting('app.zapier_oauth_client_id', true)`);
+    expect(tokenStatement).not.toContain(`"name" = 'Zapier'`);
     expect(textArrayScopesAfter(tokenStatement, 'SET "scopes" =')).toEqual(ADDED_IN_1_1);
     expect(textArrayScopesAfter(tokenStatement, 'AND consent."scopes" @>')).toEqual(ADDED_IN_1_1);
     expect(textArrayScopesAfter(tokenStatement, 'AND token."scopes" @>')).toEqual(ZAPIER_1_0_SCOPES);

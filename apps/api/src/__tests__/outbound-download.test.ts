@@ -102,7 +102,8 @@ beforeAll(async () => {
     setTimeout(() => response.destroy(), 20);
   });
   routes.set('/large', (_request, response) => {
-    response.end(Buffer.alloc(4 * 1024 * 1024, 'x'));
+    response.write('first');
+    setTimeout(() => response.end(Buffer.alloc(4 * 1024 * 1024 - 5, 'x')), 250);
   });
   routes.set('/slow', () => undefined);
 });
