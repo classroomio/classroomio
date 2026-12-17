@@ -39,7 +39,8 @@
     "start:media-hls": "node dist/workers/media-hls.js",
     "dev:youtube-captions": "tsx watch src/workers/youtube-captions.ts",
     "start:youtube-captions": "node dist/workers/youtube-captions.js",
-    "backfill:hls-retry": "node dist/scripts/backfill-hls-retry.js"
+    "backfill:hls-retry": "node dist/scripts/backfill-hls-retry.js",
+    "reconcile:reaped-media-jobs": "node dist/scripts/reconcile-reaped-media-jobs.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.388.0",
@@ -51,6 +52,7 @@
     "@cio/email": "workspace:*",
     "@cio/jobs": "workspace:*",
     "@cio/utils": "workspace:*",
+    "@sentry/node": "^10.53.1",
     "bullmq": "^5.76.5",
     "dotenv": "^16.3.1",
     "ioredis": "^5.4.1",

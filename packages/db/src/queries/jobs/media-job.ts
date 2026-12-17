@@ -1,6 +1,6 @@
 import * as schema from '@db/schema';
 
-import { and, desc, eq, inArray, lt, sql } from '@db/drizzle';
+import { and, desc, eq, gte, inArray, lt, sql } from '@db/drizzle';
 import { db, type DbOrTxClient } from '@db/drizzle';
 import type { TJobStatus, TMediaJob, TNewMediaJob } from '@db/types';
 
@@ -132,11 +132,18 @@ const STALE_ACTIVE_ROW_COLUMNS = {
   id: schema.mediaJob.id,
   organizationId: schema.mediaJob.organizationId,
   assetId: schema.mediaJob.assetId,
+  status: schema.mediaJob.status,
   rootJobId: schema.mediaJob.rootJobId,
-  jobIds: schema.mediaJob.jobIds
+  jobIds: schema.mediaJob.jobIds,
+  createdAt: schema.mediaJob.createdAt
 };
 
-export type StaleMediaJobRow = Pick<TMediaJob, 'id' | 'organizationId' | 'assetId' | 'rootJobId' | 'jobIds'>;
+export type StaleMediaJobRow = Pick<
+  TMediaJob,
+  'id' | 'organizationId' | 'assetId' | 'status' | 'rootJobId' | 'jobIds' | 'createdAt'
+>;
+
+export const STUCK_AFTER_RESTART_CODE = 'STUCK_AFTER_RESTART';
 
 /**
  * `queued` / `running` media_job rows untouched since `staleBeforeIso`: the
@@ -207,7 +214,7 @@ export async function reapStuckMediaJobs(
       .set({
         status: 'failed',
         stage: 'failed',
-        error: { code: 'STUCK_AFTER_RESTART', message: 'No worker progress within the stale window' },
+        error: { code: STUCK_AFTER_RESTART_CODE, message: 'No worker progress within the stale window' },
         updatedAt: new Date().toISOString()
       })
       .where(and(...conditions))
@@ -215,6 +222,109 @@ export async function reapStuckMediaJobs(
   } catch (error) {
     console.error('reapStuckMediaJobs error:', error);
     throw new Error('Failed to reap stuck media jobs');
+  }
+}
+
+export interface FailedMediaJobAuditRow {
+  id: string;
+  assetId: string;
+  kind: TMediaJob['kind'];
+  jobIds: Record<string, string> | null;
+  triggeredByProfileId: string | null;
+  createdAt: string;
+  errorCode: string | null;
+  completedStepKeys: string[];
+  newerRunId: string | null;
+}
+
+/**
+ * `failed` / `failed` media_job rows of one organization created in
+ * [`createdFromIso`, `createdBeforeIso`), with the step keys their `job_step`
+ * ledger recorded as completed and the id of any later run for the same asset
+ * and kind that is queued, running or completed.
+ */
+export async function listFailedMediaJobsForAudit(
+  input: { organizationId: string; createdFromIso: string; createdBeforeIso: string },
+  dbClient: DbOrTxClient = db
+): Promise<FailedMediaJobAuditRow[]> {
+  try {
+    const rows = await dbClient
+      .select({
+        id: schema.mediaJob.id,
+        assetId: schema.mediaJob.assetId,
+        kind: schema.mediaJob.kind,
+        jobIds: schema.mediaJob.jobIds,
+        triggeredByProfileId: schema.mediaJob.triggeredByProfileId,
+        createdAt: schema.mediaJob.createdAt,
+        errorCode: sql<string | null>`${schema.mediaJob.error} ->> 'code'`,
+        completedStepKeys: sql<string[]>`coalesce((
+          select array_agg(js.step_key order by js.step_key)
+          from job_step js
+          where js.domain = 'media' and js.run_id = media_job.id and js.status = 'completed'
+        ), '{}')`,
+        newerRunId: sql<string | null>`(
+          select newer.id from media_job newer
+          where newer.asset_id = media_job.asset_id
+            and newer.kind = media_job.kind
+            and newer.created_at > media_job.created_at
+            and newer.status in ('queued', 'running', 'completed')
+          order by newer.created_at desc
+          limit 1
+        )`
+      })
+      .from(schema.mediaJob)
+      .where(
+        and(
+          eq(schema.mediaJob.organizationId, input.organizationId),
+          eq(schema.mediaJob.status, 'failed'),
+          eq(schema.mediaJob.stage, 'failed'),
+          gte(schema.mediaJob.createdAt, input.createdFromIso),
+          lt(schema.mediaJob.createdAt, input.createdBeforeIso)
+        )
+      )
+      .orderBy(schema.mediaJob.createdAt);
+
+    return rows;
+  } catch (error) {
+    console.error('listFailedMediaJobsForAudit error:', error);
+    throw new Error('Failed to list failed media jobs for audit');
+  }
+}
+
+/**
+ * Flip rows the reaper wrongly marked `failed` to `completed` with `stage`.
+ * Only rows still carrying the reaper's error are changed; returns their ids.
+ */
+export async function markReapedMediaJobsCompleted(
+  jobIds: string[],
+  stage: string,
+  dbClient: DbOrTxClient = db
+): Promise<string[]> {
+  if (jobIds.length === 0) return [];
+
+  try {
+    const updated = await dbClient
+      .update(schema.mediaJob)
+      .set({
+        status: 'completed',
+        stage,
+        progressPercent: 100,
+        error: null,
+        updatedAt: new Date().toISOString()
+      })
+      .where(
+        and(
+          inArray(schema.mediaJob.id, jobIds),
+          eq(schema.mediaJob.status, 'failed'),
+          sql`${schema.mediaJob.error} ->> 'code' = ${STUCK_AFTER_RESTART_CODE}`
+        )
+      )
+      .returning({ id: schema.mediaJob.id });
+
+    return updated.map((row) => row.id);
+  } catch (error) {
+    console.error('markReapedMediaJobsCompleted error:', error);
+    throw new Error('Failed to mark reaped media jobs completed');
   }
 }
 
