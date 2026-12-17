@@ -19,7 +19,8 @@ import {
   reapStuckHlsEncodes,
   reapStuckMediaJobs,
   recordDeadLetterJob,
-  touchMediaJobs
+  touchMediaJobs,
+  type StaleMediaJobRow
 } from '@cio/db/queries';
 import { deleteExpiredWebhookEvents, listWebhookIdsWithDueDeliveries } from '@cio/db/queries/webhook';
 import {
@@ -62,7 +63,14 @@ import {
 } from '@cio/jobs';
 
 import { errorMessage } from '../utils/cancel';
-import { partitionStaleMediaJobs, removeReapedHlsEncodeJob } from '../utils/reap-bullmq';
+import { raiseAlert } from '../utils/alert';
+import { buildMediaQueueByJobName } from '../utils/media-queues';
+import {
+  overdueRows,
+  partitionStaleMediaJobs,
+  removeReapedHlsEncodeJob,
+  removeStuckMediaJobSteps
+} from '../utils/reap-bullmq';
 import { log } from '../utils/logger';
 import { registerWorkerShutdown } from '../utils/shutdown';
 
@@ -188,23 +196,58 @@ const worker = new Worker(
 
     if (job.name === JOB_NAMES.maintenance.mediaJobReap) {
       const data = ZMediaJobReapPayload.parse(job.data ?? {});
-      const cutoffIso = new Date(Date.now() - data.staleAfterMinutes * 60 * 1_000).toISOString();
+      const nowMs = Date.now();
+      const cutoffIso = new Date(nowMs - data.staleAfterMinutes * 60 * 1_000).toISOString();
       const staleRows = await listStaleMediaJobs(cutoffIso);
-      const { waiting, stuck } = await partitionStaleMediaJobs(staleRows, QUEUE_BY_JOB_NAME);
+      const { active, waiting, stuck } = await partitionStaleMediaJobs(staleRows, QUEUE_BY_JOB_NAME);
 
-      if (waiting.length > 0) {
-        await touchMediaJobs(waiting.map((row) => row.id));
-        log.info('media-job-reap-skipped-waiting', { waiting: waiting.length, ids: waiting.map((row) => row.id) });
+      const removals = await Promise.all(
+        stuck.map(async (row) => ({ row, result: await removeStuckMediaJobSteps(row, QUEUE_BY_JOB_NAME) }))
+      );
+      const removedIds = removals.filter(({ result }) => result.outcome === 'removed').map(({ row }) => row.id);
+      const keptRows = removals.filter(({ result }) => result.outcome !== 'removed');
+
+      const liveIds = [...active, ...waiting, ...keptRows.map(({ row }) => row)].map((row) => row.id);
+      await touchMediaJobs(liveIds);
+
+      if (active.length > 0 || waiting.length > 0) {
+        log.info('media-job-reap-skipped-live', {
+          active: active.length,
+          waiting: waiting.length,
+          activeIds: active.map((row) => row.id),
+          waitingIds: waiting.map((row) => row.id)
+        });
       }
 
-      const reaped = await reapStuckMediaJobs(
-        cutoffIso,
-        stuck.map((row) => row.id)
-      );
+      for (const { row, result } of keptRows) {
+        const fields = { mediaJobId: row.id, assetId: row.assetId, organizationId: row.organizationId };
+
+        if (result.outcome === 'blocked') {
+          log.info('media-job-reap-deferred-live', { ...fields, liveSteps: result.liveSteps });
+        } else if (result.outcome === 'failed') {
+          raiseAlert('media-job-reap-remove-failed', { ...fields, status: row.status, failures: result.failures });
+        }
+      }
+
+      const waitingOverdue = overdueRows(waiting, nowMs - data.waitingAlertAfterMinutes * 60 * 1_000);
+      if (waitingOverdue.length > 0) {
+        raiseAlert('media-job-waiting-too-long', {
+          thresholdMinutes: data.waitingAlertAfterMinutes,
+          rows: waitingOverdue.map(describeOverdueRow)
+        });
+      }
+
+      const activeOverdue = overdueRows(active, nowMs - data.activeAlertAfterMinutes * 60 * 1_000);
+      if (activeOverdue.length > 0) {
+        raiseAlert('media-job-active-too-long', {
+          thresholdMinutes: data.activeAlertAfterMinutes,
+          rows: activeOverdue.map(describeOverdueRow)
+        });
+      }
+
+      const reaped = await reapStuckMediaJobs(cutoffIso, removedIds);
 
       if (reaped.length > 0) {
-        await Promise.all(reaped.map((row) => cancelReapedMediaJobBullMqJobs(row)));
-
         log.warn('media-job-reap-done', {
           reaped: reaped.length,
           cutoffIso,
@@ -233,7 +276,13 @@ const worker = new Worker(
         log.warn('dead-letter-awaiting-replay', { groups: unreplayedDeadLetters });
       }
 
-      return { reaped: reaped.length, waiting: waiting.length, strandedEncodes: strandedEncodes.length };
+      return {
+        reaped: reaped.length,
+        active: active.length,
+        waiting: waiting.length,
+        blocked: keptRows.length,
+        strandedEncodes: strandedEncodes.length
+      };
     }
 
     if (job.name === JOB_NAMES.maintenance.migrationRunReap) {
@@ -388,59 +437,24 @@ const ANALYTICS_ROLLUP_CRON_PATTERN = '0 */2 * * *';
 const schedulerConnection = createRedisConnection();
 const maintenanceQueue = new Queue(QUEUE_NAMES.maintenance, { connection: schedulerConnection });
 
-// Queues the reaper can remove a stuck job's BullMQ entry from, keyed by the
-// BullMQ job name `jobIds` is itself keyed by (see `collectFlowJobIds`).
-const mediaQueue = new Queue(QUEUE_NAMES.media, { connection: schedulerConnection });
-const mediaTranscribeQueue = new Queue(QUEUE_NAMES.mediaTranscribe, { connection: schedulerConnection });
 const mediaHlsQueue = new Queue(QUEUE_NAMES.mediaHls, { connection: schedulerConnection });
-const QUEUE_BY_JOB_NAME = new Map<string, Queue>([
-  [JOB_NAMES.media.probeMetadata, mediaQueue],
-  [JOB_NAMES.media.generateThumbnail, mediaQueue],
-  [JOB_NAMES.media.extractAudio, mediaQueue],
-  [JOB_NAMES.media.compressVideo, mediaQueue],
-  [JOB_NAMES.mediaTranscribe.transcribeAudio, mediaTranscribeQueue]
-]);
+const QUEUE_BY_JOB_NAME = buildMediaQueueByJobName(
+  (queueName) => new Queue(queueName, { connection: schedulerConnection })
+);
 
-/**
- * Marking a `media_job` row `failed` in Postgres never touched BullMQ/Redis,
- * so a reaped job kept sitting in its queue — able to be picked up and
- * completed by a worker well after the row said it had failed. Remove each
- * surviving BullMQ job so a reap is final. Only rows already confirmed stuck
- * reach here: work still waiting in BullMQ is left alone by the caller.
- *
- * Best-effort: a job already active (locked by a worker) or already gone is
- * left alone rather than failing the whole reap run.
- */
-async function cancelReapedMediaJobBullMqJobs(
-  row: Pick<Awaited<ReturnType<typeof reapStuckMediaJobs>>[number], 'id' | 'jobIds'>
-): Promise<void> {
-  const jobIds = row.jobIds ?? {};
-
-  await Promise.all(
-    Object.entries(jobIds).map(async ([jobName, bullJobId]) => {
-      const queue = QUEUE_BY_JOB_NAME.get(jobName);
-      if (!queue || !bullJobId) {
-        return;
-      }
-
-      try {
-        const bullJob = await queue.getJob(bullJobId);
-        await bullJob?.remove();
-      } catch (error) {
-        log.warn('media-job-reap-cancel-failed', {
-          mediaJobId: row.id,
-          jobName,
-          bullJobId,
-          message: errorMessage(error)
-        });
-      }
-    })
-  );
+function describeOverdueRow(row: StaleMediaJobRow) {
+  return {
+    mediaJobId: row.id,
+    assetId: row.assetId,
+    organizationId: row.organizationId,
+    status: row.status,
+    createdAt: row.createdAt
+  };
 }
 
 /**
- * Mirrors `cancelReapedMediaJobBullMqJobs` for the HLS encode step, which runs
- * outside the `media_job` flow tree: `enqueueHlsEncode` gives it a
+ * Removes a stranded HLS encode's BullMQ job. The encode runs outside the
+ * `media_job` flow tree: `enqueueHlsEncode` gives it a
  * deterministic `hls-encode-${assetId}` id specifically so a duplicate enqueue
  * is dropped rather than re-encoding, but that same dedup means a stranded
  * encode's BullMQ job must be removed before any retry (the backfill script
@@ -613,8 +627,7 @@ registerWorkerShutdown('maintenance', async () => {
   log.info('maintenance-worker-shutdown');
   await worker.close();
   await maintenanceQueue.close();
-  await mediaQueue.close();
-  await mediaTranscribeQueue.close();
+  await Promise.all([...new Set(QUEUE_BY_JOB_NAME.values())].map((queue) => queue.close()));
   await mediaHlsQueue.close();
   await schedulerConnection.quit();
   await connection.quit();

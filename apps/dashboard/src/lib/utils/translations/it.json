@@ -1589,7 +1589,8 @@
         "image": "Immagine",
         "audio": "Audio",
         "other": "Altro",
-        "scorm": "Pacchetto SCORM"
+        "scorm": "Pacchetto SCORM",
+        "html": "HTML"
       },
       "status_options": {
         "all": "Tutti gli stati",
@@ -1603,7 +1604,8 @@
       "image": "Immagine",
       "audio": "Audio",
       "other": "Altro",
-      "scorm": "Pacchetto SCORM"
+      "scorm": "Pacchetto SCORM",
+      "html": "HTML"
     },
     "provider": {
       "upload": "Caricamento",
@@ -1672,19 +1674,25 @@
     },
     "thumbnails": {
       "manage_title": "Gestisci le miniature",
-      "manage_description": "Visualizza l'anteprima del video, scegli uno dei fotogrammi generati automaticamente o caricane uno tuo.",
+      "manage_description": "Visualizza l'anteprima del video, poi carica la tua miniatura o scegli un fotogramma dal video.",
       "preview_unavailable": "Anteprima non disponibile",
-      "generated": "Miniature generate",
       "slot_start": "Inizio",
       "slot_middle": "Mezzo",
       "slot_end": "FINE",
       "none_generated_warning": "Nessuna miniatura ancora generata. Prova a rigenerare o caricare un'immagine personalizzata.",
       "none_generated_upload_only": "Le miniature vengono generate solo per i video caricati. Carica invece un'immagine personalizzata.",
-      "upload_custom": "Carica miniatura personalizzata",
-      "custom_selected_hint": "Il caricamento personalizzato verrà salvato quando salvi la selezione.",
       "custom_preview_alt": "Anteprima in miniatura personalizzata",
       "regenerate": "Rigenerare",
-      "save_selection": "Salva miniatura"
+      "generating_title": "Generazione delle miniature",
+      "job_failed": "Generazione delle miniature non riuscita. Riprova.",
+      "save_selection": "Salva miniatura",
+      "thumbnail_heading": "Miniatura",
+      "upload_file": "Carica file",
+      "select_from_video": "Scegli dal video",
+      "change": "Cambia",
+      "remove": "Rimuovi",
+      "frame_title": "Seleziona un fotogramma dal tuo video",
+      "frame_done": "Fatto"
     },
     "usage": {
       "title": "Dove usato",
@@ -3333,7 +3341,10 @@
                 "zoom_out": "Rimpicciolisci",
                 "previous": "Immagine precedente",
                 "next": "Immagine successiva"
-              }
+              },
+              "library_tab": "Libreria",
+              "library_empty": "Ancora nessuna immagine nella tua libreria.",
+              "library_search": "Cerca immagini"
             },
             "html": {
               "dialog_title": "Aggiungi HTML",
@@ -3405,7 +3416,12 @@
                   "label": "Gioco",
                   "prompt": "Crea un gioco curato e giocabile che aiuti gli studenti a esercitarsi sull'argomento di questa lezione. Includi istruzioni chiare, comandi intuitivi, un ciclo di gioco completo, un punteggio e un modo per ricominciare."
                 }
-              }
+              },
+              "library_tab": "Libreria",
+              "library_empty": "Ancora nessuna pagina HTML nella tua libreria.",
+              "library_search": "Cerca pagine HTML",
+              "rename": "Rinomina pagina HTML",
+              "rename_error": "Impossibile rinominare la pagina HTML."
             },
             "settings": {
               "title": "Impostazioni della lezione",
@@ -6367,6 +6383,7 @@
       "thumbnail_update_failed": "Impossibile aggiornare la miniatura",
       "thumbnail_regen_started": "Rigenerazione delle miniature…",
       "thumbnail_regen_failed": "Impossibile rigenerare le miniature",
+      "thumbnail_regen_already_running": "Le miniature di questo video sono già in fase di generazione",
       "transcription_started": "È iniziata la trascrizione",
       "transcription_start_failed": "Impossibile avviare la trascrizione",
       "transcription_already_running": "È già in corso un lavoro di trascrizione per questo video",

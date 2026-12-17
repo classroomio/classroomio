@@ -11,42 +11,129 @@ export interface BullQueueHandle {
 }
 
 const WAITING_STATES = new Set(['waiting', 'delayed', 'prioritized']);
+const ACTIVE_STATE = 'active';
 
-async function isWaitingInQueue(queue: BullQueueHandle, bullJobId: string): Promise<boolean> {
+type StepLiveness = 'active' | 'waiting' | 'dead';
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+async function stepLiveness(queue: BullQueueHandle, bullJobId: string): Promise<StepLiveness> {
   const bullJob = await queue.getJob(bullJobId);
-  if (!bullJob) return false;
+  if (!bullJob) return 'dead';
 
-  return WAITING_STATES.has(await bullJob.getState());
+  const state = await bullJob.getState();
+  if (state === ACTIVE_STATE) return 'active';
+
+  return WAITING_STATES.has(state) ? 'waiting' : 'dead';
+}
+
+function rowSteps(row: Pick<StaleMediaJobRow, 'jobIds'>, queueByJobName: Map<string, BullQueueHandle>) {
+  return Object.entries(row.jobIds ?? {}).flatMap(([jobName, bullJobId]) => {
+    const queue = queueByJobName.get(jobName);
+    if (!queue || !bullJobId) return [];
+
+    return [{ jobName, bullJobId, queue }];
+  });
 }
 
 /**
- * Splits stale `media_job` rows into those that are still legitimately waiting
- * in BullMQ (queued behind worker limits, not crashed) and those that are stuck.
- * A parent parked in `waiting-children` is not evidence of health: its active child may be hung, so only a step that has not started counts. A lookup that throws counts as waiting, so an unreachable queue never causes
- * work it could not inspect to be discarded.
+ * Splits stale `media_job` rows by what BullMQ says about their steps: `active`
+ * when a worker holds one of them right now, `waiting` when one is queued behind
+ * worker limits, otherwise `stuck`. A parent parked in `waiting-children` is not
+ * evidence of health: its child is the step that counts. A lookup that throws
+ * counts as waiting, so an unreachable queue never causes work it could not
+ * inspect to be discarded.
  */
-export async function partitionStaleMediaJobs(
-  rows: StaleMediaJobRow[],
+export async function partitionStaleMediaJobs<Row extends Pick<StaleMediaJobRow, 'jobIds'>>(
+  rows: Row[],
   queueByJobName: Map<string, BullQueueHandle>
-): Promise<{ waiting: StaleMediaJobRow[]; stuck: StaleMediaJobRow[] }> {
-  const waiting: StaleMediaJobRow[] = [];
-  const stuck: StaleMediaJobRow[] = [];
+): Promise<{ active: Row[]; waiting: Row[]; stuck: Row[] }> {
+  const active: Row[] = [];
+  const waiting: Row[] = [];
+  const stuck: Row[] = [];
 
   for (const row of rows) {
-    const entries = Object.entries(row.jobIds ?? {});
-    const checks = await Promise.all(
-      entries.map(async ([jobName, bullJobId]) => {
-        const queue = queueByJobName.get(jobName);
-        if (!queue || !bullJobId) return false;
-
-        return isWaitingInQueue(queue, bullJobId).catch(() => true);
-      })
+    const liveness = await Promise.all(
+      rowSteps(row, queueByJobName).map(({ queue, bullJobId }) =>
+        stepLiveness(queue, bullJobId).catch((): StepLiveness => 'waiting')
+      )
     );
 
-    (checks.some(Boolean) ? waiting : stuck).push(row);
+    if (liveness.includes('active')) {
+      active.push(row);
+    } else if (liveness.includes('waiting')) {
+      waiting.push(row);
+    } else {
+      stuck.push(row);
+    }
   }
 
-  return { waiting, stuck };
+  return { active, waiting, stuck };
+}
+
+export type RemoveMediaJobStepsResult =
+  | { outcome: 'removed' }
+  | { outcome: 'blocked'; liveSteps: Array<{ jobName: string; bullJobId: string; state: string }> }
+  | { outcome: 'failed'; failures: Array<{ jobName: string; bullJobId: string; message: string }> };
+
+/**
+ * Removes every BullMQ job of a stuck `media_job` row, or none. When any step
+ * turned live since the row was classified, nothing is removed and the live
+ * steps are returned, so the caller can leave the row alone instead of failing
+ * work a worker is doing. A removal that throws is returned as `failed`.
+ */
+export async function removeStuckMediaJobSteps(
+  row: Pick<StaleMediaJobRow, 'jobIds'>,
+  queueByJobName: Map<string, BullQueueHandle>
+): Promise<RemoveMediaJobStepsResult> {
+  const steps = rowSteps(row, queueByJobName);
+
+  let inspected: Array<{ jobName: string; bullJobId: string; job: BullJobHandle | null; state: string }>;
+  try {
+    inspected = await Promise.all(
+      steps.map(async ({ jobName, bullJobId, queue }) => {
+        const job = (await queue.getJob(bullJobId)) ?? null;
+        const state = job ? await job.getState() : 'missing';
+
+        return { jobName, bullJobId, job, state };
+      })
+    );
+  } catch (error) {
+    return { outcome: 'failed', failures: [{ jobName: '*', bullJobId: '*', message: errorMessage(error) }] };
+  }
+
+  const liveSteps = inspected
+    .filter(({ state }) => state === ACTIVE_STATE || WAITING_STATES.has(state))
+    .map(({ jobName, bullJobId, state }) => ({ jobName, bullJobId, state }));
+  if (liveSteps.length > 0) {
+    return { outcome: 'blocked', liveSteps };
+  }
+
+  const failures: Array<{ jobName: string; bullJobId: string; message: string }> = [];
+  await Promise.all(
+    inspected.map(async ({ jobName, bullJobId, job }) => {
+      try {
+        await job?.remove();
+      } catch (error) {
+        failures.push({ jobName, bullJobId, message: errorMessage(error) });
+      }
+    })
+  );
+
+  return failures.length > 0 ? { outcome: 'failed', failures } : { outcome: 'removed' };
+}
+
+/**
+ * Rows created before `createdBeforeMs`: live rows that have been queued or
+ * running for longer than any healthy run takes.
+ */
+export function overdueRows<Row extends Pick<StaleMediaJobRow, 'createdAt'>>(
+  rows: Row[],
+  createdBeforeMs: number
+): Row[] {
+  return rows.filter((row) => Date.parse(row.createdAt) < createdBeforeMs);
 }
 
 /**

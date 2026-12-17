@@ -26,9 +26,9 @@ const EXPLICIT_FULL_LIST = OAUTH_SCOPES.filter(
     !scope.startsWith('webhook:')
 );
 
-const clientStatement = findStatement(readMigrationStatements('0071_data_migration'), 'UPDATE "oauth_client"');
+const clientStatement = findStatement(readMigrationStatements('0072_data_migration'), 'UPDATE "oauth_client"');
 
-describe('0071 OAuth client widening (database)', () => {
+describe('0072 OAuth client widening (database)', () => {
   const runId = randomUUID().slice(0, 8);
   const clients = {
     baseline: `baseline-${runId}`,

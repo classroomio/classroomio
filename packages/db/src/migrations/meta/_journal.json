@@ -502,8 +502,15 @@
     {
       "idx": 71,
       "version": "7",
+      "when": 1797496624162,
+      "tag": "0071_html_asset_kind",
+      "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
       "when": 1797499932971,
-      "tag": "0071_data_migration",
+      "tag": "0072_data_migration",
       "breakpoints": true
     }
   ]

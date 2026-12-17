@@ -82,12 +82,14 @@ function jsonRequest(method: string, body: unknown) {
   return { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
 }
 
+const LESSON_ID = '11111111-1111-4111-8111-111111111111';
+
 const commentRequests = [
-  { name: 'GET /:lessonId/comment', path: '/course-1/lesson/lesson-1/comment', init: { method: 'GET' } },
+  { name: 'GET /:lessonId/comment', path: `/course-1/lesson/${LESSON_ID}/comment`, init: { method: 'GET' } },
   {
     name: 'POST /:lessonId/comment',
-    path: '/course-1/lesson/lesson-1/comment',
-    init: jsonRequest('POST', { lessonId: 'lesson-1', comment: 'Hello' })
+    path: `/course-1/lesson/${LESSON_ID}/comment`,
+    init: jsonRequest('POST', { lessonId: LESSON_ID, comment: 'Hello' })
   },
   {
     name: 'PUT /comment/:commentId',

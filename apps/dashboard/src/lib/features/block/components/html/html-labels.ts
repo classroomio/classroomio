@@ -40,7 +40,8 @@ export function getHtmlBlockLabels(): HtmlBlockLabels {
     editWithAi: t.get(`${KEY}.edit_with_ai`),
     aiPlaceholder: t.get(`${KEY}.ai_edit_placeholder`),
     aiSubmit: t.get(`${KEY}.ai_edit_submit`),
-    generating: t.get(`${KEY}.generating`)
+    generating: t.get(`${KEY}.generating`),
+    rename: t.get(`${KEY}.rename`)
   };
 }
 
@@ -48,6 +49,7 @@ export function getHtmlSourceDialogLabels(): HtmlSourceDialogLabels {
   return {
     title: t.get(`${KEY}.dialog_title`),
     addTab: t.get(`${KEY}.add_tab`),
+    libraryTab: t.get(`${KEY}.library_tab`),
     codeTab: t.get(`${KEY}.code_tab`),
     upload: t.get(`${KEY}.upload`),
     uploadHint: t.get(`${KEY}.upload_hint`),

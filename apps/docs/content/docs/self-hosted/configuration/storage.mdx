@@ -81,7 +81,7 @@ including Cloudflare R2 and AWS S3. Point them at the provider and start **witho
 
 | Variable | Description |
 |----------|-------------|
-| `OBJECT_STORAGE_ENDPOINT` | Provider endpoint the app uploads to (for R2: `https://<account>.r2.cloudflarestorage.com`) |
+| `OBJECT_STORAGE_ENDPOINT` | Provider endpoint the app uploads to and the jobs worker reads videos from (for R2: `https://<account>.r2.cloudflarestorage.com`). The jobs worker's ffmpeg reads videos through presigned URLs, which put the bucket in the hostname unless `OBJECT_STORAGE_FORCE_PATH_STYLE` is `true` (for R2: `videos.<account>.r2.cloudflarestorage.com`). That host must be reachable from the jobs container and support HTTP range requests. On `https`, ffmpeg verifies that host's certificate against the container's system certificate store, so an endpoint behind a private CA needs that CA installed in the jobs image; `NODE_EXTRA_CA_CERTS` does not cover ffmpeg |
 | `OBJECT_STORAGE_PUBLIC_ENDPOINT` | Public endpoint browsers download from |
 | `OBJECT_STORAGE_ACCESS_KEY_ID` / `OBJECT_STORAGE_SECRET_ACCESS_KEY` | Provider credentials |
 | `OBJECT_STORAGE_REGION` | Region (some providers require it; `auto` for R2) |

@@ -22,6 +22,8 @@ import { resolveTrustedBrowserOriginForCors } from '@api/utils/origins';
 import { getCookie } from 'hono/cookie';
 
 import { Hono } from '@api/utils/hono';
+import { invalidIdResponse } from '@api/utils/id-validation';
+import { isValidUuid } from '@cio/utils/validation';
 
 export const transcriptsRouter = new Hono()
   .options('/:assetId/track.vtt', (c) => {
@@ -50,6 +52,8 @@ export const transcriptsRouter = new Hono()
   .on(['GET', 'HEAD'], '/:assetId/track.vtt', async (c) => {
     const assetId = c.req.param('assetId');
     if (!assetId) return c.json({ success: false, message: 'Missing assetId' }, 400);
+
+    if (!isValidUuid(assetId)) return invalidIdResponse(c, 'asset');
 
     const origin = c.req.header('origin');
     let corsHeaders: Record<string, string> = {};

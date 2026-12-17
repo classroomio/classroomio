@@ -32,6 +32,7 @@ import { assertEnrolledStudentCourseAccess } from '@api/services/course/access';
 import { handleError } from '@api/utils/errors';
 import { newsfeedCommentAuthorOnlyMiddleware } from '@api/middlewares/newsfeed-comment-author-only';
 import { newsfeedCommentAuthorOrTeamMiddleware } from '@api/middlewares/newsfeed-comment-author-or-team';
+import { invalidIdParamHook } from '@api/utils/id-validation';
 import { zValidator } from '@hono/zod-validator';
 
 export const newsfeedRouter = new Hono()
@@ -51,21 +52,27 @@ export const newsfeedRouter = new Hono()
       return handleError(c, error, 'Failed to list newsfeed');
     }
   })
-  .get('/:feedId', authMiddleware, courseMemberMiddleware, zValidator('param', ZNewsfeedGetParam), async (c) => {
-    try {
-      const user = c.get('user')!;
-      const courseId = c.req.param('courseId')!;
-      const { feedId } = c.req.valid('param');
+  .get(
+    '/:feedId',
+    authMiddleware,
+    courseMemberMiddleware,
+    zValidator('param', ZNewsfeedGetParam, invalidIdParamHook),
+    async (c) => {
+      try {
+        const user = c.get('user')!;
+        const courseId = c.req.param('courseId')!;
+        const { feedId } = c.req.valid('param');
 
-      await assertEnrolledStudentCourseAccess({ courseId, profileId: user.id });
+        await assertEnrolledStudentCourseAccess({ courseId, profileId: user.id });
 
-      const feed = await getNewsfeedItem(courseId, feedId);
+        const feed = await getNewsfeedItem(courseId, feedId);
 
-      return c.json({ success: true, data: feed }, 200);
-    } catch (error) {
-      return handleError(c, error, 'Failed to fetch newsfeed item');
+        return c.json({ success: true, data: feed }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to fetch newsfeed item');
+      }
     }
-  })
+  )
   .post('/', authMiddleware, courseTeamMemberMiddleware, zValidator('json', ZNewsfeedCreate), async (c) => {
     try {
       const user = c.get('user')!;
@@ -88,7 +95,7 @@ export const newsfeedRouter = new Hono()
     '/:feedId',
     authMiddleware,
     courseTeamMemberMiddleware,
-    zValidator('param', ZNewsfeedGetParam),
+    zValidator('param', ZNewsfeedGetParam, invalidIdParamHook),
     zValidator('json', ZNewsfeedUpdate),
     async (c) => {
       try {
@@ -108,7 +115,7 @@ export const newsfeedRouter = new Hono()
     '/:feedId/react',
     authMiddleware,
     courseMemberMiddleware,
-    zValidator('param', ZNewsfeedGetParam),
+    zValidator('param', ZNewsfeedGetParam, invalidIdParamHook),
     zValidator('json', ZNewsfeedReactionUpdate),
     async (c) => {
       try {
@@ -127,23 +134,29 @@ export const newsfeedRouter = new Hono()
       }
     }
   )
-  .delete('/:feedId', authMiddleware, courseTeamMemberMiddleware, zValidator('param', ZNewsfeedGetParam), async (c) => {
-    try {
-      const courseId = c.req.param('courseId')!;
-      const { feedId } = c.req.valid('param');
-      const feed = await deleteNewsfeedService(courseId, feedId);
+  .delete(
+    '/:feedId',
+    authMiddleware,
+    courseTeamMemberMiddleware,
+    zValidator('param', ZNewsfeedGetParam, invalidIdParamHook),
+    async (c) => {
+      try {
+        const courseId = c.req.param('courseId')!;
+        const { feedId } = c.req.valid('param');
+        const feed = await deleteNewsfeedService(courseId, feedId);
 
-      return c.json({ success: true, data: feed }, 200);
-    } catch (error) {
-      return handleError(c, error, 'Failed to delete newsfeed');
+        return c.json({ success: true, data: feed }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to delete newsfeed');
+      }
     }
-  })
+  )
   // Newsfeed Comment routes
   .get(
     '/:feedId/comments',
     authMiddleware,
     courseMemberMiddleware,
-    zValidator('param', ZNewsfeedGetParam),
+    zValidator('param', ZNewsfeedGetParam, invalidIdParamHook),
     zValidator('query', ZNewsfeedCommentThreadQuery),
     async (c) => {
       try {
@@ -173,7 +186,7 @@ export const newsfeedRouter = new Hono()
     '/:feedId/comment',
     authMiddleware,
     courseMemberMiddleware,
-    zValidator('param', ZNewsfeedGetParam),
+    zValidator('param', ZNewsfeedGetParam, invalidIdParamHook),
     zValidator('json', ZNewsfeedCommentCreate),
     async (c) => {
       try {
@@ -201,7 +214,7 @@ export const newsfeedRouter = new Hono()
     '/comment/:commentId',
     authMiddleware,
     newsfeedCommentAuthorOnlyMiddleware,
-    zValidator('param', ZNewsfeedCommentGetParam),
+    zValidator('param', ZNewsfeedCommentGetParam, invalidIdParamHook),
     zValidator('json', ZNewsfeedCommentUpdate),
     async (c) => {
       try {
@@ -223,7 +236,7 @@ export const newsfeedRouter = new Hono()
     '/comment/:commentId',
     authMiddleware,
     newsfeedCommentAuthorOrTeamMiddleware,
-    zValidator('param', ZNewsfeedCommentGetParam),
+    zValidator('param', ZNewsfeedCommentGetParam, invalidIdParamHook),
     async (c) => {
       try {
         const user = c.get('user')!;

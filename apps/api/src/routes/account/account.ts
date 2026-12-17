@@ -14,6 +14,8 @@ import { createRateLimiter } from '@api/middlewares/rate-limiter';
 import { extractClientIp } from '@api/utils/redis/key-generators';
 import { getProfileById } from '@cio/db/queries/auth';
 import { handleError } from '@api/utils/errors';
+import { invalidIdResponse } from '@api/utils/id-validation';
+import { isValidUuid } from '@cio/utils/validation';
 import { zValidator } from '@hono/zod-validator';
 
 const pendingInvitesRateLimit = createRateLimiter({
@@ -55,11 +57,11 @@ export const accountRouter = new Hono()
 
     try {
       const validatedData = c.req.valid('json');
+      const orgId = c.req.header('cio-org-id');
 
-      const updatedProfile = await updateUser(user.id, validatedData, {
-        kind: 'self',
-        orgId: c.req.header('cio-org-id')
-      });
+      if (orgId && !isValidUuid(orgId)) return invalidIdResponse(c, 'organization');
+
+      const updatedProfile = await updateUser(user.id, validatedData, { kind: 'self', orgId });
 
       return c.json(
         {
