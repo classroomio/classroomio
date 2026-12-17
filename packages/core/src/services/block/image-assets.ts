@@ -15,6 +15,10 @@ const MIME_TYPE_BY_EXTENSION: Record<string, string> = {
   webp: 'image/webp'
 };
 
+export function canonicalImageUrl(url: string): string {
+  return url.split(/[?#]/)[0] ?? url;
+}
+
 function readStorageConfig() {
   try {
     return getStorageConfig();
@@ -48,13 +52,14 @@ export async function registerImageAsset(
   input: { organizationId: string; profileId: string | null; url: string },
   dbClient?: DbOrTxClient
 ): Promise<TAsset | null> {
-  const fileKey = readMediaFileKey(input.url);
+  const url = canonicalImageUrl(input.url);
+  const fileKey = readMediaFileKey(url);
   if (!fileKey) return null;
 
   const ownerOrganizationId = readOrganizationIdFromFileKey(fileKey);
   if (ownerOrganizationId && ownerOrganizationId !== input.organizationId) return null;
 
-  const existing = await getActiveAssetBySourceUrl(input.organizationId, 'upload', input.url, dbClient);
+  const existing = await getActiveAssetBySourceUrl(input.organizationId, 'upload', url, dbClient);
   if (existing) return existing;
 
   const mimeType = mimeTypeFromFileKey(fileKey);
@@ -68,7 +73,7 @@ export async function registerImageAsset(
       provider: 'upload',
       storageProvider: 's3',
       storageKey: fileKey,
-      sourceUrl: input.url,
+      sourceUrl: url,
       title: titleFromFileKey(fileKey),
       mimeType,
       byteSize,

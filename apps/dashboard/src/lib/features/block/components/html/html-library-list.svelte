@@ -37,7 +37,7 @@
 
     try {
       await mediaApi.listAssets(
-        { kind: 'html', limit: PAGE_SIZE, page: targetPage, search: search.applied || undefined },
+        { kind: 'html', status: 'active', limit: PAGE_SIZE, page: targetPage, search: search.applied || undefined },
         { abortPrevious: true }
       );
       if (requestId !== libraryRequestId) return;

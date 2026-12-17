@@ -65,7 +65,7 @@ import { readOrganizationIdFromFileKey, resolveFileKeyOwnerOrganizationIds } fro
 import { recordBlockLocaleVersion } from './block-version';
 import { ensureLessonRevisionBaseline, recordLessonRevision } from './lesson-revision';
 import { enrichBlocksMedia, loadLessonBlocks, toLessonBlock, type LessonBlock } from './block-view';
-import { registerImageAsset } from './image-assets';
+import { canonicalImageUrl, registerImageAsset } from './image-assets';
 import { positionForAnchor } from './positions';
 
 const LESSON_MEDIA_SLOTS = {
@@ -218,7 +218,9 @@ export async function syncLessonAssetUsages(
   );
   let imagePosition = 0;
   for (const url of imageUrls) {
-    const asset = url ? await getActiveAssetBySourceUrl(organizationId, 'upload', url, dbClient) : null;
+    const asset = url
+      ? await getActiveAssetBySourceUrl(organizationId, 'upload', canonicalImageUrl(url), dbClient)
+      : null;
     if (!asset) continue;
 
     await createAssetUsage(
@@ -469,12 +471,13 @@ export async function updateLessonBlock(
     const type = row.block.type as TBlockType;
     const data = validatedBlockData(type, input.data);
     await assertAssetsBelongToOrganization(type, data, scope.organizationId, tx);
-    await registerImageBlockAsset(type, data, scope.organizationId, actorProfileId, tx);
 
     const affectedLessonIds = (await listLessonIdsForBlock(blockId, tx)).sort();
     for (const affectedLessonId of affectedLessonIds) {
       await ensureLessonRevisionBaseline(affectedLessonId, tx);
     }
+
+    await registerImageBlockAsset(type, data, scope.organizationId, actorProfileId, tx);
 
     const block = await updateBlockDataIfVersion(blockId, data, input.expectedVersion, tx);
     if (!block) {

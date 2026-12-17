@@ -203,6 +203,8 @@
   }
 
   function resetShownName() {
+    if (draftName !== null) return;
+
     nameResetKey += 1;
   }
 </script>

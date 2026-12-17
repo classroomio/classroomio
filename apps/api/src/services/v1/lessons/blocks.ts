@@ -132,13 +132,19 @@ async function storeHtmlBlockData(
   return toHtmlBlockData(page, request, current);
 }
 
-async function renameReusedHtmlPage(orgId: string, request: TPublicApiHtmlPage | undefined) {
-  if (!request?.assetId || !request.name) return;
+async function renameReusedHtmlPage<T extends { data: unknown }>(
+  orgId: string,
+  request: TPublicApiHtmlPage | undefined,
+  block: T
+): Promise<T> {
+  if (!request?.assetId || !request.name) return block;
 
   const page = await renameHtmlPage(request.assetId, orgId, request.name);
   if (!page) {
     throw new AppError('HTML page not found', ErrorCodes.HTML_PAGE_NOT_FOUND, 404);
   }
+
+  return { ...block, data: { ...(block.data as Record<string, unknown>), name: page.name } };
 }
 
 type TAuthoredBlockInputs = Partial<Record<TPublicApiAuthoredBlockType, Record<string, unknown>>>;
@@ -237,8 +243,8 @@ export async function createPublicApiLessonBlockService(
   if (payload.type === 'html') {
     const data = await storeHtmlBlockData(orgId, actor, payload.html);
     const write = () => createLessonBlock(params.lessonId, { type: 'html', data, ...anchor }, options);
-    const block = payload.html.assetId ? await write() : await withHtmlPageCleanup(orgId, data.assetId, write);
-    await renameReusedHtmlPage(orgId, payload.html);
+    const written = payload.html.assetId ? await write() : await withHtmlPageCleanup(orgId, data.assetId, write);
+    const block = await renameReusedHtmlPage(orgId, payload.html, written);
 
     return toPublicLessonBlock(block);
   }
@@ -305,8 +311,8 @@ export async function updatePublicApiLessonBlockService(
       { actorProfileId: actor, ...attribution }
     );
   const isNewHtmlPage = payload.html !== undefined && !payload.html.assetId;
-  const block = isNewHtmlPage ? await withHtmlPageCleanup(orgId, data.assetId as string, write) : await write();
-  await renameReusedHtmlPage(orgId, payload.html);
+  const written = isNewHtmlPage ? await withHtmlPageCleanup(orgId, data.assetId as string, write) : await write();
+  const block = await renameReusedHtmlPage(orgId, payload.html, written);
 
   return toPublicLessonBlock(block);
 }

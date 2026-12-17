@@ -130,4 +130,10 @@ describe('registerImageAsset', () => {
     expect(asset).toBeNull();
     expect(mocks.createOrGetAssetByStorageKey).not.toHaveBeenCalled();
   });
+
+  it('registers a stored image by its path when the saved URL carries a query string', async () => {
+    const asset = await registerImageAsset({ organizationId: orgId, profileId: null, url: `${ownUrl}?v=1#top` });
+
+    expect(asset).toMatchObject({ kind: 'image', mimeType: 'image/png', storageKey: ownKey, sourceUrl: ownUrl });
+  });
 });
