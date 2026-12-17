@@ -1330,6 +1330,7 @@
           "not_accepting": "Ce cours n'accepte actuellement pas de nouveaux étudiants.",
           "discount": "Remise",
           "enroll": "Inscrivez-vous maintenant",
+          "get_started": "Commencer",
           "buy": "Acheter maintenant",
           "bird": "Offre pour inscription anticipée. Achetez dès que possible"
         },
@@ -2926,6 +2927,8 @@
               "more": "Plus d'actions",
               "change": "Remplacer le HTML",
               "download": "Télécharger le HTML",
+              "immediate_interaction": "Activer l'interaction immédiate",
+              "immediate_interaction_hint": "Les étudiants peuvent cliquer, saisir du texte et faire défiler la page immédiatement, sans sélectionner Interagir au préalable. Faire défiler au-dessus de la page fait défiler la page au lieu de la leçon.",
               "resize_width": "Faites glisser pour modifier la largeur",
               "resize_height": "Faites glisser pour modifier la hauteur",
               "edit_with_ai": "Modifier avec l'IA",
@@ -4251,6 +4254,11 @@
         "disabled": "Désactivé",
         "enabled": "Activé",
         "save": "Enregistrer les modifications",
+        "catalog": {
+          "title": "Affichage des prix",
+          "hide_free_price": "Masquer le prix des cours gratuits",
+          "hide_free_price_description": "Les cours et parcours gratuits n'affichent aucun prix dans votre catalogue et sur leurs pages. Le bouton d'inscription reste affiché."
+        },
         "apps": {
           "title": "Applications",
           "live_comment": "Commentaires en direct"

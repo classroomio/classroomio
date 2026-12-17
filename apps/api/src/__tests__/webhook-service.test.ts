@@ -34,13 +34,15 @@ vi.mock('@cio/core/services/webhook/url-guard', async (importOriginal) => {
   return { ...original, resolveWebhookTarget: vi.fn().mockResolvedValue({ address: '93.184.216.34', family: 4 }) };
 });
 
-import { decryptWebhookSecret } from '@cio/core/services/webhook/secret';
+import { decryptWebhookSecret, encryptWebhookSecret } from '@cio/core/services/webhook/secret';
 import { getActiveOrganizationPlan } from '@cio/db/queries/organization';
 import {
   createWebhookEndpointWithinLimit,
   deleteWebhookEndpoint,
   getWebhookDeliveryStats,
+  getWebhookDeliveryRecord,
   getWebhookEndpoint,
+  listWebhookDeliveries,
   listWebhookEndpoints,
   requeueWebhookDelivery,
   updateWebhookEndpoint,
@@ -343,6 +345,89 @@ describe('webhook service', () => {
         statusCode: 404,
         code: 'WEBHOOK_DELIVERY_NOT_FOUND'
       });
+    });
+  });
+
+  describe('delivery log', () => {
+    const signingSecret = 'whsec_delivery_log_secret_1234567890';
+
+    function buildDeliveryRecord(status: 'SUCCESS' | 'FAILED' | 'GAVE_UP' = 'GAVE_UP') {
+      return {
+        delivery: {
+          id: 'whd_1',
+          webhookId,
+          eventId: 'evt_1',
+          attempt: 6,
+          status,
+          isTest: false,
+          nextAttemptAt: null,
+          requestHeaders: { 'X-Cio-Signature-256': 'sha256=abc', Authorization: 'Bearer leaked-token' },
+          responseStatus: 500,
+          responseBody: `{"error":"bad","echo":"${signingSecret}","token":"abc"}`,
+          errorMessage: 'Endpoint responded with HTTP 500',
+          durationMs: 120,
+          deliveredAt: null,
+          createdAt: '2026-12-01T00:00:00.000Z'
+        },
+        event: {
+          id: 'evt_1',
+          organizationId: orgId,
+          eventType: 'course.completed',
+          payload: { id: 'evt_1', type: 'course.completed' },
+          createdAt: '2026-12-01T00:00:00.000Z'
+        }
+      } as unknown as NonNullable<Awaited<ReturnType<typeof getWebhookDeliveryRecord>>>;
+    }
+
+    it("rejects another organization's webhook id on list, get and redeliver", async () => {
+      vi.mocked(getWebhookEndpoint).mockResolvedValue(null);
+
+      await expect(listWebhookDeliveriesService(orgId, webhookId, { page: 1, limit: 10 })).rejects.toMatchObject({
+        statusCode: 404,
+        code: 'WEBHOOK_NOT_FOUND'
+      });
+      await expect(getWebhookDeliveryService(orgId, webhookId, 'whd_1')).rejects.toMatchObject({
+        statusCode: 404,
+        code: 'WEBHOOK_NOT_FOUND'
+      });
+      await expect(redeliverWebhookService(orgId, webhookId, 'whd_1')).rejects.toMatchObject({
+        statusCode: 404,
+        code: 'WEBHOOK_NOT_FOUND'
+      });
+      expect(getWebhookEndpoint).toHaveBeenCalledWith(orgId, webhookId);
+      expect(listWebhookDeliveries).not.toHaveBeenCalled();
+      expect(getWebhookDeliveryRecord).not.toHaveBeenCalled();
+      expect(requeueWebhookDelivery).not.toHaveBeenCalled();
+    });
+
+    it('never returns the signing secret, its ciphertext, or credential headers in a delivery detail', async () => {
+      const ciphertext = encryptWebhookSecret(signingSecret);
+      vi.mocked(getWebhookEndpoint).mockResolvedValue(buildEndpoint({ secretCiphertext: ciphertext }));
+      vi.mocked(getWebhookDeliveryRecord).mockResolvedValue(buildDeliveryRecord());
+
+      const detail = await getWebhookDeliveryService(orgId, webhookId, 'whd_1');
+      const serialized = JSON.stringify(detail);
+
+      expect(serialized).not.toContain(signingSecret);
+      expect(serialized).not.toContain(ciphertext);
+      expect(serialized).not.toContain('leaked-token');
+      expect(detail.requestHeaders['X-Cio-Signature-256']).toBe('sha256=abc');
+      expect(detail.responseBody).toContain('[redacted]');
+    });
+
+    it('redelivers a delivery that gave up', async () => {
+      vi.mocked(getWebhookEndpoint).mockResolvedValue(buildEndpoint());
+      vi.mocked(requeueWebhookDelivery).mockResolvedValue(buildDeliveryRecord('GAVE_UP').delivery);
+      vi.mocked(getWebhookDeliveryRecord).mockResolvedValue({
+        ...buildDeliveryRecord('GAVE_UP'),
+        delivery: { ...buildDeliveryRecord('GAVE_UP').delivery, status: 'PENDING', attempt: 0 }
+      });
+
+      const result = await redeliverWebhookService(orgId, webhookId, 'whd_1');
+
+      expect(requeueWebhookDelivery).toHaveBeenCalledWith(webhookId, 'whd_1');
+      expect(enqueueWebhookDelivery).toHaveBeenCalledWith({ webhookId });
+      expect(result).toMatchObject({ id: 'whd_1', webhookId, status: 'PENDING', eventId: 'evt_1' });
     });
   });
 });

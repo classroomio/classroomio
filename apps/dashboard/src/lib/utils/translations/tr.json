@@ -2337,6 +2337,11 @@
           "newsfeed": "Haber akışı",
           "grading": "Grading"
         },
+        "catalog": {
+          "title": "Fiyat gösterimi",
+          "hide_free_price": "Ücretsiz kurslarda fiyatı gizle",
+          "hide_free_price_description": "Ücretsiz kurslar ve öğrenme yolları, kataloğunuzda ve kendi sayfalarında fiyat göstermez. Kayıt düğmesi görünür kalır."
+        },
         "apps": {
           "title": "Uygulamalar",
           "live_comment": "Lcanlı yorumlar"
@@ -3362,6 +3367,8 @@
               "more": "Diğer işlemler",
               "change": "HTML'i değiştir",
               "download": "HTML'i indir",
+              "immediate_interaction": "Anında etkileşimi etkinleştir",
+              "immediate_interaction_hint": "Öğrenciler önce Etkileşim kur seçeneğini seçmeden sayfada hemen tıklayabilir, yazabilir ve kaydırabilir. Sayfanın üzerinde kaydırmak dersi değil sayfayı kaydırır.",
               "resize_width": "Genişliği değiştirmek için sürükle",
               "resize_height": "Yüksekliği değiştirmek için sürükle",
               "edit_with_ai": "Yapay zekâ ile düzenle",
@@ -5276,6 +5283,7 @@
           "not_accepting": "Bu kurs şu anda yeni öğrenci kabul etmiyor.",
           "discount": "İndirim",
           "enroll": "Hemen kaydolun",
+          "get_started": "Başlayın",
           "buy": "Hemen Satın Al",
           "bird": "Early bird offer. Buy ASAP"
         },

@@ -1,4 +1,5 @@
 import * as z from 'zod';
+import { WEBHOOK_RETENTION_DAYS } from '@cio/utils/constants/webhook';
 
 export const ZRetentionCompactPayload = z.object({
   /** Override default retention windows (in days). Optional. */
@@ -56,6 +57,26 @@ export const ZDeadLetterCleanupPayload = z.object({
   olderThanDays: z.number().int().positive().default(180)
 });
 export type TDeadLetterCleanupPayload = z.infer<typeof ZDeadLetterCleanupPayload>;
+
+/**
+ * Start a lesson-video media job for an asset, retrying (with backoff) while
+ * the organization is at `MAX_CONCURRENT_MEDIA_JOBS_PER_ORG`. This is how a
+ * bulk upload (e.g. the dashboard Media Manager's 5-at-once picker) gets
+ * admitted one at a time instead of the 2nd-5th upload's processing being
+ * dropped outright: each upload enqueues one of these immediately, and
+ * whichever ones don't win the organization's single concurrent slot keep
+ * retrying until an earlier one finishes and frees it.
+ */
+export const ZAdmitMediaJobPayload = z.object({
+  organizationId: z.string().min(1),
+  assetId: z.string().min(1),
+  storageKey: z.string().min(1),
+  triggeredByProfileId: z.string().min(1),
+  withTranscription: z.boolean().optional(),
+  kind: z.enum(['pipeline', 'transcription']).default('pipeline')
+});
+export type TAdmitMediaJobInput = z.input<typeof ZAdmitMediaJobPayload>;
+export type TAdmitMediaJobPayload = z.infer<typeof ZAdmitMediaJobPayload>;
 
 /** Retention windows for diagnostic events and replaced package versions. */
 export const ZScormRetentionPayload = z.object({
@@ -135,6 +156,6 @@ export const ZEarlyAdopterClaimReminderPayload = z.object({
 export type TEarlyAdopterClaimReminderPayload = z.infer<typeof ZEarlyAdopterClaimReminderPayload>;
 
 export const ZWebhookRetentionPayload = z.object({
-  olderThanDays: z.number().int().positive().default(30)
+  olderThanDays: z.number().int().positive().default(WEBHOOK_RETENTION_DAYS)
 });
 export type TWebhookRetentionPayload = z.infer<typeof ZWebhookRetentionPayload>;
