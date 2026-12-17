@@ -16,7 +16,7 @@ import type { TMigrationConvertedPackage } from '@cio/utils/validation/migration
 
 import { createLessonBlock, updateLessonBlock, updateLessonBlockLocale } from '../block/block';
 import { toDocumentBlockData } from '../block/document-block';
-import { getCourseById } from '@cio/db/queries/course';
+import { getCourseById, getCourseByIdForUpdate } from '@cio/db/queries/course';
 import { createCourse, updateCourse } from '../course/course';
 import { getAppendOrder } from '../course/root-order';
 import { createCourseSection, updateCourseSectionService } from '../course/section';
@@ -525,6 +525,7 @@ async function writeExercises(
     tx
   );
   const ids = new Map<string, string>();
+  let courseIsLive: boolean | undefined;
 
   for (const exercise of course.exercises) {
     const hash = migrationHash.exercise(exercise);
@@ -563,6 +564,11 @@ async function writeExercises(
 
     let saved: { id: string; questions?: Array<{ id?: number | null }> };
     if (existing) {
+      courseIsLive ??= Boolean((await getCourseByIdForUpdate(courseId, tx))[0]?.isPublished);
+      if (courseIsLive) {
+        context.warnings.push(`Exercise "${exercise.title}" not updated because the course is live; edit it by hand`);
+        continue;
+      }
       if (await hasExerciseSubmissions(existing.targetId, tx)) {
         context.warnings.push(`Exercise "${exercise.title}" has submissions, so its changes were not applied`);
         continue;

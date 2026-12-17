@@ -5,6 +5,7 @@ import {
   hasExerciseSubmissions,
   type TMigrationContentTargetKind
 } from '@cio/db/queries/migration';
+import { getCourseById } from '@cio/db/queries/course';
 import { getOrganizationMembersByNormalizedEmails } from '@cio/db/queries/organization';
 import type { TMigrationSourceKind, TMigrationSourceMap } from '@cio/db/types';
 import { ROLE } from '@cio/utils/constants';
@@ -165,6 +166,7 @@ async function planCourse(context: TPlanContext, course: TPackageCourse): Promis
     course.exercises.map((exercise) => exercise.sourceId),
     courseId
   );
+  let courseIsLive: boolean | undefined;
   for (const exercise of course.exercises) {
     const mapped = exercises.get(exercise.sourceId);
     const hash = migrationHash.exercise(exercise);
@@ -176,6 +178,15 @@ async function planCourse(context: TPlanContext, course: TPackageCourse): Promis
     if (problem) {
       tally.failedItems.push({ kind: 'exercise', sourceId: exercise.sourceId, title: exercise.title, reason: problem });
       continue;
+    }
+    if (mapped && courseId) {
+      courseIsLive ??= Boolean((await getCourseById(courseId))[0]?.isPublished);
+      if (courseIsLive) {
+        tally.warnings.push(
+          `Exercise "${exercise.title}" will not be updated because the course is live; edit it by hand`
+        );
+        continue;
+      }
     }
     if (mapped && (await hasExerciseSubmissions(mapped.targetId))) {
       tally.warnings.push(`Exercise "${exercise.title}" has submissions, so its changes will not be applied`);

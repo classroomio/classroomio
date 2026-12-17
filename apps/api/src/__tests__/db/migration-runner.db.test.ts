@@ -100,6 +100,7 @@ vi.mock('@cio/db/queries/organization', async (importOriginal) => {
 const { runMigration, finishExhaustedMigrationRun, reapStalledMigrationRuns } = await import(
   '@cio/core/services/migration/runner'
 );
+const { planMigration } = await import('@cio/core/services/migration/plan');
 
 if (!process.env.TEST_DATABASE_URL) {
   throw new Error('TEST_DATABASE_URL is required: these tests guard isolation and must not skip');
@@ -535,6 +536,44 @@ describe('migration runner (database)', () => {
     expect(outcomeOf(run).warnings).toContain(
       `Slug "second-${runId}" was not applied; re-runs keep the course at "first-${runId}"`
     );
+  });
+
+  it('never replaces the questions of an exercise in a published course, and says so', async () => {
+    const liveOrg = await createOrg('runner-live');
+    const system = sourceSystem('live');
+    const pkg = buildPackage(system, [course('p1', 'Published')]);
+    await (await startRun(system, pkg, liveOrg)).execute();
+    const [target] = await coursesOf(liveOrg);
+    await db.update(schema.course).set({ isPublished: true }).where(eq(schema.course.id, target!.id));
+
+    const edited = structuredClone(pkg);
+    (edited.courses[0]!.exercises[0]!.questions[0] as { question: string }).question = 'Pick another';
+    const plan = await planMigration({
+      organizationId: liveOrg,
+      sourceSystem: system,
+      isPaidPlan: true,
+      remainingSeats: 100,
+      package: edited as unknown as Parameters<typeof planMigration>[0]['package']
+    });
+    expect(plan.courses[0]!.warnings).toContain(
+      'Exercise "Quiz" will not be updated because the course is live; edit it by hand'
+    );
+    const run = await (await startRun(system, edited, liveOrg)).execute();
+
+    expect(run?.status).toBe('SUCCEEDED');
+    expect(outcomeOf(run).counts).toMatchObject({ updated: 0 });
+    expect(outcomeOf(run).warnings).toContain(
+      'Exercise "Quiz" not updated because the course is live; edit it by hand'
+    );
+    const [exercise] = await db
+      .select({ id: schema.exercise.id })
+      .from(schema.exercise)
+      .where(eq(schema.exercise.courseId, target!.id));
+    const questions = await db
+      .select({ title: schema.question.title })
+      .from(schema.question)
+      .where(eq(schema.question.exerciseId, exercise!.id));
+    expect(questions.map((question) => question.title)).toEqual(['Pick one']);
   });
 
   it('counts an exercise that cannot be imported as a failed item and ends PARTIAL', async () => {
