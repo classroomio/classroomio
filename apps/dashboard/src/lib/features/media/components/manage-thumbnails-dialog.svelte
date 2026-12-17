@@ -9,15 +9,22 @@
   import type { HlsCookieGrant } from '@cio/ui/custom/media-player';
   import CheckIcon from '@lucide/svelte/icons/check';
   import RefreshCcwIcon from '@lucide/svelte/icons/refresh-ccw';
+  import ZapIcon from '@lucide/svelte/icons/zap';
 
   import ThumbnailCandidateImage from './thumbnail-candidate-image.svelte';
   import { mediaApi } from '$features/media/api';
-  import type { OrganizationAsset } from '$features/media/utils';
+  import {
+    THUMBNAIL_REGENERATE_ACCESS,
+    getThumbnailRegenerateAccess,
+    type OrganizationAsset
+  } from '$features/media/utils';
   import { snackbar } from '$features/ui/snackbar/store';
   import { t } from '$lib/utils/functions/translations';
   import { uploadImage } from '$lib/utils/services/upload';
   import { classroomio } from '$lib/utils/services/api';
   import { getResolvedUploadLimits } from '$lib/utils/config/upload-limits-context';
+  import { canRegenerateVideoThumbnails } from '$lib/utils/store/org';
+  import { openUpgradeModal } from '$lib/utils/store/upgrade-modal';
 
   function buildHlsUrl(asset: OrganizationAsset): string | null {
     if (!asset.hlsManifestKey) return null;
@@ -60,7 +67,10 @@
   const candidates = $derived((asset?.thumbnailCandidates ?? []) as string[]);
   const currentThumbnail = $derived(asset?.thumbnailUrl ?? null);
   const hasSelection = $derived(Boolean(selectedUrl) && selectedUrl !== currentThumbnail);
-  const canRegenerate = $derived(asset ? getThumbnailSourceKey(asset) !== null : false);
+  const hasSourceFile = $derived(asset ? getThumbnailSourceKey(asset) !== null : false);
+  const regenerateAccess = $derived(getThumbnailRegenerateAccess(hasSourceFile, $canRegenerateVideoThumbnails));
+  const canRegenerate = $derived(regenerateAccess === THUMBNAIL_REGENERATE_ACCESS.AVAILABLE);
+  const isRegenerateLocked = $derived(regenerateAccess === THUMBNAIL_REGENERATE_ACCESS.LOCKED);
   const allCandidatesMissing = $derived(candidates.length === 0 && !isRegenerating);
 
   function slotForIndex(index: number): Slot {
@@ -233,7 +243,7 @@
             <div class="flex items-center justify-between gap-3">
               <p class="text-sm font-medium">{$t('media_manager.thumbnails.generated')}</p>
               <div class="flex items-center gap-3">
-                {#if allCandidatesMissing}
+                {#if allCandidatesMissing && !isRegenerateLocked}
                   <p class="ui:text-muted-foreground text-xs">
                     {canRegenerate
                       ? $t('media_manager.thumbnails.none_generated_warning')
@@ -245,9 +255,22 @@
                     <RefreshCcwIcon class="size-4" />
                     {$t('media_manager.thumbnails.regenerate')}
                   </Button>
+                {:else if isRegenerateLocked}
+                  <Button variant="ghost" size="sm" disabled>
+                    <RefreshCcwIcon class="size-4" />
+                    {$t('media_manager.thumbnails.regenerate')}
+                  </Button>
+                  <Button variant="outline" size="sm" onclick={openUpgradeModal}>
+                    <ZapIcon class="size-4" />
+                    {$t('media_manager.thumbnails.regenerate_upgrade')}
+                  </Button>
                 {/if}
               </div>
             </div>
+
+            {#if isRegenerateLocked}
+              <p class="ui:text-muted-foreground text-xs">{$t('media_manager.thumbnails.regenerate_locked')}</p>
+            {/if}
 
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {#each SLOT_KEYS as slotKey, index (slotKey)}
