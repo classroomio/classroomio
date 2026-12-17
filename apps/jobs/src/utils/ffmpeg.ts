@@ -17,6 +17,30 @@ export const FFPROBE_BIN = process.env.FFPROBE_PATH ?? 'ffprobe';
 /** Cap subprocess stdout/stderr so a runaway log can't blow up the worker. */
 const MAX_OUTPUT_BYTES = 16 * 1024 * 1024;
 
+/**
+ * Input options for reading an uploaded object over HTTP(S); they go before `-i`. Only the demuxers for the
+ * containers uploads are accepted in (plus MPEG-TS for HLS segments) may open it, and none of those follows a
+ * URL written inside the file, so a crafted upload cannot make the worker request other hosts. A read that
+ * stalls for 30 seconds fails instead of hanging the worker.
+ */
+export const REMOTE_MEDIA_INPUT_ARGS = [
+  '-protocol_whitelist',
+  'http,https,tcp,tls',
+  '-format_whitelist',
+  'mov,matroska,avi,mpegts',
+  '-rw_timeout',
+  '30000000'
+];
+
+export interface FfmpegRunOptions {
+  /** Kill the process and reject once it has run this long. */
+  timeoutMs?: number;
+}
+
+function execOptions(options: FfmpegRunOptions) {
+  return { maxBuffer: MAX_OUTPUT_BYTES, timeout: options.timeoutMs, killSignal: 'SIGKILL' as const };
+}
+
 export interface FfprobeStream {
   codec_type?: 'video' | 'audio' | 'subtitle' | 'data';
   codec_name?: string;
@@ -37,22 +61,29 @@ export interface FfprobeData {
 }
 
 /**
- * Run `ffprobe -print_format json -show_format -show_streams <file>` and
- * return the parsed JSON. Mirrors the shape we used to get from
- * `fluent-ffmpeg.ffprobe()` but without the deprecated wrapper.
+ * Run `ffprobe -print_format json -show_format -show_streams` on a local path
+ * or URL and return the parsed JSON. `inputArgs` are placed before the input,
+ * e.g. `REMOTE_MEDIA_INPUT_ARGS` for a presigned URL.
  */
-export async function ffprobeJson(localPath: string): Promise<FfprobeData> {
-  const args = ['-v', 'error', '-print_format', 'json', '-show_format', '-show_streams', localPath];
+export async function ffprobeJson(
+  input: string,
+  inputArgs: string[] = [],
+  options: FfmpegRunOptions = {}
+): Promise<FfprobeData> {
+  const args = ['-v', 'error', ...inputArgs, '-print_format', 'json', '-show_format', '-show_streams', input];
   try {
-    const { stdout } = await execFileAsync(FFPROBE_BIN, args, { maxBuffer: MAX_OUTPUT_BYTES });
+    const { stdout } = await execFileAsync(FFPROBE_BIN, args, execOptions(options));
     return JSON.parse(stdout) as FfprobeData;
   } catch (error) {
-    const err = error as Error & { code?: string };
+    const err = error as Error & { code?: string; killed?: boolean };
     if (err.code === 'ENOENT') {
       throw new Error(
         `ffprobe binary not found at "${FFPROBE_BIN}". Ensure ffprobe is installed and available on PATH or set FFPROBE_PATH.`,
         { cause: err }
       );
+    }
+    if (err.killed) {
+      throw new Error(`ffprobe timed out after ${options.timeoutMs}ms`, { cause: err });
     }
     throw error;
   }
@@ -63,16 +94,19 @@ export async function ffprobeJson(localPath: string): Promise<FfprobeData> {
  * tail in the error message when ffmpeg exits non-zero, since ffmpeg writes
  * progress and diagnostics to stderr by default.
  */
-export async function ffmpegRun(args: string[]): Promise<void> {
+export async function ffmpegRun(args: string[], options: FfmpegRunOptions = {}): Promise<void> {
   try {
-    await execFileAsync(FFMPEG_BIN, args, { maxBuffer: MAX_OUTPUT_BYTES });
+    await execFileAsync(FFMPEG_BIN, args, execOptions(options));
   } catch (error) {
-    const err = error as Error & { stderr?: string | Buffer; code?: string };
+    const err = error as Error & { stderr?: string | Buffer; code?: string; killed?: boolean };
     if (err.code === 'ENOENT') {
       throw new Error(
         `ffmpeg binary not found at "${FFMPEG_BIN}". Ensure ffmpeg is installed and available on PATH or set FFMPEG_PATH.`,
         { cause: err }
       );
+    }
+    if (err.killed) {
+      throw new Error(`ffmpeg timed out after ${options.timeoutMs}ms`, { cause: err });
     }
 
     const stderr = typeof err.stderr === 'string' ? err.stderr : (err.stderr?.toString('utf8') ?? '');

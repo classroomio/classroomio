@@ -81,7 +81,7 @@ including Cloudflare R2 and AWS S3. Point them at the provider and start **witho
 
 | Variable | Description |
 |----------|-------------|
-| `OBJECT_STORAGE_ENDPOINT` | Provider endpoint the app uploads to (for R2: `https://<account>.r2.cloudflarestorage.com`) |
+| `OBJECT_STORAGE_ENDPOINT` | Provider endpoint the app uploads to and the jobs worker reads videos from, so it must be reachable from the jobs container (for R2: `https://<account>.r2.cloudflarestorage.com`) |
 | `OBJECT_STORAGE_PUBLIC_ENDPOINT` | Public endpoint browsers download from |
 | `OBJECT_STORAGE_ACCESS_KEY_ID` / `OBJECT_STORAGE_SECRET_ACCESS_KEY` | Provider credentials |
 | `OBJECT_STORAGE_REGION` | Region (some providers require it; `auto` for R2) |

@@ -113,6 +113,10 @@ when `SENTRY_DSN` is set.
    - macOS: `brew install ffmpeg`
    - Debian/Ubuntu: `apt install ffmpeg`
    - Override with `FFMPEG_PATH` / `FFPROBE_PATH` for non-standard locations.
+   - Probing and thumbnailing read source videos from object storage over HTTP(S) through presigned URLs, so the
+     build needs `http`/`https` support (the Homebrew and Debian packages have it). ffmpeg trusts the system
+     certificate store, not `NODE_EXTRA_CA_CERTS`, so a storage endpoint behind a private CA needs that CA
+     installed system-wide.
 
 ### Env
 
@@ -125,7 +129,9 @@ ln -s ../api/.env .env
 
 Or copy `.env.example` and fill in the values. The bare minimum to boot is
 `REDIS_URL`. Add `DATABASE_URL` + `SMTP_*` for emails to actually send, and
-`OBJECT_STORAGE_*` for media jobs to read source video files.
+`OBJECT_STORAGE_*` for media jobs to read source video files. ffmpeg reads from
+`OBJECT_STORAGE_ENDPOINT` itself, so that endpoint must be reachable from the worker and support HTTP range
+requests.
 
 See [`.env.example`](./.env.example) for the full list with comments.
 
