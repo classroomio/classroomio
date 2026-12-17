@@ -1814,6 +1814,8 @@
       "custom_selected_hint": "Custom upload will be saved when you save your selection.",
       "custom_preview_alt": "Custom thumbnail preview",
       "regenerate": "Regenerate",
+      "regenerate_locked": "Regenerating thumbnails is available on the Growth plan and above. You can still pick a generated frame or upload your own.",
+      "regenerate_upgrade": "Upgrade",
       "save_selection": "Save thumbnail"
     },
     "usage": {

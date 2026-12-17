@@ -4771,6 +4771,8 @@
       "custom_selected_hint": "Der benutzerdefinierte Upload wird gespeichert, wenn Sie Ihre Auswahl speichern.",
       "custom_preview_alt": "Benutzerdefinierte Miniaturvorschau",
       "regenerate": "Regenerieren",
+      "regenerate_locked": "Das Neugenerieren von Vorschaubildern ist ab dem Growth-Plan verfügbar. Du kannst weiterhin ein generiertes Bild auswählen oder ein eigenes hochladen.",
+      "regenerate_upgrade": "Upgraden",
       "save_selection": "Miniaturansicht speichern"
     },
     "delete": {

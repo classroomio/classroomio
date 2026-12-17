@@ -1736,6 +1736,8 @@
       "custom_selected_hint": "Seçiminizi kaydettiğinizde özel yükleme kaydedilecektir.",
       "custom_preview_alt": "Özel küçük resim önizlemesi",
       "regenerate": "Yeniden Oluştur",
+      "regenerate_locked": "Küçük resimleri yeniden oluşturma Growth planı ve üzerinde kullanılabilir. Yine de oluşturulmuş bir kareyi seçebilir veya kendi görselinizi yükleyebilirsiniz.",
+      "regenerate_upgrade": "Yükselt",
       "save_selection": "Küçük resmi kaydet"
     },
     "usage": {

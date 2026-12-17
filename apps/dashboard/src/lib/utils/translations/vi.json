@@ -4771,6 +4771,8 @@
       "custom_selected_hint": "Tải lên tùy chỉnh sẽ được lưu khi bạn lưu lựa chọn của mình.",
       "custom_preview_alt": "Xem trước hình thu nhỏ tùy chỉnh",
       "regenerate": "tái sinh",
+      "regenerate_locked": "Tạo lại ảnh thu nhỏ có trên gói Growth trở lên. Bạn vẫn có thể chọn một khung hình đã tạo hoặc tải ảnh của riêng mình lên.",
+      "regenerate_upgrade": "Nâng cấp",
       "save_selection": "Lưu hình thu nhỏ"
     },
     "delete": {

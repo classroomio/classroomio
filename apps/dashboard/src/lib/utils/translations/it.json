@@ -1736,6 +1736,8 @@
       "custom_selected_hint": "Il caricamento personalizzato verrà salvato quando salvi la selezione.",
       "custom_preview_alt": "Anteprima in miniatura personalizzata",
       "regenerate": "Rigenerare",
+      "regenerate_locked": "La rigenerazione delle miniature è disponibile dal piano Growth in su. Puoi comunque scegliere un fotogramma generato o caricare il tuo.",
+      "regenerate_upgrade": "Esegui l'upgrade",
       "save_selection": "Salva miniatura"
     },
     "usage": {

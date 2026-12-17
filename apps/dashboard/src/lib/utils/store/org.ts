@@ -266,6 +266,7 @@ export const canUseWidgetCustomization = planFeature(PLAN_FEATURE.WIDGET_CUSTOMI
 export const canUseLearningPaths = planFeature(PLAN_FEATURE.LEARNING_PATHS);
 export const canUseVerifiableCertificates = planFeature(PLAN_FEATURE.VERIFIABLE_CERTIFICATES);
 export const canUseOrgEnrollment = planFeature(PLAN_FEATURE.ORG_ENROLLMENT);
+export const canRegenerateVideoThumbnails = planFeature(PLAN_FEATURE.VIDEO_THUMBNAIL_REGENERATION);
 
 export const isEnterprisePlan = derived(currentOrg, ($currentOrg) => {
   if (PUBLIC_IS_SELFHOSTED === 'true') return true;
