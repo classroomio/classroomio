@@ -63,6 +63,14 @@ vi.mock('@cio/core/utils/s3', async (importOriginal) => ({
     return { success: true };
   },
   headS3ObjectSize: async (bucket: string, key: string) => (state.stored.has(`${bucket}/${key}`) ? 1 : null),
+  headS3Object: async (bucket: string, key: string) =>
+    state.stored.has(`${bucket}/${key}`)
+      ? {
+          size: 1,
+          contentType:
+            state.uploads.find((upload) => upload.Bucket === bucket && upload.Key === key)?.ContentType ?? null
+        }
+      : null,
   generateVideoDownloadPresignedUrls: async (keys: string[]) =>
     Object.fromEntries(keys.map((key) => [key, `https://signed.test/${key}`])),
   generateDocumentDownloadPresignedUrls: async (keys: string[]) =>
@@ -341,7 +349,8 @@ describe('migration media copy (database)', () => {
     const document = assets.find((asset) => asset.kind === 'document')!;
     const keyPattern = (name: string) => new RegExp(`^${orgId}/migration-[0-9a-f]{32}-${name.replace('.', '\\.')}$`);
 
-    expect(assets).toHaveLength(2);
+    expect(assets.map((asset) => asset.kind).sort()).toEqual(['document', 'image', 'video']);
+    expect(assets.find((asset) => asset.kind === 'image')!.storageKey).toMatch(keyPattern('cover.png'));
     expect(video.storageKey).toMatch(keyPattern('lecture.mp4'));
     expect(video).toMatchObject({ provider: 'upload', mimeType: 'video/mp4', status: 'active' });
     expect(document.storageKey).toMatch(keyPattern('notes.pdf'));
