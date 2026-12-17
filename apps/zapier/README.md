@@ -18,12 +18,13 @@ The app reads its configuration from Zapier's per-version environment, not from 
 ## Release
 
 1. If the release calls a new public API route, add a named entry to `ZAPIER_PUBLIC_API_ROUTES` in `packages/utils/src/constants/zapier.ts` and call it with `apiRoute('<name>', params)` from `src/lib/api.ts`, the only way the app builds a public API URL. The API refuses Zapier tokens on any route not listed. `oauth-zapier-reachability.test.ts` fails when an entry isn't a real route, isn't used by the app, or when app code builds a public API URL any other way. If it needs a new scope, add it to `ZAPIER_OAUTH_SCOPES` with a migration that raises the Zapier client's scope ceiling and widens existing full-access connections, as `0072_zapier_lesson_scopes` does.
-2. Bump `version` in `package.json`. Patch for fixes, minor for new triggers, actions or fields, and major only for breaking changes, because Zapier cannot migrate users across a major version.
-3. Add a `CHANGELOG.md` section headed with the new version. **Promote Zapier app** runs `zapier-platform promote --yes`, which refuses a version with no changelog section and posts the section as the public changelog.
-4. Run **Publish Zapier app** with `staging` and test the pushed version.
-5. Run **Publish Zapier app** with `production`. It pushes a private version; the workflow refuses when `package.json` still matches the live public version, so the bump in step 2 is what lets it through.
-6. Test that private version in a Zap, with the reviewer test account below.
-7. Run **Promote Zapier app** with the version. It runs Zapier's validation and marks the version public. Zapier migrates users automatically within a major version, so users on `1.x` move to the new version without any action. Published Zap templates move to the promoted version too, unless the change breaks them: removing or hiding a trigger or action a template uses, or changing its key input fields. The templates are listed in `prd/zapier/zap-templates.md`.
+2. Deploy the backend the release needs before publishing the app: merge and deploy the API and jobs changes, then run the database migration. For a scope-widening migration like `0072_zapier_lesson_scopes`, deploy the API with the Zapier route restriction before the migration runs, and do not roll the API back below that gate while the widened scopes remain. Publishing or testing the app against the previous backend cannot succeed for a release that calls new routes or scopes.
+3. Bump `version` in `package.json`. Patch for fixes, minor for new triggers, actions or fields, and major only for breaking changes, because Zapier cannot migrate users across a major version.
+4. Add a `CHANGELOG.md` section headed with the new version. **Promote Zapier app** runs `zapier-platform promote --yes`, which refuses a version with no changelog section and posts the section as the public changelog.
+5. Run **Publish Zapier app** with `staging` and test the pushed version.
+6. Run **Publish Zapier app** with `production`. It pushes a private version; the workflow refuses when `package.json` still matches the live public version, so the bump in step 3 is what lets it through.
+7. Test that private version in a Zap, with the reviewer test account below.
+8. Run **Promote Zapier app** with the version. It runs Zapier's validation and marks the version public. Zapier migrates users automatically within a major version, so users on `1.x` move to the new version without any action. Published Zap templates move to the promoted version too, unless the change breaks them: removing or hiding a trigger or action a template uses, or changing its key input fields. The templates are listed in `prd/zapier/zap-templates.md`.
 
 ## If Zapier edited the version
 

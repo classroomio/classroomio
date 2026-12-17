@@ -405,7 +405,9 @@ export async function runVideoImport(input: TRunVideoImportInput): Promise<{ sta
     mimeType: source.mimeType
   });
   if (!updated) {
-    await deleteVideoObject(storageKey);
+    await deleteVideoObject(storageKey).catch((error) => {
+      console.error('Failed to delete imported video for a removed asset', { assetId, storageKey, error });
+    });
 
     return { status: 'skipped' };
   }

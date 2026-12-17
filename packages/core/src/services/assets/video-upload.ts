@@ -159,7 +159,7 @@ function isFailedEnqueueAttempt(job: { status?: string; error?: unknown }): bool
  * accepted, so neither counts as pipeline work.
  */
 async function hasMediaJob(orgId: string, assetId: string): Promise<boolean> {
-  const isWaiting = isRedisConfigured() && (await isMediaJobAdmissionPending(assetId));
+  const isWaiting = isRedisConfigured() && (await isMediaJobAdmissionPending(assetId, 'pipeline'));
   if (isWaiting) return true;
 
   const existingJobs = await listLatestMediaJobsByAsset(assetId, orgId);

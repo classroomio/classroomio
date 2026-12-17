@@ -171,6 +171,43 @@ describe('create_lesson', () => {
     expect(api.isDone()).toBe(true);
     expect(storage.isDone()).toBe(true);
   });
+
+  it('halts with the uploaded asset id when creating the lesson fails', async () => {
+    const storage = mockVideoUpload();
+    const api = nock(API_ORIGIN)
+      .post(`${API}/assets`, {
+        kind: 'video',
+        fileName: 'recording.mp4',
+        mimeType: 'video/mp4',
+        byteSize: VIDEO_BYTES.length
+      })
+      .reply(201, RESERVED_UPLOAD)
+      .post(`${API}/assets/asset-1/complete`)
+      .reply(200, COMPLETED_UPLOAD)
+      .post(`${API}/courses/course-1/lessons`, {
+        title: 'Week 1',
+        sectionId: 'section-1',
+        isUnlocked: false,
+        videos: [{ type: 'upload', assetId: 'asset-1' }]
+      })
+      .reply(400, { success: false, error: 'Lesson could not be created', code: 'VALIDATION_ERROR' });
+
+    const run = appTester(createLesson, {
+      inputData: {
+        courseId: 'course-1',
+        sectionId: 'section-1',
+        title: 'Week 1',
+        videoFile: `${FILE_ORIGIN}/recording.mp4`
+      }
+    });
+    const error = await run.catch((caught: unknown) => caught);
+
+    expect(error).toMatchObject({ name: 'HaltedError' });
+    expect((error as Error).message).toContain('assetId asset-1');
+    expect((error as Error).message).toContain('Lesson could not be created');
+    expect(api.isDone()).toBe(true);
+    expect(storage.isDone()).toBe(true);
+  });
 });
 
 describe('upload_video', () => {

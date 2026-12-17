@@ -99,24 +99,21 @@ function admitMediaJobId(assetId: string, kind: TAdmitMediaJobInput['kind'] = 'p
 }
 
 /**
- * True while an asset's admission is waiting for its turn or running, which is before its
- * `media_job` row exists. A finished or failed admission is not pending.
+ * True while an asset's admission of the given kind is waiting for its turn or running, which is
+ * before its `media_job` row exists. A finished or failed admission is not pending.
  */
-export async function isMediaJobAdmissionPending(assetId: string): Promise<boolean> {
+export async function isMediaJobAdmissionPending(
+  assetId: string,
+  kind: TAdmitMediaJobInput['kind'] = 'pipeline'
+): Promise<boolean> {
   const queue = getQueue(QUEUE_NAMES.maintenance);
-  const jobIds = [admitMediaJobId(assetId), admitMediaJobId(assetId, 'transcription')];
-  const jobs = await Promise.all(jobIds.map((jobId) => queue.getJob(jobId)));
+  const job = await queue.getJob(admitMediaJobId(assetId, kind));
 
-  for (const job of jobs) {
-    if (!job) continue;
+  if (!job) return false;
 
-    const state = await job.getState();
-    if (state !== 'completed' && state !== 'failed' && state !== 'unknown') {
-      return true;
-    }
-  }
+  const state = await job.getState();
 
-  return false;
+  return state !== 'completed' && state !== 'failed' && state !== 'unknown';
 }
 
 /**

@@ -45,9 +45,12 @@ export async function getFromS3(
   }
 }
 
-export async function deleteFromS3(params: DeleteObjectCommandInput): Promise<{ success: boolean; error?: string }> {
+export async function deleteFromS3(
+  params: DeleteObjectCommandInput,
+  signal?: AbortSignal
+): Promise<{ success: boolean; error?: string }> {
   try {
-    await getS3Client().send(new DeleteObjectCommand(params));
+    await getS3Client().send(new DeleteObjectCommand(params), { abortSignal: signal });
     return { success: true };
   } catch (error) {
     return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
@@ -492,10 +495,14 @@ export async function abortUnfinishedVideoUploads(keyPrefix: string): Promise<vo
   }
 }
 
-/** Remove a video object, used to drop an upload that broke its declared size. */
+/** Remove a video object, used to drop an upload that broke its declared size. Throws when storage does not confirm the delete. */
 export async function deleteVideoObject(key: string): Promise<void> {
   const config = getStorageConfig();
-  await deleteFromS3({ Bucket: config.bucketVideos, Key: key });
+  const result = await deleteFromS3({ Bucket: config.bucketVideos, Key: key }, cleanupAbortSignal());
+
+  if (!result.success) {
+    throw new Error(result.error ?? `Failed to delete video object ${key}`);
+  }
 }
 
 /**

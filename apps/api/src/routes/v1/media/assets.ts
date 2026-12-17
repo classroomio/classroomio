@@ -133,7 +133,7 @@ export const v1AssetsRouter = new Hono()
   .post(
     '/:assetId/complete',
     describeRoute({
-      description: `Mark a reserved video uploaded so it is processed for streaming and shown in the media library. Safe to repeat, and calling it again retries processing that could not be queued; ${MEDIA_WRITE_RULE}.`,
+      description: `Mark a reserved video uploaded for streaming and the media library. Safe to repeat if processing could not be queued; ${MEDIA_WRITE_RULE}.`,
       tags: ['Public API Assets'],
       responses: {
         200: jsonResponse('Upload completed and processing queued', CompleteAssetUploadResponse),

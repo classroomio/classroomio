@@ -121,6 +121,14 @@ async function readUploadBody(download: RawHttpResponse) {
   return { body, byteSize: spooled.byteSize, spooled };
 }
 
+function destroyBody(body: unknown): void {
+  if (!body || typeof body !== 'object' || !('destroy' in body)) return;
+
+  const destroy = body.destroy;
+
+  if (typeof destroy === 'function') destroy.call(body);
+}
+
 /**
  * Downloads a video from a Zapier file field, uploads it to the organization's media library and starts its
  * processing (thumbnails, encoding, transcription), whether or not a lesson uses it.
@@ -128,22 +136,28 @@ async function readUploadBody(download: RawHttpResponse) {
  */
 export async function uploadVideoFromFile(z: ZObject, fileUrl: string, fileNameInput?: string): Promise<UploadedVideo> {
   const download = await downloadVideo(z, fileUrl);
-  const sourceFileName =
-    readContentDispositionFileName(download.getHeader('content-disposition')) || readUrlFileName(fileUrl);
-  const fileName = fileNameInput?.trim() || sourceFileName || DEFAULT_FILE_NAME;
-  const mimeType = resolveVideoFileType(download.getHeader('content-type'), sourceFileName, fileName);
-
-  if (!mimeType) {
-    throw new z.errors.Error(
-      `${fileName} is not a supported video. Use an MP4, MOV, AVI or MKV file.`,
-      'UnsupportedVideoType',
-      400
-    );
-  }
-
-  const { body, byteSize, spooled } = await readUploadBody(download);
+  let bodyToUpload: Awaited<ReturnType<typeof readUploadBody>>['body'] | undefined;
+  let spooled: SpooledDownload | undefined;
 
   try {
+    const sourceFileName =
+      readContentDispositionFileName(download.getHeader('content-disposition')) || readUrlFileName(fileUrl);
+    const fileName = fileNameInput?.trim() || sourceFileName || DEFAULT_FILE_NAME;
+    const mimeType = resolveVideoFileType(download.getHeader('content-type'), sourceFileName, fileName);
+
+    if (!mimeType) {
+      throw new z.errors.Error(
+        `${fileName} is not a supported video. Use an MP4, MOV, AVI or MKV file.`,
+        'UnsupportedVideoType',
+        400
+      );
+    }
+
+    const readBody = await readUploadBody(download);
+    bodyToUpload = readBody.body;
+    spooled = readBody.spooled;
+    const byteSize = readBody.byteSize;
+    const body = bodyToUpload;
     if (byteSize === 0) {
       throw new z.errors.Error(`${fileName} is empty.`, 'EmptyVideoFile', 400);
     }
@@ -189,6 +203,8 @@ export async function uploadVideoFromFile(z: ZObject, fileUrl: string, fileNameI
 
     return { assetId, status, hlsStatus, fileName, mimeType, byteSize };
   } finally {
+    destroyBody(bodyToUpload);
+    destroyBody(download.body);
     await removeSpooledDownload(spooled);
   }
 }

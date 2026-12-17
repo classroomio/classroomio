@@ -95,7 +95,21 @@ export const createLesson = defineCreate({
       const isUnlocked = bundle.inputData.isUnlocked === true;
       const videos = video ? [{ type: 'upload', assetId: video.assetId }] : undefined;
       const body = { title, sectionId, isUnlocked, videos };
-      const response = await z.request({ ...route, body });
+
+      let response;
+
+      try {
+        response = await z.request({ ...route, body });
+      } catch (error) {
+        if (!video) throw error;
+
+        const reason = readErrorReason(error);
+
+        throw new z.errors.HaltedError(
+          `The video was uploaded as assetId ${video.assetId}, but the lesson "${title}" could not be created: ${reason} Do not upload it again; create the lesson in ClassroomIO and attach that video from the media library.`
+        );
+      }
+
       const lesson = response.data.data as TPublicApiLessonResponse;
       const content = readString(bundle.inputData.content);
 

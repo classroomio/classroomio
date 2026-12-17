@@ -375,6 +375,7 @@ describe('completePublicApiVideoUploadService', () => {
 
     await completePublicApiVideoUploadService(ORG_ID, ACTOR_ID, ASSET_ID);
 
+    expect(mocks.isMediaJobAdmissionPending).toHaveBeenCalledWith(ASSET_ID, 'pipeline');
     expect(mocks.enqueueMediaPostProcessingForAsset).not.toHaveBeenCalled();
   });
 
