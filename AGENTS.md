@@ -6,6 +6,17 @@ This document collects implementation rules and workflow conventions for code ch
 
 **Read [`skills/writing-code/SKILL.md`](skills/writing-code/SKILL.md) before writing or editing any code.** The comment policy there is mandatory: default to no comments, use JSDoc only for function contracts, and never add an inline comment to explain a design choice — refactor the code instead. The only allowed inline comments record an external constraint the code cannot express.
 
+## Reuse before you add
+
+Before adding a route, MCP tool, store, query, helper or component, work through these options in order: **delete, reuse, extend, add**.
+
+1. Ask whether deleting or simplifying existing code can satisfy the requirement.
+2. Search for an existing generic surface that already covers the resource or behavior, and use it.
+3. Extend that surface with a field, filter, kind or small capability instead of adding a sibling.
+4. Add a new surface only when none of those options fits, and explain why in the PR.
+
+A PR that adds an API route or MCP tool must list the existing endpoints and tools it checked and why each was not enough. A route that repeats an existing operation with only a different filter is rejected; extend the generic operation instead. Reviewers must flag per-kind variants when a generic route for the same resource already exists.
+
 ## Security reviews
 
 **Load [`skills/security-audit/SKILL.md`](skills/security-audit/SKILL.md) when reviewing or writing a change that touches a trust boundary:** auth, sessions, API keys, roles and permissions, org/tenant isolation, file uploads and downloads, webhooks, payments, user-controlled HTML or URLs, or LLM/MCP tool input. Use its guidance mode for these reviews. Run its full six-phase audit only when someone explicitly asks for a security audit, pen test, or comprehensive security review. For public API routes and MCP tools, apply it alongside [`skills/public-api-review/SKILL.md`](skills/public-api-review/SKILL.md).
@@ -1037,7 +1048,7 @@ Do not use `pnpm dev` (it trips turbo's concurrency cap). Build shared package `
 ### Known caveats
 - **Vite SSR circular dependency (layerchart):** authenticated/chart pages occasionally render "Something unexpected occurred" on a cold load. Reload the page (or restart `dashboard:dev`) and it renders — it is intermittent, not a setup failure.
 - **Object storage is optional and not started by default.** Without it, image/media thumbnails show "Failed to load"; that is expected. Start the bundled SeaweedFS with `docker compose -f docker-compose.yaml --profile storage up -d storage storage-init` and add the `OBJECT_STORAGE_*` vars from `README.md` to `apps/api/.env`.
-- **Pre-existing lint/test issues (not environment problems):** `pnpm --filter @cio/api lint` fails (missing ESLint v9 `eslint.config.*`); `pnpm --filter @cio/dashboard lint` runs but reports pre-existing errors; api `vitest run` passes 61 tests but 5 files fail to load `@cio/core/services/*/*` subpaths (Vite nested-wildcard exports quirk; Node resolves them fine); `pnpm --filter @cio/dashboard test` (jest) fails to parse `jest.config.ts`. The pre-commit gate `pnpm format:check` passes.
+- **Pre-existing lint/test issues (not environment problems):** `pnpm --filter @cio/api lint` fails (missing ESLint v9 `eslint.config.*`); `pnpm --filter @cio/dashboard lint` runs but reports pre-existing errors; api `vitest` (both configs) resolves the `@cio/*` workspace packages through aliases in `apps/api/vitest.aliases.ts`, so tests need no `pnpm build` first (`tsc` and the dev servers still do); `pnpm --filter @cio/dashboard test` (jest) fails to parse `jest.config.ts`. The pre-commit gate `pnpm format:check` passes.
 - The optional `@cio/storybook` build fails on an unresolved `@lucide/svelte/icons/bot` import; it does not affect api/dashboard.
 
 ### Deployment mode: self-hosted vs cloud (affects which features you can test)

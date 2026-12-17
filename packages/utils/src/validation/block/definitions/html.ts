@@ -20,7 +20,8 @@ export type THtmlPage = z.infer<typeof ZHtmlPage>;
 
 export const ZHtmlBlockData = ZHtmlPage.extend({
   width: z.number().int().min(HTML_BLOCK_MIN_WIDTH).max(HTML_BLOCK_MAX_WIDTH).optional(),
-  height: z.number().int().min(HTML_BLOCK_MIN_HEIGHT).max(HTML_BLOCK_MAX_HEIGHT).optional()
+  height: z.number().int().min(HTML_BLOCK_MIN_HEIGHT).max(HTML_BLOCK_MAX_HEIGHT).optional(),
+  immediateInteraction: z.boolean().optional()
 });
 export type THtmlBlockData = z.infer<typeof ZHtmlBlockData>;
 
@@ -29,6 +30,11 @@ export const ZHtmlPageCreate = z.object({
   html: z.string().min(1).max(HTML_PAGE_MAX_BYTES)
 });
 export type THtmlPageCreate = z.infer<typeof ZHtmlPageCreate>;
+
+export const ZHtmlPageRename = z.object({
+  name: z.string().trim().min(1).max(HTML_BLOCK_NAME_MAX_LENGTH)
+});
+export type THtmlPageRename = z.infer<typeof ZHtmlPageRename>;
 
 export const ZHtmlPageGenerate = z.object({
   prompt: z.string().trim().min(1).max(HTML_PAGE_PROMPT_MAX_LENGTH),

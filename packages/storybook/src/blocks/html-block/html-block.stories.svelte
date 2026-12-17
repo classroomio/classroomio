@@ -17,17 +17,22 @@
     more: 'More actions',
     change: 'Replace HTML',
     download: 'Download HTML',
+    immediateInteraction: 'Enable immediate interaction',
+    immediateInteractionHint:
+      'Students can click, type and scroll inside the page right away, without selecting Interact first. Scrolling over the page scrolls the page instead of the lesson.',
     resizeWidth: 'Drag to resize the width',
     resizeHeight: 'Drag to resize the height',
     editWithAi: 'Edit with AI',
     aiPlaceholder: 'Describe what to change',
     aiSubmit: 'Apply',
-    generating: 'Generating your page…'
+    generating: 'Generating your page…',
+    rename: 'Rename HTML page'
   };
 
   const DIALOG_LABELS: HtmlSourceDialogLabels = {
     title: 'Add HTML',
     addTab: 'Add',
+    libraryTab: 'Library',
     codeTab: 'Paste code',
     upload: 'Upload HTML file',
     uploadHint: 'Or drag and drop here',
@@ -81,11 +86,13 @@
       height: 420,
       editable: false,
       generating: false,
+      immediateInteraction: false,
       labels: LABELS
     },
     argTypes: {
       onResize: { control: false },
       onChange: { control: false },
+      onImmediateInteractionChange: { control: false },
       onEditWithAi: { control: false }
     },
     parameters: {
@@ -99,12 +106,14 @@
 
 <script lang="ts">
   let editableSize = $state({ width: 80, height: 420 });
+  let immediateInteraction = $state(false);
   let dialogOpen = $state(true);
+  let editableName = $state('quiz.html');
 </script>
 
 <Story name="Read only" />
 
-<Story name="Editable">
+<Story name="Editable" parameters={{ controls: { exclude: ['immediateInteraction'] } }}>
   {#snippet template(args)}
     <HtmlBlock
       {...args}
@@ -112,7 +121,11 @@
       height={editableSize.height}
       editable
       onResize={(size) => (editableSize = size)}
+      {immediateInteraction}
+      onImmediateInteractionChange={(enabled) => (immediateInteraction = enabled)}
       onChange={() => {}}
+      onRename={(name) => (editableName = name)}
+      name={editableName}
       onEditWithAi={async () => true}
     />
   {/snippet}
@@ -126,6 +139,8 @@
 
 <Story name="Narrow" args={{ width: 50, height: 300 }} />
 
+<Story name="Immediate interaction" args={{ immediateInteraction: true }} />
+
 <Story name="Source dialog">
   {#snippet template()}
     <HtmlBlockSourceDialog
@@ -136,6 +151,23 @@
       onGenerate={() => {}}
       onCode={() => {}}
     />
+  {/snippet}
+</Story>
+
+<Story name="Source dialog with library">
+  {#snippet template()}
+    <HtmlBlockSourceDialog
+      open
+      templates={TEMPLATES}
+      labels={DIALOG_LABELS}
+      onFile={() => {}}
+      onGenerate={() => {}}
+      onCode={() => {}}
+    >
+      {#snippet library()}
+        <p class="text-sm">Library pages appear here.</p>
+      {/snippet}
+    </HtmlBlockSourceDialog>
   {/snippet}
 </Story>
 

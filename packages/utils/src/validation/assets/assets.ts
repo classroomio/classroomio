@@ -2,10 +2,10 @@ import * as z from 'zod';
 
 import { ZUuid } from '../shared/id';
 
-const AssetKind = z.enum(['video', 'document', 'image', 'audio', 'other', 'scorm']);
+export const AssetKind = z.enum(['video', 'document', 'html', 'image', 'audio', 'other', 'scorm']);
 const AssetProvider = z.enum(['upload', 'youtube', 'vimeo', 'generic', 'external_url', 'google_drive']);
 export type TAssetProvider = z.infer<typeof AssetProvider>;
-const AssetStatus = z.enum(['active', 'archived']);
+export const AssetStatus = z.enum(['active', 'archived']);
 const AssetTargetType = z.enum(['lesson', 'exercise', 'question', 'activity']);
 
 export const ACTIVITY_PACKAGE_SLOT = 'activity_package';

@@ -24,11 +24,12 @@ function withDefaults(stored: unknown): TCustomization {
     dashboard: { ...DEFAULT_ORG_CUSTOMIZATION.dashboard, ...saved.dashboard },
     course: { ...DEFAULT_ORG_CUSTOMIZATION.course, ...saved.course },
     apps: { ...DEFAULT_ORG_CUSTOMIZATION.apps, ...saved.apps },
-    auth: { ...DEFAULT_ORG_CUSTOMIZATION.auth, ...saved.auth }
+    auth: { ...DEFAULT_ORG_CUSTOMIZATION.auth, ...saved.auth },
+    catalog: { ...DEFAULT_ORG_CUSTOMIZATION.catalog, ...saved.catalog }
   };
 }
 
-function toPublicCustomization({ dashboard, course, apps, auth }: TCustomization) {
+function toPublicCustomization({ dashboard, course, apps, auth, catalog }: TCustomization) {
   return {
     dashboard: {
       community: dashboard.community,
@@ -38,7 +39,8 @@ function toPublicCustomization({ dashboard, course, apps, auth }: TCustomization
     },
     course: { newsfeed: course.newsfeed, grading: course.grading },
     apps: { comments: apps.comments },
-    auth: { backgroundImage: auth.backgroundImage || null }
+    auth: { backgroundImage: auth.backgroundImage || null },
+    catalog: { hideFreePrice: catalog.hideFreePrice }
   };
 }
 
@@ -97,6 +99,7 @@ export async function updatePublicApiOrganizationCustomizationService(
       },
       course: { ...current.course, ...payload.course },
       apps: { ...current.apps, ...payload.apps },
+      catalog: { ...current.catalog, ...payload.catalog },
       auth: backgroundImage === undefined ? current.auth : { ...current.auth, backgroundImage: backgroundImage ?? '' }
     };
 

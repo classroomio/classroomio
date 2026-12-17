@@ -24,12 +24,12 @@ import {
 } from '@api/utils/oauth-proxy-redirect';
 import { Hono } from '@api/utils/hono';
 import { setInternalDispatch } from '@api/utils/internal-dispatch';
-import { ErrorCodes, handlePublicApiError, invalidInputResponse } from '@api/utils/errors';
+import { handleAppError } from '@api/utils/app-error-handler';
+import { ErrorCodes } from '@api/utils/errors';
 import { accountRouter } from '@api/routes/account';
 import { activityRouter } from '@api/routes/activity';
 import { agentRouter } from '@api/routes/agent';
 import { auth, setInviteEnrollmentHandler } from '@cio/db/auth';
-import { isInvalidTextRepresentation, toLogSafeError } from '@cio/utils/errors';
 import { enrollOrganizationInviteUserCore } from '@cio/core/services/organization/invite-enrollment';
 import { assertStudentCapacityOrThrow } from '@api/services/organization/student-limit';
 import {
@@ -370,22 +370,7 @@ export const app = new Hono()
   .route('/oauth', oauthRouter)
 
   // Error handling
-  .onError((err, c) => {
-    if (isInvalidTextRepresentation(err)) {
-      console.warn('Invalid input syntax:', toLogSafeError(err));
-
-      return invalidInputResponse(c);
-    }
-
-    Sentry.captureException(err);
-    console.error('Error:', err);
-
-    if (c.req.path.startsWith('/public-api/v1/')) {
-      return handlePublicApiError(c, err, 'Internal Server Error', ErrorCodes.INTERNAL_ERROR);
-    }
-
-    return c.json({ error: 'Internal Server Error' }, 500);
-  });
+  .onError(handleAppError);
 
 // The public API is called over plain HTTP, never through the typed client. Mounted after the
 // typed RPC chain so its routes stay out of the client type, which tsc can no longer serialize

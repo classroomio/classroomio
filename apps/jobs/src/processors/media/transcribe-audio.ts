@@ -13,11 +13,13 @@ import {
 import { segmentsToWebVtt } from '../../services/transcription/vtt';
 import { downloadObjectToTempFile, mediaBucket, safeUnlink, uploadBufferToBucket } from '../../utils/storage';
 import { errorMessage, throwIfCancelRequested } from '../../utils/cancel';
+import { withHeartbeat } from '../../utils/heartbeat';
 import { log } from '../../utils/logger';
 
 const STEP_KEY = 'transcribe-audio';
 const DOMAIN = 'media';
 const EXTRACT_STEP_KEY = 'extract-audio';
+const MEDIA_JOB_HEARTBEAT_MS = 5 * 60 * 1_000;
 
 interface TranscribeResult {
   provider: 'openai' | 'assemblyai' | 'deepgram' | 'skipped';
@@ -131,10 +133,14 @@ export async function processTranscribeAudio(rawData: unknown): Promise<Transcri
 
       await throwIfCancelRequested(mediaJobId);
 
-      const whisper = await transcribeAudioFile({
-        apiKey: env.OPENAI_API_KEY,
-        localPath
-      });
+      const apiKey = env.OPENAI_API_KEY;
+      const whisperInputPath = localPath;
+      const whisper = await withHeartbeat(
+        () => transcribeAudioFile({ apiKey, localPath: whisperInputPath }),
+        () => updateMediaJob(mediaJobId, {}),
+        MEDIA_JOB_HEARTBEAT_MS,
+        (error) => log.warn('transcribe-audio-heartbeat-failed', { mediaJobId, error: errorMessage(error) })
+      );
 
       const normalizedSegments: TranscriptionSegment[] = whisper.segments.map((segment) => ({
         start: segment.start,

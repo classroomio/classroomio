@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { Button } from '@cio/ui/base/button';
@@ -22,7 +23,13 @@
   import { currentOrgDomain, currentOrgPath, isOrgAdmin } from '$lib/utils/store/org';
   import { learningPathApi } from '../../api';
   import { generatePathSlug } from '@cio/utils/functions';
-  import type { LearningPathDetail, UpdateLearningPathInput } from '../../utils/types';
+  import {
+    buildPathSettingsPayload,
+    getExternalPathSettingsChanges,
+    isPathSettingsDirty,
+    toPathSettingsFields
+  } from '../../utils/path-settings-utils';
+  import type { LearningPathDetail, PathSettingsFields } from '../../utils/types';
 
   interface Props {
     path: LearningPathDetail;
@@ -31,17 +38,10 @@
 
   let { path, hasUnsavedChanges = $bindable(false) }: Props = $props();
 
-  let name = $state(path.name);
-  let description = $state(path.description);
-  let coverImage = $state(path.coverImage ?? '');
-  let welcomeEmailMessage = $state(path.welcomeEmailMessage ?? '');
-  let currentSlug = $state(path.slug ?? '');
-  let selfEnrollment = $state(path.selfEnrollment ?? true);
-  let sequentialUnlock = $state(path.sequentialUnlock ?? true);
-  let isPublished = $state(path.isPublished ?? false);
-  let isPrivate = $state(path.isPrivate ?? false);
+  let form = $state(toPathSettingsFields(path));
+  let snapshot = $state(toPathSettingsFields(path));
 
-  let currentPathId = $state(path.id);
+  let currentPathId = path.id;
   let isGeneratingLink = $state(false);
   let isDeleting = $state(false);
   let deleteModalOpen = $state(false);
@@ -51,65 +51,35 @@
     description?: string;
   }>({});
 
-  let snapshot = $state({
-    name: path.name,
-    description: path.description,
-    coverImage: path.coverImage ?? '',
-    welcomeEmailMessage: path.welcomeEmailMessage ?? '',
-    slug: path.slug ?? '',
-    selfEnrollment: path.selfEnrollment ?? true,
-    sequentialUnlock: path.sequentialUnlock ?? true,
-    isPublished: path.isPublished ?? false,
-    isPrivate: path.isPrivate ?? false
-  });
-
   $effect(() => {
-    if (path.id !== currentPathId) {
-      currentPathId = path.id;
-      name = path.name;
-      description = path.description;
-      coverImage = path.coverImage ?? '';
-      welcomeEmailMessage = path.welcomeEmailMessage ?? '';
-      currentSlug = path.slug ?? '';
-      selfEnrollment = path.selfEnrollment ?? true;
-      sequentialUnlock = path.sequentialUnlock ?? true;
-      isPublished = path.isPublished ?? false;
-      isPrivate = path.isPrivate ?? false;
+    const pathId = path.id;
+    const incoming = toPathSettingsFields(path);
 
-      snapshot = {
-        name: path.name,
-        description: path.description,
-        coverImage: path.coverImage ?? '',
-        welcomeEmailMessage: path.welcomeEmailMessage ?? '',
-        slug: path.slug ?? '',
-        selfEnrollment: path.selfEnrollment ?? true,
-        sequentialUnlock: path.sequentialUnlock ?? true,
-        isPublished: path.isPublished ?? false,
-        isPrivate: path.isPrivate ?? false
-      };
-      errors = {};
-      learningPathApi.resetErrors();
-      hasUnsavedChanges = false;
-    }
+    untrack(() => syncWithPath(pathId, incoming));
   });
 
   // eslint-disable-next-line svelte/prefer-writable-derived -- must stay writable: bound to parent via bind:hasUnsavedChanges
   $effect(() => {
-    const isDirty =
-      name !== snapshot.name ||
-      description !== snapshot.description ||
-      coverImage !== snapshot.coverImage ||
-      welcomeEmailMessage !== snapshot.welcomeEmailMessage ||
-      currentSlug !== snapshot.slug ||
-      selfEnrollment !== snapshot.selfEnrollment ||
-      sequentialUnlock !== snapshot.sequentialUnlock ||
-      isPublished !== snapshot.isPublished ||
-      isPrivate !== snapshot.isPrivate;
-
-    hasUnsavedChanges = isDirty;
+    hasUnsavedChanges = isPathSettingsDirty(form, snapshot);
   });
 
-  const pathLink = $derived(currentSlug ? `${$currentOrgDomain}/learning-paths/${currentSlug}` : '#');
+  function syncWithPath(pathId: string, incoming: PathSettingsFields) {
+    if (pathId !== currentPathId) {
+      currentPathId = pathId;
+      Object.assign(form, incoming);
+      Object.assign(snapshot, incoming);
+      errors = {};
+      learningPathApi.resetErrors();
+      hasUnsavedChanges = false;
+      return;
+    }
+
+    const { fieldUpdates, savedUpdates } = getExternalPathSettingsChanges(form, snapshot, incoming);
+    Object.assign(form, fieldUpdates);
+    Object.assign(snapshot, savedUpdates);
+  }
+
+  const pathLink = $derived(form.slug ? `${$currentOrgDomain}/learning-paths/${form.slug}` : '#');
 
   const PEOPLE_LINK_MARKER = '@@people@@';
 
@@ -123,9 +93,9 @@
   });
 
   function handlePrivateToggle(checked: boolean) {
-    isPrivate = checked;
+    form.isPrivate = checked;
     if (checked) {
-      selfEnrollment = false;
+      form.selfEnrollment = false;
     }
     hasUnsavedChanges = true;
   }
@@ -135,13 +105,13 @@
 
     isGeneratingLink = true;
     try {
-      const generatedSlug = generatePathSlug(name || path.name);
+      const generatedSlug = generatePathSlug(form.name || path.name);
       const pathPublicId = path.publicId ?? path.id;
       const response = await learningPathApi.update(pathPublicId, { slug: generatedSlug }, { showSuccessToast: false });
 
       if (learningPathApi.success && response) {
-        currentSlug = response.slug ?? generatedSlug;
-        snapshot.slug = currentSlug;
+        form.slug = response.slug ?? generatedSlug;
+        snapshot.slug = form.slug;
         snackbar.success('learningPath.snackbar.link_generated');
       } else if (learningPathApi.errors.slug) {
         snackbar.error(learningPathApi.errors.slug);
@@ -159,43 +129,29 @@
   }
 
   function handleResetCover() {
-    coverImage = '';
+    form.coverImage = '';
     hasUnsavedChanges = true;
   }
 
   export async function handleSave() {
     errors = {};
 
-    if (!name.trim()) {
+    if (!form.name.trim()) {
       errors.name = $t('learningPath.settings.general.name_required');
       return;
     }
 
-    if (!description.trim()) {
+    if (!form.description.trim()) {
       errors.description = $t('learningPath.settings.general.description_required');
       return;
     }
 
-    const pathPublicId = path.publicId ?? path.id;
-    let targetSlug = currentSlug;
-
-    if (isPublished && !targetSlug) {
-      targetSlug = generatePathSlug(name.trim());
-      currentSlug = targetSlug;
+    if (form.isPublished && !form.slug) {
+      form.slug = generatePathSlug(form.name.trim());
     }
 
-    const payload: UpdateLearningPathInput = {
-      name: name.trim(),
-      description: description.trim(),
-      coverImage: coverImage ? coverImage.trim() : null,
-      welcomeEmailMessage: welcomeEmailMessage?.trim() ? welcomeEmailMessage : null,
-      slug: targetSlug ? targetSlug.trim() : undefined,
-      selfEnrollment,
-      sequentialUnlock,
-      isPublished,
-      isPrivate
-    };
-
+    const pathPublicId = path.publicId ?? path.id;
+    const payload = buildPathSettingsPayload(form, snapshot);
     const updated = await learningPathApi.update(pathPublicId, payload, { showSuccessToast: false });
     if (!updated) {
       if (learningPathApi.errors.slug) {
@@ -207,31 +163,14 @@
 
     snackbar.success('learningPath.snackbar.settings_saved');
 
-    snapshot = {
-      name: updated.name,
-      description: updated.description,
-      coverImage: updated.coverImage ?? '',
-      welcomeEmailMessage: updated.welcomeEmailMessage ?? '',
-      slug: updated.slug ?? targetSlug,
-      selfEnrollment: updated.selfEnrollment,
-      sequentialUnlock: updated.sequentialUnlock,
-      isPublished: updated.isPublished,
-      isPrivate: updated.isPrivate
-    };
-
+    const savedFields = toPathSettingsFields(updated);
+    Object.assign(form, savedFields);
+    Object.assign(snapshot, savedFields);
     hasUnsavedChanges = false;
   }
 
   export function handleDiscard() {
-    name = snapshot.name;
-    description = snapshot.description;
-    coverImage = snapshot.coverImage;
-    welcomeEmailMessage = snapshot.welcomeEmailMessage;
-    currentSlug = snapshot.slug;
-    selfEnrollment = snapshot.selfEnrollment;
-    sequentialUnlock = snapshot.sequentialUnlock;
-    isPublished = snapshot.isPublished;
-    isPrivate = snapshot.isPrivate;
+    Object.assign(form, snapshot);
     errors = {};
     hasUnsavedChanges = false;
   }
@@ -278,7 +217,7 @@
         </div>
         {#if $handleOpenWidget.open}
           <UploadWidget
-            bind:imageURL={coverImage}
+            bind:imageURL={form.coverImage}
             onchange={() => {
               hasUnsavedChanges = true;
             }}
@@ -289,7 +228,7 @@
         <div class="relative w-fit">
           <img
             alt={$t('learningPath.settings.cover_image.alt')}
-            src={coverImage || DEFAULT_LEARNING_PATH_BANNER_IMAGE}
+            src={form.coverImage || DEFAULT_LEARNING_PATH_BANNER_IMAGE}
             class="relative mt-2 h-[200px] w-[280px] rounded-md border object-cover md:mt-0"
           />
         </div>
@@ -308,7 +247,7 @@
           placeholder={$t('learningPath.settings.general.name_placeholder')}
           className="w-full"
           isRequired
-          bind:value={name}
+          bind:value={form.name}
           errorMessage={errors.name}
           testId="path-settings-title"
           onInput={() => {
@@ -323,7 +262,7 @@
           placeholder={$t('learningPath.settings.general.description_placeholder')}
           className="w-full"
           isRequired
-          bind:value={description}
+          bind:value={form.description}
           errorMessage={errors.description}
           onchange={() => {
             hasUnsavedChanges = true;
@@ -355,7 +294,7 @@
         </Field.Label>
 
         <div class="flex items-center justify-between rounded-md border p-1">
-          {#if currentSlug}
+          {#if form.slug}
             <p class="text-sm">{pathLink}</p>
             <IconButton
               onclick={() => {
@@ -384,12 +323,12 @@
     <Field.Description>{$t('learningPath.settings.welcome_email.desc')}</Field.Description>
     <div class="w-full max-w-md">
       <TextEditor
-        content={welcomeEmailMessage}
+        content={form.welcomeEmailMessage}
         placeholder={$t('learningPath.settings.welcome_email.placeholder')}
         class="w-full"
         editorClass="h-auto! max-h-[200px] min-h-[120px]"
         onChange={(text) => {
-          welcomeEmailMessage = text;
+          form.welcomeEmailMessage = text;
           hasUnsavedChanges = true;
         }}
       />
@@ -403,9 +342,9 @@
     <Field.Description>{$t('learningPath.settings.progression.desc')}</Field.Description>
     <Field.Field>
       <RadioGroup.Root
-        value={sequentialUnlock ? 'sequential' : 'free'}
+        value={form.sequentialUnlock ? 'sequential' : 'free'}
         onValueChange={(val) => {
-          sequentialUnlock = val === 'sequential';
+          form.sequentialUnlock = val === 'sequential';
           hasUnsavedChanges = true;
         }}
       >
@@ -437,20 +376,20 @@
     <Field.Field orientation="horizontal">
       <Switch
         id="self-enrollment-switch"
-        checked={selfEnrollment}
-        disabled={isPrivate}
+        checked={form.selfEnrollment}
+        disabled={form.isPrivate}
         onCheckedChange={(checked) => {
-          selfEnrollment = checked;
+          form.selfEnrollment = checked;
           hasUnsavedChanges = true;
         }}
       />
       <Label for="self-enrollment-switch">
-        {selfEnrollment
+        {form.selfEnrollment
           ? $t('learningPath.settings.self_enrollment.enabled')
           : $t('learningPath.settings.self_enrollment.disabled')}
       </Label>
     </Field.Field>
-    {#if isPrivate}
+    {#if form.isPrivate}
       <Field.Description>{$t('learningPath.settings.self_enrollment.private_blocked')}</Field.Description>
     {/if}
   </Field.Set>
@@ -466,7 +405,7 @@
       <Switch
         id="path-private-switch"
         data-testid="path-settings-private"
-        checked={isPrivate}
+        checked={form.isPrivate}
         onCheckedChange={handlePrivateToggle}
       />
     </Field.Field>
@@ -482,14 +421,14 @@
         <Switch
           id="publish-path-switch"
           data-testid="path-settings-publish"
-          checked={isPublished}
+          checked={form.isPublished}
           onCheckedChange={(checked) => {
-            isPublished = checked;
+            form.isPublished = checked;
             hasUnsavedChanges = true;
           }}
         />
         <Label for="publish-path-switch">
-          {isPublished
+          {form.isPublished
             ? $t('learningPath.settings.publishing.published')
             : $t('learningPath.settings.publishing.unpublished')}
         </Label>
