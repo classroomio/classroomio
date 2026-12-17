@@ -56,7 +56,7 @@
   import { getResolvedUploadLimits } from '$lib/utils/config/upload-limits-context';
   import type { TExerciseSubmissionCreate } from '@cio/utils/validation/exercise';
   import { QuestionTimer } from '$features/course/utils/question-timer';
-  import { isQuestionTimingEnabled } from '$features/course/utils/question-time-utils';
+  import { hasNewerForeignCheckpoint, isQuestionTimingEnabled } from '$features/course/utils/question-time-utils';
 
   interface Props {
     preview?: boolean;
@@ -84,6 +84,11 @@
   let isFeedbackTruncated = $state(false);
   let isFeedbackSheetOpen = $state(false);
   const questionTimer = new QuestionTimer();
+  const checkpointOwnerId =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random()}`;
+  let lastWrittenCheckpointSavedAt = 0;
 
   $effect(() => {
     void $questionnaireMetaData.comment;
@@ -186,6 +191,20 @@
     const submitResult = await exerciseApi.submit(courseApi.course.id, exerciseId, answersForApi);
 
     if (exerciseApi.success && submitResult?.data) {
+      const savedCheckpoint = readSavedCheckpoint();
+      const hasNewerForeignDraft =
+        savedCheckpoint !== null &&
+        hasNewerForeignCheckpoint(
+          {
+            savedAt: savedCheckpoint.questionTimeCheckpointSavedAt,
+            ownerId: savedCheckpoint.questionTimeCheckpointOwnerId
+          },
+          checkpointOwnerId,
+          lastWrittenCheckpointSavedAt
+        );
+      if (!hasNewerForeignDraft) {
+        localStorage.removeItem(`autosave-exercise-${exerciseId}`);
+      }
       questionTimer.reset();
       skipHydrateFromSubmissions = false;
       const sub = submitResult.data as unknown as SubmissionListItem & { gradingState?: string };
@@ -348,7 +367,15 @@
     if (stringifiedQuestionnaireMetaData) {
       const autoSavedData = JSON.parse(stringifiedQuestionnaireMetaData);
       if (autoSavedData) {
-        const { questionTimeMs, ...savedMetaData } = autoSavedData;
+        const {
+          questionTimeMs,
+          questionTimeCheckpointSavedAt,
+          questionTimeCheckpointOwnerId: _savedCheckpointOwnerId,
+          ...savedMetaData
+        } = autoSavedData;
+        if (typeof questionTimeCheckpointSavedAt === 'number' && Number.isFinite(questionTimeCheckpointSavedAt)) {
+          lastWrittenCheckpointSavedAt = questionTimeCheckpointSavedAt;
+        }
         questionTimer.restore(questionTimeMs);
         questionnaireMetaData.update((metaData) => ({ ...savedMetaData, exerciseId: metaData.exerciseId }));
       }
@@ -712,15 +739,53 @@
   });
 
   function writeAutosaveCheckpoint() {
+    const existingCheckpoint = readSavedCheckpoint();
+    if (
+      existingCheckpoint &&
+      hasNewerForeignCheckpoint(
+        {
+          savedAt: existingCheckpoint.questionTimeCheckpointSavedAt,
+          ownerId: existingCheckpoint.questionTimeCheckpointOwnerId
+        },
+        checkpointOwnerId,
+        lastWrittenCheckpointSavedAt
+      )
+    ) {
+      return;
+    }
+
     const questionnaireState = get(questionnaireMetaData);
+    const savedAt = Date.now();
     localStorage.setItem(
       `autosave-exercise-${exerciseId}`,
-      JSON.stringify({ ...questionnaireState, questionTimeMs: questionTimer.snapshot() })
+      JSON.stringify({
+        ...questionnaireState,
+        questionTimeMs: questionTimer.snapshot(),
+        questionTimeCheckpointSavedAt: savedAt,
+        questionTimeCheckpointOwnerId: checkpointOwnerId
+      })
     );
+    lastWrittenCheckpointSavedAt = savedAt;
+  }
+
+  function readSavedCheckpoint(): {
+    questionTimeCheckpointSavedAt?: unknown;
+    questionTimeCheckpointOwnerId?: unknown;
+  } | null {
+    const savedCheckpoint = localStorage.getItem(`autosave-exercise-${exerciseId}`);
+    if (!savedCheckpoint) return null;
+
+    try {
+      const parsedCheckpoint: unknown = JSON.parse(savedCheckpoint);
+
+      return parsedCheckpoint && typeof parsedCheckpoint === 'object' ? parsedCheckpoint : null;
+    } catch {
+      return null;
+    }
   }
 
   function checkpointQuestionTimer() {
-    if (preview || !exerciseId || !timedQuestionKey) return;
+    if (preview || !exerciseId || isSubmitting || !timedQuestionKey) return;
 
     writeAutosaveCheckpoint();
   }

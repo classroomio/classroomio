@@ -191,6 +191,10 @@ function lessonCtes(): SQL {
  * `member_exercise_result` CTE.
  */
 function overdueCte(context: AnalyticsCompileContext): SQL {
+  const selectedCohortGoalFilter = context.pushdown.cohortIds?.length
+    ? sql`AND goal.cohort_id IN (${uuidList(context.pushdown.cohortIds)})`
+    : sql``;
+
   return sql`
     overdue_item AS (
       SELECT
@@ -217,6 +221,7 @@ function overdueCte(context: AnalyticsCompileContext): SQL {
       WHERE cga.due_date < now()
         AND cga.status NOT IN ('completed', 'waived')
         AND cardinality(goal_courses.course_ids) > 0
+        ${selectedCohortGoalFilter}
 
       UNION ALL
 

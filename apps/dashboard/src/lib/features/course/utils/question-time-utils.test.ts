@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   bestGradedAttempts,
+  hasNewerForeignCheckpoint,
   isQuestionTimingEnabled,
   median,
   medianQuestionTimes,
@@ -42,6 +43,24 @@ describe('isQuestionTimingEnabled', () => {
 
   it('does not time sections that show every question at once', () => {
     expect(isQuestionTimingEnabled(true, 'all_questions')).toBe(false);
+  });
+});
+
+describe('hasNewerForeignCheckpoint', () => {
+  it('flags a checkpoint another instance saved after this one last wrote', () => {
+    expect(hasNewerForeignCheckpoint({ savedAt: 200, ownerId: 'other-tab' }, 'this-tab', 100)).toBe(true);
+  });
+
+  it('allows writing over our own checkpoint and over an older foreign one', () => {
+    expect(hasNewerForeignCheckpoint({ savedAt: 200, ownerId: 'this-tab' }, 'this-tab', 100)).toBe(false);
+    expect(hasNewerForeignCheckpoint({ savedAt: 50, ownerId: 'other-tab' }, 'this-tab', 100)).toBe(false);
+    expect(hasNewerForeignCheckpoint({ savedAt: 100, ownerId: 'other-tab' }, 'this-tab', 100)).toBe(false);
+  });
+
+  it('allows writing when the saved checkpoint has no owner or timestamp', () => {
+    expect(hasNewerForeignCheckpoint({ savedAt: undefined, ownerId: undefined }, 'this-tab', 0)).toBe(false);
+    expect(hasNewerForeignCheckpoint({ savedAt: Number.NaN, ownerId: 'other-tab' }, 'this-tab', 0)).toBe(false);
+    expect(hasNewerForeignCheckpoint({ savedAt: 200, ownerId: 42 }, 'this-tab', 0)).toBe(false);
   });
 });
 

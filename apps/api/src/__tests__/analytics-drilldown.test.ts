@@ -293,7 +293,8 @@ describe('widgetDrilldown', () => {
       const compiled = compileDrilldown(drill('cohort_health', 'at_risk', rows), 'org');
 
       expect(compiled.params).toContain(COHORT_A);
-      expect(compiled.sql).toContain('bridge.cohort_id IN');
+      expect(compiled.sql).not.toContain('bridge.cohort_id IN');
+      expect(compiled.sql).toContain('cohort_member');
     });
 
     it.each(['kpi_overdue', 'kpi_completed', 'overdue'])('compiles the %s drill-down', (widgetId) => {

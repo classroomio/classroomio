@@ -89,7 +89,7 @@ const ZPublicApiHtmlPage = z.object({
     .string()
     .min(1)
     .describe(
-      'A complete self-contained HTML document of up to 2 MB. It runs sandboxed; scripts load only inline or from ClassroomIO, and stylesheets only inline or from Google Fonts.'
+      'A self-contained HTML document of up to 2 MB, sandboxed; scripts only inline or from ClassroomIO, stylesheets only inline or from Google Fonts.'
     ),
   width: z
     .number()
@@ -109,7 +109,7 @@ const ZPublicApiHtmlPage = z.object({
     .boolean()
     .optional()
     .describe(
-      'When true, students can use the page right away instead of selecting Interact first. Off when unset on a new block; an update without it keeps the current value.'
+      'When true, students use the page right away instead of selecting Interact first. Off when unset on new blocks; updates without it keep the current value.'
     )
 });
 export type TPublicApiHtmlPage = z.infer<typeof ZPublicApiHtmlPage>;

@@ -14,6 +14,21 @@ export type QuestionTimeSubmission = {
   answers: Array<{ questionId: number | string; timeSpentSeconds?: number | null }>;
 };
 
+/**
+ * True when a saved exercise checkpoint came from another tab or instance after the one this instance loaded or last
+ * wrote, so this instance must not overwrite it with its older draft.
+ */
+export function hasNewerForeignCheckpoint(
+  savedCheckpoint: { savedAt: unknown; ownerId: unknown },
+  ownerId: string,
+  lastWrittenSavedAt: number
+): boolean {
+  if (typeof savedCheckpoint.ownerId !== 'string' || savedCheckpoint.ownerId === ownerId) return false;
+  if (typeof savedCheckpoint.savedAt !== 'number' || !Number.isFinite(savedCheckpoint.savedAt)) return false;
+
+  return savedCheckpoint.savedAt > lastWrittenSavedAt;
+}
+
 /** Only questions shown one at a time are timed, so an exercise whose sections show all questions at once has none. */
 export function isQuestionTimingEnabled(hasSections: boolean, sectionDisplayMode: ExerciseSectionDisplayMode): boolean {
   return !(hasSections && sectionDisplayMode === 'all_questions');
