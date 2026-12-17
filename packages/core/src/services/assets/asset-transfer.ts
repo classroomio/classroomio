@@ -116,8 +116,8 @@ export async function transferUploadedAsset(
     prefixes: [
       { bucket: config.bucketVideos, prefix: `${assetId}/` },
       { bucket: config.bucketMedia, prefix: `thumbnails/${assetId}/` },
-      { bucket: config.bucketMedia, prefix: `audio/${assetId}/` },
-      { bucket: config.bucketMedia, prefix: `transcripts/${assetId}/` }
+      { bucket: config.bucketVideos, prefix: `audio/${assetId}/` },
+      { bucket: config.bucketVideos, prefix: `transcripts/${assetId}/` }
     ],
     keys: []
   };
