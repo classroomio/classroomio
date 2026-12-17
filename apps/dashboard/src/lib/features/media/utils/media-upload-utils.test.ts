@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import { MEDIA_UPLOAD_MAX_FILE_BYTES } from './constants';
 import {
+  getMediaUploadAcceptAttribute,
   getMediaUploadOverallProgress,
   pickUploadsToStart,
   resolveMediaUpload,
+  withCanonicalVideoType,
   resolveMediaUploadSizeLimits
 } from './media-upload-utils';
 import type { MediaUploadItem } from './types';
@@ -23,25 +25,51 @@ function uploadItem(overrides: Partial<MediaUploadItem>): MediaUploadItem {
 
 describe('resolveMediaUpload', () => {
   it('sorts videos and documents into their asset kind', () => {
-    expect(resolveMediaUpload(new File(['x'], 'lesson.mp4', { type: 'video/mp4' }))).toEqual({
+    expect(resolveMediaUpload(new File(['x'], 'lesson.mp4', { type: 'video/mp4' }), true)).toEqual({
       kind: 'video',
       mimeType: 'video/mp4'
     });
-    expect(resolveMediaUpload(new File(['x'], 'handbook.pdf', { type: 'application/pdf' }))).toEqual({
+    expect(resolveMediaUpload(new File(['x'], 'handbook.pdf', { type: 'application/pdf' }), true)).toEqual({
       kind: 'document',
       mimeType: 'application/pdf'
     });
   });
 
   it('resolves the type from the extension when the browser reports none', () => {
-    expect(resolveMediaUpload(new File(['x'], 'recording.mkv', { type: '' }))).toEqual({
+    expect(resolveMediaUpload(new File(['x'], 'recording.mkv', { type: '' }), true)).toEqual({
       kind: 'video',
       mimeType: 'video/x-matroska'
     });
   });
 
   it('rejects files the media library does not accept', () => {
-    expect(resolveMediaUpload(new File(['x'], 'archive.zip', { type: 'application/zip' }))).toBeNull();
+    expect(resolveMediaUpload(new File(['x'], 'archive.zip', { type: 'application/zip' }), true)).toBeNull();
+  });
+
+  it('rejects AVI when the browser encodes the video', () => {
+    expect(resolveMediaUpload(new File(['x'], 'lecture.avi', { type: 'video/x-msvideo' }), true)).toBeNull();
+  });
+
+  it('accepts AVI reported as video/avi when the server encodes the uploaded source', () => {
+    expect(resolveMediaUpload(new File(['x'], 'lecture.avi', { type: 'video/avi' }), false)).toEqual({
+      kind: 'video',
+      mimeType: 'video/x-msvideo'
+    });
+  });
+
+  it('accepts AVI when the server encodes the uploaded source', () => {
+    expect(resolveMediaUpload(new File(['x'], 'lecture.avi', { type: 'video/x-msvideo' }), false)).toEqual({
+      kind: 'video',
+      mimeType: 'video/x-msvideo'
+    });
+  });
+});
+
+describe('getMediaUploadAcceptAttribute', () => {
+  it('leaves AVI out of the picker only when the browser encodes the video', () => {
+    expect(getMediaUploadAcceptAttribute(true)).not.toContain('video/x-msvideo');
+    expect(getMediaUploadAcceptAttribute(false)).toContain('video/x-msvideo');
+    expect(getMediaUploadAcceptAttribute(true)).toContain('video/x-matroska');
   });
 });
 
@@ -129,5 +157,25 @@ describe('pickUploadsToStart', () => {
     const items = [queuedVideo(), queuedVideo(), queuedVideo(), queuedVideo(), queuedVideo()];
 
     expect(pickUploadsToStart(items, () => false)).toEqual(items);
+  });
+});
+
+describe('withCanonicalVideoType', () => {
+  it('relabels a video whose browser type the upload API does not accept', () => {
+    const file = new File(['x'], 'lecture.avi', { type: 'video/avi', lastModified: 1 });
+
+    const canonical = withCanonicalVideoType(file);
+
+    expect(canonical.type).toBe('video/x-msvideo');
+    expect(canonical.name).toBe('lecture.avi');
+    expect(canonical.size).toBe(file.size);
+  });
+
+  it('returns the same file when its type is already canonical or it is not a known video', () => {
+    const mp4 = new File(['x'], 'lecture.mp4', { type: 'video/mp4' });
+    const pdf = new File(['x'], 'notes.pdf', { type: 'application/pdf' });
+
+    expect(withCanonicalVideoType(mp4)).toBe(mp4);
+    expect(withCanonicalVideoType(pdf)).toBe(pdf);
   });
 });

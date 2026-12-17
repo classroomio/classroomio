@@ -86,7 +86,7 @@ export class MediaUploadManager {
     let remainingSlots = this.remainingSlots;
 
     for (const file of files) {
-      const resolved = resolveMediaUpload(file);
+      const resolved = resolveMediaUpload(file, encodesVideoInBrowser());
       if (!resolved) {
         rejections.push({ file, reason: 'unsupported_type' });
         continue;

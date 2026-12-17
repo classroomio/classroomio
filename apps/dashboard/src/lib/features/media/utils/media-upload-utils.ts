@@ -8,21 +8,43 @@ import {
   MEDIA_UPLOAD_MAX_CONCURRENT,
   MEDIA_UPLOAD_MAX_CONCURRENT_VIDEO_ENCODES,
   MEDIA_UPLOAD_MAX_FILE_BYTES,
-  MEDIA_UPLOAD_VIDEO_TYPES
+  MEDIA_UPLOAD_BROWSER_ENCODED_VIDEO_TYPES,
+  MEDIA_UPLOAD_SOURCE_VIDEO_TYPES
 } from './constants';
 import type { MediaUploadItem, MediaUploadKind, MediaUploadSizeLimits } from './types';
 
-export const MEDIA_UPLOAD_ACCEPT_ATTRIBUTE = getFileUploadAcceptAttribute([
-  ...MEDIA_UPLOAD_VIDEO_TYPES,
-  ...LESSON_DOCUMENT_ACCEPTED_TYPES
-]);
+/** The video types the media library accepts: those the browser encoder reads, or every type the server encodes. */
+export function getMediaUploadVideoTypes(encodesInBrowser: boolean): readonly string[] {
+  return encodesInBrowser ? MEDIA_UPLOAD_BROWSER_ENCODED_VIDEO_TYPES : MEDIA_UPLOAD_SOURCE_VIDEO_TYPES;
+}
+
+export function getMediaUploadAcceptAttribute(encodesInBrowser: boolean): string {
+  const videoTypes = getMediaUploadVideoTypes(encodesInBrowser);
+
+  return getFileUploadAcceptAttribute([...videoTypes, ...LESSON_DOCUMENT_ACCEPTED_TYPES]);
+}
+
+/**
+ * Returns `file` labelled with the canonical MIME type the video upload API accepts, or `file` unchanged when it
+ * already has it or is not a known video. Browsers report AVI as `video/avi` and some report MKV with no type.
+ */
+export function withCanonicalVideoType(file: File): File {
+  const canonicalType = resolveFileUploadMimeType(file, MEDIA_UPLOAD_SOURCE_VIDEO_TYPES);
+  if (!canonicalType || canonicalType === file.type) return file;
+
+  return new File([file], file.name, { type: canonicalType, lastModified: file.lastModified });
+}
 
 /**
  * Sorts a picked file into the kind of asset it becomes and the MIME type it uploads with.
  * Returns null when the media library does not accept the file.
  */
-export function resolveMediaUpload(file: File): { kind: MediaUploadKind; mimeType: string } | null {
-  const videoMimeType = resolveFileUploadMimeType(file, MEDIA_UPLOAD_VIDEO_TYPES);
+export function resolveMediaUpload(
+  file: File,
+  encodesInBrowser: boolean
+): { kind: MediaUploadKind; mimeType: string } | null {
+  const videoTypes = getMediaUploadVideoTypes(encodesInBrowser);
+  const videoMimeType = resolveFileUploadMimeType(file, videoTypes);
   if (videoMimeType) return { kind: 'video', mimeType: videoMimeType };
 
   const documentMimeType = resolveFileUploadMimeType(file, LESSON_DOCUMENT_ACCEPTED_TYPES);
