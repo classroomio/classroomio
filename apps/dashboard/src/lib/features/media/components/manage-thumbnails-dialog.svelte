@@ -167,7 +167,7 @@
       {@const activeAsset = asset}
       <div class="min-h-0 overflow-y-auto">
         <div class="space-y-5 p-1">
-          <div class="ui:bg-muted/40 aspect-video w-full overflow-hidden rounded-md border">
+          <div class="ui:bg-muted/40 mx-auto aspect-video w-full max-w-lg overflow-hidden rounded-md border">
             {#if isVideoLoading}
               <Skeleton class="h-full w-full" />
             {:else if activeAsset.hlsManifestKey}
