@@ -1255,7 +1255,7 @@ exports[`public API migration contract > ZPublicApiMigrationResponse keeps its p
                     "type": "string",
                   },
                   "issues": {
-                    "description": "Up to 50 problems found in a package file",
+                    "description": "Up to 50 problems found in a package file or the package converted from an export",
                     "items": {
                       "additionalProperties": false,
                       "properties": {

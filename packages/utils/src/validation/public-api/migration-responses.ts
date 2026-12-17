@@ -42,7 +42,7 @@ export const ZPublicApiMigrationFileResponse = z.object({
       issues: z
         .array(z.object({ path: z.string(), message: z.string() }))
         .optional()
-        .describe('Up to 50 problems found in a package file')
+        .describe('Up to 50 problems found in a package file or the package converted from an export')
     })
     .nullable()
 });
