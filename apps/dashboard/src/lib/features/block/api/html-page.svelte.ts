@@ -1,8 +1,15 @@
-import type { THtmlPageCreate, THtmlPageGenerate } from '@cio/utils/validation/block';
+import type { THtmlPageCreate, THtmlPageGenerate, THtmlPageRename } from '@cio/utils/validation/block';
 import { BaseApiWithErrors, classroomio } from '$lib/utils/services/api';
 import type { RequestConfig } from '$lib/utils/services/api/types';
 import { snackbar } from '$features/ui/snackbar/store';
-import type { BlockEditHost, CreateHtmlPageRequest, GenerateHtmlPageRequest, HtmlPage } from '../utils/types';
+import type {
+  BlockEditHost,
+  CreateHtmlPageRequest,
+  GenerateHtmlPageRequest,
+  GetHtmlPageRequest,
+  HtmlPage,
+  RenameHtmlPageRequest
+} from '../utils/types';
 
 const GENERATE_REQUEST: RequestConfig = { timeout: 240_000, retries: 0 };
 
@@ -54,6 +61,55 @@ export class HtmlPageApi extends BaseApiWithErrors {
       },
       onError: () => {
         snackbar.error('course.navItem.lessons.materials.blocks.html.generate_error');
+      }
+    });
+
+    return page;
+  }
+
+  /**
+   * Reads a library page with a signed URL to show it.
+   * @returns the page, or null after showing an error.
+   */
+  async get(host: BlockEditHost, assetId: string): Promise<HtmlPage | null> {
+    let page: HtmlPage | null = null;
+
+    await this.execute<GetHtmlPageRequest>({
+      requestFn: () =>
+        classroomio.course[':courseId'].lesson[':lessonId'].blocks['html-pages'][':assetId'].$get({
+          param: { courseId: host.courseId, lessonId: host.lessonId, assetId }
+        }),
+      logContext: 'reading html page',
+      onSuccess: (response) => {
+        page = response.data;
+      },
+      onError: () => {
+        snackbar.error('course.navItem.lessons.materials.blocks.html.save_error');
+      }
+    });
+
+    return page;
+  }
+
+  /**
+   * Renames a page in the library, which renames it in every block that shows it.
+   * @returns the renamed page, or null after showing an error.
+   */
+  async rename(host: BlockEditHost, assetId: string, input: THtmlPageRename): Promise<HtmlPage | null> {
+    let page: HtmlPage | null = null;
+
+    await this.execute<RenameHtmlPageRequest>({
+      requestFn: () =>
+        classroomio.course[':courseId'].lesson[':lessonId'].blocks['html-pages'][':assetId'].$put({
+          param: { courseId: host.courseId, lessonId: host.lessonId, assetId },
+          json: input
+        }),
+      logContext: 'renaming html page',
+      onSuccess: (response) => {
+        page = response.data;
+      },
+      onError: () => {
+        snackbar.error('course.navItem.lessons.materials.blocks.html.rename_error');
       }
     });
 

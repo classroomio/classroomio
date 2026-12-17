@@ -1,14 +1,24 @@
 import {
+  ZPublicApiAsset,
+  ZPublicApiAssetParam,
   ZPublicApiAssetThumbnails,
+  ZPublicApiAssetsQuery,
   ZPublicApiAssetUploadResponse,
   ZPublicApiCreateAsset,
   ZPublicApiCreateDocumentUpload,
   ZPublicApiRegenerateThumbnailsResponse,
-  ZPublicApiSelectAssetThumbnail
+  ZPublicApiSelectAssetThumbnail,
+  ZPublicApiUpdateAsset
 } from '@cio/utils/validation/public-api';
-import * as z from 'zod';
 
-import { createPublicApiAssetUploadService, createPublicApiDocumentUploadService } from '@api/services/v1/media/assets';
+import {
+  createPublicApiAssetUploadService,
+  createPublicApiDocumentUploadService,
+  deletePublicApiAssetService,
+  getPublicApiAssetService,
+  listPublicApiAssetsService,
+  updatePublicApiAssetService
+} from '@api/services/v1/media/assets';
 import {
   getPublicApiAssetThumbnailsService,
   regeneratePublicApiAssetThumbnailsService,
@@ -18,15 +28,39 @@ import {
 import { Hono } from '@api/utils/hono';
 import { handlePublicApiError } from '@api/utils/errors';
 import { describeRoute, validator } from 'hono-openapi';
-import { MEDIA_WRITE_RULE } from './docs';
-import { errorResponses, itemResponse, jsonResponse } from '@api/utils/openapi/responses';
+import { MEDIA_ADMIN_RULE, MEDIA_TEAM_RULE, MEDIA_WRITE_RULE } from './docs';
+import { errorResponses, itemResponse, jsonResponse, paginatedResponse } from '@api/utils/openapi/responses';
 
 const AssetUploadResponse = itemResponse(ZPublicApiAssetUploadResponse);
 const AssetThumbnailsResponse = itemResponse(ZPublicApiAssetThumbnails);
 const RegenerateThumbnailsResponse = itemResponse(ZPublicApiRegenerateThumbnailsResponse);
-const ZAssetIdParam = z.object({ assetId: z.string().uuid() });
+const AssetResponse = itemResponse(ZPublicApiAsset);
+const ASSET_NOT_FOUND = { description: 'No asset with this id in the organization' };
 
 export const v1AssetsRouter = new Hono()
+  .get(
+    '/',
+    describeRoute({
+      description: `Search the media library, newest first, by kind, status, title or description; ${MEDIA_TEAM_RULE}.`,
+      tags: ['Public API Assets'],
+      responses: {
+        200: jsonResponse('Assets returned', paginatedResponse(ZPublicApiAsset)),
+        400: errorResponses.badRequest,
+        401: errorResponses.unauthorized,
+        403: { description: 'Missing the media:write scope, or the key creator is not an org admin or tutor' }
+      }
+    }),
+    validator('query', ZPublicApiAssetsQuery),
+    async (c) => {
+      try {
+        const result = await listPublicApiAssetsService(c.get('orgId')!, c.get('actorId'), c.req.valid('query'));
+
+        return c.json({ success: true, data: result.items, pagination: result.pagination });
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to list assets');
+      }
+    }
+  )
   .post(
     '/',
     describeRoute({
@@ -100,7 +134,7 @@ export const v1AssetsRouter = new Hono()
         404: { description: 'No video with this id in the organization' }
       }
     }),
-    validator('param', ZAssetIdParam),
+    validator('param', ZPublicApiAssetParam),
     async (c) => {
       try {
         const result = await getPublicApiAssetThumbnailsService(c.get('orgId')!, c.req.valid('param').assetId);
@@ -128,7 +162,7 @@ export const v1AssetsRouter = new Hono()
         409: { description: 'A media job is already running for this video' }
       }
     }),
-    validator('param', ZAssetIdParam),
+    validator('param', ZPublicApiAssetParam),
     async (c) => {
       try {
         const result = await regeneratePublicApiAssetThumbnailsService(
@@ -156,7 +190,7 @@ export const v1AssetsRouter = new Hono()
         404: { description: 'No video with this id in the organization' }
       }
     }),
-    validator('param', ZAssetIdParam),
+    validator('param', ZPublicApiAssetParam),
     validator('json', ZPublicApiSelectAssetThumbnail),
     async (c) => {
       try {
@@ -169,6 +203,83 @@ export const v1AssetsRouter = new Hono()
         return c.json({ success: true, data: result });
       } catch (error) {
         return handlePublicApiError(c, error, 'Failed to set the video thumbnail');
+      }
+    }
+  )
+  .get(
+    '/:assetId',
+    describeRoute({
+      description: `Get one asset from the media library; ${MEDIA_TEAM_RULE}.`,
+      tags: ['Public API Assets'],
+      responses: {
+        200: jsonResponse('The asset', AssetResponse),
+        401: errorResponses.unauthorized,
+        403: { description: 'Missing the media:write scope, or the key creator is not an org admin or tutor' },
+        404: ASSET_NOT_FOUND
+      }
+    }),
+    validator('param', ZPublicApiAssetParam),
+    async (c) => {
+      try {
+        const result = await getPublicApiAssetService(c.get('orgId')!, c.get('actorId'), c.req.valid('param'));
+
+        return c.json({ success: true, data: result });
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to get the asset');
+      }
+    }
+  )
+  .patch(
+    '/:assetId',
+    describeRoute({
+      description: `Rename an asset, change its description or archive it; ${MEDIA_TEAM_RULE}.`,
+      tags: ['Public API Assets'],
+      responses: {
+        200: jsonResponse('The updated asset', AssetResponse),
+        400: errorResponses.badRequest,
+        401: errorResponses.unauthorized,
+        403: { description: 'Missing the media:write scope, or the key creator is not an org admin or tutor' },
+        404: ASSET_NOT_FOUND
+      }
+    }),
+    validator('param', ZPublicApiAssetParam),
+    validator('json', ZPublicApiUpdateAsset),
+    async (c) => {
+      try {
+        const result = await updatePublicApiAssetService(
+          c.get('orgId')!,
+          c.get('actorId'),
+          c.req.valid('param'),
+          c.req.valid('json')
+        );
+
+        return c.json({ success: true, data: result });
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to update the asset');
+      }
+    }
+  )
+  .delete(
+    '/:assetId',
+    describeRoute({
+      description: `Delete an asset that no lesson, exercise or activity still uses; ${MEDIA_ADMIN_RULE}.`,
+      tags: ['Public API Assets'],
+      responses: {
+        200: jsonResponse('The deleted asset', AssetResponse),
+        401: errorResponses.unauthorized,
+        403: { description: 'Missing the media:write scope, or the key creator is not an org admin' },
+        404: ASSET_NOT_FOUND,
+        409: { description: 'The asset is still in use (ASSET_IN_USE)' }
+      }
+    }),
+    validator('param', ZPublicApiAssetParam),
+    async (c) => {
+      try {
+        const result = await deletePublicApiAssetService(c.get('orgId')!, c.get('actorId'), c.req.valid('param'));
+
+        return c.json({ success: true, data: result });
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to delete the asset');
       }
     }
   );

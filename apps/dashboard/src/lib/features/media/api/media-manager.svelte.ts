@@ -54,7 +54,7 @@ import {
   mapAssetToLessonVideo
 } from '../utils/media-manager-utils';
 
-import type { AttachAssetRequest } from '../utils/types';
+import type { AttachAssetRequest, RegenerateThumbnailsResult } from '../utils/types';
 import type { DetachAssetRequest } from '../utils/types';
 import { mapZodErrorsToTranslations } from '$lib/utils/validation';
 import { orgNavCountsApi } from '$features/ui/sidebar/org-sidebar/org-nav-counts.svelte';
@@ -89,7 +89,7 @@ export class MediaApi extends BaseApiWithErrors {
     const parsed = ZAssetListQuery.partial().safeParse(query);
     if (!parsed.success) {
       this.errors = mapZodErrorsToTranslations(parsed.error);
-      return;
+      return false;
     }
 
     const { page, limit, kind, status, search, includeExternal } = parsed.data;
@@ -110,6 +110,8 @@ export class MediaApi extends BaseApiWithErrors {
       requestSignal = requestController.signal;
     }
 
+    let succeeded = false;
+
     await this.execute<ListAssetsRequest>({
       requestFn: () => classroomio.organization.assets.$get({ query: rpcQuery }, { init: { signal: requestSignal } }),
       logContext: 'listing organization assets',
@@ -124,11 +126,14 @@ export class MediaApi extends BaseApiWithErrors {
         }
 
         this.pagination = response.pagination;
+        succeeded = true;
       },
       onError: () => {
         snackbar.error('snackbar.media_manager.list_failed');
       }
     });
+
+    return succeeded;
   }
 
   async getStorageSummary(query: Partial<TAssetStorageQuery> = {}) {
@@ -640,9 +645,9 @@ export class MediaApi extends BaseApiWithErrors {
     return updated;
   }
 
-  /** Enqueue a fresh generate-thumbnail job and return the media_job id. */
-  async regenerateThumbnails(assetId: string): Promise<string | null> {
-    let jobId: string | null = null;
+  /** Enqueue a fresh generate-thumbnail job. A conflict means a media job is already running for the asset. */
+  async regenerateThumbnails(assetId: string): Promise<RegenerateThumbnailsResult> {
+    let result: RegenerateThumbnailsResult = null;
     await this.execute<RegenerateAssetThumbnailRequest>({
       requestFn: () =>
         classroomio.jobs.media.asset[':assetId']['regenerate-thumbnail'].$post({
@@ -650,15 +655,21 @@ export class MediaApi extends BaseApiWithErrors {
         }),
       logContext: 'regenerating asset thumbnail',
       onSuccess: (response) => {
-        jobId = response.data.id;
+        result = { jobId: response.data.id };
         snackbar.success('snackbar.media_manager.thumbnail_regen_started');
       },
-      onError: () => {
+      onError: (error) => {
+        if (hasErrorCode(error, ErrorCodes.CONFLICT)) {
+          result = { conflict: true };
+          snackbar.info('snackbar.media_manager.thumbnail_regen_already_running');
+          return;
+        }
+
         snackbar.error('snackbar.media_manager.thumbnail_regen_failed');
       }
     });
 
-    return jobId;
+    return result;
   }
 
   async refreshAsset(assetId: string): Promise<OrganizationAsset | null> {

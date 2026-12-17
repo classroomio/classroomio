@@ -101,10 +101,44 @@ export async function createAsset(values: TNewAsset, dbClient: DbOrTxClient = db
   }
 }
 
-export async function createOrGetAssetByStorageKey(values: TNewAsset, dbClient: DbOrTxClient = db): Promise<TAsset> {
+/**
+ * Inserts the asset, or returns the row already holding its storage key.
+ * With `updateOnConflict: false` an existing row is returned untouched, whatever its kind.
+ */
+export async function createOrGetAssetByStorageKey(
+  values: TNewAsset,
+  dbClient: DbOrTxClient = db,
+  options: { updateOnConflict?: boolean } = {}
+): Promise<TAsset> {
   try {
     if (!values.storageKey) {
       return createAsset(values, dbClient);
+    }
+
+    if (options.updateOnConflict === false) {
+      const [inserted] = await dbClient
+        .insert(schema.asset)
+        .values(values)
+        .onConflictDoNothing({
+          target: [schema.asset.organizationId, schema.asset.provider, schema.asset.storageKey]
+        })
+        .returning();
+      if (inserted) return inserted;
+
+      const [existing] = await dbClient
+        .select()
+        .from(schema.asset)
+        .where(
+          and(
+            eq(schema.asset.organizationId, values.organizationId),
+            eq(schema.asset.provider, values.provider ?? 'upload'),
+            eq(schema.asset.storageKey, values.storageKey)
+          )
+        )
+        .limit(1);
+      if (!existing) throw new Error('Failed to create or get asset');
+
+      return existing;
     }
 
     const [createdOrUpdated] = await dbClient
@@ -951,6 +985,30 @@ export async function deleteAsset(assetId: string, orgId: string, dbClient: DbOr
   } catch (error) {
     console.error('deleteAsset error:', error);
     throw new Error(`Failed to delete asset: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/**
+ * Takes the row lock a delete needs. A usage insert references the asset and waits behind this lock, so a usage
+ * check made after it cannot miss a lesson that is committing the asset at the same moment.
+ * @returns false when the asset does not exist in the organization.
+ */
+export async function lockAssetForDelete(
+  assetId: string,
+  orgId: string,
+  dbClient: DbOrTxClient = db
+): Promise<boolean> {
+  try {
+    const [row] = await dbClient
+      .select({ id: schema.asset.id })
+      .from(schema.asset)
+      .where(and(eq(schema.asset.id, assetId), eq(schema.asset.organizationId, orgId)))
+      .for('update');
+
+    return Boolean(row);
+  } catch (error) {
+    console.error('lockAssetForDelete error:', error);
+    throw new Error(`Failed to lock asset: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 

@@ -1667,7 +1667,8 @@
         "image": "画像",
         "audio": "オーディオ",
         "other": "その他",
-        "scorm": "SCORMパッケージ"
+        "scorm": "SCORMパッケージ",
+        "html": "HTML"
       },
       "status_options": {
         "all": "すべてのステータス",
@@ -1681,7 +1682,8 @@
       "image": "画像",
       "audio": "オーディオ",
       "other": "その他",
-      "scorm": "SCORMパッケージ"
+      "scorm": "SCORMパッケージ",
+      "html": "HTML"
     },
     "provider": {
       "upload": "アップロード",
@@ -1750,19 +1752,25 @@
     },
     "thumbnails": {
       "manage_title": "サムネイルの管理",
-      "manage_description": "ビデオをプレビューし、自動生成されたフレームの 1 つを選択するか、独自のフレームをアップロードします。",
+      "manage_description": "動画をプレビューし、独自のサムネイルをアップロードするか、動画のフレームを選択してください。",
       "preview_unavailable": "プレビューは利用できません",
-      "generated": "生成されたサムネイル",
       "slot_start": "スタート",
       "slot_middle": "ミドル",
       "slot_end": "終了",
       "none_generated_warning": "サムネイルはまだ生成されていません。カスタム イメージを再生成するかアップロードしてみてください。",
       "none_generated_upload_only": "サムネイルはアップロードした動画に対してのみ生成されます。代わりにカスタム画像をアップロードしてください。",
-      "upload_custom": "カスタムサムネイルをアップロードする",
-      "custom_selected_hint": "選択を保存すると、カスタム アップロードも保存されます。",
       "custom_preview_alt": "カスタムサムネイルプレビュー",
       "regenerate": "再生成",
-      "save_selection": "サムネイルの保存"
+      "generating_title": "サムネイルを生成中",
+      "job_failed": "サムネイルの生成に失敗しました。もう一度生成してください。",
+      "save_selection": "サムネイルの保存",
+      "thumbnail_heading": "サムネイル",
+      "upload_file": "ファイルをアップロード",
+      "select_from_video": "動画から選択",
+      "change": "変更",
+      "remove": "削除",
+      "frame_title": "動画からフレームを選択",
+      "frame_done": "完了"
     },
     "usage": {
       "title": "使用場所",
@@ -3518,7 +3526,10 @@
                 "zoom_out": "ズームアウト",
                 "previous": "前の画像",
                 "next": "次の画像"
-              }
+              },
+              "library_tab": "ライブラリ",
+              "library_empty": "ライブラリにまだ画像がありません。",
+              "library_search": "画像を検索"
             },
             "html": {
               "dialog_title": "HTMLの追加",
@@ -3590,7 +3601,12 @@
                   "label": "ゲーム",
                   "prompt": "学習者がこのレッスンのトピックを練習するのに役立つ、洗練されたプレイ可能なゲームを作成します。明確な指示、直感的なコントロール、完全なゲーム ループ、スコア、再開方法が含まれます。"
                 }
-              }
+              },
+              "library_tab": "ライブラリ",
+              "library_empty": "ライブラリにまだ HTML ページがありません。",
+              "library_search": "HTML ページを検索",
+              "rename": "HTML ページの名前を変更",
+              "rename_error": "HTML ページの名前を変更できませんでした。"
             },
             "document": {
               "view_file": "ファイルを表示する",
@@ -6594,6 +6610,7 @@
       "thumbnail_update_failed": "サムネイルの更新に失敗しました",
       "thumbnail_regen_started": "サムネイルを再生成中…",
       "thumbnail_regen_failed": "サムネイルの再生成に失敗しました",
+      "thumbnail_regen_already_running": "この動画のサムネイルはすでに生成中です",
       "transcription_started": "文字起こしを開始しました",
       "transcription_start_failed": "文字起こしを開始できませんでした",
       "transcription_already_running": "このビデオの文字起こしジョブはすでに進行中です",

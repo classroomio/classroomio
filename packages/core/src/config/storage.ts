@@ -98,6 +98,18 @@ export function getStorageConfig(): StorageConfig {
 /** S3 client for API operations (upload, get, delete). Uses internal endpoint. */
 let s3ClientInstance: S3Client | null = null;
 
+/**
+ * The bucket that holds the raw uploaded file of an asset of this kind.
+ */
+export function getAssetRawFileBucket(kind: string): string {
+  const config = getStorageConfig();
+
+  if (kind === 'document' || kind === 'html') return config.bucketDocuments;
+  if (kind === 'image') return config.bucketMedia;
+
+  return config.bucketVideos;
+}
+
 export function getS3Client(): S3Client {
   if (!s3ClientInstance) {
     const config = getStorageConfig();
