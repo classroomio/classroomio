@@ -67,6 +67,11 @@ interface SlotCapture {
   meanLuma: number;
 }
 
+interface SlotFrame {
+  slot: Slot;
+  capture: SlotCapture;
+}
+
 async function probeDurationSeconds(storageKey: string): Promise<number> {
   try {
     const url = await presignObjectUrl(videosBucket(), storageKey);
@@ -182,7 +187,8 @@ async function captureSlot(timeline: SourceTimeline, slot: Slot, workDir: string
         return { buffer, meanLuma };
       }
 
-      lastBlackFrame = { buffer: await readFile(framePath), meanLuma };
+      const buffer = await readFile(framePath);
+      lastBlackFrame = { buffer, meanLuma };
       log.warn('generate-thumbnail-black-frame', { slot, atSeconds: seconds, luma: meanLuma });
     } catch (error) {
       log.warn('generate-thumbnail-slot-attempt-failed', { slot, atSeconds: seconds, error: errorMessage(error) });
@@ -192,7 +198,8 @@ async function captureSlot(timeline: SourceTimeline, slot: Slot, workDir: string
   return lastBlackFrame;
 }
 
-async function uploadCandidate(assetId: string, slot: Slot, capture: SlotCapture): Promise<CandidateUpload> {
+async function uploadCandidate(assetId: string, slotFrame: SlotFrame): Promise<CandidateUpload> {
+  const { slot, capture } = slotFrame;
   const key = `thumbnails/${assetId}/${slot}-${Date.now()}.jpg`;
   await uploadBufferToBucket(mediaBucket(), key, capture.buffer, 'image/jpeg', 'public, max-age=31536000');
 
@@ -202,33 +209,23 @@ async function uploadCandidate(assetId: string, slot: Slot, capture: SlotCapture
   return { slot, url, meanLuma: capture.meanLuma, isBlack: capture.meanLuma < BLACK_LUMA_THRESHOLD };
 }
 
-async function captureAndUploadSlot(
-  timeline: SourceTimeline,
-  slot: Slot,
-  workDir: string,
-  assetId: string
-): Promise<CandidateUpload | null> {
-  const capture = await captureSlot(timeline, slot, workDir);
-  if (!capture) return null;
-
-  return uploadCandidate(assetId, slot, capture);
-}
-
-/** Capture and upload every slot in parallel, returning the uploads in SLOT_ORDER. */
-async function captureCandidates(
-  timeline: SourceTimeline,
-  assetId: string,
-  mediaJobId: string
-): Promise<CandidateUpload[]> {
+/**
+ * Capture every slot in parallel, returning the frames in SLOT_ORDER. Waits for every slot to finish
+ * before removing the scratch directory, then throws the first slot's error if any failed.
+ */
+async function captureFrames(timeline: SourceTimeline, mediaJobId: string): Promise<SlotFrame[]> {
   await mkdir(WORK_ROOT, { recursive: true });
   const workDir = await mkdtemp(path.join(WORK_ROOT, `${mediaJobId}-`));
 
   try {
-    const slotUploads = await Promise.all(
-      SLOT_ORDER.map((slot) => captureAndUploadSlot(timeline, slot, workDir, assetId))
-    );
+    const outcomes = await Promise.allSettled(SLOT_ORDER.map((slot) => captureSlot(timeline, slot, workDir)));
+    const frames: SlotFrame[] = [];
+    for (const [index, outcome] of outcomes.entries()) {
+      if (outcome.status === 'rejected') throw outcome.reason;
+      if (outcome.value) frames.push({ slot: SLOT_ORDER[index], capture: outcome.value });
+    }
 
-    return slotUploads.filter((upload): upload is CandidateUpload => upload !== null);
+    return frames;
   } finally {
     await rm(workDir, { recursive: true, force: true }).catch(() => undefined);
   }
@@ -269,7 +266,10 @@ export async function processGenerateThumbnail(rawData: unknown): Promise<Thumbn
       : await fileTimeline(storageKey, asset?.durationSeconds);
 
     await throwIfCancelRequested(mediaJobId);
-    const uploads = await captureCandidates(timeline, assetId, mediaJobId);
+    const frames = await captureFrames(timeline, mediaJobId);
+
+    await throwIfCancelRequested(mediaJobId);
+    const uploads = await Promise.all(frames.map((frame) => uploadCandidate(assetId, frame)));
 
     if (uploads.length === 0 && markJobCompleteOnSuccess) {
       throw new Error(`No frame could be captured from ${storageKey}`);
