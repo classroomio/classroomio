@@ -1393,6 +1393,28 @@ describe.skipIf(!hasDatabase)('analytics metrics against the database', () => {
     }
   });
 
+  it('does not count an overdue goal from an unselected cohort', async () => {
+    const goalRowsFor = async (cohortId: string) =>
+      runQuery({
+        source: 'student',
+        dimensions: ['student'],
+        scope: { orgId: orgAId, type: 'course', id: courseK1Id },
+        filters: [
+          { field: 'student', op: 'eq', value: profiles.L3 },
+          { field: 'cohort', op: 'eq', value: cohortId }
+        ],
+        measures: [{ metric: 'has_overdue_goal', agg: 'value' }]
+      });
+
+    const selectedCohortRows = await goalRowsFor(cohortC1Id);
+    expectRows(selectedCohortRows, 1);
+    expect(selectedCohortRows[0]).toMatchObject({ has_overdue_goal__value: true });
+
+    const otherCohortRows = await goalRowsFor(cohortC2Id);
+    expectRows(otherCohortRows, 1);
+    expect(otherCohortRows[0]).toMatchObject({ has_overdue_goal__value: false });
+  });
+
   it('reports lesson completion and login days per student', async () => {
     const lessons = await runQuery({
       source: 'lesson_progress',
