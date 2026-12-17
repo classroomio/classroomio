@@ -7,7 +7,12 @@ vi.mock('./media-file-transfer', () => ({
 
 import { MediaUploadManager } from './media-upload-manager.svelte';
 
-const LIMITS = { video: 1024 * 1024 * 1024, document: 5 * 1024 * 1024 };
+const LIMITS = {
+  video: 1024 * 1024 * 1024,
+  document: 5 * 1024 * 1024,
+  image: 5 * 1024 * 1024,
+  scorm: 500 * 1024 * 1024
+};
 
 function videoFile(name: string) {
   return new File(['x'], name, { type: 'video/mp4' });
@@ -88,5 +93,27 @@ describe('MediaUploadManager library changes', () => {
     resolvers[0]();
 
     await vi.waitFor(() => expect(manager.libraryChangeCount).toBe(2));
+  });
+});
+
+describe('MediaUploadManager processing', () => {
+  it('shows a SCORM package as processing until the server finishes, and keeps it in flight', async () => {
+    let finish: () => void = () => {};
+    const transfer = vi.fn(
+      (_file: File, _kind: string, options: { onProcessing: () => void }) =>
+        new Promise<void>((resolve) => {
+          options.onProcessing();
+          finish = resolve;
+        })
+    );
+    const manager = new MediaUploadManager(transfer);
+
+    manager.add([new File(['x'], 'safety.zip', { type: 'application/zip' })], LIMITS, 'scorm');
+
+    expect(manager.items[0].status).toBe('processing');
+    expect(manager.isUploading).toBe(true);
+
+    finish();
+    await vi.waitFor(() => expect(manager.items[0].status).toBe('done'));
   });
 });

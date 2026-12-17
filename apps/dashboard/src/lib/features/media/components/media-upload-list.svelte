@@ -13,6 +13,7 @@
 
   const labels: UploadFileCardLabels = $derived({
     queued: $t('media_manager.upload.status.queued'),
+    processing: $t('media_manager.upload.status.processing'),
     completed: $t('media_manager.upload.status.completed'),
     failed: $t('media_manager.upload.status.failed'),
     retry: $t('media_manager.upload.status.retry'),

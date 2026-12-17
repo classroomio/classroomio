@@ -94,5 +94,5 @@
 </div>
 
 {#if picking}
-  <AddVideoModal single picking onClose={handleClose} />
+  <AddVideoModal single onClose={handleClose} />
 {/if}

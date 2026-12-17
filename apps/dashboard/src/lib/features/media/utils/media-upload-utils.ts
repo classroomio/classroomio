@@ -6,24 +6,39 @@ import {
 } from '@cio/utils/file-upload';
 
 import {
+  MEDIA_UPLOAD_IMAGE_TYPES,
   MEDIA_UPLOAD_MAX_CONCURRENT,
+  MEDIA_UPLOAD_MAX_CONCURRENT_SCORM,
   MEDIA_UPLOAD_MAX_CONCURRENT_VIDEO_ENCODES,
   MEDIA_UPLOAD_MAX_FILE_BYTES,
+  MEDIA_UPLOAD_SCORM_ACCEPT,
+  MEDIA_UPLOAD_SCORM_MIME_TYPE,
   MEDIA_UPLOAD_VIDEO_TYPES
 } from './constants';
-import type { MediaUploadItem, MediaUploadKind, MediaUploadSizeLimits, MediaUploadSummary } from './types';
+import type {
+  MediaUploadItem,
+  MediaUploadKind,
+  MediaUploadSizeLimits,
+  MediaUploadSummary,
+  MediaUploadTypedKind
+} from './types';
 
-export const MEDIA_UPLOAD_TYPES_BY_KIND: Record<MediaUploadKind, readonly string[]> = {
+export const MEDIA_UPLOAD_TYPES_BY_KIND: Record<MediaUploadTypedKind, readonly string[]> = {
   video: MEDIA_UPLOAD_VIDEO_TYPES,
-  document: LESSON_DOCUMENT_ACCEPTED_TYPES
+  document: LESSON_DOCUMENT_ACCEPTED_TYPES,
+  image: MEDIA_UPLOAD_IMAGE_TYPES
 };
 
 export function getMediaUploadAcceptAttribute(kind: MediaUploadKind): string {
+  if (kind === 'scorm') return MEDIA_UPLOAD_SCORM_ACCEPT;
+
   return getFileUploadAcceptAttribute(MEDIA_UPLOAD_TYPES_BY_KIND[kind]);
 }
 
 /** The file extensions a kind accepts, upper-cased and without the dot, such as `['MP4', 'MOV']`. */
 export function getMediaUploadExtensions(kind: MediaUploadKind): string[] {
+  if (kind === 'scorm') return ['ZIP'];
+
   return MEDIA_UPLOAD_TYPES_BY_KIND[kind].flatMap((mimeType) => {
     const supportedType = FILE_UPLOAD_SUPPORTED_TYPES.find((entry) => entry.value === mimeType);
     const extension = supportedType?.aliases.find((alias) => alias.startsWith('.'));
@@ -61,6 +76,11 @@ export function resolveMediaUpload(file: File): { kind: MediaUploadKind; mimeTyp
   const documentMimeType = resolveFileUploadMimeType(file, LESSON_DOCUMENT_ACCEPTED_TYPES);
   if (documentMimeType) return { kind: 'document', mimeType: documentMimeType };
 
+  const imageMimeType = resolveFileUploadMimeType(file, MEDIA_UPLOAD_IMAGE_TYPES);
+  if (imageMimeType) return { kind: 'image', mimeType: imageMimeType };
+
+  if (file.name.toLowerCase().endsWith('.zip')) return { kind: 'scorm', mimeType: MEDIA_UPLOAD_SCORM_MIME_TYPE };
+
   return null;
 }
 
@@ -68,15 +88,31 @@ export function resolveMediaUpload(file: File): { kind: MediaUploadKind; mimeTyp
 export function resolveMediaUploadSizeLimits(deployment: {
   videoBytes: number;
   documentBytes: number;
+  imageBytes: number;
+  scormBytes: number;
 }): MediaUploadSizeLimits {
   return {
     video: Math.min(MEDIA_UPLOAD_MAX_FILE_BYTES, deployment.videoBytes),
-    document: Math.min(MEDIA_UPLOAD_MAX_FILE_BYTES, deployment.documentBytes)
+    document: Math.min(MEDIA_UPLOAD_MAX_FILE_BYTES, deployment.documentBytes),
+    image: Math.min(MEDIA_UPLOAD_MAX_FILE_BYTES, deployment.imageBytes),
+    scorm: Math.min(MEDIA_UPLOAD_MAX_FILE_BYTES, deployment.scormBytes)
   };
 }
 
+/** A file holding an upload slot: its bytes are being sent, or the server is still preparing it. */
+export function isMediaUploadActive(item: MediaUploadItem): boolean {
+  return item.status === 'uploading' || item.status === 'processing';
+}
+
 export function isMediaUploadInFlight(item: MediaUploadItem): boolean {
-  return item.status === 'queued' || item.status === 'uploading';
+  return item.status === 'queued' || isMediaUploadActive(item);
+}
+
+/** How much of the storage limit is used, from 0 to 100. */
+export function getStorageUsagePercent(usedBytes: number, limitBytes: number): number {
+  if (limitBytes <= 0) return 0;
+
+  return Math.min((Math.max(usedBytes, 0) / limitBytes) * 100, 100);
 }
 
 /** Average progress across every listed file, from 0 to 100. Reaches 100 only once every file is done. */
@@ -89,17 +125,18 @@ export function getMediaUploadOverallProgress(items: MediaUploadItem[]): number 
 }
 
 /**
- * The queued files that may start now. At most `MEDIA_UPLOAD_MAX_CONCURRENT` files transfer at once, and at most
- * `MEDIA_UPLOAD_MAX_CONCURRENT_VIDEO_ENCODES` of them are videos the browser encodes; a waiting video does not
- * hold back the files queued behind it.
+ * The queued files that may start now. At most `MEDIA_UPLOAD_MAX_CONCURRENT` files are active at once, at most
+ * `MEDIA_UPLOAD_MAX_CONCURRENT_VIDEO_ENCODES` of them are videos the browser encodes, and at most
+ * `MEDIA_UPLOAD_MAX_CONCURRENT_SCORM` are SCORM packages; a waiting file does not hold back the files queued behind it.
  */
 export function pickUploadsToStart(
   items: MediaUploadItem[],
   isEncodedVideo: (item: MediaUploadItem) => boolean
 ): MediaUploadItem[] {
-  const active = items.filter((item) => item.status === 'uploading');
+  const active = items.filter(isMediaUploadActive);
   let freeSlots = MEDIA_UPLOAD_MAX_CONCURRENT - active.length;
   let freeEncodes = MEDIA_UPLOAD_MAX_CONCURRENT_VIDEO_ENCODES - active.filter(isEncodedVideo).length;
+  let freePackages = MEDIA_UPLOAD_MAX_CONCURRENT_SCORM - active.filter((item) => item.kind === 'scorm').length;
   const picked: MediaUploadItem[] = [];
 
   for (const item of items) {
@@ -110,6 +147,12 @@ export function pickUploadsToStart(
       if (freeEncodes <= 0) continue;
 
       freeEncodes -= 1;
+    }
+
+    if (item.kind === 'scorm') {
+      if (freePackages <= 0) continue;
+
+      freePackages -= 1;
     }
 
     freeSlots -= 1;

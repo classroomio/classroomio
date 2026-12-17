@@ -31,7 +31,9 @@
 
   const UNSUPPORTED_TYPE_KEYS: Record<MediaUploadKind, string> = {
     video: 'media_manager.upload.errors.unsupported_video',
-    document: 'media_manager.upload.errors.unsupported_document'
+    document: 'media_manager.upload.errors.unsupported_document',
+    image: 'media_manager.upload.errors.unsupported_image',
+    scorm: 'media_manager.upload.errors.unsupported_scorm'
   };
 
   const maxBytes = $derived(sizeLimits[kind]);

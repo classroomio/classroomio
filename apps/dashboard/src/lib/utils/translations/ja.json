@@ -1624,6 +1624,7 @@
       "upgrade": "アップグレードしてファイルをメディア ライブラリにアップロードします",
       "status": {
         "queued": "待っています",
+        "processing": "処理中",
         "completed": "完了",
         "failed": "失敗しました",
         "retry": "もう一度試してください",
@@ -1639,6 +1640,8 @@
       "errors": {
         "unsupported_video": "{name} はサポートされていない動画です。",
         "unsupported_document": "{name} はサポートされていないドキュメントです。",
+        "unsupported_image": "{name} はサポートされていない画像です。",
+        "unsupported_scorm": "{name} は ZIP ファイルではありません。",
         "too_large": "{name} は {size} より大きいです。",
         "too_many": "一度に最大 {count} ファイルをアップロードできます。",
         "generic": "アップロードに失敗しました"
@@ -1648,8 +1651,6 @@
         "title": "メディアを追加",
         "description": "ライブラリに追加するメディアの種類を選択してください。",
         "types_label": "メディアの種類",
-        "search_placeholder": "メディアの種類を検索",
-        "no_results": "検索に一致するメディアの種類はありません",
         "video": {
           "label": "動画",
           "description": "パソコンからアップロード、または YouTube、Vimeo、その他のサイトのリンクを追加"
@@ -1658,19 +1659,32 @@
           "label": "ドキュメント",
           "description": "PDF、Word、Excel、CSV、ノートブック、Python · ファイルをアップロード"
         },
+        "image": {
+          "label": "画像",
+          "description": "コースのカバー、レッスンの画像、図 · ファイルをアップロード"
+        },
+        "scorm": {
+          "label": "SCORM パッケージ",
+          "description": "ZIP で書き出した SCORM 1.2 または 2004 のコース · ファイルをアップロード"
+        },
         "tabs": {
           "upload": "アップロード",
           "youtube": "YouTube",
           "vimeo": "Vimeo",
-          "embed": "リンクを埋め込む"
+          "embed": "リンクを埋め込む",
+          "library": "ライブラリ",
+          "google_drive": "Google Drive"
         },
         "storage": {
           "label": "内部ストレージ",
-          "used": "{size} 使用中"
+          "used": "{size} 使用中",
+          "limit": "{percent}% / {limit}"
         },
         "drop": {
           "video": "ここに動画をドラッグ＆ドロップ、またはクリックして選択",
-          "document": "ここにドキュメントをドラッグ＆ドロップ、またはクリックして選択"
+          "document": "ここにドキュメントをドラッグ＆ドロップ、またはクリックして選択",
+          "image": "ここに画像をドラッグ＆ドロップ、またはクリックして選択",
+          "scorm": "ここに SCORM パッケージをドラッグ＆ドロップ、またはクリックして選択"
         },
         "drop_limits": "{formats} · 最大 {count} ファイル、各 {size} まで",
         "help": {
@@ -1678,7 +1692,9 @@
         },
         "notes": {
           "video": "ファイルを選ぶとすぐにアップロードが始まります。アップロードした動画はストリーミング用に準備され、レッスンで各受講者の視聴量を記録できます。リンクした動画では視聴時間を記録できません。",
-          "document": "アップロード後、ドキュメントブロックで任意のドキュメントをレッスンに追加できます。"
+          "document": "アップロード後、ドキュメントブロックで任意のドキュメントをレッスンに追加できます。",
+          "image": "ファイルを選ぶとすぐにアップロードが始まります。",
+          "scorm": "各パッケージはアップロード後に 1 つずつ確認されます。準備ができたら、メディアページでそこからコースを作成できます。"
         },
         "links": {
           "add": "動画を追加",
@@ -1695,23 +1711,61 @@
             "help": "YouTube 動画の追加方法",
             "step_1": "YouTube で動画を開き、共有を選択します。",
             "step_2": "コピーを選択して動画のリンクをコピーします。",
-            "step_3": "下に貼り付けます。複数のリンクは改行して追加します。"
+            "step_3": "下に貼り付けます。複数のリンクは改行して追加します。",
+            "label_single": "YouTube のリンク"
           },
           "vimeo": {
             "subtitle": "Vimeo · 動画のリンクをコピー",
             "label": "Vimeo リンク",
             "help": "Vimeo 動画の追加方法",
             "step_1": "Vimeo で動画を開き、リンクをコピーします。",
-            "step_2": "下に貼り付けます。複数のリンクは改行して追加します。"
+            "step_2": "下に貼り付けます。複数のリンクは改行して追加します。",
+            "copy_domain": "{host} をコピー",
+            "privacy_help": "設定方法",
+            "label_single": "Vimeo のリンク"
           },
           "embed": {
             "subtitle": "動画リンクや埋め込みコードを提供するあらゆるサイト",
             "label": "動画リンク",
             "help": "動画リンクの追加方法",
             "step_1": "動画をホストしているサイトから、リンクまたは埋め込みコードをコピーします。",
-            "step_2": "下に貼り付けます。複数のリンクは改行して追加します。"
-          }
+            "step_2": "下に貼り付けます。複数のリンクは改行して追加します。",
+            "label_single": "動画のリンク"
+          },
+          "paste_one": "下にリンクを貼り付けてください。"
+        },
+        "sources": {
+          "library": {
+            "video": "メディアライブラリにある動画を選択",
+            "document": "メディアライブラリにあるドキュメントを選択",
+            "scorm": "メディアライブラリにあるパッケージを選択"
+          },
+          "google_drive": "Google ドライブから動画を選択"
         }
+      },
+      "image_modal": {
+        "title": "画像を追加",
+        "tabs": {
+          "unsplash": "Unsplash",
+          "link": "リンク"
+        },
+        "subtitles": {
+          "upload": "パソコンから JPG、PNG、WEBP の画像をアップロード",
+          "unsplash": "Unsplash で無料の写真を検索",
+          "link": "ウェブ上の画像のリンクを貼り付け"
+        },
+        "drop": "ここに画像をドラッグ＆ドロップ、またはクリックして選択",
+        "accepted": "JPG、PNG、WEBP",
+        "uploading": "アップロード中…",
+        "upload_failed": "画像をアップロードできませんでした。もう一度お試しください。",
+        "unsupported": "{type} はサポートされていない画像です。",
+        "search_placeholder": "Unsplash で写真を検索",
+        "search_label": "検索",
+        "search_prompt": "Unsplash で写真を検索",
+        "search_failed": "Unsplash から写真を読み込めませんでした。もう一度お試しください。",
+        "photo_by": "撮影:",
+        "link_placeholder": "https://example.com/image.png",
+        "insert": "挿入"
       }
     },
     "storage": {

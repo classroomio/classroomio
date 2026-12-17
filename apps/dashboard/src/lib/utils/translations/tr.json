@@ -1546,6 +1546,7 @@
       "upgrade": "Medya kitaplığınıza dosya yüklemek için planınızı yükseltin",
       "status": {
         "queued": "Bekliyor",
+        "processing": "İşleniyor",
         "completed": "Tamamlandı",
         "failed": "Başarısız",
         "retry": "Tekrar dene",
@@ -1561,6 +1562,8 @@
       "errors": {
         "unsupported_video": "{name} desteklenen bir video değil.",
         "unsupported_document": "{name} desteklenen bir belge değil.",
+        "unsupported_image": "{name} desteklenen bir görsel değil.",
+        "unsupported_scorm": "{name} bir ZIP dosyası değil.",
         "too_large": "{name}, {size} sınırını aşıyor.",
         "too_many": "Aynı anda en fazla {count} dosya yükleyebilirsiniz.",
         "generic": "Yükleme başarısız"
@@ -1570,8 +1573,6 @@
         "title": "Medya ekle",
         "description": "Kitaplığınıza eklemek istediğiniz medya türünü seçin.",
         "types_label": "Medya türleri",
-        "search_placeholder": "Medya türlerinde ara",
-        "no_results": "Aramanızla eşleşen medya türü yok",
         "video": {
           "label": "Video",
           "description": "Bilgisayarınızdan yükleyin veya YouTube, Vimeo ya da başka bir siteden bağlantı ekleyin"
@@ -1580,19 +1581,32 @@
           "label": "Belge",
           "description": "PDF, Word, Excel, CSV, notebook veya Python · dosya yükleyin"
         },
+        "image": {
+          "label": "Görsel",
+          "description": "Kurs kapakları, ders görselleri ve diyagramlar · dosya yükleyin"
+        },
+        "scorm": {
+          "label": "SCORM paketi",
+          "description": "ZIP olarak dışa aktarılmış bir SCORM 1.2 veya 2004 kursu · dosya yükleyin"
+        },
         "tabs": {
           "upload": "Yükle",
           "youtube": "YouTube",
           "vimeo": "Vimeo",
-          "embed": "Gömülü bağlantı"
+          "embed": "Gömülü bağlantı",
+          "library": "Kitaplık",
+          "google_drive": "Google Drive"
         },
         "storage": {
           "label": "Dahili depolama",
-          "used": "{size} kullanıldı"
+          "used": "{size} kullanıldı",
+          "limit": "%{percent} / {limit}"
         },
         "drop": {
           "video": "Videoları buraya sürükleyip bırakın veya göz atmak için tıklayın",
-          "document": "Belgeleri buraya sürükleyip bırakın veya göz atmak için tıklayın"
+          "document": "Belgeleri buraya sürükleyip bırakın veya göz atmak için tıklayın",
+          "image": "Görselleri buraya sürükleyip bırakın veya göz atmak için tıklayın",
+          "scorm": "SCORM paketlerini buraya sürükleyip bırakın veya göz atmak için tıklayın"
         },
         "drop_limits": "{formats} · en fazla {count} dosya, her biri {size}",
         "help": {
@@ -1600,7 +1614,9 @@
         },
         "notes": {
           "video": "Dosyaları seçtiğiniz anda yükleme başlar. Yüklenen videolar akış için hazırlanır ve dersler her öğrencinin ne kadar izlediğini takip edebilir. Bağlantılı videolarda izleme süresi takip edilemez.",
-          "document": "Yüklemeden sonra Belge bloğuyla herhangi bir belgeyi derse ekleyin."
+          "document": "Yüklemeden sonra Belge bloğuyla herhangi bir belgeyi derse ekleyin.",
+          "image": "Dosyaları seçer seçmez yüklemeler başlar.",
+          "scorm": "Her paket yüklendikten sonra tek tek kontrol edilir. Hazır olduğunda Medya sayfasında ondan bir kurs oluşturabilirsiniz."
         },
         "links": {
           "add": "Video ekle",
@@ -1617,23 +1633,61 @@
             "help": "YouTube videoları nasıl eklenir",
             "step_1": "Videoyu YouTube'da açın ve Paylaş'ı seçin.",
             "step_2": "Video bağlantısını kopyalamak için Kopyala'yı seçin.",
-            "step_3": "Aşağıya yapıştırın. Diğer bağlantıları yeni satırlara ekleyin."
+            "step_3": "Aşağıya yapıştırın. Diğer bağlantıları yeni satırlara ekleyin.",
+            "label_single": "YouTube bağlantısı"
           },
           "vimeo": {
             "subtitle": "Vimeo · videonun bağlantısını kopyalayın",
             "label": "Vimeo bağlantıları",
             "help": "Vimeo videoları nasıl eklenir",
             "step_1": "Videoyu Vimeo'da açın ve bağlantısını kopyalayın.",
-            "step_2": "Aşağıya yapıştırın. Diğer bağlantıları yeni satırlara ekleyin."
+            "step_2": "Aşağıya yapıştırın. Diğer bağlantıları yeni satırlara ekleyin.",
+            "copy_domain": "{host} adresini kopyala",
+            "privacy_help": "Nasıl ayarlanır",
+            "label_single": "Vimeo bağlantısı"
           },
           "embed": {
             "subtitle": "Video bağlantısı veya yerleştirme kodu sunan herhangi bir site",
             "label": "Video bağlantıları",
             "help": "Video bağlantıları nasıl eklenir",
             "step_1": "Videonun bağlantısını veya yerleştirme kodunu barındıran siteden kopyalayın.",
-            "step_2": "Aşağıya yapıştırın. Diğer bağlantıları yeni satırlara ekleyin."
-          }
+            "step_2": "Aşağıya yapıştırın. Diğer bağlantıları yeni satırlara ekleyin.",
+            "label_single": "Video bağlantısı"
+          },
+          "paste_one": "Bağlantıyı aşağıya yapıştırın."
+        },
+        "sources": {
+          "library": {
+            "video": "Medya kitaplığınızda bulunan videoları seçin",
+            "document": "Medya kitaplığınızda bulunan belgeleri seçin",
+            "scorm": "Medya kitaplığınızda bulunan bir paketi seçin"
+          },
+          "google_drive": "Google Drive'ınızdan bir video seçin"
         }
+      },
+      "image_modal": {
+        "title": "Görsel ekle",
+        "tabs": {
+          "unsplash": "Unsplash",
+          "link": "Bağlantı"
+        },
+        "subtitles": {
+          "upload": "Bilgisayarınızdan JPG, PNG veya WEBP görsel yükleyin",
+          "unsplash": "Unsplash'te ücretsiz fotoğraf arayın",
+          "link": "Web'deki bir görselin bağlantısını yapıştırın"
+        },
+        "drop": "Görseli buraya sürükleyip bırakın veya göz atmak için tıklayın",
+        "accepted": "JPG, PNG veya WEBP",
+        "uploading": "Yükleniyor…",
+        "upload_failed": "Görsel yüklenemedi. Tekrar deneyin.",
+        "unsupported": "{type} desteklenen bir görsel değil.",
+        "search_placeholder": "Unsplash'te fotoğraf ara",
+        "search_label": "Ara",
+        "search_prompt": "Unsplash'te fotoğraf arayın",
+        "search_failed": "Unsplash'ten fotoğraflar yüklenemedi. Tekrar deneyin.",
+        "photo_by": "Çeken:",
+        "link_placeholder": "https://example.com/image.png",
+        "insert": "Ekle"
       }
     },
     "storage": {

@@ -4666,6 +4666,7 @@
       "upgrade": "Ulepsz plan, aby przesyłać pliki do biblioteki multimediów",
       "status": {
         "queued": "Oczekuje",
+        "processing": "Przetwarzanie",
         "completed": "Ukończono",
         "failed": "Niepowodzenie",
         "retry": "Spróbuj ponownie",
@@ -4681,6 +4682,8 @@
       "errors": {
         "unsupported_video": "{name} nie jest obsługiwanym filmem.",
         "unsupported_document": "{name} nie jest obsługiwanym dokumentem.",
+        "unsupported_image": "{name} nie jest obsługiwanym obrazem.",
+        "unsupported_scorm": "{name} nie jest plikiem ZIP.",
         "too_large": "{name} przekracza {size}.",
         "too_many": "Możesz przesłać do {count} plików naraz.",
         "generic": "Przesyłanie nie powiodło się"
@@ -4690,8 +4693,6 @@
         "title": "Dodaj multimedia",
         "description": "Wybierz rodzaj multimediów, które chcesz dodać do biblioteki.",
         "types_label": "Rodzaje multimediów",
-        "search_placeholder": "Szukaj rodzajów multimediów",
-        "no_results": "Żaden rodzaj multimediów nie pasuje do wyszukiwania",
         "video": {
           "label": "Film",
           "description": "Prześlij z komputera lub dodaj link z YouTube, Vimeo albo innej witryny"
@@ -4700,19 +4701,32 @@
           "label": "Dokument",
           "description": "PDF, Word, Excel, CSV, notatnik lub Python · prześlij plik"
         },
+        "image": {
+          "label": "Obraz",
+          "description": "Okładki kursów, obrazy lekcji i diagramy · prześlij plik"
+        },
+        "scorm": {
+          "label": "Pakiet SCORM",
+          "description": "Kurs SCORM 1.2 lub 2004 wyeksportowany jako ZIP · prześlij plik"
+        },
         "tabs": {
           "upload": "Prześlij",
           "youtube": "YouTube",
           "vimeo": "Vimeo",
-          "embed": "Osadź łącze"
+          "embed": "Osadź łącze",
+          "library": "Biblioteka",
+          "google_drive": "Google Drive"
         },
         "storage": {
           "label": "Pamięć wewnętrzna",
-          "used": "Wykorzystano {size}"
+          "used": "Wykorzystano {size}",
+          "limit": "{percent}% / {limit}"
         },
         "drop": {
           "video": "Przeciągnij i upuść tu filmy lub kliknij, aby przeglądać",
-          "document": "Przeciągnij i upuść tu dokumenty lub kliknij, aby przeglądać"
+          "document": "Przeciągnij i upuść tu dokumenty lub kliknij, aby przeglądać",
+          "image": "Przeciągnij i upuść tu obrazy lub kliknij, aby przeglądać",
+          "scorm": "Przeciągnij i upuść tu pakiety SCORM lub kliknij, aby przeglądać"
         },
         "drop_limits": "{formats} · do {count} plików, maksymalnie {size} każdy",
         "help": {
@@ -4720,7 +4734,9 @@
         },
         "notes": {
           "video": "Przesyłanie zaczyna się od razu po wybraniu plików. Przesłane filmy są przygotowywane do streamingu, a lekcje mogą śledzić, ile obejrzał każdy uczestnik. W przypadku filmów z linków nie da się śledzić czasu oglądania.",
-          "document": "Po przesłaniu dodaj dowolny dokument do lekcji za pomocą bloku Dokument."
+          "document": "Po przesłaniu dodaj dowolny dokument do lekcji za pomocą bloku Dokument.",
+          "image": "Przesyłanie zaczyna się, gdy tylko wybierzesz pliki.",
+          "scorm": "Każdy pakiet jest sprawdzany po przesłaniu, po jednym naraz. Gdy będzie gotowy, możesz utworzyć z niego kurs na stronie Media."
         },
         "links": {
           "add": "Dodaj film",
@@ -4737,23 +4753,61 @@
             "help": "Jak dodać filmy z YouTube",
             "step_1": "Otwórz film w YouTube i wybierz Udostępnij.",
             "step_2": "Wybierz Kopiuj, aby skopiować link do filmu.",
-            "step_3": "Wklej go poniżej. Kolejne linki dodawaj w nowych wierszach."
+            "step_3": "Wklej go poniżej. Kolejne linki dodawaj w nowych wierszach.",
+            "label_single": "Link do YouTube"
           },
           "vimeo": {
             "subtitle": "Vimeo · skopiuj link do filmu",
             "label": "Linki Vimeo",
             "help": "Jak dodać filmy z Vimeo",
             "step_1": "Otwórz film w Vimeo i skopiuj jego link.",
-            "step_2": "Wklej go poniżej. Kolejne linki dodawaj w nowych wierszach."
+            "step_2": "Wklej go poniżej. Kolejne linki dodawaj w nowych wierszach.",
+            "copy_domain": "Kopiuj {host}",
+            "privacy_help": "Jak to skonfigurować",
+            "label_single": "Link do Vimeo"
           },
           "embed": {
             "subtitle": "Dowolna witryna, która udostępnia link do filmu lub kod do osadzenia",
             "label": "Linki do filmów",
             "help": "Jak dodać linki do filmów",
             "step_1": "Skopiuj link lub kod do osadzenia filmu z witryny, na której jest hostowany.",
-            "step_2": "Wklej go poniżej. Kolejne linki dodawaj w nowych wierszach."
-          }
+            "step_2": "Wklej go poniżej. Kolejne linki dodawaj w nowych wierszach.",
+            "label_single": "Link do filmu"
+          },
+          "paste_one": "Wklej link poniżej."
+        },
+        "sources": {
+          "library": {
+            "video": "Wybierz filmy, które są już w bibliotece multimediów",
+            "document": "Wybierz dokumenty, które są już w bibliotece multimediów",
+            "scorm": "Wybierz pakiet, który jest już w bibliotece multimediów"
+          },
+          "google_drive": "Wybierz film z Dysku Google"
         }
+      },
+      "image_modal": {
+        "title": "Dodaj obraz",
+        "tabs": {
+          "unsplash": "Unsplash",
+          "link": "Link"
+        },
+        "subtitles": {
+          "upload": "Prześlij obraz JPG, PNG lub WEBP z komputera",
+          "unsplash": "Szukaj darmowych zdjęć w Unsplash",
+          "link": "Wklej link do obrazu w sieci"
+        },
+        "drop": "Przeciągnij i upuść tu obraz lub kliknij, aby przeglądać",
+        "accepted": "JPG, PNG lub WEBP",
+        "uploading": "Przesyłanie…",
+        "upload_failed": "Nie udało się przesłać obrazu. Spróbuj ponownie.",
+        "unsupported": "{type} nie jest obsługiwanym obrazem.",
+        "search_placeholder": "Szukaj zdjęć w Unsplash",
+        "search_label": "Szukaj",
+        "search_prompt": "Szukaj zdjęć w Unsplash",
+        "search_failed": "Nie udało się wczytać zdjęć z Unsplash. Spróbuj ponownie.",
+        "photo_by": "Autor:",
+        "link_placeholder": "https://example.com/image.png",
+        "insert": "Wstaw"
       }
     },
     "storage": {

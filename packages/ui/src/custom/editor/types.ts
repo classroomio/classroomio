@@ -16,6 +16,7 @@ export interface EdraEditorProps {
   class?: string;
   onImageUpload?: (file: File) => Promise<string>;
   onSearchUnsplash?: (query: string) => Promise<UnsplashPhoto[]>;
+  imageUploadLabels?: ImageUploadModalLabels;
   emailSafe?: boolean;
 }
 
@@ -74,4 +75,24 @@ export interface UnsplashPhoto {
   user: { name: string; username: string };
   urls: { regular: string };
   alt_description: string;
+}
+
+export type ImageUploadModalTab = 'upload' | 'unsplash' | 'link';
+
+export interface ImageUploadModalLabels {
+  title: string;
+  tabs: Record<ImageUploadModalTab, string>;
+  subtitles: Record<ImageUploadModalTab, string>;
+  dropLabel: string;
+  accepted: string;
+  uploading: string;
+  uploadFailed: string;
+  unsupported: (type: string) => string;
+  searchPlaceholder: string;
+  searchLabel: string;
+  searchPrompt: string;
+  searchFailed: string;
+  photoBy: string;
+  linkPlaceholder: string;
+  insert: string;
 }

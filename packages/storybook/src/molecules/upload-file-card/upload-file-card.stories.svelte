@@ -5,6 +5,7 @@
 
   const labels = {
     queued: 'Waiting',
+    processing: 'Processing',
     completed: 'Completed',
     failed: 'Failed',
     retry: 'Try Again',
@@ -30,7 +31,7 @@
       }
     },
     argTypes: {
-      status: { control: 'select', options: ['queued', 'uploading', 'done', 'error'] },
+      status: { control: 'select', options: ['queued', 'uploading', 'processing', 'done', 'error'] },
       progress: { control: { type: 'range', min: 0, max: 100, step: 1 } },
       onRemove: { control: false },
       onRetry: { control: false },
@@ -57,6 +58,14 @@
 </Story>
 
 <Story name="AlmostDone" args={{ progress: 96 }}>
+  {#snippet template(args)}
+    <div class="w-full max-w-md">
+      <UploadFileCard {...args} onRemove={() => console.log('remove')} />
+    </div>
+  {/snippet}
+</Story>
+
+<Story name="Processing" args={{ name: 'workplace-safety.zip', size: 18874368, status: 'processing', progress: 100 }}>
   {#snippet template(args)}
     <div class="w-full max-w-md">
       <UploadFileCard {...args} onRemove={() => console.log('remove')} />

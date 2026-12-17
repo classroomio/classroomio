@@ -1624,6 +1624,7 @@
       "upgrade": "Upgrade to upload files to your media library",
       "status": {
         "queued": "Waiting",
+        "processing": "Processing",
         "completed": "Completed",
         "failed": "Failed",
         "retry": "Try again",
@@ -1639,6 +1640,8 @@
       "errors": {
         "unsupported_video": "{name} is not a supported video.",
         "unsupported_document": "{name} is not a supported document.",
+        "unsupported_image": "{name} is not a supported image.",
+        "unsupported_scorm": "{name} is not a ZIP file.",
         "too_large": "{name} is larger than {size}.",
         "too_many": "You can upload up to {count} files at a time.",
         "generic": "Upload failed"
@@ -1648,8 +1651,6 @@
         "title": "Add media",
         "description": "Choose a type of media to add to your library.",
         "types_label": "Media types",
-        "search_placeholder": "Search media types",
-        "no_results": "No media types match your search",
         "video": {
           "label": "Video",
           "description": "Upload from your computer, or link from YouTube, Vimeo or another site"
@@ -1658,19 +1659,32 @@
           "label": "Document",
           "description": "PDF, Word, Excel, CSV, notebook or Python · upload a file"
         },
+        "image": {
+          "label": "Image",
+          "description": "Course covers, lesson images and diagrams · upload a file"
+        },
+        "scorm": {
+          "label": "SCORM package",
+          "description": "A SCORM 1.2 or 2004 course exported as a ZIP · upload a file"
+        },
         "tabs": {
           "upload": "Upload",
           "youtube": "YouTube",
           "vimeo": "Vimeo",
-          "embed": "Embed link"
+          "embed": "Embed link",
+          "library": "Library",
+          "google_drive": "Google Drive"
         },
         "storage": {
           "label": "Internal storage",
-          "used": "{size} used"
+          "used": "{size} used",
+          "limit": "{percent}% / {limit}"
         },
         "drop": {
           "video": "Drag and drop videos here, or click to browse",
-          "document": "Drag and drop documents here, or click to browse"
+          "document": "Drag and drop documents here, or click to browse",
+          "image": "Drag and drop images here, or click to browse",
+          "scorm": "Drag and drop SCORM packages here, or click to browse"
         },
         "drop_limits": "{formats} · up to {count} files, {size} each",
         "help": {
@@ -1678,7 +1692,9 @@
         },
         "notes": {
           "video": "Uploads start as soon as you pick files. Uploaded videos are prepared for streaming, and lessons can track how much of them each student watched. Linked videos can't track watch time.",
-          "document": "After upload, add any document to a lesson with the Document block."
+          "document": "After upload, add any document to a lesson with the Document block.",
+          "image": "Uploads start as soon as you pick files.",
+          "scorm": "Each package is checked after it uploads, one at a time. Once it's ready, you can create a course from it on the Media page."
         },
         "links": {
           "add": "Add video",
@@ -1695,23 +1711,61 @@
             "help": "How to add YouTube videos",
             "step_1": "Open the video on YouTube and select Share.",
             "step_2": "Select Copy to copy the video link.",
-            "step_3": "Paste it below. Add more links on new lines."
+            "step_3": "Paste it below. Add more links on new lines.",
+            "label_single": "YouTube link"
           },
           "vimeo": {
             "subtitle": "Vimeo · copy the video's link",
             "label": "Vimeo links",
             "help": "How to add Vimeo videos",
             "step_1": "Open the video on Vimeo and copy its link.",
-            "step_2": "Paste it below. Add more links on new lines."
+            "step_2": "Paste it below. Add more links on new lines.",
+            "copy_domain": "Copy {host}",
+            "privacy_help": "How to set it up",
+            "label_single": "Vimeo link"
           },
           "embed": {
             "subtitle": "Any site that gives you a video link or embed code",
             "label": "Video links",
             "help": "How to add video links",
             "step_1": "Copy the video's link or embed code from the site that hosts it.",
-            "step_2": "Paste it below. Add more links on new lines."
-          }
+            "step_2": "Paste it below. Add more links on new lines.",
+            "label_single": "Video link"
+          },
+          "paste_one": "Paste the link below."
+        },
+        "sources": {
+          "library": {
+            "video": "Pick videos already in your media library",
+            "document": "Pick documents already in your media library",
+            "scorm": "Pick a package already in your media library"
+          },
+          "google_drive": "Pick a video from your Google Drive"
         }
+      },
+      "image_modal": {
+        "title": "Add image",
+        "tabs": {
+          "unsplash": "Unsplash",
+          "link": "Link"
+        },
+        "subtitles": {
+          "upload": "Upload a JPG, PNG or WEBP image from your computer",
+          "unsplash": "Search free photos on Unsplash",
+          "link": "Paste a link to an image on the web"
+        },
+        "drop": "Drag and drop an image here, or click to browse",
+        "accepted": "JPG, PNG or WEBP",
+        "uploading": "Uploading…",
+        "upload_failed": "The image didn't upload. Try again.",
+        "unsupported": "{type} is not a supported image.",
+        "search_placeholder": "Search photos on Unsplash",
+        "search_label": "Search",
+        "search_prompt": "Search for photos on Unsplash",
+        "search_failed": "We couldn't load photos from Unsplash. Try again.",
+        "photo_by": "By",
+        "link_placeholder": "https://example.com/image.png",
+        "insert": "Insert"
       }
     },
     "storage": {

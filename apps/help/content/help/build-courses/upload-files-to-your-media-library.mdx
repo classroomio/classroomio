@@ -1,36 +1,38 @@
 ---
 title: Upload files to your media library
-description: Upload several videos and documents to the media library at once, minimize the uploader, and keep working while the files finish.
-last_reviewed: '2026-12-16'
+description: Upload videos, documents, images, and SCORM packages to the media library, minimize the uploader, and keep working while the files finish.
+last_reviewed: '2026-12-17'
 ---
 
-Open **Media** in the sidebar and select **Upload files** to open the **Add media** dialog. Choose up to 5 videos or documents, then minimize the uploader and keep working: the uploads continue in the bottom-right corner of every dashboard page. The same dialog adds YouTube, Vimeo, and embed links to the library.
+Open **Media** in the sidebar and select **Upload files** to open the **Add media** dialog. Choose up to 5 videos, documents, images, or SCORM packages, then minimize the uploader and keep working: the uploads continue in the bottom-right corner of every dashboard page. The same dialog adds YouTube, Vimeo, and embed links to the library.
 
 Pages you add to HTML lesson blocks are also saved to the media library as documents, used by a **Lesson HTML page**.
 
-![Add media dialog on the Media page with Video selected, the Upload tab open, and internal storage used under the list](./images/upload-files-to-your-media-library/overview.webp)
+![Add media dialog on the Media page with Video selected, the Upload tab open, and the internal storage bar under the list](./images/upload-files-to-your-media-library/overview.webp)
 
 ## Before you start
 
 Uploading files requires a paid plan. Adding YouTube, Vimeo, or embed links does not.
 
-- **File types:** MP4, MOV, AVI, and MKV videos, and PDF, DOCX, DOC, CSV, XLSX, XLS, IPYNB, and PY documents.
+- **File types:** MP4, MOV, AVI, and MKV videos; PDF, DOCX, DOC, CSV, XLSX, XLS, IPYNB, and PY documents; JPG, PNG, WEBP, and GIF images; and SCORM 1.2 or 2004 packages exported as a ZIP.
 - **How many:** up to 5 files can be in progress at a time. When one finishes, you can add another.
-- **Size:** videos can be up to 1 GB each and documents up to 5 MB each. A self-hosted deployment can set different limits; the **Add media** dialog shows the limits that apply to you inside each upload area.
+- **Size:** videos can be up to 1 GB each, documents and images up to 5 MB each, and SCORM packages up to 500 MB each. A self-hosted deployment can set different limits; the **Add media** dialog shows the limits that apply to you inside each upload area.
 
-Files uploaded here go to the media library only. They are not added to a lesson until you pick them from the **Library** tab of a video or document block.
+Files uploaded here go to the media library only. Add a video or document to a lesson from the **Library** tab of a video or document block, and attach a SCORM package from the **Library** tab of the **Add package** dialog. Uploaded images are stored but not added to the media library, so they are not listed on the **Media** page and can't be picked later.
 
 ## Upload the files
 
 ### 1. Open the uploader
 
-Open **Media** in the sidebar and select **Upload files** to open the **Add media** dialog. The list on the left shows the kinds of media you can add here, **Video** and **Document**, with the internal storage your organization uses at the bottom. Type in the search box above the list to filter it. Select a kind to open it on the right.
+Open **Media** in the sidebar and select **Upload files** to open the **Add media** dialog. The list on the left shows the kinds of media you can add here: **Video**, **Document**, **Image**, and **SCORM package**. Select a kind to open it on the right. The bottom of the list shows the internal storage your organization uses, with a bar and a percentage that compare it with 50 GB.
 
 ### 2. Choose your files
 
-Select **Video** and keep the **Upload** tab, or select **Document**. Drag files into the upload area, or click it to browse. The upload area lists the formats it takes and the size limit. Each upload area takes only its own kind of file: drop a PDF on **Document**, not on **Video**. Each file appears in the list with its own progress bar, and up to 5 files upload at the same time. On ClassroomIO Cloud, your browser prepares each video before it uploads, so only 2 videos are prepared at once; other videos show **Waiting** until one finishes, and documents are not held back.
+Select **Video** and keep the **Upload** tab, or select **Document**, **Image**, or **SCORM package**. Drag files into the upload area, or click it to browse. The upload area lists the formats it takes and the size limit. Each upload area takes only its own kind of file: drop a PDF on **Document**, not on **Video**. Each file appears in the list with its own progress bar (an image shows no progress until it finishes), and up to 5 files upload at the same time. On ClassroomIO Cloud, your browser prepares each video before it uploads, so only 2 videos are prepared at once; other videos show **Waiting** until one finishes, and documents are not held back.
 
-To stop one file, select **Remove file** (✕) on its row. Select **Add more files** under the list to add files while you still have room. Below that, the dialog shows how many files have finished.
+A SCORM package shows **Processing** once it has uploaded, while ClassroomIO checks and unpacks it. Packages are handled one at a time; others show **Waiting**. When a package is ready, you can [create a course from it](/build-courses/create-a-scorm-course#create-several-courses-at-once) on the **Media** page.
+
+To stop one file, select **Remove file** (✕) on its row. Removing a SCORM package while it shows **Processing** only takes it off the list; ClassroomIO finishes processing it. Select **Add more files** under the list to add files while you still have room. Below that, the dialog shows how many files have finished.
 
 ### 3. Minimize the uploader
 
@@ -51,13 +53,13 @@ Uploads run in this browser tab. If you reload the page or close the tab while f
 
 ### 5. Confirm the uploads finished
 
-A finished file shows **Completed**, and the uploader's title changes to the number of uploads complete. Finished files appear on the **Media** page as they complete. Once nothing is still uploading, select **Close** on the minimized uploader, or **Done** under the file list in the dialog, to dismiss the list.
+A finished file shows **Completed**, and the uploader's title changes to the number of uploads complete. Finished files appear on the **Media** page as they complete, except images. Once nothing is still uploading, select **Close** on the minimized uploader, or **Done** under the file list in the dialog, to dismiss the list.
 
 ![Minimized uploader showing five completed uploads, with the new files listed on the Media page](./images/upload-files-to-your-media-library/completed.webp)
 
 ## If a file fails
 
-A failed file shows **Failed** with the reason. Select **Try again** on its row to restart that file, or **Remove file** to drop it. The other files are not affected.
+A failed file shows **Failed** with the reason. Select **Try again** on its row to restart that file, or **Remove file** to drop it. The other files are not affected. A SCORM package that fails its check shows why, for example a ZIP with no SCORM manifest.
 
 If a file is rejected before it starts, check its type and size against [Before you start](#before-you-start).
 

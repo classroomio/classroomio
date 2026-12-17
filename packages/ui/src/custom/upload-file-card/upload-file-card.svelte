@@ -37,7 +37,7 @@
     class: className = ''
   }: Props = $props();
 
-  const isInFlight = $derived(status === 'queued' || status === 'uploading');
+  const isInFlight = $derived(status === 'queued' || status === 'uploading' || status === 'processing');
   const clampedProgress = $derived(Math.min(Math.max(progress, 0), 100));
   const totalSize = $derived(formatSize(size));
   const uploadedSize = $derived(formatSize(Math.round((size * clampedProgress) / 100)));
@@ -71,6 +71,9 @@
           <span class="ui:text-muted-foreground ui:truncate" title={errorMessage ?? undefined}>
             · {errorMessage ?? totalSize}
           </span>
+        {:else if status === 'processing'}
+          <span class="ui:text-primary ui:font-medium">{labels.processing}</span>
+          <span class="ui:text-muted-foreground">· {totalSize}</span>
         {:else if status === 'queued'}
           <span class="ui:text-muted-foreground ui:font-medium">{labels.queued}</span>
           <span class="ui:text-muted-foreground">· {totalSize}</span>
@@ -94,8 +97,11 @@
 
   {#if isInFlight}
     <div
-      class="ui:absolute ui:bottom-0 ui:left-0 ui:h-0.5 ui:bg-primary ui:transition-[width] ui:duration-300 ui:ease-out"
-      style="width: {clampedProgress}%"
+      class={cn(
+        'ui:absolute ui:bottom-0 ui:left-0 ui:h-0.5 ui:bg-primary ui:transition-[width] ui:duration-300 ui:ease-out',
+        status === 'processing' && 'ui:animate-pulse'
+      )}
+      style="width: {status === 'processing' ? 100 : clampedProgress}%"
     ></div>
   {/if}
 </div>

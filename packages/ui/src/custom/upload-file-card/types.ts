@@ -1,7 +1,9 @@
-export type UploadFileCardStatus = 'queued' | 'uploading' | 'done' | 'error';
+export type UploadFileCardStatus = 'queued' | 'uploading' | 'processing' | 'done' | 'error';
 
 export type UploadFileCardLabels = {
   queued: string;
+  /** Status text once the bytes are sent while the server still prepares the file. Required when `status` can be `processing`. */
+  processing?: string;
   completed: string;
   failed: string;
   retry: string;

@@ -3,6 +3,7 @@ import { SvelteMap } from 'svelte/reactivity';
 import { MEDIA_UPLOAD_MAX_FILES } from '../utils/constants';
 import {
   getMediaUploadOverallProgress,
+  isMediaUploadActive,
   isMediaUploadInFlight,
   pickUploadsToStart,
   resolveMediaUpload
@@ -131,7 +132,7 @@ export class MediaUploadManager {
   /** Cancels the upload if it is running and drops the file from the list. Its slot stays taken until it has stopped. */
   remove(id: string) {
     const removed = this.items.find((item) => item.id === id);
-    if (removed?.status === 'uploading') this.stopping.push(removed);
+    if (removed && isMediaUploadActive(removed)) this.stopping.push(removed);
 
     this.abortControllers.get(id)?.abort();
     this.abortControllers.delete(id);
@@ -143,7 +144,7 @@ export class MediaUploadManager {
 
   /** Aborts every upload and clears the list, whatever state the files are in. Running uploads keep their slots until they stop. */
   cancelAll() {
-    this.stopping.push(...this.items.filter((item) => item.status === 'uploading'));
+    this.stopping.push(...this.items.filter(isMediaUploadActive));
 
     for (const controller of this.abortControllers.values()) controller.abort();
 
@@ -181,6 +182,9 @@ export class MediaUploadManager {
         signal: controller.signal,
         onProgress: (percent) => {
           item.progress = Math.max(item.progress, percent);
+        },
+        onProcessing: () => {
+          item.status = 'processing';
         }
       });
 

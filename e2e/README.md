@@ -71,12 +71,19 @@ Naming: kebab-case, feature-scoped — `{area}-{element}` or `{area}-{element}-{
 | `media-upload-done` | **Done** button under the file list in the **Add media** dialog |
 | `media-link-input-{youtube\|vimeo\|embed}` | Links box on the **YouTube**, **Vimeo** or **Embed link** tab of the **Add media** dialog |
 | `media-link-add-{youtube\|vimeo\|embed}` | **Add video** button on that tab |
+| `media-vimeo-domain-hint` | Line on the **Vimeo** tab with the site's domain to copy into Vimeo's privacy settings |
+| `media-storage-bar` | Internal storage bar under the type list in the **Add media** dialog |
 | `media-upload-list` | List of files in the **Add media** dialog and the minimized uploader |
 | `media-upload-tray` | Minimized media uploader (bottom-right, every `(app)` route) |
 | `media-upload-tray-title` | Minimized uploader status line |
 | `media-upload-tray-toggle` | Show or hide the files in the minimized uploader |
 | `media-upload-tray-maximize` | Reopen the **Add media** dialog from the minimized uploader |
 | `media-upload-tray-close` | Dismiss the minimized uploader once nothing is uploading |
+| `lesson-video-modal` | **Add a Video** dialog opened by **Change Video** on a lesson video block |
+| `lesson-video-upload-done` | **Done** button under the uploaded file on the **Upload** tab of that dialog |
+| `lesson-document-modal` | **Upload Document** dialog opened by **Change Document** on a lesson document block |
+| `add-package-modal` | SCORM package dialog on an activity's **Package** tab (**Add package**, a new version, or a swap) |
+| `image-upload-modal` | **Add image** dialog (cover images, landing pages, lesson image blocks, images in the text editor) |
 
 ## Helpers
 

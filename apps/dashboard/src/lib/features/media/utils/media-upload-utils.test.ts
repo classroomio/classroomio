@@ -6,6 +6,8 @@ import {
   getMediaUploadExtensions,
   getMediaUploadOverallProgress,
   getMediaUploadSummary,
+  getStorageUsagePercent,
+  isMediaUploadInFlight,
   pickUploadsToStart,
   resolveMediaUpload,
   resolveMediaUploadSizeLimits
@@ -43,28 +45,54 @@ describe('resolveMediaUpload', () => {
     });
   });
 
+  it('sorts images and ZIP files into images and SCORM packages', () => {
+    expect(resolveMediaUpload(new File(['x'], 'cover.png', { type: 'image/png' }))).toEqual({
+      kind: 'image',
+      mimeType: 'image/png'
+    });
+    expect(resolveMediaUpload(new File(['x'], 'safety.ZIP', { type: '' }))).toEqual({
+      kind: 'scorm',
+      mimeType: 'application/zip'
+    });
+  });
+
   it('rejects files the media library does not accept', () => {
-    expect(resolveMediaUpload(new File(['x'], 'archive.zip', { type: 'application/zip' }))).toBeNull();
+    expect(resolveMediaUpload(new File(['x'], 'song.mp3', { type: 'audio/mpeg' }))).toBeNull();
+    expect(resolveMediaUpload(new File(['x'], 'diagram.svg', { type: 'image/svg+xml' }))).toBeNull();
   });
 });
 
 describe('resolveMediaUploadSizeLimits', () => {
   it('uses the deployment limits when they are below 1 GB', () => {
-    const deployment = { videoBytes: 800 * 1024 * 1024, documentBytes: 5 * 1024 * 1024 };
+    const deployment = {
+      videoBytes: 800 * 1024 * 1024,
+      documentBytes: 5 * 1024 * 1024,
+      imageBytes: 5 * 1024 * 1024,
+      scormBytes: 500 * 1024 * 1024
+    };
 
     expect(resolveMediaUploadSizeLimits(deployment)).toEqual({
       video: deployment.videoBytes,
-      document: deployment.documentBytes
+      document: deployment.documentBytes,
+      image: deployment.imageBytes,
+      scorm: deployment.scormBytes
     });
   });
 
   it('never exceeds 1 GB', () => {
     const limits = resolveMediaUploadSizeLimits({
       videoBytes: 4 * MEDIA_UPLOAD_MAX_FILE_BYTES,
-      documentBytes: 4 * MEDIA_UPLOAD_MAX_FILE_BYTES
+      documentBytes: 4 * MEDIA_UPLOAD_MAX_FILE_BYTES,
+      imageBytes: 4 * MEDIA_UPLOAD_MAX_FILE_BYTES,
+      scormBytes: 4 * MEDIA_UPLOAD_MAX_FILE_BYTES
     });
 
-    expect(limits).toEqual({ video: MEDIA_UPLOAD_MAX_FILE_BYTES, document: MEDIA_UPLOAD_MAX_FILE_BYTES });
+    expect(limits).toEqual({
+      video: MEDIA_UPLOAD_MAX_FILE_BYTES,
+      document: MEDIA_UPLOAD_MAX_FILE_BYTES,
+      image: MEDIA_UPLOAD_MAX_FILE_BYTES,
+      scorm: MEDIA_UPLOAD_MAX_FILE_BYTES
+    });
   });
 });
 
@@ -133,6 +161,37 @@ describe('pickUploadsToStart', () => {
 
     expect(pickUploadsToStart(items, () => false)).toEqual(items);
   });
+
+  it('starts one SCORM package at a time and lets other files start behind it', () => {
+    const queuedPackage = () => uploadItem({ status: 'queued', kind: 'scorm' });
+    const items = [queuedPackage(), queuedPackage(), queuedDocument()];
+
+    expect(pickUploadsToStart(items, isEncodedVideo)).toEqual([items[0], items[2]]);
+  });
+
+  it('keeps a SCORM package that is processing against the cap', () => {
+    const items = [
+      uploadItem({ status: 'processing', kind: 'scorm' }),
+      uploadItem({ status: 'queued', kind: 'scorm' })
+    ];
+
+    expect(pickUploadsToStart(items, isEncodedVideo)).toEqual([]);
+  });
+});
+
+describe('isMediaUploadInFlight', () => {
+  it('counts a file the server is still processing as in flight', () => {
+    expect(isMediaUploadInFlight(uploadItem({ status: 'processing' }))).toBe(true);
+    expect(isMediaUploadInFlight(uploadItem({ status: 'done' }))).toBe(false);
+  });
+});
+
+describe('getStorageUsagePercent', () => {
+  it('returns the share of the limit that is used, capped at 100', () => {
+    expect(getStorageUsagePercent(5, 50)).toBe(10);
+    expect(getStorageUsagePercent(80, 50)).toBe(100);
+    expect(getStorageUsagePercent(0, 50)).toBe(0);
+  });
 });
 
 describe('getMediaUploadAcceptAttribute', () => {
@@ -151,6 +210,15 @@ describe('getMediaUploadAcceptAttribute', () => {
     expect(accept).toContain('.ipynb');
     expect(accept).not.toContain('video/mp4');
   });
+
+  it('accepts image types for images and ZIP files for SCORM packages', () => {
+    expect(getMediaUploadAcceptAttribute('image').split(',')).toContain('image/png');
+    expect(getMediaUploadAcceptAttribute('scorm').split(',')).toEqual([
+      '.zip',
+      'application/zip',
+      'application/x-zip-compressed'
+    ]);
+  });
 });
 
 describe('getMediaUploadExtensions', () => {
@@ -164,6 +232,11 @@ describe('getMediaUploadExtensions', () => {
     expect(extensions).toContain('PDF');
     expect(extensions).toContain('DOCX');
     expect(extensions).not.toContain('MP4');
+  });
+
+  it('lists the image extensions and ZIP for SCORM packages', () => {
+    expect(getMediaUploadExtensions('image')).toEqual(['JPG', 'PNG', 'WEBP', 'GIF']);
+    expect(getMediaUploadExtensions('scorm')).toEqual(['ZIP']);
   });
 });
 

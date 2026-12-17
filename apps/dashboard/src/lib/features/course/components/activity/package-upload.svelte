@@ -447,7 +447,7 @@
 
 <UnsavedChanges bind:hasUnsavedChanges />
 
-<div data-testid="activity-package-dropzone">
+<div data-testid="activity-package-dropzone" class="flex min-h-0 flex-1 flex-col">
   {#if phase === 'idle' || phase === 'failed'}
     {#if phase === 'failed' && errorKey}
       <Alert.Root variant="destructive" class="mb-4">
@@ -478,8 +478,10 @@
         onFileRejected={handleRejected}
       >
         <FileDropZone.Trigger
+          class="flex-1"
           label={$t('course.navItem.lessons.activities.package.drop_label')}
-          formatMaxSize={() => $t('course.navItem.lessons.activities.package.drop_hint', { size: formatMaxSize() })}
+          formatMaxFiles={() => $t('course.navItem.lessons.activities.package.drop_hint', { size: formatMaxSize() })}
+          formatMaxFilesAndSize={() => ''}
         />
       </FileDropZone.Root>
     {/if}

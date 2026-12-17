@@ -15,12 +15,18 @@
   import type { AddMediaLinkPreview, AddMediaLinkProvider } from '$features/media/utils';
   import { t } from '$lib/utils/functions/translations';
 
+  import VimeoDomainHint from './vimeo-domain-hint.svelte';
+
   interface Props {
     provider: AddMediaLinkProvider;
+    /** Adds the videos to this lesson as well as the library. */
+    lessonId?: string;
+    /** Accepts one link only, for a block that holds one video. */
+    single?: boolean;
     onAdded: () => void;
   }
 
-  let { provider, onAdded }: Props = $props();
+  let { provider, lessonId = '', single = false, onAdded }: Props = $props();
 
   const PREVIEW_DELAY_MS = 400;
   const STEP_COUNT: Record<AddMediaLinkProvider, number> = { youtube: 3, vimeo: 2, embed: 2 };
@@ -62,7 +68,9 @@
   const previewLinks = $derived(provider === 'embed' ? [] : links.slice(0, MEDIA_UPLOAD_MAX_FILES));
   const steps = $derived(
     Array.from({ length: STEP_COUNT[provider] }, (_, index) =>
-      $t(`media_manager.upload.add_media.links.${provider}.step_${index + 1}`)
+      single && index === STEP_COUNT[provider] - 1
+        ? $t('media_manager.upload.add_media.links.paste_one')
+        : $t(`media_manager.upload.add_media.links.${provider}.step_${index + 1}`)
     )
   );
 
@@ -153,13 +161,18 @@
       return;
     }
 
+    if (single && links.length > 1) {
+      errorMessage = $t('course.navItem.lessons.materials.tabs.video.add_video.single_link_only');
+      return;
+    }
+
     isSubmitting = true;
 
     try {
       const addedCount = await addExternalVideosToLesson({
         links,
         type: details.type,
-        lessonId: '',
+        lessonId,
         fallbackTitle: details.fallbackTitle,
         titles: Object.fromEntries(customTitles)
       });
@@ -176,31 +189,109 @@
   }
 </script>
 
-<form class="flex flex-col gap-5" onsubmit={addVideos}>
-  <ol class="flex flex-col gap-2.5">
-    {#each steps as step, index (index)}
-      <li class="ui:text-muted-foreground flex items-center gap-3 text-sm">
-        <span
-          class="ui:bg-foreground ui:text-background flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold"
-          aria-hidden="true"
-        >
-          {index + 1}
-        </span>
-        {step}
-      </li>
-    {/each}
-  </ol>
+<form class="flex min-h-0 flex-1 flex-col gap-5" onsubmit={addVideos}>
+  <div class="-mx-1 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-1">
+    <ol class="flex flex-col gap-2.5">
+      {#each steps as step, index (index)}
+        <li class="ui:text-muted-foreground flex items-center gap-3 text-sm">
+          <span
+            class="ui:bg-foreground ui:text-background flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold"
+            aria-hidden="true"
+          >
+            {index + 1}
+          </span>
+          {step}
+        </li>
+      {/each}
+    </ol>
 
-  <TextareaField
-    label={$t(`media_manager.upload.add_media.links.${provider}.label`)}
-    bind:value={rawInput}
-    rows={3}
-    {errorMessage}
-    disabled={isSubmitting}
-    oninput={handleInput}
-    id="media-link-input-{provider}"
-    testId="media-link-input-{provider}"
-  />
+    {#if provider === 'vimeo'}
+      <VimeoDomainHint />
+    {/if}
+
+    <TextareaField
+      label={$t(`media_manager.upload.add_media.links.${provider}.${single ? 'label_single' : 'label'}`)}
+      bind:value={rawInput}
+      rows={3}
+      {errorMessage}
+      disabled={isSubmitting}
+      oninput={handleInput}
+      id="media-link-input-{provider}"
+      testId="media-link-input-{provider}"
+    />
+
+    {#if previewLinks.length > 0}
+      <section class="flex flex-col gap-3" aria-live="polite">
+        <h3 class="text-sm font-semibold">{$t('media_manager.upload.add_media.links.preview')}</h3>
+
+        {#each previewLinks as link (link)}
+          {@const preview = previews.get(link)}
+          <div class="flex flex-col gap-2">
+            {#if preview?.status === 'found'}
+              <p class="flex items-center gap-1.5 text-sm font-medium text-green-700 dark:text-green-500">
+                <CircleCheckIcon class="custom size-4" />
+                {$t('media_manager.upload.add_media.links.found')}
+              </p>
+            {:else if preview?.status === 'missing'}
+              <p class="ui:text-destructive text-sm">{$t('media_manager.upload.add_media.links.missing')}</p>
+            {/if}
+
+            <div class="flex gap-4 rounded-xl border p-3">
+              <div
+                class="flex aspect-video w-40 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-900 sm:w-48"
+              >
+                {#if preview?.status === 'loading' || !preview}
+                  <Skeleton class="size-full" />
+                {:else if preview.thumbnailUrl}
+                  <img src={preview.thumbnailUrl} alt="" class="size-full object-cover" />
+                {:else}
+                  <PlayIcon class="custom size-6 text-white" />
+                {/if}
+              </div>
+
+              <div class="flex min-w-0 flex-1 flex-col gap-1">
+                {#if preview?.status === 'loading' || !preview}
+                  <Skeleton class="h-5 w-3/4" />
+                  <Skeleton class="h-4 w-1/2" />
+                {:else if renamingLink === link}
+                  <Input
+                    bind:value={renameDraft}
+                    aria-label={$t('media_manager.upload.add_media.links.rename_label')}
+                    onkeydown={handleRenameKeydown}
+                  />
+                  <div class="flex gap-2">
+                    <Button size="sm" type="button" onclick={saveRename}>
+                      {$t('media_manager.upload.add_media.links.rename_save')}
+                    </Button>
+                    <Button size="sm" variant="outline" type="button" onclick={() => (renamingLink = null)}>
+                      {$t('common.cancel')}
+                    </Button>
+                  </div>
+                {:else}
+                  <p class="line-clamp-2 font-semibold break-words">
+                    {customTitles.get(link) ?? preview.title ?? link}
+                  </p>
+                  <p class="ui:text-muted-foreground text-sm">
+                    {preview.status === 'found'
+                      ? $t('media_manager.upload.add_media.links.fetched', { host: details.host })
+                      : link}
+                  </p>
+                  <Button
+                    variant="link"
+                    type="button"
+                    class="h-auto w-fit p-0 underline"
+                    onclick={() => startRename(link)}
+                  >
+                    {$t('media_manager.upload.add_media.links.rename')}
+                  </Button>
+                {/if}
+              </div>
+            </div>
+          </div>
+        {/each}
+      </section>
+    {/if}
+  </div>
 
   <div class="flex flex-wrap items-center gap-2">
     <Button type="submit" loading={isSubmitting} testId="media-link-add-{provider}">
@@ -211,74 +302,4 @@
       {$t(`media_manager.upload.add_media.links.${provider}.help`)}
     </Button>
   </div>
-
-  {#if previewLinks.length > 0}
-    <section class="flex flex-col gap-3" aria-live="polite">
-      <h3 class="text-sm font-semibold">{$t('media_manager.upload.add_media.links.preview')}</h3>
-
-      {#each previewLinks as link (link)}
-        {@const preview = previews.get(link)}
-        <div class="flex flex-col gap-2">
-          {#if preview?.status === 'found'}
-            <p class="flex items-center gap-1.5 text-sm font-medium text-green-700 dark:text-green-500">
-              <CircleCheckIcon class="custom size-4" />
-              {$t('media_manager.upload.add_media.links.found')}
-            </p>
-          {:else if preview?.status === 'missing'}
-            <p class="ui:text-destructive text-sm">{$t('media_manager.upload.add_media.links.missing')}</p>
-          {/if}
-
-          <div class="flex gap-4 rounded-xl border p-3">
-            <div
-              class="flex aspect-video w-40 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-900 sm:w-48"
-            >
-              {#if preview?.status === 'loading' || !preview}
-                <Skeleton class="size-full" />
-              {:else if preview.thumbnailUrl}
-                <img src={preview.thumbnailUrl} alt="" class="size-full object-cover" />
-              {:else}
-                <PlayIcon class="custom size-6 text-white" />
-              {/if}
-            </div>
-
-            <div class="flex min-w-0 flex-1 flex-col gap-1">
-              {#if preview?.status === 'loading' || !preview}
-                <Skeleton class="h-5 w-3/4" />
-                <Skeleton class="h-4 w-1/2" />
-              {:else if renamingLink === link}
-                <Input
-                  bind:value={renameDraft}
-                  aria-label={$t('media_manager.upload.add_media.links.rename_label')}
-                  onkeydown={handleRenameKeydown}
-                />
-                <div class="flex gap-2">
-                  <Button size="sm" type="button" onclick={saveRename}>
-                    {$t('media_manager.upload.add_media.links.rename_save')}
-                  </Button>
-                  <Button size="sm" variant="outline" type="button" onclick={() => (renamingLink = null)}>
-                    {$t('common.cancel')}
-                  </Button>
-                </div>
-              {:else}
-                <p class="line-clamp-2 font-semibold break-words">{customTitles.get(link) ?? preview.title ?? link}</p>
-                <p class="ui:text-muted-foreground text-sm">
-                  {preview.status === 'found'
-                    ? $t('media_manager.upload.add_media.links.fetched', { host: details.host })
-                    : link}
-                </p>
-                <Button
-                  variant="link"
-                  type="button"
-                  class="h-auto w-fit p-0 underline"
-                  onclick={() => startRename(link)}
-                >
-                  {$t('media_manager.upload.add_media.links.rename')}
-                </Button>
-              {/if}
-            </div>
-          </div>
-        </div>
-      {/each}
-    </section>
-  {/if}
 </form>

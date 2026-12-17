@@ -4666,6 +4666,7 @@
       "upgrade": "Passez à un forfait supérieur pour téléverser des fichiers dans votre médiathèque",
       "status": {
         "queued": "En attente",
+        "processing": "Traitement",
         "completed": "Terminé",
         "failed": "Échec",
         "retry": "Réessayer",
@@ -4681,6 +4682,8 @@
       "errors": {
         "unsupported_video": "{name} n'est pas une vidéo prise en charge.",
         "unsupported_document": "{name} n'est pas un document pris en charge.",
+        "unsupported_image": "{name} n'est pas une image prise en charge.",
+        "unsupported_scorm": "{name} n'est pas un fichier ZIP.",
         "too_large": "{name} dépasse {size}.",
         "too_many": "Vous pouvez téléverser jusqu'à {count} fichiers à la fois.",
         "generic": "Échec du téléversement"
@@ -4690,8 +4693,6 @@
         "title": "Ajouter des médias",
         "description": "Choisissez le type de média à ajouter à votre bibliothèque.",
         "types_label": "Types de médias",
-        "search_placeholder": "Rechercher un type de média",
-        "no_results": "Aucun type de média ne correspond à votre recherche",
         "video": {
           "label": "Vidéo",
           "description": "Téléversez depuis votre ordinateur, ou ajoutez un lien YouTube, Vimeo ou d'un autre site"
@@ -4700,19 +4701,32 @@
           "label": "Document",
           "description": "PDF, Word, Excel, CSV, notebook ou Python · téléversez un fichier"
         },
+        "image": {
+          "label": "Image",
+          "description": "Couvertures de cours, images de leçons et schémas · téléversez un fichier"
+        },
+        "scorm": {
+          "label": "Paquet SCORM",
+          "description": "Un cours SCORM 1.2 ou 2004 exporté en ZIP · téléversez un fichier"
+        },
         "tabs": {
           "upload": "Téléverser",
           "youtube": "YouTube",
           "vimeo": "Vimeo",
-          "embed": "Intégrer le lien"
+          "embed": "Intégrer le lien",
+          "library": "Bibliothèque",
+          "google_drive": "Google Drive"
         },
         "storage": {
           "label": "Stockage interne",
-          "used": "{size} utilisés"
+          "used": "{size} utilisés",
+          "limit": "{percent} % / {limit}"
         },
         "drop": {
           "video": "Glissez-déposez des vidéos ici, ou cliquez pour parcourir",
-          "document": "Glissez-déposez des documents ici, ou cliquez pour parcourir"
+          "document": "Glissez-déposez des documents ici, ou cliquez pour parcourir",
+          "image": "Glissez-déposez des images ici, ou cliquez pour parcourir",
+          "scorm": "Glissez-déposez des paquets SCORM ici, ou cliquez pour parcourir"
         },
         "drop_limits": "{formats} · jusqu'à {count} fichiers, {size} chacun",
         "help": {
@@ -4720,7 +4734,9 @@
         },
         "notes": {
           "video": "Le téléversement démarre dès que vous choisissez des fichiers. Les vidéos téléversées sont préparées pour le streaming, et les leçons peuvent suivre la part regardée par chaque étudiant. Les vidéos liées ne permettent pas de suivre le temps de visionnage.",
-          "document": "Après le téléversement, ajoutez n'importe quel document à une leçon avec le bloc Document."
+          "document": "Après le téléversement, ajoutez n'importe quel document à une leçon avec le bloc Document.",
+          "image": "Les téléversements démarrent dès que vous choisissez des fichiers.",
+          "scorm": "Chaque paquet est vérifié après son téléversement, un à la fois. Une fois prêt, vous pouvez en créer un cours depuis la page Médias."
         },
         "links": {
           "add": "Ajouter la vidéo",
@@ -4737,23 +4753,61 @@
             "help": "Comment ajouter des vidéos YouTube",
             "step_1": "Ouvrez la vidéo sur YouTube et sélectionnez Partager.",
             "step_2": "Sélectionnez Copier pour copier le lien de la vidéo.",
-            "step_3": "Collez-le ci-dessous. Ajoutez d'autres liens sur de nouvelles lignes."
+            "step_3": "Collez-le ci-dessous. Ajoutez d'autres liens sur de nouvelles lignes.",
+            "label_single": "Lien YouTube"
           },
           "vimeo": {
             "subtitle": "Vimeo · copiez le lien de la vidéo",
             "label": "Liens Vimeo",
             "help": "Comment ajouter des vidéos Vimeo",
             "step_1": "Ouvrez la vidéo sur Vimeo et copiez son lien.",
-            "step_2": "Collez-le ci-dessous. Ajoutez d'autres liens sur de nouvelles lignes."
+            "step_2": "Collez-le ci-dessous. Ajoutez d'autres liens sur de nouvelles lignes.",
+            "copy_domain": "Copier {host}",
+            "privacy_help": "Comment le configurer",
+            "label_single": "Lien Vimeo"
           },
           "embed": {
             "subtitle": "Tout site qui fournit un lien vidéo ou un code d'intégration",
             "label": "Liens vidéo",
             "help": "Comment ajouter des liens vidéo",
             "step_1": "Copiez le lien ou le code d'intégration de la vidéo depuis le site qui l'héberge.",
-            "step_2": "Collez-le ci-dessous. Ajoutez d'autres liens sur de nouvelles lignes."
-          }
+            "step_2": "Collez-le ci-dessous. Ajoutez d'autres liens sur de nouvelles lignes.",
+            "label_single": "Lien de la vidéo"
+          },
+          "paste_one": "Collez le lien ci-dessous."
+        },
+        "sources": {
+          "library": {
+            "video": "Choisissez des vidéos déjà présentes dans votre médiathèque",
+            "document": "Choisissez des documents déjà présents dans votre médiathèque",
+            "scorm": "Choisissez un paquet déjà présent dans votre médiathèque"
+          },
+          "google_drive": "Choisissez une vidéo dans votre Google Drive"
         }
+      },
+      "image_modal": {
+        "title": "Ajouter une image",
+        "tabs": {
+          "unsplash": "Unsplash",
+          "link": "Lien"
+        },
+        "subtitles": {
+          "upload": "Téléversez une image JPG, PNG ou WEBP depuis votre ordinateur",
+          "unsplash": "Recherchez des photos gratuites sur Unsplash",
+          "link": "Collez le lien d'une image sur le web"
+        },
+        "drop": "Glissez-déposez une image ici, ou cliquez pour parcourir",
+        "accepted": "JPG, PNG ou WEBP",
+        "uploading": "Téléversement…",
+        "upload_failed": "L'image n'a pas été téléversée. Réessayez.",
+        "unsupported": "{type} n'est pas une image prise en charge.",
+        "search_placeholder": "Rechercher des photos sur Unsplash",
+        "search_label": "Rechercher",
+        "search_prompt": "Recherchez des photos sur Unsplash",
+        "search_failed": "Impossible de charger les photos d'Unsplash. Réessayez.",
+        "photo_by": "Par",
+        "link_placeholder": "https://example.com/image.png",
+        "insert": "Insérer"
       }
     },
     "storage": {
