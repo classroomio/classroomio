@@ -867,8 +867,9 @@ export async function deleteAssetService(orgId: string, assetId: string) {
       }
     }
 
-    const liveUsages = asset.kind === 'image' ? [] : await resolveLiveAssetUsages(orgId, assetId);
-    if (liveUsages.length > 0) {
+    const liveUsages = await resolveLiveAssetUsages(orgId, assetId);
+    const blockingUsages = liveUsages.filter((usage) => usage.slotType !== 'lesson_image');
+    if (blockingUsages.length > 0) {
       throw new AppError('Asset is still in use', ErrorCodes.ASSET_IN_USE, 409);
     }
 
