@@ -71,7 +71,7 @@ exports[`public API migration contract > ZPublicApiCreateMigration keeps its pub
                       "type": "string",
                     },
                     "order": {
-                      "maximum": 9007199254740991,
+                      "maximum": 100000,
                       "minimum": 1,
                       "type": "integer",
                     },
@@ -107,7 +107,7 @@ exports[`public API migration contract > ZPublicApiCreateMigration keeps its pub
                             "type": "array",
                           },
                           "order": {
-                            "maximum": 9007199254740991,
+                            "maximum": 100000,
                             "minimum": 1,
                             "type": "integer",
                           },
@@ -495,7 +495,7 @@ exports[`public API migration contract > ZPublicApiCreateMigration keeps its pub
                       "type": "array",
                     },
                     "order": {
-                      "maximum": 9007199254740991,
+                      "maximum": 100000,
                       "minimum": 1,
                       "type": "integer",
                     },
@@ -532,7 +532,7 @@ exports[`public API migration contract > ZPublicApiCreateMigration keeps its pub
                   "additionalProperties": false,
                   "properties": {
                     "order": {
-                      "maximum": 9007199254740991,
+                      "maximum": 100000,
                       "minimum": 1,
                       "type": "integer",
                     },
@@ -1091,7 +1091,7 @@ exports[`public API migration contract > ZPublicApiMigrationPlanResponse keeps i
           "type": "array",
         },
         "newSeats": {
-          "description": "Staged students who are not students here yet, so each takes a seat at launch",
+          "description": "Staged students with a course to launch who need a new seat: new here, or pending with an expired or revoked invite",
           "type": "number",
         },
         "seatsAvailable": {
@@ -1720,7 +1720,7 @@ exports[`public API migration contract > ZPublicApiMigrationResponse keeps its p
                   "type": "array",
                 },
                 "newSeats": {
-                  "description": "Staged students who are not students here yet, so each takes a seat at launch",
+                  "description": "Staged students with a course to launch who need a new seat: new here, or pending with an expired or revoked invite",
                   "type": "number",
                 },
                 "seatsAvailable": {
