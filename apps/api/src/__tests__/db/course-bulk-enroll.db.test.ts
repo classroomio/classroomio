@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { and, eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ORG_INVITE_EXPIRY_MS } from '@cio/core/services/learning-path/path-invite-utils';
 import { db } from '@cio/db/drizzle';
 import { countActiveStudents } from '@cio/db/queries/organization';
 import * as schema from '@cio/db/schema';
@@ -336,6 +337,35 @@ describe('course bulk enroll and tag assignment in core (database)', () => {
       expect(invites[0]).toMatchObject({ id: before.id, tokenHash: before.tokenHash, isRevoked: false });
       expect(parseCourseIdsFromInviteMetadata(invites[0].metadata).sort()).toEqual([first, second].sort());
       expect(parseMigrationCourseIdsFromInviteMetadata(invites[0].metadata).sort()).toEqual([first, second].sort());
+    });
+
+    it('moves an invite updated in place to a fresh expiry, never an earlier one', async () => {
+      const first = await createCourse(orgId, 'expiry-1');
+      const second = await createCourse(orgId, 'expiry-2');
+      const [soon, later] = [email('expiry-soon'), email('expiry-later')];
+      await enroll(first, [soon, later]);
+      const farExpiry = new Date(Date.now() + 2 * ORG_INVITE_EXPIRY_MS).toISOString();
+      const setExpiry = (address: string, expiresAt: string) =>
+        db
+          .update(schema.organizationInvite)
+          .set({ expiresAt })
+          .where(
+            and(eq(schema.organizationInvite.organizationId, orgId), eq(schema.organizationInvite.email, address))
+          );
+      await setExpiry(soon, new Date(Date.now() + 60 * 60 * 1000).toISOString());
+      await setExpiry(later, farExpiry);
+      const startedAt = Date.now();
+
+      await enroll(second, [soon, later]);
+
+      const soonInvites = await allInvites(orgId, soon);
+      const laterInvites = await allInvites(orgId, later);
+      expect(soonInvites).toHaveLength(1);
+      expect(laterInvites).toHaveLength(1);
+      const [soonInvite] = soonInvites;
+      const [laterInvite] = laterInvites;
+      expect(new Date(soonInvite.expiresAt).getTime()).toBeGreaterThanOrEqual(startedAt + ORG_INVITE_EXPIRY_MS - 1000);
+      expect(new Date(laterInvite.expiresAt).getTime()).toBe(new Date(farExpiry).getTime());
     });
 
     it('reissues a live invite with every course, and emails it, when emails are on', async () => {

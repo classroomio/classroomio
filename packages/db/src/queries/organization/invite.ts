@@ -951,17 +951,25 @@ export async function markOrganizationInvitesSuperseded(
   }
 }
 
-/** Replaces the metadata of an organization's invite that is still live, keeping its token. Null when none matched. */
+/**
+ * Replaces the metadata of an organization's invite that is still live, keeping its token, and moves its expiry to
+ * the later of the current one and `expiresAt`. Null when none matched.
+ */
 export async function updateLiveOrganizationInviteMetadata(
   dbClient: DbOrTxClient,
   organizationId: string,
   inviteId: string,
-  metadata: Record<string, unknown>
+  metadata: Record<string, unknown>,
+  expiresAt: string
 ): Promise<TOrganizationInvite | null> {
   try {
     const [invite] = await dbClient
       .update(schema.organizationInvite)
-      .set({ metadata, updatedAt: new Date().toISOString() })
+      .set({
+        metadata,
+        expiresAt: sql`GREATEST(${schema.organizationInvite.expiresAt}, ${expiresAt}::timestamptz)`,
+        updatedAt: new Date().toISOString()
+      })
       .where(
         and(
           eq(schema.organizationInvite.organizationId, organizationId),

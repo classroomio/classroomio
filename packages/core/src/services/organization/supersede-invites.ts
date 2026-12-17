@@ -117,7 +117,8 @@ export type TSupersedeStudentOrgInvitesParams = {
   migrationCourseIds?: string[];
   /**
    * `always` issues a fresh token (an explicit send); `when-changed` keeps a live invite that already covers everything;
-   * `expand` also adds to a single live invite in place, keeping its token and expiry; it is not emailed or audited.
+   * `expand` also adds to a single live invite in place, keeping its token and moving its expiry to the later of the
+   * current one and a fresh default; it is not emailed or audited.
    */
   reissue?: 'always' | 'when-changed' | 'expand';
 };
@@ -220,13 +221,19 @@ export async function supersedeStudentOrgInvites(
       }
 
       if (liveInvite && live.length === 1 && params.reissue === 'expand' && !isRemoval) {
-        const expanded = await updateLiveOrganizationInviteMetadata(dbClient, params.orgId, liveInvite.id, {
-          ...((liveInvite.metadata as Record<string, unknown> | null) ?? {}),
-          courseIds: merged.courseIds.length > 0 ? merged.courseIds : undefined,
-          cohortIds: merged.cohortIds.length > 0 ? merged.cohortIds : undefined,
-          pathIds: merged.pathIds.length > 0 ? merged.pathIds : undefined,
-          migrationCourseIds: migrationCourseIds.length > 0 ? migrationCourseIds : undefined
-        });
+        const expanded = await updateLiveOrganizationInviteMetadata(
+          dbClient,
+          params.orgId,
+          liveInvite.id,
+          {
+            ...((liveInvite.metadata as Record<string, unknown> | null) ?? {}),
+            courseIds: merged.courseIds.length > 0 ? merged.courseIds : undefined,
+            cohortIds: merged.cohortIds.length > 0 ? merged.cohortIds : undefined,
+            pathIds: merged.pathIds.length > 0 ? merged.pathIds : undefined,
+            migrationCourseIds: migrationCourseIds.length > 0 ? migrationCourseIds : undefined
+          },
+          expiresAt
+        );
         if (expanded) {
           result.expanded.push(expanded);
           result.inviteByEmail.set(email, expanded);
