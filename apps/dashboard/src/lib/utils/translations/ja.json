@@ -1818,6 +1818,8 @@
       "custom_selected_hint": "選択を保存すると、カスタム アップロードも保存されます。",
       "custom_preview_alt": "カスタムサムネイルプレビュー",
       "regenerate": "再生成",
+      "regenerate_locked": "サムネイルの再生成は Growth プラン以上で利用できます。生成済みのフレームを選ぶか、独自の画像をアップロードすることはできます。",
+      "regenerate_upgrade": "アップグレード",
       "save_selection": "サムネイルの保存"
     },
     "usage": {

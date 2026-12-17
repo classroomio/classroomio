@@ -4823,6 +4823,8 @@
       "custom_selected_hint": "Le téléchargement personnalisé sera enregistré lorsque vous enregistrerez votre sélection.",
       "custom_preview_alt": "Aperçu miniature personnalisé",
       "regenerate": "Régénérer",
+      "regenerate_locked": "La régénération des miniatures est disponible à partir du forfait Growth. Vous pouvez toujours choisir une image générée ou importer la vôtre.",
+      "regenerate_upgrade": "Mettre à niveau",
       "save_selection": "Enregistrer la vignette"
     },
     "delete": {

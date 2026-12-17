@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { MEDIA_UPLOAD_MAX_FILE_BYTES } from './constants';
 import {
+  THUMBNAIL_REGENERATE_ACCESS,
   getMediaUploadOverallProgress,
+  getThumbnailRegenerateAccess,
   pickUploadsToStart,
   resolveMediaUpload,
   resolveMediaUploadSizeLimits,
@@ -161,5 +163,20 @@ describe('splitFilesByStorage', () => {
 
     expect(splitFilesByStorage([file], { used: 0, limit: null }, 0).accepted).toEqual([file]);
     expect(splitFilesByStorage([file], undefined, 0).accepted).toEqual([file]);
+  });
+});
+
+describe('getThumbnailRegenerateAccess', () => {
+  it('hides regeneration for videos with no uploaded file, whatever the plan', () => {
+    expect(getThumbnailRegenerateAccess(false, true)).toBe(THUMBNAIL_REGENERATE_ACCESS.UNAVAILABLE);
+    expect(getThumbnailRegenerateAccess(false, false)).toBe(THUMBNAIL_REGENERATE_ACCESS.UNAVAILABLE);
+  });
+
+  it('locks regeneration behind an upgrade when the plan lacks it', () => {
+    expect(getThumbnailRegenerateAccess(true, false)).toBe(THUMBNAIL_REGENERATE_ACCESS.LOCKED);
+  });
+
+  it('offers regeneration for uploaded videos on plans that include it', () => {
+    expect(getThumbnailRegenerateAccess(true, true)).toBe(THUMBNAIL_REGENERATE_ACCESS.AVAILABLE);
   });
 });
