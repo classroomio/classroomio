@@ -80,6 +80,8 @@ export const ZVideoImportPayload = z.object({
   organizationId: z.string().uuid(),
   actorId: z.string().uuid(),
   /** The resolved download link. Never logged: it opens the video without signing in. */
-  sourceUrl: z.string().url()
+  sourceUrl: z.string().url(),
+  /** Generation this job belongs to, stored on the asset when assigned at queue time. */
+  attemptId: z.string().uuid().optional()
 });
 export type TVideoImportPayload = z.infer<typeof ZVideoImportPayload>;

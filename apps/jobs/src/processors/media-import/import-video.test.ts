@@ -37,7 +37,13 @@ vi.mock('../../utils/logger', () => ({ log: { info: () => {}, warn: () => {}, er
 import { handleFailedVideoImport, isFinalImportFailure, processVideoImport } from './import-video';
 
 const SOURCE_URL = 'https://zoom.us/rec/download/abc?access_token=secret-token';
-const PAYLOAD = { assetId: 'asset-1', organizationId: 'org-1', actorId: 'profile-1', sourceUrl: SOURCE_URL };
+const PAYLOAD = {
+  assetId: 'asset-1',
+  organizationId: 'org-1',
+  actorId: 'profile-1',
+  sourceUrl: SOURCE_URL,
+  attemptId: 'attempt-1'
+};
 
 function failedJob(attemptsMade: number) {
   return { name: 'import-video', id: 'video-import-asset-1', data: PAYLOAD, attemptsMade, opts: { attempts: 3 } };
@@ -92,7 +98,7 @@ describe('handleFailedVideoImport', () => {
   it('removes the asset and records a dead letter without the link on the final failure', async () => {
     await handleFailedVideoImport(failedJob(3), new Error('busy'));
 
-    expect(mocks.discardFailedVideoImport).toHaveBeenCalledWith('asset-1', 'org-1');
+    expect(mocks.discardFailedVideoImport).toHaveBeenCalledWith('asset-1', 'org-1', 'attempt-1');
     expect(mocks.recordDeadLetterJob).toHaveBeenCalledWith(
       expect.objectContaining({
         organizationId: 'org-1',

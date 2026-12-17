@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import type { TAsset } from '@cio/db/types';
 import type { TPublicApiImportVideo, TPublicApiImportVideoResponse } from '@cio/utils/validation/public-api';
 
@@ -6,17 +8,20 @@ import {
   countPendingVideoImports,
   createHlsAssetPlaceholder,
   lockOrgVideoImports,
+  mergeAssetMetadata,
   touchPendingVideoImportBySource
 } from '@cio/db/queries/assets';
-import { enqueueVideoImport, isRedisConfigured } from '@cio/jobs';
+import { enqueueVideoImport, isRedisConfigured, isVideoImportJobLive } from '@cio/jobs';
 import {
   buildVideoImportMetadata,
   hashVideoImportSource,
   MAX_PENDING_VIDEO_IMPORTS,
   probeVideoImportSource,
+  readImportMetadata,
   readVideoImportHost,
   resolveVideoImportSource
 } from '@cio/core/services/assets/video-import';
+import { VIDEO_IMPORT_METADATA_KEY } from '@cio/core/services/assets/video-upload';
 import { assertAutomationActor } from '@api/services/v1/shared';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 
@@ -69,7 +74,7 @@ export async function importPublicApiVideoService(
   });
 
   if (alreadyPending) {
-    await queueDownload(alreadyPending.id, orgId, actorId, sourceUrl);
+    await queuePendingImport(alreadyPending, orgId, actorId, sourceUrl);
 
     return toImportResponse(alreadyPending);
   }
@@ -80,11 +85,17 @@ export async function importPublicApiVideoService(
   const title = payload.title ?? source.fileName ?? DEFAULT_TITLE;
   const metadata = buildVideoImportMetadata(sourceUrl);
 
+  let racedPending: TAsset | null = null;
+
   const asset = await db.transaction(async (tx) => {
     await lockOrgVideoImports(orgId, tx);
 
     const pending = await touchPendingVideoImportBySource(orgId, sourceHash, tx);
-    if (pending) return pending;
+    if (pending) {
+      racedPending = pending;
+
+      return pending;
+    }
 
     await assertImportCapacity(orgId, tx);
 
@@ -101,15 +112,64 @@ export async function importPublicApiVideoService(
     );
   });
 
-  await queueDownload(asset.id, orgId, actorId, sourceUrl);
+  if (racedPending) {
+    await queuePendingImport(racedPending, orgId, actorId, sourceUrl);
+
+    return toImportResponse(racedPending);
+  }
+
+  const attemptId = randomUUID();
+  const importMetadata = metadata[VIDEO_IMPORT_METADATA_KEY];
+
+  await mergeAssetMetadata(asset.id, orgId, {
+    [VIDEO_IMPORT_METADATA_KEY]: { ...importMetadata, attemptId }
+  });
+  await queueDownload(asset.id, orgId, actorId, sourceUrl, attemptId);
 
   return toImportResponse(asset);
 }
 
+/**
+ * Queues an unfinished import again under a fresh generation when no job for it is live, so the
+ * previous attempt's final-failure cleanup can no longer delete this acceptance. A live job keeps
+ * its generation and the duplicate enqueue is dropped by its deterministic job id.
+ */
+async function queuePendingImport(pending: TAsset, orgId: string, actorId: string, sourceUrl: string): Promise<void> {
+  const isLive = await isVideoImportJobLive(pending.id).catch(() => false);
+  let attemptId = readImportMetadata(pending.metadata)?.attemptId;
+
+  if (!isLive) {
+    attemptId = randomUUID();
+
+    const importMetadata =
+      readImportMetadata(pending.metadata) ?? buildVideoImportMetadata(sourceUrl)[VIDEO_IMPORT_METADATA_KEY];
+
+    await db.transaction(async (tx) => {
+      await lockOrgVideoImports(orgId, tx);
+      await mergeAssetMetadata(
+        pending.id,
+        orgId,
+        {
+          [VIDEO_IMPORT_METADATA_KEY]: { ...importMetadata, attemptId }
+        },
+        tx
+      );
+    });
+  }
+
+  await queueDownload(pending.id, orgId, actorId, sourceUrl, attemptId);
+}
+
 /** Queues the download. Queueing one that is already queued or running changes nothing. */
-async function queueDownload(assetId: string, orgId: string, actorId: string, sourceUrl: string): Promise<void> {
+async function queueDownload(
+  assetId: string,
+  orgId: string,
+  actorId: string,
+  sourceUrl: string,
+  attemptId?: string
+): Promise<void> {
   try {
-    await enqueueVideoImport({ assetId, organizationId: orgId, actorId, sourceUrl });
+    await enqueueVideoImport({ assetId, organizationId: orgId, actorId, sourceUrl, attemptId });
   } catch (error) {
     console.error('Failed to queue video import', { assetId, sourceHost: readVideoImportHost(sourceUrl), error });
 

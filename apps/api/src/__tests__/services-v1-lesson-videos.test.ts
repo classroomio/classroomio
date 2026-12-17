@@ -40,7 +40,8 @@ vi.mock('@cio/core/utils/s3', () => ({
 }));
 
 vi.mock('@cio/core/services/jobs/media-jobs', () => ({
-  startMediaJob: mocks.startMediaJob
+  startMediaJob: mocks.startMediaJob,
+  isStaleUnsubmittedPipelineJob: () => false
 }));
 
 vi.mock('@cio/core/services/assets/assets', () => ({

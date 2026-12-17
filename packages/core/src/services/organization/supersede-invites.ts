@@ -211,7 +211,7 @@ export async function supersedeStudentOrgInvites(
       );
       result.revoked.push(...revoked);
 
-      if (isRemoval && isEmpty(merged)) continue;
+      if (isRemoval && (isEmpty(merged) || live.length === 0)) continue;
 
       const token = generateToken();
       pendingRows.push({

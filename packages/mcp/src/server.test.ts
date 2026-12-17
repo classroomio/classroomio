@@ -236,6 +236,44 @@ describe('createMcpServer', () => {
     }
   });
 
+  it('still returns the uploaded asset when processing could not be queued yet', async () => {
+    const assetId = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
+    const directory = await mkdtemp(join(tmpdir(), 'cio-mcp-video-'));
+    const filePath = join(directory, 'welcome.mp4');
+    await writeFile(filePath, Buffer.from('fake-video-bytes'));
+    const api = async (input: RequestInfo | URL) =>
+      String(input).endsWith('/complete')
+        ? new Response(
+            JSON.stringify({
+              success: false,
+              error: 'The video was uploaded, but its media processing could not be queued.',
+              code: 'MEDIA_PROCESSING_NOT_QUEUED'
+            }),
+            { status: 503 }
+          )
+        : new Response(
+            JSON.stringify({ success: true, data: { assetId, uploadUrl: 'https://storage.example.com/upload' } }),
+            { status: 201 }
+          );
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(null, { status: 200 }))
+    );
+
+    try {
+      const client = await connect({ includeLocalFileTools: true }, api as typeof fetch);
+      const result = await client.callTool({ name: 'upload_video', arguments: { filePath } });
+      const [content] = result.content as { text: string }[];
+
+      expect(result.isError).toBeFalsy();
+      expect(JSON.parse(content!.text)).toMatchObject({ assetId, processingQueued: false });
+      expect(content!.text).toContain('complete_video_upload');
+    } finally {
+      vi.unstubAllGlobals();
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
   it('reads, regenerates and sets video thumbnails through the asset thumbnail endpoints', async () => {
     const assetId = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
     const requests: { url: string; method?: string; body: unknown }[] = [];

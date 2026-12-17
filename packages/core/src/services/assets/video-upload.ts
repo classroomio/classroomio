@@ -7,7 +7,7 @@ import { isTranscriptionConfigured } from '@cio/utils/functions';
 
 import { getUploadLimits } from '../../config/upload-limits';
 import { deleteVideoObject, headVideoObject } from '../../utils/s3';
-import { startMediaJob } from '../jobs/media-jobs';
+import { isStaleUnsubmittedPipelineJob, startMediaJob } from '../jobs/media-jobs';
 import { enqueueMediaPostProcessingForAsset } from './assets';
 
 /** The `assets.metadata` key that marks a video still being imported from a link. */
@@ -157,8 +157,9 @@ function isFailedEnqueueAttempt(job: { status?: string; error?: unknown }): bool
 /**
  * True when the asset has a full-pipeline media job or one is waiting to be admitted. The wait is checked
  * first: an admission that finishes between the two checks has already created the job the second one finds.
- * Thumbnail-only and transcription-only jobs do not count, and a job that failed while enqueueing was never
- * accepted, so neither counts as pipeline work.
+ * Thumbnail-only and transcription-only jobs do not count, a job that failed while enqueueing was never
+ * accepted, and a stale queued pipeline row with no recorded flow is resumed by a retry, so none of
+ * those counts as pipeline work.
  */
 async function hasMediaJob(orgId: string, assetId: string): Promise<boolean> {
   const isWaiting = isRedisConfigured() && (await isMediaJobAdmissionPending(assetId, 'pipeline'));
@@ -166,7 +167,9 @@ async function hasMediaJob(orgId: string, assetId: string): Promise<boolean> {
 
   const existingJobs = await listLatestMediaJobsByAsset(assetId, orgId);
 
-  return existingJobs.some((job) => job.kind === 'pipeline' && !isFailedEnqueueAttempt(job));
+  return existingJobs.some(
+    (job) => job.kind === 'pipeline' && !isFailedEnqueueAttempt(job) && !isStaleUnsubmittedPipelineJob(job)
+  );
 }
 
 function isImporting(metadata: unknown): boolean {

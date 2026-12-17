@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
   touchPendingVideoImportBySource: vi.fn(),
   enqueueVideoImport: vi.fn(),
   isRedisConfigured: vi.fn(),
+  isVideoImportJobLive: vi.fn(),
+  mergeAssetMetadata: vi.fn(),
   probeVideoImportSource: vi.fn()
 }));
 
@@ -14,12 +16,14 @@ vi.mock('@cio/db/queries/assets', () => ({
   countPendingVideoImports: mocks.countPendingVideoImports,
   createHlsAssetPlaceholder: mocks.createHlsAssetPlaceholder,
   lockOrgVideoImports: mocks.lockOrgVideoImports,
-  touchPendingVideoImportBySource: mocks.touchPendingVideoImportBySource
+  touchPendingVideoImportBySource: mocks.touchPendingVideoImportBySource,
+  mergeAssetMetadata: mocks.mergeAssetMetadata
 }));
 vi.mock('@cio/db/drizzle', () => ({ db: { transaction: (run: (tx: string) => unknown) => run('tx') } }));
 vi.mock('@cio/jobs', () => ({
   enqueueVideoImport: mocks.enqueueVideoImport,
-  isRedisConfigured: mocks.isRedisConfigured
+  isRedisConfigured: mocks.isRedisConfigured,
+  isVideoImportJobLive: mocks.isVideoImportJobLive
 }));
 vi.mock('@cio/core/services/assets/video-import', async (importOriginal) => {
   const original = await importOriginal<typeof import('@cio/core/services/assets/video-import')>();
@@ -29,6 +33,7 @@ vi.mock('@cio/core/services/assets/video-import', async (importOriginal) => {
     buildVideoImportMetadata: original.buildVideoImportMetadata,
     hashVideoImportSource: original.hashVideoImportSource,
     readVideoImportHost: original.readVideoImportHost,
+    readImportMetadata: original.readImportMetadata,
     resolveVideoImportSource: original.resolveVideoImportSource,
     probeVideoImportSource: mocks.probeVideoImportSource
   };
@@ -57,6 +62,8 @@ describe('importPublicApiVideoService', () => {
       hlsStatus: 'none'
     }));
     mocks.enqueueVideoImport.mockResolvedValue(undefined);
+    mocks.isVideoImportJobLive.mockResolvedValue(false);
+    mocks.mergeAssetMetadata.mockResolvedValue(undefined);
   });
 
   it('checks the link, reserves the asset and queues the download', async () => {
@@ -75,12 +82,15 @@ describe('importPublicApiVideoService', () => {
       },
       'tx'
     );
-    expect(mocks.enqueueVideoImport).toHaveBeenCalledWith({
-      assetId: ASSET_ID,
-      organizationId: ORG_ID,
-      actorId: ACTOR_ID,
-      sourceUrl: DRIVE_DOWNLOAD
-    });
+    expect(mocks.enqueueVideoImport).toHaveBeenCalledWith(
+      expect.objectContaining({
+        assetId: ASSET_ID,
+        organizationId: ORG_ID,
+        actorId: ACTOR_ID,
+        sourceUrl: DRIVE_DOWNLOAD,
+        attemptId: expect.any(String)
+      })
+    );
   });
 
   it('prefers the given title and falls back to a default name', async () => {

@@ -946,14 +946,17 @@ export async function markAssetUploadComplete(
   }
 }
 
-/** Video imports from a link that have not finished downloading, keyed on `metadata.import`. */
-function pendingVideoImportCondition() {
+/** Video imports from a link whose processing has not been accepted yet, keyed on `metadata.import`. Their download may already be recorded. */
+function unfinishedVideoImportCondition() {
   return and(
     eq(schema.asset.kind, 'video'),
     eq(schema.asset.status, 'processing'),
-    sql`${schema.asset.storageKey} IS NULL`,
     sql`${schema.asset.metadata} ? 'import'`
   );
+}
+
+function pendingVideoImportCondition() {
+  return and(unfinishedVideoImportCondition(), sql`${schema.asset.storageKey} IS NULL`);
 }
 
 /**
@@ -1029,7 +1032,7 @@ export async function touchPendingVideoImportBySource(
       .where(
         and(
           eq(schema.asset.organizationId, orgId),
-          pendingVideoImportCondition(),
+          unfinishedVideoImportCondition(),
           sql`${schema.asset.metadata} -> 'import' ->> 'sourceHash' = ${sourceHash}`
         )
       )
@@ -1064,7 +1067,7 @@ export async function listStaleVideoImports(
     return await dbClient
       .select({ id: schema.asset.id, organizationId: schema.asset.organizationId, updatedAt: schema.asset.updatedAt })
       .from(schema.asset)
-      .where(and(pendingVideoImportCondition(), lt(schema.asset.updatedAt, updatedBefore), cursorCondition))
+      .where(and(unfinishedVideoImportCondition(), lt(schema.asset.updatedAt, updatedBefore), cursorCondition))
       .orderBy(asc(schema.asset.updatedAt), asc(schema.asset.id))
       .limit(limit);
   } catch (error) {
@@ -1082,7 +1085,8 @@ export async function deletePendingVideoImport(
   assetId: string,
   orgId: string,
   untouchedSince?: string,
-  dbClient: DbOrTxClient = db
+  dbClient: DbOrTxClient = db,
+  expectedAttemptId?: string
 ): Promise<TAsset | null> {
   try {
     const [deleted] = await dbClient
@@ -1092,7 +1096,10 @@ export async function deletePendingVideoImport(
           eq(schema.asset.id, assetId),
           eq(schema.asset.organizationId, orgId),
           pendingVideoImportCondition(),
-          untouchedSince ? lt(schema.asset.updatedAt, untouchedSince) : undefined
+          untouchedSince ? lt(schema.asset.updatedAt, untouchedSince) : undefined,
+          expectedAttemptId
+            ? sql`${schema.asset.metadata} -> 'import' ->> 'attemptId' = ${expectedAttemptId}`
+            : undefined
         )
       )
       .returning();
@@ -1103,6 +1110,37 @@ export async function deletePendingVideoImport(
     throw new Error(
       `Failed to delete pending video import: ${error instanceof Error ? error.message : 'Unknown error'}`
     );
+  }
+}
+
+/**
+ * Deletes a stale unfinished import whose download was recorded but whose processing was never
+ * accepted, so the stale sweep can also clear those rows. Callers revalidate staleness and job
+ * liveness under the organization's import lock before deleting.
+ */
+export async function deleteStaleVideoImport(
+  assetId: string,
+  orgId: string,
+  untouchedSince: string,
+  dbClient: DbOrTxClient = db
+): Promise<TAsset | null> {
+  try {
+    const [deleted] = await dbClient
+      .delete(schema.asset)
+      .where(
+        and(
+          eq(schema.asset.id, assetId),
+          eq(schema.asset.organizationId, orgId),
+          unfinishedVideoImportCondition(),
+          lt(schema.asset.updatedAt, untouchedSince)
+        )
+      )
+      .returning();
+
+    return deleted || null;
+  } catch (error) {
+    console.error('deleteStaleVideoImport error:', error);
+    throw new Error(`Failed to delete stale video import: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 

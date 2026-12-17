@@ -435,6 +435,52 @@ describe.skipIf(!shouldRun)('email-only claims and invited lists (database)', ()
     });
   });
 
+  describe('listPaginatedCourseMembers by exact email (service, unmocked)', () => {
+    it('returns the pending org invitation when no joined member matches the email', async () => {
+      const { listPaginatedCourseMembers } = await import('@api/services/course/people');
+      const orgId = await createOrganization('service-pending-email');
+      const { courseId } = await createCourse(orgId, 'service-pending-email');
+      const pendingEmail = `service-pending-${suffix}@lists.test`;
+      await addOrgMember(orgId, { email: pendingEmail });
+      const orgInvite = await createOrgInvite(orgId, pendingEmail, { courseIds: [courseId] });
+
+      const result = await listPaginatedCourseMembers(courseId, {
+        page: 1,
+        limit: 20,
+        email: pendingEmail.toUpperCase()
+      });
+
+      expect(result.total).toBe(1);
+      expect(result.items).toHaveLength(1);
+      expect(result.items[0]).toMatchObject({
+        email: pendingEmail,
+        roleId: ROLE.STUDENT,
+        membership: 'invited',
+        invitation: { kind: 'org_invite', orgInviteId: orgInvite.id }
+      });
+    });
+
+    it('returns the joined member ahead of a pending invitation for the same email', async () => {
+      const { listPaginatedCourseMembers } = await import('@api/services/course/people');
+      const { db } = await import('@db/drizzle');
+      const schema = await import('@db/schema');
+      const orgId = await createOrganization('service-joined-email');
+      const { groupId, courseId } = await createCourse(orgId, 'service-joined-email');
+      const joined = await createProfile('service-joined');
+      await addOrgMember(orgId, { email: joined.email, profileId: joined.profileId });
+      await db.insert(schema.groupmember).values({ groupId, roleId: ROLE.STUDENT, profileId: joined.profileId });
+      await createOrgInvite(orgId, joined.email, { courseIds: [courseId] });
+
+      const result = await listPaginatedCourseMembers(courseId, { page: 1, limit: 20, email: joined.email });
+
+      expect(result.items[0]).toMatchObject({
+        profileId: joined.profileId,
+        roleId: ROLE.STUDENT
+      });
+      expect(result.items[0]?.profile?.email).toBe(joined.email);
+    });
+  });
+
   describe('getPaginatedInvitedCohortPeople', () => {
     it('lists pending members whose invite carries the cohort and legacy rows, once per email', async () => {
       const { getPaginatedInvitedCohortPeople } = await import('@cio/db/queries/cohort');

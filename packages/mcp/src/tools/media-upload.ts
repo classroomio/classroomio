@@ -2,7 +2,7 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { extname } from 'node:path';
 
-import type { ClassroomIoApiClient } from '../api-client';
+import { ClassroomIoApiError, type ClassroomIoApiClient } from '../api-client';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { ZodRawShapeCompat } from '@modelcontextprotocol/sdk/server/zod-compat.js';
 import type { TPublicApiCreateAsset, TPublicApiCreateDocumentUpload } from '@cio/utils/validation/public-api';
@@ -88,12 +88,28 @@ export function registerMediaUploadTools(server: McpServer, apiClient: Classroom
       // sit in this process in full, and concurrent uploads would multiply that.
       await apiClient.putToPresignedUrl(uploadUrl, createReadStream(filePath), mimeType, byteSize);
       const processing = await apiClient.completeAssetUpload(assetId).catch((error: unknown) => {
+        if (error instanceof ClassroomIoApiError && error.code === 'MEDIA_PROCESSING_NOT_QUEUED') return null;
+
         const reason = error instanceof Error ? error.message : String(error);
 
         throw new Error(
           `The file was uploaded as assetId ${assetId}, but its processing could not be started: ${reason}. Do not upload it again: call complete_video_upload with this assetId.`
         );
       });
+
+      if (!processing) {
+        return jsonContent({
+          assetId,
+          fileName,
+          mimeType,
+          byteSize,
+          status: 'processing',
+          hlsStatus: 'pending',
+          processingQueued: false,
+          message:
+            'The file was uploaded, but its processing could not be queued yet. Call complete_video_upload with this assetId instead of uploading it again.'
+        });
+      }
 
       return jsonContent({
         assetId,

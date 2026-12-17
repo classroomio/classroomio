@@ -393,6 +393,16 @@ describe('runVideoImport', () => {
     expect(mocks.deleteVideoObject).not.toHaveBeenCalled();
   });
 
+  it('stops without deleting when a newer attempt already finished and removed the marker', async () => {
+    mocks.getAssetById.mockReset();
+    mocks.getAssetById.mockResolvedValueOnce(pendingAsset()).mockResolvedValue(pendingAsset({ metadata: {} }));
+
+    await expect(runVideoImport(importInput('/recording.mp4'))).resolves.toEqual({ status: 'skipped' });
+    expect(mocks.updateAsset).not.toHaveBeenCalled();
+    expect(mocks.deleteVideoObject).not.toHaveBeenCalled();
+    expect(mocks.completeVideoUpload).not.toHaveBeenCalled();
+  });
+
   it('retries a download whose connection dropped part way', async () => {
     await expect(runVideoImport(importInput('/drops.mp4'))).rejects.toMatchObject({
       code: 'IMPORT_SOURCE_UNAVAILABLE',
@@ -440,13 +450,28 @@ describe('discardVideoImport', () => {
     expect(mocks.deletePendingVideoImport).not.toHaveBeenCalled();
   });
 
+  it('discardFailedVideoImport leaves a row a newer generation has claimed', async () => {
+    mocks.getAssetById.mockResolvedValue(
+      pendingAsset({ metadata: { import: { state: 'queued', attemptId: 'attempt-2' } } })
+    );
+
+    await expect(discardFailedVideoImport(ASSET_ID, ORG_ID, 'attempt-1')).resolves.toBe(false);
+    expect(mocks.deletePendingVideoImport).not.toHaveBeenCalled();
+  });
+
   it('discardFailedVideoImport only deletes the row as read, so a refresh after the read survives', async () => {
     mocks.getAssetById.mockResolvedValue(pendingAsset());
     mocks.isVideoImportJobLive.mockResolvedValue(false);
     mocks.deletePendingVideoImport.mockResolvedValue(true);
 
     await expect(discardFailedVideoImport(ASSET_ID, ORG_ID)).resolves.toBe(true);
-    expect(mocks.deletePendingVideoImport).toHaveBeenCalledWith(ASSET_ID, ORG_ID, '2026-12-16T00:00:00.001Z');
+    expect(mocks.deletePendingVideoImport).toHaveBeenCalledWith(
+      ASSET_ID,
+      ORG_ID,
+      '2026-12-16T00:00:00.001Z',
+      undefined,
+      undefined
+    );
   });
 });
 

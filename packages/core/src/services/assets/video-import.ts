@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { db } from '@cio/db/drizzle';
 import {
   deletePendingVideoImport,
+  deleteStaleVideoImport,
   getAssetById,
   listStaleVideoImports,
   lockOrgVideoImports,
@@ -285,7 +286,7 @@ export function buildVideoImportMetadata(sourceUrl: string): Record<string, TVid
   };
 }
 
-function readImportMetadata(metadata: unknown): TVideoImportMetadata | null {
+export function readImportMetadata(metadata: unknown): TVideoImportMetadata | null {
   if (!metadata || typeof metadata !== 'object') return null;
 
   const value = (metadata as Record<string, unknown>)[VIDEO_IMPORT_METADATA_KEY];
@@ -329,6 +330,7 @@ export type TRunVideoImportInput = {
   organizationId: string;
   actorId: string;
   sourceUrl: string;
+  attemptId?: string;
 };
 
 /** Frees what an unfinished or discarded import left in storage. A failure is logged and never stops the import. */
@@ -369,7 +371,7 @@ export async function runVideoImport(input: TRunVideoImportInput): Promise<{ sta
   }
 
   if (asset.storageKey) {
-    const attemptId = randomUUID();
+    const attemptId = input.attemptId ?? randomUUID();
 
     await mergeAssetMetadata(assetId, organizationId, {
       [VIDEO_IMPORT_METADATA_KEY]: { ...importMetadata, attemptId }
@@ -386,7 +388,7 @@ export async function runVideoImport(input: TRunVideoImportInput): Promise<{ sta
     await clearVideoImportStorage(assetId);
   }
 
-  const attemptId = randomUUID();
+  const attemptId = input.attemptId ?? randomUUID();
 
   await mergeAssetMetadata(assetId, organizationId, {
     [VIDEO_IMPORT_METADATA_KEY]: { ...importMetadata, state: 'downloading', attemptId }
@@ -435,16 +437,19 @@ export async function runVideoImport(input: TRunVideoImportInput): Promise<{ sta
 }
 
 /**
- * True when no newer attempt has claimed this import. Each attempt writes its attempt id over the metadata
+ * True when this attempt still owns the import. Each attempt writes its attempt id over the metadata
  * claim, and checks before deleting, publishing or finishing stop a superseded attempt whose claim was
- * replaced. A claim landing after the last check is not fenced. Imports claimed before attempt ids existed
- * have none stored.
+ * replaced. A claim landing after the last check is not fenced. A missing import marker means the
+ * import already finished and its marker was removed, or the asset is gone, so this attempt is no
+ * longer current; a marker without an attempt id is a legacy import claimed before attempt ids existed.
  */
 async function isCurrentImportAttempt(assetId: string, organizationId: string, attemptId: string): Promise<boolean> {
   const asset = await getAssetById(assetId, organizationId);
-  const storedAttemptId = readImportMetadata(asset?.metadata)?.attemptId;
+  const storedImport = readImportMetadata(asset?.metadata);
 
-  return !storedAttemptId || storedAttemptId === attemptId;
+  if (!storedImport) return false;
+
+  return !storedImport.attemptId || storedImport.attemptId === attemptId;
 }
 
 async function finishVideoImport(
@@ -492,9 +497,10 @@ async function finishVideoImport(
 export async function discardVideoImport(
   assetId: string,
   organizationId: string,
-  untouchedSince?: string
+  untouchedSince?: string,
+  expectedAttemptId?: string
 ): Promise<boolean> {
-  const deleted = await deletePendingVideoImport(assetId, organizationId, untouchedSince);
+  const deleted = await deletePendingVideoImport(assetId, organizationId, untouchedSince, undefined, expectedAttemptId);
   if (!deleted) return false;
 
   await clearVideoImportStorage(assetId);
@@ -507,9 +513,15 @@ export async function discardVideoImport(
  * replacement job keeps the row, and the delete only matches the row as read here, so a re-acceptance
  * that refreshed it after the read is not removed either.
  */
-export async function discardFailedVideoImport(assetId: string, organizationId: string): Promise<boolean> {
+export async function discardFailedVideoImport(
+  assetId: string,
+  organizationId: string,
+  expectedAttemptId?: string
+): Promise<boolean> {
   const asset = await getAssetById(assetId, organizationId);
   if (!asset?.updatedAt) return false;
+
+  if (expectedAttemptId && readImportMetadata(asset.metadata)?.attemptId !== expectedAttemptId) return false;
 
   if (await isVideoImportJobLive(assetId)) return false;
 
@@ -518,18 +530,13 @@ export async function discardFailedVideoImport(assetId: string, organizationId: 
 
   const untouchedSince = new Date(updatedAtMs + 1).toISOString();
 
-  return discardVideoImport(assetId, organizationId, untouchedSince);
+  return discardVideoImport(assetId, organizationId, untouchedSince, expectedAttemptId);
 }
 
 function isUnfinishedVideoImport(asset: Awaited<ReturnType<typeof getAssetById>>): boolean {
   if (!asset) return false;
 
-  return (
-    asset.kind === 'video' &&
-    asset.status === 'processing' &&
-    asset.storageKey === null &&
-    readImportMetadata(asset.metadata) !== null
-  );
+  return asset.kind === 'video' && asset.status === 'processing' && readImportMetadata(asset.metadata) !== null;
 }
 
 async function removeStaleVideoImport(assetId: string, organizationId: string, cutoffIso: string): Promise<boolean> {
@@ -542,7 +549,9 @@ async function removeStaleVideoImport(assetId: string, organizationId: string, c
 
     if (await isVideoImportJobLive(assetId)) return false;
 
-    const removed = await deletePendingVideoImport(assetId, organizationId, cutoffIso, tx);
+    const removed = asset.storageKey
+      ? await deleteStaleVideoImport(assetId, organizationId, cutoffIso, tx)
+      : await deletePendingVideoImport(assetId, organizationId, cutoffIso, tx);
 
     return Boolean(removed);
   });

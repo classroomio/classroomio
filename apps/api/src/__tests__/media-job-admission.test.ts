@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   createMediaJob: vi.fn(),
   getAssetById: vi.fn(),
   hasActiveMediaJobForAsset: vi.fn(),
+  listLatestMediaJobsByAsset: vi.fn(async (): Promise<Array<Record<string, unknown>>> => []),
   lockAssetMediaJobs: vi.fn(),
   transaction: vi.fn(),
   isRedisConfigured: vi.fn(() => false)
@@ -13,6 +14,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@cio/db/queries', () => ({
   createMediaJob: mocks.createMediaJob,
   hasActiveMediaJobForAsset: mocks.hasActiveMediaJobForAsset,
+  listLatestMediaJobsByAsset: mocks.listLatestMediaJobsByAsset,
   lockAssetMediaJobs: mocks.lockAssetMediaJobs
 }));
 
@@ -43,6 +45,7 @@ describe('media job admission', () => {
       storageKey: 'video.mp4'
     });
     mocks.createMediaJob.mockImplementation(async (values: Record<string, unknown>) => ({ ...values, id: 'job-1' }));
+    mocks.listLatestMediaJobsByAsset.mockResolvedValue([]);
   });
 
   afterEach(() => {
@@ -57,6 +60,23 @@ describe('media job admission', () => {
     mocks.hasActiveMediaJobForAsset.mockResolvedValue(true);
 
     await expect(start(input)).rejects.toMatchObject({ code: ErrorCodes.CONFLICT, statusCode: 409 });
+    expect(mocks.createMediaJob).not.toHaveBeenCalled();
+  });
+
+  it('resumes a stale queued pipeline row whose flow was never submitted', async () => {
+    mocks.hasActiveMediaJobForAsset.mockResolvedValue(true);
+    const staleJob = {
+      id: 'job-stale',
+      kind: 'pipeline',
+      status: 'queued',
+      rootJobId: null,
+      updatedAt: new Date(Date.now() - 120_000).toISOString()
+    };
+    mocks.listLatestMediaJobsByAsset.mockResolvedValue([staleJob]);
+
+    const result = await startMediaJob(input);
+
+    expect(result.id).toBe('job-stale');
     expect(mocks.createMediaJob).not.toHaveBeenCalled();
   });
 
