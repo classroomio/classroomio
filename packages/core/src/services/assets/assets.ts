@@ -35,6 +35,7 @@ import {
   getMeteredBytesByStorageKey,
   deleteAsset,
   deleteAssetUsage,
+  lockAssetForDelete,
   finalizeHlsAsset as finalizeHlsAssetQuery,
   finalizeHls1080Rendition,
   assetLocationsReferencedElsewhere,
@@ -63,11 +64,13 @@ import {
 } from '../../utils/s3';
 import { extractVimeoDetails, toCanonicalVimeoUrl, getYoutubeVideoId } from '@cio/utils';
 import { readOrganizationIdFromFileKey, resolveFileKeyOwnerOrganizationIds } from '../../utils/upload';
-import { getS3Client, getStorageConfig } from '../../config/storage';
+import { getAssetRawFileBucket, getS3Client, getStorageConfig } from '../../config/storage';
 import {
   enqueueAdmitMediaJob,
   enqueueAssetStorageCleanup,
   isRedisConfigured,
+  JOB_NAMES,
+  QUEUE_NAMES,
   type TAssetStorageCleanupPayload
 } from '@cio/jobs';
 import type { TAsset } from '@cio/db/types';
@@ -641,9 +644,9 @@ export async function enqueueMediaPostProcessingForAsset(input: {
   storageKey: string;
   triggeredByProfileId: string;
 }): Promise<void> {
-  try {
-    const withTranscription = Boolean(process.env.OPENAI_API_KEY);
+  const withTranscription = Boolean(process.env.OPENAI_API_KEY);
 
+  try {
     if (!isRedisConfigured()) {
       // No queue to retry admission through without Redis — fall back to the
       // direct call, same as before. startMediaJob still creates the
@@ -674,7 +677,7 @@ export async function enqueueMediaPostProcessingForAsset(input: {
       queueName: 'org-media-job-cap',
       jobName: 'enqueue-media-post-processing',
       bullmqJobId: null,
-      payload: input as unknown as Record<string, unknown>,
+      payload: { ...input, withTranscription } as unknown as Record<string, unknown>,
       error: {
         code: error instanceof AppError ? error.code : ErrorCodes.INTERNAL_ERROR,
         message: error instanceof Error ? error.message : 'Failed to enqueue media post-processing'
@@ -726,9 +729,28 @@ export async function getAssetService(orgId: string, assetId: string) {
   }
 }
 
+/**
+ * Restoring an archived upload puts its bytes back on the account's storage, so it must fit the storage limit.
+ */
+async function reserveRestoreCapacity(orgId: string, assetId: string, dbClient: DbOrTxClient): Promise<void> {
+  await lockAccountRoot(orgId, dbClient);
+
+  const asset = await getAssetById(assetId, orgId, dbClient);
+  if (!asset || asset.status !== 'archived' || asset.isExternal) return;
+
+  const source = (asset.metadata as { source?: string } | null)?.source;
+  if (source === 'exercise_video_recording') return;
+
+  await assertStorageCapacityOrThrow(orgId, Number(asset.byteSize ?? 0), dbClient);
+}
+
 export async function updateAssetService(orgId: string, assetId: string, data: TAssetUpdate) {
   try {
-    const updated = await updateAsset(assetId, orgId, data);
+    const updated = await db.transaction(async (tx) => {
+      if (data.status === 'active') await reserveRestoreCapacity(orgId, assetId, tx);
+
+      return updateAsset(assetId, orgId, data, tx);
+    });
     return assertAssetExists(updated);
   } catch (error) {
     if (error instanceof AppError) {
@@ -802,9 +824,8 @@ async function buildAssetStorageCleanupPayload(asset: TAsset): Promise<TAssetSto
         ];
 
   const keys: TAssetStorageCleanupPayload['keys'] = [];
-  if (asset.kind !== 'scorm' && asset.provider === 'upload' && asset.storageKey) {
-    const bucket = asset.kind === 'document' ? config.bucketDocuments : config.bucketVideos;
-    keys.push({ bucket, key: asset.storageKey });
+  if (asset.kind !== 'scorm' && asset.kind !== 'image' && asset.provider === 'upload' && asset.storageKey) {
+    keys.push({ bucket: getAssetRawFileBucket(asset.kind), key: asset.storageKey });
   }
 
   const shared = await assetLocationsReferencedElsewhere(
@@ -897,15 +918,19 @@ export async function deleteAssetService(orgId: string, assetId: string) {
       }
     }
 
-    const liveUsages = await resolveLiveAssetUsages(orgId, assetId);
-    if (liveUsages.length > 0) {
-      throw new AppError('Asset is still in use', ErrorCodes.ASSET_IN_USE, 409);
-    }
-
     const cleanupPayload = await buildAssetStorageCleanupPayload(asset);
 
-    const deleted = await deleteAsset(assetId, orgId);
-    assertAssetExists(deleted);
+    const deleted = await db.transaction(async (tx) => {
+      await lockAssetForDelete(assetId, orgId, tx);
+
+      const liveUsages = await resolveLiveAssetUsages(orgId, assetId);
+      const blockingUsages = liveUsages.filter((usage) => usage.slotType !== 'lesson_image');
+      if (blockingUsages.length > 0) {
+        throw new AppError('Asset is still in use', ErrorCodes.ASSET_IN_USE, 409);
+      }
+
+      return assertAssetExists(await deleteAsset(assetId, orgId, tx));
+    });
 
     // Storage cleanup is a best-effort background sweep: a failed enqueue must
     // not fail the delete the user just confirmed. Orphaned objects can be
@@ -1799,20 +1824,49 @@ export async function finalizeHls1080Service(orgId: string, assetId: string, dat
  * into a video rendition). The transcription pipeline demuxes those segments
  * server-side before calling Whisper.
  */
-async function enqueueAudioTranscriptionForAsset(input: {
+export async function enqueueAudioTranscriptionForAsset(input: {
   organizationId: string;
   assetId: string;
   audioKey: string;
   triggeredByProfileId: string;
 }): Promise<void> {
+  const admission = {
+    organizationId: input.organizationId,
+    assetId: input.assetId,
+    storageKey: input.audioKey,
+    triggeredByProfileId: input.triggeredByProfileId,
+    kind: 'transcription' as const
+  };
+
   try {
-    await startTranscriptionOnlyMediaJob({
-      organizationId: input.organizationId,
-      assetId: input.assetId,
-      triggeredByProfileId: input.triggeredByProfileId
-    });
+    if (!isRedisConfigured()) {
+      await startTranscriptionOnlyMediaJob({
+        organizationId: input.organizationId,
+        assetId: input.assetId,
+        triggeredByProfileId: input.triggeredByProfileId
+      });
+      return;
+    }
+
+    await enqueueAdmitMediaJob(admission);
   } catch (error) {
     console.error('enqueueAudioTranscriptionForAsset failed:', error);
+
+    await recordDeadLetterJob({
+      organizationId: input.organizationId,
+      domain: 'media',
+      runId: null,
+      queueName: QUEUE_NAMES.maintenance,
+      jobName: JOB_NAMES.maintenance.admitMediaJob,
+      bullmqJobId: null,
+      payload: admission,
+      error: {
+        code: error instanceof AppError ? error.code : ErrorCodes.INTERNAL_ERROR,
+        message: error instanceof Error ? error.message : 'Failed to enqueue audio transcription'
+      }
+    }).catch((dlqError) => {
+      console.error('enqueueAudioTranscriptionForAsset dead-letter write failed:', dlqError);
+    });
   }
 }
 

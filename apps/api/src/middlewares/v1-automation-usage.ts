@@ -35,6 +35,8 @@ export const MCP_V1_ROUTE_TOOL_MAP: Record<string, Partial<Record<TRouteMethod, 
     PUT: 'update_audience_member',
     DELETE: 'remove_audience_member'
   },
+  '/public-api/v1/assets': { GET: 'list_assets' },
+  '/public-api/v1/assets/:assetId': { GET: 'get_asset', PATCH: 'update_asset', DELETE: 'delete_asset' },
   '/public-api/v1/assets/images': { POST: 'create_image_upload' },
   '/public-api/v1/assets/documents': { POST: 'create_document_upload' },
   '/public-api/v1/assets/:assetId/thumbnails': { GET: 'get_asset_thumbnails' },

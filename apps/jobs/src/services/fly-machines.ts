@@ -18,6 +18,7 @@ const ROOT_FS_SIZE_GB = 16;
 export interface EncoderJobEnvironment {
   CIO_ASSET_ID: string;
   CIO_JOB_TOKEN: string;
+  CIO_JOB_ATTEMPT: string;
   CIO_SOURCE_URL: string;
   CIO_API_URL: string;
 }
@@ -48,19 +49,24 @@ export function isFlyEncoderConfigured(): boolean {
 interface FlyMachineSummary {
   id: string;
   name?: string;
+  state?: string;
+  config?: { env?: Record<string, string> };
+}
+
+const RUNNING_MACHINE_STATES = new Set(['created', 'starting', 'started']);
+
+function flyHeaders(): Record<string, string> {
+  return { Authorization: `Bearer ${env.FLY_API_TOKEN}` };
 }
 
 /**
- * Look up an existing machine by its deterministic name.
- *
- * Used to recover from a create whose response raced the client's own abort:
- * the machine can exist on Fly's side even though the caller never saw a
- * successful response for it.
+ * Look up an existing machine by its deterministic name, with the state and
+ * environment needed to tell whether it belongs to the request being made.
  */
-async function findMachineByName(name: string): Promise<string | null> {
+async function findMachineByName(name: string): Promise<FlyMachineSummary | null> {
   const response = await fetch(`${FLY_API}/apps/${env.FLY_APP_NAME}/machines`, {
     signal: AbortSignal.timeout(FLY_API_TIMEOUT_MS),
-    headers: { Authorization: `Bearer ${env.FLY_API_TOKEN}` }
+    headers: flyHeaders()
   });
 
   if (!response.ok) {
@@ -69,7 +75,50 @@ async function findMachineByName(name: string): Promise<string | null> {
 
   const machines = (await response.json().catch(() => null)) as FlyMachineSummary[] | null;
 
-  return machines?.find((machine) => machine.name === name)?.id ?? null;
+  return machines?.find((machine) => machine.name === name) ?? null;
+}
+
+/** Destroys a machine and waits until its name is free to be reused. */
+async function destroyMachine(machineId: string): Promise<void> {
+  const machineUrl = `${FLY_API}/apps/${env.FLY_APP_NAME}/machines/${machineId}`;
+  const response = await fetch(`${machineUrl}?force=true`, {
+    method: 'DELETE',
+    signal: AbortSignal.timeout(FLY_API_TIMEOUT_MS),
+    headers: flyHeaders()
+  });
+
+  if (!response.ok && response.status !== 404) {
+    throw new Error(`Fly machine destroy failed (${response.status})`);
+  }
+
+  await fetch(`${machineUrl}/wait?state=destroyed&timeout=30`, {
+    signal: AbortSignal.timeout(FLY_API_TIMEOUT_MS),
+    headers: flyHeaders()
+  }).catch(() => undefined);
+}
+
+function createMachine(machineName: string, jobEnv: EncoderJobEnvironment): Promise<Response> {
+  return fetch(`${FLY_API}/apps/${env.FLY_APP_NAME}/machines`, {
+    method: 'POST',
+    signal: AbortSignal.timeout(FLY_API_TIMEOUT_MS),
+    headers: { ...flyHeaders(), 'content-type': 'application/json' },
+    body: JSON.stringify({
+      name: machineName,
+      region: env.FLY_ENCODER_REGION || undefined,
+      config: {
+        image: encoderImage(),
+        rootfs: { size_gb: ROOT_FS_SIZE_GB },
+        env: buildMachineEnv(jobEnv),
+        auto_destroy: true,
+        restart: { policy: 'no' },
+        guest: {
+          cpu_kind: 'performance',
+          cpus: Number.parseInt(env.FLY_ENCODER_MACHINE_CPUS ?? '2', 10) || 2,
+          memory_mb: Number.parseInt(env.FLY_ENCODER_MACHINE_MEMORY_MB ?? '4096', 10) || 4096
+        }
+      }
+    })
+  });
 }
 
 /**
@@ -89,43 +138,34 @@ export async function startEncoderMachine(jobEnv: EncoderJobEnvironment): Promis
 
   const machineName = `encode-${jobEnv.CIO_ASSET_ID}`.slice(0, 63);
 
-  const response = await fetch(`${FLY_API}/apps/${env.FLY_APP_NAME}/machines`, {
-    method: 'POST',
-    signal: AbortSignal.timeout(FLY_API_TIMEOUT_MS),
-    headers: {
-      Authorization: `Bearer ${env.FLY_API_TOKEN}`,
-      'content-type': 'application/json'
-    },
-    body: JSON.stringify({
-      name: machineName,
-      region: env.FLY_ENCODER_REGION || undefined,
-      config: {
-        image: encoderImage(),
-        rootfs: { size_gb: ROOT_FS_SIZE_GB },
-        env: buildMachineEnv(jobEnv),
-        auto_destroy: true,
-        restart: { policy: 'no' },
-        guest: {
-          cpu_kind: 'performance',
-          cpus: Number.parseInt(env.FLY_ENCODER_MACHINE_CPUS ?? '2', 10) || 2,
-          memory_mb: Number.parseInt(env.FLY_ENCODER_MACHINE_MEMORY_MB ?? '4096', 10) || 4096
-        }
-      }
-    })
-  });
-
-  const body = (await response.json().catch(() => null)) as { id?: string; error?: string } | null;
+  let response = await createMachine(machineName, jobEnv);
+  let body = (await response.json().catch(() => null)) as { id?: string; error?: string } | null;
 
   if (response.status === 409) {
-    // A client-side timeout can land after Fly already created the machine; a
-    // BullMQ retry then re-POSTs the same deterministic name and collides with
-    // itself. Reuse the machine that already exists instead of failing the job.
-    const existingMachineId = await findMachineByName(machineName);
+    const existing = await findMachineByName(machineName);
 
-    if (existingMachineId) {
-      log.info('encoder-machine-already-exists', { machineId: existingMachineId, assetId: jobEnv.CIO_ASSET_ID });
+    if (existing) {
+      const isRunning = RUNNING_MACHINE_STATES.has(existing.state ?? '');
+      const holdsThisRequest = existing.config?.env?.CIO_JOB_TOKEN === jobEnv.CIO_JOB_TOKEN;
 
-      return existingMachineId;
+      const existingAttempt = Number(existing.config?.env?.CIO_JOB_ATTEMPT);
+      const isSuperseded = isRunning && existingAttempt > Number(jobEnv.CIO_JOB_ATTEMPT);
+
+      if (isRunning && (holdsThisRequest || isSuperseded)) {
+        log.info('encoder-machine-already-exists', { machineId: existing.id, assetId: jobEnv.CIO_ASSET_ID });
+
+        return existing.id;
+      }
+
+      log.warn('encoder-machine-replacing-stale', {
+        machineId: existing.id,
+        state: existing.state,
+        assetId: jobEnv.CIO_ASSET_ID
+      });
+      await destroyMachine(existing.id);
+
+      response = await createMachine(machineName, jobEnv);
+      body = (await response.json().catch(() => null)) as { id?: string; error?: string } | null;
     }
   }
 

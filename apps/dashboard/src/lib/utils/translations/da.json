@@ -467,6 +467,7 @@
       "thumbnail_update_failed": "Kunne ikke opdatere thumbnail",
       "thumbnail_regen_started": "Regenererer thumbnails...",
       "thumbnail_regen_failed": "Kunne ikke genskabe miniaturebilleder",
+      "thumbnail_regen_already_running": "Miniaturebilleder genereres allerede for denne video",
       "transcript_saved": "Udskrift opdateret",
       "transcript_save_failed": "Kunne ikke gemme transskription",
       "transcription_already_running": "Et transskriptionsjob er allerede i gang for denne video",
@@ -1338,6 +1339,7 @@
           "not_accepting": "Dette kursus tager i øjeblikket ikke imod nye studerende.",
           "discount": "Rabat",
           "enroll": "Tilmeld dig nu",
+          "get_started": "Kom i gang",
           "buy": "Køb nu",
           "bird": "Early bird tilbud. Køb ASAP"
         },
@@ -2898,7 +2900,10 @@
                 "zoom_out": "Zoom ud",
                 "previous": "Forrige billede",
                 "next": "Næste billede"
-              }
+              },
+              "library_tab": "Bibliotek",
+              "library_empty": "Ingen billeder i dit bibliotek endnu.",
+              "library_search": "Søg efter billeder"
             },
             "html": {
               "dialog_title": "Tilføj HTML",
@@ -2970,7 +2975,12 @@
                   "label": "Spil",
                   "prompt": "Lav et flot, spilbart spil, der hjælper eleverne med at øve lektionens emne. Medtag klare instruktioner, intuitive kontroller, et komplet spilforløb, en score og en måde at starte forfra på."
                 }
-              }
+              },
+              "library_tab": "Bibliotek",
+              "library_empty": "Ingen HTML-sider i dit bibliotek endnu.",
+              "library_search": "Søg efter HTML-sider",
+              "rename": "Omdøb HTML-side",
+              "rename_error": "HTML-siden kunne ikke omdøbes."
             },
             "settings": {
               "title": "Lektionsindstillinger",
@@ -4678,7 +4688,8 @@
       "image": "Billede",
       "audio": "Lyd",
       "other": "Andet",
-      "scorm": "SCORM-pakke"
+      "scorm": "SCORM-pakke",
+      "html": "HTML"
     },
     "filters": {
       "search_placeholder": "Søg efter aktiver",
@@ -4694,7 +4705,8 @@
         "image": "Billede",
         "audio": "Lyd",
         "other": "Andet",
-        "scorm": "SCORM-pakke"
+        "scorm": "SCORM-pakke",
+        "html": "HTML"
       },
       "refresh": "Opfriske"
     },
@@ -4759,21 +4771,28 @@
     "page_subtitle": "Hold filer, videoer og links til dine kurser samlet i ét bibliotek.",
     "thumbnails": {
       "manage_title": "Administrer thumbnails",
-      "manage_description": "Se forhåndsvisning af videoen, vælg en af de automatisk genererede frames, eller upload din egen.",
+      "manage_description": "Se videoen, og upload derefter dit eget miniaturebillede eller vælg et billede fra videoen.",
       "preview_unavailable": "Forhåndsvisning er ikke tilgængelig",
-      "generated": "Genererede thumbnails",
       "slot_start": "Start",
       "slot_middle": "Midten",
       "slot_end": "Slut",
       "none_generated_warning": "Der er endnu ikke genereret miniaturebilleder. Prøv at genskabe eller uploade et brugerdefineret billede.",
       "none_generated_upload_only": "Miniaturer genereres kun for uploadede videoer. Upload i stedet et brugerdefineret billede.",
-      "upload_custom": "Upload tilpasset miniaturebillede",
-      "custom_selected_hint": "Tilpasset upload vil blive gemt, når du gemmer dit valg.",
       "custom_preview_alt": "Forhåndsvisning af tilpasset miniaturebillede",
       "regenerate": "Regenerer",
       "regenerate_locked": "Regenerering af miniaturer er tilgængelig på Growth-planen og opefter. Du kan stadig vælge et genereret billede eller uploade dit eget.",
       "regenerate_upgrade": "Opgrader",
-      "save_selection": "Gem thumbnail"
+      "save_selection": "Gem thumbnail",
+      "generating_title": "Genererer miniaturebilleder",
+      "job_failed": "Generering af miniaturebilleder mislykkedes. Prøv at generere igen.",
+      "save_selection": "Gem thumbnail",
+      "thumbnail_heading": "Miniaturebillede",
+      "upload_file": "Upload fil",
+      "select_from_video": "Vælg fra video",
+      "change": "Skift",
+      "remove": "Fjern",
+      "frame_title": "Vælg et billede fra din video",
+      "frame_done": "Færdig"
     },
     "delete": {
       "title": "Slet video",
