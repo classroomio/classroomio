@@ -89,7 +89,7 @@ export class MediaApi extends BaseApiWithErrors {
     const parsed = ZAssetListQuery.partial().safeParse(query);
     if (!parsed.success) {
       this.errors = mapZodErrorsToTranslations(parsed.error);
-      return;
+      return false;
     }
 
     const { page, limit, kind, status, search, includeExternal } = parsed.data;
@@ -110,6 +110,8 @@ export class MediaApi extends BaseApiWithErrors {
       requestSignal = requestController.signal;
     }
 
+    let succeeded = false;
+
     await this.execute<ListAssetsRequest>({
       requestFn: () => classroomio.organization.assets.$get({ query: rpcQuery }, { init: { signal: requestSignal } }),
       logContext: 'listing organization assets',
@@ -124,11 +126,14 @@ export class MediaApi extends BaseApiWithErrors {
         }
 
         this.pagination = response.pagination;
+        succeeded = true;
       },
       onError: () => {
         snackbar.error('snackbar.media_manager.list_failed');
       }
     });
+
+    return succeeded;
   }
 
   async getStorageSummary(query: Partial<TAssetStorageQuery> = {}) {

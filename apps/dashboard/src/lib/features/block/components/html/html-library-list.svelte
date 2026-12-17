@@ -36,11 +36,11 @@
     isLoading = true;
 
     try {
-      await mediaApi.listAssets(
+      const loaded = await mediaApi.listAssets(
         { kind: 'html', status: 'active', limit: PAGE_SIZE, page: targetPage, search: search.applied || undefined },
         { abortPrevious: true }
       );
-      if (requestId !== libraryRequestId) return;
+      if (requestId !== libraryRequestId || !loaded) return;
 
       page = targetPage;
       assets = mediaApi.assets.filter((asset) => asset.kind === 'html' && (asset.status ?? 'active') !== 'archived');
