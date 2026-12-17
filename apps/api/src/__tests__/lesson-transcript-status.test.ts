@@ -190,6 +190,19 @@ describe('getLessonVideoTranscript status', () => {
     expect(startYoutubeCaptionsJob).not.toHaveBeenCalled();
   });
 
+  it.each([
+    { code: ErrorCodes.ORG_MEDIA_JOB_LIMIT_REACHED, status: 429 },
+    { code: ErrorCodes.CONFLICT, status: 409 }
+  ])('reports fetching, not unavailable, when transcription start fails with $code', async ({ code, status }) => {
+    mockLesson([UPLOAD_VIDEO]);
+    vi.mocked(listMediaTranscriptsByAssetIds).mockResolvedValue([] as never);
+    vi.mocked(startTranscriptionOnlyMediaJob).mockRejectedValue(new AppError('busy', code, status));
+
+    const result = await getLessonVideoTranscript('lesson-1', ORG, OPTIONS);
+
+    expect(result.status).toBe('fetching');
+  });
+
   it('reports no_videos for a lesson with nothing to transcribe', async () => {
     mockLesson([]);
 

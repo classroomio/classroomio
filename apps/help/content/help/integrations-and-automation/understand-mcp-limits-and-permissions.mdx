@@ -1,12 +1,14 @@
 ---
 title: 'Understand MCP limits and permissions'
 description: 'Check what a connected MCP client can access, who it acts as, and how request limits work.'
-last_reviewed: '2026-10-30'
+last_reviewed: '2026-12-04'
 ---
 
 A client you connect by signing in acts as you in one workspace, with only the permissions you approved. ClassroomIO checks those permissions and your role on each request, and you must be an admin of the workspace. If you stop being an admin, the client loses access immediately.
 
 An older MCP key belongs to one organization and has explicit scopes. Course and organization permissions still apply to the person who created the key. A key created by a tutor does not give that tutor administrator access. A key stops working when its creator is no longer an organization admin.
+
+When ClassroomIO adds new MCP tools, older keys that hold the default scopes get their permissions. Starting with learning paths, connections you approved with changes allowed get them too, and read-only connections get only the new read permissions. Keys created with a narrower custom scope list, and connections whose app asked for fewer permissions, stay as they are. Some MCP clients keep the tool list from when you first connected: if a new tool doesn't appear, disconnect and reconnect the ClassroomIO server in your client.
 
 MCP can read and change supported course, cohort, learning path, student, and organization data within the connection's access. Review [MCP access and limits](https://classroomio.com/docs/developers/mcp/access-and-limits) before connecting a client. Remove a connected app under **Automation → MCP → Connected apps** to cut off its access immediately.
 

@@ -63,8 +63,13 @@ function buildApp(scopes: string[], oauthConsentId: string | null = null) {
     .post('/assets', (c) => c.json({ success: true }, 201))
     .post('/assets/images', (c) => c.json({ success: true }, 201))
     .get('/assets', (c) => c.json({ success: true }))
+    .get('/assets/:assetId/thumbnails', (c) => c.json({ success: true }))
+    .post('/assets/:assetId/thumbnails/regenerate', (c) => c.json({ success: true }, 201))
+    .put('/assets/:assetId/thumbnail', (c) => c.json({ success: true }))
     .get('/tags', (c) => c.json({ success: true }))
     .post('/tags', (c) => c.json({ success: true }, 201))
+    .get('/enrolled', (c) => c.json({ success: true }))
+    .post('/enrolled', (c) => c.json({ success: true }, 201))
     .put('/tags/groups/:groupId', (c) => c.json({ success: true }))
     .put('/courses/:courseId/members/:memberId', (c) => c.json({ success: true }));
 
@@ -276,6 +281,22 @@ describe('publicApiScopesMiddleware', () => {
     expect((await app.request('/public-api/v1/assets/images', { method: 'POST' })).status).toBe(403);
   });
 
+  it('lets a media:write key read, regenerate and set video thumbnails', async () => {
+    const app = buildApp(MEDIA_SCOPES);
+
+    expect((await app.request('/public-api/v1/assets/a1/thumbnails')).status).toBe(200);
+    expect((await app.request('/public-api/v1/assets/a1/thumbnails/regenerate', { method: 'POST' })).status).toBe(201);
+    expect((await app.request('/public-api/v1/assets/a1/thumbnail', { method: 'PUT' })).status).toBe(200);
+  });
+
+  it('keeps a key without media:write out of the video thumbnail routes', async () => {
+    const app = buildApp(COHORT_SCOPES);
+
+    expect((await app.request('/public-api/v1/assets/a1/thumbnails')).status).toBe(403);
+    expect((await app.request('/public-api/v1/assets/a1/thumbnails/regenerate', { method: 'POST' })).status).toBe(403);
+    expect((await app.request('/public-api/v1/assets/a1/thumbnail', { method: 'PUT' })).status).toBe(403);
+  });
+
   it('lets course:read list courses but not create one', async () => {
     const app = buildApp(['course:read']);
 
@@ -287,6 +308,21 @@ describe('publicApiScopesMiddleware', () => {
     const app = buildApp(COHORT_SCOPES);
 
     expect((await app.request('/public-api/v1/courses')).status).toBe(403);
+  });
+
+  it("lets course:read read the key creator's own enrolled feed, with no write on that path", async () => {
+    const app = buildApp(['course:read']);
+
+    expect((await app.request('/public-api/v1/enrolled')).status).toBe(200);
+    expect((await app.request('/public-api/v1/enrolled', { method: 'POST' })).status).toBe(403);
+    expect(getPublicApiRouteScope('GET', '/public-api/v1/enrolled')).toBe('course:read');
+    expect(getPublicApiRouteScope('POST', '/public-api/v1/enrolled')).toBeNull();
+  });
+
+  it('keeps a key without course:read out of the enrolled feed', async () => {
+    const app = buildApp(COHORT_SCOPES);
+
+    expect((await app.request('/public-api/v1/enrolled')).status).toBe(403);
   });
 
   it('lets course:read list tags but not write them', async () => {
@@ -345,6 +381,14 @@ describe('publicApiScopesMiddleware', () => {
   });
 });
 
+describe('certificate request scope', () => {
+  it('reads certificate requests with the certificate read scope', () => {
+    expect(getPublicApiRouteScope('GET', '/public-api/v1/courses/course-1/certificate-requests')).toBe(
+      'course:certificate:read'
+    );
+  });
+});
+
 describe('certificate verification scope', () => {
   it('opens verify-by-code to the certificate read scope', () => {
     expect(getPublicApiRouteScope('GET', '/public-api/v1/certificates/verify/7KQM-4XH2')).toBe(
@@ -354,5 +398,19 @@ describe('certificate verification scope', () => {
 
   it('maps no scope for a write to the verify path, so only public_api:* reaches it', () => {
     expect(getPublicApiRouteScope('POST', '/public-api/v1/certificates/verify/7KQM-4XH2')).toBeNull();
+  });
+});
+
+describe('webhook delivery log scopes', () => {
+  it('reads deliveries with the organization read scope and redelivers with the organization write scope', () => {
+    expect(getPublicApiRouteScope('GET', '/public-api/v1/webhooks/deliveries')).toBe('organization:read');
+    expect(getPublicApiRouteScope('GET', '/public-api/v1/webhooks/deliveries/whd_1')).toBe('organization:read');
+    expect(getPublicApiRouteScope('POST', '/public-api/v1/webhooks/deliveries/whd_1/redeliver')).toBe(
+      'organization:write'
+    );
+  });
+
+  it('keeps the subscription-only scopes of a connected app out of the delivery log', () => {
+    expect(getPublicApiRouteScope('GET', '/public-api/v1/webhooks/samples')).toBe('webhook:subscription:read');
   });
 });

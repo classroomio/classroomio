@@ -296,6 +296,17 @@ function getCurrentIncompleteRecord(record: TCourseCompletionRecord | undefined 
   return record;
 }
 
+/**
+ * When a waived record was waived: a re-waive keeps the original date, anything else is waived at `nowIso`.
+ */
+function getWaivedAt(record: TCourseCompletionRecord, nowIso: string) {
+  if (record.status === 'waived' && record.waivedAt) {
+    return record.waivedAt;
+  }
+
+  return nowIso;
+}
+
 async function getComplianceCompletionSnapshot(params: {
   groupMemberId: string;
   profileId: string;
@@ -815,7 +826,8 @@ export async function resetCourseCompliance(
           timeSpentMinutes: 0,
           waivedBy: null,
           waiverReason: null,
-          waiverExpiresAt: null
+          waiverExpiresAt: null,
+          waivedAt: null
         },
         tx
       );
@@ -947,6 +959,7 @@ export async function waiveCourseCompliance(courseId: string, actorProfileId: st
   let skippedCount = 0;
   const waivedProfileIds: string[] = [];
   const waivedRecords: TCourseCompletionRecord[] = [];
+  const waivedNowIso = new Date().toISOString();
 
   await db.transaction(async (tx) => {
     for (const student of students) {
@@ -962,6 +975,7 @@ export async function waiveCourseCompliance(courseId: string, actorProfileId: st
       }
 
       waivedRecords.push(existingRecord);
+      const waivedAt = getWaivedAt(existingRecord, waivedNowIso);
 
       await updateCourseCompletionRecord(
         existingRecord.id,
@@ -969,7 +983,8 @@ export async function waiveCourseCompliance(courseId: string, actorProfileId: st
           status: 'waived',
           waivedBy: actorProfileId,
           waiverReason: payload.waiverReason ?? null,
-          waiverExpiresAt: payload.waiverExpiresAt ?? null
+          waiverExpiresAt: payload.waiverExpiresAt ?? null,
+          waivedAt
         },
         tx
       );

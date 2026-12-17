@@ -249,20 +249,46 @@
   {/snippet}
 </Story>
 
-{#each [{ name: 'Fan: no courses', count: 0, covers: 0, admin: true }, { name: 'Fan: 1 course', count: 1, covers: 1, admin: false }, { name: 'Fan: 2 courses', count: 2, covers: 2, admin: false }, { name: 'Fan: 3 courses', count: 3, covers: 3, admin: false }, { name: 'Fan: 20 courses', count: 20, covers: 3, admin: false }] as fan (fan.name)}
-  <Story name={fan.name}>
-    {#snippet template()}
-      <div class="w-80 pt-24">
-        <LearningPathCard
-          href="/paths/onboarding-essentials"
-          name="Onboarding Essentials"
-          description="Everything a new customer needs in their first two weeks."
-          courseCount={fan.count}
-          previewCourses={previewCourses.slice(0, fan.covers)}
-          isAdmin={fan.admin}
-          {labels}
-        />
-      </div>
-    {/snippet}
-  </Story>
-{/each}
+{#snippet fanCard(courseCount: number, coverCount: number, isAdmin: boolean)}
+  <div class="w-80 pt-24">
+    <LearningPathCard
+      href="/paths/onboarding-essentials"
+      name="Onboarding Essentials"
+      description="Everything a new customer needs in their first two weeks."
+      {courseCount}
+      previewCourses={previewCourses.slice(0, coverCount)}
+      {isAdmin}
+      {labels}
+    />
+  </div>
+{/snippet}
+
+<Story name="Fan: no courses">
+  {#snippet template()}
+    {@render fanCard(0, 0, true)}
+  {/snippet}
+</Story>
+
+<Story name="Fan: 1 course">
+  {#snippet template()}
+    {@render fanCard(1, 1, false)}
+  {/snippet}
+</Story>
+
+<Story name="Fan: 2 courses">
+  {#snippet template()}
+    {@render fanCard(2, 2, false)}
+  {/snippet}
+</Story>
+
+<Story name="Fan: 3 courses">
+  {#snippet template()}
+    {@render fanCard(3, 3, false)}
+  {/snippet}
+</Story>
+
+<Story name="Fan: 20 courses">
+  {#snippet template()}
+    {@render fanCard(20, 3, false)}
+  {/snippet}
+</Story>

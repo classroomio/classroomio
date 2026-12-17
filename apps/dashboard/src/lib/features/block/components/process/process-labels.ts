@@ -4,22 +4,26 @@ import type { ProcessStepCopy } from './process-utils';
 
 const KEY = 'course.navItem.lessons.materials.blocks.process';
 
-export function getProcessLabels(): ProcessBlockLabels {
+/**
+ * Reads the labels through `translate`; pass `$t` from a component so they follow the active locale.
+ */
+export function getProcessLabels(translate: typeof t.get = t.get): ProcessBlockLabels {
   return {
-    stepper: t.get(`${KEY}.stepper`),
-    goToStep: (step) => t.get(`${KEY}.go_to_step`, { step }),
-    untitledStep: t.get(`${KEY}.untitled_step`),
-    headingPlaceholder: t.get(`${KEY}.heading_placeholder`),
-    bodyPlaceholder: t.get(`${KEY}.body_placeholder`),
-    addMedia: t.get(`${KEY}.add_media`),
-    imageOption: t.get(`${KEY}.image_option`),
-    removeImage: t.get(`${KEY}.remove_image`),
-    deleteStep: t.get(`${KEY}.delete_step`),
-    addStep: t.get(`${KEY}.add_step`),
-    back: t.get(`${KEY}.back`),
-    next: t.get(`${KEY}.next`),
-    startOver: t.get(`${KEY}.start_over`),
-    progress: t.get(`${KEY}.progress`)
+    stepper: translate(`${KEY}.stepper`),
+    goToStep: (step) => translate(`${KEY}.go_to_step`, { step }),
+    untitledStep: translate(`${KEY}.untitled_step`),
+    headingPlaceholder: translate(`${KEY}.heading_placeholder`),
+    bodyPlaceholder: translate(`${KEY}.body_placeholder`),
+    addMedia: translate(`${KEY}.add_media`),
+    imageOption: translate(`${KEY}.image_option`),
+    removeImage: translate(`${KEY}.remove_image`),
+    deleteStep: translate(`${KEY}.delete_step`),
+    addStep: translate(`${KEY}.add_step`),
+    back: translate(`${KEY}.back`),
+    next: translate(`${KEY}.next`),
+    startOver: translate(`${KEY}.start_over`),
+    progress: translate(`${KEY}.progress`),
+    stepCount: (current, total) => translate(`${KEY}.step_count`, { current, total })
   };
 }
 

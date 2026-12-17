@@ -15,6 +15,7 @@ vi.mock('@cio/db/queries/organization', () => ({
 
 vi.mock('@api/services/cohort/invite', () => ({
   inviteStudentsToCohort: vi.fn(),
+  revokeCohortInvite: vi.fn(),
   assignExistingStudentsToCohort: vi.fn()
 }));
 
@@ -25,7 +26,11 @@ vi.mock('@api/services/invite-link', () => ({
 }));
 
 import { getCohortMemberRole, getCohortOrganizationId, isOrgAdminByCohortId } from '@cio/db/queries/cohort';
-import { assignExistingStudentsToCohort, inviteStudentsToCohort } from '@api/services/cohort/invite';
+import {
+  assignExistingStudentsToCohort,
+  inviteStudentsToCohort,
+  revokeCohortInvite
+} from '@api/services/cohort/invite';
 import {
   fetchInviteLinkForResource,
   getOrCreateInviteLinkForResource,
@@ -37,6 +42,7 @@ import {
   createPublicApiCohortInviteLinkService,
   getPublicApiCohortInviteLinkService,
   invitePublicApiCohortStudentsService,
+  revokePublicApiCohortInviteService,
   setPublicApiCohortInviteLinkRevokedService
 } from '@api/services/v1/cohorts/invites';
 
@@ -73,11 +79,29 @@ describe('v1 cohort invite service', () => {
     );
   });
 
+  it('removes only this cohort from the pending invite as the automation actor', async () => {
+    vi.mocked(revokeCohortInvite).mockResolvedValue({
+      email: 'pending@test.dev',
+      revoked: true,
+      inviteRevoked: false,
+      inviteId: null
+    });
+
+    const result = await revokePublicApiCohortInviteService(ORG_ID, ACTOR_ID, cohortParams, {
+      email: 'Pending@test.dev'
+    });
+
+    expect(revokeCohortInvite).toHaveBeenCalledWith(COHORT_ID, 'Pending@test.dev', ACTOR_ID);
+    expect(result).toEqual({ email: 'pending@test.dev', revoked: true, inviteRevoked: false, inviteId: null });
+  });
+
   it('assigns existing students; profiles outside the org are left to the audience service to skip', async () => {
     vi.mocked(assignExistingStudentsToCohort).mockResolvedValue({
       assigned: 1,
       alreadyEnrolled: 0,
+      invited: 0,
       emailsSent: 1,
+      details: [],
       skippedPathOnlyCourses: [],
       skippedPathOnlyCourseNames: []
     });
@@ -107,6 +131,9 @@ describe('v1 cohort invite service', () => {
     await expect(
       assignPublicApiCohortStudentsService(ORG_ID, ACTOR_ID, cohortParams, { profileIds: ['p'], sendEmail: true })
     ).rejects.toMatchObject({ statusCode: 403 });
+    await expect(
+      revokePublicApiCohortInviteService(ORG_ID, ACTOR_ID, cohortParams, { email: 'a@test.dev' })
+    ).rejects.toMatchObject({ statusCode: 403 });
     await expect(getPublicApiCohortInviteLinkService(ORG_ID, ACTOR_ID, cohortParams)).rejects.toMatchObject({
       statusCode: 403
     });
@@ -115,6 +142,7 @@ describe('v1 cohort invite service', () => {
     });
 
     expect(inviteStudentsToCohort).not.toHaveBeenCalled();
+    expect(revokeCohortInvite).not.toHaveBeenCalled();
     expect(assignExistingStudentsToCohort).not.toHaveBeenCalled();
     expect(fetchInviteLinkForResource).not.toHaveBeenCalled();
     expect(getOrCreateInviteLinkForResource).not.toHaveBeenCalled();
@@ -141,6 +169,9 @@ describe('v1 cohort invite service', () => {
     await expect(
       invitePublicApiCohortStudentsService(ORG_ID, ACTOR_ID, cohortParams, { recipientCsv: 'a', sendEmail: true })
     ).rejects.toMatchObject({ statusCode: 404 });
+    await expect(
+      revokePublicApiCohortInviteService(ORG_ID, ACTOR_ID, cohortParams, { email: 'a@test.dev' })
+    ).rejects.toMatchObject({ statusCode: 404 });
 
     expect(fetchInviteLinkForResource).not.toHaveBeenCalled();
     expect(toggleInviteLinkForResource).not.toHaveBeenCalled();
@@ -154,5 +185,8 @@ describe('v1 cohort invite service', () => {
     await expect(createPublicApiCohortInviteLinkService(ORG_ID, null, cohortParams)).rejects.toMatchObject({
       statusCode: 401
     });
+    await expect(
+      revokePublicApiCohortInviteService(ORG_ID, null, cohortParams, { email: 'a@test.dev' })
+    ).rejects.toMatchObject({ statusCode: 401 });
   });
 });

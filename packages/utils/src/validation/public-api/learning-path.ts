@@ -4,6 +4,7 @@ import { ROLE } from '@cio/utils/constants';
 
 import { isAllowedHref } from '../shared';
 import { ZLandingPage } from '../learning-path/landing-page';
+import { ZHeroVideoInput } from '../media/hero-video';
 import { ZLearningPathCertificateConfig } from '../learning-path/certificate';
 import {
   LEARNING_PATH_BULK_SYNC_MAX,
@@ -31,7 +32,12 @@ const ZPublicApiPathMemberRole = z
 
 export const ZPublicApiLearningPathsQuery = ZPublicApiPaginationQuery.extend({
   search: z.string().trim().optional().describe('Matches the path name or description.'),
-  status: z.enum(LEARNING_PATH_LIST_STATUS_FILTERS).optional(),
+  status: z
+    .enum(LEARNING_PATH_LIST_STATUS_FILTERS)
+    .optional()
+    .describe(
+      'published or unpublished filters by publish state; private returns only private paths, published or not.'
+    ),
   enrollment: z
     .enum(LEARNING_PATH_LIST_ENROLLMENT_FILTERS)
     .optional()
@@ -73,11 +79,22 @@ export const ZPublicApiUpdateLearningPath = z
     cost: z.number().int().min(0).optional(),
     currency: z.enum(['NGN', 'USD']).optional(),
     sequentialUnlock: z.boolean().optional(),
-    selfEnrollment: z.boolean().optional(),
+    selfEnrollment: z
+      .boolean()
+      .optional()
+      .describe('true is rejected while the path is private or includes a private course.'),
     isPublished: z
       .boolean()
       .optional()
-      .describe('Publishing a path with no slug gives it one generated from its name.'),
+      .describe(
+        'Adds a missing slug. If newly published, course:write also publishes courses you manage, except templates, compliance with no deadline, paid with no link.'
+      ),
+    isPrivate: z
+      .boolean()
+      .optional()
+      .describe(
+        'true hides the path from the catalog, landing page and Explore, drops its public page and turns self-enrollment off. false does not turn it back on.'
+      ),
     coverImage: z
       .string()
       .max(2048)
@@ -95,7 +112,12 @@ export const ZPublicApiUpdateLearningPath = z
     certificate: ZLearningPathCertificateConfig.optional().describe(
       'Replaces the stored certificate settings whole. Needs a plan with certificates.'
     ),
-    landingPage: ZLandingPage.optional()
+    landingPage: ZLandingPage.optional().describe(
+      'Replaces the stored landing page whole. Leaving out heroVideo keeps the current hero video.'
+    ),
+    heroVideo: ZHeroVideoInput.optional().describe(
+      'Hero video: { "url": "https://..." } for a video link, { "assetId": "<uuid>" } for a media library video, or null to remove it'
+    )
   })
   .refine((data) => Object.values(data).some((value) => value !== undefined), {
     message: 'No fields to update'

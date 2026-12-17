@@ -39,6 +39,10 @@ describe('parsePathListFilters', () => {
     });
   });
 
+  it('accepts the private status', () => {
+    expect(parsePathListFilters(new URLSearchParams('status=private')).status).toBe('private');
+  });
+
   it('falls back to defaults for hand-edited invalid values', () => {
     const filters = parsePathListFilters(
       new URLSearchParams('status=bogus&enrollment=bogus&completion=bogus&sort=bogus&order=bogus')

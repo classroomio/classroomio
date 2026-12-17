@@ -1,4 +1,5 @@
 import { AppError, ErrorCodes } from '@cio/utils/errors';
+import { getThumbnailSourceKey } from '@cio/utils/functions';
 import { JOB_STATUS, type JobEnvelope, type JobStatus, suggestNextPollMs } from '@cio/jobs/status';
 import {
   createMediaJob,
@@ -8,8 +9,10 @@ import {
   listMediaJobsByIds,
   requestMediaJobCancel,
   updateMediaJob,
-  hasActiveMediaJobForAsset
+  hasActiveMediaJobForAsset,
+  lockAssetMediaJobs
 } from '@cio/db/queries';
+import { db } from '@cio/db/drizzle';
 import { getAssetById } from '@cio/db/queries/assets';
 import {
   enqueueGenerateThumbnailOnly,
@@ -30,7 +33,9 @@ export interface StartTranscriptionOnlyMediaJobInput {
 
 /**
  * Manual transcription: new `media_job` + extract-audio → transcribe-audio only.
- * Requires OpenAI key, upload video asset, and no other active media_job for the asset.
+ * Requires OpenAI key, upload video asset, and no other active media_job for
+ * the asset. Transcription never spins up a Fly machine, so it isn't gated by
+ * an organization-wide cap — only HLS encoding is (see `media-hls.ts`).
  */
 export async function startTranscriptionOnlyMediaJob(input: StartTranscriptionOnlyMediaJobInput): Promise<TMediaJob> {
   if (!process.env.OPENAI_API_KEY) {
@@ -51,19 +56,27 @@ export async function startTranscriptionOnlyMediaJob(input: StartTranscriptionOn
     throw new AppError('Asset cannot be transcribed', ErrorCodes.ASSET_NOT_TRANSCRIBABLE, 400);
   }
 
-  const hasActive = await hasActiveMediaJobForAsset(input.assetId, input.organizationId);
-  if (hasActive) {
-    throw new AppError('A media job is already running for this asset', ErrorCodes.CONFLICT, 409);
-  }
+  const job = await db.transaction(async (tx) => {
+    await lockAssetMediaJobs(input.assetId, tx);
 
-  const job = await createMediaJob({
-    organizationId: input.organizationId,
-    assetId: input.assetId,
-    triggeredByProfileId: input.triggeredByProfileId,
-    status: 'queued',
-    stage: 'transcribing',
-    progressPercent: 0,
-    jobIds: { 'transcribe-audio': '' }
+    const hasActive = await hasActiveMediaJobForAsset(input.assetId, input.organizationId, { dbClient: tx });
+    if (hasActive) {
+      throw new AppError('A media job is already running for this asset', ErrorCodes.CONFLICT, 409);
+    }
+
+    return createMediaJob(
+      {
+        organizationId: input.organizationId,
+        assetId: input.assetId,
+        triggeredByProfileId: input.triggeredByProfileId,
+        kind: 'transcription',
+        status: 'queued',
+        stage: 'transcribing',
+        progressPercent: 0,
+        jobIds: { 'transcribe-audio': '' }
+      },
+      tx
+    );
   });
 
   if (!isRedisConfigured()) {
@@ -119,7 +132,8 @@ export interface StartThumbnailRegenInput {
 /**
  * Manual thumbnail regeneration: create a new `media_job` row and enqueue only
  * the `generate-thumbnail` step. Rejects when the asset has no usable storage
- * key or when another media job is already running for it.
+ * key or when another media job is already running for it. Thumbnailing
+ * never spins up a Fly machine, so it isn't gated by an organization-wide cap.
  */
 export async function startThumbnailRegenJob(input: StartThumbnailRegenInput): Promise<TMediaJob> {
   const asset = await getAssetById(input.assetId);
@@ -127,22 +141,35 @@ export async function startThumbnailRegenJob(input: StartThumbnailRegenInput): P
     throw new AppError('Asset not found', ErrorCodes.NOT_FOUND, 404);
   }
 
-  if (asset.kind !== 'video' || asset.provider !== 'upload' || !asset.storageKey) {
-    throw new AppError('Asset cannot be thumbnailed', ErrorCodes.ASSET_NOT_TRANSCRIBABLE, 400);
+  const sourceKey = getThumbnailSourceKey(asset);
+  if (!sourceKey) {
+    throw new AppError(
+      'This video has no uploaded file to create thumbnails from',
+      ErrorCodes.ASSET_NOT_THUMBNAILABLE,
+      400
+    );
   }
 
-  const hasActive = await hasActiveMediaJobForAsset(input.assetId, input.organizationId);
-  if (hasActive) {
-    throw new AppError('A media job is already running for this asset', ErrorCodes.CONFLICT, 409);
-  }
+  const job = await db.transaction(async (tx) => {
+    await lockAssetMediaJobs(input.assetId, tx);
 
-  const job = await createMediaJob({
-    organizationId: input.organizationId,
-    assetId: input.assetId,
-    triggeredByProfileId: input.triggeredByProfileId,
-    status: 'queued',
-    stage: 'thumbnailing',
-    progressPercent: 0
+    const hasActive = await hasActiveMediaJobForAsset(input.assetId, input.organizationId, { dbClient: tx });
+    if (hasActive) {
+      throw new AppError('A media job is already running for this asset', ErrorCodes.CONFLICT, 409);
+    }
+
+    return createMediaJob(
+      {
+        organizationId: input.organizationId,
+        assetId: input.assetId,
+        triggeredByProfileId: input.triggeredByProfileId,
+        kind: 'thumbnail',
+        status: 'queued',
+        stage: 'thumbnailing',
+        progressPercent: 0
+      },
+      tx
+    );
   });
 
   if (!isRedisConfigured()) {
@@ -157,7 +184,7 @@ export async function startThumbnailRegenJob(input: StartThumbnailRegenInput): P
     const enqueueResult = await enqueueGenerateThumbnailOnly({
       mediaJobId: job.id,
       assetId: input.assetId,
-      storageKey: asset.storageKey,
+      storageKey: sourceKey,
       actorContext: {
         userId: input.triggeredByProfileId,
         organizationId: input.organizationId
@@ -204,17 +231,39 @@ export interface StartMediaJobInput {
  * the API returns a stable status envelope and a follow-up `start` worker
  * can pick it up later. The enqueue itself fails loudly (the DB row stays
  * around so an operator can replay it).
+ *
+ * The pipeline's probe/thumbnail/audio-extract/transcribe legs start
+ * immediately regardless of what else is running in the organization; only
+ * its HLS encode leg is capped, and that cap is enforced inside the
+ * `media-hls` dispatcher worker right before it starts a Fly machine.
+ *
+ * Still per-asset exclusive, same as thumbnail regen and transcription-only:
+ * two concurrent attach/upload-completion calls for the same asset must not
+ * both create a pipeline row and run probe/thumbnail/audio-extract twice.
  */
 export async function startMediaJob(input: StartMediaJobInput): Promise<TMediaJob> {
   const plannedJobIds: Record<string, string> = input.withTranscription === false ? {} : { 'transcribe-audio': '' };
-  const job = await createMediaJob({
-    organizationId: input.organizationId,
-    assetId: input.assetId,
-    triggeredByProfileId: input.triggeredByProfileId,
-    status: 'queued',
-    stage: 'queued',
-    progressPercent: 0,
-    jobIds: plannedJobIds
+
+  const job = await db.transaction(async (tx) => {
+    await lockAssetMediaJobs(input.assetId, tx);
+
+    const hasActive = await hasActiveMediaJobForAsset(input.assetId, input.organizationId, { dbClient: tx });
+    if (hasActive) {
+      throw new AppError('A media job is already running for this asset', ErrorCodes.CONFLICT, 409);
+    }
+
+    return createMediaJob(
+      {
+        organizationId: input.organizationId,
+        assetId: input.assetId,
+        triggeredByProfileId: input.triggeredByProfileId,
+        status: 'queued',
+        stage: 'queued',
+        progressPercent: 0,
+        jobIds: plannedJobIds
+      },
+      tx
+    );
   });
 
   if (!isRedisConfigured()) {
@@ -379,6 +428,7 @@ export async function startYoutubeCaptionsJob(input: StartYoutubeCaptionsJobInpu
     organizationId: input.organizationId,
     assetId: input.assetId,
     triggeredByProfileId: input.triggeredByProfileId,
+    kind: 'captions',
     status: 'queued',
     stage: 'queued',
     progressPercent: 0

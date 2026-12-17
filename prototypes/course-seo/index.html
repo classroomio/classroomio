@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Course SEO · Prototype map</title>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="app-theme.css" />
+    <link rel="stylesheet" href="proto.css" />
+    <script src="proto.js"></script>
+    <style>
+      body { background: var(--background); }
+      .map { width: min(880px, 100% - 32px); margin: 0 auto; padding: 56px 0 96px; }
+      .row { display: flex; gap: 14px; align-items: baseline; padding: 14px 4px; border-bottom: 1px solid var(--border); text-decoration: none; color: inherit; }
+      .row:hover b { text-decoration: underline; }
+      .row b { font-weight: 500; font-size: 14.5px; min-width: 230px; }
+      .row span { color: var(--muted-foreground); font-size: 13.5px; line-height: 1.5; }
+      h2 { font-size: 12px; font-weight: 500; color: var(--muted-foreground); margin: 40px 0 6px; text-transform: none; }
+      .flow { font-size: 13.5px; color: var(--muted-foreground); line-height: 2; }
+      .flow a { color: var(--foreground); }
+      table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+      th { text-align: left; font-weight: 500; font-size: 12px; color: var(--muted-foreground); padding: 8px 10px 8px 0; border-bottom: 1px solid var(--border); }
+      td { padding: 10px 10px 10px 0; border-bottom: 1px solid var(--border); vertical-align: top; line-height: 1.5; }
+      td:first-child { font-weight: 500; white-space: nowrap; padding-right: 18px; }
+      td .m { color: var(--muted-foreground); }
+      td a { color: var(--foreground); }
+      .yes { color: var(--success); font-weight: 500; }
+      .no { color: var(--muted-foreground); font-weight: 500; }
+      ul.plain { margin: 6px 0 0; padding-left: 18px; font-size: 13.5px; line-height: 1.75; color: var(--muted-foreground); }
+      ul.plain b { color: var(--foreground); font-weight: 500; }
+      code { font-size: 12.5px; }
+    </style>
+  </head>
+  <body>
+    <div class="map">
+      <div class="frow" style="justify-content: space-between"><span class="pill">Prototype · UX source of truth</span><button class="icon-btn" data-theme-toggle aria-label="Toggle theme"></button></div>
+      <h1 class="page-title" style="font-size: 30px; margin-top: 16px">Course SEO</h1>
+      <p class="page-sub" style="max-width: 660px; line-height: 1.6">Publish a course and it gets found. Every public course gets a proper search result, share card and structured data out of the box; admins can polish it per course, and connect Google Search Console once to submit their academy and see which courses are on Google. Every screen has a state bar in the bottom-left.</p>
+
+      <h2>Journeys</h2>
+      <div class="flow">
+        Publish → Google: <a href="course-settings.html?state=unpublished">Course settings (draft)</a> → Published switch → <a href="course-settings.html?dialog=1">“Your course is live” dialog</a> → <a href="org-seo.html?state=none">Connect Search Console</a> → <a href="org-seo.html?state=connected">Connected, per-course status</a><br />
+        Polish a course: <a href="course-settings.html#seo">Settings → Search &amp; sharing</a> → Write with AI → Save → <a href="public-course.html">What search engines see</a><br />
+        Check a course later: <a href="course-settings.html?state=indexed">Status line “On Google”</a> or <a href="org-seo.html?state=connected">Search engines → course table</a> → Inspect ↗ in Search Console<br />
+        Internal academy: <a href="org-seo.html">Settings → Search engines</a> → turn off “Let search engines index my academy”<br />
+        Custom domain: <a href="org-seo.html?state=domain">Moved to learn.udemytest.com</a>, old links 301 and the sitemap is resubmitted
+      </div>
+
+      <h2>Screens</h2>
+      <a class="row" href="course-settings.html"><b>Course settings · Search &amp; sharing</b><span>New card after General. Google status line, live Google / shared-link preview, search title and description with counters, readable URL with redirect, share image, “Show in search engines”, search checklist, Advanced → canonical. States: published, connected, draft, hidden, private.</span></a>
+      <a class="row" href="course-settings.html?dialog=1"><b>“Your course is live” dialog</b><span>After publishing: what we did (sitemap, IndexNow) and what Google needs. Two variants: Search Console connected or not.</span></a>
+      <a class="row" href="org-seo.html"><b>Org settings · Search engines</b><span>New page under Workspace, after Domains. Google Search Console (one-click connect, meta-tag fallback, connected stats and per-course index status), academy home search fields, index on/off for internal academies, IndexNow and AI toggles, the files we publish.</span></a>
+      <a class="row" href="public-course.html"><b>What search engines see</b><span>Not an admin screen: before/after Google result, share cards, the page &lt;head&gt; diff, structured data, sitemap.xml, robots.txt, llms.txt.</span></a>
+
+      <h2>Every place SEO touches</h2>
+      <table>
+        <tr><th>Where</th><th>What changes</th></tr>
+        <tr><td>Course settings</td><td>New <b>Search &amp; sharing</b> card (<a href="course-settings.html">screen</a>). Course title, description and cover stay the defaults.</td></tr>
+        <tr><td>Course publish</td><td>Post-publish dialog; publish, unpublish, private and slug changes update the sitemap and ping IndexNow.</td></tr>
+        <tr><td>Learning path settings</td><td>The same card, same fields. Paths have public pages too.</td></tr>
+        <tr><td>Org settings</td><td>New <b>Search engines</b> page (<a href="org-seo.html">screen</a>).</td></tr>
+        <tr><td>Org settings · Domains</td><td>A verified custom domain becomes the only canonical host; the myclassroomio.com subdomain 301-redirects to it.</td></tr>
+        <tr><td>Course landing page editor</td><td>No new fields. Its goals, requirements, instructor, pricing and reviews feed structured data.</td></tr>
+        <tr><td>Public course page</td><td>Title, description, canonical, robots, OG/X, richer <code>Course</code> JSON-LD, BreadcrumbList (<a href="public-course.html#head">diff</a>).</td></tr>
+        <tr><td>Academy home and catalog</td><td>Org search fields; <code>Organization</code>, <code>WebSite</code> and <code>ItemList</code> JSON-LD.</td></tr>
+        <tr><td>Public lessons</td><td>Self-canonical (today it points at a URL that 302-redirects).</td></tr>
+        <tr><td>Auth, enroll, verify, app</td><td><code>noindex</code> everywhere a searcher shouldn't land.</td></tr>
+        <tr><td>Per-academy files</td><td><code>/sitemap.xml</code>, <code>/robots.txt</code>, <code>/llms.txt</code>, generated per host (<a href="public-course.html#sitemap">see</a>).</td></tr>
+        <tr><td>Background jobs</td><td>IndexNow ping on change; Search Console sitemap submit on connect and domain change; daily index-status check (URL Inspection API, 2,000 per site per day).</td></tr>
+        <tr><td>Public API and MCP</td><td><code>seo</code> on course and learning-path settings (read and write); org search settings; read-only Search Console status. Same PR, per our parity rule.</td></tr>
+      </table>
+
+      <h2>How we actually get a course on Google</h2>
+      <table>
+        <tr><th>Route</th><th>Possible?</th><th>What we do</th></tr>
+        <tr><td>Sitemap in robots.txt</td><td class="yes">Yes</td><td>Automatic for every academy. Google finds it on its own; slow (days to weeks).</td></tr>
+        <tr><td>Search Console sitemap submit</td><td class="yes">Yes, with consent</td><td>“Connect with Google” (OAuth): verify ownership via Site Verification API, add the property, submit the sitemap. Fastest legitimate route.</td></tr>
+        <tr><td>Index status per course</td><td class="yes">Yes, when connected</td><td>URL Inspection API, read-only. Shown in the course status line and the org table.</td></tr>
+        <tr><td>“Request indexing” button</td><td class="no">Only inside Search Console</td><td>We link straight to Inspect ↗ for that URL. No API exists for this.</td></tr>
+        <tr><td>Google Indexing API</td><td class="no">No</td><td>Google limits it to job postings and livestream videos. Using it for courses breaks its terms.</td></tr>
+        <tr><td>Sitemap “ping” URL</td><td class="no">No</td><td>Google retired it in 2023; it returns 404.</td></tr>
+        <tr><td>IndexNow</td><td class="yes">Yes (not Google)</td><td>Instant for Bing, Yandex and others on publish and edit.</td></tr>
+      </table>
+
+      <h2>Fixes that ship with this</h2>
+      <ul class="plain">
+        <li><b>Any academy host can render any other academy's course</b> (slug lookup ignores the org). A course must 404 on hosts that aren't its own; otherwise Google sees duplicates across tenants.</li>
+        <li><b>Subdomain and custom domain both serve the site</b>, each claiming to be canonical. Redirect to the verified custom domain.</li>
+        <li><b>Public lesson canonicals</b> point at <code>/course/{slug}</code>, which 302s back to the first lesson.</li>
+        <li><b>One static robots.txt</b> for every academy, with no sitemap line.</li>
+        <li><b>OG locale is hard-coded</b> to en_US and <b>twitter:site</b> is always @classroomio on customers' pages.</li>
+      </ul>
+
+      <h2>Deliberately left out</h2>
+      <ul class="plain">
+        <li><b>Keywords field</b> (LearnHouse has one): Google has ignored the keywords meta tag since 2009.</li>
+        <li><b>Per-page robots options</b> beyond one “Show in search engines” switch. Canonical sits under Advanced for the rare course also published elsewhere.</li>
+        <li><b>An SEO score out of 100.</b> The checklist names the next thing to fix instead.</li>
+      </ul>
+
+      <h2>Reference</h2>
+      <div class="flow">Walkthrough this is based on: LearnHouse, “How to manage course access, members and SEO” (course SEO tab: SEO title, meta description, keywords, canonical, Open Graph; Public vs Users only; “Index for AI”).</div>
+    </div>
+  </body>
+</html>

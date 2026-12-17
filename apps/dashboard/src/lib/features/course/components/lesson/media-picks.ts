@@ -20,6 +20,11 @@ export function captureLessonVideoPicks(handler: PickHandler<LessonVideo>): () =
   };
 }
 
+/** Whether a picker is capturing the add-video modal's videos, so the modal can produce them without a lesson. */
+export function isCapturingVideoPicks(): boolean {
+  return videoHandler !== null;
+}
+
 /**
  * Routes documents the add-document modal produces to `handler` instead of the lesson's document list.
  * @returns a function that stops capturing.

@@ -63,6 +63,22 @@ Try:
 
 **What to expect:** An organization admin can choose up to four published courses. The selected courses appear first, in the requested order, on the landing page and public course list. Other published courses follow, newest first. Each change replaces the previous featured list; asking for an empty list clears it.
 
+## Choose featured learning paths
+
+Try:
+
+> Show Data Foundations first in the learning paths on our landing page, then Product Basics.
+
+**What to expect:** An organization admin can choose up to four published learning paths that are not private. They appear first, in the requested order, on the landing page and the public learning paths page. Other published paths follow, newest first. Each change replaces the previous list; asking for an empty list clears it.
+
+## Set a hero video
+
+Try:
+
+> Put https://www.youtube.com/watch?v=aqz-KE-bpKQ in the hero of our landing page, and use the "Welcome" video from our media library on the Algebra Basics course page.
+
+**What to expect:** An organization admin can set the landing page hero video from a YouTube, Vimeo or other video link, or from a video already in your media library. A course tutor can do the same for a course landing page, and a path tutor for a learning path landing page. A library video from another organization is refused. Every landing page theme shows the video in its hero; asking to remove it clears it.
+
 ## Tag courses
 
 Try:
@@ -77,7 +93,7 @@ Try:
 
 > Create a learning path called Data Foundations with Spreadsheet Basics, Intro to SQL and Dashboards 101, in that order. Write a short landing page description for it.
 
-**What to expect:** The client creates the path unpublished, links the courses in the order you gave, and fills in the landing page copy. Review it in the dashboard, then publish it there or ask the client to. You can also ask the client to list paths, show a path's courses, add or remove a course, change the course order, or change the price, slug, welcome email and certificate settings. Students already in the path get access to courses you add; removing a course from the path does not take away access students already have. Creating or deleting a path needs an organization admin; a tutor can only change paths they are a tutor on.
+**What to expect:** The client creates the path unpublished, links the courses in the order you gave, and fills in the landing page copy. Review it in the dashboard, then publish it there or ask the client to. Publishing the path also publishes the courses in it that you teach or administer when the client has `course:write`, without the readiness check that publishing a single course runs; the path's **Courses** page marks any course that is still unpublished. You can also ask the client to list paths, show a path's courses, add or remove a course, change the course order, change the price, slug, welcome email and certificate settings, or make the path private. Students already in the path get access to courses you add; removing a course from the path does not take away access students already have. Creating or deleting a path needs an organization admin; a tutor can only change paths they are a tutor on.
 
 ## Enroll learners in a learning path
 
@@ -85,4 +101,4 @@ Try:
 
 > Enroll ada@example.com and grace@example.com as students in the Data Foundations path, then give me its join link.
 
-**What to expect:** The client adds each person as a student. Anyone without an account gets an email inviting them to join, unless you ask the client not to send emails, and students get access to every course in the path. Adding more than 50 people runs in the background, and the client checks on it until it finishes. The join link lets anyone else join as a student; you can ask the client to disable it later. Adding, promoting, demoting or removing a tutor needs an organization admin. Removing a member takes away only the course access the path gave them. You can also ask for a member's progress in each course, or for the path's analytics.
+**What to expect:** The client adds each person as a student. Anyone without an account gets an email inviting them to join, unless you ask the client not to send emails, and students get access to every course in the path once the path and that course are published. Until then, the path and the courses they reach only through it stay hidden from them. Adding more than 50 people runs in the background, and the client checks on it until it finishes. The join link lets anyone else join as a student; you can ask the client to disable it later. Adding, promoting, demoting or removing a tutor needs an organization admin. Removing a member takes away only the course access the path gave them. You can also ask for a member's progress in each published course, or for the path's analytics.

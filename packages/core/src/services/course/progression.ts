@@ -128,6 +128,7 @@ export async function annotateCourseContentWithProgression(params: {
   progressionMode?: CourseProgressionMode;
   contentRows: CourseContentItemRow[];
   isContentGroupingEnabled: boolean;
+  isPathLocked?: boolean;
 }): Promise<AnnotatedCourseContent> {
   const content = buildCourseContent(params.contentRows, params.isContentGroupingEnabled);
 
@@ -164,6 +165,15 @@ export async function annotateCourseContentWithProgression(params: {
 
   const lessonPolicyById = new Map(lessonPolicies.map((policy) => [policy.id, policy]));
   const exercisePolicyById = new Map(exercisePolicies.map((policy) => [policy.id, policy]));
+
+  if (params.isPathLocked) {
+    const pathLockedById = new Map<string, { accessible: boolean; lockReason: ProgressionLockReason | null }>();
+    for (const item of flattenNavigableItems(content)) {
+      pathLockedById.set(item.id, { accessible: false, lockReason: 'path_locked' });
+    }
+
+    return applyAccessToContent(content, pathLockedById, lessonPolicyById, exercisePolicyById);
+  }
 
   const accessById = annotateNavigableAccess({
     navigableItems: flattenNavigableItems(content),

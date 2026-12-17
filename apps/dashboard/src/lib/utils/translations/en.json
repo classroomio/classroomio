@@ -514,7 +514,11 @@
       "label": "Time range",
       "locked": "Upgrade to unlock this range"
     },
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "rate_limited": {
+      "title": "Too many requests",
+      "description": "Please wait {seconds} seconds, then try again."
+    }
   },
   "certificate": {
     "tab_design": "Design",
@@ -791,7 +795,7 @@
         "updates_billing": "Updates & billing"
       },
       "descriptions": {
-        "studentCourseInvite": "Sent when you invite someone to a course.",
+        "studentCourseInvite": "No longer sent; email invitations use the Organization invitation.",
         "studentOrgInvite": "Sent when you invite someone to your organization.",
         "studentCourseWelcome": "Sent when a student receives access to a course.",
         "studentCohortWelcome": "Sent when a student receives access to a cohort.",
@@ -1245,7 +1249,9 @@
           "footer": "Footer",
           "footer_desc": "Brand line, socials, multi-column links, and bottom legal row.",
           "courses": "Courses",
-          "courses_desc": "Drag to set the order of published courses on the landing page."
+          "courses_desc": "Drag to set the order of published courses on the landing page.",
+          "learning_paths": "Learning paths",
+          "learning_paths_desc": "Choose up to four published learning paths to show first on the landing page, and drag to set their order. The rest follow, newest first."
         },
         "hero": {
           "eyebrow": "Eyebrow",
@@ -1405,6 +1411,17 @@
           "search_placeholder": "Search courses...",
           "featured_toggle": "Show featured course",
           "featured_toggle_desc": "Highlights your first course in a large block. Turn this off to list it with your other courses instead."
+        },
+        "learning_paths": {
+          "drag_hint": "Drag to reorder the learning paths shown on your landing page.",
+          "empty": "No learning paths selected. Your newest published learning paths are shown.",
+          "load_failed": "Failed to load learning paths.",
+          "add_button": "Add",
+          "popover_title": "Select learning paths",
+          "popover_empty": "No published learning paths available.",
+          "search_no_results": "No learning paths match your search.",
+          "search_placeholder": "Search learning paths...",
+          "remove": "Remove {name}"
         }
       },
       "title": "Title",
@@ -1740,6 +1757,7 @@
       "slot_middle": "Middle",
       "slot_end": "End",
       "none_generated_warning": "No thumbnails generated yet. Try regenerating or upload a custom image.",
+      "none_generated_upload_only": "Thumbnails are only generated for uploaded videos. Upload a custom image instead.",
       "upload_custom": "Upload custom thumbnail",
       "custom_selected_hint": "Custom upload will be saved when you save your selection.",
       "custom_preview_alt": "Custom thumbnail preview",
@@ -1940,7 +1958,9 @@
       "social_proof": "{students} already enrolled · {rating} ★ from {reviews} reviews",
       "enroll_with_cost": "Enroll · {cost}",
       "series_heading_count": "{count} courses in this path",
-      "series_course": "Course {index}",
+      "series_course_of": "Course {index} of {total}",
+      "series_start_here": "Start here",
+      "series_unlocks_after": "Unlocks after Course {index}",
       "series_lessons": "{count} lessons",
       "series_outcomes_heading": "What you'll learn",
       "show_outline": "Show lesson outline",
@@ -1983,8 +2003,6 @@
     "upgrade_left": "{count} left",
     "cohorts": "Cohorts",
     "learning_paths": "Learning Paths",
-    "exit_course": "Exit this course",
-    "exit_cohort": "Exit this cohort",
     "org_analytics": "Academy"
   },
   "pricing": {
@@ -2466,6 +2484,11 @@
           "newsfeed": "Newsfeed",
           "grading": "Grading"
         },
+        "catalog": {
+          "title": "Pricing display",
+          "hide_free_price": "Hide the price on free courses",
+          "hide_free_price_description": "Free courses and learning paths show no price on your catalog and on their pages. The enrol button stays."
+        },
         "apps": {
           "title": "Apps",
           "live_comment": "Live comments"
@@ -2791,10 +2814,21 @@
     "sidebar": {
       "back_to_course": "Back to course",
       "back_to_path": "Back to path",
+      "back_to_cohort": "Back to cohort",
       "compliance": {
         "title": "Compliance",
         "due_date": "Due",
-        "valid_until": "Valid until"
+        "valid_until": "Valid until",
+        "line": {
+          "due": "Due {date}",
+          "valid_until": "Valid until {date}",
+          "days_left": "{count, plural, one {# day left} other {# days left}}",
+          "was_due": "Was due {date}",
+          "grace_ends": "grace ends {date}",
+          "overdue_since": "Overdue since {date}",
+          "waived": "Waived",
+          "waived_was_due": "Waived · was due {date}"
+        }
       },
       "content_count": {
         "lessons": "{count} lessons",
@@ -2812,6 +2846,15 @@
         "label": "Course content navigation",
         "previous": "Previous",
         "next": "Next"
+      },
+      "identity": {
+        "label": "Course",
+        "lessons": "{count} {count, plural, =1 {lesson} other {lessons}}",
+        "exercises": "{count} {count, plural, =1 {exercise} other {exercises}}",
+        "activities": "{count} {count, plural, =1 {activity} other {activities}}",
+        "back_to_list": "All courses",
+        "switch": "Switch course",
+        "search": "Find a course"
       }
     },
     "search": {
@@ -3465,7 +3508,16 @@
               "alt_placeholder": "Describe the image for learners using assistive technology",
               "fit": "Fit",
               "fit_cover": "Fill",
-              "fit_contain": "Fit"
+              "fit_contain": "Fit",
+              "fit_natural": "Original size",
+              "enlarge": "Click to enlarge",
+              "lightbox": {
+                "close": "Close",
+                "zoom_in": "Zoom in",
+                "zoom_out": "Zoom out",
+                "previous": "Previous image",
+                "next": "Next image"
+              }
             },
             "html": {
               "dialog_title": "Add HTML",
@@ -3501,6 +3553,8 @@
               "more": "More actions",
               "change": "Replace HTML",
               "download": "Download HTML",
+              "immediate_interaction": "Enable immediate interaction",
+              "immediate_interaction_hint": "Students can click, type and scroll inside the page right away, without selecting Interact first. Scrolling over the page scrolls the page instead of the lesson.",
               "resize_width": "Drag to resize the width",
               "resize_height": "Drag to resize the height",
               "edit_with_ai": "Edit with AI",
@@ -3664,6 +3718,7 @@
               "next": "Next",
               "start_over": "Start over",
               "progress": "Process progress",
+              "step_count": "Step {current} of {total}",
               "new_step_heading": "New step",
               "new_step_body": "Describe this step.",
               "example": {
@@ -4415,6 +4470,9 @@
           "teacher_summary": "{required} required · {optional} optional"
         },
         "content_progression_locked_description_activity": "This package unlocks after you finish the previous required item in the course.",
+        "content_path_locked_title": "Complete the previous course first",
+        "content_path_locked_description": "This course unlocks once you finish the courses before it in “{path}”.",
+        "content_path_locked_description_named": "Finish “{title}” in “{path}” first. This course unlocks once you finish every course before it.",
         "add_content_created_activity": "SCORM package has been created successfully!",
         "add_content_create_another_activity": "Create another package",
         "view": "View",
@@ -4993,7 +5051,16 @@
           "snackbar_failed_load_audit": "Failed to load invite audit",
           "snackbar_metadata_copied": "Invite metadata copied",
           "snackbar_email_invites_success": "Created {count} invite(s). Sent {sent}, failed {failed}. Skipped {duplicates} duplicate(s).",
-          "select_at_least_one_student": "Select at least one existing student"
+          "select_at_least_one_student": "Select at least one existing student",
+          "revoke_course_access": "Revoke access to this course",
+          "outcomes": {
+            "title": "Results",
+            "enrolled": "Added to course",
+            "already_enrolled": "Already in this course",
+            "invited": "Invited",
+            "archived": "Archived member",
+            "not_found": "No matching member"
+          }
         },
         "delete_confirmation": {
           "title": "Delete",
@@ -5069,7 +5136,11 @@
           "earned": "Earned",
           "not_earned": "Not earned",
           "no_login_since": "No login since",
-          "joined_within": "Joined within"
+          "joined_within": "Joined within",
+          "status": "Status",
+          "all_statuses": "All",
+          "joined": "Joined",
+          "invited": "Invited"
         },
         "window": {
           "7d": "7 days",
@@ -5165,8 +5236,6 @@
         "unlocked_certificate": "Congrats! 🎉 your certificate is ready",
         "unlocked_certificate_subtitle": "You have completed this course, and your dedication is evident. Download certificate and share with your network as a prove of your newly acquired skill",
         "locked_certificate": "Certificates not available",
-        "instructor_unlock": "Your instructor needs to unlock your certificate.",
-        "contact_instructor": "If you need your certificate, please contact your instructor.",
         "download_certificate": "Download Certificate",
         "download_image": "Download as image",
         "complete_to_download_title": "Course not complete 😔",
@@ -5238,7 +5307,28 @@
         },
         "revoked_title": "Certificate revoked",
         "revoked_message": "{org} revoked this certificate. It can no longer be downloaded, and its public page shows it as revoked.",
-        "expired_message": "This certificate has expired. You can still download it. Complete the renewal to get a new certificate with a new code."
+        "expired_message": "This certificate has expired. You can still download it. Complete the renewal to get a new certificate with a new code.",
+        "request_description": "The certificate for this course isn't available yet. Request it and we'll let your instructor know.",
+        "request_button": "Request certificate",
+        "requested_button": "Requested",
+        "requested_description": "You requested this certificate. Your instructor has been notified.",
+        "request_success": "Certificate requested. Your instructor has been notified.",
+        "request_error": "Couldn't request the certificate. Please try again.",
+        "requests_load_error": "Couldn't load certificate requests.",
+        "requests": {
+          "title": "Certificate requests",
+          "description": "Students who asked for this course's certificate while it was unavailable.",
+          "view": "View requests",
+          "count": "{count} certificate requests",
+          "empty": "No student has requested a certificate yet.",
+          "reason_plan": "Free plan",
+          "reason_disabled": "Certificates off",
+          "columns": {
+            "student": "Student",
+            "reason": "Reason",
+            "requested": "Requested"
+          }
+        }
       },
       "landing_page": {
         "editor": {
@@ -5270,12 +5360,10 @@
           "header_form": {
             "title": "Title",
             "description": "Description",
-            "short_video": "Short Video",
             "replace_cover": "Cover image",
             "replace": "Replace",
             "remove": "Remove",
-            "no_cover": "No cover image set",
-            "helper": "Enter a link to a youtube video"
+            "no_cover": "No cover image set"
           },
           "reviews_form": {
             "add_reviews": "Add Reviews",
@@ -5342,6 +5430,7 @@
           "not_accepting": "This course is currently not accepting new students.",
           "discount": "Discount",
           "enroll": "Enroll Now",
+          "get_started": "Get started",
           "buy": "Buy Now",
           "bird": "Early bird offer. Buy ASAP"
         },
@@ -5355,7 +5444,8 @@
           "members_only": "Only members of this organization can enroll. Ask an administrator for an invitation.",
           "invite_restricted_email": "This invitation was sent to {inviteEmail}, but you're signed in as {currentEmail}. Sign out and continue with the invited email.",
           "invite_restricted": "This invitation is restricted to a different account. Sign out and continue with the invited account.",
-          "switch_account": "Sign out and switch account"
+          "switch_account": "Sign out and switch account",
+          "invite_replaced": "This invitation was replaced. Check your latest email."
         },
         "course_content": "Course content",
         "modules": "modules",
@@ -5641,6 +5731,12 @@
       "header": "Course not found",
       "body": "The course you are looking for does not exist or may have been deleted.",
       "button": "Go home"
+    },
+    "load_failed": {
+      "header": "Couldn't load this course",
+      "body": "Something went wrong while loading this course. Please try again.",
+      "rate_limited_body": "Too many requests were sent in a short time. You can try again once the wait is over.",
+      "retry": "Try again"
     }
   },
   "community": {
@@ -5805,7 +5901,9 @@
         "duplicate_in_file": "Duplicate in file",
         "is_staff": "Staff, not a student",
         "over_seat_limit": "No seats left",
-        "missing_email": "No email"
+        "missing_email": "No email",
+        "archived": "Archived member",
+        "already_invited": "Already invited"
       }
     },
     "assign": {
@@ -5828,7 +5926,8 @@
       "revoke": "Revoke pending invite",
       "resend_snackbar_success": "Invitation email sent",
       "resend_snackbar_email_failed": "Invite was renewed but the email could not be sent",
-      "revoke_snackbar_success": "Pending invitation revoked"
+      "revoke_snackbar_success": "Pending invitation revoked",
+      "revoke_course_snackbar_success": "Course access revoked"
     },
     "never": "Never",
     "path_only_badge": "Path-only",
@@ -6036,12 +6135,10 @@
     "enterprise_required": "This feature requires an Enterprise plan.",
     "public_api_required": "Upgrade to Early Adopter or Enterprise to access the public API.",
     "webhooks_required": "Upgrade to Early Adopter or Enterprise to use webhooks.",
-    "unlock_field": "Upgrade to unlock this setting",
-    "zapier_required": "Zapier requires the Early Adopter or Enterprise plan."
+    "unlock_field": "Upgrade to unlock this setting"
   },
   "automation": {
     "title": "Automation",
-    "subtitle": "Connect MCP clients now, with Zapier and the public API following on the same org-scoped key system.",
     "coming_soon": "Coming soon",
     "read_docs": "Read docs",
     "permissions": {
@@ -6289,584 +6386,14 @@
         "zapier_side": "ClassroomIO can't remove the connection from your Zapier account, so delete it there too.",
         "open_zapier_connections": "Open Zapier connections"
       },
-      "catalog": {
-        "categories": {
-          "all": "All",
-          "crm": "CRM",
-          "marketing": "Marketing",
-          "communication": "Communication",
-          "customer-support": "Customer support",
-          "sales": "Sales",
-          "productivity": "Productivity",
-          "forms": "Forms & surveys",
-          "analytics": "Analytics",
-          "community": "Community"
-        }
-      },
-      "app_sheet": {
-        "title": "ClassroomIO + {app}",
-        "create_zap": "Create a {app} Zap"
-      },
-      "directory": {
-        "title": "App Directory",
-        "subtitle": "Browse the apps you can connect to ClassroomIO through Zapier.",
-        "create_zap": "Create a Zap in Zapier",
-        "back": "Back to Zaps",
-        "search_placeholder": "Search apps…",
-        "filters_title": "Filters",
-        "categories": "Categories",
-        "all_apps": "All apps",
-        "count": {
-          "all": "{count} apps",
-          "one": "1 app",
-          "all_matching": "{count} apps matching “{query}”",
-          "one_matching": "1 app matching “{query}”"
-        },
-        "empty": {
-          "title": "No apps match your search",
-          "description": "Try a different name, or browse every app Zapier connects ClassroomIO to.",
-          "search_zapier": "Search in Zapier"
-        },
-        "end": {
-          "title": "That's every app we've picked",
-          "description": "Zapier connects ClassroomIO to thousands more.",
-          "cta": "Continue in Zapier"
-        }
-      },
       "zaps_empty": {
         "title": "Zapier isn't connected yet"
       },
-      "catalog_triggers": {
-        "new_course_enrollment": {
-          "label": "New course enrollment"
-        },
-        "course_member_removed": {
-          "label": "Student removed from course"
-        },
-        "course_completed": {
-          "label": "Course completed"
-        },
-        "new_certificate": {
-          "label": "New certificate"
-        },
-        "new_submission": {
-          "label": "New exercise submission"
-        },
-        "submission_status_changed": {
-          "label": "Submission status changed"
-        },
-        "lesson_completed": {
-          "label": "Lesson completed"
-        },
-        "course_invite_accepted": {
-          "label": "Course invite accepted"
-        },
-        "new_payment_request": {
-          "label": "New payment request"
-        },
-        "new_organization_member": {
-          "label": "New organization member"
-        },
-        "compliance_status_changed": {
-          "label": "Compliance status changed"
-        },
-        "course_published": {
-          "label": "Course published"
-        },
-        "live_session_scheduled": {
-          "label": "Live session scheduled"
-        },
-        "new_cohort_member": {
-          "label": "New cohort member"
-        }
-      },
-      "catalog_actions": {
-        "enroll_student": {
-          "label": "Enroll student in course"
-        },
-        "add_student": {
-          "label": "Add student to organization"
-        },
-        "update_student": {
-          "label": "Update student"
-        },
-        "remove_student": {
-          "label": "Remove student from organization"
-        },
-        "remove_course_member": {
-          "label": "Remove student from course"
-        },
-        "send_course_invite": {
-          "label": "Send course invite"
-        },
-        "revoke_course_invite": {
-          "label": "Revoke course invite"
-        },
-        "reset_course_progress": {
-          "label": "Reset student course progress"
-        },
-        "mark_lesson_complete": {
-          "label": "Mark lesson complete"
-        },
-        "add_cohort_member": {
-          "label": "Add student to cohort"
-        },
-        "post_cohort_announcement": {
-          "label": "Post to cohort feed"
-        }
-      },
-      "apps": {
-        "hubspot": {
-          "description": "CRM and customer platform"
-        },
-        "salesforce": {
-          "description": "CRM for sales and service teams"
-        },
-        "mailchimp": {
-          "description": "Email marketing and audiences"
-        },
-        "customerio": {
-          "description": "Messaging and lifecycle campaigns"
-        },
-        "slack": {
-          "description": "Team communication and collaboration"
-        },
-        "teams": {
-          "description": "Chat and channels for your organization"
-        },
-        "google_meet": {
-          "description": "Video meetings in Google Workspace"
-        },
-        "zoom": {
-          "description": "Video meetings and webinars"
-        },
-        "zendesk": {
-          "description": "Customer support and ticketing"
-        },
-        "intercom": {
-          "description": "Customer messaging platform"
-        },
-        "calendly": {
-          "description": "Scheduling and booking links"
-        },
-        "calcom": {
-          "description": "Open-source scheduling and booking links"
-        },
-        "sheets": {
-          "description": "Spreadsheets and data management"
-        },
-        "notion": {
-          "description": "Docs, wikis and project notes"
-        },
-        "confluence": {
-          "description": "Docs and wikis for technical teams"
-        },
-        "typeform": {
-          "description": "Forms and surveys"
-        },
-        "jotform": {
-          "description": "Forms and surveys"
-        },
-        "pendo": {
-          "description": "Digital adoption and product usage"
-        },
-        "mixpanel": {
-          "description": "Product analytics and funnels"
-        },
-        "circle": {
-          "description": "Community spaces and discussion"
-        }
-      },
-      "partner_steps": {
-        "hubspot": {
-          "add_to_list_v3": "Add Contact to List",
-          "create_engagement": "Create Engagement",
-          "form_submission_resthook_v3": "New Form Submission",
-          "new_contact_in_list_resthook_v3": "New Contact in List",
-          "updated_deal_stage": "Updated Deal Stage",
-          "upsert_contact": "Create or Update Contact"
-        },
-        "salesforce": {
-          "create_lead": "Create Lead",
-          "create_record": "Create Record",
-          "new_contact": "New Contact",
-          "update_contact": "Update Contact",
-          "updated_field_on_record": "Updated Field on Record"
-        },
-        "mailchimp": {
-          "memberCreate": "Add/Update Subscriber",
-          "new_member": "New Subscriber",
-          "remove_tag": "Remove Subscriber from Tag",
-          "subscriber_segment": "Add Subscriber to Tag",
-          "subscriber_tag": "New Subscriber in Segment or Tag"
-        },
-        "customerio": {
-          "create_customer": "Create or Update a Person",
-          "track_event": "Create Event"
-        },
-        "slack": {
-          "channel_message": "Send Channel Message",
-          "direct_message": "Send Direct Message",
-          "team_join": "New User"
-        },
-        "teams": {
-          "member": "New Team Member",
-          "send_channel_message_from_user": "Send Channel Message",
-          "send_chat_message": "Send Chat Message"
-        },
-        "google_meet": {
-          "schedule_meeting": "Schedule a Meeting"
-        },
-        "zoom": {
-          "create_meeting": "Create Meeting",
-          "create_meeting_registrant": "Create Meeting Registrant",
-          "create_registrant": "Create Webinar Registrant",
-          "new_joiner": "New Participant Joined Webinar or Meeting",
-          "new_registrant": "New Webinar Registrant"
-        },
-        "zendesk": {
-          "new_tag_ticket": "New Tag Added to Ticket",
-          "ticket": "Create Ticket",
-          "update_user": "Update User",
-          "user_v2": "New User"
-        },
-        "intercom": {
-          "add_tag_to_contact": "Add Tag to Contact",
-          "create_data_event": "Create Data Event",
-          "new_user_created": "New User",
-          "send_message_to_contact": "Send Message to Contact",
-          "user_tag": "Tag Added to User"
-        },
-        "calendly": {
-          "invitee_canceled": "Invitee Canceled",
-          "invitee_created": "Invitee Created or Rescheduled",
-          "invitee_no_show_created": "Invitee No Show Created",
-          "routing_form_submission": "New Routing Form Submission"
-        },
-        "calcom": {
-          "booking_cancelled": "Booking Cancelled",
-          "booking_created": "Booking Created",
-          "meeting_ended": "Meeting Ended"
-        },
-        "sheets": {
-          "add_row": "Create Spreadsheet Row",
-          "new_row_notify_hook": "New Spreadsheet Row"
-        },
-        "notion": {
-          "create_database_item": "Create Data Source Item",
-          "create_page": "Create Page",
-          "new_data_source_item": "New Data Source Item"
-        },
-        "confluence": {
-          "pageCreate": "Create Page or Blog Post",
-          "pageList": "New Page or Blog Post"
-        },
-        "typeform": {
-          "entries_resthook_v2": "New Entry"
-        },
-        "jotform": {
-          "assign_prefilled_form": "Assign Prefilled Form",
-          "new_submission": "New Submission"
-        },
-        "pendo": {
-          "feature_status_changed": "Request Status Changed"
-        },
-        "mixpanel": {
-          "engage": "Create or Update Profile",
-          "track": "Track Event"
-        },
-        "circle": {
-          "add_space_group_member": "Add Member to Space Group",
-          "add_space_member": "Add Member to Space",
-          "community_member_removed": "Member Removed",
-          "new_member": "New Member Added",
-          "tag_members": "Tag Member"
-        }
-      },
-      "invite": {
-        "title": "Connect ClassroomIO to Zapier",
-        "description": "Zapier needs you to accept the ClassroomIO invite once before you can build Zaps.",
-        "step_1_title": "Accept the ClassroomIO invite on Zapier",
-        "step_1_description": "Zapier asks you to accept once. After that, ClassroomIO appears in your Zapier account.",
-        "step_1_button": "Open the invite on Zapier",
-        "step_2_title": "Continue to your Zap",
-        "step_2_description": "Your Zap opens in a new tab. Nothing runs until you turn it on.",
-        "step_2_button": "Continue to Zapier",
-        "already_accepted": "I've already accepted",
-        "note": "ClassroomIO is invite-only on Zapier for now. Accept the invite once before building your first Zap.",
-        "step_done": "Done"
-      },
-      "recipes": {
-        "tabs_out": "From ClassroomIO",
-        "tabs_in": "Into ClassroomIO",
-        "sentence_out": "When {trigger} in ClassroomIO, {action} in {app}.",
-        "sentence_in": "When {trigger} in {app}, {action} in ClassroomIO.",
-        "hubspot_deal_stage_enroll": {
-          "title": "Enroll new customers in onboarding when a deal reaches a stage"
-        },
-        "hubspot_list_enroll": {
-          "title": "Enroll contacts when they join a HubSpot list"
-        },
-        "hubspot_form_invite": {
-          "title": "Invite form sign-ups to a course"
-        },
-        "hubspot_completed_contact": {
-          "title": "Update the contact when they complete a course"
-        },
-        "hubspot_certificate_list": {
-          "title": "Add certified learners to a HubSpot list"
-        },
-        "hubspot_compliance_task": {
-          "title": "Create a follow-up task when training becomes overdue"
-        },
-        "salesforce_certificate_record": {
-          "title": "Record each certificate in Salesforce"
-        },
-        "salesforce_completed_contact": {
-          "title": "Update the contact when they complete a course"
-        },
-        "salesforce_payment_lead": {
-          "title": "Create a lead for each payment request"
-        },
-        "salesforce_contact_enroll": {
-          "title": "Enroll new contacts in onboarding"
-        },
-        "salesforce_opportunity_enroll": {
-          "title": "Enroll customers when an opportunity closes"
-        },
-        "mailchimp_enrollment_subscriber": {
-          "title": "Add new enrollments to an audience"
-        },
-        "mailchimp_completed_tag": {
-          "title": "Tag subscribers who complete a course"
-        },
-        "mailchimp_removed_untag": {
-          "title": "Remove the course tag when a student leaves"
-        },
-        "mailchimp_subscriber_student": {
-          "title": "Add new subscribers as students"
-        },
-        "mailchimp_tag_enroll": {
-          "title": "Enroll subscribers when they get a tag"
-        },
-        "customerio_completed_event": {
-          "title": "Send course completions as events"
-        },
-        "customerio_enrollment_person": {
-          "title": "Create or update the person when they enroll"
-        },
-        "customerio_certificate_event": {
-          "title": "Send certificates as events"
-        },
-        "customerio_compliance_event": {
-          "title": "Start reminder campaigns when training is overdue"
-        },
-        "customerio_lesson_event": {
-          "title": "Send lesson progress as events"
-        },
-        "slack_completed_channel": {
-          "title": "Post to a channel when a course is completed"
-        },
-        "slack_submission_dm": {
-          "title": "Message the tutor when a student submits an exercise"
-        },
-        "slack_payment_channel": {
-          "title": "Alert the team about payment requests"
-        },
-        "slack_compliance_channel": {
-          "title": "Flag overdue training in a channel"
-        },
-        "slack_certificate_channel": {
-          "title": "Celebrate new certificates"
-        },
-        "slack_member_enroll": {
-          "title": "Enroll new workspace members in onboarding"
-        },
-        "teams_completed_channel": {
-          "title": "Post to a channel when a course is completed"
-        },
-        "teams_submission_chat": {
-          "title": "Message the tutor when a student submits an exercise"
-        },
-        "teams_compliance_channel": {
-          "title": "Flag overdue training in a channel"
-        },
-        "teams_session_channel": {
-          "title": "Announce live sessions in a channel"
-        },
-        "teams_member_enroll": {
-          "title": "Enroll new team members in onboarding"
-        },
-        "meet_session_meeting": {
-          "title": "Create a Meet for each live session"
-        },
-        "meet_completed_meeting": {
-          "title": "Book a review call when a course is completed"
-        },
-        "zoom_enrollment_registrant": {
-          "title": "Register new students for a webinar"
-        },
-        "zoom_cohort_registrant": {
-          "title": "Register cohort members for the kickoff meeting"
-        },
-        "zoom_session_meeting": {
-          "title": "Create a Zoom meeting for each live session"
-        },
-        "zoom_registrant_enroll": {
-          "title": "Enroll webinar registrants in prep material"
-        },
-        "zoom_joiner_lesson": {
-          "title": "Mark the live lesson complete when a learner joins"
-        },
-        "zendesk_tag_enroll": {
-          "title": "Enroll a customer when an agent tags their ticket"
-        },
-        "zendesk_compliance_ticket": {
-          "title": "Open a ticket when training becomes overdue"
-        },
-        "zendesk_payment_ticket": {
-          "title": "Open a ticket for each payment request"
-        },
-        "zendesk_completed_user": {
-          "title": "Record completed training on the Zendesk user"
-        },
-        "zendesk_user_enroll": {
-          "title": "Enroll new Zendesk users in a getting-started course"
-        },
-        "intercom_completed_message": {
-          "title": "Message users when they complete a course"
-        },
-        "intercom_completed_tag": {
-          "title": "Tag users who finish onboarding"
-        },
-        "intercom_lesson_event": {
-          "title": "Send lesson progress as events"
-        },
-        "intercom_user_enroll": {
-          "title": "Enroll new users in onboarding"
-        },
-        "intercom_tag_enroll": {
-          "title": "Enroll users when they're tagged"
-        },
-        "calendly_booking_enroll": {
-          "title": "Enroll invitees in prep material when they book"
-        },
-        "calendly_noshow_invite": {
-          "title": "Send a self-paced course to no-shows"
-        },
-        "calendly_form_student": {
-          "title": "Add routing form leads as students"
-        },
-        "calendly_cancel_remove": {
-          "title": "Remove the prep course when a booking is canceled"
-        },
-        "calcom_booking_enroll": {
-          "title": "Enroll attendees in prep material when they book"
-        },
-        "calcom_cancel_remove": {
-          "title": "Remove the prep course when a booking is cancelled"
-        },
-        "calcom_meeting_invite": {
-          "title": "Send the follow-up course after the call"
-        },
-        "sheets_completed_row": {
-          "title": "Log completions in a sheet"
-        },
-        "sheets_certificate_row": {
-          "title": "Keep a certificate register"
-        },
-        "sheets_compliance_row": {
-          "title": "Log compliance changes"
-        },
-        "sheets_payment_row": {
-          "title": "Track payment requests"
-        },
-        "sheets_row_enroll": {
-          "title": "Enroll everyone added to a sheet"
-        },
-        "sheets_row_cohort": {
-          "title": "Add everyone in a sheet to a cohort"
-        },
-        "notion_completed_item": {
-          "title": "Track completions in a database"
-        },
-        "notion_submission_item": {
-          "title": "Queue submissions for review"
-        },
-        "notion_course_page": {
-          "title": "Add a page for each new course"
-        },
-        "notion_item_enroll": {
-          "title": "Enroll people added to a database"
-        },
-        "confluence_course_page": {
-          "title": "Create a page when a course is published"
-        },
-        "confluence_session_page": {
-          "title": "Create an agenda page for each live session"
-        },
-        "confluence_page_announce": {
-          "title": "Announce new docs to a cohort"
-        },
-        "typeform_entry_enroll": {
-          "title": "Enroll respondents in a course"
-        },
-        "typeform_entry_cohort": {
-          "title": "Add applicants to a cohort"
-        },
-        "typeform_entry_student": {
-          "title": "Add respondents as students"
-        },
-        "jotform_submission_enroll": {
-          "title": "Enroll people who submit a form"
-        },
-        "jotform_completed_form": {
-          "title": "Send a feedback form when a course is completed"
-        },
-        "jotform_submission_student": {
-          "title": "Add people who submit a form as students"
-        },
-        "pendo_status_enroll": {
-          "title": "Enroll requesters in a course when their request ships"
-        },
-        "pendo_status_announce": {
-          "title": "Announce shipped requests to a cohort"
-        },
-        "mixpanel_completed_event": {
-          "title": "Track course completions"
-        },
-        "mixpanel_enrollment_event": {
-          "title": "Track enrollments"
-        },
-        "mixpanel_lesson_event": {
-          "title": "Track lesson progress"
-        },
-        "mixpanel_certificate_profile": {
-          "title": "Mark certified users on their profile"
-        },
-        "circle_member_enroll": {
-          "title": "Enroll new community members in a welcome course"
-        },
-        "circle_certificate_space": {
-          "title": "Unlock a space when a learner earns a certificate"
-        },
-        "circle_completed_tag": {
-          "title": "Tag members who complete a course"
-        },
-        "circle_cohort_group": {
-          "title": "Give cohort members access to a space group"
-        },
-        "circle_removed_student": {
-          "title": "Remove students who leave the community"
-        },
-        "use_zap": "Use Zap",
-        "ways_to_use": "{count} ways to use"
-      },
-      "explore_apps": "Explore apps",
       "my_zaps": "My Zaps",
-      "see_all_apps": "See all apps",
-      "popular_zaps": "Popular Zaps",
-      "view_all": "View All",
+      "listing_card": {
+        "title": "Browse ClassroomIO on Zapier",
+        "description": "See every trigger and action, and ready-made Zaps for the apps you use."
+      },
       "failed_events": {
         "title": "Some events didn't reach Zapier",
         "description": "Zapier missed events from the last 24 hours. Resend them to run the Zaps that should have started.",
@@ -6884,11 +6411,6 @@
         "disconnect": "Disconnect",
         "access_read_write": "Read and write",
         "access_read_only": "Read only"
-      },
-      "app_page": {
-        "connected": "{organization} is connected to Zapier · {access}.",
-        "manage": "Manage",
-        "related_apps": "Related apps"
       }
     }
   },
@@ -6910,16 +6432,9 @@
   },
   "my_learning": {
     "heading": "My Learning",
-    "progress": "In progress",
-    "complete": "Complete",
     "search": "Search courses",
-    "not_in_progress": "No Course In progress",
-    "any_progress": "Any course that you start will be displayed here",
-    "not_completed": "No Course Completed",
-    "any_course": "Any course that you complete will be displayed here",
-    "find_courses": "Find courses",
     "pending_invites": {
-      "title": "You have pending course invitations",
+      "title": "You have pending invitations",
       "description": "Accept them to start learning.",
       "review": "Review invitations"
     }
@@ -6986,8 +6501,11 @@
     "paths_browse_empty_title": "No learning paths yet",
     "paths_browse_empty_description": "Learning paths created in this org will show up here.",
     "paths_all_enrolled_title": "You are enrolled in all paths",
-    "paths_all_enrolled_description": "You joined every published learning path. Continue learning from My Learning.",
-    "paths_all_enrolled_action": "Go to My Learning"
+    "paths_all_enrolled_description": "You joined every published learning path. Find them in My Learning, or under Certificates once finished.",
+    "paths_all_enrolled_description_no_certificates": "You joined every published learning path. Find the ones you are taking in My Learning.",
+    "paths_all_enrolled_action": "Go to My Learning",
+    "paths_load_error_title": "Couldn't load learning paths",
+    "paths_load_error_description": "Something went wrong while loading learning paths."
   },
   "snackbar": {
     "success": "Success",
@@ -7218,7 +6736,8 @@
         "label": "Upload Image",
         "fetch_error": "Error fetching images from Unsplash",
         "upload_failed": "Failed to upload image. Please try again.",
-        "courses_reorder_failed": "Failed to update course order. Please try again."
+        "courses_reorder_failed": "Failed to update course order. Please try again.",
+        "learning_paths_reorder_failed": "Failed to update learning path order. Please try again."
       },
       "success": {
         "complete": "Complete :)",
@@ -7369,7 +6888,8 @@
       "learner_reset_failed": "Could not reset attempts",
       "courses_created": "Draft SCORM courses created",
       "courses_create_failed": "Could not create courses from packages"
-    }
+    },
+    "course_fetch_failed": "Failed to fetch course"
   },
   "specialization": {
     "course_tag": "Specialization"
@@ -7431,17 +6951,28 @@
       "join_failed": "Failed to join organization",
       "joined": "Joined organization"
     },
-    "course": {
+    "invitations": {
       "modal": {
-        "title": "You've been invited to a course",
-        "description": "Accept an invitation to add the course to your learning.",
-        "accept": "Accept",
-        "later": "Later"
+        "title": "You've been invited",
+        "description": "Join an academy to accept its courses and cohorts."
       },
+      "join_org": "Join {orgName}",
+      "joined_button": "Joined",
+      "later": "Later",
+      "pending_courses": "You've been invited to courses at {orgName}.",
+      "courses_count": "{count, plural, one {# course} other {# courses}}",
+      "untitled_course": "Untitled course",
+      "untitled_cohort": "Untitled cohort",
+      "joined_title": "You're in! Start learning:",
       "messages": {
-        "joined": "You've joined the course.",
-        "join_failed": "We couldn't accept this invitation. Please try again."
-      }
+        "joined": "You've joined the academy.",
+        "join_failed": "Failed to join the academy.",
+        "refresh_failed": "You joined, but this page could not update. Reload to see your new academy."
+      },
+      "invitation_team": "You've been invited to {orgName} as {role}.",
+      "verify_to_accept": "Verify your email address to accept this invitation.",
+      "send_verification": "Send verification email",
+      "verification_sent": "Verification email sent"
     }
   },
   "content": {
@@ -7895,7 +7426,15 @@
       "courses": "Courses",
       "people": "People",
       "settings": "Settings",
-      "analytics": "Analytics"
+      "analytics": "Analytics",
+      "identity": {
+        "label": "Cohort",
+        "students": "{count} {count, plural, =1 {student} other {students}}",
+        "courses": "{count} {count, plural, =1 {course} other {courses}}",
+        "back_to_list": "All cohorts",
+        "switch": "Switch cohort",
+        "search": "Find a cohort"
+      }
     },
     "create_modal": {
       "title": "Create Cohort",
@@ -7981,7 +7520,12 @@
         "students": "Students",
         "pending_invites": "Pending invites",
         "never_logged_in": "Never logged in"
-      }
+      },
+      "invite_revoked": "Cohort removed from the invitation",
+      "resend_invite": "Resend invite",
+      "revoke_invite": "Remove from invitation",
+      "remove_member": "Remove from cohort",
+      "invite_new_students_description": "Invite new people into your organization with this cohort on their invitation. They create an account, accept the invite, and join the cohort and its courses."
     },
     "lms": {
       "empty_title": "No cohorts yet",
@@ -8184,6 +7728,8 @@
       "next_in_path": "NEXT IN YOUR PATH",
       "next_course_position": "Course {position}",
       "unlocks_after_finish": "Unlocks when you finish this course — {lessons} lessons & {exercises} exercises to go.",
+      "unlocks_after_finish_no_count": "Unlocks when you finish this course.",
+      "unlocks_after_earlier": "Unlocks once you finish the courses before it.",
       "locked": "Locked",
       "go_to_course": "Go to course",
       "go_to_next_course": "Go to next course",
@@ -8218,7 +7764,8 @@
       "actions_menu_aria": "Path actions",
       "updated_at": "Updated {date}",
       "published": "Published",
-      "unpublished": "Unpublished"
+      "unpublished": "Unpublished",
+      "private": "Private"
     },
     "course": {
       "part_of": "Part of",
@@ -8286,14 +7833,23 @@
       "courses_title": "Courses",
       "course_paths_title": "Course paths",
       "course_paths_description": "Courses that are part of a learning path show which path they belong to.",
-      "currently_learning": "Currently Learning"
+      "currently_learning": "Currently Learning",
+      "view_completed_courses": "View Completed Courses",
+      "sort_recent": "Recent activity",
+      "sort_enrolled": "Date enrolled",
+      "load_error_title": "Couldn't load your learning",
+      "load_error_description": "Something went wrong while loading your courses and learning paths.",
+      "load_more_error": "Couldn't load more items.",
+      "filter_failed": "Couldn't update the list. Please try again.",
+      "retry": "Try again"
     },
     "detail": {
       "course_heading": "Path courses",
       "courses_complete": "courses complete",
       "all_courses_complete": "All courses complete",
+      "completed_with_unfinished_courses": "You completed this path. Unfinished courses don't change that.",
       "sequential": "Complete each course in order to unlock the next one.",
-      "unlock_hint": "Each course unlocks after you finish every lesson and exercise in the one before it.",
+      "unlock_hint": "Each course unlocks once you complete every course before it. Courses with nothing to complete count once you reach them.",
       "unlocks_after": "Unlocks after",
       "lessons": "lessons",
       "exercises": "exercises",
@@ -8334,7 +7890,6 @@
       "empty": "No courses yet — add one to get started.",
       "drag_hint": "Drag to reorder",
       "sequential_label": "Unlock courses in order",
-      "sequential_description": "Each course stays locked until a student completes the previous one's lessons and exercises.",
       "course_lessons": "lessons",
       "course_exercises": "exercises",
       "move_up": "Move up",
@@ -8367,7 +7922,7 @@
       "remove": {
         "title": "Remove student",
         "title_non_student": "Remove member",
-        "confirm": "Are you sure you want to remove {name} from this learning path? They will keep their course access and progress.",
+        "confirm": "Are you sure you want to remove {name} from this learning path? They will lose the course access this path gave them, but keep their progress.",
         "confirm_non_student": "Are you sure you want to remove {name} from this learning path? They will lose access to manage this path.",
         "cancel": "Cancel",
         "yes": "Remove"
@@ -8432,7 +7987,7 @@
         "subtitle": "Lessons and exercises blocking the most students right now.",
         "badge": "{count} stuck",
         "lesson_desc": "{count} {count, plural, =1 {student} other {students}} stopped at this lesson.",
-        "exercise_desc": "{count} {count, plural, =1 {student} other {students}} have had this exercise in progress for over 2 weeks.",
+        "exercise_desc": "{count} {count, plural, =1 {student} other {students}} stopped at this exercise.",
         "empty": "No students are currently stuck. Great progress!",
         "empty_desc": "When students get stuck, they'll show up here.",
         "lesson_prefix": "Lesson:",
@@ -8534,11 +8089,16 @@
         "access": "When off, students can only join through an invite link or by being added from {people}.",
         "access_people": "People",
         "enabled": "Enabled",
-        "disabled": "Disabled"
+        "disabled": "Disabled",
+        "private_blocked": "Students cannot enroll themselves in a private path. Make the path public to turn this on."
+      },
+      "private": {
+        "label": "Private path",
+        "description": "Hidden from your landing page, catalog and explore. Students cannot enroll themselves; they join only through an invite link or when you enroll them."
       },
       "publishing": {
         "legend": "Publish Path",
-        "desc": "This determines if your path displays on your landing page",
+        "desc": "This determines if your path displays on your landing page. Private paths never appear there. While it is unpublished, students in it can't see it either. Publishing the path also publishes the unpublished courses in it that you teach or administer. Templates, compliance courses without a deadline and paid courses without a payment link stay unpublished.",
         "published": "Published",
         "unpublished": "Unpublished"
       },
@@ -8557,6 +8117,7 @@
     "listing": {
       "title": "Learning Paths",
       "subtitle": "Create and manage structured learning experiences that guide students through multiple courses.",
+      "learn_more": "Learn how learning paths work",
       "create_path": "Create Learning Path",
       "load_error_title": "Failed to load learning paths",
       "load_more": "Load more",
@@ -8574,6 +8135,7 @@
         "all": "All",
         "published": "Published",
         "unpublished": "Unpublished",
+        "private": "Private",
         "no_learners": "No students yet",
         "enrollment_1_49": "1–49",
         "enrollment_50_plus": "50+",
@@ -8613,7 +8175,7 @@
       "empty_title": "No courses in this learning path yet",
       "empty_description": "Add courses to guide students through a structured sequence. Start by clicking on the Add button.",
       "unlock_rule_title": "Unlock courses in order",
-      "unlock_rule_desc": "Each course stays locked until a student completes the previous one's lessons and exercises. Turn off to allow any order.",
+      "unlock_rule_desc": "Each course unlocks once a student completes every published course before it. Courses with nothing to complete count once reached. Turn off to allow any order.",
       "drag_hint": "Drag to reorder",
       "lessons_count": "{count} {count, plural, =1 {lesson} other {lessons}}",
       "exercises_count": "{count} {count, plural, =1 {exercise} other {exercises}}",
@@ -8621,12 +8183,23 @@
       "remove_course": "Remove from path",
       "add_course_button": "Add Courses",
       "start_reorder": "Reorder",
-      "end_reorder": "End Reorder"
+      "end_reorder": "End Reorder",
+      "course_actions": "Course actions",
+      "unpublish_course": "Unpublish course",
+      "edit_landing_page": "Edit landing page",
+      "course_people": "Manage people",
+      "course_settings": "Course settings",
+      "unpublished_alert": {
+        "title": "Some courses are not published",
+        "description": "You have one or more unpublished courses. Students won't see a course in this path until you publish it.",
+        "publish_all": "Publish all courses"
+      }
     },
     "setup": {
       "title": "Set up your path",
       "subtitle": "Finish these steps to launch {name} to your students.",
       "summary": "A path goes live once its courses are ordered, priced, and published.",
+      "learn_more": "Read the learning path guide",
       "progress": "{completed} of {total} completed",
       "done": "Done",
       "launch_title": "{count} {count, plural, =1 {step} other {steps}} left to launch",
@@ -8649,7 +8222,7 @@
       "step_landing_desc": "Goals, skills, instructors, reviews, and FAQs on the public path page.",
       "step_landing_action": "Customize",
       "step_publish_title": "Publish the Path",
-      "step_publish_desc": "Publish the Path so it appears on your landing page and LMS.",
+      "step_publish_desc": "Publish the Path, and the courses in it that you manage, so it appears on your landing page and LMS.",
       "step_publish_action": "Publish"
     },
     "view_path_site": {
@@ -8686,7 +8259,10 @@
       "coming_soon": {
         "title": "{tab} — Coming Soon",
         "description": "This workspace tab will be available in Phase 3. Course management and setup are fully functional in this release."
-      }
+      },
+      "private_no_site": "Private paths have no public page.",
+      "refresh_failed_title": "Couldn't refresh this learning path",
+      "refresh_failed_description": "What you see may be out of date. Check your connection and try again."
     },
     "context_menu": {
       "open": "Open",
@@ -8739,7 +8315,10 @@
       "landing_save_failed": "Failed to save landing page",
       "link_generated": "Invite link generated and copied to clipboard",
       "settings_saved": "Learning path settings updated",
-      "delete_failed": "Failed to delete learning path"
+      "delete_failed": "Failed to delete learning path",
+      "course_published": "Course published",
+      "courses_published": "Courses published",
+      "course_unpublished": "Course unpublished"
     },
     "landing": {
       "page_builder": "Page Builder",
@@ -8868,6 +8447,14 @@
     },
     "preview": {
       "courses_heading": "Courses in this path"
+    },
+    "sidebar": {
+      "label": "Learning path",
+      "courses": "{count} {count, plural, =1 {course} other {courses}}",
+      "unlock_in_order": "unlock in order",
+      "back_to_list": "All learning paths",
+      "switch": "Switch learning path",
+      "search": "Find a learning path"
     }
   },
   "course_templates": {
@@ -8877,6 +8464,12 @@
       "gallery_options": "Template gallery options",
       "hide_gallery": "Hide gallery",
       "show_gallery": "Show gallery",
+      "hide_coach": {
+        "title": "🎉 New! You can now hide the template gallery.",
+        "description": "Don't need templates right now? Hide the gallery list below from this menu. You can show it again anytime.",
+        "close": "Close",
+        "hide": "Hide"
+      },
       "yours": "Your courses",
       "blank": "Blank course",
       "blank_subtitle": "Start from scratch"
@@ -9264,6 +8857,7 @@
       "share_of_enrolled": "{percent} of enrolled",
       "share_of_completions": "{percent} of completions",
       "avg_progress_hint": "required lessons and exercises completed / total",
+      "avg_progress_hint_path": "path courses done / total published courses, 100% once finished",
       "avg_score_hint": "across exercises taken",
       "overdue_hint": "past their deadline, not done",
       "completed_certified": "{percent} of the cohort · {count} certified",
@@ -9820,8 +9414,12 @@
         "write": "Grade submissions and manage marks"
       },
       "cohorts": {
-        "read": "View cohorts",
-        "write": "Create and manage cohorts"
+        "read": "View cohorts and their members",
+        "write": "Create and manage cohorts and their members"
+      },
+      "learning_paths": {
+        "read": "View learning paths and their members",
+        "write": "Create and manage learning paths and their members"
       },
       "audience": {
         "read": "View your audience",
@@ -9896,5 +9494,22 @@
     "title_valid": "{status} certificate",
     "title_not_found": "Certificate not found",
     "title_verify": "Verify a certificate"
+  },
+  "sidebar_switcher": {
+    "no_matches": "No matches",
+    "load_failed": "Couldn't load this list.",
+    "retry": "Try again",
+    "navigation_failed": "Couldn't open that page. Try again.",
+    "current": "Current"
+  },
+  "landing_hero_video": {
+    "label": "Hero video",
+    "description": "Plays at the top of the landing page. Upload a video, pick one from your library, or add a YouTube, Vimeo or embed link.",
+    "empty": "No video added",
+    "add": "Add video",
+    "replace": "Replace video",
+    "remove": "Remove",
+    "play": "Play video",
+    "untitled": "Untitled video"
   }
 }

@@ -639,6 +639,11 @@ export type RevokeStudentInviteResponse = InferResponseType<RevokeStudentInviteR
 export type RevokeStudentInviteSuccess = Extract<RevokeStudentInviteResponse, { success: true }>;
 export type RevokeStudentInviteData = RevokeStudentInviteSuccess['data'];
 
+export type ResendCourseInviteRequest = (typeof classroomio.course)[':courseId']['invites']['resend']['$post'];
+export type ResendCourseInviteResponse = InferResponseType<ResendCourseInviteRequest>;
+export type ResendCourseInviteSuccess = Extract<ResendCourseInviteResponse, { success: true }>;
+export type ResendCourseInviteData = ResendCourseInviteSuccess['data'];
+
 export type GetStudentInviteAuditRequest =
   (typeof classroomio.course)[':courseId']['invites'][':inviteId']['audit']['$get'];
 export type GetStudentInviteAuditResponse = InferResponseType<GetStudentInviteAuditRequest>;
@@ -748,11 +753,6 @@ export type VideoRecordingUploadCompleteRequest =
   (typeof classroomio.course)[':courseId']['exercise'][':exerciseId']['question'][':questionId']['video-recording']['upload']['complete']['$post'];
 export type VideoRecordingPlaybackRequest =
   (typeof classroomio.course)[':courseId']['exercise'][':exerciseId']['submission'][':submissionId']['question'][':questionId']['video-recording']['playback']['$get'];
-
-/** Learner redirect decision for a course (course vs path vs hub). No UI calls this yet. */
-export type GetCourseRedirectRequest = (typeof classroomio.course)[':courseId']['redirect']['$get'];
-export type GetCourseRedirectSuccess = Extract<InferResponseType<GetCourseRedirectRequest>, { success: true }>;
-export type CourseRedirectTarget = GetCourseRedirectSuccess['data'];
 
 // Add-courses picker types (cohort and learning path share one response shape)
 export type GetCohortAddableCoursesRequest = (typeof classroomio.cohort)[':cohortId']['available-courses']['$get'];
@@ -897,3 +897,39 @@ export type CourseMemberCertificateEvents = Extract<
   InferResponseType<GetCourseMemberCertificateRequest>,
   { success: true }
 >['data']['events'];
+
+export type CourseOriginKind = 'learning-path' | 'cohort';
+
+export type CourseOrigin = {
+  courseId: string;
+  kind: CourseOriginKind;
+  href: string;
+};
+
+export interface CourseLoadFailure {
+  attempts: number;
+  message: string;
+}
+
+export interface CourseFetchError {
+  status?: number;
+  message: string;
+}
+
+export interface GetCourseOptions {
+  selectsCourse?: boolean;
+  onFetchError?: (fetchError: CourseFetchError) => void;
+}
+
+export type GetCertificateRequestStatusRequest =
+  (typeof classroomio.course)[':courseId']['certificate']['request']['$get'];
+export type CreateCertificateRequestRequest =
+  (typeof classroomio.course)[':courseId']['certificate']['request']['$post'];
+export type ListCertificateRequestsRequest =
+  (typeof classroomio.course)[':courseId']['certificate']['requests']['$get'];
+export type ListCertificateRequestsSuccess = Extract<
+  InferResponseType<ListCertificateRequestsRequest>,
+  { success: true }
+>;
+export type CourseCertificateRequest = ListCertificateRequestsSuccess['data'][number];
+export type CourseCertificateRequestsPagination = ListCertificateRequestsSuccess['pagination'];

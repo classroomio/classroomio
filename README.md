@@ -41,7 +41,7 @@ ClassroomIO is an AI-native customer education platform that helps SaaS companie
 - **Learning Paths:** Guide learners through structured learning experiences.
 - **Embedded Learning:** Embed videos, slides, and documents directly into your courses to give learners a seamless learning experience.
 - **REST API & Webhooks:** Connect ClassroomIO to your existing systems, access learning data, and trigger workflows across your tools.
-- **Zapier Integration:** Connect ClassroomIO with your favourite tools and automate workflows across your existing apps.
+- **Zapier Integration:** Connect ClassroomIO with your favourite tools through the [ClassroomIO Zapier app](https://zapier.com/apps/classroomio/integrations).
 
   ### 3. Intelligence
 

@@ -35,7 +35,7 @@
 
   const requestedTemplate = page.url.searchParams.get('template');
   let selectedTemplate = $state<StudentEmailId>(
-    isStudentEmailId(requestedTemplate) ? requestedTemplate : 'studentCourseInvite'
+    isStudentEmailId(requestedTemplate) ? requestedTemplate : 'studentOrgInvite'
   );
   let editor: TiptapEditor | null = $state(null);
   let capturedOrgId = $state('');

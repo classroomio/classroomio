@@ -2,7 +2,6 @@ import { randomBytes } from 'node:crypto';
 import { and, count, desc, eq, ilike, or } from 'drizzle-orm';
 
 import { db, type DbOrTxClient } from '@db/drizzle';
-import { getPostgresError } from '@cio/utils/errors';
 
 import * as schema from '../../schema';
 import { toContainsPattern } from '@db/utils/like-pattern';
@@ -18,7 +17,8 @@ import {
  * Issues a learning path completion certificate idempotently.
  * The printed ID is also the lookup key of the public verify route, so its
  * sequence is random and long enough that it cannot be enumerated. Retries
- * with a fresh sequence if a certificate ID collision occurs.
+ * with a fresh sequence if the certificate ID is taken, without raising a SQL
+ * error, so it is safe inside a transaction.
  */
 export async function issueLearningPathCertificate(
   data: {
@@ -58,42 +58,24 @@ export async function issueLearningPathCertificate(
         fileUrl: data.fileUrl ?? null
       };
 
-      try {
-        const [created] = await dbClient
-          .insert(schema.learningPathCertificateIssue)
-          .values(payload)
-          .onConflictDoNothing({
-            target: [schema.learningPathCertificateIssue.learningPathMemberId]
-          })
-          .returning();
+      const [created] = await dbClient
+        .insert(schema.learningPathCertificateIssue)
+        .values(payload)
+        .onConflictDoNothing()
+        .returning();
 
-        if (created) {
-          return created;
-        }
-      } catch (error) {
-        const postgresError = getPostgresError(error);
-
-        if (postgresError?.code === '23505' && attempt + 1 < MAX_CERTIFICATE_ID_ATTEMPTS) {
-          continue;
-        }
-
-        throw error;
+      if (created) {
+        return created;
       }
 
-      break;
+      const existing = await getLearningPathCertificate(data.learningPathMemberId, dbClient);
+
+      if (existing) {
+        return existing;
+      }
     }
 
-    const [existing] = await dbClient
-      .select()
-      .from(schema.learningPathCertificateIssue)
-      .where(eq(schema.learningPathCertificateIssue.learningPathMemberId, data.learningPathMemberId))
-      .limit(1);
-
-    if (!existing) {
-      throw new Error('Failed to issue learning path certificate');
-    }
-
-    return existing;
+    throw new Error('certificate id collisions');
   } catch (error) {
     console.error('issueLearningPathCertificate error:', error);
     throw new Error(

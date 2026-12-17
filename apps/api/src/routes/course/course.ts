@@ -1,4 +1,5 @@
 import type { TCertificateDownloadRequest } from '@cio/utils/validation/course';
+import { assertCourseHeroVideoInOrg, resolveCourseLandingPageHeroVideo } from '@api/services/assets/hero-video';
 import {
   ZCertificateDownloadRequest,
   ZCourseClone,
@@ -37,8 +38,8 @@ import { activityRouter } from '@api/routes/course/activity';
 import { courseAiTutorRouter } from '@api/routes/course/ai-tutor';
 import { liveSessionReminderRouter } from '@api/routes/course/live-session-reminder';
 import { certificateManageRouter } from '@api/routes/course/certificate-manage';
+import { certificateRequestRouter } from '@api/routes/course/certificate-request';
 import { authMiddleware } from '@api/middlewares/auth';
-import { resolveCourseRedirect } from '@api/services/course/redirect';
 import { getEventSource } from '@api/utils/event-source';
 import { authOrAutomationKeyMiddleware } from '@api/middlewares/auth-or-automation-key';
 import { cloneCourse } from '@api/services/course/clone';
@@ -315,7 +316,8 @@ export const courseRouter = new Hono()
           await assertMcpAutomationUsageAllowed(automationKey, 'update_course_landing_page');
         }
 
-        const result = await updateCourseLandingPageService(courseId, payload);
+        const landingPagePayload = await resolveCourseLandingPageHeroVideo(courseId, payload);
+        const result = await updateCourseLandingPageService(courseId, landingPagePayload);
 
         if (automationKey?.type === 'mcp') {
           await recordMcpAutomationUsage(automationKey, 'update_course_landing_page', { courseId });
@@ -351,6 +353,7 @@ export const courseRouter = new Hono()
         const { tagIds, ...courseData } = validatedData;
 
         await assertCertificateChangeAllowed(courseId, courseData.certificate);
+        await assertCourseHeroVideoInOrg(courseId, courseData.metadata?.heroVideo);
 
         if (courseData.metadata?.welcomeEmailMessage) {
           courseData.metadata = {
@@ -495,28 +498,6 @@ export const courseRouter = new Hono()
       }
     }
   )
-  /**
-   * GET /course/:courseId/redirect
-   * Data-only redirect decision for learning-path URL routing.
-   * The LMS branch owns navigation; this only answers course vs path vs hub.
-   */
-  .get('/:courseId/redirect', authMiddleware, zValidator('param', ZCourseProgressParam), async (c) => {
-    try {
-      const { courseId } = c.req.valid('param');
-      const user = c.get('user')!;
-      const target = await resolveCourseRedirect(courseId, user.id);
-
-      return c.json(
-        {
-          success: true,
-          data: target
-        },
-        200
-      );
-    } catch (error) {
-      return handleError(c, error, 'Failed to resolve course redirect');
-    }
-  })
   /**
    * GET /course/:courseId/certification-evaluation
    * Full certification eligibility for the current user (blockers for UI).
@@ -680,4 +661,5 @@ export const courseRouter = new Hono()
   .route('/:courseId/ai-tutor', courseAiTutorRouter)
   .route('/:courseId/live-session-reminders', liveSessionReminderRouter)
   .route('/presign', presignRouter)
-  .route('/', certificateManageRouter);
+  .route('/', certificateManageRouter)
+  .route('/', certificateRequestRouter);

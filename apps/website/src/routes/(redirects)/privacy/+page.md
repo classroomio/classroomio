@@ -135,6 +135,7 @@ We use third-party tools and subprocessors to operate our services and store or 
 - AI model, transcription, and content-processing providers
 - **PostHog** (product analytics on our marketing site and in our applications, and session replay in our applications; form inputs are masked)
 - **Umami** (privacy-focused website analytics on our marketing site)
+- **Zapier** (connects ClassroomIO to other apps for organizations that set up Zaps; when an organization admin opens the Zaps page in our dashboard, we share their name and email with Zapier so it can offer to create a Zapier account for them, which Zapier creates only if they accept its terms; the Zaps page also loads Zapier's embedded component, which connects to Zapier and is covered by Zapier's privacy policy)
 
 This list may change as we update our vendors; material changes will be reflected in this Policy when practical.
 
@@ -258,4 +259,4 @@ Write to us at:
 Data Privacy Officer of ClassroomIO  
 128 City Road, London, United Kingdom, EC1V 2NX
 
-**Last updated:** July 12, 2026
+**Last updated:** December 9, 2026

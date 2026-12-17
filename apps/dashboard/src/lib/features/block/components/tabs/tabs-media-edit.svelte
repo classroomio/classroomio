@@ -49,6 +49,7 @@
       fitLabel={$t('course.navItem.lessons.materials.blocks.image.fit')}
       fitCoverLabel={$t('course.navItem.lessons.materials.blocks.image.fit_cover')}
       fitContainLabel={$t('course.navItem.lessons.materials.blocks.image.fit_contain')}
+      fitNaturalLabel={$t('course.navItem.lessons.materials.blocks.image.fit_natural')}
       cancelLabel={$t('common.cancel')}
       saveLabel={$t('common.save_changes')}
       onChange={onAddImage}
@@ -74,7 +75,6 @@
       isEditMode
       changeLabel={blockChangeLabel('video')}
       onChange={onAddVideo}
-      onThumbnailSaved={(thumbnailUrl, sourceAssetId) => updateVideo({ thumbnailUrl }, sourceAssetId)}
       onMetadataUpdated={updateVideo}
     />
     <Button

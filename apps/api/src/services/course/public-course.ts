@@ -19,6 +19,7 @@ import {
 import { formatLessonMarkdownDocument } from '@api/utils/html-to-markdown';
 import { getExerciseWithRelationsOptimized } from '@cio/db/queries/exercise';
 import { getExerciseSectionsByExerciseId } from '@cio/db/queries/exercise/exercise-section';
+import { resolveVideoThumbnailUrl } from '@cio/utils/functions';
 import { listBlockMedia, withBlockMedia } from '@cio/utils/validation/block';
 import { withHtmlContentUrl } from '@cio/core/services/block/block-view';
 
@@ -131,25 +132,19 @@ async function resolvePublicVideo(
   courseOrganizationId: string | null | undefined
 ): Promise<PublicLessonVideoPayload> {
   let video = source;
+  const assets = video?.assetId ? await getAssetsByIds([video.assetId], courseOrganizationId ?? undefined) : [];
+  const asset = assets[0];
+
+  if (video) {
+    const thumbnailUrl = resolveVideoThumbnailUrl(video, asset?.thumbnailUrl);
+    if (thumbnailUrl) {
+      video = { ...video, metadata: { ...(video.metadata ?? {}), thumbnailUrl } };
+    }
+  }
 
   if (video?.type === 'upload') {
-    let storageKey: string | undefined;
-    let hlsManifestKey: string | null = null;
-
-    if (video.assetId) {
-      const assets = await getAssetsByIds([video.assetId], courseOrganizationId ?? undefined);
-      storageKey = assets[0]?.storageKey ?? undefined;
-      hlsManifestKey = assets[0]?.hlsManifestKey ?? null;
-
-      const assetThumbnail = assets[0]?.thumbnailUrl;
-      if (assetThumbnail && !video.metadata?.thumbnailUrl) {
-        video = { ...video, metadata: { ...(video.metadata ?? {}), thumbnailUrl: assetThumbnail } };
-      }
-    }
-
-    if (!storageKey && video.key) {
-      storageKey = video.key;
-    }
+    const storageKey: string | undefined = asset?.storageKey ?? video.key ?? undefined;
+    const hlsManifestKey: string | null = asset?.hlsManifestKey ?? null;
 
     // HLS assets: serve the manifest URL via the api route (auth'd by
     // the cio_hls cookie that the public-cookie endpoint mints when the

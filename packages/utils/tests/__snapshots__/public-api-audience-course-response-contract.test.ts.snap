@@ -11,7 +11,68 @@ exports[`public API audience and course response contract > ZPublicApiAssignAudi
     "assigned": {
       "type": "number",
     },
+    "details": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "anyOf": [
+              {
+                "type": "string",
+              },
+              {
+                "type": "null",
+              },
+            ],
+          },
+          "memberId": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991,
+                "type": "integer",
+              },
+              {
+                "type": "null",
+              },
+            ],
+          },
+          "profileId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string",
+              },
+              {
+                "type": "null",
+              },
+            ],
+          },
+          "status": {
+            "enum": [
+              "enrolled",
+              "already_enrolled",
+              "invited",
+              "is_staff",
+              "archived",
+              "over_seat_limit",
+              "not_found",
+            ],
+            "type": "string",
+          },
+        },
+        "required": [
+          "status",
+        ],
+        "type": "object",
+      },
+      "type": "array",
+    },
     "emailsSent": {
+      "type": "number",
+    },
+    "invited": {
       "type": "number",
     },
     "skippedPathOnlyCourseNames": {
@@ -34,9 +95,11 @@ exports[`public API audience and course response contract > ZPublicApiAssignAudi
   "required": [
     "assigned",
     "alreadyEnrolled",
+    "invited",
     "emailsSent",
     "skippedPathOnlyCourses",
     "skippedPathOnlyCourseNames",
+    "details",
   ],
   "type": "object",
 }
@@ -3600,6 +3663,80 @@ exports[`public API audience and course response contract > ZPublicApiCourseStru
                 "grading": {
                   "type": "boolean",
                 },
+                "heroVideo": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "assetId": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string",
+                        },
+                        "fileName": {
+                          "type": "string",
+                        },
+                        "key": {
+                          "type": "string",
+                        },
+                        "link": {
+                          "type": "string",
+                        },
+                        "metadata": {
+                          "additionalProperties": {},
+                          "properties": {
+                            "aspectRatio": {
+                              "type": "string",
+                            },
+                            "createdAt": {
+                              "type": "string",
+                            },
+                            "description": {
+                              "type": "string",
+                            },
+                            "duration": {
+                              "type": "number",
+                            },
+                            "hash": {
+                              "type": "string",
+                            },
+                            "svid": {
+                              "type": "string",
+                            },
+                            "thumbnailUrl": {
+                              "type": "string",
+                            },
+                            "title": {
+                              "type": "string",
+                            },
+                            "videoId": {
+                              "type": "string",
+                            },
+                          },
+                          "type": "object",
+                        },
+                        "type": {
+                          "enum": [
+                            "youtube",
+                            "vimeo",
+                            "generic",
+                            "upload",
+                            "google_drive",
+                          ],
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "type",
+                        "link",
+                      ],
+                      "type": "object",
+                    },
+                    {
+                      "type": "null",
+                    },
+                  ],
+                },
                 "instructor": {
                   "additionalProperties": false,
                   "properties": {
@@ -4328,6 +4465,8 @@ exports[`public API audience and course response contract > ZPublicApiCreateAudi
               "is_staff",
               "over_seat_limit",
               "missing_email",
+              "archived",
+              "already_invited",
             ],
             "type": "string",
           },

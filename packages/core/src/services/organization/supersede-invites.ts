@@ -1,277 +1,331 @@
 import crypto from 'node:crypto';
 
-import type { DbOrTxClient } from '@cio/db/drizzle';
+import { type DbOrTxClient } from '@cio/db/drizzle';
+import type { TOrganizationInvite } from '@cio/db/types';
 import {
   createOrganizationInviteAudits,
   createOrganizationInvites,
-  getActiveOrganizationInvitesByEmails,
-  lockOrganizationInviteEmails,
-  revokeOrganizationInvitesByIds
+  getLatestOrganizationInviteRowsByEmails,
+  getStaffEmailsInOrganization,
+  listLiveStudentOrgInvitesForEmail,
+  lockOrganizationForUpdate,
+  lockOrganizationMemberEmail,
+  markOrganizationInvitesSuperseded,
+  revokeOpenStudentOrgInvitesForEmail
 } from '@cio/db/queries/organization';
-import { getOrgCourses } from '@cio/db/queries/course';
-import { getCohortsByOrg } from '@cio/db/queries/cohort';
-import { getOrgLearningPathsByIds } from '@cio/db/queries/learning-path';
+import { ROLE } from '@cio/utils/constants';
 import {
+  mergeInviteIdLists,
   parseCohortIdsFromInviteMetadata,
   parseCourseIdsFromInviteMetadata,
   parsePathIdsFromInviteMetadata
-} from '@cio/utils/functions';
-import { ROLE } from '@cio/utils/constants';
+} from '@cio/utils/functions/invite-metadata';
 
 import { ORG_INVITE_EXPIRY_MS } from '../learning-path/path-invite-utils';
 
-export interface TSupersedeInviteAdd {
-  courseIds: string[];
-  cohortIds: string[];
-  pathIds: string[];
+type TInviteResources = { courseIds: string[]; cohortIds: string[]; pathIds: string[] };
+
+type TNewInviteRow = Parameters<typeof createOrganizationInvites>[0][number];
+
+function hashToken(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex');
 }
 
-export interface TSupersededInvite {
+function generateToken(): string {
+  return crypto.randomBytes(32).toString('base64url');
+}
+
+function normalizeEmails(emails: string[]): string[] {
+  return [...new Set(emails.map((email) => email.trim().toLowerCase()).filter(Boolean))];
+}
+
+function uniqueIds(ids: string[] | undefined): string[] {
+  return [...new Set((ids ?? []).filter(Boolean))];
+}
+
+function readResources(metadata: unknown): TInviteResources {
+  const courseIds = parseCourseIdsFromInviteMetadata(metadata);
+  const cohortIds = parseCohortIdsFromInviteMetadata(metadata);
+  const pathIds = parsePathIdsFromInviteMetadata(metadata);
+
+  return { courseIds, cohortIds, pathIds };
+}
+
+function readFullname(metadata: unknown): string | undefined {
+  if (!metadata || typeof metadata !== 'object') return undefined;
+
+  const fullname = (metadata as Record<string, unknown>).fullname;
+
+  return typeof fullname === 'string' && fullname.trim() ? fullname.trim() : undefined;
+}
+
+function isExpiredRenewalSource(invite: TOrganizationInvite | undefined): invite is TOrganizationInvite {
+  if (!invite || invite.isRevoked || invite.acceptedAt) return false;
+
+  return new Date(invite.expiresAt).getTime() <= Date.now();
+}
+
+function sameIds(left: string[], right: string[]): boolean {
+  return left.length === right.length && left.every((id) => right.includes(id));
+}
+
+function sameResources(left: TInviteResources, right: TInviteResources): boolean {
+  return (
+    sameIds(left.courseIds, right.courseIds) &&
+    sameIds(left.cohortIds, right.cohortIds) &&
+    sameIds(left.pathIds, right.pathIds)
+  );
+}
+
+function isEmpty(resources: TInviteResources): boolean {
+  return resources.courseIds.length === 0 && resources.cohortIds.length === 0 && resources.pathIds.length === 0;
+}
+
+function mergeResources(sources: TInviteResources[]): TInviteResources {
+  const courseIds = mergeInviteIdLists(...sources.map((resources) => resources.courseIds));
+  const cohortIds = mergeInviteIdLists(...sources.map((resources) => resources.cohortIds));
+  const pathIds = mergeInviteIdLists(...sources.map((resources) => resources.pathIds));
+
+  return { courseIds, cohortIds, pathIds };
+}
+
+/**
+ * Emails that must not receive a student invite: staff members or holders of a live ADMIN/TUTOR invite.
+ */
+export async function getStaffInvitedEmails(
+  orgId: string,
+  emails: string[],
+  dbClient: DbOrTxClient
+): Promise<Set<string>> {
+  return getStaffEmailsInOrganization(orgId, normalizeEmails(emails), dbClient);
+}
+
+export type TSupersedeStudentOrgInvitesParams = {
+  orgId: string;
+  emails: string[];
+  courseIds?: string[];
+  cohortIds?: string[];
+  pathIds?: string[];
+  removeCourseIds?: string[];
+  removeCohortIds?: string[];
+  invitedByProfileId: string;
+  fullnamesByEmail?: Map<string, string>;
+  source?: string;
+  /** `always` issues a fresh token (an explicit send); `when-changed` keeps a live invite that already covers everything. */
+  reissue?: 'always' | 'when-changed';
+};
+
+export type TSupersedeStudentOrgInvitesResult = {
+  revoked: TOrganizationInvite[];
+  created: TOrganizationInvite[];
+  unchanged: TOrganizationInvite[];
+  inviteByEmail: Map<string, TOrganizationInvite>;
+  tokenByEmail: Map<string, string>;
+  addedCourseIdsByEmail: Map<string, string[]>;
+  removedCourseIdsByEmail: Map<string, string[]>;
+  skippedStaff: string[];
+};
+
+/**
+ * Keeps one live student invite per (org, email) on `dbClient`, which must be a transaction so the locks hold until
+ * commit. Adds and removes resources against the live invite (renewing an expired one), replaces it with a fresh
+ * token, and records the successor on the replaced rows so their links still resolve. Removing the last resource
+ * revokes the invite without a replacement. Staff emails are skipped. Locks the organization, then each email in
+ * sorted order, the same order as identity binding.
+ */
+export async function supersedeStudentOrgInvites(
+  dbClient: DbOrTxClient,
+  params: TSupersedeStudentOrgInvitesParams
+): Promise<TSupersedeStudentOrgInvitesResult> {
+  const result: TSupersedeStudentOrgInvitesResult = {
+    revoked: [],
+    created: [],
+    unchanged: [],
+    inviteByEmail: new Map(),
+    tokenByEmail: new Map(),
+    addedCourseIdsByEmail: new Map(),
+    removedCourseIdsByEmail: new Map(),
+    skippedStaff: []
+  };
+  const emails = normalizeEmails(params.emails);
+  if (emails.length === 0) return result;
+
+  try {
+    const staffEmails = await getStaffInvitedEmails(params.orgId, emails, dbClient);
+    const eligible = emails.filter((email) => !staffEmails.has(email));
+    result.skippedStaff = emails.filter((email) => staffEmails.has(email));
+
+    const add: TInviteResources = {
+      courseIds: uniqueIds(params.courseIds),
+      cohortIds: uniqueIds(params.cohortIds),
+      pathIds: uniqueIds(params.pathIds)
+    };
+    const removeCourseIds = new Set(uniqueIds(params.removeCourseIds));
+    const removeCohortIds = new Set(uniqueIds(params.removeCohortIds));
+    const isRemoval = removeCourseIds.size > 0 || removeCohortIds.size > 0;
+    const expiresAt = new Date(Date.now() + ORG_INVITE_EXPIRY_MS).toISOString();
+
+    await lockOrganizationForUpdate(params.orgId, dbClient);
+    for (const email of [...eligible].sort()) {
+      await lockOrganizationMemberEmail(dbClient, params.orgId, email);
+    }
+
+    const latestRows = await getLatestOrganizationInviteRowsByEmails(params.orgId, eligible, dbClient);
+    const latestByEmail = new Map(latestRows.map((row) => [(row.email ?? '').toLowerCase(), row]));
+    const pendingRows: { email: string; token: string; replacedIds: string[]; row: TNewInviteRow }[] = [];
+
+    for (const email of eligible) {
+      const live = await listLiveStudentOrgInvitesForEmail(params.orgId, email, dbClient);
+      const latest = latestByEmail.get(email);
+      const renewal = isExpiredRenewalSource(latest) ? [readResources(latest.metadata)] : [];
+      const before = mergeResources([...live.map((invite) => readResources(invite.metadata)), ...renewal]);
+      const withAdded = mergeResources([before, add]);
+      const merged: TInviteResources = {
+        courseIds: withAdded.courseIds.filter((id) => !removeCourseIds.has(id)),
+        cohortIds: withAdded.cohortIds.filter((id) => !removeCohortIds.has(id)),
+        pathIds: withAdded.pathIds
+      };
+
+      result.addedCourseIdsByEmail.set(
+        email,
+        merged.courseIds.filter((id) => !before.courseIds.includes(id))
+      );
+      result.removedCourseIdsByEmail.set(
+        email,
+        before.courseIds.filter((id) => !merged.courseIds.includes(id))
+      );
+
+      const liveInvite = live[0];
+      const liveInviteCoversAll = liveInvite ? sameResources(readResources(liveInvite.metadata), merged) : false;
+      if (liveInvite && live.length === 1 && params.reissue === 'when-changed' && liveInviteCoversAll) {
+        result.unchanged.push(liveInvite);
+        result.inviteByEmail.set(email, liveInvite);
+        continue;
+      }
+
+      const revoked = await revokeOpenStudentOrgInvitesForEmail(
+        params.orgId,
+        email,
+        params.invitedByProfileId,
+        dbClient
+      );
+      result.revoked.push(...revoked);
+
+      if (isRemoval && isEmpty(merged)) continue;
+
+      const token = generateToken();
+      pendingRows.push({
+        email,
+        token,
+        replacedIds: revoked.map((invite) => invite.id),
+        row: {
+          organizationId: params.orgId,
+          roleId: ROLE.STUDENT,
+          email,
+          tokenHash: hashToken(token),
+          createdByProfileId: params.invitedByProfileId,
+          expiresAt,
+          isRevoked: false,
+          metadata: {
+            source: params.source ?? 'AUDIENCE_IMPORT',
+            courseIds: merged.courseIds.length > 0 ? merged.courseIds : undefined,
+            cohortIds: merged.cohortIds.length > 0 ? merged.cohortIds : undefined,
+            pathIds: merged.pathIds.length > 0 ? merged.pathIds : undefined,
+            fullname: params.fullnamesByEmail?.get(email) ?? readFullname(latest?.metadata)
+          }
+        }
+      });
+    }
+
+    result.created = await createOrganizationInvites(
+      pendingRows.map((pending) => pending.row),
+      dbClient
+    );
+
+    for (const invite of result.created) {
+      const email = (invite.email ?? '').toLowerCase();
+      const pending = pendingRows.find((row) => row.email === email);
+      result.inviteByEmail.set(email, invite);
+      if (!pending) continue;
+
+      result.tokenByEmail.set(email, pending.token);
+      await markOrganizationInvitesSuperseded(dbClient, pending.replacedIds, invite.id);
+    }
+
+    return result;
+  } catch (error) {
+    console.error('supersedeStudentOrgInvites error:', error);
+    throw new Error(
+      `Failed to supersede student org invites: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+export type TIssuedStudentOrgInvite = {
   email: string;
   inviteId: string;
   token: string;
   expiresAt: string;
-  courseIds: string[];
-  cohortIds: string[];
-  pathIds: string[];
-  accessNamesLabel: string | undefined;
-  /** True when live ids from an earlier invite were folded in. */
-  merged: boolean;
-}
+};
 
-export interface TSupersedeInviteSkipped {
-  email: string;
-  reason: 'STAFF_INVITE';
-}
+/** The invites a supersede issued a fresh token for, which are the ones to email. */
+export function listIssuedStudentOrgInvites(result: TSupersedeStudentOrgInvitesResult): TIssuedStudentOrgInvite[] {
+  return result.created.flatMap((invite) => {
+    const email = (invite.email ?? '').toLowerCase();
+    const token = result.tokenByEmail.get(email);
 
-/** Reads course, cohort and path ids from invite metadata, including legacy keys. */
-function parseInviteResourceIds(metadata: unknown): TSupersedeInviteAdd {
-  return {
-    courseIds: parseCourseIdsFromInviteMetadata(metadata),
-    cohortIds: parseCohortIdsFromInviteMetadata(metadata),
-    pathIds: parsePathIdsFromInviteMetadata(metadata)
-  };
-}
-
-/** Concatenates id lists, dropping duplicates and keeping first-seen order. */
-function mergeUnique(...lists: string[][]): string[] {
-  return [...new Set(lists.flat())];
-}
-
-/** Lowercases, trims and dedupes emails, dropping blanks. */
-function normalizeEmails(emails: string[]): string[] {
-  return [...new Set(emails.map((email) => email.toLowerCase().trim()))].filter(Boolean);
+    return token ? [{ email, inviteId: invite.id, token, expiresAt: invite.expiresAt }] : [];
+  });
 }
 
 /**
- * Returns the emails (normalized) that hold an active ADMIN/TUTOR invite.
- * `supersedeStudentOrgInvites` skips these, so callers that also write
- * STUDENT member rows must drop them first, or the row commits without an
- * invite and takes a seat. Takes the same advisory lock as the supersede, so
- * the answer holds for the rest of the caller's transaction.
+ * Writes REVOKED audits (with `mergedInto`) for the invites a supersede replaced and CREATED audits for the ones it
+ * issued, on the caller's transaction. For callers that do not emit invite webhooks after commit.
  */
-export async function getStaffInvitedEmails(
-  tx: DbOrTxClient,
-  input: { orgId: string; emails: string[] }
-): Promise<Set<string>> {
-  const normalized = normalizeEmails(input.emails);
+export async function recordSupersedeAudits(
+  dbClient: DbOrTxClient,
+  input: { orgId: string; actorProfileId: string },
+  result: TSupersedeStudentOrgInvitesResult
+): Promise<void> {
+  const revokedAudits = result.revoked.map((invite) => {
+    const email = (invite.email ?? '').toLowerCase();
+    const successor = result.created.find((created) => (created.email ?? '').toLowerCase() === email);
 
-  if (normalized.length === 0) {
-    return new Set();
-  }
+    return {
+      inviteId: invite.id,
+      organizationId: input.orgId,
+      eventType: 'REVOKED' as const,
+      actorProfileId: input.actorProfileId,
+      targetEmail: email,
+      ipAddress: null,
+      userAgent: null,
+      metadata: { mergedInto: successor?.id ?? null }
+    };
+  });
+  const createdAudits = result.created.map((invite) => {
+    const resources = readResources(invite.metadata);
 
-  await lockOrganizationInviteEmails(input.orgId, normalized, tx);
+    return {
+      inviteId: invite.id,
+      organizationId: input.orgId,
+      eventType: 'CREATED' as const,
+      actorProfileId: input.actorProfileId,
+      targetEmail: (invite.email ?? '').toLowerCase(),
+      ipAddress: null,
+      userAgent: null,
+      metadata: {
+        roleId: ROLE.STUDENT,
+        roleName: 'Student',
+        expiresAt: invite.expiresAt,
+        ...(resources.courseIds.length > 0 ? { courseIds: resources.courseIds } : {}),
+        ...(resources.cohortIds.length > 0 ? { cohortIds: resources.cohortIds } : {}),
+        ...(resources.pathIds.length > 0 ? { pathIds: resources.pathIds } : {})
+      }
+    };
+  });
+  const audits = [...revokedAudits, ...createdAudits];
 
-  const active = await getActiveOrganizationInvitesByEmails(input.orgId, normalized, tx);
-  const staffInvitedEmails = active
-    .filter((invite) => invite.email && invite.roleId !== ROLE.STUDENT)
-    .map((invite) => invite.email!.toLowerCase());
+  if (audits.length === 0) return;
 
-  return new Set(staffInvitedEmails);
-}
-
-/**
- * Supersedes pending student invites: per email, folds the live resource ids
- * from every active invite together with the new ones, revokes the old rows
- * (audited with `mergedInto`), and creates one invite carrying the union.
- * Active ADMIN/TUTOR invites are left alone and reported as skipped.
- *
- * Runs inside the caller's transaction; email sending happens after commit
- * from the returned invite rows.
- */
-export async function supersedeStudentOrgInvites(
-  tx: DbOrTxClient,
-  input: {
-    orgId: string;
-    emails: string[];
-    actorProfileId: string;
-    source: string;
-    add: TSupersedeInviteAdd;
-    fullnamesByEmail?: Map<string, string>;
-  }
-): Promise<{ invites: TSupersededInvite[]; skipped: TSupersedeInviteSkipped[] }> {
-  const normalized = normalizeEmails(input.emails);
-
-  if (normalized.length === 0) {
-    return { invites: [], skipped: [] };
-  }
-
-  // Serializes concurrent supersedes per address, including first-time ones
-  // where there is no existing row for FOR UPDATE to lock.
-  await lockOrganizationInviteEmails(input.orgId, normalized, tx);
-
-  const active = await getActiveOrganizationInvitesByEmails(input.orgId, normalized, tx);
-  const activeByEmail = new Map<string, typeof active>();
-
-  for (const invite of active) {
-    if (!invite.email) continue;
-
-    const key = invite.email.toLowerCase();
-    const list = activeByEmail.get(key) ?? [];
-    list.push(invite);
-    activeByEmail.set(key, list);
-  }
-
-  const invites: TSupersededInvite[] = [];
-  const skipped: TSupersedeInviteSkipped[] = [];
-  const expiresAt = new Date(Date.now() + ORG_INVITE_EXPIRY_MS).toISOString();
-  // Imports give most emails the same resource set, so name each set once.
-  const accessLabelByResourceKey = new Map<string, Promise<string | undefined>>();
-
-  for (const email of normalized) {
-    const existing = activeByEmail.get(email) ?? [];
-
-    if (existing.some((invite) => invite.roleId !== ROLE.STUDENT)) {
-      skipped.push({ email, reason: 'STAFF_INVITE' });
-      continue;
-    }
-
-    const courseIds = mergeUnique(
-      existing.flatMap((invite) => parseInviteResourceIds(invite.metadata).courseIds),
-      input.add.courseIds
-    );
-    const cohortIds = mergeUnique(
-      existing.flatMap((invite) => parseInviteResourceIds(invite.metadata).cohortIds),
-      input.add.cohortIds
-    );
-    const pathIds = mergeUnique(
-      existing.flatMap((invite) => parseInviteResourceIds(invite.metadata).pathIds),
-      input.add.pathIds
-    );
-
-    const token = crypto.randomBytes(32).toString('base64url');
-    const fullname = input.fullnamesByEmail?.get(email);
-    const [created] = await createOrganizationInvites(
-      [
-        {
-          organizationId: input.orgId,
-          roleId: ROLE.STUDENT,
-          email,
-          tokenHash: crypto.createHash('sha256').update(token).digest('hex'),
-          createdByProfileId: input.actorProfileId,
-          expiresAt,
-          isRevoked: false,
-          metadata: {
-            source: input.source,
-            ...(courseIds.length > 0 ? { courseIds } : {}),
-            ...(cohortIds.length > 0 ? { cohortIds } : {}),
-            ...(pathIds.length > 0 ? { pathIds } : {}),
-            ...(fullname ? { fullname } : {})
-          }
-        }
-      ],
-      tx
-    );
-
-    if (existing.length > 0) {
-      await revokeOrganizationInvitesByIds(
-        existing.map((invite) => invite.id),
-        input.actorProfileId,
-        tx
-      );
-    }
-
-    await createOrganizationInviteAudits(
-      [
-        ...existing.map((invite) => ({
-          inviteId: invite.id,
-          organizationId: input.orgId,
-          eventType: 'REVOKED' as const,
-          actorProfileId: input.actorProfileId,
-          targetEmail: email,
-          ipAddress: null,
-          userAgent: null,
-          metadata: { mergedInto: created.id }
-        })),
-        {
-          inviteId: created.id,
-          organizationId: input.orgId,
-          eventType: 'CREATED' as const,
-          actorProfileId: input.actorProfileId,
-          targetEmail: email,
-          ipAddress: null,
-          userAgent: null,
-          metadata: {
-            roleId: ROLE.STUDENT,
-            roleName: 'Student',
-            expiresAt,
-            ...(courseIds.length > 0 ? { courseIds } : {}),
-            ...(cohortIds.length > 0 ? { cohortIds } : {}),
-            ...(pathIds.length > 0 ? { pathIds } : {})
-          }
-        }
-      ],
-      tx
-    );
-
-    const resourceKey = JSON.stringify([courseIds, cohortIds, pathIds]);
-    let accessLabelPromise = accessLabelByResourceKey.get(resourceKey);
-
-    if (!accessLabelPromise) {
-      accessLabelPromise = buildAccessNamesLabel(input.orgId, { courseIds, cohortIds, pathIds }, tx);
-      accessLabelByResourceKey.set(resourceKey, accessLabelPromise);
-    }
-
-    const accessNamesLabel = await accessLabelPromise;
-
-    invites.push({
-      email,
-      inviteId: created.id,
-      token,
-      expiresAt,
-      courseIds,
-      cohortIds,
-      pathIds,
-      accessNamesLabel,
-      merged: existing.length > 0
-    });
-  }
-
-  return { invites, skipped };
-}
-
-/** Names everything a merged invite grants, for the email's "you now have access to" line. */
-async function buildAccessNamesLabel(
-  orgId: string,
-  ids: TSupersedeInviteAdd,
-  dbClient: DbOrTxClient
-): Promise<string | undefined> {
-  const names: string[] = [];
-
-  if (ids.courseIds.length > 0) {
-    const courses = await getOrgCourses({ orgId, courseIds: ids.courseIds, limit: ids.courseIds.length }, dbClient);
-    names.push(...courses.items.map((course) => course.title).filter(Boolean));
-  }
-
-  if (ids.cohortIds.length > 0) {
-    const cohorts = await getCohortsByOrg(orgId, ids.cohortIds, undefined, {}, dbClient);
-    names.push(...cohorts.map((cohort) => cohort.name).filter(Boolean));
-  }
-
-  if (ids.pathIds.length > 0) {
-    const paths = await getOrgLearningPathsByIds(orgId, ids.pathIds, dbClient);
-    names.push(...paths.map((path) => path.name).filter(Boolean));
-  }
-
-  return names.length > 0 ? names.join(', ') : undefined;
+  await createOrganizationInviteAudits(audits, dbClient);
 }
