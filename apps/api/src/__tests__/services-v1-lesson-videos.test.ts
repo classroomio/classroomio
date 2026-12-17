@@ -67,6 +67,7 @@ vi.mock('@cio/core/config/upload-limits', () => ({
 
 import { resolveLessonVideos } from '@api/services/v1/lessons/videos';
 import { completePublicApiVideoUploadService } from '@api/services/v1/media/assets';
+import { completeVideoUpload } from '@cio/core/services/assets/video-upload';
 
 const ORG_ID = '3f2504e0-4f89-11d3-9a0c-0305e82c3301';
 const ACTOR_ID = 'b2f0a5d4-8c1e-4a6b-9d3f-2e7c8a1b4d5e';
@@ -428,6 +429,39 @@ describe('completePublicApiVideoUploadService', () => {
 
     await completePublicApiVideoUploadService(ORG_ID, ACTOR_ID, ASSET_ID);
 
+    expect(mocks.removeAssetMetadataKey).toHaveBeenCalledWith(ASSET_ID, ORG_ID, 'import');
+  });
+
+  it('queues the media job like any other when the profile that requested the video is gone', async () => {
+    mocks.getAssetById.mockResolvedValue({ ...completed, metadata: { import: { state: 'downloading' } } });
+    mocks.listLatestMediaJobsByAsset.mockResolvedValue([]);
+
+    const result = await completeVideoUpload(ORG_ID, null, ASSET_ID, 'queued');
+
+    expect(result.unacceptedStages).toEqual([]);
+    expect(mocks.startMediaJob).not.toHaveBeenCalled();
+    expect(mocks.enqueueMediaPostProcessingForAsset).toHaveBeenCalledWith(
+      expect.objectContaining({ assetId: ASSET_ID, storageKey: MOV_SOURCE_KEY, triggeredByProfileId: null })
+    );
+  });
+
+  it('keeps an import recoverable while its media job was created but never submitted', async () => {
+    const unsubmittedJob = {
+      id: 'job-1',
+      kind: 'pipeline',
+      status: 'queued',
+      rootJobId: null,
+      updatedAt: new Date().toISOString()
+    };
+    mocks.getAssetById.mockResolvedValue({ ...completed, metadata: { import: { state: 'downloading' } } });
+    mocks.listLatestMediaJobsByAsset.mockResolvedValue([unsubmittedJob]);
+
+    await completePublicApiVideoUploadService(ORG_ID, ACTOR_ID, ASSET_ID);
+    expect(mocks.removeAssetMetadataKey).not.toHaveBeenCalled();
+
+    mocks.listLatestMediaJobsByAsset.mockResolvedValue([{ ...unsubmittedJob, rootJobId: 'flow-1' }]);
+
+    await completePublicApiVideoUploadService(ORG_ID, ACTOR_ID, ASSET_ID);
     expect(mocks.removeAssetMetadataKey).toHaveBeenCalledWith(ASSET_ID, ORG_ID, 'import');
   });
 

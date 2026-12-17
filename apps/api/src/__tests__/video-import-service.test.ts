@@ -52,6 +52,7 @@ import {
   reapStaleVideoImports,
   resolveVideoImportSource,
   runVideoImport,
+  VIDEO_IMPORT_REAP_BUDGET_MS,
   VIDEO_IMPORT_STALE_AFTER_MS
 } from '@cio/core/services/assets/video-import';
 
@@ -314,6 +315,15 @@ describe('probeVideoImportSource', () => {
 });
 
 describe('runVideoImport', () => {
+  const IMPORT_FILE_KEY = new RegExp(`^${ASSET_ID}/import-[0-9a-f-]{36}\\.mp4$`);
+
+  const expectOnlyOwnFileDeleted = () => {
+    const [writtenKey] = mocks.uploadStreamToVideoBucket.mock.calls[0];
+
+    expect(writtenKey).toMatch(IMPORT_FILE_KEY);
+    expect(mocks.deleteVideoObject.mock.calls).toEqual([[writtenKey]]);
+  };
+
   it('streams the file into storage and completes it like an upload', async () => {
     const result = await runVideoImport(importInput('/recording.mp4'));
 
@@ -324,13 +334,13 @@ describe('runVideoImport', () => {
       expect.objectContaining({ state: 'downloading', executionId: expect.any(String) })
     );
     expect(mocks.uploadStreamToVideoBucket).toHaveBeenCalledWith(
-      `${ASSET_ID}/source.mp4`,
+      expect.stringMatching(IMPORT_FILE_KEY),
       expect.anything(),
       'video/mp4',
       expect.any(AbortSignal)
     );
     expect(mocks.recordVideoImportSource).toHaveBeenCalledWith(ASSET_ID, ORG_ID, expect.any(String), {
-      storageKey: `${ASSET_ID}/source.mp4`,
+      storageKey: expect.stringMatching(IMPORT_FILE_KEY),
       byteSize: 12,
       mimeType: 'video/mp4'
     });
@@ -369,7 +379,7 @@ describe('runVideoImport', () => {
       statusCode: 413,
       retryable: false
     });
-    expect(mocks.deleteVideoObject).toHaveBeenCalledWith(`${ASSET_ID}/source.mp4`);
+    expectOnlyOwnFileDeleted();
     expect(mocks.completeVideoUpload).not.toHaveBeenCalled();
   });
 
@@ -382,17 +392,17 @@ describe('runVideoImport', () => {
   });
 
   it('clears the half-finished upload and completed leftovers of a stopped run, then starts again', async () => {
-    storedAsset = pendingAsset({ metadata: { import: { state: 'downloading' } } });
+    storedAsset = pendingAsset({ metadata: { import: { state: 'downloading', executionId: 'run-1' } } });
     mocks.abortUnfinishedVideoUploads.mockRejectedValue(new Error('storage busy'));
     vi.spyOn(console, 'error').mockImplementationOnce(() => undefined);
 
     await expect(runVideoImport(importInput('/recording.mp4'))).resolves.toEqual({ status: 'imported' });
-    expect(mocks.abortUnfinishedVideoUploads).toHaveBeenCalledWith(`${ASSET_ID}/`);
+    expect(mocks.abortUnfinishedVideoUploads).toHaveBeenCalledWith(`${ASSET_ID}/import-run-1`);
     expect(mocks.deleteVideoObject.mock.calls.map(([key]) => key).sort()).toEqual([
-      `${ASSET_ID}/source.avi`,
-      `${ASSET_ID}/source.mkv`,
-      `${ASSET_ID}/source.mov`,
-      `${ASSET_ID}/source.mp4`
+      `${ASSET_ID}/import-run-1.avi`,
+      `${ASSET_ID}/import-run-1.mkv`,
+      `${ASSET_ID}/import-run-1.mov`,
+      `${ASSET_ID}/import-run-1.mp4`
     ]);
   });
 
@@ -418,7 +428,7 @@ describe('runVideoImport', () => {
     });
 
     await expect(runVideoImport(importInput('/recording.mp4'))).resolves.toEqual({ status: 'skipped' });
-    expect(mocks.deleteVideoObject).toHaveBeenCalledWith(`${ASSET_ID}/source.mp4`);
+    expectOnlyOwnFileDeleted();
     expect(mocks.completeVideoUpload).not.toHaveBeenCalled();
   });
 
@@ -434,7 +444,7 @@ describe('runVideoImport', () => {
       await expect(runVideoImport({ ...importInput('/recording.mp4'), attemptId: 'attempt-1' })).resolves.toEqual({
         status: 'skipped'
       });
-      expect(mocks.deleteVideoObject).not.toHaveBeenCalled();
+      expectOnlyOwnFileDeleted();
       expect(mocks.completeVideoUpload).not.toHaveBeenCalled();
       expect(storedAsset?.storageKey).toBeNull();
     }
@@ -448,7 +458,7 @@ describe('runVideoImport', () => {
       }, outcome);
 
       await expect(runVideoImport(importInput('/recording.mp4'))).resolves.toEqual({ status: 'skipped' });
-      expect(mocks.deleteVideoObject).not.toHaveBeenCalled();
+      expectOnlyOwnFileDeleted();
       expect(mocks.completeVideoUpload).not.toHaveBeenCalled();
     }
   );
@@ -467,7 +477,7 @@ describe('runVideoImport', () => {
       code: 'IMPORT_SOURCE_UNAVAILABLE',
       retryable: true
     });
-    expect(mocks.deleteVideoObject).toHaveBeenCalledWith(`${ASSET_ID}/source.mp4`);
+    expectOnlyOwnFileDeleted();
   });
 
   it('refuses an empty file', async () => {
@@ -475,27 +485,29 @@ describe('runVideoImport', () => {
       code: 'IMPORT_SOURCE_NOT_VIDEO',
       retryable: false
     });
-    expect(mocks.deleteVideoObject).toHaveBeenCalledWith(`${ASSET_ID}/source.mp4`);
+    expectOnlyOwnFileDeleted();
     expect(mocks.recordVideoImportSource).not.toHaveBeenCalled();
   });
 });
 
 describe('discardVideoImport', () => {
-  it('removes the row and every file the import could have written', async () => {
-    mocks.deletePendingVideoImport.mockResolvedValue(true);
+  it('removes the row and every file its last run could have written', async () => {
+    mocks.deletePendingVideoImport.mockResolvedValue(
+      pendingAsset({ metadata: { import: { state: 'downloading', executionId: 'run-1' } } })
+    );
 
     await expect(discardVideoImport(ASSET_ID, ORG_ID)).resolves.toBe(true);
     expect(mocks.deleteVideoObject.mock.calls.map(([key]) => key).sort()).toEqual([
-      `${ASSET_ID}/source.avi`,
-      `${ASSET_ID}/source.mkv`,
-      `${ASSET_ID}/source.mov`,
-      `${ASSET_ID}/source.mp4`
+      `${ASSET_ID}/import-run-1.avi`,
+      `${ASSET_ID}/import-run-1.mkv`,
+      `${ASSET_ID}/import-run-1.mov`,
+      `${ASSET_ID}/import-run-1.mp4`
     ]);
-    expect(mocks.abortUnfinishedVideoUploads).toHaveBeenCalledWith(`${ASSET_ID}/`);
+    expect(mocks.abortUnfinishedVideoUploads).toHaveBeenCalledWith(`${ASSET_ID}/import-run-1`);
   });
 
   it('leaves files alone when the asset is no longer a pending import', async () => {
-    mocks.deletePendingVideoImport.mockResolvedValue(false);
+    mocks.deletePendingVideoImport.mockResolvedValue(null);
 
     await expect(discardVideoImport(ASSET_ID, ORG_ID)).resolves.toBe(false);
     expect(mocks.deleteVideoObject).not.toHaveBeenCalled();
@@ -521,7 +533,7 @@ describe('discardVideoImport', () => {
   it('discardFailedVideoImport only deletes the row as read, so a refresh after the read survives', async () => {
     mocks.getAssetById.mockResolvedValue(pendingAsset());
     mocks.isVideoImportJobLive.mockResolvedValue(false);
-    mocks.deletePendingVideoImport.mockResolvedValue(true);
+    mocks.deletePendingVideoImport.mockResolvedValue(pendingAsset());
 
     await expect(discardFailedVideoImport(ASSET_ID, ORG_ID)).resolves.toBe(true);
     expect(mocks.deletePendingVideoImport).toHaveBeenCalledWith(
@@ -543,7 +555,7 @@ describe('reapStaleVideoImports', () => {
       { id: 'asset-a', organizationId: ORG_ID, updatedAt: '2026-12-15T00:00:00.000Z' },
       { id: 'asset-b', organizationId: ORG_ID, updatedAt: '2026-12-15T00:00:01.000Z' }
     ]);
-    mocks.deletePendingVideoImport.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    mocks.deletePendingVideoImport.mockResolvedValueOnce(pendingAsset()).mockResolvedValueOnce(null);
 
     await expect(reapStaleVideoImports(now)).resolves.toEqual({ removed: ['asset-a'], resumed: [] });
     expect(mocks.lockOrgVideoImports).toHaveBeenCalledWith(ORG_ID, 'tx');
@@ -564,6 +576,35 @@ describe('reapStaleVideoImports', () => {
       expect(mocks.completeVideoUpload).toHaveBeenCalledWith(ORG_ID, 'profile-1', ASSET_ID, 'queued');
       expect(mocks.deletePendingVideoImport).not.toHaveBeenCalled();
       expect(mocks.deleteVideoObject).not.toHaveBeenCalled();
+    });
+
+    it('queues the rest of a video its encode already made active', async () => {
+      storedAsset = pendingAsset({ storageKey: `${ASSET_ID}/source.mp4`, status: 'active' });
+
+      await expect(reapStaleVideoImports(now)).resolves.toEqual({ removed: [], resumed: [ASSET_ID] });
+    });
+
+    it('queues its processing when the profile that requested it is gone', async () => {
+      storedAsset = pendingAsset({ storageKey: `${ASSET_ID}/source.mp4`, createdByProfileId: null });
+
+      await expect(reapStaleVideoImports(now)).resolves.toEqual({ removed: [], resumed: [ASSET_ID] });
+      expect(mocks.completeVideoUpload).toHaveBeenCalledWith(ORG_ID, null, ASSET_ID, 'queued');
+    });
+
+    it('leaves the rest for the next sweep once its time is up', async () => {
+      mocks.listStaleVideoImports.mockResolvedValue([...stale, { ...stale[0], id: 'asset-2' }]);
+      const startedAt = Date.now();
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(startedAt);
+      mocks.completeVideoUpload.mockImplementation(async () => {
+        clock.mockReturnValue(startedAt + VIDEO_IMPORT_REAP_BUDGET_MS);
+
+        return { unacceptedStages: [] };
+      });
+
+      const result = await reapStaleVideoImports(now);
+      clock.mockRestore();
+
+      expect(result).toEqual({ removed: [], resumed: [ASSET_ID] });
     });
 
     it('keeps it for the next sweep when processing still cannot be queued', async () => {
@@ -613,7 +654,7 @@ describe('reapStaleVideoImports', () => {
     mocks.getAssetById.mockImplementation(async (assetId: string) =>
       pendingAsset({ id: assetId, updatedAt: '2026-12-15T00:00:00.000Z' })
     );
-    mocks.deletePendingVideoImport.mockResolvedValue(true);
+    mocks.deletePendingVideoImport.mockResolvedValue(pendingAsset());
 
     await expect(reapStaleVideoImports(now, 1, 3)).resolves.toEqual({ removed: ['orphan-b'], resumed: [] });
     expect(mocks.listStaleVideoImports).toHaveBeenNthCalledWith(1, cutoffIso, 1);

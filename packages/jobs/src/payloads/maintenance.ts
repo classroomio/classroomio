@@ -59,19 +59,15 @@ export const ZDeadLetterCleanupPayload = z.object({
 export type TDeadLetterCleanupPayload = z.infer<typeof ZDeadLetterCleanupPayload>;
 
 /**
- * Start a lesson-video media job for an asset, retrying (with backoff) while
- * the organization is at `MAX_CONCURRENT_MEDIA_JOBS_PER_ORG`. This is how a
- * bulk upload (e.g. the dashboard Media Manager's 5-at-once picker) gets
- * admitted one at a time instead of the 2nd-5th upload's processing being
- * dropped outright: each upload enqueues one of these immediately, and
- * whichever ones don't win the organization's single concurrent slot keep
- * retrying until an earlier one finishes and frees it.
+ * Start a media job for an asset off the request path. While another job already owns the asset (`CONFLICT`), the
+ * admission waits and tries again. There is no organization-wide cap. `triggeredByProfileId` is null when the
+ * profile that requested the work no longer exists.
  */
 export const ZAdmitMediaJobPayload = z.object({
   organizationId: z.string().min(1),
   assetId: z.string().min(1),
   storageKey: z.string().min(1),
-  triggeredByProfileId: z.string().min(1),
+  triggeredByProfileId: z.string().min(1).nullable(),
   withTranscription: z.boolean().optional(),
   kind: z.enum(['pipeline', 'transcription']).default('pipeline')
 });

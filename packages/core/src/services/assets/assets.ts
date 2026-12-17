@@ -570,11 +570,15 @@ export async function createAndAttachAssetService(orgId: string, profileId: stri
   }
 }
 
+/**
+ * Queues an uploaded video's media job through the admission job, which retries it and waits while another job owns
+ * the asset. Returns false, and records a dead letter, when the admission itself could not be queued.
+ */
 export async function enqueueMediaPostProcessingForAsset(input: {
   organizationId: string;
   assetId: string;
   storageKey: string;
-  triggeredByProfileId: string;
+  triggeredByProfileId: string | null;
 }): Promise<boolean> {
   const withTranscription = isTranscriptionConfigured(process.env);
 
@@ -587,22 +591,11 @@ export async function enqueueMediaPostProcessingForAsset(input: {
       return true;
     }
 
-    // Goes through the maintenance queue's admit-media-job retry (not a
-    // direct startMediaJob call) so a bulk upload — e.g. the dashboard Media
-    // Manager's 5-at-once picker — gets every asset processed, one at a time,
-    // instead of only the first upload winning the organization's single
-    // concurrent-job slot and the rest being dropped. Each enqueue here is
-    // independent and near-instant; ordering and retries while the slot is
-    // busy are handled entirely by that job's own backoff.
     await enqueueAdmitMediaJob({ ...input, withTranscription });
     return true;
   } catch (error) {
     console.error('enqueueMediaPostProcessingForAsset failed:', error);
 
-    // Only reached when enqueueing itself fails (e.g. Redis unreachable), not
-    // when the organization is merely at capacity — that case retries via the
-    // admit-media-job queue instead. Record it so the asset isn't left
-    // silently unprocessed with nothing pointing back at it.
     await recordDeadLetterJob({
       organizationId: input.organizationId,
       domain: 'media',

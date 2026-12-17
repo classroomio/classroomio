@@ -40,13 +40,14 @@ export type TMediaJobAdmission = 'immediate' | 'queued';
  * transcription and the HLS encode. A video completed earlier returns its key, and its processing is
  * queued again only when it never was. Stages that could not be queued are reported in `unacceptedStages`
  * and stay retryable through another completion call. Once every stage of an imported video is queued, its
- * import marker is removed, which ends the import.
+ * import marker is removed, which ends the import. The marker stays while the media job's submission is unconfirmed,
+ * so the stale-import sweep can check it later.
  * @throws AppError 404 when the asset is not in the organization, 400 when it is not an uploaded video,
  * 409 when no file was uploaded or it is still being imported, and 413 when the file is over the upload limit.
  */
 export async function completeVideoUpload(
   orgId: string,
-  actorId: string,
+  actorId: string | null,
   assetId: string,
   admission: TMediaJobAdmission
 ): Promise<TCompletedVideoUpload> {
@@ -68,7 +69,8 @@ export async function completeVideoUpload(
     );
 
     if (unacceptedStages.length === 0 && isImporting(asset.metadata)) {
-      await removeAssetMetadataKey(assetId, orgId, VIDEO_IMPORT_METADATA_KEY);
+      const isUnconfirmed = await isPipelineSubmissionUnconfirmed(orgId, assetId);
+      if (!isUnconfirmed) await removeAssetMetadataKey(assetId, orgId, VIDEO_IMPORT_METADATA_KEY);
     }
 
     return { assetId, storageKey: asset.storageKey, unacceptedStages };
@@ -127,7 +129,7 @@ export async function completeVideoUpload(
  */
 async function queueMissingWork(
   orgId: string,
-  actorId: string,
+  actorId: string | null,
   asset: Pick<TAsset, 'id' | 'hlsStatus'> & { storageKey: string },
   admission: TMediaJobAdmission
 ): Promise<TVideoProcessingStage[]> {
@@ -153,6 +155,10 @@ function shouldQueueHls(hlsStatus: string | null | undefined): boolean {
   return hlsStatus == null || hlsStatus === 'none' || hlsStatus === 'pending';
 }
 
+async function isPipelineAdmissionWaiting(assetId: string): Promise<boolean> {
+  return isRedisConfigured() && (await isMediaJobAdmissionPending(assetId, 'pipeline'));
+}
+
 function isFailedEnqueueAttempt(job: { status?: string; error?: unknown }): boolean {
   if (job.status !== 'failed' || !job.error || typeof job.error !== 'object') return false;
 
@@ -167,8 +173,7 @@ function isFailedEnqueueAttempt(job: { status?: string; error?: unknown }): bool
  * those counts as pipeline work.
  */
 async function hasMediaJob(orgId: string, assetId: string): Promise<boolean> {
-  const isWaiting = isRedisConfigured() && (await isMediaJobAdmissionPending(assetId, 'pipeline'));
-  if (isWaiting) return true;
+  if (await isPipelineAdmissionWaiting(assetId)) return true;
 
   const existingJobs = await listLatestMediaJobsByAsset(assetId, orgId);
 
@@ -177,11 +182,23 @@ async function hasMediaJob(orgId: string, assetId: string): Promise<boolean> {
   );
 }
 
+/**
+ * True when the asset's pipeline job row has no recorded flow and no admission job is left to submit it, which is
+ * how a caller that stopped between creating the row and submitting it leaves things.
+ */
+async function isPipelineSubmissionUnconfirmed(orgId: string, assetId: string): Promise<boolean> {
+  if (await isPipelineAdmissionWaiting(assetId)) return false;
+
+  const jobs = await listLatestMediaJobsByAsset(assetId, orgId);
+
+  return jobs.some((job) => job.kind === 'pipeline' && job.status === 'queued' && !job.rootJobId);
+}
+
 function isImporting(metadata: unknown): boolean {
   return typeof metadata === 'object' && metadata !== null && VIDEO_IMPORT_METADATA_KEY in metadata;
 }
 
-/** Extensions `POST /assets` and a link import can write, in the order they are checked. */
+/** Extensions `POST /assets` can write, in the order they are checked. */
 const SOURCE_EXTENSIONS = ['mp4', 'mov', 'avi', 'mkv'] as const;
 
 async function findUploadedObjectKey(assetId: string): Promise<string | null> {
@@ -231,7 +248,7 @@ async function assertUploadWithinLimit(key: string, byteSize: number): Promise<v
  */
 async function queuePostUploadWork(
   orgId: string,
-  actorId: string,
+  actorId: string | null,
   assetId: string,
   storageKey: string,
   admission: TMediaJobAdmission,
@@ -261,7 +278,12 @@ async function queuePostUploadWork(
   return unacceptedStages;
 }
 
-async function queueHlsEncode(orgId: string, actorId: string, assetId: string, storageKey: string): Promise<boolean> {
+async function queueHlsEncode(
+  orgId: string,
+  actorId: string | null,
+  assetId: string,
+  storageKey: string
+): Promise<boolean> {
   try {
     await enqueueHlsEncode({
       assetId,

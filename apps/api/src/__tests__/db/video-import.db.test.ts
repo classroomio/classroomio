@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { db } from '@cio/db/drizzle';
@@ -154,6 +154,22 @@ describe.skipIf(!shouldRun)('video imports from a link (database)', () => {
     expect(listedIds).toEqual([stale.id]);
   });
 
+  it('lists a downloaded import whose encode already made it active, and never deletes it', async () => {
+    const encoded = await createImport();
+    const withoutFile = await createImport();
+    await markAssetUploadComplete(encoded.id, organizationId, `${encoded.id}/import-run-1.mp4`);
+    await db
+      .update(schema.asset)
+      .set({ status: 'active', updatedAt: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString() })
+      .where(inArray(schema.asset.id, [encoded.id, withoutFile.id]));
+
+    const listed = await listStaleVideoImports(new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(), 1000);
+    const listedIds = listed.filter((row) => row.organizationId === organizationId).map((row) => row.id);
+
+    expect(listedIds).toEqual([encoded.id]);
+    expect(await deletePendingVideoImport(encoded.id, organizationId)).toBeNull();
+  });
+
   it('merges a claim into the import marker and never brings a finished import back', async () => {
     const asset = await createImport();
 
@@ -176,7 +192,7 @@ describe.skipIf(!shouldRun)('video imports from a link (database)', () => {
       source.storageKey
     );
 
-    await patchVideoImportMarker(asset.id, organizationId, { executionId: null });
+    await patchVideoImportMarker(asset.id, organizationId, { executionId: 'run-3' });
     expect(await recordVideoImportSource(asset.id, organizationId, 'run-2', source)).toBeNull();
   });
 

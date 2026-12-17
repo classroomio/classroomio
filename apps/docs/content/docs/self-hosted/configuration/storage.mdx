@@ -144,5 +144,5 @@ Each organization can have at most 5 imports queued or downloading at once. A si
 2 hours. An import whose download fails is removed from the media library. One whose job is lost before its
 download finishes is removed after 3 hours untouched. If the download succeeds but processing cannot be queued after retries, the imported video stays in
 the library: call `POST /public-api/v1/assets/{assetId}/complete` to queue it again, or the stale-import sweep
-does so if it is still `processing` after 3 hours untouched. A download cut off by a restart of the jobs container starts again
+tries to after 3 hours untouched. A download cut off by a restart of the jobs container starts again
 by itself within a few minutes.

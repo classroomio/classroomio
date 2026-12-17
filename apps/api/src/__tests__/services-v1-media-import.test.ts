@@ -169,14 +169,14 @@ describe('importPublicApiVideoService', () => {
     expect(mocks.enqueueVideoImport).not.toHaveBeenCalled();
   });
 
-  it('queues a lost import under a new attempt id and drops the previous run, while holding the lock', async () => {
+  it("queues a lost import under a new attempt id and keeps the previous run's id for cleanup, while holding the lock", async () => {
     const pending = { id: ASSET_ID, title: 'First', status: 'processing', hlsStatus: 'none' };
     mocks.touchPendingVideoImportBySource.mockResolvedValue(pending);
 
     await importPublicApiVideoService(ORG_ID, ACTOR_ID, { url: DRIVE_LINK });
 
     const [, , patch, client] = mocks.patchVideoImportMarker.mock.calls[0];
-    expect(patch).toEqual({ attemptId: expect.any(String), executionId: null });
+    expect(patch).toEqual({ attemptId: expect.any(String) });
     expect(client).toBe('tx');
     expect(mocks.enqueueVideoImport).toHaveBeenCalledWith(expect.objectContaining({ attemptId: patch.attemptId }));
     expect(mocks.lockOrgVideoImports.mock.invocationCallOrder[0]).toBeLessThan(

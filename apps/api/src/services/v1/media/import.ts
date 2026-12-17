@@ -142,7 +142,7 @@ async function queueUnlessLive(tx: DbOrTxClient, input: TQueueInput, assetId: st
     if (await withQueueDeadline(isVideoImportJobLive(assetId))) return;
 
     const attemptId = randomUUID();
-    const claimed = await patchVideoImportMarker(assetId, orgId, { attemptId, executionId: null }, tx);
+    const claimed = await patchVideoImportMarker(assetId, orgId, { attemptId }, tx);
     if (!claimed) return;
 
     await withQueueDeadline(enqueueVideoImport({ assetId, organizationId: orgId, actorId, sourceUrl, attemptId }));

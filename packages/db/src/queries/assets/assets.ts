@@ -7,6 +7,7 @@ import {
   desc,
   eq,
   inArray,
+  isNotNull,
   gt,
   like,
   lt,
@@ -946,11 +947,17 @@ export async function markAssetUploadComplete(
   }
 }
 
-/** Video imports from a link whose processing has not been accepted yet, keyed on `metadata.import`. Their download may already be recorded. */
+/**
+ * Video imports from a link whose processing has not been accepted yet, keyed on `metadata.import`. Their download may
+ * already be recorded, and such a video can be `active` when its encode ended before its other processing was queued.
+ */
 function unfinishedVideoImportCondition() {
   return and(
     eq(schema.asset.kind, 'video'),
-    eq(schema.asset.status, 'processing'),
+    or(
+      eq(schema.asset.status, 'processing'),
+      and(eq(schema.asset.status, 'active'), isNotNull(schema.asset.storageKey))
+    ),
     sql`${schema.asset.metadata} ? 'import'`
   );
 }
@@ -1016,7 +1023,7 @@ export async function findPendingVideoImportBySource(
 }
 
 /**
- * Marks an unfinished import of the link as freshly queued and returns it, or null when none is waiting.
+ * Refreshes when an unfinished import of the link was last touched and returns it, or null when none is waiting.
  * Callers hold the organization's video import lock so a stale sweep cannot remove it while it is requeued.
  */
 export async function touchPendingVideoImportBySource(
