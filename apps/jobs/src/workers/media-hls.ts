@@ -1,14 +1,26 @@
 import './../bootstrap';
 
-import { Worker } from 'bullmq';
+import { DelayedError, Worker } from 'bullmq';
 
 import {
   claimAssetForHlsEncode,
+  countConvertingHlsEncodesForOrg,
+  failHlsEncodeUnlessReady,
+  getAssetById,
+  lockOrgHlsEncodes,
   recordDeadLetterJob,
   releaseConvertingClaim,
   setAssetHlsStatus
 } from '@cio/db/queries';
-import { JOB_NAMES, QUEUE_NAMES, createRedisConnection } from '@cio/jobs';
+import { db } from '@cio/db/drizzle';
+import {
+  decideHlsEncodeCapacityRetry,
+  HLS_ENCODE_CAPACITY_RETRY_DELAY_MS,
+  JOB_NAMES,
+  MAX_CONCURRENT_HLS_ENCODES_PER_ORG,
+  QUEUE_NAMES,
+  createRedisConnection
+} from '@cio/jobs';
 import { ZHlsEncodePayload } from '@cio/jobs/payloads/media';
 import { generateVideoDownloadPresignedUrls } from '@cio/core/utils/s3';
 import { mintEncoderJobToken } from '@cio/core/services/assets/encoder-token';
@@ -33,7 +45,7 @@ const connection = createRedisConnection();
 
 const worker = new Worker(
   QUEUE_NAMES.mediaHls,
-  async (job) => {
+  async (job, token) => {
     if (job.name !== JOB_NAMES.mediaHls.hlsEncode) {
       throw new Error(`Unknown hls job: ${job.name}`);
     }
@@ -47,10 +59,61 @@ const worker = new Worker(
       return { status: 'skipped' as const };
     }
 
-    // Claiming here rather than in the encoder keeps the only writer of this
-    // state on the trusted side, and stops two dispatchers starting two
-    // machines for the same asset.
-    const claimed = await claimAssetForHlsEncode(assetId, orgId);
+    const capacityRetries = (job.data as { capacityRetries?: number }).capacityRetries ?? 0;
+
+    // The organization-capacity check and the asset claim must be decided
+    // under one lock: two separate round-trips let two dispatchers for
+    // different assets in the same org both read "under cap" before either
+    // claims, bypassing the cap at the worker's default concurrency of 4
+    // (classroomio/classroomio#1873). Claiming inside the same transaction as
+    // the count — rather than in the encoder — also keeps the only writer of
+    // this state on the trusted side.
+    const outcome = await db.transaction(async (tx) => {
+      await lockOrgHlsEncodes(orgId, tx);
+
+      // An operator can replay a dead-lettered job for an asset that has
+      // since finished through another path. Checking this before ever
+      // entering a capacity wait keeps a finished asset from later being
+      // marked failed out from under a completed encode.
+      const asset = await getAssetById(assetId, orgId, tx);
+      if (asset?.hlsStatus === 'ready') {
+        return { kind: 'already-ready' as const };
+      }
+
+      const converting = await countConvertingHlsEncodesForOrg(orgId, tx);
+      if (converting >= MAX_CONCURRENT_HLS_ENCODES_PER_ORG) {
+        return { kind: 'at-capacity' as const, converting };
+      }
+
+      return { kind: 'claim-attempted' as const, claimed: await claimAssetForHlsEncode(assetId, orgId, tx) };
+    });
+
+    if (outcome.kind === 'already-ready') {
+      log.info('hls-dispatch-skipped', { assetId, reason: 'already ready' });
+      return { status: 'skipped' as const };
+    }
+
+    if (outcome.kind === 'at-capacity') {
+      const decision = decideHlsEncodeCapacityRetry(true, capacityRetries);
+
+      if (decision.shouldRetry) {
+        log.info('hls-dispatch-waiting-for-capacity', {
+          assetId,
+          orgId,
+          converting: outcome.converting,
+          capacityRetries: decision.nextCapacityRetries
+        });
+        await job.updateData({ ...job.data, capacityRetries: decision.nextCapacityRetries });
+        await job.moveToDelayed(Date.now() + HLS_ENCODE_CAPACITY_RETRY_DELAY_MS, token);
+        throw new DelayedError();
+      }
+
+      // Capacity-wait budget exhausted and the org is still at its cap — let
+      // this fail for real so it gets dead-lettered rather than wait forever.
+      throw new Error(`Organization ${orgId} is still at its HLS-encode cap after ${capacityRetries} retries`);
+    }
+
+    const claimed = outcome.claimed;
     if (!claimed) {
       log.info('hls-dispatch-skipped', { assetId, reason: 'not claimable' });
       return { status: 'skipped' as const };
@@ -108,7 +171,9 @@ worker.on('failed', async (job, err) => {
   const orgId = data?.actorContext?.organizationId;
 
   if (data?.assetId && orgId) {
-    await setAssetHlsStatus(data.assetId, orgId, 'failed').catch(() => undefined);
+    // Unlike `setAssetHlsStatus`, this never overwrites an asset that
+    // finished `ready` through another path while this job was failing.
+    await failHlsEncodeUnlessReady(data.assetId, orgId).catch(() => undefined);
   }
 
   await recordDeadLetterJob({
