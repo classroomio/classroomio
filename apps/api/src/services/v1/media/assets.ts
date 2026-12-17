@@ -212,9 +212,9 @@ export async function deletePublicApiAssetService(orgId: string, actorId: string
 
 /**
  * Completes a reserved video upload and starts its processing, so the video is ready in the media library
- * whether or not a lesson uses it. While the organization is processing another video, this one waits its
- * turn. Safe to repeat: if a processing stage could not be queued, the upload stays recorded and a later call
- * queues the missing stage.
+ * whether or not a lesson uses it. Media processing starts in the background; HLS encoding waits its turn if
+ * the organization is already encoding another video. Safe to repeat: if a processing stage could not be
+ * queued, the upload stays recorded and a later call queues the missing stage.
  * @throws AppError 404, 400, 409 or 413 as `completeVideoUpload` does, and 503
  * `MEDIA_PROCESSING_NOT_QUEUED` when media processing or encoding could not be queued.
  */

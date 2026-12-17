@@ -17,8 +17,7 @@ export interface ResolvedLessonVideo {
  * An upload not completed yet through `POST /assets/:assetId/complete` is
  * completed here, so an asset can never be attached without the pipeline that
  * makes it playable.
- * @throws AppError 429 when the organization is already processing another video, as
- * `completeVideoUpload` does with immediate admission.
+ * @throws AppError 404, 400, 409 or 413 as `completeVideoUpload` does.
  */
 export async function resolveLessonVideos(
   orgId: string,

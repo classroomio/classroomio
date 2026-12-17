@@ -30,8 +30,8 @@ export function describeUnacceptedVideoStages(stages: TVideoProcessingStage[]): 
 }
 
 /**
- * What happens when the organization is already processing another video, since only one media job runs
- * per organization: `immediate` rejects with 429, `queued` waits for its turn in the background.
+ * How a completed upload's media job is started: `immediate` starts it on this call, while `queued` leaves it
+ * to the background admission job. Only HLS encoding is capped per organization.
  */
 export type TMediaJobAdmission = 'immediate' | 'queued';
 
@@ -41,9 +41,7 @@ export type TMediaJobAdmission = 'immediate' | 'queued';
  * queued again only when it never was. Stages that could not be queued are reported in `unacceptedStages`
  * and stay retryable through another completion call.
  * @throws AppError 404 when the asset is not in the organization, 400 when it is not an uploaded video,
- * 409 when no file was uploaded or it is still being imported, 413 when the file is over the upload limit,
- * and 429 `ORG_MEDIA_JOB_LIMIT_REACHED` with `immediate` admission. After a 429 the upload stays recorded,
- * so a repeated call picks it up.
+ * 409 when no file was uploaded or it is still being imported, and 413 when the file is over the upload limit.
  */
 export async function completeVideoUpload(
   orgId: string,
@@ -118,9 +116,9 @@ export async function completeVideoUpload(
 }
 
 /**
- * Queues whatever an earlier call that recorded this upload did not: it may have been rejected by the
- * per-organization limit, or cut off before or between the media job and the HLS encode. An encode not yet
- * started is queued again even when the media job exists; its job id drops a duplicate.
+ * Queues whatever an earlier call that recorded this upload did not: it may have been cut off before or
+ * between the media job and the HLS encode. An encode not yet started is queued again even when the media
+ * job exists; its job id drops a duplicate.
  */
 async function queueMissingWork(
   orgId: string,
@@ -155,9 +153,10 @@ function isFailedEnqueueAttempt(job: { status?: string; error?: unknown }): bool
 }
 
 /**
- * True when the asset has a media job or one is waiting to be admitted. The wait is checked first: an admission
- * that finishes between the two checks has already created the job the second one finds. A job that failed while
- * enqueueing was never accepted, so it does not count as work and can be submitted again.
+ * True when the asset has a full-pipeline media job or one is waiting to be admitted. The wait is checked
+ * first: an admission that finishes between the two checks has already created the job the second one finds.
+ * Thumbnail-only and transcription-only jobs do not count, and a job that failed while enqueueing was never
+ * accepted, so neither counts as pipeline work.
  */
 async function hasMediaJob(orgId: string, assetId: string): Promise<boolean> {
   const isWaiting = isRedisConfigured() && (await isMediaJobAdmissionPending(assetId));
@@ -165,11 +164,7 @@ async function hasMediaJob(orgId: string, assetId: string): Promise<boolean> {
 
   const existingJobs = await listLatestMediaJobsByAsset(assetId, orgId);
 
-  return existingJobs.some((job) => !isFailedEnqueueAttempt(job));
-}
-
-function isOrgMediaJobLimitError(error: unknown): boolean {
-  return error instanceof AppError && error.code === ErrorCodes.ORG_MEDIA_JOB_LIMIT_REACHED;
+  return existingJobs.some((job) => job.kind === 'pipeline' && !isFailedEnqueueAttempt(job));
 }
 
 function isImporting(metadata: unknown): boolean {
@@ -221,8 +216,8 @@ async function assertUploadWithinLimit(key: string, byteSize: number): Promise<v
 /**
  * Probe, thumbnail and transcription run on the worker; the HLS ladder runs on
  * the encoder. A queue outage must not fail the completion, and the asset's
- * `hls_status` records where it got to. Only the per-organization limit is
- * reported, and only with `immediate` admission.
+ * `hls_status` records where it got to. Stages that could not be queued are
+ * returned so the caller can retry them.
  */
 async function queuePostUploadWork(
   orgId: string,
@@ -282,8 +277,6 @@ async function startMediaJobNow(
 
     return true;
   } catch (error) {
-    if (isOrgMediaJobLimitError(error)) throw error;
-
     console.error('Failed to queue media post-processing', { assetId: mediaJob.assetId, error });
 
     return false;
