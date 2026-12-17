@@ -751,11 +751,13 @@ export async function failConvertingAsset(
 }
 
 /**
- * Marks an HLS encode failed unless the asset already finished (`ready`)
- * through another path. A dispatch that exhausts its capacity-wait budget
- * without ever claiming the asset — e.g. an operator's replay of a stale
- * dead-letter row for an asset that has since finalized — must not be able
- * to overwrite a conversion another dispatch already completed.
+ * Marks an HLS encode failed unless another dispatch already owns the
+ * asset's current state — `ready` (a conversion already completed) or
+ * `converting` (a claim this dispatch never made, since it never bumped
+ * `hlsAttempt`, is in flight right now). A dispatch that exhausts its
+ * capacity-wait budget without ever claiming — e.g. an operator's replay of
+ * a stale dead-letter row that has since finalized or been reclaimed by a
+ * newer dispatch — must not be able to stomp on either.
  */
 export async function failHlsEncodeUnlessReady(
   assetId: string,
@@ -767,7 +769,12 @@ export async function failHlsEncodeUnlessReady(
       .update(schema.asset)
       .set({ hlsStatus: 'failed', updatedAt: new Date().toISOString() })
       .where(
-        and(eq(schema.asset.id, assetId), eq(schema.asset.organizationId, orgId), ne(schema.asset.hlsStatus, 'ready'))
+        and(
+          eq(schema.asset.id, assetId),
+          eq(schema.asset.organizationId, orgId),
+          ne(schema.asset.hlsStatus, 'ready'),
+          ne(schema.asset.hlsStatus, 'converting')
+        )
       )
       .returning();
 

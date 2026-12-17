@@ -109,9 +109,9 @@ describe('isAdmitMediaJobWaitCode', () => {
     assert.equal(isAdmitMediaJobWaitCode('transcription', 'ORG_MEDIA_JOB_LIMIT_REACHED'), true);
   });
 
-  test('also waits out an own-asset conflict, but only for transcription', () => {
+  test('also waits out an own-asset conflict, for every kind', () => {
     assert.equal(isAdmitMediaJobWaitCode('transcription', 'CONFLICT'), true);
-    assert.equal(isAdmitMediaJobWaitCode('pipeline', 'CONFLICT'), false);
+    assert.equal(isAdmitMediaJobWaitCode('pipeline', 'CONFLICT'), true);
     assert.equal(isAdmitMediaJobWaitCode('pipeline', null), false);
   });
 });

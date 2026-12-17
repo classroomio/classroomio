@@ -67,13 +67,15 @@ export const ADMIT_MEDIA_JOB_MAX_CAPACITY_RETRIES = 240;
 
 /**
  * Whether an admission failure only means "try again once the slot frees up".
- * A transcription-only admission also waits out `CONFLICT`: the asset's own
- * in-flight job has to finish before its transcription can start.
+ * Every kind waits out `CONFLICT`: both `startMediaJob` and
+ * `startTranscriptionOnlyMediaJob` take the same asset-scoped lock, so a
+ * `CONFLICT` here always means another job already owns the asset — not a
+ * design choice specific to transcription — and has to finish first.
  */
-export function isAdmitMediaJobWaitCode(kind: TAdmitMediaJobInput['kind'], code: string | null): boolean {
+export function isAdmitMediaJobWaitCode(_kind: TAdmitMediaJobInput['kind'], code: string | null): boolean {
   if (code === 'ORG_MEDIA_JOB_LIMIT_REACHED') return true;
 
-  return kind === 'transcription' && code === 'CONFLICT';
+  return code === 'CONFLICT';
 }
 
 /**
