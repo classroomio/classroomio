@@ -4,7 +4,8 @@ const mocks = vi.hoisted(() => ({
   storageConfigured: true,
   createOrGetAssetByStorageKey: vi.fn(),
   getActiveAssetBySourceUrl: vi.fn(),
-  headS3ObjectSize: vi.fn()
+  headS3Object: vi.fn(),
+  getAssetOrganizationIdsByStorageKeys: vi.fn()
 }));
 
 vi.mock('@cio/db/queries/assets', async (importOriginal) => {
@@ -12,13 +13,14 @@ vi.mock('@cio/db/queries/assets', async (importOriginal) => {
   return {
     ...actual,
     createOrGetAssetByStorageKey: mocks.createOrGetAssetByStorageKey,
-    getActiveAssetBySourceUrl: mocks.getActiveAssetBySourceUrl
+    getActiveAssetBySourceUrl: mocks.getActiveAssetBySourceUrl,
+    getAssetOrganizationIdsByStorageKeys: mocks.getAssetOrganizationIdsByStorageKeys
   };
 });
 
 vi.mock('@cio/core/utils/s3', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
-  return { ...actual, headS3ObjectSize: mocks.headS3ObjectSize };
+  return { ...actual, headS3Object: mocks.headS3Object };
 });
 
 vi.mock('@cio/core/config/storage', async (importOriginal) => {
@@ -46,7 +48,8 @@ describe('registerImageAsset', () => {
     vi.clearAllMocks();
     mocks.storageConfigured = true;
     mocks.getActiveAssetBySourceUrl.mockResolvedValue(null);
-    mocks.headS3ObjectSize.mockResolvedValue(2048);
+    mocks.headS3Object.mockResolvedValue({ size: 2048, contentType: 'image/png' });
+    mocks.getAssetOrganizationIdsByStorageKeys.mockResolvedValue(new Map());
     mocks.createOrGetAssetByStorageKey.mockImplementation(async (values) => ({ id: 'asset-1', ...values }));
   });
 
@@ -64,7 +67,8 @@ describe('registerImageAsset', () => {
         status: 'active',
         isExternal: false
       }),
-      undefined
+      undefined,
+      { updateOnConflict: false }
     );
   });
 
@@ -100,7 +104,7 @@ describe('registerImageAsset', () => {
   });
 
   it('skips an image whose file is not in storage yet', async () => {
-    mocks.headS3ObjectSize.mockResolvedValue(null);
+    mocks.headS3Object.mockResolvedValue(null);
 
     const asset = await registerImageAsset({ organizationId: orgId, profileId: null, url: ownUrl });
 
@@ -115,7 +119,64 @@ describe('registerImageAsset', () => {
       url: `https://media.example.com/${nanoId}-photo.jpg`
     });
 
-    expect(asset).toMatchObject({ title: 'photo.jpg', mimeType: 'image/jpeg' });
+    expect(asset).toMatchObject({ title: 'photo.jpg', mimeType: 'image/png' });
+  });
+
+  it('skips media derived from another asset, such as a video thumbnail, so deleting its row never exposes it to cleanup', async () => {
+    const asset = await registerImageAsset({
+      organizationId: orgId,
+      profileId: null,
+      url: 'https://media.example.com/thumbnails/d7efc006-e133-4aee-9944-0bce676407bc/frame-1.jpg'
+    });
+
+    expect(asset).toBeNull();
+    expect(mocks.createOrGetAssetByStorageKey).not.toHaveBeenCalled();
+  });
+
+  it('skips an unprefixed key that another organization already holds', async () => {
+    const key = `${nanoId}-photo.jpg`;
+    mocks.getAssetOrganizationIdsByStorageKeys.mockResolvedValue(new Map([[key, [otherOrgId]]]));
+
+    const asset = await registerImageAsset({
+      organizationId: orgId,
+      profileId: null,
+      url: `https://media.example.com/${key}`
+    });
+
+    expect(asset).toBeNull();
+    expect(mocks.createOrGetAssetByStorageKey).not.toHaveBeenCalled();
+  });
+
+  it('reads the stored content type, so a mismatched file name does not decide the type', async () => {
+    mocks.headS3Object.mockResolvedValue({ size: 10, contentType: 'image/jpeg; charset=binary' });
+
+    const asset = await registerImageAsset({
+      organizationId: orgId,
+      profileId: null,
+      url: `https://media.example.com/${orgId}/${nanoId}-diagram.bin`
+    });
+
+    expect(asset).toMatchObject({ mimeType: 'image/jpeg', title: 'diagram.bin' });
+  });
+
+  it('skips a stored file whose content type is not an image', async () => {
+    mocks.headS3Object.mockResolvedValue({ size: 10, contentType: 'application/pdf' });
+
+    const asset = await registerImageAsset({ organizationId: orgId, profileId: null, url: ownUrl });
+
+    expect(asset).toBeNull();
+    expect(mocks.createOrGetAssetByStorageKey).not.toHaveBeenCalled();
+  });
+
+  it('never rewrites the row that already holds the storage key, and ignores a non-image row', async () => {
+    mocks.createOrGetAssetByStorageKey.mockResolvedValue({ id: 'doc-1', kind: 'document' });
+
+    const asset = await registerImageAsset({ organizationId: orgId, profileId: null, url: ownUrl });
+
+    expect(asset).toBeNull();
+    expect(mocks.createOrGetAssetByStorageKey).toHaveBeenCalledWith(expect.anything(), undefined, {
+      updateOnConflict: false
+    });
   });
 
   it('skips registration without throwing when object storage is not configured', async () => {

@@ -20,7 +20,7 @@
   const KEY = 'course.navItem.lessons.materials.blocks.image';
 
   const search = new DebouncedSearch({
-    onApply: () => void loadLibrary(1)
+    onApply: (term) => void loadLibrary(1, term)
   });
 
   let isLoading = $state(false);
@@ -29,18 +29,27 @@
   let page = $state(1);
   let totalPages = $state(1);
   let libraryRequestId = 0;
+  let loadedSearch = '';
+  let failedSearch = $state<string | null>(null);
 
-  async function loadLibrary(targetPage = 1) {
+  async function loadLibrary(targetPage = 1, term = loadedSearch) {
     const requestId = ++libraryRequestId;
     isLoading = true;
 
     try {
       const loaded = await mediaApi.listAssets(
-        { kind: 'image', status: 'active', limit: PAGE_SIZE, page: targetPage, search: search.applied || undefined },
+        { kind: 'image', status: 'active', limit: PAGE_SIZE, page: targetPage, search: term || undefined },
         { abortPrevious: true }
       );
-      if (requestId !== libraryRequestId || !loaded) return;
+      if (requestId !== libraryRequestId) return;
 
+      if (!loaded) {
+        failedSearch = term;
+        return;
+      }
+
+      failedSearch = null;
+      loadedSearch = term;
       page = targetPage;
       assets = mediaApi.assets.filter((asset) => asset.kind === 'image' && !!asset.sourceUrl);
       totalPages = mediaApi.pagination?.totalPages ?? 1;
@@ -71,6 +80,15 @@
     }}
     placeholder={$t(`${KEY}.library_search`)}
   />
+
+  {#if failedSearch !== null}
+    <div class="flex items-center gap-2">
+      <p class="ui:text-destructive text-sm">{$t('sidebar_switcher.load_failed')}</p>
+      <Button variant="outline" size="sm" onclick={() => loadLibrary(1, failedSearch ?? '')}>
+        {$t('media_manager.upload.status.retry')}
+      </Button>
+    </div>
+  {/if}
 
   {#if isInitialLoading}
     <Empty description={$t(`${KEY}.library_search`)} icon={Spinner} class="max-h-40 py-6" />

@@ -12,7 +12,7 @@
   import { getHtmlBlockLabels } from './html-labels';
   import { getHtmlContentUrl, getHtmlDownloadHref } from './html-utils';
 
-  let { block, onDataChange, onRequestSource }: BlockEditProps<'html'> = $props();
+  let { block, onDataChange, onDataCommit, onRequestSource }: BlockEditProps<'html'> = $props();
 
   const host = getBlockEditHost();
   const htmlPageApi = new HtmlPageApi();
@@ -28,10 +28,14 @@
   }
 
   async function handleRename(name: string) {
-    const page = await htmlPageApi.rename(host, block.data.assetId, { name });
-    if (!page) return;
+    const previous = block.data;
+    const saved = await onDataCommit({ ...previous, name });
+    if (!saved) return;
 
-    onDataChange({ ...block.data, name: page.name });
+    const page = await htmlPageApi.rename(host, previous.assetId, { name });
+    if (page) return;
+
+    onDataChange(previous);
   }
 
   async function handleEditWithAi(prompt: string): Promise<boolean> {

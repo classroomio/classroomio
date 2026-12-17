@@ -40,6 +40,7 @@ import {
   type TPublicApiHtmlPage
 } from '@cio/utils/validation/public-api';
 import type { LessonBlock } from '@cio/core/services/block/block-view';
+import { assertLessonHtmlPageAccess } from '@api/services/lesson/html-page';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { assertAutomationActor, assertCourseTeamAccess, assertLessonInCourse } from '../shared';
 import { toHtmlBlockData } from './html-block-settings';
@@ -110,10 +111,13 @@ async function withHtmlPageCleanup<T>(orgId: string, assetId: string, write: () 
 async function storeHtmlBlockData(
   orgId: string,
   actorId: string,
+  lessonId: string,
   request: TPublicApiHtmlPage,
   current?: Parameters<typeof toHtmlBlockData>[2]
 ) {
   if (request.assetId) {
+    await assertLessonHtmlPageAccess(orgId, lessonId, request.assetId, actorId);
+
     const page = await getHtmlPageReference(request.assetId, orgId);
     if (!page) {
       throw new AppError('HTML page not found', ErrorCodes.HTML_PAGE_NOT_FOUND, 404);
@@ -241,7 +245,7 @@ export async function createPublicApiLessonBlockService(
   }
 
   if (payload.type === 'html') {
-    const data = await storeHtmlBlockData(orgId, actor, payload.html);
+    const data = await storeHtmlBlockData(orgId, actor, params.lessonId, payload.html);
     const write = () => createLessonBlock(params.lessonId, { type: 'html', data, ...anchor }, options);
     const written = payload.html.assetId ? await write() : await withHtmlPageCleanup(orgId, data.assetId, write);
     const block = await renameReusedHtmlPage(orgId, payload.html, written);
@@ -337,7 +341,7 @@ async function resolveUpdatedBlockData(
 
   if (payload.html) {
     assertBlockType(target, 'html');
-    return storeHtmlBlockData(orgId, actor, payload.html, target.data);
+    return storeHtmlBlockData(orgId, actor, params.lessonId, payload.html, target.data);
   }
 
   const authoredType = PUBLIC_API_AUTHORED_BLOCK_TYPES.find((type) => payload[type] !== undefined)!;

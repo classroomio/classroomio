@@ -1768,6 +1768,8 @@
       "none_generated_upload_only": "Thumbnails are only generated for uploaded videos. Upload a custom image instead.",
       "custom_preview_alt": "Custom thumbnail preview",
       "regenerate": "Regenerate",
+      "generating_title": "Generating thumbnails",
+      "job_failed": "Thumbnail generation failed. Try regenerating.",
       "save_selection": "Save thumbnail"
     },
     "usage": {
@@ -6602,6 +6604,7 @@
       "thumbnail_update_failed": "Failed to update thumbnail",
       "thumbnail_regen_started": "Regenerating thumbnails…",
       "thumbnail_regen_failed": "Failed to regenerate thumbnails",
+      "thumbnail_regen_already_running": "Thumbnails are already being generated for this video",
       "transcription_started": "Transcription started",
       "transcription_start_failed": "Could not start transcription",
       "transcription_already_running": "A transcription job is already in progress for this video",

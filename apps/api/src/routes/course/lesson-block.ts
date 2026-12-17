@@ -168,8 +168,9 @@ export const lessonBlockRouter = new Hono()
     zValidator('param', ZHtmlPageParam),
     async (c) => {
       try {
+        const user = c.get('user')!;
         const { lessonId, assetId } = c.req.valid('param');
-        const page = await getLessonLibraryHtmlPage(lessonId, assetId);
+        const page = await getLessonLibraryHtmlPage(lessonId, assetId, user.id);
 
         return c.json({ success: true, data: page });
       } catch (error) {
@@ -186,9 +187,10 @@ export const lessonBlockRouter = new Hono()
     zValidator('json', ZHtmlPageRename),
     async (c) => {
       try {
+        const user = c.get('user')!;
         const { lessonId, assetId } = c.req.valid('param');
         const input = c.req.valid('json');
-        const page = await renameLessonLibraryHtmlPage(lessonId, assetId, input);
+        const page = await renameLessonLibraryHtmlPage(lessonId, assetId, user.id, input);
 
         return c.json({ success: true, data: page });
       } catch (error) {

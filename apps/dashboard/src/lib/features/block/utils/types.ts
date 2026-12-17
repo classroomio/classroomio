@@ -44,6 +44,8 @@ export interface BlockEditProps<K extends TBlockType> {
   content: string;
   locale: TLocale;
   onDataChange: (data: TBlockDataByType[K]) => void;
+  /** Saves the data now. Resolves with whether the server kept it. */
+  onDataCommit: (data: TBlockDataByType[K]) => Promise<boolean>;
   onContentChange: (content: string) => void;
   /** Opens the type's source picker; undefined when the type has none. */
   onRequestSource?: () => void;

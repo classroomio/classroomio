@@ -1,3 +1,4 @@
+import type { MediaJobEnvelope } from '$features/jobs/utils/types';
 import { classroomio, type InferResponseType } from '$lib/utils/services/api';
 
 export type ListAssetsRequest = (typeof classroomio.organization)['assets']['$get'];
@@ -114,3 +115,6 @@ export type MediaFileTransferOptions = {
   signal: AbortSignal;
   onProgress: (percent: number) => void;
 };
+
+export type ThumbnailJob = MediaJobEnvelope['job'];
+export type RegenerateThumbnailsResult = { jobId: string } | { conflict: true } | null;

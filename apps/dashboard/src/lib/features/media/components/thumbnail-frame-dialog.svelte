@@ -2,11 +2,13 @@
   import { getThumbnailSourceKey } from '@cio/utils/functions';
   import { Button } from '@cio/ui/base/button';
   import * as Dialog from '@cio/ui/base/dialog';
+  import { Progress } from '@cio/ui/base/progress';
   import { Skeleton } from '@cio/ui/base/skeleton';
   import RefreshCcwIcon from '@lucide/svelte/icons/refresh-ccw';
 
   import ThumbnailCandidateImage from './thumbnail-candidate-image.svelte';
-  import { mediaApi } from '$features/media/api';
+  import { processingLabel } from '$features/jobs';
+  import type { ThumbnailJobWatcher } from '$features/media/api';
   import type { OrganizationAsset } from '$features/media/utils';
   import { t } from '$lib/utils/functions/translations';
 
@@ -14,23 +16,23 @@
     open?: boolean;
     asset: OrganizationAsset;
     selectedUrl: string | null;
+    jobWatcher: ThumbnailJobWatcher;
     onSelect: (url: string, updatedAsset: OrganizationAsset) => void;
   }
 
-  const REGEN_POLL_INTERVAL_MS = 2000;
-  const REGEN_POLL_TIMEOUT_MS = 60_000;
   const SLOT_KEYS = ['start', 'middle', 'end'] as const;
   type Slot = (typeof SLOT_KEYS)[number];
 
-  let { open = $bindable(false), asset, selectedUrl, onSelect }: Props = $props();
+  let { open = $bindable(false), asset, selectedUrl, jobWatcher, onSelect }: Props = $props();
 
-  let frameAsset = $state<OrganizationAsset>(asset);
   let draftUrl = $state<string | null>(null);
-  let isRegenerating = $state(false);
 
-  const candidates = $derived((frameAsset.thumbnailCandidates ?? []) as string[]);
-  const canRegenerate = $derived(getThumbnailSourceKey(frameAsset) !== null);
-  const hasDraft = $derived(draftUrl !== null);
+  const candidates = $derived((asset.thumbnailCandidates ?? []) as string[]);
+  const canRegenerate = $derived(getThumbnailSourceKey(asset) !== null);
+  const activeDraft = $derived(draftUrl !== null && candidates.includes(draftUrl) ? draftUrl : null);
+  const hasDraft = $derived(activeDraft !== null);
+  const isRegenerating = $derived(jobWatcher.isProcessing);
+  const runningJob = $derived(isRegenerating ? jobWatcher.job : null);
 
   function slotForIndex(index: number): Slot {
     return SLOT_KEYS[Math.min(index, SLOT_KEYS.length - 1)];
@@ -41,50 +43,20 @@
 
     if (!isOpen) {
       draftUrl = null;
-      isRegenerating = false;
       return;
     }
 
-    frameAsset = asset;
     draftUrl = selectedUrl && candidates.includes(selectedUrl) ? selectedUrl : null;
   }
 
-  async function pollUntilRegenComplete(assetId: string) {
-    const deadline = Date.now() + REGEN_POLL_TIMEOUT_MS;
-    const initialCandidates = candidates.slice().sort().join('|');
-
-    while (Date.now() < deadline) {
-      await new Promise((resolve) => setTimeout(resolve, REGEN_POLL_INTERVAL_MS));
-      const next = await mediaApi.refreshAsset(assetId);
-      if (!next) continue;
-
-      const nextCandidates = ((next.thumbnailCandidates ?? []) as string[]).slice().sort().join('|');
-      if (nextCandidates && nextCandidates !== initialCandidates) {
-        frameAsset = next;
-        draftUrl = null;
-        return;
-      }
-    }
-  }
-
   async function regenerate() {
-    if (isRegenerating) return;
-
-    isRegenerating = true;
-    try {
-      const jobId = await mediaApi.regenerateThumbnails(frameAsset.id);
-      if (!jobId) return;
-
-      await pollUntilRegenComplete(frameAsset.id);
-    } finally {
-      isRegenerating = false;
-    }
+    await jobWatcher.regenerate(asset.id);
   }
 
   function done() {
-    if (!draftUrl) return;
+    if (!activeDraft) return;
 
-    onSelect(draftUrl, frameAsset);
+    onSelect(activeDraft, asset);
     handleOpenChange(false);
   }
 </script>
@@ -99,7 +71,7 @@
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {#each SLOT_KEYS as slotKey, index (slotKey)}
           {@const url = candidates[index] ?? null}
-          {@const isSelected = url !== null && url === draftUrl}
+          {@const isSelected = url !== null && url === activeDraft}
           {#if isRegenerating}
             <Skeleton class="aspect-video w-full rounded-md" />
           {:else if url}
@@ -123,6 +95,19 @@
         {/each}
       </div>
 
+      {#if isRegenerating}
+        <div role="status" aria-live="polite" class="space-y-1.5">
+          <Progress value={runningJob?.progressPercent ?? 0} max={100} />
+          <p class="ui:text-muted-foreground text-xs">
+            {runningJob
+              ? processingLabel(runningJob.stage, runningJob.status)
+              : $t('media_manager.thumbnails.generating_title')}
+          </p>
+        </div>
+      {:else if jobWatcher.failureMessage}
+        <p role="alert" class="ui:text-destructive text-xs">{jobWatcher.failureMessage}</p>
+      {/if}
+
       {#if candidates.length === 0 && !isRegenerating}
         <p class="ui:text-muted-foreground text-xs">
           {canRegenerate
@@ -134,7 +119,7 @@
 
     <Dialog.Footer class="sm:justify-between">
       {#if canRegenerate}
-        <Button variant="secondary" size="sm" onclick={regenerate} loading={isRegenerating}>
+        <Button variant="secondary" size="sm" onclick={regenerate} disabled={isRegenerating} loading={isRegenerating}>
           <RefreshCcwIcon class="size-4" />
           {$t('media_manager.thumbnails.regenerate')}
         </Button>
@@ -142,10 +127,10 @@
         <span></span>
       {/if}
       <div class="flex items-center gap-2">
-        <Button variant="outline" size="sm" onclick={() => handleOpenChange(false)} disabled={isRegenerating}>
+        <Button variant="outline" size="sm" onclick={() => handleOpenChange(false)}>
           {$t('media_manager.edit.cancel')}
         </Button>
-        <Button size="sm" onclick={done} disabled={!hasDraft || isRegenerating}>
+        <Button size="sm" onclick={done} disabled={!hasDraft}>
           {$t('media_manager.thumbnails.frame_done')}
         </Button>
       </div>

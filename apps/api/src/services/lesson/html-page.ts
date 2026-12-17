@@ -5,6 +5,7 @@ import {
   createHtmlPage,
   deriveHtmlPageName,
   getHtmlPageReference,
+  lessonShowsHtmlPage,
   readHtmlPage,
   renameHtmlPage
 } from '@cio/core/services/block/html-page';
@@ -13,6 +14,7 @@ import type { THtmlPage, THtmlPageCreate, THtmlPageGenerate, THtmlPageRename } f
 
 type SignedHtmlPage = THtmlPage & { url: string | null };
 
+import { assertOrgTeamMember } from '@api/services/v1/shared';
 import { generateHtmlDocument } from '@api/services/agent/html-generation';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 
@@ -23,6 +25,21 @@ async function requireLessonOrganization(lessonId: string): Promise<string> {
   }
 
   return scope.organizationId;
+}
+
+/**
+ * A page outside the lesson belongs to the organization library, which only org admins and tutors may open or rename.
+ * @throws AppError 403 when the caller is course staff only and the lesson does not show the page.
+ */
+export async function assertLessonHtmlPageAccess(
+  organizationId: string,
+  lessonId: string,
+  assetId: string,
+  profileId: string | null
+): Promise<void> {
+  if (await lessonShowsHtmlPage(lessonId, assetId)) return;
+
+  await assertOrgTeamMember(organizationId, profileId);
 }
 
 async function storeSignedHtmlPage(input: Parameters<typeof createHtmlPage>[0]): Promise<SignedHtmlPage> {
@@ -63,6 +80,8 @@ export async function generateLessonHtmlPage(
     throw new AppError('AI assistant is not configured', 'AI_NOT_CONFIGURED', 503);
   }
 
+  if (input.assetId) await assertLessonHtmlPageAccess(organizationId, lessonId, input.assetId, profileId);
+
   const currentHtml = input.assetId ? await readHtmlPage(input.assetId, organizationId) : undefined;
   if (currentHtml === null) {
     throw new AppError('HTML page not found', ErrorCodes.HTML_PAGE_NOT_FOUND, 404);
@@ -83,8 +102,13 @@ export async function generateLessonHtmlPage(
  * @returns the page reference with a signed URL to show it.
  * @throws AppError 404 when the page is not in that library.
  */
-export async function getLessonLibraryHtmlPage(lessonId: string, assetId: string): Promise<SignedHtmlPage> {
+export async function getLessonLibraryHtmlPage(
+  lessonId: string,
+  assetId: string,
+  profileId: string
+): Promise<SignedHtmlPage> {
   const organizationId = await requireLessonOrganization(lessonId);
+  await assertLessonHtmlPageAccess(organizationId, lessonId, assetId, profileId);
   const page = await getHtmlPageReference(assetId, organizationId);
   if (!page) {
     throw new AppError('HTML page not found', ErrorCodes.HTML_PAGE_NOT_FOUND, 404);
@@ -101,9 +125,11 @@ export async function getLessonLibraryHtmlPage(lessonId: string, assetId: string
 export async function renameLessonLibraryHtmlPage(
   lessonId: string,
   assetId: string,
+  profileId: string,
   input: THtmlPageRename
 ): Promise<SignedHtmlPage> {
   const organizationId = await requireLessonOrganization(lessonId);
+  await assertLessonHtmlPageAccess(organizationId, lessonId, assetId, profileId);
   const page = await renameHtmlPage(assetId, organizationId, input.name);
   if (!page) {
     throw new AppError('HTML page not found', ErrorCodes.HTML_PAGE_NOT_FOUND, 404);

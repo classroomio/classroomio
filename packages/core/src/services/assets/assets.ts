@@ -1,4 +1,5 @@
 import { AppError, ErrorCodes } from '@cio/utils/errors';
+import { db } from '@cio/db/drizzle';
 import { assetReferencedByGlobalTemplate } from '@cio/db/queries/course';
 import { env } from '../../config/env';
 import { startMediaJob, startTranscriptionOnlyMediaJob, startYoutubeCaptionsJob } from '../jobs/media-jobs';
@@ -31,6 +32,7 @@ import {
   createOrGetAssetByStorageKey,
   deleteAsset,
   deleteAssetUsage,
+  lockAssetForDelete,
   finalizeHlsAsset as finalizeHlsAssetQuery,
   finalizeHls1080Rendition,
   assetLocationsReferencedElsewhere,
@@ -867,15 +869,19 @@ export async function deleteAssetService(orgId: string, assetId: string) {
       }
     }
 
-    const liveUsages = await resolveLiveAssetUsages(orgId, assetId);
-    const blockingUsages = liveUsages.filter((usage) => usage.slotType !== 'lesson_image');
-    if (blockingUsages.length > 0) {
-      throw new AppError('Asset is still in use', ErrorCodes.ASSET_IN_USE, 409);
-    }
-
     const cleanupPayload = await buildAssetStorageCleanupPayload(asset);
 
-    const deleted = assertAssetExists(await deleteAsset(assetId, orgId));
+    const deleted = await db.transaction(async (tx) => {
+      await lockAssetForDelete(assetId, orgId, tx);
+
+      const liveUsages = await resolveLiveAssetUsages(orgId, assetId);
+      const blockingUsages = liveUsages.filter((usage) => usage.slotType !== 'lesson_image');
+      if (blockingUsages.length > 0) {
+        throw new AppError('Asset is still in use', ErrorCodes.ASSET_IN_USE, 409);
+      }
+
+      return assertAssetExists(await deleteAsset(assetId, orgId, tx));
+    });
 
     // Storage cleanup is a best-effort background sweep: a failed enqueue must
     // not fail the delete the user just confirmed. Orphaned objects can be

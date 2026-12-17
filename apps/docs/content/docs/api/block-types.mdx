@@ -212,7 +212,7 @@ An ordered list of steps, each a heading, a body and an optional image.
 
 ## HTML
 
-A self-contained HTML page embedded in the lesson, such as an interactive quiz. Each page is saved to the media library as an HTML file, so a block can reuse a page by its `assetId`. Find one with `GET /public-api/v1/assets?kind=html`, and rename it on its own with `PATCH /public-api/v1/assets/{assetId}`. `url` is a signed link to the page source. External scripts and background requests are blocked, except to ClassroomIO (`*.classroomio.com`) addresses, so a course widget's embed code works. With `immediateInteraction` set to `true`, students can use the page right away instead of selecting **Interact** first; it is off when unset, and an update that leaves it out keeps the current value.
+A self-contained HTML page embedded in the lesson, such as an interactive quiz. Each page is saved to the media library as an HTML file, so a block can reuse a page by its `assetId`. Find one with `GET /public-api/v1/assets?kind=html`, and rename it on its own with `PATCH /public-api/v1/assets/{assetId}`. Reusing a library page needs an org admin or tutor. A key whose creator is only on the course team can send an `assetId` only for a page the lesson already shows; any other `assetId` returns 403 `FORBIDDEN`. `url` is a signed link to the page source. External scripts and background requests are blocked, except to ClassroomIO (`*.classroomio.com`) addresses, so a course widget's embed code works. With `immediateInteraction` set to `true`, students can use the page right away instead of selecting **Interact** first; it is off when unset, and an update that leaves it out keeps the current value.
 
 ```json
 {

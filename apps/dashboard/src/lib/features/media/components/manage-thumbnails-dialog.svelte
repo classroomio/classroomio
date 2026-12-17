@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { onDestroy, untrack } from 'svelte';
   import { Button } from '@cio/ui/base/button';
+  import { Progress } from '@cio/ui/base/progress';
   import * as Dialog from '@cio/ui/base/dialog';
   import * as DropdownMenu from '@cio/ui/base/dropdown-menu';
   import * as FileDropZone from '@cio/ui/custom/file-drop-zone';
@@ -9,11 +11,13 @@
   import type { HlsCookieGrant } from '@cio/ui/custom/media-player';
   import ImagePlusIcon from '@lucide/svelte/icons/image-plus';
   import ImagesIcon from '@lucide/svelte/icons/images';
+  import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
   import PencilIcon from '@lucide/svelte/icons/pencil';
   import Trash2Icon from '@lucide/svelte/icons/trash-2';
 
   import ThumbnailFrameDialog from './thumbnail-frame-dialog.svelte';
-  import { mediaApi } from '$features/media/api';
+  import { processingLabel } from '$features/jobs';
+  import { mediaApi, ThumbnailJobWatcher } from '$features/media/api';
   import type { OrganizationAsset } from '$features/media/utils';
   import { snackbar } from '$features/ui/snackbar/store';
   import { t } from '$lib/utils/functions/translations';
@@ -62,13 +66,27 @@
   const uploadedThumbnail = $derived(customUrl !== null && customUrl === selectedUrl ? customUrl : null);
   const frameThumbnail = $derived(selectedUrl !== null && candidates.includes(selectedUrl) ? selectedUrl : null);
 
-  $effect(() => {
-    if (!open || !asset) return;
-
-    selectedUrl = asset.thumbnailUrl ?? candidates[0] ?? null;
-    customUrl = null;
-    void loadVideoPreview(asset);
+  const jobWatcher = new ThumbnailJobWatcher((refreshed) => {
+    asset = refreshed;
+    selectedUrl = refreshed.thumbnailUrl ?? ((refreshed.thumbnailCandidates ?? []) as string[])[0] ?? null;
   });
+  const activeAssetId = $derived(asset?.id ?? null);
+  const isProcessing = $derived(jobWatcher.isProcessing);
+
+  $effect(() => {
+    if (!open || !activeAssetId) return;
+
+    untrack(() => {
+      if (!asset) return;
+
+      selectedUrl = asset.thumbnailUrl ?? candidates[0] ?? null;
+      customUrl = null;
+      void loadVideoPreview(asset);
+      if (asset.kind === 'video') void jobWatcher.attach(asset.id);
+    });
+  });
+
+  onDestroy(() => jobWatcher.stop());
 
   async function loadVideoPreview(target: OrganizationAsset) {
     if (target.kind !== 'video') {
@@ -85,6 +103,7 @@
   }
 
   function resetState() {
+    jobWatcher.stop();
     selectedUrl = null;
     customUrl = null;
     videoUrl = null;
@@ -204,6 +223,31 @@
             {/if}
           </div>
 
+          {#if jobWatcher.job && isProcessing}
+            {@const runningJob = jobWatcher.job}
+            <div
+              role="status"
+              aria-live="polite"
+              data-testid="thumbnail-processing-banner"
+              class="ui:bg-muted/40 space-y-2 rounded-md border p-3"
+            >
+              <div class="flex items-center gap-2 text-sm font-medium">
+                <LoaderCircleIcon class="size-4 animate-spin" />
+                {$t('media_manager.thumbnails.generating_title')}
+                {#if runningJob.progressPercent !== null && runningJob.progressPercent !== undefined}
+                  <span class="ui:text-muted-foreground ml-auto text-xs font-normal">{runningJob.progressPercent}%</span
+                  >
+                {/if}
+              </div>
+              <Progress value={runningJob.progressPercent ?? 0} max={100} />
+              <p class="ui:text-muted-foreground text-xs">{processingLabel(runningJob.stage, runningJob.status)}</p>
+            </div>
+          {:else if jobWatcher.failureMessage}
+            <p role="alert" class="ui:text-destructive text-sm" data-testid="thumbnail-job-error">
+              {jobWatcher.failureMessage}
+            </p>
+          {/if}
+
           <div class="space-y-2">
             <p class="text-sm font-medium">{$t('media_manager.thumbnails.thumbnail_heading')}</p>
             <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -268,7 +312,11 @@
                   <img src={frameThumbnail} alt="" class="absolute inset-0 h-full w-full object-cover opacity-40" />
                 {/if}
                 <span class="relative flex flex-col items-center gap-2">
-                  <ImagesIcon class="size-5" />
+                  {#if isProcessing}
+                    <LoaderCircleIcon class="size-5 animate-spin" />
+                  {:else}
+                    <ImagesIcon class="size-5" />
+                  {/if}
                   {$t('media_manager.thumbnails.select_from_video')}
                 </span>
               </button>
@@ -290,5 +338,11 @@
 </Dialog.Root>
 
 {#if asset}
-  <ThumbnailFrameDialog bind:open={isFrameDialogOpen} {asset} {selectedUrl} onSelect={handleFrameSelected} />
+  <ThumbnailFrameDialog
+    bind:open={isFrameDialogOpen}
+    {asset}
+    {selectedUrl}
+    {jobWatcher}
+    onSelect={handleFrameSelected}
+  />
 {/if}

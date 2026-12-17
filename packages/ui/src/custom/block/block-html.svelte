@@ -188,6 +188,7 @@
 
   let draftName = $state<string | null>(null);
   let nameResetKey = $state(0);
+  let pendingRenames = 0;
 
   function commitRename() {
     if (draftName === null) return;
@@ -195,7 +196,11 @@
     const nextName = draftName.trim();
     draftName = null;
     if (nextName && nextName !== name) {
-      void Promise.resolve(onRename?.(nextName)).finally(resetShownName);
+      pendingRenames += 1;
+      void Promise.resolve(onRename?.(nextName)).finally(() => {
+        pendingRenames -= 1;
+        resetShownName();
+      });
       return;
     }
 
@@ -203,7 +208,7 @@
   }
 
   function resetShownName() {
-    if (draftName !== null) return;
+    if (draftName !== null || pendingRenames > 0) return;
 
     nameResetKey += 1;
   }
