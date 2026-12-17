@@ -197,7 +197,9 @@
       if (savedCheckpoint?.questionTimeCheckpointOwnerId === checkpointOwnerId) {
         localStorage.removeItem(`autosave-exercise-${submittedExerciseId}`);
       }
-      questionTimer.reset();
+      if (submittedExerciseId === exerciseId) {
+        questionTimer.reset();
+      }
       skipHydrateFromSubmissions = false;
       const sub = submitResult.data as unknown as SubmissionListItem & { gradingState?: string };
       localSubmissions = [...localSubmissions, sub];
@@ -309,7 +311,7 @@
       slideDirection = 'next';
       questionnaireMetaData.update((m) => ({ ...m, currentQuestionIndex: m.currentQuestionIndex + 1 }));
       if (!writeAutosaveCheckpoint()) {
-        warnIfNewerForeignCheckpoint();
+        warnIfNewerForeignCheckpoint(true);
       }
     }
   }
@@ -750,21 +752,25 @@
 
     const questionnaireState = get(questionnaireMetaData);
     const savedAt = Date.now();
-    localStorage.setItem(
-      `autosave-exercise-${exerciseId}`,
-      JSON.stringify({
-        ...questionnaireState,
-        questionTimeMs: questionTimer.snapshot(),
-        questionTimeCheckpointSavedAt: savedAt,
-        questionTimeCheckpointOwnerId: checkpointOwnerId
-      })
-    );
+    try {
+      localStorage.setItem(
+        `autosave-exercise-${exerciseId}`,
+        JSON.stringify({
+          ...questionnaireState,
+          questionTimeMs: questionTimer.snapshot(),
+          questionTimeCheckpointSavedAt: savedAt,
+          questionTimeCheckpointOwnerId: checkpointOwnerId
+        })
+      );
+    } catch {
+      return false;
+    }
     lastWrittenCheckpointSavedAt = savedAt;
 
     return true;
   }
 
-  function warnIfNewerForeignCheckpoint() {
+  function warnIfNewerForeignCheckpoint(forceWarning = false) {
     if (preview || !exerciseId || isSubmitting || !timedQuestionKey) return;
 
     const savedCheckpoint = readSavedCheckpoint();
@@ -776,22 +782,29 @@
       checkpointOwnerId,
       lastWrittenCheckpointSavedAt
     );
-    if (!hasNewerForeignDraft || foreignSavedAt === warnedForeignCheckpointSavedAt) return;
+    if (!hasNewerForeignDraft) return;
+    if (!forceWarning && foreignSavedAt === warnedForeignCheckpointSavedAt) return;
 
     warnedForeignCheckpointSavedAt = foreignSavedAt as number;
+    const warnedExerciseId = exerciseId;
+    const warnedSavedAt = foreignSavedAt as number;
     snackbar.error(t.get('course.navItem.lessons.exercises.all_exercises.view_mode.foreign_draft_warning'), undefined, {
       label: t.get('course.navItem.lessons.exercises.all_exercises.view_mode.take_over_draft'),
-      onClick: takeOverCheckpointSaving
+      onClick: () => takeOverCheckpointSaving(warnedExerciseId, warnedSavedAt)
     });
   }
 
-  function takeOverCheckpointSaving() {
-    const savedCheckpoint = readSavedCheckpoint();
-    const foreignSavedAt = savedCheckpoint?.questionTimeCheckpointSavedAt;
-    if (typeof foreignSavedAt === 'number' && Number.isFinite(foreignSavedAt)) {
-      lastWrittenCheckpointSavedAt = foreignSavedAt;
+  function takeOverCheckpointSaving(warnedExerciseId: string, warnedSavedAt: number) {
+    if (warnedExerciseId !== exerciseId) return;
+
+    const savedCheckpoint = readSavedCheckpoint(warnedExerciseId);
+    if (savedCheckpoint?.questionTimeCheckpointSavedAt !== warnedSavedAt) {
+      warnIfNewerForeignCheckpoint(true);
+
+      return;
     }
 
+    lastWrittenCheckpointSavedAt = warnedSavedAt;
     writeAutosaveCheckpoint();
   }
 
@@ -819,13 +832,15 @@
 
   function syncQuestionTimerVisibility() {
     const isVisible = document.visibilityState === 'visible';
-    if (!isVisible) {
-      checkpointQuestionTimer();
-    } else {
-      warnIfNewerForeignCheckpoint();
+    try {
+      if (!isVisible) {
+        checkpointQuestionTimer();
+      } else {
+        warnIfNewerForeignCheckpoint();
+      }
+    } finally {
+      questionTimer.setVisible(isVisible);
     }
-
-    questionTimer.setVisible(isVisible);
   }
 
   onMount(syncQuestionTimerVisibility);
