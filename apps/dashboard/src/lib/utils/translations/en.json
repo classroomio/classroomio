@@ -3504,6 +3504,9 @@
             "image": {
               "upload": "Upload image",
               "upload_error": "Failed to upload image. Please try again.",
+              "library_tab": "Library",
+              "library_empty": "No images in your library yet.",
+              "library_search": "Search images",
               "change": "Change image",
               "settings": "Image settings",
               "alt": "Alt text",
