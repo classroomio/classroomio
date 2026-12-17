@@ -65,7 +65,7 @@ describe('resolveLessonVideos', () => {
     mocks.deleteVideoObject.mockResolvedValue(undefined);
     mocks.startMediaJob.mockResolvedValue(undefined);
     mocks.enqueueHlsEncode.mockResolvedValue(undefined);
-    mocks.listLatestMediaJobsByAsset.mockResolvedValue([{ id: 'job-1' }]);
+    mocks.listLatestMediaJobsByAsset.mockResolvedValue([{ id: 'job-1', kind: 'pipeline' }]);
     headOnlyMp4(10 * 1024 * 1024);
   });
 
@@ -141,6 +141,38 @@ describe('resolveLessonVideos', () => {
     expect(resolved).toEqual([{ type: 'upload', link: '', key: SOURCE_KEY, assetId: ASSET_ID }]);
     expect(mocks.headVideoObject).not.toHaveBeenCalled();
     expect(mocks.enqueueHlsEncode).not.toHaveBeenCalled();
+  });
+
+  it('retries post-upload work when the only existing media_job is thumbnail-only', async () => {
+    mocks.getAssetById.mockResolvedValue({
+      id: ASSET_ID,
+      kind: 'video',
+      provider: 'upload',
+      storageKey: SOURCE_KEY
+    });
+    mocks.listLatestMediaJobsByAsset.mockResolvedValue([
+      { id: 'job-thumb', kind: 'thumbnail', stage: 'thumbnailing', status: 'running' }
+    ]);
+
+    const resolved = await resolveLessonVideos(ORG_ID, ACTOR_ID, uploadVideo);
+
+    expect(resolved).toEqual([{ type: 'upload', link: '', key: SOURCE_KEY, assetId: ASSET_ID }]);
+    expect(mocks.startMediaJob).toHaveBeenCalledOnce();
+    expect(mocks.enqueueHlsEncode).toHaveBeenCalledOnce();
+  });
+
+  it('retries post-upload work when the only existing media_job is transcription-only', async () => {
+    mocks.getAssetById.mockResolvedValue({
+      id: ASSET_ID,
+      kind: 'video',
+      provider: 'upload',
+      storageKey: SOURCE_KEY
+    });
+    mocks.listLatestMediaJobsByAsset.mockResolvedValue([{ id: 'job-tx', kind: 'transcription', status: 'completed' }]);
+
+    await resolveLessonVideos(ORG_ID, ACTOR_ID, uploadVideo);
+
+    expect(mocks.startMediaJob).toHaveBeenCalledOnce();
   });
 
   it('retries post-upload work on a completed asset that no media_job was ever created for', async () => {
