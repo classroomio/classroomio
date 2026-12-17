@@ -1,6 +1,8 @@
 import * as z from 'zod';
 
 import { ALLOWED_CONTENT_TYPES } from '../constants';
+import { AssetKind, AssetStatus } from '../assets/assets';
+import { ZPublicApiPaginationQuery } from './pagination';
 
 /**
  * Public request and response shapes for the asset upload resource. Defined
@@ -73,3 +75,42 @@ export const ZPublicApiRegenerateThumbnailsResponse = z.object({
   status: z.string().describe('Job status when it was queued.')
 });
 export type TPublicApiRegenerateThumbnailsResponse = z.infer<typeof ZPublicApiRegenerateThumbnailsResponse>;
+
+export const ZPublicApiAssetsQuery = ZPublicApiPaginationQuery.extend({
+  kind: AssetKind.optional().describe('Only assets of this kind, such as image, html, video or document.'),
+  status: AssetStatus.optional().describe('Only active or only archived assets. Default: both.'),
+  search: z.string().trim().max(200).optional().describe('Matches the asset title or description.')
+});
+export type TPublicApiAssetsQuery = z.infer<typeof ZPublicApiAssetsQuery>;
+
+export const ZPublicApiAssetParam = z.object({ assetId: z.string().uuid().describe('The asset id.') });
+export type TPublicApiAssetParam = z.infer<typeof ZPublicApiAssetParam>;
+
+export const ZPublicApiUpdateAsset = z
+  .object({
+    title: z.string().trim().min(1).max(255).optional().describe('New title. For an HTML page this is its name.'),
+    description: z.string().max(2000).optional().describe('New description.'),
+    status: AssetStatus.optional().describe('Archive or restore the asset.')
+  })
+  .refine((value) => Object.values(value).some((field) => field !== undefined), {
+    message: 'Send at least one of title, description or status'
+  });
+export type TPublicApiUpdateAsset = z.infer<typeof ZPublicApiUpdateAsset>;
+
+export const ZPublicApiAsset = z.object({
+  id: z.string().uuid(),
+  kind: AssetKind,
+  provider: z.string().describe('Where the media comes from, such as upload, youtube or vimeo.'),
+  title: z.string().nullable(),
+  description: z.string().nullable(),
+  status: AssetStatus,
+  mimeType: z.string().nullable(),
+  byteSize: z.number().nullable().describe('Size in bytes; null for linked media.'),
+  url: z.string().nullable().describe('Public address of an image, or the link of a linked video; null otherwise.'),
+  thumbnailUrl: z.string().nullable(),
+  durationSeconds: z.number().nullable(),
+  isExternal: z.boolean().describe('True for linked media that is not stored by ClassroomIO.'),
+  createdAt: z.string(),
+  updatedAt: z.string().nullable()
+});
+export type TPublicApiAsset = z.infer<typeof ZPublicApiAsset>;

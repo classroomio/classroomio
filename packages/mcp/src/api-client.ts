@@ -86,6 +86,8 @@ import type {
   TPublicApiUpdateCourseLessonComment,
   TPublicApiUpdateCourseSection,
   TPublicApiAssetThumbnails,
+  TPublicApiAssetsQuery,
+  TPublicApiUpdateAsset,
   TPublicApiRegenerateThumbnailsResponse,
   TPublicApiSelectAssetThumbnail,
   TPublicApiCreateAsset,
@@ -1783,6 +1785,30 @@ export class ClassroomIoApiClient {
       method: 'POST',
       body: payload
     });
+  }
+
+  async listAssets(query: Partial<TPublicApiAssetsQuery> = {}) {
+    const suffix = toQuerySuffix({
+      page: query.page,
+      limit: query.limit,
+      kind: query.kind,
+      status: query.status,
+      search: query.search
+    });
+
+    return this.requestPaginated(`/public-api/v1/assets${suffix}`, { method: 'GET' });
+  }
+
+  async getAsset(assetId: string) {
+    return this.request(`/public-api/v1/assets/${encodeURIComponent(assetId)}`, { method: 'GET' });
+  }
+
+  async updateAsset(assetId: string, payload: TPublicApiUpdateAsset) {
+    return this.request(`/public-api/v1/assets/${encodeURIComponent(assetId)}`, { method: 'PATCH', body: payload });
+  }
+
+  async deleteAsset(assetId: string) {
+    return this.request(`/public-api/v1/assets/${encodeURIComponent(assetId)}`, { method: 'DELETE' });
   }
 
   async getAssetThumbnails(assetId: string) {

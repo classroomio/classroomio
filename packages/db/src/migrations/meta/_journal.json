@@ -500,6 +500,13 @@
       "breakpoints": true
     },
     {
+      "idx": 71,
+      "version": "7",
+      "when": 1797496624162,
+      "tag": "0071_html_asset_kind",
+      "breakpoints": true
+    },
+    {
       "idx": 72,
       "version": "7",
       "when": 1797514821347,
