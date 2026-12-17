@@ -8,7 +8,8 @@ const mocks = vi.hoisted(() => ({
   enqueueVideoImport: vi.fn(),
   isRedisConfigured: vi.fn(),
   isVideoImportJobLive: vi.fn(),
-  mergeAssetMetadata: vi.fn(),
+  patchVideoImportMarker: vi.fn(),
+  waitForRedisReady: vi.fn(),
   probeVideoImportSource: vi.fn()
 }));
 
@@ -17,13 +18,14 @@ vi.mock('@cio/db/queries/assets', () => ({
   createHlsAssetPlaceholder: mocks.createHlsAssetPlaceholder,
   lockOrgVideoImports: mocks.lockOrgVideoImports,
   touchPendingVideoImportBySource: mocks.touchPendingVideoImportBySource,
-  mergeAssetMetadata: mocks.mergeAssetMetadata
+  patchVideoImportMarker: mocks.patchVideoImportMarker
 }));
 vi.mock('@cio/db/drizzle', () => ({ db: { transaction: (run: (tx: string) => unknown) => run('tx') } }));
 vi.mock('@cio/jobs', () => ({
   enqueueVideoImport: mocks.enqueueVideoImport,
   isRedisConfigured: mocks.isRedisConfigured,
-  isVideoImportJobLive: mocks.isVideoImportJobLive
+  isVideoImportJobLive: mocks.isVideoImportJobLive,
+  waitForRedisReady: mocks.waitForRedisReady
 }));
 vi.mock('@cio/core/services/assets/video-import', async (importOriginal) => {
   const original = await importOriginal<typeof import('@cio/core/services/assets/video-import')>();
@@ -33,7 +35,6 @@ vi.mock('@cio/core/services/assets/video-import', async (importOriginal) => {
     buildVideoImportMetadata: original.buildVideoImportMetadata,
     hashVideoImportSource: original.hashVideoImportSource,
     readVideoImportHost: original.readVideoImportHost,
-    readImportMetadata: original.readImportMetadata,
     resolveVideoImportSource: original.resolveVideoImportSource,
     probeVideoImportSource: mocks.probeVideoImportSource
   };
@@ -63,7 +64,8 @@ describe('importPublicApiVideoService', () => {
     }));
     mocks.enqueueVideoImport.mockResolvedValue(undefined);
     mocks.isVideoImportJobLive.mockResolvedValue(false);
-    mocks.mergeAssetMetadata.mockResolvedValue(undefined);
+    mocks.patchVideoImportMarker.mockResolvedValue({ id: ASSET_ID });
+    mocks.waitForRedisReady.mockResolvedValue(true);
   });
 
   it('checks the link, reserves the asset and queues the download', async () => {
@@ -141,6 +143,69 @@ describe('importPublicApiVideoService', () => {
     await expect(importPublicApiVideoService(ORG_ID, ACTOR_ID, { url: DRIVE_LINK })).rejects.toMatchObject({
       statusCode: 503
     });
+    expect(mocks.createHlsAssetPlaceholder).not.toHaveBeenCalled();
+  });
+
+  it('leaves an import whose job is live as it is, so a duplicate request cannot take it from its worker', async () => {
+    const pending = { id: ASSET_ID, title: 'First', status: 'processing', hlsStatus: 'none' };
+    mocks.touchPendingVideoImportBySource.mockResolvedValue(pending);
+    mocks.isVideoImportJobLive.mockResolvedValue(true);
+
+    await expect(importPublicApiVideoService(ORG_ID, ACTOR_ID, { url: DRIVE_LINK })).resolves.toMatchObject({
+      assetId: ASSET_ID
+    });
+    expect(mocks.patchVideoImportMarker).not.toHaveBeenCalled();
+    expect(mocks.enqueueVideoImport).not.toHaveBeenCalled();
+  });
+
+  it('does not requeue its own new import when a duplicate request already queued it', async () => {
+    mocks.isVideoImportJobLive.mockResolvedValue(true);
+
+    await expect(importPublicApiVideoService(ORG_ID, ACTOR_ID, { url: DRIVE_LINK })).resolves.toMatchObject({
+      assetId: ASSET_ID
+    });
+    expect(mocks.createHlsAssetPlaceholder).toHaveBeenCalledOnce();
+    expect(mocks.patchVideoImportMarker).not.toHaveBeenCalled();
+    expect(mocks.enqueueVideoImport).not.toHaveBeenCalled();
+  });
+
+  it('queues a lost import under a new attempt id and drops the previous run, while holding the lock', async () => {
+    const pending = { id: ASSET_ID, title: 'First', status: 'processing', hlsStatus: 'none' };
+    mocks.touchPendingVideoImportBySource.mockResolvedValue(pending);
+
+    await importPublicApiVideoService(ORG_ID, ACTOR_ID, { url: DRIVE_LINK });
+
+    const [, , patch, client] = mocks.patchVideoImportMarker.mock.calls[0];
+    expect(patch).toEqual({ attemptId: expect.any(String), executionId: null });
+    expect(client).toBe('tx');
+    expect(mocks.enqueueVideoImport).toHaveBeenCalledWith(expect.objectContaining({ attemptId: patch.attemptId }));
+    expect(mocks.lockOrgVideoImports.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.isVideoImportJobLive.mock.invocationCallOrder[0]
+    );
+  });
+
+  it('gives up with 503 instead of holding the lock when the queue does not answer', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    mocks.enqueueVideoImport.mockReturnValue(new Promise(() => undefined));
+
+    try {
+      const request = importPublicApiVideoService(ORG_ID, ACTOR_ID, { url: DRIVE_LINK });
+      const outcome = expect(request).rejects.toMatchObject({ statusCode: 503 });
+      await vi.advanceTimersByTimeAsync(5_000);
+      await outcome;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('fails with 503 before reserving anything when the job queue is down', async () => {
+    mocks.waitForRedisReady.mockResolvedValue(false);
+
+    await expect(importPublicApiVideoService(ORG_ID, ACTOR_ID, { url: DRIVE_LINK })).rejects.toMatchObject({
+      statusCode: 503
+    });
+    expect(mocks.probeVideoImportSource).not.toHaveBeenCalled();
     expect(mocks.createHlsAssetPlaceholder).not.toHaveBeenCalled();
   });
 

@@ -1,5 +1,5 @@
 import type { TAsset } from '@cio/db/types';
-import { getAssetById, markAssetUploadComplete } from '@cio/db/queries/assets';
+import { getAssetById, markAssetUploadComplete, removeAssetMetadataKey } from '@cio/db/queries/assets';
 import { listLatestMediaJobsByAsset } from '@cio/db/queries';
 import { enqueueHlsEncode, isMediaJobAdmissionPending, isRedisConfigured } from '@cio/jobs';
 import { AppError, ErrorCodes } from '@cio/utils/errors';
@@ -39,7 +39,8 @@ export type TMediaJobAdmission = 'immediate' | 'queued';
  * Confirms a reserved video's bytes are in storage, records its key, and queues probing, thumbnails,
  * transcription and the HLS encode. A video completed earlier returns its key, and its processing is
  * queued again only when it never was. Stages that could not be queued are reported in `unacceptedStages`
- * and stay retryable through another completion call.
+ * and stay retryable through another completion call. Once every stage of an imported video is queued, its
+ * import marker is removed, which ends the import.
  * @throws AppError 404 when the asset is not in the organization, 400 when it is not an uploaded video,
  * 409 when no file was uploaded or it is still being imported, and 413 when the file is over the upload limit.
  */
@@ -65,6 +66,10 @@ export async function completeVideoUpload(
       { ...asset, storageKey: asset.storageKey },
       admission
     );
+
+    if (unacceptedStages.length === 0 && isImporting(asset.metadata)) {
+      await removeAssetMetadataKey(assetId, orgId, VIDEO_IMPORT_METADATA_KEY);
+    }
 
     return { assetId, storageKey: asset.storageKey, unacceptedStages };
   }

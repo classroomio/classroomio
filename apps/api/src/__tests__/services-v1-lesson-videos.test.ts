@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   getAssetById: vi.fn(),
   markAssetUploadComplete: vi.fn(),
+  removeAssetMetadataKey: vi.fn(),
   setAssetHlsStatus: vi.fn(),
   listLatestMediaJobsByAsset: vi.fn(),
   headVideoObject: vi.fn(),
@@ -22,6 +23,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@cio/db/queries/assets', () => ({
   getAssetById: mocks.getAssetById,
   markAssetUploadComplete: mocks.markAssetUploadComplete,
+  removeAssetMetadataKey: mocks.removeAssetMetadataKey,
   setAssetHlsStatus: mocks.setAssetHlsStatus,
   createAsset: mocks.createAsset,
   createHlsAssetPlaceholder: mocks.createHlsAssetPlaceholder,
@@ -418,6 +420,26 @@ describe('completePublicApiVideoUploadService', () => {
 
     expect(mocks.enqueueMediaPostProcessingForAsset).toHaveBeenCalledOnce();
     expect(mocks.enqueueHlsEncode).toHaveBeenCalledOnce();
+  });
+
+  it('ends an import once its processing is queued, so the stale sweep leaves the video alone', async () => {
+    mocks.getAssetById.mockResolvedValue({ ...completed, metadata: { import: { state: 'downloading' } } });
+    mocks.listLatestMediaJobsByAsset.mockResolvedValue([]);
+
+    await completePublicApiVideoUploadService(ORG_ID, ACTOR_ID, ASSET_ID);
+
+    expect(mocks.removeAssetMetadataKey).toHaveBeenCalledWith(ASSET_ID, ORG_ID, 'import');
+  });
+
+  it('keeps an import unfinished while a stage still could not be queued', async () => {
+    mocks.getAssetById.mockResolvedValue({ ...completed, metadata: { import: { state: 'downloading' } } });
+    mocks.listLatestMediaJobsByAsset.mockResolvedValue([]);
+    mocks.enqueueMediaPostProcessingForAsset.mockResolvedValue(false);
+
+    await expect(completePublicApiVideoUploadService(ORG_ID, ACTOR_ID, ASSET_ID)).rejects.toMatchObject({
+      code: 'MEDIA_PROCESSING_NOT_QUEUED'
+    });
+    expect(mocks.removeAssetMetadataKey).not.toHaveBeenCalled();
   });
 
   it('refuses an asset outside the organization', async () => {

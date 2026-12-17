@@ -195,7 +195,7 @@ export async function uploadVideoFromFile(z: ZObject, fileUrl: string, fileNameI
       const reason = readErrorReason(error);
 
       throw new z.errors.HaltedError(
-        `The video was uploaded as assetId ${assetId}, but its processing could not be started: ${reason} Do not upload it again; retry later or complete that upload in ClassroomIO.`
+        `The video was uploaded as assetId ${assetId}, but its processing could not be started: ${reason} Do not upload it again; to retry, call POST /public-api/v1/assets/${assetId}/complete.`
       );
     }
 

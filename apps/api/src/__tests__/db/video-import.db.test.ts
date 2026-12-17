@@ -12,7 +12,9 @@ import {
   listStaleVideoImports,
   lockOrgVideoImports,
   markAssetUploadComplete,
+  patchVideoImportMarker,
   reapStuckHlsEncodes,
+  recordVideoImportSource,
   removeAssetMetadataKey,
   setAssetHlsStatus
 } from '@cio/db/queries/assets';
@@ -150,6 +152,32 @@ describe.skipIf(!shouldRun)('video imports from a link (database)', () => {
     const listedIds = listed.filter((row) => row.organizationId === organizationId).map((row) => row.id);
 
     expect(listedIds).toEqual([stale.id]);
+  });
+
+  it('merges a claim into the import marker and never brings a finished import back', async () => {
+    const asset = await createImport();
+
+    const claimed = await patchVideoImportMarker(asset.id, organizationId, { executionId: 'run-1' });
+    expect(claimed?.metadata).toEqual({ import: { state: 'queued', executionId: 'run-1' }, keep: 'me' });
+    expect(await patchVideoImportMarker(asset.id, otherOrganizationId, { executionId: 'run-2' })).toBeNull();
+
+    await removeAssetMetadataKey(asset.id, organizationId, 'import');
+    expect(await patchVideoImportMarker(asset.id, organizationId, { executionId: 'run-2' })).toBeNull();
+    expect((await getAssetById(asset.id, organizationId))?.metadata).toEqual({ keep: 'me' });
+  });
+
+  it('records a downloaded file only for the run that holds the import', async () => {
+    const asset = await createImport();
+    const source = { storageKey: `${asset.id}/source.mp4`, byteSize: 12, mimeType: 'video/mp4' };
+    await patchVideoImportMarker(asset.id, organizationId, { executionId: 'run-2' });
+
+    expect(await recordVideoImportSource(asset.id, organizationId, 'run-1', source)).toBeNull();
+    expect((await recordVideoImportSource(asset.id, organizationId, 'run-2', source))?.storageKey).toBe(
+      source.storageKey
+    );
+
+    await patchVideoImportMarker(asset.id, organizationId, { executionId: null });
+    expect(await recordVideoImportSource(asset.id, organizationId, 'run-2', source)).toBeNull();
   });
 
   it('removes only the import marker from the metadata', async () => {

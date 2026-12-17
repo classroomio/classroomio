@@ -122,7 +122,7 @@ describe('supersedeStudentOrgInvites', () => {
     expect(result.addedCourseIdsByEmail.get('ada@test.dev')).toEqual(['c-new']);
   });
 
-  it('does not renew an expired invite when only removing access from it', async () => {
+  it('keeps the rest of an expired invite, still expired, when only removing access from it', async () => {
     const expired = invite(
       'expired-inv',
       'ada@test.dev',
@@ -141,6 +141,32 @@ describe('supersedeStudentOrgInvites', () => {
       removeCourseIds: ['c-old'],
       invitedByProfileId: 'admin-1',
       source: 'AUDIENCE_REVOKE_COURSE'
+    });
+
+    expect(result.revoked).toEqual([expired]);
+    expect(mocks.createOrganizationInvites).toHaveBeenCalledWith(
+      [
+        expect.objectContaining({
+          expiresAt: expired.expiresAt,
+          metadata: expect.objectContaining({ courseIds: ['c-keep'] })
+        })
+      ],
+      tx
+    );
+    expect(mocks.markOrganizationInvitesSuperseded).toHaveBeenCalledWith(tx, ['expired-inv'], 'new-inv-0');
+  });
+
+  it('revokes an expired invite without a replacement when nothing is left on it', async () => {
+    const expiresAt = new Date(Date.now() - 3600_000).toISOString();
+    const expired = invite('expired-inv', 'ada@test.dev', { courseIds: ['c-old'] }, { expiresAt });
+    mocks.getLatestOrganizationInviteRowsByEmails.mockResolvedValue([expired]);
+    mocks.revokeOpenStudentOrgInvitesForEmail.mockResolvedValue([expired]);
+
+    const result = await supersedeStudentOrgInvites(tx as never, {
+      orgId: 'org-1',
+      emails: ['ada@test.dev'],
+      removeCourseIds: ['c-old'],
+      invitedByProfileId: 'admin-1'
     });
 
     expect(result.revoked).toEqual([expired]);

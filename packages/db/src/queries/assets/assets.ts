@@ -1114,33 +1114,68 @@ export async function deletePendingVideoImport(
 }
 
 /**
- * Deletes a stale unfinished import whose download was recorded but whose processing was never
- * accepted, so the stale sweep can also clear those rows. Callers revalidate staleness and job
- * liveness under the organization's import lock before deleting.
+ * Merges `patch` into an import's marker and returns the updated row, or null when the asset is gone or no
+ * longer an import, so a late claim can't turn a finished video back into an unfinished one.
  */
-export async function deleteStaleVideoImport(
+export async function patchVideoImportMarker(
   assetId: string,
   orgId: string,
-  untouchedSince: string,
+  patch: Record<string, unknown>,
   dbClient: DbOrTxClient = db
 ): Promise<TAsset | null> {
   try {
-    const [deleted] = await dbClient
-      .delete(schema.asset)
+    const [updated] = await dbClient
+      .update(schema.asset)
+      .set({
+        metadata: sql`jsonb_set(${schema.asset.metadata}, '{import}', (${schema.asset.metadata} -> 'import') || ${JSON.stringify(patch)}::jsonb)`,
+        updatedAt: new Date().toISOString()
+      })
       .where(
         and(
           eq(schema.asset.id, assetId),
           eq(schema.asset.organizationId, orgId),
-          unfinishedVideoImportCondition(),
-          lt(schema.asset.updatedAt, untouchedSince)
+          sql`${schema.asset.metadata} ? 'import'`
         )
       )
       .returning();
 
-    return deleted || null;
+    return updated ?? null;
   } catch (error) {
-    console.error('deleteStaleVideoImport error:', error);
-    throw new Error(`Failed to delete stale video import: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    console.error('patchVideoImportMarker error:', error);
+    throw new Error(`Failed to update video import: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/**
+ * Records the file an import downloaded, only while `executionId` still holds the import. Returns null when
+ * another execution took over, the import already finished, or the asset is gone.
+ */
+export async function recordVideoImportSource(
+  assetId: string,
+  orgId: string,
+  executionId: string,
+  source: { storageKey: string; byteSize: number; mimeType: string },
+  dbClient: DbOrTxClient = db
+): Promise<TAsset | null> {
+  try {
+    const [updated] = await dbClient
+      .update(schema.asset)
+      .set({ ...source, updatedAt: new Date().toISOString() })
+      .where(
+        and(
+          eq(schema.asset.id, assetId),
+          eq(schema.asset.organizationId, orgId),
+          sql`${schema.asset.metadata} -> 'import' ->> 'executionId' = ${executionId}`
+        )
+      )
+      .returning();
+
+    return updated ?? null;
+  } catch (error) {
+    console.error('recordVideoImportSource error:', error);
+    throw new Error(
+      `Failed to record video import source: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
   }
 }
 

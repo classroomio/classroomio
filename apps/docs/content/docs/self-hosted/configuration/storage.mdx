@@ -141,8 +141,8 @@ does not apply; `UPLOAD_MAX_VIDEO_MB` does.
 | `MEDIA_IMPORT_WORKER_CONCURRENCY` | `2` | How many imports one jobs container downloads at once. |
 
 Each organization can have at most 5 imports queued or downloading at once. A single download may take up to
-2 hours. An import whose download fails, or whose job is lost before downloading, is removed from the media
-library. If the download succeeds but processing cannot be queued after retries, the imported video stays in
-the library: recover it by calling `POST /public-api/v1/assets/{assetId}/complete` again, or the stale-import
-sweep removes it after 3 hours untouched. A download cut off by a restart of the jobs container starts again
+2 hours. An import whose download fails is removed from the media library. One whose job is lost before its
+download finishes is removed after 3 hours untouched. If the download succeeds but processing cannot be queued after retries, the imported video stays in
+the library: call `POST /public-api/v1/assets/{assetId}/complete` to queue it again, or the stale-import sweep
+does so if it is still `processing` after 3 hours untouched. A download cut off by a restart of the jobs container starts again
 by itself within a few minutes.

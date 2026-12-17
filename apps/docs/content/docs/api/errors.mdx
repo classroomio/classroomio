@@ -206,7 +206,7 @@ A link that doesn't declare its size is accepted with `202`; the limit is enforc
 
 Status `503`, with `code` `MEDIA_PROCESSING_NOT_QUEUED`, from `POST /assets/{assetId}/complete` when the upload was recorded but its media processing (thumbnails and transcription) or adaptive-bitrate encoding could not be queued. The error message names the stage that was not accepted.
 
-**Fix:** Call `POST /assets/{assetId}/complete` again with the same `assetId`. The upload stays recorded, so do not upload the file again.
+**Fix:** Call `POST /assets/{assetId}/complete` again with the same `assetId`. The upload stays recorded, so do not upload the file again. A video imported from a link is also kept. If it is still `processing` after about 3 hours, ClassroomIO queues its processing again by itself.
 
 ### Too many video imports
 

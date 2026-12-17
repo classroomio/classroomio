@@ -98,7 +98,7 @@ Every event uses the envelope shown above. This section lists the `data` object 
 
 #### `organization.invite.created`
 
-A team or student invite is created. It doesn't confirm that an email was sent. Student invites come from Audience import, `POST /public-api/v1/audience`, cohort invites and `POST /public-api/v1/cohorts/{id}/members`, course email invites (the dashboard, `POST /public-api/v1/courses/{id}/invites` and `/enrollments`, MCP and Zapier), `POST /public-api/v1/courses/{courseId}/enrollments` with `activate: true`, and assigning courses to pending members, with `roleId` 3. Removing a course or cohort from a student invite issues a replacement invite and fires this event, and so does **Resend invite** on a course or cohort **People** page. Renewing a student's invite replaces the old one without an `organization.invite.revoked` event.
+A team or student invite is created. It doesn't confirm that an email was sent. Student invites come from Audience import, `POST /public-api/v1/audience`, cohort invites and `POST /public-api/v1/cohorts/{id}/members`, course email invites (the dashboard, `POST /public-api/v1/courses/{id}/invites` and `/enrollments`, MCP and Zapier), `POST /public-api/v1/courses/{courseId}/enrollments` with `activate: true`, and assigning courses to pending members, with `roleId` 3. Removing a course or cohort from a student invite issues a replacement invite when other access is left on it and fires this event (the replacement of an expired invite stays expired), and so does **Resend invite** on a course or cohort **People** page. Renewing a student's invite replaces the old one without an `organization.invite.revoked` event.
 
 ```json
 {

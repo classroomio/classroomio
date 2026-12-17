@@ -407,13 +407,13 @@ const worker = new Worker(
     }
 
     if (job.name === JOB_NAMES.maintenance.videoImportReap) {
-      const removed = await reapStaleVideoImports();
+      const { removed, resumed } = await reapStaleVideoImports();
 
-      if (removed.length > 0) {
-        log.warn('video-import-reap-done', { removed: removed.length, ids: removed });
+      if (removed.length > 0 || resumed.length > 0) {
+        log.warn('video-import-reap-done', { removed, resumed });
       }
 
-      return { removed: removed.length };
+      return { removed: removed.length, resumed: resumed.length };
     }
 
     throw new Error(`Unknown maintenance job: ${job.name}`);

@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   listLatestMediaJobsByAsset: vi.fn(async (): Promise<Array<Record<string, unknown>>> => []),
   lockAssetMediaJobs: vi.fn(),
   transaction: vi.fn(),
+  updateMediaJob: vi.fn(),
   isRedisConfigured: vi.fn(() => false)
 }));
 
@@ -15,7 +16,8 @@ vi.mock('@cio/db/queries', () => ({
   createMediaJob: mocks.createMediaJob,
   hasActiveMediaJobForAsset: mocks.hasActiveMediaJobForAsset,
   listLatestMediaJobsByAsset: mocks.listLatestMediaJobsByAsset,
-  lockAssetMediaJobs: mocks.lockAssetMediaJobs
+  lockAssetMediaJobs: mocks.lockAssetMediaJobs,
+  updateMediaJob: mocks.updateMediaJob
 }));
 
 vi.mock('@cio/db/drizzle', () => ({ db: { transaction: mocks.transaction } }));
@@ -63,7 +65,7 @@ describe('media job admission', () => {
     expect(mocks.createMediaJob).not.toHaveBeenCalled();
   });
 
-  it('resumes a stale queued pipeline row whose flow was never submitted', async () => {
+  it('lets only one caller resume a stale queued pipeline row whose flow was never submitted', async () => {
     mocks.hasActiveMediaJobForAsset.mockResolvedValue(true);
     const staleJob = {
       id: 'job-stale',
@@ -73,11 +75,19 @@ describe('media job admission', () => {
       updatedAt: new Date(Date.now() - 120_000).toISOString()
     };
     mocks.listLatestMediaJobsByAsset.mockResolvedValue([staleJob]);
+    mocks.updateMediaJob.mockImplementation(async () => {
+      const claimed = { ...staleJob, updatedAt: new Date().toISOString() };
+      mocks.listLatestMediaJobsByAsset.mockResolvedValue([claimed]);
+
+      return claimed;
+    });
 
     const result = await startMediaJob(input);
 
     expect(result.id).toBe('job-stale');
+    expect(mocks.updateMediaJob).toHaveBeenCalledWith('job-stale', {}, { id: 'tx' });
     expect(mocks.createMediaJob).not.toHaveBeenCalled();
+    await expect(startMediaJob(input)).rejects.toMatchObject({ code: ErrorCodes.CONFLICT, statusCode: 409 });
   });
 
   it('marks the rows it creates with their kind', async () => {
