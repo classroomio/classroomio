@@ -2171,7 +2171,9 @@
               "close_instructions": "Fermer les instructions",
               "show_more": "Afficher plus",
               "show_less": "Afficher moins",
-              "time_tracking_notice": "Nous enregistrons le temps que vous consacrez à chaque question afin que votre professeur puisse améliorer cet exercice. Cela n’affecte jamais votre note."
+              "time_tracking_notice": "Nous enregistrons le temps que vous consacrez à chaque question afin que votre professeur puisse améliorer cet exercice. Cela n’affecte jamais votre note.",
+              "foreign_draft_warning": "Cet exercice est aussi ouvert dans un autre onglet, donc cet onglet n'enregistre pas votre progression. Rechargez pour continuer depuis l'autre onglet, ou prenez en charge l'enregistrement ici.",
+              "take_over_draft": "Prendre en charge"
             },
             "edit_mode": {
               "delete_modal": "Supprimer l'exercice",

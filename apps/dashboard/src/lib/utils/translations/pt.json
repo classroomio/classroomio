@@ -2171,7 +2171,9 @@
               "close_instructions": "Fechar instruções",
               "show_more": "Mostrar mais",
               "show_less": "Mostrar menos",
-              "time_tracking_notice": "Registramos quanto tempo você gasta em cada questão para que seu professor possa melhorar este exercício. Isso nunca afeta sua nota."
+              "time_tracking_notice": "Registramos quanto tempo você gasta em cada questão para que seu professor possa melhorar este exercício. Isso nunca afeta sua nota.",
+              "foreign_draft_warning": "Este exercício também está aberto em outra guia, por isso esta guia não está salvando o seu progresso. Recarregue para continuar na outra guia ou assuma o salvamento aqui.",
+              "take_over_draft": "Assumir"
             },
             "edit_mode": {
               "delete_modal": "Excluir exercício",

@@ -2171,7 +2171,9 @@
               "close_instructions": "Cerrar instrucciones",
               "show_more": "Mostrar más",
               "show_less": "Mostrar menos",
-              "time_tracking_notice": "Registramos cuánto tiempo dedicas a cada pregunta para que tu profesor pueda mejorar este ejercicio. Nunca afecta tu calificación."
+              "time_tracking_notice": "Registramos cuánto tiempo dedicas a cada pregunta para que tu profesor pueda mejorar este ejercicio. Nunca afecta tu calificación.",
+              "foreign_draft_warning": "Este ejercicio también está abierto en otra pestaña, por lo que esta pestaña no está guardando tu progreso. Recarga para continuar desde la otra pestaña o toma el control del guardado aquí.",
+              "take_over_draft": "Tomar el control"
             },
             "edit_mode": {
               "delete_modal": "Eliminar ejercicio",

@@ -2171,7 +2171,9 @@
               "close_instructions": "Anweisungen schließen",
               "show_more": "Mehr anzeigen",
               "show_less": "Weniger anzeigen",
-              "time_tracking_notice": "Wir erfassen, wie viel Zeit Sie für jede Frage aufwenden, damit Ihr Lehrer diese Übung verbessern kann. Es hat nie Einfluss auf Ihre Note."
+              "time_tracking_notice": "Wir erfassen, wie viel Zeit Sie für jede Frage aufwenden, damit Ihr Lehrer diese Übung verbessern kann. Es hat nie Einfluss auf Ihre Note.",
+              "foreign_draft_warning": "Diese Übung ist auch in einem anderen Tab geöffnet, daher speichert dieser Tab deinen Fortschritt nicht. Lade die Seite neu, um im anderen Tab fortzufahren, oder übernimm das Speichern hier.",
+              "take_over_draft": "Übernehmen"
             },
             "edit_mode": {
               "delete_modal": "Übung löschen",

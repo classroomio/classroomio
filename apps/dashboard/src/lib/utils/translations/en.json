@@ -4291,7 +4291,9 @@
               "back": "Back",
               "begin_section": "Start section",
               "complete_section": "Complete section",
-              "time_tracking_notice": "We record how long you spend on each question so your teacher can improve this exercise. It never affects your grade."
+              "time_tracking_notice": "We record how long you spend on each question so your teacher can improve this exercise. It never affects your grade.",
+              "foreign_draft_warning": "This exercise is also open in another tab, so this tab is not saving your progress. Reload to continue from the other tab, or take over saving here.",
+              "take_over_draft": "Take over"
             },
             "analytics": {
               "summary": {

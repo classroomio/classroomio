@@ -4125,7 +4125,9 @@
               "back": "Indietro",
               "begin_section": "Sezione iniziale",
               "complete_section": "Sezione completa",
-              "time_tracking_notice": "Registriamo il tempo che dedichi a ciascuna domanda in modo che il tuo insegnante possa migliorare questo esercizio. Non influisce mai sul tuo voto."
+              "time_tracking_notice": "Registriamo il tempo che dedichi a ciascuna domanda in modo che il tuo insegnante possa migliorare questo esercizio. Non influisce mai sul tuo voto.",
+              "foreign_draft_warning": "Questo esercizio è aperto anche in un'altra scheda, quindi questa scheda non sta salvando i tuoi progressi. Ricarica per continuare dall'altra scheda, oppure prendi il controllo del salvataggio qui.",
+              "take_over_draft": "Prendi il controllo"
             },
             "analytics": {
               "summary": {
