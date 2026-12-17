@@ -82,7 +82,7 @@ A downloadable document file. `link` is a signed download URL that stops working
 
 ## Image
 
-A single image. `fit` is `cover` (the default when omitted; the image is cropped to fill a 16:9 frame), `contain` (the whole image is shown inside that 16:9 frame) or `natural` (the whole image at its own shape, no wider than the lesson column or the file's own width). Any other value is rejected. An image served from ClassroomIO's own media storage, such as one from the image upload endpoint, is also added to the media library as an image; an external URL such as an Unsplash link is not. Removing the image from the library does not delete the stored file.
+A single image. `fit` is `cover` (the default when omitted; the image is cropped to fill a 16:9 frame), `contain` (the whole image is shown inside that 16:9 frame) or `natural` (the whole image at its own shape, no wider than the lesson column or the file's own width). Any other value is rejected. An image served from ClassroomIO's own media storage, such as one from the image upload endpoint, is also added to the media library as an image; an external URL such as an Unsplash link is not. Removing the image from the library does not delete the stored file. List the images already in the library with `GET /public-api/v1/assets?kind=image`.
 
 ```json
 {
@@ -212,7 +212,7 @@ An ordered list of steps, each a heading, a body and an optional image.
 
 ## HTML
 
-A self-contained HTML page embedded in the lesson, such as an interactive quiz. Each page is saved to the media library as an HTML file, so a block can reuse a page by its `assetId`. `url` is a signed link to the page source. External scripts and background requests are blocked, except to ClassroomIO (`*.classroomio.com`) addresses, so a course widget's embed code works. With `immediateInteraction` set to `true`, students can use the page right away instead of selecting **Interact** first; it is off when unset, and an update that leaves it out keeps the current value.
+A self-contained HTML page embedded in the lesson, such as an interactive quiz. Each page is saved to the media library as an HTML file, so a block can reuse a page by its `assetId`. Find one with `GET /public-api/v1/assets?kind=html`, and rename it on its own with `PATCH /public-api/v1/assets/{assetId}`. `url` is a signed link to the page source. External scripts and background requests are blocked, except to ClassroomIO (`*.classroomio.com`) addresses, so a course widget's embed code works. With `immediateInteraction` set to `true`, students can use the page right away instead of selecting **Interact** first; it is off when unset, and an update that leaves it out keeps the current value.
 
 ```json
 {

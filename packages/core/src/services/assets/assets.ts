@@ -875,8 +875,7 @@ export async function deleteAssetService(orgId: string, assetId: string) {
 
     const cleanupPayload = await buildAssetStorageCleanupPayload(asset);
 
-    const deleted = await deleteAsset(assetId, orgId);
-    assertAssetExists(deleted);
+    const deleted = assertAssetExists(await deleteAsset(assetId, orgId));
 
     // Storage cleanup is a best-effort background sweep: a failed enqueue must
     // not fail the delete the user just confirmed. Orphaned objects can be
