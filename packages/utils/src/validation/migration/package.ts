@@ -8,7 +8,8 @@ import { isAllowedHref } from '../shared/safe-href';
 /**
  * The migration package: what every source (posted JSON, uploaded package file, Moodle and Common Cartridge
  * converters) becomes before a run. Objects are strict, so a field the package does not define is an error,
- * not silently dropped. Lessons carry no session date or call link by design.
+ * not silently dropped. Lessons carry no session date or call link by design. `released: false` holds a lesson or
+ * exercise back from students whenever a run creates it; runs never change the release of an existing item.
  */
 
 export const MIGRATION_PACKAGE_FORMAT_VERSION = 1;
@@ -83,6 +84,7 @@ function buildPackageSchema(allowArchivePaths: boolean) {
     sectionSourceId: ZSourceId.optional(),
     title: z.string().min(1),
     order: ZOrder,
+    released: z.boolean().optional(),
     blocks: z.array(ZBlock)
   });
 
@@ -99,6 +101,7 @@ function buildPackageSchema(allowArchivePaths: boolean) {
     title: z.string().min(1),
     description: z.string().optional(),
     order: ZOrder,
+    released: z.boolean().optional(),
     questions: z.array(ZQuestion)
   });
 

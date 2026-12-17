@@ -667,7 +667,7 @@ describe('migration uploads (database)', () => {
     expect((await listMigrationRunUploads(orgId, first)).map((file) => file.id)).toEqual([uploadId]);
   });
 
-  it('imports a Canvas Common Cartridge export, and a re-upload creates nothing new', async () => {
+  it('imports a Canvas Common Cartridge export held back as Canvas had it unpublished, and a re-upload changes nothing', async () => {
     const exports = [['canvas-cc13-course.imscc', 'canvas']] as const;
     for (const [fileName, system] of exports) {
       const bytes = await readFile(join(__dirname, '..', 'fixtures', 'migration', fileName));
@@ -716,17 +716,43 @@ describe('migration uploads (database)', () => {
 
       const first = await importOnce();
       expect(first.plan.courses[0]).toMatchObject({ action: 'create', failedItems: [] });
+      expect(first.plan.courses[0].warnings).toEqual([
+        '6 lesson(s) and exercise(s) were not published in the source, so they are imported held back from students; release them in the course'
+      ]);
       expect(first.plan.skipped.length).toBeGreaterThan(0);
       expect(first.report.courses[0].failedItems).toEqual([]);
       const courseId = first.report.courses[0].courseId as string;
       const content = await contentOf(courseId);
       expect(content.lessons).toBeGreaterThan(0);
       expect(content.exercises).toBe(1);
+      const released = async () => ({
+        lessons: (
+          await db
+            .select({ id: schema.lesson.id, isUnlocked: schema.lesson.isUnlocked })
+            .from(schema.lesson)
+            .where(eq(schema.lesson.courseId, courseId))
+        ).map((lesson) => lesson.isUnlocked),
+        exercises: (
+          await db
+            .select({ isUnlocked: schema.exercise.isUnlocked })
+            .from(schema.exercise)
+            .where(eq(schema.exercise.courseId, courseId))
+        ).map((exercise) => exercise.isUnlocked)
+      });
+      const held = await released();
+      expect([...new Set([...held.lessons, ...held.exercises])]).toEqual([false]);
+      const [releasedByAdmin] = await db
+        .update(schema.lesson)
+        .set({ isUnlocked: true })
+        .where(eq(schema.lesson.courseId, courseId))
+        .returning({ id: schema.lesson.id });
 
       const second = await importOnce();
       expect(second.plan.courses[0]).toMatchObject({ action: 'unchanged', counts: { created: 0, updated: 0 } });
       expect(second.report.courses[0].courseId).toBe(courseId);
       expect(await contentOf(courseId)).toEqual(content);
+      expect(releasedByAdmin).toBeDefined();
+      expect([...new Set((await released()).lessons)]).toEqual([true]);
     }
   });
 

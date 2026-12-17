@@ -17,6 +17,7 @@ import type { TMigrationConvertedPackage } from '@cio/utils/validation/migration
 import { createLessonBlock, updateLessonBlock, updateLessonBlockLocale } from '../block/block';
 import { toDocumentBlockData } from '../block/document-block';
 import { getCourseById, getCourseByIdForUpdate } from '@cio/db/queries/course';
+import { updateExercise } from '@cio/db/queries/exercise';
 import { createCourse, updateCourse } from '../course/course';
 import { getAppendOrder } from '../course/root-order';
 import { createCourseSection, updateCourseSectionService } from '../course/section';
@@ -87,9 +88,9 @@ export const migrationHash = {
   course: ({ sections: _s, lessons: _l, exercises: _e, slug: _slug, ...fields }: TPackageCourse) =>
     hashMigrationContent(fields),
   section: (section: TPackageCourse['sections'][number]) => hashMigrationContent(section),
-  lesson: ({ blocks: _blocks, ...fields }: TPackageLesson) => hashMigrationContent(fields),
+  lesson: ({ blocks: _blocks, released: _released, ...fields }: TPackageLesson) => hashMigrationContent(fields),
   block: (block: TPackageBlock) => hashMigrationContent(block),
-  exercise: (exercise: TPackageExercise) => hashMigrationContent(exercise)
+  exercise: ({ released: _released, ...fields }: TPackageExercise) => hashMigrationContent(fields)
 };
 
 /** A block is matched by its sourceId; one without falls back to its position in the lesson. */
@@ -449,7 +450,13 @@ async function writeLessons(
         : await getAppendOrder(courseId, { kind: 'item', sectionId }, context.join.tx);
       const created = await createLesson(
         courseId,
-        { title: lesson.title, courseId, order, ...(sectionId ? { sectionId } : {}) },
+        {
+          title: lesson.title,
+          courseId,
+          order,
+          ...(sectionId ? { sectionId } : {}),
+          ...(lesson.released === false ? { isUnlocked: false } : {})
+        },
         { createdVia: 'import', actorProfileId: context.actorProfileId, source: 'api', join: context.join }
       );
       lessonId = created.id;
@@ -582,6 +589,7 @@ async function writeExercises(
         ? parsed.data.order
         : await getAppendOrder(courseId, { kind: 'item', ...placement }, tx);
       saved = await createExercise({ ...parsed.data, order }, 'import', context.join);
+      if (exercise.released === false) await updateExercise(saved.id, { isUnlocked: false }, tx);
       ids.set(exercise.sourceId, saved.id);
       context.counts.created += 1;
     }
@@ -712,7 +720,8 @@ async function warnAboutOrder(
 /**
  * Writes one course of a package inside the caller's transaction, with its source-map rows. A mapped item whose
  * content hash is unchanged is left alone; nothing is ever deleted or moved. New items keep the source order when
- * their parent was created in this run, and otherwise go after everything already in their parent. The course stays
+ * their parent was created in this run, and otherwise go after everything already in their parent. Items with
+ * `released: false` are created held back; a run never changes an existing item's release. The course stays
  * unpublished.
  */
 export async function writeMigrationCourse(input: {

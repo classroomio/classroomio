@@ -15,7 +15,14 @@ const CANVAS_TYPES: Record<string, string> = {
   true_false_question: 'true_false',
   multiple_answers_question: 'multiple_response',
   short_answer_question: 'fib',
-  essay_question: 'essay'
+  essay_question: 'essay',
+  numerical_question: 'numerical',
+  fill_in_multiple_blanks_question: 'multiple_blanks',
+  multiple_dropdowns_question: 'dropdowns',
+  file_upload_question: 'file_upload',
+  matching_question: 'matching',
+  calculated_question: 'calculated',
+  text_only_question: 'text_only'
 };
 
 function profileOf(fields: Map<string, string>, item: TXmlNode) {
@@ -76,6 +83,26 @@ function correctValues(item: TXmlNode) {
       return (action === 'set' || action === 'add') && Number(text(setvar)) > 0;
     });
     if (scored) for (const value of positiveValues(child(condition, 'conditionvar'))) correct.add(value);
+  }
+
+  return correct;
+}
+
+/** Correct values per response: Canvas questions with several blanks score each blank on its own response. */
+function correctByResponse(item: TXmlNode) {
+  const correct = new Map<string, string[]>();
+  for (const condition of descendants(child(item, 'resprocessing'), 'respcondition')) {
+    const scored = children(condition, 'setvar').some((setvar) => {
+      const action = attr(setvar, 'action').toLowerCase() || 'set';
+      return (action === 'set' || action === 'add') && Number(text(setvar)) > 0;
+    });
+    if (!scored) continue;
+    for (const equal of descendants(child(condition, 'conditionvar'), 'varequal')) {
+      const respident = attr(equal, 'respident');
+      const values = correct.get(respident) ?? [];
+      if (!values.includes(text(equal).trim())) values.push(text(equal).trim());
+      correct.set(respident, values);
+    }
   }
 
   return correct;
@@ -158,9 +185,110 @@ function fillBlankQuestion(item: TXmlNode, title: string, points: number): TBuil
   };
 }
 
+function numericQuestion(item: TXmlNode, title: string, points: number): TBuilt {
+  const answers: Array<{ correctValue: number; tolerance: number }> = [];
+  for (const condition of descendants(child(item, 'resprocessing'), 'respcondition')) {
+    const scored = children(condition, 'setvar').some((setvar) => Number(text(setvar)) > 0);
+    if (!scored) continue;
+    const values = child(condition, 'conditionvar');
+    const low = Number(text(descendants(values, 'vargte')[0]));
+    const high = Number(text(descendants(values, 'varlte')[0]));
+    const exact = descendants(values, 'varequal').map((node) => Number(text(node)));
+    if (Number.isFinite(low) && Number.isFinite(high) && descendants(values, 'vargte').length === 1) {
+      answers.push({ correctValue: (low + high) / 2, tolerance: (high - low) / 2 });
+    } else if (exact.length === 1 && Number.isFinite(exact[0])) {
+      answers.push({ correctValue: exact[0]!, tolerance: 0 });
+    } else {
+      return { reason: 'Its answer could not be read as one number or range' };
+    }
+  }
+  if (answers.length === 0) return { reason: 'It has no accepted answer' };
+  if (answers.length > 1) return { reason: 'It accepts several separate answers, which numeric questions cannot hold' };
+  const round = (value: number) => Number(value.toPrecision(12));
+
+  return {
+    question: {
+      question: title,
+      questionTypeId: QUESTION_TYPE.NUMERIC,
+      points,
+      settings: { correctValue: round(answers[0]!.correctValue), tolerance: round(answers[0]!.tolerance) }
+    }
+  };
+}
+
+/** The blanks of a Canvas question in the order its text names them, with each blank's choices and correct values. */
+function blanksOf(item: TXmlNode, title: string) {
+  const correct = correctByResponse(item);
+  const lids = new Map(
+    descendants(child(item, 'presentation'), 'response_lid').map((lid) => [attr(lid, 'ident'), lid] as const)
+  );
+  const names = [...title.matchAll(/\[([^\]\s]+)\]/g)]
+    .map((match) => match[1]!)
+    .filter((name) => lids.has(`response_${name}`));
+  const blanks = [...new Set(names)].map((name) => {
+    const lid = lids.get(`response_${name}`)!;
+    const labels = descendants(lid, 'response_label').map((label) => ({
+      ident: attr(label, 'ident'),
+      text: plainText(materialHtml(label))
+    }));
+    const answers = (correct.get(`response_${name}`) ?? [])
+      .map((ident) => labels.find((label) => label.ident === ident)?.text ?? '')
+      .filter(Boolean);
+    return { name, labels: labels.map((label) => label.text).filter(Boolean), answers };
+  });
+  const template = blanks.reduce((value, blank) => value.split(`[${blank.name}]`).join('___'), title);
+
+  return { blanks, template };
+}
+
+function multipleBlanksQuestion(item: TXmlNode, title: string, points: number): TBuilt {
+  const { blanks, template } = blanksOf(item, title);
+  if (blanks.length === 0) return { reason: 'Its blanks could not be found in the question' };
+  if (blanks.some((blank) => blank.answers.length === 0)) return { reason: 'A blank has no accepted answer' };
+  if (blanks.length > 1 && blanks.some((blank) => blank.answers.length > 1)) {
+    return { reason: 'A blank accepts several answers, which questions with several blanks cannot check' };
+  }
+  const answers = blanks.flatMap((blank) => blank.answers);
+  if (answers.some((answer) => answer.includes(','))) {
+    return { reason: 'An accepted answer contains a comma, which fill-in-the-blank answers cannot hold' };
+  }
+
+  return {
+    question: {
+      question: template,
+      questionTypeId: QUESTION_TYPE.FILL_BLANK,
+      points,
+      settings: { acceptedAnswers: answers.join(', ') }
+    }
+  };
+}
+
+/** Dropdowns become a word bank: students pick each blank's answer from all the choices. */
+function dropdownsQuestion(item: TXmlNode, title: string, points: number): TBuilt {
+  const { blanks, template } = blanksOf(item, title);
+  if (blanks.length === 0) return { reason: 'Its blanks could not be found in the question' };
+  if (blanks.some((blank) => blank.answers.length !== 1))
+    return { reason: 'A dropdown needs exactly one correct choice' };
+  const correctAnswers = blanks.map((blank) => blank.answers[0]!);
+  const distractors = [...new Set(blanks.flatMap((blank) => blank.labels))].filter(
+    (label) => !correctAnswers.includes(label)
+  );
+
+  return {
+    question: {
+      question: template,
+      questionTypeId: QUESTION_TYPE.WORD_BANK,
+      points,
+      settings: { template, correctAnswers, distractors }
+    }
+  };
+}
+
 const UNSUPPORTED: Record<string, string> = {
   pattern_match: 'Pattern-match questions are not supported',
   matching: 'Matching questions are not supported',
+  calculated: 'Formula questions are not supported',
+  text_only: 'Text-only items have no question to answer',
   unknown: 'The question type could not be recognised'
 };
 
@@ -176,6 +304,14 @@ function buildQuestion(profile: string, item: TXmlNode, title: string, points: n
       return fillBlankQuestion(item, title, points);
     case 'essay':
       return { question: { question: title, questionTypeId: QUESTION_TYPE.TEXTAREA, points } };
+    case 'file_upload':
+      return { question: { question: title, questionTypeId: QUESTION_TYPE.FILE_UPLOAD, points } };
+    case 'numerical':
+      return numericQuestion(item, title, points);
+    case 'multiple_blanks':
+      return multipleBlanksQuestion(item, title, points);
+    case 'dropdowns':
+      return dropdownsQuestion(item, title, points);
     default:
       return { reason: UNSUPPORTED[profile] ?? `Questions of type "${profile}" are not supported` };
   }
@@ -209,11 +345,34 @@ function itemsOf(node: TXmlNode, notes: TQtiNote[], exerciseSourceId: string): T
   return items;
 }
 
+/** Where each `ident` value first appears in the file, found in one linear pass (the file is untrusted). */
+function identPositions(source: string | undefined) {
+  const positions = new Map<string, number>();
+  if (!source) return positions;
+  for (let at = source.indexOf('ident'); at !== -1; at = source.indexOf('ident', at + 5)) {
+    if (!/\s/.test(source[at - 1] ?? '')) continue;
+    let cursor = at + 5;
+    while (/\s/.test(source[cursor] ?? '')) cursor += 1;
+    if (source[cursor] !== '=') continue;
+    cursor += 1;
+    while (/\s/.test(source[cursor] ?? '')) cursor += 1;
+    const quote = source[cursor];
+    if (quote !== '"' && quote !== "'") continue;
+    const close = source.indexOf(quote, cursor + 1);
+    if (close === -1 || close - cursor > 256) continue;
+    const value = source.slice(cursor + 1, close);
+    if (!positions.has(value)) positions.set(value, at);
+  }
+
+  return positions;
+}
+
 /**
- * Turns a QTI 1.2 assessment (the Common Cartridge profile, and the Canvas types that map onto it) into exercise
- * questions. Questions we cannot hold are left out with a note saying why; question ids come from the item idents.
+ * Turns a QTI 1.2 assessment (the Common Cartridge profile, or Canvas classic QTI with numeric, multiple-blank,
+ * dropdown and file-upload questions) into exercise questions. Questions we cannot hold are left out with a note
+ * saying why. With `source`, questions keep their order in the file; question ids come from the item idents.
  */
-export function convertQtiAssessment(root: TXmlNode, exerciseSourceId: string) {
+export function convertQtiAssessment(root: TXmlNode, exerciseSourceId: string, source?: string) {
   const assessment = descendants(root, 'assessment')[0];
   const notes: TQtiNote[] = [];
   const questions: TQuestion[] = [];
@@ -225,7 +384,10 @@ export function convertQtiAssessment(root: TXmlNode, exerciseSourceId: string) {
   }
 
   const usedIds = new Set<string>();
-  for (const item of itemsOf(assessment, notes, exerciseSourceId)) {
+  const positions = identPositions(source);
+  const position = (item: TXmlNode) => positions.get(attr(item, 'ident')) ?? Number.MAX_SAFE_INTEGER;
+  const items = itemsOf(assessment, notes, exerciseSourceId).sort((a, b) => position(a) - position(b));
+  for (const item of items) {
     const ident = attr(item, 'ident') || shortHash(JSON.stringify(item));
     let sourceId = `${exerciseSourceId}/${ident}`.slice(0, 255);
     for (let count = 2; usedIds.has(sourceId); count += 1) sourceId = `${exerciseSourceId}/${ident}~${count}`;

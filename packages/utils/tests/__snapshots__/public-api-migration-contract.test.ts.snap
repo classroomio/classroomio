@@ -210,6 +210,9 @@ exports[`public API migration contract > ZPublicApiCreateMigration keeps its pub
                       },
                       "type": "array",
                     },
+                    "released": {
+                      "type": "boolean",
+                    },
                     "sectionSourceId": {
                       "maxLength": 255,
                       "minLength": 1,
@@ -498,6 +501,9 @@ exports[`public API migration contract > ZPublicApiCreateMigration keeps its pub
                       "maximum": 100000,
                       "minimum": 1,
                       "type": "integer",
+                    },
+                    "released": {
+                      "type": "boolean",
                     },
                     "sectionSourceId": {
                       "maxLength": 255,

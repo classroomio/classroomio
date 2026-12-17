@@ -125,9 +125,11 @@ async function planCourse(context: TPlanContext, course: TPackageCourse): Promis
     courseId
   );
   let positional = 0;
+  let held = 0;
   for (const lesson of course.lessons) {
     const lessonMap = lessons.get(lesson.sourceId);
     tallyItem(tally, lessonMap, migrationHash.lesson(lesson));
+    if (!lessonMap && lesson.released === false) held += 1;
 
     const keys = lesson.blocks.map((block, index) => migrationBlockKey(lesson, block, index));
     const blockRows = lessonMap
@@ -179,6 +181,7 @@ async function planCourse(context: TPlanContext, course: TPackageCourse): Promis
       tally.failedItems.push({ kind: 'exercise', sourceId: exercise.sourceId, title: exercise.title, reason: problem });
       continue;
     }
+    if (!mapped && exercise.released === false) held += 1;
     if (mapped && courseId) {
       courseIsLive ??= Boolean((await getCourseById(courseId))[0]?.isPublished);
       if (courseIsLive) {
@@ -193,6 +196,11 @@ async function planCourse(context: TPlanContext, course: TPackageCourse): Promis
       continue;
     }
     tallyItem(tally, mapped, hash);
+  }
+  if (held > 0) {
+    tally.warnings.push(
+      `${held} lesson(s) and exercise(s) were not published in the source, so they are imported held back from students; release them in the course`
+    );
   }
 
   return { sourceId: course.sourceId, title: course.title, action, ...tally };

@@ -13,11 +13,19 @@ import {
   isPagePath,
   readExportText,
   readExportXml,
+  readExportXmlWithSource,
   resolveExportRef,
   text,
   type TExportFiles,
   type TXmlNode
 } from '../shared';
+import {
+  canvasPageTitle,
+  isUnpublishedCanvasPage,
+  readCanvasExtras,
+  readCanvasQuiz,
+  type TCanvasExtras
+} from './canvas';
 import { convertQtiAssessment } from './qti';
 
 type TPackage = TMigrationConvertedPackage;
@@ -34,7 +42,11 @@ type TContext = {
   skipped: TSkipped[];
   roots: Record<string, string>;
   used: Set<string>;
+  canvas: TCanvasExtras | null;
 };
+
+/** Content Canvas keeps outside modules (wiki pages and quizzes) is placed in this section, after the modules. */
+const CANVAS_OUTSIDE_MODULES = { sourceId: 'canvas-not-in-module', title: 'Not in a module' };
 
 /** Canvas writes these instead of a relative path: links to files, and links to other course content. */
 const CANVAS_FILE_ROOTS = ['$IMS-CC-FILEBASE$', '$IMS_CC_FILEBASE$'];
@@ -75,7 +87,8 @@ const SKIP_REASONS = {
   text_header: 'Text headers inside modules are not imported',
   folder: 'Folders inside a module are flattened; their items are imported into the module',
   audio: 'Audio files are not imported',
-  file: 'Files of this type cannot be added to a lesson'
+  file: 'Files of this type cannot be added to a lesson',
+  quiz: 'Quizzes that are not in the course outline are not imported'
 } as const;
 
 function itemsOf(node: TXmlNode): TItem[] {
@@ -140,12 +153,11 @@ function weblinkBlock(url: string, title: string, sourceId: string): TPackageBlo
   return { type: 'note', html: linkNote(url, title || url), sourceId };
 }
 
-async function pageBlocks(context: TContext, path: string, prefix: string, title: string) {
-  const html = await readExportText(context.files, path);
-  const { blocks, notes } = convertPageHtml({
+function convertHtml(context: TContext, html: string, baseDir: string, prefix: string) {
+  return convertPageHtml({
     html,
     prefix,
-    resolve: (ref) => resolveExportRef(context.files.paths, posix.dirname(path), ref, context.roots),
+    resolve: (ref) => resolveExportRef(context.files.paths, baseDir, ref, context.roots),
     isCourseLink: (ref) => {
       try {
         return CANVAS_COURSE_LINK.test(decodeURIComponent(ref.trim()));
@@ -154,36 +166,94 @@ async function pageBlocks(context: TContext, path: string, prefix: string, title
       }
     }
   });
-  for (const pageNote of notes) skip(context, pageNote.kind, { sourceId: prefix, title }, pageNote.reason);
-
-  return blocks;
 }
 
-type TPlacement = { sectionSourceId?: string; nextOrder: () => number };
+async function readPage(context: TContext, path: string, prefix: string, itemTitle: string) {
+  const html = await readExportText(context.files, path);
+  const title = itemTitle || (context.canvas ? canvasPageTitle(html) : '') || path.split('/').pop() || '';
+  const { blocks, notes } = convertHtml(context, html, posix.dirname(path), prefix);
+  for (const pageNote of notes) skip(context, pageNote.kind, { sourceId: prefix, title }, pageNote.reason);
 
-function addLesson(context: TContext, placement: TPlacement, sourceId: string, title: string, blocks: TPackageBlock[]) {
+  return { blocks, title, unpublished: context.canvas ? isUnpublishedCanvasPage(html) : false };
+}
+
+/** Where items go; `held` marks a Canvas module that is unpublished, so its items stay held back from students. */
+type TPlacement = { sectionSourceId?: string; nextOrder: () => number; held?: boolean };
+
+function addLesson(
+  context: TContext,
+  placement: TPlacement,
+  lesson: { sourceId: string; title: string; blocks: TPackageBlock[]; held: boolean }
+) {
   context.course.lessons.push({
-    sourceId,
+    sourceId: lesson.sourceId,
     ...(placement.sectionSourceId ? { sectionSourceId: placement.sectionSourceId } : {}),
-    title: title || 'Untitled lesson',
+    title: lesson.title || 'Untitled lesson',
     order: placement.nextOrder(),
-    blocks
+    ...(lesson.held ? { released: false } : {}),
+    blocks: lesson.blocks
   });
 }
 
-async function placeFile(context: TContext, placement: TPlacement, item: TItem, resource: TResource, path: string) {
+async function placeFile(
+  context: TContext,
+  placement: TPlacement,
+  item: TItem,
+  resource: TResource,
+  path: string,
+  held: boolean
+) {
   const sourceId = contentId(context, resource, item);
-  const title = item.title || path.split('/').pop() || '';
   if (isPagePath(path)) {
-    addLesson(context, placement, sourceId, title, await pageBlocks(context, path, sourceId, title));
+    const page = await readPage(context, path, sourceId, item.title);
+    addLesson(context, placement, { sourceId, title: page.title, blocks: page.blocks, held: held || page.unpublished });
     return;
   }
+  const title = item.title || path.split('/').pop() || '';
   const block = fileBlock(path, title, `${sourceId}/file`);
   if (!block) {
     skip(context, isAudioPath(path) ? 'audio' : 'file', { sourceId, title });
     return;
   }
-  addLesson(context, placement, sourceId, title, [block]);
+  addLesson(context, placement, { sourceId, title, blocks: [block], held });
+}
+
+/** A quiz description as note HTML; files it uses are reported, since an exercise description holds text only. */
+function quizDescription(context: TContext, html: string, sourceId: string, title: string) {
+  if (!html) return '';
+  const { blocks, notes } = convertHtml(context, html, context.base, `${sourceId}/description`);
+  for (const note of notes) skip(context, note.kind, { sourceId, title }, note.reason);
+  if (blocks.some((block) => block.type !== 'note')) {
+    skip(context, 'file', { sourceId, title }, 'Files in a quiz description are not imported');
+  }
+
+  return blocks.flatMap((block) => (block.type === 'note' ? [block.html] : [])).join('');
+}
+
+async function placeQuiz(context: TContext, placement: TPlacement, item: TItem, resource: TResource, held: boolean) {
+  const canvasQuiz = context.canvas ? await readCanvasQuiz(context.files, context.base, resource.identifier) : null;
+  const resolved = canvasQuiz?.qtiPath ? { path: canvasQuiz.qtiPath } : resourcePath(context, resource);
+  if (!resolved || 'missing' in resolved) {
+    skip(context, 'missing_content', { sourceId: resource.identifier, title: item.title });
+    return;
+  }
+  const sourceId = contentId(context, resource, item);
+  const qti = await readExportXmlWithSource(context.files, resolved.path);
+  const quiz = convertQtiAssessment(qti.root, sourceId, qti.source);
+  const title = item.title || canvasQuiz?.title || quiz.title || 'Untitled quiz';
+  for (const note of quiz.notes) {
+    skip(context, note.kind, { sourceId: note.sourceId, title: note.title ?? title }, note.reason);
+  }
+  const description = quizDescription(context, canvasQuiz?.description ?? '', sourceId, title);
+  context.course.exercises.push({
+    sourceId,
+    ...(placement.sectionSourceId ? { sectionSourceId: placement.sectionSourceId } : {}),
+    title,
+    ...(description ? { description } : {}),
+    order: placement.nextOrder(),
+    ...(held || canvasQuiz?.unpublished ? { released: false } : {}),
+    questions: quiz.questions
+  });
 }
 
 async function placeItem(context: TContext, placement: TPlacement, item: TItem) {
@@ -192,6 +262,7 @@ async function placeItem(context: TContext, placement: TPlacement, item: TItem) 
     skip(context, 'missing_content', { sourceId: item.identifier, title: item.title });
     return;
   }
+  const held = Boolean(placement.held || context.canvas?.unpublishedItems.has(item.identifier));
 
   const kind = resourceKind(resource.type);
   switch (kind) {
@@ -210,7 +281,7 @@ async function placeItem(context: TContext, placement: TPlacement, item: TItem) 
         skip(context, 'other', { sourceId: resource.identifier, title: item.title });
         return;
       }
-      await placeFile(context, placement, item, resource, resolved.path);
+      await placeFile(context, placement, item, resource, resolved.path, held);
       return;
     }
     case 'weblink': {
@@ -228,28 +299,11 @@ async function placeItem(context: TContext, placement: TPlacement, item: TItem) 
         skip(context, 'link', { sourceId, title }, 'Only web links to http and https addresses are imported');
         return;
       }
-      addLesson(context, placement, sourceId, title, [block]);
+      addLesson(context, placement, { sourceId, title, blocks: [block], held });
       return;
     }
     case 'assessment': {
-      const resolved = resourcePath(context, resource);
-      if (!resolved || 'missing' in resolved) {
-        skip(context, 'missing_content', { sourceId: resource.identifier, title: item.title });
-        return;
-      }
-      const sourceId = contentId(context, resource, item);
-      const quiz = convertQtiAssessment(await readExportXml(context.files, resolved.path), sourceId);
-      const title = item.title || quiz.title || 'Untitled quiz';
-      for (const note of quiz.notes) {
-        skip(context, note.kind, { sourceId: note.sourceId, title: note.title ?? title }, note.reason);
-      }
-      context.course.exercises.push({
-        sourceId,
-        ...(placement.sectionSourceId ? { sectionSourceId: placement.sectionSourceId } : {}),
-        title,
-        order: placement.nextOrder(),
-        questions: quiz.questions
-      });
+      await placeQuiz(context, placement, item, resource, held);
       return;
     }
     case 'discussion':
@@ -283,6 +337,51 @@ function moduleLeaves(context: TContext, items: TItem[]): TItem[] {
   });
 }
 
+/**
+ * Content not in the outline: Canvas wiki pages and quizzes go into one section after the modules; other
+ * discussions, tools, assignments, quizzes and question banks are listed as skipped.
+ */
+async function placeOutsideModules(context: TContext, placed: Set<string>, atRoot: TPlacement) {
+  const outside: TResource[] = [];
+  const quizMetaFiles = new Set(
+    [...context.resources.values()].flatMap((resource) =>
+      resource.files.some((file) => file.endsWith('/assessment_meta.xml')) ? resource.files : []
+    )
+  );
+  for (const resource of context.resources.values()) {
+    if (placed.has(resource.identifier)) continue;
+    const kind = resourceKind(resource.type);
+    const isWikiPage = kind === 'webcontent' && /^wiki_content\//i.test(resource.href);
+    if (context.canvas && (isWikiPage || kind === 'assessment')) {
+      outside.push(resource);
+    } else if (kind === 'discussion' || kind === 'lti' || kind === 'assignment' || kind === 'question_bank') {
+      skip(context, kind, { sourceId: resource.identifier });
+    } else if (kind === 'assessment') {
+      skip(context, 'quiz', { sourceId: resource.identifier });
+    } else if (
+      context.canvas &&
+      kind === 'associated' &&
+      /^non_cc_assessments\//i.test(resource.href) &&
+      !quizMetaFiles.has(resource.href)
+    ) {
+      skip(context, 'question_bank', { sourceId: resource.identifier });
+    }
+  }
+  if (outside.length === 0) return;
+
+  context.course.sections.push({ ...CANVAS_OUTSIDE_MODULES, order: atRoot.nextOrder() });
+  let position = 0;
+  const placement: TPlacement = { sectionSourceId: CANVAS_OUTSIDE_MODULES.sourceId, nextOrder: () => ++position };
+  for (const resource of outside) {
+    await placeSafely(context, placement, {
+      identifier: resource.identifier,
+      ref: resource.identifier,
+      title: '',
+      children: []
+    });
+  }
+}
+
 /** Isolates one item: content that cannot be read is reported and the rest of the export still converts. */
 async function placeSafely(context: TContext, placement: TPlacement, item: TItem) {
   try {
@@ -297,7 +396,10 @@ async function placeSafely(context: TContext, placement: TPlacement, item: TItem
  * Converts a Common Cartridge 1.0 to 1.3 export into a migration package: one course; top-level items with
  * children become sections and their items lessons and exercises; pages become note blocks with the files they use
  * as media from the archive; web links become videos (YouTube, Vimeo) or links; QTI assessments become exercises.
- * Discussions, LTI tools, assignments and anything else are listed in `skipped`. Every id comes from the manifest.
+ * From Canvas, quizzes use the full QTI in `non_cc_assessments`, wiki pages and quizzes outside modules go into a last
+ * "Not in a module" section, and anything unpublished comes in with `released: false`. Discussions, LTI tools,
+ * assignments, question banks and other content outside the outline are listed in `skipped`. Ids come from the
+ * manifest and QTI item idents, except that fixed section's.
  */
 export async function convertCommonCartridge(
   files: TExportFiles,
@@ -339,7 +441,8 @@ export async function convertCommonCartridge(
     course,
     skipped: [],
     roots: Object.fromEntries(CANVAS_FILE_ROOTS.map((root) => [root, webResources])),
-    used: new Set()
+    used: new Set(),
+    canvas: options.sourceSystem === 'canvas' ? await readCanvasExtras(files, base) : null
   };
 
   const organization = child(child(manifest, 'organizations'), 'organization');
@@ -362,18 +465,18 @@ export async function convertCommonCartridge(
       order: atRoot.nextOrder()
     });
     let position = 0;
-    const inSection: TPlacement = { sectionSourceId, nextOrder: () => ++position };
+    const inSection: TPlacement = {
+      sectionSourceId,
+      nextOrder: () => ++position,
+      held: Boolean(context.canvas?.unpublishedModules.has(item.identifier))
+    };
     for (const leaf of moduleLeaves(context, item.children)) {
       placed.add(leaf.ref);
       await placeSafely(context, inSection, leaf);
     }
   }
 
-  for (const resource of resources.values()) {
-    if (!placed.has(resource.identifier) && resourceKind(resource.type) === 'question_bank') {
-      skip(context, 'question_bank', { sourceId: resource.identifier });
-    }
-  }
+  await placeOutsideModules(context, placed, atRoot);
 
   return {
     formatVersion: 1,

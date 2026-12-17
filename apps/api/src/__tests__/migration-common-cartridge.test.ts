@@ -200,9 +200,14 @@ describe('Common Cartridge converter', () => {
     expect(course.sections).toEqual([
       { sourceId: 'i02ce3f13d96fb86be0bfcbecfc2e42ed', title: 'First Module', order: 1 }
     ]);
-    expect(course.exercises.map((exercise) => [exercise.title, exercise.order, exercise.questions.length])).toEqual([
-      ['First Module Quiz 1', 1, 1]
+    expect(course.exercises.map((exercise) => [exercise.title, exercise.order, exercise.released])).toEqual([
+      ['First Module Quiz 1', 1, false]
     ]);
+    expect(course.exercises[0]).toMatchObject({
+      description: '<p><strong>This is RCE content for Quiz 1</strong></p>',
+      questions: [{ question: 'The correct answer is D', questionTypeId: Q.RADIO }]
+    });
+    expect(course.lessons.every((lesson) => lesson.released === false)).toBe(true);
     expect(
       course.lessons.map((lesson) => [lesson.title, lesson.order, lesson.blocks.map((block) => block.type)])
     ).toEqual([
@@ -224,8 +229,162 @@ describe('Common Cartridge converter', () => {
       ['assignment', 'First Module Assignment 1'],
       ['discussion', 'First Module Discussion 1'],
       ['missing_content', 'First Module AnalyTics Beta External Tool'],
-      ['assignment', 'Assignment with internal links']
+      ['assignment', 'Assignment with internal links'],
+      ['question_bank', undefined]
     ]);
+  });
+
+  it('reads a Canvas quiz from its classic QTI, keeps quizzes outside modules, and holds back what is unpublished', async () => {
+    const pkg = await convertFile(join(FIXTURES, 'canvas-cc13-all-question-types.imscc'));
+    const course = pkg.courses[0]!;
+    const quiz = course.exercises[0]!;
+
+    expect(course.sections).toEqual([{ sourceId: 'canvas-not-in-module', title: 'Not in a module', order: 1 }]);
+    expect(quiz).toMatchObject({
+      sourceId: 'iaa8f9f400b29e514ea8d28fd7ed067f4',
+      sectionSourceId: 'canvas-not-in-module',
+      title: 'ALL QUESTION TYPES QUIZ',
+      released: false,
+      description: expect.stringContaining('<p>This quiz uses ALL Question Types</p>')
+    });
+    expect(quiz.questions.map((question) => question.questionTypeId)).toEqual([
+      Q.RADIO,
+      Q.TRUE_FALSE,
+      Q.CHECKBOX,
+      Q.WORD_BANK,
+      Q.NUMERIC,
+      Q.TEXTAREA,
+      Q.FILE_UPLOAD
+    ]);
+    expect(quiz.questions[3]).toMatchObject({
+      question: 'Roses are ___, violets are ___',
+      settings: { correctAnswers: ['RED', 'BLUE'], distractors: ['BLACK', 'SILVER'] }
+    });
+    expect(quiz.questions[4]!.settings).toEqual({ correctValue: 33.33, tolerance: 0.01 });
+    expect(pkg.skipped.map((entry) => [entry.kind, entry.reason])).toEqual([
+      ['question', 'Matching questions are not supported'],
+      ['question', 'Formula questions are not supported'],
+      ['question_image', 'Images in the question or its choices are not imported'],
+      ['question', 'Text-only items have no question to answer']
+    ]);
+  });
+
+  it('places Canvas wiki pages outside modules, follows item publish state and maps multiple-blank questions', async () => {
+    const blankItem = (ident: string, title: string, blanks: Record<string, string[]>) =>
+      `<item ident="${ident}"><itemmetadata><qtimetadata><qtimetadatafield><fieldlabel>question_type</fieldlabel><fieldentry>fill_in_multiple_blanks_question</fieldentry></qtimetadatafield></qtimetadata></itemmetadata>` +
+      `<presentation><material><mattext texttype="text/html">&lt;p&gt;${title}&lt;/p&gt;</mattext></material>` +
+      Object.entries(blanks)
+        .map(
+          ([name, answers]) =>
+            `<response_lid ident="response_${name}"><render_choice>${answers
+              .map(
+                (answer, index) =>
+                  `<response_label ident="${name}${index}"><material><mattext>${answer}</mattext></material></response_label>`
+              )
+              .join('')}</render_choice></response_lid>`
+        )
+        .join('') +
+      `</presentation><resprocessing>${Object.entries(blanks)
+        .flatMap(([name, answers]) =>
+          answers.map(
+            (_, index) =>
+              `<respcondition><conditionvar><varequal respident="response_${name}">${name}${index}</varequal></conditionvar><setvar action="Add">50</setvar></respcondition>`
+          )
+        )
+        .join('')}</resprocessing></item>`;
+    const page = (title: string, state: string) =>
+      Buffer.from(
+        `<html><head><title>${title}</title><meta name="workflow_state" content="${state}"/></head><body><p>${title}</p></body></html>`
+      );
+
+    const pkg = await convertZip([
+      {
+        name: 'imsmanifest.xml',
+        data: manifest(
+          '<organizations><organization><item identifier="LearningModules">' +
+            '<item identifier="m1"><title>Week 1</title>' +
+            '<item identifier="item-open" identifierref="p-open"><title>Open page</title></item>' +
+            '<item identifier="item-draft" identifierref="p-draft"><title>Draft page</title></item>' +
+            '</item></item></organization></organizations>' +
+            '<resources>' +
+            '<resource identifier="p-open" type="webcontent" href="wiki_content/open.html"><file href="wiki_content/open.html"/></resource>' +
+            '<resource identifier="p-draft" type="webcontent" href="wiki_content/draft.html"><file href="wiki_content/draft.html"/></resource>' +
+            '<resource identifier="p-extra" type="webcontent" href="wiki_content/extra.html"><file href="wiki_content/extra.html"/></resource>' +
+            '<resource identifier="p-hidden" type="webcontent" href="wiki_content/hidden.html"><file href="wiki_content/hidden.html"/></resource>' +
+            '<resource identifier="quiz1" type="imsqti_xmlv1p2/imscc_xmlv1p1/assessment"><file href="quiz1/assessment_qti.xml"/></resource>' +
+            '<resource identifier="topic1" type="imsdt_xmlv1p1"><file href="topic1.xml"/></resource>' +
+            '</resources>',
+          '<schema>IMS Common Cartridge</schema><schemaversion>1.3.0</schemaversion>'
+        )
+      },
+      { name: 'course_settings/canvas_export.txt', data: Buffer.from('canvas') },
+      {
+        name: 'course_settings/module_meta.xml',
+        data: Buffer.from(
+          '<modules><module identifier="m1"><workflow_state>active</workflow_state><items>' +
+            '<item identifier="item-open"><workflow_state>active</workflow_state></item>' +
+            '<item identifier="item-draft"><workflow_state>unpublished</workflow_state></item>' +
+            '</items></module></modules>'
+        )
+      },
+      { name: 'wiki_content/open.html', data: page('Open page', 'active') },
+      { name: 'wiki_content/draft.html', data: page('Draft page', 'active') },
+      { name: 'wiki_content/extra.html', data: page('Reference page', 'active') },
+      { name: 'wiki_content/hidden.html', data: page('Hidden page', 'unpublished') },
+      {
+        name: 'quiz1/assessment_qti.xml',
+        data: Buffer.from('<questestinterop><assessment ident="quiz1" title="CC copy"/></questestinterop>')
+      },
+      {
+        name: 'quiz1/assessment_meta.xml',
+        data: Buffer.from('<quiz identifier="quiz1"><title>Blanks quiz</title><available>true</available></quiz>')
+      },
+      {
+        name: 'non_cc_assessments/quiz1.xml.qti',
+        data: Buffer.from(
+          '<questestinterop><assessment ident="quiz1" title="Blanks quiz"><section ident="root_section">' +
+            blankItem('b1', 'Roses are [c1], violets are [c2]', { c1: ['red'], c2: ['blue'] }) +
+            blankItem('b2', 'The capital is [city]', { city: ['Paris', 'paris'] }) +
+            blankItem('b3', 'Pick [a] and [b]', { a: ['x', 'y'], b: ['z'] }) +
+            '</section></assessment></questestinterop>'
+        )
+      }
+    ]);
+    const course = pkg.courses[0]!;
+
+    expect(pkg.source.system).toBe('canvas');
+    expect(course.sections.map((section) => [section.sourceId, section.order])).toEqual([
+      ['m1', 1],
+      ['canvas-not-in-module', 2]
+    ]);
+    expect(course.lessons.map((lesson) => [lesson.title, lesson.sectionSourceId, lesson.released ?? true])).toEqual([
+      ['Open page', 'm1', true],
+      ['Draft page', 'm1', false],
+      ['Reference page', 'canvas-not-in-module', true],
+      ['Hidden page', 'canvas-not-in-module', false]
+    ]);
+    expect(course.exercises[0]).toMatchObject({
+      title: 'Blanks quiz',
+      sectionSourceId: 'canvas-not-in-module',
+      order: 3
+    });
+    expect(course.exercises[0]!.released).toBeUndefined();
+    expect(course.exercises[0]!.questions.map((question) => [question.question, question.settings])).toEqual([
+      ['Roses are ___, violets are ___', { acceptedAnswers: 'red, blue' }],
+      ['The capital is ___', { acceptedAnswers: 'Paris, paris' }]
+    ]);
+    expect(pkg.skipped.map((entry) => [entry.kind, entry.sourceId, entry.reason])).toEqual([
+      ['discussion', 'topic1', 'Discussions are not imported'],
+      ['question', 'quiz1/b3', 'A blank accepts several answers, which questions with several blanks cannot check']
+    ]);
+  });
+
+  it('orders quiz questions as the file does, with one linear pass over untrusted text', () => {
+    const started = Date.now();
+    const quiz = convertQtiAssessment({ questestinterop: { assessment: {} } }, 'q', ' ident="'.repeat(400_000));
+
+    expect(quiz.questions).toEqual([]);
+    expect(Date.now() - started).toBeLessThan(2000);
   });
 
   it('gives the same ids every time, so a re-upload maps onto what the first one created', async () => {

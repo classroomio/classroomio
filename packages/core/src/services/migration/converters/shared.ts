@@ -136,15 +136,22 @@ export async function readExportText(files: TExportFiles, path: string): Promise
   }
 }
 
-/** Reads and parses an XML file from the export; a document type declaration is refused, so no entity is expanded. */
-export async function readExportXml(files: TExportFiles, path: string): Promise<TXmlNode> {
-  const xml = (await readExportText(files, path)).replace(XML_DECLARATION, '');
+/**
+ * Reads and parses an XML file from the export, with its text; a document type declaration is refused, so no entity
+ * is expanded. The text gives document order, which the parsed tree keeps only among elements of the same name.
+ */
+export async function readExportXmlWithSource(files: TExportFiles, path: string) {
+  const source = (await readExportText(files, path)).replace(XML_DECLARATION, '');
   try {
-    return parseUntrustedXml(xml, EXPORT_TEXT_MAX_BYTES);
+    return { root: parseUntrustedXml(source, EXPORT_TEXT_MAX_BYTES) as TXmlNode, source };
   } catch (error) {
     if (error instanceof PackageError) throw readFailure(error, path);
     throw error;
   }
+}
+
+export async function readExportXml(files: TExportFiles, path: string): Promise<TXmlNode> {
+  return (await readExportXmlWithSource(files, path)).root;
 }
 
 export type TMediaKind = 'image' | 'video' | 'document';
