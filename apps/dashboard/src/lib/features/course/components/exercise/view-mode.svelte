@@ -1,6 +1,6 @@
 <script lang="ts">
   import { get } from 'svelte/store';
-  import { onMount, untrack } from 'svelte';
+  import { onDestroy, onMount, untrack } from 'svelte';
   import { MediaQuery } from 'svelte/reactivity';
   import { fly } from 'svelte/transition';
   import { cubicInOut } from 'svelte/easing';
@@ -297,11 +297,7 @@
       // Advance to next question
       slideDirection = 'next';
       questionnaireMetaData.update((m) => ({ ...m, currentQuestionIndex: m.currentQuestionIndex + 1 }));
-      const updated = get(questionnaireMetaData);
-      localStorage.setItem(
-        `autosave-exercise-${exerciseId}`,
-        JSON.stringify({ ...updated, questionTimeMs: questionTimer.snapshot() })
-      );
+      writeAutosaveCheckpoint();
     }
   }
 
@@ -715,11 +711,29 @@
     questionTimer.focus(timedQuestionKey);
   });
 
+  function writeAutosaveCheckpoint() {
+    const questionnaireState = get(questionnaireMetaData);
+    localStorage.setItem(
+      `autosave-exercise-${exerciseId}`,
+      JSON.stringify({ ...questionnaireState, questionTimeMs: questionTimer.snapshot() })
+    );
+  }
+
+  function checkpointQuestionTimer() {
+    if (preview || !exerciseId || !timedQuestionKey) return;
+
+    writeAutosaveCheckpoint();
+  }
+
   function syncQuestionTimerVisibility() {
-    questionTimer.setVisible(document.visibilityState === 'visible');
+    const isVisible = document.visibilityState === 'visible';
+    if (!isVisible) checkpointQuestionTimer();
+
+    questionTimer.setVisible(isVisible);
   }
 
   onMount(syncQuestionTimerVisibility);
+  onDestroy(checkpointQuestionTimer);
 
   $effect(() => {
     const finished = isFinished;
@@ -819,7 +833,7 @@
   });
 </script>
 
-<svelte:window onkeydown={handleEnterKey} />
+<svelte:window onkeydown={handleEnterKey} onpagehide={checkpointQuestionTimer} />
 <svelte:document onvisibilitychange={syncQuestionTimerVisibility} />
 
 {#if isTakingQuestions}
