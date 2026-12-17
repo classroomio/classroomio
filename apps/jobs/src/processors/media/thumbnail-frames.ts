@@ -1,4 +1,4 @@
-import { REMOTE_MEDIA_INPUT_ARGS } from '../../utils/ffmpeg';
+import { remoteMediaInputArgs } from '../../utils/ffmpeg';
 
 /** Slot order used for ranking; middle is preferred, then start, then end. */
 export const SLOT_ORDER = ['middle', 'start', 'end'] as const;
@@ -53,7 +53,7 @@ export function frameExtractArgs(request: FrameRequest, mode: FrameMode): string
     '-hide_banner',
     '-nostdin',
     '-y',
-    ...REMOTE_MEDIA_INPUT_ARGS,
+    ...remoteMediaInputArgs(request.url),
     ...decodeArgs,
     ...seekArgs,
     '-i',

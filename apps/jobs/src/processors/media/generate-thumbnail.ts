@@ -16,7 +16,7 @@ import {
 import { hlsSegmentAt, parseHlsSegments } from '../../utils/hls-source';
 import { errorMessage, throwIfCancelRequested } from '../../utils/cancel';
 import { getStorageConfig } from '../../config/storage';
-import { REMOTE_MEDIA_INPUT_ARGS, ffmpegProbeLuma, ffmpegRun, ffprobeJson } from '../../utils/ffmpeg';
+import { ffmpegProbeLuma, ffmpegRun, ffprobeJson, remoteMediaInputArgs } from '../../utils/ffmpeg';
 import { log } from '../../utils/logger';
 import {
   SLOT_ORDER,
@@ -70,7 +70,7 @@ interface SlotCapture {
 async function probeDurationSeconds(storageKey: string): Promise<number> {
   try {
     const url = await presignObjectUrl(videosBucket(), storageKey);
-    const probe = await ffprobeJson(url, REMOTE_MEDIA_INPUT_ARGS, { timeoutMs: REMOTE_READ_TIMEOUT_MS });
+    const probe = await ffprobeJson(url, remoteMediaInputArgs(url), { timeoutMs: REMOTE_READ_TIMEOUT_MS });
     const duration = Number(probe.format.duration);
     if (Number.isFinite(duration) && duration > 0) return duration;
   } catch (error) {

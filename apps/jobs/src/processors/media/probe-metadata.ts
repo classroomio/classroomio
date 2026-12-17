@@ -3,7 +3,7 @@ import { ZProbeMetadataPayload, type TProbeMetadataPayload } from '@cio/jobs/pay
 
 import { getObjectSize, presignObjectUrl, videosBucket } from '../../utils/storage';
 import { errorMessage, throwIfCancelRequested } from '../../utils/cancel';
-import { REMOTE_MEDIA_INPUT_ARGS, ffprobeJson, type FfprobeData } from '../../utils/ffmpeg';
+import { ffprobeJson, remoteMediaInputArgs, type FfprobeData } from '../../utils/ffmpeg';
 import { log } from '../../utils/logger';
 
 const STEP_KEY = 'probe-metadata';
@@ -66,7 +66,7 @@ export async function processProbeMetadata(rawData: unknown): Promise<ProbeResul
   try {
     const sourceUrl = await presignObjectUrl(videosBucket(), storageKey);
     const [probe, fileSizeBytes] = await Promise.all([
-      ffprobeJson(sourceUrl, REMOTE_MEDIA_INPUT_ARGS, { timeoutMs: PROBE_TIMEOUT_MS }),
+      ffprobeJson(sourceUrl, remoteMediaInputArgs(sourceUrl), { timeoutMs: PROBE_TIMEOUT_MS }),
       getObjectSize(videosBucket(), storageKey)
     ]);
     const result = parseProbe(probe, fileSizeBytes);

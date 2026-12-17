@@ -17,13 +17,7 @@ export const FFPROBE_BIN = process.env.FFPROBE_PATH ?? 'ffprobe';
 /** Cap subprocess stdout/stderr so a runaway log can't blow up the worker. */
 const MAX_OUTPUT_BYTES = 16 * 1024 * 1024;
 
-/**
- * Input options for reading an uploaded object over HTTP(S); they go before `-i`. Only the demuxers for the
- * containers uploads are accepted in (plus MPEG-TS for HLS segments) may open it, and none of those follows a
- * URL written inside the file, so a crafted upload cannot make the worker request other hosts. A read that
- * stalls for 30 seconds fails instead of hanging the worker.
- */
-export const REMOTE_MEDIA_INPUT_ARGS = [
+const REMOTE_INPUT_GUARDS = [
   '-protocol_whitelist',
   'http,https,tcp,tls',
   '-format_whitelist',
@@ -31,6 +25,22 @@ export const REMOTE_MEDIA_INPUT_ARGS = [
   '-rw_timeout',
   '30000000'
 ];
+
+/**
+ * Input options for reading an uploaded object from `url`; they go before `-i`. Only the demuxers for the
+ * containers uploads are accepted in (plus MPEG-TS for HLS segments) may open it, and none of those follows a
+ * URL written inside the file, so a crafted upload cannot make the worker request other hosts. A read that
+ * stalls for 30 seconds fails instead of hanging the worker.
+ *
+ * An https URL also gets `-tls_verify 1`, checked against the system certificate store on every connection
+ * ffmpeg opens: ffmpeg checks no certificate unless told to, and refuses that option on a plain http input.
+ */
+export function remoteMediaInputArgs(url: string): string[] {
+  const isHttps = new URL(url).protocol === 'https:';
+  const tlsArgs = isHttps ? ['-tls_verify', '1'] : [];
+
+  return [...REMOTE_INPUT_GUARDS, ...tlsArgs];
+}
 
 export interface FfmpegRunOptions {
   /** Kill the process and reject once it has run this long. */
@@ -63,7 +73,7 @@ export interface FfprobeData {
 /**
  * Run `ffprobe -print_format json -show_format -show_streams` on a local path
  * or URL and return the parsed JSON. `inputArgs` are placed before the input,
- * e.g. `REMOTE_MEDIA_INPUT_ARGS` for a presigned URL.
+ * e.g. `remoteMediaInputArgs(url)` for a presigned URL.
  */
 export async function ffprobeJson(
   input: string,

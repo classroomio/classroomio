@@ -1,7 +1,8 @@
 import { spawnSync } from 'node:child_process';
 import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
-import { createServer, type Server, type ServerResponse } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { createServer as createHttpsServer } from 'node:https';
+import type { AddressInfo, Server } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -10,6 +11,7 @@ import { FFMPEG_BIN, ffmpegProbeLuma, ffmpegRun } from '../../utils/ffmpeg';
 import { frameExtractArgs, type FrameMode } from './thumbnail-frames';
 
 const hasFfmpeg = spawnSync(FFMPEG_BIN, ['-version']).status === 0;
+const hasOpenssl = spawnSync('openssl', ['version']).status === 0;
 const CHUNK_BYTES = 32 * 1024;
 
 interface ServedFile {
@@ -22,7 +24,9 @@ const requestedPaths: string[] = [];
 let bytesSent = 0;
 let workDir = '';
 let server: Server;
+let httpsServer: Server | null = null;
 let baseUrl = '';
+let httpsBaseUrl = '';
 
 /** Sends one chunk per millisecond, so bytes are counted as ffmpeg reads them rather than as socket buffers fill. */
 function sendPaced(res: ServerResponse, body: Buffer): void {
@@ -42,34 +46,59 @@ function sendPaced(res: ServerResponse, body: Buffer): void {
   res.on('close', () => clearInterval(timer));
 }
 
-function startRangeServer(): Promise<void> {
-  server = createServer((req, res) => {
-    const name = new URL(req.url ?? '/', 'http://localhost').pathname.slice(1);
-    requestedPaths.push(name);
-    const file = files.get(name);
-    if (!file) {
-      res.writeHead(404).end();
-      return;
-    }
+function serveRange(req: IncomingMessage, res: ServerResponse): void {
+  const name = new URL(req.url ?? '/', 'http://localhost').pathname.slice(1);
+  requestedPaths.push(name);
+  const file = files.get(name);
+  if (!file) {
+    res.writeHead(404).end();
+    return;
+  }
 
-    const range = req.headers.range?.match(/bytes=(\d+)-(\d*)/);
-    const start = range ? Number(range[1]) : 0;
-    const end = range?.[2] ? Number(range[2]) : file.body.length - 1;
-    res.writeHead(range ? 206 : 200, {
-      'Accept-Ranges': 'bytes',
-      'Content-Type': file.contentType,
-      'Content-Length': end - start + 1,
-      ...(range ? { 'Content-Range': `bytes ${start}-${end}/${file.body.length}` } : {})
-    });
-    sendPaced(res, file.body.subarray(start, end + 1));
+  const range = req.headers.range?.match(/bytes=(\d+)-(\d*)/);
+  const start = range ? Number(range[1]) : 0;
+  const end = range?.[2] ? Number(range[2]) : file.body.length - 1;
+  res.writeHead(range ? 206 : 200, {
+    'Accept-Ranges': 'bytes',
+    'Content-Type': file.contentType,
+    'Content-Length': end - start + 1,
+    ...(range ? { 'Content-Range': `bytes ${start}-${end}/${file.body.length}` } : {})
   });
+  sendPaced(res, file.body.subarray(start, end + 1));
+}
 
+function listen(target: Server, scheme: 'http' | 'https'): Promise<string> {
   return new Promise((resolve) => {
-    server.listen(0, '127.0.0.1', () => {
-      baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-      resolve();
+    target.listen(0, '127.0.0.1', () => {
+      resolve(`${scheme}://127.0.0.1:${(target.address() as AddressInfo).port}`);
     });
   });
+}
+
+/** An https server presenting a self-signed certificate that no system store trusts. */
+async function startUntrustedHttpsServer(): Promise<void> {
+  const keyPath = path.join(workDir, 'untrusted-key.pem');
+  const certPath = path.join(workDir, 'untrusted-cert.pem');
+  const subject = ['-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1'];
+  spawnSync('openssl', [
+    'req',
+    '-x509',
+    '-newkey',
+    'rsa:2048',
+    '-nodes',
+    '-days',
+    '1',
+    '-keyout',
+    keyPath,
+    '-out',
+    certPath,
+    ...subject
+  ]);
+
+  const key = await readFile(keyPath);
+  const cert = await readFile(certPath);
+  httpsServer = createHttpsServer({ key, cert }, serveRange);
+  httpsBaseUrl = await listen(httpsServer, 'https');
 }
 
 async function encodeFixture(name: string, contentType: string, args: string[]): Promise<void> {
@@ -88,7 +117,9 @@ async function extract(name: string, atSeconds: number | null, mode: FrameMode):
 describe.skipIf(!hasFfmpeg)('frameExtractArgs against real ffmpeg over HTTP', () => {
   beforeAll(async () => {
     workDir = await mkdtemp(path.join(tmpdir(), 'thumbnail-frames-'));
-    await startRangeServer();
+    server = createServer(serveRange);
+    baseUrl = await listen(server, 'http');
+    if (hasOpenssl) await startUntrustedHttpsServer();
 
     const testPattern = ['-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=25'];
     const tone = ['-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=48000'];
@@ -115,6 +146,7 @@ describe.skipIf(!hasFfmpeg)('frameExtractArgs against real ffmpeg over HTTP', ()
 
   afterAll(async () => {
     await new Promise((resolve) => server?.close(resolve));
+    await new Promise((resolve) => (httpsServer ? httpsServer.close(resolve) : resolve(undefined)));
     if (workDir) await rm(workDir, { recursive: true, force: true });
   });
 
@@ -138,6 +170,14 @@ describe.skipIf(!hasFfmpeg)('frameExtractArgs against real ffmpeg over HTTP', ()
     const framePath = await extract('seg-00001.ts', null, 'keyframe');
 
     expect(await ffmpegProbeLuma(framePath)).toBeGreaterThan(8);
+  });
+
+  it.skipIf(!hasOpenssl)('refuses an https source whose certificate it cannot verify', async () => {
+    const outputPath = path.join(workDir, 'untrusted.jpg');
+    const args = frameExtractArgs({ url: `${httpsBaseUrl}/lecture.mp4`, atSeconds: 20, outputPath }, 'keyframe');
+
+    await expect(ffmpegRun(args)).rejects.toThrow(/certificate/i);
+    expect(requestedPaths).not.toContain('lecture.mp4');
   });
 
   it('refuses a playlist disguised as a video without requesting the URLs it names', async () => {

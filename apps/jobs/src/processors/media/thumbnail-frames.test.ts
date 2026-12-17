@@ -70,6 +70,19 @@ describe('frameExtractArgs', () => {
     expect(indexOf(args, '-protocol_whitelist')).toBeLessThan(inputIndex);
   });
 
+  it('verifies the storage certificate on an https source', () => {
+    const args = frameExtractArgs(request, 'keyframe');
+
+    expect(args[indexOf(args, '-tls_verify') + 1]).toBe('1');
+    expect(indexOf(args, '-tls_verify')).toBeLessThan(indexOf(args, '-i'));
+  });
+
+  it('leaves out the certificate check on a plain http source, which ffmpeg would refuse', () => {
+    const args = frameExtractArgs({ ...request, url: 'http://storage:9000/videos/a/source.mp4' }, 'keyframe');
+
+    expect(args).not.toContain('-tls_verify');
+  });
+
   it('takes the first frame when no time is given', () => {
     const args = frameExtractArgs({ ...request, atSeconds: null }, 'keyframe');
 
