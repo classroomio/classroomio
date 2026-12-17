@@ -217,11 +217,14 @@ export async function syncLessonAssetUsages(
     rows.flatMap((row) => (row.block.type === 'image' ? [String((row.block.data as { url?: unknown }).url ?? '')] : []))
   );
   let imagePosition = 0;
+  const linkedImageAssetIds = new Set<string>();
   for (const url of imageUrls) {
     const asset = url
       ? await getActiveAssetBySourceUrl(organizationId, 'upload', canonicalImageUrl(url), dbClient)
       : null;
-    if (!asset) continue;
+    if (!asset || linkedImageAssetIds.has(asset.id)) continue;
+
+    linkedImageAssetIds.add(asset.id);
 
     await createAssetUsage(
       {
