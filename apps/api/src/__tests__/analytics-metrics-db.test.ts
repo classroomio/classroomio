@@ -39,6 +39,8 @@ describe.skipIf(!hasDatabase)('analytics metrics against the database', () => {
   let lessonXId = '';
   let lessonLPId = '';
   let courseK1Id = '';
+  let questionQ1Id = 0;
+  let questionQ1OptionId = 0;
   let courseK2Id = '';
   let courseKBId = '';
   let courseKFTId = '';
@@ -374,6 +376,8 @@ describe.skipIf(!hasDatabase)('analytics metrics against the database', () => {
     };
 
     const q1 = await createQuestion(exerciseE1.id, 'Q1', 100);
+    questionQ1Id = q1.question.id;
+    questionQ1OptionId = q1.option.id;
     const q2 = await createQuestion(exerciseE2.id, 'Q2', 100);
     const q6 = await createQuestion(exerciseE6.id, 'Q6', 100);
     await createQuestion(exerciseEB.id, 'QB', 100);
@@ -1318,6 +1322,75 @@ describe.skipIf(!hasDatabase)('analytics metrics against the database', () => {
       time_spent_seconds__median: null,
       is_timed__count_if: 0
     });
+  });
+
+  it('counts a learner in two filtered cohorts once in question times', async () => {
+    const { db } = await import('@db/drizzle');
+    const schema = await import('@db/schema');
+
+    const timedSubmissions = [
+      { groupMemberId: membersByCourse.K1.L2, timeSpentSeconds: 100 },
+      { groupMemberId: membersByCourse.K1.L3, timeSpentSeconds: 10 },
+      { groupMemberId: membersByCourse.K1.L4, timeSpentSeconds: 200 }
+    ].map((timedSubmission) => ({ ...timedSubmission, submissionId: '' }));
+
+    try {
+      for (const timedSubmission of timedSubmissions) {
+        const createdAt = new Date().toISOString();
+        const [submission] = await db
+          .insert(schema.submission)
+          .values({
+            exerciseId: exercisesByLabel.E1,
+            courseId: courseK1Id,
+            submittedBy: timedSubmission.groupMemberId,
+            statusId: 1,
+            gradingState: 'completed',
+            total: 50,
+            createdAt,
+            updatedAt: createdAt
+          })
+          .returning();
+        timedSubmission.submissionId = submission.id;
+
+        await db.insert(schema.questionAnswer).values({
+          submissionId: submission.id,
+          groupMemberId: timedSubmission.groupMemberId,
+          questionId: questionQ1Id,
+          point: 50,
+          timeSpentSeconds: timedSubmission.timeSpentSeconds,
+          answerData: { optionId: String(questionQ1OptionId) } as never
+        });
+      }
+
+      const rows = await runQuery({
+        source: 'question_result',
+        dimensions: ['question'],
+        scope: { orgId: orgAId, type: 'course', id: courseK1Id },
+        filters: [
+          { field: 'cohort', op: 'in', value: [cohortC1Id, cohortC2Id] },
+          { field: 'exercise', op: 'eq', value: exercisesByLabel.E1 }
+        ],
+        measures: [
+          rowCountMeasure,
+          { metric: 'time_spent_seconds', agg: 'median' },
+          { metric: 'is_timed', agg: 'count_if' }
+        ]
+      });
+
+      expectRows(rows, 1);
+      expect(rows[0]).toMatchObject({
+        rows__count: 4,
+        time_spent_seconds__median: 74,
+        is_timed__count_if: 4
+      });
+    } finally {
+      const submissionIds = timedSubmissions.map((timedSubmission) => timedSubmission.submissionId).filter(Boolean);
+
+      if (submissionIds.length) {
+        await db.delete(schema.questionAnswer).where(inArray(schema.questionAnswer.submissionId, submissionIds));
+        await db.delete(schema.submission).where(inArray(schema.submission.id, submissionIds));
+      }
+    }
   });
 
   it('reports lesson completion and login days per student', async () => {

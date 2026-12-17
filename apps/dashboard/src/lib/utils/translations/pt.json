@@ -7869,7 +7869,7 @@
       "courses_select": "Selecione um curso para abrir seu painel.",
       "paths_select": "Selecione uma trilha de aprendizagem para abrir o painel dela.",
       "path_students": "Conta os alunos de todas as trilhas de aprendizagem ativas.",
-      "hardest_questions_v2": "As perguntas que os alunos mais erram, com a resposta errada mais comum e, uma vez que pelo menos cinco alunos tenham um tempo registrado, o tempo médio gasto."
+      "hardest_questions_v2": "As perguntas que os alunos mais erram, com a resposta errada mais comum e, uma vez que pelo menos cinco alunos tenham um tempo registrado, o tempo mediano gasto."
     },
     "buckets": {
       "progress": {

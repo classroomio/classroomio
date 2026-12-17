@@ -88,6 +88,21 @@ describe('QuestionTimer', () => {
     expect(timer.snapshot()).toEqual({ q1: 25_000 });
   });
 
+  it('does not count time away between a checkpoint and its restore', () => {
+    timer.focus('q1');
+    advance(120);
+    const checkpoint = timer.snapshot();
+
+    advance(3600);
+
+    const resumedTimer = new QuestionTimer(() => nowMs);
+    resumedTimer.restore(checkpoint);
+    resumedTimer.focus('q1');
+    advance(5);
+
+    expect(resumedTimer.secondsFor('q1')).toBe(125);
+  });
+
   it('ignores a saved value that is not an object', () => {
     timer.restore('nope');
 

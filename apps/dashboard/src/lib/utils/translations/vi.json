@@ -7869,7 +7869,7 @@
       "courses_select": "Chọn một khóa học để mở trang tổng quan của khóa học đó.",
       "paths_select": "Chọn một lộ trình học để mở bảng điều khiển của nó.",
       "path_students": "Đếm học viên của tất cả lộ trình học đang hoạt động.",
-      "hardest_questions_v2": "Những câu hỏi mà học sinh bỏ lỡ nhiều nhất, với câu trả lời sai phổ biến nhất và khi có ít nhất năm học sinh ghi lại thời gian thì thời gian trung bình đã sử dụng."
+      "hardest_questions_v2": "Những câu hỏi mà học sinh bỏ lỡ nhiều nhất, với câu trả lời sai phổ biến nhất và khi có ít nhất năm học sinh ghi lại thời gian thì thời gian trung vị đã sử dụng."
     },
     "buckets": {
       "progress": {

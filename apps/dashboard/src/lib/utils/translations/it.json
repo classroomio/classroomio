@@ -7869,7 +7869,7 @@
       "courses_select": "Seleziona un corso per aprire la sua dashboard.",
       "paths_select": "Seleziona un percorso di apprendimento per aprirne la dashboard.",
       "path_students": "Conta gli studenti di tutti i percorsi di apprendimento attivi.",
-      "hardest_questions_v2": "Le domande che gli studenti perdono di più, con la risposta sbagliata più comune e, una volta che almeno cinque studenti hanno registrato il tempo, il tempo medio impiegato."
+      "hardest_questions_v2": "Le domande che gli studenti perdono di più, con la risposta sbagliata più comune e, una volta che almeno cinque studenti hanno registrato il tempo, il tempo mediano impiegato."
     },
     "buckets": {
       "progress": {

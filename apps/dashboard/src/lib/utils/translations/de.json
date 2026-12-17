@@ -7869,7 +7869,7 @@
       "courses_select": "Wählen Sie einen Kurs aus, um dessen Dashboard zu öffnen.",
       "paths_select": "Wähle einen Lernpfad, um sein Dashboard zu öffnen.",
       "path_students": "Zählt die Teilnehmenden aller aktiven Lernpfade.",
-      "hardest_questions_v2": "Die Fragen, die die Schüler am meisten übersehen, mit der häufigsten falschen Antwort und, sobald mindestens fünf Schüler eine aufgezeichnete Zeit haben, die durchschnittlich aufgewendete Zeit."
+      "hardest_questions_v2": "Die Fragen, die die Schüler am meisten übersehen, mit der häufigsten falschen Antwort und, sobald mindestens fünf Schüler eine aufgezeichnete Zeit haben, die mediane Bearbeitungszeit."
     },
     "buckets": {
       "progress": {

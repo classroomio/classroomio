@@ -155,8 +155,18 @@ function wideScopeEnrollmentSql(context: AnalyticsCompileContext): SQL {
   const studentFilter = pushdown.studentIds?.length
     ? sql`AND gm.profile_id IN (${uuidList(pushdown.studentIds)})`
     : sql``;
-  const cohortFilter =
-    byCohort && pushdown.cohortIds?.length ? sql`AND bridge.cohort_id IN (${uuidList(pushdown.cohortIds)})` : sql``;
+  const cohortFilter = !pushdown.cohortIds?.length
+    ? sql``
+    : byCohort
+      ? sql`AND bridge.cohort_id IN (${uuidList(pushdown.cohortIds)})`
+      : sql`AND EXISTS (
+          SELECT 1
+          FROM cohort_member cm
+          JOIN cohort ch ON ch.id = cm.cohort_id AND ch.organization_id = ${scope.orgId} AND ch.status <> 'ARCHIVED'
+          JOIN cohort_course cc ON cc.cohort_id = cm.cohort_id AND cc.course_id = sc.course_id
+          WHERE cm.profile_id = gm.profile_id AND cm.role_id = ${ROLE.STUDENT}
+            AND cm.cohort_id IN (${uuidList(pushdown.cohortIds)})
+        )`;
 
   return sql`
     SELECT

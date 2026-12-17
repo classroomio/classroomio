@@ -7869,7 +7869,7 @@
       "courses_select": "Seleccione un curso para abrir su panel.",
       "paths_select": "Selecciona una ruta de aprendizaje para abrir su panel.",
       "path_students": "Cuenta los estudiantes de todas las rutas de aprendizaje activas.",
-      "hardest_questions_v2": "Las preguntas que más fallan los estudiantes, con la respuesta incorrecta más común y, una vez que al menos cinco estudiantes tienen un tiempo registrado, el tiempo medio empleado."
+      "hardest_questions_v2": "Las preguntas que más fallan los estudiantes, con la respuesta incorrecta más común y, una vez que al menos cinco estudiantes tienen un tiempo registrado, la mediana del tiempo empleado."
     },
     "buckets": {
       "progress": {

@@ -7869,7 +7869,7 @@
       "courses_select": "Wybierz kurs, aby otworzyć jego pulpit nawigacyjny.",
       "paths_select": "Wybierz ścieżkę nauki, aby otworzyć jej panel.",
       "path_students": "Liczy uczniów wszystkich aktywnych ścieżek nauki.",
-      "hardest_questions_v2": "Pytania, które uczniowie pomijają najbardziej, z najczęstszymi błędnymi odpowiedziami i, gdy co najmniej pięciu uczniów zarejestrowało czas, średni czas spędzony na zadaniu."
+      "hardest_questions_v2": "Pytania, które uczniowie pomijają najbardziej, z najczęstszymi błędnymi odpowiedziami i, gdy co najmniej pięciu uczniów zarejestrowało czas, mediana czasu spędzonego na zadaniu."
     },
     "buckets": {
       "progress": {

@@ -7869,7 +7869,7 @@
       "courses_select": "Vælg et kursus for at åbne dets betjeningspanel.",
       "paths_select": "Vælg et læringsforløb for at åbne dets dashboard.",
       "path_students": "Tæller studerende i alle aktive læringsforløb.",
-      "hardest_questions_v2": "Spørgsmålene, som eleverne savner mest, med det mest almindelige forkerte svar og, når mindst fem elever har en registreret tid, den gennemsnitlige tid brugt."
+      "hardest_questions_v2": "Spørgsmålene, som eleverne savner mest, med det mest almindelige forkerte svar og, når mindst fem elever har en registreret tid, mediantiden brugt."
     },
     "buckets": {
       "progress": {

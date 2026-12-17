@@ -7987,7 +7987,7 @@
       "courses_select": "Kontrol panelini açmak için bir kurs seçin.",
       "paths_select": "Panosunu açmak için bir öğrenme yolu seçin.",
       "path_students": "Tüm aktif öğrenme yollarındaki öğrenci üyeleri sayar.",
-      "hardest_questions_v2": "Öğrencilerin en çok kaçırdığı sorular, en yaygın yanlış cevap ve en az beş öğrencinin kayıtlı zamanı olduğunda harcanan ortalama süre."
+      "hardest_questions_v2": "Öğrencilerin en çok kaçırdığı sorular, en yaygın yanlış cevap ve en az beş öğrencinin kayıtlı zamanı olduğunda harcanan medyan süre."
     },
     "buckets": {
       "progress": {
