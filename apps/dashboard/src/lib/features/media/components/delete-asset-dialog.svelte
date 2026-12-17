@@ -34,7 +34,7 @@
     onOpenChange = () => {}
   }: Props = $props();
 
-  const isInUse = $derived((usageData?.usageCount ?? 0) > 0);
+  const isInUse = $derived(asset?.kind !== 'image' && (usageData?.usageCount ?? 0) > 0);
 
   function handleOpenChange(isOpen: boolean) {
     open = isOpen;

@@ -60,7 +60,7 @@
   onResize={handleResize}
   nameMaxLength={HTML_BLOCK_NAME_MAX_LENGTH}
   onChange={onRequestSource}
-  onRename={(name) => void handleRename(name)}
+  onRename={handleRename}
   onImmediateInteractionChange={handleImmediateInteractionChange}
   onEditWithAi={handleEditWithAi}
 />

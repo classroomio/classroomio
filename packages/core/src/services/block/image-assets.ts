@@ -15,8 +15,16 @@ const MIME_TYPE_BY_EXTENSION: Record<string, string> = {
   webp: 'image/webp'
 };
 
+function readStorageConfig() {
+  try {
+    return getStorageConfig();
+  } catch {
+    return null;
+  }
+}
+
 function readMediaFileKey(url: string): string | null {
-  const baseUrl = getStorageConfig().mediaPublicBaseUrl?.replace(/\/$/, '');
+  const baseUrl = readStorageConfig()?.mediaPublicBaseUrl?.replace(/\/$/, '');
   if (!baseUrl || !url.startsWith(`${baseUrl}/`)) return null;
 
   return url.slice(baseUrl.length + 1) || null;
@@ -50,7 +58,7 @@ export async function registerImageAsset(
   if (existing) return existing;
 
   const mimeType = mimeTypeFromFileKey(fileKey);
-  const byteSize = await headS3ObjectSize(getStorageConfig().bucketMedia, fileKey);
+  const byteSize = await headS3ObjectSize(readStorageConfig()!.bucketMedia, fileKey);
   if (!mimeType || !byteSize) return null;
 
   return createOrGetAssetByStorageKey(

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
+  storageConfigured: true,
   createOrGetAssetByStorageKey: vi.fn(),
   getActiveAssetBySourceUrl: vi.fn(),
   headS3ObjectSize: vi.fn()
@@ -24,7 +25,11 @@ vi.mock('@cio/core/config/storage', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return {
     ...actual,
-    getStorageConfig: () => ({ bucketMedia: 'media', mediaPublicBaseUrl: 'https://media.example.com' })
+    getStorageConfig: () => {
+      if (!mocks.storageConfigured) throw new Error('Object storage is not configured');
+
+      return { bucketMedia: 'media', mediaPublicBaseUrl: 'https://media.example.com' };
+    }
   };
 });
 
@@ -39,6 +44,7 @@ const ownUrl = `https://media.example.com/${ownKey}`;
 describe('registerImageAsset', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.storageConfigured = true;
     mocks.getActiveAssetBySourceUrl.mockResolvedValue(null);
     mocks.headS3ObjectSize.mockResolvedValue(2048);
     mocks.createOrGetAssetByStorageKey.mockImplementation(async (values) => ({ id: 'asset-1', ...values }));
@@ -110,5 +116,18 @@ describe('registerImageAsset', () => {
     });
 
     expect(asset).toMatchObject({ title: 'photo.jpg', mimeType: 'image/jpeg' });
+  });
+
+  it('skips registration without throwing when object storage is not configured', async () => {
+    mocks.storageConfigured = false;
+
+    const asset = await registerImageAsset({
+      organizationId: orgId,
+      profileId: null,
+      url: 'https://images.unsplash.com/photo.jpg'
+    });
+
+    expect(asset).toBeNull();
+    expect(mocks.createOrGetAssetByStorageKey).not.toHaveBeenCalled();
   });
 });

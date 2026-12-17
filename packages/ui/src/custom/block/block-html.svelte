@@ -38,7 +38,7 @@
     onResize?: (size: HtmlBlockSize) => void;
     nameMaxLength?: number;
     onChange?: () => void;
-    onRename?: (name: string) => void;
+    onRename?: (name: string) => void | Promise<void>;
     onImmediateInteractionChange?: (enabled: boolean) => void;
     onEditWithAi?: (prompt: string) => Promise<boolean>;
   }
@@ -187,13 +187,23 @@
   }
 
   let draftName = $state<string | null>(null);
+  let nameResetKey = $state(0);
 
   function commitRename() {
     if (draftName === null) return;
 
     const nextName = draftName.trim();
     draftName = null;
-    if (nextName && nextName !== name) onRename?.(nextName);
+    if (nextName && nextName !== name) {
+      void Promise.resolve(onRename?.(nextName)).finally(resetShownName);
+      return;
+    }
+
+    resetShownName();
+  }
+
+  function resetShownName() {
+    nameResetKey += 1;
   }
 </script>
 
@@ -203,16 +213,18 @@
   <div class="ui:flex ui:min-h-8 ui:items-center ui:gap-2 ui:pb-1">
     {#if editable && onRename}
       <div class="ui:min-w-0 ui:flex-1" role="presentation" onfocusout={commitRename}>
-        <BlockInlineText
-          tag="p"
-          value={name}
-          editable
-          ariaLabel={labels.rename}
-          maxLength={nameMaxLength}
-          class="ui:text-muted-foreground ui:truncate ui:text-sm"
-          testId="html-block-name"
-          onInput={(value) => (draftName = value)}
-        />
+        {#key nameResetKey}
+          <BlockInlineText
+            tag="p"
+            value={name}
+            editable
+            ariaLabel={labels.rename}
+            maxLength={nameMaxLength}
+            class="ui:text-muted-foreground ui:truncate ui:text-sm"
+            testId="html-block-name"
+            onInput={(value) => (draftName = value)}
+          />
+        {/key}
       </div>
     {:else}
       <p class="ui:text-muted-foreground ui:min-w-0 ui:flex-1 ui:truncate ui:text-sm" title={name}>{name}</p>
