@@ -92,7 +92,7 @@ const ZPublicApiHtmlPage = z
       .min(1)
       .optional()
       .describe(
-        'A complete self-contained HTML document of up to 2 MB. It runs sandboxed; scripts load only inline or from ClassroomIO, and stylesheets only inline or from Google Fonts.'
+        'A complete self-contained HTML document of up to 2 MB. It runs sandboxed: scripts only inline or from ClassroomIO, styles only inline or from Google Fonts.'
       ),
     assetId: z
       .string()
@@ -117,7 +117,7 @@ const ZPublicApiHtmlPage = z
       .boolean()
       .optional()
       .describe(
-        'When true, students can use the page right away instead of selecting Interact first. Off when unset on a new block; an update without it keeps the current value.'
+        'When true, students can use the page right away without selecting Interact first. Defaults to off; an update without it keeps the current value.'
       )
   })
   .refine((page) => (page.assetId ? page.html === undefined : page.html !== undefined && page.name !== undefined), {
