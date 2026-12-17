@@ -603,6 +603,22 @@ export async function releaseConvertingClaim(
 }
 
 /**
+ * Holds a transaction-scoped lock on an organization's HLS encodes, so the
+ * media-hls worker's capacity count and asset claim can be serialized into
+ * one atomic decision instead of two separate round-trips. Keyed with a
+ * different salt than `lockAssetMediaJobs`'s asset-scoped lock so the two
+ * keyspaces can't collide. Released when `dbClient`'s transaction ends.
+ */
+export async function lockOrgHlsEncodes(orgId: string, dbClient: DbOrTxClient): Promise<void> {
+  try {
+    await dbClient.execute(sql`select pg_advisory_xact_lock(hashtextextended(${orgId}, 1))`);
+  } catch (error) {
+    console.error('lockOrgHlsEncodes error:', error);
+    throw new Error('Failed to lock organization HLS encodes');
+  }
+}
+
+/**
  * Claim an asset for conversion, so two dispatchers cannot encode the same one.
  * A claim older than 30 minutes is reclaimable: the encoder is a disposable
  * machine, so a lost claim means the machine died rather than that it is busy.
@@ -731,6 +747,34 @@ export async function failConvertingAsset(
   } catch (error) {
     console.error('failConvertingAsset error:', error);
     throw new Error(`Failed to fail converting asset: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/**
+ * Marks an HLS encode failed unless the asset already finished (`ready`)
+ * through another path. A dispatch that exhausts its capacity-wait budget
+ * without ever claiming the asset — e.g. an operator's replay of a stale
+ * dead-letter row for an asset that has since finalized — must not be able
+ * to overwrite a conversion another dispatch already completed.
+ */
+export async function failHlsEncodeUnlessReady(
+  assetId: string,
+  orgId: string,
+  dbClient: DbOrTxClient = db
+): Promise<boolean> {
+  try {
+    const [failed] = await dbClient
+      .update(schema.asset)
+      .set({ hlsStatus: 'failed', updatedAt: new Date().toISOString() })
+      .where(
+        and(eq(schema.asset.id, assetId), eq(schema.asset.organizationId, orgId), ne(schema.asset.hlsStatus, 'ready'))
+      )
+      .returning();
+
+    return Boolean(failed);
+  } catch (error) {
+    console.error('failHlsEncodeUnlessReady error:', error);
+    throw new Error(`Failed to fail HLS encode: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 

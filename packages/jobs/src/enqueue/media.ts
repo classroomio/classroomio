@@ -220,12 +220,16 @@ export const HLS_ENCODE_CAPACITY_RETRY_DELAY_MS = 30_000;
 /**
  * Upper bound on capacity-wait retries, tracked separately from the queue's
  * genuine-failure `attempts` budget so a deep queue of legitimate
- * same-organization encodes can't exhaust it just by waiting its turn.
- * Comfortably longer than the HLS reaper's own worst case (5-minute sweep
- * interval + 30-minute staleness cutoff) for freeing a stuck slot, so a wait
- * this long only happens from real, serialized encodes ahead of it.
+ * same-organization encodes can't exhaust it just by waiting its turn. A
+ * single stuck encoder can only hold the organization's slot open for the
+ * 30-minute staleness window `countConvertingHlsEncodesForOrg` already
+ * enforces, so this ceiling isn't what bounds a crashed machine — it's a
+ * last-resort safety valve against a structural bug (e.g. a count query that
+ * never clears). Sized for a deep per-organization backlog to drain one
+ * encode at a time (24 hours at the 30-second poll interval) rather than for
+ * how long any single encode should legitimately take.
  */
-export const HLS_ENCODE_MAX_CAPACITY_RETRIES = 240;
+export const HLS_ENCODE_MAX_CAPACITY_RETRIES = 2_880;
 
 /**
  * Decides, from "is the organization already at its HLS-encode cap", whether

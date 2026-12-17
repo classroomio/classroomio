@@ -236,18 +236,34 @@ export interface StartMediaJobInput {
  * immediately regardless of what else is running in the organization; only
  * its HLS encode leg is capped, and that cap is enforced inside the
  * `media-hls` dispatcher worker right before it starts a Fly machine.
+ *
+ * Still per-asset exclusive, same as thumbnail regen and transcription-only:
+ * two concurrent attach/upload-completion calls for the same asset must not
+ * both create a pipeline row and run probe/thumbnail/audio-extract twice.
  */
 export async function startMediaJob(input: StartMediaJobInput): Promise<TMediaJob> {
   const plannedJobIds: Record<string, string> = input.withTranscription === false ? {} : { 'transcribe-audio': '' };
 
-  const job = await createMediaJob({
-    organizationId: input.organizationId,
-    assetId: input.assetId,
-    triggeredByProfileId: input.triggeredByProfileId,
-    status: 'queued',
-    stage: 'queued',
-    progressPercent: 0,
-    jobIds: plannedJobIds
+  const job = await db.transaction(async (tx) => {
+    await lockAssetMediaJobs(input.assetId, tx);
+
+    const hasActive = await hasActiveMediaJobForAsset(input.assetId, input.organizationId, { dbClient: tx });
+    if (hasActive) {
+      throw new AppError('A media job is already running for this asset', ErrorCodes.CONFLICT, 409);
+    }
+
+    return createMediaJob(
+      {
+        organizationId: input.organizationId,
+        assetId: input.assetId,
+        triggeredByProfileId: input.triggeredByProfileId,
+        status: 'queued',
+        stage: 'queued',
+        progressPercent: 0,
+        jobIds: plannedJobIds
+      },
+      tx
+    );
   });
 
   if (!isRedisConfigured()) {

@@ -21,11 +21,15 @@ vi.mock('@cio/db/queries/assets', () => ({ getAssetById: mocks.getAssetById }));
 vi.mock('@cio/jobs', () => ({ isRedisConfigured: mocks.isRedisConfigured }));
 vi.mock('@cio/core/utils/redis/redis', () => ({ logRedisUnavailableOnce: vi.fn() }));
 
-import { startThumbnailRegenJob, startTranscriptionOnlyMediaJob } from '@cio/core/services/jobs/media-jobs';
+import {
+  startMediaJob,
+  startThumbnailRegenJob,
+  startTranscriptionOnlyMediaJob
+} from '@cio/core/services/jobs/media-jobs';
 
 const organizationId = 'a0ed903e-5fc2-4426-a5f3-8573bd36d154';
 const assetId = 'd7efc006-e133-4aee-9944-0bce676407bc';
-const input = { organizationId, assetId, triggeredByProfileId: null };
+const input = { organizationId, assetId, storageKey: 'video.mp4', triggeredByProfileId: null };
 
 describe('media job admission', () => {
   beforeEach(() => {
@@ -47,7 +51,8 @@ describe('media job admission', () => {
 
   it.each([
     { name: 'transcription', start: startTranscriptionOnlyMediaJob },
-    { name: 'thumbnail regen', start: startThumbnailRegenJob }
+    { name: 'thumbnail regen', start: startThumbnailRegenJob },
+    { name: 'full pipeline', start: startMediaJob }
   ])('$name reports CONFLICT when the asset already has an active job', async ({ start }) => {
     mocks.hasActiveMediaJobForAsset.mockResolvedValue(true);
 
@@ -63,5 +68,15 @@ describe('media job admission', () => {
 
     const kinds = mocks.createMediaJob.mock.calls.map(([values]) => values.kind);
     expect(kinds).toEqual(['transcription', 'thumbnail']);
+  });
+
+  it('full pipeline admission is serialized per asset, same as thumbnail regen and transcription', async () => {
+    mocks.hasActiveMediaJobForAsset.mockResolvedValue(false);
+
+    await startMediaJob(input);
+
+    expect(mocks.lockAssetMediaJobs).toHaveBeenCalledWith(assetId, { id: 'tx' });
+    expect(mocks.hasActiveMediaJobForAsset).toHaveBeenCalledWith(assetId, organizationId, { dbClient: { id: 'tx' } });
+    expect(mocks.createMediaJob).toHaveBeenCalledTimes(1);
   });
 });
