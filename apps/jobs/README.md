@@ -81,6 +81,26 @@ job returns 422. A row replays once (409 afterwards), and if the re-enqueue fail
 the row stays replayable. The media reaper logs `dead-letter-awaiting-replay` for
 unreplayed rows older than an hour.
 
+### Media reaper
+
+`media-job-reap` runs on the `maintenance` queue every five minutes and checks
+`queued` / `running` `media_job` rows untouched for `staleAfterMinutes` (30)
+against BullMQ:
+
+- A row with a step a worker is processing (`active`) or one still queued
+  (`waiting`, `delayed`, `prioritized`) is left alone and its `updated_at` is
+  refreshed. A row waiting longer than `waitingAlertAfterMinutes` (60) after it
+  was created raises a `media-job-waiting-too-long` alert; one held by a worker
+  longer than `activeAlertAfterMinutes` (240) raises `media-job-active-too-long`.
+- Any other row is stuck. The reaper removes its BullMQ jobs first and marks it
+  `failed` with `STUCK_AFTER_RESTART` only once they are all gone. If a step
+  turned live in the meantime the row is left alone; if BullMQ refuses a removal
+  (for example a lock held by another worker) the row is left alone and a
+  `media-job-reap-remove-failed` alert is raised.
+
+Alerts are logged at `error` level with `alert: true`, and reported to Sentry
+when `SENTRY_DSN` is set.
+
 ## Running locally
 
 ### Prerequisites

@@ -15,6 +15,7 @@ import {
 import { db } from '@cio/db/drizzle';
 import { getAssetById } from '@cio/db/queries/assets';
 import {
+  JOB_NAMES,
   enqueueGenerateThumbnailOnly,
   enqueueLessonVideoPipeline,
   enqueueTranscriptionOnly,
@@ -305,6 +306,44 @@ export async function startMediaJob(input: StartMediaJobInput): Promise<TMediaJo
 
     throw new AppError(error instanceof Error ? error : 'Failed to enqueue media job', ErrorCodes.INTERNAL_ERROR, 500);
   }
+}
+
+export interface RestartMediaJobInput {
+  organizationId: string;
+  assetId: string;
+  kind: TMediaJob['kind'];
+  jobIds: Record<string, string> | null;
+  triggeredByProfileId: string | null;
+}
+
+/**
+ * Starts a fresh run of the same kind as an earlier `media_job` row, through
+ * the same start function and guards as the original. Captions runs are not
+ * restartable. Throws `AppError` when the asset is gone, has no source, or
+ * already has an active run.
+ */
+export async function restartMediaJob(input: RestartMediaJobInput): Promise<TMediaJob> {
+  const base = {
+    organizationId: input.organizationId,
+    assetId: input.assetId,
+    triggeredByProfileId: input.triggeredByProfileId
+  };
+
+  if (input.kind === 'thumbnail') return startThumbnailRegenJob(base);
+  if (input.kind === 'transcription') return startTranscriptionOnlyMediaJob(base);
+  if (input.kind === 'captions') {
+    throw new AppError('Captions runs cannot be restarted', ErrorCodes.VALIDATION_ERROR, 400);
+  }
+
+  const asset = await getAssetById(input.assetId);
+  const sourceKey = asset && asset.organizationId === input.organizationId ? getThumbnailSourceKey(asset) : null;
+  if (!sourceKey) {
+    throw new AppError('Asset has no uploaded source to process', ErrorCodes.NOT_FOUND, 404);
+  }
+
+  const withTranscription = Object.hasOwn(input.jobIds ?? {}, JOB_NAMES.mediaTranscribe.transcribeAudio);
+
+  return startMediaJob({ ...base, storageKey: sourceKey, withTranscription });
 }
 
 export interface GetMediaJobEnvelopeOptions {
