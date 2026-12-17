@@ -43,3 +43,7 @@ export function getPostgresError(error: unknown): PostgresErrorDetails | null {
 export function isUniqueConstraintViolation(error: unknown): boolean {
   return getPostgresError(error)?.code === '23505';
 }
+
+export function isInvalidTextRepresentation(error: unknown): boolean {
+  return getPostgresError(error)?.code === '22P02';
+}

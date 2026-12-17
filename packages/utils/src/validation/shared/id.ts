@@ -12,3 +12,5 @@ export function isValidUuid(value: unknown): value is string {
 export function isValidNumericId(value: unknown): value is string {
   return typeof value === 'string' && /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value));
 }
+
+export const ZNumericId = z.string().refine(isValidNumericId);
