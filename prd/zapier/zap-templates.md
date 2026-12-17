@@ -92,7 +92,7 @@ All 87 templates are on Zapier, under the titles below. The last column links ea
 | Circle | `circle_cohort_group` | Add new ClassroomIO cohort members to a Circle space group | New Cohort Member | Circle: Add Member to Space Group | https://zapier.com/apps/classroomio/integrations/circle | [255740903](https://zapier.com/webintent/create-zap?template=255740903) |
 | Circle | `circle_removed_student` | Remove ClassroomIO students when Circle members are removed | Circle: Member Removed | Remove Student From Organization | https://zapier.com/apps/classroomio/integrations/circle | [255740904](https://zapier.com/webintent/create-zap?template=255740904) |
 | Google Drive | `drive_certificate_upload` | Upload new ClassroomIO certificates to Google Drive | New Certificate | Google Drive: Upload File | https://zapier.com/apps/classroomio/integrations/google-drive | [255739422](https://zapier.com/webintent/create-zap?template=255739422) |
-| Google Drive | `drive_meet_recording_upload` | Upload Google Meet recordings from Google Drive to your ClassroomIO media library | Google Drive: New File in Folder (the Google Meet folder) | Upload Video to Media Library | https://zapier.com/apps/classroomio/integrations/google-drive | [255741025](https://zapier.com/webintent/create-zap?template=255741025) |
+| Google Drive | `drive_meet_recording_upload` | Upload Google Meet recordings from Google Drive to your ClassroomIO media library | Google Drive: New File in Folder (the Google Meet folder) | Upload Video to Media Library (after setting the recording to anyone with the link) | https://zapier.com/apps/classroomio/integrations/google-drive | [255741025](https://zapier.com/webintent/create-zap?template=255741025) |
 
 ## Not possible on Zapier today
 

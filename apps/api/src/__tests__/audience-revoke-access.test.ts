@@ -7,7 +7,7 @@ vi.mock('@cio/db/queries/organization', async (importOriginal) => {
     ...original,
     getOrganizationById: vi.fn(),
     getStudentOrganizationMemberByOrgAndEmail: vi.fn(),
-    listLiveStudentOrgInvitesForEmail: vi.fn()
+    listOpenStudentOrgInvitesForEmail: vi.fn()
   };
 });
 
@@ -65,7 +65,7 @@ vi.mock('@cio/db/drizzle', async (importOriginal) => {
 import {
   getOrganizationById,
   getStudentOrganizationMemberByOrgAndEmail,
-  listLiveStudentOrgInvitesForEmail
+  listOpenStudentOrgInvitesForEmail
 } from '@cio/db/queries/organization';
 import { emitCourseWebhookEvent } from '@cio/core/services/webhook/emit';
 import { enqueueTransactionalEmail } from '@api/services/jobs';
@@ -112,7 +112,7 @@ beforeEach(() => {
 
 describe('revokeAudienceInviteAccess for a course', () => {
   it('supersedes the invite without the course, keeps other courses and sends no email', async () => {
-    vi.mocked(listLiveStudentOrgInvitesForEmail).mockResolvedValue([
+    vi.mocked(listOpenStudentOrgInvitesForEmail).mockResolvedValue([
       liveInvite('invite-1', { courseIds: [COURSE_ID, 'course-2'] })
     ]);
     vi.mocked(supersedeStudentOrgInvites).mockResolvedValue(
@@ -148,7 +148,7 @@ describe('revokeAudienceInviteAccess for a course', () => {
   });
 
   it('revokes the invite outright when no courses or cohorts remain', async () => {
-    vi.mocked(listLiveStudentOrgInvitesForEmail).mockResolvedValue([
+    vi.mocked(listOpenStudentOrgInvitesForEmail).mockResolvedValue([
       liveInvite('invite-1', { courseIds: [COURSE_ID] })
     ]);
     vi.mocked(supersedeStudentOrgInvites).mockResolvedValue(
@@ -172,8 +172,8 @@ describe('revokeAudienceInviteAccess for a course', () => {
     expect(result).toEqual({ email: EMAIL, revoked: true, inviteRevoked: true, inviteId: null });
   });
 
-  it('404s when no live invite covers the course', async () => {
-    vi.mocked(listLiveStudentOrgInvitesForEmail).mockResolvedValue([liveInvite('invite-1', { courseIds: ['other'] })]);
+  it('404s when no open invite covers the course', async () => {
+    vi.mocked(listOpenStudentOrgInvitesForEmail).mockResolvedValue([liveInvite('invite-1', { courseIds: ['other'] })]);
 
     await expect(
       revokeAudienceInviteAccess(ORG_ID, { email: EMAIL, courseId: COURSE_ID }, ACTOR_ID)
@@ -191,7 +191,7 @@ describe('revokeAudienceInviteAccess for a course', () => {
     await expect(
       revokeAudienceInviteAccess(ORG_ID, { email: EMAIL, courseId: COURSE_ID }, ACTOR_ID)
     ).rejects.toMatchObject({ statusCode: 400 });
-    expect(listLiveStudentOrgInvitesForEmail).not.toHaveBeenCalled();
+    expect(listOpenStudentOrgInvitesForEmail).not.toHaveBeenCalled();
   });
 
   it('404s for an unknown organization', async () => {
@@ -206,7 +206,7 @@ describe('revokeAudienceInviteAccess for a course', () => {
 
 describe('revokeAudienceInviteAccess for a cohort', () => {
   it('removes the cohort from the invite and records the revoked cohort', async () => {
-    vi.mocked(listLiveStudentOrgInvitesForEmail).mockResolvedValue([
+    vi.mocked(listOpenStudentOrgInvitesForEmail).mockResolvedValue([
       liveInvite('invite-1', { courseIds: [COURSE_ID], cohortIds: [COHORT_ID] })
     ]);
     vi.mocked(supersedeStudentOrgInvites).mockResolvedValue(
@@ -227,8 +227,8 @@ describe('revokeAudienceInviteAccess for a cohort', () => {
     expect(result).toEqual({ email: EMAIL, revoked: true, inviteRevoked: false, inviteId: 'invite-2' });
   });
 
-  it('404s when no live invite covers the cohort', async () => {
-    vi.mocked(listLiveStudentOrgInvitesForEmail).mockResolvedValue([
+  it('404s when no open invite covers the cohort', async () => {
+    vi.mocked(listOpenStudentOrgInvitesForEmail).mockResolvedValue([
       liveInvite('invite-1', { courseIds: [COURSE_ID] })
     ]);
 

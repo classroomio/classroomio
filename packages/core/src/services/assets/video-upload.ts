@@ -133,7 +133,9 @@ async function queueMissingWork(
     return queuePostUploadWork(orgId, actorId, assetId, storageKey, admission, queueHls);
   }
 
-  if (asset.hlsStatus != null && shouldQueueHls(asset.hlsStatus) && isRedisConfigured()) {
+  if (asset.hlsStatus != null && shouldQueueHls(asset.hlsStatus)) {
+    if (!isRedisConfigured()) return ['hls'];
+
     const admitted = await queueHlsEncode(orgId, actorId, assetId, storageKey);
 
     return admitted ? [] : ['hls'];
@@ -229,7 +231,7 @@ async function queuePostUploadWork(
 ): Promise<TVideoProcessingStage[]> {
   if (!isRedisConfigured()) {
     console.warn('Redis not configured: uploaded video will not be processed', { assetId });
-    return [];
+    return queueHls ? ['media', 'hls'] : ['media'];
   }
 
   const mediaJob = { organizationId: orgId, assetId, storageKey, triggeredByProfileId: actorId };

@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => {
   return {
     VideoImportError,
     runVideoImport: vi.fn(),
-    discardVideoImport: vi.fn(),
+    discardFailedVideoImport: vi.fn(),
     recordDeadLetterJob: vi.fn(),
     logError: vi.fn()
   };
@@ -24,7 +24,7 @@ const mocks = vi.hoisted(() => {
 vi.mock('@cio/core/services/assets/video-import', () => ({
   VideoImportError: mocks.VideoImportError,
   runVideoImport: mocks.runVideoImport,
-  discardVideoImport: mocks.discardVideoImport,
+  discardFailedVideoImport: mocks.discardFailedVideoImport,
   readVideoImportHost: (url: string) => new URL(url).hostname
 }));
 vi.mock('@cio/db/queries', () => ({ recordDeadLetterJob: mocks.recordDeadLetterJob }));
@@ -45,7 +45,7 @@ function failedJob(attemptsMade: number) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.discardVideoImport.mockResolvedValue(true);
+  mocks.discardFailedVideoImport.mockResolvedValue(true);
   mocks.recordDeadLetterJob.mockResolvedValue(undefined);
 });
 
@@ -85,14 +85,14 @@ describe('handleFailedVideoImport', () => {
   it('only logs a failure that will be retried', async () => {
     await handleFailedVideoImport(failedJob(1), new Error('busy'));
 
-    expect(mocks.discardVideoImport).not.toHaveBeenCalled();
+    expect(mocks.discardFailedVideoImport).not.toHaveBeenCalled();
     expect(mocks.recordDeadLetterJob).not.toHaveBeenCalled();
   });
 
   it('removes the asset and records a dead letter without the link on the final failure', async () => {
     await handleFailedVideoImport(failedJob(3), new Error('busy'));
 
-    expect(mocks.discardVideoImport).toHaveBeenCalledWith('asset-1', 'org-1');
+    expect(mocks.discardFailedVideoImport).toHaveBeenCalledWith('asset-1', 'org-1');
     expect(mocks.recordDeadLetterJob).toHaveBeenCalledWith(
       expect.objectContaining({
         organizationId: 'org-1',
@@ -106,7 +106,7 @@ describe('handleFailedVideoImport', () => {
   });
 
   it('still records the dead letter when removing the asset fails', async () => {
-    mocks.discardVideoImport.mockRejectedValue(new Error('db down'));
+    mocks.discardFailedVideoImport.mockRejectedValue(new Error('db down'));
 
     await handleFailedVideoImport(failedJob(1), new UnrecoverableError('not a video'));
 

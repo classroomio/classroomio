@@ -47,6 +47,7 @@ vi.mock('@cio/jobs', () => ({ isVideoImportJobLive: mocks.isVideoImportJobLive }
 
 import {
   buildVideoImportMetadata,
+  discardFailedVideoImport,
   discardVideoImport,
   getVideoImportUrlPolicy,
   probeVideoImportSource,
@@ -380,6 +381,18 @@ describe('runVideoImport', () => {
     expect(mocks.completeVideoUpload).not.toHaveBeenCalled();
   });
 
+  it('stops without publishing when a restarted attempt has superseded this one', async () => {
+    mocks.getAssetById.mockReset();
+    mocks.getAssetById
+      .mockResolvedValueOnce(pendingAsset())
+      .mockResolvedValue(pendingAsset({ metadata: { import: { state: 'downloading', attemptId: 'newer-attempt' } } }));
+
+    await expect(runVideoImport(importInput('/recording.mp4'))).resolves.toEqual({ status: 'skipped' });
+    expect(mocks.updateAsset).not.toHaveBeenCalled();
+    expect(mocks.completeVideoUpload).not.toHaveBeenCalled();
+    expect(mocks.deleteVideoObject).not.toHaveBeenCalled();
+  });
+
   it('retries a download whose connection dropped part way', async () => {
     await expect(runVideoImport(importInput('/drops.mp4'))).rejects.toMatchObject({
       code: 'IMPORT_SOURCE_UNAVAILABLE',
@@ -417,6 +430,23 @@ describe('discardVideoImport', () => {
 
     await expect(discardVideoImport(ASSET_ID, ORG_ID)).resolves.toBe(false);
     expect(mocks.deleteVideoObject).not.toHaveBeenCalled();
+  });
+
+  it('discardFailedVideoImport leaves a re-accepted import whose replacement job is live', async () => {
+    mocks.getAssetById.mockResolvedValue(pendingAsset());
+    mocks.isVideoImportJobLive.mockResolvedValue(true);
+
+    await expect(discardFailedVideoImport(ASSET_ID, ORG_ID)).resolves.toBe(false);
+    expect(mocks.deletePendingVideoImport).not.toHaveBeenCalled();
+  });
+
+  it('discardFailedVideoImport only deletes the row as read, so a refresh after the read survives', async () => {
+    mocks.getAssetById.mockResolvedValue(pendingAsset());
+    mocks.isVideoImportJobLive.mockResolvedValue(false);
+    mocks.deletePendingVideoImport.mockResolvedValue(true);
+
+    await expect(discardFailedVideoImport(ASSET_ID, ORG_ID)).resolves.toBe(true);
+    expect(mocks.deletePendingVideoImport).toHaveBeenCalledWith(ASSET_ID, ORG_ID, '2026-12-16T00:00:00.001Z');
   });
 });
 

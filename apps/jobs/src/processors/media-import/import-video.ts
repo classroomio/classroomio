@@ -3,7 +3,7 @@ import { UnrecoverableError } from 'bullmq';
 import { recordDeadLetterJob } from '@cio/db/queries';
 import { QUEUE_NAMES, type TVideoImportPayload } from '@cio/jobs';
 import {
-  discardVideoImport,
+  discardFailedVideoImport,
   readVideoImportHost,
   runVideoImport,
   VideoImportError
@@ -62,7 +62,7 @@ export async function handleFailedVideoImport(job: TFailedImportJob, error: Erro
   if (!isFinalImportFailure(job, error)) return;
 
   if (payload.assetId && payload.organizationId) {
-    await discardVideoImport(payload.assetId, payload.organizationId).catch((discardError) => {
+    await discardFailedVideoImport(payload.assetId, payload.organizationId).catch((discardError) => {
       log.error('media-import-discard-failed', { assetId: payload.assetId, error: errorMessage(discardError) });
     });
   }

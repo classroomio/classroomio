@@ -1488,7 +1488,7 @@ All 87 templates are on Zapier. The first 12 were created before this guide, so 
 
 `drive_meet_recording_upload` · template [255741025](https://zapier.com/webintent/create-zap?template=255741025)
 
-**Description:** Upload every Google Meet recording saved to Google Drive to your ClassroomIO media library, ready to add to any lesson. When you set up the Zap, choose the Google Meet folder in your My Drive.
+**Description:** Upload every Google Meet recording saved to Google Drive to your ClassroomIO media library, ready to add to any lesson. When you set up the Zap, choose the Google Meet folder in your My Drive. The Zap sets each recording to anyone with the link can view so its content can be downloaded, which means anyone holding a recording's link can open that file; do not turn this Zap on for recordings that must stay private.
 
 **Step 1, trigger:** Google Drive › New File in Folder (the Google Meet folder)
 

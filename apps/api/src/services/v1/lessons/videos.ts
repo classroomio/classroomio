@@ -32,7 +32,7 @@ export async function resolveLessonVideos(
       continue;
     }
 
-    const { storageKey } = await completeVideoUpload(orgId, actorId, video.assetId, 'immediate');
+    const { storageKey } = await completeVideoUpload(orgId, actorId, video.assetId, 'queued');
     resolved.push({ type: 'upload', link: '', key: storageKey, assetId: video.assetId });
   }
 

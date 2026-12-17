@@ -88,6 +88,7 @@ describe('resolveLessonVideos', () => {
     mocks.setAssetHlsStatus.mockResolvedValue(undefined);
     mocks.deleteVideoObject.mockResolvedValue(undefined);
     mocks.startMediaJob.mockResolvedValue({ id: 'job-1' });
+    mocks.enqueueMediaPostProcessingForAsset.mockResolvedValue(true);
     mocks.enqueueHlsEncode.mockResolvedValue(undefined);
     mocks.listLatestMediaJobsByAsset.mockResolvedValue([{ id: 'job-1', kind: 'pipeline' }]);
     headOnlyMp4(10 * 1024 * 1024);
@@ -107,7 +108,7 @@ describe('resolveLessonVideos', () => {
 
     expect(resolved).toEqual([{ type: 'upload', link: '', key: SOURCE_KEY, assetId: ASSET_ID }]);
     expect(mocks.markAssetUploadComplete).toHaveBeenCalledWith(ASSET_ID, ORG_ID, SOURCE_KEY);
-    expect(mocks.startMediaJob).toHaveBeenCalledOnce();
+    expect(mocks.enqueueMediaPostProcessingForAsset).toHaveBeenCalledOnce();
     expect(mocks.enqueueHlsEncode).toHaveBeenCalledOnce();
   });
 
@@ -142,7 +143,7 @@ describe('resolveLessonVideos', () => {
     const resolved = await resolveLessonVideos(ORG_ID, ACTOR_ID, uploadVideo);
 
     expect(resolved).toEqual([{ type: 'upload', link: '', key: SOURCE_KEY, assetId: ASSET_ID }]);
-    expect(mocks.startMediaJob).toHaveBeenCalledOnce();
+    expect(mocks.enqueueMediaPostProcessingForAsset).toHaveBeenCalledOnce();
     expect(mocks.enqueueHlsEncode).toHaveBeenCalledOnce();
   });
 
@@ -181,7 +182,7 @@ describe('resolveLessonVideos', () => {
     const resolved = await resolveLessonVideos(ORG_ID, ACTOR_ID, uploadVideo);
 
     expect(resolved).toEqual([{ type: 'upload', link: '', key: SOURCE_KEY, assetId: ASSET_ID }]);
-    expect(mocks.startMediaJob).toHaveBeenCalledOnce();
+    expect(mocks.enqueueMediaPostProcessingForAsset).toHaveBeenCalledOnce();
     expect(mocks.enqueueHlsEncode).toHaveBeenCalledOnce();
   });
 
@@ -196,7 +197,7 @@ describe('resolveLessonVideos', () => {
 
     await resolveLessonVideos(ORG_ID, ACTOR_ID, uploadVideo);
 
-    expect(mocks.startMediaJob).toHaveBeenCalledOnce();
+    expect(mocks.enqueueMediaPostProcessingForAsset).toHaveBeenCalledOnce();
   });
 
   it('retries post-upload work on a completed asset that no media_job was ever created for', async () => {
@@ -212,7 +213,7 @@ describe('resolveLessonVideos', () => {
 
     expect(resolved).toEqual([{ type: 'upload', link: '', key: SOURCE_KEY, assetId: ASSET_ID }]);
     expect(mocks.headVideoObject).not.toHaveBeenCalled();
-    expect(mocks.startMediaJob).toHaveBeenCalledOnce();
+    expect(mocks.enqueueMediaPostProcessingForAsset).toHaveBeenCalledOnce();
     expect(mocks.enqueueHlsEncode).toHaveBeenCalledOnce();
   });
 
@@ -229,7 +230,7 @@ describe('resolveLessonVideos', () => {
     const resolved = await resolveLessonVideos(ORG_ID, ACTOR_ID, uploadVideo);
 
     expect(resolved[0].key).toBe(SOURCE_KEY);
-    expect(mocks.startMediaJob).not.toHaveBeenCalled();
+    expect(mocks.enqueueMediaPostProcessingForAsset).not.toHaveBeenCalled();
     expect(mocks.enqueueHlsEncode).not.toHaveBeenCalled();
   });
 
@@ -273,7 +274,7 @@ describe('resolveLessonVideos', () => {
     const resolved = await resolveLessonVideos(ORG_ID, ACTOR_ID, uploadVideo);
 
     expect(resolved[0].key).toBe(SOURCE_KEY);
-    expect(mocks.startMediaJob).not.toHaveBeenCalled();
+    expect(mocks.enqueueMediaPostProcessingForAsset).not.toHaveBeenCalled();
     expect(mocks.enqueueHlsEncode).not.toHaveBeenCalled();
   });
 });
@@ -445,6 +446,34 @@ describe('completePublicApiVideoUploadService', () => {
     });
     expect(mocks.markAssetUploadComplete).toHaveBeenCalledWith(ASSET_ID, ORG_ID, MOV_SOURCE_KEY);
     expect(mocks.enqueueHlsEncode).toHaveBeenCalledOnce();
+  });
+
+  it('reports both stages when Redis is not configured, keeping the upload recorded', async () => {
+    mocks.getAssetById.mockReset();
+    mocks.getAssetById.mockResolvedValueOnce(reserved).mockResolvedValueOnce(completed);
+    mocks.isRedisConfigured.mockReturnValue(false);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    await expect(completePublicApiVideoUploadService(ORG_ID, ACTOR_ID, ASSET_ID)).rejects.toMatchObject({
+      statusCode: 503,
+      code: 'MEDIA_PROCESSING_NOT_QUEUED',
+      message: expect.stringContaining('media processing and adaptive-bitrate encoding')
+    });
+    expect(mocks.markAssetUploadComplete).toHaveBeenCalledWith(ASSET_ID, ORG_ID, MOV_SOURCE_KEY);
+    expect(mocks.enqueueMediaPostProcessingForAsset).not.toHaveBeenCalled();
+    expect(mocks.enqueueHlsEncode).not.toHaveBeenCalled();
+  });
+
+  it('reports an encode that still needs queuing when Redis is not configured', async () => {
+    mocks.getAssetById.mockResolvedValue(completed);
+    mocks.isRedisConfigured.mockReturnValue(false);
+
+    await expect(completePublicApiVideoUploadService(ORG_ID, ACTOR_ID, ASSET_ID)).rejects.toMatchObject({
+      statusCode: 503,
+      code: 'MEDIA_PROCESSING_NOT_QUEUED',
+      message: expect.stringContaining('adaptive-bitrate encoding')
+    });
+    expect(mocks.enqueueHlsEncode).not.toHaveBeenCalled();
   });
 
   it('reports an encode that could not be queued and retries it on the next completion', async () => {
