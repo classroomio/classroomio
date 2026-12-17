@@ -2,6 +2,9 @@
 
 exports[`Zapier OAuth scope reachability > opens exactly the public API routes the Zapier app is meant to reach 1`] = `
 [
+  "DELETE /assets/:assetId",
+  "DELETE /assets/:assetId",
+  "DELETE /assets/:assetId",
   "DELETE /audience/:memberId",
   "DELETE /audience/:memberId",
   "DELETE /audience/:memberId",
@@ -54,6 +57,12 @@ exports[`Zapier OAuth scope reachability > opens exactly the public API routes t
   "DELETE /webhooks/subscriptions/:subscriptionId",
   "DELETE /webhooks/subscriptions/:subscriptionId",
   "DELETE /webhooks/subscriptions/:subscriptionId",
+  "GET /assets",
+  "GET /assets",
+  "GET /assets",
+  "GET /assets/:assetId",
+  "GET /assets/:assetId",
+  "GET /assets/:assetId",
   "GET /assets/:assetId/thumbnails",
   "GET /assets/:assetId/thumbnails",
   "GET /assets/:assetId/thumbnails",
@@ -225,6 +234,10 @@ exports[`Zapier OAuth scope reachability > opens exactly the public API routes t
   "GET /webhooks/samples",
   "GET /webhooks/samples",
   "GET /webhooks/samples",
+  "PATCH /assets/:assetId",
+  "PATCH /assets/:assetId",
+  "PATCH /assets/:assetId",
+  "PATCH /assets/:assetId",
   "PATCH /cohorts/:cohortId/invite-link",
   "PATCH /cohorts/:cohortId/invite-link",
   "PATCH /cohorts/:cohortId/invite-link",
