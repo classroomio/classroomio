@@ -155,6 +155,18 @@ describe('new plans follow the PRD table', () => {
     expect(hasPlanFeature(PLAN.STARTER, PLAN_FEATURE.SCORM)).toBe(false);
   });
 
+  it('offers video thumbnail regeneration on Growth, Scale and Enterprise only', () => {
+    for (const planName of [PLAN.GROWTH, PLAN.SCALE, PLAN.ENTERPRISE]) {
+      expect(hasPlanFeature(planName, PLAN_FEATURE.VIDEO_THUMBNAIL_REGENERATION)).toBe(true);
+    }
+
+    for (const planName of [PLAN.BASIC, PLAN.STARTER, PLAN.EARLY_ADOPTER]) {
+      expect(hasPlanFeature(planName, PLAN_FEATURE.VIDEO_THUMBNAIL_REGENERATION)).toBe(false);
+    }
+
+    expect(getLowestPlanWithFeature(PLAN_FEATURE.VIDEO_THUMBNAIL_REGENERATION)).toBe(PLAN.GROWTH);
+  });
+
   it('API rate limits are 100 requests a minute on Growth and 1,000 on Scale, per key and per organization', () => {
     const flat = (requestsPerMinute: number) => ({
       readPerMinute: requestsPerMinute,

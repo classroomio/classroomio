@@ -131,6 +131,7 @@ export const CLOUD_PRICING_PLANS: CloudPricingPlan[] = [
       { text: 'Zapier integration' },
       { text: `Up to ${formatCount(GROWTH.academies)} organizations`, note: EXTRA_ORGANIZATION_NOTE },
       { text: 'SCORM 1.2 and 2004 import' },
+      { text: 'Video thumbnail regeneration' },
       { text: 'Certificate expiry dates' },
       { text: 'Learning paths with prerequisites and path certificates' },
       { text: 'Organisation-level enrolment' },
@@ -284,6 +285,10 @@ export const PRICING_COMPARE_TABLE: PricingCompareSection[] = [
       {
         feature: 'SCORM 1.2 and 2004 import',
         values: [...COMPARED_PLANS.map((plan) => plan.features.scorm), true]
+      },
+      {
+        feature: 'Video thumbnail regeneration',
+        values: [...COMPARED_PLANS.map((plan) => plan.features.videoThumbnailRegeneration), true]
       },
       {
         feature: 'Branded certificates',
