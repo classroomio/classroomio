@@ -1,6 +1,6 @@
 # Zap template setup guide
 
-How to create every template in [zap-templates.md](zap-templates.md) on Zapier, with its title, description, trigger and action settings. Create each one in Zapier's Zap template editor for the ClassroomIO integration, then record its ID in `zap-templates.md` and `ZAPIER_TEMPLATE_IDS`.
+How each template in [zap-templates.md](zap-templates.md) is set up on Zapier, with its ID, title, description, trigger and action settings. Titles match Zapier. Zapier reworded some descriptions in review, so the template on Zapier has the final wording. Create a new one in Zapier's Zap template editor for the ClassroomIO integration, then record its ID in `zap-templates.md` and `ZAPIER_TEMPLATE_IDS`.
 
 ## Rules for every template
 
@@ -12,27 +12,22 @@ How to create every template in [zap-templates.md](zap-templates.md) on Zapier, 
 - **Create Lesson** templates need ClassroomIO Zapier app 1.1.0 to be public first.
 - **Multi-step templates** number every step: Step 1 is the trigger, then add each action in the order shown. "Step 2's Output" means that field from Step 2.
 - **Slack links** written as `<Admin Course URL|Open in ClassroomIO>` show the text as a link: type `<`, map Admin Course URL, then type `|Open in ClassroomIO>`.
-- **Done** templates are published already: skip them.
 
-87 templates: 12 done, 75 to create.
+All 87 templates are on Zapier. The first 12 were created before this guide, so their entries have only the ID.
 
 ## HubSpot
 
-### 1. Enroll new customers in onboarding when a deal reaches a stage — done, skip
+### 1. Enroll ClassroomIO students when HubSpot deals are updated to Closed Won
 
-`hubspot_deal_stage_enroll`
+`hubspot_deal_stage_enroll` · template [255739420](https://zapier.com/webintent/create-zap?template=255739420)
 
-Published as template [255739420](https://zapier.com/webintent/create-zap?template=255739420).
+### 2. Enroll new HubSpot list contacts in ClassroomIO courses
 
-### 2. Enroll contacts when they join a HubSpot list — done, skip
+`hubspot_list_enroll` · template [255739411](https://zapier.com/webintent/create-zap?template=255739411)
 
-`hubspot_list_enroll`
+### 3. Enroll students from new HubSpot form submissions in ClassroomIO courses
 
-Published as template [255739411](https://zapier.com/webintent/create-zap?template=255739411).
-
-### 3. Enroll new HubSpot form submissions in ClassroomIO courses
-
-`hubspot_form_enroll`
+`hubspot_form_enroll` · template [255740927](https://zapier.com/webintent/create-zap?template=255740927)
 
 **Description:** Enroll everyone who submits your HubSpot form in the ClassroomIO course of your choice. New people get an email invite.
 
@@ -48,7 +43,7 @@ Published as template [255739411](https://zapier.com/webintent/create-zap?templa
 
 ### 4. Create or update HubSpot contacts when students complete ClassroomIO courses
 
-`hubspot_completed_contact`
+`hubspot_completed_contact` · template [255740928](https://zapier.com/webintent/create-zap?template=255740928)
 
 **Description:** Create or update the HubSpot contact of every student who completes a ClassroomIO course. When you set up the Zap, map the student's name and course to your contact properties so you can follow up from HubSpot.
 
@@ -61,9 +56,9 @@ Published as template [255739411](https://zapier.com/webintent/create-zap?templa
 - Email: Student Email.
 - First Name and the other contact properties load from the user's HubSpot account, so the editor can't show them; users map Student Name, and the course to a property of their own, when they set up the Zap.
 
-### 5. Add HubSpot contacts to a list when they earn ClassroomIO certificates
+### 5. Add HubSpot contacts to a list when they earn new ClassroomIO certificates
 
-`hubspot_certificate_list`
+`hubspot_certificate_list` · template [255740929](https://zapier.com/webintent/create-zap?template=255740929)
 
 **Description:** Add every student who earns a ClassroomIO certificate to the HubSpot list of your choice. Students who aren't in HubSpot yet are added as contacts first. Use the list to send certified students their next offer or newsletter.
 
@@ -88,7 +83,7 @@ Published as template [255739411](https://zapier.com/webintent/create-zap?templa
 
 ### 6. Create Salesforce records for new ClassroomIO certificates
 
-`salesforce_certificate_record`
+`salesforce_certificate_record` · template [255740964](https://zapier.com/webintent/create-zap?template=255740964)
 
 **Description:** Record every ClassroomIO certificate in Salesforce, on the object of your choice. Map the student's email, course, certificate number and issue date to your own fields.
 
@@ -107,7 +102,7 @@ Published as template [255739411](https://zapier.com/webintent/create-zap?templa
 
 ### 7. Update Salesforce contacts when students complete ClassroomIO courses
 
-`salesforce_completed_contact`
+`salesforce_completed_contact` · template [255740967](https://zapier.com/webintent/create-zap?template=255740967)
 
 **Description:** Update the Salesforce contact of every student who completes a ClassroomIO course. In the find step, search contacts by Email using Student Email.
 
@@ -135,7 +130,7 @@ Published as template [255739411](https://zapier.com/webintent/create-zap?templa
 
 ### 8. Create Salesforce leads from new ClassroomIO payment requests
 
-`salesforce_payment_lead`
+`salesforce_payment_lead` · template [255740968](https://zapier.com/webintent/create-zap?template=255740968)
 
 **Description:** Create a Salesforce lead for everyone who requests to pay for a ClassroomIO course. When you set up the Zap, map their name, email and the course they asked about to your lead fields.
 
@@ -150,15 +145,13 @@ Published as template [255739411](https://zapier.com/webintent/create-zap?templa
 
 **Note:** With no active lead assignment rule, Yes changes nothing: the lead stays with the connected Salesforce user, as with No. A user who sets Lead Owner in the step should switch Use Assignment Rules to No, or the rule may reassign the lead.
 
-### 9. Enroll new contacts in onboarding — done, skip
+### 9. Enroll new Salesforce contacts in ClassroomIO courses
 
-`salesforce_contact_enroll`
+`salesforce_contact_enroll` · template [255739428](https://zapier.com/webintent/create-zap?template=255739428)
 
-Published as template [255739428](https://zapier.com/webintent/create-zap?template=255739428).
+### 10. Enroll contacts from updated Salesforce opportunities in ClassroomIO courses when those opportunities are won
 
-### 10. Enroll Salesforce opportunity contacts in ClassroomIO courses when opportunities are won
-
-`salesforce_opportunity_enroll`
+`salesforce_opportunity_enroll` · template [255740969](https://zapier.com/webintent/create-zap?template=255740969)
 
 **Description:** Enroll the primary contact of every Salesforce opportunity you win in the ClassroomIO course of your choice. New people get an email invite. When you set up the Zap, set the trigger to fire when Stage is updated to your won stage, such as Closed Won, and map the contact's Email to Student Email.
 
@@ -186,15 +179,13 @@ Published as template [255739428](https://zapier.com/webintent/create-zap?templa
 
 ## Mailchimp
 
-### 11. Add new enrollments to an audience — done, skip
+### 11. Add or update subscribers for new ClassroomIO course enrollments in Mailchimp
 
-`mailchimp_enrollment_subscriber`
-
-Published as template [255739430](https://zapier.com/webintent/create-zap?template=255739430).
+`mailchimp_enrollment_subscriber` · template [255739430](https://zapier.com/webintent/create-zap?template=255739430)
 
 ### 12. Tag Mailchimp subscribers who complete ClassroomIO courses
 
-`mailchimp_completed_tag`
+`mailchimp_completed_tag` · template [255740938](https://zapier.com/webintent/create-zap?template=255740938)
 
 **Description:** Add the Mailchimp tag of your choice to every student who completes a ClassroomIO course. Students who aren't in your audience yet get Mailchimp's confirmation email and are tagged once they confirm. Use the tag to send graduates their next course or a follow-up campaign.
 
@@ -215,9 +206,9 @@ Published as template [255739430](https://zapier.com/webintent/create-zap?templa
 
 **Note:** Tag(s) adds the tag to a subscriber's existing tags and never removes others. A student who once unsubscribed is protected by Mailchimp and may not be re-added, so that run can fail.
 
-### 13. Remove Mailchimp tags when students leave ClassroomIO courses
+### 13. Remove Mailchimp subscribers from a tag when students are removed from ClassroomIO courses
 
-`mailchimp_removed_untag`
+`mailchimp_removed_untag` · template [255740940](https://zapier.com/webintent/create-zap?template=255740940)
 
 **Description:** Remove the Mailchimp tag of your choice from students when they're removed from a ClassroomIO course. Students who aren't in your audience are skipped.
 
@@ -241,7 +232,7 @@ Published as template [255739430](https://zapier.com/webintent/create-zap?templa
 
 ### 14. Add ClassroomIO students from new Mailchimp subscribers
 
-`mailchimp_subscriber_student`
+`mailchimp_subscriber_student` · template [255740944](https://zapier.com/webintent/create-zap?template=255740944)
 
 **Description:** Invite every new subscriber in your Mailchimp audience to your ClassroomIO organization as a student. Each invite takes a student seat.
 
@@ -254,9 +245,9 @@ Published as template [255739430](https://zapier.com/webintent/create-zap?templa
 - Student Email: Email Address.
 - Send Email: Yes.
 
-### 15. Enroll Mailchimp subscribers in ClassroomIO courses when they're tagged
+### 15. Enroll new Mailchimp subscribers in ClassroomIO courses when they're tagged
 
-`mailchimp_tag_enroll`
+`mailchimp_tag_enroll` · template [255740946](https://zapier.com/webintent/create-zap?template=255740946)
 
 **Description:** Enroll subscribers in the ClassroomIO course of your choice as soon as they get the Mailchimp tag you pick. New people get an email invite.
 
@@ -273,9 +264,9 @@ Published as template [255739430](https://zapier.com/webintent/create-zap?templa
 
 ## Customer.io
 
-### 16. Send ClassroomIO course completions to Customer.io as events
+### 16. Create events for new ClassroomIO course completions in Customer.io
 
-`customerio_completed_event`
+`customerio_completed_event` · template [255740908](https://zapier.com/webintent/create-zap?template=255740908)
 
 **Description:** Send a course_completed event to Customer.io for every student who completes a ClassroomIO course. Use it to start follow-up campaigns.
 
@@ -291,7 +282,7 @@ Published as template [255739430](https://zapier.com/webintent/create-zap?templa
 
 ### 17. Create or update Customer.io people for new ClassroomIO enrollments
 
-`customerio_enrollment_person`
+`customerio_enrollment_person` · template [255740909](https://zapier.com/webintent/create-zap?template=255740909)
 
 **Description:** Create or update the Customer.io person for every student who joins a ClassroomIO course, however they joined. Their name and course are saved as attributes.
 
@@ -308,7 +299,7 @@ Published as template [255739430](https://zapier.com/webintent/create-zap?templa
 
 ### 18. Send new ClassroomIO certificates to Customer.io as events
 
-`customerio_certificate_event`
+`customerio_certificate_event` · template [255740910](https://zapier.com/webintent/create-zap?template=255740910)
 
 **Description:** Send a certificate_issued event to Customer.io for every certificate a student earns in ClassroomIO. The event carries the course title and certificate number for your congratulation campaigns.
 
@@ -322,9 +313,9 @@ Published as template [255739430](https://zapier.com/webintent/create-zap?templa
 - Event Name: certificate_issued.
 - Data: course_title = Course Title, certificate_id = Certificate Display ID.
 
-### 19. Send ClassroomIO compliance changes to Customer.io as events
+### 19. Create events for updated ClassroomIO compliance statuses in Customer.io
 
-`customerio_compliance_event`
+`customerio_compliance_event` · template [255740911](https://zapier.com/webintent/create-zap?template=255740911)
 
 **Description:** Send an event to Customer.io whenever a learner's ClassroomIO compliance status changes. Use it to start reminder campaigns for overdue training.
 
@@ -340,7 +331,7 @@ Published as template [255739430](https://zapier.com/webintent/create-zap?templa
 
 ### 20. Send completed ClassroomIO lessons to Customer.io as events
 
-`customerio_lesson_event`
+`customerio_lesson_event` · template [255740912](https://zapier.com/webintent/create-zap?template=255740912)
 
 **Description:** Send a lesson_completed event to Customer.io every time a student completes a ClassroomIO lesson. The event carries the lesson, the course and how far the student has got.
 
@@ -356,21 +347,17 @@ Published as template [255739430](https://zapier.com/webintent/create-zap?templa
 
 ## Slack
 
-### 21. Post to a channel when a course is completed — done, skip
+### 21. Send Slack channel messages for completed ClassroomIO courses
 
-`slack_completed_channel`
+`slack_completed_channel` · template [255739418](https://zapier.com/webintent/create-zap?template=255739418)
 
-Published as template [255739418](https://zapier.com/webintent/create-zap?template=255739418).
+### 22. Send Slack direct messages for new ClassroomIO exercise submissions
 
-### 22. Message the tutor when a student submits an exercise — done, skip
-
-`slack_submission_dm`
-
-Published as template [255739427](https://zapier.com/webintent/create-zap?template=255739427).
+`slack_submission_dm` · template [255739427](https://zapier.com/webintent/create-zap?template=255739427)
 
 ### 23. Send Slack channel messages for new ClassroomIO payment requests
 
-`slack_payment_channel`
+`slack_payment_channel` · template [255741015](https://zapier.com/webintent/create-zap?template=255741015)
 
 **Description:** Get a Slack alert in the channel of your choice every time someone requests to pay for a ClassroomIO course. The message links straight to the course in ClassroomIO.
 
@@ -385,7 +372,7 @@ Published as template [255739427](https://zapier.com/webintent/create-zap?templa
 
 ### 24. Send Slack channel messages when ClassroomIO compliance training is due soon or overdue
 
-`slack_compliance_channel`
+`slack_compliance_channel` · template [255741017](https://zapier.com/webintent/create-zap?template=255741017)
 
 **Description:** Get a Slack alert in the channel of your choice when a learner's ClassroomIO compliance training is due soon or overdue. The message shows the new status, the due date and a link to the course.
 
@@ -403,7 +390,7 @@ Published as template [255739427](https://zapier.com/webintent/create-zap?templa
 
 ### 25. Send Slack channel messages for new ClassroomIO certificates
 
-`slack_certificate_channel`
+`slack_certificate_channel` · template [255741018](https://zapier.com/webintent/create-zap?template=255741018)
 
 **Description:** Celebrate every certificate your students earn in ClassroomIO with a message in the Slack channel of your choice. The message names the student and the course.
 
@@ -418,7 +405,7 @@ Published as template [255739427](https://zapier.com/webintent/create-zap?templa
 
 ### 26. Enroll new Slack workspace members in ClassroomIO courses
 
-`slack_member_enroll`
+`slack_member_enroll` · template [255741019](https://zapier.com/webintent/create-zap?template=255741019)
 
 **Description:** Enroll everyone who joins your Slack workspace in the ClassroomIO onboarding course of your choice. New people get an email invite.
 
@@ -434,7 +421,7 @@ Published as template [255739427](https://zapier.com/webintent/create-zap?templa
 
 ### 27. Send Slack direct messages when students complete ClassroomIO lessons
 
-`slack_lesson_dm`
+`slack_lesson_dm` · template [255741016](https://zapier.com/webintent/create-zap?template=255741016)
 
 **Description:** Get a Slack direct message every time a student completes a lesson in ClassroomIO. It shows how far they've got and links to the course.
 
@@ -449,15 +436,13 @@ Published as template [255739427](https://zapier.com/webintent/create-zap?templa
 
 ## Microsoft Teams
 
-### 28. Post to a channel when a course is completed — done, skip
+### 28. Send Microsoft Teams channel messages for completed ClassroomIO courses
 
-`teams_completed_channel`
-
-Published as template [255739436](https://zapier.com/webintent/create-zap?template=255739436).
+`teams_completed_channel` · template [255739436](https://zapier.com/webintent/create-zap?template=255739436)
 
 ### 29. Send Microsoft Teams chat messages for new ClassroomIO exercise submissions
 
-`teams_submission_chat`
+`teams_submission_chat` · template [255740947](https://zapier.com/webintent/create-zap?template=255740947)
 
 **Description:** Get a Microsoft Teams message in the chat of your choice every time a student submits an exercise in ClassroomIO. It links straight to the submission so you can start grading.
 
@@ -472,7 +457,7 @@ Published as template [255739436](https://zapier.com/webintent/create-zap?templa
 
 ### 30. Send Microsoft Teams channel messages when ClassroomIO compliance training is due soon or overdue
 
-`teams_compliance_channel`
+`teams_compliance_channel` · template [255740950](https://zapier.com/webintent/create-zap?template=255740950)
 
 **Description:** Get a Microsoft Teams alert in the channel of your choice when a learner's ClassroomIO compliance training is due soon or overdue. The message shows the new status, the due date and a link to the course.
 
@@ -490,7 +475,7 @@ Published as template [255739436](https://zapier.com/webintent/create-zap?templa
 
 ### 31. Send Microsoft Teams channel messages for scheduled ClassroomIO live sessions
 
-`teams_session_channel`
+`teams_session_channel` · template [255740951](https://zapier.com/webintent/create-zap?template=255740951)
 
 **Description:** Announce every live session you schedule in ClassroomIO in the Microsoft Teams channel of your choice. The message shows when the session starts and ends, and the joining link.
 
@@ -511,7 +496,7 @@ Published as template [255739436](https://zapier.com/webintent/create-zap?templa
 
 ### 32. Enroll new Microsoft Teams members in ClassroomIO courses
 
-`teams_member_enroll`
+`teams_member_enroll` · template [255740952](https://zapier.com/webintent/create-zap?template=255740952)
 
 **Description:** Enroll everyone who joins your Microsoft Teams team in the ClassroomIO onboarding course of your choice. New people get an email invite.
 
@@ -531,7 +516,7 @@ Published as template [255739436](https://zapier.com/webintent/create-zap?templa
 
 ### 33. Create Google Meet meetings for scheduled ClassroomIO live sessions
 
-`meet_session_meeting`
+`meet_session_meeting` · template [255740913](https://zapier.com/webintent/create-zap?template=255740913)
 
 **Description:** Create a Google Meet meeting for every live session you schedule in ClassroomIO. The meeting starts and ends with the session and is named after the lesson and course. If you only change a session's length later, update the meeting yourself.
 
@@ -556,7 +541,7 @@ Published as template [255739436](https://zapier.com/webintent/create-zap?templa
 
 ### 34. Schedule Google Meet review calls when students complete ClassroomIO courses
 
-`meet_completed_meeting`
+`meet_completed_meeting` · template [255740915](https://zapier.com/webintent/create-zap?template=255740915)
 
 **Description:** Schedule a Google Meet review call with every student who completes a ClassroomIO course. The call is booked for the next day and lasts 30 minutes, and you can change both.
 
@@ -590,7 +575,7 @@ Published as template [255739436](https://zapier.com/webintent/create-zap?templa
 
 ### 35. Invite Google Calendar attendees to ClassroomIO courses when meetings end
 
-`gcal_event_ended_invite`
+`gcal_event_ended_invite` · template [255740918](https://zapier.com/webintent/create-zap?template=255740918)
 
 **Description:** Invite everyone on a Google Calendar event to the ClassroomIO course of your choice when the event ends. Students already in your organization are enrolled right away.
 
@@ -603,9 +588,9 @@ Published as template [255739436](https://zapier.com/webintent/create-zap?templa
 - Course: leave empty.
 - Emails: Attendee Emails.
 
-### 36. Invite new Google Calendar attendees to ClassroomIO prep material
+### 36. Send ClassroomIO course invites to attendees of new Google Calendar events
 
-`gcal_event_invite`
+`gcal_event_invite` · template [255740917](https://zapier.com/webintent/create-zap?template=255740917)
 
 **Description:** Invite everyone on a new Google Calendar event to the ClassroomIO course of your choice, so they can prepare before you meet. Students already in your organization are enrolled right away. It runs for one-time events, not repeating ones.
 
@@ -622,7 +607,7 @@ Published as template [255739436](https://zapier.com/webintent/create-zap?templa
 
 ### 37. Add new ClassroomIO students to a Google Calendar event
 
-`gcal_enrollment_attendee`
+`gcal_enrollment_attendee` · template [255740914](https://zapier.com/webintent/create-zap?template=255740914)
 
 **Description:** Add every new student in a ClassroomIO course as a guest on the Google Calendar event of your choice. Use it for a kickoff call or a weekly class every student should attend.
 
@@ -639,15 +624,13 @@ Published as template [255739436](https://zapier.com/webintent/create-zap?templa
 
 ## Zoom
 
-### 38. Register new students for a webinar — done, skip
+### 38. Create Zoom webinar registrants from new ClassroomIO course enrollments
 
-`zoom_enrollment_registrant`
-
-Published as template [255739432](https://zapier.com/webintent/create-zap?template=255739432).
+`zoom_enrollment_registrant` · template [255739432](https://zapier.com/webintent/create-zap?template=255739432)
 
 ### 39. Create Zoom meetings for scheduled ClassroomIO live sessions
 
-`zoom_session_meeting`
+`zoom_session_meeting` · template [255741030](https://zapier.com/webintent/create-zap?template=255741030)
 
 **Description:** Create a Zoom meeting for every live session you schedule in ClassroomIO, at the same time and for the same length. The meeting is named after the lesson and the course. If you only change a session's length later, update the meeting yourself.
 
@@ -673,9 +656,9 @@ Published as template [255739432](https://zapier.com/webintent/create-zap?templa
 
 **Note:** Duration Minutes needs Zapier app 1.1.0: build this template after 1.1.0 is public. ClassroomIO sends this event again when a session is moved, gets a new call link or changes length. The filter lets only new and moved sessions through, so pasting the Zoom link into the lesson doesn't create a second meeting, and a session whose time is removed doesn't fail the run. A moved session gets a new meeting, so delete the old one in Zoom; a change of length alone leaves the meeting as it is. Starts At is sent in UTC; when you test the Zap, check that the meeting starts at the session's time.
 
-### 40. Enroll Zoom webinar registrants in ClassroomIO courses
+### 40. Enroll new Zoom webinar registrants in ClassroomIO courses
 
-`zoom_registrant_enroll`
+`zoom_registrant_enroll` · template [255741037](https://zapier.com/webintent/create-zap?template=255741037)
 
 **Description:** Enroll everyone who registers for your Zoom webinar in the ClassroomIO prep course of your choice. New people get an email invite.
 
@@ -689,9 +672,9 @@ Published as template [255739432](https://zapier.com/webintent/create-zap?templa
 - Student Email: the registrant's email.
 - Send Email: Yes.
 
-### 41. Mark ClassroomIO lessons complete when students join Zoom meetings
+### 41. Mark ClassroomIO lessons complete for new Zoom meeting or webinar participants
 
-`zoom_joiner_lesson`
+`zoom_joiner_lesson` · template [255741038](https://zapier.com/webintent/create-zap?template=255741038)
 
 **Description:** Mark the ClassroomIO live lesson of your choice complete for every student who joins your Zoom meeting or webinar. Students need to join with the email they use in ClassroomIO.
 
@@ -709,7 +692,7 @@ Published as template [255739432](https://zapier.com/webintent/create-zap?templa
 
 ### 42. Upload new Zoom cloud recordings to your ClassroomIO media library
 
-`zoom_recording_upload`
+`zoom_recording_upload` · template [255741039](https://zapier.com/webintent/create-zap?template=255741039)
 
 **Description:** Upload every new Zoom cloud recording to your ClassroomIO media library. ClassroomIO processes it for streaming, so it's ready to add to any lesson.
 
@@ -727,9 +710,9 @@ Published as template [255739432](https://zapier.com/webintent/create-zap?templa
 
 ## Zendesk
 
-### 43. Enroll Zendesk requesters in ClassroomIO courses when tickets are tagged
+### 43. Enroll requesters of Zendesk tickets with new tags in ClassroomIO courses
 
-`zendesk_tag_enroll`
+`zendesk_tag_enroll` · template [255741022](https://zapier.com/webintent/create-zap?template=255741022)
 
 **Description:** Enroll a ticket's requester in the ClassroomIO course of your choice when an agent adds the tag you pick. New people get an email invite.
 
@@ -758,7 +741,7 @@ Published as template [255739432](https://zapier.com/webintent/create-zap?templa
 
 ### 44. Create Zendesk tickets for overdue ClassroomIO compliance training
 
-`zendesk_compliance_ticket`
+`zendesk_compliance_ticket` · template [255741024](https://zapier.com/webintent/create-zap?template=255741024)
 
 **Description:** Open a Zendesk ticket for a learner when their ClassroomIO compliance training is past its due date, in its grace period or non-compliant. Your team can then follow up on the overdue training.
 
@@ -784,7 +767,7 @@ Published as template [255739432](https://zapier.com/webintent/create-zap?templa
 
 ### 45. Create Zendesk tickets for new ClassroomIO payment requests
 
-`zendesk_payment_ticket`
+`zendesk_payment_ticket` · template [255741026](https://zapier.com/webintent/create-zap?template=255741026)
 
 **Description:** Open a Zendesk ticket for everyone who requests to pay for a ClassroomIO course. The ticket links to the course so your team can follow up.
 
@@ -808,7 +791,7 @@ Published as template [255739432](https://zapier.com/webintent/create-zap?templa
 
 ### 46. Update Zendesk users when students complete ClassroomIO courses
 
-`zendesk_completed_user`
+`zendesk_completed_user` · template [255741027](https://zapier.com/webintent/create-zap?template=255741027)
 
 **Description:** Record each completed ClassroomIO course in the notes of the learner's Zendesk user, keeping the notes already there. Students who aren't in Zendesk are skipped.
 
@@ -835,7 +818,7 @@ Published as template [255739432](https://zapier.com/webintent/create-zap?templa
 
 ### 47. Enroll new Zendesk users in ClassroomIO courses
 
-`zendesk_user_enroll`
+`zendesk_user_enroll` · template [255741029](https://zapier.com/webintent/create-zap?template=255741029)
 
 **Description:** Enroll every new Zendesk user in the ClassroomIO getting-started course of your choice. New people get an email invite.
 
@@ -859,7 +842,7 @@ Published as template [255739432](https://zapier.com/webintent/create-zap?templa
 
 ### 48. Send Intercom messages when students complete ClassroomIO courses
 
-`intercom_completed_message`
+`intercom_completed_message` · template [255740930](https://zapier.com/webintent/create-zap?template=255740930)
 
 **Description:** Send an Intercom email to every student who completes a ClassroomIO course. Students who aren't in Intercom yet are added as users first. The email congratulates them on the course by name, and you can change the wording.
 
@@ -887,7 +870,7 @@ Published as template [255739432](https://zapier.com/webintent/create-zap?templa
 
 ### 49. Tag Intercom contacts who complete ClassroomIO courses
 
-`intercom_completed_tag`
+`intercom_completed_tag` · template [255740931](https://zapier.com/webintent/create-zap?template=255740931)
 
 **Description:** Add the Intercom tag of your choice to every student who completes a ClassroomIO course. Students who aren't in Intercom yet are added as users first. Use it to mark, for example, everyone who finished onboarding.
 
@@ -910,7 +893,7 @@ Published as template [255739432](https://zapier.com/webintent/create-zap?templa
 
 ### 50. Send completed ClassroomIO lessons to Intercom as events
 
-`intercom_lesson_event`
+`intercom_lesson_event` · template [255740932](https://zapier.com/webintent/create-zap?template=255740932)
 
 **Description:** Record a lesson_completed event on the Intercom contact every time a student completes a ClassroomIO lesson. The event carries the lesson and course titles. Students need to be in your Intercom already, so add them before turning this on.
 
@@ -930,7 +913,7 @@ Published as template [255739432](https://zapier.com/webintent/create-zap?templa
 
 ### 51. Enroll new Intercom users in ClassroomIO courses
 
-`intercom_user_enroll`
+`intercom_user_enroll` · template [255740933](https://zapier.com/webintent/create-zap?template=255740933)
 
 **Description:** Enroll every new Intercom user in the ClassroomIO onboarding course of your choice. New people get an email invite.
 
@@ -944,9 +927,9 @@ Published as template [255739432](https://zapier.com/webintent/create-zap?templa
 - Student Email: the user's email.
 - Send Email: Yes.
 
-### 52. Enroll tagged Intercom users in ClassroomIO courses
+### 52. Enroll newly tagged Intercom users in ClassroomIO courses
 
-`intercom_tag_enroll`
+`intercom_tag_enroll` · template [255740934](https://zapier.com/webintent/create-zap?template=255740934)
 
 **Description:** Enroll Intercom users in the ClassroomIO course of your choice as soon as they get the tag you pick. New people get an email invite.
 
@@ -962,15 +945,13 @@ Published as template [255739432](https://zapier.com/webintent/create-zap?templa
 
 ## Calendly
 
-### 53. Enroll invitees in prep material when they book — done, skip
+### 53. Enroll ClassroomIO students from new or rescheduled Calendly bookings
 
-`calendly_booking_enroll`
+`calendly_booking_enroll` · template [255739375](https://zapier.com/webintent/create-zap?template=255739375)
 
-Published as template [255739375](https://zapier.com/webintent/create-zap?template=255739375).
+### 54. Enroll new Calendly no-shows in ClassroomIO self-paced courses
 
-### 54. Enroll Calendly no-shows in ClassroomIO courses
-
-`calendly_noshow_enroll`
+`calendly_noshow_enroll` · template [255740897](https://zapier.com/webintent/create-zap?template=255740897)
 
 **Description:** Enroll anyone marked as a no-show in Calendly in a self-paced ClassroomIO course, or any other type of course you choose, so they can catch up at their own pace. New people get an email invite.
 
@@ -984,9 +965,9 @@ Published as template [255739375](https://zapier.com/webintent/create-zap?templa
 - Student Email: Invitee Email.
 - Send Email: Yes.
 
-### 55. Add Calendly routing form leads as ClassroomIO students
+### 55. Add new Calendly routing form leads as ClassroomIO students
 
-`calendly_form_student`
+`calendly_form_student` · template [255740898](https://zapier.com/webintent/create-zap?template=255740898)
 
 **Description:** Invite everyone who submits your Calendly routing form to your ClassroomIO organization as a student. When you set up the Zap, choose the form's email answer in the Student Email field.
 
@@ -1001,7 +982,7 @@ Published as template [255739375](https://zapier.com/webintent/create-zap?templa
 
 ### 56. Remove students from ClassroomIO courses when Calendly bookings are canceled
 
-`calendly_cancel_remove`
+`calendly_cancel_remove` · template [255740899](https://zapier.com/webintent/create-zap?template=255740899)
 
 **Description:** Remove invitees from the ClassroomIO course of your choice when they cancel their Calendly booking. If they were only invited, their invite is cancelled instead.
 
@@ -1020,7 +1001,7 @@ Published as template [255739375](https://zapier.com/webintent/create-zap?templa
 
 ### 57. Enroll new Cal.com attendees in ClassroomIO courses
 
-`calcom_booking_enroll`
+`calcom_booking_enroll` · template [255740879](https://zapier.com/webintent/create-zap?template=255740879)
 
 **Description:** Enroll everyone who books a meeting with you on Cal.com in the ClassroomIO course of your choice. New people get an email invite.
 
@@ -1036,7 +1017,7 @@ Published as template [255739375](https://zapier.com/webintent/create-zap?templa
 
 ### 58. Remove students from ClassroomIO courses when Cal.com bookings are cancelled
 
-`calcom_cancel_remove`
+`calcom_cancel_remove` · template [255740895](https://zapier.com/webintent/create-zap?template=255740895)
 
 **Description:** Remove attendees from the ClassroomIO course of your choice when they cancel their Cal.com booking. If they were only invited, their invite is cancelled instead.
 
@@ -1053,7 +1034,7 @@ Published as template [255739375](https://zapier.com/webintent/create-zap?templa
 
 ### 59. Send ClassroomIO course invites when Cal.com meetings end
 
-`calcom_meeting_invite`
+`calcom_meeting_invite` · template [255740896](https://zapier.com/webintent/create-zap?template=255740896)
 
 **Description:** Invite your attendees to the ClassroomIO course of your choice as soon as a Cal.com meeting ends. Students already in your organization are enrolled right away.
 
@@ -1070,7 +1051,7 @@ Published as template [255739375](https://zapier.com/webintent/create-zap?templa
 
 ### 60. Add ClassroomIO course completions to Google Sheets rows
 
-`sheets_completed_row`
+`sheets_completed_row` · template [255740922](https://zapier.com/webintent/create-zap?template=255740922)
 
 **Description:** Add a row to the Google Sheet of your choice every time a student completes a ClassroomIO course. Give your sheet a header row first, such as Name, Email, Course and Completed.
 
@@ -1086,7 +1067,7 @@ Published as template [255739375](https://zapier.com/webintent/create-zap?templa
 
 ### 61. Add new ClassroomIO certificates to Google Sheets rows
 
-`sheets_certificate_row`
+`sheets_certificate_row` · template [255740923](https://zapier.com/webintent/create-zap?template=255740923)
 
 **Description:** Keep a certificate register in the Google Sheet of your choice, with a row for every certificate a student earns. Give your sheet a header row first, such as Name, Email, Course, Certificate and Issued.
 
@@ -1100,9 +1081,9 @@ Published as template [255739375](https://zapier.com/webintent/create-zap?templa
 - Use Timezone set up on the spreadsheet to format date values?: True.
 - The sheet's columns appear only after a worksheet is picked, so the editor can't map them; users map Student Name, Student Email, Course Title, Certificate Display ID and Certificate Issued At to their own headers when they set up the Zap.
 
-### 62. Add ClassroomIO compliance changes to Google Sheets rows
+### 62. Add updated ClassroomIO learner compliance statuses to Google Sheets as rows
 
-`sheets_compliance_row`
+`sheets_compliance_row` · template [255740924](https://zapier.com/webintent/create-zap?template=255740924)
 
 **Description:** Add a row to the Google Sheet of your choice whenever a learner's ClassroomIO compliance status changes. Give your sheet a header row first, such as Name, Email, Course, Status and Due.
 
@@ -1118,7 +1099,7 @@ Published as template [255739375](https://zapier.com/webintent/create-zap?templa
 
 ### 63. Add new ClassroomIO payment requests to Google Sheets rows
 
-`sheets_payment_row`
+`sheets_payment_row` · template [255740925](https://zapier.com/webintent/create-zap?template=255740925)
 
 **Description:** Track every ClassroomIO payment request in the Google Sheet of your choice. Give your sheet a header row first, such as Name, Email and Course.
 
@@ -1132,15 +1113,13 @@ Published as template [255739375](https://zapier.com/webintent/create-zap?templa
 - Use Timezone set up on the spreadsheet to format date values?: True.
 - The sheet's columns appear only after a worksheet is picked, so the editor can't map them; users map Student Name, Student Email and Course Title to their own headers when they set up the Zap.
 
-### 64. Enroll everyone added to a sheet — done, skip
+### 64. Enroll ClassroomIO students from new Google Sheets rows
 
-`sheets_row_enroll`
-
-Published as template [255739429](https://zapier.com/webintent/create-zap?template=255739429).
+`sheets_row_enroll` · template [255739429](https://zapier.com/webintent/create-zap?template=255739429)
 
 ### 65. Add students to ClassroomIO cohorts from new Google Sheets rows
 
-`sheets_row_cohort`
+`sheets_row_cohort` · template [255740926](https://zapier.com/webintent/create-zap?template=255740926)
 
 **Description:** Add everyone you list in a Google Sheet to the ClassroomIO cohort of your choice. New people get an email invite. Put a header in row 1, emails in column A and names in column B. If they're in other columns, pick them in the Student Email and Name fields.
 
@@ -1156,9 +1135,9 @@ Published as template [255739429](https://zapier.com/webintent/create-zap?templa
 
 ## Notion
 
-### 66. Add ClassroomIO course completions to a Notion database
+### 66. Add ClassroomIO course completions as Notion data source items
 
-`notion_completed_item`
+`notion_completed_item` · template [255740954](https://zapier.com/webintent/create-zap?template=255740954)
 
 **Description:** Add an item to the Notion database of your choice every time a student completes a ClassroomIO course. Map the student, course and completion date to your own properties.
 
@@ -1175,7 +1154,7 @@ Published as template [255739429](https://zapier.com/webintent/create-zap?templa
 
 ### 67. Create Notion pages for newly published ClassroomIO courses
 
-`notion_course_page`
+`notion_course_page` · template [255740960](https://zapier.com/webintent/create-zap?template=255740960)
 
 **Description:** Add a page under the Notion page of your choice for every course you publish in ClassroomIO. Each page shows who published it, its price and tags, and links to the landing page and to the course in ClassroomIO.
 
@@ -1198,7 +1177,7 @@ Published as template [255739429](https://zapier.com/webintent/create-zap?templa
 
 ### 68. Enroll students in ClassroomIO courses from new Notion database items
 
-`notion_item_enroll`
+`notion_item_enroll` · template [255740963](https://zapier.com/webintent/create-zap?template=255740963)
 
 **Description:** Enroll everyone you add to a Notion database in the ClassroomIO course of your choice. New people get an email invite. When you set up the Zap, choose the database's email property in the Student Email field.
 
@@ -1216,7 +1195,7 @@ Published as template [255739429](https://zapier.com/webintent/create-zap?templa
 
 ### 69. Create Confluence pages for new ClassroomIO certificates
 
-`confluence_cert_log`
+`confluence_cert_log` · template [255740907](https://zapier.com/webintent/create-zap?template=255740907)
 
 **Description:** Log every ClassroomIO certificate as a page in the Confluence space of your choice. Each page shows the student, course, certificate number and a link to verify it.
 
@@ -1236,7 +1215,7 @@ Published as template [255739429](https://zapier.com/webintent/create-zap?templa
 
 ### 70. Turn new Confluence policy pages into ClassroomIO compliance lessons
 
-`confluence_policy_lesson`
+`confluence_policy_lesson` · template [255740905](https://zapier.com/webintent/create-zap?template=255740905)
 
 **Description:** Add a lesson to a compliance ClassroomIO course, or any other type of course you choose whenever a page is published in your Confluence policies space. When you set up the Zap, choose that space in the trigger.
 
@@ -1258,15 +1237,13 @@ Published as template [255739429](https://zapier.com/webintent/create-zap?templa
 
 ## Typeform
 
-### 71. Enroll respondents in a course — done, skip
+### 71. Enroll ClassroomIO students from new Typeform entries
 
-`typeform_entry_enroll`
-
-Published as template [255739434](https://zapier.com/webintent/create-zap?template=255739434).
+`typeform_entry_enroll` · template [255739434](https://zapier.com/webintent/create-zap?template=255739434)
 
 ### 72. Add students to ClassroomIO cohorts from new Typeform entries
 
-`typeform_entry_cohort`
+`typeform_entry_cohort` · template [255741020](https://zapier.com/webintent/create-zap?template=255741020)
 
 **Description:** Add everyone who submits your Typeform to the ClassroomIO cohort of your choice. New people get an email invite. When you set up the Zap, choose your form's email question in the Student Email field.
 
@@ -1282,7 +1259,7 @@ Published as template [255739434](https://zapier.com/webintent/create-zap?templa
 
 ### 73. Add ClassroomIO students from new Typeform entries
 
-`typeform_entry_student`
+`typeform_entry_student` · template [255741021](https://zapier.com/webintent/create-zap?template=255741021)
 
 **Description:** Invite everyone who submits your Typeform to your ClassroomIO organization as a student. When you set up the Zap, choose your form's email question in the Student Email field.
 
@@ -1299,7 +1276,7 @@ Published as template [255739434](https://zapier.com/webintent/create-zap?templa
 
 ### 74. Enroll students in ClassroomIO courses from new Jotform submissions
 
-`jotform_submission_enroll`
+`jotform_submission_enroll` · template [255740935](https://zapier.com/webintent/create-zap?template=255740935)
 
 **Description:** Enroll everyone who submits your Jotform in the ClassroomIO course of your choice. New people get an email invite. When you set up the Zap, choose your form's email question in the Student Email field.
 
@@ -1315,7 +1292,7 @@ Published as template [255739434](https://zapier.com/webintent/create-zap?templa
 
 ### 75. Send Jotform feedback forms when students complete ClassroomIO courses
 
-`jotform_completed_form`
+`jotform_completed_form` · template [255740936](https://zapier.com/webintent/create-zap?template=255740936)
 
 **Description:** Send the Jotform feedback form of your choice to every student who completes a ClassroomIO course. When you set up the Zap, map the student's name and course to your form so each response shows who it's from.
 
@@ -1335,7 +1312,7 @@ Published as template [255739434](https://zapier.com/webintent/create-zap?templa
 
 ### 76. Add ClassroomIO students from new Jotform submissions
 
-`jotform_submission_student`
+`jotform_submission_student` · template [255740937](https://zapier.com/webintent/create-zap?template=255740937)
 
 **Description:** Invite everyone who submits your Jotform to your ClassroomIO organization as a student. When you set up the Zap, choose your form's email question in the Student Email field.
 
@@ -1352,7 +1329,7 @@ Published as template [255739434](https://zapier.com/webintent/create-zap?templa
 
 ### 77. Track ClassroomIO course completions in Mixpanel
 
-`mixpanel_completed_event`
+`mixpanel_completed_event` · template [255740955](https://zapier.com/webintent/create-zap?template=255740955)
 
 **Description:** Track a course_completed event in Mixpanel for every student who completes a ClassroomIO course. The event records which course they finished.
 
@@ -1370,7 +1347,7 @@ Published as template [255739434](https://zapier.com/webintent/create-zap?templa
 
 ### 78. Track new ClassroomIO enrollments in Mixpanel
 
-`mixpanel_enrollment_event`
+`mixpanel_enrollment_event` · template [255740956](https://zapier.com/webintent/create-zap?template=255740956)
 
 **Description:** Track a course_enrolled event in Mixpanel for every student who joins a ClassroomIO course. The event records the course and how they joined.
 
@@ -1389,7 +1366,7 @@ Published as template [255739434](https://zapier.com/webintent/create-zap?templa
 
 ### 79. Track completed ClassroomIO lessons in Mixpanel
 
-`mixpanel_lesson_event`
+`mixpanel_lesson_event` · template [255740957](https://zapier.com/webintent/create-zap?template=255740957)
 
 **Description:** Track a lesson_completed event in Mixpanel every time a student completes a ClassroomIO lesson. The event records the lesson and the course.
 
@@ -1405,9 +1382,9 @@ Published as template [255739434](https://zapier.com/webintent/create-zap?templa
 
 **Note:** Use the same Distinct ID in every Mixpanel Zap so events and profiles join up. If your Mixpanel already identifies people by another ID, such as the ID from your sign-in provider, map that instead (Student External Id holds it when students sign in through it).
 
-### 80. Update Mixpanel profiles when students earn ClassroomIO certificates
+### 80. Update student profiles for new ClassroomIO certificates in Mixpanel
 
-`mixpanel_certificate_profile`
+`mixpanel_certificate_profile` · template [255740958](https://zapier.com/webintent/create-zap?template=255740958)
 
 **Description:** Record on each student's Mixpanel profile the latest course they earned a ClassroomIO certificate for, and when. Use it to find students who have earned a certificate.
 
@@ -1426,7 +1403,7 @@ Published as template [255739434](https://zapier.com/webintent/create-zap?templa
 
 ### 81. Enroll new Circle members in ClassroomIO courses
 
-`circle_member_enroll`
+`circle_member_enroll` · template [255740900](https://zapier.com/webintent/create-zap?template=255740900)
 
 **Description:** Enroll every new member of your Circle community in the ClassroomIO welcome course of your choice. New people get an email invite.
 
@@ -1440,9 +1417,9 @@ Published as template [255739434](https://zapier.com/webintent/create-zap?templa
 - Student Email: the member's email.
 - Send Email: Yes.
 
-### 82. Add Circle members to a space when they earn a ClassroomIO certificate
+### 82. Add Circle members to a space when they earn new ClassroomIO certificates
 
-`circle_certificate_space`
+`circle_certificate_space` · template [255740901](https://zapier.com/webintent/create-zap?template=255740901)
 
 **Description:** Give students access to the Circle space of your choice as soon as they earn a ClassroomIO certificate. Use it for an alumni or certified-members space.
 
@@ -1457,7 +1434,7 @@ Published as template [255739434](https://zapier.com/webintent/create-zap?templa
 
 ### 83. Tag Circle members who complete ClassroomIO courses
 
-`circle_completed_tag`
+`circle_completed_tag` · template [255740902](https://zapier.com/webintent/create-zap?template=255740902)
 
 **Description:** Add the Circle tag of your choice to every student who completes a ClassroomIO course. Use the tag to find and welcome graduates in your community.
 
@@ -1472,7 +1449,7 @@ Published as template [255739434](https://zapier.com/webintent/create-zap?templa
 
 ### 84. Add new ClassroomIO cohort members to a Circle space group
 
-`circle_cohort_group`
+`circle_cohort_group` · template [255740903](https://zapier.com/webintent/create-zap?template=255740903)
 
 **Description:** Give everyone you add to a ClassroomIO cohort access to the Circle space group of your choice. Set up one Zap per cohort to give each cohort its own group.
 
@@ -1485,9 +1462,9 @@ Published as template [255739434](https://zapier.com/webintent/create-zap?templa
 - Space Group: leave empty.
 - Email: Student Email.
 
-### 85. Remove ClassroomIO students who leave your Circle community
+### 85. Remove ClassroomIO students when Circle members are removed
 
-`circle_removed_student`
+`circle_removed_student` · template [255740904](https://zapier.com/webintent/create-zap?template=255740904)
 
 **Description:** Remove members from your ClassroomIO organization, and every course in it, when they're removed from your Circle community. This keeps course access in step with community membership.
 
@@ -1503,15 +1480,13 @@ Published as template [255739434](https://zapier.com/webintent/create-zap?templa
 
 ## Google Drive
 
-### 86. Upload new certificates to Google Drive — done, skip
+### 86. Upload new ClassroomIO certificates to Google Drive
 
-`drive_certificate_upload`
-
-Published as template [255739422](https://zapier.com/webintent/create-zap?template=255739422).
+`drive_certificate_upload` · template [255739422](https://zapier.com/webintent/create-zap?template=255739422)
 
 ### 87. Upload Google Meet recordings from Google Drive to your ClassroomIO media library
 
-`drive_meet_recording_upload`
+`drive_meet_recording_upload` · template [255741025](https://zapier.com/webintent/create-zap?template=255741025)
 
 **Description:** Upload every Google Meet recording saved to Google Drive to your ClassroomIO media library, ready to add to any lesson. When you set up the Zap, choose the Google Meet folder in your My Drive.
 

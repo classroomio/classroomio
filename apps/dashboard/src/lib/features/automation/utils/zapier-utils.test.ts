@@ -57,7 +57,7 @@ describe('Zapier Workflow Element', () => {
     expect(getZapierEmbedClientId()).toBe('');
   });
 
-  it('shows every published template', () => {
+  it('passes every template to the Workflow Element', () => {
     const ids = Object.values(ZAPIER_TEMPLATE_IDS);
 
     expect(ZAPIER_EMBED_TEMPLATES.ids.split(',')).toEqual(ids);

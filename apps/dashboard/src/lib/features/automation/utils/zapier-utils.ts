@@ -13,12 +13,12 @@ export const ZAPIER_URLS = {
 
 export const ZAPIER_LOGO_URL = '/images/zapier-apps/zapier.svg';
 
-const PUBLISHED_TEMPLATE_IDS = Object.values(ZAPIER_TEMPLATE_IDS);
+const TEMPLATE_IDS = Object.values(ZAPIER_TEMPLATE_IDS);
 
-/** Every published ClassroomIO Zap template, as the Workflow Element's `template-ids` and `template-limit` take them. */
+/** Every ClassroomIO Zap template, as the Workflow Element's `template-ids` and `template-limit` take them. Zapier leaves out drafts. */
 export const ZAPIER_EMBED_TEMPLATES = {
-  ids: PUBLISHED_TEMPLATE_IDS.join(','),
-  limit: PUBLISHED_TEMPLATE_IDS.length
+  ids: TEMPLATE_IDS.join(','),
+  limit: TEMPLATE_IDS.length
 } as const;
 
 /**

@@ -177,7 +177,7 @@ Only the Zapier logo is bundled with the dashboard. App logos inside the Workflo
 
 ### Workflow Element
 
-- Loaded from `https://cdn.zapier.com/packages/partner-sdk/v0/zapier-elements/` (`zapier-elements.esm.js` and `.css`) once per page, and rendered as `<zapier-workflow>` with `client-id`, the dashboard theme, intro copy, app search, Zap manager, the AI Zap guesser and the **Use this workflow** button on, and every published template (`template-ids`, `template-limit`). `zap-create-from-scratch-display` is left out: the element ignores it once `template-ids` is set.
+- Loaded from `https://cdn.zapier.com/packages/partner-sdk/v0/zapier-elements/` (`zapier-elements.esm.js` and `.css`) once per page, and rendered as `<zapier-workflow>` with `client-id`, the dashboard theme, intro copy, app search, Zap manager, the AI Zap guesser and the **Use this workflow** button on, and every template's ID (`template-ids`, `template-limit`; only public ones show). `zap-create-from-scratch-display` is left out: the element ignores it once `template-ids` is set.
 - The SaaS CSP allows `https://cdn.zapier.com` for scripts and styles, `https://zapier.com` for frames, and `https://zapier.com` and `https://api.zapier.com` for requests. Self-hosted builds add none of them, since Zapier is cloud-only.
 - Zapier recommends the `strict-origin-when-cross-origin` referrer policy. The dashboard sends no `Referrer-Policy` header, so browsers apply that default.
 - Zapier serves the element only on domains listed under **Embed → Settings → Embedding Domains** in the Developer Platform, never on `localhost`.
@@ -275,7 +275,7 @@ Zapier is available on the Early Adopter and Enterprise plans. Basic sees an upg
 3. **Dashboard**: done. Zaps page, translations, and links to the public listing.
 4. **Zapier app**: done. 14 triggers, 11 actions, dropdowns, `zapier push`. The live version sends `prompt=consent`, so every connect and reconnect shows the consent screen.
 5. **Early access**: skipped. The listing was approved first.
-6. **Public listing**: approved 2026-12-03 and in Zapier's 90-day beta. Twelve Zap templates are published and listed in [`zap-templates.md`](./zap-templates.md); the Workflow Element and the website's automation page show them.
+6. **Public listing**: approved 2026-12-03 and in Zapier's 90-day beta. All 87 Zap templates are on Zapier and listed in [`zap-templates.md`](./zap-templates.md). The Workflow Element shows every public one, and the website's automation page links three.
 7. **Workflow Element**: embedded on the Zaps page. Early beta exit needs one Zapier signup from a ClassroomIO embed (the Workflow Element, or a Zap template in a launch post); a signup through the listing alone does not count.
 8. **Later**: deferred triggers and actions, other iPaaS clients.
 

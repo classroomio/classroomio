@@ -31,7 +31,7 @@ Zapier blocks pushes while its own edits are ahead of ours. Run `npx zapier-plat
 
 ## Dashboard coupling
 
-The dashboard's Zaps page embeds Zapier's Workflow Element with `PUBLIC_ZAPIER_EMBED_CLIENT_ID` and every published Zap template (`ZAPIER_TEMPLATE_IDS` in `packages/utils/src/constants/zapier.ts`). **Create a Zap** opens Zapier's plain editor. Neither names an integration version, so promoting a version needs no dashboard change.
+The dashboard's Zaps page embeds Zapier's Workflow Element with `PUBLIC_ZAPIER_EMBED_CLIENT_ID` and the ID of every ClassroomIO Zap template (`ZAPIER_TEMPLATE_IDS` in `packages/utils/src/constants/zapier.ts`). Zapier shows only the public ones, so moving a template between draft and public needs no dashboard change. **Create a Zap** opens Zapier's plain editor. Neither names an integration version, so promoting a version needs no dashboard change.
 
 ## Reviewer test account
 
