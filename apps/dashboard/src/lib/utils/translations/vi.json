@@ -2148,7 +2148,9 @@
               "close_instructions": "Đóng hướng dẫn",
               "show_more": "Hiển thị thêm",
               "show_less": "Hiển thị ít hơn",
-              "time_tracking_notice": "Chúng tôi ghi lại thời gian bạn dành cho mỗi câu hỏi để giáo viên của bạn có thể cải thiện bài tập này. Nó không bao giờ ảnh hưởng đến điểm số của bạn."
+              "time_tracking_notice": "Chúng tôi ghi lại thời gian bạn dành cho mỗi câu hỏi để giáo viên của bạn có thể cải thiện bài tập này. Nó không bao giờ ảnh hưởng đến điểm số của bạn.",
+              "foreign_draft_warning": "Bài tập này cũng đang mở ở một tab khác, nên tab này không lưu tiến trình của bạn. Tải lại để tiếp tục từ tab kia, hoặc đảm nhận việc lưu tại đây.",
+              "take_over_draft": "Tiếp quản"
             },
             "edit_mode": {
               "delete_modal": "Xóa bài tập",

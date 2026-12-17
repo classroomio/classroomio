@@ -73,6 +73,23 @@ async function runMigrations() {
  * install, self-hosted included, where nobody runs scripts by hand. Each
  * changes no rows once applied.
  */
+/**
+ * Creates the per-question time column when baselining marked migration 0072 as applied without running it, which
+ * happens on databases created by the old schema-push workflow before they had migration history.
+ */
+async function ensureQuestionTimeSpentColumn(sql: ReturnType<typeof postgres>) {
+  await sql`ALTER TABLE "question_answer" ADD COLUMN IF NOT EXISTS "time_spent_seconds" integer`;
+  await sql`
+    DO $$ BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'question_answer_time_spent_seconds_check') THEN
+        ALTER TABLE "question_answer"
+          ADD CONSTRAINT "question_answer_time_spent_seconds_check"
+          CHECK ("time_spent_seconds" IS NULL OR "time_spent_seconds" BETWEEN 1 AND 3600)
+          NOT VALID;
+      END IF;
+    END $$`;
+}
+
 async function runPostMigrationBackfills() {
   const copiedCount = await copyEarnedCertificatesToCompletion();
   console.log(`✓ Copied ${copiedCount} earned certificate(s) into groupmember.completed_at`);
@@ -131,6 +148,7 @@ async function dbSetup() {
       try {
         await baselineMigrationsIfNeeded(sql);
         await runMigrations();
+        await ensureQuestionTimeSpentColumn(sql);
         await runPostMigrationBackfills();
       } finally {
         await lock`SELECT pg_advisory_unlock(${DB_SETUP_LOCK_KEY}::bigint)`;

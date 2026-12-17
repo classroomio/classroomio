@@ -2148,7 +2148,9 @@
               "close_instructions": "Luk instruktionerne",
               "show_more": "Vis mere",
               "show_less": "Vis mindre",
-              "time_tracking_notice": "Vi registrerer, hvor lang tid du bruger på hvert spørgsmål, så din lærer kan forbedre denne øvelse. Det påvirker aldrig din karakter."
+              "time_tracking_notice": "Vi registrerer, hvor lang tid du bruger på hvert spørgsmål, så din lærer kan forbedre denne øvelse. Det påvirker aldrig din karakter.",
+              "foreign_draft_warning": "Denne øvelse er også åben i en anden fane, så denne fane gemmer ikke dine fremskridt. Genindlæs for at fortsætte fra den anden fane, eller overtag gemningen her.",
+              "take_over_draft": "Overtag"
             },
             "edit_mode": {
               "delete_modal": "Slet øvelse",

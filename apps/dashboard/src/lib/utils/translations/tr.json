@@ -3863,7 +3863,9 @@
               "complete_section": "Bölümü tamamla",
               "show_more": "Daha fazlasını göster",
               "show_less": "Daha az göster",
-              "time_tracking_notice": "Öğretmeninizin bu alıştırmayı geliştirebilmesi için her soruda ne kadar zaman harcadığınızı kaydediyoruz. Notunuzu asla etkilemez."
+              "time_tracking_notice": "Öğretmeninizin bu alıştırmayı geliştirebilmesi için her soruda ne kadar zaman harcadığınızı kaydediyoruz. Notunuzu asla etkilemez.",
+              "foreign_draft_warning": "Bu alıştırma başka bir sekmede de açık, bu yüzden bu sekme ilerlemenizi kaydetmiyor. Diğer sekmeden devam etmek için yeniden yükleyin veya kaydetmeyi burada devralın.",
+              "take_over_draft": "Devral"
             },
             "analytics": {
               "summary": {
