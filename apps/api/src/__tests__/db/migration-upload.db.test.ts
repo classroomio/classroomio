@@ -25,6 +25,7 @@ import { tarGz, zip } from '../fixtures/migration-archives';
 const state = vi.hoisted(() => ({
   auth: { orgId: '', actorId: '', scopes: ['public_api:*'] as string[], type: 'api' as string },
   objects: new Map<string, Buffer>(),
+  contentTypes: new Map<string, string>(),
   presigned: [] as Array<{ key: string; bucket: string; contentType: string; contentLength?: number }>,
   analyses: [] as Array<{ organizationId: string; runId: string }>,
   runs: [] as Array<{ organizationId: string; runId: string }>,
@@ -73,7 +74,13 @@ vi.mock('@cio/core/config/storage', async (importOriginal) => ({
 }));
 vi.mock('@cio/core/utils/s3', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  uploadToS3: async (params: { Bucket: string; Key: string; Body: string | AsyncIterable<Buffer> }) => {
+  uploadToS3: async (params: {
+    Bucket: string;
+    Key: string;
+    ContentType?: string;
+    Body: string | AsyncIterable<Buffer>;
+  }) => {
+    if (params.ContentType) state.contentTypes.set(`${params.Bucket}/${params.Key}`, params.ContentType);
     const chunks: Buffer[] = [];
     if (typeof params.Body === 'string') chunks.push(Buffer.from(params.Body));
     else for await (const chunk of params.Body) chunks.push(chunk);
@@ -81,6 +88,10 @@ vi.mock('@cio/core/utils/s3', async (importOriginal) => ({
     return { success: true };
   },
   headS3ObjectSize: async (bucket: string, key: string) => state.objects.get(`${bucket}/${key}`)?.length ?? null,
+  headS3Object: async (bucket: string, key: string) => {
+    const object = state.objects.get(`${bucket}/${key}`);
+    return object ? { size: object.length, contentType: state.contentTypes.get(`${bucket}/${key}`) ?? null } : null;
+  },
   generateUploadPresignedUrl: async (key: string, bucket: string, contentType: string, contentLength?: number) => {
     state.presigned.push({ key, bucket, contentType, contentLength });
     return `https://storage.test/${bucket}/${key}?signed`;
