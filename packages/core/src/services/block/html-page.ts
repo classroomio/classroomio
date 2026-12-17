@@ -1,6 +1,15 @@
 import { randomUUID } from 'node:crypto';
 
-import { createAsset, deleteAsset, getAssetById } from '@cio/db/queries/assets';
+import { db } from '@cio/db/drizzle';
+import {
+  createAsset,
+  deleteAsset,
+  getAssetById,
+  listAssetUsagesByAsset,
+  lockAssetForDelete,
+  updateAsset
+} from '@cio/db/queries/assets';
+import { listLessonBlockRows } from '@cio/db/queries/block';
 import type { TAsset } from '@cio/db/types';
 import { AppError, ErrorCodes } from '@cio/utils/errors';
 import { HTML_BLOCK_NAME_MAX_LENGTH, HTML_PAGE_MAX_BYTES, type THtmlPage } from '@cio/utils/validation/block';
@@ -10,11 +19,18 @@ import { deleteFromS3, getFromS3, uploadToS3 } from '../../utils/s3';
 
 const HTML_PAGE_SOURCE = 'html_block';
 const HTML_PAGE_MIME_TYPE = 'text/html';
+const HTML_PAGE_ASSET_KIND = 'html';
+const LEGACY_HTML_PAGE_ASSET_KIND = 'document';
 
 function isHtmlPageAsset(asset: TAsset): boolean {
   const metadata = (asset.metadata ?? {}) as Record<string, unknown>;
 
-  return asset.mimeType === HTML_PAGE_MIME_TYPE && metadata.source === HTML_PAGE_SOURCE && asset.status === 'active';
+  return (
+    (asset.kind === HTML_PAGE_ASSET_KIND || asset.kind === LEGACY_HTML_PAGE_ASSET_KIND) &&
+    asset.mimeType === HTML_PAGE_MIME_TYPE &&
+    metadata.source === HTML_PAGE_SOURCE &&
+    asset.status === 'active'
+  );
 }
 
 /**
@@ -66,7 +82,7 @@ export async function createHtmlPage({ organizationId, profileId, name, html }: 
   try {
     asset = await createAsset({
       organizationId,
-      kind: 'document',
+      kind: HTML_PAGE_ASSET_KIND,
       provider: 'upload',
       storageProvider: 's3',
       storageKey,
@@ -102,10 +118,57 @@ export async function readHtmlPage(assetId: string, organizationId?: string): Pr
 
 /**
  * Deletes an HTML page that no block ended up using, with its stored file, so a failed block write leaves nothing behind.
+ * A page another lesson adopted in the meantime is kept.
  */
 export async function discardHtmlPage(assetId: string, organizationId: string): Promise<void> {
-  const asset = await deleteAsset(assetId, organizationId);
+  const asset = await db.transaction(async (tx) => {
+    const locked = await lockAssetForDelete(assetId, organizationId, tx);
+    if (!locked) return null;
+
+    const usages = await listAssetUsagesByAsset(assetId, organizationId);
+    if (usages.length > 0) return null;
+
+    return deleteAsset(assetId, organizationId, tx);
+  });
   if (!asset?.storageKey) return;
 
   await deleteFromS3({ Bucket: getStorageConfig().bucketDocuments, Key: asset.storageKey });
+}
+
+/**
+ * Renames an HTML page in the organization library. Every block that shows the page picks up the new name.
+ * @returns the page reference, or null when the page is missing or belongs to another organization.
+ */
+export async function renameHtmlPage(assetId: string, organizationId: string, name: string): Promise<THtmlPage | null> {
+  const asset = await getAssetById(assetId, organizationId);
+  if (!asset || !isHtmlPageAsset(asset)) return null;
+
+  const renamed = await updateAsset(assetId, organizationId, { title: name });
+  if (!renamed) return null;
+
+  return { name, assetId, size: renamed.byteSize ?? 0 };
+}
+
+/**
+ * The reference a block stores for an HTML page in the organization library.
+ * @returns null when the page is missing, is not an HTML page, or belongs to another organization.
+ */
+export async function getHtmlPageReference(assetId: string, organizationId: string): Promise<THtmlPage | null> {
+  const asset = await getAssetById(assetId, organizationId);
+  if (!asset || !isHtmlPageAsset(asset)) return null;
+
+  return { name: asset.title ?? '', assetId, size: asset.byteSize ?? 0 };
+}
+
+/**
+ * Whether one of the lesson's blocks shows the HTML page.
+ */
+export async function lessonShowsHtmlPage(lessonId: string, assetId: string): Promise<boolean> {
+  const rows = await listLessonBlockRows(lessonId);
+
+  return rows.some(({ block }) => {
+    const data = (block.data ?? {}) as Record<string, unknown>;
+
+    return block.type === 'html' && data.assetId === assetId;
+  });
 }

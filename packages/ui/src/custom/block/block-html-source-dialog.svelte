@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick, untrack } from 'svelte';
+  import { tick, untrack, type Snippet } from 'svelte';
   import { fly } from 'svelte/transition';
   import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
   import CodeXmlIcon from '@lucide/svelte/icons/code-xml';
@@ -17,12 +17,22 @@
     templates: HtmlTemplate[];
     labels: HtmlSourceDialogLabels;
     generating?: boolean;
+    library?: Snippet;
     onFile: (file: File) => void;
     onGenerate: (prompt: string) => void;
     onCode: (html: string) => void;
   }
 
-  let { open = $bindable(false), templates, labels, generating = false, onFile, onGenerate, onCode }: Props = $props();
+  let {
+    open = $bindable(false),
+    templates,
+    labels,
+    generating = false,
+    library,
+    onFile,
+    onGenerate,
+    onCode
+  }: Props = $props();
 
   const TONE_CLASSES: Record<HtmlTemplateTone, string> = {
     orange: 'ui:bg-orange-500/10 ui:text-orange-600',
@@ -163,6 +173,9 @@
       <UnderlineTabs.Root bind:value={tab}>
         <UnderlineTabs.List>
           <UnderlineTabs.Trigger value="add">{labels.addTab}</UnderlineTabs.Trigger>
+          {#if library}
+            <UnderlineTabs.Trigger value="library">{labels.libraryTab}</UnderlineTabs.Trigger>
+          {/if}
           <UnderlineTabs.Trigger value="code">{labels.codeTab}</UnderlineTabs.Trigger>
         </UnderlineTabs.List>
 
@@ -359,6 +372,12 @@
             </div>
           </div>
         </UnderlineTabs.Content>
+
+        {#if library}
+          <UnderlineTabs.Content value="library">
+            {@render library()}
+          </UnderlineTabs.Content>
+        {/if}
 
         <UnderlineTabs.Content value="code">
           <div class="ui:flex ui:flex-col ui:gap-3 ui:p-1">

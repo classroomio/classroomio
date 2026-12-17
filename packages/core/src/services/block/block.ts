@@ -53,6 +53,7 @@ import {
 } from '@cio/db/queries/block';
 import {
   createAssetUsage,
+  getActiveAssetBySourceUrl,
   deleteAssetUsagesByTargetSlots,
   getAssetById,
   getAssetOrganizationIdsByAssetIds,
@@ -64,6 +65,7 @@ import { readOrganizationIdFromFileKey, resolveFileKeyOwnerOrganizationIds } fro
 import { recordBlockLocaleVersion } from './block-version';
 import { ensureLessonRevisionBaseline, recordLessonRevision } from './lesson-revision';
 import { enrichBlocksMedia, loadLessonBlocks, toLessonBlock, type LessonBlock } from './block-view';
+import { canonicalImageUrl, registerImageAsset } from './image-assets';
 import { positionForAnchor } from './positions';
 
 const LESSON_MEDIA_SLOTS = {
@@ -71,6 +73,7 @@ const LESSON_MEDIA_SLOTS = {
   document: 'lesson_document',
   html: 'lesson_html'
 } as const satisfies Record<TBlockMediaKind, string>;
+const LESSON_IMAGE_SLOT = 'lesson_image';
 const DEFAULT_LOCALE: TLocale = 'en';
 
 export interface BlockActor {
@@ -176,7 +179,12 @@ export async function syncLessonAssetUsages(
 ): Promise<void> {
   await touchLessonsUpdatedAt([lessonId], dbClient);
   const rows = await listLessonBlockRows(lessonId, dbClient);
-  await deleteAssetUsagesByTargetSlots('lesson', lessonId, Object.values(LESSON_MEDIA_SLOTS), dbClient);
+  await deleteAssetUsagesByTargetSlots(
+    'lesson',
+    lessonId,
+    [...Object.values(LESSON_MEDIA_SLOTS), LESSON_IMAGE_SLOT],
+    dbClient
+  );
 
   const seen = new Set<string>();
   const mediaItems = rows.flatMap((row) => listBlockMedia(row.block.type, row.block.data));
@@ -204,6 +212,46 @@ export async function syncLessonAssetUsages(
       dbClient
     );
   }
+
+  const imageUrls = new Set(
+    rows.flatMap((row) => (row.block.type === 'image' ? [String((row.block.data as { url?: unknown }).url ?? '')] : []))
+  );
+  let imagePosition = 0;
+  const linkedImageAssetIds = new Set<string>();
+  for (const url of imageUrls) {
+    const asset = url
+      ? await getActiveAssetBySourceUrl(organizationId, 'upload', canonicalImageUrl(url), dbClient)
+      : null;
+    if (!asset || linkedImageAssetIds.has(asset.id)) continue;
+
+    linkedImageAssetIds.add(asset.id);
+
+    await createAssetUsage(
+      {
+        organizationId,
+        assetId: asset.id,
+        targetType: 'lesson',
+        targetId: lessonId,
+        slotType: LESSON_IMAGE_SLOT,
+        slotKey: null,
+        position: imagePosition++,
+        createdByProfileId: actorProfileId
+      },
+      dbClient
+    );
+  }
+}
+
+async function registerImageBlockAsset(
+  type: TBlockType,
+  data: Record<string, unknown>,
+  organizationId: string,
+  actorProfileId: string | null,
+  dbClient: DbOrTxClient
+): Promise<void> {
+  if (type !== 'image' || typeof data.url !== 'string') return;
+
+  await registerImageAsset({ organizationId, profileId: actorProfileId, url: data.url }, dbClient);
 }
 
 async function syncUsagesForBlockLessons(
@@ -296,6 +344,7 @@ export async function createLessonBlock(
     const scope = await requireLessonScope(lessonId, tx);
     await ensureLessonRevisionBaseline(lessonId, tx);
     await assertAssetsBelongToOrganization(input.type, data, scope.organizationId, tx);
+    await registerImageBlockAsset(input.type, data, scope.organizationId, actorProfileId, tx);
     await lockLessonBlockPositions(lessonId, tx);
 
     const ordered = await getPlacementPositions(lessonId, tx);
@@ -430,6 +479,8 @@ export async function updateLessonBlock(
     for (const affectedLessonId of affectedLessonIds) {
       await ensureLessonRevisionBaseline(affectedLessonId, tx);
     }
+
+    await registerImageBlockAsset(type, data, scope.organizationId, actorProfileId, tx);
 
     const block = await updateBlockDataIfVersion(blockId, data, input.expectedVersion, tx);
     if (!block) {
