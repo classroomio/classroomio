@@ -79,6 +79,13 @@ vi.mock('@cio/core/services/jobs/media-jobs', async (importOriginal) => ({
     state.mediaJobs.push(input.assetId);
   }
 }));
+vi.mock('@cio/jobs', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  enqueueAdmitMediaJob: async (input: { assetId: string }) => {
+    state.mediaJobs.push(input.assetId);
+    return input.assetId;
+  }
+}));
 
 const { runMigration } = await import('@cio/core/services/migration/runner');
 const { openMigrationUpload } = await import('@cio/core/services/migration/archive');
