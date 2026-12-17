@@ -32,7 +32,7 @@ When a request fails, the API returns an HTTP error status and a JSON body that 
 | `404`         | The resource doesn't exist, or belongs to another organization                                                                                               |
 | `409`         | The request conflicts with the resource's current state                                                                                                      |
 | `413`         | The request body, or the declared upload size, is over the limit                                                                                                                   |
-| `429`         | Too many requests. See [Rate limits](/api/rate-limits)                                                                                                       |
+| `429`         | Too many requests (see [Rate limits](/api/rate-limits))                                                                                                      |
 | `500`         | Something went wrong on our side                                                                                                                             |
 | `503`         | A safety check, such as a rate limit, couldn't run. A fail-closed analytics, reminder, email-template test, or course-invite request is refused; retry later. Also returned when a learning path member add of more than 50 can't be queued in time, or a migration run can't be started (post a package again with a new idempotency key; a migration from uploaded files ends `FAILED`, so upload the files again for a new migration), or a migration launch can't be queued (retry the launch) |
 
@@ -127,6 +127,14 @@ Status `409`, with `code` `STAFF_CANNOT_ENROLL`, from `POST /courses/{courseId}/
 ### Rate limit unavailable
 
 Status `503` with `code` `RATE_LIMIT_UNAVAILABLE`. The Academy analytics query, analytics snapshot, overdue-goal reminder, email-template test-email, and course-invite limiters are fail-closed: when Redis cannot be reached to check the budget, the request is refused instead of going through. Retry once Redis is reachable again. See [Fail-closed limits](/api/rate-limits#fail-closed-limits).
+
+### Media job already in progress
+
+Status `409`, with `code` `CONFLICT`, from thumbnail regeneration when the same asset already has an active media job (video processing, thumbnail generation, or transcription). Thumbnailing and transcription have no organization-wide cap — regenerating a video's thumbnails, or transcribing it, succeeds even while other assets in the organization are mid-pipeline.
+
+HLS encoding (the ladder a lesson video upload triggers) is the only concurrency-limited step: each organization encodes one video at a time. That limit lives in the background job pipeline, not at the API — queuing an upload or regenerating thumbnails never fails because of it. An HLS encode past the cap waits in the queue and normally runs automatically once the organization's slot frees up. The wait is bounded, not indefinite: under sustained saturation (a deep same-organization backlog) it can exhaust its retry budget — about 24 hours, polled every 30 seconds — and the asset is marked failed and written to the dead-letter table rather than waiting forever.
+
+**Fix:** On `409`, wait for the asset's own active job to finish and call the endpoint again. The HLS cap itself needs no client action while it's draining normally. If an encode is dead-lettered after exhausting its wait budget, it needs an operator replay (re-enqueue the `hls-encode` job for that asset) — it does not resume on its own.
 
 ### Student seat limit reached
 

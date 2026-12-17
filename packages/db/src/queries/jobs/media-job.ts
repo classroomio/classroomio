@@ -108,10 +108,16 @@ export async function updateMediaJob(
   patch: UpdateMediaJobInput,
   dbClient: DbOrTxClient = db
 ): Promise<TMediaJob | null> {
+  // A completion write that doesn't say otherwise must clear any error left by
+  // an earlier attempt or a reap that raced this same run — otherwise a job
+  // that completes right after being reaped keeps showing the reaper's stale
+  // STUCK_AFTER_RESTART error despite having succeeded.
+  const errorPatch = patch.status === 'completed' && patch.error === undefined ? { error: null } : {};
+
   try {
     const [updated] = await dbClient
       .update(schema.mediaJob)
-      .set({ ...patch, updatedAt: new Date().toISOString() })
+      .set({ ...patch, ...errorPatch, updatedAt: new Date().toISOString() })
       .where(eq(schema.mediaJob.id, jobId))
       .returning();
 
@@ -122,19 +128,80 @@ export async function updateMediaJob(
   }
 }
 
+const STALE_ACTIVE_ROW_COLUMNS = {
+  id: schema.mediaJob.id,
+  organizationId: schema.mediaJob.organizationId,
+  assetId: schema.mediaJob.assetId,
+  rootJobId: schema.mediaJob.rootJobId,
+  jobIds: schema.mediaJob.jobIds
+};
+
+export type StaleMediaJobRow = Pick<TMediaJob, 'id' | 'organizationId' | 'assetId' | 'rootJobId' | 'jobIds'>;
+
 /**
- * Flip any `queued` / `running` media_job rows untouched since `staleBeforeIso`
- * to `failed`. These belong to crashed workers, Redis-less runs, or BullMQ
- * jobs that vanished — without this sweep the active-job guard would keep
- * blocking new runs forever.
+ * `queued` / `running` media_job rows untouched since `staleBeforeIso`: the
+ * candidates for reaping, before anyone has checked what BullMQ thinks of them.
+ */
+export async function listStaleMediaJobs(
+  staleBeforeIso: string,
+  dbClient: DbOrTxClient = db
+): Promise<StaleMediaJobRow[]> {
+  try {
+    return await dbClient
+      .select(STALE_ACTIVE_ROW_COLUMNS)
+      .from(schema.mediaJob)
+      .where(
+        and(inArray(schema.mediaJob.status, ['queued', 'running']), lt(schema.mediaJob.updatedAt, staleBeforeIso))
+      );
+  } catch (error) {
+    console.error('listStaleMediaJobs error:', error);
+    throw new Error('Failed to list stale media jobs');
+  }
+}
+
+/**
+ * Refresh `updatedAt` on rows that are stale in Postgres but still legitimately
+ * waiting in BullMQ, so the next sweep does not mistake queue time for a crash.
+ */
+export async function touchMediaJobs(jobIds: string[], dbClient: DbOrTxClient = db): Promise<void> {
+  if (jobIds.length === 0) return;
+
+  try {
+    await dbClient
+      .update(schema.mediaJob)
+      .set({ updatedAt: new Date().toISOString() })
+      .where(and(inArray(schema.mediaJob.id, jobIds), inArray(schema.mediaJob.status, ['queued', 'running'])));
+  } catch (error) {
+    console.error('touchMediaJobs error:', error);
+    throw new Error('Failed to touch media jobs');
+  }
+}
+
+/**
+ * Flip `queued` / `running` media_job rows untouched since `staleBeforeIso` to
+ * `failed`. These belong to crashed workers, Redis-less runs, or BullMQ jobs
+ * that vanished — without this sweep the active-job guard would keep blocking
+ * new runs forever. Pass `onlyIds` to restrict the sweep to rows the caller has
+ * already confirmed are really stuck.
  *
  * Returns the rows that were updated so callers can log or dead-letter them.
  */
 export async function reapStuckMediaJobs(
   staleBeforeIso: string,
+  onlyIds?: string[],
   dbClient: DbOrTxClient = db
-): Promise<Pick<TMediaJob, 'id' | 'organizationId' | 'assetId'>[]> {
+): Promise<StaleMediaJobRow[]> {
+  if (onlyIds && onlyIds.length === 0) return [];
+
   try {
+    const conditions = [
+      inArray(schema.mediaJob.status, ['queued', 'running']),
+      lt(schema.mediaJob.updatedAt, staleBeforeIso)
+    ];
+    if (onlyIds) {
+      conditions.push(inArray(schema.mediaJob.id, onlyIds));
+    }
+
     return await dbClient
       .update(schema.mediaJob)
       .set({
@@ -143,12 +210,8 @@ export async function reapStuckMediaJobs(
         error: { code: 'STUCK_AFTER_RESTART', message: 'No worker progress within the stale window' },
         updatedAt: new Date().toISOString()
       })
-      .where(and(inArray(schema.mediaJob.status, ['queued', 'running']), lt(schema.mediaJob.updatedAt, staleBeforeIso)))
-      .returning({
-        id: schema.mediaJob.id,
-        organizationId: schema.mediaJob.organizationId,
-        assetId: schema.mediaJob.assetId
-      });
+      .where(and(...conditions))
+      .returning(STALE_ACTIVE_ROW_COLUMNS);
   } catch (error) {
     console.error('reapStuckMediaJobs error:', error);
     throw new Error('Failed to reap stuck media jobs');

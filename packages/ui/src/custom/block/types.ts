@@ -159,6 +159,8 @@ export interface HtmlBlockLabels {
   more: string;
   change: string;
   download: string;
+  immediateInteraction: string;
+  immediateInteractionHint: string;
   resizeWidth: string;
   resizeHeight: string;
   editWithAi: string;

@@ -40,7 +40,8 @@
     "dev:media-hls": "tsx watch src/workers/media-hls.ts",
     "start:media-hls": "node dist/workers/media-hls.js",
     "dev:youtube-captions": "tsx watch src/workers/youtube-captions.ts",
-    "start:youtube-captions": "node dist/workers/youtube-captions.js"
+    "start:youtube-captions": "node dist/workers/youtube-captions.js",
+    "backfill:hls-retry": "node dist/scripts/backfill-hls-retry.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.388.0",

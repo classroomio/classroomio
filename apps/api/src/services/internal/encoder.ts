@@ -32,11 +32,19 @@ function outputContentType(path: string): string {
   return contentType;
 }
 
-async function assertEncodableAsset(assetId: string, orgId: string) {
+function assertCurrentAttempt(asset: { hlsAttempt: number }, attempt: number): void {
+  if (asset.hlsAttempt !== attempt) {
+    throw new AppError('This encoder attempt has been superseded', ErrorCodes.CONFLICT, 409);
+  }
+}
+
+async function assertEncodableAsset(assetId: string, orgId: string, attempt: number) {
   const asset = await getAssetById(assetId, orgId);
   if (!asset) {
     throw new AppError('Asset not found', ErrorCodes.NOT_FOUND, 404);
   }
+
+  assertCurrentAttempt(asset, attempt);
 
   if (asset.hlsManifestKey) {
     throw new AppError('Asset already has an HLS manifest', ErrorCodes.VALIDATION_ERROR, 409);
@@ -53,9 +61,10 @@ async function assertEncodableAsset(assetId: string, orgId: string) {
 export async function presignEncoderOutputsService(
   assetId: string,
   orgId: string,
+  attempt: number,
   payload: TEncoderPresignOutputs
 ): Promise<Record<string, string>> {
-  await assertEncodableAsset(assetId, orgId);
+  await assertEncodableAsset(assetId, orgId, attempt);
 
   const bucket = getStorageConfig().bucketVideos;
   const entries = await Promise.all(
@@ -72,11 +81,12 @@ export async function presignEncoderOutputsService(
 export async function recordEncoderProgressService(
   assetId: string,
   orgId: string,
+  attempt: number,
   payload: TEncoderProgress
 ): Promise<void> {
-  await assertEncodableAsset(assetId, orgId);
+  await assertEncodableAsset(assetId, orgId, attempt);
 
-  const stillOwned = await touchConvertingAsset(assetId, orgId);
+  const stillOwned = await touchConvertingAsset(assetId, orgId, attempt);
   if (!stillOwned) {
     throw new AppError('Asset is no longer converting', ErrorCodes.CONFLICT, 409);
   }
@@ -87,11 +97,12 @@ export async function recordEncoderProgressService(
 export async function finalizeEncoderOutputService(
   assetId: string,
   orgId: string,
+  attempt: number,
   payload: TEncoderFinalize
 ): Promise<void> {
-  await assertEncodableAsset(assetId, orgId);
+  await assertEncodableAsset(assetId, orgId, attempt);
 
-  const finalized = await finalizeServerHls(assetId, orgId, {
+  const finalized = await finalizeServerHls(assetId, orgId, attempt, {
     manifestKey: `${assetId}/${payload.manifestPath}`,
     audioKey: payload.audioPath ? `${assetId}/${payload.audioPath}` : null,
     metadata: {
@@ -112,13 +123,20 @@ export async function finalizeEncoderOutputService(
   }
 }
 
-export async function failEncoderJobService(assetId: string, orgId: string, payload: TEncoderFail): Promise<void> {
+export async function failEncoderJobService(
+  assetId: string,
+  orgId: string,
+  attempt: number,
+  payload: TEncoderFail
+): Promise<void> {
   const asset = await getAssetById(assetId, orgId);
   if (!asset) {
     throw new AppError('Asset not found', ErrorCodes.NOT_FOUND, 404);
   }
 
-  const failed = await failConvertingAsset(assetId, orgId);
+  assertCurrentAttempt(asset, attempt);
+
+  const failed = await failConvertingAsset(assetId, orgId, attempt);
   if (!failed) {
     throw new AppError('Asset is no longer converting', ErrorCodes.CONFLICT, 409);
   }

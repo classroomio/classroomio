@@ -493,9 +493,16 @@
       "breakpoints": true
     },
     {
+      "idx": 70,
+      "version": "7",
+      "when": 1797442823206,
+      "tag": "0070_media_job_kind_hls_attempt",
+      "breakpoints": true
+    },
+    {
       "idx": 71,
       "version": "7",
-      "when": 1797290750740,
+      "when": 1797499932971,
       "tag": "0071_data_migration",
       "breakpoints": true
     }

@@ -1330,6 +1330,7 @@
           "not_accepting": "Dieser Kurs nimmt derzeit keine neuen Studierenden auf.",
           "discount": "Rabatt",
           "enroll": "Melden Sie sich jetzt an",
+          "get_started": "Jetzt starten",
           "buy": "Jetzt kaufen",
           "bird": "Frühbucherangebot. Kaufen Sie so schnell wie möglich"
         },
@@ -2926,6 +2927,8 @@
               "more": "Weitere Aktionen",
               "change": "HTML ersetzen",
               "download": "HTML herunterladen",
+              "immediate_interaction": "Sofortige Interaktion aktivieren",
+              "immediate_interaction_hint": "Lernende können sofort auf der Seite klicken, tippen und scrollen, ohne zuerst Interagieren auszuwählen. Beim Scrollen über der Seite scrollt die Seite statt der Lektion.",
               "resize_width": "Ziehen, um die Breite zu ändern",
               "resize_height": "Ziehen, um die Höhe zu ändern",
               "edit_with_ai": "Mit KI bearbeiten",
@@ -4251,6 +4254,11 @@
         "disabled": "Deaktiviert",
         "enabled": "Aktiviert",
         "save": "Änderungen speichern",
+        "catalog": {
+          "title": "Preisanzeige",
+          "hide_free_price": "Preis bei kostenlosen Kursen ausblenden",
+          "hide_free_price_description": "Kostenlose Kurse und Lernpfade zeigen in deinem Katalog und auf ihren Seiten keinen Preis an. Die Schaltfläche zur Anmeldung bleibt erhalten."
+        },
         "apps": {
           "title": "Apps",
           "live_comment": "Live-Kommentare"

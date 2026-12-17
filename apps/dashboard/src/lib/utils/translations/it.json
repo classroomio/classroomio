@@ -2337,6 +2337,11 @@
           "newsfeed": "Feed di notizie",
           "grading": "Classificazione"
         },
+        "catalog": {
+          "title": "Visualizzazione dei prezzi",
+          "hide_free_price": "Nascondi il prezzo dei corsi gratuiti",
+          "hide_free_price_description": "I corsi e i percorsi di apprendimento gratuiti non mostrano alcun prezzo nel tuo catalogo e nelle loro pagine. Il pulsante di iscrizione resta visibile."
+        },
         "apps": {
           "title": "App",
           "live_comment": "Commenti dal vivo"
@@ -3364,6 +3369,8 @@
               "more": "Altre azioni",
               "change": "Sostituisci HTML",
               "download": "Scarica HTML",
+              "immediate_interaction": "Attiva l'interazione immediata",
+              "immediate_interaction_hint": "Gli studenti possono fare clic, scrivere e scorrere nella pagina subito, senza selezionare prima Interagisci. Scorrendo sopra la pagina, scorre la pagina invece della lezione.",
               "resize_width": "Trascina per ridimensionare la larghezza",
               "resize_height": "Trascina per ridimensionare l'altezza",
               "edit_with_ai": "Modifica con l'IA",
@@ -5276,6 +5283,7 @@
           "not_accepting": "Questo corso al momento non accetta nuovi studenti.",
           "discount": "Sconto",
           "enroll": "Iscriviti ora",
+          "get_started": "Inizia",
           "buy": "Acquista ora",
           "bird": "Offerta per prenotazioni anticipate. Acquista al più presto"
         },
