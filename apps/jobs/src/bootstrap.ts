@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import './instrument';
 
 import { env } from './config/env';
 import { warnIfFfmpegMissing } from './utils/ffmpeg';

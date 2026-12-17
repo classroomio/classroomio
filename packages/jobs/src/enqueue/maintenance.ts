@@ -2,7 +2,7 @@ import { JOB_NAMES, QUEUE_NAMES } from '../queues/names';
 import { QUEUE_DEFAULTS } from '../queues/defaults';
 import { getQueue } from '../queues/factories';
 import type {
-  TAdmitMediaJobPayload,
+  TAdmitMediaJobInput,
   TAssetStorageCleanupPayload,
   TCourseRoleReconcilePayload
 } from '../payloads/maintenance';
@@ -66,6 +66,19 @@ export const ADMIT_MEDIA_JOB_CAPACITY_RETRY_DELAY_MS = 30_000;
 export const ADMIT_MEDIA_JOB_MAX_CAPACITY_RETRIES = 240;
 
 /**
+ * Whether an admission failure only means "try again once the slot frees up".
+ * Every kind waits out `CONFLICT`: both `startMediaJob` and
+ * `startTranscriptionOnlyMediaJob` take the same asset-scoped lock, so a
+ * `CONFLICT` here always means another job already owns the asset — not a
+ * design choice specific to transcription — and has to finish first.
+ */
+export function isAdmitMediaJobWaitCode(_kind: TAdmitMediaJobInput['kind'], code: string | null): boolean {
+  if (code === 'ORG_MEDIA_JOB_LIMIT_REACHED') return true;
+
+  return code === 'CONFLICT';
+}
+
+/**
  * Decides, from a raw `admit-media-job` processing failure, whether it was a
  * capacity rejection that should be waited out instead of counted as a
  * genuine failure. Pure and Redis-free so the capacity-wait-budget logic can
@@ -82,7 +95,7 @@ export function decideAdmitMediaJobCapacityRetry(
 }
 
 /**
- * Enqueue the start of a lesson-video media job for an asset. A duplicate
+ * Enqueue the start of a lesson-video media job (or, with `kind: 'transcription'`, a transcription-only job) for an asset. A duplicate
  * enqueue for the same asset (e.g. a retried request) while an earlier one is
  * still waiting, running, or already succeeded is dropped rather than
  * admitted twice. A *failed* earlier admission (retries exhausted) is removed
@@ -90,9 +103,9 @@ export function decideAdmitMediaJobCapacityRetry(
  * ignores `.add()` with an id that already exists in any state, terminal or
  * not.
  */
-export async function enqueueAdmitMediaJob(payload: TAdmitMediaJobPayload): Promise<string> {
+export async function enqueueAdmitMediaJob(payload: TAdmitMediaJobInput): Promise<string> {
   const queue = getQueue(QUEUE_NAMES.maintenance);
-  const jobId = `admit-media-job-${payload.assetId}`;
+  const jobId = `${payload.kind === 'transcription' ? 'admit-transcription-job' : 'admit-media-job'}-${payload.assetId}`;
 
   const existing = await queue.getJob(jobId);
   if (existing && (await existing.isFailed())) {

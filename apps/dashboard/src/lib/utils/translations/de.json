@@ -467,6 +467,7 @@
       "thumbnail_update_failed": "Miniaturansicht konnte nicht aktualisiert werden",
       "thumbnail_regen_started": "Miniaturansichten werden neu generiert…",
       "thumbnail_regen_failed": "Die Miniaturansichten konnten nicht neu generiert werden",
+      "thumbnail_regen_already_running": "Für dieses Video werden bereits Vorschaubilder erstellt",
       "transcript_saved": "Transkript aktualisiert",
       "transcript_save_failed": "Das Transkript konnte nicht gespeichert werden",
       "transcription_already_running": "Für dieses Video wird bereits ein Transkriptionsauftrag ausgeführt",
@@ -1339,6 +1340,7 @@
           "not_accepting": "Dieser Kurs nimmt derzeit keine neuen Studierenden auf.",
           "discount": "Rabatt",
           "enroll": "Melden Sie sich jetzt an",
+          "get_started": "Jetzt starten",
           "buy": "Jetzt kaufen",
           "bird": "Frühbucherangebot. Kaufen Sie so schnell wie möglich"
         },
@@ -2901,7 +2903,10 @@
                 "zoom_out": "Herauszoomen",
                 "previous": "Vorheriges Bild",
                 "next": "Nächstes Bild"
-              }
+              },
+              "library_tab": "Bibliothek",
+              "library_empty": "Noch keine Bilder in deiner Bibliothek.",
+              "library_search": "Bilder suchen"
             },
             "html": {
               "dialog_title": "HTML hinzufügen",
@@ -2973,7 +2978,12 @@
                   "label": "Spiel",
                   "prompt": "Erstelle ein ausgefeiltes, spielbares Spiel, mit dem Lernende das Thema dieser Lektion üben. Mit klaren Anleitungen, intuitiver Steuerung, einem vollständigen Spielablauf, Punktestand und Neustartmöglichkeit."
                 }
-              }
+              },
+              "library_tab": "Bibliothek",
+              "library_empty": "Noch keine HTML-Seiten in deiner Bibliothek.",
+              "library_search": "HTML-Seiten suchen",
+              "rename": "HTML-Seite umbenennen",
+              "rename_error": "Die HTML-Seite konnte nicht umbenannt werden."
             },
             "settings": {
               "title": "Unterrichtseinstellungen",
@@ -4730,7 +4740,8 @@
       "image": "Bild",
       "audio": "Audio",
       "other": "Andere",
-      "scorm": "SCORM-Paket"
+      "scorm": "SCORM-Paket",
+      "html": "HTML"
     },
     "filters": {
       "search_placeholder": "Suchen Sie nach Assets",
@@ -4746,7 +4757,8 @@
         "image": "Bild",
         "audio": "Audio",
         "other": "Andere",
-        "scorm": "SCORM-Paket"
+        "scorm": "SCORM-Paket",
+        "html": "HTML"
       },
       "refresh": "Aktualisieren"
     },
@@ -4811,21 +4823,28 @@
     "page_subtitle": "Verwalten Sie Dateien, Videos und Links für Ihre Kurse in einer zentralen Bibliothek.",
     "thumbnails": {
       "manage_title": "Miniaturansichten verwalten",
-      "manage_description": "Sehen Sie sich das Video in der Vorschau an, wählen Sie eines der automatisch generierten Frames aus oder laden Sie Ihr eigenes hoch.",
+      "manage_description": "Sieh dir das Video an und lade dann ein eigenes Vorschaubild hoch oder wähle ein Bild aus dem Video.",
       "preview_unavailable": "Vorschau nicht verfügbar",
-      "generated": "Generierte Miniaturansichten",
       "slot_start": "Start",
       "slot_middle": "Mitte",
       "slot_end": "Ende",
       "none_generated_warning": "Es wurden noch keine Miniaturansichten generiert. Versuchen Sie, ein benutzerdefiniertes Bild neu zu generieren oder hochzuladen.",
       "none_generated_upload_only": "Vorschaubilder werden nur für hochgeladene Videos erzeugt. Lade stattdessen ein eigenes Bild hoch.",
-      "upload_custom": "Laden Sie ein benutzerdefiniertes Miniaturbild hoch",
-      "custom_selected_hint": "Der benutzerdefinierte Upload wird gespeichert, wenn Sie Ihre Auswahl speichern.",
       "custom_preview_alt": "Benutzerdefinierte Miniaturvorschau",
       "regenerate": "Regenerieren",
       "regenerate_locked": "Das Neugenerieren von Vorschaubildern ist ab dem Growth-Plan verfügbar. Du kannst weiterhin ein generiertes Bild auswählen oder ein eigenes hochladen.",
       "regenerate_upgrade": "Upgraden",
-      "save_selection": "Miniaturansicht speichern"
+      "save_selection": "Miniaturansicht speichern",
+      "generating_title": "Vorschaubilder werden erstellt",
+      "job_failed": "Die Erstellung der Vorschaubilder ist fehlgeschlagen. Versuche es erneut.",
+      "save_selection": "Miniaturansicht speichern",
+      "thumbnail_heading": "Vorschaubild",
+      "upload_file": "Datei hochladen",
+      "select_from_video": "Aus Video auswählen",
+      "change": "Ändern",
+      "remove": "Entfernen",
+      "frame_title": "Wähle ein Bild aus deinem Video",
+      "frame_done": "Fertig"
     },
     "delete": {
       "title": "Video löschen",

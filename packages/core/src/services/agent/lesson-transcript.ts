@@ -304,10 +304,9 @@ async function warmMissingUploads(
 
         return 'fetching' as const;
       } catch (error) {
-        // A job already running is exactly the state `fetching` describes.
         const code = error instanceof AppError ? error.code : null;
 
-        if (code === ErrorCodes.CONFLICT) {
+        if (code === ErrorCodes.CONFLICT || code === ErrorCodes.ORG_MEDIA_JOB_LIMIT_REACHED) {
           return 'fetching' as const;
         }
 

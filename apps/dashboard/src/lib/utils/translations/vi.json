@@ -467,6 +467,7 @@
       "thumbnail_update_failed": "Không cập nhật được hình thu nhỏ",
       "thumbnail_regen_started": "Đang tạo lại hình thu nhỏ…",
       "thumbnail_regen_failed": "Không thể tạo lại hình thu nhỏ",
+      "thumbnail_regen_already_running": "Ảnh thu nhỏ của video này đang được tạo",
       "transcript_saved": "Đã cập nhật bản ghi",
       "transcript_save_failed": "Không thể lưu bản ghi",
       "transcription_already_running": "Công việc chép lời đang được thực hiện cho video này",
@@ -1339,6 +1340,7 @@
           "not_accepting": "Khóa học này hiện không nhận học viên mới.",
           "discount": "Giảm giá",
           "enroll": "Đăng ký ngay",
+          "get_started": "Bắt đầu",
           "buy": "Mua ngay",
           "bird": "Ưu đãi chim sớm. Mua càng sớm càng tốt"
         },
@@ -2901,7 +2903,10 @@
                 "zoom_out": "Thu nhỏ",
                 "previous": "Hình ảnh trước đó",
                 "next": "Hình ảnh tiếp theo"
-              }
+              },
+              "library_tab": "Thư viện",
+              "library_empty": "Thư viện của bạn chưa có hình ảnh nào.",
+              "library_search": "Tìm kiếm hình ảnh"
             },
             "html": {
               "dialog_title": "Thêm HTML",
@@ -2973,7 +2978,12 @@
                   "label": "Trò chơi",
                   "prompt": "Tạo một trò chơi chỉn chu, chơi được, giúp người học luyện tập chủ đề của bài học này. Bao gồm hướng dẫn rõ ràng, điều khiển trực quan, vòng chơi hoàn chỉnh, điểm số và cách chơi lại."
                 }
-              }
+              },
+              "library_tab": "Thư viện",
+              "library_empty": "Thư viện của bạn chưa có trang HTML nào.",
+              "library_search": "Tìm kiếm trang HTML",
+              "rename": "Đổi tên trang HTML",
+              "rename_error": "Không thể đổi tên trang HTML."
             },
             "settings": {
               "title": "Cài đặt bài học",
@@ -4730,7 +4740,8 @@
       "image": "Hình ảnh",
       "audio": "Âm thanh",
       "other": "Khác",
-      "scorm": "Gói SCORM"
+      "scorm": "Gói SCORM",
+      "html": "HTML"
     },
     "filters": {
       "search_placeholder": "Tìm kiếm nội dung",
@@ -4746,7 +4757,8 @@
         "image": "Hình ảnh",
         "audio": "Âm thanh",
         "other": "Khác",
-        "scorm": "Gói SCORM"
+        "scorm": "Gói SCORM",
+        "html": "HTML"
       },
       "refresh": "Làm cho khỏe lại"
     },
@@ -4811,21 +4823,28 @@
     "page_subtitle": "Giữ tệp, video và liên kết cho các khóa học của bạn trong một thư viện.",
     "thumbnails": {
       "manage_title": "Quản lý hình thu nhỏ",
-      "manage_description": "Xem trước video, chọn một trong các khung được tạo tự động hoặc tải lên khung của riêng bạn.",
+      "manage_description": "Xem trước video, sau đó tải lên ảnh thu nhỏ của riêng bạn hoặc chọn một khung hình từ video.",
       "preview_unavailable": "Xem trước không có sẵn",
-      "generated": "Hình thu nhỏ được tạo",
       "slot_start": "Bắt đầu",
       "slot_middle": "giữa",
       "slot_end": "Kết thúc",
       "none_generated_warning": "Chưa có hình thu nhỏ nào được tạo. Hãy thử tạo lại hoặc tải lên một hình ảnh tùy chỉnh.",
       "none_generated_upload_only": "Ảnh thu nhỏ chỉ được tạo cho video đã tải lên. Hãy tải lên ảnh tùy chỉnh thay thế.",
-      "upload_custom": "Tải hình thu nhỏ tùy chỉnh lên",
-      "custom_selected_hint": "Tải lên tùy chỉnh sẽ được lưu khi bạn lưu lựa chọn của mình.",
       "custom_preview_alt": "Xem trước hình thu nhỏ tùy chỉnh",
       "regenerate": "tái sinh",
       "regenerate_locked": "Tạo lại ảnh thu nhỏ có trên gói Growth trở lên. Bạn vẫn có thể chọn một khung hình đã tạo hoặc tải ảnh của riêng mình lên.",
       "regenerate_upgrade": "Nâng cấp",
-      "save_selection": "Lưu hình thu nhỏ"
+      "save_selection": "Lưu hình thu nhỏ",
+      "generating_title": "Đang tạo ảnh thu nhỏ",
+      "job_failed": "Tạo ảnh thu nhỏ không thành công. Hãy thử tạo lại.",
+      "save_selection": "Lưu hình thu nhỏ",
+      "thumbnail_heading": "Ảnh thu nhỏ",
+      "upload_file": "Tải tệp lên",
+      "select_from_video": "Chọn từ video",
+      "change": "Thay đổi",
+      "remove": "Xóa",
+      "frame_title": "Chọn một khung hình từ video của bạn",
+      "frame_done": "Xong"
     },
     "delete": {
       "title": "Xóa video",

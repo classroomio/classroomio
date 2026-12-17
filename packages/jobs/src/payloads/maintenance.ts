@@ -72,8 +72,10 @@ export const ZAdmitMediaJobPayload = z.object({
   assetId: z.string().min(1),
   storageKey: z.string().min(1),
   triggeredByProfileId: z.string().min(1),
-  withTranscription: z.boolean().optional()
+  withTranscription: z.boolean().optional(),
+  kind: z.enum(['pipeline', 'transcription']).default('pipeline')
 });
+export type TAdmitMediaJobInput = z.input<typeof ZAdmitMediaJobPayload>;
 export type TAdmitMediaJobPayload = z.infer<typeof ZAdmitMediaJobPayload>;
 
 /** Retention windows for diagnostic events and replaced package versions. */
@@ -84,12 +86,6 @@ export const ZScormRetentionPayload = z.object({
 export type TScormRetentionPayload = z.infer<typeof ZScormRetentionPayload>;
 
 /**
- * Sweep `media_job` rows that are still `queued` / `running` but haven't been
- * touched in `staleAfterMinutes`. Marks them `failed` so the active-job guard
- * stops blocking new runs after a worker crash, server restart, or lost
- * BullMQ job.
- */
-/**
  * Aggregation of raw analytics page events into the daily rollup tables.
  * Without `daysAgo` it rolls up yesterday and today so far; with it, only that
  * one UTC day (`0` is today).
@@ -99,8 +95,17 @@ export const ZAnalyticsDailyRollupPayload = z.object({
 });
 export type TAnalyticsDailyRollupPayload = z.infer<typeof ZAnalyticsDailyRollupPayload>;
 
+/**
+ * Sweep `media_job` rows that are still `queued` / `running` but haven't been
+ * touched in `staleAfterMinutes`. Rows whose BullMQ job is gone are marked
+ * `failed` so the active-job guard stops blocking new runs. Rows still waiting
+ * for a worker longer than `waitingAlertAfterMinutes`, or held by one longer
+ * than `activeAlertAfterMinutes`, raise an alert.
+ */
 export const ZMediaJobReapPayload = z.object({
-  staleAfterMinutes: z.number().int().positive().default(30)
+  staleAfterMinutes: z.number().int().positive().default(30),
+  waitingAlertAfterMinutes: z.number().int().positive().default(60),
+  activeAlertAfterMinutes: z.number().int().positive().default(240)
 });
 export type TMediaJobReapPayload = z.infer<typeof ZMediaJobReapPayload>;
 

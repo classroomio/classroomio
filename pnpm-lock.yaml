@@ -841,6 +841,9 @@ importers:
       '@cio/utils':
         specifier: workspace:*
         version: link:../../packages/utils
+      '@sentry/node':
+        specifier: ^10.53.1
+        version: 10.53.1
       bullmq:
         specifier: ^5.76.5
         version: 5.76.5

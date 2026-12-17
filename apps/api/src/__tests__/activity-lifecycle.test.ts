@@ -1,4 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as DrizzleModuleNamespace from '@cio/db/drizzle';
+
+type DrizzleModule = typeof DrizzleModuleNamespace;
+
+vi.mock('@cio/db/drizzle', async (importOriginal) => {
+  const actual = await importOriginal<DrizzleModule>();
+
+  return {
+    ...actual,
+    db: new Proxy(actual.db, {
+      get: (target, property, receiver) =>
+        property === 'transaction'
+          ? async (run: (tx: unknown) => unknown) => run({})
+          : Reflect.get(target, property, receiver)
+    })
+  };
+});
 
 vi.mock('@cio/db/queries/assets', () => ({
   AssetUsageAlreadyExistsError: class AssetUsageAlreadyExistsError extends Error {},
@@ -7,6 +24,7 @@ vi.mock('@cio/db/queries/assets', () => ({
   createAssetAndUsage: vi.fn(),
   createAssetUsage: vi.fn(),
   deleteAsset: vi.fn(),
+  lockAssetForDelete: vi.fn().mockResolvedValue(true),
   deleteAssetUsage: vi.fn(),
   getAssetById: vi.fn(),
   listAssetUsagesByAsset: vi.fn()

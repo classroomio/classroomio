@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  ZPublicApiAsset,
+  ZPublicApiAssetsQuery,
   ZPublicApiAssetUploadResponse,
   ZPublicApiCreateAsset,
-  ZPublicApiCreateDocumentUpload
+  ZPublicApiCreateDocumentUpload,
+  ZPublicApiUpdateAsset
 } from '@cio/utils/validation/public-api';
 
 /**
@@ -108,5 +111,26 @@ describe('ZPublicApiAssetUploadResponse', () => {
     });
 
     expect(result.success).toBe(false);
+  });
+});
+
+describe('library asset contract', () => {
+  it('filters the list by any asset kind', () => {
+    expect(ZPublicApiAssetsQuery.safeParse({ kind: 'html' }).success).toBe(true);
+    expect(ZPublicApiAssetsQuery.safeParse({ kind: 'image', status: 'archived' }).success).toBe(true);
+    expect(ZPublicApiAssetsQuery.safeParse({ kind: 'spreadsheet' }).success).toBe(false);
+  });
+
+  it('needs at least one field to update an asset', () => {
+    expect(ZPublicApiUpdateAsset.safeParse({}).success).toBe(false);
+    expect(ZPublicApiUpdateAsset.safeParse({ title: '   ' }).success).toBe(false);
+    expect(ZPublicApiUpdateAsset.safeParse({ title: 'Quiz page' }).success).toBe(true);
+    expect(ZPublicApiUpdateAsset.safeParse({ status: 'archived' }).success).toBe(true);
+  });
+
+  it('keeps the storage layout out of the public asset shape', () => {
+    expect(Object.keys(ZPublicApiAsset.shape)).not.toEqual(
+      expect.arrayContaining(['storageKey', 'storageProvider', 'organizationId'])
+    );
   });
 });

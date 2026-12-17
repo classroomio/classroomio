@@ -31,6 +31,11 @@ export const ZHtmlPageCreate = z.object({
 });
 export type THtmlPageCreate = z.infer<typeof ZHtmlPageCreate>;
 
+export const ZHtmlPageRename = z.object({
+  name: z.string().trim().min(1).max(HTML_BLOCK_NAME_MAX_LENGTH)
+});
+export type THtmlPageRename = z.infer<typeof ZHtmlPageRename>;
+
 export const ZHtmlPageGenerate = z.object({
   prompt: z.string().trim().min(1).max(HTML_PAGE_PROMPT_MAX_LENGTH),
   assetId: z.uuid().optional()

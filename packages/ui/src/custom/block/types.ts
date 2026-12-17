@@ -167,6 +167,7 @@ export interface HtmlBlockLabels {
   aiPlaceholder: string;
   aiSubmit: string;
   generating: string;
+  rename: string;
 }
 
 export type HtmlTemplateTone = 'orange' | 'pink' | 'red' | 'yellow' | 'blue' | 'green';
@@ -182,6 +183,7 @@ export interface HtmlTemplate {
 export interface HtmlSourceDialogLabels {
   title: string;
   addTab: string;
+  libraryTab: string;
   codeTab: string;
   upload: string;
   uploadHint: string;
