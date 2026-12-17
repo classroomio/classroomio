@@ -1,6 +1,62 @@
 import * as z from 'zod';
 
 import { ALLOWED_CONTENT_TYPES } from '../constants';
+import { ZPublicApiPaginationQuery } from './pagination';
+
+export const ZPublicApiAssetsQuery = ZPublicApiPaginationQuery.extend({
+  kind: z
+    .enum(['video', 'document', 'image', 'audio', 'other', 'scorm'])
+    .optional()
+    .describe('Only return assets of this kind.'),
+  status: z.enum(['active', 'archived']).optional().describe('Only return assets in this state.'),
+  search: z.string().trim().max(200).optional().describe('Matches the title, description or storage key.'),
+  includeExternal: z
+    .enum(['true', 'false'])
+    .transform((value) => value === 'true')
+    .default(true)
+    .describe('Set to false to omit externally hosted assets. Default: true.')
+});
+export type TPublicApiAssetsQuery = z.infer<typeof ZPublicApiAssetsQuery>;
+
+export const ZPublicApiAssetParam = z.object({
+  assetId: z.string().uuid().describe('Asset id, from GET /assets')
+});
+export type TPublicApiAssetParam = z.infer<typeof ZPublicApiAssetParam>;
+
+export const ZPublicApiUpdateAsset = z.object({
+  title: z.string().optional().describe('Library title; an empty string clears it.'),
+  description: z.string().optional().describe('Library description; an empty string clears it.'),
+  thumbnailUrl: z.string().url().optional().describe('Absolute URL of the thumbnail to show.'),
+  durationSeconds: z.number().int().nonnegative().optional().describe('Media duration in seconds.'),
+  aspectRatio: z.string().optional().describe('Display aspect ratio, such as 16:9.'),
+  status: z.enum(['active', 'archived']).optional().describe('Whether the asset is active or archived.'),
+  metadata: z
+    .record(z.string(), z.unknown())
+    .optional()
+    .describe('Replacement metadata object; omitted metadata is unchanged.')
+});
+export type TPublicApiUpdateAsset = z.infer<typeof ZPublicApiUpdateAsset>;
+
+export const ZPublicApiAsset = z.object({
+  id: z.string().uuid(),
+  kind: z.enum(['video', 'document', 'image', 'audio', 'other', 'scorm']),
+  provider: z.enum(['upload', 'youtube', 'vimeo', 'generic', 'external_url', 'google_drive']),
+  sourceUrl: z.string().nullable(),
+  mimeType: z.string().nullable(),
+  byteSize: z.number().nullable(),
+  title: z.string().nullable(),
+  description: z.string().nullable(),
+  thumbnailUrl: z.string().nullable(),
+  thumbnailCandidates: z.array(z.string()),
+  durationSeconds: z.number().int().nullable(),
+  aspectRatio: z.string().nullable(),
+  isExternal: z.boolean(),
+  status: z.enum(['active', 'archived', 'processing', 'pending']),
+  metadata: z.record(z.string(), z.unknown()),
+  createdAt: z.string(),
+  updatedAt: z.string().nullable()
+});
+export type TPublicApiAsset = z.infer<typeof ZPublicApiAsset>;
 
 /**
  * Public request and response shapes for the asset upload resource. Defined

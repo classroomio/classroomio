@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  ZPublicApiAsset,
+  ZPublicApiAssetsQuery,
   ZPublicApiAssetUploadResponse,
   ZPublicApiCreateAsset,
-  ZPublicApiCreateDocumentUpload
+  ZPublicApiCreateDocumentUpload,
+  ZPublicApiUpdateAsset
 } from '@cio/utils/validation/public-api';
 
 /**
@@ -108,5 +111,76 @@ describe('ZPublicApiAssetUploadResponse', () => {
     });
 
     expect(result.success).toBe(false);
+  });
+});
+
+describe('generic public asset schemas', () => {
+  it('defaults and parses list filters without treating false as true', () => {
+    expect(ZPublicApiAssetsQuery.parse({})).toEqual({ page: 1, limit: 20, includeExternal: true });
+    expect(
+      ZPublicApiAssetsQuery.parse({
+        kind: 'image',
+        status: 'archived',
+        search: '  launch  ',
+        includeExternal: 'false',
+        page: '2',
+        limit: '50'
+      })
+    ).toEqual({
+      kind: 'image',
+      status: 'archived',
+      search: 'launch',
+      includeExternal: false,
+      page: 2,
+      limit: 50
+    });
+  });
+
+  it('allows partial updates but strips internal asset fields', () => {
+    const result = ZPublicApiUpdateAsset.safeParse({
+      title: 'Renamed',
+      assetId: '3f0d8a3e-6f43-4f5b-9a2a-0d7a0c3b1e11',
+      organizationId: 'another-org',
+      storageKey: 'another/key'
+    });
+
+    expect(result).toEqual({ success: true, data: { title: 'Renamed' } });
+    expect(ZPublicApiUpdateAsset.parse({})).toEqual({});
+  });
+
+  it('keeps storage, organization and actor internals out of the asset response', () => {
+    const result = ZPublicApiAsset.parse({
+      id: '3f0d8a3e-6f43-4f5b-9a2a-0d7a0c3b1e11',
+      organizationId: 'private-org',
+      kind: 'image',
+      provider: 'upload',
+      storageProvider: 's3',
+      storageKey: 'private/key.png',
+      hlsManifestKey: 'private/manifest.m3u8',
+      sourceUrl: 'https://media.example.com/image.png',
+      mimeType: 'image/png',
+      byteSize: 100,
+      checksum: 'private-checksum',
+      title: 'Image',
+      description: null,
+      thumbnailUrl: null,
+      thumbnailCandidates: [],
+      durationSeconds: null,
+      aspectRatio: null,
+      isExternal: false,
+      status: 'active',
+      metadata: {},
+      createdByProfileId: 'private-profile',
+      createdAt: '2026-12-01T12:00:00.000Z',
+      updatedAt: null
+    });
+
+    expect(result).not.toHaveProperty('organizationId');
+    expect(result).not.toHaveProperty('storageProvider');
+    expect(result).not.toHaveProperty('storageKey');
+    expect(result).not.toHaveProperty('hlsManifestKey');
+    expect(result).not.toHaveProperty('checksum');
+    expect(result).not.toHaveProperty('createdByProfileId');
+    expect(ZPublicApiAsset.safeParse({ ...result, status: 'pending' }).success).toBe(true);
   });
 });

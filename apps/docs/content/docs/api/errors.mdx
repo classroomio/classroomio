@@ -128,6 +128,10 @@ Status `409`, with `code` `STAFF_CANNOT_ENROLL`, from `POST /courses/{courseId}/
 
 Status `503` with `code` `RATE_LIMIT_UNAVAILABLE`. The Academy analytics query, analytics snapshot, overdue-goal reminder, email-template test-email, and course-invite limiters are fail-closed: when Redis cannot be reached to check the budget, the request is refused instead of going through. Retry once Redis is reachable again. See [Fail-closed limits](/api/rate-limits#fail-closed-limits).
 
+### Asset still in use
+
+Status `409`, with `code` `ASSET_IN_USE`, from `DELETE /assets/{assetId}` when a lesson, template or another live resource still uses the asset. Remove those usages first, then retry the deletion. When Redis is configured, deleting an asset also schedules best-effort cleanup of its stored files; without Redis, that cleanup is skipped.
+
 ### Media job already in progress
 
 Status `409`, with `code` `CONFLICT`, from thumbnail regeneration when the same asset already has an active media job (video processing, thumbnail generation, or transcription). Thumbnailing and transcription have no organization-wide cap — regenerating a video's thumbnails, or transcribing it, succeeds even while other assets in the organization are mid-pipeline.

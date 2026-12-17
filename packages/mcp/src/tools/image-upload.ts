@@ -4,12 +4,13 @@ import {
   ZPublicApiCreateImageUpload,
   ZPublicApiSelectAssetThumbnail
 } from '@cio/utils/validation/public-api';
+import { ZAssetListQuery, ZAssetUpdate } from '@cio/utils/validation/assets';
 
 import type { ClassroomIoApiClient } from '../api-client';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 import type { ZodRawShapeCompat } from '@modelcontextprotocol/sdk/server/zod-compat.js';
-import { jsonContent, READ_ONLY, withNotes } from './cohort-tool-text';
+import { DESTRUCTIVE, jsonContent, READ_ONLY, withNotes, WRITE_IDEMPOTENT } from './tool-text';
 
 const CREATE: ToolAnnotations = { readOnlyHint: false, destructiveHint: false, idempotentHint: false };
 
@@ -24,13 +25,64 @@ export const ZCreateImageUploadToolInput = ZPublicApiCreateImageUpload.extend({
 
 export const ZCreateDocumentUploadToolInput = ZPublicApiCreateDocumentUpload;
 
-export const ZAssetThumbnailsToolInput = z.object({
-  assetId: z.string().uuid().describe('The video asset id, as on a video block.')
+export const ZListAssetsToolInput = ZAssetListQuery.extend({
+  search: z.string().trim().max(200).optional()
 });
+
+export const ZAssetToolInput = z.object({
+  assetId: z.string().uuid().describe('The asset id, as returned by list_assets.')
+});
+
+export const ZAssetThumbnailsToolInput = ZAssetToolInput;
+
+export const ZUpdateAssetToolInput = ZAssetToolInput.extend(ZAssetUpdate.shape);
 
 export const ZSetAssetThumbnailToolInput = ZAssetThumbnailsToolInput.extend(ZPublicApiSelectAssetThumbnail.shape);
 
 export function registerImageUploadTools(server: McpServer, apiClient: ClassroomIoApiClient) {
+  server.tool(
+    'list_assets',
+    "List the organization's media library assets with kind, status, search and pagination filters.",
+    ZListAssetsToolInput.shape as unknown as ZodRawShapeCompat,
+    READ_ONLY,
+    async (args) => {
+      return jsonContent(await apiClient.listAssets(ZListAssetsToolInput.parse(args)));
+    }
+  );
+
+  server.tool(
+    'get_asset',
+    'Get one media library asset by id.',
+    ZAssetToolInput.shape as unknown as ZodRawShapeCompat,
+    READ_ONLY,
+    async (args) => {
+      const { assetId } = ZAssetToolInput.parse(args);
+      return jsonContent(await apiClient.getAsset(assetId));
+    }
+  );
+
+  server.tool(
+    'update_asset',
+    'Partially update a media library asset. Omitted fields keep their values; metadata replaces all stored metadata.',
+    ZUpdateAssetToolInput.shape as unknown as ZodRawShapeCompat,
+    WRITE_IDEMPOTENT,
+    async (args) => {
+      const { assetId, ...payload } = ZUpdateAssetToolInput.parse(args);
+      return jsonContent(await apiClient.updateAsset(assetId, payload));
+    }
+  );
+
+  server.tool(
+    'delete_asset',
+    'Delete an unused media library asset. Fails with 409 ASSET_IN_USE while anything uses it; ask the user first.',
+    ZAssetToolInput.shape as unknown as ZodRawShapeCompat,
+    DESTRUCTIVE,
+    async (args) => {
+      const { assetId } = ZAssetToolInput.parse(args);
+      return jsonContent(await apiClient.deleteAsset(assetId));
+    }
+  );
+
   server.tool(
     'create_image_upload',
     'Get an upload URL for a jpg, png, gif or webp image and the permanent public url it will be served at, for image blocks, exercise options, banners, logos and any other image field. PUT the file to uploadUrl with Content-Type equal to mimeType and no authorization header, then use url.',

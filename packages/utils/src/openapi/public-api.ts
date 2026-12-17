@@ -30,7 +30,7 @@ const OAUTH_API_SCOPE_DESCRIPTIONS: Record<Exclude<TOrganizationApiKeyScope, 'pu
   'course:certificate:read': 'Read course certificates and settings',
   'course:certificate:write': 'Issue and update course certificates',
   'analytics:read': 'Read organization and course analytics',
-  'media:write': 'Upload and manage media assets',
+  'media:write': 'Read, upload and manage media assets',
   'course:submission:read': 'Read exercise submissions and grades',
   'course:submission:write': 'Submit exercises and grade submissions',
   'course:student:write': 'Update student progress and completion',
@@ -359,7 +359,11 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'POST /public-api/v1/courses/{courseId}/invites/{inviteId}/revoke': 'Revoke an invite',
   'POST /public-api/v1/courses/{courseId}/lessons': 'Create a course lesson',
   'PUT /public-api/v1/courses/{courseId}/lessons/{lessonId}': 'Update a course lesson',
+  'GET /public-api/v1/assets': 'List assets',
   'POST /public-api/v1/assets': 'Reserve an asset upload',
+  'GET /public-api/v1/assets/{assetId}': 'Get an asset',
+  'PATCH /public-api/v1/assets/{assetId}': 'Update an asset',
+  'DELETE /public-api/v1/assets/{assetId}': 'Delete an asset',
   'POST /public-api/v1/assets/images': 'Reserve an image upload',
   'POST /public-api/v1/assets/documents': 'Reserve a document upload',
   'GET /public-api/v1/assets/{assetId}/thumbnails': 'Get video thumbnails',
@@ -528,7 +532,7 @@ const OPERATION_TAGS = [
   },
   {
     name: 'Public API Assets',
-    description: 'Reserve uploads for videos and images used in lessons, exercises, courses and the organization.'
+    description: 'List, inspect, update and delete media library assets, reserve uploads, and manage video thumbnails.'
   },
   { name: 'Cohorts', description: 'Create and manage cohorts.' },
   { name: 'Cohort Members', description: 'Manage the people in a cohort.' },

@@ -63,6 +63,7 @@ function buildApp(scopes: string[], oauthConsentId: string | null = null) {
     .post('/assets', (c) => c.json({ success: true }, 201))
     .post('/assets/images', (c) => c.json({ success: true }, 201))
     .get('/assets', (c) => c.json({ success: true }))
+    .get('/assets/:assetId', (c) => c.json({ success: true }))
     .get('/assets/:assetId/thumbnails', (c) => c.json({ success: true }))
     .post('/assets/:assetId/thumbnails/regenerate', (c) => c.json({ success: true }, 201))
     .put('/assets/:assetId/thumbnail', (c) => c.json({ success: true }))
@@ -249,10 +250,11 @@ describe('publicApiScopesMiddleware', () => {
     expect((await app.request('/public-api/v1/assets', { method: 'POST' })).status).toBe(201);
   });
 
-  it('refuses asset reads, because no read route or scope exists on that family yet', async () => {
+  it('lets a media:write key read assets', async () => {
     const app = buildApp(MEDIA_SCOPES);
 
-    expect((await app.request('/public-api/v1/assets')).status).toBe(403);
+    expect((await app.request('/public-api/v1/assets')).status).toBe(200);
+    expect((await app.request('/public-api/v1/assets/a1')).status).toBe(200);
   });
 
   it('keeps a media:write key out of every other public API route', async () => {

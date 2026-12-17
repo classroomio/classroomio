@@ -1,5 +1,6 @@
 import { Readable } from 'node:stream';
 import type { TAutomationCourseTagAssignment } from '@cio/utils/validation/tag';
+import type { TAssetListQuery, TAssetUpdate } from '@cio/utils/validation/assets';
 import type { TBlockLocaleCode } from '@cio/utils/validation/block';
 import type { TCourseLandingPageUpdate } from '@cio/utils/validation/course';
 import { pickTagColor } from '@cio/utils/validation/tag';
@@ -1763,6 +1764,22 @@ export class ClassroomIoApiClient {
   }
 
   // ─── Media and lessons (public API) ──────────────────────────────────────
+
+  async listAssets(query: Partial<TAssetListQuery> = {}) {
+    return this.requestPaginated(`/public-api/v1/assets${toQuerySuffix(query)}`, { method: 'GET' });
+  }
+
+  async getAsset(assetId: string) {
+    return this.request(`/public-api/v1/assets/${encodeURIComponent(assetId)}`, { method: 'GET' });
+  }
+
+  async updateAsset(assetId: string, payload: TAssetUpdate) {
+    return this.request(`/public-api/v1/assets/${encodeURIComponent(assetId)}`, { method: 'PATCH', body: payload });
+  }
+
+  async deleteAsset(assetId: string) {
+    return this.request(`/public-api/v1/assets/${encodeURIComponent(assetId)}`, { method: 'DELETE' });
+  }
 
   async createAssetUpload(payload: TPublicApiCreateAsset) {
     return this.request<{ assetId: string; uploadUrl: string; expiresAt: string }>('/public-api/v1/assets', {

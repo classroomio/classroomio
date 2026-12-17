@@ -1,8 +1,13 @@
 import type {
+  TPublicApiAsset,
+  TPublicApiAssetParam,
+  TPublicApiAssetsQuery,
   TPublicApiAssetUploadResponse,
   TPublicApiCreateAsset,
-  TPublicApiCreateDocumentUpload
+  TPublicApiCreateDocumentUpload,
+  TPublicApiUpdateAsset
 } from '@cio/utils/validation/public-api';
+import type { TAsset } from '@cio/db/types';
 
 import { randomUUID } from 'node:crypto';
 
@@ -11,7 +16,13 @@ import { getStorageConfig } from '@cio/core/config/storage';
 import { generateTypedDocumentUploadPresignedUrl, generateVideoUploadPresignedUrl } from '@cio/core/utils/s3';
 import { getFileUploadTypeKeyForMimeType } from '@cio/utils/file-upload';
 import { MAX_DOCUMENT_SIZE, MAX_FILE_SIZE } from '@api/constants/upload';
-import { assertAutomationActor } from '@api/services/v1/shared';
+import {
+  deleteAssetService,
+  getAssetService,
+  listOrganizationAssetsService,
+  updateAssetService
+} from '@api/services/assets';
+import { assertAutomationActor, assertOrgAdmin, assertOrgMember, toPublicApiPagination } from '@api/services/v1/shared';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 
 const EXTENSION_BY_MIME_TYPE: Record<TPublicApiCreateAsset['mimeType'], string> = {
@@ -20,6 +31,84 @@ const EXTENSION_BY_MIME_TYPE: Record<TPublicApiCreateAsset['mimeType'], string> 
   'video/x-msvideo': 'avi',
   'video/x-matroska': 'mkv'
 };
+
+export function toPublicApiAsset(asset: TAsset): TPublicApiAsset {
+  const metadata =
+    asset.metadata && typeof asset.metadata === 'object' && !Array.isArray(asset.metadata)
+      ? (asset.metadata as Record<string, unknown>)
+      : {};
+
+  return {
+    id: asset.id,
+    kind: asset.kind as TPublicApiAsset['kind'],
+    provider: asset.provider as TPublicApiAsset['provider'],
+    sourceUrl: asset.sourceUrl,
+    mimeType: asset.mimeType,
+    byteSize: asset.byteSize,
+    title: asset.title,
+    description: asset.description,
+    thumbnailUrl: asset.thumbnailUrl,
+    thumbnailCandidates: asset.thumbnailCandidates,
+    durationSeconds: asset.durationSeconds,
+    aspectRatio: asset.aspectRatio,
+    isExternal: asset.isExternal,
+    status: asset.status as TPublicApiAsset['status'],
+    metadata,
+    createdAt: asset.createdAt,
+    updatedAt: asset.updatedAt
+  };
+}
+
+export async function listPublicApiAssetsService(orgId: string, actorId: string | null, query: TPublicApiAssetsQuery) {
+  await assertOrgMember(orgId, actorId);
+
+  const result = await listOrganizationAssetsService(orgId, query);
+
+  return {
+    items: result.items.map(toPublicApiAsset),
+    pagination: toPublicApiPagination(query.page, query.limit, result.total)
+  };
+}
+
+export async function getPublicApiAssetService(
+  orgId: string,
+  actorId: string | null,
+  params: TPublicApiAssetParam
+): Promise<TPublicApiAsset> {
+  await assertOrgMember(orgId, actorId);
+
+  const asset = await getAssetService(orgId, params.assetId);
+
+  return toPublicApiAsset(asset);
+}
+
+export async function updatePublicApiAssetService(
+  orgId: string,
+  actorId: string | null,
+  params: TPublicApiAssetParam,
+  payload: TPublicApiUpdateAsset
+): Promise<TPublicApiAsset> {
+  await assertOrgMember(orgId, actorId);
+
+  const asset = await updateAssetService(orgId, params.assetId, payload);
+
+  return toPublicApiAsset(asset);
+}
+
+export async function deletePublicApiAssetService(
+  orgId: string,
+  actorId: string | null,
+  params: TPublicApiAssetParam
+): Promise<TPublicApiAsset> {
+  await assertOrgAdmin(orgId, actorId);
+
+  const asset = await deleteAssetService(orgId, params.assetId);
+  if (!asset) {
+    throw new AppError('Asset not found', ErrorCodes.ASSET_NOT_FOUND, 404);
+  }
+
+  return toPublicApiAsset(asset);
+}
 
 /**
  * Reserves an asset and returns a presigned URL to send its bytes to.
