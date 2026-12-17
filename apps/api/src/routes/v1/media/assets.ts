@@ -120,7 +120,7 @@ export const v1AssetsRouter = new Hono()
   .post(
     '/:assetId/thumbnails/regenerate',
     describeRoute({
-      description: `Cut new thumbnail frames from an uploaded video, in the background; ${MEDIA_WRITE_RULE}.`,
+      description: `Cut new thumbnail frames from an uploaded video, in the background, on Growth plans and above; ${MEDIA_WRITE_RULE}.`,
       tags: ['Public API Assets'],
       responses: {
         202: jsonResponse(
@@ -129,7 +129,9 @@ export const v1AssetsRouter = new Hono()
         ),
         400: errorResponses.badRequest,
         401: errorResponses.unauthorized,
-        403: { description: 'Automation key is missing the media:write scope' },
+        403: {
+          description: 'Automation key is missing the media:write scope, or UPGRADE_REQUIRED: the plan is below Growth'
+        },
         404: { description: 'No video with this id in the organization' },
         409: { description: 'A media job is already running for this video' }
       }

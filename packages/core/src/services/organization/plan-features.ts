@@ -72,3 +72,16 @@ export async function assertOrgPlanFeature(
 export async function assertOrgScormEnabled(orgId: string, dbClient: DbOrTxClient = db): Promise<void> {
   await assertOrgPlanFeature(orgId, PLAN_FEATURE.SCORM, 'SCORM packages require the Growth plan or higher', dbClient);
 }
+
+/**
+ * Throws 403 UPGRADE_REQUIRED (field 'videoThumbnailRegeneration') unless the org is on Growth or above.
+ * Self-hosted deployments are not plan-gated.
+ */
+export async function assertOrgThumbnailRegenerationEnabled(orgId: string, dbClient: DbOrTxClient = db): Promise<void> {
+  await assertOrgPlanFeature(
+    orgId,
+    PLAN_FEATURE.VIDEO_THUMBNAIL_REGENERATION,
+    'Regenerating video thumbnails requires the Growth plan or higher',
+    dbClient
+  );
+}
