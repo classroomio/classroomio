@@ -1,9 +1,15 @@
 import { getLessonBlockScope } from '@cio/db/queries/block';
 import { pickAnyConfiguredProvider } from '@cio/ai-assistant/providers';
 import { enforceTokenBalance, recordTokenUsage } from '@cio/core/services/agent/usage';
-import { createHtmlPage, deriveHtmlPageName, readHtmlPage } from '@cio/core/services/block/html-page';
+import {
+  createHtmlPage,
+  deriveHtmlPageName,
+  getHtmlPageReference,
+  readHtmlPage,
+  renameHtmlPage
+} from '@cio/core/services/block/html-page';
 import { signHtmlContentUrl } from '@cio/core/utils/html-content';
-import type { THtmlPage, THtmlPageCreate, THtmlPageGenerate } from '@cio/utils/validation/block';
+import type { THtmlPage, THtmlPageCreate, THtmlPageGenerate, THtmlPageRename } from '@cio/utils/validation/block';
 
 type SignedHtmlPage = THtmlPage & { url: string | null };
 
@@ -70,4 +76,38 @@ export async function generateLessonHtmlPage(
   const name = deriveHtmlPageName(result.html, 'ai-page.html');
 
   return storeSignedHtmlPage({ organizationId, profileId, name, html: result.html });
+}
+
+/**
+ * Reads an HTML page from the lesson's organization library.
+ * @returns the page reference with a signed URL to show it.
+ * @throws AppError 404 when the page is not in that library.
+ */
+export async function getLessonLibraryHtmlPage(lessonId: string, assetId: string): Promise<SignedHtmlPage> {
+  const organizationId = await requireLessonOrganization(lessonId);
+  const page = await getHtmlPageReference(assetId, organizationId);
+  if (!page) {
+    throw new AppError('HTML page not found', ErrorCodes.HTML_PAGE_NOT_FOUND, 404);
+  }
+
+  return { ...page, url: signHtmlContentUrl(page.assetId) };
+}
+
+/**
+ * Renames an HTML page in the lesson's organization library; every block that shows it picks up the new name.
+ * @returns the page reference with a signed URL to show it.
+ * @throws AppError 404 when the page is not in that library.
+ */
+export async function renameLessonLibraryHtmlPage(
+  lessonId: string,
+  assetId: string,
+  input: THtmlPageRename
+): Promise<SignedHtmlPage> {
+  const organizationId = await requireLessonOrganization(lessonId);
+  const page = await renameHtmlPage(assetId, organizationId, input.name);
+  if (!page) {
+    throw new AppError('HTML page not found', ErrorCodes.HTML_PAGE_NOT_FOUND, 404);
+  }
+
+  return { ...page, url: signHtmlContentUrl(page.assetId) };
 }

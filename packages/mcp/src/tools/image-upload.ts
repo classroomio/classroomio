@@ -33,7 +33,7 @@ export const ZSetAssetThumbnailToolInput = ZAssetThumbnailsToolInput.extend(ZPub
 export function registerImageUploadTools(server: McpServer, apiClient: ClassroomIoApiClient) {
   server.tool(
     'create_image_upload',
-    'Get an upload URL for a jpg, png, gif or webp image and the permanent public url it will be served at, for image blocks, exercise options, banners, logos and any other image field. PUT the file to uploadUrl with Content-Type equal to mimeType and no authorization header, then use url.',
+    'Get an upload URL for a jpg, png, gif or webp image and the permanent public url it will be served at, for image blocks, exercise options, banners, logos and any other image field. PUT the file to uploadUrl with Content-Type equal to mimeType and no authorization header, then use url. An image used in an image block is added to the media library.',
     ZCreateImageUploadToolInput.shape as unknown as ZodRawShapeCompat,
     CREATE,
     async (args) => {

@@ -23,7 +23,13 @@ import {
   updateLessonPlacement
 } from '@cio/core/services/block/block';
 import { getAssetById, updateAsset } from '@cio/db/queries/assets';
-import { createHtmlPage, discardHtmlPage, readHtmlPage } from '@cio/core/services/block/html-page';
+import {
+  createHtmlPage,
+  discardHtmlPage,
+  getHtmlPageReference,
+  readHtmlPage,
+  renameHtmlPage
+} from '@cio/core/services/block/html-page';
 import { toDocumentBlockData } from '@cio/core/services/block/document-block';
 import { headDocumentObject } from '@cio/core/utils/s3';
 import type { TBlockChangeAttribution } from '@cio/utils/constants/lesson-version';
@@ -107,11 +113,22 @@ async function storeHtmlBlockData(
   request: TPublicApiHtmlPage,
   current?: Parameters<typeof toHtmlBlockData>[2]
 ) {
+  if (request.assetId) {
+    const page = request.name
+      ? await renameHtmlPage(request.assetId, orgId, request.name)
+      : await getHtmlPageReference(request.assetId, orgId);
+    if (!page) {
+      throw new AppError('HTML page not found', ErrorCodes.HTML_PAGE_NOT_FOUND, 404);
+    }
+
+    return toHtmlBlockData(page, request, current);
+  }
+
   const page = await createHtmlPage({
     organizationId: orgId,
     profileId: actorId,
-    name: request.name,
-    html: request.html
+    name: request.name!,
+    html: request.html!
   });
 
   return toHtmlBlockData(page, request, current);
@@ -212,9 +229,8 @@ export async function createPublicApiLessonBlockService(
 
   if (payload.type === 'html') {
     const data = await storeHtmlBlockData(orgId, actor, payload.html);
-    const block = await withHtmlPageCleanup(orgId, data.assetId, () =>
-      createLessonBlock(params.lessonId, { type: 'html', data, ...anchor }, options)
-    );
+    const write = () => createLessonBlock(params.lessonId, { type: 'html', data, ...anchor }, options);
+    const block = payload.html.assetId ? await write() : await withHtmlPageCleanup(orgId, data.assetId, write);
 
     return toPublicLessonBlock(block);
   }
@@ -280,7 +296,8 @@ export async function updatePublicApiLessonBlockService(
       { data, expectedVersion: payload.expectedVersion },
       { actorProfileId: actor, ...attribution }
     );
-  const block = payload.html ? await withHtmlPageCleanup(orgId, data.assetId as string, write) : await write();
+  const isNewHtmlPage = payload.html !== undefined && !payload.html.assetId;
+  const block = isNewHtmlPage ? await withHtmlPageCleanup(orgId, data.assetId as string, write) : await write();
 
   return toPublicLessonBlock(block);
 }

@@ -1,6 +1,6 @@
 import * as z from 'zod';
 
-const AssetKind = z.enum(['video', 'document', 'image', 'audio', 'other', 'scorm']);
+const AssetKind = z.enum(['video', 'document', 'html', 'image', 'audio', 'other', 'scorm']);
 const AssetProvider = z.enum(['upload', 'youtube', 'vimeo', 'generic', 'external_url', 'google_drive']);
 export type TAssetProvider = z.infer<typeof AssetProvider>;
 const AssetStatus = z.enum(['active', 'archived']);

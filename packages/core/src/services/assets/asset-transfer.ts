@@ -19,7 +19,7 @@ import type { TAsset, TContentPackageVersion } from '@cio/db/types';
 import type { TAssetStorageCleanupPayload } from '@cio/jobs';
 import { AppError, ErrorCodes } from '@cio/utils/errors';
 
-import { getS3Client, getStorageConfig } from '../../config/storage';
+import { getAssetRawFileBucket, getS3Client, getStorageConfig } from '../../config/storage';
 import { scormContentPrefix, scormUploadKey } from '../activity/packages';
 import { purgeAssetStorage } from './assets';
 
@@ -83,9 +83,7 @@ async function copyPrefix(bucket: string, sourcePrefix: string, targetPrefix: st
 }
 
 function rawFileBucket(asset: TAsset) {
-  const config = getStorageConfig();
-
-  return asset.kind === 'document' ? config.bucketDocuments : config.bucketVideos;
+  return getAssetRawFileBucket(asset.kind);
 }
 
 /**

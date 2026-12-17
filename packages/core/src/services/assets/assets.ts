@@ -59,7 +59,7 @@ import {
 } from '../../utils/s3';
 import { extractVimeoDetails, toCanonicalVimeoUrl, getYoutubeVideoId } from '@cio/utils';
 import { readOrganizationIdFromFileKey, resolveFileKeyOwnerOrganizationIds } from '../../utils/upload';
-import { getS3Client, getStorageConfig } from '../../config/storage';
+import { getAssetRawFileBucket, getS3Client, getStorageConfig } from '../../config/storage';
 import {
   enqueueAdmitMediaJob,
   enqueueAssetStorageCleanup,
@@ -773,9 +773,8 @@ async function buildAssetStorageCleanupPayload(asset: TAsset): Promise<TAssetSto
         ];
 
   const keys: TAssetStorageCleanupPayload['keys'] = [];
-  if (asset.kind !== 'scorm' && asset.provider === 'upload' && asset.storageKey) {
-    const bucket = asset.kind === 'document' ? config.bucketDocuments : config.bucketVideos;
-    keys.push({ bucket, key: asset.storageKey });
+  if (asset.kind !== 'scorm' && asset.kind !== 'image' && asset.provider === 'upload' && asset.storageKey) {
+    keys.push({ bucket: getAssetRawFileBucket(asset.kind), key: asset.storageKey });
   }
 
   const shared = await assetLocationsReferencedElsewhere(

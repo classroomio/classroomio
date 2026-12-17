@@ -17,6 +17,7 @@
   import { Button } from '../../base/button';
   import { Textarea } from '../../base/textarea';
   import { IconButton } from '../icon-button';
+  import BlockInlineText from './block-inline-text.svelte';
   import { cn } from '../../tools';
   import HtmlFrame from './block-html-frame.svelte';
   import type { HtmlBlockLabels, HtmlBlockSize } from './types';
@@ -35,7 +36,9 @@
     immediateInteraction?: boolean;
     labels: HtmlBlockLabels;
     onResize?: (size: HtmlBlockSize) => void;
+    nameMaxLength?: number;
     onChange?: () => void;
+    onRename?: (name: string) => void;
     onImmediateInteractionChange?: (enabled: boolean) => void;
     onEditWithAi?: (prompt: string) => Promise<boolean>;
   }
@@ -54,7 +57,9 @@
     immediateInteraction = false,
     labels,
     onResize,
+    nameMaxLength,
     onChange,
+    onRename,
     onImmediateInteractionChange,
     onEditWithAi
   }: Props = $props();
@@ -180,13 +185,38 @@
     event.preventDefault();
     void submitAiPrompt();
   }
+
+  let draftName = $state<string | null>(null);
+
+  function commitRename() {
+    if (draftName === null) return;
+
+    const nextName = draftName.trim();
+    draftName = null;
+    if (nextName && nextName !== name) onRename?.(nextName);
+  }
 </script>
 
 <svelte:window onpointerdown={handleWindowPointerDown} onkeydown={handleWindowKeydown} />
 
 <div bind:this={root} class="ui:group/html ui:relative ui:mx-auto ui:max-w-full" style:width="{shownWidth}%">
   <div class="ui:flex ui:min-h-8 ui:items-center ui:gap-2 ui:pb-1">
-    <p class="ui:text-muted-foreground ui:min-w-0 ui:flex-1 ui:truncate ui:text-sm" title={name}>{name}</p>
+    {#if editable && onRename}
+      <div class="ui:min-w-0 ui:flex-1" role="presentation" onfocusout={commitRename}>
+        <BlockInlineText
+          tag="p"
+          value={name}
+          editable
+          ariaLabel={labels.rename}
+          maxLength={nameMaxLength}
+          class="ui:text-muted-foreground ui:truncate ui:text-sm"
+          testId="html-block-name"
+          onInput={(value) => (draftName = value)}
+        />
+      </div>
+    {:else}
+      <p class="ui:text-muted-foreground ui:min-w-0 ui:flex-1 ui:truncate ui:text-sm" title={name}>{name}</p>
+    {/if}
 
     <div
       class={cn(

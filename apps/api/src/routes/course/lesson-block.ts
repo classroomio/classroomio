@@ -10,6 +10,7 @@ import {
   ZBlockUpdate,
   ZHtmlPageCreate,
   ZHtmlPageGenerate,
+  ZHtmlPageRename,
   ZPlacementMove,
   ZPlacementUpdate
 } from '@cio/utils/validation/block';
@@ -29,7 +30,12 @@ import { ContentType } from '@cio/utils/constants';
 
 import { Hono } from '@api/utils/hono';
 import { assertEnrolledStudentContentAccess } from '@api/services/course/access';
-import { createLessonHtmlPage, generateLessonHtmlPage } from '@api/services/lesson/html-page';
+import {
+  createLessonHtmlPage,
+  generateLessonHtmlPage,
+  getLessonLibraryHtmlPage,
+  renameLessonLibraryHtmlPage
+} from '@api/services/lesson/html-page';
 import { authMiddleware } from '@api/middlewares/auth';
 import { courseMemberMiddleware } from '@api/middlewares/course-member';
 import { courseTeamMemberMiddleware } from '@api/middlewares/course-team-member';
@@ -38,6 +44,7 @@ import { handleError } from '@api/utils/errors';
 import { zValidator } from '@hono/zod-validator';
 
 const ZLessonParam = z.object({ lessonId: z.uuid() });
+const ZHtmlPageParam = z.object({ lessonId: z.uuid(), assetId: z.uuid() });
 const ZLessonBlockParam = z.object({ lessonId: z.uuid(), blockId: z.uuid() });
 const ZLessonBlockLocaleParam = z.object({ lessonId: z.uuid(), blockId: z.uuid(), locale: ZBlockLocale });
 const ZLessonPlacementParam = z.object({ lessonId: z.uuid(), placementId: z.uuid() });
@@ -150,6 +157,42 @@ export const lessonBlockRouter = new Hono()
         return c.json({ success: true, data: page }, 201);
       } catch (error) {
         return handleError(c, error, 'Failed to generate HTML page');
+      }
+    }
+  )
+  .get(
+    '/html-pages/:assetId',
+    authMiddleware,
+    courseTeamMemberMiddleware,
+    lessonInCourseMiddleware,
+    zValidator('param', ZHtmlPageParam),
+    async (c) => {
+      try {
+        const { lessonId, assetId } = c.req.valid('param');
+        const page = await getLessonLibraryHtmlPage(lessonId, assetId);
+
+        return c.json({ success: true, data: page });
+      } catch (error) {
+        return handleError(c, error, 'Failed to read HTML page');
+      }
+    }
+  )
+  .put(
+    '/html-pages/:assetId',
+    authMiddleware,
+    courseTeamMemberMiddleware,
+    lessonInCourseMiddleware,
+    zValidator('param', ZHtmlPageParam),
+    zValidator('json', ZHtmlPageRename),
+    async (c) => {
+      try {
+        const { lessonId, assetId } = c.req.valid('param');
+        const input = c.req.valid('json');
+        const page = await renameLessonLibraryHtmlPage(lessonId, assetId, input);
+
+        return c.json({ success: true, data: page });
+      } catch (error) {
+        return handleError(c, error, 'Failed to rename HTML page');
       }
     }
   )

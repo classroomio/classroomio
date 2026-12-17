@@ -212,9 +212,17 @@ export async function getPublicCourseItemService(
           const media = listBlockMedia(block.type, block.data);
           if (!media.some((item) => item.media === 'video' || item.media === 'html')) return block;
 
+          const htmlAssetIds = media
+            .filter((item) => item.media === 'html')
+            .map((item) => item.data.assetId)
+            .filter((assetId): assetId is string => typeof assetId === 'string');
+          const htmlAssets = courseOrganizationId ? await getAssetsByIds(htmlAssetIds, courseOrganizationId) : [];
+          const htmlTitles = new Map(htmlAssets.map((asset) => [asset.id, asset.title]));
+
           const resolved = await Promise.all(
             media.map(async (item) => {
-              if (item.media === 'html') return withHtmlContentUrl(item.data);
+              if (item.media === 'html')
+                return withHtmlContentUrl(item.data, htmlTitles.get(String(item.data.assetId)));
               if (item.media !== 'video') return item.data;
 
               const video = await resolvePublicVideo(item.data as PublicLessonVideoPayload, courseOrganizationId);

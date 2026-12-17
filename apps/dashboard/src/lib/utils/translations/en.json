@@ -1664,6 +1664,7 @@
         "all": "All types",
         "video": "Video",
         "document": "Document",
+        "html": "HTML",
         "image": "Image",
         "audio": "Audio",
         "other": "Other",
@@ -1678,6 +1679,7 @@
     "kind": {
       "video": "Video",
       "document": "Document",
+      "html": "HTML",
       "image": "Image",
       "audio": "Audio",
       "other": "Other",
@@ -3522,6 +3524,11 @@
             "html": {
               "dialog_title": "Add HTML",
               "add_tab": "Add",
+              "library_tab": "Library",
+              "library_empty": "No HTML pages in your library yet.",
+              "library_search": "Search HTML pages",
+              "rename": "Rename HTML page",
+              "rename_error": "Could not rename the HTML page.",
               "code_tab": "Paste code",
               "upload": "Upload HTML file",
               "upload_hint": "Or drag and drop here",

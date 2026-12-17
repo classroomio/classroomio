@@ -1,6 +1,11 @@
 <script lang="ts">
   import * as Block from '@cio/ui/custom/block';
-  import { HTML_BLOCK_MAX_HEIGHT, HTML_BLOCK_MIN_HEIGHT, HTML_BLOCK_MIN_WIDTH } from '@cio/utils/validation/block';
+  import {
+    HTML_BLOCK_MAX_HEIGHT,
+    HTML_BLOCK_MIN_HEIGHT,
+    HTML_BLOCK_MIN_WIDTH,
+    HTML_BLOCK_NAME_MAX_LENGTH
+  } from '@cio/utils/validation/block';
   import { HtmlPageApi } from '../../api/html-page.svelte';
   import { getBlockEditHost } from '../../utils/block-host';
   import type { BlockEditProps } from '../../utils/types';
@@ -20,6 +25,13 @@
 
   function handleImmediateInteractionChange(enabled: boolean) {
     onDataChange({ ...block.data, immediateInteraction: enabled });
+  }
+
+  async function handleRename(name: string) {
+    const page = await htmlPageApi.rename(host, block.data.assetId, { name });
+    if (!page) return;
+
+    onDataChange({ ...block.data, name: page.name });
   }
 
   async function handleEditWithAi(prompt: string): Promise<boolean> {
@@ -46,7 +58,9 @@
   immediateInteraction={block.data.immediateInteraction}
   labels={getHtmlBlockLabels()}
   onResize={handleResize}
+  nameMaxLength={HTML_BLOCK_NAME_MAX_LENGTH}
   onChange={onRequestSource}
+  onRename={(name) => void handleRename(name)}
   onImmediateInteractionChange={handleImmediateInteractionChange}
   onEditWithAi={handleEditWithAi}
 />
