@@ -386,14 +386,38 @@ async function freeVideoImportStorage(
   });
 }
 
+/** The files one run of an import may have written, or only its unfinished uploads when the run is not known. */
+function videoImportRunLeftovers(assetId: string, executionId?: string): { keys: string[]; uploadPrefix: string } {
+  if (!executionId) return { keys: [], uploadPrefix: `${assetId}/` };
+
+  const prefix = importFilePrefix(assetId, executionId);
+  const keys = SOURCE_EXTENSIONS.map((extension) => `${prefix}.${extension}`);
+
+  return { keys, uploadPrefix: prefix };
+}
+
 /** Frees what one run of an import left in storage, or only the unfinished uploads when the run is not known. */
 async function clearVideoImportStorage(owner: TVideoImportOwner, executionId?: string): Promise<void> {
-  if (!executionId) return freeVideoImportStorage(owner, [], `${owner.assetId}/`);
+  const { keys, uploadPrefix } = videoImportRunLeftovers(owner.assetId, executionId);
 
-  const prefix = importFilePrefix(owner.assetId, executionId);
-  const storageKeys = SOURCE_EXTENSIONS.map((extension) => `${prefix}.${extension}`);
+  await freeVideoImportStorage(owner, keys, uploadPrefix);
+}
 
-  await freeVideoImportStorage(owner, storageKeys, prefix);
+/**
+ * Hands what one run of an import left in storage to the storage cleanup queue instead of deleting it here, for a
+ * caller that must not wait on storage, such as the stale-import sweep on the single-slot maintenance worker.
+ */
+async function queueVideoImportStorageClear(owner: TVideoImportOwner, executionId?: string): Promise<void> {
+  const { keys, uploadPrefix } = videoImportRunLeftovers(owner.assetId, executionId);
+  const bucket = getStorageConfig().bucketVideos;
+  const bucketKeys = keys.map((key) => ({ bucket, key }));
+
+  await queueAssetStorageCleanup({
+    ...owner,
+    prefixes: [],
+    keys: bucketKeys,
+    unfinishedVideoUploadPrefixes: [uploadPrefix]
+  });
 }
 
 /**
@@ -581,7 +605,7 @@ async function settleStaleVideoImport(
   if (downloaded) return resumeDownloadedVideoImport(assetId, organizationId, downloaded.createdByProfileId);
   if (!removed) return 'kept';
 
-  await clearVideoImportStorage({ assetId, organizationId }, readImportMetadata(removed.metadata)?.executionId);
+  await queueVideoImportStorageClear({ assetId, organizationId }, readImportMetadata(removed.metadata)?.executionId);
 
   return 'removed';
 }
@@ -601,8 +625,9 @@ async function resumeDownloadedVideoImport(
 }
 
 /**
- * Settles imports untouched for longer than {@link VIDEO_IMPORT_STALE_AFTER_MS} whose job is no longer live. One that never finished downloading is removed. One whose video is
- * already stored is never removed, because a lesson may use it: its processing is queued again. An import whose
+ * Settles imports untouched for longer than {@link VIDEO_IMPORT_STALE_AFTER_MS} whose job is no longer live. One that
+ * never finished downloading is removed, and what its last run left in storage is handed to the storage cleanup queue,
+ * so the sweep itself never waits on storage. One whose video is already stored is never removed, because a lesson may use it: its processing is queued again. An import whose
  * job is queued, waiting to retry or running is left alone, however old it is. Pages past live imports up to
  * {@link VIDEO_IMPORT_REAP_MAX_PAGES} pages, revalidating each one under the organization's import lock, and stops
  * after {@link VIDEO_IMPORT_REAP_BUDGET_MS}.

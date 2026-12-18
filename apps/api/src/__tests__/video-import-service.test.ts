@@ -593,6 +593,30 @@ describe('reapStaleVideoImports', () => {
     expect(mocks.listStaleVideoImports).toHaveBeenCalledWith(cutoffIso, 100);
   });
 
+  it('hands what a removed import left to the storage cleanup queue instead of waiting on storage itself', async () => {
+    mocks.listStaleVideoImports.mockResolvedValue([
+      { id: ASSET_ID, organizationId: ORG_ID, updatedAt: '2026-12-15T00:00:00.000Z' }
+    ]);
+    mocks.deletePendingVideoImport.mockResolvedValueOnce(
+      pendingAsset({ metadata: { import: { state: 'downloading', executionId: 'run-1' } } })
+    );
+
+    await expect(reapStaleVideoImports(now)).resolves.toEqual({ removed: [ASSET_ID], resumed: [] });
+
+    expect(mocks.deleteVideoObject).not.toHaveBeenCalled();
+    expect(mocks.abortUnfinishedVideoUploads).not.toHaveBeenCalled();
+    expect(mocks.queueAssetStorageCleanup).toHaveBeenCalledWith({
+      assetId: ASSET_ID,
+      organizationId: ORG_ID,
+      prefixes: [],
+      keys: ['mp4', 'mov', 'avi', 'mkv'].map((extension) => ({
+        bucket: 'videos',
+        key: `${ASSET_ID}/import-run-1.${extension}`
+      })),
+      unfinishedVideoUploadPrefixes: [`${ASSET_ID}/import-run-1`]
+    });
+  });
+
   describe('a downloaded video whose processing was never queued', () => {
     const stale = [{ id: ASSET_ID, organizationId: ORG_ID, updatedAt: '2026-12-15T00:00:00.000Z' }];
 
