@@ -10,6 +10,8 @@
     onQuestionChange?: (question: ExerciseQuestionModel, updatedQuestion: ExerciseQuestionModel) => void;
     itemClass?: string;
     showContainer?: boolean;
+    /** Muted header text per question key (see `getExerciseQuestionContractKey`), such as a median time. */
+    metaByKey?: Record<string, string>;
   }
 
   let {
@@ -17,7 +19,8 @@
     onAnswerChange = () => {},
     onQuestionChange = () => {},
     itemClass = '',
-    showContainer = true
+    showContainer = true,
+    metaByKey = {}
   }: Props = $props();
 </script>
 
@@ -42,6 +45,7 @@
       onQuestionChange={(updatedQuestion) => onQuestionChange(question, updatedQuestion)}
       questionNumber={index + 1}
       questionNumberActive={false}
+      meta={metaByKey[questionKey]}
       {showContainer}
     />
   </div>

@@ -13,6 +13,8 @@ import {
   type TAnalyticsRange,
   type TAnalyticsStatus
 } from '@cio/utils/constants/analytics';
+import { QUESTION_TIME_MIN_STUDENTS } from '@cio/utils/constants/question-time';
+import { questionTimeLabel } from '$features/course/utils/question-time-utils';
 
 import type {
   DonutSegment,
@@ -1165,7 +1167,7 @@ const STATIC_NOTE_KEYS: Record<string, string> = {
   course_details: 'analytics.notes.course_details',
   section_scorecard: 'analytics.notes.section_scorecard',
   overdue: 'analytics.notes.overdue',
-  hardest_questions: 'analytics.notes.hardest_questions',
+  hardest_questions: 'analytics.notes.hardest_questions_v2',
   logins_per_day_course: 'analytics.notes.logins_per_day'
 };
 
@@ -1272,11 +1274,7 @@ export function truncateLabel(label: string, maxLength = 16): string {
   return label.length > maxLength ? `${label.slice(0, maxLength - 1)}…` : label;
 }
 
-export function questionHint(
-  context: string | null,
-  wrongAnswer: string | null,
-  translate: Translate
-): string | undefined {
+function answerHint(context: string | null, wrongAnswer: string | null, translate: Translate): string | undefined {
   if (context && wrongAnswer) {
     return translate('analytics.question_hint.context_and_answer', { context, answer: wrongAnswer });
   }
@@ -1284,6 +1282,28 @@ export function questionHint(
   if (wrongAnswer) return translate('analytics.question_hint.answer', { answer: wrongAnswer });
 
   return context ?? undefined;
+}
+
+/** The line under a hardest question: its context, the most common wrong answer and, when known, the median time. */
+export function questionHint(
+  context: string | null,
+  wrongAnswer: string | null,
+  translate: Translate,
+  medianTime?: string
+): string | undefined {
+  const hint = answerHint(context, wrongAnswer, translate);
+  if (!medianTime) return hint;
+
+  if (!hint) return translate('analytics.question_hint.median_time', { time: medianTime });
+
+  return translate('analytics.question_hint.with_median_time', { hint, time: medianTime });
+}
+
+/** The median time label for a hardest question, shown only once enough students have a recorded time. */
+export function hardestQuestionMedianTime(medianSeconds: number | null, timedCount: number | null): string | undefined {
+  if ((timedCount ?? 0) < QUESTION_TIME_MIN_STUDENTS) return undefined;
+
+  return questionTimeLabel(medianSeconds);
 }
 
 export function formatShortDate(value: AnalyticsCell | undefined, locale?: string): string {

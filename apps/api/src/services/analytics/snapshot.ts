@@ -1,4 +1,5 @@
 import { ANALYTICS_WIDGET_DESCRIPTIONS } from '@cio/utils/constants/analytics-catalog';
+import { QUESTION_TIME_MIN_STUDENTS } from '@cio/utils/constants/question-time';
 import {
   activeBreakdownGroup,
   availableBreakdownGroups,
@@ -25,11 +26,34 @@ import type {
   AnalyticsCourseStructure,
   AnalyticsDashboard,
   AnalyticsDashboardSnapshot,
+  AnalyticsQueryResult,
   AnalyticsSnapshotQuery,
   AnalyticsSnapshotWidget
 } from './types';
 
 const SNAPSHOT_QUERY_CONCURRENCY = 4;
+
+const HARDEST_QUESTIONS_WIDGET_ID = 'hardest_questions';
+const QUESTION_TIME_MEDIAN_COLUMN = 'time_spent_seconds__median';
+const TIMED_ANSWER_COUNT_COLUMN = 'is_timed__count_if';
+
+/**
+ * Hides a hardest-questions median resting on fewer than `QUESTION_TIME_MIN_STUDENTS` timed answers, the same floor
+ * the dashboard card applies, so snapshot consumers never receive a small-sample median the card would not show.
+ */
+function suppressSmallSampleQuestionTimes(
+  widgetId: string,
+  rows: AnalyticsQueryResult['rows']
+): AnalyticsQueryResult['rows'] {
+  if (widgetId !== HARDEST_QUESTIONS_WIDGET_ID) return rows;
+
+  return rows.map((row) => {
+    const timedAnswerCount = row[TIMED_ANSWER_COUNT_COLUMN];
+    if (typeof timedAnswerCount !== 'number' || timedAnswerCount >= QUESTION_TIME_MIN_STUDENTS) return row;
+
+    return { ...row, [QUESTION_TIME_MEDIAN_COLUMN]: null };
+  }) as typeof rows;
+}
 
 async function assertSelectionInScope(
   dashboard: AnalyticsDashboard,
@@ -134,7 +158,8 @@ async function runSnapshotWidgets(
           { scope: { type: scope.type, id: scope.id }, spec: entry.spec, refresh },
           { profileId }
         );
-        const widgetResult = { columns: queryResult.columns, rows: queryResult.rows, total: queryResult.total };
+        const snapshotRows = suppressSmallSampleQuestionTimes(entry.widget.id, queryResult.rows);
+        const widgetResult = { columns: queryResult.columns, rows: snapshotRows, total: queryResult.total };
         const widgetSpec = { ...entry.spec, range: queryResult.range };
 
         results[index] = {

@@ -2,6 +2,7 @@
   import { defineMeta } from '@storybook/addon-svelte-csf';
   import { ExerciseQuestion } from '@cio/ui';
   import QuestionTypeModes from './question-type-modes.svelte';
+  import { QUESTION_LABELS } from './question-labels';
   import {
     CHECKBOX_FIXTURE,
     FILE_UPLOAD_FIXTURE,
@@ -32,6 +33,12 @@
   });
 
   const sectionLabels = { section: 'Section', questions: 'questions', points: 'points' };
+  const questionTimeSubmissions = [1001, 1001, 1002, 1001, 1003, 1001, 1002].map((optionId, index) => ({
+    id: `submission-${index + 1}`,
+    studentName: `Student ${index + 1}`,
+    studentProfileId: `student-${index + 1}`,
+    answers: [{ questionId: 'q-radio', answerData: { type: 'RADIO' as const, optionId } }]
+  }));
   const sectionOverviewLabels = { ...sectionLabels, back: 'Back', beginSection: 'Start section' };
   const autoGroupedSection = {
     ...SECTIONED_EXERCISE_FIXTURE[0],
@@ -171,6 +178,74 @@
           </div>
         </section>
       {/each}
+    </div>
+  {/snippet}
+</Story>
+
+<Story name="Question Time">
+  {#snippet template()}
+    <div class="max-w-3xl space-y-6">
+      <div class="space-y-3 rounded-md border p-4">
+        <p class="text-sm font-semibold">Review card with a recorded time (Submissions → Individual)</p>
+        <ExerciseQuestion.QuestionRenderer
+          showContainer={false}
+          contract={{
+            mode: 'review',
+            question: RADIO_FIXTURE.question,
+            answer: RADIO_FIXTURE.answer,
+            labels: QUESTION_LABELS,
+            disabled: true
+          }}
+          questionNumber={1}
+          questionNumberActive={false}
+          meta="48s"
+        />
+      </div>
+
+      <div class="space-y-3 rounded-md border p-4">
+        <p class="text-sm font-semibold">Review card without a recorded time (unchanged)</p>
+        <ExerciseQuestion.QuestionRenderer
+          showContainer={false}
+          contract={{
+            mode: 'review',
+            question: TRUE_FALSE_FIXTURE.question,
+            answer: TRUE_FALSE_FIXTURE.answer,
+            labels: QUESTION_LABELS,
+            disabled: true
+          }}
+          questionNumber={2}
+          questionNumberActive={false}
+        />
+      </div>
+
+      <div class="space-y-3 rounded-md border p-4">
+        <p class="text-sm font-semibold">Chart card with a median time (Submissions → Summary)</p>
+        <ExerciseQuestion.QuestionList
+          contract={{
+            mode: 'submission',
+            questions: [RADIO_FIXTURE.question],
+            submissions: questionTimeSubmissions,
+            labels: QUESTION_LABELS,
+            disabled: true
+          }}
+          metaByKey={{ 'q-radio': 'Median 45s' }}
+        />
+      </div>
+
+      <div class="space-y-3 rounded-md border p-4">
+        <p class="text-sm font-semibold">Meta without a question number</p>
+        <ExerciseQuestion.QuestionRenderer
+          showContainer={false}
+          contract={{
+            mode: 'review',
+            question: SHORT_ANSWER_FIXTURE.question,
+            answer: SHORT_ANSWER_FIXTURE.answer,
+            labels: QUESTION_LABELS,
+            disabled: true
+          }}
+          meta="2m 50s"
+        />
+      </div>
     </div>
   {/snippet}
 </Story>

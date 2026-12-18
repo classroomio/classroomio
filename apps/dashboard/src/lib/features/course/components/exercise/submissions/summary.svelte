@@ -10,8 +10,10 @@
   import type { Question } from '$features/course/types';
   import type { ExerciseSubmissions } from './types';
   import type { AnswerData, ExerciseQuestionLabels, ExerciseSubmissionModel } from '@cio/question-types';
+  import { getExerciseQuestionContractKey } from '@cio/question-types';
   import { toExerciseQuestionModel } from '../question-type-utils';
   import { getExerciseSectionDisplayTitle } from '$features/course/utils/exercise-section-utils';
+  import { medianQuestionTimes, questionTimeLabel } from '$features/course/utils/question-time-utils';
 
   interface Props {
     isLoading?: boolean;
@@ -85,6 +87,22 @@
     [...($questionnaire.sections ?? [])].filter((section) => !section.deletedAt).sort((a, b) => a.order - b.order)
   );
   const hasSectionGroups = $derived(activeSections.length > 0);
+  const medianTimeLabelByKey = $derived.by(() => {
+    const medianByQuestionId = medianQuestionTimes($submissions);
+    const labels: Record<string, string> = {};
+
+    for (const question of $questionnaire.questions) {
+      const time = questionTimeLabel(medianByQuestionId.get(String(question.id)));
+      if (!time) continue;
+
+      const questionKey = getExerciseQuestionContractKey(toExerciseQuestionModel(question));
+      labels[questionKey] = $t('course.navItem.lessons.exercises.all_exercises.analytics.summary.median_time', {
+        time
+      });
+    }
+
+    return labels;
+  });
 
   function getSectionPoints(questions: Question[]) {
     return questions.reduce((total, question) => total + Number(question.points ?? 0), 0);
@@ -131,6 +149,7 @@
                 labels: submissionLabels,
                 disabled: true
               }}
+              metaByKey={medianTimeLabelByKey}
             />
           </section>
         {/each}
@@ -144,6 +163,7 @@
           labels: submissionLabels,
           disabled: true
         }}
+        metaByKey={medianTimeLabelByKey}
       />
     {/if}
   </div>
