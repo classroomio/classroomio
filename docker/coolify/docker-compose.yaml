@@ -110,6 +110,7 @@ services:
       - SMTP_PASSWORD=${SMTP_PASSWORD}
       - SMTP_SENDER=${SMTP_SENDER}
       - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - ASSEMBLYAI_API_KEY=${ASSEMBLYAI_API_KEY}
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://localhost:3081/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 10s
@@ -164,6 +165,9 @@ services:
       - SMTP_PASSWORD=${SMTP_PASSWORD}
       - SMTP_SENDER=${SMTP_SENDER}
       - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - ASSEMBLYAI_API_KEY=${ASSEMBLYAI_API_KEY}
+      - ASSEMBLYAI_SPEECH_MODELS=${ASSEMBLYAI_SPEECH_MODELS:-}
+      - ASSEMBLYAI_BASE_URL=${ASSEMBLYAI_BASE_URL:-}
       # Anonymous weekly usage ping (instance ID, version, counts). CIO_TELEMETRY_DISABLED=true turns it off.
       - PUBLIC_IS_SELFHOSTED=true
       - CIO_DEPLOYMENT_METHOD=coolify

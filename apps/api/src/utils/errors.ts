@@ -6,6 +6,7 @@ import {
   AppError,
   ErrorCodes,
   type ErrorCode,
+  isInvalidTextRepresentation,
   getPostgresError,
   isUniqueConstraintViolation,
   toLogSafeError
@@ -32,6 +33,19 @@ export interface ErrorResponse {
   code: string;
   field?: string;
 }
+
+/**
+ * Answers 400 VALIDATION_ERROR for a value Postgres refused to parse, such as a malformed uuid.
+ */
+export const invalidInputResponse = (c: Context) =>
+  c.json<ErrorResponse>(
+    {
+      success: false,
+      error: 'Request contains a malformed id or value',
+      code: ErrorCodes.VALIDATION_ERROR
+    },
+    400
+  );
 
 export type ApiErrorPayload =
   | ErrorResponse
@@ -125,6 +139,10 @@ export const handleError = (
       },
       error.statusCode as ContentfulStatusCode
     );
+  }
+
+  if (isInvalidTextRepresentation(error)) {
+    return invalidInputResponse(c);
   }
 
   if (isUniqueConstraintViolation(error)) {
