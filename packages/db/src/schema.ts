@@ -26,6 +26,7 @@ import {
 
 import type { AnswerData } from '@cio/question-types';
 import type { CertificateTemplateId } from '@cio/certificates';
+import type { THeroVideo } from '@cio/utils/validation/media';
 import { COURSE_FORMAT_VALUES } from '@cio/utils/constants/course-format';
 import { COURSE_TYPE_VALUES } from '@cio/utils/constants/course-type';
 import type { TAutomationChannel, TCreatedVia } from '@cio/utils/constants/created-via';
@@ -910,6 +911,7 @@ export const course = pgTable(
       description?: string;
       goals?: string;
       videoUrl?: string;
+      heroVideo?: THeroVideo | null;
       showDiscount?: boolean;
       discount?: number;
       paymentEnabled?: boolean;
@@ -1104,6 +1106,7 @@ export const courseCompletionRecord = pgTable(
     waivedBy: uuid('waived_by'),
     waiverReason: text('waiver_reason'),
     waiverExpiresAt: timestamp('waiver_expires_at', { withTimezone: true, mode: 'string' }),
+    waivedAt: timestamp('waived_at', { withTimezone: true, mode: 'string' }),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
   },
@@ -1239,6 +1242,34 @@ export const courseCertificateIssueEvent = pgTable(
       name: 'course_certificate_issue_event_actor_id_fkey'
     }).onDelete('set null'),
     index('idx_course_certificate_issue_event_issue_id').on(table.certificateIssueId)
+  ]
+);
+
+export const courseCertificateRequest = pgTable(
+  'course_certificate_request',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    courseId: uuid('course_id').notNull(),
+    profileId: uuid('profile_id').notNull(),
+    reason: varchar({ length: 20 }).notNull(),
+    requestedAt: timestamp('requested_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    notifiedAt: timestamp('notified_at', { withTimezone: true, mode: 'string' })
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.courseId],
+      foreignColumns: [course.id],
+      name: 'course_certificate_request_course_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.profileId],
+      foreignColumns: [profile.id],
+      name: 'course_certificate_request_profile_id_fkey'
+    }).onDelete('cascade'),
+    unique('course_certificate_request_course_profile_key').on(table.courseId, table.profileId)
   ]
 );
 
@@ -1426,6 +1457,7 @@ export const asset = pgTable(
     isExternal: boolean('is_external').default(false).notNull(),
     status: varchar().default('active').notNull(),
     hlsStatus: varchar('hls_status').default('none').notNull(),
+    hlsAttempt: integer('hls_attempt').default(0).notNull(),
     metadata: jsonb().default({}),
     createdByProfileId: uuid('created_by_profile_id'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
@@ -3037,6 +3069,9 @@ export const organization = pgTable(
         auth?: {
           backgroundImage: string;
         };
+        catalog?: {
+          hideFreePrice: boolean;
+        };
       }>()
       .notNull(),
     isRestricted: boolean('is_restricted').default(false).notNull(),
@@ -4356,6 +4391,8 @@ export const learningPath = pgTable(
     coverImage: text('cover_image'),
     isPublished: boolean('is_published').default(false).notNull(),
     isPrivate: boolean('is_private').default(false).notNull(),
+    /** Manual display position on public surfaces; NULL = not curated (sorts by createdAt DESC). */
+    displayOrder: integer('display_order'),
     cost: bigint({ mode: 'number' })
       .default(sql`'0'`)
       .notNull(),
@@ -4389,6 +4426,7 @@ export const learningPath = pgTable(
       requirements?: string;
       showRequirements?: boolean;
       showDescription?: boolean;
+      heroVideo?: THeroVideo | null;
       visitorAccess?: 'teaser' | 'syllabus' | 'preview';
       goals?: string;
       showGoals?: boolean;
@@ -5129,6 +5167,10 @@ export const mediaJob = pgTable(
     /** Snapshot of who started this run; never re-derived inside the worker. */
     triggeredByProfileId: uuid('triggered_by_profile_id'),
     status: jobStatus().default('queued').notNull(),
+    kind: varchar({ length: 32 })
+      .$type<'pipeline' | 'thumbnail' | 'transcription' | 'captions'>()
+      .default('pipeline')
+      .notNull(),
     stage: varchar({ length: 64 }),
     progressPercent: integer('progress_percent').default(0),
     /** Latest BullMQ root job id from the FlowProducer tree. Operational only. */
@@ -5210,7 +5252,7 @@ export const jobStep = pgTable(
 );
 
 /**
- * Whisper-derived transcript + captions artifact for an uploaded video asset.
+ * Provider-derived transcript + captions artifact for an uploaded video asset.
  * One row per asset (re-transcribe replaces via upsert on asset_id).
  */
 export const mediaTranscript = pgTable(

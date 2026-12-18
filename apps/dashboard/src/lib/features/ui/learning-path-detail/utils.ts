@@ -1,6 +1,7 @@
 import type { AccountOrg, PublicOrg } from '$features/app/types';
 import { normalizeLandingPageSettings, withLearningPathsNavItem } from '$features/org/utils/landing-page';
 import { t } from '$lib/utils/functions/translations';
+import { resolveFreeLabel, type FreePriceOrg } from '$features/org/utils/free-price';
 import { resolveCourseNavHref } from '../course-landing-page/utils';
 import { isPathPaid } from '@cio/utils/validation/learning-path';
 import type {
@@ -21,7 +22,9 @@ function ratingLabel(rating: number): string {
   return t.get('public_learning_paths.detail.rating_label', { rating });
 }
 
-function buildLabels(): LearningPathLandingPageLabels {
+function buildLabels(org: FreePriceOrg): LearningPathLandingPageLabels {
+  const enrollFreeLabel = resolveFreeLabel(org, t.get('public_learning_paths.detail.enroll_free'));
+
   return {
     aboutHeading: t.get('public_learning_paths.detail.about_heading') || "What you'll learn",
     aboutLead: t.get('public_learning_paths.detail.about_lead'),
@@ -44,7 +47,7 @@ function buildLabels(): LearningPathLandingPageLabels {
     ratingLabel,
     courseCountLabel,
     enrolledLabel,
-    enrollFreeLabel: t.get('public_learning_paths.detail.enroll_free'),
+    enrollFreeLabel,
     enrollLabel: (cost: number, currency: string) =>
       t.get('public_learning_paths.detail.enroll_label', { cost, currency }),
     viewAllLabel: t.get('public_learning_paths.detail.view_all'),
@@ -71,7 +74,10 @@ function buildLabels(): LearningPathLandingPageLabels {
       t.get('public_learning_paths.detail.social_proof', { students, rating, reviews }),
     enrollWithCostLabel: (cost: string) => t.get('public_learning_paths.detail.enroll_with_cost', { cost }),
     seriesHeadingCount: (count: number) => t.get('public_learning_paths.detail.series_heading_count', { count }),
-    seriesCourseLabel: (index: number) => t.get('public_learning_paths.detail.series_course', { index }),
+    seriesCourseOfLabel: (index: number, total: number) =>
+      t.get('public_learning_paths.detail.series_course_of', { index, total }),
+    seriesStartHereLabel: t.get('public_learning_paths.detail.series_start_here'),
+    seriesUnlocksAfterLabel: (index: number) => t.get('public_learning_paths.detail.series_unlocks_after', { index }),
     seriesLessonsCount: (count: number) => t.get('public_learning_paths.detail.series_lessons', { count }),
     seriesOutcomesHeading: t.get('public_learning_paths.detail.series_outcomes_heading'),
     showOutlineLabel: t.get('public_learning_paths.detail.show_outline'),
@@ -149,13 +155,15 @@ export function buildLearningPathLandingPageProps(
       reviewsCount: detail.reviewsCount,
       hasCertificate: detail.hasCertificate,
       features: detail.pricing?.features,
-      instructors: detail.instructors
+      instructors: detail.instructors,
+      video: detail.heroVideo ? { ...detail.heroVideo, playLabel: t.get('landing_hero_video.play') } : undefined
     },
     about: {
       outcomes: detail.outcomes,
       skills: detail.skills
     },
     series: detail.series,
+    sequentialUnlock: detail.sequentialUnlock,
     certificate: detail.certificate ?? null,
     hasCertificate: detail.hasCertificate,
     instructors: detail.instructors,
@@ -174,6 +182,6 @@ export function buildLearningPathLandingPageProps(
         }
       : undefined,
     footer: landing.footer,
-    labels: buildLabels()
+    labels: buildLabels(org)
   };
 }

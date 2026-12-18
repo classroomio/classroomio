@@ -514,7 +514,11 @@
       "label": "時間範囲",
       "locked": "アップグレードしてこの範囲をロック解除します"
     },
-    "dismiss": "閉じる"
+    "dismiss": "閉じる",
+    "rate_limited": {
+      "title": "リクエストが多すぎます",
+      "description": "{seconds}秒待ってから、もう一度お試しください。"
+    }
   },
   "certificate": {
     "tab_design": "デザイン",
@@ -561,7 +565,8 @@
       "signature_upload_hint": "署名画像のアップロード (オプション)",
       "signature_dont_crop": "トリミングしないでください",
       "id_format": "証明書IDの形式",
-      "id_format_hint": "最後の 4 桁には「{'seq'}」、発行年には「{'year'}」、月には「{'month'}」を使用します。",
+      "id_format_hint": "'{'seq'}' は証明書コードの末尾 {count} 文字、'{'year'}' は発行年、'{'month'}' は月に使用します。",
+      "id_format_hint_full": "'{'seq'}' は証明書コードの {count} 文字、'{'year'}' は発行年、'{'month'}' は月に使用します。",
       "accent_hint": "アクセントカラーは、受信者ルール、スタンプ、およびテンプレートの見出しのハイライトに表示されます。",
       "templates_hint": "テンプレートは、ダウンロードした PDF および PNG に使用されるものと同じレンダラーを使用してレンダリングされます。",
       "download_pdf": "PDFをダウンロード",
@@ -791,7 +796,7 @@
         "updates_billing": "アップデートと請求"
       },
       "descriptions": {
-        "studentCourseInvite": "誰かをコースに招待すると送信されます。",
+        "studentCourseInvite": "送信されなくなりました。メールでの招待では組織への招待が使われます。",
         "studentOrgInvite": "組織に誰かを招待すると送信されます。",
         "studentCourseWelcome": "学生がコースへのアクセスを受け取ったときに送信されます。",
         "studentCohortWelcome": "学生がコホートへのアクセスを受け取ったときに送信されます。",
@@ -1245,7 +1250,9 @@
           "footer": "フッター",
           "footer_desc": "ブランドライン、ソーシャル、複数列リンク、および最下位の法的行。",
           "courses": "コース",
-          "courses_desc": "ドラッグして、ランディング ページ上の公開コースの順序を設定します。"
+          "courses_desc": "ドラッグして、ランディング ページ上の公開コースの順序を設定します。",
+          "learning_paths": "ラーニングパス",
+          "learning_paths_desc": "ランディングページで最初に表示する公開済みラーニングパスを最大4件選び、ドラッグして順番を決めます。残りは新しい順に表示されます。"
         },
         "hero": {
           "eyebrow": "アイブロウ",
@@ -1405,6 +1412,17 @@
           "search_placeholder": "コースを検索...",
           "featured_toggle": "注目のコースを表示",
           "featured_toggle_desc": "大きなブロック内の最初のコースを強調表示します。代わりに他のコースと一緒にリストするには、これをオフにします。"
+        },
+        "learning_paths": {
+          "drag_hint": "ドラッグしてランディングページに表示するラーニングパスを並べ替えます。",
+          "empty": "ラーニングパスが選択されていません。最新の公開済みラーニングパスが表示されます。",
+          "load_failed": "ラーニングパスを読み込めませんでした。",
+          "add_button": "追加",
+          "popover_title": "ラーニングパスを選択",
+          "popover_empty": "公開済みのラーニングパスがありません。",
+          "search_no_results": "検索に一致するラーニングパスはありません。",
+          "search_placeholder": "ラーニングパスを検索...",
+          "remove": "{name} を削除"
         }
       },
       "title": "タイトル",
@@ -1650,7 +1668,8 @@
         "image": "画像",
         "audio": "オーディオ",
         "other": "その他",
-        "scorm": "SCORMパッケージ"
+        "scorm": "SCORMパッケージ",
+        "html": "HTML"
       },
       "status_options": {
         "all": "すべてのステータス",
@@ -1664,7 +1683,8 @@
       "image": "画像",
       "audio": "オーディオ",
       "other": "その他",
-      "scorm": "SCORMパッケージ"
+      "scorm": "SCORMパッケージ",
+      "html": "HTML"
     },
     "provider": {
       "upload": "アップロード",
@@ -1733,18 +1753,25 @@
     },
     "thumbnails": {
       "manage_title": "サムネイルの管理",
-      "manage_description": "ビデオをプレビューし、自動生成されたフレームの 1 つを選択するか、独自のフレームをアップロードします。",
+      "manage_description": "動画をプレビューし、独自のサムネイルをアップロードするか、動画のフレームを選択してください。",
       "preview_unavailable": "プレビューは利用できません",
-      "generated": "生成されたサムネイル",
       "slot_start": "スタート",
       "slot_middle": "ミドル",
       "slot_end": "終了",
       "none_generated_warning": "サムネイルはまだ生成されていません。カスタム イメージを再生成するかアップロードしてみてください。",
-      "upload_custom": "カスタムサムネイルをアップロードする",
-      "custom_selected_hint": "選択を保存すると、カスタム アップロードも保存されます。",
+      "none_generated_upload_only": "サムネイルはアップロードした動画に対してのみ生成されます。代わりにカスタム画像をアップロードしてください。",
       "custom_preview_alt": "カスタムサムネイルプレビュー",
       "regenerate": "再生成",
-      "save_selection": "サムネイルの保存"
+      "generating_title": "サムネイルを生成中",
+      "job_failed": "サムネイルの生成に失敗しました。もう一度生成してください。",
+      "save_selection": "サムネイルの保存",
+      "thumbnail_heading": "サムネイル",
+      "upload_file": "ファイルをアップロード",
+      "select_from_video": "動画から選択",
+      "change": "変更",
+      "remove": "削除",
+      "frame_title": "動画からフレームを選択",
+      "frame_done": "完了"
     },
     "usage": {
       "title": "使用場所",
@@ -1940,7 +1967,9 @@
       "social_proof": "{students} already enrolled · {rating} ★ from {reviews} reviews",
       "enroll_with_cost": "登録 · {cost}",
       "series_heading_count": "このパス内の {count} コース",
-      "series_course": "コース {index}",
+      "series_course_of": "コース {index} / {total}",
+      "series_start_here": "ここから始める",
+      "series_unlocks_after": "コース {index} の修了後に解放",
       "series_lessons": "{count} レッスン",
       "series_outcomes_heading": "学べること",
       "show_outline": "レッスン概要を表示",
@@ -2464,6 +2493,11 @@
           "newsfeed": "ニュースフィード",
           "grading": "採点"
         },
+        "catalog": {
+          "title": "価格の表示",
+          "hide_free_price": "無料コースの価格を非表示にする",
+          "hide_free_price_description": "無料のコースとラーニングパスは、カタログと各ページに価格を表示しません。登録ボタンは表示されたままです。"
+        },
         "apps": {
           "title": "アプリ",
           "live_comment": "ライブコメント"
@@ -2794,7 +2828,17 @@
       "compliance": {
         "title": "コンプライアンス",
         "due_date": "期限",
-        "valid_until": "まで有効"
+        "valid_until": "まで有効",
+        "line": {
+          "due": "期限 {date}",
+          "valid_until": "{date} まで有効",
+          "days_left": "{count, plural, other {残り # 日}}",
+          "was_due": "期限は {date} でした",
+          "grace_ends": "猶予期間は {date} まで",
+          "overdue_since": "{date} から期限超過",
+          "waived": "免除",
+          "waived_was_due": "免除 · 期限は {date} でした"
+        }
       },
       "content_count": {
         "lessons": "{count} レッスン",
@@ -3474,7 +3518,19 @@
               "alt_placeholder": "支援技術を使用する学習者向けのイメージを説明する",
               "fit": "フィット",
               "fit_cover": "埋める",
-              "fit_contain": "フィット"
+              "fit_contain": "フィット",
+              "fit_natural": "元のサイズ",
+              "enlarge": "クリックして拡大",
+              "lightbox": {
+                "close": "閉じる",
+                "zoom_in": "ズームイン",
+                "zoom_out": "ズームアウト",
+                "previous": "前の画像",
+                "next": "次の画像"
+              },
+              "library_tab": "ライブラリ",
+              "library_empty": "ライブラリにまだ画像がありません。",
+              "library_search": "画像を検索"
             },
             "html": {
               "dialog_title": "HTMLの追加",
@@ -3510,6 +3566,8 @@
               "more": "さらなるアクション",
               "change": "HTMLを置き換える",
               "download": "HTMLをダウンロード",
+              "immediate_interaction": "すぐに操作できるようにする",
+              "immediate_interaction_hint": "受講者は先にインタラクションを選択しなくても、すぐにページ内でクリック、入力、スクロールができます。ページの上でスクロールすると、レッスンではなくページがスクロールします。",
               "resize_width": "ドラッグして幅を変更します",
               "resize_height": "ドラッグして高さを変更します",
               "edit_with_ai": "AIで編集する",
@@ -3544,7 +3602,12 @@
                   "label": "ゲーム",
                   "prompt": "学習者がこのレッスンのトピックを練習するのに役立つ、洗練されたプレイ可能なゲームを作成します。明確な指示、直感的なコントロール、完全なゲーム ループ、スコア、再開方法が含まれます。"
                 }
-              }
+              },
+              "library_tab": "ライブラリ",
+              "library_empty": "ライブラリにまだ HTML ページがありません。",
+              "library_search": "HTML ページを検索",
+              "rename": "HTML ページの名前を変更",
+              "rename_error": "HTML ページの名前を変更できませんでした。"
             },
             "document": {
               "view_file": "ファイルを表示する",
@@ -3682,7 +3745,8 @@
                 "body_2": "プロセスのこのステップで何が起こるかを説明します。",
                 "heading_3": "活用する",
                 "body_3": "学習者が今見たものをどのように応用するかを示します。"
-              }
+              },
+              "step_count": "ステップ {current}/{total}"
             },
             "all_blocks": "すべてのブロック",
             "search_blocks": "検索ブロック",
@@ -4424,6 +4488,9 @@
           "teacher_summary": "{required} 必須 · {optional} オプション"
         },
         "content_progression_locked_description_activity": "このパッケージは、コース内で直前の必須項目を完了すると利用できるようになります。",
+        "content_path_locked_title": "最初に前のコースを完了してください",
+        "content_path_locked_description": "「{path}」でこのコースより前のコースをすべて完了すると、このコースのロックが解除されます。",
+        "content_path_locked_description_named": "まず「{path}」の「{title}」を完了してください。このコースより前のコースをすべて完了すると、ロックが解除されます。",
         "add_content_created_activity": "SCORMパッケージを作成しました！",
         "add_content_create_another_activity": "別のパッケージを作成",
         "view": "表示",
@@ -5002,7 +5069,16 @@
           "snackbar_failed_load_audit": "招待監査のロードに失敗しました",
           "snackbar_metadata_copied": "招待メタデータがコピーされました",
           "snackbar_email_invites_success": "{count} 件の招待状を作成しました。送信済み {sent}、失敗 {failed}。 {duplicates} 個の重複をスキップしました。",
-          "select_at_least_one_student": "少なくとも 1 人の既存の生徒を選択してください"
+          "select_at_least_one_student": "少なくとも 1 人の既存の生徒を選択してください",
+          "revoke_course_access": "このコースへのアクセスを取り消す",
+          "outcomes": {
+            "title": "結果",
+            "enrolled": "コースに追加済み",
+            "already_enrolled": "すでにこのコースに参加しています",
+            "invited": "招待済み",
+            "archived": "アーカイブ済みのメンバー",
+            "not_found": "一致するメンバーがいません"
+          }
         },
         "delete_confirmation": {
           "title": "削除",
@@ -5078,7 +5154,11 @@
           "earned": "獲得した",
           "not_earned": "未獲得",
           "no_login_since": "それ以来ログインしていません",
-          "joined_within": "内で参加しました"
+          "joined_within": "内で参加しました",
+          "status": "ステータス",
+          "all_statuses": "すべて",
+          "joined": "参加済み",
+          "invited": "招待済み"
         },
         "window": {
           "7d": "7日間",
@@ -5174,8 +5254,6 @@
         "unlocked_certificate": "おめでとうございます！ 🎉 証明書の準備ができました",
         "unlocked_certificate_subtitle": "あなたはこのコースを修了しており、あなたの献身的な努力が明らかです。証明書をダウンロードし、新しく習得したスキルを証明するためにネットワークで共有します",
         "locked_certificate": "証明書は利用できません",
-        "instructor_unlock": "インストラクターは証明書のロックを解除する必要があります。",
-        "contact_instructor": "証明書が必要な場合は、担当講師にお問い合わせください。",
         "download_certificate": "証明書のダウンロード",
         "download_image": "画像としてダウンロード",
         "complete_to_download_title": "コースが完了していません 😔",
@@ -5221,7 +5299,7 @@
           "signature_upload_in_progress": "署名のアップロードが完了するまで待ってから保存してください。",
           "save_failed": "証明書のデザインを保存できませんでした。フォームを確認して再試行してください。",
           "id_format": "証明書IDの形式",
-          "id_format_hint": "下 4 桁には '{'seq'}'、発行年には '{'year'}'、月には '{'month'}' を使用します。",
+          "id_format_hint": "'{'seq'}' は証明書コードの末尾 {count} 文字、'{'year'}' は発行年、'{'month'}' は月に使用します。",
           "accent_hint": "アクセントカラーは、受信者ルール、スタンプ、およびテンプレートの見出しのハイライトに表示されます。",
           "templates_hint": "テンプレートは、ダウンロードした PDF および PNG に使用されるものと同じレンダラーを使用してレンダリングされます。",
           "download_pdf": "PDFをダウンロード",
@@ -5247,7 +5325,28 @@
         },
         "revoked_title": "証明書が取り消されました",
         "revoked_message": "{org} はこの証明書を取り消しました。ダウンロードできなくなり、公開ページには取り消されたと表示されます。",
-        "expired_message": "この証明書の有効期限が切れています。まだダウンロードできます。更新を完了して、新しいコードを持つ新しい証明書を取得します。"
+        "expired_message": "この証明書の有効期限が切れています。まだダウンロードできます。更新を完了して、新しいコードを持つ新しい証明書を取得します。",
+        "request_description": "このコースの修了証はまだ利用できません。リクエストすると講師に通知されます。",
+        "request_button": "修了証をリクエスト",
+        "requested_button": "リクエスト済み",
+        "requested_description": "この修了証をリクエストしました。講師に通知されました。",
+        "request_success": "修了証をリクエストしました。講師に通知されました。",
+        "request_error": "修了証をリクエストできませんでした。もう一度お試しください。",
+        "requests_load_error": "修了証のリクエストを読み込めませんでした。",
+        "requests": {
+          "title": "修了証のリクエスト",
+          "description": "修了証が利用できなかった間に、このコースの修了証をリクエストした受講者です。",
+          "view": "リクエストを表示",
+          "count": "修了証のリクエスト {count} 件",
+          "empty": "まだ修了証をリクエストした受講者はいません。",
+          "reason_plan": "無料プラン",
+          "reason_disabled": "修了証オフ",
+          "columns": {
+            "student": "受講者",
+            "reason": "理由",
+            "requested": "リクエスト日時"
+          }
+        }
       },
       "landing_page": {
         "editor": {
@@ -5279,12 +5378,10 @@
           "header_form": {
             "title": "タイトル",
             "description": "説明",
-            "short_video": "ショートビデオ",
             "replace_cover": "表紙画像",
             "replace": "置換",
             "remove": "削除",
-            "no_cover": "表紙画像が設定されていません",
-            "helper": "YouTube ビデオへのリンクを入力してください"
+            "no_cover": "表紙画像が設定されていません"
           },
           "reviews_form": {
             "add_reviews": "レビューを追加する",
@@ -5351,6 +5448,7 @@
           "not_accepting": "このコースは現在新規受講生を受け付けておりません。",
           "discount": "割引",
           "enroll": "今すぐ登録",
+          "get_started": "はじめる",
           "buy": "今すぐ購入",
           "bird": "早期割引特典。できるだけ早く購入してください"
         },
@@ -5364,7 +5462,8 @@
           "members_only": "この組織のメンバーのみが登録できます。管理者に招待を依頼してください。",
           "invite_restricted_email": "この招待状は {inviteEmail} に送信されましたが、あなたは {currentEmail} としてログインしています。サインアウトして、招待メールを続行します。",
           "invite_restricted": "この招待は別のアカウントに制限されています。サインアウトし、招待されたアカウントで続行します。",
-          "switch_account": "サインアウトしてアカウントを切り替える"
+          "switch_account": "サインアウトしてアカウントを切り替える",
+          "invite_replaced": "この招待は新しい招待に置き換えられました。最新のメールをご確認ください。"
         },
         "course_content": "コース内容",
         "modules": "モジュール",
@@ -5650,6 +5749,12 @@
       "header": "コースが見つかりません",
       "body": "お探しのコースは存在しないか、削除された可能性があります。",
       "button": "家に帰りなさい"
+    },
+    "load_failed": {
+      "header": "このコースを読み込めませんでした",
+      "body": "このコースの読み込み中に問題が発生しました。もう一度お試しください。",
+      "rate_limited_body": "短時間に送信されたリクエストが多すぎます。待ち時間が終わったら、もう一度お試しください。",
+      "retry": "再試行"
     }
   },
   "community": {
@@ -5814,7 +5919,9 @@
         "duplicate_in_file": "ファイル内で重複しています",
         "is_staff": "学生ではなく職員です",
         "over_seat_limit": "残席がありません",
-        "missing_email": "電子メールなし"
+        "missing_email": "電子メールなし",
+        "archived": "アーカイブ済みのメンバー",
+        "already_invited": "招待済み"
       }
     },
     "assign": {
@@ -5837,7 +5944,8 @@
       "revoke": "保留中の招待を取り消す",
       "resend_snackbar_success": "招待メールを送信しました",
       "resend_snackbar_email_failed": "招待が更新されましたが、メールを送信できませんでした",
-      "revoke_snackbar_success": "保留中の招待が取り消されました"
+      "revoke_snackbar_success": "保留中の招待が取り消されました",
+      "revoke_course_snackbar_success": "コースへのアクセスを取り消しました"
     },
     "never": "未ログイン",
     "path_only_badge": "パスのみ",
@@ -6342,14 +6450,7 @@
   },
   "my_learning": {
     "heading": "私の学び",
-    "progress": "進行中",
-    "complete": "完了",
     "search": "コースを探す",
-    "not_in_progress": "進行中のコースはありません",
-    "any_progress": "開始したコースがここに表示されます",
-    "not_completed": "完了したコースはありません",
-    "any_course": "完了したコースはここに表示されます",
-    "find_courses": "コースを探す",
     "pending_invites": {
       "title": "保留中のコースへの招待があります",
       "description": "彼らを受け入れて学習を始めてください。",
@@ -6419,8 +6520,11 @@
     "paths_browse_empty_title": "No learning paths yet",
     "paths_browse_empty_description": "この組織で作成された学習パスがここに表示されます。",
     "paths_all_enrolled_title": "すべてのパスに登録されています",
-    "paths_all_enrolled_description": "公開されているすべての学習パスに参加しました。 「私の学習」から学び続けてください。",
+    "paths_all_enrolled_description": "公開されているすべての学習パスに参加しました。「私の学習」で確認できます。完了したものは「証明書」にあります。",
+    "paths_all_enrolled_description_no_certificates": "公開されているすべての学習パスに参加しました。受講中の学習パスは「私の学習」で確認できます。",
     "paths_all_enrolled_action": "「私の学習」に移動",
+    "paths_load_error_title": "学習パスを読み込めませんでした",
+    "paths_load_error_description": "学習パスの読み込み中に問題が発生しました。",
     "empty_heading": "利用可能なコースはありません",
     "empty_description": "現在、公開されているコースはありません"
   },
@@ -6507,6 +6611,7 @@
       "thumbnail_update_failed": "サムネイルの更新に失敗しました",
       "thumbnail_regen_started": "サムネイルを再生成中…",
       "thumbnail_regen_failed": "サムネイルの再生成に失敗しました",
+      "thumbnail_regen_already_running": "この動画のサムネイルはすでに生成中です",
       "transcription_started": "文字起こしを開始しました",
       "transcription_start_failed": "文字起こしを開始できませんでした",
       "transcription_already_running": "このビデオの文字起こしジョブはすでに進行中です",
@@ -6653,7 +6758,8 @@
         "label": "画像をアップロードする",
         "fetch_error": "Unsplash から画像を取得中にエラーが発生しました",
         "upload_failed": "画像のアップロードに失敗しました。もう一度試してください。",
-        "courses_reorder_failed": "コース注文の更新に失敗しました。もう一度試してください。"
+        "courses_reorder_failed": "コース注文の更新に失敗しました。もう一度試してください。",
+        "learning_paths_reorder_failed": "ラーニングパスの順番を更新できませんでした。もう一度お試しください。"
       },
       "success": {
         "complete": "完了:)",
@@ -6804,7 +6910,8 @@
       "learner_reset_failed": "試行をリセットできませんでした",
       "courses_created": "下書きのSCORMコースを作成しました",
       "courses_create_failed": "パッケージからコースを作成できませんでした"
-    }
+    },
+    "course_fetch_failed": "コースの取得に失敗しました"
   },
   "specialization": {
     "course_tag": "専門分野"
@@ -6865,6 +6972,29 @@
       "disabled": "この招待リンクは組織によって無効にされています。",
       "join_failed": "組織に参加できませんでした",
       "joined": "参加組織"
+    },
+    "invitations": {
+      "modal": {
+        "title": "招待が届いています",
+        "description": "アカデミーに参加すると、そのコースやコホートへの招待を承諾できます。"
+      },
+      "join_org": "{orgName} に参加する",
+      "joined_button": "参加済み",
+      "later": "後で",
+      "pending_courses": "{orgName} のコースに招待されています。",
+      "courses_count": "{count, plural, other {# 件のコース}}",
+      "untitled_course": "無題のコース",
+      "untitled_cohort": "無題のコホート",
+      "joined_title": "参加しました！学習を始めましょう:",
+      "messages": {
+        "joined": "アカデミーに参加しました。",
+        "join_failed": "アカデミーに参加できませんでした。",
+        "refresh_failed": "参加は完了しましたが、このページを更新できませんでした。再読み込みすると新しいアカデミーが表示されます。"
+      },
+      "invitation_team": "あなたは {orgName} に {role} として招待されました。",
+      "verify_to_accept": "この招待を承諾するには、メールアドレスを確認してください。",
+      "send_verification": "確認メールを送信",
+      "verification_sent": "確認メールを送信しました"
     },
     "course": {
       "modal": {
@@ -7424,7 +7554,12 @@
         "students": "学生",
         "pending_invites": "保留中の招待",
         "never_logged_in": "ログインしたことがありません"
-      }
+      },
+      "invite_revoked": "招待からコホートを削除しました",
+      "resend_invite": "招待を再送信",
+      "revoke_invite": "招待から削除",
+      "remove_member": "コホートから削除",
+      "invite_new_students_description": "このコホートを含む招待を送って、新しい人を組織に招待します。招待された人はアカウントを作成して招待を承諾すると、コホートとそのコースに参加します。"
     },
     "lms": {
       "empty_title": "まだコホートがありません",
@@ -7627,6 +7762,8 @@
       "next_in_path": "あなたの道の次へ",
       "next_course_position": "コース {position}",
       "unlocks_after_finish": "このコースを終了するとロックが解除されます — あと {lessons} 個のレッスンと {exercises} 個の演習が続きます。",
+      "unlocks_after_finish_no_count": "このコースを終了するとロックが解除されます。",
+      "unlocks_after_earlier": "前のコースをすべて終了するとロックが解除されます。",
       "locked": "ロックされています",
       "go_to_course": "コースへ行く",
       "go_to_next_course": "次のコースに進む",
@@ -7731,14 +7868,22 @@
       "course_paths_title": "コースパス",
       "course_paths_description": "学習パスの一部であるコースには、そのコースがどのパスに属しているかが示されます。",
       "currently_learning": "現在学習中",
-      "view_completed_courses": "修了したコースを見る"
+      "view_completed_courses": "修了したコースを見る",
+      "sort_recent": "最近のアクティビティ",
+      "sort_enrolled": "登録日",
+      "load_error_title": "学習内容を読み込めませんでした",
+      "load_error_description": "コースと学習パスの読み込み中に問題が発生しました。",
+      "load_more_error": "これ以上の項目を読み込めませんでした。",
+      "filter_failed": "リストを更新できませんでした。もう一度お試しください。",
+      "retry": "もう一度試してください"
     },
     "detail": {
       "course_heading": "パスコース",
       "courses_complete": "コースが完了しました",
       "all_courses_complete": "すべてのコースが完了しました",
+      "completed_with_unfinished_courses": "このパスは完了しています。未完了のコースがあっても変わりません。",
       "sequential": "次のコースのロックを解除するには、各コースを完了してください。",
-      "unlock_hint": "各コースは、すべてのレッスンとその前のレッスンの演習を完了するとロックが解除されます。",
+      "unlock_hint": "各コースは、それより前のコースをすべて修了すると解除されます。修了する項目がないコースは、到達した時点で修了扱いになります。",
       "unlocks_after": "後にロックを解除します",
       "lessons": "レッスン",
       "exercises": "演習",
@@ -7779,7 +7924,6 @@
       "empty": "まだコースはありません。コースを追加して始めてください。",
       "drag_hint": "ドラッグして並べ替えます",
       "sequential_label": "コースを順番にロック解除します",
-      "sequential_description": "各コースは、学生が前のコースのレッスンと演習を完了するまでロックされたままになります。",
       "course_lessons": "レッスン",
       "course_exercises": "演習",
       "move_up": "上に移動",
@@ -7876,8 +8020,8 @@
         "title": "学生が行き詰まっている場所",
         "subtitle": "現在、ほとんどの生徒がレッスンと演習をブロックしています。",
         "badge": "{count} 個がスタックしている",
-        "lesson_desc": "{count} {count、複数形、=1 {student} other {students}} がこのレッスンをやめました。",
-        "exercise_desc": "{count} {count、複数形、=1 {student} other {students}} がこの演習を 2 週間以上続けています。",
+        "lesson_desc": "{count} 人の学生がこのレッスンで止まりました。",
+        "exercise_desc": "{count} 人の学生がこの演習で止まりました。",
         "empty": "現在立ち往生している学生はいません。素晴らしい進歩です！",
         "empty_desc": "生徒たちが行き詰まったとき、ここに現れます。",
         "lesson_prefix": "レッスン:",
@@ -7988,7 +8132,7 @@
       },
       "publishing": {
         "legend": "パブリッシュパス",
-        "desc": "これにより、パスがランディング ページに表示されるかどうかが決まります。プライベートパスはそこに表示されません。パスを公開すると、あなたが担当または管理している未公開のコースも公開されます。テンプレート、期限のないコンプライアンスコース、支払いリンクのない有料コースは未公開のままです。",
+        "desc": "これにより、パスがランディング ページに表示されるかどうかが決まります。プライベートパスはそこに表示されません。未公開の間は、パスに参加している学生にも表示されません。パスを公開すると、あなたが担当または管理している未公開のコースも公開されます。テンプレート、期限のないコンプライアンスコース、支払いリンクのない有料コースは未公開のままです。",
         "published": "発行済み",
         "unpublished": "未公開"
       },
@@ -8065,7 +8209,7 @@
       "empty_title": "この学習パスにはまだコースがありません",
       "empty_description": "コースを追加して、構造化された順序で学生をガイドします。まず「追加」ボタンをクリックします。",
       "unlock_rule_title": "コースを順番にロック解除します",
-      "unlock_rule_desc": "各コースは、学生が前のコースのレッスンと演習を完了するまでロックされたままになります。すべての注文を許可するにはオフにします。",
+      "unlock_rule_desc": "各コースは、学生がそれより前の公開済みコースをすべて修了すると解除されます。修了する項目がないコースは、到達した時点で修了扱いになります。オフにすると任意の順序で受講できます。",
       "drag_hint": "ドラッグして並べ替えます",
       "lessons_count": "{count} {count、複数形、=1 {lesson} other {lessons}}",
       "exercises_count": "{count} {count、複数形、=1 {exercise} other {exercises}}",
@@ -8081,7 +8225,7 @@
       "course_settings": "コース設定",
       "unpublished_alert": {
         "title": "一部のコースが公開されていません",
-        "description": "未公開のコースが1つ以上あります。コースを公開するまで、受講者はそのコースを受講できません。",
+        "description": "未公開のコースが1つ以上あります。公開するまで、受講者にはこのパスのそのコースが表示されません。",
         "publish_all": "すべてのコースを公開"
       }
     },
@@ -8150,7 +8294,9 @@
         "title": "{tab} — 近日公開予定",
         "description": "このワークスペース タブはフェーズ 3 で利用可能になります。コース管理とセットアップはこのリリースで完全に機能します。"
       },
-      "private_no_site": "プライベートパスには公開ページがありません。"
+      "private_no_site": "プライベートパスには公開ページがありません。",
+      "refresh_failed_title": "この学習パスを更新できませんでした",
+      "refresh_failed_description": "表示内容が最新でない可能性があります。接続を確認して、もう一度お試しください。"
     },
     "context_menu": {
       "open": "開く",
@@ -8743,6 +8889,7 @@
       "share_of_enrolled": "登録者の {percent}",
       "share_of_completions": "修了者の {percent}",
       "avg_progress_hint": "完了した必須レッスンと演習数 / 合計",
+      "avg_progress_hint_path": "完了したパスのコース数 / 公開済みコースの合計（パス修了後は100%）",
       "avg_score_hint": "受けた演習全体の平均",
       "overdue_hint": "期限を過ぎた、まだ終わっていない",
       "completed_certified": "コホートの {percent} · {count} 人が認定されました",
@@ -9298,10 +9445,6 @@
         "read": "演習の提出物と採点を表示する",
         "write": "提出物を採点し、マークを管理する"
       },
-      "cohorts": {
-        "read": "コホートを表示する",
-        "write": "コホートの作成と管理"
-      },
       "audience": {
         "read": "視聴者を表示する",
         "write": "視聴者を追加して管理する"
@@ -9325,6 +9468,14 @@
       "webhooks": {
         "read": "ワークスペースで最近のイベントを確認する",
         "write": "ワークスペースで発生したイベントを受信します"
+      },
+      "learning_paths": {
+        "read": "学習パスとそのメンバーを表示する",
+        "write": "学習パスとそのメンバーの作成と管理"
+      },
+      "cohorts": {
+        "read": "コホートとそのメンバーを表示する",
+        "write": "コホートとそのメンバーの作成と管理"
       }
     },
     "connect": {
@@ -9382,5 +9533,15 @@
     "retry": "再試行",
     "navigation_failed": "ページを開けませんでした。もう一度お試しください。",
     "current": "現在"
+  },
+  "landing_hero_video": {
+    "label": "ヒーロー動画",
+    "description": "ランディングページの上部で再生されます。動画をアップロードするか、ライブラリから選ぶか、YouTube・Vimeo・埋め込みリンクを追加してください。",
+    "empty": "動画が追加されていません",
+    "add": "動画を追加",
+    "replace": "動画を置き換え",
+    "remove": "削除",
+    "play": "動画を再生",
+    "untitled": "無題の動画"
   }
 }

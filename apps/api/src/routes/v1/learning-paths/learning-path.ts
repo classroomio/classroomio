@@ -27,6 +27,7 @@ import {
   PATH_ADMIN_RULE,
   PATH_LIST_RULE,
   PATH_MEMBER_RULE,
+  learningPathReadNotFoundResponse,
   PATH_TEAM_RULE,
   learningPathForbiddenResponses,
   learningPathNotFoundResponse
@@ -122,7 +123,7 @@ export const v1LearningPathRouter = new Hono()
   .get(
     '/:pathId',
     describeRoute({
-      description: `Get a learning path with its courses in order and its student and certificate counts; ${PATH_MEMBER_RULE}.`,
+      description: `Get a learning path, its courses in order (a student member sees only published ones) and its student and certificate counts; ${PATH_MEMBER_RULE}.`,
       tags: [LEARNING_PATHS_TAG],
       responses: {
         200: {
@@ -136,7 +137,7 @@ export const v1LearningPathRouter = new Hono()
         400: errorResponses.badRequest,
         401: errorResponses.unauthorized,
         403: learningPathForbiddenResponses.read,
-        404: learningPathNotFoundResponse
+        404: learningPathReadNotFoundResponse
       }
     }),
     validator('param', ZPublicApiLearningPathParam),

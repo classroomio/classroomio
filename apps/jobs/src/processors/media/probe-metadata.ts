@@ -1,15 +1,14 @@
-import { stat } from 'node:fs/promises';
-
 import { getJobStep, mergeAssetMetadata, updateAsset, updateMediaJob, upsertJobStep } from '@cio/db/queries';
 import { ZProbeMetadataPayload, type TProbeMetadataPayload } from '@cio/jobs/payloads/media';
 
-import { downloadObjectToTempFile, safeUnlink, videosBucket } from '../../utils/storage';
+import { getObjectSize, presignObjectUrl, videosBucket } from '../../utils/storage';
 import { errorMessage, throwIfCancelRequested } from '../../utils/cancel';
-import { ffprobeJson, type FfprobeData } from '../../utils/ffmpeg';
+import { ffprobeJson, remoteMediaInputArgs, type FfprobeData } from '../../utils/ffmpeg';
 import { log } from '../../utils/logger';
 
 const STEP_KEY = 'probe-metadata';
 const DOMAIN = 'media';
+const PROBE_TIMEOUT_MS = 60_000;
 
 interface ProbeResult {
   durationSeconds: number;
@@ -40,7 +39,8 @@ function parseProbe(metadata: FfprobeData, fileSizeBytes: number): ProbeResult {
 
 /**
  * Probe authoritative metadata (duration, codecs, dimensions) using ffprobe.
- * Replaces the browser-derived duration on the asset row.
+ * Replaces the browser-derived duration on the asset row. ffprobe reads the
+ * container header through a presigned URL, so the video is not downloaded.
  */
 export async function processProbeMetadata(rawData: unknown): Promise<ProbeResult> {
   const payload: TProbeMetadataPayload = ZProbeMetadataPayload.parse(rawData);
@@ -63,14 +63,13 @@ export async function processProbeMetadata(rawData: unknown): Promise<ProbeResul
     attempt: (existing?.attempt ?? 0) + 1
   });
 
-  let localPath: string | undefined;
   try {
-    localPath = await downloadObjectToTempFile(videosBucket(), storageKey, 'source.bin');
-    const fileStat = await stat(localPath);
-
-    await throwIfCancelRequested(mediaJobId);
-    const probe = await ffprobeJson(localPath);
-    const result = parseProbe(probe, fileStat.size);
+    const sourceUrl = await presignObjectUrl(videosBucket(), storageKey);
+    const [probe, fileSizeBytes] = await Promise.all([
+      ffprobeJson(sourceUrl, remoteMediaInputArgs(sourceUrl), { timeoutMs: PROBE_TIMEOUT_MS }),
+      getObjectSize(videosBucket(), storageKey)
+    ]);
+    const result = parseProbe(probe, fileSizeBytes);
 
     await updateAsset(assetId, actorContext.organizationId, {
       durationSeconds: result.durationSeconds,
@@ -116,7 +115,5 @@ export async function processProbeMetadata(rawData: unknown): Promise<ProbeResul
       error: { code: 'PROBE_FAILED', message: errorMessage(error) }
     });
     throw error;
-  } finally {
-    await safeUnlink(localPath);
   }
 }

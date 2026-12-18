@@ -17,7 +17,7 @@ export interface BlockLoaderBlock {
   width: number;
 }
 
-export type ImageBlockFit = 'cover' | 'contain';
+export type ImageBlockFit = 'cover' | 'contain' | 'natural';
 
 export interface ImageBlockSettings {
   alt: string;
@@ -100,6 +100,7 @@ export interface ProcessBlockLabels {
   next: string;
   startOver: string;
   progress: string;
+  stepCount: (current: number, total: number) => string;
 }
 
 export type TabsBlockAlignment = 'left' | 'center' | 'right';
@@ -158,12 +159,15 @@ export interface HtmlBlockLabels {
   more: string;
   change: string;
   download: string;
+  immediateInteraction: string;
+  immediateInteractionHint: string;
   resizeWidth: string;
   resizeHeight: string;
   editWithAi: string;
   aiPlaceholder: string;
   aiSubmit: string;
   generating: string;
+  rename: string;
 }
 
 export type HtmlTemplateTone = 'orange' | 'pink' | 'red' | 'yellow' | 'blue' | 'green';
@@ -179,6 +183,7 @@ export interface HtmlTemplate {
 export interface HtmlSourceDialogLabels {
   title: string;
   addTab: string;
+  libraryTab: string;
   codeTab: string;
   upload: string;
   uploadHint: string;

@@ -196,6 +196,8 @@ function toLearningPathDetail(
     outcomes,
     skills: landing.skills ?? [],
     series,
+    sequentialUnlock: path.sequentialUnlock,
+    heroVideo: path.heroVideo ?? undefined,
     instructors,
     certificate: certificateDownloadable && showCertificate ? {} : null,
     reviews,

@@ -2,10 +2,15 @@ import type {
   TPublicApiAssignStudentsToCohort,
   TPublicApiCohortParam,
   TPublicApiInviteStudentsToCohort,
+  TPublicApiRevokeCohortInvite,
   TPublicApiSetCohortInviteLinkRevoked
 } from '@cio/utils/validation/public-api';
 
-import { assignExistingStudentsToCohort, inviteStudentsToCohort } from '@api/services/cohort/invite';
+import {
+  assignExistingStudentsToCohort,
+  inviteStudentsToCohort,
+  revokeCohortInvite
+} from '@api/services/cohort/invite';
 import type { TEventSource } from '@cio/core/services/posthog';
 import {
   fetchInviteLinkForResource,
@@ -30,6 +35,19 @@ export async function invitePublicApiCohortStudentsService(
   await assertCohortTeamMemberOrOrgAdmin(params.cohortId, actorId);
 
   return inviteStudentsToCohort(params.cohortId, payload, actorId, source);
+}
+
+export async function revokePublicApiCohortInviteService(
+  orgId: string,
+  actorId: string | null,
+  params: TPublicApiCohortParam,
+  payload: TPublicApiRevokeCohortInvite
+) {
+  assertAutomationActor(actorId);
+  await assertCohortBelongsToOrganization(orgId, params.cohortId);
+  await assertCohortTeamMemberOrOrgAdmin(params.cohortId, actorId);
+
+  return revokeCohortInvite(params.cohortId, payload.email, actorId);
 }
 
 export async function assignPublicApiCohortStudentsService(

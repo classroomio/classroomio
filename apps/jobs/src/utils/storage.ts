@@ -7,6 +7,8 @@ import {
   NotFound,
   PutObjectCommand
 } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { randomUUID } from 'node:crypto';
 import { Readable } from 'node:stream';
 import { createWriteStream } from 'node:fs';
 import { mkdir, readFile, unlink } from 'node:fs/promises';
@@ -15,6 +17,8 @@ import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 
 import { getS3Client, getStorageConfig } from '../config/storage';
+
+const SOURCE_URL_TTL_SECONDS = 15 * 60;
 
 /**
  * Streams an S3 object to a temp file on disk and returns the absolute path.
@@ -44,7 +48,7 @@ export async function downloadObjectToTempFile(bucket: string, key: string, file
   await mkdir(dir, { recursive: true });
 
   const safeName = fileNameHint?.replace(/[^a-zA-Z0-9._-]/g, '_') ?? 'media';
-  const localPath = path.join(dir, `${Date.now()}_${process.pid}_${safeName}`);
+  const localPath = path.join(dir, `${Date.now()}_${process.pid}_${randomUUID()}_${safeName}`);
 
   const response = await getS3Client().send(new GetObjectCommand({ Bucket: bucket, Key: key }));
   if (!response.Body) {
@@ -52,9 +56,41 @@ export async function downloadObjectToTempFile(bucket: string, key: string, file
   }
 
   const body = response.Body as Readable;
-  await pipeline(body, createWriteStream(localPath));
+  try {
+    await pipeline(body, createWriteStream(localPath));
+  } catch (error) {
+    await safeUnlink(localPath);
+    throw error;
+  }
 
   return localPath;
+}
+
+/**
+ * A GET URL for an object, signed for the worker's own storage endpoint and valid for 15 minutes. ffmpeg reads
+ * it with range requests, so it fetches only the bytes it decodes.
+ */
+export async function presignObjectUrl(bucket: string, key: string): Promise<string> {
+  const command = new GetObjectCommand({ Bucket: bucket, Key: key });
+
+  return getSignedUrl(getS3Client(), command, { expiresIn: SOURCE_URL_TTL_SECONDS });
+}
+
+/** An object's size in bytes, read from its metadata without fetching the body. */
+export async function getObjectSize(bucket: string, key: string): Promise<number> {
+  const head = await getS3Client().send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
+
+  return head.ContentLength ?? 0;
+}
+
+/** The whole body of a small text object, such as an HLS playlist. */
+export async function readObjectText(bucket: string, key: string): Promise<string> {
+  const response = await getS3Client().send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+  if (!response.Body) {
+    throw new Error(`S3 object ${bucket}/${key} returned no body`);
+  }
+
+  return response.Body.transformToString('utf-8');
 }
 
 export async function uploadFileToBucket(

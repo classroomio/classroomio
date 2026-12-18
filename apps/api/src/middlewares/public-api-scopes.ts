@@ -10,6 +10,7 @@ const LEARNING_PATH_PATH = /^(?:\/public-api\/v1)?\/learning-paths(?:\/|$)/;
 const COURSE_STUDENT_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/members\/[^/]+\/(?:lessons|exercises)(?:\/|$)/;
 const COURSE_MEMBER_PATH =
   /^(?:\/public-api\/v1)?\/courses\/[^/]+\/(?:members|invites|enrollments|activities\/[^/]+\/results)(?:\/|$)/;
+const WEBHOOK_DELIVERY_PATH = /^(?:\/public-api\/v1)?\/webhooks\/deliveries(?:\/|$)/;
 const WEBHOOK_SUBSCRIPTION_PATH = /^(?:\/public-api\/v1)?\/webhooks(?:\/|$)/;
 const IDENTITY_PATH = /^(?:\/public-api\/v1)?\/me\/?$/;
 
@@ -17,7 +18,7 @@ export function isPublicApiIdentityPath(path: string): boolean {
   return IDENTITY_PATH.test(path);
 }
 const CERTIFICATE_VERIFY_PATH = /^(?:\/public-api\/v1)?\/certificates\/verify(?:\/|$)/;
-const COURSE_CERTIFICATE_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/certificates?(?:\/|$)/;
+const COURSE_CERTIFICATE_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/certificate(?:s|-requests)?(?:\/|$)/;
 const COURSE_CONTENT_PATH =
   /^(?:\/public-api\/v1)?\/courses\/[^/]+\/(?:sections|lessons|content|settings|activities)(?:\/|$)/;
 const SCORM_PACKAGE_PATH = /^(?:\/public-api\/v1)?\/scorm-packages(?:\/|$)/;
@@ -39,6 +40,7 @@ const MEDIA_PATH = /^(?:\/public-api\/v1)?\/assets(?:\/|$)/;
 const TAG_PATH = /^(?:\/public-api\/v1)?\/tags(?:\/|$)/;
 const COURSE_ITEM_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/?$/;
 const COURSE_LIST_PATH = /^(?:\/public-api\/v1)?\/courses\/?$/;
+const ENROLLED_PATH = /^(?:\/public-api\/v1)?\/enrolled\/?$/;
 
 export function getPublicApiRouteScope(method: string, path: string): TOrganizationApiKeyScope | null {
   const isRead = method === 'GET' || method === 'HEAD';
@@ -119,6 +121,10 @@ export function getPublicApiRouteScope(method: string, path: string): TOrganizat
     return isRead ? 'course:read' : method === 'POST' ? 'course:write' : null;
   }
 
+  if (ENROLLED_PATH.test(path)) {
+    return isRead ? 'course:read' : null;
+  }
+
   // The handler limits these keys to a tagIds- or addTagIds-only body; every other course field still needs public_api:*.
   if (COURSE_ITEM_PATH.test(path) && method === 'PUT') {
     return 'course:tag:write';
@@ -128,10 +134,8 @@ export function getPublicApiRouteScope(method: string, path: string): TOrganizat
     return isRead ? 'course:read' : null;
   }
 
-  // Only writes are mapped: there is no read route on this family yet, so a GET
-  // falls through to null and is refused rather than opened by a write scope.
   if (MEDIA_PATH.test(path)) {
-    return method === 'GET' || method === 'HEAD' ? null : 'media:write';
+    return 'media:write';
   }
 
   if (COURSE_EXERCISE_PATH.test(path)) {
@@ -144,6 +148,10 @@ export function getPublicApiRouteScope(method: string, path: string): TOrganizat
 
   if (TAG_PATH.test(path)) {
     return isRead ? 'course:read' : 'course:tag:write';
+  }
+
+  if (WEBHOOK_DELIVERY_PATH.test(path)) {
+    return isRead ? 'organization:read' : 'organization:write';
   }
 
   if (WEBHOOK_SUBSCRIPTION_PATH.test(path)) {

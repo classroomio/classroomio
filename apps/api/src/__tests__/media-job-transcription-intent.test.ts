@@ -5,6 +5,8 @@ const mocks = vi.hoisted(() => ({
   getAssetById: vi.fn(),
   getMediaJobById: vi.fn(),
   hasActiveMediaJobForAsset: vi.fn(),
+  lockAssetMediaJobs: vi.fn(),
+  transaction: vi.fn(),
   isRedisConfigured: vi.fn(() => false),
   logRedisUnavailableOnce: vi.fn()
 }));
@@ -12,7 +14,12 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@cio/db/queries', () => ({
   createMediaJob: mocks.createMediaJob,
   getMediaJobById: mocks.getMediaJobById,
-  hasActiveMediaJobForAsset: mocks.hasActiveMediaJobForAsset
+  hasActiveMediaJobForAsset: mocks.hasActiveMediaJobForAsset,
+  lockAssetMediaJobs: mocks.lockAssetMediaJobs
+}));
+
+vi.mock('@cio/db/drizzle', () => ({
+  db: { transaction: mocks.transaction }
 }));
 
 vi.mock('@cio/db/queries/assets', () => ({
@@ -53,6 +60,7 @@ describe.each([
 ])('$name media job transcription intent', ({ start, startTranscriptionOnly, getEnvelope }) => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.transaction.mockImplementation(async (run: (tx: object) => unknown) => run({ id: 'tx' }));
     mocks.createMediaJob.mockImplementation(async (values: Record<string, unknown>) => ({
       ...values,
       id: 'job-1',
@@ -96,7 +104,7 @@ describe.each([
   );
 
   it('reports manual transcription intent before queue ids are assigned', async () => {
-    vi.stubEnv('OPENAI_API_KEY', 'test-key');
+    vi.stubEnv('ASSEMBLYAI_API_KEY', 'test-key');
 
     const job = await startTranscriptionOnly({ organizationId, assetId, triggeredByProfileId: null });
     mocks.getMediaJobById.mockResolvedValue(job);

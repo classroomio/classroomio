@@ -1,7 +1,8 @@
 import { AppError, ErrorCodes } from '@cio/utils/errors';
+import { db } from '@cio/db/drizzle';
 import { assetReferencedByGlobalTemplate } from '@cio/db/queries/course';
 import { env } from '../../config/env';
-import { startMediaJob, startTranscriptionOnlyMediaJob, startYoutubeCaptionsJob } from '../jobs/media-jobs';
+import { startMediaJob, startTranscriptionOnlyMediaJob } from '../jobs/media-jobs';
 import type {
   TAssetAttach,
   TAssetCreateAndAttach,
@@ -20,6 +21,7 @@ import type {
   TYouTubeMetadataQuery,
   TVimeoMetadataQuery
 } from '@cio/utils/validation/assets';
+import { isTranscriptionConfigured } from '@cio/utils/functions';
 import { ACTIVITY_PACKAGE_SLOT } from '@cio/utils/validation/assets';
 import type { TTranscriptResponse, TUpdateTranscript } from '@cio/utils/validation/media';
 import {
@@ -31,10 +33,13 @@ import {
   createOrGetAssetByStorageKey,
   deleteAsset,
   deleteAssetUsage,
+  lockAssetForDelete,
   finalizeHlsAsset as finalizeHlsAssetQuery,
   finalizeHls1080Rendition,
   assetLocationsReferencedElsewhere,
   getAssetById,
+  getAssetOrganizationIdsByAssetIds,
+  getAssetOrganizationIdsByStorageKeys,
   getAssetStorageSummaryByOrg,
   listAssetsByOrg,
   listAssetsForExport,
@@ -45,6 +50,7 @@ import {
   getActivityNavInfoByIds,
   getLessonNavInfoByIds,
   getMediaTranscriptByAsset,
+  recordDeadLetterJob,
   updateMediaTranscriptContent
 } from '@cio/db/queries';
 
@@ -55,8 +61,16 @@ import {
   TRANSCRIPT_VTT_PRESIGN_SECONDS
 } from '../../utils/s3';
 import { extractVimeoDetails, toCanonicalVimeoUrl, getYoutubeVideoId } from '@cio/utils';
-import { getS3Client, getStorageConfig } from '../../config/storage';
-import { enqueueAssetStorageCleanup, isRedisConfigured, type TAssetStorageCleanupPayload } from '@cio/jobs';
+import { readOrganizationIdFromFileKey, resolveFileKeyOwnerOrganizationIds } from '../../utils/upload';
+import { getAssetRawFileBucket, getS3Client, getStorageConfig } from '../../config/storage';
+import {
+  enqueueAdmitMediaJob,
+  enqueueAssetStorageCleanup,
+  isRedisConfigured,
+  JOB_NAMES,
+  QUEUE_NAMES,
+  type TAssetStorageCleanupPayload
+} from '@cio/jobs';
 import type { TAsset } from '@cio/db/types';
 
 type YouTubeOEmbedResponse = {
@@ -428,13 +442,31 @@ export async function listOrganizationAssetsService(orgId: string, query: TAsset
   }
 }
 
-export interface CreateAssetFromUploadOptions {
-  /**
-   * Skip the automatic YouTube caption prefetch. Set by callers that create
-   * many YouTube assets at once (e.g. attaching a playlist), where prefetching
-   * every one would spend a provider credit per video up front.
-   */
-  skipYoutubeCaptionPrefetch?: boolean;
+/**
+ * A caller-supplied `storageKey` for an upload asset must not resolve to an
+ * object another organization owns — otherwise an org member could register
+ * an asset over another tenant's known object key and have it processed
+ * (media pipeline, HLS encode) under their own asset. Mirrors the ownership
+ * check `findUnauthorizedDownloadKeys` already applies to download presigns:
+ * a `<uuid>/` prefix is either an organization id or the id of an asset the
+ * public API created, and a bare key an existing asset already claims is
+ * scoped to that asset's organization too.
+ */
+async function assertStorageKeyOwnedByOrg(orgId: string, storageKey: string): Promise<void> {
+  const prefix = readOrganizationIdFromFileKey(storageKey);
+  const [prefixAssetOwners, claimingOwners] = await Promise.all([
+    prefix ? getAssetOrganizationIdsByAssetIds([prefix]) : Promise.resolve(new Map<string, string>()),
+    prefix ? Promise.resolve(new Map<string, string[]>()) : getAssetOrganizationIdsByStorageKeys([storageKey])
+  ]);
+
+  const ownerOrgIds = resolveFileKeyOwnerOrganizationIds(storageKey, {
+    prefixAssetOrganizationId: prefix ? prefixAssetOwners.get(prefix) : undefined,
+    claimingOrganizationIds: claimingOwners.get(storageKey)
+  });
+
+  if (ownerOrgIds.length > 0 && !ownerOrgIds.includes(orgId)) {
+    throw new AppError('Storage key does not belong to this organization', ErrorCodes.FORBIDDEN, 403);
+  }
 }
 
 function buildAssetValues(orgId: string, profileId: string, data: TAssetCreateUpload) {
@@ -460,12 +492,7 @@ function buildAssetValues(orgId: string, profileId: string, data: TAssetCreateUp
   };
 }
 
-function scheduleAssetBackgroundWork(
-  orgId: string,
-  profileId: string,
-  asset: TAsset,
-  options: CreateAssetFromUploadOptions = {}
-): void {
+function scheduleAssetBackgroundWork(orgId: string, profileId: string, asset: TAsset): void {
   // Fire-and-forget: enqueue lesson-video post-processing for new uploads.
   // Errors are logged but never block the asset response.
   if (asset.kind === 'video' && asset.provider === 'upload' && asset.storageKey) {
@@ -477,43 +504,26 @@ function scheduleAssetBackgroundWork(
     });
   }
 
-  // Fire-and-forget: enqueue YouTube captions fetch for new YouTube embeds.
-  // The worker checks plan gating and API key availability before calling Supadata.
-  if (
-    asset.kind === 'video' &&
-    asset.provider === 'youtube' &&
-    asset.sourceUrl &&
-    !options.skipYoutubeCaptionPrefetch
-  ) {
-    const videoId = (asset.metadata as { videoId?: string } | undefined)?.videoId;
-    if (videoId) {
-      void enqueueYoutubeCaptionsFetchForAsset({
-        organizationId: orgId,
-        assetId: asset.id,
-        triggeredByProfileId: profileId,
-        youtubeVideoId: videoId,
-        canonicalUrl: asset.sourceUrl
-      });
-    }
-  }
-
   // Vimeo oEmbed is slow and third-party controlled. Reads and writes return
   // the persisted asset immediately while the bounded queue repairs metadata.
   queueVimeoBackfill(asset);
 }
 
-export async function createAssetFromUploadService(
-  orgId: string,
-  profileId: string,
-  data: TAssetCreateUpload,
-  options: CreateAssetFromUploadOptions = {}
-) {
+export async function createAssetFromUploadService(orgId: string, profileId: string, data: TAssetCreateUpload) {
   try {
+    if (data.provider === 'upload' && data.storageKey) {
+      await assertStorageKeyOwnedByOrg(orgId, data.storageKey);
+    }
+
     const asset = await createOrGetAssetByStorageKey(buildAssetValues(orgId, profileId, data));
-    scheduleAssetBackgroundWork(orgId, profileId, asset, options);
+    scheduleAssetBackgroundWork(orgId, profileId, asset);
 
     return asset;
   } catch (error) {
+    if (error instanceof AppError) {
+      throw error;
+    }
+
     throw new AppError(
       error instanceof Error ? error.message : 'Failed to create asset',
       ErrorCodes.ASSET_CREATE_FAILED,
@@ -526,6 +536,10 @@ export async function createAndAttachAssetService(orgId: string, profileId: stri
   try {
     if (input.attach.slotType === ACTIVITY_PACKAGE_SLOT) {
       throw new AppError('Attach a package through the activity service', ErrorCodes.VALIDATION_ERROR, 400);
+    }
+
+    if (input.asset.provider === 'upload' && input.asset.storageKey) {
+      await assertStorageKeyOwnedByOrg(orgId, input.asset.storageKey);
     }
 
     const assetValues = buildAssetValues(orgId, profileId, input.asset);
@@ -556,42 +570,53 @@ export async function createAndAttachAssetService(orgId: string, profileId: stri
   }
 }
 
-async function enqueueMediaPostProcessingForAsset(input: {
+export async function enqueueMediaPostProcessingForAsset(input: {
   organizationId: string;
   assetId: string;
   storageKey: string;
   triggeredByProfileId: string;
 }): Promise<void> {
+  const withTranscription = isTranscriptionConfigured(process.env);
+
   try {
-    await startMediaJob({
-      organizationId: input.organizationId,
-      assetId: input.assetId,
-      storageKey: input.storageKey,
-      triggeredByProfileId: input.triggeredByProfileId,
-      withTranscription: Boolean(process.env.OPENAI_API_KEY)
-    });
+    if (!isRedisConfigured()) {
+      // No queue to retry admission through without Redis — fall back to the
+      // direct call, same as before. startMediaJob still creates the
+      // media_job row and just skips the BullMQ enqueue in that case.
+      await startMediaJob({ ...input, withTranscription });
+      return;
+    }
+
+    // Goes through the maintenance queue's admit-media-job retry (not a
+    // direct startMediaJob call) so a bulk upload — e.g. the dashboard Media
+    // Manager's 5-at-once picker — gets every asset processed, one at a time,
+    // instead of only the first upload winning the organization's single
+    // concurrent-job slot and the rest being dropped. Each enqueue here is
+    // independent and near-instant; ordering and retries while the slot is
+    // busy are handled entirely by that job's own backoff.
+    await enqueueAdmitMediaJob({ ...input, withTranscription });
   } catch (error) {
     console.error('enqueueMediaPostProcessingForAsset failed:', error);
-  }
-}
 
-async function enqueueYoutubeCaptionsFetchForAsset(input: {
-  organizationId: string;
-  assetId: string;
-  triggeredByProfileId: string;
-  youtubeVideoId: string;
-  canonicalUrl: string;
-}): Promise<void> {
-  try {
-    await startYoutubeCaptionsJob({
+    // Only reached when enqueueing itself fails (e.g. Redis unreachable), not
+    // when the organization is merely at capacity — that case retries via the
+    // admit-media-job queue instead. Record it so the asset isn't left
+    // silently unprocessed with nothing pointing back at it.
+    await recordDeadLetterJob({
       organizationId: input.organizationId,
-      assetId: input.assetId,
-      triggeredByProfileId: input.triggeredByProfileId,
-      youtubeVideoId: input.youtubeVideoId,
-      canonicalUrl: input.canonicalUrl
+      domain: 'media',
+      runId: null,
+      queueName: 'org-media-job-cap',
+      jobName: 'enqueue-media-post-processing',
+      bullmqJobId: null,
+      payload: { ...input, withTranscription } as unknown as Record<string, unknown>,
+      error: {
+        code: error instanceof AppError ? error.code : ErrorCodes.INTERNAL_ERROR,
+        message: error instanceof Error ? error.message : 'Failed to enqueue media post-processing'
+      }
+    }).catch((dlqError) => {
+      console.error('enqueueMediaPostProcessingForAsset dead-letter write failed:', dlqError);
     });
-  } catch (error) {
-    console.error('enqueueYoutubeCaptionsFetchForAsset failed:', error);
   }
 }
 
@@ -692,9 +717,8 @@ async function buildAssetStorageCleanupPayload(asset: TAsset): Promise<TAssetSto
         ];
 
   const keys: TAssetStorageCleanupPayload['keys'] = [];
-  if (asset.kind !== 'scorm' && asset.provider === 'upload' && asset.storageKey) {
-    const bucket = asset.kind === 'document' ? config.bucketDocuments : config.bucketVideos;
-    keys.push({ bucket, key: asset.storageKey });
+  if (asset.kind !== 'scorm' && asset.kind !== 'image' && asset.provider === 'upload' && asset.storageKey) {
+    keys.push({ bucket: getAssetRawFileBucket(asset.kind), key: asset.storageKey });
   }
 
   const shared = await assetLocationsReferencedElsewhere(
@@ -787,15 +811,19 @@ export async function deleteAssetService(orgId: string, assetId: string) {
       }
     }
 
-    const liveUsages = await resolveLiveAssetUsages(orgId, assetId);
-    if (liveUsages.length > 0) {
-      throw new AppError('Asset is still in use', ErrorCodes.ASSET_IN_USE, 409);
-    }
-
     const cleanupPayload = await buildAssetStorageCleanupPayload(asset);
 
-    const deleted = await deleteAsset(assetId, orgId);
-    assertAssetExists(deleted);
+    const deleted = await db.transaction(async (tx) => {
+      await lockAssetForDelete(assetId, orgId, tx);
+
+      const liveUsages = await resolveLiveAssetUsages(orgId, assetId);
+      const blockingUsages = liveUsages.filter((usage) => usage.slotType !== 'lesson_image');
+      if (blockingUsages.length > 0) {
+        throw new AppError('Asset is still in use', ErrorCodes.ASSET_IN_USE, 409);
+      }
+
+      return assertAssetExists(await deleteAsset(assetId, orgId, tx));
+    });
 
     // Storage cleanup is a best-effort background sweep: a failed enqueue must
     // not fail the delete the user just confirmed. Orphaned objects can be
@@ -1506,7 +1534,7 @@ export async function finalizeHlsAssetService(
 
     const finalized = assertAssetExists(updated);
 
-    if (data.audioKey && process.env.OPENAI_API_KEY) {
+    if (data.audioKey && isTranscriptionConfigured(process.env)) {
       void enqueueAudioTranscriptionForAsset({
         organizationId: orgId,
         assetId,
@@ -1685,22 +1713,51 @@ export async function finalizeHls1080Service(orgId: string, assetId: string, dat
 /**
  * HLS assets ship audio as HLS segments (dedicated `audio/` playlist or muxed
  * into a video rendition). The transcription pipeline demuxes those segments
- * server-side before calling Whisper.
+ * server-side before transcription.
  */
-async function enqueueAudioTranscriptionForAsset(input: {
+export async function enqueueAudioTranscriptionForAsset(input: {
   organizationId: string;
   assetId: string;
   audioKey: string;
   triggeredByProfileId: string;
 }): Promise<void> {
+  const admission = {
+    organizationId: input.organizationId,
+    assetId: input.assetId,
+    storageKey: input.audioKey,
+    triggeredByProfileId: input.triggeredByProfileId,
+    kind: 'transcription' as const
+  };
+
   try {
-    await startTranscriptionOnlyMediaJob({
-      organizationId: input.organizationId,
-      assetId: input.assetId,
-      triggeredByProfileId: input.triggeredByProfileId
-    });
+    if (!isRedisConfigured()) {
+      await startTranscriptionOnlyMediaJob({
+        organizationId: input.organizationId,
+        assetId: input.assetId,
+        triggeredByProfileId: input.triggeredByProfileId
+      });
+      return;
+    }
+
+    await enqueueAdmitMediaJob(admission);
   } catch (error) {
     console.error('enqueueAudioTranscriptionForAsset failed:', error);
+
+    await recordDeadLetterJob({
+      organizationId: input.organizationId,
+      domain: 'media',
+      runId: null,
+      queueName: QUEUE_NAMES.maintenance,
+      jobName: JOB_NAMES.maintenance.admitMediaJob,
+      bullmqJobId: null,
+      payload: admission,
+      error: {
+        code: error instanceof AppError ? error.code : ErrorCodes.INTERNAL_ERROR,
+        message: error instanceof Error ? error.message : 'Failed to enqueue audio transcription'
+      }
+    }).catch((dlqError) => {
+      console.error('enqueueAudioTranscriptionForAsset dead-letter write failed:', dlqError);
+    });
   }
 }
 

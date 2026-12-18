@@ -25,7 +25,7 @@ import type { JobEnvelope } from '@cio/jobs/status';
  *   POST /jobs/media/:jobId/cancel     -> request cancellation
  *   GET  /jobs/media/:jobId/steps      -> ledger entries (admin / debug)
  *
- *   POST /jobs/media/asset/:assetId/transcribe -> enqueue extract + whisper only (202)
+ *   POST /jobs/media/asset/:assetId/transcribe -> enqueue extract + transcribe only (202)
  *
  * Domain-specific surfaces (e.g. /media/jobs) can re-export the same handlers
  * once additional domains adopt the envelope. Returning a single shape per

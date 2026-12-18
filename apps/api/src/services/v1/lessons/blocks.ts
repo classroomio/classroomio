@@ -23,7 +23,13 @@ import {
   updateLessonPlacement
 } from '@cio/core/services/block/block';
 import { getAssetById, updateAsset } from '@cio/db/queries/assets';
-import { createHtmlPage, discardHtmlPage, readHtmlPage } from '@cio/core/services/block/html-page';
+import {
+  createHtmlPage,
+  discardHtmlPage,
+  getHtmlPageReference,
+  readHtmlPage,
+  renameHtmlPage
+} from '@cio/core/services/block/html-page';
 import { toDocumentBlockData } from '@cio/core/services/block/document-block';
 import { headDocumentObject } from '@cio/core/utils/s3';
 import type { TBlockChangeAttribution } from '@cio/utils/constants/lesson-version';
@@ -34,8 +40,10 @@ import {
   type TPublicApiHtmlPage
 } from '@cio/utils/validation/public-api';
 import type { LessonBlock } from '@cio/core/services/block/block-view';
+import { assertLessonHtmlPageAccess } from '@api/services/lesson/html-page';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { assertAutomationActor, assertCourseTeamAccess, assertLessonInCourse } from '../shared';
+import { toHtmlBlockData } from './html-block-settings';
 import { withBlockPlaybackUrls } from './playback';
 import { resolveLessonVideos } from './videos';
 
@@ -100,12 +108,47 @@ async function withHtmlPageCleanup<T>(orgId: string, assetId: string, write: () 
   }
 }
 
-async function storeHtmlBlockData(orgId: string, actorId: string, page: TPublicApiHtmlPage) {
-  const stored = await createHtmlPage({ organizationId: orgId, profileId: actorId, name: page.name, html: page.html });
-  const width = page.width === undefined ? {} : { width: page.width };
-  const height = page.height === undefined ? {} : { height: page.height };
+async function storeHtmlBlockData(
+  orgId: string,
+  actorId: string,
+  lessonId: string,
+  request: TPublicApiHtmlPage,
+  current?: Parameters<typeof toHtmlBlockData>[2]
+) {
+  if (request.assetId) {
+    await assertLessonHtmlPageAccess(orgId, lessonId, request.assetId, actorId);
 
-  return { ...stored, ...width, ...height };
+    const page = await getHtmlPageReference(request.assetId, orgId);
+    if (!page) {
+      throw new AppError('HTML page not found', ErrorCodes.HTML_PAGE_NOT_FOUND, 404);
+    }
+
+    return toHtmlBlockData(request.name ? { ...page, name: request.name } : page, request, current);
+  }
+
+  const page = await createHtmlPage({
+    organizationId: orgId,
+    profileId: actorId,
+    name: request.name!,
+    html: request.html!
+  });
+
+  return toHtmlBlockData(page, request, current);
+}
+
+async function renameReusedHtmlPage<T extends { data: unknown }>(
+  orgId: string,
+  request: TPublicApiHtmlPage | undefined,
+  block: T
+): Promise<T> {
+  if (!request?.assetId || !request.name) return block;
+
+  const page = await renameHtmlPage(request.assetId, orgId, request.name);
+  if (!page) {
+    throw new AppError('HTML page not found', ErrorCodes.HTML_PAGE_NOT_FOUND, 404);
+  }
+
+  return { ...block, data: { ...(block.data as Record<string, unknown>), name: page.name } };
 }
 
 type TAuthoredBlockInputs = Partial<Record<TPublicApiAuthoredBlockType, Record<string, unknown>>>;
@@ -202,10 +245,10 @@ export async function createPublicApiLessonBlockService(
   }
 
   if (payload.type === 'html') {
-    const data = await storeHtmlBlockData(orgId, actor, payload.html);
-    const block = await withHtmlPageCleanup(orgId, data.assetId, () =>
-      createLessonBlock(params.lessonId, { type: 'html', data, ...anchor }, options)
-    );
+    const data = await storeHtmlBlockData(orgId, actor, params.lessonId, payload.html);
+    const write = () => createLessonBlock(params.lessonId, { type: 'html', data, ...anchor }, options);
+    const written = payload.html.assetId ? await write() : await withHtmlPageCleanup(orgId, data.assetId, write);
+    const block = await renameReusedHtmlPage(orgId, payload.html, written);
 
     return toPublicLessonBlock(block);
   }
@@ -271,7 +314,9 @@ export async function updatePublicApiLessonBlockService(
       { data, expectedVersion: payload.expectedVersion },
       { actorProfileId: actor, ...attribution }
     );
-  const block = payload.html ? await withHtmlPageCleanup(orgId, data.assetId as string, write) : await write();
+  const isNewHtmlPage = payload.html !== undefined && !payload.html.assetId;
+  const written = isNewHtmlPage ? await withHtmlPageCleanup(orgId, data.assetId as string, write) : await write();
+  const block = await renameReusedHtmlPage(orgId, payload.html, written);
 
   return toPublicLessonBlock(block);
 }
@@ -296,9 +341,7 @@ async function resolveUpdatedBlockData(
 
   if (payload.html) {
     assertBlockType(target, 'html');
-    const data = await storeHtmlBlockData(orgId, actor, payload.html);
-
-    return { width: target.data.width, height: target.data.height, ...data };
+    return storeHtmlBlockData(orgId, actor, params.lessonId, payload.html, target.data);
   }
 
   const authoredType = PUBLIC_API_AUTHORED_BLOCK_TYPES.find((type) => payload[type] !== undefined)!;

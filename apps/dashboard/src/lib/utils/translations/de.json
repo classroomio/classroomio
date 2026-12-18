@@ -71,7 +71,11 @@
       "reward_description": "Beschreibung der Belohnung",
       "placeholder_reward": "z. B. 1:1-Mentoring-Session, Merchandise oder exklusiver Community-Zugang"
     },
-    "dismiss": "Schließen"
+    "dismiss": "Schließen",
+    "rate_limited": {
+      "title": "Zu viele Anfragen",
+      "description": "Bitte warte {seconds} Sekunden und versuche es dann erneut."
+    }
   },
   "validations": {
     "generic": {
@@ -350,7 +354,8 @@
         "label": "Bild hochladen",
         "fetch_error": "Fehler beim Abrufen von Bildern von Unsplash",
         "upload_failed": "Bild konnte nicht hochgeladen werden. Bitte versuchen Sie es erneut.",
-        "courses_reorder_failed": "Fehler beim Aktualisieren der Kursreihenfolge. Bitte versuchen Sie es erneut."
+        "courses_reorder_failed": "Fehler beim Aktualisieren der Kursreihenfolge. Bitte versuchen Sie es erneut.",
+        "learning_paths_reorder_failed": "Fehler beim Aktualisieren der Reihenfolge der Lernpfade. Bitte versuchen Sie es erneut."
       }
     },
     "team_members": {
@@ -458,6 +463,7 @@
       "thumbnail_update_failed": "Miniaturansicht konnte nicht aktualisiert werden",
       "thumbnail_regen_started": "Miniaturansichten werden neu generiert…",
       "thumbnail_regen_failed": "Die Miniaturansichten konnten nicht neu generiert werden",
+      "thumbnail_regen_already_running": "Für dieses Video werden bereits Vorschaubilder erstellt",
       "transcript_saved": "Transkript aktualisiert",
       "transcript_save_failed": "Das Transkript konnte nicht gespeichert werden",
       "transcription_already_running": "Für dieses Video wird bereits ein Transkriptionsauftrag ausgeführt",
@@ -601,7 +607,8 @@
       "learner_reset_failed": "Versuche konnten nicht zurückgesetzt werden",
       "courses_created": "SCORM-Kursentwürfe erstellt",
       "courses_create_failed": "Kurse konnten nicht aus den Paketen erstellt werden"
-    }
+    },
+    "course_fetch_failed": "Kurs konnte nicht abgerufen werden"
   },
   "explore": {
     "heading": "Entdecken",
@@ -621,8 +628,11 @@
     "paths_browse_empty_title": "Noch keine Lernpfade",
     "paths_browse_empty_description": "Lernpfade, die in dieser Organisation erstellt werden, erscheinen hier.",
     "paths_all_enrolled_title": "Du bist in allen Pfaden eingeschrieben",
-    "paths_all_enrolled_description": "Du bist allen veröffentlichten Lernpfaden beigetreten. Lerne unter Mein Lernen weiter.",
-    "paths_all_enrolled_action": "Zu Mein Lernen"
+    "paths_all_enrolled_description": "Du bist allen veröffentlichten Lernpfaden beigetreten. Du findest sie unter Mein Lernen oder nach Abschluss unter Zertifikate.",
+    "paths_all_enrolled_description_no_certificates": "Du bist allen veröffentlichten Lernpfaden beigetreten. Die Lernpfade, die du gerade belegst, findest du unter Mein Lernen.",
+    "paths_all_enrolled_action": "Zu Mein Lernen",
+    "paths_load_error_title": "Lernpfade konnten nicht geladen werden",
+    "paths_load_error_description": "Beim Laden der Lernpfade ist ein Fehler aufgetreten."
   },
   "exercises": {
     "heading": "Übungen",
@@ -655,18 +665,11 @@
   },
   "my_learning": {
     "heading": "Mein Lernen",
-    "progress": "In Bearbeitung",
-    "complete": "Komplett",
     "search": "Kurse suchen",
-    "not_in_progress": "Kein Kurs in Bearbeitung",
-    "any_progress": "Jeder Kurs, den Sie starten, wird hier angezeigt",
-    "not_completed": "Kein Kurs abgeschlossen",
-    "any_course": "Alle von Ihnen abgeschlossenen Kurse werden hier angezeigt",
-    "find_courses": "Kurse finden",
     "pending_invites": {
-      "title": "Du hast offene Kurseinladungen",
       "description": "Nimm sie an, um mit dem Lernen zu beginnen.",
-      "review": "Einladungen ansehen"
+      "review": "Einladungen ansehen",
+      "title": "Sie haben ausstehende Einladungen"
     }
   },
   "certificates": {
@@ -776,7 +779,8 @@
       "revoke": "Ausstehende Einladung widerrufen",
       "resend_snackbar_success": "Einladungs-E-Mail gesendet",
       "resend_snackbar_email_failed": "Die Einladung wurde erneuert, die E-Mail konnte jedoch nicht gesendet werden",
-      "revoke_snackbar_success": "Ausstehende Einladung widerrufen"
+      "revoke_snackbar_success": "Ausstehende Einladung widerrufen",
+      "revoke_course_snackbar_success": "Kurszugriff entzogen"
     },
     "assign": {
       "title": "Zu Kursen zuweisen",
@@ -837,7 +841,9 @@
         "duplicate_in_file": "Duplikat in der Datei",
         "over_seat_limit": "Alle Plätze belegt",
         "missing_email": "Keine E-Mail-Adresse",
-        "is_staff": "Mitarbeiter/in (keine/r Studierende/r)"
+        "is_staff": "Mitarbeiter/in (keine/r Studierende/r)",
+        "archived": "Archiviertes Mitglied",
+        "already_invited": "Bereits eingeladen"
       },
       "submit_count": "{count} Studierende importieren",
       "result_heading": "{count} Studierende importiert",
@@ -1317,13 +1323,15 @@
           "members_only": "Nur Mitglieder dieser Organisation können sich einschreiben. Bitten Sie einen Administrator um eine Einladung.",
           "invite_restricted_email": "Diese Einladung wurde an {inviteEmail} gesendet, Sie sind jedoch als {currentEmail} angemeldet. Melden Sie sich ab und fahren Sie mit der eingeladenen E-Mail-Adresse fort.",
           "invite_restricted": "Diese Einladung ist auf ein anderes Konto beschränkt. Melden Sie sich ab und fahren Sie mit dem eingeladenen Konto fort.",
-          "switch_account": "Abmelden und Konto wechseln"
+          "switch_account": "Abmelden und Konto wechseln",
+          "invite_replaced": "Diese Einladung wurde ersetzt. Überprüfen Sie Ihre letzte E-Mail."
         },
         "pricing_section": {
           "free": "Kostenlos",
           "not_accepting": "Dieser Kurs nimmt derzeit keine neuen Studierenden auf.",
           "discount": "Rabatt",
           "enroll": "Melden Sie sich jetzt an",
+          "get_started": "Jetzt starten",
           "buy": "Jetzt kaufen",
           "bird": "Frühbucherangebot. Kaufen Sie so schnell wie möglich"
         },
@@ -1394,10 +1402,8 @@
           "header_form": {
             "title": "Titel",
             "description": "Beschreibung",
-            "short_video": "Kurzes Video",
             "replace_cover": "Titelbild ersetzen",
             "replace": "Ersetzen",
-            "helper": "Geben Sie einen Link zu einem YouTube-Video ein",
             "remove": "Entfernen",
             "no_cover": "Kein Titelbild festgelegt"
           },
@@ -1445,8 +1451,6 @@
         "unlocked_certificate": "Herzlichen Glückwunsch! 🎉 Dein Zertifikat ist fertig",
         "unlocked_certificate_subtitle": "Sie haben diesen Kurs abgeschlossen und Ihr Engagement ist offensichtlich. Laden Sie das Zertifikat herunter und teilen Sie es mit Ihrem Netzwerk als Beweis für Ihre neu erworbenen Fähigkeiten",
         "locked_certificate": "Zertifikate nicht verfügbar",
-        "instructor_unlock": "Ihr Kursleiter muss Ihr Zertifikat freischalten.",
-        "contact_instructor": "Wenn Sie Ihr Zertifikat benötigen, wenden Sie sich bitte an Ihren Dozenten.",
         "download_certificate": "Zertifikat herunterladen",
         "complete_to_download_title": "Kurs nicht abgeschlossen 😔",
         "complete_to_download_subtitle": "Ihr Zertifikat ist verfügbar, sobald Sie alle Lektionen und Übungen dieses Kurses abgeschlossen haben",
@@ -1485,7 +1489,7 @@
           "signatory_two_name": "Name des Unterzeichners 2",
           "signatory_two_role": "Rolle des Unterzeichners 2",
           "id_format": "Zertifikat-ID-Format",
-          "id_format_hint": "Verwenden Sie „'{'seq'}'“ für die letzten vier Ziffern, „'{'year'}'“ für das Ausgabejahr und „'{'month'}'“ für den Monat.",
+          "id_format_hint": "Verwende '{'seq'}' für die letzten {count} Zeichen des Zertifikatscodes, '{'year'}' für das Ausstellungsjahr, '{'month'}' für den Monat.",
           "accent_hint": "Die Akzentfarbe wird auf der Empfängerregel, den Stempeln und der Überschriftenhervorhebung der Vorlage angezeigt.",
           "templates_hint": "Vorlagen werden mit demselben Renderer gerendert, der für die heruntergeladenen PDF- und PNG-Dateien verwendet wird.",
           "download_pdf": "PDF herunterladen",
@@ -1518,7 +1522,28 @@
         },
         "revoked_title": "Zertifikat widerrufen",
         "revoked_message": "{org} hat dieses Zertifikat widerrufen. Es kann nicht mehr heruntergeladen werden, und seine öffentliche Seite zeigt es als widerrufen an.",
-        "expired_message": "Dieses Zertifikat ist abgelaufen. Du kannst es weiterhin herunterladen. Schließe die Erneuerung ab, um ein neues Zertifikat mit einem neuen Code zu erhalten."
+        "expired_message": "Dieses Zertifikat ist abgelaufen. Du kannst es weiterhin herunterladen. Schließe die Erneuerung ab, um ein neues Zertifikat mit einem neuen Code zu erhalten.",
+        "request_description": "Das Zertifikat für diesen Kurs ist noch nicht verfügbar. Fordere es an, und wir geben deiner Lehrkraft Bescheid.",
+        "request_button": "Zertifikat anfordern",
+        "requested_button": "Angefordert",
+        "requested_description": "Du hast dieses Zertifikat angefordert. Deine Lehrkraft wurde benachrichtigt.",
+        "request_success": "Zertifikat angefordert. Deine Lehrkraft wurde benachrichtigt.",
+        "request_error": "Das Zertifikat konnte nicht angefordert werden. Bitte versuche es erneut.",
+        "requests_load_error": "Zertifikatsanfragen konnten nicht geladen werden.",
+        "requests": {
+          "title": "Zertifikatsanfragen",
+          "description": "Lernende, die das Zertifikat dieses Kurses angefordert haben, als es nicht verfügbar war.",
+          "view": "Anfragen ansehen",
+          "count": "{count} Zertifikatsanfragen",
+          "empty": "Noch hat kein Lernender ein Zertifikat angefordert.",
+          "reason_plan": "Kostenloser Plan",
+          "reason_disabled": "Zertifikate deaktiviert",
+          "columns": {
+            "student": "Lernende",
+            "reason": "Grund",
+            "requested": "Angefordert"
+          }
+        }
       },
       "people": {
         "title": "Menschen",
@@ -1691,6 +1716,15 @@
             "custom": "Benutzerdefiniert"
           },
           "student_limit_reached": "Sie haben das Studentenlimit Ihres Plans erreicht. Führen Sie ein Upgrade durch, um weitere Schüler einzuladen.",
+          "revoke_course_access": "Zugriff auf diesen Kurs entziehen",
+          "outcomes": {
+            "title": "Ergebnisse",
+            "enrolled": "Zum Kurs hinzugefügt",
+            "already_enrolled": "Bereits in diesem Kurs",
+            "invited": "Eingeladen",
+            "archived": "Archiviertes Mitglied",
+            "not_found": "Kein passendes Mitglied"
+          },
           "members_added": "{count, plural, one {# Mitglied erfolgreich hinzugefügt} other {# Mitglieder erfolgreich hinzugefügt}}",
           "path_only_notice_title": "Lernende treten über einen Lernpfad bei",
           "path_only_notice_description": "Für diesen Kurs ist die Einschreibung nur über einen Lernpfad möglich, daher können hier keine Lernenden eingeladen werden. Tutoren kannst du unten weiterhin einladen. Um Lernenden Zugang zu geben, weise den Lernpfad zu, der den Kurs enthält — oder deaktiviere 'Nur im Lernpfad einschreiben' in den Kurseinstellungen."
@@ -1719,11 +1753,15 @@
           "progress": "Fortschritt",
           "in_progress": "In Bearbeitung",
           "completed": "Abgeschlossen",
+          "invited": "Eingeladen",
           "certificate": "Zertifikat",
           "earned": "Verdient",
           "not_earned": "Nicht verdient",
           "no_login_since": "Seitdem kein Login mehr",
-          "joined_within": "Innerlich verbunden"
+          "joined_within": "Innerlich verbunden",
+          "status": "Status",
+          "all_statuses": "Alle",
+          "joined": "Beigetreten"
         },
         "source": "Quelle",
         "source_filter_all": "Alle Quellen",
@@ -2845,7 +2883,19 @@
               "alt_placeholder": "Beschreiben Sie das Bild für Lernende, die assistive Technologien verwenden.",
               "fit": "Fit",
               "fit_cover": "Füllen",
-              "fit_contain": "Fit"
+              "fit_contain": "Fit",
+              "fit_natural": "Originalgröße",
+              "enlarge": "Zum Vergrößern anklicken",
+              "lightbox": {
+                "close": "Schließen",
+                "zoom_in": "Vergrößern",
+                "zoom_out": "Herauszoomen",
+                "previous": "Vorheriges Bild",
+                "next": "Nächstes Bild"
+              },
+              "library_tab": "Bibliothek",
+              "library_empty": "Noch keine Bilder in deiner Bibliothek.",
+              "library_search": "Bilder suchen"
             },
             "html": {
               "dialog_title": "HTML hinzufügen",
@@ -2881,6 +2931,8 @@
               "more": "Weitere Aktionen",
               "change": "HTML ersetzen",
               "download": "HTML herunterladen",
+              "immediate_interaction": "Sofortige Interaktion aktivieren",
+              "immediate_interaction_hint": "Lernende können sofort auf der Seite klicken, tippen und scrollen, ohne zuerst Interagieren auszuwählen. Beim Scrollen über der Seite scrollt die Seite statt der Lektion.",
               "resize_width": "Ziehen, um die Breite zu ändern",
               "resize_height": "Ziehen, um die Höhe zu ändern",
               "edit_with_ai": "Mit KI bearbeiten",
@@ -2915,7 +2967,12 @@
                   "label": "Spiel",
                   "prompt": "Erstelle ein ausgefeiltes, spielbares Spiel, mit dem Lernende das Thema dieser Lektion üben. Mit klaren Anleitungen, intuitiver Steuerung, einem vollständigen Spielablauf, Punktestand und Neustartmöglichkeit."
                 }
-              }
+              },
+              "library_tab": "Bibliothek",
+              "library_empty": "Noch keine HTML-Seiten in deiner Bibliothek.",
+              "library_search": "HTML-Seiten suchen",
+              "rename": "HTML-Seite umbenennen",
+              "rename_error": "Die HTML-Seite konnte nicht umbenannt werden."
             },
             "settings": {
               "title": "Unterrichtseinstellungen",
@@ -3084,7 +3141,8 @@
                 "body_2": "Beschreibe, was in diesem Schritt des Ablaufs passiert.",
                 "heading_3": "Anwenden",
                 "body_3": "Zeige, wie Lernende das gerade Gesehene anwenden."
-              }
+              },
+              "step_count": "Schritt {current} von {total}"
             },
             "all_blocks": "Alle Blöcke",
             "search_blocks": "Blöcke suchen",
@@ -3329,6 +3387,9 @@
           "teacher_summary": "{required} erforderlich · {optional} optional"
         },
         "content_progression_locked_description_activity": "Dieses Paket wird freigeschaltet, sobald Sie die vorherige Pflichtaufgabe im Kurs abgeschlossen haben.",
+        "content_path_locked_title": "Schließen Sie zuerst den vorherigen Kurs ab",
+        "content_path_locked_description": "Dieser Kurs wird freigeschaltet, sobald Sie die Kurse davor in „{path}“ abgeschlossen haben.",
+        "content_path_locked_description_named": "Schließen Sie zuerst „{title}“ in „{path}“ ab. Dieser Kurs wird freigeschaltet, sobald Sie alle Kurse davor abgeschlossen haben.",
         "activities": {
           "not_available_title": "Paket noch nicht verfügbar",
           "not_available_description": "Dieses SCORM-Paket wird gerade eingerichtet. Bitte versuchen Sie es später erneut.",
@@ -3812,7 +3873,17 @@
       "compliance": {
         "title": "Compliance",
         "due_date": "Fällig",
-        "valid_until": "Gültig bis"
+        "valid_until": "Gültig bis",
+        "line": {
+          "due": "Fällig {date}",
+          "valid_until": "Gültig bis {date}",
+          "days_left": "{count, plural, one {# Tag verbleibend} other {# Tage verbleibend}}",
+          "was_due": "War fällig am {date}",
+          "grace_ends": "Nachfrist endet {date}",
+          "overdue_since": "Überfällig seit {date}",
+          "waived": "Befreit",
+          "waived_was_due": "Befreit · war fällig am {date}"
+        }
       },
       "progress": {
         "title": "Ihr Fortschritt",
@@ -3965,6 +4036,12 @@
       "header": "Kurs nicht gefunden",
       "body": "Der gesuchte Kurs existiert nicht oder wurde möglicherweise gelöscht.",
       "button": "Zur Startseite"
+    },
+    "load_failed": {
+      "header": "Dieser Kurs konnte nicht geladen werden",
+      "body": "Beim Laden dieses Kurses ist ein Fehler aufgetreten. Bitte versuche es erneut.",
+      "rate_limited_body": "In kurzer Zeit wurden zu viele Anfragen gesendet. Du kannst es erneut versuchen, sobald die Wartezeit vorbei ist.",
+      "retry": "Erneut versuchen"
     }
   },
   "courses": {
@@ -4186,6 +4263,11 @@
         "disabled": "Deaktiviert",
         "enabled": "Aktiviert",
         "save": "Änderungen speichern",
+        "catalog": {
+          "title": "Preisanzeige",
+          "hide_free_price": "Preis bei kostenlosen Kursen ausblenden",
+          "hide_free_price_description": "Kostenlose Kurse und Lernpfade zeigen in deinem Katalog und auf ihren Seiten keinen Preis an. Die Schaltfläche zur Anmeldung bleibt erhalten."
+        },
         "apps": {
           "title": "Apps",
           "live_comment": "Live-Kommentare"
@@ -4568,7 +4650,8 @@
       "image": "Bild",
       "audio": "Audio",
       "other": "Andere",
-      "scorm": "SCORM-Paket"
+      "scorm": "SCORM-Paket",
+      "html": "HTML"
     },
     "filters": {
       "search_placeholder": "Suchen Sie nach Assets",
@@ -4584,7 +4667,8 @@
         "image": "Bild",
         "audio": "Audio",
         "other": "Andere",
-        "scorm": "SCORM-Paket"
+        "scorm": "SCORM-Paket",
+        "html": "HTML"
       },
       "refresh": "Aktualisieren"
     },
@@ -4641,18 +4725,25 @@
     "page_subtitle": "Verwalten Sie Dateien, Videos und Links für Ihre Kurse in einer zentralen Bibliothek.",
     "thumbnails": {
       "manage_title": "Miniaturansichten verwalten",
-      "manage_description": "Sehen Sie sich das Video in der Vorschau an, wählen Sie eines der automatisch generierten Frames aus oder laden Sie Ihr eigenes hoch.",
+      "manage_description": "Sieh dir das Video an und lade dann ein eigenes Vorschaubild hoch oder wähle ein Bild aus dem Video.",
       "preview_unavailable": "Vorschau nicht verfügbar",
-      "generated": "Generierte Miniaturansichten",
       "slot_start": "Start",
       "slot_middle": "Mitte",
       "slot_end": "Ende",
       "none_generated_warning": "Es wurden noch keine Miniaturansichten generiert. Versuchen Sie, ein benutzerdefiniertes Bild neu zu generieren oder hochzuladen.",
-      "upload_custom": "Laden Sie ein benutzerdefiniertes Miniaturbild hoch",
-      "custom_selected_hint": "Der benutzerdefinierte Upload wird gespeichert, wenn Sie Ihre Auswahl speichern.",
+      "none_generated_upload_only": "Vorschaubilder werden nur für hochgeladene Videos erzeugt. Lade stattdessen ein eigenes Bild hoch.",
       "custom_preview_alt": "Benutzerdefinierte Miniaturvorschau",
       "regenerate": "Regenerieren",
-      "save_selection": "Miniaturansicht speichern"
+      "generating_title": "Vorschaubilder werden erstellt",
+      "job_failed": "Die Erstellung der Vorschaubilder ist fehlgeschlagen. Versuche es erneut.",
+      "save_selection": "Miniaturansicht speichern",
+      "thumbnail_heading": "Vorschaubild",
+      "upload_file": "Datei hochladen",
+      "select_from_video": "Aus Video auswählen",
+      "change": "Ändern",
+      "remove": "Entfernen",
+      "frame_title": "Wähle ein Bild aus deinem Video",
+      "frame_done": "Fertig"
     },
     "delete": {
       "title": "Video löschen",
@@ -4947,7 +5038,9 @@
           "links": "Links",
           "links_desc": "Optionaler Block externer Links (Hilfecenter, Community, Webinare), die nach den Kursen angezeigt werden.",
           "courses": "Kurse",
-          "courses_desc": "Ziehen Sie die Reihenfolge der veröffentlichten Kurse auf der Startseite per Drag & Drop."
+          "courses_desc": "Ziehen Sie die Reihenfolge der veröffentlichten Kurse auf der Startseite per Drag & Drop.",
+          "learning_paths": "Lernpfade",
+          "learning_paths_desc": "Wählen Sie bis zu vier veröffentlichte Lernpfade, die zuerst auf der Startseite erscheinen, und legen Sie ihre Reihenfolge per Drag & Drop fest. Die übrigen folgen, die neuesten zuerst."
         },
         "links": {
           "toggle": "Linkbereich anzeigen",
@@ -4997,6 +5090,17 @@
           "search_placeholder": "Kurse suchen...",
           "featured_toggle": "Hervorgehobenen Kurs anzeigen",
           "featured_toggle_desc": "Hebt Ihren ersten Kurs in einem großen Block hervor. Deaktivieren Sie dies, um ihn stattdessen zusammen mit Ihren anderen Kursen aufzulisten."
+        },
+        "learning_paths": {
+          "drag_hint": "Ziehen Sie, um die Lernpfade auf Ihrer Startseite neu anzuordnen.",
+          "empty": "Keine Lernpfade ausgewählt. Ihre neuesten veröffentlichten Lernpfade werden angezeigt.",
+          "load_failed": "Lernpfade konnten nicht geladen werden.",
+          "add_button": "Hinzufügen",
+          "popover_title": "Lernpfade auswählen",
+          "popover_empty": "Keine veröffentlichten Lernpfade verfügbar.",
+          "search_no_results": "Keine Lernpfade entsprechen Ihrer Suche.",
+          "search_placeholder": "Lernpfade suchen...",
+          "remove": "{name} entfernen"
         }
       },
       "content": {
@@ -5494,7 +5598,7 @@
         "newsfeedPost": "Kurs-Newsfeed-Beitrag"
       },
       "descriptions": {
-        "studentCourseInvite": "Wird gesendet, wenn Sie jemanden zu einem Kurs einladen.",
+        "studentCourseInvite": "Wird nicht mehr gesendet; E-Mail-Einladungen verwenden die Einladung der Organisation.",
         "studentOrgInvite": "Wird gesendet, wenn Sie jemanden in Ihre Organisation einladen.",
         "studentCourseWelcome": "Wird gesendet, wenn ein Student Zugang zu einem Kurs erhält.",
         "studentCohortWelcome": "Wird gesendet, wenn ein Student Zugang zu einer Kohorte erhält.",
@@ -5977,17 +6081,28 @@
       "join_failed": "Der Beitritt zur Organisation ist fehlgeschlagen",
       "joined": "Der Organisation beigetreten"
     },
-    "course": {
+    "invitations": {
       "modal": {
-        "title": "Du wurdest zu einem Kurs eingeladen",
-        "description": "Nimm eine Einladung an, um den Kurs zu deinem Lernbereich hinzuzufügen.",
-        "accept": "Annehmen",
-        "later": "Später"
+        "title": "Du wurdest eingeladen",
+        "description": "Tritt einer Akademie bei, um ihre Kurse und Kohorten anzunehmen."
       },
+      "join_org": "{orgName} beitreten",
+      "joined_button": "Beigetreten",
+      "later": "Später",
+      "pending_courses": "Du wurdest zu Kursen bei {orgName} eingeladen.",
+      "courses_count": "{count, plural, one {# Kurs} other {# Kurse}}",
+      "untitled_course": "Kurs ohne Titel",
+      "joined_title": "Du bist dabei! Lege mit dem Lernen los:",
       "messages": {
-        "joined": "Du bist dem Kurs beigetreten.",
-        "join_failed": "Die Einladung konnte nicht angenommen werden. Bitte versuche es erneut."
-      }
+        "joined": "Du bist der Akademie beigetreten.",
+        "join_failed": "Der Akademie konnte nicht beigetreten werden. Bitte versuche es erneut.",
+        "refresh_failed": "Du bist beigetreten, aber diese Seite konnte nicht aktualisiert werden. Lade sie neu, um deine neue Akademie zu sehen."
+      },
+      "invitation_team": "Sie wurden als {role} zu {orgName} eingeladen.",
+      "verify_to_accept": "Bestätigen Sie Ihre E-Mail-Adresse, um diese Einladung anzunehmen.",
+      "send_verification": "Verifizierungs-E-Mail senden",
+      "verification_sent": "Bestätigungs-E-Mail gesendet",
+      "untitled_cohort": "Kohorte ohne Titel"
     }
   },
   "automation": {
@@ -7096,7 +7211,12 @@
         "students": "Studenten",
         "pending_invites": "Ausstehende Einladungen",
         "never_logged_in": "Nie eingeloggt"
-      }
+      },
+      "invite_revoked": "Kohorte aus der Einladung entfernt",
+      "resend_invite": "Einladung erneut senden",
+      "revoke_invite": "Aus Einladung entfernen",
+      "remove_member": "Aus Kohorte entfernen",
+      "invite_new_students_description": "Laden Sie neue Personen mit dieser Kohorte auf ihrer Einladung in Ihre Organisation ein. Sie erstellen ein Konto, nehmen die Einladung an und treten der Kohorte und ihren Kursen bei."
     },
     "courses": {
       "add": "Kurs hinzufügen",
@@ -7787,6 +7907,7 @@
       "share_of_enrolled": "{percent} der Eingeschriebenen",
       "share_of_completions": "{percent} der Abschlüsse",
       "avg_progress_hint": "abgeschlossene Pflichtlektionen und -übungen / gesamt",
+      "avg_progress_hint_path": "abgeschlossene Kurse im Lernpfad / veröffentlichte Kurse gesamt, 100 % nach Abschluss des Lernpfads",
       "avg_score_hint": "über die durchgeführten Übungen hinweg",
       "overdue_hint": "Frist überschritten, nicht erledigt",
       "completed_certified": "{percent} der Kohorte · {count} zertifiziert",
@@ -8399,10 +8520,6 @@
         "read": "Abgaben und Bewertungen ansehen",
         "write": "Abgaben bewerten und Bewertungen verwalten"
       },
-      "cohorts": {
-        "read": "Kohorten ansehen",
-        "write": "Kohorten erstellen und verwalten"
-      },
       "audience": {
         "read": "Deine Zielgruppe ansehen",
         "write": "Deine Zielgruppe hinzufügen und verwalten"
@@ -8426,6 +8543,14 @@
       "webhooks": {
         "read": "Aktuelle Ereignisse in Ihrem Workspace einsehen",
         "write": "Ereignisse in Ihrem Workspace empfangen, sobald sie eintreten"
+      },
+      "learning_paths": {
+        "read": "Lernpfade und ihre Mitglieder ansehen",
+        "write": "Lernpfade und ihre Mitglieder erstellen und verwalten"
+      },
+      "cohorts": {
+        "read": "Kohorten und ihre Mitglieder ansehen",
+        "write": "Kohorten und ihre Mitglieder erstellen und verwalten"
       }
     },
     "connect": {
@@ -8507,7 +8632,8 @@
       "signature_upload_hint": "Unterschriftsbild hochladen (optional)",
       "signature_dont_crop": "Nicht zuschneiden",
       "id_format": "Format der Zertifikats-ID",
-      "id_format_hint": "Verwende '{'seq'}' für die letzten vier Ziffern, '{'year'}' für das Ausstellungsjahr, '{'month'}' für den Monat.",
+      "id_format_hint": "Verwende '{'seq'}' für die letzten {count} Zeichen des Zertifikatscodes, '{'year'}' für das Ausstellungsjahr, '{'month'}' für den Monat.",
+      "id_format_hint_full": "Verwende '{'seq'}' für die {count} Zeichen des Zertifikatscodes, '{'year'}' für das Ausstellungsjahr, '{'month'}' für den Monat.",
       "accent_hint": "Die Akzentfarbe erscheint auf der Empfängerlinie, den Stempeln und der Hervorhebung der Überschrift der Vorlage.",
       "templates_hint": "Vorlagen werden mit demselben Renderer dargestellt wie das heruntergeladene PDF und PNG.",
       "download_pdf": "PDF herunterladen",
@@ -8597,7 +8723,9 @@
       "social_proof": "{students} bereits eingeschrieben · {rating} ★ aus {reviews} Bewertungen",
       "enroll_with_cost": "Einschreiben · {cost}",
       "series_heading_count": "{count} Kurse in diesem Pfad",
-      "series_course": "Kurs {index}",
+      "series_course_of": "Kurs {index} von {total}",
+      "series_start_here": "Hier beginnen",
+      "series_unlocks_after": "Wird nach Kurs {index} freigeschaltet",
       "series_lessons": "{count} Lektionen",
       "series_outcomes_heading": "Was du lernst",
       "show_outline": "Lektionsübersicht anzeigen",
@@ -8623,6 +8751,8 @@
       "next_in_path": "ALS NÄCHSTES IN DEINEM LERNPFAD",
       "next_course_position": "Kurs {position}",
       "unlocks_after_finish": "Wird freigeschaltet, wenn Sie diesen Kurs abgeschlossen haben – {lessons} Lektionen und {exercises} Übungen zum Mitnehmen.",
+      "unlocks_after_finish_no_count": "Wird freigeschaltet, wenn Sie diesen Kurs abgeschlossen haben.",
+      "unlocks_after_earlier": "Wird freigeschaltet, sobald Sie die Kurse davor abgeschlossen haben.",
       "locked": "Gesperrt",
       "go_to_course": "Zum Kurs",
       "go_to_next_course": "Zum nächsten Kurs",
@@ -8727,14 +8857,22 @@
       "course_paths_title": "Kurspfade",
       "course_paths_description": "Kurse, die Teil eines Lernpfads sind, zeigen an, zu welchem ​​Pfad sie gehören.",
       "currently_learning": "Aktuell im Lernprozess",
-      "view_completed_courses": "Abgeschlossene Kurse anzeigen"
+      "view_completed_courses": "Abgeschlossene Kurse anzeigen",
+      "sort_recent": "Letzte Aktivität",
+      "sort_enrolled": "Einschreibedatum",
+      "load_error_title": "Dein Lernbereich konnte nicht geladen werden",
+      "load_error_description": "Beim Laden deiner Kurse und Lernpfade ist etwas schiefgegangen.",
+      "load_more_error": "Weitere Einträge konnten nicht geladen werden.",
+      "filter_failed": "Die Liste konnte nicht aktualisiert werden. Bitte versuche es erneut.",
+      "retry": "Erneut versuchen"
     },
     "detail": {
       "course_heading": "Lernpfadkurse",
       "courses_complete": "Abgeschlossene Kurse",
       "all_courses_complete": "Alle Kurse abgeschlossen",
+      "completed_with_unfinished_courses": "Sie haben diesen Pfad abgeschlossen. Nicht abgeschlossene Kurse ändern daran nichts.",
       "sequential": "Schließe jeden Kurs ab, um den nächsten freizuschalten.",
-      "unlock_hint": "Jeder Kurs wird freigeschaltet, nachdem du alle Lektionen und Übungen des vorherigen Kurses abgeschlossen hast.",
+      "unlock_hint": "Jeder Kurs wird freigeschaltet, sobald du alle Kurse davor abgeschlossen hast. Kurse ohne Pflichtinhalte zählen, sobald du sie erreichst.",
       "unlocks_after": "Freischaltung nach",
       "lessons": "Lektionen",
       "exercises": "Übungen",
@@ -8775,7 +8913,6 @@
       "empty": "Noch keine Kurse verfügbar – fügen Sie einen hinzu, um loszulegen.",
       "drag_hint": "Zum Neuanordnen ziehen",
       "sequential_label": "Kurse der Reihe nach freischalten",
-      "sequential_description": "Jeder Kurs bleibt so lange gesperrt, bis ein Teilnehmer die Lektionen und Übungen des vorherigen Kurses abgeschlossen hat.",
       "course_lessons": "Unterricht",
       "course_exercises": "Übungen",
       "move_up": "Aufsteigen",
@@ -8872,8 +9009,8 @@
         "title": "Wo Studenten stecken bleiben",
         "subtitle": "Lektionen und Übungen blockieren derzeit die meisten Schüler.",
         "badge": "{count} steckt fest",
-        "lesson_desc": "{count} {count, plural, =1 {Schüler} other {Studenten}} hat bei dieser Lektion angehalten.",
-        "exercise_desc": "{count} {count, plural, =1 {Schüler} other {Studenten}} haben diese Übung seit über 2 Wochen in Bearbeitung.",
+        "lesson_desc": "{count} {count, plural, =1 {Schüler hat} other {Studenten haben}} bei dieser Lektion angehalten.",
+        "exercise_desc": "{count} {count, plural, =1 {Schüler hat} other {Studenten haben}} bei dieser Übung angehalten.",
         "empty": "Derzeit stecken keine Schüler fest. Toller Fortschritt!",
         "empty_desc": "Wenn Schüler nicht weiterkommen, werden sie hier angezeigt.",
         "lesson_prefix": "Lektion:",
@@ -8984,7 +9121,7 @@
       },
       "publishing": {
         "legend": "Pfad veröffentlichen",
-        "desc": "Dies bestimmt, ob Ihr Pfad auf Ihrer Landingpage angezeigt wird. Private Pfade erscheinen dort nie. Beim Veröffentlichen des Pfads werden auch die unveröffentlichten Kurse darin veröffentlicht, die Sie unterrichten oder verwalten. Vorlagen, Compliance-Kurse ohne Frist und kostenpflichtige Kurse ohne Zahlungslink bleiben unveröffentlicht.",
+        "desc": "Dies bestimmt, ob Ihr Pfad auf Ihrer Landingpage angezeigt wird. Private Pfade erscheinen dort nie. Solange er unveröffentlicht ist, sehen ihn auch die Studierenden darin nicht. Beim Veröffentlichen des Pfads werden auch die unveröffentlichten Kurse darin veröffentlicht, die Sie unterrichten oder verwalten. Vorlagen, Compliance-Kurse ohne Frist und kostenpflichtige Kurse ohne Zahlungslink bleiben unveröffentlicht.",
         "published": "Veröffentlicht",
         "unpublished": "Unveröffentlicht"
       },
@@ -9061,7 +9198,7 @@
       "empty_title": "Noch keine Kurse in diesem Lernpfad",
       "empty_description": "Fügen Sie Kurse hinzu, um die Schüler durch eine strukturierte Abfolge zu führen. Klicken Sie zunächst auf die Schaltfläche „Hinzufügen“.",
       "unlock_rule_title": "Kurse der Reihe nach freischalten",
-      "unlock_rule_desc": "Jeder Kurs bleibt gesperrt, bis ein Teilnehmer die Lektionen und Übungen des vorherigen Kurses abgeschlossen hat. Deaktivieren Sie diese Option, um die Reihenfolge frei zu wählen.",
+      "unlock_rule_desc": "Jeder Kurs wird freigeschaltet, sobald ein Teilnehmer alle veröffentlichten Kurse davor abgeschlossen hat. Kurse ohne Pflichtinhalte zählen, sobald sie erreicht sind. Deaktivieren Sie diese Option, um jede Reihenfolge zu erlauben.",
       "drag_hint": "Zum Neuanordnen ziehen",
       "lessons_count": "{count} {count, plural, =1 {Lektion} other {Lektionen}}",
       "exercises_count": "{count} {count, plural, =1 {Übung} other {Übungen}}",
@@ -9077,7 +9214,7 @@
       "course_settings": "Kurseinstellungen",
       "unpublished_alert": {
         "title": "Einige Kurse sind nicht veröffentlicht",
-        "description": "Du hast einen oder mehrere unveröffentlichte Kurse. Lernende können einen Kurs erst belegen, wenn du ihn veröffentlichst.",
+        "description": "Sie haben einen oder mehrere unveröffentlichte Kurse. Lernende sehen einen Kurs in diesem Pfad erst, wenn Sie ihn veröffentlichen.",
         "publish_all": "Alle Kurse veröffentlichen"
       }
     },
@@ -9146,7 +9283,9 @@
         "title": "{tab} – Demnächst verfügbar",
         "description": "Dieser Arbeitsbereich-Tab wird in Phase 3 verfügbar sein. Kursverwaltung und -einrichtung sind in dieser Version voll funktionsfähig."
       },
-      "private_no_site": "Private Pfade haben keine öffentliche Seite."
+      "private_no_site": "Private Pfade haben keine öffentliche Seite.",
+      "refresh_failed_title": "Dieser Lernpfad konnte nicht aktualisiert werden",
+      "refresh_failed_description": "Möglicherweise ist die Anzeige nicht aktuell. Prüfe deine Verbindung und versuche es erneut."
     },
     "context_menu": {
       "open": "Öffnen",
@@ -9378,5 +9517,15 @@
     "retry": "Erneut versuchen",
     "navigation_failed": "Diese Seite konnte nicht geöffnet werden. Versuche es erneut.",
     "current": "Aktuell"
+  },
+  "landing_hero_video": {
+    "label": "Hero-Video",
+    "description": "Wird oben auf der Landingpage abgespielt. Laden Sie ein Video hoch, wählen Sie eines aus Ihrer Bibliothek oder fügen Sie einen YouTube-, Vimeo- oder Embed-Link hinzu.",
+    "empty": "Kein Video hinzugefügt",
+    "add": "Video hinzufügen",
+    "replace": "Video ersetzen",
+    "remove": "Entfernen",
+    "play": "Video abspielen",
+    "untitled": "Video ohne Titel"
   }
 }

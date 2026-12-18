@@ -12,6 +12,7 @@ import { ZCourseFormat, ZCourseType } from './course-type';
 import { isTypeAllowedForFormat } from '../../constants/course-format';
 import { ZLiveSessionReminderOffsets } from './live-session-reminder';
 import { ZOrganizationCourseSort } from '../organization/organization';
+import { ZHeroVideo, ZHeroVideoInput } from '../media/hero-video';
 
 export const ZGetRecommendedCourses = z.object({
   limit: z.string().transform(Number).pipe(z.number().min(1).max(50)).optional(),
@@ -25,7 +26,7 @@ export const ZCourseClone = z.object({
   title: z.string().min(1),
   description: z.string().optional(),
   slug: z.string().min(1),
-  organizationId: z.string().min(1)
+  organizationId: ZUuid
 });
 export type TCourseClone = z.infer<typeof ZCourseClone>;
 
@@ -35,7 +36,7 @@ export const ZCourseCloneParam = z.object({
 export type TCourseCloneParam = z.infer<typeof ZCourseCloneParam>;
 
 export const ZCourseGetParam = z.object({
-  courseId: z.string().min(1)
+  courseId: ZUuid
 });
 export type TCourseGetParam = z.infer<typeof ZCourseGetParam>;
 
@@ -60,7 +61,7 @@ export const ZCourseEnrollBody = z.object({
 export type TCourseEnrollBody = z.infer<typeof ZCourseEnrollBody>;
 
 export const ZCourseDownloadParam = z.object({
-  courseId: z.string().min(1)
+  courseId: ZUuid
 });
 export type TCourseDownloadParam = z.infer<typeof ZCourseDownloadParam>;
 
@@ -329,7 +330,7 @@ export const ZCourseCreateBase = z.object({
   description: z.string().min(1),
   type: ZCourseType,
   format: ZCourseFormat.optional(),
-  organizationId: z.string().min(1),
+  organizationId: ZUuid,
   compliance: ZComplianceSettings.optional(),
   enrollOnlyInLearningPath: z.boolean().optional()
 });
@@ -423,6 +424,7 @@ const ZCourseMetadataFields = z.object({
   description: z.string().optional(),
   goals: z.string().optional(),
   videoUrl: z.string().optional(),
+  heroVideo: ZHeroVideo.nullable().optional(),
   showDiscount: z.boolean().optional(),
   discount: z.number().optional(),
   paymentEnabled: z.boolean().optional(),
@@ -579,7 +581,7 @@ export const ZCourseUpdate = ZCourseUpdateBase.refine(
 export type TCourseUpdate = z.infer<typeof ZCourseUpdate>;
 
 export const ZCourseUpdateParam = z.object({
-  courseId: z.string().min(1)
+  courseId: ZUuid
 });
 export type TCourseUpdateParam = z.infer<typeof ZCourseUpdateParam>;
 
@@ -592,6 +594,9 @@ export const ZCourseLandingPageUpdate = z.object({
   imageUrl: z.url().optional(),
   generateImage: z.boolean().optional(),
   imageQuery: z.string().min(1).max(120).optional(),
+  heroVideo: ZHeroVideoInput.optional().describe(
+    'Hero video: { "url": "https://..." } for a video link, { "assetId": "<uuid>" } for a media library video, or null to remove it'
+  ),
   metadata: ZCourseLandingPageMetadataUpdate.optional()
 });
 export type TCourseLandingPageUpdate = z.infer<typeof ZCourseLandingPageUpdate>;
@@ -599,12 +604,12 @@ export type TCourseLandingPageUpdate = z.infer<typeof ZCourseLandingPageUpdate>;
 export const ZCourseLandingPageUpdateValidated = ZCourseLandingPageUpdate.superRefine(superRefinePaidCourse);
 
 export const ZCourseDeleteParam = z.object({
-  courseId: z.string().min(1)
+  courseId: ZUuid
 });
 export type TCourseDeleteParam = z.infer<typeof ZCourseDeleteParam>;
 
 export const ZCourseProgressParam = z.object({
-  courseId: z.string().min(1)
+  courseId: ZUuid
 });
 export type TCourseProgressParam = z.infer<typeof ZCourseProgressParam>;
 
@@ -614,7 +619,7 @@ export const ZCourseProgressQuery = z.object({
 export type TCourseProgressQuery = z.infer<typeof ZCourseProgressQuery>;
 
 export const ZCourseUserAnalyticsParam = z.object({
-  courseId: z.string().min(1),
+  courseId: ZUuid,
   userId: z.string().uuid()
 });
 export type TCourseUserAnalyticsParam = z.infer<typeof ZCourseUserAnalyticsParam>;

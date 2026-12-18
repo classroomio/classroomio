@@ -6,6 +6,17 @@ This document collects implementation rules and workflow conventions for code ch
 
 **Read [`skills/writing-code/SKILL.md`](skills/writing-code/SKILL.md) before writing or editing any code.** The comment policy there is mandatory: default to no comments, use JSDoc only for function contracts, and never add an inline comment to explain a design choice — refactor the code instead. The only allowed inline comments record an external constraint the code cannot express.
 
+## Reuse before you add
+
+Before adding a route, MCP tool, store, query, helper or component, work through these options in order: **delete, reuse, extend, add**.
+
+1. Ask whether deleting or simplifying existing code can satisfy the requirement.
+2. Search for an existing generic surface that already covers the resource or behavior, and use it.
+3. Extend that surface with a field, filter, kind or small capability instead of adding a sibling.
+4. Add a new surface only when none of those options fits, and explain why in the PR.
+
+A PR that adds an API route or MCP tool must list the existing endpoints and tools it checked and why each was not enough. A route that repeats an existing operation with only a different filter is rejected; extend the generic operation instead. Reviewers must flag per-kind variants when a generic route for the same resource already exists.
+
 ## Security reviews
 
 **Load [`skills/security-audit/SKILL.md`](skills/security-audit/SKILL.md) when reviewing or writing a change that touches a trust boundary:** auth, sessions, API keys, roles and permissions, org/tenant isolation, file uploads and downloads, webhooks, payments, user-controlled HTML or URLs, or LLM/MCP tool input. Use its guidance mode for these reviews. Run its full six-phase audit only when someone explicitly asks for a security audit, pen test, or comprehensive security review. For public API routes and MCP tools, apply it alongside [`skills/public-api-review/SKILL.md`](skills/public-api-review/SKILL.md).
@@ -52,6 +63,15 @@ The `prototypes/` directory holds standalone HTML/CSS design mocks for explorati
 - Commit messages must follow the Conventional Commits 1.0.0 spec: https://www.conventionalcommits.org/en/v1.0.0/
 - Never include agent-provider attribution in commits or commit trailers. Do not add `Co-authored-by` lines for Cursor, Claude, Codex, or any other tool.
 
+## Pull request size
+
+**Open a PR with at most 135 changed files.** CodeRabbit reviews at most 150 files on our plan, so the other 15 leave room for review fixes. Count with `git diff --name-only origin/<base>...HEAD | wc -l` before you open a PR and before any push that adds files.
+
+- Split larger work into stacked PRs, each building on the one below it. Every PR in a stack must build and pass CI by itself, because the package build check runs on every PR that touches `apps/dashboard`, `apps/api`, `packages/**` or the root build files, whatever its base branch. A typical split puts the server side (`packages/db`, `packages/core`, `packages/jobs`, `apps/jobs`, `packages/email`, `packages/utils`, `apps/api`, `packages/mcp`) in the lowest PR and the dashboard, `packages/ui`, help center and e2e above it.
+- A stack still ships one migration, in its lowest PR (see Database migrations).
+- Keep every PR at or under 150 files while you fix review comments. When a fix would take a PR past that, put it in the PR above.
+- Only a PR that combines already-reviewed PRs for merging, such as folding a reviewed stack into one branch, may change any number of files.
+
 ## Verification before commit/PR
 
 Before committing or opening/updating a PR, run the build checks that match the areas you changed. Use Node 24 (the repo's `.nvmrc` version):
@@ -81,7 +101,7 @@ export PATH="$HOME/.nvm/versions/node/v24.22.1/bin:$PATH"
 
 Also run `pnpm format:check` (see Translation, Formatting, and Git Workflow above). Do not commit if any verification step fails.
 
-**Fact-check every commit against the docs.** Before each commit, spin up a sub agent to verify the commit's changes (`git diff --cached`) against our docs, help center, website and READMEs, and fix every inaccurate statement and stale screenshot it finds in the same commit. Procedure: [`skills/stage-and-commit/SKILL.md`](skills/stage-and-commit/SKILL.md), step 4.
+**Fact-check every commit against the docs.** Before each commit, spin up a sub agent to verify the commit's changes (`git diff --cached`) against our docs, help center, website and READMEs, and fix every inaccurate statement and stale screenshot it finds in the same commit. PRDs (`prd/`) and prototypes (`prototypes/`) are not fact-checked. Procedure: [`skills/stage-and-commit/SKILL.md`](skills/stage-and-commit/SKILL.md), step 4.
 
 ## Database migrations
 
@@ -627,6 +647,15 @@ Use `.server.ts` files for server-side code to isolate API keys.
 {/if}
 ```
 
+### Deploys and stale tabs
+
+A tab opened before a deploy keeps running its old build, and the deploy removes that build's lazily loaded chunks. `apps/dashboard/src/lib/features/app/utils/stale-build.ts` owns this case. When a chunk fails to load it checks for a newer build. Once one is deployed, the reload toast shows, link preloading stops, and Sentry drops the chunk-load errors. SvelteKit itself turns a navigation whose chunks are gone into a full page load.
+
+A page can also start from old HTML, for example when the browser restores a tab or goes back from its cache. If a chunk fails to load, a newer build is deployed, and `app-version-notifier.svelte` has still not mounted when the version check answers, the page reloads, at most once a minute per tab. Nothing on it works yet, so no unsaved work is lost. After the app has started it never reloads on its own. If the old HTML's entry chunks are gone too, `hooks.client.ts` never runs and nothing can reload the page.
+
+- **Never call `preventDefault()` on Vite's `vite:preloadError` event.** Vite then resolves the failed `import()` to `undefined`, and the caller crashes on a property read such as `reading 'universal'` ([#1536](https://github.com/classroomio/classroomio/issues/1536)).
+- Add no other `vite:preloadError` listener. `stale-build.test.ts` fails if any other source file in `apps/dashboard/src` or `packages/ui/src` mentions `vite:preloadError`, even in a comment.
+
 ### UI Components
 
 - Add new UI components under `packages/ui/src` following existing folder patterns.
@@ -1019,7 +1048,7 @@ Do not use `pnpm dev` (it trips turbo's concurrency cap). Build shared package `
 ### Known caveats
 - **Vite SSR circular dependency (layerchart):** authenticated/chart pages occasionally render "Something unexpected occurred" on a cold load. Reload the page (or restart `dashboard:dev`) and it renders — it is intermittent, not a setup failure.
 - **Object storage is optional and not started by default.** Without it, image/media thumbnails show "Failed to load"; that is expected. Start the bundled SeaweedFS with `docker compose -f docker-compose.yaml --profile storage up -d storage storage-init` and add the `OBJECT_STORAGE_*` vars from `README.md` to `apps/api/.env`.
-- **Pre-existing lint/test issues (not environment problems):** `pnpm --filter @cio/api lint` fails (missing ESLint v9 `eslint.config.*`); `pnpm --filter @cio/dashboard lint` runs but reports pre-existing errors; api `vitest run` passes 61 tests but 5 files fail to load `@cio/core/services/*/*` subpaths (Vite nested-wildcard exports quirk; Node resolves them fine); `pnpm --filter @cio/dashboard test` (jest) fails to parse `jest.config.ts`. The pre-commit gate `pnpm format:check` passes.
+- **Pre-existing lint/test issues (not environment problems):** `pnpm --filter @cio/api lint` fails (missing ESLint v9 `eslint.config.*`); `pnpm --filter @cio/dashboard lint` runs but reports pre-existing errors; api `vitest` (both configs) resolves the `@cio/*` workspace packages through aliases in `apps/api/vitest.aliases.ts`, so tests need no `pnpm build` first (`tsc` and the dev servers still do); `pnpm --filter @cio/dashboard test` (jest) fails to parse `jest.config.ts`. The pre-commit gate `pnpm format:check` passes.
 - The optional `@cio/storybook` build fails on an unresolved `@lucide/svelte/icons/bot` import; it does not affect api/dashboard.
 
 ### Deployment mode: self-hosted vs cloud (affects which features you can test)

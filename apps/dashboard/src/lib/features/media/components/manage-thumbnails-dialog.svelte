@@ -1,15 +1,23 @@
 <script lang="ts">
+  import { onDestroy, untrack } from 'svelte';
   import { Button } from '@cio/ui/base/button';
+  import { Progress } from '@cio/ui/base/progress';
   import * as Dialog from '@cio/ui/base/dialog';
+  import * as DropdownMenu from '@cio/ui/base/dropdown-menu';
   import * as FileDropZone from '@cio/ui/custom/file-drop-zone';
   import type { FileRejectedReason } from '@cio/ui/custom/file-drop-zone';
   import { Skeleton } from '@cio/ui/base/skeleton';
   import MediaPlayer from '@cio/ui/custom/media-player/media-player.svelte';
   import type { HlsCookieGrant } from '@cio/ui/custom/media-player';
-  import CheckIcon from '@lucide/svelte/icons/check';
-  import RefreshCcwIcon from '@lucide/svelte/icons/refresh-ccw';
+  import ImagePlusIcon from '@lucide/svelte/icons/image-plus';
+  import ImagesIcon from '@lucide/svelte/icons/images';
+  import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
+  import PencilIcon from '@lucide/svelte/icons/pencil';
+  import Trash2Icon from '@lucide/svelte/icons/trash-2';
 
-  import { mediaApi } from '$features/media/api';
+  import ThumbnailFrameDialog from './thumbnail-frame-dialog.svelte';
+  import { processingLabel } from '$features/jobs';
+  import { mediaApi, ThumbnailJobWatcher } from '$features/media/api';
   import type { OrganizationAsset } from '$features/media/utils';
   import { snackbar } from '$features/ui/snackbar/store';
   import { t } from '$lib/utils/functions/translations';
@@ -39,10 +47,7 @@
 
   const uploadLimits = getResolvedUploadLimits();
   const thumbnailMaxSize = uploadLimits.thumbnailBytes;
-  const REGEN_POLL_INTERVAL_MS = 2000;
-  const REGEN_POLL_TIMEOUT_MS = 60_000;
-  const SLOT_KEYS = ['start', 'middle', 'end'] as const;
-  type Slot = (typeof SLOT_KEYS)[number];
+  const UPLOAD_INPUT_ID = 'manage-thumbnail-upload-input';
 
   let { open = $bindable(false), asset = null, onThumbnailSaved }: Props = $props();
 
@@ -53,24 +58,35 @@
   let isVideoLoading = $state(false);
   let isUploading = $state(false);
   let isSaving = $state(false);
-  let isRegenerating = $state(false);
+  let isFrameDialogOpen = $state(false);
 
   const candidates = $derived((asset?.thumbnailCandidates ?? []) as string[]);
   const currentThumbnail = $derived(asset?.thumbnailUrl ?? null);
   const hasSelection = $derived(Boolean(selectedUrl) && selectedUrl !== currentThumbnail);
-  const allCandidatesMissing = $derived(candidates.length === 0 && !isRegenerating);
+  const uploadedThumbnail = $derived(customUrl !== null && customUrl === selectedUrl ? customUrl : null);
+  const frameThumbnail = $derived(selectedUrl !== null && candidates.includes(selectedUrl) ? selectedUrl : null);
 
-  function slotForIndex(index: number): Slot {
-    return SLOT_KEYS[Math.min(index, SLOT_KEYS.length - 1)];
-  }
+  const jobWatcher = new ThumbnailJobWatcher((refreshed) => {
+    asset = refreshed;
+    selectedUrl = refreshed.thumbnailUrl ?? ((refreshed.thumbnailCandidates ?? []) as string[])[0] ?? null;
+  });
+  const activeAssetId = $derived(asset?.id ?? null);
+  const isProcessing = $derived(jobWatcher.isProcessing);
 
   $effect(() => {
-    if (!open || !asset) return;
+    if (!open || !activeAssetId) return;
 
-    selectedUrl = asset.thumbnailUrl ?? candidates[0] ?? null;
-    customUrl = null;
-    void loadVideoPreview(asset);
+    untrack(() => {
+      if (!asset) return;
+
+      selectedUrl = asset.thumbnailUrl ?? candidates[0] ?? null;
+      customUrl = null;
+      void loadVideoPreview(asset);
+      if (asset.kind === 'video') void jobWatcher.attach(asset.id);
+    });
   });
+
+  onDestroy(() => jobWatcher.stop());
 
   async function loadVideoPreview(target: OrganizationAsset) {
     if (target.kind !== 'video') {
@@ -87,17 +103,29 @@
   }
 
   function resetState() {
+    jobWatcher.stop();
     selectedUrl = null;
     customUrl = null;
     videoUrl = null;
     isUploading = false;
     isSaving = false;
-    isRegenerating = false;
+    isFrameDialogOpen = false;
   }
 
-  function selectCandidate(url: string) {
+  function handleFrameSelected(url: string, updatedAsset: OrganizationAsset) {
+    asset = updatedAsset;
     selectedUrl = url;
     playerRef?.setPoster(url);
+  }
+
+  function removeUploadedThumbnail() {
+    customUrl = null;
+    selectedUrl = asset?.thumbnailUrl ?? candidates[0] ?? null;
+    if (selectedUrl) playerRef?.setPoster(selectedUrl);
+  }
+
+  function openUploadPicker() {
+    document.getElementById(UPLOAD_INPUT_ID)?.click();
   }
 
   async function handleCustomUpload(files: File[]) {
@@ -126,37 +154,6 @@
     snackbar.error('snackbar.media_manager.thumbnail_invalid');
   }
 
-  async function pollUntilRegenComplete(assetId: string) {
-    const deadline = Date.now() + REGEN_POLL_TIMEOUT_MS;
-    const initialCandidates = candidates.slice().sort().join('|');
-    while (Date.now() < deadline) {
-      await new Promise((resolve) => setTimeout(resolve, REGEN_POLL_INTERVAL_MS));
-      const next = await mediaApi.refreshAsset(assetId);
-      if (!next) continue;
-
-      const nextCandidates = ((next.thumbnailCandidates ?? []) as string[]).slice().sort().join('|');
-      if (nextCandidates && nextCandidates !== initialCandidates) {
-        asset = next;
-        selectedUrl = next.thumbnailUrl ?? ((next.thumbnailCandidates ?? [])[0] as string | undefined) ?? null;
-        return;
-      }
-    }
-  }
-
-  async function regenerate() {
-    if (!asset || isRegenerating) return;
-
-    isRegenerating = true;
-    try {
-      const jobId = await mediaApi.regenerateThumbnails(asset.id);
-      if (!jobId) return;
-
-      await pollUntilRegenComplete(asset.id);
-    } finally {
-      isRegenerating = false;
-    }
-  }
-
   async function save() {
     if (!asset || !selectedUrl || !hasSelection) return;
 
@@ -179,7 +176,9 @@
     if (!isOpen) resetState();
   }}
 >
-  <Dialog.Content class="max-h-[85vh] w-[95%] max-w-3xl! grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden pb-0">
+  <Dialog.Content
+    class="isolate max-h-[85vh] w-[95%] max-w-3xl! grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden pb-0"
+  >
     <Dialog.Header>
       <Dialog.Title>{$t('media_manager.thumbnails.manage_title')}</Dialog.Title>
       <Dialog.Description>{$t('media_manager.thumbnails.manage_description')}</Dialog.Description>
@@ -189,7 +188,7 @@
       {@const activeAsset = asset}
       <div class="min-h-0 overflow-y-auto">
         <div class="space-y-5 p-1">
-          <div class="ui:bg-muted/40 aspect-video w-full overflow-hidden rounded-md border">
+          <div class="ui:bg-muted/40 mx-auto aspect-video w-full max-w-lg overflow-hidden rounded-md border">
             {#if isVideoLoading}
               <Skeleton class="h-full w-full" />
             {:else if activeAsset.hlsManifestKey}
@@ -226,70 +225,36 @@
             {/if}
           </div>
 
-          <div class="space-y-2">
-            <div class="flex items-center justify-between gap-3">
-              <p class="text-sm font-medium">{$t('media_manager.thumbnails.generated')}</p>
-              <div class="flex items-center gap-3">
-                {#if allCandidatesMissing}
-                  <p class="ui:text-muted-foreground text-xs">
-                    {$t('media_manager.thumbnails.none_generated_warning')}
-                  </p>
+          {#if jobWatcher.job && isProcessing}
+            {@const runningJob = jobWatcher.job}
+            <div
+              role="status"
+              aria-live="polite"
+              data-testid="thumbnail-processing-banner"
+              class="ui:bg-muted/40 space-y-2 rounded-md border p-3"
+            >
+              <div class="flex items-center gap-2 text-sm font-medium">
+                <LoaderCircleIcon class="size-4 animate-spin" />
+                {$t('media_manager.thumbnails.generating_title')}
+                {#if runningJob.progressPercent !== null && runningJob.progressPercent !== undefined}
+                  <span class="ui:text-muted-foreground ml-auto text-xs font-normal">{runningJob.progressPercent}%</span
+                  >
                 {/if}
-                <Button variant="ghost" size="sm" onclick={regenerate} loading={isRegenerating} disabled={isSaving}>
-                  <RefreshCcwIcon class="size-4" />
-                  {$t('media_manager.thumbnails.regenerate')}
-                </Button>
               </div>
+              <Progress value={runningJob.progressPercent ?? 0} max={100} />
+              <p class="ui:text-muted-foreground text-xs">{processingLabel(runningJob.stage, runningJob.status)}</p>
             </div>
-
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              {#each SLOT_KEYS as slotKey, index (slotKey)}
-                {@const url = candidates[index] ?? null}
-                {@const isSelected = url !== null && url === selectedUrl}
-                {#if isRegenerating}
-                  <Skeleton class="aspect-video w-full rounded-md" />
-                {:else if url}
-                  <button
-                    type="button"
-                    onclick={() => selectCandidate(url)}
-                    class={`ui:focus-visible:ring-ring relative aspect-video w-full overflow-hidden rounded-md border text-left transition focus-visible:ring-2 focus-visible:outline-none ${
-                      isSelected ? 'ring-primary border-primary ring-2' : 'hover:border-primary/50'
-                    }`}
-                    aria-pressed={isSelected}
-                  >
-                    <img
-                      src={url}
-                      alt={$t(`media_manager.thumbnails.slot_${slotForIndex(index)}`)}
-                      class="h-full w-full object-cover"
-                    />
-                    <span
-                      class="ui:bg-background/85 absolute bottom-1 left-1 rounded px-1.5 py-0.5 text-[10px] font-medium tracking-wide uppercase"
-                    >
-                      {$t(`media_manager.thumbnails.slot_${slotForIndex(index)}`)}
-                    </span>
-                    {#if isSelected}
-                      <span
-                        class="ui:bg-primary ui:text-primary-foreground absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full"
-                      >
-                        <CheckIcon class="custom size-3" />
-                      </span>
-                    {/if}
-                  </button>
-                {:else}
-                  <div
-                    class="ui:bg-muted/30 ui:text-muted-foreground flex aspect-video w-full items-center justify-center rounded-md border border-dashed text-xs"
-                  >
-                    {$t(`media_manager.thumbnails.slot_${slotForIndex(index)}`)}
-                  </div>
-                {/if}
-              {/each}
-            </div>
-          </div>
+          {:else if jobWatcher.failureMessage}
+            <p role="alert" class="ui:text-destructive text-sm" data-testid="thumbnail-job-error">
+              {jobWatcher.failureMessage}
+            </p>
+          {/if}
 
           <div class="space-y-2">
-            <p class="text-sm font-medium">{$t('media_manager.thumbnails.upload_custom')}</p>
-            <div class={isUploading ? 'pointer-events-none opacity-50' : ''}>
+            <p class="text-sm font-medium">{$t('media_manager.thumbnails.thumbnail_heading')}</p>
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
               <FileDropZone.Root
+                id={UPLOAD_INPUT_ID}
                 accept={FileDropZone.ACCEPT_IMAGE}
                 maxFiles={1}
                 fileCount={0}
@@ -297,36 +262,89 @@
                 onUpload={handleCustomUpload}
                 onFileRejected={handleUploadRejected}
               >
-                <FileDropZone.Trigger
-                  label={$t('media_manager.form.thumbnail_drop_label')}
-                  formatMaxSize={() => $t('media_manager.form.thumbnail_drop_size')}
-                />
+                {#if uploadedThumbnail}
+                  <DropdownMenu.Root>
+                    <DropdownMenu.Trigger
+                      class="ui:focus-visible:ring-ring relative aspect-video w-full overflow-hidden rounded-md border border-dashed focus-visible:ring-2 focus-visible:outline-none"
+                    >
+                      <img
+                        src={uploadedThumbnail}
+                        alt={$t('media_manager.thumbnails.custom_preview_alt')}
+                        class="h-full w-full object-cover"
+                      />
+                    </DropdownMenu.Trigger>
+                    <DropdownMenu.Content align="start">
+                      <DropdownMenu.Item onclick={openUploadPicker}>
+                        <span class="flex items-center gap-2">
+                          <PencilIcon size={14} />
+                          {$t('media_manager.thumbnails.change')}
+                        </span>
+                      </DropdownMenu.Item>
+                      <DropdownMenu.Item onclick={removeUploadedThumbnail}>
+                        <span class="flex items-center gap-2">
+                          <Trash2Icon size={14} />
+                          {$t('media_manager.thumbnails.remove')}
+                        </span>
+                      </DropdownMenu.Item>
+                    </DropdownMenu.Content>
+                  </DropdownMenu.Root>
+                {:else}
+                  <FileDropZone.Trigger
+                    class={`block ${isUploading ? 'pointer-events-none opacity-50' : ''}`}
+                    data-testid="thumbnail-upload-card"
+                  >
+                    <div
+                      class="ui:text-muted-foreground ui:hover:bg-accent/25 flex aspect-video w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-md border border-dashed text-xs transition-colors"
+                    >
+                      <ImagePlusIcon class="size-5" />
+                      {$t('media_manager.thumbnails.upload_file')}
+                    </div>
+                  </FileDropZone.Trigger>
+                {/if}
               </FileDropZone.Root>
+
+              <button
+                type="button"
+                onclick={() => (isFrameDialogOpen = true)}
+                disabled={isUploading}
+                data-testid="thumbnail-select-from-video-card"
+                class="ui:text-muted-foreground ui:focus-visible:ring-ring ui:hover:bg-accent/25 relative flex aspect-video w-full cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-md border border-dashed text-xs transition-colors focus-visible:ring-2 focus-visible:outline-none"
+              >
+                {#if frameThumbnail}
+                  <img src={frameThumbnail} alt="" class="absolute inset-0 h-full w-full object-cover opacity-40" />
+                {/if}
+                <span class="relative flex flex-col items-center gap-2">
+                  {#if isProcessing}
+                    <LoaderCircleIcon class="size-5 animate-spin" />
+                  {:else}
+                    <ImagesIcon class="size-5" />
+                  {/if}
+                  {$t('media_manager.thumbnails.select_from_video')}
+                </span>
+              </button>
             </div>
-            {#if customUrl}
-              <div class="flex items-center gap-3 rounded-md border p-2">
-                <img
-                  src={customUrl}
-                  alt={$t('media_manager.thumbnails.custom_preview_alt')}
-                  class="h-16 w-24 rounded object-cover"
-                />
-                <p class="ui:text-muted-foreground text-xs">
-                  {$t('media_manager.thumbnails.custom_selected_hint')}
-                </p>
-              </div>
-            {/if}
           </div>
         </div>
       </div>
     {/if}
 
     <Dialog.Footer class="ui:border-border -mx-6 border-t px-6 py-4">
-      <Button variant="outline" onclick={() => (open = false)} disabled={isSaving || isRegenerating}>
+      <Button variant="outline" onclick={() => (open = false)} disabled={isSaving}>
         {$t('media_manager.edit.cancel')}
       </Button>
-      <Button onclick={save} loading={isSaving} disabled={!hasSelection || isRegenerating || isUploading}>
+      <Button onclick={save} loading={isSaving} disabled={!hasSelection || isUploading}>
         {$t('media_manager.thumbnails.save_selection')}
       </Button>
     </Dialog.Footer>
   </Dialog.Content>
 </Dialog.Root>
+
+{#if asset}
+  <ThumbnailFrameDialog
+    bind:open={isFrameDialogOpen}
+    {asset}
+    {selectedUrl}
+    {jobWatcher}
+    onSelect={handleFrameSelected}
+  />
+{/if}

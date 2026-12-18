@@ -170,7 +170,7 @@ export const v1LearningPathMembersRouter = new Hono()
   .get(
     '/:pathId/members/:memberId',
     describeRoute({
-      description: `Get a learning path member with their progress in each course of the path; ${PATH_TEAM_RULE}.`,
+      description: `Get a learning path member with their progress in each published course of the path; ${PATH_TEAM_RULE}.`,
       tags: [LEARNING_PATH_MEMBERS_TAG],
       responses: {
         200: {

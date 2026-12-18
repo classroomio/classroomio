@@ -40,6 +40,7 @@ export type OAuthScopeGroupKey =
   | 'certificates'
   | 'submissions'
   | 'cohorts'
+  | 'learning_paths'
   | 'audience'
   | 'team'
   | 'organization'

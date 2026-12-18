@@ -1,7 +1,7 @@
 import {
   createSelfLoginLinkToken,
   getAccountData,
-  listPendingCourseInvitesForAccount,
+  listPendingInvitationsForAccount,
   listPendingInvitesForAccount,
   updateUser
 } from '@api/services/account';
@@ -14,6 +14,8 @@ import { createRateLimiter } from '@api/middlewares/rate-limiter';
 import { extractClientIp } from '@api/utils/redis/key-generators';
 import { getProfileById } from '@cio/db/queries/auth';
 import { handleError } from '@api/utils/errors';
+import { invalidIdResponse } from '@api/utils/id-validation';
+import { isValidUuid } from '@cio/utils/validation';
 import { zValidator } from '@hono/zod-validator';
 
 const pendingInvitesRateLimit = createRateLimiter({
@@ -55,11 +57,11 @@ export const accountRouter = new Hono()
 
     try {
       const validatedData = c.req.valid('json');
+      const orgId = c.req.header('cio-org-id');
 
-      const updatedProfile = await updateUser(user.id, validatedData, {
-        kind: 'self',
-        orgId: c.req.header('cio-org-id')
-      });
+      if (orgId && !isValidUuid(orgId)) return invalidIdResponse(c, 'organization');
+
+      const updatedProfile = await updateUser(user.id, validatedData, { kind: 'self', orgId });
 
       return c.json(
         {
@@ -140,14 +142,50 @@ export const accountRouter = new Hono()
     }
   })
   /**
+   * GET /account/invitations
+   * Pending invitations grouped by organization: at most one live org invitation
+   * plus live course invitations and cohort access, deduped per course.
+   */
+  .get('/invitations', authMiddleware, pendingInvitesRateLimit, async (c) => {
+    const user = c.get('user')!;
+
+    try {
+      const invitations = await listPendingInvitationsForAccount(user);
+
+      c.header('Cache-Control', 'no-store');
+
+      return c.json({ success: true, data: invitations }, 200);
+    } catch (error) {
+      return handleError(c, error, 'Failed to load pending invitations');
+    }
+  })
+  /**
    * GET /account/course-invites
    * Student course invites awaiting this account, across all organizations.
+   * Kept as a thin alias of /account/invitations for one release; prefer it.
    */
   .get('/course-invites', authMiddleware, pendingInvitesRateLimit, async (c) => {
     const user = c.get('user')!;
 
     try {
-      const invites = await listPendingCourseInvitesForAccount(user);
+      const invitations = await listPendingInvitationsForAccount(user);
+
+      const invites = invitations.flatMap((group) =>
+        group.courses
+          .filter((course) => course.inviteId)
+          .map((course) => ({
+            id: course.inviteId!,
+            createdAt: course.createdAt,
+            expiresAt: course.expiresAt,
+            course: {
+              id: course.courseId,
+              title: course.title,
+              description: course.description,
+              slug: course.slug
+            },
+            organization: group.organization
+          }))
+      );
 
       c.header('Cache-Control', 'no-store');
 

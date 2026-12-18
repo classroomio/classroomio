@@ -46,7 +46,9 @@ export const ZPublicApiCreateAudienceResponse = z.object({
           'duplicate_in_file',
           'is_staff',
           'over_seat_limit',
-          'missing_email'
+          'missing_email',
+          'archived',
+          'already_invited'
         ])
         .describe('What happened to this address')
     })
@@ -78,14 +80,23 @@ export const ZPublicApiAudienceBulkStatusResponse = z.object({
     .describe('One entry per memberId or email, in request order')
 });
 
+export const ZPublicApiAssignAudienceCourseDetail = z.object({
+  profileId: z.string().uuid().nullable().optional(),
+  memberId: z.number().int().positive().nullable().optional(),
+  email: z.string().nullable().optional(),
+  status: z.enum(['enrolled', 'already_enrolled', 'invited', 'is_staff', 'archived', 'over_seat_limit', 'not_found'])
+});
+
 export const ZPublicApiAssignAudienceCoursesResponse = z.object({
   assigned: z.number(),
   alreadyEnrolled: z.number(),
+  invited: z.number(),
   emailsSent: z.number(),
   skippedPathOnlyCourses: z
     .array(z.string().uuid())
     .describe('Requested courses that learners can join only through a learning path, so were not assigned'),
-  skippedPathOnlyCourseNames: z.array(z.string()).describe('Titles of skippedPathOnlyCourses, in the same order')
+  skippedPathOnlyCourseNames: z.array(z.string()).describe('Titles of skippedPathOnlyCourses, in the same order'),
+  details: z.array(ZPublicApiAssignAudienceCourseDetail)
 });
 
 export const ZPublicApiRemoveAudienceMemberResponse = z.object({

@@ -20,7 +20,9 @@ const mocks = vi.hoisted(() => ({
   ensureComplianceEnrollmentRecordsForProfiles: vi.fn(),
   invalidateOrgStats: vi.fn().mockResolvedValue(undefined),
   trackServerEvent: vi.fn(),
-  orgHasCertificatesEnabled: vi.fn().mockResolvedValue(true)
+  orgHasCertificatesEnabled: vi.fn().mockResolvedValue(true),
+  bindProfileInOrg: vi.fn(),
+  runBindingSideEffects: vi.fn().mockResolvedValue(undefined)
 }));
 
 const transactionClient = { id: 'test-transaction-client' };
@@ -57,7 +59,7 @@ vi.mock('@cio/db/queries/learning-path', () => ({
   initializeMemberCourseProgress: mocks.initializeMemberCourseProgress,
   ensureLearningPathCourseGrants: mocks.ensureLearningPathCourseGrants,
   grantCourseAccess: mocks.grantCourseAccess,
-  getCourseIdsInPath: vi.fn().mockResolvedValue([]),
+  getLinkedCourseIdsInPath: vi.fn().mockResolvedValue([]),
   lockLearningPathStatusForAccept: vi.fn().mockResolvedValue({ id: 'lp-1', status: 'ACTIVE' }),
   getLearningPathOrgId: vi.fn().mockResolvedValue('org-1')
 }));
@@ -70,6 +72,10 @@ vi.mock('@cio/db/queries/group', () => ({
 
 vi.mock('@cio/db/queries/course/course', () => ({
   getCourseGroupIds: mocks.getCourseGroupIds
+}));
+
+vi.mock('@api/services/learning-path/progress-sync-jobs', () => ({
+  scheduleLearningPathProgressSync: vi.fn()
 }));
 
 vi.mock('@api/services/course/compliance', () => ({
@@ -93,6 +99,11 @@ vi.mock('@cio/tracking', () => ({
   }
 }));
 
+vi.mock('@api/services/organization/invite-binding', () => ({
+  bindProfileInOrg: mocks.bindProfileInOrg,
+  runBindingSideEffects: mocks.runBindingSideEffects
+}));
+
 vi.mock('@api/utils/plan-features', () => ({
   orgHasCertificatesEnabled: mocks.orgHasCertificatesEnabled
 }));
@@ -104,6 +115,7 @@ import { addPathMembersService } from '../member-management';
 import { INVITE_LINK_HANDLERS } from '@api/services/invite-link/handlers';
 
 const PATH_UUID = '550e8400-e29b-41d4-a716-446655440000';
+const LEARNER = { id: 'p-1', email: 'Learner@Example.com', emailVerified: true };
 
 describe('welcome-email services', () => {
   beforeEach(() => {
@@ -182,7 +194,7 @@ describe('welcome-email services', () => {
       mocks.listLearningPathCourses.mockResolvedValue([]);
       mocks.getProfileById.mockResolvedValue({ id: 'p-1', email: 'learner@example.com' });
 
-      await enrollInLearningPath(PATH_UUID, 'p-1');
+      await enrollInLearningPath(PATH_UUID, LEARNER);
 
       expect(mocks.enqueueTransactionalEmail).toHaveBeenCalledWith(
         'studentLearningPathWelcome',
@@ -206,10 +218,73 @@ describe('welcome-email services', () => {
       mocks.listLearningPathCourses.mockResolvedValue([]);
       mocks.getProfileById.mockResolvedValue({ id: 'p-1', email: 'learner@example.com' });
 
-      await enrollInLearningPath(PATH_UUID, 'p-1');
+      await enrollInLearningPath(PATH_UUID, LEARNER);
 
       expect(mocks.enqueueTransactionalEmail).not.toHaveBeenCalled();
       expect(mocks.ensureComplianceEnrollmentRecordsForProfiles).not.toHaveBeenCalled();
+    });
+
+    it('binds a first-time learner to their email in the organization before enrolling', async () => {
+      const bindResult = { member: { id: 7 }, createdMember: false, linkedPendingMember: true };
+      mocks.getLearningPathById.mockResolvedValue(mockPath);
+      mocks.getOrganizationById.mockResolvedValue(mockOrg);
+      mocks.getMemberByPathAndProfile.mockResolvedValue(null);
+      mocks.bindProfileInOrg.mockResolvedValue(bindResult);
+      mocks.enrollMember.mockResolvedValue({ id: 'm-1', roleId: ROLE.STUDENT });
+      mocks.listLearningPathCourses.mockResolvedValue([]);
+      mocks.getProfileById.mockResolvedValue({ id: 'p-1', email: 'learner@example.com' });
+
+      await enrollInLearningPath(PATH_UUID, LEARNER, { ipAddress: '203.0.113.7', userAgent: 'test-agent' });
+
+      expect(mocks.bindProfileInOrg).toHaveBeenCalledWith(transactionClient, {
+        orgId: 'org-1',
+        profileId: 'p-1',
+        email: 'learner@example.com',
+        trigger: 'self-enroll',
+        identityProven: true,
+        roleForNewMember: ROLE.STUDENT
+      });
+      expect(mocks.bindProfileInOrg.mock.invocationCallOrder[0]).toBeLessThan(
+        mocks.enrollMember.mock.invocationCallOrder[0]
+      );
+      expect(mocks.runBindingSideEffects).toHaveBeenCalledWith(bindResult, {
+        orgId: 'org-1',
+        profileId: 'p-1',
+        email: 'learner@example.com',
+        trigger: 'self-enroll',
+        context: { ipAddress: '203.0.113.7', userAgent: 'test-agent' }
+      });
+    });
+
+    it('treats an unverified email as unproven identity', async () => {
+      mocks.getLearningPathById.mockResolvedValue(mockPath);
+      mocks.getOrganizationById.mockResolvedValue(mockOrg);
+      mocks.getMemberByPathAndProfile.mockResolvedValue(null);
+      mocks.bindProfileInOrg.mockResolvedValue({ member: { id: 7 }, createdMember: true });
+      mocks.enrollMember.mockResolvedValue({ id: 'm-1', roleId: ROLE.STUDENT });
+      mocks.listLearningPathCourses.mockResolvedValue([]);
+      mocks.getProfileById.mockResolvedValue({ id: 'p-1', email: 'learner@example.com' });
+
+      await enrollInLearningPath(PATH_UUID, { ...LEARNER, emailVerified: false });
+
+      expect(mocks.bindProfileInOrg).toHaveBeenCalledWith(
+        transactionClient,
+        expect.objectContaining({ identityProven: false })
+      );
+    });
+
+    it('does not bind again for a learner already in the path', async () => {
+      mocks.getLearningPathById.mockResolvedValue(mockPath);
+      mocks.getOrganizationById.mockResolvedValue(mockOrg);
+      mocks.getMemberByPathAndProfile.mockResolvedValue({ id: 'existing-m-1', roleId: ROLE.STUDENT });
+      mocks.enrollMember.mockResolvedValue({ id: 'existing-m-1', roleId: ROLE.STUDENT });
+      mocks.listLearningPathCourses.mockResolvedValue([]);
+      mocks.getProfileById.mockResolvedValue({ id: 'p-1', email: 'learner@example.com' });
+
+      await enrollInLearningPath(PATH_UUID, LEARNER);
+
+      expect(mocks.bindProfileInOrg).not.toHaveBeenCalled();
+      expect(mocks.runBindingSideEffects).not.toHaveBeenCalled();
     });
 
     it('rejects self-enrollment into a paid path', async () => {
@@ -218,7 +293,7 @@ describe('welcome-email services', () => {
       // Paid paths enroll through team invitation only, mirroring paid
       // courses. There is no payment-reference channel: self-enrollment
       // into a paid path is always rejected.
-      await expect(enrollInLearningPath(PATH_UUID, 'p-1')).rejects.toMatchObject({
+      await expect(enrollInLearningPath(PATH_UUID, LEARNER)).rejects.toMatchObject({
         code: ErrorCodes.VALIDATION_ERROR,
         statusCode: 400
       });
@@ -229,7 +304,7 @@ describe('welcome-email services', () => {
     it('rejects self-enrollment into a private path', async () => {
       mocks.getLearningPathById.mockResolvedValue({ ...mockPath, isPrivate: true });
 
-      await expect(enrollInLearningPath(PATH_UUID, 'p-1')).rejects.toMatchObject({
+      await expect(enrollInLearningPath(PATH_UUID, LEARNER)).rejects.toMatchObject({
         code: ErrorCodes.FORBIDDEN,
         statusCode: 403
       });
@@ -250,7 +325,7 @@ describe('welcome-email services', () => {
       mocks.listLearningPathCourses.mockResolvedValue([]);
       mocks.getProfileById.mockResolvedValue({ id: 'p-1', email: 'learner@example.com' });
 
-      await enrollInLearningPath(PATH_UUID, 'p-1');
+      await enrollInLearningPath(PATH_UUID, LEARNER);
 
       expect(mocks.enrollMember).toHaveBeenCalled();
     });
@@ -260,7 +335,7 @@ describe('welcome-email services', () => {
       mocks.getOrganizationById.mockResolvedValue(mockOrg);
       mocks.pathHasPrivateCourse.mockResolvedValue(true);
 
-      await expect(enrollInLearningPath(PATH_UUID, 'p-1')).rejects.toMatchObject({
+      await expect(enrollInLearningPath(PATH_UUID, LEARNER)).rejects.toMatchObject({
         code: ErrorCodes.FORBIDDEN,
         statusCode: 403
       });
@@ -275,7 +350,7 @@ describe('welcome-email services', () => {
         landingPage: { paymentEnabled: true }
       });
 
-      await expect(enrollInLearningPath(PATH_UUID, 'p-1')).rejects.toMatchObject({
+      await expect(enrollInLearningPath(PATH_UUID, LEARNER)).rejects.toMatchObject({
         code: ErrorCodes.VALIDATION_ERROR,
         statusCode: 400
       });
@@ -485,7 +560,7 @@ describe('welcome-email services', () => {
       mocks.listLearningPathCourses.mockResolvedValue([]);
       mocks.getProfileById.mockResolvedValue({ id: 'p-1', email: 'learner@example.com' });
 
-      await enrollInLearningPath(PATH_UUID, 'p-1');
+      await enrollInLearningPath(PATH_UUID, LEARNER);
 
       expect(mocks.trackServerEvent).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -504,7 +579,7 @@ describe('welcome-email services', () => {
       mocks.listLearningPathCourses.mockResolvedValue([]);
       mocks.getProfileById.mockResolvedValue({ id: 'p-1', email: 'learner@example.com' });
 
-      await enrollInLearningPath(PATH_UUID, 'p-1');
+      await enrollInLearningPath(PATH_UUID, LEARNER);
 
       expect(mocks.trackServerEvent).not.toHaveBeenCalled();
     });

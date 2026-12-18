@@ -71,7 +71,6 @@ export default defineConfig({
       { label: 'Developers', path: 'https://classroomio.com/docs/developers', icon: 'terminal' },
       { label: 'API', path: 'https://classroomio.com/docs/api', icon: 'code' }
     ],
-    // New groups must nest inside a section below — register-sidebar-pages.mjs only recurses into those.
     sidebar: [
       '/',
       {
@@ -520,7 +519,7 @@ export default defineConfig({
             items: [
               {
                 label: 'Understand cohorts and goals',
-                root: '/reference/cohorts'
+                root: '/manage-learners/understand-cohorts'
               },
               {
                 label: 'Create a cohort',
@@ -1330,7 +1329,7 @@ export default defineConfig({
               },
               {
                 label: 'Cohort',
-                root: '/troubleshooting-and-reference/cohort'
+                root: '/manage-learners/understand-cohorts'
               },
               {
                 label: 'Community',

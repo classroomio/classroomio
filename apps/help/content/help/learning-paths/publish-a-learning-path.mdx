@@ -1,12 +1,12 @@
 ---
 title: Publish a learning path
 description: Make a learning path available to students, see which of its courses go live with it, and handle courses that stay unpublished.
-last_reviewed: '2026-12-10'
+last_reviewed: '2026-12-11'
 ---
 
 Turn on **Publish Path** in the learning path's **Settings** and select **Save changes**. The path becomes available to students, and ClassroomIO also publishes the unpublished courses in it that you teach or administer.
 
-![Learning path Settings with the Publish Path switch highlighted](./images/publish-a-learning-path/overview.webp)
+![Learning path Settings with the Publish Path switch and its description](./images/publish-a-learning-path/overview.webp)
 
 ## Before you publish
 
@@ -48,21 +48,34 @@ Unpublishing the path later does not unpublish its courses.
 
 ## Handle courses that stay unpublished
 
-Students are enrolled in every course in the path, but they can't take a course until it is published. When a published path has unpublished courses, its **Courses** page shows **Some courses are not published**.
+Students are enrolled in every course in the path, but an unpublished course stays hidden from them until it is published. Their path page leaves it out, it doesn't keep later courses locked, and they can finish the path without it as long as the path has at least one published course. A path with no published courses can't be completed. When a published path has unpublished courses, its **Courses** page shows **Some courses are not published**.
 
 1. Fix whatever blocks the course, such as setting the compliance deadline or the course's payment link.
 2. On the path's **Courses** page, select **Publish all courses**, or open a course's **⋮** menu and select **Publish course**.
 
 If a course still won't publish, the error shown is the course's own publishing error. See [Publish a course and allow self-enrollment](/build-courses/publish-a-course-and-allow-self-enrollment).
 
+Once a course is published, it appears in the path for every student and counts toward the progress of students who haven't finished the path yet. Students who already finished the path stay finished.
+
 ## What students see after you publish
 
 - A published path that isn't private appears in **Explore** in the LMS, on your academy's `/learning-paths` catalog and on its own public page.
 - Whether visitors can join on their own depends on the path's price and enrollment settings.
+- Students in the path who haven't finished it see it in **My Learning** and can open it and its courses; students who already finished it find it under **Certificates**. Work they did in its courses before you published it counts, and anyone who has finished every course completes the path and gets its completion email, and its certificate if the path offers one.
 
 ## Unpublish a path
 
-Set the **Publish Path** switch to **Unpublished** and select **Save changes**. The path leaves **Explore**, the catalog and its public page, and students can no longer enroll themselves. Students who already joined keep their course access, and people you add from **People** or who use the path's invite link can still join.
+Set the **Publish Path** switch to **Unpublished** and select **Save changes**. The path leaves **Explore**, the catalog and its public page, and students can no longer enroll themselves.
+
+Like an unpublished course, the path is also hidden from the students in it until you publish it again:
+
+- It leaves their **Home** and **My Learning**, and its page shows **Path not found**.
+- Courses they reach only through this path don't open. A course they also joined on their own, or that another published path they are in has unlocked, still opens and appears as usual.
+- The path doesn't keep courses locked or track progress, so nobody completes it, earns its certificate or gets its completion email while it is unpublished.
+
+Administrators and the path's tutors still see and manage it. You can still add students from **People**, invite them by email and share the invite link, and the welcome email still goes out. A student who joins with the invite link lands on their **Dashboard** instead of the path. Students who already finished the path stay finished, and the certificates they earned stay listed under **Certificates**.
+
+When you publish the path again, ClassroomIO recalculates it for every student: work they did in its courses in the meantime counts, and anyone who has finished every course completes the path then.
 
 ## Related guides
 

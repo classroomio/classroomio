@@ -56,6 +56,7 @@ import { handleError } from '@api/utils/errors';
 import { getEventSource } from '@api/utils/event-source';
 import { lessonBlockRouter } from '@api/routes/course/lesson-block';
 import { lessonLanguageRouter } from '@api/routes/course/lesson-language';
+import { invalidIdParamHook } from '@api/utils/id-validation';
 import { zValidator } from '@hono/zod-validator';
 
 export const lessonRouter = new Hono()
@@ -81,7 +82,7 @@ export const lessonRouter = new Hono()
     authMiddleware,
     courseMemberMiddleware,
     lessonInCourseMiddleware,
-    zValidator('param', ZLessonGetParam),
+    zValidator('param', ZLessonGetParam, invalidIdParamHook),
     async (c) => {
       try {
         const user = c.get('user')!;
@@ -112,7 +113,7 @@ export const lessonRouter = new Hono()
     authMiddleware,
     courseMemberMiddleware,
     lessonInCourseMiddleware,
-    zValidator('param', ZLessonGetParam),
+    zValidator('param', ZLessonGetParam, invalidIdParamHook),
     async (c) => {
       try {
         const { lessonId } = c.req.valid('param');
@@ -148,7 +149,7 @@ export const lessonRouter = new Hono()
     authMiddleware,
     courseTeamMemberMiddleware,
     lessonInCourseMiddleware,
-    zValidator('param', ZLessonGetParam),
+    zValidator('param', ZLessonGetParam, invalidIdParamHook),
     zValidator('json', ZLessonUpdate),
     async (c) => {
       try {
@@ -172,7 +173,7 @@ export const lessonRouter = new Hono()
     authMiddleware,
     courseTeamMemberMiddleware,
     lessonInCourseMiddleware,
-    zValidator('param', ZLessonGetParam),
+    zValidator('param', ZLessonGetParam, invalidIdParamHook),
     async (c) => {
       try {
         const courseId = c.req.param('courseId')!;
@@ -190,7 +191,7 @@ export const lessonRouter = new Hono()
     authMiddleware,
     courseTeamMemberMiddleware,
     lessonInCourseMiddleware,
-    zValidator('param', ZLessonGetParam),
+    zValidator('param', ZLessonGetParam, invalidIdParamHook),
     async (c) => {
       try {
         const { lessonId } = c.req.valid('param');
@@ -208,12 +209,16 @@ export const lessonRouter = new Hono()
     authMiddleware,
     courseMemberMiddleware,
     lessonInCourseMiddleware,
-    zValidator('param', ZLessonGetParam),
+    zValidator('param', ZLessonGetParam, invalidIdParamHook),
     zValidator('query', ZLessonCommentsQuery),
     async (c) => {
       try {
+        const user = c.get('user')!;
+        const courseId = c.req.param('courseId')!;
         const { lessonId } = c.req.valid('param');
         const { cursor, limit = 10 } = c.req.valid('query');
+
+        await assertEnrolledStudentCourseAccess({ courseId, profileId: user.id });
 
         const result = await getLessonCommentsPaginated(lessonId, { cursor, limit });
 
@@ -228,7 +233,7 @@ export const lessonRouter = new Hono()
     authMiddleware,
     courseMemberMiddleware,
     lessonInCourseMiddleware,
-    zValidator('param', ZLessonGetParam),
+    zValidator('param', ZLessonGetParam, invalidIdParamHook),
     zValidator('json', ZLessonCommentCreate),
     async (c) => {
       try {
@@ -236,6 +241,8 @@ export const lessonRouter = new Hono()
         const courseId = c.req.param('courseId')!;
         const { lessonId } = c.req.valid('param');
         const { comment } = c.req.valid('json');
+
+        await assertEnrolledStudentCourseAccess({ courseId, profileId: user.id });
 
         const groupMemberId = await ensureCourseGroupMemberId(courseId, user.id);
         if (!groupMemberId) {
@@ -255,12 +262,17 @@ export const lessonRouter = new Hono()
     authMiddleware,
     courseMemberMiddleware,
     lessonCommentAuthorOrTeamMiddleware('edit'),
-    zValidator('param', ZLessonCommentGetParam),
+    zValidator('param', ZLessonCommentGetParam, invalidIdParamHook),
     zValidator('json', ZLessonCommentUpdate),
     async (c) => {
       try {
+        const user = c.get('user')!;
+        const courseId = c.req.param('courseId')!;
         const { commentId } = c.req.valid('param');
         const { comment } = c.req.valid('json');
+
+        await assertEnrolledStudentCourseAccess({ courseId, profileId: user.id });
+
         const updated = await updateLessonCommentService(Number(commentId), comment);
 
         return c.json({ success: true, data: updated }, 200);
@@ -274,10 +286,15 @@ export const lessonRouter = new Hono()
     authMiddleware,
     courseMemberMiddleware,
     lessonCommentAuthorOrTeamMiddleware('delete'),
-    zValidator('param', ZLessonCommentGetParam),
+    zValidator('param', ZLessonCommentGetParam, invalidIdParamHook),
     async (c) => {
       try {
+        const user = c.get('user')!;
+        const courseId = c.req.param('courseId')!;
         const { commentId } = c.req.valid('param');
+
+        await assertEnrolledStudentCourseAccess({ courseId, profileId: user.id });
+
         const comment = await deleteLessonCommentService(Number(commentId));
 
         return c.json({ success: true, data: comment }, 200);
@@ -292,7 +309,7 @@ export const lessonRouter = new Hono()
     authMiddleware,
     courseMemberMiddleware,
     lessonInCourseMiddleware,
-    zValidator('param', ZLessonGetParam),
+    zValidator('param', ZLessonGetParam, invalidIdParamHook),
     async (c) => {
       try {
         const user = c.get('user')!;
@@ -311,7 +328,7 @@ export const lessonRouter = new Hono()
     authMiddleware,
     courseMemberMiddleware,
     lessonInCourseMiddleware,
-    zValidator('param', ZLessonGetParam),
+    zValidator('param', ZLessonGetParam, invalidIdParamHook),
     zValidator('json', ZLessonCompletionUpdate),
     async (c) => {
       try {
@@ -357,7 +374,7 @@ export const lessonRouter = new Hono()
     authMiddleware,
     courseMemberMiddleware,
     lessonInCourseMiddleware,
-    zValidator('param', ZLessonGetParam),
+    zValidator('param', ZLessonGetParam, invalidIdParamHook),
     async (c) => {
       try {
         const user = c.get('user')!;
@@ -384,7 +401,7 @@ export const lessonRouter = new Hono()
     authMiddleware,
     courseMemberMiddleware,
     lessonInCourseMiddleware,
-    zValidator('param', ZLessonGetParam),
+    zValidator('param', ZLessonGetParam, invalidIdParamHook),
     zValidator('json', ZUpdateLessonWatchProgress),
     async (c) => {
       try {
@@ -436,7 +453,7 @@ export const lessonRouter = new Hono()
     authMiddleware,
     courseTeamMemberMiddleware,
     lessonInCourseMiddleware,
-    zValidator('param', ZLessonHistoryParam),
+    zValidator('param', ZLessonHistoryParam, invalidIdParamHook),
     zValidator('query', ZLessonHistoryQuery),
     async (c) => {
       try {
@@ -466,7 +483,7 @@ export const lessonRouter = new Hono()
     authMiddleware,
     courseTeamMemberMiddleware,
     lessonInCourseMiddleware,
-    zValidator('param', ZLessonHistoryParam),
+    zValidator('param', ZLessonHistoryParam, invalidIdParamHook),
     zValidator('json', ZBlockVersionRestore),
     async (c) => {
       try {
@@ -491,7 +508,7 @@ export const lessonRouter = new Hono()
     authMiddleware,
     courseTeamMemberMiddleware,
     lessonInCourseMiddleware,
-    zValidator('param', ZLessonHistoryParam),
+    zValidator('param', ZLessonHistoryParam, invalidIdParamHook),
     zValidator('json', ZLessonHistoryEntryRestore),
     async (c) => {
       try {
@@ -516,7 +533,7 @@ export const lessonRouter = new Hono()
     authMiddleware,
     courseTeamMemberMiddleware,
     lessonInCourseMiddleware,
-    zValidator('param', ZLessonHistoryParam),
+    zValidator('param', ZLessonHistoryParam, invalidIdParamHook),
     zValidator('json', ZLessonChangeSetUndo),
     async (c) => {
       try {

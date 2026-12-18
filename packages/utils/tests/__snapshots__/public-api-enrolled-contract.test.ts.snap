@@ -1,0 +1,66 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`public API enrolled request contract > ZPublicApiEnrolledQuery keeps its published shape 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "kind": {
+      "default": "all",
+      "description": "Default: all.",
+      "enum": [
+        "all",
+        "course",
+        "learning_path",
+      ],
+      "type": "string",
+    },
+    "limit": {
+      "default": 20,
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer",
+    },
+    "order": {
+      "description": "Default: desc for recent, progress and enrolled; asc for name.",
+      "enum": [
+        "asc",
+        "desc",
+      ],
+      "type": "string",
+    },
+    "page": {
+      "default": 1,
+      "maximum": 9007199254740991,
+      "minimum": 1,
+      "type": "integer",
+    },
+    "search": {
+      "description": "Matches course titles, path names and the titles of courses in a path.",
+      "maxLength": 200,
+      "type": "string",
+    },
+    "sort": {
+      "default": "recent",
+      "description": "recent = latest progress, with untouched items last; name = title; progress = percent complete; enrolled = when the key creator joined. Default: recent.",
+      "enum": [
+        "recent",
+        "name",
+        "progress",
+        "enrolled",
+      ],
+      "type": "string",
+    },
+    "status": {
+      "default": "all",
+      "description": "Completed courses and paths are never listed (the learner finds them on the Certificates page in the app), so \`completed\` is not accepted. Default: all.",
+      "enum": [
+        "all",
+        "not_started",
+        "in_progress",
+      ],
+      "type": "string",
+    },
+  },
+  "type": "object",
+}
+`;

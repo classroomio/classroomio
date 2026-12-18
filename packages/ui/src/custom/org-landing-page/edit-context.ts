@@ -7,7 +7,7 @@ import type { Component } from 'svelte';
  * course landing page sections — the same `EditableLandingSection` wrapper
  * is used in both contexts.
  *
- * Org sections: hero, navigation, callout, embed, links, footer, courses.
+ * Org sections: hero, navigation, callout, embed, links, footer, courses, learningPaths.
  * Course sections: header (course hero), requirement, description, goals,
  * certificate, curriculum, skills (path) / chips (skills/tools, course),
  * instructor (course) / instructors (path), reviews, pricing.
@@ -20,6 +20,7 @@ export type LandingSectionKey =
   | 'links'
   | 'footer'
   | 'courses'
+  | 'learningPaths'
   | 'header'
   | 'requirement'
   | 'description'

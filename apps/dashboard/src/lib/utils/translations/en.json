@@ -514,7 +514,11 @@
       "label": "Time range",
       "locked": "Upgrade to unlock this range"
     },
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "rate_limited": {
+      "title": "Too many requests",
+      "description": "Please wait {seconds} seconds, then try again."
+    }
   },
   "certificate": {
     "tab_design": "Design",
@@ -561,7 +565,8 @@
       "signature_upload_hint": "Upload a signature image (optional)",
       "signature_dont_crop": "Don't Crop",
       "id_format": "Certificate ID format",
-      "id_format_hint": "Use '{'seq'}' for the last four digits, '{'year'}' for the issue year, '{'month'}' for the month.",
+      "id_format_hint": "Use '{'seq'}' for the last {count} characters of the certificate code, '{'year'}' for the issue year, '{'month'}' for the month.",
+      "id_format_hint_full": "Use '{'seq'}' for the {count} characters of the certificate code, '{'year'}' for the issue year, '{'month'}' for the month.",
       "accent_hint": "Accent color appears on the recipient rule, stamps, and the template's headline highlight.",
       "templates_hint": "Templates render with the same renderer used for the downloaded PDF and PNG.",
       "download_pdf": "Download PDF",
@@ -791,7 +796,7 @@
         "updates_billing": "Updates & billing"
       },
       "descriptions": {
-        "studentCourseInvite": "Sent when you invite someone to a course.",
+        "studentCourseInvite": "No longer sent; email invitations use the Organization invitation.",
         "studentOrgInvite": "Sent when you invite someone to your organization.",
         "studentCourseWelcome": "Sent when a student receives access to a course.",
         "studentCohortWelcome": "Sent when a student receives access to a cohort.",
@@ -1245,7 +1250,9 @@
           "footer": "Footer",
           "footer_desc": "Brand line, socials, multi-column links, and bottom legal row.",
           "courses": "Courses",
-          "courses_desc": "Drag to set the order of published courses on the landing page."
+          "courses_desc": "Drag to set the order of published courses on the landing page.",
+          "learning_paths": "Learning paths",
+          "learning_paths_desc": "Choose up to four published learning paths to show first on the landing page, and drag to set their order. The rest follow, newest first."
         },
         "hero": {
           "eyebrow": "Eyebrow",
@@ -1405,6 +1412,17 @@
           "search_placeholder": "Search courses...",
           "featured_toggle": "Show featured course",
           "featured_toggle_desc": "Highlights your first course in a large block. Turn this off to list it with your other courses instead."
+        },
+        "learning_paths": {
+          "drag_hint": "Drag to reorder the learning paths shown on your landing page.",
+          "empty": "No learning paths selected. Your newest published learning paths are shown.",
+          "load_failed": "Failed to load learning paths.",
+          "add_button": "Add",
+          "popover_title": "Select learning paths",
+          "popover_empty": "No published learning paths available.",
+          "search_no_results": "No learning paths match your search.",
+          "search_placeholder": "Search learning paths...",
+          "remove": "Remove {name}"
         }
       },
       "title": "Title",
@@ -1647,6 +1665,7 @@
         "all": "All types",
         "video": "Video",
         "document": "Document",
+        "html": "HTML",
         "image": "Image",
         "audio": "Audio",
         "other": "Other",
@@ -1661,6 +1680,7 @@
     "kind": {
       "video": "Video",
       "document": "Document",
+      "html": "HTML",
       "image": "Image",
       "audio": "Audio",
       "other": "Other",
@@ -1733,17 +1753,24 @@
     },
     "thumbnails": {
       "manage_title": "Manage thumbnails",
-      "manage_description": "Preview the video, pick one of the auto-generated frames, or upload your own.",
+      "manage_description": "Preview the video, then upload your own thumbnail or pick a frame from the video.",
       "preview_unavailable": "Preview unavailable",
-      "generated": "Generated thumbnails",
+      "thumbnail_heading": "Thumbnail",
+      "upload_file": "Upload file",
+      "select_from_video": "Select from video",
+      "change": "Change",
+      "remove": "Remove",
+      "frame_title": "Select a frame from your video",
+      "frame_done": "Done",
       "slot_start": "Start",
       "slot_middle": "Middle",
       "slot_end": "End",
       "none_generated_warning": "No thumbnails generated yet. Try regenerating or upload a custom image.",
-      "upload_custom": "Upload custom thumbnail",
-      "custom_selected_hint": "Custom upload will be saved when you save your selection.",
+      "none_generated_upload_only": "Thumbnails are only generated for uploaded videos. Upload a custom image instead.",
       "custom_preview_alt": "Custom thumbnail preview",
       "regenerate": "Regenerate",
+      "generating_title": "Generating thumbnails",
+      "job_failed": "Thumbnail generation failed. Try regenerating.",
       "save_selection": "Save thumbnail"
     },
     "usage": {
@@ -1940,7 +1967,9 @@
       "social_proof": "{students} already enrolled · {rating} ★ from {reviews} reviews",
       "enroll_with_cost": "Enroll · {cost}",
       "series_heading_count": "{count} courses in this path",
-      "series_course": "Course {index}",
+      "series_course_of": "Course {index} of {total}",
+      "series_start_here": "Start here",
+      "series_unlocks_after": "Unlocks after Course {index}",
       "series_lessons": "{count} lessons",
       "series_outcomes_heading": "What you'll learn",
       "show_outline": "Show lesson outline",
@@ -2464,6 +2493,11 @@
           "newsfeed": "Newsfeed",
           "grading": "Grading"
         },
+        "catalog": {
+          "title": "Pricing display",
+          "hide_free_price": "Hide the price on free courses",
+          "hide_free_price_description": "Free courses and learning paths show no price on your catalog and on their pages. The enrol button stays."
+        },
         "apps": {
           "title": "Apps",
           "live_comment": "Live comments"
@@ -2793,7 +2827,17 @@
       "compliance": {
         "title": "Compliance",
         "due_date": "Due",
-        "valid_until": "Valid until"
+        "valid_until": "Valid until",
+        "line": {
+          "due": "Due {date}",
+          "valid_until": "Valid until {date}",
+          "days_left": "{count, plural, one {# day left} other {# days left}}",
+          "was_due": "Was due {date}",
+          "grace_ends": "grace ends {date}",
+          "overdue_since": "Overdue since {date}",
+          "waived": "Waived",
+          "waived_was_due": "Waived · was due {date}"
+        }
       },
       "content_count": {
         "lessons": "{count} lessons",
@@ -3467,17 +3511,34 @@
             "image": {
               "upload": "Upload image",
               "upload_error": "Failed to upload image. Please try again.",
+              "library_tab": "Library",
+              "library_empty": "No images in your library yet.",
+              "library_search": "Search images",
               "change": "Change image",
               "settings": "Image settings",
               "alt": "Alt text",
               "alt_placeholder": "Describe the image for learners using assistive technology",
               "fit": "Fit",
               "fit_cover": "Fill",
-              "fit_contain": "Fit"
+              "fit_contain": "Fit",
+              "fit_natural": "Original size",
+              "enlarge": "Click to enlarge",
+              "lightbox": {
+                "close": "Close",
+                "zoom_in": "Zoom in",
+                "zoom_out": "Zoom out",
+                "previous": "Previous image",
+                "next": "Next image"
+              }
             },
             "html": {
               "dialog_title": "Add HTML",
               "add_tab": "Add",
+              "library_tab": "Library",
+              "library_empty": "No HTML pages in your library yet.",
+              "library_search": "Search HTML pages",
+              "rename": "Rename HTML page",
+              "rename_error": "Could not rename the HTML page.",
               "code_tab": "Paste code",
               "upload": "Upload HTML file",
               "upload_hint": "Or drag and drop here",
@@ -3509,6 +3570,8 @@
               "more": "More actions",
               "change": "Replace HTML",
               "download": "Download HTML",
+              "immediate_interaction": "Enable immediate interaction",
+              "immediate_interaction_hint": "Students can click, type and scroll inside the page right away, without selecting Interact first. Scrolling over the page scrolls the page instead of the lesson.",
               "resize_width": "Drag to resize the width",
               "resize_height": "Drag to resize the height",
               "edit_with_ai": "Edit with AI",
@@ -3672,6 +3735,7 @@
               "next": "Next",
               "start_over": "Start over",
               "progress": "Process progress",
+              "step_count": "Step {current} of {total}",
               "new_step_heading": "New step",
               "new_step_body": "Describe this step.",
               "example": {
@@ -4421,6 +4485,9 @@
           "teacher_summary": "{required} required · {optional} optional"
         },
         "content_progression_locked_description_activity": "This package unlocks after you finish the previous required item in the course.",
+        "content_path_locked_title": "Complete the previous course first",
+        "content_path_locked_description": "This course unlocks once you finish the courses before it in “{path}”.",
+        "content_path_locked_description_named": "Finish “{title}” in “{path}” first. This course unlocks once you finish every course before it.",
         "add_content_created_activity": "SCORM package has been created successfully!",
         "add_content_create_another_activity": "Create another package",
         "view": "View",
@@ -4999,7 +5066,16 @@
           "snackbar_failed_load_audit": "Failed to load invite audit",
           "snackbar_metadata_copied": "Invite metadata copied",
           "snackbar_email_invites_success": "Created {count} invite(s). Sent {sent}, failed {failed}. Skipped {duplicates} duplicate(s).",
-          "select_at_least_one_student": "Select at least one existing student"
+          "select_at_least_one_student": "Select at least one existing student",
+          "revoke_course_access": "Revoke access to this course",
+          "outcomes": {
+            "title": "Results",
+            "enrolled": "Added to course",
+            "already_enrolled": "Already in this course",
+            "invited": "Invited",
+            "archived": "Archived member",
+            "not_found": "No matching member"
+          }
         },
         "delete_confirmation": {
           "title": "Delete",
@@ -5075,7 +5151,11 @@
           "earned": "Earned",
           "not_earned": "Not earned",
           "no_login_since": "No login since",
-          "joined_within": "Joined within"
+          "joined_within": "Joined within",
+          "status": "Status",
+          "all_statuses": "All",
+          "joined": "Joined",
+          "invited": "Invited"
         },
         "window": {
           "7d": "7 days",
@@ -5171,8 +5251,6 @@
         "unlocked_certificate": "Congrats! 🎉 your certificate is ready",
         "unlocked_certificate_subtitle": "You have completed this course, and your dedication is evident. Download certificate and share with your network as a prove of your newly acquired skill",
         "locked_certificate": "Certificates not available",
-        "instructor_unlock": "Your instructor needs to unlock your certificate.",
-        "contact_instructor": "If you need your certificate, please contact your instructor.",
         "download_certificate": "Download Certificate",
         "download_image": "Download as image",
         "complete_to_download_title": "Course not complete 😔",
@@ -5218,7 +5296,7 @@
           "signature_upload_in_progress": "Wait for the signature upload to finish before saving.",
           "save_failed": "Could not save the certificate design. Check the form and try again.",
           "id_format": "Certificate ID format",
-          "id_format_hint": "Use '{'seq'}' for the last four digits, '{'year'}' for the issue year, '{'month'}' for the month.",
+          "id_format_hint": "Use '{'seq'}' for the last {count} characters of the certificate code, '{'year'}' for the issue year, '{'month'}' for the month.",
           "accent_hint": "Accent color appears on the recipient rule, stamps, and the template's headline highlight.",
           "templates_hint": "Templates render with the same renderer used for the downloaded PDF and PNG.",
           "download_pdf": "Download PDF",
@@ -5244,7 +5322,28 @@
         },
         "revoked_title": "Certificate revoked",
         "revoked_message": "{org} revoked this certificate. It can no longer be downloaded, and its public page shows it as revoked.",
-        "expired_message": "This certificate has expired. You can still download it. Complete the renewal to get a new certificate with a new code."
+        "expired_message": "This certificate has expired. You can still download it. Complete the renewal to get a new certificate with a new code.",
+        "request_description": "The certificate for this course isn't available yet. Request it and we'll let your instructor know.",
+        "request_button": "Request certificate",
+        "requested_button": "Requested",
+        "requested_description": "You requested this certificate. Your instructor has been notified.",
+        "request_success": "Certificate requested. Your instructor has been notified.",
+        "request_error": "Couldn't request the certificate. Please try again.",
+        "requests_load_error": "Couldn't load certificate requests.",
+        "requests": {
+          "title": "Certificate requests",
+          "description": "Students who asked for this course's certificate while it was unavailable.",
+          "view": "View requests",
+          "count": "{count} certificate requests",
+          "empty": "No student has requested a certificate yet.",
+          "reason_plan": "Free plan",
+          "reason_disabled": "Certificates off",
+          "columns": {
+            "student": "Student",
+            "reason": "Reason",
+            "requested": "Requested"
+          }
+        }
       },
       "landing_page": {
         "editor": {
@@ -5276,12 +5375,10 @@
           "header_form": {
             "title": "Title",
             "description": "Description",
-            "short_video": "Short Video",
             "replace_cover": "Cover image",
             "replace": "Replace",
             "remove": "Remove",
-            "no_cover": "No cover image set",
-            "helper": "Enter a link to a youtube video"
+            "no_cover": "No cover image set"
           },
           "reviews_form": {
             "add_reviews": "Add Reviews",
@@ -5348,6 +5445,7 @@
           "not_accepting": "This course is currently not accepting new students.",
           "discount": "Discount",
           "enroll": "Enroll Now",
+          "get_started": "Get started",
           "buy": "Buy Now",
           "bird": "Early bird offer. Buy ASAP"
         },
@@ -5361,7 +5459,8 @@
           "members_only": "Only members of this organization can enroll. Ask an administrator for an invitation.",
           "invite_restricted_email": "This invitation was sent to {inviteEmail}, but you're signed in as {currentEmail}. Sign out and continue with the invited email.",
           "invite_restricted": "This invitation is restricted to a different account. Sign out and continue with the invited account.",
-          "switch_account": "Sign out and switch account"
+          "switch_account": "Sign out and switch account",
+          "invite_replaced": "This invitation was replaced. Check your latest email."
         },
         "course_content": "Course content",
         "modules": "modules",
@@ -5647,6 +5746,12 @@
       "header": "Course not found",
       "body": "The course you are looking for does not exist or may have been deleted.",
       "button": "Go home"
+    },
+    "load_failed": {
+      "header": "Couldn't load this course",
+      "body": "Something went wrong while loading this course. Please try again.",
+      "rate_limited_body": "Too many requests were sent in a short time. You can try again once the wait is over.",
+      "retry": "Try again"
     }
   },
   "community": {
@@ -5811,7 +5916,9 @@
         "duplicate_in_file": "Duplicate in file",
         "is_staff": "Staff, not a student",
         "over_seat_limit": "No seats left",
-        "missing_email": "No email"
+        "missing_email": "No email",
+        "archived": "Archived member",
+        "already_invited": "Already invited"
       }
     },
     "assign": {
@@ -5834,7 +5941,8 @@
       "revoke": "Revoke pending invite",
       "resend_snackbar_success": "Invitation email sent",
       "resend_snackbar_email_failed": "Invite was renewed but the email could not be sent",
-      "revoke_snackbar_success": "Pending invitation revoked"
+      "revoke_snackbar_success": "Pending invitation revoked",
+      "revoke_course_snackbar_success": "Course access revoked"
     },
     "never": "Never",
     "path_only_badge": "Path-only",
@@ -6339,16 +6447,9 @@
   },
   "my_learning": {
     "heading": "My Learning",
-    "progress": "In progress",
-    "complete": "Complete",
     "search": "Search courses",
-    "not_in_progress": "No Course In progress",
-    "any_progress": "Any course that you start will be displayed here",
-    "not_completed": "No Course Completed",
-    "any_course": "Any course that you complete will be displayed here",
-    "find_courses": "Find courses",
     "pending_invites": {
-      "title": "You have pending course invitations",
+      "title": "You have pending invitations",
       "description": "Accept them to start learning.",
       "review": "Review invitations"
     }
@@ -6415,8 +6516,11 @@
     "paths_browse_empty_title": "No learning paths yet",
     "paths_browse_empty_description": "Learning paths created in this org will show up here.",
     "paths_all_enrolled_title": "You are enrolled in all paths",
-    "paths_all_enrolled_description": "You joined every published learning path. Continue learning from My Learning.",
-    "paths_all_enrolled_action": "Go to My Learning"
+    "paths_all_enrolled_description": "You joined every published learning path. Find them in My Learning, or under Certificates once finished.",
+    "paths_all_enrolled_description_no_certificates": "You joined every published learning path. Find the ones you are taking in My Learning.",
+    "paths_all_enrolled_action": "Go to My Learning",
+    "paths_load_error_title": "Couldn't load learning paths",
+    "paths_load_error_description": "Something went wrong while loading learning paths."
   },
   "snackbar": {
     "success": "Success",
@@ -6501,6 +6605,7 @@
       "thumbnail_update_failed": "Failed to update thumbnail",
       "thumbnail_regen_started": "Regenerating thumbnails…",
       "thumbnail_regen_failed": "Failed to regenerate thumbnails",
+      "thumbnail_regen_already_running": "Thumbnails are already being generated for this video",
       "transcription_started": "Transcription started",
       "transcription_start_failed": "Could not start transcription",
       "transcription_already_running": "A transcription job is already in progress for this video",
@@ -6647,7 +6752,8 @@
         "label": "Upload Image",
         "fetch_error": "Error fetching images from Unsplash",
         "upload_failed": "Failed to upload image. Please try again.",
-        "courses_reorder_failed": "Failed to update course order. Please try again."
+        "courses_reorder_failed": "Failed to update course order. Please try again.",
+        "learning_paths_reorder_failed": "Failed to update learning path order. Please try again."
       },
       "success": {
         "complete": "Complete :)",
@@ -6798,7 +6904,8 @@
       "learner_reset_failed": "Could not reset attempts",
       "courses_created": "Draft SCORM courses created",
       "courses_create_failed": "Could not create courses from packages"
-    }
+    },
+    "course_fetch_failed": "Failed to fetch course"
   },
   "specialization": {
     "course_tag": "Specialization"
@@ -6860,17 +6967,28 @@
       "join_failed": "Failed to join organization",
       "joined": "Joined organization"
     },
-    "course": {
+    "invitations": {
       "modal": {
-        "title": "You've been invited to a course",
-        "description": "Accept an invitation to add the course to your learning.",
-        "accept": "Accept",
-        "later": "Later"
+        "title": "You've been invited",
+        "description": "Join an academy to accept its courses and cohorts."
       },
+      "join_org": "Join {orgName}",
+      "joined_button": "Joined",
+      "later": "Later",
+      "pending_courses": "You've been invited to courses at {orgName}.",
+      "courses_count": "{count, plural, one {# course} other {# courses}}",
+      "untitled_course": "Untitled course",
+      "untitled_cohort": "Untitled cohort",
+      "joined_title": "You're in! Start learning:",
       "messages": {
-        "joined": "You've joined the course.",
-        "join_failed": "We couldn't accept this invitation. Please try again."
-      }
+        "joined": "You've joined the academy.",
+        "join_failed": "Failed to join the academy.",
+        "refresh_failed": "You joined, but this page could not update. Reload to see your new academy."
+      },
+      "invitation_team": "You've been invited to {orgName} as {role}.",
+      "verify_to_accept": "Verify your email address to accept this invitation.",
+      "send_verification": "Send verification email",
+      "verification_sent": "Verification email sent"
     }
   },
   "content": {
@@ -7418,7 +7536,12 @@
         "students": "Students",
         "pending_invites": "Pending invites",
         "never_logged_in": "Never logged in"
-      }
+      },
+      "invite_revoked": "Cohort removed from the invitation",
+      "resend_invite": "Resend invite",
+      "revoke_invite": "Remove from invitation",
+      "remove_member": "Remove from cohort",
+      "invite_new_students_description": "Invite new people into your organization with this cohort on their invitation. They create an account, accept the invite, and join the cohort and its courses."
     },
     "lms": {
       "empty_title": "No cohorts yet",
@@ -7621,6 +7744,8 @@
       "next_in_path": "NEXT IN YOUR PATH",
       "next_course_position": "Course {position}",
       "unlocks_after_finish": "Unlocks when you finish this course — {lessons} lessons & {exercises} exercises to go.",
+      "unlocks_after_finish_no_count": "Unlocks when you finish this course.",
+      "unlocks_after_earlier": "Unlocks once you finish the courses before it.",
       "locked": "Locked",
       "go_to_course": "Go to course",
       "go_to_next_course": "Go to next course",
@@ -7725,14 +7850,22 @@
       "course_paths_title": "Course paths",
       "course_paths_description": "Courses that are part of a learning path show which path they belong to.",
       "currently_learning": "Currently Learning",
-      "view_completed_courses": "View Completed Courses"
+      "view_completed_courses": "View Completed Courses",
+      "sort_recent": "Recent activity",
+      "sort_enrolled": "Date enrolled",
+      "load_error_title": "Couldn't load your learning",
+      "load_error_description": "Something went wrong while loading your courses and learning paths.",
+      "load_more_error": "Couldn't load more items.",
+      "filter_failed": "Couldn't update the list. Please try again.",
+      "retry": "Try again"
     },
     "detail": {
       "course_heading": "Path courses",
       "courses_complete": "courses complete",
       "all_courses_complete": "All courses complete",
+      "completed_with_unfinished_courses": "You completed this path. Unfinished courses don't change that.",
       "sequential": "Complete each course in order to unlock the next one.",
-      "unlock_hint": "Each course unlocks after you finish every lesson and exercise in the one before it.",
+      "unlock_hint": "Each course unlocks once you complete every course before it. Courses with nothing to complete count once you reach them.",
       "unlocks_after": "Unlocks after",
       "lessons": "lessons",
       "exercises": "exercises",
@@ -7773,7 +7906,6 @@
       "empty": "No courses yet — add one to get started.",
       "drag_hint": "Drag to reorder",
       "sequential_label": "Unlock courses in order",
-      "sequential_description": "Each course stays locked until a student completes the previous one's lessons and exercises.",
       "course_lessons": "lessons",
       "course_exercises": "exercises",
       "move_up": "Move up",
@@ -7871,7 +8003,7 @@
         "subtitle": "Lessons and exercises blocking the most students right now.",
         "badge": "{count} stuck",
         "lesson_desc": "{count} {count, plural, =1 {student} other {students}} stopped at this lesson.",
-        "exercise_desc": "{count} {count, plural, =1 {student} other {students}} have had this exercise in progress for over 2 weeks.",
+        "exercise_desc": "{count} {count, plural, =1 {student} other {students}} stopped at this exercise.",
         "empty": "No students are currently stuck. Great progress!",
         "empty_desc": "When students get stuck, they'll show up here.",
         "lesson_prefix": "Lesson:",
@@ -7982,7 +8114,7 @@
       },
       "publishing": {
         "legend": "Publish Path",
-        "desc": "This determines if your path displays on your landing page. Private paths never appear there. Publishing the path also publishes the unpublished courses in it that you teach or administer. Templates, compliance courses without a deadline and paid courses without a payment link stay unpublished.",
+        "desc": "This determines if your path displays on your landing page. Private paths never appear there. While it is unpublished, students in it can't see it either. Publishing the path also publishes the unpublished courses in it that you teach or administer. Templates, compliance courses without a deadline and paid courses without a payment link stay unpublished.",
         "published": "Published",
         "unpublished": "Unpublished"
       },
@@ -8059,7 +8191,7 @@
       "empty_title": "No courses in this learning path yet",
       "empty_description": "Add courses to guide students through a structured sequence. Start by clicking on the Add button.",
       "unlock_rule_title": "Unlock courses in order",
-      "unlock_rule_desc": "Each course stays locked until a student completes the previous one's lessons and exercises. Turn off to allow any order.",
+      "unlock_rule_desc": "Each course unlocks once a student completes every published course before it. Courses with nothing to complete count once reached. Turn off to allow any order.",
       "drag_hint": "Drag to reorder",
       "lessons_count": "{count} {count, plural, =1 {lesson} other {lessons}}",
       "exercises_count": "{count} {count, plural, =1 {exercise} other {exercises}}",
@@ -8075,7 +8207,7 @@
       "course_settings": "Course settings",
       "unpublished_alert": {
         "title": "Some courses are not published",
-        "description": "You have one or more unpublished courses. Students won't be able to take a course until you publish it.",
+        "description": "You have one or more unpublished courses. Students won't see a course in this path until you publish it.",
         "publish_all": "Publish all courses"
       }
     },
@@ -8144,7 +8276,9 @@
         "title": "{tab} — Coming Soon",
         "description": "This workspace tab will be available in Phase 3. Course management and setup are fully functional in this release."
       },
-      "private_no_site": "Private paths have no public page."
+      "private_no_site": "Private paths have no public page.",
+      "refresh_failed_title": "Couldn't refresh this learning path",
+      "refresh_failed_description": "What you see may be out of date. Check your connection and try again."
     },
     "context_menu": {
       "open": "Open",
@@ -8737,6 +8871,7 @@
       "share_of_enrolled": "{percent} of enrolled",
       "share_of_completions": "{percent} of completions",
       "avg_progress_hint": "required lessons and exercises completed / total",
+      "avg_progress_hint_path": "path courses done / total published courses, 100% once finished",
       "avg_score_hint": "across exercises taken",
       "overdue_hint": "past their deadline, not done",
       "completed_certified": "{percent} of the cohort · {count} certified",
@@ -9293,8 +9428,12 @@
         "write": "Grade submissions and manage marks"
       },
       "cohorts": {
-        "read": "View cohorts",
-        "write": "Create and manage cohorts"
+        "read": "View cohorts and their members",
+        "write": "Create and manage cohorts and their members"
+      },
+      "learning_paths": {
+        "read": "View learning paths and their members",
+        "write": "Create and manage learning paths and their members"
       },
       "audience": {
         "read": "View your audience",
@@ -9376,5 +9515,15 @@
     "retry": "Try again",
     "navigation_failed": "Couldn't open that page. Try again.",
     "current": "Current"
+  },
+  "landing_hero_video": {
+    "label": "Hero video",
+    "description": "Plays at the top of the landing page. Upload a video, pick one from your library, or add a YouTube, Vimeo or embed link.",
+    "empty": "No video added",
+    "add": "Add video",
+    "replace": "Replace video",
+    "remove": "Remove",
+    "play": "Play video",
+    "untitled": "Untitled video"
   }
 }

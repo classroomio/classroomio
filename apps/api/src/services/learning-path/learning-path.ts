@@ -1,3 +1,5 @@
+import { assertHeroVideoInOrg, resolvePublicHeroVideo } from '@api/services/assets/hero-video';
+import type { TPublicHeroVideo } from '@cio/utils/validation/media';
 import { AppError, ErrorCodes, throwAsInternal } from '@api/utils/errors';
 import { getPostgresError } from '@cio/utils/errors';
 import { generatePathSlug } from '@cio/utils/functions';
@@ -210,7 +212,10 @@ export async function createLearningPathService(
 }
 
 /**
- * Fetches learning path detail including ordered courses.
+ * Fetches learning path detail including ordered courses. The path's team (org admins and its
+ * tutors) gets every linked course, unpublished ones included; everyone else gets the courses
+ * learners see. A private or unpublished path is 404 for anyone but an org admin or a member, and
+ * an unpublished one is 404 for its student members too, like an unpublished course.
  */
 export async function getLearningPathDetail(
   pathId: string,
@@ -225,14 +230,15 @@ export async function getLearningPathDetail(
 
       if (roleId !== ROLE.ADMIN && !isOpenToOrg) {
         const member = await getMemberByPathAndProfile(path.id, userId, tx);
+        const isHiddenFromStudent = member?.roleId === ROLE.STUDENT && !path.isPublished;
 
-        if (!member || member.removedAt) {
+        if (!member || member.removedAt || isHiddenFromStudent) {
           throw new AppError('Learning path not found', ErrorCodes.LEARNING_PATH_NOT_FOUND, 404);
         }
       }
 
-      const courses = await listLearningPathCourses(path.id, tx);
       const isTeam = roleId === ROLE.ADMIN || (roleId === ROLE.TUTOR && (await isTutorAssigned(path, userId, tx)));
+      const courses = await listLearningPathCourses(path.id, tx, { includeHidden: isTeam });
       const certificatesIssued = isTeam ? await countIssuedCertificates(path.id, tx) : 0;
       const totalStudents = await countActivePathStudents(path.id, tx);
 
@@ -295,10 +301,33 @@ function sanitizeLearningPathEmailHtml(data: TUpdateLearningPath): TUpdateLearni
   return { ...data, welcomeEmailMessage, certificate };
 }
 
+/** Publishes a path whose courses were just published, unless another request published it first. */
+async function publishLearningPathAfterCourses(
+  pathId: string
+): Promise<{ updated: TLearningPath; publishedNow: boolean }> {
+  return db.transaction(async (tx) => {
+    const lockedState = await lockLearningPathStateForUpdate(pathId, tx);
+    const wasPublished = lockedState?.isPublished ?? false;
+    const updated = await updateLearningPath(pathId, { isPublished: true }, tx);
+
+    if (!updated) {
+      throw new AppError('Learning path not found', ErrorCodes.LEARNING_PATH_NOT_FOUND, 404);
+    }
+
+    return { updated, publishedNow: !wasPublished };
+  });
+}
+
 /**
  * Updates learning path properties. The welcome and certificate email HTML is sanitized before it is stored.
  * Publishing an unpublished path also publishes its courses (see `publishPathCourses`) unless
- * `publishOptions.publishCourses` is false, as it is for an API key that may not publish courses.
+ * `publishOptions.publishCourses` is false, as it is for an API key that may not publish courses. Then
+ * the rest of the update is validated and saved with the path still unpublished, the courses go live,
+ * and only then the path, so a refused save publishes nothing and no student is evaluated against part
+ * of the batch (an unpublished path's progress is left alone).
+ * Re-syncs every student's progress when the change alters what it should be: sequential unlock
+ * toggled (which courses are locked), the certificate switched on (students who already finished
+ * receive theirs), or the path published (its progress is left as it is while unpublished).
  */
 export async function updateLearningPathService(
   pathId: string,
@@ -308,7 +337,9 @@ export async function updateLearningPathService(
   publishOptions: TPathCoursePublishOptions = { eventSource: 'dashboard', publishCourses: true }
 ): Promise<TLearningPath> {
   try {
-    const { updated, sequentialUnlockChanged, certificateEnabled, publishedNow } = await db.transaction(async (tx) => {
+    const publishesCourses = data.isPublished === true && publishOptions.publishCourses;
+
+    const savedUpdate = await db.transaction(async (tx) => {
       const path = await resolveLearningPath(pathId, tx);
       await assertCanManageLearningPath(path, userId, orgRoles, tx);
 
@@ -320,9 +351,13 @@ export async function updateLearningPathService(
         throw new AppError('Landing page contains disallowed links', ErrorCodes.VALIDATION_ERROR, 400);
       }
 
+      await assertHeroVideoInOrg(data.landingPage?.heroVideo, path.organizationId);
+
       const lockedState = await lockLearningPathStateForUpdate(path.id, tx);
       const currentIsPrivate = lockedState?.isPrivate ?? path.isPrivate;
       const wasPublished = lockedState?.isPublished ?? path.isPublished;
+      const publishesPathAfterCourses = publishesCourses && !wasPublished;
+      const firstStepData: TUpdateLearningPath = publishesPathAfterCourses ? { ...data, isPublished: undefined } : data;
       const nextIsPrivate = data.isPrivate ?? currentIsPrivate;
 
       if (data.selfEnrollment === true && nextIsPrivate) {
@@ -345,7 +380,7 @@ export async function updateLearningPathService(
 
       const needsPublicSlug = data.isPublished === true && !data.slug && !path.slug;
       const slug = needsPublicSlug ? generatePathSlug(data.name ?? path.name) : data.slug;
-      const sanitized = sanitizeLearningPathEmailHtml(data);
+      const sanitized = sanitizeLearningPathEmailHtml(firstStepData);
       const selfEnrollment = nextIsPrivate ? false : sanitized.selfEnrollment;
       const updated = await updateLearningPath(path.id, { ...sanitized, slug, selfEnrollment }, tx);
 
@@ -359,21 +394,21 @@ export async function updateLearningPathService(
       const certificateEnabled = !path.certificate?.isDownloadable && !!updated.certificate?.isDownloadable;
       const publishedNow = !wasPublished && updated.isPublished;
 
-      return { updated, sequentialUnlockChanged, certificateEnabled, publishedNow };
+      return { updated, sequentialUnlockChanged, certificateEnabled, publishedNow, publishesPathAfterCourses };
     });
 
-    if (publishedNow && publishOptions.publishCourses) {
+    const { sequentialUnlockChanged, certificateEnabled, publishesPathAfterCourses } = savedUpdate;
+    let { updated, publishedNow } = savedUpdate;
+
+    if (publishesPathAfterCourses) {
       await publishPathCourses(updated.id, userId, publishOptions.eventSource);
+      const publication = await publishLearningPathAfterCourses(updated.id);
+      updated = publication.updated;
+      publishedNow = publication.publishedNow;
     }
 
-    // Toggling sequential unlock changes which courses are locked for every member.
-    if (sequentialUnlockChanged) {
-      scheduleLearningPathProgressSync({ pathId: updated.id });
-    }
-
-    // Certificates are issued when a student finishes the path, so students who finished before the
-    // certificate was switched on need a sync to receive theirs.
-    if (certificateEnabled) {
+    const needsProgressSync = sequentialUnlockChanged || certificateEnabled || publishedNow;
+    if (needsProgressSync) {
       scheduleLearningPathProgressSync({ pathId: updated.id });
     }
 
@@ -447,16 +482,18 @@ export async function listPublicLearningPathsService(organizationId: string, que
 export async function getPublicLearningPathBySlug(
   organizationId: string,
   slug: string
-): Promise<Omit<TLearningPathDetail, 'welcomeEmailMessage' | 'createdByProfileId'>> {
+): Promise<
+  Omit<TLearningPathDetail, 'welcomeEmailMessage' | 'createdByProfileId'> & { heroVideo: TPublicHeroVideo | null }
+> {
   try {
-    return await db.transaction(async (tx) => {
+    const publicPath = await db.transaction(async (tx) => {
       const path = await getLearningPathBySlug(organizationId, slug, tx);
 
       if (!path || !path.isPublished || path.isPrivate) {
         throw new AppError('Learning path not found', ErrorCodes.LEARNING_PATH_NOT_FOUND, 404);
       }
 
-      const courses = await listLearningPathCourses(path.id, tx);
+      const courses = await listLearningPathCourses(path.id, tx, { discoverableOnly: true });
       const certificatesIssued = await countIssuedCertificates(path.id, tx);
       const totalStudents = await countActivePathStudents(path.id, tx);
 
@@ -476,6 +513,9 @@ export async function getPublicLearningPathBySlug(
         totalStudents
       };
     });
+    const heroVideo = await resolvePublicHeroVideo(publicPath.landingPage?.heroVideo, organizationId);
+
+    return { ...publicPath, heroVideo };
   } catch (error) {
     throwAsInternal(error, 'Failed to get public learning path');
   }

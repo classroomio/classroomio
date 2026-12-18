@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Search engines · Settings - ClassroomIO</title>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="app-theme.css" />
+    <link rel="stylesheet" href="proto.css" />
+    <link rel="stylesheet" href="course-shell.css" />
+    <link rel="stylesheet" href="seo.css" />
+    <script src="proto.js"></script>
+    <style>
+      .ssb { width: 240px; flex-shrink: 0; border-right: 1px solid var(--sidebar-border); background: var(--sidebar); padding: 12px 10px; display: flex; flex-direction: column; gap: 2px; min-height: 100vh; position: sticky; top: 0; align-self: flex-start; }
+      .ssb .back { font-size: 13.5px; color: var(--foreground); text-decoration: none; padding: 6px 8px; display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+      .ssb .back svg { width: 16px; height: 16px; }
+      .ssb .grp { font-size: 12px; color: var(--muted-foreground); padding: 12px 8px 4px; }
+      .ssb a.it { font-size: 13.5px; color: var(--foreground); text-decoration: none; padding: 6px 8px; border-radius: var(--radius-md); display: flex; align-items: center; gap: 8px; }
+      .ssb a.it:hover { background: var(--sidebar-accent); }
+      .ssb a.it.on { background: var(--sidebar-accent); font-weight: 500; }
+      .ssb .nb { margin-left: auto; font-size: 11px; padding: 0 6px; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); }
+      .page { max-width: 820px; margin: 0 auto; padding: 32px 28px 140px; }
+      .page h1 { margin: 0 0 4px; }
+      .page > .page-sub { margin: 0 0 28px; }
+      .fset { padding: 4px 0 28px; }
+      .fset + .fset { border-top: 1px solid var(--border); padding-top: 28px; }
+      .legend { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
+      .legend-d { font-size: 13.5px; color: var(--muted-foreground); margin: 0 0 16px; line-height: 1.55; max-width: 640px; }
+      .gsc-card { border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px; background: var(--card); }
+      .gsc-top { display: flex; align-items: center; gap: 12px; }
+      .gsc-top .gmark { width: 28px; height: 28px; }
+      .gsc-top .t { font-size: 14.5px; font-weight: 500; }
+      .gsc-top .s { font-size: 13px; color: var(--muted-foreground); }
+      .perm { font-size: 12.5px; color: var(--muted-foreground); line-height: 1.55; margin-top: 14px; }
+      .linkish { background: none; border: 0; padding: 0; font: inherit; font-size: 13px; color: var(--foreground); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+      .table-card { border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; background: var(--card); margin-top: 16px; }
+      .tfoot { padding: 10px 16px; font-size: 12.5px; color: var(--muted-foreground); border-top: 1px solid var(--border); background: color-mix(in oklab, var(--muted) 50%, transparent); }
+      .file-rows { border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+      .file-rows .trow { grid-template-columns: 150px 1fr auto; }
+      .file-rows code { font-size: 12.5px; }
+      .toggle-list { display: grid; gap: 18px; }
+      .spin { width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--primary); border-radius: 999px; animation: spin 0.8s linear infinite; display: inline-block; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      .steps > li.busy::before { content: ''; border: 2px solid var(--border); border-top-color: var(--primary); animation: spin 0.8s linear infinite; }
+      .menu-wrap { position: relative; margin-left: auto; }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="ssb">
+        <a class="back" href="course-settings.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6" /></svg>Back to app</a>
+        <div class="grp">Personal</div>
+        <a class="it" href="#">Profile</a>
+        <a class="it" href="#">Notifications</a>
+        <div class="grp">Workspace</div>
+        <a class="it" href="#">Branding</a>
+        <a class="it" href="#">Domains</a>
+        <a class="it on" href="org-seo.html">Search engines<span class="nb">New</span></a>
+        <a class="it" href="#">Teams</a>
+        <a class="it" href="#">Customize LMS</a>
+        <a class="it" href="#">Emails</a>
+        <a class="it" href="#">Billing</a>
+        <div class="grp">Extensions</div>
+        <a class="it" href="#">AI tutor</a>
+        <a class="it" href="#">AI credits</a>
+        <a class="it" href="#">Authentication</a>
+      </aside>
+
+      <div class="main">
+        <div class="page">
+          <div class="frow" style="justify-content: space-between"><h1 class="page-title">Search engines</h1><button class="icon-btn" data-theme-toggle aria-label="Toggle theme"></button></div>
+          <p class="page-sub">Get your academy and its public courses found on Google, Bing and AI assistants.</p>
+
+          <!-- ============ Google Search Console ============ -->
+          <section class="fset">
+            <h2 class="legend">Google Search Console</h2>
+            <p class="legend-d">Google finds your courses through your sitemap on its own, which can take weeks. Connecting Search Console submits it now and shows you which courses are on Google.</p>
+
+            <!-- not connected -->
+            <div class="gsc-card" data-state-view="none">
+              <div class="gsc-top">
+                <svg class="gmark" viewBox="0 0 48 48"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8a10 10 0 0 1-4.4 6.6v5.5h7.1c4.2-3.8 6.5-9.5 6.5-16.1z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.4l-7.1-5.5c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.6-3.9-12.3-9.1H4.4v5.7A22 22 0 0 0 24 46z"/><path fill="#FBBC05" d="M11.7 28.1a13 13 0 0 1 0-8.2v-5.7H4.4a22 22 0 0 0 0 19.6z"/><path fill="#EA4335" d="M24 10.8c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3A22 22 0 0 0 4.4 14.2l7.3 5.7c1.7-5.2 6.6-9.1 12.3-9.1z"/></svg>
+                <div class="grow"><div class="t">Not connected</div><div class="s">udemy-test.myclassroomio.com · 6 courses in your sitemap</div></div>
+                <button class="btn btn-primary btn-sm" id="connect">Connect with Google</button>
+              </div>
+              <p class="perm">We verify you own <b>udemy-test.myclassroomio.com</b>, add it to your Search Console and submit your sitemap. We can read search data and manage sitemaps for this site only. Disconnect any time. <button class="linkish" id="go-manual">Verify with a meta tag instead</button></p>
+            </div>
+
+            <!-- connecting -->
+            <div class="gsc-card" data-state-view="connecting">
+              <ol class="steps" style="margin: 0; padding: 0">
+                <li class="done"><div><b>Signed in with Google</b><div class="muted">admin@udemytest.com</div></div></li>
+                <li class="done"><div><b>Ownership verified</b><div class="muted">We added Google's verification tag to your academy's pages.</div></div></li>
+                <li class="busy" id="step-sitemap"><div><b>Submitting your sitemap</b><div class="muted">https://udemy-test.myclassroomio.com/sitemap.xml</div></div></li>
+              </ol>
+            </div>
+
+            <!-- manual -->
+            <div class="gsc-card" data-state-view="manual">
+              <div class="frow" style="margin-bottom: 14px"><b style="font-size: 14.5px">Verify with a meta tag</b><button class="linkish" style="margin-left: auto" id="back-oauth">Connect with Google instead</button></div>
+              <ol class="steps" style="margin: 0; padding: 0">
+                <li><div>In <a href="#" style="color: var(--foreground)">Search Console</a>, add a <b>URL prefix</b> property for
+                  <div class="copy-row"><input class="input" readonly value="https://udemy-test.myclassroomio.com" /><button class="btn btn-secondary btn-sm" aria-label="Copy"><span data-icon="copy"></span></button></div></div></li>
+                <li><div>Pick <b>HTML tag</b> and paste the tag here. We'll add it to every page of your academy.
+                  <div class="copy-row"><input class="input" id="tag" placeholder='<meta name="google-site-verification" content="…" />' /><button class="btn btn-primary btn-sm" id="tag-save">Save</button></div>
+                  <div class="muted" id="tag-ok" style="font-size: 12.5px; margin-top: 6px" hidden>Saved. The tag is live on your academy.</div></div></li>
+                <li><div>Click <b>Verify</b> in Search Console.</div></li>
+                <li><div>Open <b>Sitemaps</b> and submit
+                  <div class="copy-row"><input class="input" readonly value="https://udemy-test.myclassroomio.com/sitemap.xml" /><button class="btn btn-secondary btn-sm" aria-label="Copy"><span data-icon="copy"></span></button></div></div></li>
+              </ol>
+              <p class="perm" style="margin-top: 16px">With a tag we can't show index status here; you'll see it in Search Console. Connect with Google to see it in ClassroomIO.</p>
+            </div>
+
+            <!-- connected (also used for custom domain) -->
+            <div data-state-view="connected domain">
+              <div class="alert alert-information" role="alert" data-state-view="domain" style="margin-bottom: 16px">
+                <span data-icon="info"></span>
+                <div class="alert-title">Your academy moved to learn.udemytest.com</div>
+                <div class="alert-description">The old udemy-test.myclassroomio.com links redirect to the new domain, so your Google rankings carry over. We submitted the new sitemap to Search Console.</div>
+              </div>
+              <div class="gsc-card">
+                <div class="gsc-top">
+                  <svg class="gmark" viewBox="0 0 48 48"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8a10 10 0 0 1-4.4 6.6v5.5h7.1c4.2-3.8 6.5-9.5 6.5-16.1z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.4l-7.1-5.5c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.6-3.9-12.3-9.1H4.4v5.7A22 22 0 0 0 24 46z"/><path fill="#FBBC05" d="M11.7 28.1a13 13 0 0 1 0-8.2v-5.7H4.4a22 22 0 0 0 0 19.6z"/><path fill="#EA4335" d="M24 10.8c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3A22 22 0 0 0 4.4 14.2l7.3 5.7c1.7-5.2 6.6-9.1 12.3-9.1z"/></svg>
+                  <div class="grow"><div class="t" id="prop">udemy-test.myclassroomio.com</div><div class="s">Connected as admin@udemytest.com · sitemap read Dec 8, 6 pages found</div></div>
+                  <a class="btn btn-outline btn-sm" href="#"><span data-icon="ext"></span>Search Console</a>
+                  <div class="menu-wrap"><button class="btn btn-secondary btn-sm" aria-label="More" data-menu="gsc"><span data-icon="more"></span></button>
+                    <div class="menu" data-menu-for="gsc" hidden style="right: 0; left: auto; min-width: 200px"><button class="menu-item">Resubmit sitemap</button><div class="menu-sep"></div><button class="menu-item" style="color: var(--destructive)">Disconnect</button></div></div>
+                </div>
+                <div class="stats" style="margin-top: 16px">
+                  <div><div class="k">Clicks · 28 days</div><div class="v">342</div></div>
+                  <div><div class="k">Impressions</div><div class="v">9.8k</div></div>
+                  <div><div class="k">Courses on Google</div><div class="v">3 of 5</div></div>
+                  <div><div class="k">Avg. position</div><div class="v">14.2</div></div>
+                </div>
+              </div>
+
+              <div class="table-card gtable">
+                <div class="thead"><span>Course</span><span>On Google</span><span></span></div>
+                <div class="trow"><div><div class="c-title">Modern Web Development with React</div><div class="c-url">/course/modern-web-development</div></div><span class="gstate"><span class="dot-s dot-ok"></span>Indexed</span><a class="act" href="#">Inspect ↗</a></div>
+                <div class="trow"><div><div class="c-title">Getting started with MVC</div><div class="c-url">/course/getting-started-with-mvc</div></div><span class="gstate"><span class="dot-s dot-ok"></span>Indexed</span><a class="act" href="#">Inspect ↗</a></div>
+                <div class="trow"><div><div class="c-title">Data Science with Python and Pandas</div><div class="c-url">/course/python-pandas-data-analysis</div></div><span class="gstate"><span class="dot-s dot-ok"></span>Indexed</span><a class="act" href="#">Inspect ↗</a></div>
+                <div class="trow"><div><div class="c-title">JavaScript in Depth</div><div class="c-url">/course/javascript-in-depth</div></div><span class="gstate"><span class="dot-s dot-wait"></span>Found, not indexed yet</span><a class="act" href="#">Inspect ↗</a></div>
+                <div class="trow"><div><div class="c-title">TypeScript Essentials</div><div class="c-url">/course/typescript-essentials</div></div><span class="gstate"><span class="dot-s dot-wait"></span>Crawled, not indexed</span><a class="act" href="course-settings.html#seo">Improve</a></div>
+                <div class="trow"><div><div class="c-title">Testing JavaScript Apps</div><div class="c-url">/course/testing-javascript-apps</div></div><span class="gstate"><span class="dot-s dot-off"></span>Hidden by you</span><a class="act" href="course-settings.html?state=hidden">Settings</a></div>
+                <div class="tfoot">Private and unpublished courses are never sent to search engines. To ask Google to recrawl a page, open Inspect and choose Request indexing; Google only allows that inside Search Console.</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ============ Academy in search ============ -->
+          <section class="fset">
+            <h2 class="legend">Your academy in search</h2>
+            <p class="legend-d">How your academy home page looks on Google and when its link is shared. Empty fields use your landing page heading and logo.</p>
+            <div class="row-toggle" style="margin-bottom: 20px">
+              <label class="switch"><input type="checkbox" id="org-indexable" checked /><span class="track"></span><span class="knob"></span></label>
+              <div><div class="t">Let search engines index my academy</div><div class="d">Turn off for an internal academy: every page gets noindex and the sitemap is removed. Students still sign in as usual.</div></div>
+            </div>
+            <div class="alert alert-default" role="alert" id="org-off-alert" hidden style="margin-bottom: 20px">
+              <span data-icon="alert"></span>
+              <div class="alert-title">Your academy will drop out of Google</div>
+              <div class="alert-description">Pages already on Google disappear over the next few weeks as Google recrawls them. Course settings are kept and come back when you turn this on.</div>
+            </div>
+            <div id="org-fields">
+              <div class="fake-field"><span class="label">Search title <span class="count">0 / 60</span></span><input class="input" placeholder="Udemy Test — Learn web development and data science" /></div>
+              <div class="fake-field"><span class="label">Search description <span class="count">0 / 160</span></span><textarea class="textarea" rows="2" placeholder="Practical courses in React, Python and data science, taught by working engineers."></textarea></div>
+              <div class="fake-field"><span class="label">Share image</span>
+                <div class="img-row"><span class="thumb" style="background: linear-gradient(135deg, oklch(0.488 0.243 264.376), oklch(0.6 0.2 290)); display: grid; place-items: center; color: #fff; font-weight: 600; font-size: 11px">Udemy Test</span><div class="grow"><div class="t">Generated from your logo and colours</div><div class="s">Used for the home page, catalog and any page without its own image.</div></div><button class="btn btn-outline btn-sm">Upload</button></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ============ Other engines & AI ============ -->
+          <section class="fset">
+            <h2 class="legend">Other search engines and AI</h2>
+            <div class="toggle-list">
+              <div class="row-toggle">
+                <label class="switch"><input type="checkbox" checked /><span class="track"></span><span class="knob"></span></label>
+                <div><div class="t">Notify Bing and IndexNow search engines instantly</div><div class="d">When you publish, edit or remove a course we ping IndexNow, which Bing, Yandex and other engines share. Google doesn't use IndexNow, so it relies on your sitemap.</div></div>
+              </div>
+              <div class="row-toggle">
+                <label class="switch"><input type="checkbox" checked /><span class="track"></span><span class="knob"></span></label>
+                <div><div class="t">Let AI assistants read your public courses</div><div class="d">Publishes an llms.txt that lists your public courses, so assistants like ChatGPT, Claude and Perplexity can describe and recommend them. Lesson content stays behind enrollment.</div></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ============ Files ============ -->
+          <section class="fset">
+            <h2 class="legend">Files we publish for you</h2>
+            <p class="legend-d">Kept up to date on every publish and edit. Nothing to maintain.</p>
+            <div class="file-rows">
+              <div class="trow"><code>sitemap.xml</code><span class="muted" style="font-size: 13px">Home, catalog, 5 courses, 2 learning paths</span><a href="public-course.html#sitemap" style="font-size: 13px; color: var(--foreground)">View</a></div>
+              <div class="trow"><code>robots.txt</code><span class="muted" style="font-size: 13px">Allows crawlers, blocks sign-in and dashboard pages, points to the sitemap</span><a href="public-course.html#robots" style="font-size: 13px; color: var(--foreground)">View</a></div>
+              <div class="trow"><code>llms.txt</code><span class="muted" style="font-size: 13px">Your academy and public courses in plain text for AI</span><a href="public-course.html#llms" style="font-size: 13px; color: var(--foreground)">View</a></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" hidden>Connected. Your sitemap was submitted to Google.</div>
+
+    <div class="state-bar">
+      <span class="lbl">State</span>
+      <button data-state="none">Not connected</button>
+      <button data-state="connecting">Connecting</button>
+      <button data-state="manual">Meta tag</button>
+      <button data-state="connected">Connected</button>
+      <button data-state="domain">Moved to custom domain</button>
+      <a href="index.html">← Map</a>
+    </div>
+
+    <script>
+      const show = bindStatePicker('none');
+      document.addEventListener('statechange', (event) => {
+        document.getElementById('prop').textContent = event.detail === 'domain' ? 'learn.udemytest.com' : 'udemy-test.myclassroomio.com';
+      });
+      document.getElementById('prop').textContent = new URLSearchParams(location.search).get('state') === 'domain' ? 'learn.udemytest.com' : 'udemy-test.myclassroomio.com';
+
+      document.getElementById('connect').addEventListener('click', () => {
+        show('connecting');
+        setTimeout(() => {
+          show('connected');
+          const toast = document.getElementById('toast');
+          toast.hidden = false;
+          setTimeout(() => (toast.hidden = true), 2600);
+        }, 2200);
+      });
+      document.getElementById('go-manual').addEventListener('click', () => show('manual'));
+      document.getElementById('back-oauth').addEventListener('click', () => show('none'));
+      document.getElementById('tag-save').addEventListener('click', () => (document.getElementById('tag-ok').hidden = false));
+
+      const orgIndexable = document.getElementById('org-indexable');
+      orgIndexable.addEventListener('change', () => {
+        document.getElementById('org-off-alert').hidden = orgIndexable.checked;
+        document.getElementById('org-fields').style.opacity = orgIndexable.checked ? '' : '0.45';
+      });
+
+      document.querySelector('[data-menu="gsc"]').addEventListener('click', (event) => {
+        event.stopPropagation();
+        const menu = document.querySelector('[data-menu-for="gsc"]');
+        menu.hidden = !menu.hidden;
+      });
+      document.addEventListener('click', () => (document.querySelector('[data-menu-for="gsc"]').hidden = true));
+    </script>
+  </body>
+</html>

@@ -126,7 +126,7 @@ export const UI_FEATURE_AREAS: UiFeatureArea[] = [
     area: 'Cohorts',
     description: 'Create cohorts, add courses and learners, set goals, and post to the cohort news feed.',
     articles: [
-      'reference/cohorts',
+      'manage-learners/understand-cohorts',
       'manage-students/create-a-cohort',
       'manage-learners/add-courses-to-a-cohort',
       'manage-learners/assign-learners-to-a-cohort',

@@ -113,7 +113,7 @@ describe('ensureOrgMembership — invite acceptance', () => {
   it('accepts, checks the student limit, and enrolls through the handler with the inviter as grantor', async () => {
     queueSelects(invite());
 
-    await ensureOrgMembership(USER_ID, 'Learner@Acme.test', ORG_ID);
+    await ensureOrgMembership(USER_ID, 'Learner@Acme.test', ORG_ID, undefined, 'sso', true);
 
     expect(assertStudentCapacity).toHaveBeenCalledWith(ORG_ID, 1, tx);
     expect(state.inserts).toHaveLength(1);
@@ -135,7 +135,7 @@ describe('ensureOrgMembership — invite acceptance', () => {
   it('parses legacy metadata keys the same way as the API flow', async () => {
     queueSelects(invite({ metadata: { course_ids: ['c-1'], program_ids: ['co-1'], path_ids: ['p-1'] } }));
 
-    await ensureOrgMembership(USER_ID, 'learner@acme.test', ORG_ID);
+    await ensureOrgMembership(USER_ID, 'learner@acme.test', ORG_ID, undefined, 'sso', true);
 
     expect(enroll).toHaveBeenCalledWith(
       tx,
@@ -147,7 +147,9 @@ describe('ensureOrgMembership — invite acceptance', () => {
     queueSelects(invite());
     assertStudentCapacity.mockRejectedValue(new Error('Student limit reached'));
 
-    await expect(ensureOrgMembership(USER_ID, 'learner@acme.test', ORG_ID)).rejects.toThrow('Student limit reached');
+    await expect(ensureOrgMembership(USER_ID, 'learner@acme.test', ORG_ID, undefined, 'sso', true)).rejects.toThrow(
+      'Student limit reached'
+    );
 
     expect(state.inserts).toHaveLength(0);
     expect(state.updates).toHaveLength(0);
@@ -157,7 +159,7 @@ describe('ensureOrgMembership — invite acceptance', () => {
   it('does not take a new seat for an audience-imported row that already holds one', async () => {
     queueSelects(invite(), { id: 7, profileId: null, email: 'learner@acme.test' });
 
-    await ensureOrgMembership(USER_ID, 'learner@acme.test', ORG_ID);
+    await ensureOrgMembership(USER_ID, 'learner@acme.test', ORG_ID, undefined, 'sso', true);
 
     expect(assertStudentCapacity).not.toHaveBeenCalled();
     expect(enroll).toHaveBeenCalledOnce();
@@ -166,7 +168,7 @@ describe('ensureOrgMembership — invite acceptance', () => {
   it('does not check the student limit for a staff invite', async () => {
     queueSelects(invite({ roleId: ROLE.TUTOR }));
 
-    await ensureOrgMembership(USER_ID, 'learner@acme.test', ORG_ID);
+    await ensureOrgMembership(USER_ID, 'learner@acme.test', ORG_ID, undefined, 'sso', true);
 
     expect(assertStudentCapacity).not.toHaveBeenCalled();
   });
@@ -175,7 +177,7 @@ describe('ensureOrgMembership — invite acceptance', () => {
     setInviteEnrollmentHandler(null as never);
     queueSelects(invite());
 
-    await ensureOrgMembership(USER_ID, 'learner@acme.test', ORG_ID);
+    await ensureOrgMembership(USER_ID, 'learner@acme.test', ORG_ID, undefined, 'sso', true);
 
     expect(state.inserts).toHaveLength(0);
     expect(state.updates).toHaveLength(0);
@@ -186,7 +188,7 @@ describe('ensureOrgMembership — invite acceptance', () => {
     queueSelects(null);
     state.selectResults.push([]); // auth policy lookup
 
-    await ensureOrgMembership(USER_ID, 'learner@acme.test', ORG_ID);
+    await ensureOrgMembership(USER_ID, 'learner@acme.test', ORG_ID, undefined, 'sso', true);
 
     expect(enroll).not.toHaveBeenCalled();
     expect(state.inserts).toEqual([{ values: expect.objectContaining({ roleId: ROLE.STUDENT }) }]);
@@ -195,7 +197,7 @@ describe('ensureOrgMembership — invite acceptance', () => {
   it('leaves linking course rows added by email to the enrollment handler when the invite grants access', async () => {
     queueSelects(invite(), { id: 7, profileId: null, email: 'learner@acme.test' });
 
-    await ensureOrgMembership(USER_ID, 'Learner@Acme.test', ORG_ID);
+    await ensureOrgMembership(USER_ID, 'Learner@Acme.test', ORG_ID, undefined, 'sso', true);
 
     expect(enroll).toHaveBeenCalledOnce();
     expect(linkPendingStudentGroupMembers).not.toHaveBeenCalled();
@@ -211,7 +213,7 @@ describe('ensureOrgMembership — invite acceptance', () => {
     });
     queueSelects(invite({ metadata: {} }), { id: 7, profileId: null, email: 'learner@acme.test' });
 
-    await ensureOrgMembership(USER_ID, 'Learner@Acme.test', ORG_ID);
+    await ensureOrgMembership(USER_ID, 'Learner@Acme.test', ORG_ID, undefined, 'sso', true);
 
     expect(announceComplianceRecords).toHaveBeenCalledWith(complianceRecords);
     expect(announceComplianceRecords.mock.invocationCallOrder[0]).toBeGreaterThan(enroll.mock.invocationCallOrder[0]);
@@ -227,7 +229,7 @@ describe('ensureOrgMembership — invite acceptance', () => {
     setInviteEnrollmentHandler(null as never);
     queueSelects(invite({ metadata: {} }), { id: 7, profileId: null, email: 'learner@acme.test' });
 
-    await ensureOrgMembership(USER_ID, 'Learner@Acme.test', ORG_ID);
+    await ensureOrgMembership(USER_ID, 'Learner@Acme.test', ORG_ID, undefined, 'sso', true);
 
     expect(linkPendingStudentGroupMembers).toHaveBeenCalledWith(
       { organizationId: ORG_ID, email: 'learner@acme.test', profileId: USER_ID },
@@ -238,7 +240,7 @@ describe('ensureOrgMembership — invite acceptance', () => {
   it('does not link course rows for a staff invite', async () => {
     queueSelects(invite({ roleId: ROLE.TUTOR, metadata: {} }));
 
-    await ensureOrgMembership(USER_ID, 'learner@acme.test', ORG_ID);
+    await ensureOrgMembership(USER_ID, 'learner@acme.test', ORG_ID, undefined, 'sso', true);
 
     expect(linkPendingStudentGroupMembers).not.toHaveBeenCalled();
     expect(announceComplianceRecords).not.toHaveBeenCalled();
@@ -246,12 +248,14 @@ describe('ensureOrgMembership — invite acceptance', () => {
 
   it('marks the email verified on acceptance by default, and leaves it alone when told to', async () => {
     queueSelects(invite(), { id: 7, profileId: null, email: 'learner@acme.test' });
-    await ensureOrgMembership(USER_ID, 'learner@acme.test', ORG_ID);
+    await ensureOrgMembership(USER_ID, 'learner@acme.test', ORG_ID, undefined, 'sso', true);
     expect(markUserAndProfileEmailVerified).toHaveBeenCalledWith(USER_ID, tx);
 
     vi.mocked(markUserAndProfileEmailVerified).mockClear();
     queueSelects(invite(), { id: 7, profileId: null, email: 'learner@acme.test' });
-    await ensureOrgMembership(USER_ID, 'learner@acme.test', ORG_ID, ROLE.STUDENT, { markEmailVerified: false });
+    await ensureOrgMembership(USER_ID, 'learner@acme.test', ORG_ID, ROLE.STUDENT, 'sso', true, {
+      markEmailVerified: false
+    });
     expect(markUserAndProfileEmailVerified).not.toHaveBeenCalled();
     expect(enroll).toHaveBeenCalledTimes(2);
   });
@@ -267,7 +271,7 @@ describe('ensureOrgMembership — invite acceptance', () => {
     queueSelects(null, { id: 7, profileId: null, email: 'learner@acme.test' });
     state.selectResults.push([]);
 
-    await ensureOrgMembership(USER_ID, 'learner@acme.test', ORG_ID, ROLE.STUDENT);
+    await ensureOrgMembership(USER_ID, 'learner@acme.test', ORG_ID, ROLE.STUDENT, 'sso', true);
 
     expect(announceComplianceRecords).toHaveBeenCalledWith(complianceRecords);
 

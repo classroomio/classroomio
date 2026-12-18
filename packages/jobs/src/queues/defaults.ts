@@ -5,8 +5,9 @@ import { QUEUE_NAMES, type QueueName } from './names';
 /**
  * Per-queue defaults. Tuned roughly for the workload:
  *
- * - Heavy/external work (media, transcription, webhooks): more attempts,
- *   longer backoff, longer retention so we can replay.
+ * - Heavy/external work (media, webhooks): more attempts, longer backoff,
+ *   longer retention so we can replay.
+ * - Paid external work (transcription, HLS encodes): one retry only.
  * - Light/internal work (emails, notifications, outbox): faster retry,
  *   short retention.
  */
@@ -18,7 +19,8 @@ export const QUEUE_DEFAULTS: Record<QueueName, JobsOptions> = {
     removeOnFail: { age: 7 * 86_400 }
   },
   [QUEUE_NAMES.mediaTranscribe]: {
-    attempts: 4,
+    // A retry resumes the stored AssemblyAI transcript rather than billing the audio again, so one retry is enough.
+    attempts: 2,
     backoff: { type: 'exponential', delay: 60_000 },
     removeOnComplete: { age: 86_400, count: 500 },
     removeOnFail: { age: 14 * 86_400 }

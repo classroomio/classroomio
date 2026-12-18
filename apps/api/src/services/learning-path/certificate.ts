@@ -1,5 +1,6 @@
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import type { TLearningPathCertificateDownloadRequest } from '@cio/utils/validation/learning-path';
+import { CERTIFICATE_ISSUED_SEQ_LENGTH } from '@cio/utils/functions';
 import {
   getLearningPathCertificate,
   issueLearningPathCertificate,
@@ -162,7 +163,8 @@ export async function assembleLearningPathOwnerPreviewRender(
     orgName: context.orgName,
     orgLogoUrl: context.orgLogoUrl,
     studentId: body.studentId,
-    issuedAt: body.issuedAt
+    issuedAt: body.issuedAt,
+    idSeqLength: CERTIFICATE_ISSUED_SEQ_LENGTH
   });
 
   return withVerifyData(renderInput, context.organization, null);
