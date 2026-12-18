@@ -155,6 +155,7 @@ export const MCP_TOOL_CREDIT_COST = {
   delete_asset: 1,
   create_image_upload: 1,
   create_document_upload: 1,
+  complete_video_upload: 0,
   get_asset_thumbnails: 0,
   regenerate_asset_thumbnails: 1,
   set_asset_thumbnail: 1,

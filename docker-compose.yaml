@@ -160,6 +160,7 @@ services:
       # in .env if you start the stack with `docker compose` directly.
       PRIVATE_SERVER_KEY: ${PRIVATE_SERVER_KEY:?set a strong PRIVATE_SERVER_KEY in .env}
       WEBHOOK_ALLOW_PRIVATE_NETWORKS: ${WEBHOOK_ALLOW_PRIVATE_NETWORKS:-false}
+      MEDIA_IMPORT_ALLOW_PRIVATE_NETWORKS: ${MEDIA_IMPORT_ALLOW_PRIVATE_NETWORKS:-false}
       DASHBOARD_ORIGIN: ${DASHBOARD_ORIGIN:-}
       LICENSE_KEY: ${LICENSE_KEY:-}
       UNSPLASH_API_KEY: ${UNSPLASH_API_KEY:-}
@@ -233,6 +234,8 @@ services:
       PRIVATE_SERVER_KEY: ${PRIVATE_SERVER_KEY:?set a strong PRIVATE_SERVER_KEY in .env}
       PUBLIC_IS_SELFHOSTED: ${PUBLIC_IS_SELFHOSTED:-true}
       WEBHOOK_ALLOW_PRIVATE_NETWORKS: ${WEBHOOK_ALLOW_PRIVATE_NETWORKS:-false}
+      MEDIA_IMPORT_ALLOW_PRIVATE_NETWORKS: ${MEDIA_IMPORT_ALLOW_PRIVATE_NETWORKS:-false}
+      MEDIA_IMPORT_WORKER_CONCURRENCY: ${MEDIA_IMPORT_WORKER_CONCURRENCY:-2}
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-classroomio}
       # Object storage (workers stream object bytes). Mirrors the api service.
       OBJECT_STORAGE_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-}
@@ -247,8 +250,9 @@ services:
       OBJECT_STORAGE_BUCKET_DOCUMENTS: ${OBJECT_STORAGE_BUCKET_DOCUMENTS:-documents}
       OBJECT_STORAGE_BUCKET_MEDIA: ${OBJECT_STORAGE_BUCKET_MEDIA:-media}
       OBJECT_STORAGE_BUCKET_SCORM: ${OBJECT_STORAGE_BUCKET_SCORM:-scorm}
-      # Upload size limit enforced by the activity-package worker.
+      # Upload size limits enforced by the activity-package and media-import workers.
       UPLOAD_MAX_SCORM_MB: ${UPLOAD_MAX_SCORM_MB:-}
+      UPLOAD_MAX_VIDEO_MB: ${UPLOAD_MAX_VIDEO_MB:-}
       # Email (worker sends invites, notifications, etc.).
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-}

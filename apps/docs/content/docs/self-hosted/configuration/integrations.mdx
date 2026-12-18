@@ -22,6 +22,7 @@ queues transcription and the jobs worker runs it. Redeploy both services after s
 The jobs worker uploads the extracted audio to AssemblyAI, so your object storage does not need to
 be reachable from the internet. AssemblyAI accepts audio up to 10 hours, and the worker allows 15 minutes
 for the upload, so very long videos need a reasonable uplink from the worker. The language is detected automatically.
+Once the captions are saved, or AssemblyAI reports the transcript as failed, the worker deletes the transcript and the uploaded audio from AssemblyAI. If that call fails, the job still completes and the data stays at AssemblyAI until you delete it there.
 
 | Variable | Description |
 |----------|-------------|
@@ -58,7 +59,7 @@ These variables configure first-party OAuth clients, the role the Zapier client 
 
 | Variable | Description |
 |----------|-------------|
-| `ZAPIER_OAUTH_CLIENT_ID` | Client ID of the registered Zapier OAuth client — recognizes Zapier grants and restricts their webhook subscription hosts |
+| `ZAPIER_OAUTH_CLIENT_ID` | Client ID of the registered Zapier OAuth client — recognizes Zapier grants, restricts their webhook subscription hosts, and limits their tokens to the public API routes the ClassroomIO Zapier app calls |
 | `ZAPIER_OAUTH_REDIRECT_URIS` | Redirect URIs from the Zapier developer platform, comma-separated — required before running the registration script |
 | `OAUTH_TRUSTED_CLIENT_IDS` | Comma-separated client IDs treated as first-party OAuth clients; they cannot be edited through the client management endpoints |
 

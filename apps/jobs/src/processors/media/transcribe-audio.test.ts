@@ -11,6 +11,7 @@ const state = vi.hoisted(() => ({
   uploads: [] as string[],
   downloads: [] as string[],
   cancelRequested: false,
+  failUpload: false,
   env: {} as Record<string, string | undefined>
 }));
 
@@ -47,6 +48,8 @@ vi.mock('../../utils/storage', () => ({
     if (filePath) await rm(filePath, { force: true });
   },
   uploadBufferToBucket: async (_bucket: string, key: string) => {
+    if (state.failUpload) throw new Error('storage down');
+
     state.uploads.push(key);
   }
 }));
@@ -88,6 +91,12 @@ const completedTranscript = {
   ]
 };
 
+function methods(fetchMock: ReturnType<typeof vi.fn>): string[] {
+  const calls = fetchMock.mock.calls as unknown as [string, RequestInit][];
+
+  return calls.map(([, init]) => init.method ?? 'GET');
+}
+
 function isPost(init?: RequestInit): boolean {
   return init?.method === 'POST';
 }
@@ -106,6 +115,7 @@ beforeEach(() => {
   state.uploads.length = 0;
   state.downloads.length = 0;
   state.cancelRequested = false;
+  state.failUpload = false;
   for (const key of Object.keys(state.env)) delete state.env[key];
   state.env.ASSEMBLYAI_API_KEY = 'aai-key';
   state.steps.set('extract-audio', {
@@ -196,24 +206,77 @@ describe('processTranscribeAudio with AssemblyAI', () => {
 
     await processTranscribeAudio(payload);
 
-    const calls = fetchMock.mock.calls as unknown as [string, RequestInit][];
-    expect(calls.every(([, init]) => init.method === 'GET')).toBe(true);
+    expect(methods(fetchMock)).toEqual(['GET', 'DELETE']);
     expect(state.downloads).toHaveLength(0);
     expect(state.transcripts).toHaveLength(1);
   });
 
-  it('forgets a transcript AssemblyAI failed so the retry submits afresh', async () => {
+  it('deletes the transcript and its audio from AssemblyAI once the transcript is saved', async () => {
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => respond(url, init, completedTranscript));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await processTranscribeAudio(payload);
+
+    const calls = fetchMock.mock.calls as unknown as [string, RequestInit][];
+    const lastCall = calls.at(-1)!;
+    expect(lastCall[0]).toMatch(/\/v2\/transcript\/tr-1$/);
+    expect(lastCall[1].method).toBe('DELETE');
+    expect(state.transcripts).toHaveLength(1);
+    expect(state.jobUpdates.at(-1)).toMatchObject({ status: 'completed' });
+  });
+
+  it('still completes the job when the delete fails', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string, init?: RequestInit) =>
-        respond(url, init, { id: 'tr-1', status: 'error', error: 'Audio file is corrupt' })
+        init?.method === 'DELETE' ? jsonResponse({ error: 'busy' }, 503) : respond(url, init, completedTranscript)
       )
     );
+
+    const result = await processTranscribeAudio(payload);
+
+    expect(result.provider).toBe('assemblyai');
+    expect(state.transcripts).toHaveLength(1);
+    expect(state.steps.get('transcribe-audio')?.status).toBe('completed');
+  });
+
+  it('repeats the delete when a retry finds the step already completed', async () => {
+    state.steps.set('transcribe-audio', {
+      status: 'completed',
+      result: { provider: 'assemblyai', text: 'Welcome to the course.' }
+    });
+    state.steps.set('assemblyai-submit', { status: 'completed', result: { transcriptId: 'tr-1' } });
+    const fetchMock = vi.fn(async () => jsonResponse({ id: 'tr-1', status: 'completed' }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await processTranscribeAudio(payload);
+
+    expect(result.provider).toBe('assemblyai');
+    expect(methods(fetchMock)).toEqual(['DELETE']);
+    expect(state.transcripts).toHaveLength(0);
+  });
+
+  it('keeps the transcript at AssemblyAI when saving the captions fails', async () => {
+    state.failUpload = true;
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => respond(url, init, completedTranscript));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(processTranscribeAudio(payload)).rejects.toThrow('storage down');
+
+    expect(methods(fetchMock)).not.toContain('DELETE');
+  });
+
+  it('forgets a transcript AssemblyAI failed so the retry submits afresh', async () => {
+    const failedFetch = vi.fn(async (url: string, init?: RequestInit) =>
+      respond(url, init, { id: 'tr-1', status: 'error', error: 'Audio file is corrupt' })
+    );
+    vi.stubGlobal('fetch', failedFetch);
 
     await expect(processTranscribeAudio(payload)).rejects.toThrow(/Audio file is corrupt/);
 
     expect(state.steps.get('assemblyai-submit')?.status).toBe('failed');
     expect(state.steps.get('transcribe-audio')?.status).toBe('failed');
+    expect(methods(failedFetch)).toContain('DELETE');
     expect(state.transcripts).toHaveLength(0);
   });
 

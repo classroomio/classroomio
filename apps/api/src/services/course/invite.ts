@@ -19,6 +19,7 @@ import type { TCourseInviteAcceptBundle, TCourseInviteListItem } from '@cio/db/q
 import {
   getOrganizationMemberIdByOrgAndProfile,
   listLiveStudentOrgInvitesForEmail,
+  listOpenStudentOrgInvitesForEmail,
   selectOrganizationInviteWithOrgByInviteId
 } from '@cio/db/queries/organization';
 import { getOrganizationCanRemoveBranding } from '@cio/db/queries/organization/branding';
@@ -1198,8 +1199,9 @@ export async function getStudentInviteAuditTrail(courseId: string, inviteId: str
 }
 
 /**
- * Removes this course from a pending student's organization invite, following a replaced invite id to the live
- * invite for the same email. The invite keeps its other courses and cohorts and is revoked only when nothing is left.
+ * Removes this course from a pending student's organization invite, following a replaced invite id to the open
+ * invite (expired included) for the same email. The invite keeps its other courses and cohorts and is revoked
+ * only when nothing is left.
  */
 async function revokeCourseFromOrganizationInvite(courseId: string, inviteId: string, revokedByProfileId: string) {
   const orgId = await getOrgIdByCourseId(courseId);
@@ -1216,8 +1218,8 @@ async function revokeCourseFromOrganizationInvite(courseId: string, inviteId: st
     throw new AppError('This invitation was already accepted', ErrorCodes.CONFLICT, 409);
   }
 
-  const liveInvites = await listLiveStudentOrgInvitesForEmail(orgId, orgInvite.email);
-  const carriesCourse = liveInvites.some((invite) =>
+  const openInvites = await listOpenStudentOrgInvitesForEmail(orgId, orgInvite.email);
+  const carriesCourse = openInvites.some((invite) =>
     parseCourseIdsFromInviteMetadata(invite.metadata).includes(courseId)
   );
   if (carriesCourse) {

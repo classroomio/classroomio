@@ -813,13 +813,10 @@ export async function claimPendingOrganizationInvite(
   }
 }
 
-/**
- * Live STUDENT org invites for an (org, email): not revoked, not accepted, not expired.
- * Staff invites are never returned; fulfilment must not auto-accept privilege.
- */
-export async function listLiveStudentOrgInvitesForEmail(
+async function listStudentOrgInvitesForEmail(
   orgId: string,
   email: string,
+  includeExpired: boolean,
   dbClient: DbOrTxClient = db
 ): Promise<TOrganizationInvite[]> {
   const normalized = email.trim().toLowerCase();
@@ -836,16 +833,38 @@ export async function listLiveStudentOrgInvitesForEmail(
           eq(schema.organizationInvite.roleId, ROLE.STUDENT),
           eq(schema.organizationInvite.isRevoked, false),
           isNull(schema.organizationInvite.acceptedAt),
-          gt(schema.organizationInvite.expiresAt, sql`NOW()`)
+          includeExpired ? undefined : gt(schema.organizationInvite.expiresAt, sql`NOW()`)
         )
       )
       .orderBy(desc(schema.organizationInvite.createdAt));
   } catch (error) {
-    console.error('listLiveStudentOrgInvitesForEmail error:', error);
-    throw new Error(
-      `Failed to list live student org invites: ${error instanceof Error ? error.message : 'Unknown error'}`
-    );
+    console.error('listStudentOrgInvitesForEmail error:', error);
+    throw new Error(`Failed to list student org invites: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
+}
+
+/**
+ * Live STUDENT org invites for an (org, email): not revoked, not accepted, not expired.
+ * Staff invites are never returned; fulfilment must not auto-accept privilege.
+ */
+export async function listLiveStudentOrgInvitesForEmail(
+  orgId: string,
+  email: string,
+  dbClient: DbOrTxClient = db
+): Promise<TOrganizationInvite[]> {
+  return listStudentOrgInvitesForEmail(orgId, email, false, dbClient);
+}
+
+/**
+ * Open STUDENT org invites for an (org, email): not revoked and not accepted, expired ones included.
+ * Removal paths use this so cancelling an expired invitation is reported — and revoked — truthfully.
+ */
+export async function listOpenStudentOrgInvitesForEmail(
+  orgId: string,
+  email: string,
+  dbClient: DbOrTxClient = db
+): Promise<TOrganizationInvite[]> {
+  return listStudentOrgInvitesForEmail(orgId, email, true, dbClient);
 }
 
 /**
