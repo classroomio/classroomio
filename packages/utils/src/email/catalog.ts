@@ -888,6 +888,716 @@ const ja: StudentEmailLocaleCopy = {
   }
 };
 
+const ar: StudentEmailLocaleCopy = {
+  footer: {
+    rightsReserved: 'جميع الحقوق محفوظة.',
+    website: 'الموقع الإلكتروني',
+    terms: 'الشروط',
+    privacy: 'الخصوصية'
+  },
+  templates: {
+    studentCourseInvite: {
+      subject: 'تمت دعوتك للانضمام إلى دورة',
+      body: '<p>مرحبًا،</p><p>تمت دعوتك للانضمام إلى <strong>{{course_name}}</strong> على {{org_name}}.</p><p>تنتهي صلاحية هذه الدعوة في <strong>{{expires_at}}</strong>.</p>',
+      cta: 'الانضمام إلى الدورة'
+    },
+    studentCourseWelcome: {
+      subject: 'أصبح بإمكانك الوصول إلى {{course_name}}',
+      body: '<p>مرحبًا،</p><p>أصبح بإمكانك الآن الوصول إلى <strong>{{course_name}}</strong> في <strong>{{org_name}}</strong>.</p><p>إذا واجهتك أي مشكلة، فتواصل مع مدرّبك.</p><p>مع أطيب التحيات،<br>{{org_name}}</p>',
+      cta: 'فتح الدورة'
+    },
+    studentCourseCompletion: {
+      subject: 'تهانينا — لقد أنجزت متطلبات الدورة',
+      body: '<p>مرحبًا {{student_name}}،</p><p>تهانينا! لقد استوفيت متطلبات إكمال <strong>{{course_name}}</strong>.</p>{{course_message}}<p>مع أطيب التحيات،<br>{{org_name}}</p>',
+      cta: 'عرض الشهادة'
+    },
+    studentOrgInvite: {
+      subject: 'تمت دعوتك للانضمام كطالب',
+      body: '<p>مرحبًا،</p><p>تمت دعوتك للانضمام إلى <strong>{{org_name}}</strong> كطالب.</p>{{course_names}}<p>تنتهي صلاحية هذه الدعوة في <strong>{{expires_at}}</strong>.</p>',
+      cta: 'قبول الدعوة'
+    },
+    studentCohortWelcome: {
+      subject: 'أصبح بإمكانك الوصول إلى دفعة دراسية',
+      body: '<p>مرحبًا،</p><p>أصبح بإمكانك الآن الوصول إلى <strong>{{cohort_name}}</strong> في <strong>{{org_name}}</strong>.</p><p>إذا واجهتك أي مشكلة، فتواصل مع مدرّبك.</p><p>مع أطيب التحيات،<br>{{org_name}}</p>',
+      cta: 'فتح الدفعة'
+    },
+    studentProvePayment: {
+      subject: 'تبقّت خطوة واحدة',
+      body: '<p>مرحبًا {{student_name}}،</p><p>أنت على بُعد خطوة واحدة من الانضمام إلى <strong>{{course_name}}</strong>.</p><p>يرجى إرسال إثبات الدفع إلى <strong>{{teacher_email}}</strong> للانضمام إلى الدورة.</p><p>نتحدث قريبًا ونراك في الدورة.</p><p>{{org_name}}</p>'
+    },
+    cohortGoalReminder: {
+      subject: '{{goal_title}} — {{due_status}}',
+      body: '<p>مرحبًا،</p><p>الهدف <strong>{{goal_title}}</strong> في <strong>{{cohort_name}}</strong> لدى {{org_name}} يحتاج إلى اهتمامك.</p><p>{{due_status}}</p><p>تقدّمك: <strong>تم إكمال {{completed_count}} من {{required_count}} دورات</strong>.</p><p>مع أطيب التحيات،<br>{{org_name}}</p>',
+      cta: 'فتح المنصة'
+    },
+    quizAssigned: {
+      subject: 'لديك اختبار قصير لإكماله',
+      body: '<p>مرحبًا،</p><p>تم تكليفك باختبار قصير — <strong>{{exercise_title}}</strong> — في <strong>{{course_name}}</strong> لدى <strong>{{org_name}}</strong>.</p><p>مع أطيب التحيات،<br>{{org_name}}</p>',
+      cta: 'بدء الاختبار'
+    },
+    sessionReminder: {
+      subject: 'تذكير: جلستك المباشرة تقترب',
+      body: '<p>مرحبًا،</p><p>جلستك المباشرة <strong>{{session_title}}</strong> في <strong>{{course_name}}</strong> تبدأ <strong>{{when}}</strong>.</p><p><strong>الموعد:</strong> {{session_time}}</p><p>نراك هناك،<br>{{org_name}}</p>',
+      cta: 'الانضمام إلى الجلسة'
+    },
+    sessionUpdated: {
+      subject: 'تحديث: تغيّرت تفاصيل جلستك المباشرة',
+      body: '<p>مرحبًا،</p><p>تم تحديث الجلسة المباشرة <strong>{{session_title}}</strong> في <strong>{{course_name}}</strong>.</p><p><strong>الموعد الجديد:</strong> {{session_time}}</p><p>ستؤدي دعوة التقويم المرفقة إلى تحديث الحدث في تقويمك.</p><p>مع أطيب التحيات،<br>{{org_name}}</p>',
+      cta: 'الانضمام إلى الجلسة'
+    },
+    submissionGraded: {
+      subject: 'تم تحديث تسليمك للتمرين',
+      body: '<p>مرحبًا {{student_name}}،</p><p>أصبحت حالة تسليمك للتمرين <strong>{{exercise_title}}</strong> في <strong>{{course_name}}</strong> الآن <strong>{{status}}</strong>.</p><p><strong>درجتك:</strong> {{score}}</p><p>هذا التمرين جزء من الدرس <strong>{{lesson_title}}</strong>.</p>',
+      cta: 'فتح التمرين',
+      ctaWhenScored: 'عرض نتيجتك'
+    },
+    newsfeedPost: {
+      subject: 'منشور جديد في الدورة',
+      body: '<p>نشر <strong>{{teacher_name}}</strong> منشورًا في دورة تدرسها: <strong>{{course_name}}</strong>.</p>{{post_content}}',
+      cta: 'عرض المنشور'
+    }
+  }
+};
+
+const bn: StudentEmailLocaleCopy = {
+  footer: {
+    rightsReserved: 'সর্বস্বত্ব সংরক্ষিত।',
+    website: 'ওয়েবসাইট',
+    terms: 'শর্তাবলি',
+    privacy: 'গোপনীয়তা'
+  },
+  templates: {
+    studentCourseInvite: {
+      subject: 'আপনাকে একটি কোর্সে যোগ দেওয়ার আমন্ত্রণ জানানো হয়েছে',
+      body: '<p>আসসালামু আলাইকুম,</p><p>{{org_name}}-এ <strong>{{course_name}}</strong> কোর্সে যোগ দিতে আপনাকে আমন্ত্রণ জানানো হয়েছে।</p><p>এই আমন্ত্রণের মেয়াদ শেষ হবে <strong>{{expires_at}}</strong>।</p>',
+      cta: 'কোর্সে যোগ দিন'
+    },
+    studentCourseWelcome: {
+      subject: 'আপনি {{course_name}} কোর্সে প্রবেশাধিকার পেয়েছেন',
+      body: '<p>আসসালামু আলাইকুম,</p><p>আপনি এখন <strong>{{org_name}}</strong>-এর <strong>{{course_name}}</strong> কোর্সে প্রবেশ করতে পারবেন।</p><p>কোনো সমস্যা হলে আপনার প্রশিক্ষকের সঙ্গে যোগাযোগ করুন।</p><p>শুভেচ্ছান্তে,<br>{{org_name}}</p>',
+      cta: 'কোর্স খুলুন'
+    },
+    studentCourseCompletion: {
+      subject: 'অভিনন্দন — আপনি কোর্সের শর্তগুলো পূরণ করেছেন',
+      body: '<p>প্রিয় {{student_name}},</p><p>অভিনন্দন! আপনি <strong>{{course_name}}</strong> কোর্সের সমাপ্তির শর্তগুলো পূরণ করেছেন।</p>{{course_message}}<p>শুভেচ্ছান্তে,<br>{{org_name}}</p>',
+      cta: 'সনদ দেখুন'
+    },
+    studentOrgInvite: {
+      subject: 'শিক্ষার্থী হিসেবে যোগ দিতে আপনাকে আমন্ত্রণ জানানো হয়েছে',
+      body: '<p>আসসালামু আলাইকুম,</p><p><strong>{{org_name}}</strong>-এ শিক্ষার্থী হিসেবে যোগ দিতে আপনাকে আমন্ত্রণ জানানো হয়েছে।</p>{{course_names}}<p>এই আমন্ত্রণের মেয়াদ শেষ হবে <strong>{{expires_at}}</strong>।</p>',
+      cta: 'আমন্ত্রণ গ্রহণ করুন'
+    },
+    studentCohortWelcome: {
+      subject: 'আপনি একটি কোহর্টে প্রবেশাধিকার পেয়েছেন',
+      body: '<p>আসসালামু আলাইকুম,</p><p>আপনি এখন <strong>{{org_name}}</strong>-এর <strong>{{cohort_name}}</strong> কোহর্টে প্রবেশ করতে পারবেন।</p><p>কোনো সমস্যা হলে আপনার প্রশিক্ষকের সঙ্গে যোগাযোগ করুন।</p><p>শুভেচ্ছান্তে,<br>{{org_name}}</p>',
+      cta: 'কোহর্ট খুলুন'
+    },
+    studentProvePayment: {
+      subject: 'আর মাত্র একটি ধাপ বাকি',
+      body: '<p>প্রিয় {{student_name}},</p><p>আপনি <strong>{{course_name}}</strong> কোর্সে যোগ দেওয়ার আর একধাপ কাছে।</p><p>কোর্সে যোগ দিতে অনুগ্রহ করে আপনার পেমেন্টের প্রমাণ <strong>{{teacher_email}}</strong> ঠিকানায় পাঠান।</p><p>শীঘ্রই কথা হবে, ক্লাসে দেখা হবে।</p><p>{{org_name}}</p>'
+    },
+    cohortGoalReminder: {
+      subject: '{{goal_title}} — {{due_status}}',
+      body: '<p>আসসালামু আলাইকুম,</p><p>{{org_name}}-এর <strong>{{cohort_name}}</strong>-এর লক্ষ্য <strong>{{goal_title}}</strong>-এর জন্য আপনার মনোযোগ প্রয়োজন।</p><p>{{due_status}}</p><p>আপনার অগ্রগতি: <strong>{{required_count}}টির মধ্যে {{completed_count}}টি কোর্স সম্পন্ন</strong>।</p><p>শুভেচ্ছান্তে,<br>{{org_name}}</p>',
+      cta: 'LMS খুলুন'
+    },
+    quizAssigned: {
+      subject: 'আপনার একটি কুইজ সম্পন্ন করার আছে',
+      body: '<p>আসসালামু আলাইকুম,</p><p><strong>{{org_name}}</strong>-এর <strong>{{course_name}}</strong> কোর্সে আপনাকে একটি কুইজ — <strong>{{exercise_title}}</strong> — দেওয়া হয়েছে।</p><p>শুভেচ্ছান্তে,<br>{{org_name}}</p>',
+      cta: 'কুইজ দিন'
+    },
+    sessionReminder: {
+      subject: 'অনুস্মারক: আপনার লাইভ সেশন শীঘ্রই শুরু হবে',
+      body: '<p>আসসালামু আলাইকুম,</p><p><strong>{{course_name}}</strong> কোর্সের লাইভ সেশন <strong>{{session_title}}</strong> শুরু হবে <strong>{{when}}</strong>।</p><p><strong>সময়:</strong> {{session_time}}</p><p>সেখানে দেখা হবে,<br>{{org_name}}</p>',
+      cta: 'সেশনে যোগ দিন'
+    },
+    sessionUpdated: {
+      subject: 'হালনাগাদ: আপনার লাইভ সেশনের তথ্য পরিবর্তিত হয়েছে',
+      body: '<p>আসসালামু আলাইকুম,</p><p><strong>{{course_name}}</strong> কোর্সের লাইভ সেশন <strong>{{session_title}}</strong> হালনাগাদ করা হয়েছে।</p><p><strong>নতুন সময়:</strong> {{session_time}}</p><p>সংযুক্ত ক্যালেন্ডার আমন্ত্রণটি আপনার ক্যালেন্ডারের ইভেন্ট হালনাগাদ করবে।</p><p>শুভেচ্ছান্তে,<br>{{org_name}}</p>',
+      cta: 'সেশনে যোগ দিন'
+    },
+    submissionGraded: {
+      subject: 'আপনার এক্সারসাইজ জমা হালনাগাদ করা হয়েছে',
+      body: '<p>প্রিয় {{student_name}},</p><p><strong>{{course_name}}</strong> কোর্সের <strong>{{exercise_title}}</strong> এক্সারসাইজে আপনার জমার অবস্থা এখন <strong>{{status}}</strong>।</p><p><strong>আপনার স্কোর:</strong> {{score}}</p><p>এই এক্সারসাইজটি <strong>{{lesson_title}}</strong> পাঠের অংশ।</p>',
+      cta: 'এক্সারসাইজ খুলুন',
+      ctaWhenScored: 'আপনার ফলাফল দেখুন'
+    },
+    newsfeedPost: {
+      subject: 'কোর্সে নতুন পোস্ট',
+      body: '<p>আপনি যে কোর্সটি করছেন, সেই <strong>{{course_name}}</strong> কোর্সে <strong>{{teacher_name}}</strong> একটি পোস্ট করেছেন।</p>{{post_content}}',
+      cta: 'পোস্ট দেখুন'
+    }
+  }
+};
+
+const fa: StudentEmailLocaleCopy = {
+  footer: {
+    rightsReserved: 'تمامی حقوق محفوظ است.',
+    website: 'وب‌سایت',
+    terms: 'شرایط',
+    privacy: 'حریم خصوصی'
+  },
+  templates: {
+    studentCourseInvite: {
+      subject: 'شما به یک دوره دعوت شده‌اید',
+      body: '<p>سلام،</p><p>شما برای پیوستن به <strong>{{course_name}}</strong> در {{org_name}} دعوت شده‌اید.</p><p>این دعوت‌نامه در <strong>{{expires_at}}</strong> منقضی می‌شود.</p>',
+      cta: 'پیوستن به دوره'
+    },
+    studentCourseWelcome: {
+      subject: 'شما به {{course_name}} دسترسی دارید',
+      body: '<p>سلام،</p><p>اکنون به <strong>{{course_name}}</strong> در <strong>{{org_name}}</strong> دسترسی دارید.</p><p>در صورت بروز هرگونه مشکل، با مدرس خود تماس بگیرید.</p><p>با احترام،<br>{{org_name}}</p>',
+      cta: 'باز کردن دوره'
+    },
+    studentCourseCompletion: {
+      subject: 'تبریک — شما شرایط تکمیل دوره را کسب کردید',
+      body: '<p>سلام {{student_name}}،</p><p>تبریک! شما شرایط تکمیل <strong>{{course_name}}</strong> را کسب کرده‌اید.</p>{{course_message}}<p>با احترام،<br>{{org_name}}</p>',
+      cta: 'مشاهده گواهینامه'
+    },
+    studentOrgInvite: {
+      subject: 'شما به عنوان دانشجو دعوت شده‌اید',
+      body: '<p>سلام،</p><p>شما برای پیوستن به <strong>{{org_name}}</strong> به عنوان دانشجو دعوت شده‌اید.</p>{{course_names}}<p>این دعوت‌نامه در <strong>{{expires_at}}</strong> منقضی می‌شود.</p>',
+      cta: 'پذیرش دعوت'
+    },
+    studentCohortWelcome: {
+      subject: 'شما به یک گروه آموزشی دسترسی دارید',
+      body: '<p>سلام،</p><p>اکنون به <strong>{{cohort_name}}</strong> در <strong>{{org_name}}</strong> دسترسی دارید.</p><p>در صورت بروز هرگونه مشکل، با مدرس خود تماس بگیرید.</p><p>با احترام،<br>{{org_name}}</p>',
+      cta: 'باز کردن گروه آموزشی'
+    },
+    studentProvePayment: {
+      subject: 'فقط یک مرحله دیگر مانده است',
+      body: '<p>سلام {{student_name}}،</p><p>شما یک قدم به پیوستن به <strong>{{course_name}}</strong> نزدیک‌تر شده‌اید.</p><p>لطفاً برای پیوستن به دوره، رسید پرداخت خود را به <strong>{{teacher_email}}</strong> ارسال کنید.</p><p>به زودی در کلاس می‌بینیمتان.</p><p>{{org_name}}</p>'
+    },
+    cohortGoalReminder: {
+      subject: '{{goal_title}} — {{due_status}}',
+      body: '<p>سلام،</p><p>هدف <strong>{{goal_title}}</strong> در <strong>{{cohort_name}}</strong> از {{org_name}} به توجه شما نیاز دارد.</p><p>{{due_status}}</p><p>پیشرفت شما: <strong>{{completed_count}} از {{required_count}} دوره تکمیل شده است</strong>.</p><p>با احترام،<br>{{org_name}}</p>',
+      cta: 'باز کردن سامانه یادگیری'
+    },
+    quizAssigned: {
+      subject: 'یک آزمون برای انجام دادن دارید',
+      body: '<p>سلام،</p><p>آزمون <strong>{{exercise_title}}</strong> در <strong>{{course_name}}</strong> از <strong>{{org_name}}</strong> به شما اختصاص داده شده است.</p><p>با احترام،<br>{{org_name}}</p>',
+      cta: 'شروع آزمون'
+    },
+    sessionReminder: {
+      subject: 'یادآوری: جلسه زنده شما در راه است',
+      body: '<p>سلام،</p><p>جلسه زنده <strong>{{session_title}}</strong> در <strong>{{course_name}}</strong> <strong>{{when}}</strong> آغاز می‌شود.</p><p><strong>زمان:</strong> {{session_time}}</p><p>آنجا می‌بینیمتان،<br>{{org_name}}</p>',
+      cta: 'پیوستن به جلسه'
+    },
+    sessionUpdated: {
+      subject: 'به‌روزرسانی: جزئیات جلسه زنده شما تغییر کرد',
+      body: '<p>سلام،</p><p>جلسه زنده <strong>{{session_title}}</strong> در <strong>{{course_name}}</strong> به‌روزرسانی شد.</p><p><strong>زمان جدید:</strong> {{session_time}}</p><p>دعوت‌نامه تقویم پیوست‌شده، رویداد را در تقویم شما به‌روز می‌کند.</p><p>با احترام،<br>{{org_name}}</p>',
+      cta: 'پیوستن به جلسه'
+    },
+    submissionGraded: {
+      subject: 'ارسال تمرین شما به‌روزرسانی شد',
+      body: '<p>سلام {{student_name}}،</p><p>وضعیت ارسال شما برای <strong>{{exercise_title}}</strong> در <strong>{{course_name}}</strong> اکنون <strong>{{status}}</strong> است.</p><p><strong>نمره شما:</strong> {{score}}</p><p>این تمرین بخشی از درس <strong>{{lesson_title}}</strong> است.</p>',
+      cta: 'باز کردن تمرین',
+      ctaWhenScored: 'مشاهده نتیجه'
+    },
+    newsfeedPost: {
+      subject: 'پست جدید در دوره',
+      body: '<p><strong>{{teacher_name}}</strong> در دوره‌ای که در آن شرکت دارید پستی منتشر کرد: <strong>{{course_name}}</strong>.</p>{{post_content}}',
+      cta: 'مشاهده پست'
+    }
+  }
+};
+
+const id: StudentEmailLocaleCopy = {
+  footer: {
+    rightsReserved: 'Semua hak dilindungi.',
+    website: 'Situs web',
+    terms: 'Ketentuan',
+    privacy: 'Privasi'
+  },
+  templates: {
+    studentCourseInvite: {
+      subject: 'Anda diundang untuk bergabung ke sebuah kursus',
+      body: '<p>Halo,</p><p>Anda diundang untuk bergabung ke <strong>{{course_name}}</strong> di {{org_name}}.</p><p>Undangan ini berlaku hingga <strong>{{expires_at}}</strong>.</p>',
+      cta: 'Gabung ke kursus'
+    },
+    studentCourseWelcome: {
+      subject: 'Anda kini punya akses ke {{course_name}}',
+      body: '<p>Halo,</p><p>Anda kini memiliki akses ke <strong>{{course_name}}</strong> di <strong>{{org_name}}</strong>.</p><p>Jika mengalami kendala, silakan hubungi instruktur Anda.</p><p>Salam hangat,<br>{{org_name}}</p>',
+      cta: 'Buka kursus'
+    },
+    studentCourseCompletion: {
+      subject: 'Selamat — Anda telah menyelesaikan persyaratan kursus',
+      body: '<p>Halo {{student_name}},</p><p>Selamat! Anda telah memenuhi persyaratan penyelesaian untuk <strong>{{course_name}}</strong>.</p>{{course_message}}<p>Salam hangat,<br>{{org_name}}</p>',
+      cta: 'Lihat sertifikat'
+    },
+    studentOrgInvite: {
+      subject: 'Anda diundang untuk bergabung sebagai siswa',
+      body: '<p>Halo,</p><p>Anda diundang untuk bergabung ke <strong>{{org_name}}</strong> sebagai siswa.</p>{{course_names}}<p>Undangan ini berlaku hingga <strong>{{expires_at}}</strong>.</p>',
+      cta: 'Terima undangan'
+    },
+    studentCohortWelcome: {
+      subject: 'Anda kini punya akses ke sebuah kohort',
+      body: '<p>Halo,</p><p>Anda kini memiliki akses ke <strong>{{cohort_name}}</strong> di <strong>{{org_name}}</strong>.</p><p>Jika mengalami kendala, silakan hubungi instruktur Anda.</p><p>Salam hangat,<br>{{org_name}}</p>',
+      cta: 'Buka kohort'
+    },
+    studentProvePayment: {
+      subject: 'Tinggal satu langkah lagi',
+      body: '<p>Halo {{student_name}},</p><p>Anda tinggal selangkah lagi untuk bergabung ke <strong>{{course_name}}</strong>.</p><p>Silakan kirim bukti pembayaran Anda ke <strong>{{teacher_email}}</strong> untuk bergabung ke kursus.</p><p>Sampai jumpa di kelas.</p><p>{{org_name}}</p>'
+    },
+    cohortGoalReminder: {
+      subject: '{{goal_title}} — {{due_status}}',
+      body: '<p>Halo,</p><p>Target <strong>{{goal_title}}</strong> di <strong>{{cohort_name}}</strong> pada {{org_name}} memerlukan perhatian Anda.</p><p>{{due_status}}</p><p>Kemajuan Anda: <strong>{{completed_count}} dari {{required_count}} kursus selesai</strong>.</p><p>Salam hangat,<br>{{org_name}}</p>',
+      cta: 'Buka LMS'
+    },
+    quizAssigned: {
+      subject: 'Anda punya kuis yang harus dikerjakan',
+      body: '<p>Halo,</p><p>Kuis <strong>{{exercise_title}}</strong> telah ditugaskan kepada Anda di <strong>{{course_name}}</strong> pada <strong>{{org_name}}</strong>.</p><p>Salam hangat,<br>{{org_name}}</p>',
+      cta: 'Kerjakan kuis'
+    },
+    sessionReminder: {
+      subject: 'Pengingat: sesi langsung Anda segera dimulai',
+      body: '<p>Halo,</p><p>Sesi langsung <strong>{{session_title}}</strong> di <strong>{{course_name}}</strong> akan dimulai <strong>{{when}}</strong>.</p><p><strong>Waktu:</strong> {{session_time}}</p><p>Sampai jumpa di sana,<br>{{org_name}}</p>',
+      cta: 'Ikuti sesi'
+    },
+    sessionUpdated: {
+      subject: 'Diperbarui: detail sesi langsung Anda berubah',
+      body: '<p>Halo,</p><p>Sesi langsung <strong>{{session_title}}</strong> di <strong>{{course_name}}</strong> telah diperbarui.</p><p><strong>Waktu baru:</strong> {{session_time}}</p><p>Undangan kalender terlampir akan memperbarui acara di kalender Anda.</p><p>Salam hangat,<br>{{org_name}}</p>',
+      cta: 'Ikuti sesi'
+    },
+    submissionGraded: {
+      subject: 'Pengumpulan latihan Anda telah diperbarui',
+      body: '<p>Halo {{student_name}},</p><p>Status pengumpulan Anda untuk <strong>{{exercise_title}}</strong> di <strong>{{course_name}}</strong> kini <strong>{{status}}</strong>.</p><p><strong>Nilai Anda:</strong> {{score}}</p><p>Latihan ini merupakan bagian dari pelajaran <strong>{{lesson_title}}</strong>.</p>',
+      cta: 'Buka latihan',
+      ctaWhenScored: 'Lihat hasil Anda'
+    },
+    newsfeedPost: {
+      subject: 'Postingan baru di kursus',
+      body: '<p><strong>{{teacher_name}}</strong> membuat postingan di kursus yang sedang Anda ikuti: <strong>{{course_name}}</strong>.</p>{{post_content}}',
+      cta: 'Lihat postingan'
+    }
+  }
+};
+
+const ko: StudentEmailLocaleCopy = {
+  footer: {
+    rightsReserved: 'All rights reserved.',
+    website: '웹사이트',
+    terms: '이용약관',
+    privacy: '개인정보 처리방침'
+  },
+  templates: {
+    studentCourseInvite: {
+      subject: '강의에 초대되었습니다',
+      body: '<p>안녕하세요,</p><p>{{org_name}}의 <strong>{{course_name}}</strong> 강의에 초대되었습니다.</p><p>이 초대는 <strong>{{expires_at}}</strong>에 만료됩니다.</p>',
+      cta: '강의 참여하기'
+    },
+    studentCourseWelcome: {
+      subject: '{{course_name}} 강의를 수강하실 수 있습니다',
+      body: '<p>안녕하세요,</p><p>이제 <strong>{{org_name}}</strong>의 <strong>{{course_name}}</strong> 강의를 수강하실 수 있습니다.</p><p>문제가 있으시면 강사에게 문의해 주세요.</p><p>감사합니다.<br>{{org_name}}</p>',
+      cta: '강의 열기'
+    },
+    studentCourseCompletion: {
+      subject: '축하합니다. 강의 이수 요건을 충족하셨습니다',
+      body: '<p>{{student_name}}님, 안녕하세요.</p><p>축하합니다! <strong>{{course_name}}</strong>의 이수 요건을 충족하셨습니다.</p>{{course_message}}<p>감사합니다.<br>{{org_name}}</p>',
+      cta: '수료증 보기'
+    },
+    studentOrgInvite: {
+      subject: '학습자로 초대되었습니다',
+      body: '<p>안녕하세요,</p><p><strong>{{org_name}}</strong>에 학습자로 초대되었습니다.</p>{{course_names}}<p>이 초대는 <strong>{{expires_at}}</strong>에 만료됩니다.</p>',
+      cta: '초대 수락하기'
+    },
+    studentCohortWelcome: {
+      subject: '코호트에 참여하실 수 있습니다',
+      body: '<p>안녕하세요,</p><p>이제 <strong>{{org_name}}</strong>의 <strong>{{cohort_name}}</strong>에 참여하실 수 있습니다.</p><p>문제가 있으시면 강사에게 문의해 주세요.</p><p>감사합니다.<br>{{org_name}}</p>',
+      cta: '코호트 열기'
+    },
+    studentProvePayment: {
+      subject: '한 단계만 남았습니다',
+      body: '<p>{{student_name}}님, 안녕하세요.</p><p><strong>{{course_name}}</strong> 참여까지 한 걸음 남았습니다.</p><p>강의에 참여하시려면 결제 증빙을 <strong>{{teacher_email}}</strong>로 보내 주세요.</p><p>곧 수업에서 만나요.</p><p>{{org_name}}</p>'
+    },
+    cohortGoalReminder: {
+      subject: '{{goal_title}} — {{due_status}}',
+      body: '<p>안녕하세요,</p><p>{{org_name}}의 <strong>{{cohort_name}}</strong>에 있는 목표 <strong>{{goal_title}}</strong>을(를) 확인해 주세요.</p><p>{{due_status}}</p><p>현재 진행 상황: <strong>{{required_count}}개 강의 중 {{completed_count}}개 완료</strong></p><p>감사합니다.<br>{{org_name}}</p>',
+      cta: 'LMS 열기'
+    },
+    quizAssigned: {
+      subject: '완료할 퀴즈가 있습니다',
+      body: '<p>안녕하세요,</p><p><strong>{{org_name}}</strong>의 <strong>{{course_name}}</strong> 강의에서 퀴즈 <strong>{{exercise_title}}</strong>이(가) 배정되었습니다.</p><p>감사합니다.<br>{{org_name}}</p>',
+      cta: '퀴즈 풀기'
+    },
+    sessionReminder: {
+      subject: '알림: 라이브 세션이 곧 시작됩니다',
+      body: '<p>안녕하세요,</p><p><strong>{{course_name}}</strong>의 라이브 세션 <strong>{{session_title}}</strong>이(가) <strong>{{when}}</strong> 시작됩니다.</p><p><strong>일시:</strong> {{session_time}}</p><p>세션에서 만나요.<br>{{org_name}}</p>',
+      cta: '세션 참여하기'
+    },
+    sessionUpdated: {
+      subject: '변경됨: 라이브 세션 정보가 업데이트되었습니다',
+      body: '<p>안녕하세요,</p><p><strong>{{course_name}}</strong>의 라이브 세션 <strong>{{session_title}}</strong>이(가) 변경되었습니다.</p><p><strong>변경된 일시:</strong> {{session_time}}</p><p>첨부된 캘린더 초대를 수락하시면 일정이 자동으로 업데이트됩니다.</p><p>감사합니다.<br>{{org_name}}</p>',
+      cta: '세션 참여하기'
+    },
+    submissionGraded: {
+      subject: '연습 문제 제출 상태가 업데이트되었습니다',
+      body: '<p>{{student_name}}님, 안녕하세요.</p><p><strong>{{course_name}}</strong>의 <strong>{{exercise_title}}</strong> 제출 상태가 <strong>{{status}}</strong>(으)로 변경되었습니다.</p><p><strong>점수:</strong> {{score}}</p><p>이 연습 문제는 <strong>{{lesson_title}}</strong> 레슨에 포함되어 있습니다.</p>',
+      cta: '연습 문제 열기',
+      ctaWhenScored: '결과 보기'
+    },
+    newsfeedPost: {
+      subject: '강의에 새 게시글이 있습니다',
+      body: '<p><strong>{{teacher_name}}</strong>님이 수강 중인 강의 <strong>{{course_name}}</strong>에 게시글을 올렸습니다.</p>{{post_content}}',
+      cta: '게시글 보기'
+    }
+  }
+};
+
+const nl: StudentEmailLocaleCopy = {
+  footer: {
+    rightsReserved: 'Alle rechten voorbehouden.',
+    website: 'Website',
+    terms: 'Voorwaarden',
+    privacy: 'Privacy'
+  },
+  templates: {
+    studentCourseInvite: {
+      subject: 'Je bent uitgenodigd voor een cursus',
+      body: '<p>Hoi,</p><p>Je bent uitgenodigd om deel te nemen aan <strong>{{course_name}}</strong> bij {{org_name}}.</p><p>Deze uitnodiging verloopt op <strong>{{expires_at}}</strong>.</p>',
+      cta: 'Cursus volgen'
+    },
+    studentCourseWelcome: {
+      subject: 'Je hebt toegang tot {{course_name}}',
+      body: '<p>Hoi,</p><p>Je hebt nu toegang tot <strong>{{course_name}}</strong> bij <strong>{{org_name}}</strong>.</p><p>Loop je ergens tegenaan? Neem dan contact op met je docent.</p><p>Groeten,<br>{{org_name}}</p>',
+      cta: 'Cursus openen'
+    },
+    studentCourseCompletion: {
+      subject: 'Gefeliciteerd, je hebt de cursusvereisten voltooid',
+      body: '<p>Hoi {{student_name}},</p><p>Gefeliciteerd! Je hebt voldaan aan de voltooiingsvereisten voor <strong>{{course_name}}</strong>.</p>{{course_message}}<p>Groeten,<br>{{org_name}}</p>',
+      cta: 'Certificaat bekijken'
+    },
+    studentOrgInvite: {
+      subject: 'Je bent uitgenodigd als student',
+      body: '<p>Hoi,</p><p>Je bent uitgenodigd om als student deel te nemen aan <strong>{{org_name}}</strong>.</p>{{course_names}}<p>Deze uitnodiging verloopt op <strong>{{expires_at}}</strong>.</p>',
+      cta: 'Uitnodiging accepteren'
+    },
+    studentCohortWelcome: {
+      subject: 'Je hebt toegang tot een cohort',
+      body: '<p>Hoi,</p><p>Je hebt nu toegang tot <strong>{{cohort_name}}</strong> bij <strong>{{org_name}}</strong>.</p><p>Loop je ergens tegenaan? Neem dan contact op met je docent.</p><p>Groeten,<br>{{org_name}}</p>',
+      cta: 'Cohort openen'
+    },
+    studentProvePayment: {
+      subject: 'Nog één stap te gaan',
+      body: '<p>Hoi {{student_name}},</p><p>Je bent nog één stap verwijderd van deelname aan <strong>{{course_name}}</strong>.</p><p>Stuur je betalingsbewijs naar <strong>{{teacher_email}}</strong> om aan de cursus deel te nemen.</p><p>Tot snel en tot in de les.</p><p>{{org_name}}</p>'
+    },
+    cohortGoalReminder: {
+      subject: '{{goal_title}} — {{due_status}}',
+      body: '<p>Hoi,</p><p>Het doel <strong>{{goal_title}}</strong> in <strong>{{cohort_name}}</strong> bij {{org_name}} vraagt om je aandacht.</p><p>{{due_status}}</p><p>Je voortgang: <strong>{{completed_count}} van {{required_count}} cursussen voltooid</strong>.</p><p>Groeten,<br>{{org_name}}</p>',
+      cta: 'LMS openen'
+    },
+    quizAssigned: {
+      subject: 'Je hebt een quiz om te maken',
+      body: '<p>Hoi,</p><p>Er is een quiz, <strong>{{exercise_title}}</strong>, aan je toegewezen in <strong>{{course_name}}</strong> bij <strong>{{org_name}}</strong>.</p><p>Groeten,<br>{{org_name}}</p>',
+      cta: 'Quiz maken'
+    },
+    sessionReminder: {
+      subject: 'Herinnering: je live sessie begint bijna',
+      body: '<p>Hoi,</p><p>Je live sessie <strong>{{session_title}}</strong> in <strong>{{course_name}}</strong> begint <strong>{{when}}</strong>.</p><p><strong>Wanneer:</strong> {{session_time}}</p><p>Tot dan,<br>{{org_name}}</p>',
+      cta: 'Sessie deelnemen'
+    },
+    sessionUpdated: {
+      subject: 'Bijgewerkt: de gegevens van je live sessie zijn gewijzigd',
+      body: '<p>Hoi,</p><p>De live sessie <strong>{{session_title}}</strong> in <strong>{{course_name}}</strong> is bijgewerkt.</p><p><strong>Nieuwe tijd:</strong> {{session_time}}</p><p>De bijgevoegde agenda-uitnodiging werkt het evenement in je agenda bij.</p><p>Groeten,<br>{{org_name}}</p>',
+      cta: 'Sessie deelnemen'
+    },
+    submissionGraded: {
+      subject: 'Je oefeningsinzending is bijgewerkt',
+      body: '<p>Hallo {{student_name}},</p><p>De status van je inzending voor <strong>{{exercise_title}}</strong> in <strong>{{course_name}}</strong> is nu <strong>{{status}}</strong>.</p><p><strong>Je score:</strong> {{score}}</p><p>Deze oefening hoort bij de les <strong>{{lesson_title}}</strong>.</p>',
+      cta: 'Oefening openen',
+      ctaWhenScored: 'Je resultaat bekijken'
+    },
+    newsfeedPost: {
+      subject: 'Nieuw bericht in cursus',
+      body: '<p><strong>{{teacher_name}}</strong> heeft een bericht geplaatst in een cursus die je volgt: <strong>{{course_name}}</strong>.</p>{{post_content}}',
+      cta: 'Bericht bekijken'
+    }
+  }
+};
+
+const sk: StudentEmailLocaleCopy = {
+  footer: {
+    rightsReserved: 'Všetky práva vyhradené.',
+    website: 'Webová stránka',
+    terms: 'Podmienky',
+    privacy: 'Ochrana súkromia'
+  },
+  templates: {
+    studentCourseInvite: {
+      subject: 'Boli ste pozvaný do kurzu',
+      body: '<p>Dobrý deň,</p><p>Boli ste pozvaný do kurzu <strong>{{course_name}}</strong> v organizácii {{org_name}}.</p><p>Platnosť tejto pozvánky vyprší <strong>{{expires_at}}</strong>.</p>',
+      cta: 'Pripojiť sa ku kurzu'
+    },
+    studentCourseWelcome: {
+      subject: 'Máte prístup ku kurzu {{course_name}}',
+      body: '<p>Dobrý deň,</p><p>Teraz máte prístup ku kurzu <strong>{{course_name}}</strong> v organizácii <strong>{{org_name}}</strong>.</p><p>Ak narazíte na akýkoľvek problém, obráťte sa na svojho lektora.</p><p>S pozdravom,<br>{{org_name}}</p>',
+      cta: 'Otvoriť kurz'
+    },
+    studentCourseCompletion: {
+      subject: 'Gratulujeme – splnili ste požiadavky kurzu',
+      body: '<p>Dobrý deň, {{student_name}},</p><p>Gratulujeme! Splnili ste podmienky na dokončenie kurzu <strong>{{course_name}}</strong>.</p>{{course_message}}<p>S pozdravom,<br>{{org_name}}</p>',
+      cta: 'Zobraziť certifikát'
+    },
+    studentOrgInvite: {
+      subject: 'Boli ste pozvaný ako študent',
+      body: '<p>Dobrý deň,</p><p>Boli ste pozvaný, aby ste sa ako študent pripojili k organizácii <strong>{{org_name}}</strong>.</p>{{course_names}}<p>Platnosť tejto pozvánky vyprší <strong>{{expires_at}}</strong>.</p>',
+      cta: 'Prijať pozvánku'
+    },
+    studentCohortWelcome: {
+      subject: 'Máte prístup ku kohorte',
+      body: '<p>Dobrý deň,</p><p>Teraz máte prístup ku kohorte <strong>{{cohort_name}}</strong> v organizácii <strong>{{org_name}}</strong>.</p><p>Ak narazíte na akýkoľvek problém, obráťte sa na svojho lektora.</p><p>S pozdravom,<br>{{org_name}}</p>',
+      cta: 'Otvoriť kohortu'
+    },
+    studentProvePayment: {
+      subject: 'Zostáva už len jeden krok',
+      body: '<p>Dobrý deň, {{student_name}},</p><p>Ste o krok bližšie k tomu, aby ste sa pripojili ku kurzu <strong>{{course_name}}</strong>.</p><p>Pošlite doklad o platbe na adresu <strong>{{teacher_email}}</strong> a pripojte sa ku kurzu.</p><p>Čoskoro sa uvidíme na hodine.</p><p>{{org_name}}</p>'
+    },
+    cohortGoalReminder: {
+      subject: '{{goal_title}} – {{due_status}}',
+      body: '<p>Dobrý deň,</p><p>Cieľ <strong>{{goal_title}}</strong> v kohorte <strong>{{cohort_name}}</strong> v organizácii {{org_name}} vyžaduje vašu pozornosť.</p><p>{{due_status}}</p><p>Váš pokrok: <strong>dokončené kurzy: {{completed_count}} z {{required_count}}</strong>.</p><p>S pozdravom,<br>{{org_name}}</p>',
+      cta: 'Otvoriť LMS'
+    },
+    quizAssigned: {
+      subject: 'Máte kvíz na vyriešenie',
+      body: '<p>Dobrý deň,</p><p>V kurze <strong>{{course_name}}</strong> v organizácii <strong>{{org_name}}</strong> vám bol pridelený kvíz <strong>{{exercise_title}}</strong>.</p><p>S pozdravom,<br>{{org_name}}</p>',
+      cta: 'Vyriešiť kvíz'
+    },
+    sessionReminder: {
+      subject: 'Pripomienka: blíži sa vaša živá lekcia',
+      body: '<p>Dobrý deň,</p><p>Vaša živá lekcia <strong>{{session_title}}</strong> v kurze <strong>{{course_name}}</strong> sa začína <strong>{{when}}</strong>.</p><p><strong>Kedy:</strong> {{session_time}}</p><p>Uvidíme sa,<br>{{org_name}}</p>',
+      cta: 'Pripojiť sa k lekcii'
+    },
+    sessionUpdated: {
+      subject: 'Aktualizácia: údaje o vašej živej lekcii sa zmenili',
+      body: '<p>Dobrý deň,</p><p>Živá lekcia <strong>{{session_title}}</strong> v kurze <strong>{{course_name}}</strong> bola aktualizovaná.</p><p><strong>Nový čas:</strong> {{session_time}}</p><p>Priložená pozvánka do kalendára aktualizuje udalosť vo vašom kalendári.</p><p>S pozdravom,<br>{{org_name}}</p>',
+      cta: 'Pripojiť sa k lekcii'
+    },
+    submissionGraded: {
+      subject: 'Vaše odovzdanie cvičenia bolo aktualizované',
+      body: '<p>Dobrý deň, {{student_name}},</p><p>Stav vášho odovzdania cvičenia <strong>{{exercise_title}}</strong> v kurze <strong>{{course_name}}</strong> je teraz <strong>{{status}}</strong>.</p><p><strong>Vaše skóre:</strong> {{score}}</p><p>Toto cvičenie je súčasťou lekcie <strong>{{lesson_title}}</strong>.</p>',
+      cta: 'Otvoriť cvičenie',
+      ctaWhenScored: 'Zobraziť výsledok'
+    },
+    newsfeedPost: {
+      subject: 'Nový príspevok v kurze',
+      body: '<p><strong>{{teacher_name}}</strong> pridal(a) príspevok v kurze, ktorý absolvujete: <strong>{{course_name}}</strong>.</p>{{post_content}}',
+      cta: 'Zobraziť príspevok'
+    }
+  }
+};
+
+const th: StudentEmailLocaleCopy = {
+  footer: {
+    rightsReserved: 'สงวนลิขสิทธิ์',
+    website: 'เว็บไซต์',
+    terms: 'ข้อกำหนด',
+    privacy: 'ความเป็นส่วนตัว'
+  },
+  templates: {
+    studentCourseInvite: {
+      subject: 'คุณได้รับเชิญให้เข้าร่วมคอร์ส',
+      body: '<p>สวัสดีค่ะ/ครับ</p><p>คุณได้รับเชิญให้เข้าร่วมคอร์ส <strong>{{course_name}}</strong> ใน {{org_name}}</p><p>คำเชิญนี้จะหมดอายุเมื่อ <strong>{{expires_at}}</strong></p>',
+      cta: 'เข้าร่วมคอร์ส'
+    },
+    studentCourseWelcome: {
+      subject: 'คุณเข้าถึงคอร์ส {{course_name}} ได้แล้ว',
+      body: '<p>สวัสดีค่ะ/ครับ</p><p>ตอนนี้คุณเข้าถึงคอร์ส <strong>{{course_name}}</strong> ใน <strong>{{org_name}}</strong> ได้แล้ว</p><p>หากพบปัญหาใด ๆ โปรดติดต่อผู้สอนของคุณ</p><p>ขอแสดงความนับถือ<br>{{org_name}}</p>',
+      cta: 'เปิดคอร์ส'
+    },
+    studentCourseCompletion: {
+      subject: 'ขอแสดงความยินดี — คุณผ่านเกณฑ์การเรียนจบคอร์สแล้ว',
+      body: '<p>สวัสดีคุณ {{student_name}}</p><p>ขอแสดงความยินดี! คุณผ่านเกณฑ์การเรียนจบคอร์ส <strong>{{course_name}}</strong> แล้ว</p>{{course_message}}<p>ขอแสดงความนับถือ<br>{{org_name}}</p>',
+      cta: 'ดูใบรับรอง'
+    },
+    studentOrgInvite: {
+      subject: 'คุณได้รับเชิญให้เข้าร่วมในฐานะผู้เรียน',
+      body: '<p>สวัสดีค่ะ/ครับ</p><p>คุณได้รับเชิญให้เข้าร่วม <strong>{{org_name}}</strong> ในฐานะผู้เรียน</p>{{course_names}}<p>คำเชิญนี้จะหมดอายุเมื่อ <strong>{{expires_at}}</strong></p>',
+      cta: 'ตอบรับคำเชิญ'
+    },
+    studentCohortWelcome: {
+      subject: 'คุณเข้าถึงกลุ่มเรียนได้แล้ว',
+      body: '<p>สวัสดีค่ะ/ครับ</p><p>ตอนนี้คุณเข้าถึงกลุ่มเรียน <strong>{{cohort_name}}</strong> ใน <strong>{{org_name}}</strong> ได้แล้ว</p><p>หากพบปัญหาใด ๆ โปรดติดต่อผู้สอนของคุณ</p><p>ขอแสดงความนับถือ<br>{{org_name}}</p>',
+      cta: 'เปิดกลุ่มเรียน'
+    },
+    studentProvePayment: {
+      subject: 'เหลืออีกเพียงขั้นตอนเดียว',
+      body: '<p>สวัสดีคุณ {{student_name}}</p><p>อีกเพียงขั้นตอนเดียวคุณก็จะได้เข้าร่วมคอร์ส <strong>{{course_name}}</strong></p><p>โปรดส่งหลักฐานการชำระเงินไปที่ <strong>{{teacher_email}}</strong> เพื่อเข้าร่วมคอร์ส</p><p>แล้วพบกันในห้องเรียนนะคะ/ครับ</p><p>{{org_name}}</p>'
+    },
+    cohortGoalReminder: {
+      subject: '{{goal_title}} — {{due_status}}',
+      body: '<p>สวัสดีค่ะ/ครับ</p><p>เป้าหมาย <strong>{{goal_title}}</strong> ใน <strong>{{cohort_name}}</strong> ที่ {{org_name}} ต้องการความสนใจจากคุณ</p><p>{{due_status}}</p><p>ความคืบหน้าของคุณ: <strong>เรียนจบแล้ว {{completed_count}} จาก {{required_count}} คอร์ส</strong></p><p>ขอแสดงความนับถือ<br>{{org_name}}</p>',
+      cta: 'เปิด LMS'
+    },
+    quizAssigned: {
+      subject: 'คุณมีแบบทดสอบที่ต้องทำ',
+      body: '<p>สวัสดีค่ะ/ครับ</p><p>แบบทดสอบ <strong>{{exercise_title}}</strong> ถูกมอบหมายให้คุณในคอร์ส <strong>{{course_name}}</strong> ที่ <strong>{{org_name}}</strong></p><p>ขอแสดงความนับถือ<br>{{org_name}}</p>',
+      cta: 'ทำแบบทดสอบ'
+    },
+    sessionReminder: {
+      subject: 'การแจ้งเตือน: ใกล้ถึงเวลาเรียนสดของคุณแล้ว',
+      body: '<p>สวัสดีค่ะ/ครับ</p><p>เซสชันสด <strong>{{session_title}}</strong> ในคอร์ส <strong>{{course_name}}</strong> จะเริ่ม<strong>{{when}}</strong></p><p><strong>เวลา:</strong> {{session_time}}</p><p>แล้วพบกันนะคะ/ครับ<br>{{org_name}}</p>',
+      cta: 'เข้าร่วมเซสชัน'
+    },
+    sessionUpdated: {
+      subject: 'อัปเดต: รายละเอียดเซสชันสดของคุณมีการเปลี่ยนแปลง',
+      body: '<p>สวัสดีค่ะ/ครับ</p><p>เซสชันสด <strong>{{session_title}}</strong> ในคอร์ส <strong>{{course_name}}</strong> มีการอัปเดต</p><p><strong>เวลาใหม่:</strong> {{session_time}}</p><p>คำเชิญในปฏิทินที่แนบมาจะอัปเดตกิจกรรมในปฏิทินของคุณ</p><p>ขอแสดงความนับถือ<br>{{org_name}}</p>',
+      cta: 'เข้าร่วมเซสชัน'
+    },
+    submissionGraded: {
+      subject: 'งานที่คุณส่งมีการอัปเดต',
+      body: '<p>สวัสดีคุณ {{student_name}}</p><p>สถานะงานที่คุณส่งสำหรับแบบฝึกหัด <strong>{{exercise_title}}</strong> ในคอร์ส <strong>{{course_name}}</strong> ตอนนี้คือ <strong>{{status}}</strong></p><p><strong>คะแนนของคุณ:</strong> {{score}}</p><p>แบบฝึกหัดนี้เป็นส่วนหนึ่งของบทเรียน <strong>{{lesson_title}}</strong></p>',
+      cta: 'เปิดแบบฝึกหัด',
+      ctaWhenScored: 'ดูผลของคุณ'
+    },
+    newsfeedPost: {
+      subject: 'มีโพสต์ใหม่ในคอร์ส',
+      body: '<p><strong>{{teacher_name}}</strong> โพสต์ในคอร์สที่คุณกำลังเรียนอยู่: <strong>{{course_name}}</strong></p>{{post_content}}',
+      cta: 'ดูโพสต์'
+    }
+  }
+};
+
+const uk: StudentEmailLocaleCopy = {
+  footer: {
+    rightsReserved: 'Усі права захищено.',
+    website: 'Вебсайт',
+    terms: 'Умови',
+    privacy: 'Конфіденційність'
+  },
+  templates: {
+    studentCourseInvite: {
+      subject: 'Вас запрошено приєднатися до курсу',
+      body: '<p>Вітаємо,</p><p>Вас запрошено приєднатися до курсу <strong>{{course_name}}</strong> в {{org_name}}.</p><p>Запрошення дійсне до <strong>{{expires_at}}</strong>.</p>',
+      cta: 'Приєднатися до курсу'
+    },
+    studentCourseWelcome: {
+      subject: 'Ви маєте доступ до курсу {{course_name}}',
+      body: '<p>Вітаємо,</p><p>Тепер ви маєте доступ до курсу <strong>{{course_name}}</strong> в <strong>{{org_name}}</strong>.</p><p>Якщо виникнуть труднощі, зверніться до свого викладача.</p><p>З найкращими побажаннями,<br>{{org_name}}</p>',
+      cta: 'Відкрити курс'
+    },
+    studentCourseCompletion: {
+      subject: 'Вітаємо — ви виконали вимоги курсу',
+      body: '<p>Вітаємо, {{student_name}},</p><p>Вітаємо! Ви виконали вимоги для завершення курсу <strong>{{course_name}}</strong>.</p>{{course_message}}<p>З найкращими побажаннями,<br>{{org_name}}</p>',
+      cta: 'Переглянути сертифікат'
+    },
+    studentOrgInvite: {
+      subject: 'Вас запрошено приєднатися як студента',
+      body: '<p>Вітаємо,</p><p>Вас запрошено приєднатися до <strong>{{org_name}}</strong> як студента.</p>{{course_names}}<p>Запрошення дійсне до <strong>{{expires_at}}</strong>.</p>',
+      cta: 'Прийняти запрошення'
+    },
+    studentCohortWelcome: {
+      subject: 'Ви маєте доступ до когорти',
+      body: '<p>Вітаємо,</p><p>Тепер ви маєте доступ до когорти <strong>{{cohort_name}}</strong> в <strong>{{org_name}}</strong>.</p><p>Якщо виникнуть труднощі, зверніться до свого викладача.</p><p>З найкращими побажаннями,<br>{{org_name}}</p>',
+      cta: 'Відкрити когорту'
+    },
+    studentProvePayment: {
+      subject: 'Залишився ще один крок',
+      body: '<p>Вітаємо, {{student_name}},</p><p>Ви на крок ближче до курсу <strong>{{course_name}}</strong>.</p><p>Щоб приєднатися до курсу, надішліть підтвердження оплати на адресу <strong>{{teacher_email}}</strong>.</p><p>До зустрічі на заняттях!</p><p>{{org_name}}</p>'
+    },
+    cohortGoalReminder: {
+      subject: '{{goal_title}} — {{due_status}}',
+      body: '<p>Вітаємо,</p><p>Ціль <strong>{{goal_title}}</strong> у когорті <strong>{{cohort_name}}</strong> в {{org_name}} потребує вашої уваги.</p><p>{{due_status}}</p><p>Ваш прогрес: <strong>завершено курсів: {{completed_count}} з {{required_count}}</strong>.</p><p>З найкращими побажаннями,<br>{{org_name}}</p>',
+      cta: 'Відкрити платформу'
+    },
+    quizAssigned: {
+      subject: 'Вам призначено тест',
+      body: '<p>Вітаємо,</p><p>Вам призначено тест <strong>{{exercise_title}}</strong> у курсі <strong>{{course_name}}</strong> в <strong>{{org_name}}</strong>.</p><p>З найкращими побажаннями,<br>{{org_name}}</p>',
+      cta: 'Пройти тест'
+    },
+    sessionReminder: {
+      subject: 'Нагадування: незабаром ваше онлайн-заняття',
+      body: '<p>Вітаємо,</p><p>Ваше онлайн-заняття <strong>{{session_title}}</strong> у курсі <strong>{{course_name}}</strong> розпочнеться <strong>{{when}}</strong>.</p><p><strong>Коли:</strong> {{session_time}}</p><p>До зустрічі,<br>{{org_name}}</p>',
+      cta: 'Приєднатися до заняття'
+    },
+    sessionUpdated: {
+      subject: 'Оновлення: деталі вашого онлайн-заняття змінилися',
+      body: '<p>Вітаємо,</p><p>Онлайн-заняття <strong>{{session_title}}</strong> у курсі <strong>{{course_name}}</strong> було оновлено.</p><p><strong>Новий час:</strong> {{session_time}}</p><p>Додане запрошення до календаря оновить подію у вашому календарі.</p><p>З найкращими побажаннями,<br>{{org_name}}</p>',
+      cta: 'Приєднатися до заняття'
+    },
+    submissionGraded: {
+      subject: 'Вашу роботу до вправи оновлено',
+      body: '<p>Вітаємо, {{student_name}},</p><p>Статус вашої роботи до вправи <strong>{{exercise_title}}</strong> у курсі <strong>{{course_name}}</strong> тепер: <strong>{{status}}</strong>.</p><p><strong>Ваш результат:</strong> {{score}}</p><p>Ця вправа є частиною уроку <strong>{{lesson_title}}</strong>.</p>',
+      cta: 'Відкрити вправу',
+      ctaWhenScored: 'Переглянути результат'
+    },
+    newsfeedPost: {
+      subject: 'Нова публікація в курсі',
+      body: '<p><strong>{{teacher_name}}</strong> опублікував(-ла) допис у курсі, який ви проходите: <strong>{{course_name}}</strong>.</p>{{post_content}}',
+      cta: 'Переглянути допис'
+    }
+  }
+};
+
+const zh: StudentEmailLocaleCopy = {
+  footer: {
+    rightsReserved: '保留所有权利。',
+    website: '网站',
+    terms: '服务条款',
+    privacy: '隐私政策'
+  },
+  templates: {
+    studentCourseInvite: {
+      subject: '您已被邀请加入课程',
+      body: '<p>您好，</p><p>您已被邀请加入 {{org_name}} 的课程 <strong>{{course_name}}</strong>。</p><p>此邀请将于 <strong>{{expires_at}}</strong> 过期。</p>',
+      cta: '加入课程'
+    },
+    studentCourseWelcome: {
+      subject: '您已获得 {{course_name}} 的访问权限',
+      body: '<p>您好，</p><p>您现在可以访问 <strong>{{org_name}}</strong> 中的课程 <strong>{{course_name}}</strong>。</p><p>如遇到任何问题，请联系您的讲师。</p><p>祝学习愉快，<br>{{org_name}}</p>',
+      cta: '打开课程'
+    },
+    studentCourseCompletion: {
+      subject: '恭喜您——已完成课程要求',
+      body: '<p>{{student_name}}，您好，</p><p>恭喜您！您已达到 <strong>{{course_name}}</strong> 的结课要求。</p>{{course_message}}<p>祝好，<br>{{org_name}}</p>',
+      cta: '查看证书'
+    },
+    studentOrgInvite: {
+      subject: '您已被邀请以学员身份加入',
+      body: '<p>您好，</p><p>您已被邀请以学员身份加入 <strong>{{org_name}}</strong>。</p>{{course_names}}<p>此邀请将于 <strong>{{expires_at}}</strong> 过期。</p>',
+      cta: '接受邀请'
+    },
+    studentCohortWelcome: {
+      subject: '您已获得班级的访问权限',
+      body: '<p>您好，</p><p>您现在可以访问 <strong>{{org_name}}</strong> 中的班级 <strong>{{cohort_name}}</strong>。</p><p>如遇到任何问题，请联系您的讲师。</p><p>祝学习愉快，<br>{{org_name}}</p>',
+      cta: '打开班级'
+    },
+    studentProvePayment: {
+      subject: '还差最后一步',
+      body: '<p>{{student_name}}，您好，</p><p>您离加入 <strong>{{course_name}}</strong> 只差一步了。</p><p>请将您的付款凭证发送至 <strong>{{teacher_email}}</strong>，即可加入课程。</p><p>期待与您在课堂上见面。</p><p>{{org_name}}</p>'
+    },
+    cohortGoalReminder: {
+      subject: '{{goal_title}} — {{due_status}}',
+      body: '<p>您好，</p><p>{{org_name}} <strong>{{cohort_name}}</strong> 中的目标 <strong>{{goal_title}}</strong> 需要您的关注。</p><p>{{due_status}}</p><p>您的进度：<strong>已完成 {{completed_count}} 门课程，共 {{required_count}} 门</strong>。</p><p>祝好，<br>{{org_name}}</p>',
+      cta: '打开学习平台'
+    },
+    quizAssigned: {
+      subject: '您有一项测验待完成',
+      body: '<p>您好，</p><p><strong>{{org_name}}</strong> 的课程 <strong>{{course_name}}</strong> 中已为您布置测验 <strong>{{exercise_title}}</strong>。</p><p>祝好，<br>{{org_name}}</p>',
+      cta: '开始测验'
+    },
+    sessionReminder: {
+      subject: '提醒：您的直播课即将开始',
+      body: '<p>您好，</p><p>您在 <strong>{{course_name}}</strong> 中的直播课 <strong>{{session_title}}</strong> 将于 <strong>{{when}}</strong> 开始。</p><p><strong>时间：</strong>{{session_time}}</p><p>到时见，<br>{{org_name}}</p>',
+      cta: '加入直播课'
+    },
+    sessionUpdated: {
+      subject: '已更新：您的直播课详情有变动',
+      body: '<p>您好，</p><p><strong>{{course_name}}</strong> 中的直播课 <strong>{{session_title}}</strong> 已更新。</p><p><strong>新时间：</strong>{{session_time}}</p><p>随附的日历邀请将更新您日历中的日程。</p><p>祝好，<br>{{org_name}}</p>',
+      cta: '加入直播课'
+    },
+    submissionGraded: {
+      subject: '您的练习提交状态已更新',
+      body: '<p>{{student_name}}，您好，</p><p>您在 <strong>{{course_name}}</strong> 中提交的练习 <strong>{{exercise_title}}</strong> 的状态现为 <strong>{{status}}</strong>。</p><p><strong>您的得分：</strong>{{score}}</p><p>该练习属于课时 <strong>{{lesson_title}}</strong>。</p>',
+      cta: '打开练习',
+      ctaWhenScored: '查看成绩'
+    },
+    newsfeedPost: {
+      subject: '课程有新动态',
+      body: '<p><strong>{{teacher_name}}</strong> 在您正在学习的课程 <strong>{{course_name}}</strong> 中发布了新动态。</p>{{post_content}}',
+      cta: '查看动态'
+    }
+  }
+};
+
 export const STUDENT_EMAIL_CATALOG: Record<EmailLocale, StudentEmailLocaleCopy> = {
   en,
   hi,
@@ -901,5 +1611,15 @@ export const STUDENT_EMAIL_CATALOG: Record<EmailLocale, StudentEmailLocaleCopy> 
   da,
   tr,
   it,
-  ja
+  ja,
+  ar,
+  bn,
+  fa,
+  id,
+  ko,
+  nl,
+  sk,
+  th,
+  uk,
+  zh
 };

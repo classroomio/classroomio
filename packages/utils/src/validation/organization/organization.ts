@@ -261,7 +261,7 @@ export const ZUpdateOrganization = z.object({
       internalEnrollmentOnly: z.boolean().optional(),
       language: z
         .object({
-          locale: z.enum(['en', 'hi', 'fr', 'pt', 'de', 'vi', 'ru', 'es', 'pl', 'da', 'tr', 'it', 'ja']).optional(),
+          locale: z.enum(EMAIL_LOCALES).optional(),
           enforced: z.boolean().optional()
         })
         .optional(),

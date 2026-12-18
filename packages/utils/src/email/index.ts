@@ -1,7 +1,31 @@
 import { STUDENT_EMAIL_CATALOG } from './catalog';
 export { getStudentEmailSampleValues } from './sample-values';
 
-export const EMAIL_LOCALES = ['en', 'hi', 'fr', 'pt', 'de', 'vi', 'ru', 'es', 'pl', 'da', 'tr', 'it', 'ja'] as const;
+export const EMAIL_LOCALES = [
+  'en',
+  'hi',
+  'fr',
+  'pt',
+  'de',
+  'vi',
+  'ru',
+  'es',
+  'pl',
+  'da',
+  'tr',
+  'it',
+  'ja',
+  'ar',
+  'bn',
+  'fa',
+  'id',
+  'ko',
+  'nl',
+  'sk',
+  'th',
+  'uk',
+  'zh'
+] as const;
 
 export type EmailLocale = (typeof EMAIL_LOCALES)[number];
 
@@ -38,7 +62,17 @@ const STUDENT_EMAIL_SUBMISSION_STATUSES: Record<
   da: { submitted: 'Indsendt', inProgress: 'I gang', graded: 'Bedømt', updated: 'Opdateret' },
   tr: { submitted: 'Gönderildi', inProgress: 'Devam ediyor', graded: 'Değerlendirildi', updated: 'Güncellendi' },
   it: { submitted: 'Inviato', inProgress: 'In corso', graded: 'Valutato', updated: 'Aggiornato' },
-  ja: { submitted: '提出済み', inProgress: '進行中', graded: '採点済み', updated: '更新済み' }
+  ja: { submitted: '提出済み', inProgress: '進行中', graded: '採点済み', updated: '更新済み' },
+  ar: { submitted: 'تم التسليم', inProgress: 'قيد التنفيذ', graded: 'تم التقييم', updated: 'تم التحديث' },
+  bn: { submitted: 'জমা দেওয়া হয়েছে', inProgress: 'চলমান', graded: 'মূল্যায়িত', updated: 'হালনাগাদ করা হয়েছে' },
+  fa: { submitted: 'ارسال شده', inProgress: 'در حال انجام', graded: 'نمره‌دهی شده', updated: 'به‌روزرسانی شده' },
+  id: { submitted: 'Terkirim', inProgress: 'Sedang berlangsung', graded: 'Dinilai', updated: 'Diperbarui' },
+  ko: { submitted: '제출 완료', inProgress: '진행 중', graded: '채점 완료', updated: '업데이트됨' },
+  nl: { submitted: 'Ingediend', inProgress: 'In behandeling', graded: 'Beoordeeld', updated: 'Bijgewerkt' },
+  sk: { submitted: 'Odovzdané', inProgress: 'Rozpracované', graded: 'Ohodnotené', updated: 'Aktualizované' },
+  th: { submitted: 'ส่งแล้ว', inProgress: 'กำลังดำเนินการ', graded: 'ตรวจแล้ว', updated: 'อัปเดตแล้ว' },
+  uk: { submitted: 'Надіслано', inProgress: 'У процесі', graded: 'Оцінено', updated: 'Оновлено' },
+  zh: { submitted: '已提交', inProgress: '进行中', graded: '已评分', updated: '已更新' }
 };
 
 export function getStudentEmailSubmissionStatusLabel(statusId: number, locale: EmailLocale): string {

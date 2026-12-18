@@ -1,4 +1,5 @@
 import * as z from 'zod';
+import { EMAIL_LOCALES } from '../../email';
 
 export const ZLessonLanguageGetParam = z.object({
   courseId: z.uuid(),
@@ -10,7 +11,7 @@ export type TLessonLanguageGetParam = z.infer<typeof ZLessonLanguageGetParam>;
 export const ZLessonLanguageGetByLocaleParam = z.object({
   courseId: z.uuid(),
   lessonId: z.uuid(),
-  locale: z.enum(['en', 'hi', 'fr', 'pt', 'de', 'vi', 'ru', 'es', 'pl', 'da', 'tr', 'it', 'ja'])
+  locale: z.enum(EMAIL_LOCALES)
 });
 
 export type TLessonLanguageGetByLocaleParam = z.infer<typeof ZLessonLanguageGetByLocaleParam>;
@@ -25,7 +26,7 @@ export const ZLessonVersionIntent = z.enum(['auto', 'manual']);
 export type TLessonVersionIntentRequest = z.infer<typeof ZLessonVersionIntent>;
 
 export const ZLessonLanguageCreate = z.object({
-  locale: z.enum(['en', 'hi', 'fr', 'pt', 'de', 'vi', 'ru', 'es', 'pl', 'da', 'tr', 'it', 'ja']),
+  locale: z.enum(EMAIL_LOCALES),
   content: z.string().optional(),
   versionIntent: ZLessonVersionIntent.optional(),
   versionLabel: z.string().max(120).optional()

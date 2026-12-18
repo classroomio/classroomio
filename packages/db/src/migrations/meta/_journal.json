@@ -512,6 +512,13 @@
       "when": 1797500334884,
       "tag": "0072_zapier_lesson_scopes",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1797613909240,
+      "tag": "0073_add_more_locales",
+      "breakpoints": true
     }
   ]
 }
