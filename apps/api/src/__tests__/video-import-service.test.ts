@@ -44,7 +44,11 @@ vi.mock('@cio/core/services/assets/video-upload', () => ({
 }));
 vi.mock('@cio/core/config/storage', () => ({ getStorageConfig: () => ({ bucketVideos: 'videos' }) }));
 vi.mock('@cio/core/services/assets/assets', () => ({ queueAssetStorageCleanup: mocks.queueAssetStorageCleanup }));
-vi.mock('@cio/jobs', () => ({ isVideoImportJobLive: mocks.isVideoImportJobLive }));
+vi.mock('@cio/jobs', async () => {
+  const { withQueueDeadline } = await import('../../../../packages/jobs/src/deadline');
+
+  return { isVideoImportJobLive: mocks.isVideoImportJobLive, withQueueDeadline };
+});
 
 import {
   buildVideoImportMetadata,
@@ -675,6 +679,44 @@ describe('reapStaleVideoImports', () => {
 
       await expect(reapStaleVideoImports(now)).resolves.toEqual({ removed: [], resumed: ['asset-2'] });
     });
+
+    it('moves on to the next import when queueing its processing never answers', async () => {
+      mocks.listStaleVideoImports.mockResolvedValue([...stale, { ...stale[0], id: 'asset-2' }]);
+      mocks.completeVideoUpload.mockReturnValueOnce(new Promise(() => undefined));
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      vi.useFakeTimers();
+
+      try {
+        const sweep = reapStaleVideoImports(now);
+        await vi.advanceTimersByTimeAsync(15_000);
+
+        await expect(sweep).resolves.toEqual({ removed: [], resumed: ['asset-2'] });
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+
+  it('keeps an import for the next sweep when the queue never answers whether its job is live', async () => {
+    mocks.listStaleVideoImports.mockResolvedValue([
+      { id: 'asset-a', organizationId: ORG_ID, updatedAt: '2026-12-15T00:00:00.000Z' },
+      { id: 'asset-b', organizationId: ORG_ID, updatedAt: '2026-12-15T00:00:01.000Z' }
+    ]);
+    mocks.isVideoImportJobLive.mockReturnValueOnce(new Promise(() => undefined));
+    mocks.deletePendingVideoImport.mockResolvedValue(pendingAsset());
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.useFakeTimers();
+
+    try {
+      const sweep = reapStaleVideoImports(now);
+      await vi.advanceTimersByTimeAsync(5_000);
+
+      await expect(sweep).resolves.toEqual({ removed: ['asset-b'], resumed: [] });
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(mocks.deletePendingVideoImport.mock.calls.map(([assetId]) => assetId)).toEqual(['asset-b']);
   });
 
   it('keeps an import whose job is still queued or running, however old', async () => {

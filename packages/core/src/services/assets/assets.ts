@@ -71,7 +71,8 @@ import {
   isRedisConfigured,
   JOB_NAMES,
   QUEUE_NAMES,
-  type TAssetStorageCleanupPayload
+  type TAssetStorageCleanupPayload,
+  withQueueDeadline
 } from '@cio/jobs';
 import type { TAsset } from '@cio/db/types';
 
@@ -731,13 +732,15 @@ async function buildAssetStorageCleanupPayload(asset: TAsset): Promise<TAssetSto
 }
 
 /**
- * Queues the removal of files no asset needs any more. When the job can't be queued, the payload is kept as a
- * dead letter instead, because nothing else records where the files are. Never throws, so a cleanup problem
- * never fails the delete or import that asked for it.
+ * Queues the removal of files no asset needs any more. When the job can't be queued, or the queue does not answer
+ * within 5 seconds, the payload is kept as a dead letter instead, because nothing else records where the files are.
+ * A late answer can leave both a job and a dead letter, which is harmless: deleting is idempotent. Never throws, so a
+ * cleanup problem never fails the delete or import that asked for it.
  */
 export async function queueAssetStorageCleanup(payload: TAssetStorageCleanupPayload): Promise<void> {
   try {
-    await enqueueAssetStorageCleanup(payload);
+    const enqueued = enqueueAssetStorageCleanup(payload);
+    await withQueueDeadline(enqueued, 'asset-storage-cleanup enqueue');
   } catch (error) {
     console.error('queueAssetStorageCleanup error:', { payload, error });
 

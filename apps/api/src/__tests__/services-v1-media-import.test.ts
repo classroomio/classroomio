@@ -1,19 +1,44 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({
-  countPendingVideoImports: vi.fn(),
-  createHlsAssetPlaceholder: vi.fn(),
-  lockOrgVideoImports: vi.fn(),
-  lockVideoImportAsset: vi.fn(),
-  orgLock: { held: false },
-  touchPendingVideoImportBySource: vi.fn(),
-  enqueueVideoImport: vi.fn(),
-  isRedisConfigured: vi.fn(),
-  isVideoImportJobLive: vi.fn(),
-  patchVideoImportMarker: vi.fn(),
-  waitForRedisReady: vi.fn(),
-  probeVideoImportSource: vi.fn()
-}));
+const mocks = vi.hoisted(() => {
+  const locks = new Map<string, Promise<void>>();
+
+  const transactions: { current: () => { releases: Array<() => void> } | undefined } = { current: () => undefined };
+
+  /** Waits for the lock the way Postgres would, and holds it until the current transaction ends. */
+  async function acquireLock(key: string): Promise<void> {
+    const tx = transactions.current();
+    if (!tx) throw new Error('lock taken outside a transaction');
+
+    const previous = locks.get(key) ?? Promise.resolve();
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const next = previous.then(() => held);
+    locks.set(key, next);
+    await previous;
+    tx.releases.push(release);
+  }
+
+  return {
+    locks,
+    transactions,
+    acquireLock,
+    countPendingVideoImports: vi.fn(),
+    createHlsAssetPlaceholder: vi.fn(),
+    lockOrgVideoImports: vi.fn(),
+    lockVideoImportAsset: vi.fn(),
+    orgLock: { held: false },
+    touchPendingVideoImportBySource: vi.fn(),
+    enqueueVideoImport: vi.fn(),
+    isRedisConfigured: vi.fn(),
+    isVideoImportJobLive: vi.fn(),
+    patchVideoImportMarker: vi.fn(),
+    waitForRedisReady: vi.fn(),
+    probeVideoImportSource: vi.fn()
+  };
+});
 
 vi.mock('@cio/db/queries/assets', () => ({
   countPendingVideoImports: mocks.countPendingVideoImports,
@@ -23,23 +48,37 @@ vi.mock('@cio/db/queries/assets', () => ({
   touchPendingVideoImportBySource: mocks.touchPendingVideoImportBySource,
   patchVideoImportMarker: mocks.patchVideoImportMarker
 }));
-vi.mock('@cio/db/drizzle', () => ({
-  db: {
-    transaction: async (run: (tx: string) => unknown) => {
-      try {
-        return await run('tx');
-      } finally {
-        mocks.orgLock.held = false;
+vi.mock('@cio/db/drizzle', async () => {
+  const { AsyncLocalStorage } = await import('node:async_hooks');
+  const store = new AsyncLocalStorage<{ releases: Array<() => void> }>();
+  mocks.transactions.current = () => store.getStore();
+
+  return {
+    db: {
+      transaction: async (run: (tx: string) => unknown) => {
+        const tx = { releases: [] as Array<() => void> };
+
+        try {
+          return await store.run(tx, () => run('tx'));
+        } finally {
+          mocks.orgLock.held = false;
+          tx.releases.forEach((release) => release());
+        }
       }
     }
-  }
-}));
-vi.mock('@cio/jobs', () => ({
-  enqueueVideoImport: mocks.enqueueVideoImport,
-  isRedisConfigured: mocks.isRedisConfigured,
-  isVideoImportJobLive: mocks.isVideoImportJobLive,
-  waitForRedisReady: mocks.waitForRedisReady
-}));
+  };
+});
+vi.mock('@cio/jobs', async () => {
+  const { withQueueDeadline } = await import('../../../../packages/jobs/src/deadline');
+
+  return {
+    enqueueVideoImport: mocks.enqueueVideoImport,
+    isRedisConfigured: mocks.isRedisConfigured,
+    isVideoImportJobLive: mocks.isVideoImportJobLive,
+    waitForRedisReady: mocks.waitForRedisReady,
+    withQueueDeadline
+  };
+});
 vi.mock('@cio/core/services/assets/video-import', async (importOriginal) => {
   const original = await importOriginal<typeof import('@cio/core/services/assets/video-import')>();
 
@@ -79,8 +118,13 @@ describe('importPublicApiVideoService', () => {
     mocks.isVideoImportJobLive.mockResolvedValue(false);
     mocks.patchVideoImportMarker.mockResolvedValue({ id: ASSET_ID });
     mocks.waitForRedisReady.mockResolvedValue(true);
-    mocks.lockOrgVideoImports.mockImplementation(async () => {
+    mocks.locks.clear();
+    mocks.lockOrgVideoImports.mockImplementation(async (orgId: string) => {
+      await mocks.acquireLock(`org:${orgId}`);
       mocks.orgLock.held = true;
+    });
+    mocks.lockVideoImportAsset.mockImplementation(async (assetId: string) => {
+      await mocks.acquireLock(`asset:${assetId}`);
     });
   });
 
@@ -226,6 +270,52 @@ describe('importPublicApiVideoService', () => {
       expect(mocks.enqueueVideoImport).toHaveBeenCalledOnce();
     }
   );
+
+  it("imports four links within Zapier's 30-second step limit even when every queue call nearly times out", async () => {
+    vi.useFakeTimers();
+    const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+    let reserved = 0;
+    mocks.waitForRedisReady.mockImplementation(async () => {
+      await sleep(2_000);
+      return true;
+    });
+    mocks.probeVideoImportSource.mockImplementation(async () => {
+      await sleep(10_000);
+      return { mimeType: 'video/mp4', fileName: 'Class.mp4', byteSize: 2048 };
+    });
+    mocks.isVideoImportJobLive.mockImplementation(async () => {
+      await sleep(4_900);
+      return false;
+    });
+    mocks.enqueueVideoImport.mockImplementation(async () => {
+      await sleep(4_900);
+      return 'job-1';
+    });
+    mocks.createHlsAssetPlaceholder.mockImplementation(async ({ title }) => {
+      reserved += 1;
+      return { id: `asset-${reserved}`, title, status: 'processing', hlsStatus: 'none' };
+    });
+
+    try {
+      const startedAt = Date.now();
+      const finishedAfterMs: number[] = [];
+      const links = [1, 2, 3, 4].map((index) => `https://videos.example.com/class-${index}.mp4`);
+      const requests = links.map(async (url) => {
+        const result = await importPublicApiVideoService(ORG_ID, ACTOR_ID, { url });
+        finishedAfterMs.push(Date.now() - startedAt);
+        return result;
+      });
+
+      await vi.advanceTimersByTimeAsync(30_000);
+
+      expect(finishedAfterMs).toHaveLength(4);
+      expect(Math.max(...finishedAfterMs)).toBeLessThanOrEqual(2_000 + 10_000 + 4_900 + 4_900);
+      await expect(Promise.all(requests)).resolves.toHaveLength(4);
+      expect(mocks.enqueueVideoImport).toHaveBeenCalledTimes(4);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
   it('gives up with 503 instead of holding the lock when the queue does not answer', async () => {
     vi.useFakeTimers();

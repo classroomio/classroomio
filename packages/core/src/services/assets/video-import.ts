@@ -10,7 +10,7 @@ import {
   recordVideoImportSource,
   type TVideoImportCursor
 } from '@cio/db/queries/assets';
-import { isVideoImportJobLive } from '@cio/jobs';
+import { isVideoImportJobLive, withQueueDeadline } from '@cio/jobs';
 import { AppError, ErrorCodes, type AppErrorStatusCode } from '@cio/utils/errors';
 import {
   buildGoogleDriveDownloadUrl,
@@ -49,6 +49,12 @@ export const VIDEO_IMPORT_REAP_MAX_PAGES = 10;
 
 /** How long one sweep keeps picking up stale imports. A later sweep takes the rest, so other maintenance jobs get their turn. */
 export const VIDEO_IMPORT_REAP_BUDGET_MS = 60_000;
+
+/**
+ * How long the sweep waits for one downloaded import's processing to be queued again before moving on. Queueing reads
+ * and writes the database and makes several calls to the job queue, which waits out a Redis outage instead of failing.
+ */
+const VIDEO_IMPORT_RESUME_DEADLINE_MS = 15_000;
 
 /** The longest a single download may take before it is abandoned. */
 export const VIDEO_IMPORT_MAX_DURATION_MS = 2 * 60 * 60 * 1000;
@@ -593,7 +599,10 @@ async function settleStaleVideoImport(
 
     const asset = await getAssetById(assetId, organizationId, tx);
     const isStale = isUnfinishedVideoImport(asset) && isUntouchedSince(asset?.updatedAt, cutoffIso);
-    if (!isStale || (await isVideoImportJobLive(assetId))) return { removed: null, downloaded: null };
+    if (!isStale) return { removed: null, downloaded: null };
+
+    const isLive = await withQueueDeadline(isVideoImportJobLive(assetId), 'stale video import live check');
+    if (isLive) return { removed: null, downloaded: null };
 
     if (asset?.storageKey) return { removed: null, downloaded: asset };
 
@@ -602,7 +611,12 @@ async function settleStaleVideoImport(
     return { removed: deleted, downloaded: null };
   });
 
-  if (downloaded) return resumeDownloadedVideoImport(assetId, organizationId, downloaded.createdByProfileId);
+  if (downloaded) {
+    const resumed = resumeDownloadedVideoImport(assetId, organizationId, downloaded.createdByProfileId);
+
+    return withQueueDeadline(resumed, 'stale video import resume', VIDEO_IMPORT_RESUME_DEADLINE_MS);
+  }
+
   if (!removed) return 'kept';
 
   await queueVideoImportStorageClear({ assetId, organizationId }, readImportMetadata(removed.metadata)?.executionId);
@@ -630,7 +644,9 @@ async function resumeDownloadedVideoImport(
  * so the sweep itself never waits on storage. One whose video is already stored is never removed, because a lesson may use it: its processing is queued again. An import whose
  * job is queued, waiting to retry or running is left alone, however old it is. Pages past live imports up to
  * {@link VIDEO_IMPORT_REAP_MAX_PAGES} pages, revalidating each one under the organization's import lock, and stops
- * after {@link VIDEO_IMPORT_REAP_BUDGET_MS}.
+ * starting new ones after {@link VIDEO_IMPORT_REAP_BUDGET_MS}. Every wait on the job queue has a deadline, so a stalled
+ * Redis never holds the maintenance worker or the organization's lock: an import it could not check or resume is kept
+ * for the next sweep, and the files of one it already removed become a dead letter.
  */
 export async function reapStaleVideoImports(
   now: number = Date.now(),

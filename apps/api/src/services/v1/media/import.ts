@@ -12,7 +12,13 @@ import {
   patchVideoImportMarker,
   touchPendingVideoImportBySource
 } from '@cio/db/queries/assets';
-import { enqueueVideoImport, isRedisConfigured, isVideoImportJobLive, waitForRedisReady } from '@cio/jobs';
+import {
+  enqueueVideoImport,
+  isRedisConfigured,
+  isVideoImportJobLive,
+  waitForRedisReady,
+  withQueueDeadline
+} from '@cio/jobs';
 import {
   buildVideoImportMetadata,
   hashVideoImportSource,
@@ -25,9 +31,6 @@ import { assertAutomationActor } from '@api/services/v1/shared';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 
 const DEFAULT_TITLE = 'video.mp4';
-
-/** How long queueing may hold the organization's import lock. The Redis client itself waits out an outage forever. */
-const QUEUE_DEADLINE_MS = 5_000;
 
 async function assertImportCapacity(orgId: string, dbClient?: DbOrTxClient): Promise<void> {
   const pendingImports = await countPendingVideoImports(orgId, dbClient);
@@ -133,31 +136,19 @@ async function queueUnlessLive(input: TQueueInput, assetId: string): Promise<voi
     await db.transaction(async (tx) => {
       await lockVideoImportAsset(assetId, tx);
 
-      if (await withQueueDeadline(isVideoImportJobLive(assetId))) return;
+      if (await withQueueDeadline(isVideoImportJobLive(assetId), 'video import live check')) return;
 
       const attemptId = randomUUID();
       const claimed = await patchVideoImportMarker(assetId, orgId, { attemptId }, tx);
       if (!claimed) return;
 
-      await withQueueDeadline(enqueueVideoImport({ assetId, organizationId: orgId, actorId, sourceUrl, attemptId }));
+      const enqueued = enqueueVideoImport({ assetId, organizationId: orgId, actorId, sourceUrl, attemptId });
+      await withQueueDeadline(enqueued, 'video import enqueue');
     });
   } catch (error) {
     console.error('Failed to queue video import', { assetId, sourceHost: readVideoImportHost(sourceUrl), error });
 
     throw createNotQueuedError();
-  }
-}
-
-async function withQueueDeadline<TResult>(operation: Promise<TResult>): Promise<TResult> {
-  let timer: NodeJS.Timeout | undefined;
-  const deadline = new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(() => reject(new Error('The job queue did not answer in time')), QUEUE_DEADLINE_MS);
-  });
-
-  try {
-    return await Promise.race([operation, deadline]);
-  } finally {
-    clearTimeout(timer);
   }
 }
 

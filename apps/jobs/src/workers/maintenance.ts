@@ -58,7 +58,8 @@ import {
   createRedisConnection,
   enqueueEmailSend,
   enqueueLearningPathProgressSync,
-  enqueueWebhookDelivery
+  enqueueWebhookDelivery,
+  withQueueDeadline
 } from '@cio/jobs';
 
 import { errorMessage } from '../utils/cancel';
@@ -77,23 +78,6 @@ import { registerWorkerShutdown } from '../utils/shutdown';
 const RETRY_ENQUEUE_DEADLINE_MS = 10_000;
 
 const DEAD_LETTER_ALERT_AFTER_MS = 60 * 60 * 1_000;
-
-/**
- * Rejects when `promise` has not settled within `deadlineMs`. The shared producer queues commands
- * while Redis is unreachable instead of rejecting them, and this worker runs one job at a time.
- */
-async function withDeadline<T>(promise: Promise<T>, deadlineMs: number, label: string): Promise<T> {
-  let timer: NodeJS.Timeout | undefined;
-  const deadline = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`${label} timed out after ${deadlineMs}ms`)), deadlineMs);
-  });
-
-  try {
-    return await Promise.race([promise, deadline]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 const connection = createRedisConnection();
 
@@ -321,7 +305,7 @@ const worker = new Worker(
           { pathId: data.pathId, profileIds },
           { delay: LEARNING_PATH_SYNC_RETRY_DELAY_MS }
         );
-        await withDeadline(retryEnqueue, RETRY_ENQUEUE_DEADLINE_MS, 'learning-path-progress-sync retry enqueue');
+        await withQueueDeadline(retryEnqueue, 'learning-path-progress-sync retry enqueue', RETRY_ENQUEUE_DEADLINE_MS);
       };
       const result = await runLearningPathProgressSyncJob(data, retryFailedMembers);
       log.info('learning-path-progress-sync-done', { pathId: data.pathId, ...result });

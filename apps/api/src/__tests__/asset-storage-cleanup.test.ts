@@ -124,6 +124,29 @@ describe('queueAssetStorageCleanup', () => {
     );
   });
 
+  it('keeps the files as a dead letter when the queue does not answer within 5 seconds', async () => {
+    mocks.enqueueAssetStorageCleanup.mockReturnValue(new Promise(() => undefined));
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.useFakeTimers();
+
+    try {
+      const queued = queueAssetStorageCleanup(cleanup);
+      await vi.advanceTimersByTimeAsync(5_000);
+      await expect(queued).resolves.toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+      logged.mockRestore();
+    }
+
+    expect(mocks.recordDeadLetterJob).toHaveBeenCalledWith(
+      expect.objectContaining({
+        queueName: 'storage-cleanup',
+        payload: cleanup,
+        error: expect.objectContaining({ message: 'asset-storage-cleanup enqueue timed out after 5000ms' })
+      })
+    );
+  });
+
   it('never throws, even when the dead letter cannot be written', async () => {
     mocks.enqueueAssetStorageCleanup.mockRejectedValue(new Error('redis unreachable'));
     mocks.recordDeadLetterJob.mockRejectedValue(new Error('database down'));

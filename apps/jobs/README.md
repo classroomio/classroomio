@@ -75,8 +75,10 @@ API/core asset service writes it too, directly and synchronously, when the
 fire-and-forget enqueue of an upload's post-processing itself fails to reach
 Redis. The audio transcription queued after an HLS finalize is a writer too,
 when its admission cannot be enqueued. So is storage cleanup: when an asset
-delete or a video import cannot queue `asset-storage-cleanup`, the payload is
-kept as a dead letter, because nothing else records where those files are.
+delete or a video import cannot queue `asset-storage-cleanup`, or the queue does not
+answer within 5 seconds, the payload is kept as a dead letter, because nothing else
+records where those files are. A late answer can leave both a queued job and a dead
+letter; replaying it then runs the cleanup twice, which is harmless.
 
 Rows can be listed with `GET /internal/dead-letter` and re-enqueued with
 `POST /internal/dead-letter/:id/replay` (server API key required). Replay covers
@@ -219,7 +221,7 @@ in `apps/api` at `/admin/queues`.
 | Scenario                 | API behaviour                                                                                         | Job state                                                                           |
 | ------------------------ | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | Worker stopped, Redis up | API enqueues normally, returns success                                                                | Sits in `waiting`. Drains as soon as the worker starts, except `audience` actions older than 24 hours, which fail. |
-| Worker + Redis both down | Email helper logs once, returns empty result; media falls back to a `media_job` row with no BullMQ id | Domain action still succeeds; work is dropped (email) or stuck in `queued` (media). |
+| Worker + Redis both down | Email helper logs once, returns empty result; media falls back to a `media_job` row with no BullMQ id; storage cleanup becomes a dead letter after 5 seconds; a video import from a link answers 503 | Domain action still succeeds; work is dropped (email), stuck in `queued` (media) or kept for replay (storage cleanup). The import can be requested again. |
 | Worker crashes or is killed mid-job | Another worker, or the next worker to start, runs the job again (not counted as a retry) | Once the job's lock expires (about 30s), BullMQ moves it back to `waiting`. A job that stalls twice is marked failed; `media-import` uses a 5-minute lock and allows 3 stalls, since its downloads are long. A normal stop (SIGTERM or SIGINT) waits for every running job to finish; Docker kills the container after its stop grace period (10s by default). |
 | Job exhausts all retries | API unaffected                                                                                        | Row in `dead_letter_job` for triage, except `audience` and `maintenance` jobs (other than `admit-media-job` and an old-style `asset-storage-cleanup` that could not be moved, which still dead-letter), which stay in BullMQ's `failed` set for 7 days. `storage-cleanup` jobs dead-letter with their payload, which can be replayed.                                                |
 
