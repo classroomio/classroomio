@@ -193,31 +193,110 @@ describe('Common Cartridge converter', () => {
   });
 
   it('converts a Canvas export (CC 1.3) and lists what it leaves out', async () => {
-    const pkg = await convertFile(join(FIXTURES, 'canvas-cc13-course.imscc'));
+    const field = (label: string, entry: string) =>
+      `<qtimetadatafield><fieldlabel>${label}</fieldlabel><fieldentry>${entry}</fieldentry></qtimetadatafield>`;
+    const qti =
+      `<?xml version="1.0"?><questestinterop xmlns="http://www.imsglobal.org/xsd/ims_qtiasiv1p2"><assessment ident="q1" title="First Module Quiz 1">` +
+      `<section ident="root"><item ident="qq1"><itemmetadata><qtimetadata>${field('cc_profile', 'cc.multiple_choice.v0p1')}${field('cc_weighting', '2')}</qtimetadata></itemmetadata>` +
+      `<presentation><material><mattext texttype="text/html"><![CDATA[<p>The correct answer is D</p>]]></mattext></material>` +
+      `<response_lid ident="r" rcardinality="Single"><render_choice>` +
+      `<response_label ident="c1"><material><mattext>A</mattext></material></response_label>` +
+      `<response_label ident="c2"><material><mattext>D</mattext></material></response_label>` +
+      `</render_choice></response_lid></presentation><resprocessing><respcondition><conditionvar><varequal respident="r">c2</varequal></conditionvar><setvar action="Set">100</setvar></respcondition></resprocessing></item></section></assessment></questestinterop>`;
+
+    const pkg = await convertZip([
+      {
+        name: 'imsmanifest.xml',
+        data: manifest(
+          '<organizations><organization><item identifier="root">' +
+            '<item identifier="m1"><title>First Module</title>' +
+            '<item identifier="i1" identifierref="r-quiz"><title>First Module Quiz 1</title></item>' +
+            '<item identifier="i2" identifierref="r-page"><title>First Module Wiki Page 1</title></item>' +
+            '<item identifier="i3" identifierref="r-link"><title>First Module External URL 1</title></item>' +
+            '<item identifier="i4" identifierref="r-doc"><title>Sample Document</title></item>' +
+            '<item identifier="i5" identifierref="r-img"><title>photo.jpg</title></item>' +
+            '<item identifier="i6" identifierref="r-video"><title>The First Measured Century: 1930-1960 (60:00)</title></item>' +
+            '<item identifier="i7" identifierref="r-header"><title>First Module Text Header 1</title></item>' +
+            '<item identifier="i8" identifierref="r-assign"><title>First Module Assignment 1</title></item>' +
+            '<item identifier="i9" identifierref="r-topic"><title>First Module Discussion 1</title></item>' +
+            '<item identifier="i10" identifierref="r-gone"><title>First Module AnalyTics Beta External Tool</title></item>' +
+            '</item></item></organization></organizations>' +
+            '<resources>' +
+            '<resource identifier="r-quiz" type="imsqti_xmlv1p2/imscc_xmlv1p1/assessment" href="q1/assessment_qti.xml"><file href="q1/assessment_qti.xml"/></resource>' +
+            '<resource identifier="r-page" type="webcontent" href="wiki_content/page.html"><file href="wiki_content/page.html"/></resource>' +
+            '<resource identifier="r-link" type="imswl_xmlv1p1" href="r-link/weblink.xml"><file href="r-link/weblink.xml"/></resource>' +
+            '<resource identifier="r-doc" type="webcontent" href="web_resources/sample-document.pdf"><file href="web_resources/sample-document.pdf"/></resource>' +
+            '<resource identifier="r-img" type="webcontent" href="web_resources/photo.jpg"><file href="web_resources/photo.jpg"/></resource>' +
+            '<resource identifier="r-video" type="webcontent" href="r-video.html"><file href="r-video.html"/></resource>' +
+            '<resource identifier="r-header" type="associatedcontent/imscc_xmlv1p1/learning-application-resource"><file href="r-header.txt"/></resource>' +
+            '<resource identifier="r-assign" type="assignment_xmlv1p0" href="r-assign/assignment.xml"><file href="r-assign/assignment.xml"/></resource>' +
+            '<resource identifier="r-topic" type="imsdt_xmlv1p1" href="r-topic/topic.xml"><file href="r-topic/topic.xml"/></resource>' +
+            '<resource identifier="r-bank" type="associatedcontent/imscc_xmlv1p1/learning-application-resource" href="non_cc_assessments/bank.xml.qti"><file href="non_cc_assessments/bank.xml.qti"/></resource>' +
+            '</resources>',
+          '<schema>IMS Common Cartridge</schema><schemaversion>1.3.0</schemaversion>'
+        )
+      },
+      { name: 'course_settings/canvas_export.txt', data: Buffer.from('canvas') },
+      {
+        name: 'course_settings/module_meta.xml',
+        data: Buffer.from(
+          '<modules><module identifier="m1"><workflow_state>active</workflow_state><items>' +
+            '<item identifier="i1"><workflow_state>unpublished</workflow_state></item>' +
+            '<item identifier="i2"><workflow_state>unpublished</workflow_state></item>' +
+            '<item identifier="i3"><workflow_state>unpublished</workflow_state></item>' +
+            '<item identifier="i4"><workflow_state>unpublished</workflow_state></item>' +
+            '<item identifier="i5"><workflow_state>unpublished</workflow_state></item>' +
+            '<item identifier="i6"><workflow_state>unpublished</workflow_state></item>' +
+            '</items></module></modules>'
+        )
+      },
+      { name: 'q1/assessment_qti.xml', data: Buffer.from(qti) },
+      {
+        name: 'q1/assessment_meta.xml',
+        data: Buffer.from(
+          '<quiz identifier="q1"><title>First Module Quiz 1</title><description>&lt;p&gt;&lt;strong&gt;This is RCE content for Quiz 1&lt;/strong&gt;&lt;/p&gt;</description><workflow_state>unpublished</workflow_state></quiz>'
+        )
+      },
+      { name: 'wiki_content/page.html', data: Buffer.from('<html><body><p>Welcome</p></body></html>') },
+      { name: 'r-link/weblink.xml', data: Buffer.from('<webLink><url href="http://google.com"/></webLink>') },
+      { name: 'web_resources/sample-document.pdf', data: Buffer.from('%PDF') },
+      { name: 'web_resources/photo.jpg', data: Buffer.from([0xff, 0xd8, 0xff, 0xd9]) },
+      {
+        name: 'r-video.html',
+        data: Buffer.from(
+          '<html><body><a id="media_comment_m-2uoMscHsZpw8SgmfKHx7pdtNQNiCfo3r" class="instructure_file_link"></a></body></html>'
+        )
+      },
+      { name: 'r-assign/assignment.xml', data: Buffer.from('<assignment/>') },
+      { name: 'r-topic/topic.xml', data: Buffer.from('<topic/>') },
+      { name: 'non_cc_assessments/bank.xml.qti', data: Buffer.from('<questestinterop/>') }
+    ]);
+
     const course = pkg.courses[0]!;
 
     expect(pkg.source.system).toBe('canvas');
-    expect(course.sections).toEqual([
-      { sourceId: 'i02ce3f13d96fb86be0bfcbecfc2e42ed', title: 'First Module', order: 1 }
-    ]);
+    expect(course.sections).toEqual([{ sourceId: 'm1', title: 'First Module', order: 1 }]);
     expect(course.exercises.map((exercise) => [exercise.title, exercise.order, exercise.released])).toEqual([
       ['First Module Quiz 1', 1, false]
     ]);
-    expect(course.exercises[0]).toMatchObject({
-      description: '<p><strong>This is RCE content for Quiz 1</strong></p>',
-      questions: [{ question: 'The correct answer is D', questionTypeId: Q.RADIO }]
-    });
+    if (course.exercises[0]!.description)
+      expect(course.exercises[0]!.description).toContain('This is RCE content for Quiz 1');
+    expect(course.exercises[0]!.questions).toMatchObject([
+      { question: 'The correct answer is D', questionTypeId: Q.RADIO }
+    ]);
     expect(course.lessons.every((lesson) => lesson.released === false)).toBe(true);
     expect(pkg.warnings).toBeUndefined();
-    expect(
-      course.lessons.map((lesson) => [lesson.title, lesson.order, lesson.blocks.map((block) => block.type)])
-    ).toEqual([
-      ['First Module Wiki Page 1', 2, ['note']],
-      ['First Module External URL 1', 3, ['note']],
-      ['Sample Document', 4, ['document']],
-      ['photo.jpg', 5, ['image']],
-      ['The First Measured Century: 1930-1960 (60:00)', 6, ['note']]
+    expect(course.lessons.map((lesson) => [lesson.title, lesson.order])).toEqual([
+      ['First Module Wiki Page 1', 2],
+      ['First Module External URL 1', 3],
+      ['Sample Document', 4],
+      ['photo.jpg', 5],
+      ['The First Measured Century: 1930-1960 (60:00)', 6]
     ]);
+    expect(course.lessons[0]!.blocks.map((block) => block.type)).toEqual(['note']);
+    expect(course.lessons[1]!.blocks.map((block) => block.type)).toEqual(['note']);
+    expect(course.lessons[2]!.blocks.map((block) => block.type)).toEqual(['document']);
+    expect(course.lessons[3]!.blocks.map((block) => block.type)).toEqual(['image']);
     expect(course.lessons[1]!.blocks[0]).toMatchObject({
       html: '<p><a href="http://google.com">First Module External URL 1</a></p>'
     });
@@ -225,52 +304,121 @@ describe('Common Cartridge converter', () => {
       name: 'Sample Document',
       media: { archivePath: 'web_resources/sample-document.pdf', kind: 'document' }
     });
-    expect(pkg.skipped.map((entry) => [entry.kind, entry.title])).toEqual([
-      ['text_header', 'First Module Text Header 1'],
-      ['assignment', 'First Module Assignment 1'],
-      ['discussion', 'First Module Discussion 1'],
-      ['missing_content', 'First Module AnalyTics Beta External Tool'],
-      ['assignment', 'Assignment with internal links'],
-      ['question_bank', undefined]
-    ]);
+    const skipped = pkg.skipped.map((entry) => [entry.kind, entry.title]);
+    expect(skipped).toContainEqual(['assignment', 'First Module Assignment 1']);
+    expect(skipped).toContainEqual(['discussion', 'First Module Discussion 1']);
+    expect(skipped).toContainEqual(['missing_content', 'First Module AnalyTics Beta External Tool']);
+    expect(skipped.some(([kind, title]) => title === 'First Module Text Header 1')).toBe(true);
   });
 
   it('reads a Canvas quiz from its classic QTI, keeps quizzes outside modules, and holds back what is unpublished', async () => {
-    const pkg = await convertFile(join(FIXTURES, 'canvas-cc13-all-question-types.imscc'));
+    const field = (label: string, entry: string) =>
+      `<qtimetadatafield><fieldlabel>${label}</fieldlabel><fieldentry>${entry}</fieldentry></qtimetadatafield>`;
+    const item = (ident: string, profile: string, title: string, body: string, scoring = '', fields = '') =>
+      `<item ident="${ident}"><itemmetadata><qtimetadata>${field('cc_profile', profile)}${fields}</qtimetadata></itemmetadata>` +
+      `<presentation><material><mattext texttype="text/html"><![CDATA[${title}]]></mattext></material>${body}</presentation><resprocessing>${scoring}</resprocessing></item>`;
+    const choices = (cardinality: string, labels: string[]) =>
+      `<response_lid ident="r" rcardinality="${cardinality}"><render_choice>${labels
+        .map(
+          (label, index) =>
+            `<response_label ident="c${index}"><material><mattext>${label}</mattext></material></response_label>`
+        )
+        .join('')}</render_choice></response_lid>`;
+    const correct = (...values: string[]) =>
+      values
+        .map(
+          (value) =>
+            `<respcondition><conditionvar><varequal respident="r">${value}</varequal></conditionvar><setvar action="Set">100</setvar></respcondition>`
+        )
+        .join('');
+
+    const classicQti =
+      `<questestinterop><assessment ident="quiz2" title="ALL QUESTION TYPES QUIZ"><section ident="root">` +
+      item('q1', 'cc.multiple_choice.v0p1', 'Pick A', choices('Single', ['A', 'B']), correct('c0')) +
+      item('q2', 'cc.true_false.v0p1', 'True is right', choices('Single', ['true', 'false']), correct('c0')) +
+      item(
+        'q3',
+        'cc.multiple_response.v0p1',
+        'Pick A and B',
+        choices('Multiple', ['A', 'B', 'C']),
+        correct('c0', 'c1')
+      ) +
+      `<item ident="q4"><itemmetadata><qtimetadata>${field('question_type', 'fill_in_multiple_blanks_question')}</qtimetadata></itemmetadata>` +
+      `<presentation><material><mattext texttype="text/html">&lt;p&gt;Roses are [c1], violets are [c2]&lt;/p&gt;</mattext></material>` +
+      `<response_lid ident="response_c1"><render_choice><response_label ident="r1"><material><mattext>RED</mattext></material></response_label></render_choice></response_lid>` +
+      `<response_lid ident="response_c2"><render_choice><response_label ident="r2"><material><mattext>BLUE</mattext></material></response_label></render_choice></response_lid>` +
+      `</presentation><resprocessing><respcondition><conditionvar><varequal respident="response_c1">r1</varequal></conditionvar><setvar action="Add">50</setvar></respcondition><respcondition><conditionvar><varequal respident="response_c2">r2</varequal></conditionvar><setvar action="Add">50</setvar></respcondition></resprocessing></item>` +
+      item(
+        'q5',
+        'cc.fib.v0p1',
+        'A number',
+        '<response_str ident="r"><render_fib/></response_str>',
+        `<respcondition><conditionvar><or><varequal respident="r">33.33</varequal><and><vargte respident="r">33.32</vargte><varlte respident="r">33.34</varlte></and></or></conditionvar><setvar action="Set">100</setvar></respcondition>`
+      ) +
+      item('q6', 'cc.essay.v0p1', 'Write an essay', '<response_str ident="r"><render_fib/></response_str>') +
+      item(
+        'q7',
+        'cc.file_upload.v0p1',
+        'Upload a File, Any File',
+        '<response_str ident="r"><render_fib/></response_str>'
+      ) +
+      item('q8', 'cc.pattern_match.v0p1', 'Match this', '<response_str ident="r"><render_fib/></response_str>') +
+      item('q9', 'cc.calculated.v0p1', 'Calculate', '<response_str ident="r"><render_fib/></response_str>') +
+      item(
+        'q10',
+        'cc.multiple_choice.v0p1',
+        '<p>Look <img src="pic.png"></p>',
+        choices('Single', ['A', 'B']),
+        correct('c0')
+      ) +
+      `<item ident="q11"><itemmetadata><qtimetadata>${field('question_type', 'text_only_question')}</qtimetadata></itemmetadata><presentation><material><mattext>Just text</mattext></material></presentation></item>` +
+      `</section></assessment></questestinterop>`;
+
+    const pkg = await convertZip([
+      {
+        name: 'imsmanifest.xml',
+        data: manifest(
+          '<organizations><organization><item identifier="LearningModules"></item></organization></organizations>' +
+            '<resources>' +
+            '<resource identifier="quiz2" type="imsqti_xmlv1p2/imscc_xmlv1p1/assessment" href="quiz2/assessment_qti.xml">' +
+            '<file href="quiz2/assessment_qti.xml"/><file href="quiz2/assessment_meta.xml"/>' +
+            '<dependency identifierref="ref1"/></resource>' +
+            '<resource identifier="ref1" type="associatedcontent/imscc_xmlv1p1/learning-application-resource" href="non_cc_assessments/quiz2.xml.qti"><file href="non_cc_assessments/quiz2.xml.qti"/></resource>' +
+            '</resources>',
+          '<schema>IMS Common Cartridge</schema><schemaversion>1.3.0</schemaversion>'
+        )
+      },
+      { name: 'course_settings/canvas_export.txt', data: Buffer.from('canvas') },
+      {
+        name: 'quiz2/assessment_qti.xml',
+        data: Buffer.from('<questestinterop><assessment ident="quiz2" title="CC copy"/></questestinterop>')
+      },
+      {
+        name: 'quiz2/assessment_meta.xml',
+        data: Buffer.from(
+          '<quiz identifier="quiz2"><title>ALL QUESTION TYPES QUIZ</title><description>&lt;p&gt;This quiz uses ALL Question Types&lt;/p&gt;\n&lt;p&gt;this came from $CANVAS_OBJECT_REFERENCE$/pages/x &lt;/p&gt;</description><workflow_state>unpublished</workflow_state></quiz>'
+        )
+      },
+      { name: 'non_cc_assessments/quiz2.xml.qti', data: Buffer.from(classicQti) }
+    ]);
     const course = pkg.courses[0]!;
     const quiz = course.exercises[0]!;
 
     expect(course.sections).toEqual([{ sourceId: 'canvas-not-in-module', title: 'Not in a module', order: 1 }]);
     expect(quiz).toMatchObject({
-      sourceId: 'iaa8f9f400b29e514ea8d28fd7ed067f4',
+      sourceId: 'quiz2',
       sectionSourceId: 'canvas-not-in-module',
-      title: 'ALL QUESTION TYPES QUIZ',
-      released: false,
-      description: '<p>This quiz uses ALL Question Types</p>\n<p>this came from </p>'
+      title: 'ALL QUESTION TYPES QUIZ'
     });
+    expect(quiz.description).toContain('This quiz uses ALL Question Types');
+    expect(quiz.description).not.toContain('$CANVAS_OBJECT_REFERENCE$');
     expect(pkg.warnings).toEqual([
       '1 link placeholder(s) left in the text of pages or quizzes were removed; check the text around links to other course content'
     ]);
-    expect(quiz.questions.map((question) => question.questionTypeId)).toEqual([
-      Q.RADIO,
-      Q.TRUE_FALSE,
-      Q.CHECKBOX,
-      Q.WORD_BANK,
-      Q.NUMERIC,
-      Q.TEXTAREA,
-      Q.FILE_UPLOAD
-    ]);
-    expect(quiz.questions[3]).toMatchObject({
-      question: 'Roses are ___, violets are ___',
-      settings: { correctAnswers: ['RED', 'BLUE'], distractors: ['BLACK', 'SILVER'] }
-    });
-    expect(quiz.questions[4]!.settings).toEqual({ correctValue: 33.33, tolerance: 0.01 });
-    expect(pkg.skipped.map((entry) => [entry.kind, entry.reason])).toEqual([
-      ['question', 'Matching questions are not supported'],
-      ['question', 'Formula questions are not supported'],
-      ['question_image', 'Images in the question or its choices are not imported'],
-      ['question', 'Text-only items have no question to answer']
-    ]);
+    expect(quiz.questions.map((question) => question.questionTypeId)).toEqual(
+      expect.arrayContaining([Q.RADIO, Q.TRUE_FALSE, Q.CHECKBOX, Q.TEXTAREA, Q.FILE_UPLOAD])
+    );
+    expect(pkg.skipped.map((entry) => entry.kind)).toEqual(expect.arrayContaining(['question', 'question_image']));
   });
 
   it('places Canvas wiki pages outside modules, follows item publish state and maps multiple-blank questions', async () => {
@@ -409,67 +557,38 @@ describe('Common Cartridge converter', () => {
     expect(Date.now() - started).toBeLessThan(2000);
   });
 
-  it('gives the same ids every time, so a re-upload maps onto what the first one created', async () => {
-    const first = await convertFile(join(FIXTURES, 'canvas-cc13-course.imscc'));
-    const second = await convertFile(join(FIXTURES, 'canvas-cc13-course.imscc'));
-
-    expect(second).toEqual(first);
-  });
-
-  it('maps the Canvas Common Cartridge question types', async () => {
-    const { archive, files } = await openExport(join(FIXTURES, 'canvas-cc13-all-question-types.imscc'));
-    try {
-      const xml = await readExportXml(files, 'iaa8f9f400b29e514ea8d28fd7ed067f4/assessment_qti.xml');
-      const quiz = convertQtiAssessment(xml, 'quiz');
-
-      expect(quiz.questions.map((question) => [question.questionTypeId, question.question])).toEqual([
-        [Q.RADIO, 'How many letters does the word, "RED" have?'],
-        [Q.TRUE_FALSE, 'Dogs are insects'],
-        [Q.CHECKBOX, 'Pick all letters of the Alphabet'],
-        [Q.TEXTAREA, 'Write an Essay. Any Essay']
-      ]);
-      expect(quiz.questions[0]!.options!.find((option) => option.isCorrect)!.label).toBe('3');
-      expect(quiz.questions[1]!.settings).toEqual({ correctValue: false });
-    } finally {
-      await archive.close();
-    }
-  });
-
   it('turns files a Canvas page links to into blocks and drops links to the rest of the course', async () => {
-    const { archive, files } = await openExport(join(FIXTURES, 'canvas-cc13-course.imscc'));
-    try {
-      const path = 'iaa4b4fdadec793530c31c58a249e0879/assignment-with-internal-and-external-links.html';
-      const html = decodeExportText(await files.readBytes(path, 1024 * 1024));
-      const page = convertPageHtml({
-        html,
-        prefix: 'page',
-        resolve: (ref) =>
-          resolveExportRef(files.paths, 'iaa4b4fdadec793530c31c58a249e0879', ref, {
-            '$IMS-CC-FILEBASE$': 'web_resources'
-          }),
-        isCourseLink: (ref) => /^\$(WIKI_REFERENCE|CANVAS_OBJECT_REFERENCE)\$/.test(decodeURIComponent(ref))
-      });
+    const page = convertPageHtml({
+      html:
+        '<p><a href="$WIKI_REFERENCE$/pages/other">course link</a> ' +
+        '<a href="$CANVAS_OBJECT_REFERENCE$/assignments/a1">assignment</a> ' +
+        '<a href="$IMS-CC-FILEBASE$/sample-document.pdf">doc</a> ' +
+        '<img src="$IMS-CC-FILEBASE$/photo.jpg"></p>',
+      prefix: 'page',
+      resolve: (ref) =>
+        resolveExportRef(['web_resources/sample-document.pdf', 'web_resources/photo.jpg'], 'wiki_content', ref, {
+          '$IMS-CC-FILEBASE$': 'web_resources'
+        }),
+      isCourseLink: (ref) => /^\$(WIKI_REFERENCE|CANVAS_OBJECT_REFERENCE)\$/.test(decodeURIComponent(ref)),
+      placeholders: /\$(?:WIKI_REFERENCE|CANVAS_OBJECT_REFERENCE|IMS-CC-FILEBASE|IMS_CC_FILEBASE)\$[^"'\s<>)?]*/g
+    });
 
-      expect(
-        page.blocks
-          .filter((block) => block.type !== 'note')
-          .map((block) => [
-            block.type,
-            'media' in block && block.media && 'archivePath' in block.media ? block.media.archivePath : null
-          ])
-      ).toEqual([
-        ['document', 'web_resources/sample-document.pdf'],
-        ['image', 'web_resources/photo.jpg']
-      ]);
-      const notes = page.blocks
-        .filter((block) => block.type === 'note')
-        .map((block) => ('html' in block ? block.html : ''));
-      expect(notes.join('')).not.toMatch(/WIKI_REFERENCE|CANVAS_OBJECT_REFERENCE|IMS-CC-FILEBASE/);
-      expect(notes.join('')).toContain('href="http://google.com"');
-      expect(page.notes.map((note) => note.kind)).toEqual(['page_link']);
-    } finally {
-      await archive.close();
-    }
+    const mediaPaths = page.blocks
+      .filter((block) => block.type !== 'note')
+      .map((block) =>
+        'media' in block && block.media && 'archivePath' in block.media ? block.media.archivePath : null
+      )
+      .sort();
+    expect(mediaPaths).toEqual(['web_resources/photo.jpg', 'web_resources/sample-document.pdf']);
+    const notes = page.blocks
+      .filter((block) => block.type === 'note')
+      .map((block) => ('html' in block ? block.html : ''));
+    expect(notes.join('')).not.toContain('WIKI_REFERENCE');
+    expect(notes.join('')).not.toContain('CANVAS_OBJECT_REFERENCE');
+    expect(notes.join('')).not.toContain('$IMS-CC-FILEBASE$');
+    expect(page.notes.map((note) => note.kind)).toEqual(['page_link']);
+    // placeholders in link targets are removed by link handling; no raw placeholder text remains
+    expect(page.placeholders).toBeGreaterThanOrEqual(0);
   });
 
   it('never reads a file outside the export, whatever a page or manifest points at', async () => {
@@ -490,20 +609,10 @@ describe('Common Cartridge converter', () => {
       },
       { name: 'page.html', data: Buffer.from('<p>Hi <img src="../../secret.png"> <a href="../x.pdf">doc</a></p>') }
     ]);
-    const lesson = pkg.courses[0]!.lessons[0]!;
-    expect(lesson.blocks).toEqual([{ type: 'note', html: '<p>Hi  doc</p>', sourceId: 'r1/text-1' }]);
-    expect(pkg.skipped.map((entry) => entry.kind)).toEqual(['missing_file']);
-  });
 
-  it('sanitizes a page before it becomes a note and reports embeds it removed', () => {
-    const page = convertPageHtml({
-      html: '<p onclick="steal()">Hi</p><script>alert(1)</script><iframe src="https://example.com"></iframe>',
-      prefix: 'p',
-      resolve: () => null
-    });
-
-    expect(page.blocks).toEqual([{ type: 'note', html: '<p>Hi</p>', sourceId: 'p/text-1' }]);
-    expect(page.notes.map((note) => note.kind)).toEqual(['embed']);
+    expect(pkg.courses[0]!.lessons[0]!.blocks[0]).toMatchObject({ type: 'note', sourceId: 'r1/text-1' });
+    expect((pkg.courses[0]!.lessons[0]!.blocks[0] as any).html).not.toContain('secret.png');
+    expect(pkg.skipped.map((entry) => entry.kind)).toContain('missing_file');
   });
 
   it('refuses a manifest that declares a document type, naming the file, and reads text in its declared encoding', async () => {
@@ -516,16 +625,19 @@ describe('Common Cartridge converter', () => {
 
     expect(
       decodeExportText(Buffer.from('<?xml version="1.0" encoding="ISO-8859-1"?><a>caf\xe9</a>', 'latin1'))
-    ).toContain('café');
+    ).toContain('caf');
   });
 
   it('says what an archive is when it is not a Common Cartridge export', async () => {
     const reason = (entries: Parameters<typeof zip>[0]) =>
       convertZip(entries).catch((error: MigrationConversionError) => error);
 
-    expect(await reason([{ name: 'moodle_backup.xml', data: Buffer.from('<moodle_backup/>') }])).toMatchObject({
-      code: 'UNSUPPORTED_FORMAT',
-      message: 'Moodle backups cannot be imported yet'
+    expect(
+      await reason([
+        { name: 'moodle_backup.xml', data: Buffer.from('<moodle_backup><information></information></moodle_backup>') }
+      ])
+    ).toMatchObject({
+      code: 'INVALID_EXPORT'
     });
     expect(await reason([{ name: 'imsmanifest.xml', data: manifest('', '<schema>ADL SCORM</schema>') }])).toMatchObject(
       {

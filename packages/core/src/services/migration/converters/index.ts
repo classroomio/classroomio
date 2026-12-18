@@ -2,12 +2,21 @@ import { findManifestEntry } from '@cio/activity-packages';
 import type { TMigrationConvertedPackage } from '@cio/utils/validation/migration';
 
 import { convertCommonCartridge, isCommonCartridgeManifest } from './common-cartridge';
+import { convertMoodleBackup } from './moodle';
 import { MigrationConversionError, child, findExportFile, readExportXml, text, type TExportFiles } from './shared';
 
 export { MigrationConversionError, type TExportFiles } from './shared';
 
-function isMoodleBackup(paths: string[]) {
-  return paths.some((path) => /^([^/]+\/)?(moodle_backup|moodle)\.xml$/i.test(path));
+/** The backup file of a Moodle 2.x+ backup (`moodle_backup.xml`), at the top or in one folder, top first. */
+function moodleBackupPath(paths: string[]) {
+  const found = paths.filter((path) => /^([^/]+\/)?moodle_backup\.xml$/i.test(path));
+
+  return found.find((path) => !path.includes('/')) ?? found[0] ?? null;
+}
+
+/** Moodle 1.9 kept the whole course in one `moodle.xml`. */
+function isMoodle19Backup(paths: string[]) {
+  return paths.some((path) => /^([^/]+\/)?moodle\.xml$/i.test(path));
 }
 
 /**
@@ -15,11 +24,17 @@ function isMoodleBackup(paths: string[]) {
  * contains, never from the file name. Throws a MigrationConversionError saying why when it cannot be converted.
  */
 export async function convertMigrationExport(files: TExportFiles): Promise<TMigrationConvertedPackage> {
+  const backupPath = moodleBackupPath(files.paths);
+  if (backupPath) return convertMoodleBackup(files, backupPath);
+  if (isMoodle19Backup(files.paths)) {
+    throw new MigrationConversionError(
+      'UNSUPPORTED_FORMAT',
+      'This is a Moodle 1.9 backup, which cannot be imported; restore it on Moodle 2 or later, back it up again and upload the new file'
+    );
+  }
+
   const lookup = findManifestEntry(files.paths);
   if (!lookup.found) {
-    if (isMoodleBackup(files.paths)) {
-      throw new MigrationConversionError('UNSUPPORTED_FORMAT', 'Moodle backups cannot be imported yet');
-    }
     throw new MigrationConversionError(
       'UNSUPPORTED_FORMAT',
       'The archive is not a Moodle backup or a Common Cartridge export'

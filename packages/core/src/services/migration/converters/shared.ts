@@ -64,7 +64,13 @@ export function text(node: unknown): string {
   if (node === undefined || node === null) return '';
   if (typeof node !== 'object') return String(node);
 
-  return text((node as TXmlNode)['#text']);
+  const record = node as TXmlNode;
+  if ('#text' in record) return text(record['#text']);
+
+  return Object.entries(record)
+    .filter(([key]) => !key.startsWith('@_'))
+    .flatMap(([, value]) => asArray(value).map((item) => text(item)))
+    .join('');
 }
 
 export function attr(node: unknown, name: string): string {
@@ -202,11 +208,17 @@ export function shortHash(value: string) {
 }
 
 /** A file inside the export, named by its path, so every use of one file is copied once. */
-export function archiveMedia(path: string, kind: TMediaKind) {
-  return { archivePath: path, kind, sourceId: `file-${shortHash(path)}` };
+export function archiveMedia(path: string, kind: TMediaKind, fileName?: string) {
+  return {
+    archivePath: path,
+    kind,
+    sourceId: `file-${shortHash(path)}`,
+    ...(fileName ? { fileName: fileName.slice(0, 255) } : {})
+  };
 }
 
-export type TResolvedRef = { path: string } | { missing: string } | null;
+/** `fileName` is set when the archive stores the file under another name (Moodle keeps files under their hash). */
+export type TResolvedRef = { path: string; fileName?: string } | { missing: string } | null;
 
 /** Looks up a file of the export by path: exact first, then ignoring case, as exports made on Windows need. */
 export function findExportFile(paths: string[], path: string): string | null {

@@ -40,7 +40,12 @@ const ZArchivePath = z
 
 const mediaFields = { kind: z.enum(MIGRATION_MEDIA_KINDS), sourceId: ZSourceId.optional(), sha256: ZSha256.optional() };
 const ZMediaUrlRef = z.strictObject({ url: ZHttpsUrl, ...mediaFields });
-const ZMediaArchiveRef = z.strictObject({ archivePath: ZArchivePath, ...mediaFields });
+/** `fileName` is the file's real name when the archive stores it under another, as Moodle does. */
+const ZMediaArchiveRef = z.strictObject({
+  archivePath: ZArchivePath,
+  fileName: z.string().min(1).max(255).optional(),
+  ...mediaFields
+});
 
 function buildPackageSchema(allowArchivePaths: boolean) {
   const ZMediaRef = allowArchivePaths ? z.union([ZMediaUrlRef, ZMediaArchiveRef]) : ZMediaUrlRef;

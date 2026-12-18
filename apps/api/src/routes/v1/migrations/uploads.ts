@@ -10,7 +10,7 @@ import { MIGRATION_RULE, MIGRATIONS_TAG, migrationForbidden } from './docs';
 export const v1MigrationUploadsRouter = new Hono().post(
   '/',
   describeRoute({
-    description: `Get a link to upload a .json package or .imscc Common Cartridge export, then send its uploadId in uploadIds; .mbz Moodle backups cannot be imported yet; ${MIGRATION_RULE}.`,
+    description: `Get a link to upload a .json package, .imscc Common Cartridge export or .mbz Moodle backup, then send its uploadId in uploadIds; ${MIGRATION_RULE}.`,
     tags: [MIGRATIONS_TAG],
     responses: {
       201: jsonResponse('Upload link', itemResponse(ZPublicApiMigrationUploadResponse)),

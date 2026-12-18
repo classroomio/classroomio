@@ -1,8 +1,11 @@
 # Migration fixtures
 
-Real exports, kept small. Each entry records who made it, the platform and version, and where it came from.
+No third-party export fixtures are committed. Tests build migration archives in code
+(`apps/api/src/__tests__/migration-common-cartridge.test.ts`, `apps/api/src/__tests__/fixtures/moodle-backup.ts`,
+`apps/api/src/__tests__/fixtures/migration-archives.ts`).
 
-| File | Made by | Platform and version | Origin | Licence |
-| --- | --- | --- | --- | --- |
-| `canvas-cc13-course.imscc` | Instructure | Canvas LMS (hosted, December 2018 to April 2019; Canvas has no version number), Common Cartridge 1.3 export | [instructure/common-cartridge-viewer](https://github.com/instructure/common-cartridge-viewer) `public/test-cartridges/course-1`, zipped as is. Instructure edited it for their tests: some files are missing and some resource ids are reused. | MIT |
-| `canvas-cc13-all-question-types.imscc` | Instructure | Canvas LMS (hosted, December 2018), Common Cartridge 1.3 export | Same repository, `public/test-cartridges/all-question-types`, zipped as is. One quiz, in both CC QTI and `non_cc_assessments`. | MIT |
+When a real, licence-clean export is added for regression coverage, record it here:
+
+| File | Made by | Exported from | Source | Licence |
+|---|---|---|---|---|
+| `moodle-4.5-course.tar.gz`, `moodle-4.5-course.zip` | ClassroomIO contributors (test fixture) | Moodle 4.5.3 (`bitnamilegacy/moodle:4.5.3`) running locally in Docker; backed up with Moodle CLI (`admin/cli/backup.php`) without user data; the `.zip` is the same backup repackaged for zip-format coverage | Self-authored course content created for migration tests (page, label, URL, file, book, quiz with multichoice/true-false/short-answer/essay and a random question from the course category) | Self-authored test fixture; no third-party course content; no user data |

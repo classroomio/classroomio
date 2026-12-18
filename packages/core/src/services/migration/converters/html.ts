@@ -47,15 +47,17 @@ export function linkNote(url: string, title: string) {
 }
 
 /** One block for a whole file, or null when lessons cannot hold its type. */
-export function fileBlock(path: string, name: string, sourceId: string): TPackageBlock | null {
-  const kind = mediaKindOf(path);
-  if (kind === 'image') return { type: 'image', media: archiveMedia(path, kind), alt: name.slice(0, 300), sourceId };
-  if (kind === 'video') return { type: 'video', media: archiveMedia(path, kind), sourceId };
+export function fileBlock(path: string, name: string, sourceId: string, fileName?: string): TPackageBlock | null {
+  const kind = mediaKindOf(fileName ?? path);
+  if (kind === 'image') {
+    return { type: 'image', media: archiveMedia(path, kind, fileName), alt: name.slice(0, 300), sourceId };
+  }
+  if (kind === 'video') return { type: 'video', media: archiveMedia(path, kind, fileName), sourceId };
   if (kind === 'document') {
     return {
       type: 'document',
-      name: (name || path.split('/').pop() || 'Document').slice(0, 255),
-      media: archiveMedia(path, kind),
+      name: (name || (fileName ?? path).split('/').pop() || 'Document').slice(0, 255),
+      media: archiveMedia(path, kind, fileName),
       sourceId
     };
   }
@@ -139,15 +141,21 @@ export function convertPageHtml(input: {
       note('missing_file');
       return null;
     }
-    if (isPagePath(resolved.path)) {
+    const named = resolved.fileName ?? resolved.path;
+    if (isPagePath(named)) {
       note('page_link');
       return null;
     }
-    if (isAudioPath(resolved.path)) {
+    if (isAudioPath(named)) {
       note('audio');
       return null;
     }
-    const block = fileBlock(resolved.path, name, uniqueId(`${input.prefix}/file-${shortHash(resolved.path)}`));
+    const block = fileBlock(
+      resolved.path,
+      name,
+      uniqueId(`${input.prefix}/file-${shortHash(resolved.path)}`),
+      resolved.fileName
+    );
     if (!block) note('file');
 
     return block;

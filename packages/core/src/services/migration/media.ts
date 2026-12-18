@@ -24,7 +24,14 @@ import type { TMigrationArchive } from './archive';
 
 type TPackageCourse = TMigrationConvertedPackage['courses'][number];
 type TMediaKind = 'video' | 'document' | 'image';
-type TMediaRef = { url?: string; archivePath?: string; kind: TMediaKind; sourceId?: string; sha256?: string };
+type TMediaRef = {
+  url?: string;
+  archivePath?: string;
+  fileName?: string;
+  kind: TMediaKind;
+  sourceId?: string;
+  sha256?: string;
+};
 
 /** Where a copied file now lives. Videos and documents are assets; images sit in the public media bucket. */
 export type TResolvedMigrationMedia =
@@ -97,6 +104,7 @@ function storageKeyFor(organizationId: string, sourceSystem: string, key: string
 }
 
 function fileNameOf(media: TMediaRef) {
+  if (media.fileName) return media.fileName;
   const path = media.url ? new URL(media.url).pathname : (media.archivePath ?? '');
 
   return path.split('/').filter(Boolean).pop() ?? '';
