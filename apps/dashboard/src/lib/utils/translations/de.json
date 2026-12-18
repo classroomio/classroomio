@@ -9112,7 +9112,8 @@
         "access_people": "Personen",
         "enabled": "Aktiviert",
         "disabled": "Deaktiviert",
-        "private_blocked": "Studierende können sich nicht selbst in einen privaten Pfad einschreiben. Mache den Pfad öffentlich, um dies zu aktivieren."
+        "private_blocked": "Studierende können sich nicht selbst in einen privaten Pfad einschreiben. Mache den Pfad öffentlich, um dies zu aktivieren.",
+        "private_course_blocked": "Studierende können sich nicht selbst einschreiben, solange dieser Pfad einen privaten Kurs enthält. Entferne den privaten Kurs oder mache ihn öffentlich, um die Selbsteinschreibung zu erlauben."
       },
       "private": {
         "label": "Privater Pfad",

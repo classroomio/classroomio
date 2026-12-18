@@ -9112,7 +9112,8 @@
         "access_people": "Osoby",
         "enabled": "Włączone",
         "disabled": "Wyłączone",
-        "private_blocked": "Uczniowie nie mogą samodzielnie zapisać się na prywatną ścieżkę. Ustaw ścieżkę jako publiczną, aby to włączyć."
+        "private_blocked": "Uczniowie nie mogą samodzielnie zapisać się na prywatną ścieżkę. Ustaw ścieżkę jako publiczną, aby to włączyć.",
+        "private_course_blocked": "Uczniowie nie mogą samodzielnie się zapisać, dopóki ta ścieżka zawiera prywatny kurs. Usuń prywatny kurs lub ustaw go jako publiczny, aby umożliwić samodzielne zapisy."
       },
       "private": {
         "label": "Prywatna ścieżka",

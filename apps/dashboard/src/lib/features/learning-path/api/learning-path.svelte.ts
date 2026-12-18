@@ -170,6 +170,11 @@ export class LearningPathApi extends BaseApiWithErrors {
     this.courseChangeSeq += 1;
   }
 
+  markCoursePrivacyChanged() {
+    this.markCourseChanged();
+    this.invalidatePath();
+  }
+
   async refreshPath(pathId: string) {
     this.invalidatePath(pathId);
     return this.ensurePath(pathId);
@@ -377,11 +382,23 @@ export class LearningPathApi extends BaseApiWithErrors {
         }
       },
       onError: (err) => {
-        const code = err && typeof err === 'object' && 'code' in err ? err.code : undefined;
-
-        if (code === ErrorCodes.LEARNING_PATH_SLUG_TAKEN) {
+        if (err.code === ErrorCodes.LEARNING_PATH_SLUG_TAKEN) {
           this.errors = { slug: 'learningPath.settings.general.slug_taken' };
+          return;
         }
+
+        if (err.field === 'selfEnrollment') {
+          if (err.message === 'Self-enrollment cannot be enabled while the path includes private courses') {
+            this.errors = { selfEnrollment: 'learningPath.settings.self_enrollment.private_course_blocked' };
+            return;
+          }
+          if (err.message === 'Self-enrollment cannot be enabled while the path is private') {
+            this.errors = { selfEnrollment: 'learningPath.settings.self_enrollment.private_blocked' };
+            return;
+          }
+        }
+
+        this.handleValidationError(err);
       }
     });
 
