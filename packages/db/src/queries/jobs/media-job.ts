@@ -90,9 +90,13 @@ export async function listMediaJobsByIds(jobIds: string[], orgId?: string): Prom
   }
 }
 
-export async function listLatestMediaJobsByAsset(assetId: string, orgId: string): Promise<TMediaJob[]> {
+export async function listLatestMediaJobsByAsset(
+  assetId: string,
+  orgId: string,
+  dbClient: DbOrTxClient = db
+): Promise<TMediaJob[]> {
   try {
-    return await db
+    return await dbClient
       .select()
       .from(schema.mediaJob)
       .where(and(eq(schema.mediaJob.assetId, assetId), eq(schema.mediaJob.organizationId, orgId)))

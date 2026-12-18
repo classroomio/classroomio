@@ -2,7 +2,7 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { extname } from 'node:path';
 
-import type { ClassroomIoApiClient } from '../api-client';
+import { ClassroomIoApiError, type ClassroomIoApiClient } from '../api-client';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { ZodRawShapeCompat } from '@modelcontextprotocol/sdk/server/zod-compat.js';
 import type { TPublicApiCreateAsset, TPublicApiCreateDocumentUpload } from '@cio/utils/validation/public-api';
@@ -66,7 +66,7 @@ export const ZUploadDocumentToolInput = z.object({
 export function registerMediaUploadTools(server: McpServer, apiClient: ClassroomIoApiClient) {
   server.tool(
     'upload_video',
-    'Upload a local video file (mp4, mov, avi, mkv) to ClassroomIO and return its assetId. Always attach it with create_lesson or update_lesson as { "type": "upload", "assetId": "..." } in videos[], which starts thumbnailing and adaptive-bitrate encoding, plus transcription when the server has it configured.',
+    'Upload a local video file (mp4, mov, avi, mkv) to the ClassroomIO media library and start processing it: thumbnails, adaptive-bitrate encoding, plus transcription when the server has it configured. Returns its assetId. To show it in a lesson, attach it with create_lesson or update_lesson as { "type": "upload", "assetId": "..." } in videos[].',
     uploadVideoShape,
     async (args) => {
       const { filePath } = ZUploadVideoToolInput.parse(args);
@@ -87,8 +87,38 @@ export function registerMediaUploadTools(server: McpServer, apiClient: Classroom
       // Streamed rather than read into a Buffer: a large video would otherwise
       // sit in this process in full, and concurrent uploads would multiply that.
       await apiClient.putToPresignedUrl(uploadUrl, createReadStream(filePath), mimeType, byteSize);
+      const processing = await apiClient.completeAssetUpload(assetId).catch((error: unknown) => {
+        if (error instanceof ClassroomIoApiError && error.code === 'MEDIA_PROCESSING_NOT_QUEUED') return null;
 
-      return jsonContent({ assetId, fileName, mimeType, byteSize });
+        const reason = error instanceof Error ? error.message : String(error);
+
+        throw new Error(
+          `The file was uploaded as assetId ${assetId}, but its processing could not be started: ${reason}. Do not upload it again: call complete_video_upload with this assetId.`
+        );
+      });
+
+      if (!processing) {
+        return jsonContent({
+          assetId,
+          fileName,
+          mimeType,
+          byteSize,
+          status: 'processing',
+          hlsStatus: 'pending',
+          processingQueued: false,
+          message:
+            'The file was uploaded, but its processing could not be queued yet. Call complete_video_upload with this assetId instead of uploading it again.'
+        });
+      }
+
+      return jsonContent({
+        assetId,
+        fileName,
+        mimeType,
+        byteSize,
+        status: processing.status,
+        hlsStatus: processing.hlsStatus
+      });
     }
   );
 

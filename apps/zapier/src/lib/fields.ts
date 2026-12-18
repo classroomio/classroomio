@@ -43,6 +43,24 @@ export const roleFilterField = defineInputField({
   helpText: 'Only trigger for this role. Leave empty to trigger for everyone.'
 });
 
+export const complianceStatusFilterField = defineInputField({
+  key: 'status',
+  label: 'Status',
+  required: false,
+  list: true,
+  choices: {
+    not_started: 'Not started',
+    in_progress: 'In progress',
+    compliant: 'Compliant',
+    expiring_soon: 'Expiring soon',
+    in_grace_period: 'In grace period',
+    non_compliant: 'Non-compliant',
+    waived: 'Waived'
+  },
+  helpText:
+    "Only trigger when the new status is one of these. Expiring soon means the training isn't finished and its due date is near; In grace period and Non-compliant mean it's overdue. Leave empty to trigger on every change."
+});
+
 export const courseField = defineInputField({
   key: 'courseId',
   label: 'Course',

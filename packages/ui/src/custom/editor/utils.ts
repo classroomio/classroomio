@@ -1,6 +1,33 @@
-import type { Editor } from '@tiptap/core';
+import type { Editor, EditorEvents } from '@tiptap/core';
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 import { Node } from '@tiptap/pm/model';
+
+/**
+ * Subscribes to an editor event and runs the handler in a microtask, skipping it once the editor is destroyed or the subscription is cleaned up.
+ * Keeps reactive state writes out of the DOM removal that fires blur-driven transactions. Returns the cleanup function.
+ */
+export function onEditorEventDeferred<EventName extends keyof EditorEvents>(
+  editor: Editor,
+  eventName: EventName,
+  handler: (props: EditorEvents[EventName]) => void
+): () => void {
+  let active = true;
+
+  const listener = (props: EditorEvents[EventName]) => {
+    queueMicrotask(() => {
+      if (!active || editor.isDestroyed) return;
+
+      handler(props);
+    });
+  };
+
+  editor.on(eventName, listener);
+
+  return () => {
+    active = false;
+    editor.off(eventName, listener);
+  };
+}
 
 /**
  * Check if the current browser is in mac or not

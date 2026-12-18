@@ -189,11 +189,7 @@ async function addEarnedCertificates(courseId: string, members: TStagedCourseMem
 
 function hasJoinedOnlyFilter(query: PaginatedCourseMembersOptions): boolean {
   return Boolean(
-    query.progress ||
-      query.enrolledWithin ||
-      query.lastLoginBefore ||
-      query.email ||
-      query.certificateEarned !== undefined
+    query.progress || query.enrolledWithin || query.lastLoginBefore || query.certificateEarned !== undefined
   );
 }
 
@@ -210,6 +206,7 @@ async function listJoinedThenInvitedCourseMembers(courseId: string, query: Pagin
         limit,
         offset,
         search: query.search,
+        email: query.email,
         roleId: query.roleId
       })
   });
@@ -275,6 +272,7 @@ async function listInvitedCourseMembers(courseId: string, query: PaginatedCourse
       page: query.page,
       limit: query.limit,
       search: query.search,
+      email: query.email,
       roleId: query.roleId
     })
   ]);

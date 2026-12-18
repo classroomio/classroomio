@@ -107,7 +107,8 @@ effectively required: without SMTP (or Zoho) configured, signup verification, pa
 invites silently don't send (see [Email](#email)). Google OAuth, Unsplash, and `LICENSE_KEY` stay
 off until you set them. If you raise the `UPLOAD_MAX_*_MB` vars (documents, images, videos,
 assignment files, SCORM packages; full list in [`.env.example`](../../.env.example)), set the same values on both
-`api` and `dashboard`, and raise your reverse-proxy body-size limit to match. Videos default to
+`api` and `dashboard` (and the SCORM and video limits on `jobs`; compose passes them all from `.env`), and raise
+your reverse-proxy body-size limit to match. Videos default to
 1 GB, so the proxy has to allow uploads that large even if you change nothing.
 
 ### SCORM packages
@@ -218,7 +219,9 @@ The `jobs` service (`cio-jobs`) is a BullMQ worker that processes everything Cla
 asynchronously:
 
 - **Video processing:** probe, thumbnails, audio extraction, transcoding
+- **Video imports:** downloads videos from a link for `POST /public-api/v1/assets/import`
 - **Transcription / captions:** via AssemblyAI (needs `ASSEMBLYAI_API_KEY`)
+- **Storage cleanup:** deletes the stored files of deleted media and what a video import left behind
 - **AI course generation:** the "generate a course with AI" agent
 - **Emails:** invites, notifications, and other non-auth emails
 - **Audience bulk actions:** archive, unarchive or delete of more than 1,000 students

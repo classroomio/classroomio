@@ -1,28 +1,88 @@
-import { defineCreate, defineInputFields } from 'zapier-platform-core';
+import { defineCreate, defineInputFields, type ZObject } from 'zapier-platform-core';
 
-import { apiUrl } from '../lib/config';
+import { apiRoute } from '../lib/api';
 import { courseField, studentEmailField } from '../lib/fields';
-import { requireCourseMemberId } from '../lib/lookups';
+import { type CoursePersonInvitation, findCoursePerson, requireCourseMemberId, STUDENT_ROLE_ID } from '../lib/lookups';
 
 const SINGLE_INVITE_PRESET = 'MULTI_USE_7D';
+
+const REMOVED_MEMBER_FIELDS = {
+  id: null,
+  groupId: null,
+  roleId: null,
+  profileId: null,
+  createdAt: null,
+  assignedStudentId: null,
+  certificateEarnedAt: null,
+  certificationEmailSentAt: null
+};
+
+async function revokePendingInvite(z: ZObject, courseId: string, email: string, invitation: CoursePersonInvitation) {
+  if (invitation.kind === 'email_only_member' && invitation.groupMemberId) {
+    await z.request(apiRoute('removeCourseMember', { courseId, memberId: invitation.groupMemberId }));
+
+    return invitation.groupMemberId;
+  }
+
+  const inviteId =
+    invitation.kind === 'course_invite'
+      ? invitation.courseInviteId
+      : invitation.courseIds.includes(courseId)
+        ? invitation.orgInviteId
+        : null;
+
+  if (!inviteId) {
+    throw new z.errors.Error(
+      `${email} was invited to this course through a cohort. Remove them from the cohort's invite in ClassroomIO.`,
+      'InvalidInput',
+      400
+    );
+  }
+
+  await z.request(apiRoute('revokeCourseInvite', { courseId, inviteId }));
+
+  return inviteId;
+}
 
 export const removeCourseMember = defineCreate({
   key: 'remove_course_member',
   noun: 'Enrollment',
   display: {
     label: 'Remove Student From Course',
-    description: 'Removes a student from one course and keeps them in your organization.'
+    description:
+      'Removes a student from one course, or cancels their course invite, and keeps them in your organization.'
   },
   operation: {
     inputFields: defineInputFields([courseField, studentEmailField]),
     perform: async (z, bundle) => {
       const courseId = String(bundle.inputData.courseId);
-      const memberId = await requireCourseMemberId(z, courseId, String(bundle.inputData.email));
-      const response = await z.request({ url: apiUrl(`/courses/${courseId}/members/${memberId}`), method: 'DELETE' });
+      const email = String(bundle.inputData.email).trim();
+      const person = await findCoursePerson(z, courseId, email);
 
-      return response.data.data;
+      if (!person) {
+        return { outcome: 'not_enrolled', ...REMOVED_MEMBER_FIELDS, email, inviteId: null };
+      }
+
+      if (person.roleId !== STUDENT_ROLE_ID) {
+        throw new z.errors.Error(
+          `${email} is an admin or tutor in this course. This action only changes students.`,
+          'InvalidInput',
+          400
+        );
+      }
+
+      if (person.membership === 'invited' && person.invitation) {
+        const inviteId = await revokePendingInvite(z, courseId, email, person.invitation);
+
+        return { outcome: 'invite_revoked', ...REMOVED_MEMBER_FIELDS, email, inviteId };
+      }
+
+      const response = await z.request(apiRoute('removeCourseMember', { courseId, memberId: person.id }));
+
+      return { outcome: 'removed', ...response.data.data, inviteId: null };
     },
     sample: {
+      outcome: 'removed',
       id: '000000d1-0000-4000-8000-0000000000d1',
       groupId: '000000c1-0000-4000-8000-0000000000c1',
       roleId: 3,
@@ -31,12 +91,17 @@ export const removeCourseMember = defineCreate({
       createdAt: '2026-10-01T00:00:00.000Z',
       assignedStudentId: null,
       certificateEarnedAt: null,
-      certificationEmailSentAt: null
-    }
+      certificationEmailSentAt: null,
+      inviteId: null
+    },
+    outputFields: [
+      { key: 'outcome', label: 'Outcome (removed, invite_revoked or not_enrolled)' },
+      { key: 'inviteId', label: 'Cancelled Invite ID' }
+    ]
   }
 });
 
-const SKIPPED_INVITE_STATUSES = new Set(['is_staff', 'archived', 'over_seat_limit', 'invalid_email']);
+const FAILED_INVITE_STATUSES = new Set(['archived', 'over_seat_limit', 'invalid_email']);
 
 export const sendCourseInvite = defineCreate({
   key: 'send_course_invite',
@@ -50,14 +115,14 @@ export const sendCourseInvite = defineCreate({
         label: 'Emails',
         list: true,
         required: true,
-        helpText: 'Each address gets the course on its organization invite; people who already joined are enrolled.'
+        helpText:
+          'Each address gets the course on its organization invite; people who already joined are enrolled, and admins and tutors are skipped.'
       }
     ]),
     perform: async (z, bundle) => {
       const emails = (bundle.inputData.emails as string[]).map((email) => email.trim()).filter(Boolean);
       const response = await z.request({
-        url: apiUrl(`/courses/${bundle.inputData.courseId}/invites`),
-        method: 'POST',
+        ...apiRoute('sendCourseInvite', { courseId: String(bundle.inputData.courseId) }),
         body: { preset: SINGLE_INVITE_PRESET, recipientEmails: emails, allowedEmails: emails, sendEmail: true }
       });
       const data = response.data.data as {
@@ -69,10 +134,10 @@ export const sendCourseInvite = defineCreate({
           failures: Array<{ email: string; error: string }>;
         };
       };
-      const skipped = (data.recipients ?? []).filter((recipient) => SKIPPED_INVITE_STATUSES.has(recipient.status));
+      const refused = (data.recipients ?? []).filter((recipient) => FAILED_INVITE_STATUSES.has(recipient.status));
 
-      if (skipped.length > 0) {
-        const detail = skipped.map((recipient) => `${recipient.email}: ${recipient.status}`).join('; ');
+      if (refused.length > 0) {
+        const detail = refused.map((recipient) => `${recipient.email}: ${recipient.status}`).join('; ');
         throw new z.errors.Error(`ClassroomIO could not invite ${detail}`, 'InviteSkipped', 422);
       }
 
@@ -130,8 +195,10 @@ export const revokeCourseInvite = defineCreate({
     ]),
     perform: async (z, bundle) => {
       const response = await z.request({
-        url: apiUrl(`/courses/${bundle.inputData.courseId}/invites/${bundle.inputData.inviteId}/revoke`),
-        method: 'POST'
+        ...apiRoute('revokeCourseInvite', {
+          courseId: String(bundle.inputData.courseId),
+          inviteId: String(bundle.inputData.inviteId)
+        })
       });
 
       return response.data.data;
@@ -153,8 +220,7 @@ export const resetCourseProgress = defineCreate({
       const courseId = String(bundle.inputData.courseId);
       const memberId = await requireCourseMemberId(z, courseId, String(bundle.inputData.email));
       const response = await z.request({
-        url: apiUrl(`/courses/${courseId}/members/${memberId}/reset-progress`),
-        method: 'POST'
+        ...apiRoute('resetCourseProgress', { courseId, memberId })
       });
 
       return response.data.data;
@@ -188,8 +254,7 @@ export const markLessonComplete = defineCreate({
       const courseId = String(bundle.inputData.courseId);
       const memberId = await requireCourseMemberId(z, courseId, String(bundle.inputData.email));
       const response = await z.request({
-        url: apiUrl(`/courses/${courseId}/members/${memberId}/lessons/${bundle.inputData.lessonId}/completion`),
-        method: 'PUT',
+        ...apiRoute('setLessonCompletion', { courseId, memberId, lessonId: String(bundle.inputData.lessonId) }),
         body: { isComplete: true }
       });
 
