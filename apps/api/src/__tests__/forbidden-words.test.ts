@@ -15,7 +15,7 @@ import { v1Router } from '@api/routes/v1';
 import { enrichPublicApiOpenApiSpec } from '@cio/utils/openapi/public-api';
 import { MCP_TOOL_CREDIT_COST } from '@cio/utils/plans';
 import { ClassroomIoApiClient, createMcpServer } from '@classroomio/mcp/server';
-import { MCP_V1_ROUTE_TOOL_MAP } from '@api/middlewares/v1-mcp-usage';
+import { MCP_V1_ROUTE_TOOL_MAP } from '@api/middlewares/v1-automation-usage';
 
 const REPO_ROOT = path.resolve(__dirname, '../../../..');
 const EN_JSON_PATH = path.join(REPO_ROOT, 'apps/dashboard/src/lib/utils/translations/en.json');

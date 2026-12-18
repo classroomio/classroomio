@@ -13,7 +13,8 @@ const ZNotifyBranding = z
     themeColor: z
       .string()
       .regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/)
-      .optional()
+      .optional(),
+    canRemoveBranding: z.boolean().optional()
   })
   .optional();
 

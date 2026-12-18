@@ -21,6 +21,12 @@ export const ZPublicApiOrganizationResponse = z.object({
     .string()
     .nullable()
     .describe('Active plan: BASIC, STARTER, GROWTH, SCALE, EARLY_ADOPTER or ENTERPRISE. Read-only.'),
+  studentLockAt: z
+    .string()
+    .nullable()
+    .describe(
+      'ISO timestamp from which learners lose access after a downgrade; null when they keep access. Admins and tutors are unaffected. Read-only.'
+    ),
   limits: z
     .object({
       students: ZPublicApiResourceUsage.describe(

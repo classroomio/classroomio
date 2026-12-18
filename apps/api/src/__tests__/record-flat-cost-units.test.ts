@@ -14,6 +14,11 @@ vi.mock('@cio/db/queries/organization', () => ({
   getActiveOrganizationPlan: vi.fn()
 }));
 
+vi.mock('@cio/core/services/organization/effective-limits', () => ({
+  getEffectiveOrgLimits: vi.fn()
+}));
+
+import { getEffectiveOrgLimits } from '@cio/core/services/organization/effective-limits';
 import { recordFlatCostUnits, recordTokenUsage } from '@cio/core/services/agent/usage';
 import { insertTokenUsageAndDrainCredits } from '@cio/db/queries/agent';
 import { getActiveOrganizationPlan } from '@cio/db/queries/organization';
@@ -29,6 +34,12 @@ describe('recordFlatCostUnits', () => {
       planName: 'EARLY_ADOPTER',
       payload: null
     } as unknown as Awaited<ReturnType<typeof getActiveOrganizationPlan>>);
+    vi.mocked(getEffectiveOrgLimits).mockResolvedValue({
+      planName: 'EARLY_ADOPTER',
+      accountRootId: ORG_ID,
+      accountOrgIds: [ORG_ID],
+      limits: { aiTokens: { planLimit: 3_000_000, addonAmount: 0, overrideAmount: 0, limit: 3_000_000 } }
+    } as unknown as Awaited<ReturnType<typeof getEffectiveOrgLimits>>);
   });
 
   it('records the charge in cost_units and leaves both token columns at zero', async () => {

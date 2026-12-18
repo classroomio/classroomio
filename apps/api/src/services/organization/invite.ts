@@ -21,6 +21,7 @@ import {
   selectOrganizationInviteWithOrgByTokenHash,
   setLinkInviteRevoked
 } from '@cio/db/queries/organization';
+import { getOrganizationCanRemoveBranding } from '@cio/db/queries/organization/branding';
 import { scheduleCourseRoleReconcile } from '@cio/core/services/organization/course-roles';
 import { invalidateOrgStats } from '@cio/core/utils/redis/org-stats-cache';
 import { emitOrganizationMemberWebhookEvent } from '@cio/core/services/webhook/emit';
@@ -535,7 +536,8 @@ export async function inviteTeamMembers(
   const inviterProfile = invitedByProfileId ? await getProfileById(invitedByProfileId) : null;
   const inviterName = inviterProfile?.fullname?.trim() || undefined;
   const expiryLabel = getExpiryLabel(expiresAt);
-  const branding = buildEmailBranding(organization);
+  const canRemoveBranding = await getOrganizationCanRemoveBranding(organization.id);
+  const branding = buildEmailBranding({ ...organization, canRemoveBranding });
   const from = buildEmailFromName(`${organization.name} (via ClassroomIO.com)`);
   const subject = sanitizeEmailSubject(`You have been invited to join ${organization.name} on ClassroomIO`);
   const failedEmails = new Set<string>();

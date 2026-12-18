@@ -79,6 +79,7 @@ import type {
   TPublicApiSetFeaturedLearningPaths,
   TPublicApiSetLandingHeroVideo,
   TPublicApiUpdateDomain,
+  TPublicApiCreateAcademy,
   TPublicApiConnectCustomDomain,
   TPublicApiSetCourseLessonTranslation,
   TPublicApiUpdateCourseContentLock,
@@ -914,6 +915,20 @@ export class ClassroomIoApiClient {
 
   async setLandingHeroVideo(payload: TPublicApiSetLandingHeroVideo) {
     return this.request('/public-api/v1/organization/landing-page/hero-video', { method: 'PUT', body: payload });
+  }
+
+  async listAcademies() {
+    return this.request('/public-api/v1/organization/academies', { method: 'GET' });
+  }
+
+  async createAcademy(payload: TPublicApiCreateAcademy) {
+    return this.request('/public-api/v1/organization/academies', { method: 'POST', body: payload });
+  }
+
+  async deleteAcademy(academyId: string) {
+    return this.request(`/public-api/v1/organization/academies/${encodeURIComponent(academyId)}`, {
+      method: 'DELETE'
+    });
   }
 
   async getDomain() {

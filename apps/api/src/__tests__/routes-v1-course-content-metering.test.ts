@@ -240,10 +240,19 @@ describe('MCP metering on course content routes through the real v1 router', () 
     expect(sections.listPublicApiCourseSectionsService).not.toHaveBeenCalled();
   });
 
-  it('lets a public_api:* key through without MCP metering', async () => {
+  it('meters a public_api:* key against the plan without credits', async () => {
     const response = await requestAs('api', ['public_api:*'], `${course}/lessons`);
 
     expect(response.status).toBe(200);
-    expect(reserveMcpAutomationUsage).not.toHaveBeenCalled();
+    expect(reserveMcpAutomationUsage).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'api' }),
+      'read',
+      'pending GET'
+    );
+    expect(completeMcpAutomationUsage).toHaveBeenCalledWith(
+      'usage-1',
+      'GET /public-api/v1/courses/:courseId/lessons',
+      0
+    );
   });
 });
