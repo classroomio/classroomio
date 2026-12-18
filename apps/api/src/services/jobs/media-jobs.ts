@@ -11,6 +11,7 @@ import {
   hasActiveMediaJobForAsset
 } from '@cio/db/queries';
 import { getAssetById } from '@cio/db/queries/assets';
+import { isTranscriptionConfigured } from '@cio/utils/functions';
 import { enqueueLessonVideoPipeline, enqueueTranscriptionOnly, isRedisConfigured } from '@cio/jobs';
 
 import { logRedisUnavailableOnce } from '@cio/core/utils/redis/redis';
@@ -25,7 +26,7 @@ export interface StartTranscriptionOnlyMediaJobInput {
   triggeredByProfileId: string | null;
 }
 
-/** Uploads go to Whisper; YouTube embeds go to the caption provider. */
+/** Uploads go to AssemblyAI; YouTube embeds go to the caption provider. */
 export async function startAssetTranscriptJob(input: StartTranscriptionOnlyMediaJobInput): Promise<TMediaJob> {
   const asset = await getAssetById(input.assetId);
   if (!asset || asset.organizationId !== input.organizationId) {
@@ -56,10 +57,10 @@ export async function startAssetTranscriptJob(input: StartTranscriptionOnlyMedia
 
 /**
  * Manual transcription: new `media_job` + extract-audio → transcribe-audio only.
- * Requires OpenAI key, upload video asset, and no other active media_job for the asset.
+ * Requires a transcription provider key, upload video asset, and no other active media_job for the asset.
  */
 export async function startTranscriptionOnlyMediaJob(input: StartTranscriptionOnlyMediaJobInput): Promise<TMediaJob> {
-  if (!process.env.OPENAI_API_KEY) {
+  if (!isTranscriptionConfigured(process.env)) {
     throw new AppError('Transcription not configured', ErrorCodes.OPENAI_KEY_MISSING, 503);
   }
 
@@ -141,7 +142,7 @@ export interface StartMediaJobInput {
   assetId: string;
   storageKey: string;
   triggeredByProfileId: string | null;
-  /** Set to false for assets without an OpenAI key (skip transcribe leg). */
+  /** Set to false for assets without a transcription key (skip transcribe leg). */
   withTranscription?: boolean;
 }
 

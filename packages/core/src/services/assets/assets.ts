@@ -2,7 +2,7 @@ import { AppError, ErrorCodes } from '@cio/utils/errors';
 import { db } from '@cio/db/drizzle';
 import { assetReferencedByGlobalTemplate } from '@cio/db/queries/course';
 import { env } from '../../config/env';
-import { startMediaJob, startTranscriptionOnlyMediaJob, startYoutubeCaptionsJob } from '../jobs/media-jobs';
+import { startMediaJob, startTranscriptionOnlyMediaJob } from '../jobs/media-jobs';
 import type {
   TAssetAttach,
   TAssetCreateAndAttach,
@@ -21,6 +21,7 @@ import type {
   TYouTubeMetadataQuery,
   TVimeoMetadataQuery
 } from '@cio/utils/validation/assets';
+import { isTranscriptionConfigured } from '@cio/utils/functions';
 import { ACTIVITY_PACKAGE_SLOT } from '@cio/utils/validation/assets';
 import type { TTranscriptResponse, TUpdateTranscript } from '@cio/utils/validation/media';
 import {
@@ -441,15 +442,6 @@ export async function listOrganizationAssetsService(orgId: string, query: TAsset
   }
 }
 
-export interface CreateAssetFromUploadOptions {
-  /**
-   * Skip the automatic YouTube caption prefetch. Set by callers that create
-   * many YouTube assets at once (e.g. attaching a playlist), where prefetching
-   * every one would spend a provider credit per video up front.
-   */
-  skipYoutubeCaptionPrefetch?: boolean;
-}
-
 /**
  * A caller-supplied `storageKey` for an upload asset must not resolve to an
  * object another organization owns — otherwise an org member could register
@@ -500,12 +492,7 @@ function buildAssetValues(orgId: string, profileId: string, data: TAssetCreateUp
   };
 }
 
-function scheduleAssetBackgroundWork(
-  orgId: string,
-  profileId: string,
-  asset: TAsset,
-  options: CreateAssetFromUploadOptions = {}
-): void {
+function scheduleAssetBackgroundWork(orgId: string, profileId: string, asset: TAsset): void {
   // Fire-and-forget: enqueue lesson-video post-processing for new uploads.
   // Errors are logged but never block the asset response.
   if (asset.kind === 'video' && asset.provider === 'upload' && asset.storageKey) {
@@ -517,44 +504,19 @@ function scheduleAssetBackgroundWork(
     });
   }
 
-  // Fire-and-forget: enqueue YouTube captions fetch for new YouTube embeds.
-  // The worker checks plan gating and API key availability before calling Supadata.
-  if (
-    asset.kind === 'video' &&
-    asset.provider === 'youtube' &&
-    asset.sourceUrl &&
-    !options.skipYoutubeCaptionPrefetch
-  ) {
-    const videoId = (asset.metadata as { videoId?: string } | undefined)?.videoId;
-    if (videoId) {
-      void enqueueYoutubeCaptionsFetchForAsset({
-        organizationId: orgId,
-        assetId: asset.id,
-        triggeredByProfileId: profileId,
-        youtubeVideoId: videoId,
-        canonicalUrl: asset.sourceUrl
-      });
-    }
-  }
-
   // Vimeo oEmbed is slow and third-party controlled. Reads and writes return
   // the persisted asset immediately while the bounded queue repairs metadata.
   queueVimeoBackfill(asset);
 }
 
-export async function createAssetFromUploadService(
-  orgId: string,
-  profileId: string,
-  data: TAssetCreateUpload,
-  options: CreateAssetFromUploadOptions = {}
-) {
+export async function createAssetFromUploadService(orgId: string, profileId: string, data: TAssetCreateUpload) {
   try {
     if (data.provider === 'upload' && data.storageKey) {
       await assertStorageKeyOwnedByOrg(orgId, data.storageKey);
     }
 
     const asset = await createOrGetAssetByStorageKey(buildAssetValues(orgId, profileId, data));
-    scheduleAssetBackgroundWork(orgId, profileId, asset, options);
+    scheduleAssetBackgroundWork(orgId, profileId, asset);
 
     return asset;
   } catch (error) {
@@ -614,7 +576,7 @@ export async function enqueueMediaPostProcessingForAsset(input: {
   storageKey: string;
   triggeredByProfileId: string;
 }): Promise<void> {
-  const withTranscription = Boolean(process.env.OPENAI_API_KEY);
+  const withTranscription = isTranscriptionConfigured(process.env);
 
   try {
     if (!isRedisConfigured()) {
@@ -655,26 +617,6 @@ export async function enqueueMediaPostProcessingForAsset(input: {
     }).catch((dlqError) => {
       console.error('enqueueMediaPostProcessingForAsset dead-letter write failed:', dlqError);
     });
-  }
-}
-
-async function enqueueYoutubeCaptionsFetchForAsset(input: {
-  organizationId: string;
-  assetId: string;
-  triggeredByProfileId: string;
-  youtubeVideoId: string;
-  canonicalUrl: string;
-}): Promise<void> {
-  try {
-    await startYoutubeCaptionsJob({
-      organizationId: input.organizationId,
-      assetId: input.assetId,
-      triggeredByProfileId: input.triggeredByProfileId,
-      youtubeVideoId: input.youtubeVideoId,
-      canonicalUrl: input.canonicalUrl
-    });
-  } catch (error) {
-    console.error('enqueueYoutubeCaptionsFetchForAsset failed:', error);
   }
 }
 
@@ -1592,7 +1534,7 @@ export async function finalizeHlsAssetService(
 
     const finalized = assertAssetExists(updated);
 
-    if (data.audioKey && process.env.OPENAI_API_KEY) {
+    if (data.audioKey && isTranscriptionConfigured(process.env)) {
       void enqueueAudioTranscriptionForAsset({
         organizationId: orgId,
         assetId,
@@ -1771,7 +1713,7 @@ export async function finalizeHls1080Service(orgId: string, assetId: string, dat
 /**
  * HLS assets ship audio as HLS segments (dedicated `audio/` playlist or muxed
  * into a video rendition). The transcription pipeline demuxes those segments
- * server-side before calling Whisper.
+ * server-side before transcription.
  */
 export async function enqueueAudioTranscriptionForAsset(input: {
   organizationId: string;
