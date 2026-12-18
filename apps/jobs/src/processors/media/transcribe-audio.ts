@@ -69,17 +69,14 @@ async function submitAudioToAssemblyAi(mediaJobId: string, apiKey: string, audio
 
   try {
     localPath = await downloadObjectToTempFile(audio.bucket, audio.key, 'assemblyai-input.mp3');
-    audioUrl = await uploadAssemblyAiAudio({ apiKey, baseUrl, audio: await openAsBlob(localPath) });
+    const audioBlob = await openAsBlob(localPath);
+    audioUrl = await uploadAssemblyAiAudio({ apiKey, baseUrl, audio: audioBlob });
   } finally {
     await safeUnlink(localPath);
   }
 
-  const transcriptId = await submitAssemblyAiTranscript({
-    apiKey,
-    baseUrl,
-    audioUrl,
-    speechModels: parseAssemblyAiSpeechModels(env.ASSEMBLYAI_SPEECH_MODELS)
-  });
+  const speechModels = parseAssemblyAiSpeechModels(env.ASSEMBLYAI_SPEECH_MODELS);
+  const transcriptId = await submitAssemblyAiTranscript({ apiKey, baseUrl, audioUrl, speechModels });
 
   await upsertJobStep({
     domain: DOMAIN,
@@ -121,16 +118,11 @@ async function transcribeWithAssemblyAi(
     const durationSeconds = transcript.audio_duration ?? 0;
     const segments = assemblyAiWordsToSegments(transcript.words ?? []);
     const fullText = transcript.text ?? segments.map((segment) => segment.text).join(' ');
+    const [model] = parseAssemblyAiSpeechModels(env.ASSEMBLYAI_SPEECH_MODELS);
+    const language = normalizeWhisperLanguage(transcript.language_code);
+    const costCents = assemblyAiCostCents(durationSeconds);
 
-    return {
-      provider: 'assemblyai',
-      model: parseAssemblyAiSpeechModels(env.ASSEMBLYAI_SPEECH_MODELS)[0],
-      language: normalizeWhisperLanguage(transcript.language_code),
-      durationSeconds,
-      segments,
-      fullText,
-      costCents: assemblyAiCostCents(durationSeconds)
-    };
+    return { provider: 'assemblyai', model, language, durationSeconds, segments, fullText, costCents };
   } catch (error) {
     if (error instanceof AssemblyAiError && error.transcriptFailed) {
       await upsertJobStep({
@@ -163,7 +155,7 @@ async function skipTranscription(mediaJobId: string, warning: string): Promise<v
 
 /**
  * Transcribes the extracted audio with AssemblyAI, then persists the VTT and the `media_transcript` row.
- * The worker uploads the audio to AssemblyAI, which has no size cap that matters here, so AssemblyAI never needs to reach object storage.
+ * The worker uploads the audio to AssemblyAI, so AssemblyAI never needs to reach object storage.
  * Its transcript id is stored in the ledger so a retry resumes the same transcript instead of submitting (and
  * being billed for) it again. Skips cleanly when `ASSEMBLYAI_API_KEY` is unset.
  */
@@ -234,6 +226,8 @@ export async function processTranscribeAudio(rawData: unknown): Promise<Transcri
 
     const jobRow = await getMediaJobById(mediaJobId);
     const priorCost = jobRow?.costCents ?? 0;
+    const totalCostCents = priorCost + transcript.costCents;
+    const durationSeconds = Math.round(transcript.durationSeconds);
 
     await upsertMediaTranscript({
       organizationId: actorContext.organizationId,
@@ -246,7 +240,7 @@ export async function processTranscribeAudio(rawData: unknown): Promise<Transcri
       segments: transcript.segments,
       vttStorageKey: vttKey,
       vttBucket: bucket,
-      durationSeconds: Math.round(transcript.durationSeconds),
+      durationSeconds,
       costCents: transcript.costCents
     });
 
@@ -278,7 +272,7 @@ export async function processTranscribeAudio(rawData: unknown): Promise<Transcri
       status: 'completed',
       stage: 'done',
       progressPercent: 100,
-      costCents: priorCost + transcript.costCents
+      costCents: totalCostCents
     });
 
     log.info('transcribe-audio-done', {

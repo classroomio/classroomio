@@ -20,8 +20,8 @@ Let users sign in with Google.
 Powers uploaded-video transcription. Set the key on both the **API** and **jobs** services; the API
 queues transcription and the jobs worker runs it. Redeploy both services after setting the key.
 The jobs worker uploads the extracted audio to AssemblyAI, so your object storage does not need to
-be reachable from the internet. Audio of any length up to AssemblyAI's own limit (10 hours) is
-transcribed; the languages are detected automatically.
+be reachable from the internet. AssemblyAI accepts audio up to 10 hours, and the worker allows 15 minutes
+for the upload, so very long videos need a reasonable uplink from the worker. The language is detected automatically.
 
 | Variable | Description |
 |----------|-------------|

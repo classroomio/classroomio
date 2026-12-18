@@ -77,6 +77,8 @@ export default Alchemy.Stack(
     const smtpSender = yield* optional('SMTP_SENDER');
     const openAiApiKey = yield* optionalSecret('OPENAI_API_KEY');
     const assemblyAiApiKey = yield* optionalSecret('ASSEMBLYAI_API_KEY');
+    const assemblyAiSpeechModels = yield* optional('ASSEMBLYAI_SPEECH_MODELS');
+    const assemblyAiBaseUrl = yield* optional('ASSEMBLYAI_BASE_URL');
     const licenseKey = yield* optionalSecret('LICENSE_KEY');
     const telemetryDisabled = yield* optional('CIO_TELEMETRY_DISABLED');
 
@@ -256,6 +258,8 @@ export default Alchemy.Stack(
         CIO_TELEMETRY_DISABLED: telemetryDisabled,
         OPENAI_API_KEY: openAiApiKey,
         ASSEMBLYAI_API_KEY: assemblyAiApiKey,
+        ASSEMBLYAI_SPEECH_MODELS: assemblyAiSpeechModels,
+        ASSEMBLYAI_BASE_URL: assemblyAiBaseUrl,
         LICENSE_KEY: licenseKey,
         ...smtp,
         ...storageEnv

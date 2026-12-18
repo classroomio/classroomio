@@ -2,6 +2,8 @@ export const ASSEMBLYAI_DEFAULT_BASE_URL = 'https://api.assemblyai.com';
 export const ASSEMBLYAI_DEFAULT_SPEECH_MODELS = ['assemblyai-stt-3-7', 'universal-2'];
 export const ASSEMBLYAI_POLL_INTERVAL_MS = 3_000;
 export const ASSEMBLYAI_POLL_TIMEOUT_MS = 30 * 60 * 1_000;
+export const ASSEMBLYAI_REQUEST_TIMEOUT_MS = 60 * 1_000;
+export const ASSEMBLYAI_UPLOAD_TIMEOUT_MS = 15 * 60 * 1_000;
 export const ASSEMBLYAI_COST_CENTS_PER_MINUTE = 0.35;
 
 const SEGMENT_MAX_SECONDS = 7;
@@ -49,7 +51,7 @@ export class AssemblyAiError extends Error {
 }
 
 function endpoint(baseUrl: string | undefined, pathname: string): string {
-  return `${(baseUrl ?? ASSEMBLYAI_DEFAULT_BASE_URL).replace(/\/+$/, '')}${pathname}`;
+  return `${(baseUrl || ASSEMBLYAI_DEFAULT_BASE_URL).replace(/\/+$/, '')}${pathname}`;
 }
 
 function parseErrorField(body: string): string | undefined {
@@ -68,24 +70,31 @@ async function readErrorMessage(response: Response): Promise<string> {
   return parseErrorField(body) ?? (body.slice(0, 300) || response.statusText);
 }
 
-async function request<T>(options: AssemblyAiRequestOptions, pathname: string, init: RequestInit): Promise<T> {
-  let response: Response;
+async function request<T>(
+  options: AssemblyAiRequestOptions,
+  pathname: string,
+  init: RequestInit,
+  timeoutMs = ASSEMBLYAI_REQUEST_TIMEOUT_MS
+): Promise<T> {
   try {
-    response = await fetch(endpoint(options.baseUrl, pathname), {
+    const response = await fetch(endpoint(options.baseUrl, pathname), {
       ...init,
-      headers: { 'content-type': 'application/json', ...init.headers, authorization: options.apiKey }
+      headers: { 'content-type': 'application/json', ...init.headers, authorization: options.apiKey },
+      signal: AbortSignal.timeout(timeoutMs)
     });
+
+    if (!response.ok) {
+      const message = await readErrorMessage(response);
+      throw new AssemblyAiError(`AssemblyAI ${response.status}: ${message}`, response.status);
+    }
+
+    return (await response.json()) as T;
   } catch (error) {
+    if (error instanceof AssemblyAiError) throw error;
+
     const reason = error instanceof Error ? error.message : String(error);
     throw new AssemblyAiError(`AssemblyAI request failed: ${reason}`, null);
   }
-
-  if (!response.ok) {
-    const message = await readErrorMessage(response);
-    throw new AssemblyAiError(`AssemblyAI ${response.status}: ${message}`, response.status);
-  }
-
-  return (await response.json()) as T;
 }
 
 /**
@@ -93,11 +102,12 @@ async function request<T>(options: AssemblyAiRequestOptions, pathname: string, i
  * never has to reach the worker's object storage, which a self-hosted deployment often keeps private.
  */
 export async function uploadAssemblyAiAudio(options: AssemblyAiRequestOptions & { audio: Blob }): Promise<string> {
-  const uploaded = await request<{ upload_url: string }>(options, '/v2/upload', {
-    method: 'POST',
-    headers: { 'content-type': 'application/octet-stream' },
-    body: options.audio
-  });
+  const uploaded = await request<{ upload_url: string }>(
+    options,
+    '/v2/upload',
+    { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: options.audio },
+    ASSEMBLYAI_UPLOAD_TIMEOUT_MS
+  );
 
   return uploaded.upload_url;
 }
@@ -188,11 +198,10 @@ export function assemblyAiWordsToSegments(words: AssemblyAiWord[]): Transcriptio
 
     const first = cueWords[0];
     const last = cueWords[cueWords.length - 1];
-    segments.push({
-      start: first.start / 1_000,
-      end: Math.max(last.end, first.start) / 1_000,
-      text: cueWords.map((word) => word.text).join(' ')
-    });
+    const start = first.start / 1_000;
+    const end = Math.max(last.end, first.start) / 1_000;
+    const text = cueWords.map((word) => word.text).join(' ');
+    segments.push({ start, end, text });
     cueWords = [];
     cueChars = 0;
   };

@@ -59,6 +59,39 @@ describe('submitAssemblyAiTranscript', () => {
     expect((fetchMock.mock.calls[0] as unknown as [string])[0]).toBe('https://api.eu.assemblyai.com/v2/transcript');
   });
 
+  it('falls back to the default origin when the base url is an empty string', async () => {
+    const fetchMock = vi.fn(async () => jsonResponse({ id: 'tr-3', status: 'queued' }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await submitAssemblyAiTranscript({ apiKey: 'k', baseUrl: '', audioUrl: 'https://storage.test/a.mp3' });
+
+    expect((fetchMock.mock.calls[0] as unknown as [string])[0]).toBe('https://api.assemblyai.com/v2/transcript');
+  });
+
+  it('gives every request a deadline that also covers reading the body', async () => {
+    const fetchMock = vi.fn(async () => jsonResponse({ id: 'tr-4', status: 'queued' }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await submitAssemblyAiTranscript({ apiKey: 'k', audioUrl: 'https://x.test/a.mp3' });
+
+    const init = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1];
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('reports a request that is aborted by its deadline', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init: RequestInit) => {
+        const reason = (init.signal as AbortSignal).reason ?? new DOMException('timed out', 'TimeoutError');
+        throw reason;
+      })
+    );
+
+    await expect(submitAssemblyAiTranscript({ apiKey: 'k', audioUrl: 'https://x.test/a.mp3' })).rejects.toThrow(
+      /AssemblyAI request failed/
+    );
+  });
+
   it('surfaces the API error text and status', async () => {
     const message = 'Your current account balance is negative. Please top up to continue using the API.';
     vi.stubGlobal(

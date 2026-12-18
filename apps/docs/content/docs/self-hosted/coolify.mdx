@@ -228,6 +228,7 @@ won't work correctly without them. Set them all.
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google OAuth sign-in. |
 | `OPENAI_API_KEY` | AI course generation. |
 | `ASSEMBLYAI_API_KEY` | Uploaded-video transcription (API and jobs worker). |
+| `ASSEMBLYAI_SPEECH_MODELS` / `ASSEMBLYAI_BASE_URL` | Optional AssemblyAI tuning for the jobs worker: speech-model fallback order and API origin (EU: `https://api.eu.assemblyai.com`). Blank uses the defaults. |
 | `UNSPLASH_API_KEY` | Unsplash image search. |
 | `LICENSE_KEY` | Enterprise features — SSO, token auth, no-tracking, and SCORM require a license ([book a call](http://cal.com/classroomio/enterprise)). |
 | `SCORM_CONTENT_ORIGIN` | SCORM content hostname, e.g. `https://content.yourdomain.com`. Needs one DNS record routed to the `api` service. Without it, SCORM stays off. See [SCORM packages](/self-hosted/scorm). |
