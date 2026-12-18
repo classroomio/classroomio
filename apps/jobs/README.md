@@ -28,7 +28,7 @@ picks it up.
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@cio/api` services           | Validate input, write domain rows, then enqueue jobs via `enqueueTransactionalEmail` / `enqueueRawEmail` / `startMediaJob`. Returns to the client immediately. |
 | Redis (BullMQ)                | Persistent job queue. Tracks state (`waiting`, `active`, `completed`, `failed`), retries with exponential backoff, retention.                                  |
-| `@cio/jobs-worker` (this app) | Pops jobs, calls the provider (`@cio/email`, `ffmpeg`, OpenAI, …), updates `media_job` rows where applicable, dead-letters terminal failures.                  |
+| `@cio/jobs-worker` (this app) | Pops jobs, calls the provider (`@cio/email`, `ffmpeg`, AssemblyAI, …), updates `media_job` rows where applicable, dead-letters terminal failures.                  |
 
 ### Heads-up: the API still sends a few emails directly
 
@@ -51,7 +51,7 @@ through this worker.
 | ------------------ | ------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `emails`           | `send`                                                  | `enqueueTransactionalEmail` / `enqueueRawEmail` in `apps/api/src/services/jobs/email-jobs.ts` |
 | `media`            | `probe-metadata`, `generate-thumbnail`, `extract-audio` | `startMediaJob` after a video asset upload                                                    |
-| `media-transcribe` | `transcribe-audio`                                      | Same flow; only enqueued when `OPENAI_API_KEY` is set on the API                               |
+| `media-transcribe` | `transcribe-audio`                                      | Same flow; only enqueued when `ASSEMBLYAI_API_KEY` is set on the API                               |
 | `media-hls`        | `hls-encode`                                            | `enqueueHlsEncode` after a video asset upload or lesson video attach. Capped at one concurrent encode per organization (`countConvertingHlsEncodesForOrg`); an encode past the cap is left `moveToDelayed` until a slot frees, not rejected to the caller. The wait is bounded (24 hours at a 30-second poll, `HLS_ENCODE_MAX_CAPACITY_RETRIES`): if the organization is still at capacity when that budget runs out, the job fails for real and lands in `dead_letter_job` — an operator must replay it, it does not resume on its own. The only remaining organization-wide media concurrency limit — thumbnailing and transcription have none. |
 | `maintenance`      | `retention-compact`, `dead-letter-cleanup`, `admit-media-job` | Repeatable scheduled jobs, plus `admit-media-job`: creates a media job (or, with `kind: 'transcription'`, a transcription-only job) off the request path for bulk uploads. Any admission, pipeline or transcription, waits out a `CONFLICT` while the asset's own job finishes; job creation itself has no organization-wide cap |
 | `audience`         | `bulk-action`                                           | `enqueueAudienceBulkAction` when a bulk lifecycle action exceeds the synchronous ceiling      |
@@ -179,7 +179,7 @@ curl -X POST http://localhost:8787/mail \
 
 ### Manually re-trigger transcription (uploaded lesson videos)
 
-After a video upload, transcription usually runs as part of the media pipeline. You can **enqueue only extract-audio → Whisper** for an existing S3-backed video asset:
+After a video upload, transcription usually runs as part of the media pipeline. You can **enqueue only extract-audio → AssemblyAI** for an existing S3-backed video asset:
 
 ```bash
 # Replace <org header> and Bearer token with a normal member session for the org.
@@ -192,7 +192,7 @@ curl -X POST "http://localhost:8787/jobs/media/asset/<assetId>/transcribe" \
 | HTTP    | Meaning                                                                            |
 | ------- | ---------------------------------------------------------------------------------- |
 | **202** | Job created; enqueued when Redis is configured (`success: true`, `data` is the new `media_job` row). |
-| **503** | `OPENAI_KEY_MISSING` — `OPENAI_API_KEY` is not set on the API.                     |
+| **503** | `OPENAI_KEY_MISSING` — `ASSEMBLYAI_API_KEY` is not set on the API (the code name predates AssemblyAI). |
 | **400** | `ASSET_NOT_TRANSCRIBABLE` — not an upload video with storage, or wrong asset kind. |
 | **409** | Another active `media_job` already exists for this asset.                          |
 

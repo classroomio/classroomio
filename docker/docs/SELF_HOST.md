@@ -218,7 +218,7 @@ The `jobs` service (`cio-jobs`) is a BullMQ worker that processes everything Cla
 asynchronously:
 
 - **Video processing:** probe, thumbnails, audio extraction, transcoding
-- **Transcription / captions:** via OpenAI Whisper (needs `OPENAI_API_KEY`)
+- **Transcription / captions:** via AssemblyAI (needs `ASSEMBLYAI_API_KEY`)
 - **AI course generation:** the "generate a course with AI" agent
 - **Emails:** invites, notifications, and other non-auth emails
 - **Audience bulk actions:** archive, unarchive or delete of more than 1,000 students

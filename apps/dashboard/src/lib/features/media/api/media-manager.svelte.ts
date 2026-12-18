@@ -689,7 +689,7 @@ export class MediaApi extends BaseApiWithErrors {
     return updated;
   }
 
-  /** Enqueue extract-audio + Whisper for an existing upload. */
+  /** Enqueue extract-audio + transcription for an existing upload. */
   async generateTranscript(assetId: string): Promise<boolean> {
     let ok = false;
     await this.execute<StartAssetTranscriptionRequest>({
