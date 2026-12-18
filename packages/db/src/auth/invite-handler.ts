@@ -10,6 +10,7 @@ export interface TInviteEnrollmentParams {
   email: string;
   roleId: number;
   grantedByProfileId?: string;
+  migrationCourseIds?: string[];
   assertCapacity?: (organizationId: string, additional: number, tx: DbOrTxClient) => Promise<unknown>;
   ensureCompliance?: (courseIds: string[], profileIds: string[], tx: DbOrTxClient) => Promise<unknown>;
 }

@@ -168,7 +168,7 @@ async function assertBulkInviteCapacity(organizationId: string, newStudentCount:
  * The org's active student count and plan limit, or null when no limit
  * applies (self-hosted or an unlimited plan).
  */
-async function getStudentSeatUsage(organizationId: string): Promise<{ count: number; limit: number } | null> {
+export async function getStudentSeatUsage(organizationId: string): Promise<{ count: number; limit: number } | null> {
   if (env.PUBLIC_IS_SELFHOSTED === 'true') {
     return null;
   }
@@ -189,7 +189,7 @@ async function getStudentSeatUsage(organizationId: string): Promise<{ count: num
  * Emails admins when the run's committed seats crossed a student-limit
  * milestone. Best-effort: a failure only logs, never the committed run.
  */
-async function notifyRunStudentMilestone(
+export async function notifyRunStudentMilestone(
   organizationId: string,
   seatsBefore: { count: number; limit: number } | null
 ): Promise<void> {
@@ -290,7 +290,7 @@ async function createBulkPathInvites(
  * malformed deadline only logs instead of throwing. Keep the two in sync when
  * the enrollment mechanics change.
  */
-async function ensureBulkComplianceRecords(courseIds: string[], profileIds: string[]): Promise<void> {
+export async function ensureBulkComplianceRecords(courseIds: string[], profileIds: string[]): Promise<void> {
   if (courseIds.length === 0 || profileIds.length === 0) {
     return;
   }

@@ -18,6 +18,27 @@ export class StudentCapacityError extends Error {
   }
 }
 
+/**
+ * How many more students the org can take, or `Infinity` when unlimited. The counterpart to
+ * `checkStudentCapacity` for callers that must partially succeed: an import of 900 learners with 300 seats left
+ * should add 300 and report the rest, not reject the file.
+ */
+export async function getRemainingStudentSeats(orgId: string, dbClient: DbOrTxClient = db): Promise<number> {
+  if (env.PUBLIC_IS_SELFHOSTED === 'true') return Number.POSITIVE_INFINITY;
+
+  const activePlan = await getActiveOrganizationPlan(orgId, dbClient);
+
+  if (isPaymentBlocked(activePlan)) return 0;
+
+  const limit = getStudentLimit(activePlan?.planName);
+
+  if (!Number.isFinite(limit)) return Number.POSITIVE_INFINITY;
+
+  const currentCount = await countActiveStudents(orgId, dbClient);
+
+  return Math.max(0, limit - currentCount);
+}
+
 export type StudentCapacityCheck = {
   planName: string | null | undefined;
   limit: number;

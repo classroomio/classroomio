@@ -121,6 +121,12 @@ const envSchema = z.object({
   UPLOAD_MAX_THUMBNAIL_MB: z.string().optional(),
   /** Max SCORM package upload size in megabytes (default 500). */
   UPLOAD_MAX_SCORM_MB: z.string().optional(),
+  /** Max migration file upload (package, Moodle or Common Cartridge export) in megabytes (default 500). */
+  UPLOAD_MAX_MIGRATION_MB: z.string().optional(),
+  /** Max total size of the files in one migration, in megabytes (default 10240). */
+  UPLOAD_MAX_MIGRATION_RUN_MB: z.string().optional(),
+  /** Max number of files in one migration (default 50). */
+  UPLOAD_MAX_MIGRATION_FILES: z.string().optional(),
   /** Org that owns ClassroomIO launch templates. Empty hides them. */
   PLATFORM_TEMPLATES_ORG_ID: z.union([z.string().uuid(), z.literal('')]).default(DEFAULT_PLATFORM_TEMPLATES_ORG_ID),
   /** Self-hosted content origin, e.g. https://content.yourdomain.com. Local dev defaults to the stub port. */

@@ -85,12 +85,12 @@ export interface LessonById extends TLesson {
   lessonLanguages: TLessonLanguage[];
 }
 
-export async function getLessonById(lessonId: string): Promise<LessonById | null> {
+export async function getLessonById(lessonId: string, dbClient: DbOrTxClient = db): Promise<LessonById | null> {
   try {
-    const lesson = await getLessonRowById(lessonId);
+    const lesson = await getLessonRowById(lessonId, dbClient);
     if (!lesson) return null;
 
-    const [withContent] = await withDerivedLessonContent([lesson]);
+    const [withContent] = await withDerivedLessonContent([lesson], dbClient);
 
     return withContent;
   } catch (error) {

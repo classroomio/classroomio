@@ -4,17 +4,20 @@ import { ORG_ANALYTICS_PAGE } from '../constants/analytics-pages';
 import { BLOCK_TYPES } from '../validation/block';
 import { lessonBlockResponseData } from '../validation/public-api/course-lesson-block';
 import { ZOrganizationApiKeyScope, type TOrganizationApiKeyScope } from '../validation/organization';
+import { isOAuthHeldBackScope, type TOAuthHeldBackScope } from '../constants/oauth-scopes';
 
 export const PUBLIC_API_BASE_URL = 'https://api.classroomio.com/public-api/v1';
 export const PUBLIC_API_OPENAPI_URL = 'https://api.cdn.clsrio.com/openapi/public-api/openapi-latest.json';
 export const PUBLIC_API_BEARER_SCHEME = 'bearerAuth';
 export const PUBLIC_API_OAUTH_SCHEME = 'oauth2';
 
+type TOAuthApiScope = Exclude<TOrganizationApiKeyScope, 'public_api:*' | TOAuthHeldBackScope>;
+
 export const OAUTH_API_SCOPES = ZOrganizationApiKeyScope.options.filter(
-  (scope): scope is Exclude<TOrganizationApiKeyScope, 'public_api:*'> => scope !== 'public_api:*'
+  (scope): scope is TOAuthApiScope => scope !== 'public_api:*' && !isOAuthHeldBackScope(scope)
 );
 
-const OAUTH_API_SCOPE_DESCRIPTIONS: Record<Exclude<TOrganizationApiKeyScope, 'public_api:*'>, string> = {
+const OAUTH_API_SCOPE_DESCRIPTIONS: Record<TOAuthApiScope, string> = {
   'course:read':
     "Read course details and structure, and the connecting user's own unfinished courses and learning paths",
   'course:write': 'Create, clone, edit, publish and unpublish courses and their content',
@@ -225,6 +228,14 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'GET /public-api/v1/webhooks/deliveries': 'List webhook deliveries',
   'GET /public-api/v1/webhooks/deliveries/{deliveryId}': 'Get a webhook delivery',
   'POST /public-api/v1/webhooks/deliveries/{deliveryId}/redeliver': 'Redeliver a webhook event',
+  'POST /public-api/v1/migrations': 'Plan or start a migration',
+  'GET /public-api/v1/migrations': 'List migrations',
+  'POST /public-api/v1/migrations/uploads': 'Upload a migration file',
+  'GET /public-api/v1/migrations/{migrationId}': 'Get a migration',
+  'POST /public-api/v1/migrations/{migrationId}/cancel': 'Cancel a migration',
+  'POST /public-api/v1/migrations/{migrationId}/start': 'Start an analyzed migration',
+  'POST /public-api/v1/migrations/{migrationId}/launch': 'Launch a migration',
+  'GET /public-api/v1/migrations/{migrationId}/mappings': 'List migration mappings',
   'POST /public-api/v1/courses/{courseId}/enrollments': 'Enroll a student by email',
   'GET /public-api/v1/audience': 'List audience members',
   'POST /public-api/v1/audience': 'Invite audience members',
@@ -463,6 +474,10 @@ const OPERATION_TAGS = [
     description: "Inspect the delivery log of your organization's webhook endpoints and redeliver events."
   },
   { name: 'Audience', description: 'Manage people in your organization.' },
+  {
+    name: 'Migrations',
+    description: 'Import courses and students from another platform as drafts, then launch them.'
+  },
   { name: 'Team', description: 'Manage the admins and tutors of your organization.' },
   {
     name: 'Organization Email Templates',

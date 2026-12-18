@@ -1,6 +1,7 @@
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import {
   getLastCourseRootOrder,
+  getLastLessonExerciseOrder,
   getLastSectionItemOrder,
   isCourseRootOrderTaken,
   lockCourseForUpdate,
@@ -90,4 +91,24 @@ export async function claimActivityOrder(
   }
 
   return claimOrder(courseId, undefined, null, isGrouped ? 'outline' : 'items', dbClient);
+}
+
+/**
+ * The order that puts a new section, lesson or exercise after every entry already in its list, so adding it moves
+ * nothing. Locks the course row, so pass the transaction that writes the entry.
+ */
+export async function getAppendOrder(
+  courseId: string,
+  entry: { kind: 'section' } | ({ kind: 'item' } & ItemPlacement),
+  dbClient: DbOrTxClient = db
+): Promise<number> {
+  const isGrouped = await lockCourseGrouping(courseId, dbClient);
+  if (entry.kind === 'item' && entry.lessonId) return (await getLastLessonExerciseOrder(entry.lessonId, dbClient)) + 1;
+  if (entry.kind === 'item' && entry.sectionId && isGrouped) {
+    return (await getLastSectionItemOrder(entry.sectionId, dbClient)) + 1;
+  }
+
+  const scope = isGrouped ? 'outline' : entry.kind === 'section' ? 'sections' : 'items';
+
+  return (await getLastCourseRootOrder(courseId, dbClient, scope)) + 1;
 }

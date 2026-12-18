@@ -51,6 +51,11 @@ export const JOB_NAMES = {
   webhooks: {
     deliver: 'deliver'
   },
+  courseImports: {
+    analyzeMigration: 'analyze-migration',
+    runMigration: 'run-migration',
+    launchMigration: 'launch-migration'
+  },
   agentCourseGeneration: {
     run: 'run'
   },
@@ -67,6 +72,7 @@ export const JOB_NAMES = {
     deadLetterCleanup: 'dead-letter-cleanup',
     admitMediaJob: 'admit-media-job',
     mediaJobReap: 'media-job-reap',
+    migrationRunReap: 'migration-run-reap',
     analyticsDailyRollup: 'analytics-daily-rollup',
     assetStorageCleanup: 'asset-storage-cleanup',
     courseRoleReconcile: 'course-role-reconcile',
