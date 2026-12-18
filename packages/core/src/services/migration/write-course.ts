@@ -11,6 +11,7 @@ import {
   upsertMigrationSourceMap
 } from '@cio/db/queries/migration';
 import type { TMigrationSourceKind, TMigrationSourceMap, TMigrationTargetKind } from '@cio/db/types';
+import { PREMIUM_QUESTION_TYPE_KEYS, QUESTION_TYPE_ID_TO_KEY } from '@cio/question-types';
 import { ZExerciseCreate } from '@cio/utils/validation/exercise';
 import type { TMigrationConvertedPackage } from '@cio/utils/validation/migration';
 
@@ -37,7 +38,12 @@ type TPackageExercise = TPackageCourse['exercises'][number];
 export type TMigrationItemCounts = { created: number; updated: number; unchanged: number };
 
 /** Content that should have imported but could not; it makes the run PARTIAL. */
-export type TMigrationFailedItem = { kind: 'exercise' | 'block'; sourceId: string; title: string; reason: string };
+export type TMigrationFailedItem = {
+  kind: 'exercise' | 'question' | 'block';
+  sourceId: string;
+  title: string;
+  reason: string;
+};
 
 export type TWriteMigrationCourseResult = {
   courseId: string;
@@ -513,6 +519,40 @@ export function checkMigrationExercise(exercise: TPackageExercise, isPaidPlan: b
   return null;
 }
 
+/**
+ * On a plan without premium question types an exercise comes in without them: each dropped question is a failed
+ * item, and a warning says the exercise's scoring may differ. The dry run and the run use it alike.
+ */
+export function withAllowedQuestions(exercise: TPackageExercise, isPaidPlan: boolean) {
+  const premium = (question: TPackageExercise['questions'][number]) => {
+    const key = question.questionTypeId == null ? undefined : QUESTION_TYPE_ID_TO_KEY[question.questionTypeId];
+    return Boolean(key && PREMIUM_QUESTION_TYPE_KEYS.has(key));
+  };
+  const blocked = isPaidPlan ? [] : exercise.questions.filter(premium);
+  if (blocked.length === 0) return { exercise, failedItems: [] as TMigrationFailedItem[], warning: null };
+
+  let reason = 'This plan does not allow this question type';
+  try {
+    assertNoPremiumQuestionTypes(
+      blocked.map((question) => question.questionTypeId),
+      false
+    );
+  } catch (error) {
+    if (error instanceof Error) reason = error.message;
+  }
+
+  return {
+    exercise: { ...exercise, questions: exercise.questions.filter((question) => !premium(question)) },
+    failedItems: blocked.map((question) => ({
+      kind: 'question' as const,
+      sourceId: question.sourceId,
+      title: question.question.slice(0, 120),
+      reason
+    })),
+    warning: `Exercise "${exercise.title}" came in without ${blocked.length} question(s) this plan does not allow, so its scoring may differ from the source`
+  };
+}
+
 async function writeExercises(
   context: TWriteContext,
   courseId: string,
@@ -534,7 +574,11 @@ async function writeExercises(
   const ids = new Map<string, string>();
   let courseIsLive: boolean | undefined;
 
-  for (const exercise of course.exercises) {
+  for (const sourceExercise of course.exercises) {
+    const allowed = withAllowedQuestions(sourceExercise, context.isPaidPlan);
+    const exercise = allowed.exercise;
+    context.failedItems.push(...allowed.failedItems);
+    if (allowed.warning) context.warnings.push(allowed.warning);
     const hash = migrationHash.exercise(exercise);
     const existing = liveTarget(context, `Exercise "${exercise.title}"`, maps.get(exercise.sourceId), live);
     if (existing) ids.set(exercise.sourceId, existing.targetId);

@@ -756,6 +756,61 @@ describe('migration uploads (database)', () => {
     }
   });
 
+  it('imports a quiz without the questions its plan does not allow, listing each as a failed item', async () => {
+    const fileName = 'canvas-cc13-all-question-types.imscc';
+    const bytes = await readFile(join(__dirname, '..', 'fixtures', 'migration', fileName));
+    const importOnce = async () => {
+      const runId = await createRun(await upload(bytes, fileName));
+      const analyzed = await analyze(runId);
+      expect((await post(`/migrations/${runId}/start`, {})).status).toBe(202);
+      const finished = await runMigration({
+        organizationId: orgId,
+        runId,
+        loadPackage: async (run) =>
+          JSON.parse(state.objects.get(`private-documents/${run.packageStorageKey}`)!.toString('utf8')),
+        openArchive: (pinned) => openMigrationUpload(pinned, download)
+      });
+
+      return {
+        plan: (analyzed!.plan as any).courses[0],
+        runWarnings: (analyzed!.plan as any).warnings,
+        finished: finished as any
+      };
+    };
+    const dropped = [
+      {
+        kind: 'question',
+        sourceId: 'iaa8f9f400b29e514ea8d28fd7ed067f4/i231f9df69346fff560dc285ab2b3d17b',
+        title: 'Upload a File, Any File',
+        reason: expect.stringContaining('require a paid plan')
+      }
+    ];
+    const warning = expect.stringContaining('came in without 1 question(s) this plan does not allow');
+
+    const first = await importOnce();
+    expect(first.plan).toMatchObject({ failedItems: dropped, warnings: expect.arrayContaining([warning]) });
+    expect(first.finished.status).toBe('PARTIAL');
+    expect(first.runWarnings).toEqual([expect.stringContaining('1 link placeholder(s)')]);
+    expect(first.finished.report.courses[0]).toMatchObject({
+      failedItems: dropped,
+      warnings: expect.arrayContaining([warning])
+    });
+    const [exercise] = await db
+      .select({ id: schema.exercise.id })
+      .from(schema.exercise)
+      .where(eq(schema.exercise.courseId, first.finished.report.courses[0].courseId));
+    const questions = await db
+      .select({ typeId: schema.question.questionTypeId })
+      .from(schema.question)
+      .where(eq(schema.question.exerciseId, exercise!.id));
+    expect(questions.map((question) => question.typeId)).not.toContain(8);
+    expect(questions).toHaveLength(6);
+
+    const second = await importOnce();
+    expect(second.plan).toMatchObject({ action: 'unchanged', failedItems: dropped });
+    expect(second.finished.status).toBe('PARTIAL');
+  });
+
   it('fails an analysis that ran out of retries and leaves finished runs alone', async () => {
     const runId = await createRun(await upload(JSON.stringify(pkg(`retries-${suffix}`))));
 

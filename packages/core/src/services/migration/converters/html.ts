@@ -63,6 +63,24 @@ export function fileBlock(path: string, name: string, sourceId: string): TPackag
   return null;
 }
 
+/** Removes platform placeholders left in the text (they stand for links that cannot work here); returns how many. */
+function stripPlaceholders(body: HTMLElement, pattern: RegExp | undefined) {
+  if (!pattern) return 0;
+  const global = new RegExp(pattern.source, pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`);
+  const walker = body.ownerDocument.createTreeWalker(body, 4);
+  let removed = 0;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const value = node.nodeValue ?? '';
+    const cleaned = value.replace(global, () => {
+      removed += 1;
+      return '';
+    });
+    if (cleaned !== value) node.nodeValue = cleaned.replace(/ {2,}/g, ' ');
+  }
+
+  return removed;
+}
+
 function unwrap(element: Element) {
   element.replaceWith(...Array.from(element.childNodes));
 }
@@ -78,8 +96,11 @@ export function convertPageHtml(input: {
   resolve: (ref: string) => TResolvedRef;
   /** Platform links to other content of the course (for example Canvas `$WIKI_REFERENCE$`). */
   isCourseLink?: (ref: string) => boolean;
-}): { blocks: TPackageBlock[]; notes: TPageNote[] } {
+  /** Platform placeholders to remove from the text, such as Canvas `$CANVAS_OBJECT_REFERENCE$/quizzes/1`. */
+  placeholders?: RegExp;
+}): { blocks: TPackageBlock[]; notes: TPageNote[]; placeholders: number } {
   const { body, removed } = sanitizeToBody(input.html);
+  const placeholders = stripPlaceholders(body, input.placeholders);
   const document = body.ownerDocument;
   const blocks: TPackageBlock[] = [];
   const notes = new Map<string, TPageNote>();
@@ -172,5 +193,5 @@ export function convertPageHtml(input: {
   }
   flush();
 
-  return { blocks, notes: [...notes.values()] };
+  return { blocks, notes: [...notes.values()], placeholders };
 }

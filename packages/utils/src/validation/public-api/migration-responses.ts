@@ -6,7 +6,7 @@ import { PUBLIC_API_MIGRATION_SOURCE_KINDS } from './migration';
 const ZItemCounts = z.object({ created: z.number(), updated: z.number(), unchanged: z.number() });
 
 const ZFailedItem = z.object({
-  kind: z.enum(['exercise', 'block']),
+  kind: z.enum(['exercise', 'question', 'block']),
   sourceId: z.string(),
   title: z.string(),
   reason: z.string().describe('Why it could not be imported; a failed item makes the run PARTIAL')

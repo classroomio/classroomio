@@ -208,6 +208,7 @@ describe('Common Cartridge converter', () => {
       questions: [{ question: 'The correct answer is D', questionTypeId: Q.RADIO }]
     });
     expect(course.lessons.every((lesson) => lesson.released === false)).toBe(true);
+    expect(pkg.warnings).toBeUndefined();
     expect(
       course.lessons.map((lesson) => [lesson.title, lesson.order, lesson.blocks.map((block) => block.type)])
     ).toEqual([
@@ -245,8 +246,11 @@ describe('Common Cartridge converter', () => {
       sectionSourceId: 'canvas-not-in-module',
       title: 'ALL QUESTION TYPES QUIZ',
       released: false,
-      description: expect.stringContaining('<p>This quiz uses ALL Question Types</p>')
+      description: '<p>This quiz uses ALL Question Types</p>\n<p>this came from </p>'
     });
+    expect(pkg.warnings).toEqual([
+      '1 link placeholder(s) left in the text of pages or quizzes were removed; check the text around links to other course content'
+    ]);
     expect(quiz.questions.map((question) => question.questionTypeId)).toEqual([
       Q.RADIO,
       Q.TRUE_FALSE,
@@ -313,6 +317,9 @@ describe('Common Cartridge converter', () => {
             '<resource identifier="p-hidden" type="webcontent" href="wiki_content/hidden.html"><file href="wiki_content/hidden.html"/></resource>' +
             '<resource identifier="quiz1" type="imsqti_xmlv1p2/imscc_xmlv1p1/assessment"><file href="quiz1/assessment_qti.xml"/></resource>' +
             '<resource identifier="topic1" type="imsdt_xmlv1p1"><file href="topic1.xml"/></resource>' +
+            '<resource identifier="f-used" type="webcontent" href="web_resources/map.png"><file href="web_resources/map.png"/></resource>' +
+            '<resource identifier="f-unused" type="webcontent" href="web_resources/handout.pdf"><file href="web_resources/handout.pdf"/></resource>' +
+            '<resource identifier="f-missing" type="webcontent" href="web_resources/gone.pdf"><file href="web_resources/gone.pdf"/></resource>' +
             '</resources>',
           '<schema>IMS Common Cartridge</schema><schemaversion>1.3.0</schemaversion>'
         )
@@ -327,7 +334,14 @@ describe('Common Cartridge converter', () => {
             '</items></module></modules>'
         )
       },
-      { name: 'wiki_content/open.html', data: page('Open page', 'active') },
+      {
+        name: 'wiki_content/open.html',
+        data: Buffer.from(
+          '<html><head><title>Open page</title></head><body><p>See <img src="%24IMS-CC-FILEBASE%24/map.png"> and $WIKI_REFERENCE$/pages/other for more</p></body></html>'
+        )
+      },
+      { name: 'web_resources/map.png', data: Buffer.from('png') },
+      { name: 'web_resources/handout.pdf', data: Buffer.from('%PDF') },
       { name: 'wiki_content/draft.html', data: page('Draft page', 'active') },
       { name: 'wiki_content/extra.html', data: page('Reference page', 'active') },
       { name: 'wiki_content/hidden.html', data: page('Hidden page', 'unpublished') },
@@ -356,6 +370,14 @@ describe('Common Cartridge converter', () => {
     expect(course.sections.map((section) => [section.sourceId, section.order])).toEqual([
       ['m1', 1],
       ['canvas-not-in-module', 2]
+    ]);
+    expect(course.lessons[0]!.blocks).toMatchObject([
+      { type: 'note', html: '<p>See  and for more</p>' },
+      { type: 'image', media: { archivePath: 'web_resources/map.png' } }
+    ]);
+    expect(pkg.warnings).toEqual([
+      '1 link placeholder(s) left in the text of pages or quizzes were removed; check the text around links to other course content',
+      '1 file(s) in the Canvas Files area are not in a module or used by a page, so they are not imported'
     ]);
     expect(course.lessons.map((lesson) => [lesson.title, lesson.sectionSourceId, lesson.released ?? true])).toEqual([
       ['Open page', 'm1', true],

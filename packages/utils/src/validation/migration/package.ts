@@ -148,6 +148,7 @@ function buildPackageSchema(allowArchivePaths: boolean) {
         label: z.string().max(255).optional()
       }),
       courses: z.array(ZCourse),
+      ...(allowArchivePaths ? { warnings: z.array(z.string().min(1).max(500)).max(100).optional() } : {}),
       students: z.array(ZStudent).default([]),
       skipped: z.array(ZSkipped).default([])
     })

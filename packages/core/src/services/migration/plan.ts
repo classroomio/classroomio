@@ -13,6 +13,7 @@ import type { TMigrationConvertedPackage } from '@cio/utils/validation/migration
 
 import {
   checkMigrationExercise,
+  withAllowedQuestions,
   migrationBlockKey,
   migrationHash,
   type TMigrationFailedItem,
@@ -169,7 +170,11 @@ async function planCourse(context: TPlanContext, course: TPackageCourse): Promis
     courseId
   );
   let courseIsLive: boolean | undefined;
-  for (const exercise of course.exercises) {
+  for (const sourceExercise of course.exercises) {
+    const allowed = withAllowedQuestions(sourceExercise, context.isPaidPlan);
+    const exercise = allowed.exercise;
+    tally.failedItems.push(...allowed.failedItems);
+    if (allowed.warning) tally.warnings.push(allowed.warning);
     const mapped = exercises.get(exercise.sourceId);
     const hash = migrationHash.exercise(exercise);
     if (mapped?.contentHash === hash) {
@@ -263,7 +268,7 @@ export async function planMigration(input: {
   for (const course of input.package.courses) courses.push(await planCourse(context, course));
 
   const students = await planStudents(input.organizationId, input.package, input.remainingSeats);
-  const warnings: string[] = [];
+  const warnings: string[] = [...((input.package as { warnings?: string[] }).warnings ?? [])];
   if (students.seatsAvailable !== null && students.newSeats > students.seatsAvailable) {
     warnings.push(
       `${students.newSeats} students need a new seat but ${students.seatsAvailable} are free today; seats are checked again at launch`

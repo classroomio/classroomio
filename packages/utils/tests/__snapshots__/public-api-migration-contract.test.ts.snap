@@ -958,6 +958,7 @@ exports[`public API migration contract > ZPublicApiMigrationPlanResponse keeps i
                 "kind": {
                   "enum": [
                     "exercise",
+                    "question",
                     "block",
                   ],
                   "type": "string",
@@ -1587,6 +1588,7 @@ exports[`public API migration contract > ZPublicApiMigrationResponse keeps its p
                         "kind": {
                           "enum": [
                             "exercise",
+                            "question",
                             "block",
                           ],
                           "type": "string",
@@ -1833,6 +1835,7 @@ exports[`public API migration contract > ZPublicApiMigrationResponse keeps its p
                         "kind": {
                           "enum": [
                             "exercise",
+                            "question",
                             "block",
                           ],
                           "type": "string",

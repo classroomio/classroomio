@@ -43,6 +43,7 @@ type TContext = {
   roots: Record<string, string>;
   used: Set<string>;
   canvas: TCanvasExtras | null;
+  placeholders: number;
 };
 
 /** Content Canvas keeps outside modules (wiki pages and quizzes) is placed in this section, after the modules. */
@@ -51,6 +52,8 @@ const CANVAS_OUTSIDE_MODULES = { sourceId: 'canvas-not-in-module', title: 'Not i
 /** Canvas writes these instead of a relative path: links to files, and links to other course content. */
 const CANVAS_FILE_ROOTS = ['$IMS-CC-FILEBASE$', '$IMS_CC_FILEBASE$'];
 const CANVAS_COURSE_LINK = /^\$(WIKI_REFERENCE|CANVAS_OBJECT_REFERENCE|CANVAS_COURSE_REFERENCE)\$/;
+const CANVAS_PLACEHOLDER =
+  /\$(?:WIKI_REFERENCE|CANVAS_OBJECT_REFERENCE|CANVAS_COURSE_REFERENCE|IMS-CC-FILEBASE|IMS_CC_FILEBASE)\$[^\s<>"']*/;
 
 type TResourceKind =
   | 'webcontent'
@@ -154,9 +157,10 @@ function weblinkBlock(url: string, title: string, sourceId: string): TPackageBlo
 }
 
 function convertHtml(context: TContext, html: string, baseDir: string, prefix: string) {
-  return convertPageHtml({
+  const converted = convertPageHtml({
     html,
     prefix,
+    placeholders: CANVAS_PLACEHOLDER,
     resolve: (ref) => resolveExportRef(context.files.paths, baseDir, ref, context.roots),
     isCourseLink: (ref) => {
       try {
@@ -166,6 +170,9 @@ function convertHtml(context: TContext, html: string, baseDir: string, prefix: s
       }
     }
   });
+  context.placeholders += converted.placeholders;
+
+  return converted;
 }
 
 async function readPage(context: TContext, path: string, prefix: string, itemTitle: string) {
@@ -382,6 +389,28 @@ async function placeOutsideModules(context: TContext, placed: Set<string>, atRoo
   }
 }
 
+/** Files under web_resources that no module places and no imported page or quiz uses. */
+function filesOutsideModules(context: TContext, placed: Set<string>) {
+  const used = new Set(
+    context.course.lessons.flatMap((lesson) =>
+      lesson.blocks.flatMap((block) =>
+        'media' in block && block.media && 'archivePath' in block.media ? [block.media.archivePath] : []
+      )
+    )
+  );
+  const prefix = context.base ? `${context.base}/web_resources/` : 'web_resources/';
+  const unused = new Set<string>();
+  for (const resource of context.resources.values()) {
+    if (placed.has(resource.identifier) || resourceKind(resource.type) !== 'webcontent') continue;
+    const resolved = resourcePath(context, resource);
+    if (resolved && 'path' in resolved && resolved.path.startsWith(prefix) && !used.has(resolved.path)) {
+      unused.add(resolved.path);
+    }
+  }
+
+  return unused.size;
+}
+
 /** Isolates one item: content that cannot be read is reported and the rest of the export still converts. */
 async function placeSafely(context: TContext, placement: TPlacement, item: TItem) {
   try {
@@ -442,7 +471,8 @@ export async function convertCommonCartridge(
     skipped: [],
     roots: Object.fromEntries(CANVAS_FILE_ROOTS.map((root) => [root, webResources])),
     used: new Set(),
-    canvas: options.sourceSystem === 'canvas' ? await readCanvasExtras(files, base) : null
+    canvas: options.sourceSystem === 'canvas' ? await readCanvasExtras(files, base) : null,
+    placeholders: 0
   };
 
   const organization = child(child(manifest, 'organizations'), 'organization');
@@ -477,13 +507,26 @@ export async function convertCommonCartridge(
   }
 
   await placeOutsideModules(context, placed, atRoot);
+  const warnings: string[] = [];
+  if (context.placeholders > 0) {
+    warnings.push(
+      `${context.placeholders} link placeholder(s) left in the text of pages or quizzes were removed; check the text around links to other course content`
+    );
+  }
+  const unusedFiles = context.canvas ? filesOutsideModules(context, placed) : 0;
+  if (unusedFiles > 0) {
+    warnings.push(
+      `${unusedFiles} file(s) in the Canvas Files area are not in a module or used by a page, so they are not imported`
+    );
+  }
 
   return {
     formatVersion: 1,
     source: { system: options.sourceSystem, label: title.slice(0, 255) },
     courses: [course],
     students: [],
-    skipped: context.skipped
+    skipped: context.skipped,
+    ...(warnings.length > 0 ? { warnings } : {})
   };
 }
 
