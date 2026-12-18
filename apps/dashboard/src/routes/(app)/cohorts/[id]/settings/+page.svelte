@@ -33,6 +33,7 @@
   });
 
   const currentMemberRole = $derived(cohortApi.members.find((m) => m.profileId === $profile.id)?.roleId ?? null);
+  const canManageSettings = $derived(Boolean($isOrgAdmin) || currentMemberRole === ROLE.ADMIN);
   const canManageGoals = $derived(
     Boolean($isOrgAdmin) || currentMemberRole === ROLE.ADMIN || currentMemberRole === ROLE.TUTOR
   );
@@ -102,65 +103,71 @@
     {#snippet child()}
       <div class="w-full px-4 py-6">
         <div class="flex flex-col gap-6">
-          <section>
-            <h2 class="mb-4 text-sm font-semibold">{$t('cohorts.settings.general') || 'General'}</h2>
-            <div class="flex flex-col gap-4">
-              <div class="flex flex-col gap-1.5">
-                <Label for="cohort-name">{$t('cohorts.settings.name_label') || 'Name'} *</Label>
-                <Input id="cohort-name" bind:value={name} maxlength={255} />
-              </div>
+          {#if canManageSettings}
+            <section>
+              <h2 class="mb-4 text-sm font-semibold">{$t('cohorts.settings.general') || 'General'}</h2>
+              <div class="flex flex-col gap-4">
+                <div class="flex flex-col gap-1.5">
+                  <Label for="cohort-name">{$t('cohorts.settings.name_label') || 'Name'} *</Label>
+                  <Input id="cohort-name" bind:value={name} maxlength={255} />
+                </div>
 
-              <div class="flex flex-col gap-1.5">
-                <Label for="cohort-desc">{$t('cohorts.settings.description_label') || 'Description'}</Label>
-                <Textarea id="cohort-desc" bind:value={description} rows={4} maxlength={2000} />
-              </div>
+                <div class="flex flex-col gap-1.5">
+                  <Label for="cohort-desc">{$t('cohorts.settings.description_label') || 'Description'}</Label>
+                  <Textarea id="cohort-desc" bind:value={description} rows={4} maxlength={2000} />
+                </div>
 
-              <div class="flex flex-col gap-1.5">
-                <Label>{$t('cohorts.settings.status_label') || 'Status'}</Label>
-                <Select.Root type="single" bind:value={status}>
-                  <Select.Trigger class="w-48">
-                    {statusOptions.find((o) => o.value === status)?.label}
-                  </Select.Trigger>
-                  <Select.Content style="z-index: 500 !important">
-                    {#each statusOptions as option (option.value)}
-                      <Select.Item value={option.value}>{option.label}</Select.Item>
-                    {/each}
-                  </Select.Content>
-                </Select.Root>
+                <div class="flex flex-col gap-1.5">
+                  <Label>{$t('cohorts.settings.status_label') || 'Status'}</Label>
+                  <Select.Root type="single" bind:value={status}>
+                    <Select.Trigger class="w-48">
+                      {statusOptions.find((o) => o.value === status)?.label}
+                    </Select.Trigger>
+                    <Select.Content style="z-index: 500 !important">
+                      {#each statusOptions as option (option.value)}
+                        <Select.Item value={option.value}>{option.label}</Select.Item>
+                      {/each}
+                    </Select.Content>
+                  </Select.Root>
+                </div>
               </div>
-            </div>
-          </section>
+            </section>
 
-          <Separator />
+            <Separator />
+          {/if}
 
           <GoalsSection {cohortId} canManage={canManageGoals} />
 
-          <Separator />
+          {#if canManageSettings}
+            <Separator />
 
-          <section>
-            <h2 class="mb-1 text-sm font-semibold text-red-600">
-              {$t('cohorts.settings.danger_zone') || 'Danger Zone'}
-            </h2>
-            <p class="ui:text-muted-foreground mb-4 text-sm">
-              {$t('cohorts.settings.delete_description') ||
-                'Once deleted, this cohort and all its data cannot be recovered.'}
-            </p>
-            <Button variant="destructive" onclick={handleDelete} disabled={cohortApi.isLoading}>
-              {$t('cohorts.settings.delete') || 'Delete Cohort'}
-            </Button>
-          </section>
+            <section>
+              <h2 class="mb-1 text-sm font-semibold text-red-600">
+                {$t('cohorts.settings.danger_zone') || 'Danger Zone'}
+              </h2>
+              <p class="ui:text-muted-foreground mb-4 text-sm">
+                {$t('cohorts.settings.delete_description') ||
+                  'Once deleted, this cohort and all its data cannot be recovered.'}
+              </p>
+              <Button variant="destructive" onclick={handleDelete} disabled={cohortApi.isLoading}>
+                {$t('cohorts.settings.delete') || 'Delete Cohort'}
+              </Button>
+            </section>
+          {/if}
         </div>
       </div>
     {/snippet}
   </Page.Body>
-  <Page.SettingsActions
-    hasChanges={hasUnsavedChanges}
-    loading={isSaving}
-    disabled={isSaving}
-    statusLabel={$t('common.unsaved_changes.label')}
-    discardLabel={$t('common.discard')}
-    saveLabel={$t('common.save_changes')}
-    onSave={handleSave}
-    onDiscard={handleDiscard}
-  />
+  {#if canManageSettings}
+    <Page.SettingsActions
+      hasChanges={hasUnsavedChanges}
+      loading={isSaving}
+      disabled={isSaving}
+      statusLabel={$t('common.unsaved_changes.label')}
+      discardLabel={$t('common.discard')}
+      saveLabel={$t('common.save_changes')}
+      onSave={handleSave}
+      onDiscard={handleDiscard}
+    />
+  {/if}
 </Page.Root>
