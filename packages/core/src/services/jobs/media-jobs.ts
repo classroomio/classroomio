@@ -443,7 +443,7 @@ export interface StartYoutubeCaptionsJobInput {
 
 /**
  * Create a `media_job` row and enqueue a YouTube captions fetch job.
- * Used by `createAssetFromUploadService` when a YouTube asset is created.
+ * Called when a teacher or the lesson transcript flow requests YouTube captions.
  * No-ops gracefully when Redis or the provider key is missing.
  */
 export async function startYoutubeCaptionsJob(input: StartYoutubeCaptionsJobInput): Promise<TMediaJob> {
