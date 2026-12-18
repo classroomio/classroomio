@@ -1222,7 +1222,7 @@ const id: StudentEmailLocaleCopy = {
 
 const ko: StudentEmailLocaleCopy = {
   footer: {
-    rightsReserved: 'All rights reserved.',
+    rightsReserved: '모든 권리 보유.',
     website: '웹사이트',
     terms: '이용약관',
     privacy: '개인정보 처리방침'
