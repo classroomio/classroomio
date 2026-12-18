@@ -270,6 +270,24 @@ export function decideHlsEncodeCapacityRetry(
   return { shouldRetry, nextCapacityRetries: capacityRetries + 1 };
 }
 
+/** How long an import waits before checking again whether its organization's other download has finished. */
+export const VIDEO_IMPORT_DOWNLOAD_WAIT_MS = 30_000;
+
+/**
+ * How many times an import may wait for its organization's turn, kept apart from the queue's failure `attempts`. An
+ * organization holds at most 5 pending imports and each download stops after 2 hours, so a turn comes well within
+ * this budget (24 hours at the 30-second interval); it only bounds a count that never clears.
+ */
+export const VIDEO_IMPORT_MAX_DOWNLOAD_WAITS = 2_880;
+
+/** Whether an import that found its organization busy should wait again, and the wait count to store if it does. */
+export function decideVideoImportDownloadWait(downloadWaits: number): {
+  shouldWait: boolean;
+  nextDownloadWaits: number;
+} {
+  return { shouldWait: downloadWaits < VIDEO_IMPORT_MAX_DOWNLOAD_WAITS, nextDownloadWaits: downloadWaits + 1 };
+}
+
 function videoImportJobId(assetId: string): string {
   return `video-import-${assetId}`;
 }

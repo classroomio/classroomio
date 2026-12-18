@@ -1,7 +1,13 @@
-import { UnrecoverableError } from 'bullmq';
+import { DelayedError, UnrecoverableError, type Job } from 'bullmq';
 
 import { recordDeadLetterJob } from '@cio/db/queries';
-import { QUEUE_NAMES, type TVideoImportPayload } from '@cio/jobs';
+import {
+  decideVideoImportDownloadWait,
+  QUEUE_NAMES,
+  VIDEO_IMPORT_DOWNLOAD_WAIT_MS,
+  ZVideoImportPayload,
+  type TVideoImportPayload
+} from '@cio/jobs';
 import {
   discardFailedVideoImport,
   readVideoImportHost,
@@ -16,7 +22,9 @@ import { log } from '../../utils/logger';
  * Runs one import. Failures that another attempt cannot fix (a blocked link, a web page instead of a
  * video, a file over the limit) become `UnrecoverableError`, so BullMQ stops retrying them.
  */
-export async function processVideoImport(payload: TVideoImportPayload): Promise<{ status: 'imported' | 'skipped' }> {
+export async function processVideoImport(
+  payload: TVideoImportPayload
+): Promise<{ status: 'imported' | 'skipped' | 'waiting' }> {
   try {
     return await runVideoImport(payload);
   } catch (error) {
@@ -26,6 +34,43 @@ export async function processVideoImport(payload: TVideoImportPayload): Promise<
 
     throw error;
   }
+}
+
+type TVideoImportJob = Pick<Job, 'data' | 'updateData' | 'moveToDelayed'>;
+
+/**
+ * Runs a queued import job. While the organization is downloading another import, puts the job back for
+ * `VIDEO_IMPORT_DOWNLOAD_WAIT_MS`, which frees the worker slot for another organization's import, until the wait
+ * budget runs out; then it fails like any other error.
+ * @throws DelayedError when the job was put back to wait for its organization's turn
+ */
+export async function processVideoImportJob(
+  job: TVideoImportJob,
+  token: string | undefined
+): Promise<{ status: 'imported' | 'skipped' }> {
+  const payload = ZVideoImportPayload.parse(job.data);
+  const result = await processVideoImport(payload);
+  if (result.status !== 'waiting') {
+    log.info('media-import-done', { assetId: payload.assetId, status: result.status });
+
+    return { status: result.status };
+  }
+
+  const downloadWaits = payload.downloadWaits ?? 0;
+  const decision = decideVideoImportDownloadWait(downloadWaits);
+  if (!decision.shouldWait) {
+    throw new Error(`The organization was still downloading another import after ${downloadWaits} waits`);
+  }
+
+  log.info('media-import-waiting-for-turn', {
+    assetId: payload.assetId,
+    organizationId: payload.organizationId,
+    downloadWaits: decision.nextDownloadWaits
+  });
+  await job.updateData({ ...payload, downloadWaits: decision.nextDownloadWaits });
+  await job.moveToDelayed(Date.now() + VIDEO_IMPORT_DOWNLOAD_WAIT_MS, token);
+
+  throw new DelayedError();
 }
 
 type TFailedImportJob = {

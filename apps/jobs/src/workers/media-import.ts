@@ -2,10 +2,10 @@ import './../bootstrap';
 
 import { Worker } from 'bullmq';
 
-import { JOB_NAMES, QUEUE_NAMES, ZVideoImportPayload, createRedisConnection } from '@cio/jobs';
+import { JOB_NAMES, QUEUE_NAMES, createRedisConnection } from '@cio/jobs';
 
 import { env } from '../config/env';
-import { handleFailedVideoImport, processVideoImport } from '../processors/media-import/import-video';
+import { handleFailedVideoImport, processVideoImportJob } from '../processors/media-import/import-video';
 import { errorMessage } from '../utils/cancel';
 import { log } from '../utils/logger';
 import { registerWorkerShutdown } from '../utils/shutdown';
@@ -23,16 +23,12 @@ const connection = createRedisConnection();
 
 const worker = new Worker(
   QUEUE_NAMES.mediaImport,
-  async (job) => {
+  async (job, token) => {
     if (job.name !== JOB_NAMES.mediaImport.importVideo) {
       throw new Error(`Unknown media-import job: ${job.name}`);
     }
 
-    const payload = ZVideoImportPayload.parse(job.data);
-    const result = await processVideoImport(payload);
-    log.info('media-import-done', { assetId: payload.assetId, status: result.status });
-
-    return result;
+    return processVideoImportJob(job, token);
   },
   { connection, concurrency, lockDuration: LOCK_DURATION_MS, maxStalledCount: MAX_STALLED_COUNT }
 );

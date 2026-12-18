@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 
 import { db } from '@cio/db/drizzle';
 import {
+  countDownloadingVideoImports,
   deletePendingVideoImport,
   getAssetById,
   listStaleVideoImports,
@@ -58,6 +59,12 @@ const VIDEO_IMPORT_RESUME_DEADLINE_MS = 15_000;
 
 /** The longest a single download may take before it is abandoned. */
 export const VIDEO_IMPORT_MAX_DURATION_MS = 2 * 60 * 60 * 1000;
+
+/** Imports one organization may download at once. Its other imports wait, so it can't fill every worker's download slots. */
+export const MAX_CONCURRENT_VIDEO_IMPORT_DOWNLOADS_PER_ORG = 1;
+
+/** A download claim older than the longest download, plus time to open the link, belongs to a worker that stopped. */
+const VIDEO_IMPORT_DOWNLOAD_CLAIM_TTL_MS = VIDEO_IMPORT_MAX_DURATION_MS + 15 * 60 * 1000;
 
 const USER_AGENT = 'ClassroomIO-Media-Import/1.0';
 const SOURCE_EXTENSIONS = ['mp4', 'mov', 'avi', 'mkv'] as const;
@@ -427,15 +434,45 @@ async function queueVideoImportStorageClear(owner: TVideoImportOwner, executionI
 }
 
 /**
+ * Claims the import for one run, under the organization's import lock. While another of the organization's imports
+ * is downloading, claims nothing and returns `waiting`. An import whose file is already stored has nothing to
+ * download, so it is claimed without waiting. `asset` is null when the import is gone.
+ */
+async function claimVideoImportRun(
+  assetId: string,
+  organizationId: string,
+  patch: Pick<TVideoImportMetadata, 'state' | 'attemptId' | 'executionId'>
+) {
+  return db.transaction(async (tx) => {
+    await lockOrgVideoImports(organizationId, tx);
+
+    const current = await getAssetById(assetId, organizationId, tx);
+    if (current && !current.storageKey) {
+      const claimedSince = new Date(Date.now() - VIDEO_IMPORT_DOWNLOAD_CLAIM_TTL_MS).toISOString();
+      const downloading = await countDownloadingVideoImports(organizationId, assetId, claimedSince, tx);
+
+      if (downloading >= MAX_CONCURRENT_VIDEO_IMPORT_DOWNLOADS_PER_ORG) return { kind: 'waiting' as const };
+    }
+
+    const asset = await patchVideoImportMarker(assetId, organizationId, patch, tx);
+
+    return { kind: 'claimed' as const, asset };
+  });
+}
+
+/**
  * Downloads a queued import into the videos bucket and completes it like a direct upload, which queues
  * probing, thumbnails, transcription and the HLS encode. Skips an asset that is gone or no longer a
  * pending import, so a duplicate job does nothing, and finishes one a stopped worker had already
  * downloaded without downloading it again. Each run writes its own file and removes it unless that file was
  * published. It also clears what the run it replaces left, but never a published file, and a replaced run
- * can't touch a newer run's file. A video deleted during the download leaves none.
+ * can't touch a newer run's file. A video deleted during the download leaves none. Returns `waiting`, having
+ * claimed nothing, while the organization is downloading another import.
  * @throws VideoImportError
  */
-export async function runVideoImport(input: TRunVideoImportInput): Promise<{ status: 'imported' | 'skipped' }> {
+export async function runVideoImport(
+  input: TRunVideoImportInput
+): Promise<{ status: 'imported' | 'skipped' | 'waiting' }> {
   const { assetId, organizationId, sourceUrl } = input;
   const asset = await getAssetById(assetId, organizationId);
   const importMetadata = readImportMetadata(asset?.metadata);
@@ -457,11 +494,10 @@ export async function runVideoImport(input: TRunVideoImportInput): Promise<{ sta
   const executionId = randomUUID();
   const attemptId = input.attemptId ?? importMetadata.attemptId;
 
-  const claimed = await patchVideoImportMarker(assetId, organizationId, {
-    state: 'downloading',
-    attemptId,
-    executionId
-  });
+  const claim = await claimVideoImportRun(assetId, organizationId, { state: 'downloading', attemptId, executionId });
+  if (claim.kind === 'waiting') return { status: 'waiting' };
+
+  const claimed = claim.asset;
   if (!claimed) return { status: 'skipped' };
   if (claimed.storageKey) return finishVideoImport(input);
 

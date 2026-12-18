@@ -1,4 +1,4 @@
-import { UnrecoverableError } from 'bullmq';
+import { DelayedError, UnrecoverableError } from 'bullmq';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => {
@@ -28,13 +28,20 @@ vi.mock('@cio/core/services/assets/video-import', () => ({
   readVideoImportHost: (url: string) => new URL(url).hostname
 }));
 vi.mock('@cio/db/queries', () => ({ recordDeadLetterJob: mocks.recordDeadLetterJob }));
-vi.mock('@cio/jobs', () => ({ QUEUE_NAMES: { mediaImport: 'media-import' } }));
+vi.mock('@cio/jobs', async (importOriginal) => importOriginal<typeof import('@cio/jobs')>());
 vi.mock('../../utils/cancel', () => ({
   errorMessage: (error: unknown) => (error instanceof Error ? error.message : String(error))
 }));
 vi.mock('../../utils/logger', () => ({ log: { info: () => {}, warn: () => {}, error: mocks.logError } }));
 
-import { handleFailedVideoImport, isFinalImportFailure, processVideoImport } from './import-video';
+import { VIDEO_IMPORT_DOWNLOAD_WAIT_MS, VIDEO_IMPORT_MAX_DOWNLOAD_WAITS } from '@cio/jobs';
+
+import {
+  handleFailedVideoImport,
+  isFinalImportFailure,
+  processVideoImport,
+  processVideoImportJob
+} from './import-video';
 
 const SOURCE_URL = 'https://zoom.us/rec/download/abc?access_token=secret-token';
 const PAYLOAD = {
@@ -117,5 +124,49 @@ describe('handleFailedVideoImport', () => {
     await handleFailedVideoImport(failedJob(1), new UnrecoverableError('not a video'));
 
     expect(mocks.recordDeadLetterJob).toHaveBeenCalled();
+  });
+});
+
+describe('processVideoImportJob', () => {
+  const PAYLOAD_IDS = {
+    assetId: '11111111-1111-4111-8111-111111111111',
+    organizationId: '22222222-2222-4222-8222-222222222222',
+    actorId: '33333333-3333-4333-8333-333333333333'
+  };
+
+  function importJob(data: Record<string, unknown> = {}) {
+    return {
+      data: { ...PAYLOAD_IDS, sourceUrl: SOURCE_URL, ...data },
+      updateData: vi.fn().mockResolvedValue(undefined),
+      moveToDelayed: vi.fn().mockResolvedValue(undefined)
+    };
+  }
+
+  it('returns the import result when the organization has a free turn', async () => {
+    mocks.runVideoImport.mockResolvedValue({ status: 'imported' });
+    const job = importJob();
+
+    await expect(processVideoImportJob(job, 'token')).resolves.toEqual({ status: 'imported' });
+    expect(job.moveToDelayed).not.toHaveBeenCalled();
+  });
+
+  it('puts the job back and frees the slot while the organization is downloading another import', async () => {
+    mocks.runVideoImport.mockResolvedValue({ status: 'waiting' });
+    const job = importJob({ downloadWaits: 4 });
+    const before = Date.now();
+
+    await expect(processVideoImportJob(job, 'token')).rejects.toBeInstanceOf(DelayedError);
+    expect(job.updateData).toHaveBeenCalledWith(expect.objectContaining({ ...PAYLOAD_IDS, downloadWaits: 5 }));
+    const [delayedUntil, token] = job.moveToDelayed.mock.calls[0];
+    expect(delayedUntil).toBeGreaterThanOrEqual(before + VIDEO_IMPORT_DOWNLOAD_WAIT_MS);
+    expect(token).toBe('token');
+  });
+
+  it('fails like any other error once the wait budget runs out', async () => {
+    mocks.runVideoImport.mockResolvedValue({ status: 'waiting' });
+    const job = importJob({ downloadWaits: VIDEO_IMPORT_MAX_DOWNLOAD_WAITS });
+
+    await expect(processVideoImportJob(job, 'token')).rejects.toThrow(/still downloading another import/);
+    expect(job.moveToDelayed).not.toHaveBeenCalled();
   });
 });

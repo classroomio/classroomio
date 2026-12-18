@@ -6,6 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 const mocks = vi.hoisted(() => ({
   env: { PUBLIC_IS_SELFHOSTED: 'true', MEDIA_IMPORT_ALLOW_PRIVATE_NETWORKS: 'true' } as Record<string, string>,
   getAssetById: vi.fn(),
+  countDownloadingVideoImports: vi.fn(),
   patchVideoImportMarker: vi.fn(),
   recordVideoImportSource: vi.fn(),
   deletePendingVideoImport: vi.fn(),
@@ -25,6 +26,7 @@ vi.mock('@cio/db/drizzle', () => ({
   db: { transaction: (run: (tx: string) => unknown) => run('tx') }
 }));
 vi.mock('@cio/db/queries/assets', () => ({
+  countDownloadingVideoImports: mocks.countDownloadingVideoImports,
   getAssetById: mocks.getAssetById,
   patchVideoImportMarker: mocks.patchVideoImportMarker,
   recordVideoImportSource: mocks.recordVideoImportSource,
@@ -181,6 +183,7 @@ beforeEach(() => {
   storedAsset = pendingAsset();
   mocks.getAssetById.mockReset();
   mocks.getAssetById.mockImplementation(async () => storedAsset);
+  mocks.countDownloadingVideoImports.mockResolvedValue(0);
   mocks.patchVideoImportMarker.mockImplementation(
     async (_assetId: string, _orgId: string, patch: Record<string, unknown>) => {
       const marker = storedAsset?.metadata.import;
@@ -336,10 +339,12 @@ describe('runVideoImport', () => {
     const result = await runVideoImport(importInput('/recording.mp4'));
 
     expect(result).toEqual({ status: 'imported' });
+    expect(mocks.lockOrgVideoImports).toHaveBeenCalledWith(ORG_ID, 'tx');
     expect(mocks.patchVideoImportMarker).toHaveBeenCalledWith(
       ASSET_ID,
       ORG_ID,
-      expect.objectContaining({ state: 'downloading', executionId: expect.any(String) })
+      expect.objectContaining({ state: 'downloading', executionId: expect.any(String) }),
+      'tx'
     );
     expect(mocks.uploadStreamToVideoBucket).toHaveBeenCalledWith(
       expect.stringMatching(IMPORT_FILE_KEY),
@@ -352,6 +357,35 @@ describe('runVideoImport', () => {
       byteSize: 12,
       mimeType: 'video/mp4'
     });
+    expect(mocks.completeVideoUpload).toHaveBeenCalledWith(ORG_ID, 'profile-1', ASSET_ID, 'queued');
+  });
+
+  it('waits without claiming while the organization is downloading another import', async () => {
+    mocks.countDownloadingVideoImports.mockResolvedValue(1);
+
+    await expect(runVideoImport(importInput('/recording.mp4'))).resolves.toEqual({ status: 'waiting' });
+    expect(mocks.countDownloadingVideoImports).toHaveBeenCalledWith(ORG_ID, ASSET_ID, expect.any(String), 'tx');
+    expect(mocks.patchVideoImportMarker).not.toHaveBeenCalled();
+    expect(mocks.uploadStreamToVideoBucket).not.toHaveBeenCalled();
+    expect(storedAsset?.metadata.import?.state).toBe('queued');
+  });
+
+  it('only counts download claims recent enough to belong to a running worker', async () => {
+    const before = Date.now();
+    await runVideoImport(importInput('/recording.mp4'));
+
+    const claimedSince = Date.parse(mocks.countDownloadingVideoImports.mock.calls[0][2]);
+    const twoHoursFifteen = (2 * 60 + 15) * 60 * 1000;
+    expect(before - claimedSince).toBeGreaterThanOrEqual(twoHoursFifteen);
+    expect(Date.now() - claimedSince).toBeLessThan(twoHoursFifteen + 1000);
+  });
+
+  it('finishes an already downloaded video without waiting for the organization', async () => {
+    storedAsset = pendingAsset({ storageKey: `${ASSET_ID}/source.mp4` });
+    mocks.countDownloadingVideoImports.mockResolvedValue(1);
+
+    await expect(runVideoImport(importInput('/recording.mp4'))).resolves.toEqual({ status: 'imported' });
+    expect(mocks.countDownloadingVideoImports).not.toHaveBeenCalled();
     expect(mocks.completeVideoUpload).toHaveBeenCalledWith(ORG_ID, 'profile-1', ASSET_ID, 'queued');
   });
 

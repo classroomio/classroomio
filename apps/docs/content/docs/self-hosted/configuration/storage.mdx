@@ -138,10 +138,12 @@ does not apply; `UPLOAD_MAX_VIDEO_MB` does.
 | Variable | Default | Effect |
 |----------|---------|--------|
 | `MEDIA_IMPORT_ALLOW_PRIVATE_NETWORKS` | `false` | Set to `true` on the API and jobs services to allow links to private-network addresses, plain `http` and any port, for example a file server on your LAN. Only read on self-hosted installs. |
-| `MEDIA_IMPORT_WORKER_CONCURRENCY` | `2` | How many imports one jobs container downloads at once. |
+| `MEDIA_IMPORT_WORKER_CONCURRENCY` | `2` | How many imports one jobs container downloads at once, across all organizations. |
 
-Each organization can have at most 5 imports queued or downloading at once. A single download may take up to
-2 hours. An import whose download fails is removed from the media library. One whose job is lost before its
+Each organization can have at most 5 imports queued or downloading at once, and downloads one of them at a time, so
+one organization's batch uses at most one download slot. Its other imports wait their turn, and one still waiting
+after 24 hours fails and is removed. An import whose job is lost mid-download stops holding its organization's turn
+after 2 hours 15 minutes. A single download may take up to 2 hours. An import whose download fails is removed from the media library. One whose job is lost before its
 download finishes is removed after 3 hours untouched. If the download succeeds but processing cannot be queued after retries, the imported video stays in
 the library: call `POST /public-api/v1/assets/{assetId}/complete` to queue it again, or the stale-import sweep
 tries to after 3 hours untouched. A download cut off by a restart of the jobs container starts again

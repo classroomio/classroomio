@@ -200,7 +200,7 @@ Status `403`, with `code` `UPGRADE_REQUIRED`, from `POST /courses/{courseId}/enr
 
 **Fix:** Use a link that downloads the file without signing in. For Google Drive, share the file with **Anyone with the link**. For Zoom, turn on cloud recording sharing and turn off the authentication and passcode requirements for shared recordings. The error message names the fix for Drive and Zoom links.
 
-A link that doesn't declare its size is accepted with `202`; the limit is enforced while the file downloads. A file that turns out too large fails in the background and its asset is removed, so check the accepted import with `POST /assets/{assetId}/complete`: it answers `200` once the download finishes, `409` while it is still running, and `404` after a failed import removed the asset.
+A link that doesn't declare its size is accepted with `202`; the limit is enforced while the file downloads. A file that turns out too large fails in the background and its asset is removed, so check the accepted import with `POST /assets/{assetId}/complete`: it answers `200` once the download finishes, `409` while it is queued or still running, and `404` after a failed import removed the asset.
 
 ### Video processing could not be queued
 

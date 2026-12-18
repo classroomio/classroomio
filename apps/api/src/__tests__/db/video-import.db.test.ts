@@ -4,6 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { db } from '@cio/db/drizzle';
 import {
+  countDownloadingVideoImports,
   countPendingVideoImports,
   createHlsAssetPlaceholder,
   deletePendingVideoImport,
@@ -78,6 +79,28 @@ describe.skipIf(!shouldRun)('video imports from a link (database)', () => {
     await createImport(otherOrganizationId);
 
     expect(await countPendingVideoImports(organizationId)).toBe(1);
+  });
+
+  it('counts only the other imports of the organization a worker claimed recently and is still downloading', async () => {
+    const self = await createImport();
+    const downloading = await createImport();
+    const finished = await createImport();
+    const abandoned = await createImport();
+    const otherOrganization = await createImport(otherOrganizationId);
+    await createImport();
+    for (const asset of [self, downloading, finished, abandoned]) {
+      await patchVideoImportMarker(asset.id, organizationId, { state: 'downloading' });
+    }
+    await patchVideoImportMarker(otherOrganization.id, otherOrganizationId, { state: 'downloading' });
+    await markAssetUploadComplete(finished.id, organizationId, `${finished.id}/source.mp4`);
+    await db
+      .update(schema.asset)
+      .set({ updatedAt: '2026-01-01T00:00:00.000Z' })
+      .where(eq(schema.asset.id, abandoned.id));
+    const claimedSince = new Date(Date.now() - 60_000).toISOString();
+
+    expect(await countDownloadingVideoImports(organizationId, self.id, claimedSince)).toBe(1);
+    expect(await countDownloadingVideoImports(organizationId, downloading.id, claimedSince)).toBe(1);
   });
 
   it('never reserves more than the limit when requests arrive together', async () => {

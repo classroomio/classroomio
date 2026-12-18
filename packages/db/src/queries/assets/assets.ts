@@ -9,6 +9,7 @@ import {
   inArray,
   isNotNull,
   gt,
+  gte,
   like,
   lt,
   ne,
@@ -1006,6 +1007,39 @@ export async function countPendingVideoImports(orgId: string, dbClient: DbOrTxCl
     console.error('countPendingVideoImports error:', error);
     throw new Error(
       `Failed to count pending video imports: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/**
+ * How many of the organization's video imports, other than `exceptAssetId`, a worker claimed for downloading at or
+ * after `claimedSince` and has not finished downloading.
+ */
+export async function countDownloadingVideoImports(
+  orgId: string,
+  exceptAssetId: string,
+  claimedSince: string,
+  dbClient: DbOrTxClient = db
+): Promise<number> {
+  try {
+    const [row] = await dbClient
+      .select({ count: sql<number>`count(*)::int` })
+      .from(schema.asset)
+      .where(
+        and(
+          eq(schema.asset.organizationId, orgId),
+          ne(schema.asset.id, exceptAssetId),
+          pendingVideoImportCondition(),
+          sql`${schema.asset.metadata} -> 'import' ->> 'state' = 'downloading'`,
+          gte(schema.asset.updatedAt, claimedSince)
+        )
+      );
+
+    return row?.count ?? 0;
+  } catch (error) {
+    console.error('countDownloadingVideoImports error:', error);
+    throw new Error(
+      `Failed to count downloading video imports: ${error instanceof Error ? error.message : 'Unknown error'}`
     );
   }
 }
