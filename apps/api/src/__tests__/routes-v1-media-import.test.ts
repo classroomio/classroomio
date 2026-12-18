@@ -12,9 +12,9 @@ vi.mock('@api/services/v1/media/thumbnails', () => ({
   selectPublicApiAssetThumbnailService: vi.fn()
 }));
 vi.mock('@api/services/organization/automation-usage', () => ({
-  reserveMcpAutomationUsage: vi.fn(),
-  completeMcpAutomationUsage: vi.fn(),
-  releaseMcpAutomationUsage: vi.fn()
+  reserveMcpAutomationUsage: vi.fn(async () => 'reservation-1'),
+  completeMcpAutomationUsage: vi.fn(async () => undefined),
+  releaseMcpAutomationUsage: vi.fn(async () => undefined)
 }));
 vi.mock('@api/services/organization/automation-key', () => ({
   organizationApiKeyHasScopes: (keyScopes: string[], requiredScopes: string[]) =>
@@ -25,9 +25,9 @@ import type { TOrganizationApiKey } from '@cio/db/types';
 import { Hono } from '@api/utils/hono';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { importPublicApiVideoService } from '@api/services/v1/media/import';
-import { reserveMcpAutomationUsage } from '@api/services/organization/automation-usage';
+import { completeMcpAutomationUsage, reserveMcpAutomationUsage } from '@api/services/organization/automation-usage';
 import { publicApiScopesMiddleware } from '@api/middlewares/public-api-scopes';
-import { v1McpUsageMiddleware } from '@api/middlewares/v1-mcp-usage';
+import { v1AutomationUsageMiddleware } from '@api/middlewares/v1-automation-usage';
 import { v1AssetsRouter } from '@api/routes/v1/media/assets';
 
 const ASSET_ID = '000000a1-0000-4000-8000-0000000000a1';
@@ -43,7 +43,7 @@ function buildApp(scopes: string[]) {
       await next();
     })
     .use('*', publicApiScopesMiddleware)
-    .use('*', v1McpUsageMiddleware)
+    .use('*', v1AutomationUsageMiddleware)
     .route('/assets', v1AssetsRouter);
 
   return new Hono().route('/public-api/v1', v1);
@@ -72,7 +72,7 @@ describe('POST /public-api/v1/assets/import', () => {
     expect(importPublicApiVideoService).toHaveBeenCalledWith('org-1', 'actor-1', { url: LINK, title: 'Weekly class' });
   });
 
-  it('is not counted as an MCP tool call', async () => {
+  it('counts as one write request on an API key, not as an MCP tool call', async () => {
     vi.mocked(importPublicApiVideoService).mockResolvedValue({
       assetId: ASSET_ID,
       title: 'x',
@@ -82,7 +82,12 @@ describe('POST /public-api/v1/assets/import', () => {
 
     await send({ url: LINK });
 
-    expect(reserveMcpAutomationUsage).not.toHaveBeenCalled();
+    expect(reserveMcpAutomationUsage).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'api' }),
+      'write',
+      'pending POST'
+    );
+    expect(completeMcpAutomationUsage).toHaveBeenCalledWith('reservation-1', expect.stringContaining('POST'), 0);
   });
 
   it('rejects a link that is not http or https before calling the service', async () => {
