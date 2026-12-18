@@ -979,6 +979,20 @@ export async function lockOrgVideoImports(orgId: string, dbClient: DbOrTxClient)
   }
 }
 
+/**
+ * Serializes queueing one import's download, so of two requests for it only the first queues it and the attempt id of
+ * a running download never changes. Held only by that import's requests, so a slow queue never holds up the
+ * organization's other imports. Released when the transaction ends.
+ */
+export async function lockVideoImportAsset(assetId: string, dbClient: DbOrTxClient): Promise<void> {
+  try {
+    await dbClient.execute(sql`select pg_advisory_xact_lock(hashtextextended(${assetId}, 3))`);
+  } catch (error) {
+    console.error('lockVideoImportAsset error:', error);
+    throw new Error(`Failed to lock video import: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
 /** How many video imports from a link the organization has queued or downloading. */
 export async function countPendingVideoImports(orgId: string, dbClient: DbOrTxClient = db): Promise<number> {
   try {

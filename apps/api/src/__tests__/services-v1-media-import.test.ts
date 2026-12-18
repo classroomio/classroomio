@@ -4,6 +4,8 @@ const mocks = vi.hoisted(() => ({
   countPendingVideoImports: vi.fn(),
   createHlsAssetPlaceholder: vi.fn(),
   lockOrgVideoImports: vi.fn(),
+  lockVideoImportAsset: vi.fn(),
+  orgLock: { held: false },
   touchPendingVideoImportBySource: vi.fn(),
   enqueueVideoImport: vi.fn(),
   isRedisConfigured: vi.fn(),
@@ -17,10 +19,21 @@ vi.mock('@cio/db/queries/assets', () => ({
   countPendingVideoImports: mocks.countPendingVideoImports,
   createHlsAssetPlaceholder: mocks.createHlsAssetPlaceholder,
   lockOrgVideoImports: mocks.lockOrgVideoImports,
+  lockVideoImportAsset: mocks.lockVideoImportAsset,
   touchPendingVideoImportBySource: mocks.touchPendingVideoImportBySource,
   patchVideoImportMarker: mocks.patchVideoImportMarker
 }));
-vi.mock('@cio/db/drizzle', () => ({ db: { transaction: (run: (tx: string) => unknown) => run('tx') } }));
+vi.mock('@cio/db/drizzle', () => ({
+  db: {
+    transaction: async (run: (tx: string) => unknown) => {
+      try {
+        return await run('tx');
+      } finally {
+        mocks.orgLock.held = false;
+      }
+    }
+  }
+}));
 vi.mock('@cio/jobs', () => ({
   enqueueVideoImport: mocks.enqueueVideoImport,
   isRedisConfigured: mocks.isRedisConfigured,
@@ -66,6 +79,9 @@ describe('importPublicApiVideoService', () => {
     mocks.isVideoImportJobLive.mockResolvedValue(false);
     mocks.patchVideoImportMarker.mockResolvedValue({ id: ASSET_ID });
     mocks.waitForRedisReady.mockResolvedValue(true);
+    mocks.lockOrgVideoImports.mockImplementation(async () => {
+      mocks.orgLock.held = true;
+    });
   });
 
   it('checks the link, reserves the asset and queues the download', async () => {
@@ -169,7 +185,7 @@ describe('importPublicApiVideoService', () => {
     expect(mocks.enqueueVideoImport).not.toHaveBeenCalled();
   });
 
-  it("queues a lost import under a new attempt id and keeps the previous run's id for cleanup, while holding the lock", async () => {
+  it("queues a lost import under a new attempt id and keeps the previous run's id for cleanup, while holding the import's lock", async () => {
     const pending = { id: ASSET_ID, title: 'First', status: 'processing', hlsStatus: 'none' };
     mocks.touchPendingVideoImportBySource.mockResolvedValue(pending);
 
@@ -179,10 +195,37 @@ describe('importPublicApiVideoService', () => {
     expect(patch).toEqual({ attemptId: expect.any(String) });
     expect(client).toBe('tx');
     expect(mocks.enqueueVideoImport).toHaveBeenCalledWith(expect.objectContaining({ attemptId: patch.attemptId }));
-    expect(mocks.lockOrgVideoImports.mock.invocationCallOrder[0]).toBeLessThan(
+    expect(mocks.lockVideoImportAsset).toHaveBeenCalledWith(ASSET_ID, 'tx');
+    expect(mocks.lockVideoImportAsset.mock.invocationCallOrder[0]).toBeLessThan(
       mocks.isVideoImportJobLive.mock.invocationCallOrder[0]
     );
   });
+
+  it.each([
+    ['a new import', null],
+    ['a lost import', { id: ASSET_ID, title: 'First', status: 'processing', hlsStatus: 'none' }]
+  ])(
+    "queues %s without holding the organization's lock, so a slow queue never holds up its other imports",
+    async (_label, pending) => {
+      mocks.touchPendingVideoImportBySource.mockResolvedValue(pending);
+      const orgLockHeldWhileQueueing: boolean[] = [];
+      mocks.isVideoImportJobLive.mockImplementation(async () => {
+        orgLockHeldWhileQueueing.push(mocks.orgLock.held);
+        return false;
+      });
+      mocks.enqueueVideoImport.mockImplementation(async () => {
+        orgLockHeldWhileQueueing.push(mocks.orgLock.held);
+        return 'job-1';
+      });
+
+      await importPublicApiVideoService(ORG_ID, ACTOR_ID, { url: DRIVE_LINK });
+
+      expect(mocks.lockOrgVideoImports).toHaveBeenCalled();
+      expect(orgLockHeldWhileQueueing).toEqual([false, false]);
+      expect(mocks.lockVideoImportAsset).toHaveBeenCalledOnce();
+      expect(mocks.enqueueVideoImport).toHaveBeenCalledOnce();
+    }
+  );
 
   it('gives up with 503 instead of holding the lock when the queue does not answer', async () => {
     vi.useFakeTimers();

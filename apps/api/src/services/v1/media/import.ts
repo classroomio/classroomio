@@ -8,6 +8,7 @@ import {
   countPendingVideoImports,
   createHlsAssetPlaceholder,
   lockOrgVideoImports,
+  lockVideoImportAsset,
   patchVideoImportMarker,
   touchPendingVideoImportBySource
 } from '@cio/db/queries/assets';
@@ -46,7 +47,8 @@ async function assertImportCapacity(orgId: string, dbClient?: DbOrTxClient): Pro
  * full organization is refused quickly, and again under a lock when the asset is reserved. Asking again for a
  * link whose import is unfinished returns that import, so a caller that lost the response can repeat the call.
  * A failed queue attempt leaves the reserved import in place so a repeated call queues it again; the stale
- * import sweep removes it after three hours if no call succeeds.
+ * import sweep removes it once three hours pass with no call for it. The organization's lock covers only the
+ * database work, and queueing holds a lock on that one import, so a slow queue never holds up its other imports.
  * @throws AppError 422 when the link is not allowed, unreachable or not a video, 413 when it is over
  * the size limit, 429 when the organization already has the maximum number of imports running, 503
  * when the job queue is not configured or unavailable.
@@ -75,10 +77,14 @@ export async function importPublicApiVideoService(
   const alreadyPending = await db.transaction(async (tx) => {
     await lockOrgVideoImports(orgId, tx);
 
-    return requeuePendingImport(tx, queueInput, sourceHash);
+    return touchPendingVideoImportBySource(orgId, sourceHash, tx);
   });
 
-  if (alreadyPending) return toImportResponse(alreadyPending);
+  if (alreadyPending) {
+    await queueUnlessLive(queueInput, alreadyPending.id);
+
+    return toImportResponse(alreadyPending);
+  }
 
   await assertImportCapacity(orgId);
 
@@ -86,15 +92,15 @@ export async function importPublicApiVideoService(
   const title = payload.title ?? source.fileName ?? DEFAULT_TITLE;
   const metadata = buildVideoImportMetadata(sourceUrl);
 
-  const { asset, isQueued } = await db.transaction(async (tx) => {
+  const asset = await db.transaction(async (tx) => {
     await lockOrgVideoImports(orgId, tx);
 
-    const pending = await requeuePendingImport(tx, queueInput, sourceHash);
-    if (pending) return { asset: pending, isQueued: true };
+    const pending = await touchPendingVideoImportBySource(orgId, sourceHash, tx);
+    if (pending) return pending;
 
     await assertImportCapacity(orgId, tx);
 
-    const created = await createHlsAssetPlaceholder(
+    return createHlsAssetPlaceholder(
       {
         organizationId: orgId,
         createdByProfileId: actorId,
@@ -105,47 +111,36 @@ export async function importPublicApiVideoService(
       },
       tx
     );
-
-    return { asset: created, isQueued: false };
   });
 
-  if (!isQueued) {
-    await db.transaction(async (tx) => {
-      await lockOrgVideoImports(orgId, tx);
-      await queueUnlessLive(tx, queueInput, asset.id);
-    });
-  }
+  await queueUnlessLive(queueInput, asset.id);
 
   return toImportResponse(asset);
 }
 
 type TQueueInput = { orgId: string; actorId: string; sourceUrl: string };
 
-/** Queues the link's unfinished import again when its job is lost, and returns it. Null when the link has none. */
-async function requeuePendingImport(tx: DbOrTxClient, input: TQueueInput, sourceHash: string): Promise<TAsset | null> {
-  const pending = await touchPendingVideoImportBySource(input.orgId, sourceHash, tx);
-  if (pending) await queueUnlessLive(tx, input, pending.id);
-
-  return pending;
-}
-
 /**
- * Queues the download of a committed import under a new attempt id, unless its job is already live. Callers hold
- * the organization's import lock, so of two requests for one import only the first queues it, and the attempt id
- * of a running download never changes. The previous attempt's failure cleanup no longer matches the new id.
+ * Queues the download of a reserved import under a new attempt id, unless its job is already live. Holds the import's
+ * own lock, so of two requests for one import only the first queues it, and the attempt id of a running download
+ * never changes. The previous attempt's failure cleanup no longer matches the new id.
  * @throws AppError 503 when the job can't be queued, which rolls the new attempt id back.
  */
-async function queueUnlessLive(tx: DbOrTxClient, input: TQueueInput, assetId: string): Promise<void> {
+async function queueUnlessLive(input: TQueueInput, assetId: string): Promise<void> {
   const { orgId, actorId, sourceUrl } = input;
 
   try {
-    if (await withQueueDeadline(isVideoImportJobLive(assetId))) return;
+    await db.transaction(async (tx) => {
+      await lockVideoImportAsset(assetId, tx);
 
-    const attemptId = randomUUID();
-    const claimed = await patchVideoImportMarker(assetId, orgId, { attemptId }, tx);
-    if (!claimed) return;
+      if (await withQueueDeadline(isVideoImportJobLive(assetId))) return;
 
-    await withQueueDeadline(enqueueVideoImport({ assetId, organizationId: orgId, actorId, sourceUrl, attemptId }));
+      const attemptId = randomUUID();
+      const claimed = await patchVideoImportMarker(assetId, orgId, { attemptId }, tx);
+      if (!claimed) return;
+
+      await withQueueDeadline(enqueueVideoImport({ assetId, organizationId: orgId, actorId, sourceUrl, attemptId }));
+    });
   } catch (error) {
     console.error('Failed to queue video import', { assetId, sourceHost: readVideoImportHost(sourceUrl), error });
 
