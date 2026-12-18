@@ -124,6 +124,14 @@ describe('PRICING_COMPARE_TABLE', () => {
     }
     expect(findCompareRow('AI tokens a month').values).toEqual(['0.5M', '3M', '5M', '10M', 'Custom']);
   });
+
+  it('lists video transcription and the student AI assistant as separate rows', () => {
+    expect(findCompareRow('Video transcription').values).toEqual([false, true, true, true, true]);
+    expect(findCompareRow('Student AI assistant').values).toEqual(Array(5).fill(true));
+    expect(PRICING_COMPARE_TABLE.flatMap((section) => section.rows).map((row) => row.feature)).not.toContain(
+      'Video transcription and AI assistant'
+    );
+  });
 });
 
 describe('CLOUD_PLANS dashboard cards', () => {
@@ -136,6 +144,15 @@ describe('CLOUD_PLANS dashboard cards', () => {
   it('lists the website features with the learner limit after the plan it builds on', () => {
     expect(CLOUD_PLANS.STARTER.FEATURES[0]).toBe('200 learners');
     expect(CLOUD_PLANS.GROWTH.FEATURES.slice(0, 2)).toEqual(['Everything in Starter, plus:', '1,000 learners']);
+  });
+
+  it('lists video transcription and the student AI assistant as separate Starter lines', () => {
+    expect(CLOUD_PLANS.STARTER.FEATURES).toEqual(
+      expect.arrayContaining(['Video transcription', 'Student AI assistant'])
+    );
+    expect(CLOUD_PLANS.STARTER.FEATURES).not.toContain('Video transcription and AI assistant');
+    expect(FREE_PRICING_PLAN.features.map((feature) => feature.text)).toContain('Student AI assistant');
+    expect(FREE_PRICING_PLAN.features.map((feature) => feature.text)).not.toContain('Video transcription');
   });
 
   it('lists video thumbnail regeneration on the Growth card and not on Starter', () => {
