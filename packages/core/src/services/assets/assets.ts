@@ -56,6 +56,7 @@ import {
 
 import {
   abortUnfinishedVideoUploads,
+  cleanupAbortSignal,
   deleteFromS3,
   generateTranscriptVttPresignedUrl,
   generateUploadPresignedUrl,
@@ -762,8 +763,10 @@ export async function queueAssetStorageCleanup(payload: TAssetStorageCleanupPayl
 
 /**
  * Purge object-storage files no asset needs any more, and abort the unfinished video uploads the payload names.
- * Idempotent — missing objects are fine.
- * @throws when storage refuses any of it, so the cleanup job retries.
+ * Idempotent — missing objects are fine. Each storage request gives up after 15 seconds, so a storage service that
+ * stops answering cannot hold the job or request running the purge. A prefix delete does not report objects storage
+ * refused inside a batch.
+ * @throws when a request fails or does not answer, or a single file's delete is refused, so the cleanup job retries.
  */
 export async function purgeAssetStorage(payload: TAssetStorageCleanupPayload): Promise<void> {
   for (const { bucket, prefix } of payload.prefixes) {
@@ -771,7 +774,7 @@ export async function purgeAssetStorage(payload: TAssetStorageCleanupPayload): P
   }
 
   for (const { bucket, key } of payload.keys) {
-    const result = await deleteFromS3({ Bucket: bucket, Key: key });
+    const result = await deleteFromS3({ Bucket: bucket, Key: key }, cleanupAbortSignal());
     if (!result.success) {
       throw new Error(`Failed to delete ${bucket}/${key}: ${result.error ?? 'unknown error'}`);
     }
@@ -1237,16 +1240,20 @@ async function deleteHlsAssetObjectsOnce(bucket: string, prefix: string): Promis
 
   let continuationToken: string | undefined;
   do {
+    const listAbortSignal = cleanupAbortSignal();
     const list = await client.send(
-      new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: continuationToken })
+      new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: continuationToken }),
+      { abortSignal: listAbortSignal }
     );
     const keys = (list.Contents ?? []).map((entry) => entry.Key).filter((k): k is string => Boolean(k));
     if (keys.length) {
+      const deleteAbortSignal = cleanupAbortSignal();
       await client.send(
         new DeleteObjectsCommand({
           Bucket: bucket,
           Delete: { Objects: keys.map((Key) => ({ Key })), Quiet: true }
-        })
+        }),
+        { abortSignal: deleteAbortSignal }
       );
     }
     continuationToken = list.IsTruncated ? list.NextContinuationToken : undefined;

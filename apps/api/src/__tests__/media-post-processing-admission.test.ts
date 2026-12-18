@@ -204,8 +204,19 @@ describe('purgeAssetStorage', () => {
   it('deletes the files an import left and aborts its unfinished uploads', async () => {
     await purgeAssetStorage(leftovers);
 
-    expect(mocks.deleteFromS3).toHaveBeenCalledWith({ Bucket: 'videos', Key: `${assetId}/import-run-1.mp4` });
+    expect(mocks.deleteFromS3).toHaveBeenCalledWith(
+      { Bucket: 'videos', Key: `${assetId}/import-run-1.mp4` },
+      expect.any(AbortSignal)
+    );
     expect(mocks.abortUnfinishedVideoUploads).toHaveBeenCalledWith(`${assetId}/import-run-1`);
+  });
+
+  it('gives every delete a timeout so a storage service that stops answering cannot hold the worker', async () => {
+    await purgeAssetStorage(leftovers);
+
+    const signal = mocks.deleteFromS3.mock.calls[0][1] as AbortSignal;
+    expect(signal).toBeInstanceOf(AbortSignal);
+    expect(signal.aborted).toBe(false);
   });
 
   it('fails when storage refuses either, so the job is retried', async () => {

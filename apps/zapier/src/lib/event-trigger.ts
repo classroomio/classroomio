@@ -61,6 +61,8 @@ export function createEventTrigger(options: EventTriggerOptions) {
   const matches = options.matches ?? matchesAll;
   const transform = options.transform ?? keepRecord;
   const sample = toEventRecord(buildWebhookExampleEnvelope(trigger.eventType, SAMPLE_ORGANIZATION));
+  const linkOutputFields = buildLinksOutputFields(trigger.eventType);
+  const extraOutputFields = options.outputFields ?? [];
 
   return defineTrigger({
     key: trigger.key,
@@ -69,7 +71,7 @@ export function createEventTrigger(options: EventTriggerOptions) {
     operation: {
       type: 'hook',
       inputFields: options.inputFields ?? [],
-      outputFields: [...buildLinksOutputFields(trigger.eventType), ...(options.outputFields ?? [])],
+      outputFields: [...linkOutputFields, ...extraOutputFields],
       performSubscribe: async (z, bundle: Bundle<Record<string, any>>) => {
         const response = await z.request({
           ...apiRoute('subscribeWebhook'),

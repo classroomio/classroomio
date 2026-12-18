@@ -330,7 +330,10 @@ export async function generateVideoUploadPresignedUrl(
 /** S3 parts must be at least 5 MiB except the last; 16 MiB keeps memory per upload small. */
 export const MULTIPART_PART_BYTES = 16 * 1024 * 1024;
 
-/** How long a cleanup request may take before it is abandoned, so it never holds a worker past its deadline. */
+/**
+ * How long a cleanup request may take before it is abandoned, so a storage service that stops answering cannot hold a
+ * worker or request.
+ */
 const STORAGE_CLEANUP_TIMEOUT_MS = 15_000;
 
 type TErrorAwareBody = AsyncIterable<Buffer> & {
@@ -339,7 +342,8 @@ type TErrorAwareBody = AsyncIterable<Buffer> & {
   destroy?: () => void;
 };
 
-function cleanupAbortSignal(): AbortSignal {
+/** A signal that abandons one cleanup request after {@link STORAGE_CLEANUP_TIMEOUT_MS}; the storage client itself never times out. */
+export function cleanupAbortSignal(): AbortSignal {
   return AbortSignal.timeout(STORAGE_CLEANUP_TIMEOUT_MS);
 }
 

@@ -96,10 +96,12 @@ export function buildZapierRoutePath<TKey extends TZapierPublicApiRouteKey>(
 
 const ZAPIER_PUBLIC_API_PATH_PREFIX = /^\/public-api\/v1(?=\/)/;
 
-const ZAPIER_ROUTE_MATCHERS = Object.values(ZAPIER_PUBLIC_API_ROUTES).map((route) => ({
-  method: route.method as string,
-  regex: new RegExp(`^${route.path.replace(/:[A-Za-z]+/g, '[^/]+')}/?$`)
-}));
+const ZAPIER_ROUTE_MATCHERS = Object.values(ZAPIER_PUBLIC_API_ROUTES).map((route) => {
+  const pathPattern = route.path.replace(/:[A-Za-z]+/g, '[^/]+');
+  const regex = new RegExp(`^${pathPattern}/?$`);
+
+  return { method: route.method as string, regex };
+});
 
 /**
  * Whether the ClassroomIO Zapier app calls this route. `path` may include the `/public-api/v1` prefix; HEAD counts as GET.
