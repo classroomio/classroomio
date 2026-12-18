@@ -67,7 +67,7 @@
       "thingsNotToSay_description": "أمثلة: \"لا تكشف إجابات الاختبار النهائي.\" \"لا تخبر الطلاب أبدًا بالمراجعة التي كتبتها.\"",
       "forbiddenTopics": "المواضيع المحظورة",
       "forbiddenTopics_description": "قائمة مفصولة بفواصل. سيرفض المدرّس مناقشة هذه المواضيع.",
-      "forbiddenTopics_placeholder": "السياسة، الدين، النصائح الطبية الشخصية",
+      "forbiddenTopics_placeholder": "السياسة, الدين, النصائح الطبية الشخصية",
       "blockOffTopic": "حظر الأسئلة الخارجة عن الموضوع",
       "profanityFilter": "مرشّح الألفاظ النابية والمحتوى الحساس",
       "assessmentMode": "وضع التقييم",

@@ -67,7 +67,7 @@
       "thingsNotToSay_description": "示例：“不要透露期末考试的答案。”“不要告诉学员哪条评价是你写的。”",
       "forbiddenTopics": "禁谈话题",
       "forbiddenTopics_description": "以逗号分隔的列表。导师将拒绝讨论这些话题。",
-      "forbiddenTopics_placeholder": "政治、宗教、个人医疗建议",
+      "forbiddenTopics_placeholder": "政治, 宗教, 个人医疗建议",
       "blockOffTopic": "拦截偏离主题的问题",
       "profanityFilter": "脏话与敏感内容过滤",
       "assessmentMode": "测评模式",
@@ -8366,7 +8366,7 @@
       "skills": {
         "title": "你将获得的技能",
         "help": "按 Enter 键添加。这些内容会以标签形式显示在落地页上。",
-        "placeholder": "例如：TypeScript、Docker、PostgreSQL"
+        "placeholder": "例如：TypeScript, Docker, PostgreSQL"
       },
       "instructors": {
         "title": "讲师",
