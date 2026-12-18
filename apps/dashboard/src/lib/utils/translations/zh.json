@@ -8553,7 +8553,7 @@
       "saved": "模板已保存",
       "converted": "课程已转换为模板",
       "limit_title": "你的套餐包含 {count, plural, other {# 个模板}}",
-      "limit_body": "你已有 {used, plural, one {{title}} other {# 个模板}}。升级可获得更多模板，或删除一个现有模板。",
+      "limit_body": "你已有 {used, plural, =1 {{title}} other {# 个模板}}。升级可获得更多模板，或删除一个现有模板。",
       "upgrade": "升级",
       "manage": "管理模板",
       "view_templates": "查看模板"
