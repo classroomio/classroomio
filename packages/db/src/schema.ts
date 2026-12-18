@@ -2367,6 +2367,114 @@ export const orgEntitlementOverride = pgTable(
   ]
 );
 
+/** Bought transcription minutes, held on the account root and shared by every organization in the account. */
+export const transcriptionMinuteBalance = pgTable(
+  'transcription_minute_balance',
+  {
+    id: bigint({ mode: 'number' }).primaryKey().generatedByDefaultAsIdentity({
+      name: 'transcription_minute_balance_id_seq',
+      startWith: 1,
+      increment: 1,
+      minValue: 1,
+      cache: 1
+    }),
+    orgId: uuid('org_id').notNull(),
+    purchasedMinutes: integer('purchased_minutes').notNull().default(0),
+    welcomeGrantedAt: timestamp('welcome_granted_at', { withTimezone: true, mode: 'string' }),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.orgId],
+      foreignColumns: [organization.id],
+      name: 'transcription_minute_balance_org_id_fkey'
+    }).onDelete('cascade'),
+    unique('transcription_minute_balance_org_id_key').on(table.orgId),
+    check('transcription_minute_balance_purchased_non_negative', sql`${table.purchasedMinutes} >= 0`)
+  ]
+);
+
+export const transcriptionMinutePurchase = pgTable(
+  'transcription_minute_purchase',
+  {
+    id: bigint({ mode: 'number' }).primaryKey().generatedByDefaultAsIdentity({
+      name: 'transcription_minute_purchase_id_seq',
+      startWith: 1,
+      increment: 1,
+      minValue: 1,
+      cache: 1
+    }),
+    orgId: uuid('org_id').notNull(),
+    triggeredBy: uuid('triggered_by'),
+    provider: text().notNull().default('polar'),
+    providerOrderId: text('provider_order_id').notNull(),
+    productId: text('product_id').notNull(),
+    minutes: integer().notNull(),
+    amountCents: integer('amount_cents').notNull().default(0),
+    currency: text().notNull().default('USD'),
+    payload: jsonb(),
+    refundedAt: timestamp('refunded_at', { withTimezone: true, mode: 'string' }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.orgId],
+      foreignColumns: [organization.id],
+      name: 'transcription_minute_purchase_org_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.triggeredBy],
+      foreignColumns: [profile.id],
+      name: 'transcription_minute_purchase_triggered_by_fkey'
+    }).onDelete('set null'),
+    unique('transcription_minute_purchase_provider_order_id_key').on(table.providerOrderId),
+    index('idx_transcription_minute_purchase_org_created').on(table.orgId, table.createdAt),
+    check('transcription_minute_purchase_minutes_positive', sql`${table.minutes} > 0`)
+  ]
+);
+
+/**
+ * One row per transcription run that reached the provider, charged once from the month's included minutes and then
+ * from bought minutes. `unpaidMinutes` is what neither covered when the run finished.
+ */
+export const transcriptionUsage = pgTable(
+  'transcription_usage',
+  {
+    id: bigint({ mode: 'number' }).primaryKey().generatedByDefaultAsIdentity({
+      name: 'transcription_usage_id_seq',
+      startWith: 1,
+      increment: 1,
+      minValue: 1,
+      cache: 1
+    }),
+    orgId: uuid('org_id').notNull(),
+    accountOrgId: uuid('account_org_id').notNull(),
+    mediaJobId: uuid('media_job_id').notNull(),
+    assetId: uuid('asset_id'),
+    triggeredBy: uuid('triggered_by'),
+    durationSeconds: integer('duration_seconds').notNull(),
+    minutes: integer().notNull(),
+    allowanceMinutes: integer('allowance_minutes').notNull().default(0),
+    purchasedMinutes: integer('purchased_minutes').notNull().default(0),
+    unpaidMinutes: integer('unpaid_minutes').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.orgId],
+      foreignColumns: [organization.id],
+      name: 'transcription_usage_org_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.accountOrgId],
+      foreignColumns: [organization.id],
+      name: 'transcription_usage_account_org_id_fkey'
+    }).onDelete('cascade'),
+    unique('transcription_usage_media_job_id_key').on(table.mediaJobId),
+    index('idx_transcription_usage_account_created').on(table.accountOrgId, table.createdAt)
+  ]
+);
+
 export const earlyAdopterClaim = pgTable(
   'early_adopter_claim',
   {
@@ -3150,6 +3258,7 @@ export const organization = pgTable(
     readOnlyUntil: timestamp('read_only_until', { withTimezone: true, mode: 'string' }),
     studentLockAt: timestamp('student_lock_at', { withTimezone: true, mode: 'string' }),
     studentHomePath: text('student_home_path'),
+    transcriptionEnabled: boolean('transcription_enabled').default(false).notNull(),
     studentHomeCourseId: uuid('student_home_course_id').references((): AnyPgColumn => course.id, {
       onDelete: 'set null'
     }),
