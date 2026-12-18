@@ -4,7 +4,6 @@ import { DelayedError, Queue, Worker } from 'bullmq';
 import { AppError, ErrorCodes } from '@cio/utils/errors';
 
 import { runTrackingRollupDaily, runTrackingRollupRecent } from '@cio/tracking';
-import { purgeAssetStorage } from '@cio/core/services/assets/assets';
 import { reapStaleVideoImports } from '@cio/core/services/assets/video-import';
 import { sendInstanceTelemetry } from '@cio/core/services/instance-telemetry';
 import { reconcileCourseRolesToOrgRole } from '@cio/core/services/organization/course-roles';
@@ -44,6 +43,7 @@ import {
   ZAdmitMediaJobPayload,
   ZAnalyticsDailyRollupPayload,
   ZAssetStorageCleanupPayload,
+  enqueueAssetStorageCleanup,
   ZCourseRoleReconcilePayload,
   ZDeadLetterCleanupPayload,
   ZEarlyAdopterClaimReminderPayload,
@@ -286,13 +286,9 @@ const worker = new Worker(
 
     if (job.name === JOB_NAMES.maintenance.assetStorageCleanup) {
       const data = ZAssetStorageCleanupPayload.parse(job.data ?? {});
-      await purgeAssetStorage(data);
-      log.info('asset-storage-cleanup-done', {
-        assetId: data.assetId,
-        prefixes: data.prefixes.length,
-        keys: data.keys.length
-      });
-      return { assetId: data.assetId };
+      const movedJobId = await enqueueAssetStorageCleanup(data, { jobId: `moved-${job.id}` });
+      log.info('asset-storage-cleanup-moved', { assetId: data.assetId, movedJobId });
+      return { assetId: data.assetId, movedJobId };
     }
 
     if (job.name === JOB_NAMES.maintenance.courseRoleReconcile) {
@@ -595,10 +591,6 @@ worker.on('ready', () => log.info('maintenance-worker-ready'));
 worker.on('failed', async (job, err) => {
   log.error('maintenance-job-failed', { jobName: job?.name, error: errorMessage(err) });
 
-  // admit-media-job and asset-storage-cleanup are one-off work for one asset, with no next schedule to retry
-  // them, so they leave a dead letter once their retries are exhausted. The rest are recurring sweeps or
-  // per-person syncs (course-role-reconcile, learning-path-progress-sync), which stay in BullMQ's failed set
-  // for 7 days.
   const isAssetJob =
     job?.name === JOB_NAMES.maintenance.admitMediaJob || job?.name === JOB_NAMES.maintenance.assetStorageCleanup;
   if (!job || !isAssetJob) return;

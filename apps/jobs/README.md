@@ -3,7 +3,7 @@
 BullMQ worker process for ClassroomIO. Runs every background job the
 `@cio/api` enqueues — emails, notifications, webhooks, lesson video post-processing
 (probe / thumbnail / extract-audio / transcribe), video imports from a link, YouTube captions, AI course generation,
-large audience bulk actions, and maintenance tasks.
+large audience bulk actions, deleting stored files no asset needs any more, and maintenance tasks.
 
 The worker is a separate Node process from the API. They communicate **only**
 through Redis. Stop the worker, restart the worker, redeploy the worker — the
@@ -54,7 +54,8 @@ through this worker.
 | `media-transcribe` | `transcribe-audio`                                      | Same flow; only enqueued when `ASSEMBLYAI_API_KEY` is set on the API, or on jobs for a video imported from a link                               |
 | `media-hls`        | `hls-encode`                                            | `enqueueHlsEncode` after a video asset upload or lesson video attach. Capped at one concurrent encode per organization (`countConvertingHlsEncodesForOrg`); an encode past the cap is left `moveToDelayed` until a slot frees, not rejected to the caller. The wait is bounded (24 hours at a 30-second poll, `HLS_ENCODE_MAX_CAPACITY_RETRIES`): if the organization is still at capacity when that budget runs out, the job fails for real and lands in `dead_letter_job` — an operator must replay it, it does not resume on its own. The only remaining organization-wide media concurrency limit — thumbnailing and transcription have none. |
 | `media-import` | `import-video` | `POST /public-api/v1/assets/import`: downloads a video from a link into the videos bucket, then completes it like an upload. Failed downloads remove their asset and dead-letter without the link. If the download succeeds but processing still cannot be queued after retries, the asset and its file are kept: call `POST /public-api/v1/assets/{assetId}/complete` to retry, or `video-import-reap` tries to queue the processing again after 3 hours untouched |
-| `maintenance`      | `retention-compact`, `dead-letter-cleanup`, `admit-media-job`, `asset-storage-cleanup`, `video-import-reap`, among others | Repeatable scheduled jobs (`video-import-reap` settles imports with no live job: it removes one that never finished downloading and tries to queue processing again for one that did), plus `admit-media-job`: creates a media job (or, with `kind: 'transcription'`, a transcription-only job) off the request path for bulk uploads. Any admission, pipeline or transcription, waits out a `CONFLICT` while the asset's own job finishes; job creation itself has no organization-wide cap. `asset-storage-cleanup` deletes the stored files of a deleted asset, and files or unfinished uploads a video import could not remove at the time; it is tried up to 8 times over about two hours |
+| `maintenance`      | `retention-compact`, `dead-letter-cleanup`, `admit-media-job`, `video-import-reap`, among others | Repeatable scheduled jobs (`video-import-reap` settles imports with no live job: it removes one that never finished downloading and tries to queue processing again for one that did), plus `admit-media-job`: creates a media job (or, with `kind: 'transcription'`, a transcription-only job) off the request path for bulk uploads. Any admission, pipeline or transcription, waits out a `CONFLICT` while the asset's own job finishes; job creation itself has no organization-wide cap. An `asset-storage-cleanup` job still on this queue from before the `storage-cleanup` queue existed is moved to that queue without touching storage |
+| `storage-cleanup` | `asset-storage-cleanup` | `queueAssetStorageCleanup` when an asset is deleted, and when a video import could not remove a file or unfinished upload at the time: deletes those stored files. Its own queue and worker (2 at once) keep a storage outage from holding up the single-slot `maintenance` worker. Each storage request gives up after 15 seconds, and a job is tried up to 8 times over about two hours |
 | `audience`         | `bulk-action`                                           | `enqueueAudienceBulkAction` when a bulk lifecycle action exceeds the synchronous ceiling      |
 
 ### Persisted state (Postgres)
@@ -63,7 +64,7 @@ The worker writes to three tables:
 
 - `media_job` — user-visible processing state. Without transcription, it completes after probing and thumbnailing; with transcription, audio extraction and transcription follow. Surfaces as the upload progress bar in the dashboard.
 - `job_step` — per-step idempotency ledger so retries skip already-finished work (e.g. don't re-upload a thumbnail).
-- `dead_letter_job` — terminal failures after BullMQ exhausts retries (not `audience` or `maintenance` jobs, except `maintenance`'s own `admit-media-job`, which dead-letters once its capacity-wait retries are exhausted, and `asset-storage-cleanup`, which dead-letters with its payload: the prefixes, keys and unfinished uploads it was asked to remove, some of which may already be gone). Used for operator triage.
+- `dead_letter_job` — terminal failures after BullMQ exhausts retries (not `audience` or `maintenance` jobs, except `maintenance`'s own `admit-media-job`, which dead-letters once its capacity-wait retries are exhausted, and an old-style `asset-storage-cleanup` that could not be moved to `storage-cleanup`; `storage-cleanup`'s `asset-storage-cleanup` dead-letters with its payload: the prefixes, keys and unfinished uploads it was asked to remove, some of which may already be gone). Used for operator triage.
 
 Email jobs intentionally don't have a parallel DB ledger - BullMQ's own job
 state (visible via bull-board, see below) is the source of truth for "did this
@@ -79,14 +80,11 @@ kept as a dead letter, because nothing else records where those files are.
 
 Rows can be listed with `GET /internal/dead-letter` and re-enqueued with
 `POST /internal/dead-letter/:id/replay` (server API key required). Replay covers
-`admit-media-job`, `enqueue-media-post-processing` and `hls-encode` rows; any other
-job, including `asset-storage-cleanup`, returns 422, so remove what its payload
-names by hand: every object under each `prefixes` entry, each object in `keys`,
-and the unfinished multipart uploads under each `unfinishedVideoUploadPrefixes`
-entry. Such a row can't be marked replayed, so it keeps appearing in the
-`dead-letter-awaiting-replay` log until `dead-letter-cleanup` prunes it (180 days
-by default). A row replays once (409 afterwards), and if the re-enqueue fails
-the row stays replayable. The media reaper logs `dead-letter-awaiting-replay` for
+`admit-media-job`, `enqueue-media-post-processing`, `hls-encode` and
+`asset-storage-cleanup` rows; any other job returns 422. A replayed storage cleanup
+queues the same prefixes, keys and unfinished uploads again under a job id derived
+from the row, and files already gone are fine. A row replays once (409 afterwards),
+and if the re-enqueue fails the row stays replayable. The media reaper logs `dead-letter-awaiting-replay` for
 unreplayed rows older than an hour.
 
 ### Media reaper
@@ -154,7 +152,7 @@ From the repo root:
 # In one terminal — API
 pnpm api:dev
 
-# In another terminal — worker (runs media + emails + maintenance in parallel)
+# In another terminal — worker (runs every queue in parallel)
 pnpm jobs:dev
 ```
 
@@ -164,7 +162,8 @@ Or run a single worker directly:
 cd apps/jobs
 pnpm dev:emails        # just the emails queue
 pnpm dev:media         # just the media queue
-pnpm dev:maintenance   # just the maintenance queue (scheduled sweeps, storage cleanup, media job admission)
+pnpm dev:maintenance   # just the maintenance queue (scheduled sweeps, media job admission)
+pnpm dev:storage-cleanup   # just the storage-cleanup queue (deleting files no asset needs)
 ```
 
 The worker prints `email-worker-ready`, `media-worker-ready`, etc. once it
@@ -222,14 +221,15 @@ in `apps/api` at `/admin/queues`.
 | Worker stopped, Redis up | API enqueues normally, returns success                                                                | Sits in `waiting`. Drains as soon as the worker starts, except `audience` actions older than 24 hours, which fail. |
 | Worker + Redis both down | Email helper logs once, returns empty result; media falls back to a `media_job` row with no BullMQ id | Domain action still succeeds; work is dropped (email) or stuck in `queued` (media). |
 | Worker crashes or is killed mid-job | Another worker, or the next worker to start, runs the job again (not counted as a retry) | Once the job's lock expires (about 30s), BullMQ moves it back to `waiting`. A job that stalls twice is marked failed; `media-import` uses a 5-minute lock and allows 3 stalls, since its downloads are long. A normal stop (SIGTERM or SIGINT) waits for every running job to finish; Docker kills the container after its stop grace period (10s by default). |
-| Job exhausts all retries | API unaffected                                                                                        | Row in `dead_letter_job` for triage, except `audience` and `maintenance` jobs (other than `admit-media-job` and `asset-storage-cleanup`, which still dead-letter), which stay in BullMQ's `failed` set for 7 days.                                                |
+| Job exhausts all retries | API unaffected                                                                                        | Row in `dead_letter_job` for triage, except `audience` and `maintenance` jobs (other than `admit-media-job` and an old-style `asset-storage-cleanup` that could not be moved, which still dead-letter), which stay in BullMQ's `failed` set for 7 days. `storage-cleanup` jobs dead-letter with their payload, which can be replayed.                                                |
 
 ## Production
 
 Run the worker as its own service alongside the API. They scale independently
 
 - typically you want N API instances for HTTP concurrency and a smaller fixed
-  number of worker instances tuned via `*_WORKER_CONCURRENCY` env vars.
+  number of worker instances. Some workers read their concurrency from `*_WORKER_CONCURRENCY` env vars;
+  others, such as `maintenance` and `storage-cleanup`, use a fixed value.
 
 Use `node dist/index.js` to run all queues in one process, or
 `node dist/workers/<name>.js` to run them as separate services (recommended for

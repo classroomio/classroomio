@@ -745,8 +745,8 @@ export async function queueAssetStorageCleanup(payload: TAssetStorageCleanupPayl
       organizationId: payload.organizationId,
       domain: 'media',
       runId: null,
-      queueName: QUEUE_NAMES.maintenance,
-      jobName: JOB_NAMES.maintenance.assetStorageCleanup,
+      queueName: QUEUE_NAMES.storageCleanup,
+      jobName: JOB_NAMES.storageCleanup.assetStorageCleanup,
       bullmqJobId: null,
       payload: payload as unknown as Record<string, unknown>,
       error: {

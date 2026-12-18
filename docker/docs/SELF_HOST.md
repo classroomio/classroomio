@@ -221,6 +221,7 @@ asynchronously:
 - **Video processing:** probe, thumbnails, audio extraction, transcoding
 - **Video imports:** downloads videos from a link for `POST /public-api/v1/assets/import`
 - **Transcription / captions:** via AssemblyAI (needs `ASSEMBLYAI_API_KEY`)
+- **Storage cleanup:** deletes the stored files of deleted media and what a video import left behind
 - **AI course generation:** the "generate a course with AI" agent
 - **Emails:** invites, notifications, and other non-auth emails
 - **Audience bulk actions:** archive, unarchive or delete of more than 1,000 students

@@ -7,6 +7,7 @@ export const QUEUE_NAMES = {
   mediaTranscribe: 'media-transcribe',
   mediaHls: 'media-hls',
   mediaImport: 'media-import',
+  storageCleanup: 'storage-cleanup',
   youtubeCaptions: 'youtube-captions',
   emails: 'emails',
   notifications: 'notifications',
@@ -41,6 +42,9 @@ export const JOB_NAMES = {
   mediaImport: {
     importVideo: 'import-video'
   },
+  storageCleanup: {
+    assetStorageCleanup: 'asset-storage-cleanup'
+  },
   youtubeCaptions: {
     fetchCaptions: 'fetch-captions'
   },
@@ -72,6 +76,7 @@ export const JOB_NAMES = {
     admitMediaJob: 'admit-media-job',
     mediaJobReap: 'media-job-reap',
     analyticsDailyRollup: 'analytics-daily-rollup',
+    /** Only drains cleanups queued here before the `storage-cleanup` queue existed; new ones go to that queue. */
     assetStorageCleanup: 'asset-storage-cleanup',
     courseRoleReconcile: 'course-role-reconcile',
     memberActivityReconcile: 'member-activity-reconcile',
