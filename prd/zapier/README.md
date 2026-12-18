@@ -180,8 +180,8 @@ Only the Zapier logo is bundled with the dashboard. App logos inside the Workflo
 - Loaded from `https://cdn.zapier.com/packages/partner-sdk/v0/zapier-elements/` (`zapier-elements.esm.js` and `.css`) once per page, and rendered as `<zapier-workflow>` with `client-id`, the dashboard theme, intro copy, app search, Zap manager, the AI Zap guesser and the **Use this workflow** button on, and every template's ID (`template-ids`, `template-limit`; only public ones show). `zap-create-from-scratch-display` is left out: the element ignores it once `template-ids` is set.
 - The SaaS CSP allows `https://cdn.zapier.com` for scripts and styles, `https://zapier.com` for frames, and `https://zapier.com` and `https://api.zapier.com` for requests. Self-hosted builds add none of them, since Zapier is cloud-only.
 - Zapier recommends the `strict-origin-when-cross-origin` referrer policy. The dashboard sends no `Referrer-Policy` header, so browsers apply that default.
-- Zapier serves the element only on domains listed under **Embed → Settings → Embedding Domains** in the Developer Platform, never on `localhost`.
-- Quick account creation: the embed passes the admin's email and name from their profile (`sign-up-email`, `sign-up-first-name`, `sign-up-last-name`), splitting the full name at its first space. Zapier needs all three, so an admin with a one-word name signs up on Zapier's own page instead. Zapier creates the account only after the admin accepts its consent page. The privacy policy lists Zapier as a subprocessor for this.
+- Zapier's sign-in frame inside the element loads only on domains listed under **Embed → Settings → Embedding Domains** in the Developer Platform, never on `localhost`, where it shows "Domain blocked". The templates, app search and AI Zap guesser still render there, so the links Zapier builds for a template can be checked locally.
+- Quick account creation: the embed passes the admin's email and name from their profile (`sign-up-email`, `sign-up-first-name`, `sign-up-last-name`), splitting the full name at its first space. Zapier needs all three, so a one-word name, such as the email local part that signup stores, goes out with `ClassroomIO` as the last name; the admin can rename the account in Zapier's profile settings. Zapier creates the account only after the admin accepts its consent page. The privacy policy lists Zapier as a subprocessor for this.
 
 ## Consent and Workspace Selection
 
@@ -276,7 +276,7 @@ Zapier is available on the Early Adopter and Enterprise plans. Basic sees an upg
 4. **Zapier app**: done. 14 triggers, 11 actions, dropdowns, `zapier push`. The live version sends `prompt=consent`, so every connect and reconnect shows the consent screen.
 5. **Early access**: skipped. The listing was approved first.
 6. **Public listing**: approved 2026-12-03 and in Zapier's 90-day beta. All 87 Zap templates are on Zapier and listed in [`zap-templates.md`](./zap-templates.md). The Workflow Element shows every public one, and the website's automation page links three.
-7. **Workflow Element**: embedded on the Zaps page. Early beta exit needs one Zapier signup from a ClassroomIO embed (the Workflow Element, or a Zap template in a launch post); a signup through the listing alone does not count.
+7. **Workflow Element**: embedded on the Zaps page. Zapier ends the beta early the day after it detects a Zapier signup that originates from a ClassroomIO embed, such as the Workflow Element on the Zaps page or an element embedded in a help article or blog post. Plain links to Zapier are not embeds and do not count: the listing, a Zap template link (including one in a launch post) and **Create a Zap**.
 8. **Later**: deferred triggers and actions, other iPaaS clients.
 
 ### Public beta

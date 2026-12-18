@@ -33,13 +33,26 @@ describe('Zapier Workflow Element', () => {
     });
   });
 
-  it('leaves the last name empty for a one-word name so Zapier asks the admin to sign up', () => {
+  it('uses ClassroomIO as the last name of a one-word name so Zapier still offers quick account creation', () => {
     expect(getZapierSignUp({ fullname: 'Ada', email: 'ada@example.org' })).toEqual({
       email: 'ada@example.org',
       firstName: 'Ada',
+      lastName: 'ClassroomIO'
+    });
+    expect(getZapierSignUp({ fullname: ' ada.lovelace ', email: 'ada.lovelace@example.org' })).toEqual({
+      email: 'ada.lovelace@example.org',
+      firstName: 'ada.lovelace',
+      lastName: 'ClassroomIO'
+    });
+  });
+
+  it('leaves the name empty when the profile has none', () => {
+    expect(getZapierSignUp({ fullname: null, email: null })).toEqual({ email: '', firstName: '', lastName: '' });
+    expect(getZapierSignUp({ fullname: '   ', email: 'ada@example.org' })).toEqual({
+      email: 'ada@example.org',
+      firstName: '',
       lastName: ''
     });
-    expect(getZapierSignUp({ fullname: null, email: null })).toEqual({ email: '', firstName: '', lastName: '' });
   });
 
   it('reads the embed client id', () => {
