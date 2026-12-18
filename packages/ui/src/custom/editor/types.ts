@@ -77,7 +77,7 @@ export interface UnsplashPhoto {
   alt_description: string;
 }
 
-export type ImageUploadModalTab = 'upload' | 'unsplash' | 'link';
+export type ImageUploadModalTab = 'upload' | 'library' | 'unsplash' | 'link';
 
 export interface ImageUploadModalLabels {
   title: string;

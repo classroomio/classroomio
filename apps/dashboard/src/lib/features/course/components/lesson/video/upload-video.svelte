@@ -16,12 +16,11 @@
   import type { UploadFileCardLabels, UploadFileCardStatus } from '@cio/ui/custom/upload-file-card';
   import type { FileRejectedReason } from '@cio/ui/custom/file-drop-zone';
   import { mediaApi } from '$features/media/api';
-  import { JobPoller, jobsApi, type MediaJobEnvelope } from '$features/jobs';
+  import { JobPoller, jobsApi, processingLabel, type MediaJobEnvelope } from '$features/jobs';
   import { onDestroy } from 'svelte';
   import { getResolvedUploadLimits } from '$lib/utils/config/upload-limits-context';
 
   const ADD_VIDEO = 'course.navItem.lessons.materials.tabs.video.add_video';
-  const PROCESSING_BASE = `${ADD_VIDEO}.processing`;
 
   interface Props {
     lessonId?: string;
@@ -60,27 +59,6 @@
 
   const videoUploader = new VideoUploader();
   const mediaUploader = new MediaUploader();
-
-  function processingLabel(stage: string | null, status: string): string | null {
-    if (status === 'failed') return t.get(`${PROCESSING_BASE}.failed`);
-    if (status === 'canceled') return t.get(`${PROCESSING_BASE}.canceled`);
-    if (status === 'completed') return t.get(`${PROCESSING_BASE}.completed`);
-
-    switch (stage) {
-      case 'probing':
-        return t.get(`${PROCESSING_BASE}.probing`);
-      case 'thumbnailing':
-        return t.get(`${PROCESSING_BASE}.thumbnailing`);
-      case 'extracting-audio':
-        return t.get(`${PROCESSING_BASE}.extracting_audio`);
-      case 'transcribing':
-        return t.get(`${PROCESSING_BASE}.transcribing`);
-      case 'compressing':
-        return t.get(`${PROCESSING_BASE}.compressing`);
-      default:
-        return t.get(`${PROCESSING_BASE}.queued`);
-    }
-  }
 
   function startProcessingPoll(assetId: string) {
     activePoller?.stop();

@@ -349,9 +349,21 @@ export async function generateScormUploadPresignedUrl(fileKey: string, contentLe
  * Returns the byte size of an object, or null when it does not exist.
  */
 export async function headS3ObjectSize(bucket: string, key: string): Promise<number | null> {
+  return (await headS3Object(bucket, key))?.size ?? null;
+}
+
+/**
+ * Returns the stored size and content type of an object, or null when it does not exist.
+ */
+export async function headS3Object(
+  bucket: string,
+  key: string
+): Promise<{ size: number; contentType: string | null } | null> {
   try {
     const output = await getS3Client().send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
-    return typeof output.ContentLength === 'number' ? output.ContentLength : null;
+    if (typeof output.ContentLength !== 'number') return null;
+
+    return { size: output.ContentLength, contentType: output.ContentType ?? null };
   } catch (error) {
     const status = (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
     const name = (error as { name?: string }).name;

@@ -463,6 +463,7 @@
       "thumbnail_update_failed": "Falha ao atualizar a miniatura",
       "thumbnail_regen_started": "Regenerando miniaturas…",
       "thumbnail_regen_failed": "Falha ao regenerar miniaturas",
+      "thumbnail_regen_already_running": "As miniaturas deste vídeo já estão sendo geradas",
       "transcript_saved": "Transcrição atualizada",
       "transcript_save_failed": "Não foi possível salvar a transcrição",
       "transcription_already_running": "Um trabalho de transcrição já está em andamento para este vídeo",
@@ -1330,6 +1331,7 @@
           "not_accepting": "Este curso não está aceitando novos alunos no momento.",
           "discount": "Desconto",
           "enroll": "Inscreva-se agora",
+          "get_started": "Comece agora",
           "buy": "Compre agora",
           "bird": "Oferta antecipada. Compre o mais rápido possível"
         },
@@ -2890,7 +2892,9 @@
                 "zoom_out": "Diminuir zoom",
                 "previous": "Imagem anterior",
                 "next": "Próxima imagem"
-              }
+              },
+              "library_empty": "Ainda não há imagens na sua biblioteca.",
+              "library_search": "Pesquisar imagens"
             },
             "html": {
               "dialog_title": "Adicionar HTML",
@@ -2926,6 +2930,8 @@
               "more": "Mais ações",
               "change": "Substituir HTML",
               "download": "Baixar HTML",
+              "immediate_interaction": "Ativar interação imediata",
+              "immediate_interaction_hint": "Os alunos podem clicar, digitar e rolar a página imediatamente, sem selecionar Interagir primeiro. Rolar sobre a página rola a página em vez da lição.",
               "resize_width": "Arraste para redimensionar a largura",
               "resize_height": "Arraste para redimensionar a altura",
               "edit_with_ai": "Editar com IA",
@@ -2960,7 +2966,12 @@
                   "label": "Jogo",
                   "prompt": "Crie um jogo caprichado e jogável que ajude os alunos a praticar o tema desta aula. Inclua instruções claras, controles intuitivos, um ciclo de jogo completo, pontuação e uma forma de recomeçar."
                 }
-              }
+              },
+              "library_tab": "Biblioteca",
+              "library_empty": "Ainda não há páginas HTML na sua biblioteca.",
+              "library_search": "Pesquisar páginas HTML",
+              "rename": "Renomear página HTML",
+              "rename_error": "Não foi possível renomear a página HTML."
             },
             "settings": {
               "title": "Configurações da aula",
@@ -4251,6 +4262,11 @@
         "disabled": "Desativado",
         "enabled": "Habilitado",
         "save": "Salvar alterações",
+        "catalog": {
+          "title": "Exibição de preços",
+          "hide_free_price": "Ocultar o preço em cursos gratuitos",
+          "hide_free_price_description": "Cursos e trilhas de aprendizagem gratuitos não mostram preço no seu catálogo nem nas suas páginas. O botão de inscrição continua visível."
+        },
         "apps": {
           "title": "Aplicativos",
           "live_comment": "Comentários ao vivo"
@@ -4633,7 +4649,8 @@
       "image": "Imagem",
       "audio": "Áudio",
       "other": "Outro",
-      "scorm": "Pacote SCORM"
+      "scorm": "Pacote SCORM",
+      "html": "HTML"
     },
     "filters": {
       "search_placeholder": "Pesquisar ativos",
@@ -4649,7 +4666,8 @@
         "image": "Imagem",
         "audio": "Áudio",
         "other": "Outro",
-        "scorm": "Pacote SCORM"
+        "scorm": "Pacote SCORM",
+        "html": "HTML"
       },
       "refresh": "Atualizar"
     },
@@ -4788,11 +4806,13 @@
       "image_modal": {
         "title": "Adicionar imagem",
         "tabs": {
+          "library": "Biblioteca",
           "unsplash": "Unsplash",
           "link": "Link"
         },
         "subtitles": {
           "upload": "Envie uma imagem JPG, PNG ou WEBP do seu computador",
+          "library": "Escolha uma imagem da sua biblioteca de mídia",
           "unsplash": "Pesquise fotos gratuitas no Unsplash",
           "link": "Cole o link de uma imagem na web"
         },
@@ -4824,19 +4844,25 @@
     "page_subtitle": "Mantenha arquivos, vídeos e links dos seus cursos em uma única biblioteca.",
     "thumbnails": {
       "manage_title": "Gerenciar miniaturas",
-      "manage_description": "Visualize o vídeo, escolha um dos quadros gerados automaticamente ou carregue o seu próprio.",
+      "manage_description": "Veja o vídeo e depois envie sua própria miniatura ou escolha um quadro do vídeo.",
       "preview_unavailable": "Visualização indisponível",
-      "generated": "Miniaturas geradas",
       "slot_start": "Início",
       "slot_middle": "Meio",
       "slot_end": "Fim",
       "none_generated_warning": "Nenhuma miniatura gerada ainda. Tente regenerar ou fazer upload de uma imagem personalizada.",
       "none_generated_upload_only": "As miniaturas só são geradas para vídeos enviados. Envie uma imagem personalizada.",
-      "upload_custom": "Carregar miniatura personalizada",
-      "custom_selected_hint": "O upload personalizado será salvo quando você salvar sua seleção.",
       "custom_preview_alt": "Pré-visualização de miniaturas personalizadas",
       "regenerate": "Regenerar",
-      "save_selection": "Salvar miniatura"
+      "generating_title": "Gerando miniaturas",
+      "job_failed": "Falha ao gerar as miniaturas. Tente gerar novamente.",
+      "save_selection": "Salvar miniatura",
+      "thumbnail_heading": "Miniatura",
+      "upload_file": "Enviar arquivo",
+      "select_from_video": "Selecionar do vídeo",
+      "change": "Alterar",
+      "remove": "Remover",
+      "frame_title": "Selecione um quadro do seu vídeo",
+      "frame_done": "Concluído"
     },
     "delete": {
       "title": "Excluir vídeo",

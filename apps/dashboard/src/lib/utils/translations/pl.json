@@ -463,6 +463,7 @@
       "thumbnail_update_failed": "Nie udało się zaktualizować miniatury",
       "thumbnail_regen_started": "Regeneruję miniatury…",
       "thumbnail_regen_failed": "Nie udało się ponownie wygenerować miniatur",
+      "thumbnail_regen_already_running": "Miniatury tego filmu są już generowane",
       "transcript_saved": "Transkrypcja zaktualizowana",
       "transcript_save_failed": "Nie udało się zapisać transkrypcji",
       "transcription_already_running": "Zadanie transkrypcji tego filmu wideo jest już w toku",
@@ -1330,6 +1331,7 @@
           "not_accepting": "Na ten kurs obecnie nie przyjmują nowych studentów.",
           "discount": "Rabat",
           "enroll": "Zarejestruj się teraz",
+          "get_started": "Zacznij",
           "buy": "Kup teraz",
           "bird": "Oferta Early Bird. Kup jak najszybciej"
         },
@@ -2890,7 +2892,9 @@
                 "zoom_out": "Pomniejsz",
                 "previous": "Poprzedni obraz",
                 "next": "Następny obraz"
-              }
+              },
+              "library_empty": "W Twojej bibliotece nie ma jeszcze obrazów.",
+              "library_search": "Szukaj obrazów"
             },
             "html": {
               "dialog_title": "Dodaj HTML",
@@ -2926,6 +2930,8 @@
               "more": "Więcej działań",
               "change": "Zastąp HTML",
               "download": "Pobierz HTML",
+              "immediate_interaction": "Włącz natychmiastową interakcję",
+              "immediate_interaction_hint": "Uczniowie mogą od razu klikać, pisać i przewijać stronę bez wcześniejszego wybierania opcji Interakcja. Przewijanie nad stroną przewija stronę zamiast lekcji.",
               "resize_width": "Przeciągnij, aby zmienić szerokość",
               "resize_height": "Przeciągnij, aby zmienić wysokość",
               "edit_with_ai": "Edytuj z AI",
@@ -2960,7 +2966,12 @@
                   "label": "Gra",
                   "prompt": "Utwórz dopracowaną, grywalną grę, która pomoże uczniom ćwiczyć temat tej lekcji. Uwzględnij jasne instrukcje, intuicyjne sterowanie, pełną pętlę gry, wynik i możliwość ponownego rozpoczęcia."
                 }
-              }
+              },
+              "library_tab": "Biblioteka",
+              "library_empty": "W Twojej bibliotece nie ma jeszcze stron HTML.",
+              "library_search": "Szukaj stron HTML",
+              "rename": "Zmień nazwę strony HTML",
+              "rename_error": "Nie udało się zmienić nazwy strony HTML."
             },
             "settings": {
               "title": "Ustawienia lekcji",
@@ -4251,6 +4262,11 @@
         "disabled": "Niepełnosprawny",
         "enabled": "Włączone",
         "save": "Zapisz zmiany",
+        "catalog": {
+          "title": "Wyświetlanie cen",
+          "hide_free_price": "Ukryj cenę bezpłatnych kursów",
+          "hide_free_price_description": "Bezpłatne kursy i ścieżki nauki nie pokazują ceny w katalogu ani na swoich stronach. Przycisk zapisu pozostaje widoczny."
+        },
         "apps": {
           "title": "Aplikacje",
           "live_comment": "Komentarze na żywo"
@@ -4633,7 +4649,8 @@
       "image": "Obraz",
       "audio": "Audio",
       "other": "Inne",
-      "scorm": "Pakiet SCORM"
+      "scorm": "Pakiet SCORM",
+      "html": "HTML"
     },
     "filters": {
       "search_placeholder": "Wyszukaj zasoby",
@@ -4649,7 +4666,8 @@
         "image": "Obraz",
         "audio": "Audio",
         "other": "Inne",
-        "scorm": "Pakiet SCORM"
+        "scorm": "Pakiet SCORM",
+        "html": "HTML"
       },
       "refresh": "Odświeżać"
     },
@@ -4788,11 +4806,13 @@
       "image_modal": {
         "title": "Dodaj obraz",
         "tabs": {
+          "library": "Biblioteka",
           "unsplash": "Unsplash",
           "link": "Link"
         },
         "subtitles": {
           "upload": "Prześlij obraz JPG, PNG lub WEBP z komputera",
+          "library": "Wybierz obraz z biblioteki multimediów",
           "unsplash": "Szukaj darmowych zdjęć w Unsplash",
           "link": "Wklej link do obrazu w sieci"
         },
@@ -4824,19 +4844,25 @@
     "page_subtitle": "Przechowuj pliki, wideo i linki do kursów w jednej bibliotece.",
     "thumbnails": {
       "manage_title": "Zarządzaj miniaturami",
-      "manage_description": "Obejrzyj podgląd wideo, wybierz jedną z automatycznie wygenerowanych klatek lub prześlij własną.",
+      "manage_description": "Obejrzyj film, a następnie prześlij własną miniaturę lub wybierz klatkę z filmu.",
       "preview_unavailable": "Podgląd niedostępny",
-      "generated": "Wygenerowane miniatury",
       "slot_start": "Początek",
       "slot_middle": "Środek",
       "slot_end": "Koniec",
       "none_generated_warning": "Nie wygenerowano jeszcze żadnych miniatur. Spróbuj zregenerować lub prześlij niestandardowy obraz.",
       "none_generated_upload_only": "Miniatury są generowane tylko dla przesłanych filmów. Prześlij zamiast tego własny obraz.",
-      "upload_custom": "Prześlij niestandardową miniaturę",
-      "custom_selected_hint": "Przesyłanie niestandardowe zostanie zapisane po zapisaniu wyboru.",
       "custom_preview_alt": "Niestandardowy podgląd miniatur",
       "regenerate": "Zregeneruj się",
-      "save_selection": "Zapisz miniaturę"
+      "generating_title": "Generowanie miniatur",
+      "job_failed": "Generowanie miniatur nie powiodło się. Spróbuj ponownie.",
+      "save_selection": "Zapisz miniaturę",
+      "thumbnail_heading": "Miniatura",
+      "upload_file": "Prześlij plik",
+      "select_from_video": "Wybierz z filmu",
+      "change": "Zmień",
+      "remove": "Usuń",
+      "frame_title": "Wybierz klatkę z filmu",
+      "frame_done": "Gotowe"
     },
     "delete": {
       "title": "Usuń wideo",

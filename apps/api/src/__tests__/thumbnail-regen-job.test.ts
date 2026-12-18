@@ -118,12 +118,25 @@ describe('startThumbnailRegenJob', () => {
     );
   });
 
-  it('answers 409 and enqueues nothing while a job is active', async () => {
+  it('answers 409 and enqueues nothing while a job is active for the same asset', async () => {
     mocks.getAssetById.mockResolvedValue(asset({ storageKey: 'org/source.mp4' }));
     mocks.hasActiveMediaJobForAsset.mockResolvedValue(true);
 
     await expect(startThumbnailRegenJob(input)).rejects.toMatchObject({ statusCode: 409 });
     expect(mocks.createMediaJob).not.toHaveBeenCalled();
     expect(mocks.enqueueGenerateThumbnailOnly).not.toHaveBeenCalled();
+  });
+
+  it('succeeds even while the organization has another active media job (thumbnailing has no org-wide cap)', async () => {
+    mocks.getAssetById.mockResolvedValue(asset({ storageKey: 'org/source.mp4' }));
+    // hasActiveMediaJobForAsset is scoped to this asset only; an active job for a
+    // different asset in the same org must never block this one.
+    mocks.hasActiveMediaJobForAsset.mockResolvedValue(false);
+
+    const job = await startThumbnailRegenJob(input);
+
+    expect(job).toMatchObject({ id: 'job-1' });
+    expect(mocks.createMediaJob).toHaveBeenCalled();
+    expect(mocks.enqueueGenerateThumbnailOnly).toHaveBeenCalled();
   });
 });

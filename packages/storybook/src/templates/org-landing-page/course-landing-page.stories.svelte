@@ -47,6 +47,11 @@
     ]
   };
   const mixedProps = { ...mockProps, curriculum: mixedCurriculum };
+  const freePriceHiddenProps = {
+    ...mockProps,
+    pricing: { ...mockProps.pricing, cost: 0, discount: undefined, showDiscount: false, features: undefined },
+    labels: { ...mockProps.labels, freeLabel: '', pricingEyebrow: 'Get started' }
+  };
 
   const { Story } = defineMeta({
     title: 'Templates/Course Landing Page',
@@ -111,6 +116,50 @@
 
 <Story name="Classic · standalone items in the curriculum">
   <ClassicCourseLanding {...mixedProps} />
+</Story>
+
+<Story name="Minimal · free price hidden">
+  <MinimalCourseLanding {...freePriceHiddenProps} />
+</Story>
+
+<Story name="Bold · free price hidden">
+  <BoldCourseLanding {...freePriceHiddenProps} />
+</Story>
+
+<Story name="Classic · free price hidden">
+  <ClassicCourseLanding {...freePriceHiddenProps} />
+</Story>
+
+<Story name="SaaS · free price hidden">
+  <SaasCourseLanding {...freePriceHiddenProps} />
+</Story>
+
+<Story name="Tech · free price hidden">
+  <TechCourseLanding {...freePriceHiddenProps} />
+</Story>
+
+<Story name="Studio · free price hidden">
+  <StudioCourseLanding {...freePriceHiddenProps} />
+</Story>
+
+<Story name="Corporate · free price hidden">
+  <CorporateCourseLanding {...freePriceHiddenProps} />
+</Story>
+
+<Story name="Terminal · free price hidden">
+  <TerminalCourseLanding {...freePriceHiddenProps} />
+</Story>
+
+<Story name="Editorial · free price hidden">
+  <EditorialCourseLanding {...freePriceHiddenProps} />
+</Story>
+
+<Story name="Vibrant · free price hidden">
+  <VibrantCourseLanding {...freePriceHiddenProps} />
+</Story>
+
+<Story name="Quartz · free price hidden">
+  <QuartzCourseLanding {...freePriceHiddenProps} />
 </Story>
 
 <Story name="Gallery · all themes">

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import type { Editor } from '@tiptap/core';
   import * as Tabs from '$src/base/tabs';
   import { MediaModal } from '../../../media-modal';
@@ -11,6 +12,7 @@
   import ImageIcon from '@lucide/svelte/icons/image';
   import LinkIcon from '@lucide/svelte/icons/link';
   import UploadIcon from '@lucide/svelte/icons/upload';
+  import LibraryIcon from '@lucide/svelte/icons/library';
   import type { Component } from 'svelte';
   import type { ImageUploadModalLabels, ImageUploadModalTab, UnsplashPhoto } from '../../types';
 
@@ -24,13 +26,16 @@
     /** Crop after upload when an aspect ratio is required. Off by default (editor images have no size rule). */
     enableCrop?: boolean;
     labels?: ImageUploadModalLabels;
+    /** Content of an extra tab for picking an image the host already stores, such as a media library. */
+    library?: Snippet<[{ select: (url: string) => void }]>;
   }
 
   const DEFAULT_LABELS: ImageUploadModalLabels = {
-    title: 'Insert image',
-    tabs: { upload: 'Upload', unsplash: 'Unsplash', link: 'Link' },
+    title: 'Add image',
+    tabs: { upload: 'Upload', library: 'Library', unsplash: 'Unsplash', link: 'Link' },
     subtitles: {
       upload: 'Upload a JPG, PNG or WEBP image from your computer',
+      library: 'Pick an image from your media library',
       unsplash: 'Search free photos on Unsplash',
       link: 'Paste a link to an image on the web'
     },
@@ -50,6 +55,7 @@
 
   const TAB_ICONS: Record<ImageUploadModalTab, { icon: Component; class: string }> = {
     upload: { icon: UploadIcon, class: 'custom ui:text-blue-600' },
+    library: { icon: LibraryIcon, class: 'custom ui:text-green-600' },
     unsplash: { icon: ImageIcon, class: 'custom ui:text-foreground' },
     link: { icon: LinkIcon, class: 'custom ui:text-violet-600' }
   };
@@ -62,11 +68,13 @@
     onImageSelect,
     cropAspect,
     enableCrop = !!cropAspect,
-    labels = DEFAULT_LABELS
+    labels = DEFAULT_LABELS,
+    library
   }: Props = $props();
 
   const tabs = $derived<ImageUploadModalTab[]>([
     ...(onImageUpload ? (['upload'] as const) : []),
+    ...(library ? (['library'] as const) : []),
     ...(onSearchUnsplash ? (['unsplash'] as const) : []),
     'link'
   ]);
@@ -200,6 +208,12 @@
               {/if}
             </ImageCropper.Root>
           </div>
+        </Tabs.Content>
+      {/if}
+
+      {#if library}
+        <Tabs.Content value="library" class="ui:flex ui:min-h-0 ui:flex-col">
+          {@render library({ select: handleImageSelect })}
         </Tabs.Content>
       {/if}
 

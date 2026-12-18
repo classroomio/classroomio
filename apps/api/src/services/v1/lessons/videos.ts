@@ -1,11 +1,16 @@
 import type { TPublicApiLessonVideo } from '@cio/utils/validation/public-api';
 
 import { getAssetById, markAssetUploadComplete, setAssetHlsStatus } from '@cio/db/queries/assets';
+import { listLatestMediaJobsByAsset } from '@cio/db/queries';
 import { enqueueHlsEncode, isRedisConfigured } from '@cio/jobs';
 import { deleteVideoObject, headVideoObject } from '@cio/core/utils/s3';
 import { startMediaJob } from '@cio/core/services/jobs/media-jobs';
 import { MAX_FILE_SIZE } from '@api/constants/upload';
 import { AppError, ErrorCodes } from '@api/utils/errors';
+
+function isOrgMediaJobLimitError(error: unknown): error is AppError {
+  return error instanceof AppError && error.code === ErrorCodes.ORG_MEDIA_JOB_LIMIT_REACHED;
+}
 
 /** Shape persisted on `lesson.videos`, which the internal readers already expect. */
 export interface ResolvedLessonVideo {
@@ -54,9 +59,13 @@ async function completeUploadedVideo(orgId: string, actorId: string, assetId: st
     throw new AppError('Asset is not an uploaded video', ErrorCodes.VALIDATION_ERROR, 400);
   }
 
-  // Already completed by an earlier attach; reuse it rather than re-queueing.
+  // Already completed by an earlier attach; reuse it rather than re-queueing
+  // — unless that attach's post-upload work was rejected by the
+  // per-organization concurrency cap before any media_job row got created, in
+  // which case retry it now instead of leaving the asset silently
+  // unprocessed forever.
   if (asset.storageKey) {
-    return { type: 'upload', link: '', key: asset.storageKey, assetId };
+    return reuseOrQueueWork(orgId, actorId, assetId, asset.storageKey);
   }
 
   const storageKey = await findUploadedObjectKey(assetId);
@@ -71,16 +80,39 @@ async function completeUploadedVideo(orgId: string, actorId: string, assetId: st
   const completed = await markAssetUploadComplete(assetId, orgId, storageKey);
   if (!completed) {
     // Another attach won the conditional update. Reuse its key rather than
-    // failing, matching the already-completed branch above.
+    // failing, matching the already-completed branch above — including the
+    // same retry-if-never-queued check, since the winner's own attach may be
+    // the one that got capped.
     const winner = await getAssetById(assetId, orgId);
     if (!winner?.storageKey) {
       throw new AppError('Asset upload could not be completed', ErrorCodes.CONFLICT, 409);
     }
 
-    return { type: 'upload', link: '', key: winner.storageKey, assetId };
+    return reuseOrQueueWork(orgId, actorId, assetId, winner.storageKey);
   }
 
   await queuePostUploadWork(orgId, actorId, assetId, storageKey);
+
+  return { type: 'upload', link: '', key: storageKey, assetId };
+}
+
+/**
+ * Shared by both "someone already completed this upload" branches: reuse the
+ * existing post-upload work if a full-pipeline media_job was ever created for
+ * it, otherwise queue it now. A thumbnail-only or transcription-only job does
+ * not count: it never queued the rest of the pipeline.
+ */
+async function reuseOrQueueWork(
+  orgId: string,
+  actorId: string,
+  assetId: string,
+  storageKey: string
+): Promise<ResolvedLessonVideo> {
+  const existingJobs = await listLatestMediaJobsByAsset(assetId, orgId);
+  const hasPipelineJob = existingJobs.some((job) => job.kind === 'pipeline');
+  if (!hasPipelineJob) {
+    await queuePostUploadWork(orgId, actorId, assetId, storageKey);
+  }
 
   return { type: 'upload', link: '', key: storageKey, assetId };
 }
@@ -146,6 +178,13 @@ async function queuePostUploadWork(orgId: string, actorId: string, assetId: stri
       withTranscription: Boolean(process.env.OPENAI_API_KEY)
     });
   } catch (error) {
+    // The per-organization concurrency cap is a deliberate rejection, not an
+    // infra hiccup: let it fail the attach so the uploader gets a clear 429
+    // instead of a silently unprocessed video.
+    if (isOrgMediaJobLimitError(error)) {
+      throw error;
+    }
+
     console.error('Failed to queue media post-processing', { assetId, error });
   }
 

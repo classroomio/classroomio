@@ -9,6 +9,7 @@ import type { AccountOrg, PublicOrg } from '$features/app/types';
 import { normalizeLandingPageSettings, withLearningPathsNavItem } from '$features/org/utils/landing-page';
 import type { CourseLandingPageProps, LandingHeroVideo, OrgLandingPageTheme } from '@cio/ui/custom/org-landing-page';
 import { calcCourseCost, isCourseFree } from '$lib/utils/functions/course';
+import { isFreePriceHidden, resolveFreeLabel } from '$features/org/utils/free-price';
 import { toFiniteNumber } from '@cio/utils/functions';
 import { t } from '$lib/utils/functions/translations';
 import { processErrors } from '$lib/utils/functions/validator';
@@ -399,9 +400,15 @@ export function buildCourseLandingPageProps(
   const pricingCtaLabel = isFree
     ? t.get('course.navItem.landing_page.pricing_section.enroll')
     : t.get('course.navItem.landing_page.pricing_section.buy');
+  const pricingEyebrowKey =
+    isFree && isFreePriceHidden(org)
+      ? 'course.navItem.landing_page.pricing_section.get_started'
+      : 'course.navItem.landing_page.pricing_section.enroll';
+  const pricingEyebrow = t.get(pricingEyebrowKey);
   const paidEnrollClick = !isFree && !options.enrollDisabled ? options.onPaidEnrollClick : undefined;
   const curriculumSections = sections.map(toCurriculumSection);
   const reviewItems = includeReviews ? reviewsVisible.map(toLandingPageReview) : [];
+  const freeLabel = resolveFreeLabel(org, t.get('course.navItem.landing_page.pricing_section.free'));
 
   return {
     theme: landing.theme as OrgLandingPageTheme,
@@ -495,8 +502,8 @@ export function buildCourseLandingPageProps(
       instructorHeading: t.get('course.navItem.landing_page.instructor'),
       reviewsEyebrow: t.get('course.navItem.landing_page.reviews'),
       reviewsHeading: t.get('course.navItem.landing_page.reviews'),
-      pricingEyebrow: t.get('course.navItem.landing_page.pricing_section.enroll'),
-      freeLabel: t.get('course.navItem.landing_page.pricing_section.free'),
+      pricingEyebrow,
+      freeLabel,
       navAboutLabel: t.get('course.navItem.landing_page.editor.title.description'),
       navCurriculumLabel: t.get('course.navItem.landing_page.editor.title.curriculum'),
       navSkillsLabel: t.get('course.navItem.landing_page.editor.title.skills'),

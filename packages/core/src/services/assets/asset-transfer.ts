@@ -85,7 +85,10 @@ async function copyPrefix(bucket: string, sourcePrefix: string, targetPrefix: st
 function rawFileBucket(asset: TAsset) {
   const config = getStorageConfig();
 
-  return asset.kind === 'document' ? config.bucketDocuments : config.bucketVideos;
+  if (asset.kind === 'document' || asset.kind === 'html') return config.bucketDocuments;
+  if (asset.kind === 'image') return config.bucketMedia;
+
+  return config.bucketVideos;
 }
 
 /**

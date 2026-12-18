@@ -1668,11 +1668,13 @@
       "image_modal": {
         "title": "Görsel ekle",
         "tabs": {
+          "library": "Kitaplık",
           "unsplash": "Unsplash",
           "link": "Bağlantı"
         },
         "subtitles": {
           "upload": "Bilgisayarınızdan JPG, PNG veya WEBP görsel yükleyin",
+          "library": "Medya kitaplığınızdan bir görsel seçin",
           "unsplash": "Unsplash'te ücretsiz fotoğraf arayın",
           "link": "Web'deki bir görselin bağlantısını yapıştırın"
         },
@@ -1707,7 +1709,8 @@
         "image": "Görüntü",
         "audio": "Audio",
         "other": "Diğer",
-        "scorm": "SCORM paketi"
+        "scorm": "SCORM paketi",
+        "html": "HTML"
       },
       "status_options": {
         "all": "Tüm durumlar",
@@ -1721,7 +1724,8 @@
       "image": "Image",
       "audio": "Audio",
       "other": "Other",
-      "scorm": "SCORM paketi"
+      "scorm": "SCORM paketi",
+      "html": "HTML"
     },
     "provider": {
       "upload": "Upload",
@@ -1790,19 +1794,25 @@
     },
     "thumbnails": {
       "manage_title": "Küçük resimleri yönet",
-      "manage_description": "Videoyu önizleyin, şunlardan birini seçin: otomatik olarak oluşturulan çerçeveleri kullanın veya kendinizinkini yükleyin.",
+      "manage_description": "Videoyu önizleyin, ardından kendi küçük resminizi yükleyin veya videodan bir kare seçin.",
       "preview_unavailable": "Önizleme kullanılamıyor",
-      "generated": "Oluşturulan küçük resimler",
       "slot_start": "Start",
       "slot_middle": "Middle",
       "slot_end": "End",
       "none_generated_warning": "Henüz küçük resim oluşturulmadı. Özel bir resmi yeniden oluşturmayı veya yüklemeyi deneyin.",
       "none_generated_upload_only": "Küçük resimler yalnızca yüklenen videolar için oluşturulur. Bunun yerine özel bir görsel yükleyin.",
-      "upload_custom": "Özel küçük resim yükle",
-      "custom_selected_hint": "Seçiminizi kaydettiğinizde özel yükleme kaydedilecektir.",
       "custom_preview_alt": "Özel küçük resim önizlemesi",
       "regenerate": "Yeniden Oluştur",
-      "save_selection": "Küçük resmi kaydet"
+      "generating_title": "Küçük resimler oluşturuluyor",
+      "job_failed": "Küçük resim oluşturma başarısız oldu. Yeniden oluşturmayı deneyin.",
+      "save_selection": "Küçük resmi kaydet",
+      "thumbnail_heading": "Küçük resim",
+      "upload_file": "Dosya yükle",
+      "select_from_video": "Videodan seç",
+      "change": "Değiştir",
+      "remove": "Kaldır",
+      "frame_title": "Videonuzdan bir kare seçin",
+      "frame_done": "Bitti"
     },
     "usage": {
       "title": "Kullanıldığı Yer",
@@ -2454,6 +2464,11 @@
           "title": "Kurs",
           "newsfeed": "Haber akışı",
           "grading": "Grading"
+        },
+        "catalog": {
+          "title": "Fiyat gösterimi",
+          "hide_free_price": "Ücretsiz kurslarda fiyatı gizle",
+          "hide_free_price_description": "Ücretsiz kurslar ve öğrenme yolları, kataloğunuzda ve kendi sayfalarında fiyat göstermez. Kayıt düğmesi görünür kalır."
         },
         "apps": {
           "title": "Uygulamalar",
@@ -3444,7 +3459,9 @@
                 "zoom_out": "Uzaklaştır",
                 "previous": "Önceki resim",
                 "next": "Sonraki resim"
-              }
+              },
+              "library_empty": "Kitaplığınızda henüz görsel yok.",
+              "library_search": "Görsel ara"
             },
             "html": {
               "dialog_title": "HTML ekle",
@@ -3480,6 +3497,8 @@
               "more": "Diğer işlemler",
               "change": "HTML'i değiştir",
               "download": "HTML'i indir",
+              "immediate_interaction": "Anında etkileşimi etkinleştir",
+              "immediate_interaction_hint": "Öğrenciler önce Etkileşim kur seçeneğini seçmeden sayfada hemen tıklayabilir, yazabilir ve kaydırabilir. Sayfanın üzerinde kaydırmak dersi değil sayfayı kaydırır.",
               "resize_width": "Genişliği değiştirmek için sürükle",
               "resize_height": "Yüksekliği değiştirmek için sürükle",
               "edit_with_ai": "Yapay zekâ ile düzenle",
@@ -3514,7 +3533,12 @@
                   "label": "Oyun",
                   "prompt": "Öğrencilerin bu dersin konusunu pekiştirmesine yardımcı olan özenli, oynanabilir bir oyun oluştur. Açık talimatlar, sezgisel kontroller, eksiksiz bir oyun döngüsü, skor ve yeniden başlatma yolu ekle."
                 }
-              }
+              },
+              "library_tab": "Kitaplık",
+              "library_empty": "Kitaplığınızda henüz HTML sayfası yok.",
+              "library_search": "HTML sayfası ara",
+              "rename": "HTML sayfasını yeniden adlandır",
+              "rename_error": "HTML sayfası yeniden adlandırılamadı."
             },
             "settings": {
               "title": "Ders ayarları",
@@ -5394,6 +5418,7 @@
           "not_accepting": "Bu kurs şu anda yeni öğrenci kabul etmiyor.",
           "discount": "İndirim",
           "enroll": "Hemen kaydolun",
+          "get_started": "Başlayın",
           "buy": "Hemen Satın Al",
           "bird": "Early bird offer. Buy ASAP"
         },
@@ -6477,6 +6502,7 @@
       "thumbnail_update_failed": "Küçük resim güncellenemedi",
       "thumbnail_regen_started": "Küçük resimler yeniden oluşturuluyor…",
       "thumbnail_regen_failed": "Küçük resimler yeniden oluşturulamadı",
+      "thumbnail_regen_already_running": "Bu video için küçük resimler zaten oluşturuluyor",
       "transcription_started": "Transkripsiyon başlatıldı",
       "transcription_start_failed": "Başlatılamadı transkripsiyon",
       "transcription_already_running": "Bu video için bir transkripsiyon işi zaten devam ediyor",

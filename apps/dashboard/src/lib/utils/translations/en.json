@@ -1746,11 +1746,13 @@
       "image_modal": {
         "title": "Add image",
         "tabs": {
+          "library": "Library",
           "unsplash": "Unsplash",
           "link": "Link"
         },
         "subtitles": {
           "upload": "Upload a JPG, PNG or WEBP image from your computer",
+          "library": "Pick an image from your media library",
           "unsplash": "Search free photos on Unsplash",
           "link": "Paste a link to an image on the web"
         },
@@ -1782,6 +1784,7 @@
         "all": "All types",
         "video": "Video",
         "document": "Document",
+        "html": "HTML",
         "image": "Image",
         "audio": "Audio",
         "other": "Other",
@@ -1796,6 +1799,7 @@
     "kind": {
       "video": "Video",
       "document": "Document",
+      "html": "HTML",
       "image": "Image",
       "audio": "Audio",
       "other": "Other",
@@ -1868,18 +1872,24 @@
     },
     "thumbnails": {
       "manage_title": "Manage thumbnails",
-      "manage_description": "Preview the video, pick one of the auto-generated frames, or upload your own.",
+      "manage_description": "Preview the video, then upload your own thumbnail or pick a frame from the video.",
       "preview_unavailable": "Preview unavailable",
-      "generated": "Generated thumbnails",
+      "thumbnail_heading": "Thumbnail",
+      "upload_file": "Upload file",
+      "select_from_video": "Select from video",
+      "change": "Change",
+      "remove": "Remove",
+      "frame_title": "Select a frame from your video",
+      "frame_done": "Done",
       "slot_start": "Start",
       "slot_middle": "Middle",
       "slot_end": "End",
       "none_generated_warning": "No thumbnails generated yet. Try regenerating or upload a custom image.",
       "none_generated_upload_only": "Thumbnails are only generated for uploaded videos. Upload a custom image instead.",
-      "upload_custom": "Upload custom thumbnail",
-      "custom_selected_hint": "Custom upload will be saved when you save your selection.",
       "custom_preview_alt": "Custom thumbnail preview",
       "regenerate": "Regenerate",
+      "generating_title": "Generating thumbnails",
+      "job_failed": "Thumbnail generation failed. Try regenerating.",
       "save_selection": "Save thumbnail"
     },
     "usage": {
@@ -2601,6 +2611,11 @@
           "title": "Course",
           "newsfeed": "Newsfeed",
           "grading": "Grading"
+        },
+        "catalog": {
+          "title": "Pricing display",
+          "hide_free_price": "Hide the price on free courses",
+          "hide_free_price_description": "Free courses and learning paths show no price on your catalog and on their pages. The enrol button stays."
         },
         "apps": {
           "title": "Apps",
@@ -3615,6 +3630,8 @@
             "image": {
               "upload": "Upload image",
               "upload_error": "Failed to upload image. Please try again.",
+              "library_empty": "No images in your library yet.",
+              "library_search": "Search images",
               "change": "Change image",
               "settings": "Image settings",
               "alt": "Alt text",
@@ -3635,6 +3652,11 @@
             "html": {
               "dialog_title": "Add HTML",
               "add_tab": "Add",
+              "library_tab": "Library",
+              "library_empty": "No HTML pages in your library yet.",
+              "library_search": "Search HTML pages",
+              "rename": "Rename HTML page",
+              "rename_error": "Could not rename the HTML page.",
               "code_tab": "Paste code",
               "upload": "Upload HTML file",
               "upload_hint": "Or drag and drop here",
@@ -3666,6 +3688,8 @@
               "more": "More actions",
               "change": "Replace HTML",
               "download": "Download HTML",
+              "immediate_interaction": "Enable immediate interaction",
+              "immediate_interaction_hint": "Students can click, type and scroll inside the page right away, without selecting Interact first. Scrolling over the page scrolls the page instead of the lesson.",
               "resize_width": "Drag to resize the width",
               "resize_height": "Drag to resize the height",
               "edit_with_ai": "Edit with AI",
@@ -5539,6 +5563,7 @@
           "not_accepting": "This course is currently not accepting new students.",
           "discount": "Discount",
           "enroll": "Enroll Now",
+          "get_started": "Get started",
           "buy": "Buy Now",
           "bird": "Early bird offer. Buy ASAP"
         },
@@ -6698,6 +6723,7 @@
       "thumbnail_update_failed": "Failed to update thumbnail",
       "thumbnail_regen_started": "Regenerating thumbnails…",
       "thumbnail_regen_failed": "Failed to regenerate thumbnails",
+      "thumbnail_regen_already_running": "Thumbnails are already being generated for this video",
       "transcription_started": "Transcription started",
       "transcription_start_failed": "Could not start transcription",
       "transcription_already_running": "A transcription job is already in progress for this video",

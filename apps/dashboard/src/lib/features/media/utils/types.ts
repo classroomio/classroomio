@@ -1,3 +1,4 @@
+import type { MediaJobEnvelope } from '$features/jobs/utils/types';
 import { classroomio, type InferResponseType } from '$lib/utils/services/api';
 
 export type ListAssetsRequest = (typeof classroomio.organization)['assets']['$get'];
@@ -82,7 +83,7 @@ export type RegenerateAssetThumbnailRequest =
 export type RegenerateAssetThumbnailResponse = InferResponseType<RegenerateAssetThumbnailRequest>;
 export type RegenerateAssetThumbnailSuccess = Extract<RegenerateAssetThumbnailResponse, { success: true }>;
 
-export type AssetKindFilter = 'all' | 'video' | 'document' | 'image' | 'audio' | 'scorm' | 'other';
+export type AssetKindFilter = 'all' | 'video' | 'document' | 'html' | 'image' | 'audio' | 'scorm' | 'other';
 export type AssetStatusFilter = 'all' | 'active' | 'archived';
 
 export type MediaUploadKind = 'video' | 'document' | 'image' | 'scorm';
@@ -133,3 +134,6 @@ export type MediaFileTransferOptions = {
   /** Called once the bytes are sent, when the server still has to prepare the file. */
   onProcessing: () => void;
 };
+
+export type ThumbnailJob = MediaJobEnvelope['job'];
+export type RegenerateThumbnailsResult = { jobId: string } | { conflict: true } | null;

@@ -1,6 +1,7 @@
 import type { Component } from 'svelte';
 import FileIcon from '@lucide/svelte/icons/file';
 import FileTextIcon from '@lucide/svelte/icons/file-text';
+import CodeXmlIcon from '@lucide/svelte/icons/code-xml';
 import FileVideoIcon from '@lucide/svelte/icons/file-video';
 import HardDriveIcon from '@lucide/svelte/icons/hard-drive';
 import ImageIcon from '@lucide/svelte/icons/image';
@@ -21,13 +22,23 @@ import type {
   MediaUploadKind
 } from './types';
 
-export const ASSET_KIND_OPTIONS: AssetKindFilter[] = ['all', 'video', 'document', 'image', 'audio', 'scorm', 'other'];
+export const ASSET_KIND_OPTIONS: AssetKindFilter[] = [
+  'all',
+  'video',
+  'document',
+  'html',
+  'image',
+  'audio',
+  'scorm',
+  'other'
+];
 
 export const ASSET_STATUS_OPTIONS: AssetStatusFilter[] = ['all', 'active', 'archived'];
 
 export const KIND_ICON_MAP: Record<string, Component> = {
   video: FileVideoIcon,
   document: FileTextIcon,
+  html: CodeXmlIcon,
   image: ImageIcon,
   audio: Music2Icon,
   scorm: PackageIcon,

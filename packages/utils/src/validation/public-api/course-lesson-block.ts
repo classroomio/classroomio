@@ -78,34 +78,51 @@ const ZPublicApiDocumentBlockSource = z.object({
   assetId: z.string().uuid().describe('A document reserved with POST /assets/documents, after its file was uploaded.')
 });
 
-const ZPublicApiHtmlPage = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1)
-    .max(HTML_BLOCK_NAME_MAX_LENGTH)
-    .describe('File name shown above the page, such as quiz.html.'),
-  html: z
-    .string()
-    .min(1)
-    .describe(
-      'A complete self-contained HTML document of up to 2 MB. Inline scripts and styles only; it runs sandboxed with no network.'
-    ),
-  width: z
-    .number()
-    .int()
-    .min(HTML_BLOCK_MIN_WIDTH)
-    .max(HTML_BLOCK_MAX_WIDTH)
-    .optional()
-    .describe('Width as a percent of the lesson column; full width when unset.'),
-  height: z
-    .number()
-    .int()
-    .min(HTML_BLOCK_MIN_HEIGHT)
-    .max(HTML_BLOCK_MAX_HEIGHT)
-    .optional()
-    .describe('Height in pixels; a default height when unset.')
-});
+const ZPublicApiHtmlPage = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1)
+      .max(HTML_BLOCK_NAME_MAX_LENGTH)
+      .optional()
+      .describe('File name shown above the page, such as quiz.html. With assetId it renames the library page.'),
+    html: z
+      .string()
+      .min(1)
+      .optional()
+      .describe(
+        'A complete self-contained HTML document of up to 2 MB. It runs sandboxed: scripts only inline or from ClassroomIO, styles only inline or from Google Fonts.'
+      ),
+    assetId: z
+      .string()
+      .uuid()
+      .optional()
+      .describe('An HTML page already in the media library, to reuse instead of sending html.'),
+    width: z
+      .number()
+      .int()
+      .min(HTML_BLOCK_MIN_WIDTH)
+      .max(HTML_BLOCK_MAX_WIDTH)
+      .optional()
+      .describe('Width as a percent of the lesson column; full width when unset.'),
+    height: z
+      .number()
+      .int()
+      .min(HTML_BLOCK_MIN_HEIGHT)
+      .max(HTML_BLOCK_MAX_HEIGHT)
+      .optional()
+      .describe('Height in pixels; a default height when unset.'),
+    immediateInteraction: z
+      .boolean()
+      .optional()
+      .describe(
+        'When true, students can use the page right away without selecting Interact first. Defaults to off; an update without it keeps the current value.'
+      )
+  })
+  .refine((page) => (page.assetId ? page.html === undefined : page.html !== undefined && page.name !== undefined), {
+    message: 'Send html with a name, or the assetId of a library page, not both'
+  });
 export type TPublicApiHtmlPage = z.infer<typeof ZPublicApiHtmlPage>;
 
 const authoredBlockSource = {
@@ -179,7 +196,9 @@ export const ZPublicApiUpdateLessonBlock = z
     slides: ZSlidesBlockData.optional().describe('New slide embed, for a slides block.'),
     image: ZPublicApiImageBlockData.optional().describe('New image, for an image block.'),
     document: ZPublicApiDocumentBlockSource.optional().describe('New document, for a document block.'),
-    html: ZPublicApiHtmlPage.optional().describe('New page, for an HTML block; replaces the page and its size.'),
+    html: ZPublicApiHtmlPage.optional().describe(
+      'New page, for an HTML block; replaces the page and keeps its width, height and immediateInteraction unless set.'
+    ),
     chart: authoredBlockSource.chart.optional().describe('New content, for a chart block.'),
     flashcards: authoredBlockSource.flashcards.optional().describe('New cards, for a flashcards block.'),
     tabs: authoredBlockSource.tabs.optional().describe('New tabs, for a tabs block.'),

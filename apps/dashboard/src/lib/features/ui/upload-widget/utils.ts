@@ -32,11 +32,13 @@ export function buildImageUploadModalLabels(translate: Translate): ImageUploadMo
     title: translate(`${key}.title`),
     tabs: {
       upload: translate('media_manager.upload.add_media.tabs.upload'),
+      library: translate(`${key}.tabs.library`),
       unsplash: translate(`${key}.tabs.unsplash`),
       link: translate(`${key}.tabs.link`)
     },
     subtitles: {
       upload: translate(`${key}.subtitles.upload`),
+      library: translate(`${key}.subtitles.library`),
       unsplash: translate(`${key}.subtitles.unsplash`),
       link: translate(`${key}.subtitles.link`)
     },

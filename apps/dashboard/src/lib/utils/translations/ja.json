@@ -1746,11 +1746,13 @@
       "image_modal": {
         "title": "画像を追加",
         "tabs": {
+          "library": "ライブラリ",
           "unsplash": "Unsplash",
           "link": "リンク"
         },
         "subtitles": {
           "upload": "パソコンから JPG、PNG、WEBP の画像をアップロード",
+          "library": "メディアライブラリから画像を選択",
           "unsplash": "Unsplash で無料の写真を検索",
           "link": "ウェブ上の画像のリンクを貼り付け"
         },
@@ -1785,7 +1787,8 @@
         "image": "画像",
         "audio": "オーディオ",
         "other": "その他",
-        "scorm": "SCORMパッケージ"
+        "scorm": "SCORMパッケージ",
+        "html": "HTML"
       },
       "status_options": {
         "all": "すべてのステータス",
@@ -1799,7 +1802,8 @@
       "image": "画像",
       "audio": "オーディオ",
       "other": "その他",
-      "scorm": "SCORMパッケージ"
+      "scorm": "SCORMパッケージ",
+      "html": "HTML"
     },
     "provider": {
       "upload": "アップロード",
@@ -1868,19 +1872,25 @@
     },
     "thumbnails": {
       "manage_title": "サムネイルの管理",
-      "manage_description": "ビデオをプレビューし、自動生成されたフレームの 1 つを選択するか、独自のフレームをアップロードします。",
+      "manage_description": "動画をプレビューし、独自のサムネイルをアップロードするか、動画のフレームを選択してください。",
       "preview_unavailable": "プレビューは利用できません",
-      "generated": "生成されたサムネイル",
       "slot_start": "スタート",
       "slot_middle": "ミドル",
       "slot_end": "終了",
       "none_generated_warning": "サムネイルはまだ生成されていません。カスタム イメージを再生成するかアップロードしてみてください。",
       "none_generated_upload_only": "サムネイルはアップロードした動画に対してのみ生成されます。代わりにカスタム画像をアップロードしてください。",
-      "upload_custom": "カスタムサムネイルをアップロードする",
-      "custom_selected_hint": "選択を保存すると、カスタム アップロードも保存されます。",
       "custom_preview_alt": "カスタムサムネイルプレビュー",
       "regenerate": "再生成",
-      "save_selection": "サムネイルの保存"
+      "generating_title": "サムネイルを生成中",
+      "job_failed": "サムネイルの生成に失敗しました。もう一度生成してください。",
+      "save_selection": "サムネイルの保存",
+      "thumbnail_heading": "サムネイル",
+      "upload_file": "ファイルをアップロード",
+      "select_from_video": "動画から選択",
+      "change": "変更",
+      "remove": "削除",
+      "frame_title": "動画からフレームを選択",
+      "frame_done": "完了"
     },
     "usage": {
       "title": "使用場所",
@@ -2601,6 +2611,11 @@
           "title": "コース",
           "newsfeed": "ニュースフィード",
           "grading": "採点"
+        },
+        "catalog": {
+          "title": "価格の表示",
+          "hide_free_price": "無料コースの価格を非表示にする",
+          "hide_free_price_description": "無料のコースとラーニングパスは、カタログと各ページに価格を表示しません。登録ボタンは表示されたままです。"
         },
         "apps": {
           "title": "アプリ",
@@ -3631,7 +3646,9 @@
                 "zoom_out": "ズームアウト",
                 "previous": "前の画像",
                 "next": "次の画像"
-              }
+              },
+              "library_empty": "ライブラリにまだ画像がありません。",
+              "library_search": "画像を検索"
             },
             "html": {
               "dialog_title": "HTMLの追加",
@@ -3667,6 +3684,8 @@
               "more": "さらなるアクション",
               "change": "HTMLを置き換える",
               "download": "HTMLをダウンロード",
+              "immediate_interaction": "すぐに操作できるようにする",
+              "immediate_interaction_hint": "受講者は先にインタラクションを選択しなくても、すぐにページ内でクリック、入力、スクロールができます。ページの上でスクロールすると、レッスンではなくページがスクロールします。",
               "resize_width": "ドラッグして幅を変更します",
               "resize_height": "ドラッグして高さを変更します",
               "edit_with_ai": "AIで編集する",
@@ -3701,7 +3720,12 @@
                   "label": "ゲーム",
                   "prompt": "学習者がこのレッスンのトピックを練習するのに役立つ、洗練されたプレイ可能なゲームを作成します。明確な指示、直感的なコントロール、完全なゲーム ループ、スコア、再開方法が含まれます。"
                 }
-              }
+              },
+              "library_tab": "ライブラリ",
+              "library_empty": "ライブラリにまだ HTML ページがありません。",
+              "library_search": "HTML ページを検索",
+              "rename": "HTML ページの名前を変更",
+              "rename_error": "HTML ページの名前を変更できませんでした。"
             },
             "document": {
               "view_file": "ファイルを表示する",
@@ -5542,6 +5566,7 @@
           "not_accepting": "このコースは現在新規受講生を受け付けておりません。",
           "discount": "割引",
           "enroll": "今すぐ登録",
+          "get_started": "はじめる",
           "buy": "今すぐ購入",
           "bird": "早期割引特典。できるだけ早く購入してください"
         },
@@ -6704,6 +6729,7 @@
       "thumbnail_update_failed": "サムネイルの更新に失敗しました",
       "thumbnail_regen_started": "サムネイルを再生成中…",
       "thumbnail_regen_failed": "サムネイルの再生成に失敗しました",
+      "thumbnail_regen_already_running": "この動画のサムネイルはすでに生成中です",
       "transcription_started": "文字起こしを開始しました",
       "transcription_start_failed": "文字起こしを開始できませんでした",
       "transcription_already_running": "このビデオの文字起こしジョブはすでに進行中です",

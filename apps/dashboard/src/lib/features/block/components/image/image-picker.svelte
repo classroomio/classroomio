@@ -5,6 +5,7 @@
   import { t } from '$lib/utils/functions/translations';
   import { snackbar } from '$features/ui/snackbar/store';
   import type { BlockPickerProps } from '../../utils/types';
+  import ImageLibraryList from './image-library-list.svelte';
 
   let { open, onPick, onClose }: BlockPickerProps<'image'> = $props();
 
@@ -29,8 +30,13 @@
   }
 </script>
 
+{#snippet library({ select }: { select: (url: string) => void })}
+  <ImageLibraryList onSelect={select} />
+{/snippet}
+
 <ImageUploadModal
   bind:open={() => open, handleOpenChange}
+  {library}
   onImageUpload={handleUpload}
   onSearchUnsplash={queryUnsplash}
   onImageSelect={handleSelect}
