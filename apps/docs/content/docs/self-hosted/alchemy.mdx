@@ -114,6 +114,9 @@ Pass any of these in front of `npm run deploy`. Alchemy reads them on every depl
 | `ACME_EMAIL` | No | Email for certificate notices; must be a real address |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_SENDER` | No | [Email](/self-hosted/configuration/email) for signup, password resets and invites |
 | `OPENAI_API_KEY` | No | [AI features](/self-hosted/configuration/ai) |
+| `ASSEMBLYAI_API_KEY` | No | Uploaded-video transcription, see [Integrations](/self-hosted/configuration/integrations) |
+| `ASSEMBLYAI_SPEECH_MODELS` | No | Speech models in fallback order for the jobs worker, see [Integrations](/self-hosted/configuration/integrations) |
+| `ASSEMBLYAI_BASE_URL` | No | AssemblyAI API origin for the jobs worker, e.g. `https://api.eu.assemblyai.com` for EU |
 | `LICENSE_KEY` | No | [Enterprise](/self-hosted/enterprise) features |
 | `CIO_TELEMETRY_DISABLED` | No | `true` turns off the [anonymous usage ping](/self-hosted/101) |
 

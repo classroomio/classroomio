@@ -1,15 +1,20 @@
-import { stat } from 'node:fs/promises';
+import { openAsBlob } from 'node:fs';
 
 import { getJobStep, getMediaJobById, updateMediaJob, upsertJobStep, upsertMediaTranscript } from '@cio/db/queries';
 import { ZTranscribeAudioPayload, type TTranscribeAudioPayload } from '@cio/jobs/payloads/media';
+import { isTranscriptionConfigured, normalizeWhisperLanguage } from '@cio/utils/functions';
 
 import { env } from '../../config/env';
 import {
-  AudioFileTooLargeError,
-  WHISPER_MAX_FILE_BYTES,
-  transcribeAudioFile,
+  AssemblyAiError,
+  assemblyAiCostCents,
+  assemblyAiWordsToSegments,
+  parseAssemblyAiSpeechModels,
+  submitAssemblyAiTranscript,
+  waitForAssemblyAiTranscript,
+  uploadAssemblyAiAudio,
   type TranscriptionSegment
-} from '../../services/transcription/openai';
+} from '../../services/transcription/assemblyai';
 import { segmentsToWebVtt } from '../../services/transcription/vtt';
 import { downloadObjectToTempFile, mediaBucket, safeUnlink, uploadBufferToBucket } from '../../utils/storage';
 import { errorMessage, throwIfCancelRequested } from '../../utils/cancel';
@@ -17,20 +22,32 @@ import { withHeartbeat } from '../../utils/heartbeat';
 import { log } from '../../utils/logger';
 
 const STEP_KEY = 'transcribe-audio';
+const ASSEMBLYAI_SUBMIT_STEP_KEY = 'assemblyai-submit';
 const DOMAIN = 'media';
 const EXTRACT_STEP_KEY = 'extract-audio';
-const MEDIA_JOB_HEARTBEAT_MS = 5 * 60 * 1_000;
+const UPLOAD_HEARTBEAT_INTERVAL_MS = 5 * 60 * 1000;
 
 interface TranscribeResult {
-  provider: 'openai' | 'assemblyai' | 'deepgram' | 'skipped';
+  provider: 'assemblyai' | 'skipped';
   text: string;
   language?: string;
   durationSeconds?: number;
   costCents?: number;
 }
 
-function transcriptionCostCents(durationSeconds: number): number {
-  return Math.ceil((durationSeconds / 60) * 0.6);
+interface ProviderTranscript {
+  provider: 'assemblyai';
+  model: string;
+  language: string;
+  durationSeconds: number;
+  segments: TranscriptionSegment[];
+  fullText: string;
+  costCents: number;
+}
+
+interface ExtractedAudio {
+  bucket: string;
+  key: string;
 }
 
 async function mergeJobWarnings(mediaJobId: string, extra: string[]): Promise<void> {
@@ -40,10 +57,120 @@ async function mergeJobWarnings(mediaJobId: string, extra: string[]): Promise<vo
   await updateMediaJob(mediaJobId, { warnings: [...prior, ...extra] });
 }
 
+async function readSubmittedTranscriptId(mediaJobId: string): Promise<string | null> {
+  const step = await getJobStep(DOMAIN, mediaJobId, ASSEMBLYAI_SUBMIT_STEP_KEY);
+  const result = step?.result as { transcriptId?: string } | null;
+
+  return step?.status === 'completed' && result?.transcriptId ? result.transcriptId : null;
+}
+
+async function submitAudioToAssemblyAi(mediaJobId: string, apiKey: string, audio: ExtractedAudio): Promise<string> {
+  const baseUrl = env.ASSEMBLYAI_BASE_URL;
+
+  const downloadAndUpload = async (): Promise<string> => {
+    let localPath: string | undefined;
+
+    try {
+      localPath = await downloadObjectToTempFile(audio.bucket, audio.key, 'assemblyai-input.mp3');
+      const audioBlob = await openAsBlob(localPath);
+
+      return await uploadAssemblyAiAudio({ apiKey, baseUrl, audio: audioBlob });
+    } finally {
+      await safeUnlink(localPath);
+    }
+  };
+
+  const audioUrl = await withHeartbeat(
+    downloadAndUpload,
+    () => updateMediaJob(mediaJobId, {}),
+    UPLOAD_HEARTBEAT_INTERVAL_MS,
+    (error) => log.warn('transcribe-audio-heartbeat-failed', { mediaJobId, error: errorMessage(error) })
+  );
+
+  const speechModels = parseAssemblyAiSpeechModels(env.ASSEMBLYAI_SPEECH_MODELS);
+  const transcriptId = await submitAssemblyAiTranscript({ apiKey, baseUrl, audioUrl, speechModels });
+
+  await upsertJobStep({
+    domain: DOMAIN,
+    runId: mediaJobId,
+    stepKey: ASSEMBLYAI_SUBMIT_STEP_KEY,
+    status: 'completed',
+    providerId: transcriptId,
+    finishedAt: new Date().toISOString(),
+    result: { transcriptId }
+  });
+
+  return transcriptId;
+}
+
+async function transcribeWithAssemblyAi(
+  mediaJobId: string,
+  apiKey: string,
+  audio: ExtractedAudio
+): Promise<ProviderTranscript> {
+  const resumedTranscriptId = await readSubmittedTranscriptId(mediaJobId);
+  const transcriptId = resumedTranscriptId ?? (await submitAudioToAssemblyAi(mediaJobId, apiKey, audio));
+  log.info('transcribe-audio-assemblyai-submitted', {
+    mediaJobId,
+    transcriptId,
+    resumed: Boolean(resumedTranscriptId)
+  });
+
+  try {
+    const transcript = await waitForAssemblyAiTranscript({
+      apiKey,
+      baseUrl: env.ASSEMBLYAI_BASE_URL,
+      transcriptId,
+      onPoll: async () => {
+        await throwIfCancelRequested(mediaJobId);
+        await updateMediaJob(mediaJobId, {});
+      }
+    });
+
+    const durationSeconds = transcript.audio_duration ?? 0;
+    const segments = assemblyAiWordsToSegments(transcript.words ?? []);
+    const fullText = transcript.text ?? segments.map((segment) => segment.text).join(' ');
+    const [configuredModel] = parseAssemblyAiSpeechModels(env.ASSEMBLYAI_SPEECH_MODELS);
+    const model = transcript.speech_model_used || configuredModel;
+    const language = normalizeWhisperLanguage(transcript.language_code);
+    const costCents = assemblyAiCostCents(durationSeconds);
+
+    return { provider: 'assemblyai', model, language, durationSeconds, segments, fullText, costCents };
+  } catch (error) {
+    if (error instanceof AssemblyAiError && error.transcriptFailed) {
+      await upsertJobStep({
+        domain: DOMAIN,
+        runId: mediaJobId,
+        stepKey: ASSEMBLYAI_SUBMIT_STEP_KEY,
+        status: 'failed',
+        providerId: transcriptId,
+        finishedAt: new Date().toISOString(),
+        error: { code: 'ASSEMBLYAI_TRANSCRIPT_FAILED', message: error.message }
+      });
+    }
+
+    throw error;
+  }
+}
+
+async function skipTranscription(mediaJobId: string, warning: string): Promise<void> {
+  await upsertJobStep({
+    domain: DOMAIN,
+    runId: mediaJobId,
+    stepKey: STEP_KEY,
+    status: 'completed',
+    finishedAt: new Date().toISOString(),
+    result: { provider: 'skipped', text: '' }
+  });
+  await mergeJobWarnings(mediaJobId, [warning]);
+  await updateMediaJob(mediaJobId, { status: 'completed', stage: 'done', progressPercent: 100 });
+}
+
 /**
- * OpenAI Whisper (`whisper-1`) with verbose segment timestamps; persists VTT +
- * `media_transcript` row. Skips cleanly when `OPENAI_API_KEY` is unset or when
- * extracted audio exceeds the 25 MB API limit.
+ * Transcribes the extracted audio with AssemblyAI, then persists the VTT and the `media_transcript` row.
+ * The worker uploads the audio to AssemblyAI, so AssemblyAI never needs to reach object storage.
+ * Its transcript id is stored in the ledger so a retry resumes the same transcript instead of submitting (and
+ * being billed for) it again. Skips cleanly when `ASSEMBLYAI_API_KEY` is unset.
  */
 export async function processTranscribeAudio(rawData: unknown): Promise<TranscribeResult> {
   const payload: TTranscribeAudioPayload = ZTranscribeAudioPayload.parse(rawData);
@@ -67,24 +194,12 @@ export async function processTranscribeAudio(rawData: unknown): Promise<Transcri
   });
 
   try {
-    if (!env.OPENAI_API_KEY) {
-      const result: TranscribeResult = { provider: 'skipped', text: '' };
-      await upsertJobStep({
-        domain: DOMAIN,
-        runId: mediaJobId,
-        stepKey: STEP_KEY,
-        status: 'completed',
-        finishedAt: new Date().toISOString(),
-        result: result as unknown as Record<string, unknown>
-      });
-      await mergeJobWarnings(mediaJobId, ['transcription-skipped-no-openai-key']);
-      await updateMediaJob(mediaJobId, {
-        status: 'completed',
-        stage: 'done',
-        progressPercent: 100
-      });
-      log.info('transcribe-audio-skipped', { mediaJobId, reason: 'no-openai-key' });
-      return result;
+    const apiKey = env.ASSEMBLYAI_API_KEY;
+
+    if (!isTranscriptionConfigured(env) || !apiKey) {
+      await skipTranscription(mediaJobId, 'transcription-skipped-no-assemblyai-key');
+      log.info('transcribe-audio-skipped', { mediaJobId, reason: 'no-assemblyai-key' });
+      return { provider: 'skipped', text: '' };
     }
 
     const extractStep = await getJobStep(DOMAIN, mediaJobId, EXTRACT_STEP_KEY);
@@ -104,147 +219,82 @@ export async function processTranscribeAudio(rawData: unknown): Promise<Transcri
       throw new Error(message);
     }
 
-    let localPath: string | undefined;
-    try {
-      localPath = await downloadObjectToTempFile(extractResult.bucket, extractResult.key, 'whisper-input.mp3');
-      const localStat = await stat(localPath);
+    const audio: ExtractedAudio = { bucket: extractResult.bucket, key: extractResult.key };
 
-      if (localStat.size > WHISPER_MAX_FILE_BYTES) {
-        await upsertJobStep({
-          domain: DOMAIN,
-          runId: mediaJobId,
-          stepKey: STEP_KEY,
-          status: 'failed',
-          finishedAt: new Date().toISOString(),
-          error: {
-            code: 'AUDIO_TOO_LARGE',
-            message: `Audio ${localStat.size} bytes exceeds ${WHISPER_MAX_FILE_BYTES}`
-          }
-        });
-        await mergeJobWarnings(mediaJobId, ['transcription-skipped-audio-too-large']);
-        await updateMediaJob(mediaJobId, {
-          status: 'completed',
-          stage: 'done',
-          progressPercent: 100
-        });
-        log.warn('transcribe-audio-skipped-audio-too-large', { mediaJobId, fileSizeBytes: localStat.size });
-        return { provider: 'skipped', text: '' };
-      }
+    const transcript = await transcribeWithAssemblyAi(mediaJobId, apiKey, audio);
 
-      await throwIfCancelRequested(mediaJobId);
+    await throwIfCancelRequested(mediaJobId);
 
-      const apiKey = env.OPENAI_API_KEY;
-      const whisperInputPath = localPath;
-      const whisper = await withHeartbeat(
-        () => transcribeAudioFile({ apiKey, localPath: whisperInputPath }),
-        () => updateMediaJob(mediaJobId, {}),
-        MEDIA_JOB_HEARTBEAT_MS,
-        (error) => log.warn('transcribe-audio-heartbeat-failed', { mediaJobId, error: errorMessage(error) })
-      );
+    const vttKey = `transcripts/${assetId}/${mediaJobId}.vtt`;
+    const bucket = mediaBucket();
+    const vttBody = segmentsToWebVtt(transcript.segments);
 
-      const normalizedSegments: TranscriptionSegment[] = whisper.segments.map((segment) => ({
-        start: segment.start,
-        end: segment.end,
-        text: segment.text
-      }));
+    await uploadBufferToBucket(
+      bucket,
+      vttKey,
+      Buffer.from(vttBody, 'utf8'),
+      'text/vtt; charset=utf-8',
+      'private, max-age=0'
+    );
 
-      const vttBody = segmentsToWebVtt(normalizedSegments);
+    const jobRow = await getMediaJobById(mediaJobId);
+    const priorCost = jobRow?.costCents ?? 0;
+    const totalCostCents = priorCost + transcript.costCents;
+    const durationSeconds = Math.round(transcript.durationSeconds);
 
-      const vttKey = `transcripts/${assetId}/${mediaJobId}.vtt`;
-      const bucket = mediaBucket();
+    await upsertMediaTranscript({
+      organizationId: actorContext.organizationId,
+      assetId,
+      mediaJobId,
+      language: transcript.language,
+      provider: transcript.provider,
+      model: transcript.model,
+      text: transcript.fullText,
+      segments: transcript.segments,
+      vttStorageKey: vttKey,
+      vttBucket: bucket,
+      durationSeconds,
+      costCents: transcript.costCents
+    });
 
-      await uploadBufferToBucket(
-        bucket,
+    const result: TranscribeResult = {
+      provider: transcript.provider,
+      text: transcript.fullText,
+      language: transcript.language,
+      durationSeconds: transcript.durationSeconds,
+      costCents: transcript.costCents
+    };
+
+    await upsertJobStep({
+      domain: DOMAIN,
+      runId: mediaJobId,
+      stepKey: STEP_KEY,
+      status: 'completed',
+      finishedAt: new Date().toISOString(),
+      result: {
+        provider: transcript.provider,
+        language: transcript.language,
+        segmentCount: transcript.segments.length,
         vttKey,
-        Buffer.from(vttBody, 'utf8'),
-        'text/vtt; charset=utf-8',
-        'private, max-age=0'
-      );
+        costCents: transcript.costCents
+      } as Record<string, unknown>,
+      providerId: null
+    });
 
-      const transcriptCost = transcriptionCostCents(whisper.durationSeconds);
-      const jobRow = await getMediaJobById(mediaJobId);
-      const priorCost = jobRow?.costCents ?? 0;
+    await updateMediaJob(mediaJobId, {
+      status: 'completed',
+      stage: 'done',
+      progressPercent: 100,
+      costCents: totalCostCents
+    });
 
-      await upsertMediaTranscript({
-        organizationId: actorContext.organizationId,
-        assetId,
-        mediaJobId,
-        language: whisper.language,
-        provider: 'openai',
-        model: 'whisper-1',
-        text:
-          whisper.fullText ||
-          normalizedSegments
-            .map((segment) => segment.text)
-            .join(' ')
-            .trim(),
-        segments: normalizedSegments,
-        vttStorageKey: vttKey,
-        vttBucket: bucket,
-        durationSeconds: Math.round(whisper.durationSeconds),
-        costCents: transcriptCost
-      });
-
-      const result: TranscribeResult = {
-        provider: 'openai',
-        text: whisper.fullText,
-        language: whisper.language,
-        durationSeconds: whisper.durationSeconds,
-        costCents: transcriptCost
-      };
-
-      await upsertJobStep({
-        domain: DOMAIN,
-        runId: mediaJobId,
-        stepKey: STEP_KEY,
-        status: 'completed',
-        finishedAt: new Date().toISOString(),
-        result: {
-          language: whisper.language,
-          segmentCount: normalizedSegments.length,
-          vttKey,
-          costCents: transcriptCost
-        } as Record<string, unknown>,
-        providerId: null
-      });
-
-      await updateMediaJob(mediaJobId, {
-        status: 'completed',
-        stage: 'done',
-        progressPercent: 100,
-        costCents: priorCost + transcriptCost
-      });
-
-      log.info('transcribe-audio-done', {
-        mediaJobId,
-        language: whisper.language,
-        segmentCount: normalizedSegments.length
-      });
-      return result;
-    } catch (error) {
-      if (error instanceof AudioFileTooLargeError) {
-        await upsertJobStep({
-          domain: DOMAIN,
-          runId: mediaJobId,
-          stepKey: STEP_KEY,
-          status: 'failed',
-          finishedAt: new Date().toISOString(),
-          error: { code: 'AUDIO_TOO_LARGE', message: error.message }
-        });
-        await mergeJobWarnings(mediaJobId, ['transcription-skipped-audio-too-large']);
-        await updateMediaJob(mediaJobId, {
-          status: 'completed',
-          stage: 'done',
-          progressPercent: 100
-        });
-        log.warn('transcribe-audio-skipped-audio-too-large', { mediaJobId, fileSizeBytes: error.fileSizeBytes });
-        return { provider: 'skipped', text: '' };
-      }
-
-      throw error;
-    } finally {
-      await safeUnlink(localPath);
-    }
+    log.info('transcribe-audio-done', {
+      mediaJobId,
+      provider: transcript.provider,
+      language: transcript.language,
+      segmentCount: transcript.segments.length
+    });
+    return result;
   } catch (error) {
     log.error('transcribe-audio-failed', { mediaJobId, error: errorMessage(error) });
     await upsertJobStep({

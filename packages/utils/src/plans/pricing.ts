@@ -106,7 +106,8 @@ export const CLOUD_PRICING_PLANS: CloudPricingPlan[] = [
       { text: 'Verifiable certificates with a public verification code' },
       { text: 'All quiz question types' },
       { text: 'Multi-language courses' },
-      { text: 'Video transcription and AI assistant' },
+      { text: 'Video transcription' },
+      { text: 'Student AI assistant' },
       { text: `MCP server with ${formatTokens(STARTER.aiTokens)} AI tokens a month` },
       { text: 'CSV bulk import' },
       { text: 'Basic analytics and email support' }
@@ -277,9 +278,10 @@ export const PRICING_COMPARE_TABLE: PricingCompareSection[] = [
         values: [hasPlanFeature(PLAN.BASIC, PLAN_FEATURE.PREMIUM_QUESTION_TYPES), true, true, true, true]
       },
       {
-        feature: 'Video transcription and AI assistant',
-        values: ['AI assistant only', true, true, true, true]
+        feature: 'Video transcription',
+        values: [...COMPARED_PLANS.map((plan) => plan.features.videoUpload), true]
       },
+      { feature: 'Student AI assistant', values: [true, true, true, true, true] },
       { feature: 'Multi-language', values: [true, true, true, true, true] },
       { feature: 'MCP server', values: [true, true, true, true, true] },
       {

@@ -1,10 +1,12 @@
 import * as z from 'zod';
+
+import { ZUuid } from '../shared/id';
 import { VIDEO_RECORDING_PLATFORM_MAX_DURATION_SECONDS } from '@cio/question-types';
 
 export const VIDEO_RECORDING_MIME_TYPES = ['video/webm', 'video/mp4', 'video/quicktime'] as const;
 
 export const ZExerciseVideoRecordingParam = z.object({
-  exerciseId: z.string().min(1),
+  exerciseId: ZUuid,
   questionId: z.string().regex(/^\d+$/).transform(Number)
 });
 

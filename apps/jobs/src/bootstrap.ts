@@ -1,6 +1,8 @@
 import 'dotenv/config';
 import './instrument';
 
+import { isTranscriptionConfigured } from '@cio/utils/functions';
+
 import { env } from './config/env';
 import { warnIfFfmpegMissing } from './utils/ffmpeg';
 import { log } from './utils/logger';
@@ -17,7 +19,7 @@ void connectRedis();
 log.info('worker-bootstrap', {
   nodeEnv: env.NODE_ENV,
   pid: process.pid,
-  hasOpenAi: Boolean(env.OPENAI_API_KEY)
+  hasTranscription: isTranscriptionConfigured(env)
 });
 
 process.on('uncaughtException', (error) => {
