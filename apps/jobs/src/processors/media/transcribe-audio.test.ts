@@ -146,6 +146,49 @@ describe('processTranscribeAudio with AssemblyAI', () => {
     expect(state.jobUpdates.at(-1)).toMatchObject({ status: 'completed', stage: 'done', costCents: 42 });
   });
 
+  it('stores the speech model AssemblyAI reports having used', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) =>
+        respond(url, init, { ...completedTranscript, speech_model_used: 'universal-2' })
+      )
+    );
+
+    await processTranscribeAudio(payload);
+
+    expect(state.transcripts[0]).toMatchObject({ model: 'universal-2' });
+  });
+
+  it('keeps the job row fresh while the audio uploads', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+
+    try {
+      let finishUpload: (response: Response) => void = () => {};
+      const uploadResponse = new Promise<Response>((resolve) => {
+        finishUpload = resolve;
+      });
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string, init?: RequestInit) =>
+          url.endsWith('/v2/upload') ? uploadResponse : respond(url, init, completedTranscript)
+        )
+      );
+
+      const running = processTranscribeAudio(payload);
+      await vi.waitFor(() => expect(state.downloads).toHaveLength(1));
+      const updatesBefore = state.jobUpdates.length;
+
+      await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
+      finishUpload(jsonResponse({ upload_url: 'https://cdn.assemblyai.com/upload/abc' }));
+      await running;
+
+      const heartbeats = state.jobUpdates.slice(updatesBefore).filter((patch) => Object.keys(patch).length === 0);
+      expect(heartbeats.length).toBeGreaterThanOrEqual(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('resumes the stored transcript id instead of submitting the audio again', async () => {
     state.steps.set('assemblyai-submit', { status: 'completed', result: { transcriptId: 'tr-1' } });
     const fetchMock = vi.fn(async () => jsonResponse(completedTranscript));

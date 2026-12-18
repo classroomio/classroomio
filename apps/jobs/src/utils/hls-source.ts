@@ -128,7 +128,10 @@ export async function downloadHlsPlaylistToTempFile(
     };
 
     const workerCount = Math.min(HLS_SEGMENT_DOWNLOAD_CONCURRENCY, segmentKeyQueue.length);
-    await Promise.all(Array.from({ length: workerCount }, downloadNextSegments));
+    const workerResults = await Promise.allSettled(Array.from({ length: workerCount }, downloadNextSegments));
+    const failedWorker = workerResults.find((result): result is PromiseRejectedResult => result.status === 'rejected');
+
+    if (failedWorker) throw failedWorker.reason;
 
     const localLines = playlistLines.map((line, index) => {
       const segmentKey = segmentKeys.get(index);

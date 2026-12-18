@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const storage = vi.hoisted(() => ({
   objects: new Map<string, string>(),
   failingKey: null as string | null,
+  slowKey: null as string | null,
   inFlight: 0,
   peakInFlight: 0,
   started: [] as string[],
@@ -27,7 +28,7 @@ vi.mock('./storage', async () => {
       storage.peakInFlight = Math.max(storage.peakInFlight, storage.inFlight);
 
       try {
-        await wait(5);
+        await wait(key === storage.slowKey ? 60 : 5);
         if (key === storage.failingKey) throw new Error(`cannot read ${key}`);
 
         const localPath = nodePath.join(storage.scratchDir, `${storage.started.length}_${nodePath.basename(key)}`);
@@ -126,6 +127,7 @@ describe('downloadHlsPlaylistToTempFile', () => {
   afterEach(async () => {
     storage.objects.clear();
     storage.failingKey = null;
+    storage.slowKey = null;
     storage.inFlight = 0;
     storage.peakInFlight = 0;
     storage.started = [];
@@ -177,6 +179,16 @@ describe('downloadHlsPlaylistToTempFile', () => {
 
     expect(storage.started.length).toBeLessThan(61);
     expect(await readdir(hlsRoot)).toEqual(dirsBefore);
+  });
+
+  it('waits for in-flight segment downloads to settle before it rejects', async () => {
+    await seedPlaylist(20);
+    storage.failingKey = 'asset-1/p360/seg-00000.ts';
+    storage.slowKey = 'asset-1/p360/seg-00001.ts';
+
+    await expect(downloadHlsPlaylistToTempFile('videos', playlistKey)).rejects.toThrow('cannot read');
+
+    expect(storage.inFlight).toBe(0);
   });
 
   it('leaves a playlist with no segments untouched', async () => {

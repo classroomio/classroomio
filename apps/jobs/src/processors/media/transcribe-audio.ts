@@ -18,12 +18,14 @@ import {
 import { segmentsToWebVtt } from '../../services/transcription/vtt';
 import { downloadObjectToTempFile, mediaBucket, safeUnlink, uploadBufferToBucket } from '../../utils/storage';
 import { errorMessage, throwIfCancelRequested } from '../../utils/cancel';
+import { withHeartbeat } from '../../utils/heartbeat';
 import { log } from '../../utils/logger';
 
 const STEP_KEY = 'transcribe-audio';
 const ASSEMBLYAI_SUBMIT_STEP_KEY = 'assemblyai-submit';
 const DOMAIN = 'media';
 const EXTRACT_STEP_KEY = 'extract-audio';
+const UPLOAD_HEARTBEAT_INTERVAL_MS = 5 * 60 * 1000;
 
 interface TranscribeResult {
   provider: 'assemblyai' | 'skipped';
@@ -64,16 +66,26 @@ async function readSubmittedTranscriptId(mediaJobId: string): Promise<string | n
 
 async function submitAudioToAssemblyAi(mediaJobId: string, apiKey: string, audio: ExtractedAudio): Promise<string> {
   const baseUrl = env.ASSEMBLYAI_BASE_URL;
-  let localPath: string | undefined;
-  let audioUrl: string;
 
-  try {
-    localPath = await downloadObjectToTempFile(audio.bucket, audio.key, 'assemblyai-input.mp3');
-    const audioBlob = await openAsBlob(localPath);
-    audioUrl = await uploadAssemblyAiAudio({ apiKey, baseUrl, audio: audioBlob });
-  } finally {
-    await safeUnlink(localPath);
-  }
+  const downloadAndUpload = async (): Promise<string> => {
+    let localPath: string | undefined;
+
+    try {
+      localPath = await downloadObjectToTempFile(audio.bucket, audio.key, 'assemblyai-input.mp3');
+      const audioBlob = await openAsBlob(localPath);
+
+      return await uploadAssemblyAiAudio({ apiKey, baseUrl, audio: audioBlob });
+    } finally {
+      await safeUnlink(localPath);
+    }
+  };
+
+  const audioUrl = await withHeartbeat(
+    downloadAndUpload,
+    () => updateMediaJob(mediaJobId, {}),
+    UPLOAD_HEARTBEAT_INTERVAL_MS,
+    (error) => log.warn('transcribe-audio-heartbeat-failed', { mediaJobId, error: errorMessage(error) })
+  );
 
   const speechModels = parseAssemblyAiSpeechModels(env.ASSEMBLYAI_SPEECH_MODELS);
   const transcriptId = await submitAssemblyAiTranscript({ apiKey, baseUrl, audioUrl, speechModels });
@@ -118,7 +130,8 @@ async function transcribeWithAssemblyAi(
     const durationSeconds = transcript.audio_duration ?? 0;
     const segments = assemblyAiWordsToSegments(transcript.words ?? []);
     const fullText = transcript.text ?? segments.map((segment) => segment.text).join(' ');
-    const [model] = parseAssemblyAiSpeechModels(env.ASSEMBLYAI_SPEECH_MODELS);
+    const [configuredModel] = parseAssemblyAiSpeechModels(env.ASSEMBLYAI_SPEECH_MODELS);
+    const model = transcript.speech_model_used || configuredModel;
     const language = normalizeWhisperLanguage(transcript.language_code);
     const costCents = assemblyAiCostCents(durationSeconds);
 

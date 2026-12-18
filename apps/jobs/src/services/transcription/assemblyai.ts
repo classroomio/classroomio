@@ -32,6 +32,7 @@ export interface AssemblyAiTranscript {
   words?: AssemblyAiWord[] | null;
   language_code?: string | null;
   audio_duration?: number | null;
+  speech_model_used?: string | null;
 }
 
 export interface AssemblyAiRequestOptions {
