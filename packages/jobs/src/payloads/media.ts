@@ -50,9 +50,7 @@ export type TExtractAudioPayload = z.infer<typeof ZExtractAudioPayload>;
 export const ZTranscribeAudioPayload = z.object({
   mediaJobId: z.string().uuid(),
   assetId: z.string().uuid(),
-  actorContext: ZActorContext,
-  /** Provider override; defaults to `openai` in the worker. */
-  provider: z.enum(['openai', 'assemblyai', 'deepgram']).optional()
+  actorContext: ZActorContext
 });
 export type TTranscribeAudioPayload = z.infer<typeof ZTranscribeAudioPayload>;
 

@@ -56,7 +56,6 @@
     "bullmq": "^5.76.5",
     "dotenv": "^16.3.1",
     "ioredis": "^5.4.1",
-    "openai": "^6.36.0",
     "yauzl": "3.4.0"
   },
   "devDependencies": {

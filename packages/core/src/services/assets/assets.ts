@@ -21,6 +21,7 @@ import type {
   TYouTubeMetadataQuery,
   TVimeoMetadataQuery
 } from '@cio/utils/validation/assets';
+import { isTranscriptionConfigured } from '@cio/utils/functions';
 import { ACTIVITY_PACKAGE_SLOT } from '@cio/utils/validation/assets';
 import type { TTranscriptResponse, TUpdateTranscript } from '@cio/utils/validation/media';
 import {
@@ -575,7 +576,7 @@ export async function enqueueMediaPostProcessingForAsset(input: {
   storageKey: string;
   triggeredByProfileId: string;
 }): Promise<void> {
-  const withTranscription = Boolean(process.env.OPENAI_API_KEY);
+  const withTranscription = isTranscriptionConfigured(process.env);
 
   try {
     if (!isRedisConfigured()) {
@@ -1533,7 +1534,7 @@ export async function finalizeHlsAssetService(
 
     const finalized = assertAssetExists(updated);
 
-    if (data.audioKey && process.env.OPENAI_API_KEY) {
+    if (data.audioKey && isTranscriptionConfigured(process.env)) {
       void enqueueAudioTranscriptionForAsset({
         organizationId: orgId,
         assetId,
@@ -1712,7 +1713,7 @@ export async function finalizeHls1080Service(orgId: string, assetId: string, dat
 /**
  * HLS assets ship audio as HLS segments (dedicated `audio/` playlist or muxed
  * into a video rendition). The transcription pipeline demuxes those segments
- * server-side before calling Whisper.
+ * server-side before transcription.
  */
 export async function enqueueAudioTranscriptionForAsset(input: {
   organizationId: string;
