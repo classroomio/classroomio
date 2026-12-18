@@ -6,6 +6,7 @@
   import { LandingThemeScope, OrgLandingPageFooter } from '@cio/ui/custom/org-landing-page';
 
   import { appInitApi } from '$features/app/init.svelte';
+  import { withLearningPathsNavItem } from '$features/org/utils/landing-page';
   import { resolveOrgLandingAuthAction } from '$features/org/utils/org-landing-auth-action';
   import { resolveOrgLandingLearnerAccount } from '$features/org/utils/org-landing-learner-account';
   import { user, profile } from '$lib/utils/store/user';
@@ -15,6 +16,7 @@
   let { data } = $props();
 
   const NavComponent = $derived(data.NavComponent);
+  const navItems = $derived(withLearningPathsNavItem(data.navItems));
 
   const authAction = $derived(
     resolveOrgLandingAuthAction({
@@ -80,7 +82,7 @@
     <NavComponent
       orgName={data.org?.name ?? 'ClassroomIO'}
       logoUrl={data.org?.avatarUrl ?? undefined}
-      navItems={data.navItems}
+      {navItems}
       {authAction}
       {learnerAccount}
     />
@@ -157,7 +159,7 @@
             <div class="ui:text-muted-foreground text-[13px]">{$t('verify.certifies_that')}</div>
             <div class="text-[28px] font-semibold tracking-tight">{data.verify.recipientName}</div>
             <p class="mt-2 text-[16px] font-medium">
-              {$t('verify.completed', { courseTitle: data.verify.courseTitle })}
+              {$t('verify.completed', { courseTitle: data.verify.title })}
             </p>
             <div class="ui:text-muted-foreground mt-1 flex items-center gap-2 text-sm">
               <span class="ui:bg-muted flex size-[22px] items-center justify-center rounded-full text-[11px]"
@@ -239,7 +241,11 @@
     <div class="ui:bg-card ui:border-border bg-card rounded-xl border p-7">
       <h1 class="text-2xl font-semibold tracking-tight">{$t('verify.verify_title')}</h1>
       <p class="ui:text-muted-foreground mt-2 text-[15px]">
-        {$t('verify.verify_subtitle', { orgName: data.org?.name ?? $t('verify.certificate_fallback') })}
+        {#if data.org?.name}
+          {$t('verify.verify_subtitle', { orgName: data.org.name })}
+        {:else}
+          {$t('verify.verify_subtitle_generic')}
+        {/if}
       </p>
       <form class="mt-5 flex gap-2" onsubmit={handleSubmit}>
         <Input

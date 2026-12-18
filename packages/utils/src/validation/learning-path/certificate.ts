@@ -2,6 +2,7 @@ import * as z from 'zod';
 
 import { CERTIFICATE_TEMPLATE_IDS } from '@cio/certificates';
 import { isAllowedHref } from '../shared';
+import { ZVerifyAnchor, ZVerifyPlacements } from '../course/course';
 
 export const ZLearningPathCertificateSignatory = z.object({
   name: z.string().min(1).max(255),
@@ -34,7 +35,9 @@ export const ZLearningPathCertificateDesign = z.object({
     .refine((value) => !value || value.includes('{seq}'), {
       message: 'idFormat must contain {seq}'
     })
-    .optional()
+    .optional(),
+  verifyPosition: ZVerifyAnchor.optional(),
+  verifyPlacements: ZVerifyPlacements.optional()
 });
 export type TLearningPathCertificateDesign = z.infer<typeof ZLearningPathCertificateDesign>;
 
@@ -42,6 +45,7 @@ export const ZLearningPathCertificateConfig = z.object({
   isDownloadable: z.boolean().optional(),
   emailMessage: z.string().max(5000).nullable().optional(),
   theme: z.string().optional(),
+  expiresAfterMonths: z.number().int().min(1).max(120).nullable().optional(),
   design: ZLearningPathCertificateDesign.optional()
 });
 export type TLearningPathCertificateConfig = z.infer<typeof ZLearningPathCertificateConfig>;

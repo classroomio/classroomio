@@ -1,7 +1,7 @@
 ---
 title: Set up a learning path certificate
-description: Issue one certificate when a student finishes every published course in a learning path, design it, set its certificate ID format, and control downloads.
-last_reviewed: '2026-12-11'
+description: Issue one certificate when a student finishes every published course in a learning path, design it, set its certificate ID format, choose how long it stays valid, and control downloads.
+last_reviewed: '2026-12-18'
 ---
 
 A learning path certificate is issued when a student completes every published course in the path. Turn on **Allow students download certificate** in the path's **Certificates → Settings** to start issuing it, and use **Design** to choose how it looks.
@@ -34,13 +34,25 @@ On the **Design** tab, check **Active design** for the current template, accent 
 
 ### 3. Choose the design
 
-In the full-screen editor, pick a template, edit the subtitle and description, add up to two signatories with a name, role and signature image, and choose the accent color. Use the export options to download a PDF or PNG preview.
+In the full-screen editor, pick a template, edit the subtitle and description, add up to two signatories with a name, role and signature image, and choose the accent color. On paid plans every certificate carries a QR code and a verification code (`XXXX-XXXX`); use the **QR Code position** buttons to place the QR code, and the **Preview as Valid / Expired / Revoked** bar to check each state. Use the export options to download a PDF or PNG preview.
 
 ### 4. Set the certificate ID format
 
 Under **Certificate ID format**, type the pattern for each certificate's ID. Use `{seq}` for a unique random reference, `{year}` for the issue year and `{month}` for the month. `{seq}` is required. The default is `N° {seq}`, which prints on an issued certificate as, for example, `N° 3F9A1C0B7D2E4F6A81B3`.
 
 Each issued certificate keeps the ID and date it was issued with, even if you change the format later.
+
+## Set how long certificates stay valid
+
+On the **Settings** tab, under **Validity**, turn on **Certificates expire** and enter a number of months (1 to 120) after issue. Certificates issued from then on expire on the issue date plus that many months. Existing certificates are not changed. Leave it off and certificates never expire, and no expiry date is stored or shown on the public page.
+
+An expired certificate stays verifiable and shows as expired. Students can still download it.
+
+## Public verification
+
+Every issued certificate links to a public verification page that shows whether it is valid, expired or revoked. Under **Public verification**, the **Verification page address** shows the page where anyone can check a code. The QR code on the certificate opens it, and so does entering the code printed under it. The page keeps working if you later delete the learning path.
+
+To withdraw a certificate, open **People**, select the **Certificate** badge in the student's row and choose **Revoke…**. Enter a reason: it is visible to your team only, and the public page shows **Revoked** without it. A revoked certificate can't be downloaded, and you can reinstate it any time to bring back the same code.
 
 ## Turn on issuing and downloads
 

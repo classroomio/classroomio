@@ -26,6 +26,7 @@ import {
 } from '@db/drizzle';
 import { getCourseCompletionStatsForProfile } from '@db/queries/learning-path/progress';
 import { formatCertificateId } from '@cio/utils/functions';
+import { generateVerifyCode } from '@cio/utils/certificate/verify-code';
 import { seedReactCoursePeopleProgress } from '@db/utils/seed/reactCoursePeopleProgress';
 import { HIPAA_COURSE_ID, HIPAA_GROUP_ID, SOC2_COURSE_ID, SOC2_GROUP_ID } from '@db/utils/seed/compliance';
 
@@ -2502,8 +2503,7 @@ export async function seedLearningPaths({
             learningPathMemberId: member.id,
             profileId: member.profileId,
             certificateId,
-            title: pathSeed.certificateTitle,
-            issuer: pathSeed.certificateIssuer,
+            verifyCode: generateVerifyCode(),
             issuedAt: issuedAtDate.toISOString(),
             status: 'valid'
           })

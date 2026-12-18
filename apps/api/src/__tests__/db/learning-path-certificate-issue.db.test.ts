@@ -51,8 +51,7 @@ describe.skipIf(!shouldRun)('issuing a learning path certificate (database)', ()
       {
         learningPathId: pathId,
         learningPathMemberId: student.memberId,
-        profileId: student.profileId,
-        title: 'Path certificate'
+        profileId: student.profileId
       },
       dbClient
     );

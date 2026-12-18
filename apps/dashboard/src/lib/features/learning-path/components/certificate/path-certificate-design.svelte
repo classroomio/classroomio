@@ -20,7 +20,9 @@
       CERTIFICATE_PREVIEW_SEQ,
       new Date(),
       CERTIFICATE_ISSUED_SEQ_LENGTH
-    )
+    ),
+    verifyCode: 'ABCD-EF01',
+    verifyUrl: 'https://learn.acme.com/verify?code=ABCD-EF01'
   });
 
   const publicId = $derived(path?.publicId ?? '');

@@ -12,7 +12,7 @@ export const v1CertificateVerifyRouter = new Hono().get(
   '/:code',
   describeRoute({
     description:
-      "Verify a certificate in the key's organization by its printed code; needs course:certificate:read, and works after a plan downgrade.",
+      "Verify a course or learning path certificate in the key's organization by its printed code; needs course:certificate:read, and works after a plan downgrade.",
     tags: [TAG],
     responses: {
       200: jsonResponse('The public view of the certificate', VerifyResultResponse),

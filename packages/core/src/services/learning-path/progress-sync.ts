@@ -143,9 +143,6 @@ async function ensurePathCertificate(
     return existingCert.certificateId;
   }
 
-  const organization = await getOrganizationById(path.organizationId, dbClient);
-  const certificateTitle = path.name;
-  const certificateIssuer = organization?.name ?? '';
   const idFormat = path.certificate?.design?.idFormat;
 
   const cert = await issueLearningPathCertificate(
@@ -153,9 +150,8 @@ async function ensurePathCertificate(
       learningPathId: path.id,
       learningPathMemberId: memberId,
       profileId,
-      title: certificateTitle,
-      issuer: certificateIssuer,
-      idFormat
+      idFormat,
+      expiresAfterMonths: path.certificate?.expiresAfterMonths
     },
     dbClient
   );

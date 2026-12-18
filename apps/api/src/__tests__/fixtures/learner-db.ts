@@ -239,8 +239,8 @@ export async function issuePathCertificate(
   const certificateId = `CERT-${randomUUID().slice(0, 8)}`;
   await tx.execute(sql`
     INSERT INTO learning_path_certificate_issue
-      (learning_path_id, learning_path_member_id, profile_id, certificate_id, title, issued_at, status, revoked_at)
-    VALUES (${issue.pathId}, ${issue.memberId}, ${issue.profileId}, ${certificateId}, 'Certificate',
+      (learning_path_id, learning_path_member_id, profile_id, certificate_id, issued_at, status, revoked_at)
+    VALUES (${issue.pathId}, ${issue.memberId}, ${issue.profileId}, ${certificateId},
       ${issue.issuedAt}, ${options.status ?? 'valid'}, ${options.revokedAt ?? null})`);
 
   return certificateId;

@@ -14,11 +14,16 @@
   import { ROLES } from '$lib/utils/constants/roles';
   import { isOrgAdmin, isStudentLimitReached } from '$lib/utils/store/org';
   import { profile } from '$lib/utils/store/user';
-  import { DeleteConfirmation, PathMemberRow, deletePathMemberModal } from '$features/learning-path';
+  import {
+    DeleteConfirmation,
+    PathCertificateDrawer,
+    PathMemberRow,
+    deletePathMemberModal
+  } from '$features/learning-path';
   import InvitationModal from '$features/people/components/invitation-modal.svelte';
   import { RefreshPageData, TablePagination, UpgradeBanner } from '$features/ui';
-  import { learningPathApi, pathMembersApi } from '$features/learning-path/api';
-  import type { LearningPathMemberItem } from '$features/learning-path/utils/types';
+  import { learningPathApi, pathCertificateApi, pathMembersApi } from '$features/learning-path/api';
+  import type { LearningPathMemberItem, PathMemberCertificate } from '$features/learning-path/utils/types';
   import {
     ALL_ROLES_FILTER,
     DEFAULT_PATH_PEOPLE_PAGE_SIZE,
@@ -32,6 +37,8 @@
     name: '',
     isStudent: true
   });
+  let certificateDrawerOpen = $state(false);
+  let certificateDrawerMember = $state<LearningPathMemberItem | null>(null);
   let roleFilter = $state(ALL_ROLES_FILTER);
   let progressFilter = $state('all');
   let searchValue = $state('');
@@ -166,6 +173,20 @@
     }
   }
 
+  function openCertificateDrawer(member: LearningPathMemberItem) {
+    if (!pathId || !member.certificate) return;
+
+    certificateDrawerMember = member;
+    certificateDrawerOpen = true;
+    void pathCertificateApi.loadDetails(pathId, member.profileId);
+  }
+
+  function syncMemberCertificate(profileId: string, certificate: PathMemberCertificate) {
+    pathMembersApi.members = pathMembersApi.members.map((member) =>
+      member.profileId === profileId ? { ...member, certificate } : member
+    );
+  }
+
   function gotoMember(member: LearningPathMemberItem) {
     goto(`${page.url.pathname}/${member.profileId}`);
   }
@@ -285,12 +306,13 @@
 
         <div class="overflow-x-auto rounded-md border">
           <Tooltip.Provider>
-            <Table.Root class="min-w-[880px]">
+            <Table.Root class="min-w-[980px]">
               <Table.Header>
                 <Table.Row>
                   <Table.Head>{$t('learningPath.people.table.learner')}</Table.Head>
                   <Table.Head>{$t('learningPath.people.table.progress')}</Table.Head>
                   <Table.Head class="max-w-[220px]">{$t('learningPath.people.table.current_course')}</Table.Head>
+                  <Table.Head>{$t('course.navItem.people.certificate')}</Table.Head>
                   <Table.Head>{$t('learningPath.people.last_login_at')}</Table.Head>
                   <Table.Head>{$t('learningPath.people.table.enrolled')}</Table.Head>
                   <Table.Head class={stickyActionsHeadClass}></Table.Head>
@@ -299,13 +321,13 @@
               <Table.Body>
                 {#if pathMembersApi.isLoadingMembers && pathMembersApi.members.length === 0}
                   <Table.Row>
-                    <Table.Cell colspan={6} class="ui:text-muted-foreground py-8 text-center text-sm">
+                    <Table.Cell colspan={7} class="ui:text-muted-foreground py-8 text-center text-sm">
                       {$t('learningPath.people.invite_modal.loading')}
                     </Table.Cell>
                   </Table.Row>
                 {:else if pathMembersApi.members.length === 0}
                   <Table.Row>
-                    <Table.Cell colspan={6} class="ui:text-muted-foreground py-8 text-center text-sm">
+                    <Table.Cell colspan={7} class="ui:text-muted-foreground py-8 text-center text-sm">
                       {searchValue.trim() || roleFilter !== ALL_ROLES_FILTER || progressFilter !== 'all'
                         ? $t('learningPath.people.no_results')
                         : $t('learningPath.people.empty')}
@@ -324,6 +346,7 @@
                       onView={gotoMember}
                       onRemove={openRemoveDialog}
                       onChangeRole={handleChangeRole}
+                      onOpenCertificate={openCertificateDrawer}
                       onRowClick={handleRowClick}
                       onRowKeydown={handleRowKeydown}
                     />
@@ -361,6 +384,12 @@
     onMembersChanged={refreshCurrentPage}
   />
 {/if}
+
+<PathCertificateDrawer
+  bind:open={certificateDrawerOpen}
+  member={certificateDrawerMember}
+  onChanged={syncMemberCertificate}
+/>
 
 <DeleteConfirmation
   pathId={pathId ?? ''}

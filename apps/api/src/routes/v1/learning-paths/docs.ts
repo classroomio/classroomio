@@ -10,6 +10,8 @@ import {
   ZPublicApiNullablePathInviteLinkResponse,
   ZPublicApiPathAnalyticsResponse,
   ZPublicApiPathBulkEnrollmentStatusResponse,
+  ZPublicApiPathCertificateActionEnvelope,
+  ZPublicApiPathCertificateDetailEnvelope,
   ZPublicApiPathCertificatesResponse,
   ZPublicApiPathCourseLinkResponse,
   ZPublicApiPathCourseLinksResponse,
@@ -54,6 +56,10 @@ export const learningPathForbiddenResponses = {
   analytics: forbidden('analytics:read', TEAM_FORBIDDEN),
   certificateDownload: forbidden(
     'learning_path:read',
+    `${TEAM_FORBIDDEN}, or certificates need a paid plan (UPGRADE_REQUIRED)`
+  ),
+  certificateMetadata: forbidden(
+    'learning_path:write',
     `${TEAM_FORBIDDEN}, or certificates need a paid plan (UPGRADE_REQUIRED)`
   )
 };
@@ -109,6 +115,16 @@ export const AvailablePathCoursesResponseSchema: ResolverReturnType = resolver(Z
 
 /** Concrete contract: issued path certificates. */
 export const PathCertificatesResponseSchema: ResolverReturnType = resolver(ZPublicApiPathCertificatesResponse);
+
+/** Concrete contract: one path certificate with its history. */
+export const PathCertificateDetailResponseSchema: ResolverReturnType = resolver(
+  ZPublicApiPathCertificateDetailEnvelope
+);
+
+/** Concrete contract: a revoke, reinstate or metadata change on a path certificate. */
+export const PathCertificateActionResponseSchema: ResolverReturnType = resolver(
+  ZPublicApiPathCertificateActionEnvelope
+);
 
 /** Concrete contract: the path-course link rows written by an add. */
 export const PathCoursesResponseSchema: ResolverReturnType = resolver(ZPublicApiPathCourseLinksResponse);

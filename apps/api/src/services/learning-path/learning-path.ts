@@ -26,7 +26,6 @@ import {
   getLearningPathById,
   getLearningPathByPublicId,
   getLearningPathBySlug,
-  getLearningPathCertificateVerification,
   getMemberByPathAndProfile,
   listLearningPathCourses,
   listLearningPaths,
@@ -519,24 +518,5 @@ export async function getPublicLearningPathBySlug(
     return { ...publicPath, heroVideo };
   } catch (error) {
     throwAsInternal(error, 'Failed to get public learning path');
-  }
-}
-
-/**
- * Publicly verifies a learning path certificate by its unique public certificateId.
- */
-export async function verifyLearningPathCertificateService(
-  certificateId: string
-): Promise<Awaited<ReturnType<typeof getLearningPathCertificateVerification>>> {
-  try {
-    const verified = await getLearningPathCertificateVerification(certificateId);
-
-    if (!verified) {
-      throw new AppError('Certificate not found', ErrorCodes.LEARNING_PATH_CERTIFICATE_NOT_FOUND, 404);
-    }
-
-    return verified;
-  } catch (error) {
-    throwAsInternal(error, 'Failed to verify learning path certificate');
   }
 }

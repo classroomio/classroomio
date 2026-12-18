@@ -37,7 +37,8 @@
         isDownloadable: path.certificate?.isDownloadable ?? false,
         theme: path.certificate?.theme,
         design: path.certificate?.design ?? null,
-        emailMessage: path.certificate?.emailMessage ?? null
+        emailMessage: path.certificate?.emailMessage ?? null,
+        expiresAfterMonths: path.certificate?.expiresAfterMonths ?? null
       }
     };
   }
@@ -79,7 +80,8 @@
         isDownloadable: path.certificate?.isDownloadable ?? false,
         theme: path.certificate?.design?.templateId || path.certificate?.theme,
         design: path.certificate?.design,
-        emailMessage: path.certificate?.emailMessage ?? undefined
+        emailMessage: path.certificate?.emailMessage ?? undefined,
+        expiresAfterMonths: path.certificate?.expiresAfterMonths ?? null
       }
     };
 

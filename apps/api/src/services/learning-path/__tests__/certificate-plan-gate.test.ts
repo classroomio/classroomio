@@ -398,6 +398,36 @@ describe('certificate plan gate', () => {
     expect(issued).toEqual({ certificateId: 'cert-1', issuedAt: '2026-01-01' });
   });
 
+  it('blocks download of a revoked certificate', async () => {
+    mocks.getMemberByPathAndProfile.mockResolvedValue({ ...mockMember, status: 'COMPLETED' });
+    mocks.getLearningPathCertificate.mockResolvedValue({
+      certificateId: 'cert-1',
+      issuedAt: '2026-01-01',
+      revokedAt: '2026-02-01T00:00:00.000Z'
+    });
+    mocks.orgHasCertificatesEnabled.mockResolvedValue(true);
+
+    await expect(assertLearningPathCertificateDownloadAllowed(PATH_ID, 'student-1')).rejects.toMatchObject({
+      code: ErrorCodes.UNAUTHORIZED,
+      statusCode: 403
+    });
+  });
+
+  it('still allows download of an expired certificate', async () => {
+    mocks.getMemberByPathAndProfile.mockResolvedValue({ ...mockMember, status: 'COMPLETED' });
+    mocks.getLearningPathCertificate.mockResolvedValue({
+      certificateId: 'cert-1',
+      issuedAt: '2025-01-01',
+      revokedAt: null,
+      expiresAt: '2025-06-01T00:00:00.000Z'
+    });
+    mocks.orgHasCertificatesEnabled.mockResolvedValue(true);
+
+    await expect(assertLearningPathCertificateDownloadAllowed(PATH_ID, 'student-1')).resolves.toMatchObject({
+      certificateId: 'cert-1'
+    });
+  });
+
   it('lets a student who finished an unpublished path download its certificate, as for an unpublished course', async () => {
     mocks.getLearningPathById.mockResolvedValue({ ...mockPath, isPublished: false });
     mocks.getMemberByPathAndProfile.mockResolvedValue(COMPLETED_MEMBER);

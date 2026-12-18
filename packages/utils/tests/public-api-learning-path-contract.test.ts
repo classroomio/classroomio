@@ -13,6 +13,7 @@ import {
   ZPublicApiPagination,
   ZPublicApiPathAnalyticsResponse,
   ZPublicApiPathBulkEnrollmentStatusResponse,
+  ZPublicApiPathCertificateActionEnvelope,
   ZPublicApiPathCertificatesResponse,
   ZPublicApiPathCourse,
   ZPublicApiPathInviteLinkResponse,
@@ -234,18 +235,38 @@ describe('public API learning path contracts', () => {
         success: true,
         data: [
           {
+            id: '55555555-5555-4555-8555-555555555555',
             memberId: MEMBER.id,
             profileId: MEMBER.profileId,
             fullname: 'Ada',
             email: MEMBER.email,
             certificateId: 'CERT-1',
+            verifyCode: 'ABCD-2345',
+            verifyUrl: 'https://acme.test/verify?code=ABCD-2345',
             issuedAt: '2026-01-03T00:00:00.000Z',
+            expiresAt: null,
+            revokedAt: null,
             status: 'valid'
           }
         ],
         pagination: { page: 1, limit: 20, total: 1, totalPages: 1 }
       })
     ).toMatchObject({ success: true });
+    expect(
+      ZPublicApiPathCertificateActionEnvelope.parse({
+        success: true,
+        data: { certificateId: 'CERT-1', status: 'expired', revokedAt: null, metadata: { cohort: '2026' } }
+      })
+    ).toMatchObject({ success: true });
+  });
+
+  it('rejects a certificate status the verify page does not know', () => {
+    expect(() =>
+      ZPublicApiPathCertificateActionEnvelope.parse({
+        success: true,
+        data: { certificateId: 'CERT-1', status: 'pending', revokedAt: null, metadata: null }
+      })
+    ).toThrow();
   });
 
   it('rejects an enrolled item with an unknown kind', () => {

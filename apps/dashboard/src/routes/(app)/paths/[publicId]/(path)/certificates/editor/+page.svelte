@@ -146,6 +146,7 @@
       onDownloadPdf={handleDownloadPdf}
       onDownloadPng={handleDownloadPng}
       onPrint={handlePrint}
+      verifiable
     />
   {:else}
     <div class="flex min-h-[60vh] items-center justify-center">

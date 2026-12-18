@@ -135,7 +135,6 @@ describe.skipIf(!shouldRun)('learning path analytics follow the path rules (data
       learningPathMemberId: students[student].memberId,
       profileId: students[student].profileId,
       certificateId: `${siteName}-${student}`,
-      title: 'Path',
       status,
       revokedAt: status === 'revoked' ? daysAgo(1) : null
     });
