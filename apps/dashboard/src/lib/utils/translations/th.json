@@ -1256,7 +1256,7 @@
         },
         "hero": {
           "eyebrow": "ข้อความนำ",
-          "eyebrow_placeholder": "// engineering academy",
+          "eyebrow_placeholder": "// สถาบันวิศวกรรม",
           "eyebrow_description": "ป้ายกำกับเหนือหัวข้อ (ใช้ในเทมเพลตที่รองรับ เช่น Tech) เว้นว่างไว้เพื่อซ่อน",
           "heading": "หัวข้อ",
           "subheading": "หัวข้อรอง",

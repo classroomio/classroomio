@@ -26,8 +26,6 @@ export const LANGUAGE: Record<TLocale, string> = {
   zh: 'Chinese'
 };
 
-export const RTL_LOCALES: readonly string[] = ['ar', 'fa'];
-
 export const LANGUAGES = Object.keys(LANGUAGE).map((lang) => ({
   id: lang,
   text: LANGUAGE[lang]

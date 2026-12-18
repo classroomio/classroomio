@@ -1256,7 +1256,7 @@
         },
         "hero": {
           "eyebrow": "আইব্রো",
-          "eyebrow_placeholder": "// engineering academy",
+          "eyebrow_placeholder": "// প্রকৌশল একাডেমি",
           "eyebrow_description": "শিরোনামের ওপরে ঐচ্ছিক লেবেল (যেসব টেমপ্লেট সমর্থন করে সেগুলোতে ব্যবহৃত হয়, যেমন টেক)। লুকাতে ফাঁকা রাখুন।",
           "heading": "শিরোনাম",
           "subheading": "উপ-শিরোনাম",

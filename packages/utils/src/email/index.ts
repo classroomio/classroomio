@@ -29,6 +29,8 @@ export const EMAIL_LOCALES = [
 
 export type EmailLocale = (typeof EMAIL_LOCALES)[number];
 
+export const EMAIL_RTL_LOCALES: readonly EmailLocale[] = ['ar', 'fa'];
+
 export const STUDENT_EMAIL_IDS = [
   'studentCourseInvite',
   'studentCourseWelcome',

@@ -1256,7 +1256,7 @@
         },
         "hero": {
           "eyebrow": "아이브로",
-          "eyebrow_placeholder": "// engineering academy",
+          "eyebrow_placeholder": "// 엔지니어링 아카데미",
           "eyebrow_description": "제목 위에 표시되는 선택 사항인 라벨이에요(Tech 등 지원하는 템플릿에서 사용). 숨기려면 비워 두세요.",
           "heading": "제목",
           "subheading": "부제목",
@@ -1362,7 +1362,7 @@
             "tagline": "태그라인",
             "tagline_placeholder": "브랜드 아래에 표시할 짧은 문구",
             "copyright": "저작권",
-            "copyright_placeholder": "© 2026 Your Organization",
+            "copyright_placeholder": "© 2026 귀하의 조직",
             "social_label": "소셜 링크",
             "platform_field": "플랫폼",
             "url_label": "프로필 URL",

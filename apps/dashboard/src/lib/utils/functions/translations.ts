@@ -2,7 +2,6 @@ import type { TLocale } from '@cio/db/types';
 import i18n from '@sveltekit-i18n/base';
 import parser from '@sveltekit-i18n/parser-icu';
 import { writable } from 'svelte/store';
-import { RTL_LOCALES } from '../constants/translation';
 
 export const config = {
   parser: parser(),
@@ -134,7 +133,6 @@ if (typeof document !== 'undefined') {
     if (!activeLocale) return;
 
     document.documentElement.lang = activeLocale;
-    document.documentElement.dir = RTL_LOCALES.includes(activeLocale) ? 'rtl' : 'ltr';
   });
 }
 

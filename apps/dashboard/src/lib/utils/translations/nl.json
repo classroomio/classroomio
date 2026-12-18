@@ -1256,7 +1256,7 @@
         },
         "hero": {
           "eyebrow": "Bovenkop",
-          "eyebrow_placeholder": "// engineering academy",
+          "eyebrow_placeholder": "// academie voor techniek",
           "eyebrow_description": "Optioneel label boven de kop (gebruikt door sjablonen die dit ondersteunen, bijv. Tech). Laat leeg om te verbergen.",
           "heading": "Kop",
           "subheading": "Subkop",

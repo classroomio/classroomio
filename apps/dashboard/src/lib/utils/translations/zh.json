@@ -1256,7 +1256,7 @@
         },
         "hero": {
           "eyebrow": "眉题",
-          "eyebrow_placeholder": "// engineering academy",
+          "eyebrow_placeholder": "// 工程学院",
           "eyebrow_description": "标题上方的可选标签（仅部分模板支持，例如“科技”）。留空则隐藏。",
           "heading": "标题",
           "subheading": "副标题",
