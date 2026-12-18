@@ -20,7 +20,7 @@ export interface YoutubeCaptionUnavailable {
  * provider must say who to charge, so an unmetered call fails to compile.
  *
  * `courseId` is nullable because asset creation and lesson attachment are two
- * separate client round-trips: the prefetch fires before any `asset_usages` row
+ * separate client round-trips: a caption request can arrive before any `asset_usages` row
  * exists, so there is genuinely no course to attribute yet. A `null` is written
  * as the nil-UUID sentinel, which is safe because `ai_token_usage.course_id`
  * carries no foreign key.

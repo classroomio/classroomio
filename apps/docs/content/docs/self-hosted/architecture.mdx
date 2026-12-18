@@ -70,7 +70,7 @@ one configured (500). Two consequences for operators:
 
 The jobs worker is why the [server requirements](/self-hosted#server-requirements) recommend 8 GB.
 
-It processes queues for media (probe → thumbnail → audio extraction), transcription (Whisper),
+It processes queues for media (probe → thumbnail → audio extraction), transcription (AssemblyAI),
 emails, notifications, webhooks, large audience bulk actions, AI course generation, and periodic
 maintenance (including reaping stuck jobs). Video work runs **ffmpeg as a subprocess**. Probing and thumbnailing read
 only the byte ranges they need straight from object storage, so a video is never downloaded whole for them; audio

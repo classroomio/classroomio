@@ -39,7 +39,7 @@ const input = { organizationId, assetId, storageKey: 'video.mp4', triggeredByPro
 describe('media job admission', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.stubEnv('OPENAI_API_KEY', 'test-key');
+    vi.stubEnv('ASSEMBLYAI_API_KEY', 'test-key');
     mocks.getActiveOrganizationPlan.mockResolvedValue({ planName: PLAN.GROWTH });
     mocks.transaction.mockImplementation(async (run: (tx: object) => unknown) => run({ id: 'tx' }));
     mocks.getAssetById.mockResolvedValue({

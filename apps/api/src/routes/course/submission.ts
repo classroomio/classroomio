@@ -15,6 +15,7 @@ import {
 import { Hono } from '@api/utils/hono';
 import { courseGraderMiddleware } from '@api/middlewares/course-grader';
 import { handleError } from '@api/utils/errors';
+import { invalidIdParamHook } from '@api/utils/id-validation';
 import { zValidator } from '@hono/zod-validator';
 
 export const submissionRouter = new Hono()
@@ -31,7 +32,7 @@ export const submissionRouter = new Hono()
   .put(
     '/:submissionId',
     courseGraderMiddleware,
-    zValidator('param', ZSubmissionGetParam),
+    zValidator('param', ZSubmissionGetParam, invalidIdParamHook),
     zValidator('json', ZSubmissionUpdate),
     async (c) => {
       try {
@@ -49,21 +50,26 @@ export const submissionRouter = new Hono()
       }
     }
   )
-  .delete('/:submissionId', courseGraderMiddleware, zValidator('param', ZSubmissionGetParam), async (c) => {
-    try {
-      const { submissionId } = c.req.valid('param');
-      const courseId = c.req.param('courseId')!;
-      const submission = await deleteSubmissionService(submissionId, courseId);
+  .delete(
+    '/:submissionId',
+    courseGraderMiddleware,
+    zValidator('param', ZSubmissionGetParam, invalidIdParamHook),
+    async (c) => {
+      try {
+        const { submissionId } = c.req.valid('param');
+        const courseId = c.req.param('courseId')!;
+        const submission = await deleteSubmissionService(submissionId, courseId);
 
-      return c.json({ success: true, data: submission }, 200);
-    } catch (error) {
-      return handleError(c, error, 'Failed to delete submission');
+        return c.json({ success: true, data: submission }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to delete submission');
+      }
     }
-  })
+  )
   .put(
     '/:submissionId/answer',
     courseGraderMiddleware,
-    zValidator('param', ZSubmissionGetParam),
+    zValidator('param', ZSubmissionGetParam, invalidIdParamHook),
     zValidator('json', ZSubmissionAnswerUpdate),
     async (c) => {
       try {
@@ -82,7 +88,7 @@ export const submissionRouter = new Hono()
   .put(
     '/:submissionId/grades',
     courseGraderMiddleware,
-    zValidator('param', ZSubmissionGetParam),
+    zValidator('param', ZSubmissionGetParam, invalidIdParamHook),
     zValidator('json', ZSubmissionGradesUpdate),
     async (c) => {
       try {
