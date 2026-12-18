@@ -451,7 +451,7 @@ describe('academy tools', () => {
     const respond = async (url: string | URL | Request, init?: RequestInit) => {
       calls.push({ method: init?.method, url: String(url), body: init?.body as string | undefined });
       if (init?.method === 'POST') {
-        return new Response(JSON.stringify({ success: false, error: 'Limit', code: 'WORKSPACE_LIMIT_REACHED' }), {
+        return new Response(JSON.stringify({ success: false, error: 'Limit', code: 'ORGANIZATION_LIMIT_REACHED' }), {
           status: 409
         });
       }
@@ -475,7 +475,7 @@ describe('academy tools', () => {
     expect(JSON.parse(calls[2]!.body!)).toEqual({ name: 'Second Academy', siteName: 'second' });
     expect(created.isError).toBe(true);
     expect(JSON.parse((created.content as { text: string }[])[0]!.text)).toMatchObject({
-      code: 'WORKSPACE_LIMIT_REACHED',
+      code: 'ORGANIZATION_LIMIT_REACHED',
       status: 409
     });
   });

@@ -3,7 +3,7 @@ const WRITE_SCOPE_SUFFIXES = [':write', ':create', ':update', ':publish'] as con
 export const OFFLINE_ACCESS_SCOPE = 'offline_access' as const;
 
 /**
- * Write scopes a read-only connection still holds: subscribing to events changes no workspace data,
+ * Write scopes a read-only connection still holds: subscribing to events changes no organization data,
  * and without it a read-only connection could not run triggers.
  */
 export const READ_ONLY_RETAINED_WRITE_SCOPES = ['webhook:subscription:write'] as const;
@@ -13,7 +13,7 @@ export function isOAuthWriteScope(scope: string): boolean {
 }
 
 /**
- * Whether granting `scope` lets the connected app change workspace data.
+ * Whether granting `scope` lets the connected app change organization data.
  */
 export function isOAuthDataChangeScope(scope: string): boolean {
   return isOAuthWriteScope(scope) && !(READ_ONLY_RETAINED_WRITE_SCOPES as readonly string[]).includes(scope);

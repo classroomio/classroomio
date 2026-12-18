@@ -11,7 +11,7 @@
   import { getOrgSiteHost, openLearnerOrg, switchToManagedOrg } from '$features/org/utils/org-navigation';
   import { shortenName } from '$lib/utils/functions/string';
   import { t } from '$lib/utils/functions/translations';
-  import { currentOrg, isPrimaryWorkspace, managedOrgs, orgs } from '$lib/utils/store/org';
+  import { currentOrg, isPrimaryOrganization, managedOrgs, orgs } from '$lib/utils/store/org';
 
   interface Props {
     onAddOrganization: () => void;
@@ -24,15 +24,15 @@
   }
 
   const accountRootId = $derived(rootIdFor($currentOrg));
-  const accountWorkspaces = $derived($managedOrgs.filter((org) => rootIdFor(org) === accountRootId));
+  const accountOrganizations = $derived($managedOrgs.filter((org) => rootIdFor(org) === accountRootId));
   const otherOrgs = $derived($managedOrgs.filter((org) => rootIdFor(org) !== accountRootId));
   const learningOrgs = $derived(groupOrgMemberships($orgs).learning);
-  const workspaceLimits = $derived(accountApi.limitsFor($currentOrg.id));
+  const organizationLimits = $derived(accountApi.limitsFor($currentOrg.id));
 
   $effect(() => {
-    if (!$isPrimaryWorkspace || accountApi.limitsOrgId === $currentOrg.id) return;
+    if (!$isPrimaryOrganization || accountApi.limitsOrgId === $currentOrg.id) return;
 
-    void accountApi.listWorkspaces();
+    void accountApi.listOrganizations();
   });
 
   function selectManagedOrg(org: AccountOrg) {
@@ -69,7 +69,7 @@
 
 <DropdownMenu.Label class="ui:text-muted-foreground text-xs">{$t('account.switcher.your_account')}</DropdownMenu.Label>
 
-{#each accountWorkspaces as org (org.id)}
+{#each accountOrganizations as org (org.id)}
   {@render managedOrgItem(org)}
 {/each}
 
@@ -122,9 +122,12 @@
     {$t('account.switcher.new_badge')}
   </span>
 
-  {#if workspaceLimits && !workspaceLimits.requiresUpgrade && Number.isFinite(workspaceLimits.allowance)}
+  {#if organizationLimits && !organizationLimits.requiresUpgrade && Number.isFinite(organizationLimits.allowance)}
     <span class="text-xs opacity-80">
-      {$t('account.switcher.academies_used', { used: workspaceLimits.used, allowance: workspaceLimits.allowance })}
+      {$t('account.switcher.academies_used', {
+        used: organizationLimits.used,
+        allowance: organizationLimits.allowance
+      })}
     </span>
   {/if}
 </DropdownMenu.Item>

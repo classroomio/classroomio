@@ -129,7 +129,7 @@ export function registerImageUploadTools(server: McpServer, apiClient: Classroom
 
   server.tool(
     'regenerate_asset_thumbnails',
-    'Cut new thumbnail frames from an uploaded video in the background. Call get_asset_thumbnails after a few seconds to read the new candidates, then pick one with set_asset_thumbnail. Fails for videos that are not uploads, and with 409 while another job runs on this same video; otherwise it runs immediately, with no organization-wide wait.',
+    'Cut new thumbnail frames from an uploaded video in the background; needs the Growth plan or above (403 UPGRADE_REQUIRED on Free, Starter and Early Adopter). Call get_asset_thumbnails after a few seconds to read the new candidates, then pick one with set_asset_thumbnail. Fails for videos that are not uploads, and with 409 while another job runs on this same video; otherwise it runs immediately, with no organization-wide wait.',
     ZAssetThumbnailsToolInput.shape as unknown as ZodRawShapeCompat,
     CREATE,
     async (args) => {

@@ -68,7 +68,7 @@ export type DowngradeContext = {
   provider: string | null | undefined;
   customerId: string | null | undefined;
   isAdmin: boolean;
-  isSecondaryWorkspace: boolean;
+  isSecondaryOrganization: boolean;
 };
 
 export type DowngradePath = 'none' | 'portal' | 'contact_support';
@@ -135,7 +135,7 @@ export function hasPolarBillingCustomer(context: Pick<DowngradeContext, 'provide
  * on Free, or the viewer cannot manage billing here.
  */
 export function getDowngradePath(context: DowngradeContext): DowngradePath {
-  if (!context.isAdmin || context.isSecondaryWorkspace) return 'none';
+  if (!context.isAdmin || context.isSecondaryOrganization) return 'none';
   if (!context.currentPlanName || context.currentPlanName === PLAN.BASIC) return 'none';
 
   return hasPolarBillingCustomer(context) ? 'portal' : 'contact_support';

@@ -14,7 +14,7 @@ export const ENTERPRISE_SALES_LINK = 'https://cal.com/classroomio/enterprise';
 export const LIMIT_REACHED_ERROR_CODES: string[] = [
   ErrorCodes.UPGRADE_REQUIRED,
   ErrorCodes.STORAGE_LIMIT_REACHED,
-  ErrorCodes.WORKSPACE_LIMIT_REACHED
+  ErrorCodes.ORGANIZATION_LIMIT_REACHED
 ];
 
 export type LimitReachedErrorShape = Pick<NormalizedApiError, 'code' | 'field'>;
@@ -30,7 +30,7 @@ export function isLimitReachedError(error: LimitReachedErrorShape): boolean {
 export function getLimitReachedResource(error: LimitReachedErrorShape): PlanLimitResource | null {
   if (error.field && isPlanLimitResource(error.field)) return error.field;
   if (error.code === ErrorCodes.STORAGE_LIMIT_REACHED) return 'storageBytes';
-  if (error.code === ErrorCodes.WORKSPACE_LIMIT_REACHED) return 'academies';
+  if (error.code === ErrorCodes.ORGANIZATION_LIMIT_REACHED) return 'academies';
 
   return null;
 }

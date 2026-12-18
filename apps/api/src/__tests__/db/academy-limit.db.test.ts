@@ -6,9 +6,9 @@ vi.mock('@cio/core/services/learning-path/template-email', () => ({
   enqueueWorkerTemplateEmail: async () => true
 }));
 
-import { createWorkspaceForAccount, getWorkspaceLimits } from '@api/services/account/workspaces';
+import { createOrganizationForAccount, getAccountOrganizationLimits } from '@api/services/account/organizations';
 import { reconcileAccountAcademyLocks } from '@api/services/account/grace';
-import { countWorkspacesForAccount } from '@cio/db/queries/account';
+import { countOrganizationsForAccount } from '@cio/db/queries/account';
 import { db } from '@cio/db/drizzle';
 import * as schema from '@cio/db/schema';
 import { ROLE } from '@cio/utils/constants';
@@ -85,7 +85,7 @@ describe.skipIf(!shouldRun)('academy limit per plan (database)', () => {
   it('counts the primary academy and every secondary one', async () => {
     await addSecondaryAcademies(2);
 
-    expect(await countWorkspacesForAccount(primaryId)).toBe(3);
+    expect(await countOrganizationsForAccount(primaryId)).toBe(3);
   });
 
   it.each([
@@ -97,7 +97,7 @@ describe.skipIf(!shouldRun)('academy limit per plan (database)', () => {
   ] as const)('%s allows %i academies in total', async (planName, allowance) => {
     await setPlan(planName);
 
-    const limits = await getWorkspaceLimits(primaryId);
+    const limits = await getAccountOrganizationLimits(primaryId);
 
     expect(limits).toMatchObject({ planName, used: 1, allowance });
     expect(limits.requiresUpgrade).toBe(allowance === 1);
@@ -108,7 +108,7 @@ describe.skipIf(!shouldRun)('academy limit per plan (database)', () => {
     await setPlan('ENTERPRISE');
     await addSecondaryAcademies(6);
 
-    const limits = await getWorkspaceLimits(primaryId);
+    const limits = await getAccountOrganizationLimits(primaryId);
 
     expect(limits.allowance).toBe(Number.POSITIVE_INFINITY);
     expect(limits.canCreate).toBe(true);
@@ -117,26 +117,26 @@ describe.skipIf(!shouldRun)('academy limit per plan (database)', () => {
   it('tells single-academy plans to upgrade before creating another academy', async () => {
     await setPlan('STARTER');
 
-    await expect(createWorkspaceForAccount(primaryId, ownerId, newAcademyInput())).rejects.toMatchObject({
+    await expect(createOrganizationForAccount(primaryId, ownerId, newAcademyInput())).rejects.toMatchObject({
       statusCode: 402
     });
-    expect(await countWorkspacesForAccount(primaryId)).toBe(1);
+    expect(await countOrganizationsForAccount(primaryId)).toBe(1);
   });
 
   it('lets Growth create up to its third academy and then stops', async () => {
     await setPlan('GROWTH');
     await addSecondaryAcademies(1);
 
-    await expect(createWorkspaceForAccount(primaryId, ownerId, newAcademyInput())).resolves.toMatchObject({
+    await expect(createOrganizationForAccount(primaryId, ownerId, newAcademyInput())).resolves.toMatchObject({
       isPrimary: false,
       parentOrganizationId: primaryId
     });
-    expect(await countWorkspacesForAccount(primaryId)).toBe(3);
+    expect(await countOrganizationsForAccount(primaryId)).toBe(3);
 
-    await expect(createWorkspaceForAccount(primaryId, ownerId, newAcademyInput())).rejects.toMatchObject({
+    await expect(createOrganizationForAccount(primaryId, ownerId, newAcademyInput())).rejects.toMatchObject({
       statusCode: 409
     });
-    expect(await countWorkspacesForAccount(primaryId)).toBe(3);
+    expect(await countOrganizationsForAccount(primaryId)).toBe(3);
   });
 
   it('lets only one of two concurrent requests take the last Growth academy', async () => {
@@ -144,31 +144,31 @@ describe.skipIf(!shouldRun)('academy limit per plan (database)', () => {
     await addSecondaryAcademies(1);
 
     const results = await Promise.allSettled([
-      createWorkspaceForAccount(primaryId, ownerId, newAcademyInput()),
-      createWorkspaceForAccount(primaryId, ownerId, newAcademyInput())
+      createOrganizationForAccount(primaryId, ownerId, newAcademyInput()),
+      createOrganizationForAccount(primaryId, ownerId, newAcademyInput())
     ]);
     const rejected = results.filter((result) => result.status === 'rejected');
 
     expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
     expect(rejected).toHaveLength(1);
     expect((rejected[0] as PromiseRejectedResult).reason).toMatchObject({ statusCode: 409 });
-    expect(await countWorkspacesForAccount(primaryId)).toBe(3);
+    expect(await countOrganizationsForAccount(primaryId)).toBe(3);
   });
 
   it('rejects a site name that is already taken', async () => {
     await setPlan('GROWTH');
     const input = newAcademyInput();
-    await createWorkspaceForAccount(primaryId, ownerId, input);
+    await createOrganizationForAccount(primaryId, ownerId, input);
 
-    await expect(createWorkspaceForAccount(primaryId, ownerId, input)).rejects.toMatchObject({ statusCode: 409 });
-    expect(await countWorkspacesForAccount(primaryId)).toBe(2);
+    await expect(createOrganizationForAccount(primaryId, ownerId, input)).rejects.toMatchObject({ statusCode: 409 });
+    expect(await countOrganizationsForAccount(primaryId)).toBe(2);
   });
 
   it('stops Scale at five academies', async () => {
     await setPlan('SCALE');
     await addSecondaryAcademies(4);
 
-    await expect(createWorkspaceForAccount(primaryId, ownerId, newAcademyInput())).rejects.toMatchObject({
+    await expect(createOrganizationForAccount(primaryId, ownerId, newAcademyInput())).rejects.toMatchObject({
       statusCode: 409
     });
   });

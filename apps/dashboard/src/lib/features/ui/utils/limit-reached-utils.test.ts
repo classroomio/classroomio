@@ -11,7 +11,7 @@ import {
 } from './limit-reached-utils';
 
 describe('isLimitReachedError', () => {
-  it.each(['UPGRADE_REQUIRED', 'STORAGE_LIMIT_REACHED', 'WORKSPACE_LIMIT_REACHED'])('recognises %s', (code) => {
+  it.each(['UPGRADE_REQUIRED', 'STORAGE_LIMIT_REACHED', 'ORGANIZATION_LIMIT_REACHED'])('recognises %s', (code) => {
     expect(isLimitReachedError({ code })).toBe(true);
   });
 
@@ -30,7 +30,7 @@ describe('getLimitReachedResource', () => {
 
   it('falls back to the limit the code implies', () => {
     expect(getLimitReachedResource({ code: 'STORAGE_LIMIT_REACHED' })).toBe('storageBytes');
-    expect(getLimitReachedResource({ code: 'WORKSPACE_LIMIT_REACHED' })).toBe('academies');
+    expect(getLimitReachedResource({ code: 'ORGANIZATION_LIMIT_REACHED' })).toBe('academies');
   });
 
   it('returns null for a feature gate that names no limit', () => {

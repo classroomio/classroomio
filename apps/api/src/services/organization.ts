@@ -903,7 +903,7 @@ export async function createOrgPlan(data: TNewOrganizationPlan) {
       return existingPlan;
     }
 
-    // Subscriptions always attach to the primary workspace, even if a
+    // Subscriptions always attach to the primary organization, even if a
     // secondary org id was supplied at checkout.
     const primary = await getAccountPrimary(data.orgId);
     const targetOrgId = primary?.id ?? data.orgId;

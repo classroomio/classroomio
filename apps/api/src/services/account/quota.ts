@@ -8,10 +8,10 @@ import { db } from '@cio/db/drizzle';
 import { listAccountOrgIds } from '@cio/db/queries/account';
 
 export type AccountUsage = {
-  workspaceCount: number;
+  organizationCount: number;
   learnerCount: number;
   tokensUsedThisMonth: number;
-  perWorkspace: Array<{
+  perOrganization: Array<{
     orgId: string;
     learnerCount: number;
     tokensUsedThisMonth: number;
@@ -21,7 +21,7 @@ export type AccountUsage = {
 export async function getAccountUsage(primaryOrgId: string): Promise<AccountUsage> {
   const orgIds = await listAccountOrgIds(primaryOrgId);
   if (orgIds.length === 0) {
-    return { workspaceCount: 0, learnerCount: 0, tokensUsedThisMonth: 0, perWorkspace: [] };
+    return { organizationCount: 0, learnerCount: 0, tokensUsedThisMonth: 0, perOrganization: [] };
   }
 
   const since = startOfCurrentMonth().toISOString();
@@ -60,19 +60,19 @@ export async function getAccountUsage(primaryOrgId: string): Promise<AccountUsag
     if (row.orgId) tokensByOrg.set(row.orgId, Number(row.tokens) || 0);
   }
 
-  const perWorkspace = orgIds.map((orgId) => ({
+  const perOrganization = orgIds.map((orgId) => ({
     orgId,
     learnerCount: learnerByOrg.get(orgId) ?? 0,
     tokensUsedThisMonth: tokensByOrg.get(orgId) ?? 0
   }));
 
-  const learnerCount = perWorkspace.reduce((sum, row) => sum + row.learnerCount, 0);
-  const tokensUsedThisMonth = perWorkspace.reduce((sum, row) => sum + row.tokensUsedThisMonth, 0);
+  const learnerCount = perOrganization.reduce((sum, row) => sum + row.learnerCount, 0);
+  const tokensUsedThisMonth = perOrganization.reduce((sum, row) => sum + row.tokensUsedThisMonth, 0);
 
   return {
-    workspaceCount: orgIds.length,
+    organizationCount: orgIds.length,
     learnerCount,
     tokensUsedThisMonth,
-    perWorkspace
+    perOrganization
   };
 }

@@ -18,7 +18,7 @@ const freeOrg: UpgradeOrgContext = {
   currentPlanName: null,
   hasPolarSubscription: false,
   isAdmin: true,
-  isSecondaryWorkspace: false
+  isSecondaryOrganization: false
 };
 const earlyAdopterOrg: UpgradeOrgContext = { ...freeOrg, currentPlanName: 'EARLY_ADOPTER', hasPolarSubscription: true };
 
@@ -54,8 +54,8 @@ describe('getUpgradePlanAction', () => {
     });
   });
 
-  it('turns the button off in a secondary workspace, whose billing lives on the primary', () => {
-    expect(getUpgradePlanAction('GROWTH', growth, 'monthly', { ...freeOrg, isSecondaryWorkspace: true })).toEqual({
+  it('turns the button off in a secondary organization, whose billing lives on the primary', () => {
+    expect(getUpgradePlanAction('GROWTH', growth, 'monthly', { ...freeOrg, isSecondaryOrganization: true })).toEqual({
       kind: 'unavailable'
     });
   });
@@ -109,7 +109,7 @@ describe('getUpgradePlanAction', () => {
         kind: 'admin_only'
       });
       expect(
-        getUpgradePlanAction('STARTER', starter, 'monthly', { ...manualGrowthOrg, isSecondaryWorkspace: true })
+        getUpgradePlanAction('STARTER', starter, 'monthly', { ...manualGrowthOrg, isSecondaryOrganization: true })
       ).toEqual({ kind: 'unavailable' });
     });
 

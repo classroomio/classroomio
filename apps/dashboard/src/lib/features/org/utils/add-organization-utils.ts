@@ -33,11 +33,11 @@ export function stripAddOrganizationParam(url: URL): string | null {
 }
 
 /** Snackbar message for a failed account organizations request. */
-export function getListWorkspacesErrorMessage(error: NormalizedApiError | null): string {
+export function getListOrganizationsErrorMessage(error: NormalizedApiError | null): string {
   if (!error) return 'snackbar.something';
 
-  if (hasErrorCode(error, ErrorCodes.NOT_PRIMARY_WORKSPACE)) {
-    return 'snackbar.account.not_primary_workspace';
+  if (hasErrorCode(error, ErrorCodes.NOT_PRIMARY_ORGANIZATION)) {
+    return 'snackbar.account.not_primary_organization';
   }
 
   return error.message || 'snackbar.something';

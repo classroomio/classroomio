@@ -144,7 +144,7 @@
       },
       "new_badge": "新機能"
     },
-    "workspaces": {
+    "organizations": {
       "page_title": "組織",
       "page_description": "アカウント内の組織を管理します。1つのサブスクリプションと利用量を共有します。",
       "create_cta": "組織を作成",
@@ -162,7 +162,7 @@
       "create_modal_submit": "組織を作成",
       "cancel": "キャンセル",
       "read_only_badge": "読み取り専用",
-      "usage_banner": "今月{workspaces}件の組織で{students}人の受講者と{tokens}個のAIトークンを使用しました",
+      "usage_banner": "今月{organizations}件の組織で{students}人の受講者と{tokens}個のAIトークンを使用しました",
       "secondary_billing_notice": "請求はプライマリ組織({primaryName})が管理します。",
       "go_to_primary": "プライマリ組織へ移動"
     }
@@ -725,7 +725,7 @@
   "settings": {
     "heading": "設定",
     "sidebar": {
-      "workspace": "組織",
+      "organization": "組織",
       "personal": "個人的な",
       "product": "製品",
       "extensions": "拡張機能",
@@ -6702,14 +6702,14 @@
       "checkout_failed": "チェックアウトを開始できませんでした。もう一度試してください。"
     },
     "account": {
-      "workspaceCreated": "組織を作成しました",
-      "workspaceDeleted": "組織を削除しました",
-      "workspace_limit_reached": "組織の上限に達しました。上限を増やすにはお問い合わせください。",
+      "organizationCreated": "組織を作成しました",
+      "organizationDeleted": "組織を削除しました",
+      "organization_limit_reached": "組織の上限に達しました。上限を増やすにはお問い合わせください。",
       "plan_upgrade_required": "現在のプランに含まれる組織は 1 つです。組織を追加するにはアップグレードしてください。",
-      "workspace_is_primary": "プライマリ組織は削除できません。",
+      "organization_is_primary": "プライマリ組織は削除できません。",
       "organization_has_courses": "この組織を削除する前に、組織内のすべてのコースを削除してください。",
-      "workspace_not_found": "組織が見つかりません。",
-      "not_primary_workspace": "アカウントの組織を管理するには、プライマリ組織に切り替えてください。"
+      "organization_not_found": "組織が見つかりません。",
+      "not_primary_organization": "アカウントの組織を管理するには、プライマリ組織に切り替えてください。"
     },
     "report": {
       "success": "ありがとう。このレポートを確認します。",
@@ -9529,9 +9529,9 @@
       "page_title": "アプリを ClassroomIO に接続する",
       "title": "{client} を ClassroomIO に接続します",
       "subtitle": "{client} がアクセスできる組織を選択してください。",
-      "workspace_label": "組織",
-      "no_workspaces_title": "利用できる組織がありません",
-      "no_workspaces_description": "アプリを接続できるのは組織の管理者だけです。管理者に依頼するか、管理者アカウントでサインインしてください。",
+      "organization_label": "組織",
+      "no_organizations_title": "利用できる組織がありません",
+      "no_organizations_description": "アプリを接続できるのは組織の管理者だけです。管理者に依頼するか、管理者アカウントでサインインしてください。",
       "permissions_heading": "{client} は次のことができるようになります:",
       "stay_connected": "アクセスを削除するまで接続を維持する",
       "admin_note": "アプリを接続できるのは組織の管理者だけです。アクセスは管理者権限に従い、権限を失うと終了します。",

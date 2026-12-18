@@ -21,7 +21,7 @@
     currentOrgPath,
     currentOrgPlan,
     isOrgAdmin,
-    isSecondaryWorkspace
+    isSecondaryOrganization
   } from '$lib/utils/store/org';
   import { formatBytes, formatBytesSecondary } from '$features/media/utils';
   import type { AssetStorageSummary } from '$features/media/utils';
@@ -49,7 +49,7 @@
 
   const canBuyStorage = $derived(
     $isOrgAdmin === true &&
-      !$isSecondaryWorkspace &&
+      !$isSecondaryOrganization &&
       canBuyExtraStorage($currentOrgPlan?.planName) &&
       Boolean(EXTRA_STORAGE_ADDON_PRODUCT_ID)
   );

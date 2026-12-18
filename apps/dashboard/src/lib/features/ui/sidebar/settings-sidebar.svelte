@@ -17,7 +17,7 @@
       ]
     },
     {
-      label: 'settings.sidebar.workspace',
+      label: 'settings.sidebar.organization',
       items: [
         { key: 'settings.sidebar.branding', path: '/settings/org' },
         { key: 'settings.tabs.domains_tab', path: '/settings/domains' },
