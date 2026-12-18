@@ -9,6 +9,7 @@ vi.mock('@cio/db/queries/course', () => ({
 vi.mock('@cio/db/queries/organization', () => ({
   getOrganizationMemberIdByOrgAndProfile: vi.fn(),
   listLiveStudentOrgInvitesForEmail: vi.fn(),
+  listOpenStudentOrgInvitesForEmail: vi.fn(),
   selectOrganizationInviteWithOrgByInviteId: vi.fn()
 }));
 
@@ -47,6 +48,7 @@ vi.mock('@cio/db/drizzle', async (importOriginal) => {
 import { getCourseById, getOrgIdByCourseId } from '@cio/db/queries/course';
 import {
   listLiveStudentOrgInvitesForEmail,
+  listOpenStudentOrgInvitesForEmail,
   selectOrganizationInviteWithOrgByInviteId
 } from '@cio/db/queries/organization';
 import {
@@ -93,6 +95,7 @@ beforeEach(() => {
   vi.mocked(getOrgIdByCourseId).mockResolvedValue(ORG_ID);
   vi.mocked(getCourseById).mockResolvedValue([{ id: COURSE_ID, enrollOnlyInLearningPath: false }] as never);
   vi.mocked(listLiveStudentOrgInvitesForEmail).mockResolvedValue([]);
+  vi.mocked(listOpenStudentOrgInvitesForEmail).mockResolvedValue([]);
   vi.mocked(revokeLiveEmailBoundCourseInvitesForCourse).mockResolvedValue([]);
   vi.mocked(createCourseInviteAudit).mockResolvedValue(undefined as never);
 });
@@ -215,26 +218,40 @@ describe('revokeStudentInvite with an organization invite id', () => {
     });
   });
 
-  it('removes the course from the live organization invite', async () => {
+  it('removes the course from the open organization invite', async () => {
     vi.mocked(selectOrganizationInviteWithOrgByInviteId).mockResolvedValue(orgInviteRow());
-    vi.mocked(listLiveStudentOrgInvitesForEmail).mockResolvedValue([
+    vi.mocked(listOpenStudentOrgInvitesForEmail).mockResolvedValue([
       { id: 'org-invite-1', metadata: { courseIds: [COURSE_ID, 'course-2'] } }
     ] as never);
 
     const result = await revokeStudentInvite(COURSE_ID, 'org-invite-1', ACTOR_ID);
 
     expect(selectOrganizationInviteWithOrgByInviteId).toHaveBeenCalledWith(db, 'org-invite-1');
-    expect(listLiveStudentOrgInvitesForEmail).toHaveBeenCalledWith(ORG_ID, EMAIL);
+    expect(listOpenStudentOrgInvitesForEmail).toHaveBeenCalledWith(ORG_ID, EMAIL);
     expect(revokeAudienceInviteAccess).toHaveBeenCalledWith(ORG_ID, { email: EMAIL, courseId: COURSE_ID }, ACTOR_ID);
     expect(revokeCourseInvite).not.toHaveBeenCalled();
     expect(result).toEqual({ id: 'org-invite-1', status: 'REVOKED', isRevoked: true });
   });
 
-  it('follows a replaced invite id to the live successor that still carries the course', async () => {
+  it('revokes through an expired invite that still carries the course', async () => {
+    vi.mocked(selectOrganizationInviteWithOrgByInviteId).mockResolvedValue(
+      orgInviteRow({ expiresAt: '2020-01-01T00:00:00.000Z' })
+    );
+    vi.mocked(listOpenStudentOrgInvitesForEmail).mockResolvedValue([
+      { id: 'org-invite-1', expiresAt: '2020-01-01T00:00:00.000Z', metadata: { courseIds: [COURSE_ID] } }
+    ] as never);
+
+    const result = await revokeStudentInvite(COURSE_ID, 'org-invite-1', ACTOR_ID);
+
+    expect(revokeAudienceInviteAccess).toHaveBeenCalledWith(ORG_ID, { email: EMAIL, courseId: COURSE_ID }, ACTOR_ID);
+    expect(result).toEqual({ id: 'org-invite-1', status: 'REVOKED', isRevoked: true });
+  });
+
+  it('follows a replaced invite id to the open successor that still carries the course', async () => {
     vi.mocked(selectOrganizationInviteWithOrgByInviteId).mockResolvedValue(
       orgInviteRow({ isRevoked: true, metadata: { courseIds: [COURSE_ID], supersededBy: 'org-invite-2' } })
     );
-    vi.mocked(listLiveStudentOrgInvitesForEmail).mockResolvedValue([
+    vi.mocked(listOpenStudentOrgInvitesForEmail).mockResolvedValue([
       { id: 'org-invite-2', metadata: { courseIds: [COURSE_ID, 'course-3'] } }
     ] as never);
 
@@ -244,9 +261,9 @@ describe('revokeStudentInvite with an organization invite id', () => {
     expect(result).toEqual({ id: 'org-invite-1', status: 'REVOKED', isRevoked: true });
   });
 
-  it('reports revoked without touching anything when no live invite carries the course', async () => {
+  it('reports revoked without touching anything when no open invite carries the course', async () => {
     vi.mocked(selectOrganizationInviteWithOrgByInviteId).mockResolvedValue(orgInviteRow({ isRevoked: true }));
-    vi.mocked(listLiveStudentOrgInvitesForEmail).mockResolvedValue([
+    vi.mocked(listOpenStudentOrgInvitesForEmail).mockResolvedValue([
       { id: 'org-invite-3', metadata: { courseIds: ['course-2'] } }
     ] as never);
 
@@ -265,7 +282,7 @@ describe('revokeStudentInvite with an organization invite id', () => {
       statusCode: 409,
       code: 'CONFLICT'
     });
-    expect(listLiveStudentOrgInvitesForEmail).not.toHaveBeenCalled();
+    expect(listOpenStudentOrgInvitesForEmail).not.toHaveBeenCalled();
     expect(revokeAudienceInviteAccess).not.toHaveBeenCalled();
   });
 

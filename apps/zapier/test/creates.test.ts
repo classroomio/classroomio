@@ -176,6 +176,47 @@ describe('creates and actions', () => {
         })
       ).rejects.toThrow('student@example.com: over_seat_limit');
     });
+
+    it('skips admins and tutors and invites everyone else', async () => {
+      nock(API_ORIGIN)
+        .post('/public-api/v1/courses/course-1/invites')
+        .reply(201, {
+          success: true,
+          data: {
+            mode: 'bulk',
+            invites: [],
+            inviteLink: null,
+            recipients: [
+              {
+                email: 'organizer@example.com',
+                status: 'is_staff',
+                inviteId: null,
+                inviteKind: null,
+                inviteLink: null
+              },
+              {
+                email: 'student@example.com',
+                status: 'invited',
+                inviteId: 'invite-1',
+                inviteKind: 'organization',
+                inviteLink: 'https://acme.myclassroomio.com/invite/token'
+              }
+            ],
+            duplicatesSkipped: [],
+            delivery: { requested: 1, sent: 1, failed: 0, failures: [] }
+          }
+        });
+
+      const perform = (App.creates.send_course_invite.operation as any).perform;
+      const result = await appTester(perform, {
+        inputData: { courseId: 'course-1', emails: ['organizer@example.com', 'student@example.com'] }
+      });
+
+      expect((result as any).recipients).toEqual([
+        expect.objectContaining({ email: 'organizer@example.com', status: 'is_staff' }),
+        expect.objectContaining({ email: 'student@example.com', status: 'invited' })
+      ]);
+    });
   });
 
   describe('update_student', () => {
@@ -270,18 +311,167 @@ describe('creates and actions', () => {
       ).rejects.toThrow('No student in your organization has the email missing@example.com');
     });
 
-    it('throws NotFound when student is not enrolled in course', async () => {
+    it('does nothing when the email has no enrollment or invite in the course', async () => {
       nock(API_ORIGIN)
         .get('/public-api/v1/courses/course-1/members')
         .query({ email: 'notenrolled@example.com' })
         .reply(200, { data: [] });
 
       const perform = (App.creates.remove_course_member.operation as any).perform;
-      await expect(
-        appTester(perform, {
-          inputData: { courseId: 'course-1', email: 'notenrolled@example.com' }
+      const result = await appTester(perform, {
+        inputData: { courseId: 'course-1', email: 'notenrolled@example.com' }
+      });
+
+      expect(result).toMatchObject({
+        outcome: 'not_enrolled',
+        id: null,
+        email: 'notenrolled@example.com',
+        inviteId: null
+      });
+    });
+
+    it('removes a joined student', async () => {
+      const api = nock(API_ORIGIN)
+        .get('/public-api/v1/courses/course-1/members')
+        .query({ email: 'joined@example.com' })
+        .reply(200, { data: [{ id: 'member-1', roleId: 3, membership: 'joined', invitation: null }] })
+        .delete('/public-api/v1/courses/course-1/members/member-1')
+        .reply(200, { data: { id: 'member-1', roleId: 3, email: 'joined@example.com' } });
+
+      const perform = (App.creates.remove_course_member.operation as any).perform;
+      const result = await appTester(perform, { inputData: { courseId: 'course-1', email: 'joined@example.com' } });
+
+      expect(result).toMatchObject({ outcome: 'removed', id: 'member-1', inviteId: null });
+      expect(api.isDone()).toBe(true);
+    });
+
+    it('takes this course off a pending organization invite', async () => {
+      const api = nock(API_ORIGIN)
+        .get('/public-api/v1/courses/course-1/members')
+        .query({ email: 'pending@example.com' })
+        .reply(200, {
+          data: [
+            {
+              id: 'invited:org_invite:pending@example.com',
+              roleId: 3,
+              membership: 'invited',
+              invitation: {
+                kind: 'org_invite',
+                orgInviteId: 'org-invite-1',
+                courseInviteId: null,
+                groupMemberId: null,
+                courseIds: ['course-1', 'course-2']
+              }
+            }
+          ]
         })
-      ).rejects.toThrow('notenrolled@example.com is not enrolled in this course');
+        .post('/public-api/v1/courses/course-1/invites/org-invite-1/revoke')
+        .reply(200, { data: { id: 'org-invite-1', status: 'ACTIVE', isRevoked: false } });
+
+      const perform = (App.creates.remove_course_member.operation as any).perform;
+      const result = await appTester(perform, { inputData: { courseId: 'course-1', email: 'pending@example.com' } });
+
+      expect(result).toMatchObject({ outcome: 'invite_revoked', id: null, inviteId: 'org-invite-1' });
+      expect(api.isDone()).toBe(true);
+    });
+
+    it('revokes a single-person course invite', async () => {
+      const api = nock(API_ORIGIN)
+        .get('/public-api/v1/courses/course-1/members')
+        .query({ email: 'pending@example.com' })
+        .reply(200, {
+          data: [
+            {
+              id: 'invited:course_invite:pending@example.com',
+              roleId: 3,
+              membership: 'invited',
+              invitation: {
+                kind: 'course_invite',
+                orgInviteId: null,
+                courseInviteId: 'course-invite-1',
+                groupMemberId: null,
+                courseIds: ['course-1']
+              }
+            }
+          ]
+        })
+        .post('/public-api/v1/courses/course-1/invites/course-invite-1/revoke')
+        .reply(200, { data: { id: 'course-invite-1', status: 'REVOKED', isRevoked: true } });
+
+      const perform = (App.creates.remove_course_member.operation as any).perform;
+      const result = await appTester(perform, { inputData: { courseId: 'course-1', email: 'pending@example.com' } });
+
+      expect(result).toMatchObject({ outcome: 'invite_revoked', inviteId: 'course-invite-1' });
+      expect(api.isDone()).toBe(true);
+    });
+
+    it('removes a member who was added by email and never signed up', async () => {
+      const api = nock(API_ORIGIN)
+        .get('/public-api/v1/courses/course-1/members')
+        .query({ email: 'pending@example.com' })
+        .reply(200, {
+          data: [
+            {
+              id: 'invited:email_only_member:pending@example.com',
+              roleId: 3,
+              membership: 'invited',
+              invitation: {
+                kind: 'email_only_member',
+                orgInviteId: null,
+                courseInviteId: null,
+                groupMemberId: 'member-7',
+                courseIds: []
+              }
+            }
+          ]
+        })
+        .delete('/public-api/v1/courses/course-1/members/member-7')
+        .reply(200, { data: { id: 'member-7' } });
+
+      const perform = (App.creates.remove_course_member.operation as any).perform;
+      const result = await appTester(perform, { inputData: { courseId: 'course-1', email: 'pending@example.com' } });
+
+      expect(result).toMatchObject({ outcome: 'invite_revoked', inviteId: 'member-7' });
+      expect(api.isDone()).toBe(true);
+    });
+
+    it('explains an invite that reaches the course only through a cohort', async () => {
+      nock(API_ORIGIN)
+        .get('/public-api/v1/courses/course-1/members')
+        .query({ email: 'cohort@example.com' })
+        .reply(200, {
+          data: [
+            {
+              id: 'invited:org_invite:cohort@example.com',
+              roleId: 3,
+              membership: 'invited',
+              invitation: {
+                kind: 'org_invite',
+                orgInviteId: 'org-invite-2',
+                courseInviteId: null,
+                groupMemberId: null,
+                courseIds: []
+              }
+            }
+          ]
+        });
+
+      const perform = (App.creates.remove_course_member.operation as any).perform;
+      await expect(
+        appTester(perform, { inputData: { courseId: 'course-1', email: 'cohort@example.com' } })
+      ).rejects.toThrow('cohort@example.com was invited to this course through a cohort');
+    });
+
+    it('tells a progress action that an invited student has not joined yet', async () => {
+      nock(API_ORIGIN)
+        .get('/public-api/v1/courses/course-1/members')
+        .query({ email: 'pending@example.com' })
+        .reply(200, { data: [{ id: 'invited:org_invite:pending@example.com', roleId: 3, membership: 'invited' }] });
+
+      const perform = (App.creates.reset_course_progress.operation as any).perform;
+      await expect(
+        appTester(perform, { inputData: { courseId: 'course-1', email: 'pending@example.com' } })
+      ).rejects.toThrow("pending@example.com was invited to this course but hasn't joined it yet");
     });
 
     it('refuses to change a course member who is staff', async () => {

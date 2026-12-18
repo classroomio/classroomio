@@ -8,6 +8,7 @@ import { env } from '../../config/env';
 import {
   AssemblyAiError,
   assemblyAiCostCents,
+  deleteAssemblyAiTranscript,
   assemblyAiWordsToSegments,
   parseAssemblyAiSpeechModels,
   submitAssemblyAiTranscript,
@@ -37,6 +38,7 @@ interface TranscribeResult {
 
 interface ProviderTranscript {
   provider: 'assemblyai';
+  transcriptId: string;
   model: string;
   language: string;
   durationSeconds: number;
@@ -62,6 +64,24 @@ async function readSubmittedTranscriptId(mediaJobId: string): Promise<string | n
   const result = step?.result as { transcriptId?: string } | null;
 
   return step?.status === 'completed' && result?.transcriptId ? result.transcriptId : null;
+}
+
+async function discardAssemblyAiTranscript(mediaJobId: string, apiKey: string, transcriptId: string): Promise<void> {
+  try {
+    await deleteAssemblyAiTranscript({ apiKey, baseUrl: env.ASSEMBLYAI_BASE_URL, transcriptId });
+    log.info('transcribe-audio-assemblyai-deleted', { mediaJobId, transcriptId });
+  } catch (error) {
+    log.warn('transcribe-audio-assemblyai-delete-failed', { mediaJobId, transcriptId, error: errorMessage(error) });
+  }
+}
+
+async function discardSubmittedTranscript(mediaJobId: string): Promise<void> {
+  const apiKey = env.ASSEMBLYAI_API_KEY;
+  const transcriptId = await readSubmittedTranscriptId(mediaJobId);
+
+  if (!apiKey || !transcriptId) return;
+
+  await discardAssemblyAiTranscript(mediaJobId, apiKey, transcriptId);
 }
 
 async function submitAudioToAssemblyAi(mediaJobId: string, apiKey: string, audio: ExtractedAudio): Promise<string> {
@@ -135,7 +155,7 @@ async function transcribeWithAssemblyAi(
     const language = normalizeWhisperLanguage(transcript.language_code);
     const costCents = assemblyAiCostCents(durationSeconds);
 
-    return { provider: 'assemblyai', model, language, durationSeconds, segments, fullText, costCents };
+    return { provider: 'assemblyai', transcriptId, model, language, durationSeconds, segments, fullText, costCents };
   } catch (error) {
     if (error instanceof AssemblyAiError && error.transcriptFailed) {
       await upsertJobStep({
@@ -147,6 +167,7 @@ async function transcribeWithAssemblyAi(
         finishedAt: new Date().toISOString(),
         error: { code: 'ASSEMBLYAI_TRANSCRIPT_FAILED', message: error.message }
       });
+      await discardAssemblyAiTranscript(mediaJobId, apiKey, transcriptId);
     }
 
     throw error;
@@ -170,7 +191,9 @@ async function skipTranscription(mediaJobId: string, warning: string): Promise<v
  * Transcribes the extracted audio with AssemblyAI, then persists the VTT and the `media_transcript` row.
  * The worker uploads the audio to AssemblyAI, so AssemblyAI never needs to reach object storage.
  * Its transcript id is stored in the ledger so a retry resumes the same transcript instead of submitting (and
- * being billed for) it again. Skips cleanly when `ASSEMBLYAI_API_KEY` is unset.
+ * being billed for) it again. Once the transcript is saved, deletes it and the uploaded audio from AssemblyAI; a retry of a step that already
+ * completed repeats the delete.
+ * Skips cleanly when `ASSEMBLYAI_API_KEY` is unset.
  */
 export async function processTranscribeAudio(rawData: unknown): Promise<TranscribeResult> {
   const payload: TTranscribeAudioPayload = ZTranscribeAudioPayload.parse(rawData);
@@ -179,6 +202,8 @@ export async function processTranscribeAudio(rawData: unknown): Promise<Transcri
   const existing = await getJobStep(DOMAIN, mediaJobId, STEP_KEY);
   if (existing?.status === 'completed' && existing.result) {
     log.info('transcribe-audio-skip', { mediaJobId, reason: 'ledger-completed' });
+    await discardSubmittedTranscript(mediaJobId);
+
     return existing.result as unknown as TranscribeResult;
   }
 
@@ -294,6 +319,8 @@ export async function processTranscribeAudio(rawData: unknown): Promise<Transcri
       language: transcript.language,
       segmentCount: transcript.segments.length
     });
+    await discardAssemblyAiTranscript(mediaJobId, apiKey, transcript.transcriptId);
+
     return result;
   } catch (error) {
     log.error('transcribe-audio-failed', { mediaJobId, error: errorMessage(error) });
