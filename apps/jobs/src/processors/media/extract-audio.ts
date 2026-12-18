@@ -104,7 +104,7 @@ async function resolveAudioSourcePath(
 
 /**
  * Extract a 16 kHz mono MP3 (32 kbps) from the source video for speech
- * transcription. The transcribe step hands AssemblyAI a presigned URL of the object in the media bucket.
+ * transcription. The transcribe step downloads the object from the media bucket and uploads it to AssemblyAI.
  */
 export async function processExtractAudio(rawData: unknown): Promise<ExtractAudioResult> {
   const payload: TExtractAudioPayload = ZExtractAudioPayload.parse(rawData);

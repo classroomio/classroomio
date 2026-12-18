@@ -4,6 +4,7 @@ import {
   AssemblyAiError,
   assemblyAiCostCents,
   assemblyAiWordsToSegments,
+  deleteAssemblyAiTranscript,
   parseAssemblyAiSpeechModels,
   submitAssemblyAiTranscript,
   uploadAssemblyAiAudio,
@@ -135,6 +136,38 @@ describe('uploadAssemblyAiAudio', () => {
     expect(url).toBe('https://api.assemblyai.com/v2/upload');
     expect(init.body).toBe(audio);
     expect(init.headers).toMatchObject({ authorization: 'key-123', 'content-type': 'application/octet-stream' });
+  });
+});
+
+describe('deleteAssemblyAiTranscript', () => {
+  it('sends a DELETE with the raw key for the transcript', async () => {
+    const fetchMock = vi.fn(async () => jsonResponse({ id: 'tr-1', status: 'completed' }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await deleteAssemblyAiTranscript({ apiKey: 'key-123', transcriptId: 'tr-1' });
+
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('https://api.assemblyai.com/v2/transcript/tr-1');
+    expect(init.method).toBe('DELETE');
+    expect((init.headers as Record<string, string>).authorization).toBe('key-123');
+  });
+
+  it('treats a transcript that is already gone as deleted', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => jsonResponse({ error: 'Transcript not found' }, 404))
+    );
+
+    await expect(deleteAssemblyAiTranscript({ apiKey: 'key', transcriptId: 'tr-1' })).resolves.toBeUndefined();
+  });
+
+  it('throws on any other failure', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => jsonResponse({ error: 'busy' }, 503))
+    );
+
+    await expect(deleteAssemblyAiTranscript({ apiKey: 'key', transcriptId: 'tr-1' })).rejects.toThrow(/503/);
   });
 });
 

@@ -138,6 +138,24 @@ export function getAssemblyAiTranscript(
   });
 }
 
+/**
+ * Deletes a transcript and the audio uploaded for it from AssemblyAI. A transcript that is already gone counts
+ * as deleted.
+ */
+export async function deleteAssemblyAiTranscript(
+  options: AssemblyAiRequestOptions & { transcriptId: string }
+): Promise<void> {
+  try {
+    await request<AssemblyAiTranscript>(options, `/v2/transcript/${encodeURIComponent(options.transcriptId)}`, {
+      method: 'DELETE'
+    });
+  } catch (error) {
+    if (error instanceof AssemblyAiError && error.status === 404) return;
+
+    throw error;
+  }
+}
+
 export interface WaitForTranscriptOptions extends AssemblyAiRequestOptions {
   transcriptId: string;
   pollIntervalMs?: number;
