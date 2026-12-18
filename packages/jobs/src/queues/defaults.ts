@@ -19,7 +19,7 @@ export const QUEUE_DEFAULTS: Record<QueueName, JobsOptions> = {
     removeOnFail: { age: 7 * 86_400 }
   },
   [QUEUE_NAMES.mediaTranscribe]: {
-    // Every attempt is a separately billed Whisper request for the same audio.
+    // A retry resumes the stored AssemblyAI transcript rather than billing the audio again, so one retry is enough.
     attempts: 2,
     backoff: { type: 'exponential', delay: 60_000 },
     removeOnComplete: { age: 86_400, count: 500 },

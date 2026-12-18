@@ -20,6 +20,7 @@ export * from './video';
 export * from './course-content';
 export * from './course-banner-image';
 export * from './whisper-language';
+export * from './transcription-provider';
 export * from './live-session';
 export * from './date';
 export * from './invite-metadata';
