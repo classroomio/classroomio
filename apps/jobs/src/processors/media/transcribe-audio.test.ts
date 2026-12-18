@@ -240,6 +240,22 @@ describe('processTranscribeAudio with AssemblyAI', () => {
     expect(state.steps.get('transcribe-audio')?.status).toBe('completed');
   });
 
+  it('repeats the delete when a retry finds the step already completed', async () => {
+    state.steps.set('transcribe-audio', {
+      status: 'completed',
+      result: { provider: 'assemblyai', text: 'Welcome to the course.' }
+    });
+    state.steps.set('assemblyai-submit', { status: 'completed', result: { transcriptId: 'tr-1' } });
+    const fetchMock = vi.fn(async () => jsonResponse({ id: 'tr-1', status: 'completed' }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await processTranscribeAudio(payload);
+
+    expect(result.provider).toBe('assemblyai');
+    expect(methods(fetchMock)).toEqual(['DELETE']);
+    expect(state.transcripts).toHaveLength(0);
+  });
+
   it('keeps the transcript at AssemblyAI when saving the captions fails', async () => {
     state.failUpload = true;
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => respond(url, init, completedTranscript));

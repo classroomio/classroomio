@@ -75,6 +75,15 @@ async function discardAssemblyAiTranscript(mediaJobId: string, apiKey: string, t
   }
 }
 
+async function discardSubmittedTranscript(mediaJobId: string): Promise<void> {
+  const apiKey = env.ASSEMBLYAI_API_KEY;
+  const transcriptId = await readSubmittedTranscriptId(mediaJobId);
+
+  if (!apiKey || !transcriptId) return;
+
+  await discardAssemblyAiTranscript(mediaJobId, apiKey, transcriptId);
+}
+
 async function submitAudioToAssemblyAi(mediaJobId: string, apiKey: string, audio: ExtractedAudio): Promise<string> {
   const baseUrl = env.ASSEMBLYAI_BASE_URL;
 
@@ -182,7 +191,8 @@ async function skipTranscription(mediaJobId: string, warning: string): Promise<v
  * Transcribes the extracted audio with AssemblyAI, then persists the VTT and the `media_transcript` row.
  * The worker uploads the audio to AssemblyAI, so AssemblyAI never needs to reach object storage.
  * Its transcript id is stored in the ledger so a retry resumes the same transcript instead of submitting (and
- * being billed for) it again. Once the transcript is saved, deletes it and the uploaded audio from AssemblyAI.
+ * being billed for) it again. Once the transcript is saved, deletes it and the uploaded audio from AssemblyAI; a retry of a step that already
+ * completed repeats the delete.
  * Skips cleanly when `ASSEMBLYAI_API_KEY` is unset.
  */
 export async function processTranscribeAudio(rawData: unknown): Promise<TranscribeResult> {
@@ -192,6 +202,8 @@ export async function processTranscribeAudio(rawData: unknown): Promise<Transcri
   const existing = await getJobStep(DOMAIN, mediaJobId, STEP_KEY);
   if (existing?.status === 'completed' && existing.result) {
     log.info('transcribe-audio-skip', { mediaJobId, reason: 'ledger-completed' });
+    await discardSubmittedTranscript(mediaJobId);
+
     return existing.result as unknown as TranscribeResult;
   }
 
