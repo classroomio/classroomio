@@ -146,7 +146,11 @@ import type {
   TPublicApiReorderPathCourses,
   TPublicApiSetLearningPathInviteLinkRevoked,
   TPublicApiUpdateLearningPath,
-  TPublicApiUpdateLearningPathMemberRole
+  TPublicApiUpdateLearningPathMemberRole,
+  TPublicApiCreateMigration,
+  TPublicApiCreateMigrationUpload,
+  TPublicApiLaunchMigration,
+  TPublicApiMigrationMappingsQuery
 } from '@cio/utils/validation/public-api';
 
 type ApiSuccess<T> = {
@@ -1762,6 +1766,43 @@ export class ClassroomIoApiClient {
 
   async createCoursesFromScormPackages(payload: TPublicApiCreateCoursesFromScormPackages) {
     return this.request(`${this.scormPackagePath()}/courses`, { method: 'POST', body: payload });
+  }
+
+  async createMigrationUpload(payload: TPublicApiCreateMigrationUpload) {
+    return this.request<{ uploadId: string; uploadUrl: string }>('/public-api/v1/migrations/uploads', {
+      method: 'POST',
+      body: payload
+    });
+  }
+
+  async createMigration(payload: TPublicApiCreateMigration) {
+    return this.request<{ migrationId: string; status: string }>('/public-api/v1/migrations', {
+      method: 'POST',
+      body: payload
+    });
+  }
+
+  async getMigration(migrationId: string) {
+    return this.request(`/public-api/v1/migrations/${encodeURIComponent(migrationId)}`, { method: 'GET' });
+  }
+
+  async listMigrationMappings(migrationId: string, query: Partial<TPublicApiMigrationMappingsQuery> = {}) {
+    const suffix = toQuerySuffix({ page: query.page, limit: query.limit, sourceKind: query.sourceKind });
+
+    return this.requestPaginated(`/public-api/v1/migrations/${encodeURIComponent(migrationId)}/mappings${suffix}`, {
+      method: 'GET'
+    });
+  }
+
+  async startAnalyzedMigration(migrationId: string) {
+    return this.request(`/public-api/v1/migrations/${encodeURIComponent(migrationId)}/start`, { method: 'POST' });
+  }
+
+  async launchMigration(migrationId: string, payload: TPublicApiLaunchMigration) {
+    return this.request(`/public-api/v1/migrations/${encodeURIComponent(migrationId)}/launch`, {
+      method: 'POST',
+      body: payload
+    });
   }
 
   // ─── Media and lessons (public API) ──────────────────────────────────────

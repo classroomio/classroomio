@@ -1,6 +1,6 @@
 # @classroomio/mcp
 
-> **Deprecated.** Running this package through `npx` with `CLASSROOMIO_API_KEY` is deprecated. Connect to the hosted server at `https://mcp.classroomio.com` instead: your client signs in with your ClassroomIO account and no key or Node.js install is needed. This package keeps working for now and is still the only way to use `upload_video`, `upload_document` and `upload_scorm_package`, which read a file from your own computer. See [Connect an MCP client](https://classroomio.com/docs/developers/mcp/setup).
+> **Deprecated.** Running this package through `npx` with `CLASSROOMIO_API_KEY` is deprecated. Connect to the hosted server at `https://mcp.classroomio.com` instead: your client signs in with your ClassroomIO account and no key or Node.js install is needed. This package keeps working for now and is still the only way to use `upload_video`, `upload_document`, `upload_scorm_package` and `upload_migration_file`, which read files from your own computer. See [Connect an MCP client](https://classroomio.com/docs/developers/mcp/setup).
 
 Thin MCP server for ClassroomIO course authoring. It runs over stdio for local clients, and ClassroomIO's API also serves it over HTTP for remote clients.
 
@@ -35,7 +35,7 @@ ClassroomIO DB
 
 ### stdio (this package)
 
-`npx -y @classroomio/mcp` starts a local process for clients that can spawn one (Cursor, Claude Code, Codex, OpenCode). It authenticates with `CLASSROOMIO_API_KEY` and pins one organization for the life of the process. It is the only transport that registers `upload_video`, `upload_document` and `upload_scorm_package`, because those tools read a file from the machine running the server.
+`npx -y @classroomio/mcp` starts a local process for clients that can spawn one (Cursor, Claude Code, Codex, OpenCode). It authenticates with `CLASSROOMIO_API_KEY` and pins one organization for the life of the process. It is the only transport that registers `upload_video`, `upload_document`, `upload_scorm_package` and `upload_migration_file`, because those tools read files from the machine running the server.
 
 ### Streamable HTTP (hosted by the API)
 
@@ -43,7 +43,7 @@ Remote clients such as Claude and ChatGPT connect to `POST /mcp` on the Classroo
 
 - **Authentication.** A request carries `Authorization: Bearer <credential>`, either an OAuth access token issued for the MCP resource or a `cio_mcp_...` automation key. A missing or invalid credential gets `401` with a `WWW-Authenticate` header that points at `/.well-known/oauth-protected-resource`, which starts the OAuth flow in the client. A credential that was not issued for MCP gets `403`. A `cio_mcp_...` key also gets `401` once its creator is no longer an org admin.
 - **Per-request identity.** Tool calls run in-process against the real `/public-api/v1` routes with the caller's own credential, so scopes, rate limits, plan limits and usage metering apply exactly as for a direct API call. There is no shared client.
-- **Tools.** The same tools as stdio, without `upload_video`, `upload_document` and `upload_scorm_package`.
+- **Tools.** Remote HTTP omits local-file tools `upload_video`, `upload_document`, `upload_scorm_package` and `upload_migration_file`. It also exposes tools only when the credential has the required scopes; hosted OAuth does not currently offer `migration:read` or `migration:write`, so migration tools are unavailable to hosted OAuth connections.
 - **Accept header.** A missing or partial `Accept` header is treated as `application/json, text/event-stream`. Rejected requests (status 400 or above) are logged on the server.
 - **Methods.** Only `POST` is accepted. `GET` and `DELETE` return `405` because the server never opens a stream or session.
 
@@ -61,6 +61,11 @@ The API imports `createMcpServer` and `ClassroomIoApiClient` from `@classroomio/
 
 Current tools:
 
+- `start_course_migration`
+- `get_course_migration`
+- `start_analyzed_migration`
+- `launch_course_migration`
+- `upload_migration_file` (local stdio only)
 - `list_org_courses`
 - `get_course_structure`
 - `get_course_settings`, `update_course_settings`
@@ -431,6 +436,8 @@ Not covered, on purpose: certificate previews (UI-only), and a learner's own act
 The package expects an existing org-scoped ClassroomIO automation key. New MCP keys can no longer be created, so use the hosted server at `https://mcp.classroomio.com` unless you already have a key. The hosted server uses the permissions you approve when you sign in and your role in the workspace instead of key scopes.
 
 The MCP process sends the key as a bearer token on every request.
+
+Migration tools use `/public-api/v1/migrations`. `start_course_migration` can dry-run an inline package or queue a package or uploaded file run; `get_course_migration` returns status, plan, report and mappings; `start_analyzed_migration` starts a finished analysis; and `launch_course_migration` publishes the selected courses and enrolls staged students. `launch_course_migration` defaults to publishing courses, not emailing students and sending normal member and publish webhooks. `sendWebhooks: true` can trigger automations that email students. The agent must confirm course selection, publication, seat impact, email and webhook settings with the user before launch.
 
 ClassroomIO API:
 

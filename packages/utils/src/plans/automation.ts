@@ -244,7 +244,12 @@ export const MCP_TOOL_CREDIT_COST = {
   create_courses_from_scorm_packages: 1,
   create_scorm_package_version: 1,
   process_scorm_package_version: 1,
-  set_scorm_package_current_version: 1
+  set_scorm_package_current_version: 1,
+  start_course_migration: 1,
+  get_course_migration: 0,
+  start_analyzed_migration: 1,
+  launch_course_migration: 1,
+  upload_migration_file: 1
 } as const;
 
 export type TMcpToolName = keyof typeof MCP_TOOL_CREDIT_COST;
