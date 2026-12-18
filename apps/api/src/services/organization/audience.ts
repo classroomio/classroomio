@@ -61,6 +61,7 @@ import {
   hasActiveOrganizationInviteForEmail,
   hasLapsedStudentInvite,
   listLiveStudentOrgInvitesForEmail,
+  listOpenStudentOrgInvitesForEmail,
   lockOrganizationForUpdate,
   lockOrganizationMemberEmail,
   revokeActiveOrganizationInvitesByEmails,
@@ -1504,14 +1505,14 @@ export async function revokeAudienceInviteAccess(
 
   const emailToUse = member.email.toLowerCase().trim();
   const field = data.courseId ? 'courseId' : 'cohortId';
-  const live = await listLiveStudentOrgInvitesForEmail(orgId, emailToUse);
-  const covering = live.filter((invite) =>
+  const openInvites = await listOpenStudentOrgInvitesForEmail(orgId, emailToUse);
+  const covering = openInvites.filter((invite) =>
     data.courseId
       ? parseCourseIdsFromInviteMetadata(invite.metadata).includes(data.courseId)
       : !!data.cohortId && parseCohortIdsFromInviteMetadata(invite.metadata).includes(data.cohortId)
   );
   if (covering.length === 0) {
-    throw new AppError('No live invitation covers this access', ErrorCodes.VALIDATION_ERROR, 404, field);
+    throw new AppError('No invitation covers this access', ErrorCodes.VALIDATION_ERROR, 404, field);
   }
 
   const superseded = await db.transaction(async (tx) =>

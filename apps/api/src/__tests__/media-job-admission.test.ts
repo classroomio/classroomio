@@ -5,8 +5,10 @@ const mocks = vi.hoisted(() => ({
   createMediaJob: vi.fn(),
   getAssetById: vi.fn(),
   hasActiveMediaJobForAsset: vi.fn(),
+  listLatestMediaJobsByAsset: vi.fn(async (): Promise<Array<Record<string, unknown>>> => []),
   lockAssetMediaJobs: vi.fn(),
   transaction: vi.fn(),
+  updateMediaJob: vi.fn(),
   isRedisConfigured: vi.fn(() => false),
   getActiveOrganizationPlan: vi.fn()
 }));
@@ -17,7 +19,9 @@ vi.mock('@cio/db/queries/organization', () => ({ getActiveOrganizationPlan: mock
 vi.mock('@cio/db/queries', () => ({
   createMediaJob: mocks.createMediaJob,
   hasActiveMediaJobForAsset: mocks.hasActiveMediaJobForAsset,
-  lockAssetMediaJobs: mocks.lockAssetMediaJobs
+  listLatestMediaJobsByAsset: mocks.listLatestMediaJobsByAsset,
+  lockAssetMediaJobs: mocks.lockAssetMediaJobs,
+  updateMediaJob: mocks.updateMediaJob
 }));
 
 vi.mock('@cio/db/drizzle', () => ({ db: { transaction: mocks.transaction } }));
@@ -49,6 +53,7 @@ describe('media job admission', () => {
       storageKey: 'video.mp4'
     });
     mocks.createMediaJob.mockImplementation(async (values: Record<string, unknown>) => ({ ...values, id: 'job-1' }));
+    mocks.listLatestMediaJobsByAsset.mockResolvedValue([]);
   });
 
   afterEach(() => {
@@ -64,6 +69,31 @@ describe('media job admission', () => {
 
     await expect(start(input)).rejects.toMatchObject({ code: ErrorCodes.CONFLICT, statusCode: 409 });
     expect(mocks.createMediaJob).not.toHaveBeenCalled();
+  });
+
+  it('lets only one caller resume a stale queued pipeline row whose flow was never submitted', async () => {
+    mocks.hasActiveMediaJobForAsset.mockResolvedValue(true);
+    const staleJob = {
+      id: 'job-stale',
+      kind: 'pipeline',
+      status: 'queued',
+      rootJobId: null,
+      updatedAt: new Date(Date.now() - 120_000).toISOString()
+    };
+    mocks.listLatestMediaJobsByAsset.mockResolvedValue([staleJob]);
+    mocks.updateMediaJob.mockImplementation(async () => {
+      const claimed = { ...staleJob, updatedAt: new Date().toISOString() };
+      mocks.listLatestMediaJobsByAsset.mockResolvedValue([claimed]);
+
+      return claimed;
+    });
+
+    const result = await startMediaJob(input);
+
+    expect(result.id).toBe('job-stale');
+    expect(mocks.updateMediaJob).toHaveBeenCalledWith('job-stale', {}, { id: 'tx' });
+    expect(mocks.createMediaJob).not.toHaveBeenCalled();
+    await expect(startMediaJob(input)).rejects.toMatchObject({ code: ErrorCodes.CONFLICT, statusCode: 409 });
   });
 
   it('marks the rows it creates with their kind', async () => {

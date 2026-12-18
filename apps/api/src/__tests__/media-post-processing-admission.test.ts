@@ -61,7 +61,7 @@ describe('enqueueMediaPostProcessingForAsset', () => {
   it('enqueues an admit-media-job retry instead of starting the job directly when Redis is configured', async () => {
     mocks.isRedisConfigured.mockReturnValue(true);
 
-    await enqueueMediaPostProcessingForAsset(input);
+    await expect(enqueueMediaPostProcessingForAsset(input)).resolves.toBe(true);
 
     expect(mocks.enqueueAdmitMediaJob).toHaveBeenCalledWith({ ...input, withTranscription: false });
     expect(mocks.startMediaJob).not.toHaveBeenCalled();
@@ -72,7 +72,7 @@ describe('enqueueMediaPostProcessingForAsset', () => {
     mocks.isRedisConfigured.mockReturnValue(true);
     vi.stubEnv('ASSEMBLYAI_API_KEY', 'test-key');
 
-    await enqueueMediaPostProcessingForAsset(input);
+    await expect(enqueueMediaPostProcessingForAsset(input)).resolves.toBe(true);
 
     expect(mocks.enqueueAdmitMediaJob).toHaveBeenCalledWith({ ...input, withTranscription: true });
   });
@@ -80,7 +80,7 @@ describe('enqueueMediaPostProcessingForAsset', () => {
   it('falls back to starting the job directly when Redis is not configured', async () => {
     mocks.isRedisConfigured.mockReturnValue(false);
 
-    await enqueueMediaPostProcessingForAsset(input);
+    await expect(enqueueMediaPostProcessingForAsset(input)).resolves.toBe(true);
 
     expect(mocks.startMediaJob).toHaveBeenCalledWith({ ...input, withTranscription: false });
     expect(mocks.enqueueAdmitMediaJob).not.toHaveBeenCalled();
@@ -91,7 +91,7 @@ describe('enqueueMediaPostProcessingForAsset', () => {
     mocks.isRedisConfigured.mockReturnValue(true);
     mocks.enqueueAdmitMediaJob.mockRejectedValue(new Error('redis unreachable'));
 
-    await expect(enqueueMediaPostProcessingForAsset(input)).resolves.toBeUndefined();
+    await expect(enqueueMediaPostProcessingForAsset(input)).resolves.toBe(false);
 
     expect(mocks.recordDeadLetterJob).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -106,7 +106,7 @@ describe('enqueueMediaPostProcessingForAsset', () => {
     mocks.isRedisConfigured.mockReturnValue(false);
     mocks.startMediaJob.mockRejectedValue(new Error('org at cap'));
 
-    await expect(enqueueMediaPostProcessingForAsset(input)).resolves.toBeUndefined();
+    await expect(enqueueMediaPostProcessingForAsset(input)).resolves.toBe(false);
 
     expect(mocks.recordDeadLetterJob).toHaveBeenCalledOnce();
   });

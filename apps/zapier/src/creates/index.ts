@@ -6,6 +6,8 @@ import {
   revokeCourseInvite,
   sendCourseInvite
 } from './courses';
+import { createLesson } from './lessons';
+import { uploadVideo } from './media';
 import { addStudent, enrollStudent, removeStudent, updateStudent } from './students';
 
 export const creates = [
@@ -18,6 +20,8 @@ export const creates = [
   revokeCourseInvite,
   resetCourseProgress,
   markLessonComplete,
+  createLesson,
+  uploadVideo,
   addCohortMember,
   postCohortAnnouncement
 ];

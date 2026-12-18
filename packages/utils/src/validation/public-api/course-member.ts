@@ -23,7 +23,12 @@ export type TPublicApiCourseMemberParam = z.infer<typeof ZPublicApiCourseMemberP
 
 export const ZPublicApiCourseMembersQuery = ZPublicApiPaginationQuery.extend({
   search: z.string().trim().max(200).optional().describe('Matches name or email.'),
-  email: z.string().trim().email().optional().describe('Exact email, case-insensitive'),
+  email: z
+    .string()
+    .trim()
+    .email()
+    .optional()
+    .describe('Exact email, case-insensitive; also matches pending invites when membership is omitted or invited.'),
   roleId: z.coerce
     .number()
     .int()

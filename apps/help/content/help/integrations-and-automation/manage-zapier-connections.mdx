@@ -94,6 +94,8 @@ The connection was made with **Allow Zapier to make changes** turned off, so it 
 
 Zapier requests use the same limit as other public API clients. `GET` and `HEAD` requests count as reads and every other request counts as a write. Each ClassroomIO connection can make 100 reads and 100 writes per minute on Growth, 1,000 of each on Scale and Enterprise, and 60 reads and 20 writes on Early Adopter. Zapier connections also share one organization budget with every other public API client in your organization, including API keys and other public API OAuth connections: 100 reads and 100 writes per minute on Growth, 1,000 of each on Scale and Enterprise, and 120 reads and 40 writes on Early Adopter. A connection can be throttled before it reaches its own limit when API keys or other connections have used the shared budget. Zapier retries a throttled step automatically. If a high-volume Zap keeps hitting the limit, add delay steps or process items in smaller batches.
 
+**Upload Video to Media Library** gets the same answer while 5 videos from links are already queued or downloading. Zapier tries the step again later, unless the step has several links and some were already added. Then it stops and names the link, so run it again with only the remaining links.
+
 ### Course invite limits
 
 The admin who connected Zapier can create invites for one course 60 times per hour. **Send Course Invite**, **Enroll Student in Course** when it has to invite someone new, and that admin's invites from the dashboard all count toward it. Enrolling someone who is already enrolled or invited doesn't count.

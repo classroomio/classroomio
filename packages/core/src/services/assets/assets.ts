@@ -58,6 +58,8 @@ import {
 } from '@cio/db/queries';
 
 import {
+  abortUnfinishedVideoUploads,
+  cleanupAbortSignal,
   deleteFromS3,
   generateTranscriptVttPresignedUrl,
   generateUploadPresignedUrl,
@@ -72,7 +74,8 @@ import {
   isRedisConfigured,
   JOB_NAMES,
   QUEUE_NAMES,
-  type TAssetStorageCleanupPayload
+  type TAssetStorageCleanupPayload,
+  withQueueDeadline
 } from '@cio/jobs';
 import type { TAsset } from '@cio/db/types';
 
@@ -600,12 +603,16 @@ export async function createAndAttachAssetService(orgId: string, profileId: stri
   }
 }
 
+/**
+ * Queues an uploaded video's media job through the admission job, which retries it and waits while another job owns
+ * the asset. Returns false, and records a dead letter, when the admission itself could not be queued.
+ */
 export async function enqueueMediaPostProcessingForAsset(input: {
   organizationId: string;
   assetId: string;
   storageKey: string;
-  triggeredByProfileId: string;
-}): Promise<void> {
+  triggeredByProfileId: string | null;
+}): Promise<boolean> {
   const withTranscription = isTranscriptionConfigured(process.env);
 
   try {
@@ -614,24 +621,14 @@ export async function enqueueMediaPostProcessingForAsset(input: {
       // direct call, same as before. startMediaJob still creates the
       // media_job row and just skips the BullMQ enqueue in that case.
       await startMediaJob({ ...input, withTranscription });
-      return;
+      return true;
     }
 
-    // Goes through the maintenance queue's admit-media-job retry (not a
-    // direct startMediaJob call) so a bulk upload — e.g. the dashboard Media
-    // Manager's 5-at-once picker — gets every asset processed, one at a time,
-    // instead of only the first upload winning the organization's single
-    // concurrent-job slot and the rest being dropped. Each enqueue here is
-    // independent and near-instant; ordering and retries while the slot is
-    // busy are handled entirely by that job's own backoff.
     await enqueueAdmitMediaJob({ ...input, withTranscription });
+    return true;
   } catch (error) {
     console.error('enqueueMediaPostProcessingForAsset failed:', error);
 
-    // Only reached when enqueueing itself fails (e.g. Redis unreachable), not
-    // when the organization is merely at capacity — that case retries via the
-    // admit-media-job queue instead. Record it so the asset isn't left
-    // silently unprocessed with nothing pointing back at it.
     await recordDeadLetterJob({
       organizationId: input.organizationId,
       domain: 'media',
@@ -647,6 +644,8 @@ export async function enqueueMediaPostProcessingForAsset(input: {
     }).catch((dlqError) => {
       console.error('enqueueMediaPostProcessingForAsset dead-letter write failed:', dlqError);
     });
+
+    return false;
   }
 }
 
@@ -782,8 +781,44 @@ async function buildAssetStorageCleanupPayload(asset: TAsset): Promise<TAssetSto
 }
 
 /**
- * Purge an asset's object-storage files. Idempotent — missing objects are
- * fine. Runs in the maintenance worker after the asset row is already gone.
+ * Queues the removal of files no asset needs any more. When the job can't be queued, or the queue does not answer
+ * within 5 seconds, the payload is kept as a dead letter instead, because nothing else records where the files are.
+ * A late answer can leave both a job and a dead letter, which is harmless: deleting is idempotent. Never throws, so a
+ * cleanup problem never fails the delete or import that asked for it.
+ */
+export async function queueAssetStorageCleanup(payload: TAssetStorageCleanupPayload): Promise<void> {
+  try {
+    const enqueued = enqueueAssetStorageCleanup(payload);
+    await withQueueDeadline(enqueued, 'asset-storage-cleanup enqueue');
+  } catch (error) {
+    console.error('queueAssetStorageCleanup error:', { payload, error });
+
+    const deadLetter = {
+      organizationId: payload.organizationId,
+      domain: 'media',
+      runId: null,
+      queueName: QUEUE_NAMES.storageCleanup,
+      jobName: JOB_NAMES.storageCleanup.assetStorageCleanup,
+      bullmqJobId: null,
+      payload: payload as unknown as Record<string, unknown>,
+      error: {
+        code: ErrorCodes.INTERNAL_ERROR,
+        message: error instanceof Error ? error.message : 'Failed to queue storage cleanup'
+      }
+    };
+
+    await recordDeadLetterJob(deadLetter).catch((deadLetterError) => {
+      console.error('queueAssetStorageCleanup dead-letter write failed:', { payload, deadLetterError });
+    });
+  }
+}
+
+/**
+ * Purge object-storage files no asset needs any more, and abort the unfinished video uploads the payload names.
+ * Idempotent — missing objects are fine. Each storage request gives up after 15 seconds, so a storage service that
+ * stops answering cannot hold the job or request running the purge. A prefix delete does not report objects storage
+ * refused inside a batch.
+ * @throws when a request fails or does not answer, or a single file's delete is refused, so the cleanup job retries.
  */
 export async function purgeAssetStorage(payload: TAssetStorageCleanupPayload): Promise<void> {
   for (const { bucket, prefix } of payload.prefixes) {
@@ -791,10 +826,14 @@ export async function purgeAssetStorage(payload: TAssetStorageCleanupPayload): P
   }
 
   for (const { bucket, key } of payload.keys) {
-    const result = await deleteFromS3({ Bucket: bucket, Key: key });
+    const result = await deleteFromS3({ Bucket: bucket, Key: key }, cleanupAbortSignal());
     if (!result.success) {
       throw new Error(`Failed to delete ${bucket}/${key}: ${result.error ?? 'unknown error'}`);
     }
+  }
+
+  for (const uploadPrefix of payload.unfinishedVideoUploadPrefixes ?? []) {
+    await abortUnfinishedVideoUploads(uploadPrefix);
   }
 }
 
@@ -874,15 +913,8 @@ export async function deleteAssetService(orgId: string, assetId: string) {
       return assertAssetExists(await deleteAsset(assetId, orgId, tx));
     });
 
-    // Storage cleanup is a best-effort background sweep: a failed enqueue must
-    // not fail the delete the user just confirmed. Orphaned objects can be
-    // reconciled later, and the keys are logged here for traceability.
     if (isRedisConfigured()) {
-      try {
-        await enqueueAssetStorageCleanup(cleanupPayload);
-      } catch (error) {
-        console.error('deleteAssetService: failed to enqueue storage cleanup', { assetId, error });
-      }
+      await queueAssetStorageCleanup(cleanupPayload);
     } else {
       console.warn('deleteAssetService: Redis not configured, skipping storage cleanup enqueue', {
         assetId,
@@ -1260,16 +1292,20 @@ async function deleteHlsAssetObjectsOnce(bucket: string, prefix: string): Promis
 
   let continuationToken: string | undefined;
   do {
+    const listAbortSignal = cleanupAbortSignal();
     const list = await client.send(
-      new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: continuationToken })
+      new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: continuationToken }),
+      { abortSignal: listAbortSignal }
     );
     const keys = (list.Contents ?? []).map((entry) => entry.Key).filter((k): k is string => Boolean(k));
     if (keys.length) {
+      const deleteAbortSignal = cleanupAbortSignal();
       await client.send(
         new DeleteObjectsCommand({
           Bucket: bucket,
           Delete: { Objects: keys.map((Key) => ({ Key })), Quiet: true }
-        })
+        }),
+        { abortSignal: deleteAbortSignal }
       );
     }
     continuationToken = list.IsTruncated ? list.NextContinuationToken : undefined;

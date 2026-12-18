@@ -1,6 +1,9 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { describe, expect, it } from 'vitest';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
 
 import { ORG_ANALYTICS_TOOLS } from '@cio/utils/constants/analytics-pages';
 import { ClassroomIoApiClient } from './api-client';
@@ -163,6 +166,137 @@ describe('createMcpServer', () => {
     expect(JSON.parse((result.content as { text: string }[])[0]!.text)).toMatchObject({
       url: 'https://media.example.com/a.png'
     });
+  });
+
+  it('serves complete_video_upload remotely and posts to the asset completion endpoint', async () => {
+    const assetId = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
+    const requests: { url: string; method?: string }[] = [];
+    const respond = async (input: RequestInfo | URL, init?: RequestInit) => {
+      requests.push({ url: String(input), method: init?.method });
+      const data = { assetId, status: 'processing', hlsStatus: 'pending' };
+
+      return new Response(JSON.stringify({ success: true, data }), { status: 200 });
+    };
+    const client = await connect({ includeLocalFileTools: false }, respond as typeof fetch);
+
+    const result = await client.callTool({ name: 'complete_video_upload', arguments: { assetId } });
+
+    expect(result.isError).toBeFalsy();
+    expect(requests).toEqual([
+      { url: `https://api.example.com/public-api/v1/assets/${assetId}/complete`, method: 'POST' }
+    ]);
+  });
+
+  it('uploads a local video and completes it so it is processed without a lesson', async () => {
+    const assetId = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
+    const directory = await mkdtemp(join(tmpdir(), 'cio-mcp-video-'));
+    const filePath = join(directory, 'welcome.mp4');
+    await writeFile(filePath, Buffer.from('fake-video-bytes'));
+    const calls: string[] = [];
+    const api = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      calls.push(`${init?.method} ${url}`);
+      const data = url.endsWith('/complete')
+        ? { assetId, status: 'processing', hlsStatus: 'pending' }
+        : { assetId, uploadUrl: 'https://storage.example.com/upload', expiresAt: '2026-11-26T00:00:00Z' };
+
+      return new Response(JSON.stringify({ success: true, data }), { status: url.endsWith('/complete') ? 200 : 201 });
+    };
+    const storage = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      calls.push(`${init?.method} ${String(input)}`);
+
+      return new Response(null, { status: 200 });
+    });
+    vi.stubGlobal('fetch', storage);
+
+    try {
+      const client = await connect({ includeLocalFileTools: true }, api as typeof fetch);
+      const result = await client.callTool({ name: 'upload_video', arguments: { filePath } });
+
+      expect(result.isError).toBeFalsy();
+      expect(calls).toEqual([
+        'POST https://api.example.com/public-api/v1/assets',
+        'PUT https://storage.example.com/upload',
+        `POST https://api.example.com/public-api/v1/assets/${assetId}/complete`
+      ]);
+      expect(JSON.parse((result.content as { text: string }[])[0]!.text)).toMatchObject({
+        assetId,
+        status: 'processing',
+        hlsStatus: 'pending'
+      });
+    } finally {
+      vi.unstubAllGlobals();
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  it('returns the assetId when an uploaded video cannot be completed, so it is not uploaded twice', async () => {
+    const assetId = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
+    const directory = await mkdtemp(join(tmpdir(), 'cio-mcp-video-'));
+    const filePath = join(directory, 'welcome.mp4');
+    await writeFile(filePath, Buffer.from('fake-video-bytes'));
+    const api = async (input: RequestInfo | URL) =>
+      String(input).endsWith('/complete')
+        ? new Response(JSON.stringify({ success: false, error: 'Unavailable' }), { status: 503 })
+        : new Response(
+            JSON.stringify({ success: true, data: { assetId, uploadUrl: 'https://storage.example.com/upload' } }),
+            { status: 201 }
+          );
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(null, { status: 200 }))
+    );
+
+    try {
+      const client = await connect({ includeLocalFileTools: true }, api as typeof fetch);
+      const result = await client.callTool({ name: 'upload_video', arguments: { filePath } });
+      const [content] = result.content as { text: string }[];
+
+      expect(result.isError).toBe(true);
+      expect(content!.text).toContain(assetId);
+      expect(content!.text).toContain('complete_video_upload');
+    } finally {
+      vi.unstubAllGlobals();
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  it('still returns the uploaded asset when processing could not be queued yet', async () => {
+    const assetId = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
+    const directory = await mkdtemp(join(tmpdir(), 'cio-mcp-video-'));
+    const filePath = join(directory, 'welcome.mp4');
+    await writeFile(filePath, Buffer.from('fake-video-bytes'));
+    const api = async (input: RequestInfo | URL) =>
+      String(input).endsWith('/complete')
+        ? new Response(
+            JSON.stringify({
+              success: false,
+              error: 'The video was uploaded, but its media processing could not be queued.',
+              code: 'MEDIA_PROCESSING_NOT_QUEUED'
+            }),
+            { status: 503 }
+          )
+        : new Response(
+            JSON.stringify({ success: true, data: { assetId, uploadUrl: 'https://storage.example.com/upload' } }),
+            { status: 201 }
+          );
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(null, { status: 200 }))
+    );
+
+    try {
+      const client = await connect({ includeLocalFileTools: true }, api as typeof fetch);
+      const result = await client.callTool({ name: 'upload_video', arguments: { filePath } });
+      const [content] = result.content as { text: string }[];
+
+      expect(result.isError).toBeFalsy();
+      expect(JSON.parse(content!.text)).toMatchObject({ assetId, processingQueued: false });
+      expect(content!.text).toContain('complete_video_upload');
+    } finally {
+      vi.unstubAllGlobals();
+      await rm(directory, { recursive: true, force: true });
+    }
   });
 
   it('reads, regenerates and sets video thumbnails through the asset thumbnail endpoints', async () => {
