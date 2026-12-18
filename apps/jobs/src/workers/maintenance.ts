@@ -595,15 +595,18 @@ worker.on('ready', () => log.info('maintenance-worker-ready'));
 worker.on('failed', async (job, err) => {
   log.error('maintenance-job-failed', { jobName: job?.name, error: errorMessage(err) });
 
-  // Only admit-media-job leaves a dead letter once its retries are exhausted.
-  // The other jobs are recurring sweeps, or one-off jobs such as
-  // asset-storage-cleanup that stay in BullMQ's failed set for 7 days.
-  if (!job || job.name !== JOB_NAMES.maintenance.admitMediaJob) return;
+  // admit-media-job and asset-storage-cleanup are one-off work for one asset, with no next schedule to retry
+  // them, so they leave a dead letter once their retries are exhausted. The rest are recurring sweeps or
+  // per-person syncs (course-role-reconcile, learning-path-progress-sync), which stay in BullMQ's failed set
+  // for 7 days.
+  const isAssetJob =
+    job?.name === JOB_NAMES.maintenance.admitMediaJob || job?.name === JOB_NAMES.maintenance.assetStorageCleanup;
+  if (!job || !isAssetJob) return;
 
   const isFinalAttempt = job.attemptsMade >= (job.opts.attempts ?? 1);
   if (!isFinalAttempt) return;
 
-  const data = job.data as TAdmitMediaJobPayload;
+  const data = job.data as Pick<TAdmitMediaJobPayload, 'organizationId'>;
   await recordDeadLetterJob({
     organizationId: data.organizationId,
     domain: 'media',

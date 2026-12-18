@@ -10,7 +10,7 @@ import {
   recordVideoImportSource,
   type TVideoImportCursor
 } from '@cio/db/queries/assets';
-import { enqueueAssetStorageCleanup, isVideoImportJobLive } from '@cio/jobs';
+import { isVideoImportJobLive } from '@cio/jobs';
 import { AppError, ErrorCodes, type AppErrorStatusCode } from '@cio/utils/errors';
 import {
   buildGoogleDriveDownloadUrl,
@@ -35,6 +35,7 @@ import {
   type TGuardedDownloadOptions
 } from '../../utils/outbound-url/download';
 import type { TOutboundUrlPolicy } from '../../utils/outbound-url/guard';
+import { queueAssetStorageCleanup } from './assets';
 import { completeVideoUpload, describeUnacceptedVideoStages, VIDEO_IMPORT_METADATA_KEY } from './video-upload';
 
 /** Imports an organization may have queued or downloading at once. */
@@ -346,8 +347,8 @@ type TVideoImportOwner = { assetId: string; organizationId: string };
 
 /**
  * Deletes files no run can publish any more and aborts unfinished uploads under `unfinishedUploadPrefix`. Whatever
- * storage refuses is handed to the storage cleanup job, since the import may not remember it later. A failure
- * never stops the import.
+ * storage refuses is handed to the storage cleanup job, or kept as a dead letter when that job can't be queued,
+ * since the import may not remember it later. A failure never stops the import.
  */
 async function freeVideoImportStorage(
   owner: TVideoImportOwner,
@@ -377,13 +378,11 @@ async function freeVideoImportStorage(
 
   const bucket = getStorageConfig().bucketVideos;
 
-  await enqueueAssetStorageCleanup({
+  await queueAssetStorageCleanup({
     ...owner,
     prefixes: [],
     keys: failedKeys.map((key) => ({ bucket, key })),
     unfinishedVideoUploadPrefixes: failedPrefixes
-  }).catch((error) => {
-    console.error('freeVideoImportStorage enqueue error:', { ...owner, failedKeys, failedPrefixes, error });
   });
 }
 

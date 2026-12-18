@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
   abortUnfinishedVideoUploads: vi.fn(),
   completeVideoUpload: vi.fn(),
   isVideoImportJobLive: vi.fn(),
-  enqueueAssetStorageCleanup: vi.fn()
+  queueAssetStorageCleanup: vi.fn()
 }));
 
 vi.mock('@cio/core/config/env', () => ({ env: mocks.env }));
@@ -43,10 +43,8 @@ vi.mock('@cio/core/services/assets/video-upload', () => ({
   describeUnacceptedVideoStages: (stages: string[]) => stages.join(' and ')
 }));
 vi.mock('@cio/core/config/storage', () => ({ getStorageConfig: () => ({ bucketVideos: 'videos' }) }));
-vi.mock('@cio/jobs', () => ({
-  isVideoImportJobLive: mocks.isVideoImportJobLive,
-  enqueueAssetStorageCleanup: mocks.enqueueAssetStorageCleanup
-}));
+vi.mock('@cio/core/services/assets/assets', () => ({ queueAssetStorageCleanup: mocks.queueAssetStorageCleanup }));
+vi.mock('@cio/jobs', () => ({ isVideoImportJobLive: mocks.isVideoImportJobLive }));
 
 import {
   buildVideoImportMetadata,
@@ -206,7 +204,7 @@ beforeEach(() => {
     unacceptedStages: []
   });
   mocks.isVideoImportJobLive.mockResolvedValue(false);
-  mocks.enqueueAssetStorageCleanup.mockResolvedValue('job-1');
+  mocks.queueAssetStorageCleanup.mockResolvedValue(undefined);
   mocks.listStaleVideoImports.mockReset();
   mocks.deletePendingVideoImport.mockReset();
   mocks.uploadStreamToVideoBucket.mockImplementation(async (_key: string, body: AsyncIterable<Buffer>) => {
@@ -423,7 +421,7 @@ describe('runVideoImport', () => {
     await expect(runVideoImport(importInput('/recording.mp4'))).resolves.toEqual({ status: 'imported' });
     logged.mockRestore();
 
-    expect(mocks.enqueueAssetStorageCleanup.mock.calls).toEqual([
+    expect(mocks.queueAssetStorageCleanup.mock.calls).toEqual([
       [
         {
           assetId: ASSET_ID,
@@ -436,20 +434,10 @@ describe('runVideoImport', () => {
     ]);
   });
 
-  it('still imports when the cleanup job cannot be queued either', async () => {
-    storedAsset = pendingAsset({ metadata: { import: { state: 'downloading', executionId: 'run-1' } } });
-    mocks.deleteVideoObject.mockRejectedValue(new Error('storage busy'));
-    mocks.enqueueAssetStorageCleanup.mockRejectedValue(new Error('queue down'));
-    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-
-    await expect(runVideoImport(importInput('/recording.mp4'))).resolves.toEqual({ status: 'imported' });
-    logged.mockRestore();
-  });
-
   it('has nothing to clear on a first run', async () => {
     await runVideoImport(importInput('/recording.mp4'));
 
-    expect(mocks.enqueueAssetStorageCleanup).not.toHaveBeenCalled();
+    expect(mocks.queueAssetStorageCleanup).not.toHaveBeenCalled();
 
     expect(mocks.abortUnfinishedVideoUploads).not.toHaveBeenCalled();
     expect(mocks.deleteVideoObject).not.toHaveBeenCalled();

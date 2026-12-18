@@ -34,6 +34,10 @@ function collectFlowJobIds(
   return jobIds;
 }
 
+function pipelineJobId(mediaJobId: string, jobName: string): string {
+  return `pipeline-${mediaJobId}-${jobName}`;
+}
+
 /**
  * Enqueue the lesson-video post-processing pipeline.
  *
@@ -51,6 +55,9 @@ function collectFlowJobIds(
  *
  * Each node payload is intentionally small — workers re-fetch the media_job
  * + asset rows from the DB to get the latest state.
+ *
+ * Every node's job id is derived from the media job, so enqueueing the same media job again (a retry resuming a
+ * row whose flow ids were never recorded) adds nothing while BullMQ still holds the first flow's jobs.
  */
 export async function enqueueLessonVideoPipeline(
   input: EnqueueLessonVideoPipelineInput
@@ -65,13 +72,20 @@ export async function enqueueLessonVideoPipeline(
       name: JOB_NAMES.media.generateThumbnail,
       queueName: QUEUE_NAMES.media,
       data: { ...sharedData, markJobCompleteOnSuccess: true },
-      opts: QUEUE_DEFAULTS[QUEUE_NAMES.media],
+      opts: {
+        ...QUEUE_DEFAULTS[QUEUE_NAMES.media],
+        jobId: pipelineJobId(mediaJobId, JOB_NAMES.media.generateThumbnail)
+      },
       children: [
         {
           name: JOB_NAMES.media.probeMetadata,
           queueName: QUEUE_NAMES.media,
           data: sharedData,
-          opts: { ...QUEUE_DEFAULTS[QUEUE_NAMES.media], failParentOnFailure: true }
+          opts: {
+            ...QUEUE_DEFAULTS[QUEUE_NAMES.media],
+            jobId: pipelineJobId(mediaJobId, JOB_NAMES.media.probeMetadata),
+            failParentOnFailure: true
+          }
         }
       ]
     });
@@ -86,25 +100,34 @@ export async function enqueueLessonVideoPipeline(
     name: JOB_NAMES.mediaTranscribe.transcribeAudio,
     queueName: QUEUE_NAMES.mediaTranscribe,
     data: { mediaJobId, assetId, actorContext },
-    opts: QUEUE_DEFAULTS[QUEUE_NAMES.mediaTranscribe],
+    opts: {
+      ...QUEUE_DEFAULTS[QUEUE_NAMES.mediaTranscribe],
+      jobId: pipelineJobId(mediaJobId, JOB_NAMES.mediaTranscribe.transcribeAudio)
+    },
     children: [
       {
         name: JOB_NAMES.media.extractAudio,
         queueName: QUEUE_NAMES.media,
         data: sharedData,
-        opts: QUEUE_DEFAULTS[QUEUE_NAMES.media],
+        opts: { ...QUEUE_DEFAULTS[QUEUE_NAMES.media], jobId: pipelineJobId(mediaJobId, JOB_NAMES.media.extractAudio) },
         children: [
           {
             name: JOB_NAMES.media.generateThumbnail,
             queueName: QUEUE_NAMES.media,
             data: sharedData,
-            opts: QUEUE_DEFAULTS[QUEUE_NAMES.media],
+            opts: {
+              ...QUEUE_DEFAULTS[QUEUE_NAMES.media],
+              jobId: pipelineJobId(mediaJobId, JOB_NAMES.media.generateThumbnail)
+            },
             children: [
               {
                 name: JOB_NAMES.media.probeMetadata,
                 queueName: QUEUE_NAMES.media,
                 data: sharedData,
-                opts: QUEUE_DEFAULTS[QUEUE_NAMES.media]
+                opts: {
+                  ...QUEUE_DEFAULTS[QUEUE_NAMES.media],
+                  jobId: pipelineJobId(mediaJobId, JOB_NAMES.media.probeMetadata)
+                }
               }
             ]
           }

@@ -232,7 +232,8 @@ export interface StartMediaJobInput {
  * enqueued, so a worker interrupted in between leaves one with no root job id; a flow whose ids were
  * never recorded looks the same. While the row is still counted active (30 minutes), a retry after this
  * delay enqueues the pipeline again for the same row, after refreshing the row so only one caller resumes
- * it; older rows are treated as dead and a retry creates a new row instead.
+ * it. The pipeline's job ids come from the row, so a flow that was enqueued but never recorded is not added a
+ * second time. Older rows are treated as dead and a retry creates a new row instead.
  */
 export const MEDIA_JOB_RESUME_AFTER_MS = 60_000;
 

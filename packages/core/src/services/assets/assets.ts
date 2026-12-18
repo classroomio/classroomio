@@ -730,6 +730,37 @@ async function buildAssetStorageCleanupPayload(asset: TAsset): Promise<TAssetSto
 }
 
 /**
+ * Queues the removal of files no asset needs any more. When the job can't be queued, the payload is kept as a
+ * dead letter instead, because nothing else records where the files are. Never throws, so a cleanup problem
+ * never fails the delete or import that asked for it.
+ */
+export async function queueAssetStorageCleanup(payload: TAssetStorageCleanupPayload): Promise<void> {
+  try {
+    await enqueueAssetStorageCleanup(payload);
+  } catch (error) {
+    console.error('queueAssetStorageCleanup error:', { payload, error });
+
+    const deadLetter = {
+      organizationId: payload.organizationId,
+      domain: 'media',
+      runId: null,
+      queueName: QUEUE_NAMES.maintenance,
+      jobName: JOB_NAMES.maintenance.assetStorageCleanup,
+      bullmqJobId: null,
+      payload: payload as unknown as Record<string, unknown>,
+      error: {
+        code: ErrorCodes.INTERNAL_ERROR,
+        message: error instanceof Error ? error.message : 'Failed to queue storage cleanup'
+      }
+    };
+
+    await recordDeadLetterJob(deadLetter).catch((deadLetterError) => {
+      console.error('queueAssetStorageCleanup dead-letter write failed:', { payload, deadLetterError });
+    });
+  }
+}
+
+/**
  * Purge object-storage files no asset needs any more, and abort the unfinished video uploads the payload names.
  * Idempotent — missing objects are fine.
  * @throws when storage refuses any of it, so the cleanup job retries.
@@ -827,15 +858,8 @@ export async function deleteAssetService(orgId: string, assetId: string) {
       return assertAssetExists(await deleteAsset(assetId, orgId, tx));
     });
 
-    // Storage cleanup is a best-effort background sweep: a failed enqueue must
-    // not fail the delete the user just confirmed. Orphaned objects can be
-    // reconciled later, and the keys are logged here for traceability.
     if (isRedisConfigured()) {
-      try {
-        await enqueueAssetStorageCleanup(cleanupPayload);
-      } catch (error) {
-        console.error('deleteAssetService: failed to enqueue storage cleanup', { assetId, cleanupPayload, error });
-      }
+      await queueAssetStorageCleanup(cleanupPayload);
     } else {
       console.warn('deleteAssetService: Redis not configured, skipping storage cleanup enqueue', {
         assetId,

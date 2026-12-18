@@ -5,6 +5,8 @@ const mocks = vi.hoisted(() => ({
   startMediaJob: vi.fn(),
   startTranscriptionOnlyMediaJob: vi.fn(),
   enqueueAdmitMediaJob: vi.fn(),
+  enqueueAssetStorageCleanup: vi.fn(),
+  flowAdd: vi.fn(),
   isRedisConfigured: vi.fn(),
   recordDeadLetterJob: vi.fn(),
   deleteFromS3: vi.fn(),
@@ -24,7 +26,18 @@ vi.mock('@cio/core/services/jobs/media-jobs', async (importOriginal) => {
 vi.mock('@cio/jobs', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
 
-  return { ...actual, enqueueAdmitMediaJob: mocks.enqueueAdmitMediaJob, isRedisConfigured: mocks.isRedisConfigured };
+  return {
+    ...actual,
+    enqueueAdmitMediaJob: mocks.enqueueAdmitMediaJob,
+    enqueueAssetStorageCleanup: mocks.enqueueAssetStorageCleanup,
+    isRedisConfigured: mocks.isRedisConfigured
+  };
+});
+
+vi.mock('../../../../packages/jobs/src/queues/factories', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+
+  return { ...actual, getFlowProducer: () => ({ add: mocks.flowAdd }) };
 });
 
 vi.mock('@cio/core/utils/s3', async (importOriginal) => {
@@ -46,8 +59,10 @@ vi.mock('@cio/db/queries', async (importOriginal) => {
 import {
   enqueueAudioTranscriptionForAsset,
   enqueueMediaPostProcessingForAsset,
-  purgeAssetStorage
+  purgeAssetStorage,
+  queueAssetStorageCleanup
 } from '@cio/core/services/assets/assets';
+import { enqueueLessonVideoPipeline } from '@cio/jobs/enqueue';
 
 const organizationId = 'a0ed903e-5fc2-4426-a5f3-8573bd36d154';
 const assetId = 'd7efc006-e133-4aee-9944-0bce676407bc';
@@ -199,5 +214,96 @@ describe('purgeAssetStorage', () => {
 
     mocks.abortUnfinishedVideoUploads.mockRejectedValueOnce(new Error('still busy'));
     await expect(purgeAssetStorage(leftovers)).rejects.toThrow('still busy');
+  });
+});
+
+describe('queueAssetStorageCleanup', () => {
+  const cleanup = {
+    organizationId,
+    assetId,
+    prefixes: [],
+    keys: [{ bucket: 'videos', key: `${assetId}/import-run-1.mp4` }],
+    unfinishedVideoUploadPrefixes: [`${assetId}/import-run-1`]
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.enqueueAssetStorageCleanup.mockResolvedValue('job-1');
+    mocks.recordDeadLetterJob.mockResolvedValue({ id: 'dlq-1' });
+  });
+
+  it('queues the cleanup job', async () => {
+    await queueAssetStorageCleanup(cleanup);
+
+    expect(mocks.enqueueAssetStorageCleanup).toHaveBeenCalledWith(cleanup);
+    expect(mocks.recordDeadLetterJob).not.toHaveBeenCalled();
+  });
+
+  it('keeps the files as a dead letter when the job cannot be queued', async () => {
+    mocks.enqueueAssetStorageCleanup.mockRejectedValue(new Error('redis unreachable'));
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    await expect(queueAssetStorageCleanup(cleanup)).resolves.toBeUndefined();
+    logged.mockRestore();
+
+    expect(mocks.recordDeadLetterJob).toHaveBeenCalledWith(
+      expect.objectContaining({
+        organizationId,
+        queueName: 'maintenance',
+        jobName: 'asset-storage-cleanup',
+        payload: cleanup,
+        error: expect.objectContaining({ message: 'redis unreachable' })
+      })
+    );
+  });
+
+  it('never throws, even when the dead letter cannot be written', async () => {
+    mocks.enqueueAssetStorageCleanup.mockRejectedValue(new Error('redis unreachable'));
+    mocks.recordDeadLetterJob.mockRejectedValue(new Error('database down'));
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    await expect(queueAssetStorageCleanup(cleanup)).resolves.toBeUndefined();
+    logged.mockRestore();
+  });
+});
+
+describe('enqueueLessonVideoPipeline', () => {
+  const pipeline = {
+    mediaJobId: 'c1d2e3f4-0000-4000-8000-000000000001',
+    assetId,
+    storageKey,
+    actorContext: { userId: triggeredByProfileId, organizationId }
+  };
+
+  const collectJobIds = (node: { opts: { jobId?: string }; children?: unknown[] }): string[] => [
+    node.opts.jobId ?? '',
+    ...(node.children ?? []).flatMap((child) => collectJobIds(child as typeof node))
+  ];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.flowAdd.mockResolvedValue({ job: { id: 'root', name: 'root' } });
+  });
+
+  it.each([true, false])(
+    'names every job after the media job, so enqueueing it again adds nothing (transcription %s)',
+    async (withTranscription) => {
+      await enqueueLessonVideoPipeline({ ...pipeline, withTranscription });
+      await enqueueLessonVideoPipeline({ ...pipeline, withTranscription });
+
+      const [first, second] = mocks.flowAdd.mock.calls.map(([tree]) => collectJobIds(tree));
+      expect(first).toEqual(second);
+      expect(first.every((jobId) => jobId.startsWith(`pipeline-${pipeline.mediaJobId}-`))).toBe(true);
+      expect(new Set(first).size).toBe(withTranscription ? 4 : 2);
+      expect(first.some((jobId) => jobId.includes(':'))).toBe(false);
+    }
+  );
+
+  it('gives another media job its own ids', async () => {
+    await enqueueLessonVideoPipeline(pipeline);
+    await enqueueLessonVideoPipeline({ ...pipeline, mediaJobId: 'c1d2e3f4-0000-4000-8000-000000000002' });
+
+    const [first, second] = mocks.flowAdd.mock.calls.map(([tree]) => collectJobIds(tree));
+    expect(first.filter((jobId) => second.includes(jobId))).toEqual([]);
   });
 });

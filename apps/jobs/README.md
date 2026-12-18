@@ -63,7 +63,7 @@ The worker writes to three tables:
 
 - `media_job` — user-visible processing state. Without transcription, it completes after probing and thumbnailing; with transcription, audio extraction and transcription follow. Surfaces as the upload progress bar in the dashboard.
 - `job_step` — per-step idempotency ledger so retries skip already-finished work (e.g. don't re-upload a thumbnail).
-- `dead_letter_job` — terminal failures after BullMQ exhausts retries (not `audience` or `maintenance` jobs, except `maintenance`'s own `admit-media-job`, which dead-letters once its capacity-wait retries are exhausted). Used for operator triage.
+- `dead_letter_job` — terminal failures after BullMQ exhausts retries (not `audience` or `maintenance` jobs, except `maintenance`'s own `admit-media-job`, which dead-letters once its capacity-wait retries are exhausted, and `asset-storage-cleanup`, which dead-letters with its payload: the prefixes, keys and unfinished uploads it was asked to remove, some of which may already be gone). Used for operator triage.
 
 Email jobs intentionally don't have a parallel DB ledger - BullMQ's own job
 state (visible via bull-board, see below) is the source of truth for "did this
@@ -73,12 +73,19 @@ email send?", and `dead_letter_job` captures final failures.
 API/core asset service writes it too, directly and synchronously, when the
 fire-and-forget enqueue of an upload's post-processing itself fails to reach
 Redis. The audio transcription queued after an HLS finalize is a writer too,
-when its admission cannot be enqueued.
+when its admission cannot be enqueued. So is storage cleanup: when an asset
+delete or a video import cannot queue `asset-storage-cleanup`, the payload is
+kept as a dead letter, because nothing else records where those files are.
 
 Rows can be listed with `GET /internal/dead-letter` and re-enqueued with
 `POST /internal/dead-letter/:id/replay` (server API key required). Replay covers
 `admit-media-job`, `enqueue-media-post-processing` and `hls-encode` rows; any other
-job returns 422. A row replays once (409 afterwards), and if the re-enqueue fails
+job, including `asset-storage-cleanup`, returns 422, so remove what its payload
+names by hand: every object under each `prefixes` entry, each object in `keys`,
+and the unfinished multipart uploads under each `unfinishedVideoUploadPrefixes`
+entry. Such a row can't be marked replayed, so it keeps appearing in the
+`dead-letter-awaiting-replay` log until `dead-letter-cleanup` prunes it (180 days
+by default). A row replays once (409 afterwards), and if the re-enqueue fails
 the row stays replayable. The media reaper logs `dead-letter-awaiting-replay` for
 unreplayed rows older than an hour.
 
@@ -215,7 +222,7 @@ in `apps/api` at `/admin/queues`.
 | Worker stopped, Redis up | API enqueues normally, returns success                                                                | Sits in `waiting`. Drains as soon as the worker starts, except `audience` actions older than 24 hours, which fail. |
 | Worker + Redis both down | Email helper logs once, returns empty result; media falls back to a `media_job` row with no BullMQ id | Domain action still succeeds; work is dropped (email) or stuck in `queued` (media). |
 | Worker crashes or is killed mid-job | Another worker, or the next worker to start, runs the job again (not counted as a retry) | Once the job's lock expires (about 30s), BullMQ moves it back to `waiting`. A job that stalls twice is marked failed; `media-import` uses a 5-minute lock and allows 3 stalls, since its downloads are long. A normal stop (SIGTERM or SIGINT) waits for every running job to finish; Docker kills the container after its stop grace period (10s by default). |
-| Job exhausts all retries | API unaffected                                                                                        | Row in `dead_letter_job` for triage, except `audience` and `maintenance` jobs (other than `admit-media-job`, which still dead-letters), which stay in BullMQ's `failed` set for 7 days.                                                |
+| Job exhausts all retries | API unaffected                                                                                        | Row in `dead_letter_job` for triage, except `audience` and `maintenance` jobs (other than `admit-media-job` and `asset-storage-cleanup`, which still dead-letter), which stay in BullMQ's `failed` set for 7 days.                                                |
 
 ## Production
 
