@@ -419,7 +419,7 @@ export const assetsRouter = new Hono()
   })
   /**
    * GET /organization/assets/:assetId/transcript
-   * Whisper transcript + presigned VTT URL for captions (or null if none).
+   * Transcript + presigned VTT URL for captions (or null if none).
    */
   .get(
     '/:assetId/transcript',

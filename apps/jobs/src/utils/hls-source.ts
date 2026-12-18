@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os';
 
 import { downloadObjectToTempFile, safeUnlink } from './storage';
 
+const HLS_SEGMENT_DOWNLOAD_CONCURRENCY = 16;
+
 /**
  * The storage key of a segment a playlist names.
  *
@@ -90,26 +92,49 @@ export async function downloadHlsPlaylistToTempFile(
   const tempDir = await mkdtemp(path.join(tempRoot, `${process.pid}_`));
 
   try {
-    const localLines: string[] = [];
+    const playlistLines = rawPlaylist.split('\n');
+    const segmentKeys = new Map<number, string>();
 
-    for (const line of rawPlaylist.split('\n')) {
+    playlistLines.forEach((line, index) => {
       const trimmed = line.trim();
-      if (!trimmed || trimmed.startsWith('#')) {
-        localLines.push(line);
-        continue;
+      if (trimmed && !trimmed.startsWith('#')) {
+        segmentKeys.set(index, resolveHlsSegmentKey(playlistKey, trimmed));
       }
+    });
 
-      const segmentKey = resolveHlsSegmentKey(playlistKey, trimmed);
-      const segmentName = path.basename(segmentKey);
-      const downloadedSegment = await downloadObjectToTempFile(bucket, segmentKey, segmentName);
-      try {
-        await rename(downloadedSegment, path.join(tempDir, segmentName));
-      } catch (error) {
-        await safeUnlink(downloadedSegment);
-        throw error;
+    const segmentKeyQueue = [...segmentKeys.values()];
+    let nextEntry = 0;
+    let aborted = false;
+
+    const downloadNextSegments = async () => {
+      while (!aborted && nextEntry < segmentKeyQueue.length) {
+        const segmentKey = segmentKeyQueue[nextEntry++];
+        const segmentName = path.basename(segmentKey);
+
+        try {
+          const downloadedSegment = await downloadObjectToTempFile(bucket, segmentKey, segmentName);
+
+          try {
+            await rename(downloadedSegment, path.join(tempDir, segmentName));
+          } catch (error) {
+            await safeUnlink(downloadedSegment);
+            throw error;
+          }
+        } catch (error) {
+          aborted = true;
+          throw error;
+        }
       }
-      localLines.push(segmentName);
-    }
+    };
+
+    const workerCount = Math.min(HLS_SEGMENT_DOWNLOAD_CONCURRENCY, segmentKeyQueue.length);
+    await Promise.all(Array.from({ length: workerCount }, downloadNextSegments));
+
+    const localLines = playlistLines.map((line, index) => {
+      const segmentKey = segmentKeys.get(index);
+
+      return segmentKey ? path.basename(segmentKey) : line;
+    });
 
     const inputPath = path.join(tempDir, 'playlist.m3u8');
     await writeFile(inputPath, localLines.join('\n'));

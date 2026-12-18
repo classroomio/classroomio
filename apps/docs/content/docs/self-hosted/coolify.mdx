@@ -17,7 +17,7 @@ Prefer to follow along? This video walks through the whole Coolify deployment en
 - A running **Coolify instance** with a connected server.
 - A **domain** with a DNS **A record pointing at your Coolify server's IP**. Coolify's built-in proxy terminates HTTPS and issues the certificate for you.
 - An **SMTP provider** (or Zoho/ZeptoMail) for signup verification, password reset, and invite emails. See [Nodemailer SMTP docs](https://nodemailer.com/smtp/).
-- *Optional:* an **OpenAI API key** (transcription + AI course generation) and Google OAuth / Unsplash keys.
+- *Optional:* an **AssemblyAI API key** (uploaded-video transcription), an **OpenAI API key** (AI course generation), and Google OAuth / Unsplash keys.
 
 :::note[Two secrets to generate first]
 You'll reuse `BETTER_AUTH_SECRET` and `PRIVATE_SERVER_KEY` across services. Coolify does **not**
@@ -168,7 +168,8 @@ SMTP_SENDER=ClassroomIO <you@yourdomain.com>
 CIO_VERSION=                # pin a release, e.g. 1.0.0; blank = latest (rolling main build)
 GOOGLE_CLIENT_ID=           # Google OAuth sign-in
 GOOGLE_CLIENT_SECRET=
-OPENAI_API_KEY=             # transcription + AI course generation
+OPENAI_API_KEY=             # AI course generation
+ASSEMBLYAI_API_KEY=         # uploaded-video transcription
 UNSPLASH_API_KEY=           # Unsplash image search
 LICENSE_KEY=                # enterprise features (SSO, token auth, no-tracking, SCORM)
 CIO_DEPLOYMENT_METHOD=coolify  # reported in the anonymous usage ping
@@ -225,7 +226,8 @@ won't work correctly without them. Set them all.
 |----------|---------|
 | `CIO_VERSION` | Image tag to pull. Blank = `latest` (rolling main); pin an exact release such as `1.0.0` (see the tag step). |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google OAuth sign-in. |
-| `OPENAI_API_KEY` | Uploaded-video transcription (API and jobs worker) + AI course generation. |
+| `OPENAI_API_KEY` | AI course generation. |
+| `ASSEMBLYAI_API_KEY` | Uploaded-video transcription (API and jobs worker). |
 | `UNSPLASH_API_KEY` | Unsplash image search. |
 | `LICENSE_KEY` | Enterprise features — SSO, token auth, no-tracking, and SCORM require a license ([book a call](http://cal.com/classroomio/enterprise)). |
 | `SCORM_CONTENT_ORIGIN` | SCORM content hostname, e.g. `https://content.yourdomain.com`. Needs one DNS record routed to the `api` service. Without it, SCORM stays off. See [SCORM packages](/self-hosted/scorm). |

@@ -18,7 +18,7 @@ Prefer to follow along? This video walks through the whole deployment end to end
 - A **Railway account** (a paid plan is recommended, since the stack runs several always-on services).
 - An **SMTP provider** (or Zoho/ZeptoMail) for signup verification, password reset, and invite emails. See [SMTP Setup](#smtp-setup).
 - **External S3-compatible storage** (Cloudflare R2 or AWS S3) with three buckets: `videos`, `documents`, and a public `media`. See [Object storage & uploads](/self-hosted/configuration/storage#option-2-external-s3--cloudflare-r2).
-- *Optional:* a **custom domain** for the dashboard, an **OpenAI API key** (transcription + AI course generation), and Google OAuth / Unsplash keys.
+- *Optional:* a **custom domain** for the dashboard, an **AssemblyAI API key** (uploaded-video transcription), an **OpenAI API key** (AI course generation), and Google OAuth / Unsplash keys.
 
 :::note[Two secrets to generate first]
 You'll reuse `BETTER_AUTH_SECRET` and `PRIVATE_SERVER_KEY` across services. Generate them once and keep them handy:
@@ -164,8 +164,10 @@ SMTP_USER=
 SMTP_PASSWORD=
 SMTP_SENDER=
 
-# Optional uploaded-video transcription and OpenAI-backed AI course generation
+# Optional OpenAI-backed AI course generation
 OPENAI_API_KEY=
+# Optional uploaded-video transcription
+ASSEMBLYAI_API_KEY=
 
 # Object storage → your external bucket (see step 4)
 OBJECT_STORAGE_ENDPOINT=https://<account>.r2.cloudflarestorage.com
@@ -224,8 +226,10 @@ UPLOAD_MAX_SCORM_MB=500
 # Email (worker sends invites, notifications, etc.)
 SMTP_HOST=  SMTP_PORT=  SMTP_USER=  SMTP_PASSWORD=  SMTP_SENDER=
 
-# Transcription + OpenAI-backed AI course generation
+# OpenAI-backed AI course generation
 OPENAI_API_KEY="${{cio-api.OPENAI_API_KEY}}"
+# Uploaded-video transcription
+ASSEMBLYAI_API_KEY="${{cio-api.ASSEMBLYAI_API_KEY}}"
 
 # Anonymous usage ping (see Self-hosting 101). CIO_TELEMETRY_DISABLED=true turns it off.
 PUBLIC_IS_SELFHOSTED=true

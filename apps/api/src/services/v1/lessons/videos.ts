@@ -5,6 +5,7 @@ import { listLatestMediaJobsByAsset } from '@cio/db/queries';
 import { enqueueHlsEncode, isRedisConfigured } from '@cio/jobs';
 import { deleteVideoObject, headVideoObject } from '@cio/core/utils/s3';
 import { startMediaJob } from '@cio/core/services/jobs/media-jobs';
+import { isTranscriptionConfigured } from '@cio/utils/functions';
 import { MAX_FILE_SIZE } from '@api/constants/upload';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 
@@ -175,7 +176,7 @@ async function queuePostUploadWork(orgId: string, actorId: string, assetId: stri
       assetId,
       storageKey,
       triggeredByProfileId: actorId,
-      withTranscription: Boolean(process.env.OPENAI_API_KEY)
+      withTranscription: isTranscriptionConfigured(process.env)
     });
   } catch (error) {
     // The per-organization concurrency cap is a deliberate rejection, not an

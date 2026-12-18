@@ -1,5 +1,5 @@
 import { AppError, ErrorCodes } from '@cio/utils/errors';
-import { getThumbnailSourceKey } from '@cio/utils/functions';
+import { getThumbnailSourceKey, isTranscriptionConfigured } from '@cio/utils/functions';
 import { JOB_STATUS, type JobEnvelope, type JobStatus, suggestNextPollMs } from '@cio/jobs/status';
 import {
   createMediaJob,
@@ -34,12 +34,12 @@ export interface StartTranscriptionOnlyMediaJobInput {
 
 /**
  * Manual transcription: new `media_job` + extract-audio → transcribe-audio only.
- * Requires OpenAI key, upload video asset, and no other active media_job for
+ * Requires a transcription provider key, upload video asset, and no other active media_job for
  * the asset. Transcription never spins up a Fly machine, so it isn't gated by
  * an organization-wide cap — only HLS encoding is (see `media-hls.ts`).
  */
 export async function startTranscriptionOnlyMediaJob(input: StartTranscriptionOnlyMediaJobInput): Promise<TMediaJob> {
-  if (!process.env.OPENAI_API_KEY) {
+  if (!isTranscriptionConfigured(process.env)) {
     throw new AppError('Transcription not configured', ErrorCodes.OPENAI_KEY_MISSING, 503);
   }
 
@@ -222,7 +222,7 @@ export interface StartMediaJobInput {
   assetId: string;
   storageKey: string;
   triggeredByProfileId: string | null;
-  /** Set to false for assets without an OpenAI key (skip transcribe leg). */
+  /** Set to false for assets without a transcription key (skip transcribe leg). */
   withTranscription?: boolean;
 }
 

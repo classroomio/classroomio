@@ -104,7 +104,7 @@ describe.each([
   );
 
   it('reports manual transcription intent before queue ids are assigned', async () => {
-    vi.stubEnv('OPENAI_API_KEY', 'test-key');
+    vi.stubEnv('ASSEMBLYAI_API_KEY', 'test-key');
 
     const job = await startTranscriptionOnly({ organizationId, assetId, triggeredByProfileId: null });
     mocks.getMediaJobById.mockResolvedValue(job);
