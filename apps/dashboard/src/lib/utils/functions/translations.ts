@@ -2,6 +2,7 @@ import type { TLocale } from '@cio/db/types';
 import i18n from '@sveltekit-i18n/base';
 import parser from '@sveltekit-i18n/parser-icu';
 import { writable } from 'svelte/store';
+import { RTL_LOCALES } from '../constants/translation';
 
 export const config = {
   parser: parser(),
@@ -70,6 +71,56 @@ export const config = {
       locale: 'ja',
       key: '',
       loader: async () => (await import('../translations/ja.json')).default
+    },
+    {
+      locale: 'ar',
+      key: '',
+      loader: async () => (await import('../translations/ar.json')).default
+    },
+    {
+      locale: 'bn',
+      key: '',
+      loader: async () => (await import('../translations/bn.json')).default
+    },
+    {
+      locale: 'fa',
+      key: '',
+      loader: async () => (await import('../translations/fa.json')).default
+    },
+    {
+      locale: 'id',
+      key: '',
+      loader: async () => (await import('../translations/id.json')).default
+    },
+    {
+      locale: 'ko',
+      key: '',
+      loader: async () => (await import('../translations/ko.json')).default
+    },
+    {
+      locale: 'nl',
+      key: '',
+      loader: async () => (await import('../translations/nl.json')).default
+    },
+    {
+      locale: 'sk',
+      key: '',
+      loader: async () => (await import('../translations/sk.json')).default
+    },
+    {
+      locale: 'th',
+      key: '',
+      loader: async () => (await import('../translations/th.json')).default
+    },
+    {
+      locale: 'uk',
+      key: '',
+      loader: async () => (await import('../translations/uk.json')).default
+    },
+    {
+      locale: 'zh',
+      key: '',
+      loader: async () => (await import('../translations/zh.json')).default
     }
   ]
 };
@@ -77,6 +128,16 @@ export const config = {
 export const { t, loading, locales, locale, initialized, translations, loadTranslations } = new i18n(config);
 
 export const selectedLocale = writable<string>('en');
+
+if (typeof document !== 'undefined') {
+  locale.subscribe((activeLocale) => {
+    if (!activeLocale) return;
+
+    document.documentElement.lang = activeLocale;
+    document.documentElement.dir = RTL_LOCALES.includes(activeLocale) ? 'rtl' : 'ltr';
+  });
+}
+
 export const LOCALE_STORAGE_KEY = 'classroomio_locale';
 export const LOCALE_COOKIE_KEY = 'classroomio_locale';
 

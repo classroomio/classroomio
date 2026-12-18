@@ -173,6 +173,167 @@ const COPY: Record<EmailLocale, ProfileUpdatedCopy> = {
     notYou: 'この変更に心当たりがない場合は、サインインしてプロフィールを確認し、パスワードを変更してください。',
     cta: 'サインイン',
     fields: { fullname: '氏名', username: 'ユーザー名', avatarUrl: 'プロフィール画像', locale: '言語' }
+  },
+  ar: {
+    subject: 'تم تحديث ملفك الشخصي',
+    greeting: 'مرحبًا {{name}}،',
+    bySelf: 'لقد قمت بتحديث ملفك الشخصي.',
+    byAdmin: 'قام أحد مسؤولي {{org_name}} بتحديث ملفك الشخصي.',
+    changed: 'ما الذي تغيّر:',
+    when: 'الوقت:',
+    notYou: 'إذا لم تتعرّف على هذا التغيير، فسجّل الدخول لمراجعة ملفك الشخصي وتغيير كلمة المرور.',
+    cta: 'تسجيل الدخول',
+    fields: {
+      fullname: 'الاسم',
+      username: 'اسم المستخدم',
+      avatarUrl: 'الصورة الشخصية',
+      locale: 'اللغة'
+    }
+  },
+  bn: {
+    subject: 'আপনার প্রোফাইল হালনাগাদ করা হয়েছে',
+    greeting: 'প্রিয় {{name}},',
+    bySelf: 'আপনি আপনার প্রোফাইল হালনাগাদ করেছেন।',
+    byAdmin: '{{org_name}}-এর একজন অ্যাডমিন আপনার প্রোফাইল হালনাগাদ করেছেন।',
+    changed: 'যা পরিবর্তিত হয়েছে:',
+    when: 'কখন:',
+    notYou: 'এই পরিবর্তনটি আপনার চেনা না হলে সাইন ইন করে আপনার প্রোফাইল যাচাই করুন এবং পাসওয়ার্ড পরিবর্তন করুন।',
+    cta: 'সাইন ইন করুন',
+    fields: {
+      fullname: 'নাম',
+      username: 'ইউজারনেম',
+      avatarUrl: 'প্রোফাইল ছবি',
+      locale: 'ভাষা'
+    }
+  },
+  fa: {
+    subject: 'پروفایل شما به‌روزرسانی شد',
+    greeting: 'سلام {{name}}،',
+    bySelf: 'شما پروفایل خود را به‌روزرسانی کردید.',
+    byAdmin: 'یکی از مدیران {{org_name}} پروفایل شما را به‌روزرسانی کرد.',
+    changed: 'موارد تغییر یافته:',
+    when: 'زمان:',
+    notYou: 'اگر این تغییر را نمی‌شناسید، وارد حساب خود شوید، پروفایل را بررسی کنید و گذرواژه خود را تغییر دهید.',
+    cta: 'ورود',
+    fields: {
+      fullname: 'نام',
+      username: 'نام کاربری',
+      avatarUrl: 'تصویر پروفایل',
+      locale: 'زبان'
+    }
+  },
+  id: {
+    subject: 'Profil Anda telah diperbarui',
+    greeting: 'Halo {{name}},',
+    bySelf: 'Anda telah memperbarui profil Anda.',
+    byAdmin: 'Admin {{org_name}} telah memperbarui profil Anda.',
+    changed: 'Yang diubah:',
+    when: 'Waktu:',
+    notYou:
+      'Jika Anda tidak mengenali perubahan ini, silakan masuk untuk memeriksa profil Anda dan mengganti kata sandi.',
+    cta: 'Masuk',
+    fields: {
+      fullname: 'Nama',
+      username: 'Nama pengguna',
+      avatarUrl: 'Foto profil',
+      locale: 'Bahasa'
+    }
+  },
+  ko: {
+    subject: '프로필이 업데이트되었습니다',
+    greeting: '{{name}}님, 안녕하세요.',
+    bySelf: '회원님이 직접 프로필을 업데이트했습니다.',
+    byAdmin: '{{org_name}}의 관리자가 회원님의 프로필을 업데이트했습니다.',
+    changed: '변경된 항목:',
+    when: '변경 시각:',
+    notYou: '본인이 변경한 것이 아니라면 로그인하여 프로필을 확인하고 비밀번호를 변경해 주세요.',
+    cta: '로그인',
+    fields: {
+      fullname: '이름',
+      username: '사용자 이름',
+      avatarUrl: '프로필 사진',
+      locale: '언어'
+    }
+  },
+  nl: {
+    subject: 'Je profiel is bijgewerkt',
+    greeting: 'Hoi {{name}},',
+    bySelf: 'Je hebt je profiel bijgewerkt.',
+    byAdmin: 'Een beheerder van {{org_name}} heeft je profiel bijgewerkt.',
+    changed: 'Wat is er gewijzigd:',
+    when: 'Wanneer:',
+    notYou: 'Herken je deze wijziging niet? Log dan in om je profiel te controleren en je wachtwoord te wijzigen.',
+    cta: 'Inloggen',
+    fields: {
+      fullname: 'Naam',
+      username: 'Gebruikersnaam',
+      avatarUrl: 'Profielfoto',
+      locale: 'Taal'
+    }
+  },
+  sk: {
+    subject: 'Váš profil bol aktualizovaný',
+    greeting: 'Dobrý deň, {{name}},',
+    bySelf: 'Aktualizovali ste svoj profil.',
+    byAdmin: 'Administrátor organizácie {{org_name}} aktualizoval váš profil.',
+    changed: 'Čo sa zmenilo:',
+    when: 'Kedy:',
+    notYou: 'Ak túto zmenu nepoznáte, prihláste sa, skontrolujte svoj profil a zmeňte si heslo.',
+    cta: 'Prihlásiť sa',
+    fields: {
+      fullname: 'Meno',
+      username: 'Používateľské meno',
+      avatarUrl: 'Profilová fotografia',
+      locale: 'Jazyk'
+    }
+  },
+  th: {
+    subject: 'โปรไฟล์ของคุณมีการอัปเดต',
+    greeting: 'สวัสดีคุณ {{name}}',
+    bySelf: 'คุณได้อัปเดตโปรไฟล์ของคุณ',
+    byAdmin: 'ผู้ดูแลระบบของ {{org_name}} ได้อัปเดตโปรไฟล์ของคุณ',
+    changed: 'สิ่งที่เปลี่ยนแปลง:',
+    when: 'เมื่อ:',
+    notYou: 'หากคุณไม่รู้จักการเปลี่ยนแปลงนี้ โปรดลงชื่อเข้าใช้เพื่อตรวจสอบโปรไฟล์และเปลี่ยนรหัสผ่านของคุณ',
+    cta: 'ลงชื่อเข้าใช้',
+    fields: {
+      fullname: 'ชื่อ',
+      username: 'ชื่อผู้ใช้',
+      avatarUrl: 'รูปโปรไฟล์',
+      locale: 'ภาษา'
+    }
+  },
+  uk: {
+    subject: 'Ваш профіль оновлено',
+    greeting: 'Вітаємо, {{name}},',
+    bySelf: 'Ви оновили свій профіль.',
+    byAdmin: 'Адміністратор {{org_name}} оновив ваш профіль.',
+    changed: 'Що змінилося:',
+    when: 'Коли:',
+    notYou: 'Якщо ви не впізнаєте цю зміну, увійдіть, щоб переглянути свій профіль і змінити пароль.',
+    cta: 'Увійти',
+    fields: {
+      fullname: 'Ім’я',
+      username: 'Ім’я користувача',
+      avatarUrl: 'Фото профілю',
+      locale: 'Мова'
+    }
+  },
+  zh: {
+    subject: '您的个人资料已更新',
+    greeting: '{{name}}，您好，',
+    bySelf: '您更新了个人资料。',
+    byAdmin: '{{org_name}} 的管理员更新了您的个人资料。',
+    changed: '更改内容：',
+    when: '时间：',
+    notYou: '如果您不认可此更改，请登录查看您的个人资料并修改密码。',
+    cta: '登录',
+    fields: {
+      fullname: '姓名',
+      username: '用户名',
+      avatarUrl: '头像',
+      locale: '语言'
+    }
   }
 };
 
