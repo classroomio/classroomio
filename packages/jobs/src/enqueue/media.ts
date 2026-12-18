@@ -8,7 +8,7 @@ export interface EnqueueLessonVideoPipelineInput {
   assetId: string;
   storageKey: string;
   actorContext: TActorContext;
-  /** Skip transcription (e.g. when no OpenAI key is configured). */
+  /** Skip transcription (e.g. when no AssemblyAI key is configured). */
   withTranscription?: boolean;
 }
 
@@ -155,7 +155,7 @@ export async function enqueueGenerateThumbnailOnly(input: {
 
 /**
  * Enqueue only extract-audio → transcribe-audio (new `media_job` row required).
- * Used for manual “generate transcript” when the initial pipeline had no OpenAI key.
+ * Used for manual “generate transcript” when the initial pipeline had no AssemblyAI key.
  */
 export async function enqueueTranscriptionOnly(input: {
   mediaJobId: string;

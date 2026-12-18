@@ -46,9 +46,9 @@ const input = { organizationId, assetId, storageKey, triggeredByProfileId };
 describe('enqueueMediaPostProcessingForAsset', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    // Pin an absent-key baseline so a developer's local OPENAI_API_KEY can't
+    // Pin an absent-key baseline so a developer's local ASSEMBLYAI_API_KEY can't
     // flip `withTranscription` to true on the tests that expect false.
-    vi.stubEnv('OPENAI_API_KEY', '');
+    vi.stubEnv('ASSEMBLYAI_API_KEY', '');
     mocks.startMediaJob.mockResolvedValue({ id: 'job-1' });
     mocks.enqueueAdmitMediaJob.mockResolvedValue('bullmq-job-1');
     mocks.recordDeadLetterJob.mockResolvedValue({ id: 'dlq-1' });
@@ -68,9 +68,9 @@ describe('enqueueMediaPostProcessingForAsset', () => {
     expect(mocks.recordDeadLetterJob).not.toHaveBeenCalled();
   });
 
-  it('plans transcription when an OpenAI key is configured', async () => {
+  it('plans transcription when an AssemblyAI key is configured', async () => {
     mocks.isRedisConfigured.mockReturnValue(true);
-    vi.stubEnv('OPENAI_API_KEY', 'test-key');
+    vi.stubEnv('ASSEMBLYAI_API_KEY', 'test-key');
 
     await enqueueMediaPostProcessingForAsset(input);
 

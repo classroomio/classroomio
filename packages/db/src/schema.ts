@@ -5216,7 +5216,7 @@ export const jobStep = pgTable(
 );
 
 /**
- * Whisper-derived transcript + captions artifact for an uploaded video asset.
+ * Provider-derived transcript + captions artifact for an uploaded video asset.
  * One row per asset (re-transcribe replaces via upsert on asset_id).
  */
 export const mediaTranscript = pgTable(

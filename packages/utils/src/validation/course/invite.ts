@@ -1,18 +1,20 @@
 import * as z from 'zod';
 
+import { ZUuid } from '../shared/id';
+
 export const ZCourseInviteParam = z.object({
-  courseId: z.string().min(1)
+  courseId: ZUuid
 });
 export type TCourseInviteParam = z.infer<typeof ZCourseInviteParam>;
 
 export const ZCourseInviteRevokeParam = z.object({
-  courseId: z.string().min(1),
+  courseId: ZUuid,
   inviteId: z.string().uuid()
 });
 export type TCourseInviteRevokeParam = z.infer<typeof ZCourseInviteRevokeParam>;
 
 export const ZCourseInviteAuditParam = z.object({
-  courseId: z.string().min(1),
+  courseId: ZUuid,
   inviteId: z.string().uuid()
 });
 export type TCourseInviteAuditParam = z.infer<typeof ZCourseInviteAuditParam>;

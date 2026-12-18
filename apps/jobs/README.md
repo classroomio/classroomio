@@ -28,7 +28,7 @@ picks it up.
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@cio/api` services           | Validate input, write domain rows, then enqueue jobs via `enqueueTransactionalEmail` / `enqueueRawEmail` / `startMediaJob`. Returns to the client immediately. |
 | Redis (BullMQ)                | Persistent job queue. Tracks state (`waiting`, `active`, `completed`, `failed`), retries with exponential backoff, retention.                                  |
-| `@cio/jobs-worker` (this app) | Pops jobs, calls the provider (`@cio/email`, `ffmpeg`, OpenAI, …), updates `media_job` rows where applicable, dead-letters terminal failures.                  |
+| `@cio/jobs-worker` (this app) | Pops jobs, calls the provider (`@cio/email`, `ffmpeg`, AssemblyAI, …), updates `media_job` rows where applicable, dead-letters terminal failures.                  |
 
 ### Heads-up: the API still sends a few emails directly
 
@@ -51,7 +51,7 @@ through this worker.
 | ------------------ | ------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `emails`           | `send`                                                  | `enqueueTransactionalEmail` / `enqueueRawEmail` in `apps/api/src/services/jobs/email-jobs.ts` |
 | `media`            | `probe-metadata`, `generate-thumbnail`, `extract-audio` | `startMediaJob` after a video asset upload                                                    |
-| `media-transcribe` | `transcribe-audio`                                      | Same flow; only enqueued when `OPENAI_API_KEY` is set on the API                               |
+| `media-transcribe` | `transcribe-audio`                                      | Same flow; only enqueued when `ASSEMBLYAI_API_KEY` is set on the API                               |
 | `media-hls`        | `hls-encode`                                            | `enqueueHlsEncode` after a video asset upload or lesson video attach. Capped at one concurrent encode per organization (`countConvertingHlsEncodesForOrg`); an encode past the cap is left `moveToDelayed` until a slot frees, not rejected to the caller. The wait is bounded (24 hours at a 30-second poll, `HLS_ENCODE_MAX_CAPACITY_RETRIES`): if the organization is still at capacity when that budget runs out, the job fails for real and lands in `dead_letter_job` — an operator must replay it, it does not resume on its own. The only remaining organization-wide media concurrency limit — thumbnailing and transcription have none. |
 | `maintenance`      | `retention-compact`, `dead-letter-cleanup`, `admit-media-job` | Repeatable scheduled jobs, plus `admit-media-job`: creates a media job (or, with `kind: 'transcription'`, a transcription-only job) off the request path for bulk uploads. Any admission, pipeline or transcription, waits out a `CONFLICT` while the asset's own job finishes; job creation itself has no organization-wide cap |
 | `audience`         | `bulk-action`                                           | `enqueueAudienceBulkAction` when a bulk lifecycle action exceeds the synchronous ceiling      |
@@ -81,6 +81,26 @@ job returns 422. A row replays once (409 afterwards), and if the re-enqueue fail
 the row stays replayable. The media reaper logs `dead-letter-awaiting-replay` for
 unreplayed rows older than an hour.
 
+### Media reaper
+
+`media-job-reap` runs on the `maintenance` queue every five minutes and checks
+`queued` / `running` `media_job` rows untouched for `staleAfterMinutes` (30)
+against BullMQ:
+
+- A row with a step a worker is processing (`active`) or one still queued
+  (`waiting`, `delayed`, `prioritized`) is left alone and its `updated_at` is
+  refreshed. A row waiting longer than `waitingAlertAfterMinutes` (60) after it
+  was created raises a `media-job-waiting-too-long` alert; one held by a worker
+  longer than `activeAlertAfterMinutes` (240) raises `media-job-active-too-long`.
+- Any other row is stuck. The reaper removes its BullMQ jobs first and marks it
+  `failed` with `STUCK_AFTER_RESTART` only once they are all gone. If a step
+  turned live in the meantime the row is left alone; if BullMQ refuses a removal
+  (for example a lock held by another worker) the row is left alone and a
+  `media-job-reap-remove-failed` alert is raised.
+
+Alerts are logged at `error` level with `alert: true`, and reported to Sentry
+when `SENTRY_DSN` is set.
+
 ## Running locally
 
 ### Prerequisites
@@ -93,6 +113,10 @@ unreplayed rows older than an hour.
    - macOS: `brew install ffmpeg`
    - Debian/Ubuntu: `apt install ffmpeg`
    - Override with `FFMPEG_PATH` / `FFPROBE_PATH` for non-standard locations.
+   - Probing and thumbnailing read source videos from object storage over HTTP(S) through presigned URLs, so the
+     build needs `http`/`https` support (the Homebrew and Debian packages have it). On an `https` endpoint
+     ffmpeg verifies the certificate against the system certificate store (the `ca-certificates` package), not
+     `NODE_EXTRA_CA_CERTS`, so a storage endpoint behind a private CA needs that CA installed system-wide.
 
 ### Env
 
@@ -105,7 +129,12 @@ ln -s ../api/.env .env
 
 Or copy `.env.example` and fill in the values. The bare minimum to boot is
 `REDIS_URL`. Add `DATABASE_URL` + `SMTP_*` for emails to actually send, and
-`OBJECT_STORAGE_*` for media jobs to read source video files.
+`OBJECT_STORAGE_*` for media jobs to read source video files. ffmpeg reads from the storage endpoint itself:
+`OBJECT_STORAGE_ENDPOINT`, or `https://<CLOUDFLARE_ACCOUNT_ID>.r2.cloudflarestorage.com` when the `CLOUDFLARE_*`
+R2 variables are set instead. Presigned URLs put the bucket in the hostname (always with the `CLOUDFLARE_*`
+setup, for example `videos.<CLOUDFLARE_ACCOUNT_ID>.r2.cloudflarestorage.com`; with `OBJECT_STORAGE_*` unless
+`OBJECT_STORAGE_FORCE_PATH_STYLE` is on), so that host must be reachable from the worker, support HTTP range
+requests and, on `https`, present a certificate valid for it.
 
 See [`.env.example`](./.env.example) for the full list with comments.
 
@@ -150,7 +179,7 @@ curl -X POST http://localhost:8787/mail \
 
 ### Manually re-trigger transcription (uploaded lesson videos)
 
-After a video upload, transcription usually runs as part of the media pipeline. You can **enqueue only extract-audio → Whisper** for an existing S3-backed video asset:
+After a video upload, transcription usually runs as part of the media pipeline. You can **enqueue only extract-audio → AssemblyAI** for an existing S3-backed video asset:
 
 ```bash
 # Replace <org header> and Bearer token with a normal member session for the org.
@@ -163,7 +192,7 @@ curl -X POST "http://localhost:8787/jobs/media/asset/<assetId>/transcribe" \
 | HTTP    | Meaning                                                                            |
 | ------- | ---------------------------------------------------------------------------------- |
 | **202** | Job created; enqueued when Redis is configured (`success: true`, `data` is the new `media_job` row). |
-| **503** | `OPENAI_KEY_MISSING` — `OPENAI_API_KEY` is not set on the API.                     |
+| **503** | `OPENAI_KEY_MISSING` — `ASSEMBLYAI_API_KEY` is not set on the API (the code name predates AssemblyAI). |
 | **400** | `ASSET_NOT_TRANSCRIBABLE` — not an upload video with storage, or wrong asset kind. |
 | **409** | Another active `media_job` already exists for this asset.                          |
 
@@ -198,5 +227,5 @@ Use `node dist/index.js` to run all queues in one process, or
 `node dist/workers/<name>.js` to run them as separate services (recommended for
 prod so a slow media job can't starve email throughput).
 
-The included `Dockerfile` installs `ffmpeg` and ships the all-in-one entry
-point.
+The image built from [`docker/Dockerfile.jobs`](../../docker/Dockerfile.jobs) installs `ffmpeg` and
+`ca-certificates` and ships the all-in-one entry point.

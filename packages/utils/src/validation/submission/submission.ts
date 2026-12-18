@@ -1,6 +1,7 @@
 import * as z from 'zod';
 
 import { QUESTION_TIME_MAX_SECONDS } from '../../constants/question-time';
+import { ZUuid } from '../shared/id';
 
 export const ZQuestionTimeSpentSeconds = z
   .number()
@@ -17,7 +18,7 @@ export const ZSubmissionOverallStatus = z.enum(['auto_graded', 'manual_required'
 export type TSubmissionOverallStatus = z.infer<typeof ZSubmissionOverallStatus>;
 
 export const ZSubmissionGetParam = z.object({
-  submissionId: z.string().min(1)
+  submissionId: ZUuid
 });
 export type TSubmissionGetParam = z.infer<typeof ZSubmissionGetParam>;
 
