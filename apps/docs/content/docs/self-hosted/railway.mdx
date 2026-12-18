@@ -202,7 +202,7 @@ ALLOWED_EXTERNAL_DOMAINS="https://fonts.googleapis.com"
 
 Optional: add `PUBLIC_APP_TITLE`, `PUBLIC_APP_DESCRIPTION`, `PUBLIC_OG_IMAGE_URL` for custom branding. You can also use per-directive CSP vars (`CSP_SCRIPT_SRC_DOMAINS`, `CSP_MEDIA_SRC_DOMAINS`, etc.) instead of `ALLOWED_EXTERNAL_DOMAINS` for finer control.
 
-**Upload size limits** (optional): add the same `UPLOAD_MAX_*_MB` values to **cio-api** and **cio-dashboard** (e.g. `UPLOAD_MAX_DOCUMENT_MB=50` or `UPLOAD_MAX_SCORM_MB=500`). See [Configuration → Upload file size limits](/self-hosted/configuration/storage#upload-file-size-limits).
+**Upload size limits** (optional): add the same `UPLOAD_MAX_*_MB` values to **cio-api** and **cio-dashboard** (e.g. `UPLOAD_MAX_DOCUMENT_MB=50` or `UPLOAD_MAX_SCORM_MB=500`). Set `UPLOAD_MAX_SCORM_MB` and `UPLOAD_MAX_VIDEO_MB` on **cio-jobs** too, because the worker checks SCORM packages and videos imported from a link. See [Configuration → Upload file size limits](/self-hosted/configuration/storage#upload-file-size-limits).
 
 ### cio-jobs (background worker)
 
@@ -222,6 +222,7 @@ OBJECT_STORAGE_FORCE_PATH_STYLE=false
 OBJECT_STORAGE_MEDIA_PUBLIC_BASE_URL=https://<public media domain>
 OBJECT_STORAGE_BUCKET_SCORM=scorm
 UPLOAD_MAX_SCORM_MB=500
+UPLOAD_MAX_VIDEO_MB=1024
 
 # Email (worker sends invites, notifications, etc.)
 SMTP_HOST=  SMTP_PORT=  SMTP_USER=  SMTP_PASSWORD=  SMTP_SENDER=

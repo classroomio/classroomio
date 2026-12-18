@@ -1,6 +1,6 @@
 import { defineCreate, defineInputFields } from 'zapier-platform-core';
 
-import { apiUrl } from '../lib/config';
+import { apiRoute } from '../lib/api';
 import { courseField, sendEmailField, studentEmailField } from '../lib/fields';
 import { throwApiErrors } from '../lib/http';
 import { findStudentByEmail, requireStudentByEmail, STUDENT_OUTPUT_FIELDS, STUDENT_SAMPLE } from '../lib/lookups';
@@ -35,8 +35,7 @@ export const enrollStudent = defineCreate({
     inputFields: defineInputFields([courseField, studentEmailField, sendEmailField]),
     perform: async (z, bundle) => {
       const request = {
-        url: apiUrl(`/courses/${bundle.inputData.courseId}/enrollments`),
-        method: 'POST' as const,
+        ...apiRoute('enrollStudent', { courseId: String(bundle.inputData.courseId) }),
         body: { email: bundle.inputData.email, sendEmail: bundle.inputData.sendEmail !== false }
       };
       const response = await z.request({ ...request, skipThrowForStatus: true });
@@ -82,8 +81,7 @@ export const addStudent = defineCreate({
     perform: async (z, bundle) => {
       const email = String(bundle.inputData.email).trim().toLowerCase();
       const response = await z.request({
-        url: apiUrl('/audience'),
-        method: 'POST',
+        ...apiRoute('addStudent'),
         body: { email, sendEmail: bundle.inputData.sendEmail !== false }
       });
       const result = response.data.data as {
@@ -153,7 +151,7 @@ export const updateStudent = defineCreate({
         );
       }
 
-      const response = await z.request({ url: apiUrl(`/audience/${member.id}`), method: 'PUT', body });
+      const response = await z.request({ ...apiRoute('updateStudent', { memberId: String(member.id) }), body });
 
       return response.data.data;
     },
@@ -187,7 +185,7 @@ export const removeStudent = defineCreate({
     inputFields: defineInputFields([studentEmailField]),
     perform: async (z, bundle) => {
       const member = await requireStudentByEmail(z, String(bundle.inputData.email));
-      const response = await z.request({ url: apiUrl(`/audience/${member.id}`), method: 'DELETE' });
+      const response = await z.request(apiRoute('removeStudent', { memberId: String(member.id) }));
 
       return response.data.data;
     },

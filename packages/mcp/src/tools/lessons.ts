@@ -41,7 +41,7 @@ const ORDER_DESCRIPTION =
 export const ZCreateLessonToolInput = z.object({
   courseId: z.string().min(1),
   title: z.string().min(1).max(255),
-  order: z.number().int().min(1).describe(ORDER_DESCRIPTION),
+  order: z.number().int().min(1).optional().describe(`${ORDER_DESCRIPTION} Omit it to add the lesson at the end.`),
   sectionId: z.string().uuid().optional(),
   isUnlocked: z.boolean().optional().describe(RELEASE_DESCRIPTION),
   public: z.boolean().optional(),

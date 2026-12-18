@@ -33,6 +33,19 @@ export const QUEUE_DEFAULTS: Record<QueueName, JobsOptions> = {
     removeOnComplete: { age: 86_400, count: 500 },
     removeOnFail: { age: 7 * 86_400 }
   },
+  [QUEUE_NAMES.mediaImport]: {
+    // The payload holds a link that opens the video without signing in, so a finished job is never kept.
+    attempts: 3,
+    backoff: { type: 'exponential', delay: 60_000 },
+    removeOnComplete: true,
+    removeOnFail: true
+  },
+  [QUEUE_NAMES.storageCleanup]: {
+    attempts: 8,
+    backoff: { type: 'exponential', delay: 60_000 },
+    removeOnComplete: { age: 86_400, count: 1_000 },
+    removeOnFail: { age: 14 * 86_400 }
+  },
   [QUEUE_NAMES.youtubeCaptions]: {
     attempts: 3,
     backoff: { type: 'exponential', delay: 30_000 },
