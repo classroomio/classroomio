@@ -93,6 +93,8 @@ The connection was made with **Allow Zapier to make changes** turned off, so it 
 
 Zapier requests use the same limit as other public API clients: 100 requests per minute for each ClassroomIO connection. Zapier retries a throttled step automatically. If a high-volume Zap keeps hitting the limit, add delay steps or process items in smaller batches.
 
+**Upload Video to Media Library** gets the same answer while 5 videos from links are already queued or downloading. Zapier tries the step again later, unless the step has several links and some were already added. Then it stops and names the link, so run it again with only the remaining links.
+
 ### Course invite limits
 
 The admin who connected Zapier can create invites for one course 60 times per hour. **Send Course Invite**, **Enroll Student in Course** when it has to invite someone new, and that admin's invites from the dashboard all count toward it. Enrolling someone who is already enrolled or invited doesn't count.

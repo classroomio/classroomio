@@ -88,6 +88,7 @@ import type {
   TPublicApiAssetThumbnails,
   TPublicApiAssetsQuery,
   TPublicApiUpdateAsset,
+  TPublicApiCompleteAssetUploadResponse,
   TPublicApiRegenerateThumbnailsResponse,
   TPublicApiSelectAssetThumbnail,
   TPublicApiCreateAsset,
@@ -1809,6 +1810,13 @@ export class ClassroomIoApiClient {
 
   async deleteAsset(assetId: string) {
     return this.request(`/public-api/v1/assets/${encodeURIComponent(assetId)}`, { method: 'DELETE' });
+  }
+
+  async completeAssetUpload(assetId: string) {
+    return this.request<TPublicApiCompleteAssetUploadResponse>(
+      `/public-api/v1/assets/${encodeURIComponent(assetId)}/complete`,
+      { method: 'POST' }
+    );
   }
 
   async getAssetThumbnails(assetId: string) {

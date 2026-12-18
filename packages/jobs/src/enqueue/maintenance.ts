@@ -1,26 +1,7 @@
 import { JOB_NAMES, QUEUE_NAMES } from '../queues/names';
 import { QUEUE_DEFAULTS } from '../queues/defaults';
 import { getQueue } from '../queues/factories';
-import type {
-  TAdmitMediaJobInput,
-  TAssetStorageCleanupPayload,
-  TCourseRoleReconcilePayload
-} from '../payloads/maintenance';
-
-/**
- * Enqueue a background sweep of a deleted asset's object-storage files. The
- * payload carries the concrete buckets/keys/prefixes because the asset row is
- * already deleted by the time this runs.
- */
-export async function enqueueAssetStorageCleanup(payload: TAssetStorageCleanupPayload): Promise<string> {
-  const job = await getQueue(QUEUE_NAMES.maintenance).add(
-    JOB_NAMES.maintenance.assetStorageCleanup,
-    payload,
-    QUEUE_DEFAULTS[QUEUE_NAMES.maintenance]
-  );
-
-  return job.id ?? '';
-}
+import type { TAdmitMediaJobInput, TCourseRoleReconcilePayload } from '../payloads/maintenance';
 
 /**
  * Enqueue a reconciliation of one person's course roles against their current org role.
@@ -94,6 +75,28 @@ export function decideAdmitMediaJobCapacityRetry(
   return { shouldRetry, nextCapacityRetries: capacityRetries + 1 };
 }
 
+function admitMediaJobId(assetId: string, kind: TAdmitMediaJobInput['kind'] = 'pipeline'): string {
+  return `${kind === 'transcription' ? 'admit-transcription-job' : 'admit-media-job'}-${assetId}`;
+}
+
+/**
+ * True while an asset's admission of the given kind is waiting for its turn or running, which is
+ * before its `media_job` row exists. A finished or failed admission is not pending.
+ */
+export async function isMediaJobAdmissionPending(
+  assetId: string,
+  kind: TAdmitMediaJobInput['kind'] = 'pipeline'
+): Promise<boolean> {
+  const queue = getQueue(QUEUE_NAMES.maintenance);
+  const job = await queue.getJob(admitMediaJobId(assetId, kind));
+
+  if (!job) return false;
+
+  const state = await job.getState();
+
+  return state !== 'completed' && state !== 'failed' && state !== 'unknown';
+}
+
 /**
  * Enqueue the start of a lesson-video media job (or, with `kind: 'transcription'`, a transcription-only job) for an asset. A duplicate
  * enqueue for the same asset (e.g. a retried request) while an earlier one is
@@ -105,7 +108,7 @@ export function decideAdmitMediaJobCapacityRetry(
  */
 export async function enqueueAdmitMediaJob(payload: TAdmitMediaJobInput): Promise<string> {
   const queue = getQueue(QUEUE_NAMES.maintenance);
-  const jobId = `${payload.kind === 'transcription' ? 'admit-transcription-job' : 'admit-media-job'}-${payload.assetId}`;
+  const jobId = admitMediaJobId(payload.assetId, payload.kind);
 
   const existing = await queue.getJob(jobId);
   if (existing && (await existing.isFailed())) {

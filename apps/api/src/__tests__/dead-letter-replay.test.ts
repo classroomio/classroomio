@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   getAssetById: vi.fn(),
   enqueueAdmitMediaJob: vi.fn(),
   enqueueHlsEncode: vi.fn(),
+  enqueueAssetStorageCleanup: vi.fn(),
   getJob: vi.fn()
 }));
 
@@ -36,6 +37,7 @@ vi.mock('@cio/jobs', async (importOriginal) => {
     ...actual,
     enqueueAdmitMediaJob: mocks.enqueueAdmitMediaJob,
     enqueueHlsEncode: mocks.enqueueHlsEncode,
+    enqueueAssetStorageCleanup: mocks.enqueueAssetStorageCleanup,
     getQueue: () => ({ getJob: mocks.getJob })
   };
 });
@@ -149,6 +151,44 @@ describe('replayDeadLetterJobService', () => {
     await replayDeadLetterJobService(ROW_ID);
 
     expect(remove).not.toHaveBeenCalled();
+  });
+
+  it.each(['storage-cleanup', 'maintenance'])(
+    'queues a saved storage cleanup from a %s row again under an id derived from the row',
+    async (queueName) => {
+      const cleanup = {
+        organizationId: ORG_ID,
+        assetId: ASSET_ID,
+        prefixes: [{ bucket: 'videos', prefix: `${ASSET_ID}/` }],
+        keys: [{ bucket: 'videos', key: `${ASSET_ID}/import-run-1.mp4` }],
+        unfinishedVideoUploadPrefixes: [`${ASSET_ID}/import-run-1`]
+      };
+      mocks.getDeadLetterJobById.mockResolvedValue({
+        ...admitRow,
+        queueName,
+        jobName: 'asset-storage-cleanup',
+        payload: cleanup
+      });
+      mocks.enqueueAssetStorageCleanup.mockResolvedValue(`dead-letter-${ROW_ID}`);
+
+      await expect(replayDeadLetterJobService(ROW_ID)).resolves.toEqual({ jobId: `dead-letter-${ROW_ID}` });
+
+      expect(mocks.enqueueAssetStorageCleanup).toHaveBeenCalledWith(cleanup, { jobId: `dead-letter-${ROW_ID}` });
+      expect(mocks.markDeadLetterReplayed).toHaveBeenCalledWith(ROW_ID);
+    }
+  );
+
+  it('refuses a storage cleanup row whose payload is not a cleanup', async () => {
+    mocks.getDeadLetterJobById.mockResolvedValue({
+      ...admitRow,
+      queueName: 'storage-cleanup',
+      jobName: 'asset-storage-cleanup',
+      payload: { assetId: ASSET_ID }
+    });
+
+    await expect(replayDeadLetterJobService(ROW_ID)).rejects.toMatchObject({ statusCode: 422 });
+    expect(mocks.enqueueAssetStorageCleanup).not.toHaveBeenCalled();
+    expect(mocks.markDeadLetterReplayed).not.toHaveBeenCalled();
   });
 
   it('rejects a row that was already replayed without enqueueing again', async () => {

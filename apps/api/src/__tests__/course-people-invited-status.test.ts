@@ -184,6 +184,32 @@ describe('listPaginatedCourseMembers (all, team view)', () => {
     expect(getPaginatedInvitedCourseMembers).not.toHaveBeenCalled();
   });
 
+  it('lists a pending invite for an exact email after joined members', async () => {
+    vi.mocked(getPaginatedCourseMembers).mockResolvedValueOnce({
+      items: [],
+      page: 1,
+      limit: 20,
+      total: 0,
+      totalPages: 0
+    } as never);
+
+    const result = await listPaginatedCourseMembers('course-1', {
+      page: 1,
+      limit: 20,
+      email: 'pending@example.com'
+    } as never);
+
+    expect(result.items.map((item) => [item.email, item.membership])).toEqual([['pending@example.com', 'invited']]);
+    expect(getPaginatedCourseMembers).toHaveBeenCalledWith(
+      'course-1',
+      expect.objectContaining({ membership: 'joined', email: 'pending@example.com' })
+    );
+    expect(getPaginatedInvitedCourseMembers).toHaveBeenCalledWith(
+      'course-1',
+      expect.objectContaining({ email: 'pending@example.com' })
+    );
+  });
+
   it('lists only joined members when asked for them', async () => {
     await listPaginatedCourseMembers('course-1', { page: 1, limit: 20, membership: 'joined' } as never);
 

@@ -74,3 +74,16 @@ export const ZHlsEncodePayload = z.object({
   actorContext: ZActorContext
 });
 export type THlsEncodePayload = z.infer<typeof ZHlsEncodePayload>;
+
+export const ZVideoImportPayload = z.object({
+  assetId: z.string().uuid(),
+  organizationId: z.string().uuid(),
+  actorId: z.string().uuid(),
+  /** The resolved download link. Never logged: it opens the video without signing in. */
+  sourceUrl: z.string().url(),
+  /** Generation this job belongs to, stored on the asset when assigned at queue time. */
+  attemptId: z.string().uuid().optional(),
+  /** Times this job was put back because its organization was already downloading another import. */
+  downloadWaits: z.number().int().nonnegative().optional()
+});
+export type TVideoImportPayload = z.infer<typeof ZVideoImportPayload>;

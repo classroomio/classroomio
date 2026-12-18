@@ -31,10 +31,11 @@ When a request fails, the API returns an HTTP error status and a JSON body that 
 | `403`         | The credential can't call this endpoint — missing scope, read-only connection, or a plan without API access (`UPGRADE_REQUIRED`, checked on every request)    |
 | `404`         | The resource doesn't exist, or belongs to another organization                                                                                               |
 | `409`         | The request conflicts with the resource's current state                                                                                                      |
-| `413`         | The declared upload size is over the limit                                                                                                                   |
-| `429`         | Too many requests (see [Rate limits](/api/rate-limits))                                                                                                      |
+| `413`         | The declared upload size, or a linked video's declared size, is over the limit; a link without a declared size can be accepted with `202` and fail later |
+| `422`         | A video link can't be imported: it isn't allowed, can't be downloaded without signing in, or isn't a video                                                  |
+| `429`         | Too many requests (see [Rate limits](/api/rate-limits)), or the organization's video import limit (`IMPORT_LIMIT_REACHED`) — not a rate limit, so wait rather than retry faster |
 | `500`         | Something went wrong on our side                                                                                                                             |
-| `503`         | A safety check, such as a rate limit, couldn't run. A fail-closed analytics, reminder, email-template test, or course-invite request is refused; retry later. Also returned when a learning path member add of more than 50 can't be queued in time |
+| `503`         | A safety check, such as a rate limit, couldn't run. A fail-closed analytics, reminder, email-template test, or course-invite request is refused; retry later. Also returned when a learning path member add of more than 50 can't be queued in time, a video import can't be queued, or a video upload's processing or encode can't be queued (`MEDIA_PROCESSING_NOT_QUEUED`) |
 
 ## Common errors
 
@@ -78,6 +79,16 @@ An OAuth connection, such as Zapier, gets `INSUFFICIENT_SCOPE` instead, with the
 ```
 
 **Fix:** Reconnect the app and grant the permission. A connection made read-only can't call endpoints whose scopes change workspace data, but it keeps `webhook:subscription:write` so it can still manage the subscriptions its triggers need.
+
+A token issued to the ClassroomIO Zapier app gets `FORBIDDEN` on any route the app doesn't call, even when its scopes cover the route:
+
+```json
+{
+  "success": false,
+  "error": "Zapier connections can only call the routes the ClassroomIO Zapier app uses",
+  "code": "FORBIDDEN"
+}
+```
 
 ### Resource not found
 
@@ -177,6 +188,31 @@ Status `409`, with `code` `ORG_MEMBER_EMAIL_LINKED_TO_OTHER_ACCOUNT` and `field:
 Status `403`, with `code` `UPGRADE_REQUIRED`, from `POST /courses/{courseId}/enrollments` when inviting a new student would pass your plan's student limit. `POST /cohorts/{cohortId}/members` reports the same code for that person in its `errors[]` list instead of failing the whole request.
 
 **Fix:** Free a seat by revoking unused invitations or archiving students, or upgrade the plan. See [Understand usage and plan limits](https://classroomio.com/help/get-started/understand-usage-and-plan-limits).
+
+### Video link can't be imported
+
+`POST /assets/import` checks the link before it creates anything:
+
+- Status `422`, `IMPORT_URL_NOT_ALLOWED`: the link isn't `https`, contains a username or password, uses a port other than 443, or points to a private or internal address.
+- Status `422`, `IMPORT_SOURCE_UNAVAILABLE`: the link answered with an error, or couldn't be reached in time.
+- Status `422`, `IMPORT_SOURCE_NOT_VIDEO`: the link returned a web page, such as a sign-in page, or a file that isn't an MP4, MOV, AVI or MKV video.
+- Status `413`, `VALIDATION_ERROR`: the link declared a file larger than the maximum video file size.
+
+**Fix:** Use a link that downloads the file without signing in. For Google Drive, share the file with **Anyone with the link**. For Zoom, turn on cloud recording sharing and turn off the authentication and passcode requirements for shared recordings. The error message names the fix for Drive and Zoom links.
+
+A link that doesn't declare its size is accepted with `202`; the limit is enforced while the file downloads. A file that turns out too large fails in the background and its asset is removed, so check the accepted import with `POST /assets/{assetId}/complete`: it answers `200` once the download finishes, `409` while it is queued or still running, and `404` after a failed import removed the asset.
+
+### Video processing could not be queued
+
+Status `503`, with `code` `MEDIA_PROCESSING_NOT_QUEUED`, from `POST /assets/{assetId}/complete` when the upload was recorded but its media processing (thumbnails and transcription) or adaptive-bitrate encoding could not be queued. The error message names the stage that was not accepted.
+
+**Fix:** Call `POST /assets/{assetId}/complete` again with the same `assetId`. The upload stays recorded, so do not upload the file again. A video imported from a link is also kept. If nothing has updated it for about 3 hours, ClassroomIO starts trying to queue its processing again by itself. Call `complete` if you don't want to wait for that.
+
+### Too many video imports
+
+Status `429`, with `code` `IMPORT_LIMIT_REACHED`, from `POST /assets/import` when your organization already has 5 imports queued or downloading and the link isn't one of them.
+
+**Fix:** Retry after one of them finishes.
 
 ## Next steps
 

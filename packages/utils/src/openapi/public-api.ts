@@ -364,6 +364,8 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'GET /public-api/v1/assets/{assetId}': 'Get a library asset',
   'PATCH /public-api/v1/assets/{assetId}': 'Update a library asset',
   'DELETE /public-api/v1/assets/{assetId}': 'Delete a library asset',
+  'POST /public-api/v1/assets/{assetId}/complete': 'Complete a video upload',
+  'POST /public-api/v1/assets/import': 'Import a video from a link',
   'POST /public-api/v1/assets/images': 'Reserve an image upload',
   'POST /public-api/v1/assets/documents': 'Reserve a document upload',
   'GET /public-api/v1/assets/{assetId}/thumbnails': 'Get video thumbnails',

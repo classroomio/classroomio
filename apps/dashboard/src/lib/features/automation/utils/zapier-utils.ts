@@ -13,12 +13,12 @@ export const ZAPIER_URLS = {
 
 export const ZAPIER_LOGO_URL = '/images/zapier-apps/zapier.svg';
 
-const PUBLISHED_TEMPLATE_IDS = Object.values(ZAPIER_TEMPLATE_IDS);
+const TEMPLATE_IDS = Object.values(ZAPIER_TEMPLATE_IDS);
 
-/** Every published ClassroomIO Zap template, as the Workflow Element's `template-ids` and `template-limit` take them. */
+/** Every ClassroomIO Zap template, as the Workflow Element's `template-ids` and `template-limit` take them. Zapier leaves out drafts. */
 export const ZAPIER_EMBED_TEMPLATES = {
-  ids: PUBLISHED_TEMPLATE_IDS.join(','),
-  limit: PUBLISHED_TEMPLATE_IDS.length
+  ids: TEMPLATE_IDS.join(','),
+  limit: TEMPLATE_IDS.length
 } as const;
 
 /**
@@ -29,16 +29,19 @@ export function getZapierEmbedClientId(): string {
   return env.PUBLIC_ZAPIER_EMBED_CLIENT_ID?.trim() ?? '';
 }
 
+const ZAPIER_SIGN_UP_FALLBACK_LAST_NAME = 'ClassroomIO';
+
 /**
- * The admin's email and name for the Workflow Element's quick account creation. The full name splits at its first
- * space. Zapier skips its own sign-up page only when all three are set, so a one-word name leaves `lastName` empty and
- * the admin signs up on Zapier instead.
+ * The admin's email and name for the Workflow Element's quick account creation, which Zapier offers only when the
+ * first name, last name and email are all set. The full name splits at its first space, and a one-word name gets
+ * `ClassroomIO` as its last name.
  */
 export function getZapierSignUp(profile: { fullname: string | null; email: string | null }): ZapierSignUp {
   const [firstName = '', ...otherNames] = (profile.fullname ?? '').trim().split(/\s+/);
   const email = profile.email?.trim() ?? '';
+  const lastName = otherNames.join(' ') || (firstName ? ZAPIER_SIGN_UP_FALLBACK_LAST_NAME : '');
 
-  return { email, firstName, lastName: otherNames.join(' ') };
+  return { email, firstName, lastName };
 }
 
 /**
