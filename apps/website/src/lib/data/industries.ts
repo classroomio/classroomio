@@ -87,7 +87,7 @@ export const INDUSTRIES: Industry[] = [
     },
     stats: [
       { value: '14', label: 'question types' },
-      { value: '12', label: 'lesson languages' }
+      { value: '23', label: 'lesson languages' }
     ],
     note: 'Run cohorts, set assignments, grade work and issue certificates on a site with your name on it.',
     heroLines: ['Teach online', 'with your own', 'academy'],
@@ -306,7 +306,7 @@ export const INDUSTRIES: Industry[] = [
       alt: 'A worker walking through a long factory hall'
     },
     stats: [
-      { value: '12', label: 'lesson languages' },
+      { value: '23', label: 'lesson languages' },
       { value: '12 mo', label: 'renewal cycle' }
     ],
     note: 'Short lessons operators can finish on a break, and a clear record of who is up to date.',
@@ -340,7 +340,7 @@ export const INDUSTRIES: Industry[] = [
       {
         title: 'Languages',
         uses: ['Lesson translation', 'Profile language'],
-        text: 'Translate lessons into 12 languages, including French, Spanish, Portuguese and Hindi. Learners see lessons in the language set in their profile.',
+        text: 'Translate lessons into 23 languages, including French, Spanish, Arabic and Hindi. Learners see lessons in the language set in their profile.',
         href: ''
       },
       {
@@ -416,7 +416,7 @@ export const INDUSTRIES: Industry[] = [
       alt: 'A store worker checking stock on a shelf'
     },
     stats: [
-      { value: '12', label: 'lesson languages' },
+      { value: '23', label: 'lesson languages' },
       { value: '14', label: 'question types' }
     ],
     note: 'Short product and service lessons people can finish between shifts.',
@@ -472,7 +472,7 @@ export const INDUSTRIES: Industry[] = [
       objectPosition: '62% 50%'
     },
     stats: [
-      { value: '12', label: 'lesson languages' },
+      { value: '23', label: 'lesson languages' },
       { value: '14', label: 'question types' }
     ],
     note: 'Onboarding courses, product guides and certifications in an academy with your name on it.',

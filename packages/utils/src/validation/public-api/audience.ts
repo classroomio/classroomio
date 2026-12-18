@@ -2,6 +2,7 @@ import * as z from 'zod';
 
 import { AUDIENCE_BULK_IDS_MAX } from '../organization/audience';
 import { AUDIENCE_IMPORT_MAX_ROWS } from '../organization/audience-import';
+import { EMAIL_LOCALES } from '../../email';
 
 const ZPublicApiAudienceActivityWindow = z.enum(['7d', '30d', '90d', '180d', 'never']);
 
@@ -71,7 +72,7 @@ export const ZPublicApiMemberProfileFields = {
     .optional()
     .describe(`Joined members only: an http or https image URL. ${SHARED_PROFILE_NOTE}`),
   locale: z
-    .enum(['en', 'hi', 'fr', 'pt', 'de', 'vi', 'ru', 'es', 'pl', 'da', 'tr', 'it', 'ja'])
+    .enum(EMAIL_LOCALES)
     .optional()
     .describe(`Joined members only: the language ClassroomIO is shown in. ${SHARED_PROFILE_NOTE}`)
 };

@@ -1,5 +1,5 @@
 import type { EmailBranding } from '../core/branding';
-import type { EmailLocale, StudentEmailLocaleCopy } from '@cio/utils/email';
+import { EMAIL_RTL_LOCALES, type EmailLocale, type StudentEmailLocaleCopy } from '@cio/utils/email';
 
 const DEFAULT_BUTTON_COLOR = '#1D4EE2';
 const CLASSROOMIO_LOGO = 'https://brand.cdn.clsrio.com/cio-bg-transparent.png';
@@ -42,9 +42,10 @@ export const getDefaultTemplate = (
 ): string => {
   const buttonColor = branding?.themeColor || DEFAULT_BUTTON_COLOR;
   const masthead = buildMasthead(branding);
+  const isRtl = locale !== undefined && EMAIL_RTL_LOCALES.includes(locale);
 
   return `<!DOCTYPE html>
-<html lang="${locale ?? 'en'}">
+<html lang="${locale ?? 'en'}"${isRtl ? ' dir="rtl"' : ''}>
 
 <head>
   <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />

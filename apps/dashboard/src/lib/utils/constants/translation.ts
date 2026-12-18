@@ -13,7 +13,17 @@ export const LANGUAGE: Record<TLocale, string> = {
   pt: 'Portuguese',
   ru: 'Russian',
   tr: 'Turkish',
-  vi: 'Vietnamese'
+  vi: 'Vietnamese',
+  ar: 'Arabic',
+  bn: 'Bengali',
+  fa: 'Persian',
+  id: 'Indonesian',
+  ko: 'Korean',
+  nl: 'Dutch',
+  sk: 'Slovak',
+  th: 'Thai',
+  uk: 'Ukrainian',
+  zh: 'Chinese'
 };
 
 export const LANGUAGES = Object.keys(LANGUAGE).map((lang) => ({

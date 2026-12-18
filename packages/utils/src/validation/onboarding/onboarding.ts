@@ -1,5 +1,7 @@
 import * as z from 'zod';
 
+import { EMAIL_LOCALES } from '../../email';
+
 const fullnameValidation = z.string().min(5);
 const otherText = z.string().trim().max(280).optional();
 
@@ -40,21 +42,7 @@ export const ONBOARDING_SOURCES = [
 
 export const ONBOARDING_AI_PROVIDERS = ['chatgpt', 'claude', 'gemini', 'grok', 'perplexity', OTHER_VALUE] as const;
 
-export const ONBOARDING_LOCALES = [
-  'en',
-  'hi',
-  'fr',
-  'pt',
-  'de',
-  'vi',
-  'ru',
-  'es',
-  'pl',
-  'da',
-  'tr',
-  'it',
-  'ja'
-] as const;
+export const ONBOARDING_LOCALES = EMAIL_LOCALES;
 
 function optionalEnum<const T extends readonly [string, ...string[]]>(values: T) {
   return z.preprocess((value) => (value === '' ? undefined : value), z.enum(values).optional());
