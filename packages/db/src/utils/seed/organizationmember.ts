@@ -10,6 +10,15 @@ interface SeedOrganizationMember {
   earlyAdopterOrgId: string;
   earlyAdopterAdminUserId: string;
   earlyAdopterStudentUserId: string;
+  starterOrgId: string;
+  starterAdminUserId: string;
+  starterStudentUserId: string;
+  growthOrgId: string;
+  growthAdminUserId: string;
+  growthStudentUserId: string;
+  scaleOrgId: string;
+  scaleAdminUserId: string;
+  scaleStudentUserId: string;
   selectedOrganizationId?: string;
 }
 
@@ -23,6 +32,15 @@ export async function seedOrganizationMember({
   earlyAdopterOrgId,
   earlyAdopterAdminUserId,
   earlyAdopterStudentUserId,
+  starterOrgId,
+  starterAdminUserId,
+  starterStudentUserId,
+  growthOrgId,
+  growthAdminUserId,
+  growthStudentUserId,
+  scaleOrgId,
+  scaleAdminUserId,
+  scaleStudentUserId,
   selectedOrganizationId
 }: SeedOrganizationMember) {
   const existingOrgMembers = await db.select().from(organizationmember);
@@ -63,6 +81,42 @@ export async function seedOrganizationMember({
       organizationId: earlyAdopterOrgId,
       roleId: 3, // STUDENT
       profileId: earlyAdopterStudentUserId,
+      verified: false
+    },
+    {
+      organizationId: starterOrgId,
+      roleId: 1, // ADMIN
+      profileId: starterAdminUserId,
+      verified: false
+    },
+    {
+      organizationId: starterOrgId,
+      roleId: 3, // STUDENT
+      profileId: starterStudentUserId,
+      verified: false
+    },
+    {
+      organizationId: growthOrgId,
+      roleId: 1, // ADMIN
+      profileId: growthAdminUserId,
+      verified: false
+    },
+    {
+      organizationId: growthOrgId,
+      roleId: 3, // STUDENT
+      profileId: growthStudentUserId,
+      verified: false
+    },
+    {
+      organizationId: scaleOrgId,
+      roleId: 1, // ADMIN
+      profileId: scaleAdminUserId,
+      verified: false
+    },
+    {
+      organizationId: scaleOrgId,
+      roleId: 3, // STUDENT
+      profileId: scaleStudentUserId,
       verified: false
     }
   ].filter(

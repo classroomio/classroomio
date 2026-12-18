@@ -114,7 +114,7 @@ describe('event triggers', () => {
     nock(API_ORIGIN).delete('/public-api/v1/webhooks/subscriptions/sub-1').reply(403, {
       success: false,
       code: 'UPGRADE_REQUIRED',
-      error: 'Webhooks require an Early Adopter or Enterprise plan'
+      error: 'Webhooks require a Growth, Scale or Enterprise plan'
     });
 
     const performUnsubscribe = (App.triggers.new_course_enrollment.operation as any).performUnsubscribe;

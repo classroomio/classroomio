@@ -104,6 +104,30 @@ export async function createAsset(values: TNewAsset, dbClient: DbOrTxClient = db
   }
 }
 
+/** Bytes an uploaded asset already holds under this storage key, 0 when none is stored or it no longer counts. */
+export async function getMeteredBytesByStorageKey(
+  orgId: string,
+  provider: string,
+  storageKey: string,
+  dbClient: DbOrTxClient = db
+): Promise<number> {
+  const [row] = await dbClient
+    .select({ byteSize: schema.asset.byteSize })
+    .from(schema.asset)
+    .where(
+      and(
+        eq(schema.asset.organizationId, orgId),
+        eq(schema.asset.provider, provider),
+        eq(schema.asset.storageKey, storageKey),
+        eq(schema.asset.isExternal, false),
+        ne(schema.asset.status, 'archived')
+      )
+    )
+    .limit(1);
+
+  return Number(row?.byteSize ?? 0);
+}
+
 /**
  * Inserts the asset, or returns the row already holding its storage key.
  * With `updateOnConflict: false` an existing row is returned untouched, whatever its kind.
@@ -1397,9 +1421,10 @@ export async function createAssetUsage(values: TNewAssetUsage, dbClient: DbOrTxC
  */
 export async function createAssetAndUsage(
   assetValues: TNewAsset,
-  usageValues: Omit<TNewAssetUsage, 'assetId'>
+  usageValues: Omit<TNewAssetUsage, 'assetId'>,
+  dbClient: DbOrTxClient = db
 ): Promise<{ asset: TAsset; usage: TAssetUsage }> {
-  return db.transaction(async (tx) => {
+  return dbClient.transaction(async (tx) => {
     const asset = await createOrGetAssetByStorageKey(assetValues, tx);
     const alreadyAttached = await assetUsageExistsForTarget(
       asset.id,
@@ -1630,6 +1655,33 @@ export async function listAssetsForExport(
   } catch (error) {
     console.error('listAssetsForExport error:', error);
     throw new Error(`Failed to list assets for export: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/**
+ * Bytes the organization stores in its media library: uploaded (non-external) assets that are not archived.
+ * This is the figure the plan storage limit is measured against.
+ */
+export async function sumOrganizationStorageBytes(orgId: string, dbClient: DbOrTxClient = db): Promise<number> {
+  try {
+    const [row] = await dbClient
+      .select({
+        totalBytes: sql<number>`coalesce(sum(${schema.asset.byteSize}), 0)::bigint`.as('total_bytes')
+      })
+      .from(schema.asset)
+      .where(
+        and(
+          eq(schema.asset.organizationId, orgId),
+          eq(schema.asset.isExternal, false),
+          ne(schema.asset.status, 'archived'),
+          sql`coalesce(${schema.asset.metadata}->>'source', '') <> 'exercise_video_recording'`
+        )
+      );
+
+    return Number(row?.totalBytes ?? 0);
+  } catch (error) {
+    console.error('sumOrganizationStorageBytes error:', error);
+    throw new Error(`Failed to sum organization storage: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 

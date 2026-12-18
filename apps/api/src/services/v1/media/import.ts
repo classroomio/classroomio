@@ -27,6 +27,7 @@ import {
   readVideoImportHost,
   resolveVideoImportSource
 } from '@cio/core/services/assets/video-import';
+import { assertStorageCapacityOrThrow } from '@cio/core/services/assets/storage-limit';
 import { assertAutomationActor } from '@api/services/v1/shared';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 
@@ -52,7 +53,8 @@ async function assertImportCapacity(orgId: string, dbClient?: DbOrTxClient): Pro
  * A failed queue attempt leaves the reserved import in place so a repeated call queues it again; the stale
  * import sweep removes it once three hours pass with no call for it. The organization's lock covers only the
  * database work, and queueing holds a lock on that one import, so a slow queue never holds up its other imports.
- * @throws AppError 422 when the link is not allowed, unreachable or not a video, 413 when it is over
+ * The organization's storage limit is checked against the declared size, or one byte when the source declares none.
+ * @throws AppError 403 when the import would take the account past its storage limit, 422 when the link is not allowed, unreachable or not a video, 413 when it is over
  * the size limit, 429 when the organization already has the maximum number of imports running, 503
  * when the job queue is not configured or unavailable.
  */
@@ -92,6 +94,9 @@ export async function importPublicApiVideoService(
   await assertImportCapacity(orgId);
 
   const source = await probeVideoImportSource(sourceUrl);
+  const incomingBytes = source.byteSize ?? 1;
+  await assertStorageCapacityOrThrow(orgId, incomingBytes);
+
   const title = payload.title ?? source.fileName ?? DEFAULT_TITLE;
   const metadata = buildVideoImportMetadata(sourceUrl);
 
@@ -102,6 +107,7 @@ export async function importPublicApiVideoService(
     if (pending) return pending;
 
     await assertImportCapacity(orgId, tx);
+    await assertStorageCapacityOrThrow(orgId, incomingBytes, tx);
 
     return createHlsAssetPlaceholder(
       {

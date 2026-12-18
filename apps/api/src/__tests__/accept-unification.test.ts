@@ -14,8 +14,13 @@ vi.mock('@cio/db/queries/organization', () => ({
   selectOrganizationInviteWithOrgByInviteId: vi.fn(),
   selectOrganizationInviteWithOrgByTokenHash: vi.fn(),
   updateOrganizationMemberById: vi.fn(),
-  getOrgLinkInviteWithOrg: vi.fn()
+  getOrgLinkInviteWithOrg: vi.fn(),
+  selectOrganizationMemberByOrgAndProfile: vi.fn(async () => null),
+  selectOrganizationMemberByOrgAndNormalizedEmail: vi.fn(async () => null),
+  listPendingTeamMemberInviteEmails: vi.fn(async () => [])
 }));
+
+vi.mock('@api/services/organization/team-limit', () => ({ assertTeamMemberCapacityOrThrow: vi.fn() }));
 
 vi.mock('@cio/db/queries/course', () => ({
   getCourseById: vi.fn(),

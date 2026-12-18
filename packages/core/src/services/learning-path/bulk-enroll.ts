@@ -2,12 +2,10 @@ import { type DbOrTxClient, db } from '@cio/db/drizzle';
 import {
   createOrganizationInviteAudits,
   createOrganizationMembers,
-  countActiveStudents,
-  getActiveOrganizationPlan,
   getOrganizationById,
-  getOrganizationMembersByNormalizedEmails,
-  lockOrganizationForStudentCapacity
+  getOrganizationMembersByNormalizedEmails
 } from '@cio/db/queries/organization';
+import { lockAccountRoot } from '@cio/db/queries/limits';
 import { getProfileById } from '@cio/db/queries/auth';
 import {
   getLinkedCourseIdsInPath,
@@ -23,7 +21,6 @@ import {
 import { buildEmailBranding, buildEmailFromName } from '@cio/email';
 import type { TPathBulkEnrollPayload } from '@cio/jobs';
 import type { PathBulkEnrollFailure, PathBulkEnrollOutcome } from '@cio/jobs/payloads/learning-path';
-import { getStudentLimit } from '@cio/utils/plans';
 import { ROLE } from '@cio/utils/constants';
 import type { TLearningPath, TLearningPathMember } from '@cio/db/types';
 
@@ -37,6 +34,12 @@ import {
   recordSupersedeAudits,
   supersedeStudentOrgInvites
 } from '../organization/supersede-invites';
+import { getEffectiveOrgLimits, getStudentSeatState } from '../organization/effective-limits';
+import {
+  type StudentSeatRequest,
+  countStudentSeatRequest,
+  isEmptyStudentSeatRequest
+} from '../organization/student-capacity';
 import { getCrossedStudentMilestone, notifyStudentMilestone } from '../organization/student-milestone';
 import { EMAIL_FANOUT_CONCURRENCY, mapWithConcurrency } from './fanout';
 import { buildLearningPathLoginUrl, getInviteExpiryLabel, normalizeInviteEmails } from './path-invite-utils';
@@ -87,22 +90,26 @@ type TResolvedChunkMember = { profileId: string; email: string | null; roleId: n
  */
 async function assertBulkStudentCapacity(
   organizationId: string,
-  additionalStudents: number,
+  request: StudentSeatRequest,
   tx: DbOrTxClient
 ): Promise<void> {
-  if (additionalStudents <= 0) return;
+  if (isEmptyStudentSeatRequest(request)) return;
   if (env.PUBLIC_IS_SELFHOSTED === 'true') return;
 
-  await lockOrganizationForStudentCapacity(organizationId, tx);
+  await lockAccountRoot(organizationId, tx);
+  await assertSeatsWithinLimit(organizationId, request, tx);
+}
 
-  const activePlan = await getActiveOrganizationPlan(organizationId, tx);
-  const limit = getStudentLimit(activePlan?.planName);
+/** Throws QUOTA_EXCEEDED when the people in `request` who are new to the account would pass the plan limit. */
+async function assertSeatsWithinLimit(organizationId: string, request: StudentSeatRequest, dbClient: DbOrTxClient) {
+  const effective = await getEffectiveOrgLimits(organizationId, dbClient);
+  const limit = effective.limits.students.limit;
 
   if (!Number.isFinite(limit)) return;
 
-  const currentCount = await countActiveStudents(organizationId, tx);
+  const { currentCount, newStudents } = await countStudentSeatRequest(effective.accountOrgIds, request, dbClient);
 
-  if (currentCount + additionalStudents > limit) {
+  if (currentCount + newStudents > limit) {
     throw new PathBulkEnrollError('QUOTA_EXCEEDED', `This organization has reached its ${limit}-student limit`, {
       organizationId,
       currentCount,
@@ -140,28 +147,15 @@ async function resolveBulkChunkMembers(
   return resolveBulkMembers(members);
 }
 
-/** Throws QUOTA_EXCEEDED when `newStudentCount` more students would pass the plan limit. */
-async function assertBulkInviteCapacity(organizationId: string, newStudentCount: number) {
+/** Unlocked pre-check: throws QUOTA_EXCEEDED when the invitees who are new to the account would pass the plan limit. */
+async function assertBulkInviteCapacity(organizationId: string, emails: string[]) {
   if (env.PUBLIC_IS_SELFHOSTED === 'true') {
     return;
   }
 
-  const activePlan = await getActiveOrganizationPlan(organizationId);
-  const limit = getStudentLimit(activePlan?.planName);
+  const candidates = emails.map((email) => ({ email }));
 
-  if (!Number.isFinite(limit)) {
-    return;
-  }
-
-  const currentCount = await countActiveStudents(organizationId);
-
-  if (currentCount + newStudentCount > limit) {
-    throw new PathBulkEnrollError('QUOTA_EXCEEDED', `This organization has reached its ${limit}-student limit`, {
-      organizationId,
-      currentCount,
-      limit
-    });
-  }
+  await assertSeatsWithinLimit(organizationId, candidates, db);
 }
 
 /**
@@ -173,16 +167,13 @@ async function getStudentSeatUsage(organizationId: string): Promise<{ count: num
     return null;
   }
 
-  const activePlan = await getActiveOrganizationPlan(organizationId);
-  const limit = getStudentLimit(activePlan?.planName);
+  const { limit, used } = await getStudentSeatState(organizationId);
 
   if (!Number.isFinite(limit)) {
     return null;
   }
 
-  const count = await countActiveStudents(organizationId);
-
-  return { count, limit };
+  return { count: used, limit };
 }
 
 /**
@@ -198,7 +189,7 @@ async function notifyRunStudentMilestone(
   }
 
   try {
-    const studentCountAfter = await countActiveStudents(organizationId);
+    const { used: studentCountAfter } = await getStudentSeatState(organizationId);
     const milestone = getCrossedStudentMilestone(
       organizationId,
       seatsBefore.count,
@@ -248,7 +239,7 @@ async function createBulkPathInvites(
     if (newEmails.length > 0) {
       // Unlocked pre-check before writing invites. The strict locked check
       // still runs per enrollment inside the chunk transaction.
-      await assertBulkInviteCapacity(path.organizationId, newEmails.length);
+      await assertBulkInviteCapacity(path.organizationId, newEmails);
 
       await createOrganizationMembers(
         newEmails.map((email) => ({
