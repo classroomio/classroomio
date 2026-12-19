@@ -69,7 +69,7 @@ export async function enforceStudentTutorPolicy(
 
   if (!settings.enabled) {
     await recordCapEvent({ orgId, userId, courseId, eventType: 'tutor_disabled' });
-    throw new AppError('AI tutor is disabled for this workspace', 'AI_TUTOR_DISABLED', 403);
+    throw new AppError('AI tutor is disabled for this organization', 'AI_TUTOR_DISABLED', 403);
   }
 
   try {

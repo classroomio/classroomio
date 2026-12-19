@@ -1,12 +1,17 @@
 import { randomUUID } from 'node:crypto';
-import { eq, inArray, or } from 'drizzle-orm';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { and, eq, inArray, isNotNull, or } from 'drizzle-orm';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@cio/core/services/learning-path/template-email', () => ({
+  enqueueWorkerTemplateEmail: async () => true
+}));
 
 import { createWorkspaceForAccount, getWorkspaceLimits } from '@api/services/account/workspaces';
-import { countWorkspacesForAccount, findAccountsOverAllowance } from '@cio/db/queries/account';
+import { reconcileAccountAcademyLocks } from '@api/services/account/grace';
+import { countWorkspacesForAccount } from '@cio/db/queries/account';
 import { db } from '@cio/db/drizzle';
 import * as schema from '@cio/db/schema';
-import { WORKSPACES_INCLUDED } from '@cio/utils/plans';
+import { ROLE } from '@cio/utils/constants';
 
 const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
 
@@ -52,6 +57,13 @@ describe.skipIf(!shouldRun)('academy limit per plan (database)', () => {
       fullname: 'Academy Owner',
       username: `academy-${ownerId.slice(0, 8)}`,
       email: `${ownerId}@example.com`
+    });
+    await db.insert(schema.organizationmember).values({
+      organizationId: primaryId,
+      profileId: ownerId,
+      email: `${ownerId}@example.com`,
+      roleId: ROLE.ADMIN,
+      verified: true
     });
   });
 
@@ -162,19 +174,28 @@ describe.skipIf(!shouldRun)('academy limit per plan (database)', () => {
   });
 
   it.each([
-    ['GROWTH', 3, true],
-    ['GROWTH', 2, false],
-    ['SCALE', 4, false],
-    ['ENTERPRISE', 10, false]
+    ['GROWTH', 3, 1],
+    ['GROWTH', 2, 0],
+    ['SCALE', 4, 0],
+    ['ENTERPRISE', 10, 0]
   ] as const)(
-    'flags %s with %i secondary academies for the grace period: %s',
-    async (planName, secondaryAcademies, isOverAllowance) => {
+    'locks the newest excess academies for students on %s with %i secondary academies: %i locked',
+    async (planName, secondaryAcademies, expectedLocked) => {
       await setPlan(planName);
       await addSecondaryAcademies(secondaryAcademies);
 
-      const offenders = await findAccountsOverAllowance(WORKSPACES_INCLUDED);
+      const result = await reconcileAccountAcademyLocks(primaryId);
 
-      expect(offenders.some((offender) => offender.primaryOrgId === primaryId)).toBe(isOverAllowance);
+      expect(result.lockedAcademyIds).toHaveLength(expectedLocked);
+
+      const storedLocks = await db
+        .select({ id: schema.organization.id })
+        .from(schema.organization)
+        .where(
+          and(eq(schema.organization.parentOrganizationId, primaryId), isNotNull(schema.organization.studentLockAt))
+        );
+
+      expect(storedLocks).toHaveLength(expectedLocked);
     }
   );
 });

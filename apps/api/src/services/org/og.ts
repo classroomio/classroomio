@@ -5,7 +5,7 @@ import { getCloudflarePngBuffer } from '@api/utils/cloudflare';
 import { resolveThemeColor } from '@cio/email';
 import { getActiveOrganizationPlan, getOrganizationBySiteName } from '@cio/db/queries/organization';
 import { extractOrgTagline, renderOrgSiteOg } from '@api/utils/org-site-og';
-import { isOrgOnFreePlan } from '@cio/utils/plans';
+import { PLAN_FEATURE, hasPlanFeature, isOrgOnFreePlan } from '@cio/utils/plans';
 import { env } from '@cio/core/config/env';
 import { getCachedOrgSiteOgBuffer, getOrgSiteOgPublicUrl, persistOrgSiteOgImage } from '@api/services/org/og-cache';
 
@@ -47,6 +47,8 @@ export async function generateOrgSiteOgImage(siteName: string): Promise<{ buffer
     orgId: organization.id
   });
 
+  const canRemoveBranding = isSelfHosted || hasPlanFeature(activePlan?.planName, PLAN_FEATURE.REMOVE_BRANDING);
+
   const tagline = isFreePlan ? undefined : extractOrgTagline(organization.landingpage);
   const themeColor = resolveThemeColor(organization.theme) ?? '#1d4ed8';
   const renderInput = {
@@ -54,7 +56,7 @@ export async function generateOrgSiteOgImage(siteName: string): Promise<{ buffer
     logoUrl: organization.avatarUrl?.trim() || undefined,
     tagline,
     themeColor,
-    showWatermark: isFreePlan
+    showWatermark: !canRemoveBranding
   };
 
   const etag = buildOrgSiteOgEtag({

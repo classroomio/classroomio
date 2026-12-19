@@ -219,6 +219,9 @@ export const MCP_TOOL_CREDIT_COST = {
   create_tag_group: 1,
   update_tag_group: 1,
   set_course_tags: 1,
+  list_academies: 0,
+  create_academy: 1,
+  delete_academy: 1,
   get_domain: 0,
   update_domain: 1,
   connect_custom_domain: 1,
@@ -345,6 +348,7 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'get_email_template' ||
     toolName === 'get_organization' ||
     toolName === 'list_tags' ||
+    toolName === 'list_academies' ||
     toolName === 'get_domain' ||
     toolName === 'get_organization_customization' ||
     toolName === 'list_org_learning_paths' ||

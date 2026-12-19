@@ -137,7 +137,8 @@ describe('welcome-email services', () => {
           welcomeEmailMessage: '<p>Welcome to web dev!</p>'
         },
         profileId: 'profile-1',
-        email: 'student@example.com'
+        email: 'student@example.com',
+        canRemoveBranding: false
       });
 
       expect(mocks.enqueueTransactionalEmail).toHaveBeenCalledWith(
@@ -147,7 +148,8 @@ describe('welcome-email services', () => {
           fields: expect.objectContaining({
             orgName: 'Acme Academy',
             learningPathName: 'Web Dev Mastery',
-            customMessage: '<p>Welcome to web dev!</p>'
+            customMessage: '<p>Welcome to web dev!</p>',
+            branding: expect.objectContaining({ orgName: 'Acme Academy', canRemoveBranding: false })
           }),
           idempotencyKey: `learning-path-welcome:${PATH_UUID}:profile-1`,
           preference: { organizationId: 'org-1', recipientProfileId: 'profile-1' }
@@ -163,7 +165,8 @@ describe('welcome-email services', () => {
           organization: { id: 'org-1', name: 'Acme' },
           learningPath: { id: PATH_UUID, name: 'Path 1' },
           profileId: 'profile-1',
-          email: 'student@example.com'
+          email: 'student@example.com',
+          canRemoveBranding: false
         })
       ).resolves.toBe(false);
     });
@@ -522,7 +525,8 @@ describe('welcome-email services', () => {
         email: 'new@example.com',
         inviteLink: 'https://acme.test/invite/token-1',
         expiresAt: 'Jan 1',
-        idempotencyKey: 'learning-path-manual-invite:inv-1'
+        idempotencyKey: 'learning-path-manual-invite:inv-1',
+        canRemoveBranding: true
       });
 
       expect(mocks.enqueueTransactionalEmail).toHaveBeenCalledWith(
@@ -531,7 +535,8 @@ describe('welcome-email services', () => {
           to: 'new@example.com',
           fields: expect.objectContaining({
             learningPathName: 'Backend Path',
-            inviteLink: 'https://acme.test/invite/token-1'
+            inviteLink: 'https://acme.test/invite/token-1',
+            branding: expect.objectContaining({ orgName: 'Acme Academy', canRemoveBranding: true })
           }),
           idempotencyKey: 'learning-path-manual-invite:inv-1'
         })

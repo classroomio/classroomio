@@ -1,0 +1,88 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { get } from 'svelte/store';
+
+import { limitReachedPrompt, closeLimitReachedPrompt } from '$lib/utils/store/limit-reached';
+import {
+  canOfferExtraStorage,
+  getLimitPromptAction,
+  getLimitReachedResource,
+  isLimitReachedError,
+  showLimitReachedPromptForError
+} from './limit-reached-utils';
+
+describe('isLimitReachedError', () => {
+  it.each(['UPGRADE_REQUIRED', 'STORAGE_LIMIT_REACHED', 'WORKSPACE_LIMIT_REACHED'])('recognises %s', (code) => {
+    expect(isLimitReachedError({ code })).toBe(true);
+  });
+
+  it('ignores other codes and errors without one', () => {
+    expect(isLimitReachedError({ code: 'FORBIDDEN' })).toBe(false);
+    expect(isLimitReachedError({})).toBe(false);
+  });
+});
+
+describe('getLimitReachedResource', () => {
+  it('uses the limit key the server sent in `field`', () => {
+    expect(getLimitReachedResource({ code: 'UPGRADE_REQUIRED', field: 'courses' })).toBe('courses');
+    expect(getLimitReachedResource({ code: 'UPGRADE_REQUIRED', field: 'teamMembers' })).toBe('teamMembers');
+  });
+
+  it('falls back to the limit the code implies', () => {
+    expect(getLimitReachedResource({ code: 'STORAGE_LIMIT_REACHED' })).toBe('storageBytes');
+    expect(getLimitReachedResource({ code: 'WORKSPACE_LIMIT_REACHED' })).toBe('academies');
+  });
+
+  it('returns null for a feature gate that names no limit', () => {
+    expect(getLimitReachedResource({ code: 'UPGRADE_REQUIRED' })).toBeNull();
+    expect(getLimitReachedResource({ code: 'UPGRADE_REQUIRED', field: 'customDomain' })).toBeNull();
+  });
+});
+
+describe('getLimitPromptAction', () => {
+  it('offers the extra organization where the plan already allows several academies', () => {
+    expect(getLimitPromptAction('academies', 'GROWTH')).toBe('buy_extra_organization');
+  });
+
+  it('offers an upgrade below the top self-serve plan', () => {
+    expect(getLimitPromptAction('students', 'BASIC')).toBe('upgrade');
+    expect(getLimitPromptAction('courses', 'BASIC')).toBe('upgrade');
+    expect(getLimitPromptAction('academies', 'STARTER')).toBe('upgrade');
+    expect(getLimitPromptAction(null, 'STARTER')).toBe('upgrade');
+  });
+
+  it('sends the top plan to sales', () => {
+    expect(getLimitPromptAction('students', 'SCALE')).toBe('contact_sales');
+  });
+});
+
+describe('canOfferExtraStorage', () => {
+  it('offers extra storage for the storage limit on Starter, Growth and Scale', () => {
+    for (const planName of ['STARTER', 'GROWTH', 'SCALE']) {
+      expect(canOfferExtraStorage('storageBytes', planName)).toBe(true);
+    }
+  });
+
+  it('never offers it for another limit or on Free, Early Adopter and Enterprise', () => {
+    expect(canOfferExtraStorage('students', 'GROWTH')).toBe(false);
+    expect(canOfferExtraStorage(null, 'GROWTH')).toBe(false);
+    for (const planName of ['BASIC', 'EARLY_ADOPTER', 'ENTERPRISE', null]) {
+      expect(canOfferExtraStorage('storageBytes', planName)).toBe(false);
+    }
+  });
+});
+
+describe('showLimitReachedPromptForError', () => {
+  beforeEach(() => {
+    closeLimitReachedPrompt();
+  });
+
+  it('opens the prompt for a limit-reached error and reports it handled', () => {
+    expect(showLimitReachedPromptForError({ code: 'UPGRADE_REQUIRED', field: 'courses' })).toBe(true);
+    expect(get(limitReachedPrompt)).toEqual({ resource: 'courses' });
+  });
+
+  it('leaves other errors to the caller', () => {
+    expect(showLimitReachedPromptForError({ code: 'FORBIDDEN' })).toBe(false);
+    expect(get(limitReachedPrompt)).toBeNull();
+  });
+});

@@ -49,6 +49,7 @@ const publicOrg = {
   avatarUrl: 'https://cdn.example.com/logo.png',
   theme: 'blue',
   planName: 'STARTER',
+  studentLockAt: null,
   limits: usageLimits
 };
 

@@ -95,6 +95,7 @@ vi.mock('@api/services/jobs', () => ({
 
 vi.mock('@api/services/organization/student-limit', () => ({
   assertStudentCapacityOrThrow: vi.fn().mockResolvedValue(null),
+  findCountedStudentCandidates: vi.fn(async (_orgId: string, candidates: unknown[]) => candidates.map(() => false)),
   getRemainingStudentSeats: vi.fn().mockResolvedValue(Number.POSITIVE_INFINITY),
   notifyStudentMilestone: vi.fn().mockResolvedValue(undefined)
 }));
@@ -230,6 +231,7 @@ import { getOrgMembersByProfileIds } from '@cio/db/queries/organization';
 import { enqueueTransactionalEmail } from '@api/services/jobs';
 import {
   assertStudentCapacityOrThrow,
+  findCountedStudentCandidates,
   getRemainingStudentSeats,
   notifyStudentMilestone
 } from '@api/services/organization/student-limit';
@@ -397,6 +399,19 @@ describe('importAudienceMembers — seat limit', () => {
     expect(result.rows.every((row) => row.status === 'over_seat_limit')).toBe(true);
   });
 
+  it('imports a learner who already holds a seat elsewhere in the account when no seats remain', async () => {
+    vi.mocked(getRemainingStudentSeats).mockResolvedValue(0);
+    vi.mocked(findCountedStudentCandidates).mockResolvedValueOnce([true, false]);
+
+    const result = await importAudienceMembers(ORG, csv('email', 'counted@test.dev', 'new@test.dev'), ACTOR);
+
+    expect(result.imported).toBe(1);
+    expect(result.rows.map((row) => row.status)).toEqual(['ready', 'over_seat_limit']);
+    expect(assertStudentCapacityOrThrow).toHaveBeenCalledWith(ORG, [{ email: 'counted@test.dev' }], TX, {
+      deferNotification: true
+    });
+  });
+
   it('adds only the free seats from a 1000-address list', async () => {
     vi.mocked(getRemainingStudentSeats).mockResolvedValue(20);
     const recipients = Array.from({ length: 1000 }, (_, i) => ({ email: `s${i}@test.dev` }));
@@ -460,7 +475,12 @@ describe('importAudienceMembers — seat limit', () => {
   it('checks capacity and inserts members in the same transaction', async () => {
     await importAudienceMembers(ORG, csv('email', 'a@test.dev', 'b@test.dev'), ACTOR);
 
-    expect(assertStudentCapacityOrThrow).toHaveBeenCalledWith(ORG, 2, TX, { deferNotification: true });
+    expect(assertStudentCapacityOrThrow).toHaveBeenCalledWith(
+      ORG,
+      [{ email: 'a@test.dev' }, { email: 'b@test.dev' }],
+      TX,
+      { deferNotification: true }
+    );
     expect(createOrganizationMembers).toHaveBeenCalledWith(expect.any(Array), TX);
   });
 
@@ -550,7 +570,12 @@ describe('importAudienceMembers — seat limit', () => {
 
     await importAudienceMembers(ORG, csv('email', 'lapsed@test.dev', 'new@test.dev'), ACTOR);
 
-    expect(assertStudentCapacityOrThrow).toHaveBeenCalledWith(ORG, 2, TX, { deferNotification: true });
+    expect(assertStudentCapacityOrThrow).toHaveBeenCalledWith(
+      ORG,
+      [{ email: 'new@test.dev' }, { email: 'lapsed@test.dev' }],
+      TX,
+      { deferNotification: true }
+    );
   });
 
   it('renews lapsed invites inside the seat-check transaction, so the seat is taken under the lock', async () => {
@@ -567,7 +592,9 @@ describe('importAudienceMembers — seat limit', () => {
 
     await importAudienceMembers(ORG, csv('email', 'lapsed@test.dev'), ACTOR);
 
-    expect(assertStudentCapacityOrThrow).toHaveBeenCalledWith(ORG, 1, TX, { deferNotification: true });
+    expect(assertStudentCapacityOrThrow).toHaveBeenCalledWith(ORG, [{ email: 'lapsed@test.dev' }], TX, {
+      deferNotification: true
+    });
     expect(revokeActiveOrganizationInvitesByEmails).toHaveBeenCalledWith(ORG, ['lapsed@test.dev'], ACTOR, TX);
     expect(createOrganizationInvites).toHaveBeenCalledWith([expect.objectContaining({ email: 'lapsed@test.dev' })], TX);
   });
@@ -602,7 +629,9 @@ describe('resendAudienceInvite — seat limit', () => {
     await resendAudienceInvite(ORG, { email: 'ada@test.dev' } as never, ACTOR);
 
     expect(hasLapsedStudentInvite).toHaveBeenCalledWith(ORG, 7, TX);
-    expect(assertStudentCapacityOrThrow).toHaveBeenCalledWith(ORG, 1, TX, { deferNotification: true });
+    expect(assertStudentCapacityOrThrow).toHaveBeenCalledWith(ORG, [{ email: 'ada@test.dev' }], TX, {
+      deferNotification: true
+    });
     expect(revokeActiveOrganizationInvitesByEmails).toHaveBeenCalledWith(ORG, ['ada@test.dev'], ACTOR, TX);
     expect(createOrganizationInvites).toHaveBeenCalledWith([expect.objectContaining({ email: 'ada@test.dev' })], TX);
   });
@@ -787,7 +816,9 @@ describe('updatePendingAudienceMemberEmail — seat limit', () => {
       updatePendingAudienceMemberEmail(ORG, 7, { email: 'new@test.dev', sendEmail: false }, ACTOR)
     ).rejects.toThrow('UPGRADE_REQUIRED');
     expect(hasLapsedStudentInvite).toHaveBeenCalledWith(ORG, 7, TX);
-    expect(assertStudentCapacityOrThrow).toHaveBeenCalledWith(ORG, 1, TX, { deferNotification: true });
+    expect(assertStudentCapacityOrThrow).toHaveBeenCalledWith(ORG, [{ email: 'new@test.dev' }], TX, {
+      deferNotification: true
+    });
     expect(revokeActiveOrganizationInvitesByEmails).not.toHaveBeenCalled();
     expect(updateOrganizationAudienceMember).not.toHaveBeenCalled();
   });

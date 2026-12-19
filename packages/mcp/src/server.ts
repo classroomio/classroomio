@@ -18,6 +18,7 @@ import { registerCourseExerciseTools } from './tools/course-exercises';
 import { registerCourseSubmissionTools } from './tools/course-submissions';
 import { registerCourseTools } from './tools/courses';
 import { registerCourseTemplateTools } from './tools/course-templates';
+import { registerAcademyTools } from './tools/academies';
 import { registerDomainTools } from './tools/domain';
 import { registerEmailTemplateTools } from './tools/email-templates';
 import { registerComplianceTools } from './tools/compliance';
@@ -91,6 +92,7 @@ export function createMcpServer(apiClient: ClassroomIoApiClient, options: Create
   registerLandingPageTools(server, apiClient);
   registerTagTools(server, apiClient);
   registerDomainTools(server, apiClient);
+  registerAcademyTools(server, apiClient);
   registerImageUploadTools(server, apiClient);
 
   if (options.includeLocalFileTools) {

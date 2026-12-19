@@ -1,6 +1,7 @@
 import { buildEmailBranding, buildEmailFromName } from '@cio/email';
 import { getAppBaseUrl } from '@cio/core/config/dashboard-url';
 import { getOrganizationById } from '@cio/db/queries/organization';
+import { getOrganizationCanRemoveBranding } from '@cio/db/queries/organization/branding';
 import { getProfileById } from '@cio/db/queries/auth/profile';
 import { ROLE_LABELS } from '@cio/utils/constants';
 import { enqueueTransactionalEmail } from '@api/services/jobs';
@@ -36,6 +37,8 @@ export async function sendTeamRoleChangedEmail(notice: TeamRoleChangeNotice): Pr
     const actorName = actor?.fullname || actor?.username || undefined;
 
     const changedAt = new Date().toISOString();
+    const canRemoveBranding = await getOrganizationCanRemoveBranding(org.id);
+    const branding = buildEmailBranding({ ...org, canRemoveBranding });
 
     await enqueueTransactionalEmail('teamRoleChanged', {
       to: recipientEmail,
@@ -47,7 +50,7 @@ export async function sendTeamRoleChangedEmail(notice: TeamRoleChangeNotice): Pr
         changedByName: actorName,
         changedAt,
         dashboardUrl: getAppBaseUrl(),
-        branding: buildEmailBranding(org)
+        branding
       },
       from: buildEmailFromName(`${org.name} (via ClassroomIO.com)`)
     });

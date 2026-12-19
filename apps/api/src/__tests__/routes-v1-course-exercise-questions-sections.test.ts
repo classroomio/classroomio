@@ -43,9 +43,20 @@ vi.mock('@api/services/v1/courses/exercises', () => ({
 
 import * as questions from '@api/services/v1/courses/exercise-questions';
 import * as sections from '@api/services/v1/courses/exercise-sections';
+vi.mock('@api/services/organization/automation-usage', () => ({
+  reserveMcpAutomationUsage: vi.fn(),
+  completeMcpAutomationUsage: vi.fn(),
+  releaseMcpAutomationUsage: vi.fn()
+}));
+
 import * as exercises from '@api/services/v1/courses/exercises';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { v1Router } from '@api/routes/v1';
+import {
+  completeMcpAutomationUsage,
+  releaseMcpAutomationUsage,
+  reserveMcpAutomationUsage
+} from '@api/services/organization/automation-usage';
 
 const COURSE_ID = '11111111-1111-4111-8111-111111111111';
 const EXERCISE_ID = '22222222-2222-4222-8222-222222222222';
@@ -87,6 +98,9 @@ const newQuestion = {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.mocked(reserveMcpAutomationUsage).mockResolvedValue('usage-1');
+  vi.mocked(completeMcpAutomationUsage).mockResolvedValue(undefined);
+  vi.mocked(releaseMcpAutomationUsage).mockResolvedValue(undefined);
 });
 
 describe('v1 exercise question routes', () => {

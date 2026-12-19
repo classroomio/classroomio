@@ -2,6 +2,7 @@ import { getCourseById, getCourseWithOrgData } from '@cio/db/queries/course';
 import { getCourseMembers } from '@cio/db/queries/course/people';
 import { getLessonById } from '@cio/db/queries/lesson';
 import { EmailPreferenceLookupCache } from '@cio/db/queries/notifications';
+import { getOrganizationCanRemoveBranding } from '@cio/db/queries/organization/branding';
 import { ROLE } from '@cio/utils/constants';
 import { buildEmailBranding, buildEmailFromName, buildSessionIcs } from '@cio/email';
 import { ZNotifyCourseSessionUpdatePayload, enqueueEmailSend } from '@cio/jobs';
@@ -49,10 +50,12 @@ export async function processNotifyCourseSessionUpdate(rawPayload: unknown): Pro
 
   const sessionTimezone = course.metadata?.sessionTimezone ?? null;
   const orgName = orgData.orgName || 'ClassroomIO';
+  const canRemoveBranding = await getOrganizationCanRemoveBranding(orgData.orgId);
   const branding = buildEmailBranding({
     name: orgData.orgName,
     avatarUrl: orgData.orgAvatarUrl,
-    theme: orgData.orgTheme
+    theme: orgData.orgTheme,
+    canRemoveBranding
   });
   const locale = await getStudentEmailDeliveryLocale(orgData.orgId, 'sessionUpdated');
   const sessionTimeLabel = formatSessionTime(lesson.lessonAt, sessionTimezone, locale);

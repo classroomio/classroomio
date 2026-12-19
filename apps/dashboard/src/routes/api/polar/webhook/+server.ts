@@ -1,8 +1,14 @@
+import { OrgAddonApiServer } from '$features/org/api/org-addon.server';
 import { OrgPlanApiServer } from '$features/org/api/org-plan.server';
 import { summarizePlanForLog } from '$features/org/utils/org-plan-utils';
-import { CreditPurchaseApiServer } from '$features/agent/api/credit-purchase.server';
 import { Polar } from '@polar-sh/sdk';
-import { EARLY_ADOPTER_CLAIM_CHECKOUT_KIND, PLAN, TOKEN_PACK, getPlanForPolarProductId } from '@cio/utils/plans';
+import { CreditPurchaseApiServer } from '$features/agent/api/credit-purchase.server';
+import {
+  EARLY_ADOPTER_CLAIM_CHECKOUT_KIND,
+  TOKEN_PACK,
+  getPlanForPolarProductId,
+  readAddonProductGrant
+} from '@cio/utils/plans';
 import type { TCreateOrgPlan, TEarlyAdopterSubscriptionEvent } from '@cio/utils/validation/organization';
 import type {
   PolarOrderWebhookData,
@@ -117,13 +123,50 @@ function getOrgPlanData(data: SubscriptionData): TCreateOrgPlan | null {
     return null;
   }
 
+  const productId = data.productId ?? data.product?.id;
+  const productPlan = getPlanForPolarProductId(productId);
+
+  if (!productPlan) {
+    console.error('subscription event for unknown Polar product', { productId, subscriptionId: data.id });
+
+    return null;
+  }
+
   return {
     orgId: metadata.orgId,
     triggeredBy,
-    planName: PLAN.EARLY_ADOPTER as TCreateOrgPlan['planName'],
+    planName: productPlan.plan,
     subscriptionId: data.id,
     payload: data as unknown as Record<string, unknown>
   };
+}
+
+async function syncOrgAddon(type: string, data: SubscriptionData) {
+  const orgId = readMetadataText(data.metadata?.orgId);
+
+  if (!orgId) {
+    console.error('add-on subscription event missing org metadata', data.id);
+
+    return;
+  }
+
+  const productId = data.productId ?? data.product?.id;
+  const result = await OrgAddonApiServer.sync({
+    orgId,
+    subscriptionId: data.id,
+    productId,
+    productMetadata: data.product?.metadata ?? {},
+    seats: data.seats ?? null,
+    status: type === 'subscription.revoked' ? 'revoked' : data.status,
+    currentPeriodEnd: data.currentPeriodEnd ?? null,
+    payload: data as unknown as Record<string, unknown>
+  });
+
+  if (!result) {
+    throw new Error('Organization add-on sync request failed');
+  }
+
+  console.log('Add-on synced', { orgId, subscriptionId: data.id, ...result });
 }
 
 async function recordPastDue(subscriptionId: string, data: SubscriptionData) {
@@ -294,6 +337,14 @@ async function onPayload(payload: PolarWebhookPayload) {
 
     if (payload.type === 'subscription.past_due') {
       await recordPastDue(data.id, data);
+    }
+
+    return;
+  }
+
+  if (readAddonProductGrant(data.product?.metadata)) {
+    if (payload.type.startsWith('subscription.')) {
+      await syncOrgAddon(payload.type, data);
     }
 
     return;

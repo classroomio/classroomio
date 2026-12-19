@@ -17,7 +17,7 @@ export const v1OrganizationProfileRouter = new Hono()
   .get(
     '/',
     describeRoute({
-      description: `Get the organization's name, logo, theme, plan and usage against plan limits (students, team, academies, templates, storage bytes; null is unlimited); ${ORG_ADMIN_RULE}.`,
+      description: `Get the organization's name, logo, theme, plan, usage against plan limits (null is unlimited) and studentLockAt, set when learners lose access after a downgrade; ${ORG_ADMIN_RULE}.`,
       tags: [ORGANIZATION_TAG],
       responses: {
         200: jsonResponse('The organization', OrganizationResponse),
