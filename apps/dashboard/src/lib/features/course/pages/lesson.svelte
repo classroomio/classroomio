@@ -9,6 +9,7 @@
   import Save from '@lucide/svelte/icons/save';
   import HistoryIcon from '@lucide/svelte/icons/history';
   import SettingsIcon from '@lucide/svelte/icons/settings';
+  import SparklesIcon from '@lucide/svelte/icons/sparkles';
 
   import MODES from '$lib/utils/constants/mode';
   import { profile } from '$lib/utils/store/user';
@@ -28,6 +29,7 @@
   import { createLessonBlockOwner } from '$features/course/utils/lesson-block-owner';
   import LessonBlocks from '$features/course/components/lesson/lesson-blocks.svelte';
   import LessonSettingsSheet from '$features/course/components/lesson/lesson-settings-sheet.svelte';
+  import { LessonVideoExplainer, lessonVideoApi } from '$features/lesson-video';
   import LessonModeToggle from '$features/course/components/lesson/lesson-mode-toggle.svelte';
   import CirclePlayIcon from '@lucide/svelte/icons/circle-play';
   import { CoachMark } from '@cio/ui/custom/coach-mark';
@@ -41,6 +43,7 @@
   import { ContentType } from '@cio/utils/constants/content';
   import { resolveLessonSlides } from '@cio/utils/functions';
 
+  import { Button } from '@cio/ui/base/button';
   import { IconButton } from '@cio/ui/custom/icon-button';
   import * as Page from '@cio/ui/base/page';
   import { Spinner } from '@cio/ui/base/spinner';
@@ -82,6 +85,16 @@
 
   let prevModeParam = $state<string | null>(null);
   let settingsOpen = $state(false);
+  let lessonVideoOpen = $state(false);
+  let lessonVideoCheckedForLessonId = '';
+
+  $effect(() => {
+    if (!courseId || !lessonId || lessonVideoCheckedForLessonId === lessonId) return;
+
+    lessonVideoCheckedForLessonId = lessonId;
+    void lessonVideoApi.load(courseId, lessonId);
+  });
+
   let lessonBlocksVideoOpen = $state(false);
   let blockListLessonId = '';
   // Derived from the URL so a reload reopens the drawer. The URL is the single source of
@@ -411,6 +424,13 @@
             </IconButton>
           {/if}
 
+          {#if lessonVideoApi.status !== 'unconfigured' && lessonVideoApi.status !== 'loading'}
+            <Button variant="outline" size="sm" onclick={() => (lessonVideoOpen = true)}>
+              <SparklesIcon size={16} />
+              {$t('lesson_video.button.label')}
+            </Button>
+          {/if}
+
           <IconButton
             testId="lesson-settings-open"
             onclick={() => (settingsOpen = true)}
@@ -544,6 +564,8 @@
 />
 
 <UnsavedChanges bind:hasUnsavedChanges />
+
+<LessonVideoExplainer {courseId} {lessonId} bind:open={lessonVideoOpen} />
 
 <LessonSettingsSheet
   bind:open={settingsOpen}

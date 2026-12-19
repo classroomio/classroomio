@@ -9527,5 +9527,34 @@
     "remove": "Entfernen",
     "play": "Video abspielen",
     "untitled": "Video ohne Titel"
+  },
+  "lesson_video": {
+    "button": {
+      "label": "Als Video erklären"
+    },
+    "dialog": {
+      "title": "Als Video erklären",
+      "description": "Verwandle diese Lektion in ein vertontes Whiteboard-Video. Die erste Erstellung dauert einige Sekunden; erneut öffnen geht sofort."
+    },
+    "action": {
+      "generate": "Video erstellen",
+      "regenerate": "Erneut versuchen",
+      "retry": "Erneut versuchen",
+      "close": "Schließen"
+    },
+    "theme": {
+      "label": "Stil",
+      "chalkboard": "Tafel",
+      "tablet": "Tablet-Tinte",
+      "sketch": "Skizzenbuch"
+    },
+    "state": {
+      "empty": "Für diese Lektion gibt es noch kein Video.",
+      "generating": "Zeichnet und erzählt…",
+      "unavailable": "Der Videodienst ist gerade nicht erreichbar. Veröffentlichte Videos werden weiterhin abgespielt.",
+      "unconfigured": "Als Video erklären ist auf dieser Installation nicht verfügbar.",
+      "out_of_credits": "Diese Organisation hat keine AI-Guthaben mehr.",
+      "error": "Beim Erstellen des Videos ist etwas schiefgelaufen."
+    }
   }
 }

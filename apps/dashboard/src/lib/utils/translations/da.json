@@ -9527,5 +9527,34 @@
     "remove": "Fjern",
     "play": "Afspil video",
     "untitled": "Video uden titel"
+  },
+  "lesson_video": {
+    "button": {
+      "label": "Forklar som video"
+    },
+    "dialog": {
+      "title": "Forklar som video",
+      "description": "Lav denne lektion om til en fortalt whiteboard-video. Den første generering tager et par sekunder; næste gang åbner den med det samme."
+    },
+    "action": {
+      "generate": "Generer video",
+      "regenerate": "Prøv igen",
+      "retry": "Prøv igen",
+      "close": "Luk"
+    },
+    "theme": {
+      "label": "Udtryk",
+      "chalkboard": "Tavle",
+      "tablet": "Tablet-blæk",
+      "sketch": "Skitsebog"
+    },
+    "state": {
+      "empty": "Der er ingen video til denne lektion endnu.",
+      "generating": "Tegner og fortæller…",
+      "unavailable": "Videotjenesten er utilgængelig lige nu. Dine publicerede videoer afspilles stadig.",
+      "unconfigured": "Forklar som video er ikke tilgængelig på denne installation.",
+      "out_of_credits": "Denne organisation har ikke flere AI-kreditter.",
+      "error": "Noget gik galt, da videoen skulle laves."
+    }
   }
 }

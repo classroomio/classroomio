@@ -19,6 +19,8 @@ import {
   ZPublicApiCourseLessonsQuery,
   ZPublicApiCourseParam,
   ZPublicApiCreateCourseLessonComment,
+  ZPublicApiLessonVideoBody,
+  ZPublicApiLessonVideoQuery,
   ZPublicApiSetCourseLessonTranslation,
   ZPublicApiUpdateCourseLessonComment
 } from '@cio/utils/validation/public-api';
@@ -60,6 +62,13 @@ export const ZUpdateCourseLessonCommentToolInput = ZPublicApiUpdateCourseLessonC
   ZPublicApiCourseLessonCommentParam.shape
 );
 export const ZDeleteCourseLessonCommentToolInput = ZPublicApiCourseLessonCommentParam;
+
+export const ZLessonVideoToolInput = ZPublicApiLessonVideoQuery.omit({ stream: true }).extend({
+  courseId: ZPublicApiCourseParam.shape.courseId,
+  lessonId: ZPublicApiCourseLessonParam.shape.lessonId
+});
+
+export const ZExplainLessonVideoToolInput = ZLessonVideoToolInput.extend(ZPublicApiLessonVideoBody.shape);
 
 export const ZCreateLessonBlockToolInput = ZPublicApiCourseLessonParam.extend({
   block: ZPublicApiCreateLessonBlock.describe('The block to add')
@@ -297,6 +306,39 @@ export function registerCourseLessonTools(server: McpServer, apiClient: Classroo
     async (args) => {
       const { courseId, lessonId, commentId, ...payload } = ZUpdateCourseLessonCommentToolInput.parse(args);
       return jsonContent(await apiClient.updateCourseLessonComment(courseId, lessonId, commentId, payload));
+    }
+  );
+
+  server.tool(
+    'explain_lesson_as_video',
+    `Turn a lesson's text into a narrated whiteboard video rendered by the ClassroomIO video service, then return its video id, status and a short-lived playback token. The first call for a lesson's text spends AI credits; a repeat call for the same text returns the stored video free; ${COURSE_TEAM_RULE}.`,
+    shape(ZExplainLessonVideoToolInput),
+    CREATE,
+    async (args) => {
+      const { courseId, lessonId, ...payload } = ZExplainLessonVideoToolInput.parse(args);
+      return jsonContent(await apiClient.explainLessonAsVideo(courseId, lessonId, payload));
+    }
+  );
+
+  server.tool(
+    'get_lesson_video',
+    `Read the explainer video currently attached to a lesson, with a short-lived playback token and whether students can already watch it; ${COURSE_TEAM_RULE}.`,
+    shape(ZLessonVideoToolInput),
+    READ_ONLY,
+    async (args) => {
+      const { courseId, lessonId, language } = ZLessonVideoToolInput.parse(args);
+      return jsonContent(await apiClient.getLessonVideo(courseId, lessonId, language));
+    }
+  );
+
+  server.tool(
+    'approve_lesson_video',
+    `Publish a lesson's generated video so students can watch it; ${COURSE_TEAM_RULE}.`,
+    shape(ZLessonVideoToolInput),
+    UPDATE,
+    async (args) => {
+      const { courseId, lessonId, language } = ZLessonVideoToolInput.parse(args);
+      return jsonContent(await apiClient.approveLessonVideo(courseId, lessonId, language));
     }
   );
 

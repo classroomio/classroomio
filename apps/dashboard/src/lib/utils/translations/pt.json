@@ -9527,5 +9527,34 @@
     "remove": "Remover",
     "play": "Reproduzir vídeo",
     "untitled": "Vídeo sem título"
+  },
+  "lesson_video": {
+    "button": {
+      "label": "Explicar como vídeo"
+    },
+    "dialog": {
+      "title": "Explicar como vídeo",
+      "description": "Transforme esta lição num vídeo de quadro branco narrado. A primeira geração leva alguns segundos; abrir de novo é instantâneo."
+    },
+    "action": {
+      "generate": "Gerar vídeo",
+      "regenerate": "Tentar novamente",
+      "retry": "Tentar novamente",
+      "close": "Fechar"
+    },
+    "theme": {
+      "label": "Estilo",
+      "chalkboard": "Quadro-negro",
+      "tablet": "Tinta de tablet",
+      "sketch": "Caderno de esboços"
+    },
+    "state": {
+      "empty": "Ainda não há vídeo para esta lição.",
+      "generating": "Desenhando e narrando…",
+      "unavailable": "O serviço de vídeo está indisponível agora. Os vídeos publicados continuam a ser reproduzidos.",
+      "unconfigured": "Explicar como vídeo não está disponível nesta instalação.",
+      "out_of_credits": "Esta organização ficou sem créditos de IA.",
+      "error": "Algo deu errado ao criar o vídeo."
+    }
   }
 }

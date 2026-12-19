@@ -53,6 +53,7 @@ const API_SECTIONS: Array<{ label: string; tags: TagPlacement[] }> = [
       { tag: 'Lesson Blocks', label: 'Blocks' },
       { tag: 'Lesson Translations', label: 'Translations' },
       { tag: 'Lesson Comments', label: 'Comments' },
+      { tag: 'Lesson Video', label: 'Lesson Video' },
       { tag: 'Course Content', label: 'Content' },
       { tag: 'Course Members', label: 'Members' },
       { tag: 'Course Invites', label: 'Invites' },
@@ -362,7 +363,8 @@ export default defineConfig({
               '/api/question-types',
               '/api/block-types',
               '/api/analytics',
-              '/api/scorm'
+              '/api/scorm',
+              '/api/lesson-video'
             ]
           },
           { label: 'Reference', display: 'flat', items: [API_REFERENCE_ROUTE] },
