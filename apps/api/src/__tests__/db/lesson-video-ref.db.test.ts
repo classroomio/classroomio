@@ -17,6 +17,7 @@ describe.skipIf(!shouldRun)('lesson video pointer metering (database)', () => {
   const organizationId = randomUUID();
   const label = `lesson-video-ref-${organizationId.slice(0, 8)}`;
   const videoId = `video-${organizationId.slice(0, 8)}`;
+  let groupId = '';
   let courseId = '';
   let lessonId = '';
 
@@ -58,12 +59,16 @@ describe.skipIf(!shouldRun)('lesson video pointer metering (database)', () => {
       .values({ courseId: course.id, title: label, slug: label, order: 1 })
       .returning();
 
+    groupId = group.id;
     courseId = course.id;
     lessonId = lesson.id;
     key.lessonId = lesson.id;
   });
 
   afterAll(async () => {
+    await db.delete(schema.lesson).where(eq(schema.lesson.id, lessonId));
+    await db.delete(schema.course).where(eq(schema.course.id, courseId));
+    await db.delete(schema.group).where(eq(schema.group.id, groupId));
     await db.delete(schema.organization).where(eq(schema.organization.id, organizationId));
   });
 
