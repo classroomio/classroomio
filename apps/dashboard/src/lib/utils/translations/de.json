@@ -9540,7 +9540,9 @@
       "generate": "Video erstellen",
       "regenerate": "Erneut versuchen",
       "retry": "Erneut versuchen",
-      "close": "Schließen"
+      "close": "Schließen",
+      "approve": "Für Teilnehmende freigeben",
+      "unpublish": "Freigabe zurücknehmen"
     },
     "theme": {
       "label": "Stil",
@@ -9554,7 +9556,16 @@
       "unavailable": "Der Videodienst ist gerade nicht erreichbar. Veröffentlichte Videos werden weiterhin abgespielt.",
       "unconfigured": "Als Video erklären ist auf dieser Installation nicht verfügbar.",
       "out_of_credits": "Diese Organisation hat keine AI-Guthaben mehr.",
-      "error": "Beim Erstellen des Videos ist etwas schiefgelaufen."
+      "error": "Beim Erstellen des Videos ist etwas schiefgelaufen.",
+      "player_failed": "Der Player konnte nicht geladen werden."
+    },
+    "status": {
+      "draft": "Entwurf — nur dein Kursteam kann ihn sehen",
+      "published": "Veröffentlicht — deine Teilnehmenden können ihn sehen"
+    },
+    "badge": {
+      "draft": "Entwurf",
+      "published": "Veröffentlicht"
     }
   }
 }

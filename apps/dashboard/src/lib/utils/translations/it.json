@@ -9540,7 +9540,9 @@
       "generate": "Genera video",
       "regenerate": "Riprova",
       "retry": "Riprova",
-      "close": "Chiudi"
+      "close": "Chiudi",
+      "approve": "Approva per gli studenti",
+      "unpublish": "Rimuovi pubblicazione"
     },
     "theme": {
       "label": "Stile",
@@ -9554,7 +9556,16 @@
       "unavailable": "Il servizio video non è disponibile in questo momento. I video pubblicati continuano a funzionare.",
       "unconfigured": "Spiega come video non è disponibile su questa installazione.",
       "out_of_credits": "Questa organizzazione ha esaurito i crediti AI.",
-      "error": "Qualcosa è andato storto durante la creazione del video."
+      "error": "Qualcosa è andato storto durante la creazione del video.",
+      "player_failed": "Impossibile caricare il lettore."
+    },
+    "status": {
+      "draft": "Bozza — solo il team del corso può vederlo",
+      "published": "Pubblicato — gli studenti possono vederlo"
+    },
+    "badge": {
+      "draft": "Bozza",
+      "published": "Pubblicato"
     }
   }
 }

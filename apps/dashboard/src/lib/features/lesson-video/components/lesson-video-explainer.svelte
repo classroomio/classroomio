@@ -5,7 +5,12 @@
   import { Spinner } from '@cio/ui/base/spinner';
   import { t } from '$lib/utils/functions/translations';
 
-  import { generateLessonVideo, readLessonVideo } from '../utils/client';
+  import {
+    generateLessonVideo,
+    readLessonVideo,
+    setLessonVideoPublished,
+    type LessonVideoStatus
+  } from '../utils/client';
   import { loadLessonVideoPlayer } from '../utils/player-loader';
   import {
     DEFAULT_LESSON_VIDEO_THEME,
@@ -22,9 +27,10 @@
     language?: string;
     open?: boolean;
     onOpenChange?: (isOpen: boolean) => void;
+    onStatusChange?: (status: LessonVideoStatus | null) => void;
   }
 
-  let { courseId, lessonId, language = 'en', open = $bindable(false), onOpenChange }: Props = $props();
+  let { courseId, lessonId, language = 'en', open = $bindable(false), onOpenChange, onStatusChange }: Props = $props();
 
   type State = 'loading' | 'missing' | 'ready' | 'unconfigured' | 'unavailable';
 
@@ -33,6 +39,8 @@
   let error = $state('');
   let generating = $state(false);
   let playerFailed = $state(false);
+  let status = $state<LessonVideoStatus | null>(null);
+  let publishing = $state(false);
 
   let container = $state<HTMLDivElement | null>(null);
   let player = $state<LessonVideoElement | null>(null);
@@ -69,6 +77,7 @@
     if (result.state === 'unavailable') result = await readLessonVideo(courseId, lessonId, language);
 
     if (result.state === 'unconfigured') {
+      onStatusChange?.(null);
       state = 'unconfigured';
       return;
     }
@@ -86,6 +95,8 @@
     }
 
     playerOrigin = result.video.playerOrigin;
+    status = result.video.status;
+    onStatusChange?.(status);
     state = 'ready';
 
     await tick();
@@ -119,7 +130,26 @@
       return;
     }
 
+    status = 'draft';
+    onStatusChange?.(status);
     state = 'ready';
+  }
+
+  async function setPublished(action: 'approve' | 'unpublish') {
+    publishing = true;
+
+    const result = await setLessonVideoPublished(courseId, lessonId, action, language);
+
+    publishing = false;
+
+    if (!result.ok) {
+      error = result.error;
+      state = 'unavailable';
+      return;
+    }
+
+    status = result.status;
+    onStatusChange?.(status);
   }
 
   $effect(() => {
@@ -195,7 +225,7 @@
       {#if showPlayer}
         {#if playerFailed}
           <div class="ui:flex ui:h-64 ui:flex-col ui:items-center ui:justify-center ui:gap-3">
-            <p class="ui:text-muted-foreground ui:text-sm">{$t('lesson_video.state.unavailable')}</p>
+            <p class="ui:text-muted-foreground ui:text-sm">{$t('lesson_video.state.player_failed')}</p>
             <Button
               variant="outline"
               onclick={() => {
@@ -215,6 +245,38 @@
           <p class="ui:text-muted-foreground ui:mt-3 ui:text-sm" aria-live="polite">
             {$t('lesson_video.state.generating')}
           </p>
+        {:else if status}
+          <div class="ui:mt-4 ui:flex ui:flex-wrap ui:items-center ui:gap-3">
+            <span
+              class="ui:rounded-full ui:border ui:px-2.5 ui:py-0.5 ui:text-xs"
+              class:ui:text-muted-foreground={status === 'draft'}
+            >
+              {status === 'published' ? $t('lesson_video.status.published') : $t('lesson_video.status.draft')}
+            </span>
+
+            {#if status === 'draft'}
+              <Button
+                size="sm"
+                loading={publishing}
+                onclick={() => {
+                  void setPublished('approve');
+                }}
+              >
+                {$t('lesson_video.action.approve')}
+              </Button>
+            {:else}
+              <Button
+                size="sm"
+                variant="outline"
+                loading={publishing}
+                onclick={() => {
+                  void setPublished('unpublish');
+                }}
+              >
+                {$t('lesson_video.action.unpublish')}
+              </Button>
+            {/if}
+          </div>
         {/if}
       {/if}
     {/if}

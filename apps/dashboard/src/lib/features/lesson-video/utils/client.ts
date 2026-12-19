@@ -121,3 +121,37 @@ export async function generateLessonVideo(
     return { ok: false, error: t.get('lesson_video.state.error') };
   }
 }
+
+export type LessonVideoStatus = 'draft' | 'published';
+
+/** Publishes or hides the lesson's video. Both call our API, which calls the service. */
+export async function setLessonVideoPublished(
+  courseId: string,
+  lessonId: string,
+  action: 'approve' | 'unpublish',
+  language = 'en'
+): Promise<{ ok: true; status: LessonVideoStatus } | { ok: false; error: string }> {
+  const base = getRequestBaseUrl();
+  const query = new URLSearchParams({ language }).toString();
+
+  try {
+    const response = await fetch(
+      `${base}/course/${encodeURIComponent(courseId)}/lesson/${encodeURIComponent(lessonId)}/explain-video/${action}?${query}`,
+      { method: 'POST', credentials: 'include', headers: { accept: 'application/json' } }
+    );
+
+    if (!response.ok) {
+      const payload = (await response.json().catch(() => null)) as { error?: string } | null;
+
+      return { ok: false, error: payload?.error ?? t.get('lesson_video.state.error') };
+    }
+
+    const payload = (await response.json()) as { data: { status: LessonVideoStatus } };
+
+    return { ok: true, status: payload.data.status };
+  } catch (error) {
+    console.error('lesson-video: publish failed', error);
+
+    return { ok: false, error: t.get('lesson_video.state.error') };
+  }
+}

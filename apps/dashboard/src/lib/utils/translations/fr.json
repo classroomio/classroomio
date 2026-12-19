@@ -9540,7 +9540,9 @@
       "generate": "Générer la vidéo",
       "regenerate": "Réessayer",
       "retry": "Réessayer",
-      "close": "Fermer"
+      "close": "Fermer",
+      "approve": "Approuver pour les apprenants",
+      "unpublish": "Dépublier"
     },
     "theme": {
       "label": "Style",
@@ -9554,7 +9556,16 @@
       "unavailable": "Le service vidéo est indisponible pour le moment. Vos vidéos publiées continuent de se lire.",
       "unconfigured": "Expliquer en vidéo n'est pas disponible sur cette installation.",
       "out_of_credits": "Cette organisation n'a plus de crédits IA.",
-      "error": "Une erreur est survenue pendant la création de la vidéo."
+      "error": "Une erreur est survenue pendant la création de la vidéo.",
+      "player_failed": "Le lecteur n’a pas pu être chargé."
+    },
+    "status": {
+      "draft": "Brouillon — seule votre équipe pédagogique peut le voir",
+      "published": "Publié — vos apprenants peuvent le voir"
+    },
+    "badge": {
+      "draft": "Brouillon",
+      "published": "Publié"
     }
   }
 }

@@ -52,6 +52,8 @@ LESSON_VIDEO_SERVICE_KEY="a-long-random-secret"
 LESSON_VIDEO_PLAYER_ORIGIN="https://video.example.com"
 ```
 
+The dashboard needs the same origin in `PUBLIC_LESSON_VIDEO_PLAYER_ORIGIN`, which adds it to the page's Content-Security-Policy so the player bundle, the script it loads and the narration audio can come from the service. The service must also send `Access-Control-Allow-Origin` for the dashboard origin on its player bundle and its API calls, and its playback tokens are what the player uses for the script and audio.
+
 Every request carries `Authorization: Bearer $LESSON_VIDEO_SERVICE_KEY`. Error bodies are `{ "error": { "code": string, "message": string } }`.
 
 | Endpoint | Purpose |

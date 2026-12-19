@@ -88,6 +88,7 @@
   let settingsOpen = $state(false);
   let lessonVideoOpen = $state(false);
   let lessonVideoAvailable = $state(false);
+  let lessonVideoStatus = $state<'draft' | 'published' | null>(null);
   let lessonVideoCheckedForLessonId = '';
 
   $effect(() => {
@@ -96,6 +97,7 @@
     lessonVideoCheckedForLessonId = lessonId;
     void readLessonVideo(courseId, lessonId).then((result) => {
       lessonVideoAvailable = result.state !== 'unconfigured';
+      lessonVideoStatus = result.state === 'ready' ? result.video.status : null;
     });
   });
 
@@ -432,6 +434,13 @@
             <Button variant="outline" size="sm" onclick={() => (lessonVideoOpen = true)}>
               <SparklesIcon size={16} />
               {$t('lesson_video.button.label')}
+              {#if lessonVideoStatus}
+                <span class="ui:text-muted-foreground ui:ml-1 ui:text-xs">
+                  {lessonVideoStatus === 'published'
+                    ? $t('lesson_video.badge.published')
+                    : $t('lesson_video.badge.draft')}
+                </span>
+              {/if}
             </Button>
           {/if}
 
@@ -569,7 +578,12 @@
 
 <UnsavedChanges bind:hasUnsavedChanges />
 
-<LessonVideoExplainer {courseId} {lessonId} bind:open={lessonVideoOpen} />
+<LessonVideoExplainer
+  {courseId}
+  {lessonId}
+  bind:open={lessonVideoOpen}
+  onStatusChange={(status) => (lessonVideoStatus = status)}
+/>
 
 <LessonSettingsSheet
   bind:open={settingsOpen}

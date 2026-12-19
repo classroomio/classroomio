@@ -9540,7 +9540,9 @@
       "generate": "Generer video",
       "regenerate": "Prøv igen",
       "retry": "Prøv igen",
-      "close": "Luk"
+      "close": "Luk",
+      "approve": "Godkend til elever",
+      "unpublish": "Afpublicer"
     },
     "theme": {
       "label": "Udtryk",
@@ -9554,7 +9556,16 @@
       "unavailable": "Videotjenesten er utilgængelig lige nu. Dine publicerede videoer afspilles stadig.",
       "unconfigured": "Forklar som video er ikke tilgængelig på denne installation.",
       "out_of_credits": "Denne organisation har ikke flere AI-kreditter.",
-      "error": "Noget gik galt, da videoen skulle laves."
+      "error": "Noget gik galt, da videoen skulle laves.",
+      "player_failed": "Afspilleren kunne ikke indlæses."
+    },
+    "status": {
+      "draft": "Kladde — kun dit kursteam kan se den",
+      "published": "Udgivet — eleverne kan se den"
+    },
+    "badge": {
+      "draft": "Kladde",
+      "published": "Udgivet"
     }
   }
 }

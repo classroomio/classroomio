@@ -9540,7 +9540,9 @@
       "generate": "Gerar vídeo",
       "regenerate": "Tentar novamente",
       "retry": "Tentar novamente",
-      "close": "Fechar"
+      "close": "Fechar",
+      "approve": "Aprovar para alunos",
+      "unpublish": "Despublicar"
     },
     "theme": {
       "label": "Estilo",
@@ -9554,7 +9556,16 @@
       "unavailable": "O serviço de vídeo está indisponível agora. Os vídeos publicados continuam a ser reproduzidos.",
       "unconfigured": "Explicar como vídeo não está disponível nesta instalação.",
       "out_of_credits": "Esta organização ficou sem créditos de IA.",
-      "error": "Algo deu errado ao criar o vídeo."
+      "error": "Algo deu errado ao criar o vídeo.",
+      "player_failed": "Não foi possível carregar o reprodutor."
+    },
+    "status": {
+      "draft": "Rascunho — apenas a equipa do curso pode ver",
+      "published": "Publicado — os alunos podem ver"
+    },
+    "badge": {
+      "draft": "Rascunho",
+      "published": "Publicado"
     }
   }
 }

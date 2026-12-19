@@ -13,6 +13,11 @@ const isProduction = process.env.NODE_ENV === 'production';
 const devConnectSrc = !isProduction ? ['ws:', 'wss:'] : [];
 const devFrameSrc = !isProduction ? ['http://content.localhost:3004', 'http://content.localhost:3002'] : [];
 const csp = getCspDomains(isSelfHosted, process.env.PUBLIC_SERVER_URL);
+// The lesson video player bundle, its script JSON and its audio load from the video service.
+const lessonVideoOrigins = (process.env.PUBLIC_LESSON_VIDEO_PLAYER_ORIGIN ?? '')
+  .split(',')
+  .map((origin) => origin.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
 
 /** @type {import('@sveltejs/kit').Config} */
 const config = {
@@ -39,21 +44,22 @@ const config = {
       mode: 'auto',
       directives: {
         'default-src': ['self'],
-        'script-src': ['self', ...csp.scriptSrc, 'unsafe-hashes', 'unsafe-eval'],
+        'script-src': ['self', ...csp.scriptSrc, ...lessonVideoOrigins, 'unsafe-hashes', 'unsafe-eval'],
         'style-src': ['self', 'unsafe-inline', ...csp.styleSrc],
         'style-src-elem': ['self', 'unsafe-inline', ...csp.styleSrc],
         // data: covers inlined woff2 (e.g. PDF.js / icon fonts); file fonts use 'self'
         'font-src': ['self', 'data:', ...csp.fontSrc],
-        'img-src': ['self', 'data:', ...csp.mediaSrc, 'blob:', 'http://localhost:9000'],
+        'img-src': ['self', 'data:', ...csp.mediaSrc, ...lessonVideoOrigins, 'blob:', 'http://localhost:9000'],
         'media-src': [
           'self',
           ...csp.mediaSrc,
+          ...lessonVideoOrigins,
           'data:',
           'blob:',
           'http://localhost:9000',
           ...(csp.apiOrigin ? [csp.apiOrigin] : [])
         ],
-        'frame-src': ['self', ...csp.frameSrc, ...devFrameSrc],
+        'frame-src': ['self', ...csp.frameSrc, ...lessonVideoOrigins, ...devFrameSrc],
         'connect-src': [
           'self',
           'blob:',
@@ -61,7 +67,8 @@ const config = {
           'http://localhost:3002',
           'http://localhost:9000',
           ...(csp.apiOrigin ? [csp.apiOrigin] : []),
-          ...csp.connectSrc
+          ...csp.connectSrc,
+          ...lessonVideoOrigins
         ],
         'worker-src': ['self', 'blob:'],
         'object-src': ['none'],
@@ -73,20 +80,21 @@ const config = {
       },
       reportOnly: {
         'default-src': ['self'],
-        'script-src': ['self', ...csp.scriptSrc, 'unsafe-hashes', 'unsafe-eval'],
+        'script-src': ['self', ...csp.scriptSrc, ...lessonVideoOrigins, 'unsafe-hashes', 'unsafe-eval'],
         'style-src': ['self', 'unsafe-inline', ...csp.styleSrc],
         'style-src-elem': ['self', 'unsafe-inline', ...csp.styleSrc],
         'font-src': ['self', 'data:', ...csp.fontSrc],
-        'img-src': ['self', 'data:', ...csp.mediaSrc, 'blob:', 'http://localhost:9000'],
+        'img-src': ['self', 'data:', ...csp.mediaSrc, ...lessonVideoOrigins, 'blob:', 'http://localhost:9000'],
         'media-src': [
           'self',
           ...csp.mediaSrc,
+          ...lessonVideoOrigins,
           'data:',
           'blob:',
           'http://localhost:9000',
           ...(csp.apiOrigin ? [csp.apiOrigin] : [])
         ],
-        'frame-src': ['self', ...csp.frameSrc, ...devFrameSrc],
+        'frame-src': ['self', ...csp.frameSrc, ...lessonVideoOrigins, ...devFrameSrc],
         'connect-src': [
           'self',
           'blob:',
@@ -94,7 +102,8 @@ const config = {
           'http://localhost:3002',
           'http://localhost:9000',
           ...(csp.apiOrigin ? [csp.apiOrigin] : []),
-          ...csp.connectSrc
+          ...csp.connectSrc,
+          ...lessonVideoOrigins
         ],
         'worker-src': ['self', 'blob:'],
         'object-src': ['none'],

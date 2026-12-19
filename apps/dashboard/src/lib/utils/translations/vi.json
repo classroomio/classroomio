@@ -9540,7 +9540,9 @@
       "generate": "Tạo video",
       "regenerate": "Thử lại",
       "retry": "Thử lại",
-      "close": "Đóng"
+      "close": "Đóng",
+      "approve": "Duyệt cho học viên",
+      "unpublish": "Hủy xuất bản"
     },
     "theme": {
       "label": "Phong cách",
@@ -9554,7 +9556,16 @@
       "unavailable": "Dịch vụ video hiện không khả dụng. Các video đã xuất bản vẫn phát được.",
       "unconfigured": "Giải thích bằng video không khả dụng trên bản cài này.",
       "out_of_credits": "Tổ chức này đã hết tín dụng AI.",
-      "error": "Đã xảy ra lỗi khi tạo video."
+      "error": "Đã xảy ra lỗi khi tạo video.",
+      "player_failed": "Không tải được trình phát."
+    },
+    "status": {
+      "draft": "Bản nháp — chỉ nhóm khóa học của bạn xem được",
+      "published": "Đã xuất bản — học viên có thể xem"
+    },
+    "badge": {
+      "draft": "Bản nháp",
+      "published": "Đã xuất bản"
     }
   }
 }
