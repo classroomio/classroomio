@@ -12,7 +12,6 @@
   import { BackButton } from '@cio/ui';
   import UploadIcon from '@lucide/svelte/icons/upload';
   import CheckIcon from '@lucide/svelte/icons/check';
-  import { ScrollToTop } from '@cio/ui/custom/scroll-to-top';
   import { t } from '$lib/utils/functions/translations';
   import { currentOrgPath, hasPublicApiAccess, isOrgAdmin } from '$lib/utils/store/org';
   import { migrationApi } from '../api/migration.svelte';
@@ -847,5 +846,3 @@
     </section>
   {/if}
 </div>
-
-<ScrollToTop label={$t('common.scroll_to_top')} />
