@@ -1,7 +1,6 @@
 import {
   LessonVideoLineBuilder,
   LessonVideoStreamParser,
-  LESSON_VIDEO_SCRIPT_VERSION,
   buildLessonVideoSystemPrompt,
   buildLessonVideoUserPrompt,
   type LessonScriptProvider,
@@ -25,6 +24,8 @@ import { LESSON_VIDEO_TTS_MODEL_LABEL, getLessonVideoConfig, type LessonVideoCon
 import { buildLessonVideoSource } from './source';
 import { LessonVoiceError } from './voice-providers';
 
+/** `ai_token_usage.user_id` is NOT NULL, so a key with no creator bills to the nil UUID. */
+const UNATTRIBUTED_USER_ID = '00000000-0000-0000-0000-000000000000';
 const MIN_SAY_SEGMENTS = 3;
 const MIN_NARRATION_WORDS = 60;
 const FIRST_TOKEN_TIMEOUT_MS = 3_000;
@@ -134,27 +135,6 @@ function clipEvents(video: TLessonVideo, clips: Awaited<ReturnType<typeof listLe
   return events;
 }
 
-/** Streams a cached script straight from storage; null when no script matches the lesson text. */
-export async function replayLessonVideo(input: {
-  organizationId: string;
-  contentHash: string;
-  language: TLessonVideoLanguage;
-  scriptVersion?: string;
-}): Promise<LessonVideoEvent[] | null> {
-  const cached = await getLessonVideoByHash({
-    organizationId: input.organizationId,
-    contentHash: input.contentHash,
-    language: input.language,
-    scriptVersion: input.scriptVersion ?? LESSON_VIDEO_SCRIPT_VERSION
-  });
-
-  if (!cached) return null;
-
-  const clips = await listLessonVideoClips(cached.id);
-
-  return clipEvents(cached, clips);
-}
-
 async function firstChunkWithin(stream: AsyncIterable<string>, timeoutMs: number, signal?: AbortSignal) {
   const iterator = stream[Symbol.asyncIterator]();
   let timer: NodeJS.Timeout | undefined;
@@ -221,6 +201,46 @@ async function openScriptStream(
   throw new AppError('Lesson video model is unavailable', ErrorCodes.LESSON_VIDEO_PROVIDER_UNAVAILABLE, 503);
 }
 
+/**
+ * Charges a finished generation. A metering failure is logged rather than thrown so a
+ * script we already paid the providers for is never lost, the same rule the caption
+ * charge follows.
+ */
+async function billGeneration(input: {
+  organizationId: string;
+  userId: string;
+  courseId: string;
+  usage: { promptTokens: number; completionTokens: number };
+  model: string;
+  ttsCostUnits: number;
+}): Promise<void> {
+  try {
+    await recordTokenUsage(
+      input.organizationId,
+      input.userId,
+      input.courseId,
+      {
+        promptTokens: input.usage.promptTokens,
+        completionTokens: input.usage.completionTokens,
+        totalTokens: input.usage.promptTokens + input.usage.completionTokens
+      },
+      input.model
+    );
+
+    if (input.ttsCostUnits > 0) {
+      await recordFlatCostUnits(
+        input.organizationId,
+        input.userId,
+        input.courseId,
+        input.ttsCostUnits,
+        LESSON_VIDEO_TTS_MODEL_LABEL
+      );
+    }
+  } catch (error) {
+    console.error('lesson video: failed to record generation spend:', error);
+  }
+}
+
 async function synthesizeClip(
   config: LessonVideoConfig,
   input: { text: string; language: string; segmentIndex: number; signal?: AbortSignal }
@@ -260,6 +280,7 @@ async function synthesizeClip(
  */
 export async function* streamLessonVideo(input: StreamLessonVideoInput): AsyncGenerator<LessonVideoEvent> {
   const config = getLessonVideoConfig();
+  const attributedUserId = input.userId || UNATTRIBUTED_USER_ID;
   const source = await buildLessonVideoSource({
     lessonId: input.lessonId,
     lessonTitle: input.lessonTitle,
@@ -409,7 +430,7 @@ export async function* streamLessonVideo(input: StreamLessonVideoInput): AsyncGe
     ttsModel: voiceProvider ? (config.voice.primary?.model ?? null) : null,
     narrationCharacters,
     costUnits,
-    createdBy: input.userId
+    createdBy: attributedUserId
   });
 
   await saveLessonVideoClips(
