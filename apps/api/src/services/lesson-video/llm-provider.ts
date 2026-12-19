@@ -61,7 +61,3 @@ export function createOpenAIScriptProvider(config: OpenAIScriptProviderConfig): 
     }
   };
 }
-
-export function hasScriptProvider(provider: LessonScriptProvider | null): provider is LessonScriptProvider {
-  return provider !== null;
-}
