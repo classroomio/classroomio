@@ -67,10 +67,6 @@ export function getLessonVideoConfig(): LessonVideoConfig {
   };
 }
 
-export function lessonScriptCostMultiplierModel(config: LessonVideoConfig): string {
-  return config.llm.primary?.model ?? 'gpt-oss-120b';
-}
-
 /** Self-hosted instances run without credits; generation is free and unbilled there. */
 export function isSelfHosted(): boolean {
   return (process.env.PUBLIC_IS_SELFHOSTED ?? '').toLowerCase() === 'true';
