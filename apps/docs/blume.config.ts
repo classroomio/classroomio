@@ -361,6 +361,7 @@ export default defineConfig({
               '/api/pagination',
               '/api/question-types',
               '/api/block-types',
+              '/api/lesson-video',
               '/api/analytics',
               '/api/scorm'
             ]

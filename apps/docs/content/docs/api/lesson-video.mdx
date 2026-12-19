@@ -1,0 +1,98 @@
+---
+title: Lesson explainer video
+description: "Turn a lesson's text into a whiteboard explainer: narration lines with strokes anchored to spoken words, and one narration clip per line."
+last_reviewed: '2026-12-19'
+---
+
+A lesson explainer is a small **scene script**, not a rendered video file. The script is a list of lines a player animates as handwriting on a board: each line is narration plus drawing ops, and each op can be anchored to the word it illustrates so strokes land on the spoken word. The API generates and stores that script and the narration audio, and your own player renders it.
+
+## Generate a script
+
+```text
+POST /public-api/v1/courses/{courseId}/lessons/{lessonId}/video
+```
+
+Body:
+
+```json
+{ "language": "en", "force": false }
+```
+
+`language` is one of `da`, `de`, `en`, `es`, `fr`, `hi`, `it`, `ja`, `pl`, `pt`, `ru`, `tr`, `vi`. `force` regenerates even when a stored script exists, and always spends credits.
+
+The response is an **SSE stream** of four event types:
+
+| Event | Data |
+|---|---|
+| `start` | `videoId` (null while generating), `cached`, `title`, `language`, `scriptVersion`, `voice` |
+| `line` | One script line, as described under [Script lines](#script-lines) |
+| `clip` | `segmentIndex`, `text`, `mimeType`, `audioBase64`, `words`, `durationMs` |
+| `done` | `videoId`, `title`, `cached`, `narrationCharacters`, `costUnits` |
+
+Lines arrive as the model writes them, so a player can start after the first scene instead of waiting for the whole script. Each `clip` carries the narration audio of the `say` line with the same position in the script.
+
+Send `?stream=false` to collect the run into one JSON response instead, which is what a script or an agent wants:
+
+```bash
+curl -X POST "https://api.classroomio.com/public-api/v1/courses/$COURSE_ID/lessons/$LESSON_ID/video?stream=false" \
+  -H "Authorization: Bearer $CLASSROOMIO_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"language":"en"}'
+```
+
+```json
+{
+  "success": true,
+  "data": {
+    "videoId": "3f1c…",
+    "title": "Photosynthesis",
+    "cached": false,
+    "script": [
+      { "t": "meta", "v": 2, "title": "Photosynthesis", "lang": "en" },
+      { "t": "scene", "id": "s1", "layout": "title" },
+      { "t": "say", "text": "Photosynthesis. Today we will see how a plant makes its own food." },
+      { "t": "write", "id": "a1", "text": "Photosynthesis", "role": "heading", "at": "Photosynthesis" }
+    ]
+  }
+}
+```
+
+## Read a stored script
+
+```text
+GET /public-api/v1/courses/{courseId}/lessons/{lessonId}/video?language=en
+```
+
+Returns the newest stored script for the lesson and language: `videoId`, `title`, `language`, `scriptVersion`, `createdAt`, `script`, and `clips` with `segmentIndex`, `durationMs` and `words`. It never generates and never costs anything.
+
+## Download one narration clip
+
+```text
+GET /public-api/v1/courses/{courseId}/lessons/{lessonId}/video/clips/{segmentIndex}?language=en
+```
+
+Returns that clip's audio bytes (`audio/mpeg`). Use `segmentIndex` from the `clips` array, which is the position of the `say` line in the script.
+
+## Caching and cost
+
+- A script is keyed by the lesson's text, the language and the script version. Replays of unchanged lessons return the same script and clips instantly, with no model call and no charge, for every viewer.
+- An edit to the lesson's text produces a new key and therefore a new generation. So does `force`.
+- One generation spends AI credits: the model's tokens plus the narration's characters. Without a voice provider configured, the script still generates and the player falls back to the browser voice.
+- Generation requires the `course:write` scope and the key creator must be a course tutor/admin or an org admin. Reads need `course:read` and the same team check.
+
+## Script lines
+
+Every line has `t`, the op type:
+
+| `t` | Fields | Meaning |
+|---|---|---|
+| `meta` | `v`, `title`, `lang` | First line. |
+| `scene` | `id`, `layout`, optional `kind`, `n`, `in`, `out` | Starts a new board; refs never cross scenes. |
+| `say` | `text` | One narration segment, which is one audio clip. |
+| `write` | `id`, `text`, optional `role`, `at` | Handwritten text. |
+| `sketch` | `id`, `icon`, optional `label`, `at` | An icon from a fixed vocabulary. |
+| `draw` | `id`, `shape`, `target`, optional `at` | A shape around or between elements. |
+| `highlight` | `target`, optional `at` | A marker swash behind text. |
+| `end` | — | The script is complete. |
+
+`at` names a word of the preceding `say`; the op starts when the narration reaches it. A line without `at` is spread evenly between its anchored neighbours. The script contains no coordinates, sizes or colours: a layout engine places every element and a theme picks the ink.
