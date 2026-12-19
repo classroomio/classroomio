@@ -95,7 +95,7 @@ describe('service usage receipt', () => {
   it('accepts a receipt signed with the service key', () => {
     const signature = createHmac('sha256', key).update(canonicalJson(payload)).digest('hex');
 
-    expect(verifyServiceReceipt({ receipt: payload, signature }, key)).toEqual(payload);
+    expect(verifyServiceReceipt({ receipt: payload, signature }, key)).toEqual({ payload, signature });
   });
 
   it('rejects a receipt signed with another key or edited after signing', () => {

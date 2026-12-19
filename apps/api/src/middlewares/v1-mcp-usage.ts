@@ -146,6 +146,7 @@ export const MCP_V1_ROUTE_TOOL_MAP: Record<string, Partial<Record<TRouteMethod, 
     POST: 'explain_lesson_as_video'
   },
   '/public-api/v1/courses/:courseId/lessons/:lessonId/video/approve': { POST: 'approve_lesson_video' },
+  '/public-api/v1/courses/:courseId/lessons/:lessonId/video/unpublish': { POST: 'unpublish_lesson_video' },
   '/public-api/v1/courses/:courseId/lessons/:lessonId/blocks/attach': { POST: 'attach_lesson_block' },
   '/public-api/v1/courses/:courseId/lessons/:lessonId/blocks/placements/:placementId': {
     PATCH: 'update_lesson_block_placement',

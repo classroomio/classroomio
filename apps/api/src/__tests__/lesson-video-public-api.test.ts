@@ -8,6 +8,8 @@ const mocks = vi.hoisted(() => ({
   getCourseById: vi.fn(),
   getLessonVideo: vi.fn(),
   approveVideo: vi.fn(),
+  unapproveVideo: vi.fn(),
+  deleteVideo: vi.fn(),
   prepareVideo: vi.fn(),
   requireService: vi.fn()
 }));
@@ -29,8 +31,8 @@ vi.mock('@cio/db/queries/course', () => ({ getCourseById: mocks.getCourseById })
 vi.mock('@api/services/lesson-video/read', () => ({
   getLessonVideoForLesson: mocks.getLessonVideo,
   approveLessonVideo: mocks.approveVideo,
-  unapproveLessonVideo: vi.fn(),
-  deleteLessonVideo: vi.fn()
+  unapproveLessonVideo: mocks.unapproveVideo,
+  deleteLessonVideo: mocks.deleteVideo
 }));
 vi.mock('@api/services/lesson-video/generate', () => ({ prepareLessonVideo: mocks.prepareVideo }));
 vi.mock('@api/services/lesson-video/config', () => ({
@@ -49,6 +51,13 @@ const COURSE_ID = '22222222-2222-4222-8222-222222222222';
 const LESSON_ID = '33333333-3333-4333-8333-333333333333';
 const KEY_CREATOR_ID = '44444444-4444-4444-8444-444444444444';
 const VIDEO_PATH = `/public-api/v1/courses/${COURSE_ID}/lessons/${LESSON_ID}/video`;
+const ROUTES: [string, string][] = [
+  ['GET', ''],
+  ['POST', ''],
+  ['POST', '/approve'],
+  ['POST', '/unpublish'],
+  ['DELETE', '']
+];
 
 const serverKey = {
   id: 'key-1',
@@ -104,12 +113,21 @@ describe('lesson video public API caller boundary', () => {
     ['an org admin', 'better-auth.session_token=admin-session'],
     ['a user of another organization', 'better-auth.session_token=outsider-session']
   ])('rejects a session cookie from %s on every route', async (_caller, cookie) => {
-    expect((await request('GET', { cookie })).status).toBe(401);
-    expect((await request('POST', { cookie }, { language: 'en', theme: 'chalkboard' })).status).toBe(401);
-    expect((await request('POST', { cookie })).status).toBe(401);
+    for (const [method, suffix] of ROUTES) {
+      const response = await buildApp().request(`${VIDEO_PATH}${suffix}`, {
+        method,
+        headers: { cookie, 'content-type': 'application/json' },
+        ...(method === 'POST' && !suffix ? { body: JSON.stringify({ language: 'en', theme: 'chalkboard' }) } : {})
+      });
+
+      expect(response.status, `${method} ${suffix || '/'} accepted a session`).toBe(401);
+    }
+
     expect(mocks.getLessonVideo).not.toHaveBeenCalled();
     expect(mocks.prepareVideo).not.toHaveBeenCalled();
     expect(mocks.approveVideo).not.toHaveBeenCalled();
+    expect(mocks.unapproveVideo).not.toHaveBeenCalled();
+    expect(mocks.deleteVideo).not.toHaveBeenCalled();
   });
 
   it('accepts a server key and takes the organization from the key, not the body or a header', async () => {
@@ -182,6 +200,38 @@ describe('lesson video public API caller boundary', () => {
       language: 'en',
       viewer: 'team'
     });
+  });
+
+  it('unpublishes the video for the caller organization', async () => {
+    mocks.authenticateKey.mockResolvedValue(serverKey);
+    mocks.unapproveVideo.mockResolvedValue(video);
+
+    const response = await buildApp().request(`${VIDEO_PATH}/unpublish?language=en`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer cio_api_abc' }
+    });
+
+    expect(response.status).toBe(200);
+    expect(mocks.unapproveVideo).toHaveBeenCalledWith({
+      organizationId: ORG_ID,
+      lessonId: LESSON_ID,
+      language: 'en',
+      viewer: 'team'
+    });
+  });
+
+  it('deletes the video for the caller organization', async () => {
+    mocks.authenticateKey.mockResolvedValue(serverKey);
+    mocks.deleteVideo.mockResolvedValue({ videoId: 'video-1', deleted: true });
+
+    const response = await buildApp().request(`${VIDEO_PATH}?language=en`, {
+      method: 'DELETE',
+      headers: { Authorization: 'Bearer cio_api_abc' }
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ success: true, data: { videoId: 'video-1', deleted: true } });
+    expect(mocks.deleteVideo).toHaveBeenCalledWith({ organizationId: ORG_ID, lessonId: LESSON_ID, language: 'en' });
   });
 
   it('returns the generated video reference as one JSON document with stream=false', async () => {

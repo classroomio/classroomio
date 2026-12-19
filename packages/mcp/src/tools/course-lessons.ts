@@ -343,6 +343,17 @@ export function registerCourseLessonTools(server: McpServer, apiClient: Classroo
   );
 
   server.tool(
+    'unpublish_lesson_video',
+    `Hide a published lesson video from students again without deleting it: the course team can still watch it and approve it again; ${COURSE_TEAM_RULE}.`,
+    shape(ZLessonVideoToolInput),
+    UPDATE,
+    async (args) => {
+      const { courseId, lessonId, language } = ZLessonVideoToolInput.parse(args);
+      return jsonContent(await apiClient.unpublishLessonVideo(courseId, lessonId, language));
+    }
+  );
+
+  server.tool(
     'delete_course_lesson_comment',
     `Permanently delete a lesson comment; ${COURSE_TEAM_RULE}.`,
     shape(ZDeleteCourseLessonCommentToolInput),

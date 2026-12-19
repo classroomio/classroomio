@@ -39,9 +39,9 @@ export async function meterLessonVideoGeneration(input: {
   serviceKey: string;
   receipt: unknown;
 }): Promise<LessonVideoMeteringOutcome> {
-  const payload = verifyServiceReceipt(input.receipt, input.serviceKey);
+  const verified = verifyServiceReceipt(input.receipt, input.serviceKey);
 
-  if (!payload) {
+  if (!verified) {
     console.error('lesson-video: discarding an usage receipt whose signature did not verify', {
       organizationId: input.organizationId,
       serviceVideoId: input.serviceVideoId
@@ -50,6 +50,7 @@ export async function meterLessonVideoGeneration(input: {
     return { metered: false, tokens: 0, ttsCharacters: 0 };
   }
 
+  const { payload, signature } = verified;
   const ownershipMatches =
     payload.organizationId === input.organizationId &&
     payload.lessonId === input.lessonId &&
@@ -81,7 +82,7 @@ export async function meterLessonVideoGeneration(input: {
   const claim = await claimLessonVideoRefMetering({
     organizationId: input.organizationId,
     serviceVideoId: input.serviceVideoId,
-    metering: { tokens, ttsCharacters, meteredAt: new Date().toISOString() }
+    metering: { signature, tokens, ttsCharacters, meteredAt: new Date().toISOString() }
   });
 
   if (!claim) {
@@ -107,7 +108,8 @@ export async function meterLessonVideoGeneration(input: {
 
     await releaseLessonVideoRefMetering({
       organizationId: input.organizationId,
-      serviceVideoId: input.serviceVideoId
+      serviceVideoId: input.serviceVideoId,
+      signature
     }).catch((releaseError) => {
       console.error('lesson-video: could not release the metering claim', releaseError);
     });

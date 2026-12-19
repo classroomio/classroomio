@@ -60,7 +60,9 @@ async function retryUnmeteredReceipts(input: {
   });
 
   for (const ref of pending) {
-    const receipt = (ref.usageReceipt as { receipt?: unknown } | null)?.receipt;
+    const receipt = ref.usageReceipt;
+
+    if (!receipt) continue;
 
     await meterLessonVideoGeneration({
       organizationId: input.organizationId,

@@ -60,9 +60,21 @@ function meter(value: unknown) {
 }
 
 describe('lesson video metering', () => {
+  const claimedSignatures = new Set<string>();
+
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.claim.mockResolvedValue({ id: 'ref-1' });
+    claimedSignatures.clear();
+    mocks.claim.mockImplementation(async ({ metering }: { metering: { signature: string } }) => {
+      if (claimedSignatures.has(metering.signature)) return null;
+
+      claimedSignatures.add(metering.signature);
+
+      return { id: 'ref-1' };
+    });
+    mocks.release.mockImplementation(async ({ signature }: { signature: string }) => {
+      claimedSignatures.delete(signature);
+    });
     mocks.recordTokens.mockResolvedValue(undefined);
     mocks.recordFlat.mockResolvedValue(undefined);
     mocks.release.mockResolvedValue(undefined);
@@ -129,18 +141,38 @@ describe('lesson video metering', () => {
 
   it('charges once when the same receipt arrives twice', async () => {
     await meter(receipt({}));
-    mocks.claim.mockResolvedValue(null);
 
     expect(await meter(receipt({}))).toEqual({ metered: false, tokens: 0, ttsCharacters: 0 });
     expect(mocks.recordTokens).toHaveBeenCalledTimes(1);
     expect(mocks.recordFlat).toHaveBeenCalledTimes(1);
   });
 
+  it('charges a second generation once, because its receipt is signed separately', async () => {
+    await meter(
+      receipt({ llm: { provider: 'cerebras', model: 'gpt-oss-120b', promptTokens: 1000, completionTokens: 0 } })
+    );
+    await meter(
+      receipt({ llm: { provider: 'cerebras', model: 'gpt-oss-120b', promptTokens: 2000, completionTokens: 800 } })
+    );
+
+    const firstSignature = mocks.claim.mock.calls[0][0].metering.signature;
+    const secondSignature = mocks.claim.mock.calls[1][0].metering.signature;
+
+    expect(mocks.recordTokens).toHaveBeenCalledTimes(2);
+    expect(firstSignature).not.toBe(secondSignature);
+  });
+
   it('releases the claim so the next read retries when a charge fails', async () => {
     mocks.recordFlat.mockRejectedValue(new Error('credits down'));
 
+    const signature = signReceiptPayload(receipt({}).receipt, SERVICE_KEY);
+
     expect(await meter(receipt({}))).toEqual({ metered: false, tokens: 0, ttsCharacters: 0 });
-    expect(mocks.release).toHaveBeenCalledWith({ organizationId: ORGANIZATION_ID, serviceVideoId: VIDEO_ID });
+    expect(mocks.release).toHaveBeenCalledWith({
+      organizationId: ORGANIZATION_ID,
+      serviceVideoId: VIDEO_ID,
+      signature
+    });
   });
 
   it('signs exactly the receipt body, without a metering field', async () => {

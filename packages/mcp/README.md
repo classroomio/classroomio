@@ -234,7 +234,7 @@ Course section, lesson and content tools:
 - `list_course_lesson_translations`, `set_course_lesson_translation` (these read and write the lesson's first note block)
 - `list_course_lesson_history` (the text versions of every text block in one language, newest first, with `blockId` naming the block and `source` and `clientName` naming who made each change, such as Claude or ChatGPT; it does not include blocks being added, moved or removed, and there is no MCP restore or undo)
 - `list_course_lesson_comments`, `create_course_lesson_comment`, `update_course_lesson_comment`, `delete_course_lesson_comment`
-- `explain_lesson_as_video`, `get_lesson_video`, `approve_lesson_video` (ClassroomIO Cloud only: they drive the lesson video service, return the video id, its `draft` or `published` status and a short-lived playback token, and answer with `LESSON_VIDEO_UNAVAILABLE` on a self-hosted installation with no video service. The first call for a lesson's text spends AI credits; a repeat call for the same text is free)
+- `explain_lesson_as_video`, `get_lesson_video`, `approve_lesson_video`, `unpublish_lesson_video` (ClassroomIO Cloud only: they drive the lesson video service, return the video id, its `draft` or `published` status and a short-lived playback token, and answer with `LESSON_VIDEO_UNAVAILABLE` on a self-hosted installation with no video service. The first call for a lesson's text spends AI credits; a repeat call for the same text is free)
 - `reorder_course_content`, `set_course_content_released`, `delete_course_content`
 
 SCORM activity and package tools:

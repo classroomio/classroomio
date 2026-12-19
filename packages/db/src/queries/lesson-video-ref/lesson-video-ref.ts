@@ -17,6 +17,7 @@ export type SaveLessonVideoRefInput = LessonVideoRefKey & {
 };
 
 export type LessonVideoRefMetering = {
+  signature: string;
   tokens: number;
   ttsCharacters: number;
   meteredAt: string;
@@ -108,7 +109,13 @@ export async function saveLessonVideoRef(
       set: {
         courseId: input.courseId,
         serviceVideoId: input.serviceVideoId,
-        usageReceipt: input.usageReceipt,
+        // A repeated `done` for a receipt already recorded must not wipe its metering marker,
+        // or the same generation would be charged again.
+        usageReceipt: sql`CASE
+          WHEN ${schema.lessonVideoRef.usageReceipt}->>'signature' IS NOT DISTINCT FROM excluded.usage_receipt->>'signature'
+          THEN ${schema.lessonVideoRef.usageReceipt}
+          ELSE excluded.usage_receipt
+        END`,
         updatedAt: now
       }
     })
@@ -122,8 +129,9 @@ export async function saveLessonVideoRef(
 }
 
 /**
- * Records that a receipt was metered, and only for the caller that gets there first, so two
- * viewers of the same finished generation cannot charge the organization twice.
+ * Records that one signed receipt was metered, and only for the caller that gets there first:
+ * the claim is keyed on the receipt's signature, so a re-delivered `done` is a no-op while a
+ * genuinely new generation (a new signature) is still chargeable.
  */
 export async function claimLessonVideoRefMetering(
   input: { organizationId: string; serviceVideoId: string; metering: LessonVideoRefMetering },
@@ -141,6 +149,7 @@ export async function claimLessonVideoRefMetering(
       and(
         eq(schema.lessonVideoRef.organizationId, input.organizationId),
         eq(schema.lessonVideoRef.serviceVideoId, input.serviceVideoId),
+        sql`${schema.lessonVideoRef.usageReceipt}->>'signature' = ${input.metering.signature}`,
         sql`${schema.lessonVideoRef.usageReceipt}->'metering' IS NULL`
       )
     )
@@ -149,8 +158,9 @@ export async function claimLessonVideoRefMetering(
   return row ?? null;
 }
 
+/** Clears the claim of one signature only, so a late release cannot reopen another charge. */
 export async function releaseLessonVideoRefMetering(
-  input: { organizationId: string; serviceVideoId: string },
+  input: { organizationId: string; serviceVideoId: string; signature: string },
   dbClient: DbOrTxClient = db
 ): Promise<void> {
   await dbClient
@@ -162,7 +172,8 @@ export async function releaseLessonVideoRefMetering(
     .where(
       and(
         eq(schema.lessonVideoRef.organizationId, input.organizationId),
-        eq(schema.lessonVideoRef.serviceVideoId, input.serviceVideoId)
+        eq(schema.lessonVideoRef.serviceVideoId, input.serviceVideoId),
+        sql`${schema.lessonVideoRef.usageReceipt}->'metering'->>'signature' = ${input.signature}`
       )
     );
 }

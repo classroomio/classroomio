@@ -150,6 +150,7 @@ export const MCP_TOOL_CREDIT_COST = {
   explain_lesson_as_video: 0,
   get_lesson_video: 0,
   approve_lesson_video: 1,
+  unpublish_lesson_video: 1,
   list_lesson_blocks: 0,
   get_lesson_html_page: 0,
   add_lesson_block: 1,

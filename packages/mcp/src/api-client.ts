@@ -752,6 +752,15 @@ export class ClassroomIoApiClient {
     );
   }
 
+  async unpublishLessonVideo(courseId: string, lessonId: string, language: string) {
+    const query = new URLSearchParams({ language }).toString();
+
+    return this.request(
+      `/public-api/v1/courses/${encodeURIComponent(courseId)}/lessons/${encodeURIComponent(lessonId)}/video/unpublish?${query}`,
+      { method: 'POST' }
+    );
+  }
+
   async deleteCourseLesson(courseId: string, lessonId: string, force = false) {
     const query = force ? '?force=true' : '';
 

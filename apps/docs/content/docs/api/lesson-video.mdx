@@ -4,7 +4,7 @@ description: Turn a lesson into a narrated whiteboard video, read the video that
 last_reviewed: '2026-12-19'
 ---
 
-**Explain as video is a ClassroomIO Cloud feature.** On classroomio.com, a teacher opens any lesson and clicks **Explain as video** in the lesson header. The board starts drawing within a second while a voice narrates, and the video is attached to the lesson for everyone who can see it. The same capability is available through this API and through MCP.
+**Explain as video is a ClassroomIO Cloud feature.** On classroomio.com, a teacher opens any lesson and clicks **Explain as video** in the lesson header. The board starts drawing within a second while a voice narrates, and the video is attached to the lesson for everyone who can see it. This API and the MCP tools `explain_lesson_as_video`, `get_lesson_video`, `approve_lesson_video` and `unpublish_lesson_video` drive the same videos; deleting a video is available through this API only.
 
 A self-hosted ClassroomIO installation has no lesson video service, so the button is hidden and these endpoints answer `501 LESSON_VIDEO_UNAVAILABLE`. A self-hoster who wants the feature runs their own service that implements the protocol below and sets `LESSON_VIDEO_SERVICE_URL` and `LESSON_VIDEO_SERVICE_KEY` on the API. The prompts, the scene format, the narration pipeline and the player are shipped in the ClassroomIO service, not in this repository.
 
@@ -33,7 +33,7 @@ Send `?stream=false` to receive one JSON document with the `done` fields instead
 
 Generating charges the organization's AI credits once per distinct lesson text: model tokens plus the characters cloud TTS actually spoke, from the service's signed usage receipt. When the player falls back to the browser voice, no speech characters are charged. A second call for the same lesson, course title, lesson title, language and text returns the stored video with a fresh playback token and costs nothing.
 
-An organization that has spent its AI budget gets `402 TOKEN_LIMIT_REACHED` before any work starts. If the video service is unreachable the route answers `503`, and a published video that was already generated keeps playing while the service is down.
+An organization that has spent its AI budget gets `402 TOKEN_LIMIT_REACHED` before any work starts. While the video service is unreachable, generating and reading a video both answer `503`: the player bundle, the script it draws from and the narration audio all come from the service, so a published video cannot play until it is back.
 
 ### Reading and publishing
 
@@ -52,7 +52,9 @@ LESSON_VIDEO_SERVICE_KEY="a-long-random-secret"
 LESSON_VIDEO_PLAYER_ORIGIN="https://video.example.com"
 ```
 
-The dashboard needs the same origin in `PUBLIC_LESSON_VIDEO_PLAYER_ORIGIN`, which adds it to the page's Content-Security-Policy so the player bundle, the script it loads and the narration audio can come from the service. The service must also send `Access-Control-Allow-Origin` for the dashboard origin on its player bundle and its API calls, and its playback tokens are what the player uses for the script and audio.
+**The dashboard needs that origin too, or the browser blocks the player.** Set `PUBLIC_LESSON_VIDEO_PLAYER_ORIGIN` on the dashboard to the origin the player bundle, the script JSON and the narration audio are served from (comma-separate several origins). The dashboard reads it on every request and adds it to `script-src`, `connect-src`, `frame-src`, `media-src` and `img-src` of the page's Content-Security-Policy, so changing it needs a restart but no rebuild. Leave it unset and the page keeps its default policy and the player never loads.
+
+The service must also send `Access-Control-Allow-Origin` for the dashboard origin on its player bundle and its API calls, and its playback tokens are what the player uses for the script and audio.
 
 Every request carries `Authorization: Bearer $LESSON_VIDEO_SERVICE_KEY`. Error bodies are `{ "error": { "code": string, "message": string } }`.
 
@@ -83,7 +85,7 @@ Every request carries `Authorization: Bearer $LESSON_VIDEO_SERVICE_KEY`. Error b
 }
 ```
 
-The signature is `HMAC-SHA256(LESSON_VIDEO_SERVICE_KEY, canonicalJson(receipt))` in lowercase hex, where `canonicalJson` sorts object keys at every level and emits no whitespace. Set `tts.provider` to `null` and `tts.characters` to `0` when the video uses the browser voice, so nothing is charged for speech. ClassroomIO verifies the signature, checks the receipt's organization, lesson and video against the request, clamps the token count to 200,000 and the speech characters to 24,000, and charges the organization once.
+The signature is `HMAC-SHA256(LESSON_VIDEO_SERVICE_KEY, canonicalJson(receipt))` in lowercase hex, where `canonicalJson` sorts object keys at every level and emits no whitespace. Set `tts.provider` to `null` and `tts.characters` to `0` when the video uses the browser voice, so nothing is charged for speech. ClassroomIO verifies the signature, checks the receipt's organization, lesson and video against the request, clamps the token count to 200,000 and the speech characters to 24,000, and charges the organization once. Metering is keyed on the signature, so a `done` event delivered twice, or a stored receipt retried after a failed charge, bills at most once, while a genuinely new generation, signed separately, is charged on its own.
 
 ### Player element
 

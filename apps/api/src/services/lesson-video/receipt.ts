@@ -43,11 +43,19 @@ function hasReceiptShape(payload: unknown): payload is ServiceReceiptPayload {
   );
 }
 
+export interface VerifiedServiceReceipt {
+  payload: ServiceReceiptPayload;
+  signature: string;
+}
+
 /**
  * Proves a usage receipt came from our service before any credit is touched, so a caller
  * who fabricates a `done` event over a relayed stream cannot bill an organization.
+ *
+ * The signature is the identity of one generation: metering is claimed per signature, so a
+ * receipt delivered twice charges once.
  */
-export function verifyServiceReceipt(receipt: unknown, serviceKey: string): ServiceReceiptPayload | null {
+export function verifyServiceReceipt(receipt: unknown, serviceKey: string): VerifiedServiceReceipt | null {
   if (!receipt || typeof receipt !== 'object') return null;
 
   const { receipt: payload, signature } = receipt as { receipt?: unknown; signature?: unknown };
@@ -60,5 +68,5 @@ export function verifyServiceReceipt(receipt: unknown, serviceKey: string): Serv
   if (expected.length !== received.length) return null;
   if (!timingSafeEqual(expected, received)) return null;
 
-  return payload;
+  return { payload, signature: signature.trim().toLowerCase() };
 }
