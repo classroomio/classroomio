@@ -1,0 +1,217 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const mocks = vi.hoisted(() => ({
+  getRefByHash: vi.fn(),
+  saveRef: vi.fn(),
+  claim: vi.fn(),
+  release: vi.fn(),
+  enforceTokenBalance: vi.fn(),
+  recordTokens: vi.fn(),
+  recordFlat: vi.fn(),
+  buildSource: vi.fn(),
+  startGeneration: vi.fn(),
+  createPlayback: vi.fn()
+}));
+
+vi.mock('@cio/db/queries/lesson-video-ref', () => ({
+  getLessonVideoRefByHash: mocks.getRefByHash,
+  saveLessonVideoRef: mocks.saveRef,
+  claimLessonVideoRefMetering: mocks.claim,
+  releaseLessonVideoRefMetering: mocks.release
+}));
+
+vi.mock('@cio/core/services/agent/usage', () => ({
+  enforceTokenBalance: mocks.enforceTokenBalance,
+  recordTokenUsage: mocks.recordTokens,
+  recordFlatCostUnits: mocks.recordFlat
+}));
+
+vi.mock('@api/services/lesson-video/source', () => ({ buildLessonVideoSource: mocks.buildSource }));
+
+vi.mock('@api/services/lesson-video/service-client', () => ({
+  startGeneration: mocks.startGeneration,
+  createPlayback: mocks.createPlayback
+}));
+
+import { AppError } from '@cio/utils/errors';
+import { prepareLessonVideo } from '@api/services/lesson-video/generate';
+import { signReceiptPayload } from '@api/services/lesson-video/receipt';
+
+const SERVICE_KEY = 'service-key';
+const ORGANIZATION_ID = '11111111-1111-4111-8111-111111111111';
+const LESSON_ID = '22222222-2222-4222-8222-222222222222';
+const COURSE_ID = '33333333-3333-4333-8333-333333333333';
+const VIDEO_ID = 'video-1';
+
+function sseResponse(frames: string[]): Response {
+  const encoder = new TextEncoder();
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (const frame of frames) controller.enqueue(encoder.encode(frame));
+      controller.close();
+    }
+  });
+
+  return new Response(body, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+}
+
+function signedReceipt(characters = 1000) {
+  const payload = {
+    v: 1,
+    videoId: VIDEO_ID,
+    organizationId: ORGANIZATION_ID,
+    lessonId: LESSON_ID,
+    generatedAt: '2026-12-19T09:00:00.000Z',
+    llm: { provider: 'cerebras', model: 'gpt-oss-120b', promptTokens: 2000, completionTokens: 800 },
+    tts: { provider: characters > 0 ? 'speechify' : null, model: characters > 0 ? 'simba-3.5' : null, characters }
+  };
+
+  return { receipt: payload, signature: signReceiptPayload(payload, SERVICE_KEY) };
+}
+
+function prepare(overrides: Partial<Parameters<typeof prepareLessonVideo>[0]> = {}) {
+  return prepareLessonVideo({
+    organizationId: ORGANIZATION_ID,
+    userId: 'user-1',
+    courseId: COURSE_ID,
+    lessonId: LESSON_ID,
+    lessonTitle: 'Photosynthesis',
+    courseTitle: 'Biology 101',
+    language: 'en',
+    theme: 'chalkboard',
+    force: false,
+    viewer: 'team',
+    ...overrides
+  });
+}
+
+async function collect(run: Awaited<ReturnType<typeof prepareLessonVideo>>) {
+  if (run.cached) return [run.event];
+
+  const events = [];
+
+  for await (const event of run.events) events.push(event);
+
+  return events;
+}
+
+describe('prepareLessonVideo', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    process.env.LESSON_VIDEO_SERVICE_URL = 'https://video.example.com';
+    process.env.LESSON_VIDEO_SERVICE_KEY = SERVICE_KEY;
+    mocks.buildSource.mockResolvedValue({ text: 'Photosynthesis turns light into sugar.', hash: 'hash-1' });
+    mocks.enforceTokenBalance.mockResolvedValue({ remaining: 100_000 });
+    mocks.saveRef.mockResolvedValue({ id: 'ref-1' });
+    mocks.claim.mockResolvedValue({ id: 'ref-1' });
+    mocks.createPlayback.mockResolvedValue({
+      token: 'playback-token',
+      playerUrl: 'https://video.example.com/player/v1/player.js',
+      expiresAt: '2026-12-19T10:00:00.000Z'
+    });
+  });
+
+  it('replays a stored video with a fresh token, charges nothing and calls no service', async () => {
+    mocks.getRefByHash.mockResolvedValue({
+      serviceVideoId: VIDEO_ID,
+      status: 'published',
+      usageReceipt: { receipt: signedReceipt().receipt, signature: 'x', metering: { tokens: 2800 } }
+    });
+
+    const run = await prepare();
+
+    expect(run.cached).toBe(true);
+    expect(await collect(run)).toEqual([
+      {
+        event: 'done',
+        data: {
+          videoId: VIDEO_ID,
+          status: 'published',
+          cached: true,
+          playback: expect.objectContaining({ token: 'playback-token' })
+        }
+      }
+    ]);
+    expect(mocks.startGeneration).not.toHaveBeenCalled();
+    expect(mocks.enforceTokenBalance).not.toHaveBeenCalled();
+    expect(mocks.recordTokens).not.toHaveBeenCalled();
+    expect(mocks.recordFlat).not.toHaveBeenCalled();
+  });
+
+  it('checks the balance before calling the service, so an out-of-credits org gets a 402', async () => {
+    mocks.getRefByHash.mockResolvedValue(null);
+    mocks.enforceTokenBalance.mockRejectedValue(new AppError('Token limit reached', 'TOKEN_LIMIT_REACHED', 402));
+
+    await expect(prepare()).rejects.toMatchObject({ statusCode: 402 });
+    expect(mocks.startGeneration).not.toHaveBeenCalled();
+  });
+
+  it('skips the stored video when force is set and charges the new generation', async () => {
+    mocks.getRefByHash.mockResolvedValue({ serviceVideoId: 'old-video', status: 'published', usageReceipt: null });
+    mocks.startGeneration.mockResolvedValue(
+      sseResponse([
+        'event: op\ndata: {"seq":1,"op":{"kind":"write"}}\n\n',
+        'event: done\ndata: {"videoId":"video-1","usageReceipt":' +
+          JSON.stringify(signedReceipt()) +
+          ',"playback":{"token":"t","playerUrl":"p","expiresAt":"e"}}\n\n'
+      ])
+    );
+
+    const events = await collect(await prepare({ force: true }));
+
+    expect(mocks.getRefByHash).not.toHaveBeenCalled();
+    expect(events.map((event) => event.event)).toEqual(['op', 'done']);
+    expect(mocks.saveRef).toHaveBeenCalledWith(
+      expect.objectContaining({ serviceVideoId: VIDEO_ID, contentHash: 'hash-1', lessonId: LESSON_ID })
+    );
+    expect(mocks.recordFlat).toHaveBeenCalledWith(ORGANIZATION_ID, 'user-1', COURSE_ID, 24_000, 'lesson-video-tts');
+    expect(events[1].data).toMatchObject({ videoId: VIDEO_ID, status: 'draft', cached: false, metered: true });
+  });
+
+  it('does not charge TTS when the service reports the browser voice', async () => {
+    mocks.getRefByHash.mockResolvedValue(null);
+    mocks.startGeneration.mockResolvedValue(
+      sseResponse([
+        `event: done\r\ndata: ${JSON.stringify({ videoId: VIDEO_ID, usageReceipt: signedReceipt(0) })}\r\n\r\n`
+      ])
+    );
+
+    const events = await collect(await prepare());
+
+    expect(events).toHaveLength(1);
+    expect(mocks.recordTokens).toHaveBeenCalledTimes(1);
+    expect(mocks.recordFlat).not.toHaveBeenCalled();
+  });
+
+  it('relays CRLF frames split across chunks', async () => {
+    mocks.getRefByHash.mockResolvedValue(null);
+    mocks.startGeneration.mockResolvedValue(
+      sseResponse([
+        'event: op\r\ndata: {"seq":1,"op":{"kind":"w',
+        'rite"}}\r\n\r\nevent: clip\r\ndata: {"segmentIndex":0,"durationMs":900}\r\n',
+        '\r\n',
+        `event: done\r\ndata: ${JSON.stringify({ videoId: VIDEO_ID, usageReceipt: signedReceipt(0) })}\r\n\r\n`
+      ])
+    );
+
+    const events = await collect(await prepare());
+
+    expect(events.map((event) => event.event)).toEqual(['op', 'clip', 'done']);
+    expect(events[0].data).toEqual({ seq: 1, op: { kind: 'write' } });
+  });
+
+  it('fails with a 501 when the instance has no video service configured', async () => {
+    delete process.env.LESSON_VIDEO_SERVICE_URL;
+
+    await expect(prepare()).rejects.toMatchObject({ statusCode: 501, code: 'LESSON_VIDEO_UNAVAILABLE' });
+    expect(mocks.buildSource).not.toHaveBeenCalled();
+  });
+
+  it('refuses a lesson with no text to explain', async () => {
+    mocks.buildSource.mockResolvedValue({ text: '', hash: 'hash-empty' });
+
+    await expect(prepare()).rejects.toMatchObject({ statusCode: 400 });
+    expect(mocks.startGeneration).not.toHaveBeenCalled();
+    expect(mocks.enforceTokenBalance).not.toHaveBeenCalled();
+  });
+});

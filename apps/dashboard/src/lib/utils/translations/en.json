@@ -9525,5 +9525,45 @@
     "remove": "Remove",
     "play": "Play video",
     "untitled": "Untitled video"
+  },
+  "lesson_video": {
+    "button": {
+      "label": "Explain as video"
+    },
+    "dialog": {
+      "title": "Explain as video",
+      "description": "Turn this lesson into a narrated whiteboard video. The first generation takes a few seconds; opening it again is instant."
+    },
+    "action": {
+      "generate": "Generate video",
+      "regenerate": "Try again",
+      "retry": "Try again",
+      "close": "Close",
+      "approve": "Approve for students",
+      "unpublish": "Unpublish"
+    },
+    "theme": {
+      "label": "Look",
+      "chalkboard": "Chalkboard",
+      "tablet": "Tablet ink",
+      "sketch": "Sketch notebook"
+    },
+    "state": {
+      "empty": "No video for this lesson yet.",
+      "generating": "Drawing and narrating…",
+      "unavailable": "The video service is unavailable right now. Your published videos still play.",
+      "unconfigured": "Explain as video is not available on this instance.",
+      "out_of_credits": "This organization is out of AI credits.",
+      "error": "Something went wrong while making the video.",
+      "player_failed": "The video player could not load."
+    },
+    "status": {
+      "draft": "Draft — only your course team can watch it",
+      "published": "Published — students can watch it"
+    },
+    "badge": {
+      "draft": "Draft",
+      "published": "Published"
+    }
   }
 }

@@ -9543,5 +9543,45 @@
     "remove": "削除",
     "play": "動画を再生",
     "untitled": "無題の動画"
+  },
+  "lesson_video": {
+    "button": {
+      "label": "動画で解説"
+    },
+    "dialog": {
+      "title": "動画で解説",
+      "description": "このレッスンをナレーション付きのホワイトボード動画に変換します。最初の生成には数秒かかりますが、次回からはすぐに開けます。"
+    },
+    "action": {
+      "generate": "動画を生成",
+      "regenerate": "再試行",
+      "retry": "再試行",
+      "close": "閉じる",
+      "approve": "受講者に公開する",
+      "unpublish": "非公開にする"
+    },
+    "theme": {
+      "label": "スタイル",
+      "chalkboard": "黒板",
+      "tablet": "タブレットインク",
+      "sketch": "スケッチブック"
+    },
+    "state": {
+      "empty": "このレッスンの動画はまだありません。",
+      "generating": "描画とナレーションの準備中…",
+      "unavailable": "現在、動画サービスを利用できません。公開済みの動画は引き続き再生できます。",
+      "unconfigured": "このインストールでは動画で解説を利用できません。",
+      "out_of_credits": "この組織の AI クレジットが不足しています。",
+      "error": "動画の作成中に問題が発生しました。",
+      "player_failed": "プレーヤーを読み込めませんでした。"
+    },
+    "status": {
+      "draft": "下書き — コースチームのみ閲覧できます",
+      "published": "公開済み — 受講者が閲覧できます"
+    },
+    "badge": {
+      "draft": "下書き",
+      "published": "公開済み"
+    }
   }
 }

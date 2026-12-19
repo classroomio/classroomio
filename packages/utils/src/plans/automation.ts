@@ -146,6 +146,11 @@ export const MCP_TOOL_CREDIT_COST = {
   create_course_lesson_comment: 1,
   update_course_lesson_comment: 1,
   delete_course_lesson_comment: 1,
+  // Generation bills the AI credit balance from the service's usage receipt, so the MCP charge is zero.
+  explain_lesson_as_video: 0,
+  get_lesson_video: 0,
+  approve_lesson_video: 1,
+  unpublish_lesson_video: 1,
   list_lesson_blocks: 0,
   get_lesson_html_page: 0,
   add_lesson_block: 1,
@@ -359,6 +364,7 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'list_course_lesson_translations' ||
     toolName === 'list_course_lesson_history' ||
     toolName === 'list_course_lesson_comments' ||
+    toolName === 'get_lesson_video' ||
     toolName === 'list_lesson_blocks' ||
     toolName === 'get_lesson_html_page' ||
     toolName === 'list_assets' ||

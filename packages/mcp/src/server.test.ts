@@ -417,7 +417,11 @@ describe('course tools', () => {
     const names = tools.map((tool) => tool.name);
 
     expect(names.filter((name) => name.includes('draft'))).toEqual([]);
-    expect(names.filter((name) => name.includes('publish'))).toEqual(['publish_course', 'unpublish_course']);
+    expect(names.filter((name) => name.includes('publish'))).toEqual([
+      'publish_course',
+      'unpublish_course',
+      'unpublish_lesson_video'
+    ]);
     for (const tool of tools) {
       expect(tool.description?.toLowerCase()).not.toContain('draft');
     }

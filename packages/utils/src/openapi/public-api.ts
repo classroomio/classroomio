@@ -197,6 +197,11 @@ function lessonBlockDataRefs(): Map<string, string> {
 // entry in the reference's sidebar rendered as a near-duplicate route string.
 // Keyed by "METHOD /path" (the exact template, including `{param}` braces).
 export const OPERATION_SUMMARIES: Record<string, string> = {
+  'POST /public-api/v1/courses/{courseId}/lessons/{lessonId}/video': 'Explain a lesson as a video',
+  'GET /public-api/v1/courses/{courseId}/lessons/{lessonId}/video': "Get a lesson's video",
+  'DELETE /public-api/v1/courses/{courseId}/lessons/{lessonId}/video': "Delete a lesson's video",
+  'POST /public-api/v1/courses/{courseId}/lessons/{lessonId}/video/approve': 'Publish a lesson video',
+  'POST /public-api/v1/courses/{courseId}/lessons/{lessonId}/video/unpublish': 'Unpublish a lesson video',
   'POST /public-api/v1/courses/{courseId}/activities': 'Add a SCORM activity',
   'GET /public-api/v1/courses/{courseId}/activities/{activityId}': 'Get an activity',
   'PUT /public-api/v1/courses/{courseId}/activities/{activityId}': 'Update an activity',

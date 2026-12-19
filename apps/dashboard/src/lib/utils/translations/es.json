@@ -9527,5 +9527,45 @@
     "remove": "Quitar",
     "play": "Reproducir video",
     "untitled": "Video sin título"
+  },
+  "lesson_video": {
+    "button": {
+      "label": "Explicar como vídeo"
+    },
+    "dialog": {
+      "title": "Explicar como vídeo",
+      "description": "Convierte esta lección en un vídeo de pizarra narrado. La primera generación tarda unos segundos; volver a abrirlo es instantáneo."
+    },
+    "action": {
+      "generate": "Generar vídeo",
+      "regenerate": "Intentar de nuevo",
+      "retry": "Intentar de nuevo",
+      "close": "Cerrar",
+      "approve": "Aprobar para estudiantes",
+      "unpublish": "Despublicar"
+    },
+    "theme": {
+      "label": "Estilo",
+      "chalkboard": "Pizarra",
+      "tablet": "Tinta de tableta",
+      "sketch": "Cuaderno de bocetos"
+    },
+    "state": {
+      "empty": "Todavía no hay ningún vídeo para esta lección.",
+      "generating": "Dibujando y narrando…",
+      "unavailable": "El servicio de vídeo no está disponible ahora mismo. Tus vídeos publicados se siguen reproduciendo.",
+      "unconfigured": "Explicar como vídeo no está disponible en esta instalación.",
+      "out_of_credits": "Esta organización se ha quedado sin créditos de IA.",
+      "error": "Algo salió mal al crear el vídeo.",
+      "player_failed": "No se pudo cargar el reproductor."
+    },
+    "status": {
+      "draft": "Borrador: solo tu equipo del curso puede verlo",
+      "published": "Publicado: tus estudiantes pueden verlo"
+    },
+    "badge": {
+      "draft": "Borrador",
+      "published": "Publicado"
+    }
   }
 }

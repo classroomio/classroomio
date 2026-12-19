@@ -721,6 +721,46 @@ export class ClassroomIoApiClient {
     return this.request(`/public-api/v1/courses/${courseId}/lessons/${lessonId}`, { method: 'GET' });
   }
 
+  async explainLessonAsVideo(
+    courseId: string,
+    lessonId: string,
+    payload: { language: string; theme: string; force?: boolean }
+  ) {
+    const query = new URLSearchParams({ stream: 'false' }).toString();
+
+    return this.request(
+      `/public-api/v1/courses/${encodeURIComponent(courseId)}/lessons/${encodeURIComponent(lessonId)}/video?${query}`,
+      { method: 'POST', body: payload }
+    );
+  }
+
+  async getLessonVideo(courseId: string, lessonId: string, language: string) {
+    const query = new URLSearchParams({ language }).toString();
+
+    return this.request(
+      `/public-api/v1/courses/${encodeURIComponent(courseId)}/lessons/${encodeURIComponent(lessonId)}/video?${query}`,
+      { method: 'GET' }
+    );
+  }
+
+  async approveLessonVideo(courseId: string, lessonId: string, language: string) {
+    const query = new URLSearchParams({ language }).toString();
+
+    return this.request(
+      `/public-api/v1/courses/${encodeURIComponent(courseId)}/lessons/${encodeURIComponent(lessonId)}/video/approve?${query}`,
+      { method: 'POST' }
+    );
+  }
+
+  async unpublishLessonVideo(courseId: string, lessonId: string, language: string) {
+    const query = new URLSearchParams({ language }).toString();
+
+    return this.request(
+      `/public-api/v1/courses/${encodeURIComponent(courseId)}/lessons/${encodeURIComponent(lessonId)}/video/unpublish?${query}`,
+      { method: 'POST' }
+    );
+  }
+
   async deleteCourseLesson(courseId: string, lessonId: string, force = false) {
     const query = force ? '?force=true' : '';
 

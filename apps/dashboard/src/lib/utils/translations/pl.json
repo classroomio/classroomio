@@ -9527,5 +9527,45 @@
     "remove": "Usuń",
     "play": "Odtwórz wideo",
     "untitled": "Wideo bez tytułu"
+  },
+  "lesson_video": {
+    "button": {
+      "label": "Wyjaśnij jako wideo"
+    },
+    "dialog": {
+      "title": "Wyjaśnij jako wideo",
+      "description": "Zamień tę lekcję w narracyjne wideo na tablicy. Pierwsze generowanie trwa kilka sekund; kolejne otwarcie jest natychmiastowe."
+    },
+    "action": {
+      "generate": "Wygeneruj wideo",
+      "regenerate": "Spróbuj ponownie",
+      "retry": "Spróbuj ponownie",
+      "close": "Zamknij",
+      "approve": "Zatwierdź dla uczniów",
+      "unpublish": "Cofnij publikację"
+    },
+    "theme": {
+      "label": "Styl",
+      "chalkboard": "Tablica",
+      "tablet": "Tusz tabletu",
+      "sketch": "Szkicownik"
+    },
+    "state": {
+      "empty": "Ta lekcja nie ma jeszcze wideo.",
+      "generating": "Rysowanie i narracja…",
+      "unavailable": "Usługa wideo jest teraz niedostępna. Opublikowane filmy nadal się odtwarzają.",
+      "unconfigured": "Wyjaśnij jako wideo nie jest dostępne w tej instalacji.",
+      "out_of_credits": "Ta organizacja wykorzystała kredyty AI.",
+      "error": "Coś poszło nie tak podczas tworzenia wideo.",
+      "player_failed": "Nie udało się wczytać odtwarzacza."
+    },
+    "status": {
+      "draft": "Wersja robocza — widzi ją tylko zespół kursu",
+      "published": "Opublikowano — uczniowie mogą to obejrzeć"
+    },
+    "badge": {
+      "draft": "Wersja robocza",
+      "published": "Opublikowano"
+    }
   }
 }

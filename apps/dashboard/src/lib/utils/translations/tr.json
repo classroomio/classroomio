@@ -9527,5 +9527,45 @@
     "remove": "Kaldır",
     "play": "Videoyu oynat",
     "untitled": "Başlıksız video"
+  },
+  "lesson_video": {
+    "button": {
+      "label": "Video olarak anlat"
+    },
+    "dialog": {
+      "title": "Video olarak anlat",
+      "description": "Bu dersi seslendirilmiş bir beyaz tahta videosuna dönüştürün. İlk oluşturma birkaç saniye sürer; tekrar açmak anında olur."
+    },
+    "action": {
+      "generate": "Video oluştur",
+      "regenerate": "Tekrar dene",
+      "retry": "Tekrar dene",
+      "close": "Kapat",
+      "approve": "Öğrenciler için onayla",
+      "unpublish": "Yayından kaldır"
+    },
+    "theme": {
+      "label": "Görünüm",
+      "chalkboard": "Kara tahta",
+      "tablet": "Tablet mürekkebi",
+      "sketch": "Eskiz defteri"
+    },
+    "state": {
+      "empty": "Bu ders için henüz video yok.",
+      "generating": "Çiziyor ve anlatıyor…",
+      "unavailable": "Video hizmeti şu anda kullanılamıyor. Yayınlanan videolar oynatılmaya devam eder.",
+      "unconfigured": "Video olarak anlat bu kurulumda kullanılamıyor.",
+      "out_of_credits": "Bu kuruluşun AI kredisi kalmadı.",
+      "error": "Video oluşturulurken bir sorun oluştu.",
+      "player_failed": "Oynatıcı yüklenemedi."
+    },
+    "status": {
+      "draft": "Taslak — yalnızca kurs ekibiniz izleyebilir",
+      "published": "Yayınlandı — öğrenciler izleyebilir"
+    },
+    "badge": {
+      "draft": "Taslak",
+      "published": "Yayınlandı"
+    }
   }
 }

@@ -1,0 +1,92 @@
+---
+title: Lesson video
+description: Turn a lesson into a narrated whiteboard video, read the video that is attached to a lesson, and publish it to students. Available on ClassroomIO Cloud.
+last_reviewed: '2026-12-19'
+---
+
+**Explain as video is a ClassroomIO Cloud feature.** On classroomio.com, a teacher opens any lesson and clicks **Explain as video** in the lesson header. The board starts drawing within a second while a voice narrates, and the video is attached to the lesson for everyone who can see it. This API and the MCP tools `explain_lesson_as_video`, `get_lesson_video`, `approve_lesson_video` and `unpublish_lesson_video` drive the same videos; deleting a video is available through this API only.
+
+A self-hosted ClassroomIO installation has no lesson video service, so the button is hidden and these endpoints answer `501 LESSON_VIDEO_UNAVAILABLE`. A self-hoster who wants the feature runs their own service that implements the protocol below and sets `LESSON_VIDEO_SERVICE_URL` and `LESSON_VIDEO_SERVICE_KEY` on the API. The prompts, the scene format, the narration pipeline and the player are shipped in the ClassroomIO service, not in this repository.
+
+## Endpoints
+
+| Action | Endpoint | Scope |
+| --- | --- | --- |
+| Explain a lesson as a video | `POST /courses/{courseId}/lessons/{lessonId}/video` | `course:write` |
+| Read the lesson's video | `GET /courses/{courseId}/lessons/{lessonId}/video` | `course:read` |
+| Publish it to students | `POST /courses/{courseId}/lessons/{lessonId}/video/approve` | `course:write` |
+| Hide it again | `POST /courses/{courseId}/lessons/{lessonId}/video/unpublish` | `course:write` |
+| Delete it | `DELETE /courses/{courseId}/lessons/{lessonId}/video` | `course:write` |
+
+All of them take `language` (one of the 13 dashboard locales, default `en`) and require the API key creator to be a course tutor or admin, or an org admin.
+
+### Generating
+
+`POST .../video` returns `text/event-stream` by default and relays four event names as they arrive:
+
+- `op`: one drawing step. The payload is opaque to this API.
+- `clip`: one narration segment with its timing and a signed audio URL.
+- `done`: `videoId`, `status` (`draft`), `cached`, and `playback` with a short-lived `token`, the `playerUrl` of the player bundle and its `expiresAt`.
+- `error`: `code` and `message`.
+
+Send `?stream=false` to receive one JSON document with the `done` fields instead, which is what the MCP tool does. Send `theme` (`chalkboard`, `tablet` or `sketch`, default `chalkboard`) to pick the look, and `force: true` to ignore a stored video for the same lesson text and generate again.
+
+Generating charges the organization's AI credits once per distinct lesson text: model tokens plus the characters cloud TTS actually spoke, from the service's signed usage receipt. When the player falls back to the browser voice, no speech characters are charged. A second call for the same lesson, course title, lesson title, language and text returns the stored video with a fresh playback token and costs nothing.
+
+An organization that has spent its AI budget gets `402 TOKEN_LIMIT_REACHED` before any work starts. While the video service is unreachable, generating and reading a video both answer `503`: the player bundle, the script it draws from and the narration audio all come from the service, so a published video cannot play until it is back.
+
+### Reading and publishing
+
+`GET .../video` returns the video currently attached to the lesson with its `status` (`draft` or `published`) and a fresh playback token. `404 LESSON_VIDEO_NOT_FOUND` means the lesson has no video yet, which is the normal state before the first generation.
+
+A generated video is a draft: only the course team can play it. `POST .../approve` publishes it so students see it in the lesson, and `POST .../unpublish` returns it to a draft without deleting it. `DELETE .../video` removes it from the service.
+
+## Protocol for a self-hosted service
+
+Set both variables to switch the feature on. Unset either one and the feature is off everywhere:
+
+```bash
+LESSON_VIDEO_SERVICE_URL="https://video.example.com"
+LESSON_VIDEO_SERVICE_KEY="a-long-random-secret"
+# Optional: where the player bundle loads from. Defaults to LESSON_VIDEO_SERVICE_URL.
+LESSON_VIDEO_PLAYER_ORIGIN="https://video.example.com"
+```
+
+**The dashboard needs that origin too, or the browser blocks the player.** Set `PUBLIC_LESSON_VIDEO_PLAYER_ORIGIN` on the dashboard to the origin the player bundle, the script JSON and the narration audio are served from (comma-separate several origins). The dashboard reads it on every request and adds it to `script-src`, `connect-src`, `frame-src`, `media-src` and `img-src` of the page's Content-Security-Policy, so changing it needs a restart but no rebuild. Leave it unset and the page keeps its default policy and the player never loads.
+
+The service must also send `Access-Control-Allow-Origin` for the dashboard origin on its player bundle and its API calls, and its playback tokens are what the player uses for the script and audio.
+
+Every request carries `Authorization: Bearer $LESSON_VIDEO_SERVICE_KEY`. Error bodies are `{ "error": { "code": string, "message": string } }`.
+
+| Endpoint | Purpose |
+| --- | --- |
+| `POST /v1/generations` | Body: `organizationId`, `courseId`, `lessonId`, `courseTitle`, `lessonTitle`, `text`, `language`, `theme`, `contentHash`, `force`. Header `Idempotency-Key: <contentHash>`. Responds `text/event-stream` with the `op`, `clip`, `done` and `error` events above. `done` also carries `usageReceipt`. |
+| `POST /v1/videos/{videoId}/playback` | Body: `organizationId`, `lessonId`, `viewer` (`team` or `student`). Returns `token`, `playerUrl`, `expiresAt`. |
+| `POST /v1/videos/{videoId}/publish` | Returns `videoId` and `status: "published"`. |
+| `POST /v1/videos/{videoId}/unpublish` | Returns `videoId` and `status: "draft"`. |
+| `DELETE /v1/videos/{videoId}` | `204`. |
+
+### Usage receipt
+
+`done` carries the receipt ClassroomIO meters:
+
+```json
+{
+  "receipt": {
+    "v": 1,
+    "videoId": "…",
+    "organizationId": "…",
+    "lessonId": "…",
+    "generatedAt": "2026-12-19T09:00:00.000Z",
+    "llm": { "provider": "cerebras", "model": "gpt-oss-120b", "promptTokens": 2100, "completionTokens": 900 },
+    "tts": { "provider": "speechify", "model": "simba-3.5", "characters": 1317 }
+  },
+  "signature": "hex HMAC-SHA256"
+}
+```
+
+The signature is `HMAC-SHA256(LESSON_VIDEO_SERVICE_KEY, canonicalJson(receipt))` in lowercase hex, where `canonicalJson` sorts object keys at every level and emits no whitespace. Set `tts.provider` to `null` and `tts.characters` to `0` when the video uses the browser voice, so nothing is charged for speech. ClassroomIO verifies the signature, checks the receipt's organization, lesson and video against the request, clamps the token count to 200,000 and the speech characters to 24,000, and charges the organization once. Metering is keyed on the signature, so a `done` event delivered twice, or a stored receipt retried after a failed charge, bills at most once, while a genuinely new generation, signed separately, is charged on its own.
+
+### Player element
+
+The service serves the player bundle at `/player/v1/player.js`, which defines `<cio-lesson-video>`. ClassroomIO loads it lazily, once per page, only when a video exists. The element takes `token` and `theme` attributes, and exposes `ingest({ event, data })` so a live generation can be drawn as it streams, plus `play()` and `pause()`. Everything else, including the editing experience, belongs to the element.

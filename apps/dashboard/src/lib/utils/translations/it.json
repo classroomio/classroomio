@@ -9527,5 +9527,45 @@
     "remove": "Rimuovi",
     "play": "Riproduci video",
     "untitled": "Video senza titolo"
+  },
+  "lesson_video": {
+    "button": {
+      "label": "Spiega come video"
+    },
+    "dialog": {
+      "title": "Spiega come video",
+      "description": "Trasforma questa lezione in un video lavagna narrato. La prima generazione richiede qualche secondo; riaprirlo è immediato."
+    },
+    "action": {
+      "generate": "Genera video",
+      "regenerate": "Riprova",
+      "retry": "Riprova",
+      "close": "Chiudi",
+      "approve": "Approva per gli studenti",
+      "unpublish": "Rimuovi pubblicazione"
+    },
+    "theme": {
+      "label": "Stile",
+      "chalkboard": "Lavagna",
+      "tablet": "Inchiostro tablet",
+      "sketch": "Quaderno di schizzi"
+    },
+    "state": {
+      "empty": "Non c’è ancora un video per questa lezione.",
+      "generating": "Disegna e racconta…",
+      "unavailable": "Il servizio video non è disponibile in questo momento. I video pubblicati continuano a funzionare.",
+      "unconfigured": "Spiega come video non è disponibile su questa installazione.",
+      "out_of_credits": "Questa organizzazione ha esaurito i crediti AI.",
+      "error": "Qualcosa è andato storto durante la creazione del video.",
+      "player_failed": "Impossibile caricare il lettore."
+    },
+    "status": {
+      "draft": "Bozza — solo il team del corso può vederlo",
+      "published": "Pubblicato — gli studenti possono vederlo"
+    },
+    "badge": {
+      "draft": "Bozza",
+      "published": "Pubblicato"
+    }
   }
 }
