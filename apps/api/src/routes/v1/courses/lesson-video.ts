@@ -42,7 +42,7 @@ export const v1CourseLessonVideoRouter = new Hono()
     '/',
     describeRoute({
       description:
-        'Generate a whiteboard explainer video script for a lesson and return it as an SSE stream (or one JSON document with ?stream=false). Cached by lesson text, so repeating the call costs nothing. Any key with the course:write scope may call it.',
+        'Generate a whiteboard explainer for a lesson as an SSE stream, or one JSON document with ?stream=false. Repeating it costs nothing. Needs course:write.',
       tags: [TAG],
       responses: {
         200: jsonResponse(
@@ -130,7 +130,7 @@ export const v1CourseLessonVideoRouter = new Hono()
   .get(
     '/',
     describeRoute({
-      description: 'Read the stored explainer script for a lesson, without regenerating it.',
+      description: 'Read the stored explainer script for a lesson without regenerating it. Needs course:read.',
       tags: [TAG],
       responses: {
         200: jsonResponse('Stored scene script', itemResponse(ZPublicApiLessonVideoResponse)),
@@ -167,7 +167,7 @@ export const v1CourseLessonVideoRouter = new Hono()
   .get(
     '/clips/:segmentIndex',
     describeRoute({
-      description: 'Download one narration clip of the stored explainer script as audio.',
+      description: 'Download one narration clip of the stored explainer as audio. Needs course:read.',
       tags: [TAG],
       responses: {
         200: { description: 'Audio bytes', content: { 'audio/mpeg': {} } },
