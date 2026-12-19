@@ -34,6 +34,10 @@ vi.mock('@api/middlewares/rate-limiter', async (importOriginal) => ({
   createRateLimiter: () => async (_c: Context, next: Next) => next(),
   createAuthenticationFailureRateLimiter: () => async (_c: Context, next: Next) => next()
 }));
+vi.mock('@api/services/organization/automation-usage', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  assertPublicApiAllowed: async () => 'EARLY_ADOPTER'
+}));
 vi.mock('@cio/core/config/storage', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   getStorageConfig: () => ({ bucketDocuments: 'private-documents' })
@@ -141,7 +145,6 @@ describe('migrations API (database)', () => {
   const createOrg = async (label: string) => {
     const id = randomUUID();
     await db.insert(schema.organization).values({ id, name: label, siteName: `${label}-${suffix}` });
-    await db.insert(schema.organizationPlan).values({ orgId: id, planName: 'EARLY_ADOPTER', isActive: true });
     orgIds.push(id);
 
     return id;
@@ -205,7 +208,6 @@ describe('migrations API (database)', () => {
     }
     await db.delete(schema.block).where(inArray(schema.block.organizationId, orgIds));
     await db.delete(schema.organizationmember).where(inArray(schema.organizationmember.organizationId, orgIds));
-    await db.delete(schema.organizationPlan).where(inArray(schema.organizationPlan.orgId, orgIds));
     await db.delete(schema.organization).where(inArray(schema.organization.id, orgIds));
     await db.delete(schema.profile).where(inArray(schema.profile.id, userIds));
     await db.delete(schema.user).where(inArray(schema.user.id, userIds));
