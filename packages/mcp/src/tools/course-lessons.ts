@@ -20,7 +20,8 @@ import {
   ZPublicApiCourseParam,
   ZPublicApiCreateCourseLessonComment,
   ZPublicApiSetCourseLessonTranslation,
-  ZPublicApiUpdateCourseLessonComment
+  ZPublicApiUpdateCourseLessonComment,
+  ZPublicApiLessonVideoBody
 } from '@cio/utils/validation/public-api';
 
 import type { ClassroomIoApiClient } from '../api-client';
@@ -56,6 +57,10 @@ export const ZListCourseLessonCommentsToolInput = ZPublicApiCourseLessonParam.ex
 export const ZCreateCourseLessonCommentToolInput = ZPublicApiCreateCourseLessonComment.extend(
   ZPublicApiCourseLessonParam.shape
 );
+export const ZExplainLessonVideoToolInput = ZPublicApiLessonVideoBody.extend(ZPublicApiCourseLessonParam.shape);
+export const ZGetLessonVideoToolInput = ZPublicApiCourseLessonParam.extend({
+  language: ZPublicApiLessonVideoBody.shape.language
+});
 export const ZUpdateCourseLessonCommentToolInput = ZPublicApiUpdateCourseLessonComment.extend(
   ZPublicApiCourseLessonCommentParam.shape
 );
@@ -297,6 +302,28 @@ export function registerCourseLessonTools(server: McpServer, apiClient: Classroo
     async (args) => {
       const { courseId, lessonId, commentId, ...payload } = ZUpdateCourseLessonCommentToolInput.parse(args);
       return jsonContent(await apiClient.updateCourseLessonComment(courseId, lessonId, commentId, payload));
+    }
+  );
+
+  server.tool(
+    'explain_lesson_as_video',
+    `Turn a lesson's text into a whiteboard explainer video script: scenes, narration lines with drawn strokes on word timings, and a stored narration clip per line. Returns the complete script as JSON. Generation spends AI credits once per distinct lesson text and a repeat call returns the cached script free; ${COURSE_TEAM_RULE}.`,
+    shape(ZExplainLessonVideoToolInput),
+    CREATE,
+    async (args) => {
+      const { courseId, lessonId, ...payload } = ZExplainLessonVideoToolInput.parse(args);
+      return jsonContent(await apiClient.explainLessonVideo(courseId, lessonId, payload));
+    }
+  );
+
+  server.tool(
+    'get_lesson_video',
+    `Read the stored explainer video script for a lesson without regenerating it; ${COURSE_TEAM_RULE}.`,
+    shape(ZGetLessonVideoToolInput),
+    READ_ONLY,
+    async (args) => {
+      const { courseId, lessonId, language } = ZGetLessonVideoToolInput.parse(args);
+      return jsonContent(await apiClient.getLessonVideo(courseId, lessonId, language));
     }
   );
 

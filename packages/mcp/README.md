@@ -234,6 +234,7 @@ Course section, lesson and content tools:
 - `list_course_lesson_translations`, `set_course_lesson_translation` (these read and write the lesson's first note block)
 - `list_course_lesson_history` (the text versions of every text block in one language, newest first, with `blockId` naming the block and `source` and `clientName` naming who made each change, such as Claude or ChatGPT; it does not include blocks being added, moved or removed, and there is no MCP restore or undo)
 - `list_course_lesson_comments`, `create_course_lesson_comment`, `update_course_lesson_comment`, `delete_course_lesson_comment`
+- `explain_lesson_as_video`, `get_lesson_video` turn a lesson's text into a whiteboard explainer script: scenes of narration with drawn strokes anchored to spoken words, plus one stored narration clip per line. `explain_lesson_as_video` returns the complete script as JSON and spends AI credits once per distinct lesson text; calling it again for the same text returns the stored script without charging. `get_lesson_video` reads the stored script for free. Neither counts against the automation credit, because generation bills the AI credit balance directly.
 - `reorder_course_content`, `set_course_content_released`, `delete_course_content`
 
 SCORM activity and package tools:

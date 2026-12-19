@@ -5857,3 +5857,83 @@ export const scormSessionEvent = pgTable(
     index('idx_scorm_session_event_created_at').on(table.createdAt)
   ]
 );
+
+/**
+ * `lesson_video` — a cached "explain as video" scene script for one lesson.
+ *
+ * One row per (organization, lesson text hash, language, script version). The
+ * script is stored as the player's line ops, so a replay streams the stored
+ * rows and never calls the model again. `content_hash` is a SHA-256 of the
+ * lesson text, so editing the lesson produces a new row and a new generation.
+ */
+export const lessonVideo = pgTable(
+  'lesson_video',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    organizationId: uuid('organization_id').notNull(),
+    courseId: uuid('course_id').notNull(),
+    lessonId: uuid('lesson_id').notNull(),
+    contentHash: varchar('content_hash', { length: 64 }).notNull(),
+    language: varchar({ length: 16 }).notNull(),
+    scriptVersion: varchar('script_version', { length: 16 }).notNull(),
+    /** `ready` = playable script stored, `failed` = no playable script was produced */
+    status: varchar({ length: 16 }).notNull().default('ready'),
+    title: text(),
+    /** The player's line ops, in order, as defined by the scene script DSL. */
+    script: jsonb().$type<Record<string, unknown>[]>().notNull(),
+    llmProvider: varchar('llm_provider', { length: 32 }),
+    llmModel: varchar('llm_model', { length: 64 }),
+    ttsProvider: varchar('tts_provider', { length: 32 }),
+    ttsModel: varchar('tts_model', { length: 64 }),
+    /** Characters sent to TTS, the unit TTS providers bill on. */
+    narrationCharacters: integer('narration_characters').default(0).notNull(),
+    costUnits: integer('cost_units').default(0).notNull(),
+    createdBy: uuid('created_by'),
+    error: text(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    unique('lesson_video_content_language_version_unique').on(
+      table.organizationId,
+      table.contentHash,
+      table.language,
+      table.scriptVersion
+    ),
+    index('idx_lesson_video_lesson').on(table.lessonId, table.status),
+    index('idx_lesson_video_org_created').on(table.organizationId, table.createdAt)
+  ]
+);
+
+/** `lesson_video_clip` — one narration audio clip per `say` line, with its word timings. */
+export const lessonVideoClip = pgTable(
+  'lesson_video_clip',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    lessonVideoId: uuid('lesson_video_id').notNull(),
+    /** Index of the `say` line this clip narrates, in script order. */
+    segmentIndex: integer('segment_index').notNull(),
+    text: text().notNull(),
+    mimeType: varchar('mime_type', { length: 32 }).notNull().default('audio/mpeg'),
+    /** Base64 audio bytes, so a replay never re-synthesizes a paid clip. */
+    audioBase64: text('audio_base64').notNull(),
+    /** Word timings in milliseconds from the start of this clip. */
+    words: jsonb().$type<{ w: string; cs: number; ce: number; t0: number; t1: number }[]>().notNull(),
+    durationMs: integer('duration_ms').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.lessonVideoId],
+      foreignColumns: [lessonVideo.id],
+      name: 'lesson_video_clip_lesson_video_id_fkey'
+    }).onDelete('cascade'),
+    unique('lesson_video_clip_segment_unique').on(table.lessonVideoId, table.segmentIndex)
+  ]
+);

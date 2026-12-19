@@ -18,6 +18,7 @@ import { v1CourseLessonBlocksRouter } from './lesson-blocks';
 import { v1CourseLessonCommentsRouter } from './lesson-comments';
 import { v1CourseLessonHistoryRouter, v1CourseLessonTranslationsRouter } from './lesson-translations';
 import { v1CourseLessonsRouter } from './lessons';
+import { v1CourseLessonVideoRouter } from './lesson-video';
 import { v1CourseMarksRouter } from './marks';
 import { v1CourseMembersRouter } from './members';
 import { v1CourseSectionsRouter } from './sections';
@@ -37,6 +38,7 @@ export const v1CoursesRouter = new Hono()
   .route('/:courseId/certificate-requests', v1CourseCertificateRequestsRouter)
   .route('/:courseId/sections', v1CourseSectionsRouter)
   .route('/:courseId/settings', v1CourseSettingsRouter)
+  .route('/:courseId/lessons/:lessonId/video', v1CourseLessonVideoRouter)
   .route('/:courseId/lessons/:lessonId/blocks', v1CourseLessonBlocksRouter)
   .route('/:courseId/lessons/:lessonId/translations', v1CourseLessonTranslationsRouter)
   .route('/:courseId/lessons/:lessonId/history', v1CourseLessonHistoryRouter)

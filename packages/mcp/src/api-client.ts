@@ -1839,6 +1839,22 @@ export class ClassroomIoApiClient {
     });
   }
 
+  async explainLessonVideo(courseId: string, lessonId: string, payload: { language: string; force?: boolean }) {
+    return this.request(
+      `/public-api/v1/courses/${encodeURIComponent(courseId)}/lessons/${encodeURIComponent(lessonId)}/video?stream=false`,
+      { method: 'POST', body: payload }
+    );
+  }
+
+  async getLessonVideo(courseId: string, lessonId: string, language: string) {
+    const query = new URLSearchParams({ language }).toString();
+
+    return this.request(
+      `/public-api/v1/courses/${encodeURIComponent(courseId)}/lessons/${encodeURIComponent(lessonId)}/video?${query}`,
+      { method: 'GET' }
+    );
+  }
+
   async createLesson(courseId: string, payload: Omit<TPublicApiCreateLesson, never>) {
     return this.request(`/public-api/v1/courses/${encodeURIComponent(courseId)}/lessons`, {
       method: 'POST',

@@ -155,6 +155,10 @@ export const MCP_V1_ROUTE_TOOL_MAP: Record<string, Partial<Record<TRouteMethod, 
   },
   '/public-api/v1/courses/:courseId/lessons/:lessonId/blocks/:blockId/duplicate': { POST: 'duplicate_lesson_block' },
   '/public-api/v1/courses/:courseId/lessons/:lessonId/blocks/:blockId/html': { GET: 'get_lesson_html_page' },
+  '/public-api/v1/courses/:courseId/lessons/:lessonId/video': {
+    GET: 'get_lesson_video',
+    POST: 'explain_lesson_as_video'
+  },
   '/public-api/v1/courses/:courseId/lessons/:lessonId/comments': {
     GET: 'list_course_lesson_comments',
     POST: 'create_course_lesson_comment'

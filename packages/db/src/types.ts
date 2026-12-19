@@ -348,3 +348,9 @@ export type TWebhookEvent = typeof schema.webhookEvent.$inferSelect;
 export type TNewWebhookEvent = typeof schema.webhookEvent.$inferInsert;
 export type TWebhookDelivery = typeof schema.webhookDelivery.$inferSelect;
 export type TNewWebhookDelivery = typeof schema.webhookDelivery.$inferInsert;
+
+export type TLessonVideo = typeof schema.lessonVideo.$inferSelect;
+export type TNewLessonVideo = typeof schema.lessonVideo.$inferInsert;
+
+export type TLessonVideoClip = typeof schema.lessonVideoClip.$inferSelect;
+export type TNewLessonVideoClip = typeof schema.lessonVideoClip.$inferInsert;

@@ -30,7 +30,12 @@ export type {
 } from './types';
 
 // Providers
-export { createModel, getProviderConfigForProvider, pickAnyConfiguredProvider } from './providers';
+export {
+  createModel,
+  createOpenAICompatibleModel,
+  getProviderConfigForProvider,
+  pickAnyConfiguredProvider
+} from './providers';
 
 // Tools
 export { getToolSchemas } from './tools';
@@ -81,3 +86,6 @@ export {
   type TutorCodePolicy,
   type TutorGroundingScope
 } from './tutor-config';
+
+// Lesson video
+export * from './lesson-video';

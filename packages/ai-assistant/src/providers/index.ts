@@ -49,6 +49,16 @@ export function createModel(config: AIProviderConfig): LanguageModel {
 }
 
 /**
+ * Creates a model on any OpenAI-compatible host (Cerebras, Groq, vLLM) from an
+ * explicit base URL, so a new fast host needs an env change rather than code.
+ */
+export function createOpenAICompatibleModel(config: { baseUrl: string; apiKey: string; model: string }): LanguageModel {
+  const openai = createOpenAI({ apiKey: config.apiKey, baseURL: config.baseUrl });
+
+  return openai(config.model);
+}
+
+/**
  * Reads the API key for a specific provider from its dedicated env var.
  * Returns null when the key is unset, so callers can decide whether to 503.
  */

@@ -27,6 +27,10 @@
     "./tutor-config": {
       "types": "./dist/tutor-config/index.d.ts",
       "default": "./dist/tutor-config/index.js"
+    },
+    "./lesson-video": {
+      "types": "./dist/lesson-video/index.d.ts",
+      "default": "./dist/lesson-video/index.js"
     }
   },
   "scripts": {
