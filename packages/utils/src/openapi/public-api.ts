@@ -198,6 +198,9 @@ function lessonBlockDataRefs(): Map<string, string> {
 // Keyed by "METHOD /path" (the exact template, including `{param}` braces).
 export const OPERATION_SUMMARIES: Record<string, string> = {
   'POST /public-api/v1/courses/{courseId}/activities': 'Add a SCORM activity',
+  'POST /public-api/v1/courses/{courseId}/lessons/{lessonId}/video': 'Generate a lesson explainer video',
+  'GET /public-api/v1/courses/{courseId}/lessons/{lessonId}/video': 'Get a lesson explainer video',
+  'GET /public-api/v1/courses/{courseId}/lessons/{lessonId}/video/clips/{segmentIndex}': 'Download a narration clip',
   'GET /public-api/v1/courses/{courseId}/activities/{activityId}': 'Get an activity',
   'PUT /public-api/v1/courses/{courseId}/activities/{activityId}': 'Update an activity',
   'DELETE /public-api/v1/courses/{courseId}/activities/{activityId}': 'Delete an activity',

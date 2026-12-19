@@ -1,6 +1,7 @@
 import { Hono } from '@api/utils/hono';
 import { authMiddleware } from '@api/middlewares/auth';
 import { courseTeamMemberMiddleware } from '@api/middlewares/course-team-member';
+import { lessonInCourseMiddleware } from '@api/middlewares/lesson-in-course';
 import { handleError } from '@api/utils/errors';
 import { invalidIdResponse } from '@api/utils/id-validation';
 import { getCourseById, getOrgIdByCourseId } from '@cio/db/queries/course';
@@ -59,6 +60,7 @@ export const lessonVideoRouter = new Hono()
     '/:lessonId/explain-video',
     authMiddleware,
     courseTeamMemberMiddleware,
+    lessonInCourseMiddleware,
     zValidator('json', ZLessonVideoExplainBody),
     async (c) => {
       const courseId = c.req.param('courseId')!;
@@ -131,6 +133,7 @@ export const lessonVideoRouter = new Hono()
     '/:lessonId/explain-video',
     authMiddleware,
     courseTeamMemberMiddleware,
+    lessonInCourseMiddleware,
     zValidator('query', ZLessonVideoScriptQuery),
     async (c) => {
       const courseId = c.req.param('courseId')!;
@@ -158,6 +161,7 @@ export const lessonVideoRouter = new Hono()
     '/:lessonId/explain-video/clips/:segmentIndex',
     authMiddleware,
     courseTeamMemberMiddleware,
+    lessonInCourseMiddleware,
     zValidator('query', ZLessonVideoScriptQuery),
     zValidator('param', ZClipParam),
     async (c) => {
