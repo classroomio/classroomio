@@ -1,5 +1,7 @@
 import { PLAN, type BillingInterval } from '@cio/utils/plans';
 
+import { isPlanDowngrade } from './plan-downgrade-utils';
+
 export type UpgradePlanCard = {
   CTA: {
     DASHBOARD_LINK?: string;
@@ -21,8 +23,22 @@ export type UpgradePlanAction =
   | { kind: 'contact'; link: string }
   | { kind: 'unavailable' }
   | { kind: 'admin_only' }
+  | { kind: 'downgrade' }
   | { kind: 'checkout'; productId: string }
   | { kind: 'change'; productId: string };
+
+export const UPGRADE_CONFIRMATION_POLL_MS = 3000;
+export const UPGRADE_CONFIRMATION_MAX_POLLS = 20;
+export const UPGRADE_CONFIRMATION_SLOW_POLL_MS = 30000;
+
+/**
+ * Milliseconds before the post-checkout confirmation refetches the account again. The purchased plan arrives by
+ * webhook, so the confirmation polls quickly for about a minute, then keeps checking at a slower pace so a late webhook
+ * still confirms the plan instead of leaving the modal waiting for the next periodic account refresh.
+ */
+export function getUpgradeConfirmationPollDelay(pollsDone: number): number {
+  return pollsDone < UPGRADE_CONFIRMATION_MAX_POLLS ? UPGRADE_CONFIRMATION_POLL_MS : UPGRADE_CONFIRMATION_SLOW_POLL_MS;
+}
 
 export function getPlanProductId(plan: UpgradePlanCard, interval: BillingInterval): string | null {
   const productId = interval === 'yearly' ? plan.CTA.PRODUCT_ID_YEARLY : plan.CTA.PRODUCT_ID;
@@ -32,7 +48,9 @@ export function getPlanProductId(plan: UpgradePlanCard, interval: BillingInterva
 
 /**
  * What a plan card's button does for this org. Orgs that already pay through Polar change their subscription
- * instead of buying a second one; plans without a Polar product cannot be bought yet.
+ * instead of buying a second one; plans without a Polar product cannot be bought yet. A plan below the current one is
+ * a downgrade, made in the billing portal or by support, never a checkout or an in-app plan change. Free has its own
+ * downgrade path (`getDowngradePath`), so its card is never bought here.
  */
 export function getUpgradePlanAction(
   planName: string,
@@ -41,6 +59,13 @@ export function getUpgradePlanAction(
   org: UpgradeOrgContext
 ): UpgradePlanAction {
   if (planName === org.currentPlanName) return { kind: 'current' };
+
+  if (planName !== PLAN.BASIC && isPlanDowngrade(org.currentPlanName, planName)) {
+    if (org.isSecondaryWorkspace) return { kind: 'unavailable' };
+    if (!org.isAdmin) return { kind: 'admin_only' };
+
+    return { kind: 'downgrade' };
+  }
 
   const hasProduct = Boolean(plan.CTA.PRODUCT_ID || plan.CTA.PRODUCT_ID_YEARLY);
 

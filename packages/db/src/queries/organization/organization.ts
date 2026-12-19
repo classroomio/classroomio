@@ -88,6 +88,25 @@ export async function isVerifiedCustomDomainHostname(hostname: string): Promise<
   }
 }
 
+/**
+ * The billing customer behind an org plan row: the plan subscription's customer, else the customer of the latest
+ * add-on subscription on the same org, so an org on a plan granted by hand that bought an add-on can still open its
+ * billing portal.
+ */
+function planCustomerIdSql() {
+  return sql<string | null>`COALESCE(
+    organization_plan.payload->>'customerId',
+    organization_plan.payload->>'customer_id',
+    (
+      SELECT COALESCE(oa.payload->>'customerId', oa.payload->>'customer_id')
+      FROM organization_addon oa
+      WHERE oa.org_id = organization_plan.org_id
+      ORDER BY oa.created_at DESC
+      LIMIT 1
+    )
+  )`;
+}
+
 export const getOrganizationByProfileId = async (
   profileId: string,
   dbClient: DbOrTxClient = db
@@ -102,10 +121,7 @@ export const getOrganizationByProfileId = async (
         isActive: schema.organizationPlan.isActive,
         provider: schema.organizationPlan.provider,
         subscriptionId: schema.organizationPlan.subscriptionId,
-        customerId:
-          sql`COALESCE(organization_plan.payload->>'customerId', organization_plan.payload->>'customer_id')`.as(
-            'customerId'
-          ),
+        customerId: planCustomerIdSql().as('customerId'),
         billingInterval: planBillingIntervalSql
       }
     })
@@ -1361,10 +1377,7 @@ export const getOrganizations = async (filters?: {
         isActive: schema.organizationPlan.isActive,
         provider: schema.organizationPlan.provider,
         subscriptionId: schema.organizationPlan.subscriptionId,
-        customerId:
-          sql`COALESCE(organization_plan.payload->>'customerId', organization_plan.payload->>'customer_id')`.as(
-            'customerId'
-          ),
+        customerId: planCustomerIdSql().as('customerId'),
         billingInterval: planBillingIntervalSql
       }
     })
@@ -1489,10 +1502,7 @@ export const getFirstOrganizationWithPlans = async (): Promise<
         isActive: schema.organizationPlan.isActive,
         provider: schema.organizationPlan.provider,
         subscriptionId: schema.organizationPlan.subscriptionId,
-        customerId:
-          sql`COALESCE(organization_plan.payload->>'customerId', organization_plan.payload->>'customer_id')`.as(
-            'customerId'
-          ),
+        customerId: planCustomerIdSql().as('customerId'),
         billingInterval: planBillingIntervalSql
       }
     })

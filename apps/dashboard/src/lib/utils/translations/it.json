@@ -411,10 +411,13 @@
     }
   },
   "welcome_modal": {
-    "we_at": "Noi di",
-    "small_team": "siamo un piccolo team con una grande missione: fornire agli insegnanti ottimi software per aiutarli ad avere un impatto nella vita delle persone. L’istruzione è il dono più potente che puoi fare a chiunque ed è perfettamente logico fornirti tutti gli strumenti necessari per offrire questo REGALO a più persone.",
-    "thank_you": "Grazie per averci scelto",
-    "deeply_appreciate": "lo apprezziamo profondamente e siamo al vostro servizio."
+    "label": "Ci sei",
+    "title": "Benvenuto a bordo. Siamo felici che tu sia qui.",
+    "body": "Siamo il team che costruisce ClassroomIO. L'abbiamo creato perché i tuoi clienti possano imparare il tuo prodotto senza una chiamata. Configuriamo la tua accademia.",
+    "create_course": "Crea un corso",
+    "crash_course_link": "Segui il corso intensivo",
+    "photo_alt": "Il team di ClassroomIO davanti alla sede di ClassroomIO",
+    "close": "Chiudi"
   },
   "app": {
     "cancel": "Annulla",
@@ -1503,7 +1506,8 @@
           "custom": "Prezzo personalizzato secondo il tuo contratto"
         },
         "add_storage": "Aggiungi {amount} di spazio — ${price}/mese",
-        "add_storage_hint": "Ti serve più spazio? Lo spazio aggiuntivo è condiviso tra tutte le tue organizzazioni e ogni {amount} è un abbonamento mensile a sé."
+        "add_storage_hint": "Ti serve più spazio? Lo spazio aggiuntivo è condiviso tra tutte le tue organizzazioni e ogni {amount} è un abbonamento mensile a sé.",
+        "downgrade_free": "Passa a Free"
       }
     },
     "ai_credits": {
@@ -1978,6 +1982,55 @@
         "start": "Inizia a creare",
         "see_included": "Scopri cosa include",
         "photo_alt": "Il team di ClassroomIO al DevFest"
+      },
+      "downgrade": {
+        "cta_free": "Passa a Free",
+        "title": "Passare a {plan}?",
+        "intro": "{plan} include meno di {current}. Controlla cosa cambia prima di continuare.",
+        "overages_heading": "Oltre i limiti di {plan}",
+        "overage": "{used} in uso, {plan} ne consente {limit}",
+        "no_overages": "Il tuo utilizzo attuale rientra nei limiti di {plan}.",
+        "resource": {
+          "students": "Studenti",
+          "team_members": "Membri del team",
+          "courses": "Corsi",
+          "templates": "Modelli di corso",
+          "organizations": "Organizzazioni",
+          "storage": "Spazio di archiviazione"
+        },
+        "features_heading": "Funzionalità che perderai",
+        "feature": {
+          "customDomain": "Dominio personalizzato",
+          "removeBranding": "Rimozione del marchio ClassroomIO",
+          "customBranding": "Branding personalizzato",
+          "certificates": "Certificati",
+          "verifiableCertificates": "Date di scadenza dei certificati",
+          "advancedCertification": "Programmi di certificazione avanzati",
+          "scorm": "Pacchetti SCORM",
+          "learningPaths": "Percorsi di apprendimento",
+          "publicApi": "Accesso API",
+          "advancedAnalytics": "Analisi avanzate",
+          "videoUpload": "Caricamento video",
+          "customStudentEmails": "Email personalizzate per gli studenti",
+          "paidAiModels": "Modelli di IA premium",
+          "crmIntegration": "Integrazione CRM",
+          "sso": "Single sign-on (SSO)",
+          "auditLogs": "Log di controllo",
+          "scim": "Provisioning SCIM"
+        },
+        "what_happens_heading": "Cosa succede dopo",
+        "keep_data": "Non viene eliminato nulla. Studenti, membri del team, corsi e file oltre i nuovi limiti restano, ma non potrai aggiungerne altri finché l'utilizzo non rientra nel limite. Gli studenti che occupano già un posto altrove nell'account possono comunque essere aggiunti.",
+        "organization_lock": "Se l'account ha ancora più organizzazioni di quante ne consenta {plan} contando componenti aggiuntivi ed extra concessi, un controllo giornaliero assegna alle organizzazioni aggiuntive più recenti una data tra 14 giorni; un'organizzazione che ha già una data la mantiene. In quella data i loro studenti perdono l'accesso; amministratori e tutor lo mantengono. Rientra nel limite almeno un giorno prima della data, perché è il controllo giornaliero successivo a rimuoverla.",
+        "features_off": "Le funzionalità che {plan} non include vengono bloccate al cambio di piano, quindi non potrai attivarle né modificarne le impostazioni.",
+        "addons_note": "I limiti mostrati sono quelli inclusi in {plan}. I componenti aggiuntivi attivi e gli extra concessi possono aumentarli, ma gli extra concessi senza data di fine valgono solo con un piano a pagamento.",
+        "portal_note": "Annulla l'abbonamento nel portale di fatturazione, che si apre in una nuova scheda. Mantieni {current} finché l'annullamento non diventa effettivo, poi l'account passa a Free. Ogni componente aggiuntivo, come spazio di archiviazione o un'organizzazione in più, è un abbonamento separato: annullalo anche nel portale, altrimenti continua a essere addebitato.",
+        "portal_note_plan": "Effettua il passaggio a {plan} nel portale di fatturazione, che si apre in una nuova scheda. Mantieni {current} finché la modifica non diventa effettiva. Ogni componente aggiuntivo, come spazio di archiviazione o un'organizzazione in più, è un abbonamento separato e continua a essere addebitato finché non lo annulli nel portale.",
+        "portal_note_manual": "Il portale di fatturazione gestisce i tuoi abbonamenti Polar, come i componenti aggiuntivi. Il tuo piano {current} è stato concesso da ClassroomIO, quindi è ClassroomIO a cambiarlo in {plan}.",
+        "portal_support_link": "Scrivi al supporto ClassroomIO per cambiare piano",
+        "support_note": "Il tuo piano è gestito da ClassroomIO, quindi non ha un portale di fatturazione. Scrivi al supporto ClassroomIO per passare a {plan}.",
+        "cancel": "Mantieni {current}",
+        "confirm_portal": "Apri il portale di fatturazione",
+        "confirm_support": "Contatta il supporto"
       }
     }
   },
@@ -4915,6 +4968,7 @@
           "go_to": "vai alle impostazioni dell'organizzazione",
           "invite_students": "Aggiungi studenti",
           "student_limit_reached": "Hai raggiunto il limite di studenti del tuo piano. Esegui l'upgrade per invitare più studenti.",
+          "student_limit_existing_seats_only": "Hai raggiunto il limite di studenti del tuo piano. Puoi comunque aggiungere persone che hanno già un posto da studente in questo account.",
           "via_link": "Puoi invitare gli studenti tramite un collegamento di invito",
           "via_qr": "Puoi invitare gli studenti tramite QR",
           "download_qr": "Scarica il codice QR",
@@ -5001,6 +5055,7 @@
           "outcomes": {
             "title": "Risultati",
             "enrolled": "Aggiunto al corso",
+            "added": "Aggiunto",
             "already_enrolled": "Già in questo corso",
             "invited": "Invitato",
             "archived": "Membro archiviato",
@@ -6428,6 +6483,7 @@
       "workspace_limit_reached": "Hai raggiunto il limite di organizzazioni. Contattaci per aumentarlo.",
       "plan_upgrade_required": "Il tuo piano include un'organizzazione. Passa a un piano superiore per aggiungere altre organizzazioni.",
       "workspace_is_primary": "Non puoi eliminare l'organizzazione principale.",
+      "organization_has_courses": "Elimina tutti i corsi di questa organizzazione prima di eliminarla.",
       "workspace_not_found": "Organizzazione non trovata.",
       "not_primary_workspace": "Passa alla tua organizzazione principale per gestire le organizzazioni del tuo account."
     },

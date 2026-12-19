@@ -411,10 +411,13 @@
     }
   },
   "welcome_modal": {
-    "we_at": "We at",
-    "small_team": "are a small team with a large mission to empower educators with great software to help them make an impact in people's lives. Education is the most powerful gift you can give anyone, and it makes perfect sense to provide you with all the tools you need to give this GIFT to more people.",
-    "thank_you": "Thank you for choosing us",
-    "deeply_appreciate": "we deeply appreciate it and are at your service."
+    "label": "You're in",
+    "title": "Welcome aboard. We're glad you're here.",
+    "body": "We're the team building ClassroomIO. We made it so your customers can learn your product without a call. Let's get your academy set up.",
+    "create_course": "Create a course",
+    "crash_course_link": "Get the crash course",
+    "photo_alt": "The ClassroomIO team outside ClassroomIO HQ",
+    "close": "Close"
   },
   "app": {
     "cancel": "Cancel",
@@ -1582,7 +1585,8 @@
           "custom": "Custom pricing under your contract"
         },
         "add_storage": "Add {amount} storage — ${price}/month",
-        "add_storage_hint": "Need more room? Extra storage is shared by all your organizations, and each {amount} is its own monthly subscription."
+        "add_storage_hint": "Need more room? Extra storage is shared by all your organizations, and each {amount} is its own monthly subscription.",
+        "downgrade_free": "Downgrade to Free"
       }
     },
     "ai_credits": {
@@ -2125,6 +2129,55 @@
         "start": "Start building",
         "see_included": "See what's included",
         "photo_alt": "The ClassroomIO team at DevFest"
+      },
+      "downgrade": {
+        "cta_free": "Downgrade to Free",
+        "title": "Move to {plan}?",
+        "intro": "{plan} includes less than {current}. Review what changes before you continue.",
+        "overages_heading": "Above the {plan} limits",
+        "overage": "{used} in use, {plan} allows {limit}",
+        "no_overages": "Your current usage fits within the {plan} limits.",
+        "resource": {
+          "students": "Learners",
+          "team_members": "Team members",
+          "courses": "Courses",
+          "templates": "Course templates",
+          "organizations": "Organizations",
+          "storage": "Storage"
+        },
+        "features_heading": "Features you'll lose",
+        "feature": {
+          "customDomain": "Custom domain",
+          "removeBranding": "Removing ClassroomIO branding",
+          "customBranding": "Custom branding",
+          "certificates": "Certificates",
+          "verifiableCertificates": "Certificate expiry dates",
+          "advancedCertification": "Advanced certification programmes",
+          "scorm": "SCORM packages",
+          "learningPaths": "Learning paths",
+          "publicApi": "API access",
+          "advancedAnalytics": "Advanced analytics",
+          "videoUpload": "Video uploads",
+          "customStudentEmails": "Custom student emails",
+          "paidAiModels": "Premium AI models",
+          "crmIntegration": "CRM integration",
+          "sso": "Single sign-on (SSO)",
+          "auditLogs": "Audit logs",
+          "scim": "SCIM provisioning"
+        },
+        "what_happens_heading": "What happens next",
+        "keep_data": "Nothing is deleted. Learners, team members, courses and files above the new limits stay, but adding more is blocked until usage is back within the limit. Learners who already hold a seat elsewhere in the account can still be added.",
+        "organization_lock": "If the account still has more organizations than {plan} allows once add-ons and granted extras are counted, a daily check gives the newest extra organizations a date 14 days out, and an organization that already has a date keeps it. On that date their learners lose access; admins and tutors keep it. Get back within the allowance at least a day before the date, because the next daily check is what clears it.",
+        "features_off": "Features {plan} doesn't include are locked once the plan changes, so you can't turn them on or change their settings.",
+        "addons_note": "Limits shown are what {plan} includes. Active add-ons and granted extras can add to them, but granted extras without an end date apply only on a paid plan.",
+        "portal_note": "Cancel your subscription in the billing portal, which opens in a new tab. You keep {current} until the cancellation takes effect, then the account moves to Free. Each add-on, such as extra storage or an extra organization, is a separate subscription: cancel it in the portal too, or it keeps billing.",
+        "portal_note_plan": "Make the change to {plan} in the billing portal, which opens in a new tab. You keep {current} until the change takes effect. Each add-on, such as extra storage or an extra organization, is a separate subscription and keeps billing until you cancel it in the portal.",
+        "portal_note_manual": "The billing portal manages your Polar subscriptions, such as add-ons. Your {current} plan was granted by ClassroomIO, so ClassroomIO changes it to {plan}.",
+        "portal_support_link": "Email ClassroomIO support to change the plan",
+        "support_note": "Your plan is managed by ClassroomIO, so it has no billing portal. Email ClassroomIO support to move to {plan}.",
+        "cancel": "Keep {current}",
+        "confirm_portal": "Open billing portal",
+        "confirm_support": "Contact support"
       }
     }
   },
@@ -5068,6 +5121,7 @@
           "go_to": "go to organization settings",
           "invite_students": "Add Students",
           "student_limit_reached": "You've reached your plan's student limit. Upgrade to invite more students.",
+          "student_limit_existing_seats_only": "You've reached your plan's learner limit. You can still add people who already have a learner seat in this account.",
           "via_link": "You can invite students via an invite link",
           "via_qr": "You can invite students via QR",
           "download_qr": "Download QR code",
@@ -5157,6 +5211,7 @@
           "outcomes": {
             "title": "Results",
             "enrolled": "Added to course",
+            "added": "Added",
             "already_enrolled": "Already in this course",
             "invited": "Invited",
             "archived": "Archived member",
@@ -6651,6 +6706,7 @@
       "workspace_limit_reached": "You've reached your organization limit. Contact us to expand.",
       "plan_upgrade_required": "Your plan includes one organization. Upgrade to add more organizations.",
       "workspace_is_primary": "You can't delete the primary organization.",
+      "organization_has_courses": "Delete every course in this organization before deleting it.",
       "workspace_not_found": "Organization not found.",
       "not_primary_workspace": "Switch to your primary organization to manage your account's organizations."
     },

@@ -6,6 +6,7 @@ import { env } from '$env/dynamic/private';
 import type { RequestEvent } from './$types';
 import { classroomio, getApiHeaders } from '$lib/utils/services/api';
 import { getReturnPath } from '$lib/utils/functions/return-path';
+import { UPGRADE_CONFIRMATION_PARAM, UPGRADE_PARAM, UPGRADE_PLAN_PARAM } from '$lib/utils/store/upgrade-modal';
 
 export const GET = async ({ url, locals, cookies }: RequestEvent) => {
   const { user } = locals;
@@ -60,9 +61,11 @@ export const GET = async ({ url, locals, cookies }: RequestEvent) => {
   const returnPath = getReturnPath(url.searchParams.get('returnTo'), `/org/${org.siteName}`);
   const successUrl = new URL(returnPath, url.origin);
 
-  successUrl.searchParams.set('upgrade', 'true');
-  successUrl.searchParams.set('confirmation', 'true');
-  successUrl.searchParams.set('upgradedPlan', getPlanForPolarProductId(productId)?.plan ?? '');
+  const purchasedPlan = getPlanForPolarProductId(productId)?.plan ?? '';
+
+  successUrl.searchParams.set(UPGRADE_PARAM, 'true');
+  successUrl.searchParams.set(UPGRADE_CONFIRMATION_PARAM, 'true');
+  successUrl.searchParams.set(UPGRADE_PLAN_PARAM, purchasedPlan);
 
   const checkout = await polar.checkouts.create({
     products: [productId],

@@ -515,6 +515,7 @@
       "workspace_limit_reached": "Has alcanzado tu límite de organizaciones. Contáctanos para ampliarlo.",
       "plan_upgrade_required": "Tu plan incluye una organización. Mejora tu plan para añadir más organizaciones.",
       "workspace_is_primary": "No puedes eliminar la organización principal.",
+      "organization_has_courses": "Elimina todos los cursos de esta organización antes de eliminarla.",
       "workspace_not_found": "Organización no encontrada.",
       "not_primary_workspace": "Cambia a tu organización principal para gestionar las organizaciones de tu cuenta."
     },
@@ -1724,10 +1725,12 @@
             "custom": "personalizado"
           },
           "student_limit_reached": "Has alcanzado el límite de estudiantes de tu plan. Actualice para invitar a más estudiantes.",
+          "student_limit_existing_seats_only": "Has alcanzado el límite de estudiantes de tu plan. Aún puedes añadir a personas que ya tienen una plaza de estudiante en esta cuenta.",
           "revoke_course_access": "Revocar el acceso a este curso",
           "outcomes": {
             "title": "Resultados",
             "enrolled": "Añadido al curso",
+            "added": "Añadido",
             "already_enrolled": "Ya está en este curso",
             "invited": "Invitado",
             "archived": "Miembro archivado",
@@ -4547,6 +4550,55 @@
         "start": "Empezar a crear",
         "see_included": "Ver qué incluye",
         "photo_alt": "El equipo de ClassroomIO en DevFest"
+      },
+      "downgrade": {
+        "cta_free": "Bajar a Free",
+        "title": "¿Cambiar a {plan}?",
+        "intro": "{plan} incluye menos que {current}. Revisa qué cambia antes de continuar.",
+        "overages_heading": "Por encima de los límites de {plan}",
+        "overage": "{used} en uso, {plan} permite {limit}",
+        "no_overages": "Tu uso actual está dentro de los límites de {plan}.",
+        "resource": {
+          "students": "Estudiantes",
+          "team_members": "Miembros del equipo",
+          "courses": "Cursos",
+          "templates": "Plantillas de curso",
+          "organizations": "Organizaciones",
+          "storage": "Almacenamiento"
+        },
+        "features_heading": "Funciones que perderás",
+        "feature": {
+          "customDomain": "Dominio personalizado",
+          "removeBranding": "Quitar la marca de ClassroomIO",
+          "customBranding": "Marca personalizada",
+          "certificates": "Certificados",
+          "verifiableCertificates": "Fechas de vencimiento de certificados",
+          "advancedCertification": "Programas de certificación avanzados",
+          "scorm": "Paquetes SCORM",
+          "learningPaths": "Rutas de aprendizaje",
+          "publicApi": "Acceso a la API",
+          "advancedAnalytics": "Analíticas avanzadas",
+          "videoUpload": "Subida de videos",
+          "customStudentEmails": "Correos personalizados para estudiantes",
+          "paidAiModels": "Modelos de IA premium",
+          "crmIntegration": "Integración con CRM",
+          "sso": "Inicio de sesión único (SSO)",
+          "auditLogs": "Registros de auditoría",
+          "scim": "Aprovisionamiento SCIM"
+        },
+        "what_happens_heading": "Qué pasa después",
+        "keep_data": "No se elimina nada. Los estudiantes, miembros del equipo, cursos y archivos por encima de los nuevos límites se conservan, pero no podrás añadir más hasta que el uso vuelva a estar dentro del límite. Los estudiantes que ya ocupan una plaza en otra parte de la cuenta se pueden seguir añadiendo.",
+        "organization_lock": "Si la cuenta sigue teniendo más organizaciones de las que permite {plan} contando complementos y extras concedidos, una revisión diaria asigna a las organizaciones adicionales más recientes una fecha dentro de 14 días; una organización que ya tiene fecha la conserva. En esa fecha sus estudiantes pierden el acceso; los administradores y tutores lo conservan. Vuelve a estar dentro del límite al menos un día antes de la fecha, porque es la siguiente revisión diaria la que la elimina.",
+        "features_off": "Las funciones que {plan} no incluye se bloquean cuando cambia el plan, así que no podrás activarlas ni cambiar su configuración.",
+        "addons_note": "Los límites mostrados son los que incluye {plan}. Los complementos activos y los extras concedidos pueden aumentarlos, pero los extras concedidos sin fecha de fin solo se aplican en un plan de pago.",
+        "portal_note": "Cancela tu suscripción en el portal de facturación, que se abre en una pestaña nueva. Conservas {current} hasta que la cancelación surta efecto y después la cuenta pasa a Free. Cada complemento, como almacenamiento adicional o una organización adicional, es una suscripción aparte: cancélalo también en el portal o se seguirá cobrando.",
+        "portal_note_plan": "Haz el cambio a {plan} en el portal de facturación, que se abre en una pestaña nueva. Conservas {current} hasta que el cambio surta efecto. Cada complemento, como almacenamiento adicional o una organización adicional, es una suscripción aparte y se sigue cobrando hasta que lo canceles en el portal.",
+        "portal_note_manual": "El portal de facturación gestiona tus suscripciones de Polar, como los complementos. Tu plan {current} lo otorgó ClassroomIO, así que ClassroomIO lo cambia a {plan}.",
+        "portal_support_link": "Escribe al soporte de ClassroomIO para cambiar el plan",
+        "support_note": "Tu plan lo gestiona ClassroomIO, por lo que no tiene portal de facturación. Escribe al soporte de ClassroomIO para pasar a {plan}.",
+        "cancel": "Mantener {current}",
+        "confirm_portal": "Abrir portal de facturación",
+        "confirm_support": "Contactar con soporte"
       }
     },
     "plan_names": {
@@ -4880,7 +4932,8 @@
           "custom": "Precio personalizado según tu contrato"
         },
         "add_storage": "Añadir {amount} de almacenamiento — ${price}/mes",
-        "add_storage_hint": "¿Necesitas más espacio? El almacenamiento extra se comparte entre todas tus organizaciones y cada {amount} es una suscripción mensual independiente."
+        "add_storage_hint": "¿Necesitas más espacio? El almacenamiento extra se comparte entre todas tus organizaciones y cada {amount} es una suscripción mensual independiente.",
+        "downgrade_free": "Bajar a Free"
       }
     },
     "integrations": {
@@ -5822,10 +5875,13 @@
     "previous": "Anterior"
   },
   "welcome_modal": {
-    "we_at": "nosotros en",
-    "small_team": "Somos un pequeño equipo con la gran misión de capacitar a los educadores con un excelente software que les ayude a generar un impacto en la vida de las personas. La educación es el regalo más poderoso que le puedes dar a alguien y tiene mucho sentido brindarte todas las herramientas que necesitas para darle este REGALO a más personas.",
-    "thank_you": "Gracias por elegirnos",
-    "deeply_appreciate": "lo apreciamos profundamente y estamos a su servicio."
+    "label": "Ya estás dentro",
+    "title": "Bienvenido a bordo. Nos alegra que estés aquí.",
+    "body": "Somos el equipo que crea ClassroomIO. Lo hicimos para que tus clientes aprendan tu producto sin necesidad de una llamada. Vamos a configurar tu academia.",
+    "create_course": "Crear un curso",
+    "crash_course_link": "Haz el curso intensivo",
+    "photo_alt": "El equipo de ClassroomIO frente a la sede de ClassroomIO",
+    "close": "Cerrar"
   },
   "onboarding": {
     "ai_select": "Selecciona un asistente de IA",

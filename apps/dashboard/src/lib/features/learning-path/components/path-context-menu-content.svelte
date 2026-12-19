@@ -8,8 +8,6 @@
   import { goAndHighlight } from '$lib/routing/go-and-highlight';
   import { ROUTE_NAME, ROUTE_SECTIONS } from '$lib/routing/routes';
   import { copyPublicPathPageUrl, openPathPreview } from '../utils/path-preview';
-  import { isStudentLimitReached } from '$lib/utils/store/org';
-  import { openLimitReachedPrompt } from '$lib/utils/store/limit-reached';
 
   interface Props {
     id: string;
@@ -52,12 +50,6 @@
 
   function handleInvite(e: MouseEvent) {
     e.stopPropagation();
-
-    if ($isStudentLimitReached) {
-      openLimitReachedPrompt('students');
-
-      return;
-    }
 
     goto(resolve(`/paths/${publicId}/people?add=true`, {}));
   }

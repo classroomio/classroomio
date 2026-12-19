@@ -173,7 +173,8 @@ export async function ensureOrgMembership(
     const inviteComplianceRecords = await db.transaction(async (tx) => {
       // A new STUDENT row takes a seat; an audience-imported row already holds one.
       if (!existingByEmail && invite.roleId === ROLE.STUDENT && handler) {
-        await handler.assertStudentCapacity(orgId, 1, tx);
+        const seatCandidates = [{ profileId: userId, email: emailLower }];
+        await handler.assertStudentCapacity(orgId, seatCandidates, tx);
       }
 
       if (existingByEmail) {
