@@ -3,10 +3,14 @@ import { randomUUID } from 'node:crypto';
 import { getStorageConfig } from '@cio/core/config/storage';
 import { getUploadLimits } from '@cio/core/config/upload-limits';
 import { isOrgOnPaidPlan } from '@cio/core/services/agent/usage';
-import { migrationUploadKey, storeMigrationPackage } from '@cio/core/services/migration/package-storage';
+import {
+  migrationUploadKey,
+  readMigrationPackage,
+  storeMigrationPackage
+} from '@cio/core/services/migration/package-storage';
 import { planMigration } from '@cio/core/services/migration/plan';
 import { hashMigrationContent } from '@cio/core/services/migration/write-course';
-import { generateUploadPresignedUrl, headS3ObjectSize } from '@cio/core/utils/s3';
+import { deleteFromS3, generateUploadPresignedUrl, headS3ObjectSize } from '@cio/core/utils/s3';
 import { db } from '@cio/db/drizzle';
 import {
   claimMigrationUploads,
@@ -25,8 +29,9 @@ import {
 import { OperationalQueryError } from '@cio/db/queries/query-errors';
 import type { TMigrationRun, TMigrationUpload } from '@cio/db/types';
 import { enqueueMigrationAnalysis, enqueueMigrationLaunch, enqueueMigrationRun } from '@cio/jobs';
-import type { TMigrationPackage } from '@cio/utils/validation/migration';
+import { ZMigrationConvertedPackage, type TMigrationConvertedPackage } from '@cio/utils/validation/migration';
 import type {
+  TPublicApiAddMigrationStudents,
   TPublicApiCreateMigration,
   TPublicApiCreateMigrationUpload,
   TPublicApiLaunchMigration,
@@ -131,7 +136,7 @@ async function getOwnedRun(orgId: string, migrationId: string) {
   return run;
 }
 
-async function planFor(orgId: string, pkg: TMigrationPackage) {
+async function planFor(orgId: string, pkg: TMigrationConvertedPackage) {
   const [isPaidPlan, remainingSeats] = await Promise.all([isOrgOnPaidPlan(orgId), getRemainingStudentSeats(orgId)]);
 
   return planMigration({
@@ -141,6 +146,11 @@ async function planFor(orgId: string, pkg: TMigrationPackage) {
     remainingSeats,
     package: pkg
   });
+}
+
+async function removeStoredPackage(key: string) {
+  const result = await deleteFromS3({ Bucket: getStorageConfig().bucketDocuments, Key: key });
+  if (!result.success) console.error('Failed to remove a migration package:', result.error);
 }
 
 /** Reserves a presigned upload for a migration file. The file is only read later, by the analysis job. */
@@ -202,7 +212,7 @@ async function insertRun(
 async function createFromUploads(
   orgId: string,
   actorId: string,
-  channel: 'public_api' | 'mcp',
+  channel: 'dashboard' | 'public_api' | 'mcp',
   uploadIds: string[],
   idempotencyKey: string | undefined
 ) {
@@ -307,7 +317,7 @@ async function createFromUploads(
 export async function createMigrationService(
   orgId: string,
   actorId: string | null,
-  channel: 'public_api' | 'mcp',
+  channel: 'dashboard' | 'public_api' | 'mcp',
   payload: TPublicApiCreateMigration,
   headerKey: string | undefined
 ) {
@@ -455,7 +465,6 @@ export async function startMigrationService(orgId: string, actorId: string | nul
   if (run.cancelRequestedAt) {
     throw new AppError('Only an analyzed migration can be started', ErrorCodes.CONFLICT, 409);
   }
-
   let queued: TMigrationRun | null;
   try {
     queued = await updateMigrationRun(orgId, run.id, { status: 'QUEUED' }, { from: ['ANALYZED'] });
@@ -488,6 +497,88 @@ export async function startMigrationService(orgId: string, actorId: string | nul
   }
 
   return toDetail(queued);
+}
+
+export async function addMigrationStudentsService(
+  orgId: string,
+  actorId: string | null,
+  params: TPublicApiMigrationParam,
+  body: TPublicApiAddMigrationStudents
+) {
+  assertAutomationActor(actorId);
+  await assertOrgAdmin(orgId, actorId);
+  const run = await getOwnedRun(orgId, params.migrationId);
+  if (run.status !== 'ANALYZED' || !run.packageStorageKey) {
+    throw new AppError('Students can only be added to an analyzed migration', ErrorCodes.CONFLICT, 409);
+  }
+
+  const storedPackage = await readMigrationPackage(orgId, run.id, run.packageStorageKey);
+  const packageResult = ZMigrationConvertedPackage.safeParse(storedPackage);
+  if (!packageResult.success) {
+    throw new AppError('The analyzed migration package is invalid', ErrorCodes.INTERNAL_ERROR, 500);
+  }
+
+  const existingBySourceId = new Map(packageResult.data.students.map((student) => [student.sourceId, student]));
+  const existingByEmail = new Map(
+    packageResult.data.students.map((student) => [student.email.trim().toLowerCase(), student])
+  );
+  const studentsToAdd = body.students.filter((student) => {
+    const existing = existingBySourceId.get(student.sourceId) ?? existingByEmail.get(student.email.toLowerCase());
+    if (!existing) return true;
+
+    const sameStudent =
+      existing.sourceId === student.sourceId &&
+      existing.email.trim().toLowerCase() === student.email.toLowerCase() &&
+      existing.name === student.name &&
+      JSON.stringify(existing.enrollments) === JSON.stringify(student.enrollments);
+    if (!sameStudent) {
+      throw new AppError(
+        'A student with this sourceId or email is already in the migration',
+        ErrorCodes.CONFLICT,
+        409,
+        'students'
+      );
+    }
+
+    return false;
+  });
+
+  if (studentsToAdd.length === 0) return toDetail(run);
+
+  const parsedPackage = ZMigrationConvertedPackage.safeParse({
+    ...packageResult.data,
+    students: [...packageResult.data.students, ...studentsToAdd]
+  });
+  if (!parsedPackage.success) {
+    throw new AppError('The students do not match the migration package', ErrorCodes.VALIDATION_ERROR, 400, 'students');
+  }
+
+  const plan = await planFor(orgId, parsedPackage.data);
+  const existingPlan = run.plan as (typeof plan & { failedFiles?: unknown[] }) | null;
+  const nextPlan = existingPlan?.failedFiles ? { ...plan, failedFiles: existingPlan.failedFiles } : plan;
+  const packageStorageKey = await storeMigrationPackage(orgId, run.id, parsedPackage.data);
+  let updated: TMigrationRun | null;
+
+  try {
+    updated = await updateMigrationRun(
+      orgId,
+      run.id,
+      { packageStorageKey, plan: nextPlan },
+      { from: ['ANALYZED'], expectedPackageStorageKey: run.packageStorageKey }
+    );
+  } catch (error) {
+    await removeStoredPackage(packageStorageKey);
+    throw error;
+  }
+
+  if (!updated) {
+    await removeStoredPackage(packageStorageKey);
+    throw new AppError('The migration changed while students were being added; try again', ErrorCodes.CONFLICT, 409);
+  }
+
+  await removeStoredPackage(run.packageStorageKey);
+
+  return toDetail(updated);
 }
 
 /**

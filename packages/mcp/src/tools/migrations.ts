@@ -7,6 +7,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 
 import {
+  ZPublicApiAddMigrationStudents,
   ZPublicApiCreateMigration,
   ZPublicApiCreateMigrationUpload,
   ZPublicApiLaunchMigration,
@@ -31,7 +32,7 @@ export const ZUploadMigrationFileToolInput = z.object({
 export function registerMigrationTools(server: McpServer, apiClient: ClassroomIoApiClient) {
   server.tool(
     'start_course_migration',
-    'Analyze or start a migration from an inline migration package. Set dryRun true to inspect the plan without writing anything; do not launch until the user confirms.',
+    'Analyze or start an inline migration; caller must be an org admin on a public-API-eligible plan. Set dryRun to inspect; confirm before launch.',
     shape(ZPublicApiCreateMigration),
     CREATE,
     async (args) => jsonContent(await apiClient.createMigration(ZPublicApiCreateMigration.parse(args)))
@@ -39,7 +40,7 @@ export function registerMigrationTools(server: McpServer, apiClient: ClassroomIo
 
   server.tool(
     'get_course_migration',
-    'Get a migration status, plan, report and source mappings. Poll after a start or launch operation until the status is terminal.',
+    'Get migration status, plan, report and source mappings; caller must be an org admin on a public-API-eligible plan. Poll until terminal.',
     shape(ZGetCourseMigrationToolInput),
     READ_ONLY,
     async (args) => {
@@ -53,16 +54,31 @@ export function registerMigrationTools(server: McpServer, apiClient: ClassroomIo
 
   server.tool(
     'start_analyzed_migration',
-    'Start an analyzed upload migration. Imported courses remain unpublished and students are staged until launch.',
+    'Start an analyzed upload; caller must be an org admin on a public-API-eligible plan. Courses stay unpublished and students staged.',
     shape(ZPublicApiMigrationParam),
     UPDATE,
     async (args) =>
       jsonContent(await apiClient.startAnalyzedMigration(ZPublicApiMigrationParam.parse(args).migrationId))
   );
 
+  const ZAddMigrationStudentsToolInput = ZPublicApiMigrationParam.extend(ZPublicApiAddMigrationStudents.shape);
+  server.tool(
+    'add_migration_students',
+    'Stage students for an analyzed migration; caller must be an org admin on a public-API-eligible plan. Use course sourceIds from its plan.',
+    shape(ZAddMigrationStudentsToolInput),
+    UPDATE,
+    async (args) => {
+      const { migrationId, ...payload } = ZAddMigrationStudentsToolInput.parse(args);
+
+      return jsonContent(
+        await apiClient.addMigrationStudents(migrationId, ZPublicApiAddMigrationStudents.parse(payload))
+      );
+    }
+  );
+
   server.tool(
     'launch_course_migration',
-    'Publish imported courses and enroll staged students. Confirm the course selection and email, webhook and seat consequences with the user before launching.',
+    'Publish selected courses and enroll staged students; caller must be an org admin on a public-API-eligible plan. Confirm email, webhook and seat effects.',
     shape(ZPublicApiMigrationParam.extend(ZPublicApiLaunchMigration.shape)),
     UPDATE,
     async (args) => {
@@ -76,7 +92,7 @@ export function registerMigrationTools(server: McpServer, apiClient: ClassroomIo
 export function registerMigrationUploadTool(server: McpServer, apiClient: ClassroomIoApiClient) {
   server.tool(
     'upload_migration_file',
-    'Upload a local .json, .mbz or .imscc migration file for analysis and return the migration ID. This tool is available only to local stdio MCP.',
+    'Upload local .json, .mbz or .imscc for analysis; caller must be an org admin on a public-API-eligible plan. Local stdio MCP only.',
     ZUploadMigrationFileToolInput.shape as unknown as ZodRawShapeCompat,
     CREATE,
     async (args) => {

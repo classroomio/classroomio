@@ -63,6 +63,7 @@ Current tools:
 
 - `start_course_migration`
 - `get_course_migration`
+- `add_migration_students`
 - `start_analyzed_migration`
 - `launch_course_migration`
 - `upload_migration_file` (local stdio only)
@@ -437,7 +438,7 @@ The package expects an existing org-scoped ClassroomIO automation key. New MCP k
 
 The MCP process sends the key as a bearer token on every request.
 
-Migration tools use `/public-api/v1/migrations`. `start_course_migration` can dry-run an inline package or queue a package or uploaded file run; `get_course_migration` returns status, plan, report and mappings; `start_analyzed_migration` starts a finished analysis; and `launch_course_migration` publishes the selected courses and enrolls staged students. `launch_course_migration` defaults to publishing courses, not emailing students and sending normal member and publish webhooks. `sendWebhooks: true` can trigger automations that email students. The agent must confirm course selection, publication, seat impact, email and webhook settings with the user before launch.
+Migration tools use `/public-api/v1/migrations` and require an org admin and a plan that includes public API access. `start_course_migration` can dry-run an inline package or queue a package or uploaded file run; `get_course_migration` returns status, plan, report and mappings; `add_migration_students` stages students for courses in an analyzed migration; `start_analyzed_migration` starts the analyzed run; and `launch_course_migration` publishes selected courses and enrolls staged students. `launch_course_migration` defaults to publishing courses, not emailing students and sending normal member and publish webhooks. `sendWebhooks: true` can trigger automations that email students. The agent must confirm course selection, publication, seat impact, email and webhook settings with the user before launch.
 
 ClassroomIO API:
 

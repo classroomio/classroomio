@@ -248,6 +248,7 @@ export const MCP_TOOL_CREDIT_COST = {
   start_course_migration: 1,
   get_course_migration: 0,
   start_analyzed_migration: 1,
+  add_migration_students: 1,
   launch_course_migration: 1,
   upload_migration_file: 1
 } as const;

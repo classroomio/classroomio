@@ -38,6 +38,7 @@
     isLoading?: boolean;
     showSortSelect?: boolean;
     filterControls?: Snippet;
+    headerAction?: Snippet;
     onCardClick?: (course: (OrgCourses | UserEnrolledCourses)[number]) => void;
     emptyAction?: Snippet;
     emptyMedia?: Snippet;
@@ -58,6 +59,7 @@
     isLoading = false,
     showSortSelect = true,
     filterControls,
+    headerAction,
     onCardClick,
     emptyAction,
     emptyMedia,
@@ -130,6 +132,7 @@
       <SortSelect options={filterOptions} bind:value={sortKey} />
     {/if}
     {@render filterControls?.()}
+    {@render headerAction?.()}
 
     {#if !isLMS}
       <ViewToggle view={$courseMetaDeta.view} onChange={setViewPreference} />

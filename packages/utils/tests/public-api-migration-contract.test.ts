@@ -2,6 +2,7 @@ import * as z from 'zod';
 import { describe, expect, it } from 'vitest';
 
 import {
+  ZPublicApiAddMigrationStudents,
   ZPublicApiCreateMigration,
   ZPublicApiCreateMigrationUpload,
   ZPublicApiLaunchMigration,
@@ -18,6 +19,7 @@ import {
 
 // The public API is versioned; a change to any of these shapes is a contract change and must be deliberate.
 const schemas = {
+  ZPublicApiAddMigrationStudents,
   ZPublicApiCreateMigration,
   ZPublicApiCreateMigrationUpload,
   ZPublicApiLaunchMigration,

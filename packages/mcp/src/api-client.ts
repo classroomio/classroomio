@@ -149,6 +149,7 @@ import type {
   TPublicApiUpdateLearningPathMemberRole,
   TPublicApiCreateMigration,
   TPublicApiCreateMigrationUpload,
+  TPublicApiAddMigrationStudents,
   TPublicApiLaunchMigration,
   TPublicApiMigrationMappingsQuery
 } from '@cio/utils/validation/public-api';
@@ -1784,6 +1785,13 @@ export class ClassroomIoApiClient {
 
   async getMigration(migrationId: string) {
     return this.request(`/public-api/v1/migrations/${encodeURIComponent(migrationId)}`, { method: 'GET' });
+  }
+
+  async addMigrationStudents(migrationId: string, payload: TPublicApiAddMigrationStudents) {
+    return this.request(`/public-api/v1/migrations/${encodeURIComponent(migrationId)}/students`, {
+      method: 'POST',
+      body: payload
+    });
   }
 
   async listMigrationMappings(migrationId: string, query: Partial<TPublicApiMigrationMappingsQuery> = {}) {

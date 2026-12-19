@@ -37,6 +37,7 @@
   import { getCourseProgress } from '$features/course/utils/content';
   import { isCourseMobileBottomNavVisible } from '$features/course/utils/mobile-bottom-nav';
   import { t } from '$lib/utils/functions/translations';
+  import { ScrollToTop } from '@cio/ui/custom/scroll-to-top';
   import { ContentType } from '@cio/utils/constants/content';
   import type { CourseMember } from '$features/course/utils/types';
   import {
@@ -354,6 +355,7 @@
         <CourseMobileBottomNav {courseId} path={currentPath} />
       {/if}
     {/if}
+    <ScrollToTop label={$t('common.scroll_to_top')} clearance={isContentPage ? 'ask-ai' : 'default'} />
   </Sidebar.Inset>
 
   <SidePanelRail onWidthPreview={handleSidePanelWidthPreview} />
