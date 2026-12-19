@@ -51,6 +51,10 @@ vi.mock('@api/middlewares/rate-limiter', async (importOriginal) => ({
   createRateLimiter: () => async (_c: Context, next: Next) => next(),
   createAuthenticationFailureRateLimiter: () => async (_c: Context, next: Next) => next()
 }));
+vi.mock('@api/services/organization/automation-usage', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  assertPublicApiAllowed: async () => 'EARLY_ADOPTER'
+}));
 vi.mock('@cio/core/config/storage', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   getStorageConfig: () => ({ bucketDocuments: 'private-documents' })
