@@ -9527,5 +9527,19 @@
     "remove": "Remover",
     "play": "Reproduzir vídeo",
     "untitled": "Vídeo sem título"
+  },
+  "lesson_video": {
+    "explain_as_video": "Explain as video",
+    "dialog_title": "Explain this lesson as a video",
+    "dialog_description": "A hand writes on the board while a voice explains. Starts playing in a few seconds and stays available to everyone afterwards.",
+    "starting": "Writing the first scene…",
+    "buffering": "Waiting for the next scene…",
+    "retry": "Try again",
+    "play_pause": "Play or pause",
+    "restart": "Start over",
+    "seek": "Video position",
+    "voice_toggle": "Narration on or off",
+    "theme_group": "Board style",
+    "board_label": "Whiteboard explainer for this lesson"
   }
 }

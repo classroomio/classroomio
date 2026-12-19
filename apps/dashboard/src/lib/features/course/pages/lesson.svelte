@@ -29,6 +29,7 @@
   import LessonBlocks from '$features/course/components/lesson/lesson-blocks.svelte';
   import LessonSettingsSheet from '$features/course/components/lesson/lesson-settings-sheet.svelte';
   import LessonModeToggle from '$features/course/components/lesson/lesson-mode-toggle.svelte';
+  import { LessonVideoExplainer } from '$features/lesson-video';
   import CirclePlayIcon from '@lucide/svelte/icons/circle-play';
   import { CoachMark } from '@cio/ui/custom/coach-mark';
   import { VideoGuideDialog } from '@cio/ui/custom/video-guide';
@@ -117,6 +118,7 @@
     )
   );
   const lessonTitle = $derived(currentLessonContentItem?.title || lessonApi.lesson?.title || 'Lesson');
+  const lessonVideoLanguage = $derived(String(lessonApi.currentLocale || $profile.locale || 'en').slice(0, 2));
   const showLessonComments = $derived(
     Boolean($currentOrg.customization?.apps?.comments) &&
       (courseApi.course?.metadata?.commentsEnabled ?? true) &&
@@ -391,6 +393,8 @@
         {/if}
 
         <RoleBasedSecurity allowedRoles={[1, 2]}>
+          <LessonVideoExplainer {courseId} {lessonId} language={lessonVideoLanguage} />
+
           {#if mode === MODES.edit}
             <span class="ui:text-muted-foreground text-sm" aria-live="polite">
               {#if lessonApi.isSaving}
