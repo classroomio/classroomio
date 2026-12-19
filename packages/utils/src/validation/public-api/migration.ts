@@ -67,6 +67,62 @@ export const ZPublicApiCreateMigration = z
   });
 export type TPublicApiCreateMigration = z.infer<typeof ZPublicApiCreateMigration>;
 
+const ZPublicApiMigrationStudent = z
+  .object({
+    sourceId: z.string().trim().min(1).max(255).describe('Stable identifier for this student in the source system'),
+    email: z.string().trim().pipe(z.email().max(254)).describe('Student email address'),
+    name: z.string().trim().min(1).max(255).optional().describe('Student name'),
+    enrollments: z
+      .array(
+        z.strictObject({
+          courseSourceId: z.string().trim().min(1).max(255).describe('Imported course sourceId')
+        })
+      )
+      .min(1)
+      .max(1000)
+      .describe('Courses to stage this student for')
+  })
+  .strict();
+
+export const ZPublicApiAddMigrationStudents = z
+  .object({
+    students: z
+      .array(ZPublicApiMigrationStudent)
+      .min(1)
+      .max(1000)
+      .describe('Students and their imported course enrollments')
+  })
+  .strict()
+  .superRefine(({ students }, ctx) => {
+    const sourceIds = new Set<string>();
+    const emails = new Set<string>();
+
+    students.forEach((student, studentIndex) => {
+      const email = student.email.trim().toLowerCase();
+      if (sourceIds.has(student.sourceId)) {
+        ctx.addIssue({ code: 'custom', path: ['students', studentIndex, 'sourceId'], message: 'Duplicate sourceId' });
+      }
+      if (emails.has(email)) {
+        ctx.addIssue({ code: 'custom', path: ['students', studentIndex, 'email'], message: 'Duplicate email' });
+      }
+      sourceIds.add(student.sourceId);
+      emails.add(email);
+
+      const courseSourceIds = new Set<string>();
+      student.enrollments.forEach((enrollment, enrollmentIndex) => {
+        if (courseSourceIds.has(enrollment.courseSourceId)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['students', studentIndex, 'enrollments', enrollmentIndex, 'courseSourceId'],
+            message: 'Duplicate course enrollment'
+          });
+        }
+        courseSourceIds.add(enrollment.courseSourceId);
+      });
+    });
+  });
+export type TPublicApiAddMigrationStudents = z.infer<typeof ZPublicApiAddMigrationStudents>;
+
 export const ZPublicApiMigrationParam = z.object({
   migrationId: z.string().uuid()
 });

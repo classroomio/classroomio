@@ -11,12 +11,14 @@ import {
   upsertMigrationSourceMap
 } from '@cio/db/queries/migration';
 import type { TMigrationSourceKind, TMigrationSourceMap, TMigrationTargetKind } from '@cio/db/types';
+import { PREMIUM_QUESTION_TYPE_KEYS, QUESTION_TYPE_ID_TO_KEY } from '@cio/question-types';
 import { ZExerciseCreate } from '@cio/utils/validation/exercise';
 import type { TMigrationConvertedPackage } from '@cio/utils/validation/migration';
 
 import { createLessonBlock, updateLessonBlock, updateLessonBlockLocale } from '../block/block';
 import { toDocumentBlockData } from '../block/document-block';
 import { getCourseById, getCourseByIdForUpdate } from '@cio/db/queries/course';
+import { updateExercise } from '@cio/db/queries/exercise';
 import { createCourse, updateCourse } from '../course/course';
 import { getAppendOrder } from '../course/root-order';
 import { createCourseSection, updateCourseSectionService } from '../course/section';
@@ -36,7 +38,12 @@ type TPackageExercise = TPackageCourse['exercises'][number];
 export type TMigrationItemCounts = { created: number; updated: number; unchanged: number };
 
 /** Content that should have imported but could not; it makes the run PARTIAL. */
-export type TMigrationFailedItem = { kind: 'exercise' | 'block'; sourceId: string; title: string; reason: string };
+export type TMigrationFailedItem = {
+  kind: 'exercise' | 'question' | 'block';
+  sourceId: string;
+  title: string;
+  reason: string;
+};
 
 export type TWriteMigrationCourseResult = {
   courseId: string;
@@ -87,9 +94,9 @@ export const migrationHash = {
   course: ({ sections: _s, lessons: _l, exercises: _e, slug: _slug, ...fields }: TPackageCourse) =>
     hashMigrationContent(fields),
   section: (section: TPackageCourse['sections'][number]) => hashMigrationContent(section),
-  lesson: ({ blocks: _blocks, ...fields }: TPackageLesson) => hashMigrationContent(fields),
+  lesson: ({ blocks: _blocks, released: _released, ...fields }: TPackageLesson) => hashMigrationContent(fields),
   block: (block: TPackageBlock) => hashMigrationContent(block),
-  exercise: (exercise: TPackageExercise) => hashMigrationContent(exercise)
+  exercise: ({ released: _released, ...fields }: TPackageExercise) => hashMigrationContent(fields)
 };
 
 /** A block is matched by its sourceId; one without falls back to its position in the lesson. */
@@ -449,7 +456,13 @@ async function writeLessons(
         : await getAppendOrder(courseId, { kind: 'item', sectionId }, context.join.tx);
       const created = await createLesson(
         courseId,
-        { title: lesson.title, courseId, order, ...(sectionId ? { sectionId } : {}) },
+        {
+          title: lesson.title,
+          courseId,
+          order,
+          ...(sectionId ? { sectionId } : {}),
+          ...(lesson.released === false ? { isUnlocked: false } : {})
+        },
         { createdVia: 'import', actorProfileId: context.actorProfileId, source: 'api', join: context.join }
       );
       lessonId = created.id;
@@ -506,6 +519,40 @@ export function checkMigrationExercise(exercise: TPackageExercise, isPaidPlan: b
   return null;
 }
 
+/**
+ * On a plan without premium question types an exercise comes in without them: each dropped question is a failed
+ * item, and a warning says the exercise's scoring may differ. The dry run and the run use it alike.
+ */
+export function withAllowedQuestions(exercise: TPackageExercise, isPaidPlan: boolean) {
+  const premium = (question: TPackageExercise['questions'][number]) => {
+    const key = question.questionTypeId == null ? undefined : QUESTION_TYPE_ID_TO_KEY[question.questionTypeId];
+    return Boolean(key && PREMIUM_QUESTION_TYPE_KEYS.has(key));
+  };
+  const blocked = isPaidPlan ? [] : exercise.questions.filter(premium);
+  if (blocked.length === 0) return { exercise, failedItems: [] as TMigrationFailedItem[], warning: null };
+
+  let reason = 'This plan does not allow this question type';
+  try {
+    assertNoPremiumQuestionTypes(
+      blocked.map((question) => question.questionTypeId),
+      false
+    );
+  } catch (error) {
+    if (error instanceof Error) reason = error.message;
+  }
+
+  return {
+    exercise: { ...exercise, questions: exercise.questions.filter((question) => !premium(question)) },
+    failedItems: blocked.map((question) => ({
+      kind: 'question' as const,
+      sourceId: question.sourceId,
+      title: question.question.slice(0, 120),
+      reason
+    })),
+    warning: `Exercise "${exercise.title}" came in without ${blocked.length} question(s) this plan does not allow, so its scoring may differ from the source`
+  };
+}
+
 async function writeExercises(
   context: TWriteContext,
   courseId: string,
@@ -527,7 +574,11 @@ async function writeExercises(
   const ids = new Map<string, string>();
   let courseIsLive: boolean | undefined;
 
-  for (const exercise of course.exercises) {
+  for (const sourceExercise of course.exercises) {
+    const allowed = withAllowedQuestions(sourceExercise, context.isPaidPlan);
+    const exercise = allowed.exercise;
+    context.failedItems.push(...allowed.failedItems);
+    if (allowed.warning) context.warnings.push(allowed.warning);
     const hash = migrationHash.exercise(exercise);
     const existing = liveTarget(context, `Exercise "${exercise.title}"`, maps.get(exercise.sourceId), live);
     if (existing) ids.set(exercise.sourceId, existing.targetId);
@@ -582,6 +633,7 @@ async function writeExercises(
         ? parsed.data.order
         : await getAppendOrder(courseId, { kind: 'item', ...placement }, tx);
       saved = await createExercise({ ...parsed.data, order }, 'import', context.join);
+      if (exercise.released === false) await updateExercise(saved.id, { isUnlocked: false }, tx);
       ids.set(exercise.sourceId, saved.id);
       context.counts.created += 1;
     }
@@ -712,7 +764,8 @@ async function warnAboutOrder(
 /**
  * Writes one course of a package inside the caller's transaction, with its source-map rows. A mapped item whose
  * content hash is unchanged is left alone; nothing is ever deleted or moved. New items keep the source order when
- * their parent was created in this run, and otherwise go after everything already in their parent. The course stays
+ * their parent was created in this run, and otherwise go after everything already in their parent. Items with
+ * `released: false` are created held back; a run never changes an existing item's release. The course stays
  * unpublished.
  */
 export async function writeMigrationCourse(input: {

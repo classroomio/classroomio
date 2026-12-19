@@ -44,3 +44,5 @@ Tell your connected client what you want to create or change. New courses start 
 A connected app can use the MCP actions only. It does not get unrestricted access to the public API. Each request must pass both the permissions you approved and your role in the workspace. See [access and limits](/developers/mcp/access-and-limits) and [API authentication](/api/authentication).
 
 Existing MCP keys (`cio_mcp_...`) follow the same rules: they work only with supported MCP actions and never grant `public_api:*` access.
+
+The local `@classroomio/mcp` package also provides migration tools for keys with `migration:read` and `migration:write` when the caller is an organization admin and the organization has a plan with public API access. These include `add_migration_students` for staging CSV-imported learners on an analyzed migration. Hosted OAuth connections do not currently have these migration scopes, so those tools are not available there.

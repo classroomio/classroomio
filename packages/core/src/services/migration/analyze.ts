@@ -13,8 +13,9 @@ import {
 import type { TMigrationRun, TMigrationUpload } from '@cio/db/types';
 import {
   formatMigrationPackageIssues,
+  ZMigrationConvertedPackage,
   ZMigrationPackage,
-  type TMigrationPackage
+  type TMigrationConvertedPackage
 } from '@cio/utils/validation/migration';
 
 import { isOrgOnPaidPlan } from '../agent/usage';
@@ -23,8 +24,10 @@ import {
   detectMigrationFileFormat,
   MIGRATION_ARCHIVE_LIMITS,
   openMigrationArchive,
+  type TMigrationArchive,
   type TMigrationFileFormat
 } from './archive';
+import { convertMigrationExport, MigrationConversionError, type TExportFiles } from './converters';
 import { migrationUploadKey, pinMigrationUpload, storeMigrationPackage } from './package-storage';
 import { planMigration } from './plan';
 
@@ -82,11 +85,28 @@ async function readPackage(filePath: string) {
   return parsed.data;
 }
 
-/** Runs the archive safety checks (a tar.gz is extracted to a temporary folder and removed); no converter reads it yet. */
-async function checkArchive(filePath: string, format: 'zip' | 'tar_gz') {
+function exportFiles(archive: TMigrationArchive): TExportFiles {
+  return {
+    paths: archive.files,
+    async readBytes(path, maxBytes) {
+      const file = await archive.extract(path, maxBytes);
+      try {
+        return await readFile(file.filePath);
+      } finally {
+        await file.dispose();
+      }
+    }
+  };
+}
+
+/**
+ * Opens an archive once its safety checks pass (a tar.gz is extracted to a temporary folder, removed afterwards)
+ * and converts it with the converter its contents call for.
+ */
+async function convertArchive(filePath: string, format: 'zip' | 'tar_gz'): Promise<TMigrationConvertedPackage> {
+  let archive: TMigrationArchive;
   try {
-    const archive = await openMigrationArchive(filePath, format, MIGRATION_ARCHIVE_LIMITS);
-    await archive.close();
+    archive = await openMigrationArchive(filePath, format, MIGRATION_ARCHIVE_LIMITS);
   } catch (error) {
     if (!(error instanceof PackageError)) throw error;
     throw new AnalysisFailed({
@@ -97,11 +117,25 @@ async function checkArchive(filePath: string, format: 'zip' | 'tar_gz') {
     });
   }
 
-  throw new AnalysisFailed({
-    code: 'UNSUPPORTED_FORMAT',
-    message:
-      'Archives such as Moodle backups and Common Cartridge exports cannot be imported yet; upload a .json package'
-  });
+  try {
+    const parsed = ZMigrationConvertedPackage.safeParse(await convertMigrationExport(exportFiles(archive)));
+    if (!parsed.success) {
+      throw new AnalysisFailed({
+        code: 'INVALID_PACKAGE',
+        message: 'The export converted into a package that is not valid',
+        issues: formatMigrationPackageIssues(parsed.error).slice(0, 50)
+      });
+    }
+
+    return parsed.data;
+  } catch (error) {
+    if (error instanceof MigrationConversionError) {
+      throw new AnalysisFailed({ code: error.code, message: error.message });
+    }
+    throw error;
+  } finally {
+    await archive.close();
+  }
 }
 
 async function cancel(run: TMigrationRun, dbClient?: DbOrTxClient) {
@@ -131,7 +165,7 @@ async function fail(run: TMigrationRun, error: TAnalysisError) {
   return settle(run, { status: 'FAILED', finishedAt: new Date().toISOString(), error });
 }
 
-type TFileOutcome = { upload: TMigrationUpload; patch: TMigrationUploadPatch; pkg?: TMigrationPackage };
+type TFileOutcome = { upload: TMigrationUpload; patch: TMigrationUploadPatch; pkg?: TMigrationConvertedPackage };
 
 /** Checks one file; the run's first valid package is kept as a copy of its bytes where no upload link can write. */
 async function analyzeFile(
@@ -150,9 +184,7 @@ async function analyzeFile(
         message: 'The file is not a migration package, Moodle backup or Common Cartridge export'
       });
     }
-    if (format !== 'json') await checkArchive(file.filePath, format);
-
-    const pkg = await readPackage(file.filePath);
+    const pkg = format === 'json' ? await readPackage(file.filePath) : await convertArchive(file.filePath, format);
     if (hasPackage) {
       throw new AnalysisFailed({
         code: 'MERGE_NOT_SUPPORTED',
@@ -184,7 +216,7 @@ async function analyzeFile(
 
 /**
  * Analyzes a run's uploaded files in order: each file's format is read from its bytes, archives pass the safety
- * checks before anything is extracted (then fail, as no converter reads them yet), and a package file is validated.
+ * checks before anything is extracted and are then converted, and a package file is validated.
  * The run is ANALYZED when a file gives a package, with the files that failed listed in its plan; FAILED when none
  * does; CANCELLED when a cancel was accepted first. A download or storage error is thrown so the job retries.
  */

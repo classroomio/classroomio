@@ -25,6 +25,140 @@ async function connect(options: { includeLocalFileTools: boolean }, fetchImpl?: 
 }
 
 describe('createMcpServer', () => {
+  it('registers migration tools and exposes the local file tool only locally', async () => {
+    const remote = await connect({ includeLocalFileTools: false });
+    const remoteNames = (await remote.listTools()).tools.map((tool) => tool.name);
+    expect(remoteNames).toContain('start_course_migration');
+    expect(remoteNames).toContain('get_course_migration');
+    expect(remoteNames).toContain('start_analyzed_migration');
+    expect(remoteNames).toContain('launch_course_migration');
+    expect(remoteNames).not.toContain('upload_migration_file');
+
+    const local = await connect({ includeLocalFileTools: true });
+    const localNames = (await local.listTools()).tools.map((tool) => tool.name);
+    expect(localNames).toContain('upload_migration_file');
+  });
+
+  it('starts, reads and launches migrations through the public API', async () => {
+    const requests: { url: string; method?: string; body: unknown }[] = [];
+    const respond = async (input: RequestInfo | URL, init?: RequestInit) => {
+      requests.push({
+        url: String(input),
+        method: init?.method,
+        body: init?.body ? JSON.parse(String(init.body)) : null
+      });
+      const migrationId = '4ec982c4-4ef4-4cf7-9f3f-5ae6b6f2b51e';
+      if (String(input).endsWith('/launch') || String(input).endsWith('/start')) {
+        return new Response(JSON.stringify({ success: true, data: { migrationId, status: 'QUEUED' } }), {
+          status: 202
+        });
+      }
+      if (String(input).includes('/mappings')) {
+        return new Response(
+          JSON.stringify({
+            success: true,
+            data: [],
+            pagination: { page: 1, limit: 20, total: 0, totalPages: 0 }
+          }),
+          { status: 200 }
+        );
+      }
+      if (String(input).endsWith(`/migrations/${migrationId}`)) {
+        return new Response(JSON.stringify({ success: true, data: { id: migrationId, status: 'SUCCEEDED' } }), {
+          status: 200
+        });
+      }
+      return new Response(JSON.stringify({ success: true, data: { migrationId, status: 'QUEUED' } }), { status: 202 });
+    };
+    const client = await connect({ includeLocalFileTools: false }, respond as typeof fetch);
+
+    await client.callTool({
+      name: 'start_course_migration',
+      arguments: {
+        package: {
+          formatVersion: 1,
+          source: { system: 'test' },
+          courses: [
+            {
+              sourceId: 'course-1',
+              title: 'Imported course',
+              description: '',
+              sections: [],
+              lessons: [],
+              exercises: []
+            }
+          ],
+          students: [],
+          skipped: []
+        },
+        dryRun: false
+      }
+    });
+    await client.callTool({
+      name: 'get_course_migration',
+      arguments: { migrationId: '4ec982c4-4ef4-4cf7-9f3f-5ae6b6f2b51e', page: 1, limit: 20 }
+    });
+    await client.callTool({
+      name: 'start_analyzed_migration',
+      arguments: { migrationId: '4ec982c4-4ef4-4cf7-9f3f-5ae6b6f2b51e' }
+    });
+    await client.callTool({
+      name: 'launch_course_migration',
+      arguments: {
+        migrationId: '4ec982c4-4ef4-4cf7-9f3f-5ae6b6f2b51e',
+        publish: true,
+        sendEmail: false,
+        sendWebhooks: true
+      }
+    });
+
+    expect(requests).toEqual([
+      {
+        url: 'https://api.example.com/public-api/v1/migrations',
+        method: 'POST',
+        body: {
+          package: {
+            formatVersion: 1,
+            source: { system: 'test' },
+            courses: [
+              {
+                sourceId: 'course-1',
+                title: 'Imported course',
+                description: '',
+                sections: [],
+                lessons: [],
+                exercises: []
+              }
+            ],
+            students: [],
+            skipped: []
+          },
+          dryRun: false
+        }
+      },
+      {
+        url: 'https://api.example.com/public-api/v1/migrations/4ec982c4-4ef4-4cf7-9f3f-5ae6b6f2b51e',
+        method: 'GET',
+        body: null
+      },
+      {
+        url: 'https://api.example.com/public-api/v1/migrations/4ec982c4-4ef4-4cf7-9f3f-5ae6b6f2b51e/mappings?page=1&limit=20',
+        method: 'GET',
+        body: null
+      },
+      {
+        url: 'https://api.example.com/public-api/v1/migrations/4ec982c4-4ef4-4cf7-9f3f-5ae6b6f2b51e/start',
+        method: 'POST',
+        body: null
+      },
+      {
+        url: 'https://api.example.com/public-api/v1/migrations/4ec982c4-4ef4-4cf7-9f3f-5ae6b6f2b51e/launch',
+        method: 'POST',
+        body: { publish: true, sendEmail: false, sendWebhooks: true }
+      }
+    ]);
+  });
+
   it('marks set_audience_status as destructive and requires confirm', async () => {
     const { tools } = await (await connect({ includeLocalFileTools: false })).listTools();
     const tool = tools.find((candidate) => candidate.name === 'set_audience_status');
@@ -176,7 +310,8 @@ describe('createMcpServer', () => {
     expect(local.filter((name) => !remote.includes(name))).toEqual([
       'upload_video',
       'upload_scorm_package',
-      'upload_document'
+      'upload_document',
+      'upload_migration_file'
     ]);
   });
 

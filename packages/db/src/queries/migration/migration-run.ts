@@ -137,15 +137,19 @@ export async function countMigrationRuns(organizationId: string, dbClient: DbOrT
 }
 
 /**
- * Updates a run of the organization. With `from` or `fromLaunch`, only while the run is in one of those statuses,
- * so a status change cannot race another one; with `notCancelled`, only while no cancel was requested. Returns null
- * when no row matched.
+ * Updates a run of the organization. Status and package-key guards make state transitions and package replacement
+ * conditional; returns null when no row matched.
  */
 export async function updateMigrationRun(
   organizationId: string,
   runId: string,
   patch: TMigrationRunPatch,
-  guard: { from?: TMigrationRunStatus[]; fromLaunch?: TMigrationLaunchStatus[]; notCancelled?: boolean } = {},
+  guard: {
+    from?: TMigrationRunStatus[];
+    fromLaunch?: TMigrationLaunchStatus[];
+    notCancelled?: boolean;
+    expectedPackageStorageKey?: string;
+  } = {},
   dbClient: DbOrTxClient = db
 ): Promise<TMigrationRun | null> {
   try {
@@ -157,7 +161,10 @@ export async function updateMigrationRun(
           runInOrganization(organizationId, runId),
           guard.from ? inArray(schema.migrationRun.status, guard.from) : undefined,
           guard.fromLaunch ? inArray(schema.migrationRun.launchStatus, guard.fromLaunch) : undefined,
-          guard.notCancelled ? isNull(schema.migrationRun.cancelRequestedAt) : undefined
+          guard.notCancelled ? isNull(schema.migrationRun.cancelRequestedAt) : undefined,
+          typeof guard.expectedPackageStorageKey === 'string'
+            ? eq(schema.migrationRun.packageStorageKey, guard.expectedPackageStorageKey)
+            : undefined
         )
       )
       .returning();

@@ -13,6 +13,7 @@ import type { TMigrationConvertedPackage } from '@cio/utils/validation/migration
 
 import {
   checkMigrationExercise,
+  withAllowedQuestions,
   migrationBlockKey,
   migrationHash,
   type TMigrationFailedItem,
@@ -125,9 +126,11 @@ async function planCourse(context: TPlanContext, course: TPackageCourse): Promis
     courseId
   );
   let positional = 0;
+  let held = 0;
   for (const lesson of course.lessons) {
     const lessonMap = lessons.get(lesson.sourceId);
     tallyItem(tally, lessonMap, migrationHash.lesson(lesson));
+    if (!lessonMap && lesson.released === false) held += 1;
 
     const keys = lesson.blocks.map((block, index) => migrationBlockKey(lesson, block, index));
     const blockRows = lessonMap
@@ -167,7 +170,11 @@ async function planCourse(context: TPlanContext, course: TPackageCourse): Promis
     courseId
   );
   let courseIsLive: boolean | undefined;
-  for (const exercise of course.exercises) {
+  for (const sourceExercise of course.exercises) {
+    const allowed = withAllowedQuestions(sourceExercise, context.isPaidPlan);
+    const exercise = allowed.exercise;
+    tally.failedItems.push(...allowed.failedItems);
+    if (allowed.warning) tally.warnings.push(allowed.warning);
     const mapped = exercises.get(exercise.sourceId);
     const hash = migrationHash.exercise(exercise);
     if (mapped?.contentHash === hash) {
@@ -179,6 +186,7 @@ async function planCourse(context: TPlanContext, course: TPackageCourse): Promis
       tally.failedItems.push({ kind: 'exercise', sourceId: exercise.sourceId, title: exercise.title, reason: problem });
       continue;
     }
+    if (!mapped && exercise.released === false) held += 1;
     if (mapped && courseId) {
       courseIsLive ??= Boolean((await getCourseById(courseId))[0]?.isPublished);
       if (courseIsLive) {
@@ -193,6 +201,11 @@ async function planCourse(context: TPlanContext, course: TPackageCourse): Promis
       continue;
     }
     tallyItem(tally, mapped, hash);
+  }
+  if (held > 0) {
+    tally.warnings.push(
+      `${held} lesson(s) and exercise(s) were not published in the source, so they are imported held back from students; release them in the course`
+    );
   }
 
   return { sourceId: course.sourceId, title: course.title, action, ...tally };
@@ -255,7 +268,7 @@ export async function planMigration(input: {
   for (const course of input.package.courses) courses.push(await planCourse(context, course));
 
   const students = await planStudents(input.organizationId, input.package, input.remainingSeats);
-  const warnings: string[] = [];
+  const warnings: string[] = [...((input.package as { warnings?: string[] }).warnings ?? [])];
   if (students.seatsAvailable !== null && students.newSeats > students.seatsAvailable) {
     warnings.push(
       `${students.newSeats} students need a new seat but ${students.seatsAvailable} are free today; seats are checked again at launch`

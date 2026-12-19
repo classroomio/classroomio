@@ -14,6 +14,147 @@
       "not_enrolled_note": "Henüz bu akademiye kaydolmadınız — öğrenci hedefleri katıldıktan sonra görünür."
     }
   },
+  "migration": {
+    "page_title": "Kursları içe aktar",
+    "page_subtitle": "Kurs içeriğini çalışma alanınıza taşıyın, planı inceleyin ve başlatma zamanını belirleyin.",
+    "back_to_courses": "Kurslara dön",
+    "entry_point": "Kursları içe aktar",
+    "steps": {
+      "source": "Kaynak",
+      "plan": "Plan",
+      "import": "İçe aktarma",
+      "launch": "Başlatma"
+    },
+    "status": {
+      "analyzing": "Paket analiz ediliyor",
+      "analyzed": "Analiz tamamlandı",
+      "queued": "Sıraya alındı",
+      "running": "İçe aktarılıyor",
+      "succeeded": "Tamamlandı",
+      "partial": "Sorunlarla tamamlandı",
+      "failed": "Başarısız",
+      "cancelled": "İptal edildi"
+    },
+    "access": {
+      "title": "Kurs içe aktarma kullanılamıyor",
+      "description": "Yalnızca uygun bir planı olan çalışma alanı yöneticileri kursları içe aktarabilir."
+    },
+    "source": {
+      "heading": "Bir kurs paketi seçin",
+      "description": "Herhangi bir kurs oluşturulmadan önce analiz etmek üzere dışa aktarma biçimini seçin ve bir paket yükleyin.",
+      "format_label": "Kaynak biçimi",
+      "format_placeholder": "Bir biçim seçin",
+      "moodle": "Moodle yedeği (.mbz)",
+      "common_cartridge": "Common Cartridge (.imscc)",
+      "format_hint": "Seçilen biçim paket dosyasıyla eşleşmelidir.",
+      "drop_file": "Paketi buraya bırakın veya göz atın",
+      "file_hint": "Kabul edilen biçim: {extension}. En büyük boyut: 500 MB.",
+      "remove_file": "Dosyayı kaldır",
+      "analyze": "Paketi analiz et"
+    },
+    "errors": {
+      "heading": "İlgilenmeniz gereken bir durum var",
+      "file_too_large": "Bu dosya 500 MB yükleme sınırını aşıyor.",
+      "file_type": "Bu dosya türü kabul edilmiyor. Seçilen kaynak biçimiyle eşleşen bir paket seçin.",
+      "one_file_at_a_time": "Tek seferde bir dosya yükleyin.",
+      "upload_failed": "Paket yüklenemedi. Tekrar deneyin.",
+      "analysis_failed": "Paket analiz edilemedi. Dışa aktarılmış dosyayı kontrol edip tekrar deneyin.",
+      "students_failed": "Öğrenciler bu içe aktarmaya eklenemedi.",
+      "plan_unavailable": "İçe aktarma planı okunamadı. Baştan başlayın ve paketi yeniden analiz edin.",
+      "start_failed": "İçe aktarma başlatılamadı.",
+      "run_failed": "İçe aktarma başarısız oldu. Tekrar denemeden önce raporu inceleyin.",
+      "cancel_failed": "İçe aktarma iptal edilemedi.",
+      "launch_failed": "Başlatma tamamlanamadı."
+    },
+    "analysis": {
+      "heading": "Paketiniz analiz ediliyor",
+      "upload_progress": "Paket yükleniyor: {progress}%",
+      "processing": "Paket kontrol ediliyor. Bu işlem birkaç dakika sürebilir."
+    },
+    "plan": {
+      "heading": "İçe aktarma planınızı inceleyin",
+      "description": "Henüz hiçbir şey yazılmadı. İçe aktarmayı başlatmadan önce kursları ve öğrenci kontenjanlarını inceleyin.",
+      "courses": "Kurslar",
+      "students": "Hazırlanacak öğrenciler",
+      "new_seats": "Gerekli yeni kontenjanlar",
+      "seats_available": "Kullanılabilir kontenjan: {count}",
+      "unlimited": "Sınırsız",
+      "course_list": "Bu paketteki kurslar",
+      "items_created": "oluşturulacak öğe",
+      "items_updated": "güncellenecek öğe",
+      "warnings_title": "Plan uyarıları",
+      "actions": {
+        "create": "Oluştur",
+        "update": "Güncelle",
+        "unchanged": "Değişiklik yok"
+      },
+      "seats_warning_title": "Ek kontenjan gerekebilir",
+      "seats_warning_description": "{count} öğrenci için yeni kontenjan gerekli. Başlatmadan önce kontenjanları inceleyebilir veya satın alabilirsiniz.",
+      "start_import": "İçe aktarmayı başlat"
+    },
+    "csv": {
+      "heading": "Öğrencileri CSV ile ekleyin (isteğe bağlı)",
+      "description": "Analizden sonra öğrenci e-posta adreslerini ve kurs kayıtlarını ekleyin. Kurs sütunu tam kurs başlığını veya kaynak kimliği kabul eder.",
+      "drop_file": "CSV dosyasını buraya bırakın veya göz atın",
+      "file_hint": "E-posta, ad ve kurs sütunlarını kullanın. En fazla 5 MB.",
+      "download_template": "CSV şablonunu indir",
+      "add_students": "Öğrenci ekle",
+      "students_added": "Öğrenciler eklendi",
+      "errors": {
+        "file_too_large": "CSV dosyası 5 MB sınırını aşıyor.",
+        "invalid_csv": "CSV okunamadı. Biçimini kontrol edip tekrar deneyin.",
+        "missing_columns": "CSV'de e-posta, ad ve kurs sütunları bulunmalıdır.",
+        "empty_csv": "CSV dosyasında öğrenci satırı bulunmuyor.",
+        "too_many_rows": "CSV dosyası 5.000'den fazla kayıt satırı içeremez.",
+        "too_many_students": "CSV dosyası 1.000'den fazla benzersiz öğrenci içeremez.",
+        "invalid_email": "Geçerli bir e-posta adresi girin.",
+        "missing_fields": "Her satırda bir e-posta ve kurs bulunmalıdır.",
+        "unknown_course": "Bu kurs, analiz edilen paketteki bir kursla eşleşmiyor.",
+        "ambiguous_course": "Bu kurs başlığı birden fazla kursla eşleşiyor. Kaynak kimliğini kullanın.",
+        "conflicting_name": "Bu e-posta, birden fazla satırda farklı adlarla görünüyor.",
+        "row": "Satır {row}: {error}"
+      }
+    },
+    "run": {
+      "heading": "Kurslar içe aktarılıyor",
+      "description": "Kurslar çalışma alanınıza yazılıyor. İçe aktarma çalışırken iptal edebilirsiniz.",
+      "cancel": "İçe aktarmayı iptal et"
+    },
+    "report": {
+      "heading": "İçe aktarma raporu",
+      "course_status": {
+        "committed": "İçe aktarıldı",
+        "failed": "Başarısız"
+      },
+      "failed_items": "{count} öğe içe aktarılamadı.",
+      "continue_to_launch": "Başlatma seçeneklerini incele"
+    },
+    "launch": {
+      "heading": "Neleri başlatacağınızı seçin",
+      "description": "İçe aktarılan kursları seçin ve yayımlayıp öğrencilere bildireceğinizi belirleyin.",
+      "courses_heading": "İçe aktarılan kurslar",
+      "options_heading": "Başlatma seçenekleri",
+      "publish_courses": "Seçili kursları yayımla",
+      "send_email": "Öğrencilere kurs daveti e-postası gönder",
+      "send_webhooks": "Çalışma alanının standart webhooks'larını gönder",
+      "webhook_warning_title": "Otomasyonlarınızı kontrol edin",
+      "webhook_warning_description": "Webhook gönderimi, e-posta iş akışları da dahil bağlı otomasyonları tetikleyebilir.",
+      "confirm": "Kursları başlat",
+      "report_heading": "Başlatma raporu",
+      "status": {
+        "succeeded": "Başlatma tamamlandı.",
+        "partial": "Başlatma bazı kayıt sorunlarıyla tamamlandı.",
+        "failed": "Başlatma başarısız oldu."
+      },
+      "failures_title": "{count} öğrenci kaydı ilgilenmenizi bekliyor",
+      "failures_description": "Aşağıdaki başarısız kayıtları inceleyin. Nedeni düzelttikten sonra başlatmayı yeniden deneyebilirsiniz.",
+      "retry": "Başlatmayı yeniden dene"
+    },
+    "common": {
+      "start_over": "Baştan başla",
+      "back": "Geri"
+    }
+  },
   "aiTutor": {
     "page": {
       "org": {

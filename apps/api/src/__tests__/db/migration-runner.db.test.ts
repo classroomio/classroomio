@@ -581,7 +581,13 @@ describe('migration runner (database)', () => {
     const system = sourceSystem('quiz');
     const pkg = buildPackage(system, [course('q1', 'Quiz course')]);
     pkg.courses[0]!.exercises[0]!.questions = [
-      { sourceId: 'q1-link', question: 'Share a link', questionTypeId: 10, points: 1 }
+      {
+        sourceId: 'q1-one',
+        question: 'Pick one',
+        questionTypeId: 1,
+        points: 1,
+        options: [{ label: 'Only', isCorrect: true }]
+      }
     ];
 
     const run = await (await startRun(system, pkg, quizOrg)).execute();

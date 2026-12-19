@@ -1,5 +1,75 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`public API migration contract > ZPublicApiAddMigrationStudents keeps its published shape > ZPublicApiAddMigrationStudents 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "students": {
+      "description": "Students and their imported course enrollments",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "description": "Student email address",
+            "format": "email",
+            "maxLength": 254,
+            "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+            "type": "string",
+          },
+          "enrollments": {
+            "description": "Courses to stage this student for",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "courseSourceId": {
+                  "description": "Imported course sourceId",
+                  "maxLength": 255,
+                  "minLength": 1,
+                  "type": "string",
+                },
+              },
+              "required": [
+                "courseSourceId",
+              ],
+              "type": "object",
+            },
+            "maxItems": 1000,
+            "minItems": 1,
+            "type": "array",
+          },
+          "name": {
+            "description": "Student name",
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string",
+          },
+          "sourceId": {
+            "description": "Stable identifier for this student in the source system",
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string",
+          },
+        },
+        "required": [
+          "sourceId",
+          "email",
+          "enrollments",
+        ],
+        "type": "object",
+      },
+      "maxItems": 1000,
+      "minItems": 1,
+      "type": "array",
+    },
+  },
+  "required": [
+    "students",
+  ],
+  "type": "object",
+}
+`;
+
 exports[`public API migration contract > ZPublicApiCreateMigration keeps its published shape > ZPublicApiCreateMigration 1`] = `
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -209,6 +279,9 @@ exports[`public API migration contract > ZPublicApiCreateMigration keeps its pub
                         "type": "object",
                       },
                       "type": "array",
+                    },
+                    "released": {
+                      "type": "boolean",
                     },
                     "sectionSourceId": {
                       "maxLength": 255,
@@ -498,6 +571,9 @@ exports[`public API migration contract > ZPublicApiCreateMigration keeps its pub
                       "maximum": 100000,
                       "minimum": 1,
                       "type": "integer",
+                    },
+                    "released": {
+                      "type": "boolean",
                     },
                     "sectionSourceId": {
                       "maxLength": 255,
@@ -952,6 +1028,7 @@ exports[`public API migration contract > ZPublicApiMigrationPlanResponse keeps i
                 "kind": {
                   "enum": [
                     "exercise",
+                    "question",
                     "block",
                   ],
                   "type": "string",
@@ -1255,7 +1332,7 @@ exports[`public API migration contract > ZPublicApiMigrationResponse keeps its p
                     "type": "string",
                   },
                   "issues": {
-                    "description": "Up to 50 problems found in a package file",
+                    "description": "Up to 50 problems found in a package file or the package converted from an export",
                     "items": {
                       "additionalProperties": false,
                       "properties": {
@@ -1581,6 +1658,7 @@ exports[`public API migration contract > ZPublicApiMigrationResponse keeps its p
                         "kind": {
                           "enum": [
                             "exercise",
+                            "question",
                             "block",
                           ],
                           "type": "string",
@@ -1827,6 +1905,7 @@ exports[`public API migration contract > ZPublicApiMigrationResponse keeps its p
                         "kind": {
                           "enum": [
                             "exercise",
+                            "question",
                             "block",
                           ],
                           "type": "string",
