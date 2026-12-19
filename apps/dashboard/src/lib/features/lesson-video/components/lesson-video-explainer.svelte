@@ -1,10 +1,11 @@
 <script lang="ts">
+  import { onMount, tick } from 'svelte';
   import * as Dialog from '@cio/ui/base/dialog';
   import { Button } from '@cio/ui/base/button';
   import { Spinner } from '@cio/ui/base/spinner';
   import { t } from '$lib/utils/functions/translations';
 
-  import { lessonVideoApi } from '../api/lesson-video.svelte';
+  import { generateLessonVideo, readLessonVideo } from '../utils/client';
   import { loadLessonVideoPlayer } from '../utils/player-loader';
   import {
     DEFAULT_LESSON_VIDEO_THEME,
@@ -25,22 +26,28 @@
 
   let { courseId, lessonId, language = 'en', open = $bindable(false), onOpenChange }: Props = $props();
 
+  type State = 'loading' | 'missing' | 'ready' | 'unconfigured' | 'unavailable';
+
+  let state = $state<State>('loading');
+  let playerOrigin = $state('');
+  let error = $state('');
+  let generating = $state(false);
+  let playerFailed = $state(false);
+
   let container = $state<HTMLDivElement | null>(null);
   let player = $state<LessonVideoElement | null>(null);
   let theme = $state<LessonVideoTheme>(DEFAULT_LESSON_VIDEO_THEME);
-  let playerFailed = $state(false);
+  let generation: AbortController | null = null;
 
-  const status = $derived(lessonVideoApi.status);
-  const showPlayer = $derived(status === 'ready' || lessonVideoApi.isGenerating);
+  const showPlayer = $derived(state === 'ready' || generating);
 
   async function mountPlayer(playbackToken?: string) {
-    const origin = lessonVideoApi.playerOrigin;
-    if (!container || !origin) return;
+    if (!container || !playerOrigin) return;
 
     playerFailed = false;
 
     try {
-      await loadLessonVideoPlayer(origin);
+      await loadLessonVideoPlayer(playerOrigin);
 
       const element = document.createElement(LESSON_VIDEO_ELEMENT_TAG) as LessonVideoElement;
       element.setAttribute('theme', theme);
@@ -53,37 +60,83 @@
     }
   }
 
-  function handleEvent(event: LessonVideoEvent) {
-    player?.ingest?.(event);
+  async function load() {
+    state = 'loading';
+    error = '';
+
+    let result = await readLessonVideo(courseId, lessonId, language);
+
+    if (result.state === 'unavailable') result = await readLessonVideo(courseId, lessonId, language);
+
+    if (result.state === 'unconfigured') {
+      state = 'unconfigured';
+      return;
+    }
+
+    if (result.state === 'missing') {
+      playerOrigin = result.playerOrigin;
+      state = 'missing';
+      return;
+    }
+
+    if (result.state === 'unavailable') {
+      error = result.error;
+      state = 'unavailable';
+      return;
+    }
+
+    playerOrigin = result.video.playerOrigin;
+    state = 'ready';
+
+    await tick();
+    if (!player) await mountPlayer(result.video.playback.token);
   }
 
   async function generate(force = false) {
+    generation?.abort();
+    generation = new AbortController();
+    generating = true;
+    error = '';
+
+    await tick();
     await mountPlayer();
-    await lessonVideoApi.generate(courseId, lessonId, { language, theme, force, onEvent: handleEvent });
+
+    const result = await generateLessonVideo(courseId, lessonId, {
+      theme,
+      language,
+      force,
+      signal: generation.signal,
+      onEvent: (event: LessonVideoEvent) => player?.ingest?.(event)
+    });
+
+    generating = false;
+
+    if (!result.ok) {
+      if (result.error) {
+        error = result.error;
+        state = 'unavailable';
+      }
+      return;
+    }
+
+    state = 'ready';
   }
 
   $effect(() => {
-    if (!open) return;
-
-    void lessonVideoApi.load(courseId, lessonId, language);
-  });
-
-  $effect(() => {
-    const video = lessonVideoApi.video;
-    if (!open || status !== 'ready' || !video || player) return;
-
-    void mountPlayer(video.playback.token);
+    if (open) void load();
   });
 
   function handleOpenChange(isOpen: boolean) {
     if (!isOpen) {
-      lessonVideoApi.cancelGeneration();
+      generation?.abort();
       container?.replaceChildren();
       player = null;
     }
 
     onOpenChange?.(isOpen);
   }
+
+  onMount(() => () => generation?.abort());
 </script>
 
 <Dialog.Root bind:open onOpenChange={handleOpenChange}>
@@ -93,23 +146,26 @@
       <Dialog.Description>{$t('lesson_video.dialog.description')}</Dialog.Description>
     </Dialog.Header>
 
-    {#if status === 'loading'}
+    {#if state === 'loading'}
       <div class="ui:flex ui:h-64 ui:items-center ui:justify-center">
         <Spinner />
       </div>
-    {:else if status === 'unconfigured'}
+    {:else if state === 'unconfigured'}
       <p class="ui:text-muted-foreground ui:text-sm">{$t('lesson_video.state.unconfigured')}</p>
-    {:else if status === 'unavailable'}
+    {:else if state === 'unavailable'}
       <div class="ui:flex ui:h-64 ui:flex-col ui:items-center ui:justify-center ui:gap-3">
-        <p class="ui:text-muted-foreground ui:text-sm">
-          {lessonVideoApi.error || $t('lesson_video.state.unavailable')}
-        </p>
-        <Button variant="outline" onclick={() => lessonVideoApi.load(courseId, lessonId, language)}>
+        <p class="ui:text-muted-foreground ui:text-sm">{error || $t('lesson_video.state.unavailable')}</p>
+        <Button
+          variant="outline"
+          onclick={() => {
+            void load();
+          }}
+        >
           {$t('lesson_video.action.retry')}
         </Button>
       </div>
     {:else}
-      {#if status === 'missing' && !lessonVideoApi.isGenerating}
+      {#if state === 'missing' && !generating}
         <div class="ui:flex ui:flex-col ui:gap-4 ui:py-10">
           <p class="ui:text-muted-foreground ui:text-sm">{$t('lesson_video.state.empty')}</p>
 
@@ -126,7 +182,13 @@
             {/each}
           </div>
 
-          <Button onclick={() => generate()}>{$t('lesson_video.action.generate')}</Button>
+          <Button
+            onclick={() => {
+              void generate();
+            }}
+          >
+            {$t('lesson_video.action.generate')}
+          </Button>
         </div>
       {/if}
 
@@ -134,7 +196,14 @@
         {#if playerFailed}
           <div class="ui:flex ui:h-64 ui:flex-col ui:items-center ui:justify-center ui:gap-3">
             <p class="ui:text-muted-foreground ui:text-sm">{$t('lesson_video.state.unavailable')}</p>
-            <Button variant="outline" onclick={() => generate(true)}>{$t('lesson_video.action.regenerate')}</Button>
+            <Button
+              variant="outline"
+              onclick={() => {
+                void generate(true);
+              }}
+            >
+              {$t('lesson_video.action.regenerate')}
+            </Button>
           </div>
         {:else}
           <div class="ui:flex ui:items-center ui:justify-center ui:rounded-lg ui:border ui:bg-muted/40 ui:p-2">
@@ -142,7 +211,7 @@
           </div>
         {/if}
 
-        {#if lessonVideoApi.isGenerating}
+        {#if generating}
           <p class="ui:text-muted-foreground ui:mt-3 ui:text-sm" aria-live="polite">
             {$t('lesson_video.state.generating')}
           </p>

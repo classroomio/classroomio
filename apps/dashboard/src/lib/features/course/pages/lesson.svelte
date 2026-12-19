@@ -29,7 +29,8 @@
   import { createLessonBlockOwner } from '$features/course/utils/lesson-block-owner';
   import LessonBlocks from '$features/course/components/lesson/lesson-blocks.svelte';
   import LessonSettingsSheet from '$features/course/components/lesson/lesson-settings-sheet.svelte';
-  import { LessonVideoExplainer, lessonVideoApi } from '$features/lesson-video';
+  import { LessonVideoExplainer } from '$features/lesson-video';
+  import { readLessonVideo } from '$features/lesson-video/utils/client';
   import LessonModeToggle from '$features/course/components/lesson/lesson-mode-toggle.svelte';
   import CirclePlayIcon from '@lucide/svelte/icons/circle-play';
   import { CoachMark } from '@cio/ui/custom/coach-mark';
@@ -86,13 +87,16 @@
   let prevModeParam = $state<string | null>(null);
   let settingsOpen = $state(false);
   let lessonVideoOpen = $state(false);
+  let lessonVideoAvailable = $state(false);
   let lessonVideoCheckedForLessonId = '';
 
   $effect(() => {
     if (!courseId || !lessonId || lessonVideoCheckedForLessonId === lessonId) return;
 
     lessonVideoCheckedForLessonId = lessonId;
-    void lessonVideoApi.load(courseId, lessonId);
+    void readLessonVideo(courseId, lessonId).then((result) => {
+      lessonVideoAvailable = result.state !== 'unconfigured';
+    });
   });
 
   let lessonBlocksVideoOpen = $state(false);
@@ -424,7 +428,7 @@
             </IconButton>
           {/if}
 
-          {#if lessonVideoApi.status !== 'unconfigured' && lessonVideoApi.status !== 'loading'}
+          {#if lessonVideoAvailable}
             <Button variant="outline" size="sm" onclick={() => (lessonVideoOpen = true)}>
               <SparklesIcon size={16} />
               {$t('lesson_video.button.label')}
