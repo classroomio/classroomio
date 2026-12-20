@@ -5835,9 +5835,14 @@
       "sub_title": "Video",
       "page_subtitle": "Slå videotransskription til, og administrer dine transskriptionsminutter.",
       "transcription": {
-        "heading": "Transskription",
+        "heading": "Indstillinger",
         "label": "Transskriber uploadede videoer",
-        "description": "Transskriptioner driver undertekster og AI-assistenten. Intet transskriberes automatisk: Du vælger hver video fra dens lektion, og den bruger transskriptionsminutter."
+        "description": "Lader administratorer og undervisere generere transskriptioner til enkelte videoer, som bruges til undertekster og AI-assistenten. Når du slår dette til, transskriberes intet af sig selv: du starter hver transskription fra videoen i dens lektion, og hver gang bruges minutter."
+      },
+      "upgrade": {
+        "title": "Video er ikke en del af din plan",
+        "description": "Opgrader til Starter eller højere for at uploade lektionsvideoer og generere transskriptioner.",
+        "action": "Se planer"
       },
       "minutes": {
         "title": "Transskriptionsminutter",

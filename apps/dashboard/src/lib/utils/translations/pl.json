@@ -5835,9 +5835,14 @@
       "sub_title": "Wideo",
       "page_subtitle": "Włącz transkrypcję wideo i zarządzaj minutami transkrypcji.",
       "transcription": {
-        "heading": "Transkrypcja",
+        "heading": "Ustawienia",
         "label": "Transkrybuj przesłane filmy",
-        "description": "Transkrypcje zasilają napisy i asystenta AI. Nic nie jest transkrybowane automatycznie: wybierasz każdy film z jego lekcji, a to zużywa minuty transkrypcji."
+        "description": "Pozwala administratorom i tutorom tworzyć transkrypcje poszczególnych filmów, które zasilają napisy i asystenta AI. Włączenie tej opcji nie transkrybuje niczego automatycznie: każdą transkrypcję uruchamiasz z poziomu filmu w jego lekcji, a każda zużywa minuty."
+      },
+      "upgrade": {
+        "title": "Wideo nie jest częścią Twojego planu",
+        "description": "Przejdź na Starter lub wyższy, aby przesyłać filmy lekcji i tworzyć transkrypcje.",
+        "action": "Zobacz plany"
       },
       "minutes": {
         "title": "Minuty transkrypcji",

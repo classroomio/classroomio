@@ -5835,9 +5835,14 @@
       "sub_title": "Vídeo",
       "page_subtitle": "Ative a transcrição de vídeos e gerencie seus minutos de transcrição.",
       "transcription": {
-        "heading": "Transcrição",
+        "heading": "Configurações",
         "label": "Transcrever vídeos enviados",
-        "description": "As transcrições alimentam as legendas e o assistente de IA. Nada é transcrito automaticamente: você escolhe cada vídeo na sua lição, e ele usa minutos de transcrição."
+        "description": "Permite que administradores e tutores gerem transcrições de vídeos individuais, que alimentam as legendas e o assistente de IA. Ativar isto não transcreve nada automaticamente: você inicia cada transcrição a partir do vídeo na lição dele, e cada uma consome minutos."
+      },
+      "upgrade": {
+        "title": "Vídeo não faz parte do seu plano",
+        "description": "Faça upgrade para Starter ou superior para enviar vídeos das lições e gerar transcrições.",
+        "action": "Ver planos"
       },
       "minutes": {
         "title": "Minutos de transcrição",

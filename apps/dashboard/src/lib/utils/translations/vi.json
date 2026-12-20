@@ -5835,9 +5835,14 @@
       "sub_title": "Video",
       "page_subtitle": "Bật phiên âm video và quản lý số phút phiên âm của bạn.",
       "transcription": {
-        "heading": "Phiên âm",
+        "heading": "Cài đặt",
         "label": "Phiên âm video đã tải lên",
-        "description": "Bản phiên âm hỗ trợ phụ đề và trợ lý AI. Không có gì được phiên âm tự động: bạn chọn từng video trong bài học của nó, và việc này dùng phút phiên âm."
+        "description": "Cho phép quản trị viên và trợ giảng tạo bản ghi cho từng video, bản ghi này cung cấp phụ đề và trợ lý AI. Bật mục này không tự động ghi bất kỳ video nào: bạn bắt đầu từng bản ghi từ video trong bài học và mỗi lần đều dùng phút."
+      },
+      "upgrade": {
+        "title": "Video không thuộc gói của bạn",
+        "description": "Nâng cấp lên Starter hoặc cao hơn để tải video bài học lên và tạo bản ghi.",
+        "action": "Xem các gói"
       },
       "minutes": {
         "title": "Phút phiên âm",

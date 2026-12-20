@@ -5835,9 +5835,14 @@
       "sub_title": "Video",
       "page_subtitle": "Activa la transcripción de videos y gestiona tus minutos de transcripción.",
       "transcription": {
-        "heading": "Transcripción",
+        "heading": "Configuración",
         "label": "Transcribir videos subidos",
-        "description": "Las transcripciones alimentan los subtítulos y el asistente de IA. Nada se transcribe automáticamente: eliges cada video desde su lección y usa minutos de transcripción."
+        "description": "Permite a administradores y tutores generar transcripciones de vídeos individuales, que alimentan los subtítulos y el asistente de IA. Al activarlo no se transcribe nada por sí solo: inicias cada transcripción desde el vídeo en su lección y cada una consume minutos."
+      },
+      "upgrade": {
+        "title": "El vídeo no forma parte de tu plan",
+        "description": "Actualiza a Starter o superior para subir vídeos de lecciones y generar transcripciones.",
+        "action": "Ver planes"
       },
       "minutes": {
         "title": "Minutos de transcripción",
