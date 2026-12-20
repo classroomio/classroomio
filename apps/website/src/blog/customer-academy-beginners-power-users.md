@@ -58,7 +58,7 @@ Paths can share courses, so you don't write anything twice. A "Core concepts" co
 
 ![Three learning paths, written once: admin onboarding and everyday basics both start with the same core concepts course and unlock in order, while advanced workflows is open in any order](/blog/customer-academy-beginners-power-users-learning-paths.png)
 
-This is a big part of what we mean by [guided customer education](/blog/customer-education-platform-guided-training): every customer sees a route that fits who they are. It gets even better when nobody has to sort learners by hand. You can [enroll each new account automatically](/blog/customer-education-automation) from your CRM, using the role or plan you already keep there.
+This is a big part of what we mean by [guided customer education](/blog/customer-education-platform-guided-training): every customer sees a route that fits who they are. It gets even better when nobody has to sort learners by hand. You can [enroll each new account automatically](/blog/customer-education-automation) from your CRM, using the fields you already keep there.
 
 ## 5. Let experts move freely and keep beginners in order
 
