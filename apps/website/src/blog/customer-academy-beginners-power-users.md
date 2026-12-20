@@ -16,7 +16,7 @@ Picture two customers opening your academy on the same morning. One signed the c
 
 Both expect the academy to make sense to them, and that's hard to pull off. Pitch a lesson at the newcomer and the veteran is bored by the second paragraph. Pitch it at the veteran and the newcomer gives up, then emails support with the exact question the lesson was meant to answer.
 
-There's research behind that feeling. Learning scientists call it the expertise reversal effect: help that beginners need can get in the way of people who already know the material. A 2025 meta-analysis in Learning and Instruction pulled together 60 studies with nearly 6,000 learners and found it held up. Extra help lifted beginners and held back the people who already knew the topic.
+There's research behind that feeling. Learning scientists call it the expertise reversal effect: help that beginners need can get in the way of people who already know the material. A [2025 meta-analysis in Learning and Instruction](https://doi.org/10.1016/j.learninstruc.2025.102142) pulled together 60 studies with nearly 6,000 learners and found it held up. Extra help lifted beginners and held back the people who already knew the topic.
 
 You don't need two academies to fix this. You need one that lets each person find their own level. If you're still working out what goes in an academy at all, read [what a customer academy is](/blog/what-is-a-customer-academy) first. Here's how we'd approach the rest.
 
@@ -32,7 +32,7 @@ Sketch that as a grid, with roles down the side and time across the top. Every b
 
 ## 2. Define terms once, and link to them everywhere
 
-Jargon loses beginners faster than anything, and the people writing the lessons almost never notice it. Researchers call this the curse of knowledge. In a 2023 study in Memory & Cognition, people who had just learned a set of facts got worse at judging what novices knew, and trying to correct for it didn't help.
+Jargon loses beginners faster than anything, and the people writing the lessons almost never notice it. Researchers call this the curse of knowledge. In a [2023 study in Memory & Cognition](https://doi.org/10.3758/s13421-022-01382-3), people who had just learned a set of facts got worse at judging what novices knew, and trying to correct for it didn't help.
 
 The obvious fix, explaining every term in every lesson, is exactly the kind of extra help that wears out power users. A lighter approach works better. Write one short glossary lesson in plain words, and the first time a lesson uses a term, link it there. When a feature gets renamed, you update one page instead of twenty.
 
@@ -42,11 +42,11 @@ Beginners click through when they're lost, and power users barely notice the lin
 
 Not everyone has to finish everything. Pick the lessons every customer must complete and make the rest optional.
 
-Designers call this progressive disclosure. In a 2026 article on progressive disclosure, Jakob Nielsen describes it as putting the few things most people need up front and the rest one clearly labeled step away. Two parts of his advice carry over well to courses. Stop at two levels. And name the door plainly, because a lesson called "Advanced reporting" gets opened and one called "More" gets ignored.
+Designers call this progressive disclosure. In a [2026 article on progressive disclosure](https://jakobnielsenphd.substack.com/p/progressive-disclosure), Jakob Nielsen describes it as putting the few things most people need up front and the rest one clearly labeled step away. Two parts of his advice carry over well to courses. Stop at two levels. And name the door plainly, because a lesson called "Advanced reporting" gets opened and one called "More" gets ignored.
 
 As a rule of thumb, make setup, the core workflow and anything that causes support tickets when skipped required. Advanced settings, edge cases, integrations only some customers use and the backstory of a feature can be optional. New customers get a short route to their first result, and experienced ones go straight to the material they came for.
 
-In ClassroomIO, you do this by setting a lesson's completion rule to None. The lesson stops blocking the next one and no longer counts toward completion or certificates. Required lessons carry a red asterisk, so learners can see what's expected of them.
+In ClassroomIO, you do this by setting a lesson's [completion rule](/help/deliver-and-engage/set-lesson-completion-rules) to None. The lesson stops blocking the next one and no longer counts toward completion or certificates. Required lessons carry a red asterisk, so learners can see what's expected of them.
 
 ## 4. Give each audience its own learning path
 
@@ -68,7 +68,7 @@ So set the order per audience rather than for the whole academy. On a beginner p
 
 There's a side benefit. Your completion numbers start to mean something, because a beginner can't "finish" by clicking straight to the end. And an expert doesn't have to sit through a lesson on a feature they built their workflow around just to reach the one they need.
 
-ClassroomIO handles this with the Student progression setting on each course, which you set to Free or Sequential. Learning paths have their own Unlock courses in order switch, so a path can unlock its courses one at a time while the lessons inside each course stay open, or the other way around.
+ClassroomIO handles this with the [Student progression](/help/deliver-and-engage/choose-free-or-sequential-progression) setting on each course, which you set to Free or Sequential. Learning paths have their own [Unlock courses in order](/help/learning-paths/understand-learning-paths) switch, so a path can unlock its courses one at a time while the lessons inside each course stay open, or the other way around.
 
 ## 6. Put the point first and the detail after
 
@@ -90,7 +90,7 @@ After launch, the data takes over. If a lesson stops a lot of beginners, it prob
 
 None of that is easy to spot in [a spreadsheet tracker](/blog/customer-education-tracker). You need progress per learner and per lesson, updated without anyone exporting anything.
 
-In ClassroomIO, every learning path has an Analytics page with a course funnel and a Where students are stuck card. Optional lessons are left out of the stuck list, so experts skipping them won't show up as a problem.
+In ClassroomIO, every learning path has an [Analytics page](/help/analytics-and-reporting/track-a-learning-path-with-analytics) with a course funnel and a Where students are stuck card. Optional lessons are left out of the stuck list, so experts skipping them won't show up as a problem.
 
 ## Build one academy for every level with ClassroomIO
 
@@ -137,7 +137,7 @@ Yes, if you set it up that way. Make advanced and background lessons optional an
 
 ## Sources
 
-- Tetzlaff, L., Simonsmeier, B., Peters, T. and Brod, G. (2025). A cornerstone of adaptivity: A meta-analysis of the expertise reversal effect. Learning and Instruction, 98, 102142.
-- Tullis, J. G. and Feder, B. (2023). The "curse of knowledge" when predicting others' knowledge. Memory & Cognition, 51, 1214 to 1234.
-- Nielsen, J. (2026). Progressive Disclosure: From Training Wheels to Week-Long AI Agents. Jakob Nielsen on UX, July 9, 2026.
-- ClassroomIO help center: Control progression and completion and the learning path guides, for the product settings named in the post.
+- Tetzlaff, L., Simonsmeier, B., Peters, T. and Brod, G. (2025). [A cornerstone of adaptivity: A meta-analysis of the expertise reversal effect](https://doi.org/10.1016/j.learninstruc.2025.102142). Learning and Instruction, 98, 102142.
+- Tullis, J. G. and Feder, B. (2023). [The "curse of knowledge" when predicting others' knowledge](https://doi.org/10.3758/s13421-022-01382-3). Memory & Cognition, 51, 1214 to 1234.
+- Nielsen, J. (2026). [Progressive Disclosure: From Training Wheels to Week-Long AI Agents](https://jakobnielsenphd.substack.com/p/progressive-disclosure). Jakob Nielsen on UX, July 9, 2026.
+- ClassroomIO help center: [Choose free or sequential progression](/help/deliver-and-engage/choose-free-or-sequential-progression), [Set lesson completion rules](/help/deliver-and-engage/set-lesson-completion-rules), [Understand learning paths](/help/learning-paths/understand-learning-paths) and [Track a learning path with analytics](/help/analytics-and-reporting/track-a-learning-path-with-analytics), for the product settings named in the post.
