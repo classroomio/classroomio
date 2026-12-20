@@ -339,6 +339,8 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'GET /public-api/v1/course-templates': 'List course templates',
   'GET /public-api/v1/course-templates/{templateId}': 'Get a course template',
   'POST /public-api/v1/course-templates/{templateId}/courses': 'Create a course from a template',
+  'PUT /public-api/v1/course-templates/{templateId}/sharing': 'Share a template with the account',
+  'POST /public-api/v1/course-templates/{templateId}/push-updates': 'Push template updates to its copies',
   'POST /public-api/v1/courses/{courseId}/template': 'Save a course as a template',
   'GET /public-api/v1/courses/{courseId}/submissions': 'List course submissions',
   'GET /public-api/v1/courses/{courseId}/submissions/{submissionId}': 'Get a submission',

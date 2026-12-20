@@ -72,6 +72,8 @@ export const MCP_TOOL_CREDIT_COST = {
   get_course_template: 0,
   create_course_from_template: 1,
   save_course_as_template: 1,
+  set_course_template_sharing: 1,
+  push_course_template_updates: 1,
   list_org_cohorts: 0,
   get_cohort: 0,
   list_cohort_members: 0,

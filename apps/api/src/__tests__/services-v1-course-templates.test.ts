@@ -7,6 +7,12 @@ const { PLATFORM_ORG_ID, mocks } = vi.hoisted(() => ({
     getCourseOrganizationId: vi.fn(),
     listOrgTemplateCards: vi.fn(),
     listGlobalTemplateCards: vi.fn(),
+    listAccountTemplateCards: vi.fn(),
+    listUsableTemplateCards: vi.fn(),
+    setCourseTemplateShareScope: vi.fn(),
+    getOrganizationFamilyRootId: vi.fn(),
+    listTemplateLinkedCopies: vi.fn(),
+    notifyTemplateShared: vi.fn(),
     countOrgTemplates: vi.fn(),
     lockOrganizationForUpdate: vi.fn(),
     getOrganizationMemberRoleId: vi.fn(),
@@ -22,6 +28,7 @@ vi.mock('@db/queries', async () => {
 
   return {
     canUseCourseTemplate: access.canUseCourseTemplate,
+    isAccountSharedCourseTemplate: access.isAccountSharedCourseTemplate,
     countCourseStudents: vi.fn(),
     countOrgTemplates: mocks.countOrgTemplates,
     getCourseById: mocks.getCourseById,
@@ -32,15 +39,27 @@ vi.mock('@db/queries', async () => {
     getLessonsByCourseId: vi.fn().mockResolvedValue([]),
     getQuestionsByExerciseIds: vi.fn().mockResolvedValue([]),
     listGlobalTemplateCards: mocks.listGlobalTemplateCards,
+    listAccountTemplateCards: mocks.listAccountTemplateCards,
+    listUsableTemplateCards: mocks.listUsableTemplateCards,
     listOrgTemplateCards: mocks.listOrgTemplateCards,
     listTemplateHighlights: vi.fn().mockResolvedValue([]),
     lockOrganizationForUpdate: mocks.lockOrganizationForUpdate,
+    setCourseTemplateShareScope: mocks.setCourseTemplateShareScope,
     updateCourse: vi.fn()
   };
 });
 
 vi.mock('@db/drizzle', () => ({
   db: { transaction: vi.fn((run: (tx: unknown) => unknown) => run({ tx: true })) }
+}));
+
+vi.mock('@cio/db/queries/account', () => ({
+  getOrganizationFamilyRootId: mocks.getOrganizationFamilyRootId,
+  listOrganizationsForAccount: vi.fn().mockResolvedValue([])
+}));
+
+vi.mock('@api/services/course/template-sharing-notify', () => ({
+  notifyTemplateShared: mocks.notifyTemplateShared
 }));
 
 vi.mock('@cio/db/queries/organization', () => ({
@@ -107,6 +126,9 @@ describe('services/v1/courses/templates', () => {
     mocks.getCourseOrganizationId.mockResolvedValue(ORG_ID);
     mocks.listOrgTemplateCards.mockResolvedValue([card('org-a'), card('org-b')]);
     mocks.listGlobalTemplateCards.mockResolvedValue([card('global-a')]);
+    mocks.listAccountTemplateCards.mockResolvedValue([]);
+    mocks.listUsableTemplateCards.mockResolvedValue({ items: [], total: 0 });
+    mocks.getOrganizationFamilyRootId.mockResolvedValue(ORG_ID);
     mocks.getActiveOrganizationPlan.mockResolvedValue({ planName: PLAN.EARLY_ADOPTER });
     mocks.countOrgTemplates.mockResolvedValue(0);
     mocks.cloneCourse.mockResolvedValue({ id: 'new-course' });
@@ -156,6 +178,16 @@ describe('services/v1/courses/templates', () => {
   });
 
   describe('listCourseTemplatesService', () => {
+    it('publishes the share scope as shareScope without the internal field', async () => {
+      mocks.listOrgTemplateCards.mockResolvedValue([{ ...card('org-a'), templateShareScope: 'ACCOUNT' as const }]);
+
+      const result = await listCourseTemplatesService(ORG_ID, ACTOR_ID, firstPage);
+      const item = result.items[0] as Record<string, unknown>;
+
+      expect(item.shareScope).toBe('ACCOUNT');
+      expect(item).not.toHaveProperty('templateShareScope');
+    });
+
     it('lists org templates first, then global ones, each with its source', async () => {
       const result = await listCourseTemplatesService(ORG_ID, ACTOR_ID, firstPage);
 
