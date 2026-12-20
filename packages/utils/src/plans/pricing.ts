@@ -146,6 +146,7 @@ export const CLOUD_PRICING_PLANS: CloudPricingPlan[] = [
       { text: 'SCORM 1.2 and 2004 import' },
       { text: 'Video thumbnail regeneration' },
       { text: 'Certificate expiry dates' },
+      { text: 'Customisable student email templates' },
       { text: 'Learning paths with prerequisites and path certificates' },
       { text: 'Organisation-level enrolment' },
       { text: 'Advanced analytics and priority email support' }
@@ -349,6 +350,16 @@ export const PRICING_COMPARE_TABLE: PricingCompareSection[] = [
       {
         feature: 'Custom branding',
         values: [hasPlanFeature(PLAN.BASIC, PLAN_FEATURE.CUSTOM_BRANDING), true, true, true, true]
+      },
+      {
+        feature: 'Customisable student emails',
+        values: [
+          hasPlanFeature(PLAN.BASIC, PLAN_FEATURE.CUSTOM_STUDENT_EMAILS),
+          hasPlanFeature(PLAN.STARTER, PLAN_FEATURE.CUSTOM_STUDENT_EMAILS),
+          true,
+          true,
+          true
+        ]
       },
       {
         feature: 'Custom domain with SSL',
