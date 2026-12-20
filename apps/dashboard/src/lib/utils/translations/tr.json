@@ -1575,11 +1575,6 @@
         "label": "Yüklenen videoları yazıya dök",
         "description": "Yöneticilerin ve eğitmenlerin tek tek videolar için altyazıları ve yapay zeka asistanını besleyen transkriptler oluşturmasını sağlar. Bunu açmak hiçbir şeyi kendiliğinden transkriptlemez: her transkripti videonun bulunduğu dersten başlatırsınız ve her biri dakika harcar."
       },
-      "upgrade": {
-        "title": "Video planınıza dahil değil",
-        "description": "Ders videoları yüklemek ve transkript oluşturmak için Starter veya üstüne yükseltin.",
-        "action": "Planları gör"
-      },
       "minutes": {
         "title": "Transkripsiyon dakikaları",
         "shared": "Hesabınızdaki tüm organizasyonlar tarafından paylaşılır.",

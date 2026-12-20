@@ -5839,11 +5839,6 @@
         "label": "Phiên âm video đã tải lên",
         "description": "Cho phép quản trị viên và trợ giảng tạo bản ghi cho từng video, bản ghi này cung cấp phụ đề và trợ lý AI. Bật mục này không tự động ghi bất kỳ video nào: bạn bắt đầu từng bản ghi từ video trong bài học và mỗi lần đều dùng phút."
       },
-      "upgrade": {
-        "title": "Video không thuộc gói của bạn",
-        "description": "Nâng cấp lên Starter hoặc cao hơn để tải video bài học lên và tạo bản ghi.",
-        "action": "Xem các gói"
-      },
       "minutes": {
         "title": "Phút phiên âm",
         "shared": "Dùng chung cho mọi tổ chức trong tài khoản của bạn.",

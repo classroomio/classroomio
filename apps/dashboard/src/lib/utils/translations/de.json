@@ -5839,11 +5839,6 @@
         "label": "Hochgeladene Videos transkribieren",
         "description": "Ermöglicht Admins und Tutor:innen, Transkripte für einzelne Videos zu erstellen, die Untertitel und den KI-Assistenten versorgen. Wenn du dies einschaltest, wird nichts automatisch transkribiert: Du startest jede Transkription beim Video in seiner Lektion, und jede verbraucht Minuten."
       },
-      "upgrade": {
-        "title": "Video ist nicht Teil deines Plans",
-        "description": "Upgrade auf Starter oder höher, um Lektionsvideos hochzuladen und Transkripte zu erstellen.",
-        "action": "Pläne ansehen"
-      },
       "minutes": {
         "title": "Transkriptionsminuten",
         "shared": "Wird von allen Organisationen in deinem Konto geteilt.",

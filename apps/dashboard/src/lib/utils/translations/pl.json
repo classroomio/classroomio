@@ -5839,11 +5839,6 @@
         "label": "Transkrybuj przesłane filmy",
         "description": "Pozwala administratorom i tutorom tworzyć transkrypcje poszczególnych filmów, które zasilają napisy i asystenta AI. Włączenie tej opcji nie transkrybuje niczego automatycznie: każdą transkrypcję uruchamiasz z poziomu filmu w jego lekcji, a każda zużywa minuty."
       },
-      "upgrade": {
-        "title": "Wideo nie jest częścią Twojego planu",
-        "description": "Przejdź na Starter lub wyższy, aby przesyłać filmy lekcji i tworzyć transkrypcje.",
-        "action": "Zobacz plany"
-      },
       "minutes": {
         "title": "Minuty transkrypcji",
         "shared": "Wspólne dla wszystkich organizacji na Twoim koncie.",

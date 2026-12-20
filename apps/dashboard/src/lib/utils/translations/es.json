@@ -5839,11 +5839,6 @@
         "label": "Transcribir videos subidos",
         "description": "Permite a administradores y tutores generar transcripciones de vídeos individuales, que alimentan los subtítulos y el asistente de IA. Al activarlo no se transcribe nada por sí solo: inicias cada transcripción desde el vídeo en su lección y cada una consume minutos."
       },
-      "upgrade": {
-        "title": "El vídeo no forma parte de tu plan",
-        "description": "Actualiza a Starter o superior para subir vídeos de lecciones y generar transcripciones.",
-        "action": "Ver planes"
-      },
       "minutes": {
         "title": "Minutos de transcripción",
         "shared": "Compartidos por todas las organizaciones de tu cuenta.",

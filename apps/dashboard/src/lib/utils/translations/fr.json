@@ -5839,11 +5839,6 @@
         "label": "Transcrire les vidéos importées",
         "description": "Permet aux admins et aux tuteurs de générer des transcriptions pour des vidéos individuelles, qui alimentent les sous-titres et l'assistant IA. Activer cette option ne transcrit rien automatiquement : vous lancez chaque transcription depuis la vidéo dans sa leçon, et chacune consomme des minutes."
       },
-      "upgrade": {
-        "title": "La vidéo ne fait pas partie de votre offre",
-        "description": "Passez à Starter ou supérieur pour importer des vidéos de leçons et générer des transcriptions.",
-        "action": "Voir les offres"
-      },
       "minutes": {
         "title": "Minutes de transcription",
         "shared": "Partagées par toutes les organisations de votre compte.",

@@ -66,16 +66,20 @@
             {$t('settings.video.minutes.minutes', { minutes: includedLeft.toLocaleString() })}
           </Item.Title>
         </Item.Content>
-        <Progress value={includedPercent} />
-        <div class="ui:text-muted-foreground flex items-center justify-between gap-2 text-xs">
-          <span>
-            {$t('settings.video.minutes.included_used', {
-              used: summary.monthlyMinutesUsed.toLocaleString(),
-              total: summary.monthlyMinutes ? summary.monthlyMinutes.toLocaleString() : '0'
-            })}
-          </span>
-          <span>{$t('settings.video.minutes.resets_on', { date: resetDate })}</span>
-        </div>
+        {#if summary.monthlyMinutes}
+          <Progress value={includedPercent} />
+          <div class="ui:text-muted-foreground flex items-center justify-between gap-2 text-xs">
+            <span>
+              {$t('settings.video.minutes.included_used', {
+                used: summary.monthlyMinutesUsed.toLocaleString(),
+                total: summary.monthlyMinutes.toLocaleString()
+              })}
+            </span>
+            <span>{$t('settings.video.minutes.resets_on', { date: resetDate })}</span>
+          </div>
+        {:else}
+          <p class="ui:text-muted-foreground text-xs">{$t('settings.video.minutes.no_included')}</p>
+        {/if}
       </Item.Root>
 
       <Item.Root variant="muted" class="flex-col items-stretch gap-2">

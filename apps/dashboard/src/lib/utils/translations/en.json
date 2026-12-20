@@ -1654,11 +1654,6 @@
         "label": "Transcribe uploaded videos",
         "description": "Lets admins and tutors generate transcripts for individual videos, which power captions and the AI assistant. Turning this on doesn't transcribe anything by itself: you start each transcription from the video in its lesson, and each one uses minutes."
       },
-      "upgrade": {
-        "title": "Video isn't part of your plan",
-        "description": "Upgrade to Starter or higher to upload lesson videos and generate transcripts.",
-        "action": "See plans"
-      },
       "minutes": {
         "title": "Transcription minutes",
         "shared": "Shared by every organization on your account.",
