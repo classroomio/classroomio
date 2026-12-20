@@ -5,7 +5,7 @@ description: Understand what a connected client can access and which changes nee
 
 ## What can the client access?
 
-When you connect a client by signing in, it acts as you in one workspace, the one you chose on the approval screen. It can use only the ClassroomIO actions covered by the permissions you approved **and** by your role: you must be an admin of that workspace. Its tool list leaves out the tools those permissions don't cover. If you stop being an admin, the client loses access immediately and its connection is removed. Removing the app in **Automation → MCP → Connected apps** also cuts off its access immediately. To use another workspace, connect again and choose it.
+When you connect a client by signing in, it acts as you in one organization, the one you chose on the approval screen. It can use only the ClassroomIO actions covered by the permissions you approved **and** by your role: you must be an admin of that workspace. Its tool list leaves out the tools those permissions don't cover. If you stop being an admin, the client loses access immediately and its connection is removed. Removing the app in **Automation → MCP → Connected apps** also cuts off its access immediately. To use another workspace, connect again and choose it.
 
 Requests from a connected app are subject to your plan's [rate limits](#limits).
 
@@ -31,14 +31,17 @@ Deleting a section also deletes its lessons and exercises. Deleting an exercise 
 
 ## Limits
 
-Requests are limited per minute, separately for reads, writes, and publishes. The limits depend on your plan and apply to each connected app or MCP key and to your whole organization. The dashboard does not show them. Going over a limit returns a `429`; wait up to a minute, then retry.
+Requests are limited per minute, separately for reads and writes; publishing or unpublishing a course counts as a write. The limits depend on your plan and apply to each connected app or MCP key and to your whole organization. The dashboard does not show them. Going over a limit returns a `429`; wait up to a minute, then retry.
 
 Analytics tools add fixed per-key budgets on top of the plan limits: **60 Academy analytics queries per minute** and **20 analytics snapshots per minute** for each key, plus **20 overdue-goal reminders per minute**. These limiters are fail-closed: when Redis is unavailable, the request fails with `503` and code `RATE_LIMIT_UNAVAILABLE` instead of going through. See [Rate limits](/api/rate-limits) and [API errors](/api/errors).
 
-| Plan | Each app or key (read / write / publish) | Whole organization (read / write / publish) |
+| Plan | Each app or key (read / write) | Whole organization (read / write) |
 | --- | --- | --- |
-| Free | 30 / 10 / 1 | 60 / 20 / 2 |
-| Early Adopter | 60 / 20 / 3 | 120 / 40 / 5 |
-| Enterprise | 180 / 60 / 10 | 360 / 120 / 20 |
+| Free | 30 / 10 | 60 / 20 |
+| Starter and Early Adopter | 60 / 20 | 120 / 40 |
+| Growth | 100 / 100 | 100 / 100 |
+| Scale and Enterprise | 1,000 / 1,000 | 1,000 / 1,000 |
 
-On ClassroomIO Cloud, some actions, such as changing certificate settings, saving email templates or connecting a custom domain, require a paid plan. Self-hosted instances have no plan limits. If a request fails, see [API errors](/api/errors) and [rate limits](/api/rate-limits).
+On ClassroomIO Cloud, remote MCP requests also count toward a separate limit of **100 HTTP requests per minute** for each source IP address, whatever the plan. That budget is shared by every MCP client and other non-exempt ClassroomIO request from the same IP, signed in or not. It is checked before the plan limits, so MCP traffic from one IP can't exceed 100 requests a minute even on Scale or Enterprise. Going over it returns a `429` with `Retry-After` and `X-RateLimit-Scope: global`; wait for `Retry-After`, then retry.
+
+On ClassroomIO Cloud, some actions, such as changing certificate settings, saving email templates or connecting a custom domain, require a paid plan. Regenerating video thumbnails (`regenerate_asset_thumbnails`) needs Growth, Scale or Enterprise and returns `403` `UPGRADE_REQUIRED` on Free, Starter and Early Adopter. Self-hosted instances have no plan limits. If a request fails, see [API errors](/api/errors) and [rate limits](/api/rate-limits).

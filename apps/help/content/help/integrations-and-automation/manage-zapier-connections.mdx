@@ -7,7 +7,7 @@ last_reviewed: '2026-12-09'
 Organization administrators can see the Zapier connection, disconnect it, resend events that did not reach Zapier, and identify triggers that repeated failures turned off, all from the ClassroomIO dashboard. Re-enabling a disabled trigger happens in Zapier (see below).
 
 :::info[Plan requirement]
-Connecting Zapier requires an Early Adopter or Enterprise plan on ClassroomIO cloud. Administrators on other plans can still review and remove existing connections.
+Connecting Zapier requires the Growth, Scale, Enterprise or Early Adopter plan on ClassroomIO cloud. Administrators on other plans can still review and remove existing connections.
 :::
 
 ![Zapier tab showing the Zapier connection with a Disconnect button, and the embedded Zapier section below it](./images/manage-zapier-connections/overview.webp)
@@ -53,14 +53,15 @@ To reconnect, select **Create a Zap** on the Zapier tab or reconnect ClassroomIO
 
 ## What happens on a plan downgrade
 
-If your organization moves below the Early Adopter plan (for example, switching to the Basic plan):
+{/* SIGN-OFF DECISION (D7): Plan downgrade pauses connections rather than revoking them immediately. Upgrading restores them without reconnecting. */}
+If your organization moves to a plan without Zapier (for example, the Free or Starter plan):
 
 - Connected Zapier accounts are **paused, not deleted**.
 - Requests made by Zapier actions fail with an `UPGRADE_REQUIRED` error.
-- Event trigger deliveries to Zapier are suspended while the plan is ineligible.
+- Event triggers stop while the plan is ineligible. ClassroomIO does not record events that occur in that window, so they can't be resent later. After you upgrade, repeat or process the actions you still need in Zapier by hand.
 - The Zapier tab shows **Zapier is paused**.
 
-When you upgrade back to Early Adopter or Enterprise, your connections automatically unpause and resume delivering events without requiring you to reconnect accounts or re-configure field mappings in Zapier.
+When you upgrade back to a plan that includes Zapier, your connections automatically unpause and resume delivering events without requiring you to reconnect accounts or re-configure field mappings in Zapier.
 
 ## When an administrator leaves the organization
 
@@ -75,11 +76,11 @@ OAuth connections are bound to the administrator account that authorized them:
 
 ### Zapier prompts to reconnect
 
-Refresh tokens expire after 90 days of inactivity. If your Zaps have not made requests or received events in 90 days, if the authorizing administrator is no longer an admin of the workspace, or if you reconnected another Zapier account to the same workspace as read-only, Zapier treats the connection as expired and prompts you to reconnect. Select **Reconnect** in Zapier, sign in, and approve access again on the consent screen.
+Refresh tokens expire after 90 days of inactivity. If your Zaps have not made requests or received events in 90 days, if the authorizing administrator is no longer an admin of the organization, or if you reconnected another Zapier account to the same organization as read-only, Zapier treats the connection as expired and prompts you to reconnect. Select **Reconnect** in Zapier, sign in, and approve access again on the consent screen.
 
 ### 403 Forbidden or "Plan doesn't include Zapier"
 
-Zapier requires an active Early Adopter or Enterprise plan on ClassroomIO cloud. Check your subscription under **Settings → Billing**. If the plan was recently downgraded, upgrade to restore integration access.
+Zapier requires an active Growth, Scale, Enterprise or Early Adopter plan on ClassroomIO cloud. Check your subscription under **Settings → Billing**. If the plan was recently downgraded, upgrade to restore integration access.
 
 ### "No student seats left" or a student limit message
 
@@ -91,7 +92,7 @@ The connection was made with **Allow Zapier to make changes** turned off, so it 
 
 ### 429 Too Many Requests
 
-Zapier requests use the same limit as other public API clients: 100 requests per minute for each ClassroomIO connection. Zapier retries a throttled step automatically. If a high-volume Zap keeps hitting the limit, add delay steps or process items in smaller batches.
+Zapier requests use the same limit as other public API clients. `GET` and `HEAD` requests count as reads and every other request counts as a write. Each ClassroomIO connection can make 100 reads and 100 writes per minute on Growth, 1,000 of each on Scale and Enterprise, and 60 reads and 20 writes on Early Adopter. Zapier connections also share one organization budget with every other public API client in your organization, including API keys and other public API OAuth connections: 100 reads and 100 writes per minute on Growth, 1,000 of each on Scale and Enterprise, and 120 reads and 40 writes on Early Adopter. A connection can be throttled before it reaches its own limit when API keys or other connections have used the shared budget. Zapier retries a throttled step automatically. If a high-volume Zap keeps hitting the limit, add delay steps or process items in smaller batches.
 
 **Upload Video to Media Library** gets the same answer while 5 videos from links are already queued or downloading. Zapier tries the step again later, unless the step has several links and some were already added. Then it stops and names the link, so run it again with only the remaining links.
 

@@ -108,7 +108,7 @@
     {
       question: 'Does hosting a public course cost extra?',
       answer:
-        'No. Public courses are part of your existing ClassroomIO workspace. Every paid plan can publish them, and learners do not count against your seat limits until they enroll in a paid course.'
+        'No. Public courses are part of your existing ClassroomIO organization. Every paid plan can publish them, and learners do not count against your seat limits until they enroll in a paid course.'
     },
     {
       question: 'Can I require payment, or capture leads on a public course?',
@@ -316,7 +316,7 @@
 
   <PageSignupCTA
     header="Publish a public course without spinning up a separate site."
-    subText="Use the same ClassroomIO workspace to share free lessons, add quizzes, and point interested learners toward the next step."
+    subText="Use the same ClassroomIO organization to share free lessons, add quizzes, and point interested learners toward the next step."
     btnLabel="Book a Demo"
   />
 </section>

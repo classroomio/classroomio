@@ -97,14 +97,14 @@ Status `403`
 ```json
 {
   "success": false,
-  "error": "This organization has reached its 25 GB storage limit. Upgrade your plan or delete media to upload more.",
+  "error": "This organization has reached its 100 GB storage limit. Upgrade your plan or delete media to upload more.",
   "code": "STORAGE_LIMIT_REACHED"
 }
 ```
 
 Uploaded videos and documents count toward the plan's storage: no uploads on Free, 100 GB on Starter, 50 GB on Early Adopter, 500 GB on Growth, 2 TB on Scale, and unlimited on Enterprise. `POST /assets` and `POST /assets/documents` check the declared `byteSize` before reserving anything, `POST /assets/import` checks the size the link declares, and `PATCH /assets/{assetId}` checks the asset's size before restoring an archived upload, since archived media doesn't count. On Free, which has no storage, the message is "Uploading videos and documents requires a paid plan. Embed videos from YouTube or Vimeo instead." External videos such as YouTube links don't count.
 
-**Fix:** Delete media the organization no longer uses, or upgrade the plan. `GET /organization` returns the bytes used and the limit in `data.limits.storageBytes` (`used` and `limit`, where `null` means unlimited).
+**Fix:** Delete media the organization no longer uses, upgrade the plan, or, on Starter, Growth and Scale, have an admin of the primary organization buy the extra storage add-on in the dashboard (1 TB for $50 a month each). `GET /organization` returns the bytes used and the limit, which includes active add-ons, in `data.limits.storageBytes` (`used` and `limit`, where `null` means unlimited).
 
 ### Feature not on the plan
 
@@ -120,7 +120,7 @@ Status `403`
 
 The organization's plan doesn't include the feature. For example, learning paths are on Early Adopter, Growth, Scale and Enterprise: on Free and Starter, creating a path, editing it, and adding or reordering its courses fail. Listing, reading, deleting a path and removing a course still work.
 
-Other gates use the same error with `field` set to the feature: `scorm` (creating or changing SCORM packages and activities, and creating courses from packages, need Growth or above), `verifiableCertificates` (setting a certificate expiry needs Growth or above), `orgEnrollment` (turning on organization-only enrollment needs Growth or above) and `customBranding` (a favicon or login background image needs Starter or above). Content and settings already saved keep working after a downgrade.
+Other gates use the same error with `field` set to the feature: `scorm` (creating or changing SCORM packages and activities, and creating courses from packages, need Growth or above), `verifiableCertificates` (setting a certificate expiry needs Growth or above), `orgEnrollment` (turning on organization-only enrollment needs Growth or above), `videoThumbnailRegeneration` (`POST /assets/{assetId}/thumbnails/regenerate` needs Growth or above; Early Adopter does not include it) and `customBranding` (a favicon or login background image needs Starter or above). Content and settings already saved keep working after a downgrade.
 
 **Fix:** Upgrade the plan. `GET /organization` returns `planName`.
 

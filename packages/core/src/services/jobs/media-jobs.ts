@@ -24,6 +24,7 @@ import {
 } from '@cio/jobs';
 
 import { logRedisUnavailableOnce } from '../../utils/redis/redis';
+import { assertOrgThumbnailRegenerationEnabled } from '../organization/plan-features';
 import type { TMediaJob } from '@cio/db/types';
 
 export interface StartTranscriptionOnlyMediaJobInput {
@@ -132,11 +133,14 @@ export interface StartThumbnailRegenInput {
 
 /**
  * Manual thumbnail regeneration: create a new `media_job` row and enqueue only
- * the `generate-thumbnail` step. Rejects when the asset has no usable storage
- * key or when another media job is already running for it. Thumbnailing
+ * the `generate-thumbnail` step. Rejects with 403 UPGRADE_REQUIRED when the
+ * organization's plan is below Growth, when the asset has no usable storage
+ * key, or when another media job is already running for it. Thumbnailing
  * never spins up a Fly machine, so it isn't gated by an organization-wide cap.
  */
 export async function startThumbnailRegenJob(input: StartThumbnailRegenInput): Promise<TMediaJob> {
+  await assertOrgThumbnailRegenerationEnabled(input.organizationId);
+
   const asset = await getAssetById(input.assetId);
   if (!asset || asset.organizationId !== input.organizationId) {
     throw new AppError('Asset not found', ErrorCodes.NOT_FOUND, 404);

@@ -1598,7 +1598,7 @@
             </div>
             <div class="mc-auth">
               <img src="/home/images/logo.svg" alt="" />
-              <b>Claude Code wants to access your workspace</b>
+              <b>Claude Code wants to access your organization</b>
               <span>Manage courses, lessons and members in Acme Academy.</span>
               <div><em>Cancel</em><em class="mc-ok">Approve</em></div>
             </div>
