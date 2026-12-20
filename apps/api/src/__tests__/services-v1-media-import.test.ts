@@ -36,9 +36,14 @@ const mocks = vi.hoisted(() => {
     isVideoImportJobLive: vi.fn(),
     patchVideoImportMarker: vi.fn(),
     waitForRedisReady: vi.fn(),
-    probeVideoImportSource: vi.fn()
+    probeVideoImportSource: vi.fn(),
+    assertStorageCapacityOrThrow: vi.fn()
   };
 });
+
+vi.mock('@cio/core/services/assets/storage-limit', () => ({
+  assertStorageCapacityOrThrow: mocks.assertStorageCapacityOrThrow
+}));
 
 vi.mock('@cio/db/queries/assets', () => ({
   countPendingVideoImports: mocks.countPendingVideoImports,
@@ -118,6 +123,7 @@ describe('importPublicApiVideoService', () => {
     mocks.isVideoImportJobLive.mockResolvedValue(false);
     mocks.patchVideoImportMarker.mockResolvedValue({ id: ASSET_ID });
     mocks.waitForRedisReady.mockResolvedValue(true);
+    mocks.assertStorageCapacityOrThrow.mockResolvedValue(undefined);
     mocks.locks.clear();
     mocks.lockOrgVideoImports.mockImplementation(async (orgId: string) => {
       await mocks.acquireLock(`org:${orgId}`);
@@ -164,6 +170,29 @@ describe('importPublicApiVideoService', () => {
     await expect(importPublicApiVideoService(ORG_ID, ACTOR_ID, { url: DRIVE_LINK })).resolves.toMatchObject({
       title: 'video.mp4'
     });
+  });
+
+  it('refuses an import that would pass the storage limit before reserving anything', async () => {
+    mocks.assertStorageCapacityOrThrow.mockRejectedValue(
+      new AppError('This organization has reached its 100 GB storage limit.', 'STORAGE_LIMIT_REACHED', 403)
+    );
+
+    await expect(importPublicApiVideoService(ORG_ID, ACTOR_ID, { url: DRIVE_LINK })).rejects.toMatchObject({
+      statusCode: 403,
+      code: 'STORAGE_LIMIT_REACHED'
+    });
+    expect(mocks.assertStorageCapacityOrThrow).toHaveBeenCalledWith(ORG_ID, 2048);
+    expect(mocks.createHlsAssetPlaceholder).not.toHaveBeenCalled();
+    expect(mocks.enqueueVideoImport).not.toHaveBeenCalled();
+  });
+
+  it('checks storage again inside the reservation, counting an undeclared size as one byte', async () => {
+    mocks.probeVideoImportSource.mockResolvedValue({ mimeType: 'video/mp4', fileName: null, byteSize: null });
+
+    await importPublicApiVideoService(ORG_ID, ACTOR_ID, { url: DRIVE_LINK });
+
+    expect(mocks.assertStorageCapacityOrThrow).toHaveBeenNthCalledWith(1, ORG_ID, 1);
+    expect(mocks.assertStorageCapacityOrThrow).toHaveBeenNthCalledWith(2, ORG_ID, 1, 'tx');
   });
 
   it('refuses a session without an automation actor', async () => {

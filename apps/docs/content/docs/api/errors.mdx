@@ -28,7 +28,7 @@ When a request fails, the API returns an HTTP error status and a JSON body that 
 | `200` / `201` / `202` | The request worked (`202`: accepted and queued; where the endpoint documents a status route, poll it with the returned `jobId`) |
 | `400`         | The request body, query, or a path parameter such as an ID is invalid                                                                                        |
 | `401`         | The credential (API key or OAuth token) is missing, invalid, expired, or revoked, or an API or MCP key's creator is no longer an org admin                  |
-| `403`         | The credential can't call this endpoint — missing scope, read-only connection, or a plan without API access (`UPGRADE_REQUIRED`, checked on every request)    |
+| `403`         | The credential can't call this endpoint — missing scope, read-only connection, a plan without API access (`UPGRADE_REQUIRED`, checked on every request), or a full plan limit such as storage |
 | `404`         | The resource doesn't exist, or belongs to another organization                                                                                               |
 | `409`         | The request conflicts with the resource's current state                                                                                                      |
 | `413`         | The declared upload size, or a linked video's declared size, is over the limit; a link without a declared size can be accepted with `202` and fail later |
@@ -89,6 +89,38 @@ A token issued to the ClassroomIO Zapier app gets `FORBIDDEN` on any route the a
   "code": "FORBIDDEN"
 }
 ```
+
+### Storage limit reached
+
+Status `403`
+
+```json
+{
+  "success": false,
+  "error": "This organization has reached its 25 GB storage limit. Upgrade your plan or delete media to upload more.",
+  "code": "STORAGE_LIMIT_REACHED"
+}
+```
+
+Uploaded videos and documents count toward the plan's storage: no uploads on Free, 100 GB on Starter, 50 GB on Early Adopter, 500 GB on Growth, 2 TB on Scale, and unlimited on Enterprise. `POST /assets` and `POST /assets/documents` check the declared `byteSize` before reserving anything, `POST /assets/import` checks the size the link declares, and `PATCH /assets/{assetId}` checks the asset's size before restoring an archived upload, since archived media doesn't count. On Free, which has no storage, the message is "Uploading videos and documents requires a paid plan. Embed videos from YouTube or Vimeo instead." External videos such as YouTube links don't count.
+
+**Fix:** Delete media the organization no longer uses, or upgrade the plan. `GET /organization` returns the bytes used and the limit in `data.limits.storageBytes` (`used` and `limit`, where `null` means unlimited).
+
+### Feature not on the plan
+
+Status `403`
+
+```json
+{
+  "success": false,
+  "error": "Learning paths require the Growth plan or higher",
+  "code": "UPGRADE_REQUIRED"
+}
+```
+
+The organization's plan doesn't include the feature. For example, learning paths are on Early Adopter, Growth, Scale and Enterprise: on Free and Starter, creating a path, editing it, and adding or reordering its courses fail. Listing, reading, deleting a path and removing a course still work.
+
+**Fix:** Upgrade the plan. `GET /organization` returns `planName`.
 
 ### Resource not found
 
@@ -197,6 +229,7 @@ Status `403`, with `code` `UPGRADE_REQUIRED`, from `POST /courses/{courseId}/enr
 - Status `422`, `IMPORT_SOURCE_UNAVAILABLE`: the link answered with an error, or couldn't be reached in time.
 - Status `422`, `IMPORT_SOURCE_NOT_VIDEO`: the link returned a web page, such as a sign-in page, or a file that isn't an MP4, MOV, AVI or MKV video, or — when the link passes the URL policy above — it is a Google Drive link that names no file. A Drive link that names no file but isn't `https` or uses a port other than 443 gets `IMPORT_URL_NOT_ALLOWED` instead.
 - Status `413`, `VALIDATION_ERROR`: the link declared a file larger than the maximum video file size.
+- Status `403`, `STORAGE_LIMIT_REACHED`: the video would take the organization past its plan's storage limit. See [Storage limit reached](#storage-limit-reached).
 
 **Fix:** Use a link that downloads the file without signing in. For Google Drive, share the file, or the folder it is in, with **Anyone with the link**; in a Google Workspace account, sharing only with people in your organization is not enough. For Zoom, turn on cloud recording sharing and turn off the authentication and passcode requirements for shared recordings. The error message names the likely cause: for Drive links that pass the URL policy above, whether Google asked to sign in, couldn't find the file, or the link names no file — a Drive link that fails the URL policy reports that policy problem instead; for Zoom links, the recording settings to change; for a file that isn't a video, only that it isn't one.
 

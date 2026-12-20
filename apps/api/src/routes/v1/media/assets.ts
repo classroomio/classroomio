@@ -80,7 +80,10 @@ export const v1AssetsRouter = new Hono()
         ),
         400: errorResponses.badRequest,
         401: errorResponses.unauthorized,
-        403: { description: 'Automation key is missing the media:write scope' },
+        403: {
+          description:
+            "Automation key is missing the media:write scope, or the organization has reached its plan's storage limit (STORAGE_LIMIT_REACHED)"
+        },
         413: { description: 'Declared byteSize exceeds the upload limit' }
       }
     }),
@@ -107,7 +110,10 @@ export const v1AssetsRouter = new Hono()
         202: jsonResponse('Link checked and download queued', ImportVideoResponse),
         400: errorResponses.badRequest,
         401: errorResponses.unauthorized,
-        403: { description: 'Automation key is missing the media:write scope' },
+        403: {
+          description:
+            "Automation key is missing the media:write scope, or the organization has reached its plan's storage limit (STORAGE_LIMIT_REACHED)"
+        },
         413: { description: 'The linked file exceeds the maximum video file size' },
         422: {
           description: 'The link is not allowed, cannot be downloaded without signing in, or does not point to a video'
@@ -176,7 +182,10 @@ export const v1AssetsRouter = new Hono()
         ),
         400: errorResponses.badRequest,
         401: errorResponses.unauthorized,
-        403: { description: 'Automation key is missing the media:write scope' },
+        403: {
+          description:
+            "Automation key is missing the media:write scope, or the organization has reached its plan's storage limit (STORAGE_LIMIT_REACHED)"
+        },
         413: { description: 'Declared byteSize exceeds the document limit' }
       }
     }),
@@ -221,7 +230,7 @@ export const v1AssetsRouter = new Hono()
   .post(
     '/:assetId/thumbnails/regenerate',
     describeRoute({
-      description: `Cut new thumbnail frames from an uploaded video, in the background; ${MEDIA_WRITE_RULE}.`,
+      description: `Cut new thumbnail frames from an uploaded video, in the background, on Growth plans and above; ${MEDIA_WRITE_RULE}.`,
       tags: ['Public API Assets'],
       responses: {
         202: jsonResponse(
@@ -230,7 +239,9 @@ export const v1AssetsRouter = new Hono()
         ),
         400: errorResponses.badRequest,
         401: errorResponses.unauthorized,
-        403: { description: 'Automation key is missing the media:write scope' },
+        403: {
+          description: 'Automation key is missing the media:write scope, or UPGRADE_REQUIRED: the plan is below Growth'
+        },
         404: { description: 'No video with this id in the organization' },
         409: { description: 'A media job is already running for this video' }
       }

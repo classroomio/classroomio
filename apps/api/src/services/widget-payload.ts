@@ -2,7 +2,7 @@ import { getOrgCourses } from '@cio/db/queries/course';
 import { getActiveOrganizationPlan, getOrganizationById } from '@cio/db/queries/organization';
 import { getCourseTagsByCourseIdsForOrganization, getTagGroupsWithTags } from '@cio/db/queries/tag';
 import { listWidgetCourses } from '@cio/db/queries/widget';
-import { PLAN } from '@cio/utils/plans';
+import { PLAN_FEATURE, hasPlanFeature } from '@cio/utils/plans';
 import { isCoursePaid } from '@cio/utils/validation/course';
 import { getEmbedPublicUrl, TENANT_ROOT_DOMAIN } from '@cio/utils/constants';
 import {
@@ -105,7 +105,7 @@ export function generateWidgetPublicKey(): string {
 }
 
 export function sanitizeCustomCssValue(customCss: string, planName?: string | null): string {
-  if (!customCss.trim() || !planName || planName === PLAN.BASIC) {
+  if (!customCss.trim() || !hasPlanFeature(planName, PLAN_FEATURE.WIDGET_CUSTOMIZATION)) {
     return '';
   }
 

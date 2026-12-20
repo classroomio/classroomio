@@ -1,5 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('@cio/db/queries/limits', async () => {
+  const organization = await import('@cio/db/queries/organization');
+
+  return {
+    lockAccountRoot: async (orgId: string, client: unknown) => {
+      await organization.lockOrganizationForStudentCapacity(orgId, client as never);
+
+      return orgId;
+    },
+    listAccountOrgIdsFor: async (orgId: string) => [orgId],
+    listActiveLimitGrants: async () => ({ addons: [], overrides: [] }),
+    countAccountStudents: async (orgIds: string[], client: unknown) =>
+      organization.countActiveStudents(orgIds[0], client as never)
+  };
+});
+
 vi.mock('@cio/db/queries/organization', () => ({
   getBulkAudienceMembersByIds: vi.fn(),
   getAudienceMatchSample: vi.fn(),
