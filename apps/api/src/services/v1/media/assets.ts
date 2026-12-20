@@ -20,6 +20,7 @@ import {
   updateAssetService
 } from '@cio/core/services/assets/assets';
 import { getStorageConfig } from '@cio/core/config/storage';
+import { assertStorageCapacityOrThrow } from '@cio/core/services/assets/storage-limit';
 import { generateTypedDocumentUploadPresignedUrl, generateVideoUploadPresignedUrl } from '@cio/core/utils/s3';
 import { getFileUploadTypeKeyForMimeType } from '@cio/utils/file-upload';
 import { MAX_DOCUMENT_SIZE, MAX_FILE_SIZE } from '@api/constants/upload';
@@ -62,6 +63,8 @@ export async function createPublicApiAssetUploadService(
       413
     );
   }
+
+  await assertStorageCapacityOrThrow(orgId, payload.byteSize);
 
   const asset = await createHlsAssetPlaceholder({
     organizationId: orgId,
@@ -106,7 +109,7 @@ async function presignOrDiscardPlaceholder(
 /**
  * Reserves a document asset under a fresh storage key and signs an upload bound to the declared size and content
  * type. The asset stays `processing` until a document block uses it and the file is found in storage.
- * @throws AppError 413 when byteSize is over the organization document limit.
+ * @throws AppError 413 when byteSize is over the organization document limit, 403 when the plan's storage is full.
  */
 export async function createPublicApiDocumentUploadService(
   orgId: string,
@@ -122,6 +125,8 @@ export async function createPublicApiDocumentUploadService(
       413
     );
   }
+
+  await assertStorageCapacityOrThrow(orgId, payload.byteSize);
 
   const extension = getFileUploadTypeKeyForMimeType(payload.mimeType) ?? 'bin';
   const storageKey = `${orgId}/documents/${randomUUID()}.${extension}`;

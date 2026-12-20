@@ -1,5 +1,7 @@
 import { Context, Next } from 'hono';
 
+import type { ContentfulStatusCode } from 'hono/utils/http-status';
+
 import { MCP_CLIENT_HEADER, resolveKeyClientName } from '@api/utils/change-attribution';
 import { AppError, type ApiErrorResponse } from '@api/utils/errors';
 
@@ -35,7 +37,10 @@ export const automationKeyMiddleware = async (c: Context, next: Next): Promise<v
     await next();
   } catch (error) {
     if (error instanceof AppError && error.statusCode === 403) {
-      return c.json({ success: false, error: error.message, code: error.code }, 403);
+      return c.json(
+        { success: false, error: error.message, code: error.code },
+        error.statusCode as ContentfulStatusCode
+      );
     }
 
     return c.json(

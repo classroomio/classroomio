@@ -79,6 +79,7 @@
     "db:backfill-member-email-notifications": "tsx src/scripts/backfill-member-email-notifications-from-profile.ts",
     "db:backfill-cohort-course-enrollment": "tsx src/scripts/backfill-cohort-course-enrollment.ts",
     "db:update-user-email": "tsx src/scripts/update-user-email.ts",
+    "db:grant-entitlement": "tsx src/scripts/grant-entitlement-override.ts",
     "db:ban-user": "tsx src/scripts/ban-user.ts",
     "db:delete-org": "tsx src/scripts/delete-org-by-email.ts",
     "db:delete-org-by-sitename": "tsx src/scripts/delete-org-by-sitename.ts",

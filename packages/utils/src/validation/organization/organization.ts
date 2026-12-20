@@ -154,13 +154,26 @@ export type TGetOrgSetup = z.infer<typeof ZGetOrgSetup>;
 
 export const ZCreateOrgPlan = z.object({
   orgId: z.uuid(),
-  planName: z.enum(['EARLY_ADOPTER', 'ENTERPRISE', 'BASIC']),
+  planName: z.enum(['EARLY_ADOPTER', 'ENTERPRISE', 'BASIC', 'STARTER', 'GROWTH', 'SCALE']),
   subscriptionId: z.string().min(1),
   triggeredBy: z.number().int().positive(),
   payload: z.record(z.string(), z.unknown())
 });
 
 export type TCreateOrgPlan = z.infer<typeof ZCreateOrgPlan>;
+
+export const ZSyncOrgAddon = z.object({
+  orgId: z.uuid(),
+  subscriptionId: z.string().min(1),
+  productId: z.string().min(1),
+  productMetadata: z.record(z.string(), z.unknown()),
+  seats: z.number().int().positive().nullable(),
+  status: z.string().min(1),
+  currentPeriodEnd: z.string().nullable(),
+  payload: z.record(z.string(), z.unknown())
+});
+
+export type TSyncOrgAddon = z.infer<typeof ZSyncOrgAddon>;
 
 export const ZUpdateOrgPlan = z.object({
   subscriptionId: z.string().min(1),
