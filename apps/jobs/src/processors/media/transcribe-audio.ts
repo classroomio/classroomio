@@ -18,7 +18,14 @@ import {
   type TranscriptionSegment
 } from '../../services/transcription/assemblyai';
 import { segmentsToWebVtt } from '../../services/transcription/vtt';
-import { downloadObjectToTempFile, mediaBucket, safeUnlink, uploadBufferToBucket } from '../../utils/storage';
+import { ffprobeJson } from '../../utils/ffmpeg';
+import {
+  downloadObjectToTempFile,
+  mediaBucket,
+  presignObjectUrl,
+  safeUnlink,
+  uploadBufferToBucket
+} from '../../utils/storage';
 import { errorMessage, throwIfCancelRequested } from '../../utils/cancel';
 import { withHeartbeat } from '../../utils/heartbeat';
 import { log } from '../../utils/logger';
@@ -176,6 +183,32 @@ async function transcribeWithAssemblyAi(
   }
 }
 
+async function storedDurationSeconds(mediaJobId: string): Promise<number | undefined> {
+  const probeStep = await getJobStep(DOMAIN, mediaJobId, PROBE_STEP_KEY);
+  const probeResult = probeStep?.result as { durationSeconds?: number } | null;
+
+  return probeResult?.durationSeconds;
+}
+
+/**
+ * Audio length as the file itself reports it, not as the uploader claimed. The minutes an upload will cost are checked
+ * against this, so a client that finalizes a long video with a short duration cannot transcribe it for free.
+ * @returns the measured seconds, or null when the file cannot be probed
+ */
+async function measureAudioSeconds(audio: ExtractedAudio): Promise<number | null> {
+  try {
+    const audioUrl = await presignObjectUrl(audio.bucket, audio.key);
+    const probe = await ffprobeJson(audioUrl);
+    const duration = Number(probe.format?.duration ?? 0);
+
+    return Number.isFinite(duration) && duration > 0 ? duration : null;
+  } catch (error) {
+    log.warn('transcribe-audio-probe-failed', { error: errorMessage(error) });
+
+    return null;
+  }
+}
+
 async function skipTranscription(mediaJobId: string, warning: string): Promise<void> {
   await upsertJobStep({
     domain: DOMAIN,
@@ -249,9 +282,9 @@ export async function processTranscribeAudio(rawData: unknown): Promise<Transcri
     }
 
     const audio: ExtractedAudio = { bucket: extractResult.bucket, key: extractResult.key };
-    const probeStep = await getJobStep(DOMAIN, mediaJobId, PROBE_STEP_KEY);
-    const probeResult = probeStep?.result as { durationSeconds?: number } | null;
-    const affordable = await canAffordTranscription(actorContext.organizationId, probeResult?.durationSeconds);
+    const measuredSeconds = await measureAudioSeconds(audio);
+    const affordabilitySeconds = measuredSeconds ?? (await storedDurationSeconds(mediaJobId));
+    const affordable = await canAffordTranscription(actorContext.organizationId, affordabilitySeconds);
 
     if (!affordable) {
       await skipTranscription(mediaJobId, 'transcription-skipped-no-minutes');

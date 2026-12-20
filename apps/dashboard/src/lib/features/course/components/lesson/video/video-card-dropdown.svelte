@@ -203,6 +203,7 @@
 
     if (latest.job.status === 'completed') {
       setIsTranscribing(false);
+      refreshSummaryAfterJob();
       await confirmTranscriptAfterJob(afterAssetId);
 
       return;
@@ -210,6 +211,7 @@
 
     if (latest.job.status === 'failed' || latest.job.status === 'canceled') {
       setIsTranscribing(false);
+      refreshSummaryAfterJob();
 
       return;
     }
@@ -221,6 +223,7 @@
           activePoller?.stop();
           activePoller = null;
           setIsTranscribing(false);
+          refreshSummaryAfterJob();
           void confirmTranscriptAfterJob(afterAssetId);
         }
 
@@ -228,10 +231,18 @@
           activePoller?.stop();
           activePoller = null;
           setIsTranscribing(false);
+          refreshSummaryAfterJob();
         }
       }
     });
     activePoller.start();
+  }
+
+  /** A finished run releases the minutes it was holding, so the menu must read the balance again. */
+  function refreshSummaryAfterJob() {
+    if (isLinkedVideo || !$currentOrg.id) return;
+
+    void transcriptionApi.fetchSummary($currentOrg.id);
   }
 
   async function handleGenerateTranscript() {

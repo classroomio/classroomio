@@ -14,11 +14,17 @@ const state = vi.hoisted(() => ({
   failUpload: false,
   charges: [] as Record<string, unknown>[],
   affordable: true,
+  probeSeconds: 7_200 as number | null,
+  affordabilityChecks: [] as unknown[],
   env: {} as Record<string, string | undefined>
 }));
 
 vi.mock('@cio/core/services/transcription/transcription-minutes', () => ({
-  canAffordTranscription: async () => state.affordable,
+  canAffordTranscription: async (orgId: string, durationSeconds: number) => {
+    state.affordabilityChecks.push({ orgId, durationSeconds });
+
+    return state.affordable;
+  },
   chargeTranscriptionRun: async (input: Record<string, unknown>) => {
     state.charges.push(input);
   }
@@ -52,6 +58,7 @@ vi.mock('../../utils/storage', () => ({
 
     return localPath;
   },
+  presignObjectUrl: async (_bucket: string, key: string) => `https://media.test/${key}`,
   safeUnlink: async (filePath?: string) => {
     const { rm } = await import('node:fs/promises');
     if (filePath) await rm(filePath, { force: true });
@@ -61,6 +68,10 @@ vi.mock('../../utils/storage', () => ({
 
     state.uploads.push(key);
   }
+}));
+
+vi.mock('../../utils/ffmpeg', () => ({
+  ffprobeJson: async () => ({ streams: [], format: { duration: String(state.probeSeconds ?? '') } })
 }));
 
 vi.mock('../../utils/cancel', () => ({
@@ -127,6 +138,8 @@ beforeEach(() => {
   state.failUpload = false;
   state.charges.length = 0;
   state.affordable = true;
+  state.probeSeconds = 7_200;
+  state.affordabilityChecks.length = 0;
   for (const key of Object.keys(state.env)) delete state.env[key];
   state.env.ASSEMBLYAI_API_KEY = 'aai-key';
   state.steps.set('extract-audio', {
@@ -137,6 +150,31 @@ beforeEach(() => {
 });
 
 describe('processTranscribeAudio with AssemblyAI', () => {
+  it('checks the minutes the measured audio needs, not the duration the uploader claimed', async () => {
+    state.steps.set('probe-metadata', { status: 'completed', result: { durationSeconds: 1 } });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => respond(url, init, completedTranscript))
+    );
+
+    await processTranscribeAudio(payload);
+
+    expect(state.affordabilityChecks).toEqual([{ orgId: payload.actorContext.organizationId, durationSeconds: 7_200 }]);
+  });
+
+  it('falls back to the stored duration when the audio cannot be probed', async () => {
+    state.probeSeconds = null;
+    state.steps.set('probe-metadata', { status: 'completed', result: { durationSeconds: 600 } });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => respond(url, init, completedTranscript))
+    );
+
+    await processTranscribeAudio(payload);
+
+    expect(state.affordabilityChecks).toEqual([{ orgId: payload.actorContext.organizationId, durationSeconds: 600 }]);
+  });
+
   it('skips the provider and charges nothing when the account has no minutes left', async () => {
     state.affordable = false;
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => respond(url, init, completedTranscript));

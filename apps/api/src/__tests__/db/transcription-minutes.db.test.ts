@@ -209,6 +209,31 @@ describe.skipIf(!shouldRun)('transcription minutes (database)', () => {
     expect((await getTranscriptionSummary(childId)).purchasedMinutes).toBe(0);
   });
 
+  it('refunds a pack whose refund arrived before its purchase was recorded', async () => {
+    await setPlan('EARLY_ADOPTER');
+    const pack = TRANSCRIPTION_PACKS[1];
+    const providerOrderId = `order-${randomUUID()}`;
+    const purchase = {
+      orgId: primaryId,
+      triggeredBy: null,
+      providerOrderId,
+      productId: pack.productId,
+      amountCents: pack.priceUsdCents,
+      currency: 'USD'
+    };
+
+    expect(await refundTranscriptionPurchase(providerOrderId)).toEqual({ refunded: false });
+
+    expect(await recordTranscriptionPurchase(purchase)).toEqual({ recorded: false, minutes: pack.minutes });
+    expect((await getTranscriptionSummary(primaryId)).purchasedMinutes).toBe(0);
+
+    const [row] = await db
+      .select()
+      .from(schema.transcriptionMinutePurchase)
+      .where(eq(schema.transcriptionMinutePurchase.providerOrderId, providerOrderId));
+    expect(row.refundedAt).not.toBeNull();
+  });
+
   it('refuses an order for a product that is not a transcription pack', async () => {
     await expect(
       recordTranscriptionPurchase({

@@ -171,6 +171,7 @@ Current tools:
 - `get_organization_customization`
 - `update_organization_customization`
 - `get_transcription_settings`
+- `get_transcription_history`
 - `update_transcription_settings`
 - `list_email_templates`
 - `get_email_template`
@@ -501,7 +502,8 @@ LMS customization tools call `GET` and `PATCH /public-api/v1/organization/custom
 Transcription tools call `GET` and `PATCH /public-api/v1/organization/transcription`, matching the dashboard's Settings → Video page:
 
 - `get_transcription_settings` returns `enabled` and the account's minutes: `monthlyMinutes` included each month, `monthlyMinutesUsed`, `purchasedMinutes` left, `pendingMinutes` held by queued or running transcriptions and `availableMinutes` (null when unlimited). The API key creator must be an org admin or tutor. It costs no credits.
-- `update_transcription_settings` takes `enabled` and turns transcription on or off for the organization. It is off by default. The API key creator must be an org admin. It costs 1 credit per call. Buying minutes happens in the dashboard only.
+- `get_transcription_history` lists each transcribed video and each bought minute pack across the account, newest first, with minutes used and any refund. The API key creator must be an org admin. It costs no credits.
+- `update_transcription_settings` takes `enabled` and turns automatic transcription on or off for the organization. It is off by default. The API key creator must be an org admin. It costs 1 credit per call. Buying minutes happens in the dashboard only.
 
 Email template tools act as the key creator, who must be an org admin, the same as the dashboard's Emails settings page:
 

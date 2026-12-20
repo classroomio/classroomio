@@ -37,6 +37,41 @@ export const ZPublicApiTranscriptionResponse = z.object({
 });
 export type TPublicApiTranscriptionResponse = z.infer<typeof ZPublicApiTranscriptionResponse>;
 
+// Response shape for OpenAPI docs only; handlers don't validate against it.
+export const ZPublicApiTranscriptionHistoryResponse = z.object({
+  usage: z
+    .array(
+      z.object({
+        id: z.number().int(),
+        orgId: z.string().uuid().describe('The organization whose video was transcribed.'),
+        orgName: z.string().describe('Name of that organization.'),
+        assetId: z.string().uuid().nullable(),
+        assetTitle: z.string().nullable().describe('Video title; null when the video was deleted.'),
+        triggeredByName: z.string().nullable(),
+        durationSeconds: z.number().int(),
+        minutes: z.number().int().describe('Minutes this transcription used.'),
+        allowanceMinutes: z.number().int().describe("Minutes paid from the month's included minutes."),
+        purchasedMinutes: z.number().int().describe('Minutes paid from bought minutes.'),
+        unpaidMinutes: z.number().int().describe('Minutes nothing covered; these are not charged later.'),
+        createdAt: z.string()
+      })
+    )
+    .describe('Transcribed videos across the account, newest first.'),
+  purchases: z
+    .array(
+      z.object({
+        id: z.number().int(),
+        minutes: z.number().int(),
+        amountCents: z.number().int(),
+        currency: z.string(),
+        refundedAt: z.string().nullable().describe('When the pack was refunded; its unspent minutes were removed.'),
+        createdAt: z.string()
+      })
+    )
+    .describe('Bought transcription packs across the account, newest first.')
+});
+export type TPublicApiTranscriptionHistoryResponse = z.infer<typeof ZPublicApiTranscriptionHistoryResponse>;
+
 export const ZPublicApiTranscribeAssetResponse = z.object({
   jobId: z.string().uuid().describe('The media job transcribing the video. Read the asset again once it is done.'),
   status: z.string().describe('Job status when it was queued.')

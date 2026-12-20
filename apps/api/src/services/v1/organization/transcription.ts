@@ -1,6 +1,11 @@
-import type { TPublicApiTranscriptionResponse, TPublicApiUpdateTranscription } from '@cio/utils/validation/public-api';
+import type {
+  TPublicApiTranscriptionHistoryResponse,
+  TPublicApiTranscriptionResponse,
+  TPublicApiUpdateTranscription
+} from '@cio/utils/validation/public-api';
 
 import {
+  getTranscriptionHistory,
   getTranscriptionSummary,
   setTranscriptionEnabled
 } from '@cio/core/services/transcription/transcription-minutes';
@@ -23,4 +28,13 @@ export async function updatePublicApiTranscriptionService(
   await assertOrgAdmin(orgId, actorId);
 
   return setTranscriptionEnabled(orgId, payload.enabled);
+}
+
+export async function getPublicApiTranscriptionHistoryService(
+  orgId: string,
+  actorId: string | null
+): Promise<TPublicApiTranscriptionHistoryResponse> {
+  await assertOrgAdmin(orgId, actorId);
+
+  return getTranscriptionHistory(orgId);
 }

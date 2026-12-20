@@ -93,6 +93,7 @@ import type {
   TPublicApiCompleteAssetUploadResponse,
   TPublicApiRegenerateThumbnailsResponse,
   TPublicApiTranscribeAssetResponse,
+  TPublicApiTranscriptionHistoryResponse,
   TPublicApiTranscriptionResponse,
   TPublicApiUpdateTranscription,
   TPublicApiSelectAssetThumbnail,
@@ -1867,6 +1868,12 @@ export class ClassroomIoApiClient {
 
   async getTranscriptionSettings() {
     return this.request<TPublicApiTranscriptionResponse>('/public-api/v1/organization/transcription', {
+      method: 'GET'
+    });
+  }
+
+  async getTranscriptionHistory() {
+    return this.request<TPublicApiTranscriptionHistoryResponse>('/public-api/v1/organization/transcription/history', {
       method: 'GET'
     });
   }

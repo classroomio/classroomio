@@ -87,6 +87,14 @@ export function registerOrganizationTools(server: McpServer, apiClient: Classroo
   );
 
   server.tool(
+    'get_transcription_history',
+    `List the transcriptions and the bought minute packs across the account, newest first: each transcription's video, organization, minutes used and when, and each pack's minutes, amount and refund; ${ORG_ADMIN_RULE}.`,
+    {},
+    READ_ONLY,
+    async () => jsonContent(await apiClient.getTranscriptionHistory())
+  );
+
+  server.tool(
     'update_transcription_settings',
     `Turn automatic video transcription on or off for the organization; ${ORG_ADMIN_RULE}. It is off by default. While it is on, every uploaded video is transcribed once its processing finishes and each transcript uses the account's transcription minutes; videos uploaded earlier are not transcribed.`,
     updateTranscriptionShape,

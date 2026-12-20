@@ -14,22 +14,23 @@
   const rows = $derived.by<HistoryRow[]>(() => {
     if (!history) return [];
 
-    const usageRows = history.usage.map((entry) => ({
-      id: `usage-${entry.id}`,
-      date: entry.createdAt,
-      label: entry.assetTitle || t.get('settings.video.history.untitled_video'),
-      detail: [entry.orgName, entry.triggeredByName].filter(Boolean).join(' · '),
-      minutes: `−${entry.minutes.toLocaleString()}`,
-      refunded: false
-    }));
-    const purchaseRows = history.purchases.map((entry) => ({
-      id: `purchase-${entry.id}`,
-      date: entry.createdAt,
-      label: t.get('settings.video.history.purchase', { hours: entry.minutes / 60 }),
-      detail: `$${(entry.amountCents / 100).toFixed(2)}`,
-      minutes: `+${entry.minutes.toLocaleString()}`,
-      refunded: Boolean(entry.refundedAt)
-    }));
+    const untitled = t.get('settings.video.history.untitled_video');
+    const usageRows = history.usage.map((entry) => {
+      const label = entry.assetTitle || untitled;
+      const detail = [entry.orgName, entry.triggeredByName].filter(Boolean).join(' · ');
+      const minutes = `−${entry.minutes.toLocaleString()}`;
+
+      return { id: `usage-${entry.id}`, date: entry.createdAt, label, detail, minutes, refunded: false };
+    });
+    const purchaseRows = history.purchases.map((entry) => {
+      const hours = entry.minutes / 60;
+      const label = t.get('settings.video.history.purchase', { hours });
+      const detail = `$${(entry.amountCents / 100).toFixed(2)}`;
+      const minutes = `+${entry.minutes.toLocaleString()}`;
+      const refunded = Boolean(entry.refundedAt);
+
+      return { id: `purchase-${entry.id}`, date: entry.createdAt, label, detail, minutes, refunded };
+    });
 
     return [...usageRows, ...purchaseRows].sort((left, right) => right.date.localeCompare(left.date));
   });

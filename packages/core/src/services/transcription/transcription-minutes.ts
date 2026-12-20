@@ -12,8 +12,10 @@ import {
   listTranscriptionUsage,
   lockTranscriptionBalance,
   markTranscriptionPurchaseRefunded,
+  recordTranscriptionRefundMarker,
   removePurchasedTranscriptionMinutes,
   setOrganizationTranscriptionEnabled,
+  takeTranscriptionRefundMarker,
   sumPendingTranscriptionMinutes,
   sumTranscriptionAllowanceMinutes,
   sumTranscriptionMinutesUsed
@@ -305,17 +307,33 @@ export async function recordTranscriptionPurchase(
 
     if (!purchase) return { recorded: false, minutes: pack.minutes };
 
+    const refundedBeforePurchase = await takeTranscriptionRefundMarker(input.providerOrderId, tx);
+    if (refundedBeforePurchase) {
+      await markTranscriptionPurchaseRefunded(input.providerOrderId, tx);
+
+      return { recorded: false, minutes: pack.minutes };
+    }
+
     await addPurchasedTranscriptionMinutes(rootId, pack.minutes, tx);
 
     return { recorded: true, minutes: pack.minutes };
   });
 }
 
-/** Removes a refunded pack's minutes from the account, as far as they are still unspent. */
+/**
+ * Removes a refunded pack's minutes from the account, as far as they are still unspent. A refund can reach us before the
+ * purchase it undoes when that event failed and is retried, so an unknown order is remembered and applied when the
+ * purchase lands instead of being dropped.
+ */
 export async function refundTranscriptionPurchase(providerOrderId: string): Promise<{ refunded: boolean }> {
   return db.transaction(async (tx) => {
     const purchase = await markTranscriptionPurchaseRefunded(providerOrderId, tx);
-    if (!purchase) return { refunded: false };
+
+    if (!purchase) {
+      await recordTranscriptionRefundMarker(providerOrderId, tx);
+
+      return { refunded: false };
+    }
 
     await removePurchasedTranscriptionMinutes(purchase.orgId, purchase.minutes, tx);
 
