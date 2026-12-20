@@ -344,20 +344,24 @@ Course template tools:
 - `get_course_template`
 - `create_course_from_template`
 - `save_course_as_template`
+- `set_course_template_sharing`
+- `push_course_template_updates`
 
-They call `/public-api/v1/course-templates` and `/public-api/v1/courses/:id/template` with the `course:read` (reads) and `course:write` (writes) scopes, which MCP keys have by default. They act as the person who created the key, with the same rules as the dashboard:
+They call `/public-api/v1/course-templates`, `/public-api/v1/course-templates/:id/sharing`, `/public-api/v1/course-templates/:id/push-updates` and `/public-api/v1/courses/:id/template` with the `course:read` (reads) and `course:write` (writes) scopes, which MCP keys have by default. They act as the person who created the key, with the same rules as the dashboard:
 
 - Listing and reading templates needs them to be an org admin or tutor.
-- Creating a course from a template and saving a course as a template need them to be an org admin.
+- Creating a course from a template, saving a course as a template, sharing a template and pushing its updates need them to be an org admin.
 
-`list_course_templates` returns the organization's own templates first, then the curated global ones. Pass `source` (`all`, `org` or `global`) to narrow it; it takes `page` and `limit` (default 20, max 100) and returns `{ data, pagination }`. `get_course_template` returns the outline, item counts and the settings a new course starts with.
+`list_course_templates` returns the organization's own templates first, then the ones other organizations in the same account shared, then the curated global ones. Pass `source` (`all`, `org`, `account` or `global`) to narrow it; it takes `page` and `limit` (default 20, max 100) and returns `{ data, pagination }`. `get_course_template` returns the outline, item counts and the settings a new course starts with.
+
+`set_course_template_sharing` sets a template's `shareScope`. `ACCOUNT` publishes it to every organization in the same account (the primary organization and its children), and `ORGANIZATION` withdraws it back to its own organization; copies already made keep working either way. `push_course_template_updates` applies the template's latest changes to every course created from it, skipping copies whose units already have submissions, and returns the copies updated, the ones skipped and a failure count.
 
 `create_course_from_template` copies the template's content and settings into a new unpublished course and adds the key creator to it as a tutor. `save_course_as_template` copies a course into a new unpublished template and leaves the course unchanged. It counts against the plan's template limit (Basic 1, Early Adopter 25, Starter, Growth, Scale and Enterprise unlimited) and fails with 403 `UPGRADE_REQUIRED` once that is reached.
 
 What the tools cover compared with the dashboard:
 
-- Covered: browsing and previewing templates, creating a course from one, and saving a course as a template. Saving a template again works as a duplicate.
-- Not covered yet: converting a course into a template in place, and pulling template updates into courses made from it.
+- Covered: browsing and previewing templates, creating a course from one, saving a course as a template, sharing a template with the account, and pushing a template's updates into its copies. Saving a template again works as a duplicate.
+- Not covered yet: converting a course into a template in place, pulling a subset of template updates into one copy (the dashboard's review sheet), and duplicating a template.
 
 Learning path tools:
 

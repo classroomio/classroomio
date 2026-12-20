@@ -721,3 +721,22 @@ export function insertionOrder(
 
   return Math.max(...placedCopies.map((copy) => copy.order)) + 1;
 }
+
+/**
+ * The changes a template owner can push into one linked copy: every unit the
+ * copy can still take, plus the settings, with the locked units named so the
+ * dashboard can say what it left alone.
+ */
+export function selectTemplatePushUnits(updates: {
+  units: DetectedTemplateUnit[];
+  settings: DetectedSettingChange[];
+}): { unitIds: string[]; settingKeys: SyncableSettingKey[]; skippedTitles: string[] } {
+  const pushable = updates.units.filter((unit) => !unit.locked);
+  const locked = updates.units.filter((unit) => unit.locked);
+
+  return {
+    unitIds: pushable.map((unit) => unit.id),
+    settingKeys: updates.settings.map((setting) => setting.key),
+    skippedTitles: locked.map((unit) => unit.title)
+  };
+}

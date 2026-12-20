@@ -202,6 +202,8 @@ export const MCP_V1_ROUTE_TOOL_MAP: Record<string, Partial<Record<TRouteMethod, 
   '/public-api/v1/course-templates': { GET: 'list_course_templates' },
   '/public-api/v1/course-templates/:templateId': { GET: 'get_course_template' },
   '/public-api/v1/course-templates/:templateId/courses': { POST: 'create_course_from_template' },
+  '/public-api/v1/course-templates/:templateId/sharing': { PUT: 'set_course_template_sharing' },
+  '/public-api/v1/course-templates/:templateId/push-updates': { POST: 'push_course_template_updates' },
   '/public-api/v1/courses/:courseId/template': { POST: 'save_course_as_template' },
   '/public-api/v1/courses/:courseId/submissions': { GET: 'list_course_submissions' },
   '/public-api/v1/courses/:courseId/submissions/:submissionId': {

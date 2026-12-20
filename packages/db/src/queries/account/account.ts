@@ -28,6 +28,17 @@ export async function getAccountPrimary(orgId: string, dbClient: DbOrTxClient = 
   }
 }
 
+/** The account an organization belongs to: its own id when it is the primary, its parent's id otherwise. */
+export async function getOrganizationFamilyRootId(orgId: string, dbClient: DbOrTxClient = db): Promise<string> {
+  const [row] = await dbClient
+    .select({ parentOrganizationId: schema.organization.parentOrganizationId })
+    .from(schema.organization)
+    .where(eq(schema.organization.id, orgId))
+    .limit(1);
+
+  return row?.parentOrganizationId ?? orgId;
+}
+
 export async function listOrganizationsForAccount(
   primaryOrgId: string,
   dbClient: DbOrTxClient = db
