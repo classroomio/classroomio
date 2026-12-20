@@ -5664,6 +5664,10 @@
         "newStudent": {
           "label": "Nowy student dołącza",
           "description": "Wyślij e-mail do tutorów, gdy student zapisze się na kurs."
+        },
+        "templateShared": {
+          "label": "Udostępnione szablony",
+          "description": "Powiadamiaj administratorów, gdy organizacja na Twoim koncie udostępnia, wycofuje lub aktualizuje szablon."
         }
       },
       "org": {

@@ -5664,6 +5664,10 @@
         "newStudent": {
           "label": "Ny studerende tilmelder sig",
           "description": "Send e-mail til undervisere, når en studerende tilmelder sig et kursus."
+        },
+        "templateShared": {
+          "label": "Delte skabeloner",
+          "description": "Giv administratorer besked, når en organisation i din konto deler, trækker tilbage eller opdaterer en skabelon."
         }
       },
       "org": {

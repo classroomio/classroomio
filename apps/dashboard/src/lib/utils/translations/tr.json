@@ -786,6 +786,10 @@
         "courseCompletion": {
           "label": "Kurs tamamlama ve sertifikalar",
           "description": "Bir kursu tamamlayıp sertifika kazandıklarında öğrencilere e-posta gönderin."
+        },
+        "templateShared": {
+          "label": "Paylaşılan şablonlar",
+          "description": "Hesabınızdaki bir organizasyon şablon paylaştığında, geri çektiğinde veya güncellediğinde yöneticilere e-posta gönder."
         }
       }
     },

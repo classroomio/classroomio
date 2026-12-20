@@ -5664,6 +5664,10 @@
         "newStudent": {
           "label": "Nouvel étudiant s'inscrit",
           "description": "Envoyer un e-mail aux tuteurs lorsqu'un étudiant s'inscrit à un cours."
+        },
+        "templateShared": {
+          "label": "Modèles partagés",
+          "description": "Prévenir les administrateurs lorsqu’une organisation de votre compte partage, retire ou met à jour un modèle."
         }
       },
       "org": {

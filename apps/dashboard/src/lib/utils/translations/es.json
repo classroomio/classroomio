@@ -5664,6 +5664,10 @@
         "newStudent": {
           "label": "Nuevo estudiante se inscribe",
           "description": "Enviar correo a tutores cuando un estudiante se inscribe en un curso."
+        },
+        "templateShared": {
+          "label": "Plantillas compartidas",
+          "description": "Avisar a los administradores cuando una organización de tu cuenta comparte, retira o actualiza una plantilla."
         }
       },
       "org": {

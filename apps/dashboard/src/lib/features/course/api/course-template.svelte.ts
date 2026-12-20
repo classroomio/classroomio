@@ -81,6 +81,7 @@ export class CourseTemplateApi extends BaseApiWithErrors {
   pulling = $state(false);
   updatesLoading = $state(false);
   private updatesRequest = 0;
+  private pushPreviewRequest = 0;
   private listRequest = 0;
   private cardsOrgId: string | null = null;
 
@@ -169,9 +170,14 @@ export class CourseTemplateApi extends BaseApiWithErrors {
     }
   }
 
-  /** Creates one course per selected library template, in the order the admin picked them. */
-  async createCoursesFromTemplates(templates: Array<{ id: string; title: string }>) {
+  /**
+   * Creates one course per selected library template, in the order the admin
+   * picked them, and returns the template ids that succeeded so a retry only
+   * sends the ones that did not.
+   */
+  async createCoursesFromTemplates(templates: Array<{ id: string; title: string }>): Promise<string[]> {
     const organizationId = get(currentOrg).id;
+    const createdTemplateIds: string[] = [];
     this.creating = true;
     this.success = false;
 
@@ -180,7 +186,7 @@ export class CourseTemplateApi extends BaseApiWithErrors {
         const parsed = ZCreateCourseFromTemplate.safeParse({ title: template.title, organizationId });
         if (!parsed.success) {
           this.errors = mapZodErrorsToTranslations(parsed.error);
-          return;
+          return createdTemplateIds;
         }
 
         await this.execute<CreateCourseFromTemplateRequest>({
@@ -199,13 +205,22 @@ export class CourseTemplateApi extends BaseApiWithErrors {
           }
         });
 
-        if (this.lastError) return;
+        if (this.lastError) return createdTemplateIds;
+
+        createdTemplateIds.push(template.id);
       }
 
       this.success = true;
-      snackbar.success(t.get('new_course_modal.library.created', { count: templates.length }));
+      snackbar.success(t.get('new_course_modal.library.created', { count: createdTemplateIds.length }));
       await this.list();
-      goto(`${get(currentOrgPath)}/courses`);
+
+      try {
+        await goto(`${get(currentOrgPath)}/courses`);
+      } catch (error) {
+        console.error('navigating to courses after library create failed:', error);
+      }
+
+      return createdTemplateIds;
     } finally {
       this.creating = false;
     }
@@ -239,6 +254,7 @@ export class CourseTemplateApi extends BaseApiWithErrors {
     const organizationId = get(currentOrg).id;
     if (!organizationId) return;
 
+    const requestId = ++this.pushPreviewRequest;
     this.pushPreview = null;
     this.pushPreviewTemplateId = templateId;
     this.pushPreviewLoading = true;
@@ -247,11 +263,13 @@ export class CourseTemplateApi extends BaseApiWithErrors {
         requestFn: () => classroomio.course.template[':templateId']['push-preview'].$get({ param: { templateId } }),
         logContext: 'loading template push preview',
         onSuccess: (response) => {
+          if (requestId !== this.pushPreviewRequest || this.pushPreviewTemplateId !== templateId) return;
+
           this.pushPreview = response.data.copies;
         }
       });
     } finally {
-      this.pushPreviewLoading = false;
+      if (requestId === this.pushPreviewRequest) this.pushPreviewLoading = false;
     }
   }
 

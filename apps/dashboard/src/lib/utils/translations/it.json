@@ -881,6 +881,10 @@
         "courseCompletion": {
           "label": "Completamento del corso e certificati",
           "description": "Invia un'e-mail agli studenti quando completano un corso e ottengono un certificato."
+        },
+        "templateShared": {
+          "label": "Modelli condivisi",
+          "description": "Avvisa gli amministratori quando un’organizzazione del tuo account condivide, ritira o aggiorna un modello."
         }
       }
     },

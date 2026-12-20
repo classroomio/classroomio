@@ -5664,6 +5664,10 @@
         "newStudent": {
           "label": "Novo aluno se inscreve",
           "description": "Enviar e-mail aos tutores quando um aluno se matricula em um curso."
+        },
+        "templateShared": {
+          "label": "Modelos partilhados",
+          "description": "Avisar os administradores quando uma organização da sua conta partilha, retira ou atualiza um modelo."
         }
       },
       "org": {

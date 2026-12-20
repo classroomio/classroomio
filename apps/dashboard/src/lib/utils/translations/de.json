@@ -5664,6 +5664,10 @@
         "newStudent": {
           "label": "Neuer Student meldet sich an",
           "description": "E-Mail an Tutoren senden, wenn sich ein Student für einen Kurs anmeldet."
+        },
+        "templateShared": {
+          "label": "Geteilte Vorlagen",
+          "description": "Admins benachrichtigen, wenn eine Organisation in deinem Konto eine Vorlage teilt, zurückzieht oder aktualisiert."
         }
       },
       "org": {

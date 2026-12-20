@@ -5664,6 +5664,10 @@
         "newStudent": {
           "label": "Học viên mới tham gia",
           "description": "Gửi email cho gia sư khi học viên ghi danh vào khóa học."
+        },
+        "templateShared": {
+          "label": "Mẫu được chia sẻ",
+          "description": "Gửi email cho quản trị viên khi một tổ chức trong tài khoản của bạn chia sẻ, thu hồi hoặc cập nhật mẫu."
         }
       },
       "org": {

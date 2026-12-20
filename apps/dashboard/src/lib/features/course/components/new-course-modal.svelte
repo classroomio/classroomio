@@ -104,13 +104,22 @@
   async function createFromLibrary() {
     if (selectedTemplateIds.size === 0) return;
 
-    const templates = [...selectedTemplateIds].map((id) => ({
-      id,
-      title: selectedTemplateTitles.get(id) ?? $t('courses.new_course_modal.from_library_fallback_title')
-    }));
-    await courseTemplateApi.createCoursesFromTemplates(templates);
+    const fallbackTitle = $t('courses.new_course_modal.from_library_fallback_title');
+    const templates = [...selectedTemplateIds].map((id) => {
+      const title = selectedTemplateTitles.get(id) ?? fallbackTitle;
+
+      return { id, title };
+    });
+
+    const createdTemplateIds = await courseTemplateApi.createCoursesFromTemplates(templates);
     if (courseTemplateApi.success) {
       resetFlow();
+      return;
+    }
+
+    for (const createdTemplateId of createdTemplateIds) {
+      selectedTemplateIds.delete(createdTemplateId);
+      selectedTemplateTitles.delete(createdTemplateId);
     }
   }
 

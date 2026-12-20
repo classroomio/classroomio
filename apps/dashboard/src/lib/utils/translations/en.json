@@ -960,6 +960,10 @@
         "courseCompletion": {
           "label": "Course completion and certificates",
           "description": "Email students when they complete a course and earn a certificate."
+        },
+        "templateShared": {
+          "label": "Shared templates",
+          "description": "Email admins when an organization in your account shares, withdraws or updates a template."
         }
       }
     },

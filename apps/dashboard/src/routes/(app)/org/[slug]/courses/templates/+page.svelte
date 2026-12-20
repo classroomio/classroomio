@@ -59,16 +59,23 @@
     !courseTemplateApi.listing && visible.length === 0 && (query.length > 0 || scope === 'global')
   );
 
-  function subtitle(template: { lastUsedAt: string | null }, owned: boolean, publisher = '') {
+  function subtitle(
+    template: { lastUsedAt: string | null; templateShareScope?: string },
+    owned: boolean,
+    publisher = ''
+  ) {
     if (!owned) {
       return publisher
         ? $t('course_templates.card.shared_by', { org: publisher })
         : $t('course_templates.card.curated');
     }
-    if (!template.lastUsedAt) return $t('course_templates.card.yours');
+
+    const sharedSuffix = template.templateShareScope === 'ACCOUNT' ? $t('course_templates.card.shared_suffix') : '';
+    const yours = `${$t('course_templates.card.yours')}${sharedSuffix}`;
+    if (!template.lastUsedAt) return yours;
 
     const date = formatTemplateUsedDate(template.lastUsedAt);
-    if (!date) return `${$t('course_templates.card.yours')}${sharedSuffix}`;
+    if (!date) return yours;
 
     return `${$t('course_templates.card.used', { date })}${sharedSuffix}`;
   }
