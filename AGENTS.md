@@ -6,6 +6,10 @@ This document collects implementation rules and workflow conventions for code ch
 
 **Read [`skills/writing-code/SKILL.md`](skills/writing-code/SKILL.md) before writing or editing any code.** The comment policy there is mandatory: default to no comments, use JSDoc only for function contracts, and never add an inline comment to explain a design choice — refactor the code instead. The only allowed inline comments record an external constraint the code cannot express.
 
+## Show a screenshot of every UI change
+
+**If you add or change anything in the UI, you must show the user a screenshot of it before you call the work done.** The user does not trust that the design system was followed, so the screenshot is the proof. Run the app, capture the real rendered result, and present it to the user. Describing the change in words, or saying it "follows the design system", is not enough.
+
 ## Reuse before you add
 
 Before adding a route, MCP tool, store, query, helper or component, work through these options in order: **delete, reuse, extend, add**.
