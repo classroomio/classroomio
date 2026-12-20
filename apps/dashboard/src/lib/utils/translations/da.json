@@ -5835,7 +5835,7 @@
       "sub_title": "Video",
       "page_subtitle": "Slå videotransskription til, og administrer dine transskriptionsminutter.",
       "transcription": {
-        "heading": "Videotransskription",
+        "heading": "Transskription",
         "label": "Transskriber uploadede videoer",
         "description": "Transskriptioner driver undertekster og AI-assistenten. Intet transskriberes automatisk: Du vælger hver video fra dens lektion, og den bruger transskriptionsminutter."
       },
@@ -5845,7 +5845,7 @@
         "buy": "Køb minutter",
         "unlimited": "Ubegrænset",
         "used_this_month": "{minutes} min transskriberet denne måned",
-        "available": "{minutes} min tilbage",
+        "available": "{minutes} min tilgængelige",
         "included": "Inkluderet denne måned",
         "included_used": "{used} af {total} min brugt",
         "resets_on": "Nulstilles {date}",
@@ -5854,7 +5854,9 @@
         "minutes": "{minutes} min",
         "purchased_hint": "Bruges efter dine inkluderede minutter. De udløber aldrig.",
         "pending": "{minutes} min er reserveret af igangværende transskriptioner.",
-        "upgrade_to_buy": "Opgrader til en betalt plan for at købe transskriptionsminutter."
+        "upgrade_to_buy": "Opgrader til en betalt plan for at købe transskriptionsminutter.",
+        "left_unit": "min tilbage",
+        "unlimited_hint": "Din plan har ingen månedlig transskriptionsgrænse."
       },
       "buy": {
         "title": "Køb transskriptionsminutter",

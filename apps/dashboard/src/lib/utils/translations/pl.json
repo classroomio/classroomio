@@ -5835,7 +5835,7 @@
       "sub_title": "Wideo",
       "page_subtitle": "Włącz transkrypcję wideo i zarządzaj minutami transkrypcji.",
       "transcription": {
-        "heading": "Transkrypcja wideo",
+        "heading": "Transkrypcja",
         "label": "Transkrybuj przesłane filmy",
         "description": "Transkrypcje zasilają napisy i asystenta AI. Nic nie jest transkrybowane automatycznie: wybierasz każdy film z jego lekcji, a to zużywa minuty transkrypcji."
       },
@@ -5845,7 +5845,7 @@
         "buy": "Kup minuty",
         "unlimited": "Bez limitu",
         "used_this_month": "{minutes} min przetranskrybowano w tym miesiącu",
-        "available": "Pozostało {minutes} min",
+        "available": "{minutes} min dostępnych",
         "included": "W pakiecie w tym miesiącu",
         "included_used": "Wykorzystano {used} z {total} min",
         "resets_on": "Odnawia się {date}",
@@ -5854,7 +5854,9 @@
         "minutes": "{minutes} min",
         "purchased_hint": "Zużywane po minutach z pakietu. Nigdy nie wygasają.",
         "pending": "{minutes} min jest zarezerwowanych przez trwające transkrypcje.",
-        "upgrade_to_buy": "Przejdź na płatny plan, aby kupić minuty transkrypcji."
+        "upgrade_to_buy": "Przejdź na płatny plan, aby kupić minuty transkrypcji.",
+        "left_unit": "min zostało",
+        "unlimited_hint": "Twój plan nie ma miesięcznego limitu transkrypcji."
       },
       "buy": {
         "title": "Kup minuty transkrypcji",

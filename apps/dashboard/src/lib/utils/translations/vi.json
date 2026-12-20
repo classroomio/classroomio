@@ -5835,7 +5835,7 @@
       "sub_title": "Video",
       "page_subtitle": "Bật phiên âm video và quản lý số phút phiên âm của bạn.",
       "transcription": {
-        "heading": "Phiên âm video",
+        "heading": "Phiên âm",
         "label": "Phiên âm video đã tải lên",
         "description": "Bản phiên âm hỗ trợ phụ đề và trợ lý AI. Không có gì được phiên âm tự động: bạn chọn từng video trong bài học của nó, và việc này dùng phút phiên âm."
       },
@@ -5854,7 +5854,9 @@
         "minutes": "{minutes} phút",
         "purchased_hint": "Được dùng sau số phút đi kèm gói. Không bao giờ hết hạn.",
         "pending": "{minutes} phút đang được giữ cho các bản phiên âm đang chạy.",
-        "upgrade_to_buy": "Nâng cấp lên gói trả phí để mua phút phiên âm."
+        "upgrade_to_buy": "Nâng cấp lên gói trả phí để mua phút phiên âm.",
+        "left_unit": "phút còn lại",
+        "unlimited_hint": "Gói của bạn không có giới hạn phút phiên âm hằng tháng."
       },
       "buy": {
         "title": "Mua phút phiên âm",

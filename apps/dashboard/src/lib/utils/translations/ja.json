@@ -1650,7 +1650,7 @@
       "sub_title": "動画",
       "page_subtitle": "動画の文字起こしをオンにして、文字起こし時間（分）を管理します。",
       "transcription": {
-        "heading": "動画の文字起こし",
+        "heading": "文字起こし",
         "label": "アップロードした動画を文字起こしする",
         "description": "文字起こしは字幕と AI アシスタントに使われます。自動では何も文字起こしされません。各動画をレッスンから選ぶと、文字起こしの分数を消費します。"
       },
@@ -1660,7 +1660,7 @@
         "buy": "分数を購入",
         "unlimited": "無制限",
         "used_this_month": "今月 {minutes} 分を文字起こし",
-        "available": "残り {minutes} 分",
+        "available": "{minutes} 分利用可能",
         "included": "今月の付与分",
         "included_used": "{total} 分中 {used} 分使用",
         "resets_on": "{date} にリセット",
@@ -1669,7 +1669,9 @@
         "minutes": "{minutes} 分",
         "purchased_hint": "付与分の後に使われます。有効期限はありません。",
         "pending": "{minutes} 分が処理中の文字起こしで確保されています。",
-        "upgrade_to_buy": "文字起こしの分数を購入するには有料プランにアップグレードしてください。"
+        "upgrade_to_buy": "文字起こしの分数を購入するには有料プランにアップグレードしてください。",
+        "left_unit": "分残り",
+        "unlimited_hint": "ご利用のプランに毎月の文字起こし上限はありません。"
       },
       "buy": {
         "title": "文字起こしの分数を購入",

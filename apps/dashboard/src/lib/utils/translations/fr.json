@@ -5835,7 +5835,7 @@
       "sub_title": "Vidéo",
       "page_subtitle": "Activez la transcription vidéo et gérez vos minutes de transcription.",
       "transcription": {
-        "heading": "Transcription vidéo",
+        "heading": "Transcription",
         "label": "Transcrire les vidéos importées",
         "description": "Les transcriptions alimentent les sous-titres et l'assistant IA. Rien n'est transcrit automatiquement : vous choisissez chaque vidéo depuis sa leçon, et elle utilise des minutes de transcription."
       },
@@ -5845,7 +5845,7 @@
         "buy": "Acheter des minutes",
         "unlimited": "Illimité",
         "used_this_month": "{minutes} min transcrites ce mois-ci",
-        "available": "{minutes} min restantes",
+        "available": "{minutes} min disponibles",
         "included": "Inclus ce mois-ci",
         "included_used": "{used} sur {total} min utilisées",
         "resets_on": "Réinitialisation le {date}",
@@ -5854,7 +5854,9 @@
         "minutes": "{minutes} min",
         "purchased_hint": "Utilisées après vos minutes incluses. Elles n'expirent jamais.",
         "pending": "{minutes} min sont réservées par des transcriptions en cours.",
-        "upgrade_to_buy": "Passez à un forfait payant pour acheter des minutes de transcription."
+        "upgrade_to_buy": "Passez à un forfait payant pour acheter des minutes de transcription.",
+        "left_unit": "min restantes",
+        "unlimited_hint": "Votre forfait n'a pas de limite mensuelle de transcription."
       },
       "buy": {
         "title": "Acheter des minutes de transcription",

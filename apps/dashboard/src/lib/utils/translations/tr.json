@@ -1571,7 +1571,7 @@
       "sub_title": "Video",
       "page_subtitle": "Video transkripsiyonunu açın ve transkripsiyon dakikalarınızı yönetin.",
       "transcription": {
-        "heading": "Video transkripsiyonu",
+        "heading": "Transkripsiyon",
         "label": "Yüklenen videoları yazıya dök",
         "description": "Transkriptler altyazıları ve yapay zekâ asistanını besler. Hiçbir şey otomatik olarak yazıya dökülmez: her videoyu kendi dersinden seçersiniz ve transkripsiyon dakikası kullanır."
       },
@@ -1581,7 +1581,7 @@
         "buy": "Dakika satın al",
         "unlimited": "Sınırsız",
         "used_this_month": "Bu ay {minutes} dk yazıya döküldü",
-        "available": "{minutes} dk kaldı",
+        "available": "{minutes} dk kullanılabilir",
         "included": "Bu ay dahil",
         "included_used": "{total} dk'nın {used} dk'sı kullanıldı",
         "resets_on": "{date} tarihinde sıfırlanır",
@@ -1590,7 +1590,9 @@
         "minutes": "{minutes} dk",
         "purchased_hint": "Dahil dakikalarınızdan sonra kullanılır. Süresi dolmaz.",
         "pending": "{minutes} dk devam eden transkripsiyonlar için ayrıldı.",
-        "upgrade_to_buy": "Transkripsiyon dakikası satın almak için ücretli bir plana geçin."
+        "upgrade_to_buy": "Transkripsiyon dakikası satın almak için ücretli bir plana geçin.",
+        "left_unit": "dk kaldı",
+        "unlimited_hint": "Planınızda aylık transkripsiyon sınırı yok."
       },
       "buy": {
         "title": "Transkripsiyon dakikası satın al",

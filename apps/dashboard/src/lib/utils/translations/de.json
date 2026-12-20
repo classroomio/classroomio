@@ -5835,7 +5835,7 @@
       "sub_title": "Video",
       "page_subtitle": "Aktiviere die Videotranskription und verwalte deine Transkriptionsminuten.",
       "transcription": {
-        "heading": "Videotranskription",
+        "heading": "Transkription",
         "label": "Hochgeladene Videos transkribieren",
         "description": "Transkripte ermöglichen Untertitel und den KI-Assistenten. Nichts wird automatisch transkribiert: Du wählst jedes Video in seiner Lektion aus, und es verbraucht Transkriptionsminuten."
       },
@@ -5845,7 +5845,7 @@
         "buy": "Minuten kaufen",
         "unlimited": "Unbegrenzt",
         "used_this_month": "{minutes} Min. diesen Monat transkribiert",
-        "available": "{minutes} Min. übrig",
+        "available": "{minutes} Min. verfügbar",
         "included": "Diesen Monat enthalten",
         "included_used": "{used} von {total} Min. verbraucht",
         "resets_on": "Wird am {date} zurückgesetzt",
@@ -5854,7 +5854,9 @@
         "minutes": "{minutes} Min.",
         "purchased_hint": "Werden nach deinen enthaltenen Minuten verbraucht. Sie verfallen nie.",
         "pending": "{minutes} Min. sind für laufende Transkriptionen reserviert.",
-        "upgrade_to_buy": "Wechsle zu einem kostenpflichtigen Tarif, um Transkriptionsminuten zu kaufen."
+        "upgrade_to_buy": "Wechsle zu einem kostenpflichtigen Tarif, um Transkriptionsminuten zu kaufen.",
+        "left_unit": "Min. übrig",
+        "unlimited_hint": "Dein Tarif hat kein monatliches Transkriptionslimit."
       },
       "buy": {
         "title": "Transkriptionsminuten kaufen",

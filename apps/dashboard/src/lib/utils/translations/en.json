@@ -1650,7 +1650,7 @@
       "sub_title": "Video",
       "page_subtitle": "Turn on video transcription and manage your transcription minutes.",
       "transcription": {
-        "heading": "Video transcription",
+        "heading": "Transcription",
         "label": "Transcribe uploaded videos",
         "description": "Transcripts power captions and the AI assistant. Nothing is transcribed automatically: you choose each video from its lesson, and it uses transcription minutes."
       },
@@ -1660,7 +1660,7 @@
         "buy": "Buy minutes",
         "unlimited": "Unlimited",
         "used_this_month": "{minutes} min transcribed this month",
-        "available": "{minutes} min left",
+        "available": "{minutes} min available",
         "included": "Included this month",
         "included_used": "{used} of {total} min used",
         "resets_on": "Resets {date}",
@@ -1669,7 +1669,9 @@
         "minutes": "{minutes} min",
         "purchased_hint": "Used after your included minutes. They never expire.",
         "pending": "{minutes} min are held by transcriptions in progress.",
-        "upgrade_to_buy": "Upgrade to a paid plan to buy transcription minutes."
+        "upgrade_to_buy": "Upgrade to a paid plan to buy transcription minutes.",
+        "left_unit": "min left",
+        "unlimited_hint": "Your plan has no monthly transcription limit."
       },
       "buy": {
         "title": "Buy transcription minutes",
