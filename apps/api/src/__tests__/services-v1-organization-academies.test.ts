@@ -14,6 +14,7 @@ vi.mock('@cio/db/queries/organization', () => ({
   lockOrganizationForUpdate: vi.fn()
 }));
 vi.mock('@cio/core/services/organization/effective-limits', () => ({ getEffectiveOrgLimits: vi.fn() }));
+vi.mock('@api/services/account/quota', () => ({ getAccountUsage: vi.fn() }));
 vi.mock('@cio/db/drizzle', () => ({
   db: { transaction: vi.fn(async (callback: (tx: unknown) => unknown) => callback({})) }
 }));
@@ -21,6 +22,7 @@ vi.mock('@cio/core/services/posthog', () => ({ capturePlanLimitReached: vi.fn() 
 vi.mock('@api/services/product-events', () => ({ captureOrganizationCreated: vi.fn() }));
 
 import { db } from '@cio/db/drizzle';
+import { getAccountUsage } from '@api/services/account/quota';
 import { ROLE } from '@cio/utils/constants';
 import {
   countOrganizationsForAccount,
@@ -58,6 +60,22 @@ beforeEach(() => {
   vi.mocked(getActivePlanForPrimary).mockResolvedValue('GROWTH');
   vi.mocked(listOrganizationsForAccount).mockResolvedValue([primary, child] as never);
   vi.mocked(countOrganizationsForAccount).mockResolvedValue(1);
+  vi.mocked(getAccountUsage).mockResolvedValue({
+    organizationCount: 2,
+    learnerCount: 5,
+    learnerLimit: 100,
+    tokensUsedThisMonth: 0,
+    perOrganization: [
+      {
+        orgId: PRIMARY_ID,
+        learnerCount: 3,
+        courseCount: 2,
+        lastActiveAt: '2026-12-01T10:00:00.000Z',
+        tokensUsedThisMonth: 0
+      },
+      { orgId: ACADEMY_ID, learnerCount: 2, courseCount: 0, lastActiveAt: null, tokensUsedThisMonth: 0 }
+    ]
+  });
   vi.mocked(checkSiteNameExists).mockResolvedValue(false);
   vi.mocked(createSecondaryOrganization).mockResolvedValue(child as never);
   vi.mocked(deleteSecondaryOrganization).mockResolvedValue({ deleted: true } as never);
@@ -109,7 +127,10 @@ describe('listAcademiesService', () => {
         siteName: 'primary',
         avatarUrl: null,
         studentLockAt: null,
-        isPrimary: true
+        isPrimary: true,
+        learnerCount: 3,
+        courseCount: 2,
+        lastActiveAt: '2026-12-01T10:00:00.000Z'
       },
       {
         id: ACADEMY_ID,
@@ -117,10 +138,20 @@ describe('listAcademiesService', () => {
         siteName: 'second',
         avatarUrl: null,
         studentLockAt: null,
-        isPrimary: false
+        isPrimary: false,
+        learnerCount: 2,
+        courseCount: 0,
+        lastActiveAt: null
       }
     ]);
-    expect(result.limits).toMatchObject({ used: 1, allowance: 3, canCreate: true, requiresUpgrade: false });
+    expect(result.limits).toMatchObject({
+      used: 1,
+      allowance: 3,
+      learnerCount: 5,
+      learnerAllowance: 100,
+      canCreate: true,
+      requiresUpgrade: false
+    });
     expect(result.limits).not.toHaveProperty('planName');
   });
 });

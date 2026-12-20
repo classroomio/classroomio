@@ -519,7 +519,8 @@
       "organization_is_primary": "Nie możesz usunąć głównej organizacji.",
       "organization_has_courses": "Usuń wszystkie kursy w tej organizacji, zanim ją usuniesz.",
       "organization_not_found": "Nie znaleziono organizacji.",
-      "not_primary_organization": "Przełącz się na swoją główną organizację, aby zarządzać organizacjami konta."
+      "not_primary_organization": "Przełącz się na swoją główną organizację, aby zarządzać organizacjami konta.",
+      "siteAddressCopied": "Skopiowano adres witryny"
     },
     "link_invite": {
       "generated": "Wygenerowano zaproszenie do linku",
@@ -7263,7 +7264,19 @@
       "read_only_badge": "Tylko do odczytu",
       "usage_banner": "{students} uczących się i {tokens} tokenów AI wykorzystanych w {organizations} organizacjach w tym miesiącu",
       "secondary_billing_notice": "Rozliczeniami zarządza Twoja główna organizacja ({primaryName}).",
-      "go_to_primary": "Przejdź do głównej organizacji"
+      "search_placeholder": "Szukaj organizacji",
+      "no_results": "Żadna organizacja nie pasuje do wyszukiwania.",
+      "go_to_primary": "Przejdź do głównej organizacji",
+      "learners_across_account": "Kursanci na całym koncie",
+      "learners_of_limit": "{used} z {allowance}",
+      "column_organization": "Organizacja",
+      "column_learners": "Kursanci",
+      "column_courses": "Kursy",
+      "column_last_active": "Ostatnia aktywność",
+      "never_active": "Nigdy",
+      "actions_label": "Akcje dla {name}",
+      "open_organization": "Otwórz organizację",
+      "copy_site_address": "Kopiuj adres witryny"
     },
     "switcher": {
       "your_account": "Twoje konto",

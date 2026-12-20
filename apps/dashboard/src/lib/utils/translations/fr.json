@@ -519,7 +519,8 @@
       "organization_is_primary": "Vous ne pouvez pas supprimer l'organisation principale.",
       "organization_has_courses": "Supprimez tous les cours de cette organisation avant de la supprimer.",
       "organization_not_found": "Organisation introuvable.",
-      "not_primary_organization": "Basculez vers votre organisation principale pour gérer les organisations de votre compte."
+      "not_primary_organization": "Basculez vers votre organisation principale pour gérer les organisations de votre compte.",
+      "siteAddressCopied": "Adresse du site copiée"
     },
     "link_invite": {
       "generated": "Invitation de lien générée",
@@ -7263,7 +7264,19 @@
       "read_only_badge": "Lecture seule",
       "usage_banner": "{students} apprenants et {tokens} jetons IA utilisés dans {organizations} organisations ce mois-ci",
       "secondary_billing_notice": "La facturation est gérée par votre organisation principale ({primaryName}).",
-      "go_to_primary": "Aller à l'organisation principale"
+      "search_placeholder": "Rechercher des organisations",
+      "no_results": "Aucune organisation ne correspond à votre recherche.",
+      "go_to_primary": "Aller à l'organisation principale",
+      "learners_across_account": "Apprenants sur l'ensemble du compte",
+      "learners_of_limit": "{used} sur {allowance}",
+      "column_organization": "Organisation",
+      "column_learners": "Apprenants",
+      "column_courses": "Cours",
+      "column_last_active": "Dernière activité",
+      "never_active": "Jamais",
+      "actions_label": "Actions pour {name}",
+      "open_organization": "Ouvrir l'organisation",
+      "copy_site_address": "Copier l'adresse du site"
     },
     "switcher": {
       "your_account": "Votre compte",

@@ -9,6 +9,12 @@ export const ZPublicApiAcademyResponse = z.object({
   isPrimary: z.boolean().describe('True for the primary organization that owns the plan; it cannot be deleted')
 });
 
+export const ZPublicApiAcademyListItemResponse = ZPublicApiAcademyResponse.extend({
+  learnerCount: z.number().int().nonnegative().describe('Learners enrolled in this organization'),
+  courseCount: z.number().int().nonnegative().describe('Courses in this organization that are not deleted'),
+  lastActiveAt: z.string().nullable().describe('Latest learner lesson activity, null when there is none')
+});
+
 export const ZPublicApiAcademyLimitsResponse = z.object({
   used: z.number().int().nonnegative().describe('Organizations in the account, counting the primary'),
   allowance: z
@@ -17,6 +23,13 @@ export const ZPublicApiAcademyLimitsResponse = z.object({
     .nonnegative()
     .nullable()
     .describe('Organizations the plan allows, counting the primary; null is unlimited'),
+  learnerCount: z.number().int().nonnegative().describe('Learners across every organization in the account'),
+  learnerAllowance: z
+    .number()
+    .int()
+    .nonnegative()
+    .nullable()
+    .describe('Learners the plan allows across the account; null is unlimited'),
   canCreate: z.boolean(),
   requiresUpgrade: z.boolean().describe('True when the plan allows only the primary organization'),
   limitReachedAction: z
@@ -25,7 +38,7 @@ export const ZPublicApiAcademyLimitsResponse = z.object({
 });
 
 export const ZPublicApiAcademyListResponse = z.object({
-  academies: z.array(ZPublicApiAcademyResponse),
+  academies: z.array(ZPublicApiAcademyListItemResponse),
   limits: ZPublicApiAcademyLimitsResponse
 });
 

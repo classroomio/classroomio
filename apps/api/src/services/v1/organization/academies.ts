@@ -7,6 +7,7 @@ import {
   listAccountOrganizations,
   type AccountOrganization
 } from '@api/services/account/organizations';
+import { getAccountUsage } from '@api/services/account/quota';
 import { assertOrgAdmin } from '@api/services/v1/shared';
 
 function toAcademyResponse(organization: AccountOrganization) {
@@ -27,16 +28,32 @@ function toAcademyResponse(organization: AccountOrganization) {
 export async function listAcademiesService(orgId: string, actorId: string | null) {
   await assertOrgAdmin(orgId, actorId);
 
-  const [organizations, limits] = await Promise.all([
+  const [organizations, limits, usage] = await Promise.all([
     listAccountOrganizations(orgId),
-    getAccountOrganizationLimits(orgId)
+    getAccountOrganizationLimits(orgId),
+    getAccountUsage(orgId)
   ]);
+  const usageByOrg = new Map(usage.perOrganization.map((row) => [row.orgId, row]));
   const { planName: _planName, allowance, ...academyLimits } = limits;
   const publicAllowance = Number.isFinite(allowance) ? allowance : null;
 
   return {
-    academies: organizations.map(toAcademyResponse),
-    limits: { ...academyLimits, allowance: publicAllowance }
+    academies: organizations.map((organization) => {
+      const organizationUsage = usageByOrg.get(organization.id);
+
+      return {
+        ...toAcademyResponse(organization),
+        learnerCount: organizationUsage?.learnerCount ?? 0,
+        courseCount: organizationUsage?.courseCount ?? 0,
+        lastActiveAt: organizationUsage?.lastActiveAt ?? null
+      };
+    }),
+    limits: {
+      ...academyLimits,
+      allowance: publicAllowance,
+      learnerCount: usage.learnerCount,
+      learnerAllowance: usage.learnerLimit
+    }
   };
 }
 

@@ -19,7 +19,7 @@ const asText = (data: unknown) => ({ content: [{ type: 'text' as const, text: JS
 export function registerAcademyTools(server: McpServer, apiClient: ClassroomIoApiClient) {
   server.tool(
     'list_academies',
-    `List the organizations of the account (isPrimary marks the primary) and how many the plan allows (limits: used, allowance, canCreate, requiresUpgrade, limitReachedAction); ${PRIMARY_RULE}.`,
+    `List the organizations of the account (isPrimary marks the primary) and how many the plan allows (each with learnerCount, courseCount, lastActiveAt; limits: used, allowance, learnerCount, learnerAllowance, canCreate, requiresUpgrade, limitReachedAction); ${PRIMARY_RULE}.`,
     NO_INPUT,
     READ_ONLY,
     async () => asText(await apiClient.listAcademies())

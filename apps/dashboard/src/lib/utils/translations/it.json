@@ -164,7 +164,19 @@
       "read_only_badge": "Sola lettura",
       "usage_banner": "{students} studenti e {tokens} token IA usati in {organizations} organizzazioni questo mese",
       "secondary_billing_notice": "La fatturazione è gestita dalla tua organizzazione principale ({primaryName}).",
-      "go_to_primary": "Vai all'organizzazione principale"
+      "search_placeholder": "Cerca organizzazioni",
+      "no_results": "Nessuna organizzazione corrisponde alla ricerca.",
+      "go_to_primary": "Vai all'organizzazione principale",
+      "learners_across_account": "Studenti nell'intero account",
+      "learners_of_limit": "{used} di {allowance}",
+      "column_organization": "Organizzazione",
+      "column_learners": "Studenti",
+      "column_courses": "Corsi",
+      "column_last_active": "Ultima attività",
+      "never_active": "Mai",
+      "actions_label": "Azioni per {name}",
+      "open_organization": "Apri organizzazione",
+      "copy_site_address": "Copia indirizzo del sito"
     }
   },
   "verify_email_modal": {
@@ -6587,7 +6599,8 @@
       "organization_is_primary": "Non puoi eliminare l'organizzazione principale.",
       "organization_has_courses": "Elimina tutti i corsi di questa organizzazione prima di eliminarla.",
       "organization_not_found": "Organizzazione non trovata.",
-      "not_primary_organization": "Passa alla tua organizzazione principale per gestire le organizzazioni del tuo account."
+      "not_primary_organization": "Passa alla tua organizzazione principale per gestire le organizzazioni del tuo account.",
+      "siteAddressCopied": "Indirizzo del sito copiato"
     },
     "report": {
       "success": "Grazie. Esamineremo questo rapporto.",

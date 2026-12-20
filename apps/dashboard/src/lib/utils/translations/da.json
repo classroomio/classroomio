@@ -519,7 +519,8 @@
       "organization_is_primary": "Du kan ikke slette den primære organisation.",
       "organization_has_courses": "Slet alle kurser i denne organisation, før du sletter den.",
       "organization_not_found": "Organisationen blev ikke fundet.",
-      "not_primary_organization": "Skift til din primære organisation for at administrere kontoens organisationer."
+      "not_primary_organization": "Skift til din primære organisation for at administrere kontoens organisationer.",
+      "siteAddressCopied": "Webstedsadresse kopieret"
     },
     "link_invite": {
       "generated": "Linkinvitation genereret",
@@ -7263,7 +7264,19 @@
       "read_only_badge": "Skrivebeskyttet",
       "usage_banner": "{students} kursister og {tokens} AI-tokens brugt på {organizations} organisationer denne måned",
       "secondary_billing_notice": "Fakturering administreres af din primære organisation ({primaryName}).",
-      "go_to_primary": "Gå til primær organisation"
+      "search_placeholder": "Søg i organisationer",
+      "no_results": "Ingen organisationer matcher din søgning.",
+      "go_to_primary": "Gå til primær organisation",
+      "learners_across_account": "Kursister på tværs af kontoen",
+      "learners_of_limit": "{used} af {allowance}",
+      "column_organization": "Organisation",
+      "column_learners": "Kursister",
+      "column_courses": "Kurser",
+      "column_last_active": "Sidst aktiv",
+      "never_active": "Aldrig",
+      "actions_label": "Handlinger for {name}",
+      "open_organization": "Åbn organisation",
+      "copy_site_address": "Kopiér webstedsadresse"
     },
     "switcher": {
       "your_account": "Din konto",

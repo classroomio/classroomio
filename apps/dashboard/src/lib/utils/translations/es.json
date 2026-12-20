@@ -519,7 +519,8 @@
       "organization_is_primary": "No puedes eliminar la organización principal.",
       "organization_has_courses": "Elimina todos los cursos de esta organización antes de eliminarla.",
       "organization_not_found": "Organización no encontrada.",
-      "not_primary_organization": "Cambia a tu organización principal para gestionar las organizaciones de tu cuenta."
+      "not_primary_organization": "Cambia a tu organización principal para gestionar las organizaciones de tu cuenta.",
+      "siteAddressCopied": "Dirección del sitio copiada"
     },
     "link_invite": {
       "generated": "Invitación de enlace generada",
@@ -7263,7 +7264,19 @@
       "read_only_badge": "Solo lectura",
       "usage_banner": "{students} estudiantes y {tokens} tokens de IA usados en {organizations} organizaciones este mes",
       "secondary_billing_notice": "La facturación la gestiona tu organización principal ({primaryName}).",
-      "go_to_primary": "Ir a la organización principal"
+      "search_placeholder": "Buscar organizaciones",
+      "no_results": "Ninguna organización coincide con tu búsqueda.",
+      "go_to_primary": "Ir a la organización principal",
+      "learners_across_account": "Estudiantes en toda la cuenta",
+      "learners_of_limit": "{used} de {allowance}",
+      "column_organization": "Organización",
+      "column_learners": "Estudiantes",
+      "column_courses": "Cursos",
+      "column_last_active": "Última actividad",
+      "never_active": "Nunca",
+      "actions_label": "Acciones para {name}",
+      "open_organization": "Abrir organización",
+      "copy_site_address": "Copiar dirección del sitio"
     },
     "switcher": {
       "your_account": "tu cuenta",

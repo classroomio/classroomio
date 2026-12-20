@@ -164,7 +164,19 @@
       "read_only_badge": "Salt okunur",
       "usage_banner": "Bu ay {organizations} kuruluşta {students} öğrenen ve {tokens} yapay zeka jetonu kullanıldı",
       "secondary_billing_notice": "Faturalandırma birincil kuruluşunuz ({primaryName}) tarafından yönetilir.",
-      "go_to_primary": "Birincil kuruluşa git"
+      "search_placeholder": "Kuruluşlarda ara",
+      "no_results": "Aramanızla eşleşen kuruluş yok.",
+      "go_to_primary": "Birincil kuruluşa git",
+      "learners_across_account": "Hesap genelindeki öğrenciler",
+      "learners_of_limit": "{used} / {allowance}",
+      "column_organization": "Organizasyon",
+      "column_learners": "Öğrenciler",
+      "column_courses": "Kurslar",
+      "column_last_active": "Son etkinlik",
+      "never_active": "Hiç",
+      "actions_label": "{name} için işlemler",
+      "open_organization": "Organizasyonu aç",
+      "copy_site_address": "Site adresini kopyala"
     }
   },
   "verify_email_modal": {
@@ -6587,7 +6599,8 @@
       "organization_is_primary": "Birincil kuruluşu silemezsiniz.",
       "organization_has_courses": "Bu kuruluşu silmeden önce içindeki tüm kursları silin.",
       "organization_not_found": "Kuruluş bulunamadı.",
-      "not_primary_organization": "Hesabınızın kuruluşlarını yönetmek için birincil kuruluşunuza geçin."
+      "not_primary_organization": "Hesabınızın kuruluşlarını yönetmek için birincil kuruluşunuza geçin.",
+      "siteAddressCopied": "Site adresi kopyalandı"
     },
     "report": {
       "success": "Teşekkürler. Bu raporu inceleyeceğiz.",

@@ -519,7 +519,8 @@
       "organization_is_primary": "Bạn không thể xóa tổ chức chính.",
       "organization_has_courses": "Hãy xóa tất cả khóa học trong tổ chức này trước khi xóa tổ chức.",
       "organization_not_found": "Không tìm thấy tổ chức.",
-      "not_primary_organization": "Chuyển sang tổ chức chính để quản lý các tổ chức trong tài khoản."
+      "not_primary_organization": "Chuyển sang tổ chức chính để quản lý các tổ chức trong tài khoản.",
+      "siteAddressCopied": "Đã sao chép địa chỉ trang"
     },
     "link_invite": {
       "generated": "Đã tạo liên kết lời mời",
@@ -7263,7 +7264,19 @@
       "read_only_badge": "Chỉ đọc",
       "usage_banner": "Đã dùng {students} học viên và {tokens} token AI trên {organizations} tổ chức trong tháng này",
       "secondary_billing_notice": "Thanh toán do tổ chức chính của bạn ({primaryName}) quản lý.",
-      "go_to_primary": "Đến tổ chức chính"
+      "search_placeholder": "Tìm tổ chức",
+      "no_results": "Không có tổ chức nào khớp với tìm kiếm.",
+      "go_to_primary": "Đến tổ chức chính",
+      "learners_across_account": "Học viên trên toàn tài khoản",
+      "learners_of_limit": "{used} trên {allowance}",
+      "column_organization": "Tổ chức",
+      "column_learners": "Học viên",
+      "column_courses": "Khóa học",
+      "column_last_active": "Hoạt động gần nhất",
+      "never_active": "Chưa bao giờ",
+      "actions_label": "Thao tác cho {name}",
+      "open_organization": "Mở tổ chức",
+      "copy_site_address": "Sao chép địa chỉ trang"
     },
     "switcher": {
       "your_account": "Tài khoản của bạn",

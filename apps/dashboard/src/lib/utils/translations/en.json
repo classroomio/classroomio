@@ -164,7 +164,19 @@
       "read_only_badge": "Read-only",
       "usage_banner": "{students} learners and {tokens} AI tokens used across {organizations} organizations this month",
       "secondary_billing_notice": "Billing is managed by your primary organization ({primaryName}).",
-      "go_to_primary": "Go to primary organization"
+      "search_placeholder": "Search organizations",
+      "no_results": "No organizations match your search.",
+      "go_to_primary": "Go to primary organization",
+      "learners_across_account": "Learners across the account",
+      "learners_of_limit": "{used} of {allowance}",
+      "column_organization": "Organization",
+      "column_learners": "Learners",
+      "column_courses": "Courses",
+      "column_last_active": "Last active",
+      "never_active": "Never",
+      "actions_label": "Actions for {name}",
+      "open_organization": "Open organization",
+      "copy_site_address": "Copy site address"
     }
   },
   "verify_email_modal": {
@@ -6811,7 +6823,8 @@
       "organization_is_primary": "You can't delete the primary organization.",
       "organization_has_courses": "Delete every course in this organization before deleting it.",
       "organization_not_found": "Organization not found.",
-      "not_primary_organization": "Switch to your primary organization to manage your account's organizations."
+      "not_primary_organization": "Switch to your primary organization to manage your account's organizations.",
+      "siteAddressCopied": "Site address copied"
     },
     "report": {
       "success": "Thanks. We’ll review this report.",

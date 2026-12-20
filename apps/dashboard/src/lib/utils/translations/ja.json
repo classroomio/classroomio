@@ -164,7 +164,19 @@
       "read_only_badge": "読み取り専用",
       "usage_banner": "今月{organizations}件の組織で{students}人の受講者と{tokens}個のAIトークンを使用しました",
       "secondary_billing_notice": "請求はプライマリ組織({primaryName})が管理します。",
-      "go_to_primary": "プライマリ組織へ移動"
+      "search_placeholder": "組織を検索",
+      "no_results": "検索に一致する組織はありません。",
+      "go_to_primary": "プライマリ組織へ移動",
+      "learners_across_account": "アカウント全体の受講者",
+      "learners_of_limit": "{used} / {allowance}",
+      "column_organization": "組織",
+      "column_learners": "受講者",
+      "column_courses": "コース",
+      "column_last_active": "最終アクティブ",
+      "never_active": "なし",
+      "actions_label": "{name} の操作",
+      "open_organization": "組織を開く",
+      "copy_site_address": "サイトのアドレスをコピー"
     }
   },
   "verify_email_modal": {
@@ -6811,7 +6823,8 @@
       "organization_is_primary": "プライマリ組織は削除できません。",
       "organization_has_courses": "この組織を削除する前に、組織内のすべてのコースを削除してください。",
       "organization_not_found": "組織が見つかりません。",
-      "not_primary_organization": "アカウントの組織を管理するには、プライマリ組織に切り替えてください。"
+      "not_primary_organization": "アカウントの組織を管理するには、プライマリ組織に切り替えてください。",
+      "siteAddressCopied": "サイトのアドレスをコピーしました"
     },
     "report": {
       "success": "ありがとう。このレポートを確認します。",

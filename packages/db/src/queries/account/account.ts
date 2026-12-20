@@ -1,7 +1,7 @@
 import * as schema from '@db/schema';
 
 import type { TNewOrganization, TOrganization } from '@db/types';
-import { and, count, eq, inArray, ne, or, type SQLWrapper } from 'drizzle-orm';
+import { and, count, eq, inArray, max, ne, or, type SQLWrapper } from 'drizzle-orm';
 
 import { db, type DbOrTxClient } from '@db/drizzle';
 
@@ -284,5 +284,52 @@ export async function deleteSecondaryOrganization(
   } catch (error) {
     console.error('deleteSecondaryOrganization error:', error);
     throw new Error(`Failed to delete organization: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+export type OrganizationActivity = {
+  organizationId: string;
+  courseCount: number;
+  lastActiveAt: string | null;
+};
+
+/** Live course count and most recent learner lesson activity for each of the given organizations. */
+export async function listOrganizationActivity(
+  orgIds: string[],
+  dbClient: DbOrTxClient = db
+): Promise<OrganizationActivity[]> {
+  if (orgIds.length === 0) return [];
+
+  try {
+    const [courseRows, activityRows] = await Promise.all([
+      dbClient
+        .select({ organizationId: schema.group.organizationId, courseCount: count(schema.course.id) })
+        .from(schema.course)
+        .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
+        .where(and(inArray(schema.group.organizationId, orgIds), ne(schema.course.status, 'DELETED')))
+        .groupBy(schema.group.organizationId),
+      dbClient
+        .select({ organizationId: schema.group.organizationId, lastActiveAt: max(schema.lessonCompletion.updatedAt) })
+        .from(schema.lessonCompletion)
+        .innerJoin(schema.lesson, eq(schema.lessonCompletion.lessonId, schema.lesson.id))
+        .innerJoin(schema.course, eq(schema.lesson.courseId, schema.course.id))
+        .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
+        .where(inArray(schema.group.organizationId, orgIds))
+        .groupBy(schema.group.organizationId)
+    ]);
+
+    const courseCountByOrg = new Map(courseRows.map((row) => [row.organizationId, Number(row.courseCount)]));
+    const lastActiveByOrg = new Map(activityRows.map((row) => [row.organizationId, row.lastActiveAt]));
+
+    return orgIds.map((organizationId) => ({
+      organizationId,
+      courseCount: courseCountByOrg.get(organizationId) ?? 0,
+      lastActiveAt: lastActiveByOrg.get(organizationId) ?? null
+    }));
+  } catch (error) {
+    console.error('listOrganizationActivity error:', error);
+    throw new Error(
+      `Failed to load organization activity: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
   }
 }

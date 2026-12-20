@@ -519,7 +519,8 @@
       "organization_is_primary": "Sie können die primäre Organisation nicht löschen.",
       "organization_has_courses": "Lösche alle Kurse in dieser Organisation, bevor du sie löschst.",
       "organization_not_found": "Organisation nicht gefunden.",
-      "not_primary_organization": "Wechseln Sie zu Ihrer primären Organisation, um die Organisationen Ihres Kontos zu verwalten."
+      "not_primary_organization": "Wechseln Sie zu Ihrer primären Organisation, um die Organisationen Ihres Kontos zu verwalten.",
+      "siteAddressCopied": "Website-Adresse kopiert"
     },
     "link_invite": {
       "generated": "Link-Einladung generiert",
@@ -7263,7 +7264,19 @@
       "read_only_badge": "Schreibgeschützt",
       "usage_banner": "{students} Lernende und {tokens} KI-Tokens in {organizations} Organisationen diesen Monat verwendet",
       "secondary_billing_notice": "Die Abrechnung erfolgt über Ihre primäre Organisation ({primaryName}).",
-      "go_to_primary": "Zur primären Organisation"
+      "search_placeholder": "Organisationen durchsuchen",
+      "no_results": "Keine Organisationen entsprechen Ihrer Suche.",
+      "go_to_primary": "Zur primären Organisation",
+      "learners_across_account": "Lernende im gesamten Konto",
+      "learners_of_limit": "{used} von {allowance}",
+      "column_organization": "Organisation",
+      "column_learners": "Lernende",
+      "column_courses": "Kurse",
+      "column_last_active": "Zuletzt aktiv",
+      "never_active": "Nie",
+      "actions_label": "Aktionen für {name}",
+      "open_organization": "Organisation öffnen",
+      "copy_site_address": "Website-Adresse kopieren"
     },
     "switcher": {
       "your_account": "Ihr Konto",

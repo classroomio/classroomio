@@ -519,7 +519,8 @@
       "organization_is_primary": "आप प्राथमिक संगठन को नहीं हटा सकते।",
       "organization_has_courses": "इस संगठन को हटाने से पहले इसके सभी कोर्स हटाएँ।",
       "organization_not_found": "संगठन नहीं मिला।",
-      "not_primary_organization": "अपने खाते के संगठनों को प्रबंधित करने के लिए अपने प्राथमिक संगठन पर जाएँ।"
+      "not_primary_organization": "अपने खाते के संगठनों को प्रबंधित करने के लिए अपने प्राथमिक संगठन पर जाएँ।",
+      "siteAddressCopied": "साइट पता कॉपी हो गया"
     },
     "link_invite": {
       "generated": "लिंक आमंत्रण जनरेट हुआ",
@@ -7263,7 +7264,19 @@
       "read_only_badge": "केवल पढ़ने के लिए",
       "usage_banner": "इस महीने {organizations} संगठनों में {students} शिक्षार्थियों और {tokens} AI टोकन का उपयोग",
       "secondary_billing_notice": "बिलिंग आपके प्राथमिक संगठन ({primaryName}) द्वारा प्रबंधित की जाती है।",
-      "go_to_primary": "प्राथमिक संगठन पर जाएँ"
+      "search_placeholder": "संगठन खोजें",
+      "no_results": "आपकी खोज से कोई संगठन मेल नहीं खाता।",
+      "go_to_primary": "प्राथमिक संगठन पर जाएँ",
+      "learners_across_account": "पूरे खाते में शिक्षार्थी",
+      "learners_of_limit": "{allowance} में से {used}",
+      "column_organization": "संगठन",
+      "column_learners": "शिक्षार्थी",
+      "column_courses": "कोर्स",
+      "column_last_active": "अंतिम सक्रियता",
+      "never_active": "कभी नहीं",
+      "actions_label": "{name} के लिए कार्रवाइयाँ",
+      "open_organization": "संगठन खोलें",
+      "copy_site_address": "साइट पता कॉपी करें"
     },
     "switcher": {
       "your_account": "आपका खाता",

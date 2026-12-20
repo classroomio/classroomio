@@ -25,7 +25,8 @@
         { key: 'settings.tabs.customize_lms_tab', path: '/settings/customize-lms', isNew: true },
         { key: 'settings.tabs.emails_tab', path: '/settings/emails' },
         ...($canUploadLessonMedia ? [{ key: 'settings.tabs.video_tab', path: '/settings/video' }] : []),
-        { key: 'settings.tabs.billing_tab', path: '/settings/billing' }
+        { key: 'settings.tabs.billing_tab', path: '/settings/billing' },
+        { key: 'account.organizations.page_title', path: '/settings/organizations' }
       ]
     },
     {

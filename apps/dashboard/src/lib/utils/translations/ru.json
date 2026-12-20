@@ -519,7 +519,8 @@
       "organization_is_primary": "Нельзя удалить основную организацию.",
       "organization_has_courses": "Удалите все курсы в этой организации, прежде чем удалять её.",
       "organization_not_found": "Организация не найдена.",
-      "not_primary_organization": "Переключитесь на основную организацию, чтобы управлять организациями аккаунта."
+      "not_primary_organization": "Переключитесь на основную организацию, чтобы управлять организациями аккаунта.",
+      "siteAddressCopied": "Адрес сайта скопирован"
     },
     "link_invite": {
       "generated": "Приглашение по ссылке создано",
@@ -7263,7 +7264,19 @@
       "read_only_badge": "Только чтение",
       "usage_banner": "{students} учащихся и {tokens} ИИ-токенов использовано в {organizations} организациях в этом месяце",
       "secondary_billing_notice": "Оплатой управляет ваша основная организация ({primaryName}).",
-      "go_to_primary": "Перейти к основной организации"
+      "search_placeholder": "Поиск организаций",
+      "no_results": "Нет организаций, соответствующих поиску.",
+      "go_to_primary": "Перейти к основной организации",
+      "learners_across_account": "Учащиеся по всему аккаунту",
+      "learners_of_limit": "{used} из {allowance}",
+      "column_organization": "Организация",
+      "column_learners": "Учащиеся",
+      "column_courses": "Курсы",
+      "column_last_active": "Последняя активность",
+      "never_active": "Никогда",
+      "actions_label": "Действия для {name}",
+      "open_organization": "Открыть организацию",
+      "copy_site_address": "Скопировать адрес сайта"
     },
     "switcher": {
       "your_account": "Ваш аккаунт",

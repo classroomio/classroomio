@@ -26,7 +26,7 @@
   import * as Card from '@cio/ui/base/card';
   import * as DropdownMenu from '@cio/ui/base/dropdown-menu';
   import { IconButton } from '@cio/ui/custom/icon-button';
-  import { PremiumIcon } from '@cio/ui/custom/moving-icons';
+  import { ZapIcon as MovingZapIcon } from '@cio/ui/custom/moving-icons';
 
   import ThemePreviewDialog from '$features/settings/components/theme-preview-dialog.svelte';
   import { StudentHomeNotice } from '$features/settings/components';
@@ -314,7 +314,7 @@
             <div
               class="absolute top-2 left-2 z-10 flex items-center gap-1 rounded-full bg-blue-600 px-2 py-0.5 text-xs font-medium text-white shadow-sm"
             >
-              <PremiumIcon size={14} color="white" />
+              <MovingZapIcon size={14} color="white" />
               {$t('settings.landing_page.gallery.upgrade')}
             </div>
           {/if}
